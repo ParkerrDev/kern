@@ -2,13 +2,13 @@
 
 These kernels give a plain text field Rune's keyboard behavior: caret and
 selection motion, word stops, Backspace and Delete, Control-K, select all,
-copy, cut and typing. The host owns the UTF-8 buffer and its layout. Kern
+copy, cut and typing. The host owns the UTF-8 buffer and its layout. Slop
 decides what each key does and where the caret lands.
 
 On Linux, `Ctrl+Shift+Left` at the end of `ab cd` extends the selection to
 the start of `cd`. One key takes three calls.
 
-```kern
+```slop
 fn main(field) = field_key(0,0,9,0,field)
 ```
 
@@ -101,12 +101,12 @@ Feed each scalar of the grapheme cluster before the caret, in order, to
 `field_cluster` from state 0. `field_backspace` returns the cluster's
 start for CR LF and emoji sequences and the last scalar's start otherwise,
 so a typist can remove one combining mark at a time. The
-[Extended_Pictographic table](cluster.kn) is a Kern table declaration of
+[Extended_Pictographic table](cluster.kn) is a Slop table declaration of
 156 ranges generated from the ICU data Rune links.
 
 ## Checks
 
-Run `python3 -B rune/field/test_field.py` with `kern-cross`, Z3 and
+Run `python3 -B rune/field/test_field.py` with `slop-cross`, Z3 and
 `qemu-aarch64-static`. Each library builds with strict laws:
 [keys](key.laws.kn), [motion](move.laws.kn), [edits](edit.laws.kn),
 [word stops](word.laws.kn) and [clusters](cluster.laws.kn).

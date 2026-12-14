@@ -1,13 +1,13 @@
 # Recovery of records and kept words
 
-[Recovery.lean](Recovery.lean) checks two distinct recovery mechanisms. One is the public four-copy [K1 fixture](../evaluation/faults/records.py). The other is the three-word vote emitted when Kern reads a `keep` binding. The runner [recovery_proofs.py](../tests/recovery_proofs.py) connects each model to concrete observations. Acceptance for LAW-023, LAW-024 and RES-005 remains `NOT_RUN`.
+[Recovery.lean](Recovery.lean) checks two distinct recovery mechanisms. One is the public four-copy [K1 fixture](../evaluation/faults/records.py). The other is the three-word vote emitted when Slop reads a `keep` binding. The runner [recovery_proofs.py](../tests/recovery_proofs.py) connects each model to concrete observations. Acceptance for LAW-023, LAW-024 and RES-005 remains `NOT_RUN`.
 
 ## Reproduce
 
 Use x86-64 Linux with Python 3.11 or newer, GNU as and ld, Clang with an AArch64 backend, ld.lld, `qemu-aarch64-static`, and Lean 4.34.0 with its bundled `leanchecker`. The development run used Lean revision `293d5d0c0c3f3dded4688b3ccd6a33939ac5102b`. No solver is required.
 
 ```sh
-make kern kern-cross
+make slop slop-cross
 python3 -B tests/recovery_proofs.py > build/recovery.json
 ```
 
@@ -38,7 +38,7 @@ Each test file contains four equal-size chunks. A chunk starts with `K1`, then a
 
 An external Lean interpreter bridge evaluates the checked definitions on 122 cases at widths 64 and 4096. A Python adapter runs the original consumer code object with an isolated I/O provider. It injects EIO before the operation or requests a shorter real transfer on a temporary file. The runner compares payload bytes, failure category or detection flag, committed count and final file contents. This is a finite comparison with the Python implementation. The theorem quantifies over the Lean transition.
 
-Separately, the unchanged [campaign](../evaluation/faults/campaign.py) enumerates the public injections. These are external development controls. They exercise no Kern implementation of K1.
+Separately, the unchanged [campaign](../evaluation/faults/campaign.py) enumerates the public injections. These are external development controls. They exercise no Slop implementation of K1.
 
 | Profile | Record bytes | Healthy correct | Injections | Original restored | Detected refusal |
 | --- | --- | --- | --- | --- | --- |
@@ -47,7 +47,7 @@ Separately, the unchanged [campaign](../evaluation/faults/campaign.py) enumerate
 
 The accepted pairs changed one chunk. Every pair touching two chunks was refused. No silent wrong success occurred inside these two finite campaigns. Their digests and counts are separate from the mathematical argument and the deliberate counterexamples.
 
-## Kern vote
+## Slop vote
 
 The test program is `fn main(x) = { keep v=x; v }`. [The binding code](../src/bindings.s) initializes the local, then emits [recover_word](../src/redundancy.s) or [op_VOTE](../native/aarch64/templates.s) for its read.
 

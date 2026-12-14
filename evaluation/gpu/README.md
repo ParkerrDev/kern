@@ -1,6 +1,6 @@
 # Public GPU fixtures and CUDA comparator
 
-These files exercise the proposed public cases in [BS-GPU](../catalog/benchmark_suites.json). They are external evaluation tools. The CUDA C++ comparator has no role in compiling Kern. For the candidate kernels and assembly host, see [native execution](../../native/gpu). Neither path has scored timings or M0 approval.
+These files exercise the proposed public cases in [BS-GPU](../catalog/benchmark_suites.json). They are external evaluation tools. The CUDA C++ comparator has no role in compiling Slop. For the candidate kernels and assembly host, see [native execution](../../native/gpu). Neither path has scored timings or M0 approval.
 
 ## Run
 
@@ -53,4 +53,4 @@ The first three vector sizes are 1,024, 65,536 and 1,048,576. Matrix sizes count
 
 Reduction and scan use 256 lanes and zero-fill tail slots. Each participating lane reaches each block barrier. Separate kernel launches communicate block totals and offsets, with at most three levels. Matrix tiles use 16 by 16 lanes and only the declared square widths. The code trusts the driver, hardware and compiler to honor their execution and memory contracts.
 
-The three negative traces run through a separate [Kern plan checker](../../native/gpu/guard.kn). No invalid kernel runs on the device. This does not verify that actual raw instructions adhere to the plan. Retaining a compiled CUDA module does not establish directly authored GPU assembly, machine verification, equivalence to driver-internal loaded instructions, or H3 acceptance. Transfer costs, first-use latency, spills, occupancy, energy, device safety proofs, campaign coverage and paired timings all require independent evaluation.
+The three negative traces run through a separate [Slop plan checker](../../native/gpu/guard.kn). No invalid kernel runs on the device. This does not verify that actual raw instructions adhere to the plan. Retaining a compiled CUDA module does not establish directly authored GPU assembly, machine verification, equivalence to driver-internal loaded instructions, or H3 acceptance. Transfer costs, first-use latency, spills, occupancy, energy, device safety proofs, campaign coverage and paired timings all require independent evaluation.

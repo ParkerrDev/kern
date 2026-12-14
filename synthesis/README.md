@@ -1,10 +1,10 @@
-# Program and geometry synthesis in Kern
+# Program and geometry synthesis in Slop
 
-[Synthesize 3D geometry](geometry.md) with `kern synth shape`. Search for a wing planform, fit a body around a required space or supply your own Kern mesh generator and simulator.
+[Synthesize 3D geometry](geometry.md) with `slop synth shape`. Search for a wing planform, fit a body around a required space or supply your own Slop mesh generator and simulator.
 
-Start with examples of what a function should return. Kern searches for a short sequence of instructions that computes the answer. The winner is a pure `.kn` file, a compact token stream and a standalone native executable.
+Start with examples of what a function should return. Slop searches for a short sequence of instructions that computes the answer. The winner is a pure `.kn` file, a compact token stream and a standalone native executable.
 
-Already have a contract or a working program? [Solve a spec, feed counterexamples back into search, optimize a function or benchmark a design](objectives.md). The [self-improvement study](../evaluation/selfhost/README.md) applies these commands to Kern itself.
+Already have a contract or a working program? [Solve a spec, feed counterexamples back into search, optimize a function or benchmark a design](objectives.md). The [self-improvement study](../evaluation/selfhost/README.md) applies these commands to Slop itself.
 
 Use [typed graph synthesis](evolution.md) to measure repeated work, train an operator policy, fill typed holes and reuse proved fragments. The original KGP1 commands remain available below.
 
@@ -13,8 +13,8 @@ Use [typed graph synthesis](evolution.md) to measure repeated work, train an ope
 Use a Linux x86-64 checkout with `/usr/bin/python3` 3.10 or newer, GNU Make, binutils and the solver installed by `make solver`. From the checkout root, run the following commands.
 
 ```sh
-make kern solver
-./kern synth search examples/synthesis/distance.train.kn \
+make slop solver
+./slop synth search examples/synthesis/distance.train.kn \
   --holdout examples/synthesis/distance.test.kn \
   --spec examples/synthesis/distance.spec.kn \
   --seed 1 --budget 10000 -o build/distance-run
@@ -24,17 +24,17 @@ cat build/distance-run/tokens.kn
 
 The executable prints `13`. The search found a subtraction followed by an absolute value. These two tokens are the complete body of the [bounded distance function](../examples/synthesis/distance.spec.kn).
 
-```kern
+```slop
 list kgp1 { 2 12424 32768 }
 ```
 
-The first number is the input count. Each following number is an instruction. The compiler accepts this list as ordinary Kern data. Decode it to a function, recover the tokens and use the list to seed another search.
+The first number is the input count. Each following number is an instruction. The compiler accepts this list as ordinary Slop data. Decode it to a function, recover the tokens and use the list to seed another search.
 
 ```sh
-./kern synth decode examples/synthesis/seed.kn -o build/decoded.kn
-./kern synth encode build/decoded.kn -o build/roundtrip.kn
+./slop synth decode examples/synthesis/seed.kn -o build/decoded.kn
+./slop synth encode build/decoded.kn -o build/roundtrip.kn
 cmp examples/synthesis/seed.kn build/roundtrip.kn
-./kern synth search examples/synthesis/distance.train.kn \
+./slop synth search examples/synthesis/distance.train.kn \
   --start build/roundtrip.kn --budget 100 --spec examples/synthesis/distance.spec.kn \
   -o build/seeded
 ```
@@ -43,9 +43,9 @@ cmp examples/synthesis/seed.kn build/roundtrip.kn
 
 ## Give the search a goal
 
-Use a [Kern table](../forms/table.md). Each row contains inputs followed by the expected result. The compiler reads the names, signed integers and repeated values. A caret repeats the value directly above it.
+Use a [Slop table](../forms/table.md). Each row contains inputs followed by the expected result. The compiler reads the names, signed integers and repeated values. A caret repeats the value directly above it.
 
-```kern
+```slop
 table samples {
   x y distance
   -9 4 13
@@ -61,11 +61,11 @@ Each split accepts 1 to 4,096 unique input tuples with 1 to 8 inputs and one out
 A [second input](../examples/synthesis/profile.kn) defines a polygon, extrudes a solid, traces the outline, queries the height and proves two properties. Its pure functions `inputCount()`, `sampleCount()` and `sample(i,j)` supply a matrix. The final column, `j==inputCount()`, gives the expected result. This is also a way to expose data from a query or a mathematical model.
 
 ```sh
-./kern synth search examples/synthesis/profile.kn \
+./slop synth search examples/synthesis/profile.kn \
   --holdout examples/synthesis/distance.test.kn \
   --spec examples/synthesis/distance.spec.kn -o build/shape-run
 cat build/shape-run/run.kn examples/synthesis/audit.kn > build/audit-run.kn
-./kern build build/audit-run.kn -o build/audit-run
+./slop build build/audit-run.kn -o build/audit-run
 build/audit-run
 ```
 
@@ -78,28 +78,28 @@ The final program reads the report and prints the number of live tokens. Its [la
 | `--metric absolute` | Minimize the sum of absolute errors. Default. |
 | `--metric squared` | Minimize the sum of squared errors. |
 | `--metric mismatch` | Count incorrect rows, regardless of error size. |
-| `--loss FILE` | Compile a pure Kern `fn loss(predicted,expected)` into the native search loop. Each call must return an integer from 0 through 10¹⁵. |
+| `--loss FILE` | Compile a pure Slop `fn loss(predicted,expected)` into the native search loop. Each call must return an integer from 0 through 10¹⁵. |
 | `--length N` | Limit the body to 1 through 24 tokens. Defaults to 12. The identity always takes zero tokens. |
 | `--seed N` | Nonzero unsigned 64-bit initial state. Defaults to 1. |
 | `--budget N` | Total proposals, including the identity, warm start and skipped duplicates. Defaults to 10,000. Maximum 10 million. |
 | `--random` | Use independent random immigrants after the seeds. Useful as a baseline. |
 | `--approximate` | Explicitly permit mismatched example rows. A supplied spec must still pass. |
 
-For an asymmetric objective, [this loss](../examples/synthesis/penalty.kn) charges twice as much for underestimates. The loss file is trusted source. Kern checks it separately with I/O disabled before building the task. A negative or oversized loss during evaluation stops the run.
+For an asymmetric objective, [this loss](../examples/synthesis/penalty.kn) charges twice as much for underestimates. The loss file is trusted source. Slop checks it separately with I/O disabled before building the task. A negative or oversized loss during evaluation stops the run.
 
 ```sh
-./kern synth search examples/synthesis/distance.train.kn \
+./slop synth search examples/synthesis/distance.train.kn \
   --loss examples/synthesis/penalty.kn -o build/penalty
 ```
 
 ## Decide what to accept
 
-1. The [Kern engine](engine.kn) scores candidates using training rows alone. It keeps the lowest total loss, then the fewest live tokens. Exact ties retain the earlier winner.
+1. The [Slop engine](engine.kn) scores candidates using training rows alone. It keeps the lowest total loss, then the fewest live tokens. Exact ties retain the earlier winner.
 2. The [driver](cli.py) decodes the winner, checks the inverse encoding, compiles it and runs the executable on every training and held-out row. Its answers must agree with the token machine. The recorded training loss must reproduce.
-3. By default every answer must match the label, even if a custom loss returns zero for a wrong answer. A supplied `--spec` triggers a second build. It must pass Kern's specification checks and produce identical executable bytes.
+3. By default every answer must match the label, even if a custom loss returns zero for a wrong answer. A supplied `--spec` triggers a second build. It must pass Slop's specification checks and produce identical executable bytes.
 4. The new run directory contains `run.kn` and `checkpoint.kn`. On acceptance it also contains `winner.kn`, `tokens.kn` and `winner`. A sample or specification rejection exits nonzero and withholds all three winner files. Invalid requests and failed tool invocations can stop before a report exists.
 
-Standard output is a complete Kern source file identical to `run.kn`. The `result` table gives acceptance, sample accuracy, proof status, permission to approximate, archive size and executable bytes. For `proof`, 1 means passed, 0 means failed, and -1 means no spec was supplied. The `train` and optional `holdout` tables record total loss and mismatch count. A `train_miss` or `holdout_miss` list gives the first failing tuple, expected value and actual value.
+Standard output is a complete Slop source file identical to `run.kn`. The `result` table gives acceptance, sample accuracy, proof status, permission to approximate, archive size and executable bytes. For `proof`, 1 means passed, 0 means failed, and -1 means no spec was supplied. The `train` and optional `holdout` tables record total loss and mismatch count. A `train_miss` or `holdout_miss` list gives the first failing tuple, expected value and actual value.
 
 Counts and settings live in `counters` and `protocol`. Metric codes 0 through 3 mean absolute, squared, mismatch and custom. Unsigned state uses high and low 32-bit words. Digests are eight big-endian 32-bit words. A proof covers the emitted pure function under the supplied rule. The task implementation, compiler and hardware have separate trust assumptions.
 
@@ -108,9 +108,9 @@ Freeze the rule and test data before search. Using failures on the held-out rows
 ## Resume a run
 
 ```sh
-./kern synth search examples/synthesis/distance.train.kn --budget 1000 \
+./slop synth search examples/synthesis/distance.train.kn --budget 1000 \
   --approximate -o build/first
-./kern synth search examples/synthesis/distance.train.kn --budget 10000 \
+./slop synth search examples/synthesis/distance.train.kn --budget 10000 \
   --resume build/first/checkpoint.kn --spec examples/synthesis/distance.spec.kn \
   -o build/continued
 ```
@@ -127,7 +127,7 @@ A backwards pass follows reads from the result register and drops unreachable in
 
 ## Packing instruction words
 
-Use `./kern synth encode examples/synthesis/seed.kn --binary -o build/seed.kgp` for packed storage. Both `decode` and `--start` also accept the packed form. The [field laws](../examples/synthesis/word.laws.kn) check that replacing the operands leaves the upper seven bits intact and vice versa. `make synth-test` checks the actual `joinWord` helper with Kern's local bitwise checker.
+Use `./slop synth encode examples/synthesis/seed.kn --binary -o build/seed.kgp` for packed storage. Both `decode` and `--start` also accept the packed form. The [field laws](../examples/synthesis/word.laws.kn) check that replacing the operands leaves the upper seven bits intact and vice versa. `make synth-test` checks the actual `joinWord` helper with Slop's local bitwise checker.
 
 The six-byte header consists of ASCII `KGP1`, one byte for input count and one byte for instruction count. Each following instruction occupies one little-endian unsigned 16-bit word. The [codec](encoding.py) rejects unsupported headers, trailing bytes, wrong sizes, dead instructions and nonzero unused operands.
 
@@ -154,7 +154,7 @@ Division and remainder by zero return zero. Even a product of two bounded values
 ## Replay existing floating-point programs
 
 ```sh
-./kern synth replay examples/synthesis/replay.kn
+./slop synth replay examples/synthesis/replay.kn
 ```
 
 The [example](../examples/synthesis/replay.kn) runs two programs on two rows. The profile list gives one length per program. The optional `genes` table contains contiguous instructions with columns `op dst a b c`, each a signed 32-bit integer. An empty program returns the first seeded register. Use 1 to 64 programs. The `inputs` table supplies up to 256 rows and 64 columns. An optional `list scale { 100 }` divides all inputs by 100. The output shows decimal values in comments followed by a `binary64` table. Each signed integer carries the exact 64 bits of one result.
@@ -168,9 +168,9 @@ Floating-point support currently covers evaluation of existing programs. New evo
 ```sh
 make synth-test
 python3 -m evaluation.synthesis -o build/search.kn
-./kern check build/search.kn --no-solver
+./slop check build/search.kn --no-solver
 cat build/search.kn examples/synthesis/summary.kn > build/summary.kn
-./kern build build/summary.kn -o build/summary
+./slop build build/summary.kn -o build/summary
 build/summary 0
 build/summary 1
 ```

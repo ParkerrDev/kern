@@ -4,7 +4,7 @@
 same input for every field you need, then commit the next state once.
 The caller routes clicks and focused key events and renders the result.
 
-```kern
+```slop
 fn main(checked, disabled, event) = control(0, checked, disabled, 0, event, 2)
 ```
 
@@ -39,5 +39,5 @@ From the repository root run `python3 -B rune/controls/test_controls.py`.
 The test joins the library with [main.kn](main.kn), proves the [external laws](controls.laws.kn)
 in strict mode, then compares x86-64 and emulated AArch64 output to a truth
 table transcribed from Rune. It checks all 88 valid input combinations across
-six fields and 30 invalid requests on each target. It requires `kern-cross`,
+six fields and 30 invalid requests on each target. It requires `slop-cross`,
 Z3 and `qemu-aarch64-static`. It runs without a Rust checkout.

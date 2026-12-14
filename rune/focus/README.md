@@ -18,7 +18,7 @@ From the repository root with the compiler and Z3 installed, run
 
 ```sh
 cat rune/focus/tab.kn rune/focus/main.kn > build/focus.kn
-./kern build build/focus.kn --strict --laws rune/focus/tab.laws.kn -o build/focus
+./slop build build/focus.kn --strict --laws rune/focus/tab.laws.kn -o build/focus
 ./build/focus 0 0 0 0
 ./build/focus 0 0 1 0
 ./build/focus 0 1 0 1
@@ -72,7 +72,7 @@ callbacks, redirects and native focus transfer afterwards.
 
 ## Verification
 
-Run `python3 -B rune/focus/test_focus.py` with `kern-cross`, Z3 and
+Run `python3 -B rune/focus/test_focus.py` with `slop-cross`, Z3 and
 `qemu-aarch64-static`. Each target checks strict external laws for the
 seven operations and the composed example. The replay compares all 64
 valid example requests, 28 group selections and 248 scope decisions

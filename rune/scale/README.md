@@ -18,7 +18,7 @@ remain exact. Divide by 75,000 for a count of 1/64 pixels after snapping.
 Halfway values round away from zero. Rune's floating-point implementation
 can differ near ties or at large magnitudes. Nonfinite inputs have no encoding here.
 
-Run `python3 -B rune/scale/test_scale.py` after building `kern-cross`. The
+Run `python3 -B rune/scale/test_scale.py` after building `slop-cross`. The
 external laws check nearest rounding, policy changes, invalid inputs and
 adjacent intervals. The tests compare both CPUs with exact rational
 calculations and sample Rune's stationary bottom-edge regression.

@@ -64,7 +64,7 @@ available locally.
 
 ```sh
 export DIR=$(mktemp -d)
-./kern-cross build rune/rtl/rtl.kn --target x86_64 --include rune --io -o "$DIR/rtl"
+./slop-cross build rune/rtl/rtl.kn --target x86_64 --include rune --io -o "$DIR/rtl"
 export PYTHONPATH=$PWD
 export RUNE_RTL_FACE=/usr/share/fonts/noto/NotoSansArabic-Regular.ttf
 export RUNE_ROOT=/path/to/rune
@@ -126,12 +126,12 @@ Set `RUNE_ASSETS` to its absolute `crates/rune/assets` directory and
 cargo build --locked --offline -p rune-text --no-default-features --features embedded-fonts --example kern_rtl
 ```
 
-Back in Kern, pass `--rust17 /path/to/kern_rtl --stress`. The optional
+Back in Slop, pass `--rust17 /path/to/kern_rtl --stress`. The optional
 `--rust18` accepts an independently built probe with the newer ICU
 properties. Both probes disable system discovery. Each checks its
 own property digest and reproduces [data.kn](data.kn). The layout
 oracle uses Rune's rich layout and reads actual visual clusters,
-face bytes, glyph IDs, advances and offsets. It receives no Kern data.
+face bytes, glyph IDs, advances and offsets. It receives no Slop data.
 
 Per profile and CPU the default comparison covers 36 singletons, 1296
 pairs, 10368 marked pairs, 2592 internal controls, 432 edge controls,

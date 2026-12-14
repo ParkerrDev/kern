@@ -36,7 +36,7 @@ functions work independently. They omit tree traversal, percentage
 resolution, wrapping, fractional flex factors, margin handling and text
 measurement. Their fixed-point rounding can differ from floating-point Rune.
 
-Run `python3 -B rune/flex/test_flex.py` after building `kern-cross`. It
+Run `python3 -B rune/flex/test_flex.py` after building `slop-cross`. It
 checks both CPUs against exact rational allocation with iterative freezing
 and [Rune’s aspect examples](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-taffy/src/aspect_tests.rs).
 The transfer follows [Rune’s resolved flex child](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-taffy/src/aspect/flex.rs).

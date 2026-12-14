@@ -19,7 +19,7 @@ def frame(*args):
 
 source = "examples/sum.kn"
 requests = frame("check", source) + frame("build", source, "-o", "build/sum")
-result = subprocess.run(["./kern", "session"], input=requests,
+result = subprocess.run(["./slop", "session"], input=requests,
                         stdout=subprocess.PIPE, check=True, timeout=15)
 replies = [json.loads(line) for line in result.stdout.splitlines()]
 if len(replies) != 2 or any(row["status"] != 0 for row in replies):

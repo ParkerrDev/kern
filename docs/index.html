@@ -967,13 +967,13 @@
         <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/tree/master/rune">Build Rune apps<svg class="i"><use href="#external"/></svg></a>
         <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/tree/master/native/desktop">Build console programs<svg class="i"><use href="#external"/></svg></a>
         <figure id="paint">
-          <img src="paint.png" loading="lazy" width="720" height="256" alt="The Slop mark as an outline, a triangle mesh and a shaded green icon">
-          <figcaption class="caption">Slop drew this frame from 51 Rune records. All 184,320 pixels matched Rune on each of the six targets. <a href="paint.krs" download>Download the scene</a> · <a href="https://github.com/ParkerrDev/slop-lang/tree/master/rune/paint#replay-the-kern-mark">Replay it</a></figcaption>
+          <img src="slop-paint.png" loading="lazy" width="720" height="256" alt="The Slop mark as an outline, a triangle mesh and a shaded green icon">
+          <figcaption class="caption">Slop drew the outline, mesh and icon from 81 records. All 184,320 pixels matched Rune on Linux x86-64 and emulated ARM64. <a href="slop-paint.krs" download>Download the scene</a> · <a href="https://github.com/ParkerrDev/slop-lang/tree/master/rune/paint#replay-the-slop-mark">Replay it</a></figcaption>
         </figure>
-        <p class="caption">On each target, the renderer matched 149 Rune frames (580,136 pixels) and rejected 125 malformed or over-budget inputs. <a href="https://github.com/ParkerrDev/slop-lang/actions/runs/49249314973">Native runs</a> · <a href="paint-replay.json">Results by target</a></p>
+        <p class="caption">In an earlier test on six native targets, each build matched 149 Rune frames (580,136 pixels) and rejected 125 malformed or over-budget inputs. <a href="https://github.com/ParkerrDev/slop-lang/actions/runs/49249314973">Native runs</a> · <a href="paint-replay.json">Results by target</a></p>
         <details id="paint-downloads">
           <summary>Download the Rune renderer</summary>
-          <p class="caption">Render all five scenes from the command line. Each ZIP includes the program, Slop source, scenes and expected pixel hashes. These experimental builds have no publisher signature.</p>
+          <p class="caption">Replay the five original test scenes from the command line. Each ZIP includes the program, Slop source, scenes and expected pixel hashes. These experimental builds have no publisher signature.</p>
           <div><span>Linux</span><a href="downloads/paint/paint-x86_64-linux.zip" download aria-label="Download Paint for Linux x86-64">x86-64</a><a href="downloads/paint/paint-aarch64-linux.zip" download aria-label="Download Paint for Linux ARM64">ARM64</a></div>
           <div><span>macOS</span><a href="downloads/paint/paint-x86_64-macos.zip" download aria-label="Download Paint for macOS x86-64">x86-64</a><a href="downloads/paint/paint-aarch64-macos.zip" download aria-label="Download Paint for macOS ARM64">ARM64</a></div>
           <div><span>Windows</span><a href="downloads/paint/paint-x86_64-windows.zip" download aria-label="Download Paint for Windows x86-64">x86-64</a><a href="downloads/paint/paint-aarch64-windows.zip" download aria-label="Download Paint for Windows ARM64">ARM64</a></div>
@@ -981,8 +981,8 @@
         </details>
         <details id="backdrop-demo">
           <summary>See what a frosted pane does to the pixels behind it</summary>
-          <img src="backdrop.png" loading="lazy" width="720" height="256" alt="Three green Slop marks stay sharp above the panes and get progressively softer below">
-          <p class="caption">Slop blurs the pixels behind each pane, then draws the border. From left to right, the blur increases from 1.58 to 4.53 to 9.62 pixels. <a href="backdrop.krs" download>Download the scene</a></p>
+          <img src="slop-backdrop.png" loading="lazy" width="720" height="256" alt="Three green Slop marks stay sharp above the panes and get progressively softer below">
+          <p class="caption">Slop blurs the pixels behind each pane, then draws the border. From left to right, the blur increases from 1.58 to 4.53 to 9.62 pixels. <a href="slop-backdrop.krs" download>Download the scene</a></p>
           <p class="caption">All six CPU builds matched 17 independently calculated scenes in both sampling modes. In a separate test, all 32 scenes met the error limits on both NVIDIA and Intel. The largest differences were two levels of color and one of alpha on a scale of 0 to 255. <a href="backdrop-gpu.json">GPU results</a> · <a href="https://github.com/ParkerrDev/slop-lang/tree/master/rune/paint#backdrop-filters">Method and proofs</a></p>
         </details>
         <details id="compact-demo">
@@ -992,8 +992,8 @@
         </details>
         <details id="image-demo">
           <summary>Compare three ways to scale one image</summary>
-          <img src="images.png" loading="lazy" width="720" height="256" alt="A 16 by 16 Slop icon enlarged with sharp pixels, smoothed, then tiled with mirrored edges">
-          <p class="caption">Slop drew all three views from the same 1,024 bytes. The first picks the nearest pixel. The second blends four neighbors. The third mirrors the icon at each tile edge. <a href="images.krs" download>Download the scene</a></p>
+          <img src="slop-images.png" loading="lazy" width="720" height="256" alt="A 16 by 16 Slop icon enlarged with sharp pixels, smoothed, then tiled with mirrored edges">
+          <p class="caption">Slop drew all three views from the same 1,024 bytes. The first picks the nearest pixel. The second blends four neighbors. The third mirrors the icon at each tile edge. <a href="slop-images.krs" download>Download the scene</a></p>
           <p class="caption">All six CPU builds matched 28 independently calculated image scenes. In a separate test, Slop matched Rune’s shader within tolerance on 41 of 59 scenes on NVIDIA and 57 on Intel. A shader variant passed all 59 on both GPUs. <a href="https://github.com/ParkerrDev/slop-lang/tree/master/rune/paint#gpu-comparison">What changed</a> · <a href="image-gpu.json">Original results</a> · <a href="image-variant.json">Variant results</a></p>
         </details>
         <details id="animation-demo">
@@ -1036,14 +1036,14 @@
         </details>
         <details id="blur-demo">
           <summary>See Gaussian blur at three settings</summary>
-          <img src="blur.png" loading="lazy" width="720" height="256" alt="Three Slop icons with no blur, a 2 pixel blur and a 9 pixel blur">
-          <p class="caption">All six builds drew the same pixels here. On 15 other scenes, every pixel matched an independent calculation. One scene filled the 16 MiB layer pool exactly. <a href="blur.krs" download>Download the scene</a></p>
+          <img src="slop-blur.png" loading="lazy" width="720" height="256" alt="Three Slop icons with no blur, a 2 pixel blur and a 9 pixel blur">
+          <p class="caption">Linux x86-64 and emulated ARM64 drew identical pixels here. In a separate test on six native targets, every pixel in 15 scenes matched an independent calculation. One scene filled the 16 MiB layer pool exactly. <a href="slop-blur.krs" download>Download the scene</a></p>
           <p class="caption">We also compared the Slop filter with Rune’s shader on an RTX 4060. Across 37,772 pixels, the largest channel difference was under 0.001214 on a scale of 0 to 1. <a href="blur.json">GPU results</a> · <a href="https://github.com/ParkerrDev/slop-lang/tree/master/rune/paint#gaussian-layer-blur">How we tested it</a></p>
         </details>
         <details id="transforms">
           <summary>See rotation, shear and perspective</summary>
-          <img src="transforms.png" loading="lazy" width="720" height="256" alt="The same Slop icon rotated left, sheared to the right and projected in perspective">
-          <p class="caption">Slop transformed the same drawing three ways. All six targets matched Rune on this frame. A separate Linux test covered 256 scenes with up to three transformed layers. <a href="transforms.krs" download>Download the scene</a> · <a href="https://github.com/ParkerrDev/slop-lang/tree/master/rune/paint#transformed-layers">Check the pixels</a></p>
+          <img src="slop-transforms.png" loading="lazy" width="720" height="256" alt="The same Slop icon rotated left, sheared to the right and projected in perspective">
+          <p class="caption">Slop transformed the same drawing three ways. This frame matched Rune on Linux x86-64 and emulated ARM64. A separate Linux test covered 256 scenes with up to three transformed layers. <a href="slop-transforms.krs" download>Download the scene</a> · <a href="https://github.com/ParkerrDev/slop-lang/tree/master/rune/paint#transformed-layers">Check the pixels</a></p>
         </details>
       </div>
       <div>

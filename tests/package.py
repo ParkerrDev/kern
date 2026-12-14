@@ -131,6 +131,10 @@ class Package(unittest.TestCase):
         source.write_text("fn main(x) = x\n")
         self.invoke(tool / "slopfmt", "--check", source)
         for compiler, arch, machine in (("slop", "x86_64", 62), ("slop-cross", "aarch64", 183)):
+            usage = subprocess.run([tool / compiler, "--help"], cwd=self.base, env=self.env,
+                                   capture_output=True, timeout=5)
+            lines = (usage.stdout + usage.stderr).splitlines()
+            self.assertTrue(lines and all(line.startswith(b"slop ") for line in lines), lines)
             binary = self.base / arch
             self.invoke(tool / compiler, "build", source, "--no-solver", "--target", arch,
                         "--map", "-o", binary)

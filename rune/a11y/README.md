@@ -4,7 +4,7 @@
 entry point or mutable state. For Rune's Lights switch, pass the same
 on/off value used to draw the switch.
 
-```kern
+```slop
 fn main(on) = a11y(0, on, 0, 0, 0)
 ```
 
@@ -61,7 +61,7 @@ explicit `a11y_selected` overrides, label extraction, tree construction,
 focus traversal, action dispatch and platform adapters.
 
 Run `python3 -B rune/a11y/test_a11y.py` from the repository root with
-`kern-cross`, Z3 and `qemu-aarch64-static` available. The test appends
+`slop-cross`, Z3 and `qemu-aarch64-static` available. The test appends
 [main.kn](main.kn), checks the [external laws](a11y.laws.kn) in strict
 mode, and runs all 1,568 valid field requests and 20 invalid requests
 on x86-64 and emulated AArch64. The expected results use a separate

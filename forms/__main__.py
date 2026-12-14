@@ -11,23 +11,29 @@ from native.desktop.build import ROOT, TARGETS, build
 from . import icon, query, solid, storage, table
 from .source import Asset, lower, read
 
-TABLE_FORMATS = {"json": table.to_json, "csv": table.to_csv, "kern": table.encode, "ktb": storage.encode}
+TABLE_FORMATS = {"json": table.to_json, "csv": table.to_csv, "slop": table.encode, "ktb": storage.encode}
+
+
+def format_name(value):
+    """Accept the original source format in existing export and query scripts."""
+    return "slop" if value == "kern" else value
 
 
 def export(asset, output):
+    output = format_name(output)
     value = asset.value
     if asset.kind in ("table", "query"):
         writers = TABLE_FORMATS
     elif asset.kind == "list":
         writers = {"json": lambda n: json.dumps(n, separators=(",", ":")),
-                   "kern": lambda n: " ".join(map(str, n))}
+                   "slop": lambda n: " ".join(map(str, n))}
     elif asset.kind == "icon":
-        writers = {"svg": icon.svg, "kern": icon.encode}
+        writers = {"svg": icon.svg, "slop": icon.encode}
     elif asset.kind == "solid":
-        writers = {"obj": solid.obj, "kern": solid.encode}
+        writers = {"obj": solid.obj, "slop": solid.encode}
     else:
         from . import path
-        writers = {"gcode": path.gcode, "kern": path.encode}
+        writers = {"gcode": path.gcode, "slop": path.encode}
     if output not in writers:
         raise ValueError(f"cannot write {asset.kind} as {output}")
     result = writers[output](value)
@@ -55,7 +61,7 @@ def compile_source(args, source):
                 raise ValueError("output would overwrite the original source")
             build(program, args.spec, args.output, args.target)
             return 0
-        cmd = [ROOT / "kern-cross", "--json", "check", program]
+        cmd = [ROOT / "slop-cross", "--json", "check", program]
         if args.spec:
             cmd.extend(["--spec", args.spec])
         return subprocess.run(cmd, timeout=60, check=False).returncode
@@ -74,15 +80,15 @@ def main():
             parser.add_argument("-o", type=Path, dest="output", required=True)
         if command == "export":
             parser.add_argument("name")
-            parser.add_argument("format", choices=(*TABLE_FORMATS, "svg", "obj", "gcode"))
+            parser.add_argument("format", type=format_name, choices=(*TABLE_FORMATS, "svg", "obj", "gcode"))
     parser = actions.add_parser("import-obj", help="check an integer extrusion and recover its solid body")
     parser.add_argument("source", type=Path)
-    parser.add_argument("--format", choices=("kern", "json"), default="kern")
+    parser.add_argument("--format", type=format_name, choices=("slop", "json"), default="slop")
     parser.add_argument("--certificate", type=Path, help="verify canonical face indices and write a new Lean file")
     parser = actions.add_parser("query", help="query a stored KTB1 table named data")
     parser.add_argument("source", type=Path)
     parser.add_argument("expression", nargs="?", default="data *")
-    parser.add_argument("--format", choices=TABLE_FORMATS, default="kern")
+    parser.add_argument("--format", type=format_name, choices=TABLE_FORMATS, default="slop")
     parser = actions.add_parser("recover", help="recover one flipped bit in a KTB1 file")
     parser.add_argument("source", type=Path)
     parser.add_argument("--sha256", required=True, help="trusted digest of the original file")
@@ -98,7 +104,7 @@ def main():
                 from .mesh_proof import certify
                 certify(text, shape, args.certificate)
             body = solid.encode(shape)
-            if args.format == "kern":
+            if args.format == "slop":
                 print(body)
             else:
                 whole, half = divmod(shape.area2*shape.height, 2)

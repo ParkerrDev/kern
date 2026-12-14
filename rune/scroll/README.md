@@ -5,7 +5,7 @@ A 600-point viewport with a keyboard covering its bottom half can show 300
 points. To reveal a row spanning 400 to 440, scroll by 140 points. Centering
 it instead takes 270 points.
 
-```kern
+```slop
 fn main(mode, offset) =
   scroll_reveal(mode, offset, 400, 40, 1200, 600, 0, 0, 300, 0)
 ```
@@ -55,7 +55,7 @@ snapping, bottom pinning, animation and horizontal scrolling are outside
 this calculation.
 
 Run `python3 -B rune/scroll/test_scroll.py` from the repository root with
-`kern-cross`, Z3 and `qemu-aarch64-static` available. The test joins the
+`slop-cross`, Z3 and `qemu-aarch64-static` available. The test joins the
 library with [main.kn](main.kn) and checks [strict laws](scroll.laws.kn)
 on each target. Those laws specify motion in terms of the gaps above and
 below the row. They also specify rejected inputs and the overflow limits.

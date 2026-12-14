@@ -19,7 +19,7 @@ in the field. Version 17 matches Rune 6310d142 with unicode-segmentation
 procedure returns the new focus after Ctrl+Shift+Right. The anchor stays
 where it was. Check both offsets against the original UTF-8 before editing.
 
-```kern
+```slop
   proc extend_word(size,anchor,focus,version) {
     if wd_seek(size,focus,version) < 0 { return -1; }
     wd_boundary(size,anchor);

@@ -46,7 +46,7 @@ A pending GPU patch between trims preserves the first result until the
 patch drains. At four times the rounded target, a single trim suffices.
 
 Run `PYTHONPATH=. python3 -B rune/atlas/test_atlas.py` after building
-`kern-cross`. The [slot](slot.laws.kn) and [page](page.laws.kn) laws check
+`slop-cross`. The [slot](slot.laws.kn) and [page](page.laws.kn) laws check
 retention, resize limits and state transitions. Tests replay decisions
 from [Rune's trim fixtures](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-image/src/atlas/trim_tests.rs)
 on x86-64 and emulated ARM64 and require five incorrect variants to fail.

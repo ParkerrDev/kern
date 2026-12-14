@@ -23,7 +23,7 @@ PYTHONPATH=. python3 -B rune/font/wrap.py \
 
 Pass `--anywhere` to allow emergency breaks. Use `--arch aarch64` on a
 native ARM64 host. For a persistent process build just the shaper with
-`./kern-cross build rune/font/font.kn --include rune/font --io --target x86_64 -o font`.
+`./slop-cross build rune/font/font.kn --include rune/font --io --target x86_64 -o font`.
 See [fixture.py](fixture.py) for record encoding and decoding.
 
 ## Native interface

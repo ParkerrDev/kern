@@ -57,7 +57,7 @@ at 18 and a NUL-terminated name starting at 19. Integers are little-endian.
 Require enough room for the fixed fields, an in-record terminator and a
 nonempty name. Advance by the record size and ignore any padding. A type
 of DT_UNKNOWN requires a separate lookup if the caller needs the type.
-The adapter leaves parsing, dot entries, sorting and recursion to Kern.
+The adapter leaves parsing, dot entries, sorting and recursion to Slop.
 
 ## Metadata
 

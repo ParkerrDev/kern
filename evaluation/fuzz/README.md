@@ -16,7 +16,7 @@ The [retained combined run](../evidence/fuzz-public-01) exercised each BS-FUZZ t
 Use a trusted checkout with the ordinary Linux build prerequisites, Python 3.11 or newer, and access to loopback. Each collection requires a fresh directory. The log check works without compiler binaries.
 
 ```sh
-make kern solver utilities
+make slop solver utilities
 python3 -B -m unittest discover -s evaluation/fuzz
 python3 -B -m evaluation.fuzz check evaluation/evidence/fuzz-public-01/*.gz
 python3 -B -m evaluation.fuzz run all build/fuzz-local --count 1000

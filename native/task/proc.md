@@ -100,7 +100,7 @@ blocks forever unless the caller uses waitfds with a deadline and kill.
 
 ## Reproduction
 
-Run `python3 -B tests/task_proc.py` on x86-64 Linux after `make kern`. It
+Run `python3 -B tests/task_proc.py` on x86-64 Linux after `make slop`. It
 builds [the deadline runner](../../examples/spawn.kn) and
 [a probe](../../tests/proc/probe.kn) and checks streams, statuses, signals,
 `PATH` search, environment edits, working directories, stream modes, the

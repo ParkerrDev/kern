@@ -1,11 +1,11 @@
 # Synthesize a 3D shape
 
-Give Kern a family of shapes, the dimensions it can change and a way to judge each design. You can start with a few numbers. No starting mesh is required.
+Give Slop a family of shapes, the dimensions it can change and a way to judge each design. You can start with a few numbers. No starting mesh is required.
 
 | I want to | Start with | Measure |
 | --- | --- | --- |
 | Reduce induced drag at fixed lift | [Wing](../examples/synthesis/geometry/wing.kn) | A lifting-line calculation checked against the exported mesh |
-| Enclose a load with less surface | [Body](../examples/synthesis/geometry/body.kn) | [A two-input Kern function](../examples/synthesis/geometry/shell.kn) and a cargo clearance check |
+| Enclose a load with less surface | [Body](../examples/synthesis/geometry/body.kn) | [A two-input Slop function](../examples/synthesis/geometry/shell.kn) and a cargo clearance check |
 | Hit an exact volume around an opening | [Frame](../examples/synthesis/geometry/frame.kn) and [mesh generator](../examples/synthesis/geometry/ring.kn) | [Absolute error](../examples/synthesis/geometry/target.kn) over all 121 designs |
 | Use a simulator | Any of these, or your own generator | [An executable that reads the design](#connect-a-simulator) |
 
@@ -14,25 +14,25 @@ Give Kern a family of shapes, the dimensions it can change and a way to judge ea
 Use the Linux x86-64 checkout with GNU Make, binutils, Clang, Python 3.10 or newer at `/usr/bin/python3` and uv for Z3. The tools record both compiler fingerprints. The geometry worker executes on the host. Each output path must be new.
 
 ```sh
-make kern kern-cross solver
+make slop slop-cross solver
 g=examples/synthesis/geometry
-./kern synth shape "$g/wing.kn" --seed 17 --budget 512 --brief \
+./slop synth shape "$g/wing.kn" --seed 17 --budget 512 --brief \
   --confirm evaluation/geometry/verify_wing.py -o build/wing-study
 ```
 
 The entire winning shape is this line.
 
-```kern
+```slop
 list wing { 12000 18000000 100 101 95 89 76 58 18 }
 ```
 
-The first two numbers fix the span in millimetres and the area in square millimetres. The rest describe relative chord lengths from the center to one tip. Kern mirrors the other half, scales the chords to preserve area and connects the sections into a closed triangle mesh. A change to a single number can reshape the whole wing.
+The first two numbers fix the span in millimetres and the area in square millimetres. The rest describe relative chord lengths from the center to one tip. Slop mirrors the other half, scales the chords to preserve area and connects the sections into a closed triangle mesh. A change to a single number can reshape the whole wing.
 
 Open `build/wing-study/winner.obj` in a 3D viewer. Import in **millimetres**. Regenerate the same mesh from the recipe or its index in the original search.
 
 ```sh
-./kern synth mesh build/wing-study/winner.kn -o build/replay.obj
-./kern synth mesh "$g/wing.kn" --id 812012917 -o build/indexed.obj
+./slop synth mesh build/wing-study/winner.kn -o build/replay.obj
+./slop synth mesh "$g/wing.kn" --id 812012917 -o build/indexed.obj
 cmp build/wing-study/winner.obj build/replay.obj
 cmp build/replay.obj build/indexed.obj
 ```
@@ -43,7 +43,7 @@ cmp build/replay.obj build/indexed.obj
 
 A `table vary` identifies the dimensions to search. This small brief considers nine combinations.
 
-```kern
+```slop
 list wing { 12000 18000000 100 90 50 }
 table vary {
   at lo hi step
@@ -56,20 +56,20 @@ table vary {
 
 - **Wing.** Use 2 to 17 positive chord weights at equal spacing along the half-span. Span and area are fixed. The wing is untwisted, with a straight quarter-chord line and symmetric 12% thick sections. Each section uses 48 samples with a [closed trailing edge](https://ntrs.nasa.gov/api/citations/19810023577/downloads/19810023577.pdf#page=34).
 - **Body.** Use 2 to 33 rows of `x width floor roof`. Increasing `x` positions are fixed. Each section is a rounded rectangle defined by a fourth-power superellipse. For `list cargo { x0 x1 width bottom top }`, a box centered on the width axis must fit. The test checks the box against the triangle planes of each overlapping section interval. This conservative test can reject close fits.
-- **Your geometry.** A `list params` can hold 1 to 128 integers for a pure Kern generator. The generator defines the family of meshes the search can explore. Its vertex and face counts can depend on the parameters.
+- **Your geometry.** A `list params` can hold 1 to 128 integers for a pure Slop generator. The generator defines the family of meshes the search can explore. Its vertex and face counts can depend on the parameters.
 
 `winner.kn` contains just the design. Keep `input.kn` for search bounds and constraints. Keep `generator.kn` alongside a custom recipe. An index alone has no meaning outside its brief.
 
-## Write the objective in Kern
+## Write the objective in Slop
 
 The [body example](../examples/synthesis/geometry/body.kn) is 4.4 m long and has to fit a 1.5 m × 1.4 m × 0.93 m cargo box. To avoid shrinking the body around the box, require at least 6 m³ of enclosed volume. Among feasible designs, minimize surface area.
 
-```kern
+```slop
 fn main(volume,skin) = if volume>=6000000000 { skin } else { -1 }
 ```
 
 ```sh
-./kern synth shape "$g/body.kn" --goal "$g/shell.kn" \
+./slop synth shape "$g/body.kn" --goal "$g/shell.kn" \
   --seed 17 --budget 512 --brief -o build/body-study
 ```
 
@@ -77,7 +77,7 @@ Use any nonempty subset of `volume` (mm³), `skin` (mm²), `length` (x), `width`
 
 ## Build a different kind of object
 
-The frame has a square through-hole, which the solid body sections cannot express. Its [Kern generator](../examples/synthesis/geometry/ring.kn) defines four pure functions over `params`.
+The frame has a square through-hole, which the solid body sections cannot express. Its [Slop generator](../examples/synthesis/geometry/ring.kn) defines four pure functions over `params`.
 
 | Function | Return |
 | --- | --- |
@@ -87,23 +87,23 @@ The frame has a square through-hole, which the solid body sections cannot expres
 | `corner(i,k)` | Zero-based vertex index at corner 0, 1 or 2 of triangle i |
 
 ```sh
-./kern synth shape "$g/frame.kn" --generator "$g/ring.kn" --goal "$g/target.kn" \
+./slop synth shape "$g/frame.kn" --generator "$g/ring.kn" --goal "$g/target.kn" \
   --method enumerate --budget 121 --brief -o build/frame-study
-./kern synth mesh build/frame-study/winner.kn --generator build/frame-study/generator.kn \
+./slop synth mesh build/frame-study/winner.kn --generator build/frame-study/generator.kn \
   -o build/frame.obj
 cmp build/frame-study/winner.obj build/frame.obj
 ```
 
 The result `list params { 50 20 }` gives a 100 mm × 100 mm frame, 20 mm thick with a 60 mm square hole. Its volume is `(100² - 60²) × 20 = 128000 mm³`. Every choice in the grid was checked.
 
-The generator is checked as pure Kern before a fixed adapter extracts the triangles. Generate valid geometry throughout the parameter range. Use the objective to reject valid shapes that are unfit for the job. The mesh audit checks nondegenerate triangles, closed edges, consistent orientation, connected vertex fans, a single component and positive signed volume. It does **not** rule out self-intersections or certify that a design can be manufactured.
+The generator is checked as pure Slop before a fixed adapter extracts the triangles. Generate valid geometry throughout the parameter range. Use the objective to reject valid shapes that are unfit for the job. The mesh audit checks nondegenerate triangles, closed edges, consistent orientation, connected vertex fans, a single component and positive signed volume. It does **not** rule out self-intersections or certify that a design can be manufactured.
 
 ## Connect a simulator
 
 Use `--judge` instead of `--goal` to run a trusted executable for each distinct eligible candidate. Use `--confirm` to let a separate test veto the proposed winner without supplying feedback to the search. The [example adapter](../evaluation/geometry/verify_wing.py) can serve in either role for the 12 m wing.
 
 ```sh
-./kern synth shape "$g/wing.kn" --budget 8 --seed 17 --brief \
+./slop synth shape "$g/wing.kn" --budget 8 --seed 17 --brief \
   --judge evaluation/geometry/verify_wing.py -o build/wing-adapter
 ```
 
@@ -116,7 +116,7 @@ For an aircraft experiment, start with a required lift and a mass budget. Test t
 
 ## Read the evidence
 
-[The optimizer](shape.kn) runs as a native Kern task. It keeps up to 16 distinct feasible designs, combines parameters, makes local edits and samples fresh points. [The host](shape.py) coordinates evaluation, caches repeated indices and independently checks the final ranking. [The mesh builder](loft.py) and [wing model](aero.py) are Python. Candidate selection needs no model calls.
+[The optimizer](shape.kn) runs as a native Slop task. It keeps up to 16 distinct feasible designs, combines parameters, makes local edits and samples fresh points. [The host](shape.py) coordinates evaluation, caches repeated indices and independently checks the final ranking. [The mesh builder](loft.py) and [wing model](aero.py) are Python. Candidate selection needs no model calls.
 
 - `--method genetic` and `--method random` start at the supplied reference. `--method enumerate` starts at index zero and stops at the end of the grid or the proposal budget. Defaults are genetic search, seed 1 and 256 proposals. The budget ranges from 1 to 4,096. Duplicate proposals count against it.
 - In `run.kn`, `geometry` reports the domain size, visits, unique evaluations, feasible count and proposed design. Read `trials` and its numbered continuation tables in order. `best` is the best index so far. `cached` identifies duplicates. Costs of rejected designs are excluded from ranking.
@@ -148,7 +148,7 @@ For seed 17 the independent wing result was 0.014330701, a 6.29% reduction from 
 | Body | 352 | 104 | 104 | 13,010 |
 | Frame | 512 | 8 | 427 | 528 |
 
-Counts use `o200k_base` with `tiktoken 0.14.0`. The brief includes comments, ranges and any user-supplied Kern goal and generator. The frame's 8-token recipe needs its 419-token generator. The OBJ writes explicit triangles with six decimal places per coordinate. These numbers compare editable descriptions and expanded text. They exclude the shared tools, verifier, run logs, binary mesh compression and any agent work.
+Counts use `o200k_base` with `tiktoken 0.14.0`. The brief includes comments, ranges and any user-supplied Slop goal and generator. The frame's 8-token recipe needs its 419-token generator. The OBJ writes explicit triangles with six decimal places per coordinate. These numbers compare editable descriptions and expanded text. They exclude the shared tools, verifier, run logs, binary mesh compression and any agent work.
 
 In the results table, `task` 0, 1 and 2 mean wing, body and frame. `method` 0, 1 and 2 mean enumeration, genetic and random. `fine` and `external` report the additional checks for wings and repeat the primary cost otherwise. The run hashes follow sorted relative paths.
 

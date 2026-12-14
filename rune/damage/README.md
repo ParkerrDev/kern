@@ -7,7 +7,7 @@ and [copy omission rule](https://github.com/anomalyco/rune/blob/6310d14246e7dc39
 The host still chooses which shifts are safe, allocates the textures, issues
 copies and repaints dirty pixels.
 
-```kern
+```slop
 fn main(field) = scroll_strip(64, 48, 0, 8, 0, 0, 64, 40, 0, field)
 ```
 
@@ -29,7 +29,7 @@ Use unsigned 32-bit device pixels with exclusive right and bottom edges.
 Invalid input returns `-1`. For invalid shifts this replaces Rune's
 zero-strip result so callers can tell they need a fallback.
 
-Run `python3 -B rune/damage/test_damage.py` with `kern-cross`, Z3 and
+Run `python3 -B rune/damage/test_damage.py` with `slop-cross`, Z3 and
 `qemu-aarch64-static`. The [strip laws](blit.laws.kn) require that exactly
 one region owns each pixel before any copy is skipped. The
 [coverage law](covered.laws.kn) checks containment using the strip's first

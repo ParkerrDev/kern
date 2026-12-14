@@ -1,8 +1,8 @@
-# Data and geometry in Kern
+# Data and geometry in Slop
 
 Use one outline for a vector icon, a solid and an offline drawing path. Use the results of a database query in a function. State what the generated program has to prove.
 
-```kern
+```slop
 icon outline { fP0 0 8 0 8 3 5 3 5 6 0 6 }
 solid panel { extrude outline 4 }
 path trace { follow outline 600 }
@@ -13,15 +13,15 @@ law shared(i) req 0<=i<outline_points() =
   outline_x(i)==trace_x(i) && outline_y(i)==trace_y(i)
 ```
 
-Kern compiles [integer lists](../docs/language.md#native-lists), [numeric tables](../docs/language.md#native-integer-tables) and [integer queries](query.md#compile-an-integer-query) directly. The compiler also reads [icons, solids and paths](../docs/language.md#native-geometry). The [complete example](../examples/profile.kn) queries the height of a panel, checks its triangle count and proves the result for every signed index against a [separate specification](../examples/specs/profile.kn).
+Slop compiles [integer lists](../docs/language.md#native-lists), [numeric tables](../docs/language.md#native-integer-tables) and [integer queries](query.md#compile-an-integer-query) directly. The compiler also reads [icons, solids and paths](../docs/language.md#native-geometry). The [complete example](../examples/profile.kn) queries the height of a panel, checks its triangle count and proves the result for every signed index against a [separate specification](../examples/specs/profile.kn).
 
 ```sh
-make kern
-./kern build examples/profile.kn --spec examples/specs/profile.kn --order --no-solver -o build/profile
+make slop
+./slop build examples/profile.kn --spec examples/specs/profile.kn --order --no-solver -o build/profile
 build/profile 2
 ```
 
-The program prints 8. The experimental Python reader handles mixed tables, text and nulls, file conversion and larger drawings. It preserves supported geometry and integer queries in the source passed to Kern. Laws about coordinates rely on the input decoders and mesh builder. Exported files need separate checks.
+The program prints 8. The experimental Python reader handles mixed tables, text and nulls, file conversion and larger drawings. It preserves supported geometry and integer queries in the source passed to Slop. Laws about coordinates rely on the input decoders and mesh builder. Exported files need separate checks.
 
 ## Try the integrated example
 
@@ -38,7 +38,7 @@ build/panel 1
 
 The [full program](examples/panel.kn) combines all six kinds of declaration. The query selects two sales in the north region and adds their quantities, 3 and 7. Index 1 selects the unit price 12. The program prints 120. The [independent spec](examples/panel.spec.kn) fixes the price for every valid index and requires -1 everywhere else. Changing a quantity or a price breaks the proof. Changing the path can fail the shared coordinate law even if every price is correct.
 
-Use `lower` to see exactly what Kern checks. The export command converts an individual declaration. It does not check the rest of the program or prove properties of the file it writes.
+Use `lower` to see exactly what Slop checks. The export command converts an individual declaration. It does not check the rest of the program or prove properties of the file it writes. Choose `slop` to export the packed source. Existing scripts can still use `kern` for the same format.
 
 ```sh
 python3 -B -m forms lower "$file"

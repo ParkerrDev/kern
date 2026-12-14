@@ -13,7 +13,7 @@ Use a Linux x86-64 host with Python 3, Lean 4.34.0 with its sibling
 From the repository root run
 
 ```sh
-make kern kern-cross
+make slop slop-cross
 python3 -B tests/secret_proofs.py
 ```
 
@@ -65,7 +65,7 @@ It requires 14 deliberately false propositions to fail by computation.
   wherever a secret occurs in an operand, conversion, product, guard or
   branch. This is a precondition for formatting, logging, serialization,
   error and debug views and process arguments. The recursive nodes describe
-  proposed expression uses. Kern has no general-purpose recursive debug
+  proposed expression uses. Slop has no general-purpose recursive debug
   facility, secret containers or redacted-view API. Some attempts already
   fail because the sink requires a literal. No automatic redaction is a
   successful formatting operation.
@@ -144,7 +144,7 @@ stayed fixed. Loop rotation, direct word reads and constant division then
 reduced those modules to 40,870 and 63,916 bytes, respectively. The
 [replay](../tests/secret_proofs.py) checks all three sets of module pins
 against the same adapter identities. Build the compilers and controls with
-`make kern kern-cross build/kern-leaf build/kern-head`.
+`make slop slop-cross build/kern-leaf build/kern-head`.
 
 Each target exercises 289 provider controls and 34 compiler rejections. Four check that network tasks reject both `workers` and `ordered`, with and without the worker flag.
 The extra rejection cases cover unsigned and floating casts, bit decoding, decimal buffers, masks, wrapping arithmetic,

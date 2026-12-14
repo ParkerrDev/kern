@@ -1,4 +1,4 @@
-# Can Kern improve its own optimizer?
+# Can Slop improve its own optimizer?
 
 **Yes, within a bounded search. Keep the first learned rule.** It proved 56 of 64 runs across two suites, up from 23 with the previous [graph policy](../../synthesis/evolution.md). By round three the optimizer had improved its development score again, but proved only 49 of those 64 runs. The [promotion check](gate.kn) rejected the later rule.
 
@@ -6,10 +6,10 @@ All numbers below refer to small, pure integer functions. Each suite has eight f
 
 ## Try the result
 
-From the repository root on Linux x86-64, build Kern and install the solver. Use a new output directory for each command.
+From the repository root on Linux x86-64, build Slop and install the solver. Use a new output directory for each command.
 
 ```sh
-make kern solver
+make slop solver
 python3 -B -m evaluation.recursive apply examples/synthesis/distance.train.kn \
   --spec examples/synthesis/distance.spec.kn \
   --policy evaluation/recursive/evidence/first.kn -o build/distance-recursive
@@ -20,11 +20,11 @@ The answer is 13. Substitute your own training table and independent specificati
 
 ## How the loop closes
 
-1. **Programs.** Start with graph policy 5 from the [earlier study](../breeding/transfer.md). The search builds typed expressions, evaluates examples, mutates existing programs and calls Kern to prove finalists. A failed proof can provide another example.
-2. **Search language.** Mine single-input operations from proved graphs. Squaring a value, taking its magnitude and negating it can become one search step on a larger expression. The compiler still sees ordinary Kern. Every composition needs its own proof.
-3. **Optimizer.** A compiled Kern function ranks proposals using three numbers. They count missing inputs, distinct operations and repeated input uses. Lower scores go first. The same function ranks candidate rewrites of itself. Seven challengers compete with the incumbent. A [Kern tournament](../../synthesis/learn.py) and a separate calculation must agree. A change that loses any previously proved development case is ineligible.
+1. **Programs.** Start with graph policy 5 from the [earlier study](../breeding/transfer.md). The search builds typed expressions, evaluates examples, mutates existing programs and calls Slop to prove finalists. A failed proof can provide another example.
+2. **Search language.** Mine single-input operations from proved graphs. Squaring a value, taking its magnitude and negating it can become one search step on a larger expression. The compiler still sees ordinary Slop. Every composition needs its own proof.
+3. **Optimizer.** A compiled Slop function ranks proposals using three numbers. They count missing inputs, distinct operations and repeated input uses. Lower scores go first. The same function ranks candidate rewrites of itself. Seven challengers compete with the incumbent. A [Slop tournament](../../synthesis/learn.py) and a separate calculation must agree. A change that loses any previously proved development case is ineligible.
 4. **Compiler.** Each selected optimizer searches for an index into a real x86 instruction selection table. The [bootstrap](compiler.py) checks all 64 entries, rejects collisions between different answers and generates a private compiler with a 32-byte table. That compiler regenerates the table. Both compiler builds must be byte-identical and match the original compiler on 61 program builds. The new compiler builds the next optimizer. Its output must match the original compiler's bytes.
-5. **Independent decision.** Freeze policy files before evaluation. For each proved result, repeat the proof and build with the reference compiler and the experimental compiler. Compare the x86-64 outputs byte for byte. Build again for AArch64. Replay both architectures against an independent reference on withheld and boundary inputs. A separate Kern program and Python must agree before a recommendation is written.
+5. **Independent decision.** Freeze policy files before evaluation. For each proved result, repeat the proof and build with the reference compiler and the experimental compiler. Compare the x86-64 outputs byte for byte. Build again for AArch64. Replay both architectures against an independent reference on withheld and boundary inputs. A separate Slop program and Python must agree before a recommendation is written.
 
 The original compiler and solver, task definitions, budget, observation code and promotion check stay outside the search. Python orchestrates the experiment, constructs graphs and emits assembly from fixed templates. The experiment changes the vocabulary available to synthesis and a single compiler component. It does not rewrite the surface syntax, proof kernel, runtime or arbitrary compiler passes.
 
@@ -56,7 +56,7 @@ The alternative table occupies half as many bytes. Both linked experimental comp
 Use Python 3.11 or later, GNU binutils, Clang, the repository solver and `qemu-aarch64-static`. Keep input files stable throughout the run. Only the experimental compiler is rebuilt inside the output directory.
 
 ```sh
-make kern kern-cross solver
+make slop slop-cross solver
 python3 -B -m unittest tests.recursive
 python3 -B -m evaluation.observe run -o build/recursion.host.json -- \
   python3 -B -m evaluation.recursive study -o build/recursion

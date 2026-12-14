@@ -9,10 +9,10 @@ Use Python 3.10 or newer from the repository root.
 ```sh
 python3 -B -m evaluation.numeric
 python3 -B -m evaluation.numeric --inventory | cmp - evaluation/numeric/fixtures.json
-make kern kern-cross
+make slop slop-cross
 python3 -B -m unittest discover -s evaluation/numeric -v
-python3 -B -m evaluation.numeric --kern ./kern-cross --supported
-python3 -B -m evaluation.numeric --kern ./kern-cross --supported --target aarch64 --emulate
+python3 -B -m evaluation.numeric --kern ./slop-cross --supported
+python3 -B -m evaluation.numeric --kern ./slop-cross --supported --target aarch64 --emulate
 ```
 
 The first command checks all fixture digests. The sensor example requires Z3. The [offline package](../../packaging/README.md) describes the pinned solver. The second candidate command explicitly requests QEMU. Omit `--emulate` only for a matching Linux host that can also execute the selected compiler. A cross-compiled image running under QEMU provides supplemental functional feedback.
@@ -20,8 +20,8 @@ The first command checks all fixture digests. The sensor example requires Z3. Th
 The default candidate run below covers all 16 templates. Exit 3 indicates missing template support. The current compiler can run every public template. A mismatched reply or a failed execution takes priority and exits 1. Invalid selections, setup errors and stale fixture digests exit 2. Exit 0 indicates completion of the requested development checks. Every report retains `acceptance_status=NOT_RUN`. The supported-only option explicitly lists the omitted IDs.
 
 ```sh
-python3 -B -m evaluation.numeric --kern ./kern-cross
-python3 -B -m evaluation.numeric --case BS-NUM-0008 --kern ./kern --save replies
+python3 -B -m evaluation.numeric --kern ./slop-cross
+python3 -B -m evaluation.numeric --case BS-NUM-0008 --kern ./slop --save replies
 python3 -B -m evaluation.numeric --case BS-NUM-0008 --check replies
 python3 -B -m evaluation.numeric --case BS-NUM-0013 --emit vectors
 ```
@@ -68,7 +68,7 @@ The first line gives width and a sign flag, 0 for unsigned or 1 for signed two's
 
 Both shifts return `shift` for a negative count or count at least the width. For each 8-bit domain all 65,536 ordered pairs receive all six binary operations, and all 256 values receive the cast. Larger domains use a Cartesian product of boundaries and deterministic SHAKE256 words with catalog seed 6601. [integer_inputs](generate.py) specifies the exact byte stream, little-endian decoding, edge neighborhoods, additional valid shift counts, deduplication and ordering. Each distinct operand receives a cast.
 
-The [Kern workload](numeric.kn) uses checked i64 `shl` and `shr` instructions on both targets. It checks the declared count domain first. For left shifts it divides the endpoints by the power of two to detect domain overflow before executing the operation. Every lower endpoint is zero or a negative power of two divisible by the scale. The reference bytes and fixture digests are unchanged. The [shift checks](../../tests/shifts.py) exercise the runtime guards directly and replay the [signed arithmetic model](../../proofs/Shifts.lean). Narrow domains and casts still use explicit i64 guards. The unsigned 64-bit template now uses [native u64 arithmetic](../../docs/tasks.md#unsigned-words). It parses positive magnitudes as unsigned words and prints them directly. It guards the operation before computing it so that the batch can report an error word and continue. Signed and unsigned 64-bit casts now use the compiler's value-preserving conversions. The separate [instruction and rejection checks](../../tests/unsigned.py) run unguarded dynamic calculations, compare exact decimal and binary output, and replay [12 bit-vector theorems](../../proofs/Unsigned.lean). The unsigned type is currently confined to the task language.
+The [Slop workload](numeric.kn) uses checked i64 `shl` and `shr` instructions on both targets. It checks the declared count domain first. For left shifts it divides the endpoints by the power of two to detect domain overflow before executing the operation. Every lower endpoint is zero or a negative power of two divisible by the scale. The reference bytes and fixture digests are unchanged. The [shift checks](../../tests/shifts.py) exercise the runtime guards directly and replay the [signed arithmetic model](../../proofs/Shifts.lean). Narrow domains and casts still use explicit i64 guards. The unsigned 64-bit template now uses [native u64 arithmetic](../../docs/tasks.md#unsigned-words). It parses positive magnitudes as unsigned words and prints them directly. It guards the operation before computing it so that the batch can report an error word and continue. Signed and unsigned 64-bit casts now use the compiler's value-preserving conversions. The separate [instruction and rejection checks](../../tests/unsigned.py) run unguarded dynamic calculations, compare exact decimal and binary output, and replay [12 bit-vector theorems](../../proofs/Unsigned.lean). The unsigned type is currently confined to the task language.
 
 For signed 64-bit arithmetic, a separate `0 1` header selects one unguarded operation per process. The locked probes pair valid arithmetic with overflow and division errors. Each failure must exit 2 with empty stdout and the exact task diagnostic in the inventory. This generic runtime message cannot identify which arithmetic error occurred. The primary workload distinguishes errors in its explicit guards.
 

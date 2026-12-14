@@ -5,7 +5,7 @@ byte 3, just before `b`. Left lands at 0, Right at 4 and Backspace removes
 only the accent, bytes 1 through 2. Delete removes `b`. Rune needs three
 different byte offsets for these four actions.
 
-## Calling from Kern
+## Calling from Slop
 
 [grapheme.kn](grapheme.kn) shows the includes and buffer declarations.
 Copy the UTF-8 bytes into `gb_text`, then call `gb_seek(size,caret,version)`.
@@ -49,7 +49,7 @@ Backspace. For U+1F1AE followed by U+200D, Backspace lands at 0 under
 ## Stream and limits
 
 Build from the repository root with
-`./kern-cross build rune/grapheme/grapheme.kn --include rune --io --target x86_64 -o grapheme`.
+`./slop-cross build rune/grapheme/grapheme.kn --include rune --io --target x86_64 -o grapheme`.
 All records use little-endian signed 32-bit fields.
 
 * Each request is `size, caret, version` followed by exactly `size` bytes.

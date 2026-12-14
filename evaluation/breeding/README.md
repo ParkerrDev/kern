@@ -1,17 +1,17 @@
-# How Kern can learn to write better programs
+# How Slop can learn to write better programs
 
-For the integrated commands and a separate comparison on new tasks, see [what Kern learned to synthesize](transfer.md).
+For the integrated commands and a separate comparison on new tasks, see [what Slop learned to synthesize](transfer.md).
 
 Start with the value a program must return. Mutate one of the expressions it actually uses. Let the verifier decide which arithmetic is safe. Optimize the cost of getting a proved solution, including failed searches.
 
-This directory contains an offline experiment. It builds variants of the [Kern engine](../../synthesis/engine.kn) in a fresh directory. It leaves the compiler, KGP1 encoding, shipping search defaults and checkpoints alone.
+This directory contains an offline experiment. It builds variants of the [Slop engine](../../synthesis/engine.kn) in a fresh directory. It leaves the compiler, KGP1 encoding, shipping search defaults and checkpoints alone.
 
 ## Profile a function or try the solver
 
 Use the checkout's Linux x86-64 compiler, Python 3.11 or newer and solver. Each command takes a fresh output path.
 
 ```sh
-make kern solver
+make slop solver
 python3 -m evaluation.breeding.profile examples/synthesis/distance.train.kn -o build/current.kn
 python3 -m evaluation.breeding.profile examples/synthesis/distance.train.kn --policy 1 -o build/live.kn
 python3 -m evaluation.breeding.solve examples/synthesis/distance.train.kn \
@@ -20,7 +20,7 @@ python3 -m evaluation.breeding.solve examples/synthesis/distance.train.kn \
 build/proved/winner -8 5
 ```
 
-Replace the three inputs with your own [Kern examples and exact spec](../../synthesis/README.md). The profiler accepts a seed and budget, uses absolute loss and 12 instructions, and limits the event stream to roughly 64 MB and 100,000 proposals. It makes two searches and compares the full archives. Its token list is diagnostic. It does not certify a program.
+Replace the three inputs with your own [Slop examples and exact spec](../../synthesis/README.md). The profiler accepts a seed and budget, uses absolute loss and 12 instructions, and limits the event stream to roughly 64 MB and 100,000 proposals. It makes two searches and compares the full archives. Its token list is diagnostic. It does not certify a program.
 
 The solver defaults to policy 1, a 10,000 proposal cap and one proof checkpoint at the first zero loss. Pass `--full` to spend the whole budget before proving. If the original candidate fails with E34, it can try one change to arithmetic semantics. If that also fails, it resumes once up to the cap. A timeout or unresolved obligation stops publication. It verifies a new build and replays every supplied example. Only accepted runs publish source and executable. In the report, proof mode 1 means direct and 2 means widened. Mode 0 means no proof. A repaired source cannot generally round trip through KGP1. Keep that source.
 
@@ -50,7 +50,7 @@ attempts = skip + repeat + alias + novel
 
 ## Which mutations helped
 
-The [Kern operators](../../synthesis/variation.kn) can be enabled independently. Add the numbers to combine them.
+The [Slop operators](../../synthesis/variation.kn) can be enabled independently. Add the numbers to combine them.
 
 | Policy bit | How it forms an expression | Exact training fits when used alone, out of 72 |
 | --- | --- | ---: |
@@ -61,7 +61,7 @@ The [Kern operators](../../synthesis/variation.kn) can be enabled independently.
 
 A backward chain guarantees a path to the output. It still lost four development fits. This is why I would never reward a policy solely for removing dead code. The eight combinations in order from 0 through 7 fit 63, 70, 62, 67, 59, 66, 64 and 66 trials. The median task accounted for seven extra fits under policy 1. Affine lost one and conditional gained one.
 
-A [Kern selector](choose.kn) picked the most training fits, then the smallest total first-fit cost, charging 10,001 for misses, then the smallest policy number. Python checked its answer independently. Selection used six development tasks and seeds 101 through 112. The policy was fixed before running the six tasks below with seeds 2001 through 2032. Policy 8 is the existing random control. Each method ran all 10,000 attempts, including the identity. The training grid was the Cartesian product of -5, -2, 0, 1, 4. The test grid used -13, -1, 2, 7.
+A [Slop selector](choose.kn) picked the most training fits, then the smallest total first-fit cost, charging 10,001 for misses, then the smallest policy number. Python checked its answer independently. Selection used six development tasks and seeds 101 through 112. The policy was fixed before running the six tasks below with seeds 2001 through 2032. Policy 8 is the existing random control. Each method ran all 10,000 attempts, including the identity. The training grid was the Cartesian product of -5, -2, 0, 1, 4. The test grid used -13, -1, 2, 7.
 
 | Transfer task, 32 seeds each | Current fits both grids | Live fits both grids | Live proved directly | Live proved after one optional repair |
 | --- | ---: | ---: | ---: | ---: |
@@ -81,12 +81,12 @@ Among standalone insertion proposals, simplification shortened 124,496 of 214,19
 
 For inputs 1,000,000, 1,000,000 and -1,000,000, the two expressions below produce 0 and 1,000,000. The spec requires the latter.
 
-```kern
+```slop
 clamp(clamp(x*y,-1000000,1000000)+z,-1000000,1000000)
 clamp(x*y+z,-1000000,1000000)
 ```
 
-The existing genome clamps every arithmetic operation. Its short multiply-add program therefore cannot express the second meaning in two ordinary arithmetic instructions. Searching longer for the same two-instruction shape cannot fix that. Kern source already supports checked intermediates.
+The existing genome clamps every arithmetic operation. Its short multiply-add program therefore cannot express the second meaning in two ordinary arithmetic instructions. Searching longer for the same two-instruction shape cannot fix that. Slop source already supports checked intermediates.
 
 After inspecting the counterexamples I added a [second search over arithmetic semantics](repair.py). For a program rejected by the spec, try omitting saturation on intermediate add, subtract, multiply and square nodes. Preserve the final operator and input guard. Treat the result as a different program. Compile it against the unchanged spec and reject possible signed overflow. A negative test exercises three consecutive squares.
 
@@ -113,7 +113,7 @@ Full-budget live insertion cost 8.0% more search time on transfer, with a descri
 
 For live insertion on the fresh tasks, early proof divided by full time was 0.868 (0.758 to 1.037) and 0.915 (0.762 to 1.116). These ranges include 1. The transfer difference in direct proof rates was +4.69 percentage points (0.00 to +9.38). With repair it was +3.65 points (-1.56 to +8.85). Keep live insertion experimental. The clearest gain is recovering valid programs by changing arithmetic semantics.
 
-## How I would change Kern
+## How I would change Slop
 
 1. **Expose typed holes in pure expressions.** A hole carries a result type, known range, effects, available operands and outstanding proof obligations. Pick an edge that feeds the result. Only admit replacements whose output and preconditions fit that edge. Rebuild one expression and its dependents. Keep the spec, holdout, verifier and effect boundary outside the mutable region. A small syntax experiment could allow `?value` inside a pure function with an external spec. This is a proposal.
 2. **Make arithmetic semantics explicit in the representation.** Give checked arithmetic and saturating arithmetic different nodes. Track a conservative range at each node. Try the checked form when representable. Use an explicit clamp when the contract requires it. A failed range proof can trigger a wider representation or a different expression. Never assume saturating addition is associative.
@@ -127,7 +127,7 @@ For prior work, see [strongly typed genetic programming](https://davidmontana.ne
 ## Reproduce the study
 
 ```sh
-make kern kern-cross solver
+make slop slop-cross solver
 python3 -B -m unittest evaluation.breeding.test_breeding
 python3 -m evaluation.observe run -o build/study.host.json -- taskset -c 10 python3 -m evaluation.breeding.study -o build/trial
 python3 -m evaluation.breeding.repair build/trial -o build/repair

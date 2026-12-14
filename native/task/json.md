@@ -3,7 +3,7 @@
 `json`, `jsonmap` and `jsonwrite` move JSON text in and out of record
 buffers. The routines are written in freestanding C in [json.c](json.c) and
 compiled by [json.py](json.py) into [json-x86_64.s](json-x86_64.s), which is
-what the compiler build uses. Building Kern needs no C compiler. Only
+what the compiler build uses. Building Slop needs no C compiler. Only
 x86-64 exists. The AArch64 compiler rejects these operations with E09.
 
 Copy the half-open text range `[json_code_begin, json_code_end)` as a unit.

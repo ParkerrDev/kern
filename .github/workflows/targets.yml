@@ -1,4 +1,4 @@
-name: Native Kern programs
+name: Native Slop programs
 
 on:
   workflow_dispatch:
@@ -21,7 +21,7 @@ jobs:
           python3 -m venv .venv
           echo 'z3-solver==5.5.0.0 --hash=sha256:fd14a8733748c4e5a6f8aa458ab592753436c97ee0900a17bcfd6f618bc7d060' > .venv/solver.txt
           .venv/bin/pip install --only-binary=:all: --require-hashes -r .venv/solver.txt
-          make kern cross
+          make slop cross
           python3 tests/targets.py --build --run x86_64
           make build/kern-locate
           python3 -B tests/editor.py

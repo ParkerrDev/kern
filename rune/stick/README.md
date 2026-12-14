@@ -5,14 +5,14 @@ the way Rune's `ScrollSpec::stick_bottom` and `El::scroll_anchor` do. A
 transcript that follows its end keeps following as rows arrive. A reader
 scrolled up keeps the row at the top of the view where it is when rows
 above it grow, shrink, arrive or go. The host owns the rows and the
-offset. Kern decides which row anchors the view, where the view settles
+offset. Slop decides which row anchors the view, where the view settles
 and whether it follows its end afterwards.
 
 A reader stands 500 points down a transcript, not following its end, with
 the anchor on. A message above the view grows by 40 points and the content
 end moves to 703.125 points.
 
-```kern
+```slop
 fn main(field) = stick_settle(1,1,0, 32000,45000, 1,2560, field)
 ```
 

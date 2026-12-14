@@ -2,7 +2,7 @@
 
 These kernels place a popover, menu or tooltip beside the element it
 belongs to, the way Rune's `anchored` and `anchored_fit` overlays do. The
-host measures the target and the overlay, asks Kern where the overlay goes,
+host measures the target and the overlay, asks Slop where the overlay goes,
 and draws it there. When the overlay is too long for either side,
 `anchor_fit` gives the length to bound it to.
 
@@ -10,7 +10,7 @@ A 200 by 120 point menu hangs below a button at (100, 40) to (180, 64) in a
 400 by 300 point window, end-aligned, with a 4 point gap and an 8 point
 margin.
 
-```kern
+```slop
 fn main(field) = anchor_place(1,2,256,512,1, 6400,2560,11520,4096, 12800,7680, 0,0,25600,19200, field)
 ```
 

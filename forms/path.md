@@ -4,7 +4,7 @@ A path describes a sequence of points in a simulated drawing. This profile is
 for offline comparison only. It has no machine interface, calibration, travel
 checks or physical safety model.
 
-```kern
+```slop
 path square {600 0 0,12 0,12 12,0 12,0 0}
 ```
 

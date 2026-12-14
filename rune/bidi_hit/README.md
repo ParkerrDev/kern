@@ -7,7 +7,7 @@ for word selection. With the same layout, selecting bytes [0,3) paints
 two intervals, [0,10) and [30,40).
 
 [hit.kn](hit.kn) is an opt-in task over [bidi](../bidi). Supply the
-original UTF-8, logical advances and measured line metrics. Kern computes
+original UTF-8, logical advances and measured line metrics. Slop computes
 the directions, visual order, primary stops, hits and selection fragments.
 The caller does not supply visual edges or an answer table.
 
@@ -55,7 +55,7 @@ It is -1 when absent and for direct caret placement. A selection box has
 a row and rectangle. Consume the returned count only. For example, a
 drag can keep its original anchor and update the focus as follows.
 
-```kern
+```slop
   bh_hit(x,y,f32(1));
   let focus = bh_result[0].at;
   let count = bh_select(anchor,focus);

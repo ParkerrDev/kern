@@ -1,6 +1,6 @@
-# Todo in a Kern task
+# Todo in a Slop task
 
-A click enters Kern as four integers. [State](state.kn) applies the edit to a keyed list, [drawing](draw.kn) prepares a frame and [events](events.kn) writes the reply. GTK, AppKit and Win32 own the window, input devices and clock. By default they also lay out text and paint. The [optional pixel renderer](../pixels) moves both steps into a second Kern task. Each window has a separate task allocation.
+A click enters Slop as four integers. [State](state.kn) applies the edit to a keyed list, [drawing](draw.kn) prepares a frame and [events](events.kn) writes the reply. GTK, AppKit and Win32 own the window, input devices and clock. By default they also lay out text and paint. The [optional pixel renderer](../pixels) moves both steps into a second Slop task. Each window has a separate task allocation.
 
 ## Build and run
 

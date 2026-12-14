@@ -29683,17 +29683,17 @@
     "stats": {
       "label": "Statistical procedure",
       "path": "evaluation/stats/README.md",
-      "sha256": "2ac4e5d7a097cd9f2dbd8b8b8ff4919564891a7f550020e2a5bb89dd8ff556ab"
+      "sha256": "f7633c24611630a10dddc109e78609eee2fa3e29dc0f4c4ccc55d0d6407fb4df"
     },
     "models": {
       "label": "24 additional proof exercises",
       "path": "evaluation/proof_tasks/README.md",
-      "sha256": "18fd6f1eb57903d644848f62598450d6c43b185f34e793abb94e1e94529d50dc"
+      "sha256": "a47d6228064a3845ca071d3f340ba1715ad86fc757b6a8c02e64943ce1fbec08"
     },
     "conform": {
       "label": "Conformance generator",
       "path": "evaluation/conformance/README.md",
-      "sha256": "f5f148695174186ef840512bfb8e2bd1e681132122427d855ddee8b08f01d3a0"
+      "sha256": "dc9f4b73d12101e73a7254383cefd586f2569565d326bd64f993bb81a8ca0ff1"
     },
     "workspaceRun": {
       "label": "Four utilities under four worker limits",
@@ -29723,7 +29723,7 @@
     "build": {
       "label": "Build plans and gaps",
       "path": "evaluation/builds/README.md",
-      "sha256": "3114bce51cc4a8acb0e66d67fd148156d3e9f0eaedb160a6a66949f137fbf598"
+      "sha256": "e8894744dd3496cb7ca623dbe6cb92c69b92002adade2aae096540d7ec7fcdea"
     },
     "micro": {
       "label": "Kernel oracles",
@@ -31293,7 +31293,7 @@
     "pq": {
       "label": "Provider and vector controls",
       "path": "evaluation/pq/README.md",
-      "sha256": "77f14faee6c8bfb123b7e2d26082dfcedb8496f66ba401ad442e855d6ad98e44"
+      "sha256": "3d990c488d76652077992aca76265ee76a545f61c6caa1a1e2ec32f3b1f6a61c"
     },
     "fault": {
       "label": "Finite fault campaigns",
@@ -31578,7 +31578,7 @@
     "todoPixels": {
       "label": "Build and check the optional Todo renderer",
       "path": "rune/todo/pixels/README.md",
-      "sha256": "7eef45c9028024807cd8323479c4fdbae59ed7f24f24b8cbf6679da9e4acd81e"
+      "sha256": "c6f1043a073a71b03d63cb132221856e220b21710a68f9e17584cfb251fb2a73"
     },
     "windowPaint": {
       "label": "Todo window color and coverage rules",
@@ -31988,12 +31988,12 @@
     "cpu": {
       "label": "CPU byte contracts",
       "path": "native/cpu/README.md",
-      "sha256": "d6d092a14f9b1823e2f2f1f4cc95e6b0d1bc2b68ca8b2db3d6afc899ae3d7a07"
+      "sha256": "d062e7c3b773ba681451615957e973bdc9860be068a3114833519cfaa013c4fd"
     },
     "gpuControls": {
       "label": "Physical GPU controls",
       "path": "native/gpu/README.md",
-      "sha256": "e83fc23799cf0aeb7bca6cffc890005b879abd63f3bfe5934b9a49be05884b72"
+      "sha256": "a09cf3e57a20877d2434dcf70ebffdbd36fac62fe47a5af3484143bdda2962e7"
     },
     "sm89": {
       "label": "SM89 observations",
@@ -32003,17 +32003,17 @@
     "fuzz": {
       "label": "Robustness harness",
       "path": "evaluation/fuzz/README.md",
-      "sha256": "defa5d3ae9c761c278d5ecd6b279078842ef1ee9ea4b404bbd2e7b0ca410fd1a"
+      "sha256": "76f34ebb13f6ea08c8dc9c5f7351c3eb5468551dfaf3dbee2aaaa82e1db691e7"
     },
     "dev": {
       "label": "Development workflows",
       "path": "evaluation/dev/README.md",
-      "sha256": "70effa7993abe1dc267820abfc2dd28514465a718a4ca80c0ad50ca2ba0cfd20"
+      "sha256": "5a08889a71b9964ffb210a0dbcb7610956c7f8d158b724b3effe1dcd2ee907ec"
     },
     "numeric": {
       "label": "Numerical experiments",
       "path": "evaluation/numeric/README.md",
-      "sha256": "e8775cbe624a86bfa0093618bfec64ba52eec4a75358c732c91fd8089546e08e"
+      "sha256": "044a081dcbd08dd13e626ca4a5e44f84cd585f59a323f712b2569b78c99fd15f"
     },
     "unsigned": {
       "label": "Unsigned arithmetic and bounds",
@@ -32858,7 +32858,7 @@
     "Foundations": {
       "label": "Initialization, arithmetic and bounds",
       "path": "proofs/Foundations.md",
-      "sha256": "ad9642041d610889e61f72bfcf211ce50823f84cbb47bfb2fafa34bf1ff306d8"
+      "sha256": "7cc4034d949a348836e03c3b3777a27a8b5faba182564e98ef2bebe3bee48865"
     },
     "FoundationsLean": {
       "label": "Lean source",
@@ -32868,7 +32868,7 @@
     "Parallel": {
       "label": "Disjoint access in paired calls",
       "path": "proofs/Parallel.md",
-      "sha256": "80bf0235c1d6957d51b9ede82e74b58ab77395e9a4217914ea8ca05eed684e4a"
+      "sha256": "b46cde2b94391a638bae44baae2249b05f59e52745994efb54a9f71e486033be"
     },
     "ParallelLean": {
       "label": "Lean source",
@@ -32878,7 +32878,7 @@
     "Search": {
       "label": "Fixed-string search model",
       "path": "proofs/Search.md",
-      "sha256": "e57f565cb3e2cc561d70e95de12324fec1db9297a51ff75940291c2958126ae3"
+      "sha256": "5fe1ac767684f8550497764454ff4d002f0374e268539dc60df73691c1a5f62c"
     },
     "SearchLean": {
       "label": "Lean source",
@@ -32888,7 +32888,7 @@
     "Listing": {
       "label": "Directory selection and ordering",
       "path": "proofs/Listing.md",
-      "sha256": "fe88e0cac424c272ece84da2c2dbd358250aa5e2ff7bacf1f72b712dec757596"
+      "sha256": "ccaf1a49809375aad83af3a24c597580e430bf0a52cda746bdf0725491025a3c"
     },
     "ListingLean": {
       "label": "Lean source",
@@ -32898,7 +32898,7 @@
     "Traversal": {
       "label": "Traversal and symlinks",
       "path": "proofs/Traversal.md",
-      "sha256": "21912893a7c9f12b4967e68330a0dd0e0354cb661a99e2aeb863cf5515a55da0"
+      "sha256": "2613172eb0649c7a969d33422b932b72c13ba7224f8579a345047bd87ff0dd0b"
     },
     "TraversalLean": {
       "label": "Lean source",
@@ -32908,7 +32908,7 @@
     "Framing": {
       "label": "HTTP framing and credential routing",
       "path": "proofs/Framing.md",
-      "sha256": "f93ec846f7ff5b174d1ed81590b8d4b986f674f05b9ad43794dc01fcbbbafc95"
+      "sha256": "c31005efb7d0f46c7e391d3bb7fe3895e43ef936edf7452f89119d772ac672b9"
     },
     "FramingLean": {
       "label": "Lean source",
@@ -32918,7 +32918,7 @@
     "Transfer": {
       "label": "Body and redirect bounds",
       "path": "proofs/Transfer.md",
-      "sha256": "27ab74394ccf3b44c6b4198890c045d22401aa7017d89755f24e9c6a25517322"
+      "sha256": "48d6e8ecaecfc8bf936a5e7336c105c6b4517eed7ba3aa6f8b4e8723852e6f5e"
     },
     "TransferLean": {
       "label": "Lean source",
@@ -32928,7 +32928,7 @@
     "Recheck": {
       "label": "Fresh verifier transcripts",
       "path": "proofs/Recheck.md",
-      "sha256": "7bf328dc6d0ddc7c09bccf02b9b3b23b07f1bf7f5ba8d393c29122e0d61e02d9"
+      "sha256": "8d7aebd203158e8b9aaec228b98a4dbdda454bce2a21a4b8ec0384fc11864968"
     },
     "RecheckLean": {
       "label": "Lean source",
@@ -32938,7 +32938,7 @@
     "Secrets": {
       "label": "Opaque bearer credentials",
       "path": "proofs/Secrets.md",
-      "sha256": "0730939499ce69a48c0419c2c5769de0aab82e875ea531c79ae2881ab6cbe0f3"
+      "sha256": "84bacf7e8dff1e3d678123644304be698f3d0cf5d44794f076e877160e278a62"
     },
     "SecretsLean": {
       "label": "Lean source",
@@ -32948,7 +32948,7 @@
     "Recovery": {
       "label": "Record and word recovery",
       "path": "proofs/Recovery.md",
-      "sha256": "a00f324391924b10a2f079bde26be568186bcfd9188532e1e7586faf2bbe05a2"
+      "sha256": "ba1e008de0a33e387d7f701469b9766da866d5d900bc8a7b2026a3a597904e09"
     },
     "RecoveryLean": {
       "label": "Lean source",

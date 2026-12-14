@@ -15,7 +15,7 @@ character, so the task emits the primary face's missing glyph.
 ```sh
 export RUNE_ROOT=$PWD/.research/rune
 export example_dir=$(mktemp -d /var/tmp/rune-unicode.XXXXXXXX)
-./kern-cross build rune/font/unicode.kn --include rune/font --io \
+./slop-cross build rune/font/unicode.kn --include rune/font --io \
   --target x86_64 -o "$example_dir/shape"
 PYTHONPATH=. python3 -B - <<'PY'
 import os

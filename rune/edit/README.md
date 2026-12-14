@@ -4,7 +4,7 @@ Select the two occurrences of `foo` in `foo bar foo`, with the second
 selection primary and reversed. Replacing both with `🙂` produces
 `🙂 bar 🙂`. The primary caret lands at byte 13 and the secondary at 4.
 
-```kern
+```slop
 fn main(field) = edit_pair(11,11,8,0,3,4,field)
 ```
 
@@ -42,7 +42,7 @@ insertions. Per-caret paste, length budgets and rich text remain separate.
 
 ## Checks
 
-Run `python3 -B rune/edit/test_edit.py` with `kern-cross`, Z3 and
+Run `python3 -B rune/edit/test_edit.py` with `slop-cross`, Z3 and
 `qemu-aarch64-static`. The [edit laws](pair.laws.kn) compute removed
 bytes by set union and check both primary orderings. The
 [snapping laws](snap.laws.kn) include stability under repeated snapping.
