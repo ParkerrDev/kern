@@ -1,0 +1,133 @@
+{
+  "revision": "016f5c3334a868970df22dc4afbe67a14b2de4bb",
+  "upstream": "6310d14246e7dc3955f74990ef5604388c18e086",
+  "url": "https://github.com/ParkerrDev/kern/actions/runs/49264744961",
+  "results": [
+    {
+      "execution": "native",
+      "files": {
+        "cases.json": "bcf84c0bc9951cf3af9c96ee4d4cb445c599a7264ba84b11e3e31d0727cbd77f",
+        "gif": "b57edc3cfc9f9d90556246cd902a52c91d651e7d7d591a9c62ac649e1fb0c534",
+        "protocol.py": "359b8734f2eb62ccbbf7bb9b1d4c0a2cfbece4f75a37229da9d522a2a5bcd5e5",
+        "replay.py": "f64b1d5f7105985ce179979494c1a096af98e86da457f4fa1d4387e270bf4f19",
+        "timing": "0e2527d9d3b14aa4ed6452d2d74f2d7b959ef451c2c52f55711f11818a4f5649"
+      },
+      "machine": "aarch64",
+      "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
+      "stats": {
+        "draws": 18,
+        "pixels": 10996,
+        "rejected": 37,
+        "samples": 2080,
+        "timelines": 159
+      },
+      "system": "7.0.0-1020-azure",
+      "target": "aarch64-linux"
+    },
+    {
+      "execution": "native",
+      "files": {
+        "cases.json": "bcf84c0bc9951cf3af9c96ee4d4cb445c599a7264ba84b11e3e31d0727cbd77f",
+        "gif": "617322442a40bef0d8b5dc50b706f372de4c470b77f74a76c942949c63be6fee",
+        "protocol.py": "359b8734f2eb62ccbbf7bb9b1d4c0a2cfbece4f75a37229da9d522a2a5bcd5e5",
+        "replay.py": "f64b1d5f7105985ce179979494c1a096af98e86da457f4fa1d4387e270bf4f19",
+        "timing": "aebfc6f6aaf4b94eeec4b5295a833c9f9366836b9d93bfead448f773f893fe65"
+      },
+      "machine": "arm64",
+      "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
+      "stats": {
+        "draws": 18,
+        "pixels": 10996,
+        "rejected": 37,
+        "samples": 2080,
+        "timelines": 159
+      },
+      "system": "24.6.0",
+      "target": "aarch64-macos"
+    },
+    {
+      "execution": "native",
+      "files": {
+        "cases.json": "bcf84c0bc9951cf3af9c96ee4d4cb445c599a7264ba84b11e3e31d0727cbd77f",
+        "gif.exe": "c3ec8fa1b60ca0ce68524a10e3e450e68d7c1061b525005490e3ef67295cabf4",
+        "protocol.py": "359b8734f2eb62ccbbf7bb9b1d4c0a2cfbece4f75a37229da9d522a2a5bcd5e5",
+        "replay.py": "f64b1d5f7105985ce179979494c1a096af98e86da457f4fa1d4387e270bf4f19",
+        "timing.exe": "3963bd052e74e6ba93511e4bbc3a5217a0b7929850fb1b0473410c17d96e7331"
+      },
+      "machine": "ARM64",
+      "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
+      "stats": {
+        "draws": 18,
+        "pixels": 10996,
+        "rejected": 37,
+        "samples": 2080,
+        "timelines": 159
+      },
+      "system": "11",
+      "target": "aarch64-windows"
+    },
+    {
+      "execution": "native",
+      "files": {
+        "cases.json": "bcf84c0bc9951cf3af9c96ee4d4cb445c599a7264ba84b11e3e31d0727cbd77f",
+        "gif": "a2964246a575f805c560c0aa3830c4c5f797381984cdb5259fe8041a00e1d5b9",
+        "protocol.py": "359b8734f2eb62ccbbf7bb9b1d4c0a2cfbece4f75a37229da9d522a2a5bcd5e5",
+        "replay.py": "f64b1d5f7105985ce179979494c1a096af98e86da457f4fa1d4387e270bf4f19",
+        "timing": "4a7f358f57ddaaa5a433741a186c23a9a47185f4dffa48c794651efcc741ac89"
+      },
+      "machine": "x86_64",
+      "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
+      "stats": {
+        "draws": 18,
+        "pixels": 10996,
+        "rejected": 37,
+        "samples": 2080,
+        "timelines": 159
+      },
+      "system": "7.0.0-1020-azure",
+      "target": "x86_64-linux"
+    },
+    {
+      "execution": "native",
+      "files": {
+        "cases.json": "bcf84c0bc9951cf3af9c96ee4d4cb445c599a7264ba84b11e3e31d0727cbd77f",
+        "gif": "1b63c03ad097487de31254ca7c678dced3cb3b383fcb41800b94c0aab229f39b",
+        "protocol.py": "359b8734f2eb62ccbbf7bb9b1d4c0a2cfbece4f75a37229da9d522a2a5bcd5e5",
+        "replay.py": "f64b1d5f7105985ce179979494c1a096af98e86da457f4fa1d4387e270bf4f19",
+        "timing": "9e382e90b29b559f8af0dca4c6d58a9d19710feb5f1f32be5b798f5a7152cfe9"
+      },
+      "machine": "x86_64",
+      "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
+      "stats": {
+        "draws": 18,
+        "pixels": 10996,
+        "rejected": 37,
+        "samples": 2080,
+        "timelines": 159
+      },
+      "system": "24.6.0",
+      "target": "x86_64-macos"
+    },
+    {
+      "execution": "native",
+      "files": {
+        "cases.json": "bcf84c0bc9951cf3af9c96ee4d4cb445c599a7264ba84b11e3e31d0727cbd77f",
+        "gif.exe": "f818827d5d128deae4a6979630dd517446a442cb4216c566201a751428f33df4",
+        "protocol.py": "359b8734f2eb62ccbbf7bb9b1d4c0a2cfbece4f75a37229da9d522a2a5bcd5e5",
+        "replay.py": "f64b1d5f7105985ce179979494c1a096af98e86da457f4fa1d4387e270bf4f19",
+        "timing.exe": "14a226775e7d10a67b0899fb4577c3add75da8650a57d24faa23a1e946554b41"
+      },
+      "machine": "AMD64",
+      "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
+      "stats": {
+        "draws": 18,
+        "pixels": 10996,
+        "rejected": 37,
+        "samples": 2080,
+        "timelines": 159
+      },
+      "system": "2025Server",
+      "target": "x86_64-windows"
+    }
+  ]
+}

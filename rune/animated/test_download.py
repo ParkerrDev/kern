@@ -1,0 +1,58 @@
+"""Check the six released pairs of programs without downloading or executing them."""
+
+import json
+import unittest
+from copy import deepcopy
+from pathlib import Path
+from zipfile import ZipFile
+
+from rune.animated.download import PROGRAMS, verify
+from rune.bundle import digest
+
+DOCS = Path(__file__).resolve().parents[2] / "docs"
+ARCHIVE = DOCS / "downloads/animated.zip"
+
+
+class Download(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.report = json.loads((DOCS / "animated-replay.json").read_bytes())
+        with ZipFile(ARCHIVE) as archive:
+            cls.files = {i.filename: archive.read(i) for i in archive.infolist()}
+
+    def test_download(self):
+        self.assertEqual(
+            ARCHIVE.with_suffix(".sha256").read_text(),
+            f"{digest(ARCHIVE.read_bytes())}  animated.zip\n",
+        )
+        verify(self.report, self.files)
+        with ZipFile(ARCHIVE) as archive:
+            self.assertEqual(len(archive.infolist()), len(self.files))
+            for item in archive.infolist():
+                executable = Path(item.filename).name in PROGRAMS
+                self.assertEqual(
+                    item.external_attr >> 16, 0o100755 if executable else 0o100644
+                )
+
+    def test_altered_receipts(self):
+        for key, value in [
+            ("execution", "qemu"),
+            ("target", self.report["results"][1]["target"]),
+            ("stats", dict(self.report["results"][0]["stats"], draws=17)),
+            ("files", {}),
+        ]:
+            report = deepcopy(self.report)
+            report["results"][0][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                verify(report, self.files)
+
+    def test_damaged_programs_and_inputs(self):
+        for name, data in self.files.items():
+            changed = self.files.copy()
+            changed[name] = data[:-1] + bytes([data[-1] ^ 1])
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                verify(self.report, changed)
+
+
+if __name__ == "__main__":
+    unittest.main()
