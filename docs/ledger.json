@@ -29590,7 +29590,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "417036778ac099cdff79eca2fddef3cce757918c5aa4e0196f3a298b9be47b32"
+      "sha256": "53d44ad3d6ffab46eea162e1ab085099f305d186311136feb3a22f29fe5bd224"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -30285,7 +30285,7 @@
     "lexModel": {
       "label": "First mismatch, masks, word order and overlap",
       "path": "proofs/ByteOrder.lean",
-      "sha256": "f50f8c96b9f368df98ae22de76d9f74ed22993c54b51ecfe99593045b5dc25c8"
+      "sha256": "495af0d698856c560a85bd6a2595cb2e430444ece2a430c57453907a1aa398ea"
     },
     "lexRunner": {
       "label": "Repeated byte comparison runner",
@@ -30790,7 +30790,7 @@
     "seekModel": {
       "label": "First matching byte and feature checks",
       "path": "proofs/ByteScan.lean",
-      "sha256": "fb30a4b85023a9d6b91e1df3dc43105d6c10a7e584ea0aa80084d388e825ffcb"
+      "sha256": "5360fe76a5a36bbed72c59824a03ea4461480b73eb65e7b2602ba03d66c270e3"
     },
     "seekBatch": {
       "label": "Repeated byte search study",
@@ -31085,12 +31085,12 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "6f2ddbbb22444e946c6879b495f71b5305d9e68222be26baa31bd298bbef621b"
+      "sha256": "45e1ae9c67efd314efbddd69302f273e46d9d409bcee6025ca8d45f11feb04db"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "c7e9933c208c6f3e33172402b7d1c5e7c55914c2508d571969ce796da605f5cf"
+      "sha256": "840c5d854e21910a046d4569f64b118e75f9df08fc1950f68dfab1f3275cae32"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -31110,7 +31110,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "ae52a9d1b5a68c8057e6c8f319b33007f39a844493ea958845788baeff82cb17"
+      "sha256": "2f11ebab8e139bcea324e94990c7d9f5474c17e2c1a82b55821343cd25377f34"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -31155,7 +31155,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "8ac4ea949df7b407c4af7f5143ab75928c286b5186687b3bdb524cd0c8e53686"
+      "sha256": "0a1caa854e657643706ca4b8039dedfaacc71413337d8b22c92ab643dfff4712"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -32295,7 +32295,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "ae52a9d1b5a68c8057e6c8f319b33007f39a844493ea958845788baeff82cb17"
+      "sha256": "2f11ebab8e139bcea324e94990c7d9f5474c17e2c1a82b55821343cd25377f34"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

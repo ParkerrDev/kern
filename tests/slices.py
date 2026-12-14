@@ -209,6 +209,7 @@ def scan_profiles(work):
         blocks = ["".join(line[7:].strip() for line in block.splitlines() if line.startswith("objd-t:"))
                   for block in text.split("in: ")]
         for op,encoding,expected in (("cpuid","0fa2",True),("xgetbv","0f01d0",xcr),
+                                     ("vptest","c4e27d17ed",xcr),
                                      ("vpmovmskb","c5fdd7d5",wide),
                                      ("vpand","c5fddbe1",wide),
                                      ("vpaddq","c5fdd407",wide),

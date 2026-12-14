@@ -592,26 +592,37 @@ tx_copybytes_end:
 .endm
 # The caller saves RBX and any live cursor in RAX, RCX or RDX.
 # Probe the OS vector state before querying AVX2. Class 1 uses SSE2.
-.macro tx_classify out
+.macro tx_require_avx fail
     xor eax,eax
     cpuid
     cmp eax,7
-    jb 81f
+    jb \fail
     mov eax,1
     cpuid
     and ecx,0x18000000
     cmp ecx,0x18000000
-    jne 81f
+    jne \fail
     xor ecx,ecx
     xgetbv
     and eax,6
     cmp eax,6
-    jne 81f
+    jne \fail
+.endm
+.macro tx_require_avx2 fail
     mov eax,7
     xor ecx,ecx
     cpuid
     test ebx,32
-    jz 81f
+    jz \fail
+.endm
+.macro tx_classify out,resume=0
+.if \resume
+    # A comparison can have verified all but the AVX2 bit.
+    cmp \out,4
+    je 80f
+.endif
+    tx_require_avx 81f
+80: tx_require_avx2 81f
     mov \out,2
     jmp 82f
 81:
@@ -669,12 +680,14 @@ tx_findbyte:
     cmp rcx,192
     jb .Lfb_tail
     # A private zero-initialized task byte caches the feature decision.
-    # Zero or absent can defer a small scan. Three requests a probe.
+    # Zero or absent can defer a small scan. Three requests a full
+    # probe and four only needs leaf 7. On a miss EDX is zero until
+    # we load the byte, including the path without storage.
     test r9,r9
     jz .Lfb_wait
     movzx edx,byte ptr [r9]
     cmp edx,3
-    je .Lfb_detect
+    jae .Lfb_detect
     test edx,edx
     jz .Lfb_wait
 .Lfb_dispatch:
@@ -826,7 +839,7 @@ tx_findbyte:
     push rbx
     mov r11,rax
     mov r10,rcx
-    tx_classify edx
+    tx_classify edx,1
     mov rcx,r10
     mov rax,r11
     pop rbx
@@ -1463,7 +1476,7 @@ tx_cmpbytes:
     jz .Lcmp_wait
     movzx eax,byte ptr [r11]
     cmp eax,3
-    je .Lcmp_detect
+    jae .Lcmp_classify
     test eax,eax
     jnz .Lcmp_dispatch
 .Lcmp_wait:
@@ -1648,18 +1661,89 @@ tx_cmpbytes:
     # Only the failing group needs another pass in address order.
     add rdi,rsi
     jmp .Lcmp_ordered
-.Lcmp_detect:
+.Lcmp_classify:
+    # A pending comparison has no feature information yet. Class
+    # four certifies leaf 7 exists and AVX state is enabled by the OS.
+    cmp eax,4
+    jne .Lcmp_detect
+    cmp r10,8192
+    jae .Lcmp_avx
     push rbx
-    tx_classify eax
+.Lcmp_leaf7:
+    tx_require_avx2 .Lcmp_plain
+    mov eax,2
+    jmp .Lcmp_publish
+.Lcmp_plain:
+    mov eax,1
+.Lcmp_publish:
     pop rbx
     xor edx,edx
     test r11,r11
     jz .Lcmp_dispatch
-    # Publish a complete class even for concurrent first calls.
     mov ecx,eax
     xchg byte ptr [r11],cl
     jmp .Lcmp_dispatch
-
+.Lcmp_detect:
+    push rbx
+    tx_require_avx .Lcmp_plain
+    # For long slices, AVX can test a whole group using bitwise
+    # differences. Leave the AVX2 query to a search or shorter call.
+    cmp r10,8192
+    jb .Lcmp_leaf7
+    pop rbx
+    xor edx,edx
+    test r11,r11
+    jz .Lcmp_avx
+    # Only zero or pending may change to four. Never replace a full
+    # decision published during the probe by a concurrent caller.
+    movzx eax,byte ptr [r11]
+    test eax,eax
+    jz .Lcmp_stage
+    cmp eax,3
+    jne .Lcmp_avx
+.Lcmp_stage:
+    mov cl,4
+    lock cmpxchg byte ptr [r11],cl
+.Lcmp_avx:
+    # Back up within the 64 equal bytes. RSI and R8 point to the
+    # middle of the current and last legal 256-byte groups.
+    lea r8,[rsi+r10-128]
+    sub rdi,rsi
+    add rsi,64
+    and rsi,-64
+    sub rsi,-128
+.Lcmp_avx_more:
+    # Treat all input bits as data. VPTEST sets ZF exactly when
+    # all eight XOR results are zero, including the low bits.
+    .irp n,0,1,2,3
+        vmovups ymm\n,[rsi-128+32*\n]
+        vxorps ymm\n,ymm\n,[rdi+rsi-128+32*\n]
+    .endr
+    vorps ymm4,ymm0,ymm1
+    vorps ymm5,ymm2,ymm3
+    vorps ymm5,ymm4,ymm5
+    .irp n,0,1,2,3
+        vmovups ymm\n,[rsi+32*\n]
+        vxorps ymm\n,ymm\n,[rdi+rsi+32*\n]
+    .endr
+    vorps ymm4,ymm0,ymm1
+    vorps ymm2,ymm2,ymm3
+    vorps ymm4,ymm4,ymm2
+    vorps ymm5,ymm4,ymm5
+    vptest ymm5,ymm5
+    jnz .Lcmp_avx_done
+    add rsi,256
+    cmp rsi,r8
+    jbe .Lcmp_avx_more
+.Lcmp_avx_done:
+    # Retry a differing group in order or scan the remaining bytes.
+    # Restore the SSE2 cursor and last legal 64-byte group start.
+    vzeroupper
+    add rsi,-128
+    add r8,64
+    cmp rsi,r8
+    jbe .Lcmp_more
+    jmp .Lcmp_res
 .Lcmp_final32_diff:
     lea rdi,[rdi+r10-32]
     lea rsi,[rsi+r10-32]

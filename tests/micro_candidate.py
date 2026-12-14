@@ -125,9 +125,9 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
             "has_separator reads mask_window digit_order ascii_order groups refines first_error success"),
     })
     replay_model(Path(tmp), "ByteScan", {
-        "": "pending",
+        "": "pending provisional",
         "propext": "absent filter",
-        "propext, Quot.sound": "combined nibbles before_xgetbv maximum publish",
+        "propext, Quot.sound": "combined nibbles before_xgetbv maximum publish resume_probe",
         "propext, Classical.choice, Quot.sound": (
             "first_bit arm_offset x86_offset ordered bounds prefix_len alignment rewind "
             "long_result result_range before_avx resolve first_group after_prefix restart_result "
@@ -140,12 +140,12 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
     })
     replay_model(Path(tmp), "ByteOrder", {
         "propext": "self earlier",
-        "propext, Quot.sound": "pack_bound significant wide_lanes pair_lanes word_flags before_probe",
+        "propext, Quot.sound": "pack_bound significant wide_lanes pair_lanes word_flags before_probe all_bits",
         "propext, Classical.choice, Quot.sound": (
             "carries locate all_equal order_at word_order selected vector_order unequal "
             "ordered_groups aligned final_window two_words probe_correct windows edges_correct bulk "
             "short_words narrow_restart bulk_suffix prefix_windows residue_window sse_suffix "
-            "narrow_batch probe_restart narrow_retry"),
+            "narrow_batch probe_restart narrow_retry avx_start avx_group avx_retry"),
     })
     replay_model(Path(tmp), "Radix", {
         "": "digit_bound copy",

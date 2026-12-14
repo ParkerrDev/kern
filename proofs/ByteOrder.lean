@@ -476,4 +476,41 @@ theorem narrow_retry (xs ys : List Byte) (k : Nat) (h : xs.length = ys.length)
   rw [List.take_append_drop,List.take_append_drop,skip_blocks _ _ _ equal] at first
   rw [ordered_groups _ _ _ _ same, first]
 
+/- Each half of the AVX group folds four independent 32-byte XORs.
+   Testing the OR of the two halves catches a change in any bit. -/
+def differences (a b c d x y z w : BitVec 256) :=
+  ((a ^^^ x) ||| (b ^^^ y)) ||| ((c ^^^ z) ||| (d ^^^ w))
+
+theorem all_bits (a b c d e f g h i j k l m n o p : BitVec 256) :
+    differences e f g h m n o p ||| differences a b c d i j k l = 0#256 ↔
+      ((e=m ∧ f=n) ∧ (g=o ∧ h=p)) ∧ ((a=i ∧ b=j) ∧ (c=k ∧ d=l)) := by
+  simp only [differences,BitVec.or_eq_zero_iff,BitVec.xor_eq_zero_iff]
+
+theorem avx_start (addr n : Nat) (large : 8192 ≤ n) :
+    let k := ByteScan.restart addr
+    k ≤ 64 ∧ (addr+k)%64 = 0 ∧ k + 128 ≤ n-128 := by
+  obtain ⟨_,le,aligned,_⟩ := ByteScan.first_group addr n (by omega)
+  exact ⟨le,aligned,by omega⟩
+
+/- Both loop bounds are midpoints. Restore the first byte of the
+   failing group or of the remainder and the final SSE2 group bound. -/
+theorem avx_group (n mid : Nat) (left : 128 ≤ mid)
+    (right : mid ≤ n-128) :
+    (∀ i, i < 8 → mid-128 + i*32 + 32 ≤ n) ∧
+    (mid+256 ≤ n-128 ↔ mid-128+512 ≤ n) ∧
+    mid-128+64 ≤ n ∧ n-128+64 = n-64 ∧
+    (n-128 < mid+256 → mid+256-128 ≤ n ∧ n-(mid+256-128) < 256) := by
+  refine ⟨?_,by omega,by omega,by omega,by omega⟩
+  intro i hi
+  omega
+
+theorem avx_retry (xs ys : List Byte) (k : Nat) (h : xs.length = ys.length)
+    (equal : xs.take k = ys.take k)
+    (diff : (xs.drop k).take 256 ≠ (ys.drop k).take 256) :
+    groups 64 4 ((xs.drop k).take 256) ((ys.drop k).take 256) = lex xs ys := by
+  have same : ((xs.drop k).take 256).length = ((ys.drop k).take 256).length := by simp [h]
+  have first := unequal _ _ ((xs.drop k).drop 256) ((ys.drop k).drop 256) same diff
+  rw [List.take_append_drop,List.take_append_drop,skip_blocks _ _ _ equal] at first
+  rw [ordered_groups _ _ _ _ same, first]
+
 end ByteOrder

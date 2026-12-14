@@ -306,20 +306,56 @@ static int scan_cutoff(void) {
 // Reuse the protected scan region and put the other operand between
 // its own guards. Test both the first and the already classified call.
 static Byte peer[5*PAGE] __attribute__((aligned(PAGE)));
+static Byte vector_class;
+
+static int vector_comparisons(Byte *left, Byte *right, Word size) {
+    Byte state=3, decision=dispatch[PAGE-1];
+    if (!equal(compare_impl(left,size,0,right,size,0,8192,&state),0) ||
+        (state!=4 && (decision==2 || state!=1))) return 108;
+    vector_class=state;
+    // One low bit can disprove equality. A later byte of opposite
+    // order must never decide the result, even across vector groups.
+    for (Word i=0;i<256;++i)
+    for (int edge=0;edge<2;++edge) {
+        Word n=8192+i;
+        Byte *x=left+(edge ? size-n : 0);
+        Byte *y=right+(edge ? 0 : size-n);
+        Word first=64-((Word)y & 63);
+        Word positions[]={first+256+i,first+30*256+i,n-1};
+        if (!equal(compare_impl(x,n,0,y,n,0,n,&state),0) || state!=vector_class) return 109;
+        for (Word j=0;j<sizeof positions/sizeof *positions;++j) {
+            Word k=positions[j];
+            y[k]=129;
+            if (!equal(compare_impl(x,n,0,y,n,0,n,&state),~0UL)) return 110;
+            if (k+1<n) y[k+1]=127;
+            if (!equal(compare_impl(y,n,0,x,n,0,n,&state),1) || state!=vector_class) return 111;
+            y[k]=128;
+            if (k+1<n) y[k+1]=128;
+        }
+    }
+    if (scan_impl(left,size,0,256,42,&state)!=256 || state!=decision) return 112;
+    state=vector_class;
+    if (!equal(compare_impl(left,size,0,right,size,0,8191,&state),0) ||
+        state!=decision) return 113;
+    return 0;
+}
+
 static int compare_cutoff(void) {
     const Word size=3*PAGE, threshold=131072;
     if (protect(peer,PAGE,0) || protect(peer+4*PAGE,PAGE,0)) return 100;
     Byte *left=large+PAGE, *right=peer+PAGE;
     for (Word i=0;i<size;++i) left[i]=right[i]=128;
+    int result=vector_comparisons(left,right,size);
+    if (result) return result;
     for (Word n=threshold-16;n<=threshold+16;++n) {
         for (int edge=0;edge<2;++edge) {
             Byte *x=left+(edge ? size-n : 0), *y=right+(edge ? size-n : 0);
             Byte state=0;
             if (compare_impl(x,n,0,y,n,0,n+1,&state).status!=-1 || state) return 94;
             if (!equal(compare_impl(x,n,0,y,n,0,n,&state),0) ||
-                state!=(n<threshold ? 3 : dispatch[PAGE-1])) return 95;
+                state!=(n<threshold ? 3 : vector_class)) return 95;
             if (!equal(compare_impl(x,n,0,y,n,0,n,&state),0) ||
-                state!=dispatch[PAGE-1]) return 96;
+                state!=vector_class) return 96;
             Word stop=4096-((Word)y & 15);
             const Word positions[]={63,64,127,128,191,192,255,256,447,448,
                 stop-193,stop-128,stop-65,stop-64,stop-1,stop,stop+1,n-193,n-65,n-1};
@@ -328,7 +364,7 @@ static int compare_cutoff(void) {
                 y[at]=255;
                 if (at+1<n) y[at+1]=0;
                 state=0;
-                Byte expected=at<64 ? 0 : n<threshold ? 3 : at<stop ? 0 : dispatch[PAGE-1];
+                Byte expected=at<64 ? 0 : n<threshold ? 3 : at<stop ? 0 : vector_class;
                 if (!equal(compare_impl(x,n,0,y,n,0,n,&state),~0UL) ||
                     state!=expected) return 97;
                 if (!equal(compare_impl(y,n,0,x,n,0,n,(Byte *)0),1)) return 98;
@@ -360,7 +396,7 @@ static int compare_state(Byte *x, Byte *y) {
         if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,n,&state),0) ||
             state!=3) return 80;
         if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,n,&state),0) ||
-            state!=dispatch[PAGE-1]) return 81;
+            state!=(n<8192 ? dispatch[PAGE-1] : vector_class)) return 81;
     }
 #else
     (void)x;

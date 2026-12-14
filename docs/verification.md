@@ -224,7 +224,7 @@ ordered checks to resume at the first unproven block.
 
 The [tests](../tests/slices.py) reject an off-by-one change and an incomplete negative-length test in the pure example. They also match the emitted helper bytes with the [protected-page harness](../tests/slices.c) on native x86-64 and emulated AArch64. For `findbyte`, the harness checks both edges of a protected page for every length from 1 to 257 and five needle bytes. It checks a miss and then every hit position with later hits still present. The [AArch64 harness](../tests/arm_templates.py) assembles all templates again, checks the symbols against the compiler’s offset table, and requires byte-for-byte agreement with the compiler input before extracting a routine. The example and Lean models do not establish compiler correctness, instruction decoding, physical page protection or an end-to-end theorem about a compiled task.
 
-[ByteScan.lean](../proofs/ByteScan.lean) contains 31 theorems about [forward byte search](tasks.md#byte-search), including the earlier 1,040-byte prefix. The AVX2 proofs cover a 64-byte prefix, aligned restart, paired 128-byte groups and the overlapping last group. `maximum` equates unsigned maximum with bitwise OR on equality masks. `resolve` recovers the first match from four masks in address order. `pending` allows a first search or comparison to defer classification without permitting AVX2. `publish` and `dispatch` relate a cached choice to the required feature bits. They assume complete byte stores and stable CPU and OS capabilities.
+[ByteScan.lean](../proofs/ByteScan.lean) contains 33 theorems about [forward byte search](tasks.md#byte-search), including the earlier 1,040-byte prefix. The AVX2 proofs cover a 64-byte prefix, aligned restart, paired 128-byte groups and the overlapping last group. `maximum` equates unsigned maximum with bitwise OR on equality masks. `resolve` recovers the first match from four masks in address order. `pending` allows a first search or comparison to defer classification without permitting AVX2. `provisional` and `resume_probe` show that a partial decision can enable AVX and defer the leaf 7 query. `publish` and `dispatch` relate a cached AVX2 choice to the required feature bits. They assume complete byte stores and stable CPU and OS capabilities.
 
 For SSE2, `narrow_start` and `narrow_result` justify moving back by at most 15 bytes within the checked prefix. `narrow_group` bounds a full group and the remaining length. `narrow_tail` shows why testing the final 16 bytes returns the first match even when that window overlaps an earlier one. The [guard tests](../tests/slices.c) exercise all 64 group remainders at 256 bytes and around the 8 KiB probe threshold. They check invalid ranges, missing storage, the first and second calls, and competing matches.
 
@@ -269,7 +269,7 @@ not cover machine instructions, the private word or page fault behavior.
 
 ### Byte comparison
 
-[ByteOrder.lean](../proofs/ByteOrder.lean) adds 33 theorems to the [checked slice](tasks.md#checked-slice-operations) models. `locate` connects the carry from adding one to a fixed-width equality mask with the first different byte. `vector_order` proves that selecting that byte yields exactly the unsigned lexicographic sign. `word_order` proves the same property for a word packed most significant byte first. `ordered_groups` covers successive comparisons. `aligned`, `final_window` and `two_words` preserve the result across overlap with an earlier equal prefix.
+[ByteOrder.lean](../proofs/ByteOrder.lean) adds 37 theorems to the [checked slice](tasks.md#checked-slice-operations) models. `locate` connects the carry from adding one to a fixed-width equality mask with the first different byte. `vector_order` proves that selecting that byte yields exactly the unsigned lexicographic sign. `word_order` proves the same property for a word packed most significant byte first. `ordered_groups` covers successive comparisons. `aligned`, `final_window` and `two_words` preserve the result across overlap with an earlier equal prefix.
 
 `pair_lanes` and `probe_correct` cover paired vectors and the decision to skip an equal window. `windows` and `edges_correct` cover lengths 129 through 320, including a 64-byte middle check when the first and last 128 bytes leave a gap. For longer slices, `bulk` proves that restarting on a 64-byte boundary inside the equal prefix preserves the answer.
 
@@ -297,6 +297,15 @@ equal group preserves the prefix, the end and the comparison result.
 group recover the lexicographic order of the entire slice. Protected
 x86 tests vary the first mismatch and the feature state at every length
 within 16 bytes of the 128 KiB first-call detection threshold.
+
+`all_bits` proves that OR of eight 256-bit XOR results is zero
+exactly when all eight vector pairs match. `avx_start` and `avx_group`
+bound the aligned start, the eight loads per operand, the advance
+and the return to SSE2. `avx_retry` proves that rechecking the
+first differing group as four ordered blocks preserves the result.
+The x86 tests vary the remainder through 255 bytes starting at
+8 KiB, change a low bit at every position of a group and follow
+a partial feature decision with both search and comparison.
 
 The [guard harness](../tests/slices.c) compares both ways around inaccessible page boundaries for every length from 194 through 833 and every possible first mismatch. Later differences can have the opposite sign. For lengths 16 through 385 the harness repeats each mismatch and equality with an empty, prefilled or absent feature cache. The forced baseline also sweeps all 16 relative alignments at both guard edges for selected lengths through 4,097. Read-only pages cover all 4,096 pairs of offsets modulo 64, with separate buffers, coincident pointers and overlap in both directions. The [compiler tests](../tests/slices.py) also vary the order of the search and comparison call sites, require one shared dispatch byte, and check the fallback for full storage. Native tests check the assembled helpers. The proofs model equality masks and byte order and assume correctly decoded operands and instructions.
 

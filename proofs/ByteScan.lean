@@ -251,26 +251,46 @@ theorem narrow_tail (xs : List Byte) (n : Byte) (cursor : Nat)
 theorem private_byte (size index : Nat) (fits : size < 2^29) (user : index < size) :
     index ≠ size ∧ size + 1 ≤ 2^29 := by omega
 
-/- A byte load sees the initial zero, a pending request or a complete
-   feature decision. These rules assume stable OS and core capabilities. -/
-def validCache (wide : Prop) (b : Byte) := b = 0 ∨ b = 3 ∨ b = 1 ∨ (b = 2 ∧ wide)
+/- Four records the OS and AVX checks. Only two authorizes AVX2.
+   A cached result assumes stable OS and core capabilities. -/
+def avxReady (leaf : Nat) (f state : Register) :=
+  vectorState leaf f ∧ state &&& 6 = 6
 
-theorem publish (wide : Prop) [Decidable wide] (b : Byte) (ok : validCache wide b) :
-    validCache wide (if b = 0 ∨ b = 3 then (if wide then 2 else 1) else b) := by
-  by_cases cold : b = 0 ∨ b = 3
+def validCache (wide avx : Prop) (b : Byte) :=
+  b = 0 ∨ b = 3 ∨ b = 1 ∨ (b = 2 ∧ wide) ∨ (b = 4 ∧ avx)
+
+theorem publish (wide avx : Prop) [Decidable wide] (b : Byte) (ok : validCache wide avx b) :
+    validCache wide avx (if b = 0 ∨ b = 3 ∨ b = 4 then (if wide then 2 else 1) else b) := by
+  by_cases cold : b = 0 ∨ b = 3 ∨ b = 4
   · rw [ite_eq_left cold]
     by_cases h : wide <;> simp [validCache,h]
   · rw [ite_eq_right cold]
     exact ok
 
-theorem pending (wide : Prop) (b : Byte) (ok : validCache wide b) :
-    validCache wide (if b = 0 then 3 else b) := by
+theorem pending (wide avx : Prop) (b : Byte) (ok : validCache wide avx b) :
+    validCache wide avx (if b = 0 then 3 else b) := by
   split
   · exact Or.inr (Or.inl rfl)
   · exact ok
 
+theorem provisional (wide avx : Prop) (b : Byte) (ok : validCache wide avx b) (checked : avx) :
+    validCache wide avx (if b = 0 ∨ b = 3 then 4 else b) := by
+  split
+  · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl,checked⟩)))
+  · exact ok
+
+theorem resume_probe (leaf : Nat) (f state ext : Register) (b : Byte)
+    (ok : validCache (useWide leaf f state ext) (avxReady leaf f state) b) (stage : b = 4) :
+    7 ≤ leaf ∧ f.getLsbD 27 = true ∧ f.getLsbD 28 = true ∧
+    state.getLsbD 1 = true ∧ state.getLsbD 2 = true := by
+  have ready : avxReady leaf f state := by simpa [validCache,stage] using ok
+  obtain ⟨leaf7,os,feature⟩ := before_xgetbv leaf f ready.1
+  refine ⟨leaf7,os,feature,?_,?_⟩
+  · simpa using congrArg (fun x : Register => x.getLsbD 1) ready.2
+  · simpa using congrArg (fun x : Register => x.getLsbD 2) ready.2
+
 theorem dispatch (leaf : Nat) (f state ext : Register) (b : Byte)
-    (ok : validCache (useWide leaf f state ext) b) (avx : b = 2) :
+    (ok : validCache (useWide leaf f state ext) (avxReady leaf f state) b) (avx : b = 2) :
     vectorState leaf f ∧ state.getLsbD 1 = true ∧ state.getLsbD 2 = true ∧
     ext.getLsbD 5 = true := by
   apply before_avx

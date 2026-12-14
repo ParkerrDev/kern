@@ -347,7 +347,7 @@ With 256 through 131,071 bytes and no cached decision, a first comparison
 uses SSE2. If storage is available, a locked compare-and-exchange can
 change zero to three, marking a pending probe. This cannot overwrite
 another thread's completed decision. The next qualifying comparison
-or search detects the features.
+or search begins detection.
 
 For at least 131,072 bytes with a zero or absent feature byte,
 the first comparison continues through 21 triples before detection.
@@ -356,6 +356,22 @@ the original start. A mismatch here leaves the byte untouched.
 On equality the comparison resumes from the last equal group
 after probing. This retains the matching 64-byte prefix required
 by the fallback without changing the end of either slice.
+
+When detecting features with at least 8,192 bytes left, stop once
+basic leaf 7, AVX, OSXSAVE and the XMM and YMM state are confirmed.
+A locked compare-and-exchange can change zero or three to four.
+Four permits AVX bitwise operations. The next qualifying search or
+comparison below 8,192 bytes checks the AVX2 bit in leaf 7 and
+publishes a completed decision. Long comparisons can reuse four.
+Without storage, the probe result applies only to the current call.
+
+The AVX loop rounds the right cursor down to a 64-byte boundary
+inside the equal prefix. It keeps the midpoint of the current
+256-byte group and the last legal midpoint. For each group, XOR
+eight pairs of 32-byte vectors and OR the differences. VPTEST
+checks every bit. On a mismatch, retry from the start of that
+group with the ordered SSE2 code. Otherwise continue in groups of
+256 and give SSE2 any remainder. Both exits run VZEROUPPER.
 
 AVX2 checks the first 128 bytes as four 32-byte vectors. For lengths through 256, the last 128 bytes cover the rest. For 257 through 320, check 64 bytes at offset 128 before the final window. In the final window, check the first vector, the middle pair and the last vector in that order. An AND of equality masks can skip a group only if every lane matched. If it fails, inspect the original masks in address order.
 
@@ -387,7 +403,9 @@ For fewer than 16 bytes, search one byte at a time. Otherwise, start
 with SSE2. If the slice contains at least 256 bytes and the first
 64 bytes have no match, consult the feature byte. One selects SSE2 and
 two selects AVX2. Three means a search or comparison deferred detection.
-It triggers a probe. With zero or no storage, probe immediately at
+It triggers a full probe. Four means a comparison already verified AVX
+and the OS state. Only the leaf 7 query remains. With zero or no
+storage, probe immediately at
 8,192 bytes or more. Below that threshold, continue with SSE2 and
 atomically change zero to three if a byte is available. A concurrent
 completed decision is preserved.
