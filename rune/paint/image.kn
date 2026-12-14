@@ -1,0 +1,169 @@
+  # Rune shader.wgsl kind 7, linear-light frame. See rune/LICENSE.
+  proc valid_image() {
+    if image_w == 0 || field(18) > f32(255) || field(19) < f32(0) || field(19) > f32(4) {
+      return 0;
+    }
+    var i = 18;
+    while i < 24 {
+      if field(i) != floor32(field(i)) {
+        return 0;
+      }
+      i = i + 1;
+    }
+    if field(20) < f32(0) || field(21) < f32(0) || field(22) < f32(1) || field(23) < f32(1)
+      || field(20) + field(22) > f32(image_w) || field(21) + field(23) > f32(image_h) {
+      return 0;
+    }
+    return 1;
+  }
+
+  # Wrap each tap within the selected slot, before adding its atlas origin.
+  proc image_wrap(k, n, mode) {
+    if mode < 3 {
+      return imin(imax(0, k), n - 1);
+    }
+    var period = n;
+    if mode == 4 {
+      period = n * 2;
+    }
+    var m = k % period;
+    if m < 0 {
+      m = m + period;
+    }
+    if m >= n {
+      return period - 1 - m;
+    }
+    return m;
+  }
+
+  proc image_coord(p: f32, axis, mode): f32 {
+    let size = field(22 + axis);
+    if mode < 2 {
+      return (p - field(axis)) * size / field(2 + axis);
+    }
+    let u = (p - field(12 + axis)) * size / field(14 + axis);
+    if mode == 2 {
+      return fmin(size + f32(1), fmax(-f32(1), u));
+    }
+    if fabs(u) > f32(1048576) {
+      var period = size;
+      if mode == 4 {
+        period = period * f32(2);
+      }
+      return u - period * floor32(u / period);
+    }
+    return u;
+  }
+
+  proc image_tap(pos, k, flags): f32 {
+    let a = f32(images[pos + 3]) / f32(255);
+    if k == 3 {
+      return a;
+    }
+    var value = decode(images[pos + k]);
+    if bit(flags, 16) != 0 {
+      value = f32(images[pos + k]) / f32(255);
+    }
+    if bit(flags, 1) == 0 {
+      return value * a;
+    }
+    return value;
+  }
+
+  proc image_channel(k, flags, a, b, c, d, fx: f32, fy: f32): f32 {
+    let first = image_tap(a, k, flags);
+    if bit(flags, 4) != 0 {
+      return first;
+    }
+    let top = lerp(first, image_tap(b, k, flags), fx);
+    let bottom = lerp(image_tap(c, k, flags), image_tap(d, k, flags), fx);
+    return lerp(top, bottom, fy);
+  }
+
+  # Invert the straight colour in encoded sRGB, then return to premultiplied light.
+  proc image_invert(value: f32, a: f32): f32 {
+    let v = saturate(value / a);
+    let gamma = f32(24) / f32(10);
+    let slope = f32(1292) / f32(100);
+    let scale = f32(1055) / f32(1000);
+    let bias = f32(55) / f32(1000);
+    var s = v * slope;
+    if v > f32(31308) / f32(10000000) {
+      s = scale * glyph_power(v, f32(1) / gamma) - bias;
+    }
+    let inverted = f32(1) - s;
+    if inverted <= f32(4045) / f32(100000) {
+      return inverted / slope * a;
+    }
+    return glyph_power((inverted + bias) / scale, gamma) * a;
+  }
+
+  proc image_color(at, flags, red: f32, green: f32, blue: f32, a: f32, cov: f32, clip: f32) {
+    var r = red;
+    var g = green;
+    var b = blue;
+    # CSS Color 4 matrices from clip.wgsl, rounded to binary32.
+    if bit(flags, 32) != 0 {
+      r = word(1070893816) * red - word(1058434982) * green - word(1033187919) * blue;
+      g = -word(1040127058) * red + word(1066468061) * green - word(1007209476) * blue;
+      b = -word(1016377577) * red - word(1036909647) * green + word(1066349193) * blue;
+    } else {
+      if bit(flags, 8) != 0 {
+        r = word(1067240151) * red - word(1046894264) * green;
+        g = -word(1026311146) * red + word(1065706016) * green;
+        b = -word(1017175792) * red - word(1033964528) * green + word(1066177595) * blue;
+      }
+    }
+    if bit(flags, 64) != 0 {
+      r = image_invert(r, a);
+      g = image_invert(g, a);
+      b = image_invert(b, a);
+    }
+    let gain = field(11) * cov;
+    return blend(at, r * gain * clip, g * gain * clip, b * gain * clip, a * gain * clip);
+  }
+
+  proc image_pixel(at, px: f32, py: f32, cov: f32, clip: f32) {
+    let flags = i64(field(18));
+    let mode = i64(field(19));
+    if cov == f32(0) || (mode >= 2 && (field(14) <= f32(0) || field(15) <= f32(0))) {
+      return 0;
+    }
+    var shift = f32(1) / f32(2);
+    if bit(flags, 4) != 0 {
+      shift = f32(0);
+    }
+    let u = image_coord(px, 0, mode) - shift;
+    let v = image_coord(py, 1, mode) - shift;
+    if !isfinite(u) || !isfinite(v) || fabs(u) > f32(2147483520) || fabs(v) > f32(2147483520) {
+      return 1;
+    }
+    let x = i64(floor32(u));
+    let y = i64(floor32(v));
+    let fx = u - f32(x);
+    let fy = v - f32(y);
+    let w = i64(field(22));
+    let h = i64(field(23));
+    let origin = i64(field(21)) * image_w + i64(field(20));
+    let left = origin + image_wrap(x, w, mode);
+    let right = origin + image_wrap(x + 1, w, mode);
+    let top = image_wrap(y, h, mode) * image_w;
+    let bottom = image_wrap(y + 1, h, mode) * image_w;
+    let p = (top + left) * 4;
+    let q = (top + right) * 4;
+    let s = (bottom + left) * 4;
+    let t = (bottom + right) * 4;
+    let a = image_channel(3, flags, p, q, s, t, fx, fy);
+    if a <= f32(0) {
+      return 0;
+    }
+    if bit(flags, 2) != 0 {
+      let tint = a * cov;
+      return blend(at, field(8) * tint * clip, field(9) * tint * clip,
+        field(10) * tint * clip, field(11) * tint * clip);
+    }
+    let r = image_channel(0, flags, p, q, s, t, fx, fy);
+    let g = image_channel(1, flags, p, q, s, t, fx, fy);
+    let b = image_channel(2, flags, p, q, s, t, fx, fy);
+    return image_color(at, flags, r, g, b, a, cov, clip);
+  }

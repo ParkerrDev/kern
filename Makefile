@@ -413,6 +413,7 @@ rune-test: kern-cross
 	lean -j1 -DwarningAsError=true proofs/Coverage.lean
 	lean -j1 -DwarningAsError=true proofs/Scene.lean
 	lean -j1 -DwarningAsError=true proofs/Blur.lean
+	lean -j1 -DwarningAsError=true proofs/Image.lean
 	python3 -B rune/test.py
 	lean -j1 -DwarningAsError=true proofs/Todo.lean
 

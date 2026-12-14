@@ -11,6 +11,7 @@ from pathlib import Path
 
 COUNTS = (149, 138, 59)
 BLUR_COUNTS = (15, 9)
+IMAGE_COUNTS = (28, 34)
 
 
 def embedded(image, expected):
@@ -37,32 +38,60 @@ def check(command, name, data, status=0):
     return result.stdout
 
 
-def replay_blur(command, blur):
-    checks, invalid = blur["checks"], blur["invalid"]
-    if (len(checks), len(invalid)) != BLUR_COUNTS:
-        raise ValueError("unexpected blur fixture counts")
+def replay_cases(command, kind, batch, tags, counts):
+    checks, invalid = batch["checks"], batch["invalid"]
+    if (len(checks), len(invalid)) != counts:
+        raise ValueError(f"unexpected {kind} fixture counts")
     pixels = 0
     for name, (packet, expected) in checks.items():
         data = bytes.fromhex(packet)
         w, h = struct.unpack_from("<II", data, 4)
         pixels += w * h
-        for tag in (b"KRS3", b"KRI2"):
+        if data[:4] != tags[0]:
+            raise ValueError(f"unexpected tag for {name}")
+        for tag in tags:
             rgba = check(command, name, tag + data[4:])
             if len(rgba) != 4 * w * h or sha256(rgba).hexdigest() != expected:
-                raise AssertionError(f"wrong blur pixels for {name} using {tag!r}")
+                raise AssertionError(f"wrong {kind} pixels for {name} using {tag!r}")
     for i, packet in enumerate(invalid):
-        check(command, f"invalid blur {i}", bytes.fromhex(packet), 64)
-    packet, expected = blur["demo"]
-    demo = check(command, "blur demo", bytes.fromhex(packet))
+        check(command, f"invalid {kind} {i}", bytes.fromhex(packet), 64)
+    packet, expected = batch["demo"]
+    demo = check(command, f"{kind} demo", bytes.fromhex(packet))
     if len(demo) != 720 * 256 * 4 or sha256(demo).hexdigest() != expected:
-        raise AssertionError("wrong blur demo pixels")
+        raise AssertionError(f"wrong {kind} demo pixels")
     return {
-        "blur_frames": len(checks),
-        "blur_pixels": pixels,
-        "blur_device_clips": len(checks),
-        "blur_rejections": len(invalid),
-        "blur_demo_sha256": expected,
+        f"{kind}_frames": len(checks),
+        f"{kind}_pixels": pixels,
+        f"{kind}_device_clips": len(checks),
+        f"{kind}_rejections": len(invalid),
+        f"{kind}_demo_sha256": expected,
     }
+
+
+def replay_blur(command, blur):
+    return replay_cases(command, "blur", blur, (b"KRS3", b"KRI2"), BLUR_COUNTS)
+
+
+def replay_images(command, images):
+    result = replay_cases(command, "image", images, (b"KRS4", b"KRI3"), IMAGE_COUNTS)
+    # Expand a single-pixel case at replay time. Its source texel is the
+    # last one in a full atlas and the packet exceeds the old 16 MiB limit.
+    sample, expected = images["checks"]["image-last-texel"]
+    frame = bytes.fromhex(sample)
+    _, w, h, count, aw, ah = struct.unpack_from("<4s5I", frame)
+    if (w, h, count) != (1, 1, 1):
+        raise ValueError("expected a single-pixel image")
+    offset = 40 + aw * ah
+    record = bytearray(frame[-128:])
+    struct.pack_into("<2f", record, 80, 2047, 2047)
+    source = frame[-132:-128]
+    header = frame[:offset] + struct.pack("<II", 2048, 2048)
+    packet = header + bytes((1 << 24) - 4) + source + record
+    last = check(command, "last atlas texel", packet)
+    if len(last) != 4 or sha256(last).hexdigest() != expected:
+        raise AssertionError("wrong last atlas texel")
+    result["image_last_texel"] = last.hex()
+    return result
 
 
 def replay(root, qemu=False):
@@ -142,6 +171,7 @@ def replay(root, qemu=False):
     check([*prefix, control], "CRC", bytes.fromhex(inputs["square"]), 65)
     return {
         **replay_blur(command, packets["blur"]),
+        **replay_images(command, packets["images"]),
         "target": target,
         "execution": "qemu" if qemu else "native",
         "machine": machine,
