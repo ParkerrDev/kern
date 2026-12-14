@@ -1,5 +1,5 @@
-/* One process owns one stream invocation. The loader supplies zeroed storage,
-   including the private continuation and the two initial stream cursors. */
+/* The loader supplies zeroed task storage. Session invocations share that
+   storage within the process and reset the stream cursors on each call. */
 typedef unsigned char Byte;
 typedef __UINTPTR_TYPE__ Word;
 
@@ -99,6 +99,47 @@ static long transfer(int fd, Byte *data, unsigned count) {
 }
 #endif
 
+#ifdef KERN_SESSION
+/* All supported targets use little-endian 32-bit unsigned lengths.
+   Accept EOF only between complete transactions. */
+_Static_assert(sizeof(unsigned) == 4, "invalid session word");
+
+static int exact(int fd, Byte *data, unsigned length, int allow_eof) {
+    unsigned offset = 0;
+    while (offset < length) {
+        long n = transfer(fd, data + offset, length - offset);
+        if (n <= 0)
+            return n == 0 && offset == 0 && allow_eof ? 1 : 2;
+        offset += (unsigned)n;
+    }
+    return 0;
+}
+
+static int run(void) {
+    for (;;) {
+        unsigned length;
+        int read_status = exact(0, (Byte *)&length, sizeof(length), 1);
+        if (read_status)
+            return read_status == 1 ? 0 : read_status;
+        if (length > KERN_INPUT || exact(0, input, length, 0))
+            return 2;
+        task.streams.input = input;
+        task.streams.length = length;
+        task.streams.consumed = 0;
+        task.streams.output = output;
+        task.streams.capacity = KERN_OUTPUT;
+        task.streams.produced = 0;
+        int status = kern_stream(&task);
+        if (status)
+            return status;
+        if (task.streams.produced > KERN_OUTPUT)
+            return 2;
+        unsigned size = (unsigned)task.streams.produced;
+        if (exact(1, (Byte *)&size, sizeof(size), 0) || exact(1, output, size, 0))
+            return 2;
+    }
+}
+#else
 static int run(void) {
     /* Reading one extra byte distinguishes an exact fit from truncation. */
     unsigned length = 0;
@@ -132,6 +173,7 @@ static int run(void) {
     }
     return 0;
 }
+#endif
 
 #if defined(_WIN32)
 void start(void) {

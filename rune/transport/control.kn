@@ -1,0 +1,133 @@
+  # Mode 0 plays from an anchor, 1 pauses at a position, 2 has ended.
+  # Frame starts in a fully decoded timeline are unique. Seeking by
+  # index can therefore store the exact binary64 start of that frame.
+  proc position(wall): f64 {
+    if frames == 1 { return f64(0); }
+    if mode == 2 { return elapsed; }
+    if mode == 1 { return anchor; }
+    if anchored == 0 {
+      if looping == 1 && anchor >= elapsed { return f64(0); }
+      return anchor;
+    }
+    let dt = wall_dt(wall);
+    if dt == f64(0) { return media; }
+    let tick = media + dt * f64(rate);
+    if looping == 1 { return wrap_time(tick); }
+    return clamp_time(tick);
+  }
+
+  proc playing(t: f64) {
+    if mode != 0 { return 0; }
+    if looping == 0 && frames > 1 && t >= elapsed { return 0; }
+    return 1;
+  }
+
+  proc reposition(t: f64) {
+    deferred = 0;
+    anchor = clamp_time(t);
+    anchored = 0;
+    if mode == 2 { mode = 1; }
+    return 0;
+  }
+
+  proc frame_start(i): f64 {
+    if i == 0 { return f64(0); }
+    return end_time(i - 1);
+  }
+
+  # Reduce a signed step before adding, including the magnitude of i64 min.
+  proc stepped(i, value_bits: u64) {
+    if value_bits > 9223372036854775807u {
+      let n = 18446744073709551615u - value_bits + 1u;
+      if looping == 1 { return (i + frames - i64(n % u64(frames))) % frames; }
+      if n >= u64(i) { return 0; }
+      return i - i64(n);
+    }
+    if looping == 1 { return (i + i64(value_bits % u64(frames))) % frames; }
+    if value_bits >= u64(frames - i) { return frames - 1; }
+    return i + i64(value_bits);
+  }
+
+  # A rate or loop edit first accounts for the time at the old settings.
+  # Repeated edits cannot renew the quarter-second extrapolation budget.
+  proc fold_elapsed(wall, new_loop) {
+    if mode != 0 || anchored == 0 { return 0; }
+    let dt = wall_dt(wall);
+    budget = budget - dt;
+    if wall > instant { instant = wall; }
+    painted = painted + dt;
+    let tick = media + dt * f64(rate);
+    if looping == 1 { media = wrap_time(tick); }
+    else { media = clamp_time(tick); }
+    if new_loop == 0 && media >= elapsed { mode = 2; }
+    anchor = media;
+    origin = painted;
+    return 0;
+  }
+
+  proc speed(wall, value: f32) {
+    if !isfinite(value) || value <= f32(0) { return 0; }
+    let minimum = f32(1) / f32(100);
+    var next = value;
+    if next < minimum { next = minimum; }
+    if next > f32(64) { next = f32(64); }
+    if next != rate {
+      fold_elapsed(wall, looping);
+      rate = next;
+    }
+    return 0;
+  }
+
+  proc play(wall) {
+    if playing(position(wall)) == 1 { return 0; }
+    if mode != 1 || (looping == 0 && anchor >= elapsed) { anchor = f64(0); }
+    mode = 0;
+    anchored = 0;
+    return 0;
+  }
+
+  proc pause(wall) {
+    if mode == 0 {
+      if anchored == 1 {
+        let tick = media + wall_dt(wall) * f64(rate);
+        if looping == 1 { anchor = wrap_time(tick); }
+        else { anchor = clamp_time(tick); }
+      }
+      mode = 1;
+      anchored = 0;
+    }
+    return 0;
+  }
+
+  proc paint(wall, tick: f64) {
+    deferred = 0;
+    let now = clock_sample(tick);
+    if !isfinite(now) { return 64; }
+    if mode != 0 || frames == 1 { return 0; }
+    if anchored == 0 {
+      origin = now;
+      anchored = 1;
+    }
+    var dt = now - origin;
+    if dt < f64(0) { dt = f64(0); }
+    let t = anchor + dt * f64(rate);
+    if looping == 0 && t >= elapsed {
+      mode = 2;
+      return 0;
+    }
+    if looping == 1 { media = wrap_time(t); }
+    else { media = t; }
+    painted = now;
+    instant = wall;
+    budget = f64(0);
+    if phase != 0 { return 0; }
+    budget = f64(1) / f64(4);
+    let index = frame_at(media);
+    if looping == 1 || index < frames - 1 {
+      let left = end_time(index) - media;
+      deadline = raw_deadline(now + left / f64(rate));
+      if !isfinite(deadline) { return 64; }
+      prefetch = (index + 1) % frames;
+    }
+    return 0;
+  }

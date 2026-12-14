@@ -31720,7 +31720,7 @@
     "streamGuide": {
       "label": "Checking a compiled stream bridge",
       "path": "native/stream/README.md",
-      "sha256": "3fc5b7c6835e1c0bcba6cb0a4c0ffe5ed54feb8f7254647231e2e5c6102082cf"
+      "sha256": "5c4871b5f8fc243db4c3bc23e36649311d27cc89608d3e53462087867c31e314"
     },
     "channelModel": {
       "label": "Stream extents, errors and memory updates",

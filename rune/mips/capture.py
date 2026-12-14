@@ -23,7 +23,7 @@ REFERENCE = HERE / "reference.json"
 WORK = ROOT / "build/mips/oracle"
 
 
-def workspace(source, work):
+def workspace(source, work, adapter=HERE / "oracle.rs"):
     # Mirror only directories on the route to the new test. Cargo's locked
     # dependency graph and all other source files stay in the original tree.
     base = Path("crates/rune-image/src")
@@ -46,13 +46,11 @@ def workspace(source, work):
     (work / base / "mips.rs").write_bytes(
         (source / base / "mips.rs").read_bytes() + b"\n#[cfg(test)] mod kern_capture;\n"
     )
-    (work / base / "mips/kern_capture.rs").write_bytes(
-        (HERE / "oracle.rs").read_bytes()
-    )
+    (work / base / "mips/kern_capture.rs").write_bytes(adapter.read_bytes())
     return work / base.parent / "Cargo.toml"
 
 
-def upstream(source, payload):
+def upstream(source, payload, *, adapter=HERE / "oracle.rs"):
     def git(*args):
         return subprocess.check_output(["git", "-C", source, *args], text=True).strip()
 
@@ -61,7 +59,7 @@ def upstream(source, payload):
     WORK.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=WORK) as folder:
         scratch = Path(folder)
-        manifest = workspace(source, scratch)
+        manifest = workspace(source, scratch, adapter)
         data, result = manifest.parent / "input.bin", manifest.parent / "output.bin"
         data.write_bytes(payload)
         subprocess.run(

@@ -38,7 +38,7 @@ The image and timing limits match [the animation tasks](../animated#wire-format-
 
 The compiled task reserves 146,142,416 bytes including the cache and codec buffers. This excludes host streams and any Paint pages. Resident memory depends on the pages touched. The codecs share a scratch buffer for GIF indices, APNG payloads and VP8L pixels. [The reducer](cache.kn) builds each chain in its final slot while the separate canvas keeps straight-alpha pixels for later blends and disposal.
 
-The decoder follows Rune's [APNG behavior](../apng#color-and-interlacing), including overlapping restores and narrow interlaced updates. The GIF scanner is permissive about trailing data. A successful draw does not certify file integrity. This is a bounded eager cache. A streaming worker, eviction, playback controls, lossy WebP, 16-bit PNG and color profiles remain open.
+The decoder follows Rune's [APNG behavior](../apng#color-and-interlacing), including overlapping restores and narrow interlaced updates. The GIF scanner is permissive about trailing data. A successful draw does not certify file integrity. This is a bounded eager cache. The [playback controls](../transport) let multiple views step through a complete cache independently. A streaming worker, eviction, lossy WebP, 16-bit PNG and color profiles remain open.
 
 ## Wire format
 

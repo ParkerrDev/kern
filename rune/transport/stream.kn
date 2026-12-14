@@ -1,0 +1,113 @@
+  proc dispatch(kind, wall, value_bits: u64) {
+    if frames == 0 {
+      if kind == 1 { return 64; }
+      if kind >= 4 && kind <= 6 { return queue_position(kind, value_bits); }
+      if kind == 2 && value_bits == 0u { mode = 0; return 0; }
+    }
+    if kind == 1 { return paint(wall, from_bits64(value_bits)); }
+    if kind == 4 {
+      let t = from_bits64(value_bits);
+      if isnan(t) { return 0; }
+      return reposition(t);
+    }
+    if kind == 5 {
+      if value_bits >= u64(frames) { return reposition(frame_start(frames - 1)); }
+      return reposition(frame_start(i64(value_bits)));
+    }
+    if kind == 6 {
+      let index = stepped(frame_at(position(wall)), value_bits);
+      mode = 1;
+      return reposition(frame_start(index));
+    }
+    if kind == 7 && value_bits < 4294967296u { return speed(wall, from_bits32(value_bits)); }
+    if kind == 8 && value_bits <= 1u {
+      if looping != i64(value_bits) {
+        fold_elapsed(wall, i64(value_bits));
+        looping = i64(value_bits);
+        if frames != 0 && deferred == 1 { resolve_pending(); }
+      }
+      return 0;
+    }
+    if kind == 9 && value_bits <= 1u { return freeze(i64(value_bits)); }
+    if value_bits != 0u { return 64; }
+    if kind == 0 { return 0; }
+    if kind == 2 { return play(wall); }
+    if kind == 3 { return pause(wall); }
+    return 64;
+  }
+
+  proc apply_event(pos) {
+    let kind = load32(command, 0);
+    let ns = load64(command, 8);
+    if load32(command, 4) != 0 || ns > 9223372036854775807u { return 64; }
+    deadline = f64(0);
+    prefetch = 4294967295;
+    let wall = i64(ns);
+    if dispatch(kind, wall, load64(command, 16)) != 0 { return 64; }
+    var t = f64(0);
+    if frames == 0 {
+      if isfinite(base_time) { t = base_time; }
+      store64(reply, pos, pending_frame());
+    } else {
+      t = position(wall);
+      store64(reply, pos, u64(frame_at(t)));
+    }
+    store32(reply, pos + 8, playing(t) + 2 * looping);
+    store32(reply, pos + 12, i64(to_bits(rate)));
+    store64(reply, pos + 16, to_bits(t));
+    store64(reply, pos + 24, to_bits(deadline));
+    store32(reply, pos + 32, prefetch);
+    store32(reply, pos + 36, phase);
+    return 0;
+  }
+
+  proc open_timeline(n) {
+    if frames != 0 { return 64; }
+    if n < 1 || n > frame_limit() { return 64; }
+    var pos = 0;
+    while pos < n * 8 {
+      let amount = read(0, result, 12 + pos, n * 8 - pos);
+      if amount == 0 { return 64; }
+      pos = pos + amount;
+    }
+    while frames < n {
+      let t = end_time(frames);
+      if !isfinite(t) || t < f64(0) || (n > 1 && t <= elapsed) { return 64; }
+      elapsed = t;
+      frames = frames + 1;
+    }
+    return resolve_pending();
+  }
+
+  proc receive(n) {
+    var pos = 0;
+    while pos < n {
+      let amount = read(0, command, pos, n - pos);
+      if amount == 0 { return 64; }
+      pos = pos + amount;
+    }
+    return 0;
+  }
+
+  proc main() {
+    if receive(12) != 0 || load32(command, 0) != 826496075 { return 64; }
+    let n = load32(command, 4);
+    let count = load32(command, 8);
+    if initialized == 0 {
+      initialized = 1;
+      looping = 1;
+      rate = f32(1);
+    }
+    if n != 0 && open_timeline(n) != 0 { return 64; }
+    if count > (len(reply) - 8) / 40 { return 64; }
+    var i = 0;
+    while i < count {
+      if receive(24) != 0 || apply_event(8 + 40 * i) != 0 { return 64; }
+      i = i + 1;
+    }
+    if read(0, command, 0, 1) != 0 { return 64; }
+    store32(reply, 0, 827479115);
+    store32(reply, 4, count);
+    write(1, reply, 0, 8 + count * 40);
+    return 0;
+  }

@@ -48,13 +48,8 @@ def stage(output):
         root.rename(output)
 
 
-def archive(root, destination):
-    """Include the reader and a small example for offline use."""
-    files = {
-        path.relative_to(root).as_posix(): path.read_bytes()
-        for path in root.rglob("*")
-        if path.is_file()
-    }
+def reader_files():
+    files = {}
     for name in (
         "animated/protocol.py",
         "mips/protocol.py",
@@ -64,6 +59,17 @@ def archive(root, destination):
     ):
         files["rune/" + name] = (HERE.parent / name).read_bytes()
     files["simple.webp"] = (HERE.parent / "webp/fixtures/simple.webp").read_bytes()
+    return files
+
+
+def archive(root, destination):
+    """Include the reader and a small example for offline use."""
+    files = {
+        path.relative_to(root).as_posix(): path.read_bytes()
+        for path in root.rglob("*")
+        if path.is_file()
+    }
+    files.update(reader_files())
     files["README.md"] = (HERE / "offline.md").read_bytes()
     files["SHA256SUMS"] = "".join(
         f"{bundle.digest(data)}  {name}\n" for name, data in sorted(files.items())

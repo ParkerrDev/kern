@@ -22,13 +22,19 @@ python3 -B -m rune.paint.build --target aarch64-macos -o build/paint
 
 ## Contract
 
-The [host](host.c) buffers input through EOF. The default limits are 16 MiB of input and 64 MiB of output. Use `--input-limit` and `--output-limit` to change either capacity in bytes, from zero through 536,870,912. These are separate from the task's own zero-initialized storage. The loader reserves all three regions. Physical memory use depends on the host and on pages touched.
+By default, the [host](host.c) buffers input through EOF. The default limits are 16 MiB of input and 64 MiB of output. Use `--input-limit` and `--output-limit` to change either capacity in bytes, from zero through 536,870,912. These are separate from the task's own zero-initialized storage. The loader reserves all three regions. Physical memory use depends on the host and on pages touched.
 
-A read on descriptor 0 can return fewer bytes than requested. At EOF it returns zero. A write on descriptor 1 must fit completely in the remaining output space. Both operations check the entire requested task slice first. A failed transfer leaves both stream cursors unchanged. A caught read reports `errno()` 22 for an invalid slice or 9 for an unsupported descriptor. The slice check runs first. Writes cannot be caught. Insufficient space faults the task. Programs that require interactive input or incremental publication should use a different host.
+A read on descriptor 0 can return fewer bytes than requested. At EOF it returns zero. A write on descriptor 1 must fit completely in the remaining output space. Both operations check the entire requested task slice first. A failed transfer leaves both stream cursors unchanged. A caught read reports `errno()` 22 for an invalid slice or 9 for an unsupported descriptor. The slice check runs first. Writes cannot be caught. Insufficient space faults the task. Use session mode for a sequence of requests and replies.
 
 Returning zero publishes the buffered bytes. Status 1 through 255 discards the output. A checked task fault, invalid return status, excessive input or host I/O error returns 2. A module checksum mismatch returns 65. An OS error during the final write can leave a prefix on the destination. Task execution time is unbounded.
 
 Native streams accept procedures, task storage, immutable data, arithmetic, `copybytes`, `read`, `write` and [checked pure helpers](../../docs/tasks.md). They exclude `keep`, `watch`, argument and file access, formatted output, signal handling, networking, worker pools, raw instructions and optimized task lowering. Verification of [pure desktop modules](../desktop) remains a separate path.
+
+## Persistent sessions
+
+Build with `--session` to keep one process alive across requests, as in [animation playback](../../rune/transport). Send the payload size as a little-endian unsigned 32-bit integer followed by exactly that many bytes. Read a reply in the same format before sending another request. Empty messages are valid. The input and output limits apply to each payload, excluding the four-byte prefix.
+
+The first request starts with zeroed task storage. Successful requests retain that storage and reset both stream cursors. A task can therefore observe its own earlier data. Use a fresh process for independent sessions. EOF between requests exits successfully. A short prefix, incomplete request or oversized input exits with status 2. A failed task ends the session without publishing its reply. Replies already sent remain valid.
 
 ## Module and host boundary
 
@@ -50,7 +56,7 @@ The [builder](build.py) compiles trusted source, audits the generated module and
 | 32 | Position-independent code and immutable tables |
 | Final 8 | Four bytes `KRN1` followed by CRC-32C over all preceding bytes |
 
-The [bridge](bridge.S) checks the embedded module before entering it. The first four storage words hold the stack recovery point and the fault, read and write entry addresses. The next six words describe the input and output regions as pointer, limit and cursor triples. Compiled user storage starts at byte 80. Both normal and fault returns restore the saved host stack, nonvolatile registers and floating-point controls. The bridge assumes disjoint regions with trustworthy sizes and valid addresses. The command-line host allocates fresh storage. An embedding such as [Todo](../../rune/todo/app) can retain the same arena across successful calls to the same module. Start with a zeroed allocation, replace both stream descriptors and reset both cursors before each call. Discard state on failure. A failed task may already have changed its private data.
+The [bridge](bridge.S) checks the embedded module before entering it. The first four storage words hold the stack recovery point and the fault, read and write entry addresses. The next six words describe the input and output regions as pointer, limit and cursor triples. Compiled user storage starts at byte 80. Both normal and fault returns restore the saved host stack, nonvolatile registers and floating-point controls. The bridge assumes disjoint regions with trustworthy sizes and valid addresses. The command-line host allocates fresh storage per process. An embedding such as [Todo](../../rune/todo/app) can retain the same arena across successful calls to the same module. Start with a zeroed allocation, replace both stream descriptors and reset both cursors before each call. Discard state on failure. A failed task may already have changed its private data.
 
 The [checksum routine](../module_crc.inc) is shared with the desktop bridge. The command-line host uses the portable implementation. Todo enables CPU instructions when supported and checks the full module on every entry. This check covers the embedded bytes. It does not authenticate the host or protect mutable storage.
 

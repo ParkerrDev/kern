@@ -1,0 +1,60 @@
+  # The atlas clock runs (0), freezes (1), then waits for a paint (2)
+  # to pair a new tick timestamp with the frozen effective time.
+  proc freeze(value) {
+    if value == 1 {
+      phase = 1;
+      # A stamp from before this pause cannot spend its budget on resume.
+      budget = f64(0);
+    } else {
+      if phase == 1 { phase = 2; }
+    }
+    return 0;
+  }
+
+  proc clock_sample(tick: f64): f64 {
+    var now = tick;
+    if !isfinite(now) { now = f64(0); }
+    if phase == 0 {
+      effective = eff_origin + (now - raw_origin);
+    } else {
+      if phase == 2 {
+        phase = 0;
+        raw_origin = now;
+        eff_origin = effective;
+      }
+    }
+    return effective;
+  }
+
+  # A rounded deadline must map back to at least the requested time.
+  proc raw_deadline(change: f64): f64 {
+    let due = raw_origin + (change - eff_origin);
+    if isfinite(due) && eff_origin + (due - raw_origin) < change {
+      if due == f64(0) { return from_bits64(1u); }
+      if due < f64(0) { return from_bits64(to_bits(due) - 1u); }
+      return from_bits64(to_bits(due) + 1u);
+    }
+    return due;
+  }
+
+  proc wall_dt(wall): f64 {
+    if wall <= instant || budget <= f64(0) { return f64(0); }
+    let gap = wall - instant;
+    if gap >= 250000000 { return budget; }
+    let dt = f64(gap) / f64(1000000000);
+    if dt > budget { return budget; }
+    return dt;
+  }
+
+  proc clamp_time(t: f64): f64 {
+    if t <= f64(0) || frames == 1 { return f64(0); }
+    if t >= elapsed { return elapsed; }
+    return t;
+  }
+
+  proc wrap_time(t: f64): f64 {
+    if t <= f64(0) || !isfinite(t) || frames == 1 { return f64(0); }
+    let within = t - cycles(t / elapsed) * elapsed;
+    if within < f64(0) || within >= elapsed || !isfinite(within) { return f64(0); }
+    return within;
+  }

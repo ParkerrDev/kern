@@ -1,0 +1,76 @@
+  # Before the frame count is known, Rune accumulates steps as a signed
+  # 128-bit displacement. Keep the high word signed and the low word unsigned.
+  proc advance(delta: u64) {
+    let next = wrap_add(low_step, delta);
+    var carry = 0;
+    if next < low_step { carry = 1; }
+    if delta > 9223372036854775807u { carry = carry - 1; }
+    if carry == 1 && high_step == 9223372036854775807 {
+      low_step = 18446744073709551615u;
+    } else {
+      if carry == -1 && high_step == -9223372036854775807 - 1 {
+        low_step = 0u;
+      } else {
+        low_step = next;
+        high_step = high_step + carry;
+      }
+    }
+    return 0;
+  }
+
+  proc pending_frame(): u64 {
+    let next = wrap_add(base_frame, low_step);
+    if high_step < -1 || (high_step == -1 && next >= base_frame) { return 0u; }
+    return next;
+  }
+
+  proc queue_position(kind, value_bits: u64) {
+    if kind == 6 {
+      mode = 1;
+      deferred = 1;
+      return advance(value_bits);
+    }
+    let t = from_bits64(value_bits);
+    if kind == 4 && isnan(t) { return 0; }
+    low_step = 0u;
+    high_step = 0;
+    deferred = 0;
+    base_time = f64(0);
+    base_frame = 0u;
+    if kind == 5 { base_frame = value_bits; }
+    else { if t > f64(0) { base_time = t; } }
+    return 0;
+  }
+
+  proc resolve_steps(i) {
+    if looping == 1 {
+      let count = u64(frames);
+      let radix = i64((18446744073709551615u % count + 1u) % count);
+      let high = (high_step % frames + frames) % frames;
+      return (i + high * radix + i64(low_step % count)) % frames;
+    }
+    if high_step == 0 {
+      if low_step >= u64(frames - i) { return frames - 1; }
+      return i + i64(low_step);
+    }
+    if high_step == -1 {
+      let next = wrap_add(u64(i), low_step);
+      if next < u64(i) { return i64(next); }
+    }
+    if high_step < 0 { return 0; }
+    return frames - 1;
+  }
+
+  # A pending step still follows the current loop setting until its first
+  # paint. A plain time seek preserves subframe precision.
+  proc resolve_pending() {
+    anchor = clamp_time(base_time);
+    var index = frame_at(anchor);
+    if base_frame != 0u {
+      index = frames - 1;
+      if base_frame < u64(frames) { index = i64(base_frame); }
+      anchor = frame_start(index);
+    }
+    if deferred == 1 { anchor = frame_start(resolve_steps(index)); }
+    return 0;
+  }

@@ -17,6 +17,7 @@ def packets(
     input_size=PAGE,
     output_size=PAGE,
     steps=20_000_000,
+    sessions=False,
 ):
     """Yield (name, request, expected, response, status) after checking ABI state."""
     vm, reg, pc, sp, result, saved, arg = test.machine(cpu, system, bridge)
@@ -28,13 +29,18 @@ def packets(
     base = SCRATCH + size - (storage + 15) // 16 * 16
     padding = bytes([0x5A]) * (SCRATCH + size - base - storage)
     sentinel = CANARY * (output_size // len(CANARY))
+    previous = None
     for name, data, expected in probes:
         vm.context_restore(clear)
-        # Each process receives a fresh, aligned arena. End its padding
-        # and the input on unmapped boundaries and check unused output.
-        vm.mem_map(SCRATCH, size, RW)
-        if padding:
-            vm.mem_write(base + storage, padding)
+        # Repeated names in session mode share the task arena. The CPU
+        # context and stream cursors still start fresh on every call.
+        if not sessions or previous != name:
+            if previous is not None:
+                vm.mem_unmap(SCRATCH, size)
+            vm.mem_map(SCRATCH, size, RW)
+            if padding:
+                vm.mem_write(base + storage, padding)
+        previous = name
         src = INPUT + input_size - len(data)
         test.assertLessEqual(len(data), input_size)
         vm.mem_write(src, data)
@@ -56,5 +62,6 @@ def packets(
         test.assertEqual(output[8 + produced :], sentinel[8 + produced :], name)
         if padding:
             test.assertEqual(vm.mem_read(base + storage, len(padding)), padding)
-        vm.mem_unmap(SCRATCH, size)
         yield name, data, expected, output[8 : 8 + produced], vm.reg_read(reg(result))
+    if previous is not None:
+        vm.mem_unmap(SCRATCH, size)

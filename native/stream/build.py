@@ -77,7 +77,13 @@ def module(work, source, cpu):
 
 
 def build(
-    source, output, target, *, input_limit=INPUT_LIMIT, output_limit=OUTPUT_LIMIT
+    source,
+    output,
+    target,
+    *,
+    input_limit=INPUT_LIMIT,
+    output_limit=OUTPUT_LIMIT,
+    session=False,
 ):
     cpu, system = TARGETS[target]
     source = source.resolve(strict=True)
@@ -89,7 +95,17 @@ def build(
         data, storage, entry = module(work, source, cpu)
         obj = assemble(work, cpu, system, storage, entry, len(data))
         exe = work / ("program.exe" if system == "windows" else "program")
-        link.build(work, cpu, system, obj, exe, storage, input_limit, output_limit)
+        link.build(
+            work,
+            cpu,
+            system,
+            obj,
+            exe,
+            storage,
+            input_limit,
+            output_limit,
+            session=session,
+        )
         if exe.read_bytes().count(data) != 1:
             raise ValueError("link changed the embedded stream module")
         exe.chmod(0o755)
@@ -110,6 +126,11 @@ def main():
         default=OUTPUT_LIMIT,
         help="bytes of standard output",
     )
+    cli.add_argument(
+        "--session",
+        action="store_true",
+        help="share task state across length-prefixed transactions",
+    )
     args = cli.parse_args()
     try:
         build(
@@ -118,6 +139,7 @@ def main():
             args.target,
             input_limit=args.input_limit,
             output_limit=args.output_limit,
+            session=args.session,
         )
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         cli.exit(1, f"{error}\n")

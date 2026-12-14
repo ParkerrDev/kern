@@ -7,7 +7,9 @@ HERE = Path(__file__).resolve().parent
 WINDOWS = {"x86_64": ("i386:x86-64", "x64"), "aarch64": ("arm64", "arm64")}
 
 
-def build(work, cpu, system, obj, exe, storage, input_limit, output_limit):
+def build(
+    work, cpu, system, obj, exe, storage, input_limit, output_limit, *, session=False
+):
     if cpu not in WINDOWS or system not in ("linux", "macos", "windows"):
         raise ValueError("unsupported stream target")
     for n, minimum in ((storage, 80), (input_limit, 0), (output_limit, 0)):
@@ -33,6 +35,7 @@ def build(work, cpu, system, obj, exe, storage, input_limit, output_limit):
             "-Wall",
             "-Wextra",
             "-Werror",
+            *(["-DKERN_SESSION"] if session else []),
             f"-DKERN_STORAGE={storage}",
             f"-DKERN_INPUT={input_limit}",
             f"-DKERN_OUTPUT={output_limit}",

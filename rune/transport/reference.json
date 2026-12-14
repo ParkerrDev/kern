@@ -1,0 +1,591 @@
+{
+  "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
+  "sources": {
+    "clock.rs": "913c57aed0a5c24037174e81bdb70704a4319792347e6d78cf2e3d34a5c531f6",
+    "control.rs": "b0703a025309cb81776804aaf8b4b1e6a76a3d225fa36750746ad8759140eff2",
+    "control/timeline.rs": "07b9ed2f206bed7fd9da6f71bc6ff5b7e6e5c9e30db519d75a6220ef3c85879e",
+    "scan.rs": "8cce72eead857b1e1cf69d6cee17f7013ad36edd5e76315d69cb85fce377045b"
+  },
+  "input_sha256": "507a13aac8fde03649cbc01cec1118da672ad66db85a4f4dcf256be7673844ae",
+  "observed": {
+    "resume": [
+      {
+        "event": 2,
+        "action": "paint",
+        "wall_ns": 10000000,
+        "value": 0.15,
+        "frame": 1,
+        "seconds": 0.15,
+        "rate": 1.0,
+        "playing": true,
+        "looping": true,
+        "deadline": 0.2,
+        "prefetch": 2,
+        "clock": "running"
+      },
+      {
+        "event": 5,
+        "action": "paint",
+        "wall_ns": 80000000,
+        "value": 5,
+        "frame": 1,
+        "seconds": 0.16,
+        "rate": 1.0,
+        "playing": false,
+        "looping": true,
+        "deadline": null,
+        "prefetch": null,
+        "clock": "running"
+      },
+      {
+        "event": 7,
+        "action": "paint",
+        "wall_ns": 90000000,
+        "value": 5,
+        "frame": 1,
+        "seconds": 0.16,
+        "rate": 1.0,
+        "playing": true,
+        "looping": true,
+        "deadline": 5.04,
+        "prefetch": 2,
+        "clock": "running"
+      }
+    ],
+    "budget": [
+      {
+        "event": 4,
+        "action": "loop",
+        "wall_ns": 200000000,
+        "value": false,
+        "frame": 0,
+        "seconds": 0.35,
+        "rate": 3.0,
+        "playing": true,
+        "looping": false,
+        "deadline": null,
+        "prefetch": null,
+        "clock": "running"
+      },
+      {
+        "event": 6,
+        "action": "rate",
+        "wall_ns": 410000000,
+        "value": 5,
+        "frame": 0,
+        "seconds": 0.5,
+        "rate": 5.0,
+        "playing": true,
+        "looping": false,
+        "deadline": null,
+        "prefetch": null,
+        "clock": "running"
+      },
+      {
+        "event": 7,
+        "action": "inspect",
+        "wall_ns": 600000000,
+        "value": null,
+        "frame": 0,
+        "seconds": 0.5,
+        "rate": 5.0,
+        "playing": true,
+        "looping": false,
+        "deadline": null,
+        "prefetch": null,
+        "clock": "running"
+      }
+    ],
+    "atlas": [
+      {
+        "event": 6,
+        "action": "inspect",
+        "wall_ns": 300000000,
+        "value": null,
+        "frame": 1,
+        "seconds": 0.1200000000000001,
+        "rate": 2.0,
+        "playing": true,
+        "looping": true,
+        "deadline": null,
+        "prefetch": null,
+        "clock": "resuming"
+      },
+      {
+        "event": 9,
+        "action": "paint",
+        "wall_ns": 500000000,
+        "value": 1000000000.0,
+        "frame": 1,
+        "seconds": 0.1200000000000001,
+        "rate": 2.0,
+        "playing": true,
+        "looping": true,
+        "deadline": 1000000000.0400001,
+        "prefetch": 2,
+        "clock": "running"
+      }
+    ],
+    "pending-wrap": [
+      {
+        "event": 0,
+        "action": "step",
+        "wall_ns": 0,
+        "value": -1,
+        "frame": 0,
+        "seconds": 0.0,
+        "rate": 1.0,
+        "playing": false,
+        "looping": true,
+        "deadline": null,
+        "prefetch": null,
+        "clock": "running"
+      },
+      {
+        "event": 1,
+        "action": "inspect",
+        "wall_ns": 10000000,
+        "value": null,
+        "frame": 2,
+        "seconds": 2.0,
+        "rate": 1.0,
+        "playing": false,
+        "looping": true,
+        "deadline": null,
+        "prefetch": null,
+        "clock": "running"
+      },
+      {
+        "event": 4,
+        "action": "paint",
+        "wall_ns": 14000000,
+        "value": 50,
+        "frame": 2,
+        "seconds": 2.0,
+        "rate": 1.0,
+        "playing": false,
+        "looping": true,
+        "deadline": null,
+        "prefetch": null,
+        "clock": "running"
+      }
+    ],
+    "pending-sum": [
+      {
+        "event": 2,
+        "action": "step",
+        "wall_ns": 2000000,
+        "value": 5,
+        "frame": 3,
+        "seconds": 0.0,
+        "rate": 1.0,
+        "playing": false,
+        "looping": true,
+        "deadline": null,
+        "prefetch": null,
+        "clock": "running"
+      },
+      {
+        "event": 3,
+        "action": "inspect",
+        "wall_ns": 10000000,
+        "value": null,
+        "frame": 1,
+        "seconds": 1.0,
+        "rate": 1.0,
+        "playing": false,
+        "looping": true,
+        "deadline": null,
+        "prefetch": null,
+        "clock": "running"
+      }
+    ]
+  },
+  "ends": {
+    "gif/single": [
+      0.1
+    ],
+    "gif/transparent": [
+      0.1,
+      0.14
+    ],
+    "gif/disposal": [
+      0.04,
+      0.08,
+      0.12,
+      0.25
+    ],
+    "gif/interlaced": [
+      0.04,
+      0.08
+    ],
+    "gif/one-byte-blocks": [
+      0.04,
+      0.08
+    ],
+    "gif/reset": [
+      0.04
+    ],
+    "apng/single": [
+      0.1
+    ],
+    "apng/filters": [
+      0.1,
+      0.11666666666666667
+    ],
+    "apng/alpha": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/disposal": [
+      0.1,
+      0.2,
+      0.30000000000000004,
+      0.4,
+      0.5
+    ],
+    "apng/poster": [
+      0.037,
+      0.056999999999999995
+    ],
+    "apng/color-0-1-0-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-0-1-0-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-0-2-0-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-0-2-0-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-0-4-0-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-0-4-0-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-0-8-0-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-0-8-0-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-2-8-0-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-2-8-0-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-3-1-0-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-3-1-0-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-3-2-0-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-3-2-0-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-3-4-0-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-3-4-0-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-3-8-0-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-3-8-0-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-4-8-0-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-6-8-0-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-0-1-1-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-0-1-1-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-0-2-1-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-0-2-1-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-0-4-1-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-0-4-1-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-0-8-1-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-0-8-1-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-2-8-1-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-2-8-1-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-3-1-1-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-3-1-1-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-3-2-1-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-3-2-1-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-3-4-1-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-3-4-1-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-3-8-1-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-3-8-1-1": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-4-8-1-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/color-6-8-1-0": [
+      0.1,
+      0.2,
+      0.30000000000000004
+    ],
+    "apng/one-pass": [
+      0.1,
+      0.2
+    ],
+    "apng/packed-poster": [
+      0.1,
+      0.2
+    ],
+    "apng/overlap": [
+      0.1,
+      0.2,
+      0.30000000000000004,
+      0.4
+    ],
+    "webp/simple": [
+      0.1,
+      0.2,
+      0.21100000000000002
+    ],
+    "webp/opaque": [
+      0.05,
+      0.1
+    ],
+    "webp/overlap": [
+      0.05,
+      0.1,
+      0.15000000000000002,
+      0.2
+    ],
+    "webp/full": [
+      0.05,
+      0.1,
+      0.15000000000000002
+    ],
+    "webp/alpha": [
+      0.05,
+      0.1
+    ],
+    "webp/palette": [
+      0.05,
+      0.1,
+      0.15000000000000002,
+      0.2,
+      0.25
+    ],
+    "webp/gradient": [
+      0.05,
+      0.1
+    ],
+    "webp/entropy": [
+      0.05,
+      0.1
+    ]
+  },
+  "digests": {
+    "resume": "a72f3d90e1f4e929e5932fc7ee2d8bf21b4cfb4587e63ced621d74683b35c8a3",
+    "end": "cedb2535dc7d56a0ae37d649788d59b6352f3e3f0dfde79977f519f657669064",
+    "budget": "9ccf011d76d13dff66ac0de35d34f2a734f91498e1747b097e87642f885be54e",
+    "atlas": "d7a8f693c0dc3d6d638b784310e92ed278c4c1a677eadb7761a7dac103868498",
+    "rates": "99770ea2076cbb0d85d1d2991b1ea0cd3996210d0418b816e0971d647c1bc83b",
+    "bounds": "8aa823dafee28c41cfa59fbd54f49847aa49b5efbaa28cb2362ddfe18f80cf30",
+    "pending-frame": "be0a9b0693ed0df9f8aea073ce63b482c6a8921c4036e62ea70225d4c9152ec7",
+    "pending-time": "87f2b289c8e521b70fd846c94dad9136ceed5869ca0d88fb08e481b29fcc4ac7",
+    "pending-wrap": "d6c25598e05ac0b50907446860f1264c7ded3eaf1d3dd65736c326fe7ea31dfc",
+    "pending-sum": "fb0810c39931ac21db57769300bededfb1a3c21ef7a368328543f14184c9d316",
+    "pending-negative": "4264a6356ef3b1a4ca34a7c6a25b16e0e45c2b8bc36c652852147dcdd2c04bba",
+    "pending-cancel": "b01717ae9bf6cfe18ace37895eeb00ca165e85c880b80bb9dffec788b5fd8fcc",
+    "pending-clamp": "2708ac4917d4295a7a9152dd182835a9b289a876e28ed4d22a08fa4686ff602f",
+    "pending-reset": "97df5aeacaaadb8e67bc63c5ba6c3ec232a9528d0812863752c8b39db8b116e6",
+    "pending-end": "f80b713ed2b387d01905aae4e990f070abace768d31c5194ab43789fddaebfe3",
+    "gif/single": "7739c022211afbd46d9d019114fd79d52b96b1c9a2aa67c26f74be551b11d497",
+    "gif/transparent": "88945e6a703ef57c76fd5427fad8a95eb706c34f1f0ea3ffcd074ab01c4921fd",
+    "gif/disposal": "be5538e5812c28c8172e870f6cd8449c70f9e49c4556cf2ac2acff45110c85d8",
+    "gif/interlaced": "d137758ed3a254c71decfbb7cdd11f30a220c8e4ac955d49730a2c9a0f000fc9",
+    "gif/one-byte-blocks": "272b0ce740e1cc507d4da774d10364f07483d36a621264f4d6b6a9f951752759",
+    "gif/reset": "7a963baf632f0aae65001fcbe7a814170a2ad4e1bf51e920e94263c0ddbd9793",
+    "apng/single": "2c0bf4a718ef5d084fbe0b6bd0b40a435ead5da4b5e94f2bf632178262fd0836",
+    "apng/filters": "eec4671dad06df813d7ea0cd35fd931697124a9dd14c87d8ed40eaae57a605ee",
+    "apng/alpha": "c5050313989fb29c28ebfb0d2783a0758fcccb79dd5be19eab51b4cc5df4b611",
+    "apng/disposal": "ee56df8e05831808a87014e23ece97f084dc010a18d5ad160a950920fa3e86a6",
+    "apng/poster": "0acac03c4870a50484c4f54f8a3adc5f61183b9ec667434ec136b15a598ca6df",
+    "apng/color-0-1-0-0": "418b963f83918682d1b357e72533aa29be232e3a5d630d40d1fb0cb44ca2a7a3",
+    "apng/color-0-1-0-1": "2b06d903cf493cecf97a1effe27912f85c4c692f7446ab09f05fd15096ebf89a",
+    "apng/color-0-2-0-0": "4b724d26933711c2e173c81d00de0be56b9ba1fa38a5c83995770db425c89da2",
+    "apng/color-0-2-0-1": "23284dbc10550ee6c17b25852a6c9f90c715fcfde4fb2f500862f203d4483505",
+    "apng/color-0-4-0-0": "3a2819bcf59da41d9726e25cb20442c6fbc16758a607b68fb1aeb002fc9ef1cf",
+    "apng/color-0-4-0-1": "6d383cd8e53be6f914e9dea1769766e0eac3d1e1d3a065d8bf741f197fa22ece",
+    "apng/color-0-8-0-0": "c3d107ca8b9ce5a1cc2bb46d474fecd611fdf7766e45c7e96e18648485f65031",
+    "apng/color-0-8-0-1": "5aa4cfb389d4a54f31657154012ccdf0d1f027f48ec12496dfccc7bc1db3e06e",
+    "apng/color-2-8-0-0": "44d795ed3d1cda7102841a652db9520fee080f1438cdd1242a4b012596956b7f",
+    "apng/color-2-8-0-1": "8ac5e1f7e7afa9258e6eaafb957342e316d4c4ad9bbc8407f9616bcd427909af",
+    "apng/color-3-1-0-0": "04f81005c0f2ab05cbfbabe1f0f5efc15127a3deb5bf69b7f6de594922f56b50",
+    "apng/color-3-1-0-1": "2a2173bf63e8d2c50ae554d46e916a22d2dcbcac824bd7769b25fe871b83aa8f",
+    "apng/color-3-2-0-0": "308298530b68dc5d7a49040e005e7c35a8e9bff0dbc9d7157ff3d70c625c6434",
+    "apng/color-3-2-0-1": "808e0a105dbb3a036b40d44e1b8a2282a2e014e7f78fe7034fe617b864567f6b",
+    "apng/color-3-4-0-0": "722d284e4795588dede14032ef74259ec37477542a48b0599c5a109d0d5870a4",
+    "apng/color-3-4-0-1": "0d3690397704434472f5035fe7e24c5934557a016171d0d714a29bed3cae166c",
+    "apng/color-3-8-0-0": "1241ed3e0901c59a552105de377b179654ae6995f48a275a7a947bae47387c47",
+    "apng/color-3-8-0-1": "963edf08d76c3b4f4a1dd8c52300435ef40c164a2152ca4ee88b957441db26ca",
+    "apng/color-4-8-0-0": "8caabf40cb884248160953187d49761d7f9654150b7fe764983eed2ec6eea7c0",
+    "apng/color-6-8-0-0": "9bc986b47e1e6e1f518ceb287dd110bba855daa28586b04482254bf7853e4204",
+    "apng/color-0-1-1-0": "813d49d85cafa43ff1e51b8ce30f5281626a12c0f0a198b8b328c69ba8863b3a",
+    "apng/color-0-1-1-1": "43c90643a16bc632809bafbae6e8292c57893d5c178f0049ec46cbb8c037011e",
+    "apng/color-0-2-1-0": "233747b594603bdbec5de315ab2f94efc8d5126c6b6468f414019c287d0ac543",
+    "apng/color-0-2-1-1": "fd164234737b3eb1b52e9959d7d69e1b83d3626691f41a53634437b4069f5050",
+    "apng/color-0-4-1-0": "32c957e39c81803999408beb838761560a97c0f97c90925b3b18ed07703d60b2",
+    "apng/color-0-4-1-1": "fca68087c6eaf28233ba5793aba29431646e4a5a1833f466e1d75cef8f9c65dc",
+    "apng/color-0-8-1-0": "7d9c088610fa7f3847d41cf17118b3bfdda7405ae7194343f3649a0a3f4fe05b",
+    "apng/color-0-8-1-1": "b5266c6c5873af70fb9d962363881e215457e2f2b99ee94a1d43974d96452143",
+    "apng/color-2-8-1-0": "c77b475796846bbce76b8300bc58b1c5c6e12b700a3db64b8d5f97118de981de",
+    "apng/color-2-8-1-1": "336440e1861718addf7bea856dea7c1cea92b6d557bfc833b8429b61f8179102",
+    "apng/color-3-1-1-0": "4144e20d27cb406a56c16b818f08f3009bfa4d0f25ee52faccbf756d80e03556",
+    "apng/color-3-1-1-1": "0c061ee07f6a651f0b892bcc28c945cbfcf2bac4c3fd7b1a362d75538051466c",
+    "apng/color-3-2-1-0": "bd00cb64e94935c555b2a4bc62348e2bfa830914d2089441178c2592b2af5e94",
+    "apng/color-3-2-1-1": "a080aff5643ddb36f792678fd81de904f8289a184a0b5af5b730b8f416b0bcf8",
+    "apng/color-3-4-1-0": "36ffbf5765271cbfc2294583c7440402614481d79238f25f72a4e565d8bafc40",
+    "apng/color-3-4-1-1": "7ce82a0df70fc394fcfa852f5ee6395056ce96f8eeb0a20dcf8811d56aa41647",
+    "apng/color-3-8-1-0": "10b7a1625a70ff6f09fe326278703024b4441e9c998ddf076e473d550054297a",
+    "apng/color-3-8-1-1": "919a98e7f47801096956a80f4fc46823b581bdcc4a254cce18b662880840ed1c",
+    "apng/color-4-8-1-0": "13be7d76666d9ac7d44a23348c1accaf818ac953aeb964ed47f190e0ed585f9d",
+    "apng/color-6-8-1-0": "45aebaed2d3028ea1ca2ed906771c745bc21cbadd825f6cc64f0d7735379bf10",
+    "apng/one-pass": "b89a0af3400a34e39daeb87c4fc221e0b74786cc6be99a304068dd3de12c7de5",
+    "apng/packed-poster": "1f9a5c63b29d82009136dbfa4ac1651d01c5724daed8442ab8a48220f1e1931b",
+    "apng/overlap": "61f13baf803af07458fd89320b1c42bc1278440e9f72e051c582422997eea8db",
+    "webp/simple": "215c1a632c4a513d80439d127dbdd12b46e8b09560433407423203667630271f",
+    "webp/opaque": "07f20615d428f04328604d021114f70d9a33aaea3b29e526b55648157bcb855e",
+    "webp/overlap": "abcc2d27177b4602e40fd57900790374279a99606ed5e3e6ca65d81973f9f461",
+    "webp/full": "317b2880989a2d78222c364b31839f16e5a56421ed10a7927cfa2fb0817b1512",
+    "webp/alpha": "18df11a4ba9e2514355ccb65f3ff13d0dc2fc97c8f342b159cbfe52030c051c6",
+    "webp/palette": "9c6f1dec5f95d0f22fd76cabed88023a2c8a5a532f65c525a0f756b07a7a3c24",
+    "webp/gradient": "57e5627482e22863d92b4eff08248decf80da68209f0f9b51caee6d14e777d5f",
+    "webp/entropy": "9e433a77f82ee23457761d53defba7639c053e0db45379646c7a3ee15a02a0d5",
+    "mixed-0": "3c20afa702578aeb85dbfea8671dec2745cc6e9be901c8ed06f07ac370f00f82",
+    "mixed-1": "cf1a04315415cdb0956edb2e00759d1d95472f23280ca9224335e20dfb0529c6",
+    "mixed-2": "913641a68cf624f9bbdaf72e98269c8a2a9d453532094bf7b191415f02279624",
+    "mixed-3": "097c381f7351a0f730ae3e9470f579dc4062437bd54fc3215d63b51c0a6c528a",
+    "mixed-4": "b525e84d075f171789aea7ea0c09e81ef771b06e418679144100de18c3bc1378",
+    "mixed-5": "1ba77cf4231f0d4b3f4f66a66c4cef3859a8c428abb8e601c7b5fb6729ea03c6"
+  }
+}

@@ -103,6 +103,18 @@ if __name__ == "__main__":
             ("stride ≤ cap - offset i stride", "stride < cap - offset i stride"),
             ("max 1 (w/2) ≤ 2^n", "max 1 (w/2) < 2^n"),
         ])
+        replay_model(
+            work,
+            "Transport",
+            {
+                "propext": "digitExact resolveExact forward backward",
+                "propext, Quot.sound": "inRange normalized productBound carry chargeExact maxGap frozen",
+            },
+        )
+        reject_variants(work, "Transport", [
+            ("≤ 4294967295", "≤ 4294967294"),
+            ("remaining - min remaining dt", "remaining"),
+        ])
         check_pass_tables()
         replay_model(
             work,
