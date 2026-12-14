@@ -480,6 +480,17 @@ class Pilot(unittest.TestCase):
                     expected = round(median(r[side][phase+"_ns"] for r in trials)/1e6, 3)
                     self.assertEqual((value, float(item[side+"_median_ms"])), (expected, expected))
 
+    def test_pair_measures(self):
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        self.assertEqual(page.options["pair-measure"], ["wall", "cpu", "rss"])
+        data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        tasks = data["utilities"] | data["cli"]
+        for key in ("literal", "empty", "apparent", "project", "sum"):
+            for peer in ("Kern", "Blood"):
+                for metric in page.options["pair-measure"]:
+                    self.assertGreater(tasks[key][peer][metric], 0)
+
     def test_cli_groups(self):
         sys.path.insert(0, ".")
         self.addCleanup(sys.path.pop, 0)

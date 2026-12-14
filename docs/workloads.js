@@ -96,6 +96,10 @@
 // runtimes and compiler configurations separate in the selector.
 (() => {
   const peer = document.getElementById("peer");
+  const measure = document.getElementById("pair-measure");
+  const options = document.getElementById("pair-options");
+  const query = new URLSearchParams(location.search);
+  if (["cpu", "rss"].includes(query.get("measure"))) measure.value = query.get("measure");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(raceData.field.cases);
   const names = new Set([...Object.keys(kernData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -105,7 +109,7 @@
   for (const name of [...names].sort((a, b) => a.localeCompare(b))) {
     peer.add(new Option(labels[name] || name, name));
   }
-  const requested = new URLSearchParams(location.search).get("compare");
+  const requested = query.get("compare");
   peer.value = names.has(requested) ? requested : "Python";
 
   function add(label, path, a, b, unit, digits) {
@@ -153,25 +157,41 @@
       }
       notes.push("Word pairs use three runs per implementation.");
     }
+    const metric = measure.value;
+    const memory = metric === "rss";
+    options.hidden = true;
     for (const [key, label] of [["literal", "Literal search"], ["empty", "Find empty files"],
       ["apparent", "Disk usage"], ["project", "Filter JSON"], ["sum", "Sum a column"]]) {
       const task = kernData.cli[key] || kernData.utilities[key];
-      if (task[name]) add(label, "cli.csv", task.Kern.wall, task[name].wall, " ms", 2);
+      if (!task[name]) continue;
+      options.hidden = false;
+      const file = key === "literal" ? "utility-results.csv" : "cli.csv";
+      add(label, file, task.Kern[metric], task[name][metric], memory ? " KiB" : " ms", memory ? 0 : 2);
     }
-    if (kernData.cli.empty[name] || kernData.cli.apparent[name]) {
-      notes.push("CLI rows sample one task per shared group. See Everyday tasks for full results and tool differences.");
+    if (!options.hidden) {
+      if (name === "Blood") notes.push("These are released tools. We have no matched Blood compiler or source token measurements.");
+      notes.push("One task per shared command-line group. See Everyday tasks for tool differences.");
+      if (metric === "cpu") notes.push("CPU time adds user and system time across workers.");
+      if (memory) {
+        notes.push("Memory shows median peak RSS.");
+        if (kernData.utilities.literal[name]) notes.push("Literal search uses sampled process totals and may miss brief peaks.");
+      }
     }
     document.getElementById("pair-note").textContent = notes.join(" ");
   }
-  peer.addEventListener("change", () => {
+  function update() {
     compare();
     if (location.protocol === "https:" || location.protocol === "http:") {
       const url = new URL(location.href);
       url.searchParams.set("compare", peer.value);
+      if (options.hidden || measure.value === "wall") url.searchParams.delete("measure");
+      else url.searchParams.set("measure", measure.value);
       url.hash = "compare";
       history.replaceState(history.state, "", url);
     }
-  });
+  }
+  peer.addEventListener("change", update);
+  measure.addEventListener("change", update);
   compare();
   document.getElementById("compare").hidden = false;
 })();

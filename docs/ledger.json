@@ -29501,7 +29501,7 @@
     "refs": {
       "label": "Source study",
       "path": "docs/references.md",
-      "sha256": "18f8b05f59a2e09a5cd4e43550ab3562f14e66e491eda157b2b23145e0cd6827"
+      "sha256": "b396d12080441314cc74b3c514e9838297862f54c9f90f572c90d51bfb7779f9"
     },
     "bloodTools": {
       "label": "Blood and Rust utility comparison",

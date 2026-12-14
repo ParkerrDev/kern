@@ -101,6 +101,17 @@
             <select id="peer"></select>
             <svg class="i down"><use href="#arrow"/></svg>
           </div>
+          <div id="pair-options" hidden>
+            <label for="pair-measure">Command-line measure</label>
+            <div class="selectbox">
+              <select id="pair-measure">
+                <option value="wall">Elapsed time</option>
+                <option value="cpu">CPU time</option>
+                <option value="rss">Resident memory</option>
+              </select>
+              <svg class="i down"><use href="#arrow"/></svg>
+            </div>
+          </div>
           <div class="bench-links"><a href="#leaderboard">Leaderboard</a><a href="#pareto">Pareto frontier</a><a href="#distance">Race</a></div>
           <p class="caption">Green marks the best measured value. Ties stay neutral. Only shared tasks appear. These local runs compare specific programs on one Linux laptop. <a href="#coverage">See coverage</a></p>
         </div>

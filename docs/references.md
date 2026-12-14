@@ -18,7 +18,7 @@ These sources informed the design. The LLVM repository supplies Clang for both C
 
 The [official TempleOS archive](https://templeos.org/Downloads/TempleOS.ISO) matched the supplied receipt at 17,350,656 bytes with SHA-256 `5d0fc944e5d89c155c0fc17c148646715bc1db6fa5750c0b913772cfec19ba26`. The ISO was read as data only. The source link above is a separate mirror. Equivalence to the archive's compressed compiler files remains unverified.
 
-The [Blood website](https://blood-lang.org/) links to [anomalyco/blood](https://github.com/anomalyco/blood/tree/16bcbeefbb553d971d6462f554e00de412a9af95). That revision contains project information, workflows and a license. Its README describes the compiler as forthcoming. The compiler comparison remains blocked. This updates the original acquisition note without changing that receipt.
+The [Blood site](https://blood-lang.org/) links to [anomalyco/blood](https://github.com/anomalyco/blood/tree/16bcbeefbb553d971d6462f554e00de412a9af95). A [second inspection](https://github.com/anomalyco/blood/tree/5a34411bb54248d821159028fedd37de91f726ec) on 2026-12-13 found the README, license, security policy and GitHub configuration. We could run the [five released tools](../evaluation/cli/README.md). Compiler and source token comparisons still require the compiler and matching submissions. The original acquisition receipt is unchanged.
 
 ## Mechanisms to test
 
