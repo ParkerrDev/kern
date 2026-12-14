@@ -1,7 +1,9 @@
 """Run python3 -B tests/agent_skills.py with the Linux cross-test tools and Z3."""
 
+from html import unescape
 import io
 import json
+import os
 from pathlib import Path
 import re
 import runpy
@@ -23,6 +25,34 @@ URL = "https://github.com/ParkerrDev/kern/issues/7"
 
 
 class Examples(unittest.TestCase):
+    def test_agent_setup(self):
+        readme = (ROOT / "README.md").read_text()
+        site = (ROOT / "docs/index.html").read_text()
+        guide = (SKILLS / "README.md").read_text()
+        guide_url = "https://raw.githubusercontent.com/ParkerrDev/kern/master/skills/README.md"
+        for tag, name, required in (("div", "agent-prompt", guide_url),
+                                    ("code", "commands", "python3 skills/install.py")):
+            block = re.search(fr'<{tag} id="{name}">(.*?)</{tag}>', site, re.S)
+            self.assertIsNotNone(block)
+            copied = unescape(re.sub(r"<[^>]+>", "", block[1]))
+            self.assertIn("\n" + copied + "\n```", readme)
+            self.assertIn(required, copied)
+        for link in re.findall(r"\]\(([^)]+)\)", guide):
+            self.assertTrue((SKILLS / link.split("#")[0]).is_file(), link)
+        for skill in SKILLS.glob("*/SKILL.md"):
+            self.assertIn(f"]({skill.relative_to(SKILLS)})", guide)
+            self.assertIn(f"/{skill.relative_to(ROOT)}", site)
+
+    def test_default_install(self):
+        with tempfile.TemporaryDirectory() as home:
+            subprocess.run([sys.executable, SKILLS/"install.py"], check=True, capture_output=True,
+                           env={**os.environ, "CODEX_HOME": home})
+            installed = Path(home) / "skills"
+            names = {"kern-write", "kern-port", "kern-support-my-hardware", "kern-improve"}
+            self.assertEqual({path.name for path in installed.iterdir()}, names)
+            for name in names:
+                self.assertEqual((installed/name/"SKILL.md").read_bytes(), (SKILLS/name/"SKILL.md").read_bytes())
+
     def test_product_skill_includes_improvement(self):
         for skill in ("kern-write", "kern-port", "kern-support-my-hardware"):
             with self.subTest(skill=skill), tempfile.TemporaryDirectory() as dest:
@@ -49,9 +79,9 @@ class Examples(unittest.TestCase):
             self.assertNotEqual(invoke(text).returncode,0)
 
     def test_programs(self):
-        for name in ("kern-write", "kern-port", "kern-support-my-hardware", "kern-improve"):
-            with self.subTest(skill=name):
-                text = (SKILLS / name / "SKILL.md").read_text()
+        for path in [SKILLS / "README.md", *sorted(SKILLS.glob("*/SKILL.md"))]:
+            with self.subTest(skill=path):
+                text = path.read_text()
                 script, = re.findall(r"^```sh\n(.*?)^```$", text, re.M | re.S)
                 subprocess.run(["sh", "-ec", script], cwd=ROOT, check=True, timeout=90)
 
