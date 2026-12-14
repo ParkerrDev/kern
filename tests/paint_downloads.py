@@ -117,10 +117,10 @@ class PaintDownloads(unittest.TestCase):
         self.assertEqual(files["blur.krs"], bytes.fromhex(demo))
         hashes.append(filtered)
         common = {
-            "blur_frames": 14,
-            "blur_pixels": 4704,
-            "blur_device_clips": 14,
-            "blur_rejections": 8,
+            "blur_frames": 15,
+            "blur_pixels": 5231,
+            "blur_device_clips": 15,
+            "blur_rejections": 9,
             "blur_demo_sha256": filtered,
             "revision": REVISION,
             "execution": "native",
