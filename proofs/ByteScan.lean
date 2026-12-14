@@ -339,6 +339,16 @@ theorem publish (wide avx : Prop) [Decidable wide] (b : Byte) (ok : validCache w
   · rw [ite_eq_right cold]
     exact ok
 
+/- Before a caller adds a site, both summaries fit the task budget.
+   The first sum outside the budget disables further additions. Actual
+   uses can be smaller when a branch containing the call is skipped. -/
+theorem dispatch_budget (used calls caller callee : Nat)
+    (h₁ : used ≤ caller) (h₂ : calls ≤ callee) (h₃ : caller ≤ 4) (h₄ : callee ≤ 4) :
+    caller + callee ≤ 8 ∧
+    (caller + callee ≤ 4 → used + calls ≤ 4) ∧
+    (4 < used + calls → 4 < caller + callee) := by
+  omega
+
 theorem pending (wide avx : Prop) (b : Byte) (ok : validCache wide avx b) :
     validCache wide avx (if b = 0 ∨ b = 3 then b + 3 else b) := by
   split

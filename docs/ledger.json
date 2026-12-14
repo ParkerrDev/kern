@@ -3202,6 +3202,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -3974,6 +3975,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -6903,6 +6905,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -10439,6 +10442,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -10515,6 +10519,13 @@
           "cacheOnce",
           "cacheRepeat",
           "cachePair",
+          "fieldPrograms",
+          "fieldReplay",
+          "fieldSamples",
+          "fieldReceipts",
+          "fieldFresh",
+          "fieldOnce",
+          "fieldHold",
           "singleTimes",
           "singleControls",
           "singleHelpers",
@@ -10629,6 +10640,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -10705,6 +10717,13 @@
           "cacheOnce",
           "cacheRepeat",
           "cachePair",
+          "fieldPrograms",
+          "fieldReplay",
+          "fieldSamples",
+          "fieldReceipts",
+          "fieldFresh",
+          "fieldOnce",
+          "fieldHold",
           "singleTimes",
           "singleControls",
           "singleHelpers",
@@ -10819,6 +10838,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -10895,6 +10915,13 @@
           "cacheOnce",
           "cacheRepeat",
           "cachePair",
+          "fieldPrograms",
+          "fieldReplay",
+          "fieldSamples",
+          "fieldReceipts",
+          "fieldFresh",
+          "fieldOnce",
+          "fieldHold",
           "singleTimes",
           "singleControls",
           "singleHelpers",
@@ -11009,6 +11036,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -11183,6 +11211,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -11357,6 +11386,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -11531,6 +11561,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -11606,7 +11637,14 @@
           "cacheFresh",
           "cacheOnce",
           "cacheRepeat",
-          "cachePair"
+          "cachePair",
+          "fieldPrograms",
+          "fieldReplay",
+          "fieldSamples",
+          "fieldReceipts",
+          "fieldFresh",
+          "fieldOnce",
+          "fieldHold"
         ],
         "core": true,
         "fixture_digest": null,
@@ -11713,6 +11751,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -11788,7 +11827,14 @@
           "cacheFresh",
           "cacheOnce",
           "cacheRepeat",
-          "cachePair"
+          "cachePair",
+          "fieldPrograms",
+          "fieldReplay",
+          "fieldSamples",
+          "fieldReceipts",
+          "fieldFresh",
+          "fieldOnce",
+          "fieldHold"
         ],
         "core": true,
         "fixture_digest": null,
@@ -11895,6 +11941,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -11970,7 +12017,14 @@
           "cacheFresh",
           "cacheOnce",
           "cacheRepeat",
-          "cachePair"
+          "cachePair",
+          "fieldPrograms",
+          "fieldReplay",
+          "fieldSamples",
+          "fieldReceipts",
+          "fieldFresh",
+          "fieldOnce",
+          "fieldHold"
         ],
         "core": true,
         "fixture_digest": null,
@@ -12077,6 +12131,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -12251,6 +12306,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -12425,6 +12481,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -12599,6 +12656,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -12773,6 +12831,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -12947,6 +13006,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -13121,6 +13181,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -13295,6 +13356,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -13469,6 +13531,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -13643,6 +13706,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -13817,6 +13881,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -13991,6 +14056,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -14165,6 +14231,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -14339,6 +14406,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -14513,6 +14581,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -14687,6 +14756,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -14861,6 +14931,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -15035,6 +15106,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -15209,6 +15281,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -15383,6 +15456,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -15557,6 +15631,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "fourFields",
           "privateCache",
           "singleSearch",
           "seekBatch",
@@ -29864,7 +29939,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "b90f7987286b9a910d906cd7cd68b8c6f6def79f389400583dfe049ab92ca120"
+      "sha256": "1d8d0ec7b1a7e739c8a8a4fa00c7274d38b686d1adb206daae15e3b259e0c181"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -31061,6 +31136,46 @@
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
     },
+    "fourFields": {
+      "label": "Slop on three field comparisons and one search",
+      "path": "evaluation/micro/four_fields.md",
+      "sha256": "e82b0d4b145f50ad5d985ea59c0da3575761ab2a4c2285ec713dcab8ff34104a"
+    },
+    "fieldPrograms": {
+      "label": "Four-field program intervals",
+      "path": "evaluation/micro/history/four_fields/programs.json",
+      "sha256": "ecbaaaf43286fb635d8ec699ebbe047d0e46bced469a191be76d14d9f489fde9"
+    },
+    "fieldReplay": {
+      "label": "Replay the program and helper trials",
+      "path": "evaluation/micro/field_replay.py",
+      "sha256": "0ccd9bd04f7d2fa766bade343423c9e71affebd085189d32a0ec79293e193078"
+    },
+    "fieldSamples": {
+      "label": "Four-field timing records",
+      "path": "evaluation/micro/history/four_fields/samples.xz",
+      "sha256": "28dbe1baacb81ffecdaceb6c23695c90e99fc1f9e5bf7e8aaaca3aad549b7478"
+    },
+    "fieldReceipts": {
+      "label": "Four-field helper receipts",
+      "path": "evaluation/micro/history/four_fields/receipts.json",
+      "sha256": "532a7c6f9eca20b8ae778c1e884e05788d3ac473613ebbbf1f590ffcd16c39bb"
+    },
+    "fieldFresh": {
+      "label": "Independent four-field decisions",
+      "path": "evaluation/micro/history/four_fields/fresh.csv",
+      "sha256": "9a52758809462d51eaf3daed9b1bf4e2b7fccd62056c820e58f2fb59ae042914"
+    },
+    "fieldOnce": {
+      "label": "Single calls and mixed sequences",
+      "path": "evaluation/micro/history/four_fields/once.csv",
+      "sha256": "fd38b3afdb4c8895f1bd01498fd0a97e3ebc23a12d7ba23a804e2927d3b4ba67"
+    },
+    "fieldHold": {
+      "label": "Rejected pending-count limit",
+      "path": "evaluation/micro/history/four_fields/hold.csv",
+      "sha256": "bedd18119c56fd74ac4c68a475120e1dfd5179844a18312d5f821ddb73bfa022"
+    },
     "privateCache": {
       "label": "Private feature byte for search and comparison",
       "path": "evaluation/micro/private_cache.md",
@@ -31154,7 +31269,7 @@
     "seekModel": {
       "label": "First matching byte and feature checks",
       "path": "proofs/ByteScan.lean",
-      "sha256": "72a04c0e4c94ff1f8af220e34372082744ce130d43e16b1bfeadc7b6d16248bd"
+      "sha256": "a8254005a11cf5f8d2d474d743dfc68a45ecd6dcfd065482aeb319176a0e33e9"
     },
     "seekBatch": {
       "label": "Repeated byte search study",
@@ -31449,12 +31564,12 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "b9c9ae496f5e7283b64baca6add974b806fd7717bc3f6dd74111117189109255"
+      "sha256": "53cd490960f733e66cac50c396f6644b4832f6b8d77ca47691a50ce63a43c4ea"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "8af16c34984c7ca642f7f9bf265d9e696ac1b827ec6e3826ae82f25b19e7a612"
+      "sha256": "4034e3fc477d96fa1fea36ccb0128f075f1db3cd665ad52637fca4550f356448"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -31474,7 +31589,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "0641ca5b3074bc84df4b8dfdf883eb7fa45e86536325b0ad3ac56306878eac12"
+      "sha256": "7817f6c742a4ee4745bfa2125c04ee19c71ed24a593672525afe272733b1e36d"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -31519,7 +31634,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "b456ab25fb97c579ba673e5ec1481484d5492c9fd0f81ad6da4a79f51f6d8c97"
+      "sha256": "b579d9c628586fb3634fb748637abd56c02589373cb4491e060fbff27ee6f272"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -32699,7 +32814,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "0641ca5b3074bc84df4b8dfdf883eb7fa45e86536325b0ad3ac56306878eac12"
+      "sha256": "7817f6c742a4ee4745bfa2125c04ee19c71ed24a593672525afe272733b1e36d"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

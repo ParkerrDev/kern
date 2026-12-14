@@ -367,12 +367,21 @@ at the validated slice boundary.
 
 Search and comparison use one feature byte. In a standalone optimized
 x86-64 task without workers or a network host, only one caller can
-access the byte at a time. The compiler emits ordinary byte stores for
-all five updates. Other x86-64 builds that use these helpers retain
+access the byte at a time. The compiler uses ordinary byte stores for
+each update it emits. Other x86-64 builds that use these helpers retain
 locked compare-and-exchange for conditional updates and memory XCHG
 for a completed decision. Neither path writes through a null pointer.
 The [private cache study](../../evaluation/micro/private_cache.md)
 checks the emitted instructions, early calls and repeated calls.
+
+For a private byte and at most four calls to `findbyte` and `cmpbytes`
+combined, the compiler replaces the two counter updates with five-byte
+NOPs. Zero stays zero until a long call publishes a partial or complete
+decision. The pending states three and six described below are then
+unreachable from a fresh byte. A later search can finish a partial
+probe as usual. This [bounded case](../../evaluation/micro/four_fields.md)
+requires a conservative call count and no path from either operation
+to a loop back edge that could repeat it.
 
 With 256 through 131,071 bytes and no cached decision, a first comparison
 uses SSE2. When storage is available the caller can advance zero
@@ -446,8 +455,8 @@ check bytes 64 through 127 as four ordered SSE2 vectors first.
 A hit leaves the pending count and any partial decision untouched.
 
 After 128 misses, four finishes the partial probe and six requests
-full detection. With zero or three, the caller tries to advance
-the shared count to three or six. A concurrent
+full detection. With zero or three and counting enabled, the caller
+tries to advance the shared count to three or six. A concurrent
 decision survives a failed update. Without storage, use the same
 search path without changing the count.
 
@@ -463,7 +472,7 @@ Below the selected threshold, stay on SSE2. At or above it, align
 the cursor down inside the checked prefix
 and test 30 more groups of 64 bytes using the SSE2 loop. The first
 unchecked offset is 2,048 minus the low four bits of the slice address.
-A hit here consumes one allowance but skips detection. An empty
+A hit here skips detection and consumes one allowance if counting is enabled. An empty
 prefix starts detection immediately. If the byte has reached six,
 the next eligible search needs only 128 misses to start detection.
 A comparison can also consume an allowance or publish a decision.

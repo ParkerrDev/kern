@@ -242,16 +242,29 @@ t_fs_init:
 3:
     ret
 
-# Task calls go only to earlier procedures. A second direct or
-# transitive use in any one procedure rules out specialization.
-t_note_search:
+# Calls go only to earlier procedures. Add the callee's bound (EAX)
+# once per site, even across mutually exclusive arms. Stop accumulating
+# once any procedure exceeds the limit, so a branching call graph cannot
+# overflow. Loop detection needs only site counts, bounded by source size.
+# EDX says whether this site may perform a forward search.
+t_note_dispatch:
     mov rcx,[t_current]
-    inc qword ptr [t_live_searches]
-    cmp qword ptr [rcx+T_SEARCH],0
-    je 1f
-    mov qword ptr [t_repeat_search],1
-1:  mov qword ptr [rcx+T_SEARCH],1
-    ret
+    inc dword ptr [t_live_dispatches]
+    cmp dword ptr [t_max_dispatches],T_SHORT_LIMIT
+    ja 1f
+    add eax,[rcx+T_DISPATCHES]
+    mov [rcx+T_DISPATCHES],eax
+    cmp eax,[t_max_dispatches]
+    jbe 1f
+    mov [t_max_dispatches],eax
+1:  test edx,edx
+    jz 3f
+    inc dword ptr [t_live_searches]
+    cmp dword ptr [rcx+T_SEARCH],0
+    je 2f
+    mov dword ptr [t_repeat_search],1
+2:  mov dword ptr [rcx+T_SEARCH],1
+3:  ret
 
 # Only a standalone optimized task can replace the cache updates.
 # No callbacks run between reading the feature byte and publishing it.
@@ -259,6 +272,17 @@ t_note_search:
 # (two-byte NOP and MOV) and the XCHG opcode 86 to MOV 88. The register
 # and address bits stay intact. Labels come from the emitted templates.
 .equ T_CACHE_STORE,0x88419066
+# In a bounded task a short call need not train a counter. A five-byte
+# NOP leaves the cache cold. Long calls can still publish a decision.
+.macro t_defer slot
+    cmp dword ptr [t_max_dispatches],T_SHORT_LIMIT
+    ja 3f
+    mov dword ptr [rax+\slot],0x00441f0f
+    mov byte ptr [rax+\slot+4],0
+    jmp 4f
+3:  mov dword ptr [rax+\slot],T_CACHE_STORE
+4:
+.endm
 t_specialize_cache:
     cmp qword ptr [t_opt],0
     je 2f
@@ -270,18 +294,19 @@ t_specialize_cache:
     mov rax,[t_cmpbytes]
     test rax,rax
     jz 1f
-    mov dword ptr [rax+tx_cmp_defer-tx_cmpbytes],T_CACHE_STORE
+    t_defer tx_cmp_defer-tx_cmpbytes
     mov dword ptr [rax+tx_cmp_stage-tx_cmpbytes],T_CACHE_STORE
     mov byte ptr [rax+tx_cmp_done-tx_cmpbytes+1],0x88
 1:  mov rax,[t_findbyte]
     test rax,rax
     jz 2f
-    mov dword ptr [rax+tx_scan_defer-tx_findbyte],T_CACHE_STORE
+    t_defer tx_scan_defer-tx_findbyte
     mov byte ptr [rax+tx_scan_done-tx_findbyte+1],0x88
-    cmp qword ptr [t_repeat_search],0
+    cmp dword ptr [t_repeat_search],0
     jne 2f
     mov dword ptr [rax+tx_search_limit-tx_findbyte],TX_ONCE_LIMIT
 2:  ret
+.purgem t_defer
 
 task_finish:
     call t_specialize_cache
@@ -407,7 +432,9 @@ t_frame:
 t_proc_call:
     cmp qword ptr [rbx+T_SEARCH],0
     je 6f
-    call t_note_search
+    mov eax,[rbx+T_DISPATCHES]
+    mov edx,[rbx+T_SEARCH]
+    call t_note_dispatch
 6:  cmp qword ptr [wasm_target],0
     je 5f
     web call
@@ -751,8 +778,13 @@ t_adapter:
 
 .macro byte_helper name,op=,finish=.Ladapter_check,dispatch=0
 .Ladapter_\name:
+    .if \dispatch
+    mov eax,1
+    xor edx,edx
     .ifc \name,findbyte
-    call t_note_search
+    inc edx
+    .endif
+    call t_note_dispatch
     .endif
     mov edi,offset t_\name
     mov rax,[rdi]

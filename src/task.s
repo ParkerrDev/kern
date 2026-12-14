@@ -142,9 +142,11 @@
 # so the let can also carry its pending block depth.
 .equ T_UPDATE,T_PARAMS
 .equ T_DUE,T_LOANS
-# A procedure is not storage. Its zero-initialized loan slot
-# records whether it can perform a forward search or call one.
+# Only storage can have loans. In a procedure the two halves record
+# whether it can search and how many calls use the feature byte.
 .equ T_SEARCH,T_LOANS
+.equ T_DISPATCHES,T_LOANS+4
+.equ T_SHORT_LIMIT,4
 # A local let cannot be a storage loan. Clear the private state pointer
 # before exporting the symbol so it never appears to be a borrow.
 .equ T_STATE,T_PERMISSION
@@ -348,8 +350,12 @@ allow_net: .quad 0
 t_net_op: .quad 0
 t_has_secret: .quad 0
 t_current: .quad 0
-t_live_searches: .quad 0
-t_repeat_search: .quad 0
+# Save and restore the two live site counters together at block exits.
+t_live_sites:
+t_live_searches: .long 0
+t_live_dispatches: .long 0
+t_repeat_search: .long 0
+t_max_dispatches: .long 0
 t_root: .quad 0
 t_top: .quad 0
 t_symbols: .skip 4096*T_SIZE
@@ -791,7 +797,7 @@ t_procedure:
 # Return 1 if no path can reach the next statement, 0 otherwise.
 t_block:
     save
-    mov rbp,[t_live_searches]
+    mov rbp,[t_live_sites]
     mov r14,[t_state_count]
     call t_clear_bounds
     inc qword ptr [nesting]
@@ -817,7 +823,7 @@ t_block:
     # Its calls still count towards the procedure summary.
     test r13,r13
     jz 3f
-    mov [t_live_searches],rbp
+    mov [t_live_sites],rbp
 3:  mov rax,r13
     done
 
@@ -873,9 +879,12 @@ t_loop_block:
     mov [t_loop_floor],rax
     call t_block
     pop [t_loop_floor]
-    cmp rbp,[t_live_searches]
+    cmp rbp,[t_live_sites]
     je 1f
-    mov qword ptr [t_repeat_search],1
+    mov dword ptr [t_max_dispatches],T_SHORT_LIMIT+1
+    cmp ebp,[t_live_searches]
+    je 1f
+    mov dword ptr [t_repeat_search],1
 1:  ret
 
 t_statement:
@@ -1299,7 +1308,7 @@ t_statement:
     jmp .Lt_done
 .Lt_loop:
     # Include a call in the guard as well as in the loop body.
-    mov rbp,[t_live_searches]
+    mov rbp,[t_live_sites]
     web task_loop
     mov r13,[code_end]
     call t_condition

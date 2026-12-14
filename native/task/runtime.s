@@ -632,8 +632,14 @@ tx_copybytes_end:
 # The compiler specializes these fixed-size slots only when no
 # other caller can write the dispatch byte during this call. Assemble
 # the private forms independently for comparison with emitted code.
-.macro tx_advance site,ptr,src
+.macro tx_advance site,ptr,src,defer=0
 \site:
+.ifdef TX_SHORT_TASK
+    .if \defer
+    .byte 0x0f,0x1f,0x44,0x00,0x00
+    .exitm
+    .endif
+.endif
 .ifdef TX_PRIVATE_CACHE
     .byte 0x66,0x90
     mov byte ptr [\ptr],\src
@@ -899,7 +905,7 @@ tx_findbyte:
     mov r11,rax
     mov eax,edx
     add edx,3
-    tx_advance tx_scan_defer,r9,dl
+    tx_advance tx_scan_defer,r9,dl,1
     mov rax,r11
 .Lfb_span:
     # For an optimized task with at most one search, the compiler
@@ -1569,7 +1575,7 @@ tx_cmpbytes:
     # already completed a probe or consumed part of the allowance.
 .Lcmp_defer:
     lea ecx,[rax+3]
-    tx_advance tx_cmp_defer,r11,cl
+    tx_advance tx_cmp_defer,r11,cl,1
     jmp .Lcmp_narrow
 .Lcmp_dispatch:
     cmp al,2

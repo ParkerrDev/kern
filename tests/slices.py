@@ -155,7 +155,7 @@ status:
 }
 
 
-def protected(work,arch,runner,images,single=False,private=False):
+def protected(work,arch,runner,images,single=False,private=False,short=False):
     arm = arch=="aarch64"
     names = ("cmpbytes","sum64","wrap_sum64","parse64","parse64s","findbyte","radix64","sadbytes","copybytes")
     if arm:
@@ -184,6 +184,8 @@ def protected(work,arch,runner,images,single=False,private=False):
             flags = ["--defsym","TX_SINGLE_SEARCH=1"] if single else []
             if private:
                 flags += ["--defsym","TX_PRIVATE_CACHE=1"]
+            if short:
+                flags += ["--defsym","TX_SHORT_TASK=1"]
             run("as","--64",*flags,"slice.s","-o","slice.o")
             run("llvm-objcopy","-O","binary","-j",".text","slice.o",f"{i}.bin")
             raw = (work/f"{i}.bin").read_bytes()
@@ -192,6 +194,8 @@ def protected(work,arch,runner,images,single=False,private=False):
     (work/"entry.s").write_text(entry)
     run(*clang,"entry.s","-o","entry.o")
     flags = ["-DTX_SINGLE_SEARCH"] if single else []
+    if short:
+        flags.append("-DTX_SHORT_TASK")
     run(*clang,*flags,"-ffreestanding","-fno-stack-protector","-O2","-Wall","-Wextra","-Werror",
         ROOT/"tests/slices.c","-o","check.o")
     run("ld.lld","-static","-z","noexecstack","entry.o","check.o","-o","guard")
@@ -274,39 +278,60 @@ def copy_sites(work,opt):
             execute([exe],[],b"")
 
 
-def search_paths(work,shared,private,single):
-    # Both templates have already run against the protected pages.
+def search_paths(work,shared,private,single,short,both):
+    # All templates have already run against the protected pages.
     # Distinguish early exits from paths reaching either loop back edge.
     emit = "findbyte(a,0,len(a),255)"
     chain = "proc f(){return "+emit+";} proc g(){return f();}"
     cases = [
-        ("","return "+emit+";",True),
-        ("","return "+emit+"+"+emit+";",False),
-        (chain,"return g();",True),
-        (chain,"return g()+g();",False),
-        (chain,"return g()+f();",False),
-        (chain+"proc h(){return f();}","return h()+g();",False),
-        (chain,"var i=0; while i<4 {i=i+g();} return i;",False),
-        (chain,"var i=0; while g()>i {i=i+1;} return i;",False),
-        (chain,"var i=0; while i<4 {let n=g(); if i==1 {return n;} i=i+1;} return i;",False),
-        (chain,"var i=0; while i<4 {if i==1 {let n=g(); return n;} i=i+1;} return i;",True),
-        (chain,"var i=1; while i>0 {if i==1 {return i;} else {i=i+g();}} return i;",False),
-        (chain,"var i=0; while i<4 {if i==1 {var j=0; while j<4 {j=j+g();} return j;} i=i+1;} return i;",False),
-        (chain,"let n=g(); var i=0; while i<2 {i=i+1;} return n+i;",True),
+        (chain,"return g()+g()+g()+g()+g();",5),
+        ("","return "+emit+";",1),
+        ("","return "+emit+"+"+emit+";",2),
+        (chain,"return g();",1),
+        (chain,"return g()+g();",2),
+        (chain,"return g()+f();",2),
+        (chain+"proc h(){return f();}","return h()+g();",2),
+        (chain,"var i=0; while i<4 {i=i+g();} return i;",None),
+        (chain,"var i=0; while g()>i {i=i+1;} return i;",None),
+        (chain,"var i=0; while i<4 {let n=g(); if i==1 {return n;} i=i+1;} return i;",None),
+        (chain,"var i=0; while i<4 {if i==1 {let n=g(); return n;} i=i+1;} return i;",1),
+        (chain,"var i=1; while i>0 {if i==1 {return i;} else {i=i+g();}} return i;",None),
+        (chain,"var i=0; while i<4 {if i==1 {var j=0; while j<4 {j=j+g();} return j;} i=i+1;} return i;",None),
+        (chain,"let n=g(); var i=0; while i<2 {i=i+1;} return n+i;",1),
     ]
-    variants = (shared[0],private[0],single)
-    require(len(set(variants))==3 and shared[1]!=private[1],"missing specialization")
-    for procs,body,once in cases:
+    scans = (shared[0],private[0],single,short[0],both)
+    comparisons = (shared[1],private[1],short[1])
+    require(len(set(scans))==5 and len(set(comparisons))==3,"missing specialization")
+    for procs,body,count in cases:
+        bounded = count is not None and count<=4
         code = "task {buf a[131073];"+procs+" proc main(){"+body+"}}"
         for opt in (False,True):
             blob = compile_task(work,"x86_64",code,opt).read_bytes()
-            wanted = (1+int(once)) if opt else 0
-            require(tuple(blob.count(b) for b in variants)==tuple(int(j==wanted) for j in range(3)),
+            wanted = both if count==1 else short[0] if bounded else private[0]
+            require([b for b in scans if b in blob]==[wanted if opt else shared[0]],
                     (body,opt,"scan selection"))
     rows = subprocess.check_output([ROOT/"slop-cross","symbols",work/"test.kn","--io","--no-solver"],timeout=10)
     procedures = {r["name"] for r in map(json.loads,rows.splitlines()) if r["kind"]=="proc"}
     require(procedures=={"main","f","g"},"search metadata changed symbol kind")
-    expr = emit+"+cmpbytes(a,0,a,0,len(a))"
+    cmp = "cmpbytes(a,0,a,0,len(a))"
+    pair = "proc p(){return "+cmp+";} proc q(){return p()+p();}"
+    for body,count in (
+            ("return q()+p();",3), ("return q()+q();",4),
+            ("return q()+q()+p();",5),
+            ("var i=0; while i<2 {i=i+q()+1;} return i;",None),
+            ("var i=0; while q()>i {i=i+1;} return i;",None),
+            ("var i=0; while i<2 {if i==1 {return q();} i=i+1;} return i;",2)):
+        code = "task {buf a[4096];"+pair+"proc main(){let n="+emit+";"+body.replace("return ","return n+")+"}}"
+        blob = compile_task(work,"x86_64",code,True).read_bytes()
+        # The scan occurs once, including when comparisons can repeat.
+        bounded = count is not None and count<=4
+        short_task = bounded and count<4
+        require((both if short_task else single) in blob and
+                (short[1] if short_task else private[1]) in blob,(body,"mixed dispatch"))
+        code = "task {buf a[4096];"+pair+"proc main(){"+body+"}}"
+        blob = compile_task(work,"x86_64",code,True).read_bytes()
+        require((short[1] if bounded else private[1]) in blob,(body,"comparison bound"))
+    expr = emit+"+"+cmp
     job = "proc job(i,n){return "+expr+"+i+n;}"
     workers = job+"proc main(){return workers(1,job);}"
     main = "proc main(){return "+expr+";}"
@@ -318,7 +343,7 @@ def search_paths(work,shared,private,single):
                         "-o",exe],timeout=10,check=True)
         blob = exe.read_bytes()
         require(all(blob.count(b)==1 for b in shared),(flag,"missing synchronized helpers"))
-        require(all(b not in blob for b in (*private,single)),(flag,"private helper escaped"))
+        require(all(b not in blob for b in (*private,single,*short,both)),(flag,"private helper escaped"))
     # Stream targets reject both operations before native emission.
     for op in (emit,"cmpbytes(a,0,a,0,len(a))"):
         source.write_text("task {buf a[8192];proc main(){return "+op+";}}")
@@ -415,11 +440,18 @@ def checks(work,arch,runner):
         protected(work,arch,runner,images[:1])
         shared = tuple((work/f"{i}.bin").read_bytes() for i in (5,0))
         extra = "number(1,findbyte(a,0,0,1));"
-        repeated = compile_task(work,arch,PROGRAM.replace(extra,extra+extra),True)
-        protected(work,arch,runner,[repeated.read_bytes()],private=True)
-        private = tuple((work/f"{i}.bin").read_bytes() for i in (5,0))
-        protected(work,arch,runner,images[1:],single=True,private=True)
-        search_paths(work,shared,private,(work/"5.bin").read_bytes())
+        def variants(scan_count,cmp_count):
+            site = "number(1,cmpbytes(a,0,b,0,0));"
+            code = PROGRAM.replace(extra,extra*scan_count).replace(site,site*cmp_count)
+            blob = compile_task(work,arch,code,True).read_bytes()
+            protected(work,arch,runner,[blob],single=scan_count==1,private=True,
+                      short=scan_count+cmp_count+1<=4)
+            return tuple((work/f"{i}.bin").read_bytes() for i in (5,0))
+        private = variants(3,1)
+        single = variants(1,3)[0]
+        short = variants(2,1)
+        protected(work,arch,runner,images[1:],single=True,private=True,short=True)
+        search_paths(work,shared,private,single,short,(work/"5.bin").read_bytes())
     else:
         protected(work,arch,runner,images)
     print(arch,"slice types, errors, status, evaluation order and protected pages passed",flush=True)

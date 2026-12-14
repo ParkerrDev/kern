@@ -12,6 +12,11 @@ extern Reply sad_impl(Byte *, Word, Word, Byte *, Word, Word, Word);
 extern Reply checked(Byte *, Word, Word, Word);
 extern Reply modular(Byte *, Word, Word, Word);
 extern Word scan_impl(Byte *, Word, Word, Word, Word, Byte *);
+#ifdef TX_SHORT_TASK
+enum { COUNT_CALLS=0 };
+#else
+enum { COUNT_CALLS=1 };
+#endif
 static Byte dispatch[PAGE] __attribute__((aligned(PAGE)));
 static Reply compare(Byte *a, Word ca, Word i, Byte *b, Word cb, Word j, Word n) {
     return compare_impl(a,ca,i,b,cb,j,n,dispatch+PAGE-1);
@@ -221,7 +226,8 @@ static int long_searches(void) {
     if (scan(base,size,0,256,3)!=0 || *state) return 31;
     if (scan_impl(base,size,0,size,4,(Byte *)0)!=size || *state) return 32;
     for (Byte step=3;step<=6;step+=3)
-        if (scan(base,size,0,256,4)!=256 || *state!=step) return 107;
+        if (scan(base,size,0,256,4)!=256 || *state!=COUNT_CALLS*step) return 107;
+    if (!COUNT_CALLS && (scan(base,size,0,size,4)!=size || !*state)) return 128;
     if (scan(base,size,0,256,4)!=256 || (*state!=1 && *state!=2)) return 33;
     if (state[-1]!=83 || protect(dispatch,PAGE,1)) return 34;
     // A repeated call must load the established choice without writing it.
@@ -289,13 +295,14 @@ static int scan_cutoff(void) {
     for (int edge=0;edge<2;++edge) {
         Word off=edge ? size-n : 0;
         Byte *x=base+off, state=0;
-        Byte decision=dispatch[PAGE-1], fresh=n<SCAN_LIMIT ? 3 : decision;
+        Byte decision=dispatch[PAGE-1], fresh=n<SCAN_LIMIT ? COUNT_CALLS*3 : decision;
         if (scan_impl(base,off+n,off,n+1,42,&state)!=~0UL || state) return 101;
         if (scan_impl(base,off+n,off,n,42,&state)!=off+n || state!=fresh) return 102;
         for (Byte step=6;step<=6;step+=3)
             if (scan_impl(base,off+n,off,n,42,&state)!=off+n ||
-                state!=(n<SCAN_LIMIT ? step : decision)) return 103;
-        if (scan_impl(base,off+n,off,n,42,&state)!=off+n || state!=decision) return 114;
+                state!=(n<SCAN_LIMIT ? COUNT_CALLS*step : decision)) return 103;
+        if (scan_impl(base,off+n,off,n,42,&state)!=off+n ||
+            state!=(!COUNT_CALLS && n<SCAN_LIMIT ? 0 : decision)) return 114;
         Word stop=n<SCAN_LIMIT ? n : 2048-((Word)x & 15);
         const Word positions[]={63,64,65,127,128,129,191,192,
             stop-65,stop-64,stop-1,n-65,n-64,n-63,n-17,n-16,n-15,n-1};
@@ -304,7 +311,7 @@ static int scan_cutoff(void) {
             x[at]=x[n-1]=42;
             state=0;
             if (scan_impl(base,off+n,off,n,42,&state)!=off+at ||
-                state!=(at<128 ? 0 : at<stop ? 3 : decision)) return 104;
+                state!=(at<128 ? 0 : at<stop ? COUNT_CALLS*3 : decision)) return 104;
             if (scan_impl(base,off+n,off,n,42,(Byte *)0)!=off+at) return 105;
             state=1;
             if (scan_impl(base,off+n,off,n,42,&state)!=off+at || state!=1) return 106;
@@ -330,7 +337,7 @@ static int scan_prefix(void) {
             x[at]=x[n-1]=key;
             Byte state=0;
             for (Byte step=3;step<=9;step+=3) {
-                Byte expected=at<stop && step<9 ? step : decision;
+                Byte expected=at<stop && !COUNT_CALLS ? 0 : at<stop && step<9 ? step : decision;
                 if (scan_impl(base,size,off,n,key,&state)!=off+at || state!=expected) return 126;
             }
             if (scan_impl(base,size,off,n,key,(Byte *)0)!=off+at) return 127;
@@ -415,9 +422,9 @@ static int compare_cutoff(void) {
             Byte state=0;
             if (compare_impl(x,n,0,y,n,0,n+1,&state).status!=-1 || state) return 94;
             if (!equal(compare_impl(x,n,0,y,n,0,n,&state),0) ||
-                state!=(n<threshold ? 3 : vector_class)) return 95;
+                state!=(n<threshold ? COUNT_CALLS*3 : vector_class)) return 95;
             if (!equal(compare_impl(x,n,0,y,n,0,n,&state),0) ||
-                state!=vector_class) return 96;
+                state!=(!COUNT_CALLS && n<threshold ? 0 : vector_class)) return 96;
             Word stop=4096-((Word)y & 15);
             const Word positions[]={63,64,127,128,191,192,255,256,447,448,
                 stop-193,stop-128,stop-65,stop-64,stop-1,stop,stop+1,n-193,n-65,n-1};
@@ -426,7 +433,7 @@ static int compare_cutoff(void) {
                 y[at]=255;
                 if (at+1<n) y[at+1]=0;
                 state=0;
-                Byte expected=at<128 ? 0 : n<threshold ? 3 : at<stop ? 0 : vector_class;
+                Byte expected=at<128 ? 0 : n<threshold ? COUNT_CALLS*3 : at<stop ? 0 : vector_class;
                 if (!equal(compare_impl(x,n,0,y,n,0,n,&state),~0UL) ||
                     state!=expected) return 97;
                 if (!equal(compare_impl(y,n,0,x,n,0,n,(Byte *)0),1)) return 98;
@@ -451,6 +458,20 @@ static int compare_state(Byte *x, Byte *y) {
     if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,PAGE,&state),~0UL) || state) return 44;
     y[63]=0;
     if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,PAGE,(Byte *)0),0) || state) return 45;
+    if (!COUNT_CALLS) {
+        // A fresh bounded task never advances a pending count. A long
+        // search can still publish its answer and the comparison reuses it.
+        for (Word i=0;i<4;++i) {
+            if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,PAGE,&state),0) || state) return 129;
+            if (scan_impl(x,PAGE,0,8191,255,&state)!=8191 || state) return 130;
+        }
+        for (Word i=PAGE;i<4*PAGE;++i) large[i]=3;
+        if (scan_impl(large+PAGE,3*PAGE,0,3*PAGE,42,&state)!=3*PAGE ||
+            state!=dispatch[PAGE-1]) return 131;
+        if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,PAGE,&state),0) ||
+            state!=dispatch[PAGE-1]) return 132;
+        return 0;
+    }
     // Short scans and comparisons share the pending count. Neither
     // early answers nor rejected slices may advance it.
     for (Byte step=3;step<=6;step+=3) {
@@ -557,7 +578,7 @@ static int mixed_lex(Byte *x, Byte *y) {
             if (!equal(compare_impl(a,PAGE,PAGE-n,b,PAGE,PAGE-n-slack,n,&state),expected))
                 return 59;
 #ifdef __x86_64__
-            if (state!=(n>=256 && i>=128 ? 3 : 0)) return 60;
+            if (state!=(n>=256 && i>=128 ? COUNT_CALLS*3 : 0)) return 60;
 #endif
             if (!equal(compare(right,n,0,left,n,0,n),0UL-expected)) return 61;
             if (!equal(compare_impl(left,n,0,right,n,0,n,(Byte *)0),expected)) return 62;

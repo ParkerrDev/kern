@@ -132,7 +132,7 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
             "first_bit arm_offset x86_offset ordered bounds prefix_len alignment rewind "
             "long_result result_range before_avx resolve first_group after_prefix restart_result "
             "double_group final_group narrow_start narrow_result second_restart probe_window probe_hit probe_resume narrow_group narrow_tail "
-            "private_byte dispatch required_bits"),
+            "private_byte dispatch required_bits dispatch_budget"),
     })
     replay_model(Path(tmp), "ByteCopy", {
         "propext, Classical.choice, Quot.sound":

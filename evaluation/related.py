@@ -248,6 +248,14 @@ GUIDES = {
     "seekWidths": ("Earlier decimal intervals with byte search", "bench/seek-widths-intervals.json"),
     "seekWidthRaw": ("Earlier decimal trials with byte search", "bench/seek-widths.json.gz"),
     "seekWorkspace": ("Earlier parallel workspace builds", "evaluation/builds/history/seek-workspace.json"),
+    "fourFields": ("Slop on three field comparisons and one search", "evaluation/micro/four_fields.md"),
+    "fieldPrograms": ("Four-field program intervals", "evaluation/micro/history/four_fields/programs.json"),
+    "fieldReplay": ("Replay the program and helper trials", "evaluation/micro/field_replay.py"),
+    "fieldSamples": ("Four-field timing records", "evaluation/micro/history/four_fields/samples.xz"),
+    "fieldReceipts": ("Four-field helper receipts", "evaluation/micro/history/four_fields/receipts.json"),
+    "fieldFresh": ("Independent four-field decisions", "evaluation/micro/history/four_fields/fresh.csv"),
+    "fieldOnce": ("Single calls and mixed sequences", "evaluation/micro/history/four_fields/once.csv"),
+    "fieldHold": ("Rejected pending-count limit", "evaluation/micro/history/four_fields/hold.csv"),
     "privateCache": ("Private feature byte for search and comparison", "evaluation/micro/private_cache.md"),
     "cachePrograms": ("Slop, prior Slop, C and Rust intervals", "evaluation/micro/private_cache.json"),
     "cacheReplay": ("Offline replay of program and helper intervals", "evaluation/micro/private_replay.py"),
@@ -713,7 +721,7 @@ MICRO_RUNS = [*STUDY_INPUTS, "studyCargo", "studyScan", "studyCompare",
               "gatherQueries", "gatherQueryRaw", "gatherRunner",
               "mapTiming", "mapReplay", "mapTrials", "mapTimes",
               "microSeek", "microSeekRaw", "microSeekBench", "seekWidths", "seekWidthRaw",
-              "privateCache", "singleSearch",
+              "fourFields", "privateCache", "singleSearch",
               "seekBatch", "seekHarness", "seekPins", "seekBatchRaw", "seekBatchTimes",
               "microFields", "microFieldsRaw", "microFieldsBench", "fieldWidths", "fieldWidthRaw",
               "decimalTrial", "decimalReplay", "decimalTimes", "decimalRaw",
@@ -862,7 +870,8 @@ def related(group, key, row):
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") in ("byte_scan","byte_compare"):
             guides = [*SUITES["BS-MICRO"], "cachePrograms", "cacheReplay", "cacheSamples", "cacheReceipts",
-                      "cacheFresh", "cacheOnce", "cacheRepeat", "cachePair"]
+                      "cacheFresh", "cacheOnce", "cacheRepeat", "cachePair", "fieldPrograms", "fieldReplay",
+                      "fieldSamples", "fieldReceipts", "fieldFresh", "fieldOnce", "fieldHold"]
             if params["operation"] == "byte_scan":
                 guides.extend(["singleTimes", "singleControls", "singleHelpers", "singleRunner",
                                "singleBatches", "repeatImages", "widerPrefix", "widerPatch"])
