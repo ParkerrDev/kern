@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "groups", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -292,6 +292,7 @@ const workloadGroups = (() => {
     const space = name === "Blood" && bloodRows.value === "space";
     const awk = name === "Blood" && bloodRows.value === "awk";
     const updates = name === "Blood" && bloodRows.value === "updates";
+    const compound = name === "Blood" && bloodRows.value === "compound";
     const groups = name === "Blood" && bloodRows.value === "groups";
     const objects = name === "Blood" && bloodRows.value === "objects";
     const queries = name === "Blood" && bloodRows.value === "queries";
@@ -301,6 +302,7 @@ const workloadGroups = (() => {
       lookup ? slopData.bloodLookup :
       previous ? slopData.bloodPrevious :
       updates ? slopData.bloodUpdates :
+      compound ? slopData.bloodCompound :
       groups ? slopData.bloodGroups :
       guards ? slopData.bloodGuards :
       codec ? slopData.bloodCodec :
@@ -314,6 +316,7 @@ const workloadGroups = (() => {
       lookup ? "blood-lookup.csv" :
       previous ? "blood-utilities.csv" :
       updates ? "blood-updates.csv" :
+      compound ? "blood-compound.csv" :
       groups ? "blood-groups.csv" :
       guards ? "blood-guards.csv" :
       codec ? "blood-codec.csv" :
@@ -470,6 +473,16 @@ const workloadGroups = (() => {
       ["label", "Append text to titles"],
       ["append", "Append two tags"],
       ["remove", "Delete nested titles"]
+    ] : compound ? [
+      ["requests", "Group by status and method"],
+      ["routes", "Count each method and status"],
+      ["accounts", "First request by user name and status"],
+      ["readings", "Order by zone and temperature"],
+      ["frequencies", "Count each temperature and zone"],
+      ["buckets", "Group mixed triples"],
+      ["ordered", "Order by rank, flag and key"],
+      ["leaders", "First row per flag, key and rank"],
+      ["totals", "Count mixed triples"]
     ] : groups ? [
       ["status", "Group by HTTP status"],
       ["methods", "Count requests by method"],
@@ -626,6 +639,9 @@ const workloadGroups = (() => {
         else if (updates) notes.push("Every edit produced one record per input. Python checked all 864 outputs on generated data, including 150,000 access log entries. " +
           "SlopLang accepts a field path and one operation. Blood and jq accept general expressions. " +
           "The tools ran on one CPU for 30 rounds on a shared laptop under load. The CSV includes jq and the exact expressions.");
+        else if (compound) notes.push("Two or three fields decide the order. Ties keep the original row order. " +
+          "The inputs contain 150,000 requests, 65,536 readings and 8,193 mixed records. " +
+          "Python checked the complete output of all three tools in 30 measured rounds on one CPU. The CSV includes jq and both expressions.");
         else if (groups) notes.push("Three generated inputs contain 150,000 access logs, 65,536 sensor readings and 8,193 mixed records. " +
           "The programs preserve input order for equal keys. Python checked every output byte. " +
           "One CPU, 30 rounds on a shared Linux laptop. The CSV includes jq and the exact queries.");

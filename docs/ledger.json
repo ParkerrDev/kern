@@ -32562,6 +32562,9 @@
           "bloodUpdateTable",
           "bloodUpdateRunner",
           "bloodUpdateProof",
+          "bloodCompound",
+          "bloodCompoundTable",
+          "bloodCompoundRunner",
           "bloodGroups",
           "bloodGroupTable",
           "bloodGroupRunner",
@@ -37936,7 +37939,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "1262be1b2766dbc681b3b60abbf818f67e27d65156ae51167fc152775acd56b5"
+      "sha256": "c62e3b00b8437341dfca8710a417a653bbfaaab0124725af7459e88c87aaa896"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -38166,7 +38169,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "0bd07358a0c6a4f89a3633699fdf9ee00d54a4392da637896bdcf3a351143287"
+      "sha256": "b7ec44b60b4834990ca1b4a215bb6b78eae181b73b2adab45b5de3fd434c129d"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",
@@ -38253,6 +38256,21 @@
       "path": "proofs/JsonUpdates.lean",
       "sha256": "611c963450ab51bf57adcf3c76f3dccd3669c66793f6a8dd3c61ea0ac238d355"
     },
+    "bloodCompound": {
+      "label": "Two and three JSON keys, 864 checked launches",
+      "path": "bench/cli-compound.json",
+      "sha256": "9bc4b68e8d96143682054bc0309661a67944dde10fb6daaed1c64e0e4b497d20"
+    },
+    "bloodCompoundTable": {
+      "label": "Ordering by several fields against bjq and jq",
+      "path": "docs/blood-compound.csv",
+      "sha256": "a5add0c7007e7093045ff1b66a0fd658dd4204682c94795d01853f2685412651"
+    },
+    "bloodCompoundRunner": {
+      "label": "Inputs and both compound expressions",
+      "path": "evaluation/cli/compound.py",
+      "sha256": "2bea69f2dd9b48dfdafd130e8a4dab0004e6d5a2826f0eaed0a9a16138186712"
+    },
     "bloodGroups": {
       "label": "Nine JSON grouping and ordering queries, 864 launches",
       "path": "bench/cli-groups.json",
@@ -38266,7 +38284,7 @@
     "bloodGroupRunner": {
       "label": "Generated datasets, Python reference and commands",
       "path": "evaluation/cli/groups.py",
-      "sha256": "4eb5757b47b42c8201e1bf7bc56bb3400b9d283f2b8e7cef476bb5934237eb1e"
+      "sha256": "09a853106e8b1280c7cacd4ba20270af2f4cd7084dcbd1b647cb6f7fe657e2d0"
     },
     "bloodGroupProof": {
       "label": "Stable ties, group membership and bucket bounds",

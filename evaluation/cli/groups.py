@@ -1,5 +1,4 @@
 """Stable JSON grouping, ordering and deduplication on three generated datasets."""
-from functools import partial
 from hashlib import sha256
 from itertools import groupby
 from io import StringIO
@@ -24,15 +23,18 @@ JOBS = {
 }
 
 
-def commands():
+def commands(jobs=JOBS):
     result = {}
-    for key, (source, op, path) in JOBS.items():
+    for key, (source, op, path) in jobs.items():
         fun = {"group": "group_by", "histogram": "group_by", "order": "sort_by", "unique": "unique_by"}[op]
-        expr = f"{fun}(.{path})"
+        paths = (path,) if isinstance(path, str) else path
+        key_expr = "."+paths[0] if len(paths) == 1 else "["+",".join("."+p for p in paths)+"]"
+        expr = f"{fun}({key_expr})"
         if op == "histogram":
-            expr += " | map({key: .[0]." + path + ", count: length})"
+            first = ".[0]"+key_expr if len(paths) == 1 else "(.[0] | "+key_expr+")"
+            expr += " | map({key: " + first + ", count: length})"
         args = ["-c", "-s", expr]
-        result[key] = dict(stdin=source, SlopLang=["/ljson", op, path],
+        result[key] = dict(stdin=source, SlopLang=["/ljson", op, *paths],
                            Blood=["/bjq", *args], jq=["/jq", *args])
     return result
 
@@ -68,9 +70,14 @@ def select(path, row):
 
 
 def reference(rows, op, path):
-    get = partial(select, path)
+    def get(row):
+        if isinstance(path, str):
+            return select(path, row)
+        return tuple(select(p, row) for p in path)
+
     def key(row):
-        return scalar(get(row))
+        value = get(row)
+        return tuple(map(scalar, value)) if isinstance(value, tuple) else scalar(value)
 
     ordered = sorted(rows, key=key)
     if op == "order":
@@ -89,9 +96,9 @@ def reference(rows, op, path):
     return result
 
 
-def inputs(work):
+def inputs(work, jobs=JOBS, make_mixed=mixed):
     files, fixture = {}, {}
-    for source, create in (("access", queries.access), ("sensor", queries.sensor), ("mixed", mixed)):
+    for source, create in (("access", queries.access), ("sensor", queries.sensor), ("mixed", make_mixed)):
         path = work / source
         n = create(path)
         files[source] = dict(rows=n, size=path.stat().st_size, sha256=paired.digest(path))
@@ -99,7 +106,7 @@ def inputs(work):
             rows = [json.loads(line) for line in stream]
         if len(rows) != n:
             raise ValueError("unexpected row count")
-        for key, (name, op, field) in JOBS.items():
+        for key, (name, op, field) in jobs.items():
             if source == name:
                 result = reference(rows, op, field)
                 raw = json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode() + b"\n"
@@ -122,19 +129,24 @@ study = paired.WithJq(ARCHIVE, REVISION, PINS, "ljson", "bjq", JOBS, commands, i
 checked = study.checked
 
 
-def export():
-    summary, text = study.export()
-    data = json.loads(ARCHIVE.read_bytes())
+def export(comparison=study):
+    summary, text = comparison.export()
+    data = json.loads(comparison.archive.read_bytes())
+    expressions = any(cmd["Blood"][-1] != cmd["jq"][-1] for cmd in data["commands"].values())
     for key, item in summary["detail"].items():
         item["elements"] = data["fixture"][key]["elements"]
         item["query"] = data["commands"][key]["Blood"][-1]
+        if expressions:
+            item["jq"] = data["commands"][key]["jq"][-1]
     rows = csv.reader(StringIO(text))
     out = StringIO()
     writer = csv.writer(out, lineterminator="\n")
-    writer.writerow([*next(rows), "query", "output_elements"])
+    extra = ["jq_query", "sloplang_args"] if expressions else []
+    writer.writerow([*next(rows), "query", "output_elements", *extra])
     for row in rows:
         detail = summary["detail"][row[0]]
-        writer.writerow([*row, detail["query"], detail["elements"]])
+        values = [detail["jq"], " ".join(data["commands"][row[0]]["SlopLang"][1:])] if expressions else []
+        writer.writerow([*row, detail["query"], detail["elements"], *values])
     return summary, out.getvalue()
 
 

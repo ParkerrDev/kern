@@ -325,6 +325,28 @@ The [runner](updates.py) recreates the [access and sensor fixtures](queries.py) 
 
 The [archive](../../bench/cli-updates.json) contains two warmup blocks and 30 timed blocks with shuffled query and tool order. The [CSV](../../docs/blood-updates.csv) gives the expressions, medians and adjusted intervals for elapsed time, CPU time and peak RSS. The family contains 54 paired comparisons. A ratio below one favors SlopLang. These generated workloads cover a subset of jq semantics.
 
+## Multiple JSON keys
+
+[Results](../../docs/blood-architecture.md#multiple-json-keys) · [All 54 comparisons](../../docs/blood-compound.csv) · [Raw samples](../../bench/cli-compound.json) · [Runner](compound.py)
+
+Use the [JSON query prerequisites](#json-queries-against-bjq) with bjq 0.1.1 and jq 1.8.2 on Linux x86-64. The collector checks both peer binaries and the loaded compiler image. Choose two available logical CPUs and a new output directory. The first CPU runs the programs consecutively. The second runs the collector.
+
+```sh
+mkdir -p build/compound/frozen build/compound/tmp
+export TMPDIR="$PWD/build/compound/tmp"
+git archive d9ff6b2d5648838522c9fc3beac0727a62dbdea9 Makefile src native utilities/ljson.kn | tar xf - -C build/compound/frozen
+make -s -j1 -C build/compound/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/compound/run.host.json -- \
+  python3 -B -m evaluation.cli.compound --frozen build/compound/frozen build/compound/run.json
+python3 -B -m evaluation.observe report build/compound/run.host.json
+```
+
+The access log and sensor file use the [single-key generators](groups.py). A separate generator writes 8,193 records with missing members, nulls, booleans, signed integers, quoted controls and Unicode strings. Some ties differ in their original encoding. The Python reference compares tuples of typed scalar ranks, keeps equal rows in input order and serializes every result. All three commands must return exactly that array and one final line feed. The timer stops before hashing.
+
+We tried both an array and a comma-separated stream of fields as the key for each peer. Both produced the expected output. We chose one spelling per tool before the timed run using total elapsed time across the nine pilot queries. For example, bjq uses `group_by([.status,.method])` and jq uses `group_by(.status,.method)`. The archive includes the separate pilot samples under `pilot`. Each tool ran once per query with arrays, then once with streams. The CSV records both expressions and the SlopLang arguments. A pilot can favor the tested workloads. These choices do not establish the fastest spelling on other data.
+
+The runner interleaves the three tools and nine queries in a seeded order. Each block has 27 launches. Exclude two warmup blocks from the medians and intervals. For each metric compare SlopLang to each peer over the remaining 30 paired rounds. The intervals use paired resampling and adjust over 54 comparisons. Peak RSS is the maximum resident size reported for the timed process. The files are warm and the laptop is shared. This run measures command execution, excluding build time and the cost of writing the programs.
+
 ## JSON grouping and ordering
 
 Use the [JSON query prerequisites](#json-queries-against-bjq) for bjq 0.1.1, Linux x86-64, the sandbox and the C timer. Install jq 1.8.2 on the executable search path. The replay checks both peer executables, the SlopLang image, data and expected output hashes. Pick two available logical CPUs. One runs the timed programs sequentially and the other runs the collector. Use a new output location.

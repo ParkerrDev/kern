@@ -92,9 +92,13 @@
   for (const [key, rows] of Object.entries(updates.scores)) {
     changes["updates-" + key] = trial(rows, updates.detail[key], "ljson", "bjq", "updated records");
   }
-  const groups = slopData.bloodGroups;
-  for (const [key, rows] of Object.entries(groups.scores)) {
-    changes["groups-" + key] = trial(rows, groups.detail[key], "ljson", "bjq", "array");
+  const groupedQueries = {};
+  for (const [prefix, study] of [["groups", slopData.bloodGroups], ["compound", slopData.bloodCompound]]) {
+    for (const [key, rows] of Object.entries(study.scores)) {
+      const id = prefix + "-" + key;
+      groupedQueries[id] = study.detail[key];
+      changes[id] = trial(rows, study.detail[key], "ljson", "bjq", "array");
+    }
   }
   const objects = slopData.bloodObjects;
   const objectTitles = {name: "name results", ordered: "name results", select: "matching objects",
@@ -191,7 +195,7 @@
     const field = task.value.startsWith("fields-");
     const query = task.value.startsWith("queries-");
     const updated = task.value.startsWith("updates-") && updates.detail[task.value.slice("updates-".length)];
-    const grouped = task.value.startsWith("groups-") && groups.detail[task.value.slice("groups-".length)];
+    const grouped = groupedQueries[task.value];
     const object = task.value.startsWith("objects-");
     const category = task.value.startsWith("awk-");
     const disk = task.value.startsWith("space-");
@@ -210,7 +214,8 @@
       "JSON update " + updated.query + ". All three tools matched Python on " +
       updated.rows.toLocaleString("en-US") + " output records." :
       grouped ?
-      "JSON query " + grouped.query + " on " + grouped.rows.toLocaleString("en-US") +
+      (grouped.jq ? "JSON query in bjq " + grouped.query + ". In jq " + grouped.jq : "JSON query " + grouped.query) +
+      " on " + grouped.rows.toLocaleString("en-US") +
       " records. All three tools matched Python on all " + grouped.elements.toLocaleString("en-US") + " output elements." :
       codec ?
       "Zstandard search for fn followed by a space. Both lgrep builds used the same compiler and compressed bytes. The newer one decodes four independent bit streams together." :

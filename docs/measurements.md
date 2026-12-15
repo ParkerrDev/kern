@@ -34,6 +34,10 @@ The [12 disk summaries](blood-architecture.md#disk-summaries-against-bdu) compar
 
 The [18 bawk categories](blood-architecture.md#eighteen-bawk-categories) use local programs and generated data. SlopLang finished first in 533 of 540 pairs. All [54 adjusted intervals](blood-awk.csv) favored SlopLang for elapsed time, CPU time and peak RSS. Seven operations overlap the earlier field study. Blood’s exact workload files remain unavailable. The shared laptop recorded CPU, I/O and memory pressure and throttling.
 
+[Multiple JSON keys](blood-architecture.md#multiple-json-keys) · [All 54 comparisons](blood-compound.csv) · [Raw trials](../bench/cli-compound.json)
+
+Across nine queries with multiple JSON keys, adjusted intervals favored SlopLang in 27 of 27 comparisons with Blood and 27 of 27 with jq. All 864 outputs matched Python. Grouping 150,000 requests by status and method took 169.04 ms at the median, against 706.95 ms in bjq and 1689.07 ms in jq. These warm-file runs used one logical CPU on a shared Linux laptop.
+
 [JSON field updates](blood-architecture.md#json-field-updates) covers nine queries. SlopLang finished before Blood in **270 of 270** measured pairs and before jq in **270 of 270** on this laptop. [Commands, medians and intervals](blood-updates.csv) · [All 864 launches](../bench/cli-updates.json)
 
 [JSON grouping and ordering](blood-architecture.md#json-grouping-and-ordering) covers nine queries. SlopLang finished before Blood in **270 of 270** measured pairs and before jq in **270 of 270** on this laptop. [Commands, medians and intervals](blood-groups.csv) · [All 864 launches](../bench/cli-groups.json)

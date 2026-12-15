@@ -775,7 +775,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "updates", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -1428,6 +1428,53 @@ class Pilot(unittest.TestCase):
         self.assertEqual(reference({"k": 3}, "set", "k", None), {"k": None})
         self.assertEqual(reference({"k": 3, "l": 2}, "del", "k", None), {"l": 2})
 
+    def test_blood_compound_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import compound
+        study, table = self.check_json_replay(compound, "compound", [270, 270], [27, 27])
+        self.assertEqual(study["inputs"]["mixed"]["rows"], 8193)
+        self.assertEqual([study["fixture"][k]["elements"] for k in compound.JOBS],
+                         [35, 35, 24665, 65536, 59203, 489, 8193, 489, 489])
+        for peer, selected in (("Blood", "array"), ("jq", "stream")):
+            totals = {}
+            for spelling, block in study["pilot"].items():
+                self.assertEqual(list(block), list(compound.JOBS))
+                totals[spelling] = sum(row[peer][0] for row in block.values())
+            self.assertEqual(set(totals), {"array", "stream"})
+            self.assertEqual(min(totals, key=totals.get), selected)
+        for key, (_, op, paths) in compound.JOBS.items():
+            pair = study["commands"][key]
+            self.assertEqual(pair["SlopLang"], ["/ljson", op, *paths])
+            self.assertEqual(pair["Blood"][:3], ["/bjq", "-c", "-s"])
+            self.assertEqual(pair["jq"][:3], ["/jq", "-c", "-s"])
+            args = ",".join("."+p for p in paths)
+            fn = {"group":"group_by", "histogram":"group_by", "unique":"unique_by", "order":"sort_by"}[op]
+            self.assertEqual(pair["Blood"][-1].split(" | ")[0], f"{fn}([{args}])")
+            self.assertEqual(pair["jq"][-1].split(" | ")[0], f"{fn}({args})")
+        for row in table:
+            key = row["workload"]
+            self.assertEqual(int(row["output_elements"]), study["fixture"][key]["elements"])
+            self.assertEqual(row["jq_query"], study["commands"][key]["jq"][-1])
+            self.assertEqual(row["sloplang_args"].split(), study["commands"][key]["SlopLang"][1:])
+
+    def test_compound_oracle(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import groups
+        rows = [{"a":1, "b":{"v":False}}, {"a":0}, {"a":1, "b":{"v":0}},
+                {"a":1}, {"a":1, "b":{"v":False}, "n":5}, {"b":{"v":2}}]
+        fields = ("a", "b.v")
+        self.assertEqual(groups.reference(rows, "group", fields),
+                         [[rows[5]], [rows[1]], [rows[3]], [rows[0],rows[4]], [rows[2]]])
+        self.assertEqual(groups.reference(rows, "unique", fields), [rows[i] for i in [5,1,3,0,2]])
+        self.assertEqual(groups.reference(rows, "order", fields[::-1]), [rows[i] for i in [1,3,0,4,2,5]])
+        hist = groups.reference(rows, "histogram", fields)
+        self.assertEqual(json.dumps(hist[3]), '{"key": [1, false], "count": 2}')
+        self.assertEqual(json.dumps(hist[4]), '{"key": [1, 0], "count": 1}')
+        with self.assertRaises(ValueError):
+            groups.reference([{"a":1, "b":{"v":[]}}], "group", fields)
+
     def test_blood_group_replay(self):
         sys.path.insert(0, ".")
         self.addCleanup(sys.path.pop, 0)
@@ -1452,13 +1499,17 @@ class Pilot(unittest.TestCase):
         self.assertEqual(list(scores), list(runner.JOBS))
         samples = study["samples"]
         self.assertEqual(sum(len(row) for block in samples for row in block.values()), 864)
+        self.assertEqual(study["commands"], runner.commands())
         earlier = json.loads(queries.ARCHIVE.read_bytes())
         for source in ("access", "sensor"):
             self.assertEqual(study["inputs"][source], earlier["inputs"][source])
         for key, (source, *_) in runner.JOBS.items():
             pair = study["commands"][key]
             self.assertEqual(pair["stdin"], source)
-            self.assertEqual(pair["Blood"][1:], pair["jq"][1:])
+            if name == "compound":
+                self.assertEqual(pair["Blood"][1:-1], pair["jq"][1:-1])
+            else:
+                self.assertEqual(pair["Blood"][1:], pair["jq"][1:])
         intervals = listing.intervals(study, tuple(runner.JOBS), runner.NAMES)
         self.assertEqual(intervals, study["intervals"])
         self.assertEqual(intervals["family_size"], 54)
