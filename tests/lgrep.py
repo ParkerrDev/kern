@@ -338,6 +338,15 @@ def unicode_search(root):
         body = b"ABi\n\xffBAE\na\xffbi\n" + "ſ abI ς\n".encode() + b"z"*300+b"\n000\naBI\n"
         answer = b"1:ABi\n2:\xffBAE\n" + "4:ſ abI ς\n".encode() + b"6:000\n7:aBI\n"
         yield Case(f"unicode-index-{count}", (*args, "-n", "-f", f"trigrams-{count}"), body, answer)
+    # Long shared prefixes, different variable-width spellings and
+    # almost identical suffixes. Only the complete pattern may match.
+    shared = [f"ſtock/{i*13:06d}/K" for i in range(160)]
+    put(root, b"catalog", ("\n".join(shared)+"\n").encode())
+    catalog_rows = ["STOCK/000013/k", "Stock/000014/K", "ſtock/000052/K", "stock/000000/y",
+                    "ſTock/002067/k", "stock/002068/K"]
+    yield Case("unicode-shared-catalog", (*args, "-n", "-f", "catalog"),
+               ("\n".join(catalog_rows)+"\n").encode(),
+               "".join(f"{i+1}:{catalog_rows[i]}\n" for i in (0, 2, 4)).encode())
     # Masking maps backticks to @. Each rejected collision consumes
     # a link. Exhaust the budget after an indexed and a separate hit,
     # then match again inside the current row and in a new block.

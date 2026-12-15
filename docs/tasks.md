@@ -889,6 +889,8 @@ Pass several patterns with repeated `-e` options or a pattern file. For example,
 
 For up to 16 patterns the scanner takes the minimum of a short list of positions. For larger sets, a binary min-heap stores verified hits in byte order. The planner compares the frequency of both endpoints of ASCII pairs up to seven bytes apart and checks the intervening widths. The estimate only affects the cost of finding candidates.
 
+For 40 or more patterns, the planner looks for three consecutive characters whose case variants are all single ASCII bytes. It prefers rare triples in the sample. Each selection adds 16 to the estimated frequency of its bucket so patterns that share a prefix can use different filters. Individual byte frequencies break ties.
+
 If at least 40 patterns have a three-byte ASCII filter, the scanner groups those filters into 8,192 buckets. It reads each position once for the group, checks every candidate in the bucket and merges the earliest verified hit with the next hit from the heap. Distinct words and punctuation can share a bucket. The scanner compares the actual folded characters before accepting a hit. A new block resets both cursors. Only hits in an emitted row expire.
 
 Each complete block ends in LF. Since patterns cannot contain LF, even the final possible three-byte match has a fourth byte available for a little-endian load. The scanner ignores that byte. On a block of `n` bytes, the group can spend `n` units on bucket checks. Each link costs one unit and a full comparison costs the pattern length in characters. If another check would exceed the allowance, the group switches to individual heap entries at the first unreported row for the rest of the block.

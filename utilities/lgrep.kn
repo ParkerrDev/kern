@@ -2593,12 +2593,31 @@ task {
     return 1;
   }
 
-  # A three-byte spelling of one scalar starts above ASCII.
-  # Only a triple of single-byte classes can qualify here.
-  proc uEligible(id) {
-    let j=uFirst[id];
-    if uWidth[j]==3 && uBytes[4*j]<128 { return 1; }
-    return 0;
+  # Choose each pattern's least common run of three single-byte
+  # classes. Add a penalty for keys already assigned to earlier
+  # patterns, so common prefixes do not crowd one chain. A hash
+  # collision affects the choice only. Zero means no legal triple.
+  proc uSpread(id) {
+    let base=starts[id];
+    # Up to 2048 samples and 4096 penalties of 16. The three
+    # byte weights total at most 6147, so only break ties.
+    var best=1000000000;
+    var at=0;
+    var bucket=0;
+    var i=2;
+    while i<ready[id] {
+      let a=shr(fallback[base+i-2],24);
+      let b=shr(fallback[base+i-1],24);
+      let c=shr(fallback[base+i],24);
+      if uAscii(a)!=0 && uAscii(b)!=0 && uAscii(c)!=0 {
+        let slot=uBucket(a,b,c);
+        let score=8192*uTrip[slot]+uWeight(a)+uWeight(b)+uWeight(c);
+        if score<best { best=score; at=i-1; bucket=slot; }
+      }
+      i=uStep(id,i);
+    }
+    if at!=0 { uTrip[bucket]=uTrip[bucket]+16; }
+    return at;
   }
 
   # The low three bytes of a little-endian load use mask 0xdfdfdf.
@@ -2607,7 +2626,7 @@ task {
   proc uIndex() {
     var id=0;
     while id<total {
-      if uEligible(id)!=0 {
+      if uLinks[id]!=0 {
         let tag=bit(load32(uBytes,4*uFirst[id]),14671839);
         let key=bit(shr(tag*506952113,19),8191);
         uLinks[id]=uHeads[key]+1;
@@ -2674,11 +2693,24 @@ task {
         pos=pos+1;
       }
     }
+    # Reuse the links for one-based positions during planning.
+    if total>=40 {
+      id=0;
+      while id<total {
+        uLinks[id]=uSpread(id);
+        if uLinks[id]!=0 { uIndexed=uIndexed+1; }
+        id=id+1;
+      }
+    }
     id=0;
     while id<total {
-      uChoose(id);
+      if uIndexed>=40 && uLinks[id]!=0 {
+        uPlan(id,uLinks[id]-1);
+      } else {
+        uLinks[id]=0;
+        uChoose(id);
+      }
       uFirst[id+1]=uSeeds;
-      if total>=40 && uEligible(id)!=0 { uIndexed=uIndexed+1; }
       # A fixed-width prefix lets verification move back in one step.
       var i=0;
       while i<uAnchor[id] && uAscii(shr(fallback[starts[id]+i],24))!=0 { i=i+1; }
