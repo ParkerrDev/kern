@@ -1,0 +1,42 @@
+{
+  "bytes": {
+    "fields/prepared/Clang": 16736,
+    "fields/prepared/GCC": 16712,
+    "fields/prepared/Kern": 13062,
+    "fields/prepared/Prior": 13062,
+    "fields/prepared/Rust": 527520,
+    "fields/process/Clang": 16680,
+    "fields/process/GCC": 16664,
+    "fields/process/Kern": 12756,
+    "fields/process/Prior": 12756,
+    "fields/process/Rust": 516344,
+    "records/prepared/Clang": 16736,
+    "records/prepared/GCC": 16712,
+    "records/prepared/Kern": 13914,
+    "records/prepared/Prior": 13946,
+    "records/prepared/Rust": 526920,
+    "windows/prepared/Clang": 16736,
+    "windows/prepared/GCC": 16712,
+    "windows/prepared/Kern": 13914,
+    "windows/prepared/Prior": 13946,
+    "windows/prepared/Rust": 526920
+  },
+  "edges": {
+    "edges.json": "d8748f2c99a543df88c945e0fd5515a0724a4dd6b9cdee932e2f57305be7b484",
+    "edges.xz": "061c2aa028433ae3e60458057ab2718b8be91c76f3ff8f81d994ea2f4ca08b2a"
+  },
+  "groups": {
+    "groups.json": "6ff6751f2f208458a1df11730c94fda10e12904ace523a6fa5eed4deaf45d9f9",
+    "groups.xz": "0d986bba0eb667f5baf887f85601b3f24f3a05927091cba2a20fb4f59ee57353"
+  },
+  "ranges": {
+    "ranges.json": "0d5f9791e1628de147dac65897c91853cb841abc97fa3a04bbb53c46fe50a9ad",
+    "ranges.xz": "5685d2012fb1f332c9e8502ec893f153fd47573655aaa2bfa471fa6d7eea2d1a"
+  },
+  "sha256": {
+    "fields.json": "11baa393f33cf7788514d9bb700f5f37fa9ea34e9c7ae55a36b151cdba7dd34c",
+    "records.json": "9d7e6c3120e0b0b12ad4323347428f1a9a6d6e3e02f046013b5cc59acd3c0486",
+    "samples.xz": "7128a666a76dce691bfaaaf0fa672f2f0730e48d13baac2913afea599a993f69",
+    "windows.json": "aa6f772fbe8dcc285101ffcb49a37139b104a27f455be03eb8e27789a1ae8979"
+  }
+}

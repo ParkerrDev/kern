@@ -1,0 +1,116 @@
+diff --git src/task_repeat.s src/task_repeat.s
+index d6feb88..ac8d215 100644
+--- src/task_repeat.s
++++ src/task_repeat.s
+@@ -717 +717 @@ t_order_loop:
+-    # Two to six 64-byte groups, below the fresh dispatch threshold.
++    # Two to eight groups. One 32-bit mask covers 32 bins of 16 bytes.
+@@ -719 +719 @@ t_order_loop:
+-    cmp rcx,255
++    cmp rcx,512-128
+@@ -722,3 +722,5 @@ t_order_loop:
+-# The helper preserves XMM8 and XMM9. Count records in CH and equal
+-# results in CL. CMP sets carry exactly on a zero result. Use the first
+-# 32 real outputs, with no extra reads or speculative writes.
++# The helper preserves R11 and the low halves of XMM8 through XMM11.
++# Keep counts, occupied bins, width and the left base in those vectors.
++# CMP sets carry exactly for equality. CH counts the first 32 real
++# outputs and CL counts equal records. No speculative reads or stores.
++    movd xmm10,r10d
+@@ -728,0 +731 @@ t_order_loop:
++    movd xmm11,edi
+@@ -735 +738 @@ t_order_loop:
+-    # cursor minus the record position. Only the choice of algorithm
++    # cursor relative to this record's base. Only the choice of algorithm
+@@ -739 +742,2 @@ t_order_loop:
+-    sub edi,ebx
++    movd r8d,xmm11
++    sub edi,r8d
+@@ -757,0 +762,13 @@ t_order_loop:
++    xor r8d,r8d
++    movd edi,xmm10
++    cmp edi,384
++    jb .Lreverse_bins
++    # At 384 bytes and above, try just the head if every occupied
++    # bin lies there. Otherwise require four bins at or beyond 192.
++    # R8D is -1 for head only, or the earliest useful mismatch.
++    mov r8d,-1
++    cmp ecx,16
++    jb .Lreverse_bins
++    mov r8d,192
++    shr ecx,12
++.Lreverse_bins:
+@@ -769,0 +787,3 @@ t_order_loop:
++    # The helper may already have confirmed AVX2 for this task.
++    cmp byte ptr [r11],2
++    je .Lreverse_ready
+@@ -774 +794,2 @@ t_order_loop:
+-    mov edx,16
++.Lreverse_ready:
++    mov edx,32
+@@ -776,3 +797,4 @@ t_order_loop:
+-# Scan the current record from the end. The last byte is a safe
+-# candidate even on equality. Clamp the final group to offset zero,
+-# allowing overlap. Each earlier mismatch supersedes any later one.
++# The full scan starts with the last byte as a safe candidate.
++# While more than 64 bytes remain, a subtraction cannot underflow.
++# Finish with the head at offset zero, allowing overlap. Each earlier
++# mismatch supersedes any later one. Only the head can run alone.
+@@ -780,0 +803,4 @@ t_order_loop:
++    mov r11d,r8d
++    test r8d,r8d
++    js .Lreverse_head
++    mov ecx,edx
+@@ -785,9 +811,5 @@ t_order_loop:
+-.Lreverse_loop:
+-.macro order_group
+-    xor ecx,ecx
+-    sub r10,64
+-    cmovb r10,rcx
+-    vmovdqu ymm0,[rdi+r10]
+-    vpcmpeqb ymm0,ymm0,[rsi+r10]
+-    vmovdqu ymm1,[rdi+r10+32]
+-    vpcmpeqb ymm1,ymm1,[rsi+r10+32]
++.macro order_group base
++    vmovdqu ymm0,[rdi+\base]
++    vpcmpeqb ymm0,ymm0,[rsi+\base]
++    vmovdqu ymm1,[rdi+\base+32]
++    vpcmpeqb ymm1,ymm1,[rsi+\base+32]
+@@ -803 +825,3 @@ t_order_loop:
+-    lea rcx,[rcx+r10]
++    .ifnc \base,0
++    lea rcx,[rcx+\base]
++    .endif
+@@ -805 +828,0 @@ t_order_loop:
+-    test r10,r10
+@@ -807,5 +830,7 @@ t_order_loop:
+-    order_group
+-    jz .Lreverse_pick
+-    order_group
+-    jz .Lreverse_pick
+-    order_group
++.Lreverse_loop:
++    sub r10,64
++    order_group r10
++    cmp r10,64
++    ja .Lreverse_loop
++.Lreverse_head:
++    order_group 0
+@@ -813,2 +838,7 @@ t_order_loop:
+-    jnz .Lreverse_loop
+-.Lreverse_pick:
++    # An equal head in prefix-only mode leaves the negative sentinel.
++    # Retry this record with the helper before writing any result.
++    mov ecx,33
++    test r11d,r11d
++    js .Lreverse_fallback
++    cmp r11d,r8d
++    cmovl ecx,edx
+@@ -818,3 +848,2 @@ t_order_loop:
+-    # After 16 consecutive equal records go back to the helper.
+-    # A mismatch resets the counter before the common decrement.
+-    mov ecx,17
++    # Return to the helper after 32 consecutive equal or early
++    # results. A useful mismatch reloads 33 before the decrement.
+@@ -827,0 +857 @@ t_order_loop:
++.Lreverse_fallback:

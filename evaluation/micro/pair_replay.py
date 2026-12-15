@@ -13,14 +13,18 @@ PROFILES = ("full","early")
 STRIDED = ROOT/"history/strided"
 GROUPS = ROOT/"history/groups"
 PHASE = ROOT/"history/phase"
+RANGES = ROOT/"history/ranges"
 
 
-def extra_studies(groups):
+def extra_studies(groups=False,ranges=False):
     studies = {"edges":pair_edges}
-    if groups:
+    if groups or ranges:
         # Older source snapshots predate this study.
         from . import group_records
         studies["groups"] = group_records
+    if ranges:
+        from . import range_records
+        studies["ranges"] = range_records
     return studies
 
 
@@ -38,11 +42,11 @@ def bind(folder,name,study):
     return report
 
 
-def export(folder,dest,groups=False):
+def export(folder,dest,groups=False,ranges=False):
     argument_replay.export(folder,dest)
     receipt = dest/"receipts.json"
     data = json.loads(receipt.read_bytes())
-    for name,study in extra_studies(groups).items():
+    for name,study in extra_studies(groups,ranges).items():
         root = folder/name
         (dest/(name+".json")).write_bytes((root/"results.json").read_bytes())
         report = bind(dest,name,study)
@@ -55,10 +59,10 @@ def export(folder,dest,groups=False):
     receipt.write_text(json.dumps(data,sort_keys=True,indent=2)+"\n")
 
 
-def host_summaries(folder,groups=False):
+def host_summaries(folder,groups=False,ranges=False):
     """Publish aggregate sensor readings. Keep process records on the measurement host."""
     rows = {}
-    for study in (*argument_replay.STUDIES,*extra_studies(groups)):
+    for study in (*argument_replay.STUDIES,*extra_studies(groups,ranges)):
         root = folder/("windows-run" if study=="windows" else study)
         report = json.loads((root/"results.json").read_bytes())
         collected = []
@@ -77,11 +81,12 @@ def host_summaries(folder,groups=False):
     return rows
 
 
-def replay(folder,groups=False):
+def replay(folder,groups=False,ranges=False):
     receipt = json.loads((folder/"receipts.json").read_bytes())
-    require(("groups" in receipt)==groups,"wrong comparison study set")
+    require(("groups" in receipt)==(groups or ranges) and ("ranges" in receipt)==ranges,
+            "wrong comparison study set")
     argument_replay.replay(folder)
-    for name,study in extra_studies(groups).items():
+    for name,study in extra_studies(groups,ranges).items():
         require(receipt[name]==files(folder,name),"changed "+name+" samples")
         report = bind(folder,name,study)
         with lzma.open(folder/(name+".xz"),"rb") as source:
@@ -97,14 +102,17 @@ if __name__=="__main__":
     mode.add_argument("--export",nargs=2,metavar=("RUN","DEST"),type=Path)
     mode.add_argument("--hosts",type=Path,metavar="RUN",help="export audited host summaries")
     cli.add_argument("--groups",action="store_true",help="include additional distributions or replay both adaptive builds")
+    cli.add_argument("--ranges",action="store_true",help="include the wider record distributions")
     args = cli.parse_args()
-    if args.groups and args.strided:
+    if sum((args.groups,args.ranges,args.strided))>1:
         cli.error("choose one comparison revision")
     if args.export:
-        export(*args.export,groups=args.groups)
-        replay(args.export[1],groups=args.groups)
+        export(*args.export,groups=args.groups,ranges=args.ranges)
+        replay(args.export[1],groups=args.groups,ranges=args.ranges)
     elif args.hosts:
-        print(json.dumps(host_summaries(args.hosts,groups=args.groups),sort_keys=True,indent=2,allow_nan=False))
+        print(json.dumps(host_summaries(args.hosts,groups=args.groups,ranges=args.ranges),sort_keys=True,indent=2,allow_nan=False))
+    elif args.ranges:
+        replay(RANGES,ranges=True)
     elif args.groups:
         for profile in (GROUPS,PHASE):
             print(profile.name,flush=True)

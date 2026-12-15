@@ -714,29 +714,33 @@ t_order_loop:
 .Lorder_exit:
     jmp .Lblock_done
 .Lmedium_check:
-    # Two to six 64-byte groups, below the fresh dispatch threshold.
+    # Two to eight groups. One 32-bit mask covers 32 bins of 16 bytes.
     lea rcx,[r10-128]
-    cmp rcx,255
+    cmp rcx,512-128
     ja .Lord_each
 
-# The helper preserves XMM8 and XMM9. Count records in CH and equal
-# results in CL. CMP sets carry exactly on a zero result. Use the first
-# 32 real outputs, with no extra reads or speculative writes.
+# The helper preserves R11 and the low halves of XMM8 through XMM11.
+# Keep counts, occupied bins, width and the left base in those vectors.
+# CMP sets carry exactly for equality. CH counts the first 32 real
+# outputs and CL counts equal records. No speculative reads or stores.
+    movd xmm10,r10d
     pxor xmm8,xmm8
     pxor xmm9,xmm9
 .Lmedium_begin:
     order_inputs medium
+    movd xmm11,edi
     lea r11,[r15+0x1000000]
 .Lmedium_feature:
     .byte 0xe8
     .long 0
 .Lmedium_call:
     # On a mismatch, sample bits 4 through 8 of the helper's left
-    # cursor minus the record position. Only the choice of algorithm
+    # cursor relative to this record's base. Only the choice of algorithm
     # depends on this estimate of the spread of mismatch locations.
     movd ecx,xmm9
     mov edx,ecx
-    sub edi,ebx
+    movd r8d,xmm11
+    sub edi,r8d
     shr edi,4
     bts ecx,edi
     test al,al
@@ -755,6 +759,19 @@ t_order_loop:
     cmp cl,16
     ja .Lord_each
     movd ecx,xmm9
+    xor r8d,r8d
+    movd edi,xmm10
+    cmp edi,384
+    jb .Lreverse_bins
+    # At 384 bytes and above, try just the head if every occupied
+    # bin lies there. Otherwise require four bins at or beyond 192.
+    # R8D is -1 for head only, or the earliest useful mismatch.
+    mov r8d,-1
+    cmp ecx,16
+    jb .Lreverse_bins
+    mov r8d,192
+    shr ecx,12
+.Lreverse_bins:
     .rept 3
         lea eax,[rcx-1]
         and ecx,eax
@@ -767,30 +784,35 @@ t_order_loop:
     shr rdx,8
     cmp rdx,r13
     jb .Lord_each
+    # The helper may already have confirmed AVX2 for this task.
+    cmp byte ptr [r11],2
+    je .Lreverse_ready
     push rbx
     tx_require_avx .Lreverse_plain
     tx_require_avx2 .Lreverse_plain
     pop rbx
-    mov edx,16
+.Lreverse_ready:
+    mov edx,32
 
-# Scan the current record from the end. The last byte is a safe
-# candidate even on equality. Clamp the final group to offset zero,
-# allowing overlap. Each earlier mismatch supersedes any later one.
+# The full scan starts with the last byte as a safe candidate.
+# While more than 64 bytes remain, a subtraction cannot underflow.
+# Finish with the head at offset zero, allowing overlap. Each earlier
+# mismatch supersedes any later one. Only the head can run alone.
 .Lreverse_each:
     order_inputs reverse
+    mov r11d,r8d
+    test r8d,r8d
+    js .Lreverse_head
+    mov ecx,edx
     mov al,[rdi]
     cmp al,[rsi]
     jne .Lreverse_sign
     lea r11,[r10-1]
-.Lreverse_loop:
-.macro order_group
-    xor ecx,ecx
-    sub r10,64
-    cmovb r10,rcx
-    vmovdqu ymm0,[rdi+r10]
-    vpcmpeqb ymm0,ymm0,[rsi+r10]
-    vmovdqu ymm1,[rdi+r10+32]
-    vpcmpeqb ymm1,ymm1,[rsi+r10+32]
+.macro order_group base
+    vmovdqu ymm0,[rdi+\base]
+    vpcmpeqb ymm0,ymm0,[rsi+\base]
+    vmovdqu ymm1,[rdi+\base+32]
+    vpcmpeqb ymm1,ymm1,[rsi+\base+32]
     vpmovmskb ecx,ymm0
     vpmovmskb eax,ymm1
     shl rax,32
@@ -800,24 +822,31 @@ t_order_loop:
     # a zero input is never selected as an address.
     inc rcx
     bsf rcx,rcx
-    lea rcx,[rcx+r10]
+    .ifnc \base,0
+    lea rcx,[rcx+\base]
+    .endif
     cmovnz r11,rcx
-    test r10,r10
 .endm
-    order_group
-    jz .Lreverse_pick
-    order_group
-    jz .Lreverse_pick
-    order_group
+.Lreverse_loop:
+    sub r10,64
+    order_group r10
+    cmp r10,64
+    ja .Lreverse_loop
+.Lreverse_head:
+    order_group 0
 .purgem order_group
-    jnz .Lreverse_loop
-.Lreverse_pick:
+    # An equal head in prefix-only mode leaves the negative sentinel.
+    # Retry this record with the helper before writing any result.
+    mov ecx,33
+    test r11d,r11d
+    js .Lreverse_fallback
+    cmp r11d,r8d
+    cmovl ecx,edx
     mov al,[rdi+r11]
     cmp al,[rsi+r11]
 .Lreverse_sign:
-    # After 16 consecutive equal records go back to the helper.
-    # A mismatch resets the counter before the common decrement.
-    mov ecx,17
+    # Return to the helper after 32 consecutive equal or early
+    # results. A useful mismatch reloads 33 before the decrement.
     cmovne edx,ecx
     seta al
     sbb al,0
@@ -825,6 +854,7 @@ t_order_loop:
     ja .Lreverse_done
     dec edx
     jnz .Lreverse_each
+.Lreverse_fallback:
     vzeroupper
     jmp .Lord_each
 .Lreverse_plain:

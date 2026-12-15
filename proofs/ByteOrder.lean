@@ -719,27 +719,58 @@ theorem probe_remaining (pos last step : Nat) (active : pos ≤ last) :
     step ≤ (last-pos)/256 ↔ pos+256*step ≤ last := by
   omega
 
-/- A difference reloads 17 before the shared decrement. Equal
-   records leave the countdown untouched until that decrement. -/
-theorem reverse_count (remaining : Nat) (eq : Bool)
-    (low : 0 < remaining) (high : remaining ≤ 16) :
-    let next := (if eq then remaining else 17)-1
-    next ≤ 16 ∧ (next = 0 ↔ eq = true ∧ remaining = 1) ∧
-    (eq = false → next = 16) := by
-  cases eq <;> simp <;> omega
+/- A mismatch at or beyond the selected threshold reloads 33 before
+   the common decrement. Other outcomes consume one count. -/
+theorem reverse_count (remaining : Nat) (useful : Bool)
+    (low : 0 < remaining) (high : remaining ≤ 32) :
+    let next := (if useful then 33 else remaining)-1
+    next ≤ 32 ∧ (next = 0 ↔ useful = false ∧ remaining = 1) ∧
+    (useful = true → next = 32) := by
+  cases useful <;> simp <;> omega
 
-/- The group ending at stop may extend into an already compared suffix.
-   Its first byte is always earlier than stop. -/
-theorem reverse_range (n stop : Nat) (low : 128 ≤ n) (high : n < 384)
+/- Every iteration except the head starts with more than 64 bytes
+   remaining. The final fixed window may repeat part of the suffix. -/
+theorem reverse_range (n stop : Nat) (low : 128 ≤ n) (high : n ≤ 512)
     (active : 0 < stop) (within : stop ≤ n) :
     let base := stop-64
-    base < stop ∧ base+64 ≤ n ∧ stop ≤ base+64 ∧ (n+63)/64 ≤ 6 := by
+    base < stop ∧ base+64 ≤ n ∧ stop ≤ base+64 ∧ (n+63)/64 ≤ 8 ∧
+    (64 < stop → 0 < base ∧ base+64 = stop) ∧ (stop ≤ 64 → base = 0) := by
   dsimp only
+  omega
+
+/- A cursor inside a record fits in the 32 sample bins. Shifting
+   the bitmap by 12 excludes the first 192 bytes. -/
+theorem cursor_bin (width offset : Nat) (fits : width ≤ 512)
+    (valid : offset < width) :
+    offset/16 < 32 ∧ (offset/16 < 4 ↔ offset < 64) ∧
+    (12 ≤ offset/16 ↔ 192 ≤ offset) := by
   omega
 
 theorem reverse_seed (x y : Byte) :
     laneSign (some x) (some y) = lex [x] [y] := by
   simp [laneSign,lex]
+
+/- In head-only mode an unequal mask yields a safe lane and
+   decides the whole record. Equality requires the original helper. -/
+theorem head_difference (xs ys : List Byte) (h : xs.length=ys.length)
+    (fits : 64 ≤ xs.length)
+    (nonzero : increment (xs.take 64) (ys.take 64) ≠ 0) :
+    let i := bsf 64 (increment (xs.take 64) (ys.take 64))
+    i < 64 ∧ laneSign xs[i]? ys[i]? = lex xs ys := by
+  dsimp only
+  have size : (xs.take 64).length = 64 := by simp [fits]
+  have same : (xs.take 64).length = (ys.take 64).length := by simp [h]
+  have diff := mt (all_equal _ _ same).mpr nonzero
+  have atLane := locate _ _ same
+  rw [size] at atLane
+  rw [atLane]
+  obtain ⟨x,y,l,r,ne,sign⟩ := selected _ _ same diff
+  have firstIn : first (xs.take 64) (ys.take 64) < 64 :=
+    by simpa only [size] using (List.getElem?_eq_some_iff.mp l).choose
+  rw [List.getElem?_take,ite_eq_left firstIn] at l r
+  have order := unequal _ _ (xs.drop 64) (ys.drop 64) same diff
+  rw [List.take_append_drop,List.take_append_drop] at order
+  exact ⟨firstIn,by simp [l,r,order,sign,laneSign,ne]⟩
 
 /- Positions are relative to the new group start. An equal group
    preserves the answer for the known suffix. An unequal group can
@@ -751,22 +782,12 @@ theorem reverse_group (xs ys : List Byte) (skip j : Nat) (h : xs.length=ys.lengt
     let i := if mask = 0 then j else bsf 64 mask
     i < xs.length ∧ laneSign xs[i]? ys[i]? = lex xs ys := by
   dsimp only
-  have size : (xs.take 64).length = 64 := by simp [fits]
   have same : (xs.take 64).length = (ys.take 64).length := by simp [h]
   split
   · next zero =>
     have equal := (all_equal _ _ same).mp zero
     exact ⟨safe,old.trans (skip_blocks _ _ _ (earlier _ _ _ _ equal joined))⟩
   · next nonzero =>
-    have diff := mt (all_equal _ _ same).mpr nonzero
-    have atLane := locate _ _ same
-    rw [size] at atLane
-    rw [atLane]
-    obtain ⟨x,y,l,r,ne,sign⟩ := selected _ _ same diff
-    have firstIn : first (xs.take 64) (ys.take 64) < 64 :=
-      by simpa only [size] using (List.getElem?_eq_some_iff.mp l).choose
-    rw [List.getElem?_take,ite_eq_left firstIn] at l r
-    have order := unequal _ _ (xs.drop 64) (ys.drop 64) same diff
-    rw [List.take_append_drop,List.take_append_drop] at order
-    exact ⟨by omega,by simp [l,r,order,sign,laneSign,ne]⟩
+    obtain ⟨bound,order⟩ := head_difference xs ys h fits nonzero
+    exact ⟨Nat.lt_of_lt_of_le bound fits,order⟩
 end ByteOrder

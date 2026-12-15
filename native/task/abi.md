@@ -406,35 +406,50 @@ in RDI and RSI, width in R10 and the feature byte address in R11.
 It preserves the four loop registers. Each output store still precedes
 the next record's loads, including when buffers alias.
 
-For widths 128 through 383, the [adaptive loop](../../evaluation/micro/groups.md)
-starts with the same ordered helper. The low two bytes of XMM8 count
-equal and completed records. XMM9 holds a bit set. On each unequal
-record set the bit indexed by bits 4 through 8 of the helper's
-returned left cursor minus the record position. This estimates
-how much the mismatch locations vary. The helper preserves both
-registers. No address is reconstructed from these bits.
+For widths 128 through 512 the [adaptive loop](../../evaluation/micro/ranges.md)
+starts by calling the ordered helper for up to 32 real records.
+The helper preserves R11 and the low 128 bits of XMM8 through XMM11.
+XMM8 holds the equality and completion counters, XMM9 a 32-bit mask,
+XMM10 the width and XMM11 the low 32 bits of the current left base.
+On an unequal result the loop subtracts this base from the helper's
+returned left cursor and sets the bit indexed by bits 4 through 8
+of the difference. These bins estimate the spread of mismatches.
+They never supply a memory address.
 
-Consider switching only after the first 32 outputs. Require at
-least 16 unequal records, at least four distinct bits and at
-least 257 records remaining. The loop saves RBX before checking
-CPU and OS support for AVX2 with the runtime's feature probes.
-Any failed condition returns to the ordered helper.
+After 32 outputs the loop requires at least 16 unequal records
+and at least 257 remaining. Widths below 384 need at least four
+occupied bins. For widths 384 through 512 there are two options.
 
-Only the search within a record changes direction. A first-byte
-difference still returns immediately. Otherwise R11 starts at
-the last byte and R10 walks backward in steps of 64, clamping
-the final start to zero. Two AVX2 equality masks become one
-64-bit word in increasing address order from the low bit.
-Incrementing that word carries to the earliest differing bit.
-A zero result leaves R11 alone. A nonzero result selects an
-earlier or equal candidate, including when the last group
-overlaps a previous one. The selected byte determines unsigned
-order. Equal records select equal last bytes.
+* If the only occupied bins are the first four and all four are
+  present, try only the first 64 bytes. An equal head leaves a
+  negative sentinel in R11D. Return to the ordered helper at the
+  current record before reading a selected byte or writing output.
+* Otherwise require at least four occupied bins starting at byte
+  192 or later. Use 192 as the minimum position that can reset
+  the countdown. Narrower records use zero.
 
-EDX counts down from 16. A mismatch reloads 17 before the common
-decrement. After 16 consecutive equal records the rest of the
-loop uses the ordered helper. Both exits from the AVX2 loop
-clear the upper vector lanes.
+R11 still points to the feature byte after the last sample. Value 2
+confirms AVX2 and OS vector support. Otherwise save RBX and run the
+runtime's feature probes. Any failed condition uses the ordinary
+helper for the rest of this loop.
+
+Only the search within a record changes direction. In the full scan
+a first-byte difference returns immediately. Otherwise R11 starts
+at the last byte. While more than 64 bytes remain, subtract 64
+from R10 and compare that group. Finish with a group at offset
+zero. This can overlap an earlier load. Two AVX2 masks form a
+64-bit word in increasing address order from the low bit. Increment
+it to carry to the earliest differing bit. A zero result leaves
+R11 alone. A nonzero result selects the earliest difference in that
+group. The selected byte determines unsigned order. Equal records
+select equal last bytes.
+
+EDX counts down from 32. A difference in the first byte shortcut
+or an equal result consumes one count. On the full scan a later
+difference at or above the minimum position reloads 33 before the
+common decrement. A difference in head-only mode always resets the
+counter. At zero the rest of the loop uses the ordered helper.
+Both exits from the AVX2 loop clear the upper vector lanes.
 
 An empty comparison touches neither slice. Below eight bytes, test
 the first byte before selecting a word width. For two or three bytes,

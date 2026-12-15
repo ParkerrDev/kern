@@ -11906,6 +11906,21 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "rangeCalls",
+          "rangeCases",
+          "rangePatch",
+          "rangeWindows",
+          "rangeRecords",
+          "rangeEdges",
+          "rangeFields",
+          "rangeGroups",
+          "rangeWidths",
+          "rangeSamples",
+          "rangeEdgeSamples",
+          "rangeGroupSamples",
+          "rangeWidthSamples",
+          "rangeHosts",
+          "rangeReceipts",
           "adaptiveCalls",
           "adaptiveCases",
           "phasePatch",
@@ -12190,6 +12205,21 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "rangeCalls",
+          "rangeCases",
+          "rangePatch",
+          "rangeWindows",
+          "rangeRecords",
+          "rangeEdges",
+          "rangeFields",
+          "rangeGroups",
+          "rangeWidths",
+          "rangeSamples",
+          "rangeEdgeSamples",
+          "rangeGroupSamples",
+          "rangeWidthSamples",
+          "rangeHosts",
+          "rangeReceipts",
           "adaptiveCalls",
           "adaptiveCases",
           "phasePatch",
@@ -12474,6 +12504,21 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "rangeCalls",
+          "rangeCases",
+          "rangePatch",
+          "rangeWindows",
+          "rangeRecords",
+          "rangeEdges",
+          "rangeFields",
+          "rangeGroups",
+          "rangeWidths",
+          "rangeSamples",
+          "rangeEdgeSamples",
+          "rangeGroupSamples",
+          "rangeWidthSamples",
+          "rangeHosts",
+          "rangeReceipts",
           "adaptiveCalls",
           "adaptiveCases",
           "phasePatch",
@@ -30613,7 +30658,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "44f1e72f2d95a05cc2269e9bdec80e9b771168caba9808ae516e77c01e98ab96"
+      "sha256": "16ab9b3e8d093767f535356f2024d6b84c368a32dd88d58b7b2f39fee16d3785"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -31308,7 +31353,7 @@
     "lexModel": {
       "label": "First mismatch, masks, word order and overlap",
       "path": "proofs/ByteOrder.lean",
-      "sha256": "9d018c04b0e9a68c903579febbdecd41efe1ecc5e76328cebf15007ae7c573a2"
+      "sha256": "4e664782ae80da272e04f30b4be91d91bd6c42902766ef8f06c3e373ac08da78"
     },
     "lexRunner": {
       "label": "Repeated byte comparison runner",
@@ -31810,6 +31855,81 @@
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
     },
+    "rangeCalls": {
+      "label": "Comparison loops through 512 bytes",
+      "path": "evaluation/micro/ranges.md",
+      "sha256": "fecc3ebf911418be8cad4722f990e27aff60ade5f845196c64b94d3fea38511e"
+    },
+    "rangeCases": {
+      "label": "Different positions and changes within a batch",
+      "path": "evaluation/micro/range_records.py",
+      "sha256": "bbb32b94211dcffa167c97f795524d3516ec1a04cf4efcaf909aecc9525f8c7f"
+    },
+    "rangeWidths": {
+      "label": "Wider x86 comparisons, 48 new cases",
+      "path": "evaluation/micro/history/ranges/ranges.json",
+      "sha256": "0d5f9791e1628de147dac65897c91853cb841abc97fa3a04bbb53c46fe50a9ad"
+    },
+    "rangeWidthSamples": {
+      "label": "Wider x86 comparisons, new record timings",
+      "path": "evaluation/micro/history/ranges/ranges.xz",
+      "sha256": "5685d2012fb1f332c9e8502ec893f153fd47573655aaa2bfa471fa6d7eea2d1a"
+    },
+    "rangePatch": {
+      "label": "Wider x86 comparisons, measured source changes",
+      "path": "evaluation/micro/history/ranges/measured.patch",
+      "sha256": "b38ef573f93b80008e8cc3e9ba5e19a668821ecc77e20c0228688f0d0e277a43"
+    },
+    "rangeWindows": {
+      "label": "Wider x86 comparisons, 48 moving windows",
+      "path": "evaluation/micro/history/ranges/windows.json",
+      "sha256": "aa6f772fbe8dcc285101ffcb49a37139b104a27f455be03eb8e27789a1ae8979"
+    },
+    "rangeRecords": {
+      "label": "Wider x86 comparisons, 16 batches",
+      "path": "evaluation/micro/history/ranges/records.json",
+      "sha256": "9d7e6c3120e0b0b12ad4323347428f1a9a6d6e3e02f046013b5cc59acd3c0486"
+    },
+    "rangeEdges": {
+      "label": "Wider x86 comparisons, 32 uneven widths and positions",
+      "path": "evaluation/micro/history/ranges/edges.json",
+      "sha256": "d8748f2c99a543df88c945e0fd5515a0724a4dd6b9cdee932e2f57305be7b484"
+    },
+    "rangeFields": {
+      "label": "Wider x86 comparisons, 32 unchanged field controls",
+      "path": "evaluation/micro/history/ranges/fields.json",
+      "sha256": "11baa393f33cf7788514d9bb700f5f37fa9ea34e9c7ae55a36b151cdba7dd34c"
+    },
+    "rangeGroups": {
+      "label": "Wider x86 comparisons, 32 additional inputs",
+      "path": "evaluation/micro/history/ranges/groups.json",
+      "sha256": "6ff6751f2f208458a1df11730c94fda10e12904ace523a6fa5eed4deaf45d9f9"
+    },
+    "rangeSamples": {
+      "label": "Wider x86 comparisons, window, batch and field trials",
+      "path": "evaluation/micro/history/ranges/samples.xz",
+      "sha256": "7128a666a76dce691bfaaaf0fa672f2f0730e48d13baac2913afea599a993f69"
+    },
+    "rangeEdgeSamples": {
+      "label": "Wider x86 comparisons, uneven record trials",
+      "path": "evaluation/micro/history/ranges/edges.xz",
+      "sha256": "061c2aa028433ae3e60458057ab2718b8be91c76f3ff8f81d994ea2f4ca08b2a"
+    },
+    "rangeGroupSamples": {
+      "label": "Wider x86 comparisons, additional trials",
+      "path": "evaluation/micro/history/ranges/groups.xz",
+      "sha256": "0d986bba0eb667f5baf887f85601b3f24f3a05927091cba2a20fb4f59ee57353"
+    },
+    "rangeHosts": {
+      "label": "Wider x86 comparisons, sensor summaries and gaps",
+      "path": "evaluation/micro/history/ranges/hosts.json",
+      "sha256": "7c61acc7adbf660fd09dac9e6be0adfce55c08272de3ed5e04e268c666daaff6"
+    },
+    "rangeReceipts": {
+      "label": "Wider x86 comparisons, timing hashes and program sizes",
+      "path": "evaluation/micro/history/ranges/receipts.json",
+      "sha256": "be0e9358a8d4ffc3e90a8d73aec9bae2ba35bd034b4649f4cd1e0da8527e4dfa"
+    },
     "adaptiveCalls": {
       "label": "Adaptive x86-64 byte comparisons",
       "path": "evaluation/micro/groups.md",
@@ -31993,12 +32113,12 @@
     "bytePairReplay": {
       "label": "Replay byte comparison studies",
       "path": "evaluation/micro/pair_replay.py",
-      "sha256": "7ec16158ae1865c59700737393a2251786e63f02722dc6749b65acabd81d9b5e"
+      "sha256": "7b2178539766f568aea9b1e73886c597946739c918b291cea89dc8506a67d586"
     },
     "bytePairTests": {
       "label": "Independent byte loop and study continuity checks",
       "path": "evaluation/micro/test_pairs.py",
-      "sha256": "2bf8772f0ccd56056ec998a57a95d1605b1bd8a1e8b377339334aaceac79c98f"
+      "sha256": "396c1cbb7bc746fcb9aea85e6c752d5be582f2d23a274bfaa8a5cb35835e4008"
     },
     "bytePairFullPatch": {
       "label": "All windows, measured source changes",
@@ -32778,7 +32898,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "8b3ebfc63f4e416c072478c4bd8909b2320a1a3b15b5d3c7220e342228d8efb2"
+      "sha256": "e4792f75fb37a203040e320d41d6fca157f92a7d92bc39af14357f97d9c2eba9"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -34193,7 +34313,7 @@
     "profileTests": {
       "label": "Profile differential checks",
       "path": "tests/optimized.py",
-      "sha256": "03ff41a90a2b0df4dc7787534c5c225becefe452511ef372fa8148876d589924"
+      "sha256": "69b932ad2f27e26b649d364fad2b4ff763961409800180f7d652f9556139fa54"
     },
     "profileBackend": {
       "label": "Optimized task backend",
@@ -34288,7 +34408,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "be2416d355afdea7a1acaaf39b9b397f63cbec4a772dcc6e2009866b829e071e"
+      "sha256": "55956e7ec81dca23945fa91949634d8c069fdb68d021fe56c44d9ba2d98431d9"
     },
     "power": {
       "label": "Division by constant powers of two",
