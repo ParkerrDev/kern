@@ -30953,6 +30953,9 @@
           "bloodRecursiveTable",
           "bloodRecursiveRunner",
           "bloodRecursiveProof",
+          "bloodGuards",
+          "bloodGuardsTable",
+          "bloodGuardsRunner",
           "bloodLookaround",
           "bloodLookaroundTable",
           "bloodLookaroundRunner",
@@ -35800,7 +35803,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "7ef610e6704ec02d6a84982b28a17c4873a70ce96188c9c553349808aa86219d"
+      "sha256": "1276180181d004df6f0f6b6959192163100e820b9525307310a3bc2460df65a8"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -35896,6 +35899,21 @@
       "label": "Rule priority and ordered filtering",
       "path": "proofs/RecursiveSearch.lean",
       "sha256": "e011c59d3378e245e96f3d0d0402f4b42a13dd747d3d7a9fcebaff496bf9f22b"
+    },
+    "bloodGuards": {
+      "label": "Fifteen repeated text patterns with context checks, 1,440 launches",
+      "path": "bench/cli-guards.json",
+      "sha256": "1f6297fbdcd10ad0f65e4e557853981b0194c888695b28904d322a04648eaf7c"
+    },
+    "bloodGuardsTable": {
+      "label": "Repeats with context against bgrep and ripgrep",
+      "path": "docs/blood-guards.csv",
+      "sha256": "451b92d9864007638433e57df56a906056755b3f2e97befce4b185c789f6d6f1"
+    },
+    "bloodGuardsRunner": {
+      "label": "Patterns and the reference matcher for repeats with context",
+      "path": "evaluation/cli/guards.py",
+      "sha256": "5b30f5daab89c857693582dd229600bb5e903de03d1dbac12b44ebabc1dbe71b"
     },
     "bloodLookaround": {
       "label": "Twelve lookaround searches and 1,152 launches",
@@ -36015,7 +36033,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "a12a1d31a9ed28f2939a6830f5e9ef22c725e8ff2abdd482ae0da3d53f8e8461"
+      "sha256": "430c90c00550bb1479563f031b247b4c3896982fb6339d741d556a55ebd76c5f"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",

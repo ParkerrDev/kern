@@ -34,6 +34,7 @@ from evaluation.cli.codec import export as codec_comparisons
 from evaluation.cli.zstandard import export as zstandard_comparisons
 from evaluation.cli.choices import export as choice_comparisons
 from evaluation.cli.recursive import export as recursive_comparisons
+from evaluation.cli.guards import export as guards_comparisons
 from evaluation.cli.lookaround import export as lookaround_comparisons
 from evaluation.cli.backrefs import export as backref_comparisons
 from evaluation.cli.runs import export as run_comparisons
@@ -558,6 +559,7 @@ def main():
     result["bloodZstandard"], zstandard_sheet = zstandard_comparisons()
     result["bloodChoices"], choice_sheet = choice_comparisons()
     result["bloodRecursive"], recursive_sheet = recursive_comparisons()
+    result["bloodGuards"], guards_sheet = guards_comparisons()
     result["bloodLookaround"], lookaround_sheet = lookaround_comparisons()
     result["bloodBackrefs"], backref_sheet = backref_comparisons()
     result["bloodRuns"], run_sheet = run_comparisons()
@@ -592,6 +594,7 @@ def main():
                          (Path("docs/blood-zstandard.csv"), zstandard_sheet),
                          (Path("docs/blood-choices.csv"), choice_sheet),
                          (Path("docs/blood-recursive.csv"), recursive_sheet),
+                         (Path("docs/blood-guards.csv"), guards_sheet),
                          (Path("docs/blood-lookaround.csv"), lookaround_sheet),
                          (Path("docs/blood-backrefs.csv"), backref_sheet),
                          (Path("docs/blood-runs.csv"), run_sheet),

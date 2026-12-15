@@ -695,7 +695,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -1073,6 +1073,21 @@ class Pilot(unittest.TestCase):
             self.assertEqual(expected["hidden"]["count"], 8)
             self.assertEqual(expected["projectall"]["count"], 17)
             self.assertEqual(expected["numbered"]["count"], 7)
+
+    def test_blood_guards_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import guards, paired
+        self.check_search_replay(guards, "guards", "bloodGuards",
+                                 [1162, 70, 111, 4754, 347, 373, 188, 127, 4755, 180, 6463, 3835, 41, 901, 37],
+                                 [450, 450], [45, 45])
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root)/"t").write_bytes(b"f::f()\nx::x\n name: name,\na..b 42..42")
+            _, expected = guards.study.inputs(Path(root), ["t"])
+            paired.verify(b"t:f::f()\n", "call", expected["call"])
+            paired.verify(b"t:f::f()\nt:x::x\n", "scope", expected["scope"])
+            paired.verify(b"t: name: name,\n", "struct", expected["struct"])
+            paired.verify(b"t:a..b 42..42\n", "range", expected["range"])
 
     def test_blood_lookaround_replay(self):
         sys.path.insert(0, ".")

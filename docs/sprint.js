@@ -30,7 +30,7 @@
           count === 1 && tool === "ljson" ? "Both tools returned the same " + what + " for " +
             records.toLocaleString("en-US") + " records." :
           what === "sum" ? "Both tools returned the same sum for " + records.toLocaleString("en-US") + " rows." :
-          "Both tools returned " + count.toLocaleString("en-US") + " " + what + ".";
+          (rows.ripgrep ? "All tools returned " : "Both tools returned ") + count.toLocaleString("en-US") + " " + what + ".";
         return result + " SlopLang finished before Blood in " + sooner + " of " + rounds + " rounds. " + lead;
       },
     };
@@ -116,6 +116,7 @@
     changes["awk-" + key] = trial(rows, awk.detail[key], tool, "bawk", awkTitles[key]);
   }
   const searches = {
+    guards: slopData.bloodGuards,
     codec: slopData.bloodCodec,
     zstandard: slopData.bloodZstandard,
     choices: slopData.bloodChoices,
@@ -164,8 +165,10 @@
         const elapsed = Math.min(progress * slowest, ms);
         li.style.setProperty("--elapsed", (100 * elapsed / slowest) + "%");
         number.textContent = elapsed.toFixed(2);
-        const pose = elapsed < ms ? Math.floor(progress * 120) % 24 : 0;
-        runner.style.backgroundPosition = (pose % 6 * 20) + "% " + (Math.floor(pose / 6) * 100 / 3) + "%";
+        if (li.className === "sprint-current" || li.className === "sprint-previous") {
+          const pose = elapsed < ms ? Math.floor(progress * 120) % 24 : 0;
+          runner.style.backgroundPosition = (pose % 6 * 20) + "% " + (Math.floor(pose / 6) * 100 / 3) + "%";
+        }
       }
       if (progress < 1) frame = requestAnimationFrame(tick);
     }
@@ -184,6 +187,7 @@
     const large = task.value.startsWith("scale-");
     const expression = task.value.startsWith("regex-");
     const run = task.value.startsWith("runs-");
+    const guards = task.value.startsWith("guards-");
     const repeated = task.value.startsWith("backrefs-");
     const lookaround = task.value.startsWith("lookaround-");
     const recursive = task.value.startsWith("recursive-");
@@ -201,6 +205,9 @@
       recursive ?
       "Recursive search with " + searches.recursive.detail[task.value.slice("recursive-".length)].pattern +
       ". Each tool walked one directory tree. Python checked every path and line in order." :
+      guards ?
+      "Repeated text with context checks " + searches.guards.detail[task.value.slice("guards-".length)].pattern +
+      ". Python checked the order and content of every matching line in 3,725 files." :
       lookaround ?
       "Lookaround pattern " + searches.lookaround.detail[task.value.slice("lookaround-".length)].pattern +
       ". lgrep, bgrep and ripgrep matched Python on 3,725 files." :
@@ -229,11 +236,12 @@
       lane("Blood", labels[1], "blood", rows[blood || "Blood"].wall),
     ];
     if (old) lanes.push(lane("SlopLang", labels[2], "previous", old.wall));
+    if (rows.ripgrep) lanes.push(lane("Rust", "ripgrep", "rust", rows.ripgrep.wall));
     get("sprint-summary").textContent = old ?
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
     get("sprint-note").textContent = (utilities ? "Two CPUs, build " + slopData.bloodRevision + ". " : disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
-      field || query || object || category || expression || run || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
+      field || query || object || category || expression || run || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

@@ -160,6 +160,24 @@ The `tree` fixture has 3,725 files. The `project` fixture mounts that same tree 
 
 These are local commands inspired by [bgrep](https://blood-lang.org/bgrep). lgrep uses `-r -H -j1` and the other tools use `--no-config --no-unicode --sort path -a -H -j1` with their default regex mode in place of `-E`. The [archive](../../bench/cli-recursive.json) includes exact commands, binary hashes, two warmups and 30 timed blocks of 48 launches. The [CSV](../../docs/blood-recursive.csv) names the output unit and reports simultaneous intervals across all 96 comparisons. The size check reproduced the earlier [lookaround executable](../../bench/cli-lookaround.json) with the same compiler.
 
+## Repeated text with context checks
+
+Follow the [byte regex prerequisites](#byte-regular-expressions) for the Linux tools, source tree and ordered file list. Choose two available CPU IDs on your host. The first runs each command and the other runs the collector. Select a new output directory for each replay.
+
+```
+mkdir -p build/guards/frozen build/guards/tmp
+export TMPDIR="$PWD/build/guards/tmp"
+git archive fa581e0d7b2e885ec41f49425199e8ce1dfe92bb Makefile src native utilities/lgrep.kn | tar xf - -C build/guards/frozen
+make -s -j1 -C build/guards/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/guards/run.host.json -- \
+  python3 -B -m evaluation.cli.guards --frozen build/guards/frozen build/guards/run.json
+python3 -B -m evaluation.observe report build/guards/run.host.json
+```
+
+The [15 local queries](guards.py) combine one backreference with lookahead or lookbehind. All three programs use byte matching, one worker and the same 3,725 paths. [Python](regex.py) independently selects each LF record, prefixes its filename and hashes the complete ordered output. The [runner](paired.py) checks the full hash, line count and exit code on every launch. It also checks the compiler image, executable, source, fixture and command hashes.
+
+The [archive](../../bench/cli-guards.json) includes two warmups followed by 30 measured blocks. Each block shuffles the 15 patterns and the order of the three tools per pattern. The [CSV](../../docs/blood-guards.csv) reports medians and paired geometric mean ratios with simultaneous 95% intervals across all 90 comparisons. Values below one favor SlopLang. This study measures the three released or frozen programs on warm files. It does not establish general regex support or performance on unseen patterns.
+
 ## Lookahead and lookbehind
 
 Use the [byte regex prerequisites](#byte-regular-expressions), including the pinned Linux builds and ordered paths. The local ripgrep reported PCRE2 10.45 with JIT support. Pick two available logical CPUs and a new output location.

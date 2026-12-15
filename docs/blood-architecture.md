@@ -2,6 +2,8 @@
 
 [All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[Repeated text with context checks](#repeated-text-with-context-checks) · [All 15 patterns](https://slop-lang.org/?compare=Blood&rows=guards#compare) · [90 comparisons](blood-guards.csv) · [1,440 launches](../bench/cli-guards.json)
+
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
 
 ## Type-restricted size queries
@@ -273,6 +275,43 @@ SlopLang finished first in **474 of 480** timed pairs against Blood and **479 of
 **Checks and cost.** An independent Python reference used explicit fixture membership tests and byte patterns. All 1,536 ordered outputs matched, including path prefixes and line numbers. The [test suite](../tests/lgrep.py) passed 653 checks on each of four builds. [Six Lean theorems](../proofs/RecursiveSearch.lean) cover priority, restoring parent rules and ordered filtering. The executable grew from 58,534 to 78,671 bytes with the same compiler and flags. The queue reserves 64 MiB of virtual space for paths. Peak RSS measures resident pages.
 
 **Scope.** This is a local comparison with [Blood bgrep 0.1.7](https://blood-lang.org/bgrep) and ripgrep 16 on warm Linux x86-64 files. AArch64 used emulation for correctness only. [Directory rules](tasks.md#recursive-search) cover a byte subset, with no global or ancestor Git configuration. The tree must stay stable between discovery and opening. Cold storage, Unicode and full compatibility with Git remain open. The other search studies below use explicit files.
+
+## Repeated text with context checks
+
+[Compare all 15 searches](https://slop-lang.org/?compare=Blood&rows=guards#compare) · [90 comparisons](blood-guards.csv) · [1,440 launches](../bench/cli-guards.json) · [Reproduce](../evaluation/cli/README.md#repeated-text-with-context-checks)
+
+Which field initializers repeat the field name immediately before a comma? The last pattern below matched 37 lines. It checks for a space on the left, captures a word, compares it with the word after the colon and checks for the comma. [The new matcher](tasks.md#repeated-text) combines a single repeated capture with assertions at either edge.
+
+SlopLang finished before Blood in **450 of 450** timed pairs and before ripgrep in **450 of 450**. The table counts 15 patterns across elapsed time, CPU time and peak resident memory. All 90 intervals use one simultaneous 95% adjustment.
+
+| Other tool | Lower SlopLang median | Favors SlopLang | Inconclusive | Favors other tool |
+| --- | ---: | ---: | ---: | ---: |
+| Blood bgrep 0.1.7 | 45/45 | 45 | 0 | 0 |
+| ripgrep 16.0.0 | 45/45 | 45 | 0 | 0 |
+
+Median elapsed time in milliseconds on 3,725 warm files. The last column counts rounds where SlopLang finished before Blood.
+
+| Pattern | Matching lines | SlopLang | bgrep | ripgrep | Ahead of Blood |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `(?<!\w)(\w+)::\1\b` | 1,162 | 42.55 | 177.12 | 207.33 | 30/30 |
+| `\b(\w+)::\1(?=\()` | 70 | 42.89 | 72.14 | 230.06 | 30/30 |
+| `\b(\w+) == \1(?!\w)` | 111 | 29.18 | 34.65 | 409.89 | 30/30 |
+| `(?<= )(\w+) = \1\b` | 4,754 | 52.81 | 139.85 | 333.77 | 30/30 |
+| `(?<!\w)(\w+)\s+\1(?!\w)` | 347 | 269.95 | 1215.05 | 361.08 | 30/30 |
+| `\b(\w+): \1\b(?!:)` | 373 | 52.60 | 110.29 | 410.69 | 30/30 |
+| `(?<=/)(\w+)/\1(?!\w)` | 188 | 60.28 | 77.51 | 170.18 | 30/30 |
+| `(?<![0-9])(\d+)\.\.\1(?![0-9])` | 127 | 27.56 | 35.84 | 168.10 | 30/30 |
+| `(?<!\.)\b(\w+)\.\1(?!\w)` | 4,755 | 57.80 | 228.58 | 247.07 | 30/30 |
+| `(?<!\w)([a-z]+)\s+\1(?![a-z])` | 180 | 263.24 | 1062.88 | 317.67 | 30/30 |
+| `(?<!:)(\w+)::\1(?!:)` | 6,463 | 46.29 | 285.76 | 254.56 | 30/30 |
+| `(?<!-)(\w+)-\1(?!-)` | 3,835 | 45.09 | 550.42 | 224.09 | 30/30 |
+| `(?<= )(\w+) == \1(?!\w)` | 41 | 28.91 | 35.94 | 328.94 | 30/30 |
+| `(?<!:)(\w+)::\1(?=::)` | 901 | 46.56 | 282.28 | 272.49 | 30/30 |
+| `(?<= )(\w+): \1(?=,)` | 37 | 56.65 | 103.81 | 333.25 | 30/30 |
+
+**Why shorter matches matter.** The longest repeated string can fail a context check while a shorter one passes. The matcher uses the same prefix table as fixed-string search to try the remaining widths. [Lean](../proofs/RepeatedSearch.lean) proves this retry rule given the correct table, longest overlap and predicate. It leaves parsing, byte comparisons and machine code to separate checks. The new optimized executable takes 112,435 bytes. The preceding 24-command study used a different lgrep build.
+
+**Checks and limits.** All 1,440 launches matched Python on exit status, line count and the full ordered output across 2,118,903 records. The [868 checks](../tests/lgrep.py) passed on x86-64 and emulated ARM64 with both default and optimized builds. Only Linux x86-64 was timed. Each program ran on one logical CPU on the same shared laptop. Host observations recorded CPU pressure, CPU throttling, I/O pressure, memory pressure. These locally chosen patterns cover byte searches with one capture. Unicode, multiple captures, more general separators and checks inside the pair remain open.
 
 ## Lookahead and lookbehind
 
@@ -727,7 +766,7 @@ The [pinned repository](https://github.com/anomalyco/blood/tree/5a34411bb54248d8
 
 | Tool and version tested | Public design | Coverage still missing here |
 | --- | --- | --- |
-| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode, combined backreferences and lookaround, expressions with no useful filter, full Git filtering, larger Zstandard windows, cold files and real traces. |
+| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode, more than one repeated capture, assertions inside a repeated pair, expressions with no useful filter, full Git filtering, larger Zstandard windows, cold files and real traces. |
 | [bfd 0.1.2](https://blood-lang.org/bfd) | Workers can take directory work from other workers. Complete path output and literal patterns have dedicated paths. | The full option matrix, skewed real trees, expensive output destinations and cold storage. |
 | [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Per-directory attribution of shared files, the published large trees, cold storage, changing inputs and cross-platform totals. |
 | [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Local tests cover the five published commands plus sorting, replacements and reductions. Compare grouping, updates, larger arrays, number formatting and error behavior next. |

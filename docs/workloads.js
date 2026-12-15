@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -257,6 +257,7 @@ const workloadGroups = (() => {
       }
       notes.push("Word pairs use three runs per implementation.");
     }
+    const guards = name === "Blood" && bloodRows.value === "guards";
     const codec = name === "Blood" && bloodRows.value === "codec";
     const zstandard = codec || (name === "Blood" && bloodRows.value === "zstandard");
     const choices = name === "Blood" && bloodRows.value === "choices";
@@ -297,6 +298,7 @@ const workloadGroups = (() => {
     const study = utilities || walk ? slopData.bloodUtilities :
       lookup ? slopData.bloodLookup :
       previous ? slopData.bloodPrevious :
+      guards ? slopData.bloodGuards :
       codec ? slopData.bloodCodec :
       zstandard ? slopData.bloodZstandard :
       choices ? slopData.bloodChoices :
@@ -307,6 +309,7 @@ const workloadGroups = (() => {
     const bloodFile = utilities || walk ? "blood-typed.csv" :
       lookup ? "blood-lookup.csv" :
       previous ? "blood-utilities.csv" :
+      guards ? "blood-guards.csv" :
       codec ? "blood-codec.csv" :
       zstandard ? "blood-zstandard.csv" :
       choices ? "blood-choices.csv" :
@@ -358,6 +361,22 @@ const workloadGroups = (() => {
       ["modules", "TODO in module files"],
       ["filter", "TODO outside test directories"],
       ["select", "Functions in project modules"]
+    ] : guards ? [
+      ["scope", "Repeated name around ::"],
+      ["call", "Call with a repeated name"],
+      ["equality", "Full words around =="],
+      ["assignment", "Assignment after a space"],
+      ["space", "Identical adjacent words"],
+      ["field", "Field repeated without ::"],
+      ["path", "Adjacent path components"],
+      ["range", "Identical range limits"],
+      ["member", "Member outside a chain"],
+      ["letters", "Repeated lowercase letters"],
+      ["colon", "Paired colons in isolation"],
+      ["hyphen", "Single hyphen between repeats"],
+      ["same", "Equality after a space"],
+      ["scoped", "Repeated text before ::"],
+      ["struct", "Field before a comma"]
     ] : lookaround ? [
       ["behind", "Names after fn"],
       ["ahead", "pub before fn"],
@@ -553,6 +572,9 @@ const workloadGroups = (() => {
         else if (recursive) notes.push("Every tool started with one directory. The source tree holds 3,725 files. " +
           "The project adds nine files, ignore rules, links and a pipe. Python checked the complete ordered output. " +
           "One CPU, 30 rounds on a shared Linux laptop. The CSV includes arguments, output counts and ripgrep results.");
+        else if (guards) notes.push("Each pattern checks the text around a repeated name, word or number. " +
+          "All three tools matched Python line for line on 3,725 files. One CPU, 30 rounds on a shared Linux laptop. " +
+          "The CSV includes each pattern, line count and ripgrep result.");
         else if (lookaround) notes.push("Lookahead and lookbehind test the text beside a match. " +
           "These local patterns ran on 3,725 files in 30 rounds on one CPU. All outputs matched Python. " +
           "The CSV includes each pattern, matching line count and ripgrep results.");
