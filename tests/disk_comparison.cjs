@@ -84,7 +84,7 @@ assert.equal(get("pair-rss").textContent, "Resident memory");
 assert.equal(get("pair-pss").disabled, true);
 assert.equal(get("pair-sumrss").hidden, true);
 assert.equal(get("blood-csv").href, "blood-joint.csv");
-for (const group of ["regex", "runs", "backrefs", "lookaround", "recursive"]) {
+for (const group of ["regex", "runs", "backrefs", "lookaround", "recursive", "choices"]) {
   get("blood-rows").value = group;
   get("blood-rows").handlers.change();
   const patterns = JSON.parse(fs.readFileSync("bench/cli-"+group+".json")).medians;

@@ -4,6 +4,51 @@
 
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
 
+## Regular expression alternatives
+
+[Compare twelve searches](https://slop-lang.org/?compare=Blood&rows=choices#compare) · [108 comparisons](blood-choices.csv) · [1,536 launches](../bench/cli-choices.json) · [Reproduce](../evaluation/cli/README.md#regular-expression-alternatives)
+
+A search for `TODO|FIXME|HACK` has no single word that every match must contain. The previous program ran the expression on each line. The new program keeps the next position of each word and skips lines before the earliest hit. Both versions found 1,368 matching lines. Median elapsed time fell from 327.16 ms to 34.53 ms. Blood took 38.70 ms.
+
+SlopLang finished before Blood in **359 of 360** measured pairs and before ripgrep in **360 of 360**. Across elapsed time, CPU time and peak RSS, simultaneous 95% intervals favored SlopLang in 36 of 36 comparisons with Blood and 36 of 36 with ripgrep. The laptop recorded CPU pressure, an increase in the CPU throttle counter, GPU throttling and I/O pressure.
+
+| Pattern | Matching lines | SlopLang ms | Blood ms | ripgrep ms | Previous ms | Ahead of Blood |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `TODO\|FIXME\|HACK` | 1,368 | 34.53 | 38.70 | 66.98 | 327.16 | 30/30 |
+| `panic!\|unreachable!\|unimplemented!\|todo!` | 2,590 | 37.03 | 42.77 | 67.10 | 328.41 | 30/30 |
+| `extern "(C\|system\|Rust)"` | 2,153 | 28.44 | 39.64 | 54.38 | 28.52 | 30/30 |
+| `\b(usize\|isize)\b` | 14,939 | 33.60 | 39.98 | 69.98 | 327.52 | 30/30 |
+| `\b(u\|i)(8\|16\|32\|64\|128)\b` | 78,859 | 64.28 | 76.99 | 143.27 | 331.28 | 30/30 |
+| `#\[(test\|bench\|ignore\|should_panic)\]` | 6,382 | 37.08 | 44.89 | 58.28 | 38.05 | 30/30 |
+| `pub (struct\|enum\|trait) [A-Z]\w+` | 3,743 | 36.97 | 43.66 | 57.68 | 36.83 | 30/30 |
+| `^[ \t]*(///\|//!) [A-Z]` | 62,896 | 41.80 | 92.46 | 83.45 | 322.37 | 30/30 |
+| `\b(Ok\|Err\|Some\|None)\(` | 21,184 | 39.30 | 44.57 | 67.08 | 181.12 | 29/30 |
+| `(use\|mod) [a-z_]+;` | 2,672 | 34.06 | 41.73 | 69.20 | 334.55 | 30/30 |
+| `\.(unwrap\|expect\|clone)\(` | 10,500 | 35.55 | 41.74 | 68.96 | 54.86 | 30/30 |
+| `https?://(github\.com\|doc\.rust-lang\.org\|crates\.io)/` | 4,515 | 30.77 | 37.01 | 68.95 | 30.75 | 30/30 |
+
+**What changed.** The [matcher](tasks.md#alternatives) follows alternatives through the compiled expression. A match of `(use|mod) [a-z_]+;` must contain either `use ` or `mod `. At a hit, the matcher checks for a nonempty run of lowercase letters or underscores ending at a semicolon. When a path has more complicated conditions, it uses the strings to skip impossible lines and runs the full expression on the rest. If a path can match without a literal or the planner runs out of space, ordinary matching remains available.
+
+**How to read the results.** The columns below count paired intervals entirely below one, overlapping one or entirely above one for the new lgrep divided by the comparator. The correction covers all 108 comparisons, including the previous build.
+
+| Comparator | Measure | Favors new lgrep | Inconclusive | Favors comparator |
+| --- | --- | ---: | ---: | ---: |
+| Blood | Elapsed time | 12 | 0 | 0 |
+| Blood | CPU time | 12 | 0 | 0 |
+| Blood | Peak RSS | 12 | 0 | 0 |
+| ripgrep | Elapsed time | 12 | 0 | 0 |
+| ripgrep | CPU time | 12 | 0 | 0 |
+| ripgrep | Peak RSS | 12 | 0 | 0 |
+| Previous | Elapsed time | 9 | 3 | 0 |
+| Previous | CPU time | 9 | 3 | 0 |
+| Previous | Peak RSS | 0 | 12 | 0 |
+
+Nine elapsed intervals favored the new lgrep over the previous version. Three controls already used a common literal. Calling conventions, public type names and repository links all had inconclusive timing intervals between versions. For the last two, the new median rose by 0.14 ms and 0.02 ms respectively. Peak RSS comparisons between the two builds were inconclusive for every pattern. The only measured pair that Blood won was a search for result and option constructors.
+
+**Cost and checks.** The executable grew from 78,671 to 84,799 bytes. The previous build reproduced the exact binary from the [recursive study](#recursive-search). All 1,536 outputs matched Python byte for byte, including filenames and order. [707 correctness checks](../tests/lgrep.py) passed on each of four builds. [Five Lean theorems](../proofs/ChoiceSearch.lean) describe when a set of strings covers every accepting path and how a delimiter bounds a class run. The implementation does not yet produce a proof for each plan.
+
+**Scope.** These local patterns ran on one logical CPU of a shared Linux x86-64 laptop. All four tools received the same ordered list of 3,725 warm source files with 2,118,903 lines. AArch64 used emulation for correctness only. These results do not measure directory discovery or the full [bgrep workload](https://blood-lang.org/bgrep). Unicode, cold storage and expressions with no useful literal or class filter remain open.
+
 ## Recursive search
 
 [Compare 16 commands](https://slop-lang.org/?compare=Blood&rows=recursive#compare) · [All 96 comparisons](blood-recursive.csv) · [1,536 launches](../bench/cli-recursive.json) · [Reproduce](../evaluation/cli/README.md#recursive-search)
@@ -116,7 +161,7 @@ Elapsed medians in milliseconds on 3,725 warm source files. The final column cou
 
 **Cost.** The same compiler and flags built both versions. The previous executable exactly matched the hash in the earlier regex study. The new executable grew from 38,126 to 39,530 bytes. The new build finished first in 240 of 240 paired trials against the old one and all 16 adjusted timing intervals favored it. All eight peak RSS comparisons with the earlier build were inconclusive.
 
-**Checks and limits.** Python independently selected every line, including the filename and output order, for all four executables. [Five Lean lemmas](../proofs/ByteRun.lean) model the bitmap and skip rules. [11,521 checks per build](../tests/find_skip.mjs) exercise the byte scanner. The complete [search suite](../tests/lgrep.py) passed 306 checks per build. Only Linux x86-64 was timed. AArch64 used emulation. These local patterns extend the [bgrep comparison](https://blood-lang.org/bgrep) with one logical CPU, explicit paths and byte semantics. Patterns without any required run or literal, Unicode, cold files and full Git filtering remain open.
+**Checks and limits.** Python independently selected every line, including the filename and output order, for all four executables. [Five Lean lemmas](../proofs/ByteRun.lean) model the bitmap and skip rules. [11,521 checks per build](../tests/find_skip.mjs) exercise the byte scanner. The complete [search suite](../tests/lgrep.py) passed 306 checks per build. Only Linux x86-64 was timed. AArch64 used emulation. These local patterns extend the [bgrep comparison](https://blood-lang.org/bgrep) with one logical CPU, explicit paths and byte semantics. The [alternatives study](#regular-expression-alternatives) covers paths with different literals. Patterns without a useful filter, Unicode, cold files and full Git filtering remain open.
 
 ## Eight regular expression searches
 
@@ -488,7 +533,7 @@ The [pinned repository](https://github.com/anomalyco/blood/tree/5a34411bb54248d8
 
 | Tool and version tested | Public design | Coverage still missing here |
 | --- | --- | --- |
-| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode, combined backreferences and lookaround, expressions with no required literal or byte run, full Git filtering, native decompression, cold files and real traces. SlopLang uses a separate zstd process. |
+| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode, combined backreferences and lookaround, expressions with no useful filter, full Git filtering, native decompression, cold files and real traces. SlopLang uses a separate zstd process. |
 | [bfd 0.1.2](https://blood-lang.org/bfd) | Workers can take directory work from other workers. Complete path output and literal patterns have dedicated paths. | The full option matrix, skewed real trees, expensive output destinations and cold storage. |
 | [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Per-directory attribution of shared files, the published large trees, cold storage, changing inputs and cross-platform totals. |
 | [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Local tests cover the five published commands plus sorting, replacements and reductions. Compare grouping, updates, larger arrays, number formatting and error behavior next. |

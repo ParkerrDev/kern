@@ -33,7 +33,7 @@ vm.runInNewContext(files.map(name => fs.readFileSync("docs/" + name + ".js", "ut
 });
 
 const studies = {
-  recursive: /Recursive search with/, lookaround: /Lookaround pattern/, backrefs: /Repeated text/, runs: /without fixed text/, regex: /3,725/, scale: /395,600/, space: /Two local trees/,
+  choices: /Regex alternatives/, recursive: /Recursive search with/, lookaround: /Lookaround pattern/, backrefs: /Repeated text/, runs: /without fixed text/, regex: /3,725/, scale: /395,600/, space: /Two local trees/,
   awk: /18 bawk/, objects: /Five published bjq/, queries: /12 queries/,
 };
 const benchmarks = Object.fromEntries(Object.keys(studies).map(group =>
@@ -49,14 +49,14 @@ for (const key of choices) {
   const query = parts.join("-");
   const study = benchmarks[group];
   const names = ["SlopLang", "Blood"];
-  if (group === "objects" || group === "runs") names.push("Previous");
+  if (group === "objects" || group === "runs" || group === "choices") names.push("Previous");
   assert.equal(rows.length, names.length);
   for (const [i, side] of names.entries()) {
     const value = rows[i].querySelector("strong span").textContent;
     assert.equal(value, study.medians[query][side].wall.toFixed(2), key);
   }
   assert.match(get("sprint-tally").textContent, studies[group]);
-  if (group === "backrefs" || group === "lookaround" || group === "recursive") {
+  if (group === "backrefs" || group === "lookaround" || group === "recursive" || group === "choices") {
     assert.ok(get("sprint-tally").textContent.includes(study.commands[query].Blood.at(-1)));
   }
   assert.match(get("sprint-note").textContent, ["space", "scale"].includes(group) && query.endsWith("2") ?

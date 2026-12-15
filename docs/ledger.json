@@ -30754,6 +30754,10 @@
           "bloodArchitecture",
           "bloodJoint",
           "bloodJointTable",
+          "bloodChoices",
+          "bloodChoicesTable",
+          "bloodChoicesRunner",
+          "bloodChoicesProof",
           "bloodRecursive",
           "bloodRecursiveTable",
           "bloodRecursiveRunner",
@@ -35305,7 +35309,27 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "457e390e9a0af49be0fabb1e9b0b73285d160e4f206a895e80e189ec262c2777"
+      "sha256": "1c272fb9168afddf41ed318d6fe9d871c6bb60afbd8e44cb526d7004542091ab"
+    },
+    "bloodChoices": {
+      "label": "Twelve searches with alternatives and 1,536 launches",
+      "path": "bench/cli-choices.json",
+      "sha256": "9bee32f822881e1c1599537dee2dd745b07f9821cc1dad20346940dd95352f2f"
+    },
+    "bloodChoicesTable": {
+      "label": "Alternatives against bgrep, ripgrep and the previous lgrep",
+      "path": "docs/blood-choices.csv",
+      "sha256": "eaed720eb1d1e3272e7e53701b74ba267a9fb7edf53ecbcf77f6355aa7e41e06"
+    },
+    "bloodChoicesRunner": {
+      "label": "Alternation patterns and commands",
+      "path": "evaluation/cli/choices.py",
+      "sha256": "8021e072ffd67f671a0a31367d0b444f32639231f5dcdfae7d3bd7656c852f1c"
+    },
+    "bloodChoicesProof": {
+      "label": "Necessary literals on accepting paths",
+      "path": "proofs/ChoiceSearch.lean",
+      "sha256": "ca28a5ced826ef38b3bf283b9376259ed1508e01b0fe61cc2ffe3f0b1672affb"
     },
     "bloodRecursive": {
       "label": "Sixteen recursive commands and 1,536 launches",
@@ -35445,7 +35469,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "e58ab34a00cac5a8e3f670948645fea8b5742dffe862d6fb75019d67ffc128ec"
+      "sha256": "768fccc029ddd2970afe5428907bbf5ca10caccccedb8a2e7176f293dd308663"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",

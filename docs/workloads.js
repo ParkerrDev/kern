@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -257,6 +257,7 @@ const workloadGroups = (() => {
       }
       notes.push("Word pairs use three runs per implementation.");
     }
+    const choices = name === "Blood" && bloodRows.value === "choices";
     const recursive = name === "Blood" && bloodRows.value === "recursive";
     const lookaround = name === "Blood" && bloodRows.value === "lookaround";
     const backrefs = name === "Blood" && bloodRows.value === "backrefs";
@@ -286,18 +287,33 @@ const workloadGroups = (() => {
     const queries = name === "Blood" && bloodRows.value === "queries";
     const fields = name === "Blood" && bloodRows.value === "fields";
     const focus = name === "Blood" && bloodRows.value === "focus";
-    const joint = name === "Blood" && !search && !followups && !original && !focus && !fields && !queries && !objects && !awk && !space && !scale && !regex && !byteRuns && !backrefs && !lookaround && !recursive;
-    const study = recursive ? slopData.bloodRecursive :
+    const joint = name === "Blood" && !search && !followups && !original && !focus && !fields && !queries && !objects && !awk && !space && !scale && !regex && !byteRuns && !backrefs && !lookaround && !recursive && !choices;
+    const study = choices ? slopData.bloodChoices :
+      recursive ? slopData.bloodRecursive :
       lookaround ? slopData.bloodLookaround :
       backrefs ? slopData.bloodBackrefs : byteRuns ? slopData.bloodRuns : regex ? slopData.bloodRegex : scale ? slopData.bloodScale : space ? slopData.bloodSpace : awk ? slopData.bloodAwk : objects ? slopData.bloodObjects :
       queries ? slopData.bloodQueries : fields ? slopData.bloodFields : focus ? slopData.bloodTail : joint ? slopData.bloodJoint : null;
-    const bloodFile = recursive ? "blood-recursive.csv" :
+    const bloodFile = choices ? "blood-choices.csv" :
+      recursive ? "blood-recursive.csv" :
       lookaround ? "blood-lookaround.csv" :
       backrefs ? "blood-backrefs.csv" : byteRuns ? "blood-runs.csv" : regex ? "blood-regex.csv" : scale ? "blood-scale.csv" : space ? "blood-space.csv" : awk ? "blood-awk.csv" : objects ? "blood-objects.csv" :
       queries ? "blood-queries.csv" : fields ? "blood-fields.csv" : search ? "blood-search.csv" : followups ? "blood-followups.csv" :
       original ? "blood.csv" : focus ? "blood-tail.csv" : "blood-joint.csv";
     $("blood-csv").href = bloodFile;
-    const rows = recursive ? [
+    const rows = choices ? [
+      ["todos", "TODO, FIXME or HACK"],
+      ["errors", "Panic and placeholder macros"],
+      ["abi", "External calling conventions"],
+      ["bounds", "Pointer-sized integers"],
+      ["types", "Fixed-width integers"],
+      ["test", "Test attributes"],
+      ["fields", "Public type definitions"],
+      ["docs", "Documentation comments"],
+      ["results", "Result and option constructors"],
+      ["imports", "Simple imports and modules"],
+      ["suffix", "Method calls"],
+      ["links", "Repository and library links"]
+    ] : recursive ? [
       ["files", "List visible files"],
       ["hidden", "List all files"],
       ["lit", "Lines containing TODO"],
@@ -494,6 +510,9 @@ const workloadGroups = (() => {
         if (rows.some(([key]) => uncertain.includes(key))) notes.push("† The paired result is inconclusive.");
         if (focus) notes.push("These three searches had uncertain elapsed times in the 24-command study. " +
           "This separate replay used 60 rounds and a newer compiler. The CSV includes the previous walker built with that compiler.");
+        else if (choices) notes.push("Each expression contains alternatives. All four programs matched Python on 3,725 files. " +
+          "One CPU, 30 rounds on a shared Linux laptop. The CSV includes each pattern, the previous lgrep " +
+          "built with the same compiler and results for ripgrep.");
         else if (recursive) notes.push("Every tool started with one directory. The source tree holds 3,725 files. " +
           "The project adds nine files, ignore rules, links and a pipe. Python checked the complete ordered output. " +
           "One CPU, 30 rounds on a shared Linux laptop. The CSV includes arguments, output counts and ripgrep results.");

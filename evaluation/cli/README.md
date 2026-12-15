@@ -37,6 +37,22 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## Regular expression alternatives
+
+Follow the [byte regex prerequisites](#byte-regular-expressions) for the pinned source files, tool versions and permissions. Pick two available logical CPUs and a fresh output location. The runner pins the programs to the first CPU and runs the supervisor on the second.
+
+```sh
+mkdir -p build/choices/frozen
+git archive 2e2722e4a482abdafd43afe102f46e0ae761fc12 Makefile src native utilities/lgrep.kn | tar xf - -C build/choices/frozen
+git show 42e563951013ac94e58e6c6fb13900cd22bc262f:utilities/lgrep.kn >build/choices/frozen/previous.kn
+make -s -j1 -C build/choices/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/choices/run.host.json -- \
+  python3 -B -m evaluation.cli.choices --frozen build/choices/frozen build/choices/run.json
+python3 -B -m evaluation.observe report build/choices/run.host.json
+```
+
+Both lgrep programs use the same compiler and flags. The [twelve local patterns](choices.py) include unions of literals, boundaries, anchors, character classes and controls that can already use a common literal. Blood and ripgrep use their default byte regex engines with Unicode disabled. Every command receives all 3,725 paths in the same order. The [reference](regex.py) uses Python byte expressions and checks the count and SHA-256 of the complete ordered output. Two warmups and 30 measured blocks of 48 commands yield [1,536 launches](../../bench/cli-choices.json). The [CSV](../../docs/blood-choices.csv) includes patterns, line counts, medians, ratios and 108 simultaneous intervals. The [previous build](../../bench/cli-recursive.json) is a separate control.
+
 ## Recursive search
 
 Use the [byte regex prerequisites](#byte-regular-expressions) with the same pinned tree and Linux tools. The [runner](recursive.py) verifies the tree, then passes a single directory to each tool. It requires a filesystem supporting symlinks and FIFOs. Pick two available logical CPUs and a new output location.

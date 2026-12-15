@@ -20,12 +20,12 @@
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
-  <script defer src="sprint.js?v=34bf79bc65c0"></script>
+  <script defer src="sprint.js?v=5c79f9f3dd87"></script>
   <link rel="stylesheet" href="sprint.css?v=c384d2ff9e96">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=38293d6622a6"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
-  <script defer src="workloads.js?v=4511ec3aec6a"></script>
+  <script defer src="workloads.js?v=139c9542e018"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
   <script defer src="picker.js?v=a04380f55700"></script>
@@ -244,6 +244,7 @@ Input     Expected
                 <select id="blood-rows">
                   <option value="summary">One per tool</option>
                   <option value="all">24 commands across five tools</option>
+                  <option value="choices">12 searches with alternatives</option>
                   <option value="recursive">16 recursive commands</option>
                   <option value="lookaround">12 lookaround searches</option>
                   <option value="backrefs">8 searches for repeated text</option>
@@ -568,6 +569,20 @@ Input     Expected
                 <option value="focus-jpg">Find JPEG files</option>
                 <option value="focus-links">Find symbolic links</option>
                 <option value="focus-suffix">Find numbered Rust files</option>
+              </optgroup>
+              <optgroup label="Regex alternatives vs bgrep">
+                <option value="choices-todos">TODO, FIXME or HACK</option>
+                <option value="choices-errors">Panic and placeholder macros</option>
+                <option value="choices-abi">External calling conventions</option>
+                <option value="choices-bounds">Pointer-sized integers</option>
+                <option value="choices-types">Fixed-width integers</option>
+                <option value="choices-test">Test attributes</option>
+                <option value="choices-fields">Public type definitions</option>
+                <option value="choices-docs">Documentation comments</option>
+                <option value="choices-results">Result and option constructors</option>
+                <option value="choices-imports">Simple imports and modules</option>
+                <option value="choices-suffix">Method calls</option>
+                <option value="choices-links">Repository and library links</option>
               </optgroup>
               <optgroup label="Recursive search vs bgrep">
                 <option value="recursive-files">List visible files</option>

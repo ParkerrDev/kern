@@ -695,7 +695,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "all", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -925,7 +925,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(scores, study["medians"])
         self.assertEqual(list(scores), list(runner.JOBS))
         samples = study["samples"]
-        self.assertEqual(sum(len(row) for block in samples for row in block.values()), 32 * 3 * len(counts))
+        self.assertEqual(sum(len(row) for block in samples for row in block.values()), 32 * len(runner.NAMES) * len(counts))
         tree = study["inputs"]["tree"]
         self.assertEqual((tree["files"], tree["size"], tree["rows"]), (3725, 73000241, 2118903))
         self.assertEqual([study["fixture"][key]["count"] for key in scores], counts)
@@ -938,14 +938,22 @@ class Pilot(unittest.TestCase):
                         self.assertEqual(group[name][1], "-r")
                     else:
                         self.assertEqual(group[name][3:5], ["--sort", "path"])
+                elif group_name == "choices":
+                    self.assertEqual(group[name][-1], runner.JOBS[key][1])
+                    self.assertIn("-j1", group[name])
+                    if name in ("SlopLang", "Previous"):
+                        self.assertEqual(group[name][1], "-E")
+                        self.assertEqual(group[name][1:], group["SlopLang"][1:])
+                    else:
+                        self.assertEqual(group[name][3:5], ["--sort", "path"])
                 else:
                     self.assertEqual(group[name][1], "-P")
                     self.assertEqual(group[name][-1], runner.JOBS[key][1])
-                if name != "SlopLang":
+                if name in ("Blood", "ripgrep"):
                     self.assertIn("--no-unicode", group[name])
         intervals = listing.intervals(study, tuple(runner.JOBS), runner.NAMES)
         self.assertEqual(intervals, study["intervals"])
-        self.assertEqual(intervals["family_size"], 6 * len(counts))
+        self.assertEqual(intervals["family_size"], 3 * (len(runner.NAMES) - 1) * len(counts))
         for peer, faster, lower in zip(runner.NAMES[1:], wins, clear, strict=True):
             self.assertEqual(sum(row["SlopLang"][0] < row[peer][0]
                                  for block in samples[study["warmup"]:] for row in block.values()), faster)
@@ -956,7 +964,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(summary, public[data_key])
         self.assertEqual(sheet, Path(f"docs/blood-{group_name}.csv").read_text())
         rows = list(csv.DictReader(sheet.splitlines()))
-        self.assertEqual(len(rows), 6 * len(counts))
+        self.assertEqual(len(rows), 3 * (len(runner.NAMES) - 1) * len(counts))
         for row in rows:
             key = row["workload"]
             if group_name == "recursive":
@@ -978,6 +986,25 @@ class Pilot(unittest.TestCase):
                     *({key: {}} for key in runner.PINS)):
             with self.assertRaises(ValueError):
                 runner.checked({**study, **bad})
+
+    def test_blood_choices_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import choices, paired, recursive
+        self.check_search_replay(choices, "choices", "bloodChoices",
+                                 [1368, 2590, 2153, 14939, 78859, 6382, 3743, 62896, 21184, 2672, 10500, 4515],
+                                 [359, 360, 313], [36, 36, 18])
+        study = json.loads(choices.ARCHIVE.read_bytes())
+        previous = json.loads(recursive.ARCHIVE.read_bytes())
+        self.assertEqual(study["binaries"]["previous"], previous["binaries"]["lgrep"])
+        self.assertEqual(study["sources"]["previous"], previous["sources"]["lgrep"])
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root)/"t").write_bytes(b"FIXME TODO\n# HACK\nabc_u8 i16 u80\nmod abc;\n \t//! Hello")
+            _, expected = choices.study.inputs(Path(root), ["t"])
+            paired.verify(b"t:FIXME TODO\nt:# HACK\n", "todos", expected["todos"])
+            paired.verify(b"t:abc_u8 i16 u80\n", "types", expected["types"])
+            paired.verify(b"t:mod abc;\n", "imports", expected["imports"])
+            paired.verify(b"t: \t//! Hello\n", "docs", expected["docs"])
 
     def test_blood_recursive_replay(self):
         sys.path.insert(0, ".")
