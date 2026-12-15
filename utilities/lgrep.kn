@@ -371,10 +371,17 @@ task {
   # Larger Unicode sets use the same slots as a min-heap.
   words upcoming[4096];
   var uLive;
-  # The head of each bucket is id+1, or zero for an empty bucket.
-  # A nonzero link marks an indexed pattern and stores old head+1.
-  words uHeads[8192];
-  words uLinks[4096];
+  # Positive heads and links store a one-based seed slot. Minus one
+  # marks a prefix without a suffix. Zero permits a two-byte step.
+  words uHeads[65536];
+  words uOwner[65536];
+  words uChain[65536];
+  # A positive choice is a one-based ASCII anchor, a negative choice
+  # selects a pair of UTF-8 characters. Zero keeps a separate cursor.
+  words uPick[4096];
+  words uCheck[4096];
+  words uTest[4096];
+  var uShift;
   var uIndexed;
   var uScanning;
   var uPending;
@@ -2233,7 +2240,7 @@ task {
   proc uPrepare() {
     if folding==0 || regex!=0 || enumerate!=0 { fail("lgrep: --unicode requires -i with fixed strings"); }
     uLoad();
-    if total>0 && invert==0 { blocks=1; }
+    if total>0 { blocks=1; }
     var id=0;
     while id<total {
       let base=starts[id];
@@ -2593,26 +2600,85 @@ task {
     return 1;
   }
 
-  # Choose each pattern's least common run of three single-byte
-  # classes. Add a penalty for keys already assigned to earlier
-  # patterns, so common prefixes do not crowd one chain. A hash
-  # collision affects the choice only. Zero means no legal triple.
-  proc uSpread(id) {
+  # Pair adjacent two-byte classes only when all spellings have
+  # that width. At most two spellings on each side give four seeds.
+  proc uDouble(key) {
+    if key<128 || key>=2048 { return 0; }
+    let other=uNext[key];
+    if other==0 { return 1; }
+    if other>=128 && other<2048 && uNext[other]==0 { return 2; }
+    return 0;
+  }
+
+  proc uTwin(id) {
     let base=starts[id];
-    # Up to 2048 samples and 4096 penalties of 16. The three
-    # byte weights total at most 6147, so only break ties.
+    var slot=0;
+    var j=1;
     var best=1000000000;
+    var at=0;
+    while j<ready[id] {
+      let a=shr(fallback[base+j-1],24);
+      let b=shr(fallback[base+j],24);
+      if uDouble(a)!=0 && uDouble(b)!=0 {
+        let h=bit(a*131+b,4095);
+        let score=4096*uTrip[h]+uFreq[bit(a,63)+128]+uFreq[bit(b,63)+128];
+        if score<=best { best=score; at=j; slot=h; }
+      }
+      j=uStep(id,j);
+    }
+    if at==0 { return 0; }
+    uTrip[slot]=uTrip[slot]+1;
+    return 0-at;
+  }
+
+  proc uEncodeTwin(id) {
+    let base=starts[id];
+    let at=0-uPick[id];
+    uAnchor[id]=at-1;
+    var a=shr(fallback[base+at-1],24);
+    while a!=0 {
+      var b=shr(fallback[base+at],24);
+      while b!=0 {
+        uSpell(a);
+        uWidth[uSeeds-1]=4;
+        uBytes[4*uSeeds-2]=192+b/64;
+        uBytes[4*uSeeds-1]=128+bit(b,63);
+        b=uNext[b];
+      }
+      a=uNext[a];
+    }
+    return 0;
+  }
+
+  # Spread filters across the sample. Favor a later position when
+  # scores are close so common prefixes attract fewer candidates.
+  proc uSpread(id,extra) {
+    let base=starts[id];
+    # At most 2048 samples and two passes of 4096 penalties of 16.
+    var best=3000000000;
     var at=0;
     var bucket=0;
     var i=2;
-    while i<ready[id] {
+    while i+extra<ready[id] {
       let a=shr(fallback[base+i-2],24);
       let b=shr(fallback[base+i-1],24);
       let c=shr(fallback[base+i],24);
       if uAscii(a)!=0 && uAscii(b)!=0 && uAscii(c)!=0 {
-        let slot=uBucket(a,b,c);
-        let score=8192*uTrip[slot]+uWeight(a)+uWeight(b)+uWeight(c);
-        if score<best { best=score; at=i-1; bucket=slot; }
+        var key=uBucket(a,b,c);
+        var cost=uWeight(a)+uWeight(b)+uWeight(c);
+        var usable=1;
+        if extra!=0 {
+          let z=shr(fallback[base+i+1],24);
+          if uAscii(z)==0 { usable=0; }
+          else {
+            key=uBucket(b,c,z);
+            cost=cost+uWeight(z);
+            if ready[id]-i<64 { cost=cost+256*(ready[id]-i); }
+            else { cost=cost+16384; }
+          }
+        }
+        let score=16384*uTrip[key]+cost;
+        if usable!=0 && score<best { best=score; at=i-1; bucket=key; }
       }
       i=uStep(id,i);
     }
@@ -2620,50 +2686,99 @@ task {
     return at;
   }
 
-  # The low three bytes of a little-endian load use mask 0xdfdfdf.
-  # Case variants have the same key. Other collisions only cost work.
-  # The product fits in 53 bits. Scan the same expression in uBatch.
+  proc uSelect(extra) {
+    uIndexed=0;
+    uShift=extra;
+    var id=0;
+    while id<total {
+      uPick[id]=uSpread(id,extra);
+      if uPick[id]==0 && extra!=0 { uPick[id]=uTwin(id); }
+      if uPick[id]!=0 { uIndexed=uIndexed+1; }
+      id=id+1;
+    }
+    return 0;
+  }
+
+  # Only cross columns known to occupy one byte in every spelling.
+  proc uExtended(id) {
+    let at=uPick[id]-1;
+    let base=starts[id];
+    uBytes[4*uSeeds+3]=shr(fallback[base+at+3],24);
+    var forward=4;
+    while forward<64 && at+forward<ready[id] && uAscii(shr(fallback[base+at+forward],24))!=0 {
+      forward=forward+1;
+    }
+    if forward>4 { uCheck[id]=forward-1; }
+    else {
+      var back=0;
+      while back<at && back<64 && uAscii(shr(fallback[base+at-1-back],24))!=0 { back=back+1; }
+      uCheck[id]=0-back;
+    }
+    uTest[id]=shr(fallback[base+at+uCheck[id]],24);
+    return 0;
+  }
+
+  # The bucket key ignores ASCII case. In four-byte mode, mark the
+  # leading triple and chain every spelling by the trailing triple.
+  # A prefix marker must never replace an existing suffix chain.
   proc uIndex() {
     var id=0;
     while id<total {
-      if uLinks[id]!=0 {
-        let tag=bit(load32(uBytes,4*uFirst[id]),14671839);
-        let key=bit(shr(tag*506952113,19),8191);
-        uLinks[id]=uHeads[key]+1;
-        uHeads[key]=id+1;
+      if uPick[id]!=0 {
+        var slot=uFirst[id];
+        while slot<uFirst[id+1] {
+          var word=load32(uBytes,4*slot);
+          if uShift!=0 {
+            let head=bit(shr(bit(word,14671839)*506952113,19),65535);
+            if uHeads[head]==0 { uHeads[head]=0-1; }
+            word=shr(word,8);
+          }
+          let key=bit(shr(bit(word,14671839)*506952113,19),65535);
+          uOwner[slot]=id;
+          uChain[slot]=uHeads[key];
+          uHeads[key]=slot+1;
+          slot=slot+1;
+        }
       }
       id=id+1;
     }
     return 0;
   }
 
-  # Every block ends in LF. A triple cannot include that byte, so
-  # even the last possible start has four bytes available. Examine
-  # all collisions and compare the actual folded keys before uExact.
-  # A negative result requests the individual cursors for this block.
+  # The probed triple ends before LF, so the fourth load byte fits.
+  # A vacant bucket rules out a suffix here and, in four-byte mode,
+  # a prefix one position later. All other buckets advance by one.
   proc uBatch(limit) {
     let stop=limit-3;
-    var pos=origin;
+    let shift=uShift;
+    let jump=shift+1;
+    var at=origin+shift;
     var fuel=uFuel;
-    while pos<stop {
-      var link=uHeads[bit(shr(bit(load32(record,pos),14671839)*506952113,19),8191)];
-      while link!=0 {
-        if fuel==0 { return -1; }
-        fuel=fuel-1;
-        let id=link-1;
-        let off=4*uFirst[id];
-        if codes[record[pos]]==uBytes[off] && codes[record[pos+1]]==uBytes[off+1] &&
-           codes[record[pos+2]]==uBytes[off+2] {
-          if fuel<ready[id] { return -1; }
-          fuel=fuel-ready[id];
-          if uExact(id,pos,limit)!=0 {
-            uFuel=fuel;
-            return pos;
+    while at<stop {
+      var link=uHeads[bit(shr(bit(load32(record,at),14671839)*506952113,19),65535)];
+      if link==0 { at=at+jump; }
+      else {
+        let pos=at-shift;
+        while link>0 {
+          if fuel==0 { return -1; }
+          fuel=fuel-1;
+          let id=uOwner[link-1];
+          let off=4*(link-1);
+          let guard=pos+uCheck[id];
+          if (uCheck[id]==0 || (guard>=origin && guard<limit && codes[record[guard]]==uTest[id])) &&
+             codes[record[pos]]==uBytes[off] && codes[record[pos+1]]==uBytes[off+1] &&
+             codes[record[pos+2]]==uBytes[off+2] && (shift==0 || codes[record[at+2]]==uBytes[off+3]) {
+            if fuel<ready[id] { return -1; }
+            fuel=fuel-ready[id];
+            if uExact(id,pos,limit)!=0 {
+              uFuel=fuel;
+              return pos;
+            }
           }
+          link=uChain[link-1];
         }
-        link=uLinks[id]-1;
+        at=at+1;
       }
-      pos=pos+1;
     }
     return limit;
   }
@@ -2690,25 +2805,28 @@ task {
         let at=pos*stride;
         let h=uBucket(codes[record[at-2]],codes[record[at-1]],codes[record[at]]);
         uTrip[h]=uTrip[h]+1;
+        if total>=40 && at+1<limit {
+          let key=uBucket(codes[record[at-1]],codes[record[at]],codes[record[at+1]]);
+          uTrip[key]=uTrip[key]+1;
+        }
         pos=pos+1;
       }
     }
-    # Reuse the links for one-based positions during planning.
     if total>=40 {
-      id=0;
-      while id<total {
-        uLinks[id]=uSpread(id);
-        if uLinks[id]!=0 { uIndexed=uIndexed+1; }
-        id=id+1;
-      }
+      uSelect(1);
+      if uIndexed<40 { uSelect(0); }
     }
     id=0;
     while id<total {
-      if uIndexed>=40 && uLinks[id]!=0 {
-        uPlan(id,uLinks[id]-1);
-      } else {
-        uLinks[id]=0;
+      if uIndexed<40 || uPick[id]==0 {
+        uPick[id]=0;
         uChoose(id);
+      } else {
+        if uPick[id]<0 { uEncodeTwin(id); }
+        else {
+          if uShift!=0 { uExtended(id); }
+          uPlan(id,uPick[id]-1);
+        }
       }
       uFirst[id+1]=uSeeds;
       # A fixed-width prefix lets verification move back in one step.
@@ -2747,8 +2865,12 @@ task {
   proc uEnqueue(limit,indexed) {
     var id=0;
     while id<total {
-      if (uLinks[id]==0 && indexed==0) || (uLinks[id]!=0 && indexed!=0) {
-        if indexed!=0 { uBudget[id]=limit; }
+      if (uPick[id]==0 && indexed==0) || (uPick[id]!=0 && indexed!=0) {
+        if indexed!=0 {
+          uBudget[id]=limit;
+          var slot=uFirst[id];
+          while slot<uFirst[id+1] { uLater[slot]=0; slot=slot+1; }
+        }
         let hit=uBlock(id,limit);
         if hit!=limit {
           let key=hit*4096+id;
@@ -2778,8 +2900,8 @@ task {
     if uScanning!=0 && (origin==0 || uPending<origin) {
       uPending=uBatch(limit);
       if uPending<0 {
-        # Resume at the first unreported row. Indexed triples have
-        # one seed each, so no spelling cursors need to be restored.
+        # Resume at the first unreported row. Reset any cached
+        # spelling cursors left over from an earlier block.
         uScanning=0;
         uPending=limit;
         uEnqueue(limit,1);
@@ -3136,10 +3258,38 @@ task {
     return best;
   }
 
+  # A verified hit excludes its whole record. Emit the complete
+  # records before it and resume at the next row boundary. A miss
+  # leaves all remaining complete records selected.
+  proc uInverse(limit) {
+    while origin<limit {
+      let hit=uEarliest(limit);
+      var cut=limit;
+      if hit!=limit {
+        let prior=rfindbyte(record,origin,hit-origin,10);
+        cut=origin;
+        if prior!=hit { cut=prior+1; }
+      }
+      while origin<cut {
+        let end=findbyte(record,origin,cut-origin,10);
+        size=end-origin;
+        if numbering!=0 { ordinal=ordinal+1; }
+        matched();
+        if quiet!=0 || listing!=0 { return 0; }
+        origin=end+1;
+      }
+      if hit==limit { return 0; }
+      if numbering!=0 { ordinal=ordinal+1; }
+      origin=findbyte(record,hit,limit-hit,10)+1;
+    }
+    return 0;
+  }
+
   # Only complete records enter this path. Patterns cannot contain LF,
   # so every occurrence belongs to exactly one row. Skip whole runs of
   # misses. Count skipped delimiters only for numbered record output.
   proc search_block(limit) {
+    if unicode!=0 && invert!=0 { return uInverse(limit); }
     while origin<limit {
       let hit=earliest(limit);
       if numbering!=0 { ordinal=ordinal+countbyte(record,origin,hit-origin,10); }

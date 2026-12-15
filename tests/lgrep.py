@@ -328,15 +328,15 @@ def unicode_search(root):
     yield Case("unicode-heap-workers", (*args, "-j2", "-c", "-f", "wide-mix",
                "wide-0", "wide-1", "wide-2", "wide-3"),
                stdout=b"wide-0:2\nwide-1:2\nwide-2:2\nwide-3:2\n")
-    # Two distinct case-insensitive trigrams share bucket 5533.
+    # Two distinct case-insensitive trigrams share bucket 18163.
     # Put each at the head and at the end of its collision chain.
     for i, count in enumerate((39, 40, 41, 96)):
-        words = ["abi", "bae"] + [f"{n:03d}" for n in range(count-2)]
+        words = ["ax!", "a0n"] + [f"{n:03d}" for n in range(count-2)]
         if i%2:
             words.reverse()
         put(root, f"trigrams-{count}".encode(), ("\n".join(words)+"\nſ\nσ\n").encode())
-        body = b"ABi\n\xffBAE\na\xffbi\n" + "ſ abI ς\n".encode() + b"z"*300+b"\n000\naBI\n"
-        answer = b"1:ABi\n2:\xffBAE\n" + "4:ſ abI ς\n".encode() + b"6:000\n7:aBI\n"
+        body = b"AX!\n\xffA0N\na\xffbi\n" + "ſ ax! ς\n".encode() + b"z"*300+b"\n000\naX!\n"
+        answer = b"1:AX!\n2:\xffA0N\n" + "4:ſ ax! ς\n".encode() + b"6:000\n7:aX!\n"
         yield Case(f"unicode-index-{count}", (*args, "-n", "-f", f"trigrams-{count}"), body, answer)
     # Long shared prefixes, different variable-width spellings and
     # almost identical suffixes. Only the complete pattern may match.
@@ -369,6 +369,45 @@ def unicode_search(root):
     yield Case("unicode-index-workers", (*opts, "-j2", "-c",
                "indexed-0", "indexed-1", "indexed-2", "indexed-3"),
                stdout=b"indexed-0:1\nindexed-1:1\nindexed-2:1\nindexed-3:1\n")
+    # The suffix bcd is also a prefix. ax! and a0n collide in bucket
+    # 18163. The leading byte can be at either parity or the last start.
+    group = ["abcd", "bcde", "pax!", "pa0n", "АБ", "אל", "K", "qq", "abcde!"]
+    group += [str(n) for n in range(1000, 1040)]
+    samples = [b"z"*307, b"ABCD", b"xbCDE", b"ax!", b"pAX!", b"pa0N", b"pa0m", b"",
+               b"\xffxAbCd", b"bcdf", b"abc", b"bcd", "אלא".encode(), "xK".encode(),
+               *[(x+y).encode() for x, y in product("Аа", "Бб")], b"\0ab", b"1000", b"1040",
+               b"end", b"ABCd"]
+    for order, patterns in enumerate((group, group[::-1])):
+        # Generators build their files before running cases. Use a
+        # distinct file for each insertion order.
+        name = f"steps-{order}"
+        put(root, name.encode(), ("\n".join(patterns)+"\n").encode())
+        keys = [p.translate(pairs) for p in patterns]
+        for flag in ("-n", "-vn", "-vc", "-vq", "-vl"):
+            chosen = [(i, row) for i, row in enumerate(samples, 1)
+                      if any(key in row.decode("utf8", "surrogateescape").translate(pairs)
+                             for key in keys) != ("v" in flag)]
+            answer = b"".join(str(i).encode()+b":"+row+b"\n" for i, row in chosen)
+            if flag == "-vc":
+                answer = f"{len(chosen)}\n".encode()
+            if flag in ("-vq", "-vl"):
+                answer = b"" if flag == "-vq" else b"(standard input)\n"
+            yield Case(f"unicode-shift-{order}{flag}", (*args, flag, "-f", name),
+                       b"\n".join(samples)+b"\n", answer)
+    # A final LF completes the shifted four-byte key. A second block
+    # can be smaller than a seed, even after a full read.
+    split = b"x"*65531+b"bcde\n\n"+b"x"*65534+b"\nPA0N\nlast"
+    yield Case("unicode-shift-end", (*args, "-n", "-f", "steps-0"), split,
+               b"1:"+b"x"*65531+b"bcde\n4:PA0N\n")
+    yield Case("unicode-shift-inverse", (*args, "-vn", "-f", "steps-1"), split,
+               b"2:\n3:"+b"x"*65534+b"\n5:last\n")
+    # Many masked false hits exhaust the table in consecutive blocks.
+    # Reset all four Cyrillic spelling cursors before each fallback.
+    put(root, b"repeated-index", ("@@@@\n"*64+"АБ\n").encode())
+    block = b"@"*4+b"\n"+b"`"*65525+b"\n"+ "аБ\n".encode()
+    yield Case("unicode-shift-fallback", (*args, "-c", "-f", "repeated-index"), block*3, b"6\n")
+    yield Case("unicode-shift-none", (*args, "-vc", "-f", "repeated-index"),
+               "аб\nАБ\n".encode()*100, b"0\n", status=1)
     # Shared plans must reset both levels of lookahead for each file.
     for i in range(4):
         put(root, f"set{i}".encode(), b"x\n"*(150+i)+["Kſ", "ſ", "Σ", "𐐀"][i].encode()+b"\n")

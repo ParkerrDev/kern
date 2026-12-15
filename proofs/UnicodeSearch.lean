@@ -356,7 +356,7 @@ theorem byte_split (lo hi mask : Nat) (octet : lo < 256) :
   simp only [show 2^8 = 256 by decide, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt octet] at lower
   exact (Nat.mod_add_div _ 256).symm.trans (by rw [upper, lower])
 
-def tripleKey (word : Nat) := (((word &&& 14671839) * 506952113) >>> 19) &&& 8191
+def tripleKey (word : Nat) := (((word &&& 14671839) * 506952113) >>> 19) &&& 65535
 
 /-- The fourth byte of either load is arbitrary. Every case variant
     of a three-byte key selects the same bucket as the pattern. -/
@@ -376,7 +376,7 @@ theorem triple_key (x y z a b c after pad : Nat)
       case_mask x a hx, case_mask y b hy, case_mask z c hz]
 
 theorem index_range (word : Nat) :
-    (word &&& 14671839) * 506952113 < 2^53 ∧ tripleKey word < 8192 := by
+    (word &&& 14671839) * 506952113 < 2^53 ∧ tripleKey word < 65536 := by
   exact ⟨Nat.lt_of_le_of_lt (Nat.mul_le_mul_right _ Nat.and_le_right) (by decide),
          Nat.lt_of_le_of_lt Nat.and_le_right (by decide)⟩
 
@@ -423,4 +423,49 @@ theorem index_debit (spent fuel limit width : Nat) (budget : spent + fuel = limi
     (paid : 1 + width ≤ fuel) :
     spent + (1 + width) + (fuel - (1 + width)) = limit := by
   rw [Nat.add_assoc, Nat.add_sub_of_le paid, budget]
+
+/-- The two spellings can be chosen independently. Every spelling
+    pair occurs, even if more than one pair hashes to the same slot. -/
+def pairs (x y : Codes) : List (Nat × Nat) :=
+  x.flatMap fun a => y.map fun b => (a,b)
+
+theorem pair_members (x y : Codes) (a b : Nat) :
+    (a,b) ∈ pairs x y ↔ a ∈ x ∧ b ∈ y := by
+  simp [pairs]
+
+theorem pair_slots (x y : Codes) (left : x.length ≤ 2) (right : y.length ≤ 2) :
+    (pairs x y).length ≤ 4 := by
+  have count : (pairs x y).length = x.length * y.length := by
+    clear left
+    induction x with
+    | nil => simp [pairs]
+    | cons a xs ih =>
+      change (y.map (fun b => (a,b)) ++ pairs xs y).length = _
+      rw [List.length_append, List.length_map, ih, List.length_cons, Nat.add_mul, Nat.one_mul, Nat.add_comm]
+  rw [count]
+  exact Nat.mul_le_mul left right
+
+/-- One probed triple at i+1 is the trailing key of a four-byte
+    match at i or the leading key of a match at i+1. An empty slot
+    excludes both. The marker on a leading key preserves this fact. -/
+theorem skip_two (occurs : Nat → Prop) (marked : Nat → Prop)
+    (lead : ∀ i, occurs i → marked i)
+    (trail : ∀ i, occurs i → marked (i+1))
+    (i : Nat) (empty : ¬ marked (i+1)) :
+    ¬ occurs i ∧ ¬ occurs (i+1) :=
+  ⟨fun h => empty (trail i h), fun h => empty (lead (i+1) h)⟩
+
+/-- Removing a matched row keeps all preceding misses in order.
+    The second equality also covers the tail after the final hit. -/
+theorem inverse_gap (hit : Nat → Bool) (before after : Codes) (row : Nat)
+    (miss : ∀ n ∈ before, hit n = false) (found : hit row = true) :
+    (before ++ row :: after).filter (fun n => !hit n) =
+      before ++ after.filter (fun n => !hit n) ∧
+    before.filter (fun n => !hit n) = before := by
+  have keep : before.filter (fun n => !hit n) = before := by
+    apply List.filter_eq_self.mpr
+    intro n mem
+    simp [miss n mem]
+  exact ⟨by simp [List.filter_append, keep, found], keep⟩
+
 end UnicodeSearch
