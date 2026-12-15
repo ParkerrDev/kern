@@ -479,6 +479,37 @@ theorem windowStop (pos stop mask stride : BitVec 32)
       last ≤ pos + mask + 1 := by
   bv_decide
 
+/- A mixed group expects the next group at its stopping position. Tag
+   one requests a short span and tag two requests a long span. Group
+   starts are at least 16 bytes apart. Advancing over a homogeneous
+   group or a long span makes either earlier tag obsolete. -/
+def windowTag (mark pos : Nat) : Nat :=
+  if mark = pos + 1 then 1 else if mark = pos + 2 then 2 else 0
+
+theorem windowTagStep (pos stop mark proposed tag : Nat)
+    (remaining : pos + 16 ≤ stop) (limit : stop < 2^31)
+    (current : mark ≤ pos + 2) (step : pos + 16 ≤ proposed)
+    (span : proposed ≤ pos + 8192) (kind : tag = 1 ∨ tag = 2) :
+    let next := min proposed stop
+    let saved := proposed + tag
+    pos + 2 < 2^32 ∧ saved < 2^32 ∧
+    windowTag 0 pos = 0 ∧ windowTag mark next = 0 ∧ mark ≤ next + 2 ∧
+    (next < stop → saved ≤ next + 2 ∧ windowTag saved next = tag) := by
+  dsimp only
+  have beyond : mark < min proposed stop := by omega
+  have fresh : windowTag 0 pos = 0 := by simp [windowTag]
+  have expired : windowTag mark (min proposed stop) = 0 := by
+    unfold windowTag
+    split
+    · omega
+    · split <;> omega
+  refine ⟨by omega, by omega, fresh, expired, by omega, ?_⟩
+  intro more
+  unfold windowTag
+  split
+  · omega
+  · split <;> omega
+
 /- The retry boundary is tested after a complete group. Continuing
    without hitting it must leave room for another group. -/
 theorem windowRetry (row count : Nat) (aligned : row % 4 = 0)

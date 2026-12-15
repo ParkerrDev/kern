@@ -1015,6 +1015,23 @@ function windowBatches() {
       assert.throws(()=>api.value(),WebAssembly.RuntimeError)
     }
 
+    // A final valid or rejected group must publish the byte cursor
+    // before the scalar tail, even if the group could skip the usual join.
+    for (const endRejected of [false,true]) {
+      const api = buildWindow(64,{guard:'>65535u',reject:-1})
+      const inputs = endRejected ? [1,2,3,4,-1,-1,-1,-1,5] : [1,2,3,4,5]
+      const n = inputs.length
+      const view = new Type(api.memory.buffer).fill(cast(-33))
+      view.set(inputs.map(cast))
+      const expected = view.slice()
+      expected.set((endRejected ? [1,3,6,10,-1,-1,-1,-1,15] : [1,3,6,10,15]).map(cast),split?n:0)
+      api[method](n)
+      assert.deepEqual(view,expected)
+      assert.equal(api.pos(),5n)
+      assert.equal(api.value(),15n)
+      for (let j=0;j<64;j++) assert.equal(api.at(BigInt(j)),BigInt(j<5?j+1:0))
+    }
+
     // Exercise both halves of every packed load. One valid reading
     // anywhere in the lookahead has to stop the run before that group.
     for (const reject of [-64,-1,0,1,63]) {

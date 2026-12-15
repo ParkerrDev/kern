@@ -1,0 +1,23 @@
+            unsigned stop;
+#if TRACK
+            // Four-word groups. The tag occupies the two low bits.
+            if (misses == i+1) {
+                stop = (i | 15u)+1;
+                misses = stop+2;
+            } else if (misses == i+2) {
+                stop = (i | 1023u)+1;
+            } else {
+                stop = i+4;
+                misses = stop+1;
+            }
+#else
+            if (++misses == 1) {
+                stop = i+4;
+            } else if (misses == 2) {
+                stop = (i | 15u)+1;
+            } else {
+                stop = (i | 1023u)+1;
+                misses = 0;
+            }
+#endif
+            if (stop > end) stop = end;

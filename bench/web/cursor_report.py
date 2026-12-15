@@ -114,6 +114,9 @@ def render(folder=ROOT,rebuilt=False,with_webkit=False):
 
 def tables(results,rows,summary,fields,tags,name):
     runs,builds,versions,optimized = results
+    # Each instance occupies each position once. Keep the spelling of archived tables.
+    labels = {8:"eight",14:"fourteen",16:"sixteen"}
+    probes,final = (len(tags[tag].NAMES) for tag in ("probes","first"))
     parts = [f"## Results across {len(rows)} cases",
              table(["Inputs","Slop against","Leads","Ties","Uncertain","Losses"],summary),
              table(["Width","Engine","Input",*fields,"Fastest peer at least once","Zero samples"],rows),
@@ -131,7 +134,8 @@ def tables(results,rows,summary,fields,tags,name):
                      d["conditions"]["samples"],", ".join(d["conditions"]["risks"]) or "None recorded"]
                     for s,group in runs.items() for tag,d in group.items()]),
              "## Median milliseconds per prepared call",
-             "Each cell summarizes eight exploratory or fourteen final samples. B marks a second instance "
+             f"Each cell summarizes {labels.get(probes,probes)} exploratory or "
+             f"{labels.get(final,final)} final samples. B marks a second instance "
              "of the same module. Clang emitted identical modules for the original C and C++ loops."]
     return "\n\n".join(parts+prior.sample_tables(runs,tags))
 

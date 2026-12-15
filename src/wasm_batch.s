@@ -223,7 +223,7 @@ wf_emit:
     wb 0x7e
     test r15,r15
     jz 1f
-    # Consecutive misses and checked loop end. A matched window
+    # Miss count or retry position and checked loop end. A window
     # adds three more inputs, one acceptance bit and a byte cursor.
     cmp r10d,-1
     je 2f
@@ -425,14 +425,15 @@ wf_guarded:
     xor r15d,r15d
     call wf_checked_groups
     pop r15
-1:  wb 5,0x41,0,0x21
-    lea eax,[r13+7]                # a successful test resets the miss count
-    call w_byte
+1:  wb 5
     cmp r10d,-1
     je 3f
     call wf_accept
     jmp 4f
-3:  .rept 4
+3:  wb 0x41,0,0x21
+    lea eax,[r13+7]                # ordinary guards count consecutive misses
+    call w_byte
+    .rept 4
     call wf_row
     add r14,r12
     .endr
@@ -701,33 +702,33 @@ wf_window:
     wb 4,0x40
     call wf_rejected
     wb 5
-    call wf_misses
-    wb 0x41,2,0x4f,4,0x7f,0x20,1,0x20
-    lea eax,[r13+7]
-    call w_byte
-    wb 0x41,2,0x46,4,0x7f,0x41
+    # Only consecutive mixed spans escalate. Save their next byte
+    # position plus 1 or 2. All group starts are multiples of 16 or 32.
+    # A homogeneous group or the long span advances past the saved tag.
+    mov ebx,1
+    call wf_at_tag
     mov rax,r12
     shl rax,4
-    dec rax
-    call w_signed
-    wb 5,0x41,0,0x21
-    lea eax,[r13+7]
-    call w_byte
-    wb 0x41
+    call wf_span
+    mov ebx,2
+    call wf_save_tag
+    wb 5
+    call wf_at_tag
     mov rax,r12
     shl rax,10
-    dec rax
-    call w_signed
-    wb 0x0b,0x72,0x41,1,0x6a,0x22
+    call wf_span
+    wb 5,0x20,1,0x41
+    lea eax,[r12*4]
+    call w_byte
+    wb 0x6a
+    mov ebx,1
+    call wf_save_tag
+    wb 0x0b,0x0b,0x22
     lea eax,[r13+8]
     call w_byte
     wb 0x20,2
     call wf_limit
-    wb 0x20,2,0x49,0x1b,5,0x20,1,0x41
-    mov rax,r12
-    shl rax,2
-    call w_byte
-    wb 0x6a,0x0b,0x21
+    wb 0x20,2,0x49,0x1b,0x21
     lea eax,[r13+8]
     call w_byte
     wb 3,0x40
@@ -742,6 +743,38 @@ wf_window:
     call wf_limit
     wb 0x49,0x0d,0,0x0b,0x0b
     ret
+
+# Test whether this group starts at the saved position with tag EBX.
+wf_at_tag:
+    wb 0x20
+    lea eax,[r13+7]
+    call w_byte
+    wb 0x20,1,0x41
+    mov eax,ebx
+    call w_byte
+    wb 0x6a,0x46,4,0x7f
+    ret
+
+# Round to the next span boundary. The caller clamps to complete groups.
+wf_span:
+    wb 0x20,1,0x41
+    dec rax
+    call w_signed
+    wb 0x72,0x41,1,0x6a
+    ret
+
+# Leave the untagged end on the stack. A clamped span has no successor.
+wf_save_tag:
+    wb 0x22
+    lea eax,[r13+8]
+    call w_byte
+    wb 0x41
+    mov eax,ebx
+    call w_byte
+    wb 0x6a,0x21
+    lea eax,[r13+7]
+    call w_byte
+    jmp wf_limit
 
 # The four rejected rows have no remaining effects. Write two i32
 # results per store or one i64. Then check another 32 bytes at a time
