@@ -91,6 +91,20 @@ task {
   var hits;
   var found;
 
+  # Bounded exploration of alternatives on the compiled graph.
+  buf branchBytes[512];
+  words branchWidth[16];
+  words branchLeft[16];
+  words branchRight[16];
+  words branchStart[16];
+  buf expanded[4097];
+  var branches;
+  var exactSet;
+  var rowCheck;
+  var initialClass;
+  words finalClass[16];
+  words finalByte[16];
+
   var regex;
   var fixed;
   var extended;
@@ -146,6 +160,7 @@ task {
   var rxLast;
   var alt;
   var rxTail;
+  var hasChoice;
   var rxBranch;
   var literalRun;
   var seedPC;
@@ -1184,6 +1199,7 @@ task {
         literalRun=0;
         closeGroup();
       } else { if c==124 {
+        hasChoice=1;
         if rxDepth==0 || (rxDepth==7 && saved[5]==1) { rxBranch=1; }
         literalRun=0;
         finishBranch();
@@ -1552,6 +1568,131 @@ task {
     return 0;
   }
 
+  # A leading anchor and zero or more class bytes can be checked
+  # backwards from a hit. The first literal byte must end that run.
+  proc choiceRoot() {
+    if rxOp[rxRoot]!=259 { return rxRoot; }
+    let split=edge[rxRoot];
+    if rxOp[split]!=257 { return rxRoot; }
+    let first=forked[split];
+    if rxOp[first]!=256 || edge[first]!=split { return rxRoot; }
+    initialClass=first;
+    return edge[split];
+  }
+
+  # A final class, or one or more class bytes followed by a disjoint
+  # delimiter. The delimiter and last literal byte bound each scan.
+  proc classEnd(id,pc,width) {
+    if rxOp[pc]!=256 || branchRight[id]!=0 { return 0; }
+    let next=edge[pc];
+    if next!=rxAccept {
+      if rxOp[next]!=257 || forked[next]!=pc { return 0; }
+      let tail=edge[next];
+      if rxOp[tail]>=256 || edge[tail]!=rxAccept { return 0; }
+      let base=forked[pc];
+      if members[base+rxOp[tail]]!=0 || members[base+branchBytes[id*32+width-1]]!=0 { return 0; }
+      finalByte[id]=tail;
+    }
+    finalClass[id]=pc;
+    return 1;
+  }
+
+  proc branchGuard(id,k,width) {
+    if width==0 {
+      if branchLeft[id]!=0 { rowCheck=1; }
+      branchLeft[id]=k;
+    } else {
+      if branchRight[id]!=0 { rowCheck=1; }
+      branchRight[id]=k;
+    }
+    return 0;
+  }
+
+  proc forkBranch(id,other,pc,width) {
+    branchStart[other]=forked[pc];
+    branchWidth[other]=width;
+    branchLeft[other]=branchLeft[id];
+    branchRight[other]=branchRight[id];
+    copybytes(branchBytes,other*32,branchBytes,id*32,width);
+    return 0;
+  }
+
+  # Collect one nonempty literal segment along every accepting path.
+  # Mark instructions before consuming any literal to cut prefix cycles.
+  # Shared paths lose context and must be checked on the complete row.
+  proc alternatives() {
+    var count=1;
+    var id=0;
+    var budget=8192;
+    branchStart[0]=choiceRoot();
+    while id<count {
+      var pc=branchStart[id];
+      var width=branchWidth[id];
+      var stop=0;
+      while stop==0 {
+        if budget==0 { return 0; }
+        budget=budget-1;
+        if width==0 && expanded[pc]!=0 {
+          rowCheck=1;
+          stop=1;
+        } else {
+          if width==0 { expanded[pc]=1; }
+          let k=rxOp[pc];
+          if k<256 {
+            if k==10 { return 0; }
+            if branchRight[id]!=0 { rowCheck=1; }
+            if width==0 && initialClass!=0 && members[forked[initialClass]+k]!=0 { rowCheck=1; }
+            branchBytes[id*32+width]=k;
+            width=width+1;
+            if width==32 { rowCheck=1; stop=1; }
+          }
+          if k==257 {
+            if count==len(branchStart) { return 0; }
+            forkBranch(id,count,pc,width);
+            count=count+1;
+          }
+          if k==261 {
+            if width==0 { return 0; }
+            stop=1;
+          }
+          if k==259 || k==260 || k==263 || k==264 { branchGuard(id,k,width); }
+          if k==256 || k==262 || k==265 || k==266 {
+            if width==0 {
+              rowCheck=1;
+            } else {
+              if classEnd(id,pc,width)==0 { rowCheck=1; }
+              stop=1;
+            }
+          }
+          pc=edge[pc];
+        }
+      }
+      branchWidth[id]=width;
+      id=id+1;
+    }
+    # Empty slots are shared paths already covered. Move just the
+    # literals since sharing requires a complete row check.
+    id=0;
+    var sizeSet=0;
+    while id<count {
+      let width=branchWidth[id];
+      if width!=0 {
+        if sizeSet!=id {
+          copybytes(branchBytes,sizeSet*32,branchBytes,id*32,width);
+          branchWidth[sizeSet]=width;
+        }
+        sizeSet=sizeSet+1;
+      }
+      id=id+1;
+    }
+    if sizeSet==0 { return 0; }
+    branches=sizeSet;
+    exactSet=1-rowCheck;
+    blocks=1;
+    runWidth=0;
+    return 1;
+  }
+
   proc filterRegex() {
     var i=0;
     # Consuming an outer assertion can join literal fragments. Follow
@@ -1617,6 +1758,9 @@ task {
       n=n+1;
     }
     rxRoot=root;
+    if invert==0 && folding==0 && (total!=1 || rxBranch!=0 || (hasChoice!=0 && seedSize<3)) {
+      if alternatives()!=0 { return 0; }
+    }
     if total!=1 || rxBranch!=0 || invert!=0 { return 0; }
     return filterRegex();
   }
@@ -1840,9 +1984,68 @@ task {
     return 0;
   }
 
+  # Complete blocks begin at a row boundary and end with LF. Adjacent
+  # delimiters are nonword bytes, just like the start and end of a row.
+  proc boundaryAt(kind,i) {
+    if kind==259 { if i==0 || record[i-1]==10 { return 1; } return 0; }
+    if kind==260 { if record[i]==10 { return 1; } return 0; }
+    var beforeWord=0;
+    if i!=0 { beforeWord=wordByte[record[i-1]]; }
+    if kind==263 { if beforeWord!=wordByte[record[i]] { return 1; } return 0; }
+    if beforeWord==wordByte[record[i]] { return 1; }
+    return 0;
+  }
+
+  proc startsAfterClass(pos) {
+    let base=forked[initialClass];
+    var i=pos;
+    while i>0 && record[i-1]!=10 {
+      if members[base+record[i-1]]==0 { return 0; }
+      i=i-1;
+    }
+    return 1;
+  }
+
+  proc endsInClass(id,pos) {
+    let base=forked[finalClass[id]];
+    if record[pos]==10 || members[base+record[pos]]==0 { return 0; }
+    if finalByte[id]==0 { return 1; }
+    var i=pos+1;
+    while record[i]!=10 && members[base+record[i]]!=0 { i=i+1; }
+    if record[i]!=10 && record[i]==rxOp[finalByte[id]] { return 1; }
+    return 0;
+  }
+
+  proc branchHit(id,limit) {
+    let width=branchWidth[id];
+    let base=id*32;
+    var pos=findbytes(record,origin,limit-origin,branchBytes,base,width);
+    if exactSet==0 { return pos; }
+    while pos!=limit {
+      if (branchLeft[id]==0 || boundaryAt(branchLeft[id],pos)!=0) &&
+         (branchRight[id]==0 || boundaryAt(branchRight[id],pos+width)!=0) &&
+         (initialClass==0 || startsAfterClass(pos)!=0) &&
+         (finalClass[id]==0 || endsInClass(id,pos+width)!=0) { return pos; }
+      pos=findbytes(record,pos+1,limit-pos-1,branchBytes,base,width);
+    }
+    return limit;
+  }
+
+  proc firstBranch(limit) {
+    var best=limit;
+    var id=0;
+    while id<branches {
+      if origin==0 || upcoming[id]<origin { upcoming[id]=branchHit(id,limit); }
+      if upcoming[id]<best { best=upcoming[id]; }
+      id=id+1;
+    }
+    return best;
+  }
+
   # Each cursor holds the first remaining hit for one pattern, or limit.
   # Advancing past a row invalidates only cursors inside that row.
   proc earliest(limit) {
+    if branches!=0 { return firstBranch(limit); }
     if runWidth!=0 { return findrun(record,origin,limit-origin,runMask,runWidth); }
     if regex!=0 { return findbytes(record,origin,limit-origin,seed,0,seedSize); }
     if total==1 { return findbytes(record,origin,limit-origin,patterns,0,used); }
@@ -1879,7 +2082,7 @@ task {
         size=end-origin;
       }
       var yes=1;
-      if regex!=0 && runOnly==0 {
+      if regex!=0 && runOnly==0 && exactSet==0 {
         if repeated!=0 {
           yes=repeatedLine(origin,end,hit);
         } else {

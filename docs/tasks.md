@@ -886,6 +886,19 @@ The `-E` grammar includes literals, dot, bracket ranges and negation, grouping, 
 
 A Thompson program shares one accept instruction across patterns. The compiler rejects more than 256 nested groups or 4,096 instructions after expanding repeats. The matcher visits each reachable instruction at most once per input position. It caches transitions by active instruction list, preceding context and input symbol. When the state table or list storage fills up it computes uncached steps in one scratch slot. A required literal or repeated class can skip whole records. The class mask excludes LF, so a run cannot cross a record boundary. The matcher checks the remaining conditions on each candidate. A search consisting solely of one qualifying repeated class needs no further check when the filter uses its full minimum width. See the [proof scope](../proofs/Search.md) and the [differential tests](../tests/lgrep.py).
 
+### Alternatives
+
+```sh
+build/lgrep -En 'TODO|FIXME|HACK' utilities/lgrep.kn
+build/lgrep -Er '\b(u|i)(8|16|32|64|128)\b' src
+```
+
+A choice may lack a single required string. For example, each match of `(use|mod) [a-z_]+;` contains either `use ` or `mod `. For byte searches without case folding or inversion, the planner can follow both edges of a split in the compiled expression. It collects a set of literal segments and keeps the next occurrence of each in a complete block of LF records. It advances only those cursors behind the next unread line. Multiple hits on the same line still produce one result.
+
+An exact literal path can include a start, end or word boundary at either edge. The matcher also handles an anchored leading class repeated zero or more times, a single trailing class, and a trailing nonempty class run with a delimiter outside the class. To bound repeated scans the first literal byte must be outside the leading class and the last literal byte outside the trailing run. More complex paths use the literals to skip lines, then check each candidate line with the original expression.
+
+Exploration stops at 16 paths or 8,192 instruction visits. Each segment holds up to 32 bytes. A truncated segment requires checking the whole line. If exploration exhausts its budget, reaches acceptance without a literal or encounters a literal LF, it discards the plan. Existing single-literal, repeated-class and per-line matching remain available. The limits affect optimization only.
+
 ### Recursive search
 
 ```sh

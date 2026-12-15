@@ -350,6 +350,47 @@ def lookarounds(root):
         yield Case(f"look-error-{i}", ("-P", pattern), status=2)
 
 
+def alternatives(root):
+    """Paths through the compiled graph can merge, repeat or consume no literal."""
+    rows = [b"q" * 65534 + b"ab", b"b", b"aab", b"abc", b"b!ab!", b"abc abc!", b"zz",
+            b"TODO! FIXME", b"__TODO", b" TODO", b"foo ;", b"foo a;", b"foo aa", b"foo ax;",
+            b" /// Test", b"//! Ab", b"   /// Nope", b"aaab\tB1", b"\0ab", b"\xffaa",
+            b"A" * 32 + b"C", b"\t\t", b"q" * 1024 + b"!", b"xyxy!", b"ba" * 128]
+    rows.extend(bytes(seq) for n in range(5) for seq in product(b"ab_! \xff", repeat=n))
+    rows.extend([b"\t" * 65534 + b"//! OK", b"ab", b"b!", b"TODO"])
+    data = b"\n".join(rows)
+    patterns = [
+        rb"a|ab|ba", rb"ab|b|ab|a", rb"TODO|FIXME|HACK", rb"^(ab|b)$", rb"^a|b$",
+        rb"\b(ab|b)\b", rb"(a|b)\B", rb"\B(a|b)\b", rb"\b(a|b)\B", rb"(ab|a)\bb",
+        rb"\B\B(a|b)", rb"$(aa|a)", rb"(ab|ba)^", rb"(a|a?a)\b", rb"^[(]*(ab|b)[a-z]",
+        rb"^[ \t]*(///|//!) [A-Z]", rb"^[a]*(ab|bb)", rb"^[^!]*(a|b)[^ab]", rb"^(a|b|)$",
+        rb"(foo|use) [a-z_]+;", rb"(a|b)[ab]+!", rb"(a|b)[a-z]+a", rb"(a|b)\s+!",
+        rb"(a|b)[^x]", rb"(a|b)\s+\x0a", rb"((a|b)|a!)(b|!)", rb"([bc]*|[bc]+)a!",
+        rb"[bc]*(ab|ba)", rb"([bc]*|)a", rb"((x|y)?|xy)+!", rb"(a|b){2,3}!",
+        rb"(a|b)*", rb"(a|b)+", rb"([ab]|ba)", rb"a|(b|c)*", rb"a|\xff\x00", rb"\x00ZERO|b",
+        rb"(a|b)\x0a", rb"\xff(a|b)", rb"(\b|\B)a", rb"(a|b)\b$", rb"(a|b).!",
+        rb"A{32}B|b", rb"A{33}|a", rb"(a|b)(a|b)(a|b)(a|b)", rb"(a|b){5}",
+        b"|".join(f"k{i}".encode() for i in range(16)) + b"|TODO",
+    ]
+    for i, pattern in enumerate(patterns):
+        matcher = re.compile(pattern, re.ASCII)
+        expected = b"".join(b"%d:" % j + row + b"\n" for j, row in enumerate(rows, 1) if matcher.search(row))
+        yield Case(f"alternatives-{i}", ("-En", pattern), data, expected, int(not expected))
+    for i, pattern in enumerate((rb"(a|b)(?=!)", rb"(?<!x)(ab|ba)", rb"a(?!a)|b(?=a)", rb"(?=ab|b)(ab|b)")):
+        matcher = re.compile(pattern, re.ASCII)
+        expected = b"".join(row + b"\n" for row in rows if matcher.search(row))
+        yield Case(f"alternatives-assertion-{i}", ("-P", pattern), data, expected, int(not expected))
+    pats = (rb"ab|ba", rb"^foo", rb"TODO$", rb"\xffb")
+    want = b"".join(row + b"\n" for row in rows if any(re.search(p, row) for p in pats))
+    args = tuple(a for p in pats for a in ("-e", p))
+    yield Case("alternatives-many", ("-E", *args), data, want)
+    for i in range(8):
+        put(root, f"alt{i}".encode(), data)
+    for j in (1, 4):
+        yield Case(f"alternatives-workers-{j}", ("-Eh", f"-j{j}", *args, *(f"alt{i}" for i in range(8))),
+                   stdout=want * 8)
+
+
 def recursive(root):
     project = root / "tree"
     for sub in (".git", "a", "b", "skip", "b/c"):
@@ -536,7 +577,7 @@ def main():
         root = Path(tmp)
         groups = [basic, files, projections, errors, ordered_files]
         if args.full:
-            groups.extend([expressions, backreferences, lookarounds, recursive, limits])
+            groups.extend([expressions, backreferences, lookarounds, alternatives, recursive, limits])
         for group in groups:
             for case in group(root):
                 count += 1
