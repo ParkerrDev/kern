@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from evaluation.micro import argument_replay, digest, group_records, pair_edges, pair_replay, range_records, switch_records, two_fields
+from evaluation.micro import argument_replay, digest, group_records, offset_records, pair_edges, pair_replay, range_records, switch_records, two_fields
 from evaluation.micro.oracle import HEADER
 
 
@@ -48,7 +48,7 @@ class Pairs(unittest.TestCase):
 
     def test_identical_field_controls(self):
         for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE,
-                     pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD):
+                     pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD,pair_replay.LOCALITY):
             fields = json.loads((root/"fields.json").read_bytes())
             programs = fields["inputs"]["programs"]
             for mode in ("prepared","process"):
@@ -134,6 +134,51 @@ class Pairs(unittest.TestCase):
     def test_spread(self):
         self.check_profile(pair_replay.SPREAD,pair_replay.SWITCHES)
 
+    def test_locality(self):
+        self.check_profile(pair_replay.LOCALITY,pair_replay.SPREAD)
+
+    def test_record_offsets(self):
+        for width in offset_records.WIDTHS:
+            for kind in offset_records.KINDS:
+                expected = None
+                for start in offset_records.STARTS:
+                    item,reply = offset_records.packet(width,kind,start)
+                    _,offset,n,a,b,needle = HEADER.unpack_from(item.packet)
+                    self.assertEqual((start,width,a),(offset,n,b))
+                    stride = (needle+1)*16
+                    self.assertEqual(stride%64,0)
+                    self.assertGreater(stride,width)
+                    self.assertEqual(a,start+(len(reply)-1)*stride)
+                    self.assertLessEqual(a,1048576)
+                    data = item.packet[HEADER.size:]
+                    left,right = data[:a],data[a:]
+                    self.assertEqual(left[:start],right[:start])
+                    self.assertEqual(len(right),a)
+                    rows = (left[start:],right[start:],reply)
+                    if expected is None:
+                        expected = rows
+                        self.check_offset_answers(kind,width,stride,*rows)
+                    else:
+                        self.assertEqual(tuple(map(digest,rows)),tuple(map(digest,expected)))
+
+    def check_offset_answers(self,kind,n,stride,left,right,reply):
+        self.assertEqual(reply[0],0)
+        for i,order in enumerate(reply[1:]):
+            pos = i*stride
+            self.assertEqual(left[pos+n:pos+stride],right[pos+n:pos+stride])
+            first = next((j for j in range(n) if left[pos+j]!=right[pos+j]),None)
+            event = i>=48 and kind in ("near","spaced")
+            gap = 8 if kind=="near" else 9
+            miss = event and (i-48)%gap==0
+            equal = (miss and (i-48)%(2*gap)==gap) or (kind=="quiet" and i>=96 and i%4!=0)
+            if equal:
+                self.assertIsNone(first)
+                self.assertEqual(order,1)
+            else:
+                self.assertIsNotNone(first)
+                self.assertTrue(first>=64 if miss else first<(24 if kind=="packed" else 64))
+                self.assertEqual(order,2 if left[pos+first]>right[pos+first] else 0)
+
     def test_switch_positions(self):
         for width in switch_records.WIDTHS:
             for kind in switch_records.KINDS:
@@ -175,7 +220,7 @@ class Pairs(unittest.TestCase):
 
     def test_hosts(self):
         for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE,
-                     pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD):
+                     pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD,pair_replay.LOCALITY):
             self.check_hosts(root)
 
     def check_hosts(self,root):
@@ -202,7 +247,7 @@ class Pairs(unittest.TestCase):
             report = json.loads((folder/(name+".json")).read_bytes())
             meta = report["inputs"]
             cases = study.programs()
-            self.assertEqual(len(cases),dict(switches=64,ranges=48,groups=32,edges=32,records=16,fields=32,windows=48)[name])
+            self.assertEqual(len(cases),dict(offsets=64,switches=64,ranges=48,groups=32,edges=32,records=16,fields=32,windows=48)[name])
             self.assertEqual(meta["study"],digest(Path(study.__file__).read_bytes()))
             self.assertEqual(meta["cases"],{k:[digest(v.packet),digest(a)] for (_,k),(v,a) in cases.items()})
             self.assertEqual(tuple(o["seed"] for o in report["observations"]),study.SEEDS)
@@ -217,7 +262,7 @@ class Pairs(unittest.TestCase):
             ):
                 continue
             old = json.loads((previous/(name+".json")).read_bytes())["inputs"]
-            if folder in (pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD):
+            if folder in (pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD,pair_replay.LOCALITY):
                 self.assertEqual(meta["libc"],old["libc"])
                 for tool in ("gcc","clang","rustc","cargo"):
                     self.assertEqual(meta["tools"][tool],old["tools"][tool])

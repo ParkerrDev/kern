@@ -16,11 +16,13 @@ PHASE = ROOT/"history/phase"
 RANGES = ROOT/"history/ranges"
 SWITCHES = ROOT/"history/switches"
 SPREAD = ROOT/"history/spread"
+LOCALITY = ROOT/"history/locality"
 
 
 def extra_studies(revision=None):
     # Source archives for earlier revisions lack the later generators.
-    if revision==SPREAD:
+    has_offsets = revision==LOCALITY
+    if revision==SPREAD or has_offsets:
         revision = SWITCHES
     studies = {"edges":pair_edges}
     if revision in (GROUPS,PHASE,RANGES,SWITCHES):
@@ -32,6 +34,9 @@ def extra_studies(revision=None):
     if revision==SWITCHES:
         from . import switch_records
         studies["switches"] = switch_records
+    if has_offsets:
+        from . import offset_records
+        studies["offsets"] = offset_records
     return studies
 
 
@@ -114,6 +119,7 @@ if __name__=="__main__":
         ("ranges",RANGES,"include the wider record distributions"),
         ("switches",SWITCHES,"include repeated changes of mismatch position"),
         ("spread",SPREAD,"replay the stricter choice of comparison scan"),
+        ("locality",LOCALITY,"include matched record layouts with different starting offsets"),
     ):
         revision.add_argument("--"+flag,action="store_const",dest="study",const=path,help=help_text)
     args = cli.parse_args()

@@ -11906,6 +11906,26 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "localityCalls",
+          "localityPatch",
+          "localityChecks",
+          "localityWindows",
+          "localityRecords",
+          "localityEdges",
+          "localityFields",
+          "localityGroups",
+          "localityWidths",
+          "localitySamples",
+          "localityEdgeSamples",
+          "localityGroupSamples",
+          "localityWidthSamples",
+          "localityInputs",
+          "localityTrials",
+          "localityHosts",
+          "localityReceipts",
+          "localityCases",
+          "localityOffsets",
+          "localityOffsetSamples",
           "spreadCalls",
           "spreadPatch",
           "spreadWindows",
@@ -12239,6 +12259,26 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "localityCalls",
+          "localityPatch",
+          "localityChecks",
+          "localityWindows",
+          "localityRecords",
+          "localityEdges",
+          "localityFields",
+          "localityGroups",
+          "localityWidths",
+          "localitySamples",
+          "localityEdgeSamples",
+          "localityGroupSamples",
+          "localityWidthSamples",
+          "localityInputs",
+          "localityTrials",
+          "localityHosts",
+          "localityReceipts",
+          "localityCases",
+          "localityOffsets",
+          "localityOffsetSamples",
           "spreadCalls",
           "spreadPatch",
           "spreadWindows",
@@ -12572,6 +12612,26 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "localityCalls",
+          "localityPatch",
+          "localityChecks",
+          "localityWindows",
+          "localityRecords",
+          "localityEdges",
+          "localityFields",
+          "localityGroups",
+          "localityWidths",
+          "localitySamples",
+          "localityEdgeSamples",
+          "localityGroupSamples",
+          "localityWidthSamples",
+          "localityInputs",
+          "localityTrials",
+          "localityHosts",
+          "localityReceipts",
+          "localityCases",
+          "localityOffsets",
+          "localityOffsetSamples",
           "spreadCalls",
           "spreadPatch",
           "spreadWindows",
@@ -31981,6 +32041,106 @@
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
     },
+    "localityCalls": {
+      "label": "Rejected byte comparison prefixes and record lookahead",
+      "path": "evaluation/micro/locality.md",
+      "sha256": "e12a87a9be9692dcb0500ce4fe874fd480e5ec958e3c523f58617643bc27f6f9"
+    },
+    "localityWidths": {
+      "label": "Comparison prefixes, 48 earlier widths and positions",
+      "path": "evaluation/micro/history/locality/ranges.json",
+      "sha256": "347f171522c7b9441cf6e11894b90962789c4a6e58379067c91cc57035104d46"
+    },
+    "localityWidthSamples": {
+      "label": "Comparison prefixes, earlier record timings",
+      "path": "evaluation/micro/history/locality/ranges.xz",
+      "sha256": "0ba353a749bb9607a856c5bbf528ed72a28e65db89dcbf9a375faa07d16de2dc"
+    },
+    "localityChecks": {
+      "label": "Comparison prefixes, candidate model and tests",
+      "path": "evaluation/micro/history/locality/validation.patch",
+      "sha256": "b51962f1badfd9b1cdce72f4a1c75a0c8907bdcfb60b8b02139ebaa026153669"
+    },
+    "localityPatch": {
+      "label": "Comparison prefixes, measured source changes",
+      "path": "evaluation/micro/history/locality/measured.patch",
+      "sha256": "0bc4a64346d61717d7c0f77b58bda5fe6105c7ad705c9b7359dedc6c71d189d8"
+    },
+    "localityWindows": {
+      "label": "Comparison prefixes, 48 moving windows",
+      "path": "evaluation/micro/history/locality/windows.json",
+      "sha256": "3861d7135f930fd2fb8aef3d19f463a2338a19faf11339189c00d0740179c090"
+    },
+    "localityRecords": {
+      "label": "Comparison prefixes, 16 batches",
+      "path": "evaluation/micro/history/locality/records.json",
+      "sha256": "749a9103885ad6720b92e2802744181e6c3c5fb21e465381ea4390e117b801bb"
+    },
+    "localityEdges": {
+      "label": "Comparison prefixes, 32 uneven widths and positions",
+      "path": "evaluation/micro/history/locality/edges.json",
+      "sha256": "64830d102da3e4c387cfa817253d0f218e7c33231cfab7ed8fa9e9d3513cbc16"
+    },
+    "localityFields": {
+      "label": "Comparison prefixes, 32 unchanged field controls",
+      "path": "evaluation/micro/history/locality/fields.json",
+      "sha256": "ee6ab9c4f9606065a26960d2b271abba2cc9dd873278379fd72fbf6237fada03"
+    },
+    "localityGroups": {
+      "label": "Comparison prefixes, 32 additional inputs",
+      "path": "evaluation/micro/history/locality/groups.json",
+      "sha256": "4111d8b1a3496d134efb2882b73f28431b7a064df7dd8b69f61f222a57905cbe"
+    },
+    "localitySamples": {
+      "label": "Comparison prefixes, window, batch and field trials",
+      "path": "evaluation/micro/history/locality/samples.xz",
+      "sha256": "64b78a63fb1d14ce869acb21b3d8d279e51aa01bb6e6fb3ae21b78c79951b0e7"
+    },
+    "localityEdgeSamples": {
+      "label": "Comparison prefixes, uneven record trials",
+      "path": "evaluation/micro/history/locality/edges.xz",
+      "sha256": "aa610bbcd2142c5e489ab132d3b3bfbde0fc1e74434d4d6802f946fe6d59e04d"
+    },
+    "localityGroupSamples": {
+      "label": "Comparison prefixes, additional trials",
+      "path": "evaluation/micro/history/locality/groups.xz",
+      "sha256": "7a11ae6ac8b902f73d3f9b3ef2de041d5981e9739c9352dbd891bdc8c3a86ee0"
+    },
+    "localityHosts": {
+      "label": "Comparison prefixes, sensor summaries and gaps",
+      "path": "evaluation/micro/history/locality/hosts.json",
+      "sha256": "1bef5a6129beb1a41d682c6e09091eede0e3210f71a8d46655c89194638013da"
+    },
+    "localityReceipts": {
+      "label": "Comparison prefixes, timing hashes and program sizes",
+      "path": "evaluation/micro/history/locality/receipts.json",
+      "sha256": "8983c64efdc73d38471e4da20253638b82c9844ba5619920f6e2658d1080d195"
+    },
+    "localityInputs": {
+      "label": "Comparison prefixes, 64 repeated inputs",
+      "path": "evaluation/micro/history/locality/switches.json",
+      "sha256": "8de67cd96b5326f8fcd1792ed5a60b2708fd7f27fbb26b98e667e4d046884e30"
+    },
+    "localityTrials": {
+      "label": "Comparison prefixes, 64 repeated input timings",
+      "path": "evaluation/micro/history/locality/switches.xz",
+      "sha256": "173df167a8891f27a54b1e663d10a95e5d03c5de7a645b5bae8caf53dac770c2"
+    },
+    "localityCases": {
+      "label": "Matched inputs at four offsets",
+      "path": "evaluation/micro/offset_records.py",
+      "sha256": "86b852b95a738f7ad4115bbac6613ccff231416e63510addcf12e4a18d98f751"
+    },
+    "localityOffsets": {
+      "label": "Comparison prefixes, 64 offset comparisons",
+      "path": "evaluation/micro/history/locality/offsets.json",
+      "sha256": "9d8577b5e56fd13b7656de30d808c6c993cf6294bdd306318e4d430277f6629e"
+    },
+    "localityOffsetSamples": {
+      "label": "Comparison prefixes, offset timings",
+      "path": "evaluation/micro/history/locality/offsets.xz",
+      "sha256": "3da32a1b28e8c57e084afcd347707ff1b77e79e5ae9a80d90546e6cd29bb6fee"
+    },
     "spreadCalls": {
       "label": "Choosing comparison scans by mismatch position",
       "path": "evaluation/micro/spread.md",
@@ -32409,12 +32569,12 @@
     "bytePairReplay": {
       "label": "Replay byte comparison studies",
       "path": "evaluation/micro/pair_replay.py",
-      "sha256": "f1a3742cfaab6134b59cf1e24881fd5f67bbce05c7e2ff84bac2b1578bb3fd16"
+      "sha256": "21f9d646dd6eb0dad6a7595cfbe0656c7967fd4e5c9de526a15f510ac073c5a8"
     },
     "bytePairTests": {
       "label": "Independent byte loop and study continuity checks",
       "path": "evaluation/micro/test_pairs.py",
-      "sha256": "1483b17564f3b3eb1124c45f563e294f13dfbfe2f68b74615bbb30dbed24a34d"
+      "sha256": "3e254c579ef7cc00d38e83cc9e0ed9627c4972d2bcebe3f4ff5e0f6d67d9e04e"
     },
     "bytePairFullPatch": {
       "label": "All windows, measured source changes",

@@ -1,0 +1,231 @@
+diff --git native/task/abi.md native/task/abi.md
+index a3d61a0..22cebbe 100644
+--- native/task/abi.md
++++ native/task/abi.md
+@@ -439 +439 @@ the next record's loads, including when buffers alias.
+-For widths 128 through 768 the [adaptive loop](../../evaluation/micro/spread.md)
++For widths 128 through 1024 the [adaptive loop](../../evaluation/micro/locality.md)
+@@ -446 +446 @@ the differing lane in ECX. Add the lane before subtracting the
+-record base, all modulo 2^32. Divide by 16 to select one of 48 bits.
++record base, all modulo 2^32. Divide by 16 to select one of 64 bits.
+@@ -450 +450,16 @@ After 32 outputs the loop needs at least 12 unequal records and
+-at least 257 remaining. If all differences were in the first 64
++at least 257 remaining. Before each inline comparison the loop
++checks whether the position eight strides ahead exceeds the last
++permitted start. Within the limit it hints the first byte in both
++slices with PREFETCHT0. This hint supplies no data to the result.
++The loop still loads each input after the previous store.
++
++If all sampled differences were in the first 32 bytes, set R8D
++to zero. This path uses baseline SSE2. Test the first byte, then
++the first 16 bytes by mask. When those bytes agree, compare bytes
++16 through 23 as unsigned words with the byte order reversed.
++If both words also agree, retry the entire record with the ordered
++helper and use the helper for the remaining records. The counter
++resets every 32 answers. This path skips all AVX instructions,
++including VZEROUPPER.
++
++If all differences were in the first 64
+@@ -452 +467,2 @@ bytes and occupied all four bins, compare just those 64 bytes.
+-Otherwise admit the full scan under the following conditions.
++The full scan requires one of the following rows. Wider records
++can enter the prefix paths only.
+@@ -467,2 +483,3 @@ set bit than the minimum and checks that at least one survives.
+-R11 still points to the feature byte after the last sample. Value 2
+-confirms AVX2 and OS vector support. Otherwise save RBX and run the
++The 64-byte prefix and full scans require AVX2. R11 points to
++the feature byte after the last sample. Value 2 confirms AVX2
++and OS vector support. Otherwise save RBX and run the
+@@ -484 +501 @@ R8D holds a positive reload value for full scans and -1 for the
+-prefix scan. EDX starts at 32. A prefix scan copies -1 into R11D.
++64-byte prefix. EDX starts at 32. This prefix copies -1 into R11D.
+@@ -486,2 +503,3 @@ A matching prefix leaves this sentinel intact. Retry that same
+-record in full, before using an index or storing an answer. R10
+-still holds the width. Set both EDX and R8D to 9 below 256 bytes,
++record before using an index or storing an answer. R10 still
++holds the width. Through width 768 retry with the full scan.
++Set both EDX and R8D to 9 below 256 bytes,
+@@ -491,0 +510,8 @@ to another retry on the same record.
++Above width 768 a matching prefix clears the upper vector lanes
++and retries with the ordered helper. When EDX exceeds 32, stay on
++that helper. Otherwise reuse the sample call. XMM8 still records
++32 completed samples, so this answer skips the sampler. Restore
++R8D to -1 and set EDX to 41 before the common store and decrement.
++A second miss before eight decisive prefixes ends the inline scan.
++The next attempt on a later record always starts at its own base.
++
+diff --git proofs/ByteOrder.lean proofs/ByteOrder.lean
+index d941494..2b57dc5 100644
+--- proofs/ByteOrder.lean
++++ proofs/ByteOrder.lean
+@@ -752 +752 @@ theorem sample_offset (base vector lane width : Nat)
+-    (fits : width ≤ 768) (valid : vector+lane < width) :
++    (fits : width ≤ 1024) (valid : vector+lane < width) :
+@@ -759,2 +759,2 @@ theorem sample_offset (base vector lane width : Nat)
+-/- Every sample fits in the low 48 bits of a 64-bit mask. -/
+-theorem cursor_bin (width offset : Nat) (fits : width ≤ 768)
++/- Every sample fits in the 64 bits of the sample mask. -/
++theorem cursor_bin (width offset : Nat) (fits : width ≤ 1024)
+@@ -762 +762 @@ theorem cursor_bin (width offset : Nat) (fits : width ≤ 768)
+-    offset/16 < 48 ∧ (offset/16 < 4 ↔ offset < 64) ∧
++    offset/16 < 64 ∧ (offset/16 < 2 ↔ offset < 32) ∧ (offset/16 < 4 ↔ offset < 64) ∧
+@@ -773,5 +773,5 @@ theorem reverse_seed (x y : Byte) :
+-theorem head_difference (xs ys : List Byte) (h : xs.length=ys.length)
+-    (fits : 64 ≤ xs.length)
+-    (nonzero : increment (xs.take 64) (ys.take 64) ≠ 0) :
+-    let i := bsf 64 (increment (xs.take 64) (ys.take 64))
+-    i < 64 ∧ laneSign xs[i]? ys[i]? = lex xs ys := by
++theorem head_difference (xs ys : List Byte) (width : Nat) (h : xs.length=ys.length)
++    (fits : width ≤ xs.length)
++    (nonzero : increment (xs.take width) (ys.take width) ≠ 0) :
++    let i := bsf width (increment (xs.take width) (ys.take width))
++    i < width ∧ laneSign xs[i]? ys[i]? = lex xs ys := by
+@@ -779,2 +779,2 @@ theorem head_difference (xs ys : List Byte) (h : xs.length=ys.length)
+-  have size : (xs.take 64).length = 64 := by simp [fits]
+-  have same : (xs.take 64).length = (ys.take 64).length := by simp [h]
++  have size : (xs.take width).length = width := by simp [fits]
++  have same : (xs.take width).length = (ys.take width).length := by simp [h]
+@@ -786 +786 @@ theorem head_difference (xs ys : List Byte) (h : xs.length=ys.length)
+-  have firstIn : first (xs.take 64) (ys.take 64) < 64 :=
++  have firstIn : first (xs.take width) (ys.take width) < width :=
+@@ -789 +789 @@ theorem head_difference (xs ys : List Byte) (h : xs.length=ys.length)
+-  have order := unequal _ _ (xs.drop 64) (ys.drop 64) same diff
++  have order := unequal _ _ (xs.drop width) (ys.drop width) same diff
+@@ -809 +809 @@ theorem reverse_group (xs ys : List Byte) (skip j : Nat) (h : xs.length=ys.lengt
+-    obtain ⟨bound,order⟩ := head_difference xs ys h fits nonzero
++    obtain ⟨bound,order⟩ := head_difference xs ys 64 h fits nonzero
+@@ -810,0 +811,43 @@ theorem reverse_group (xs ys : List Byte) (skip j : Nat) (h : xs.length=ys.lengt
++/- The smallest prefix path compares the word after an equal vector.
++   If that word differs, no later byte can affect its order. -/
++theorem compact_word (xs ys : List Byte) (h : xs.length=ys.length)
++    (head : increment (xs.take 16) (ys.take 16) = 0)
++    (decides : packed ((xs.drop 16).take 8) ≠ packed ((ys.drop 16).take 8)) :
++    sign (packed ((xs.drop 16).take 8)) (packed ((ys.drop 16).take 8)) = lex xs ys := by
++  have eq := (all_equal (xs.take 16) (ys.take 16) (by simp [h])).mp head
++  have same : ((xs.drop 16).take 8).length = ((ys.drop 16).take 8).length := by simp [h]
++  have diff := mt (congrArg packed) decides
++  have order := unequal _ _ ((xs.drop 16).drop 8) ((ys.drop 16).drop 8) same diff
++  rw [List.take_append_drop,List.take_append_drop,skip_blocks _ _ _ eq] at order
++  exact (word_order _ _ same).trans order.symm
++
++/- The private counter can only reach the retry branch after all 32
++   real outputs. Equal records use the low byte. -/
++theorem sample_ready (seen same : Nat) (cap : seen ≤ 32) (bound : same ≤ seen) :
++    (32*256 ≤ 256*seen+same ↔ seen=32) := by
++  omega
++
++/- Each hinted address is inside the logical input. Even a rejected
++   lookahead cannot wrap before the unsigned limit test. -/
++theorem hint_position (pos last step width capacity : Nat)
++    (small : capacity < 2^32) (fits : last+width ≤ capacity)
++    (active : pos ≤ last) (admit : 256*step ≤ last) (wide : 128 ≤ width) :
++    pos+8*step < 2^64 ∧
++    (pos+8*step ≤ last → pos+8*step < capacity ∧ pos+8*step+width ≤ capacity) := by
++  omega
++
++/- On an isolated wide miss the common output decrements 41 to 40.
++   A successful head decrements, with zero reloaded to 32. -/
++def budget : Nat → Nat
++  | 0 => 41-1
++  | k+1 => if budget k=1 then 32 else budget k-1
++
++theorem wide_cooldown (k : Nat) :
++    0 < budget k ∧ budget k ≤ 40 ∧
++    (k ≤ 8 → budget k = 40-k) ∧ (budget k > 32 ↔ k < 8) := by
++  induction k with
++  | zero => decide
++  | succ k ih =>
++    rw [budget]
++    split <;> omega
++
+diff --git tests/micro_candidate.py tests/micro_candidate.py
+index eebebf1..d5047ea 100644
+--- tests/micro_candidate.py
++++ tests/micro_candidate.py
+@@ -149 +149,2 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
+-            "stride_step prefix_width prefix_masks prefix_last sample_count probe_remaining reverse_count retry_rank reverse_range cursor_bin head_difference reverse_group"),
++            "stride_step prefix_width prefix_masks prefix_last sample_count probe_remaining reverse_count retry_rank reverse_range cursor_bin head_difference reverse_group "
++            "compact_word sample_ready hint_position wide_cooldown"),
+diff --git tests/optimized.py tests/optimized.py
+index dfaa67b..6723228 100644
+--- tests/optimized.py
++++ tests/optimized.py
+@@ -284,0 +285,5 @@ def strided_orders(work, arch):
++        "41 81 f8 00 20 00 00",
++        "42 0f 18 0c ef 42 0f 18 0c ee",
++        "48 8b 47 10 48 8b 4e 10 48 0f c8 48 0f c9 48 39 c8",
++        "41 b8 ff ff ff ff ba 29 00 00 00",
++        "c5 f8 77 83 fa 20",
+@@ -287 +292 @@ def strided_orders(work, arch):
+-        "45 85 db 78",
++        "45 85 db 0f 88",
+@@ -364,0 +370,49 @@ def strided_orders(work, arch):
++    # The first 24 bytes can decide without AVX2. The first missing
++    # prefix must retry the same record. Later bytes favor the wrong sign.
++    large = early.replace("252000","336000")
++    for width in (128,768,769,1024,1025):
++        for stop in (24,width-1):
++            body = f"""var j=0;
++            while j<320 {{
++                let p=j*{width};
++                if j==287 {{ a[p+{stop}]=1; }}
++                else {{
++                    if j%2==0 {{ a[p+j%24]=128; b[p+j%24+1]=255; }}
++                    else {{ b[p+j%24]=128; a[p+j%24+1]=255; }}
++                }}
++                j=j+1;
++            }}
++            sweep(0,{319*width},{width},{width},0);"""
++            want = bytes(2 if j%2==0 or j==287 else 0 for j in range(320))
++            expected = f"{320*width}/320:".encode()+want
++            check(body,expected,source=large)
++            if arch=="x86_64" and width==1024:
++                for cpu in ("qemu64,avx=off","max,avx2=off","max"):
++                    execute([work/"optimized"],["qemu-x86_64-static","-cpu",cpu],expected)
++
++    # Wide records return to the prefix after an isolated helper call.
++    # Put seven, eight or nine decisive heads between two prefix misses.
++    # Exercise both an equal record and a difference in the last byte.
++    for width in (769,1023,1024,1025):
++        for gap in (8,9,10):
++            body = f"""var j=0;
++            while j<320 {{
++                let p=j*{width};
++                if j==64 {{ b[p+{width-1}]=1; }}
++                else {{
++                    if j!=64+{gap} {{ a[p+(j%4)*16]=255; }}
++                }}
++                j=j+1;
++            }}
++            sweep(0,{319*width},{width},{width},0);"""
++            want = bytes(0 if j==64 else 1 if j==64+gap else 2 for j in range(320))
++            check(body,f"{320*width}/320:".encode()+want,source=large)
++
++    # A prefetch must never replace an ordered load. Record 64 writes
++    # the first byte of record 65 on both the compact and wide retries.
++    shared = large.replace(" buf out[336000];","").replace("out","a")
++    for bins in (2,4):
++        check(f"var j=0; while j<64 {{ b[j*1024+(j%{bins})*16]=1; j=j+1; }}"
++              "sweep(0,326656,1024,1024,66496);",
++              b"327680/66816:"+bytes(64)+bytes([1,2])+bytes([1])*254,source=shared)
++
+@@ -368 +422 @@ def strided_orders(work, arch):
+-    mixed = early
++    mixed = large
+@@ -392,2 +446,2 @@ def strided_orders(work, arch):
+-        copybytes(a,0,out,320,251680);
+-        copybytes(b,0,out,320,251680);
++        copybytes(a,0,out,320,335680);
++        copybytes(b,0,out,320,335680);
+@@ -400,2 +454,2 @@ def strided_orders(work, arch):
+-    widths = [(n,16,5 if n<=512 else 8,320) for n in range(127,770)]
+-    for n,bins in ((255,4),(384,4),(512,4),(513,8),(768,8)):
++    widths = [(n,16,5 if n<=512 else 8,320) for n in range(127,1026)]
++    for n,bins in ((255,4),(384,4),(512,4),(513,8),(768,8),(769,8),(1024,8)):
+diff --git tests/slices.c tests/slices.c
+index 5c9ac9a..c3bbae7 100644
+--- tests/slices.c
++++ tests/slices.c
+@@ -446 +446 @@ static int sampled_offsets(void) {
+-    for (Word n=128; n<=768; ++n) {
++    for (Word n=128; n<=1024; ++n) {
