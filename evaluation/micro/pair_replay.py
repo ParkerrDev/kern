@@ -17,11 +17,12 @@ RANGES = ROOT/"history/ranges"
 SWITCHES = ROOT/"history/switches"
 SPREAD = ROOT/"history/spread"
 LOCALITY = ROOT/"history/locality"
+SHORT_MASKS = ROOT/"history/short_masks"
 
 
 def extra_studies(revision=None):
     # Source archives for earlier revisions lack the later generators.
-    has_offsets = revision==LOCALITY
+    has_offsets = revision in (LOCALITY,SHORT_MASKS)
     if revision==SPREAD or has_offsets:
         revision = SWITCHES
     studies = {"edges":pair_edges}
@@ -119,6 +120,7 @@ if __name__=="__main__":
         ("ranges",RANGES,"include the wider record distributions"),
         ("switches",SWITCHES,"include repeated changes of mismatch position"),
         ("spread",SPREAD,"replay the stricter choice of comparison scan"),
+        ("short-masks",SHORT_MASKS,"replay the combined 24-byte equality mask"),
         ("locality",LOCALITY,"include matched record layouts with different starting offsets"),
     ):
         revision.add_argument("--"+flag,action="store_const",dest="study",const=path,help=help_text)

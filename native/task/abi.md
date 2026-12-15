@@ -436,20 +436,38 @@ in RDI and RSI, width in R10 and the feature byte address in R11.
 It preserves the four loop registers. Each output store still precedes
 the next record's loads, including when buffers alias.
 
-For widths 128 through 768 the [adaptive loop](../../evaluation/micro/spread.md)
+For widths 128 through 1024 the [adaptive loop](../../evaluation/micro/short_masks.md)
 starts with up to 32 real calls to the ordered helper. It preserves
 R11 and the low 128 bits of XMM8 through XMM11. XMM8 holds the
 equality and completion counters, XMM9 a 64-bit mask, XMM10 the
 width and XMM11 the low 32 bits of the current left base.
 On a mismatch the helper leaves the left vector address in RDI and
 the differing lane in ECX. Add the lane before subtracting the
-record base, all modulo 2^32. Divide by 16 to select one of 48 bits.
+record base, all modulo 2^32. Divide by 16 to select one of 64 bits.
 Equal results leave the mask unchanged. The bits only choose the scan.
 
 After 32 outputs the loop needs at least 12 unequal records and
-at least 257 remaining. If all differences were in the first 64
+at least 257 remaining. Before each inline comparison the loop
+checks whether the position eight strides ahead exceeds the last
+permitted start. Within the limit it hints the first byte in both
+slices with PREFETCHT0. This hint supplies no data to the result.
+The loop still loads each input after the previous store.
+
+If all sampled differences were in the first 32 bytes, set R8D
+to zero. Load bytes 0 through 15 and 16 through 23 separately
+using SSE2. MOVQ clears the upper eight lanes on both sides.
+Compare both vectors and place the second equality mask above
+the first. Its eight high bits are set. Incrementing the combined
+mask in ECX wraps exactly when all 24 input bytes match. Otherwise
+BSF selects a differing byte below offset 24. On a match, retry
+the entire record with the ordered helper. Keep using it for the
+remaining records. The counter resets every 32 answers. This path
+skips all AVX instructions, including VZEROUPPER.
+
+If all differences were in the first 64
 bytes and occupied all four bins, compare just those 64 bytes.
-Otherwise admit the full scan under the following conditions.
+The full scan requires one of the following rows. Wider records
+can enter the prefix paths only.
 
 | Width | Minimum occupied bins | Starting offset |
 | --- | ---: | ---: |
@@ -464,8 +482,9 @@ opposite ends on the ordered helper.
 Shifting the mask drops earlier bins. The loop clears one fewer
 set bit than the minimum and checks that at least one survives.
 
-R11 still points to the feature byte after the last sample. Value 2
-confirms AVX2 and OS vector support. Otherwise save RBX and run the
+The 64-byte prefix and full scans require AVX2. R11 points to
+the feature byte after the last sample. Value 2 confirms AVX2
+and OS vector support. Otherwise save RBX and run the
 runtime's feature probes. Any failed condition uses the ordinary
 helper for the rest of this loop.
 
@@ -481,13 +500,22 @@ group. The selected byte determines unsigned order. Equal records
 select equal last bytes.
 
 R8D holds a positive reload value for full scans and -1 for the
-prefix scan. EDX starts at 32. A prefix scan copies -1 into R11D.
+64-byte prefix. EDX starts at 32. This prefix copies -1 into R11D.
 A matching prefix leaves this sentinel intact. Retry that same
-record in full, before using an index or storing an answer. R10
-still holds the width. Set both EDX and R8D to 9 below 256 bytes,
+record before using an index or storing an answer. R10 still
+holds the width. Through width 768 retry with the full scan.
+Set both EDX and R8D to 9 below 256 bytes,
 or 3 otherwise. The first full pass therefore leaves a countdown
 of eight or two after the common decrement. A retry cannot lead
 to another retry on the same record.
+
+Above width 768 a matching prefix clears the upper vector lanes
+and retries with the ordered helper. When EDX exceeds 32, stay on
+that helper. Otherwise reuse the sample call. XMM8 still records
+32 completed samples, so this answer skips the sampler. Restore
+R8D to -1 and set EDX to 35 before the common store and decrement.
+A second miss before two decisive prefixes ends the inline scan.
+The next attempt on a later record always starts at its own base.
 
 A full scan starts with a reload value of 33 when selected by the
 initial sample. An unequal byte at offset 64 or later reloads EDX

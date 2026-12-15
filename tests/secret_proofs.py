@@ -58,7 +58,7 @@ PINS = {
     "src/task_vector.s": "2f5df2fb5b5020773ce9e1e9bea5c5962c7a5ac28297670253a91eb00abcb94d",
     "native/aarch64/templates.s": "18878ec5e8eadcfe674fa106b7b0c2338b88da5dd4ecf6bd7839a828d8f8c57c",
     "native/aarch64/ops.inc": "360635bb995f71c45ff859e690061e05f48a4160dd2f97db098310a71707824d",
-    "src/task_repeat.s": "a647eaa4bc2f3d5f88195700337f4a1420152446aad049f6b5df280f13e239df",
+    "src/task_repeat.s": "6b0dd591dba8a0dc102c0fcef81a42686a6b3939c0fd0c89dfb9fde197815ec1",
     "src/task_native.s": "0d60603680800d8bb75b49a83cfa44ad15904b5615690d3be2360d8611df909f",
     "src/match.s": "4c737bfa32a968978a2825e38df339dae89db49e65d98693bf2fb9dca32e744e",
     "src/task_index.s": "6b40b91de0481e4ac8b2256ffbef0242c4799d6572b408c8ab3196063ff79c3c",

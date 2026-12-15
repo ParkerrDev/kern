@@ -1,0 +1,50 @@
+{
+  "bytes": {
+    "fields/prepared/Clang": 16736,
+    "fields/prepared/GCC": 16712,
+    "fields/prepared/Kern": 13062,
+    "fields/prepared/Prior": 13062,
+    "fields/prepared/Rust": 527520,
+    "fields/process/Clang": 16680,
+    "fields/process/GCC": 16664,
+    "fields/process/Kern": 12756,
+    "fields/process/Prior": 12756,
+    "fields/process/Rust": 516344,
+    "records/prepared/Clang": 16736,
+    "records/prepared/GCC": 16712,
+    "records/prepared/Kern": 14190,
+    "records/prepared/Prior": 13990,
+    "records/prepared/Rust": 526920,
+    "windows/prepared/Clang": 16736,
+    "windows/prepared/GCC": 16712,
+    "windows/prepared/Kern": 14190,
+    "windows/prepared/Prior": 13990,
+    "windows/prepared/Rust": 526920
+  },
+  "edges": {
+    "edges.json": "d8fc2a47f727aa73dbfe3ef925b08bbf897aecac8e48786ca1a8e4731840a9b7",
+    "edges.xz": "a0589301bbf6388c378f4ee3b1aae29ad2d2b0a6fb004bbfa440c7efd318ff88"
+  },
+  "groups": {
+    "groups.json": "f04b383ca0b284a21f04c1facd8771c30110389455d988a053a49b1eff233bc9",
+    "groups.xz": "dc9290b6ecd194b1340ee1721179d89b38ea4775fd9eab72522a3d0e608b97dc"
+  },
+  "offsets": {
+    "offsets.json": "87856906b84b92793c5f5ff084c19a83b184bfea9b07ca18dcfd5ad0bc5b3e09",
+    "offsets.xz": "de5f96a7c0e864d3f8542809de5b55cc1836349b5c14dd70711d53a250c33d5d"
+  },
+  "ranges": {
+    "ranges.json": "e0f7254254e073a65d6818f8b6e5f09a18d7c3f2d86c8d5a53fca703264b010a",
+    "ranges.xz": "cd362cee96b802c3f70f0dfdd03369827561d7b55f57eb281a3270dc06e3666c"
+  },
+  "sha256": {
+    "fields.json": "2fb87c539e0611b28dba1b419110938baddf638ff0758edb4ecf4f0de5d33fc4",
+    "records.json": "1f48a17ddc85736eb046bfd1b3b76f4f988430f59c32419ec48521808d89c312",
+    "samples.xz": "cd9fa47114f3c948ad46bd4104283d24ecebfc96fcb4ceca0e4a21d89e25d493",
+    "windows.json": "37c234fb65dc7f28f0fce4b2f254c008896e72e5e811a090b540ed907c3c4300"
+  },
+  "switches": {
+    "switches.json": "a9e4af43a36498eac41b79ab9b72c593b06f80caf725d4974e09dcfa693cf43e",
+    "switches.xz": "7ff0f23efbf629400b80831671be1dc27fe29e646e4b069c122ec8d86d025b0f"
+  }
+}

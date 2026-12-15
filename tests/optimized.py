@@ -282,9 +282,16 @@ def strided_orders(work, arch):
         "c5 fd d7 c8 c5 fd d7 c1",
         "66 45 0f 7e d8 44 29 c7",
         "f7 c1 00 ff 0f 00",
+        "41 81 f8 00 20 00 00",
+        "42 0f 18 0c ef 42 0f 18 0c ee",
+        # The helper also combines masks. Include both eight-byte loads.
+        "f3 0f 7e 57 10 f3 0f 7e 5e 10 66 0f 74 c1 66 0f 74 d3 "
+        "66 0f d7 c8 66 0f d7 c2 c1 e0 10 09 c1 ff c1",
+        "41 b8 ff ff ff ff ba 23 00 00 00",
+        "c5 f8 77 83 fa 20",
         "41 80 3b 02 74",
         "49 83 fa 40 77",
-        "45 85 db 78",
+        "45 85 db 0f 88",
         "41 83 fb 40 41 0f 43 c8",
         "45 19 c0 41 83 e0 06 41 83 c0 03 44 89 c2",
         "48 ff c1 48 0f bc c9 4a 8d 0c 11 4c 0f 45 d9",
@@ -362,10 +369,59 @@ def strided_orders(work, arch):
     check(setup+"sweep(0,163328,512,512,33216);",
           b"163840/33536:"+bytes(64)+bytes([1,2])+bytes([1])*254,source=overlap)
 
+    # The first 24 bytes can decide without AVX2. The first missing
+    # prefix must retry the same record. Later bytes favor the wrong sign.
+    large = early.replace("252000","336000")
+    for width in (128,768,769,1024,1025):
+        for stop in (24,width-1):
+            body = f"""var j=0;
+            while j<320 {{
+                let p=j*{width};
+                if j==287 {{ a[p+{stop}]=1; }}
+                else {{
+                    if j%2==0 {{ a[p+j%24]=128; b[p+j%24+1]=255; }}
+                    else {{ b[p+j%24]=128; a[p+j%24+1]=255; }}
+                }}
+                j=j+1;
+            }}
+            sweep(0,{319*width},{width},{width},0);"""
+            want = bytes(2 if j%2==0 or j==287 else 0 for j in range(320))
+            expected = f"{320*width}/320:".encode()+want
+            check(body,expected,source=large)
+            if arch=="x86_64" and width==1024:
+                for cpu in ("qemu64,avx=off","max,avx2=off","max"):
+                    execute([work/"optimized"],["qemu-x86_64-static","-cpu",cpu],expected)
+
+    # Wide records return to the prefix after an isolated helper call.
+    # Vary the gap around two decisive heads and the earlier limit of eight.
+    # Exercise both an equal record and a difference in the last byte.
+    for width in (769,1023,1024,1025):
+        for gap in (1,2,3,4,8,9,10):
+            body = f"""var j=0;
+            while j<320 {{
+                let p=j*{width};
+                if j==64 {{ b[p+{width-1}]=1; }}
+                else {{
+                    if j!=64+{gap} {{ a[p+(j%4)*16]=255; }}
+                }}
+                j=j+1;
+            }}
+            sweep(0,{319*width},{width},{width},0);"""
+            want = bytes(0 if j==64 else 1 if j==64+gap else 2 for j in range(320))
+            check(body,f"{320*width}/320:".encode()+want,source=large)
+
+    # A prefetch must never replace an ordered load. Record 64 writes
+    # the first byte of record 65 on both the compact and wide retries.
+    shared = large.replace(" buf out[336000];","").replace("out","a")
+    for bins in (2,4):
+        check(f"var j=0; while j<64 {{ b[j*1024+(j%{bins})*16]=1; j=j+1; }}"
+              "sweep(0,326656,1024,1024,66496);",
+              b"327680/66816:"+bytes(64)+bytes([1,2])+bytes([1])*254,source=shared)
+
     # Force a change of direction after 32 records on AVX2 machines.
     # Make the first unequal lane vary, followed by an opposite sign.
     # Long equal runs return to the helper before one last mismatch.
-    mixed = early
+    mixed = large
     init = """proc prepare(start,n,step,different,bins,rows) {
         var i=0;
         while i<rows {
@@ -389,16 +445,16 @@ def strided_orders(work, arch):
           i=i+1;
         }
         sweep(start,start+(rows-1)*step,n,step,0);
-        copybytes(a,0,out,320,251680);
-        copybytes(b,0,out,320,251680);
+        copybytes(a,0,out,320,335680);
+        copybytes(b,0,out,320,335680);
         return 0;
       }
       """
     mixed = mixed.replace("proc main()",init+"proc main()")
     cases = []
     want = bytearray()
-    widths = [(n,16,5 if n<=512 else 8,320) for n in range(127,770)]
-    for n,bins in ((255,4),(384,4),(512,4),(513,8),(768,8)):
+    widths = [(n,16,5 if n<=512 else 8,320) for n in range(127,1026)]
+    for n,bins in ((255,4),(384,4),(512,4),(513,8),(768,8),(769,8),(1024,8)):
         widths.extend((n,d,b,r) for d in (11,12,16,32) for b in (bins-1,bins) for r in (288,289))
     for n,different,bins,rows in widths:
         start = n%16

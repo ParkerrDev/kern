@@ -443,7 +443,7 @@ static int triple_prefix(Byte *left, Byte *right) {
 // including overlapping tails and both cold and classified feature bytes.
 extern Word sample_lane(Byte *, Word, Byte *, Byte *);
 static int sampled_offsets(void) {
-    for (Word n=128; n<=768; ++n) {
+    for (Word n=128; n<=1024; ++n) {
         Byte *x=a+PAGE-n, *y=b+PAGE-n-((n>>4)&15);
         for (Word i=0; i<n; ++i) x[i]=y[i]=(Byte)(i*71);
         for (Word i=n; i>0; --i) {

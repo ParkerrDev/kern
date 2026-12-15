@@ -11906,6 +11906,24 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "shortMasksCalls",
+          "shortMasksPatch",
+          "shortMasksWindows",
+          "shortMasksRecords",
+          "shortMasksEdges",
+          "shortMasksFields",
+          "shortMasksGroups",
+          "shortMasksWidths",
+          "shortMasksSamples",
+          "shortMasksEdgeSamples",
+          "shortMasksGroupSamples",
+          "shortMasksWidthSamples",
+          "shortMasksInputs",
+          "shortMasksTrials",
+          "shortMasksHosts",
+          "shortMasksReceipts",
+          "shortMasksOffsets",
+          "shortMasksOffsetSamples",
           "localityCalls",
           "localityPatch",
           "localityChecks",
@@ -12259,6 +12277,24 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "shortMasksCalls",
+          "shortMasksPatch",
+          "shortMasksWindows",
+          "shortMasksRecords",
+          "shortMasksEdges",
+          "shortMasksFields",
+          "shortMasksGroups",
+          "shortMasksWidths",
+          "shortMasksSamples",
+          "shortMasksEdgeSamples",
+          "shortMasksGroupSamples",
+          "shortMasksWidthSamples",
+          "shortMasksInputs",
+          "shortMasksTrials",
+          "shortMasksHosts",
+          "shortMasksReceipts",
+          "shortMasksOffsets",
+          "shortMasksOffsetSamples",
           "localityCalls",
           "localityPatch",
           "localityChecks",
@@ -12612,6 +12648,24 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "shortMasksCalls",
+          "shortMasksPatch",
+          "shortMasksWindows",
+          "shortMasksRecords",
+          "shortMasksEdges",
+          "shortMasksFields",
+          "shortMasksGroups",
+          "shortMasksWidths",
+          "shortMasksSamples",
+          "shortMasksEdgeSamples",
+          "shortMasksGroupSamples",
+          "shortMasksWidthSamples",
+          "shortMasksInputs",
+          "shortMasksTrials",
+          "shortMasksHosts",
+          "shortMasksReceipts",
+          "shortMasksOffsets",
+          "shortMasksOffsetSamples",
           "localityCalls",
           "localityPatch",
           "localityChecks",
@@ -30853,7 +30907,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "0d2b6c7b9385a6595583377774ab14385c6934fc3b51707230e65f64e885d073"
+      "sha256": "763a473c8bfd1e6538cfd2f8f264eb4777630e37ea51b7820b0f83c980e27d25"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -31548,7 +31602,7 @@
     "lexModel": {
       "label": "First mismatch, masks, word order and overlap",
       "path": "proofs/ByteOrder.lean",
-      "sha256": "d363fdd36645e0632df4d183cd7f10d8b57deeaf2d1b697a907330d473acd739"
+      "sha256": "2dd7ad966268c1990a609ee968184178c75d9732a397fb29f3baa5c6db5fdd7f"
     },
     "lexRunner": {
       "label": "Repeated byte comparison runner",
@@ -32049,6 +32103,96 @@
       "label": "Earlier parallel workspace builds",
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
+    },
+    "shortMasksCalls": {
+      "label": "Combining byte comparison masks and retrying wide records",
+      "path": "evaluation/micro/short_masks.md",
+      "sha256": "947baeeb481e335d56cecce56a203bfbaf692e745a6df9ce46df7c819af18096"
+    },
+    "shortMasksWidths": {
+      "label": "Combined masks, 48 earlier widths and positions",
+      "path": "evaluation/micro/history/short_masks/ranges.json",
+      "sha256": "e0f7254254e073a65d6818f8b6e5f09a18d7c3f2d86c8d5a53fca703264b010a"
+    },
+    "shortMasksWidthSamples": {
+      "label": "Combined masks, earlier record timings",
+      "path": "evaluation/micro/history/short_masks/ranges.xz",
+      "sha256": "cd362cee96b802c3f70f0dfdd03369827561d7b55f57eb281a3270dc06e3666c"
+    },
+    "shortMasksPatch": {
+      "label": "Combined masks, measured source changes",
+      "path": "evaluation/micro/history/short_masks/measured.patch",
+      "sha256": "589f6d326debc22214714341a47c7889ec14107f09cf3f15eb47db17c702a9ed"
+    },
+    "shortMasksWindows": {
+      "label": "Combined masks, 48 moving windows",
+      "path": "evaluation/micro/history/short_masks/windows.json",
+      "sha256": "37c234fb65dc7f28f0fce4b2f254c008896e72e5e811a090b540ed907c3c4300"
+    },
+    "shortMasksRecords": {
+      "label": "Combined masks, 16 batches",
+      "path": "evaluation/micro/history/short_masks/records.json",
+      "sha256": "1f48a17ddc85736eb046bfd1b3b76f4f988430f59c32419ec48521808d89c312"
+    },
+    "shortMasksEdges": {
+      "label": "Combined masks, 32 uneven widths and positions",
+      "path": "evaluation/micro/history/short_masks/edges.json",
+      "sha256": "d8fc2a47f727aa73dbfe3ef925b08bbf897aecac8e48786ca1a8e4731840a9b7"
+    },
+    "shortMasksFields": {
+      "label": "Combined masks, 32 unchanged field controls",
+      "path": "evaluation/micro/history/short_masks/fields.json",
+      "sha256": "2fb87c539e0611b28dba1b419110938baddf638ff0758edb4ecf4f0de5d33fc4"
+    },
+    "shortMasksGroups": {
+      "label": "Combined masks, 32 additional inputs",
+      "path": "evaluation/micro/history/short_masks/groups.json",
+      "sha256": "f04b383ca0b284a21f04c1facd8771c30110389455d988a053a49b1eff233bc9"
+    },
+    "shortMasksSamples": {
+      "label": "Combined masks, window, batch and field trials",
+      "path": "evaluation/micro/history/short_masks/samples.xz",
+      "sha256": "cd9fa47114f3c948ad46bd4104283d24ecebfc96fcb4ceca0e4a21d89e25d493"
+    },
+    "shortMasksEdgeSamples": {
+      "label": "Combined masks, uneven record trials",
+      "path": "evaluation/micro/history/short_masks/edges.xz",
+      "sha256": "a0589301bbf6388c378f4ee3b1aae29ad2d2b0a6fb004bbfa440c7efd318ff88"
+    },
+    "shortMasksGroupSamples": {
+      "label": "Combined masks, additional trials",
+      "path": "evaluation/micro/history/short_masks/groups.xz",
+      "sha256": "dc9290b6ecd194b1340ee1721179d89b38ea4775fd9eab72522a3d0e608b97dc"
+    },
+    "shortMasksHosts": {
+      "label": "Combined masks, sensor summaries and gaps",
+      "path": "evaluation/micro/history/short_masks/hosts.json",
+      "sha256": "e75547740ac7d5dd5655d673e44e0529a165917c730ece1ce0c6d4800dd166ba"
+    },
+    "shortMasksReceipts": {
+      "label": "Combined masks, timing hashes and program sizes",
+      "path": "evaluation/micro/history/short_masks/receipts.json",
+      "sha256": "2bdbf9f655a943aaddf8897c791eefb76132d837aaea99d6b109e8decd2711d0"
+    },
+    "shortMasksInputs": {
+      "label": "Combined masks, 64 repeated inputs",
+      "path": "evaluation/micro/history/short_masks/switches.json",
+      "sha256": "a9e4af43a36498eac41b79ab9b72c593b06f80caf725d4974e09dcfa693cf43e"
+    },
+    "shortMasksTrials": {
+      "label": "Combined masks, 64 repeated input timings",
+      "path": "evaluation/micro/history/short_masks/switches.xz",
+      "sha256": "7ff0f23efbf629400b80831671be1dc27fe29e646e4b069c122ec8d86d025b0f"
+    },
+    "shortMasksOffsets": {
+      "label": "Combined masks, 64 offset comparisons",
+      "path": "evaluation/micro/history/short_masks/offsets.json",
+      "sha256": "87856906b84b92793c5f5ff084c19a83b184bfea9b07ca18dcfd5ad0bc5b3e09"
+    },
+    "shortMasksOffsetSamples": {
+      "label": "Combined masks, offset timings",
+      "path": "evaluation/micro/history/short_masks/offsets.xz",
+      "sha256": "de5f96a7c0e864d3f8542809de5b55cc1836349b5c14dd70711d53a250c33d5d"
     },
     "localityCalls": {
       "label": "Rejected byte comparison prefixes and record lookahead",
@@ -32578,12 +32722,12 @@
     "bytePairReplay": {
       "label": "Replay byte comparison studies",
       "path": "evaluation/micro/pair_replay.py",
-      "sha256": "21f9d646dd6eb0dad6a7595cfbe0656c7967fd4e5c9de526a15f510ac073c5a8"
+      "sha256": "de302cd6867e16edfee3d963e305fd7b7fb9cf8d1d1356c8de57ec3c1bd4c252"
     },
     "bytePairTests": {
       "label": "Independent byte loop and study continuity checks",
       "path": "evaluation/micro/test_pairs.py",
-      "sha256": "3e254c579ef7cc00d38e83cc9e0ed9627c4972d2bcebe3f4ff5e0f6d67d9e04e"
+      "sha256": "160c8215a25da6c2ceb3a04555a114f0169a403a0248c8b22b9774a7b7e57651"
     },
     "bytePairFullPatch": {
       "label": "All windows, measured source changes",
@@ -33293,7 +33437,7 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "7f5e3e805a4b477f84cc4b26bb206b7a85a734b44125d43a6c12d9120be3b12f"
+      "sha256": "eb03ca189e41054c02a8d47235095dfbd422a897edbf4091f14f630d1a0f8c2c"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
@@ -33363,7 +33507,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "d2163bf67f34ae222c3777aca571d4fed006bacfd3aa1fa128ca202e453dfe89"
+      "sha256": "fc58c38e5a10da66f080d8d19b48046e6a42f8eb3eba2320ff6c96cd6725bdaa"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -34778,7 +34922,7 @@
     "profileTests": {
       "label": "Profile differential checks",
       "path": "tests/optimized.py",
-      "sha256": "d3345574e41c12bc6aec00a51f851080492a7658fe4938de048a88d642dcee5f"
+      "sha256": "c3651f558fd5b8d9d2236d4486c63b90a9ae8102e22ffa49fe4b2305d9d6544b"
     },
     "profileBackend": {
       "label": "Optimized task backend",
@@ -34873,7 +35017,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "a647eaa4bc2f3d5f88195700337f4a1420152446aad049f6b5df280f13e239df"
+      "sha256": "6b0dd591dba8a0dc102c0fcef81a42686a6b3939c0fd0c89dfb9fde197815ec1"
     },
     "power": {
       "label": "Division by constant powers of two",

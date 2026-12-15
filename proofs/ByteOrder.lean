@@ -749,17 +749,17 @@ theorem reverse_range (n stop : Nat) (low : 128 ≤ n) (high : n ≤ 768)
 /- The sampled offset uses only the low 32 bits of both pointers.
    Addition can wrap at the end of a four GiB region. -/
 theorem sample_offset (base vector lane width : Nat)
-    (fits : width ≤ 768) (valid : vector+lane < width) :
+    (fits : width ≤ 1024) (valid : vector+lane < width) :
     let lo := base % (2^32)
     let cursor := (base+vector) % (2^32)
     ((cursor+lane) % (2^32) + 2^32 - lo) % (2^32) = vector+lane := by
   dsimp only
   omega
 
-/- Every sample fits in the low 48 bits of a 64-bit mask. -/
-theorem cursor_bin (width offset : Nat) (fits : width ≤ 768)
+/- Every sample fits in the 64 bits of the sample mask. -/
+theorem cursor_bin (width offset : Nat) (fits : width ≤ 1024)
     (valid : offset < width) :
-    offset/16 < 48 ∧ (offset/16 < 4 ↔ offset < 64) ∧
+    offset/16 < 64 ∧ (offset/16 < 2 ↔ offset < 32) ∧ (offset/16 < 4 ↔ offset < 64) ∧
     (12 ≤ offset/16 ↔ 192 ≤ offset) ∧ (20 ≤ offset/16 ↔ 320 ≤ offset) ∧
     (8 ≤ offset/16 ∧ offset/16 < 20 ↔ 128 ≤ offset ∧ offset < 320) := by
   omega
@@ -770,23 +770,23 @@ theorem reverse_seed (x y : Byte) :
 
 /- In head-only mode an unequal mask yields a safe lane and
    decides the whole record. Equality requires a full scan. -/
-theorem head_difference (xs ys : List Byte) (h : xs.length=ys.length)
-    (fits : 64 ≤ xs.length)
-    (nonzero : increment (xs.take 64) (ys.take 64) ≠ 0) :
-    let i := bsf 64 (increment (xs.take 64) (ys.take 64))
-    i < 64 ∧ laneSign xs[i]? ys[i]? = lex xs ys := by
+theorem head_difference (xs ys : List Byte) (width : Nat) (h : xs.length=ys.length)
+    (fits : width ≤ xs.length)
+    (nonzero : increment (xs.take width) (ys.take width) ≠ 0) :
+    let i := bsf width (increment (xs.take width) (ys.take width))
+    i < width ∧ laneSign xs[i]? ys[i]? = lex xs ys := by
   dsimp only
-  have size : (xs.take 64).length = 64 := by simp [fits]
-  have same : (xs.take 64).length = (ys.take 64).length := by simp [h]
+  have size : (xs.take width).length = width := by simp [fits]
+  have same : (xs.take width).length = (ys.take width).length := by simp [h]
   have diff := mt (all_equal _ _ same).mpr nonzero
   have atLane := locate _ _ same
   rw [size] at atLane
   rw [atLane]
   obtain ⟨x,y,l,r,ne,sign⟩ := selected _ _ same diff
-  have firstIn : first (xs.take 64) (ys.take 64) < 64 :=
+  have firstIn : first (xs.take width) (ys.take width) < width :=
     by simpa only [size] using (List.getElem?_eq_some_iff.mp l).choose
   rw [List.getElem?_take,ite_eq_left firstIn] at l r
-  have order := unequal _ _ (xs.drop 64) (ys.drop 64) same diff
+  have order := unequal _ _ (xs.drop width) (ys.drop width) same diff
   rw [List.take_append_drop,List.take_append_drop] at order
   exact ⟨firstIn,by simp [l,r,order,sign,laneSign,ne]⟩
 
@@ -806,6 +806,74 @@ theorem reverse_group (xs ys : List Byte) (skip j : Nat) (h : xs.length=ys.lengt
     have equal := (all_equal _ _ same).mp zero
     exact ⟨safe,old.trans (skip_blocks _ _ _ (earlier _ _ _ _ equal joined))⟩
   · next nonzero =>
-    obtain ⟨bound,order⟩ := head_difference xs ys h fits nonzero
+    obtain ⟨bound,order⟩ := head_difference xs ys 64 h fits nonzero
     exact ⟨Nat.lt_of_lt_of_le bound fits,order⟩
+/- The two short loads supply 24 real bytes. MOVQ zeroes the
+   remaining eight positions on both sides. A common suffix cannot
+   change the first mismatch of unequal prefixes. -/
+theorem first_padded (xs ys pad : List Byte) (h : xs.length=ys.length)
+    (ne : xs≠ys) : first (xs++pad) (ys++pad) = first xs ys := by
+  induction xs generalizing ys with
+  | nil => cases ys <;> simp_all
+  | cons x xs ih =>
+    cases ys with
+    | nil => simp at h
+    | cons y ys =>
+      simp only [List.cons_append,first]
+      by_cases eq : x=y
+      · subst y
+        simp [ih ys (by simpa using h) (by simpa using ne)]
+      · simp [eq]
+
+theorem compact_equal (xs ys pad : List Byte) (h : xs.length=ys.length) :
+    increment (xs.take 24 ++ pad) (ys.take 24 ++ pad) = 0 ↔ xs.take 24 = ys.take 24 := by
+  rw [all_equal _ _ (by simp [h])]
+  exact ⟨List.append_cancel_right,fun eq => by rw [eq]⟩
+
+theorem compact_mask (xs ys pad : List Byte) (h : xs.length=ys.length)
+    (size : pad.length=8) (fits : 24 ≤ xs.length)
+    (nz : increment (xs.take 24 ++ pad) (ys.take 24 ++ pad) ≠ 0) :
+    let i := bsf 32 (increment (xs.take 24 ++ pad) (ys.take 24 ++ pad))
+    i < 24 ∧ laneSign xs[i]? ys[i]? = lex xs ys := by
+  dsimp only
+  have same : (xs.take 24).length = (ys.take 24).length := by simp [h]
+  have ne := mt (compact_equal xs ys pad h).mpr nz
+  have full := locate (xs.take 24 ++ pad) (ys.take 24 ++ pad) (by simp [same])
+  have short := locate (xs.take 24) (ys.take 24) same
+  have w : (xs.take 24).length = 24 := by simp [fits]
+  rw [List.length_append,w,size,first_padded _ _ _ same ne] at full
+  rw [w] at short
+  rw [full,← short]
+  exact head_difference xs ys 24 h fits (mt (all_equal _ _ same).mp ne)
+
+/- The private counter can only reach the retry branch after all 32
+   real outputs. Equal records use the low byte. -/
+theorem sample_ready (seen same : Nat) (cap : seen ≤ 32) (bound : same ≤ seen) :
+    (32*256 ≤ 256*seen+same ↔ seen=32) := by
+  omega
+
+/- Each hinted address is inside the logical input. Even a rejected
+   lookahead cannot wrap before the unsigned limit test. -/
+theorem hint_position (pos last step width capacity : Nat)
+    (small : capacity < 2^32) (fits : last+width ≤ capacity)
+    (active : pos ≤ last) (admit : 256*step ≤ last) (wide : 128 ≤ width) :
+    pos+8*step < 2^64 ∧
+    (pos+8*step ≤ last → pos+8*step < capacity ∧ pos+8*step+width ≤ capacity) := by
+  omega
+
+/- On an isolated wide miss the common output decrements 35 to 34.
+   A successful head decrements, with zero reloaded to 32. -/
+def budget : Nat → Nat
+  | 0 => 35-1
+  | k+1 => if budget k=1 then 32 else budget k-1
+
+theorem wide_cooldown (k : Nat) :
+    0 < budget k ∧ budget k ≤ 34 ∧
+    (k ≤ 2 → budget k = 34-k) ∧ (budget k > 32 ↔ k < 2) := by
+  induction k with
+  | zero => decide
+  | succ k ih =>
+    rw [budget]
+    split <;> omega
+
 end ByteOrder

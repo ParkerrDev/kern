@@ -1,0 +1,111 @@
+diff --git src/task_repeat.s src/task_repeat.s
+index c182468..c5c9132 100644
+--- src/task_repeat.s
++++ src/task_repeat.s
+@@ -718 +718,2 @@ t_order_loop:
+-    # Two to twelve groups. Up to 48 bins of 16 bytes fit in one word.
++    # The sample mask holds 64 bins of 16 bytes. Full scans still
++    # stop at twelve groups. Larger records can use prefixes only.
+@@ -720 +721 @@ t_order_loop:
+-    cmp rcx,768-128
++    cmp rcx,1024-128
+@@ -732,0 +734 @@ t_order_loop:
++.Lsample_call:
+@@ -737,0 +740,5 @@ t_order_loop:
++    # CH reaches 32 only once. Calls after that point retry a wide
++    # record whose prefix matched. XMM8 survives the helper.
++    movd r8d,xmm8
++    cmp r8d,32*256
++    jae .Lwide_answer
+@@ -759,3 +766 @@ t_order_loop:
+-    # Require at least twelve mismatches. R8D is the full scan's
+-    # reload value, or -1 for the first 64 bytes alone. EDX gives
+-    # the number of set bits to clear before requiring another.
++    # At least twelve mismatches must contribute to the mask.
+@@ -763,0 +769,7 @@ t_order_loop:
++    # Require 257 remaining records before choosing an inline scan.
++    # This also bounds eight strides well inside the position type.
++    mov rdx,r14
++    sub rdx,rbx
++    shr rdx,8
++    cmp rdx,r13
++    jb .Lord_each
+@@ -765,0 +778,7 @@ t_order_loop:
++    # R8D = 0 selects the SSE2 path. Both low bins fit in 32 bytes.
++    # Try just 24 and leave a matching prefix to the ordered helper.
++    xor r8d,r8d
++    cmp rcx,3
++    jbe .Lreverse_ready
++    # A positive R8D reloads the full scan. Use -1 for the AVX2
++    # prefix. EDX counts how many occupied bins to discard.
+@@ -785,0 +805,2 @@ t_order_loop:
++    cmp edi,768
++    ja .Lord_each
+@@ -796,7 +816,0 @@ t_order_loop:
+-    # Reserve the feature probe for at least 257 remaining records.
+-    # RBX carries the current position and CPUID clobbers it.
+-    mov rdx,r14
+-    sub rdx,rbx
+-    shr rdx,8
+-    cmp rdx,r13
+-    jb .Lord_each
+@@ -818,0 +833,8 @@ t_order_loop:
++    # Hint only the first byte of a future record inside the checked
++    # range. Always load the actual bytes after the preceding store.
++    lea rax,[rbx+r13*8]
++    cmp rax,r14
++    ja .Lorder_current
++    prefetcht0 [rdi+r13*8]
++    prefetcht0 [rsi+r13*8]
++.Lorder_current:
+@@ -821,0 +844 @@ t_order_loop:
++    jz .Lcompact
+@@ -866 +889 @@ t_order_loop:
+-    # positive reload value below 64 in R11D, also an early result.
++    # value below 64 in R11D, also an early result.
+@@ -867,0 +891 @@ t_order_loop:
++.Lorder_sign:
+@@ -869,0 +894 @@ t_order_loop:
++.Lall_write:
+@@ -873,0 +899,2 @@ t_order_loop:
++    test r8d,r8d
++    jz .Lreverse_ready
+@@ -879,0 +907,27 @@ t_order_loop:
++.Lcompact:
++    # MOVQ zeroes both high halves. Their eight equal lanes make
++    # the combined mask wrap exactly when all 24 real bytes match.
++    # Otherwise the first clear bit is inside the real prefix.
++    movups xmm0,[rdi]
++    movups xmm1,[rsi]
++    movq xmm2,[rdi+16]
++    movq xmm3,[rsi+16]
++    pcmpeqb xmm0,xmm1
++    pcmpeqb xmm2,xmm3
++    pmovmskb ecx,xmm0
++    pmovmskb eax,xmm2
++    shl eax,16
++    or ecx,eax
++    inc ecx
++    jz .Lord_each
++    bsf ecx,ecx
++    movzx eax,byte ptr [rdi+rcx]
++    cmp al,[rsi+rcx]
++    jmp .Lorder_sign
++.Lwide_answer:
++    # Resume the 64-byte prefix after a single helper result. The
++    # common decrement leaves two successes before another retry
++    # is allowed. A closer second miss ends the inline scan.
++    mov r8d,-1
++    mov edx,35
++    jmp .Lall_write
+@@ -880,0 +935,7 @@ t_order_loop:
++    cmp r10d,768
++    jbe .Lretry_full
++    vzeroupper
++    cmp edx,32
++    ja .Lord_each
++    jmp .Lsample_call
++.Lretry_full:
+@@ -896,0 +958,2 @@ t_order_loop:
++    test r8d,r8d
++    jz .Lblock_done
