@@ -6,7 +6,6 @@ from statistics import geometric_mean
 from build import SRC
 from counter_memory import identity
 from filter_report import LABELS, windows
-import footprint
 import pair_report as prior
 import pair_runs as r
 from scan_report import table
@@ -31,7 +30,11 @@ def check_build(meta,code):
             raise ValueError("Reference module or machine code changed")
     archive = ROOT.parent/probes.BASE[:7]
     base = prior.read(archive/"footprint.json")["current"]["modules"]
-    prior.check_sdk_change(modules,base,footprint.verify()[1],archive,SRC)
+    released = ROOT.parent/"c4d505b"
+    sdk = prior.read(released/"footprint.json")["current"]
+    if sdk["sha256"]!="83e1572d04de2536bbee971cef251e24e96140e011114b8b1a8e7a2816cfc459":
+        raise ValueError("Changed c4d505b SDK")
+    prior.check_sdk_change(modules,base,sdk["modules"],archive,released)
     for key in r.fb.ARITY:
         changed = modules["Slop"]["maps"][key]!=modules["Original"]["maps"][key]
         if changed!=(key in probes.KEYS):

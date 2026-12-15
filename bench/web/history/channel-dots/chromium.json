@@ -1,0 +1,45 @@
+{
+  "flags": "--no-liftoff --no-wasm-lazy-compilation --wasm-num-compilation-tasks=1 --print-wasm-code",
+  "script": {
+    "bytes": 3713,
+    "sha256": "d0eb89a84029c60476a0db6a46ec302845cf7b6cb1ffa12fc60a32c5a49e5331"
+  },
+  "modules": {
+    "Original": {
+      "sha256": "febadc2d47895ce4e5367aa0023b11012be6c2663724f0a4c0d299eef1191274",
+      "index": 19,
+      "bytes": 1020
+    },
+    "Slop": {
+      "sha256": "16a4fb0e25920e21fbe0ce0976ca6d7e16460462828f1c05d122df8d2cc5999f",
+      "index": 19,
+      "bytes": 1440
+    },
+    "C overlap": {
+      "sha256": "9f3b59914c5c396d70c1ffd53c3650b1026a01551abf2e58939670fb6f26f2aa",
+      "index": 3,
+      "bytes": 1460
+    },
+    "C dot": {
+      "sha256": "a8fb336699a1fe48c2dbd4e42d05532c6cec380279218feb00f4ca87e2bbb977",
+      "index": 0,
+      "bytes": 1504
+    },
+    "C add": {
+      "sha256": "5eaae45e7c30c5fbc7e8283d4b34ab546a61a84e3b1e42aadc2080afd6996302",
+      "index": 0,
+      "bytes": 1504
+    },
+    "C dot moved": {
+      "sha256": "f32a1cf5d6ac8c96c4dd3541b9169862c574e76ede0f9b9284bdf0e17624a464",
+      "index": 0,
+      "bytes": 1504
+    },
+    "C add moved": {
+      "sha256": "a04aae21a4a768468f81f1491758559b86b2c81f39e1cea2497330cdb536b110",
+      "index": 0,
+      "bytes": 1504
+    }
+  },
+  "version": "159.0.8154.58"
+}

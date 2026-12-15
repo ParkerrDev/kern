@@ -363,6 +363,46 @@ theorem packedByte (arity field lane byte : Nat) (arg : field < arity)
     subst arity
     omega
 
+/- Narrowing a signed word first to a signed halfword and then to an
+   unsigned byte implements exactly the clamp used by the dot path. -/
+theorem channelNarrow (x : Int) :
+    min 255 (max 0 (min 32767 (max (-32768) x))) = min 255 (max 0 x) := by
+  omega
+
+/- Each selected byte is zero-extended using byte 13 of the seed.
+   Byte 12 is the low byte of a one in the first seed lane. -/
+theorem channelPositions (lane field : Nat) (row : lane < 4) (col : field < 3) :
+    let word := 3 * lane + field
+    let block := word / 4
+    let offset := 16 * block + 4 * (word % 4)
+    word < 12 ∧ offset = 4 * word ∧ offset + 4 ≤ 48 ∧
+    16 * block + 16 ≤ 48 := by
+  dsimp
+  omega
+
+private theorem channelTerm (x w : Int) (byte : 0 ≤ x ∧ x ≤ 255)
+    (weight : -32768 ≤ w ∧ w ≤ 32767) : -8355840 ≤ x*w ∧ x*w ≤ 8355585 := by
+  have lo := Int.mul_le_mul_of_nonneg_left weight.1 byte.1
+  have hi := Int.mul_le_mul_of_nonneg_left weight.2 byte.1
+  omega
+
+/- Both signed dots and their sum fit an i32 before the existing
+   range-checked shift. Reassociation introduces no overflow. -/
+theorem channelDots (a b c x y z k : Int)
+    (ha : 0 ≤ a ∧ a ≤ 255) (hb : 0 ≤ b ∧ b ≤ 255) (hc : 0 ≤ c ∧ c ≤ 255)
+    (hx : -32768 ≤ x ∧ x ≤ 32767) (hy : -32768 ≤ y ∧ y ≤ 32767)
+    (hz : -32768 ≤ z ∧ z ≤ 32767) (hk : -32768 ≤ k ∧ k ≤ 32767) :
+    let left := a*x + b*y
+    let right := c*z + 1*k
+    (-2^31) ≤ left ∧ left < 2^31 ∧ -2^31 ≤ right ∧ right < 2^31 ∧
+    (-2^31) ≤ left + right ∧ left + right < 2^31 ∧
+    left + right = a*x + b*y + c*z + k := by
+  have l := channelTerm a x ha hx
+  have m := channelTerm b y hb hy
+  have r := channelTerm c z hc hz
+  dsimp
+  omega
+
 /- For four i32 triples, read column k starting at offsets 4*k and
    24+4*k. Taking the first and last word from each load recovers the
    column in row order. Both full loads are inside the checked group. -/

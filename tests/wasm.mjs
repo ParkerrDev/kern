@@ -1354,6 +1354,56 @@ function pairMedians() {
   console.log(variants.length*rows.length,'paired median and near-miss rows checked')
 }
 
+// Each weight follows its column across permutations and both clamp
+// orders. A square and a doubled input share leaves but differ in opcode.
+function channelDots() {
+  const forms = []
+  for (const [x,y,z] of ['abc','acb','bac','bca','cab','cba']) {
+    for (let mask=0;mask<8;mask++) {
+      const bound = v=>mask&1 ? 'max(0,min('+v+',255))' : 'min(255,max(0,'+v+'))'
+      const a = bound(x)+'*32767', b = '(-32768)*'+bound(y), c = bound(z)+(mask&2?'*2':'')
+      forms.push(mask&4 ? '('+a+'+'+b+')+('+c+'+(-32768))' : c+'+('+b+'+'+a+')')
+    }
+  }
+  const a = 'clamp(a,0,255)', b = 'clamp(b,0,255)', c = 'clamp(c,0,255)'
+  const total = a+'*9+'+b+'*11+'+c+'*3'
+  for (const d of [2,16,256,4096]) forms.push('('+total+'+32767)/'+d)
+  const valid = forms.length
+  forms.push(total+'+32768',total+'+(-32769)',a+'*32768+'+b+'+'+c,
+    a+'*(-32769)+'+b+'+'+c,'clamp(a,0,254)+'+b+'+'+c,'clamp(a,-1,255)+'+b+'+'+c,
+    'min(255,a)+'+b+'+'+c,'{ let x='+a+'; x*x+'+b+'+'+c+' }',
+    total+'+'+a,a+'+'+b+'+'+c+'+'+a+'+'+b,a+'+'+b+'-'+c,
+    'max(0,min(255,bit(a,127)))+'+b+'+'+c)
+  const names = forms.map((_,i)=>'blend'+i)
+  const file = program(forms.map((expr,i)=>'fn '+names[i]+'(a,b,c) = '+expr).join('\n'))
+  const flags = ['--batch',...exportsFor(...names.map(n=>n+':i32'))]
+  const plain = new WebAssembly.Instance(new WebAssembly.Module(compile(file,flags))).exports
+  const packed = new WebAssembly.Instance(new WebAssembly.Module(compile(file,[...flags,'--simd']))).exports
+  const wat = process.env.KERN_WABT ? run('wasm2wat',[dir+'/test.wasm']) : ''
+  const bodies = wat.split('\n  (func (;')
+  const set = [-2147483648,-32769,-32768,-1,0,1,2,128,254,255,256,32767,32768,2147483647]
+  const rows = set.flatMap(x=>set.flatMap(y=>set.map(z=>[x,y,z])))
+  packed.memory.grow(3-packed.memory.buffer.byteLength/65536)
+  const data = new Int32Array(packed.memory.buffer)
+  const source = Int32Array.from(data,(_,i)=>rows[Math.floor(i/3)%rows.length][i%3])
+  const n = data.length/3
+  for (const [i,name] of names.entries()) {
+    if (wat) {
+      const idx = Number(wat.match(new RegExp('export "map[.]'+name+'" [(]func (\\d+)'))[1])
+      const body = bodies[idx+1].split('\n  (memory')[0]
+      assert.equal((body.match(/i32x4[.]dot_i16x8_s/g)??[]).length,i<valid?2:0,forms[i])
+    }
+    const expected = source.slice()
+    for (let j=0;j<n;j++) expected[j] = plain[name](source[3*j],source[3*j+1],source[3*j+2])
+    data.set(source)
+    packed['map.'+name](n)
+    assert.deepEqual(data,expected,forms[i])
+    assert.throws(()=>packed['map.'+name](n+1),WebAssembly.RuntimeError)
+    assert.deepEqual(data,expected,forms[i])
+  }
+  console.log(forms.length*n,'weighted channel and near-miss results checked')
+}
+
 // Three pages end exactly on a four-triple group. A read past the
 // final field traps here even if the extra bytes would be discarded.
 function packedTriples() {
@@ -1427,7 +1477,11 @@ function integerMaps() {
       const index = wat.match(new RegExp('export "map[.]'+name+'" [(]func (\\d+)'))[1]
       const body = bodies[Number(index)+1].split('\n  (memory')[0]
       assert.equal(body.includes('v128.store'),!['wide','high','zero','div7'].includes(name),name)
-      if (arities[name]===3 && !big(name)) {
+      if (name==='intensity') {
+        assert.equal((body.match(/v128[.]load /g)??[]).length,3)
+        assert.equal((body.match(/i32x4[.]dot_i16x8_s/g)??[]).length,2)
+        assert.doesNotMatch(body.split('loop ')[1],/splat/)
+      } else if (arities[name]===3 && !big(name)) {
         assert.equal((body.match(/v128[.]load /g)??[]).length,6,name)
         assert.equal((body.match(/i8x16[.]shuffle 0 1 2 3 12 13 14 15 16 17 18 19 28 29 30 31/g)??[]).length,3,name)
         assert.doesNotMatch(body,/load32_lane/)
@@ -1491,6 +1545,7 @@ function integerMaps() {
 
 async function libraries() {
   pairMedians()
+  channelDots()
   packedTriples()
   integerMaps()
   await numberExports()

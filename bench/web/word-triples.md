@@ -41,7 +41,7 @@ python3 bench/web/triple_report.py
 python3 bench/web/report.py
 ```
 
-For a rebuild use the revision that added this report, the [recorded toolchain](history/word-triples/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md). Use a clean checkout and a disk-backed `TMPDIR`. The build saves Wasm, WAT, compiler assembly where available and optimized Node code under `compiled` and `variants`.
+For a rebuild use [c4d505b](https://github.com/ParkerrDev/slop-lang/tree/c4d505b), the [recorded toolchain](history/word-triples/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md). Use a clean checkout and a disk-backed `TMPDIR`. The build saves Wasm, WAT, compiler assembly where available and optimized Node code under `compiled` and `variants`.
 
 ```sh
 out=build/web-bench/word-triples

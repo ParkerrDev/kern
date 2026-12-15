@@ -1670,8 +1670,14 @@ wn_map:
     call w_unsigned
     wb 0x7b
     call w_map_region
+    call wd_prepare
     wb 0x02,0x40,0x03,0x40
     wb 0x20,0,0x41,4,0x49,0x0d,1
+    cmp byte ptr [wd_ready],0
+    je .Lwn_regular
+    call wd_group
+    jmp .Lwn_store
+.Lwn_regular:
     call wn_load
     # All expressions belong to stage zero. Inputs already occupy
     # the first arity slots. No pixel coordinates or cache are used.
@@ -1683,6 +1689,7 @@ wn_map:
 1:  wb 0x20,2
     mov r8,[wn_result]
     call wr_get
+.Lwn_store:
     wb 0xfd,0x0b,2,0
     wb 0x20,1,0x41
     mov rax,rbp
@@ -1694,6 +1701,171 @@ wn_map:
     wb 0x0c,0,0x0b,0x0b
     wb 0x20,0,0x45,0x04,0x40,0x0f,0x0b
     jmp .Lmap_tail
+
+# A sum of three weighted clamped bytes and an optional bias.
+# wn_plan has already proved that each comparison and the final
+# conversion are exact. Match the decoded tree before writing bytes.
+.bss
+.balign 8
+wd_weights: .skip 8             # signed halfwords for a, b, c and 1
+wd_shift: .byte 0
+wd_count: .byte 0
+wd_ready: .byte 0
+.text
+wd_prepare:
+    mov byte ptr [wd_ready],0
+    cmp rbp,3
+    jne .Lwd_skip
+    mov qword ptr [wd_weights],0
+    mov byte ptr [wd_shift],0
+    mov rdx,[wn_result]
+    mov al,[rdx+WG_OP]
+    cmp al,0x87
+    je 1f
+    cmp al,0x88
+    jne 2f
+1:  mov al,[rdx+WR_CODE]          # shift kind chosen from the proved range
+    mov [wd_shift],al
+    mov rax,[rdx+WG_RIGHT]
+    mov rax,[rax+WG_BITS]
+    cmp rax,31
+    ja .Lwd_skip
+    mov [wd_count],al
+    mov rdx,[rdx+WG_LEFT]
+2:  call wd_sum
+    jnc .Lwd_skip
+    # The original expression needs at least four vector locals.
+    # Seed, weight pairs and the packed inputs reuse its slots.
+    mov byte ptr [wd_ready],1
+    wb 0x42,1,0xfd,0x12,0x21,4  # i64x2.splat 1 gives i32 lanes 1,0,1,0
+    .irp slot,5,6
+        wb 0x41
+        movsxd rax,dword ptr [wd_weights+4*(\slot-5)]
+        call w_signed
+        wb 0xfd,0x11,0x21,\slot
+    .endr
+.Lwd_skip:
+    ret
+
+# At most three adds separating four terms. Reuse the decoder stack
+# as a seven-node queue. Bits 0..2 track columns, bit 3 the bias.
+wd_sum:
+    mov [wg_stack],rdx
+    xor esi,esi
+    mov ecx,1
+    xor r11d,r11d
+.Lwd_next:
+    mov rdx,[wg_stack+rsi*8]
+    inc esi
+    cmp byte ptr [rdx+WG_OP],0x7c
+    jne 1f
+    cmp ecx,5
+    ja wr_reject
+    mov rax,[rdx+WG_LEFT]
+    mov [wg_stack+rcx*8],rax
+    mov rax,[rdx+WG_RIGHT]
+    mov [wg_stack+rcx*8+8],rax
+    add ecx,2
+    jmp .Lwd_more
+1:  cmp byte ptr [rdx+WG_OP],0x42
+    jne 2f
+    mov r9,[rdx+WG_BITS]
+    mov eax,3
+    jmp .Lwd_record
+2:  call wd_term
+    jnc wr_reject
+.Lwd_record:
+    movsx r8,r9w
+    cmp r8,r9
+    jne wr_reject
+    bts r11d,eax
+    jc wr_reject
+    mov [wd_weights+rax*2],r9w
+.Lwd_more:
+    cmp esi,ecx
+    jb .Lwd_next
+    and r11d,7
+    cmp r11d,7
+    jne wr_reject
+    stc
+    ret
+
+# Return the column in eax and its coefficient in r9. Multiplication
+# by two can already be an add of the same input to itself.
+wd_term:
+    mov r9d,1
+    cmp byte ptr [rdx+WG_OP],0x7e
+    jne .Lwd_clamp
+    mov al,[rdx+WR_CODE]
+    mov r8,[rdx+WG_RIGHT]
+    mov rdx,[rdx+WG_LEFT]
+    mov r9d,2
+    cmp rdx,r8
+    je .Lwd_double
+    cmp byte ptr [r8+WG_OP],0x42
+    jne wr_reject
+    mov r9,[r8+WG_BITS]
+    jmp .Lwd_clamp
+.Lwd_double:
+    # Repeated inputs can also mean squaring. Only the rewritten
+    # multiply whose parent emits an add denotes a double.
+    cmp al,0xae
+    jne wr_reject
+.Lwd_clamp:
+    # min(255,max(0,x)) and max(0,min(255,x)), either operand order.
+    xor r10d,r10d
+    .rept 2
+        cmp byte ptr [rdx+WG_OP],0x1b
+        jne wr_reject
+        mov al,[rdx+WR_CODE]
+        mov r8,[rdx+WG_RIGHT]
+        mov rdx,[rdx+WG_LEFT]
+        cmp byte ptr [r8+WG_OP],0x42
+        je 1f
+        xchg r8,rdx
+        cmp byte ptr [r8+WG_OP],0x42
+        jne wr_reject
+1:      cmp al,0xb6
+        jne 2f
+        cmp qword ptr [r8+WG_BITS],255
+        jne wr_reject
+        or r10d,1
+        jmp 3f
+2:      cmp al,0xb8
+        jne wr_reject
+        cmp qword ptr [r8+WG_BITS],0
+        jne wr_reject
+        or r10d,2
+3:
+    .endr
+    cmp r10d,3
+    jne wr_reject
+    cmp byte ptr [rdx+WG_OP],0
+    jne wr_reject
+    mov eax,[rdx+WG_LOCAL]
+    cmp eax,3
+    ret
+
+# Three loads exactly cover four triples. First saturate to signed
+# halfwords, then to unsigned bytes. Bytes 12 and 13 hold 1 and 0.
+wd_group:
+    wb 0x20,1,0xfd,0,2,0,0x20,1,0xfd,0,2,16,0xfd,0x85,1
+    wb 0x20,1,0xfd,0,2,32,0x20,4,0xfd,0x85,1,0xfd,0x66,0x21,3
+    wb 0x20,2
+    wb 0x20,3,0x20,3,0xfd,0x0d,0,13,1,13,3,13,4,13,6,13,7,13,9,13,10,13
+    wb 0x20,5,0xfd,0xba,1        # dot (a,b)
+    wb 0x20,3,0x20,3,0xfd,0x0d,2,13,12,13,5,13,12,13,8,13,12,13,11,13,12,13
+    wb 0x20,6,0xfd,0xba,1        # dot (c,1)
+    wb 0xfd,0xae,1
+    cmp byte ptr [wd_shift],0
+    je 1f
+    wb 0x41
+    mov al,[wd_count]
+    call w_byte
+    wb 0xfd
+    movzx eax,byte ptr [wd_shift]
+    call w_unsigned
+1:  ret
 
 wn_load:
     cmp ebp,1

@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+The [weighted channel comparison](channel-dots.md) revisits the Chromium loss on `intensity`. Slop now leads that peer group on Chromium, Node and Firefox. After adding two C dot-product implementations and moving their constants out of the loop by hand, Slop led on Node. The other three engines were uncertain. Against c4d505b, time fell 31.4% to 40.0% on Node, Chromium and Firefox.
+
 The [four-row load comparison](word-triples.md) covers four signed 32-bit filters. Against b6633f2, geometric mean time fell 24.3% on Node and 20.6% on Chromium. Firefox and WebKit showed no clear gain. Slop led the original peers in eight of 16 cases. Adding two C layouts left two leads, a Chromium loss on `intensity`, one tie and twelve uncertain results.
 
 The [64-bit median comparison](median-pairs.md) revisits the three losses in the named integer study. Slop cut median time by 23.1% to 42.9% against c8d9b23 across Node, Chromium and Firefox. WebKit remained uncertain. Two additional C implementations use the same algorithm. No engine showed a clear lead over the expanded peer set.
@@ -600,7 +602,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | columns-chunks.wasm | 0 | 1342 | 1342 | 0 | 698 |
 | count-vector.wasm | 1227 | 1319 | 92 | 701 | 695 |
 | count.wasm | 950 | 864 | -86 | 551 | 511 |
-| filters-batch-simd.wasm | 0 | 2728 | 2728 | 0 | 987 |
+| filters-batch-simd.wasm | 0 | 2589 | 2589 | 0 | 962 |
 | filters-batch.wasm | 0 | 1347 | 1347 | 0 | 547 |
 | linecount-chunks-vector.wasm | 1345 | 1433 | 88 | 781 | 771 |
 | linecount-chunks.wasm | 1068 | 978 | -90 | 628 | 587 |
@@ -621,7 +623,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | vectors-batch-simd.wasm | 0 | 788 | 788 | 0 | 473 |
 | vectors-batch.wasm | 0 | 458 | 458 | 0 | 309 |
 | vectors.wasm | 0 | 241 | 241 | 0 | 195 |
-| Total | 140563 | 158434 | 17871 | 46362 | 56110 |
+| Total | 140563 | 158295 | 17732 | 46362 | 56085 |
 
 ## Machine code in the SDK
 
@@ -635,7 +637,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | columns-chunks.wasm | 0 | 7 | 0 | 5792 | 0 | 3364 |
 | count-vector.wasm | 6 | 5 | 4628 | 3884 | 3956 | 3228 |
 | count.wasm | 6 | 5 | 3380 | 3068 | 2708 | 2412 |
-| filters-batch-simd.wasm | 0 | 22 | 0 | 8456 | 0 | 7344 |
+| filters-batch-simd.wasm | 0 | 22 | 0 | 8876 | 0 | 7764 |
 | filters-batch.wasm | 0 | 22 | 0 | 4784 | 0 | 3264 |
 | linecount-chunks-vector.wasm | 7 | 6 | 5032 | 4296 | 4044 | 3320 |
 | linecount-chunks.wasm | 7 | 6 | 3784 | 3480 | 2796 | 2504 |
@@ -656,7 +658,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | vectors-batch-simd.wasm | 0 | 6 | 0 | 2140 | 0 | 1744 |
 | vectors-batch.wasm | 0 | 6 | 0 | 1260 | 0 | 848 |
 | vectors.wasm | 0 | 4 | 0 | 208 | 0 | 256 |
-| Total | 372 | 488 | 460532 | 520328 | 276488 | 318336 |
+| Total | 372 | 488 | 460532 | 520748 | 276488 | 318756 |
 
 ## Canvas frame delivery
 
