@@ -363,6 +363,18 @@ theorem packedByte (arity field lane byte : Nat) (arg : field < arity)
     subst arity
     omega
 
+/- For four i32 triples, read column k starting at offsets 4*k and
+   24+4*k. Taking the first and last word from each load recovers the
+   column in row order. Both full loads are inside the checked group. -/
+theorem tripleColumn (field lane byte : Nat)
+    (column : field < 3) (row : lane < 4) (inside : byte < 4) :
+    let start := 4 * field + 24 * (lane / 2)
+    let mask := 16 * (lane / 2) + 12 * (lane % 2) + byte
+    start + 16 ≤ 48 ∧ mask < 32 ∧ mask / 16 = lane / 2 ∧
+    start + mask % 16 = 4 * (3 * lane + field) + byte := by
+  dsimp
+  omega
+
 /- Three consecutive v128 loads contain two triples in row order.
    Each shuffle picks one eight-byte half from each of two loads. -/
 theorem pairShuffle (field lane byte : Nat)

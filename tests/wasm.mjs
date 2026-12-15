@@ -1354,6 +1354,53 @@ function pairMedians() {
   console.log(variants.length*rows.length,'paired median and near-miss rows checked')
 }
 
+// Three pages end exactly on a four-triple group. A read past the
+// final field traps here even if the extra bytes would be discarded.
+function packedTriples() {
+  const names = ['abc','bca','cab']
+  const functions = names.map(name=>{
+    const [x,y,z] = name
+    return 'fn '+name+'(a,b,c) = bit('+x+',255)+bit('+y+',255)*256+bit('+z+',255)*65536'
+  })
+  // Proof-only arguments occupy words in the row, but need no loads.
+  functions.push('fn third(a,b,c) = { prove a==a; prove b==b; c }',
+                 'fn outer(a,b,c) = { prove b==b; max(a,c) }')
+  names.push('third','outer')
+  const file = program(functions.join('\n'))
+  const flags = ['--batch','--simd',...exportsFor(...names.map(k=>k+':i32'))]
+  const api = new WebAssembly.Instance(new WebAssembly.Module(compile(file,flags))).exports
+  if (process.env.KERN_WABT) {
+    const wat = run('wasm2wat',[dir+'/test.wasm'])
+    assert.equal((wat.match(/v128[.]load /g)??[]).length,24)
+    assert.equal((wat.match(/i8x16[.]shuffle/g)??[]).length,12)
+  }
+  api.memory.grow(3-api.memory.buffer.byteLength/65536)
+  const data = new Int32Array(api.memory.buffer)
+  const capacity = data.length/3
+  const source = Int32Array.from(data,(_,i)=>Math.imul(0x9e3779b9,i) ^ (i>>>5))
+  let rows = 0
+  for (const [j,name] of names.entries()) {
+    const call = api['map.'+name]
+    for (const size of [0,1,2,3,4,5,5459,5460,5461,5462,10922,10923,capacity-3,capacity-2,capacity-1,capacity]) {
+      data.set(source)
+      const expected = source.slice()
+      for (let i=0;i<size;i++) {
+        const get = k=>source[3*i+(j+k)%3]&255
+        if (name==='third') expected[i] = source[3*i+2]
+        else if (name==='outer') expected[i] = Math.max(source[3*i],source[3*i+2])
+        else expected[i] = get(0)|(get(1)<<8)|(get(2)<<16)
+      }
+      call(size)
+      assert.deepEqual(data,expected,name+' count '+size)
+      rows += size
+    }
+    data.set(source)
+    assert.throws(()=>call(capacity+1),WebAssembly.RuntimeError)
+    assert.deepEqual(data,source)
+  }
+  console.log(rows,'four-row triple results and complete suffixes checked')
+}
+
 function integerMaps() {
   const fields = Array.from({length:32},(_,i)=>'x'+i)
   const file = program(readFileSync('docs/web/filters.kn','utf8') + [
@@ -1380,6 +1427,12 @@ function integerMaps() {
       const index = wat.match(new RegExp('export "map[.]'+name+'" [(]func (\\d+)'))[1]
       const body = bodies[Number(index)+1].split('\n  (memory')[0]
       assert.equal(body.includes('v128.store'),!['wide','high','zero','div7'].includes(name),name)
+      if (arities[name]===3 && !big(name)) {
+        assert.equal((body.match(/v128[.]load /g)??[]).length,6,name)
+        assert.equal((body.match(/i8x16[.]shuffle 0 1 2 3 12 13 14 15 16 17 18 19 28 29 30 31/g)??[]).length,3,name)
+        assert.doesNotMatch(body,/load32_lane/)
+      }
+      if (name==='last') assert.match(body,/load32_lane/)
     }
   }
   for (const [name,arity] of Object.entries(arities)) {
@@ -1438,6 +1491,7 @@ function integerMaps() {
 
 async function libraries() {
   pairMedians()
+  packedTriples()
   integerMaps()
   await numberExports()
   await floatingExports()

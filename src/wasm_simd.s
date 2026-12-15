@@ -1715,6 +1715,19 @@ wn_load:
 1:  cmp dword ptr [wg_nodes+rbx+WG_USES],0
     je 2f
     mov r8d,[wg_nodes+rbx+WG_LOCAL]
+    cmp ebp,3
+    jne .Lwn_lanes
+    # In triples, each column is exactly three words apart. Two loads
+    # start on this column in rows 0 and 2. Their last words are the
+    # same column in rows 1 and 3. Even the final load ends by byte 48.
+    .irp base,0,24
+        wb 0x20,1,0xfd,0,2
+        lea eax,[r8*4+\base]
+        call w_byte
+    .endr
+    wb 0xfd,0x0d,0,1,2,3,12,13,14,15,16,17,18,19,28,29,30,31
+    jmp .Lwn_bind
+.Lwn_lanes:
     wb 0x20,1,0x20,1,0x20,1,0x20,1
     wb 0xfd,0x5c,2                 # v128.load32_zero
     lea rax,[r8*4]
@@ -1727,6 +1740,7 @@ wn_load:
         call w_unsigned
         wb \lane
     .endr
+.Lwn_bind:
     wb 0x21
     lea eax,[r8+3]
     call w_byte

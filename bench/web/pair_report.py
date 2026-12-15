@@ -9,7 +9,6 @@ from statistics import median
 from build import SRC
 from counter_memory import identity
 import filter_report as previous
-import footprint
 import pair_build as build
 import pair_probes as probes
 import pair_runs as r
@@ -30,9 +29,17 @@ def read(path):
 def check_sdk(modules):
     archive = ROOT.parent/r.BASE[:7]
     prior = read(archive/"footprint.json")["current"]["modules"]
-    _,current = footprint.verify()
+    # This study measured the SIMD library shipped in b6633f2.
+    released = ROOT.parent/"b6633f2"
+    sdk = read(released/"footprint.json")["current"]
+    if sdk["sha256"]!="5ae9cecd9268634265654b2298afe9467cbf0f6ca6eb9c810e58f24bea8cd3cc":
+        raise ValueError("Changed b6633f2 SDK")
+    check_sdk_change(modules,prior,sdk["modules"],archive,released)
+
+
+def check_sdk_change(modules,prior,current,archive,released):
     for a,b in ((prior,current), (read(archive/"sdk-v8.json")["runs"]["current"],
-                                  read(SRC/"sdk-v8.json")["runs"]["current"])):
+                                  read(released/"sdk-v8.json")["runs"]["current"])):
         if a.keys()!=b.keys() or [k for k in a if a[k]!=b[k]]!=[MODULE]:
             raise ValueError("Unexpected SDK change")
         if a[MODULE]["sha256"]!=modules["Original"]["sha256"] or b[MODULE]["sha256"]!=modules["Slop"]["sha256"]:
@@ -54,13 +61,19 @@ def check_build(meta,code):
         if (modules["Slop"]["maps"][key]!=modules["Original"]["maps"][key]) != (key==WIDE):
             raise ValueError("Unexpected change to filter loop")
     check_sdk(modules)
-    seen = set()
     for name,meta in modules.items():
         if tuple(meta["maps"])!=((WIDE,) if name in build.RANK else tuple(r.fb.ARITY)):
             raise ValueError("Unexpected map set")
         for key,fn in meta["maps"].items():
             if key==WIDE and name in (*build.RANK,"Slop") and fn["vectors"]!=1:
                 raise ValueError("Expected packed store")
+    check_listings(modules,code)
+
+
+def check_listings(modules,code):
+    seen = set()
+    for meta in modules.values():
+        for fn in meta["maps"].values():
             digest = fn["listing"]
             lines = code.get(digest,[])
             if not lines or sha256(("\n".join(lines)+"\n").encode()).hexdigest()!=digest:
@@ -107,15 +120,19 @@ def check_programs(tag,data,modules,rebuilt):
 def check_run(tag,data,modules,versions,rebuilt=False):
     names = TRIALS[tag]
     keys = (tag,) if tag in probes.TRIALS else ((WIDE,) if names==build.ALL else tuple(r.fb.ARITY))
-    if (data["sources"]!=(probes.sources() if tag in probes.TRIALS else build.sources())
-            or (data["rows"],data["passes"])!=(r.ROWS,r.PASSES) or tuple(data["engines"])!=r.SIDES
+    sources = probes.sources() if tag in probes.TRIALS else build.sources()
+    check_schedule(data,versions,names,keys,sources)
+    check_programs(tag,data,modules,rebuilt)
+
+
+def check_schedule(data,versions,names,keys,sources):
+    if (data["sources"]!=sources or (data["rows"],data["passes"])!=(r.ROWS,r.PASSES) or tuple(data["engines"])!=r.SIDES
             or data["orders"]!={s:r.orders(names,i) for i,s in enumerate(r.SIDES)}):
         raise ValueError("Changed protocol")
     host = data["conditions"]
     if (len(data["affinity"])!=1 or host["samples"]<2 or host["acceptance"]!="NOT_RUN"
             or not isinstance(host["risks"],list) or not isinstance(host["gaps"],list)):
         raise ValueError("Missing host observations")
-    check_programs(tag,data,modules,rebuilt)
     n = len(names)
     for i,side in enumerate(r.SIDES):
         step = -1 if i else 1
@@ -136,13 +153,18 @@ def check_run(tag,data,modules,versions,rebuilt=False):
                         raise ValueError("Invalid time")
 
 
-def validate(root=ROOT,rebuilt=False):
-    manifest = "".join(f"{sha256((root/f).read_bytes()).hexdigest()}  {f}\n" for f in FILES)
+def read_archive(root,files,compiled,rebuilt):
+    manifest = "".join(f"{sha256((root/f).read_bytes()).hexdigest()}  {f}\n" for f in files)
     if (root/"SHA256SUMS").read_text()!=manifest:
-        raise ValueError("Changed median comparison archive")
-    meta,code = [read(root/f) for f in FILES[:2]]
-    if rebuilt and any((root/f).read_bytes()!=(r.HERE/"compiled"/f).read_bytes() for f in FILES[:2]):
+        raise ValueError("Changed comparison archive")
+    meta,code = [read(root/f) for f in files[:2]]
+    if rebuilt and any((root/f).read_bytes()!=(compiled/f).read_bytes() for f in files[:2]):
         raise ValueError("Changed rebuild")
+    return meta,code
+
+
+def validate(root=ROOT,rebuilt=False):
+    meta,code = read_archive(root,FILES,r.HERE/"compiled",rebuilt)
     check_build(meta,code)
     trials = {tag:read(root/(tag+".json")) for tag in TRIALS}
     versions = {}

@@ -41,7 +41,7 @@ python3 bench/web/pair_report.py
 python3 bench/web/report.py
 ```
 
-For a rebuild, use the [compiler versions](history/median-pairs/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md). Run in a clean checkout with a disk-backed `TMPDIR`. The scripts save compiler assembly where available, Wasm, WAT and optimized Node code under `compiled`.
+For a rebuild, use [b6633f2](https://github.com/ParkerrDev/slop-lang/tree/b6633f2) and the [compiler versions](history/median-pairs/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md). Run in a clean checkout with a disk-backed `TMPDIR`. The scripts save compiler assembly where available, Wasm, WAT and optimized Node code under `compiled`.
 
 ```sh
 out=build/web-bench/median-pairs
