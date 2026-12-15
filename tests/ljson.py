@@ -3,13 +3,66 @@ from pathlib import Path
 import json
 import subprocess
 import sys
+import tempfile
+
+from call_registers import replay_model
 
 
 def compact(obj):
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode()
 
 
+def grouped_cases():
+    # Lists of original row numbers supply an oracle for every operation.
+    keys = [None, False, True, -2**63, -1, 0, 1, 2**63-1,
+            "", "\0", "\n", '"', "\\", "a", "aa", "é", "東京", "💛"]
+    for values, count in [(keys, 1831), (list(range(-17, 7)), 4319),
+                          ([2**63-2, 2**63-1], 53), ([-2**63, -2**63+1], 47),
+                          (["z"*4000+str(i) for i in range(5)], 39), ([0], 3001)]:
+        groups = [[] for _ in values]
+        lines = []
+        for i in range(count):
+            index = (i*17) % len(values)
+            row = {"i": i, "user": {"key": values[index]}, "v": [i, False]}
+            if values[index] is None and i % 2:
+                del row["user"]["key"]
+            groups[index].append(row)
+            lines.append(json.dumps(row, ensure_ascii=i%3 == 0).encode())
+        data = b"\r\n".join(lines)
+        assert all(groups)
+        for op, expected in (("group", groups), ("order", [r for g in groups for r in g]),
+                             ("unique", [g[0] for g in groups]),
+                             ("histogram", [dict(key=k, count=len(g)) for k, g in zip(values, groups)])):
+            yield [op, "user.key"], data, compact(expected)+b"\n"
+    yield ["group", "."], b'2\n1\n2', b'[[1],[2,2]]\n'
+    yield ["histogram", "."], b'-0\n0\n1\n', b'[{"key":-0,"count":2},{"key":1,"count":1}]\n'
+    yield ["unique", "k"], b'{"k":"\\u0061","id":1}\n{"k":"a","id":2}', b'[{"k":"a","id":1}]\n'
+    yield ["order", "a.k"], b'{"a":{"k":4}}\n{"a":{"k":9},"a":{}}', b'[{"a":{}},{"a":{"k":4}}]\n'
+    yield ["group", "k"], b'{"k":1,"\\u006b":2}\n{"k":1}', b'[[{"k":1}],[{"k":2}]]\n'
+    yield ["order", "."], b'3\n"aa"\nfalse\nnull\n1\ntrue', b'[null,false,true,1,3,"aa"]\n'
+    yield ["unique", "."], b'1\n2\n2\n3\n', b'[1,2,3]\n'
+    yield ["histogram", "."], b'0\n'*262152, b'[{"key":0,"count":262152}]\n'
+    yield ["unique", "."], b'0\n'*262153, None
+    key = b'a'*131073+b'\\n'
+    yield ["histogram", "."], b'"'+key+b'"\n"b"\n"'+key+b'"', (
+        b'[{"key":"'+key+b'","count":2},{"key":"b","count":1}]\n')
+    yield ["order", "."], b'1\n2\n2\n3\n', b'[1,2,2,3]\n'
+    yield ["histogram", "."], b'1\n0\n'*32767+b'65535\n0', b'[{"key":0,"count":32768},{"key":1,"count":32767},{"key":65535,"count":1}]\n'
+    yield ["group", "."], b'2\n65536\n0', b'[[0],[2],[65536]]\n'
+    yield ["unique", "."], b' '*((32 << 20)-1)+b'1', b'[1]\n'
+    yield ["order", "."], b' '*(32 << 20)+b'1', None
+    for op in ("order", "group", "unique", "histogram"):
+        yield [op, "k"], b'', b'[]\n'
+        for args in ([op], [op, "k", "k"], [op, "a..b"]):
+            yield args, b'', None
+        for key in (b"[]", b"{}", b"1.0", b"9e2", b"-9223372036854775809", b"9223372036854775808",
+                    b'"\\udfff"', b'"bad\xff"', b''):
+            yield [op, "k"], b'{"k":3}\n{"k":'+key+b'}\n', None
+        yield [op, "."], b'1\n\n2', None
+
+
 def tests():
+    yield from grouped_cases()
     names = ['quoted"test', 'row\n2', None, '💛\0', 'a\t\b\f\r\\/ç', 'א', '東京', 'x'*739]
     rows = []
     for i in range(4131):
@@ -85,12 +138,20 @@ def tests():
 
 
 if __name__=="__main__":
+    if "--emulate" not in sys.argv:
+        with tempfile.TemporaryDirectory() as tmp:
+            replay_model(Path(tmp), "JsonGroups", {
+                "propext, Quot.sound": "merge_order merge_perm scatter",
+                "propext, Classical.choice, Quot.sound": "merge_stable run range_guard",
+            })
     exe=Path(sys.argv[1]).resolve()
     command=(["qemu-aarch64-static"] if "--emulate" in sys.argv else [])+[exe]
     for n,(args,payload,wanted) in enumerate(tests(),1):
         trial=subprocess.run([*command,*args],input=payload,capture_output=True,timeout=24)
         if wanted is None:
             ok=trial.returncode==2 and bool(trial.stderr)
+            if args and args[0] in {"group", "order", "unique", "histogram"}:
+                ok = ok and not trial.stdout
         else:
             ok=trial.returncode==0 and trial.stdout==wanted and not trial.stderr
         if not ok:

@@ -20,6 +20,10 @@ printf '%s\n' '{"status":200,"user":{"id":5}}' '{"user":{"id":7},"status":404}' 
 | `compact` | Re-encode each value without extra whitespace |
 | `sorted` | Compact each value and sort keys in every nested object |
 | `raw-sorted user` | Like `raw`, with compact, sorted output for objects and arrays |
+| `group status` | One array of groups, each containing all records with the same status |
+| `order user.name` | One array of records in ascending name order |
+| `unique user.id` | First record for each user ID in ascending ID order |
+| `histogram method` | Ordered array of objects with `key` and `count` |
 | `entries` | Convert one array of key and value records to an object |
 
 A dot alone selects the root. Dots between names descend through objects.
@@ -36,7 +40,45 @@ Both raw modes decode strings. Those may contain newlines or NUL bytes after dec
 Missing values print as `null`. A threshold ignores missing and null
 values. Other comparisons and every summand require signed 64-bit integer
 tokens. On empty input, `first` and `last` print `null`, counts and sums
-print zero, and `entries` requires an array. The other commands print nothing.
+print zero, and `entries` requires an array. The four grouping commands print `[]`. The other commands print nothing.
+
+## Grouping and ordering
+
+```sh
+printf '%s\n' '{"status":404,"id":1}' '{"status":200,"id":2}' '{"status":404,"id":3}' |
+  build/ljson histogram status
+# [{"key":200,"count":1},{"key":404,"count":2}]
+```
+
+`group`, `order`, `unique` and `histogram` each take one path. Use `.` for
+a stream of scalar values. Keys sort in this order, from lowest to highest.
+
+1. Null or missing
+2. False
+3. True
+4. Signed 64-bit integers, in numeric order
+5. Strings, in decoded Unicode scalar order
+
+Integers and booleans remain distinct. String comparison includes embedded NUL
+bytes. Groups retain the input order of equal keys. In the example, `unique status`
+returns record 2 followed by record 1. The histogram uses the first key's
+number spelling. Fractional and exponent tokens, integers outside the signed
+range, objects and arrays are rejected as keys. Non-key values can include
+other JSON types. Output uses the compact writer described below.
+
+These commands read the whole batch before selecting records. Each batch
+can contain up to 262,152 records and 32 MiB including line separators.
+The writer allows 32 MiB per compact value with the existing object scratch
+limit. Record order is computed from row numbers. An already ordered input
+needs no sort. A range of integer keys covering at most 65,536 values and
+no more values than rows uses a count per key and a forward pass. Otherwise
+the program merges adjacent ordered runs, taking the earlier row on a tie.
+
+[Six Lean theorems](../proofs/JsonGroups.lean) check the merge, the contents
+of a maximal group given a stable sort, and the count-based placement rule.
+They assume correct scalar ranks and spans. Parsing, output and compilation
+are tested separately. Run `make -j1 ljson-test` to replay the model and
+exercise both target binaries.
 
 ## Object conversion
 
@@ -62,7 +104,7 @@ buffers. See [the writer contract](tasks.md#compact-json-output).
 
 ## Streaming limits
 
-For JSON Lines, the [program](../utilities/ljson.kn) reads at most 64 KiB at a time,
+For streaming operations, the [program](../utilities/ljson.kn) reads at most 64 KiB at a time,
 carries an unfinished line and accepts a final line without LF.
 Each line can contain up to 16 MiB before LF. It validates the entire
 stream, including fields it never prints and records after the first.
