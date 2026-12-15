@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+The [signed addition study](sums.md) measures the same row loop with smaller overflow checks. For fields below 16 bytes, Node took 26.1% and 24.2% less time than d6b8c9c across two runs. AssemblyScript still led at 64 bytes on Node. Firefox took 8 ms instead of 7 ms at 96 bytes in both runs. Against the fastest peer, [the two comparisons](history/sums) support seven leads and 11 losses across 32 cases. The other 14 were tied or uncertain.
+
 The [packed byte comparison](spans.md) cuts median time for fields below 16 bytes by 21.6% to 37.5% against 86120b7 across four engines and two runs. Chromium's 64-byte batch took 0.1 ms longer both times. Against the fastest of five peer builds, Slop led in 12 cases, tied in seven and trailed in 13. The repeat gave 16 leads, five ties and 11 losses. In [the raw data](history/spans), 11 leads and eight losses held in all four schedules and exceeded the variation between identical builds in both runs.
 
 The [source loop comparison](scan-rows.md) measures 1,048,576 byte counts per block in six languages. For lengths below 16, Slop's Node median fell from 10.182 to 6.667 ms against b700700. Rust led at 5.144 ms. Slop regressed in Node on both ranges above 127 bytes. Against the fastest peer across 20 cases Slop led five times, tied once and trailed 14 times. The [repeat](history/row-scans/repeat/runs.json) gave four leads, two ties and 14 losses.
@@ -574,10 +576,10 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | --- | ---: | ---: | ---: | ---: | ---: |
 | colors-batch.wasm | 0 | 586 | 586 | 0 | 356 |
 | colors.wasm | 0 | 211 | 211 | 0 | 178 |
-| count-vector.wasm | 1227 | 1330 | 103 | 701 | 704 |
-| count.wasm | 950 | 875 | -75 | 551 | 517 |
-| linecount-chunks-vector.wasm | 1345 | 1444 | 99 | 781 | 781 |
-| linecount-chunks.wasm | 1068 | 989 | -79 | 628 | 591 |
+| count-vector.wasm | 1227 | 1319 | 92 | 701 | 695 |
+| count.wasm | 950 | 864 | -86 | 551 | 511 |
+| linecount-chunks-vector.wasm | 1345 | 1433 | 88 | 781 | 771 |
+| linecount-chunks.wasm | 1068 | 978 | -90 | 628 | 587 |
 | normalize-chunks-vector.wasm | 0 | 3455 | 3455 | 0 | 1312 |
 | normalize-chunks.wasm | 919 | 1126 | 207 | 541 | 702 |
 | paint-compact.wasm | 64395 | 63247 | -1148 | 19880 | 19738 |
@@ -595,7 +597,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | vectors-batch-simd.wasm | 0 | 788 | 788 | 0 | 473 |
 | vectors-batch.wasm | 0 | 458 | 458 | 0 | 309 |
 | vectors.wasm | 0 | 241 | 241 | 0 | 195 |
-| Total | 140563 | 150711 | 10148 | 46362 | 52749 |
+| Total | 140563 | 150667 | 10104 | 46362 | 52720 |
 
 ## Machine code in the SDK
 
@@ -605,10 +607,10 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | colors-batch.wasm | 0 | 9 | 0 | 2096 | 0 | 1584 |
 | colors.wasm | 0 | 4 | 0 | 420 | 0 | 496 |
-| count-vector.wasm | 6 | 5 | 4628 | 3908 | 3956 | 3240 |
-| count.wasm | 6 | 5 | 3380 | 3092 | 2708 | 2424 |
-| linecount-chunks-vector.wasm | 7 | 6 | 5032 | 4316 | 4044 | 3332 |
-| linecount-chunks.wasm | 7 | 6 | 3784 | 3500 | 2796 | 2516 |
+| count-vector.wasm | 6 | 5 | 4628 | 3884 | 3956 | 3228 |
+| count.wasm | 6 | 5 | 3380 | 3068 | 2708 | 2412 |
+| linecount-chunks-vector.wasm | 7 | 6 | 5032 | 4296 | 4044 | 3320 |
+| linecount-chunks.wasm | 7 | 6 | 3784 | 3480 | 2796 | 2504 |
 | normalize-chunks-vector.wasm | 0 | 9 | 0 | 5340 | 0 | 3912 |
 | normalize-chunks.wasm | 7 | 9 | 2808 | 5136 | 2148 | 2904 |
 | paint-compact.wasm | 150 | 150 | 208852 | 208252 | 123044 | 121316 |
@@ -626,7 +628,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | vectors-batch-simd.wasm | 0 | 6 | 0 | 2140 | 0 | 1744 |
 | vectors-batch.wasm | 0 | 6 | 0 | 1260 | 0 | 848 |
 | vectors.wasm | 0 | 4 | 0 | 208 | 0 | 256 |
-| Total | 372 | 431 | 460532 | 494464 | 276488 | 299040 |
+| Total | 372 | 431 | 460532 | 494376 | 276488 | 298992 |
 
 ## Canvas frame delivery
 

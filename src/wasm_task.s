@@ -17,6 +17,7 @@ w_task_neg:
     wb 0x7d
     ret
 w_task_binary:
+    mov r11,r8                    # keep the right shape through opcode lookup
     mov r8,r13
     sub r8,offset operators+64
     shr r8,5
@@ -146,6 +147,38 @@ w_task_binary:
     wb 0x7e
     ret
 .Lws_general:
+    # A nonnegative addend can only overflow above INT64_MAX. Compare
+    # the wrapped sum with the other operand. Both operands are already
+    # evaluated in source order, including any effects or traps.
+    cmp r8,6
+    jne .Lws_unproven
+    test r12,r12
+    jnz .Lws_unproven
+    cmp r9,T_WASM_NONNEG
+    je .Lws_left
+    cmp r9,T_WASM_U32
+    je .Lws_left
+    cmp r11,T_WASM_NONNEG
+    je .Lws_right
+    cmp r11,T_WASM_U32
+    jne .Lws_unproven
+.Lws_right:
+    wt 0x21,1
+    wt 0x22,0
+    wt 0x20,1
+    wb 0x7c
+    wt 0x22,2
+    wt 0x20,0
+    jmp .Lws_compare
+.Lws_left:
+    wt 0x22,1
+    wb 0x7c
+    wt 0x22,2
+    wt 0x20,1
+.Lws_compare:
+    wb 0x53
+    jmp .Lws_test
+.Lws_unproven:
     # A known nonnegative right operand needs just a signed comparison
     # of the wrapped result against the left operand. Defer the decision
     # for private storage until every possible writer has been seen.
@@ -233,6 +266,39 @@ w_task_binary:
     ws_trap
 .Lws_result:
     wt 0x20,2
+    ret
+
+# Return a fact only about this complete expression. In particular,
+# shifting by zero preserves the sign and checked shl may be negative.
+# A literal one has shape 7. Shape 8 holds a signed 32-bit literal.
+w_task_word_shape:
+    mov rax,r13
+    test r13,r13
+    jnz 3f
+    cmp r12,T_BIT
+    je 1f
+    cmp r12,T_USHR
+    jne 3f
+    cmp r8,7
+    je 2f
+    cmp r8d,8
+    jne 3f
+    shr r8,32
+    dec r8d
+    cmp r8d,62
+    jbe 2f
+    jmp 3f
+1:  cmp rbx,T_WASM_NONNEG
+    je 2f
+    cmp rbx,T_WASM_U32
+    je 2f
+    cmp r8,T_WASM_NONNEG
+    je 2f
+    cmp r8,T_WASM_U32
+    jne 3f
+2:  mov r8d,T_WASM_NONNEG
+    ret
+3:  xor r8d,r8d
     ret
 
 w_task_complement:

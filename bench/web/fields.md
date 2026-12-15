@@ -32,7 +32,7 @@ The [AssemblyScript loop](count.ts) compares one vector per source iteration. In
 
 ## Reproduce
 
-Use the [toolchain for the web experiments](README.md) and the versions in the manifest. Run from the repository root. Select an available CPU for timing and leave another available for observation. Keep other builds off the measurement CPU. Set `TMPDIR` to an on-disk directory with room for the local observer logs.
+Use the [toolchain for the web experiments](README.md) and the versions in the manifest. Use a checkout of b700700 to rebuild the timed counters. The [signed addition change](sums.md) later reduced the size of both SDK counters. Run from the repository root. Select an available CPU for timing and leave another available for observation. Keep other builds off the measurement CPU. Set `TMPDIR` to an on-disk directory with room for the local observer logs.
 
 ```sh
 make -j1 slop wasm

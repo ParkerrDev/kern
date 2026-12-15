@@ -163,7 +163,11 @@ function signedGuards() {
     if (process.env.KERN_WABT) {
       run('wasm2wat',[dir+'/test.wasm','-o',dir+'/test.wat'])
       const wat = readFileSync(dir+'/test.wat','utf8')
-      assert.equal((wat.match(/i64\.xor/g) ?? []).length,expected,definition)
+      // Exclude library helpers such as countbyte, which uses XOR internally.
+      const count = definition.match(/\bproc\s/g).length
+      const bodies = wat.split('\n  (func (;').slice(1,count+1)
+      assert.equal(bodies.length,count)
+      assert.equal((bodies.join('\n').match(/i64\.xor/g) ?? []).length,expected,definition)
     }
     const module = new WebAssembly.Module(bytes)
     return () => new WebAssembly.Instance(module).exports
@@ -226,6 +230,69 @@ function signedGuards() {
       proc set(x){${body}return 0;}`,[...names,'set'],value>=0n ? 0 : 4)
     for (const a of edges) compare(fresh,a,x,value)
   }
+  // A whole shift or mask may justify the sign of either addend.
+  // Parentheses preserve it. Subtraction, negation and a zero shift
+  // can produce negative results, so exercise both overflow directions.
+  const logical = (x,n) => BigInt.asUintN(64,x) >> n
+  for (const [expr,positive,value] of [
+    ['ushr(x,1)',true,x=>logical(x,1n)],
+    ['(ushr(x,(63)))',true,x=>logical(x,63n)],
+    ['bit(ushr(x,4),x)',true,x=>logical(x,4n)&x],
+    ['bit(x,ushr(x,4))',true,x=>logical(x,4n)&x],
+    ['bit(bit(ushr(x,11),x),-1)',true,x=>logical(x,11n)&x],
+    ['ushr(x,0)',false,x=>x],
+    ['ushr(x,1-1)',false,x=>x],
+    ['ushr(x,bit(x,0))',false,x=>x],
+    ['shr(x,1)',false,x=>x>>1n],
+    ['(ushr(x,1)-1)',false,x=>logical(x,1n)-1n],
+    ['(-ushr(x,1))',false,x=>-logical(x,1n)],
+    ['bit(ushr(x,0),-1)',false,x=>x],
+    ['bitcast_i64(ushr(bitcast_u64(x),0))',false,x=>x],
+  ]) {
+    const fresh = library(`proc left(a,x){return ${expr}+a;}
+      proc right(a,x){return a+${expr};}`,['left','right'],positive ? 0 : 4)
+    for (const a of edges) for (const x of edges) {
+      const sum = a+value(x)
+      for (const name of ['left','right']) {
+        const api = fresh()
+        if (sum<lo || sum>hi) {
+          assert.throws(()=>api[name](a,x),WebAssembly.RuntimeError)
+          assert.throws(()=>api.left(0n,0n),WebAssembly.RuntimeError)
+        } else assert.equal(api[name](a,x),sum)
+        checked++
+      }
+    }
+  }
+  const shifts = Array.from({length:63},(_,i)=>{
+    const expr = i%2 ? `ushr(x,${i+1})+a` : `a+ushr(x,${i+1})`
+    return `if k==${i+1} {return ${expr};}`
+  })
+  const shifted = library(`proc addshift(a,x,k){${shifts.join('')}return 0;}`,['addshift'],0)
+  for (let k=1n;k<=63n;k++) {
+    const a = hi-logical(-1n,k)
+    const api = shifted()
+    assert.equal(api.addshift(a,-1n,k),hi)
+    assert.throws(()=>api.addshift(a+1n,-1n,k),WebAssembly.RuntimeError)
+    checked+=2
+  }
+  const side = library(`var seen;buf out[4];
+    proc take(){seen=seen+1;return seen;}
+    proc order(){return ushr(take(),1)+take();}
+    proc count(a){return a+countbyte(out,0,4,0);}
+    proc readout(a){store32(out,0,4294967295);return load32(out,0)+a;}
+    proc narrow(x){store32(out,0,ushr(x,1));return 0;}`,
+    ['order','count','readout','narrow'],0)
+  assert.equal(side().order(),2n)
+  assert.equal(side().count(lo),lo+4n)
+  assert.equal(side().readout(lo),lo+4294967295n)
+  assert.throws(()=>side().count(hi-3n),WebAssembly.RuntimeError)
+  assert.throws(()=>side().readout(hi-4294967294n),WebAssembly.RuntimeError)
+  assert.throws(()=>side().narrow(-1n),WebAssembly.RuntimeError)
+  for (const n of [-1,64]) {
+    const api = library(`proc invalid(a,x){return ushr(x,${n})+a;}`,['invalid'],2)()
+    assert.throws(()=>api.invalid(0n,1n),WebAssembly.RuntimeError)
+  }
+
   // Once a general store is possible, guards in a different procedure
   // prove nothing about the same parameter number or the array.
   const later = library(`words values[1];

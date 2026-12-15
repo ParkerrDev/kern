@@ -135,6 +135,32 @@ theorem addNonnegative (x y : BitVec 64) (h : 0 ≤ y.toInt) :
     Int.bmod_def]
   split <;> omega
 
+/- A signed sum with a nonnegative first operand can compare against
+   the second operand. The emitter preserves the order of evaluation. -/
+theorem addNonnegativeLeft (x y : BitVec 64) (h : 0 ≤ x.toInt) :
+    (x + y).toInt < y.toInt ↔ x.saddOverflow y := by
+  rw [BitVec.add_comm]
+  simpa only [BitVec.saddOverflow, Int.add_comm] using addNonnegative y x h
+
+private theorem clearSign (x : BitVec 64) : x.msb = false ↔ 0 ≤ x.toInt := by
+  simp [BitVec.msb_eq_toInt]
+
+theorem shiftSign (x : BitVec 64) (k : Nat) (lo : 0 < k) (hi : k < 64) :
+    0 ≤ (x >>> (k % 64)).toInt := by
+  rw [← clearSign, BitVec.msb_ushiftRight, Nat.mod_eq_of_lt hi]
+  simp [lo]
+
+theorem maskSign (x y : BitVec 64) (h : 0 ≤ x.toInt ∨ 0 ≤ y.toInt) :
+    0 ≤ (x &&& y).toInt := by
+  simp only [← clearSign, BitVec.msb_and] at *
+  rcases h with hx | hy
+  · simp [hx]
+  · simp [hy]
+
+theorem extendedSign (x : BitVec 32) : 0 ≤ (x.setWidth 64).toInt := by
+  rw [← clearSign]
+  bv_decide
+
 theorem subNonnegative (x y : BitVec 64) (h : 0 ≤ y.toInt) :
     x.toInt < (x - y).toInt ↔ x.ssubOverflow y := by
   have xlo := x.le_toInt

@@ -42,6 +42,7 @@ import record_report
 import field_report
 import scan_report
 import span_report
+import sum_report
 from count_pair import PREVIOUS, previous_driver
 from count_control import CASES as SWAPS, SLOTS
 from files import LABELS, hashes as file_hashes
@@ -837,10 +838,11 @@ def footprint():
                                             "colors-batch.wasm", "rolling-batch.wasm",
                                             "vectors.wasm", "vectors-batch.wasm", "vectors-batch-simd.wasm",
                                             "ripples-simd.wasm", "ripples-relaxed.wasm"})
-    field_report.check_sdk(before, current)
-    # Keep earlier studies tied to their original SIMD pair. The field
-    # report checks both replacements against the current SDK.
-    prior = {**current, **{k:before[k] for k in field_report.fields.SDK}}
+    counted = sum_report.previous_sdk(current)
+    field_report.check_sdk(before, counted)
+    # The field study predates the new sums. The earlier studies use
+    # the original SIMD pair from before that field study.
+    prior = {**counted, **{k:before[k] for k in field_report.fields.SDK}}
     converters = {k: prior[k] for k in compact}
     for a, b in ((last, compact), (compact, converters)):
         require_keys(a, b)
@@ -901,6 +903,7 @@ def render(rebuilt):
     field_report.published()
     scan_report.published()
     span_report.published()
+    sum_report.published()
     frame_buffer_report.published()
     kernels = read("samples.json")
     frames = read("frames.json")
@@ -1001,4 +1004,4 @@ if __name__ == "__main__":
           "27720 file counts, six byte count sizes, 40 allocation controls, 3420 paired rounds, "
           "1008 matched rounds, 24 record trials, 448 short field probe rounds, 440 compiled field rounds, "
           "560 source loop probe rounds, 1560 compiled loop rounds, "
-          "1456 span probe rounds and 1664 compiled span rounds")
+          "1456 span probe rounds, 1664 compiled span rounds, 280 sum probe rounds and 1664 compiled sum rounds")

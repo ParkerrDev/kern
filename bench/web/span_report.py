@@ -64,13 +64,13 @@ def against_base(sample):
     return r.table(["Bytes",*(r.LABELS[e] for e in r.p.ENGINES)],details)
 
 
-def agreement(samples):
+def agreement(samples, modes=runs.MODES, cases=CASES, columns=COLUMNS):
     rows = []
     totals = [0]*5
-    for mode in runs.MODES:
+    for mode in modes:
         counts = [0]*5
         for engine in r.p.ENGINES:
-            a, b = [r.verdicts(samples[tag],engine,mode,COLUMNS) for tag in TESTS]
+            a, b = [r.verdicts(samples[tag],engine,mode,columns) for tag in TESTS]
             # Compare the relation to the best peer in each schedule, even
             # when a different peer has the smallest median in that order.
             _, _, one, _, _, within_a, stable_a, prior_a = a
@@ -81,10 +81,38 @@ def agreement(samples):
             counts[2] += clear and one == "lead"
             counts[3] += clear and one == "loss"
             counts[4] += not clear
-        rows.append([CASES[mode],*counts])
+        rows.append([cases[mode],*counts])
         totals = [a+b for a,b in zip(totals,counts,strict=True)]
     return r.table(["Bytes","Faster twice","Slower twice","Slop led peers","Slop trailed peers","Other peer results"],
                    [*rows, ["Total",*totals]])
+
+
+def native_table(build, columns):
+    rows = []
+    for name in columns:
+        info = build["native"][name]
+        rows.append([name,build["original"][name]["bytes"],info["driver"]["bytes"],
+                     info["instruction_bytes"],info["comparisons"],info["masks"],info["popcounts"]])
+    return r.table(["Build","Program","Driver","Loop","Compares","Masks","Population counts"],rows)
+
+
+def probe_table(data, cases):
+    rows = []
+    for mode in data["modes"]:
+        for engine in r.p.ENGINES:
+            medians = [f"{median(r.timings(data,engine,mode,n)):.3f}" for n in data["modules"]]
+            rows.append([cases[mode],r.LABELS[engine],*medians])
+    return r.table(["Bytes","Engine",*data["modules"]],rows)
+
+
+def sample_table(samples, folder):
+    rows = []
+    for tag, data in samples.items():
+        checks = sum(t["checks"] for engines in data["engines"].values() for t in engines.values())
+        host = data["conditions"]
+        rows.append([f"[{tag}](history/{folder}/{tag}/runs.json)",data["affinity"][0],
+                     f"{checks:,}",host["samples"],", ".join(host["risks"]) or "none recorded"])
+    return r.table(["Run","CPU","Checks","Host samples","Flags"],rows)
 
 
 def render(root=HISTORY, rebuilt=False):
@@ -100,27 +128,10 @@ def render(root=HISTORY, rebuilt=False):
         data = samples[tag]
         parts += ["### "+title, *r.comparisons(data,runs.MODES,CASES,spans.BASE[:7],COLUMNS),
                   "Median time change against b700700", against_base(data)]
-    rows = []
-    for name in COLUMNS:
-        info = build["native"][name]
-        rows.append([name,build["original"][name]["bytes"],info["driver"]["bytes"],
-                     info["instruction_bytes"],info["comparisons"],info["masks"],info["popcounts"]])
-    parts += ["## Node machine code",r.table(["Build","Program","Driver","Loop","Compares","Masks","Population counts"],rows)]
+    parts += ["## Node machine code",native_table(build,COLUMNS)]
     for tag, title in zip(PROBES,("Larger groups","Store checks","Field ends","Packed comparisons"),strict=True):
-        data = samples[tag]
-        rows = []
-        for mode in data["modes"]:
-            for engine in r.p.ENGINES:
-                medians = [f"{median(r.timings(data,engine,mode,n)):.3f}" for n in data["modules"]]
-                rows.append([CASES[mode],r.LABELS[engine],*medians])
-        parts += ["## "+title,r.table(["Bytes","Engine",*data["modules"]],rows)]
-    rows = []
-    for tag, data in samples.items():
-        checks = sum(t["checks"] for engines in data["engines"].values() for t in engines.values())
-        host = data["conditions"]
-        rows.append([f"[{tag}](history/spans/{tag}/runs.json)",data["affinity"][0],
-                     f"{checks:,}",host["samples"],", ".join(host["risks"]) or "none recorded"])
-    parts += ["## Samples", r.table(["Run","CPU","Checks","Host samples","Flags"],rows)]
+        parts += ["## "+title,probe_table(samples[tag],CASES)]
+    parts += ["## Samples",sample_table(samples,"spans")]
     return "\n\n".join(parts)
 
 

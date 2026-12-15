@@ -4,7 +4,9 @@ import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 
-const root = 'build/web-bench/spans'
+const study = process.argv[2] ?? 'spans'
+assert.ok(['spans','sums'].includes(study))
+const root = join('build/web-bench',study)
 const memory = new WebAssembly.Memory({initial:69, maximum:32767})
 const data = new Uint8Array(memory.buffer,80,327600)
 const out = new Uint32Array(memory.buffer,327680,16)
@@ -66,9 +68,10 @@ function test(tag,folder,manifest) {
   }
 }
 
-for (const tag of ['groups','stores','edges','packed','compiled']) {
+const probes = study==='spans' ? ['groups','stores','edges','packed'] : ['probes']
+for (const tag of [...probes,'compiled']) {
   const file = tag==='compiled' ? 'builds.json' : 'runs.json'
-  test(tag,tag==='groups' ? '' : tag,
-    JSON.parse(readFileSync(join('bench/web/history/spans',tag,file))))
+  test(tag,tag===probes[0] ? '' : tag,
+    JSON.parse(readFileSync(join('bench/web/history',study,tag,file))))
 }
-console.log(checks,'queries checked across',seen.size,'distinct span drivers')
+console.log(checks,'queries checked across',seen.size,'distinct',study==='spans' ? 'span' : 'sum','drivers')

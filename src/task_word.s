@@ -167,6 +167,7 @@ t_word_op:
     mov r15,[code_end]
     mov rbp,r15
     call t_expr
+    mov rbx,r8                       # whole first operand for Wasm
     mov r13,rax
     cmp rax,UWORD
     je 1f
@@ -179,6 +180,7 @@ t_word_op:
     want 41
     dual UCOM,0x48,0xf7,0xd0
     web task_complement
+    xor r8d,r8d
     jmp .Lword_return
 2:
 .ifdef TASK_SHIFT
@@ -207,12 +209,14 @@ t_word_op:
     jmp 4f
 3:  cmp rax,r13
     jne type_error
-4:  want 41
-    cmp qword ptr [wasm_target],0
+4:  cmp qword ptr [wasm_target],0
     je 8f
+    push r8
+    want 41
+    pop r8
     web task_word
-    jmp .Lword_return
-8:
+    jmp w_task_word_shape
+8:  want 41
     test r15,r15
     jnz t_finish_deferred
     cmp qword ptr [t_opt],0
