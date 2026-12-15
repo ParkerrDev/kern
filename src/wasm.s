@@ -1306,7 +1306,10 @@ w_map_memarg:
     cmp r12d,8
     jne 1f
     inc eax                      # i32 opcode to i64
-1:  call w_byte
+1:
+# Wide accesses may keep the original alignment of the row.
+w_map_opcode:
+    call w_byte
     bsf eax,r12d                 # log2(element bytes)
     cmp qword ptr [w_state],0
     je w_byte

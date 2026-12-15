@@ -422,6 +422,49 @@ theorem windowByteCursor (cursor mask : BitVec 64) (keep : Bool)
       next = bytes slot ∧ (next >>> 3).zeroExtend 64 = slot := by
   bv_decide
 
+/- Advancing by a whole group, or addressing one of its four cells,
+   can be done directly on the byte offset. This equality also holds
+   when two lanes select the same cell of a short window. -/
+theorem windowByteOffset (cursor mask delta : BitVec 64) :
+    let bytes := fun x : BitVec 64 => x.truncate 32 <<< 3
+    ((bytes cursor + bytes delta) &&& bytes mask) =
+      bytes ((cursor + delta) &&& mask) := by
+  bv_decide
+
+/- Four 64-bit loads give eight signed readings. Fold both halves of
+   the AND before extending to the unsigned comparison width. A failed
+   comparison then implies that no reading in the block can be used. -/
+theorem windowPackedLower (a b c d : BitVec 64) :
+    let lo := fun x : BitVec 64 => (x.truncate 32).signExtend 64
+    let hi := fun x : BitVec 64 => lo (x >>> 32)
+    let packed := a &&& b &&& c &&& d
+    let bound := lo (packed &&& (packed >>> 32))
+    bound ≤ lo a ∧ bound ≤ hi a ∧ bound ≤ lo b ∧ bound ≤ hi b ∧
+    bound ≤ lo c ∧ bound ≤ hi c ∧ bound ≤ lo d ∧ bound ≤ hi d := by
+  bv_decide
+
+/- The signed LEB payload has seven bits. Sign extend each rejected
+   result to 32 bits, then duplicate it without carrying into the high half. -/
+theorem windowRejectedPair (payload : BitVec 7) :
+    let value := ((payload.zeroExtend 32 <<< 25).sshiftRight 25).zeroExtend 64
+    let pair := (value <<< 32) ||| value
+    pair.truncate 32 = payload.signExtend 32 ∧
+      (pair >>> 32).truncate 32 = payload.signExtend 32 := by
+  bv_decide
+
+/- The extra 32-byte check cannot wrap. Each load and each store is
+   inside a complete group. The separate output starts at base. -/
+theorem windowLookahead (pos stop base stride lane : Nat)
+    (size : base + stop < 2^31) (cursor : pos ≤ stop)
+    (group : stride = 16 ∨ stride = 32) (aligned : pos % stride = 0)
+    (part : lane < 4) :
+    pos + 32 < 2^32 ∧
+      (pos + 32 ≤ stop →
+        pos + 8 * lane + 8 ≤ stop ∧
+        base + pos + 8 * lane + 8 ≤ base + stop ∧
+        (pos + 32) % stride = 0) := by
+  rcases group with rfl | rfl <;> omega
+
 /- The OR and increment cannot wrap inside checked task memory. The
    clamped byte position stops after a positive number of whole groups.
    A group is 16 bytes for i32 or 32 for i64. -/

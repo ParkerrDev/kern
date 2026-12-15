@@ -1,0 +1,70 @@
+// Same state and scalar methods as events.c. Both cursor and mask use bytes.
+static inline word accept_at(word x, unsigned offset) {
+    const unsigned slot = offset / sizeof(word);
+    const word old = values[slot];
+    values[slot] = x;
+    total += x - old;
+    return total;
+}
+
+static inline int reject_block(const word *items) {
+    unsigned long long packed = ~0ull;
+    for (unsigned j = 0; j < 32/sizeof(word); j += 8/sizeof(word)) {
+        unsigned long long pair;
+        __builtin_memcpy(&pair,items+j,8);
+        packed &= pair;
+    }
+    if (sizeof(word)==4) packed = (unsigned)(packed & (packed >> 32));
+    return packed > 65535;
+}
+
+int batch(word *__restrict items, unsigned count) {
+    if (count > 4194304) return -1;
+    const unsigned end = count & ~3u;
+    const unsigned width = sizeof(word), mask = 63u * width;
+    unsigned i = 0, misses = 0, offset = cursor * width;
+    while (i < end) {
+        const word a = items[i], b = items[i+1], c = items[i+2], d = items[i+3];
+        if ((unsigned long long)(a | b | c | d) <= 65535) {
+            misses = 0;
+            items[i]   = accept_at(a, offset);
+            items[i+1] = accept_at(b, (offset + width) & mask);
+            items[i+2] = accept_at(c, (offset + 2*width) & mask);
+            items[i+3] = accept_at(d, (offset + 3*width) & mask);
+            offset = (offset + 4*width) & mask;
+            i += 4;
+        } else if ((unsigned long long)(a & b & c & d) > 65535) {
+            items[i] = items[i+1] = items[i+2] = items[i+3] = -1;
+            i += 4;
+            while (i + 32/width <= end && reject_block(items+i)) {
+                __builtin_memset(items+i,255,32);
+                i += 32/width;
+            }
+        } else {
+            unsigned stop = i + 4;
+            if (++misses >= 2) {
+                const unsigned span = misses == 2 ? 15u : 1023u;
+                if (misses == 3) misses = 0;
+                stop = (i | span) + 1;
+                if (stop > end) stop = end;
+            }
+            do {
+                for (unsigned j = 0; j < 4; ++j) {
+                    const word x = items[i+j];
+                    const unsigned valid = (x >= 0) & (x <= 65535);
+                    const unsigned slot = offset / width;
+                    const word old = values[slot];
+                    const word next = valid ? x : old;
+                    values[slot] = next;
+                    total += next - old;
+                    items[i+j] = valid ? total : -1;
+                    offset = (offset + valid * width) & mask;
+                }
+                i += 4;
+            } while (i < stop);
+        }
+    }
+    cursor = offset / width;
+    for (; i < count; ++i) items[i] = push(items[i]);
+    return 0;
+}

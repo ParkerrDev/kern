@@ -43,9 +43,9 @@ def manifest(folder,files=FILES):
     return "".join(f"{sha256((folder/f).read_bytes()).hexdigest()}  {f}\n" for f in files)
 
 
-def archive(folder,*,here=b.HERE,tags=TAGS,files=FILES,capture=webkit):
+def archive(folder,*,here=b.HERE,tags=TAGS,files=FILES,capture=webkit,collect=rebuild):
     folder.mkdir(parents=True)
-    builds,code = rebuild(here)
+    builds,code = collect(here)
     (folder/"builds.json").write_text(json.dumps(builds,indent=2)+"\n")
     for file,data in (("code",code),("webkit",capture(builds))):
         raw = json.dumps(data,separators=(",",":")).encode()

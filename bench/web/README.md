@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+[Checking runs of rejected readings](rejections.md) cut the time for all-negative i32 input by 48.3% to 54.5% on Node and Chromium compared with f713299. Across nine patterns Slop led the fastest peer 11 times, tied four times and lost five times. The other 52 results were uncertain. All five losses came from alternating runs of 19 rejected readings and 18 valid ones.
+
 [Byte offsets for rolling sums](cursor.md) cut time on scattered errors by 25.4% to 29.5% on Node and Chromium. Slop beat the fastest peer on that input at both widths. Across seven input patterns and four engines it led 11 times, tied seven times and lost twice. The other 36 cases were uncertain.
 
 [Conditional window updates](window.md) reduced WebKit time on scattered errors by 25.0% to 42.9% across both widths. Valid i32 input took 3.3% to 7.9% longer in Node. Adding two hand-written C strategies left Slop with five leads, three ties, 26 uncertain results and six losses in 40 cases.

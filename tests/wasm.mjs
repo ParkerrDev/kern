@@ -934,13 +934,13 @@ function windowBatches() {
     const opts = ['--io','--batch','--opt',...exportsFor('at','pos',narrow?'feed:i32':'feed','value','clear')]
     const method = split ? 'map-out.feed' : 'map.feed'
     if (split) opts.push('--preserve-input')
-    function buildWindow(size,{mask=size-1,guard='>=1001u',advance='i+1',extra='',fast=true}={}) {
+    function buildWindow(size,{mask=size-1,guard='>=1001u',advance='i+1',extra='',reject=-7,fast=true}={}) {
       const file = program(`task {
         var sum;
         words data[${size}];
         var i;
         proc feed(x){
-          if bitcast_u64(x)${guard}{return -7;}
+          if bitcast_u64(x)${guard}{return ${reject};}
           sum=sum-data[i]+x;
           data[i]=x;
           i=bit(${advance},${mask});
@@ -964,7 +964,9 @@ function windowBatches() {
           const accept = guard.startsWith('>=') ? 'i64.lt_u' : 'i64.le_u'
           assert.equal(fn.split(accept).length-1,4)
           assert.match(fn,/i32\.const 3\s+i32\.shr_u\s+i64\.extend_i32_u/)
-          assert.equal(fn.split((narrow?'i32':'i64')+'.load 1').length-1,9)
+          assert.equal(fn.split('i64.load 1').length-1,narrow?4:13)
+          assert.equal(fn.split('i64.store 1').length-1,narrow?6:17)
+          if (narrow) assert.equal(fn.split('i32.load 1').length-1,9)
         }
       }
       return new WebAssembly.Instance(module).exports
@@ -1011,6 +1013,39 @@ function windowBatches() {
       assert.throws(()=>api[method](limit+1),WebAssembly.RuntimeError)
       assert.deepEqual(new Type(api.memory.buffer),before)
       assert.throws(()=>api.value(),WebAssembly.RuntimeError)
+    }
+
+    // Exercise both halves of every packed load. One valid reading
+    // anywhere in the lookahead has to stop the run before that group.
+    for (const reject of [-64,-1,0,1,63]) {
+      const api = buildWindow(8,{reject,guard:reject<0?'>1000u':'>=1001u'})
+      const lanes = 32/Type.BYTES_PER_ELEMENT
+      const history = Array(8).fill(0)
+      let next = 0
+      for (const n of [4+lanes-1,4+lanes,4+lanes+1,4+2*lanes+3,limit]) {
+        for (let lane=-1;lane<lanes;lane++) {
+          const view = new Type(api.memory.buffer).fill(cast(4095))
+          // One valid group aligns the last lookahead with the page end.
+          if (n===limit) view.fill(cast(1000),0,4)
+          const pos = (n===limit?n-lanes:4)+lane
+          if (lane>=0 && pos<n) view[pos] = cast(10+lane)
+          const expected = view.slice()
+          for (let i=0;i<n;i++) {
+            let result = reject
+            if (view[i]<=1000) {
+              history[next] = Number(view[i])
+              next = (next+1)%8
+              result = history.reduce((a,b)=>a+b)
+            }
+            expected[(split?n:0)+i] = cast(result)
+          }
+          api[method](n)
+          assert.deepEqual(view,expected)
+          assert.equal(api.pos(),BigInt(next))
+          assert.equal(api.value(),BigInt(history.reduce((a,b)=>a+b)))
+          for (let j=0;j<8;j++) assert.equal(api.at(BigInt(j)),BigInt(history[j]))
+        }
+      }
     }
 
     if (narrow) {

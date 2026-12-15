@@ -25,34 +25,41 @@ FIELDS = {"ada4f07":["Prior"],"2932f27":["Grouped"],"C select":["C select"],
           "Previous peers":w.PEERS,"All peers":b.PEERS}
 
 
-def webkit(builds):
-    return {s:{n:jsc.listing(b.HERE/s/(n+".webkit.asm"),meta["modules"][n]) for n in b.WEBKIT}
+def webkit(builds,builder=b):
+    return {s:{n:jsc.listing(builder.HERE/s/(n+".webkit.asm"),meta["modules"][n]) for n in builder.WEBKIT}
             for s,meta in builds.items()}
 
 
 def check_build(builds,code,optimized):
-    archived = read(prior.ROOT/"builds.json")
+    baselines = {"Prior":"Slop","Grouped":"Prior"}
+    check_modules(builds,code,optimized,b,prior.ROOT,baselines,w.PEERS)
+    for meta in builds.values():
+        if len({m["sha256"] for m in meta["modules"].values()})!=len(b.PROGRAMS)-1:
+            raise ValueError("Expected only the original Clang pair to match")
+
+
+def check_modules(builds,code,optimized,builder,archive,baselines,peers):
+    archived = read(archive/"builds.json")
     if tuple(builds)!=tuple(old.WIDTHS) or tuple(optimized)!=tuple(builds):
         raise ValueError("Missing builds")
     for word,meta in builds.items():
         ref = archived[word]
         modules = meta["modules"]
-        if (meta["previous"]!=p.BASE or meta["sources"]!=b.sources() or meta["versions"]!=ref["versions"]
-                or meta["machine"]!="x86_64" or tuple(modules)!=b.PROGRAMS or meta["rust"]!=ref["rust"]
-                or b.identity(b.source(word).encode())!=meta["generated"]):
+        if (meta["previous"]!=builder.p.BASE or meta["sources"]!=builder.sources()
+                or meta["versions"]!=ref["versions"] or meta["machine"]!="x86_64"
+                or tuple(modules)!=builder.PROGRAMS or meta["rust"]!=ref["rust"]
+                or builder.identity(builder.source(word).encode())!=meta["generated"]):
             raise ValueError("Different build inputs")
-        for key in ("Prior","Grouped",*w.PEERS):
-            label = {"Prior":"Slop","Grouped":"Prior"}.get(key,key)
+        for key in (*baselines,*peers):
+            label = baselines.get(key,key)
             if modules[key]!=ref["modules"][label]:
                 raise ValueError("Changed historical module or machine code")
-        if len({m["sha256"] for m in modules.values()})!=len(b.PROGRAMS)-1:
-            raise ValueError("Expected only the original Clang pair to match")
         for name,module in modules.items():
             fn = module["maps"]["batch"]
             if (fn["export"]!=w.symbols(name,meta["rust"])["batch"] or fn["vectors"]
                     or fn["wat"]["bytes"]<=0 or module["bytes"]<=0):
                 raise ValueError("Wrong batch function")
-        if tuple(optimized[word])!=b.WEBKIT:
+        if tuple(optimized[word])!=builder.WEBKIT:
             raise ValueError("Missing WebKit code")
         for name,data in optimized[word].items():
             jsc.check(data,modules[name])
@@ -79,22 +86,22 @@ def validate(folder=ROOT,rebuilt=False,with_webkit=False):
     return runs,builds,versions,optimized
 
 
-def comparisons(runs):
+def comparisons(runs,builder=b,fields=FIELDS):
     for word,group in runs.items():
         trials = [group["first"],group["second"]]
         for engine,label in LABELS.items():
-            for key in b.KEYS:
+            for key in builder.KEYS:
                 medians = list(windows(trials,engine,key))
-                best = {n for m in medians for n in b.PEERS if m[n]==min(m[k] for k in b.PEERS)}
+                best = {n for m in medians for n in builder.PEERS if m[n]==min(m[k] for k in builder.PEERS)}
                 zeros = sum(v.count(0) for t in trials for side in t["engines"].values()
                             for v in side[engine]["results"][key]["samples"].values())
-                scores = ["uncertain" if zeros else verdict(medians,names,b) for names in FIELDS.values()]
+                scores = ["uncertain" if zeros else verdict(medians,names,builder) for names in fields.values()]
                 yield [word,label,key,*scores,", ".join(sorted(best)),zeros]
 
 
-def totals(rows):
-    for label,keys in (("First five",w.KEYS),("All seven",b.KEYS)):
-        for i,field in enumerate(FIELDS,3):
+def totals(rows,groups=(("First five",w.KEYS),("All seven",b.KEYS)),fields=FIELDS):
+    for label,keys in groups:
+        for i,field in enumerate(fields,3):
             counts = Counter(row[i] for row in rows if row[2] in keys)
             yield [label,field,*(counts[k] for k in OUTCOMES)]
 
@@ -102,9 +109,14 @@ def totals(rows):
 def render(folder=ROOT,rebuilt=False,with_webkit=False):
     runs,builds,versions,optimized = validate(folder,rebuilt,with_webkit)
     rows = list(comparisons(runs))
-    parts = ["## Results across 56 cases",
-             table(["Inputs","Slop against","Leads","Ties","Uncertain","Losses"],list(totals(rows))),
-             table(["Width","Engine","Input",*FIELDS,"Fastest peer at least once","Zero samples"],rows),
+    return tables((runs,builds,versions,optimized),rows,list(totals(rows)),FIELDS,TAGS,ROOT.name)
+
+
+def tables(results,rows,summary,fields,tags,name):
+    runs,builds,versions,optimized = results
+    parts = [f"## Results across {len(rows)} cases",
+             table(["Inputs","Slop against","Leads","Ties","Uncertain","Losses"],summary),
+             table(["Width","Engine","Input",*fields,"Fastest peer at least once","Zero samples"],rows),
              "## Module size and generated instructions",
              "Wasm gives the module size in bytes. V8 gives optimized instruction bytes in the batch "
              "function. WebKit counts conditional moves across that function. Empty cells indicate "
@@ -115,13 +127,13 @@ def render(folder=ROOT,rebuilt=False,with_webkit=False):
              ", ".join(LABELS[e]+" "+versions[e] for e in r.ENGINES)+". "
              "The raw files include monitoring gaps. No external acceptance test ran.",
              table(["Raw samples","CPU","Observations","Flags"],
-                   [[f"[{s} {tag}](history/cursor/{s}-{tag}.json)",d["affinity"][0],
+                   [[f"[{s} {tag}](history/{name}/{s}-{tag}.json)",d["affinity"][0],
                      d["conditions"]["samples"],", ".join(d["conditions"]["risks"]) or "None recorded"]
                     for s,group in runs.items() for tag,d in group.items()]),
              "## Median milliseconds per prepared call",
              "Each cell summarizes eight exploratory or fourteen final samples. B marks a second instance "
              "of the same module. Clang emitted identical modules for the original C and C++ loops."]
-    return "\n\n".join(parts+prior.sample_tables(runs,TAGS))
+    return "\n\n".join(parts+prior.sample_tables(runs,tags))
 
 
 def published():

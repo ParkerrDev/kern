@@ -288,21 +288,36 @@ wf_emit:
 
 # For a unary map local 2 is free. Round the checked byte end down
 # to a multiple of four strides. Only the group check reads ahead.
-# Stores stay in row order, and a trap skips the state commit.
+# Updates stay in row order, and a trap skips the state commit.
+# Only proven rejections can combine adjacent results.
 wf_groups:
     wb 0x20,0,0x41
     mov rax,r12
     shl rax,2
     neg rax
     call w_signed
-    wb 0x71,0x22,2,0x04,0x40,0x03,0x40
+    wb 0x71,0x22,2,0x04,0x40
+    cmp r10d,-1
+    je 3f
+    # Keep a matched window cursor in bytes until the scalar tail.
+    call wf_cursor
+    wb 0xa7,0x41,3,0x74
+    call wf_set_byte
+3:  wb 0x03,0x40
     test r15,r15
     jz 1f
     call wf_guarded
     jmp 2f
 1:  call wf_four
 2:
-    wb 0x20,1,0x20,2,0x49,0x0d,0,0x0b,0x0b
+    wb 0x20,1,0x20,2,0x49,0x0d,0,0x0b
+    cmp r10d,-1
+    je 3f
+    call wf_get_byte
+    wb 0x41,3,0x76,0xad,0x21
+    mov eax,r9d
+    call w_byte
+3:  wb 0x0b
     # Only one to three complete rows can remain.
     wb 0x20,1,0x20,0,0x49,0x04,0x40,0x03,0x40
     call wf_step
@@ -648,17 +663,14 @@ wf_lane:
 # zero or one, the previous store must precede the next private load.
 wf_accept:
     xor ebx,ebx
-1:  call wf_cursor
+1:  call wf_get_byte
     test ebx,ebx
     jz 2f
-    wb 0x42
-    mov eax,ebx
+    wb 0x41
+    lea eax,[rbx*8]
     call w_byte
-    wb 0x7c
-    mov rax,r11
-    call w_const
-    wb 0x83
-2:  wb 0xa7,0x41,8,0x6c,0x22
+    call wf_mask_byte
+2:  wb 0x22
     lea eax,[r13+8]
     call w_byte
     call wf_limit
@@ -674,9 +686,10 @@ wf_accept:
     inc ebx
     cmp ebx,4
     jb 1b
-    call wf_cursor
-    wb 0x42,4,0x7c
-    jmp wf_wrap
+    call wf_get_byte
+    wb 0x41,32
+    call wf_mask_byte
+    jmp wf_set_byte
 
 # The OR failed. If even the AND fails, no row can update the
 # window. Otherwise use one loop for both isolated and sustained
@@ -686,12 +699,7 @@ wf_window:
     mov r14d,0x71
     call wf_reduce
     wb 4,0x40
-    .rept 4
-    call w_cursor_store
-    call wf_rejection
-    call wf_store
-    .endr
-    call wf_advance
+    call wf_rejected
     wb 5
     call wf_misses
     wb 0x41,2,0x4f,4,0x7f,0x20,1,0x20
@@ -722,9 +730,6 @@ wf_window:
     wb 0x6a,0x0b,0x21
     lea eax,[r13+8]
     call w_byte
-    call wf_cursor
-    wb 0xa7,0x41,3,0x74
-    call wf_set_byte
     wb 3,0x40
     .rept 4
     call wf_replace
@@ -735,13 +740,64 @@ wf_window:
     xor r14d,r14d
     wb 0x6a,0x22,1
     call wf_limit
-    wb 0x49,0x0d,0,0x0b
-    call wf_get_byte
-    wb 0x41,3,0x76,0xad,0x21
-    mov eax,r9d
-    call w_byte
-    wb 0x0b
+    wb 0x49,0x0d,0,0x0b,0x0b
     ret
+
+# The four rejected rows have no remaining effects. Write two i32
+# results per store or one i64. Then check another 32 bytes at a time
+# with AND alone. Exit without consuming a group on any uncertainty.
+wf_rejected:
+    lea r14,[r12*4]
+    call wf_reject_stores
+    wb 2,0x40,3,0x40
+    wb 0x20,1,0x41,32,0x6a,0x20,2,0x4b,0x0d,1
+    xor ebx,ebx
+1:  wb 0x20,1
+    mov eax,0x29
+    call w_map_opcode
+    mov eax,ebx
+    call w_byte
+    test ebx,ebx
+    jz 2f
+    wb 0x83
+2:  add ebx,8
+    cmp ebx,32
+    jb 1b
+    cmp r12d,4
+    jne 1f
+    # AND the low and high halves before the original sign extension.
+    wb 0x22,4,0x20,4,0x42,32,0x88,0x83,0xa7
+1:  call wf_compare
+    wb 0x45,0x0d,1
+    mov r14d,32
+    call wf_reject_stores
+    wb 0x0c,0,0x0b,0x0b
+    ret
+
+wf_reject_stores:
+    mov ebx,r14d
+1:  call w_cursor_store
+    cmp r12d,4
+    jne 2f
+    # The guard matcher admitted a single signed LEB byte. Extend
+    # from bit six to bit 31, then repeat the exact low word twice.
+    movzx eax,byte ptr [wf_code+r15-4]
+    shl eax,25
+    sar eax,25
+    mov edx,eax
+    shl rax,32
+    or rax,rdx
+    call w_const
+    jmp 3f
+2:  call wf_rejection
+3:  mov eax,0x37
+    call w_map_opcode
+    sub ebx,8
+    mov eax,ebx
+    call w_byte
+    test ebx,ebx
+    jnz 1b
+    jmp wf_advance
 
 # Keep the private offset in bytes throughout the loop. A rejected
 # reading stores back its old cell and advances by zero. Complement
@@ -780,14 +836,18 @@ wf_replace:
     call wf_store
     call wf_get_byte
     call wf_valid
-    wb 0x41,3,0x74,0x6a,0x41
+    wb 0x41,3,0x74
+    call wf_mask_byte
+wf_set_byte:
+    wb 0x21
+    jmp wf_byte_local
+wf_mask_byte:
+    wb 0x6a,0x41
     lea rax,[r11*8]
     movsxd rax,eax
     call w_signed
     wb 0x71
-wf_set_byte:
-    wb 0x21
-    jmp wf_byte_local
+    ret
 wf_get_byte:
     wb 0x20
 wf_byte_local:
