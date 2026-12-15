@@ -423,6 +423,75 @@ class Kern(unittest.TestCase):
             self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
             self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
 
+    def test_branch_bounds(self):
+        self.example("array", "--no-solver")
+        for x in (MIN, -1, 0, 1, 2, 3, 4, MAX):
+            self.result((x+1)**2 if 0 <= x < 4 else 0, x)
+        self.example("odd", "--no-solver")
+        h = 2**62
+        for x in (MIN, -h-1, -h, -1, 0, h-1, h, MAX):
+            self.result((2*x+1-MIN) % (2**64)+MIN, x)
+        for guard in ("0<=x<3", "3>x>=0", "0<=x && x<=2", "x>-1 && 3>x"):
+            self.compile("fn main(x)={let a=[5,6,7]; if "+guard+" {a[x]} else {-1}}", "--no-solver")
+            for x in (-1, 0, 2, 3):
+                self.result(x+5 if 0 <= x < 3 else -1, x)
+        for expr in (
+            f"if x<{MAX} {{x+1}} else {{x}}",
+            f"if x<={MIN} {{0}} else {{-x}}",
+            f"if x!={MIN} {{-x}} else {{0}}",
+            f"if {MAX}==x {{0}} else {{x+1}}",
+            f"if x=={MIN} {{0}} else {{x%(-1)}}",
+            "if x<0 || x>3 {0} else {let a=[1,2,3,4]; a[x]}",
+            "if x>=0 {if x<=2 {let a=[1,2,3]; a[x]} else {0}} else {0}",
+            "{let y=x; if 0<=y<3 {let a=[1,2,3]; a[x]} else {0}}",
+            "1+(if x>0 {1} else {2})",
+            "if x==clamp(x,4,9) {x*2} else {0}",
+            "if x>0 {100/x} else {0}",
+            "if x<0 {-1} else {-(x/2)}",
+        ):
+            self.compile("fn main(x)="+expr, "--no-solver")
+            self.assertNotIn(b"(check-sat)", run("./kern", "smt", self.src).stdout)
+        # Both varying operands acquire a bound in each strict comparison.
+        for expr in ("if x<y {x+1} else {x}", "if y<=x {y} else {y-1}"):
+            self.compile("fn main(x,y)="+expr, "--no-solver")
+        self.compile("fn main(x,y)={let a=[1,2,3]; if 0<=x<3 && y==1 {a[y]} else {0}}", "--no-solver")
+        self.result(2, 2, 1)
+        # A bounded condition buffer must fall back when the root is missing.
+        long = " && ".join(["x>=0"]*16+["x<2"])
+        self.src.write_text("fn main(x)={let a=[1,2]; if "+long+" {a[x]} else {0}}")
+        self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+        run("./kern", "check", self.src)
+
+    def test_branch_scope_rejections(self):
+        # Every expression has a concrete failing input. Include false
+        # conjunctions, true disjunctions, unknown results and escaped aliases.
+        cases = {
+            "E20": ("if 0<=x<=3 {a[x]} else {0}", "if 0<=x || x<3 {a[x]} else {0}",
+                    "if x<0 && x>=3 {0} else {a[x]}", "if !(0<=x<3) {a[x]} else {0}",
+                    "if 0<=x<3 {0} else {a[x]}", "if 0<=x<3 || x==4 {a[x]} else {0}",
+                    "if 0<=x<3 && y!=1 {a[y]} else {0}",
+                    "if 0<=x<3 {a[x]} else {0} + a[x]",
+                    "{let z=x; let k=if 0<=z<3 {z} else {0}; k+a[x]}",
+                    "if (0<=x<3)==false {a[x]} else {0}",
+                    "a[if 0<=x<3 {x} else {3}]"),
+            "E30": (f"if x<={MAX} {{x+1}} else {{0}}", f"if x!={MIN+1} {{-x}} else {{0}}",
+                    f"if {MIN}!=x {{0}} else {{-x}}", "if x==0 {0} else {-x}",
+                    "if x<y {y+1} else {0}", "if x>y {y-1} else {0}",
+                    "if x>=0 {x} else {0} + 1", "if x<0 {0} else {x+1}",
+                    "if x<0 {if x>=-5 {-x} else {-x}} else {0}",
+                    "if x<0 {0} else {id(x)} + 1", "if x<0 {0} else {1} + x"),
+            "E31": ("if x>=0 {1/x} else {0}", "if x==0 {1%x} else {0}"),
+        }
+        for code, bodies in cases.items():
+            for body in bodies:
+                args = "x,y" if "y" in body else "x"
+                if code == "E20":
+                    body = "{let a=[1,2,3]; "+body+"}"
+                self.src.write_text(f"fn id(x)=x fn main({args})="+body)
+                with self.subTest(expr=body):
+                    self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+                    self.assertIn(code.encode(), run("./kern", "check", self.src, expected=1).stderr)
+
     def test_divisor_traps(self):
         for op in ("/", "%"):
             for divisor, error in (("y-255", b"E31"), ("y-128", b"E31"), ("y", b"E31"),

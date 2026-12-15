@@ -2386,6 +2386,12 @@ async function language() {
   for (const name of ['array','packet','prices','rates','profile','totals','odd','clamp']) {
     await compare(`examples/${name}.kn`, one)
   }
+  for (const source of ['examples/array.kn', 'examples/odd.kn',
+      'fn main(x) = if x<0 || x>=4 {0} else {let a=[1,4,9,16]; a[x]}',
+      'fn main(x) = if 0<=x<4 {x/2} else {x%8}',
+      'fn main(x) = if x==-9223372036854775808 {0} else {-x}']) {
+    await compare(source, one, ['--no-solver'])
+  }
   await compare('examples/sum.kn', [[]])
   await compare('examples/shipment.kn', [0n,1n,2n].flatMap(a => [[a,0n],[a,1n]]))
   await compare('fn main(x) = x / 7', one)

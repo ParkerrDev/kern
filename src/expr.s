@@ -286,6 +286,10 @@ parse_prec:
 # For a strict comparison the largest left endpoint must be smaller
 # than the smallest right endpoint. Reverse operands for greater-than.
 compare_ranges:
+    cmp qword ptr [if_capture],0
+    je 1f
+    call capture_predicate
+1:
     cmp qword ptr [r12+SORT],0
     jne .Lundecided
     cmp qword ptr [r12+KNOWN],0
@@ -819,12 +823,27 @@ atom:
 1:  mov edi,7
     call parse_prec
     call is_int
+    mov r14,rax
     mov r8,[rax]
     cat r13,s_neg,r8,shut
     web negate
     dual NEG,0x48,0xf7,0xd8
     cmp qword ptr [ghost],0
     jne 2f
+    cmp qword ptr [r14+KNOWN],1
+    jne .Lneg_proof
+    mov r15,[r14+LO]
+    neg r15
+    jo .Lneg_proof
+    mov rax,r13
+    call integer
+    mov [rax+HI],r15
+    mov rcx,[r14+HI]
+    neg rcx
+    mov [rax+LO],rcx
+    mov qword ptr [rax+KNOWN],1
+    done
+.Lneg_proof:
     cat rax,s_fits,r13,shut
     mov edi,offset overflow_msg
     call prove
@@ -892,12 +911,29 @@ atom:
     call next
     call opaque
     done
+.equ GUARD_SIZE,8+32*32
 .Lif:
     call next
+    # Each condition owns a comparison record until both arms finish.
+    sub rsp,GUARD_SIZE
+    mov rbx,rsp
+    lea rcx,[rbx+8]
+    mov [rbx],rcx
     push [code_end]
+    push [if_capture]
+    mov [if_capture],rbx
     call expr
+    pop [if_capture]
     push [code_end]
     call is_bool
+    mov rcx,[rbx]
+    lea rdx,[rbx+8]
+    cmp rcx,rdx
+    je 1f
+    cmp rax,[rcx-32]
+    je 1f
+    mov [rbx],rdx
+1:
     mov r12,[rax]
     mov r15,[guard]
     inc qword ptr [nesting]
@@ -908,7 +944,8 @@ atom:
     push [code_end]
     xor eax,eax
     call imm32
-    call block
+    mov edi,1
+    call guarded_block
     mov r13,rax
     want ELSE
     web else
@@ -920,12 +957,14 @@ atom:
     call patch
     cat rax,s_and,r15,space,s_not,r12,close2
     mov [guard],rax
-    call block
+    xor edi,edi
+    call guarded_block
     mov r14,rax
     mov rdi,rbp
     call patch
     pop rsi
     pop rdi
+    add rsp,GUARD_SIZE
     web join
     call select_word
     dec qword ptr [nesting]
@@ -940,7 +979,215 @@ atom:
     cat rax,s_ite,r12,space,r8,space,r9,shut
     mov rdx,rbx
     call value
-    done
+    # A join may only carry bounds that cover both possible results.
+    test rbx,rbx
+    jnz 1f
+    cmp qword ptr [r13+KNOWN],1
+    jne 1f
+    cmp qword ptr [r14+KNOWN],1
+    jne 1f
+    mov rcx,[r13+LO]
+    cmp rcx,[r14+LO]
+    cmovg rcx,[r14+LO]
+    mov [rax+LO],rcx
+    mov rcx,[r13+HI]
+    cmp rcx,[r14+HI]
+    cmovl rcx,[r14+HI]
+    mov [rax+HI],rcx
+    mov qword ptr [rax+KNOWN],1
+1:  done
+
+.bss
+if_capture: .quad 0
+.text
+# Collect comparisons and Boolean connectives in evaluation order.
+# Each entry holds its exact result, operands, operator and arm mark.
+# A full buffer cannot contain a later root, so that condition falls
+# back to the usual proof path. No names or source spans are matched.
+capture_predicate:
+    mov rdx,[if_capture]
+    mov rsi,[rdx]
+    lea rcx,[rdx+GUARD_SIZE]
+    cmp rsi,rcx
+    jae 1f
+    mov [rsi],rax
+    mov [rsi+8],r12
+    mov [rsi+16],r14
+    mov ecx,[r13]
+    mov [rsi+24],ecx
+    mov dword ptr [rsi+28],-1
+    add qword ptr [rdx],32
+1:  ret
+
+# A true conjunction or a false disjunction implies both operands.
+# Find only previously recorded descriptors of these exact operands.
+mark_operand:
+    mov rdx,r14
+1:  cmp rdx,r15
+    jbe 2f
+    sub rdx,32
+    cmp [rdx],rax
+    jne 1b
+    mov [rdx+28],ebp
+2:  ret
+
+# EDI selects the arm. Save both operand intervals for each comparison
+# and restore in reverse order, including repeated uses and aliases.
+guarded_block:
+    lea rdx,[rbx+8]
+    cmp [rbx],rdx
+    je block
+    mov rax,[ghost]
+    or rax,[raw_fn]
+    jnz block
+    save
+    mov rbp,rdi
+    mov r15,rdx
+    mov r14,[rbx]
+    mov rbx,rsp
+    mov [r14-4],ebp
+.Lguard_walk:
+    cmp r14,r15
+    jbe .Lguard_body
+    sub r14,32
+    cmp [r14+28],ebp
+    jne .Lguard_walk
+    mov dword ptr [r14+28],-1
+    mov ecx,[r14+24]
+    mov r8,[r14+8]
+    mov r9,[r14+16]
+    cmp ecx,K_AND
+    je .Lguard_and
+    cmp ecx,K_OR
+    je .Lguard_or
+    cmp r8,r9
+    je .Lguard_walk
+    cmp qword ptr [r8+SORT],0
+    jne .Lguard_walk
+    cmp qword ptr [r8+KNOWN],1
+    jne .Lguard_walk
+    cmp qword ptr [r9+KNOWN],1
+    jne .Lguard_walk
+    .irp operand,r8,r9
+        push [\operand+LO]
+        push [\operand+HI]
+        push \operand
+    .endr
+    mov edi,ebp
+    call refine_guard
+    jmp .Lguard_walk
+.Lguard_or:
+    test ebp,ebp
+    jnz .Lguard_walk
+    jmp .Lguard_both
+.Lguard_and:
+    test ebp,ebp
+    jz .Lguard_walk
+.Lguard_both:
+    mov rax,r8
+    call mark_operand
+    mov rax,r9
+    call mark_operand
+    jmp .Lguard_walk
+.Lguard_body:
+    call block
+.Lrestore_guard:
+    cmp rsp,rbx
+    je 2f
+    pop r12
+    # If an arm returns an operand, keep the local range in a new
+    # result before restoring the descriptor shared by outer bindings.
+    cmp rax,r12
+    jne 1f
+    mov rax,[rax]
+    call integer
+    mov rcx,[r12+LO]
+    mov [rax+LO],rcx
+    mov rcx,[r12+HI]
+    mov [rax+HI],rcx
+    mov qword ptr [rax+KNOWN],1
+1:  pop [r12+HI]
+    pop [r12+LO]
+    jmp .Lrestore_guard
+2:  done
+
+refine_guard:
+    cmp ecx,K_EQ
+    je .Lequal_guard
+    cmp ecx,K_NE
+    je .Lunequal_guard
+    # Normalize to left < right or left <= right. The false arm
+    # swaps the operands and flips strictness.
+    mov eax,1
+    cmp ecx,60
+    je 2f
+    cmp ecx,62
+    je 1f
+    xor eax,eax
+    cmp ecx,K_LE
+    je 2f
+    cmp ecx,K_GE
+    jne .Lguard_done
+1:  xchg r8,r9
+2:  test edi,edi
+    jnz 3f
+    xchg r8,r9
+    xor eax,1
+3:  mov rdx,[r9+HI]
+    sub rdx,rax
+    jo .Lguard_done
+    cmp rdx,[r8+LO]
+    jl .Lguard_done
+    mov rcx,[r8+LO]
+    add rcx,rax
+    jo .Lguard_done
+    cmp rdx,[r8+HI]
+    cmovg rdx,[r8+HI]
+    mov [r8+HI],rdx
+    cmp rcx,[r9+LO]
+    cmovl rcx,[r9+LO]
+    mov [r9+LO],rcx
+.Lguard_done:
+    ret
+.Lunequal_guard:
+    xor edi,1
+.Lequal_guard:
+    test edi,edi
+    jz .Lexclude_guard
+    mov rcx,[r8+LO]
+    cmp rcx,[r9+LO]
+    cmovl rcx,[r9+LO]
+    mov rdx,[r8+HI]
+    cmp rdx,[r9+HI]
+    cmovg rdx,[r9+HI]
+    cmp rcx,rdx
+    jg .Lguard_done
+    mov [r8+LO],rcx
+    mov [r9+LO],rcx
+    mov [r8+HI],rdx
+    mov [r9+HI],rdx
+    ret
+.Lexclude_guard:
+    # Removing an interior value would split the interval. Only an
+    # excluded singleton at an endpoint gives a tighter interval.
+    mov rax,[r9+LO]
+    cmp rax,[r9+HI]
+    je 1f
+    xchg r8,r9
+    mov rax,[r9+LO]
+    cmp rax,[r9+HI]
+    jne .Lguard_done
+1:  mov rcx,[r8+LO]
+    cmp rcx,[r8+HI]
+    jge .Lguard_done
+    cmp rcx,rax
+    jne 2f
+    inc qword ptr [r8+LO]
+    ret
+2:  cmp rax,[r8+HI]
+    jne .Lguard_done
+    dec qword ptr [r8+HI]
+    ret
 
 # Replace a complete x86-64 scalar comparison and two simple arms with
 # loads, CMP and CMOVcc. Only literals and slots already read by the

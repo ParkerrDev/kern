@@ -239,6 +239,24 @@ class Session(unittest.TestCase):
         self.assertEqual(request(p, *args, detail=True),
                          dict(status=0, proof=status, queries=total, reused=reused))
 
+    def test_incremental_guarded_index(self):
+        for target in ("x86_64", "aarch64", "wasm32"):
+            args = (*self.build, "--target", target)
+            with self.subTest(target=target), session(self.tool, self.work, "--incremental") as p:
+                def edit(guard):
+                    self.src.write_text("fn main(i)={let a=[2,4,8]; if "+guard+" {a[i]} else {0}}")
+                edit("0<=i<3")
+                self.assertEqual(request(p, *args, "--no-solver"), "none")
+                safe = self.output.read_bytes()
+                for guard in ("0<=i<=3", "-1<=i<3", "0<=i || i<3"):
+                    edit(guard)
+                    request(p, *args, "--no-solver", error="E47")
+                    request(p, *args, error="E20")
+                    self.assertEqual(self.output.read_bytes(), safe)
+                edit("0<=i && i<2")
+                self.assertEqual(request(p, *args, "--no-solver"), "none")
+                self.assertNotEqual(self.output.read_bytes(), safe)
+
     def test_incremental_divisor_edits(self):
         # A one-byte range edit introduces a trap. A rejected build must
         # leave the preceding image intact, even after a solver-free check.

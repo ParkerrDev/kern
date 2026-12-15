@@ -33574,7 +33574,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "d54910184a5fdc80d9617c1223dc81dd8e5a80eb94f237d6077d42388c774f6c"
+      "sha256": "278a75693a171d20ec087915cc3de6de702bf9b2537fe5150af9bf1d59b9738d"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -39054,7 +39054,7 @@
     "sessionTests": {
       "label": "Solver activity and cache fault tests",
       "path": "tests/session.py",
-      "sha256": "3857f2fcbd144d3e7b4c446961107e235c74188aaf36ffa6881b705021a5b9ad"
+      "sha256": "0fd617d0dd0b1ae7b8cb2baecf6363eb6a3c0f44cd03fef46b83364d4787880c"
     },
     "sessionRun": {
       "label": "48 public cache cases per target",

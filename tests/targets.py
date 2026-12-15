@@ -37,6 +37,9 @@ def cases():
         (["-0"], 0, "0\n"), (["0"*80+"7"], 0, "7\n")]
     yield "clamp", example("clamp"), one(lambda x: max(0, min(100, x)))
     yield "array", example("array"), one(lambda x: (x+1)**2 if 0 <= x < 4 else 0)
+    yield "odd", example("odd"), one(lambda x: (2*x+1-LOW) % (2**64)+LOW)
+    yield "guarded", "fn main(x)=if x<0 || x>=4 {0} else {let a=[1,4,9,16]; a[x]}", one(
+        lambda x: (x+1)**2 if 0 <= x < 4 else 0)
     yield "packet", example("packet"), one(lambda n: 22*n-10 if 1 <= n <= 4 else -1)
     yield "sum", example("sum"), single([], 5050)
     yield "parallel", example("parallel"), [
@@ -79,6 +82,8 @@ def build():
             source = folder / f"{name}.kn"
             binary = folder / name
             opts = []
+            if name in ("guarded", "odd"):
+                opts = ["--no-solver"]
             if name == "parallel":
                 opts = ["--parallel"]
             if name == "raw":

@@ -27,6 +27,64 @@ The symbolic model uses unbounded integers and explicit range obligations before
 
 [Pattern matching](../src/match.s) tracks each enum by declaration identity. The solver sees an integer constrained to the declared range for each enum parameter. A match adds the selected tag equality to the enclosing path while checking an arm. The symbolic result uses a chain of conditional expressions. Native code compares the result register without re-evaluating the subject. Both paths omit the last comparison after the compiler has checked coverage and uniqueness. A task uses the same coverage check and native dispatch, with no logical model for its effects.
 
+## Integer bounds inside branches
+
+In [array.kn](../examples/array.kn), the check `x >= 0 && x < 4` proves
+that `b[x]` reads one of four elements. Both comparisons hold on the
+true branch. Neither is guaranteed on the false branch. Conversely,
+`if x < 0 || x >= 4` establishes the same bounds in the **else** branch.
+The generated code still checks the index before loading the array.
+
+The [expression checker](../src/expr.s) tracks the Boolean result of
+each comparison while parsing a condition. It follows only operands
+implied by the result of the entire condition. Ordered comparisons
+can narrow both inputs. Equality intersects the ranges. Inequality
+can exclude a single value at an endpoint. For instance,
+`if x == -9223372036854775808 {0} else {-x}` rules out the one
+unrepresentable negation before reversing the bounds.
+
+A binding and its aliases share a range. Each branch saves the old
+endpoints and restores them in reverse order. If the branch returns a
+binding, it keeps a separate copy of the local bounds. A subsequent
+operation must accommodate the results of **both** arms. A condition
+can record 32 comparisons and connectives. If the root is missing,
+the checker skips refinement. Unknown bounds, holes in a range and
+unresolved arithmetic can still require the solver.
+
+### Replaying the checks
+
+Run `make -j1 kern` and `python3 tests/branch_ranges.py`. The
+[enumeration](../tests/branch_ranges.py) checks both operands on both
+branches of six comparisons across seven input ranges per operand.
+It certified 1,784 exact endpoints and required a proof for 1,784
+one-unit overflows. The [compiler tests](../tests/compiler.py) also
+exercise actual solver rejection, alias restoration and nested guards.
+[Session edits](../tests/session.py) switch the array bound from
+`i < 3` to `i <= 3` and check that a rejected build preserves the
+previous executable. The [Lean model](../proofs/Kern.lean) covers
+the interval rules and the intermediate arithmetic and final residue
+in [odd.kn](../examples/odd.kn). It does not verify the assembly parser.
+
+To count solver queries, run `./kern smt examples/odd.kn | grep -c '(check-sat)'`
+on each example and compare with the
+[previous compiler](https://github.com/ParkerrDev/slop-lang/commit/ed1918a44f2688c2af3bbb59554f88cbf2c2a47a).
+A count of zero makes grep return status 1.
+
+| Example | Previous queries | Current queries |
+| --- | ---: | ---: |
+| [array](../examples/array.kn) | 1 | 0 |
+| [odd](../examples/odd.kn) | 7 | 0 |
+| [packet](../examples/packet.kn) | 6 | 4 |
+| [prices](../examples/prices.kn) | 5 | 4 |
+| [profile](../examples/profile.kn) | 14 | 13 |
+| [rates](../examples/rates.kn) | 3 | 2 |
+
+All six examples produced byte-identical programs before and after
+the change on each of x86-64, AArch64 and Wasm. The host compiler
+grew by 788 bytes of text and eight bytes of BSS. These local,
+unscored counts measure proof requests. Build latency and independent
+acceptance remain open.
+
 ## Exact output specifications
 
 For every input tuple `x` and every signed word `y`, the [specification checker](../src/challenge.s) proves `spec(x, y) ↔ y = main(x)`. A separate range obligation rules out a mathematical result with no machine representation. The compiler checks the relation's own safety before introducing any summaries about the call. In particular, an implementation cannot change the meaning of a built-in by defining a helper with the same name.

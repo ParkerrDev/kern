@@ -671,4 +671,81 @@ theorem indexGuard (i size : Int) (input : fits i) (length : 1 ≤ size ∧ size
   unfold fits at input
   split <;> omega
 
+/- For x < y use gap = 1. For x ≤ y use gap = 0. A false
+   comparison reverses the arguments and replaces gap with 1-gap. -/
+theorem guardOrder {x y gap : Int} (a : Interval x) (b : Interval y)
+    (step : gap = 0 ∨ gap = 1) (lo : fits a.lo) (hi : fits b.hi)
+    (h : x + gap ≤ y) :
+    fits (b.hi - gap) ∧ fits (a.lo + gap) ∧
+    x ≤ min a.hi (b.hi - gap) ∧ max b.lo (a.lo + gap) ≤ y := by
+  have := a.left
+  have := a.right
+  have := b.left
+  have := b.right
+  unfold fits at *
+  omega
+
+theorem guardReverse (x y gap : Int) : ¬ x + gap ≤ y ↔ y + (1 - gap) ≤ x := by
+  omega
+
+theorem guardEqual {x y : Int} (a : Interval x) (b : Interval y) (h : x = y) :
+    max a.lo b.lo ≤ x ∧ x ≤ min a.hi b.hi ∧
+    max a.lo b.lo ≤ y ∧ y ≤ min a.hi b.hi := by
+  have := a.left
+  have := a.right
+  have := b.left
+  have := b.right
+  omega
+
+theorem guardExclude {x y : Int} (a : Interval x) (b : Interval y)
+    (lo : fits a.lo) (hi : fits a.hi) (single : b.lo = b.hi) (h : x ≠ y) :
+    (a.lo = b.lo → fits (a.lo + 1) ∧ a.lo + 1 ≤ x) ∧
+    (a.hi = b.lo → fits (a.hi - 1) ∧ x ≤ a.hi - 1) := by
+  have := a.left
+  have := a.right
+  have := b.left
+  have := b.right
+  unfold fits at *
+  omega
+
+-- The walker marks children exactly when the branch truth matches
+-- the connective (true for AND, false for OR).
+theorem guardLogic (isAnd p q : Bool)
+    (taken : (if isAnd then p && q else p || q) = isAnd) :
+    p = isAnd ∧ q = isAnd := by
+  cases isAnd <;> cases p <;> cases q <;> simp_all
+
+theorem guardJoin {x y : Int} (a : Interval x) (b : Interval y) (flag : Bool) :
+    min a.lo b.lo ≤ (if flag then x else y) ∧
+    (if flag then x else y) ≤ max a.hi b.hi := by
+  have := a.left
+  have := a.right
+  have := b.left
+  have := b.right
+  split <;> omega
+
+theorem guardNegate {x : Int} (a : Interval x) (lo : fits a.lo) (hi : fits a.hi)
+    (checked : a.lo ≠ -9223372036854775808) :
+    fits (-x) ∧ -a.hi ≤ -x ∧ -x ≤ -a.lo := by
+  have := a.left
+  have := a.right
+  unfold fits at *
+  omega
+
+/- The complete arithmetic of examples/odd.kn, including the
+   intermediates before wrapping into the inner half of i64. -/
+theorem guardedOdd (x : Int) (input : fits x) :
+    let h : Int := 4611686018427387904
+    let y := if x < -h then x+h+h else if x ≥ h then x-h-h else x
+    (x < -h → fits (x+h) ∧ fits (x+h+h)) ∧
+    (x ≥ h → fits (x-h) ∧ fits (x-h-h)) ∧
+    (-h ≤ y ∧ y < h) ∧ fits (y*2) ∧ fits (y*2+1) ∧
+    (y*2+1) % 18446744073709551616 = (x*2+1) % 18446744073709551616 := by
+  unfold fits at *
+  dsimp
+  split
+  · omega
+  · split <;> omega
+
+
 end Kern
