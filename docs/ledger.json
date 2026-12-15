@@ -32922,7 +32922,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "e0553ffcd95425a033aa894720fe5a2470c7f95200598d67cbe4e76a61890117"
+      "sha256": "9ae26921f27afc60b2e6eda755e355859199196a64c9406f7352672711816214"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -36039,6 +36039,81 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "boundedSearch": {
+      "label": "When two to four Slop searches defer CPU detection",
+      "path": "evaluation/micro/bounded_search.md",
+      "sha256": "ba56b8ab37b80833018978c832bdb42f46b5d00c9d820b2327fefb66fc82a9be"
+    },
+    "boundedPrograms": {
+      "label": "Fixed record programs and measurement protocol",
+      "path": "evaluation/micro/bounded_search.py",
+      "sha256": "0b2a6080fed4ab5056b9cebf09e296dae81c76f61fb3875ae29961a9192c9fee"
+    },
+    "boundedTraces": {
+      "label": "Isolate the changed operand and trace feature selection",
+      "path": "evaluation/micro/bounded_trace.py",
+      "sha256": "4638c6af49db3da53920d50224baf03083a44513d3e59cdb7f10fabdd9800bc7"
+    },
+    "boundedHelpers": {
+      "label": "Fixed count helper trials and controls",
+      "path": "evaluation/micro/bounded_helpers.py",
+      "sha256": "7fd777fdca2420a71cfd11b784c66da7613b47b35ed9a869ba2f2ea8c9e6dfb8"
+    },
+    "boundedIntervals": {
+      "label": "Program results, source digests and host observations",
+      "path": "evaluation/micro/history/bounded_search/programs.json",
+      "sha256": "13a28f86c09cb9a5a4e71467a8953bcf035ef962d0da8b65460fff9c095b0aa3"
+    },
+    "boundedRaw": {
+      "label": "Program samples for fixed field counts",
+      "path": "evaluation/micro/history/bounded_search/samples.xz",
+      "sha256": "8d5df77370670767ff896695ce0e96345beab17ab67edc2f26714ff29fbf44b4"
+    },
+    "boundedSites": {
+      "label": "Executed CPU checks for fixed field counts",
+      "path": "evaluation/micro/history/bounded_search/trace.json",
+      "sha256": "b28748a5faf03cf81bfe6b2a67dcbe32616151d31952384413fadbf97e391ccc"
+    },
+    "boundedHelperIntervals": {
+      "label": "All helper cases including regressions",
+      "path": "evaluation/micro/history/bounded_search/helpers.csv",
+      "sha256": "93516ff90c30cff44584f4e537bf74ffb429fb6684e82b33e9a78fda08608a90"
+    },
+    "boundedReceipts": {
+      "label": "Helper and schedule pins with host observations",
+      "path": "evaluation/micro/history/bounded_search/helpers.json",
+      "sha256": "159ce3e02ff495a6a13b516122468b6944e69ce603cff33419e435b047b24112"
+    },
+    "boundedTimings": {
+      "label": "Raw helper timings for fixed field counts",
+      "path": "evaluation/micro/history/bounded_search/helpers.xz",
+      "sha256": "414e2450dc230f89cc49be2e45d85e9c76a22a8326e1978aecb1201e485630ed"
+    },
+    "boundedOrder": {
+      "label": "Replay by original or grouped field widths",
+      "path": "evaluation/micro/bounded_order.py",
+      "sha256": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899"
+    },
+    "boundedOrderInputs": {
+      "label": "Host observations and digests for the order check",
+      "path": "evaluation/micro/history/bounded_search/order.json",
+      "sha256": "ffc49e800fe92d1cf419a2f23245fd316233d59c4242dfe4bc500b8f4da285af"
+    },
+    "boundedOrderSamples": {
+      "label": "Paired timings for both input orders",
+      "path": "evaluation/micro/history/bounded_search/order.xz",
+      "sha256": "71bde05eb2c37231dda175225657b623a59f0982d963730c33b7b99ca1a7975b"
+    },
+    "boundedShuffle": {
+      "label": "Repeated helper timings in the original order",
+      "path": "evaluation/micro/history/bounded_search/shuffle.csv",
+      "sha256": "94c3985aaed9937b7d59ad9606c03705787670c80ba4e7eb35cdb5cff33f8a18"
+    },
+    "boundedGroup": {
+      "label": "Repeated helper timings with equal widths adjacent",
+      "path": "evaluation/micro/history/bounded_search/group.csv",
+      "sha256": "1aa74f2fef70938e26a94b5b86849b4fc2321c601fe44fb0f9eecc3ab13fdaff"
+    },
     "thirdGroup": {
       "label": "Slop byte search after four qualifying fields",
       "path": "evaluation/micro/third_group.md",
@@ -36397,7 +36472,7 @@
     "seekModel": {
       "label": "First matching byte and feature checks",
       "path": "proofs/ByteScan.lean",
-      "sha256": "f26578188f770fdfd51a74023ebc28e604f722ca37e161b3a9f4cb331240d2f2"
+      "sha256": "74c964d1a88fedfd967743f7bc51966b1630fcc335c2fca1b7f2ff10118894b5"
     },
     "seekBatch": {
       "label": "Repeated byte search study",
@@ -36692,12 +36767,12 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "37673084a2bdec845af28b30aaa5a5590219f35f4e1ce992384cf9981668c2dd"
+      "sha256": "c1fef096e000ac44250eb9102871b82d0e57b171c1299468a9a747b853e9c1ba"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "77f7a5eb68ebd6d5bcd9f4a574638ecb89e5c350c4ac810c10bbc52a946628e0"
+      "sha256": "f372996f4577f55a55024e5e311d489d124d29f7dcdfd2efb2b986a5383b10d2"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -36762,7 +36837,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "d7c92bc88b731280ecf546fea8e549e5dbda1e0b4dee90b09b87bf6c15e6f947"
+      "sha256": "a29b3c4028cd61c6afb8bcbef07e23ac615c2b365afa7dd9f08c7ebfe6422469"
     },
     "microBench": {
       "label": "192 paired intervals",

@@ -1,0 +1,633 @@
+{
+  "2/prepared": {
+    "Kern": {
+      "elf": "c234d3c7c2187b9dc146aab5fa4857d7e04b87fd6c680c050a080709dc7962b9",
+      "immediate": 8135,
+      "limit": 65537,
+      "offset": 7281,
+      "sha256": "a68c684b665b55e90e2995ebb277b7602ed3b7d3bf660ac288c3c66318dbd916",
+      "size": 1005
+    },
+    "Prior": {
+      "elf": "24de6eef6192d3d3b4b89a13c44284bd11130b943d928fbc6bb6f8d304ed5943",
+      "immediate": 8135,
+      "limit": 8192,
+      "offset": 7281,
+      "sha256": "231769645fe7ae916390b5aeccc56b7e53f8c86b193181dd50dfd665da2d142c",
+      "size": 1005
+    }
+  },
+  "2/process": {
+    "Kern": {
+      "elf": "8a39f4993fe1901e26b638699af7b288114df0b6c24f93ff4f13aff5c11b8be6",
+      "immediate": 7983,
+      "limit": 65537,
+      "offset": 7129,
+      "sha256": "a68c684b665b55e90e2995ebb277b7602ed3b7d3bf660ac288c3c66318dbd916",
+      "sites": {
+        "above": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2920"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "absent": {
+          "cpuid": [
+            "0x2920"
+          ],
+          "xgetbv": []
+        },
+        "below": {
+          "cpuid": [
+            "0x2920"
+          ],
+          "xgetbv": []
+        },
+        "early": {
+          "cpuid": [
+            "0x2920"
+          ],
+          "xgetbv": []
+        },
+        "edge": {
+          "cpuid": [
+            "0x2920"
+          ],
+          "xgetbv": []
+        },
+        "large": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2920"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "late": {
+          "cpuid": [
+            "0x2920"
+          ],
+          "xgetbv": []
+        },
+        "middle": {
+          "cpuid": [
+            "0x2920"
+          ],
+          "xgetbv": []
+        },
+        "next": {
+          "cpuid": [
+            "0x2920"
+          ],
+          "xgetbv": []
+        },
+        "stagger": {
+          "cpuid": [
+            "0x2920"
+          ],
+          "xgetbv": []
+        }
+      },
+      "size": 1005
+    },
+    "Prior": {
+      "elf": "2551a6cd6bfe7752e1e37fa4b0cebce3b49cfcc9025e0df32e4dfb46e8df275f",
+      "immediate": 7983,
+      "limit": 8192,
+      "offset": 7129,
+      "sha256": "231769645fe7ae916390b5aeccc56b7e53f8c86b193181dd50dfd665da2d142c",
+      "sites": {
+        "above": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2920"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "absent": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2920"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "below": {
+          "cpuid": [
+            "0x2920"
+          ],
+          "xgetbv": []
+        },
+        "early": {
+          "cpuid": [
+            "0x2920"
+          ],
+          "xgetbv": []
+        },
+        "edge": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2920"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "large": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2920"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "late": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2920"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "middle": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2920"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "next": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2920"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "stagger": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2920"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        }
+      },
+      "size": 1005
+    }
+  },
+  "3/prepared": {
+    "Kern": {
+      "elf": "93b99b295571c05efad15e751dc05a64e6c50c703227b1d63a47975c59e606c8",
+      "immediate": 8205,
+      "limit": 43691,
+      "offset": 7351,
+      "sha256": "fe881313f375797ffa513d810e8a2e2e6a2d0b6ef416cc16e1cabacf8217a38c",
+      "size": 1005
+    },
+    "Prior": {
+      "elf": "a6b262332d96cafcf65832d2d493721cbbb68509d4d9d04e92e574825c807b9f",
+      "immediate": 8205,
+      "limit": 8192,
+      "offset": 7351,
+      "sha256": "231769645fe7ae916390b5aeccc56b7e53f8c86b193181dd50dfd665da2d142c",
+      "size": 1005
+    }
+  },
+  "3/process": {
+    "Kern": {
+      "elf": "c5035f2e2fd5cfca29493dd364ea265693ef37fb4d40af202ad296a52bef10d3",
+      "immediate": 8053,
+      "limit": 43691,
+      "offset": 7199,
+      "sha256": "fe881313f375797ffa513d810e8a2e2e6a2d0b6ef416cc16e1cabacf8217a38c",
+      "sites": {
+        "above": {
+          "cpuid": [
+            "0x1fb4",
+            "0x1fc0",
+            "0x1fde",
+            "0x2a0c"
+          ],
+          "xgetbv": [
+            "0x1fce"
+          ]
+        },
+        "absent": {
+          "cpuid": [
+            "0x2a0c"
+          ],
+          "xgetbv": []
+        },
+        "below": {
+          "cpuid": [
+            "0x2a0c"
+          ],
+          "xgetbv": []
+        },
+        "early": {
+          "cpuid": [
+            "0x2a0c"
+          ],
+          "xgetbv": []
+        },
+        "edge": {
+          "cpuid": [
+            "0x2a0c"
+          ],
+          "xgetbv": []
+        },
+        "large": {
+          "cpuid": [
+            "0x1fb4",
+            "0x1fc0",
+            "0x1fde",
+            "0x2a0c"
+          ],
+          "xgetbv": [
+            "0x1fce"
+          ]
+        },
+        "late": {
+          "cpuid": [
+            "0x2a0c"
+          ],
+          "xgetbv": []
+        },
+        "middle": {
+          "cpuid": [
+            "0x2a0c"
+          ],
+          "xgetbv": []
+        },
+        "next": {
+          "cpuid": [
+            "0x2a0c"
+          ],
+          "xgetbv": []
+        },
+        "stagger": {
+          "cpuid": [
+            "0x2a0c"
+          ],
+          "xgetbv": []
+        }
+      },
+      "size": 1005
+    },
+    "Prior": {
+      "elf": "0cfecdb24a7eb17cdcb5ba8f285827c57ef5a793a4d3f869c7ad9b00c0a22399",
+      "immediate": 8053,
+      "limit": 8192,
+      "offset": 7199,
+      "sha256": "231769645fe7ae916390b5aeccc56b7e53f8c86b193181dd50dfd665da2d142c",
+      "sites": {
+        "above": {
+          "cpuid": [
+            "0x1fb4",
+            "0x1fc0",
+            "0x1fde",
+            "0x2a0c"
+          ],
+          "xgetbv": [
+            "0x1fce"
+          ]
+        },
+        "absent": {
+          "cpuid": [
+            "0x1fb4",
+            "0x1fc0",
+            "0x1fde",
+            "0x2a0c"
+          ],
+          "xgetbv": [
+            "0x1fce"
+          ]
+        },
+        "below": {
+          "cpuid": [
+            "0x2a0c"
+          ],
+          "xgetbv": []
+        },
+        "early": {
+          "cpuid": [
+            "0x2a0c"
+          ],
+          "xgetbv": []
+        },
+        "edge": {
+          "cpuid": [
+            "0x1fb4",
+            "0x1fc0",
+            "0x1fde",
+            "0x2a0c"
+          ],
+          "xgetbv": [
+            "0x1fce"
+          ]
+        },
+        "large": {
+          "cpuid": [
+            "0x1fb4",
+            "0x1fc0",
+            "0x1fde",
+            "0x2a0c"
+          ],
+          "xgetbv": [
+            "0x1fce"
+          ]
+        },
+        "late": {
+          "cpuid": [
+            "0x1fb4",
+            "0x1fc0",
+            "0x1fde",
+            "0x2a0c"
+          ],
+          "xgetbv": [
+            "0x1fce"
+          ]
+        },
+        "middle": {
+          "cpuid": [
+            "0x1fb4",
+            "0x1fc0",
+            "0x1fde",
+            "0x2a0c"
+          ],
+          "xgetbv": [
+            "0x1fce"
+          ]
+        },
+        "next": {
+          "cpuid": [
+            "0x1fb4",
+            "0x1fc0",
+            "0x1fde",
+            "0x2a0c"
+          ],
+          "xgetbv": [
+            "0x1fce"
+          ]
+        },
+        "stagger": {
+          "cpuid": [
+            "0x1fb4",
+            "0x1fc0",
+            "0x1fde",
+            "0x2a0c"
+          ],
+          "xgetbv": [
+            "0x1fce"
+          ]
+        }
+      },
+      "size": 1005
+    }
+  },
+  "4/prepared": {
+    "Kern": {
+      "elf": "37203c4936d134b13ab20d30aed65ffd218e354baeff32b57efa11a57eb98313",
+      "immediate": 8135,
+      "limit": 32769,
+      "offset": 7281,
+      "sha256": "bfbecd614856dda0339fd29f1e3a915fd398c94dfb2ce2a21a8a1ab112b14339",
+      "size": 1005
+    },
+    "Prior": {
+      "elf": "ce6253e0a94363e74aa31a03fbd747d904f4d0dda3ec4945bd5b9c3d16338f6d",
+      "immediate": 8135,
+      "limit": 8192,
+      "offset": 7281,
+      "sha256": "231769645fe7ae916390b5aeccc56b7e53f8c86b193181dd50dfd665da2d142c",
+      "size": 1005
+    }
+  },
+  "4/process": {
+    "Kern": {
+      "elf": "56a51aaef23007844b75c64d49d0a82b985ad035e3bdff58c787a6663be0941d",
+      "immediate": 7983,
+      "limit": 32769,
+      "offset": 7129,
+      "sha256": "bfbecd614856dda0339fd29f1e3a915fd398c94dfb2ce2a21a8a1ab112b14339",
+      "sites": {
+        "above": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2a6c"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "absent": {
+          "cpuid": [
+            "0x2a6c"
+          ],
+          "xgetbv": []
+        },
+        "below": {
+          "cpuid": [
+            "0x2a6c"
+          ],
+          "xgetbv": []
+        },
+        "early": {
+          "cpuid": [
+            "0x2a6c"
+          ],
+          "xgetbv": []
+        },
+        "edge": {
+          "cpuid": [
+            "0x2a6c"
+          ],
+          "xgetbv": []
+        },
+        "large": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2a6c"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "late": {
+          "cpuid": [
+            "0x2a6c"
+          ],
+          "xgetbv": []
+        },
+        "middle": {
+          "cpuid": [
+            "0x2a6c"
+          ],
+          "xgetbv": []
+        },
+        "next": {
+          "cpuid": [
+            "0x2a6c"
+          ],
+          "xgetbv": []
+        },
+        "stagger": {
+          "cpuid": [
+            "0x2a6c"
+          ],
+          "xgetbv": []
+        }
+      },
+      "size": 1005
+    },
+    "Prior": {
+      "elf": "7704244902b895c2f1420d0885e7a692506a5ecbff8ea60bb8165f4f9fb0c25d",
+      "immediate": 7983,
+      "limit": 8192,
+      "offset": 7129,
+      "sha256": "231769645fe7ae916390b5aeccc56b7e53f8c86b193181dd50dfd665da2d142c",
+      "sites": {
+        "above": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2a6c"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "absent": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2a6c"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "below": {
+          "cpuid": [
+            "0x2a6c"
+          ],
+          "xgetbv": []
+        },
+        "early": {
+          "cpuid": [
+            "0x2a6c"
+          ],
+          "xgetbv": []
+        },
+        "edge": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2a6c"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "large": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2a6c"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "late": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2a6c"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "middle": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2a6c"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "next": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2a6c"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        },
+        "stagger": {
+          "cpuid": [
+            "0x1f6e",
+            "0x1f7a",
+            "0x1f98",
+            "0x2a6c"
+          ],
+          "xgetbv": [
+            "0x1f88"
+          ]
+        }
+      },
+      "size": 1005
+    }
+  },
+  "emulator": "266a0781de252ecd70e48b218a9b96e0896998c2229401cb57a0e308d16786e7"
+}

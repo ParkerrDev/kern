@@ -738,13 +738,25 @@ tries to add three to the shared byte. A concurrent decision
 survives a failed update. Without storage, use the same search path
 without changing the count.
 
-The normal threshold while a search can still defer detection is 8,192
-bytes. With `--opt`, a standalone x86-64 task that can execute at most
-one search may use a threshold of 131,073 bytes instead. The compiler
-sets the length comparison before sealing the executable.
-The [single-search study](../../evaluation/micro/single_search.md)
-covers the choice of threshold and its limits. This optimization leaves
-a cached CPU decision and the shared count rules unchanged.
+The normal threshold for a search that can defer detection is 8,192
+bytes. For standalone optimized x86-64 tasks without workers, the
+compiler can divide a 128 KiB allowance among a bounded number of calls.
+It writes one comparison operand before sealing the executable.
+
+| Proven bound | First field length eligible for detection |
+| --- | ---: |
+| At most one forward search, even if comparisons repeat | 131,073 |
+| Two searches and comparisons combined | 65,537 |
+| Three combined | 43,691 |
+| Four combined | 32,769 |
+| Other tasks | 8,192 |
+
+Use the first applicable row. Calls in earlier procedures count at
+every call site. The combined bound includes alternative branches.
+These thresholds leave cached decisions and the rules for counting
+calls unchanged. See the [single-search study](../../evaluation/micro/single_search.md)
+and [bounded searches](../../evaluation/micro/bounded_search.md) for
+measurements around the cutoffs.
 
 Below the selected threshold, stay on SSE2. At or above it, align
 the cursor down inside the checked prefix

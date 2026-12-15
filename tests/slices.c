@@ -281,10 +281,8 @@ static int long_searches(void) {
 #ifdef __x86_64__
 // A miss in the first 128 bytes can leave a probe for a later call.
 // Reach both guards and check each remainder in a 64-byte group.
-#ifdef TX_SINGLE_SEARCH
-enum { SCAN_LIMIT = 131073 };
-#else
-enum { SCAN_LIMIT = 8192 };
+#ifndef SCAN_LIMIT
+#define SCAN_LIMIT 8192
 #endif
 static int scan_cutoff(void) {
     const Word size=3*PAGE;

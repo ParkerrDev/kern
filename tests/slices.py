@@ -175,6 +175,13 @@ status:
 }
 
 
+def search_limit(raw,old,new):
+    def compare(limit):
+        return b"\x48\x81\xf9"+(limit-128).to_bytes(4,"little")
+    require(raw.count(compare(old))==1,"search limit missing")
+    return raw.replace(compare(old),compare(new))
+
+
 def protected(work,arch,runner,images,single=False,private=False,short=False):
     arm = arch=="aarch64"
     names = ("cmpbytes","sum64","wrap_sum64","parse64","parse64s","findbyte","radix64","sadbytes","copybytes")
@@ -209,19 +216,32 @@ def protected(work,arch,runner,images,single=False,private=False,short=False):
             run("as","--64",*flags,"slice.s","-o","slice.o")
             run("llvm-objcopy","-O","binary","-j",".text","slice.o",f"{i}.bin")
             raw = (work/f"{i}.bin").read_bytes()
+            if name=="findbyte" and short and not single:
+                raw = search_limit(raw,8192,32769)
+                (work/f"{i}.bin").write_bytes(raw)
         require(len(raw)>40 and all(blob.count(raw)==1 for blob in images),(arch,name,"helper identity"))
         entry += f'block{i}:\n.incbin "{i}.bin"\n'
     (work/"entry.s").write_text(entry)
-    run(*clang,"entry.s","-o","entry.o")
-    flags = ["-DTX_SINGLE_SEARCH"] if single else []
-    if short:
-        flags.append("-DTX_SHORT_TASK")
-    run(*clang,*flags,"-ffreestanding","-fno-stack-protector","-O2","-Wall","-Wextra","-Werror",
-        ROOT/"tests/slices.c","-o","check.o")
-    run("ld.lld","-static","-z","noexecstack","entry.o","check.o","-o","guard")
-    run(*runner,"./guard")
-    if not arm:
-        scan_profiles(work)
+    def guard(limit):
+        run(*clang,"entry.s","-o","entry.o")
+        flags = ["-DTX_SHORT_TASK"] if short else []
+        run(*clang,*flags,f"-DSCAN_LIMIT={limit}","-ffreestanding","-fno-stack-protector",
+            "-O2","-Wall","-Wextra","-Werror",ROOT/"tests/slices.c","-o","check.o")
+        run("ld.lld","-static","-z","noexecstack","entry.o","check.o","-o","guard")
+        run(*runner,"./guard")
+        if not arm:
+            scan_profiles(work)
+
+    if short and not single:
+        # The mixed template has four calls. Link the two shorter
+        # bounds as well. search_paths checks all three against Slop.
+        path = work/"5.bin"
+        four = path.read_bytes()
+        for limit in (65537,43691,32769):
+            path.write_bytes(search_limit(four,32769,limit))
+            guard(limit)
+    else:
+        guard(131073 if single else 8192)
 
 
 def scan_profiles(work):
@@ -305,6 +325,8 @@ def search_paths(work,shared,private,single,short,both):
     chain = "proc f(){return "+emit+";} proc g(){return f();}"
     cases = [
         (chain,"return g()+g()+g()+g()+g();",5),
+        (chain,"return g()+g()+g()+g();",4),
+        (chain,"return g()+g()+g();",3),
         ("","return "+emit+";",1),
         ("","return "+emit+"+"+emit+";",2),
         (chain,"return g();",1),
@@ -319,15 +341,16 @@ def search_paths(work,shared,private,single,short,both):
         (chain,"var i=0; while i<4 {if i==1 {var j=0; while j<4 {j=j+g();} return j;} i=i+1;} return i;",None),
         (chain,"let n=g(); var i=0; while i<2 {i=i+1;} return n+i;",1),
     ]
-    scans = (shared[0],private[0],single,short[0],both)
+    limits = {1:both,2:search_limit(short[0],32769,65537),
+              3:search_limit(short[0],32769,43691),4:short[0]}
+    scans = (shared[0],private[0],single,*limits.values())
     comparisons = (shared[1],private[1],short[1])
-    require(len(set(scans))==5 and len(set(comparisons))==3,"missing specialization")
+    require(len(set(scans))==7 and len(set(comparisons))==3,"missing specialization")
     for procs,body,count in cases:
-        bounded = count is not None and count<=4
         code = "task {buf a[131073];"+procs+" proc main(){"+body+"}}"
         for opt in (False,True):
             blob = compile_task(work,"x86_64",code,opt).read_bytes()
-            wanted = both if count==1 else short[0] if bounded else private[0]
+            wanted = limits.get(count,private[0])
             require([b for b in scans if b in blob]==[wanted if opt else shared[0]],
                     (body,opt,"scan selection"))
     rows = subprocess.check_output([ROOT/"slop-cross","symbols",work/"test.kn","--io","--no-solver"],timeout=10)

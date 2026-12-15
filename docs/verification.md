@@ -246,7 +246,7 @@ ordered checks to resume at the first unproven block.
 
 The [tests](../tests/slices.py) reject an off-by-one change and an incomplete negative-length test in the pure example. They also match the emitted helper bytes with the [protected-page harness](../tests/slices.c) on native x86-64 and emulated AArch64. For `findbyte`, the harness checks both edges of a protected page for every length from 1 to 257 and five needle bytes. It checks a miss and then every hit position with later hits still present. The [AArch64 harness](../tests/arm_templates.py) assembles all templates again, checks the symbols against the compiler’s offset table, and requires byte-for-byte agreement with the compiler input before extracting a routine. The example and Lean models do not establish compiler correctness, instruction decoding, physical page protection or an end-to-end theorem about a compiled task.
 
-[ByteScan.lean](../proofs/ByteScan.lean) contains 45 theorems about [forward byte search](tasks.md#byte-search), including the earlier 1,040-byte prefix. The AVX2 proofs cover a 64-byte prefix, aligned restart, paired 128-byte groups and the overlapping last group. `maximum` equates unsigned maximum with bitwise OR on equality masks. `resolve` recovers the first match from four masks in address order. `required_bits` connects a zero test on the complemented register to the required flag mask. `scan_defer` identifies the four counts that can advance after the search prefix. `pending` proves these increments preserve the feature invariant without granting AVX2 access. `raced` shows why an intervening classification survives a pending update. `provisional` and `resume_probe` show that a partial decision can enable AVX and defer the leaf 7 query. `publish` and `dispatch` relate a cached AVX2 choice to the required feature bits. They assume complete byte stores and stable CPU and OS capabilities.
+[ByteScan.lean](../proofs/ByteScan.lean) contains 47 theorems about [forward byte search](tasks.md#byte-search), including the earlier 1,040-byte prefix. The AVX2 proofs cover a 64-byte prefix, aligned restart, paired 128-byte groups and the overlapping last group. `maximum` equates unsigned maximum with bitwise OR on equality masks. `resolve` recovers the first match from four masks in address order. `required_bits` connects a zero test on the complemented register to the required flag mask. `scan_defer` identifies the four counts that can advance after the search prefix. `pending` proves these increments preserve the feature invariant without granting AVX2 access. `raced` shows why an intervening classification survives a pending update. `provisional` and `resume_probe` show that a partial decision can enable AVX and defer the leaf 7 query. `publish` and `dispatch` relate a cached AVX2 choice to the required feature bits. They assume complete byte stores and stable CPU and OS capabilities.
 
 For SSE2, `narrow_start` and `narrow_result` justify moving back by at most 15 bytes within the checked prefix. `narrow_group` bounds a full group and the remaining length. `narrow_tail` shows why testing the final 16 bytes returns the first match even when that window overlaps an earlier one. After two 64-byte misses, `second_restart` checks both alignments,
 the first complete group, the original first-match result and the
@@ -258,8 +258,14 @@ lookup return a nonzero mask. The [third group study](../evaluation/micro/third_
 covers the extra read and the cost of a later miss.
 
 The default threshold is 8,192 bytes.
-For an eligible standalone task, the compiler can delay the probe
-through 131,072 bytes. The arithmetic proof covers both constants.
+For an eligible standalone task, the compiler can divide 131,072 bytes
+among up to four calls. `bounded_limit` proves the remaining-length
+test after the first 128 bytes and bounds the chosen width.
+`bounded_total` shows that the sum of field lengths at or below that
+width fits the allowance, even when the lengths differ. The bound
+covers logical input lengths. It excludes overlapping loads and
+the cost of longer fields. The [measurements](../evaluation/micro/bounded_search.md)
+include both sides of each cutoff.
 `probe_window` proves that exactly 30 aligned 64-byte groups fit the
 temporary 2 KiB limit. It bounds the first unchecked position and
 distinguishes a saved end from any valid key. `probe_hit` justifies
@@ -269,8 +275,10 @@ after a miss. The model assumes a valid slice with a representable end.
 
 The [compiler](../src/task_native.s) uses the fact that task
 procedures can only call earlier procedures. A second direct or
-transitive search use in any procedure disqualifies the task.
-The [parser](../src/task.s) also rejects specialization if a search
+transitive search in any procedure rules out the single-search limit.
+The compiler then uses the maximum combined search and comparison
+count across procedures when that count is at most four.
+The [parser](../src/task.s) rejects specialization if a search
 can reach a loop back edge, including from the condition. An arm
 that always returns cannot reach that edge. Its search remains in
 the procedure summary. Workers, streams and network modules keep

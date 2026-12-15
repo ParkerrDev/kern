@@ -360,6 +360,34 @@ theorem dispatch_budget (used calls caller callee : Nat)
     (4 < used + calls → 4 < caller + callee) := by
   omega
 
+/- The compiler emits a limit for one to four calls. After the
+   128-byte prefix the remaining-length test is still exact. -/
+theorem bounded_limit (calls size : Nat) (pos : 0 < calls)
+    (small : calls ≤ 4) (fits : 256 ≤ size) :
+    let width := 131072 / calls
+    32768 ≤ width ∧ width ≤ 131072 ∧
+    (width + 1 - 128 ≤ size - 128 ↔ width < size) := by
+  have lo := Nat.div_le_div_left (a:=131072) small pos
+  have hi := Nat.div_le_self 131072 calls
+  dsimp only
+  omega
+
+/- Even unequal slices that finish below the selected limit have
+   at most 128 KiB of total length. Earlier hits only reduce work. -/
+theorem bounded_total (sizes : List Nat) (calls : Nat)
+    (count : sizes.length ≤ calls) (small : ∀ n ∈ sizes, n ≤ 131072 / calls) :
+    sizes.sum ≤ 131072 := by
+  suffices sizes.sum ≤ sizes.length * (131072 / calls) from
+    Nat.le_trans this (Nat.le_trans (Nat.mul_le_mul_right _ count) (Nat.mul_div_le _ _))
+  clear count
+  induction sizes with
+  | nil => simp
+  | cons n ns ih =>
+    have h := small n (by simp)
+    have t := ih (fun m hm => small m (by simp [hm]))
+    simp only [List.length_cons,List.sum_cons,Nat.succ_mul]
+    omega
+
 /- Only a pending count below twelve advances in findbyte. Exclude
    final decisions before testing the two branches in the helper. -/
 theorem scan_defer (wide avx : Prop) (b : Byte) (ok : validCache wide avx b)

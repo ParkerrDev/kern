@@ -312,10 +312,27 @@ t_specialize_cache:
     jz 2f
     t_defer tx_scan_defer-tx_findbyte
     mov byte ptr [rax+tx_scan_done-tx_findbyte+1],0x88
+    # One search can use the full allowance even if comparisons repeat.
+    # Otherwise use the bound on all search and comparison calls.
+    xor ecx,ecx
     cmp dword ptr [t_repeat_search],0
-    jne 2f
-    mov dword ptr [rax+tx_search_limit-tx_findbyte],TX_ONCE_LIMIT
+    je 3f
+    mov ecx,[t_max_dispatches]
+    dec ecx
+    cmp ecx,T_SHORT_LIMIT-1
+    ja 2f
+3:  mov edx,[.Lt_search_limits+rcx*4]
+    mov [rax+tx_search_limit-tx_findbyte],edx
 2:  ret
+
+# Divide the 128 KiB allowance at assembly time. The emitted helper
+# tests the remaining length after consuming 128 bytes.
+.Lt_search_limits:
+    .set .Lt_calls,1
+    .rept T_SHORT_LIMIT
+        .long (TX_ONCE_LIMIT+128-1)/.Lt_calls+1-128
+        .set .Lt_calls,.Lt_calls+1
+    .endr
 .purgem t_defer
 
 task_finish:

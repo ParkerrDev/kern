@@ -127,12 +127,12 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
     replay_model(Path(tmp), "ByteScan", {
         "": "raced scan_defer",
         "propext": "absent filter pending provisional exclusive_store",
-        "propext, Quot.sound": "combined nibbles before_xgetbv maximum publish resume_probe retained_hit selected_hit",
+        "propext, Quot.sound": "combined nibbles before_xgetbv maximum publish resume_probe retained_hit selected_hit bounded_total",
         "propext, Classical.choice, Quot.sound": (
             "first_bit arm_offset x86_offset ordered bounds prefix_len alignment rewind "
             "long_result result_range before_avx resolve first_group after_prefix third_group restart_result "
             "double_group final_group narrow_start narrow_result second_restart probe_window probe_hit probe_resume narrow_group narrow_tail "
-            "private_byte dispatch required_bits dispatch_budget"),
+            "private_byte dispatch required_bits dispatch_budget bounded_limit"),
     })
     replay_model(Path(tmp), "ByteCopy", {
         "propext, Quot.sound": "touchesFit",

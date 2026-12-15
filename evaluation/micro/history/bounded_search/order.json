@@ -1,0 +1,6186 @@
+{
+  "helpers": {
+    "2-identical-1": {
+      "binary": "a086d00ccde7100cc22146944a15ae940de12641e55bf0f8d44dde145a23932a",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 15167,
+            "low": 1634,
+            "median": 8400.5,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 6.297229219143574,
+            "low": 1.8438844499078066,
+            "median": 4.07055683452569,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 38.46153846153846,
+            "low": 5.607476635514019,
+            "median": 22.03450754852624,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 2481635,
+            "low": 800000,
+            "median": 800286,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 1,
+            "low": 0,
+            "median": 0.5,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 4.939424155309488,
+            "low": 0.0,
+            "median": 2.469712077654744,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.2716683285420218,
+            "low": 0.0,
+            "median": 0.1358341642710109,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.042876945792617076,
+            "low": 0.0,
+            "median": 0.021438472896308538,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 2.5368859593965105,
+            "low": 0.0,
+            "median": 1.2684429796982553,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 0.022396263828355245,
+            "low": -0.2323273146787841,
+            "median": -0.10496552542521442,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.556,
+            "low": 3.552,
+            "median": 3.556,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 49,
+            "low": 49,
+            "median": 49,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 521,
+            "low": 521,
+            "median": 521,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 853,
+            "low": 852,
+            "median": 852,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 0.8272907015674233,
+            "low": 0.18129516066339635,
+            "median": 0.5042929311154098,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 10.123465058782557,
+            "low": 4.130456243651022,
+            "median": 7.126960651216789,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 10.897647586922053,
+            "low": 4.176374594131862,
+            "median": 7.537011090526958,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 47504,
+            "low": 47112,
+            "median": 47504,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40579304,
+            "low": 40552864,
+            "median": 40577468,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 38.020228035217066,
+            "low": 37.97981793814602,
+            "median": 37.982624025068205,
+            "n": 3
+          },
+          "running": {
+            "high": 3,
+            "low": 1,
+            "median": 1,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1093.2448459999998,
+            "low": 133.689403,
+            "median": 613.4671245,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 2,
+            "low": 0,
+            "median": 1,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 76,
+            "low": 28,
+            "median": 52.0,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [
+          "cpu_throttle_counter_increased",
+          "io_pressure_over_5pct"
+        ],
+        "samples": {
+          "group": "bbee5430ca29c5b706daedae2b0b0c32c9fd92b16ebe04a677fc87cf16a6c25d",
+          "shuffle": "e98a7ce59699997fe412002dd337c3535064cedce370a500b49ab4d474c976fa"
+        },
+        "trace": "abf03b162d05de4fa811e6fe7cbcb35bd78bf2ab0ea985b9593dd877fc98b86c"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "shuffle",
+        "group"
+      ],
+      "plans": {
+        "group": "5ce4e076b940a64716e1287f32c0d29bc81508e9dbc205d1f1169a2e4d215e70",
+        "shuffle": "f27a28c2399fe2c789925a59468e67570d684d399cfa5ec67c1a0db32f02a706"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "bbee5430ca29c5b706daedae2b0b0c32c9fd92b16ebe04a677fc87cf16a6c25d",
+        "shuffle": "e98a7ce59699997fe412002dd337c3535064cedce370a500b49ab4d474c976fa"
+      }
+    },
+    "2-identical-2": {
+      "binary": "26ca49dbb2c81635c1131cd3d494ff2a72480668c38fe3fff8819bab3cc6383e",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 27301,
+            "low": 869,
+            "median": 14085.0,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 1.82648401826484,
+            "low": 1.6184251478369105,
+            "median": 1.7224545830508753,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 28.57142857142857,
+            "low": 2.8037383177570097,
+            "median": 15.68758344459279,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 1733274,
+            "low": 800392,
+            "median": 1535634,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 1,
+            "low": 0,
+            "median": 0.5,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 6.405345050646506,
+            "low": 0.0,
+            "median": 3.202672525323253,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 2.214949752296024,
+            "low": 0.0,
+            "median": 1.107474876148012,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 71.9658502463375,
+            "low": 0.0,
+            "median": 35.98292512316875,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 0.13803437182282607,
+            "low": 0.020918557300191765,
+            "median": 0.07947646456150892,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.548,
+            "low": 3.542,
+            "median": 3.542,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 48,
+            "low": 48,
+            "median": 48,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 519,
+            "low": 518,
+            "median": 519,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 848,
+            "low": 847,
+            "median": 848,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 1.1147856162982226,
+            "low": 0.25361453157052544,
+            "median": 0.684200073934374,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 30.17054161550071,
+            "low": 1.0399866753969973,
+            "median": 15.605264145448853,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 30.19907360568019,
+            "low": 1.0509407437444798,
+            "median": 15.625007174712335,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 46748,
+            "low": 8244,
+            "median": 8244,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40579428,
+            "low": 40563744,
+            "median": 40565600,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 38.003599371974516,
+            "low": 37.97962842029289,
+            "median": 38.00076271765667,
+            "n": 3
+          },
+          "running": {
+            "high": 2,
+            "low": 1,
+            "median": 1,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1077.22534,
+            "low": 147.203191,
+            "median": 612.2142655,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 68,
+            "low": 3,
+            "median": 35.5,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [
+          "cpu_throttle_counter_increased",
+          "io_pressure_over_5pct"
+        ],
+        "samples": {
+          "group": "1082f58f005071f7b1529260db0e24d6af039a1da103425c79bf04fa0d7db19a",
+          "shuffle": "14971686c7383009941a23fc9da35707348158c829a31a14ffe8c54132430e40"
+        },
+        "trace": "75b0e9c17d17206f519ffddba9fb57e733c851d09488052555a6692ad2de8470"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "group",
+        "shuffle"
+      ],
+      "plans": {
+        "group": "8ff06078eae10d4f16069bdacb367e691caf61368299f41eab5b81922b0c44d8",
+        "shuffle": "55697cd8efb9abca942b3a75c990fbd8e422d992cedc80ec4aa811a6bc50dbee"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "1082f58f005071f7b1529260db0e24d6af039a1da103425c79bf04fa0d7db19a",
+        "shuffle": "14971686c7383009941a23fc9da35707348158c829a31a14ffe8c54132430e40"
+      }
+    },
+    "2-original-1": {
+      "binary": "f309260b2448560b3eeb574941b86e5af20bc33ac4f0bdbb937dd45f8f82a2e9",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 4614,
+            "low": 3290,
+            "median": 3952.0,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 7.194244604316546,
+            "low": 0.5048911328494832,
+            "median": 3.849567868583015,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 44.44444444444444,
+            "low": 0.0,
+            "median": 22.22222222222222,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 1162675,
+            "low": 800000,
+            "median": 800340,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 0,
+            "low": 0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 1.0718350725357955,
+            "low": 0.18848464413436664,
+            "median": 0.630159858335081,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.010718350725357954,
+            "low": 0.0028272696620154996,
+            "median": 0.006772810193686727,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.08373711504185902,
+            "low": 0.0,
+            "median": 0.04186855752092951,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 0.15461630964147263,
+            "low": 0.0,
+            "median": 0.07730815482073632,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 0.31933825417102923,
+            "low": 0.008896286718496071,
+            "median": 0.16411727044476265,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.585,
+            "low": 3.565,
+            "median": 3.565,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 48,
+            "low": 48,
+            "median": 48,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 518,
+            "low": 518,
+            "median": 518,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 849,
+            "low": 847,
+            "median": 849,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 1.4212533061824648,
+            "low": 0.19027524825364311,
+            "median": 0.805764277218054,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 2.824285416131821,
+            "low": 0.4017550189724025,
+            "median": 1.6130202175521118,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 2.8768053346860754,
+            "low": 0.4017550189724025,
+            "median": 1.6392801768292389,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 58328,
+            "low": 49352,
+            "median": 49620,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40610252,
+            "low": 40573884,
+            "median": 40597228,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 284,
+            "low": 284,
+            "median": 284,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 37.98810170237162,
+            "low": 37.93251795009176,
+            "median": 37.95242343814975,
+            "n": 3
+          },
+          "running": {
+            "high": 2,
+            "low": 1,
+            "median": 1,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1061.094398,
+            "low": 93.29793599999999,
+            "median": 577.196167,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 17,
+            "low": 14,
+            "median": 15.5,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [],
+        "samples": {
+          "group": "92d670dd5f417495ad4a6772f947c50d50db4a2b5867a73426aa27e8280121ed",
+          "shuffle": "ee9fa58f9954e7ec12be36e7cdb2f105af74ec077f39a220ed1df2122b62c77e"
+        },
+        "trace": "b796351e696b34a32cc946c0a0efcb9626e58b7e56d9a2843a3cf96330e88a56"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "shuffle",
+        "group"
+      ],
+      "plans": {
+        "group": "0fd6d00e004eca7c95e422743c24092feda1d51f7e2a70f1b855b3445d391060",
+        "shuffle": "e7b8c01ad6b998a0afc0aedfa09dea94275c34192ab5ed07c6ac8cf01a064a4b"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "92d670dd5f417495ad4a6772f947c50d50db4a2b5867a73426aa27e8280121ed",
+        "shuffle": "ee9fa58f9954e7ec12be36e7cdb2f105af74ec077f39a220ed1df2122b62c77e"
+      }
+    },
+    "2-original-2": {
+      "binary": "2dba9f7c25e68bc8f56ecf03d491f078af1ddd78541b7bb4b4c4066b40f557c2",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 8353,
+            "low": 720,
+            "median": 4536.5,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 2.857142857142858,
+            "low": 0.7597340930674212,
+            "median": 1.8084384751051397,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 55.55555555555556,
+            "low": 1.8867924528301883,
+            "median": 28.72117400419287,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 3647160,
+            "low": 800274,
+            "median": 967971,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 1,
+            "low": 0,
+            "median": 0.5,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 0.47195136364499046,
+            "low": 0.0,
+            "median": 0.23597568182249523,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.00849512454560983,
+            "low": 0.0,
+            "median": 0.004247562272804915,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 0.1880431214523009,
+            "low": 0.0,
+            "median": 0.09402156072615045,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 0.040701179991017966,
+            "low": -1.683508559707036,
+            "median": -0.821403689858009,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.562,
+            "low": 3.562,
+            "median": 3.562,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 48,
+            "low": 48,
+            "median": 48,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 520,
+            "low": 520,
+            "median": 520,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 851,
+            "low": 849,
+            "median": 851,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 1.9822932405534468,
+            "low": 0.24277178145898312,
+            "median": 1.112532511006215,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 6.360035872229255,
+            "low": 0.3179064385512656,
+            "median": 3.33897115539026,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 6.378231868497834,
+            "low": 0.3179064385512656,
+            "median": 3.3480691535245497,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 9716,
+            "low": 9052,
+            "median": 9500,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40601472,
+            "low": 40588532,
+            "median": 40601332,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 37.965714141785526,
+            "low": 37.945937036789324,
+            "median": 37.94615100855899,
+            "n": 3
+          },
+          "running": {
+            "high": 2,
+            "low": 1,
+            "median": 1,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1059.431201,
+            "low": 93.42714600000001,
+            "median": 576.4291735,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 38,
+            "low": 3,
+            "median": 20.5,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [
+          "cpu_throttle_counter_increased",
+          "io_pressure_over_5pct"
+        ],
+        "samples": {
+          "group": "43a2e492ba1bd0d7e308ae66315309e627613e8d2ce763e8c3a279984d3cfade",
+          "shuffle": "badc1b6c32b6f431748e6362c20d57921f6ce5276606185d687f05c2d4c002b5"
+        },
+        "trace": "6a336a023f04d03a663aa4f7151b5e7fe0b57eabdf974d14b141e6e87013a174"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "group",
+        "shuffle"
+      ],
+      "plans": {
+        "group": "3993a50cc4854dacc3165f63ef44f89b867e87bb6acbaa15ba6725780972e2d9",
+        "shuffle": "c87acc21351290adcfcaaa944fc0caa5b729a4d44e874cad74a5d58c75e355f8"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "43a2e492ba1bd0d7e308ae66315309e627613e8d2ce763e8c3a279984d3cfade",
+        "shuffle": "badc1b6c32b6f431748e6362c20d57921f6ce5276606185d687f05c2d4c002b5"
+      }
+    },
+    "2-swapped-1": {
+      "binary": "b3cd83d7621fba356125c1c00aaf88ee1f0d43b9e545370de4419fff892ff0b4",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 8371,
+            "low": 1721,
+            "median": 5046.0,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 7.9999999999999964,
+            "low": 1.3598987982289645,
+            "median": 4.679949399114481,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 55.55555555555556,
+            "low": 0.9615384615384581,
+            "median": 28.25854700854701,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 2809533,
+            "low": 800607,
+            "median": 1026065,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 0,
+            "low": 0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 0.2831408893605966,
+            "low": 0.0,
+            "median": 0.1415704446802983,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.0066066207517472535,
+            "low": 0.0,
+            "median": 0.0033033103758736268,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 0.3207455387288008,
+            "low": 0.0,
+            "median": 0.1603727693644004,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": -0.043114240744131394,
+            "low": -0.21920202497099694,
+            "median": -0.13115813285756417,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.55,
+            "low": 3.543,
+            "median": 3.543,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 48,
+            "low": 48,
+            "median": 48,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 518,
+            "low": 518,
+            "median": 518,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 850,
+            "low": 847,
+            "median": 849,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 1.128274242152093,
+            "low": 0.24784265848697554,
+            "median": 0.6880584503195343,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 2.389096461175922,
+            "low": 0.19310208654392685,
+            "median": 1.2910992738599243,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 2.410648977740432,
+            "low": 0.19395150921200865,
+            "median": 1.3023002434762203,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 13904,
+            "low": 12084,
+            "median": 12604,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40628688,
+            "low": 40597964,
+            "median": 40599260,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 37.95129855798922,
+            "low": 37.90434092476642,
+            "median": 37.94931779075004,
+            "n": 3
+          },
+          "running": {
+            "high": 3,
+            "low": 1,
+            "median": 2,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1059.5431859999999,
+            "low": 92.796588,
+            "median": 576.1698869999999,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 76,
+            "low": 63,
+            "median": 69.5,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [
+          "cpu_throttle_counter_increased"
+        ],
+        "samples": {
+          "group": "2b853450cd13df9ea602e7bcc5c7f1c62daf5f3a4e58312efad3360a84547aef",
+          "shuffle": "5ccb93a6cc3820dcaca55ebb605c284c13edd84d13045ba3441ccec56eb1fadb"
+        },
+        "trace": "ea3dc26c13130941aced0b1c560f2fb5e8be088ce52283cf7bdf7ab2386abd20"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "shuffle",
+        "group"
+      ],
+      "plans": {
+        "group": "f56c44db5a75b4c867bd171a87784cbf4150842febaa7314abfd17766526d6db",
+        "shuffle": "572df8dc91bb9d8d1382c6a7036cfb868cebb737b9f60a48abec11a59a22a65b"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "2b853450cd13df9ea602e7bcc5c7f1c62daf5f3a4e58312efad3360a84547aef",
+        "shuffle": "5ccb93a6cc3820dcaca55ebb605c284c13edd84d13045ba3441ccec56eb1fadb"
+      }
+    },
+    "2-swapped-2": {
+      "binary": "4bd9d46e05c01d809830ecb63a690fd3cbad72df79bc8ef1419f23696d790e0c",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 7473,
+            "low": 3775,
+            "median": 5624.0,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 9.999999999999998,
+            "low": 0.8649984553598999,
+            "median": 5.4324992276799495,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 62.5,
+            "low": 1.834862385321101,
+            "median": 32.16743119266055,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 1683109,
+            "low": 800000,
+            "median": 800000,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 0,
+            "low": 0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 1.0479167477928883,
+            "low": 0.8304086256957673,
+            "median": 0.9391626867443279,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.015685496263142272,
+            "low": 0.010479167477928883,
+            "median": 0.013082331870535577,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 0.49121097552791637,
+            "low": 0.007208408209164647,
+            "median": 0.2492096918685405,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 0.4479089596756154,
+            "low": 0.07416204127599713,
+            "median": 0.26103550047580626,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.558,
+            "low": 3.548,
+            "median": 3.558,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 48,
+            "low": 48,
+            "median": 48,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 519,
+            "low": 519,
+            "median": 519,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 849,
+            "low": 848,
+            "median": 848,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 1.9617001518682868,
+            "low": 0.3948131677057987,
+            "median": 1.1782566597870427,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 2.607216868508706,
+            "low": 0.8348374716994781,
+            "median": 1.721027170104092,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 3.1353669093963217,
+            "low": 0.8484008125858422,
+            "median": 1.991883860991082,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 16912,
+            "low": 8532,
+            "median": 15368,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40568916,
+            "low": 40565496,
+            "median": 40568072,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 38.00092166811413,
+            "low": 37.99569464345517,
+            "median": 37.9969845875523,
+            "n": 3
+          },
+          "running": {
+            "high": 4,
+            "low": 1,
+            "median": 1,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1083.8037709999999,
+            "low": 95.42742799999999,
+            "median": 589.6155994999999,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 1,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 52,
+            "low": 24,
+            "median": 38.0,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [],
+        "samples": {
+          "group": "9f4ac4007bb73ac2a7c898e067d819854f778cc80ff728ceea06b9bf8acec76e",
+          "shuffle": "73818ccee57cdb9e2c5d9987a5ce4425f09465756134da2531cb306ad82d0fce"
+        },
+        "trace": "2079ba950e3fc49d85e86358e403db4dee756996393c92c30e0c1291f86bb2d0"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "group",
+        "shuffle"
+      ],
+      "plans": {
+        "group": "faa68c063711aa48d292c700c60e8a8b6b1b7b49686eb2dd6686ae12ed87549a",
+        "shuffle": "532ad08816bed81246231e7f8038ca67363cd71a8b54d04d5e4b69f0c06307d0"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "9f4ac4007bb73ac2a7c898e067d819854f778cc80ff728ceea06b9bf8acec76e",
+        "shuffle": "73818ccee57cdb9e2c5d9987a5ce4425f09465756134da2531cb306ad82d0fce"
+      }
+    },
+    "3-identical-1": {
+      "binary": "b4b44cb9944130d4192c63af28875f1b125632b3b4f9e0e48039001d74842ce5",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 7804,
+            "low": 806,
+            "median": 4305.0,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 2.98013245033113,
+            "low": 0.7274931797514372,
+            "median": 1.8538128150412836,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 40.0,
+            "low": 1.8181818181818188,
+            "median": 20.90909090909091,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 1686109,
+            "low": 800000,
+            "median": 1599431,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 0,
+            "low": 0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 3.6150510862525835,
+            "low": 0.0,
+            "median": 1.8075255431262918,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.5901570898307343,
+            "low": 0.0,
+            "median": 0.29507854491536717,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.0035303233264185386,
+            "low": 0.0,
+            "median": 0.0017651616632092693,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 1.9557991228358704,
+            "low": 0.0,
+            "median": 0.9778995614179352,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 0.34803694759327186,
+            "low": 0.04383746511607001,
+            "median": 0.19593720635467093,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.559,
+            "low": 3.552,
+            "median": 3.559,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 48,
+            "low": 48,
+            "median": 48,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 518,
+            "low": 518,
+            "median": 518,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 849,
+            "low": 847,
+            "median": 847,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 1.4967527519851584,
+            "low": 0.26416985812790755,
+            "median": 0.880461305056533,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 12.027301283255822,
+            "low": 2.929456647744781,
+            "median": 7.478378965500301,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 12.095380347123308,
+            "low": 2.948706794779076,
+            "median": 7.522043570951192,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 50228,
+            "low": 46480,
+            "median": 46480,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40579324,
+            "low": 40567696,
+            "median": 40574356,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 37.997559254590826,
+            "low": 37.97978737075035,
+            "median": 37.987380311833896,
+            "n": 3
+          },
+          "running": {
+            "high": 2,
+            "low": 1,
+            "median": 2,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1106.485055,
+            "low": 101.352745,
+            "median": 603.9189,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 44,
+            "low": 8,
+            "median": 26.0,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [
+          "io_pressure_over_5pct"
+        ],
+        "samples": {
+          "group": "7026b1f7f0c9c18325e42473621165466ae7bc6f1948c0fbd99f04cda4c3b40b",
+          "shuffle": "589042ad4b77c0b3e8f6ed4185145d5746e6cd43a75b437909e675da90f45399"
+        },
+        "trace": "f206b3b1af7273fb9460b11d6fe155cadc2d6ea3b3d2cde459c118fe47b24b1e"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "shuffle",
+        "group"
+      ],
+      "plans": {
+        "group": "13beff5af05e343d3e779b35481936c9a07fb9945054ad1531eadb8dfaccd16f",
+        "shuffle": "0185a3e2e19cbca0c95bf27713d51df782bd494e6ef696bd69f4f5c3e1a2c9ad"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "7026b1f7f0c9c18325e42473621165466ae7bc6f1948c0fbd99f04cda4c3b40b",
+        "shuffle": "589042ad4b77c0b3e8f6ed4185145d5746e6cd43a75b437909e675da90f45399"
+      }
+    },
+    "3-identical-2": {
+      "binary": "b3bfff1e10360d5185a81a14a2d1e2b038c5167a933c2a0b1838017acedf9478",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 8512,
+            "low": 1404,
+            "median": 4958.0,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 2.1235521235521193,
+            "low": 1.1533665835411488,
+            "median": 1.638459353546634,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 27.77777777777778,
+            "low": 5.607476635514019,
+            "median": 16.6926272066459,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 5458570,
+            "low": 800549,
+            "median": 801039,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 0,
+            "low": 0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 12.688000994370173,
+            "low": 0.0,
+            "median": 6.344000497185086,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.25376001988740343,
+            "low": 0.0,
+            "median": 0.12688000994370172,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 3.4468468610416125,
+            "low": 0.0,
+            "median": 1.7234234305208063,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 0.212823933562845,
+            "low": -0.9272806370354516,
+            "median": -0.3572283517363033,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.552,
+            "low": 3.542,
+            "median": 3.552,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 48,
+            "low": 48,
+            "median": 48,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 521,
+            "low": 518,
+            "median": 518,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 852,
+            "low": 849,
+            "median": 851,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 0.6972633273724335,
+            "low": 0.1756960427761943,
+            "median": 0.4364796850743139,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 31.605810476976096,
+            "low": 0.5043247594866117,
+            "median": 16.055067618231355,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 31.67732466439891,
+            "low": 0.5044176711961708,
+            "median": 16.09087116779754,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 50044,
+            "low": 48916,
+            "median": 49992,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40578036,
+            "low": 40567592,
+            "median": 40571612,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 120,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 37.997718205048294,
+            "low": 37.981755911031264,
+            "median": 37.991574158519335,
+            "n": 3
+          },
+          "running": {
+            "high": 2,
+            "low": 1,
+            "median": 1,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1076.290604,
+            "low": 173.39216800000003,
+            "median": 624.841386,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 30,
+            "low": 5,
+            "median": 17.5,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [
+          "cpu_throttle_counter_increased",
+          "io_pressure_over_5pct"
+        ],
+        "samples": {
+          "group": "24f35201e3aa5aad9a125a0e1e80e56c78e73eee1224b05a30753d339e44ae06",
+          "shuffle": "a5af7056d75c2f9200726254a4b42b86dda415678b9309dee31aa11beda942f9"
+        },
+        "trace": "a32310199ddd3523aabaefe1b40c9139c35e4d1d4f972abaa5ee93b8494fc035"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "group",
+        "shuffle"
+      ],
+      "plans": {
+        "group": "8dfdbec9ac57a235820ea9b6a22a5ebd55a2a4d1d650cd5e5453c2b404cfb4dc",
+        "shuffle": "e559fb8ebe4b2df788bbdea283ccb4bf0ba2de4031389d3912049495a0fcaea1"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "24f35201e3aa5aad9a125a0e1e80e56c78e73eee1224b05a30753d339e44ae06",
+        "shuffle": "a5af7056d75c2f9200726254a4b42b86dda415678b9309dee31aa11beda942f9"
+      }
+    },
+    "3-original-1": {
+      "binary": "0d5a656f91937a866e74d8fc119326fd74344c594403684b370fea13abf81779",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 10304,
+            "low": 909,
+            "median": 5606.5,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 2.500000000000002,
+            "low": 1.6793409378960678,
+            "median": 2.089670468948035,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 45.45454545454546,
+            "low": 3.809523809523807,
+            "median": 24.632034632034635,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 1438410,
+            "low": 800559,
+            "median": 962503,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 0,
+            "low": 0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 1.4176198641824906,
+            "low": 0.0,
+            "median": 0.7088099320912453,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.018901598189099877,
+            "low": 0.0,
+            "median": 0.009450799094549938,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 0.1550521726449599,
+            "low": 0.0,
+            "median": 0.07752608632247995,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 1.9640402792598195,
+            "low": -0.27297839317483863,
+            "median": 0.8455309430424904,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.543,
+            "low": 3.543,
+            "median": 3.543,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 49,
+            "low": 48,
+            "median": 48,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 521,
+            "low": 521,
+            "median": 521,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 852,
+            "low": 852,
+            "median": 852,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 1.4994833458238928,
+            "low": 0.15149630948563553,
+            "median": 0.8254898276547642,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 13.837075457727328,
+            "low": 0.23031597393418202,
+            "median": 7.033695715830755,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 14.140520094958191,
+            "low": 0.2324896577259285,
+            "median": 7.18650487634206,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 48676,
+            "low": 47764,
+            "median": 48676,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40578168,
+            "low": 40575040,
+            "median": 40575368,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 37.98633490690211,
+            "low": 37.98155416621988,
+            "median": 37.98583360161317,
+            "n": 3
+          },
+          "running": {
+            "high": 1,
+            "low": 1,
+            "median": 1,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1058.111584,
+            "low": 107.103557,
+            "median": 582.6075705,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 1,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 73,
+            "low": 3,
+            "median": 38.0,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [
+          "cpu_throttle_counter_increased",
+          "io_pressure_over_5pct"
+        ],
+        "samples": {
+          "group": "f47bf85fc788ba63a1dbed4756cee88b90529615b45550322a2b5deeee3f9c5c",
+          "shuffle": "c3aaafa04b346fd0b4a8c987ee957ac08b69665e5e1ca47b1d83ab64997e9582"
+        },
+        "trace": "5b4d3fff2c0a6b0d0082b35607827a08855f25ead42b8ec7f89b7c8174736813"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "shuffle",
+        "group"
+      ],
+      "plans": {
+        "group": "de10a0021f0a44b32dd58535c86cb7619dd50e28cf17ce05ef5318219c03cc11",
+        "shuffle": "3e3cce8d42035142d53f5be02840512feb1cfe422cf8ab16e116f71d2de03d4e"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "f47bf85fc788ba63a1dbed4756cee88b90529615b45550322a2b5deeee3f9c5c",
+        "shuffle": "c3aaafa04b346fd0b4a8c987ee957ac08b69665e5e1ca47b1d83ab64997e9582"
+      }
+    },
+    "3-original-2": {
+      "binary": "b165422646f010ecceec0c3f30038d22891d298bab0e929c52d8339641db1af2",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 12144,
+            "low": 597,
+            "median": 6370.5,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 2.985074626865669,
+            "low": 2.694136291600635,
+            "median": 2.839605459233152,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 44.44444444444444,
+            "low": 1.904761904761909,
+            "median": 23.174603174603178,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 4081468,
+            "low": 800253,
+            "median": 3782988,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 0,
+            "low": 0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 0.18051391715211196,
+            "low": -2.3076939421939215,
+            "median": -1.0635900125209048,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.585,
+            "low": 3.542,
+            "median": 3.585,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 48,
+            "low": 48,
+            "median": 48,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 518,
+            "low": 518,
+            "median": 518,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 847,
+            "low": 847,
+            "median": 847,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 2.0832544711525864,
+            "low": 0.28238158964646853,
+            "median": 1.1828180303995275,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 6.28011844352852,
+            "low": 0.10123469618799223,
+            "median": 3.190676569858256,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 6.28011844352852,
+            "low": 0.10114034884764928,
+            "median": 3.1906293961880845,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 49100,
+            "low": 47680,
+            "median": 49096,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40648592,
+            "low": 40610144,
+            "median": 40610144,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 336,
+            "low": 284,
+            "median": 284,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 37.932683014028356,
+            "low": 37.87392025259918,
+            "median": 37.932683014028356,
+            "n": 3
+          },
+          "running": {
+            "high": 2,
+            "low": 1,
+            "median": 2,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1059.913291,
+            "low": 88.947367,
+            "median": 574.430329,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 134,
+            "low": 3,
+            "median": 68.5,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [
+          "cpu_throttle_counter_increased",
+          "io_pressure_over_5pct"
+        ],
+        "samples": {
+          "group": "c927ca9228eb190194ed1850c9e2213e683e8912811f9f08ef2766d110c68c4c",
+          "shuffle": "c6c5405f7cc6d5eeceb0e4cfeb6eb3527c149d96afc7c7cc9fdfb09b2a259289"
+        },
+        "trace": "d49b1bc90b82202cafe2efb18c1e673af64597a30733a66c50bcc06d3b66ae6b"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "group",
+        "shuffle"
+      ],
+      "plans": {
+        "group": "5c1bcadaea1c3ef992f93c917826ef0bedc894703e7ee9de77a8a5a8e940ca63",
+        "shuffle": "4efe777b3b83337bcfe49078979e1c23df00177092e314af9b0f78b59e230295"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "c927ca9228eb190194ed1850c9e2213e683e8912811f9f08ef2766d110c68c4c",
+        "shuffle": "c6c5405f7cc6d5eeceb0e4cfeb6eb3527c149d96afc7c7cc9fdfb09b2a259289"
+      }
+    },
+    "3-swapped-1": {
+      "binary": "a5a8d90efc1b80b9159ee898eae5c2fd89c8e8e583c3d99ec2efc517a20f0ff3",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 13397,
+            "low": 766,
+            "median": 7081.5,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 2.9520295202952074,
+            "low": 1.3195098963242224,
+            "median": 2.1357697083097147,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 55.55555555555556,
+            "low": 1.8867924528301883,
+            "median": 28.72117400419287,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 1172753,
+            "low": 800000,
+            "median": 800194,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 0,
+            "low": 0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 1.7821431238110965,
+            "low": 0.0,
+            "median": 0.8910715619055483,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.46710909245154,
+            "low": 0.0,
+            "median": 0.23355454622577,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 27.127852978407397,
+            "low": 0.0,
+            "median": 13.563926489203698,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 1.3287995743982322,
+            "low": 0.012391053545854902,
+            "median": 0.6705953139720435,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.56,
+            "low": 3.558,
+            "median": 3.56,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 48,
+            "low": 48,
+            "median": 48,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 520,
+            "low": 519,
+            "median": 520,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 850,
+            "low": 848,
+            "median": 849,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 1.7541546742329204,
+            "low": 0.20691619637511993,
+            "median": 0.9805354353040201,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 5.876418158680283,
+            "low": 0.25081319542478275,
+            "median": 3.063615677052533,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 5.876418158680283,
+            "low": 0.2570975948613798,
+            "median": 3.0667578767708314,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 17644,
+            "low": 3680,
+            "median": 3680,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40596024,
+            "low": 40569020,
+            "median": 40587840,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 37.995535692997706,
+            "low": 37.954263595368865,
+            "median": 37.966771773675575,
+            "n": 3
+          },
+          "running": {
+            "high": 1,
+            "low": 1,
+            "median": 1,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1066.1321050000001,
+            "low": 91.212025,
+            "median": 578.6720650000001,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 1,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 25,
+            "low": 5,
+            "median": 15.0,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [
+          "cpu_throttle_counter_increased",
+          "io_pressure_over_5pct"
+        ],
+        "samples": {
+          "group": "a86725f0743227e4e49167dd9b929d50c06877770026376e4c73433844310071",
+          "shuffle": "95348b102c8bb2681169d3a466edbef9b37716effa473f4910335188e1551ab9"
+        },
+        "trace": "e66b17ab79ed9e4b45e55df16dc4bd78c420ce228715e47a1c3aad173e4c3646"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "shuffle",
+        "group"
+      ],
+      "plans": {
+        "group": "0cb084dff1cd89544a61f6295a21b1a7df9b37cd8f77f519e9df641c50774fb6",
+        "shuffle": "168f2fb4b1c6f2e1e453e8b64cd0f1bf606d5807f2b41aa4ac576e1401b7bca9"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "a86725f0743227e4e49167dd9b929d50c06877770026376e4c73433844310071",
+        "shuffle": "95348b102c8bb2681169d3a466edbef9b37716effa473f4910335188e1551ab9"
+      }
+    },
+    "3-swapped-2": {
+      "binary": "5d04e4077d0eff7ff7f8e262836de534832677bd1b6148e2f76cad4eb6570cfa",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 11012,
+            "low": 1557,
+            "median": 6284.5,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 3.4220532319391594,
+            "low": 1.1635220125786216,
+            "median": 2.2927876222588903,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 55.55555555555556,
+            "low": 1.8867924528301883,
+            "median": 28.72117400419287,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 5205188,
+            "low": 800000,
+            "median": 800000,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 0,
+            "low": 0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 0.09364027563168703,
+            "low": 0.0,
+            "median": 0.046820137815843516,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.0009364027563168703,
+            "low": 0.0,
+            "median": 0.00046820137815843513,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 0.7816925626261195,
+            "low": 0.08582590098993137,
+            "median": 0.43375923180802545,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.567,
+            "low": 3.55,
+            "median": 3.55,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 48,
+            "low": 48,
+            "median": 48,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 518,
+            "low": 518,
+            "median": 518,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 849,
+            "low": 847,
+            "median": 847,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 1.7318104570887078,
+            "low": 0.34965278920871934,
+            "median": 1.0407316231487136,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 4.779390968488953,
+            "low": 0.5372142612989885,
+            "median": 2.658302614893971,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 4.779390968488953,
+            "low": 0.5386188654334638,
+            "median": 2.6590049169612087,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 11848,
+            "low": 10716,
+            "median": 11836,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40629576,
+            "low": 40621864,
+            "median": 40629180,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 37.91477052016782,
+            "low": 37.90298373239883,
+            "median": 37.903588966833034,
+            "n": 3
+          },
+          "running": {
+            "high": 2,
+            "low": 1,
+            "median": 1,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1067.916549,
+            "low": 88.693309,
+            "median": 578.304929,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 37,
+            "low": 7,
+            "median": 22.0,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [
+          "cpu_throttle_counter_increased"
+        ],
+        "samples": {
+          "group": "484ad3d43aa8e9e5b6f5d75b6ae6e917d1929cae63acf3d614dbba1ccc7d66ca",
+          "shuffle": "130ba86d41b0a19233d8ab06031fc8218188586cc32be29c9e2805b539fb0db4"
+        },
+        "trace": "ea1671a79f4401704ee2c196bde341b08b4da8862582e3cb997dd8ede354c557"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "group",
+        "shuffle"
+      ],
+      "plans": {
+        "group": "1bbd5e3444a7055272eefac0d272fe022d7338e74b1cb081d366f90fcb2ba5de",
+        "shuffle": "5b4d18fb834dce253ec761bb3fe7096acd0d413b1fc852da7441d4f4e0cc7e68"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "484ad3d43aa8e9e5b6f5d75b6ae6e917d1929cae63acf3d614dbba1ccc7d66ca",
+        "shuffle": "130ba86d41b0a19233d8ab06031fc8218188586cc32be29c9e2805b539fb0db4"
+      }
+    },
+    "4-identical-1": {
+      "binary": "5269eed1b9896a57e1a248dfea28ca33807557c77658ccfc39e81233b20a9c79",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 17994,
+            "low": 826,
+            "median": 9410.0,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 2.8846153846153855,
+            "low": 2.509410288582181,
+            "median": 2.697012836598783,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 45.45454545454546,
+            "low": 4.807692307692313,
+            "median": 25.131118881118887,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 5421117,
+            "low": 800000,
+            "median": 1903946,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 0,
+            "low": 0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 7.657650437911753,
+            "low": 0.0,
+            "median": 3.8288252189558767,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.4715992037982238,
+            "low": 0.0,
+            "median": 0.2357996018991119,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.0036478898808649735,
+            "low": 0.0,
+            "median": 0.0018239449404324867,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 6.588089124842142,
+            "low": 0.0,
+            "median": 3.294044562421071,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 1.3197127966766402,
+            "low": 0.07700038334665749,
+            "median": 0.6983565900116488,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.598,
+            "low": 3.59,
+            "median": 3.59,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 49,
+            "low": 49,
+            "median": 49,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 521,
+            "low": 520,
+            "median": 521,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 851,
+            "low": 850,
+            "median": 850,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 1.679481004538115,
+            "low": 0.22048430102328836,
+            "median": 0.9499826527807017,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 15.566575791064057,
+            "low": 0.6654685002507212,
+            "median": 8.11602214565739,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 15.565617730023249,
+            "low": 0.686106802040703,
+            "median": 8.125862266031977,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 41648,
+            "low": 41032,
+            "median": 41032,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40529212,
+            "low": 40526272,
+            "median": 40529212,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 38.06087044449518,
+            "low": 38.0563770373322,
+            "median": 38.0563770373322,
+            "n": 3
+          },
+          "running": {
+            "high": 2,
+            "low": 1,
+            "median": 2,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1070.824539,
+            "low": 104.377483,
+            "median": 587.601011,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 103,
+            "low": 3,
+            "median": 53.0,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [
+          "cpu_throttle_counter_increased",
+          "io_pressure_over_5pct"
+        ],
+        "samples": {
+          "group": "a83f88027d34343587365b22a7397e691515cf3a242aa383cb1180203a5d7cda",
+          "shuffle": "6a8a7d44745cce0832ab56ab830fddbad3494d4816233c90c0894863fec19ec2"
+        },
+        "trace": "5a238ca812c7e4949d8b56eb4eb3b90b4be412b7ec2994f2b6969cdce93aee33"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "shuffle",
+        "group"
+      ],
+      "plans": {
+        "group": "1636ecb1819ce02fda551afa21c9e544050d674f7032e7534a2bdd4846608fa6",
+        "shuffle": "59257badde7bc4f04efb074d9535c63c1f7b718a814b16c380a4d20f1359a0d5"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "a83f88027d34343587365b22a7397e691515cf3a242aa383cb1180203a5d7cda",
+        "shuffle": "6a8a7d44745cce0832ab56ab830fddbad3494d4816233c90c0894863fec19ec2"
+      }
+    },
+    "4-identical-2": {
+      "binary": "ba18cfa438c05a2e51994355032522e3ef246a3258cafe2a1ff97b42ef37e79a",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 9319,
+            "low": 1288,
+            "median": 5303.5,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 13.605442176870753,
+            "low": 1.8821351434742395,
+            "median": 7.743788660172497,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 66.66666666666667,
+            "low": 1.869158878504673,
+            "median": 34.267912772585674,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 5199947,
+            "low": 800325,
+            "median": 2601424,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 1,
+            "low": 0,
+            "median": 0.5,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 2.20521481333792,
+            "low": 0.0,
+            "median": 1.10260740666896,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.12128681473358559,
+            "low": 0.0,
+            "median": 0.060643407366792794,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 0.08973042046459634,
+            "low": 0.0,
+            "median": 0.04486521023229817,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 1.426805747006327,
+            "low": -0.15350610576385293,
+            "median": 0.636649820621237,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.58,
+            "low": 3.58,
+            "median": 3.58,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 49,
+            "low": 49,
+            "median": 49,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 521,
+            "low": 521,
+            "median": 521,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 851,
+            "low": 851,
+            "median": 851,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 0.6527959496958459,
+            "low": 0.1825734097542686,
+            "median": 0.41768467972505724,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 2.7620611369257206,
+            "low": 1.2871103793848993,
+            "median": 2.02458575815531,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 2.7620611369257206,
+            "low": 1.3052115176443813,
+            "median": 2.033636327285051,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 46864,
+            "low": 41272,
+            "median": 41420,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40576968,
+            "low": 40556292,
+            "median": 40564184,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 38.01498878359983,
+            "low": 37.983388209959855,
+            "median": 38.00292688926985,
+            "n": 3
+          },
+          "running": {
+            "high": 9,
+            "low": 1,
+            "median": 1,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1088.329348,
+            "low": 99.418509,
+            "median": 593.8739285,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 42,
+            "low": 3,
+            "median": 22.5,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [
+          "cpu_throttle_counter_increased"
+        ],
+        "samples": {
+          "group": "c205ae7371168455681fd948f61d3b478fc1cb3392f38829ddc040d0859f417a",
+          "shuffle": "85788677397642122a6417e68b118d49c785a2433025b62c9fee96c7a0a412c1"
+        },
+        "trace": "0968f6883a2b0d4e6fd6888db9149504c172d55d5481997b162b8b19d88b52c9"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "group",
+        "shuffle"
+      ],
+      "plans": {
+        "group": "737c6b384144568ef474284c76a84758ee38d0c1ca6958219fddf668bb1978bc",
+        "shuffle": "926fe9aa1922c7336e8db6790ad953795c2dc6e81f0ce7a09fffc6f1248e8a92"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "c205ae7371168455681fd948f61d3b478fc1cb3392f38829ddc040d0859f417a",
+        "shuffle": "85788677397642122a6417e68b118d49c785a2433025b62c9fee96c7a0a412c1"
+      }
+    },
+    "4-original-1": {
+      "binary": "b4314ead18c3eada4ff56dcd60de3d635bb6fac6ac7ea77e402ac76c9fc901d8",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 1,
+            "low": 0,
+            "median": 1,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 28409,
+            "low": 2858,
+            "median": 15633.5,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 6.1889250814332275,
+            "low": 2.572245157192765,
+            "median": 4.380585119312997,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 58.33333333333333,
+            "low": 6.666666666666665,
+            "median": 32.5,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 4957426,
+            "low": 800000,
+            "median": 2340221,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 0,
+            "low": 0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 23.30896358528999,
+            "low": 20.3554552340258,
+            "median": 21.832209409657896,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.5207209478471717,
+            "low": 0.30107411297666237,
+            "median": 0.410897530411917,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 42.922495175527516,
+            "low": 9.674130394285395,
+            "median": 26.298312784906457,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 0.9369047625175426,
+            "low": 0.1162545493152578,
+            "median": 0.5265796559164002,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.542,
+            "low": 3.521,
+            "median": 3.521,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 48,
+            "low": 48,
+            "median": 48,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 518,
+            "low": 518,
+            "median": 518,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 850,
+            "low": 847,
+            "median": 848,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 0.9828612978463945,
+            "low": 0.24218257901692092,
+            "median": 0.6125219384316577,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 6.3788863678410275,
+            "low": 1.3827508078741713,
+            "median": 3.8808185878575996,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 9.811131255774978,
+            "low": 1.4001712904930586,
+            "median": 5.6056512731340185,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 43600,
+            "low": 35500,
+            "median": 43012,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40669680,
+            "low": 40641008,
+            "median": 40648588,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 492,
+            "low": 128,
+            "median": 192,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 37.885511409035885,
+            "low": 37.84168999060847,
+            "median": 37.873926366078315,
+            "n": 3
+          },
+          "running": {
+            "high": 2,
+            "low": 2,
+            "median": 2,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1056.2279130000002,
+            "low": 102.964681,
+            "median": 579.596297,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 1,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 38,
+            "low": 3,
+            "median": 20.5,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [
+          "cpu_throttle_counter_increased",
+          "io_pressure_over_5pct"
+        ],
+        "samples": {
+          "group": "b7b43de71ca036dbfdd66ec96d12b6083edbe16a35356b80d4a1d8de52f6dcad",
+          "shuffle": "831f96ae2b7aba658f6b982a626066be3b107b2be577b09cd701999b38413477"
+        },
+        "trace": "7ce27b04e1699ad4c1aa4717398abe28409136c293410be9bd137cd923a29813"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "shuffle",
+        "group"
+      ],
+      "plans": {
+        "group": "c2eb581473a3df1639bd3345ab2cd015e783e5b344015fabfb6d0a2e07a82ab9",
+        "shuffle": "199f9d181587ae6c5c0e75124deefd9a216f8a7b6aa4e80b44c30fd9ad2b0b5a"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "b7b43de71ca036dbfdd66ec96d12b6083edbe16a35356b80d4a1d8de52f6dcad",
+        "shuffle": "831f96ae2b7aba658f6b982a626066be3b107b2be577b09cd701999b38413477"
+      }
+    },
+    "4-original-2": {
+      "binary": "26fca699bf4d812becac782aa429191c1e812791ac5087fc1eeca37fc64f5b32",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 6465,
+            "low": 790,
+            "median": 3627.5,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 2.564102564102566,
+            "low": 0.8039579468150926,
+            "median": 1.6840302554588293,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 45.45454545454546,
+            "low": 0.917431192660545,
+            "median": 23.185988323603002,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 1790362,
+            "low": 800000,
+            "median": 800000,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 0,
+            "low": 0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 2.1210850095339038,
+            "low": 0.0,
+            "median": 1.0605425047669519,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.02858853708502218,
+            "low": 0.0,
+            "median": 0.01429426854251109,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 0.29539567048536025,
+            "low": 0.0,
+            "median": 0.14769783524268013,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 0.12456237716445173,
+            "low": -1.0255754249988627,
+            "median": -0.45050652391720547,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.554,
+            "low": 3.552,
+            "median": 3.552,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 49,
+            "low": 49,
+            "median": 49,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 521,
+            "low": 521,
+            "median": 521,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 851,
+            "low": 851,
+            "median": 851,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 1.6021131348058781,
+            "low": 0.20574524592478866,
+            "median": 0.9039291903653334,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 13.314408383841831,
+            "low": 1.6585962563681416,
+            "median": 7.486502320104987,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 13.358249671290416,
+            "low": 1.6792537799392544,
+            "median": 7.518751725614835,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 47112,
+            "low": 46844,
+            "median": 46848,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40577080,
+            "low": 40575140,
+            "median": 40575140,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 37.98618206992377,
+            "low": 37.983217032544125,
+            "median": 37.98618206992377,
+            "n": 3
+          },
+          "running": {
+            "high": 1,
+            "low": 1,
+            "median": 1,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1084.3506929999999,
+            "low": 104.923926,
+            "median": 594.6373094999999,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 22,
+            "low": 3,
+            "median": 12.5,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [
+          "cpu_throttle_counter_increased",
+          "io_pressure_over_5pct"
+        ],
+        "samples": {
+          "group": "96f1eae3f5fd46876ec0a798565dc70ff64bc5a7536885e5c39925545edcd457",
+          "shuffle": "1e123938fff247816901b5d1bb438d08b45953a63c40962ae458c3b65c5a4a45"
+        },
+        "trace": "bddaede338bfa953e82bd74c1e973f7d62eae9ccab95560bc4f47803b86ab7e1"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "group",
+        "shuffle"
+      ],
+      "plans": {
+        "group": "de3719eac7d20deac05b63c719c34e6e8b8651f565c47f7636e35c2afaca57ce",
+        "shuffle": "12756fd0ecf7636c7616266451ffce559a8685247ecd73d5446f88edfda0cfa2"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "96f1eae3f5fd46876ec0a798565dc70ff64bc5a7536885e5c39925545edcd457",
+        "shuffle": "1e123938fff247816901b5d1bb438d08b45953a63c40962ae458c3b65c5a4a45"
+      }
+    },
+    "4-swapped-1": {
+      "binary": "63c7bc5fa19b33f68c8ff6e7c5127f4ebb8765c33e16bd49189e311c20e7772c",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 4806,
+            "low": 1866,
+            "median": 3336.0,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 5.109489051094895,
+            "low": 0.7871536523929468,
+            "median": 2.948321351743921,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 55.55555555555556,
+            "low": 0.9433962264150941,
+            "median": 28.249475890985327,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 800380,
+            "low": 800000,
+            "median": 800242,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 1,
+            "low": 0,
+            "median": 0.5,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 0.03388513062856191,
+            "low": -0.16140902192786655,
+            "median": -0.06376194564965232,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.535,
+            "low": 3.535,
+            "median": 3.535,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 48,
+            "low": 48,
+            "median": 48,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 518,
+            "low": 518,
+            "median": 518,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 850,
+            "low": 849,
+            "median": 849,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 1.508953401134696,
+            "low": 0.2533915524461417,
+            "median": 0.8811724767904188,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 5.428312884601438,
+            "low": 0.4008039906322731,
+            "median": 2.9145584376168556,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 5.565490466522775,
+            "low": 0.4008039906322731,
+            "median": 2.983147228577524,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 59016,
+            "low": 58604,
+            "median": 59004,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40614360,
+            "low": 40600048,
+            "median": 40610076,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 284,
+            "low": 284,
+            "median": 284,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 37.948113435360774,
+            "low": 37.92623940702187,
+            "median": 37.932786943173625,
+            "n": 3
+          },
+          "running": {
+            "high": 2,
+            "low": 1,
+            "median": 2,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1064.36066,
+            "low": 91.851743,
+            "median": 578.1062015,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 38,
+            "low": 11,
+            "median": 24.5,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [
+          "cpu_throttle_counter_increased",
+          "io_pressure_over_5pct"
+        ],
+        "samples": {
+          "group": "17f4d7ef6cbab040a60fad2429531c29bb407ad476246e4d49fb0dbd4486f4e2",
+          "shuffle": "44091203eef85fc2805e18f1f94c9b1b741e080e49edcfb34a101c3b85377e5a"
+        },
+        "trace": "7267e527ea7b1d31bc06f6adc054db3021c7b2f1ae859b271d771c05d3e54a7b"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "shuffle",
+        "group"
+      ],
+      "plans": {
+        "group": "2920b7e507a6ca0e13f17a350827c9636ec1185cdb8e85501db5fc244b0c331d",
+        "shuffle": "3195b024e0f88f2b458d5fb0481d35555a8050e685ee47ae1cb9d6b9cad6d778"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "17f4d7ef6cbab040a60fad2429531c29bb407ad476246e4d49fb0dbd4486f4e2",
+        "shuffle": "44091203eef85fc2805e18f1f94c9b1b741e080e49edcfb34a101c3b85377e5a"
+      }
+    },
+    "4-swapped-2": {
+      "binary": "276792649a045e1981cfbc2f1fccb9588d90d5e5f274c5f80af799c98b67adde",
+      "cpu": 10,
+      "host": {
+        "ac": true,
+        "changes": [],
+        "cpu": 10,
+        "gaps": [
+          "energy_counters_missing_or_restricted",
+          "few_samples",
+          "gpu_utilization_partial",
+          "no_wall_power_meter",
+          "process_access_partial",
+          "short_lived_processes_can_escape_sampling"
+        ],
+        "metrics": {
+          "battery/BAT0/energy_uwh": {
+            "high": 63569000,
+            "low": 63569000,
+            "median": 63569000,
+            "n": 3
+          },
+          "battery/BAT0/flow_w": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 3
+          },
+          "battery/BAT0/percent": {
+            "high": 89,
+            "low": 89,
+            "median": 89,
+            "n": 3
+          },
+          "blocked": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "context_switches": {
+            "high": 7873,
+            "low": 734,
+            "median": 4303.5,
+            "n": 2
+          },
+          "cpu/busy_pct": {
+            "high": 3.3457249070631967,
+            "low": 1.2913385826771706,
+            "median": 2.3185317448701834,
+            "n": 2
+          },
+          "cpu10/busy_pct": {
+            "high": 50.0,
+            "low": 1.9230769230769273,
+            "median": 25.961538461538463,
+            "n": 2
+          },
+          "cpu10/khz": {
+            "high": 3193334,
+            "low": 800000,
+            "median": 800000,
+            "n": 3
+          },
+          "cpu10/throttles": {
+            "high": 0,
+            "low": 0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme0n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/active_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/average_queue": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/read_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "disk/nvme1n1/write_mib_s": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/busy_pct": null,
+          "gpu/i915/0000:00:02.0/frequency_mhz": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+            "high": 0.25977894685630076,
+            "low": -0.04183665066334186,
+            "median": 0.10897114809647945,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/power_w": null,
+          "gpu/i915/0000:00:02.0/throttled": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/i915/0000:00:02.0/visible_copy_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_render_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/i915/0000:00:02.0/visible_video_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "gpu/nvidia/0000:01:00.0/busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/power_w": {
+            "high": 3.571,
+            "low": 3.567,
+            "median": 3.567,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/temp_c": {
+            "high": 48,
+            "low": 48,
+            "median": 48,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_bytes": {
+            "high": 8585740288,
+            "low": 8585740288,
+            "median": 8585740288,
+            "n": 3
+          },
+          "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+            "high": 348323840,
+            "low": 348323840,
+            "median": 348323840,
+            "n": 3
+          },
+          "io_missing": {
+            "high": 520,
+            "low": 518,
+            "median": 519,
+            "n": 3
+          },
+          "pids_seen": {
+            "high": 851,
+            "low": 849,
+            "median": 850,
+            "n": 3
+          },
+          "pressure/cpu_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/cpu_some_pct": {
+            "high": 2.2363974009471552,
+            "low": 0.19576261744599283,
+            "median": 1.216080009196574,
+            "n": 2
+          },
+          "pressure/io_full_pct": {
+            "high": 5.863616773246481,
+            "low": 0.33460002079780543,
+            "median": 3.099108397022143,
+            "n": 2
+          },
+          "pressure/io_some_pct": {
+            "high": 5.863616773246481,
+            "low": 0.33460002079780543,
+            "median": 3.099108397022143,
+            "n": 2
+          },
+          "pressure/memory_full_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "pressure/memory_some_pct": {
+            "high": 0.0,
+            "low": 0.0,
+            "median": 0.0,
+            "n": 2
+          },
+          "ram/Dirty_kib": {
+            "high": 10408,
+            "low": 9796,
+            "median": 10408,
+            "n": 3
+          },
+          "ram/MemAvailable_kib": {
+            "high": 40621472,
+            "low": 40601352,
+            "median": 40621468,
+            "n": 3
+          },
+          "ram/MemTotal_kib": {
+            "high": 65429192,
+            "low": 65429192,
+            "median": 65429192,
+            "n": 3
+          },
+          "ram/SwapFree_kib": {
+            "high": 65450124,
+            "low": 65450124,
+            "median": 65450124,
+            "n": 3
+          },
+          "ram/SwapTotal_kib": {
+            "high": 73824444,
+            "low": 73824444,
+            "median": 73824444,
+            "n": 3
+          },
+          "ram/Writeback_kib": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "ram/used_pct": {
+            "high": 37.94612044116332,
+            "low": 37.91536964112288,
+            "median": 37.91537575460201,
+            "n": 3
+          },
+          "running": {
+            "high": 2,
+            "low": 1,
+            "median": 1,
+            "n": 3
+          },
+          "sample_spacing_ms": {
+            "high": 1064.554626,
+            "low": 90.23441,
+            "median": 577.3945180000001,
+            "n": 2
+          },
+          "stat_missing": {
+            "high": 0,
+            "low": 0,
+            "median": 0,
+            "n": 3
+          },
+          "tasks_created": {
+            "high": 74,
+            "low": 3,
+            "median": 38.5,
+            "n": 2
+          }
+        },
+        "observations": 3,
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "profile": "performance",
+        "risks": [
+          "io_pressure_over_5pct"
+        ],
+        "samples": {
+          "group": "be9eb0e6507c5b637e1a7e825c91467ba79634c9d1f1b8d0cca723cd5aa01a53",
+          "shuffle": "d4015d9a4243544057c088ffb91510e364586cb056c4247566fc76133e71abc8"
+        },
+        "trace": "37265956461b26ca20cace01c598b5d4e2912501b5e9a49e8822d1ccf4682a26"
+      },
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "order": [
+        "group",
+        "shuffle"
+      ],
+      "plans": {
+        "group": "978999242b53ba57cbf1f6e1b55571ae5586a0c8fa4c9b0374c2ec850846d45c",
+        "shuffle": "e537d9249cf70fdf4d9d2a3111efbb8641569bfd29be86369ad984e3f34c20a5"
+      },
+      "runner": "1e5a0db33655ad9851a92775b0d33f51c4762d6830796a3490eb3e2eb894e899",
+      "samples": {
+        "group": "be9eb0e6507c5b637e1a7e825c91467ba79634c9d1f1b8d0cca723cd5aa01a53",
+        "shuffle": "d4015d9a4243544057c088ffb91510e364586cb056c4247566fc76133e71abc8"
+      }
+    }
+  },
+  "sha256": "71bde05eb2c37231dda175225657b623a59f0982d963730c33b7b99ca1a7975b"
+}
