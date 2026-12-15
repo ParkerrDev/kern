@@ -1,0 +1,278 @@
+# Streaming reductions and field selection on JSON Lines. Keep the
+# validated source tokens for selected values. Only raw decodes strings.
+task {
+  buf data[16777217];
+  buf saved[16777216];
+  buf out[131072];
+  # Include the LF separators between 16 maximum-length paths.
+  buf keys[65551];
+  buf option[4096];
+  # At most 32,768 records end in one 64 KiB read, plus the
+  # preceding partial record. Each can use up to 16 pairs.
+  words spans[1048608];
+  words labels[16];
+  words widths[16];
+  var size;
+  var fields;
+  var pos;
+  var mode;
+  var bound;
+  var total;
+  var kept;
+  var have;
+
+  proc usage(){
+    fail("usage: ljson count [PATH MIN] | sum PATH | first PATH | last PATH | raw PATH | pick PATH MIN OUT...");
+  }
+
+  proc path(i){
+    if i>=argc() || fields==16 { usage(); }
+    let n=arg(i,option);
+    if n==0 || findbyte(option,0,n,10)<n { usage(); }
+    if fields>0 {
+      keys[size]=10;
+      size=size+1;
+    }
+    copybytes(keys,size,option,0,n);
+    if mode==6 && fields>0 {
+      let dot=rfindbyte(option,0,n,46);
+      var at=0;
+      if dot<n { at=dot+1; }
+      if at==n { usage(); }
+      var j=at;
+      while j<n {
+        let c=option[j];
+        if c<32 || c==34 || c==92 { usage(); }
+        j=j+1;
+      }
+      j=1;
+      while j<fields {
+        if widths[j]==n-at && cmpbytes(keys,labels[j],option,at,n-at)==0 { usage(); }
+        j=j+1;
+      }
+      labels[fields]=size+at;
+      widths[fields]=n-at;
+    }
+    size=size+n;
+    fields=fields+1;
+    return 0;
+  }
+
+  proc arguments(){
+    if argc()<2 { usage(); }
+    let n=arg(1,option);
+    if is(option,n,"count") { mode=1; }
+    if is(option,n,"sum") { mode=2; }
+    if is(option,n,"first") { mode=3; }
+    if is(option,n,"last") { mode=4; }
+    if is(option,n,"raw") { mode=5; }
+    if is(option,n,"pick") { mode=6; }
+    if mode==0 { usage(); }
+    var i=2;
+    if mode!=1 || i<argc() {
+      path(i);
+      i=i+1;
+      if mode==1 || mode==6 {
+        if i==argc() { usage(); }
+        let width=arg(i,option);
+        try let lower=parse64(option,0,width) else { usage(); return 0; }
+        bound=lower;
+        i=i+1;
+      }
+      if mode==6 {
+        if i==argc() { usage(); }
+        while i<argc() { path(i); i=i+1; }
+      }
+    }
+    if i!=argc() { usage(); }
+    # Check the paths even when stdin is empty.
+    let end=put(data,0,"null");
+    try let count=json(spans,keys,size,data,0,end) else { usage(); return 0; }
+    if count!=fields { usage(); }
+    return 0;
+  }
+
+  proc flush(){
+    if pos>0 { write(1,out,0,pos); pos=0; }
+    return 0;
+  }
+  proc emit(c){
+    if pos==len(out) { flush(); }
+    out[pos]=c;
+    pos=pos+1;
+    return 0;
+  }
+  proc append(at,n){
+    if n>len(out)-pos {
+      flush();
+      if n>len(out) { write(1,data,at,n); return 0; }
+    }
+    copybytes(out,pos,data,at,n);
+    pos=pos+n;
+    return 0;
+  }
+  proc absent(){
+    if len(out)-pos<4 { flush(); }
+    pos=put(out,pos,"null");
+    return 0;
+  }
+
+  # json has already checked the escape alphabet and paired surrogates.
+  proc hex4(start){
+    var i=start;
+    var value=0;
+    while i<start+4 {
+      let c=data[i];
+      value=value*16;
+      if c<=57 { value=value+c-48; }
+      else { value=value+bit(c,31)+9; }
+      i=i+1;
+    }
+    return value;
+  }
+  proc scalar(u){
+    if u<128 { return emit(u); }
+    if u<2048 { emit(192+u/64); }
+    else {
+      if u<65536 { emit(224+u/4096); }
+      else {
+        emit(240+u/262144);
+        emit(128+bit(u/4096,63));
+      }
+      emit(128+bit(u/64,63));
+    }
+    return emit(128+bit(u,63));
+  }
+  proc string_bytes(at,n){
+    var i=at;
+    let end=at+n;
+    while i<end {
+      let next=findbyte(data,i,end-i,92);
+      append(i,next-i);
+      if next==end { return 0; }
+      var c=data[next+1];
+      i=next+2;
+      if c==117 {
+        var u=hex4(i);
+        i=i+4;
+        if u>=55296 && u<56320 {
+          u=(u-55296)*1024+65536+hex4(i+2)-56320;
+          i=i+6;
+        }
+        scalar(u);
+      } else {
+        if c==98 { c=8; }
+        if c==102 { c=12; }
+        if c==110 { c=10; }
+        if c==114 { c=13; }
+        if c==116 { c=9; }
+        emit(c);
+      }
+    }
+    return 0;
+  }
+
+  proc project(base){
+    emit(123);
+    var i=1;
+    while i<fields {
+      if i>1 { emit(44); }
+      if widths[i]+3>len(out)-pos { flush(); }
+      emit(34);
+      copybytes(out,pos,keys,labels[i],widths[i]);
+      pos=pos+widths[i];
+      emit(34);
+      emit(58);
+      let n=spans[base+i*2+1];
+      if n==0 { absent(); } else { append(spans[base+i*2],n); }
+      i=i+1;
+    }
+    emit(125);
+    emit(10);
+    return 0;
+  }
+
+  proc reduce(rows){
+    var i=0;
+    var sum=total;
+    while i<rows {
+      let at=spans[i*2];
+      let n=spans[i*2+1];
+      if mode==2 || (n>0 && data[at]!=110) {
+        try let value=parse64(data,at,n) else { fail("ljson: expected signed integer"); }
+        if mode==2 { sum=sum+value; }
+        else { if value>=bound { sum=sum+1; } }
+      }
+      i=i+1;
+    }
+    total=sum;
+    return 0;
+  }
+
+  proc consume(limit){
+    # Continue validating all records after the first requested value.
+    var query_size=size;
+    if mode==3 && have!=0 { query_size=0; }
+    try let rows=jsonmap(spans,keys,query_size,data,0,limit) else { fail("ljson: invalid JSON record"); }
+    if rows==0 { return 0; }
+    if fields==0 { total=total+rows; return 0; }
+    if mode<=2 { return reduce(rows); }
+    if mode==3 || mode==4 {
+      if mode==4 || have==0 {
+        var j=0;
+        if mode==4 { j=2*(rows-1); }
+        kept=spans[j+1];
+        have=1;
+        copybytes(saved,0,data,spans[j],kept);
+      }
+      return 0;
+    }
+    var i=0;
+    while i<rows {
+      let base=i*2*fields;
+      let at=spans[base];
+      let n=spans[base+1];
+      if mode==5 {
+        if n==0 { absent(); }
+        else {
+          if data[at]==34 { string_bytes(at+1,n-2); }
+          else { append(at,n); }
+        }
+        emit(10);
+      } else {
+        if n>0 && data[at]!=110 {
+          try let value=parse64(data,at,n) else { fail("ljson: expected signed integer"); }
+          if value>=bound { project(base); }
+        }
+      }
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc main(){
+    arguments();
+    var n=0;
+    var got=1;
+    while got>0 {
+      var room=len(data)-n;
+      if room>65536 { room=65536; }
+      got=read(0,data,n,room);
+      let lf=rfindbyte(data,n,got,10);
+      n=n+got;
+      if lf<n {
+        consume(lf+1);
+        n=n-lf-1;
+        if n>0 { copybytes(data,0,data,lf+1,n); }
+      }
+      if n==len(data) { fail("ljson: record exceeds 16 MiB"); }
+    }
+    if n>0 { data[n]=10; consume(n+1); }
+    if mode<=2 { number(1,total); byte(1,10); }
+    if mode==3 || mode==4 {
+      if kept>0 { write(1,saved,0,kept); } else { absent(); }
+      emit(10);
+    }
+    return flush();
+  }
+}

@@ -19,6 +19,7 @@ t_findbyte: .quad 0
 t_dispatch: .quad 0
 t_rfindbyte: .quad 0
 t_find_skip: .quad 0
+t_json_spans: .quad 0
 t_countbyte: .quad 0
 t_dropbefore: .quad 0
 t_findbytes: .quad 0
@@ -595,6 +596,17 @@ t_adapter:
 7:
     call t_clobber
     push rdx
+    # Keep the nine operands and mode on the private stack. The scanner pops
+    # them as a unit. The bounded recursion has the same budget as JSON.
+    cmp edi,TA_JSON_SPANS
+    jne 1f
+    cmp qword ptr [stream_mode],0
+    jne stream_policy
+    add qword ptr [stack_budget],JS_STACK
+    cmp qword ptr [stack_budget],1048576
+    ja large
+    jmp .Ladapter_json_spans
+1:
     push rdi
     mov eax,esi
     cmp eax,8
@@ -937,6 +949,7 @@ byte_helper copyrows,TCOPYBYTES
 byte_helper findbyte,TFINDBYTE,.Ladapter_check,1
 byte_helper rfindbyte,TRFINDBYTE
 byte_helper find_skip,TFIND_SKIP
+byte_helper json_spans,TJSON_SPANS
 byte_helper countbyte,TCOUNTBYTE,.Ladapter_check,2
 byte_helper dropbefore,TDROPBEFORE
 byte_helper findbytes,TFINDBYTES,.Ladapter_check,2

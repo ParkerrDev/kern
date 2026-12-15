@@ -30485,7 +30485,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "5dc61643e8c7fd9bc2cfbae52d30ce5f6b11d3a4166db5792ebc36bb87eaa187"
+      "sha256": "89cab5ca8788be75e526f0fbe57b25bf2d9fd2bdce29ed7918a0cd7d3c238335"
     },
     "network": {
       "label": "Transfer client limits",
@@ -32510,7 +32510,7 @@
     "sliceArm": {
       "label": "AArch64 slice routines",
       "path": "native/task/arm.s",
-      "sha256": "190816a79c957c437ed318eee983013e4d5a1664f18d5239e5262f289742aff9"
+      "sha256": "01f16c94bfcefc0b91140214a8633acd3531a4668d9b6ec42739b9226d6c4d74"
     },
     "microFold": {
       "label": "Earlier CPU operation receipts",

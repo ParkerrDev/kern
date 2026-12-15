@@ -3,8 +3,9 @@
 `json`, `jsonmap` and `jsonwrite` move JSON text in and out of record
 buffers. The routines are written in freestanding C in [json.c](json.c) and
 compiled by [json.py](json.py) into [json-x86_64.s](json-x86_64.s), which is
-what the compiler build uses. Building Slop needs no C compiler. Only
-x86-64 exists. The AArch64 compiler rejects these operations with E09.
+what the compiler build uses. Building Slop needs no C compiler. The record
+forms require x86-64. AArch64 rejects them with E09. See also the
+[span forms](#span-forms) available on both targets.
 
 Copy the half-open text range `[json_code_begin, json_code_end)` as a unit.
 It starts with three little-endian signed 32-bit offsets relative to
@@ -130,6 +131,28 @@ appear. The `present` field itself never appears.
 | 84 | Text that is not UTF-8 |
 
 The output may already hold partial bytes when an error is returned.
+
+## Span forms
+
+A writable word array selects a separate [scanner](json_spans.c) with no
+layout descriptor. The compiler pushes the spans base and word count,
+paths base and capacity in bytes, paths size, source base and capacity
+in bytes, start, length and a literal mode (0 for one document, 1 for
+JSON Lines). The adapter consumes all ten words. The top word holds the
+mode. The return register carries the path count, row count or a negative
+errno. The compiler budgets 48 KiB for the scanner.
+
+The scanner keeps a bit per active path. A matching key clears its
+descendant slots before the replacement is read. A completed match
+stores the byte offset and length in row order. Zero-length slots denote
+missing values. See [the task contract](../../docs/tasks.md#json-field-selection).
+The [Lean model](../../proofs/JsonSpans.lean) covers replacement, slot
+bounds and conditional read and capture bounds. Parser correctness and
+machine code equivalence remain outside that proof.
+
+Run `python3 native/task/json_spans.py` to generate both relocation-free
+templates. The check compares exact assembly with the recorded clang
+version. Other versions run the functional tests on the committed code.
 
 ## Reproduction
 

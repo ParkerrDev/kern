@@ -685,6 +685,45 @@ printf 'new text\n' | build/save doc
 
 See the [adapter ABI](../native/task/files.md) for exact limits and run `make files-test`. Only x86-64 Linux has an adapter. AArch64 builds report E09.
 
+## JSON field selection
+
+Use a writable `words` buffer as the first operand of `json` or `jsonmap`
+to find fields in variable records on native x86-64 and AArch64. A task
+can keep the bytes in place and parse only the selected values.
+
+```
+task {
+  buf keys[32];
+  buf src[128];
+  words spans[4];
+  proc main(){
+    let next=put(keys,0,"user.id");
+    keys[next]=10;
+    let size=put(keys,next+1,"status");
+    let n=read(0,src,0,len(src));
+    try let fields=json(spans,keys,size,src,0,n) else { return errno(); }
+    if fields==2 && spans[1]>0 { write(1,src,spans[0],spans[1]); }
+    return 0;
+  }
+}
+```
+
+* `json(spans,keys,size,src,start,n)` checks one value and returns the number of paths.
+* `jsonmap(spans,keys,size,src,start,n)` checks one value per line and returns the number of rows. A final LF is optional. An empty slice has zero rows. Blank lines fail.
+
+The first `size` bytes of `keys` contain up to 16 UTF-8 paths separated
+by LF, without a trailing LF. See [ljson](jsonlines.md) for the grammar.
+Zero bytes request validation alone. For each row, the scanner writes
+one pair per path in order. Each pair contains an absolute byte offset
+in `src` and the token length including quotes or brackets. A missing
+path gives `(0,0)`. A literal `null` has length four. Replacing or moving
+the source bytes invalidates the offsets.
+
+The entire slice is checked even when no paths match. The record
+decoder's nesting, UTF-8 and number limits apply. Invalid slices, path
+syntax or JSON give error 22. Too few words for a row gives 28. Numeric
+range and UTF-8 errors give 34 and 84. Discard spans on failure.
+
 ## JSON records
 
 JSON enters and leaves a task as [record buffers](#record-buffers). `json` decodes a line of JSON into records, `jsonmap` decodes the members of an object into records, and `jsonwrite` encodes one record as compact JSON. They need no flag, and like the process operations they are checked operations that take the `try` form with a binding.
@@ -725,7 +764,7 @@ Any other nested layout, including one with other field names, receives a JSON o
 * `jsonmap(rows,text,cursor,src,start,n)` decodes an object whose members are records, such as a map from names to objects. Each member fills a row, with its name in the first field, which must be text.
 * `jsonwrite(out,at,rows,row,text)` writes the row at `at` and returns the end offset. Fields appear in layout order, only those marked in `present` when the layout has one. Strings are escaped as `serde_json` escapes them.
 
-Decoding follows RFC 8259 as `serde_json` does, including its limit of 127 nested arrays and objects and its rules for surrogates. Errors are 22 for malformed JSON, 28 when the arena or the output is full, 34 for a number too large for binary64, 74 for valid JSON of another shape and 84 for invalid UTF-8 in a string. The text buffer must be distinct from the source and from the output. Only x86-64 has these operations so far: AArch64 builds fail with E09.
+Decoding follows RFC 8259 as `serde_json` does, including its limit of 127 nested arrays and objects and its rules for surrogates. Errors are 22 for malformed JSON, 28 when the arena or the output is full, 34 for a number too large for binary64, 74 for valid JSON of another shape and 84 for invalid UTF-8 in a string. The text buffer must be distinct from the source and from the output. The record forms require x86-64. AArch64 rejects them with E09.
 
 For JSON Lines, find each line feed with `findbyte` and decode the slice before it. The [JSON Lines filter](../examples/jsonl.kn) keeps the events of one kind from a stream of any length:
 

@@ -3,7 +3,7 @@ all: slop
 
 COMPILER_SOURCES := $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/float-x86_64.s native/task/workers-x86_64.s native/task/pool-x86_64.s native/task/io-x86_64.s native/task/fs-x86_64.s native/task/proc-x86_64.s native/task/files-x86_64.s native/task/json-x86_64.s native/aarch64/ops.inc
 
-COMPILER_SOURCES += src/wasm_ops.inc
+COMPILER_SOURCES += src/wasm_ops.inc native/task/json-spans-x86_64.s
 
 # Build each tool once. The original names keep existing scripts and measurements runnable.
 slop kern &: $(COMPILER_SOURCES)
@@ -432,7 +432,7 @@ proof-controls:
 .PHONY: cross cross-test
 cross: slop-cross
 
-build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/task/float-aarch64.s native/task/workers-aarch64.s native/task/pool-aarch64.s native/task/io-aarch64.s native/task/fs-aarch64.s native/aarch64/ops.inc
+build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/task/json-spans-aarch64.s native/task/float-aarch64.s native/task/workers-aarch64.s native/task/pool-aarch64.s native/task/io-aarch64.s native/task/fs-aarch64.s native/aarch64/ops.inc
 	mkdir -p build
 	clang --target=aarch64-linux-gnu -c $< -o build/arm-templates.o
 	LC_ALL=C readelf -rW build/arm-templates.o | grep -Fxq 'There are no relocations in this file.'
@@ -538,7 +538,9 @@ files-test: kern kern-cross
 	python3 -B tests/task_files.py
 
 .PHONY: json-test
-json-test: kern
+json-test: kern kern-cross
+	python3 -B native/task/json_spans.py --check
+	python3 -B tests/json_spans.py
 	python3 -B native/task/json.py --check
 	python3 -B tests/task_json.py
 
@@ -550,6 +552,20 @@ grep-test: build/lgrep build/lgrep.arm
 
 grep-catalog: build/lgrep
 	python3 evaluation/fixtures/cli.py evaluation/catalog/benchmark_suites.json --suite BS-GREP --binary build/lgrep > build/dev-grep.jsonl
+
+.PHONY: ljson ljson-test
+ljson: build/ljson
+
+build/ljson: slop utilities/ljson.kn
+	mkdir -p build
+	./slop build utilities/ljson.kn --io --opt --no-solver -o $@
+
+build/ljson.arm: slop-cross utilities/ljson.kn
+	./slop-cross build utilities/ljson.kn --io --opt --no-solver --target aarch64 -o $@
+
+ljson-test: build/ljson build/ljson.arm
+	python3 -B tests/ljson.py build/ljson
+	python3 -B tests/ljson.py build/ljson.arm --emulate
 
 .PHONY: lfields fields-test
 lfields: build/lfields
@@ -565,7 +581,7 @@ fields-test: build/lfields build/lfields.arm
 	python3 -B tests/fields.py build/lfields.arm --emulate --large
 
 .PHONY: utilities fs-test fs-catalog
-utilities: build/lgrep build/lfields build/lls build/lfind build/lfetch
+utilities: build/lgrep build/lfields build/ljson build/lls build/lfind build/lfetch
 
 build/lfind build/lfind.arm: TASK_FLAGS = --workers
 

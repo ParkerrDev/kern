@@ -9,7 +9,6 @@
 .equ JS_RAW,9
 .equ JS_RECORD,10
 .equ JS_PRESENT,11
-.equ JS_STACK,49152
 .bss
 .balign 8
 t_json: .quad 0
@@ -317,3 +316,4 @@ json_large:
     error "E26 the JSON schema for this layout exceeds 65536 bytes"
 
 .include "native/task/json-x86_64.s"
+.include "native/task/json-spans-x86_64.s"

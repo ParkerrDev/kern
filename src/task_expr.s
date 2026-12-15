@@ -865,6 +865,11 @@ t_user:
 .equ TA_WRITEBATCH,TB_WRITEBATCH+1
 .equ TB_FIND_SKIP,55
 .equ TA_FIND_SKIP,TB_FIND_SKIP+1
+.equ JS_STACK,49152
+.equ TB_JSON_SPANS,56
+.equ TA_JSON_SPANS,TB_JSON_SPANS+1
+.equ TB_JSON_LINES,57
+t_span_args: .asciz "ririi"         # after words: paths, size, source, start, length
 t_args:
     .asciz ""
     .asciz "ib"
@@ -1039,8 +1044,10 @@ t_try_builtin:
 .Ltb_json:
     cmp r12,T_JSONWRITE
     ja .Ltb_older
+    # The first operand of json and jsonmap selects records or spans.
+    jne 1f
     call t_json_init
-    sub r12,T_JSON-49
+1:  sub r12,T_JSON-49
     jmp 7f
 .Ltb_older:
     cmp r12,T_ARGC
@@ -1209,6 +1216,20 @@ t_try_builtin:
     je task_overlap
     error "E74 radix64 requires distinct output and work buffers"
 .Ltb_kind:
+    cmp r12,49
+    jb 1f
+    cmp r12,50
+    ja 1f
+    cmp r15d,'q'
+    jne 1f
+    cmp qword ptr [rbx+T_KIND],T_WORDS
+    jne 2f
+    add r12d,TB_JSON_SPANS-49
+    mov r13,offset t_span_args
+    mov r15d,'v'
+    jmp .Ltb_words
+2:  call t_json_init
+1:
     cmp r12,TB_DROPBEFORE
     jae 1f
     cmp r12,49
@@ -1273,6 +1294,17 @@ t_try_builtin:
     je .Ltb_read
     jmp .Ltb_write
 .Ltb_end:
+    cmp r12,TB_JSON_SPANS
+    je 1f
+    cmp r12,TB_JSON_LINES
+    jne 2f
+1:  mov eax,r12d
+    sub eax,TB_JSON_SPANS
+    call literal
+    call push_result
+    inc r14
+    mov r12d,TB_JSON_SPANS
+2:
     # findbyte accepts one optional integer after its byte. Select
     # the longer adapter only when that operand is present.
     cmp r12,T_FINDBYTE-T_COPYBYTES+15

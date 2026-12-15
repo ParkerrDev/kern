@@ -504,7 +504,10 @@ static int slice_ok(i64 base, i64 cap, i64 start, i64 n) {
    cursor base, cursor words, src base, src bytes, start, length.
    mode 0 decodes an object or an array of objects into rows. mode 1
    decodes each member of an object into a row, its key in field 0. */
-i64 kn_json_decode(const i64 *top, const u8 *sc, i64 mode) {
+#ifndef JSON_API
+#define JSON_API
+#endif
+JSON_API i64 kn_json_decode(const i64 *top, const u8 *sc, i64 mode) {
     i64 dst = arg(top, 10, 0), dbytes = arg(top, 10, 1);
     i64 tb = arg(top, 10, 2), tcap = arg(top, 10, 3);
     i64 cb = arg(top, 10, 4), cwords = arg(top, 10, 5);
@@ -714,7 +717,7 @@ static int record(W *w, const u8 *sc, const u8 *rec, int depth) {
 
 /* Arguments pushed in order: out base, out bytes, offset, record base,
    record bytes, row, text base, text bytes. Returns the end offset. */
-i64 kn_json_encode(const i64 *top, const u8 *sc) {
+JSON_API i64 kn_json_encode(const i64 *top, const u8 *sc) {
     i64 ob = arg(top, 8, 0), ocap = arg(top, 8, 1), at = arg(top, 8, 2);
     i64 rb = arg(top, 8, 3), rbytes = arg(top, 8, 4), row = arg(top, 8, 5);
     i64 tb = arg(top, 8, 6), tcap = arg(top, 8, 7);
