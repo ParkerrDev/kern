@@ -775,7 +775,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "subtrees", "branches", "settled", "ranked", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "columns", "words", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "subtrees", "branches", "settled", "ranked", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "thresholds", "columns", "words", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -2178,22 +2178,36 @@ class Pilot(unittest.TestCase):
     def test_blood_field_pairs_replay(self):
         sys.path.insert(0, ".")
         self.addCleanup(sys.path.pop, 0)
-        from evaluation.cli import field_pairs as pairs, listing
+        from evaluation.cli import field_pairs, thresholds
+        old = self.check_column_study(field_pairs, "bloodFieldPairs", "field-pairs", 20, 2560, 180,
+                                      {"Blood", "Previous", "Scan"})
+        new = self.check_column_study(thresholds, "bloodThresholds", "thresholds", 28, 2688, 168,
+                                      {"Blood", "Previous"})
+        self.assertEqual(old["inputs"], new["inputs"])
+        self.assertEqual(old["binaries"]["lfields"], new["binaries"]["previous"])
+        self.assertEqual(old["sources"]["lfields"], new["sources"]["previous"])
+        for key, value in old["fixture"].items():
+            self.assertEqual(value, new["fixture"][key])
+            self.assertEqual(old["commands"][key]["Blood"], new["commands"][key]["Blood"])
+            self.assertEqual(old["commands"][key]["SlopLang"], new["commands"][key]["SlopLang"])
+
+    def check_column_study(self, pairs, public_key, slug, count, launches, family, baselines):
+        from evaluation.cli import listing
         data = json.loads(pairs.ARCHIVE.read_bytes())
         scores = pairs.study.checked(data)
-        self.assertEqual(len(scores), 20)
+        self.assertEqual(len(scores), count)
         self.assertEqual(scores, data["medians"])
-        self.assertEqual(sum(len(p) for b in data["samples"] for p in b.values()), 2560)
+        self.assertEqual(sum(len(p) for b in data["samples"] for p in b.values()), launches)
         intervals = listing.intervals(data, tuple(pairs.JOBS), pairs.NAMES)
         self.assertEqual(intervals, data["intervals"])
-        self.assertEqual(intervals["family_size"], 180)
+        self.assertEqual(intervals["family_size"], family)
         public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
         summary, sheet = pairs.study.export()
-        self.assertEqual(summary, public["bloodFieldPairs"])
-        self.assertEqual(sheet, Path("docs/blood-field-pairs.csv").read_text())
+        self.assertEqual(summary, public[public_key])
+        self.assertEqual(sheet, Path(f"docs/blood-{slug}.csv").read_text())
         rows = list(csv.DictReader(sheet.splitlines()))
-        self.assertEqual(len(rows), 180)
-        self.assertEqual({row["baseline"] for row in rows}, {"Blood", "Previous", "Scan"})
+        self.assertEqual(len(rows), family)
+        self.assertEqual({row["baseline"] for row in rows}, baselines)
         for key, (source, _, _) in pairs.JOBS.items():
             self.assertEqual(summary["detail"][key]["rows"], data["inputs"][source]["rows"])
             for metric, unit in zip(("wall", "cpu", "rss"), data["columns"], strict=True):
@@ -2206,6 +2220,7 @@ class Pilot(unittest.TestCase):
                     *({key: {}} for key in pairs.PINS)):
             with self.assertRaises(ValueError):
                 pairs.study.checked({**data, **bad})
+        return data
 
     def test_blood_words_replay(self):
         sys.path.insert(0, ".")

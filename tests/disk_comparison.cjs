@@ -77,6 +77,7 @@ for (const metric of ["wall", "cpu", "rss", "sumrss", "pss"]) {
   assert.equal(get("pair-pss").disabled, false);
 }
 for (const [group, file, count, note] of [
+  ["thresholds", "thresholds", 28, /first 20 commands/],
   ["columns", "field-pairs", 20, /five generated tab-separated files/],
   ["words", "words", 15, /Python and GNU awk/]
 ]) {

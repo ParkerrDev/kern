@@ -2,6 +2,8 @@
 
 [All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[Threshold filters](#threshold-filters) · [28 commands against bawk](https://slop-lang.org/?compare=Blood&rows=thresholds#compare) · [168 comparisons](blood-thresholds.csv)
+
 [Two-column operations](#two-column-operations) · [20 commands against bawk](https://slop-lang.org/?compare=Blood&rows=columns#compare) · [180 comparisons](blood-field-pairs.csv)
 
 [Spaces and tabs](#spaces-and-tabs) · [15 commands against bawk](https://slop-lang.org/?compare=Blood&rows=words#compare) · [45 comparisons](blood-words.csv)
@@ -1324,10 +1326,54 @@ The access log matches Blood’s published 150,000 records and 22,705,322 bytes.
 
 **Limits.** Both tools ran on the same logical CPU in shuffled order. Each output matched an independent Python reference. The host reported CPU pressure and throttling. Peak RSS measures resident pages, excluding untouched buffer space. The CLI reserves buffers for records up to 16 MiB. This replay covers a subset of jq and uses different hardware and input content from Blood’s published comparison. It leaves compact reserialization, general jq expressions, updates, grouping, large arrays, multicore performance and language-level comparisons open.
 
+## Threshold filters
+
+Blood used less CPU in the [earlier run](#two-column-operations) of
+`above 1 45 4 4`. On a repeat with 393,216 tab-separated records,
+[lfields](../utilities/lfields.kn) used 13.10 ms of CPU at the median,
+compared with 14.50 ms for bawk 0.1.1 and 15.28 ms for the
+[previous lfields](https://github.com/ParkerrDev/slop-lang/blob/f45b38f3277a8b454cdc9f0994360131d775642b/utilities/lfields.kn).
+The paired CPU ratio against Blood was 0.906 with a simultaneous
+95% interval from 0.876 to 0.942. Elapsed time favored SlopLang in 26
+of the 30 rounds. The previous executable matched the earlier study's
+candidate byte for byte.
+
+The filter checks that column 4 exists on every row. It looks for the
+end of that field only if column 1 exceeds 45. Short signed integers
+can skip a search for a decimal point. Adjacent comparisons of the
+same column use the highest cutoff. The [rules](fields.md#thresholds-in-argument-order)
+and [proofs](../proofs/FieldScan.lean) cover why a later test cannot
+move across a different column.
+
+| Median elapsed time in ms | SlopLang | Blood | Previous SlopLang |
+| --- | ---: | ---: | ---: |
+| Column 1 then 4 | 13.57 | 14.90 | 15.88 |
+| Column 4 then 1 | 15.43 | 21.40 | 17.60 |
+| Column 12 alone | 16.52 | 39.86 | 44.86 |
+| Four tests of decimal column 3 | 8.65 | 26.03 | 17.85 |
+| Columns 1, 4 and 1 in order | 23.25 | 48.16 | 26.63 |
+
+The [complete comparison](blood-thresholds.csv) repeats all 20 original
+commands and adds eight filters. Adjusted intervals favored SlopLang
+over Blood for elapsed time, CPU time and peak RSS on all 28 commands.
+Against the previous SlopLang build, 19 elapsed and 18 CPU comparisons
+favored the new one. The other 47 were inconclusive, including all 28
+memory comparisons. The sparse conditional sum had a higher median
+elapsed time (7.51 vs 7.32 ms). The executable grew by 1,700 bytes to
+41,540 bytes. A trial sharing the filter loop with conditional sums
+slowed several sums, so the two operations keep separate loops.
+
+These are development results for five generated inputs and a limited
+set of AWK operations. The [2,688 launches](../bench/cli-thresholds.json)
+ran one tool at a time on one logical CPU of a shared Linux x86-64
+laptop. The observer recorded CPU and I/O pressure and throttling.
+A separate verification job ran on another core. The tests are local
+and unscored. [Reproduce the study](../evaluation/cli/README.md#threshold-filters).
+
 ## Two-column operations
 
 On 393,216 rows, summing column 1 when column 12 was positive took
-16.30 ms in [lfields](../utilities/lfields.kn), 42.50 ms in Blood bawk
+16.30 ms in [lfields](https://github.com/ParkerrDev/slop-lang/blob/898f6030a1436d89489815cfb8d2e9cc0d65c34c/utilities/lfields.kn), 42.50 ms in Blood bawk
 0.1.1 and 45.88 ms in [the previous utility](https://github.com/ParkerrDev/slop-lang/blob/51be72bb2765883ad0255b5d1a308ea43ae83867/utilities/lfields.kn).
 Those are local median elapsed times. SlopLang now locates the test
 field first and skips the addition on rejected rows. The

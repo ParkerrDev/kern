@@ -153,6 +153,44 @@ def summaries():
     yield ["sums", "1", "2"], b"0\t0\t"+b"x"*65531+b"\n9223372036854775807\t1\n1\t0", None
 
 
+def threshold_cases():
+    # Adjacent thresholds may fold in either order. Nonadjacent tests
+    # can observe an intervening malformed value.
+    rng = random.Random(810625)
+    values = ["-99", "-0.8", "-0.000000001", "-0", "00", "0.000000001",
+              "0.9", "1", "10", "123", "234.678", "999999999.999999999"]
+    rows = [[rng.choice(values) for _ in range(5)] for _ in range(731)]
+    for prefix, sep in (([], "\t"), (["-d", "|"], "|"), (["-w"], " \t ")):
+        lines = [sep.join(row).encode() for row in rows]
+        for cols in ((1,), (5,), (4, 4), (3, 1), (1, 5), (3, 3, 3, 3),
+                     (1, 1, 5, 5), (3, 3, 1, 1, 4), (5, 2, 5), (2, 1, 1, 2)):
+            for sign in (1, -1):
+                tests = [(k, values[5+i*sign]) for i, k in enumerate(cols)]
+                args = [*prefix, "above", *(str(x) for test in tests for x in test)]
+                want = b"".join(line+b"\n" for row, line in zip(rows, lines, strict=True)
+                                if all(Decimal(row[k-1]) > Decimal(v) for k, v in tests))
+                yield args, b"\n".join(lines), want
+        for raw, expected in (("1", None), ("0", b"")):
+            row = (raw+sep+"bad").encode()
+            yield [*prefix, "above", "1", "0", "2", "0", "1", "2"], row, expected
+        yield [*prefix, "above", "1", "2", "1", "3", "4", "0"], b"0", None
+        yield [*prefix, "above", "1", "2", "1", "3", "2", "0"], ("3"+sep+"bad").encode(), b""
+        yield [*prefix, "above", "1", "3", "1", "2", "2", "0"], ("4"+sep+"bad").encode(), None
+
+    # Enforce the argument limit before combining repeated comparisons.
+    yield ["above", *(["1", "-1"]*64)], b"0", b"0\n"
+    yield ["above", *(["1", "-1"]*65)], b"0", None
+    yield ["above", "1", "1", "1", "-.5"], b"", None
+    yield ["above", "1", "0", "2", "0"], b"0\t\n1\t2", b"1\t2\n"
+    yield ["above", "1", "0", "2", "0"], b"1\t", None
+    yield ["above", "1", "0", "4096", "1"], b"-1"+b"\t"*4094, None
+    yield ["above", "1", "0", "4096", "1"], b"-1"+b"\t"*4095, b""
+    line = b"x"*65531 + b"\t-99\t0.000000001"
+    yield ["above", "2", "-100", "3", "0"], line, line+b"\n"
+    for bad in (b"-1.", b"-.1", b"-\x001", b"--1", b"-1a"):
+        yield ["above", "1", "-100"], bad, None
+
+
 def paired_columns():
     # Exercise both orders, equal operands and nonadjacent interior columns.
     rows = [[(i*71+j*19) % 103 - 51 for j in range(9)] for i in range(3207)]
@@ -311,7 +349,7 @@ if __name__ == "__main__":
     args = cli.parse_args()
     command = (["qemu-aarch64-static"] if args.emulate else []) + [args.binary.resolve()]
     count = check(command, cases()) + check(command, summaries()) + check(command, word_cases())
-    count += check(command, paired_columns())
+    count += check(command, paired_columns()) + check(command, threshold_cases())
     if args.large:
         import word_spans
         word_spans.check(args.emulate)

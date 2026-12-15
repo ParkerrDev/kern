@@ -75,11 +75,11 @@ task {
   }
 
   proc fixed(at,n) {
-    # A valid fraction has at least a digit on each side of the dot.
-    # Whole values can be parsed with their sign in one call.
+    # A fraction needs three bytes plus any sign. A failed integer
+    # parse still checks the original syntax for the same diagnostic.
     let end=at+n;
     var dot=end;
-    if n>=3 { dot=findbyte(data,at,n,46); }
+    if n>=4 || n==3 && data[at]!=45 { dot=findbyte(data,at,n,46); }
     if dot==end && (n<=9 || n==10 && data[at]==45) {
       try let v=parse64(data,at,n) else {
         return decimalField(at,n,findbyte(data,at,n,46));
@@ -121,6 +121,25 @@ task {
     if is(option,n,"blend") { mode=13; }
     if is(option,n,"stats") { mode=14; }
     if mode==0 { usage(); }
+    return 0;
+  }
+
+  # Combine adjacent tests only. Moving a later comparison past
+  # another column could hide a malformed value in that column.
+  proc combineLimits() {
+    var used=1;
+    var i=1;
+    while i<fields {
+      if wanted[i]==wanted[used-1] {
+        if limits[i]>limits[used-1] { limits[used-1]=limits[i]; }
+      } else {
+        wanted[used]=wanted[i];
+        limits[used]=limits[i];
+        used=used+1;
+      }
+      i=i+1;
+    }
+    fields=used;
     return 0;
   }
 
@@ -208,6 +227,7 @@ task {
       }
     }
     if i!=argc() { usage(); }
+    if mode==10 { combineLimits(); }
     return 0;
   }
 
@@ -657,6 +677,42 @@ task {
     return 0;
   }
 
+  # Locate the first test and require the other column to exist.
+  # Delay its closing delimiter and conversion until the first passes.
+  proc thresholds(limit,test,other) {
+    let a=limits[0];
+    let b=limits[1];
+    var row=0;
+    while row<limit {
+      let end=findbyte(data,row,limit-row,10);
+      var left=row;
+      if test>0 {
+        let stop=findbyte(data,row,end-row,sep,test-1);
+        if stop==end { fail("lfields: missing column"); }
+        left=stop+1;
+      }
+      let right=findbyte(data,left,end-left,sep);
+      var value=row;
+      if other>test {
+        var edge=right;
+        if other-test>1 { edge=findbyte(data,right,end-right,sep,other-test-1); }
+        if edge==end { fail("lfields: missing column"); }
+        value=edge+1;
+      }
+      let x=fixed(left,right-left);
+      if x>a {
+        if other==test { append(row,end+1-row); }
+        else {
+          if other>0 && other<test { value=findbyte(data,row,left-row,sep,other-1)+1; }
+          let stop=findbyte(data,value,end-value,sep);
+          if fixed(value,stop-value)>b { append(row,end+1-row); }
+        }
+      }
+      row=end+1;
+    }
+    return 0;
+  }
+
   # Scan in file order, then evaluate in operand order. For mean,
   # the second argument is the first one that needs a number.
   proc pairs(limit,aCol,bCol,op) {
@@ -666,8 +722,6 @@ task {
     var row=0;
     var x=totals[0];
     var y=totals[1];
-    let a=limits[0];
-    let b=limits[1];
     while row<limit {
       let end=findbyte(data,row,limit-row,10);
       var l=row;
@@ -696,7 +750,6 @@ task {
         x=x+integer(l,r-l);
         y=y+integer(p,q-p);
       }
-      if op==10 && fixed(l,r-l)>a && fixed(p,q-p)>b { append(row,end+1-row); }
       if op==12 { tally(p,q-p,integer(l,r-l)); }
       row=end+1;
     }
@@ -781,8 +834,9 @@ task {
     } else {
       if mode==2 { return accumulate(limit); }
       if mode==8 { return frequency(limit); }
+      if mode==10 && fields<=2 { return thresholds(limit,wanted[0],wanted[fields-1]); }
       if fields==2 {
-        if mode==9 || mode==10 { return pairs(limit,wanted[0],wanted[1],mode); }
+        if mode==9 { return pairs(limit,wanted[0],wanted[1],mode); }
         if mode==11 { return filteredSum(limit,wanted[0],wanted[1]); }
         if mode==12 { return pairs(limit,wanted[1],wanted[0],mode); }
       }

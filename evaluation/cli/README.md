@@ -663,6 +663,37 @@ The [fixture generator and oracle](queries.py) pin the commands, input bytes, ex
 
 The [paired runner](paired.py) uses the timer and sandbox described below. It checks full ordered stdout and exit status on every launch. Two warmup blocks precede 30 shuffled blocks. [Paired intervals](listing.py) use 10,000 bootstrap draws with Bonferroni correction across the 36 query and metric combinations. [Raw trials](../../bench/cli-queries.json) retain warmups and host warnings. See [the scope and results](../../docs/blood-architecture.md#twelve-json-queries-against-bjq).
 
+## Threshold filters
+
+Use the [field prerequisites](#field-operations-against-bawk), GNU awk
+as `gawk` and a fresh disk-backed directory. Pick two allowed logical
+CPUs. Run from the revision containing the [study](thresholds.py).
+The first CPU runs the measured tool. Both SlopLang executables use
+the same compiler. The prior executable must match the recorded
+candidate from the [earlier comparison](#two-column-operations).
+
+```sh
+f=build/thresholds/frozen
+mkdir -p "$f"
+git archive f45b38f3277a8b454cdc9f0994360131d775642b Makefile src native utilities/lfields.kn | tar -xf - -C "$f"
+mv "$f/utilities/lfields.kn" "$f/utilities/prior.kn"
+cp utilities/lfields.kn "$f/utilities/lfields.kn"
+make -j1 -C "$f" slop
+nice -n 18 ionice -c3 taskset -c 24,26 python3 -B -m evaluation.observe run -o build/thresholds/run.host.json -- \
+  python3 -B -m evaluation.cli.thresholds --frozen "$f" build/thresholds/run.json
+python3 -B -m evaluation.observe report build/thresholds/run.host.json
+```
+
+The [generator](field_pairs.py) reuses all five inputs. Python checks
+the conditions in argument order without combining them. GNU awk
+independently checks the output. Every launch must match the full
+result, sorting complete lines only for grouped means. Two warmups and
+30 measured blocks shuffle the commands and the three tools.
+[Paired resampling](listing.py) uses 10,000 draws with Bonferroni
+correction over 28 commands, three metrics and two baselines.
+See the [archive](../../bench/cli-thresholds.json) and
+[results](../../docs/blood-architecture.md#threshold-filters).
+
 ## Two-column operations
 
 Use the [field prerequisites](#field-operations-against-bawk) and GNU awk as `gawk`.
@@ -677,7 +708,7 @@ f=build/column-pairs/frozen
 mkdir -p "$f"
 git archive 51be72bb2765883ad0255b5d1a308ea43ae83867 Makefile src native utilities/lfields.kn | tar -xf - -C "$f"
 mv "$f/utilities/lfields.kn" "$f/utilities/prior.kn"
-cp utilities/lfields.kn "$f/utilities/lfields.kn"
+git show 898f6030a1436d89489815cfb8d2e9cc0d65c34c:utilities/lfields.kn > "$f/utilities/lfields.kn"
 make -j1 -C "$f" slop
 nice -n 18 ionice -c3 taskset -c 24,26 python3 -B -m evaluation.observe run -o build/column-pairs/run.host.json -- \
   python3 -B -m evaluation.cli.field_pairs --frozen "$f" build/column-pairs/run.json

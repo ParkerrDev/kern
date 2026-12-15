@@ -599,8 +599,8 @@ def test_slices(work):
         "propext, Classical.choice, Quot.sound": "bitmap",
     })
     replay_model(work, "FieldScan", {
-        "propext, Quot.sound": "scalar split discard found limit miss earlier later operands",
-        "propext, Classical.choice, Quot.sound": "bounds",
+        "propext, Quot.sound": "scalar split discard found limit miss earlier later operands requiredColumns orderedTests",
+        "propext, Classical.choice, Quot.sound": "bounds compactBound",
     })
     wide_checks(work)
     for arch,runner in TARGETS:

@@ -80,6 +80,31 @@ with status 2. Earlier output may already have been written.
 cover the native build and emulated AArch64. Run `make fields-test`
 to exercise both, including inputs larger than the record buffer.
 
+## Thresholds in argument order
+
+`above 1 45 4 4` requires four columns. If column 1 is 45 or lower,
+column 4 may contain arbitrary bytes. If column 4 is missing, the
+operation fails even when column 1 is zero.
+
+Adjacent tests of the same column reduce to the highest threshold.
+For example, `above 4 40 4 20 1 -10` runs like `above 4 40 1 -10`.
+The utility checks all arguments and the 64-column limit first.
+It keeps nonadjacent repeats in place. For `above 1 0 2 0 1 2`, a
+row containing `1` and `bad` must fail on the second test.
+
+After combining adjacent tests, a filter on one or two literal fields
+uses [direct lookups](../utilities/lfields.kn). It locates the first
+operand and checks for the other column before converting either.
+The first comparison decides whether to look for the second field's
+end and parse its value. Whitespace and longer lists still use the
+general projection code.
+
+The [Lean model](../proofs/FieldScan.lean) proves that combining tests
+preserves the required column count and the decision, including a
+conversion error. It bounds the length of the combined list.
+[Executable tests](../tests/fields.py) check the in-place updates and
+decimal parser on both targets. See the [timings](blood-architecture.md#threshold-filters).
+
 ## Two columns with a literal separator
 
 For `sumgt 1 12 0`, the utility looks for column 12 first. It reads
@@ -88,7 +113,7 @@ columns still requires both to exist, even if the condition is false.
 Using the same column twice requires one conversion. Missing columns,
 invalid numbers that the operation needs and overflowing sums fail.
 
-Two-column `sums`, `above` and `mean` locate the fields in file order
+Two-column `sums` and `mean` locate the fields in file order
 and restore the argument order before using them. A repeated column
 shares one byte range. Whole values in `above` can use one signed parse
 followed by exact scaling. The nine-digit limit still applies.

@@ -121,4 +121,73 @@ theorem operands (fields : List α) (a b : Nat) :
   · simp [paired, eq, rev, Nat.min_eq_right (by omega : b ≤ a), Nat.max_eq_left (by omega : b ≤ a)]
   · simp [paired, eq, rev, Nat.min_eq_left (by omega : a ≤ b), Nat.max_eq_right (by omega : a ≤ b)]
 
+/- After all arguments have been checked, keep the last output pair
+   pending while reading the next one. It can change only when the
+   next test names that same column. -/
+abbrev Test := Nat × Int
+
+def combine (pending : Test) : List Test → List Test
+  | [] => [pending]
+  | next :: rest =>
+    if pending.1 = next.1 then combine (pending.1, max pending.2 next.2) rest
+    else pending :: combine next rest
+
+def required : List Test → Nat
+  | [] => 0
+  | (k,_) :: rest => max (k+1) (required rest)
+
+/- Presence is checked before parsing. None denotes a malformed
+   number. A false comparison ends evaluation before later errors. -/
+def accepts (read : Nat → Option Int) : List Test → Option Bool
+  | [] => some true
+  | (k,v) :: rest =>
+    match read k with
+    | none => none
+    | some x => if x > v then accepts read rest else some false
+
+theorem requiredColumns (p : Test) (rest : List Test) :
+    required (combine p rest) = required (p :: rest) := by
+  induction rest generalizing p with
+  | nil => rfl
+  | cons q rest ih =>
+    rcases p with ⟨i,a⟩
+    rcases q with ⟨j,b⟩
+    by_cases eq : i = j
+    · subst j
+      simp [combine, ih, required]
+      omega
+    · simp [combine, eq, required, ih]
+
+theorem orderedTests (read : Nat → Option Int) (p : Test) (rest : List Test) :
+    accepts read (combine p rest) = accepts read (p :: rest) := by
+  induction rest generalizing p with
+  | nil => rfl
+  | cons q rest ih =>
+    rcases p with ⟨i,a⟩
+    rcases q with ⟨j,b⟩
+    by_cases eq : i = j
+    · subst j
+      cases hx : read i with
+      | none => simp [combine, ih, accepts, hx]
+      | some x =>
+        by_cases ha : x > a
+        · by_cases hb : x > b
+          · simp [combine, ih, accepts, hx, ha, hb, show x > max a b by omega]
+          · simp [combine, ih, accepts, hx, ha, hb, show ¬ x > max a b by omega]
+        · simp [combine, ih, accepts, hx, ha, show ¬ x > max a b by omega]
+    · simp [combine, eq, accepts, ih]
+
+theorem compactBound (p : Test) (rest : List Test) :
+    1 ≤ (combine p rest).length ∧ (combine p rest).length ≤ rest.length + 1 := by
+  induction rest generalizing p with
+  | nil => simp [combine]
+  | cons q rest ih =>
+    rw [combine]
+    split
+    · have := ih (p.1, max p.2 q.2)
+      simp only [List.length_cons]
+      omega
+    · have := ih q
+      simp only [List.length_cons]
+      omega
 end FieldScan

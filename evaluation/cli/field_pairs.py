@@ -45,12 +45,14 @@ JOBS = {
 }
 
 
-def commands():
-    return {k: dict(stdin=name, SlopLang=["/lfields", *args.split()],
+def commands(jobs=JOBS, names=NAMES):
+    cases = {k: dict(stdin=name, SlopLang=["/lfields", *args.split()],
                     Scan=["/scan", *args.split()],
                     Previous=["/previous", *args.split()],
                     Blood=["/bawk", "-F", "\t", "-v", "OFS=\t", awk])
-            for k, (name, args, awk) in JOBS.items()}
+             for k, (name, args, awk) in jobs.items()}
+    return {k: {side: cmd[side] for side in cmd if side in names or side == 'stdin'}
+            for k, cmd in cases.items()}
 
 
 def generate(path, name, width):
@@ -82,14 +84,13 @@ def generate(path, name, width):
     return 8192*48
 
 
-def expected(path, name):
-    jobs = {k: args.split() for k, (source, args, _) in JOBS.items() if source == name}
+def expected(path, name, cases=JOBS):
+    jobs = {k: args.split() for k, (source, args, _) in cases.items() if source == name}
     sums = {k: [0, 0] for k in jobs}
     groups = {}
     selected = {k: bytearray() for k in jobs}
-    thresholds = {k: (int(a), Decimal(x), int(b), Decimal(y))
-                  for k, (op, *args) in jobs.items() if op == "above"
-                  for a, x, b, y in [args]}
+    thresholds = {k: [(int(col), Decimal(value)) for col, value in zip(args[::2], args[1::2], strict=True)]
+                  for k, (op, *args) in jobs.items() if op == "above"}
     parse = Decimal if name == "decimal" else int
     with path.open("rb") as stream:
         for raw in stream:
@@ -102,9 +103,10 @@ def expected(path, name):
                     for i, col in enumerate(args):
                         sums[k][i] += row[int(col)]
                 elif op == "above":
-                    a, x, b, y = thresholds[k]
-                    if row[a] > x and row[b] > y:
+                    if all(row[col] > cutoff for col, cutoff in thresholds[k]):
                         selected[k].extend(raw)
+                        if not raw.endswith(b"\n"):
+                            selected[k].extend(b"\n")
                 elif op == "mean":
                     groups.setdefault(row[1], []).append(row[4])
                 else:
@@ -124,14 +126,14 @@ def expected(path, name):
     return result
 
 
-def inputs(work):
+def inputs(work, jobs=JOBS):
     files, fixture = {}, {}
     for name, width in WIDTHS.items():
         src = work/name
         rows = generate(src, name, width)
         files[name] = dict(size=src.stat().st_size, rows=rows, sha256=paired.digest(src))
-        fixture.update(expected(src, name))
-    for key, cmd in commands().items():
+        fixture.update(expected(src, name, jobs))
+    for key, cmd in commands(jobs).items():
         with (work/cmd["stdin"]).open("rb") as stream:
             raw = subprocess.check_output(["gawk", *cmd["Blood"][1:]], stdin=stream,
                                           env={"LC_ALL": "C", "PATH": os.defpath}, timeout=60)
@@ -139,9 +141,23 @@ def inputs(work):
     return files, fixture
 
 
-class FieldPairs(paired.Study):
+class WithPrevious(paired.Study):
     def build(self, work, frozen):
         tools, pins, info = super().build(work, frozen)
+        for name, src in self.baselines(work, frozen):
+            exe = tools[name] = work/name
+            pins[src] = info["sources"][name] = paired.digest(src)
+            subprocess.run([frozen/"slop", "build", src, *self.flags, "-o", exe], check=True)
+            pins[exe] = paired.digest(exe)
+            info["binaries"][name] = [pins[exe], exe.stat().st_size]
+        return tools, pins, info
+
+    def baselines(self, work, frozen):
+        return [("previous", frozen/"utilities/prior.kn")]
+
+
+class FieldPairs(WithPrevious):
+    def baselines(self, work, frozen):
         # Isolate the column scan by retaining the earlier decimal parser.
         prior = frozen/"utilities/prior.kn"
         new = (frozen/"utilities/lfields.kn").read_bytes()
@@ -149,13 +165,7 @@ class FieldPairs(paired.Study):
         start, end = b"  # Compare decimal fractions", b"  proc nextInt("
         scan = work/"scan.kn"
         scan.write_bytes(new[:new.index(start)] + old[old.index(start):old.index(end)] + new[new.index(end):])
-        for name, src in (("previous", prior), ("scan", scan)):
-            exe = tools[name] = work/name
-            pins[src] = info["sources"][name] = paired.digest(src)
-            subprocess.run([frozen/"slop", "build", src, *self.flags, "-o", exe], check=True)
-            pins[exe] = paired.digest(exe)
-            info["binaries"][name] = [pins[exe], exe.stat().st_size]
-        return tools, pins, info
+        return [("previous", prior), ("scan", scan)]
 
 
 study = FieldPairs(ARCHIVE, REVISION, PINS, "lfields", "bawk", JOBS, commands, inputs, NAMES)
