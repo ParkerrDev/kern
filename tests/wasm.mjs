@@ -321,6 +321,92 @@ function signedGuards() {
   console.log(checked,'checked signed add and subtract comparisons passed')
 }
 
+// A positive stride permits one check against the number of valid
+// element positions. The i32 product must agree with exact arithmetic.
+function scaledOffsets() {
+  let checked=0
+  function library(source,names,scaled) {
+    const bytes=compile(program('task {'+source+' proc main(){return 0;}}'),['--io',...exportsFor(...names)])
+    if (process.env.KERN_WABT && scaled!==undefined) {
+      run('wasm2wat',[dir+'/test.wasm','-o',dir+'/offsets.wat'])
+      const wat=readFileSync(dir+'/offsets.wat','utf8')
+      assert.equal((wat.match(/i32\.mul/g) ?? []).length,scaled,source)
+    }
+    const module=new WebAssembly.Module(bytes)
+    return ()=>new WebAssembly.Instance(module).exports
+  }
+  for (const width of [4,8]) for (const cap of [3,8,17,64]) {
+    const op=width*8
+    const store=width===4 ? 'v' : 'bitcast_u64(v)'
+    function load(offset) {
+      const raw=`load${op}(b,${offset})`
+      return width===4 ? raw : `bitcast_i64(${raw})`
+    }
+    for (const stride of [2n,3n,4n,8n,17n,2147483647n,2147483648n]) {
+      const offset=`i*${stride}`
+      const fresh=library(`buf b[${cap}];
+        proc putat(i,v){store${op}(b,${offset},${store});return ${load(offset)};}
+        proc readat(i){return ${load(offset)};}
+        proc literal(i){store${op}(b,${offset},${width===4?'42':'42u'});return 0;}`,
+        ['putat','readat','literal'],stride>2147483647n ? 0 : 4)
+      const first=BigInt(Math.ceil(Math.max(0,cap-width+1)/Number(stride)))
+      for (const i of [lo,-1n,0n,first-1n,first,1n<<32n,hi/stride,hi/stride+1n,hi]) {
+        const value=width===4 ? 4294967295n : -12345678n
+        if (i<0n || i*stride+BigInt(width)>BigInt(cap)) {
+          for (const name of ['putat','readat','literal']) {
+            const api=fresh()
+            assert.throws(()=>api[name](i,value),WebAssembly.RuntimeError)
+            assert.throws(()=>api.readat(0n),WebAssembly.RuntimeError)
+          }
+        } else {
+          const api=fresh()
+          assert.equal(api.putat(i,value),value)
+          assert.equal(api.readat(i),value)
+          assert.equal(api.literal(i),0n)
+          assert.equal(api.readat(i),42n)
+        }
+        checked++
+      }
+      if (cap>=4 && width===4) {
+        for (const value of [-1n,4294967296n]) {
+          assert.throws(()=>fresh().putat(0n,value),WebAssembly.RuntimeError)
+        }
+      }
+    }
+  }
+  // This layout places the second offset at the former end of the
+  // first multiplication. A consumed candidate must never fire twice.
+  const pair=library(`buf b[64];
+    proc pair(i,j){
+      let a=load32(b,i*4);
+      let p=0;let q=128;let r=0;
+      return load32(b,j)+a+p+q+r;
+    }`,['pair'],1)
+  assert.equal(pair().pair(0n,0n),128n)
+  assert.throws(()=>pair().pair(0n,61n),WebAssembly.RuntimeError)
+
+  const step=library(`buf b[32];
+    proc index(i){store32(b,i*3,0);return i+1;}
+    proc other(i,j){store32(b,i*3,0);return j+1;}
+    proc replace(i,j){var n=i;store32(b,n*3,0);n=j;return n+1;}
+    proc joined(i,j){if j==0 {store32(b,i*3,0);}return i+1;}
+    proc extra(i){store32(b,i*3+4,0);return 0;}`,
+    ['index','other','replace','joined','extra'])
+  assert.equal(step().index(9n),10n)
+  assert.throws(()=>step().index(10n),WebAssembly.RuntimeError)
+  assert.throws(()=>step().other(0n,hi),WebAssembly.RuntimeError)
+  assert.throws(()=>step().replace(0n,hi),WebAssembly.RuntimeError)
+  assert.throws(()=>step().joined(hi,1n),WebAssembly.RuntimeError)
+  assert.throws(()=>step().extra(9n),WebAssembly.RuntimeError)
+  const many=library(`buf b[4];proc many(i,j){
+    ${'store32(b,i*4,5);'.repeat(4096)}
+    store32(b,j*4,9);return load32(b,0);
+  }`,['many'],4096)
+  assert.equal(many().many(0n,0n),9n)
+  assert.throws(()=>many().many(0n,1n),WebAssembly.RuntimeError)
+  console.log(checked,'scaled word offsets checked at 32 and 64 bits')
+}
+
 function privateTotals() {
   function buildCase({size=3, limit=7n, extra='', suffix='', stored='x', index='i',
                       result='total', paired=true, fits=true, term='x', prefix='',
@@ -2229,6 +2315,7 @@ async function vectorBatches() {
 try {
   privateRanges()
   signedGuards()
+  scaledOffsets()
   leafEntries()
   privateTotals()
   await taskLibraries()

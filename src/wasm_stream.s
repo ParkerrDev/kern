@@ -26,6 +26,10 @@ ws_length_end: .quad 0
 ws_literal_length: .quad 0
 ws_length_local: .quad 0
 ws_loop_depth: .quad 0
+ws_local_max: .skip 128*8
+ws_start_end: .quad 0
+ws_start_max: .quad 0
+ws_simple_count: .quad 0
 .text
 .macro ws_begin arity,locals=0
     mov rax,[w_count]
@@ -55,6 +59,24 @@ w_stream_init:
     mov qword ptr [ws_chunk_index],-1
     ret
 
+# A directly initialized let has its own frame slot for this procedure.
+# Deferred bindings, mutable locals and parameters retain the full range.
+# The short inline path can only reference single-byte local indices.
+w_task_binding:
+    cmp r12,LET
+    jne 1f
+    cmp rdi,[ws_mask_end]
+    jne 1f
+    neg rax
+    shr rax,3
+    add rax,[w_arity]
+    add rax,2
+    cmp rax,128
+    jae 1f
+    mov rcx,[ws_mask_max]
+    mov [ws_local_max+rax*8],rcx
+1:  ret
+
 # t_builtin passes the start of each complete integer operand in rdi.
 # countbyte is slot 18 in t_args. Its hidden extent makes the length
 # operand four and the key five. A nested call in the key can overwrite
@@ -62,6 +84,8 @@ w_stream_init:
 ws_argument:
     cmp r12,18
     jne push_result
+    cmp r14,3
+    je .Lws_start
     cmp r14,5
     je .Lws_key
     cmp r14,4
@@ -86,6 +110,22 @@ ws_argument:
     mov [ws_length_end],rax
     mov rax,[w_literal_value]
     mov [ws_literal_length],rax
+    jmp push_result
+.Lws_start:
+    mov qword ptr [ws_start_end],0
+    cmp rdi,[w_atom_start]
+    jne push_result
+    lea rax,[rdi+2]
+    cmp rax,[code_end]
+    jne push_result
+    cmp rax,[w_atom_end]
+    jne push_result
+    cmp byte ptr [rdi],0x20
+    jne push_result
+    mov [ws_start_end],rax
+    movzx ecx,byte ptr [rdi+1]
+    mov rax,[ws_local_max+rcx*8]
+    mov [ws_start_max],rax
     jmp push_result
 .Lws_key:
     cmp rdi,[ws_length_end]
@@ -185,17 +225,32 @@ ws_variable_count:
     mov eax,19
     call .Lws_generic                # original checked countbyte
     wb 0x05                          # length <= min(cap,127)
+    # The short branch admits at most min(capacity,127) bytes.
+    # Accept a proof only for the start immediately before this length.
     mov rax,[rbx+F_COUNT]
-    call w_const
+    mov rcx,[ws_start_end]
+    add rcx,2
+    cmp rcx,[ws_length_end]
+    jne 1f
+    mov rdx,rax
+    sub rdx,127
+    jnc 2f
+    xor edx,edx
+2:  cmp [ws_start_max],rdx
+    jbe .Lws_check_key
+1:  call w_const
     call ws_get_length
     wb 0x7d                          # capacity - length
     wt 0x20,0
     wb 0x54                          # last valid start < start
     ws_trap
+.Lws_check_key:
+    cmp qword ptr [ws_local_max+r11*8],255
+    jbe 1f
     call ws_get_key
     wb 0x42,0xff,1,0x56             # key > 255
     ws_trap
-    wb 0x42,0
+1:  wb 0x42,0
     wt 0x21,1                        # hits
     wb 0x02,0x7e                     # block returning the total
     call ws_get_length
@@ -207,7 +262,12 @@ ws_variable_count:
     wb 0x0b
     wt 0x20,1
     wb 0x0b,0x0b                    # sum block and length guard
-    jmp w_invalidate
+    mov rcx,[ws_start_end]
+    add rcx,2
+    cmp rcx,[ws_length_end]
+    jne 1f
+    mov [ws_simple_count],rdi        # three local reads and a pure count
+1:  jmp w_invalidate
 
 ws_get_length:
     wb 0x20

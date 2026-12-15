@@ -269,7 +269,121 @@ async function narrowStores() {
   }
 }
 
+// The short path needs a proof about this binding in this procedure
+// for each omitted guard. Check both sides of the exact capacity cutoff.
+async function maskedFields() {
+  const code = (cap,defs) => `task {
+    buf b[${cap}];buf out[4];
+    proc scan(x,y,n){
+      ${defs}
+      var i=0;
+      while i<1 {
+        store32(out,i*4,countbyte(b,start,n,key));
+        i=i+1;
+      }
+      return load32(out,0);
+    }
+    proc main(){return 0;}
+  }`
+  const simple = 'let start=bit(x,15);let key=bit(y,255);'
+  const cases = [
+    [142,simple,false,false],
+    [141,simple,true,false],
+    [127,'let start=bit(x,0);let key=bit(y,255);',false,false],
+    [126,'let start=bit(x,1);let key=bit(y,511);',true,true],
+    [142,'var start=bit(x,15);var key=bit(y,255);start=x;key=y;',true,true],
+    [142,'let start;let key;if x==0 {start=bit(x,15);key=bit(y,255);} else {start=x;key=y;}',true,true],
+    [142,'let start=bit(x,-1);let key=bit(y,-1);',true,true],
+    [142,'let start=bit(x,15)+x;let key=bit(y,255)+y;',true,true],
+  ]
+  for (const [cap,defs,startTest,keyTest] of cases) {
+    const src=dir+'/masked.kn',path=dir+'/masked.wasm'
+    writeFileSync(src,code(cap,defs))
+    execFileSync('./slop',['build',src,'--target','wasm32','--io','--export','scan','--simd','-o',path])
+    const module=new WebAssembly.Module(readFileSync(path))
+    const scan=(...args)=>new WebAssembly.Instance(module).exports.scan(...args.map(BigInt))
+    if (process.env.KERN_WABT) {
+      execFileSync('wasm-validate',[path])
+      const wat=execFileSync('wasm2wat',[path],{encoding:'utf8'})
+      const body=wat.split('(func (;0;)')[1].split('(func (;1;)')[0]
+      assert.ok(body.includes('i8x16.bitmask'))
+      assert.equal(body.includes('i64.lt_u'),startTest,defs)
+      assert.equal(body.includes('i64.gt_u'),keyTest,defs)
+    }
+    assert.equal(scan(0,0,16),16n)
+    assert.throws(()=>scan(0,0,-1),WebAssembly.RuntimeError)
+    assert.throws(()=>scan(0,0,2**32+16),WebAssembly.RuntimeError)
+    if (defs===simple) {
+      assert.equal(scan(15,256,cap-15),BigInt(cap-15))
+      assert.throws(()=>scan(15,256,cap-14),WebAssembly.RuntimeError)
+      assert.equal(scan(0,256,cap),BigInt(cap))
+    }
+    if (keyTest) assert.throws(()=>scan(1,256,16),WebAssembly.RuntimeError)
+    if (startTest && cap===142) assert.throws(()=>scan(143,0,16),WebAssembly.RuntimeError)
+    checks++
+  }
+  // The next procedure reuses the same slots with unmasked inputs.
+  const src=dir+'/reuse.kn',path=dir+'/reuse.wasm'
+  writeFileSync(src,code(142,simple).replace('proc main(){return 0;}',`
+    proc unmasked(x,y,n){
+      let start=x;let key=y;var i=0;
+      while i<1 {
+        store32(out,i*4,countbyte(b,start,n,key));
+        i=i+1;
+      }
+      return load32(out,0);
+    }
+    proc main(){return 0;}`))
+  execFileSync('./slop',['build',src,'--target','wasm32','--io','--export','scan','--export','unmasked','--simd','-o',path])
+  const module=new WebAssembly.Module(readFileSync(path))
+  const run=(x,y)=>new WebAssembly.Instance(module).exports.unmasked(x,y,16n)
+  assert.equal(run(0n,0n),16n)
+  assert.throws(()=>run(143n,0n),WebAssembly.RuntimeError)
+  assert.throws(()=>run(0n,256n),WebAssembly.RuntimeError)
+  checks++
+}
+
+async function storeOrder() {
+  for (const expr of [
+    'countbyte(b,touch(),n,key)',
+    'countbyte(b,start,n,touch())',
+    'countbyte(b,start,n,key)+touch()',
+    'load32(b,touch())',
+    'touch()',
+  ]) {
+    for (const i of [1n,1n<<62n]) {
+      const program=`task {buf b[256];buf out[4];
+        proc touch(){b[0]=b[0]+1;return 0;}
+        proc test(i){
+          let start=bit(i,15);let n=16;let key=bit(i,255);
+          var j=0;
+          while j<1 {
+            store32(out,i*4,${expr});
+            j=j+1;
+          }
+          return n+start+key;
+        }
+        proc main(){
+          if countbyte(b,0,16,0)!=16{return 1;}
+          return test(${i});
+        }
+      }`
+      const task=await build(program)
+      const api=new WebAssembly.Instance(task.module).exports
+      const before=new Uint8Array(api.memory.buffer).slice()
+      assert.throws(()=>api.run(0n,0n),WebAssembly.RuntimeError,expr)
+      // A trap discards stream output. Inspect the first private byte
+      // directly to distinguish a skipped operand from an evaluated one.
+      const after=new Uint8Array(api.memory.buffer)
+      assert.equal(after[80]-before[80],i===1n?1:0,expr)
+      checks++
+    }
+  }
+}
+
 try {
+  await maskedFields()
+  await storeOrder()
   await narrowStores()
   await movingFields()
   await variableExpressions()

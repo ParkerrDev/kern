@@ -372,6 +372,7 @@ t_buffer_word:
     call imm32
     jmp .Lword_access_done
 .Lword_store:
+    mov r15,[code_end]            # end of the complete byte offset
     call push_result
     want 44
     call t_expr

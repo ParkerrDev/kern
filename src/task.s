@@ -1030,6 +1030,7 @@ t_statement:
     mov r15,rax
     pop rdi
     mov rsi,r14
+    web task_binding
     call t_bind_write
     mov rdi,r13
     mov rsi,r12

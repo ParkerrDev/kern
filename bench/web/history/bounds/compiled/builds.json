@@ -1,0 +1,277 @@
+{
+  "baseline": "e8b6d51d473a9c201d92b08bfa04739d360fde61",
+  "versions": {
+    "clang": "clang version 23.1.5",
+    "clang++": "clang version 23.1.5",
+    "llvm-nm": "llvm-nm, compatible with GNU nm",
+    "wasm-ld": "LLD 23.1.5",
+    "wat2wasm": "1.0.42",
+    "wasm2wat": "1.0.42",
+    "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "asc": "Version 0.28.9",
+    "node": "v26.14.0",
+    "zig": "0.15.2",
+    "v8": "14.6.202.34-node.58"
+  },
+  "machine": "x86_64",
+  "sources": {
+    "scan_probes.py": {
+      "bytes": 7354,
+      "sha256": "c6f3e10af03a32c92b7a1a2a26b954e7b2692e26738cfecc5d7f0cc42dbac07b"
+    },
+    "scan_rows.kn": {
+      "bytes": 494,
+      "sha256": "96ee44cbab81079216d17e0e8bb1ca6ba3c41b7259043d34abd217fb0de9e179"
+    },
+    "scan_rows.js": {
+      "bytes": 3096,
+      "sha256": "113884b5a917579ff33b508aeafa402deab7d6b2c0de38f32d7e014fff1aef21"
+    },
+    "records.py": {
+      "bytes": 8300,
+      "sha256": "d161b8e22e7f47b6728237d591c2a5269ba238b30a9a8d173cecf42c31024846"
+    },
+    "bench.py": {
+      "bytes": 3339,
+      "sha256": "86bc6aa1ada272a48d1cbd264e785fb7d45ec60d19007fe7b83110ddf66ea042"
+    },
+    "scan_sums.py": {
+      "bytes": 2779,
+      "sha256": "1307970a3b155de057a5dc1d94be6daaee34d35afe01a30068a3f17ea9018eab"
+    },
+    "bench/web/count_matched.c": {
+      "bytes": 2690,
+      "sha256": "b467a801aba2a91b855be56aee0fb08b2dd85c79e3794aecea7b8feef195e52f"
+    },
+    "bench/web/count.zig": {
+      "bytes": 571,
+      "sha256": "759c2ecbd93c625986ece3849f2d2687bababcfb5ffbe576a69930c69d745b1a"
+    },
+    "bench/web/count.ts": {
+      "bytes": 485,
+      "sha256": "6fa06fbc54d8b28ee9348fb04fad161b2f58621e9761430a98afeaf4d551ab16"
+    },
+    "bench/rust/src/lib.rs": {
+      "bytes": 1844,
+      "sha256": "42ebf82a7d1cfe6bf59339978b292208e7d46e729bdac2b00968693227f95646"
+    },
+    "bench/web/scan_rows.c": {
+      "bytes": 475,
+      "sha256": "99e128baf33747d771e9725a78d0d7817f47a314b961558815db0b63af41af2c"
+    },
+    "bench/web/scan_rows.zig": {
+      "bytes": 366,
+      "sha256": "c15d2edc7f5dc6e8704684669e55e8915d72011ff6940f7dacbe7767ec51f9ae"
+    },
+    "bench/web/scan_rows.ts": {
+      "bytes": 323,
+      "sha256": "f8a198da864b4ffe7135d572c764ebdb296eb2e091661a60064453fcde6bfc20"
+    },
+    "bench/web/scan_rows.rs": {
+      "bytes": 687,
+      "sha256": "bc99808ba9e06a608fb47b5be44daca83fa245ac7ca2ad5a0b16cb0664ac21c0"
+    },
+    "bench/web/scan_build.py": {
+      "bytes": 5650,
+      "sha256": "a09af2f2274e1801cdc86d8c812993d7cbb03d4c37629eb9d757a0342a7df0bc"
+    },
+    "bench/web/records_native.py": {
+      "bytes": 2170,
+      "sha256": "8e63024d2d8ce3839f939f87b1056fb1e4480d64053233326baaef350a6005cc"
+    },
+    "bound_probes.py": {
+      "bytes": 3826,
+      "sha256": "9ee92afdfccc8bf06a98a0a026c42af2c3dd3e0cb2f2fba50c554264676b3839"
+    },
+    "bound_address.py": {
+      "bytes": 2549,
+      "sha256": "3538cfbd9df4fe949e52e47c1d024ee8a11cb849d1130b10510dea3850016131"
+    },
+    "bound_runs.py": {
+      "bytes": 3839,
+      "sha256": "3fbe61e7c9b047f75dec7c3324462b04958223887fcbeaed761fac37f47c6327"
+    }
+  },
+  "original": {
+    "Slop": {
+      "bytes": 1959,
+      "sha256": "aedb36db4a85cd0dabd84883585a6e41ee70cd7311edcc7e0d8efc46d330cc14"
+    },
+    "Rust": {
+      "bytes": 481,
+      "sha256": "7f6a1cab45fb9c8b70f573b4df123f9f1cce1c474f8a18a51c282cea098912e0"
+    },
+    "C": {
+      "bytes": 1102,
+      "sha256": "0e21eb0f6b64a69fb63d170900d8ba6b7d339f724624bca5c7343c27296a77ce"
+    },
+    "Prior": {
+      "bytes": 2028,
+      "sha256": "1087f17c26d34c8be0683810e65bd48cc597d6761cb8277fc3e5dae83b32753c"
+    },
+    "AssemblyScript": {
+      "bytes": 395,
+      "sha256": "fa1e5b5d3259a15cfbb1b1ad1ae181213afc922750d66c29d493169748557310"
+    },
+    "C++": {
+      "bytes": 1102,
+      "sha256": "0e21eb0f6b64a69fb63d170900d8ba6b7d339f724624bca5c7343c27296a77ce"
+    },
+    "Zig": {
+      "bytes": 630,
+      "sha256": "22e2ef5ce988b149a887910f27e0f1c7acd6aa0feba27c6b34278a35bf9995f9"
+    },
+    "Copy": {
+      "bytes": 1959,
+      "sha256": "aedb36db4a85cd0dabd84883585a6e41ee70cd7311edcc7e0d8efc46d330cc14"
+    }
+  },
+  "modules": {
+    "Slop": {
+      "driver": {
+        "bytes": 1551,
+        "sha256": "b8921b88f11e8539cb4cc7ad1a3da5942c36e1f03f715aeb832e79cf39a79e04"
+      },
+      "caller": 0
+    },
+    "Rust": {
+      "driver": {
+        "bytes": 492,
+        "sha256": "080de55a25d7f6adfc76799f058e232e6bcc33cbe6d7b7d714db1c1b589fa966"
+      },
+      "caller": 0
+    },
+    "C": {
+      "driver": {
+        "bytes": 1140,
+        "sha256": "4e64567ab191c3bc6d803d3dee1a48bf61558d133c073a1809eae652558372ae"
+      },
+      "caller": 1
+    },
+    "Prior": {
+      "driver": {
+        "bytes": 1620,
+        "sha256": "e5c6b759afb7be357f92fc7cbd1951649da3e38eea6b2674543530f34fd265e2"
+      },
+      "caller": 0
+    },
+    "AssemblyScript": {
+      "driver": {
+        "bytes": 421,
+        "sha256": "86c02e17a2e842c043aa25cdc0456e042c9478376d256d56480ad1109d75286a"
+      },
+      "caller": 2
+    },
+    "C++": {
+      "driver": {
+        "bytes": 1140,
+        "sha256": "4e64567ab191c3bc6d803d3dee1a48bf61558d133c073a1809eae652558372ae"
+      },
+      "caller": 1
+    },
+    "Zig": {
+      "driver": {
+        "bytes": 672,
+        "sha256": "16c71406dc689400ff0d158fe6e25713dd58b4eb0b5bb808450055d3c96cbc0b"
+      },
+      "caller": 0
+    },
+    "Copy": {
+      "driver": {
+        "bytes": 1551,
+        "sha256": "b8921b88f11e8539cb4cc7ad1a3da5942c36e1f03f715aeb832e79cf39a79e04"
+      },
+      "caller": 0
+    }
+  },
+  "native": {
+    "Slop": {
+      "driver": {
+        "bytes": 1551,
+        "sha256": "b8921b88f11e8539cb4cc7ad1a3da5942c36e1f03f715aeb832e79cf39a79e04"
+      },
+      "caller": 0,
+      "instruction_bytes": 1128,
+      "comparisons": 11,
+      "masks": 11,
+      "popcounts": 11
+    },
+    "Rust": {
+      "driver": {
+        "bytes": 492,
+        "sha256": "080de55a25d7f6adfc76799f058e232e6bcc33cbe6d7b7d714db1c1b589fa966"
+      },
+      "caller": 0,
+      "instruction_bytes": 1048,
+      "comparisons": 4,
+      "masks": 0,
+      "popcounts": 0
+    },
+    "C": {
+      "driver": {
+        "bytes": 1140,
+        "sha256": "4e64567ab191c3bc6d803d3dee1a48bf61558d133c073a1809eae652558372ae"
+      },
+      "caller": 1,
+      "instruction_bytes": 352,
+      "comparisons": 0,
+      "masks": 0,
+      "popcounts": 0
+    },
+    "Prior": {
+      "driver": {
+        "bytes": 1620,
+        "sha256": "e5c6b759afb7be357f92fc7cbd1951649da3e38eea6b2674543530f34fd265e2"
+      },
+      "caller": 0,
+      "instruction_bytes": 1236,
+      "comparisons": 11,
+      "masks": 11,
+      "popcounts": 11
+    },
+    "AssemblyScript": {
+      "driver": {
+        "bytes": 421,
+        "sha256": "86c02e17a2e842c043aa25cdc0456e042c9478376d256d56480ad1109d75286a"
+      },
+      "caller": 2,
+      "instruction_bytes": 760,
+      "comparisons": 4,
+      "masks": 4,
+      "popcounts": 4
+    },
+    "C++": {
+      "driver": {
+        "bytes": 1140,
+        "sha256": "4e64567ab191c3bc6d803d3dee1a48bf61558d133c073a1809eae652558372ae"
+      },
+      "caller": 1,
+      "instruction_bytes": 352,
+      "comparisons": 0,
+      "masks": 0,
+      "popcounts": 0
+    },
+    "Zig": {
+      "driver": {
+        "bytes": 672,
+        "sha256": "16c71406dc689400ff0d158fe6e25713dd58b4eb0b5bb808450055d3c96cbc0b"
+      },
+      "caller": 0,
+      "instruction_bytes": 1796,
+      "comparisons": 13,
+      "masks": 9,
+      "popcounts": 9
+    },
+    "Copy": {
+      "driver": {
+        "bytes": 1551,
+        "sha256": "b8921b88f11e8539cb4cc7ad1a3da5942c36e1f03f715aeb832e79cf39a79e04"
+      },
+      "caller": 0,
+      "instruction_bytes": 1128,
+      "comparisons": 11,
+      "masks": 11,
+      "popcounts": 11
+    }
+  }
+}

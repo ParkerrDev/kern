@@ -213,6 +213,12 @@ wasm_begin:
     mov rcx,[rbx+F_COUNT]
     mov [w_meta+rax+8],ecx
     mov [w_arity],rcx
+    push rdi
+    mov edi,offset ws_local_max
+    mov ecx,128
+    mov rax,-1
+    rep stosq
+    pop rdi
     mov qword ptr [w_temps],0
     mov qword ptr [w_active],1
     ret

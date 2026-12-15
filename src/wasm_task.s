@@ -1,3 +1,11 @@
+.bss
+.balign 8
+ws_scaled_start: .quad 0
+ws_scaled_end: .quad 0
+ws_stride: .quad 0
+ws_scaled_local: .quad 0
+ws_store_end: .quad 0
+.text
 # Task arithmetic is checked at execution. The parser has already
 # established equal operand types. Temporaries 0..2 have no user names.
 w_task_positive:
@@ -66,7 +74,28 @@ w_task_binary:
     mov r9,[w_literal_value]
     cmp r8,8
     je .Lws_scale
-    # For a fixed addend, checking the result against the original
+    # Immediately after a checked indexed store, its local is below
+    # the storage limit. Only the adjacent local.get, const 1 qualifies.
+    cmp r8,6
+    jne 1f
+    cmp r9,1
+    jne 1f
+    mov rcx,[w_pair]
+    test rcx,rcx
+    jz 1f
+    cmp rcx,[ws_store_end]
+    jne 1f
+    lea rdx,[rcx+2]
+    cmp r15,rdx
+    jne 1f
+    cmp byte ptr [rcx],0x20
+    jne 1f
+    movzx eax,byte ptr [rcx+1]
+    cmp rax,[ws_scaled_local]
+    jne 1f
+    wb 0x7c
+    ret
+1:  # For a fixed addend, checking the result against the original
     # word detects overflow. Reverse the comparison for subtraction
     # and for negative signed addends.
     mov rdi,r15
@@ -145,7 +174,25 @@ w_task_binary:
     mov rax,r9
     call w_const
     wb 0x7e
-    ret
+    # Retain the ordinary checked multiply unless a complete word
+    # offset ends here. Require a single local read and a positive
+    # signed stride representable as an i32.
+    test r12,r12
+    jnz 2f
+    cmp r9,0x7fffffff
+    ja 2f
+    mov rcx,[w_pair]
+    add rcx,2
+    cmp rcx,r15
+    jne 2f
+    cmp byte ptr [r15-2],0x20
+    jne 2f
+    movzx eax,byte ptr [r15-1]
+    mov [ws_scaled_local],rax
+    mov [ws_stride],r9
+    mov [ws_scaled_start],r15
+    mov [ws_scaled_end],rdi
+2:  ret
 .Lws_general:
     # A nonnegative addend can only overflow above INT64_MAX. Compare
     # the wrapped sum with the other operand. Both operands are already
@@ -453,10 +500,86 @@ w_task_field_write:
     mov r11,r12
     xor eax,eax
     jmp .Lws_access
+# For offset i*k and R valid starting positions, the exact test is
+# unsigned i < ceil(R/k). A passing product fits the 512 MiB memory
+# budget. The test consumes i, and the address re-reads the same local.
+ws_scaled_check:
+    mov rcx,[ws_stride]
+    lea rax,[rcx+r13-1]
+    xor edx,edx
+    div rcx
+    call w_const
+    wb 0x5a
+    ws_trap
+    ret
+ws_scaled_address:
+    wb 0x20
+    mov rax,[ws_scaled_local]
+    call w_byte
+    wb 0xa7,0x41
+    mov rax,[ws_stride]
+    call w_signed
+    wb 0x6c
+    mov r10,[rbx+F_CODE]
+    mov r11d,4
+    cmp r12,T_LOAD32
+    jae 1f
+    mov r11d,6
+1:  ret
+
 w_task_word_load:
-    xor esi,esi
+    cmp rdi,[ws_scaled_end]
+    jne 1f
+    # Rewinding lets a later expression end at the old cursor.
+    # Consume the candidate before shortening the checked offset.
+    mov qword ptr [ws_scaled_end],0
+    mov rdi,[ws_scaled_start]
+    call ws_scaled_check
+    call ws_scaled_address
+    mov al,[ws_loads+r11]
+    jmp .Lws_offset
+1:  xor esi,esi
     jmp .Lws_word
 w_task_word_store:
+    cmp r15,[ws_scaled_end]
+    jne .Lws_plain_store
+    # The bounds test may precede only an effect-free RHS. Require
+    # an entire local or literal, or a complete read-only count whose
+    # three arguments were local reads. Preserve all other fault order.
+    cmp r15,[w_atom_start]
+    jne 1f
+    cmp rdi,[w_atom_end]
+    je .Lws_scaled_store
+1:  cmp r14,T_WASM_U32
+    jne .Lws_plain_store
+    cmp rdi,[ws_simple_count]
+    jne .Lws_plain_store
+.Lws_scaled_store:
+    # Replace just the signed multiplication sequence. The linker
+    # omits its unused tail so helper and return sites never move.
+    cmp qword ptr [ws_range_size],WS_RANGE_LIMIT
+    jae .Lws_plain_store
+    push rdi
+    mov rdi,[ws_scaled_start]
+    call ws_scaled_check
+    mov rdx,rdi
+    mov rdi,r15
+    cmp rdx,rdi
+    jae large
+    mov ecx,4                     # unconditional, established here
+    mov rax,-1
+    call ws_queue_range
+    pop rdi
+    wt 0x21,1
+    call ws_scaled_address
+    mov esi,1
+    cmp r14,T_WASM_U32
+    jne 1f
+    inc esi
+1:  call .Lws_store
+    mov [ws_store_end],rdi
+    ret
+.Lws_plain_store:
     mov esi,1
     # load32 zero extends. A checked count cannot exceed its buffer
     # (at most 512 MiB). Retain the target check for both shapes.

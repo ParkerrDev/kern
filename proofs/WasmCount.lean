@@ -286,4 +286,47 @@ theorem packedSource (n width lane : Nat) (lo : width ≤ n) (hi : n < 2 * width
   dsimp only [packedLane]
   split <;> split <;> omega
 
+/- A local masked with a literal never exceeds that mask in unsigned
+   order. The short branch separately checks length against capacity. -/
+theorem maskedStart (x mask : BitVec 64) (capacity n : Nat)
+    (fits : mask.toNat ≤ capacity - 127) (small : n < 128) (valid : n ≤ capacity) :
+    (x &&& mask).toNat + n ≤ capacity := by
+  have bound : x &&& mask ≤ mask := by bv_decide
+  have : (x &&& mask).toNat ≤ mask.toNat := bound
+  omega
+
+theorem maskedKey (x mask : BitVec 64) (fits : mask.toNat ≤ 255) :
+    (x &&& mask).toNat ≤ 255 := by
+  have bound : x &&& mask ≤ mask := by bv_decide
+  exact Nat.le_trans bound fits
+
+/- R is the number of valid starting offsets for a whole word.
+   Checking the unscaled index rejects all invalid products even when
+   capacity is smaller than the access width. -/
+def scaledLimit (capacity width stride : Nat) :=
+  ((capacity - (width - 1)) + stride - 1) / stride
+
+theorem scaledRange (i capacity width stride : Nat) (w : 0 < width) (k : 0 < stride) :
+    i < scaledLimit capacity width stride ↔ i * stride + width ≤ capacity := by
+  unfold scaledLimit
+  rw [← Nat.succ_le_iff, Nat.le_div_iff_mul_le k, Nat.succ_mul]
+  omega
+
+/- A passing index has no sign bit, its increment fits i64, and
+   wrapping the operands and multiplying in i32 preserves the offset. -/
+theorem scaledWord (i : BitVec 64) (capacity width stride : Nat)
+    (cap : capacity ≤ 2^29) (w : 0 < width) (k : 0 < stride)
+    (fits : i.toNat < scaledLimit capacity width stride) :
+    i.toInt = i.toNat ∧ i.toInt + 1 < 2^63 ∧
+    (i.setWidth 32 * BitVec.ofNat 32 stride).toNat = i.toNat * stride := by
+  have exactRange := (scaledRange _ _ _ _ w k).mp fits
+  have bound : i.toNat ≤ i.toNat * stride := by
+    simpa using Nat.mul_le_mul_left i.toNat k
+  have sign : i.toInt = i.toNat := by
+    rw [BitVec.toInt_eq_toNat_cond]
+    split <;> omega
+  refine ⟨sign, by omega, ?_⟩
+  rw [BitVec.toNat_mul, BitVec.toNat_setWidth, BitVec.toNat_ofNat,
+      ← Nat.mul_mod, Nat.mod_eq_of_lt (by omega : i.toNat * stride < 2^32)]
+
 end WasmCount
