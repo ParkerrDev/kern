@@ -101,10 +101,13 @@
     close.onclick = () => dialog.close();
     dialog.onclick = e => { if (e.target === dialog) dialog.close() };
     dialog.onclose = () => { video.pause(); dialog.remove(); watch.focus() };
-    video.src = new URL("film.mp4?v=46d16552f717", watch.href).href;
+    video.src = new URL("film.mp4?v=d45ea7790fd2", watch.href).href;
     video.playsInline = video.controls = true;
-    video.setAttribute("aria-label", "How SlopLang finds a bug that passed every test. One minute with music and on-screen text.");
-    dialog.append(video, close);
+    video.setAttribute("aria-label", "SlopLang in 2 minutes and 15 seconds. Benchmarks, code changes and wing design. Music and on-screen text.");
+    const chapters = document.createElement("a");
+    chapters.href = watch.href;
+    chapters.textContent = "Chapters and data";
+    dialog.append(video, close, chapters);
     document.body.append(dialog);
     dialog.showModal();
     video.play().catch(() => {});

@@ -4,11 +4,15 @@
 }
 .build-label span { color: var(--soft); font-weight: 500 }
 .build-label:hover span { text-decoration: underline; text-underline-offset: 3px }
+.film a {
+  display: flex; align-items: center; position: absolute; top: -46px; left: 0;
+  height: 44px; text-decoration: underline; text-underline-offset: 3px;
+}
 #sprint:not([hidden]) {
   border-top: 1px solid var(--line); display: grid; gap: 6%; grid-template-columns: 34fr 60fr;
   padding-block: clamp(52px, 7vw, 102px); align-items: center;
 }
-#sprint h2 { margin: 0 0 22px; letter-spacing: -.07em; font-style: italic; font-weight: 890 }
+#sprint h2 { margin: 0 0 22px; letter-spacing: -.045em; font-weight: 690 }
 .sprint-copy p { margin: 0 0 16px; color: var(--soft); font-size: 17px }
 .sprint-copy a { color: var(--accent); font-weight: 660 }
 .sprint-copy .i { width: 13px; height: 13px; margin-left: 3px }
@@ -60,4 +64,7 @@
   .sprint-track { grid-row: 2; grid-column: 1 / -1; height: 53px; margin: 0 28px }
   .sprint-track span { width: 74px }
   .sprint-blood .sprint-track span { width: 34px; bottom: 11px }
+}
+@media (max-height: 670px) {
+  .film { width: min(94vw, calc(133.333dvh - 132px)) }
 }

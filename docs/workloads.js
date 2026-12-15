@@ -115,7 +115,7 @@ const workloadGroups = (() => {
     peer.add(new Option(labels[name] || name, name));
   }
   const requested = languages.peerName(query);
-  peer.value = names.has(requested) ? requested : "Blood";
+  peer.value = names.has(requested) ? requested : "Rust";
 
   function choose(name) {
     peer.value = name;
@@ -123,7 +123,7 @@ const workloadGroups = (() => {
   }
 
   const shortcuts = $("peer-shortcuts");
-  for (const name of ["Blood", "Zero", "Rust", "Bend", "Lean"]) {
+  for (const name of ["Rust", "Zero", "Lean", "Bend", "Blood"]) {
     if (!names.has(name)) continue;
     const button = document.createElement("button");
     button.value = name;

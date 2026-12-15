@@ -35,3 +35,35 @@ From the repository root after building SlopLang, run the following command with
 The homepage executes the two saved candidates in WebAssembly. [The motion function](scatter.kn) takes their result and returns displacement. A negative answer starts the explosion. The second answer leaves the ceramic intact. The browser plays the corresponding frames. The search and proof ran ahead of time.
 
 [The shape](pig.kn) is a signed field. A sample inside the pig returns a negative number. Sampling the WebAssembly function on a 211 × 211 × 211 grid gave the surface for the body, legs, ears, snout and slot. Marching cubes extracted the mesh. The film adds the jewelry, eyes, tail, ceramic pieces, coins and splash in a separate 3D scene rendered with Blender Cycles. The proof applies to the specified function.
+
+## Reproduce the wing search
+
+The [film](https://slop-lang.org/bank/#t=112) uses a 12 m span and 18 m² area. The [input](wing-search.pig) fixes the root weight and varies six other chord weights. The search keeps the area constant while changing the taper. Run this from a built checkout with a fresh output directory.
+
+```sh
+make kern kern-cross
+./slop synth shape docs/bank/wing-search.pig --seed 17 --budget 512 --brief \
+  --confirm evaluation/geometry/verify_wing.py -o /tmp/slop-wing
+cmp /tmp/slop-wing/winner.obj docs/bank/wing.obj
+python3 evaluation/geometry/verify_wing.py docs/bank/rectangle.obj
+python3 evaluation/geometry/verify_wing.py docs/bank/wing.obj
+```
+
+The [trace](wing-run.pig) records 512 proposals and 474 distinct shapes. The [winning weights](wing.pig) produced [this mesh](wing.obj). The animated line follows the search score. The last two numbers use a separate full-span calculation on the exported meshes. Its three outputs are acceptance, induced drag coefficient times a billion, and area in square millimeters.
+
+At a lift coefficient of 0.6, the [rectangle](rectangle.obj) scored 15,292,405 and the winning wing scored 14,330,701. That gives a 6.29% reduction in modeled induced drag for this search. The [model](../../synthesis/geometry.md) omits other sources of drag. This was a simulation.
+
+## Check the benchmark inputs
+
+The film uses the [recorded results at the time of editing](https://github.com/ParkerrDev/slop-lang/tree/c52dbd725488abeed0644326c9c4d7228fe3299f/docs). Some tables use the earlier names Kern for SlopLang and Zero for ZeroLang. Compare the [distance program](pairdist.pig) with the [measurement method](../../evaluation/distance/README.md) and the [individual timings](../../bench/distance-field.json). Run the two examples from the repository root.
+
+```sh
+./slop check docs/bank/cart.pig
+./slop check docs/bank/pairdist.pig --io
+./slop build docs/bank/pairdist.pig --io -o build/pairdist
+./build/pairdist kitten sitting
+```
+
+The distance program prints 3. Its rules check the direction choice and pair slots. The benchmark separately checks the entire output against a reference implementation.
+
+The 20 programs timed on 88 words, the 24 entries measured in source tokens and the 11 programs in the language index are separate groups.

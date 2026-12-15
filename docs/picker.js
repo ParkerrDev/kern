@@ -172,7 +172,7 @@
     sync();
   }
 
-  for (const select of document.querySelectorAll("#benchmarks select")) enhance(select);
+  for (const select of document.querySelectorAll("#benchmarks .selectbox select")) enhance(select);
   function outside(event) {
     if (current && !current.root.contains(event.target)) close(false);
   }

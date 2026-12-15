@@ -7,12 +7,12 @@
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fff8ed">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141213">
   <title>SlopLang · The perfect programming language for AI agents</title>
-  <meta name="description" content="SlopLang is an experimental programming language for AI agents. Try a proof and compare SlopLang with Blood, ZeroLang, Rust, Bend and Lean.">
+  <meta name="description" content="SlopLang is an experimental programming language for AI agents. Compare 20 programs on word pairs, try a proof and explore the code behind a wing design.">
   <meta property="og:title" content="SlopLang">
   <meta property="og:description" content="A programming language for AI agents. Feed the pig −1.">
   <meta property="og:image" content="https://slop-lang.org/bank/share.png">
   <meta name="twitter:card" content="summary_large_image">
-  <script defer src="bank.js?v=538e06a58bb4"></script>
+  <script defer src="bank.js?v=52bd1c6294b7"></script>
   <link rel="icon" href="mark.svg?v=aa58a0476871">
   <link rel="stylesheet" href="site.css?v=70fc5317f9ad">
   <script defer src="data.js"></script>
@@ -21,14 +21,14 @@
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
   <script defer src="sprint.js?v=c1a2acc850bd"></script>
-  <link rel="stylesheet" href="sprint.css?v=7d97bae350f6">
+  <link rel="stylesheet" href="sprint.css?v=c384d2ff9e96">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=38293d6622a6"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
-  <script defer src="workloads.js?v=25f7144ec4b1"></script>
+  <script defer src="workloads.js?v=d6bb310fed11"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
-  <script defer src="picker.js?v=914eb6266f60"></script>
+  <script defer src="picker.js?v=a04380f55700"></script>
   <script defer src="search.js?v=5503f613272a"></script>
 </head>
 <body id="top">
@@ -147,96 +147,53 @@ Input     Expected
     </section>
 
     <div class="container benchmarks" id="benchmarks">
-      <section id="sprint" aria-labelledby="sprint-title" hidden>
-        <div class="sprint-copy">
-          <h2 id="sprint-title">The pig got faster.</h2>
-          <p id="sprint-summary"></p>
-          <p id="sprint-tally"></p>
-          <a href="https://github.com/ParkerrDev/slop-lang/blob/master/docs/blood-architecture.md">How we timed it <svg class="i" aria-hidden="true"><use href="#external"/></svg></a>
-        </div>
-        <div class="sprint-plot">
-          <div class="sprint-controls">
-            <select aria-label="Benchmark to replay" id="sprint-task">
-              <optgroup label="Latest search results">
-                <option value="joint-alternatives">Match three patterns</option>
-                <option value="joint-literal">Find literal text</option>
-                <option value="joint-matching">List matching files</option>
-                <option value="joint-lines">Count matching lines</option>
-                <option value="joint-files">List source files</option>
-                <option value="joint-compressed">Search compressed files</option>
-              </optgroup>
-              <optgroup label="Directories and disk usage">
-                <option value="joint-apparent">Add up file sizes</option>
-                <option value="joint-empty">Find empty files</option>
-                <option value="joint-default">List visible paths</option>
-                <option value="joint-paths">List all paths (-H -I)</option>
-                <option value="joint-unrestricted">List all paths (-u)</option>
-                <option value="joint-jpg">Find JPEG files</option>
-                <option value="joint-links">Find symbolic links</option>
-                <option value="joint-suffix">Find numbered Rust files</option>
-              </optgroup>
-              <optgroup label="Text and JSON">
-                <option value="joint-sum">Sum a column</option>
-                <option value="joint-first">Print the first field</option>
-                <option value="joint-count">Count by key</option>
-                <option value="joint-regex">Match 5xx responses</option>
-                <option value="joint-status404">Match 404 responses</option>
-                <option value="joint-name">Read names</option>
-                <option value="joint-sorted">Read names with -S</option>
-                <option value="joint-project">Filter and select fields</option>
-                <option value="joint-compact">Compact JSON</option>
-                <option value="joint-entries">Build an object</option>
-              </optgroup>
-              <optgroup label="60-round follow-up">
-                <option value="focus-jpg">Find JPEG files</option>
-                <option value="focus-links">Find symbolic links</option>
-                <option value="focus-suffix">Find numbered Rust files</option>
-              </optgroup>
-              <optgroup label="Field operations vs bawk">
-                <option value="fields-sum">57 MiB · Sum column 3</option>
-                <option value="fields-first">57 MiB · Print column 1</option>
-                <option value="fields-count">57 MiB · Count by key</option>
-                <option value="fields-mask">57 MiB · Match 5xx status codes</option>
-                <option value="fields-literal">57 MiB · Select 404 responses</option>
-                <option value="fields-project">57 MiB · Print columns 5, 1, 3</option>
-                <option value="fields-replace">57 MiB · Replace api with web</option>
-                <option value="fields-errors">220 MiB · Select WARN records</option>
-                <option value="fields-times">220 MiB · Sum column 6</option>
-                <option value="fields-large">1.13 GB · Sum column 6</option>
-              </optgroup>
-              <optgroup label="Earlier search study">
-                <option value="alternatives">Match three patterns</option>
-                <option value="literal">Find literal text</option>
-                <option value="matching">List matching files</option>
-                <option value="lines">Count matching lines</option>
-                <option value="files">List source files</option>
-                <option value="compressed">Search compressed files</option>
-              </optgroup>
-              <optgroup label="Earlier directory studies">
-                <option value="apparent">Add up file sizes</option>
-                <option value="empty">Find empty files</option>
-                <option value="default">List visible paths</option>
-                <option value="paths">List all paths (-H -I)</option>
-                <option value="unrestricted">List all paths (-u)</option>
-                <option value="jpg">Find JPEG files</option>
-                <option value="links">Find symbolic links</option>
-                <option value="suffix">Find numbered Rust files</option>
-              </optgroup>
-              <optgroup label="Original comparison">
-                <option value="original">Find matching files</option>
+      <section class="split" id="distance" aria-labelledby="distance-title">
+        <div>
+          <div class="label">Word pairs</div>
+          <h2 id="distance-title">Levenshtein distance.</h2>
+          <p>How many edits turn one word into another? Each program answers that question for every pair in the same list.</p>
+          <div class="switch" role="group" aria-label="Word list">
+            <button data-size="large" aria-pressed="true">88 words</button>
+            <button data-size="small" aria-pressed="false">72 words</button>
+          </div>
+          <div id="race-result" role="status"></div>
+          <p id="race-method"></p>
+          <details id="race-options">
+            <summary>More measurements</summary>
+            <label for="race-source">Study</label>
+            <select id="race-source">
+              <option value="field">Full field</option>
+              <option value="oriented">Pair direction</option>
+              <optgroup label="Earlier runs">
+                <option value="scan">Argument scanning</option>
+                <option value="stream">Loop checks</option>
+                <option value="vector">SIMD</option>
+                <option value="optimized">Optimization</option>
+                <option value="rotation">Loop rotation</option>
+                <option value="calls">Function calls</option>
+                <option value="registers">Register reuse</option>
+                <option value="focus">Output buffering</option>
+                <option value="words">64-bit blocks</option>
+                <option value="paired">Loop registers</option>
+                <option value="original">Original field</option>
               </optgroup>
             </select>
-            <button type="button" id="sprint-replay"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 6M4 4v7h7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/></svg>Replay</button>
-          </div>
-          <ol id="sprint-times" aria-label="Median elapsed times"></ol>
-          <p class="sprint-note" id="sprint-note"></p>
+            <label for="race-metric">Measure</label>
+            <select id="race-metric"></select>
+          </details>
+          <p class="caption"><a href="levenshtein-field.csv" id="race-csv" download>Results (CSV)</a> · <a href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/distance/README.md">Programs and method</a></p>
+        </div>
+        <div class="race-board">
+          <strong id="race-heading">Elapsed time</strong>
+          <ol id="lanes" aria-labelledby="race-heading"></ol>
+          <p class="caption" id="race-note"></p>
         </div>
       </section>
 
       <section id="compare" aria-labelledby="compare-title" hidden>
         <div class="compare-intro">
           <h2 id="compare-title">How does SlopLang compare?</h2>
-          <p>Compare command-line tools with Blood, program size and build time with ZeroLang and Rust, and proof checking with Bend and Lean.</p>
+          <p>Choose a language to compare the tasks both programs completed. See build times, memory use, source length and proof checks where available.</p>
         </div>
         <div id="peer-shortcuts" role="group" aria-label="Featured comparisons"></div>
         <div class="matchup">
@@ -555,46 +512,89 @@ Input     Expected
           <p class="caption" id="frontier-note"></p>
         </section>
       </div>
-      <section class="split" id="distance" aria-labelledby="distance-title">
-        <div>
-          <div class="label">Word pairs</div>
-          <h2 id="distance-title">Levenshtein distance.</h2>
-          <p>How many edits turn one word into another? Each program answers that question for every pair in the same list.</p>
-          <div class="switch" role="group" aria-label="Word list">
-            <button data-size="large" aria-pressed="true">88 words</button>
-            <button data-size="small" aria-pressed="false">72 words</button>
-          </div>
-          <div id="race-result" role="status"></div>
-          <p id="race-method"></p>
-          <details id="race-options">
-            <summary>More measurements</summary>
-            <label for="race-source">Study</label>
-            <select id="race-source">
-              <option value="field">Full field</option>
-              <option value="oriented">Pair direction</option>
-              <optgroup label="Earlier runs">
-                <option value="scan">Argument scanning</option>
-                <option value="stream">Loop checks</option>
-                <option value="vector">SIMD</option>
-                <option value="optimized">Optimization</option>
-                <option value="rotation">Loop rotation</option>
-                <option value="calls">Function calls</option>
-                <option value="registers">Register reuse</option>
-                <option value="focus">Output buffering</option>
-                <option value="words">64-bit blocks</option>
-                <option value="paired">Loop registers</option>
-                <option value="original">Original field</option>
+      <section id="sprint" aria-labelledby="sprint-title" hidden>
+        <div class="sprint-copy">
+          <h2 id="sprint-title">File and data tools.</h2>
+          <p id="sprint-summary"></p>
+          <p id="sprint-tally"></p>
+          <a href="https://github.com/ParkerrDev/slop-lang/blob/master/docs/blood-architecture.md">How we timed it <svg class="i" aria-hidden="true"><use href="#external"/></svg></a>
+        </div>
+        <div class="sprint-plot">
+          <div class="sprint-controls">
+            <select aria-label="Benchmark to replay" id="sprint-task">
+              <optgroup label="Latest search results">
+                <option value="joint-alternatives">Match three patterns</option>
+                <option value="joint-literal">Find literal text</option>
+                <option value="joint-matching">List matching files</option>
+                <option value="joint-lines">Count matching lines</option>
+                <option value="joint-files">List source files</option>
+                <option value="joint-compressed">Search compressed files</option>
+              </optgroup>
+              <optgroup label="Directories and disk usage">
+                <option value="joint-apparent">Add up file sizes</option>
+                <option value="joint-empty">Find empty files</option>
+                <option value="joint-default">List visible paths</option>
+                <option value="joint-paths">List all paths (-H -I)</option>
+                <option value="joint-unrestricted">List all paths (-u)</option>
+                <option value="joint-jpg">Find JPEG files</option>
+                <option value="joint-links">Find symbolic links</option>
+                <option value="joint-suffix">Find numbered Rust files</option>
+              </optgroup>
+              <optgroup label="Text and JSON">
+                <option value="joint-sum">Sum a column</option>
+                <option value="joint-first">Print the first field</option>
+                <option value="joint-count">Count by key</option>
+                <option value="joint-regex">Match 5xx responses</option>
+                <option value="joint-status404">Match 404 responses</option>
+                <option value="joint-name">Read names</option>
+                <option value="joint-sorted">Read names with -S</option>
+                <option value="joint-project">Filter and select fields</option>
+                <option value="joint-compact">Compact JSON</option>
+                <option value="joint-entries">Build an object</option>
+              </optgroup>
+              <optgroup label="60-round follow-up">
+                <option value="focus-jpg">Find JPEG files</option>
+                <option value="focus-links">Find symbolic links</option>
+                <option value="focus-suffix">Find numbered Rust files</option>
+              </optgroup>
+              <optgroup label="Field operations vs bawk">
+                <option value="fields-sum">57 MiB · Sum column 3</option>
+                <option value="fields-first">57 MiB · Print column 1</option>
+                <option value="fields-count">57 MiB · Count by key</option>
+                <option value="fields-mask">57 MiB · Match 5xx status codes</option>
+                <option value="fields-literal">57 MiB · Select 404 responses</option>
+                <option value="fields-project">57 MiB · Print columns 5, 1, 3</option>
+                <option value="fields-replace">57 MiB · Replace api with web</option>
+                <option value="fields-errors">220 MiB · Select WARN records</option>
+                <option value="fields-times">220 MiB · Sum column 6</option>
+                <option value="fields-large">1.13 GB · Sum column 6</option>
+              </optgroup>
+              <optgroup label="Earlier search study">
+                <option value="alternatives">Match three patterns</option>
+                <option value="literal">Find literal text</option>
+                <option value="matching">List matching files</option>
+                <option value="lines">Count matching lines</option>
+                <option value="files">List source files</option>
+                <option value="compressed">Search compressed files</option>
+              </optgroup>
+              <optgroup label="Earlier directory studies">
+                <option value="apparent">Add up file sizes</option>
+                <option value="empty">Find empty files</option>
+                <option value="default">List visible paths</option>
+                <option value="paths">List all paths (-H -I)</option>
+                <option value="unrestricted">List all paths (-u)</option>
+                <option value="jpg">Find JPEG files</option>
+                <option value="links">Find symbolic links</option>
+                <option value="suffix">Find numbered Rust files</option>
+              </optgroup>
+              <optgroup label="Original comparison">
+                <option value="original">Find matching files</option>
               </optgroup>
             </select>
-            <label for="race-metric">Measure</label>
-            <select id="race-metric"></select>
-          </details>
-          <p class="caption"><a href="levenshtein-field.csv" id="race-csv" download>Results (CSV)</a> · <a href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/distance/README.md">Programs and method</a></p>
-        </div>
-        <div class="race-board">
-          <strong id="race-heading">Elapsed time</strong>
-          <ol id="lanes" aria-labelledby="race-heading"></ol>
-          <p class="caption" id="race-note"></p>
+            <button type="button" id="sprint-replay"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 6M4 4v7h7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/></svg>Replay</button>
+          </div>
+          <ol id="sprint-times" aria-label="Median elapsed times"></ol>
+          <p class="sprint-note" id="sprint-note"></p>
         </div>
       </section>
 
