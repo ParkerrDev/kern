@@ -256,4 +256,34 @@ try {
 
 With a local session, `session.consume(bytes)` returns `null` only for success without output. All errors and nonempty output return the same result as `session.push(bytes)`. Always check `session.finish()` for a final result. Both versions of `pipe` handle this automatically.
 
+### Count fields in tab-separated rows
+
+`columns.kn` emits one unsigned 64-bit little-endian word per row. It counts every tab, including consecutive and trailing tabs, and adds one. LF ends a row. An empty line has one field. Empty input has no rows. A final row without LF appears at the end of the stream. The task treats quotes as ordinary bytes.
+
+```js
+import { loadSlopChunks } from './slop.mjs'
+
+const task = await loadSlopChunks({
+  scalar: './columns-chunks.wasm',
+  simd: './columns-chunks-vector.wasm',
+})
+const rows = new WritableStream({
+  write(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
+    for (let i = 0; i < view.byteLength; i += 8) {
+      console.log(view.getBigUint64(i, true))
+    }
+  },
+})
+const input = new Blob(['city\tstate\nOakland\tCA\nSeattle'])
+const chunkSize = 65536
+const result = await task.pipe(input, rows, { chunkSize, outputLimit: 8 * chunkSize })
+if (result.status) throw Error('Column count failed')
+// Prints 2n, 2n, 1n
+```
+
+A chunk of only LF bytes produces one word per byte. Reserve eight times the chunk size for output. Partial rows can span many chunks. The task remembers the count and whether the row still needs a final word.
+
+Rebuild with `slop build columns.kn --target wasm32 --io --stream --chunks -o columns-chunks.wasm`. Add `--simd` and change the output name for the vector version.
+
 Read [the web guide](https://github.com/ParkerrDev/slop-lang/blob/master/docs/web.md) for the ABI, trust boundary and limits. From the Slop checkout, `python3 tools/web_sdk.py` rebuilds this archive. The SHA256SUMS file covers every other file in this directory.

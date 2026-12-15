@@ -143,6 +143,42 @@ assert.equal(numbers.bindI32('reset',0)(),0)
 const page = (await read('slop-rolling.html')).toString()
 assert.ok(page.includes((await read('rolling-i32.wasm')).toString('base64')))
 
+function checkColumns(task) {
+  const encode = text => new TextEncoder().encode(text)
+  function rows(parts, expected) {
+    const session = task.open({outputLimit: 8 * 65536})
+    const words = []
+    function accept(result) {
+      assert.equal(result.status, 0)
+      const bytes = result.output
+      assert.equal(bytes.length % 8, 0)
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
+      for (let i = 0; i < view.byteLength; i += 8) words.push(view.getBigUint64(i, true))
+    }
+    for (const part of parts) accept(session.push(encode(part)))
+    accept(session.finish())
+    assert.deepEqual(words, expected.map(BigInt))
+  }
+  rows([], [])
+  const text = '\tA\t\r\n\n水\tb\n\t'
+  for (let i = 1; i < text.length; i++) rows([text.slice(0, i), text.slice(i)], [3, 1, 2, 2])
+  rows(['\t'.repeat(65536), '\t'.repeat(65536), '\n'], [131073])
+  const widths = [0, 1, 15, 16, 127, 255, 256, 257, 512, 8064, 8065, 16129]
+  rows([widths.map(n => '\t'.repeat(n) + '\n').join('')], widths.map(n => n + 1))
+  const dense = task.open({outputLimit: 8 * 65536})
+  const result = dense.push(new Uint8Array(65536).fill(10))
+  assert.equal(result.status, 0)
+  assert.equal(result.output.length, 8 * 65536)
+  assert.ok(result.output.every((byte, i) => byte === (i % 8 === 0 ? 1 : 0)))
+  assert.equal(dense.finish().output.length, 0)
+  const short = task.open({outputLimit: 15})
+  assert.deepEqual(short.push(encode('a\nb\n')), {status: 2, fault: true, output: new Uint8Array()})
+  assert.throws(() => short.finish())
+  const final = task.open({outputLimit: 7})
+  assert.equal(final.consume(encode('a\tb')), null)
+  assert.deepEqual(final.finish(), {status: 2, fault: true, output: new Uint8Array()})
+}
+
 const data = new TextEncoder().encode('one\ntwo\n')
 for (const suffix of (supportsSlopSIMD() ? ['', '-vector'] : [''])) {
   const counter = await load('count' + suffix)
@@ -161,6 +197,7 @@ for (const suffix of (supportsSlopSIMD() ? ['', '-vector'] : [''])) {
   const utf8 = await load('utf8' + suffix)
   assert.equal(utf8.run(data, 16).status, 0)
   assert.equal(utf8.run(Uint8Array.of(0xff), 16).status, 1)
+  checkColumns(await loadSlopChunks(await read('columns-chunks' + suffix + '.wasm')))
   const lines = await loadSlopChunks(await read('linecount-chunks' + suffix + '.wasm'))
   const session = lines.open({outputLimit:8})
   assert.equal(session.consume(data.subarray(0,4)),null)

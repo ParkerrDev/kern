@@ -27,8 +27,13 @@ GROUPS = {"Below 128":SHORT,"128 to 255 only":("block","middle","midpoint"),
 
 
 def validate(root=HISTORY,rebuilt=False):
+    return validate_rows(root,rebuilt,runs,TRIALS)
+
+
+def validate_rows(root,rebuilt,comparison,trials):
+    probes = trials["probes"]
     samples,versions,variants = {},{},{}
-    for tag,study in TRIALS.items():
+    for tag,study in trials.items():
         data = samples[tag] = r.read(root/tag/"runs.json")
         r.check_run(data,versions,study.NAMES,probes.MODES,study.sources,probes.ROUNDS,True)
         modules = data["modules"]
@@ -40,22 +45,22 @@ def validate(root=HISTORY,rebuilt=False):
         if rebuilt and modules!=study.variants()[1]:
             raise ValueError("Changed probes")
     build = r.read(root/"compiled/builds.json")
-    runs.study().controls(build)
-    if build["modules"]["Prior"]!=variants["Prior"] or build["modules"]["Slop"]!=variants[runs.SELECTED]:
+    comparison.study().controls(build)
+    if build["modules"]["Prior"]!=variants["Prior"] or build["modules"]["Slop"]!=variants[comparison.SELECTED]:
         raise ValueError("Changed selection or baseline")
-    if rebuilt and build!=r.read(runs.HERE/"builds.json"):
+    if rebuilt and build!=r.read(comparison.HERE/"builds.json"):
         raise ValueError("Changed compiled driver or machine code")
     widths = [mode for modes in GROUPS.values() for mode in modes]
     new = {"edge",*runs.EXTRA}
-    if (sorted(widths)!=sorted(runs.MODES) or set(runs.MODES)-last.runs.MODES.keys()!=new
-            or any(runs.MODES[m]!=v for m,v in last.runs.MODES.items())):
+    if (sorted(widths)!=sorted(comparison.MODES) or set(comparison.MODES)-last.runs.MODES.keys()!=new
+            or any(comparison.MODES[m]!=v for m,v in last.runs.MODES.items())):
         raise ValueError("Missing or changed prior workloads")
-    if [next(iter(runs.MODES)),next(reversed(runs.MODES))]!=["block","double"]:
+    if [next(iter(comparison.MODES)),next(reversed(comparison.MODES))]!=["block","double"]:
         raise ValueError("Wrong first workload")
     for tag in TESTS:
         data = samples[tag] = r.read(root/tag/"runs.json")
-        r.check_run(data,versions,runs.NAMES,runs.MODES,runs.sources,runs.ROUNDS,False)
-        r.builds(tag,build,data,versions,probes.BASE,runs.NAMES)
+        r.check_run(data,versions,comparison.NAMES,comparison.MODES,comparison.sources,comparison.ROUNDS,False)
+        r.builds(tag,build,data,versions,probes.BASE,comparison.NAMES)
     for side in r.p.SIDES:
         for engine in r.p.ENGINES:
             if samples["compiled"]["engines"][side][engine]==samples["repeat"]["engines"][side][engine]:
@@ -64,21 +69,29 @@ def validate(root=HISTORY,rebuilt=False):
 
 
 def agreement(samples):
-    rows = []
     groups = {**GROUPS,"Previous workloads":last.runs.MODES,"Four new workloads":("edge",*runs.EXTRA),
               "All probed lengths":probes.MODES,
               "All other lengths":tuple(m for m in runs.MODES if m not in probes.MODES),"All":runs.MODES}
+    return group_agreement(samples,groups,probes.BASE)
+
+
+def group_agreement(samples,groups,baseline):
+    rows = []
     for title,modes in groups.items():
-        for peer,name in ((False,probes.BASE[:7]),(True,"Fastest peer")):
+        for peer,name in ((False,baseline[:7]),(True,"Fastest peer")):
             results = [stable(samples,e,m,peer) for e in r.p.ENGINES for m in modes]
             rows.append([title,name,*(results.count(k) for k in ("lead","loss","other"))])
     return r.table(["Fields","Reference","Slop faster","Slop slower","Other"],rows)
 
 
 def ratios(samples):
-    rows = []
     groups = {**GROUPS,"Previous workloads":last.runs.MODES,
               "Four new workloads":("edge",*runs.EXTRA),"All":runs.MODES}
+    return group_ratios(samples,groups)
+
+
+def group_ratios(samples,groups):
+    rows = []
     for title,modes in groups.items():
         row = [title,len(modes)*len(r.p.ENGINES)]
         for tag in TESTS:
@@ -106,12 +119,12 @@ def schedules(samples):
     return r.table(["Bytes","Engine","First normal","First reversed","Repeat normal","Repeat reversed"],rows)
 
 
-def probes_table(data):
+def probes_table(data,modes=probes.MODES):
     rows = []
     for name,spec in data["modules"].items():
         ratios = []
         outcomes = []
-        for mode in probes.MODES:
+        for mode in modes:
             for engine in r.p.ENGINES:
                 def med(label,sides=r.p.SIDES):
                     return median(r.timings(data,engine,mode,label,sides))
@@ -193,9 +206,9 @@ def render(root=HISTORY,rebuilt=False):
     return "\n\n".join(parts)
 
 
-def hashes(root):
+def hashes(root,trials=TRIALS):
     paths = ["compiled/builds.json","compiled/diagnostics.json",
-             *(tag+"/runs.json" for tag in sorted((*TESTS,*TRIALS,"warmup")))]
+             *(tag+"/runs.json" for tag in sorted((*TESTS,*trials,"warmup")))]
     return "".join(f"{sha256((root/path).read_bytes()).hexdigest()}  {path}\n" for path in paths)
 
 

@@ -67,6 +67,7 @@ def compile_examples(work):
     files["slop-rolling.html"] = template.replace("ROLLING_WASM", binary).encode()
     for name, source in (("count", (ROOT / "bench/web/count.kn").read_bytes()),
                          ("utf8", (ROOT / "examples/utf8.kn").read_bytes()),
+                         ("columns", (ROOT / "docs/web/columns.kn").read_bytes()),
                          ("linecount", (ROOT / "examples/linecount.kn").read_bytes()),
                          ("normalize", (ROOT / "examples/normalize.kn").read_bytes()),
                          ("paint", renderer()[0].encode()),
@@ -77,6 +78,7 @@ def compile_examples(work):
         modes = {
             "count": ("", "-vector"),
             "utf8": ("", "-vector", "-chunks", "-chunks-vector"),
+            "columns": ("-chunks", "-chunks-vector"),
             "linecount": ("-chunks", "-chunks-vector"),
             "normalize": ("-chunks", "-chunks-vector"),
         }.get(name, ("",))

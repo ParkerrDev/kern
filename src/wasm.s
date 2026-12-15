@@ -1167,6 +1167,16 @@ w_code:
     mov ebx,offset w_meta
 1:  w_open
     mov eax,[rbx+12]
+    cmp rbx,[ws_inline_count]
+    jne .Lw_regular_locals
+    # Append the helper's five parameters to the i64 locals, then
+    # declare the four groups checked in tools/wasm_ops.py.
+    wb 5
+    add eax,5
+    call w_unsigned
+    wb 0x7e,4,0x7f,5,0x7b,1,0x7f,1,0x7b
+    jmp 3f
+.Lw_regular_locals:
     cmp eax,-1                    # library bodies include their local groups
     je 3f
     test eax,eax

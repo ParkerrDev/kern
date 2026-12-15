@@ -10,7 +10,7 @@ Import the public API from `slop.mjs`. Keep all the SDK’s `.mjs` files in the 
 
 [Download the SDK](downloads/slop-web.zip) · [SHA-256](downloads/slop-web.sha256)
 
-Extract the archive and open `slop-web.html` to run the shader offline. The demo runs the same embedded module you can save from its download link. It loads the SIMD version when available and otherwise loads the scalar version. The SDK includes JavaScript and TypeScript bindings, original SlopLang sources, 23 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `slop-web.html` to run the shader offline. The demo runs the same embedded module you can save from its download link. It loads the SIMD version when available and otherwise loads the scalar version. The SDK includes JavaScript and TypeScript bindings, original SlopLang sources, 25 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/slop-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
@@ -620,6 +620,12 @@ if (last.output.length !== 8) throw Error('Missing count')
 console.log(new DataView(last.output.buffer, last.output.byteOffset, 8).getBigUint64(0, true)) // 2n
 ```
 
+### Count fields in a tab-separated file
+
+The SDK includes [columns.kn](web/columns.kn) in scalar and SIMD builds. It emits one little-endian 64-bit word per row, including an unterminated final row. Every tab starts a field and LF ends a row. Empty input has no rows. An empty line has one field. Quotes have no special meaning.
+
+A row can span many chunks. The task keeps the running count and a flag for unfinished input. A chunk made entirely of LF bytes needs eight output bytes per input byte. See the [SDK example](../tools/web_sdk.md#count-fields-in-tab-separated-rows) for a complete stream reader and build commands.
+
 ## Work with text and arrays
 
 Compile [the UTF-8 validator](../examples/utf8.kn) directly. It preserves incomplete code points between 64 KiB reads. The caller can test the exit status. The SDK discards the printed offset on failure, so tasks returning diagnostic bytes should encode the result in a successful reply.
@@ -666,7 +672,9 @@ Inside a loop, `countbyte(data,start,size,key)` with `--simd` can also inline a 
 
 For 2 through 15 bytes, Slop takes two equal reads from opposite ends and compares both in one vector. For a ten-byte field it reads bytes 0 through 7 and 2 through 9. It drops the six repeated comparison bits, so each byte contributes once. Both reads stay in the field. For 16 through 255 bytes, Slop counts [consecutive full vectors](../bench/web/vector-scans.md) from the original start. If any bytes remain, a final 16-byte load ends at the field boundary and a shift discards lanes already counted. See the [packed comparison](../bench/web/spans.md) for the size cost and slower cases.
 
-The [inline counter](../bench/web/inline-blocks.md) uses one unsigned 64-bit range test to select fields from 16 through 255 bytes. For example, a 175-byte field needs ten full loads and one final load covering the last 16 bytes. Slop discards the first lane of that final load. Fields of 256 bytes or more use the checked helper. When the buffer holds fewer than 256 bytes, or a directly initialized length such as `let size=bit(width,63);` limits every field to fewer than 256 bytes, Slop omits that call and any full vectors beyond the bound. A length that exceeds the buffer still traps. With the 63-byte mask, Slop needs at most three full vectors and a final load for the remainder.
+The [inline counter](../bench/web/inline-blocks.md) uses one unsigned 64-bit range test to select fields from 16 through 255 bytes. For example, a 175-byte field needs ten full loads and one final load covering the last 16 bytes. Slop discards the first lane of that final load. When the buffer holds fewer than 256 bytes, or a directly initialized length such as `let size=bit(width,63);` limits every field to fewer than 256 bytes, Slop omits the long path and any full vectors beyond the bound. A length that exceeds the buffer still traps. With the 63-byte mask, Slop needs at most three full vectors and a final load for the remainder.
+
+At 256 bytes and above, Slop can [put the checked bulk loop in the caller](../bench/web/reduction.md) when just one site in the module needs it. The caller must have at most 112 parameters and locals combined, including compiler temporaries. The loop needs 16 additional locals. It resets both running totals for each field. If several sites need the bulk loop or the caller has too many locals, they use a separate helper. A general count elsewhere in the module keeps the shared helper valid at all lengths.
 
 For `load32`, `load64`, `store32` and `store64`, a local index times a positive literal can use [one unsigned comparison](../bench/web/bounds.md) to check the product and the entire word. Slop checks the 64-bit index before forming the 32-bit address. Stores qualify when the value is a literal, a local read or a complete inline count with three local operands. Other stores preserve the original order of arithmetic checks, value evaluation and destination checks.
 

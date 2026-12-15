@@ -112,6 +112,44 @@ theorem finalFold (a b c d leading bytes : Nat)
       a + b + c + d + leading := by
   omega
 
+/- Two 64-bit reads give (a,b) and (c,d), low word first. The count
+   bound rules out a carry from a+c into b+d. The same size bound
+   keeps the second addition below 2^64 before i32.wrap_i64. -/
+theorem packedFold (a b c d leading bytes : Nat)
+    (count : a + b + c + d + leading ≤ bytes) (size : bytes ≤ 512 * 1024 * 1024) :
+    let packed := (a + b * 2^32 + (c + d * 2^32)) % 2^64
+    packed / 2^32 = b + d ∧
+    (((packed + packed / 2^32) % 2^64) % 2^32 + leading) % 2^32 =
+      a + b + c + d + leading := by
+  dsimp
+  have fit : a + b * 2^32 + (c + d * 2^32) < 2^64 := by omega
+  rw [Nat.mod_eq_of_lt fit]
+  have high : (a + b * 2^32 + (c + d * 2^32)) / 2^32 = b + d := by
+    apply Nat.div_eq_of_lt_le <;> omega
+  rw [high]
+  have folded : a + b * 2^32 + (c + d * 2^32) + (b + d) < 2^64 := by omega
+  rw [Nat.mod_eq_of_lt folded]
+  have low : (a + b * 2^32 + (c + d * 2^32) + (b + d)) % 2^32 = a + b + c + d := by
+    rw [Nat.mod_eq_sub_div_mul]
+    have h : (a + b * 2^32 + (c + d * 2^32) + (b + d)) / 2^32 = b + d := by
+      apply Nat.div_eq_of_lt_le <;> omega
+    rw [h]
+    omega
+  rw [low]
+  constructor
+  · rfl
+  · apply Nat.mod_eq_of_lt
+    omega
+
+/- The inline template appends five parameters, four i32 locals,
+   five vectors, one i32 and a final vector. Every relocated local
+   is fresh and keeps its single-byte unsigned LEB encoding. -/
+theorem inlineSlots (params locals i j : Nat) (space : params + locals ≤ 112)
+    (left : i < 16) (right : j < 16) :
+    params + locals ≤ params + locals + i ∧ params + locals + i < 128 ∧
+    params + locals + j < 128 ∧ (params + locals + i = params + locals + j ↔ i = j) := by
+  omega
+
 theorem totalFits (hits consumed added size : Nat)
     (prior : hits ≤ consumed) (current : added ≤ size)
     (capacity : consumed + size ≤ 512 * 1024 * 1024) :

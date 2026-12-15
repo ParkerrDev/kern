@@ -48,10 +48,11 @@ import scan_vector_report
 import placement_report
 import long_report
 import block_report
+import reduce_report
 from count_pair import PREVIOUS, previous_driver
 from count_control import CASES as SWAPS, SLOTS
 from files import LABELS, hashes as file_hashes
-from footprint import BASE, verify as verify_sdk
+from footprint import BASE, COLUMNS as COLUMN_MODULES, verify as verify_sdk
 from paired import BEFORE, TASKS
 from transport import ENGINES, hashes
 
@@ -839,7 +840,7 @@ def footprint():
     compact = normalize_report.read(normalize_report.HISTORY + "footprint.json")["current"]["modules"]
     last = normalize_report.read(f"history/{normalize_report.COMPACT}/footprint.json")["current"]["modules"]
     pair = normalize_report.read(f"history/{normalize_report.PAIR}/footprint.json")["current"]["modules"]
-    require_keys(current, compact.keys() | {"rolling.wasm", "rolling-i32.wasm",
+    require_keys(current, compact.keys() | COLUMN_MODULES | {"rolling.wasm", "rolling-i32.wasm",
                                             "colors-batch.wasm", "rolling-batch.wasm",
                                             "vectors.wasm", "vectors-batch.wasm", "vectors-batch-simd.wasm",
                                             "ripples-simd.wasm", "ripples-relaxed.wasm"})
@@ -914,6 +915,7 @@ def render(rebuilt):
     placement_report.published()
     long_report.published()
     block_report.published()
+    reduce_report.published()
     frame_buffer_report.published()
     kernels = read("samples.json")
     frames = read("frames.json")
@@ -1019,4 +1021,5 @@ if __name__ == "__main__":
           "1176 vector probe rounds, 2496 compiled vector rounds, "
           "784 placement probe rounds, 2496 compiled placement rounds, "
           "1344 long count probe rounds and 3744 compiled long count rounds, "
-          "1008 inline block probe rounds, 4576 compiled inline block rounds and 8 warmup processes")
+          "1008 inline block probe rounds, 4576 compiled inline block rounds and 8 warmup processes, "
+          "1008 reduction probe rounds, 4576 compiled reduction rounds and 8 reduction warmup processes")

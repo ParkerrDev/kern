@@ -14,6 +14,8 @@ ws_needed: .quad 0
 # requires at least 128 bytes. Any general call keeps the full helper.
 .equ WS_COUNT_LIMIT,256
 ws_general_count: .quad 0
+ws_single_count: .quad 0         # candidate procedure, zero after a second site
+ws_inline_count: .quad 0         # confirmed by the linker after all procedures
 # Linker-only variant of write for a direct chunk's final statement.
 .equ WS_TAIL_WRITE,TA_DROPBEFORE+1
 ws_writes: .quad 0
@@ -255,6 +257,13 @@ ws_variable_count:
     wt 0x20,0
     call ws_get_length
     call ws_get_key
+    xor eax,eax
+    bt qword ptr [ws_needed],19
+    jc 1f
+    mov rax,[w_count]
+    shl rax,4
+    add rax,offset w_meta
+1:  mov [ws_single_count],rax
     mov eax,19
     call .Lws_request                # unsigned length >= 256
     wb 0x05                       # outside [16,255] and below 256
@@ -534,6 +543,23 @@ ws_link:
     mov eax,[rbx]
     btr qword ptr [ws_needed],rax
     jnc .Lws_skip
+    # A single long counter can use the caller's local space without
+    # duplicating the loop. The highest new local must fit one byte.
+    cmp eax,19
+    jne .Lws_shared
+    cmp qword ptr [ws_general_count],0
+    jne .Lws_shared
+    mov rdx,[ws_single_count]
+    test rdx,rdx
+    jz .Lws_shared
+    mov ecx,[rdx+8]
+    add ecx,[rdx+12]
+    cmp ecx,128-16
+    ja .Lws_shared
+    mov [ws_inline_count],rdx
+    inc qword ptr [ws_vectors]
+    jmp .Lws_skip
+.Lws_shared:
     mov ecx,[w_count]
     mov [ws_indices+rax*4],ecx
     ws_begin [rbx+4],-1
@@ -780,6 +806,28 @@ ws_copy_checked:
     sub rcx,rsi
     jmp w_copy
 
+# Consume the same five arguments and reset the scalar and vector
+# totals each time around the caller's loop. Copy through w_copy before
+# patching only the one-byte local operands identified by WABT.
+ws_expand_count:
+    push rdi
+    mov esi,offset ws_long_init
+    mov ecx,ws_long_init_size
+    call w_copy
+    mov esi,offset ws_long_count+9    # skip the four local groups
+    mov ecx,ws_long_count_size-10     # and the function end
+    call w_copy
+    pop rdx
+    mov eax,[rbx+8]
+    add eax,[rbx+12]
+    mov esi,offset ws_long_slots
+1:  movzx ecx,word ptr [rsi]
+    add [rdx+rcx],al
+    add rsi,2
+    cmp rsi,offset ws_long_slots_end
+    jb 1b
+    ret
+
 # Copy [rsi,r8) into the published module, replacing each staged call
 # with opcode 0x10 and the shortest unsigned LEB for its function index.
 # Reuse a complete leaf rewrite when available. Other public bodies
@@ -823,6 +871,15 @@ ws_raw_body:
     pop rsi
     jmp .Lws_advance
 .Lws_call:
+    cmp rbx,[ws_inline_count]
+    jne .Lws_normal_call
+    cmp byte ptr [r9],19
+    jne .Lws_normal_call
+    push rsi
+    call ws_expand_count
+    pop rsi
+    jmp .Lws_advance
+.Lws_normal_call:
     mov al,0x10
     call w_byte
     movzx eax,byte ptr [r9]

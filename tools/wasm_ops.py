@@ -24,7 +24,7 @@ def bounds(base="a", start="i", length="n", *, separate=False):
     """
 
 
-def bulk_count():
+def bulk_count(*, words=False):
     # Subtract an all-ones comparison mask to count a match. Each pair
     # handles four vectors per iteration, at most 63 * 4 hits per lane.
     group = []
@@ -64,6 +64,20 @@ def bulk_count():
       local.get $left local.get $mask i32.sub local.tee $left
       i32.const 128 i32.ge_u br_if 0
     end
+    """ + fold_count(words)
+
+
+def fold_count(words):
+    if words:
+        # Each half holds two u32 counts. Even the full count fits in
+        # 32 bits, so the low pair sum cannot carry into the high pair.
+        # The base parameter is dead after computing the first address.
+        return """
+        local.get $total i64x2.extract_lane 0 local.get $total i64x2.extract_lane 1
+        i64.add local.tee $a local.get $a i64.const 32 i64.shr_u i64.add
+        i32.wrap_i64 local.get $hits i32.add local.set $hits
+        """
+    return """
     ;; Extract once per slice. Each partial sum fits under the input cap.
     local.get $total i32x4.extract_lane 0 local.get $total i32x4.extract_lane 1 i32.add
     local.get $total i32x4.extract_lane 2 local.get $total i32x4.extract_lane 3 i32.add
@@ -107,7 +121,7 @@ def long_count():
     local.get $v i64.const 255 i64.gt_u if unreachable end
     local.get $n i32.wrap_i64 local.set $left
     local.get $v i32.wrap_i64 i8x16.splat local.set $needle
-    {bulk_count()}
+    {bulk_count(words=True)}
     block loop
       local.get $left i32.const 16 i32.lt_u br_if 1
       {masked_group(16)}
@@ -841,15 +855,67 @@ def compile_body(path, params, text):
     raise ValueError("Missing code")
 
 
-def emit_body(lines, path, args, text, label, size):
-    raw = compile_body(path, args, text)
+def emit_body(lines, raw, label, size):
     lines.append(label+":")
     for i in range(0, len(raw), 20):
         lines.append("    .byte " + ",".join(map(str, raw[i:i+20])))
     lines.append(f".equ {size},.-{label}")
 
 
-def generate(path):
+def count_fragment(path, args, bias):
+    # WABT resolves the named locals twice, once at each end of the
+    # one-byte range. The five dummy constants stand for the real operands
+    # already on the caller's stack. No dummy instruction is published.
+    padding = " ".join(f"unused{i}" for i in range(bias))
+    entry = "i64.const 0 " * 5 + """
+    local.set $v local.set $n local.set $i local.set $acap local.set $a
+    i32.const 0 local.set $hits v128.const i64x2 0 0 local.set $total
+    """
+    guard = bounds(separate=True)
+    text = long_count().replace(guard, entry + guard, 1)
+    raw = compile_body(path, padding + " " + args, text)
+    # The publisher appends these same groups after five new i64 locals.
+    prefix = bytes([4, 4, 0x7f, 5, 0x7b, 1, 0x7f, 1, 0x7b]) + b"\x42\0" * 5
+    if not raw.startswith(prefix):
+        raise ValueError("Changed inline count locals or operands")
+    return raw[len(prefix):-1]
+
+
+def emit_count(lines, path, args, check):
+    raw = compile_body(path, args, long_count())
+    fragment = count_fragment(path, args, 0)
+    shifted = count_fragment(path, args, 112)
+    # Share the helper instructions. Omit its local groups and final end.
+    code = raw[9:-1]
+    if not fragment.endswith(code) or len(fragment) >= 65536:
+        raise ValueError("Changed inline count body")
+    offsets = []
+    for i, (a, b) in enumerate(zip(fragment, shifted, strict=True)):
+        if a == b:
+            continue
+        if not i or fragment[i-1] not in (0x20, 0x21, 0x22) or a > 15 or b != a + 112:
+            raise ValueError("Unexpected local relocation")
+        offsets.append(i)
+    if not offsets:
+        raise ValueError("Missing local relocations")
+    if check:
+        # Compare the relocation table with a fresh WABT assembly at
+        # every intermediate base, including the 63 to 64 transition.
+        for bias in range(1, 112):
+            relocated = bytearray(fragment)
+            for i in offsets:
+                relocated[i] += bias
+            if relocated != count_fragment(path, args, bias):
+                raise ValueError(f"Changed inline count at local base {bias}")
+    lines.extend(["ws_long_init:", "    .byte " + ",".join(map(str, fragment[:-len(code)])),
+                  ".equ ws_long_init_size,.-ws_long_init", "ws_long_slots:"])
+    for i in range(0, len(offsets), 16):
+        lines.append("    .short " + ",".join(map(str, offsets[i:i+16])))
+    lines.append("ws_long_slots_end:")
+    emit_body(lines, raw, "ws_long_count", "ws_long_count_size")
+
+
+def generate(path, *, check=False):
     lines = ["# Stream helper bodies. Rebuild with python3 tools/wasm_ops.py.", ".pushsection .rodata"]
     lines.append("ws_pack:")
     table = b"".join(shuffle_controls())
@@ -864,9 +930,10 @@ def generate(path):
             if not text:
                 continue
             prefix = "vec_" if key == "vec" else ""
-            emit_body(lines, path, args, text, f"ws_{key}_{index}", f"ws_{prefix}len_{index}")
+            raw = compile_body(path, args, text)
+            emit_body(lines, raw, f"ws_{key}_{index}", f"ws_{prefix}len_{index}")
         if index == 19:
-            emit_body(lines, path, args, long_count(), "ws_long_count", "ws_long_count_size")
+            emit_count(lines, path, args, check)
         vector = f"ws_vec_{index},ws_vec_len_{index}" if simd else "0,0"
         descriptors[index] = f"    .long {index},{len(args.split())},ws_op_{index},ws_len_{index},{vector}"
     lines.extend([".balign 4", "ws_library:", *descriptors.values(), "ws_library_end:", ".popsection"])
@@ -878,7 +945,7 @@ if __name__ == "__main__":
     cli.add_argument("--check", action="store_true")
     args = cli.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        data = generate(Path(tmp) / "ops.wat")
+        data = generate(Path(tmp) / "ops.wat", check=args.check)
     if args.check:
         if data != TARGET.read_text():
             raise SystemExit("Stream helpers differ. Review tools/wasm_ops.py and regenerate.")

@@ -90,6 +90,18 @@
         "instruction_bytes": 420,
         "no_inlining": 496
       },
+      "columns-chunks-vector.wasm": {
+        "sha256": "81a5bc74f529fe85617ccca69b7d2341eeaae8dc7319cd7397298ee9c0119114",
+        "functions": 6,
+        "instruction_bytes": 6728,
+        "no_inlining": 5180
+      },
+      "columns-chunks.wasm": {
+        "sha256": "68c0db5dc27e623843698ce87bf56d9dac6b0bb509b996a413db58815c8af540",
+        "functions": 7,
+        "instruction_bytes": 5792,
+        "no_inlining": 3364
+      },
       "count-vector.wasm": {
         "sha256": "ed25433bd58a1d54da4cfd8e0be1b0ef4c3b029fa9c5688fe425c6d5dc6f1c44",
         "functions": 5,

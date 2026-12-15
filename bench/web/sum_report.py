@@ -14,6 +14,7 @@ CASES = {**r.CASES, "one":"16", "two":"32", "six":"96"}
 
 
 def previous_sdk(current):
+    from footprint import COLUMNS
     # The field study timed two older SIMD binaries. Match its evidence
     # before using the new modules for distribution size measurements.
     archive = HISTORY.parent / probes.BASE[:7]
@@ -22,7 +23,7 @@ def previous_sdk(current):
     previous = package["modules"]
     if package["sha256"] != "88e6e85f837106a213a32be1fff89a89ffc017a0a97cc06f18fa400110165a33":
         raise ValueError("Changed archived SDK")
-    if previous.keys() != current.keys() or native.keys() != previous.keys():
+    if previous.keys() | COLUMNS != current.keys() or native.keys() != previous.keys():
         raise ValueError("Changed SDK file set")
     counters = {"count.wasm","count-vector.wasm","linecount-chunks.wasm","linecount-chunks-vector.wasm"}
     for name, old in previous.items():

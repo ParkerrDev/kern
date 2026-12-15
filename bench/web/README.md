@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+The [single-site counter](reduction.md) puts the checked bulk loop into its only caller. Across 24 cases at 256 bytes and above, the geometric mean time fell 9.0% and 8.3% against 1bcd636. Seven shorter cases regressed consistently. Against the fastest peer, [both runs](history/reduction) support 65 leads and four losses across 88 cases. The other 19 were tied or uncertain.
+
 The [inline count study](inline-blocks.md) extends the checked loop to 255 bytes. On Node at 128 bytes Slop took 27.5% and 26.3% less time than bac82b8. At 256 bytes it took 27.8% and 30.2% longer. The previous 72 cases were slightly slower in aggregate. With four additional workloads, [both runs](history/inline-blocks) support 55 leads and three losses against the fastest peer across 88 cases. The other 30 were tied or uncertain.
 
 The [long field study](long-count.md) measures a checked SIMD counter that removes 338 bytes from the row scan. At 384 bytes WebKit took 31% and 35% less time than 1744eaf. At 128 bytes Chromium took 7% and 9% longer. Against the fastest peer, [both runs](history/long-count) support 14 leads and four losses across 32 long cases. The other 14 were tied or uncertain.
@@ -60,7 +62,7 @@ The earlier shared-loop study used the **507-byte scalar module**, down from 517
 
 The [line ending converter](#conversion-study) uses 192 KiB of Wasm memory. Kern SIMD had a lower pooled median than the fastest peer in 12 of 16 cases and tied in four. C and Zig led the reverse Firefox binary run. [Longer controls](#longer-converter-controls) exposed regressions against the previous compiler on Chromium LF and Node dense input.
 
-The [offline SDK](../../docs/downloads/slop-web.zip) includes a 211-byte [color library](../../docs/web/colors.kn) with three named exports. The [rolling sum](#private-totals) keeps private state between calls. Its BigInt module is 363 bytes and its Number module is 430 bytes. The [23 Wasm files](#sdk-module-sizes) total 150,711 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 494,464 bytes.
+The [offline SDK](../../docs/downloads/slop-web.zip) includes a 211-byte [color library](../../docs/web/colors.kn) with three named exports. The [rolling sum](#private-totals) keeps private state between calls. Its BigInt module is 363 bytes and its Number module is 430 bytes. The [tab-separated row counter](../../docs/web/columns.kn) keeps unfinished rows across chunks. The [25 Wasm files](#sdk-module-sizes) total 154,249 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 506,896 bytes.
 
 The [offline shader](../../tools/web_demo.py) embeds each renderer once. The loader reads the selected download link. At `8c3efa4` compared with `1ad167d`, the HTML shrank from 166,114 to 153,893 bytes and the SDK ZIP from 313,236 to 311,259 bytes. All 23 Wasm modules match byte for byte. The [browser checks](../../tests/wasm_browser.py) run both paths from a local file, verify the downloads and compare all 384,000 pixels with the scalar renderer.
 
@@ -586,6 +588,8 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | --- | ---: | ---: | ---: | ---: | ---: |
 | colors-batch.wasm | 0 | 586 | 586 | 0 | 356 |
 | colors.wasm | 0 | 211 | 211 | 0 | 178 |
+| columns-chunks-vector.wasm | 0 | 2240 | 2240 | 0 | 1133 |
+| columns-chunks.wasm | 0 | 1342 | 1342 | 0 | 698 |
 | count-vector.wasm | 1227 | 1319 | 92 | 701 | 695 |
 | count.wasm | 950 | 864 | -86 | 551 | 511 |
 | linecount-chunks-vector.wasm | 1345 | 1433 | 88 | 781 | 771 |
@@ -607,7 +611,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | vectors-batch-simd.wasm | 0 | 788 | 788 | 0 | 473 |
 | vectors-batch.wasm | 0 | 458 | 458 | 0 | 309 |
 | vectors.wasm | 0 | 241 | 241 | 0 | 195 |
-| Total | 140563 | 150667 | 10104 | 46362 | 52720 |
+| Total | 140563 | 154249 | 13686 | 46362 | 54551 |
 
 ## Machine code in the SDK
 
@@ -617,6 +621,8 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | colors-batch.wasm | 0 | 9 | 0 | 2096 | 0 | 1584 |
 | colors.wasm | 0 | 4 | 0 | 420 | 0 | 496 |
+| columns-chunks-vector.wasm | 0 | 6 | 0 | 6728 | 0 | 5180 |
+| columns-chunks.wasm | 0 | 7 | 0 | 5792 | 0 | 3364 |
 | count-vector.wasm | 6 | 5 | 4628 | 3884 | 3956 | 3228 |
 | count.wasm | 6 | 5 | 3380 | 3068 | 2708 | 2412 |
 | linecount-chunks-vector.wasm | 7 | 6 | 5032 | 4296 | 4044 | 3320 |
@@ -638,7 +644,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | vectors-batch-simd.wasm | 0 | 6 | 0 | 2140 | 0 | 1744 |
 | vectors-batch.wasm | 0 | 6 | 0 | 1260 | 0 | 848 |
 | vectors.wasm | 0 | 4 | 0 | 208 | 0 | 256 |
-| Total | 372 | 431 | 460532 | 494376 | 276488 | 298992 |
+| Total | 372 | 444 | 460532 | 506896 | 276488 | 307536 |
 
 ## Canvas frame delivery
 

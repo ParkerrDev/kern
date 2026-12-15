@@ -13,6 +13,7 @@ from build import OUT, SRC, run
 BASE = "a1c4c40"
 ARCHIVE = Path("docs/downloads/slop-web.zip")
 RECORD = SRC / "footprint.json"
+COLUMNS = {"columns-chunks.wasm", "columns-chunks-vector.wasm"}
 OLD_DIGEST = "1b3f265ca924ffb7e84f796cf0e347d98e0c16d4f16a7238c3ac359d5fb23e8d"
 
 
@@ -51,7 +52,7 @@ def verify():
     additions = {"normalize-chunks-vector.wasm", "colors.wasm", "rolling.wasm", "rolling-i32.wasm",
                  "colors-batch.wasm", "rolling-batch.wasm", "vectors.wasm", "vectors-batch.wasm",
                  "vectors-batch-simd.wasm", "ripples-simd.wasm", "ripples-relaxed.wasm"}
-    if old.keys() | additions != new.keys():
+    if old.keys() | additions | COLUMNS != new.keys():
         raise ValueError("Review the SDK module set")
     return old, new
 

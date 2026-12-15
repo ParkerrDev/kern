@@ -111,6 +111,17 @@ async function expressions() {
   checks++
 }
 
+// The short arms follow the long counter's final widening, if present.
+// Count only their loads and guards when checking the short paths.
+function shortArms(body) {
+  if (!body.includes('i8x16.sub')) return body
+  const fold=body.indexOf('i64x2.extract_lane 1')
+  assert.ok(fold>0)
+  const end=body.indexOf('i64.extend_i32_u',fold)
+  assert.ok(end>0)
+  return body.slice(end)
+}
+
 // The fast path must consume only the two complete local reads, never
 // the start expression or another count in an enclosing argument list.
 async function movingFields() {
@@ -151,10 +162,11 @@ async function movingFields() {
       // One full load per reachable 16-byte group and a masked suffix.
       // Exclude the packed short loads, which have their own opcodes.
       const groups = Math.floor(Math.min(cap,255)/16)
-      assert.equal((tally.match(/v128\.load\b/g) ?? []).length,groups ? groups+1 : 0)
+      assert.equal((shortArms(tally).match(/v128\.load\b/g) ?? []).length,groups ? groups+1 : 0)
       if (groups) assert.ok(tally.includes('block (result i32)'))
       assert.ok(tally.includes('call 0'))
-      assert.equal(tally.includes('call 6'),cap<16 || cap>=256)
+      assert.equal(tally.includes('call 6'),cap<16)
+      assert.equal(tally.includes('i8x16.sub'),cap>=256)
     }
     const packet = Buffer.alloc(24+cap), result = Buffer.alloc(8)
     const data = packet.subarray(24)
@@ -332,7 +344,7 @@ async function maskedFields() {
       const body=wat.split('(func (;0;)')[1].split('(func (;1;)')[0]
       assert.ok(body.includes('i8x16.bitmask'))
       assert.equal(startGuards(body)>0,startTest,defs)
-      assert.equal(body.includes('i64.gt_u'),keyTest,defs)
+      assert.equal(shortArms(body).includes('i64.gt_u'),keyTest,defs)
     }
     assert.equal(scan(0,0,16),16n)
     assert.throws(()=>scan(0,0,-1),WebAssembly.RuntimeError)
@@ -426,9 +438,10 @@ async function boundedLengths() {
       const body=wat.split('(func (;0;)')[1].split('(func (;1;)')[0]
       const bound=Math.min(cap,mask<0 ? cap : mask)
       const groups=Math.floor(Math.min(bound,255)/16)
-      assert.equal(/\bcall \d+/.test(body),bound>=256)
-      assert.equal((body.match(/v128\.load\b/g) ?? []).length,groups ? groups+1 : 0)
-      assert.equal(wat.includes('(param i64 i64 i64 i64 i64)'),bound>=256)
+      assert.ok(!/\bcall \d+/.test(body))
+      assert.equal(body.includes('i8x16.sub'),bound>=256)
+      assert.equal((shortArms(body).match(/v128\.load\b/g) ?? []).length,groups ? groups+1 : 0)
+      assert.ok(!wat.includes('(param i64 i64 i64 i64 i64)'))
     }
     const fault=(pos,width,key)=>assert.throws(()=>fresh()(pos,width,key),WebAssembly.RuntimeError)
     for (const width of [0n,1n,2n,15n,16n,17n,31n,32n,63n,64n,127n,128n,129n,143n,144n,191n,192n,239n,240n,254n,255n,
@@ -470,7 +483,56 @@ async function boundedLengths() {
   }
 }
 
-// A module has just one SIMD helper for countbyte. A caller outside
+// The largest single-byte index is 127. Five parameters and eleven
+// more locals fit after 112 slots. At 113 the helper must stay separate.
+function countSlots() {
+  const src=dir+'/slots.kn',path=dir+'/slots.wasm'
+  for (const [slots,twice,other] of [[9,false,false],[112,false,false],[113,false,false],
+                                     [9,true,false],[9,false,true]]) {
+    let defs='',last='pos'
+    for (let j=0;j<slots-9;j++) {
+      defs+='let a'+j+'='+last+';'
+      last='a'+j
+    }
+    const count='countbyte(b,begin,n,key)'
+    const scan='(pos,n,key){'+defs+'let begin='+last+';var i=0;var hits=0;'+
+      'while i<3 {hits=hits+'+count+(twice?'+'+count:'')+';i=i+1;}return hits;}'
+    writeFileSync(src,'task {buf b[32768];proc scan'+scan+(other?'proc different'+scan:'')+
+      'proc main(){return 0;}}')
+    execFileSync('./slop',['build',src,'--target','wasm32','--io','--simd','--export','scan',
+      ...(other ? ['--export','different'] : []),'-o',path])
+    if (process.env.KERN_WABT) {
+      execFileSync('wasm-validate',[path])
+      const wat=execFileSync('wasm2wat',[path],{encoding:'utf8'})
+      const caller=wat.split('(func (;0;)')[1].split('(func (;1;)')[0]
+      const inline=slots<=112 && !twice && !other
+      assert.equal(caller.includes('i8x16.sub'),inline)
+      assert.equal((caller.match(/\bcall \d+/g) ?? []).length,inline?0:twice?2:1)
+      assert.equal(wat.split('\n  (func ').filter(f=>f.includes('i8x16.sub')).length,1)
+      const locals=caller.split('\n')[1].match(/\bi64\b/g) ?? []
+      assert.equal(3+locals.length,slots+(inline?5:0))
+      if (slots===112) assert.ok(caller.includes('local.set 127'))
+    }
+    const module=new WebAssembly.Module(readFileSync(path))
+    const fresh=()=>new WebAssembly.Instance(module).exports
+    const api=fresh()
+    for (const name of other?['scan','different']:['scan']) {
+      for (const n of [0n,255n,256n,384n,513n,8064n,8065n,16128n,32767n]) {
+        assert.equal(api[name](1n,n,0n),n*(twice?6n:3n))
+        assert.equal(api[name](1n,n,255n),0n)
+        checks+=2
+      }
+      for (const args of [[1n,32768n,0n],[1n,256n,256n],[1n,2n**32n+384n,0n],[-1n,256n,0n]]) {
+        const instance=fresh()
+        assert.throws(()=>instance[name](...args),WebAssembly.RuntimeError)
+        assert.throws(()=>instance.scan(0n,256n,0n),WebAssembly.RuntimeError)
+        checks+=2
+      }
+    }
+  }
+}
+
+// A module has at most one SIMD helper for countbyte. A caller outside
 // the long arm must keep that helper valid even for a zero length.
 async function longCounts() {
   const cap=16384
@@ -618,6 +680,7 @@ async function storeOrder() {
 try {
   await maskedFields()
   await boundedLengths()
+  countSlots()
   await longCounts()
   await afterRun()
   await storeOrder()

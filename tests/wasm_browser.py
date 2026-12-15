@@ -155,6 +155,33 @@ def test_chunks(page, output):
     }""", programs)
 
 
+def test_columns(page):
+    with ZipFile(ROOT / "downloads/slop-web.zip") as sdk:
+        binaries = [list(sdk.read(f"slop-web/columns-chunks{suffix}.wasm")) for suffix in ("","-vector")]
+    assert page.evaluate(r"""async binaries => {
+      const {loadSlopChunks,createSlopChunkWorker} = await import('./slop.mjs')
+      const input = new File(['\t'.repeat(65536), 'a\t\r\n\n', '\t'.repeat(256), '\nb\t'], 'rows.tsv')
+      for (const binary of binaries) {
+        const task = await loadSlopChunks(new Uint8Array(binary))
+        const worker = await createSlopChunkWorker(task.module)
+        try {
+          for (const app of [task,worker]) {
+            const parts = []
+            const result = await app.pipe(input, new WritableStream({
+              write(bytes) { parts.push(bytes) }
+            }), {chunkSize:65536,outputLimit:32})
+            if (result.status || result.outputBytes!==32 || result.inputBytes!==input.size) return false
+            const view = new DataView(await new Blob(parts).arrayBuffer())
+            if (![65538n,1n,257n,2n].every((n,i) => view.getBigUint64(i*8,true)===n)) return false
+          }
+        } finally {
+          worker.close()
+        }
+      }
+      return true
+    }""", binaries)
+
+
 def test_library(page, output):
     subprocess.run(["./kern", "build", "docs/web/colors.kn", "--target", "wasm32",
                     "--export", "rgba", "--export", "luma", "--export", "mix", "-o", output], check=True)
@@ -470,6 +497,7 @@ def test_vector(page):
         test_worker_arrays(page, output)
         test_method_faults(page, output)
         test_chunks(page, output)
+        test_columns(page)
         subprocess.run(["./kern", "build", "bench/median.kn", "--target", "wasm32",
                         "--batch", "--simd", "-o", output], check=True)
         result = page.evaluate("""async bytes => {
