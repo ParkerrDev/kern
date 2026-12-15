@@ -160,6 +160,19 @@ The `tree` fixture has 3,725 files. The `project` fixture mounts that same tree 
 
 These are local commands inspired by [bgrep](https://blood-lang.org/bgrep). lgrep uses `-r -H -j1` and the other tools use `--no-config --no-unicode --sort path -a -H -j1` with their default regex mode in place of `-E`. The [archive](../../bench/cli-recursive.json) includes exact commands, binary hashes, two warmups and 30 timed blocks of 48 launches. The [CSV](../../docs/blood-recursive.csv) names the output unit and reports simultaneous intervals across all 96 comparisons. The size check reproduced the earlier [lookaround executable](../../bench/cli-lookaround.json) with the same compiler.
 
+## Combined Unicode retest
+
+Use the [catalog downloads](#character-and-locale-catalogs), peer setup and [run_unicode_set](#multiple-unicode-patterns) function below. The [joint runner](packed.py) checks 12 catalog searches and 22 project searches in one randomized schedule. All inputs were known. The compiler image, previous executable, timer and peers match the prior retests. The two SlopLang sources use the same build flags.
+
+```sh
+run_unicode_set packed 5d19886434fa06d1d5a2ede5fae3583c00fe9c2c 8de9f6c31fbe49a3f384078b0888f4ee769144e6
+TMPDIR="$PWD/build/packed/tmp" nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.cli.index_probe \
+  --frozen "$PWD/build/packed/frozen" > build/packed/probe.json
+cmp build/packed/probe.json bench/cli-packed-probe.json
+```
+
+The separate diagnostic run covers the project queries. It checks the transition at 40 indexed patterns, the last bucket, inverted output and two scalar restarts before recording the counters. The timing binaries contain no probes. The [archive](../../bench/cli-packed.json) preserves the standard bootstrap output and a supplemental set with 61,200 draws. That gives five ranks per tail at the 306-comparison correction. The [CSV](../../docs/blood-packed.csv) and [website](https://slop-lang.org/?compare=Blood&rows=packed#compare) use the supplemental intervals. See the [results and limits](../../docs/blood-architecture.md#packed-unicode-search-index).
+
 ## Character and locale catalogs
 
 This comparison uses the [Unicode 16 database](https://www.unicode.org/Public/16.0.0/ucd/) and the [CLDR 46 core archive](https://www.unicode.org/Public/cldr/46/). See [Unicode terms of use](https://www.unicode.org/terms_of_use.html). The [generator](catalog_inputs.py) checks both downloads by SHA-256. It uses the character database as distributed. For the second input it takes language, script and territory names without alternate forms from 18 locales, with one tab-separated record per name. Each line contains the locale, group, key and original display name.

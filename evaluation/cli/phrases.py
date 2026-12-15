@@ -1,13 +1,35 @@
 """Long Unicode fixed strings. Rebuild both lgrep versions with one compiler."""
 from dataclasses import replace
 from functools import partial
+import json
 from pathlib import Path
 
-from evaluation.cli import paired, regex, runs
+from evaluation.cli import listing, paired, regex, runs
 from evaluation.cli.phrase_inputs import JOBS, commands, inputs
 
 ARCHIVE = Path("bench/cli-phrases.json")
 NAMES = runs.NAMES
+
+
+class Resampled:
+    """Keep the ordinary intervals and resolve smaller tails in a separate table."""
+    local_draws: int
+
+    def local_intervals(self, data):
+        return listing.intervals(data, tuple(self.jobs), self.names, draws=self.local_draws)
+
+    def collect(self, work, frozen, progress):
+        data = super().collect(work, frozen, progress)
+        data["supplemental"] = self.local_intervals(data)
+        return data
+
+    def export(self):
+        data = json.loads(self.archive.read_bytes())
+        local = data["supplemental"]
+        if local["draws"] != self.local_draws or data["intervals"]["draws"] != 10_000:
+            raise ValueError("changed bootstrap resolution")
+        return self.report({**data, "intervals": local})
+
 
 
 class Phrases(runs.Runs):

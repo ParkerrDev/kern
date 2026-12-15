@@ -27,8 +27,8 @@ class Catalog(phrases.Phrases):
         with super().prepare(work, {**tools, "patterns": patterns}, cpus) as prepared:
             _, fixture, _ = prepared
             yield prepared
-            for key, row in fixture.items():
-                if paired.digest(patterns / key) != row["pattern_sha256"]:
+            for key in JOBS:
+                if paired.digest(patterns / key) != fixture[key]["pattern_sha256"]:
                     raise ValueError(f"pattern file changed during measurement {key}")
 
 
@@ -39,7 +39,7 @@ checked = study.checked
 def export(source=study):
     summary, sheet = source.export()
     for key, row in summary["detail"].items():
-        row.update(patterns=JOBS[key][1], inverted=key == "exclude")
+        row.update(patterns=source.jobs[key][1], inverted=key == "exclude")
         if row["inverted"]:
             row["unit"] = "returned lines"
     rows = csv.reader(StringIO(sheet))

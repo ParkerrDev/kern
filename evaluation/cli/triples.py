@@ -1,10 +1,9 @@
 """Check all three folded bytes before full verification on long Unicode searches."""
 import csv
 from io import StringIO
-import json
 from pathlib import Path
 
-from evaluation.cli import listing, phrases, regex
+from evaluation.cli import phrases, regex
 from evaluation.cli.triple_inputs import JOBS, RESERVED, commands, inputs
 
 ARCHIVE = Path("bench/cli-triples.json")
@@ -20,25 +19,10 @@ PINS = {
 }
 
 
-class Triples(phrases.Phrases):
+class Triples(phrases.Resampled, phrases.Phrases):
     # The ordinary 10,000 draws cannot resolve a 1/10,080 tail.
     # Preserve that result. Use five ranks per tail for the local table.
     local_draws = 50_400
-
-    def local_intervals(self, data):
-        return listing.intervals(data, tuple(self.jobs), self.names, draws=self.local_draws)
-
-    def collect(self, work, frozen, progress):
-        data = super().collect(work, frozen, progress)
-        data["supplemental"] = self.local_intervals(data)
-        return data
-
-    def export(self):
-        data = json.loads(self.archive.read_bytes())
-        local = data["supplemental"]
-        if local["draws"] != self.local_draws or data["intervals"]["draws"] != 10_000:
-            raise ValueError("changed bootstrap resolution")
-        return self.report({**data, "intervals": local})
 
 
 study = Triples(ARCHIVE, REVISION, PINS, "lgrep", "bgrep", JOBS, commands, inputs, names=NAMES)

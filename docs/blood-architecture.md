@@ -2,6 +2,8 @@
 
 [All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[Packed Unicode search index](#packed-unicode-search-index) · [34 known searches](https://slop-lang.org/?compare=Blood&rows=packed#compare) · [306 comparisons](blood-packed.csv)
+
 [Character and locale catalogs](#character-and-locale-catalogs) · [12 reserved searches](blood-catalog.csv) · [12 retests](blood-lexicon.csv) · [22 project searches](blood-survey.csv)
 
 [Shared Unicode index](#shared-unicode-index) · [22 searches](https://slop-lang.org/?compare=Blood&rows=indexed#compare) · [198 comparisons](blood-indexed.csv) · [2,816 launches](../bench/cli-indexed.json)
@@ -297,6 +299,47 @@ SlopLang finished first in **474 of 480** timed pairs against Blood and **479 of
 **Checks and cost.** An independent Python reference used explicit fixture membership tests and byte patterns. All 1,536 ordered outputs matched, including path prefixes and line numbers. The [test suite](../tests/lgrep.py) passed 653 checks on each of four builds. [Six Lean theorems](../proofs/RecursiveSearch.lean) cover priority, restoring parent rules and ordered filtering. The executable grew from 58,534 to 78,671 bytes with the same compiler and flags. The queue reserves 64 MiB of virtual space for paths. Peak RSS measures resident pages.
 
 **Scope.** This is a local comparison with [Blood bgrep 0.1.7](https://blood-lang.org/bgrep) and ripgrep 16 on warm Linux x86-64 files. AArch64 used emulation for correctness only. [Directory rules](tasks.md#recursive-search) cover a byte subset, with no global or ancestor Git configuration. The tree must stay stable between discovery and opening. Cold storage, Unicode and full compatibility with Git remain open. The other search studies below use explicit files.
+
+## Packed Unicode search index
+
+[Compare 34 searches](https://slop-lang.org/?compare=Blood&rows=packed#compare) · [306 results](blood-packed.csv) · [Raw timings](../bench/cli-packed.json) · [Reproduce](../evaluation/cli/README.md#combined-unicode-retest)
+
+**On the 64 action words that were inconclusive in the [previous study](#regression-check-on-the-earlier-22-searches), SlopLang now took 2.224 ms and Blood took 2.984 ms.** Both returned the same 5,631 lines. SlopLang finished first in all 30 measured pairs for this search. The paired SlopLang to Blood ratio intervals were 0.719 to 0.788 for elapsed time and 0.732 to 0.771 for CPU time.
+
+### What changed
+
+The [previous scanner](https://github.com/ParkerrDev/slop-lang/commit/8de9f6c31fbe49a3f384078b0888f4ee769144e6) indexed 56 of the 64 words. For example, the letter `k` in `make` can also match the three-byte Kelvin sign. The [new scanner](https://github.com/ParkerrDev/slop-lang/commit/5d19886434fa06d1d5a2ede5fae3583c00fe9c2c) can index both four-byte prefixes even when one ends inside a character. It checks the entire match before returning a row. The [instrumented builds](../bench/cli-packed-probe.json) counted 64 indexed words, zero candidates from individual scans instead of 17,519, and 6,263 full checks instead of 6,890. Neither scanner exhausted its work budget on this query.
+
+Each of the 65,536 bucket heads now occupies two bytes. A link stores the previous head and pattern number together. On 4,096 character codes the median peak resident set fell from 1,440 to 960 KiB. Blood used 9,952 KiB. The SlopLang executable grew from 142,963 to 145,043 bytes.
+
+### Retest on known inputs
+
+The [catalog retest](blood-lexicon.csv) and [project retest](blood-survey.csv) supplied the same inputs, patterns and expected outputs. The new run randomized all 34 searches together. The table shows median elapsed milliseconds including startup. Both SlopLang sources used the same compiler.
+
+| Query | Lines returned | SlopLang | Prior source | Blood | ripgrep |
+|:--|--:|--:|--:|--:|--:|
+| 64 action words | 5,631 | 2.224 | 3.021 | 2.984 | 17.926 |
+| 64 codes | 81 | 3.130 | 2.995 | 4.097 | 5.455 |
+| 4,096 codes | 5,953 | 10.495 | 11.173 | 15.476 | 2,489.665 |
+| 64 names | 68 | 3.709 | 3.604 | 4.283 | 11.887 |
+| Latin script | 728 | 1.466 | 1.815 | 7.064 | 9.534 |
+| Exclude 64 names | 19,060 | 4.476 | 4.599 | 8.559 | 8.410 |
+
+All 4,352 launches returned the expected output. SlopLang had the lower median elapsed time, CPU time and peak RSS on every search against both Blood and ripgrep. The adjusted intervals favored SlopLang on all 102 comparisons with each tool. SlopLang finished sooner in 1,013 of 1,020 measured pairs against Blood and 1,020 of 1,020 against ripgrep.
+
+| Compared with prior SlopLang | Favors new | Inconclusive | Favors prior |
+|:--|--:|--:|--:|
+| Elapsed time | 11 | 23 | 0 |
+| CPU time | 15 | 17 | 2 |
+| Peak RSS | 18 | 16 | 0 |
+
+**Two CPU regressions remain.** On 64 character codes CPU time rose from 2.879 to 3.0105 ms. On 64 character names it rose from 3.491 to 3.591 ms. Both elapsed time intervals included a tie. Intervals use paired geometric ratios. Medians can move in a different direction, as with peak RSS for 64 codes.
+
+### Limits of this result
+
+The runner used bgrep 0.1.7, ripgrep 16.0.0 and both SlopLang builds on one logical CPU of a shared Linux x86-64 laptop. Each query had two warmups and 30 measured rounds per tool. The laptop recorded CPU and I/O pressure and increased throttle counters. The standard 10,000 bootstrap draws cannot estimate the Bonferroni tail at 1 in 12,240. The archive retains those unresolved intervals. The table uses 61,200 supplemental draws from the same samples for simultaneous 95% intervals across all 306 comparisons.
+
+Each build passed 1,044 executable checks on its target, including AArch64 under emulation. The [Lean notes](../proofs/Search.md#unicode-fixed-strings) cover slot bounds, packed links and prefix choices. Full scanner refinement, independent testing on unseen inputs and native Arm timing remain open. These results cover fixed-string search on known inputs. Broader language and compiler comparisons remain open.
 
 ## Character and locale catalogs
 

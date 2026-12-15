@@ -32,21 +32,31 @@ def instrument(source, indexed):
     return source, fields
 
 
-def controls(root, exe, fields, shared):
+def controls(root, exe, fields, shared, *, inverse=False, variants=False):
     """Check that output tests actually visit the last key and the fallback path."""
     expected = {"39": 0, "40": 40, "41": 41, "96": 96, "inverted": 0,
                 "resume": shared, "exhausted": shared, "final-load": shared, "short-cut": shared}
+    fallbacks = {"resume": 1, "exhausted": 1}
+    if inverse:
+        expected["inverted"] = shared
+        fallbacks["inverted"] = 1
+    expected = {"index-" + k: v for k, v in expected.items()}
+    fallbacks = {"index-" + k: v for k, v in fallbacks.items()}
+    if variants:
+        expected.update({f"spellings-{n}-{flag}": n if n >= 40 else 0
+                         for n in (39, 40, 41) for flag in ("n", "vn")})
+        expected.update({"last-bucket": 4096, "prefix-restart": 49})
+        fallbacks["prefix-restart"] = 2
     for case in unicode_search(root):
-        if not case.name.startswith("unicode-index-") or case.name.endswith("workers"):
+        key = case.name.removeprefix("unicode-")
+        if key not in expected and (not key.startswith("index-") or key == "index-workers"):
             continue
-        key = case.name.removeprefix("unicode-index-")
         result = subprocess.run([exe.resolve(), *case.arguments], cwd=root, input=case.stdin,
                                 capture_output=True, timeout=10)
         counts = dict(zip(fields, map(int, result.stderr.split()), strict=True))
         indexed = expected.pop(key)
-        fallback = key in ("resume", "exhausted")
         if (result.returncode != case.status or result.stdout != case.stdout
-                or counts["probeIndexed"] != indexed or counts["probeFallback"] != int(fallback)
+                or counts["probeIndexed"] != indexed or counts["probeFallback"] != fallbacks.get(key, 0)
                 or (counts["probeLinks"] > 0) != bool(indexed)):
             raise ValueError(f"unexpected path in {case.name} with {counts}")
     if expected:
@@ -63,7 +73,8 @@ def probe(root, frozen):
         source.write_text(text)
         subprocess.run([frozen / "slop", "build", source, *wide.study.flags, "-o", exe], check=True)
         if name == "SlopLang":
-            controls(root, exe, fields, 65 if "  proc uSpread(" in original else 64)
+            controls(root, exe, fields, 65 if "  proc uSpread(" in original else 64,
+                     inverse="  proc uInverse(" in original, variants="  proc uVariants(" in original)
         for key, command in index_inputs.commands().items():
             with (root / command["stdin"]).open("rb") as stream:
                 result = subprocess.run([exe, *command[name][1:]], stdin=stream, capture_output=True,

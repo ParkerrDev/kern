@@ -32666,6 +32666,10 @@
           "bloodCatalogCounts",
           "bloodLexicon",
           "bloodLexiconTable",
+          "bloodPacked",
+          "bloodPackedTable",
+          "bloodPackedRunner",
+          "bloodPackedCounts",
           "bloodLexiconRunner",
           "bloodSurvey",
           "bloodSurveyTable",
@@ -38721,7 +38725,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "7ecc02b468cd55fd1e900842eeadade86c8eb7c4f8bfc18e8189f829842d2d15"
+      "sha256": "2cf4a05fbd17d6d69e6589d6a6079573fd87b47516b681c53b7f1a12d245ee0f"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -38831,7 +38835,7 @@
     "bloodCatalogRunner": {
       "label": "Replay the reserved pattern files",
       "path": "evaluation/cli/catalog.py",
-      "sha256": "fddae7b262744e00cadb27d419766b546b9174914d0b6d1f93d3afa7278f5bc8"
+      "sha256": "ce6d742106d0ef7ebc3adbf33ea9d59de4188e5dd0d5e3632ff8d130f3a33c5b"
     },
     "bloodCatalogInputs": {
       "label": "Pinned Unicode and CLDR input selection and reference",
@@ -38852,6 +38856,26 @@
       "label": "Out-of-band search costs on identical catalog queries",
       "path": "bench/cli-catalog-probe.json",
       "sha256": "b2eedeb654337ef73bcbeb5ab9005c005ab1db43f397ae405fa7a3657de8475a"
+    },
+    "bloodPacked": {
+      "label": "One paired run over 34 known Unicode searches",
+      "path": "bench/cli-packed.json",
+      "sha256": "17feadcdf22063e2a38214e4cbf38bac0c2aa59031d97f4f6cb0cd6f06638a85"
+    },
+    "bloodPackedTable": {
+      "label": "Adjusted intervals across all 306 Unicode comparisons",
+      "path": "docs/blood-packed.csv",
+      "sha256": "c7558cf261a73f1c4c6cd4f67e4da12c01e4cfbeff2280c548aa36747021905f"
+    },
+    "bloodPackedRunner": {
+      "label": "Recheck project and catalog searches together",
+      "path": "evaluation/cli/packed.py",
+      "sha256": "38c7e586fcb49e8a67bd4e07b58185617577a1e8c05e95ccdb285474e69727d9"
+    },
+    "bloodPackedCounts": {
+      "label": "Indexed patterns and fallbacks on the 22 project searches",
+      "path": "bench/cli-packed-probe.json",
+      "sha256": "4c67e665a71d036b2ad99963b95db050ae1839d2e0b43ce77086cf439a0b6a0d"
     },
     "bloodLexicon": {
       "label": "Retest the same 12 catalogs and pattern files",
@@ -38916,7 +38940,7 @@
     "bloodIndexedProbe": {
       "label": "Reproduce the Unicode index counters outside timing",
       "path": "evaluation/cli/index_probe.py",
-      "sha256": "2fdcfc5d8b0981b0e669185e3abae34cfa4ab32ba520b59c8b107642fe781e37"
+      "sha256": "b49735ba37ea78bc740d1205437f2d38574fae01589a448deb95913849e1ce96"
     },
     "bloodIndexedCounts": {
       "label": "Search and fallback counts after tuning",
@@ -39006,7 +39030,7 @@
     "bloodTriplesRunner": {
       "label": "Rebuild the three-byte search comparison",
       "path": "evaluation/cli/triples.py",
-      "sha256": "719731053c96b1adefc0325a8866163407102bb378e6fd1d5926e855250b1cc2"
+      "sha256": "29eabd712c30f48e227615452a7258a41c8e4a1866ba1c19816ab17cb6afb6c4"
     },
     "bloodTriplesInputs": {
       "label": "Four repeated patterns and two project searches",
@@ -39051,7 +39075,7 @@
     "bloodPhrasesRunner": {
       "label": "Replay both versions of the long Unicode searches",
       "path": "evaluation/cli/phrases.py",
-      "sha256": "cfa2cd416f6394685b72f5f087546083828016277e61b963329b2f104d177904"
+      "sha256": "3ea43fe62a9ad5362cb65888c79403bc9e287b39f9350f07d1e5d13a8108c184"
     },
     "bloodPhrasesInputs": {
       "label": "Long patterns, logs, source stream and reference output",
@@ -39216,7 +39240,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "aaa0f7a8ca44e68ebeb8c8db200d201fa347139c5874ed41cd9c047c204b9105"
+      "sha256": "d4c2fee96437485f4f066975c4780435c60ccaf558912b1cbf7cd9c3e368da5a"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",

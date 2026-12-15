@@ -129,6 +129,7 @@
     changes["awk-" + key] = trial(rows, awk.detail[key], tool, "bawk", awkTitles[key]);
   }
   const searches = {
+    packed: slopData.bloodPacked,
     lexicon: slopData.bloodLexicon,
     catalog: slopData.bloodCatalog,
     survey: slopData.bloodSurvey,
@@ -212,6 +213,7 @@
     const large = task.value.startsWith("scale-");
     const expression = task.value.startsWith("regex-");
     const run = task.value.startsWith("runs-");
+    const packed = task.value.startsWith("packed-") ? searches.packed.detail[task.value.slice("packed-".length)] : null;
     const catalog = task.value.startsWith("catalog-") ? searches.catalog.detail[task.value.slice("catalog-".length)] : null;
     const lexicon = task.value.startsWith("lexicon-") ? searches.lexicon.detail[task.value.slice("lexicon-".length)] : null;
     const survey = task.value.startsWith("survey-") ? searches.survey.detail[task.value.slice("survey-".length)] : null;
@@ -248,6 +250,9 @@
       recursive ?
       "Recursive search with " + searches.recursive.detail[task.value.slice("recursive-".length)].pattern +
       ". Each tool walked one directory tree. Python checked every path and line in order." :
+      packed ?
+      "Unicode fixed strings. " + packed.patterns.toLocaleString("en-US") + " patterns. One of 34 known searches. " +
+        (packed.inverted ? "Return lines without a match." : "Return each matching line once.") :
       entry ?
       "Unicode pattern file. " + entry.patterns.toLocaleString("en-US") + " patterns. " +
         (catalog ? "First run on reserved inputs. " : "Retested after tuning. ") +
@@ -315,7 +320,7 @@
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
     get("sprint-note").textContent = (utilities ? "Two CPUs, build " + slopData.bloodRevision + ". " : disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
-      field || query || updated || grouped || object || category || expression || run || entry || survey || indexed || wide || multiple || triples || streams || phrases || folding || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
+      field || query || updated || grouped || object || category || expression || run || packed || entry || survey || indexed || wide || multiple || triples || streams || phrases || folding || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

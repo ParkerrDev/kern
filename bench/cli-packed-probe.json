@@ -1,0 +1,354 @@
+{
+  "flags16": {
+    "Previous": {
+      "probeHits": 133,
+      "probeExact": 8,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 133,
+      "probeExact": 8,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "flags17": {
+    "Previous": {
+      "probeHits": 130,
+      "probeExact": 5,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 130,
+      "probeExact": 5,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "flags32": {
+    "Previous": {
+      "probeHits": 902,
+      "probeExact": 15,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 902,
+      "probeExact": 15,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "flags64": {
+    "Previous": {
+      "probeHits": 602,
+      "probeExact": 376,
+      "probeLinks": 1428,
+      "probeFallback": 0,
+      "probeIndexed": 61
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 382,
+      "probeLinks": 1591,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "words16": {
+    "Previous": {
+      "probeHits": 5660,
+      "probeExact": 603,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 5660,
+      "probeExact": 603,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "words17": {
+    "Previous": {
+      "probeHits": 2423,
+      "probeExact": 538,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 2423,
+      "probeExact": 538,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "words32": {
+    "Previous": {
+      "probeHits": 5879,
+      "probeExact": 1900,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 5879,
+      "probeExact": 1900,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "words64": {
+    "Previous": {
+      "probeHits": 2674,
+      "probeExact": 2173,
+      "probeLinks": 2054,
+      "probeFallback": 0,
+      "probeIndexed": 55
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 1189,
+      "probeLinks": 2610,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "ids17": {
+    "Previous": {
+      "probeHits": 338,
+      "probeExact": 253,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 338,
+      "probeExact": 253,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "ids64": {
+    "Previous": {
+      "probeHits": 0,
+      "probeExact": 119,
+      "probeLinks": 649,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 119,
+      "probeLinks": 649,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "ids256": {
+    "Previous": {
+      "probeHits": 0,
+      "probeExact": 449,
+      "probeLinks": 2365,
+      "probeFallback": 0,
+      "probeIndexed": 256
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 449,
+      "probeLinks": 2365,
+      "probeFallback": 0,
+      "probeIndexed": 256
+    }
+  },
+  "syntax": {
+    "Previous": {
+      "probeHits": 4583,
+      "probeExact": 1177,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 4583,
+      "probeExact": 1177,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "layout": {
+    "Previous": {
+      "probeHits": 1213,
+      "probeExact": 1646,
+      "probeLinks": 1859,
+      "probeFallback": 0,
+      "probeIndexed": 42
+    },
+    "SlopLang": {
+      "probeHits": 461,
+      "probeExact": 1571,
+      "probeLinks": 2098,
+      "probeFallback": 0,
+      "probeIndexed": 47
+    }
+  },
+  "extensions": {
+    "Previous": {
+      "probeHits": 3976,
+      "probeExact": 291,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 3976,
+      "probeExact": 291,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "scripts": {
+    "Previous": {
+      "probeHits": 2976,
+      "probeExact": 1582,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 2976,
+      "probeExact": 1582,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "tasks": {
+    "Previous": {
+      "probeHits": 0,
+      "probeExact": 164,
+      "probeLinks": 1556,
+      "probeFallback": 0,
+      "probeIndexed": 128
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 164,
+      "probeLinks": 1556,
+      "probeFallback": 0,
+      "probeIndexed": 128
+    }
+  },
+  "actions": {
+    "Previous": {
+      "probeHits": 17519,
+      "probeExact": 6890,
+      "probeLinks": 10909,
+      "probeFallback": 0,
+      "probeIndexed": 56
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 6263,
+      "probeLinks": 11750,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "geometry": {
+    "Previous": {
+      "probeHits": 8096,
+      "probeExact": 5625,
+      "probeLinks": 9906,
+      "probeFallback": 0,
+      "probeIndexed": 70
+    },
+    "SlopLang": {
+      "probeHits": 2159,
+      "probeExact": 4983,
+      "probeLinks": 10528,
+      "probeFallback": 0,
+      "probeIndexed": 75
+    }
+  },
+  "options": {
+    "Previous": {
+      "probeHits": 5702,
+      "probeExact": 4045,
+      "probeLinks": 6715,
+      "probeFallback": 0,
+      "probeIndexed": 61
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 2914,
+      "probeLinks": 8002,
+      "probeFallback": 0,
+      "probeIndexed": 65
+    }
+  },
+  "python": {
+    "Previous": {
+      "probeHits": 1167,
+      "probeExact": 2117,
+      "probeLinks": 6538,
+      "probeFallback": 0,
+      "probeIndexed": 70
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 1844,
+      "probeLinks": 6911,
+      "probeFallback": 0,
+      "probeIndexed": 72
+    }
+  },
+  "inventory": {
+    "Previous": {
+      "probeHits": 0,
+      "probeExact": 2390,
+      "probeLinks": 18000,
+      "probeFallback": 0,
+      "probeIndexed": 256
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 2390,
+      "probeLinks": 18000,
+      "probeFallback": 0,
+      "probeIndexed": 256
+    }
+  },
+  "depots": {
+    "Previous": {
+      "probeHits": 0,
+      "probeExact": 25159,
+      "probeLinks": 37589,
+      "probeFallback": 0,
+      "probeIndexed": 96
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 25159,
+      "probeLinks": 37589,
+      "probeFallback": 0,
+      "probeIndexed": 96
+    }
+  }
+}

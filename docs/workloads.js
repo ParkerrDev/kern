@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -257,6 +257,7 @@ const workloadGroups = (() => {
       }
       notes.push("Word pairs use three runs per implementation.");
     }
+    const packed = name === "Blood" && bloodRows.value === "packed";
     const lexicon = name === "Blood" && bloodRows.value === "lexicon";
     const catalog = name === "Blood" && bloodRows.value === "catalog";
     const survey = name === "Blood" && bloodRows.value === "survey";
@@ -314,6 +315,7 @@ const workloadGroups = (() => {
       updates ? slopData.bloodUpdates :
       compound ? slopData.bloodCompound :
       groups ? slopData.bloodGroups :
+      packed ? slopData.bloodPacked :
       lexicon ? slopData.bloodLexicon :
       catalog ? slopData.bloodCatalog :
       survey ? slopData.bloodSurvey :
@@ -338,6 +340,7 @@ const workloadGroups = (() => {
       updates ? "blood-updates.csv" :
       compound ? "blood-compound.csv" :
       groups ? "blood-groups.csv" :
+      packed ? "blood-packed.csv" :
       lexicon ? "blood-lexicon.csv" :
       catalog ? "blood-catalog.csv" :
       survey ? "blood-survey.csv" :
@@ -393,6 +396,46 @@ const workloadGroups = (() => {
       path: "Resolved file path",
       failure: "ValueError handler"
     };
+    const catalogRows = [
+      ["codes64", "64 character codes"],
+      ["codes512", "512 character codes"],
+      ["codes1024", "1,024 character codes"],
+      ["codes4096", "4,096 character codes"],
+      ["names64", "64 character names"],
+      ["names256", "256 character names"],
+      ["latin", "Spanish, French, German and Vietnamese"],
+      ["east", "Japanese, Chinese and Korean"],
+      ["cyrillic", "Ukrainian and Russian"],
+      ["rtl", "Arabic and Hebrew"],
+      ["mixed", "256 names across 18 locales"],
+      ["exclude", "Exclude 64 names"]
+    ];
+    const projectRows = [
+      ["flags16", "16 command flags"],
+      ["flags17", "17 command flags"],
+      ["flags32", "32 command flags"],
+      ["flags64", "64 command flags"],
+      ["words16", "16 diagnostic words"],
+      ["words17", "17 diagnostic words"],
+      ["words32", "32 diagnostic words"],
+      ["words64", "64 diagnostic words"],
+      ["ids17", "17 session IDs"],
+      ["ids64", "64 session IDs"],
+      ["ids256", "256 session IDs"],
+      ["syntax", "Rune · 24 keywords"],
+      ["layout", "Rune · 48 layout terms"],
+      ["extensions", "Rune · 32 file extensions"],
+      ["scripts", "Log · 24 multilingual terms"],
+      ["tasks", "Log · 128 task IDs"],
+      ...(packed || indexed || survey ? [
+        ["actions", "Code · 64 action words"],
+        ["geometry", "Code · 77 geometry terms"],
+        ["options", "Code · 65 command flags"],
+        ["python", "Code · 72 Python names"],
+        ["inventory", "Stock · 256 item codes"],
+        ["depots", "Stock · 96 depot codes"]
+      ] : [])
+    ];
     const rows = zstandard ? [
       ["numbered", "Numbered lines in 40 files"],
       ["joined", "Numbered lines in one file"],
@@ -430,45 +473,10 @@ const workloadGroups = (() => {
       ["modules", "TODO in module files"],
       ["filter", "TODO outside test directories"],
       ["select", "Functions in project modules"]
-    ] : lexicon || catalog ? [
-      ["codes64", "64 character codes"],
-      ["codes512", "512 character codes"],
-      ["codes1024", "1,024 character codes"],
-      ["codes4096", "4,096 character codes"],
-      ["names64", "64 character names"],
-      ["names256", "256 character names"],
-      ["latin", "Spanish, French, German and Vietnamese"],
-      ["east", "Japanese, Chinese and Korean"],
-      ["cyrillic", "Ukrainian and Russian"],
-      ["rtl", "Arabic and Hebrew"],
-      ["mixed", "256 names across 18 locales"],
-      ["exclude", "Exclude 64 names"]
-    ] : wide || indexed || survey ? [
-      ["flags16", "16 command flags"],
-      ["flags17", "17 command flags"],
-      ["flags32", "32 command flags"],
-      ["flags64", "64 command flags"],
-      ["words16", "16 diagnostic words"],
-      ["words17", "17 diagnostic words"],
-      ["words32", "32 diagnostic words"],
-      ["words64", "64 diagnostic words"],
-      ["ids17", "17 session IDs"],
-      ["ids64", "64 session IDs"],
-      ["ids256", "256 session IDs"],
-      ["syntax", "Rune · 24 keywords"],
-      ["layout", "Rune · 48 layout terms"],
-      ["extensions", "Rune · 32 file extensions"],
-      ["scripts", "Log · 24 multilingual terms"],
-      ["tasks", "Log · 128 task IDs"],
-      ...(indexed || survey ? [
-        ["actions", "Code · 64 action words"],
-        ["geometry", "Code · 77 geometry terms"],
-        ["options", "Code · 65 command flags"],
-        ["python", "Code · 72 Python names"],
-        ["inventory", "Stock · 256 item codes"],
-        ["depots", "Stock · 96 depot codes"]
-      ] : [])
-    ] : multiple ? [
+    ] : packed ? [...catalogRows, ...projectRows] :
+      lexicon || catalog ? catalogRows :
+      wide || indexed || survey ? projectRows :
+      multiple ? [
       ["script", "Four scripts"],
       ["cities", "Wien, Osaka and Kelvin"],
       ["pair", "Two service messages"],
@@ -749,6 +757,9 @@ const workloadGroups = (() => {
         else if (recursive) notes.push("Every tool started with one directory. The source tree holds 3,725 files. " +
           "The project adds nine files, ignore rules, links and a pipe. Python checked the complete ordered output. " +
           "One CPU, 30 rounds on a shared Linux laptop. The CSV includes arguments, output counts and ripgrep results.");
+        else if (packed) notes.push("34 known Unicode searches, including 12 catalog and 22 project queries. " +
+          "One CPU, 30 paired rounds and 61,200 supplemental draws. Intervals cover all 306 comparisons with Blood, ripgrep and the prior SlopLang build. " +
+          "Both SlopLang versions used the same compiler. The laptop recorded CPU and I/O pressure.");
         else if (lexicon || catalog) notes.push((catalog ? "First run on 12 reserved searches. " : "Retest after tuning on these 12 searches. ") +
           "All four tools read the same pattern files and returned the same lines in order. " +
           "Unicode 16 character data and CLDR 46 names in 18 locales. One CPU, 30 measured rounds.");

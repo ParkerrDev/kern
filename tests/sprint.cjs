@@ -44,6 +44,7 @@ const studies = {
   updates: /JSON update/,
   compound: /JSON query/,
   groups: /JSON query/,
+  packed: /Unicode fixed strings/,
   lexicon: /Unicode pattern file/, catalog: /Unicode pattern file/, survey: /Unicode fixed strings/,
   indexed: /Unicode fixed strings/,
   wide: /Unicode fixed strings/,
@@ -70,7 +71,7 @@ for (const key of choices) {
   const query = parts.join("-");
   const study = benchmarks[group];
   const names = ["SlopLang", "Blood"];
-  if (group === "objects" || ["catalog", "lexicon", "survey"].includes(group) || group === "indexed" || group === "wide" || group === "multiple" || group === "triples" || group === "streams" || group === "phrases" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
+  if (group === "objects" || ["packed", "catalog", "lexicon", "survey"].includes(group) || group === "indexed" || group === "wide" || group === "multiple" || group === "triples" || group === "streams" || group === "phrases" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
   if (["compound", "groups", "updates"].includes(group)) {
     names.push("jq");
     const tally = get("sprint-tally").textContent;
@@ -99,6 +100,13 @@ for (const key of choices) {
   if (group === "streams") {
     assert.match(get("sprint-tally").textContent, study.commands[query].stdin === "project" ?
       /Reserved before timing/ : /guided tuning/);
+  }
+  if (group === "packed") {
+    const tally = get("sprint-tally").textContent;
+    const count = study.fixture[query].patterns ?? study.commands[query].SlopLang.filter(arg => arg === "-e").length;
+    assert.ok(tally.includes(count.toLocaleString("en-US") + " patterns."));
+    assert.equal(tally.includes("without a match"), query === "exclude");
+    assert.match(tally, /34 known searches/);
   }
   if (group === "catalog" || group === "lexicon") {
     const tally = get("sprint-tally").textContent;

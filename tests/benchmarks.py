@@ -775,7 +775,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -1011,6 +1011,9 @@ class Pilot(unittest.TestCase):
             for left, right in (("numbered", "joined"), ("source", "shards")):
                 self.assertEqual(study["inputs"][left]["sha256"], study["inputs"][right]["sha256"])
                 self.assertEqual(study["fixture"][left], study["fixture"][right])
+        elif group_name == "packed":
+            self.assertEqual(study["commands"], runner.commands())
+            self.assertEqual(len(study["fixture"]), 34)
         elif group_name in ("catalog", "lexicon"):
             self.assertEqual(study["commands"], runner.commands())
             self.assertEqual({k: (v["size"], v["rows"]) for k, v in study["inputs"].items()},
@@ -1048,6 +1051,14 @@ class Pilot(unittest.TestCase):
                     else:
                         self.assertIn("-z", group[name])
                         self.assertIn("-j1", group[name])
+                elif group_name == "packed":
+                    argv = group[name]
+                    self.assertEqual("--unicode" in argv, name in ("SlopLang", "Previous"))
+                    self.assertNotIn("--no-unicode", argv)
+                    self.assertIn("-j1", argv)
+                    self.assertEqual("-v" in argv, key == "exclude")
+                    count = study["fixture"][key].get("patterns", argv.count("-e"))
+                    self.assertEqual(count, runner.JOBS[key][1])
                 elif group_name in ("catalog", "lexicon"):
                     argv = group[name]
                     suffix = ["-v"] if key == "exclude" else []
@@ -1084,18 +1095,18 @@ class Pilot(unittest.TestCase):
                 else:
                     self.assertEqual(group[name][1], "-P")
                     self.assertEqual(group[name][-1], runner.JOBS[key][1])
-                if name in ("Blood", "ripgrep") and group_name not in ("phrases", "folding", "streams", "triples", "multiple", "wide", "indexed", "survey", "catalog", "lexicon"):
+                if name in ("Blood", "ripgrep") and group_name not in ("phrases", "folding", "streams", "triples", "multiple", "wide", "indexed", "survey", "catalog", "lexicon", "packed"):
                     self.assertIn("--no-unicode", group[name])
         intervals = listing.intervals(study, tuple(runner.JOBS), runner.NAMES)
         self.assertEqual(intervals, study["intervals"])
         self.assertEqual(intervals["family_size"], 3 * (len(runner.NAMES) - 1) * len(counts))
-        if group_name == "triples":
+        if group_name in ("triples", "packed"):
             self.assertEqual(intervals["draws"], 10_000)
             self.assertTrue(all(c["simultaneous95"] is None for c in intervals["cells"].values()))
             intervals = runner.study.local_intervals(study)
             self.assertEqual(intervals, study["supplemental"])
-            self.assertEqual(intervals["draws"], 50_400)
-            self.assertEqual(intervals["family_size"], 252)
+            self.assertEqual(intervals["draws"], 61_200 if group_name == "packed" else 50_400)
+            self.assertEqual(intervals["family_size"], 306 if group_name == "packed" else 252)
         for peer, faster, lower in zip(runner.NAMES[1:], wins, clear, strict=True):
             self.assertEqual(sum(row["SlopLang"][0] < row[peer][0]
                                  for block in samples[study["warmup"]:] for row in block.values()), faster)
@@ -1115,7 +1126,7 @@ class Pilot(unittest.TestCase):
                 self.assertEqual(shlex.split(row["arguments"]), [*args, root])
                 self.assertEqual(row["output_unit"], "paths" if "--files" in args or "-Fl" in args else "matching lines")
                 self.assertEqual(int(row["output_count"]), study["fixture"][key]["count"])
-            elif group_name in ("catalog", "lexicon"):
+            elif group_name in ("catalog", "lexicon", "packed"):
                 self.assertEqual(int(row["patterns"]), runner.JOBS[key][1])
                 self.assertEqual(int(row["returned_lines"]), study["fixture"][key]["count"])
                 self.assertEqual(int(row["inverted"]), int(key == "exclude"))
@@ -1224,6 +1235,28 @@ class Pilot(unittest.TestCase):
             self.assertEqual(expected["hidden"]["count"], 8)
             self.assertEqual(expected["projectall"]["count"], 17)
             self.assertEqual(expected["numbered"]["count"], 7)
+
+    def test_blood_packed_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import lexicon, packed, survey
+        joint = json.loads(packed.ARCHIVE.read_bytes())
+        catalogs = json.loads(lexicon.ARCHIVE.read_bytes())
+        projects = json.loads(survey.ARCHIVE.read_bytes())
+        for field in ("inputs", "commands", "fixture"):
+            self.assertEqual(joint[field], catalogs[field] | projects[field])
+        for previous in (catalogs, projects):
+            self.assertEqual(joint["compiler_image"], previous["compiler_image"])
+            self.assertEqual(joint["binaries"]["previous"], previous["binaries"]["lgrep"])
+            for name in ("measure", "bgrep", "rg"):
+                self.assertEqual(joint["binaries"][name], previous["binaries"][name])
+        counts = [joint["fixture"][key]["count"] for key in packed.JOBS]
+        self.check_search_replay(packed, "packed", "bloodPacked", counts, [1013, 1020, 717], [102, 102, 44])
+        probe = json.loads(Path("bench/cli-packed-probe.json").read_bytes())
+        self.assertEqual(list(probe), list(survey.JOBS))
+        self.assertEqual(probe["actions"]["Previous"]["probeIndexed"], 56)
+        self.assertEqual(probe["actions"]["SlopLang"]["probeIndexed"], 64)
+        self.assertEqual(probe["actions"]["SlopLang"]["probeHits"], 0)
 
     def test_blood_catalog_replay(self):
         sys.path.insert(0, ".")
