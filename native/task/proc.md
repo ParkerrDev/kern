@@ -3,12 +3,12 @@
 Copy the half-open text range `[proc_begin, proc_end)` as a unit. It starts
 with six little-endian signed 32-bit offsets relative to `proc_begin`. Call
 entry `i` at `proc_begin + offset[i]`. The blob uses base integer
-instructions and direct Linux syscalls. It has no relocations. Only x86-64
-exists. The AArch64 compiler rejects these operations with E09.
+instructions and direct Linux syscalls. It has no relocations. The [x86-64](proc-x86_64.s)
+and [AArch64](proc-aarch64.s) tables have the same entry order.
 
-Use the [task calling convention](abi.md). The sixth argument is r9. Entries
-0 and 5 read the environment through the original entry stack pointer in
-r14, so the compiler keeps r14 intact in any task that uses them. All calls
+Use the [task calling convention](abi.md). The sixth argument is r9 on
+x86-64 and x5 on AArch64. Entries 0 and 5 read the environment through
+the original entry stack pointer in r14 or x27, respectively. All calls
 return a signed 64-bit result. A negative result is a Linux errno with its
 sign reversed. Allow 4,352 bytes of stack below the entry stack pointer.
 
@@ -100,7 +100,7 @@ blocks forever unless the caller uses waitfds with a deadline and kill.
 
 ## Reproduction
 
-Run `python3 -B tests/task_proc.py` on x86-64 Linux after `make slop`. It
+Run `make proc-test` on Linux x86-64 with `qemu-aarch64-static`. It
 builds [the deadline runner](../../examples/spawn.kn) and
 [a probe](../../tests/proc/probe.kn) and checks streams, statuses, signals,
 `PATH` search, environment edits, working directories, stream modes, the

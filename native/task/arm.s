@@ -139,6 +139,8 @@ op_TEXIT:
 
 op_TFS:
 .include "native/task/fs-aarch64.s"
+op_TPROC:
+.include "native/task/proc-aarch64.s"
 op_TPOP5:
     ldr x5,[x28],#8
 op_TPOP6:

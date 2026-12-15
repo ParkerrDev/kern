@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Child processes, readiness, the monotonic clock and getenv in tasks.
+"""Child processes, readiness, clocks and getenv in tasks.
 
 Builds examples/spawn.kn and tests/proc/probe.kn with ./kern and runs them
-against local fixtures in a temporary directory. Linux x86-64 only.
+against local fixtures in a temporary directory. Pass --arm for Linux AArch64 under QEMU.
 """
 import os
 import subprocess
@@ -13,6 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 KERN = ROOT / "kern"
+TARGET = []
+RUNNER = []
 failures = []
 
 
@@ -22,7 +24,7 @@ def check(name, actual, expected):
 
 
 def build(source, out, *flags):
-    return subprocess.run([KERN, "--json", "build", source, *flags, "-o", out],
+    return subprocess.run([KERN, "--json", "build", source, *flags, *TARGET, "-o", out],
                           capture_output=True, text=True, timeout=60)
 
 
@@ -38,7 +40,7 @@ def spec(*argv, env=None, cwd=None):
 
 def run(runner, data, mode=0, limit=5000, env=None):
     started = time.monotonic()
-    r = subprocess.run([runner, str(mode), str(limit)], input=data,
+    r = subprocess.run([*RUNNER, runner, str(mode), str(limit)], input=data,
                        capture_output=True, timeout=30, env=env)
     return r.stdout, r.stderr, r.returncode, time.monotonic() - started
 
@@ -125,12 +127,12 @@ def write_cases(tmp):
         r = build(source, target, "--io", *flags)
         if r.returncode:
             sys.exit(r.stderr)
-        got = subprocess.run([target], capture_output=True, timeout=5)
+        got = subprocess.run([*RUNNER, target], capture_output=True, timeout=5)
         check("successful write", (got.stdout, got.stderr, got.returncode), (b"abc", b"", 0))
         reader, writer = os.pipe()
         os.close(reader)
         with os.fdopen(writer, "wb") as pipe:
-            got = subprocess.run([target], stdout=pipe, stderr=subprocess.PIPE, timeout=5)
+            got = subprocess.run([*RUNNER, target], stdout=pipe, stderr=subprocess.PIPE, timeout=5)
         check("broken pipe", (got.stderr, got.returncode), (b"", 32))
     source.write_text(program.replace("try write", "try let size = write"))
     r = build(source, target, "--io")
@@ -154,7 +156,7 @@ def policy_cases(tmp):
                      " if t > 0 { return 0; } return 2; } }\n")
     r = build(quiet, tmp / "e", "--io")
     check("clock without spawn", r.returncode, 0)
-    check("clock runs", subprocess.run([tmp / "e"]).returncode, 0)
+    check("clock runs", subprocess.run([*RUNNER, tmp / "e"]).returncode, 0)
     bare = tmp / "bare.kn"
     bare.write_text("task { words ids[4]; proc main() { return reap(1, 1); } }\n")
     r = build(bare, tmp / "f", "--io", "--spawn")
@@ -174,7 +176,7 @@ def main():
             sys.exit(f"build failed: {r.stderr}")
         env = dict(os.environ, PROBE_VALUE="abc", PROBE_LONG="123456789")
         env.pop("PROBE_MISSING", None)
-        got = subprocess.run([probe], capture_output=True, env=env, timeout=30)
+        got = subprocess.run([*RUNNER, probe], capture_output=True, env=env, timeout=30)
         expected = ("abc 3|-7|-2|-22|-22|-22|-22|-22|-22|-22|1|-11|0|0|-10|"
                     "-22|-22|-22|-22|-22|-22|-22|-22|0|-9|-9|1|1|")
         check("probe", got.stdout.decode().replace("\n", "|"), expected)
@@ -185,8 +187,14 @@ def main():
         print(line)
     if failures:
         sys.exit(1)
-    print("process operations passed")
+    print("aarch64" if TARGET else "x86_64", "process operations passed")
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--arm"]:
+        KERN = ROOT / "kern-cross"
+        TARGET = ["--target", "aarch64"]
+        RUNNER = ["qemu-aarch64-static"]
+    elif sys.argv[1:]:
+        sys.exit("usage: task_proc.py [--arm]")
     main()

@@ -433,7 +433,7 @@ proof-controls:
 .PHONY: cross cross-test
 cross: slop-cross
 
-build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/task/codecs-aarch64.s native/task/json-spans-aarch64.s native/task/json-compact-aarch64.s native/task/float-aarch64.s native/task/workers-aarch64.s native/task/pool-aarch64.s native/task/io-aarch64.s native/task/fs-aarch64.s native/aarch64/ops.inc
+build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/task/codecs-aarch64.s native/task/json-spans-aarch64.s native/task/json-compact-aarch64.s native/task/float-aarch64.s native/task/workers-aarch64.s native/task/pool-aarch64.s native/task/io-aarch64.s native/task/fs-aarch64.s native/task/proc-aarch64.s native/aarch64/ops.inc
 	mkdir -p build
 	clang --target=aarch64-linux-gnu -c $< -o build/arm-templates.o
 	LC_ALL=C readelf -rW build/arm-templates.o | grep -Fxq 'There are no relocations in this file.'
@@ -534,8 +534,9 @@ text-test: kern kern-cross
 	python3 -B tests/text.py
 
 .PHONY: proc-test
-proc-test: kern
+proc-test: kern kern-cross
 	python3 -B tests/task_proc.py
+	python3 -B tests/task_proc.py --arm
 
 .PHONY: files-test
 files-test: kern kern-cross

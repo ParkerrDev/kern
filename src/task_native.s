@@ -162,10 +162,8 @@ t_interrupt:
     jmp t_reject
 
 # Process operations: spawn, reap and kill need --spawn. All six use
-# the x86-64 adapter table. AArch64 has no adapter yet and fails closed.
+# a shared target-specific adapter table.
 t_proc_init:
-    cmp qword ptr [arm_target],0
-    jne proc_target
     cmp r12,T_KILL
     ja 1f
     cmp qword ptr [allow_spawn],1
@@ -184,16 +182,18 @@ t_proc_init:
     push rax
     mov rax,[code_end]
     mov [t_proc],rax
+    cmp qword ptr [arm_target],0
+    jne 4f
     mov esi,offset proc_begin
     mov ecx,proc_end-proc_begin
     call append_code
-    pop rdi
+    jmp 5f
+4:  arm TPROC
+5:  pop rdi
     call patch
 6:  ret
 proc_policy:
     error "E09 spawn, reap and kill need --io --spawn in a task without --net"
-proc_target:
-    error "E09 process operations are not yet available on aarch64"
 
 # File changes: create, resize, rename, unlink and mkdir need --files.
 # seek, sync and lock work on descriptors and need only --io. All eight

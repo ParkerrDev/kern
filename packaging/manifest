@@ -42,6 +42,7 @@ source native/task/json-spans-x86_64.s
 source native/task/json-x86_64.s
 source native/task/pool-aarch64.s
 source native/task/pool-x86_64.s
+source native/task/proc-aarch64.s
 source native/task/proc-x86_64.s
 source native/task/runtime.s
 source native/task/workers-aarch64.s

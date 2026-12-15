@@ -726,7 +726,7 @@ The [deadline runner](../examples/spawn.kn) reads a spec from stdin, relays both
 printf '/bin/sh\0-c\0echo out; sleep 9\0' | build/spawn 128 500
 ```
 
-It prints `out`, then reports `timeout` and status 265 on stderr. See the [adapter ABI](../native/task/proc.md) for exact limits and run `make proc-test`. Only x86-64 Linux has an adapter. AArch64 builds report E09.
+It prints `out`, then reports `timeout` and status 265 on stderr. See the [adapter ABI](../native/task/proc.md) for exact limits and run `make proc-test`. The suite runs on Linux x86-64 and on AArch64 under QEMU.
 
 ## File changes
 
@@ -768,7 +768,7 @@ Paths cannot be empty, contain NUL or exceed 4,095 bytes. Every descriptor is cl
 printf 'new text\n' | build/save doc
 ```
 
-See the [adapter ABI](../native/task/files.md) for exact limits and run `make files-test`. Only x86-64 Linux has an adapter. AArch64 builds report E09.
+See the [adapter ABI](../native/task/files.md) for exact limits and run `make files-test`. The suite runs on Linux x86-64 and on AArch64 under QEMU.
 
 ## JSON field selection
 
