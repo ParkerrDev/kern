@@ -26,7 +26,7 @@ w_export_names: .skip F_MAX*8
 # One plus the function index when the public entry differs from F_CODE.
 w_wrapper: .skip F_MAX*4
 w_abi_mask: .quad 0
-w_abi: .skip F_MAX               # 0 i64, 1 i32, 2 f32, 3 f64 by export ordinal
+w_abi: .skip F_MAX               # 0 i64, 1 i32, 2 f32, 3 f64, 4 u8
 w_map_float: .byte 0             # offset from integer load/store opcode
 .balign 8
 w_export_seen: .skip F_MAX/8
@@ -54,10 +54,10 @@ w_cmp_begin: .quad 0
 w_cmp_end: .quad 0
 w_short_pos: .quad 0
 .section .rodata
-# All three tables use w_abi order (i64, i32, f32, f64).
+# Byte exports reuse the i32 function type, with their own checked adapter.
 w_valtypes: .byte 0x7e,0x7f,0x7d,0x7c
-w_leaf_modes: .byte 0,1,4,8
-w_widths: .byte 8,4,4,8
+w_leaf_modes: .byte 0,1,4,8,32
+w_widths: .byte 8,4,4,8,1
 w_suffixes: .ascii ":i32:f32:f64"
 .bss
 # Keys are ABI * 33 + arity. The one-based type ids fit a byte, but
@@ -796,8 +796,14 @@ w_resolve_exports:
     cmp edx,1028                 # identifier plus optional suffix
     jbe 1b
     jmp .Lexport_unknown
-2:  cmp edx,4
+2:  cmp edx,3
     jbe 3f
+    cmp dword ptr [r9+rdx-3],0x0038753a  # :u8 and the terminating zero
+    jne .Lresolve_wide
+    sub edx,3
+    mov ecx,4
+    jmp .Lresolve_abi
+.Lresolve_wide:
     mov eax,[r9+rdx-4]
     mov ecx,3
 1:  cmp eax,[w_suffixes+rcx*4-4]
@@ -806,6 +812,7 @@ w_resolve_exports:
     jnz 1b
     jmp 3f
 2:  sub edx,4
+.Lresolve_abi:
     mov [w_abi+r12],cl
     bts qword ptr [w_abi_mask],rcx
 3:  cmp edx,1024
@@ -829,8 +836,8 @@ w_resolve_exports:
     test rax,rax
     jz .Lexport_unknown
     mov rbx,rax
-    cmp byte ptr [w_abi+r12],1
-    ja .Lexport_type
+    test byte ptr [w_abi+r12],2   # float signatures require a task
+    jnz .Lexport_type
     call word_entry
     jne .Lexport_type
     jmp .Lexport_index
@@ -842,9 +849,9 @@ w_resolve_exports:
     cmp qword ptr [rbx+T_KIND],T_PROC
     jne .Lexport_proc_type
     movzx eax,byte ptr [w_abi+r12]
-    xor r8d,r8d                   # i32 adapters also require signed words
-    cmp eax,2
-    jb 1f
+    xor r8d,r8d                   # both integer adapters require signed words
+    test eax,2
+    jz 1f
     lea r8d,[rax+F32-2]
 1:  cmp [rbx+T_SORT],r8
     jne .Lexport_proc_type
@@ -1124,10 +1131,16 @@ w_exports:
     jnc 3f
     wb 0
     w_open
+    cmp r11d,4
+    jne .Labi_wide
+    wb 7,'k','e','r','n','.','u','8'
+    jmp .Labi_names
+.Labi_wide:
     wb 8,'k','e','r','n','.'
     lea rsi,[w_suffixes+r11*4-3]
     mov ecx,3
     call w_copy
+.Labi_names:
     xor ebx,ebx
 1:  cmp [w_abi+rbx],r11b
     jne 2f
@@ -1140,7 +1153,7 @@ w_exports:
     jb 1b
     w_close
 3:  inc r11d
-    cmp r11d,4
+    cmp r11d,5
     jb 4b
     ret
 w_export_identifier:
@@ -1262,12 +1275,20 @@ w_named_maps:
 # Encode a naturally aligned load or store. Bit 6 introduces a memory
 # index in the memarg. Task rows always use memory 1, never memory 0.
 w_map_memarg:
+    cmp r12d,1
+    jne .Lmap_word
+    cmp al,0x28
+    mov eax,0x2d                  # i32.load8_u
+    je 1f
+    mov eax,0x3a                  # i32.store8
+    jmp 1f
+.Lmap_word:
     add al,[w_map_float]
     cmp r12d,8
     jne 1f
     inc eax                      # i32 opcode to i64
 1:  call w_byte
-    bsf eax,r12d                 # log2(word bytes), always 2 or 3
+    bsf eax,r12d                 # log2(element bytes)
     cmp qword ptr [w_state],0
     je w_byte
     or al,0x40

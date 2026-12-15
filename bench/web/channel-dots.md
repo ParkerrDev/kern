@@ -45,7 +45,7 @@ python3 bench/web/channel_report.py
 python3 bench/web/report.py
 ```
 
-For a rebuild, use the revision that added this report, the [recorded toolchain](history/channel-dots/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md) with system Chromium. Run from a clean checkout with a disk-backed `TMPDIR`. Build files, assembly, Wasm, WAT and Node disassembly go under `compiled` and `variants`. Chromium can buffer the final lines of its output. The separate size check compiles a named padding module afterwards and discards that section.
+For a rebuild, use [33fa048](https://github.com/ParkerrDev/slop-lang/tree/33fa048), the [recorded toolchain](history/channel-dots/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md) with system Chromium. Run from a clean checkout with a disk-backed `TMPDIR`. Build files, assembly, Wasm, WAT and Node disassembly go under `compiled` and `variants`. Chromium can buffer the final lines of its output. The separate size check compiles a named padding module afterwards and discards that section.
 
 ```sh
 out=build/web-bench/channel-dots

@@ -1554,6 +1554,8 @@ wr_stage_nodes:
 wn_used: .quad 0
 wn_slots: .quad 0
 wn_result: .quad 0
+wn_byte: .byte 0
+wn_lanes: .byte 0
 .text
 wn_try:
     cmp qword ptr [w_state],0
@@ -1571,6 +1573,8 @@ wn_try:
     ja .Lwn_no
     cmp r12d,8
     je .Lwn_pair
+    cmp r12d,1
+    sete byte ptr [wn_byte]
     call wn_plan
     jnc .Lwn_no
     call wn_map
@@ -1599,7 +1603,7 @@ wn_try:
     ret
 
 # Use the pixel planner's signed range checks and min/max recognizer.
-# Every input here is a full signed i32, including the first two.
+# All arguments have the public element range, including the first two.
 # The public adapter checks its result, so prove it fits before replacing
 # any calls. Unknown bounds on intermediate low bits are handled as in
 # the renderer. Comparisons and right shifts require exact operands.
@@ -1626,7 +1630,12 @@ wn_plan:
     cmp byte ptr [rbx+WG_OP],0
     jne .Lwn_expr
     mov dword ptr [rbx+WR_STAGE],0
-    jmp .Lwn_signed
+    cmp byte ptr [wn_byte],0
+    je .Lwn_signed
+.Lwn_unsigned:
+    mov qword ptr [rbx+WR_MIN],0
+    mov qword ptr [rbx+WR_MAX],255
+    jmp .Lwn_next
 .Lwn_expr:
     call wr_node
     jnc .Lwn_skip
@@ -1639,7 +1648,18 @@ wn_plan:
     mov r9,[rbx+WG_RIGHT]
     call wr_pair32
     jnc .Lwn_next
-    cmp qword ptr [rbx+WR_MIN],-2147483648
+    cmp byte ptr [wn_byte],0
+    je 1f
+    cmp qword ptr [rbx+WR_MIN],0
+    jge 1f                       # preserve a tighter mask
+    .irp arg,r8,r9
+        cmp qword ptr [\arg+WR_MIN],0
+        jl 1f
+        cmp qword ptr [\arg+WR_MAX],255
+        jg 1f
+    .endr
+    jmp .Lwn_unsigned
+1:  cmp qword ptr [rbx+WR_MIN],-2147483648
     jge .Lwn_next                 # keep a tighter nonnegative mask
 .Lwn_signed:
     mov qword ptr [rbx+WR_MIN],-2147483648
@@ -1652,7 +1672,13 @@ wn_plan:
     sub r15d,3
     mov [wn_slots],r15
     mov r8,[wn_result]
-    mov r9,r8
+    cmp byte ptr [wn_byte],0
+    je 1f
+    cmp qword ptr [r8+WR_MIN],0
+    jl .Lwn_skip
+    cmp qword ptr [r8+WR_MAX],255
+    jg .Lwn_skip
+1:  mov r9,r8
     call wr_pair32
     jmp .Lwn_done
 .Lwn_skip:
@@ -1661,7 +1687,7 @@ wn_plan:
     pop rdi
     done
 
-# Group four packed rows before writing their four results in place.
+# Check the whole buffer, then consume four words or sixteen bytes per field.
 # Local 0 counts remaining rows. Locals 1 and 2 are byte cursors.
 wn_map:
     w_open
@@ -1670,7 +1696,17 @@ wn_map:
     call w_unsigned
     wb 0x7b
     call w_map_region
-    call wd_prepare
+    mov byte ptr [wn_lanes],4
+    cmp r12d,1
+    jne 1f
+    call wu_plan
+    jnc 1f
+    mov byte ptr [wn_lanes],16
+    wb 0x02,0x40,0x03,0x40
+    wb 0x20,0,0x41,16,0x49,0x0d,1
+    call wu_group
+    jmp .Lwn_advance
+1:  call wd_prepare
     wb 0x02,0x40,0x03,0x40
     wb 0x20,0,0x41,4,0x49,0x0d,1
     cmp byte ptr [wd_ready],0
@@ -1690,14 +1726,30 @@ wn_map:
     mov r8,[wn_result]
     call wr_get
 .Lwn_store:
-    wb 0xfd,0x0b,2,0
+    cmp r12d,1
+    jne 1f
+    # Every output is already proved to fit a byte. Gather the low
+    # bytes in the first word and store just those four bytes.
+    wb 0x22,3,0x20,3,0xfd,13,0,4,8,12,0,0,0,0,0,0,0,0,0,0,0,0
+    wb 0xfd,0x5a,0,0,0
+    jmp .Lwn_advance
+1:  wb 0xfd,0x0b,2,0
+.Lwn_advance:
+    movzx r8d,byte ptr [wn_lanes]
+    imul r8,r12
     wb 0x20,1,0x41
     mov rax,rbp
-    shl rax,4
+    imul rax,r8
     call w_signed
     wb 0x6a,0x21,1
-    wb 0x20,2,0x41,16,0x6a,0x21,2
-    wb 0x20,0,0x41,4,0x6b,0x21,0
+    wb 0x20,2,0x41
+    mov eax,r8d
+    call w_byte
+    wb 0x6a,0x21,2
+    wb 0x20,0,0x41
+    mov al,[wn_lanes]
+    call w_byte
+    wb 0x6b,0x21,0
     wb 0x0c,0,0x0b,0x0b
     wb 0x20,0,0x45,0x04,0x40,0x0f,0x0b
     jmp .Lmap_tail
@@ -1737,7 +1789,12 @@ wd_prepare:
     # The original expression needs at least four vector locals.
     # Seed, weight pairs and the packed inputs reuse its slots.
     mov byte ptr [wd_ready],1
-    wb 0x42,1,0xfd,0x12,0x21,4  # i64x2.splat 1 gives i32 lanes 1,0,1,0
+    cmp r12d,1
+    jne 1f
+    wb 0x41,1,0xfd,0x11,0x21,4  # final word survives the 12-byte load
+    jmp 2f
+1:  wb 0x42,1,0xfd,0x12,0x21,4  # i64x2.splat 1 gives i32 lanes 1,0,1,0
+2:
     .irp slot,5,6
         wb 0x41
         movsxd rax,dword ptr [wd_weights+4*(\slot-5)]
@@ -1812,7 +1869,14 @@ wd_term:
     cmp al,0xae
     jne wr_reject
 .Lwd_clamp:
-    # min(255,max(0,x)) and max(0,min(255,x)), either operand order.
+    cmp byte ptr [wn_byte],0
+    je 1f
+    # Byte inputs and redundant clamps forwarded to an input slot.
+    mov eax,[rdx+WR_SLOT]
+    sub eax,3
+    cmp eax,3
+    jb .Lwd_column
+1:  # min(255,max(0,x)) and max(0,min(255,x)), either operand order.
     xor r10d,r10d
     .rept 2
         cmp byte ptr [rdx+WG_OP],0x1b
@@ -1843,15 +1907,21 @@ wd_term:
     cmp byte ptr [rdx+WG_OP],0
     jne wr_reject
     mov eax,[rdx+WG_LOCAL]
+.Lwd_column:
     cmp eax,3
     ret
 
 # Three loads exactly cover four triples. First saturate to signed
 # halfwords, then to unsigned bytes. Bytes 12 and 13 hold 1 and 0.
 wd_group:
-    wb 0x20,1,0xfd,0,2,0,0x20,1,0xfd,0,2,16,0xfd,0x85,1
+    cmp r12d,1
+    jne 1f
+    # The region check covers twelve bytes, even for the final group.
+    wb 0x20,1,0x20,1,0x20,4,0xfd,0x57,0,0,0,0xfd,0x56,0,8,2,0x21,3
+    jmp 2f
+1:  wb 0x20,1,0xfd,0,2,0,0x20,1,0xfd,0,2,16,0xfd,0x85,1
     wb 0x20,1,0xfd,0,2,32,0x20,4,0xfd,0x85,1,0xfd,0x66,0x21,3
-    wb 0x20,2
+2:  wb 0x20,2
     wb 0x20,3,0x20,3,0xfd,0x0d,0,13,1,13,3,13,4,13,6,13,7,13,9,13,10,13
     wb 0x20,5,0xfd,0xba,1        # dot (a,b)
     wb 0x20,3,0x20,3,0xfd,0x0d,2,13,12,13,5,13,12,13,8,13,12,13,11,13,12,13
@@ -1867,7 +1937,133 @@ wd_group:
     call w_unsigned
 1:  ret
 
+# A byte map may use all sixteen lanes when every live instruction
+# operates on bytes. Ignore comparisons eliminated by wr_select.
+# Signed word extrema then agree with unsigned byte extrema.
+wu_plan:
+    cmp ebp,3
+    ja wr_reject
+    mov edx,offset wg_nodes
+1:  cmp dword ptr [rdx+WG_USES],0
+    je 2f
+    cmp qword ptr [rdx+WR_MIN],0
+    jl wr_reject
+    cmp qword ptr [rdx+WR_MAX],255
+    jg wr_reject
+    mov al,[rdx+WG_OP]
+    test al,al
+    je 2f
+    cmp al,0x42
+    je 2f
+    mov al,[rdx+WR_CODE]
+    .irp code,0xb6,0xb8,0x4e,0x50,0x51
+        cmp al,\code
+        je 2f
+    .endr
+    jmp wr_reject
+2:  add edx,WG_SIZE
+    cmp rdx,[wr_stop]
+    jb 1b
+    stc
+    ret
+
+# Complete groups use exactly arity loads. Keep the deinterleaved
+# columns on the operand stack until all source locals have been read.
+wu_load:
+    wb 0x20,1,0xfd,0,0,0,0x21,3
+    cmp ebp,1
+    je .Lwu_loaded
+    wb 0x20,1,0xfd,0,0,16,0x21,4
+    cmp ebp,2
+    jne .Lwu_three
+    wb 0x20,3,0x20,4,0xfd,13,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30
+    wb 0x20,3,0x20,4,0xfd,13,1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31
+    jmp .Lwu_pair
+.Lwu_three:
+    wb 0x20,1,0xfd,0,0,32,0x21,5
+    wb 0x20,3,0x20,4,0xfd,13,0,3,6,9,12,15,18,21,24,27,30,0,0,0,0,0
+    wb 0x20,5,0xfd,13,0,1,2,3,4,5,6,7,8,9,10,17,20,23,26,29
+    wb 0x20,3,0x20,4,0xfd,13,1,4,7,10,13,16,19,22,25,28,31,0,0,0,0,0
+    wb 0x20,5,0xfd,13,0,1,2,3,4,5,6,7,8,9,10,18,21,24,27,30
+    wb 0x20,3,0x20,4,0xfd,13,2,5,8,11,14,17,20,23,26,29,0,0,0,0,0,0
+    wb 0x20,5,0xfd,13,0,1,2,3,4,5,6,7,8,9,16,19,22,25,28,31
+    wb 0x21,5
+.Lwu_pair:
+    wb 0x21,4,0x21,3
+.Lwu_loaded:
+    ret
+
+wu_group:
+    call wu_load
+    imul ebx,ebp,WG_SIZE
+    add ebx,offset wg_nodes
+.Lwu_node:
+    cmp rbx,[wr_stop]
+    jae .Lwu_output
+    cmp dword ptr [rbx+WG_USES],0
+    je .Lwu_next
+    cmp byte ptr [rbx+WG_OP],0x42
+    jne 1f
+    wb 0x41
+    mov rax,[rbx+WG_BITS]
+    call w_signed
+    wb 0xfd,0x0f                  # i8x16.splat
+    jmp .Lwu_save
+1:  mov r8,[rbx+WG_LEFT]
+    call wr_get
+    mov r8,[rbx+WG_RIGHT]
+    call wr_get
+    wb 0xfd
+    mov al,[rbx+WR_CODE]
+    cmp al,0xb6
+    jb 1f                        # bitwise operation
+    sub al,0x3f                  # i32x4.min_s/max_s to i8x16.min_u/max_u
+1:  call w_byte
+.Lwu_save:
+    wb 0x21
+    mov eax,[rbx+WR_SLOT]
+    call w_unsigned
+.Lwu_next:
+    add ebx,WG_SIZE
+    jmp .Lwu_node
+.Lwu_output:
+    wb 0x20,2
+    mov r8,[wn_result]
+    call wr_get
+    wb 0xfd,0x0b,0,0
+    ret
+
+# For general expressions retain the i32x4 planner. Four unsigned
+# lane loads per live field cannot reach beyond the last input byte.
+wu_words:
+    mov ebx,offset wg_nodes
+1:  cmp dword ptr [rbx+WG_USES],0
+    je 2f
+    mov r8d,[rbx+WG_LOCAL]
+    .irp lane,0,1,2,3
+        wb 0x20,1,0x2d,0
+        imul eax,ebp,\lane
+        add eax,r8d
+        call w_unsigned
+        .if \lane==0
+            wb 0xfd,0x11
+        .else
+            wb 0xfd,0x1c,\lane
+        .endif
+    .endr
+    wb 0x21
+    mov eax,[rbx+WR_SLOT]
+    call w_unsigned
+2:  add ebx,WG_SIZE
+    imul eax,ebp,WG_SIZE
+    add eax,offset wg_nodes
+    cmp ebx,eax
+    jb 1b
+    ret
+
 wn_load:
+    cmp r12d,1
+    je wu_words
     cmp ebp,1
     jne 1f
     wb 0x20,1,0xfd,0,2,0,0x21,3

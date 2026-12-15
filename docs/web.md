@@ -10,7 +10,7 @@ Import the public API from `slop.mjs`. Keep all the SDK’s `.mjs` files in the 
 
 [Download the SDK](downloads/slop-web.zip) · [SHA-256](downloads/slop-web.sha256)
 
-Extract the archive and open `slop-web.html` to run the shader offline. The demo runs the same embedded module you can save from its download link. It loads the SIMD version when available and otherwise loads the scalar version. The SDK includes JavaScript and TypeScript bindings, original SlopLang sources, 27 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `slop-web.html` to run the shader offline. The demo runs the same embedded module you can save from its download link. It loads the SIMD version when available and otherwise loads the scalar version. The SDK includes JavaScript and TypeScript bindings, original SlopLang sources, 29 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/slop-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
@@ -164,7 +164,7 @@ reset()
 
 `push` accepts samples from 0 through 65535. It returns the new sum, or `-1n` without changing the window for a value outside that range. `recent(0)` reads the newest sample. Ages 0 through 63 read zero until filled. An invalid age returns `-1n`.
 
-- Declare up to 32 arguments per procedure. The default and `:i32` interfaces require i64 parameters and an i64 result. The [floating-point interfaces](#pass-floating-point-coordinates) require matching f32 or f64 types. Only the requested names are public. The same reserved names apply as for a pure library. Private procedures can use other task types.
+- Declare up to 32 arguments per procedure. The default, `:u8` and `:i32` interfaces require i64 parameters and an i64 result. The [floating-point interfaces](#pass-floating-point-coordinates) require matching f32 or f64 types. Only the requested names are public. The same reserved names apply as for a pure library. Private procedures can use other task types.
 - End the task with `proc main()`. Wasm runs it once during instantiation, after loading constant tables. A trap or a nonzero status rejects instantiation. No caller can invoke it again.
 - The compiler sizes private memory for declared storage and tables. The module imports nothing. A batch build exposes only a separate scratch memory. `--io` selects the task language. Descriptor operations such as `read`, `write`, `number` and `byte` are rejected. Use `--simd` with a supported vector operation. The stream and chunk interfaces are separate builds.
 - A trap during a method closes every entry point, including a user-defined reset. Instantiate the module again to recover. A caught task error or a normal return, including a negative result, permits the next call. The SDK rejects invalid argument counts and values before entering Wasm. The default exports take and return BigInts when called directly.
@@ -232,6 +232,39 @@ Only batched tasks require WebAssembly multi-memory. The public buffer is separa
 For a short method that reads and updates private scalars, the [batch compiler](../src/wasm_batch.s) can keep those values in Wasm locals throughout the loop. It loads the current values before the first row, including any field that an early return could leave untouched. On success it writes the changed fields back once. The task is closed throughout the loop, so a failed check leaves it closed. Array updates still happen in row order. Scalar calls and later batches see the same state after a successful batch.
 
 This path requires a guarded, call-free method of at most 192 encoded bytes with at most 32 additional locals. The compiler checks that every temporary read follows an assignment in that row. An unrecognized instruction, a call or a loop inside the method keeps the ordinary per-row call. The [Lean model](../proofs/WasmSigned.lean) covers final state and the output prefix on a fault, assuming each translated row matches its checked call. The [differential tests](../bench/web/check_carry.mjs) exercise that assumption against the previous compiler and an integer model. See [the batch measurements](../bench/web#private-scalars-across-rows).
+
+### Filter packed bytes
+
+Use `--export NAME:u8` for whole numbers from 0 through 255. The SDK includes scalar and SIMD versions of six filters in `filters.kn`. One RGB row takes three bytes. The result takes one.
+
+```js
+import { loadSlopLibrary } from './slop.mjs'
+
+const bytes = await loadSlopLibrary({
+  scalar: './filters-batch-u8.wasm',
+  simd: './filters-batch-u8-simd.wasm',
+})
+const gray = bytes.bindMapU8('intensity', 3)
+const rgb = Uint8Array.of(255, 0, 0, 0, 0, 255)
+console.log(gray.map(rgb)) // Uint8Array [77, 29]
+console.log(bytes.bindU8('clip', 1)(255)) // 100
+```
+
+`bindU8` checks each argument before calling Wasm. A fraction, BigInt or value outside 0 through 255 raises a RangeError. A result outside that range traps. For batch calls, pass a `Uint8Array`. Other views, including `Uint8ClampedArray`, are rejected. Assigning to a byte array already converts the element, so validate numbers before storing them if you need to detect that conversion.
+
+Use `gray.mapInto(rgb, output)` to reuse a destination or `gray.prepareMap(count)` for in-place processing. The prepared output overwrites the first `count` bytes. On a library worker, `bindMapU8` supports `map` and `mapTransferred`. The latter detaches the complete input buffer on send.
+
+```sh
+./slop build docs/web/filters.kn --target wasm32 --batch --simd --no-solver \
+  --export clip:u8 --export lower:u8 --export middle:u8 --export ascending:u8 \
+  --export choose:u8 --export intensity:u8 -o build/filters-batch-u8-simd.wasm
+```
+
+Remove `--simd` and change the output to `filters-batch-u8.wasm` for the scalar build. Keep the `kern.u8` custom section so the loader can distinguish these exports from signed words.
+
+The suffix changes the public interface. Pure functions and task procedures still take unrestricted i64 parameters and return i64. Calls inside the module use those original types. Direct scalar exports take and return Wasm i32 values. JavaScript converts raw arguments to i32 before Wasm can check them. Use the SDK to catch values like `2 ** 32`. A trap in a task call seals the instance. A rejected SDK argument leaves the instance usable.
+
+With SIMD enabled, byte extrema and bitwise operations on up to three fields can process 16 rows per group. Other eligible expressions use four 32-bit lanes, including RGB weighted sums. The compiler requires a proof that the result fits one byte. Unproven results and leftover rows use the checked scalar call. Batch maps check capacity before writing. A later scalar trap can leave an already written prefix in scratch memory.
 
 ### Filter signed integers in batches
 

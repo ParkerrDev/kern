@@ -11,6 +11,11 @@ function word(value) {
   throw new RangeError('Expected a signed 64-bit BigInt or a safe integer')
 }
 
+function u8(value) {
+  if (Number.isInteger(value) && value >= 0 && value <= 255) return value
+  throw new RangeError('Expected an unsigned byte Number')
+}
+
 function i32(value) {
   if (Number.isInteger(value) && value >= -2147483648 && value <= 2147483647) return value
   throw new RangeError('Expected a signed 32-bit integer Number')
@@ -23,6 +28,7 @@ function float(value) {
 
 const types = {
   '':  { Type: BigInt64Array, check: word },
+  U8: { Type: Uint8Array, check: u8 },
   I32: { Type: Int32Array, check: i32 },
   F32: { Type: Float32Array, check: float },
   F64: { Type: Float64Array, check: float },
@@ -30,7 +36,7 @@ const types = {
 
 function signatures(module) {
   const kinds = new Map()
-  for (const kind of ['I32', 'F32', 'F64']) {
+  for (const kind of ['U8', 'I32', 'F32', 'F64']) {
     for (const bytes of WebAssembly.Module.customSections(module, 'kern.' + kind.toLowerCase())) {
       const names = new TextDecoder('utf-8', {fatal:true}).decode(bytes)
       for (const name of names.split('\0')) {
@@ -53,10 +59,12 @@ function checkMethod(kinds, name, arity, kind, actual) {
 function bindings(scalar, batch) {
   return {
     bind: (name, arity) => scalar(name, arity, ''),
+    bindU8: (name, arity) => scalar(name, arity, 'U8'),
     bindI32: (name, arity) => scalar(name, arity, 'I32'),
     bindF32: (name, arity) => scalar(name, arity, 'F32'),
     bindF64: (name, arity) => scalar(name, arity, 'F64'),
     bindMap: (name, arity) => batch(name, arity, ''),
+    bindMapU8: (name, arity) => batch(name, arity, 'U8'),
     bindMapI32: (name, arity) => batch(name, arity, 'I32'),
     bindMapF32: (name, arity) => batch(name, arity, 'F32'),
     bindMapF64: (name, arity) => batch(name, arity, 'F64'),

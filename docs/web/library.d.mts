@@ -7,7 +7,7 @@ type Words<N extends number, T, A extends T[] = []> =
 
 export function supportsKernTaskBatches(): boolean
 
-type Rows = BigInt64Array | Int32Array | Float32Array | Float64Array
+type Rows = Uint8Array | BigInt64Array | Int32Array | Float32Array | Float64Array
 
 export interface KernMap<T extends Rows> {
   /** Copy input and return an independent result. Supply a count for zero arguments. */
@@ -22,11 +22,14 @@ export interface KernLibrary {
   readonly module: WebAssembly.Module
   readonly instance: WebAssembly.Instance
   bindMap(name: string, arity: number): KernMap<BigInt64Array>
+  bindMapU8(name: string, arity: number): KernMap<Uint8Array>
   bindMapI32(name: string, arity: number): KernMap<Int32Array>
   bindMapF32(name: string, arity: number): KernMap<Float32Array>
   bindMapF64(name: string, arity: number): KernMap<Float64Array>
   /** Check the export and arity once, then validate each call's arguments. */
   bind<N extends number>(name: string, arity: N): (...args: Words<N, KernWord>) => bigint
+  /** Only for NAME:u8 exports. Inputs and results are integers from 0 to 255. */
+  bindU8<N extends number>(name: string, arity: N): (...args: Words<N, number>) => number
   /** Only for NAME:i32 exports. Inputs and results are signed 32-bit Numbers. */
   bindI32<N extends number>(name: string, arity: N): (...args: Words<N, number>) => number
   bindF32<N extends number>(name: string, arity: N): (...args: Words<N, number>) => number
@@ -43,6 +46,7 @@ export interface KernWorkerMap<T extends Rows> {
 }
 
 type Owned<T extends Rows> =
+  T extends Uint8Array ? Uint8Array<ArrayBuffer> :
   T extends Float32Array ? Float32Array<ArrayBuffer> :
   T extends Float64Array ? Float64Array<ArrayBuffer> :
   T extends Int32Array ? Int32Array<ArrayBuffer> : BigInt64Array<ArrayBuffer>
@@ -50,10 +54,12 @@ type Owned<T extends Rows> =
 export interface KernLibraryWorker {
   readonly module: WebAssembly.Module
   bind<N extends number>(name: string, arity: N): (...args: Words<N, KernWord>) => Promise<bigint>
+  bindU8<N extends number>(name: string, arity: N): (...args: Words<N, number>) => Promise<number>
   bindI32<N extends number>(name: string, arity: N): (...args: Words<N, number>) => Promise<number>
   bindF32<N extends number>(name: string, arity: N): (...args: Words<N, number>) => Promise<number>
   bindF64<N extends number>(name: string, arity: N): (...args: Words<N, number>) => Promise<number>
   bindMap(name: string, arity: number): KernWorkerMap<BigInt64Array>
+  bindMapU8(name: string, arity: number): KernWorkerMap<Uint8Array>
   bindMapI32(name: string, arity: number): KernWorkerMap<Int32Array>
   bindMapF32(name: string, arity: number): KernWorkerMap<Float32Array>
   bindMapF64(name: string, arity: number): KernWorkerMap<Float64Array>

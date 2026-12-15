@@ -19,6 +19,25 @@ async function load(name, stream = true) {
   return program
 }
 
+for (const suffix of ['', '-simd']) {
+  if (suffix && !supportsSlopSIMD()) continue
+  const bytes = await loadSlopLibrary(await read('filters-batch-u8'+suffix+'.wasm'))
+  const clip = bytes.bindU8('clip',1)
+  assert.equal(clip(255),100)
+  for (const x of [-1,256,2.5,2n]) assert.throws(()=>clip(x), RangeError)
+  assert.throws(()=>bytes.bindI32('clip',1),TypeError)
+  const middle = bytes.bindMapU8('middle',3)
+  const rows = Uint8Array.from({length:51},(_,i)=>(i*127)&255)
+  const ref = Uint8Array.from({length:17},(_,i)=>rows.slice(i*3,i*3+3).sort()[1])
+  assert.deepEqual(middle.map(rows),ref)
+  const worker = await createSlopLibraryWorker(bytes.module)
+  try {
+    assert.equal(await worker.bindU8('intensity',3)(255,0,0),77)
+    assert.deepEqual(await worker.bindMapU8('middle',3).mapTransferred(rows),ref)
+    assert.equal(rows.byteLength,0)
+  } finally { worker.close() }
+}
+
 const filters = await loadSlopLibrary({scalar:await read('filters-batch.wasm'),
                                        simd:await read('filters-batch-simd.wasm')})
 const limits = filters.bindMapI32('clip',1).prepareMap(5)

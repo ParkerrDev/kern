@@ -38,6 +38,8 @@ wl_plan:
     jnc .Lwl_next
     bt qword ptr [ws_internal],r14
     jc .Lwl_next
+    test byte ptr [wl_mode+r14],32  # u8 needs both argument and result guards
+    jnz .Lwl_next
     mov r13,rdi
     sub rdi,offset image
     cmp rdi,WL_LIMIT

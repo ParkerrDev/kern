@@ -49,7 +49,9 @@ def compile_examples(work):
         variants = {"": methods}
         if name == "filters":
             flags = ["--no-solver"]
-            variants = {"-batch": methods, "-batch-simd": methods}
+            octets = tuple(method.removesuffix(":i32") + ":u8" for method in methods if method.endswith(":i32"))
+            variants = {"-batch": methods, "-batch-simd": methods,
+                        "-batch-u8": octets, "-batch-u8-simd": octets}
         elif name == "rolling":
             variants["-i32"] = tuple(method + ":i32" for method in methods)
             variants["-batch"] = variants["-i32"]

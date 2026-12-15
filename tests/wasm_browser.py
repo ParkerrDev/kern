@@ -202,6 +202,30 @@ def test_library(page, output):
     }""", list(output.read_bytes()))
 
 
+def test_byte_filters(page):
+    with ZipFile(ROOT / "downloads/slop-web.zip") as sdk:
+        binaries = [list(sdk.read(f"slop-web/filters-batch-u8{suffix}.wasm")) for suffix in ("", "-simd")]
+    assert page.evaluate("""async programs => {
+      const {loadSlopLibrary,createSlopLibraryWorker} = await import('./slop.mjs')
+      for (const program of programs) {
+        const lib = await loadSlopLibrary(new Uint8Array(program))
+        const worker = await createSlopLibraryWorker(lib.module)
+        try {
+          const rows = 65539
+          const rgb = Uint8Array.from({length:rows*3},(_,i)=>(i*149+(i>>6))&255)
+          const gray = Uint8Array.from({length:rows},(_,i)=>
+            (77*rgb[3*i]+150*rgb[3*i+1]+29*rgb[3*i+2]+128)>>8)
+          const same = xs => xs instanceof Uint8Array && xs.length===rows && xs.every((x,i)=>x===gray[i])
+          if (!same(lib.bindMapU8('intensity',3).map(rgb))) return false
+          if (await worker.bindU8('clip',1)(255)!==100) return false
+          const result = await worker.bindMapU8('intensity',3).mapTransferred(rgb)
+          if (rgb.byteLength || !same(result)) return false
+        } finally { worker.close() }
+      }
+      return true
+    }""", binaries)
+
+
 def test_filters(page):
     with ZipFile(ROOT / "downloads/slop-web.zip") as sdk:
         binaries = [list(sdk.read(f"slop-web/filters-batch{suffix}.wasm")) for suffix in ("", "-simd")]
@@ -522,6 +546,7 @@ def test_vector(page):
         test_method_faults(page, output)
         test_chunks(page, output)
         test_filters(page)
+        test_byte_filters(page)
         test_columns(page)
         subprocess.run(["./kern", "build", "bench/median.kn", "--target", "wasm32",
                         "--batch", "--simd", "-o", output], check=True)

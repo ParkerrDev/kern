@@ -23,6 +23,35 @@ console.log(luma(255, 0, 0)) // 77n
 
 Each binding checks the expected arity and accepts safe integers or signed 64-bit BigInts. Results are BigInts. To rebuild with the Linux compiler and solver, run `slop build colors.kn --target wasm32 --export rgba --export luma --export mix -o colors.wasm`. The helper `channel` stays private.
 
+## Filter packed bytes
+
+Use `--export NAME:u8` for whole numbers from 0 through 255. The SDK includes scalar and SIMD versions of six filters in `filters.kn`. One RGB row takes three bytes. The result takes one.
+
+```js
+import { loadSlopLibrary } from './slop.mjs'
+
+const bytes = await loadSlopLibrary({
+  scalar: './filters-batch-u8.wasm',
+  simd: './filters-batch-u8-simd.wasm',
+})
+const gray = bytes.bindMapU8('intensity', 3)
+const rgb = Uint8Array.of(255, 0, 0, 0, 0, 255)
+console.log(gray.map(rgb)) // Uint8Array [77, 29]
+console.log(bytes.bindU8('clip', 1)(255)) // 100
+```
+
+`bindU8` checks each argument before calling Wasm. A fraction, BigInt or value outside 0 through 255 raises a RangeError. A result outside that range traps. For batch calls, pass a `Uint8Array`. Other views, including `Uint8ClampedArray`, are rejected. Assigning to a byte array already converts the element, so validate numbers before storing them if you need to detect that conversion.
+
+Use `gray.mapInto(rgb, output)` to reuse a destination or `gray.prepareMap(count)` for in-place processing. The prepared output overwrites the first `count` bytes. On a library worker, `bindMapU8` supports `map` and `mapTransferred`. The latter detaches the complete input buffer on send.
+
+```sh
+slop build filters.kn --target wasm32 --batch --simd --no-solver \
+  --export clip:u8 --export lower:u8 --export middle:u8 --export ascending:u8 \
+  --export choose:u8 --export intensity:u8 -o filters-batch-u8-simd.wasm
+```
+
+Remove `--simd` and change the output to `filters-batch-u8.wasm` for the scalar build. Keep the `kern.u8` custom section so the loader can distinguish these exports from signed words.
+
 ## Filter signed integers in batches
 
 Load one module with eight named filters. Each row of `middle` holds three signed 32-bit integers. The five rows below use one vector group and one scalar call on a SIMD engine.

@@ -12,7 +12,6 @@ import channel_weights as weights
 from counter_memory import identity
 from count import encoded
 from filter_report import LABELS, windows
-import footprint
 import pair_report as prior
 import pair_runs as r
 from scan_report import table
@@ -52,7 +51,11 @@ def check_build(meta,code):
             raise ValueError("Reference binary or code changed")
     archive = ROOT.parent/p.BASE[:7]
     base = prior.read(archive/"footprint.json")["current"]["modules"]
-    prior.check_sdk_change(mods,base,footprint.verify()[1],archive,SRC)
+    released = ROOT.parent/"33fa048"
+    sdk = prior.read(released/"footprint.json")["current"]
+    if sdk["sha256"]!="7e5d23fc9218ceaeea152c4788e8b4660310ef31b7bd007713ad33440a161733":
+        raise ValueError("Changed 33fa048 SDK")
+    prior.check_sdk_change(mods,base,sdk["modules"],archive,released)
     for key in r.fb.ARITY:
         if (mods["Slop"]["maps"][key]!=mods["Original"]["maps"][key])!=(key==p.KEY):
             raise ValueError("Unexpected change to another filter")

@@ -13,7 +13,8 @@ from build import OUT, SRC, run
 BASE = "a1c4c40"
 ARCHIVE = Path("docs/downloads/slop-web.zip")
 RECORD = SRC / "footprint.json"
-FILTERS = {"filters-batch.wasm", "filters-batch-simd.wasm"}
+BYTE_FILTERS = {"filters-batch-u8.wasm", "filters-batch-u8-simd.wasm"}
+FILTERS = BYTE_FILTERS | {"filters-batch.wasm", "filters-batch-simd.wasm"}
 COLUMNS = {"columns-chunks.wasm", "columns-chunks-vector.wasm"}
 OLD_DIGEST = "1b3f265ca924ffb7e84f796cf0e347d98e0c16d4f16a7238c3ac359d5fb23e8d"
 

@@ -1274,14 +1274,14 @@ async function floatingExports() {
     for (const call of [last,()=>same(0),app.bind('asbits',0),app.bindI32('ticks',0)]) assert.throws(call,trap)
   }
 
-  // Include all 132 scalar signatures, then the start and map types.
+  // All 132 scalar signatures plus 33 byte methods reusing i32 signatures.
   const members = [], names = [], cases = []
-  for (const [prefix,kind,Type] of [['wide','',BigInt64Array],['small','I32',Int32Array],
+  for (const [prefix,kind,Type] of [['wide','',BigInt64Array],['small','I32',Int32Array],['byte','U8',Uint8Array],
       ['single','F32',Float32Array],['double','F64',Float64Array]]) {
     const sort = kind.startsWith('F') ? ':' + kind.toLowerCase() : ''
     for (let n=0;n<=32;n++) {
       const name = prefix+n, args = Array.from({length:n},(_,i)=>'x'+i)
-      const expr = args.join('+') || (sort ? sort.slice(1)+'(0)' : '0')
+      const expr = (kind==='U8' && n ? 'bit('+args.join('+')+',255)' : args.join('+')) || (sort ? sort.slice(1)+'(0)' : '0')
       members.push('proc '+name+'('+args.map(x=>x+sort)+')'+sort+'{return '+expr+';}')
       names.push(name+(kind ? ':'+kind.toLowerCase() : ''))
       cases.push({name,kind,Type,n})
@@ -1293,14 +1293,14 @@ async function floatingExports() {
   for (const {name,kind,Type,n} of cases) {
     const cast = kind ? Number : BigInt
     const values = Type.from({length:n},(_,i)=>cast(i+1))
-    const expected = cast(n*(n+1)/2)
+    const expected = cast(kind==='U8' ? (n*(n+1)/2)&255 : n*(n+1)/2)
     assert.equal(all['bind'+kind](name,n)(...values),expected)
     if (batch) assert.deepEqual([...all['bindMap'+kind](name,n).map(values,1)],[expected])
   }
 
   for (const [type,member] of [['f32','proc f(x:f32):f64{return f64(x);}'],
       ['f64','proc f(x:f32):f64{return f64(x);}'],['f64','proc f(x,y:f64):f64{return f64(x)+y;}'],
-      ['f32','proc f(x){return x;}'],['i32','proc f(x:f32):f32{return x;}']]) {
+      ['f32','proc f(x){return x;}'],['u8','proc f(x:f32):f32{return x;}'],['i32','proc f(x:f32):f32{return x;}']]) {
     rejectExport('task {'+member+'proc main(){return 0;}}','E24',[...target,'--io',...exportsFor('f:'+type)])
   }
   rejectExport('fn f(x) = x','E24',[...target,...exportsFor('f:f32')])
@@ -2555,7 +2555,125 @@ async function vectorBatches() {
   console.log(`${rows} SIMD rows matched scalar output`)
 }
 
+async function byteMaps() {
+  const trap = WebAssembly.RuntimeError
+  const fields = Array.from({length:32},(_,i)=>'x'+i)
+  const file = program([readFileSync('docs/web/filters.kn','utf8'),
+    'fn last('+fields+') = '+fields.reduce((a,b)=>'bxor('+a+','+b+')'),
+    'fn inc(x) = clamp(x,0,1000)+1', 'fn down(x) = max(x,0)-1', 'fn wide(x) = clamp(x,0,255)+4294967296',
+    'fn internal(x) = inc(x)-1', 'fn fixed() = 253', 'fn signed(x) = max(x,-100)-1',
+    'fn bound(x) = min(255,min(255,x)+1)', 'fn mix(x,y) = (clamp(x,0,255)+clamp(y,0,255))/2',
+    'fn high(x,y,z) = bit(bor(x,y),z)',
+  ].join('\n'))
+  const arities = {clip:1,lower:2,middle:3,ascending:3,choose:3,intensity:3,
+                   last:32,bound:1,mix:2,high:3}
+  const bytes = [...Object.keys(arities),'fixed','inc','down','wide','internal']
+  const flags = ['--batch',...exportsFor(...bytes.map(n=>n+':u8'),'signed:i32','median64')]
+  const scalar = await loadKernLibrary(compile(file,flags))
+  const simd = await loadKernLibrary(compile(file,[...flags,'--simd']))
+  if (process.env.KERN_WABT) {
+    const wat = run('wasm2wat',[dir+'/test.wasm'])
+    const bodies = wat.split('\n  (func (;')
+    function body(name) {
+      const index = wat.match(new RegExp('export "map[.]'+name+'" [(]func (\\d+)'))[1]
+      return bodies[Number(index)+1].split('\n  (memory')[0]
+    }
+    assert.match(body('lower'),/i8x16.min_u/)
+    assert.match(body('middle'),/i8x16.max_u/)
+    assert.match(body('choose'),/v128.xor/)
+    assert.match(body('intensity'),/i32x4.dot_i16x8_s/)
+    assert.match(body('last'),/v128.store32_lane/)
+    for (const name of ['inc','down','wide']) assert.doesNotMatch(body(name),/v128/)
+  }
+  for (const lib of [scalar,simd]) {
+    const api = lib.instance.exports
+    const clip = lib.bindU8('clip',1)
+    assert.equal(lib.bindI32('signed',1)(-4),-5)
+    assert.equal(lib.bind('median64',3)(12,11,13),12n)
+    assert.throws(()=>lib.bindI32('clip',1),TypeError)
+    assert.throws(()=>lib.bindMapU8('signed',1),TypeError)
+    for (const x of [-1,256,2**32,NaN,Infinity,4.5,2n]) assert.throws(()=>clip(x),RangeError)
+    for (const x of [-1,256,2**31]) {
+      assert.throws(()=>api.clip(x),trap)
+      assert.throws(()=>api.middle(0,x,1),trap)
+      assert.throws(()=>api.last(...Array(31).fill(0),x),trap)
+    }
+    assert.throws(()=>api.wide(0),trap)
+    assert.throws(()=>api.down(0),trap)
+    assert.throws(()=>api.inc(255),trap)
+    assert.equal(api.internal(255),255)
+    assert.deepEqual(lib.bindMapU8('fixed',0).map(new Uint8Array(),3),Uint8Array.of(253,253,253))
+    const map = lib.bindMapU8('lower',2)
+    for (const Type of [Int32Array,Int8Array,Uint8ClampedArray]) assert.throws(()=>map.map(new Type(2)),TypeError)
+    assert.throws(()=>map.map(new Uint8Array(3)),TypeError)
+    const overlap = Uint8Array.of(25,100,8,7)
+    map.mapInto(overlap,overlap.subarray(2))
+    assert.deepEqual(overlap,Uint8Array.of(25,100,25,7))
+    const out = Uint8Array.of(5,6,7,8)
+    assert.throws(()=>lib.bindMapU8('inc',1).mapInto(Uint8Array.of(1,2,255,4),out),trap)
+    assert.deepEqual(out,Uint8Array.of(5,6,7,8))
+    assert.deepEqual(new Uint8Array(api.memory.buffer,0,4),Uint8Array.of(2,3,255,4))
+    api.memory.grow(2)
+    const all = new Uint8Array(api.memory.buffer)
+    let state = 12345
+    const inputs = all.map(()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)>>>24))
+    for (const [name,n] of Object.entries(arities)) {
+      const run = api['map.'+name], limit = all.length/n
+      assert.ok(Number.isInteger(limit))
+      for (const rows of [0,1,3,4,5,15,16,17,31,32,33,limit]) {
+        all.set(inputs)
+        const expected = inputs.slice()
+        for (let i=0;i<rows;i++) expected[i]=scalar.instance.exports[name](...inputs.subarray(i*n,i*n+n))
+        run(rows)
+        assert.equal(Buffer.compare(all,expected),0,name+' rows '+rows)
+      }
+      all.set(inputs)
+      for (const count of [limit+1,-1]) assert.throws(()=>run(count),trap)
+      assert.equal(Buffer.compare(all,inputs),0,name)
+    }
+  }
+  const job = await createKernLibraryWorker(simd.module)
+  try {
+    const map = job.bindMapU8('choose',3)
+    const source = Uint8Array.from({length:3*200003},(_,i)=>i*167+(i>>>10))
+    const ref = simd.bindMapU8('choose',3).map(source)
+    await assert.rejects(job.bindU8('inc',1)(256),RangeError)
+    await assert.rejects(map.mapTransferred(source.subarray(3)),TypeError)
+    assert.deepEqual(await map.map(source),ref)
+    assert.deepEqual(await map.mapTransferred(source),ref)
+    assert.equal(source.byteLength,0)
+  } finally { job.close() }
+
+  const task = program('task { var v; proc add(x) { v=v+x; return v; } proc get() { return v; } '+
+    'proc more(x) { return add(x)+256; } proc main() { return 0; } }')
+  const args = ['--io',...exportsFor('add:u8','more','get:i32')]
+  const stateful = await loadKernLibrary(compile(task,args))
+  assert.equal(stateful.bind('more',1)(300),556n)
+  assert.equal(stateful.bindI32('get',0)(),300)
+  for (const x of [256,-1,10]) {
+    const app = await loadKernLibrary(stateful.module)
+    assert.throws(()=>app.bindU8('add',1)(256),RangeError)
+    assert.equal(app.bindU8('add',1)(250),250)
+    assert.throws(()=>app.instance.exports.add(x),trap)
+    assert.throws(app.bindI32('get',0),trap)
+  }
+  if (supportsKernTaskBatches()) {
+    const app = await loadKernLibrary(compile(task,[...args,'--batch']))
+    const part = app.bindMapU8('add',1).prepareMap(4)
+    part.input.set([2,3,251,7])
+    assert.throws(()=>part.run(),trap)
+    assert.deepEqual(part.input,Uint8Array.of(2,5,251,7))
+    assert.throws(()=>app.instance.exports['map.add'](0),trap)
+    assert.throws(app.bindI32('get',0),trap)
+  }
+  rejectExport('fn narrow(x:u8) = x','E24',[...target,...exportsFor('narrow:u8')])
+  rejectExport('fn same(x) = x','E08',[...target,...exportsFor('same:u8','same:i32')])
+  rejectExport('fn same(x) = x','E08',[...target,...exportsFor('same:u80')])
+  console.log('Checked byte exports, packed lanes, worker transfers and task faults passed')
+}
+
 try {
+  await byteMaps()
   privateRanges()
   signedGuards()
   scaledOffsets()

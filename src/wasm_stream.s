@@ -1256,7 +1256,10 @@ w_adapters:
     btr qword ptr [w_export_seen],rax
     ws_begin [rbx+F_COUNT],1
     movzx ecx,byte ptr [w_abi+rbp]
-    imul ecx,ecx,W_ARITIES
+    cmp ecx,4
+    jne 1f
+    mov ecx,1                     # :u8 has the same Wasm type as :i32
+1:  imul ecx,ecx,W_ARITIES
     add edx,ecx
     mov [w_meta+rax+8],edx
     mov rax,[w_count]
@@ -1273,10 +1276,19 @@ w_adapters:
     call w_byte
     cmp byte ptr [w_abi+rbp],1
     jb 4f
-    ja .Lws_float_arg
+    ja .Lws_narrow_arg
     wb 0xac                      # i64.extend_i32_s
 4:  inc eax
     jmp 2b
+.Lws_narrow_arg:
+    cmp byte ptr [w_abi+rbp],4
+    jne .Lws_float_arg
+    wb 0x41,0xff,1,0x4b           # unsigned argument > 255, including negatives
+    ws_trap
+    wb 0x20
+    call w_byte
+    wb 0xad                       # i64.extend_i32_u
+    jmp 4b
 .Lws_float_arg:
     # Internal task calls carry raw bits in one word per argument.
     cmp byte ptr [w_abi+rbp],2
@@ -1288,13 +1300,14 @@ w_adapters:
 3:  call w_call
     cmp byte ptr [w_abi+rbp],1
     jb 5f
-    ja .Lws_float_result
+    ja .Lws_narrow_result
     mov rax,[rbx+F_COUNT]        # the one extra local holds the i64 result
     wb 0x22
     call w_byte
     wb 0xa7,0xac,0x20           # sign_extend(wrap(result)) != result
     call w_byte
     wb 0x52
+.Lws_check_result:
     ws_trap
     wb 0x20
     call w_byte
@@ -1302,6 +1315,14 @@ w_adapters:
     cmp qword ptr [w_state],0
     je 6f
     jmp 7f
+.Lws_narrow_result:
+    cmp byte ptr [w_abi+rbp],4
+    jne .Lws_float_result
+    mov rax,[rbx+F_COUNT]
+    wb 0x22
+    call w_byte
+    wb 0x42,0xff,1,0x56           # check the full i64 before wrapping
+    jmp .Lws_check_result
 .Lws_float_result:
     # A caller can inspect raw batch memory. Normalize NaNs just as
     # to_bits does, including for identity functions and signed NaNs.

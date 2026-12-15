@@ -160,3 +160,18 @@ vectorsWorker.bindF64('length64', 2)(3, 4n)
 // @ts-expect-error Transferring a shared float array would detach shared memory
 vectorsWorker.bindMapF32('length32', 2).mapTransferred(new Float32Array(new SharedArrayBuffer(8)))
 vectorsWorker.close()
+
+const octets = await loadSlopLibrary('./filters-batch-u8.wasm')
+const grayByte: number = octets.bindU8('intensity',3)(127,128,255)
+const grayBlock: Uint8Array = octets.bindMapU8('intensity',3).map(Uint8Array.of(0,1,2))
+// @ts-expect-error Each row must contain bytes.
+octets.bindMapU8('clip',1).map(new Int32Array(1))
+// @ts-expect-error Byte arguments are Numbers.
+octets.bindU8('clip',1)(10n)
+const remoteBytes = await createSlopLibraryWorker(octets.module)
+const byteCall: Promise<number> = remoteBytes.bindU8('clip',1)(255)
+const byteRows = remoteBytes.bindMapU8('clip',1)
+const byteOutput: Uint8Array<ArrayBuffer> = await byteRows.mapTransferred(Uint8Array.of(17))
+// @ts-expect-error Shared backing stores cannot transfer ownership.
+byteRows.mapTransferred(new Uint8Array(new SharedArrayBuffer(3)))
+remoteBytes.close()

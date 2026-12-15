@@ -316,7 +316,7 @@ theorem slotIncrement (x : BitVec 64) (k bound : Nat) (literal : k < 2^63)
 /- Packed maps count rows before multiplying by their stride. Use a
    stride of one word for a zero-argument function's output. -/
 theorem packedRows (pages width arity count row : Nat)
-    (pageLimit : pages ≤ 32767) (word : width = 4 ∨ width = 8)
+    (pageLimit : pages ≤ 32767) (word : width = 1 ∨ width = 4 ∨ width = 8)
     (fits : count ≤ (pages * 65536 / width) / max 1 arity)
     (current : row < count) :
     (row + 1) * width ≤ (row + 1) * max 1 arity * width ∧
@@ -335,7 +335,7 @@ theorem packedRows (pages width arity count row : Nat)
    the start of the next group, including for interleaved rows. -/
 theorem packedGroup (pages width lanes arity count row : Nat)
     (pageLimit : pages ≤ 32767)
-    (layout : (width = 4 ∧ lanes = 4) ∨ (width = 8 ∧ lanes = 2))
+    (layout : (width = 1 ∧ lanes = 16) ∨ (width = 4 ∧ lanes = 4) ∨ (width = 8 ∧ lanes = 2))
     (fields : 1 ≤ arity)
     (fits : count ≤ (pages * 65536 / width) / max 1 arity)
     (full : row + lanes ≤ count) :
@@ -346,8 +346,36 @@ theorem packedGroup (pages width lanes arity count row : Nat)
   have bounds := packedRows pages width arity count (row + lanes - 1)
     pageLimit (by omega) fits (by omega)
   rw [Nat.sub_add_cancel (by omega : 1 ≤ row + lanes), show max 1 arity = arity by omega] at bounds
-  rcases layout with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+  rcases layout with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     rw [Nat.add_mul row _ arity] at bounds ⊢ <;> omega
+
+/- Four byte rows widened to i32x4. The low bytes of the four
+   result lanes occupy indices 0, 4, 8 and 12 before compression. -/
+theorem widenedBytes (pages arity count row lane field : Nat)
+    (pageLimit : pages ≤ 32767) (fits : count ≤ pages * 65536 / max 1 arity)
+    (full : row + 4 ≤ count) (group : lane < 4) (arg : field < arity) :
+    (row + lane) * arity + field < (row + 4) * arity ∧
+    (row + 4) * arity ≤ pages * 65536 ∧ row + 4 ≤ (row + 4) * arity ∧
+    4 * lane < 16 ∧ (arity = 3 → row * arity + 8 + 4 = (row + 4) * arity) := by
+  have bounds := packedRows pages 1 arity count (row + 3)
+    pageLimit (by omega) (by simpa using fits) (by omega)
+  simp only [Nat.mul_one, show max 1 arity = arity by omega] at bounds
+  rw [show row + 3 + 1 = row + 4 by omega] at bounds
+  have next := Nat.mul_le_mul_right arity (show row + lane + 1 ≤ row + 4 by omega)
+  rw [Nat.add_mul _ 1, Nat.one_mul] at next
+  refine ⟨by omega, by omega, by omega, by omega, ?_⟩
+  intro three
+  subst arity
+  omega
+
+/- The first shuffle reads the first 32 RGB bytes. In the second
+   shuffle, indices 16..31 select bytes from the last vector. -/
+theorem byteTriplet (lane field : Nat) (group : lane < 16) (arg : field < 3) :
+    (3 * lane + field < 32 ↔ lane < (if field = 2 then 10 else 11)) ∧
+    (32 ≤ 3 * lane + field →
+      16 ≤ 3 * lane + field - 16 ∧ 3 * lane + field - 16 < 32 ∧
+      32 + (3 * lane + field - 16 - 16) = 3 * lane + field) := by
+  split <;> omega
 
 /- The two i8x16.shuffle masks read bytes 0..3 or 4..7 of each pair.
    The lane loads use the same byte index for wider rows. -/
