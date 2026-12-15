@@ -1,0 +1,50 @@
+--- src/task_repeat.s
++++ src/task_repeat.s
+@@ -915,4 +915,2 @@
+-    # A 24-byte prefix may span two lines. Hint both ends of the
+-    # future prefix. At entry at least 256 strides fit in the span.
+-    # Keep the last legal start for a hint in R10. The helper
+-    # reloads both bases and the width if this comparison ties.
++    # At least 256 strides fit. Guard both the 16-step hints and
++    # the optional five-step probe with the last safe 16-step start.
+@@ -922,0 +921,17 @@
++    # Keep the usual two endpoint hints unless a sampled mismatch
++    # fell in the first 16 bytes and the two operands always start
++    # at the same offset within a line. At offsets 41 through 48
++    # only the third word can need a second line.
++    xor edx,edx
++    test cl,1
++    jz .Lpacked_again
++    mov eax,edi
++    xor eax,esi
++    or eax,r13d
++    test al,63
++    jnz .Lpacked_again
++    lea eax,[rdi-41]
++    and al,63
++    cmp al,7
++    ja .Lpacked_again
++    imul rdx,r13,5
+@@ -928,2 +943,6 @@
+-    prefetchnta [rdi+r11+23]
+-    prefetchnta [rsi+r11+23]
++    lea rax,[r11+23]
++    test edx,edx
++    jnz .Lpacked_split
++.Lpacked_tail:
++    prefetchnta [rdi+rax]
++    prefetchnta [rsi+rax]
+@@ -955,0 +975,13 @@
++.Lpacked_split:
++    # The first hint leads by 16 strides. Look five strides ahead to
++    # choose the other hint. A 16-byte match needs the third word,
++    # otherwise repeat the hint for the first line. Never carry data
++    # from this probe into a result. Outputs can alias later inputs.
++    movups xmm2,[rdi+rdx]
++    movups xmm3,[rsi+rdx]
++    pcmpeqb xmm2,xmm3
++    pmovmskb eax,xmm2
++    cmp ax,-1
++    lea rax,[rdx+23]
++    cmovb eax,edx
++    jmp .Lpacked_tail
