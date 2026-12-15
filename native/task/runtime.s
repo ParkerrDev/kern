@@ -391,14 +391,29 @@ tx_copybytes:
     cmp [r11],eax
     je .Lcopy_rep
     mov [r11],eax
-    # For large disjoint copies, resolve destination page faults before
-    # starting the string operation. Each early store has its final value.
+    # For a new destination, visit disjoint blocks from high to low.
+    # Each block primes only its own pages and copies forward. Keep
+    # the original bases, since REP advances both working pointers.
+    mov r9,rcx
+    mov r10,rdi
+    mov rdx,rsi
+.Lcopy_tile:
+    mov ecx,16384
+    cmp r9,rcx
+    cmovb rcx,r9
+    sub r9,rcx
+    lea rdi,[r10+r9]
+    lea rsi,[rdx+r9]
     mov r8,rcx
 .Lcopy_pages:
     mov al,[rsi+r8-1]
     mov [rdi+r8-1],al
     sub r8,4096
     ja .Lcopy_pages
+    rep movsb
+    test r9,r9
+    jnz .Lcopy_tile
+    jmp .Lcopy_done
 .Lcopy_rep:
     rep movsb
 .Lcopy_done:

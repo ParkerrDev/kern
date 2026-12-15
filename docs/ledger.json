@@ -11906,6 +11906,32 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "copyTiles",
+          "copyTileTables",
+          "copyTileChecks",
+          "copyTileCalls",
+          "copyTileReplay",
+          "copyTilePages",
+          "copyTileClocks",
+          "copyTileSource",
+          "copyTileHosts",
+          "copyTileManifest",
+          "copyTileSamples",
+          "copyTileWindows",
+          "copyTileRecords",
+          "copyTileFields",
+          "copyTileEdges",
+          "copyTileEdgesSamples",
+          "copyTileGroups",
+          "copyTileGroupsSamples",
+          "copyTileRanges",
+          "copyTileRangesSamples",
+          "copyTileSwitches",
+          "copyTileSwitchesSamples",
+          "copyTileOffsets",
+          "copyTileOffsetsSamples",
+          "copyTileSweep",
+          "copyTileSweepSamples",
           "comparisonWall",
           "comparisonWallReader",
           "comparisonWallChecks",
@@ -12336,6 +12362,32 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "copyTiles",
+          "copyTileTables",
+          "copyTileChecks",
+          "copyTileCalls",
+          "copyTileReplay",
+          "copyTilePages",
+          "copyTileClocks",
+          "copyTileSource",
+          "copyTileHosts",
+          "copyTileManifest",
+          "copyTileSamples",
+          "copyTileWindows",
+          "copyTileRecords",
+          "copyTileFields",
+          "copyTileEdges",
+          "copyTileEdgesSamples",
+          "copyTileGroups",
+          "copyTileGroupsSamples",
+          "copyTileRanges",
+          "copyTileRangesSamples",
+          "copyTileSwitches",
+          "copyTileSwitchesSamples",
+          "copyTileOffsets",
+          "copyTileOffsetsSamples",
+          "copyTileSweep",
+          "copyTileSweepSamples",
           "comparisonWall",
           "comparisonWallReader",
           "comparisonWallChecks",
@@ -12766,6 +12818,32 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "copyTiles",
+          "copyTileTables",
+          "copyTileChecks",
+          "copyTileCalls",
+          "copyTileReplay",
+          "copyTilePages",
+          "copyTileClocks",
+          "copyTileSource",
+          "copyTileHosts",
+          "copyTileManifest",
+          "copyTileSamples",
+          "copyTileWindows",
+          "copyTileRecords",
+          "copyTileFields",
+          "copyTileEdges",
+          "copyTileEdgesSamples",
+          "copyTileGroups",
+          "copyTileGroupsSamples",
+          "copyTileRanges",
+          "copyTileRangesSamples",
+          "copyTileSwitches",
+          "copyTileSwitchesSamples",
+          "copyTileOffsets",
+          "copyTileOffsetsSamples",
+          "copyTileSweep",
+          "copyTileSweepSamples",
           "comparisonWall",
           "comparisonWallReader",
           "comparisonWallChecks",
@@ -31107,7 +31185,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "b4b9fb9563bf4565a1e4a7c090e20a8e555aac77a79d606d5e296e4e7c1a7a63"
+      "sha256": "52f3628aba7d9a1451944643af2195dbaa871ca512dbb59e1a64b2a76bdc041f"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -32304,6 +32382,136 @@
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
     },
+    "copyTiles": {
+      "label": "Disjoint copies in 16 KiB blocks on x86-64",
+      "path": "evaluation/micro/copy_tiles.md",
+      "sha256": "3804dcc2425f6fb87f575a9cd158c0687f87d0d51142f7602a48d11b04f2ae91"
+    },
+    "copyTileTables": {
+      "label": "Recreate the process, marker and regression tables",
+      "path": "evaluation/micro/copy_tiles.py",
+      "sha256": "bc6d9f55f8c0126f69926740751fa1703337530ab5f595a903873f8ec4882d4a"
+    },
+    "copyTileChecks": {
+      "label": "Check the tables and copy schedules",
+      "path": "evaluation/micro/test_copy_tiles.py",
+      "sha256": "f055ba931b9c34063a6392699553fb2a938facc4d82d9d3eacb24d41df2f628c"
+    },
+    "copyTileCalls": {
+      "label": "Time checked copies to discarded and reused memory",
+      "path": "evaluation/micro/copy_pages.c",
+      "sha256": "fca149adcae9f1e948dc0a82213742c1b02f2a81d9726ece390678a6aa526732"
+    },
+    "copyTileReplay": {
+      "label": "Replay the checked copy experiment",
+      "path": "evaluation/micro/copy_pages.py",
+      "sha256": "3c464bc7626a497d397d4a738466d39e12374cf3feb15e0c23adb9503b778e31"
+    },
+    "copyTilePages": {
+      "label": "Checked copy measurements, intervals and host observations",
+      "path": "evaluation/micro/history/copy_tiles/pages.json.xz",
+      "sha256": "1577649d6cab938cc6ab726ecd7b2ffedc41a64694054ad550197f671ef7e488"
+    },
+    "copyTileClocks": {
+      "label": "Process intervals and marker fractions for 400 cases",
+      "path": "evaluation/micro/history/copy_tiles/wall.json.xz",
+      "sha256": "c483452567dd2942798158040f255bd7a631ed897f81db50cc88f65556c0d335"
+    },
+    "copyTileSource": {
+      "label": "Measured x86-64 copy change",
+      "path": "evaluation/micro/history/copy_tiles/measured.patch",
+      "sha256": "86c94a4628fa2922ec7e2f905aa12d2be3320f37e3631582995dfc01dcf06109"
+    },
+    "copyTileHosts": {
+      "label": "System load during the disjoint copy experiment",
+      "path": "evaluation/micro/history/copy_tiles/hosts.json",
+      "sha256": "36b8731c85f005edd2e349b1de0e1bbd2f84c35662c4ff169e005d38c5daf384"
+    },
+    "copyTileManifest": {
+      "label": "Program sizes and timing hashes for the disjoint copy experiment",
+      "path": "evaluation/micro/history/copy_tiles/receipts.json",
+      "sha256": "322d5b25bbe26d13b998cfaac066534a7a3429f16e231551d0cb39077b1af5cf"
+    },
+    "copyTileSamples": {
+      "label": "Disjoint copy timings, windows, batches and fields",
+      "path": "evaluation/micro/history/copy_tiles/samples.xz",
+      "sha256": "351ff7f4ab5683663100ed82bcff2b67014afcd2fc226a3a93fe4c64737b9eaf"
+    },
+    "copyTileWindows": {
+      "label": "Disjoint copy comparisons, 48 moving windows",
+      "path": "evaluation/micro/history/copy_tiles/windows.json",
+      "sha256": "e874bd954c16d808baebf08ea68b968b95f96f6f47f89ddcf2861c7bac9aaec4"
+    },
+    "copyTileRecords": {
+      "label": "Disjoint copy comparisons, 16 batches",
+      "path": "evaluation/micro/history/copy_tiles/records.json",
+      "sha256": "56a255cb101637915839c7459683946ae77afdff3d809da5c5658e471aae2a5c"
+    },
+    "copyTileFields": {
+      "label": "Disjoint copy comparisons, 32 field controls",
+      "path": "evaluation/micro/history/copy_tiles/fields.json",
+      "sha256": "7638b2b222d8ff4aedbf9e114a3f45cbc8220f421412e7408360b46fadad94cd"
+    },
+    "copyTileEdges": {
+      "label": "Disjoint copy comparisons, 32 uneven lengths",
+      "path": "evaluation/micro/history/copy_tiles/edges.json",
+      "sha256": "fba9f38ebdb9c6feffdf630c28b7b6c459a7e024440f7d4c6a22bf37bad215ae"
+    },
+    "copyTileEdgesSamples": {
+      "label": "Disjoint copy timings, 32 uneven lengths",
+      "path": "evaluation/micro/history/copy_tiles/edges.xz",
+      "sha256": "6170ab16110b93921620405beab7a6edc7a3de5888b0ec7612ab7d4b39cf72e9"
+    },
+    "copyTileGroups": {
+      "label": "Disjoint copy comparisons, 32 earlier distributions",
+      "path": "evaluation/micro/history/copy_tiles/groups.json",
+      "sha256": "6d1224c5aeda51b62954834030bc6703dca8372bf52d80342c9c808c18fd21f1"
+    },
+    "copyTileGroupsSamples": {
+      "label": "Disjoint copy timings, 32 earlier distributions",
+      "path": "evaluation/micro/history/copy_tiles/groups.xz",
+      "sha256": "4ad2d85d25a06de7cd15c6b7fb5947d8a123d0ceb483f81532953f242cc1c6a8"
+    },
+    "copyTileRanges": {
+      "label": "Disjoint copy comparisons, 48 wider records",
+      "path": "evaluation/micro/history/copy_tiles/ranges.json",
+      "sha256": "e86f75fc4c628fbc52f38e941549570f2088c237c89d6f9793750b021eb0d6c0"
+    },
+    "copyTileRangesSamples": {
+      "label": "Disjoint copy timings, 48 wider records",
+      "path": "evaluation/micro/history/copy_tiles/ranges.xz",
+      "sha256": "eec40b3ad573a95beb9e6eed3af3a9347fc8500a6b4ce44488e076263f27de48"
+    },
+    "copyTileSwitches": {
+      "label": "Disjoint copy comparisons, 64 changes in position",
+      "path": "evaluation/micro/history/copy_tiles/switches.json",
+      "sha256": "875695dd43096ce1ad45b6791337d99f9f9916cff7103ac3a917369e80a4f0e3"
+    },
+    "copyTileSwitchesSamples": {
+      "label": "Disjoint copy timings, 64 changes in position",
+      "path": "evaluation/micro/history/copy_tiles/switches.xz",
+      "sha256": "a47954d42382fa1c1bb39f8430f5e537c57619506d9a18f6d7852b3205148413"
+    },
+    "copyTileOffsets": {
+      "label": "Disjoint copy comparisons, 64 matched offsets",
+      "path": "evaluation/micro/history/copy_tiles/offsets.json",
+      "sha256": "80581f3ff304b015f89cc516297752c46d636ca894bac2752bf5a2af558dee8b"
+    },
+    "copyTileOffsetsSamples": {
+      "label": "Disjoint copy timings, 64 matched offsets",
+      "path": "evaluation/micro/history/copy_tiles/offsets.xz",
+      "sha256": "8aa0a74651d6b8644375c9b1816329fed67ccb4d1114d1b1c906c01ded5d2045"
+    },
+    "copyTileSweep": {
+      "label": "Disjoint copy comparisons, all 64 offsets at width 557",
+      "path": "evaluation/micro/history/copy_tiles/sweep.json",
+      "sha256": "4cde4cd15eb1b545aacc1f2ed2fe12de501c996886e4f471df805c5233d9edf2"
+    },
+    "copyTileSweepSamples": {
+      "label": "Disjoint copy timings, all 64 offsets at width 557",
+      "path": "evaluation/micro/history/copy_tiles/sweep.xz",
+      "sha256": "23d4c19e19f8fdda8f3503145a32be1e78ab66007f06c3e61b84cb260716a88e"
+    },
     "comparisonWall": {
       "label": "Total process time and the cost between markers",
       "path": "evaluation/micro/comparison_wall.md",
@@ -32317,7 +32525,7 @@
     "comparisonWallReader": {
       "label": "Replay total time and compare timing boundaries",
       "path": "evaluation/micro/comparison_wall.py",
-      "sha256": "b0b9d49b7073e55b8af4d15eec8e3538ce12f7e0ca9104b6809f8e71af26e728"
+      "sha256": "1b5ae24028283f8daf9beb40a1420d9e54d4c3b968fc71e75123013484e23d59"
     },
     "comparisonWallData": {
       "label": "Process intervals and marker fractions for 496 comparisons",
@@ -33217,12 +33425,12 @@
     "bytePairReplay": {
       "label": "Replay byte comparison studies",
       "path": "evaluation/micro/pair_replay.py",
-      "sha256": "fd5d378c4fc00eec0006c114c2a2e98974d37be144a7e491c30b9bf8bc5012b9"
+      "sha256": "043df3930f7fa48a518873a312f229558765568d4b4f115ff8b7e6c06983291b"
     },
     "bytePairTests": {
       "label": "Independent byte loop and study continuity checks",
       "path": "evaluation/micro/test_pairs.py",
-      "sha256": "3390f4702472e7fa958c352c6d1baecdef1f404f6d63bf45c6a8faaf42ce3a43"
+      "sha256": "28727edf9cddb9efb57f71cc0f8e642eafa351ec759fe152d877a08d442d81ef"
     },
     "bytePairFullPatch": {
       "label": "All windows, measured source changes",
@@ -33932,7 +34140,7 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "eb03ca189e41054c02a8d47235095dfbd422a897edbf4091f14f630d1a0f8c2c"
+      "sha256": "899b5f0bd2a08bdd566dcae6573a416bd3118c8dc7c4651bd9fb87e3cb0a2080"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
@@ -33957,7 +34165,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "2726a2da4eb2acafd4a3040008667c688154595fccd8ea7ab36b93baddf3016f"
+      "sha256": "e1f95ebf53422d2aab172f72cb0c4b472354f1d622a709366ce1af745379c905"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -34002,7 +34210,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "9c396f6e212b29175005d63a035a6ada032c4d5f5e8d8159bbc191d2bdb48379"
+      "sha256": "15b5b4ed99912ad26c285c7958aab8ddf437b678e23291847400f75d80023c84"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -35217,7 +35425,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "2726a2da4eb2acafd4a3040008667c688154595fccd8ea7ab36b93baddf3016f"
+      "sha256": "e1f95ebf53422d2aab172f72cb0c4b472354f1d622a709366ce1af745379c905"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -36177,7 +36385,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "f4f43576b9a1c2776e3abae3af4262da3e8031870f8cd43f7cdfa520a50e9548"
+      "sha256": "6c996f3a72170727b049535b23fe67789bbfac3238369e0363dd276512e1a069"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",

@@ -50,8 +50,8 @@ def schedule(archive,cases,seed,note):
     return two_fields.estimate(samples,seed),shares
 
 
-def read_study(archive,name,study):
-    raw = (SOURCE/(name+".json")).read_bytes()
+def read_study(archive,name,study,source):
+    raw = (source/(name+".json")).read_bytes()
     report = json.loads(raw)
     cases = study.programs()
     require(report["inputs"]["cases"]=={k:[digest(v.packet),digest(a)] for (_,k),(v,a) in cases.items()},
@@ -66,23 +66,26 @@ def read_study(archive,name,study):
                 verdicts={k:two_fields.verdict(v) for k,v in cells.items()})
 
 
-def compute():
-    receipt = json.loads((SOURCE/"receipts.json").read_bytes())
-    require(receipt["sha256"]==argument_replay.hashes(SOURCE),"changed shared archive")
+def compute(source=SOURCE,revision=SOURCE):
+    extras = pair_replay.extra_studies(revision)
+    generators = argument_replay.STUDIES | extras
+    receipt = json.loads((source/"receipts.json").read_bytes())
+    require(receipt["sha256"]==argument_replay.hashes(source),"changed shared archive")
+    require(set(receipt)=={"bytes","sha256",*extras},"different study set")
     studies = {}
-    for file,names in [("samples",list(argument_replay.STUDIES)),*((k,[k]) for k in EXTRAS)]:
-        if file in EXTRAS:
-            require(receipt[file]==pair_replay.files(SOURCE,file),"changed "+file+" archive")
-        with lzma.open(SOURCE/(file+".xz"),"rb") as archive:
+    for file,names in [("samples",list(argument_replay.STUDIES)),*((k,[k]) for k in extras)]:
+        if file in extras:
+            require(receipt[file]==pair_replay.files(source,file),"changed "+file+" archive")
+        with lzma.open(source/(file+".xz"),"rb") as archive:
             for name in names:
-                studies[name] = read_study(archive,name,STUDIES[name])
+                studies[name] = read_study(archive,name,generators[name],source)
                 print(name,"process intervals checked",flush=True)
             require(not archive.read(1),"trailing samples")
     return studies
 
 
-def paired(report,name):
-    original = (SOURCE/(name+".json")).read_bytes()
+def paired(report,name,source=SOURCE):
+    original = (source/(name+".json")).read_bytes()
     require(report["report_sha256"]==digest(original),"changed source report")
     return json.loads(original)
 

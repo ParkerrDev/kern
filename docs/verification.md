@@ -311,7 +311,17 @@ original source for every destination byte. For any list of block sizes
 with the required sum, it proves that moving the blocks in the appropriate
 direction gives that result, even when the ranges overlap. For disjoint
 ranges, any list of early single-byte copies at valid offsets leaves the
-final result unchanged. A saved final vector can overlap the copied
+final result unchanged.
+
+For large disjoint copies, `tileStep` proves that subtracting a block
+of up to 16 KiB shortens the remaining prefix. `touchesFit` bounds
+the early stores within that block. `disjointTail` shows that copying
+a suffix first preserves the prefix's source. Combining these results,
+`tiledCopy` proves that all the early stores and forward block copies
+together implement one copy from the original memory. The model does
+not predict page faults or timing.
+
+A saved final vector can overlap the copied
 prefix if the two together cover the destination. Separate lemmas bound
 the alignment prefix, page step and final loop. For the x86-64 baseline,
 `snapshot` checks the chosen widths through 256 bytes and shows that a

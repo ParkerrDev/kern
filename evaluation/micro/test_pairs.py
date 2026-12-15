@@ -161,13 +161,17 @@ class Pairs(unittest.TestCase):
         for data in sweep["inputs"]["programs"].values():
             self.assertIn(data["image"],expected)
 
+    def test_copy_tiles(self):
+        self.check_successor(pair_replay.COPY_TILES,pair_replay.SELECTED_WORD)
+
     def check_successor(self,current,previous):
         self.check_profile(current,previous)
         # Require the same measurement code and a single new build
         # for every use of the prepared record comparison.
         builds = set()
         candidates = set()
-        for name in (*argument_replay.STUDIES,*pair_replay.extra_studies(previous)):
+        shared = pair_replay.extra_studies(previous).keys() & pair_replay.extra_studies(current).keys()
+        for name in (*argument_replay.STUDIES,*sorted(shared)):
             old,new = (json.loads((root/(name+".json")).read_bytes())["inputs"]
                        for root in (previous,current))
             self.assertEqual(new["modules"],old["modules"])
@@ -362,7 +366,7 @@ class Pairs(unittest.TestCase):
         for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE,
                      pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD,
                      pair_replay.LOCALITY,pair_replay.SHORT_MASKS,pair_replay.SUFFIX_RETRY,
-                     pair_replay.SELECTED_WORD):
+                     pair_replay.SELECTED_WORD,pair_replay.COPY_TILES):
             self.check_hosts(root)
 
     def check_hosts(self,root):
@@ -406,7 +410,7 @@ class Pairs(unittest.TestCase):
             old = json.loads((previous/(name+".json")).read_bytes())["inputs"]
             if folder in (pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD,
                           pair_replay.LOCALITY,pair_replay.SHORT_MASKS,pair_replay.SUFFIX_RETRY,
-                          pair_replay.SELECTED_WORD):
+                          pair_replay.SELECTED_WORD,pair_replay.COPY_TILES):
                 self.assertEqual(meta["libc"],old["libc"])
                 for tool in ("gcc","clang","rustc","cargo"):
                     self.assertEqual(meta["tools"][tool],old["tools"][tool])

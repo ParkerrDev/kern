@@ -135,8 +135,9 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
             "private_byte dispatch required_bits dispatch_budget"),
     })
     replay_model(Path(tmp), "ByteCopy", {
+        "propext, Quot.sound": "touchesFit",
         "propext, Classical.choice, Quot.sound":
-            "forward backward increasing decreasing early pages page_step alignment window window_step ends middle snapshot forwardTail reverseWindow groupOrder alignedGroups forwardLimit closeGap closeGroup sameLane",
+            "forward backward increasing decreasing early pages page_step tileStep disjointTail tiledCopy alignment window window_step ends middle snapshot forwardTail reverseWindow groupOrder alignedGroups forwardLimit closeGap closeGroup sameLane",
     })
     replay_model(Path(tmp), "ByteOrder", {
         "propext": "self earlier reverse_seed suffix_flag",

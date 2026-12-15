@@ -150,10 +150,13 @@ copies use `rep movsb` with the direction flag clear.
 On x86-64, `r11` points to the first private word of task storage or is
 zero for streams and builds with workers. For disjoint ranges of at least
 64 KiB, a nonzero pointer allows the helper to remember the destination
-offset in the low 32 bits relative to that word. On a change, it writes the final byte of
-the copy and repeats 4,096 bytes earlier while inside the range. This can
-resolve page faults before the full copy. A repeated offset skips the
-early stores. The full copy always runs regardless of the hint.
+offset in the low 32 bits relative to that word. When the offset changes,
+it copies blocks of up to 16 KiB from the end toward the beginning.
+Within each block it writes the final byte and repeats 4,096 bytes
+earlier while inside the block, then copies the entire block forward
+with `rep movsb`. The first bytes of the range form the last block,
+which may be short. A repeated offset or missing hint selects a single
+forward copy without early stores. The hint never skips a copy.
 
 The high 32 bits count eligible bytes for copies of 32 through 8,191
 bytes between different addresses. Disjoint ranges in this interval

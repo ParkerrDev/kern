@@ -75,6 +75,73 @@ theorem pages (m : Memory) (dst src n : Nat) (offsets : List Nat)
 theorem page_step (remaining n : Nat) (h : 0 < remaining) (bound : remaining ≤ n) :
     remaining-1 < n ∧ remaining-4096 < remaining := by omega
 
+/- Each block runs its own pass over the last byte of each complete
+   or partial 4 KiB group before the forward string move. -/
+def touches (n : Nat) : List Nat :=
+  if n=0 then [] else (n-1) :: touches (n-4096)
+termination_by n
+decreasing_by omega
+
+theorem touchesFit (n i : Nat) (mem : i ∈ touches n) : i < n := by
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    rw [touches] at mem
+    split at mem
+    · simp at mem
+    · rw [List.mem_cons] at mem
+      rcases mem with eq | rest
+      · omega
+      · have h := ih (n-4096) (by omega) rest
+        omega
+
+theorem tileStep (n : Nat) (positive : 0 < n) :
+    let width := min n 16384
+    let left := n-width
+    0 < width ∧ width ≤ 16384 ∧ left < n ∧ left+width=n ∧
+    (left ≠ 0 → width=16384) := by
+  dsimp only
+  omega
+
+/- For disjoint spans either direction is legal. R9 counts the prefix
+   that remains after subtracting the next block. -/
+theorem disjointTail (m : Memory) (dst src a b : Nat)
+    (apart : dst+(a+b) ≤ src ∨ src+(a+b) ≤ dst) :
+    move (move m (dst+a) (src+a) b) dst src a = move m dst src (a+b) := by
+  funext i
+  simp only [move]
+  repeat' split
+  all_goals first | rfl | omega | congr 1 <;> omega
+
+def tiled (m : Memory) (dst src n : Nat) : Memory :=
+  if n=0 then m else
+    let width := min n 16384
+    let left := n-width
+    let staged := (touches width).foldl
+      (fun mem i => move mem (dst+left+i) (src+left+i) 1) m
+    tiled (move staged (dst+left) (src+left) width) dst src left
+termination_by n
+decreasing_by omega
+
+theorem tiledCopy (m : Memory) (dst src n : Nat)
+    (apart : dst+n ≤ src ∨ src+n ≤ dst) :
+    tiled m dst src n = move m dst src n := by
+  induction n using Nat.strongRecOn generalizing m with
+  | ind n ih =>
+    rw [tiled]
+    split
+    · funext i
+      simp_all [move]
+      omega
+    · let width := min n 16384
+      let left := n-width
+      have decomp : left+width=n := by unfold left width; omega
+      have smaller : left<n := by unfold left width; omega
+      have sub : dst+left+width ≤ src+left ∨ src+left+width ≤ dst+left := by omega
+      have rest : dst+left ≤ src ∨ src+left ≤ dst := by omega
+      have all : dst+(left+width) ≤ src ∨ src+(left+width) ≤ dst := by omega
+      rw [ih left smaller _ rest, pages _ _ _ _ _ (fun i h => touchesFit width i h) sub,
+          disjointTail _ _ _ _ _ all,decomp]
+
 theorem alignment (dst n : Nat) (h : 768 ≤ n) :
     let front := (16-dst%16)%16
     let back := (dst+n)%16

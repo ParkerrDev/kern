@@ -747,6 +747,38 @@ static int shift(Byte *p, Word dst, Word src, Word n) {
 }
 
 #ifdef __x86_64__
+// Force the first-destination path in both address orders and place
+// the first or last byte against an inaccessible page. Check page and
+// block boundaries including a final partial block of one byte.
+static int tiled_moves(Byte *base, Byte *end) {
+    const Word lengths[]={
+        PAGE,PAGE+1,PAGE+4095,PAGE+4096,PAGE+4097,
+        PAGE+8191,PAGE+8192,PAGE+8193,PAGE+12287,PAGE+12288,PAGE+12289,
+        PAGE+16383,PAGE+16384,PAGE+16385,PAGE+32767,PAGE+32768
+    };
+    const Word upper=0x2719UL<<32;
+    for (Word i=0; i<sizeof lengths/sizeof *lengths; ++i) {
+        Word n=lengths[i];
+        for (int j=0; j<4; ++j) {
+            Byte *p=(j&1) ? end-2*n : base;
+            Word dst=(j&2) ? n : 0, src=n-dst;
+            unsigned off=(unsigned)((Word)(p+dst)-(Word)&copy_hint);
+            copy_hint=upper|(off^1U);
+            if (shift(p,dst,src,n) || copy_hint!=(upper|off)) return 139;
+            p[src]^=1;
+            p[src+n-1]^=2;
+            if (copy_impl(p,2*n,dst,p,2*n,src,n) || copy_hint!=(upper|off)) return 140;
+            if (p[dst]!=p[src] || p[dst+n-1]!=p[src+n-1]) return 141;
+        }
+        // A single byte of overlap must still select the ordered copy.
+        copy_hint=upper;
+        if (shift(base,0,n-1,n) || shift(end-2*n+1,n-1,0,n) ||
+            copy_hint!=upper) return 142;
+    }
+    copy_hint=0;
+    return 0;
+}
+
 // A null hint forces the baseline even on hosts with AVX. Place each
 // end against a guard page and compare every byte in the writable span.
 static int baseline_moves(Byte *base, Byte *end) {
@@ -773,6 +805,8 @@ static int moves(void) {
         copy_impl(end,PAGE,0,end,PAGE,~0UL,1)!=-1 ||
         copy_impl(end,PAGE,0,end,PAGE,0,~0UL)!=-1) return 68;
 #ifdef __x86_64__
+    int tiled=tiled_moves(base,end);
+    if (tiled) return tiled;
     if (baseline_moves(base,end)) return 83;
     if (copy_hint || shift(base,PAGE,0,PAGE)) return 71;
     Word offset=copy_hint;
