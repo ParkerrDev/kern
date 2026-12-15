@@ -60,6 +60,9 @@ def zstandard(root):
         "dfd3330075c41799dff8f6ccbb77786cb03f10137dfff81b9ee2c3519b3296ec5977ec5e0b9c971dbdad"
         "2af107f3e1")
     yield Case("zstd-entropy", decode, packed, text)
+    pair = b"a:a\n ab:ab!\n ab:abc!"
+    stream = header + block(0, len(pair), pair)
+    yield Case("zstd-repeat-tests", ("-zPn", r"(?<= )(\w+):\1(?=!)"), stream, b"2: ab:ab!\n")
     # One explicit weight and one inferred weight form a one-bit tree.
     # Three streams end with a single lookup. The fourth has even length.
     stream = b"\xaa"*1024 + b"\x02"
@@ -340,13 +343,25 @@ def backreferences(root):
             word = bytes(rng.choices(b"aAb1", k=size))
             rows += [word+b" == "+word+b"a", b"a"+word+b" == "+word[:-1]+b"z",
                      word+b"::"+word.lower(), word+b"   "+word[1:]]
-    rows.append(b"ab == ab")
+    for n in (2, 8, 9, 15, 16, 17, 31, 32, 60):
+        for word in (b"a"*n, b"ab"*n, b"aAb"*n):
+            rows += [word+b":"+word, b"  "+word+b":"+word+b"!", b"X"+word+b":"+word+b"1"]
+    rows += [b"aa:aa!", b" aa:aa!", b" \x00a:a!", b"abb:bb", b"ab == ab"]
     data = b"\n".join(rows)
     patterns = (rb"(\w+) == \1", rb"(\w+)\s+\1\b", rb"\b(\w+)\s+\1\b", rb"(\w+)::\1",
                 rb"(\w+)\.\1\b", rb"(\w+) != \1", rb"\b(\w+) = \1\b", rb"(\w+)-\1\b",
                 rb"\b(\d+)\.\1\b", rb"([a-z]+)[ \t]+\1", rb"(\w+)\x00\1",
                 rb"^(\w+):\1$", rb"\b(\w+)::\1", rb"(\w+)::\1$", rb"([\x80-\xff]+):\1",
-                rb"^(\w+)\s+\1", rb"([0-9]+)Ab\1", rb"(\w+):a:\1", rb"([^:]+):\1")
+                rb"^(\w+)\s+\1", rb"([0-9]+)Ab\1", rb"(\w+):a:\1", rb"([^:]+):\1",
+                rb"(?<!\w)(\w+)\s+\1(?!\w)", rb"\b(?<= )(\w+):\1\b(?!:)",
+                rb"(?<=a)(\w+):\1(?=a)", rb"(?<=ab)(\w+):\1(?=ab)", rb"(?<=a)(\w+):\1(?!a)",
+                rb"(?<=a)(\w+):\1(?=a$)", rb"(?=aa:)(\w+):\1(?<=aa)", rb"(?<!a)([ab]+):\1(?!b)",
+                rb"(?<=\x00)(\w+):\1(?=!)", rb"^(?!b)(\w+):\1(?<!b)$", rb"(?=a)^(\w+):\1$(?<=a)",
+                rb"(?<![a-z])([ab]+):\1(?![a-z])", rb"(?<!\w)([ab]+):\1(?!1)", rb"(?<!1)(\d+):\1",
+                rb"(?=(?:ab|a)+:)(\w+):\1(?=a*!)", rb"(?<= )(?=a(?=b|a))(\w+):\1(?=!?$)",
+                rb"(?=.{1,20}$)(?!.*11)(\w+):\1(?!.*bb)", rb"(?<!\d)([aA1]+):\1(?!\d)",
+                rb"(?=)(?=)(?=)(?=)(\w+):\1(?=)(?=)(?=)(?=)", rb"(?<=\b)(\w+) == \1(?=\b)",
+                rb"(?=a)(\w+):\1(?=[ab]+!)", rb"(?<=a)([ab]+):\1(?=a(?<!b))")
     for i, pattern in enumerate(patterns):
         for flags in ("", "i", "v", "iv"):
             matcher = re.compile(pattern, re.ASCII | (re.I if "i" in flags else 0))
@@ -359,6 +374,19 @@ def backreferences(root):
     yield Case("repeat-ordered", ("-j2", "-PHcf", "ref", "last", "first"), stdout=b"last:1\nfirst:2\n")
     yield Case("repeat-list", ("-j2", "-Plf", "ref", "last", "first"), stdout=b"last\nfirst\n")
     yield Case("repeat-cross-read", ("-Pnc", "-f", "ref"), b"x"*65534+b" == x\n"*2, b"1\n")
+    put(root, b"guard", rb"(?<!\w)(\w+) == \1(?!\w)"+b"\n")
+    yield Case("repeat-guard-files", ("-j2", "-PHcf", "guard", "last", "first"), stdout=b"last:0\nfirst:2\n")
+    yield Case("repeat-guard-list", ("-j2", "-Plf", "guard", "last", "first"), stdout=b"first\n")
+    yield Case("repeat-guard-read", ("-Pnc", r"(?<= )(\w+) == \1(?!a)"), b" "*65534+b"x == x\n", b"1\n")
+    yield Case("repeat-variable-left", ("-Pn", r"(?<=^a+ )(\w+):\1(?=!$)"),
+               b"ba a:a!\na a:a!\naa a:a!\na b:b! ", b"2:a a:a!\n3:aa a:a!\n")
+    # The longest width and width one fail. Visit interior borders of the final match.
+    for width in (16, 17, 262144):
+        word = b"ab"*width
+        yield Case(f"repeat-borders-{width}", ("-Pc", r"(?<=ab)(\w+):\1(?=ab$)"),
+                   word+b":"+word+b"\n"+word+b":"+word+b"!", b"1\n")
+    yield Case("repeat-all-rejected", ("-Pc", r"(?<=x)(\w+):\1(?!z)"),
+               b"a"*262144+b":"+b"a"*262144, b"0\n", 1)
     yield Case("repeat-limit", ("-Pq", r"(\w+):\1"), b"a"*(MAX-2)+b":a")
     yield Case("repeat-separator-limit", ("-Pc", r"(\w+)"+":"*32+r"\1"), b"x"+b":"*32+b"x", b"1\n")
     # Equal first bytes are insufficient. An earlier partial hit must not count
@@ -371,7 +399,10 @@ def backreferences(root):
                                  r"(a+):\1", r"([a-z]+):\1x", r"(.*)-\1", r"(\w+):\1?",
                                  r"(\w+):\10", r"(\w+) "+":"*32+r"\1", r"(\w+)\n\1",
                                  r"(\w+)\s\1", r"(\w+)\s+:\1", r"(\W+):\1\b", r"(\w+)|\1",
-                                 r"\b([^:]+):\1", r"(\w+)() \1", r"(\w+)\b\1")):
+                                 r"\b([^:]+):\1", r"(\w+)() \1", r"(\w+)\b\1", r"(?=(a))(\w+):\1",
+                                 r"(?=\1)(\w+):\1", r"(?:a)(\w+):\1", r"(?=a)*(\w+):\1",
+                                 r"(\w+):\1(?<=a(b))", r"(\w+):\1(?=\1)", r"(\w+):\1(?=a",
+                                 r"(\w+):\1(?=a)?", r"(\w+):\1(?=a)|a", r"(?=a)"*9+r"(\w+):\1")):
         yield Case(f"repeat-error-{i}", ("-P", pattern), status=2)
     for i, flags in enumerate(("-FP", "-PE", "-Pif")):
         args = (flags, "ref", "-e", r"(\w+):\1") if i==2 else (flags, r"(\w+):\1")

@@ -76,6 +76,8 @@ The executable and source map checks above exercise fixed-string mode. They do n
 
 [RepeatedSearch.lean](RepeatedSearch.lean) models the two normalized runs beside a separator in the [restricted grammar](../docs/tasks.md#repeated-text). Trimming both to the shorter length preserves the existence of a nonempty common suffix on the left and prefix on the right. The proof reuses the prefix table from [SearchBridge.lean](SearchBridge.lean). It shows that the final state after the whole left window is positive exactly when that overlap exists. A second argument rules out a word boundary strictly inside a run of word bytes.
 
+The theorem `retry_ok` covers a check on both outside positions. Given a correct prefix table and the longest suffix that is a prefix, following successively shorter links finds a passing positive width exactly when one exists. The check is an arbitrary predicate on width for the current separator. The proof assumes that the matcher evaluates it correctly.
+
 These statements assume the right runs and the right byte classes were supplied. The parser, delimiter search, case mapping, outer neighbor checks, short comparisons and translation into machine instructions remain outside this proof. The executable tests compare these paths with an independent byte matcher and use explicit expected counts on long repetitive inputs.
 
 ## Lookaround

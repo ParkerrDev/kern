@@ -31170,7 +31170,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "c7461259ff3a330ab15a1dac284c72483d88b1a318c51072be843218ec22d88a"
+      "sha256": "efcdff97746a546c1b9e9b321386cc5e11099bb139ef31f0d0d0d87492438712"
     },
     "network": {
       "label": "Transfer client limits",
@@ -35935,7 +35935,7 @@
     "bloodBackrefsProof": {
       "label": "Suffix, prefix and boundary lemmas",
       "path": "proofs/RepeatedSearch.lean",
-      "sha256": "c71250ca9186d8b5148beec8844805d4ff087ab1eab353ae91aee7e81a8ccce8"
+      "sha256": "040e421b3ffa6cd335ae3ac3e864168af9f0a64f1db2dfb8abced2faf09506cf"
     },
     "bloodRuns": {
       "label": "Eight searches without fixed text and 1,024 launches",
@@ -35980,12 +35980,12 @@
     "bloodRegexTool": {
       "label": "Byte expressions and fixed strings",
       "path": "utilities/lgrep.kn",
-      "sha256": "00e5bd1a09b1cf75f3e3b330c886a4449d618a797b304bf1e579467579415d83"
+      "sha256": "2360cd388f15577a8268d0f3a675bf30027c90f001e76b8760399da9a61dea04"
     },
     "bloodRegexTests": {
       "label": "Search limits and reference cases",
       "path": "tests/lgrep.py",
-      "sha256": "85094856564c810ac8af018a0355cbd568eaddba2856e8076143b504e5c0b574"
+      "sha256": "6d7cbd84efdb87307321491dcbb0b57b7726492b511a0c5ba9b246fcf07f5e89"
     },
     "bloodRegexProof": {
       "label": "Required literal and cache lemmas",
@@ -36415,7 +36415,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "dbb7f05e351caf1ca14e683ae23784fee78c221df7eea0c1401edaf2a0553d9a"
+      "sha256": "de71f701feb9a19a433c5c3273a296ae51e61632f2fd4de4835625ef0b539d1d"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
@@ -36480,7 +36480,7 @@
     "Search": {
       "label": "Fixed-string search model",
       "path": "proofs/Search.md",
-      "sha256": "c595d84ce84bc95c24cd7dc1227526d254b6be07b7d9a7c2a4ef3560f8564564"
+      "sha256": "c071c59e9e9b2cb23604336ca8d786d8144c5dfeb218524551770601800f8193"
     },
     "SearchLean": {
       "label": "Lean source",

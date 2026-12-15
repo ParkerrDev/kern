@@ -50,6 +50,52 @@ theorem positive_iff {a b : Codes} {k : Nat} (same : a.length = b.length)
     have pre : b.take x.length = x := by rw [← eq]; simp
     exact Nat.lt_of_lt_of_le pos (best.max x.length s.length_le (pre.symm ▸ s))
 
+/-- Evaluate a predicate at the two outside positions of each equal
+    pair. A rejected width can have shorter borders that still pass. -/
+def retry (accept : Nat → Bool) (t : Table) : Nat → Nat → Bool
+  | 0, _ => false
+  | _+1, 0 => false
+  | fuel+1, k+1 => accept (k+1) || retry accept t fuel (t (k+1))
+
+theorem retry_ok (accept : Nat → Bool) (p seen : Codes) (t : Table)
+    (valid : Ready p t p.length) (fuel k cap : Nat) (fit : cap ≤ p.length)
+    (enough : k ≤ fuel) (h : Best p seen cap k) :
+    retry accept t fuel k = true ↔
+      ∃ j, 0 < j ∧ j ≤ cap ∧ p.take j <:+ seen ∧ accept j = true := by
+  induction fuel generalizing k cap with
+  | zero =>
+    have z := Nat.eq_zero_of_le_zero enough
+    simp only [retry, Bool.false_eq_true, false_iff]
+    rintro ⟨j, pos, le, s, _⟩
+    have := h.max j le s
+    omega
+  | succ fuel ih =>
+    cases k with
+    | zero =>
+      simp only [retry, Bool.false_eq_true, false_iff]
+      rintro ⟨j, pos, le, s, _⟩
+      exact Nat.not_lt_of_ge (h.max j le s) pos
+    | succ k =>
+      have size := Nat.le_trans h.fits fit
+      have link := valid (k+1) (by omega) size
+      have next : Best p seen k (t (k+1)) := by
+        refine ⟨link.fits, link.matched.trans h.matched, ?_⟩
+        intro j le s
+        exact link.max j le (List.suffix_of_suffix_length_le s h.matched (by
+          rw [List.length_take_of_le (by omega : j ≤ p.length), List.length_take_of_le size]
+          omega))
+      rw [retry, Bool.or_eq_true, ih _ k (by omega) (by have := next.fits; omega) next]
+      have := h.fits
+      constructor
+      · rintro (hit | ⟨j, pos, le, s, hit⟩)
+        · exact ⟨k+1, by omega, h.fits, h.matched, hit⟩
+        · exact ⟨j, pos, by omega, s, hit⟩
+      · rintro ⟨j, pos, le, s, hit⟩
+        have bound := h.max j le s
+        by_cases same : j = k+1
+        · exact .inl (same ▸ hit)
+        · exact .inr ⟨j, pos, by omega, s, hit⟩
+
 theorem overlap_ok (a b : Codes) (same : a.length = b.length) :
     0 < finish b (prepare b empty b.length).table 0 a ↔ Repeats a b := by
   obtain ⟨ok, size⟩ := prepare_ok b empty b.length (cold b) (Nat.le_refl _)
