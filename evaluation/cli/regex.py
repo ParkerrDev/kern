@@ -22,19 +22,19 @@ JOBS = {
 }
 
 
-def commands():
+def commands(jobs=JOBS):
     flags = ["--no-config", "--no-unicode", "--sort", "path", "-a", "-H", "-j1"]
     return {key: dict(SlopLang=["/lgrep", "-E", "-H", "-j1", "--", pattern],
                       Blood=["/bgrep", *flags, "--", pattern],
                       ripgrep=["/rg", *flags, "--", pattern])
-            for key, (_, pattern) in JOBS.items()}
+            for key, (_, pattern) in jobs.items()}
 
 
-def inputs(root, paths):
+def inputs(root, paths, jobs=JOBS):
     """Reference semantics use LF records, even for a final unterminated line."""
-    matchers = {k: re.compile(p.encode(), re.ASCII) for k, (_, p) in JOBS.items()}
-    hashes = {k: sha256() for k in JOBS}
-    counts = dict.fromkeys(JOBS, 0)
+    matchers = {k: re.compile(p.encode(), re.ASCII) for k, (_, p) in jobs.items()}
+    hashes = {k: sha256() for k in jobs}
+    counts = dict.fromkeys(jobs, 0)
     rows = size = 0
     for name in paths:
         raw = (root / name).read_bytes()
@@ -51,7 +51,7 @@ def inputs(root, paths):
                     counts[key] += 1
     files = dict(tree=dict(size=size, rows=rows, files=len(paths), sha256=upstream.CORPUS[0],
                            operands=sha256(b"".join(os.fsencode(p)+b"\n" for p in paths)).hexdigest()))
-    return files, {k: dict(count=counts[k], sha256=hashes[k].hexdigest()) for k in JOBS}
+    return files, {k: dict(count=counts[k], sha256=hashes[k].hexdigest()) for k in jobs}
 
 
 class Expressions(paired.Study):

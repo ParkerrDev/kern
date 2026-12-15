@@ -20,12 +20,12 @@
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
-  <script defer src="sprint.js?v=ab02bb91e78d"></script>
+  <script defer src="sprint.js?v=70d81c447504"></script>
   <link rel="stylesheet" href="sprint.css?v=c384d2ff9e96">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=38293d6622a6"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
-  <script defer src="workloads.js?v=3f7e577afcdd"></script>
+  <script defer src="workloads.js?v=9bb6137355ac"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
   <script defer src="picker.js?v=a04380f55700"></script>
@@ -244,6 +244,7 @@ Input     Expected
                 <select id="blood-rows">
                   <option value="summary">One per tool</option>
                   <option value="all">24 commands across five tools</option>
+                  <option value="runs">8 searches without fixed text</option>
                   <option value="regex">8 regex searches vs bgrep</option>
                   <option value="scale">Disk usage on 395,600 entries</option>
                   <option value="space">12 disk summaries vs bdu</option>
@@ -564,6 +565,16 @@ Input     Expected
                 <option value="focus-jpg">Find JPEG files</option>
                 <option value="focus-links">Find symbolic links</option>
                 <option value="focus-suffix">Find numbered Rust files</option>
+              </optgroup>
+              <optgroup label="Searches without fixed text">
+                <option value="runs-digits">Five or more digits</option>
+                <option value="runs-upper">Uppercase words</option>
+                <option value="runs-indent">Deep indentation</option>
+                <option value="runs-bytes">Three or more high bytes</option>
+                <option value="runs-punct">Symbol runs</option>
+                <option value="runs-camel">Uppercase inside lowercase</option>
+                <option value="runs-enum">Uppercase names ending in digits</option>
+                <option value="runs-tail">Trailing punctuation</option>
               </optgroup>
               <optgroup label="Regular expressions vs bgrep">
                 <option value="regex-fn">Function names</option>

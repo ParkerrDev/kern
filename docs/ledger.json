@@ -30625,6 +30625,11 @@
           "bloodArchitecture",
           "bloodJoint",
           "bloodJointTable",
+          "bloodRuns",
+          "bloodRunsTable",
+          "bloodRunsRunner",
+          "bloodRunsProof",
+          "bloodRunsTests",
           "bloodRegex",
           "bloodRegexTable",
           "bloodRegexRunner",
@@ -34944,7 +34949,32 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "797520b79f97d45585f66a54f658286f9c05ef8bf404c4ec6249c8ad3417906e"
+      "sha256": "5a5406681560b691c11510031d23222bde2bc12418a62d45b84c11a6e05dcb60"
+    },
+    "bloodRuns": {
+      "label": "Eight searches without fixed text and 1,024 launches",
+      "path": "bench/cli-runs.json",
+      "sha256": "5ca1a083a2d1b504c99b5ae82aacb260e5955c1b1f04dbe607986a6fb15dcc32"
+    },
+    "bloodRunsTable": {
+      "label": "Required byte runs against three baselines",
+      "path": "docs/blood-runs.csv",
+      "sha256": "ba557d0bece1181217ad2eee92b335167bd721e17f6a06e0ce20ca7a4db3dbdd"
+    },
+    "bloodRunsRunner": {
+      "label": "Matched runs using two lgrep sources",
+      "path": "evaluation/cli/runs.py",
+      "sha256": "7379bac6f5c7e7a68943aa155ff902c1e5141b080730f818cda37694e517f313"
+    },
+    "bloodRunsProof": {
+      "label": "Bitmap and overlapping window lemmas",
+      "path": "proofs/ByteRun.lean",
+      "sha256": "2b0afded62626b4fde08d3720265348d2bd6318075c98601301f111f101ff5d0"
+    },
+    "bloodRunsTests": {
+      "label": "Byte runs on both CPU targets and WebAssembly",
+      "path": "tests/find_skip.mjs",
+      "sha256": "31267c5ab50eec80a6e5e28d6c2a81c9cf7a0a072a6df8ed519778c2077ac94d"
     },
     "bloodRegex": {
       "label": "Eight regular expressions and 768 launches",
@@ -34959,7 +34989,7 @@
     "bloodRegexRunner": {
       "label": "Source tree and independent byte oracle",
       "path": "evaluation/cli/regex.py",
-      "sha256": "bf147a1343d753886b709bef47c326f926915cc0ee3d3b238fff567fe0bee1f4"
+      "sha256": "8f7e7b56caade5e96cf16c74e27db1e1a556bda4c9d5b0416e812c6a44fd8d7c"
     },
     "bloodRegexTool": {
       "label": "Byte expressions and fixed strings",
@@ -34999,7 +35029,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "e31db3079725f144b103a492c93af79a132c18e39eceb416565bcd6bb7e2998f"
+      "sha256": "17209b27d9a57047d05c545942382a2bd74bdb3cc3d43fce62556cdcb380ab22"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",

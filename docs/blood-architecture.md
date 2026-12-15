@@ -4,6 +4,33 @@
 
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
 
+## Searches without fixed text
+
+[Compare eight searches](https://slop-lang.org/?compare=Blood&rows=runs#compare) · [72 comparisons](blood-runs.csv) · [All 1,024 launches](../bench/cli-runs.json) · [Reproduce](../evaluation/cli/README.md#searches-without-fixed-text)
+
+A query for five consecutive digits can match `12345` or `90210`. It has no single string to search for first. The earlier [lgrep](https://github.com/ParkerrDev/slop-lang/blob/09f4fc04bdb99c61d0833a684a567869ccfdf127/utilities/lgrep.kn) checked the expression on every line. It took **306.25 ms** for this query. With the new [findrun operation](tasks.md#byte-search), it took **43.79 ms**.
+
+SlopLang finished first in **239 of 240** timed pairs against Blood and **240 of 240** against ripgrep. The simultaneous 95% intervals favored SlopLang on all 24 comparisons per tool across elapsed time, CPU time and peak RSS. The laptop recorded CPU pressure, throttling and memory pressure.
+
+Elapsed medians in milliseconds on 3,725 warm source files. The final column counts measured rounds where SlopLang finished ahead of bgrep. The high-byte pattern had an unusually large gap, so each query is shown separately.
+
+| Search | Matching lines | SlopLang | bgrep 0.1.7 | ripgrep 16.0.0 | Previous lgrep | Ahead of Blood |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Five or more digits | 50,893 | 43.79 | 73.56 | 110.55 | 306.25 | 30/30 |
+| Uppercase words | 62,410 | 68.66 | 150.44 | 156.25 | 322.87 | 30/30 |
+| Deep indentation | 26,128 | 78.79 | 486.74 | 136.35 | 304.22 | 30/30 |
+| Three or more high bytes | 1,477 | 32.15 | 2,515.13 | 146.81 | 307.48 | 30/30 |
+| Symbol runs | 1,207 | 36.90 | 123.24 | 68.76 | 304.66 | 30/30 |
+| Uppercase inside lowercase | 142 | 100.04 | 189.30 | 147.65 | 314.27 | 30/30 |
+| Uppercase names ending in digits | 12,395 | 132.05 | 141.88 | 148.51 | 304.23 | 29/30 |
+| Trailing punctuation | 69,948 | 93.46 | 229.77 | 154.72 | 312.97 | 30/30 |
+
+**What changed.** A 32-byte bitmap describes a set of bytes. The scanner tests successive groups of 32 bytes on AVX2 or 16 on AArch64 and SIMD WebAssembly. Consecutive groups overlap, so a run can cross a window boundary. Clearing the LF bit prevents a run from spanning two records. A full expression still checks anchors, word boundaries and surrounding characters. Alternation or an optional group can make a run unnecessary. Those cases retain the general matcher.
+
+**Cost.** The same compiler and flags built both versions. The previous executable exactly matched the hash in the earlier regex study. The new executable grew from 38,126 to 39,530 bytes. The new build finished first in 240 of 240 paired trials against the old one and all 16 adjusted timing intervals favored it. All eight peak RSS comparisons with the earlier build were inconclusive.
+
+**Checks and limits.** Python independently selected every line, including the filename and output order, for all four executables. [Five Lean lemmas](../proofs/ByteRun.lean) model the bitmap and skip rules. [11,521 checks per build](../tests/find_skip.mjs) exercise the byte scanner. The complete [search suite](../tests/lgrep.py) passed 306 checks per build. Only Linux x86-64 was timed. AArch64 used emulation. These local patterns extend the [bgrep comparison](https://blood-lang.org/bgrep) with one logical CPU, explicit paths and byte semantics. Patterns without any required run or literal, Unicode, cold files and recursive ignore rules remain open.
+
 ## Eight regular expression searches
 
 [Compare the searches](https://slop-lang.org/?compare=Blood&rows=regex#compare) · [All 48 comparisons](blood-regex.csv) · [Raw trials](../bench/cli-regex.json) · [Reproduce](../evaluation/cli/README.md#byte-regular-expressions)
@@ -27,7 +54,7 @@ Medians show **SlopLang / bgrep 0.1.7 / ripgrep 16.0.0**. Each command used one 
 
 **Where time went.** A required literal lets [lgrep](../utilities/lgrep.kn) skip entire blocks of unrelated lines. After a failed match with no active alternatives, the matcher can jump to the next required prefix. Other expressions use a bounded Thompson machine with cached transitions. [Four Lean theorems](../proofs/RegexSearch.lean) cover the literal filter and reuse of correct cache entries under stated assumptions. The [tests](../tests/lgrep.py) cover 266 cases per build on native x86-64 and emulated AArch64, including cache exhaustion.
 
-**Scope.** We used a warm Linux x86-64 source tree with 73,000,241 bytes and 2,118,903 LF records. All three tools received the same explicit paths, byte semantics and full filename-prefixed output. This isolates search from directory traversal. It leaves Unicode, ignore rules, cold storage and performance without useful literal filters open. The published Blood command inspired the first query. These measurements use our own machine and input.
+**Scope.** We used a warm Linux x86-64 source tree with 73,000,241 bytes and 2,118,903 LF records. All three tools received the same explicit paths, byte semantics and full filename-prefixed output. This isolates search from directory traversal. The [separate run study](#searches-without-fixed-text) covers eight expressions without literal filters. Unicode, ignore rules and cold storage remain open. The published Blood command inspired the first query. These measurements use our own machine and input.
 
 ## Disk usage on 395,600 entries
 
@@ -374,7 +401,7 @@ The [pinned repository](https://github.com/anomalyco/blood/tree/5a34411bb54248d8
 
 | Tool and version tested | Public design | Coverage still missing here |
 | --- | --- | --- |
-| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode and expressions without required literals, recursive ignore rules, native decompression, cold files and real traces. SlopLang uses a separate zstd process. |
+| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode, expressions with no required literal or byte run, recursive ignore rules, native decompression, cold files and real traces. SlopLang uses a separate zstd process. |
 | [bfd 0.1.2](https://blood-lang.org/bfd) | Workers can take directory work from other workers. Complete path output and literal patterns have dedicated paths. | The full option matrix, skewed real trees, expensive output destinations and cold storage. |
 | [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Per-directory attribution of shared files, the published large trees, cold storage, changing inputs and cross-platform totals. |
 | [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Local tests cover the five published commands plus sorting, replacements and reductions. Compare grouping, updates, larger arrays, number formatting and error behavior next. |

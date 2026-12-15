@@ -108,6 +108,10 @@
     const tool = key === "loop" ? "progression" : key === "mandel" ? "mandelbrot" : "lfields";
     changes["awk-" + key] = trial(rows, awk.detail[key], tool, "bawk", awkTitles[key]);
   }
+  const runs = slopData.bloodRuns;
+  for (const [key, rows] of Object.entries(runs.scores)) {
+    changes["runs-" + key] = trial(rows, runs.detail[key], "lgrep", "bgrep", "matching lines");
+  }
   const regex = slopData.bloodRegex;
   for (const [key, rows] of Object.entries(regex.scores)) {
     changes["regex-" + key] = trial(rows, regex.detail[key], "lgrep", "bgrep", "matching lines");
@@ -171,7 +175,10 @@
     const disk = task.value.startsWith("space-");
     const large = task.value.startsWith("scale-");
     const expression = task.value.startsWith("regex-");
-    get("sprint-tally").textContent = expression ?
+    const run = task.value.startsWith("runs-");
+    get("sprint-tally").textContent = run ?
+      "Eight searches without fixed text. Both versions of lgrep used the same compiler. The newer one skips lines missing a required run of bytes." :
+      expression ?
       "Eight byte regex searches over 3,725 source files. Python and ripgrep agreed on every matching line and its position in the output." :
       large ?
       "One local tree with 395,600 entries below the root. The tools counted each linked file once across 80 copies." :
@@ -195,7 +202,7 @@
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
     get("sprint-note").textContent = (disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
-      field || query || object || category || expression ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
+      field || query || object || category || expression || run ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

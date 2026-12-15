@@ -695,7 +695,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "all", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -865,6 +865,58 @@ class Pilot(unittest.TestCase):
                     group_memory.snapshot({4}, (root / "4/smaps_rollup").stat())
                 with self.assertRaises(FileNotFoundError):
                     group_memory.snapshot({3, 6}, tool.stat())
+
+    def test_blood_run_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import listing, paired, regex, runs
+        study = json.loads(runs.ARCHIVE.read_bytes())
+        original = json.loads(regex.ARCHIVE.read_bytes())
+        scores = runs.checked(study)
+        self.assertEqual(scores, study["medians"])
+        self.assertEqual(len(scores), 8)
+        self.assertEqual(study["inputs"], original["inputs"])
+        self.assertEqual(study["sources"]["previous"], original["sources"]["lgrep"])
+        self.assertNotEqual(study["sources"]["lgrep"], study["sources"]["previous"])
+        self.assertEqual(study["flags"], original["flags"])
+        for program in ("measure", "bgrep", "rg"):
+            self.assertEqual(study["binaries"][program], original["binaries"][program])
+        for key, args in study["commands"].items():
+            self.assertEqual(args["SlopLang"][1:], args["Previous"][1:])
+            self.assertEqual({args[side][-1] for side in runs.NAMES}, {runs.JOBS[key][1]})
+        samples = study["samples"]
+        self.assertEqual(sum(len(p) for b in samples for p in b.values()), 1024)
+        for peer, count in zip(runs.NAMES[1:], [239, 240, 240], strict=True):
+            self.assertEqual(sum(row["SlopLang"][0] < row[peer][0]
+                                 for b in samples[study["warmup"]:] for row in b.values()), count)
+        intervals = listing.intervals(study, tuple(runs.JOBS), runs.NAMES)
+        self.assertEqual(intervals, study["intervals"])
+        self.assertEqual(intervals["family_size"], 72)
+        for peer, count in zip(runs.NAMES[1:], [24, 24, 16], strict=True):
+            cells = [v["simultaneous95"] for k, v in intervals["cells"].items() if k.split("/")[1] == peer]
+            self.assertEqual(len(cells), 24)
+            self.assertEqual(sum(hi < 1 for lo, hi in cells), count)
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        summary, sheet = runs.export()
+        self.assertEqual(summary, public["bloodRuns"])
+        self.assertEqual(sheet, Path("docs/blood-runs.csv").read_text())
+        self.assertEqual(len(list(csv.DictReader(sheet.splitlines()))), 72)
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        options = [v for v in page.options["sprint-task"] if v.startswith("runs-")]
+        self.assertEqual(options, ["runs-" + k for k in scores])
+        reordered = [dict(reversed(list(samples[0].items()))), *samples[1:]]
+        for bad in ({"acceptance": "PASS"}, {"samples": samples[1:]}, {"samples": reordered},
+                    {"cpus": [22, 22]}, {"flags": []}, {"revision": "other"},
+                    *({key: {}} for key in runs.PINS)):
+            with self.assertRaises(ValueError):
+                runs.checked({**study, **bad})
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root)/"t").write_bytes(b"1234\n5\n12345\n\x80\xff\xfa\nABCDEF\n!!!\nEND...!")
+            _, expected = runs.study.inputs(Path(root), ["t"])
+            for key, line in (("digits", b"12345"), ("bytes", b"\x80\xff\xfa"), ("upper", b"ABCDEF"),
+                              ("punct", b"!!!"), ("tail", b"END...!")):
+                paired.verify(b"t:" + line + b"\n", key, expected[key])
 
     def test_blood_regex_replay(self):
         sys.path.insert(0, ".")

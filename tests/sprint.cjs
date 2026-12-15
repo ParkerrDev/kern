@@ -32,30 +32,30 @@ vm.runInNewContext(files.map(name => fs.readFileSync("docs/" + name + ".js", "ut
   IntersectionObserver: class { observe() {} disconnect() {} },
 });
 
-const regex = JSON.parse(fs.readFileSync("bench/cli-regex.json"));
-const scale = JSON.parse(fs.readFileSync("bench/cli-scale.json"));
-const space = JSON.parse(fs.readFileSync("bench/cli-space.json"));
-const awk = JSON.parse(fs.readFileSync("bench/cli-awk.json"));
-const objects = JSON.parse(fs.readFileSync("bench/cli-objects.json"));
-const queries = JSON.parse(fs.readFileSync("bench/cli-queries.json"));
+const studies = {
+  runs: /without fixed text/, regex: /3,725/, scale: /395,600/, space: /Two local trees/,
+  awk: /18 bawk/, objects: /Five published bjq/, queries: /12 queries/,
+};
+const benchmarks = Object.fromEntries(Object.keys(studies).map(group =>
+  [group, JSON.parse(fs.readFileSync("bench/cli-" + group + ".json"))]));
 for (const key of choices) {
   task.value = key;
   task.handlers.change();
   const rows = get("sprint-times").children;
   assert.ok(rows.length >= 2, key);
   assert.doesNotMatch(get("sprint-summary").textContent, /undefined|NaN/, key);
-  if (!/^(queries|objects|awk|space|scale|regex)-/.test(key)) continue;
   const [group, ...parts] = key.split("-");
+  if (!Object.hasOwn(studies, group)) continue;
   const query = parts.join("-");
-  const triple = group === "objects";
-  const study = group === "regex" ? regex : group === "scale" ? scale : group === "space" ? space : group === "awk" ? awk : triple ? objects : queries;
-  const names = triple ? ["SlopLang", "Blood", "Previous"] : ["SlopLang", "Blood"];
+  const study = benchmarks[group];
+  const names = ["SlopLang", "Blood"];
+  if (group === "objects" || group === "runs") names.push("Previous");
   assert.equal(rows.length, names.length);
   for (const [i, side] of names.entries()) {
     const value = rows[i].querySelector("strong span").textContent;
     assert.equal(value, study.medians[query][side].wall.toFixed(2), key);
   }
-  assert.match(get("sprint-tally").textContent, group === "regex" ? /3,725/ : group === "scale" ? /395,600/ : group === "space" ? /Two local trees/ : group === "awk" ? /18 bawk/ : triple ? /Five published bjq/ : /12 queries/);
+  assert.match(get("sprint-tally").textContent, studies[group]);
   assert.match(get("sprint-note").textContent, ["space", "scale"].includes(group) && query.endsWith("2") ?
     /Two CPUs.*30 rounds/ : /One CPU.*30 rounds/);
   if (group === "space" || group === "scale") assert.match(get("sprint-summary").textContent, /matched GNU du/);

@@ -37,6 +37,31 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## Searches without fixed text
+
+Use the [byte regex prerequisites](#byte-regular-expressions) with the same pinned files and three tools. A fourth executable builds the earlier lgrep source with the current study compiler. Use the two revisions below and two available logical CPUs.
+
+```sh
+mkdir -p build/runs/frozen
+git archive 8a175eb11110690d4f8048879d9cfea322099456 Makefile src native utilities/lgrep.kn | tar xf - -C build/runs/frozen
+git show 09f4fc04bdb99c61d0833a684a567869ccfdf127:utilities/lgrep.kn >build/runs/frozen/previous.kn
+make -s -j1 -C build/runs/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/runs/run.host.json -- \
+  python3 -B -m evaluation.cli.runs --frozen build/runs/frozen build/runs/run.json
+python3 -B -m evaluation.observe report build/runs/run.host.json
+```
+
+The [eight local patterns](runs.py) each require a run of bytes from a set. The same Python reference and ordered source list check every invocation. The two warmup blocks and 30 measured blocks each contain 32 launches. The [CSV](../../docs/blood-runs.csv) reports all 72 simultaneous comparisons over three peers and three metrics.
+
+- `\d{5,}` matches five or more digits.
+- `\b[A-Z]{5,}\b` matches uppercase words.
+- `^[ \t]{28,}[^ \t]` matches deep indentation.
+- `[\x80-\xff]{3,}` matches three or more high bytes.
+- `[!?@#$%&*]{3,}` matches symbol runs.
+- `[a-z][A-Z]{3}[a-z]` matches uppercase inside lowercase.
+- `\b[A-Z][A-Z0-9_]{4,}[0-9]\b` matches uppercase names ending in digits.
+- ``[!-/:-@\[-`{-~]{4,}$`` matches trailing punctuation.
+
 ## Byte regular expressions
 
 Prepare the 3,725 files and ordered `files.txt` with the [search runner](../blood/published.py). The [study](regex.py) needs `build/bench-blood/tree` and `build/bench-blood/files.txt` only. Use the pinned Linux x86-64 bgrep 0.1.7 and ripgrep 16.0.0 from the [reproduction steps](#reproduction), bubblewrap, a C compiler and two available logical CPUs. Choose a fresh output path on disk.
