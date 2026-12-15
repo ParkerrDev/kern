@@ -1,4 +1,4 @@
-"""Replay replies and both timing boundaries for the lookahead and input studies."""
+"""Replay replies and both timing boundaries for native comparison studies."""
 import argparse
 import json
 import lzma
@@ -90,12 +90,17 @@ if __name__=="__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--export",nargs=2,type=Path,metavar=("RUN","DEST"))
     cli.add_argument("--clock",choices=("markers","process","both"),default="both")
-    cli.add_argument("--input-pages",action="store_true")
+    study = cli.add_mutually_exclusive_group()
+    study.add_argument("--input-pages",action="store_true")
+    study.add_argument("--split-hints",action="store_true")
     args = cli.parse_args()
     plan,dest = lookahead,DEST
     if args.input_pages:
         from . import input_pages
         plan,dest = input_pages,ROOT/"history/input_pages"
+    if args.split_hints:
+        from . import split_hints
+        plan,dest = split_hints,split_hints.DEST
     if args.export:
         folder,dest = args.export
         dest.mkdir(parents=True)

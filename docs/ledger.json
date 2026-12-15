@@ -12592,6 +12592,34 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "splitHintCosts",
+          "splitHintSizes",
+          "splitHintResults",
+          "splitHintPlan",
+          "splitHintPatch",
+          "splitHintInputs",
+          "splitHintCases",
+          "splitHintTrace",
+          "splitHintTables",
+          "splitHintChecks",
+          "splitHintReceipts",
+          "splitHintHosts",
+          "splitHintProcess",
+          "splitHintVisits",
+          "splitHintEarly",
+          "splitHintEarlyTimes",
+          "splitHintNear",
+          "splitHintNearTimes",
+          "splitHintFar",
+          "splitHintFarTimes",
+          "splitHintStride",
+          "splitHintStrideTimes",
+          "splitHintSweep",
+          "splitHintSweepTimes",
+          "splitHintShort",
+          "splitHintShortTimes",
+          "splitHintLong",
+          "splitHintLongTimes",
           "lookaheadMemory",
           "lookaheadPages",
           "lookaheadResults",
@@ -13119,6 +13147,34 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "splitHintCosts",
+          "splitHintSizes",
+          "splitHintResults",
+          "splitHintPlan",
+          "splitHintPatch",
+          "splitHintInputs",
+          "splitHintCases",
+          "splitHintTrace",
+          "splitHintTables",
+          "splitHintChecks",
+          "splitHintReceipts",
+          "splitHintHosts",
+          "splitHintProcess",
+          "splitHintVisits",
+          "splitHintEarly",
+          "splitHintEarlyTimes",
+          "splitHintNear",
+          "splitHintNearTimes",
+          "splitHintFar",
+          "splitHintFarTimes",
+          "splitHintStride",
+          "splitHintStrideTimes",
+          "splitHintSweep",
+          "splitHintSweepTimes",
+          "splitHintShort",
+          "splitHintShortTimes",
+          "splitHintLong",
+          "splitHintLongTimes",
           "lookaheadMemory",
           "lookaheadPages",
           "lookaheadResults",
@@ -13646,6 +13702,34 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "splitHintCosts",
+          "splitHintSizes",
+          "splitHintResults",
+          "splitHintPlan",
+          "splitHintPatch",
+          "splitHintInputs",
+          "splitHintCases",
+          "splitHintTrace",
+          "splitHintTables",
+          "splitHintChecks",
+          "splitHintReceipts",
+          "splitHintHosts",
+          "splitHintProcess",
+          "splitHintVisits",
+          "splitHintEarly",
+          "splitHintEarlyTimes",
+          "splitHintNear",
+          "splitHintNearTimes",
+          "splitHintFar",
+          "splitHintFarTimes",
+          "splitHintStride",
+          "splitHintStrideTimes",
+          "splitHintSweep",
+          "splitHintSweepTimes",
+          "splitHintShort",
+          "splitHintShortTimes",
+          "splitHintLong",
+          "splitHintLongTimes",
           "lookaheadMemory",
           "lookaheadPages",
           "lookaheadResults",
@@ -32507,7 +32591,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "bd9f3736d2686ad8938b3fbbc0f468061aa2f32fc0cf32dd4d31f11950eca859"
+      "sha256": "7e1b6f59f7f415047695ff2b352e06c82acae729f0e44f6100b768a81c072cd6"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -33202,7 +33286,7 @@
     "lexModel": {
       "label": "First mismatch, masks, word order and overlap",
       "path": "proofs/ByteOrder.lean",
-      "sha256": "bd9178ef7b48e6944560fdd9e14d91c2a627bf0dbf06b5c353c7b870112e229f"
+      "sha256": "603d1d5b3a6b0a9409c55afc6e25cba4cc040a93e68ce0f187aeff230eb86462"
     },
     "lexRunner": {
       "label": "Repeated byte comparison runner",
@@ -33704,6 +33788,146 @@
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
     },
+    "splitHintResults": {
+      "label": "When the third word crosses a cache line",
+      "path": "evaluation/micro/split_results.md",
+      "sha256": "b02fc1dea112df3684a92f03b3f2d6a7b576afce09d8b74e11ac2ad5cabd996f"
+    },
+    "splitHintPlan": {
+      "label": "Split prefix protocol and decision rule",
+      "path": "evaluation/micro/split_hints.md",
+      "sha256": "07ad1c37824fcb5e81709c6bb7ba70ca9690932567281fd3faff609bc6ee0cb9"
+    },
+    "splitHintPatch": {
+      "label": "Measured change to x86-64 comparison hints",
+      "path": "evaluation/micro/history/split_hints.patch",
+      "sha256": "2b2334434b90f48d336eefe4bbec1bda0c1173a9b3a879d90d7196d98c3b3d35"
+    },
+    "splitHintInputs": {
+      "label": "Seven groups, two schedules and executable pins",
+      "path": "evaluation/micro/split_hints.py",
+      "sha256": "6cf6e536aa8dcbaf5d9eec55cb6db771c19279d4653a03b408506f579bdbe8e4"
+    },
+    "splitHintCases": {
+      "label": "Check earlier replies and new mismatch positions",
+      "path": "evaluation/micro/test_split_hints.py",
+      "sha256": "6a1c7bb00cc8b69158eaf6b8989705243ff33b9f6e7b7935e13383cde8558306"
+    },
+    "splitHintTrace": {
+      "label": "Check address selection on both builds",
+      "path": "evaluation/micro/split_trace.py",
+      "sha256": "d0ab2fc4760e9f067c39a0a286a56ceeeb8dc95d0cfaceb99a043e2846bf4951"
+    },
+    "splitHintTables": {
+      "label": "Rebuild the guard and timing tables",
+      "path": "evaluation/micro/split_tables.py",
+      "sha256": "a83a7d32d88502baa9ecdbd79f17b3f06b3d57d281d350a2d2e68d400137cbe0"
+    },
+    "splitHintCosts": {
+      "label": "Compiler times and resident memory for split prefixes",
+      "path": "evaluation/micro/split_costs.py",
+      "sha256": "b6bbaca2006e8a31636c6545f18157e6b259294e19d4532794b0662c1e7d853b"
+    },
+    "splitHintSizes": {
+      "label": "Build times and pages on 280 comparison inputs",
+      "path": "evaluation/micro/history/split_hints/costs.xz",
+      "sha256": "7dbc69d0fdb510b971f094c56ad3c4025e5a6a68abe74db1942d16223d5f3650"
+    },
+    "splitHintChecks": {
+      "label": "Verify both clocks and hint selections",
+      "path": "evaluation/micro/test_split_results.py",
+      "sha256": "00b855f9047269f686abbda152f2e70182a5eddcffc5f9a9bfa79974b5612fb3"
+    },
+    "splitHintReceipts": {
+      "label": "Hashes of the split prefix observations",
+      "path": "evaluation/micro/history/split_hints/receipts.json",
+      "sha256": "7a729ec7a8be043a22bf188c62d604eb4306030b00b67e52b0e73226290dd1a1"
+    },
+    "splitHintHosts": {
+      "label": "Load and observation gaps for 14 schedules",
+      "path": "evaluation/micro/history/split_hints/hosts.json",
+      "sha256": "6dddf3ef5e84343e809254fbf8ad2379057630a64fd93ab4ffb91a3daa6b5c39"
+    },
+    "splitHintProcess": {
+      "label": "Process estimates for 280 comparison inputs",
+      "path": "evaluation/micro/history/split_hints/wall.json.xz",
+      "sha256": "138f278572a55195573caf3cb698e8df1738c4bed343fc1942f947a60a2945d3"
+    },
+    "splitHintVisits": {
+      "label": "Visits and hint choices from both executables",
+      "path": "evaluation/micro/history/split_hints/traces.json",
+      "sha256": "70e23c1d2a3c1978eebf7c2b7f452fd424423dcd670a6911989afdcce09572f3"
+    },
+    "splitHintEarly": {
+      "label": "Split prefix estimates, early mismatches",
+      "path": "evaluation/micro/history/split_hints/early.json",
+      "sha256": "bdef3fc77486fff080f5c03d5b6cda965a70de4f5e50a0f9a59c0eb6882b71b0"
+    },
+    "splitHintEarlyTimes": {
+      "label": "Split prefix timings, early mismatches",
+      "path": "evaluation/micro/history/split_hints/early.xz",
+      "sha256": "c9fcb24edb89695d3954dcf6909f6113f543fb664bb7a10b7a88a58b0ba0315d"
+    },
+    "splitHintNear": {
+      "label": "Split prefix estimates, strides near 1,024",
+      "path": "evaluation/micro/history/split_hints/near.json",
+      "sha256": "13c80bcb9bbfe125151912703eca7e33e820477111e32eb53a197591f9e8de45"
+    },
+    "splitHintNearTimes": {
+      "label": "Split prefix timings, strides near 1,024",
+      "path": "evaluation/micro/history/split_hints/near.xz",
+      "sha256": "da886b26a206ca55f151b50e5ae96d86c043492b9da82de2514d3091929fed29"
+    },
+    "splitHintFar": {
+      "label": "Split prefix estimates, strides near 2,048",
+      "path": "evaluation/micro/history/split_hints/far.json",
+      "sha256": "db99ee4b5a699fa0b5f870246df78518e05595a079daf9328e48ccc1d5639237"
+    },
+    "splitHintFarTimes": {
+      "label": "Split prefix timings, strides near 2,048",
+      "path": "evaluation/micro/history/split_hints/far.xz",
+      "sha256": "9c441ff13b6760747ec42f3d70e698a05cc29d2f7ba1eeac652bc5913b56741f"
+    },
+    "splitHintStride": {
+      "label": "Split prefix estimates, earlier strides",
+      "path": "evaluation/micro/history/split_hints/stride.json",
+      "sha256": "5e5d5260ddff68addc7a125eb626f416632359e8a509bd953886a1fd159a6c28"
+    },
+    "splitHintStrideTimes": {
+      "label": "Split prefix timings, earlier strides",
+      "path": "evaluation/micro/history/split_hints/stride.xz",
+      "sha256": "a94ec76c909e16a41b88a317efe181960efd9bb5f03075e8ace9d7ce22394813"
+    },
+    "splitHintSweep": {
+      "label": "Split prefix estimates, all 64 starts",
+      "path": "evaluation/micro/history/split_hints/sweep.json",
+      "sha256": "2a1e907774bfdea0c1ba6f7b3f0235abe80f7643413a43b97817599876ac4820"
+    },
+    "splitHintSweepTimes": {
+      "label": "Split prefix timings, all 64 starts",
+      "path": "evaluation/micro/history/split_hints/sweep.xz",
+      "sha256": "43c87332d8501b5ed2732a320ef6b833ae09921ae81fc7bd1509588cb84ac714"
+    },
+    "splitHintShort": {
+      "label": "Split prefix estimates, new short records",
+      "path": "evaluation/micro/history/split_hints/short.json",
+      "sha256": "9e2664e278d2d55f50b3e5754d2fcbe34b19283952e59980b1fcd5e9415d59ff"
+    },
+    "splitHintShortTimes": {
+      "label": "Split prefix timings, new short records",
+      "path": "evaluation/micro/history/split_hints/short.xz",
+      "sha256": "90607712361050b0de0f1cc67764fc40ead6d2c39063ba37ff315f73bdefca07"
+    },
+    "splitHintLong": {
+      "label": "Split prefix estimates, new long records",
+      "path": "evaluation/micro/history/split_hints/long.json",
+      "sha256": "3393c654177cfc5869c5ebc35dff1b0a63ae0a186feff635bf7cc8676654d594"
+    },
+    "splitHintLongTimes": {
+      "label": "Split prefix timings, new long records",
+      "path": "evaluation/micro/history/split_hints/long.xz",
+      "sha256": "1f5d0a80b949801e82cf41a143b5b15e811d1e7a9f1cba4f7f3327284b79da28"
+    },
     "lookaheadResults": {
       "label": "Sixteen or 24 strides ahead on x86-64",
       "path": "evaluation/micro/lookahead_results.md",
@@ -33712,7 +33936,7 @@
     "lookaheadReplay": {
       "label": "Replay both clocks for the two prefetch distances",
       "path": "evaluation/micro/lookahead_replay.py",
-      "sha256": "67fa0deb0c76e4760f8e2e4757e2cbfdcb04017fa7d3cffd055362c25cf6c904"
+      "sha256": "b8c3d9c9d487c166453a70b28af5073b83cb67903281ab928629876fdfb1d1fc"
     },
     "lookaheadTables": {
       "label": "Recreate the timing and regression tables",
@@ -33777,7 +34001,7 @@
     "inputPageTables": {
       "label": "Compute timing and memory tables",
       "path": "evaluation/micro/input_tables.py",
-      "sha256": "0eae4044556d8c2270cf48db083378872617dcac5ce97eafc03937b389a79793"
+      "sha256": "2985eee439ad154360bfa35230b2e783775ec3f6ee715006c5dc00b3667fa7b4"
     },
     "inputPageChecks": {
       "label": "Check the page alignment report",
@@ -35887,7 +36111,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "1ad4971c9f34a37ebb298078f8ed767b580cd6cf152b62a737342ee47f9d1df8"
+      "sha256": "8dd4333d9b29c52907c08df8a34c3a58030a3bff6b1f5f8756580b480a69a7ba"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -37347,7 +37571,7 @@
     "profileTests": {
       "label": "Profile differential checks",
       "path": "tests/optimized.py",
-      "sha256": "f9c12f5fb742ca143e9423f2c231fc76105600f0516eb4de9a2a60d3e905e6f4"
+      "sha256": "8ad885573d5a6de3e160792d7d7dca138576bc0d0056d69bd5a2b1025d7087a9"
     },
     "profileBackend": {
       "label": "Optimized task backend",
@@ -37442,7 +37666,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "8d84f6154371818c7f723dd7c3d6c8007beed804faea5e34317e6a8a150b1130"
+      "sha256": "78d73d27550fd426db1aaa32fecb9b31c5c6d0518a59edbb702b057a4ad57b25"
     },
     "power": {
       "label": "Division by constant powers of two",

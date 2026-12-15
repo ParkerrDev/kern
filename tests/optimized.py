@@ -284,10 +284,14 @@ def strided_orders(work, arch):
         "f7 c1 00 ff 0f 00",
         "41 81 f8 00 20 00 00",
         "42 0f 18 0c ef 42 0f 18 0c ee",
-        # Skip all four hints if the future record is past the last start.
+        # Check the alignment gate, five-step probe and both hint sites.
         "4d 6b dd 10 4d 89 f2 4d 29 da",
-        "4c 39 d3 77 16 42 0f 18 04 1f 42 0f 18 04 1e "
-        "42 0f 18 44 1f 17 42 0f 18 44 1e 17",
+        "31 d2 f6 c1 01 74 18 89 f8 31 f0 44 09 e8 a8 3f 75 0d "
+        "8d 47 d7 24 3f 3c 07 77 04 49 6b d5 05",
+        "4c 39 d3 77 1a 42 0f 18 04 1f 42 0f 18 04 1e "
+        "49 8d 43 17 85 d2 75 5a 0f 18 04 07 0f 18 04 06",
+        "0f 10 14 17 0f 10 1c 16 66 0f 74 d3 66 0f d7 c2 "
+        "66 83 f8 ff 48 8d 42 17 0f 42 c2 eb 89",
         "66 0f d7 c8 ff c1 0f bc c9 83 e1 f8 48 8b 04 0f "
         "4c 8b 0c 0e 48 0f c8 49 0f c9 4c 39 c8 0f 84",
         # An isolated reverse pass skips the already equal head.
@@ -374,6 +378,22 @@ def strided_orders(work, arch):
     overlap = early.replace(" buf out[252000];","").replace("out","a")
     check(setup+"sweep(0,163328,512,512,33216);",
           b"163840/33536:"+bytes(64)+bytes([1,2])+bytes([1])*254,source=overlap)
+
+    # The probe at record 59 sees a match in the first 16 bytes of
+    # record 64. Record 63 then overwrites its first byte. Compare
+    # the fresh bytes even when the earlier hint requested byte 23.
+    split = overlap.replace("252000","252032")
+    code = """var j=0; while j<320 {
+        if j==64 { b[j*512+49]=3; } else { b[j*512+33]=1; }
+        j=j+1;
+    }
+    a[63*512+33]=2;
+    sweep(33,163361,512,512,32738);"""
+    expected = b"163873/33058:"+bytes(63)+bytes([2,2])+bytes(255)
+    check(code,expected,source=split)
+    if arch=="x86_64":
+        for cpu in ("qemu64,avx=off","max,avx2=off","max"):
+            execute([work/"optimized"],["qemu-x86_64-static","-cpu",cpu],expected)
 
     # The first 24 bytes can decide without AVX2. The first missing
     # prefix must retry the same record. Later bytes favor the wrong sign.

@@ -248,6 +248,34 @@ GUIDES = {
     "seekWidths": ("Earlier decimal intervals with byte search", "bench/seek-widths-intervals.json"),
     "seekWidthRaw": ("Earlier decimal trials with byte search", "bench/seek-widths.json.gz"),
     "seekWorkspace": ("Earlier parallel workspace builds", "evaluation/builds/history/seek-workspace.json"),
+    "splitHintResults": ("When the third word crosses a cache line", "evaluation/micro/split_results.md"),
+    "splitHintPlan": ("Split prefix protocol and decision rule", "evaluation/micro/split_hints.md"),
+    "splitHintPatch": ("Measured change to x86-64 comparison hints", "evaluation/micro/history/split_hints.patch"),
+    "splitHintInputs": ("Seven groups, two schedules and executable pins", "evaluation/micro/split_hints.py"),
+    "splitHintCases": ("Check earlier replies and new mismatch positions", "evaluation/micro/test_split_hints.py"),
+    "splitHintTrace": ("Check address selection on both builds", "evaluation/micro/split_trace.py"),
+    "splitHintTables": ("Rebuild the guard and timing tables", "evaluation/micro/split_tables.py"),
+    "splitHintCosts": ("Compiler times and resident memory for split prefixes", "evaluation/micro/split_costs.py"),
+    "splitHintSizes": ("Build times and pages on 280 comparison inputs", "evaluation/micro/history/split_hints/costs.xz"),
+    "splitHintChecks": ("Verify both clocks and hint selections", "evaluation/micro/test_split_results.py"),
+    "splitHintReceipts": ("Hashes of the split prefix observations", "evaluation/micro/history/split_hints/receipts.json"),
+    "splitHintHosts": ("Load and observation gaps for 14 schedules", "evaluation/micro/history/split_hints/hosts.json"),
+    "splitHintProcess": ("Process estimates for 280 comparison inputs", "evaluation/micro/history/split_hints/wall.json.xz"),
+    "splitHintVisits": ("Visits and hint choices from both executables", "evaluation/micro/history/split_hints/traces.json"),
+    "splitHintEarly": ("Split prefix estimates, early mismatches", "evaluation/micro/history/split_hints/early.json"),
+    "splitHintEarlyTimes": ("Split prefix timings, early mismatches", "evaluation/micro/history/split_hints/early.xz"),
+    "splitHintNear": ("Split prefix estimates, strides near 1,024", "evaluation/micro/history/split_hints/near.json"),
+    "splitHintNearTimes": ("Split prefix timings, strides near 1,024", "evaluation/micro/history/split_hints/near.xz"),
+    "splitHintFar": ("Split prefix estimates, strides near 2,048", "evaluation/micro/history/split_hints/far.json"),
+    "splitHintFarTimes": ("Split prefix timings, strides near 2,048", "evaluation/micro/history/split_hints/far.xz"),
+    "splitHintStride": ("Split prefix estimates, earlier strides", "evaluation/micro/history/split_hints/stride.json"),
+    "splitHintStrideTimes": ("Split prefix timings, earlier strides", "evaluation/micro/history/split_hints/stride.xz"),
+    "splitHintSweep": ("Split prefix estimates, all 64 starts", "evaluation/micro/history/split_hints/sweep.json"),
+    "splitHintSweepTimes": ("Split prefix timings, all 64 starts", "evaluation/micro/history/split_hints/sweep.xz"),
+    "splitHintShort": ("Split prefix estimates, new short records", "evaluation/micro/history/split_hints/short.json"),
+    "splitHintShortTimes": ("Split prefix timings, new short records", "evaluation/micro/history/split_hints/short.xz"),
+    "splitHintLong": ("Split prefix estimates, new long records", "evaluation/micro/history/split_hints/long.json"),
+    "splitHintLongTimes": ("Split prefix timings, new long records", "evaluation/micro/history/split_hints/long.xz"),
     "lookaheadResults": ("Sixteen or 24 strides ahead on x86-64", "evaluation/micro/lookahead_results.md"),
     "lookaheadReplay": ("Replay both clocks for the two prefetch distances", "evaluation/micro/lookahead_replay.py"),
     "lookaheadTables": ("Recreate the timing and regression tables", "evaluation/micro/lookahead_tables.py"),
@@ -1182,6 +1210,16 @@ DECIMAL_RULES = [*FIELD_RULES, "decimalModel", "decimalTests", "decimalExample"]
 WRITEBACK = ["owedExample", "owedModel", "owedTests", "borrowChecker"]
 RADIX = ["radixModel", "radixExample", "radixTests"]
 STUDY_INPUTS = ["studyPins", "studyTimings", "studyTests"]
+SPLIT_HINTS = [
+    "splitHintCosts", "splitHintSizes",
+    "splitHintResults", "splitHintPlan", "splitHintPatch", "splitHintInputs",
+    "splitHintCases", "splitHintTrace", "splitHintTables", "splitHintChecks",
+    "splitHintReceipts", "splitHintHosts", "splitHintProcess", "splitHintVisits",
+    "splitHintEarly", "splitHintEarlyTimes", "splitHintNear", "splitHintNearTimes",
+    "splitHintFar", "splitHintFarTimes", "splitHintStride", "splitHintStrideTimes",
+    "splitHintSweep", "splitHintSweepTimes", "splitHintShort", "splitHintShortTimes",
+    "splitHintLong", "splitHintLongTimes",
+]
 INPUT_PAGES = [
     "inputPageReport", "inputPagePlan", "inputPageInputs", "inputPageCases",
     "inputPagePlacement", "inputPageSeek", "inputPageTrace", "inputPageRetiming",
@@ -1367,6 +1405,7 @@ def related(group, key, row):
                       "maskOnce", "maskRepeat", "maskShared", "shiftedFields", "shiftedSamples",
                       "shiftedReceipts", "shiftedFresh", "shiftedOnce", "shiftedRepeat", "shiftedShared"]
             if params["operation"] == "byte_compare":
+                guides.extend(SPLIT_HINTS)
                 guides.extend(["lookaheadMemory", "lookaheadPages",
                                "lookaheadResults", "lookaheadReplay", "lookaheadTables",
                                "lookaheadTrace", "lookaheadChecks", "lookaheadEntries",

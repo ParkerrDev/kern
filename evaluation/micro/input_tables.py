@@ -49,13 +49,13 @@ def builds(reports):
     return "\n".join(lines)
 
 
-def memory(runs):
+def memory(runs,names=NAMES,count=56):
     sizes = ["| Program | Ready RSS | Done RSS | Ready PSS | Done PSS | Ready private | Done private |",
              "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
     counts = ["| Marker | Reference | RSS | PSS | Private |","| --- | --- | ---: | ---: | ---: |"]
-    med = [{(name,k):v for name in NAMES for k,v in marker_memory.medians(run,name,stage).items()}
+    med = [{(name,k):v for name in names for k,v in marker_memory.medians(run,name,stage).items()}
            for stage in range(2) for run in runs]
-    require(all(len(m)==56 and m.keys()==med[0].keys() for m in med),"missing memory case")
+    require(all(len(m)==count and m.keys()==med[0].keys() for m in med),"missing memory case")
     for p,label in ({"Kern":"Slop"}|word.PEERS).items():
         values = [median(m[k][p][i] for m in med[start:start+2] for k in m)
                   for i in range(3) for start in (0,2)]

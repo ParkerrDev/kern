@@ -988,6 +988,38 @@ theorem prefix_lines (start offset : Nat) (inside : offset < 24) :
     (start+offset)/64 = start/64 ∨ (start+offset)/64 = (start+23)/64 := by
   omega
 
+/- A lookahead is a load even though its value selects only a hint.
+   Bound both ends of that load, both optional endpoints, and the
+   displacement narrowed by the conditional move. -/
+theorem split_range (pos last step width capacity : Nat)
+    (small : capacity < 2^32) (fits : last+width ≤ capacity)
+    (admit : 256*step ≤ last) (wide : 128 ≤ width)
+    (guard : pos ≤ last - 16*step) :
+    pos + 5*step ≤ last ∧ pos + 5*step + 15 < capacity ∧
+    pos + 5*step + 23 < capacity ∧ 5*step + 23 < 2^32 := by
+  omega
+
+theorem split_lines (start step : Nat) (fixed : step % 64 = 0) :
+    (start+step) % 64 = start % 64 ∧
+    ((start+23) % 64 < 8 ↔
+      start / 64 = (start+15) / 64 ∧ start / 64 < (start+23) / 64) := by
+  omega
+
+/- PMOVMSKB supplies exactly 16 bits. Unsigned carry against the
+   all-ones value selects the first line on a mismatch. -/
+theorem split_mask (xs ys : List Byte) (x : xs.length = 16) (y : ys.length = 16) :
+    bits xs ys < 65535 ↔ xs ≠ ys := by
+  have bound := (word_lane xs ys 32 (x.trans y.symm) (by omega)).1
+  rw [x] at bound
+  change bits xs ys + 1 ≤ 65536 at bound
+  have same := all_equal xs ys (x.trans y.symm)
+  unfold increment at same
+  rw [x] at same
+  change (bits xs ys + 1) % 65536 = 0 ↔ xs = ys at same
+  change _ ↔ ¬ xs = ys
+  rw [← same]
+  omega
+
 theorem prefix_limit (pos step left rest lead : Nat)
     (shortTail : rest < step) :
     pos + lead*step ≤ pos + left*step + rest ↔ lead ≤ left := by
