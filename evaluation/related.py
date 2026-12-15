@@ -1044,6 +1044,14 @@ GUIDES = {
     "vectorApps": ("Utility image comparisons", "evaluation/evidence/vector/profile-tools.json"),
     "vectorRace": ("SIMD distance trials", "bench/distance-vector.json"),
     "sourceBuild": ("Embedded runtime build inputs", "evaluation/builds/cold.py"),
+    "literalMaskReport": ("Constant mask encodings, executable sizes and rebuild times", "evaluation/micro/literal_masks.md"),
+    "literalMaskModel": ("Constant mask equivalence on 64-bit words", "proofs/MaskImmediate.lean"),
+    "literalMaskTests": ("Signed and unsigned boundary and effect checks", "tests/literal_masks.py"),
+    "literalMaskSource": ("Native word instructions and mask selection", "src/task_word.s"),
+    "literalMaskSizes": ("Rebuild and audit the six utility binaries", "evaluation/micro/mask_sizes.py"),
+    "literalMaskRuns": ("Replay paired compiler timings for constant masks", "evaluation/micro/mask_builds.py"),
+    "literalMaskData": ("Paired rebuild samples, image hashes and host readings", "evaluation/micro/history/mask_builds.xz"),
+    "literalMaskChecks": ("Check utility size and timing evidence", "evaluation/micro/test_mask_builds.py"),
     "profileModel": ("Optimization rules", "proofs/Optimized.lean"),
     "profileTests": ("Profile differential checks", "tests/optimized.py"),
     "profileBackend": ("Optimized task backend", "src/task_opt.s"),
@@ -1259,6 +1267,10 @@ DECIMAL_RULES = [*FIELD_RULES, "decimalModel", "decimalTests", "decimalExample"]
 WRITEBACK = ["owedExample", "owedModel", "owedTests", "borrowChecker"]
 RADIX = ["radixModel", "radixExample", "radixTests"]
 STUDY_INPUTS = ["studyPins", "studyTimings", "studyTests"]
+LITERAL_MASKS = [
+    "literalMaskReport", "literalMaskModel", "literalMaskTests", "literalMaskSource",
+    "literalMaskSizes", "literalMaskRuns", "literalMaskData", "literalMaskChecks",
+]
 WINDOW_PADDING = [
     "windowPadCosts", "windowPadResources",
     "windowPadResults", "windowPadProtocol", "windowPadSources", "windowPadRuns",
@@ -1386,7 +1398,7 @@ TARGETS = {
     "M1-CONFORM": ["tailsProfile", "namesProfile", "edgesProfile", "orderProfile", "bitsProfile", "lexProfile", "lexModel", "radixProfile", *RADIX, "owedProfile", "lanesProfile", "probeProfile", "gatherProfile", "seekProfile", "fieldProfile", "decimalProfile", *DECIMAL_RULES, "mapProfile", *MAP_RULES, "sliceProfile", "poolProfiles", *POOL_RULES, "seqProfiles", "conform", "native", "scanProfiles", "natProfiles", "streamRun", "vectorRun", "profileRun", "borrowRun", "boundsRun", "axiomRun", "sessionRun", "layoutRun", "divisionRun"], "M1-VERIFY": [*ORDER_RULES, *SET_RULES, "lexModel", *RADIX, "verification", "models", "natKernel", "natModel", "natModelTests", "natReplay", "axiomModel", "axiomRun", "sessionModel"],
     "M1-TOOLS": ["tailsApps", "namesApps", "edgesApps", "orderApps", "bitsApps", "lexApps", "radixApps", "owedApps", "lanesApps", "probeApps", "gatherApps", "seekApps", "fieldApps", "decimalApps", "mapApps", "sliceApps", "poolApps", *POOL_RUNS, "seqApps", "switchRun", "frontierApps", "frontierBlood", "frontierPairs", "scanBlood", "native", "fixture", "scanApps", "natApps", "streamApps", "vectorApps", "profileApps"], "M1-REPRO": ["dev", "artifact"], "M1-FAULT": ["fault", "Recovery", *TABLE_REPAIR, *QUORUM, *STREAM_CRC],
     "M1-PQ": ["pq"], "M1-GPU": ["gpuControls", "sm89"], "M1-FUZZ": ["fuzz"], "M1-ASM": PORTS,
-    "M1-RUN": [*MICRO_RUNS, *POOL_RUNS, *PAIR_RUNS, "frontierPairs", "frontierBlood", "scanBlood", "scanRace", "scanArg", "scanModel", "scanTests", "scanGuard", "scanRun", "scanArm", "natDistance", "streamRace", "streamModel", "streamTests", "streamBackend", "shiftBackend", "vectorRace", "vectorModel", "vectorTests", "vectorBackend", "profileModel", "profileTests", "profileBackend", "rotationModel", "rotation", "rotationTests", "distanceTests", "callModel", "callTests", "profileRace", "rotationRun", "callRun", "reuseModel", "reuseTests", "registerRun", "microTask", "microRun", "loopModel", "loopTest", "indices", "scalarModel", "distance", "outputFocus", "stats"], "M1-MEM": ["poolBlood", "pairRace", "scanBlood", "scanRace", "streamRace", "vectorRace", "profileTools", "rotationTools", "callTools", "profileRace", "rotationRun", "callRun", "stats"], "M1-SIZE": ["tailsApps", "namesApps", "edgesApps", "orderApps", "bitsApps", "lexApps", "radixApps", "owedApps", "lanesApps", "probeApps", "gatherApps", "seekApps", "fieldApps", "decimalApps", "mapApps", "sliceApps", "microSizes", "microFootprint", "poolApps", "poolBlood", "pairRace", "scanBlood", "scanRace", "scanApps", "native", "streamApps", "streamRace", "vectorApps", "vectorRace", "profileApps", "profileTools", "rotationTools", "callTools", "profileRace", "rotationRun", "callRun", "registerRun", "registerTools"], "M1-START": ["dev"],
+    "M1-RUN": [*MICRO_RUNS, *POOL_RUNS, *PAIR_RUNS, "frontierPairs", "frontierBlood", "scanBlood", "scanRace", "scanArg", "scanModel", "scanTests", "scanGuard", "scanRun", "scanArm", "natDistance", "streamRace", "streamModel", "streamTests", "streamBackend", "shiftBackend", "vectorRace", "vectorModel", "vectorTests", "vectorBackend", "profileModel", "profileTests", *LITERAL_MASKS, "profileBackend", "rotationModel", "rotation", "rotationTests", "distanceTests", "callModel", "callTests", "profileRace", "rotationRun", "callRun", "reuseModel", "reuseTests", "registerRun", "microTask", "microRun", "loopModel", "loopTest", "indices", "scalarModel", "distance", "outputFocus", "stats"], "M1-MEM": ["poolBlood", "pairRace", "scanBlood", "scanRace", "streamRace", "vectorRace", "profileTools", "rotationTools", "callTools", "profileRace", "rotationRun", "callRun", "stats"], "M1-SIZE": ["tailsApps", "namesApps", "edgesApps", "orderApps", "bitsApps", "lexApps", "radixApps", "owedApps", "lanesApps", "probeApps", "gatherApps", "seekApps", "fieldApps", "decimalApps", "mapApps", "sliceApps", "microSizes", "microFootprint", "poolApps", "poolBlood", "pairRace", "scanBlood", "scanRace", "scanApps", "native", "streamApps", "streamRace", "vectorApps", "vectorRace", "profileApps", "profileTools", "rotationTools", "callTools", "profileRace", "rotationRun", "callRun", "registerRun", "registerTools"], "M1-START": ["dev"],
     "X-STRICTNESS": [*WRITEBACK, "conform", "semantics", "borrowModel", "borrowTests"], "X-DOMINANCE": ["refs", "stats"],
     "X-C-RUNTIME": [*MICRO_RUNS, "microRun", *POOL_RUNS, *PAIR_RUNS, "scanRace", "micro", "microTask", "distance", "profileRace", "rotationRun", "callRun", "registerRun", "stats"], "X-RESILIENCE": ["fault", "numeric", *TABLE_REPAIR, *QUORUM, *STREAM_CRC],
     "X-MEMORY": ["tailsApps", "namesApps", "edgesApps", "orderApps", "bitsApps", "lexApps", "radixApps", "owedApps", "lanesApps", "probeApps", "gatherApps", "seekApps", "fieldApps", "decimalApps", "mapApps", "sliceApps", *UTILITY_REPEAT, "poolApps", "poolBlood", "pairRace", "stats", "refs", "frontierBlood", "frontierApps"], "X-PROOF": [*ORDER_RULES, "pairSource", "pairTests", "pairModel", "verification", "models", "natRuns", "natReplay", *LIST_RULES, *LIST_MEASURES, *SET_RULES, *SET_MEASURES],
@@ -1399,7 +1411,7 @@ TOPICS = {
     "SAF-002": [*MAP_RULES, "task", "borrowExample", "borrowChecker", "borrowModel", "borrowTests", "borrowRun"],
     "SEM-012": ["semantics", "task", "shipment", "patternModel", "patternReplay", "patternObservations"],
     "SEM-008": [*DECIMAL_RULES, "task", "numeric", "scalarModel", "scalarTests", "scalarX86", "scalarArm"],
-    "SEM-003": ["semantics", "streamModel", "streamTests", "vectorModel", "vectorTests", "profileModel", "profileTests", "power", "rotationModel", "rotationTests", "divisionRun", "task", "numeric", "shiftModel", "shiftReplay", "unsigned", "wordTest"],
+    "SEM-003": ["semantics", "streamModel", "streamTests", "vectorModel", "vectorTests", "profileModel", "profileTests", *LITERAL_MASKS, "power", "rotationModel", "rotationTests", "divisionRun", "task", "numeric", "shiftModel", "shiftReplay", "unsigned", "wordTest"],
     "GOV": ["records"], "BEN": ["stats", "records"], "SEM": ["semantics", "task"],
     "SAF": ["conform", "Foundations"], "EFF": ["task"], "PRF": ["verification"],
     "AGT": ["agent"], "ASM": PORTS, "GPU": ["gpuControls"], "SEC": ["security", "pq"], "RES": ["fault"],

@@ -232,6 +232,14 @@
           "vectorTests",
           "profileModel",
           "profileTests",
+          "literalMaskReport",
+          "literalMaskModel",
+          "literalMaskTests",
+          "literalMaskSource",
+          "literalMaskSizes",
+          "literalMaskRuns",
+          "literalMaskData",
+          "literalMaskChecks",
           "power",
           "rotationModel",
           "rotationTests",
@@ -3397,6 +3405,14 @@
           "vectorBackend",
           "profileModel",
           "profileTests",
+          "literalMaskReport",
+          "literalMaskModel",
+          "literalMaskTests",
+          "literalMaskSource",
+          "literalMaskSizes",
+          "literalMaskRuns",
+          "literalMaskData",
+          "literalMaskChecks",
           "profileBackend",
           "rotationModel",
           "rotation",
@@ -28555,6 +28571,14 @@
           "vectorTests",
           "profileModel",
           "profileTests",
+          "literalMaskReport",
+          "literalMaskModel",
+          "literalMaskTests",
+          "literalMaskSource",
+          "literalMaskSizes",
+          "literalMaskRuns",
+          "literalMaskData",
+          "literalMaskChecks",
           "power",
           "rotationModel",
           "rotationTests",
@@ -38057,6 +38081,46 @@
       "path": "evaluation/builds/cold.py",
       "sha256": "8aa944446280792536864a625375a83aac481d1bbb7c69ea64e31a1ff13c35b1"
     },
+    "literalMaskReport": {
+      "label": "Constant mask encodings, executable sizes and rebuild times",
+      "path": "evaluation/micro/literal_masks.md",
+      "sha256": "553a77f82f654fcab0276da87467f96e22ddbb2966b5a76279fa2689ba8bf6f8"
+    },
+    "literalMaskModel": {
+      "label": "Constant mask equivalence on 64-bit words",
+      "path": "proofs/MaskImmediate.lean",
+      "sha256": "422dd134a5c9a73e476c6b7f970eca5b3a75e64ac7c2a4f66d1bf08df6645d8b"
+    },
+    "literalMaskTests": {
+      "label": "Signed and unsigned boundary and effect checks",
+      "path": "tests/literal_masks.py",
+      "sha256": "71b1195305782f217022f19390d61d983f6e54ca3b700eac578e65500a546d01"
+    },
+    "literalMaskSource": {
+      "label": "Native word instructions and mask selection",
+      "path": "src/task_word.s",
+      "sha256": "f96c83712f2b6c94e1f72182e12e100c07ae132768db52839901c63bd3a21103"
+    },
+    "literalMaskSizes": {
+      "label": "Rebuild and audit the six utility binaries",
+      "path": "evaluation/micro/mask_sizes.py",
+      "sha256": "09cbfab5f5a40aa5c449f1827c26341769422b25820780053d36370453367b90"
+    },
+    "literalMaskRuns": {
+      "label": "Replay paired compiler timings for constant masks",
+      "path": "evaluation/micro/mask_builds.py",
+      "sha256": "edb9624ca186be9bbec61f3d062fa35df65ed374565ecb1ed3eee60ee8855bb4"
+    },
+    "literalMaskData": {
+      "label": "Paired rebuild samples, image hashes and host readings",
+      "path": "evaluation/micro/history/mask_builds.xz",
+      "sha256": "db36bdced0a0c715b80a3836026c131de0e7818bdecf2086043ac863308a203f"
+    },
+    "literalMaskChecks": {
+      "label": "Check utility size and timing evidence",
+      "path": "evaluation/micro/test_mask_builds.py",
+      "sha256": "6a15bb6703c99665a7788aa2223d029f72233b33ef382b0dd4c81f747adebe42"
+    },
     "profileModel": {
       "label": "Optimization rules",
       "path": "proofs/Optimized.lean",
@@ -38065,7 +38129,7 @@
     "profileTests": {
       "label": "Profile differential checks",
       "path": "tests/optimized.py",
-      "sha256": "8ad885573d5a6de3e160792d7d7dca138576bc0d0056d69bd5a2b1025d7087a9"
+      "sha256": "5713a623b0cf39b5afdbf75cc8edf550e9e28ca7a7f39733688a663410331deb"
     },
     "profileBackend": {
       "label": "Optimized task backend",

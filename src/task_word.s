@@ -501,10 +501,52 @@ t_opt_word_literal:
     jnz .Lword_slow
     cmp dword ptr [r14],0xc0c74850
     jne .Lword_slow
+    # An EAX write clears the high half. This is valid exactly when
+    # the old sign-extended immediate leaves no high bits set.
+.Lliteral_mask:
     mov eax,[r14+4]
-    mov word ptr [r14],0x2548
+    test eax,eax
+    js .Lword_mask_signed
+    jz .Lword_mask_zero
+    cmp eax,127
+    jbe .Lword_mask_byte
+    cmp eax,255
+    je .Lword_mask_low8
+    cmp eax,65535
+    je .Lword_mask_low16
+    mov byte ptr [r14],0x25           # and eax,imm32
+    mov [r14+1],eax
+    lea rax,[r14+5]
+    jmp .Lword_mask_end
+.Lword_mask_signed:
+    cmp eax,-128
+    jl .Lword_mask_wide
+    shl eax,24
+    or eax,0xe08348                   # and rax,imm8
+    jmp .Lliteral_write
+.Lword_mask_wide:
+    mov word ptr [r14],0x2548         # and rax,imm32
     mov [r14+2],eax
-    sub qword ptr [code_end],2
+    lea rax,[r14+6]
+    jmp .Lword_mask_end
+.Lword_mask_zero:
+    mov word ptr [r14],0xc031         # xor eax,eax
+    lea rax,[r14+2]
+    jmp .Lword_mask_end
+.Lword_mask_byte:
+    shl eax,16
+    or eax,0xe083                     # and eax,imm8
+    jmp .Lword_mask_three
+.Lword_mask_low8:
+    mov eax,0xc0b60f                  # movzx eax,al
+    jmp .Lword_mask_three
+.Lword_mask_low16:
+    mov eax,0xc0b70f                  # movzx eax,ax
+.Lword_mask_three:
+    mov [r14],eax
+    lea rax,[r14+3]
+.Lword_mask_end:
+    mov [code_end],rax
     jmp .Lword_fast
 2:  cmp rdx,11
     jne .Lword_slow
@@ -577,7 +619,11 @@ t_word_direct:
     mov edx,0x21
 2:
 .endif
-    # The immediate forms sign-extend the exact same 32 bits as MOV.
+    cmp r12,T_BIT
+    jne 3f
+    cmp qword ptr [t_opt],0
+    jne .Lliteral_mask
+3:  # The immediate forms sign-extend the exact same 32 bits as MOV.
     add dl,4
     mov byte ptr [r14],0x48
     mov [r14+1],dl

@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 
 from evaluation.conformance.arithmetic import div
+import literal_masks
 from call_registers import TARGETS, replay_model
 from loop_registers import HIGH, LOW, ROOT, TRAP, compile_pair, execute, require
 
@@ -49,6 +50,7 @@ def immediates(work, arch):
 def masked_shift(work, arch):
     if arch != "x86_64":
         return
+    literal_masks.check(work)
     for mask in (-2147483649, -2147483648, -1, 1, 2147483647, 2147483648):
         for shift in ("shr", "ushr"):
             for n in (0, 31, 63, 64):
@@ -61,8 +63,9 @@ def masked_shift(work, arch):
                 plain, opt = compare(work, arch, src, str(answer).encode() if valid else None)
                 if mask == 2147483647 and n == 31:
                     code = "f9" if shift == "shr" else "e9"
-                    pattern = bytes.fromhex("48 25 ff ff ff 7f 4c 89 c1 48 c1 " + code + " 1f 48 01 c8 0f 80")
-                    require(pattern in opt and pattern not in plain, shift)
+                    pattern = bytes.fromhex("25 ff ff ff 7f 4c 89 c1 48 c1 " + code + " 1f 48 01 c8 0f 80")
+                    require(pattern in opt and pattern not in plain and
+                            b"\x48"+pattern not in opt, shift)
     src = (f"task {{proc f(x){{var a=x; while true{{return bit(a,1)+shr(a,0);}}"
            f"return 0;}} proc main(){{number(1,f({HIGH}));return 0;}}}}")
     compare(work, arch, src, None)
