@@ -725,6 +725,40 @@ blocks checks all 80 outputs. The last 30 blocks supply the paired ratios.
 [archive](../../bench/cli-field-pairs.json) and
 [results and losses](../../docs/blood-architecture.md#two-column-operations).
 
+## Scanning long records in pairs
+
+Run `python3 -m evaluation.cli.word_blocks` from the repository root to
+replay both schedules and compare every row with the published CSV.
+The [archive](../../bench/cli-word-blocks.json) identifies each binary
+by SHA-256 and size. It includes the input and output digests and every
+measured and warmup sample. Pair denotes the revised lfields. SlopLang
+denotes its predecessor.
+
+To collect a fresh local run, use the release of bawk 0.1.1 for
+Linux x86-64-v3, GNU awk, Bubblewrap and the build dependencies of
+this repository. Set `BAWK` to the path of that executable and `CPU`
+to an allowed logical CPU. Use a new directory on disk for each run.
+Use the revision containing this study for the revised utility.
+
+```sh
+w=$PWD/build/word-blocks
+mkdir -p "$w/old"
+git archive 3391f16f4a6f1e7b5a5437e5049b961c41e31ed2 Makefile src native utilities/lfields.kn | tar -xf - -C "$w/old"
+make -j1 -C "$w/old" build/lfields
+make -j1 build/lfields
+cp "$w/old/build/lfields" "$w/lfields"
+cp build/lfields "$w/pair"
+cp "$BAWK" "$w/bawk"
+cc -O2 evaluation/distance/measure.c -o "$w/measure"
+nice -n 18 ionice -c3 python3 -m evaluation.cli.word_blocks --repeat "$w" --cpu "$CPU" --seed 617923
+```
+
+For the second schedule use seed 982370. The runner checks the binary
+digests before measuring, verifies the generated data with Python and
+GNU awk, checks every command's output and saves local.json and local.csv.
+The [results](../../docs/blood-architecture.md#scanning-long-records-in-pairs)
+describe the limits of these local measurements.
+
 ## Spaces and tabs
 
 Use the [field study prerequisites](#field-operations-against-bawk) and GNU awk as `gawk`. Choose an available CPU pair and a fresh directory. The [input definitions](word_inputs.py) were committed at `ef90d35`, before the compiler change. The [runner](words.py) pins the commands, input hashes, expected fingerprints, compiler image, source and executables.

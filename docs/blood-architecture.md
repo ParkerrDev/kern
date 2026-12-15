@@ -6,6 +6,8 @@
 
 [Two-column operations](#two-column-operations) · [20 commands against bawk](https://slop-lang.org/?compare=Blood&rows=columns#compare) · [180 comparisons](blood-field-pairs.csv)
 
+[Scanning long records](#scanning-long-records-in-pairs) · [Two runs and 180 comparisons](blood-word-blocks.csv)
+
 [Spaces and tabs](#spaces-and-tabs) · [15 commands against bawk](https://slop-lang.org/?compare=Blood&rows=words#compare) · [45 comparisons](blood-words.csv)
 
 [Ranking with local totals](#ranking-with-local-totals) · [Two SlopLang builds and Blood](https://slop-lang.org/?compare=Blood&rows=settled#compare) · [80 comparisons](blood-settled.csv)
@@ -1416,6 +1418,61 @@ blocks and 30 measured blocks. The observer recorded CPU and I/O
 pressure, throttling and monitoring overhead. Power readings were
 incomplete. Results are local and unscored.
 [Reproduce the comparison](../evaluation/cli/README.md#two-column-operations).
+
+## Scanning long records in pairs
+
+The x86-64 scanner now classifies 32 bytes at a time on records of at
+least 128 bytes. [lfields](../utilities/lfields.kn) uses it for fields
+separated by spaces and tabs. In two local runs, both CPU and elapsed
+time improved for five of the 15 commands compared with the
+[previous SlopLang build](https://github.com/ParkerrDev/slop-lang/commit/3391f16f4a6f1e7b5a5437e5049b961c41e31ed2).
+In each run, the other 35 comparisons with that build were inconclusive,
+including every peak RSS comparison. All 45 comparisons against bawk
+0.1.1 favored SlopLang in each run.
+
+[All 180 intervals](blood-word-blocks.csv) · [2,880 launches](../bench/cli-word-blocks.json) · [Replay](../evaluation/cli/README.md#scanning-long-records-in-pairs) · [Word boundaries](fields.md#how-whitespace-scanning-works)
+
+| Command | CPU ratio in run 1 | CPU ratio in run 2 |
+| --- | ---: | ---: |
+| Sum word 64 | 0.935 | 0.937 |
+| Print words 64, 1 and 32 | 0.934 | 0.926 |
+| Sum words 3 and 59 | 0.932 | 0.922 |
+| Sum after a long payload | 0.891 | 0.896 |
+| Print two words after a long payload | 0.892 | 0.892 |
+
+Ratios are paired geometric means of new CPU time divided by previous
+CPU time. For the last command, CPU medians went from 9.874 to 8.671 ms
+and from 11.315 to 10.000 ms. The adjusted intervals were 0.843 to 0.929
+and 0.866 to 0.919. The same long records also had a filter with no clear
+gain. On ragged rows, median CPU time rose from 9.188 to 9.700 ms in
+the first run. The executable grew from 41,540 to 41,684 bytes.
+
+**Why keep the short path?** An exploratory build paired every complete
+32-byte block. Several short projections got slower. The final build
+uses the wider loop only when at least four such blocks are available.
+The [runtime](../native/task/runtime.s) still uses SSE2. It joins two
+16-bit masks, then computes the changes between word and separator
+bytes once for the pair.
+
+**What the binaries show.** In the released x86-64-v3 bawk 0.1.1,
+the instructions at file offset `0x80639` load two 32-byte vectors.
+The constants at `0x16be69` and `0x16be6a` are space and tab. The code
+combines the comparison masks into a 64-bit value and skips a block
+when every byte is a separator. In the previous lfields, the loop at
+`0x8ab2` classified 16 bytes. The revised executable tests the length
+at that offset and starts the paired loads at `0x8abc`. These are static
+observations on the exact images identified in the archive. They do
+not establish which bawk path ran on any command.
+
+**Scope.** Each run used a different logical CPU on the same shared
+Linux x86-64 laptop. Each had two warmups and 30 randomized measured
+blocks. All outputs matched the Python and GNU awk references. Each
+run uses 10,000 paired bootstrap draws with a simultaneous 95% adjustment
+over 90 comparisons. The adjustment excludes the exploratory choice
+of cutoff and does not combine runs. Other jobs were active and no
+host pressure trace was recorded for these runs. These development
+measurements are unscored. Cold storage, other processors and the
+unchanged AArch64 scanner remain outside the timing comparison.
 
 ## Spaces and tabs
 

@@ -48,11 +48,26 @@ def records():
     yield 0, b"a "*32, 32
 
 
-def inputs(path):
+def extended():
+    rng = random.Random(2168)
+    for size in (31,32,33,47,48,49,63,64,65,95,96,97,127,128,129,191,192,193,223,224,225,240):
+        for start in (0, 1, 7, 11, 15):
+            if size+start > 248:
+                continue
+            for q in range(24):
+                if q < 4:
+                    value = (b" "*size, b"x"*size, (b"a "*size)[:size], (b"\tb"*size)[:size])[q]
+                else:
+                    value = bytes(rng.choices((0,9,10,32,32,255), k=size))
+                for cap in (0,1,2,7,8,15,16,17,31,32,33,64,124):
+                    yield start, value, cap
+
+
+def inputs(path, cases=records, width=64):
     expected = bytearray()
     with path.open("wb") as file:
-        for i, (start, value, cap) in enumerate(records(), 1):
-            file.write(bytes([start, len(value), cap]) + (b"!"*start+value).ljust(64, b"!"))
+        for i, (start, value, cap) in enumerate(cases(), 1):
+            file.write(bytes([start, len(value), cap]) + (b"!"*start+value).ljust(width, b"!"))
             fields = list(re.finditer(rb"[^ \t]+", value))[:cap]
             expected.append(len(fields))
             for field in fields:
@@ -74,19 +89,28 @@ def check(emulate):
                                    "--target", target, *flags, "-o", binary], capture_output=True, timeout=15)
 
         if not emulate:
-            replay_model(work, "WordFields", {"propext, Quot.sound": "lane split parity",
-                         "propext, Classical.choice, Quot.sound": "ordered bounded overlap"})
+            replay_model(work, "WordFields", {"propext, Quot.sound": "lane split parity pair pairCarry",
+                         "propext, Classical.choice, Quot.sound": "ordered bounded overlap range32"})
             stream = ("task {buf input[16];words s[2];proc chunk(n){return wordspans(input,0,n,s,1);}"
                       "proc main(){return 0;}}")
             bad = build(stream, "--stream", "--chunks", target="wasm32")
             require(bad.returncode and b"E09 wordspans requires a native target" in bad.stderr, bad.stderr)
         count, expected = inputs(work/"records")
+        large, wanted = inputs(work/"extended", extended, 248)
+        require((count, large) == (139653, 33696), "word span coverage changed")
         for flags in ([], ["--opt"]):
             result = build(PROBE, *flags)
             require(result.returncode == 0, result.stderr)
             with (work/"records").open("rb") as stream:
                 run = subprocess.run(command, stdin=stream, capture_output=True, timeout=45)
             require(run.returncode == 0 and not run.stderr and run.stdout == expected, (arch, flags, run.stderr))
+            # A 248-byte slice plus three header bytes keeps all offsets
+            # encodable in the one-byte output probe. Leave one sentinel slot.
+            result = build(PROBE.replace("67", "251").replace("65", "249"), *flags)
+            require(result.returncode == 0, result.stderr)
+            with (work/"extended").open("rb") as stream:
+                run = subprocess.run(command, stdin=stream, capture_output=True, timeout=45)
+            require(run.returncode == 0 and not run.stderr and run.stdout == wanted, (arch, flags, run.stderr))
             for args in ("-1,0,s,0", "3,2,s,0", "4,1,s,1", "0,-1,s,1", "0,0,s,-1",
                          "0,0,s,2", "0,0,s,9223372036854775807"):
                 result = build("task {buf b[4];words s[3];proc main(){let n=wordspans(b,"+args+
@@ -99,4 +123,4 @@ def check(emulate):
                            ("words s[2];", "borrow t=s {return wordspans(b,0,4,t,1);} return 0;")):
             bad = build("task {buf b[4];"+decl+"proc main(){"+body+"}}")
             require(bad.returncode != 0 and bad.stderr, (decl, body))
-        print(arch, count, "word slices in each mode, 14 range checks and 3 static rejections")
+        print(arch, count+large, "word slices in each mode, 14 range checks and 3 static rejections")

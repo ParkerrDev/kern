@@ -132,6 +132,11 @@ Frequency counting resumes from the preceding batch’s last end offset,
 so a record can contain more than 4,096 words.
 
 The x86-64 implementation classifies 16 bytes at a time with SSE2.
+For slices of 128 bytes or more, it combines two 16-byte masks before
+extracting word boundaries. The first bit of the upper half compares
+with the last bit of the lower half. Bit 31 carries into the next pair.
+A remaining full block uses the original 16-byte loop. See the
+[paired trials](blood-architecture.md#scanning-long-records-in-pairs).
 A change from the preceding bit marks a word boundary. For a partial final
 block the scanner reloads the last 16 bytes and shifts away the overlap.
 Short slices and AArch64 use a byte loop.

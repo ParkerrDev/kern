@@ -1035,6 +1035,51 @@ tx_wordspans:
     mov eax,0x09090909
     movd xmm3,eax
     pshufd xmm3,xmm3,0
+    cmp rcx,128
+    jb .Lwordspans_block
+.Lwordspans_pair:
+    # Classify two complete blocks before enumerating any edges.
+    movdqu xmm0,[rdi+rdx]
+    movdqu xmm4,[rdi+rdx+16]
+    movdqa xmm1,xmm0
+    movdqa xmm5,xmm4
+    pcmpeqb xmm0,xmm2
+    pcmpeqb xmm1,xmm3
+    pcmpeqb xmm4,xmm2
+    pcmpeqb xmm5,xmm3
+    por xmm0,xmm1
+    por xmm4,xmm5
+    pmovmskb eax,xmm0
+    pmovmskb ecx,xmm4
+    shl ecx,16
+    or eax,ecx
+    not eax
+    lea ecx,[r11+rax*2]
+    xor ecx,eax
+    mov r11d,eax
+    shr r11d,31
+    test ecx,ecx
+    jz .Lwordspans_pair_next
+.Lwordspans_pair_edge:
+    bsf eax,ecx
+    add rax,rdx
+    mov [r8+r9*8],rax
+    inc r9d
+    cmp r9d,r10d
+    je .Lwordspans_done
+    lea eax,[rcx-1]
+    and ecx,eax
+    jnz .Lwordspans_pair_edge
+.Lwordspans_pair_next:
+    add rdx,32
+    mov rcx,rsi
+    sub rcx,rdx
+    cmp rcx,32
+    jae .Lwordspans_pair
+    test ecx,ecx
+    jz .Lwordspans_close
+    cmp ecx,16
+    jb .Lwordspans_overlap
 .Lwordspans_block:
     movdqu xmm0,[rdi+rdx]
     movdqa xmm1,xmm0
@@ -1070,6 +1115,7 @@ tx_wordspans:
     je .Lwordspans_close
     cmp rcx,16
     jae .Lwordspans_block
+.Lwordspans_overlap:
     # All full blocks are consumed. Load the last 16 bytes of the slice
     # and shift out the overlap. High zeros close any trailing word.
     movdqu xmm0,[rdi+rsi-16]

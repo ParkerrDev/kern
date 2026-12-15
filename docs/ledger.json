@@ -33384,6 +33384,9 @@
           "bloodWordsInputs",
           "bloodWordsProof",
           "bloodWordsTests",
+          "wordBlocks",
+          "wordBlocksTable",
+          "wordBlocksReplay",
           "bloodThresholds",
           "bloodThresholdsRunner",
           "bloodThresholdsTable",
@@ -37974,7 +37977,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "fe55105d45ddfe1f1d5ce67bfb0daaf7dd5a4be87ea853bdc90e482896385676"
+      "sha256": "da32d2d5a5e860c2031c147291f2acb75e0b9220b11dc7ec18b84880ed3a61ae"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -39299,7 +39302,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "fe55105d45ddfe1f1d5ce67bfb0daaf7dd5a4be87ea853bdc90e482896385676"
+      "sha256": "da32d2d5a5e860c2031c147291f2acb75e0b9220b11dc7ec18b84880ed3a61ae"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -39734,7 +39737,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "b93ad40e4e74a564938c3815f06fa4d9d3fab7a5ed064749a351a61ad5929150"
+      "sha256": "df2233a8abd2b5284c70eeca7a41f895162d6d909c11efaf2f0d254a1bd14411"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -40576,15 +40579,30 @@
       "path": "evaluation/cli/word_inputs.py",
       "sha256": "3f47426497304e13bc8cf85d27dea9f0627ce7467f9f9c3fbc521c8c9e045ff7"
     },
+    "wordBlocks": {
+      "label": "Two runs of 15 whitespace commands",
+      "path": "bench/cli-word-blocks.json",
+      "sha256": "5e65cbdfd6b3320520fa2ff3376760f70345c9f4fa965ec5d58abb27b4c9a685"
+    },
+    "wordBlocksTable": {
+      "label": "180 comparisons of paired word masks",
+      "path": "docs/blood-word-blocks.csv",
+      "sha256": "67beed7f920ac3e365d282bb8cf7308a9c7e52763705b48eb8e509d65f43df32"
+    },
+    "wordBlocksReplay": {
+      "label": "Check the two word scan schedules",
+      "path": "evaluation/cli/word_blocks.py",
+      "sha256": "560bdb11ba2d3e8e99b0cc105263855261016dd988699b2c9c4299037c52d2c7"
+    },
     "bloodWordsProof": {
       "label": "Word boundaries and output limits",
       "path": "proofs/WordFields.lean",
-      "sha256": "77be03d247e877219fae9c7a544c3e5fc6367cc212457e2a973a991d5a56d759"
+      "sha256": "b50a3ae04e53cc8cd95b3ad79ac94d2ada11d51c37aa8c6da539c76873ad0dff"
     },
     "bloodWordsTests": {
       "label": "All 16-byte word masks with both incoming bits",
       "path": "tests/word_spans.py",
-      "sha256": "3424db4eb1d649909fd2bad5dce968cbd9d49a065394df50d5b32218723891f5"
+      "sha256": "c2b7f1e5405d159f8d5cfcbcdff5c62291880ccbe8f050f58ecf560f1a3c3e75"
     },
     "bloodThresholds": {
       "label": "Conditional filters and controls against bawk, 2,688 launches",
