@@ -30864,7 +30864,7 @@
     "artifact": {
       "label": "Package and offline installation",
       "path": "packaging/README.md",
-      "sha256": "7b2b174730dcf7271e6832d90e28fa735fabde6f36c0924d52b66d12a7ef6c6e"
+      "sha256": "a5e48476ad66a0070f444194e7a07eb340e390ad8b1a95e450d7f48ca9ea2794"
     },
     "records": {
       "label": "Record checks",

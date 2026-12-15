@@ -6,6 +6,7 @@ import shlex
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -42,8 +43,18 @@ class Package(unittest.TestCase):
         # A fake downloader would catch accidental calls even if a test
         # happens to run on a machine with a usable network.
         self.sentinel = self.base / "forbidden"
-        for program in ("curl", "wget", "pip", "uv", "python3"):
-            self.wrapper(program, f"touch {shlex.quote(str(self.sentinel))}\nexit 88")
+        forbidden = f"touch {shlex.quote(str(self.sentinel))}\nexit 88"
+        for program in ("curl", "wget", "pip", "uv"):
+            self.wrapper(program, forbidden)
+        # Only slop synth may resolve python3. Its children inherit the guard.
+        self.launch = self.base / "launched"
+        self.wrapper("python3", f"""
+if [ -n "${{TEST_DRIVER:-}}" ] && [ "${{1:-}}" = -IB ] &&
+   [ "${{2:-}}" = "$TEST_DRIVER" ] && mkdir {shlex.quote(str(self.launch))}; then
+    unset TEST_DRIVER
+    exec {shlex.quote(sys.executable)} "$@"
+fi
+{forbidden}""")
         self.env = {"PATH": f"{self.guard}:{os.environ['PATH']}", "HOME": str(self.base),
                     "TMPDIR": str(self.base), "LC_ALL": "C"}
         # Keep unrelated artifacts and the optional solver outside this tree.
@@ -67,9 +78,16 @@ class Package(unittest.TestCase):
         file.chmod(0o755)
 
     def invoke(self, *args, cwd=None, error=None):
+        env = self.env.copy()
+        synth = args[1:2] == ("synth",) and Path(args[0]).name == "slop"
+        if synth:
+            env["TEST_DRIVER"] = str(Path(args[0]).parent / "synthesis/cli.py")
         result = subprocess.run(args, capture_output=True, cwd=cwd or self.tree,
-                                env=self.env, timeout=45)
+                                env=env, timeout=45)
         self.assertFalse(self.sentinel.exists(), "unexpected fetch or scripting dependency")
+        if synth:
+            self.assertTrue(self.launch.is_dir(), "synthesis skipped the installed driver")
+            self.launch.rmdir()
         if error is None:
             self.assertEqual(result.returncode, 0, (args, result.stderr[-1600:]))
         else:
@@ -100,6 +118,17 @@ class Package(unittest.TestCase):
         # The temporary copies include only declared inputs. Also verify the
         # actual checkout, which can contain new, undeclared assembly files.
         self.invoke("make", "-f", RECIPE, "verify", f"LOCK_SHA256={self.digest}", cwd=ROOT)
+
+    def test_interpreter_guard(self):
+        driver = str(self.prefix / "bin/synthesis/cli.py")
+        for allowed, flag, path in (("", "-IB", driver), (driver, "-B", driver),
+                                    (driver, "-IB", driver + ".other")):
+            with self.subTest(allowed=allowed, flag=flag, path=path):
+                result = subprocess.run(["python3", flag, path],
+                                        env={**self.env, "TEST_DRIVER": allowed}, timeout=5)
+                self.assertEqual(result.returncode, 88)
+                self.assertFalse(self.launch.exists())
+                self.sentinel.unlink()
 
     def test_clean_replay_and_installed_tools(self):
         stale = self.tree / "build/arm-templates.bin"

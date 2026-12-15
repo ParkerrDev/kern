@@ -21,7 +21,7 @@ readelf -h "$work/id.arm"
 
 The x86-64 executable prints `-42`. The locator prints the source location and line. Check that the second executable reports AArch64. The same compiler can also emit [WebAssembly modules](../docs/web.md) without a cross linker. Both compiler binaries run on x86-64. Native AArch64 installation and execution need their own trials. This package contains neither a GPU extension nor a network linker or TLS provider. It covers the assembly toolchain and its embedded task runtime. The separate network adapter sources are included in the source lock.
 
-The package also installs [program synthesis](../synthesis) under `bin/synthesis`. Only `slop synth` uses the Python driver. Running it requires Python 3.10 or newer at `/usr/bin/python3`. For search, install the solver profile below so generated arithmetic can discharge its proof obligations. The search engine and the selected program compile to native code.
+The package also installs [program synthesis](../synthesis) under `bin/synthesis`. Only `slop synth` uses the Python driver. Its `/usr/bin/env -S python3 -IB` launcher requires Python 3.10 or newer on `PATH`. The flags enable isolated mode and suppress bytecode writes. For search, install the solver profile below so generated arithmetic can discharge its proof obligations. The search engine and the selected program compile to native code.
 
 ## Optional solver
 
