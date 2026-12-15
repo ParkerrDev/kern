@@ -169,7 +169,7 @@ def ordered_files(root):
 
 def errors(root):
     for i, args in enumerate([(), ("-e",), ("-f",), ("-n",), ("--",), ("--unknown", "a"),
-                              ("-E", "["), ("-G", "a"), ("-P", "a"), ("-r", "a"),
+                              ("-E", "["), ("-G", "a"), ("-P", "(?"), ("-r", "a"),
                               ("-f", "missing"), ("x", "missing"), ("x", "."),
                               ("-q", "x", "missing")]):
         yield Case(f"invalid-{i}", args, status=2)
@@ -301,6 +301,55 @@ def backreferences(root):
     yield Case("repeat-fold-overlap", ("-Pi", r"([a-z]+)A\1"), status=2)
 
 
+def lookarounds(root):
+    """Exercise both directions, including nested tests and the end position."""
+    rows = [b"", b"fn name()", b"abc", b"impl<T> for T", b"fn f(&self)", b"unsafe fn test_a()",
+            b"pub unsafe fn x()", b"xpub fn z_test()", b"a::b", b"///TODO", b"// TODO",
+            b"//foo", b"xunsafe fn b()", b"Aab", b"\0ab", b"b\xff", b"a)b", b"ABababa",
+            b"baabb", b"abab!", b"ad abb", b"aaa ba", b"(a", b"abc", b"aaab", b"ba\0",
+            b"abab", b"ab", b"aa", b"\xffb", b"abb", b"a:b", b"baab", b"a\rb"]
+    rows.extend(bytes(p) for n in range(6) for p in product(b"ab 1", repeat=n))
+    rows.append(b"pub fn last()")
+    data = b"\n".join(rows)
+    patterns = (
+        rb"(?<=fn )\w+", rb"pub(?= fn )", rb"(?<!pub )fn \w+", rb"fn (?!test_)\w+\(",
+        rb"(?<=fn )\w+(?=\(&self\b)", rb"\bimpl(?=<[^>]+>)", rb"//(?=.*TODO)", rb"//(?!/)[^\n]+",
+        rb"(?<![A-Za-z0-9_])unsafe\b", rb"impl(?!\s+.*\bfor\b)\s+\w+", rb"\bpub (?=(?:unsafe )?fn )\w+",
+        rb"fn (?=[a-z_]+\()(?!.{0,16}_test\b)\w+", rb"(?=aa)a", rb"(?<!a)ab", rb"(?=a|b)a.",
+        rb"(?<=a|b)(?!ab)\w", rb"(?<=^a)b(?=$)", rb"(?<!ab)(?:a|b)(?!.+a$)", rb"(?=a.*b)a+(?!.*b$)",
+        rb"^(?=.*a)(?!.*bb)(?=.*b).+$", rb"(?<=a(?=b))b", rb"a(?=b(?<=ab))b", rb"(\w(?=a)){2}",
+        rb"(?=(a?)*b)a", rb"(?=a|^$)", rb"(?=.{0,3}\b)a", rb"(?<!\w )a(?=\W|$)", rb"(?<=[ab])ba",
+        rb"\baba(?!b)", rb"(^| )(?=ab)ab|(?<= )b", rb"a(?=(ab|a){1,3}b)a", rb"\Bba(?=\b)",
+        rb"(?=\b)\w", rb"a(?=b$)|b(?<!b)", rb"(?=a(?=b)b)\w+", rb"(?<=ab)(?<!bb)$",
+        rb"(?<!a)b(?=a)|a(?=b)c", rb"(?<=\x00)a", rb"(?=[ab]+!)a", rb"(?=[ab]+b)a", rb"(?!a)$",
+        rb"[()](?=a)", rb"[]()](?=b)", rb"\((?=a)", rb"(?=(?:ab)?ba)b", rb"(?=)(?<!a)",
+        rb"(?!)(?=a)", rb"(?=ab)ab(?=a)b", rb"(?=a)(?=a)(?=a)(?=a)(?=a)(?=a)(?=a)(?=a)a",
+        rb"a(?=a.*b)(?=(?:aa|a)*b)a", rb"(?=a(?=a+b)a+b)a", rb"(?=ab(?<=ab))a", rb"(?:ab){2}(?=!)",
+        rb"(?=a.*b)ab|(?=a.*a)ab", rb"(?!.*b)(?=a)a", rb"(?<=aa)(?=b| )", rb"(?<=[ab])(?=a.*b)a",
+    )
+    for i, pattern in enumerate(patterns):
+        for flags in ("", "i", "v"):
+            pat = re.compile(pattern, re.ASCII | (re.I if "i" in flags else 0))
+            expected = b"".join(b"%d:" % j + row + b"\n" for j, row in enumerate(rows, 1)
+                                if bool(pat.search(row)) != ("v" in flags))
+            yield Case(f"look-{i}-{flags}", ("-Pn"+flags, "--", pattern), data, expected, int(not expected))
+    yield Case("look-cross-read", ("-Pc", r"(?<=fn )\w+(?=\()"),
+               b"x"*65534+b"fn first()\nfn last()", b"2\n")
+    yield Case("look-plain", ("-P", "a"), b"ab", b"ab\n")
+    yield Case("look-no-restart", ("-Pc", r"(?=a.*b)a"), b"a"*524288, b"0\n", 1)
+    yield Case("look-run", ("-Pc", r"(?=[ab]+!)b"), b"a"*524288+b"!b", b"0\n", 1)
+    yield Case("look-end", ("-Pc", r"(?<=a)(?!.)$"), b"a"*MAX, b"1\n")
+    yield Case("look-scratch", ("-Pc", r"(?=[ab]*a[ab]{11}z)a"),
+               bytes(random.Random(912).choices(b"ab", k=32000))+b"a"*12+b"z", b"1\n")
+    yield Case("look-variable-behind", ("-Pn", r"b(?<=^a+b)c"), b"bc\nabbc\naaabc\nabc", b"3:aaabc\n4:abc\n")
+    put(root, b"ahead", b"bg\nba\naa\n")
+    put(root, b"behind", b"b\naba\n")
+    yield Case("look-workers", ("-j2", "-PHc", r"(?=b.+)b", "ahead", "behind"), stdout=b"ahead:2\nbehind:1\n")
+    for i, pattern in enumerate((r"(?=a", r"(?!a)*", r"(?<!a)+", r"(?=a){0}", r"(?<a>b)", r"(?b)",
+                                 r"(?i)a", r"(?=a)"*9+"a", r"(?=a)\1", r"(?=a)[", r"(?<", r"[\\")):
+        yield Case(f"look-error-{i}", ("-P", pattern), status=2)
+
+
 def limits(root):
     for n in (MAX - 1, MAX, MAX + 1):
         payload = b"a" * (n - 1) + b"x"
@@ -402,7 +451,7 @@ def main():
         root = Path(tmp)
         groups = [basic, files, projections, errors, ordered_files]
         if args.full:
-            groups.extend([expressions, backreferences, limits])
+            groups.extend([expressions, backreferences, lookarounds, limits])
         for group in groups:
             for case in group(root):
                 count += 1

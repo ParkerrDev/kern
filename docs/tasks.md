@@ -880,17 +880,34 @@ make grep-catalog
 
 [The utility](../utilities/lgrep.kn) reads 64 KiB chunks, accumulates at most 16 MiB per record and holds at most 4,096 patterns with at most 16 MiB of pattern payload. LF delimiters are outside the budgets. A nonempty last record counts without LF. A selected record always gets a final LF. Pattern files use the same rule. A command-line pattern has LF separators and can itself be empty. Empty patterns match every record.
 
-Patterns are fixed strings by default (`-F`). Use `-E` for byte regular expressions. Use `-P` for the restricted backreference grammar below. Choose only one mode. The case table changes only ASCII uppercase bytes. Embedded NUL and non-UTF-8 input remain data.
+Patterns are fixed strings by default (`-F`). Use `-E` for byte regular expressions. Use `-P` for lookaround or the restricted backreference grammar below. Choose only one mode. The case table changes only ASCII uppercase bytes. Embedded NUL and non-UTF-8 input remain data.
 
 The `-E` grammar includes literals, dot, bracket ranges and negation, grouping, alternation, line anchors, `*`, `+`, `?`, `{m}`, `{m,}` and `{m,n}`. Use `\xHH` for a byte, `\t \r \n \f \v` for controls and a backslash for literal punctuation. LF separates records, so `\n` cannot match inside one. The digit, word and space classes (`\d \w \s`), their uppercase complements and the boundaries `\b \B` use ASCII semantics. Both sides of an empty row are nonword. Grouping in `-E` does not capture. That mode rejects backreferences, lookaround, lazy quantifiers and named POSIX classes.
 
 A Thompson program shares one accept instruction across patterns. The compiler rejects more than 256 nested groups or 4,096 instructions after expanding repeats. The matcher visits each reachable instruction at most once per input position. It caches transitions by active instruction list, preceding context and input symbol. When the state table or list storage fills up it computes uncached steps in one scratch slot. A required literal or repeated class can skip whole records. The class mask excludes LF, so a run cannot cross a record boundary. The matcher checks the remaining conditions on each candidate. A search consisting solely of one qualifying repeated class needs no further check when the filter uses its full minimum width. See the [proof scope](../proofs/Search.md) and the [differential tests](../tests/lgrep.py).
+
+### Lookaround
+
+Use `-P` with one byte expression to check the text before or after a position without consuming it. For example, `(?<=fn )\w+(?=\(&self\b)` finds method names followed by a shared receiver. As in every mode, the result is the complete matching line.
+
+| Syntax | Check at the current position |
+| --- | --- |
+| `(?=p)` | Some match of p starts here |
+| `(?!p)` | No match of p starts here |
+| `(?<=p)` | Some match of p ends here |
+| `(?<!p)` | No match of p ends here |
+
+The body uses the byte grammar above. It may include groups, `(?:...)`, alternatives, variable lengths, anchors and nested checks. Even a lookbehind may have variable length. Directly quantifying a lookaround is an error. An expression may contain up to eight stored tests, sharing the 4,096 instruction budget. The separate backreference form below cannot be combined with assertions. Inline mode switches, named groups and recursion are outside this grammar.
+
+For line selection, a positive lookbehind at the start of a branch or a positive lookahead at the end of the expression can consume its witness. This preserves the set of matching lines. It would change the span of a match. Short assertions can compare bytes directly. In the general case, the matcher records positions where a test holds, using one bit per test in each byte. It processes nested checks first, scanning forward for lookbehind and backward for lookahead. State reuse requires the same program. A step that consults a position is never cached by state and input byte alone.
 
 ### Repeated text
 
 `-P` accepts a single pattern of the form `(CLASS+)SEPARATOR\1` with an optional `^` or `\b` at the start and `$` or `\b` at the end. The class can be a bracket expression or one of the ASCII classes from `-E`. A separator is either another class followed by `+`, disjoint from the capture, or 1 to 32 literal bytes whose first and last bytes are outside the capture class. Escape punctuation as in `-E`. The checks use the folded alphabet under `-i`. A word boundary requires the capture class to contain only word bytes. An empty pattern file selects no rows before inversion. Other PCRE features are outside this grammar.
 
 A match can start inside a word. For example, `(\w+) == \1` selects `xyzabc == abcdef` because the left run ends with `abc` and the right run begins with it. Add `\b` on both sides to require full words. With a boundary, the matcher compares the full run on that side and checks its outer neighbor. Otherwise it compares a suffix of the left run with a prefix of the right. For windows longer than 16 bytes it reuses the fixed-string prefix table. Only the final prefix length counts. No search stack or capture copies grow with the row.
+
+### Fixed strings
 
 For case-sensitive fixed strings without inversion, lgrep can search a block of complete records at once. This path accepts 1 through 16 patterns, each 1 through 32 bytes long, in buffered input from 256 bytes through 16 MiB. A cursor remembers each pattern's next occurrence. The earliest occurrence selects its whole record. The scanner advances past that record, reusing every cursor still in range. Multiple hits in one record produce one selection. Counting LF bytes in skipped runs preserves the original line numbers.
 

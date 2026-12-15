@@ -77,3 +77,9 @@ The executable and source map checks above exercise fixed-string mode. They do n
 [RepeatedSearch.lean](RepeatedSearch.lean) models the two normalized runs beside a separator in the [restricted grammar](../docs/tasks.md#repeated-text). Trimming both to the shorter length preserves the existence of a nonempty common suffix on the left and prefix on the right. The proof reuses the prefix table from [SearchBridge.lean](SearchBridge.lean). It shows that the final state after the whole left window is positive exactly when that overlap exists. A second argument rules out a word boundary strictly inside a run of word bytes.
 
 These statements assume the right runs and the right byte classes were supplied. The parser, delimiter search, case mapping, outer neighbor checks, short comparisons and translation into machine instructions remain outside this proof. The executable tests compare these paths with an independent byte matcher and use explicit expected counts on long repetitive inputs.
+
+## Lookaround
+
+[Lookaround.lean](Lookaround.lean) treats a pattern as a relation on two positions in a fixed row. A successful match may start and end at the same position. When only whole rows are returned, consuming an initial positive lookbehind or a final positive lookahead preserves selection. Reversing the row reverses concatenation, and a lookahead becomes a lookbehind at the mirrored position. A separate theorem excludes overlapping literal hits when the first byte never recurs inside the literal.
+
+The [matcher](../docs/tasks.md#lookaround) also reverses anchors, compiles repetitions, evaluates nested checks and caches transitions. The model assumes the subpattern relations and byte predicates are correct. The parser, graph construction, direction of every transition, bit packing and optimized code are tested separately. These five results do not certify the executable.
