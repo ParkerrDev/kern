@@ -12754,6 +12754,43 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "windowPadCosts",
+          "windowPadResources",
+          "windowPadResults",
+          "windowPadProtocol",
+          "windowPadSources",
+          "windowPadRuns",
+          "windowPadPreflight",
+          "windowPadReplay",
+          "windowPadTrace",
+          "windowPadVisits",
+          "windowPadTables",
+          "windowPadChecks",
+          "windowPadModel",
+          "windowPadSmall",
+          "windowPadSmallTimes",
+          "windowPadMedium",
+          "windowPadMediumTimes",
+          "windowPadLarge",
+          "windowPadLargeTimes",
+          "windowPadLong",
+          "windowPadLongTimes",
+          "windowPadRecords",
+          "windowPadRecordsTimes",
+          "windowPadWindows",
+          "windowPadWindowsTimes",
+          "windowPadLow",
+          "windowPadLowTimes",
+          "windowPadHigh",
+          "windowPadHighTimes",
+          "windowPadLine0",
+          "windowPadLine0Times",
+          "windowPadLine1",
+          "windowPadLine1Times",
+          "windowPadLine2",
+          "windowPadLine2Times",
+          "windowPadLine3",
+          "windowPadLine3Times",
           "splitHintCosts",
           "splitHintSizes",
           "splitHintResults",
@@ -13309,6 +13346,43 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "windowPadCosts",
+          "windowPadResources",
+          "windowPadResults",
+          "windowPadProtocol",
+          "windowPadSources",
+          "windowPadRuns",
+          "windowPadPreflight",
+          "windowPadReplay",
+          "windowPadTrace",
+          "windowPadVisits",
+          "windowPadTables",
+          "windowPadChecks",
+          "windowPadModel",
+          "windowPadSmall",
+          "windowPadSmallTimes",
+          "windowPadMedium",
+          "windowPadMediumTimes",
+          "windowPadLarge",
+          "windowPadLargeTimes",
+          "windowPadLong",
+          "windowPadLongTimes",
+          "windowPadRecords",
+          "windowPadRecordsTimes",
+          "windowPadWindows",
+          "windowPadWindowsTimes",
+          "windowPadLow",
+          "windowPadLowTimes",
+          "windowPadHigh",
+          "windowPadHighTimes",
+          "windowPadLine0",
+          "windowPadLine0Times",
+          "windowPadLine1",
+          "windowPadLine1Times",
+          "windowPadLine2",
+          "windowPadLine2Times",
+          "windowPadLine3",
+          "windowPadLine3Times",
           "splitHintCosts",
           "splitHintSizes",
           "splitHintResults",
@@ -13864,6 +13938,43 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "windowPadCosts",
+          "windowPadResources",
+          "windowPadResults",
+          "windowPadProtocol",
+          "windowPadSources",
+          "windowPadRuns",
+          "windowPadPreflight",
+          "windowPadReplay",
+          "windowPadTrace",
+          "windowPadVisits",
+          "windowPadTables",
+          "windowPadChecks",
+          "windowPadModel",
+          "windowPadSmall",
+          "windowPadSmallTimes",
+          "windowPadMedium",
+          "windowPadMediumTimes",
+          "windowPadLarge",
+          "windowPadLargeTimes",
+          "windowPadLong",
+          "windowPadLongTimes",
+          "windowPadRecords",
+          "windowPadRecordsTimes",
+          "windowPadWindows",
+          "windowPadWindowsTimes",
+          "windowPadLow",
+          "windowPadLowTimes",
+          "windowPadHigh",
+          "windowPadHighTimes",
+          "windowPadLine0",
+          "windowPadLine0Times",
+          "windowPadLine1",
+          "windowPadLine1Times",
+          "windowPadLine2",
+          "windowPadLine2Times",
+          "windowPadLine3",
+          "windowPadLine3Times",
           "splitHintCosts",
           "splitHintSizes",
           "splitHintResults",
@@ -33960,6 +34071,191 @@
       "label": "Earlier parallel workspace builds",
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
+    },
+    "windowPadCosts": {
+      "label": "Recompute CPU time and peak memory for window placement",
+      "path": "evaluation/micro/padding_costs.py",
+      "sha256": "9111ef709f0322d33b15269d3f0e60a6f3b3ede5322c998d20d13c825176977a"
+    },
+    "windowPadResources": {
+      "label": "Process costs and clock resolution",
+      "path": "evaluation/micro/history/window_padding/resources.json",
+      "sha256": "01916289acd79e6523cf190f1e1d43ecf50e2f6dfb28ad6233e8ab99aa978572"
+    },
+    "windowPadResults": {
+      "label": "Measured effects of placing the first comparison within a line",
+      "path": "evaluation/micro/window_padding_results.md",
+      "sha256": "cb0f6e459fb635c277f3c12ac3709415e5c432109af827fd1c5f13532513f010"
+    },
+    "windowPadProtocol": {
+      "label": "Window placement controls and decision rule",
+      "path": "evaluation/micro/window_padding.md",
+      "sha256": "cb26bcc17aa6690591cbf9c86f8404db6415a80341d45a08fec7e21b3b15609a"
+    },
+    "windowPadSources": {
+      "label": "Original and adjusted programs for four toolchains",
+      "path": "evaluation/micro/window_padding.py",
+      "sha256": "d54dc4527b6ef05fbb75196769ed7e42366016543bfd113636ff272e761f298e"
+    },
+    "windowPadRuns": {
+      "label": "Window inputs, schedules and measurement code",
+      "path": "evaluation/micro/padding_runs.py",
+      "sha256": "9f6fd0020a5aa62de45e63823c5e652ea1ba862a94c63c64468e329a817e4ec5"
+    },
+    "windowPadPreflight": {
+      "label": "Window bounds, order balance and 445 replies",
+      "path": "evaluation/micro/test_padding.py",
+      "sha256": "e7f0929c58cbaae8b9b6282d96940ca7cfee8cf4df52b65df4dae3b56f44ed26"
+    },
+    "windowPadReplay": {
+      "label": "Replay the two clocks and paired estimates",
+      "path": "evaluation/micro/padding_replay.py",
+      "sha256": "95f066f2e82b2691b1bab2f39a4fb29793bdc9d755c6a2beb59e8aef376ac9d8"
+    },
+    "windowPadTrace": {
+      "label": "Verify addresses at the comparisons",
+      "path": "evaluation/micro/padding_trace.py",
+      "sha256": "cbb6b16b324cfd4962813fc78b7a996c96a3b8f32c01131bf7ee3aaf4cd69d9a"
+    },
+    "windowPadVisits": {
+      "label": "Cache line positions in the eight executables",
+      "path": "evaluation/micro/history/window_padding/traces.json",
+      "sha256": "4f8acacc650434edc4a67cabfbcf9b4bb439f2586d9a4f4dc562dea1d38781cb"
+    },
+    "windowPadTables": {
+      "label": "Rebuild the placement comparisons",
+      "path": "evaluation/micro/padding_tables.py",
+      "sha256": "6a9cb68a7d0b1bf8ffde08eb9fc46244f84b1eadd224a19868401e73b9165124"
+    },
+    "windowPadChecks": {
+      "label": "Check placement reports and archives",
+      "path": "evaluation/micro/test_padding_results.py",
+      "sha256": "4b3c8d5074dfa44a6e1062ae06de4dbd7635615d347d7de18b8118c3a7ddfad7"
+    },
+    "windowPadModel": {
+      "label": "Proofs of the placement arithmetic and window bounds",
+      "path": "proofs/WindowPadding.lean",
+      "sha256": "552616321f9297a6270451412fc9bd0f1591d00f3c29323cbf4022ed49dee990"
+    },
+    "windowPadSmall": {
+      "label": "Placement estimates and host observations, width 153",
+      "path": "evaluation/micro/history/window_padding/small.json",
+      "sha256": "a3c2d9ae6565f4a930c5ebe849abc1d7006c1aa5cb3ec90d1270fbb8690b8e7f"
+    },
+    "windowPadSmallTimes": {
+      "label": "Paired placement timings, width 153",
+      "path": "evaluation/micro/history/window_padding/small.xz",
+      "sha256": "b52097d9d321c611fc5c3f784c6477e58036655a637dd284dce8f38984b7f2fe"
+    },
+    "windowPadMedium": {
+      "label": "Placement estimates and host observations, width 283",
+      "path": "evaluation/micro/history/window_padding/medium.json",
+      "sha256": "fc9d2f18d6390e4629c8ab422513f09f70dbbecd9e5c48e7924d13a0f38093f8"
+    },
+    "windowPadMediumTimes": {
+      "label": "Paired placement timings, width 283",
+      "path": "evaluation/micro/history/window_padding/medium.xz",
+      "sha256": "8c577d649d049ee1cf10d1cf6df6a6dfec3a0581c7113e72e4d231f0ef5bbe1a"
+    },
+    "windowPadLarge": {
+      "label": "Placement estimates and host observations, width 451",
+      "path": "evaluation/micro/history/window_padding/large.json",
+      "sha256": "a02b944bc09c046ece0b2587c4161e96f84412f246c1ee01abee93bde2f35954"
+    },
+    "windowPadLargeTimes": {
+      "label": "Paired placement timings, width 451",
+      "path": "evaluation/micro/history/window_padding/large.xz",
+      "sha256": "0a470a700f3800fe075414ac97b33c4561e62ac89ef7f55839d1a929c0c49f4a"
+    },
+    "windowPadLong": {
+      "label": "Placement estimates and host observations, width 937",
+      "path": "evaluation/micro/history/window_padding/long.json",
+      "sha256": "f441a47c60fafe293ab239cac7873c9003170f3a7bd692773ea68f7a17ac3544"
+    },
+    "windowPadLongTimes": {
+      "label": "Paired placement timings, width 937",
+      "path": "evaluation/micro/history/window_padding/long.xz",
+      "sha256": "14a9919c16da9d757b81d90281d2cc93805fe394160865fcc07abba0e561b293"
+    },
+    "windowPadRecords": {
+      "label": "Placement estimates and host observations, stride controls",
+      "path": "evaluation/micro/history/window_padding/records.json",
+      "sha256": "e4578259cc0618d87bded67121d8cadac0cb0cb98c8cc4848c4955a3350ac3f0"
+    },
+    "windowPadRecordsTimes": {
+      "label": "Paired placement timings, stride controls",
+      "path": "evaluation/micro/history/window_padding/records.xz",
+      "sha256": "62f420123fbc64db8ee6d3a8d78e2d06757cf9cc3280fff3fefff60c6cfbae17"
+    },
+    "windowPadWindows": {
+      "label": "Placement estimates and host observations, window controls",
+      "path": "evaluation/micro/history/window_padding/windows.json",
+      "sha256": "869170c4e517fbbeab834351a19e55d19451cad8239f3ced19f16a477793b1eb"
+    },
+    "windowPadWindowsTimes": {
+      "label": "Paired placement timings, window controls",
+      "path": "evaluation/micro/history/window_padding/windows.xz",
+      "sha256": "cc9b08f36608ece9ccc9d3d8635b0e41024126000b10894176c4f389d3479b3b"
+    },
+    "windowPadLow": {
+      "label": "Placement estimates and host observations, smaller operations",
+      "path": "evaluation/micro/history/window_padding/low.json",
+      "sha256": "600b13b7e62a51404856717a92f265fd079cded0c011a9e3b0d83e24466607bf"
+    },
+    "windowPadLowTimes": {
+      "label": "Paired placement timings, smaller operations",
+      "path": "evaluation/micro/history/window_padding/low.xz",
+      "sha256": "27c478d10c4c257175941a01adc01e100083f5034b73c850e31c3af2c6a46b2b"
+    },
+    "windowPadHigh": {
+      "label": "Placement estimates and host observations, larger operations",
+      "path": "evaluation/micro/history/window_padding/high.json",
+      "sha256": "a3809e0eee680ef9665aea7b3b6f76954549e90049772cc25d7312e4b7f08e92"
+    },
+    "windowPadHighTimes": {
+      "label": "Paired placement timings, larger operations",
+      "path": "evaluation/micro/history/window_padding/high.xz",
+      "sha256": "aca498b34adeeb3a5f13e37d9b2f223be8cdc6c0287008d6f2e4efb4cee98fce"
+    },
+    "windowPadLine0": {
+      "label": "Placement estimates and host observations, start modulo four equal to 0",
+      "path": "evaluation/micro/history/window_padding/line0.json",
+      "sha256": "6511b3375043fc6f084c4db516dc94591c91f036198634da4cd444c1dcbe16ee"
+    },
+    "windowPadLine0Times": {
+      "label": "Paired placement timings, start modulo four equal to 0",
+      "path": "evaluation/micro/history/window_padding/line0.xz",
+      "sha256": "d0c383d4f741f21bdb2a4d57731deabd0b848feb395f7e2aa89eaf0aca62834c"
+    },
+    "windowPadLine1": {
+      "label": "Placement estimates and host observations, start modulo four equal to 1",
+      "path": "evaluation/micro/history/window_padding/line1.json",
+      "sha256": "c96bce7fabd7cc3787bfd45be191c9c526a551b0848a2ace330a207b97782c00"
+    },
+    "windowPadLine1Times": {
+      "label": "Paired placement timings, start modulo four equal to 1",
+      "path": "evaluation/micro/history/window_padding/line1.xz",
+      "sha256": "70df23c338c1050055a0b6f1777d84027fb25fb9af4d99c68665961d0f422843"
+    },
+    "windowPadLine2": {
+      "label": "Placement estimates and host observations, start modulo four equal to 2",
+      "path": "evaluation/micro/history/window_padding/line2.json",
+      "sha256": "a4764493d817c3c708acbcfa1944802f8a77a015965aa2e4b10c40849a9abfa4"
+    },
+    "windowPadLine2Times": {
+      "label": "Paired placement timings, start modulo four equal to 2",
+      "path": "evaluation/micro/history/window_padding/line2.xz",
+      "sha256": "5c6aaf2a22f277ac0bbfb7fc2bc8efa24f9cef34656e9ceb2e9c2e6c12160746"
+    },
+    "windowPadLine3": {
+      "label": "Placement estimates and host observations, start modulo four equal to 3",
+      "path": "evaluation/micro/history/window_padding/line3.json",
+      "sha256": "51e36e8355aac6b6c88455c9a0706286024863f8cd5216def079c91839d4d968"
+    },
+    "windowPadLine3Times": {
+      "label": "Paired placement timings, start modulo four equal to 3",
+      "path": "evaluation/micro/history/window_padding/line3.xz",
+      "sha256": "df288592395b628d5cb1473af859e2d9c29d7710f174421f56ef3d8fb80f6bec"
     },
     "splitHintResults": {
       "label": "When the third word crosses a cache line",

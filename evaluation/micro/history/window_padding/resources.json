@@ -1,0 +1,550 @@
+{
+  "costs": {
+    "Clang": {
+      "maxrss_kib": {
+        "count": 96000,
+        "high": 153928,
+        "low": 45388,
+        "median": 81324.0
+      },
+      "system_us": {
+        "count": 96000,
+        "high": 3685,
+        "low": 0,
+        "median": 1036.0
+      },
+      "user_us": {
+        "count": 96000,
+        "high": 3102,
+        "low": 0,
+        "median": 0.0
+      }
+    },
+    "GCC": {
+      "maxrss_kib": {
+        "count": 96000,
+        "high": 153928,
+        "low": 45388,
+        "median": 81324.0
+      },
+      "system_us": {
+        "count": 96000,
+        "high": 4680,
+        "low": 0,
+        "median": 1028.0
+      },
+      "user_us": {
+        "count": 96000,
+        "high": 2550,
+        "low": 0,
+        "median": 0.0
+      }
+    },
+    "OldClang": {
+      "maxrss_kib": {
+        "count": 96000,
+        "high": 153928,
+        "low": 45388,
+        "median": 81324.0
+      },
+      "system_us": {
+        "count": 96000,
+        "high": 5530,
+        "low": 0,
+        "median": 1044.0
+      },
+      "user_us": {
+        "count": 96000,
+        "high": 2529,
+        "low": 0,
+        "median": 0.0
+      }
+    },
+    "OldGCC": {
+      "maxrss_kib": {
+        "count": 96000,
+        "high": 153928,
+        "low": 45388,
+        "median": 81324.0
+      },
+      "system_us": {
+        "count": 96000,
+        "high": 3980,
+        "low": 0,
+        "median": 1039.0
+      },
+      "user_us": {
+        "count": 96000,
+        "high": 2536,
+        "low": 0,
+        "median": 0.0
+      }
+    },
+    "OldRust": {
+      "maxrss_kib": {
+        "count": 96000,
+        "high": 153928,
+        "low": 45388,
+        "median": 81324.0
+      },
+      "system_us": {
+        "count": 96000,
+        "high": 3399,
+        "low": 0,
+        "median": 1126.0
+      },
+      "user_us": {
+        "count": 96000,
+        "high": 2959,
+        "low": 0,
+        "median": 0.0
+      }
+    },
+    "OldSlop": {
+      "maxrss_kib": {
+        "count": 96000,
+        "high": 153928,
+        "low": 45388,
+        "median": 81324.0
+      },
+      "system_us": {
+        "count": 96000,
+        "high": 3592,
+        "low": 0,
+        "median": 731.0
+      },
+      "user_us": {
+        "count": 96000,
+        "high": 2300,
+        "low": 0,
+        "median": 0.0
+      }
+    },
+    "Rust": {
+      "maxrss_kib": {
+        "count": 96000,
+        "high": 153928,
+        "low": 45388,
+        "median": 81324.0
+      },
+      "system_us": {
+        "count": 96000,
+        "high": 3592,
+        "low": 0,
+        "median": 1120.0
+      },
+      "user_us": {
+        "count": 96000,
+        "high": 3054,
+        "low": 0,
+        "median": 0.0
+      }
+    },
+    "Slop": {
+      "maxrss_kib": {
+        "count": 96000,
+        "high": 153928,
+        "low": 45388,
+        "median": 81324.0
+      },
+      "system_us": {
+        "count": 96000,
+        "high": 3593,
+        "low": 0,
+        "median": 729.0
+      },
+      "user_us": {
+        "count": 96000,
+        "high": 2281,
+        "low": 0,
+        "median": 0.0
+      }
+    }
+  },
+  "hosts": {
+    "high": [
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 3.603051816535718,
+        "observer_peak_kib": 79104,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 58871213,
+        "smallest_observed_step_ns": 31
+      },
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 3.4997755226075182,
+        "observer_peak_kib": 94056,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 84571223,
+        "smallest_observed_step_ns": 42
+      }
+    ],
+    "large": [
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 3.093392679803686,
+        "observer_peak_kib": 61636,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 67292389,
+        "smallest_observed_step_ns": 34
+      },
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 3.055439160238717,
+        "observer_peak_kib": 88276,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 32446991,
+        "smallest_observed_step_ns": 29
+      }
+    ],
+    "line0": [
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 3.1128334060356635,
+        "observer_peak_kib": 62964,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 77258789,
+        "smallest_observed_step_ns": 30
+      },
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 2.928111472580348,
+        "observer_peak_kib": 89636,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 77092589,
+        "smallest_observed_step_ns": 31
+      }
+    ],
+    "line1": [
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 2.9747127542019305,
+        "observer_peak_kib": 64064,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 57905213,
+        "smallest_observed_step_ns": 35
+      },
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 2.9954157066559834,
+        "observer_peak_kib": 90464,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 20512711,
+        "smallest_observed_step_ns": 29
+      }
+    ],
+    "line2": [
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 2.891563149477868,
+        "observer_peak_kib": 63980,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 96721547,
+        "smallest_observed_step_ns": 34
+      },
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 2.9225099792877653,
+        "observer_peak_kib": 90652,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 52785829,
+        "smallest_observed_step_ns": 28
+      }
+    ],
+    "line3": [
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 2.95811259961365,
+        "observer_peak_kib": 64044,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 70743151,
+        "smallest_observed_step_ns": 29
+      },
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 3.506494784263263,
+        "observer_peak_kib": 90444,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 45037523,
+        "smallest_observed_step_ns": 30
+      }
+    ],
+    "long": [
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 3.0553743609592514,
+        "observer_peak_kib": 58168,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 83254169,
+        "smallest_observed_step_ns": 27
+      },
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 3.2629606783353085,
+        "observer_peak_kib": 90088,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 59987261,
+        "smallest_observed_step_ns": 29
+      }
+    ],
+    "low": [
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 2.6249851011528302,
+        "observer_peak_kib": 79084,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 15554213,
+        "smallest_observed_step_ns": 30
+      },
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 2.735529653912444,
+        "observer_peak_kib": 79084,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 54903229,
+        "smallest_observed_step_ns": 29
+      }
+    ],
+    "medium": [
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 3.2418820198213947,
+        "observer_peak_kib": 64108,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 40086523,
+        "smallest_observed_step_ns": 31
+      },
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 3.401574089946533,
+        "observer_peak_kib": 90508,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 53418767,
+        "smallest_observed_step_ns": 26
+      }
+    ],
+    "records": [
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 3.1782914301188394,
+        "observer_peak_kib": 133756,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 49017263,
+        "smallest_observed_step_ns": 32
+      },
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 3.3067560048917124,
+        "observer_peak_kib": 153928,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 48491341,
+        "smallest_observed_step_ns": 30
+      }
+    ],
+    "small": [
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 3.1632494670523457,
+        "observer_peak_kib": 63280,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 35014907,
+        "smallest_observed_step_ns": 33
+      },
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 3.322827533321882,
+        "observer_peak_kib": 89952,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 29852437,
+        "smallest_observed_step_ns": 37
+      }
+    ],
+    "windows": [
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 3.268182108805365,
+        "observer_peak_kib": 49844,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 90472159,
+        "smallest_observed_step_ns": 26
+      },
+      {
+        "arch": "x86_64",
+        "clock": "clock_gettime(CLOCK_MONOTONIC)",
+        "clock_resolution_ns": 1.0,
+        "kernel": "7.3.6-17-omarchy",
+        "observer_core_pct": 3.135336095367611,
+        "observer_peak_kib": 70380,
+        "platform": "performance",
+        "policy": [
+          "powersave",
+          "performance"
+        ],
+        "seed": 78533201,
+        "smallest_observed_step_ns": 41
+      }
+    ]
+  }
+}
