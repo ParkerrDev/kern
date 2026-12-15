@@ -880,6 +880,9 @@ t_user:
 .equ TB_JSON_SPANS,56
 .equ TA_JSON_SPANS,TB_JSON_SPANS+1
 .equ TB_JSON_LINES,57
+.equ TB_JSON_COMPACT,58
+.equ TA_JSON_COMPACT,TB_JSON_COMPACT+1
+t_compact_args: .asciz "rii"       # after out, at, work: src, start, length
 t_span_args: .asciz "ririi"         # after words: paths, size, source, start, length
 t_args:
     .asciz ""
@@ -1055,10 +1058,8 @@ t_try_builtin:
 .Ltb_json:
     cmp r12,T_JSONWRITE
     ja .Ltb_older
-    # The first operand of json and jsonmap selects records or spans.
-    jne 1f
-    call t_json_init
-1:  sub r12,T_JSON-49
+    # Defer schema generation until the record operand is known.
+    sub r12,T_JSON-49
     jmp 7f
 .Ltb_older:
     cmp r12,T_ARGC
@@ -1227,7 +1228,33 @@ t_try_builtin:
     je task_overlap
     error "E74 radix64 requires distinct output and work buffers"
 .Ltb_kind:
-    cmp r12,49
+    # Keep the destination allocation across the offset expression.
+    # Both forms require disjoint source and output, including reborrows.
+    cmp r12,51
+    jne .Ltb_compact_src
+    cmp r15d,'b'
+    jne 1f
+    push qword ptr [rbx+T_STORAGE]
+    jmp .Ltb_bytes
+1:  cmp r15d,'p'
+    jne .Ltb_record_arg
+    cmp qword ptr [rbx+T_KIND],T_WORDS
+    jne 2f
+    mov r12d,TB_JSON_COMPACT
+    mov r13,offset t_compact_args
+    mov r15d,'v'
+    jmp .Ltb_words
+2:  call t_json_init
+    pop [t_json_text]
+    jmp .Ltb_record_arg
+.Ltb_compact_src:
+    cmp r12,TB_JSON_COMPACT
+    jne 1f
+    pop rax
+    cmp rax,[rbx+T_STORAGE]
+    je json_overlap
+    jmp .Ltb_bytes
+1:  cmp r12,49
     jb 1f
     cmp r12,50
     ja 1f
@@ -1241,6 +1268,7 @@ t_try_builtin:
     jmp .Ltb_words
 2:  call t_json_init
 1:
+.Ltb_record_arg:
     cmp r12,TB_DROPBEFORE
     jae 1f
     cmp r12,49
@@ -1250,7 +1278,9 @@ t_try_builtin:
     je .Ltb_read
     cmp r15d,'q'
     je .Ltb_write
-1:  cmp r15d,119
+1:
+.Ltb_bytes:
+    cmp r15d,119
     je 4f
     cmp r15d,'u'
     je .Ltb_words
@@ -1306,16 +1336,36 @@ t_try_builtin:
     jmp .Ltb_write
 .Ltb_end:
     cmp r12,TB_JSON_SPANS
-    je 1f
-    cmp r12,TB_JSON_LINES
-    jne 2f
-1:  mov eax,r12d
-    sub eax,TB_JSON_SPANS
+    jb .Ltb_find
+    cmp r12,TB_JSON_COMPACT
+    ja .Ltb_find
+    # Map selects lines or an array. Write selects lines and key order.
+    xor eax,eax
+    cmp r12,TB_JSON_SPANS
+    je .Ltb_json_mode
+    cmp qword ptr [tok],44
+    jne 1f
+    call next
+    cmp qword ptr [tok],NUM
+    jne task_syntax
+    xor edi,edi
+    call number
+    mov rax,[rax+LO]
+    cmp rax,3
+    ja task_syntax
+    cmp r12,TB_JSON_COMPACT
+    je .Ltb_json_mode
+    cmp rax,1
+    ja task_syntax
+1:  cmp r12,TB_JSON_LINES
+    jne .Ltb_json_mode
+    inc eax                       # internal modes: one, lines, array
+    mov r12d,TB_JSON_SPANS
+.Ltb_json_mode:
     call literal
     call push_result
     inc r14
-    mov r12d,TB_JSON_SPANS
-2:
+.Ltb_find:
     # findbyte accepts one optional integer after its byte. Select
     # the longer adapter only when that operand is present.
     cmp r12,T_FINDBYTE-T_COPYBYTES+15

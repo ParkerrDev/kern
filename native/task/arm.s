@@ -146,6 +146,7 @@ op_TPOP6:
 op_TPOP7:
     ldr x7,[x28],#8
 .include "native/task/json-spans-aarch64.s"
+.include "native/task/json-compact-aarch64.s"
 op_TNEGATIVE:
     tbnz x0,#63,.+8
 op_TAND:

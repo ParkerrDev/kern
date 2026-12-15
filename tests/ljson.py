@@ -47,6 +47,28 @@ def tests():
     yield ["pick", longest[0], "0", *longest[1:], "k"], b'', None
     yield ["count"], b'0\n'*32768+b'1', b'32769\n'
     yield ["first","id"], b'{"id":42}\n'+b'{}\n'*30000+b'[]x', None
+    yield ["compact"], logs, b"".join(compact(r) + b"\n" for r in rows)
+    yield ["sorted"], logs, b"".join(json.dumps(r, ensure_ascii=False, sort_keys=True,
+                                                separators=(",", ":")).encode()+b"\n" for r in rows)
+    yield ["raw-sorted", "user.name"], logs, b"".join(
+        (s.encode() if s is not None else b"null")+b"\n" for s in names)
+    yield ["raw-sorted", "."], b'"z"\n{"b":2,"a":[{"z":0,"a":1}]}\n42', b'z\n{"a":[{"a":1,"z":0}],"b":2}\n42\n'
+    yield ["compact"], b'{"a":0,"x":2,"\\u0061":"longer value"}', b'{"a":"longer value","x":2}\n'
+    yield ["compact"], b"", b""
+    yield ["entries"], b'[]', b'{}\n'
+    yield ["entries"], b'[{"key":null,"Key":"k","value":false,"Value":3},{"Name":"x"}]', b'{"k":false,"x":null}\n'
+    yield ["entries"], b'[{"key":false,"name":"a","Value":1},{"key":"b"},{"key":"\\u0061","value":2}]', b'{"a":2,"b":null}\n'
+    yield ["entries"], b'[{"key":"\\u0000","value":null,"Value":2}]', b'{"\\u0000":null}\n'
+    yield ["entries"], b' [\n {"key":"a","value": [1, {"k":"\\u00e9"}]}\n ]', '{"a":[1,{"k":"é"}]}\n'.encode()
+    pairs = [dict(value=[i, i+2], key=f"field-{i%4973}") for i in range(5000)]
+    yield ["entries"], json.dumps(pairs, indent=2).encode(), compact({p["key"]:p["value"] for p in pairs})+b"\n"
+    for bad in (b'', b'null', b'[{}]', b'{}', b'[{"key":2}]', b'[0]', b'["x"]', b'[{"key":"a"},]', b'[] []'):
+        yield ["entries"], bad, None
+    for bad in (b'{"a":NaN}', b'["\\ud800"]', b'\n', b'{"k":\n"v"}', b'1\n\n'):
+        yield ["compact"], bad, None
+        yield ["sorted"], bad, None
+    for args in (["entries", "x"], ["compact", "x"], ["sorted", "x"], ["raw-sorted"]):
+        yield args, b'', None
     for n in (0,1,65528,65535,65536,131071,200004,16777208):
         val = b"x"*n
         src = b'{"x":"'+val+b'"}'

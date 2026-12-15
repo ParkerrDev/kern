@@ -138,7 +138,7 @@ A writable word array selects a separate [scanner](json_spans.c) with no
 layout descriptor. The compiler pushes the spans base and word count,
 paths base and capacity in bytes, paths size, source base and capacity
 in bytes, start, length and a literal mode (0 for one document, 1 for
-JSON Lines). The adapter consumes all ten words. The top word holds the
+JSON Lines, 2 for array elements). The adapter consumes all ten words. The top word holds the
 mode. The return register carries the path count, row count or a negative
 errno. The compiler budgets 48 KiB for the scanner.
 
@@ -150,8 +150,29 @@ The [Lean model](../../proofs/JsonSpans.lean) covers replacement, slot
 bounds and conditional read and capture bounds. Parser correctness and
 machine code equivalence remain outside that proof.
 
-Run `python3 native/task/json_spans.py` to generate both relocation-free
-templates. The check compares exact assembly with the recorded clang
+## Compact output
+
+The [writer](json_compact.c) takes ten words in push order. They are
+the output base and capacity, destination offset, work base and word
+count, source base and capacity, start, length and literal mode.
+Bit 0 selects JSON Lines. Bit 1 selects sorted keys. The compiler checks
+the mode and disjoint buffers and allows 48 KiB for bounded recursion.
+The adapter returns the end offset or negative errno.
+
+Each live object stores two offsets per distinct member at the low end
+of the workspace. After 16 members the next lookup reserves an index at
+the high end, starting at 64 words and doubling at half occupancy. Each
+candidate match checks the complete normalized key. Replacing a value
+closes the gaps and rotates the intervening fields. On return, nested
+objects release their storage. Sorting an object with at least two
+keys reuses the released index space for two more words per member and
+the object body rounded up to whole words. Arrays retain their order.
+The [Lean model](../../proofs/JsonObjects.lean) covers key replacement,
+rotation and conditional offset bounds. The parser, hash index, sorting
+algorithm and emitted code still need full verification.
+
+Run `python3 native/task/json_spans.py` to generate the relocation-free
+selectors and writers for both architectures. The check compares exact assembly with the recorded clang
 version. Other versions run the functional tests on the committed code.
 
 ## Reproduction

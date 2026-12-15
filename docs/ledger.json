@@ -30593,7 +30593,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "89cab5ca8788be75e526f0fbe57b25bf2d9fd2bdce29ed7918a0cd7d3c238335"
+      "sha256": "f9ad990f0ca8ebc3ee13f1fe46a699be37f55733190372303c546fcbfa1548d6"
     },
     "network": {
       "label": "Transfer client limits",
@@ -32738,7 +32738,7 @@
     "sliceArm": {
       "label": "AArch64 slice routines",
       "path": "native/task/arm.s",
-      "sha256": "01f16c94bfcefc0b91140214a8633acd3531a4668d9b6ec42739b9226d6c4d74"
+      "sha256": "d437ccacb5df393fe21355f463d736a50f9fdc151a7a7c9cd0567d0ded6d02a0"
     },
     "microFold": {
       "label": "Earlier CPU operation receipts",
@@ -34383,7 +34383,7 @@
     "bloodQueryTool": {
       "label": "Streaming JSON queries",
       "path": "utilities/ljson.kn",
-      "sha256": "fad0056c0c1e3f9f40b261e3a74e82a9d064334e744bde6db178c4bcbf0860c1"
+      "sha256": "992560a51cf935fa506042f9512af5f9ba7013a38570dc84fed764ffbf207310"
     },
     "bloodQueryProof": {
       "label": "Path replacement and span bounds",

@@ -303,9 +303,9 @@ t_json_call:
     ret
 
 json_target:
-    error "E09 JSON operations are not yet available on aarch64"
+    error "E09 JSON record layouts require x86-64, use the words form on aarch64"
 json_record:
-    error "E74 json, jsonmap and jsonwrite need a record buffer"
+    error "E74 expected a JSON record buffer or signed words"
 json_overlap:
     error "E74 JSON text and source or output buffers must be distinct"
 json_members:
@@ -317,3 +317,4 @@ json_large:
 
 .include "native/task/json-x86_64.s"
 .include "native/task/json-spans-x86_64.s"
+.include "native/task/json-compact-x86_64.s"

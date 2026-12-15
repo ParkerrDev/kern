@@ -1,11 +1,9 @@
 /* Runtime field selection. Reuse the record decoder for escaped strings,
    UTF-8, decimals and large numbers. The common case retains input offsets
    and never builds a value tree. No allocation or caller-supplied pointers. */
-#define JSON_API static __attribute__((unused))
-#include "json.c"
+#include "json_scan.h"
 
 enum { PATHS = 16, PARTS = 16 };
-typedef i64 Word __attribute__((aligned(1), may_alias));
 typedef struct {
     const u8 *key;
     u32 len;
@@ -17,40 +15,10 @@ typedef struct {
     Word *slots;
     i64 error;
     int lines;
+    u32 limit;
     u8 escaped[KEY];
     Part part[PARTS][PATHS];
 } Scan;
-
-static inline const u8 *spaces(const u8 *p, const u8 *end, int lines) {
-    while (p < end && (*p == ' ' || *p == '\t' || *p == '\r' || (*p == '\n' && !lines))) p++;
-    return p;
-}
-
-/* Return the first special byte. A high bit takes the validated UTF-8
-   path. A borrow in a zero-byte test can only affect a later byte. */
-static inline const u8 *plain(const u8 *p, const u8 *end) {
-#if defined(__x86_64__)
-    typedef signed char Vec __attribute__((vector_size(16), aligned(1), may_alias));
-    while (end - p >= 16) {
-        Vec v = *(const Vec *)p;
-        Vec stop = (v < 32) | (v == 34) | (v == 92);
-        unsigned mask = __builtin_ia32_pmovmskb128(stop);
-        if (mask) return p + __builtin_ctz(mask);
-        p += 16;
-    }
-#else
-    const u64 one = 0x0101010101010101ul;
-    while (end - p >= 8) {
-        u64 v;
-        __builtin_memcpy(&v, p, 8);
-        u64 mask = ((v - 32 * one) | v | ((v ^ (34 * one)) - one) | ((v ^ (92 * one)) - one)) & (128 * one);
-        if (mask) return p + __builtin_ctzl(mask) / 8;
-        p += 8;
-    }
-#endif
-    while (p < end && (u32)(*p - 32) < 96 && *p != '"' && *p != '\\') p++;
-    return p;
-}
 
 static __attribute__((noinline)) const u8 *slow_string(Scan *s, const u8 *p, u64 *len) {
     St t;
@@ -100,7 +68,7 @@ static inline int equal(const u8 *a, const u8 *b, u32 len) {
 /* active contains exactly those paths whose parents matched. Clear all
    descendants of a repeated key, including when its new value is null. */
 static const u8 *container(Scan *s, const u8 *p, u32 depth, u32 active) {
-    if (depth == DEPTH) return 0;
+    if (depth == s->limit) return 0;
     const u8 *end = s->end;
     int object = *p == '{';
     u8 close = object ? '}' : ']';
@@ -191,10 +159,10 @@ static int paths(Scan *s, const u8 *p, const u8 *end, u32 *roots) {
 }
 
 /* The last word is a compiler literal. A single json call returns the
-   path count. jsonmap validates JSON Lines and returns the row count.
+   path count. jsonmap counts JSON Lines or the elements of one array.
    Within each row, each path takes two slots, offset and byte length. */
 i64 kn_json_spans(const i64 *args) {
-    int lines = args[0] != 0;
+    int lines = args[0] == 1, array = args[0] == 2;
     const i64 *top = args + 1;
     i64 dst = top[8], words = top[7], keys = top[6], kcap = top[5], size = top[4];
     i64 input = top[3], cap = top[2], start = top[1], n = top[0];
@@ -207,6 +175,7 @@ i64 kn_json_spans(const i64 *args) {
     s.end = end;
     s.error = E_INVAL;
     s.lines = lines;
+    s.limit = DEPTH - array;
     u32 roots;
     int count = paths(&s, (const u8 *)keys, (const u8 *)keys + size, &roots);
     if (count < 0) return count;
@@ -214,6 +183,12 @@ i64 kn_json_spans(const i64 *args) {
     u32 active = ((1u << count) - 1) & ~roots;
     i64 rows = 0;
     if (lines && !n) return 0;
+    if (array) {
+        p = spaces(p, end, 0);
+        if (p == end || *p != '[') return -E_INVAL;
+        p = spaces(p + 1, end, 0);
+        if (p < end && *p == ']') return spaces(p + 1, end, 0) == end ? 0 : -E_INVAL;
+    }
     for (;;) {
         if (2 * count > words) return -E_NOSPC;
         for (int i = 0; i < 2 * count; i++) s.slots[i] = 0;
@@ -231,11 +206,17 @@ i64 kn_json_spans(const i64 *args) {
             s.slots[2 * i + 1] = p - first;
         }
         p = spaces(p, end, lines);
-        if (!lines) return p == end ? count : -E_INVAL;
+        if (!lines && !array) return p == end ? count : -E_INVAL;
         rows++;
-        if (p == end) return rows;
-        if (*p != '\n') return -E_INVAL;
-        if (++p == end) return rows;
+        if (array) {
+            if (p == end) return -E_INVAL;
+            if (*p == ']') return spaces(p + 1, end, 0) == end ? rows : -E_INVAL;
+            if (*p++ != ',') return -E_INVAL;
+        } else {
+            if (p == end) return rows;
+            if (*p != '\n') return -E_INVAL;
+            if (++p == end) return rows;
+        }
         s.slots += 2 * count;
         words -= 2 * count;
     }

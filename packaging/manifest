@@ -33,6 +33,8 @@ source native/task/fs-aarch64.s
 source native/task/fs-x86_64.s
 source native/task/io-aarch64.s
 source native/task/io-x86_64.s
+source native/task/json-compact-aarch64.s
+source native/task/json-compact-x86_64.s
 source native/task/json-spans-aarch64.s
 source native/task/json-spans-x86_64.s
 source native/task/json-x86_64.s

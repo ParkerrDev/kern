@@ -710,6 +710,7 @@ task {
 
 * `json(spans,keys,size,src,start,n)` checks one value and returns the number of paths.
 * `jsonmap(spans,keys,size,src,start,n)` checks one value per line and returns the number of rows. A final LF is optional. An empty slice has zero rows. Blank lines fail.
+* `jsonmap(spans,keys,size,src,start,n,1)` checks one top-level array and selects the paths from each element. The array may span lines. It counts toward the nesting limit. The result is the number of elements. An empty array has zero rows. Omit the final literal or pass 0 for JSON Lines.
 
 The first `size` bytes of `keys` contain up to 16 UTF-8 paths separated
 by LF, without a trailing LF. See [ljson](jsonlines.md) for the grammar.
@@ -723,6 +724,38 @@ The entire slice is checked even when no paths match. The record
 decoder's nesting, UTF-8 and number limits apply. Invalid slices, path
 syntax or JSON give error 22. Too few words for a row gives 28. Numeric
 range and UTF-8 errors give 34 and 84. Discard spans on failure.
+
+## Compact JSON output
+
+`jsonwrite(out,at,work,src,start,n)` validates one JSON document, writes
+its compact representation at byte `at` and returns the absolute end
+offset. Use separate byte buffers for input and output, and a signed
+`words` array for scratch space. Both native CPU targets support this
+form. The [ljson program](jsonlines.md) uses it for whole batches.
+
+An optional final integer literal selects the input framing and key order.
+
+| Mode | Input | Order within each object |
+| --- | --- | --- |
+| 0 (default) | One document | First occurrence |
+| 1 | JSON Lines | First occurrence |
+| 2 | One document | Decoded keys in Unicode scalar order |
+| 3 | JSON Lines | Decoded keys in Unicode scalar order |
+
+Single documents get no trailing separator. Line modes append one LF per
+value and accept an empty batch. Sorting applies recursively, including
+objects inside arrays. Repeated keys keep the last value. Escape spelling
+does not affect key identity. The writer removes insignificant whitespace,
+emits UTF-8 with escapes for quotes, backslashes, control bytes and DEL,
+and preserves the exact text of each number.
+
+Work grows with the keys of objects open at the same time. Wide objects
+also use a hash table. Sorting needs space for a temporary copy of the
+object. Error 28 means the output or work buffer filled. Allow room for
+the intermediate bytes of repeated fields even if the final output is
+smaller. The [native ABI](../native/task/json.md#compact-output) gives
+the storage rules. Invalid mode literals fail at compile time. Other errors
+follow the same rules as field selection. Ignore partial output on failure.
 
 ## JSON records
 

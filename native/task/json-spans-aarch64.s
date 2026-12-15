@@ -14,22 +14,22 @@ op_TJSON_SPANS:
 	stp	x20, x19, [sp, #80]
 	sub	sp, sp, #1, lsl #12
 	sub	sp, sp, #320
-	ldp	x20, x9, [x0]
+	ldp	x21, x9, [x0]
 	ldr	x13, [x0, #32]
 	ldp	x14, x8, [x0, #16]
-	cmp	x20, #0
+	cmp	x21, #1
 	orr	x10, x14, x8
-	cset	w11, ne
+	cset	w11, eq
 	subs	x8, x8, x14
 	orr	x10, x10, x9
 	ccmp	x10, #0, #8, ge
 	ccmp	x13, #0, #4, pl
 	ccmp	x9, x8, #0, ne
 	b.gt	.Lsp_BB0_2
-	ldp	x21, x8, [x0, #64]
+	ldp	x22, x8, [x0, #64]
 	ldr	x12, [x0, #40]
 	ldp	x15, x10, [x0, #48]
-	cmp	x21, #0
+	cmp	x22, #0
 	ccmp	x8, #0, #4, pl
 	orr	x16, x15, x12
 	ccmp	x12, x15, #0, ne
@@ -50,12 +50,15 @@ op_TJSON_SPANS:
 	ret
 .Lsp_BB0_4:
 	add	x19, x13, x14
-	cmp	x12, #1
-	str	w11, [sp, #48]
-	add	x22, x19, x9
-	stp	x13, x22, [sp, #16]
+	cmp	x21, #2
+	add	x20, x19, x9
+	stp	x13, x20, [sp, #16]
 	mov	w13, #22
 	stp	x8, x13, [sp, #32]
+	mov	w13, #126
+	cinc	w13, w13, ne
+	cmp	x12, #1
+	stp	w11, w13, [sp, #48]
 	b.lt	.Lsp_BB0_46
 	add	x13, sp, #16
 	mov	x23, xzr
@@ -215,7 +218,8 @@ op_TJSON_SPANS:
 	mov	w23, wzr
 	mov	w24, wzr
 .Lsp_BB0_47:
-	cbz	x20, .Lsp_BB0_51
+	subs	x14, x21, #1
+	b.ne	.Lsp_BB0_51
 	cbnz	x9, .Lsp_BB0_51
 	mov	x0, xzr
 	b	.Lsp_BB0_3
@@ -223,184 +227,261 @@ op_TJSON_SPANS:
 	mov	x0, #-84
 	b	.Lsp_BB0_3
 .Lsp_BB0_51:
-	lsl	w25, w23, #1
-	cmp	x21, x25
-	b.ge	.Lsp_BB0_53
+	cmp	x21, #2
+	b.ne	.Lsp_BB0_74
+	cmp	x9, #1
+	b.lt	.Lsp_BB0_57
+	mov	x10, #9728
+	movk	x10, #1, lsl #32
+.Lsp_BB0_54:
+	ldrb	w11, [x19]
+	cmp	w11, #32
+	b.hi	.Lsp_BB0_57
+	lsr	x11, x10, x11
+	tbz	w11, #0, .Lsp_BB0_57
+	subs	x9, x9, #1
+	add	x19, x19, #1
+	b.ne	.Lsp_BB0_54
+	b	.Lsp_BB0_2
+.Lsp_BB0_57:
+	cmp	x19, x20
+	b.eq	.Lsp_BB0_2
+	ldrb	w9, [x19], #1
+	cmp	w9, #91
+	b.ne	.Lsp_BB0_2
+	cmp	x19, x20
+	b.hs	.Lsp_BB0_65
+	mov	x9, #9728
+	movk	x9, #1, lsl #32
+.Lsp_BB0_61:
+	ldrb	w10, [x19]
+	cmp	w10, #32
+	b.hi	.Lsp_BB0_65
+	lsr	x10, x9, x10
+	tbz	w10, #0, .Lsp_BB0_65
+	add	x19, x19, #1
+	cmp	x19, x20
+	b.ne	.Lsp_BB0_61
+	mov	x19, x20
+.Lsp_BB0_65:
+	cmp	x19, x20
+	b.hs	.Lsp_BB0_74
+	ldrb	w9, [x19]
+	cmp	w9, #93
+	b.ne	.Lsp_BB0_74
+	add	x8, x19, #1
+	cmp	x8, x20
+	b.hs	.Lsp_BB0_73
+	mov	x9, #9728
+	movk	x9, #1, lsl #32
+.Lsp_BB0_69:
+	ldrb	w10, [x8]
+	cmp	w10, #32
+	b.hi	.Lsp_BB0_73
+	lsr	x10, x9, x10
+	tbz	w10, #0, .Lsp_BB0_73
+	add	x8, x8, #1
+	cmp	x8, x20
+	b.ne	.Lsp_BB0_69
+	mov	x8, x20
+.Lsp_BB0_73:
+	cmp	x8, x20
+	mov	x8, #-22
+	csel	x0, xzr, x8, eq
+	b	.Lsp_BB0_3
+.Lsp_BB0_74:
+	lsl	w27, w23, #1
+	cmp	x22, x27
+	b.ge	.Lsp_BB0_76
 	mov	x0, #-28
 	b	.Lsp_BB0_3
-.Lsp_BB0_53:
+.Lsp_BB0_76:
 	mov	w9, #-1
-	mov	x27, #8704
-	mov	x28, #9728
+	mov	x28, #8704
+	mov	x26, #9728
 	lsl	w9, w9, w23
-	mov	x14, #-72340172838076674
-	mov	x15, #-2314885530818453537
-	mov	x16, #2025524839466146844
-	mov	x26, xzr
-	movk	x27, #1, lsl #32
+	mov	x16, #-72340172838076674
+	mov	x17, #-2314885530818453537
+	mov	x18, #2025524839466146844
+	mov	x25, xzr
 	movk	x28, #1, lsl #32
-	movk	x14, #65279
+	movk	x26, #1, lsl #32
+	movk	x16, #65279
 	orr	w9, w9, w24
-	movk	x15, #57312
-	orr	x16, x16, #0x4444444444444444
-	str	w9, [sp, #12]
-.Lsp_BB0_54:
-	mov	x9, x25
-	cbz	w23, .Lsp_BB0_56
-.Lsp_BB0_55:
+	movk	x17, #57312
+	orr	x18, x18, #0x4444444444444444
+	str	w9, [sp, #4]
+	str	x14, [sp, #8]
+	b	.Lsp_BB0_78
+.Lsp_BB0_77:
+	ldr	x8, [sp, #32]
+	sub	x22, x22, x27
+	mov	x19, x0
+	cmp	x22, x27
+	mov	x0, #-28
+	add	x8, x8, x27, lsl #3
+	str	x8, [sp, #32]
+	b.lt	.Lsp_BB0_3
+.Lsp_BB0_78:
+	mov	x9, x27
+	cbz	w23, .Lsp_BB0_80
+.Lsp_BB0_79:
 	subs	x9, x9, #1
 	str	xzr, [x8], #8
-	b.ne	.Lsp_BB0_55
-.Lsp_BB0_56:
-	cmp	x19, x22
-	b.hs	.Lsp_BB0_65
-	cbz	x20, .Lsp_BB0_61
-.Lsp_BB0_58:
+	b.ne	.Lsp_BB0_79
+.Lsp_BB0_80:
+	cmp	x19, x20
+	b.hs	.Lsp_BB0_89
+	cmp	x21, #1
+	b.ne	.Lsp_BB0_85
+.Lsp_BB0_82:
 	ldrb	w8, [x19]
 	cmp	w8, #32
-	b.hi	.Lsp_BB0_65
-	lsr	x8, x27, x8
-	tbz	w8, #0, .Lsp_BB0_65
-	add	x19, x19, #1
-	cmp	x19, x22
-	b.ne	.Lsp_BB0_58
-	b	.Lsp_BB0_64
-.Lsp_BB0_61:
-	ldrb	w8, [x19]
-	cmp	w8, #32
-	b.hi	.Lsp_BB0_65
+	b.hi	.Lsp_BB0_89
 	lsr	x8, x28, x8
-	tbz	w8, #0, .Lsp_BB0_65
+	tbz	w8, #0, .Lsp_BB0_89
 	add	x19, x19, #1
-	cmp	x19, x22
-	b.ne	.Lsp_BB0_61
-.Lsp_BB0_64:
-	mov	x19, x22
-.Lsp_BB0_65:
-	cmp	x19, x22
+	cmp	x19, x20
+	b.ne	.Lsp_BB0_82
+	b	.Lsp_BB0_88
+.Lsp_BB0_85:
+	ldrb	w8, [x19]
+	cmp	w8, #32
+	b.hi	.Lsp_BB0_89
+	lsr	x8, x26, x8
+	tbz	w8, #0, .Lsp_BB0_89
+	add	x19, x19, #1
+	cmp	x19, x20
+	b.ne	.Lsp_BB0_85
+.Lsp_BB0_88:
+	mov	x19, x20
+.Lsp_BB0_89:
+	cmp	x19, x20
 	b.eq	.Lsp_BB0_2
 	ldrb	w8, [x19]
 	cmp	w8, #34
-	b.eq	.Lsp_BB0_70
+	b.eq	.Lsp_BB0_94
 	cmp	w8, #123
-	b.eq	.Lsp_BB0_69
+	b.eq	.Lsp_BB0_93
 	cmp	w8, #91
-	b.ne	.Lsp_BB0_79
-.Lsp_BB0_69:
-	ldr	w8, [sp, #12]
+	b.ne	.Lsp_BB0_103
+.Lsp_BB0_93:
+	ldr	w8, [sp, #4]
 	add	x0, sp, #16
 	mov	x1, x19
 	mov	w2, wzr
 	mvn	w3, w8
 	bl	.Lsp_container
-	b	.Lsp_BB0_94
-.Lsp_BB0_70:
+	b	.Lsp_BB0_118
+.Lsp_BB0_94:
 	add	x8, x19, #1
-	sub	x9, x22, x8
+	sub	x9, x20, x8
 	cmp	x9, #8
-	b.lt	.Lsp_BB0_73
-.Lsp_BB0_71:
+	b.lt	.Lsp_BB0_97
+.Lsp_BB0_95:
 	ldr	x10, [x8]
 	eor	x11, x10, #0x2222222222222222
-	eor	x12, x10, x16
-	add	x13, x10, x15
-	add	x11, x11, x14
-	add	x12, x12, x14
+	eor	x12, x10, x18
+	add	x13, x10, x17
+	add	x11, x11, x16
+	add	x12, x12, x16
 	orr	x11, x13, x11
 	orr	x10, x12, x10
 	orr	x10, x11, x10
 	ands	x10, x10, #0x8080808080808080
-	b.ne	.Lsp_BB0_89
+	b.ne	.Lsp_BB0_113
 	sub	x9, x9, #8
 	add	x8, x8, #8
 	cmp	x9, #7
-	b.gt	.Lsp_BB0_71
-.Lsp_BB0_73:
-	cmp	x8, x22
-	b.hs	.Lsp_BB0_90
-.Lsp_BB0_74:
-	ldrsb	w9, [x8]
-	cmp	w9, #32
-	b.lt	.Lsp_BB0_90
+	b.gt	.Lsp_BB0_95
+.Lsp_BB0_97:
+	cmp	x8, x20
+	b.hs	.Lsp_BB0_114
+.Lsp_BB0_98:
+	ldrb	w9, [x8]
+	sub	w10, w9, #127
+	and	w10, w10, #0xff
+	cmp	w10, #161
+	b.lo	.Lsp_BB0_114
 	cmp	w9, #34
-	b.eq	.Lsp_BB0_90
-	and	w9, w9, #0xff
+	b.eq	.Lsp_BB0_114
 	cmp	w9, #92
-	b.eq	.Lsp_BB0_90
+	b.eq	.Lsp_BB0_114
 	add	x8, x8, #1
-	cmp	x8, x22
-	b.ne	.Lsp_BB0_74
-	mov	x8, x22
-	b	.Lsp_BB0_90
-.Lsp_BB0_79:
+	cmp	x8, x20
+	b.ne	.Lsp_BB0_98
+	mov	x8, x20
+	b	.Lsp_BB0_114
+.Lsp_BB0_103:
 	sub	w9, w8, #49
 	cmp	w9, #8
-	b.hi	.Lsp_BB0_87
+	b.hi	.Lsp_BB0_111
 	add	x0, x19, #1
-	cmp	x0, x22
-	b.hs	.Lsp_BB0_83
-.Lsp_BB0_81:
+	cmp	x0, x20
+	b.hs	.Lsp_BB0_107
+.Lsp_BB0_105:
 	ldrb	w9, [x0]
 	sub	w9, w9, #58
 	cmn	w9, #11
-	b.ls	.Lsp_BB0_83
+	b.ls	.Lsp_BB0_107
 	add	x0, x0, #1
-	cmp	x0, x22
-	b.lo	.Lsp_BB0_81
-.Lsp_BB0_83:
+	cmp	x0, x20
+	b.lo	.Lsp_BB0_105
+.Lsp_BB0_107:
 	sub	x9, x0, x19
 	cmp	x9, #19
-	b.gt	.Lsp_BB0_87
-	cmp	x0, x22
-	b.eq	.Lsp_BB0_95
+	b.gt	.Lsp_BB0_111
+	cmp	x0, x20
+	b.eq	.Lsp_BB0_119
 	ldrb	w9, [x0]
 	sub	w9, w9, #46
 	cmp	w9, #55
-	b.hi	.Lsp_BB0_95
+	b.hi	.Lsp_BB0_119
 	mov	x10, #36028797027352576
 	movk	x10, #1
 	lsr	x9, x10, x9
-	tbz	w9, #0, .Lsp_BB0_95
-.Lsp_BB0_87:
+	tbz	w9, #0, .Lsp_BB0_119
+.Lsp_BB0_111:
 	cmp	w8, #10
-	b.eq	.Lsp_BB0_113
+	b.eq	.Lsp_BB0_139
 	add	x0, sp, #16
 	mov	x1, x19
 	bl	.Lsp_other
-	b	.Lsp_BB0_94
-.Lsp_BB0_89:
+	b	.Lsp_BB0_118
+.Lsp_BB0_113:
 	rbit	x9, x10
 	clz	x9, x9
 	add	x8, x8, x9, lsr #3
-.Lsp_BB0_90:
-	cmp	x8, x22
-	b.hs	.Lsp_BB0_93
+.Lsp_BB0_114:
+	cmp	x8, x20
+	b.hs	.Lsp_BB0_117
 	ldrb	w9, [x8]
 	cmp	w9, #34
-	b.ne	.Lsp_BB0_93
+	b.ne	.Lsp_BB0_117
 	add	x0, x8, #1
-	b	.Lsp_BB0_95
-.Lsp_BB0_93:
+	b	.Lsp_BB0_119
+.Lsp_BB0_117:
 	add	x0, sp, #16
 	mov	x1, x19
 	mov	x2, xzr
 	bl	.Lsp_slow_string
-.Lsp_BB0_94:
-	mov	x14, #-72340172838076674
-	mov	x15, #-2314885530818453537
-	mov	x16, #2025524839466146844
-	movk	x14, #65279
-	movk	x15, #57312
-	orr	x16, x16, #0x4444444444444444
-	cbz	x0, .Lsp_BB0_113
-.Lsp_BB0_95:
-	cbz	w24, .Lsp_BB0_98
+.Lsp_BB0_118:
+	ldr	x14, [sp, #8]
+	mov	x16, #-72340172838076674
+	mov	x17, #-2314885530818453537
+	mov	x18, #2025524839466146844
+	movk	x16, #65279
+	movk	x17, #57312
+	orr	x18, x18, #0x4444444444444444
+	cbz	x0, .Lsp_BB0_139
+.Lsp_BB0_119:
+	cbz	w24, .Lsp_BB0_122
 	ldr	x9, [sp, #16]
 	ldr	x8, [sp, #32]
 	sub	x10, x0, x19
 	mov	w11, w24
 	sub	x9, x19, x9
-.Lsp_BB0_97:
+.Lsp_BB0_121:
 	rbit	w12, w11
 	sub	w13, w11, #1
 	ands	w11, w13, w11
@@ -408,67 +489,92 @@ op_TJSON_SPANS:
 	lsl	w12, w12, #1
 	add	x12, x8, w12, uxtw #3
 	stp	x9, x10, [x12]
-	b.ne	.Lsp_BB0_97
-.Lsp_BB0_98:
-	cmp	x0, x22
-	b.hs	.Lsp_BB0_107
-	cbz	x20, .Lsp_BB0_103
-.Lsp_BB0_100:
+	b.ne	.Lsp_BB0_121
+.Lsp_BB0_122:
+	cmp	x0, x20
+	b.hs	.Lsp_BB0_131
+	cmp	x21, #1
+	b.ne	.Lsp_BB0_127
+.Lsp_BB0_124:
 	ldrb	w8, [x0]
 	cmp	w8, #32
-	b.hi	.Lsp_BB0_107
-	lsr	x8, x27, x8
-	tbz	w8, #0, .Lsp_BB0_107
-	add	x0, x0, #1
-	cmp	x0, x22
-	b.ne	.Lsp_BB0_100
-	b	.Lsp_BB0_106
-.Lsp_BB0_103:
-	ldrb	w8, [x0]
-	cmp	w8, #32
-	b.hi	.Lsp_BB0_107
+	b.hi	.Lsp_BB0_131
 	lsr	x8, x28, x8
-	tbz	w8, #0, .Lsp_BB0_107
+	tbz	w8, #0, .Lsp_BB0_131
 	add	x0, x0, #1
-	cmp	x0, x22
-	b.ne	.Lsp_BB0_103
-.Lsp_BB0_106:
-	mov	x0, x22
-.Lsp_BB0_107:
-	cbz	x20, .Lsp_BB0_114
-	cmp	x0, x22
-	add	x26, x26, #1
-	b.eq	.Lsp_BB0_112
+	cmp	x0, x20
+	b.ne	.Lsp_BB0_124
+	b	.Lsp_BB0_130
+.Lsp_BB0_127:
 	ldrb	w8, [x0]
+	cmp	w8, #32
+	b.hi	.Lsp_BB0_131
+	lsr	x8, x26, x8
+	tbz	w8, #0, .Lsp_BB0_131
+	add	x0, x0, #1
+	cmp	x0, x20
+	b.ne	.Lsp_BB0_127
+.Lsp_BB0_130:
+	mov	x0, x20
+.Lsp_BB0_131:
+	cmp	x14, #2
+	b.hs	.Lsp_BB0_140
+	cmp	x21, #2
+	add	x25, x25, #1
+	b.ne	.Lsp_BB0_135
+	cmp	x0, x20
+	b.eq	.Lsp_BB0_2
+	ldrb	w8, [x0], #1
+	cmp	w8, #44
+	b.eq	.Lsp_BB0_77
+	b	.Lsp_BB0_141
+.Lsp_BB0_135:
+	cmp	x0, x20
+	b.eq	.Lsp_BB0_138
+	ldrb	w8, [x0], #1
 	cmp	w8, #10
 	b.ne	.Lsp_BB0_2
-	add	x19, x0, #1
-	cmp	x19, x22
-	b.eq	.Lsp_BB0_112
-	ldr	x8, [sp, #32]
-	sub	x21, x21, x25
-	mov	x0, #-28
-	cmp	x21, x25
-	add	x8, x8, x25, lsl #3
-	str	x8, [sp, #32]
-	b.ge	.Lsp_BB0_54
+	cmp	x0, x20
+	b.ne	.Lsp_BB0_77
+.Lsp_BB0_138:
+	mov	x0, x25
 	b	.Lsp_BB0_3
-.Lsp_BB0_112:
-	mov	x0, x26
-	b	.Lsp_BB0_3
-.Lsp_BB0_113:
+.Lsp_BB0_139:
 	ldr	x8, [sp, #40]
 	neg	x0, x8
 	b	.Lsp_BB0_3
-.Lsp_BB0_114:
+.Lsp_BB0_140:
 	mov	w8, w23
-	cmp	x0, x22
+	cmp	x0, x20
 	mov	x9, #-22
 	csel	x0, x8, x9, eq
 	b	.Lsp_BB0_3
+.Lsp_BB0_141:
+	cmp	w8, #93
+	b.ne	.Lsp_BB0_2
+	cmp	x0, x20
+	b.hs	.Lsp_BB0_148
+	mov	x8, #9728
+	movk	x8, #1, lsl #32
+.Lsp_BB0_144:
+	ldrb	w9, [x0]
+	cmp	w9, #32
+	b.hi	.Lsp_BB0_148
+	lsr	x9, x8, x9
+	tbz	w9, #0, .Lsp_BB0_148
+	add	x0, x0, #1
+	cmp	x0, x20
+	b.ne	.Lsp_BB0_144
+	mov	x0, x20
+.Lsp_BB0_148:
+	cmp	x0, x20
+	mov	x8, #-22
+	csel	x0, x25, x8, eq
+	b	.Lsp_BB0_3
 .Lsp_func_end0:
 .Lsp_container:
-	cmp	w2, #127
+	ldr	w8, [x0, #36]
+	cmp	w2, w8
 	b.ne	.Lsp_BB1_2
 	mov	x0, xzr
 	ret
@@ -485,15 +591,15 @@ op_TJSON_SPANS:
 	stur	w8, [x29, #-12]
 	cmp	w8, #123
 	mov	w8, #93
-	stp	x22, x21, [sp, #96]
-	mov	x21, x0
+	stp	x20, x19, [sp, #112]
+	mov	x20, x0
 	csel	w8, w9, w8, eq
 	cmp	x23, x25
 	stp	x28, x27, [sp, #48]
-	stp	x20, x19, [sp, #112]
+	stp	x22, x21, [sp, #96]
 	str	w8, [sp, #16]
 	b.hs	.Lsp_BB1_13
-	ldr	w8, [x21, #32]
+	ldr	w8, [x20, #32]
 	cbz	w8, .Lsp_BB1_8
 	mov	x8, #8704
 	movk	x8, #1, lsl #32
@@ -534,7 +640,7 @@ op_TJSON_SPANS:
 	mov	w8, w2
 	mov	x27, #-72340172838076674
 	mov	x28, #-2314885530818453537
-	add	x8, x21, x8, lsl #8
+	add	x8, x20, x8, lsl #8
 	mov	x22, #2025524839466146844
 	cmp	w3, #0
 	sub	x9, x29, #8
@@ -583,12 +689,13 @@ op_TJSON_SPANS:
 	cmp	x9, x25
 	b.hs	.Lsp_BB1_29
 .Lsp_BB1_24:
-	ldrsb	w10, [x9]
-	cmp	w10, #32
-	b.lt	.Lsp_BB1_29
+	ldrb	w10, [x9]
+	sub	w11, w10, #127
+	and	w11, w11, #0xff
+	cmp	w11, #161
+	b.lo	.Lsp_BB1_29
 	cmp	w10, #34
 	b.eq	.Lsp_BB1_29
-	and	w10, w10, #0xff
 	cmp	w10, #92
 	b.eq	.Lsp_BB1_29
 	add	x9, x9, #1
@@ -602,7 +709,7 @@ op_TJSON_SPANS:
 	b.lo	.Lsp_BB1_32
 	b	.Lsp_BB1_34
 .Lsp_BB1_30:
-	mov	w20, wzr
+	mov	w21, wzr
 	mov	w3, wzr
 	b	.Lsp_BB1_65
 .Lsp_BB1_31:
@@ -622,10 +729,10 @@ op_TJSON_SPANS:
 	b	.Lsp_BB1_35
 .Lsp_BB1_34:
 	ldr	x2, [sp]
-	mov	x0, x21
+	mov	x0, x20
 	mov	x1, x23
 	bl	.Lsp_slow_string
-	add	x8, x21, #36
+	add	x8, x20, #40
 	mov	w18, #1
 	cbz	x0, .Lsp_BB1_119
 .Lsp_BB1_35:
@@ -633,22 +740,22 @@ op_TJSON_SPANS:
 	cbz	w10, .Lsp_BB1_44
 	ldur	x9, [x29, #-8]
 	mov	w3, wzr
-	mov	w20, wzr
+	mov	w21, wzr
 	b	.Lsp_BB1_39
 .Lsp_BB1_37:
 	lsl	w13, w11, #1
-	ldr	x14, [x21, #16]
+	ldr	x14, [x20, #16]
 	lsl	w11, w18, w11
 	ubfiz	x13, x13, #3, #32
 	add	x14, x14, x13
 	str	xzr, [x14, #8]
-	ldr	x14, [x21, #16]
+	ldr	x14, [x20, #16]
 	str	xzr, [x14, x13]
 	orr	w13, w11, w3
-	orr	w11, w11, w20
+	orr	w11, w11, w21
 	ldr	w12, [x12, #12]
 	cmp	w12, #0
-	csel	w20, w20, w11, eq
+	csel	w21, w21, w11, eq
 	csel	w3, w13, w3, eq
 .Lsp_BB1_38:
 	sub	w11, w10, #1
@@ -674,10 +781,10 @@ op_TJSON_SPANS:
 	b.ne	.Lsp_BB1_42
 	b	.Lsp_BB1_37
 .Lsp_BB1_44:
-	mov	w20, wzr
+	mov	w21, wzr
 	mov	w3, wzr
 .Lsp_BB1_45:
-	ldr	w8, [x21, #32]
+	ldr	w8, [x20, #32]
 	cmp	x0, x25
 	b.hs	.Lsp_BB1_54
 	cbz	w8, .Lsp_BB1_50
@@ -745,7 +852,7 @@ op_TJSON_SPANS:
 	b.ne	.Lsp_BB1_80
 .Lsp_BB1_69:
 	ldr	w8, [sp, #8]
-	mov	x0, x21
+	mov	x0, x20
 	mov	x1, x23
 	add	w2, w8, #1
 	bl	.Lsp_container
@@ -776,12 +883,13 @@ op_TJSON_SPANS:
 	cmp	x8, x25
 	b.hs	.Lsp_BB1_79
 .Lsp_BB1_74:
-	ldrsb	w9, [x8]
-	cmp	w9, #32
-	b.lt	.Lsp_BB1_79
+	ldrb	w9, [x8]
+	sub	w10, w9, #127
+	and	w10, w10, #0xff
+	cmp	w10, #161
+	b.lo	.Lsp_BB1_79
 	cmp	w9, #34
 	b.eq	.Lsp_BB1_79
-	and	w9, w9, #0xff
 	cmp	w9, #92
 	b.eq	.Lsp_BB1_79
 	add	x8, x8, #1
@@ -824,31 +932,31 @@ op_TJSON_SPANS:
 .Lsp_BB1_88:
 	cmp	w8, #10
 	b.eq	.Lsp_BB1_119
-	mov	x0, x21
+	mov	x0, x20
 	mov	x1, x23
 	bl	.Lsp_other
 	cbz	x0, .Lsp_BB1_120
 .Lsp_BB1_90:
-	cbz	w20, .Lsp_BB1_93
+	cbz	w21, .Lsp_BB1_93
 .Lsp_BB1_91:
 	sub	x8, x0, x23
 .Lsp_BB1_92:
-	rbit	w9, w20
-	ldr	x10, [x21]
-	ldr	x11, [x21, #16]
+	rbit	w9, w21
+	ldr	x10, [x20]
+	ldr	x11, [x20, #16]
 	clz	w9, w9
 	sub	x10, x23, x10
 	lsl	w9, w9, #1
 	ubfiz	x9, x9, #3, #32
 	str	x10, [x11, x9]
-	sub	w11, w20, #1
-	ldr	x10, [x21, #16]
-	ands	w20, w11, w20
+	sub	w11, w21, #1
+	ldr	x10, [x20, #16]
+	ands	w21, w11, w21
 	add	x9, x10, x9
 	str	x8, [x9, #8]
 	b.ne	.Lsp_BB1_92
 .Lsp_BB1_93:
-	ldr	w8, [x21, #32]
+	ldr	w8, [x20, #32]
 	cmp	x0, x25
 	b.hs	.Lsp_BB1_102
 	cbz	w8, .Lsp_BB1_98
@@ -919,10 +1027,10 @@ op_TJSON_SPANS:
 	cmp	w9, #34
 	b.ne	.Lsp_BB1_118
 	add	x0, x8, #1
-	cbnz	w20, .Lsp_BB1_91
+	cbnz	w21, .Lsp_BB1_91
 	b	.Lsp_BB1_93
 .Lsp_BB1_118:
-	mov	x0, x21
+	mov	x0, x20
 	mov	x1, x23
 	mov	x2, xzr
 	bl	.Lsp_slow_string
@@ -955,7 +1063,7 @@ op_TJSON_SPANS:
 	mov	x21, x0
 	stp	x1, xzr, [sp, #8]
 	stp	x8, xzr, [sp, #24]
-	add	x8, x0, #36
+	add	x8, x0, #40
 	add	x0, sp, #8
 	csel	x1, xzr, x8, eq
 	mov	x3, sp

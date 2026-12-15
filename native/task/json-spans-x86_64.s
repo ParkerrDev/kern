@@ -22,11 +22,11 @@ tx_json_spans:
 	push	r12
 	push	rbx
 	sub	rsp, 4440
-	mov	rbx, qword ptr [rdi]
+	mov	r13, qword ptr [rdi]
 	mov	rsi, qword ptr [rdi + 8]
 	xor	r9d, r9d
-	test	rbx, rbx
-	setne	r11b
+	cmp	r13, 1
+	sete	r11b
 	mov	r10, qword ptr [rdi + 32]
 	mov	rax, qword ptr [rdi + 24]
 	mov	r14, qword ptr [rdi + 16]
@@ -45,25 +45,24 @@ tx_json_spans:
 	or	al, r8b
 	mov	rax, -22
 	jne	.Lsp_BB0_2
-	mov	qword ptr [rsp + 16], rbx
 	mov	rdx, qword ptr [rdi + 72]
-	mov	r15, qword ptr [rdi + 64]
+	mov	r12, qword ptr [rdi + 64]
 	mov	r8, qword ptr [rdi + 56]
-	mov	r12, qword ptr [rdi + 40]
+	mov	r15, qword ptr [rdi + 40]
 	mov	rcx, qword ptr [rdi + 48]
 	test	r8, r8
 	sete	dil
 	mov	rbx, rcx
-	or	rbx, r12
+	or	rbx, r15
 	sets	bl
 	or	bl, dil
-	cmp	r12, rcx
+	cmp	r15, rcx
 	setg	cl
 	test	rdx, rdx
 	sete	dil
 	or	dil, cl
 	or	dil, bl
-	test	r15, r15
+	test	r12, r12
 	sets	cl
 	or	cl, dil
 	je	.Lsp_BB0_3
@@ -77,105 +76,118 @@ tx_json_spans:
 	pop	rbp
 	ret
 .Lsp_BB0_3:
-	mov	qword ptr [rsp + 24], r15
 	mov	r9b, r11b
+	xor	eax, eax
+	cmp	r13, 2
+	sete	al
+	mov	qword ptr [rsp], rdx
 	mov	qword ptr [rsp + 64], rdx
 	mov	qword ptr [rsp + 48], r10
 	add	r14, r10
-	lea	r15, [r14 + rsi]
-	mov	qword ptr [rsp + 56], r15
+	lea	rcx, [r14 + rsi]
+	mov	qword ptr [rsp + 16], rcx
+	mov	qword ptr [rsp + 56], rcx
 	mov	qword ptr [rsp + 72], 22
 	mov	dword ptr [rsp + 80], r9d
-	test	r12, r12
+	xor	eax, 127
+	mov	dword ptr [rsp + 84], eax
+	test	r15, r15
 	jle	.Lsp_BB0_46
-	add	r12, r8
+	add	r15, r8
 	xor	ebx, ebx
-	xor	edi, edi
+	xor	r10d, r10d
 .Lsp_BB0_5:
 	cmp	byte ptr [r8], 46
 	jne	.Lsp_BB0_9
 	inc	r8
-	cmp	r8, r12
+	cmp	r8, r15
 	je	.Lsp_BB0_8
 	cmp	byte ptr [r8], 10
 	jne	.Lsp_BB0_9
 .Lsp_BB0_8:
-	bts	edi, ebx
+	bts	r10d, ebx
 .Lsp_BB0_9:
-	mov	dword ptr [rsp + 12], edi
-	bt	edi, ebx
+	bt	r10d, ebx
 	jae	.Lsp_BB0_13
 	mov	r11, r8
 .Lsp_BB0_11:
-	cmp	r11, r12
+	cmp	r11, r15
 	jae	.Lsp_BB0_42
 	inc	r11
 	mov	r8, r11
-	cmp	r11, r12
-	mov	edi, dword ptr [rsp + 12]
+	cmp	r11, r15
 	jne	.Lsp_BB0_43
 	jmp	.Lsp_BB0_45
 .Lsp_BB0_13:
-	mov	r10, rbx
-	shl	r10, 4
+	mov	rcx, rbx
+	shl	rcx, 4
 	lea	rax, [rsp + 344]
-	add	r10, rax
-	xor	r13d, r13d
+	add	rcx, rax
+	mov	qword ptr [rsp + 8], rcx
+	xor	ebp, ebp
 .Lsp_BB0_14:
-	cmp	r8, r12
+	cmp	r8, r15
 	jae	.Lsp_BB0_45
 	mov	r11, r8
 	jmp	.Lsp_BB0_18
 .Lsp_BB0_16:
 	cmp	byte ptr [r11 + rcx], -64
-	jge	.Lsp_BB0_120
+	jge	.Lsp_BB0_60
 .Lsp_BB0_17:
 	add	r11, rax
-	cmp	r11, r12
+	cmp	r11, r15
 	jae	.Lsp_BB0_35
 .Lsp_BB0_18:
-	movzx	ebp, byte ptr [r11]
-	cmp	ebp, 10
+	movzx	edi, byte ptr [r11]
+	cmp	edi, 10
 	je	.Lsp_BB0_35
-	cmp	ebp, 46
+	cmp	edi, 46
 	je	.Lsp_BB0_35
 	mov	eax, 1
-	test	bpl, bpl
+	test	dil, dil
 	jns	.Lsp_BB0_17
-	mov	rcx, r12
+	mov	rcx, r15
 	sub	rcx, r11
-	lea	eax, [rbp + 62]
+	lea	eax, [rdi + 62]
 	cmp	al, 29
 	ja	.Lsp_BB0_24
 	cmp	rcx, 1
-	jbe	.Lsp_BB0_120
+	jbe	.Lsp_BB0_60
 	mov	eax, 2
 	mov	ecx, 1
 	jmp	.Lsp_BB0_16
 .Lsp_BB0_24:
-	mov	eax, ebp
+	mov	eax, edi
 	and	al, -16
 	cmp	al, -32
 	jne	.Lsp_BB0_29
 	mov	rax, -84
 	cmp	rcx, 3
 	jb	.Lsp_BB0_2
-	xor	r9d, r9d
-	cmp	bpl, -32
-	sete	r9b
-	or	r9d, 4
-	shl	r9d, 5
+	mov	edx, r10d
+	mov	r10, rbx
+	mov	rbx, r12
+	mov	r12, r13
+	xor	r13d, r13d
+	cmp	dil, -32
+	sete	r13b
+	or	r13d, 4
+	shl	r13d, 5
 	xor	ecx, ecx
-	cmp	bpl, -19
-	setne	dil
-	movzx	ebp, byte ptr [r11 + 1]
-	cmp	r9d, ebp
+	cmp	dil, -19
+	setne	r9b
+	movzx	edi, byte ptr [r11 + 1]
+	cmp	r13d, edi
 	ja	.Lsp_BB0_2
-	mov	cl, dil
+	mov	cl, r9b
 	shl	ecx, 5
 	or	ecx, 159
-	cmp	ecx, ebp
+	cmp	ecx, edi
 	jb	.Lsp_BB0_2
+	mov	r13, r12
+	mov	r12, rbx
+	mov	rbx, r10
+	mov	r10d, edx
 	mov	eax, 3
 	mov	ecx, 2
 	jmp	.Lsp_BB0_16
@@ -183,18 +195,18 @@ tx_json_spans:
 	mov	rax, -84
 	cmp	rcx, 4
 	jb	.Lsp_BB0_2
-	lea	ecx, [rbp + 11]
+	lea	ecx, [rdi + 11]
 	cmp	cl, -5
 	jb	.Lsp_BB0_2
 	xor	r9d, r9d
-	cmp	bpl, -16
+	cmp	dil, -16
 	sete	r9b
 	or	r9d, 8
 	shl	r9d, 4
-	cmp	bpl, -12
+	cmp	dil, -12
 	mov	ecx, 191
-	mov	edi, 143
-	cmove	ecx, edi
+	mov	edx, 143
+	cmove	ecx, edx
 	movzx	edi, byte ptr [r11 + 1]
 	cmp	r9d, edi
 	ja	.Lsp_BB0_2
@@ -206,15 +218,15 @@ tx_json_spans:
 	mov	ecx, 3
 	jmp	.Lsp_BB0_16
 .Lsp_BB0_35:
-	mov	rbp, r11
+	mov	rdi, r11
 	mov	rax, -22
-	sub	rbp, r8
+	sub	rdi, r8
 	je	.Lsp_BB0_2
-	cmp	rbp, 255
+	cmp	rdi, 255
 	jg	.Lsp_BB0_2
-	cmp	r13, 16
+	cmp	rbp, 16
 	je	.Lsp_BB0_2
-	cmp	r11, r12
+	cmp	r11, r15
 	je	.Lsp_BB0_40
 	cmp	byte ptr [r11], 10
 	sete	al
@@ -223,150 +235,178 @@ tx_json_spans:
 	mov	al, 1
 .Lsp_BB0_41:
 	movzx	eax, al
-	lea	rcx, [r13 + 1]
-	shl	r13, 8
-	mov	qword ptr [r10 + r13], r8
-	mov	dword ptr [r10 + r13 + 8], ebp
-	mov	dword ptr [r10 + r13 + 12], eax
+	lea	rcx, [rbp + 1]
+	shl	rbp, 8
+	mov	rdx, qword ptr [rsp + 8]
+	mov	qword ptr [rdx + rbp], r8
+	mov	dword ptr [rdx + rbp + 8], edi
+	mov	dword ptr [rdx + rbp + 12], eax
 	xor	al, 1
 	movzx	eax, al
 	add	r11, rax
-	mov	r13, rcx
+	mov	rbp, rcx
 	mov	r8, r11
 	test	al, al
 	jne	.Lsp_BB0_14
 	jmp	.Lsp_BB0_11
 .Lsp_BB0_42:
 	mov	r8, r11
-	mov	edi, dword ptr [rsp + 12]
 .Lsp_BB0_43:
 	inc	rbx
-	cmp	r8, r12
+	cmp	r8, r15
 	jae	.Lsp_BB0_47
 	cmp	rbx, 16
 	jne	.Lsp_BB0_5
-.Lsp_BB0_45:
-	mov	rax, -22
-	jmp	.Lsp_BB0_2
+	jmp	.Lsp_BB0_45
 .Lsp_BB0_46:
 	xor	ebx, ebx
-	xor	edi, edi
+	xor	r10d, r10d
 .Lsp_BB0_47:
-	mov	r11, qword ptr [rsp + 16]
-	test	r11, r11
-	setne	al
-	mov	r8d, -1
+	mov	rax, r13
+	xor	rax, 1
+	mov	edx, -1
 	mov	ecx, ebx
-	shl	r8d, cl
-	test	rsi, rsi
-	sete	cl
-	test	al, cl
-	je	.Lsp_BB0_49
+	shl	edx, cl
+	or	rax, rsi
+	lea	r15, [r14 + rsi]
+	jne	.Lsp_BB0_49
 	xor	eax, eax
 	jmp	.Lsp_BB0_2
-.Lsp_BB0_120:
+.Lsp_BB0_60:
 	mov	rax, -84
 	jmp	.Lsp_BB0_2
 .Lsp_BB0_49:
-	lea	r9d, [rbx + rbx]
-	cmp	qword ptr [rsp + 24], r9
-	jge	.Lsp_BB0_52
-.Lsp_BB0_50:
+	cmp	r13, 2
+	jne	.Lsp_BB0_57
+	test	rsi, rsi
+	jle	.Lsp_BB0_131
+	movabs	rax, 4294977024
+.Lsp_BB0_52:
+	movzx	ecx, byte ptr [r14]
+	cmp	rcx, 32
+	ja	.Lsp_BB0_131
+	bt	rax, rcx
+	jae	.Lsp_BB0_131
+	inc	r14
+	dec	rsi
+	jne	.Lsp_BB0_52
+.Lsp_BB0_45:
+	mov	rax, -22
+	jmp	.Lsp_BB0_2
+.Lsp_BB0_57:
+	mov	rsi, qword ptr [rsp]
+.Lsp_BB0_58:
+	lea	eax, [rbx + rbx]
+	cmp	r12, rax
+	jge	.Lsp_BB0_61
+.Lsp_BB0_59:
 	mov	rax, -28
 	jmp	.Lsp_BB0_2
-.Lsp_BB0_52:
-	mov	dword ptr [rsp + 12], edi
-	or	r8d, edi
-	not	r8d
-	mov	dword ptr [rsp + 36], r8d
-	mov	ebp, r9d
+.Lsp_BB0_61:
+	or	edx, r10d
+	not	edx
+	mov	dword ptr [rsp + 28], edx
+	mov	ebp, eax
 	and	ebp, 6
-	mov	r13d, r9d
-	and	r13d, -8
-	xor	r10d, r10d
-	movabs	r12, 4294976000
-	movabs	rsi, 4294977024
+	mov	ecx, eax
+	and	ecx, -8
+	mov	qword ptr [rsp + 32], rcx
+	xor	r9d, r9d
+	movabs	rdi, 4294976000
+	movabs	r11, 4294977024
 	movdqu	xmm3, xmmword ptr [rip + .Lsp_CPI0_0]
 	movdqu	xmm4, xmmword ptr [rip + .Lsp_CPI0_1]
 	movdqu	xmm5, xmmword ptr [rip + .Lsp_CPI0_2]
 	xorps	xmm6, xmm6
-	mov	qword ptr [rsp + 40], r9
-.Lsp_BB0_53:
+	mov	dword ptr [rsp], r10d
+	mov	qword ptr [rsp + 40], rax
+	jmp	.Lsp_BB0_63
+.Lsp_BB0_62:
+	mov	rax, qword ptr [rsp + 40]
+	lea	rsi, [8*rax]
+	add	rsi, qword ptr [rsp + 64]
+	mov	qword ptr [rsp + 64], rsi
+	sub	r12, rax
+	mov	r14, rcx
+	cmp	r12, rax
+	jl	.Lsp_BB0_59
+.Lsp_BB0_63:
 	test	ebx, ebx
-	je	.Lsp_BB0_59
+	je	.Lsp_BB0_70
 	xor	eax, eax
 	cmp	ebx, 4
-	jb	.Lsp_BB0_57
-.Lsp_BB0_55:
-	movups	xmmword ptr [rdx + 8*rax], xmm6
-	movups	xmmword ptr [rdx + 8*rax + 16], xmm6
-	movups	xmmword ptr [rdx + 8*rax + 32], xmm6
-	movups	xmmword ptr [rdx + 8*rax + 48], xmm6
+	jb	.Lsp_BB0_68
+	mov	rcx, qword ptr [rsp + 32]
+.Lsp_BB0_66:
+	movups	xmmword ptr [rsi + 8*rax], xmm6
+	movups	xmmword ptr [rsi + 8*rax + 16], xmm6
+	movups	xmmword ptr [rsi + 8*rax + 32], xmm6
+	movups	xmmword ptr [rsi + 8*rax + 48], xmm6
 	add	rax, 8
-	cmp	r13, rax
-	jne	.Lsp_BB0_55
+	cmp	rcx, rax
+	jne	.Lsp_BB0_66
 	test	rbp, rbp
-	je	.Lsp_BB0_59
-.Lsp_BB0_57:
-	lea	rax, [rdx + 8*rax]
+	je	.Lsp_BB0_70
+.Lsp_BB0_68:
+	lea	rax, [rsi + 8*rax]
 	xor	ecx, ecx
-.Lsp_BB0_58:
+.Lsp_BB0_69:
 	mov	qword ptr [rax + 8*rcx], 0
 	inc	rcx
 	cmp	rbp, rcx
-	jne	.Lsp_BB0_58
-.Lsp_BB0_59:
+	jne	.Lsp_BB0_69
+.Lsp_BB0_70:
 	cmp	r14, r15
-	jae	.Lsp_BB0_68
-	test	r11, r11
-	je	.Lsp_BB0_64
-.Lsp_BB0_61:
+	jae	.Lsp_BB0_79
+	cmp	r13, 1
+	jne	.Lsp_BB0_75
+.Lsp_BB0_72:
 	movzx	eax, byte ptr [r14]
 	cmp	rax, 32
-	ja	.Lsp_BB0_68
-	bt	r12, rax
-	jae	.Lsp_BB0_68
+	ja	.Lsp_BB0_79
+	bt	rdi, rax
+	jae	.Lsp_BB0_79
 	inc	r14
 	cmp	r14, r15
-	jne	.Lsp_BB0_61
-	jmp	.Lsp_BB0_67
-.Lsp_BB0_64:
+	jne	.Lsp_BB0_72
+	jmp	.Lsp_BB0_78
+.Lsp_BB0_75:
 	movzx	eax, byte ptr [r14]
 	cmp	rax, 32
-	ja	.Lsp_BB0_68
-	bt	rsi, rax
-	jae	.Lsp_BB0_68
+	ja	.Lsp_BB0_79
+	bt	r11, rax
+	jae	.Lsp_BB0_79
 	inc	r14
 	cmp	r14, r15
-	jne	.Lsp_BB0_64
-.Lsp_BB0_67:
+	jne	.Lsp_BB0_75
+.Lsp_BB0_78:
 	mov	r14, r15
-.Lsp_BB0_68:
+.Lsp_BB0_79:
 	mov	rax, -22
 	cmp	r14, r15
 	je	.Lsp_BB0_2
 	movzx	edx, byte ptr [r14]
 	cmp	edx, 34
-	je	.Lsp_BB0_73
+	mov	qword ptr [rsp + 8], r9
+	je	.Lsp_BB0_84
 	cmp	edx, 123
-	je	.Lsp_BB0_72
+	je	.Lsp_BB0_83
 	cmp	edx, 91
-	jne	.Lsp_BB0_82
-.Lsp_BB0_72:
-	mov	r12, r10
+	jne	.Lsp_BB0_93
+.Lsp_BB0_83:
 	lea	rdi, [rsp + 48]
 	mov	rsi, r14
 	xor	edx, edx
-	mov	ecx, dword ptr [rsp + 36]
+	mov	ecx, dword ptr [rsp + 28]
 	call	.Lsp_container
-	jmp	.Lsp_BB0_101
-.Lsp_BB0_73:
+	jmp	.Lsp_BB0_108
+.Lsp_BB0_84:
 	lea	rcx, [r14 + 1]
 	mov	rdx, r15
 	sub	rdx, rcx
 	cmp	rdx, 16
-	jl	.Lsp_BB0_76
-.Lsp_BB0_74:
+	jl	.Lsp_BB0_87
+.Lsp_BB0_85:
 	movdqu	xmm0, xmmword ptr [rcx]
 	movdqa	xmm1, xmm3
 	pcmpgtb	xmm1, xmm0
@@ -377,110 +417,104 @@ tx_json_spans:
 	por	xmm0, xmm1
 	pmovmskb	esi, xmm0
 	test	esi, esi
-	jne	.Lsp_BB0_93
+	jne	.Lsp_BB0_103
 	add	rcx, 16
 	add	rdx, -16
 	cmp	rdx, 15
-	jg	.Lsp_BB0_74
-.Lsp_BB0_76:
+	jg	.Lsp_BB0_85
+.Lsp_BB0_87:
 	cmp	rcx, r15
-	jae	.Lsp_BB0_96
-.Lsp_BB0_77:
+	jae	.Lsp_BB0_104
+.Lsp_BB0_88:
 	movzx	edx, byte ptr [rcx]
-	cmp	dl, 32
-	jl	.Lsp_BB0_96
+	lea	esi, [rdx - 127]
+	cmp	sil, -95
+	jb	.Lsp_BB0_104
 	cmp	dl, 34
-	je	.Lsp_BB0_96
+	je	.Lsp_BB0_104
 	movzx	edx, dl
 	cmp	edx, 92
-	je	.Lsp_BB0_96
+	je	.Lsp_BB0_104
 	inc	rcx
 	cmp	rcx, r15
-	jne	.Lsp_BB0_77
-	mov	r12, r10
+	jne	.Lsp_BB0_88
 	mov	rcx, r15
-	jmp	.Lsp_BB0_97
-.Lsp_BB0_82:
+	jmp	.Lsp_BB0_104
+.Lsp_BB0_93:
 	lea	ecx, [rdx - 49]
 	cmp	cl, 8
-	ja	.Lsp_BB0_90
+	ja	.Lsp_BB0_101
 	lea	rcx, [r14 + 1]
 	cmp	rcx, r15
-	jae	.Lsp_BB0_86
-.Lsp_BB0_84:
+	jae	.Lsp_BB0_97
+.Lsp_BB0_95:
 	movzx	esi, byte ptr [rcx]
 	add	sil, -58
 	cmp	sil, -11
-	jbe	.Lsp_BB0_86
+	jbe	.Lsp_BB0_97
 	inc	rcx
 	cmp	rcx, r15
-	jb	.Lsp_BB0_84
-.Lsp_BB0_86:
+	jb	.Lsp_BB0_95
+.Lsp_BB0_97:
 	mov	rsi, rcx
 	sub	rsi, r14
 	cmp	rsi, 19
-	jg	.Lsp_BB0_90
+	jg	.Lsp_BB0_101
 	cmp	rcx, r15
-	je	.Lsp_BB0_102
+	je	.Lsp_BB0_109
 	movzx	esi, byte ptr [rcx]
 	add	esi, -46
 	cmp	esi, 55
-	ja	.Lsp_BB0_102
+	ja	.Lsp_BB0_109
 	movabs	rdi, 36028797027352577
 	bt	rdi, rsi
-	jae	.Lsp_BB0_102
-.Lsp_BB0_90:
+	jae	.Lsp_BB0_109
+.Lsp_BB0_101:
 	cmp	dl, 10
-	je	.Lsp_BB0_122
-	mov	r12, r10
+	je	.Lsp_BB0_140
 	lea	rdi, [rsp + 48]
 	mov	rsi, r14
 	call	.Lsp_other
-	jmp	.Lsp_BB0_101
-.Lsp_BB0_96:
-	mov	r12, r10
-	jmp	.Lsp_BB0_97
-.Lsp_BB0_93:
-	mov	r12, r10
+	jmp	.Lsp_BB0_108
+.Lsp_BB0_103:
 	rep		bsf	edx, esi
 	add	rcx, rdx
-.Lsp_BB0_97:
+.Lsp_BB0_104:
 	cmp	rcx, r15
-	jae	.Lsp_BB0_100
+	jae	.Lsp_BB0_107
 	cmp	byte ptr [rcx], 34
-	jne	.Lsp_BB0_100
+	jne	.Lsp_BB0_107
 	inc	rcx
-	mov	r10, r12
-	mov	r11, qword ptr [rsp + 16]
-	movabs	r12, 4294976000
-	jmp	.Lsp_BB0_102
-.Lsp_BB0_100:
+	mov	r10d, dword ptr [rsp]
+	mov	r9, qword ptr [rsp + 8]
+	movabs	r11, 4294977024
+	jmp	.Lsp_BB0_109
+.Lsp_BB0_107:
 	lea	rdi, [rsp + 48]
 	mov	rsi, r14
 	xor	edx, edx
 	call	.Lsp_slow_string
-.Lsp_BB0_101:
+.Lsp_BB0_108:
 	mov	rcx, rax
 	test	rax, rax
 	mov	rax, -22
-	mov	r9, qword ptr [rsp + 40]
-	mov	r10, r12
-	mov	r11, qword ptr [rsp + 16]
-	movabs	r12, 4294976000
+	mov	r10d, dword ptr [rsp]
+	mov	r9, qword ptr [rsp + 8]
+	movabs	r11, 4294977024
 	movdqu	xmm3, xmmword ptr [rip + .Lsp_CPI0_0]
 	movdqu	xmm4, xmmword ptr [rip + .Lsp_CPI0_1]
 	movdqu	xmm5, xmmword ptr [rip + .Lsp_CPI0_2]
 	xorps	xmm6, xmm6
-	je	.Lsp_BB0_122
-.Lsp_BB0_102:
-	cmp	dword ptr [rsp + 12], 0
-	je	.Lsp_BB0_105
+	je	.Lsp_BB0_140
+.Lsp_BB0_109:
+	test	r10d, r10d
+	je	.Lsp_BB0_112
 	mov	rdx, rcx
 	sub	rdx, r14
 	sub	r14, qword ptr [rsp + 48]
 	mov	rsi, qword ptr [rsp + 64]
-	mov	edi, dword ptr [rsp + 12]
-.Lsp_BB0_104:
+	mov	edi, r10d
+.Lsp_BB0_111:
 	rep		bsf	r8d, edi
 	shl	r8d, 4
 	mov	qword ptr [rsi + r8], r14
@@ -488,71 +522,142 @@ tx_json_spans:
 	lea	r8d, [rdi - 1]
 	and	r8d, edi
 	mov	edi, r8d
-	jne	.Lsp_BB0_104
-.Lsp_BB0_105:
+	jne	.Lsp_BB0_111
+.Lsp_BB0_112:
 	cmp	rcx, r15
-	jae	.Lsp_BB0_114
-	test	r11, r11
-	movabs	rsi, 4294977024
-	je	.Lsp_BB0_110
-.Lsp_BB0_107:
-	movzx	edx, byte ptr [rcx]
-	cmp	rdx, 32
-	ja	.Lsp_BB0_115
-	bt	r12, rdx
-	jae	.Lsp_BB0_115
-	inc	rcx
-	cmp	rcx, r15
-	jne	.Lsp_BB0_107
-	jmp	.Lsp_BB0_113
-.Lsp_BB0_110:
-	movzx	edx, byte ptr [rcx]
-	cmp	rdx, 32
-	ja	.Lsp_BB0_115
-	bt	rsi, rdx
-	jae	.Lsp_BB0_115
-	inc	rcx
-	cmp	rcx, r15
-	jne	.Lsp_BB0_110
-.Lsp_BB0_113:
-	mov	rcx, r15
-	jmp	.Lsp_BB0_115
+	jae	.Lsp_BB0_121
+	cmp	r13, 1
+	movabs	rdi, 4294976000
+	jne	.Lsp_BB0_117
 .Lsp_BB0_114:
-	movabs	rsi, 4294977024
-.Lsp_BB0_115:
-	test	r11, r11
-	je	.Lsp_BB0_124
-	inc	r10
+	movzx	edx, byte ptr [rcx]
+	cmp	rdx, 32
+	ja	.Lsp_BB0_122
+	bt	rdi, rdx
+	jae	.Lsp_BB0_122
+	inc	rcx
 	cmp	rcx, r15
-	je	.Lsp_BB0_126
+	jne	.Lsp_BB0_114
+	jmp	.Lsp_BB0_120
+.Lsp_BB0_117:
+	movzx	edx, byte ptr [rcx]
+	cmp	rdx, 32
+	ja	.Lsp_BB0_122
+	bt	r11, rdx
+	jae	.Lsp_BB0_122
+	inc	rcx
+	cmp	rcx, r15
+	jne	.Lsp_BB0_117
+.Lsp_BB0_120:
+	mov	rcx, r15
+	jmp	.Lsp_BB0_122
+.Lsp_BB0_121:
+	movabs	rdi, 4294976000
+.Lsp_BB0_122:
+	lea	rdx, [r13 - 1]
+	cmp	rdx, 2
+	jae	.Lsp_BB0_141
+	inc	r9
+	cmp	r13, 2
+	jne	.Lsp_BB0_126
+	cmp	rcx, r15
+	je	.Lsp_BB0_2
+	movzx	edx, byte ptr [rcx]
+	inc	rcx
+	cmp	edx, 44
+	je	.Lsp_BB0_62
+	jmp	.Lsp_BB0_153
+.Lsp_BB0_126:
+	cmp	rcx, r15
+	je	.Lsp_BB0_160
 	cmp	byte ptr [rcx], 10
 	jne	.Lsp_BB0_2
 	inc	rcx
+	mov	r15, qword ptr [rsp + 16]
 	cmp	rcx, r15
-	je	.Lsp_BB0_126
-	lea	rdx, [8*r9]
-	add	rdx, qword ptr [rsp + 64]
-	mov	qword ptr [rsp + 64], rdx
-	mov	rax, qword ptr [rsp + 24]
-	sub	rax, r9
-	mov	r14, rcx
-	mov	qword ptr [rsp + 24], rax
-	cmp	rax, r9
-	mov	r11, qword ptr [rsp + 16]
-	jge	.Lsp_BB0_53
-	jmp	.Lsp_BB0_50
-.Lsp_BB0_126:
-	mov	rax, r10
+	jne	.Lsp_BB0_62
+.Lsp_BB0_160:
+	mov	rax, r9
 	jmp	.Lsp_BB0_2
-.Lsp_BB0_122:
+.Lsp_BB0_131:
+	mov	rax, -22
+	cmp	r14, r15
+	je	.Lsp_BB0_2
+	cmp	byte ptr [r14], 91
+	jne	.Lsp_BB0_2
+	inc	r14
+	mov	r15, qword ptr [rsp + 16]
+	cmp	r14, r15
+	jae	.Lsp_BB0_142
+	movabs	rax, 4294977024
+	mov	rsi, qword ptr [rsp]
+.Lsp_BB0_135:
+	movzx	ecx, byte ptr [r14]
+	cmp	rcx, 32
+	ja	.Lsp_BB0_143
+	bt	rax, rcx
+	jae	.Lsp_BB0_143
+	inc	r14
+	cmp	r14, r15
+	jne	.Lsp_BB0_135
+	mov	r14, r15
+	jmp	.Lsp_BB0_143
+.Lsp_BB0_140:
 	xor	eax, eax
 	sub	rax, qword ptr [rsp + 72]
 	jmp	.Lsp_BB0_2
-.Lsp_BB0_124:
+.Lsp_BB0_141:
 	cmp	rcx, r15
 	mov	ecx, ebx
+	jmp	.Lsp_BB0_152
+.Lsp_BB0_142:
+	mov	rsi, qword ptr [rsp]
+.Lsp_BB0_143:
+	cmp	r14, r15
+	jae	.Lsp_BB0_58
+	cmp	byte ptr [r14], 93
+	jne	.Lsp_BB0_58
+	inc	r14
+	cmp	r14, r15
+	jae	.Lsp_BB0_151
+	movabs	rax, 4294977024
+.Lsp_BB0_147:
+	movzx	ecx, byte ptr [r14]
+	cmp	rcx, 32
+	ja	.Lsp_BB0_151
+	bt	rax, rcx
+	jae	.Lsp_BB0_151
+	inc	r14
+	cmp	r14, r15
+	jne	.Lsp_BB0_147
+	mov	r14, r15
+.Lsp_BB0_151:
+	xor	ecx, ecx
+	cmp	r14, r15
+.Lsp_BB0_152:
 	mov	rax, -22
 	cmove	rax, rcx
+	jmp	.Lsp_BB0_2
+.Lsp_BB0_153:
+	cmp	edx, 93
+	jne	.Lsp_BB0_2
+	mov	rdx, qword ptr [rsp + 16]
+	cmp	rcx, rdx
+	jae	.Lsp_BB0_159
+.Lsp_BB0_155:
+	movzx	eax, byte ptr [rcx]
+	cmp	rax, 32
+	ja	.Lsp_BB0_159
+	bt	r11, rax
+	jae	.Lsp_BB0_159
+	inc	rcx
+	cmp	rcx, rdx
+	jne	.Lsp_BB0_155
+	mov	rcx, rdx
+.Lsp_BB0_159:
+	cmp	rcx, rdx
+	mov	rax, -22
+	cmove	rax, r9
 	jmp	.Lsp_BB0_2
 .Lsp_func_end0:
 .Lsp_CPI1_0:
@@ -569,7 +674,7 @@ tx_json_spans:
 	push	r12
 	push	rbx
 	sub	rsp, 40
-	cmp	edx, 127
+	cmp	edx, dword ptr [rdi + 36]
 	jne	.Lsp_BB1_3
 .Lsp_BB1_1:
 	xor	r15d, r15d
@@ -685,8 +790,9 @@ tx_json_spans:
 	jae	.Lsp_BB1_33
 .Lsp_BB1_26:
 	movzx	ecx, byte ptr [rax]
-	cmp	cl, 32
-	jl	.Lsp_BB1_33
+	lea	esi, [rcx - 127]
+	cmp	sil, -95
+	jb	.Lsp_BB1_33
 	cmp	cl, 34
 	je	.Lsp_BB1_33
 	movzx	ecx, cl
@@ -721,7 +827,7 @@ tx_json_spans:
 	mov	rdx, qword ptr [rsp + 32]
 	call	.Lsp_slow_string
 	mov	r15, rax
-	lea	rdx, [r14 + 36]
+	lea	rdx, [r14 + 40]
 	test	rax, rax
 	je	.Lsp_BB1_1
 .Lsp_BB1_37:
@@ -885,8 +991,9 @@ tx_json_spans:
 	jae	.Lsp_BB1_84
 .Lsp_BB1_79:
 	movzx	ecx, byte ptr [rax]
-	cmp	cl, 32
-	jl	.Lsp_BB1_84
+	lea	edx, [rcx - 127]
+	cmp	dl, -95
+	jb	.Lsp_BB1_84
 	cmp	cl, 34
 	je	.Lsp_BB1_84
 	movzx	ecx, cl
@@ -1072,7 +1179,7 @@ tx_json_spans:
 	xorps	xmm0, xmm0
 	movups	xmmword ptr [rsp + 32], xmm0
 	movups	xmmword ptr [rsp + 48], xmm0
-	lea	rsi, [rdi + 36]
+	lea	rsi, [rdi + 40]
 	test	rdx, rdx
 	cmove	rsi, rdx
 	lea	rdi, [rsp + 8]

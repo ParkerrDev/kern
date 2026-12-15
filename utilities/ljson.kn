@@ -1,8 +1,8 @@
 # Streaming reductions and field selection on JSON Lines. Keep the
-# validated source tokens for selected values. Only raw decodes strings.
+# original tokens for path queries. Compact output normalizes strings.
 task {
   buf data[16777217];
-  buf saved[16777216];
+  buf saved[16777217];
   buf out[131072];
   # Include the LF separators between 16 maximum-length paths.
   buf keys[65551];
@@ -10,6 +10,7 @@ task {
   # At most 32,768 records end in one 64 KiB read, plus the
   # preceding partial record. Each can use up to 16 pairs.
   words spans[1048608];
+  words sortwork[1048608];
   words labels[16];
   words widths[16];
   var size;
@@ -22,7 +23,7 @@ task {
   var have;
 
   proc usage(){
-    fail("usage: ljson count [PATH MIN] | sum PATH | first PATH | last PATH | raw PATH | pick PATH MIN OUT...");
+    fail("usage: ljson count [PATH MIN] | sum PATH | first PATH | last PATH | raw PATH | pick PATH MIN OUT... | compact | sorted | raw-sorted PATH | entries");
   }
 
   proc path(i){
@@ -67,7 +68,15 @@ task {
     if is(option,n,"last") { mode=4; }
     if is(option,n,"raw") { mode=5; }
     if is(option,n,"pick") { mode=6; }
+    if is(option,n,"compact") { mode=7; }
+    if is(option,n,"entries") { mode=8; }
+    if is(option,n,"raw-sorted") { mode=9; }
+    if is(option,n,"sorted") { mode=10; }
     if mode==0 { usage(); }
+    if mode>=7 && mode!=9 {
+      if argc()!=2 { usage(); }
+      return 0;
+    }
     var i=2;
     if mode!=1 || i<argc() {
       path(i);
@@ -209,7 +218,81 @@ task {
     return 0;
   }
 
+  # An entry uses the first non-null, non-false key alias. A present
+  # lower-case value takes precedence even when it is false or null.
+  proc keyslot(base){
+    var j=base;
+    while j<base+8 {
+      if spans[j+1]>0 {
+        let c=data[spans[j]];
+        if c!=110 && c!=102 { return j; }
+      }
+      j=j+2;
+    }
+    return j;
+  }
+
+  proc member(base,start){
+    var j=keyslot(base);
+    if j==base+8 || data[spans[j]]!=34 { fail("ljson: expected string key"); }
+    let n=spans[j+1];
+    copybytes(saved,start,data,spans[j],n);
+    saved[start+n]=58;
+    let at=start+n+1;
+    j=base+8;
+    if spans[j+1]==0 { j=j+2; }
+    if spans[j+1]==0 { return put(saved,at,"null"); }
+    copybytes(saved,at,data,spans[j],spans[j+1]);
+    return at+spans[j+1];
+  }
+
+  proc build_object(){
+    var n=0;
+    var got=1;
+    while n<len(data) && got>0 {
+      got=read(0,data,n,len(data)-n);
+      n=n+got;
+    }
+    if n==len(data) { fail("ljson: array exceeds 16 MiB"); }
+    var k=put(keys,0,"key");
+    keys[k]=10;
+    k=put(keys,k+1,"Key");
+    keys[k]=10;
+    k=put(keys,k+1,"name");
+    keys[k]=10;
+    k=put(keys,k+1,"Name");
+    keys[k]=10;
+    k=put(keys,k+1,"value");
+    keys[k]=10;
+    k=put(keys,k+1,"Value");
+    try let rows=jsonmap(spans,keys,k,data,0,n,1) else { fail("ljson: invalid or oversized entry array"); }
+    saved[0]=123;
+    var at=1;
+    var i=0;
+    while i<rows {
+      if i!=0 { saved[at]=44; at=at+1; }
+      at=member(i*12,at);
+      i=i+1;
+    }
+    saved[at]=125;
+    # The writer also coalesces repeated decoded keys in first-seen order.
+    try let end=jsonwrite(data,0,spans,saved,0,at+1) else { fail("ljson: object does not fit"); }
+    write(1,data,0,end);
+    byte(1,10);
+    return 0;
+  }
+
   proc consume(limit){
+    if mode==10 {
+      try let end=jsonwrite(saved,0,spans,data,0,limit,3) else { fail("ljson: invalid or oversized JSON"); }
+      write(1,saved,0,end);
+      return 0;
+    }
+    if mode==7 {
+      try let end=jsonwrite(saved,0,spans,data,0,limit,1) else { fail("ljson: invalid or oversized JSON"); }
+      write(1,saved,0,end);
+      return 0;
+    }
     # Continue validating all records after the first requested value.
     var query_size=size;
     if mode==3 && have!=0 { query_size=0; }
@@ -232,11 +315,17 @@ task {
       let base=i*2*fields;
       let at=spans[base];
       let n=spans[base+1];
-      if mode==5 {
+      if mode==5 || mode==9 {
         if n==0 { absent(); }
         else {
           if data[at]==34 { string_bytes(at+1,n-2); }
-          else { append(at,n); }
+          else {
+            if mode==9 && (data[at]==123 || data[at]==91) {
+              try let end=jsonwrite(saved,0,sortwork,data,at,n,2) else { fail("ljson: sorted value too large"); }
+              flush();
+              write(1,saved,0,end);
+            } else { append(at,n); }
+          }
         }
         emit(10);
       } else {
@@ -252,6 +341,7 @@ task {
 
   proc main(){
     arguments();
+    if mode==8 { return build_object(); }
     var n=0;
     var got=1;
     while got>0 {
