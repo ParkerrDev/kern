@@ -383,7 +383,25 @@ theorem byteTruth (p q : Bool) :
     (mask p &&& 1 = if p then 1 else 0) := by
   cases p <;> cases q <;> decide
 
-/- The first shuffle reads the first 32 RGB bytes. In the second
+/- The swizzle reads byte 3*i mod 16 of each 16-byte block. Write
+   the source indices chosen by the two six-byte blends, the two
+   five-byte selects and the two concatenations. -/
+private def triplePosition (field lane : Nat) : Nat :=
+  match field with
+  | 0 => if lane < 6 then lane else if lane < 11 then 16 + lane else 32 + lane
+  | 1 => if lane < 5 then 11 + lane else if lane < 11 then 16 + (lane - 5)
+         else 32 + (lane - 5)
+  | _ => if lane < 5 then 6 + lane else if lane < 10 then 16 + (6 + lane)
+         else 32 + (lane - 10)
+
+theorem tripleSwizzle (field lane : Nat) (column : field < 3) (row : lane < 16) :
+    let pos := triplePosition field lane
+    pos < 48 ∧ 16 * (pos / 16) + (3 * (pos % 16)) % 16 = 3 * lane + field := by
+  have cases : field = 0 ∨ field = 1 ∨ field = 2 := by omega
+  rcases cases with rfl | rfl | rfl <;> simp only [triplePosition] <;> split <;>
+    first | omega | split <;> omega
+
+/- Original two-shuffle layout. The first shuffle reads the first 32 RGB bytes. In the second
    shuffle, indices 16..31 select bytes from the last vector. -/
 theorem byteTriplet (lane field : Nat) (group : lane < 16) (arg : field < 3) :
     (3 * lane + field < 32 ↔ lane < (if field = 2 then 10 else 11)) ∧

@@ -24,7 +24,7 @@ Each of 14 entries appears once in each position per schedule. We reversed creat
 
 ## Reproduce
 
-Use the revision that added this report, the [recorded tools](history/byte-predicates/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md). GNU Binutils 2.47 produced these SHA-256 values during the timed build.
+Use [0ff9a8c](https://github.com/ParkerrDev/slop-lang/tree/0ff9a8c), the [recorded tools](history/byte-predicates/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md). GNU Binutils 2.47 produced these SHA-256 values during the timed build.
 
 | Artifact | SHA-256 |
 | --- | --- |

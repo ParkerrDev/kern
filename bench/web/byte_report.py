@@ -9,7 +9,6 @@ from pathlib import Path
 from build import SRC
 import byte_build as b
 from filter_report import LABELS, windows
-import footprint
 import pair_report as prior
 import pair_runs as r
 from scan_report import table
@@ -34,13 +33,18 @@ def archive(target, folders,study=b):
         f"{sha256((target/f).read_bytes()).hexdigest()}  {f}\n" for f in FILES))
 
 
-def released_sdk():
-    release = ROOT.parent/"02fe899"
-    pinned = {"footprint.json":"6abd5adf326299880fa665768aa21054aa2b264c3ad57a892bc6b8401d5f1cce",
+def released_sdk(study):
+    if study is b:
+        release = ROOT.parent/"02fe899"
+        pinned = {"footprint.json":"6abd5adf326299880fa665768aa21054aa2b264c3ad57a892bc6b8401d5f1cce",
               "sdk-v8.json":"b5ea1dcda0adcf043529e8a90b726ac12e60173db6d104d3c2cee3152a9ce0d2"}
+    else:
+        release = ROOT.parent/"0ff9a8c"
+        pinned = {"footprint.json":"babdb4801c639d982bc99d3294d86ebc6e82398a7a83582e94dd9bc616ca5fc4",
+                  "sdk-v8.json":"dbed1a2f825678e457bbc10b30f863232a888fad7695afde6e7d998e1b43c278"}
     for name,digest in pinned.items():
         if sha256((release/name).read_bytes()).hexdigest()!=digest:
-            raise ValueError("Changed 02fe899 SDK evidence")
+            raise ValueError(f"Changed {release.name} SDK evidence")
     return prior.read(release/"footprint.json")["current"]["modules"]
 
 
@@ -50,7 +54,7 @@ def check_build(meta,code,study=b):
         raise ValueError("Changed byte map sources or target")
     if not all(meta["versions"].get(t) for t in ("clang","clang++","rustc","zig","asc","wasm-ld","node","v8")):
         raise ValueError("Missing compiler version")
-    sdk = released_sdk() if study is b else footprint.verify()[1]
+    sdk = released_sdk(study)
     for name,suffix in (("Slop","-simd"),("Scalar","")):
         ref = sdk["filters-batch-u8"+suffix+".wasm"]
         if any(modules[name][k]!=ref[k] for k in ("bytes","sha256")):
@@ -72,13 +76,15 @@ def check_build(meta,code,study=b):
 
 def specs(modules,study=b):
     return {k:dict(bytes=v["bytes"],sha256=v["sha256"],
-                   base=131072 if study.COPIES.get(k,k) in b.fb.PEERS else 0,
+                   base=131072 if study.COPIES.get(k,k) in getattr(study,"PEERS",b.fb.PEERS) else 0,
                    exports={key:fn["export"] for key,fn in v["maps"].items()}) for k,v in modules.items()}
 
 
 def check_run(data,modules,versions,study=b):
+    keys = getattr(study,"KEYS",b.KEYS)
+    passes = getattr(study,"PASSES",r.PASSES)
     if (data["sources"]!=study.sources() or data["modules"]!=specs(modules,study)
-            or (data["rows"],data["passes"])!=(r.ROWS,r.PASSES) or tuple(data["engines"])!=r.SIDES
+            or (data["rows"],data["passes"])!=(r.ROWS,passes) or tuple(data["engines"])!=r.SIDES
             or data["orders"]!={s:r.orders(study.NAMES,i) for i,s in enumerate(r.SIDES)}):
         raise ValueError("Changed byte protocol")
     host = data["conditions"]
@@ -94,10 +100,10 @@ def check_run(data,modules,versions,study=b):
         for engine,trial in tests.items():
             if not trial["version"] or versions.setdefault(engine,trial["version"])!=trial["version"]:
                 raise ValueError("Changed engine")
-            if tuple(trial["creation"])!=study.NAMES[::step] or tuple(trial["results"])!=tuple(b.KEYS)[::step]:
+            if tuple(trial["creation"])!=study.NAMES[::step] or tuple(trial["results"])!=tuple(keys)[::step]:
                 raise ValueError("Changed order")
             for key,row in trial["results"].items():
-                count = (r.ROWS*b.KEYS[key]+16)*n*(n+2)
+                count = (r.ROWS*keys[key]+16)*n*(n+2)
                 if (row["checkedBytes"]!=count or row["hash"]!=HASHES[key]
                         or tuple(row["samples"])!=study.NAMES[::step]):
                     raise ValueError("Incomplete byte checks")

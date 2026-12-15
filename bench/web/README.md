@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+[Three byte columns with one shared shuffle order](byte-shuffles.md) covers `middle`, `ascending` and `choose`. Slop led the original peers on Node and Chromium. Against the expanded set with four hand-edited C Wasm layouts it led once and left 11 pairs unresolved. Firefox and WebKit did not show a consistent improvement over 0ff9a8c.
+
 [Sixteen byte comparisons at a time](byte-predicates.md) revisits the four `ascending` losses. Slop used about half the previous time on Node and Chromium. Against the fastest peer, the new `ascending` loop tied on WebKit and was uncertain on three engines. Across all six filters Slop led once, tied twice and left 21 pairs uncertain.
 
 The [packed byte comparison](byte-maps.md) checks six filters on Node, Chromium, Firefox and WebKit. Slop SIMD led scalar Slop on 23 of 24 pairs. Against the fastest peer it recorded one lead, five ties, 14 uncertain results and four losses. All four losses were on `ascending`.
@@ -607,7 +609,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | count-vector.wasm | 1227 | 1319 | 92 | 701 | 695 |
 | count.wasm | 950 | 864 | -86 | 551 | 511 |
 | filters-batch-simd.wasm | 0 | 2589 | 2589 | 0 | 962 |
-| filters-batch-u8-simd.wasm | 0 | 2406 | 2406 | 0 | 848 |
+| filters-batch-u8-simd.wasm | 0 | 2526 | 2526 | 0 | 924 |
 | filters-batch-u8.wasm | 0 | 1286 | 1286 | 0 | 498 |
 | filters-batch.wasm | 0 | 1347 | 1347 | 0 | 547 |
 | linecount-chunks-vector.wasm | 1345 | 1433 | 88 | 781 | 771 |
@@ -629,7 +631,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | vectors-batch-simd.wasm | 0 | 788 | 788 | 0 | 473 |
 | vectors-batch.wasm | 0 | 458 | 458 | 0 | 309 |
 | vectors.wasm | 0 | 241 | 241 | 0 | 195 |
-| Total | 140563 | 161987 | 21424 | 46362 | 57431 |
+| Total | 140563 | 162107 | 21544 | 46362 | 57507 |
 
 ## Machine code in the SDK
 
@@ -644,7 +646,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | count-vector.wasm | 6 | 5 | 4628 | 3884 | 3956 | 3228 |
 | count.wasm | 6 | 5 | 3380 | 3068 | 2708 | 2412 |
 | filters-batch-simd.wasm | 0 | 22 | 0 | 8876 | 0 | 7764 |
-| filters-batch-u8-simd.wasm | 0 | 20 | 0 | 12884 | 0 | 11604 |
+| filters-batch-u8-simd.wasm | 0 | 20 | 0 | 8272 | 0 | 7184 |
 | filters-batch-u8.wasm | 0 | 20 | 0 | 4492 | 0 | 3104 |
 | filters-batch.wasm | 0 | 22 | 0 | 4784 | 0 | 3264 |
 | linecount-chunks-vector.wasm | 7 | 6 | 5032 | 4296 | 4044 | 3320 |
@@ -666,7 +668,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | vectors-batch-simd.wasm | 0 | 6 | 0 | 2140 | 0 | 1744 |
 | vectors-batch.wasm | 0 | 6 | 0 | 1260 | 0 | 848 |
 | vectors.wasm | 0 | 4 | 0 | 208 | 0 | 256 |
-| Total | 372 | 528 | 460532 | 538124 | 276488 | 333464 |
+| Total | 372 | 528 | 460532 | 533512 | 276488 | 329044 |
 
 ## Canvas frame delivery
 

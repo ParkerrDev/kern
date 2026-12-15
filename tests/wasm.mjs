@@ -2557,6 +2557,47 @@ async function vectorBatches() {
 
 // Every byte pair, including the boundary between 127 and 128. A
 // comparison feeds both a numeric result and a conditional choice.
+// Inject one bit into each input byte. Vary the field that can pass
+// that bit to expose both wrong lane indices and crossed columns.
+function bytePermutation() {
+  const fields = ['x','y','z']
+  const source = fields.map((x,i)=>'fn field'+i+'(x,y,z) = bxor('+x+',bit('+
+      fields[(i+1)%3]+','+fields[(i+2)%3]+'))')
+  // A balanced expression reaches multi-byte local indices without
+  // exceeding the front end's nesting limit. Each input occurs 44 times.
+  function tree(start,count) {
+    if (count===1) return fields[start%3]
+    const left = count>>>1
+    return 'bxor('+tree(start,left)+','+tree(start+left,count-left)+')'
+  }
+  source.push('fn chain(x,y,z) = bxor(x,'+tree(0,132)+')')
+  const methods = ['field0','field1','field2','chain']
+  const flags = ['--no-solver','--batch','--simd',...exportsFor(...methods.map(k=>k+':u8'))]
+  const bytes = compile(program(source.join('\n')),flags)
+  const api = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports
+  if (process.env.KERN_WABT) {
+    const wat = run('wasm2wat',[dir+'/test.wasm'])
+    assert.equal((wat.match(/i8x16[.]swizzle/g)??[]).length,3*methods.length)
+    assert.match(wat,/local[.]get 1[3-9][0-9]\s+i8x16[.]swizzle/)
+  }
+  const input = new Uint8Array(api.memory.buffer,0,3*35)
+  for (const [index,name] of methods.entries()) {
+    const column = index%3
+    for (let i=0;i<input.length;i++) {
+      for (let mask=1;mask<=128;mask*=2) {
+        input.fill(0)
+        input[i] = mask
+        const expected = input.slice()
+        expected.fill(0,0,35)
+        if (i%3===column) expected[Math.floor(i/3)] = mask
+        api['map.'+name](35)
+        assert.deepEqual(input,expected)
+      }
+    }
+  }
+  console.log('All input bits reached the correct byte fields across groups and tails')
+}
+
 async function bytePredicates() {
   const ops = {eq:'==', ne:'!=', lt:'<', gt:'>', le:'<=', ge:'>='}
   const names = [], source = []
@@ -2726,6 +2767,7 @@ async function byteMaps() {
 }
 
 try {
+  bytePermutation()
   await bytePredicates()
   await byteMaps()
   privateRanges()

@@ -1690,18 +1690,36 @@ wn_plan:
 # Check the whole buffer, then consume four words or sixteen bytes per field.
 # Local 0 counts remaining rows. Locals 1 and 2 are byte cursors.
 wn_map:
+    mov byte ptr [wn_lanes],4
+    cmp r12d,1
+    jne .Lwn_open
+    call wu_plan
+    jnc .Lwn_open
+    mov byte ptr [wn_lanes],16
+.Lwn_open:
     w_open
     wb 2,2,0x7f
     mov rax,[wn_slots]
-    call w_unsigned
+    cmp byte ptr [wn_lanes],16
+    jne 1f
+    cmp ebp,3
+    jne 1f
+    # Local 6 holds a partial column until the group is assembled.
+    # Keep the two invariant masks beyond all expression locals.
+    mov ecx,4
+    cmp rax,rcx
+    cmovb rax,rcx
+    mov [wn_slots],rax
+    add eax,2
+1:  call w_unsigned
     wb 0x7b
     call w_map_region
-    mov byte ptr [wn_lanes],4
-    cmp r12d,1
+    cmp byte ptr [wn_lanes],16
     jne 1f
-    call wu_plan
-    jnc 1f
-    mov byte ptr [wn_lanes],16
+    cmp ebp,3
+    jne 2f
+    call wu_masks
+2:
     wb 0x02,0x40,0x03,0x40
     wb 0x20,0,0x41,16,0x49,0x0d,1
     call wu_group
@@ -1971,6 +1989,19 @@ wu_plan:
     stc
     ret
 
+# Each load starts one field later than the previous load (16 mod 3).
+# Permuting byte i to read (3*i) mod 16 groups the fields in runs of
+# six, five and five. Keep the order and the final run mask in locals.
+wu_masks:
+    wb 0xfd,12,0,0,0,0,0,0,0,0,0,0,0,255,255,255,255,255,0x21
+    mov rax,[wn_slots]
+    add eax,3
+    call w_unsigned
+    wb 0xfd,12,0,3,6,9,12,15,2,5,8,11,14,1,4,7,10,13,0x21
+    mov rax,[wn_slots]
+    add eax,4
+    jmp w_unsigned
+
 # Complete groups use exactly arity loads. Keep the deinterleaved
 # columns on the operand stack until all source locals have been read.
 wu_load:
@@ -1985,12 +2016,28 @@ wu_load:
     jmp .Lwu_pair
 .Lwu_three:
     wb 0x20,1,0xfd,0,0,32,0x21,5
-    wb 0x20,3,0x20,4,0xfd,13,0,3,6,9,12,15,18,21,24,27,30,0,0,0,0,0
-    wb 0x20,5,0xfd,13,0,1,2,3,4,5,6,7,8,9,10,17,20,23,26,29
-    wb 0x20,3,0x20,4,0xfd,13,1,4,7,10,13,16,19,22,25,28,31,0,0,0,0,0
-    wb 0x20,5,0xfd,13,0,1,2,3,4,5,6,7,8,9,10,18,21,24,27,30
-    wb 0x20,3,0x20,4,0xfd,13,2,5,8,11,14,17,20,23,26,29,0,0,0,0,0,0
-    wb 0x20,5,0xfd,13,0,1,2,3,4,5,6,7,8,9,16,19,22,25,28,31
+    .irp slot,3,4,5
+        wb 0x20,\slot,0x20
+        mov rax,[wn_slots]
+        add eax,4
+        call w_unsigned
+        wb 0xfd,14,0x21,\slot
+    .endr
+    # X = a0..5 c0..4 b0..4, Y = b5..10 a6..10 c5..9,
+    # Z = c10..15 b11..15 a11..15. Split at six on a word boundary.
+    wb 0x20,3,0x20,4,0xfd,13,0,1,2,3,4,5,22,23,24,25,26,27,28,29,30,31
+    wb 0x21,6,0x20,5,0x20,6,0x20
+    mov rax,[wn_slots]
+    add eax,3
+    call w_unsigned
+    wb 0xfd,0x52                 # a = X prefix, Y middle, Z suffix
+    wb 0x20,3,0x20,4,0x20,5,0xfd,13,0,1,2,3,4,5,22,23,24,25,26,27,28,29,30,31
+    wb 0xfd,13,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26
+    wb 0x20,4,0x20,3,0x20
+    mov rax,[wn_slots]
+    add eax,3
+    call w_unsigned
+    wb 0xfd,0x52,0x20,5,0xfd,13,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21
     wb 0x21,5
 .Lwu_pair:
     wb 0x21,4,0x21,3
