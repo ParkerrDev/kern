@@ -37,9 +37,25 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## Type-restricted size queries
+
+[2,976 launches](../../bench/cli-typed.json) · [72 comparisons](../../docs/blood-typed.csv) · [All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare)
+
+The [runner](typed.py) repeats the full [directory lookup study](#deferred-directory-lookups). The new walker can skip measuring a directory when a required type excludes it. This replay also includes the [updated byte-copy routine](../micro/copy_tiles.md). The other four utility sources stayed the same, but all five SlopLang executables changed. The commands, timer, reference outputs, input hashes and Blood binaries remain pinned. Each study uses its own 72-comparison adjustment. It does not adjust across iterations of development.
+
+```sh
+mkdir -p build/typed/{frozen,tmp}
+git archive 4c83209 Makefile src native utilities | tar -xf - -C build/typed/frozen
+export TMPDIR="$PWD/build/typed/tmp"
+make -j1 -C build/typed/frozen slop
+nice -n 18 ionice -c 3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/typed/run.host.json -- \
+  python3 -B -m evaluation.cli.typed --frozen build/typed/frozen build/typed/run.json
+python3 -B -m evaluation.observe report build/typed/run.host.json
+```
+
 ## Deferred directory lookups
 
-[All observations](../../bench/cli-lookup.json) · [72 estimates](../../docs/blood-lookup.csv) · [Directory searches](https://slop-lang.org/?compare=Blood&rows=walk#compare)
+[All observations](../../bench/cli-lookup.json) · [72 estimates](../../docs/blood-lookup.csv) · [Directory lookup build](https://slop-lang.org/?compare=Blood&rows=lookup#compare)
 
 Use the [same setup](#five-utilities-on-one-revision), including two available logical CPUs. The [replay](lookup.py) inherits the command lines, randomization, sample count and input checks. Only the lfind program and its source changed among the timed programs. Use a new output folder for every run.
 

@@ -35800,7 +35800,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "aeaefe71c85e7007b687e6915d2ccee126fb27fc36867fb2afb49b61e9dd00f9"
+      "sha256": "7ef610e6704ec02d6a84982b28a17c4873a70ce96188c9c553349808aa86219d"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -36015,7 +36015,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "fb023876c86b9e2fd2ee2b13a66341b8c4d07e6466d5dbf533ce7ccb3d6381f4"
+      "sha256": "a12a1d31a9ed28f2939a6830f5e9ef22c725e8ff2abdd482ae0da3d53f8e8461"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",
@@ -36161,6 +36161,21 @@
       "label": "Checked search across groups of matching bytes",
       "path": "proofs/FieldScan.lean",
       "sha256": "c912b370334a2da7b5821574bed016fb1f47c8479b4dd58265d3130663fd4696"
+    },
+    "bloodTyped": {
+      "label": "Five utilities after skipping unused directory sizes, 60 rounds",
+      "path": "bench/cli-typed.json",
+      "sha256": "290318f92e88d4e190eeacb692443a0cfd72ec464b1bacc6f9cf2039ec914e44"
+    },
+    "bloodTypedTable": {
+      "label": "All 72 comparisons with type-restricted size tests",
+      "path": "docs/blood-typed.csv",
+      "sha256": "393beb967ddab35552d19a1643d1ea37a2c22909056ae2f56bf3ff6ff3d455a8"
+    },
+    "bloodTypedRunner": {
+      "label": "Reproduce the size-filter replay on all 24 commands",
+      "path": "evaluation/cli/typed.py",
+      "sha256": "d0fd38c40bc7b7f690c27f3578bc8e0b114ef8662301986d55086efb38b902e5"
     },
     "bloodLookup": {
       "label": "Five utilities after deferring directory lookups, 60 rounds",

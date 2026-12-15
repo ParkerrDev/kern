@@ -695,7 +695,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "previous", "all", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -1448,32 +1448,45 @@ class Pilot(unittest.TestCase):
         with self.assertRaises(ValueError):
             fields.verify(b"b\t3\na\t2\n", "project", expected)
 
-    def test_deferred_directory_lookup(self):
-        sys.path.insert(0, ".")
-        self.addCleanup(sys.path.pop, 0)
-        from evaluation.cli import joint, listing, lookup, utilities
-        study = json.loads(lookup.ARCHIVE.read_bytes())
-        earlier = json.loads(utilities.ARCHIVE.read_bytes())
-        self.assertEqual(joint.checked(study, lookup.DESIGN), study["medians"])
+    def check_directory_build(self, current, previous, group, table, changed):
+        from evaluation.cli import joint, listing
+        study = json.loads(current.archive.read_bytes())
+        earlier = json.loads(previous.archive.read_bytes())
+        self.assertEqual(joint.checked(study, current), study["medians"])
         self.assertEqual(study["rounds"], 60)
         self.assertEqual(sum(len(p) for b in study["samples"] for p in b.values()), 2976)
         for field in ("commands", "inputs", "fixture", "system", "flags", "rounds", "warmup", "seed"):
             self.assertEqual(study[field], earlier[field])
         for field in ("sources", "binaries"):
             self.assertEqual(set(study[field]), set(earlier[field]))
-            self.assertEqual({k for k, v in study[field].items() if v != earlier[field][k]}, {"lfind"})
+            expected = changed if field == "binaries" else {"lfind"}
+            self.assertEqual({k for k, v in study[field].items() if v != earlier[field][k]}, expected)
         self.assertEqual([k for k, c in study["commands"].items() if c["Blood"][0] == "/bfd"],
                          list(listing.KEYS))
         self.assertEqual(listing.intervals(study, joint.KEYS, joint.PEERS), study["intervals"])
         self.assertEqual(study["intervals"]["family_size"], 72)
         public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
-        summary, sheet = joint.export(lookup.DESIGN)
-        self.assertEqual(summary, public["bloodUtilities"])
-        self.assertEqual(sheet, Path("docs/blood-lookup.csv").read_text())
+        summary, sheet = joint.export(current)
+        self.assertEqual(summary, public[group])
+        self.assertEqual(sheet, Path(table).read_text())
         self.assertEqual(len(list(csv.DictReader(sheet.splitlines()))), 72)
         for old in ("sources", "binaries", "revision"):
-            self.assertRaises(ValueError, joint.checked, {**study, old: earlier[old]}, lookup.DESIGN)
-        self.assertRaises(ValueError, joint.checked, earlier, lookup.DESIGN)
+            self.assertRaises(ValueError, joint.checked, {**study, old: earlier[old]}, current)
+        self.assertRaises(ValueError, joint.checked, earlier, current)
+
+    def test_deferred_directory_lookup(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import lookup, utilities
+        self.check_directory_build(lookup.DESIGN, utilities.DESIGN, "bloodLookup",
+                                   "docs/blood-lookup.csv", {"lfind"})
+
+    def test_type_restricted_size(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import lookup, typed, utilities
+        self.check_directory_build(typed.DESIGN, lookup.DESIGN, "bloodUtilities",
+                                   "docs/blood-typed.csv", set(utilities.PROGRAMS))
 
     def test_blood_utility_replay(self):
         sys.path.insert(0, ".")

@@ -1,10 +1,49 @@
 # SlopLang and Blood
 
-[All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-lookup.csv) · [2,976 launches](../bench/cli-lookup.json) · [Reproduce](../evaluation/cli/README.md#deferred-directory-lookups)
+[All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
 
+## Type-restricted size queries
+
+**SlopLang had the lower median in all 72 comparisons. All 72 simultaneous 95% intervals favored SlopLang.** Five SlopLang utilities ran 24 commands against five released Blood tools. Each command measured elapsed time, CPU time and peak resident memory for the largest process. All 2,976 launches passed the output checks.
+
+| Measure | Lower SlopLang median | Favors SlopLang | Inconclusive | Favors Blood |
+| --- | ---: | ---: | ---: | ---: |
+| Elapsed time | 24/24 | 24 | 0 | 0 |
+| CPU time | 24/24 | 24 | 0 | 0 |
+| Peak RSS per process | 24/24 | 24 | 0 | 0 |
+
+| Blood utility | Commands | Lower elapsed median for SlopLang | Lower CPU median | Lower peak RSS median | Adjusted comparisons favoring SlopLang |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| bgrep | 6 | 6 | 6 | 6 | 18/18 |
+| bfd | 7 | 7 | 7 | 7 | 21/21 |
+| bdu | 1 | 1 | 1 | 1 | 3/3 |
+| bawk | 5 | 5 | 5 | 5 | 15/15 |
+| bjq | 5 | 5 | 5 | 5 | 15/15 |
+
+### Finding empty files
+
+[Seven directory searches](https://slop-lang.org/?compare=Blood&rows=walk#compare) · [Prior replay](https://slop-lang.org/?compare=Blood&rows=lookup#compare) · [Source](https://github.com/ParkerrDev/slop-lang/blob/4c83209e9bba6ef741f9ebe375e2c32d550413ac/utilities/lfind.kn)
+
+The empty-file search took 321.56 ms for SlopLang and 358.29 ms for Blood at the median. The adjusted ratio interval was 0.850 to 0.943. SlopLang finished first in 48 of the 60 measured pairs. Both tools returned the same 16,400 paths from 395,600 entries.
+
+```sh
+lfind -j2 -P big -type f -size 0c '!' -path '*/.*'
+bfd -j 2 -t f -t e '' big
+```
+
+A directory cannot satisfy `-type f`. The walker still checks search access and cycles, but it can visit the directory without reading its size. A size test on a file still requires fresh metadata. The optimization also applies if the type test comes second. The general evaluator handles disjunctions and intermediate actions. See the [proof and assumptions](../proofs/Traversal.md#law-013). The [replay tests](../tests/frontier.py) compare both evaluators, including a case that needs directory sizes.
+
+**Which changes are included.** The [previous build](#deferred-directory-lookups) had one unresolved comparison, elapsed time on empty files. Only lfind changed among the five utility sources. The compiler also adopted [16 KiB copies for large disjoint buffers](../evaluation/micro/copy_tiles.md). All five SlopLang executables changed. The lfind binary grew from 46,876 to 47,064 bytes. The same commands, Blood releases, timer, reference outputs and inputs were used. The two studies ran at different times, so their differences cannot isolate the effect of either implementation change.
+
+**How to read the results.** The closest supported lead was elapsed time for visible paths. SlopLang measured 231.09 ms and Blood 252.34 ms. The adjusted interval was 0.866 to 0.986. The ratios divide SlopLang by Blood. Values below one favor SlopLang. Each tool’s median averages its middle two measurements. The intervals use paired geometric means, 10,000 bootstrap draws and a Bonferroni adjustment over this study’s 72 comparisons. The adjustment does not cover earlier experiments or the choice of optimizations.
+
+**Scope.** Two warmups and 60 measured rounds on two logical CPUs of a shared Linux x86-64 laptop. The observer recorded CPU pressure, an increase in the CPU throttle counter and I/O pressure. Both all-paths rows list the same names with different bfd flags. The memory measurement is the maximum for a single process. This study covers warm runs of these 24 commands. Cold storage, total worker memory, language-wide comparisons and independent acceptance remain open.
+
 ## Deferred directory lookups
+
+[All 24 commands](https://slop-lang.org/?compare=Blood&rows=lookup#compare) · [72 comparisons](blood-lookup.csv) · [2,976 launches](../bench/cli-lookup.json) · [Reproduce](../evaluation/cli/README.md#deferred-directory-lookups)
 
 The [new walker](https://github.com/ParkerrDev/slop-lang/tree/92c0e3c78f0e4e43af1f300660ea5093ba7451ab) ran against bfd on the same 395,600 entries as before. The full replay covered five SlopLang utilities and five released Blood tools. All 2,976 launches passed their output checks. **SlopLang had the lower median in all 72 comparisons. The simultaneous 95% intervals favored SlopLang in 71. Only elapsed time for finding empty files remained inconclusive.**
 
@@ -22,7 +61,7 @@ The [new walker](https://github.com/ParkerrDev/slop-lang/tree/92c0e3c78f0e4e43af
 
 ### Seven searches against bfd
 
-[Compare the directory commands](https://slop-lang.org/?compare=Blood&rows=walk#compare) · [Previous build](https://slop-lang.org/?compare=Blood&rows=previous#compare)
+[Compare all commands in this build](https://slop-lang.org/?compare=Blood&rows=lookup#compare) · [Previous build](https://slop-lang.org/?compare=Blood&rows=previous#compare)
 
 The adjusted elapsed intervals favored SlopLang on 6 of these seven searches. The previous SlopLang column comes from a separate run. Only the two current columns are paired. The ratio is SlopLang divided by Blood. Values below one favor SlopLang.
 

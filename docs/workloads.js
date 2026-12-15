@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["utilities", "walk", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -281,10 +281,11 @@ const workloadGroups = (() => {
       ["apparent", "Disk usage"], ["project", "Filter JSON"], ["sum", "Sum a column"]];
     const original = name === "Blood" && bloodRows.value === "original";
     const walk = name === "Blood" && bloodRows.value === "walk";
+    const lookup = name === "Blood" && bloodRows.value === "lookup";
     const previous = name === "Blood" && bloodRows.value === "previous";
     const utilities = name === "Blood" && ["summary", "utilities"].includes(bloodRows.value);
     const joint = name === "Blood" && bloodRows.value === "all";
-    const all = original || joint || previous || (utilities && bloodRows.value === "utilities");
+    const all = original || joint || lookup || previous || (utilities && bloodRows.value === "utilities");
     const followups = name === "Blood" && bloodRows.value === "followups";
     const search = name === "Blood" && bloodRows.value === "search";
     const space = name === "Blood" && bloodRows.value === "space";
@@ -294,6 +295,7 @@ const workloadGroups = (() => {
     const fields = name === "Blood" && bloodRows.value === "fields";
     const focus = name === "Blood" && bloodRows.value === "focus";
     const study = utilities || walk ? slopData.bloodUtilities :
+      lookup ? slopData.bloodLookup :
       previous ? slopData.bloodPrevious :
       codec ? slopData.bloodCodec :
       zstandard ? slopData.bloodZstandard :
@@ -302,7 +304,8 @@ const workloadGroups = (() => {
       lookaround ? slopData.bloodLookaround :
       backrefs ? slopData.bloodBackrefs : byteRuns ? slopData.bloodRuns : regex ? slopData.bloodRegex : scale ? slopData.bloodScale : space ? slopData.bloodSpace : awk ? slopData.bloodAwk : objects ? slopData.bloodObjects :
       queries ? slopData.bloodQueries : fields ? slopData.bloodFields : focus ? slopData.bloodTail : joint ? slopData.bloodJoint : null;
-    const bloodFile = utilities || walk ? "blood-lookup.csv" :
+    const bloodFile = utilities || walk ? "blood-typed.csv" :
+      lookup ? "blood-lookup.csv" :
       previous ? "blood-utilities.csv" :
       codec ? "blood-codec.csv" :
       zstandard ? "blood-zstandard.csv" :
@@ -533,7 +536,8 @@ const workloadGroups = (() => {
         if (rows.some(([key]) => uncertain.includes(key))) notes.push("† The paired result is inconclusive.");
         if (walk) notes.push("lfind and bfd searched the same 395,600 entries over 60 rounds. " +
           "Both all-path commands return the same names. The CSV includes all 72 comparisons used for the adjustment.");
-        else if (previous || utilities) notes.push((previous ? "Previous build. " : "") +
+        else if (previous || lookup || utilities) notes.push("Build " +
+          (previous ? "f68054e" : lookup ? "92c0e3c" : slopData.bloodRevision) + ". " +
           "Five SlopLang utilities ran 24 commands over 60 rounds on two logical CPUs. " +
           "Both sides decoded Zstandard internally and printed the same disk summary. " +
           "Two commands list the same paths. The shared Linux laptop recorded CPU pressure and throttling.");

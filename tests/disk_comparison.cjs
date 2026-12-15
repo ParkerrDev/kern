@@ -77,16 +77,19 @@ for (const metric of ["wall", "cpu", "rss", "sumrss", "pss"]) {
   assert.equal(get("pair-pss").disabled, false);
 }
 const previous = JSON.parse(fs.readFileSync("bench/cli-utilities.json")).medians;
-const latest = JSON.parse(fs.readFileSync("bench/cli-lookup.json")).medians;
+const lookup = JSON.parse(fs.readFileSync("bench/cli-lookup.json")).medians;
+const typed = JSON.parse(fs.readFileSync("bench/cli-typed.json"));
+const latest = typed.medians;
 const allKeys = ["literal", "matching", "lines", "alternatives", "files", "compressed", "default",
   "unrestricted", "paths", "jpg", "links", "suffix", "empty", "apparent", "name", "sorted", "project",
   "compact", "entries", "sum", "first", "count", "regex", "status404"];
-for (const group of ["previous", "walk", "utilities", "summary"]) {
-  const utilities = group === "previous" ? previous : latest;
+for (const group of ["previous", "lookup", "walk", "utilities", "summary"]) {
+  const utilities = group === "previous" ? previous : group === "lookup" ? lookup : latest;
   get("blood-rows").value = group;
   get("blood-rows").handlers.change();
   const keys = group === "walk" ? allKeys.slice(6, 13) : group === "summary" ? ["literal", "empty", "apparent", "project", "sum"] : allKeys;
-  assert.equal(get("blood-csv").href, group === "previous" ? "blood-utilities.csv" : "blood-lookup.csv");
+  assert.equal(get("blood-csv").href, group === "previous" ? "blood-utilities.csv" :
+    group === "lookup" ? "blood-lookup.csv" : "blood-typed.csv");
   assert.equal(location.searchParams.get("rows"), group === "summary" ? null : group);
   for (const metric of ["wall", "cpu", "rss"]) {
     control.value = metric;
@@ -94,7 +97,9 @@ for (const group of ["previous", "walk", "utilities", "summary"]) {
     assert.equal(rows.length, keys.length);
     assert.match(get("pair-note").textContent, /60 rounds/);
     if (group === "walk") assert.match(get("pair-note").textContent, /of 7 commands.*395,600.*72 comparisons/);
-    if (group === "previous") assert.match(get("pair-note").textContent, /Previous build/);
+    if (group === "previous") assert.match(get("pair-note").textContent, /Build f68054e/);
+    if (group === "lookup") assert.match(get("pair-note").textContent, /Build 92c0e3c/);
+    if (group === "utilities") assert.ok(get("pair-note").textContent.includes("Build " + typed.revision.slice(0, 7)));
     assert.doesNotMatch(get("pair-note").textContent, /external zstd|fixed text/);
     const digits = metric === "rss" ? 0 : 2;
     for (const [i, key] of keys.entries()) {
