@@ -562,6 +562,19 @@ theorem ancestor_spec (k : Key) (xs : List Key) : ancestor k xs = true ↔ k ∈
     · rw [ancestor, ite_eq_right (fun h => same (eq.mp h)), ih]
       simp [same]
 
+/-- A type restriction that excludes every directory allows the
+    remaining pure tests to omit directory metadata, in either order.
+    The traversal and its fault reporting use the same trace. -/
+theorem skip_directory_measure (g : Graph) (p : Policy) (roots : List Edge)
+    (select test : Query) (exclude : ∀ s k, select s (.directory k) = false) :
+    output g p (fun s kind => test s kind && select s kind) roots =
+      output g p (fun s kind => match kind with
+        | .directory _ => false
+        | _ => select s kind && test s kind) roots := by
+  apply congrArg (fun q => output g p q roots)
+  funext s kind
+  cases kind <;> simp [exclude, Bool.and_comm]
+
 theorem ancestor_reverse (k : Key) (xs : List Key) :
     ancestor k xs.reverse = true ↔ k ∈ xs := by rw [ancestor_spec, List.mem_reverse]
 
@@ -793,6 +806,7 @@ end Examples
 #print axioms law013_multiplicity
 #print axioms law014_root
 #print axioms ancestor_spec
+#print axioms skip_directory_measure
 #print axioms ancestor_reverse
 #print axioms deferred_ok
 #print axioms deferred_distinct

@@ -209,6 +209,11 @@ def exercise(work, arch, images):
         (["-path","*/sub/.*"], [p for p in records if b"/sub/." in p]),
         (["-mindepth","2","-maxdepth","2"], [p for p in records if p.count(b"/")==2]),
         (["-type","l","-size","+0"], [p for p in records if p.endswith(b"/link")]),
+        (["-size","-3c","-type","f"], [p for p in records if regular(p) and info(p).st_size<3]),
+        (["-size","+0c","-type","d"], [p for p in records if (work/os.fsdecode(p)).is_dir()
+                                            and not (work/os.fsdecode(p)).is_symlink() and info(p).st_size>0]),
+        (["(","-size","0c","-o","-type","l",")"], [p for p in records if info(p).st_size==0
+                                                 or (work/os.fsdecode(p)).is_symlink()]),
         (["-type","f","-size","-3c"], [p for p in records if regular(p) and info(p).st_size<3]),
         (["-type","f","-size","0c","!","-path","*/.*"],
          [p for p in records if regular(p) and info(p).st_size==0 and b"/." not in p]),

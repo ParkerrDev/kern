@@ -799,7 +799,10 @@ task(1) {
   # entry can instead describe a covered mount point.
   proc prepare(n,depth) {
     ahead=0;
-    if share==0 || needs_size!=0 || depth==0 || depth>=retain ||
+    # A conjunction that requires a different type cannot emit a
+    # directory. Its children still need the original size checks.
+    let measure=needs_size!=0 && (direct==0 || select_type==0 || select_type==16384);
+    if share==0 || measure || depth==0 || depth>=retain ||
        handles[depth-1]==0 || legacy!=0 { return checked(acquire(n,depth),n); }
     try let fd=searchdir(handles[depth-1]-1,path,component,n-component) else {
       if errno()==38 { legacy=1; }
@@ -984,9 +987,9 @@ task(1) {
     # every chunk before the next visit. Only the root can end in a slash
     # and the root always queues its children for ordinary traversal.
     if direct!=0 && prefix>=0 { parent_match=contains(prefix,0,n); }
-    if depth>=minimum {
+    if depth>=minimum && (direct==0 || select_type==0 || select_type==kind) {
       if direct!=0 && size_op==0 && basename<0 {
-        if (select_type==0 || select_type==kind) && (prefix<0 || parent_match!=negate_prefix) {
+        if prefix<0 || parent_match!=negate_prefix {
           output(n,delimiter);
         }
       } else { evaluate(n,end,kind); }

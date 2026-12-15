@@ -31170,7 +31170,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "d085e241f492f03bba985883b2f96cdbaf047c41a9d2578c1fa4961bf00f4d81"
+      "sha256": "c7461259ff3a330ab15a1dac284c72483d88b1a318c51072be843218ec22d88a"
     },
     "network": {
       "label": "Transfer client limits",
@@ -35365,7 +35365,7 @@
     "frontierTests": {
       "label": "Subtree scheduling tests",
       "path": "tests/frontier.py",
-      "sha256": "b70c81908e9cdf5d7e375637466909755bf3b1ed5a10a56da5982bce63ffb4fb"
+      "sha256": "e36a1e71f47ad69a8780bd17696dcc290d83f911f99cab9afd883d6aef4ae4bd"
     },
     "frontierPairs": {
       "label": "Paired directory walks on six trees",
@@ -35380,7 +35380,7 @@
     "frontierSource": {
       "label": "Directory walker",
       "path": "utilities/lfind.kn",
-      "sha256": "2c579ebe87aab36e826a75b7506cbb1efbd2cb28e41f9ba6b71c36714d5de3d7"
+      "sha256": "bd974b986eec9344208e3cdaba6c2bc8eadac0828c1bff2d4c52301646915856"
     },
     "scanBlood": {
       "label": "Search and traversal after argument scanning",
@@ -36400,12 +36400,12 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "6c996f3a72170727b049535b23fe67789bbfac3238369e0363dd276512e1a069"
+      "sha256": "dbb7f05e351caf1ca14e683ae23784fee78c221df7eea0c1401edaf2a0553d9a"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
       "path": "tests/traversal_proofs.py",
-      "sha256": "70f031fb47dd85120342e468501e901b221c12e1ba86d3bc34dabf824159b31e"
+      "sha256": "4c803c40f9c28016236bb3e855b213742e9ee31b52ed7a47d5d6b668757f9165"
     },
     "patternModel": {
       "label": "Exhaustive dispatch proof",
@@ -36485,12 +36485,12 @@
     "Traversal": {
       "label": "Traversal and symlinks",
       "path": "proofs/Traversal.md",
-      "sha256": "160d249ae7c5401b501f8c2f4a533f3e5c8cf0ecacce48268df86bc13181aa7f"
+      "sha256": "436f31016c44d7b610c50e634a7ffb71edc39161cbee808d3e84ed7b4d2c39b7"
     },
     "TraversalLean": {
       "label": "Lean source",
       "path": "proofs/Traversal.lean",
-      "sha256": "515ea3c9258851988620b8793cf029e5100bf3e02a27c22cb7f86175aedd4e6c"
+      "sha256": "77b7d32794d54915fdf9defa18400bd33863d5cb0612d143d051c79ce0e5c743"
     },
     "Framing": {
       "label": "HTTP framing and credential routing",
