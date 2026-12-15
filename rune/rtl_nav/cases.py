@@ -36,11 +36,12 @@ SEQUENCES = (
 
 def stops(text):
     # The synthetic alphabet contains only single bases, hard separators, these
-    # Arabic marks and trailing join controls. No host segmentation.
+    # Latin and Arabic marks and trailing join controls. No host segmentation.
     off = 0
     prev = ""
     for c in text:
-        if not ((prev == "\r" and c == "\n") or '\u064b' <= c <= '\u0652' or c in '\u200c\u200d'):
+        if not ((prev == "\r" and c == "\n") or
+                '\u0300' <= c <= '\u036f' or '\u064b' <= c <= '\u0652' or c in '\u200c\u200d'):
             yield off
         prev = c
         off += len(c.encode())

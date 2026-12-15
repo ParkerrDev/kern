@@ -44,6 +44,30 @@ field to byte zero, keeps its metrics and checks both selection orders.
 In particular a line separator between Arabic letters can highlight
 the left edge even when the paragraph flows from left to right.
 
+## Latin accents
+
+Add 8 to the wrap flags in `nv_prepare` or the stream to opt into
+[accented Latin clusters](../rtl_wrap/README.md#latin-accents).
+For `ب e\u0301\r\nx\u0301` with flags 13, size 16 and width 70,
+valid byte positions are 0, 2, 3, 6, 8 and 11. Keep both CRLF bytes
+and the original combining sequences. The following caret and
+selection calls work without a normalized copy or a byte map.
+
+Run `python3 -B -m rune.rtl_nav.test_accents` with the same fonts
+and environment as the hard break check. Supply the same two
+`--rust17` and `--rust18` probe pairs for direct comparison. Add
+`--pairs` to check 11960 additional layouts per supplied profile.
+
+The default replay checks 872 isolated and mixed layouts, then
+340 fields with 713 rows, 4928 carets, 37464 pointer hits, 18776
+directed selections and 184140 keys per profile on both targets.
+It compares complete glyph records and byte ranges as well as
+all post-key rectangles and strict neighbors. The two editors keep
+separate digests. Five changes must fail the [strict laws](../rtl_wrap/rules.laws.kn)
+and two task mutations must change the glyph records. Thirteen
+fallback cases and 24 refusals cover stale state and invalid positions
+within UTF-8 scalars, combining sequences and CRLF.
+
 ## Two positions at a wrap
 
 With `سَلام AV.txt` at 17 px and width 72, byte 11 is both the end

@@ -42,8 +42,17 @@
       rt_mask[i] = rt_after(0,c);
       return 0;
     }
+    if multiline == 2 {
+      if rt_latin(c) == 1 && pos == end { return 0; }
+      if rt_ascii_letter(c) == 1 && pos < end {
+        let accent = gb_scalar(pos);
+        if accent < 768 || accent > 879 || pos+gb_size(accent) != end { return 3; }
+        rt_mark[i] = accent;
+        return 0;
+      }
+    }
     if pos != end { return 3; }
-    if rt_mixed(c,multiline) == 1 || mirror != 0 || c == 32 || (c >= 48 && c <= 57) || (c >= 1632 && c <= 1641) {
+    if rt_mixed(c,bd_min(multiline,1)) == 1 || mirror != 0 || c == 32 || (c >= 48 && c <= 57) || (c >= 1632 && c <= 1641) {
       return 0;
     }
     return 1;
@@ -163,11 +172,14 @@
 
   proc rt_resolve(size,mode,version,hard) {
     bd_analyze(size,mode,version);
+    var breaks = hard;
+    var repertoire = bd_min(hard,1);
+    if hard == 3 || hard == 4 { breaks = hard-2; repertoire = 2; }
     let n = bd_size[0].atoms;
     var i = 0;
     while i < n {
       rt_script[i] = 0;
-      if rt_hard(gb_scalar(bd_atoms[i].start),hard) == 1 {
+      if rt_hard(gb_scalar(bd_atoms[i].start),breaks) == 1 {
         # Use the same internal marker for every break. Preserve
         # both input bytes of CRLF in the original atom range.
         rt_letter[i] = 10;
@@ -175,7 +187,7 @@
         rt_mask[i] = 0;
         rt_mark[i] = 0;
       } else {
-        let status = rt_prepare(i,bd_min(hard,1));
+        let status = rt_prepare(i,repertoire);
         if status != 0 { return status; }
       }
       i = i+1;

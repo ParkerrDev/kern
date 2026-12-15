@@ -37,6 +37,37 @@ in an opposite-direction run. Only spaces at the paragraph base level
 can hang past the end. Keep the whole string together for measurement,
 including separators and decimal digits.
 
+## Latin accents
+
+Use flags 8 or 9 for normal or emergency wrapping with accents. Use
+12 or 13 to also accept all hard breaks and empty fields. Keep the
+same flags for [keyboard movement](../rtl_nav/README.md#latin-accents),
+hit testing and paint. Existing flag values retain their results.
+
+The reviewed Inter face supplies 189 letters in U+00C0 through U+017F.
+Multiplication and division fall outside this letter set. U+0149 has
+no glyph in either face. The other 16 precomposed letters formed by
+adding a grave or acute to ASCII are accepted too.
+
+The [composition table](layout.kn) maps 177 canonical pairs from
+[the font library](../font/compositions.py). Its [generator](accents.py)
+selects ASCII bases whose result lies in that letter set or whose
+mark is grave or acute. The lookup changes the glyph before kerning.
+It leaves the original UTF-8 byte range in the cluster. For example,
+`é` and `e` followed by U+0301 give Inter glyph 618 at the same
+advance. The first occupies two bytes and the second three.
+
+A grave or acute that does not compose uses the Latin mark anchors
+in the font. The lowercase j takes its dotless form first. Draw the
+base, advance the pen, then draw the zero-advance mark at its offset.
+For `x` followed by U+0301 at 16 px the base advances 8.734375 px
+and the mark is offset by -6.296875 px. Both glyphs share a stop.
+The next cluster uses its measured pen as usual.
+
+This covers one mark on an ASCII letter. Stacked marks, accents
+on already accented letters and other uncomposed marks still need
+fallback. The original Arabic joining rules and font limits apply.
+
 ## Embed
 
 Use the includes in [wrap.kn](wrap.kn) once. Keep the shared scratch
@@ -53,7 +84,8 @@ instructions](../rtl/README.md). Validate their hashes in the host.
    Use 0 for ordinary breaks or 1 to allow emergency grapheme breaks.
    Add 4 to accept empty text, CR, CRLF, U+2028 and U+2029 as well
    as LF. CRLF occupies one cluster with no interior caret stop.
-   An overwide first cluster still occupies a row.
+   Add 8 for [Latin accents](#latin-accents). An overwide first
+   cluster still occupies a row.
 2. Check the return value. Zero makes `rw_reply[0]` and the geometry
    valid until the next preparation or reuse of scratch storage. Reflow
    on any change to these inputs or the fonts. On fallback discard the
@@ -134,7 +166,7 @@ Coverage includes the [Arabic repertoire](../rtl/README.md), printable
 ASCII, Arabic-Indic digits, U+060C, U+061B, U+061F, U+066A through
 U+066C, selected mirrored symbols and LF. An Arabic letter may have
 one supported mark and an optional joining control. Unsupported fields
-include accented Latin, Hebrew, isolates, tabs and stacked marks.
+include Hebrew, isolates, tabs and stacked marks. Latin accents require flag 8.
 CRLF requires flag 4. Use the [hard break replay](../rtl_nav/README.md#hard-paragraph-breaks)
 to check empty paragraphs and all five separator forms.
 Both reviewed fonts lack Hebrew letters. The probe checks all 27

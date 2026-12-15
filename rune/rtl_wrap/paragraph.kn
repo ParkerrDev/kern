@@ -28,7 +28,7 @@
         rt_clusters[i].width = 0;
         rt_clusters[i].count = 0;
       } else {
-        let placed = rt_place(i,i,pixels);
+        let placed = rw_place(i,pixels);
         if placed != 0 { return placed; }
       }
       bh_atoms[i].stop = rt_clusters[i].stop;
@@ -78,7 +78,7 @@
   }
 
   proc rw_prepare(size,mode,version,pixels,width,anywhere) {
-    let policy = rw_policy(anywhere);
+    let policy = rw_options(anywhere);
     if size < 0 || size > 4096 || pixels < 1 || pixels > 128 || width < 1 || width > 65535 ||
        policy < 0 { fail("invalid wrap request"); }
     rw_reply[0].lines = 0;
@@ -86,7 +86,7 @@
     rw_reply[0].glyphs = 0;
     if mode < 0 || mode > 2 { fail("invalid bidi mode"); }
     if version != 17 && version != 18 { fail("invalid grapheme profile"); }
-    if size == 0 && policy == 1 {
+    if size == 0 && policy%2 == 1 {
       rw_reply[0].status = 5;
       return 5;
     }

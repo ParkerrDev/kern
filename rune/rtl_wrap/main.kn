@@ -6,4 +6,7 @@ fn main(op,i,r,u,f,k,a) =
   if op==4 { rt_mixed(i,r) } else {
   if op==5 { rw_script(i,r) } else {
   if op==6 { rt_backward(i,r) } else {
-  if op==7 { rt_hard(i,r) } else { rw_policy(i) } } } } } } } }
+  if op==7 { rt_hard(i,r) } else {
+  if op==8 { rw_policy(i) } else {
+  if op==9 { rw_options(i) } else {
+  if op==10 { rt_latin(i) } else { rt_ascii_letter(i) } } } } } } } } } } }

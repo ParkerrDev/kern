@@ -27,3 +27,11 @@ fn rt_backward(script,level) =
 fn rt_hard(c,policy) =
   int((policy==1 && c==10) ||
       (policy==2 && (c==10 || c==13 || c==8232 || c==8233)))
+
+# Latin-1 letters and Latin Extended-A. Exclude multiplication and division.
+# Also allow the remaining precomposed ASCII + grave or acute pairs.
+fn rt_latin(c) =
+  int((192<=c<=383 && c!=215 && c!=247) || 500<=c<=501 || 504<=c<=505 ||
+      7728<=c<=7729 || 7742<=c<=7743 || 7764<=c<=7765 ||
+      7808<=c<=7811 || 7922<=c<=7923)
+fn rt_ascii_letter(c) = int(65<=c<=90 || 97<=c<=122)
