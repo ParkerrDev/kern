@@ -51,6 +51,7 @@ import block_report
 import reduce_report
 import exit_report
 import filter_report
+import pair_report
 from count_pair import PREVIOUS, previous_driver
 from count_control import CASES as SWAPS, SLOTS
 from files import LABELS, hashes as file_hashes
@@ -920,6 +921,7 @@ def render(rebuilt):
     reduce_report.published()
     exit_report.published()
     filter_report.published()
+    pair_report.published()
     frame_buffer_report.published()
     kernels = read("samples.json")
     frames = read("frames.json")
@@ -1028,4 +1030,5 @@ if __name__ == "__main__":
           "1008 inline block probe rounds, 4576 compiled inline block rounds and 8 warmup processes, "
           "1008 reduction probe rounds, 4576 compiled reduction rounds and 8 reduction warmup processes, "
           "1792 vector exit probe rounds, 6240 compiled vector exit rounds, 780 WebKit review rounds and 8 vector exit warmup processes, "
-          "1280 named integer rounds with 10 implementations and controls")
+          "1280 named integer rounds with 10 implementations and controls, "
+          "144 median and mask probe rounds, 1280 filter comparison rounds and 192 expanded median rounds")

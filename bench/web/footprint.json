@@ -66,8 +66,8 @@
     }
   },
   "current": {
-    "bytes": 320059,
-    "sha256": "4a81bc08437b3e0aafcd7de359f97ed56ad67d34e292354fc91a206f0aa40001",
+    "bytes": 320096,
+    "sha256": "5ae9cecd9268634265654b2298afe9467cbf0f6ca6eb9c810e58f24bea8cd3cc",
     "modules": {
       "colors-batch.wasm": {
         "bytes": 586,
@@ -100,9 +100,9 @@
         "sha256": "41ceb92ec0a9ca185cd0f2eb3553cb079ad1cd8b9fdb712d931f8753c287cd46"
       },
       "filters-batch-simd.wasm": {
-        "bytes": 2654,
-        "gzip": 970,
-        "sha256": "37019d230af23f469fab9b0d14dcd5a57c6ab03e1fa1408ade92f356d35a95cc"
+        "bytes": 2692,
+        "gzip": 1008,
+        "sha256": "2b3a63fa3a46d0593518853f837e416a5a7288212ad004e0c7ee44b9c2cd5ac7"
       },
       "filters-batch.wasm": {
         "bytes": 1347,

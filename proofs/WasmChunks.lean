@@ -363,6 +363,18 @@ theorem packedByte (arity field lane byte : Nat) (arg : field < arity)
     subst arity
     omega
 
+/- Three consecutive v128 loads contain two triples in row order.
+   Each shuffle picks one eight-byte half from each of two loads. -/
+theorem pairShuffle (field lane byte : Nat)
+    (column : field < 3) (row : lane < 2) (inside : byte < 8) :
+    let lo := if field = 2 then 16 else 0
+    let hi := if field = 0 then 16 else 32
+    let index := if field = 1 then 8 + 8 * lane + byte else 24 * lane + byte
+    let source := if index < 16 then lo + index else hi + (index - 16)
+    source = 8 * (3 * lane + field) + byte ∧ source < 48 := by
+  dsimp
+  split <;> split <;> split <;> omega
+
 /- A four-pixel store stays within the checked frame. Every active
    lane and the row number fit the nonnegative range used by wr_node. -/
 theorem pixelGroup (pages width height x y : Nat)

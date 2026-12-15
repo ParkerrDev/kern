@@ -31,7 +31,7 @@ python3 bench/web/filter_report.py
 python3 bench/web/report.py
 ```
 
-For a fresh build use the versions in the [manifest](history/named-simd/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md). Set `TMPDIR` to a directory on disk. Run from the repository root. The build leaves the Wasm, WAT, compiler assembly where available and optimized V8 disassembly in the output folder. C, C++ and Rust use optimization level 3, Zig uses ReleaseFast and AssemblyScript uses its optimizer. All five peers enable SIMD.
+For a fresh build use a checkout of [c8d9b23](https://github.com/ParkerrDev/slop-lang/tree/c8d9b23). Later releases changed the SIMD binary. Use the versions in the [manifest](history/named-simd/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md). Set `TMPDIR` to a directory on disk. Run from the repository root. The build leaves the Wasm, WAT, compiler assembly where available and optimized V8 disassembly in the output folder. C, C++ and Rust use optimization level 3, Zig uses ReleaseFast and AssemblyScript uses its optimizer. All five peers enable SIMD.
 
 ```sh
 out=build/web-bench/named-simd

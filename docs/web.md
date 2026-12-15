@@ -262,6 +262,8 @@ The [example](web/filters.kn) has no `main`. With `--batch --simd`, at least one
 
 The compiler groups four `:i32` rows or two i64 rows. It reads each group before writing the result vector. The [bounds proof](../proofs/WasmChunks.lean) covers cursor advance and in-place writes. Incomplete groups use scalar calls. The i32 path requires a straight-line expression of at most 256 nodes with a proven signed 32-bit result. It checks the ranges of comparisons and shifts and preserves the low bits of intermediate values. An uncertain conversion keeps the checked scalar loop, including the trap and the completed prefix on overflow.
 
+For a signed 64-bit median of three arguments, the SIMD loop makes three pairwise comparisons and selects one input. The same optimization applies to `fn main(a,b,c) = median(a,b,c)` and the explicit min/max expression in `filters.kn`. It handles repeated values and both signed limits. See the [four-engine comparison](../bench/web/median-pairs.md) for the tradeoffs.
+
 ### Unroll a task loop
 
 For a large batch of single-argument calls, try `--opt` and compare it with the default on your target engine.

@@ -20,6 +20,11 @@ w_vector_locals:
 w_vector_loop:
     wb 0x02,0x40,0x03,0x40
     wb 0x20,0,0x41,2,0x49,0x0d,1  # exit at zero or one row
+    call wm_plan
+    jnc .Lpair_generic
+    call wm_emit
+    jmp .Lpair_store
+.Lpair_generic:
     xor ebx,ebx
 1:  wb 0x20,1
     cmp rbp,1
@@ -43,6 +48,7 @@ w_vector_loop:
     wb 0x20,2
     call w_vector_body
     jnc w_simd_usage
+.Lpair_store:
     wb 0xfd,0x0b,3,0              # v128.store
     wb 0x20,1,0x41
     mov rax,rbp
@@ -1728,4 +1734,137 @@ wn_load:
     imul eax,ebp,WG_SIZE
     cmp ebx,eax
     jb 1b
+    ret
+
+# A signed three-input median is either
+#   max(min(a,b),min(max(a,b),c))
+# or its min/max dual, with operands in either order. Match the
+# decoded expression, including the exact values tested by each select.
+# No name, argument order or compiler scratch slot is significant.
+wm_plan:
+    cmp rbp,3
+    jne wm_no
+    save
+    push rdi
+    mov rax,r15
+    shl rax,4
+    lea rbp,[w_meta+rax]
+    cmp dword ptr [rbp+12],1       # need one scratch vector for a < b
+    jb .Lwm_skip
+    mov r12,[rbp]
+    mov r13,[rbp+16]
+    dec r13
+    call wg_parse
+    jnc .Lwm_skip
+    cmp r14,offset wg_nodes+11*WG_SIZE  # three arguments and four compare/select pairs
+    jne .Lwm_skip
+    call wm_extreme
+    jnc .Lwm_skip
+    mov r12b,al
+    mov r13,r9
+    mov rdx,r8
+    call wm_branch
+    jnc .Lwm_skip
+    mov r14d,eax
+    mov rdx,r13
+    call wm_branch
+    jnc .Lwm_skip
+    xor eax,r14d                   # same pair, exactly one nested branch
+    cmp eax,8
+    jne .Lwm_skip
+    stc
+    jmp .Lwm_done
+.Lwm_skip:
+    clc
+.Lwm_done:
+    pop rdi
+    done
+
+# An opposite extremum of two arguments returns their bit mask.
+# If it instead combines the third argument with a nested extremum
+# of the same kind as the root, also set bit 3.
+wm_branch:
+    call wm_extreme
+    jnc wm_no
+    cmp al,r12b
+    je wm_no
+    cmp byte ptr [r8+WG_OP],0
+    je 1f
+    xchg r8,r9
+    cmp byte ptr [r8+WG_OP],0
+    jne wm_no
+1:  cmp byte ptr [r9+WG_OP],0
+    je wm_mask
+    mov r10d,[r8+WG_LOCAL]
+    mov rdx,r9
+    call wm_extreme
+    jnc wm_no
+    cmp al,r12b
+    jne wm_no
+    call wm_mask
+    jnc wm_no
+    bt eax,r10d
+    jc wm_no
+    or eax,8
+    stc
+    ret
+wm_mask:
+    cmp byte ptr [r8+WG_OP],0
+    jne wm_no
+    cmp byte ptr [r9+WG_OP],0
+    jne wm_no
+    xor eax,eax
+    mov ecx,[r8+WG_LOCAL]
+    bts eax,ecx
+    mov ecx,[r9+WG_LOCAL]
+    bts eax,ecx
+    jc wm_no
+    stc
+    ret
+
+# Only a signed comparison of the select arms in that order qualifies.
+# Strict and inclusive tests yield identical results on equal words.
+wm_extreme:
+    cmp byte ptr [rdx+WG_OP],0x1b
+    jne wm_no
+    mov r8,[rdx+WG_LEFT]
+    mov r9,[rdx+WG_RIGHT]
+    mov rcx,[rdx+WG_TEST]
+    cmp [rcx+WG_LEFT],r8
+    jne wm_no
+    cmp [rcx+WG_RIGHT],r9
+    jne wm_no
+    mov al,[rcx+WG_OP]
+    cmp al,0x57
+    jb 1f
+    sub al,4
+1:  cmp al,0x53
+    je 2f
+    cmp al,0x55
+    jne wm_no
+2:  stc
+    ret
+wm_no:
+    clc
+    ret
+
+# Read [a0,b0] [c0,a1] [b1,c1] before compacting the two results.
+# Each comparison yields an all-ones or all-zero mask per lane.
+# Take a when (a<b) differs from (a<c). Otherwise take c when
+# (a<b) differs from (b<c), and b in the remaining cases.
+wm_emit:
+    wb 0x20,1,0xfd,0,3,0,0x21,3
+    wb 0x20,1,0xfd,0,3,16,0x21,4
+    wb 0x20,1,0xfd,0,3,32,0x21,5
+    wb 0x20,3,0x20,4,0xfd,0x0d
+    wb 0,1,2,3,4,5,6,7,24,25,26,27,28,29,30,31
+    wb 0x20,3,0x20,5,0xfd,0x0d
+    wb 8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23
+    wb 0x20,4,0x20,5,0xfd,0x0d
+    wb 0,1,2,3,4,5,6,7,24,25,26,27,28,29,30,31
+    wb 0x21,5,0x21,4,0x21,3
+    wb 0x20,2,0x20,3,0x20,5,0x20,4
+    wb 0x20,3,0x20,4,0xfd,0xd8,1,0x22,6
+    wb 0x20,4,0x20,5,0xfd,0xd8,1,0xfd,0x51,0xfd,0x52
+    wb 0x20,6,0x20,3,0x20,5,0xfd,0xd8,1,0xfd,0x51,0xfd,0x52
     ret

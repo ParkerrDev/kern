@@ -1307,6 +1307,53 @@ async function floatingExports() {
   console.log('Floating-point exports, all scalar signatures, canonical NaNs and fault isolation passed')
 }
 
+// Both forms of a median, all operand orders and all six choices of
+// a,b,c. A similar tree with one wrong leaf or operator must stay intact.
+function pairMedians() {
+  const variants = ['median(a,b,c)']
+  for (const [x,y,z] of ['abc','acb','bac','bca','cab','cba']) {
+    for (const [lo,hi] of [['min','max'],['max','min']]) {
+      for (let mask=0;mask<16;mask++) {
+        const op = (name,a,b,bit)=>name+'('+(mask&bit?[b,a]:[a,b]).join(',')+')'
+        variants.push(op(hi,op(lo,x,y,1),op(lo,op(hi,x,y,2),z,4),8))
+      }
+    }
+  }
+  const valid = variants.length
+  variants.push('max(min(a,b),min(max(a,c),b))','bxor(max(min(a,b),min(max(a,b),a)),bit(c,0))',
+    'max(min(a,b),min(min(a,b),c))','max(min(a,b),max(max(a,b),c))',
+    'min(min(a,b),min(max(a,b),c))','max(min(a,b),min(max(a,a),c))',
+    'max(min(a,a),min(max(b,b),c))','max(min(a,5),min(max(a,b),c))',
+    'max(min(a,b),min(max(a,b),bnot(c)))','max(min(a,b),min(max(a,b),c))/2')
+  const names = variants.map((_,i)=>'tri'+i)
+  const file = program(variants.map((expr,i)=>'fn '+names[i]+'(a,b,c) = '+expr).join('\n'))
+  const flags = ['--batch','--no-solver',...exportsFor(...names)]
+  const plain = new WebAssembly.Instance(new WebAssembly.Module(compile(file,flags))).exports
+  const fast = new WebAssembly.Instance(new WebAssembly.Module(compile(file,[...flags,'--simd']))).exports
+  const wat = process.env.KERN_WABT ? run('wasm2wat',[dir+'/test.wasm']) : ''
+  const bodies = wat.split('\n  (func (;')
+  const set = [lo,lo+1n,-1n,0n,1n,hi-1n,hi]
+  const rows = set.flatMap(x=>set.flatMap(y=>set.map(z=>[x,y,z])))
+  const expected = rows.map(row=>[...row].sort((x,y)=>x<y?-1:x>y?1:0)[1])
+  fast.memory.grow(1)
+  const data = new BigInt64Array(fast.memory.buffer,0,rows.length*3+1)
+  const original = BigInt64Array.from([...rows.flat(),-77n])
+  for (const [i,name] of names.entries()) {
+    if (wat) {
+      const idx = Number(wat.match(new RegExp('export "map[.]'+name+'" [(]func (\\d+)'))[1])
+      const body = bodies[idx+1].split('\n  (memory')[0]
+      assert.equal((body.match(/i8x16[.]shuffle/g)??[]).length,i<valid?3:0,variants[i])
+    }
+    const correct = rows.map(row=>plain[name](...row))
+    if (i<valid) assert.deepEqual(correct,expected)
+    data.set(original)
+    fast['map.'+name](rows.length)
+    assert.deepEqual([...data.subarray(0,rows.length)],correct,variants[i])
+    assert.deepEqual(data.subarray(rows.length),original.subarray(rows.length))
+  }
+  console.log(variants.length*rows.length,'paired median and near-miss rows checked')
+}
+
 function integerMaps() {
   const fields = Array.from({length:32},(_,i)=>'x'+i)
   const file = program(readFileSync('docs/web/filters.kn','utf8') + [
@@ -1390,6 +1437,7 @@ function integerMaps() {
 }
 
 async function libraries() {
+  pairMedians()
   integerMaps()
   await numberExports()
   await floatingExports()

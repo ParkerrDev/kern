@@ -353,4 +353,37 @@ theorem bitwiseWords (a b : BitVec 32) :
     ((a ^^^ b).signExtend 64 = a.signExtend 64 ^^^ b.signExtend 64) := by
   bv_decide
 
+namespace Median
+
+/- Each i64x2 comparison supplies one all-ones or all-zero lane.
+   XOR of two such lanes is a selector for unequal comparisons. -/
+def mask (b : Bool) : BitVec 64 := if b then -1 else 0
+
+theorem selectXor (p q : Bool) (x y : BitVec 64) :
+    let m := mask p ^^^ mask q
+    (x &&& m) ||| (y &&& ~~~m) = if p != q then x else y := by
+  cases p <;> cases q <;> simp [mask] <;> bv_decide
+
+def rank (a b c : Int) : Int :=
+  if decide (a < b) != decide (a < c) then a
+  else if decide (a < b) != decide (b < c) then c else b
+
+def middle (a b c : Int) := max (min a b) (min (max a b) c)
+
+theorem ranked (a b c : Int) : rank a b c = middle a b c := by
+  by_cases ab : a < b <;> by_cases ac : a < c <;> by_cases bc : b < c <;>
+    simp [rank, ab, ac, bc, middle] <;> omega
+
+/- The matcher accepts either order at each node and the dual network.
+   The three choices of the repeated pair give the same signed word. -/
+theorem networks (a b c : Int) :
+    rank a b c = min (max a b) (max (min a b) c) ∧
+    rank a b c = middle a c b ∧ rank a b c = middle b c a ∧
+    rank a b c = middle b a c := by
+  rw [ranked]
+  unfold middle
+  omega
+
+end Median
+
 end WasmSigned

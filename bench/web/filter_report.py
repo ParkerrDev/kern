@@ -8,7 +8,6 @@ from statistics import median
 
 import filter_build as fb
 import filter_runs as runs
-from footprint import verify as sdk
 from scan_report import table
 
 ROOT = fb.SRC / "history/named-simd"
@@ -25,7 +24,13 @@ def check_build(build, code):
         raise ValueError("Duplicate binaries differ")
     if len({v["sha256"] for v in modules.values()}) != len(modules)-2:
         raise ValueError("Unexpected identical filter binaries")
-    _, current = sdk()
+    # Preserve the exact measured SDK when a later compiler changes
+    # the named median. The new distribution has its own replay.
+    prior = ROOT.parent/"c8d9b23"
+    sdk = json.loads((prior/"footprint.json").read_text())["current"]
+    if sdk["sha256"] != "4a81bc08437b3e0aafcd7de359f97ed56ad67d34e292354fc91a206f0aa40001":
+        raise ValueError("Changed c8d9b23 SDK")
+    current = sdk["modules"]
     for name, suffix in (("Prior",""), ("Slop","-simd")):
         file = current["filters-batch"+suffix+".wasm"]
         if any(modules[name][k] != file[k] for k in ("sha256","bytes")):
