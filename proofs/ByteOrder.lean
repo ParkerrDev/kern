@@ -661,4 +661,45 @@ theorem order_byte (xs ys : List Byte) (k : Int) (lo : 1 ≤ k) (hi : k ≤ 254)
   dsimp only
   rw [BitVec.toNat_ofInt, Int.emod_eq_of_lt (by omega) (by omega)]
   omega
+
+/- A positive stride spends at least one unit of the remaining input
+   range per output. No assumption about the data or disjointness. -/
+theorem stride_step (p last n step out a b cap : Nat)
+    (live : p ≤ last) (fits : last+n ≤ min a b)
+    (positive : 0 < step) (advance : last+step < 2^63)
+    (space : last-p < cap-out) (small : cap < 2^63) :
+    p+n ≤ a ∧ p+n ≤ b ∧ out < cap ∧ out+1 < 2^63 ∧
+    p < p+step ∧ p+step < 2^63 ∧
+    (p+step ≤ last → last-(p+step) < cap-(out+1) ∧ last-(p+step) < last-p) := by
+  omega
+
+/- Two end windows of the prefix each contain one or two full vectors.
+   The last byte remains outside every window. -/
+theorem prefix_width (n : Nat) (low : 17 ≤ n) (high : n ≤ 65) :
+    let w := if n ≤ 33 then 16 else 32
+    w ≤ n-1 ∧ n-1 ≤ 2*w ∧ n-1-w+w = n-1 ∧
+    (33 < n → n-33+16 = n-17) := by
+  dsimp only
+  split <;> omega
+
+theorem prefix_masks (a b : BitVec 16) :
+    a &&& b = BitVec.allOnes 16 ↔
+      a = BitVec.allOnes 16 ∧ b = BitVec.allOnes 16 := by
+  exact BitVec.and_eq_allOnes_iff
+
+theorem prefix_last (xs ys : List Byte) (x y : Byte) (w : Nat)
+    (h : xs.length = ys.length) (cover : xs.length ≤ 2*w)
+    (head : increment (xs.take w) (ys.take w) = 0)
+    (tail : increment (xs.drop (xs.length-w)) (ys.drop (ys.length-w)) = 0) :
+    lex (xs ++ [x]) (ys ++ [y]) = lex [x] [y] := by
+  have left := (all_equal _ _ (by simp [h])).mp head
+  have right := (all_equal _ _ (by simp [h])).mp tail
+  rw [← h] at right
+  have common := earlier xs ys (xs.length-w) w left (by omega)
+  have same : xs = ys := by
+    calc
+      xs = xs.take (xs.length-w) ++ xs.drop (xs.length-w) := (List.take_append_drop ..).symm
+      _ = ys.take (xs.length-w) ++ ys.drop (xs.length-w) := by rw [common,right]
+      _ = ys := List.take_append_drop ..
+  rw [same,skip_equal]
 end ByteOrder

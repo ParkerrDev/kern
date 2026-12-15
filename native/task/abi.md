@@ -382,6 +382,30 @@ local. The compiler reads that slot into RCX after the right-hand
 side returns and checks the destination at the original point.
 Computed and effectful indices keep their evaluation order.
 
+The [strided x86-64 loop](../../evaluation/micro/strided.md) checks the
+whole range once when a shared position runs through an inclusive
+limit and each comparison writes one biased byte. The limit, width
+and stride must come from unchanged frame slots. The two counters
+occupy distinct local slots. Either update may come first.
+
+The fast path requires a nonnegative start at or below the limit,
+room for the width at the limit in both buffers, a positive stride
+and a representable signed sum of limit and stride. It reserves
+space for at most limit minus start plus one output bytes. If a
+check fails, the original checked loop starts from unchanged state.
+This includes empty loops and sparse writes that fit a smaller output.
+
+RBX and R12 hold the position and output index. R13 and R14 hold the
+stride and limit. The loop saves these registers, writes both final
+counters back to their frame slots and restores the registers. For
+widths 17 through 65 it tests the prefix up to the last byte with
+overlapping SSE2 windows. An equal prefix leaves just the final byte
+to compare. A mismatch transfers the current record and all later
+ones to the general helper. Its internal entry takes adjusted bases
+in RDI and RSI, width in R10 and the feature byte address in R11.
+It preserves the four loop registers. Each output store still precedes
+the next record's loads, including when buffers alias.
+
 An empty comparison touches neither slice. Below eight bytes, test
 the first byte before selecting a word width. For two or three bytes,
 a final pair covers the rest. For four through seven bytes use

@@ -1163,7 +1163,11 @@ t_statement:
 2:  call t_index_store
     jmp .Lt_semi
 1:
+.ifdef TASK_SHIFT
+    call t_order_store
+.else
     call t_put
+.endif
     jmp .Lt_semi
 .Lt_say:
     cmp qword ptr [stream_mode],0
@@ -1356,7 +1360,15 @@ t_statement:
     jmp .Lt_done
 1:
 .endif
+.ifdef TASK_SHIFT
+    mov qword ptr [order_ready],0
+.endif
     call t_loop_block
+.ifdef TASK_SHIFT
+    call t_order_loop
+    test eax,eax
+    jnz .Lt_done
+.endif
     web task_repeat
     mov rax,r13
     call t_jump

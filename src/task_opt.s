@@ -563,6 +563,9 @@ t_push_constant:
     .long 0xb8878d4d,0xb98f8d4d,0xba978d4d
 .text
 t_opt_slice_args:
+.ifdef TASK_SHIFT
+    mov qword ptr [order_args],0
+.endif
     cmp qword ptr [t_opt],0
     je .Lslice_arg_skip
     mov rax,[arm_target]
@@ -711,6 +714,14 @@ t_opt_slice_args:
     xor r14d,r14d                # adapter has no remaining pops
     test r9d,r9d
     jz .Lslice_arg_fail
+.ifdef TASK_SHIFT
+    # Both frame reads must use the short form for loop versioning.
+    lea rax,[r10+27]
+    cmp rdi,rax
+    jne 1f
+    mov [order_args],r10
+1:
+.endif
     mov r12d,TB_CMP_SHARED
 .Lslice_arg_fail:
     add rsp,56

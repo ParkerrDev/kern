@@ -1563,6 +1563,8 @@ tx_cmpbytes_shared:
     ja .Lcmp_bad
     add rdi,rdx
     mov rsi,rcx
+# The strided loop proves both ranges and supplies adjusted bases.
+tx_cmpbytes_valid:
     xor edx,edx
     cmp r10,32
     ja .Lcmp_wide

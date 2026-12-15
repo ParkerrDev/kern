@@ -43,7 +43,27 @@ class Pairs(unittest.TestCase):
             with self.subTest(profile=profile):
                 self.check_profile(pair_replay.HISTORY/profile)
 
-    def check_profile(self,folder):
+    def test_strided(self):
+        self.check_profile(pair_replay.STRIDED,pair_replay.HISTORY/"early")
+        fields = json.loads((pair_replay.STRIDED/"fields.json").read_bytes())
+        programs = fields["inputs"]["programs"]
+        for mode in ("prepared","process"):
+            self.assertEqual(programs[mode+"/Prior"],programs[mode+"/Kern"])
+
+    def test_strided_hosts(self):
+        root = pair_replay.STRIDED
+        hosts = json.loads((root/"hosts.json").read_bytes())
+        self.assertEqual(set(hosts),set(argument_replay.STUDIES)|{"edges"})
+        for study,rows in hosts.items():
+            results = json.loads((root/(study+".json")).read_bytes())
+            for row,note in zip(rows,results["observations"],strict=True):
+                self.assertEqual(row["samples"],note["samples"])
+                self.assertEqual(row["risks"],note["risks"])
+                self.assertNotIn(note["cpu"],row["observer_cpus"])
+                self.assertGreater(row["readings"],1)
+                self.assertIn("cpu/busy_pct",row["metrics"])
+
+    def check_profile(self,folder,previous=argument_replay.HISTORY):
         receipt = json.loads((folder/"receipts.json").read_bytes())
         self.assertEqual(receipt["sha256"],argument_replay.hashes(folder))
         self.assertEqual(receipt["edges"],pair_replay.edge_files(folder))
@@ -62,9 +82,9 @@ class Pairs(unittest.TestCase):
             for key,rows in report["measurements"].items():
                 self.assertEqual(len(rows),2)
                 self.assertEqual(two_fields.verdict(rows),report["verdicts"][key])
-            if name=="edges":
+            if name=="edges" and previous==argument_replay.HISTORY:
                 continue
-            old = json.loads((argument_replay.HISTORY/(name+".json")).read_bytes())["inputs"]
+            old = json.loads((previous/(name+".json")).read_bytes())["inputs"]
             self.assertEqual(meta["cases"],old["cases"])
             self.assertEqual(set(old["programs"]),set(meta["programs"]))
             for key,row in meta["programs"].items():

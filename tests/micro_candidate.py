@@ -145,7 +145,8 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
             "carries locate all_equal order_at word_order selected vector_order unequal "
             "ordered_groups aligned final_window two_words probe_correct windows edges_correct bulk "
             "short_words narrow_restart bulk_suffix prefix_windows residue_window sse_suffix "
-            "narrow_batch probe_restart screen_plan narrow_retry avx_start avx_group avx_retry pair_order sentinel_order pair_result shared_extent order_byte"),
+            "narrow_batch probe_restart screen_plan narrow_retry avx_start avx_group avx_retry pair_order sentinel_order pair_result shared_extent order_byte "
+            "stride_step prefix_width prefix_masks prefix_last"),
     })
     replay_model(Path(tmp), "Radix", {
         "": "digit_bound copy",

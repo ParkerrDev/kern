@@ -257,6 +257,87 @@ def paired_comparisons(work, arch):
     compare(work,arch,bad,None,b".")
 
 
+def strided_orders(work, arch):
+    program = """task {
+      buf a[1033]; buf b[1024]; buf out[1024];
+      proc sweep(start,last,n,stride,index) {
+        var pos=start; var count=index;
+        while pos<=last {
+          out[count]=cmpbytes(a,pos,b,pos,n)+1;
+          pos=pos+stride; count=count+1;
+        }
+        number(1,pos); byte(1,47); number(1,count); byte(1,58);
+        write(1,out,index,count-index);
+        return 0;
+      }
+      proc main() { BODY return 0; }
+    }"""
+    # Match the SSE2 prefix reduction only in the optimized x86 image.
+    mask = bytes.fromhex("66 0f d7 c0 66 ff c0 75")
+
+    def check(body, answer, version=True, source=program, prefix=b""):
+        images = compare(work,arch,source.replace("BODY",body),answer,prefix)
+        if arch=="x86_64":
+            require(mask not in images[0] and (mask in images[1])==version, body[:120])
+
+    # Equal, final-byte and earlier differences. Subsequent differences
+    # point the other way. Exercise both the window and helper paths.
+    body = []
+    want = bytearray()
+    for n in (0,1,7,8,9,15,16,17,18,31,32,33,34,47,48,49,63,64,65,66,128,256,257):
+        step = n+3
+        start = 1024-n-2*step
+        for i in sorted({0,n//2,n-1}) if n else (0,):
+            if n:
+                body.append(f"a[{1023-step}]=255; b[{1024-n+i}]=128;")
+                if i+1<n:
+                    body.append("a[1023]=255;")
+            body.append(f"sweep({start},{1024-n},{n},{step},3);")
+            want.extend(f"{1024-n+step}/6:".encode())
+            want.extend((1,2,0) if n else (1,1,1))
+            if n:
+                body.append(f"a[{1023-step}]=0; b[{1024-n+i}]=0; a[1023]=0;")
+    check("".join(body),bytes(want))
+    reverse = program.replace("pos=pos+stride; count=count+1;", "count=count+1; pos=pos+stride;")
+    check("b[32]=255; a[98]=1; sweep(0,66,33,33,9);",b"99/12:\xfd\xfe\xff",
+          source=reverse.replace("n)+1;","n)+254;"))
+    # The output can overwrite the next input. A block of speculative
+    # comparisons across successive records would give the wrong answer.
+    check("sweep(0,3,33,1,1);",b"4/5:\x01\x02\x02\x02",source=program.replace(" buf out[1024];","").replace("out","a"))
+
+    # The first long comparison can probe CPU features. Check all
+    # live loop registers across the probe and the cached helper.
+    wide = program.replace("a[1033]; buf b[1024]","a[131088]; buf b[131087]")
+    check("b[131086]=1; sweep(0,15,131072,1,0);",b"16/16:"+bytes([1])*15+b"\x00",source=wide)
+
+    # A conservative estimate may exceed the output size, or last+stride
+    # may overflow when the actual final increment fits. Both must run.
+    check("sweep(1,4,17,3,1022);",b"7/1024:\x01\x01")
+    check(f"sweep(0,1,17,{HIGH},0);",f"{HIGH}/1:\x01".encode())
+    check("sweep(-1,-2,-3,-4,0);",b"-1/0:")
+    for args in (f"1,1,17,{HIGH},0", "0,1,17,-1,0", "1,3,33,0,1023",
+                 "0,1,17,1,1023", "1,2,17,1,-1", "-1,0,1,1,0",
+                 "991,992,33,1,0", "1,1,-1,1,0", f"0,1,{HIGH},1,0"):
+        check(f"byte(1,46); sweep({args});",None,prefix=b".")
+
+    # Reject near matches with mutable inputs, extra effects, a distinct
+    # second start, different arithmetic or a different guard.
+    for old,new,answer in (
+        ("b,pos,n","b,pos,pos",b"5/2:\x01\x01"),
+        ("b,pos,n","b,pos,count",b"5/2:\x01\x01"),
+        ("b,pos,n","b,count,n",b"5/2:\x01\x01"),
+        ("pos+stride","pos+pos",b"4/2:\x01\x01"),
+        ("pos+stride","pos+count",b"4/3:\x01\x01\x01"),
+        ("count=count+1","byte(1,46); count=count+1",b"..5/2:\x01\x01"),
+        ("n)+1","n)+1+1",b"5/2:\x02\x02"),
+        ("pos<=last","pos<last",b"3/1:\x01"),
+        ("pos<=last","pos<=count",b"1/0:"),
+    ):
+        src = program.replace(old,new).replace("var pos=",
+            "if n!=17 || last!=3 || stride!=2 { return 1; } var pos=")
+        check("sweep(1,3,17,2,0);",answer,False,src)
+
+
 def deferred_indices(work,arch):
     # A frame slot survives nested calls. Delaying an effect-free read
     # must leave the right-hand side before the destination check.
@@ -411,6 +492,6 @@ if __name__ == "__main__":
         })
         options(work)
         for arch, _ in TARGETS:
-            for test in (deferred_indices, paired_comparisons, slice_arguments, adapters, remainders, byte_stores, immediates, masked_shift, indices, encodings, registers, far):
+            for test in (strided_orders, deferred_indices, paired_comparisons, slice_arguments, adapters, remainders, byte_stores, immediates, masked_shift, indices, encodings, registers, far):
                 test(work, arch)
                 print(arch, test.__name__, "passed")

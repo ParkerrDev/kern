@@ -30495,7 +30495,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "db5209cab581e4438a0bafef67da4a99b44275c418ef0c642176fb9b63f251b9"
+      "sha256": "81a5b577073184ec497552e81ba2f7487fe33ecf045c555ef8fcd793af25f1f8"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -31190,7 +31190,7 @@
     "lexModel": {
       "label": "First mismatch, masks, word order and overlap",
       "path": "proofs/ByteOrder.lean",
-      "sha256": "96e120a3fa98417866b64b9f459b08e1d81177605be627cffd8c55ffbb39e58d"
+      "sha256": "2fa1d73644f2cd0d674cd0e39416424370bdccb4f700aa41a8cb069743d20538"
     },
     "lexRunner": {
       "label": "Repeated byte comparison runner",
@@ -31692,6 +31692,56 @@
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
     },
+    "stridedCalls": {
+      "label": "Checked loops for strided byte comparisons",
+      "path": "evaluation/micro/strided.md",
+      "sha256": "d8135c39ec3280c3356ad9a1eab67c6a242f5baf9e66880646783015804bb95d"
+    },
+    "stridedPatch": {
+      "label": "Strided comparisons, measured source changes",
+      "path": "evaluation/micro/history/strided/measured.patch",
+      "sha256": "11d8e48ae462d208592028f35ac0a628c2cf605c1a6f3909dd4da708287a2c93"
+    },
+    "stridedWindows": {
+      "label": "Strided comparisons, 48 moving windows",
+      "path": "evaluation/micro/history/strided/windows.json",
+      "sha256": "22d9d1eb577853a4a6c8b65dd677bda466ebc9bc715a42d173d84313e7490eb3"
+    },
+    "stridedRecords": {
+      "label": "Strided comparisons, 16 batches",
+      "path": "evaluation/micro/history/strided/records.json",
+      "sha256": "620a2bfcebb8ff2238fe582d9abd24663d6e50654e04fa4d95a95fb3e287b06f"
+    },
+    "stridedEdges": {
+      "label": "Strided comparisons, 32 uneven record cases",
+      "path": "evaluation/micro/history/strided/edges.json",
+      "sha256": "da076cf5eb727090921435b25f674b98ca9529a4f0cfe1f568af4dfd89f72f49"
+    },
+    "stridedFields": {
+      "label": "Strided comparisons, 32 unchanged field controls",
+      "path": "evaluation/micro/history/strided/fields.json",
+      "sha256": "b3876554eec09b55a95d529aeb5f594e6cb00f1f49b90a636a222337bd06d1ac"
+    },
+    "stridedSamples": {
+      "label": "Strided comparisons, window, batch and field trials",
+      "path": "evaluation/micro/history/strided/samples.xz",
+      "sha256": "375e1fb7dce6fa49f148df66d217dd6bc9e1d9aa8a7a2a87c3b1647a7c96288c"
+    },
+    "stridedEdgeSamples": {
+      "label": "Strided comparisons, uneven record trials",
+      "path": "evaluation/micro/history/strided/edges.xz",
+      "sha256": "5e28a43ab146ced61c255b1d354dbd56d652b44c96ffd7343e6ce1e892b525b7"
+    },
+    "stridedHosts": {
+      "label": "Strided comparisons, sensor summaries and coverage gaps",
+      "path": "evaluation/micro/history/strided/hosts.json",
+      "sha256": "5358950c2d19f77211f38824d35547a1517e007fdcb44ef607f65069dba63fa2"
+    },
+    "stridedReceipts": {
+      "label": "Strided comparisons, timing hashes and program sizes",
+      "path": "evaluation/micro/history/strided/receipts.json",
+      "sha256": "9c0e450fd9de67d11d3e5006501552f44738811c4db383f9c2cf7b7729d6bd80"
+    },
     "bytePairCalls": {
       "label": "Short x86 comparisons and checked byte stores",
       "path": "evaluation/micro/pairs.md",
@@ -31705,12 +31755,12 @@
     "bytePairReplay": {
       "label": "Replay both short comparison studies",
       "path": "evaluation/micro/pair_replay.py",
-      "sha256": "c10d61b1f634ba644f22b7ed37d3bfd9945a42ccf0ef13bd7826111c60624afd"
+      "sha256": "032cc37530ef3b5bfedfb0b3da355055c28b47a27091987487cecc0f46823d9d"
     },
     "bytePairTests": {
       "label": "Independent byte loop and study continuity checks",
       "path": "evaluation/micro/test_pairs.py",
-      "sha256": "211c6e56444c98e0e70d7724684653232418344ef4b3dc3690149530f755e991"
+      "sha256": "b37b2907db95e8a3f30f89fa1b5c3568f3a89a05715fcbcbc260745d13755375"
     },
     "bytePairFullPatch": {
       "label": "All windows, measured source changes",
@@ -32445,7 +32495,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "1d26c62100c3ac8f0c4dfc9b9b017578acfa358d7f82741a3171d57c093135de"
+      "sha256": "d7b9d8013bcd242e161b410da4577a59d889ba62762b715040c8309fa6f85986"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -32490,7 +32540,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "40457e54a00b6f22c5b7d6892241ecb7e33f68fcaa6e847b939b10cf84659a9a"
+      "sha256": "23bf415be87d3b7dcff5ef45fb625d9f9df2b4e759e4577c9968cd3417d689cd"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -33705,7 +33755,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "1d26c62100c3ac8f0c4dfc9b9b017578acfa358d7f82741a3171d57c093135de"
+      "sha256": "d7b9d8013bcd242e161b410da4577a59d889ba62762b715040c8309fa6f85986"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -33905,12 +33955,12 @@
     "profileTests": {
       "label": "Profile differential checks",
       "path": "tests/optimized.py",
-      "sha256": "2a3ead41c596a082d63aad55ec48742d353596686a3e0c1b6ae8a400367af05e"
+      "sha256": "9c673316c7a7591934156ded00e1e164f670f72bb6823b0d3287b7f9c5042f85"
     },
     "profileBackend": {
       "label": "Optimized task backend",
       "path": "src/task_opt.s",
-      "sha256": "87551bb3380b2289bbdce96aca61f3b803cd153016f14a4ff7a37a21f902c53f"
+      "sha256": "f6007eafe57b96b5e157f274e750caaad062fe6f9708489dd89adad48894ca8f"
     },
     "profileRun": {
       "label": "Task cases for both profiles",
@@ -34000,7 +34050,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "7b15c5ef8074b88aa5b630a2fda9ec1e9c30a186bd44eb21400c1e75dd2e8584"
+      "sha256": "42a46f4e66dd90608fe2df4e5205073405025fb380b5cc75dd364321d1b96394"
     },
     "power": {
       "label": "Division by constant powers of two",

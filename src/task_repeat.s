@@ -388,3 +388,333 @@ t_mirror_pair:
 .set .Lrem_back,.+11
 .popsection
 .endif
+
+.ifdef TASK_SHIFT
+# Version one frame loop after its ordinary checked lowering. Both buffers
+# have the same start, the output index advances by one and the input
+# advances by a frame value. No loop names or extents are special.
+.bss
+order_args:   .quad 0
+order_ready:  .quad 0
+order_next:   .quad 0
+order_index:  .quad 0
+order_output: .long 0
+order_space:  .long 0
+order_bias:   .byte 0
+.text
+
+# The deferred frame read emitted no bytes. R15 must start the entire
+# shared comparison, with only a byte-safe literal added to its result.
+t_order_store:
+    cmp r8,T_CMP_BYTE
+    jne t_put
+    cmp r15,[order_args]
+    jne t_put
+    cmp qword ptr [rbx+T_KIND],T_BUF
+    jne t_put
+    bt r14,32
+    jnc t_put
+    movsx rax,r14b
+    cmp eax,r14d
+    jne t_put
+    test eax,eax
+    jns t_put
+    mov [order_index],rax
+    mov rdx,[code_end]
+    cmp byte ptr [rdx-5],0x05    # add eax,imm32
+    jne t_put
+    mov eax,[rdx-4]
+    mov [order_bias],al
+    mov eax,[rbx+F_CODE]
+    mov [order_output],eax
+    mov eax,[rbx+F_COUNT]
+    mov [order_space],eax
+    call t_put
+    mov rax,[code_end]
+    mov [order_next],rax
+    mov [order_ready],r15
+    ret
+
+.macro order_opcode addr,opcode
+    mov eax,[\addr]
+    and eax,0xffffff
+    cmp eax,\opcode
+    jne .Lord_skip
+.endm
+
+# Each update must read and write the same slot and trap on overflow.
+# BASE points to MOV rax,[rbp+disp32]. END points just past ADD.
+.macro order_update base,end,slot,low
+    order_opcode \base,0x858b48
+    cmp [\base+3],\slot
+    jne .Lord_skip
+    cmp word ptr [\end],0x800f
+    jne .Lord_skip
+    movsxd rax,dword ptr [\end+2]
+    lea rax,[\end+rax+6]
+    cmp rax,[t_error]
+    jne .Lord_skip
+    order_opcode \end+6,0x458948
+    cmp [\end+9],\low
+    jne .Lord_skip
+.endm
+
+# R13 starts the complete signed <= guard. R14 points at its exit.
+t_order_loop:
+    lea rdx,[r14+4]
+    cmp rdx,[order_ready]
+    jne .Lord_skip
+    cmp rdx,[order_args]
+    jne .Lord_skip
+    lea rcx,[r13+20]
+    cmp rcx,rdx
+    jne .Lord_skip
+    order_opcode r13,0x858b48
+    order_opcode r13+7,0x853b48
+    cmp word ptr [r13+14],0x8f0f
+    jne .Lord_skip
+    movsx r8,byte ptr [r13+3]
+    cmp r8d,[r13+3]
+    jne .Lord_skip
+    test r8d,r8d
+    jns .Lord_skip
+    movsx r9,byte ptr [r13+10]
+    cmp r9d,[r13+10]
+    jne .Lord_skip
+    # Exact 27-byte argument list, with the minimum extent in ESI.
+    order_opcode rdx,0xbf8d49
+    cmp byte ptr [rdx+7],0xbe
+    jne .Lord_skip
+    order_opcode rdx+12,0x558b48
+    cmp byte ptr [rdx+15],r8b
+    jne .Lord_skip
+    order_opcode rdx+16,0x8f8d49
+    order_opcode rdx+23,0x558b4c
+    movsx r10,byte ptr [rdx+26]
+    mov r11,[order_index]
+    cmp r8,r11
+    je .Lord_skip
+    # Only these two updates can follow the store, in either order.
+    mov rsi,[order_next]
+    lea rcx,[rsi+45]
+    cmp rcx,[code_end]
+    jne .Lord_skip
+    lea rdi,[rsi+24]
+    cmp [rsi+3],r8d
+    je 1f
+    mov rdi,rsi
+    add rsi,21
+1:  order_update rsi,rsi+14,r8d,r8b
+    order_update rdi,rdi+11,r11d,r11b
+    cmp dword ptr [rdi+7],0x01c08348
+    jne .Lord_skip
+    order_opcode rsi+7,0x850348
+    movsx r12,byte ptr [rsi+10]
+    cmp [rsi+10],r12d
+    jne .Lord_skip
+    # Neither induction variable may supply the limit, width or stride.
+    .irp slot,r9,r10,r12
+        cmp r8,\slot
+        je .Lord_skip
+        cmp r11,\slot
+        je .Lord_skip
+    .endr
+    cmp qword ptr [t_dispatch],0
+    je .Lord_skip
+    cmp qword ptr [code_end],offset image_end-(.Lord_end-.Lord_begin)-12
+    ja .Lord_skip
+.purgem order_update
+.purgem order_opcode
+
+    # Move the first load to the scalar back edge. Enter through a
+    # single jump to the new checks. The original exit skips both paths.
+    mov rbx,[code_end]
+    mov ecx,7
+    mov rsi,r13
+    call append_code
+    lea rax,[r13+7]
+    call t_jump
+    mov rax,[code_end]
+    sub rax,r13
+    sub eax,5
+    mov byte ptr [r13],0xe9
+    mov [r13+1],eax
+    mov word ptr [r13+5],0x9066
+    mov rsi,offset .Lord_begin
+    mov ecx,.Lord_end-.Lord_begin
+    call append_code
+    sub rdi,.Lord_end-.Lord_begin
+    mov [rdi+.Lord_pos-.Lord_begin-1],r8b
+    mov [rdi+.Lord_limit-.Lord_begin-1],r9b
+    mov [rdi+.Lord_length-.Lord_begin-1],r10b
+    mov [rdi+.Lord_count-.Lord_begin-1],r11b
+    mov [rdi+.Lord_step-.Lord_begin-1],r12b
+    mov [rdi+.Lord_reload-.Lord_begin-1],r10b
+    mov [rdi+.Lord_write_pos-.Lord_begin-1],r8b
+    mov [rdi+.Lord_write_count-.Lord_begin-1],r11b
+    mov rsi,[order_ready]
+    mov eax,[rsi+3]
+    mov [rdi+.Lord_left-.Lord_begin-4],eax
+    mov [rdi+.Lblock_left-.Lord_begin-4],eax
+    mov eax,[rsi+8]
+    mov [rdi+.Lord_cap-.Lord_begin-4],eax
+    mov eax,[rsi+19]
+    mov [rdi+.Lord_right-.Lord_begin-4],eax
+    mov [rdi+.Lblock_right-.Lord_begin-4],eax
+    mov eax,[order_output]
+    mov [rdi+.Lord_emit-.Lord_begin-4],eax
+    mov [rdi+.Lblock_emit-.Lord_begin-4],eax
+    mov eax,[order_space]
+    mov [rdi+.Lord_space-.Lord_begin-4],eax
+    mov al,[order_bias]
+    mov [rdi+.Lord_bias-.Lord_begin-1],al
+    mov [rdi+.Lblock_bias-.Lord_begin-1],al
+    mov eax,[t_dispatch]
+    mov [rdi+.Lord_feature-.Lord_begin-4],eax
+    mov rax,[t_cmpbytes]
+    add rax,tx_cmpbytes_valid-tx_cmpbytes
+    sub rax,rdi
+    sub eax,.Lord_call-.Lord_begin
+    mov [rdi+.Lord_call-.Lord_begin-4],eax
+    sub rbx,rdi
+    sub ebx,.Lord_return-.Lord_begin
+    mov [rdi+.Lord_return-.Lord_begin-4],ebx
+    mov rdi,r14
+    call patch
+    mov eax,1
+    ret
+.Lord_skip:
+    xor eax,eax
+    ret
+
+.pushsection .rodata
+# All displacements and extents below are patched in the copy. Force
+# the long form for each buffer. Fail before any store, including for
+# an empty range. Unsigned comparisons also exclude negative offsets.
+.Lord_begin:
+    mov r8,[rbp-8]
+.Lord_pos:
+    mov r9,[rbp-8]
+.Lord_limit:
+    mov r10,[rbp-8]
+.Lord_length:
+    mov rdx,[rbp-8]
+.Lord_count:
+    mov rax,[rbp-8]
+.Lord_step:
+    cmp r8,r9
+    ja .Lord_fail
+    mov esi,0x1000000
+.Lord_cap:
+    sub rsi,r9
+    jb .Lord_fail
+    cmp r10,rsi
+    ja .Lord_fail
+    test rax,rax
+    jle .Lord_fail
+    mov rcx,r9
+    add rcx,rax
+    jo .Lord_fail
+    # Positive stride needs at most last - start + 1 output bytes.
+    mov ecx,0x1000000
+.Lord_space:
+    sub rcx,rdx
+    jb .Lord_fail
+    mov rsi,r9
+    sub rsi,r8
+    cmp rsi,rcx
+    jb .Lord_enter
+.Lord_fail:
+    .byte 0xe9
+    .long 0
+.Lord_return:
+.Lord_enter:
+    # The original seven argument pushes already charged 56 bytes.
+    # Keep only the two counters, stride and limit across helper calls.
+    push rbx
+    push r12
+    push r13
+    push r14
+    mov rbx,r8
+    mov r12,rdx
+    mov r13,rax
+    mov r14,r9
+    lea rcx,[r10-17]
+    cmp rcx,48
+    ja .Lord_each
+# Compare all but the final byte using overlapping 16 or 32 byte
+# windows. An unequal prefix hands this record and all remaining ones
+# to the ordered helper. No output is written for this record twice.
+.Lblock_each:
+    lea rdi,[r15+rbx+0x1000000]
+.Lblock_left:
+    lea rsi,[r15+rbx+0x1000000]
+.Lblock_right:
+    movups xmm0,[rdi]
+    movups xmm1,[rsi]
+    movups xmm2,[rdi+r10-17]
+    movups xmm3,[rsi+r10-17]
+    pcmpeqb xmm0,xmm1
+    pcmpeqb xmm2,xmm3
+    pand xmm0,xmm2
+    cmp r10d,33
+    jbe .Lblock_test
+    movups xmm4,[rdi+16]
+    movups xmm5,[rsi+16]
+    movups xmm6,[rdi+r10-33]
+    movups xmm7,[rsi+r10-33]
+    pcmpeqb xmm4,xmm5
+    pcmpeqb xmm6,xmm7
+    pand xmm4,xmm6
+    pand xmm0,xmm4
+.Lblock_test:
+    pmovmskb eax,xmm0
+    inc ax
+    jnz .Lord_each
+    movzx eax,byte ptr [rdi+r10-1]
+    cmp al,[rsi+r10-1]
+    seta al
+    sbb al,0
+    add al,1
+.Lblock_bias:
+    mov [r15+r12+0x1000000],al
+.Lblock_emit:
+    add rbx,r13
+    inc r12
+    cmp rbx,r14
+    jbe .Lblock_each
+    jmp .Lblock_done
+# The helper can change R10. Reload the invariant width every time.
+# Do not move a load across an output store, even for aliased buffers.
+.Lord_each:
+    lea rdi,[r15+rbx+0x1000000]
+.Lord_left:
+    lea rsi,[r15+rbx+0x1000000]
+.Lord_right:
+    mov r10,[rbp-8]
+.Lord_reload:
+    lea r11,[r15+0x1000000]
+.Lord_feature:
+    .byte 0xe8
+    .long 0
+.Lord_call:
+    add al,1
+.Lord_bias:
+    mov [r15+r12+0x1000000],al
+.Lord_emit:
+    add rbx,r13
+    inc r12
+    cmp rbx,r14
+    jbe .Lord_each
+.Lblock_done:
+    mov [rbp-8],rbx
+.Lord_write_pos:
+    mov [rbp-8],r12
+.Lord_write_count:
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+.Lord_end:
+.popsection
+.endif

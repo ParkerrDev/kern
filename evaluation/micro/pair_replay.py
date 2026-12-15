@@ -6,9 +6,11 @@ from pathlib import Path
 
 from . import ROOT, argument_replay, digest, mask_replay, pair_edges, triple_replay
 from ..contract import require
+from ..observe.report import audit
 
 HISTORY = ROOT/"history/pairs"
 PROFILES = ("full","early")
+STRIDED = ROOT/"history/strided"
 
 
 def edge_files(folder):
@@ -41,6 +43,28 @@ def export(folder,dest):
     receipt.write_text(json.dumps(data,sort_keys=True,indent=2)+"\n")
 
 
+def host_summaries(folder):
+    """Publish aggregate sensor readings. Keep process records on the measurement host."""
+    rows = {}
+    for study in ("windows","records","fields","edges"):
+        root = folder/("windows-run" if study=="windows" else study)
+        report = json.loads((root/"results.json").read_bytes())
+        collected = []
+        for note in report["observations"]:
+            host = audit(root/str(note["seed"])/"host.json")
+            meta = host["metadata"]
+            require(meta==dict(inputs=report["inputs"],seed=note["seed"],cpu=note["cpu"],
+                               samples=note["samples"]),"different host observation")
+            clock = host["observer"]
+            collected.append(dict(samples=meta["samples"], readings=host["samples"],
+                gaps=host["gaps"], risks=host["risks"], trace_sha256=host["trace_sha256"],
+                interval_ms=clock["interval_ms"], smallest_step_ns=clock["smallest_observed_step_ns"],
+                observer_cpus=clock["affinity"], observer_core_pct=host["window"]["observer_core_pct"],
+                metrics=host["metrics"]))
+        rows[study] = collected
+    return rows
+
+
 def replay(folder):
     receipt = json.loads((folder/"receipts.json").read_bytes())
     require(receipt["edges"]==edge_files(folder),"changed partial-window samples")
@@ -54,11 +78,18 @@ def replay(folder):
 
 if __name__=="__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--export",nargs=2,metavar=("RUN","DEST"),type=Path)
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--strided",action="store_true",help="replay the strided comparison loop")
+    mode.add_argument("--export",nargs=2,metavar=("RUN","DEST"),type=Path)
+    mode.add_argument("--hosts",type=Path,metavar="RUN",help="export audited host summaries")
     args = cli.parse_args()
     if args.export:
         export(*args.export)
         replay(args.export[1])
+    elif args.hosts:
+        print(json.dumps(host_summaries(args.hosts),sort_keys=True,indent=2,allow_nan=False))
+    elif args.strided:
+        replay(STRIDED)
     else:
         for profile in PROFILES:
             print(profile,flush=True)
