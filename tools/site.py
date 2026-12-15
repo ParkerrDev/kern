@@ -37,6 +37,7 @@ from evaluation.cli.codec import export as codec_comparisons
 from evaluation.cli.zstandard import export as zstandard_comparisons
 from evaluation.cli.choices import export as choice_comparisons
 from evaluation.cli.recursive import export as recursive_comparisons
+from evaluation.cli.indexed import export as indexed_comparisons
 from evaluation.cli.wide import export as wide_comparisons
 from evaluation.cli.multiple import export as multi_comparisons
 from evaluation.cli.triples import export as triple_comparisons
@@ -574,6 +575,7 @@ def main():
     result["bloodZstandard"], zstandard_sheet = zstandard_comparisons()
     result["bloodChoices"], choice_sheet = choice_comparisons()
     result["bloodRecursive"], recursive_sheet = recursive_comparisons()
+    result["bloodIndexed"], indexed_sheet = indexed_comparisons()
     result["bloodWide"], wide_sheet = wide_comparisons()
     result["bloodMultiple"], multiple_sheet = multi_comparisons()
     result["bloodTriples"], triples_sheet = triple_comparisons()
@@ -618,6 +620,7 @@ def main():
                          (Path("docs/blood-zstandard.csv"), zstandard_sheet),
                          (Path("docs/blood-choices.csv"), choice_sheet),
                          (Path("docs/blood-recursive.csv"), recursive_sheet),
+                         (Path("docs/blood-indexed.csv"), indexed_sheet),
                          (Path("docs/blood-wide.csv"), wide_sheet),
                          (Path("docs/blood-multiple.csv"), multiple_sheet),
                          (Path("docs/blood-triples.csv"), triples_sheet),

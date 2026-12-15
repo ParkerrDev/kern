@@ -129,6 +129,7 @@
     changes["awk-" + key] = trial(rows, awk.detail[key], tool, "bawk", awkTitles[key]);
   }
   const searches = {
+    indexed: slopData.bloodIndexed,
     wide: slopData.bloodWide,
     multiple: slopData.bloodMultiple,
     triples: slopData.bloodTriples,
@@ -208,6 +209,7 @@
     const large = task.value.startsWith("scale-");
     const expression = task.value.startsWith("regex-");
     const run = task.value.startsWith("runs-");
+    const indexed = task.value.startsWith("indexed-") ? searches.indexed.detail[task.value.slice("indexed-".length)] : null;
     const wide = task.value.startsWith("wide-") ? searches.wide.detail[task.value.slice("wide-".length)] : null;
     const multiple = task.value.startsWith("multiple-") ? searches.multiple.detail[task.value.slice("multiple-".length)] : null;
     const triples = task.value.startsWith("triples-");
@@ -239,6 +241,9 @@
       recursive ?
       "Recursive search with " + searches.recursive.detail[task.value.slice("recursive-".length)].pattern +
       ". Each tool walked one directory tree. Python checked every path and line in order." :
+      indexed ?
+      "Unicode fixed strings. " + indexed.patterns.length + " patterns. " +
+        (indexed.reservedFirstRun ? "Reserved in the first run. " : "") + "Retested after tuning. Each matching line appears once." :
       wide ?
       "Unicode fixed strings. " + wide.patterns.length + " patterns. " +
         (wide.reserved ? "Reserved before timing. " : "Used during tuning. ") + "Each matching line appears once." :
@@ -297,7 +302,7 @@
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
     get("sprint-note").textContent = (utilities ? "Two CPUs, build " + slopData.bloodRevision + ". " : disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
-      field || query || updated || grouped || object || category || expression || run || wide || multiple || triples || streams || phrases || folding || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
+      field || query || updated || grouped || object || category || expression || run || indexed || wide || multiple || triples || streams || phrases || folding || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

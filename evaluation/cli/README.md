@@ -160,6 +160,24 @@ The `tree` fixture has 3,725 files. The `project` fixture mounts that same tree 
 
 These are local commands inspired by [bgrep](https://blood-lang.org/bgrep). lgrep uses `-r -H -j1` and the other tools use `--no-config --no-unicode --sort path -a -H -j1` with their default regex mode in place of `-E`. The [archive](../../bench/cli-recursive.json) includes exact commands, binary hashes, two warmups and 30 timed blocks of 48 launches. The [CSV](../../docs/blood-recursive.csv) names the output unit and reports simultaneous intervals across all 96 comparisons. The size check reproduced the earlier [lookaround executable](../../bench/cli-lookaround.json) with the same compiler.
 
+## Shared Unicode index
+
+Use the [same setup and shell function](#multiple-unicode-patterns) for both runs. Keep the Git history for [the earlier input sets](wide_inputs.py) and [the additional files](index_inputs.py) available. The latter generator reads the committed tools, synthesis and forms directories and writes 10,000 inventory rows. Each invocation starts in a new directory. The second run uses the first index as its previous version.
+
+```sh
+run_unicode_set indexed_before c226b8b1df921b6153423724146712524db15f69 57997978ab5938f69e4ca53bbcc24f6911a6e77a
+run_unicode_set indexed 668494225437773bab8303cba496bef9dc2b179e c226b8b1df921b6153423724146712524db15f69
+for module in indexed_before indexed; do
+  out="$PWD/build/$module"
+  TMPDIR="$out/tmp" nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.cli.index_probe \
+    --frozen "$out/frozen" > "$out/probe.json"
+done
+```
+
+The [probe](index_probe.py) builds separate executables with counters, checks the same ordered output and exercises bucket collisions, work limits and final loads. Compare the [first counts](../../bench/cli-indexed-before-probe.json) and [second counts](../../bench/cli-indexed-probe.json). The [CSV](../../docs/blood-indexed.csv) reports the second run. Its `reserved_first_run` column marks the six inputs held back from the initial tuning. All 22 were known before the second run.
+
+[First samples](../../bench/cli-indexed-before.json) · [Second samples](../../bench/cli-indexed.json) · [Method and limitations](../../docs/blood-architecture.md#shared-unicode-index)
+
 ## Large Unicode pattern sets
 
 Use the [setup and shell function below](#multiple-unicode-patterns) for the same four tools. Run from the repository root with both pinned Git archives available. The [generator](wide_inputs.py) reads committed project files and separately samples application sources in `rune`. It writes two nonoverlapping segments of the log generator. The previous utility source comes from the same revision as the Rune archive.

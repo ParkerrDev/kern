@@ -1,0 +1,288 @@
+{
+  "flags16": {
+    "Previous": {
+      "probeHits": 133,
+      "probeExact": 8
+    },
+    "SlopLang": {
+      "probeHits": 133,
+      "probeExact": 8,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "flags17": {
+    "Previous": {
+      "probeHits": 130,
+      "probeExact": 5
+    },
+    "SlopLang": {
+      "probeHits": 130,
+      "probeExact": 5,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "flags32": {
+    "Previous": {
+      "probeHits": 902,
+      "probeExact": 15
+    },
+    "SlopLang": {
+      "probeHits": 902,
+      "probeExact": 15,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "flags64": {
+    "Previous": {
+      "probeHits": 3637,
+      "probeExact": 275
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 730,
+      "probeLinks": 2679,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "words16": {
+    "Previous": {
+      "probeHits": 5660,
+      "probeExact": 603
+    },
+    "SlopLang": {
+      "probeHits": 5660,
+      "probeExact": 603,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "words17": {
+    "Previous": {
+      "probeHits": 2423,
+      "probeExact": 538
+    },
+    "SlopLang": {
+      "probeHits": 2423,
+      "probeExact": 538,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "words32": {
+    "Previous": {
+      "probeHits": 5879,
+      "probeExact": 1900
+    },
+    "SlopLang": {
+      "probeHits": 5879,
+      "probeExact": 1900,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "words64": {
+    "Previous": {
+      "probeHits": 11802,
+      "probeExact": 3146
+    },
+    "SlopLang": {
+      "probeHits": 1050,
+      "probeExact": 3826,
+      "probeLinks": 4213,
+      "probeFallback": 0,
+      "probeIndexed": 60
+    }
+  },
+  "ids17": {
+    "Previous": {
+      "probeHits": 338,
+      "probeExact": 253
+    },
+    "SlopLang": {
+      "probeHits": 338,
+      "probeExact": 253,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "ids64": {
+    "Previous": {
+      "probeHits": 1003,
+      "probeExact": 703
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 697,
+      "probeLinks": 1660,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "ids256": {
+    "Previous": {
+      "probeHits": 3849,
+      "probeExact": 2575
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 2749,
+      "probeLinks": 3923,
+      "probeFallback": 0,
+      "probeIndexed": 256
+    }
+  },
+  "syntax": {
+    "Previous": {
+      "probeHits": 4583,
+      "probeExact": 1177
+    },
+    "SlopLang": {
+      "probeHits": 4583,
+      "probeExact": 1177,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "layout": {
+    "Previous": {
+      "probeHits": 5104,
+      "probeExact": 1882
+    },
+    "SlopLang": {
+      "probeHits": 1060,
+      "probeExact": 2374,
+      "probeLinks": 2760,
+      "probeFallback": 0,
+      "probeIndexed": 42
+    }
+  },
+  "extensions": {
+    "Previous": {
+      "probeHits": 3976,
+      "probeExact": 291
+    },
+    "SlopLang": {
+      "probeHits": 3976,
+      "probeExact": 291,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "scripts": {
+    "Previous": {
+      "probeHits": 2976,
+      "probeExact": 1582
+    },
+    "SlopLang": {
+      "probeHits": 2976,
+      "probeExact": 1582,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "tasks": {
+    "Previous": {
+      "probeHits": 8068,
+      "probeExact": 842
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 7864,
+      "probeLinks": 11955,
+      "probeFallback": 0,
+      "probeIndexed": 128
+    }
+  },
+  "actions": {
+    "Previous": {
+      "probeHits": 57662,
+      "probeExact": 12688
+    },
+    "SlopLang": {
+      "probeHits": 19617,
+      "probeExact": 20135,
+      "probeLinks": 18120,
+      "probeFallback": 0,
+      "probeIndexed": 55
+    }
+  },
+  "geometry": {
+    "Previous": {
+      "probeHits": 50042,
+      "probeExact": 10188
+    },
+    "SlopLang": {
+      "probeHits": 8479,
+      "probeExact": 15666,
+      "probeLinks": 15386,
+      "probeFallback": 0,
+      "probeIndexed": 67
+    }
+  },
+  "options": {
+    "Previous": {
+      "probeHits": 10418,
+      "probeExact": 2335
+    },
+    "SlopLang": {
+      "probeHits": 1039,
+      "probeExact": 2737,
+      "probeLinks": 8758,
+      "probeFallback": 0,
+      "probeIndexed": 63
+    }
+  },
+  "python": {
+    "Previous": {
+      "probeHits": 23376,
+      "probeExact": 3104
+    },
+    "SlopLang": {
+      "probeHits": 2098,
+      "probeExact": 13498,
+      "probeLinks": 20169,
+      "probeFallback": 0,
+      "probeIndexed": 67
+    }
+  },
+  "inventory": {
+    "Previous": {
+      "probeHits": 296280,
+      "probeExact": 295928
+    },
+    "SlopLang": {
+      "probeHits": 296158,
+      "probeExact": 346397,
+      "probeLinks": 50601,
+      "probeFallback": 10,
+      "probeIndexed": 256
+    }
+  },
+  "depots": {
+    "Previous": {
+      "probeHits": 123363,
+      "probeExact": 69228
+    },
+    "SlopLang": {
+      "probeHits": 89586,
+      "probeExact": 104062,
+      "probeLinks": 52626,
+      "probeFallback": 10,
+      "probeIndexed": 84
+    }
+  }
+}

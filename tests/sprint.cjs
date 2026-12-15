@@ -44,6 +44,7 @@ const studies = {
   updates: /JSON update/,
   compound: /JSON query/,
   groups: /JSON query/,
+  indexed: /Unicode fixed strings/,
   wide: /Unicode fixed strings/,
   multiple: /Unicode fixed strings/,
   triples: /Three-byte check/,
@@ -68,7 +69,7 @@ for (const key of choices) {
   const query = parts.join("-");
   const study = benchmarks[group];
   const names = ["SlopLang", "Blood"];
-  if (group === "objects" || group === "wide" || group === "multiple" || group === "triples" || group === "streams" || group === "phrases" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
+  if (group === "objects" || group === "indexed" || group === "wide" || group === "multiple" || group === "triples" || group === "streams" || group === "phrases" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
   if (["compound", "groups", "updates"].includes(group)) {
     names.push("jq");
     const tally = get("sprint-tally").textContent;
@@ -98,11 +99,16 @@ for (const key of choices) {
     assert.match(get("sprint-tally").textContent, study.commands[query].stdin === "project" ?
       /Reserved before timing/ : /guided tuning/);
   }
-  if (group === "wide") {
+  if (group === "indexed" || group === "wide") {
     const count = study.commands[query].SlopLang.filter(x => x === "-e").length;
     const tally = get("sprint-tally").textContent;
     assert.ok(tally.includes(count + " patterns."));
-    assert.equal(tally.includes("Reserved before timing"), ["rune", "later"].includes(study.commands[query].stdin));
+    if (group === "indexed") {
+      assert.ok(tally.includes("Retested after tuning."));
+      assert.equal(tally.includes("Reserved in the first run"), ["packages", "stock"].includes(study.commands[query].stdin));
+    } else {
+      assert.equal(tally.includes("Reserved before timing"), ["rune", "later"].includes(study.commands[query].stdin));
+    }
   }
   if (group === "multiple") {
     const count = study.commands[query].SlopLang.filter(x => x === "-e").length;

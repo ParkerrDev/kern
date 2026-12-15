@@ -2,6 +2,8 @@
 
 [All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[Shared Unicode index](#shared-unicode-index) · [22 searches](https://slop-lang.org/?compare=Blood&rows=indexed#compare) · [198 comparisons](blood-indexed.csv) · [2,816 launches](../bench/cli-indexed.json)
+
 [16 to 256 Unicode patterns](#large-unicode-pattern-sets) · [16 searches](https://slop-lang.org/?compare=Blood&rows=wide#compare) · [144 comparisons](blood-wide.csv) · [2,048 launches](../bench/cli-wide.json)
 
 [Multiple Unicode patterns](#multiple-unicode-patterns) · [22 searches](https://slop-lang.org/?compare=Blood&rows=multiple#compare) · [198 comparisons](blood-multiple.csv) · [2,816 launches](../bench/cli-multiple.json)
@@ -293,6 +295,48 @@ SlopLang finished first in **474 of 480** timed pairs against Blood and **479 of
 **Checks and cost.** An independent Python reference used explicit fixture membership tests and byte patterns. All 1,536 ordered outputs matched, including path prefixes and line numbers. The [test suite](../tests/lgrep.py) passed 653 checks on each of four builds. [Six Lean theorems](../proofs/RecursiveSearch.lean) cover priority, restoring parent rules and ordered filtering. The executable grew from 58,534 to 78,671 bytes with the same compiler and flags. The queue reserves 64 MiB of virtual space for paths. Peak RSS measures resident pages.
 
 **Scope.** This is a local comparison with [Blood bgrep 0.1.7](https://blood-lang.org/bgrep) and ripgrep 16 on warm Linux x86-64 files. AArch64 used emulation for correctness only. [Directory rules](tasks.md#recursive-search) cover a byte subset, with no global or ancestor Git configuration. The tree must stay stable between discovery and opening. Cold storage, Unicode and full compatibility with Git remain open. The other search studies below use explicit files.
+
+## Shared Unicode index
+
+[Compare 22 searches](https://slop-lang.org/?compare=Blood&rows=indexed#compare) · [198 comparisons](blood-indexed.csv) · [First run](../bench/cli-indexed-before.json) · [Retest](../bench/cli-indexed.json) · [Reproduce](../evaluation/cli/README.md#shared-unicode-index)
+
+**Looking up 256 stock codes took 2.797 ms with SlopLang and 4.470 ms with Blood.** In the same run, the first version of the index took 18.372 ms. Each tool found the same 52 lines in 10,000 inventory records.
+
+### What changed between runs
+
+The [first index](https://github.com/ParkerrDev/slop-lang/commit/c226b8b1df921b6153423724146712524db15f69) resolved the earlier uncertainty on 64 diagnostic words. SlopLang had lower elapsed time, CPU time and peak resident memory than Blood on all 16 familiar searches. Six more searches were reserved before timing. Blood was faster on action words and inventory codes, and ripgrep was faster on inventory and depot codes. Those differences held for both elapsed and CPU time. The adjusted intervals favored SlopLang on 62 of 66 comparisons against each tool.
+
+The first planner chose filters separately. Many stock codes then competed for the same bucket. The [first counters](../bench/cli-indexed-before-probe.json) show the scanner exhausted its work allowance on all ten inventory blocks and checked a full pattern 346,397 times.
+
+The [revised planner](https://github.com/ParkerrDev/slop-lang/commit/668494225437773bab8303cba496bef9dc2b179e) looks for three adjacent characters with only single-byte case variants. It samples the input and raises the estimated frequency of a triple each time a pattern chooses its bucket. This steers later patterns away from common prefixes. With 40 or more eligible patterns, one scan checks the shared table. Full comparisons reject collisions. The [work limit](tasks.md) still switches to individual searches when a block gets too expensive.
+
+The [second counters](../bench/cli-indexed-probe.json) show 24,483 full comparisons on inventory and no switches. Depot searches switched once. On the action words, 62 of 64 patterns could share the scan, up from 55. The counters come from separate instrumented executables.
+
+### Retest on the same inputs
+
+All times below are median elapsed milliseconds including startup. Both SlopLang versions ran alongside Blood and ripgrep in the second study. The [CSV](blood-indexed.csv) includes all 22 pattern lists, CPU times, peak resident memory and simultaneous intervals.
+
+| Search | Lines returned | SlopLang | First index | Blood | ripgrep |
+|:--|--:|--:|--:|--:|--:|
+| 64 diagnostic words | 977 | 1.129 | 1.180 | 1.808 | 14.990 |
+| 64 action words | 5,631 | 2.655 | 3.423 | 3.099 | 18.693 |
+| 77 geometry terms | 4,701 | 2.597 | 3.116 | 5.767 | 16.099 |
+| 65 command flags | 103 | 2.106 | 1.960 | 3.714 | 5.303 |
+| 72 Python names | 353 | 2.212 | 2.535 | 6.391 | 6.627 |
+| 256 stock codes | 52 | 2.797 | 18.372 | 4.470 | 6.640 |
+| 96 depot codes | 353 | 3.382 | 6.591 | 13.463 | 4.463 |
+
+SlopLang had lower medians and the adjusted intervals favored it in all **66 comparisons with Blood** and all 66 with ripgrep. It finished sooner in 650 of 660 measured pairs with Blood and 659 of 660 with ripgrep. The tightest result against Blood came from action words. The geometric mean of the paired elapsed time ratios was 0.862, with an adjusted 95% interval of 0.827 to 0.907.
+
+Against the first index, the revised planner improved elapsed and CPU time on seven searches. The other 52 comparisons were inconclusive. For example, the median rose on 65 command flags, while the adjusted ratio interval spanned 0.940 to 1.329. The executable grew from 139,963 to 141,123 bytes.
+
+### Scope and replay
+
+The [generator](../evaluation/cli/index_inputs.py) retains all [16 earlier searches](#large-unicode-pattern-sets). Four additions use 18,937 lines of committed project code and documentation. Two use generated inventory records. Every one of the 5,632 launches across both runs matched the count and ordered hash of original lines selected by a Unicode 16 simple case folding reference.
+
+Each run used bgrep 0.1.7, ripgrep 16.0.0 and two lgrep versions built by the same compiler. The tools shared one logical CPU on a Linux x86-64 laptop. Each search had two warmups and 30 randomized measured rounds. Each run used 10,000 paired bootstrap draws with Bonferroni adjustment across 198 comparisons. Both runs recorded CPU pressure and increases in the throttle counter.
+
+The [search suite](../tests/lgrep.py) passed 1,022 checks on Linux x86-64 and 1,022 under AArch64 emulation. The [Lean lemmas](../proofs/Search.md) cover key arithmetic, bucket membership, the final load and the work allowance. Proving that the complete executable implements the model remains open. The retest used known inputs. Independent workloads, native Arm timings and comparisons outside these fixed-string searches remain separate work.
 
 ## Large Unicode pattern sets
 
