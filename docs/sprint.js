@@ -157,9 +157,10 @@
       if (group === "zstandard") changes[group + "-" + key].labels[2] = "zstd + lgrep";
     }
   }
-  const subtrees = slopData.bloodSubtrees;
-  for (const [key, rows] of Object.entries(subtrees.scores)) {
-    changes["subtrees-" + key] = trial(rows, subtrees.detail[key], "ldu", "bdu", "directory rows", "subtrees");
+  for (const [group, reports] of [["subtrees", slopData.bloodSubtrees], ["branches", slopData.bloodBranches]]) {
+    for (const [key, rows] of Object.entries(reports.scores)) {
+      changes[group + "-" + key] = trial(rows, reports.detail[key], "ldu", "bdu", "directory rows", "subtrees");
+    }
   }
   const scale = slopData.bloodScale;
   for (const [key, rows] of Object.entries(scale.scores)) {
@@ -216,7 +217,8 @@
     const grouped = groupedQueries[task.value];
     const object = task.value.startsWith("objects-");
     const category = task.value.startsWith("awk-");
-    const directoryReport = task.value.startsWith("subtrees-");
+    const parallelReport = task.value.startsWith("branches-");
+    const directoryReport = parallelReport || task.value.startsWith("subtrees-");
     const disk = task.value.startsWith("space-");
     const large = task.value.startsWith("scale-");
     const expression = task.value.startsWith("regex-");
@@ -332,6 +334,7 @@
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
     get("sprint-note").textContent = (utilities ? "Two CPUs, build " + slopData.bloodRevision + ". " : disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
+      parallelReport ? "Two CPUs. " :
       directoryReport || field || query || updated || grouped || object || category || expression || run || packed || entry || survey || indexed || wide || multiple || triples || streams || phrases || folding || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +

@@ -2,6 +2,8 @@
 
 [All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[Parallel reports](#parallel-directory-reports) · [Two workers](https://slop-lang.org/?compare=Blood&rows=branches#compare) · [38 comparisons](blood-branches.csv)
+
 [Directory reports](#directory-reports) · [10 queries](https://slop-lang.org/?compare=Blood&rows=subtrees#compare) · [30 comparisons](blood-subtrees.csv)
 
 [Symbol names in 12 languages](#symbol-names-in-12-languages) · [16 reserved searches](blood-annotations.csv) · [16 retests](blood-glyphs.csv)
@@ -866,6 +868,62 @@ Medians show **SlopLang / bgrep 0.1.7 / ripgrep 16.0.0**. Each command used one 
 
 **Scope.** We used a warm Linux x86-64 source tree with 73,000,241 bytes and 2,118,903 LF records. All three tools received the same explicit paths, byte semantics and full filename-prefixed output. This isolates search from directory traversal. The [separate run study](#searches-without-fixed-text) covers eight expressions without literal filters. Unicode, global Git rules and cold storage remain open. The published Blood command inspired the first query. These measurements use our own machine and input.
 
+## Parallel directory reports
+
+[Compare two workers](https://slop-lang.org/?compare=Blood&rows=branches#compare) · [38 comparisons](blood-branches.csv) · [896 launches](../bench/cli-branches.json) · [Reproduce](../evaluation/cli/README.md#parallel-directory-reports-against-bdu)
+
+SlopLang printed the sizes of **77,601 directories in 347 ms**. Blood took 509 ms. The median sampled peak across the whole process group, with shared pages counted proportionally, was 12.0 MiB for SlopLang and 54.8 MiB for Blood. All 640 timing launches and 256 separate memory launches matched an independent Python walk.
+
+SlopLang finished first in 285 of 300 measured pairs. Adjusted intervals favored SlopLang on all 30 comparisons of elapsed time, CPU time and largest-process RSS, and on all eight comparisons of sampled group memory. Counting every hard link separately was the closest elapsed result. SlopLang won 24 of 30 pairs there, with a paired ratio interval of 0.837 to 0.944.
+
+### How the workers combine results
+
+A linked file can appear in two workers' directories. Adding their final totals would count it twice. Instead, each worker returns its ordinary charges and a record for each distinct linked file. The parent merges records by device and inode, selects the least complete path or combines the common ancestors, and only then rolls the charges up the tree. A depth limit changes which rows print. It never prunes this walk.
+
+The parent scans through any chain of single children until the tree branches. It uses the byte sizes of those directories to estimate how to divide work, leaving at least one root for each worker that actually started. A pilot on this source tree showed that splitting by directory count gave one worker most of the files. These are retests on known inputs. Byte size can predict fanout poorly on another filesystem.
+
+The new [ordered output operation](tasks.md#collect-worker-output) writes into a bounded parent buffer. Its 96 MiB limit in ldu is a virtual address reservation. The memory figures below measure resident pages. A worker failure or an oversized result stops the command before it emits any report rows. Workers do not share writable task memory.
+
+[Thirteen additional Lean theorems](../proofs/Capture.lean) check bounded concatenation, split coverage, disjoint ranges and parent order after translating worker IDs. They assume correct input streams and a valid directory tree. The proofs do not verify the native runtime or the filesystem. The [executable checks](../tests/ldu.py) cover partial launches, insufficient capacity, unreadable directories and links shared across branches. Linux x86-64 and emulated AArch64 each passed 325 checks plus ten on the large linked tree and 96 on an uneven tree with 233 directories and 933 aliases. The latter covers every worker count from one through sixteen. The complete 77,601-row output matched byte for byte on both targets at one and two workers.
+
+### Time and largest process
+
+Each pair of figures shows SlopLang first and Blood second. Times are median milliseconds. RSS is the median peak for the largest individual process, in KiB. The last column counts pairs where SlopLang finished first.
+
+| Report | Rows | Elapsed | CPU | RSS | First of 30 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Source · bytes to depth 1 | 26 | 4.810 / 6.099 | 8.877 / 10.834 | 756.0 / 3,546.0 | 29 |
+| Source · allocated KiB to depth 4 | 557 | 4.967 / 6.129 | 9.142 / 10.800 | 550.0 / 3,542.0 | 28 |
+| Source · all 969 directories | 969 | 4.834 / 6.190 | 8.834 / 10.945 | 754.0 / 3,426.0 | 29 |
+| Mixed · bytes per directory | 70 | 2.592 / 3.839 | 4.374 / 6.059 | 652.0 / 3,556.0 | 29 |
+| Mixed · allocated KiB per directory | 70 | 2.610 / 3.626 | 4.373 / 5.552 | 752.0 / 3,564.0 | 29 |
+| Mixed · count every name | 70 | 2.446 / 3.280 | 4.170 / 5.329 | 756.0 / 3,472.0 | 28 |
+| Linked · bytes to depth 2 | 2,161 | 346.498 / 482.189 | 665.877 / 848.697 | 12,000.0 / 55,680.0 | 29 |
+| Linked · allocated KiB to depth 1 | 81 | 374.113 / 499.967 | 726.643 / 854.564 | 12,000.0 / 55,700.0 | 30 |
+| Linked · count every name to depth 2 | 2,161 | 340.296 / 392.435 | 649.663 / 749.373 | 11,040.0 / 16,550.0 | 24 |
+| Linked · all 77,601 directories | 77,601 | 346.577 / 509.452 | 672.999 / 868.269 | 12,000.0 / 63,808.0 | 30 |
+
+### Memory across all workers
+
+These figures are median sampled peaks in KiB. Summed RSS counts a shared page once per process. Proportional set size (PSS) divides the page across the processes that share it. The two columns can peak at different times.
+
+| Report | Summed RSS | PSS |
+| --- | ---: | ---: |
+| Linked · bytes to depth 2 | 10,764.0 / 61,496.0 | 10,764.0 / 59,465.0 |
+| Linked · allocated KiB to depth 1 | 10,220.0 / 58,896.0 | 10,220.0 / 56,879.0 |
+| Linked · count every name to depth 2 | 9,806.0 / 16,594.0 | 9,806.0 / 14,559.0 |
+| Linked · all 77,601 directories | 12,308.0 / 58,152.0 | 12,308.0 / 56,105.0 |
+
+The two-worker version trades some memory and CPU work for lower elapsed time. In the [earlier one-worker study](#directory-reports), the same full report took 632 ms, used 628 ms of CPU and peaked at 6,720 KiB in one process. The two-worker run used 673 ms of CPU and peaked at 12,000 KiB in the largest process. The studies ran at different times with different SlopLang builds, so the difference cannot be attributed solely to worker count. The measured ldu binary grew from 22,894 to 28,474 bytes. The bdu binary was 1,596,640 bytes and includes additional features.
+
+### What the measurements cover
+
+Both tools requested two workers with `-j 2` and shared the same two logical CPUs on one Linux x86-64 laptop. The [one-worker study](#directory-reports) used the same trees, expected rows and bdu release. Each phase used two warmups and 30 measured pairs per command in shuffled order. Startup and output count toward elapsed time. CPU time sums user and system time. The checker sorted complete rows outside timing to allow different sibling orders. Independent snapshots checked the inputs before and after the run.
+
+The [memory sampler](../evaluation/cli/group_memory.py) ran separately before timing. It sampled the parent and both workers for SlopLang and the single multithreaded Blood process. It required at least ten observations of the full group on each launch. Short peaks can fall between samples. The six short reports have no group memory result.
+
+Each comparison uses the geometric mean of paired SlopLang to Blood ratios and 10,000 paired bootstrap draws. The simultaneous 95% intervals use separate adjustments for 30 elapsed, CPU and largest-process measurements and eight group memory measurements. The laptop recorded CPU and I/O pressure and increased CPU throttle counters. These warm runs leave cold storage, native Arm performance, other filesystems and independent evaluation open.
+
 ## Directory reports
 
 [Interactive results](https://slop-lang.org/?compare=Blood&rows=subtrees#compare) · [30 adjusted comparisons](blood-subtrees.csv) · [All 640 launches](../bench/cli-subtrees.json) · [Reproduce](../evaluation/cli/README.md#directory-reports-against-bdu)
@@ -901,7 +959,7 @@ The [registered inputs and expected outputs](https://github.com/ParkerrDev/slop-
 
 One worker ran per process, on the same logical CPU. The timer includes startup and output. Each report used two warmups and 30 measured pairs in randomized order. Paired bootstrap ratios use 10,000 draws with two-sided Bonferroni adjustment across all 30 comparisons. The measured binaries are 22,894 bytes for SlopLang and 1,596,640 for Blood. The latter also supports interactive and other modes beyond this comparison.
 
-The closest upper bound was 0.930 for elapsed time on the source tree at depth four. These warm runs used one shared Linux x86-64 laptop with CPU and I/O pressure and increased throttle counters. They leave cold storage, parallel directory reports, native Arm performance and independent evaluation open.
+The closest upper bound was 0.930 for elapsed time on the source tree at depth four. These warm runs used one shared Linux x86-64 laptop with CPU and I/O pressure and increased throttle counters. See the [two-worker follow-up](#parallel-directory-reports) for the same reports with more than one worker.
 
 [Eleven Lean theorems](../proofs/DirectorySizes.lean) cover the subtree sum and prove that both the least path rank and the lowest common ancestor are independent of encounter order. They assume correct paths, identities and parent relationships. Each target passed [157 checks and four large summary checks](../tests/ldu.py). Four reduced-capacity builds per target also rejected exhausted tables or path buffers before printing a row. Arm ran under emulation. See the [command limits](tasks.md#directory-totals) for memory bounds, path encoding and aggregation rules.
 

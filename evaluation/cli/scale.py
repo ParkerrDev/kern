@@ -13,11 +13,12 @@ import subprocess
 from evaluation.cli import listing, paired, space
 from evaluation.stats.timings import ratios
 
-SAMPLER = Path("evaluation/cli/group_memory.py")
+SAMPLER = Path("evaluation/cli/history/scale_memory.py")
 ARCHIVE = Path("bench/cli-scale.json")
 NAMES = paired.NAMES
 JOBS = {mode + str(n): ("big", mode, n) for mode in ("disk", "bytes") for n in (1, 2)}
 GROUP = ("rss", "pss")
+WORKERS = {k: jobs for k, (_, _, jobs) in JOBS.items()}
 
 
 def commands():
@@ -102,34 +103,34 @@ def check_memory(row, width):
         raise ValueError("incomplete group memory sample")
 
 
-def group_run(box, key, pair, name, expected):
+def group_run(box, key, pair, name, expected, workers=WORKERS):
     cmd = [*box[:-1], "/usr/bin/python3", "-IB", "/sampler", *pair[name]]
     result = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
     if result.returncode:
         raise ValueError((key, name, result.stderr[-512:]))
     paired.verify(result.stdout, key, expected)
     row = json.loads(result.stderr)
-    check_memory(row, JOBS[key][2] + 1 if name == "SlopLang" else 1)
+    check_memory(row, workers[key] + 1 if name == "SlopLang" else 1)
     return row
 
 
-def memory_stats(data):
+def memory_stats(data, workers=WORKERS):
     samples = data["memory"]
     order = [[(k, list(row)) for k, row in b.items()] for b in samples]
-    if order != [list(b.items()) for b in listing.orders(tuple(JOBS), NAMES)]:
+    if order != [list(b.items()) for b in listing.orders(tuple(workers), NAMES)]:
         raise ValueError("changed memory trial order")
     for block in samples:
         for k, pair in block.items():
             for name, row in pair.items():
-                check_memory(row, JOBS[k][2]+1 if name == "SlopLang" else 1)
+                check_memory(row, workers[k]+1 if name == "SlopLang" else 1)
     rows = samples[data["warmup"]:]
     return {key: {name: {m: median(b[key][name][m] for b in rows) for m in GROUP}
-                  for name in NAMES} for key in JOBS}
+                  for name in NAMES} for key in workers}
 
 
-def memory_intervals(data):
+def memory_intervals(data, workers=WORKERS):
     cells = {}
-    for key in JOBS:
+    for key in workers:
         rows = [b[key] for b in data["memory"][data["warmup"]:]]
         for metric in GROUP:
             cells[f"{key}/{metric}"] = [
@@ -140,10 +141,13 @@ def memory_intervals(data):
 
 
 class Scale(space.Space):
+    memory_workers = WORKERS
+    sampler = SAMPLER
+
     def build(self, work, frozen):
         tools, pins, info = super().build(work, frozen)
-        tools["sampler"] = SAMPLER.resolve()
-        pins[SAMPLER] = info["sources"]["sampler"] = paired.digest(SAMPLER)
+        tools["sampler"] = self.sampler.resolve()
+        pins[self.sampler] = info["sources"]["sampler"] = paired.digest(self.sampler)
         return tools, pins, info
 
     @contextmanager
@@ -164,19 +168,20 @@ class Scale(space.Space):
 
     def supplement(self, data, boxes, progress):
         data["memory"] = []
-        for i, order in enumerate(listing.orders(tuple(JOBS), NAMES)):
+        for i, order in enumerate(listing.orders(tuple(self.memory_workers), NAMES)):
             block = {key: {name: group_run(boxes[key], key, data["commands"][key], name,
-                                           data["fixture"][key]) for name in names}
+                                           data["fixture"][key], self.memory_workers) for name in names}
                      for key, names in order.items()}
             data["memory"].append(block)
             print(json.dumps({"memory": block}, separators=(",", ":")), file=progress, flush=True)
             print("Checked memory block", i+1, flush=True)
-        data["group_medians"] = memory_stats(data)
-        data["group_intervals"] = memory_intervals(data)
+        data["group_medians"] = memory_stats(data, self.memory_workers)
+        data["group_intervals"] = memory_intervals(data, self.memory_workers)
 
     def checked(self, data):
         result = super().checked(data)
-        if memory_stats(data) != data["group_medians"] or data["group_intervals"]["family_size"] != 8:
+        if (memory_stats(data, self.memory_workers) != data["group_medians"]
+                or data["group_intervals"]["family_size"] != len(self.memory_workers) * len(GROUP)):
             raise ValueError("changed aggregate memory result")
         return result
 
@@ -187,7 +192,7 @@ class Scale(space.Space):
         cells = data["group_intervals"]["cells"]
         output = io.StringIO()
         sheet = csv.writer(output, lineterminator="\n")
-        for key in self.jobs:
+        for key in self.memory_workers:
             row = report["detail"][key]
             for metric, label in zip(GROUP, ("sumrss", "pss"), strict=True):
                 cell = cells[f"{key}/{metric}"]

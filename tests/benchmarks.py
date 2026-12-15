@@ -775,7 +775,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "subtrees", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "subtrees", "branches", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -1660,11 +1660,34 @@ class Pilot(unittest.TestCase):
     def test_blood_subtree_replay(self):
         sys.path.insert(0, ".")
         self.addCleanup(sys.path.pop, 0)
-        from evaluation.cli import listing, subtrees
-        study = json.loads(subtrees.ARCHIVE.read_bytes())
-        scores = subtrees.checked(study)
+        from evaluation.cli import subtrees
+        self.check_directory_reports(subtrees, "subtrees", "bloodSubtrees", 1)
+
+    def test_blood_branches_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import branches, paired, scale, subtrees
+        self.check_directory_reports(branches, "branches", "bloodBranches", 2)
+        study = json.loads(branches.ARCHIVE.read_bytes())
+        prior = json.loads(subtrees.ARCHIVE.read_bytes())
+        for key in ("fixture", "inputs"):
+            self.assertEqual(study[key], prior[key])
+        self.assertEqual(study["binaries"]["bdu"], prior["binaries"]["bdu"])
+        self.assertEqual(study["sources"]["sampler"], paired.digest(branches.study.sampler))
+        workers = branches.study.memory_workers
+        self.assertEqual(workers, {k: 2 for k in branches.JOBS if k.startswith("big-")})
+        self.assertEqual(sum(len(p) for b in study["memory"] for p in b.values()), 256)
+        self.assertEqual(scale.memory_stats(study, workers), study["group_medians"])
+        self.assertEqual(scale.memory_intervals(study, workers), study["group_intervals"])
+        with self.assertRaises(ValueError):
+            branches.checked({**study, "memory": study["memory"][1:]})
+
+    def check_directory_reports(self, reports, group, public_key, width):
+        from evaluation.cli import listing
+        study = json.loads(reports.ARCHIVE.read_bytes())
+        scores = reports.checked(study)
         self.assertEqual(scores, study["medians"])
-        self.assertEqual(list(scores), list(subtrees.JOBS))
+        self.assertEqual(list(scores), list(reports.JOBS))
         samples = study["samples"]
         self.assertEqual(sum(len(pair) for block in samples for pair in block.values()), 640)
         self.assertEqual(study["inputs"]["big"]["linked"], 298000)
@@ -1672,36 +1695,36 @@ class Pilot(unittest.TestCase):
         self.assertEqual([study["fixture"][key]["count"] for key in scores],
                          [26, 557, 969, 70, 70, 70, 2161, 81, 2161, 77601])
         self.assertNotEqual(study["fixture"]["mixed-bytes"], study["fixture"]["mixed-links"])
-        for key, (name, mode, depth) in subtrees.JOBS.items():
+        for key, (name, mode, depth) in reports.JOBS.items():
             self.assertTrue(study["fixture"][key]["unordered"])
             pair = study["commands"][key]
             self.assertEqual(pair["source"], name)
             self.assertEqual(pair["SlopLang"][1:], pair["Blood"][1:])
-            self.assertEqual(pair["Blood"][1:3], ["-j", "1"])
+            self.assertEqual(pair["Blood"][1:3], ["-j", str(width)])
             self.assertEqual(pair["Blood"][-3:], ["-d", str(depth), "tree"])
             self.assertEqual("-l" in pair["Blood"], mode == "links")
             self.assertIn("-k" if mode == "disk" else "-b", pair["Blood"])
-        intervals = listing.intervals(study, tuple(subtrees.JOBS), subtrees.NAMES)
+        intervals = listing.intervals(study, tuple(reports.JOBS), reports.NAMES)
         self.assertEqual(intervals, study["intervals"])
         self.assertEqual(intervals["family_size"], 30)
         self.assertEqual(intervals["draws"], 10000)
         public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
-        summary, sheet = subtrees.export()
-        self.assertEqual(summary, public["bloodSubtrees"])
-        self.assertEqual(sheet, Path("docs/blood-subtrees.csv").read_text())
-        self.assertEqual(len(list(csv.DictReader(sheet.splitlines()))), 30)
+        summary, sheet = reports.export()
+        self.assertEqual(summary, public[public_key])
+        self.assertEqual(sheet, Path(f"docs/blood-{group}.csv").read_text())
+        self.assertEqual(len(list(csv.DictReader(sheet.splitlines()))), 38 if width == 2 else 30)
         for key, row in summary["detail"].items():
             self.assertEqual(row["count"], study["fixture"][key]["count"])
             self.assertEqual(row["sooner"], sum(b[key]["SlopLang"][0] < b[key]["Blood"][0]
                                                 for b in samples[study["warmup"]:]))
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        options = [v for v in page.options["sprint-task"] if v.startswith("subtrees-")]
-        self.assertEqual(options, ["subtrees-" + k for k in scores])
+        options = [v for v in page.options["sprint-task"] if v.startswith(group + "-")]
+        self.assertEqual(options, [group + "-" + k for k in scores])
         for bad in ({"acceptance": "PASS"}, {"samples": samples[1:]}, {"flags": []},
-                    *({key: {}} for key in subtrees.PINS)):
+                    *({key: {}} for key in reports.PINS)):
             with self.assertRaises(ValueError):
-                subtrees.checked({**study, **bad})
+                reports.checked({**study, **bad})
 
     def test_blood_space_replay(self):
         sys.path.insert(0, ".")

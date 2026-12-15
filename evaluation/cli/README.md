@@ -448,6 +448,25 @@ python3 -B -m evaluation.observe report build/subtrees/run.host.json
 
 Each process runs with `-j 1` and a read-only view of the same operand. Time includes writing the report. Outside timing, the checker compares the count and hash of all complete path and size rows, sorted as bytes. A duplicate, omitted or altered row fails. The oracle selects the bytewise least complete filename per device and inode unless `-l` is set. It credits the size to every containing directory before rounding. [The results](../../docs/blood-architecture.md#directory-reports) explain the distinction between this rule and lowest common ancestor accounting.
 
+## Parallel directory reports against bdu
+
+Use the [same trees](#directory-reports-against-bdu) and the same ten report definitions. Both commands now request two workers and can run on either of two logical CPUs. The checker verifies the original fixture and input fingerprints. It also checks every output in the separate memory phase. The estimates used to assign work changed during pilot runs on these inputs, so this is a retest on known workloads.
+
+```sh
+mkdir -p build/branches/frozen build/branches/tmp
+git archive 2cd81eece40afd53a4621a8f8124a79d3b090943 Makefile src native utilities/ldu.pig | tar xf - -C build/branches/frozen
+make -s -j1 -C build/branches/frozen slop
+python3 -B -m unittest evaluation.cli.test_subtrees
+TMPDIR="$PWD/build/branches/tmp" nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run \
+  -o build/branches/run.host.json -- python3 -B -m evaluation.cli.branches \
+  --frozen build/branches/frozen build/branches/run.json
+python3 -B -m evaluation.observe report build/branches/run.host.json
+```
+
+To check the current ldu on both targets, build `build/ldu` and `build/ldu.arm` and run `python3 -B tests/ldu.py --scale build/bench-blood/big`. This also checks every worker count from one to sixteen on a separate uneven tree. The Arm checks require QEMU.
+
+The [sampler](group_memory.py) passes stdout directly to the outer runner so reports larger than a pipe can drain during measurement. It observes the four large reports first, requiring at least ten samples with the whole group present per launch. SlopLang has a parent and two child processes. Blood uses threads in one process. The six shorter reports have no whole-group measurements. The timer then runs all ten reports without sampling. Both phases use two warmups and 30 measured pairs with shuffled order. The [results](../../docs/blood-architecture.md#parallel-directory-reports) separate the eight memory comparisons from the 30 timing and largest-process comparisons.
+
 ## Whole-group memory on a large tree
 
 Use the [disk study prerequisites](#disk-summaries-against-bdu), including bdu 0.1.1. Use an existing `build/bench-blood/big` with the matching `build/bench-blood/tree` from the [search runner](../blood/published.py). Creating the fixture requires room for 395,600 directory entries and rebuilding it replaces those two trees. The disk runner only reads them. The structure uses 80 hard-linked copies of 3,725 Rust files plus 200 empty files and 50 symlinks per copy. The [runner](scale.py) checks each link against the original inode, verifies the original corpus by content, checks the name and block-count manifest and rechecks identities and timestamps after both phases. These allocation pins reflect Btrfs on the original host.

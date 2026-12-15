@@ -2,6 +2,7 @@
 import argparse
 import os
 from pathlib import Path
+import random
 import resource
 import shutil
 import stat
@@ -302,6 +303,43 @@ def prefix_cases(work):
             (base / "second/other").hardlink_to(original)
 
 
+def uneven_tree(work, programs):
+    # A chain, a wide frontier and uneven branches. More than 128 linked
+    # identities force the parent to grow its table during the merge.
+    rng = random.Random(203752)
+    root = work / "layout"
+    first = root / "one/two"
+    first.mkdir(parents=True)
+    branches = [first / f"set-{n}" for n in range(39)]
+    for child in branches:
+        child.mkdir()
+    for n in range(191):
+        child = rng.choice(branches) / f"deep{n}"
+        child.mkdir()
+        branches.append(child)
+    folders = [root, root / "one", first, *branches]
+    for i, folder in enumerate(folders):
+        path = folder / f"{i}.txt"
+        with path.open("xb") as file:
+            file.write(bytes([i]) * (13+i))
+            file.flush()
+            os.fsync(file.fileno())
+        for j in range(rng.randrange(9)):
+            (rng.choice(folders) / f"{i}-{j}").hardlink_to(path)
+    for i in range(20):
+        (branches[i] / f"tag{i}").symlink_to("here")
+    for flags, policy in (([], "first"), (["--lca"], "lca"), (["-l"], "links")):
+        for mode, depth, unit in (("-b", 4095, 1), ("-k", 5, 1024)):
+            expected = report(root, depth, policy, mode == "-k", unit)
+            for program in programs:
+                for width in range(1, 17):
+                    args = [*program, "-d", str(depth), "-j", str(width), mode, *flags, root.name]
+                    r = subprocess.run(args, cwd=work, capture_output=True, timeout=10)
+                    if r.returncode or r.stderr or r.stdout != expected:
+                        raise AssertionError((args, r.returncode, r.stderr))
+    print("96 uneven tree checks per target across all 16 worker counts")
+
+
 def large_tree(root, programs):
     # Optional existing fixture. Avoid creating hundreds of thousands of entries.
     seen = set()
@@ -323,13 +361,25 @@ def large_tree(root, programs):
             logical += info.st_size
     if visits <= 262144 or len(seen) >= 262144:
         raise ValueError("expected more visits than slots but fewer distinct linked files")
+    reference = None
     for program in programs:
         for mode, amount in (("--allocated-bytes", allocated), ("-b", logical)):
             for width in ("1", "2"):
                 got = subprocess.check_output([*program, "-j", width, mode, root], timeout=90)
                 if got != b"%d\t%s\n" % (amount, os.fsencode(root)):
                     raise AssertionError((program, width, mode, got))
-        print(f"{program[-1].name}: 4 large checks, {visits} visits, {len(seen)} identities")
+            for policy in ([], ["--lca"]):
+                got = subprocess.check_output([*program, "-j", "2", "-d", "0", mode, *policy, root],
+                                              timeout=90)
+                if got != b"%d\t%s\n" % (amount, os.fsencode(root)):
+                    raise AssertionError((program, policy, mode, got))
+        for width in ("1", "2"):
+            rows = subprocess.check_output([*program, "-j", width, "-d", "4095", "-b", root], timeout=90)
+            if reference is None:
+                reference = rows
+            if rows != reference:
+                raise AssertionError((program, width, "large directory order or total changed"))
+        print(f"{program[-1].name}: 10 large checks, {visits} visits, {len(seen)} identities")
 
 
 if __name__ == "__main__":
@@ -362,5 +412,7 @@ if __name__ == "__main__":
         (work / "cross/local").write_bytes(b"ab")
         for program in programs:
             check(program, work)
+        if args.scale:
+            uneven_tree(work, programs)
     if args.scale:
         large_tree(args.scale, programs)

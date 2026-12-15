@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from evaluation.cli import paired, subtree_inputs as reports
+from evaluation.cli import branches, paired, subtree_inputs as reports
 
 
 class DirectoryReports(unittest.TestCase):
@@ -14,6 +14,16 @@ class DirectoryReports(unittest.TestCase):
         for key, pair in commands.items():
             self.assertEqual(pair["SlopLang"][1:], pair["Blood"][1:])
             self.assertEqual(pair["source"], reports.JOBS[key][0])
+
+    def test_two_workers(self):
+        single = reports.commands()
+        parallel = branches.commands()
+        self.assertEqual(paired.fingerprint(parallel), branches.PINS["commands"])
+        self.assertEqual(single.keys(), parallel.keys())
+        for key, pair in parallel.items():
+            self.assertEqual(pair["source"], single[key]["source"])
+            for name in branches.NAMES:
+                self.assertEqual(pair[name], [*single[key][name][:2], "2", *single[key][name][3:]])
 
     def test_minimum_path(self):
         with tempfile.TemporaryDirectory() as work:

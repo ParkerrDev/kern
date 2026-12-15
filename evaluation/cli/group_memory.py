@@ -50,7 +50,9 @@ def measure(argv):
     peaks = [0, 0]
     counts = {}
     missed = 0
-    with subprocess.Popen(argv, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL) as child:
+    # The outer runner continuously drains and checks stdout. An unread
+    # private pipe here would block a report larger than the pipe.
+    with subprocess.Popen(argv, stdin=subprocess.DEVNULL) as child:
         while child.poll() is None:
             group = members() - base
             try:
@@ -75,11 +77,8 @@ def measure(argv):
                 counts[len(group)] = counts.get(len(group), 0) + 1
                 peaks = list(map(max, peaks, values))
             time.sleep(0.003)
-        raw = child.stdout.read()
         if child.wait() or not counts:
             raise ValueError("missing command or memory results")
-    # The disk command emits one short line. The caller checks its full hash.
-    sys.stdout.buffer.write(raw)
     print(json.dumps(dict(rss=peaks[0], pss=peaks[1], counts=counts, missed=missed, starting=starting)),
           file=sys.stderr)
 
