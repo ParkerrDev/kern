@@ -957,26 +957,35 @@ function windowBatches() {
         const wat = run('wasm2wat',[dir+'/test.wasm'])
         const id = wat.split('(export "'+method+'" (func ')[1].split(')')[0]
         const fn = wat.split('  (func (;'+id+';)')[1].split('  (func ')[0]
-        assert.equal((fn.match(/\bselect\b/g)??[]).length===8,fast)
+        const selects = (fn.match(/\bselect\b/g)??[]).length
+        if (!fast) assert.ok(selects<=1)
+        else {
+          assert.equal(selects,9) // Two per row, plus the clamped retry limit.
+          const accept = guard.startsWith('>=') ? 'i64.lt_u' : 'i64.le_u'
+          assert.equal(fn.split(accept).length-1,4)
+          assert.match(fn,/i32\.const 3\s+i32\.shr_u\s+i64\.extend_i32_u/)
+          assert.equal(fn.split((narrow?'i32':'i64')+'.load 1').length-1,9)
+        }
       }
       return new WebAssembly.Instance(module).exports
     }
 
     const limit = 65536/Type.BYTES_PER_ELEMENT/(split?2:1)
-    for (const size of [1,4,64,256]) {
+    for (const size of [1,2,4,64,256,512]) {
       const api = buildWindow(size,{guard:size>4?'>1000u':'>=1001u'})
       const cells = Array(size).fill(0)
       let index = 0, sum = 0
-      for (const n of [0,1,2,3,4,8,11,12,13,17,255,256,257,259,260,511,512,513,limit-1,limit]) {
-        // The first two ORs fail with no invalid rows. The third group
-        // enters the conditional loop. Include a run of all rejections,
-        // a clean interval spanning the retry point and a scalar tail.
+      for (const n of [0,1,2,3,4,8,11,12,13,15,16,17,18,19,20,255,256,257,259,260,511,512,513,
+                       1023,1024,1025,1026,1027,1028,2047,2048,2049,limit-1,limit]) {
+        // The first two ORs fail with no invalid rows. The second
+        // miss reaches row 16 and the next one reaches row 1024.
+        // Cross that boundary with valid inputs, then reject a run.
         const view = new Type(api.memory.buffer).fill(cast(-33))
         const edge = [511,512,0,9,512,511,1000,0,-1,50,top,1001,bottom,0,2,3]
         for (let j=0;j<n;j++) {
-          const p = j%512
-          view[j] = cast(n===17 || p>=288 && p<320 ? -1 :
-            p>=240 && p<288 ? 1 : edge[p%edge.length])
+          const p = j%2048
+          view[j] = cast(n===17 || p>=1056 && p<1088 ? -1 :
+            p>=1008 && p<1056 ? 1 : edge[p%edge.length])
         }
         const expected = view.slice()
         for (let j=0;j<n;j++) {
@@ -1002,6 +1011,34 @@ function windowBatches() {
       assert.throws(()=>api[method](limit+1),WebAssembly.RuntimeError)
       assert.deepEqual(new Type(api.memory.buffer),before)
       assert.throws(()=>api.value(),WebAssembly.RuntimeError)
+    }
+
+    if (narrow) {
+      // The word sum is safe but successive i32 results can overflow.
+      // Preserve the result check and the exact completed prefix.
+      const api = buildWindow(16,{guard:'>4294967295u',fast:false})
+      const view = new Type(api.memory.buffer,0,16).fill(1)
+      view[0] = top
+      const expected = view.slice()
+      expected[split?8:0] = top
+      assert.throws(()=>api[method](8),WebAssembly.RuntimeError)
+      assert.deepEqual(view,expected)
+      assert.throws(()=>api.pos(),WebAssembly.RuntimeError)
+    } else {
+      // Keep the full comparison literal and selected cell above 32 bits.
+      const high = 1n<<48n
+      const n = 2051
+      const api = buildWindow(16,{guard:'>=281474976710656u'})
+      const scalar = buildWindow(16,{guard:'>=281474976710656u'})
+      const input = new Type(api.memory.buffer).fill(-33n)
+      for (let j=0;j<n;j++) input[j] = j%7===0 ? high : high-1n-BigInt(j)
+      const expected = input.slice()
+      for (let j=0;j<n;j++) expected[(split?n:0)+j] = scalar.feed(input[j])
+      api[method](n)
+      assert.deepEqual(input,expected)
+      assert.equal(api.pos(),scalar.pos())
+      assert.equal(api.value(),scalar.value())
+      for (let j=0n;j<16n;j++) assert.equal(api.at(j),scalar.at(j))
     }
 
     buildWindow(8,{mask:5,fast:false})

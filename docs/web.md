@@ -380,9 +380,11 @@ In a named task batch, `--opt` repeats an eligible row body four times before ch
 
 When a short method starts by rejecting inputs above an unsigned limit, Slop can check four readings together. For example, `if bitcast_u64(x) > 65535u { return -1; }` accepts all four if their bitwise OR fits the limit. Slop still runs the updates in order. If the test fails, the general loop checks each input separately. Three consecutive failed groups keep the individual checks for the rest of that call. This applies to i32 and i64 methods with at most 64 translated bytes and a leading `>` or `>=` comparison against a constant.
 
-When a method replaces a word in a private rolling sum, Slop can also reject a whole group if even its bitwise AND is above the limit. After repeated inconclusive checks, the loop can select the original value on rejection, leaving the window unchanged. This requires a proven cursor bound and a complete match for the update and return. The group checks resume at the next multiple of 256 rows. Both in-place and `--preserve-input` batches use this optimization.
+For a checked [rolling sum](web/rolling.kn), Slop saves the four inputs. If their OR passes, it calculates four positions from the starting cursor and updates the cells in order. A one-cell window still sees the preceding write. If even their bitwise AND exceeds the limit, the whole group is rejected without changing the window.
 
-See the [comparison with conditional C loops](../bench/web/window.md) for the cost on five input patterns. At i32 the library is 778 bytes by default and 1,655 bytes with `--opt`. The [previous implementation](../bench/web/rolling.md) was 1,472 bytes. The downloadable SDK keeps the smaller default build.
+When neither check settles a group, Slop decides each replacement individually. A rejected reading leaves the cell, cursor and sum unchanged. The first such group returns to group checks after four rows. The second continues to the next multiple of 16 rows. The third continues to the next multiple of 1,024 rows and clears the counter. A successful OR also clears it. These loops stop before the final one to three rows, which use the original method.
+
+The compiler requires a complete match for the update and return, a low-bit mask and a cursor bound that holds for every writer. Both in-place and `--preserve-input` batches qualify. The i32 library is 778 bytes by default and 1,480 bytes with `--opt`. The [previous version](../bench/web/window.md) used 1,655 bytes with `--opt`. See the [seven input patterns](../bench/web/cursor.md) for timings and limits. The downloadable SDK keeps the default loop.
 
 ## Run a library in a worker
 

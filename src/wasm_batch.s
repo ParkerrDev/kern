@@ -198,12 +198,18 @@ wf_emit:
     xor r14d,r14d                  # byte offset within a group
     movzx r10d,byte ptr [wa_table+r15]  # candidate private word table plus one
     call wf_match_guard
+    call wf_window_try             # R10 is now the table slot or -1
     w_open
     xor eax,eax
     test r15,r15
     setnz al
     add eax,2
-    call w_byte
+    cmp r10d,-1
+    je 1f
+    cmp r12d,4
+    je 1f
+    add eax,2
+1:  call w_byte
     mov eax,2
     cmp r12d,4
     jne 1f
@@ -217,7 +223,16 @@ wf_emit:
     wb 0x7e
     test r15,r15
     jz 1f
-    wb 2,0x7f                      # consecutive misses and checked loop end
+    # Consecutive misses and checked loop end. A matched window
+    # adds three more inputs, one acceptance bit and a byte cursor.
+    cmp r10d,-1
+    je 2f
+    cmp r12d,4
+    jne 3f
+    wb 7,0x7f
+    jmp 1f
+3:  wb 2,0x7f,3,0x7e
+2:  wb 2,0x7f
 1:  call w_check_region
     wb 0x41,1,0x24
     call ws_seal_index
@@ -351,13 +366,22 @@ wf_match_guard:
 # Both bounds survive sign extension to a task word.
 wf_reduce:
     xor ebx,ebx
-1:  wb 0x20,1
+1:  cmp r14d,0x71                  # only matched windows use AND
+    jne 5f
+    wb 0x20
+    call wf_lane
+    jmp 4f
+5:  wb 0x20,1
     mov eax,0x28
     call w_map_memarg
     mov rax,rbx
     imul rax,r12
     call w_byte
-    test ebx,ebx
+    cmp r10d,-1
+    je 4f
+    wb 0x22                        # save the inputs during the OR
+    call wf_lane
+4:  test ebx,ebx
     jz 2f
     mov eax,r14d
     cmp r12d,4
@@ -377,8 +401,11 @@ wf_guarded:
     mov r14d,0x72
     call wf_reduce
     wb 4,0x40
-    call wf_window_try
-    jc 1f
+    cmp r10d,-1
+    je 2f
+    call wf_window
+    jmp 1f
+2:
     push r15
     xor r15d,r15d
     call wf_checked_groups
@@ -386,11 +413,15 @@ wf_guarded:
 1:  wb 5,0x41,0,0x21
     lea eax,[r13+7]                # a successful test resets the miss count
     call w_byte
-    .rept 4
+    cmp r10d,-1
+    je 3f
+    call wf_accept
+    jmp 4f
+3:  .rept 4
     call wf_row
     add r14,r12
     .endr
-    call wf_advance
+4:  call wf_advance
     wb 0x0b
     xor r15d,r15d                  # tail uses the full body
     ret
@@ -412,7 +443,7 @@ wf_checked_groups:
     call w_byte
     wb 0x6a
     call wf_misses
-    wb 0x1b,0x21
+    wb 0x41,3,0x4f,0x1b,0x21
     lea eax,[r13+8]
     call w_byte
     wb 3,0x40
@@ -430,7 +461,6 @@ wf_misses:
     wb 0x41,1,0x6a,0x22
     lea eax,[r13+7]
     call w_byte
-    wb 0x41,3,0x4f
     ret
 
 wf_four:
@@ -497,6 +527,8 @@ wf_row:
 # address must be safe even when the original guard would skip the load.
 # R8 is the total local, R9 the cursor local, R10 the table, R11 the mask.
 wf_window_try:
+    test r15,r15
+    jz .Lwf_other
     dec r10d
     cmp r10d,WS_WORD_SLOTS
     jae .Lwf_other
@@ -521,6 +553,8 @@ wf_window_try:
     mov r11,[ws_max+rax*8]
     cmp r11,[wa_count+r10*8]
     jae .Lwf_other
+    cmp r11,0x1fffffff             # eight times the mask fits an i32
+    ja .Lwf_other
     lea rax,[r11+1]
     test rax,r11
     jnz .Lwf_other
@@ -544,11 +578,9 @@ wf_window_try:
     repe cmpsb
     pop rdi
     jne .Lwf_other
-    call wf_window
-    stc
     ret
 .Lwf_other:
-    clc
+    mov r10d,-1
     ret
 
 wf_window_pattern:
@@ -603,10 +635,53 @@ wf_result:
     wb 0xa7
 1:  ret
 
+# The four readings are live only on the successful OR path. The first
+# stays in local 3. The other three follow the two group control locals.
+wf_lane:
+    lea eax,[r13+rbx+8]
+    test ebx,ebx
+    jnz w_byte
+    mov eax,3
+    jmp w_byte
+
+# Compute each index from the initial cursor. Even when the mask is
+# zero or one, the previous store must precede the next private load.
+wf_accept:
+    xor ebx,ebx
+1:  call wf_cursor
+    test ebx,ebx
+    jz 2f
+    wb 0x42
+    mov eax,ebx
+    call w_byte
+    wb 0x7c
+    mov rax,r11
+    call w_const
+    wb 0x83
+2:  wb 0xa7,0x41,8,0x6c,0x22
+    lea eax,[r13+8]
+    call w_byte
+    call wf_limit
+    wb 0x29,0
+    call wa_offset
+    wb 0x21,4,0x20
+    call wf_lane
+    cmp r12d,4
+    jne 3f
+    wb 0xac
+3:  call wf_update
+    call wf_store
+    inc ebx
+    cmp ebx,4
+    jb 1b
+    call wf_cursor
+    wb 0x42,4,0x7c
+    jmp wf_wrap
+
 # The OR failed. If even the AND fails, no row can update the
-# window. Otherwise count mixed or inconclusive groups. Check the
-# first two individually, then use conditional replacements up to
-# the next 256-row boundary or the rounded end, whichever comes first.
+# window. Otherwise use one loop for both isolated and sustained
+# misses. Stop after one group, then at the next 16-row boundary,
+# then at the next 1024-row boundary. Clamp both to the rounded end.
 wf_window:
     mov r14d,0x71
     call wf_reduce
@@ -619,73 +694,121 @@ wf_window:
     call wf_advance
     wb 5
     call wf_misses
-    wb 4,0x40,0x41,0,0x21
+    wb 0x41,2,0x4f,4,0x7f,0x20,1,0x20
     lea eax,[r13+7]
     call w_byte
+    wb 0x41,2,0x46,4,0x7f,0x41
+    mov rax,r12
+    shl rax,4
+    dec rax
+    call w_signed
+    wb 5,0x41,0,0x21
+    lea eax,[r13+7]
+    call w_byte
+    wb 0x41
+    mov rax,r12
+    shl rax,10
+    dec rax
+    call w_signed
+    wb 0x0b,0x72,0x41,1,0x6a,0x22
+    lea eax,[r13+8]
+    call w_byte
+    wb 0x20,2
+    call wf_limit
+    wb 0x20,2,0x49,0x1b,5,0x20,1,0x41
+    mov rax,r12
+    shl rax,2
+    call w_byte
+    wb 0x6a,0x0b,0x21
+    lea eax,[r13+8]
+    call w_byte
+    call wf_cursor
+    wb 0xa7,0x41,3,0x74
+    call wf_set_byte
     wb 3,0x40
     .rept 4
     call wf_replace
     .endr
-    call wf_advance
     wb 0x20,1,0x41
-    mov rax,r12
-    shl rax,8
-    dec rax
-    call w_signed
-    wb 0x71,0x45,0x0d,1,0x20,1,0x20,2,0x49,0x0d,0,0x0b
-    wb 5,0x20,1,0x41
-    mov rax,r12
-    shl rax,2
+    mov rax,r14
     call w_byte
-    wb 0x6a,0x21
-    lea eax,[r13+8]
+    xor r14d,r14d
+    wb 0x6a,0x22,1
+    call wf_limit
+    wb 0x49,0x0d,0,0x0b
+    call wf_get_byte
+    wb 0x41,3,0x76,0xad,0x21
+    mov eax,r9d
     call w_byte
-    wb 3,0x40
-    push r15
-    xor r15d,r15d
-    call wf_step
-    pop r15
-    wb 0x20,1,0x20
-    lea eax,[r13+8]
-    call w_byte
-    wb 0x49,0x0d,0,0x0b,0x0b,0x0b
+    wb 0x0b
     ret
 
-# The whole suffix matched. Locals 4 and 5 hold old and selected
-# words. On rejection their difference and the cursor increment are
-# both zero. The only private store writes back the original bits.
+# Keep the private offset in bytes throughout the loop. A rejected
+# reading stores back its old cell and advances by zero. Complement
+# the comparison itself, preserving the sign extension and literal.
 wf_replace:
+    call wf_get_byte
     wb 0x20,1
     mov eax,0x28
     call w_map_memarg
     mov rax,r14
     call w_byte
     wb 0x22,3
-    call wf_compare
-    wb 0x45,0x21
-    lea eax,[r13+8]
-    call w_byte
-    call wf_cell
-    wb 0x21,4
-    call wf_address
-    call wf_input
-    wb 0x20,4
-    call wf_valid
-    wb 0x1b,0x22,5,0x37,0
+    cmp r12d,4
+    jne 1f
+    wb 0xac
+1:  call wf_get_byte
+    wb 0x29,0
     call wa_offset
-    call wf_sum
-    wb 0x20,5,0x20,4,0x7d,0x7c,0x21
-    mov eax,r8d
+    wb 0x22,4,0x20,3
+    mov esi,offset wf_code+2
+    lea rcx,[r15-10]
+    call w_copy
+    mov eax,0x58                   # i64.gt_u becomes i64.le_u
+    cmp byte ptr [wf_code+r15-8],0x56
+    je 2f
+    mov eax,0x54                   # i64.ge_u becomes i64.lt_u
+2:  call w_byte
+    wb 0x22
+    lea eax,[r13+12]
     call w_byte
-    call wf_cursor
-    call wf_valid
-    wb 0xad,0x7c
-    call wf_wrap
-    call w_cursor_store
-    call wf_result
+    wb 0x1b
+    call wf_update
     call wf_rejection
     call wf_valid
     wb 0x1b
+    call wf_store
+    call wf_get_byte
+    call wf_valid
+    wb 0x41,3,0x74,0x6a,0x41
+    lea rax,[r11*8]
+    movsxd rax,eax
+    call w_signed
+    wb 0x71
+wf_set_byte:
+    wb 0x21
+    jmp wf_byte_local
+wf_get_byte:
+    wb 0x20
+wf_byte_local:
+    lea eax,[r13+13]
+    jmp w_byte
+
+# With the private address and new word on the stack, commit the cell
+# and leave the output address and updated total ready for the caller.
+wf_update:
+    wb 0x22,5,0x37,0
+    call wa_offset
+    call w_cursor_store
+    call wf_sum
+    wb 0x20,5,0x20,4,0x7d,0x7c,0x22
+    mov eax,r8d
+    call w_byte
+    cmp r12d,4
+    je 1f
+    ret
+1:  wb 0xa7
+    ret
 wf_store:
     mov eax,0x36
     call w_map_memarg
@@ -693,9 +816,13 @@ wf_store:
     call w_byte
     add r14,r12
     ret
-wf_valid:
+wf_limit:
     wb 0x20
     lea eax,[r13+8]
+    jmp w_byte
+wf_valid:
+    wb 0x20
+    lea eax,[r13+12]
     jmp w_byte
 wf_rejection:
     lea rsi,[wf_code+r15-5]

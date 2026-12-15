@@ -399,6 +399,43 @@ theorem windowReplace (total old x cursor mask reject : BitVec 64) (keep : Bool)
   · simp [BitVec.sub_eq_add_neg]
     rw [BitVec.add_assoc, BitVec.add_comm (-old) x]
 
+/- Each accepted position can be computed from the original cursor.
+   Repeated positions in a short window still require ordered stores. -/
+theorem windowIndices (cursor mask : BitVec 64)
+    (low : mask &&& (mask + 1) = 0) :
+    let advance := fun i => (i + 1) &&& mask
+    let a := advance cursor
+    let b := advance a
+    let c := advance b
+    b = (cursor + 2) &&& mask ∧ c = (cursor + 3) &&& mask ∧
+      advance c = (cursor + 4) &&& mask := by
+  bv_decide
+
+/- Convert the checked slot to an i32 byte offset during conditional
+   updates. In particular the last cell of a full window wraps to zero. -/
+theorem windowByteCursor (cursor mask : BitVec 64) (keep : Bool)
+    (small : mask < 0x20000000) (within : cursor ≤ mask) :
+    let bytes := fun i : BitVec 64 => (i.truncate 32) <<< 3
+    let next := ((bytes cursor) + (if keep then 8 else 0)) &&& (bytes mask)
+    let slot := (cursor + (if keep then 1 else 0)) &&& mask
+    ((bytes cursor >>> 3).zeroExtend 64 = cursor) ∧
+      next = bytes slot ∧ (next >>> 3).zeroExtend 64 = slot := by
+  bv_decide
+
+/- The OR and increment cannot wrap inside checked task memory. The
+   clamped byte position stops after a positive number of whole groups.
+   A group is 16 bytes for i32 or 32 for i64. -/
+theorem windowStop (pos stop mask stride : BitVec 32)
+    (span : mask < 8192) (low : mask &&& (mask + 1) = 0)
+    (word : stride = 16 ∨ stride = 32) (wide : stride ≤ mask + 1)
+    (aligned : pos &&& (stride - 1) = 0) (rounded : stop &&& (stride - 1) = 0)
+    (room : pos < stop) (limit : stop < 0x80000000) :
+    let retry := (pos ||| mask) + 1
+    let last := if retry < stop then retry else stop
+    pos + stride ≤ last ∧ last ≤ stop ∧ last &&& (stride - 1) = 0 ∧
+      last ≤ pos + mask + 1 := by
+  bv_decide
+
 /- The retry boundary is tested after a complete group. Continuing
    without hitting it must leave room for another group. -/
 theorem windowRetry (row count : Nat) (aligned : row % 4 = 0)

@@ -26,10 +26,10 @@ HASHES = {w:dict(zip(b.KEYS,(*ANSWERS[w],*more),strict=True)) for w,more in
 REJECTED = dict(zip(b.KEYS,(0,86484,524688,12,old.ROWS),strict=True))
 
 
-def rebuild():
+def rebuild(here=b.HERE):
     builds,code = {},{}
     for word in old.WIDTHS:
-        folder = b.HERE/word
+        folder = here/word
         builds[word] = read(folder/"builds.json")
         code.update(read(folder/"code.json"))
     return builds,code
@@ -39,21 +39,21 @@ def webkit(builds):
     return {w:jsc.capture(b.HERE/w,m["modules"]) for w,m in builds.items()}
 
 
-def manifest(folder):
-    return "".join(f"{sha256((folder/f).read_bytes()).hexdigest()}  {f}\n" for f in FILES)
+def manifest(folder,files=FILES):
+    return "".join(f"{sha256((folder/f).read_bytes()).hexdigest()}  {f}\n" for f in files)
 
 
-def archive(folder):
+def archive(folder,*,here=b.HERE,tags=TAGS,files=FILES,capture=webkit):
     folder.mkdir(parents=True)
-    builds,code = rebuild()
+    builds,code = rebuild(here)
     (folder/"builds.json").write_text(json.dumps(builds,indent=2)+"\n")
-    for file,data in (("code",code),("webkit",webkit(builds))):
+    for file,data in (("code",code),("webkit",capture(builds))):
         raw = json.dumps(data,separators=(",",":")).encode()
         (folder/(file+".json.gz")).write_bytes(gzip.compress(raw,mtime=0))
     for word in old.WIDTHS:
-        for tag in TAGS:
-            (folder/f"{word}-{tag}.json").write_bytes((b.HERE/word/tag/"runs.json").read_bytes())
-    (folder/"SHA256SUMS").write_text(manifest(folder))
+        for tag in tags:
+            (folder/f"{word}-{tag}.json").write_bytes((here/word/tag/"runs.json").read_bytes())
+    (folder/"SHA256SUMS").write_text(manifest(folder,files))
 
 
 def check_build(builds,code,optimized):
@@ -91,13 +91,17 @@ def check_build(builds,code,optimized):
 
 def check_run(word,tag,data,meta,versions):
     study = TAGS[tag]
-    names,keys = study.NAMES,study.KEYS
     engines = variants.ENGINES if study is variants else r.ENGINES
+    check_samples(word,study,engines,b.PEERS,data,meta,versions,HASHES[word],REJECTED)
+
+
+def check_samples(word,study,engines,peers,data,meta,versions,answers,rejected):
+    names,keys = study.NAMES,study.KEYS
     specs = {}
     for name in names:
         key = name.removesuffix(" B")
         module = meta["modules"][key]
-        specs[name] = dict(bytes=module["bytes"],sha256=module["sha256"],base=131072 if key in b.PEERS else 0,
+        specs[name] = dict(bytes=module["bytes"],sha256=module["sha256"],base=131072 if key in peers else 0,
                            exports=b.symbols(key,meta["rust"]))
     if (data["sources"]!=study.sources() or data["modules"]!=specs or data["rows"]!=old.ROWS
             or data["passes"]!=1 or tuple(data["engines"])!=r.SIDES or len(data["affinity"])!=1
@@ -119,7 +123,7 @@ def check_run(word,tag,data,meta,versions):
             if tuple(trial["creation"])!=names[::step] or tuple(trial["results"])!=keys[::step]:
                 raise ValueError("Different module or fixture order")
             for key,row in trial["results"].items():
-                if (row["hash"]!=HASHES[word][key] or row["rejected"]!=REJECTED[key] or
+                if (row["hash"]!=answers[key] or row["rejected"]!=rejected[key] or
                         row["checkedWords"]!=checked or tuple(row["samples"])!=names[::step]):
                     raise ValueError("Wrong answer or incomplete checks")
                 for group in row["samples"].values():
@@ -138,19 +142,24 @@ def validate(folder=ROOT,rebuilt=False,with_webkit=False):
         raise ValueError("Rebuild differs")
     if with_webkit and webkit(builds)!=optimized:
         raise ValueError("WebKit disassembly differs")
+    runs,versions = read_runs(folder,builds,TAGS,check_run)
+    return runs,builds,versions,optimized
+
+
+def read_runs(folder,builds,tags,check):
     runs,versions,cpus = {},{},set()
     for word,meta in builds.items():
         runs[word] = {}
-        for tag in TAGS:
+        for tag in tags:
             data = read(folder/f"{word}-{tag}.json")
-            check_run(word,tag,data,meta,versions)
+            check(word,tag,data,meta,versions)
             cpus.update(data["affinity"])
             runs[word][tag] = data
         if runs[word]["first"]["engines"]==runs[word]["second"]["engines"]:
             raise ValueError("Repeated trial")
     if len(cpus)!=1 or versions["node"]!=builds["i32"]["versions"]["node"]:
         raise ValueError("Different CPU or code host")
-    return runs,builds,versions,optimized
+    return runs,versions
 
 
 def comparisons(runs):
@@ -173,7 +182,7 @@ def code_rows(builds,optimized):
         for word,meta in builds.items():
             module = meta["modules"][name]
             row.extend((module["bytes"],module["maps"]["batch"]["instructions"]))
-            if name in jsc.NAMES:
+            if name in optimized[word]:
                 row.append(sum(" cmov" in line for line in optimized[word][name]["lines"]))
             else:
                 row.append("")
@@ -207,7 +216,12 @@ def render(folder=ROOT,rebuilt=False,with_webkit=False):
              "## Median milliseconds per prepared call",
              "Each cell summarizes eight exploratory or twelve final samples. B marks a second instance "
              "of the same module. Clang emitted identical modules for the original C and C++ loops."]
-    for tag,study in TAGS.items():
+    return "\n\n".join(parts+sample_tables(runs,TAGS))
+
+
+def sample_tables(runs,tags):
+    parts = []
+    for tag,study in tags.items():
         for side in r.SIDES:
             block = []
             for word,group in runs.items():
@@ -218,7 +232,7 @@ def render(folder=ROOT,rebuilt=False,with_webkit=False):
                             samples = results[engine]["results"][key]["samples"]
                             block.append([word,label,key,*(f"{median(samples[n]):.3f}" for n in study.NAMES)])
             parts.extend([f"### {tag.title()} run, {side} order",table(["Width","Engine","Input",*study.NAMES],block)])
-    return "\n\n".join(parts)
+    return parts
 
 
 def published():

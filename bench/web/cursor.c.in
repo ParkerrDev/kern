@@ -1,0 +1,54 @@
+// Append to events.c so state, reset and all scalar methods stay identical.
+static inline word accept(word x, unsigned slot) {
+    const word old = values[slot];
+    values[slot] = x;
+    total += x - old;
+    return total;
+}
+
+int batch(word *__restrict items, unsigned count) {
+    if (count > 4194304) return -1;
+    const unsigned end = count & ~3u;
+    unsigned i = 0, misses = 0;
+    while (i < end) {
+        const word a = items[i], b = items[i+1], c = items[i+2], d = items[i+3];
+        if ((unsigned long long)(a | b | c | d) <= 65535) {
+            misses = 0;
+            items[i]   = accept(a, cursor);
+            items[i+1] = accept(b, (cursor + 1) & 63u);
+            items[i+2] = accept(c, (cursor + 2) & 63u);
+            items[i+3] = accept(d, (cursor + 3) & 63u);
+            cursor = (cursor + 4) & 63u;
+        } else if ((unsigned long long)(a & b & c & d) > 65535) {
+            items[i] = items[i+1] = items[i+2] = items[i+3] = -1;
+        } else {
+            unsigned stop = i + 4;
+            if (++misses >= 2) {
+                const unsigned mask = misses == 2 ? 15u : 1023u;
+                if (misses == 3) misses = 0;
+                stop = (i | mask) + 1;
+                if (stop > end) stop = end;
+            }
+            unsigned offset = cursor * sizeof(word);
+            do {
+                for (unsigned j = 0; j < 4; ++j) {
+                    const word x = items[i+j];
+                    const unsigned valid = (x >= 0) & (x <= 65535);
+                    const unsigned slot = offset / sizeof(word);
+                    const word old = values[slot];
+                    const word next = valid ? x : old;
+                    values[slot] = next;
+                    total += next - old;
+                    items[i+j] = valid ? total : -1;
+                    offset = (offset + valid * sizeof(word)) & (63u * sizeof(word));
+                }
+                i += 4;
+            } while (i < stop);
+            cursor = offset / sizeof(word);
+            continue;
+        }
+        i += 4;
+    }
+    for (; i < count; ++i) items[i] = push(items[i]);
+    return 0;
+}
