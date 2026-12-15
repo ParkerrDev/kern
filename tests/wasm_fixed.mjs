@@ -114,7 +114,7 @@ async function expressions() {
 // The fast path must consume only the two complete local reads, never
 // the start expression or another count in an enclosing argument list.
 async function movingFields() {
-  for (const cap of [15,16,17,31,63,126,127,128,272]) {
+  for (const cap of [15,16,17,31,32,47,48,63,64,79,80,95,96,111,112,126,127,128,272]) {
     const source = `task {
       buf data[${cap}]; buf hdr[24]; buf out[8]; buf calls[1];
       proc at(pos){calls[0]=calls[0]+1;return pos;}
@@ -148,6 +148,11 @@ async function movingFields() {
       const wat = execFileSync('wasm2wat',[dir+'/fixed.wasm'],{encoding:'utf8'})
       const tally = wat.split('(func (;1;)')[1].split('(func (;2;)')[0]
       assert.equal(tally.includes('i8x16.bitmask'),cap>=16)
+      // One full load per reachable 16-byte group and a masked suffix.
+      // Exclude the packed short loads, which have their own opcodes.
+      const groups = Math.floor(Math.min(cap,127)/16)
+      assert.equal((tally.match(/v128\.load\b/g) ?? []).length,groups ? groups+1 : 0)
+      if (groups) assert.ok(tally.includes('block (result i32)'))
       assert.ok(tally.includes('call 0') && tally.includes('call 6'))
     }
     const packet = Buffer.alloc(24+cap), result = Buffer.alloc(8)
@@ -174,7 +179,22 @@ async function movingFields() {
       for (let i=0;i<cap;i++) data[i]=i%5===1?10:0
       query(pos,n,10,data.subarray(pos).filter(x=>x===10).length)
     }
-    for (const n of [0,1,15,16,17,31,32,63,64,96,112,127,128,cap]) {
+    if (cap===272) {
+      // No lane may go missing or count twice, including in the
+      // overlap with the final vector. Matches outside must be ignored.
+      for (let n=16;n<128;n++) {
+        const pos=16+n%16
+        data.fill(255)
+        data[pos-1]=data[pos+n]=0
+        query(pos,n,0,0)
+        for (let i=pos;i<pos+n;i++) {
+          data[i]=0
+          query(pos,n,0,1)
+          data[i]=255
+        }
+      }
+    }
+    for (const n of [0,1,15,16,17,31,32,47,48,63,64,79,80,95,96,111,112,127,128,cap]) {
       query(cap+1-n,n,0)
       query(0,n+2**32,0)
       if (n<=cap) for (const bad of [-1,256,2**32,2n**62n]) query(0,n,bad)
@@ -307,7 +327,7 @@ async function maskedFields() {
       const wat=execFileSync('wasm2wat',[path],{encoding:'utf8'})
       const body=wat.split('(func (;0;)')[1].split('(func (;1;)')[0]
       assert.ok(body.includes('i8x16.bitmask'))
-      assert.equal(body.includes('i64.lt_u'),startTest,defs)
+      assert.equal(/i64\.lt_u\s+if\b/.test(body),startTest,defs)
       assert.equal(body.includes('i64.gt_u'),keyTest,defs)
     }
     assert.equal(scan(0,0,16),16n)

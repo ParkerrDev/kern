@@ -163,7 +163,35 @@ theorem localGuard (capacity start n : Nat) (small : n < min (capacity + 1) 128)
     (start ≤ capacity - n ↔ start ≤ capacity ∧ n ≤ capacity - start) := by
   omega
 
-/- The cursor advances by a set bit at a time. On an early branch
+/- The emitter includes at most seven full loads, pruned at the
+   declared capacity. A length test selects exactly the full groups. -/
+theorem vectorTest (n capacity k : Nat) (small : n < 128) (fits : n ≤ capacity) :
+    k < n / 16 ↔ k < 7 ∧ 16 * (k + 1) ≤ capacity ∧ 16 * (k + 1) ≤ n := by
+  omega
+
+/- Full vectors form a prefix. A nonempty remainder uses only the
+   last n % 16 lanes of the vector ending exactly at the slice end. -/
+theorem vectorTail (n start capacity : Nat) (full : 16 ≤ n)
+    (valid : start + n ≤ capacity) :
+    let covered := 16 * (n / 16)
+    start ≤ start + n - 16 ∧ start + n - 16 + 16 ≤ capacity ∧
+    covered + n % 16 = n ∧
+    start + n - 16 + (16 - n % 16) = start + covered := by
+  omega
+
+theorem vectorShift (n : BitVec 64) (short : n < 128) :
+    let len := n.setWidth 32
+    let rest := len &&& 15
+    len.zeroExtend 64 = n ∧
+    (rest ≠ 0 → ((0 - len) &&& 15) = 16 - rest) := by
+  bv_decide
+
+theorem vectorCount (n hits tail : Nat) (short : n < 128)
+    (bounded : hits ≤ 16 * (n / 16)) (partialHits : tail ≤ n % 16) :
+    hits + tail ≤ n ∧ hits + tail < 2^32 := by
+  omega
+
+/- Model of the grouped loads in revision ea8590f. On an early branch
    the chosen groups exactly cover the original field. -/
 theorem localGroups (n : BitVec 32) (short : n < 128) :
     let a := n &&& 64

@@ -250,18 +250,12 @@ ws_variable_count:
     call ws_get_key
     wb 0x42,0xff,1,0x56             # key > 255
     ws_trap
-1:  wb 0x42,0
-    wt 0x21,1                        # hits
-    wb 0x02,0x7e                     # block returning the total
-    call ws_get_length
-    wb 0xa7,0x41,16,0x49,0x04,0x40    # length < 16
+1:  call ws_get_length
+    wb 0xa7,0x41,16,0x49,0x04,0x7e    # length < 16, result i64
     call ws_count_small
     wb 0x05
-    call ws_count_groups
-    call ws_count_suffix
-    wb 0x0b
-    wt 0x20,1
-    wb 0x0b,0x0b                    # sum block and length guard
+    call ws_count_vectors
+    wb 0x0b,0x0b                      # size and length guards
     mov rcx,[ws_start_end]
     add rcx,2
     cmp rcx,[ws_length_end]
@@ -278,50 +272,51 @@ ws_get_key:
     mov eax,r11d
     jmp w_byte
 
-# Bit k selects a group of 2^k bytes. After its last load, branch
-# out with the sum if all lower bits are clear. No cursor update or
-# overlapping load is needed in that case.
-ws_count_groups:
-    mov r8d,64
-.Lws_group_bit:
+# The length is in [16,127]. The first vector always fits. Stop
+# before the first incomplete vector, leaving the running i32 count
+# on the stack. All offsets are relative to the original start.
+ws_count_vectors:
+    wb 0x02,0x7f,0x02,0x7f           # result and full-vector blocks
+    xor r8d,r8d
+    jmp .Lws_whole
+.Lws_next_vector:
     call ws_get_length
-    wb 0xa7,0x41
-    mov eax,r8d
-    call w_signed
-    wb 0x71,0x04,0x40                # i32.and, if
-    wt 0x20,1
-    xor r9d,r9d
-.Lws_group_load:
+    lea rax,[r8+16]
+    call w_const
+    wb 0x54,0x0d,0                    # length < offset + 16
+.Lws_whole:
     wt 0x20,0
     wb 0xa7,0xfd,0,0
     mov rax,[rbx+F_CODE]
-    add rax,r9
+    add rax,r8
     call w_unsigned
     call ws_get_key
     wb 0xa7,0xfd,15,0xfd,35,0xfd,100,0x69
-    test r9d,r9d
+    test r8d,r8d
     jz 1f
-    wb 0x6a                          # add before widening
-1:  add r9d,16
-    cmp r9d,r8d
-    jb .Lws_group_load
-    wb 0xad,0x7c
-    wt 0x21,1
-    wt 0x20,1
-    call ws_get_length
-    wb 0xa7,0x41
-    lea eax,[r8-1]
-    call w_byte
-    wb 0x71,0x45,0x0d,2,0x1a        # exit the group and size tests
-    wt 0x20,0
-    mov eax,r8d
-    call w_const
-    wb 0x7c
-    wt 0x21,0
+    wb 0x6a
+1:  add r8d,16
+    cmp r8d,112
+    jae .Lws_vector_end
+    lea rax,[r8+16]
+    cmp rax,[rbx+F_COUNT]            # omit loads beyond the declared capacity
+    jbe .Lws_next_vector
+.Lws_vector_end:
     wb 0x0b
-    shr r8d,1
-    cmp r8d,16
-    jae .Lws_group_bit
+    call ws_get_length
+    wb 0xa7,0x41,15,0x71,0x45,0x0d,0 # no remainder
+    # The final load ends at start + length. Drop the low lanes
+    # already counted, (-length) & 15, before counting the rest.
+    wt 0x20,0
+    call ws_get_length
+    wb 0x7c,0xa7,0xfd,0,0
+    mov rax,[rbx+F_CODE]
+    sub rax,16
+    call w_unsigned
+    call ws_get_key
+    wb 0xa7,0xfd,15,0xfd,35,0xfd,100,0x41,0
+    call ws_get_length
+    wb 0xa7,0x6b,0x41,15,0x71,0x76,0x69,0x6a,0x0b,0xad
     ret
 
 # For w <= n < 2w, place the first w bytes in lane 1 above
@@ -329,7 +324,7 @@ ws_count_groups:
 # Discard padding, then shift away the 2w-n repeated low bytes.
 .macro ws_count_pair width,last,first
     call ws_get_length
-    wb 0xa7,0x41,\width,0x4f,0x04,0x40
+    wb 0xa7,0x41,\width,0x4f,0x04,0x7e
     wt 0x20,0
     wb 0xa7
     wt 0x20,0
@@ -353,7 +348,6 @@ ws_count_groups:
     wb 0x41,2*\width
     call ws_get_length
     wb 0xa7,0x6b,0x76,0x69,0xad
-    wt 0x21,1
     wb 0x05
 .endm
 ws_count_small:
@@ -361,41 +355,15 @@ ws_count_small:
     ws_count_pair 4,0x5c,0x56
     ws_count_pair 2,0x08,0x55
     call ws_get_length
-    wb 0xa7,0x41,1,0x71,0x04,0x40
+    wb 0xa7,0x41,1,0x71,0x04,0x7e
     wt 0x20,0
     wb 0xa7,0x31,0                   # i64.load8_u
     mov rax,[rbx+F_CODE]
     call w_unsigned
     call ws_get_key
     wb 0x51,0xad
-    wt 0x20,1
-    wb 0x7c
-    wt 0x21,1
+    wb 0x05,0x42,0                  # empty field
     wb 0x0b,0x0b,0x0b,0x0b
-    ret
-
-# The remaining 1..15 bytes end the original field. Load its final
-# vector and discard the low lanes already visited by a full group.
-ws_count_suffix:
-    call ws_get_length
-    wb 0x42,15,0x83
-    wt 0x21,2
-    wt 0x20,2
-    wb 0xa7,0x04,0x40
-    wt 0x20,0
-    wt 0x20,2
-    wb 0x7c,0xa7,0xfd,0,0
-    mov rax,[rbx+F_CODE]
-    sub rax,16
-    call w_unsigned
-    call ws_get_key
-    wb 0xa7,0xfd,15,0xfd,35,0xfd,100,0x41,16
-    wt 0x20,2
-    wb 0xa7,0x6b,0x76,0x69,0xad
-    wt 0x20,1
-    wb 0x7c
-    wt 0x21,1
-    wb 0x0b
     ret
 
 # Each library call stages the adapter ID and a forward distance to

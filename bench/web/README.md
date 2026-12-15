@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+The [consecutive vector study](vector-scans.md) times Slop’s checked field scan with one running count. At 64 bytes, Node improved by about 12% over ea8590f in both runs, while Chromium slowed by 12% and 15%. Slop led all four engines for variable lengths from 64 to 127 bytes. Against the fastest peer, the [two comparisons](history/vectors) support 25 leads and five losses across 48 cases. The other 18 were tied or uncertain.
+
 The [scaled offset study](bounds.md) measures how one index check can cover multiplication and a word access. Slop beat e8b6d51 twice in 25 of 32 cases. For 64-byte fields Chromium improved by about 30%, while Node slowed by 12% in both runs. Against the fastest peer, [both runs](history/bounds) support 14 leads and nine losses. The remaining nine cases include ties and uncertain differences.
 
 The [signed addition study](sums.md) measures the same row loop with smaller overflow checks. For fields below 16 bytes, Node took 26.1% and 24.2% less time than d6b8c9c across two runs. AssemblyScript still led at 64 bytes on Node. Firefox took 8 ms instead of 7 ms at 96 bytes in both runs. Against the fastest peer, [the two comparisons](history/sums) support seven leads and 11 losses across 32 cases. The other 14 were tied or uncertain.

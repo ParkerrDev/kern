@@ -1,0 +1,230 @@
+{
+  "inputs": {
+    "node": "v26.14.0",
+    "v8": "14.6.202.34-node.58",
+    "source": {
+      "bytes": 3969,
+      "sha256": "ebe792d222614b55e7cd4048d94658155d5a408886bfe22ab0fe1f93814ece8b"
+    },
+    "drivers": {
+      "Slop": {
+        "driver": {
+          "bytes": 1482,
+          "sha256": "f51eed2c39a108d2950c84d60962c7f66ed1525768f98b6cfb32ee1f3fd68711"
+        },
+        "caller": 0
+      },
+      "Prior": {
+        "driver": {
+          "bytes": 1551,
+          "sha256": "b8921b88f11e8539cb4cc7ad1a3da5942c36e1f03f715aeb832e79cf39a79e04"
+        },
+        "caller": 0
+      },
+      "AssemblyScript": {
+        "driver": {
+          "bytes": 421,
+          "sha256": "86c02e17a2e842c043aa25cdc0456e042c9478376d256d56480ad1109d75286a"
+        },
+        "caller": 2
+      }
+    }
+  },
+  "callers": {
+    "Slop": {
+      "16": {
+        "instruction_bytes": 1028,
+        "listing": {
+          "bytes": 5383,
+          "sha256": "470cb48af5fc50854cab764b5442ee7cdf7163e7d06e86cdbdc623a4f1f4ae75"
+        },
+        "broadcasts": 4,
+        "popcounts": 11
+      },
+      "32": {
+        "instruction_bytes": 1028,
+        "listing": {
+          "bytes": 5383,
+          "sha256": "470cb48af5fc50854cab764b5442ee7cdf7163e7d06e86cdbdc623a4f1f4ae75"
+        },
+        "broadcasts": 4,
+        "popcounts": 11
+      },
+      "48": {
+        "instruction_bytes": 1028,
+        "listing": {
+          "bytes": 5383,
+          "sha256": "470cb48af5fc50854cab764b5442ee7cdf7163e7d06e86cdbdc623a4f1f4ae75"
+        },
+        "broadcasts": 4,
+        "popcounts": 11
+      },
+      "64": {
+        "instruction_bytes": 1028,
+        "listing": {
+          "bytes": 5383,
+          "sha256": "470cb48af5fc50854cab764b5442ee7cdf7163e7d06e86cdbdc623a4f1f4ae75"
+        },
+        "broadcasts": 4,
+        "popcounts": 11
+      },
+      "80": {
+        "instruction_bytes": 1028,
+        "listing": {
+          "bytes": 5383,
+          "sha256": "470cb48af5fc50854cab764b5442ee7cdf7163e7d06e86cdbdc623a4f1f4ae75"
+        },
+        "broadcasts": 4,
+        "popcounts": 11
+      },
+      "96": {
+        "instruction_bytes": 1028,
+        "listing": {
+          "bytes": 5383,
+          "sha256": "470cb48af5fc50854cab764b5442ee7cdf7163e7d06e86cdbdc623a4f1f4ae75"
+        },
+        "broadcasts": 4,
+        "popcounts": 11
+      },
+      "112": {
+        "instruction_bytes": 1028,
+        "listing": {
+          "bytes": 5383,
+          "sha256": "470cb48af5fc50854cab764b5442ee7cdf7163e7d06e86cdbdc623a4f1f4ae75"
+        },
+        "broadcasts": 4,
+        "popcounts": 11
+      }
+    },
+    "Prior": {
+      "16": {
+        "instruction_bytes": 1128,
+        "listing": {
+          "bytes": 6088,
+          "sha256": "e37be0d433f67a5106edd67934afd206879c584fb73274022dbafd625ab55928"
+        },
+        "broadcasts": 7,
+        "popcounts": 11
+      },
+      "32": {
+        "instruction_bytes": 1128,
+        "listing": {
+          "bytes": 6088,
+          "sha256": "e37be0d433f67a5106edd67934afd206879c584fb73274022dbafd625ab55928"
+        },
+        "broadcasts": 7,
+        "popcounts": 11
+      },
+      "48": {
+        "instruction_bytes": 1128,
+        "listing": {
+          "bytes": 6088,
+          "sha256": "e37be0d433f67a5106edd67934afd206879c584fb73274022dbafd625ab55928"
+        },
+        "broadcasts": 7,
+        "popcounts": 11
+      },
+      "64": {
+        "instruction_bytes": 1128,
+        "listing": {
+          "bytes": 6088,
+          "sha256": "e37be0d433f67a5106edd67934afd206879c584fb73274022dbafd625ab55928"
+        },
+        "broadcasts": 7,
+        "popcounts": 11
+      },
+      "80": {
+        "instruction_bytes": 1128,
+        "listing": {
+          "bytes": 6088,
+          "sha256": "e37be0d433f67a5106edd67934afd206879c584fb73274022dbafd625ab55928"
+        },
+        "broadcasts": 7,
+        "popcounts": 11
+      },
+      "96": {
+        "instruction_bytes": 1128,
+        "listing": {
+          "bytes": 6088,
+          "sha256": "e37be0d433f67a5106edd67934afd206879c584fb73274022dbafd625ab55928"
+        },
+        "broadcasts": 7,
+        "popcounts": 11
+      },
+      "112": {
+        "instruction_bytes": 1128,
+        "listing": {
+          "bytes": 6088,
+          "sha256": "e37be0d433f67a5106edd67934afd206879c584fb73274022dbafd625ab55928"
+        },
+        "broadcasts": 7,
+        "popcounts": 11
+      }
+    },
+    "AssemblyScript": {
+      "16": {
+        "instruction_bytes": 760,
+        "listing": {
+          "bytes": 4043,
+          "sha256": "406cb4bf01db41fd21fe7e02c45e8294356128d0ebd886ca1e7a3fe70007524b"
+        },
+        "broadcasts": 1,
+        "popcounts": 4
+      },
+      "32": {
+        "instruction_bytes": 760,
+        "listing": {
+          "bytes": 4043,
+          "sha256": "406cb4bf01db41fd21fe7e02c45e8294356128d0ebd886ca1e7a3fe70007524b"
+        },
+        "broadcasts": 1,
+        "popcounts": 4
+      },
+      "48": {
+        "instruction_bytes": 760,
+        "listing": {
+          "bytes": 4043,
+          "sha256": "406cb4bf01db41fd21fe7e02c45e8294356128d0ebd886ca1e7a3fe70007524b"
+        },
+        "broadcasts": 1,
+        "popcounts": 4
+      },
+      "64": {
+        "instruction_bytes": 760,
+        "listing": {
+          "bytes": 4043,
+          "sha256": "406cb4bf01db41fd21fe7e02c45e8294356128d0ebd886ca1e7a3fe70007524b"
+        },
+        "broadcasts": 1,
+        "popcounts": 4
+      },
+      "80": {
+        "instruction_bytes": 760,
+        "listing": {
+          "bytes": 4043,
+          "sha256": "406cb4bf01db41fd21fe7e02c45e8294356128d0ebd886ca1e7a3fe70007524b"
+        },
+        "broadcasts": 1,
+        "popcounts": 4
+      },
+      "96": {
+        "instruction_bytes": 760,
+        "listing": {
+          "bytes": 4043,
+          "sha256": "406cb4bf01db41fd21fe7e02c45e8294356128d0ebd886ca1e7a3fe70007524b"
+        },
+        "broadcasts": 1,
+        "popcounts": 4
+      },
+      "112": {
+        "instruction_bytes": 760,
+        "listing": {
+          "bytes": 4043,
+          "sha256": "406cb4bf01db41fd21fe7e02c45e8294356128d0ebd886ca1e7a3fe70007524b"
+        },
+        "broadcasts": 1,
+        "popcounts": 4
+      }
+    }
+  }
+}
