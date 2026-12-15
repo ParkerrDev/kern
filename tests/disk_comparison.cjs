@@ -76,21 +76,25 @@ for (const metric of ["wall", "cpu", "rss", "sumrss", "pss"]) {
   if (group) assert.match(get("pair-note").textContent, /Brief peaks/);
   assert.equal(get("pair-pss").disabled, false);
 }
-const utilities = JSON.parse(fs.readFileSync("bench/cli-utilities.json")).medians;
+const previous = JSON.parse(fs.readFileSync("bench/cli-utilities.json")).medians;
+const latest = JSON.parse(fs.readFileSync("bench/cli-lookup.json")).medians;
 const allKeys = ["literal", "matching", "lines", "alternatives", "files", "compressed", "default",
   "unrestricted", "paths", "jpg", "links", "suffix", "empty", "apparent", "name", "sorted", "project",
   "compact", "entries", "sum", "first", "count", "regex", "status404"];
-for (const group of ["utilities", "summary"]) {
+for (const group of ["previous", "walk", "utilities", "summary"]) {
+  const utilities = group === "previous" ? previous : latest;
   get("blood-rows").value = group;
   get("blood-rows").handlers.change();
-  const keys = group === "summary" ? ["literal", "empty", "apparent", "project", "sum"] : allKeys;
-  assert.equal(get("blood-csv").href, "blood-utilities.csv");
+  const keys = group === "walk" ? allKeys.slice(6, 13) : group === "summary" ? ["literal", "empty", "apparent", "project", "sum"] : allKeys;
+  assert.equal(get("blood-csv").href, group === "previous" ? "blood-utilities.csv" : "blood-lookup.csv");
   assert.equal(location.searchParams.get("rows"), group === "summary" ? null : group);
   for (const metric of ["wall", "cpu", "rss"]) {
     control.value = metric;
     control.handlers.change();
     assert.equal(rows.length, keys.length);
     assert.match(get("pair-note").textContent, /60 rounds/);
+    if (group === "walk") assert.match(get("pair-note").textContent, /of 7 commands.*395,600.*72 comparisons/);
+    if (group === "previous") assert.match(get("pair-note").textContent, /Previous build/);
     assert.doesNotMatch(get("pair-note").textContent, /external zstd|fixed text/);
     const digits = metric === "rss" ? 0 : 2;
     for (const [i, key] of keys.entries()) {

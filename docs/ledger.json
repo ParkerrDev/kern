@@ -35800,7 +35800,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "6625a37b01a0f615406187958c5f0dddfb8fe60a272a4e5c4ed6b208401a0dc2"
+      "sha256": "aeaefe71c85e7007b687e6915d2ccee126fb27fc36867fb2afb49b61e9dd00f9"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -36015,7 +36015,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "15663f5036133e2ed7415ea40a0c1b6c60bf4fb7f0aa575fccaa3dd131a772a9"
+      "sha256": "fb023876c86b9e2fd2ee2b13a66341b8c4d07e6466d5dbf533ce7ccb3d6381f4"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",
@@ -36161,6 +36161,21 @@
       "label": "Checked search across groups of matching bytes",
       "path": "proofs/FieldScan.lean",
       "sha256": "c912b370334a2da7b5821574bed016fb1f47c8479b4dd58265d3130663fd4696"
+    },
+    "bloodLookup": {
+      "label": "Five utilities after deferring directory lookups, 60 rounds",
+      "path": "bench/cli-lookup.json",
+      "sha256": "74a00cdca6050a8d8166405745438c3e0c100d5e0ac799e855ab9334e109d277"
+    },
+    "bloodLookupTable": {
+      "label": "All 72 comparisons with the revised directory walker",
+      "path": "docs/blood-lookup.csv",
+      "sha256": "565e4bd718e57cb2d48474748aab0931fba8a57c39972c49faa2ed7a697ca99c"
+    },
+    "bloodLookupRunner": {
+      "label": "Reproduce the directory change on all 24 commands",
+      "path": "evaluation/cli/lookup.py",
+      "sha256": "3881edcd769147ce8527b279e23778396cac9e88fd35bce689fbb86f6411c8ba"
     },
     "bloodUtilities": {
       "label": "Five utilities against five Blood tools, 60 rounds",

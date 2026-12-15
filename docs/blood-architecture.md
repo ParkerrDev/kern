@@ -1,10 +1,52 @@
 # SlopLang and Blood
 
-[All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-utilities.csv) · [2,976 launches](../bench/cli-utilities.json) · [Reproduce](../evaluation/cli/README.md#five-utilities-on-one-revision)
+[All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-lookup.csv) · [2,976 launches](../bench/cli-lookup.json) · [Reproduce](../evaluation/cli/README.md#deferred-directory-lookups)
 
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
 
+## Deferred directory lookups
+
+The [new walker](https://github.com/ParkerrDev/slop-lang/tree/92c0e3c78f0e4e43af1f300660ea5093ba7451ab) ran against bfd on the same 395,600 entries as before. The full replay covered five SlopLang utilities and five released Blood tools. All 2,976 launches passed their output checks. **SlopLang had the lower median in all 72 comparisons. The simultaneous 95% intervals favored SlopLang in 71. Only elapsed time for finding empty files remained inconclusive.**
+
+| Measure | Lower SlopLang median | Favors SlopLang | Inconclusive | Favors Blood |
+| --- | ---: | ---: | ---: | ---: |
+| Elapsed time | 24/24 | 23 | 1 | 0 |
+| CPU time | 24/24 | 24 | 0 | 0 |
+| Peak RSS per process | 24/24 | 24 | 0 | 0 |
+
+**Where a lead remains unproven**
+
+| Command | Measure | SlopLang | Blood | Paired 95% interval | Result |
+| --- | --- | ---: | ---: | ---: | --- |
+| Empty files | Elapsed time | 338.30 ms | 348.92 ms | 0.934 to 1.005 | Inconclusive |
+
+### Seven searches against bfd
+
+[Compare the directory commands](https://slop-lang.org/?compare=Blood&rows=walk#compare) · [Previous build](https://slop-lang.org/?compare=Blood&rows=previous#compare)
+
+The adjusted elapsed intervals favored SlopLang on 6 of these seven searches. The previous SlopLang column comes from a separate run. Only the two current columns are paired. The ratio is SlopLang divided by Blood. Values below one favor SlopLang.
+
+| Directory query | Previous SlopLang ms | Current SlopLang ms | Blood ms | Current paired 95% interval | Favors |
+| --- | ---: | ---: | ---: | ---: | --- |
+| All paths (`-H -I`) | 237.44 | 218.89 | 244.19 | 0.869 to 0.970 | SlopLang |
+| Visible paths | 235.09 | 224.50 | 246.12 | 0.857 to 0.949 | SlopLang |
+| All paths (`-u`) | 238.99 | 220.41 | 240.93 | 0.885 to 0.965 | SlopLang |
+| JPEG files | 210.60 | 198.76 | 230.38 | 0.839 to 0.918 | SlopLang |
+| Symbolic links | 206.31 | 190.10 | 229.96 | 0.809 to 0.882 | SlopLang |
+| Digit before .rs | 219.53 | 209.42 | 245.38 | 0.799 to 0.892 | SlopLang |
+| Empty files | 337.07 | 338.30 | 348.92 | 0.934 to 1.005 | Inconclusive |
+
+The three full listings were inconclusive in the previous study. Each favored SlopLang in this run. The empty-file search still needs file sizes. Its median elapsed time was 3.0% lower for SlopLang, but the interval includes a small Blood lead.
+
+**What changed.** The [walker](../utilities/lfind.kn) can now check search permission and open a child in one lookup. The [Linux adapter](../native/task/fs.md) resolves `name/.` with [openat2](https://man7.org/linux/man-pages/man2/openat2.2.html) and rejects symlinks along that path. A worker can use the inode of the opened directory’s own dot record to rule out a cycle. Matching inode numbers require a full device comparison. The worker resolves pending identities before sharing a subtree or discarding cached descriptors. Size filters still request metadata. Missing dot records and unsupported kernels take the ordinary lookup path.
+
+**Cost and checks.** The lfind executable grew from 44,040 to 46,876 bytes. The other four SlopLang programs, all five Blood programs and the timer were byte-identical to the previous replay. Complete output records still fit in 4,096-byte batches. The native and emulated adapters each passed 253 filesystem checks. The [traversal model](../proofs/Traversal.md) assumes stable, accurate directory records. It proves the deferred comparison under that assumption. The assembly and its correspondence to the model remain outside the proof.
+
+**Scope.** Two logical CPUs on a shared Linux x86-64 laptop with warm inputs. The observer recorded CPU pressure, an increase in the CPU throttle counter and I/O pressure. Two warmups preceded 60 randomized paired rounds. Both all-paths rows ask SlopLang for the same listing while varying the bfd flags. Each median averages the middle two measurements. The intervals use paired geometric mean ratios and 10,000 bootstrap draws with Bonferroni adjustment across all 72 comparisons. These local measurements cover the listed commands. Language-wide performance, broader feature parity and independent acceptance remain open.
+
 ## Five utilities on one revision
+
+[All 24 commands](https://slop-lang.org/?compare=Blood&rows=previous#compare) · [72 comparisons](blood-utilities.csv) · [2,976 launches](../bench/cli-utilities.json) · [Reproduce](../evaluation/cli/README.md#five-utilities-on-one-revision)
 
 The [SlopLang build](https://github.com/ParkerrDev/slop-lang/tree/f68054e3f0a93f8db613afcd5113472d93641e80) ran all 24 commands through five utilities. Each output passed its independent check across two warmups and 60 measured rounds. SlopLang had the lower median in 71 of 72 comparisons. The simultaneous 95% intervals favored SlopLang in 69 and left 3 inconclusive.
 

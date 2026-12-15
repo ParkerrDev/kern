@@ -21,6 +21,7 @@ from evaluation.cli.scorecard import summarize as blood_results
 from evaluation.cli.disk import followups as blood_followups
 from evaluation.cli.joint import export as joint_comparisons
 from evaluation.cli.utilities import DESIGN as utilities_study
+from evaluation.cli.lookup import DESIGN as lookup_study
 from evaluation.cli.fields import export as field_comparisons
 from evaluation.cli.queries import export as query_comparisons
 from evaluation.cli.objects import export as object_comparisons
@@ -541,7 +542,8 @@ def main():
     result["bloodListing"] = listing_comparisons()
     result["bloodTail"], tail_sheet = tail_comparisons()
     result["bloodJoint"], joint_sheet = joint_comparisons()
-    result["bloodUtilities"], utilities_sheet = joint_comparisons(utilities_study)
+    result["bloodPrevious"], utilities_sheet = joint_comparisons(utilities_study)
+    result["bloodUtilities"], lookup_sheet = joint_comparisons(lookup_study)
     result["bloodFields"], field_sheet = field_comparisons()
     result["bloodQueries"], query_sheet = query_comparisons()
     result["bloodObjects"], object_sheet = object_comparisons()
@@ -574,6 +576,7 @@ def main():
                          (Path("docs/blood-tail.csv"), tail_sheet),
                          (Path("docs/blood-joint.csv"), joint_sheet),
                          (Path("docs/blood-utilities.csv"), utilities_sheet),
+                         (Path("docs/blood-lookup.csv"), lookup_sheet),
                          (Path("docs/blood-fields.csv"), field_sheet),
                          (Path("docs/blood-queries.csv"), query_sheet),
                          (Path("docs/blood-objects.csv"), object_sheet),

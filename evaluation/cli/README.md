@@ -37,6 +37,26 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## Deferred directory lookups
+
+[All observations](../../bench/cli-lookup.json) · [72 estimates](../../docs/blood-lookup.csv) · [Directory searches](https://slop-lang.org/?compare=Blood&rows=walk#compare)
+
+Use the [same setup](#five-utilities-on-one-revision), including two available logical CPUs. The [replay](lookup.py) inherits the command lines, randomization, sample count and input checks. Only the lfind program and its source changed among the timed programs. Use a new output folder for every run.
+
+```sh
+mkdir -p build/lookup/{frozen,tmp}
+git archive 92c0e3c Makefile src native utilities | tar -xf - -C build/lookup/frozen
+export TMPDIR="$PWD/build/lookup/tmp"
+make -j1 -C build/lookup/frozen slop
+nice -n 18 ionice -c 3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/lookup/run.host.json -- \
+  python3 -B -m evaluation.cli.lookup --frozen build/lookup/frozen build/lookup/run.json
+python3 -B -m evaluation.observe report build/lookup/run.host.json
+```
+
+The website and CSV average the middle two values to report each median. The distribution summaries inside the raw intervals use nearest ranks. The intervals themselves estimate paired geometric means.
+
+For each build the runner pairs SlopLang and Blood inside each measured block. The two builds ran at different times. Compare their raw medians descriptively. Do not treat them as paired observations of a code change. The two all-paths commands use identical SlopLang arguments and different bfd flags. Both remain in the adjustment across 72 comparisons. The directory view selects the seven bfd commands from that family. The separate source listing uses lfind against bgrep.
+
 ## Five utilities on one revision
 
 [Each launch](../../bench/cli-utilities.json) and the [72 estimates](../../docs/blood-utilities.csv) cover the same 24 tasks as the [earlier study](#one-build-across-all-24-commands). Reuse its prerequisites, including the pinned tree, released Blood tools, Linux sandbox, two logical CPUs and system tools. Keep temporary files on disk under the checkout.

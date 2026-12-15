@@ -39,7 +39,7 @@ const studies = {
   awk: /18 bawk/, objects: /Five published bjq/, queries: /12 queries/,
 };
 const benchmarks = Object.fromEntries(Object.keys(studies).map(group =>
-  [group, JSON.parse(fs.readFileSync("bench/cli-" + group + ".json"))]));
+  [group, JSON.parse(fs.readFileSync("bench/cli-" + (group === "utilities" ? "lookup" : group) + ".json"))]));
 for (const key of choices) {
   task.value = key;
   task.handlers.change();

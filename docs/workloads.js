@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["utilities", "all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["utilities", "walk", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -280,9 +280,11 @@ const workloadGroups = (() => {
     const featured = [["literal", "Literal search"], ["empty", "Find empty files"],
       ["apparent", "Disk usage"], ["project", "Filter JSON"], ["sum", "Sum a column"]];
     const original = name === "Blood" && bloodRows.value === "original";
+    const walk = name === "Blood" && bloodRows.value === "walk";
+    const previous = name === "Blood" && bloodRows.value === "previous";
     const utilities = name === "Blood" && ["summary", "utilities"].includes(bloodRows.value);
     const joint = name === "Blood" && bloodRows.value === "all";
-    const all = original || joint || (utilities && bloodRows.value === "utilities");
+    const all = original || joint || previous || (utilities && bloodRows.value === "utilities");
     const followups = name === "Blood" && bloodRows.value === "followups";
     const search = name === "Blood" && bloodRows.value === "search";
     const space = name === "Blood" && bloodRows.value === "space";
@@ -291,7 +293,8 @@ const workloadGroups = (() => {
     const queries = name === "Blood" && bloodRows.value === "queries";
     const fields = name === "Blood" && bloodRows.value === "fields";
     const focus = name === "Blood" && bloodRows.value === "focus";
-    const study = utilities ? slopData.bloodUtilities :
+    const study = utilities || walk ? slopData.bloodUtilities :
+      previous ? slopData.bloodPrevious :
       codec ? slopData.bloodCodec :
       zstandard ? slopData.bloodZstandard :
       choices ? slopData.bloodChoices :
@@ -299,7 +302,8 @@ const workloadGroups = (() => {
       lookaround ? slopData.bloodLookaround :
       backrefs ? slopData.bloodBackrefs : byteRuns ? slopData.bloodRuns : regex ? slopData.bloodRegex : scale ? slopData.bloodScale : space ? slopData.bloodSpace : awk ? slopData.bloodAwk : objects ? slopData.bloodObjects :
       queries ? slopData.bloodQueries : fields ? slopData.bloodFields : focus ? slopData.bloodTail : joint ? slopData.bloodJoint : null;
-    const bloodFile = utilities ? "blood-utilities.csv" :
+    const bloodFile = utilities || walk ? "blood-lookup.csv" :
+      previous ? "blood-utilities.csv" :
       codec ? "blood-codec.csv" :
       zstandard ? "blood-zstandard.csv" :
       choices ? "blood-choices.csv" :
@@ -309,6 +313,11 @@ const workloadGroups = (() => {
       queries ? "blood-queries.csv" : fields ? "blood-fields.csv" : search ? "blood-search.csv" : followups ? "blood-followups.csv" :
       original ? "blood.csv" : focus ? "blood-tail.csv" : "blood-joint.csv";
     $("blood-csv").href = bloodFile;
+    const directoryRows = [
+      ["default", "Visible paths"], ["unrestricted", "All paths (-u)"], ["paths", "All paths (-H -I)"],
+      ["jpg", "JPEG files"], ["links", "Symbolic links"], ["suffix", "Digit before .rs"],
+      ["empty", "Find empty files"]
+    ];
     const rows = zstandard ? [
       ["numbered", "Numbered lines in 40 files"],
       ["joined", "Numbered lines in one file"],
@@ -469,12 +478,10 @@ const workloadGroups = (() => {
       ["apparent", "Disk total, automatic"],
       ["apparent", "Disk total, 2 threads", "Blood-2"], ["apparent", "Disk total, 1 thread", "Blood-1"],
       ["apparent", "Disk total, JSON", "Blood-JSON"]
-    ] : all ? [
+    ] : walk ? directoryRows : all ? [
       ["literal", "Literal search"], ["matching", "Matching files"], ["lines", "Count lines"],
       ["alternatives", "Three literals"], ["files", "List files"], ["compressed", "Search .zst files"],
-      ["default", "Visible paths"], ["unrestricted", "All paths (-u)"], ["paths", "All paths (-H -I)"],
-      ["jpg", "JPEG files"], ["links", "Symbolic links"], ["suffix", "Digit before .rs"],
-      ["empty", "Find empty files"], ["apparent", "Disk usage"], ...workloadGroups.json.rows, ...workloadGroups.text.rows
+      ...directoryRows, ["apparent", "Disk usage"], ...workloadGroups.json.rows, ...workloadGroups.text.rows
     ] : featured;
     for (const [key, label, variant = name] of rows) {
       const task = study ? study.scores[key] :
@@ -517,14 +524,17 @@ const workloadGroups = (() => {
         notes.push("Disk usage used 60 rounds on 3,725 regular files. The same SlopLang result appears beside four Blood settings. Only Blood’s JSON mode also ranks entries. All three studies ran on a shared Linux laptop.");
       } else if (study) {
         const {scores, detail} = study;
-        const keys = Object.keys(scores);
+        const keys = walk ? rows.map(([key]) => key) : Object.keys(scores);
         const lower = keys.filter(k => scores[k].SlopLang[metric] < scores[k].Blood[metric]).length;
         const clear = keys.filter(k => detail[k][metric][1] < 1).length;
         const uncertain = keys.filter(k => detail[k][metric][0] <= 1 && detail[k][metric][1] >= 1);
         notes.push("SlopLang had the lower median in " + lower + " of " + keys.length +
           " commands. The adjusted 95% intervals favored SlopLang in " + clear + " for this metric.");
         if (rows.some(([key]) => uncertain.includes(key))) notes.push("† The paired result is inconclusive.");
-        if (utilities) notes.push("Five SlopLang utilities ran 24 commands over 60 rounds on two logical CPUs. " +
+        if (walk) notes.push("lfind and bfd searched the same 395,600 entries over 60 rounds. " +
+          "Both all-path commands return the same names. The CSV includes all 72 comparisons used for the adjustment.");
+        else if (previous || utilities) notes.push((previous ? "Previous build. " : "") +
+          "Five SlopLang utilities ran 24 commands over 60 rounds on two logical CPUs. " +
           "Both sides decoded Zstandard internally and printed the same disk summary. " +
           "Two commands list the same paths. The shared Linux laptop recorded CPU pressure and throttling.");
         else if (focus) notes.push("These three searches had uncertain elapsed times in the earlier 24-command study. " +

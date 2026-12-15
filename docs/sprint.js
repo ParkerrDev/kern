@@ -232,7 +232,7 @@
     get("sprint-summary").textContent = old ?
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
-    get("sprint-note").textContent = (utilities ? "Two CPUs. " : disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
+    get("sprint-note").textContent = (utilities ? "Two CPUs, build 92c0e3c. " : disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
       field || query || object || category || expression || run || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +

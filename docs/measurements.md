@@ -1,6 +1,6 @@
 # Measurements
 
-[Five SlopLang utilities and five Blood tools](blood-architecture.md#five-utilities-on-one-revision) ran the same 24 tasks over 60 measured rounds. SlopLang had the lower median in 71 of 72 comparisons. The simultaneous 95% intervals favored SlopLang in 69 and left 3 inconclusive. [Download the table](blood-utilities.csv) or inspect the [earlier comparison](blood-architecture.md#one-build-across-all-24-commands).
+[The 24-command replay](blood-architecture.md#deferred-directory-lookups) used five utilities per language and 60 measured rounds. SlopLang had the lower median in 72 of 72 comparisons. The simultaneous 95% intervals favored SlopLang in 71 and left 1 inconclusive. The adjusted elapsed intervals favored SlopLang on 6 of the seven directory queries. [Download all 72 comparisons](blood-lookup.csv) or inspect the [previous build](blood-architecture.md#five-utilities-on-one-revision).
 
 [SlopLang and Blood](blood-architecture.md) compares the five released tools and lists the remaining performance gaps. [Download the earlier 72 results](blood-joint.csv) or see the [60-round follow-up on three close searches](blood-tail.csv), the [original medians](blood.csv), the separate [six-command search replay](blood-search.csv) and [directory and disk results](blood-followups.csv).
 
