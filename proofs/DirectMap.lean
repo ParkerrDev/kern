@@ -518,4 +518,58 @@ theorem highFrame (base : Int) (disp hi lo : BitVec 32) (ok : ¬ disp.saddOverfl
       ← highSigned (hi ++ lo), ← highUnsigned (hi ++ lo), BitVec.extractLsb'_append_eq_left]
   exact ⟨(Int.add_assoc _ _ _).symm,rfl,rfl⟩
 
+/- With two keys per padded row the flat loop reads one pair at a time.
+   Only addresses used for a load or a store need to fit the envelopes. -/
+theorem pairStride {len start rows stride out stop j : Nat}
+    (valid : MapRows.Range len start rows stride) (fits : len ≤ 2^29)
+    (space : out+10*rows ≤ stop) (active : j < rows) :
+    2*rows < 2^64 ∧ (2*rows)/2 = rows ∧
+    start+j*(stride-8+8) = start+j*stride ∧ start+j*stride+8 ≤ len ∧
+    out+j*10+10 ≤ stop := by
+  have positive := valid.2.1
+  have last := readable valid (rows-1) (by omega)
+  have bound := Nat.mul_le_mul_left (rows-1) positive
+  rw [Nat.sub_add_cancel positive]
+  have current := readable valid j active
+  omega
+
+/- Two narrower loads and the tag threshold give the same optional
+   value, including a real hit on a zero key with a zero payload. -/
+theorem splitHome (valid : Valid cap s f) (home : Home cap s.t) (k : Nat) :
+    let w := packed (s.t (k % cap))
+    let q := if k < 1-s.tag then 1-s.tag else w % 2^32
+    (if q = k then some (w / 2^32) else none) = f k := by
+  dsimp only
+  have present := presence valid home k
+  unfold directHit at present
+  have guard := (threshold valid home k).2
+  cases query : f k with
+  | none =>
+    rw [query] at present
+    rw [ite_eq_right]
+    split
+    · omega
+    · intro eq
+      exact present.mp ⟨eq,guard.mp (by omega)⟩ rfl
+  | some v =>
+    obtain ⟨i,_,row⟩ := valid.1.hit k v query
+    obtain ⟨key,value⟩ := valid.2.2.2.2.1 i k v row
+    have ok := guard.mpr (present.mpr (by rw [query]; simp)).2
+    rw [ite_eq_right (Nat.not_lt.mpr ok),← home i k v row,row,
+        (word key value).2.1,ite_eq_left rfl,(word key value).2.2]
+
+def queryPair (b : Buffer) (p : Nat) :=
+  packed (some (field b p,field b (p+4)))
+
+/- Equal eight-byte source pairs justify reusing the preceding ten
+   response bytes even across the gap between two padded rows. -/
+theorem sameReply (b : Buffer) (p q : Nat) (same : queryPair b p = queryPair b q) (f : Spec) :
+    encoded (f (field b p)) + 2^40*encoded (f (field b (p+4))) =
+    encoded (f (field b q)) + 2^40*encoded (f (field b (q+4))) := by
+  have a := (word (field_width b p) (field_width b (p+4))).2
+  have c := (word (field_width b q) (field_width b (q+4))).2
+  unfold queryPair at same
+  rw [same] at a
+  rw [← a.1,← a.2,c.1,c.2]
+
 end DirectMap

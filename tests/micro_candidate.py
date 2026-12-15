@@ -110,7 +110,8 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
         "propext, Classical.choice, Quot.sound": (
             "header preserve sequence one_slot correct unpack mask fields presence untouchedPair threshold replacement "
             "candidate candidateReply spanHome spanAdvance spanEnd spanLimit reserveFour "
-            "taggedIndex zeroLookup tagSign scalarStop pairBound highSigned highFrame"),
+            "taggedIndex zeroLookup tagSign scalarStop pairBound highSigned highFrame "
+            "pairStride splitHome sameReply"),
     })
     replay_model(Path(tmp), "Decimal", {
         "propext": "append pad",

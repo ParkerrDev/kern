@@ -16887,6 +16887,15 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapStride",
+          "mapStrideCode",
+          "mapStrideCounts",
+          "mapStrideReplay",
+          "mapStrideBounded",
+          "mapStrideTests",
+          "mapStrideTable",
+          "mapStridePrograms",
+          "mapStrideSamples",
           "mapPairs",
           "mapPairsCode",
           "mapPairsReplay",
@@ -17113,6 +17122,15 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapStride",
+          "mapStrideCode",
+          "mapStrideCounts",
+          "mapStrideReplay",
+          "mapStrideBounded",
+          "mapStrideTests",
+          "mapStrideTable",
+          "mapStridePrograms",
+          "mapStrideSamples",
           "mapPairs",
           "mapPairsCode",
           "mapPairsReplay",
@@ -17339,6 +17357,15 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapStride",
+          "mapStrideCode",
+          "mapStrideCounts",
+          "mapStrideReplay",
+          "mapStrideBounded",
+          "mapStrideTests",
+          "mapStrideTable",
+          "mapStridePrograms",
+          "mapStrideSamples",
           "mapPairs",
           "mapPairsCode",
           "mapPairsReplay",
@@ -33063,7 +33090,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "a83b14fe5b6d4b8c8db1926dda2c305db18470cdc2636b282cbd2d773c8e0298"
+      "sha256": "1a656b6469a8b10d63a192236668e059948419ef556d63052bafce71d68ef438"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -33188,7 +33215,7 @@
     "directModel": {
       "label": "Displacement and direct lookup",
       "path": "proofs/DirectMap.lean",
-      "sha256": "0bf7880ad1ac0e6d74d1070115397dc8ad649ade9bf6b85acb526f18da7a57b2"
+      "sha256": "abad53ac0bd53d98bc70521f87f4e3a79959e42c2b1af7aa2e635a1bab57deb8"
     },
     "directTests": {
       "label": "Map transitions, shifts and masks",
@@ -36180,6 +36207,51 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "mapStride": {
+      "label": "Strided batch lookups and repeated query pairs",
+      "path": "evaluation/micro/map_stride.md",
+      "sha256": "de21c5cc1426ef823eaa23e9f1d1d730d6389ad9e1f9e55f4f087272efb480f8"
+    },
+    "mapStrideCode": {
+      "label": "Compare prior, flat, scalar and strided readers",
+      "path": "evaluation/micro/map_stride.py",
+      "sha256": "50522091b2dc629b6fdc9947ba0cd870320e68ae0a668de7e657c24a655730fd"
+    },
+    "mapStrideCounts": {
+      "label": "Check instructions, resident memory and page faults",
+      "path": "evaluation/micro/stride_counts.py",
+      "sha256": "7f1f8b81b40f6bcba8aa7d5c8b35df7d062cd1033211c7c70358bf63614de4bf"
+    },
+    "mapStrideBounded": {
+      "label": "Replay the same interval endpoints in smaller batches",
+      "path": "evaluation/micro/bounded_replay.py",
+      "sha256": "5ec3991bd3e299d2af8b71e3af74a10b2292bf957bb9ce7555793a96c79b7679"
+    },
+    "mapStrideReplay": {
+      "label": "Recompute timings with two identical controls",
+      "path": "evaluation/micro/stride_results.py",
+      "sha256": "98577f6daa97e0da277e7b4ed63f3a6bd1773c6a3398c9cce67911321866a1e3"
+    },
+    "mapStrideTests": {
+      "label": "Check the strided reader and published results",
+      "path": "evaluation/micro/test_map_stride.py",
+      "sha256": "68f56f340a058394bd13c2b841fb988feb71dcbb73c3e92e75b66331a1aec80b"
+    },
+    "mapStrideTable": {
+      "label": "Per-input timing and resource comparisons",
+      "path": "evaluation/micro/history/map_stride/comparisons.csv",
+      "sha256": "0956b2c7162479bf49adbdd069f22109b3529c45c23efc539a33509592ee855c"
+    },
+    "mapStridePrograms": {
+      "label": "Program hashes, intervals and counter readings",
+      "path": "evaluation/micro/history/map_stride/programs.json",
+      "sha256": "4777cd075881a1278379cf04e47825491c8fb87f9f7d2bc34ac0b7dd1a9bca87"
+    },
+    "mapStrideSamples": {
+      "label": "Raw schedules and timing samples",
+      "path": "evaluation/micro/history/map_stride/samples.xz",
+      "sha256": "24f27ea5c385ee24cbd09052c16bb9a0aa4f46fbda7037fe8b7a489af29a0786"
+    },
     "mapPairs": {
       "label": "How paired scalar probes affect collision chains",
       "path": "evaluation/micro/map_pairs.md",
@@ -37118,7 +37190,7 @@
     "mapGuard": {
       "label": "Protected map storage",
       "path": "tests/maps.c",
-      "sha256": "ae95340eda9ebfd98de204bb5705be3d857da19e4b41b1c326331dd854515d93"
+      "sha256": "2ffbc0dd5856c98d75abef2e702296ecb334d8eb88d8be0cb9f911fceec739c8"
     },
     "mapExample": {
       "label": "Count 32-bit words",
@@ -37213,7 +37285,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "2f17b213b3e87a75ec0703ac2df9057b64b6e9bdf0b87b3b47e747a1bddbdc91"
+      "sha256": "5d3517702e7b9f5f7b9c968dea226234f42ea5a8d1ffadfdfad9bb9ae4c74582"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -37258,7 +37330,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "86d5977ea56a9cefaff9b97ef4ab2dd93cb3eb4677320ef89f8589baee84b176"
+      "sha256": "782c455e986309039da69d43039d398fcf36412f0a6acb651e66e8dfa96ef7e0"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -38538,7 +38610,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "2f17b213b3e87a75ec0703ac2df9057b64b6e9bdf0b87b3b47e747a1bddbdc91"
+      "sha256": "5d3517702e7b9f5f7b9c968dea226234f42ea5a8d1ffadfdfad9bb9ae4c74582"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

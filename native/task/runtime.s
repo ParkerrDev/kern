@@ -2807,6 +2807,7 @@ tx_get32s:
     push r12
     push r13
     push r14
+    push r10                     # return offset, free R10 for the pair stride
     mov rbx,[rsi+40]
     add rbx,rdx
     mov rbp,[rsi+64]
@@ -2823,13 +2824,20 @@ tx_get32s:
     # Outside a probe chain a zero key must live at home if present.
     # The only possible false match is key zero against an empty slot.
     # Replace the comparison word by 1 exactly for query=0, tag=0.
-    mov r9d,1
-    sub r9d,[rdi+4]
     xor r8d,r8d
+    lea r9d,[r8+1]
+    sub r9d,[rdi+4]
+    # With two keys per row use the original stride between pairs.
+    # Other even rows step by eight within each row.
+    lea r10,[r14+8]
+    cmp r13,2
+    je .Lquery_collapse
+    lea r10d,[r8+8]
     test r14,r14
     jnz .Lquery_pick
+.Lquery_collapse:
     imul r13,r12
-    mov r12d,1
+    lea r12d,[r8+1]
 .Lquery_pick:
     test r13b,1
     jnz .Lquery_row
@@ -2858,7 +2866,7 @@ tx_get32s:
     movzx eax,word ptr [rbp+8]
     or rax,[rbp]
     jnz .Lquery_compute
-    add rbx,8
+    add rbx,r10
     add rbp,10
     dec r11
     jnz 1f
@@ -2878,7 +2886,7 @@ tx_get32s:
 .Lquery_repeat:
     movq [rbp],xmm0
     mov [rbp+8],cx
-    add rbx,8
+    add rbx,r10
     add rbp,10
     dec r11
     jnz 1f
@@ -2892,18 +2900,15 @@ tx_get32s:
 .Lquery_pairs:
     mov r11,r13
 .Lquery_pair:
-    movq rax,xmm3
     cmp rax,[rbx]
     je .Lquery_same
 .Lquery_compute:
-    movq xmm3,[rbx]
     .macro tx_home off
     mov edx,[rbx+4*\off]
     mov eax,edx
     and eax,esi
-    mov rax,[rdi+rax*8+16]
-    mov rcx,rax
-    shr rcx,32
+    mov ecx,[rdi+rax*8+20]
+    mov eax,[rdi+rax*8+16]
     cmp edx,r9d
     cmovb eax,r9d
     cmp eax,edx
@@ -2913,7 +2918,10 @@ tx_get32s:
     .endm
     tx_home 0
     tx_home 1
-    add rbx,8
+    # Source and destination cannot alias. Retain the pair in RAX
+    # for comparison after the stores and across the row boundary.
+    mov rax,[rbx]
+    add rbx,r10
     add rbp,10
     dec r11
     jnz .Lquery_pair
@@ -3030,12 +3038,12 @@ tx_get32s:
     xor eax,eax
     rep stosb
 .Lquery_done:
+    pop rax
     pop r14
     pop r13
     pop r12
     pop rbp
     pop rbx
-    mov rax,r10
 .Lquery_return:
     ret
 .Lquery_bad:

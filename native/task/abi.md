@@ -350,6 +350,14 @@ always resume the ordinary search from home.
 
 On x86-64 the direct path compares slots at home and uses the zero tag to prevent false hits. For paired lookups it can skip a prefix of misses when every destination pair already contains ten zero bytes. It checks all ten bytes even if the input pair repeats. A hit or a nonzero output byte switches to the ordinary writer at that pair. Adjacent identical pairs can reuse the preceding ten bytes because both keys match and neither input can alias the output.
 
+For exactly two keys per row the x86-64 direct path uses a single
+pair count and steps by the full source stride. A prefix of misses,
+a run of repeated pairs and ordinary writes use the same step. Other
+even rows still advance by eight bytes within a row. The helper saves
+the checked output end on the stack and uses R10 for the pair step.
+It loads the key and value separately and reads the pair back from
+the immutable source into RAX after both results have been stored.
+
 On a collision, x86-64 uses SSE2 to search four slots per group for
 `put32s` and eight for `get32s`. Each group stays within the physical
 table and the remaining probe cycle. Insertion checks that four slots

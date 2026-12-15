@@ -260,6 +260,43 @@ static int lanes(Byte *t, Word cap, Word home, Word zero, Word value) {
     return 0;
 }
 
+// An unaligned source ends at the guard. Poison every gap and change
+// just one half of the preceding pair. A single row can have any
+// positive signed stride of at least eight, even one larger than a page.
+static int strided(Byte *t) {
+    const Word steps[]={8,9,15,16,17,63,257,4093,(1UL<<63)-1};
+    for (Byte *p=t; p<mem+PAGE; ++p) *p=0;
+    if (reset32(t,8,8) || put32(t,8,0,0) || put32(t,8,7,0xffffffff)) return 71;
+    if (put32(t,8,5,0x12345678)) return 72;
+    const Word keys[]={0,0,0,0,0,7,7,7,5,5,0,15,8,8,7,7,5,0,5,0};
+    for (Word j=0; j<sizeof steps/sizeof *steps; ++j) {
+        Word stride=steps[j], rows=stride>PAGE ? 1 : sizeof keys/sizeof *keys/2;
+        Word size=8+(rows-1)*stride, bytes=rows*10;
+        Byte *s=source+2*PAGE-size, *d=target+2*PAGE-bytes;
+        for (Word i=0; i<size; ++i) s[i]=0xcc;
+        for (Word i=0; i<rows; ++i) little(s+i*stride,keys[2*i]|(keys[2*i+1]<<32));
+        for (Word i=0; i<bytes; ++i) d[i]=0x99;
+        d[-1]=0x77;
+        Word a[]={2,stride,rows,3,size+3,(Word)(s-3),7,bytes+7,(Word)(d-7)};
+        if (protect(source+PAGE,PAGE,1)) return 73;
+        long end=get32s(t,a);
+        if (protect(source+PAGE,PAGE,3) || end!=(long)(bytes+7) || d[-1]!=0x77) return 74;
+        for (Word i=0; i<2*rows; ++i) {
+            Word k=keys[i], v=k==5 ? 0x12345678 : k==7 ? 0xffffffff : 0;
+            if (d[i*5]!=(k==0 || k==5 || k==7)) return 75;
+            for (Word z=0; z<4; ++z) if (d[i*5+1+z]!=(Byte)(v>>(8*z))) return 76;
+        }
+        // A one-byte short source or destination must fail before a write.
+        d[0]=0xaa;
+        --a[4];
+        if (get32s(t,a)!=-22 || d[0]!=0xaa) return 77;
+        ++a[4];
+        --a[7];
+        if (get32s(t,a)!=-22 || d[0]!=0xaa) return 78;
+    }
+    return 0;
+}
+
 static int queries(void) {
     if (protect(target,PAGE,0) || protect(target+2*PAGE,PAGE,0)) return 47;
     // Exercise both sides of every wrap. Tiny spans have no vector start.
@@ -272,6 +309,8 @@ static int queries(void) {
             if (i<cap && (r=lanes(t,cap,i,cap,0))) return r;
         }
     }
+    int check_stride=strided(mem+PAGE-16-8*8);
+    if (check_stride) return check_stride;
     for (Word pairs=1; pairs<=3; ++pairs) {
         for (Word pad=0; pad<=3; ++pad) {
             int status=prefix(mem+PAGE-16-8*8,pairs,pad);
