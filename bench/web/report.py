@@ -59,6 +59,7 @@ import predicate_report
 import shuffle_report
 import weight_report
 import point_report
+import wide_report
 from count_pair import PREVIOUS, previous_driver
 from count_control import CASES as SWAPS, SLOTS
 from files import LABELS, hashes as file_hashes
@@ -936,6 +937,7 @@ def render(rebuilt):
     shuffle_report.published()
     weight_report.published()
     point_report.published()
+    wide_report.published()
     frame_buffer_report.published()
     kernels = read("samples.json")
     frames = read("frames.json")
@@ -1048,4 +1050,4 @@ if __name__ == "__main__":
           "144 median and mask probe rounds, 1280 filter comparison rounds and 192 expanded median rounds, "
           "384 triple input probe rounds, 1280 full filter rounds and 768 expanded triple rounds, "
           "352 channel probe rounds, 1280 full filter rounds and 256 expanded channel rounds, 1152 packed byte rounds, "
-          "1344 byte predicate rounds, 2112 byte shuffle rounds, 768 byte weight rounds, 1280 point rounds")
+          "1344 byte predicate rounds, 2112 byte shuffle rounds, 768 byte weight rounds, 1280 point rounds, 3616 wide float rounds (192 unscored, 96 diagnostic)")

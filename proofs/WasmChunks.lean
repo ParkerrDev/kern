@@ -389,6 +389,41 @@ theorem floatTranspose4 :
     shuffle4 ef gh 0 2 4 6 = [2,6,10,14] ∧
     shuffle4 ef gh 1 3 5 7 = [3,7,11,15] := by decide
 
+/- The first read can name any field in a block. A complete block fits
+   in each row. For the short final block use the individual field index
+   instead, so all distinct singleton loads use distinct keys. -/
+theorem floatBlockLoad (width lanes arity field row : Nat)
+    (layout : (width = 4 ∧ lanes = 4) ∨ (width = 8 ∧ lanes = 2))
+    (arityLimit : arity ≤ 32) (arg : field < arity) (inside : row < lanes) :
+    let start := field / lanes * lanes
+    let key := if start + lanes ≤ arity then start else field
+    key < 32 ∧ start ≤ field ∧ field < start + lanes ∧
+    (start + lanes ≤ arity →
+      (row * arity + start) * width + 16 ≤ (row + 1) * arity * width ∧
+      (row * arity + start) * width + 16 ≤ 512) ∧
+    (arity < start + lanes → key = field) := by
+  have next := Nat.mul_le_mul_right arity (show row + 1 ≤ lanes from inside)
+  rw [Nat.add_mul row 1 arity, Nat.one_mul] at next ⊢
+  rcases layout with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> dsimp <;> split <;> omega
+
+/- Interleave two adjacent rows at a time. The same second-stage
+   shuffles operate directly on two f64 rows, with two words per lane. -/
+theorem floatUnpack :
+    let a := [0,1,2,3]
+    let b := [4,5,6,7]
+    let c := [8,9,10,11]
+    let d := [12,13,14,15]
+    let lo := shuffle4 a b 0 4 1 5
+    let hi := shuffle4 a b 2 6 3 7
+    let lo' := shuffle4 c d 0 4 1 5
+    let hi' := shuffle4 c d 2 6 3 7
+    shuffle4 lo lo' 0 1 4 5 = [0,4,8,12] ∧
+    shuffle4 lo lo' 2 3 6 7 = [1,5,9,13] ∧
+    shuffle4 hi hi' 0 1 4 5 = [2,6,10,14] ∧
+    shuffle4 hi hi' 2 3 6 7 = [3,7,11,15] ∧
+    shuffle4 a b 0 1 4 5 = [0,1,4,5] ∧
+    shuffle4 a b 2 3 6 7 = [2,3,6,7] := by decide
+
 /- Four byte rows widened to i32x4. The low bytes of the four
    result lanes occupy indices 0, 4, 8 and 12 before compression. -/
 theorem widenedBytes (pages arity count row lane field : Nat)

@@ -116,11 +116,15 @@ def check_paths(layouts,compiled,sdk):
 
 def check_run(data,study,modules,versions):
     names,copies,_,passes,_ = b.STUDIES[study]
+    check_samples(data,modules,versions,names,copies,passes,b.ROWS,b.KEYS,b.r.ENGINES,b.sources(),HASHES)
+
+
+def check_samples(data,modules,versions,names,copies,passes,rows,keys,engines,sources,hashes,unscored=(),peer_base=131072):
     n = len(names)
     specs = {k:dict(bytes=v["bytes"],sha256=v["sha256"],
-                    base=131072 if copies.get(k,k) in b.PEERS else 0,
+                    base=peer_base if copies.get(k,k) in b.PEERS else 0,
                     exports={key:m["export"] for key,m in v["maps"].items()}) for k,v in modules.items()}
-    if (data["sources"]!=b.sources() or data["modules"]!=specs or data["rows"]!=b.ROWS
+    if (data["sources"]!=sources or data["modules"]!=specs or data["rows"]!=rows
             or data["passes"]!=passes or tuple(data["engines"])!=b.r.SIDES or len(data["affinity"])!=1
             or data["orders"]!={s:b.r.orders(names,i) for i,s in enumerate(b.r.SIDES)}):
         raise ValueError("Changed coordinate protocol")
@@ -131,20 +135,21 @@ def check_run(data,study,modules,versions):
     for i,side in enumerate(b.r.SIDES):
         step = -1 if i else 1
         results = data["engines"][side]
-        if tuple(results)!=b.r.ENGINES[::step]:
+        if tuple(results)!=engines[::step]:
             raise ValueError("Changed engine order")
         for engine,trial in results.items():
             if not trial["version"] or versions.setdefault(engine,trial["version"])!=trial["version"]:
                 raise ValueError("Different runtime")
-            if tuple(trial["creation"])!=names[::step] or tuple(trial["results"])!=tuple(b.KEYS)[::step]:
+            if tuple(trial["creation"])!=names[::step] or tuple(trial["results"])!=tuple(keys)[::step]:
                 raise ValueError("Wrong creation or measurement order")
             for key,row in trial["results"].items():
-                size = b.ROWS*b.KEYS[key]*(int(key[-2:])//8)+16
+                size = rows*keys[key]*(int(key[-2:])//8)+16
                 samples = row["samples"]
-                if row["hash"]!=HASHES[key] or row["checkedBytes"]!=size*n*(n+2) or tuple(samples)!=names[::step]:
+                if row["hash"]!=hashes[key] or row["checkedBytes"]!=size*n*(n+2) or tuple(samples)!=names[::step]:
                     raise ValueError("Incomplete coordinate checks")
                 for name,group in samples.items():
-                    if len(group)!=n or any(type(x) not in (float,int) or not isfinite(x) or x<0 or (x==0 and name!="Reset") for x in group):
+                    if len(group)!=n or any(type(x) not in (float,int) or not isfinite(x) or x<0 or
+                            (x==0 and name!="Reset" and key not in unscored) for x in group):
                         raise ValueError("Invalid sample")
 
 
@@ -173,9 +178,9 @@ class Controls:
     COPIES = {**b.FINAL,"C++":"C"}
 
 
-def comparisons(trials):
+def comparisons(trials,keys=b.KEYS):
     for engine,label in LABELS.items():
-        for key in b.KEYS:
+        for key in keys:
             group = list(windows(trials["compiled"],engine,key))
             changes = [100*(m["Slop"]/m["Prior"]-1) for m in group]
             peer = [name for name in b.PEERS if any(m[name]==min(m[x] for x in b.PEERS) for m in group)]

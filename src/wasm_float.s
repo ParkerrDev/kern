@@ -300,6 +300,8 @@ w_float_map:
     wb 0x49,0x0d,0,0x03,0x40
     cmp ebp,2
     jbe 2f
+    cmp ebp,4
+    ja 1f                          # wider groups load at their first use
     call w_float_columns
     jmp 1f
 2:  wb 0x20,1,0xfd,0,0x44,1,0,0x21,3
@@ -326,14 +328,18 @@ w_float_map:
 
 # Multi-memory loads use the caller's scratch memory 1. Three or four
 # float32 fields can use disjoint vector loads and two-input shuffles.
-# Other rows gather each column with its own naturally aligned loads.
+# The short f64 maps gather individual fields as before.
 w_float_columns:
     cmp r12d,4
-    jne 1f
-    cmp ebp,4
-    jbe w_float_transpose
-1:  xor r8d,r8d
-.Lwfc_field:
+    je w_float_transpose
+    xor r8d,r8d
+1:  call w_float_gather
+    inc r8d
+    cmp r8d,ebp
+    jb 1b
+    ret
+
+w_float_gather:
     cmp r12d,4
     jne .Lwfc_double
     wb 0x20,1,0x20,1,0x20,1,0x20,1
@@ -361,10 +367,81 @@ w_float_columns:
 .Lwfc_save:
     wb 0x21
     lea eax,[r8+3]
+    jmp w_byte
+
+# A wide row is a sequence of square blocks, then up to three fields.
+# A bit in ebx marks the first column of each loaded block or singleton.
+# The first read can name any member. All writes here are local.set, so
+# the input remains intact even when several results are on the stack.
+w_float_need:
+    mov r8d,eax
+    mov edx,r11d                   # lanes, two or four
+    neg edx
+    and r8d,edx
+    lea edx,[r8+r11]
+    cmp edx,ebp
+    ja 1f
+    bts ebx,r8d
+    jc 2f
+    cmp r12d,4
+    je w_float_four
+    jmp w_float_two
+1:  mov r8d,eax
+    bts ebx,r8d
+    jnc w_float_gather
+2:  ret
+
+# Local 3 + first column + position. The index never exceeds 34.
+.macro wf_slot op,pos
+    wb \op
+    lea eax,[r8+3+\pos]
     call w_byte
-    inc r8d
-    cmp r8d,ebp
-    jb .Lwfc_field
+.endm
+.macro wf_block_load row,alignment
+    wb 0x20,1,0xfd,0,\alignment,1
+    imul eax,ebp,\row
+    add eax,r8d
+    imul eax,r12d
+    call w_unsigned
+    wf_slot 0x21,\row
+.endm
+.macro wf_permute left,right,a,b,c,d
+    wf_slot 0x20,\left
+    wf_slot 0x20,\right
+    wb 0xfd,0x0d
+    .irp lane,\a,\b,\c,\d
+        wb 4*\lane,4*\lane+1,4*\lane+2,4*\lane+3
+    .endr
+.endm
+
+# Interleave row pairs, then join their low and high halves. The
+# second pass keeps all four columns on the stack until the last read.
+w_float_four:
+    .irp row,0,1,2,3
+        wf_block_load \row,0x42
+    .endr
+    .irp pair,0,2
+        wf_permute \pair,\pair+1,0,4,1,5
+        wf_permute \pair,\pair+1,2,6,3,7
+        wf_slot 0x21,\pair+1
+        wf_slot 0x21,\pair
+    .endr
+    .irp half,0,1
+        wf_permute \half,\half+2,0,1,4,5
+        wf_permute \half,\half+2,2,3,6,7
+    .endr
+    .irp col,3,2,1,0
+        wf_slot 0x21,\col
+    .endr
+    ret
+
+w_float_two:
+    wf_block_load 0,0x43
+    wf_block_load 1,0x43
+    wf_permute 0,1,0,1,4,5
+    wf_permute 0,1,2,3,6,7
+    wf_slot 0x21,1
+    wf_slot 0x21,0
     ret
 
 # Each selector names a whole float in the concatenated pair. No
@@ -427,6 +504,7 @@ w_float_split:
 # local group (3), seal check (6) and NaN literal (1 + width), then
 # translate the expression up to the final tee, gets, ne, select and end.
 w_float_lanes:
+    xor ebx,ebx
     mov rax,r15
     shl rax,4
     mov r9,[w_meta+rax]
@@ -469,7 +547,12 @@ w_float_lanes:
     inc r9
     cmp eax,ebp
     jae stream_policy
-    add eax,3
+    cmp ebp,4
+    jbe 1f
+    push rax
+    call w_float_need
+    pop rax
+1:  add eax,3
     wb 0x20
     call w_byte
     jmp .Lwfv_next

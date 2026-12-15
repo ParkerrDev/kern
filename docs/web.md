@@ -166,7 +166,13 @@ To rebuild the SIMD version, run the following command from the repository root.
   -o build/points-batch-simd.wasm
 ```
 
-For three or four f32 fields, Slop loads complete 16-byte vectors and shuffles their lanes into columns. Larger arities and f64 rows with three or more fields use individual lane loads. Slop preserves the original expression order and canonicalizes NaN results. The [point measurements](../bench/web/points.md) found consistent improvements for the f32 examples. The f64 results were uncertain.
+For three or four f32 fields, Slop loads complete 16-byte vectors and shuffles their lanes into columns. Three or four f64 fields use individual lane loads. Slop preserves the original expression order and canonicalizes NaN results. The [point measurements](../bench/web/points.md) found consistent improvements for the f32 examples. The f64 results were uncertain.
+
+### Process wider rows
+
+For five to 32 fields, keep the same row order and pass the number of rows to the batch method. Slop reads four adjacent f32 fields from each of four rows, or two adjacent f64 fields from each of two rows. It loads each block when the expression first needs one of its fields and reuses those columns for later reads. A partial block uses individual lane loads. No padding is required.
+
+For example, a six-field f32 batch reads the first four fields as a block and gathers the last two separately. In a batch of nine rows, two groups run with SIMD and the last row runs through the scalar function. See the [wide row measurements](../bench/web/wide.md) for the speed and code size tradeoff.
 
 ## Keep state between events
 

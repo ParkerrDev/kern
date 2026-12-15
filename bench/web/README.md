@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+[Wider floating-point batches](wide.md) covers five to 32 fields per row. In 32 comparisons on four engines Slop led 748a3dd 14 times. The other 18 were uncertain. Against the fastest peer Slop led once, tied four times and left 27 comparisons uncertain. The eight-function Wasm module grew by 2,272 bytes.
+
 [Packed 3D and 4D points](points.md) covers Slop’s new floating-point batch layouts. The f32 examples used 33.3% to 50.0% less time than be82bfe on four engines. The eight f64 comparisons were uncertain. Against the fastest peer the study recorded one tie and 15 uncertain results.
 
 [Sixteen weighted RGB pixels per Wasm group](byte-weights.md) covers `intensity:u8`. Slop used 62.7% to 64.5% less time on Node and Chromium than 098ef52. It led the six original peers on both engines. Adding four hand-edited C Wasm variants left a Firefox tie and three uncertain comparisons.

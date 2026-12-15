@@ -1132,10 +1132,16 @@ async function numberExports() {
 async function wideFloatMaps(sort,Type) {
   const widths = Array.from({length:30},(_,i)=>i+3)
   const cases = widths.map(n=>['mix'+n,n])
-  cases.push(['ratio',32],['third',3],['fourth',4])
+  cases.push(['ratio',32],['third',3],['fourth',4],['reverseOrder',31],['cross',8],['partial',11])
+  cases.sort((a,b)=>a[1]-b[1])
   const source = cases.map(([name,n])=>{
     const args = Array.from({length:n},(_,i)=>'x'+i)
-    const expr = name==='ratio' ? 'x31/('+args.slice(0,31).join('+')+')'
+    // First uses can name the last field in a group, and several groups
+    // can be live together. A trailing field must not mark its neighbors.
+    const expr = name==='reverseOrder' ? args.slice().reverse().join('-')+'+x30/x1'
+      : name==='cross' ? '(x7-x1)/(x5+x0)-x6*x2+x4/x3-x7'
+      : name==='partial' ? 'x10*x9-x8/x2+x5-x0+x6+x3+x7+x1+x4-x10'
+      : name==='ratio' ? 'x31/('+args.slice(0,31).join('+')+')'
       : name==='third' ? '-x2/(x0+x1)' : name==='fourth' ? 'x3+x1-x0/x2'
       : args.slice(1).reduce((s,x,i)=>'('+s+(i%2?'+':'-')+x+')',args[0])
     return 'proc '+name+'('+args.map(x=>x+':'+sort)+'):'+sort+'{return '+expr+';}'
@@ -1148,6 +1154,10 @@ async function wideFloatMaps(sort,Type) {
     const dump = run('wasm-objdump',['-d',dir+'/test.wasm'])
     assert.equal((dump.match(/v128\.store /g) ?? []).length,cases.length)
     for (const [,index] of dump.matchAll(/v128\.(?:load\w*|store) \d+ (\d+) /g)) assert.equal(index,'1')
+    const lanes = 16/Type.BYTES_PER_ELEMENT
+    const groups = cases.reduce((sum,[,n])=>sum+(n>=5?Math.floor(n/lanes):0),0)
+    const short = sort==='f32' ? 2*(5+8) : 0
+    assert.equal((dump.match(/i8x16\.shuffle/g) ?? []).length,groups*(lanes===4?8:2)+short)
   }
   for (const [key,n] of cases) {
     const scalar = base.instance.exports, vector = fast.instance.exports
