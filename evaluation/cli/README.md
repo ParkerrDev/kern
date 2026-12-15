@@ -160,6 +160,24 @@ The `tree` fixture has 3,725 files. The `project` fixture mounts that same tree 
 
 These are local commands inspired by [bgrep](https://blood-lang.org/bgrep). lgrep uses `-r -H -j1` and the other tools use `--no-config --no-unicode --sort path -a -H -j1` with their default regex mode in place of `-E`. The [archive](../../bench/cli-recursive.json) includes exact commands, binary hashes, two warmups and 30 timed blocks of 48 launches. The [CSV](../../docs/blood-recursive.csv) names the output unit and reports simultaneous intervals across all 96 comparisons. The size check reproduced the earlier [lookaround executable](../../bench/cli-lookaround.json) with the same compiler.
 
+## Checking all three bytes
+
+Use the [masked byte pair setup](#masked-byte-pairs) and the same pinned tools and source corpus. The [six new patterns](triple_inputs.py) include four generated cases and two project searches. All 22 earlier searches retain the same input and reference bytes. Choose two available CPUs and a fresh output directory.
+
+```sh
+mkdir -p build/triples/frozen build/triples/tmp
+export TMPDIR="$PWD/build/triples/tmp"
+git archive d112376ef5d438411a7a30446190ed16fb632802 Makefile src native utilities/lgrep.kn | tar xf - -C build/triples/frozen
+git show f4b7c7ea2b1d47ca6d78d93c49bb1d14ae0cc111:utilities/lgrep.kn > build/triples/frozen/previous.kn
+make -s -j1 -C build/triples/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/triples/run.host.json -- \
+  python3 -B -m evaluation.cli.triples --frozen build/triples/frozen build/triples/run.json
+python3 -B -m evaluation.observe report build/triples/run.host.json
+python3 -B -m evaluation.cli.triple_probe --frozen build/triples/frozen
+```
+
+The [runner](triples.py) retains all 3,584 launches. The [counter](triple_probe.py) builds separate executables and verifies output before comparing the number of full checks. The [archive](../../bench/cli-triples.json) stores the ordinary 10,000-draw result in `intervals`. All 252 simultaneous bounds are null at this resolution. The [CSV](../../docs/blood-triples.csv) uses the additional 50,400-draw analysis in `supplemental`. See the [method and limits](../../docs/blood-architecture.md#checking-all-three-bytes).
+
 ## Masked byte pairs
 
 Follow [Reproduction](#reproduction) for bgrep 0.1.7, ripgrep 16.0.0, a C compiler, bubblewrap and the pinned Rust tree. Use Linux x86-64, GNU objcopy, a checkout containing both revisions below and a new output directory on disk. The runner [streams selected files](stream_inputs.py) from `git archive` in archive order, appends LF to unterminated final lines and checks the 10,260,125-byte result by SHA-256. The six reserved patterns search that stream. The other 16 use the unchanged [long search fixtures](#long-unicode-searches).

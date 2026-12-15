@@ -775,7 +775,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -1011,7 +1011,7 @@ class Pilot(unittest.TestCase):
             for left, right in (("numbered", "joined"), ("source", "shards")):
                 self.assertEqual(study["inputs"][left]["sha256"], study["inputs"][right]["sha256"])
                 self.assertEqual(study["fixture"][left], study["fixture"][right])
-        elif group_name in ("phrases", "streams"):
+        elif group_name in ("phrases", "streams", "triples"):
             for key, size, lines in (("log", 7155158, 90000), ("near", 3186688, 12288), ("source", 73000322, 2118903)):
                 self.assertEqual((study["inputs"][key]["size"], study["inputs"][key]["rows"]), (size, lines))
             self.assertEqual(study["commands"], runner.commands())
@@ -1033,7 +1033,7 @@ class Pilot(unittest.TestCase):
                     else:
                         self.assertIn("-z", group[name])
                         self.assertIn("-j1", group[name])
-                elif group_name in ("phrases", "folding", "streams"):
+                elif group_name in ("phrases", "folding", "streams", "triples"):
                     self.assertEqual(group[name][-1], runner.JOBS[key][1])
                     self.assertIn("-Fi", group[name])
                     self.assertEqual("--unicode" in group[name], name in ("SlopLang", "Previous"))
@@ -1056,11 +1056,18 @@ class Pilot(unittest.TestCase):
                 else:
                     self.assertEqual(group[name][1], "-P")
                     self.assertEqual(group[name][-1], runner.JOBS[key][1])
-                if name in ("Blood", "ripgrep") and group_name not in ("phrases", "folding", "streams"):
+                if name in ("Blood", "ripgrep") and group_name not in ("phrases", "folding", "streams", "triples"):
                     self.assertIn("--no-unicode", group[name])
         intervals = listing.intervals(study, tuple(runner.JOBS), runner.NAMES)
         self.assertEqual(intervals, study["intervals"])
         self.assertEqual(intervals["family_size"], 3 * (len(runner.NAMES) - 1) * len(counts))
+        if group_name == "triples":
+            self.assertEqual(intervals["draws"], 10_000)
+            self.assertTrue(all(c["simultaneous95"] is None for c in intervals["cells"].values()))
+            intervals = runner.study.local_intervals(study)
+            self.assertEqual(intervals, study["supplemental"])
+            self.assertEqual(intervals["draws"], 50_400)
+            self.assertEqual(intervals["family_size"], 252)
         for peer, faster, lower in zip(runner.NAMES[1:], wins, clear, strict=True):
             self.assertEqual(sum(row["SlopLang"][0] < row[peer][0]
                                  for block in samples[study["warmup"]:] for row in block.values()), faster)
@@ -1083,6 +1090,12 @@ class Pilot(unittest.TestCase):
             else:
                 self.assertEqual(row["pattern"], runner.JOBS[key][1])
                 self.assertEqual(int(row["matching_lines"]), study["fixture"][key]["count"])
+                if group_name == "triples":
+                    self.assertEqual(int(row["supplemental_bootstrap_draws"]), intervals["draws"])
+                    self.assertEqual(int(row["reserved"]), int(key in runner.RESERVED))
+                    cell = intervals["cells"][f"{key}/{row['baseline']}/{row['metric']}"]
+                    for col, value in zip(("low", "high"), cell["simultaneous95"], strict=True):
+                        self.assertEqual(row["simultaneous_95_" + col], format(value, ".12g"))
         page = Page()
         page.feed(Path("docs/index.html").read_text())
         options = [v for v in page.options["sprint-task"] if v.startswith(group_name + "-")]
@@ -1165,6 +1178,31 @@ class Pilot(unittest.TestCase):
             self.assertEqual(expected["hidden"]["count"], 8)
             self.assertEqual(expected["projectall"]["count"], 17)
             self.assertEqual(expected["numbered"]["count"], 7)
+
+    def test_blood_triples_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import streams, triples
+        older = json.loads(streams.ARCHIVE.read_bytes())
+        data = json.loads(triples.ARCHIVE.read_bytes())
+        counts = [older["fixture"][k]["count"] for k in streams.JOBS]
+        self.check_search_replay(triples, "triples", "bloodTriples",
+                                 counts + [58, 57, 52, 50, 126, 10], [835, 838, 407], [84, 84, 4])
+        self.assertEqual(older["sources"]["lgrep"], data["sources"]["previous"])
+        self.assertEqual(older["binaries"]["lgrep"], data["binaries"]["previous"])
+        self.assertEqual(tuple(triples.JOBS), (*streams.JOBS, *triples.RESERVED))
+        for field in ("inputs", "fixture", "commands"):
+            for key, expected in older[field].items():
+                self.assertEqual(expected, data[field][key])
+        repeat = data["inputs"]["repeat"]
+        self.assertEqual((repeat["size"], repeat["rows"]), (3040936, 16384))
+        self.assertEqual(repeat["sha256"], "7ac6a84626e21e7728b9d611ce16a1924e8e0d5be875d20b633ed33d4195fa11")
+        detail = triples.export()[0]["detail"]
+        self.assertEqual([k for k, row in detail.items() if row["reserved"]], list(triples.RESERVED))
+        cells = data["supplemental"]["cells"]
+        for peer, count in zip(triples.NAMES[1:], [18, 18, 2], strict=True):
+            self.assertEqual(sum(c["simultaneous95"][1] < 1 for k, c in cells.items()
+                                 if k.split("/")[0] in triples.RESERVED and f"/{peer}/" in k), count)
 
     def test_blood_streams_replay(self):
         sys.path.insert(0, ".")

@@ -97,7 +97,9 @@ class Study:
         return listing.check_blocks(data, tuple(self.jobs), self.names)
 
     def export(self):
-        data = json.loads(self.archive.read_bytes())
+        return self.report(json.loads(self.archive.read_bytes()))
+
+    def report(self, data):
         scores = self.checked(data)
         family = len(self.jobs) * len(listing.UNITS) * (len(self.names) - 1)
         if data["medians"] != scores or data["intervals"]["family_size"] != family:

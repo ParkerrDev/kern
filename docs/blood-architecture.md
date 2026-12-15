@@ -2,6 +2,8 @@
 
 [All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[Checking all three bytes](#checking-all-three-bytes) · [28 searches](https://slop-lang.org/?compare=Blood&rows=triples#compare) · [252 comparisons](blood-triples.csv) · [3,584 launches](../bench/cli-triples.json)
+
 [Masked byte pairs](#masked-byte-pairs) · [22 searches](https://slop-lang.org/?compare=Blood&rows=streams#compare) · [198 comparisons](blood-streams.csv) · [2,816 launches](../bench/cli-streams.json)
 
 [Long Unicode searches](#long-unicode-searches) · [16 searches](https://slop-lang.org/?compare=Blood&rows=phrases#compare) · [144 comparisons](blood-phrases.csv) · [2,048 launches](../bench/cli-phrases.json)
@@ -287,6 +289,41 @@ SlopLang finished first in **474 of 480** timed pairs against Blood and **479 of
 **Checks and cost.** An independent Python reference used explicit fixture membership tests and byte patterns. All 1,536 ordered outputs matched, including path prefixes and line numbers. The [test suite](../tests/lgrep.py) passed 653 checks on each of four builds. [Six Lean theorems](../proofs/RecursiveSearch.lean) cover priority, restoring parent rules and ordered filtering. The executable grew from 58,534 to 78,671 bytes with the same compiler and flags. The queue reserves 64 MiB of virtual space for paths. Peak RSS measures resident pages.
 
 **Scope.** This is a local comparison with [Blood bgrep 0.1.7](https://blood-lang.org/bgrep) and ripgrep 16 on warm Linux x86-64 files. AArch64 used emulation for correctness only. [Directory rules](tasks.md#recursive-search) cover a byte subset, with no global or ancestor Git configuration. The tree must stay stable between discovery and opening. Cold storage, Unicode and full compatibility with Git remain open. The other search studies below use explicit files.
+
+## Checking all three bytes
+
+[Compare all 28 searches](https://slop-lang.org/?compare=Blood&rows=triples#compare) · [Time and memory](blood-triples.csv) · [Raw samples](../bench/cli-triples.json) · [Reproduce](../evaluation/cli/README.md#checking-all-three-bytes)
+
+**SlopLang recorded lower median elapsed time, CPU time and peak resident memory than Blood and ripgrep on each of 28 searches.** It finished sooner in 835 of 840 measured pairs with Blood and 838 of 840 with ripgrep. The six new searches accounted for 180 of those pairs per peer. All 180 favored SlopLang against each peer.
+
+### The alternating pattern
+
+The [previous scanner](#masked-byte-pairs) slowed down on a repeated `abab` prefix ending in `aaba`. Its mask found 8,135 possible pairs of letters b three bytes apart. Checking the intervening a still left 4,096 full comparisons. The [revised scanner](https://github.com/ParkerrDev/slop-lang/commit/d112376ef5d438411a7a30446190ed16fb632802) checks all three folded bytes at the selected position before comparing the rest of the pattern. Only 57 positions passed.
+
+On this input, median elapsed time fell from 1.872 to 1.050 ms and CPU time from 1.780 to 0.957 ms. Blood took 46.608 ms elapsed and ripgrep took 4.608 ms. The x86-64 executable grew by 208 bytes to 131,579 bytes. Both SlopLang versions used the same compiler.
+
+The [counter](../evaluation/cli/triple_probe.py) also recorded a drop from 4,096 full comparisons to 50 for a new pattern starting with the Kelvin sign and long s. These characters have spellings with different UTF-8 widths, so checking a discarded match can require walking back through its prefix. Median elapsed time fell from 2.925 to 0.983 ms. For the bracket pattern both scanners made 57 full comparisons. The timed executables contained no counters.
+
+### Six new patterns
+
+We [committed the patterns and inputs](https://github.com/ParkerrDev/slop-lang/blob/d112376ef5d438411a7a30446190ed16fb632802/evaluation/cli/triple_inputs.py) with the change before timing them. Four search 16,384 generated lines. Two search the same 245,208 project lines as the earlier study. The other 22 patterns were already known. Times below are median elapsed milliseconds.
+
+| Search | Lines matched | SlopLang | Blood | ripgrep | Previous lgrep |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Three-letter cycle | 58 | 0.941 | 28.520 | 4.432 | 0.938 |
+| Brackets and braces | 57 | 0.997 | 19.998 | 3.600 | 0.986 |
+| Repeated status words | 52 | 0.907 | 9.917 | 4.868 | 0.871 |
+| Variable-width prefix | 50 | 0.983 | 6.741 | 4.233 | 2.925 |
+| Resolved file path | 126 | 2.143 | 3.704 | 6.631 | 2.159 |
+| ValueError handler | 10 | 2.281 | 3.096 | 5.774 | 2.281 |
+
+### What the measurements support
+
+All four tools read identical bytes on one Linux x86-64 CPU. Two warmups and 30 shuffled measured rounds per pattern produced 3,584 launches. Each matched the count and ordered output hash from a Python reference using Unicode 16 simple case folding. The host recorded CPU pressure and an increase in its throttle counter. This measures fixed-string searches on standard input with bgrep 0.1.7 and ripgrep 16.0.0. It does not measure file discovery, compilation or performance on other machines.
+
+The standard 10,000 bootstrap draws leave the simultaneous 95% bounds unresolved. A two-sided Bonferroni correction across 252 comparisons needs at least 10,080 draws to resolve one rank per tail. We retained this result in `intervals` and computed a **supplemental** analysis after collection using 50,400 draws, five ranks per tail. It uses the same 30 paired observations per case, seed 20261212 and geometric mean ratios. The table and CSV use these supplemental intervals. Their upper ends were below one on all 84 comparisons with each external peer. Against the [previous SlopLang source](https://github.com/ParkerrDev/slop-lang/tree/f4b7c7ea2b1d47ca6d78d93c49bb1d14ae0cc111), only the two time metrics on the alternating and variable-width patterns cleared that threshold. The other 80 comparisons were inconclusive. This is an exploratory result. The evaluation contract remains open.
+
+[Search checks](../tests/lgrep.py) passed 952 cases on Linux x86-64 and 952 under AArch64 emulation. The [Lean model](../proofs/UnicodeSearch.lean) checks that the triple fits inside the block for a valid pair with gap at least two and that an actual match passes all three comparisons. The model assumes correct decoding and byte scans. It does not verify the native executable.
 
 ## Masked byte pairs
 

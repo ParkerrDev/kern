@@ -32657,6 +32657,11 @@
           "bloodRecursiveTable",
           "bloodRecursiveRunner",
           "bloodRecursiveProof",
+          "bloodTriples",
+          "bloodTriplesTable",
+          "bloodTriplesRunner",
+          "bloodTriplesInputs",
+          "bloodTriplesProbe",
           "bloodStreams",
           "bloodStreamsTable",
           "bloodStreamsRunner",
@@ -38452,7 +38457,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "11b213b799922ca57841d5be2ee20efeb5940c5151c9cb7e68cf19a4172854a0"
+      "sha256": "60c24699cbd29aa194e7b3c3a7ed0e71f8263865599f5d3b236e0e0cf0a8e9cb"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -38548,6 +38553,31 @@
       "label": "Rule priority and ordered filtering",
       "path": "proofs/RecursiveSearch.lean",
       "sha256": "e011c59d3378e245e96f3d0d0402f4b42a13dd747d3d7a9fcebaff496bf9f22b"
+    },
+    "bloodTriples": {
+      "label": "Three-byte verification, 3,584 launches and six reserved patterns",
+      "path": "bench/cli-triples.json",
+      "sha256": "7627bacac7238622169057c9b630b84dd8a84babd5220dc5f87e299f981be4e0"
+    },
+    "bloodTriplesTable": {
+      "label": "28 Unicode searches against bgrep, ripgrep and the previous lgrep",
+      "path": "docs/blood-triples.csv",
+      "sha256": "19dee2fe211c998c45aba75d23d6f732c2b2a4da3fb4d26eca2cfd650c31a9cc"
+    },
+    "bloodTriplesProbe": {
+      "label": "Count full comparisons outside the timed executables",
+      "path": "evaluation/cli/triple_probe.py",
+      "sha256": "2b4af2caf905b59b9390ce1b0e90b185451ac9464f597b2a74ca8800276ce115"
+    },
+    "bloodTriplesRunner": {
+      "label": "Rebuild the three-byte search comparison",
+      "path": "evaluation/cli/triples.py",
+      "sha256": "719731053c96b1adefc0325a8866163407102bb378e6fd1d5926e855250b1cc2"
+    },
+    "bloodTriplesInputs": {
+      "label": "Four repeated patterns and two project searches",
+      "path": "evaluation/cli/triple_inputs.py",
+      "sha256": "7ed4df4491237e5f7c5dcae45db6551924ad6068377b46c9a383185252f7ccbc"
     },
     "bloodStreams": {
       "label": "Masked byte pairs, 2,816 launches and six reserved patterns",
@@ -38752,7 +38782,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "34b84bfee3f6d77ad7f1503d34033e1cd1e587b8ec9b83eb4000a0ef9f9d1ad6"
+      "sha256": "aadef42bc7983db0ea60db0feb621b4a343c3a7cb08ad57dc379c8d871460ff5"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",
@@ -38927,7 +38957,7 @@
     "bloodQueryPairs": {
       "label": "Paired runner for JSON and field queries",
       "path": "evaluation/cli/paired.py",
-      "sha256": "82554904b29d16a033f0293c0ddf379d57674006aacc547b282c9afe436fbb64"
+      "sha256": "77942bc2c8c5bf4e7ceb7f1f07a405e3f53820373bbba400d5a1ce2464104f2b"
     },
     "bloodFields": {
       "label": "Ten field operations against bawk, 640 launches",
@@ -39107,7 +39137,7 @@
     "bloodListingRunner": {
       "label": "Independent path scan and replay",
       "path": "evaluation/cli/listing.py",
-      "sha256": "709da440a14f8c85967867906ea4ae2a234f23b185e135d2fe49e4d3a638430e"
+      "sha256": "baaea0f93eec4f9044fcf0945a8a4703d97505ad628a6a9092f707f8f502f38d"
     },
     "bloodFollowups": {
       "label": "Search and disk follow-up medians",

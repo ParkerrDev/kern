@@ -14,7 +14,7 @@ import tempfile
 
 from evaluation.blood import published as search
 from evaluation.cli import measure, paths, scorecard
-from evaluation.stats.timings import ratios
+from evaluation.stats.timings import DRAWS, ratios
 
 PRIOR = "00ab5ee9848df2f39ccaa03012e55b1d923cfeec"
 FIRST = "54e79ac1f1fe88df0f4ea6020956e98c7aa47482"
@@ -153,7 +153,7 @@ def summarize(data):
     return checked(data), intervals(data, design(data["revision"])[0])
 
 
-def intervals(data, keys, names=NAMES):
+def intervals(data, keys, names=NAMES, *, draws=DRAWS):
     family = {}
     for key in keys:
         rows = [block[key] for block in data["samples"][paths.WARMUP:]]
@@ -163,7 +163,7 @@ def intervals(data, keys, names=NAMES):
                     dict(block=str(j), candidate=row["SlopLang"][i], baseline=row[peer][i],
                          first="candidate" if list(row).index("SlopLang") < list(row).index(peer) else "baseline",
                          candidate_ok=True, baseline_ok=True) for j, row in enumerate(rows)]
-    return ratios(family, list(family), False)
+    return ratios(family, list(family), False, draws=draws)
 
 
 def tail_comparisons():
