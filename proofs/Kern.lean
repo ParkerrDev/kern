@@ -245,46 +245,117 @@ private theorem residueSafe {x h w d : Nat} (lo : h ≤ x+w) (hi : x ≤ h) (pos
     rw [eq, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt small]
     omega
 
-private def scanResidues (h w : Nat) : Nat → Nat → Nat → Nat
-  | 0, _, best => best
-  | n+1, top, best =>
-    if top ≤ best then best
-    else scanResidues h w n (top-1) (max best (residueBound h w top))
+/- H = q*top + r. The quotient is still q at top-1 precisely when
+   r+q < top-1. A second division is useful only in that case. -/
+private def canJump (h near fuel top : Nat) : Prop :=
+  1 < fuel ∧ near < top ∧ h / top + h % top + 1 < top
 
-private theorem scanKeeps (h w n top best : Nat) :
-    best ≤ scanResidues h w n top best := by
-  induction n generalizing top best with
-  | zero => exact Nat.le_refl _
-  | succ n ih =>
-    rw [scanResidues]
-    split
-    · exact Nat.le_refl _
-    · exact Nat.le_trans (Nat.le_max_left _ _) (ih _ _)
+private instance (h near fuel top : Nat) : Decidable (canJump h near fuel top) := by
+  unfold canJump
+  infer_instance
 
-private theorem scanSafe {x h w d : Nat} (lo : h ≤ x+w) (hi : x ≤ h) (pos : 0 < d)
-    (n top best : Nat) (within : d ≤ top) (fuel : top < d+n) :
-    x % d ≤ scanResidues h w n top best := by
-  induction n generalizing top best with
-  | zero => omega
-  | succ n ih =>
-    rw [scanResidues]
-    split
-    · have := Nat.mod_lt x pos
+private def groupStart (h near fuel top : Nat) : Nat :=
+  if canJump h near fuel top then max near (h / (h / top + 1) + 1) else top
+
+private theorem groupProgress {h near fuel top : Nat} (pos : 0 < near)
+    (jump : canJump h near fuel top) :
+    near ≤ groupStart h near fuel top ∧ groupStart h near fuel top < top := by
+  rw [groupStart, ite_eq_left jump]
+  unfold canJump at jump
+  have lim : h / (h / top + 1) < top-1 := by
+    rw [Nat.div_lt_iff_lt_mul (Nat.zero_lt_succ _), Nat.mul_succ, Nat.sub_one_mul]
+    have := Nat.div_add_mod h top
+    omega
+  omega
+
+/- The low 64 bits of the product suffice, including when h is the
+   magnitude of the minimum i64. The addition used for the jump test
+   and the second divisor both fit unsigned words. -/
+theorem residueWords {h near top fuel : Nat} (high : h ≤ 2^63)
+    (pos : 0 < near) (order : near ≤ top) :
+    h / top + h % top + 1 < 2^64 ∧
+    0 < h / top + 1 ∧ h / top + 1 < 2^64 ∧
+    near ≤ groupStart h near fuel top ∧ groupStart h near fuel top ≤ top ∧
+    groupStart h near fuel top * (h / top) ≤ h := by
+  have bounds : near ≤ groupStart h near fuel top ∧ groupStart h near fuel top ≤ top := by
+    by_cases jump : canJump h near fuel top
+    · have step := groupProgress pos jump
+      exact ⟨step.1, Nat.le_of_lt step.2⟩
+    · rw [groupStart, ite_eq_right jump]
+      exact ⟨order, Nat.le_refl _⟩
+  have product := Nat.mul_le_mul_right (h / top) bounds.2
+  have sum := Nat.div_add_mod h top
+  have lower := Nat.mul_le_mul_right (h / top) (Nat.le_trans pos order)
+  rw [Nat.one_mul] at lower
+  have := Nat.zero_le (h / top)
+  have := Nat.zero_le (h % top)
+  omega
+
+/- For each visited group the products never exceed H, and H mod d
+   increases as d decreases. No wrap occurs in [H-width,H] when
+   the remainder at the largest divisor is at least width. -/
+private theorem groupSafe {x h w near d top fuel : Nat}
+    (lo : h ≤ x+w) (hi : x ≤ h) (pos : 0 < d) (within : d ≤ top)
+    (start : groupStart h near fuel top ≤ d) (clear : w ≤ h % top) :
+    x % d ≤ h - groupStart h near fuel top * (h / top) := by
+  have same : h / d = h / top := by
+    apply Nat.le_antisymm _ (Nat.div_le_div_left within pos)
+    unfold groupStart at start
+    split at start
+    · have lim : h / (h / top + 1) < d := by omega
+      rw [Nat.div_lt_iff_lt_mul (Nat.zero_lt_succ _), Nat.mul_comm d] at lim
+      have := (Nat.div_lt_iff_lt_mul pos).mpr lim
       omega
-    · by_cases eq : d = top
-      · subst top
-        exact Nat.le_trans (residueSafe lo hi pos)
-          (Nat.le_trans (Nat.le_max_right _ _) (scanKeeps ..))
-      · exact ih _ _ (by omega) (by omega)
+    · exact Nat.le_of_eq (by rw [show d = top by omega])
+  have left := Nat.mul_le_mul_right (h / top) start
+  have right := Nat.mul_le_mul_right (h / top) within
+  have eq := Nat.div_add_mod h d
+  rw [same] at eq
+  have := Nat.div_add_mod h top
+  have good := residueSafe lo hi pos
+  rw [residueBound, ite_eq_right (by omega)] at good
+  omega
 
-/- Unsigned magnitudes include 2^63. Taking them never requires
-   representing the absolute value of the minimum word as a signed i64. -/
+/- Fuel counts unsigned divisions. On exhaustion the remaining
+   divisors can still contribute up to top-1. -/
+private def scanResidues (h w near fuel top best : Nat) : Nat :=
+  if top < near ∨ top ≤ best then best
+  else if fuel = 0 ∨ h % top < w then top-1
+  else
+    let first := groupStart h near fuel top
+    let cost := if canJump h near fuel top then 2 else 1
+    scanResidues h w near (fuel-cost) (first-1) (max best (h - first * (h / top)))
+termination_by fuel
+decreasing_by split <;> omega
+
+private theorem scanSafe {x h w near d : Nat} (lo : h ≤ x+w) (hi : x ≤ h)
+    (pos : 0 < d) (left : near ≤ d) (fuel top best : Nat)
+    (covered : d ≤ top ∨ x % d ≤ best) :
+    x % d ≤ scanResidues h w near fuel top best := by
+  induction fuel using Nat.strongRecOn generalizing top best with
+  | ind fuel ih =>
+    rw [scanResidues]
+    have := Nat.mod_lt x pos
+    split
+    · omega
+    split
+    · omega
+    apply ih
+    · split <;> omega
+    by_cases start : groupStart h near fuel top ≤ d
+    · have hit := groupSafe lo hi pos (top := top) (fuel := fuel) (near := near)
+      by_cases remains : d ≤ top
+      · have := hit remains start (by omega)
+        omega
+      · omega
+    · omega
+
 theorem boundedRemainderScan {x d : Int} {near far high width : Nat}
     (lo : high ≤ x.natAbs + width) (hi : x.natAbs ≤ high)
     (pos : 0 < near) (left : near ≤ d.natAbs) (right : d.natAbs ≤ far) :
-    (x.tmod d).natAbs ≤ scanResidues high width (far-near+1) far 0 := by
+    (x.tmod d).natAbs ≤ scanResidues high width near 256 far 0 := by
   rw [Int.natAbs_tmod]
-  exact scanSafe lo hi (by omega) _ _ _ right (by omega)
+  exact scanSafe lo hi (by omega) left _ _ _ (.inl right)
 
 inductive Op where | add | sub | mul
 def applyOp : Op → Int → Int → Int

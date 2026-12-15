@@ -226,6 +226,64 @@ class Kern(unittest.TestCase):
         self.src.write_text(expr+str(-MIN-65539+1))
         self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
 
+    def test_grouped_remainder_limits(self):
+        # At 17229 the quotient is 2 and the remainder is 17226.
+        # The next smaller divisor changes the quotient to 3.
+        for a in (51684, -51684):
+            for low, high in ((16972, 17484), (-17484, -16972)):
+                limit = MAX-17226 if a > 0 else MIN+17226
+                witness = 17229 if low > 0 else -17229
+                expr = f"fn main(d)=({a})%clamp(d,{low},{high})"
+                self.compile(f"{expr}{limit:+}", "--no-solver")
+                self.result(MAX if a > 0 else MIN, witness)
+                step = 1 if a > 0 else -1
+                self.src.write_text(f"{expr}{limit+step:+}")
+                self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+
+        # Each pair shares a quotient. Charging a third division per
+        # pair would lose the last divisor in this 256-division scan.
+        h = 5_000_000_000
+        peak, witness = max((h%d, d) for d in range(99745, 100001))
+        expr = f"fn main(d)={h}%clamp(d,99745,100000)"
+        self.compile(f"{expr}+{MAX-peak}", "--no-solver")
+        self.result(MAX, witness)
+        self.src.write_text(f"{expr}+{MAX-peak+1}")
+        self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+
+        # A trillion candidate divisors. The maximum is attained at
+        # half the dividend plus one. No iteration over the domain.
+        h = 10**12
+        expr = f"fn main(d)={h}%clamp(d,1,{h})"
+        self.compile(f"{expr}+{MAX-(h//2-1)}", "--no-solver")
+        self.result(MAX, h//2+1)
+        self.result(MAX-(h//2-1), h)
+
+    def test_remainder_scan_exhaustion(self):
+        # The first 256 residues reach only 65025. The unchecked tail
+        # still contains a much larger result at divisor 999001.
+        h, d = 10**12, 999001
+        expr = f"fn main(d)={h}%clamp(d,1,1000000)"
+        self.compile(f"{expr}+{MAX-999743}", "--no-solver")
+        self.result(h%d+MAX-999743, d)
+        self.src.write_text(f"{expr}+{MAX-h%d+1}")
+        self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+
+    def test_remainder_result_contexts(self):
+        # At end of input the outer addition still consumes its right
+        # operand. A declaration boundary must not lose that range.
+        term = "51684%clamp(d,16972,17484)"
+        for tail in ("", ";", "\nfn other()=1"):
+            self.compile(f"fn main(d)={MAX-17226}+{term}{tail}", "--no-solver")
+            self.result(MAX, 17229)
+            self.src.write_text(f"fn main(d)={MAX-17225}+{term}{tail}")
+            self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+        # A direct return still needs both guards, including when followed
+        # by another function. No range calculation can waive them.
+        for op in ("/", "%"):
+            for divisor, code in (("0", b"E31"), ("-1", b"E30")):
+                self.src.write_text(f"fn bad(x)=x{op}({divisor})\nfn main()=0")
+                self.assertIn(code, run("./kern", "check", self.src, expected=1).stderr)
+
     def test_divisor_traps(self):
         for op in ("/", "%"):
             for divisor, error in (("y-255", b"E31"), ("y-128", b"E31"), ("y", b"E31"),

@@ -434,6 +434,21 @@ arithmetic:
 .Ldiv_negative:
     xchg rcx,r11
 .Ldiv_safe:
+    # A completed outer function body exports the exact symbolic term,
+    # not its local interval. Both division traps are already excluded.
+    cmp qword ptr [depth],1
+    jne .Ldiv_used
+    cmp qword ptr [summarize],0
+    je .Ldiv_used
+    mov rax,[tok]
+    test rax,rax
+    jz .Lar_done
+    cmp eax,59
+    je .Lar_done
+    sub eax,FN
+    cmp eax,RAW-FN
+    jbe .Lar_done
+.Ldiv_used:
     # RCX is closest to zero, R11 furthest. Keep their original signs
     # so even the minimum i64 divisor is directly usable by IDIV.
     cmp qword ptr [r12+KNOWN],0
@@ -478,8 +493,8 @@ arithmetic:
     lea rax,[r11-1]
     test r11,r11
     cmovns r9,rax
-    # One-sided dividends and at most 256 possible divisors admit a
-    # tighter check. Skip it if the dividend already spans a full cycle.
+    # Tighten one-sided ranges unless the dividend already spans a
+    # full cycle of the largest divisor.
     cmp rcx,r11
     je .Lclip_remainder
     mov rsi,[r12+HI]
@@ -499,28 +514,58 @@ arithmetic:
     jns 1f
     neg rcx
 1:  lea rdi,[r9+1]
-    mov rax,rdi
-    sub rax,rcx
-    cmp rax,255
-    ja .Lclip_remainder
+    # Charge each unsigned division, including jumps over groups of
+    # divisors. A jump always removes at least two candidates.
+    mov r9d,256
     xor r8d,r8d
 .Lresidue_scan:
-    # For d, the largest magnitude H gives the maximum residue unless
-    # H % d < width. Then the span reaches the preceding d-1.
     mov rax,rsi
     xor edx,edx
     div rdi
-    dec rdi
+    dec r9d
+    # H % d < width means the dividend span reaches the preceding
+    # d-1. No smaller divisor or earlier best can exceed it.
     cmp rdx,r10
-    cmovb rdx,rdi
+    jb .Lresidue_limit
+    # H = q*d + r. If q+r+1 >= d, divisor d-1 changes the quotient.
+    # In that case, or on the last divisor or division, use r directly.
+    lea r11,[rax+rdx+1]
+    cmp r11,rdi
+    jae .Lresidue_take
+    cmp rdi,rcx
+    je .Lresidue_take
+    test r9d,r9d
+    jz .Lresidue_take
+    # The same q holds down to floor(H/(q+1))+1. Throughout this
+    # group the maximum residue H - q*d grows as d decreases.
+    mov r11,rax
+    lea rdi,[rax+1]
+    mov rax,rsi
+    xor edx,edx
+    div rdi
+    dec r9d
+    lea rdi,[rax+1]
+    cmp rdi,rcx
+    cmovb rdi,rcx
+    imul r11,rdi
+    mov rdx,rsi
+    sub rdx,r11
+.Lresidue_take:
     cmp r8,rdx
     cmovb r8,rdx
-    # No smaller divisor can improve a bound at least as large as it.
+    dec rdi
     cmp rdi,r8
-    jbe 1f
+    jbe .Lresidue_done
     cmp rdi,rcx
-    jae .Lresidue_scan
-1:  mov r9,r8
+    jb .Lresidue_done
+    test r9d,r9d
+    jnz .Lresidue_scan
+    # Budget exhausted with d > best. Cover every unvisited divisor.
+.Lresidue_limit:
+    lea r9,[rdi-1]
+    jmp .Lclip_remainder
+.Lresidue_done:
+    mov r9,r8
 .Lclip_remainder:
     xor edx,edx
     mov r8,r9
