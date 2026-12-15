@@ -255,6 +255,18 @@ def unicode_search(root):
         answer = b"".join(f"{j}:{row}\n".encode() for j, row in enumerate(rows, 1)
                           if pattern in row.translate(pairs))
         yield Case(f"unicode-mixed-{i}", (*args, "-n", pattern), data, answer)
+    # A continuation byte after an otherwise valid prefix cannot be
+    # skipped when verifying a variable-width prefix in reverse.
+    for letter, variants in (("s", "sSſ"), ("k", "kKK"), ("σ", "Σςσ"), ("𐐀", "𐐀𐐨")):
+        words = [c.encode()+b"ABaB" for c in variants]
+        bad = b"".join(c.encode()+b"\x80ABaB\n" for c in variants)
+        yes = b"".join(w+b"\n" for w in words)
+        fill = (b"aaaabbbb\n"+letter.encode()*8+b"\n")*120
+        for suffix in (b"", b"\x80", b"\xc0", b"\xf4\x90\x80\x80"):
+            payload = fill + bad + yes + letter.encode()+suffix+b"aBaB"
+            final = b"" if suffix else letter.encode()+b"aBaB\n"
+            yield Case(f"unicode-backward-{ord(letter)}-{suffix.hex()}", (*args, letter+"abab"),
+                       payload, yes+final)
     # Each pattern has independent spelling cursors and a verification
     # allowance. Only one line is emitted when several cursors tie.
     sets = [

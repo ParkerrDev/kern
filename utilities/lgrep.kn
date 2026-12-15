@@ -2359,7 +2359,7 @@ task {
     }
     # A missing punctuation byte in the sample can be common later.
     var next=uAnchor[id]+1;
-    if ready[id]>16 && (best==3 || best>=32) && uTriple(id,best+32)!=0 {
+    if ready[id]>=3 && (best==3 || best>=32) && uTriple(id,best+32)!=0 {
       next=uAnchor[id]+3;
     } else {
       var key=shr(fallback[base+uAnchor[id]],24);
@@ -2375,7 +2375,7 @@ task {
     if next<ready[id] {
       var key=shr(fallback[base+next],24);
       uGuard[id]=1;
-      while ready[id]>16 && next+1<ready[id] && uGuard[id]<32 && uAscii(key)!=0 {
+      while ready[id]>=3 && next+1<ready[id] && uGuard[id]<32 && uAscii(key)!=0 {
         next=next+1;
         uGuard[id]=uGuard[id]+1;
         key=shr(fallback[base+next],24);
@@ -2424,6 +2424,7 @@ task {
     var best=limit;
     let end=uFirst[id+1];
     var j=uFirst[id];
+    if j+1==end { return uCandidate(id,j,pos,limit); }
     while j<end {
       if pos==0 || uLater[j]<pos { uLater[j]=uCandidate(id,j,pos,limit); }
       if uLater[j]<best { best=uLater[j]; }
@@ -2449,28 +2450,40 @@ task {
     return limit;
   }
 
-  # Move back by the prefix length with at most three continuation bytes
-  # per scalar. Verify forward to reject invalid bytes and short rows.
+  # Check a fixed-width prefix in the forward loop. Otherwise verify
+  # each scalar while stepping back and require it to end at the exact
+  # boundary. A masked pair already passed the adjacent triple check.
   proc uExact(id,hit,limit) {
     let base=starts[id];
     let width=ready[id];
     var pos=hit;
     var j=uAnchor[id];
-    if uFixed[id]!=0 {
-      if hit-origin<j { return 0; }
+    if hit-origin<j { return 0; }
+    if uFixed[id]!=0 && j!=0 {
       pos=hit-j;
       j=0;
-    }
-    while j>0 {
-      if pos==origin { return 0; }
-      pos=pos-1;
-      var extra=0;
-      while record[pos]>=128 && record[pos]<192 {
-        if pos==origin || extra==3 { return 0; }
+    } else {
+      while j>0 {
+        if pos==origin { return 0; }
+        let end=pos;
         pos=pos-1;
-        extra=extra+1;
+        j=j-1;
+        let key=shr(fallback[base+j],24);
+        if record[pos]<128 {
+          if codes[record[pos]]!=key { return 0; }
+        } else {
+          var extra=0;
+          while record[pos]>=128 && record[pos]<192 {
+            if pos==origin || extra==3 { return 0; }
+            pos=pos-1;
+            extra=extra+1;
+          }
+          if uFold(uRead(0,pos,end))!=key || uEnd!=end { return 0; }
+        }
       }
-      j=j-1;
+      pos=hit;
+      j=uAnchor[id];
+      if uGap[id]!=0 { pos=pos+3; j=j+3; }
     }
     while j<width {
       if pos==limit { return 0; }
@@ -2496,14 +2509,14 @@ task {
       id=id+1;
     }
     var stride=1;
-    if longest>16 && limit>=4096 { stride=limit/2048; }
+    if longest>=3 && limit>=4096 { stride=limit/2048; }
     var n=0;
     while n<limit && n<2048 {
       let b=record[n*stride];
       uFreq[b]=uFreq[b]+1;
       n=n+1;
     }
-    if longest>16 {
+    if longest>=3 {
       var pos=2;
       while pos<n {
         let at=pos*stride;

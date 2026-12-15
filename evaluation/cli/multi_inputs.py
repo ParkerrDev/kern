@@ -36,9 +36,9 @@ CONTROLS = {
 JOBS = {**KNOWN, **RESERVED, **CONTROLS}
 
 
-def commands():
+def commands(jobs=JOBS):
     result = {}
-    for k, (file, patterns) in JOBS.items():
+    for k, (file, patterns) in jobs.items():
         args = ["-j1", "-Fi", *(part for word in patterns for part in ("-e", word))]
         flags = ["--no-config", "--color", "never", "-a", *args]
         result[k] = dict(stdin=file, SlopLang=["/lgrep", "--unicode", *args],
@@ -47,16 +47,16 @@ def commands():
     return result
 
 
-def inputs(root):
+def inputs(root, jobs=JOBS, extra=()):
     mapping = folding.reference()
-    hashes = {k: sha256() for k in JOBS}
-    counts = dict.fromkeys(JOBS, 0)
+    hashes = {k: sha256() for k in jobs}
+    counts = dict.fromkeys(jobs, 0)
     files = {}
     # Distribute the project sample across the whole pinned archive.
     for name, rows in (("log", islice(phrase_inputs.log_lines(), 12000)),
-                       ("project", islice(stream_inputs.project_lines(), 0, None, 10))):
+                       ("project", islice(stream_inputs.project_lines(), 0, None, 10)), *extra):
         words = {k: tuple(word.translate(mapping) for word in patterns)
-                 for k, (file, patterns) in JOBS.items() if file == name}
+                 for k, (file, patterns) in jobs.items() if file == name}
         path = root / name
         with path.open("wb") as out:
             for n, row in enumerate(rows, 1):
@@ -68,4 +68,21 @@ def inputs(root):
                         counts[k] += 1
         files[name] = dict(size=path.stat().st_size, rows=n, sha256=paired.digest(path),
                            case_sha256=paired.digest(folding.DATA))
-    return files, {k: dict(count=counts[k], sha256=hashes[k].hexdigest()) for k in JOBS}
+    return files, {k: dict(count=counts[k], sha256=hashes[k].hexdigest()) for k in jobs}
+
+# Reserved after the first six project searches informed the short filter.
+FRESH = {
+    "tools": ("other", ("lgrep", "lfind", "ljson", "ldu", "lfields")),
+    "editor": ("other", ("Editor", "Document", "Window", "View", "Buffer")),
+    "control": ("other", ("while ", "else ", "return ")),
+    "places": ("later", ("Berlin", "東京", "Wien", "大阪", "Kelvin")),
+    "units": ("later", ("25 μm", "12ms", "25 mm")),
+    "services": ("later", ("СЕРВИС", "VÉRIFICATION", "ΣΉΜΕΡΑ", "ſtraße")),
+}
+ALL = {**JOBS, **FRESH}
+
+
+def expanded(root):
+    extra = (("other", islice(stream_inputs.project_lines(), 5, None, 10)),
+             ("later", islice(phrase_inputs.log_lines(), 12000, 24000)))
+    return inputs(root, ALL, extra)

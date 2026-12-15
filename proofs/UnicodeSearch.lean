@@ -247,4 +247,16 @@ theorem seed_bounds (id first count byte : Nat) (slot : id < 16)
   exact ⟨endSlot, Nat.mul_le_mul_left 4 slots,
     Nat.lt_of_lt_of_le last (Nat.mul_le_mul_right 256 slot)⟩
 
+/-- Check a variable-width prefix from the anchor toward the start.
+    If the three keys at the anchor are already known, only the suffix
+    still needs a forward comparison. All lists here contain scalars. -/
+theorem checked_parts (fold : Nat → Nat) (left right pre post : Codes) (x y z a b c : Nat)
+    (prefixOk : left.reverse.map fold = pre.reverse)
+    (first : fold x = a) (second : fold y = b) (third : fold z = c) :
+    (left ++ x :: y :: z :: right).map fold = pre ++ a :: b :: c :: post ↔
+      right.map fold = post := by
+  have front := congrArg List.reverse prefixOk
+  rw [List.map_reverse, List.reverse_reverse, List.reverse_reverse] at front
+  simp [front, first, second, third]
+
 end UnicodeSearch
