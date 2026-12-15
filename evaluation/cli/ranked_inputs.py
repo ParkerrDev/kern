@@ -119,7 +119,7 @@ def unique(items):
 def verify(raw, key, expected):
     report = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
     elapsed = report.pop("scan_ms")
-    if elapsed is not None and (type(elapsed) is not int or elapsed < 0):
+    if type(elapsed) is not int or elapsed < 0:
         raise ValueError((key, "invalid scan time"))
     for group, sizes in expected["sizes"].items():
         rows = report.pop(group)

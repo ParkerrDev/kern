@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "subtrees", "branches", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "subtrees", "branches", "ranked", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -281,8 +281,9 @@ const workloadGroups = (() => {
     const regex = name === "Blood" && bloodRows.value === "regex";
     const subtrees = name === "Blood" && bloodRows.value === "subtrees";
     const branches = name === "Blood" && bloodRows.value === "branches";
+    const ranked = name === "Blood" && bloodRows.value === "ranked";
     const scale = name === "Blood" && bloodRows.value === "scale";
-    const groupAvailable = scale || branches;
+    const groupAvailable = scale || branches || ranked;
     $("pair-rss").textContent = groupAvailable ? "Largest process RSS" : "Resident memory";
     for (const key of ["sumrss", "pss"]) {
       const option = $("pair-" + key);
@@ -339,6 +340,7 @@ const workloadGroups = (() => {
       choices ? slopData.bloodChoices :
       recursive ? slopData.bloodRecursive :
       lookaround ? slopData.bloodLookaround :
+      ranked ? slopData.bloodRanked :
       branches ? slopData.bloodBranches :
       subtrees ? slopData.bloodSubtrees :
       backrefs ? slopData.bloodBackrefs : byteRuns ? slopData.bloodRuns : regex ? slopData.bloodRegex : scale ? slopData.bloodScale : space ? slopData.bloodSpace : awk ? slopData.bloodAwk : objects ? slopData.bloodObjects :
@@ -368,6 +370,7 @@ const workloadGroups = (() => {
       choices ? "blood-choices.csv" :
       recursive ? "blood-recursive.csv" :
       lookaround ? "blood-lookaround.csv" :
+      ranked ? "blood-ranked.csv" :
       branches ? "blood-branches.csv" :
       subtrees ? "blood-subtrees.csv" :
       backrefs ? "blood-backrefs.csv" : byteRuns ? "blood-runs.csv" : regex ? "blood-regex.csv" : scale ? "blood-scale.csv" : space ? "blood-space.csv" : awk ? "blood-awk.csv" : objects ? "blood-objects.csv" :
@@ -604,6 +607,19 @@ const workloadGroups = (() => {
       ["impl", "Generic implementations"],
       ["constant", "Constant names"],
       ["unsafe", "Unsafe functions"]
+    ] : ranked ? [
+      ["source-auto", "Source · top 20 by size, defaults"],
+      ["source-one", "Source · top 20 by size, 1 CPU"],
+      ["source-disk", "Source · top 64 on disk, 2 CPUs"],
+      ["source-deep", "Source · top 256 by size, 2 CPUs"],
+      ["source-level", "Source · top 12 to depth 2, 1 CPU"],
+      ["mixed-bytes", "Mixed · top 20 by size, 2 CPUs"],
+      ["mixed-disk", "Mixed · top 16 on disk, 1 CPU"],
+      ["mixed-links", "Mixed · top 100 counting links, 2 CPUs"],
+      ["big-bytes", "Linked · top 20 by size, 2 CPUs"],
+      ["big-disk", "Linked · top 20 on disk, 2 CPUs"],
+      ["big-level", "Linked · top 32 to depth 2, 2 CPUs"],
+      ["big-one", "Linked · top 20 by size, 1 CPU"]
     ] : subtrees || branches ? [
       ["source-root", "Source · bytes to depth 1"],
       ["source-disk", "Source · allocated KiB to depth 4"],
@@ -738,7 +754,7 @@ const workloadGroups = (() => {
         search ? slopData.bloodSearch.scores[key] :
         followups ? slopData.bloodFollowups[key] :
         name === "Blood" ? slopData.blood[key] : slopData.cli[key] || slopData.utilities[key];
-      if (branches && groupMemory && !study.detail[key][metric]) continue;
+      if (groupMemory && !study.detail[key][metric]) continue;
       if (!task[variant]) continue;
       options.hidden = false;
       const file = name === "Blood" ? bloodFile : key === "literal" ? "utility-results.csv" : "cli.csv";
@@ -848,6 +864,11 @@ const workloadGroups = (() => {
           "The CSV includes ripgrep and the previous lgrep built with the same compiler.");
         else if (regex) notes.push("lgrep and bgrep searched the same 3,725 source files in order on one CPU. " +
           "Every output matched Python and ripgrep. The CSV includes both baselines across 30 rounds on a shared laptop.");
+        else if (ranked) notes.push("Both tools ranked files, directories and the two together over 30 paired rounds. " +
+          "Size means apparent bytes. On disk means allocated bytes. The default worker settings shared two CPUs. " +
+          (groupMemory ? "Only the four reports on 77,601 directories ran long enough for whole-group sampling. " :
+            "The linked tree has 77,601 directories. ") +
+          "An independent walk checked the rows and allowed different paths tied at the cutoff.");
         else if (branches) notes.push("Both tools used two CPUs over 30 paired rounds. An independent walk checked every path and size. " +
           (groupMemory ? "Only the four reports on 77,601 directories ran long enough to sample the whole group reliably. " :
             "The largest tree has 77,601 directories and 298,000 hard-link visits. ") +

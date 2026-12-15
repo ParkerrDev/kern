@@ -467,6 +467,25 @@ To check the current ldu on both targets, build `build/ldu` and `build/ldu.arm` 
 
 The [sampler](group_memory.py) passes stdout directly to the outer runner so reports larger than a pipe can drain during measurement. It observes the four large reports first, requiring at least ten samples with the whole group present per launch. SlopLang has a parent and two child processes. Blood uses threads in one process. The six shorter reports have no whole-group measurements. The timer then runs all ten reports without sampling. Both phases use two warmups and 30 measured pairs with shuffled order. The [results](../../docs/blood-architecture.md#parallel-directory-reports) separate the eight memory comparisons from the 30 timing and largest-process comparisons.
 
+## Ranked JSON reports against bdu
+
+Use the [directory report prerequisites](#directory-reports-against-bdu) and two logical CPUs. The [twelve commands](ranked_inputs.py) were fixed in [c5dd8df](https://github.com/ParkerrDev/slop-lang/commit/c5dd8df) before implementing JSON output. The two programs receive the same arguments and read-only tree. One pair leaves worker selection automatic on two CPUs. The others request one or two workers on the same number of CPUs.
+
+```sh
+mkdir -p build/ranked/frozen build/ranked/tmp
+git archive fcec14bc12f731e0ac4a1f7eb3ba88c00e2a2426 Makefile src native utilities/ldu.pig | tar xf - -C build/ranked/frozen
+make -s -j1 -C build/ranked/frozen slop
+python3 -B -m unittest evaluation.cli.test_ranked
+TMPDIR="$PWD/build/ranked/tmp" nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run \
+  -o build/ranked/run.host.json -- python3 -B -m evaluation.cli.ranked \
+  --frozen build/ranked/frozen build/ranked/run.json
+python3 -B -m evaluation.observe report build/ranked/run.host.json
+```
+
+The [runner](ranked.py) checks three ordered lists of sizes, the eligible path and metadata for each row, exact summary counts and both byte totals. It rejects duplicate keys and repeated paths within a list. Equal sizes may select different paths. The original checker allowed a missing clock reading expressed as JSON null. The measured builds both supply an integer, so the runner now requires a nonnegative integer. External timing includes JSON output. Parsing and comparing it happen afterwards.
+
+Each phase shuffles pairs in two warmup rounds and 30 retained rounds. The memory phase covers the four large reports, requiring observations of one process in serial mode and the parent plus both children in parallel mode for SlopLang. Blood uses one process. The timing phase runs every pair without the sampler. Read the [results and limitations](../../docs/blood-architecture.md#ranked-json-reports) before comparing ratios across trees.
+
 ## Whole-group memory on a large tree
 
 Use the [disk study prerequisites](#disk-summaries-against-bdu), including bdu 0.1.1. Use an existing `build/bench-blood/big` with the matching `build/bench-blood/tree` from the [search runner](../blood/published.py). Creating the fixture requires room for 395,600 directory entries and rebuilding it replaces those two trees. The disk runner only reads them. The structure uses 80 hard-linked copies of 3,725 Rust files plus 200 empty files and 50 symlinks per copy. The [runner](scale.py) checks each link against the original inode, verifies the original corpus by content, checks the name and block-count manifest and rechecks identities and timestamps after both phases. These allocation pins reflect Btrfs on the original host.

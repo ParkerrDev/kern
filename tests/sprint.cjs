@@ -55,6 +55,7 @@ const studies = {
   phrases: /Long Unicode search/,
   folding: /Unicode search/,
   guards: /Repeated text with context checks/,
+  ranked: /Ranked JSON reports/,
   branches: /Directory sizes/,
   subtrees: /Directory sizes/,
   codec: /Zstandard search/, zstandard: /Zstandard search/, choices: /Regex alternatives/, recursive: /Recursive search with/, lookaround: /Lookaround pattern/, backrefs: /Repeated text/, runs: /without fixed text/, regex: /3,725/, scale: /395,600/, space: /Two local trees/,
@@ -149,8 +150,14 @@ for (const key of choices) {
   if (group === "folding" || group === "guards" || group === "backrefs" || group === "lookaround" || group === "recursive" || group === "choices") {
     assert.ok(get("sprint-tally").textContent.includes(study.commands[query].Blood.at(-1)));
   }
-  assert.match(get("sprint-note").textContent, group === "utilities" ? /Two CPUs.*60 rounds/ : group === "branches" || ["space", "scale"].includes(group) && query.endsWith("2") ?
+  assert.match(get("sprint-note").textContent, group === "utilities" ? /Two CPUs.*60 rounds/ : group === "branches" ||
+    group === "ranked" && !study.commands[query].Blood.includes("1") || ["space", "scale"].includes(group) && query.endsWith("2") ?
     /Two CPUs.*30 rounds/ : /One CPU.*30 rounds/);
+  if (group === "ranked") {
+    const summary = get("sprint-summary").textContent;
+    assert.ok(summary.includes(study.fixture[query].count + " ranked entries."));
+    assert.doesNotMatch(summary, /GNU du/);
+  }
   if (group === "subtrees" || group === "branches") {
     const summary = get("sprint-summary").textContent;
     assert.ok(summary.includes(study.fixture[query].count.toLocaleString("en-US") + " directory rows."));

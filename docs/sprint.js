@@ -26,6 +26,7 @@
           (tool === "ldu" ? " bytes and printed the same path." : " bytes. Blood also ranked entries.") :
           key === "sum" ? "Both tools returned the same sum for a million rows." :
           key === "entries" ? "Both tools built the same object from 5,000 entries." :
+          key === "ranked" ? "Both tools matched the independent walk. The combined list contains " + count + " ranked entries." :
           key === "subtrees" ? "Both tools matched the independent walk on " + count.toLocaleString("en-US") + " directory rows." :
           tool === "ldu" ? "Both tools matched GNU du on " + records.toLocaleString("en-US") + " entries including the root." :
           rows.jq && what === "array" ? "Equal keys retain their original input order." :
@@ -162,6 +163,10 @@
       changes[group + "-" + key] = trial(rows, reports.detail[key], "ldu", "bdu", "directory rows", "subtrees");
     }
   }
+  const ranked = slopData.bloodRanked;
+  for (const [key, rows] of Object.entries(ranked.scores)) {
+    changes["ranked-" + key] = trial(rows, ranked.detail[key], "ldu", "bdu", "ranked entries", "ranked");
+  }
   const scale = slopData.bloodScale;
   for (const [key, rows] of Object.entries(scale.scores)) {
     changes["scale-" + key] = trial(rows, scale.detail[key], "ldu", "bdu", "disk total");
@@ -217,6 +222,7 @@
     const grouped = groupedQueries[task.value];
     const object = task.value.startsWith("objects-");
     const category = task.value.startsWith("awk-");
+    const ranking = task.value.startsWith("ranked-") && ranked.detail[task.value.slice("ranked-".length)];
     const parallelReport = task.value.startsWith("branches-");
     const directoryReport = parallelReport || task.value.startsWith("subtrees-");
     const disk = task.value.startsWith("space-");
@@ -308,6 +314,8 @@
       "Eight searches without fixed text. Both versions of lgrep used the same compiler. The newer one skips lines missing a required run of bytes." :
       expression ?
       "Eight byte regex searches over 3,725 source files. Python and ripgrep agreed on every matching line and its position in the output." :
+      ranking ?
+      "Ranked JSON reports. Each tool lists the largest files, directories and both together. Equal sizes can give different names at the cutoff." :
       directoryReport ?
       "Directory sizes. The depth limit controls which rows print. Both tools still visit the whole tree." :
       large ?
@@ -334,6 +342,7 @@
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
     get("sprint-note").textContent = (utilities ? "Two CPUs, build " + slopData.bloodRevision + ". " : disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
+      ranking ? (ranking.cpus === 2 ? "Two CPUs. " : "One CPU. ") :
       parallelReport ? "Two CPUs. " :
       directoryReport || field || query || updated || grouped || object || category || expression || run || packed || entry || survey || indexed || wide || multiple || triples || streams || phrases || folding || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +

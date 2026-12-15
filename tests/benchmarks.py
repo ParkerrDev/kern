@@ -775,7 +775,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "subtrees", "branches", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "subtrees", "branches", "ranked", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -1681,6 +1681,46 @@ class Pilot(unittest.TestCase):
         self.assertEqual(scale.memory_intervals(study, workers), study["group_intervals"])
         with self.assertRaises(ValueError):
             branches.checked({**study, "memory": study["memory"][1:]})
+
+    def test_blood_ranked_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import branches, listing, paired, ranked, scale
+        study = json.loads(ranked.ARCHIVE.read_bytes())
+        prior = json.loads(branches.ARCHIVE.read_bytes())
+        self.assertEqual(study["inputs"], prior["inputs"])
+        self.assertEqual(study["binaries"]["bdu"], prior["binaries"]["bdu"])
+        self.assertEqual(study["sources"]["sampler"], paired.digest(ranked.study.sampler))
+        self.assertEqual(ranked.checked(study), study["medians"])
+        self.assertEqual(list(study["medians"]), list(ranked.JOBS))
+        self.assertEqual(sum(len(p) for b in study["samples"] for p in b.values()), 768)
+        self.assertEqual(sum(len(p) for b in study["memory"] for p in b.values()), 256)
+        workers = ranked.study.memory_workers
+        self.assertEqual(workers, {"big-bytes": 2, "big-disk": 2, "big-level": 2, "big-one": 0})
+        self.assertEqual(scale.memory_stats(study, workers), study["group_medians"])
+        self.assertEqual(scale.memory_intervals(study, workers), study["group_intervals"])
+        self.assertEqual(listing.intervals(study, tuple(ranked.JOBS), ranked.NAMES), study["intervals"])
+        self.assertEqual(study["intervals"]["family_size"], 36)
+        self.assertEqual(study["group_intervals"]["family_size"], 8)
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        summary, sheet = ranked.export()
+        self.assertEqual(summary, public["bloodRanked"])
+        self.assertEqual(sheet, Path("docs/blood-ranked.csv").read_text())
+        self.assertEqual(len(list(csv.DictReader(sheet.splitlines()))), 44)
+        for key, (_, width, _, limit, *_) in ranked.JOBS.items():
+            detail = summary["detail"][key]
+            self.assertEqual((detail["cpus"], detail["count"]), (width, limit))
+            self.assertEqual("pss" in detail, key in workers)
+            self.assertEqual(detail["sooner"], sum(b[key]["SlopLang"][0] < b[key]["Blood"][0]
+                                                  for b in study["samples"][study["warmup"]:]))
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        options = [v for v in page.options["sprint-task"] if v.startswith("ranked-")]
+        self.assertEqual(options, ["ranked-" + k for k in ranked.JOBS])
+        for bad in ({"memory": study["memory"][1:]}, {"group_medians": {}}, {"samples": study["samples"][1:]},
+                    {"acceptance": "PASS"}, {"flags": []}, *({key: {}} for key in ranked.PINS)):
+            with self.assertRaises(ValueError):
+                ranked.checked({**study, **bad})
 
     def check_directory_reports(self, reports, group, public_key, width):
         from evaluation.cli import listing

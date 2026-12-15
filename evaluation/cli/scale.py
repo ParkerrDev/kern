@@ -103,12 +103,12 @@ def check_memory(row, width):
         raise ValueError("incomplete group memory sample")
 
 
-def group_run(box, key, pair, name, expected, workers=WORKERS):
+def group_run(box, key, pair, name, expected, workers=WORKERS, check=paired.verify):
     cmd = [*box[:-1], "/usr/bin/python3", "-IB", "/sampler", *pair[name]]
     result = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
     if result.returncode:
         raise ValueError((key, name, result.stderr[-512:]))
-    paired.verify(result.stdout, key, expected)
+    check(result.stdout, key, expected)
     row = json.loads(result.stderr)
     check_memory(row, workers[key] + 1 if name == "SlopLang" else 1)
     return row
@@ -141,6 +141,7 @@ def memory_intervals(data, workers=WORKERS):
 
 
 class Scale(space.Space):
+    verify = staticmethod(paired.verify)
     memory_workers = WORKERS
     sampler = SAMPLER
 
@@ -170,7 +171,7 @@ class Scale(space.Space):
         data["memory"] = []
         for i, order in enumerate(listing.orders(tuple(self.memory_workers), NAMES)):
             block = {key: {name: group_run(boxes[key], key, data["commands"][key], name,
-                                           data["fixture"][key], self.memory_workers) for name in names}
+                                           data["fixture"][key], self.memory_workers, self.verify) for name in names}
                      for key, names in order.items()}
             data["memory"].append(block)
             print(json.dumps({"memory": block}, separators=(",", ":")), file=progress, flush=True)

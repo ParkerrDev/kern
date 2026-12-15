@@ -42,7 +42,8 @@ class Ranked(unittest.TestCase):
         for bad in ("aa", "ba", "bc", "a"):
             with self.assertRaises(ValueError):
                 ranked.verify(line(bad), "case", expected)
-        for key, value in (("total_bytes", 7), ("total_entries", 0), ("truncated", 1), ("scan_ms", -1)):
+        for key, value in (("total_bytes", 7), ("total_entries", 0), ("truncated", 1), ("scan_ms", -1),
+                           ("scan_ms", None), ("scan_ms", True)):
             with self.assertRaises(ValueError):
                 ranked.verify(json.dumps({**json.loads(line("ab")), key: value}).encode(), "case", expected)
         with self.assertRaises(ValueError):

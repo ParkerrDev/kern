@@ -46,13 +46,13 @@ def sandbox(tools, cpu):
     return [*box, "/measure"]
 
 
-def sample(box, root, pair, key, name, expected):
+def sample(box, root, pair, key, name, expected, check=verify):
     source = (root / pair["stdin"]).open("rb") if "stdin" in pair else nullcontext(subprocess.DEVNULL)
     with source as stream:
         trial = subprocess.run([*box, *pair[name]], stdin=stream, capture_output=True, timeout=60)
     if trial.returncode:
         raise ValueError((key, name, trial.returncode, trial.stderr[:200]))
-    verify(trial.stdout, key, expected)
+    check(trial.stdout, key, expected)
     wall, cpu, rss = trial.stderr.split()
     return [float(wall), float(cpu), int(rss)]
 
