@@ -944,11 +944,23 @@ Use a stable tree without directory aliases or mount cycles. The walk
 takes no snapshot. Allocated bytes can include shared extents, so they
 do not predict how much space a deletion would free. Root and pending
 directory paths have a 4,095-byte limit. Each worker has a 4 MiB stack
-for pending paths. Up to 262,144 multiply linked visits can be staged
-before the group starts. The [shared table](#count-an-identity-once-across-workers) has 262,144
-reservations including simultaneous attempts. A failed traversal
-or exhausted capacity exits nonzero without reporting a partial total.
-Run `make ldu-test` for both Linux targets.
+for pending paths. The [shared table](#count-an-identity-once-across-workers)
+has 262,144 reservations including simultaneous attempts. A failed
+traversal or exhausted capacity exits nonzero without reporting a partial total.
+
+With one worker, the group starts before the first directory scan.
+With several workers, the parent walks until it finds multiple subtrees
+or a file with multiple links. It counts directories and ordinary files
+on the way. If it finds hard links, one worker revisits that directory
+for those links alone. Repeated visits to an existing identity need
+no new reservation. The [proof of the total](../proofs/ClaimPair.lean)
+assumes a stable size for each identity, ordered publication and
+successful runs that visit the same set of identities.
+
+Run `make ldu-test` for both Linux targets. With an existing large
+[hard-link fixture](../evaluation/blood/published.py), run
+`python3 -B tests/ldu.py --scale build/bench-blood/big` to compare
+both targets with a separate directory walk beyond 262,144 visits.
 
 ## Optimized profile
 

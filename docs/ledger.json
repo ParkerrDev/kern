@@ -30710,7 +30710,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "91889b100c3efa5d9b32b8cb9f97996ab210b22739377ad1d9da72856fcbcdab"
+      "sha256": "437c872aee5685349ea47a96febd314ae5ec0f70bcb2ba8d7970f63cc2f5c404"
     },
     "network": {
       "label": "Transfer client limits",
@@ -34130,7 +34130,7 @@
     "poolTests": {
       "label": "Work sharing and interrupted copies",
       "path": "tests/pool.py",
-      "sha256": "17ac5e30e64d5fc5b58926e7b261f54a73f4f352355372c38fcb56c717e6d261"
+      "sha256": "49421519868328913c1a3c20325c79a63f62cfa045460c4e7bf72bc094074e32"
     },
     "poolExample": {
       "label": "Sharing 2,048 records",
@@ -34665,17 +34665,17 @@
     "bloodSpaceTool": {
       "label": "Disk summaries with shared file identities",
       "path": "utilities/ldu.pig",
-      "sha256": "2667c8349892413738eddfa10dd13064506270bbc3d1097586592792be0b80af"
+      "sha256": "7c2bb3d7a327dfb4f6a42df53f2cdd45fec7116cd07f780f25adecf24988f0dd"
     },
     "bloodSpaceTests": {
       "label": "Disk usage and mount controls",
       "path": "tests/ldu.py",
-      "sha256": "129259841ce97bbfdba56b4c8bd43e87638ae9a6764145f83bef87c01aafd127"
+      "sha256": "4faf190ecff4a46483fb19075164ca2ce8c6ce94641e7ab9fe614cffb8d7df0f"
     },
     "bloodSpaceProof": {
       "label": "Shared identity table and unique winners",
       "path": "proofs/ClaimPair.lean",
-      "sha256": "c66e9de459025e89779e38f006e6f49ed7fe40c5d4ca35a0d5161383db950842"
+      "sha256": "2d7a0b9194dc4572172e612ddb55309ce665dd06740cb61287c3fe1344118606"
     },
     "bloodAwk": {
       "label": "Eighteen bawk workload categories and 1,152 launches",

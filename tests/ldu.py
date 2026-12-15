@@ -1,4 +1,5 @@
 """Check Linux disk accounting against lstat on both native targets."""
+import argparse
 import os
 from pathlib import Path
 import shutil
@@ -72,6 +73,11 @@ def check(program, work):
             for option in ([], ["-x"]):
                 run(["-j", width, *option, *flags, "tree"], b"%d\ttree\n" % amount)
     run(["tree///"], b"%d\ttree///\n" % ((disk+1023)//1024))
+    for path in ("chain", "flat", "single"):
+        disk, logical = totals(work / path)
+        for width in ("1", "2", "4"):
+            for mode, amount in (("--allocated-bytes", disk), ("-b", logical)):
+                run(["-j", width, mode, path], b"%d\t%s\n" % (amount, os.fsencode(path)))
     for name in ("tree/dangling", "tree/loop/", "tree/sparse", "tree/pipe",
                  "tree/empty", "tree/alias", "-name"):
         size = (work / name).lstat().st_size
@@ -85,7 +91,7 @@ def check(program, work):
         denied = work / "tree/branch 5"
         denied.chmod(0)
         try:
-            run(["-j", "1", "tree"])
+            run(["-j", "1", "tree"], status=1)
             run(["-j", "4", "tree"], status=1)
         finally:
             denied.chmod(0o755)
@@ -112,13 +118,70 @@ def compiler(work):
                 raise AssertionError(r)
 
 
+def prefix_cases(work):
+    # Prefix-only hard links, a deep prefix and a split after a single child.
+    for root in ("flat", "chain/deep/path", "single"):
+        base = work / root
+        base.mkdir(parents=True)
+        original = base / "a"
+        original.write_bytes(b"a" * 8193)
+        (base / "b").hardlink_to(original)
+        (base / "ordinary").write_bytes(b"b" * 9217)
+        if root != "flat":
+            child = base / "child"
+            child.mkdir()
+            (child / "alias").hardlink_to(original)
+            (child / "nested").write_bytes(b"c" * 16385)
+        if root.startswith("chain"):
+            (base / "second").mkdir()
+            (base / "second/other").hardlink_to(original)
+
+
+def large_tree(root, programs):
+    # Optional existing fixture. Avoid creating hundreds of thousands of entries.
+    seen = set()
+    visits = allocated = logical = 0
+    todo = [root]
+    while todo:
+        path = todo.pop()
+        info = path.lstat()
+        if stat.S_ISDIR(info.st_mode):
+            todo.extend(path.iterdir())
+        elif info.st_nlink > 1:
+            visits += 1
+            identity = info.st_dev, info.st_ino
+            if identity in seen:
+                continue
+            seen.add(identity)
+        allocated += info.st_blocks * 512
+        if stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode):
+            logical += info.st_size
+    if visits <= 262144 or len(seen) >= 262144:
+        raise ValueError("expected more visits than slots but fewer distinct linked files")
+    for program in programs:
+        for mode, amount in (("--allocated-bytes", allocated), ("-b", logical)):
+            for width in ("1", "2"):
+                got = subprocess.check_output([*program, "-j", width, mode, root], timeout=90)
+                if got != b"%d\t%s\n" % (amount, os.fsencode(root)):
+                    raise AssertionError((program, width, mode, got))
+        print(f"{program[-1].name}: 4 large checks, {visits} visits, {len(seen)} identities")
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scale", type=Path, help="existing hard-link tree")
+    args = parser.parse_args()
+    programs = ([Path("build/ldu").resolve()],
+                [shutil.which("qemu-aarch64-static"), Path("build/ldu.arm").resolve()])
     with tempfile.TemporaryDirectory(dir="build") as scratch:
         work = Path(scratch).resolve()
         compiler(work)
         create(work / "tree")
+        prefix_cases(work)
         (work / "-name").write_bytes(b"dash")
         (work / "cross/mount").mkdir(parents=True)
         (work / "cross/local").write_bytes(b"ab")
-        check([Path("build/ldu").resolve()], work)
-        check([shutil.which("qemu-aarch64-static"), Path("build/ldu.arm").resolve()], work)
+        for program in programs:
+            check(program, work)
+    if args.scale:
+        large_tree(args.scale, programs)

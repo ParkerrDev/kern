@@ -5,9 +5,10 @@ task(1) {
   buf block[65536];
   words info[7];
   buf label[8192];
-  words links[786432];
-  var linked;
-  var started;
+  buf prefix[4096];
+  var shallow;
+  var planning;
+  var linksOnly;
   var jobs;
   var device;
   var stay;
@@ -72,20 +73,16 @@ task(1) {
     return info[2];
   }
 
-  # Workers and prefix records must all consult the same group. Stage
-  # multiply linked entries encountered before the first split.
+  # The parent counts directories and ordinary files until a split.
+  # On the first directory with hard links it delegates those links to
+  # worker zero. This costs one extra pass over at most one directory.
   proc account() {
-    let amount=sizeOfEntry();
-    if info[1]<=1 || bit(info[0],61440)==16384 { total=total+amount; return 0; }
-    if started!=0 {
-      if claimpair(dev(),info[4])!=0 { total=total+amount; }
+    if info[1]<=1 || bit(info[0],61440)==16384 {
+      if linksOnly==0 { total=total+sizeOfEntry(); }
       return 0;
     }
-    if linked>len(links)-3 { return 1; }
-    links[linked]=dev();
-    links[linked+1]=info[4];
-    links[linked+2]=amount;
-    linked=linked+3;
+    if planning==1 { shallow=1; return 0; }
+    if claimpair(dev(),info[4])!=0 { total=total+sizeOfEntry(); }
     return 0;
   }
 
@@ -112,15 +109,15 @@ task(1) {
       let width=last-at;
       if !(block[at]==46 && (width==1 || width==2 && block[at+1]==46)) {
         var directory=block[i+18]==4;
-        if directory && apparent!=0 && stay==0 {
+        if directory && (linksOnly!=0 || (apparent!=0 && stay==0)) {
           if findbyte(block,at,width,47)!=last { return 1; }
         } else {
           try childdisk(fd,block,at,width,info) else { return 1; }
           directory=bit(info[0],61440)==16384;
           if stay!=0 && dev()!=device { directory=false; }
-          else { if account()!=0 { return 1; } }
+          else { account(); }
         }
-        if directory {
+        if directory && linksOnly==0 {
           if n+width>4095 { return 1; }
           copybytes(path,n,block,at,width);
           if push(n+width)!=0 { return 1; }
@@ -146,6 +143,10 @@ task(1) {
       if size==0 { done=1; } else { error=scan(fd,child,size); }
     }
     try close(fd) else { return 1; }
+    if planning==1 && shallow!=0 {
+      shallow=n;
+      copybytes(prefix,0,path,0,n);
+    }
     return error;
   }
 
@@ -165,14 +166,7 @@ task(1) {
   # Each job owns a slice of complete directory names. Unused stack
   # space above the slice is private after the process split.
   proc subtotal(index,width) {
-    started=1;
-    if index==0 {
-      var p=0;
-      while p<linked {
-        if claimpair(links[p],links[p+1])!=0 { total=total+links[p+2]; }
-        p=p+3;
-      }
-    }
+    planning=0;
     let lo=pending*index/width;
     let hi=pending*(index+1)/width;
     while pending>hi { top=previous(top); pending=pending-1; }
@@ -180,6 +174,12 @@ task(1) {
     var i=hi;
     while i>lo { floor=previous(floor); i=i-1; }
     if width>1 { sharing=1; }
+    if index==0 && shallow!=0 {
+      copybytes(path,0,prefix,0,shallow);
+      linksOnly=1;
+      if visit(shallow)!=0 { return -1; }
+      linksOnly=0;
+    }
     var more=1;
     while more==1 {
       while top>floor {
@@ -199,8 +199,13 @@ task(1) {
     device=dev();
     total=sizeOfEntry();
     if bit(info[0],61440)!=16384 { return total; }
+    if jobs==1 {
+      if push(root)!=0 { return -1; }
+      return total;
+    }
+    planning=1;
     if visit(root)!=0 { return -1; }
-    while pending==1 || (jobs==1 && pending>0) {
+    while pending==1 && shallow==0 {
       if nextdir()!=0 { return -1; }
     }
     return total;
@@ -213,17 +218,18 @@ task(1) {
     copybytes(label,0,path,0,root);
     let length=root;
     while root>1 && path[root-1]==47 { root=root-1; }
-    let prefix=measure(root);
-    if prefix<0 { fail("ldu: traversal failed"); }
+    let initial=measure(root);
+    if initial<0 { fail("ldu: traversal failed"); }
     total=0;
     var rest=0;
-    if pending>0 || linked>0 {
-      if jobs>pending { jobs=pending; }
-      if jobs==0 { jobs=1; }
+    if pending>0 || shallow!=0 {
+      var slices=pending;
+      if shallow!=0 { slices=slices+1; }
+      if jobs>slices { jobs=slices; }
       rest=sumjobs(jobs,subtotal);
       if rest<0 { fail("ldu: cannot launch workers"); }
     }
-    let amount=prefix+rest;
+    let amount=initial+rest;
     var count=amount/unit;
     if amount%unit!=0 { count=count+1; }
     number(1,count);

@@ -62,4 +62,18 @@ theorem unique (seen input wins : List Key) (h : Run seen input wins) : wins.Nod
 theorem oneWinner (input wins : List Key) (h : Run [] input wins) (key : Key) :
     key ∈ wins ↔ key ∈ input := by simp [exact _ _ _ h]
 
+/- The loader may encounter aliases in different orders and may read a
+   directory again. Only the set of file identities matters, provided
+   that the measure for each identity is stable and both runs succeed. -/
+theorem sameTotal (xs ys a b : List Key) (bytes : Key → Nat)
+    (left : Run [] xs a) (right : Run [] ys b)
+    (same : ∀ k, k ∈ xs ↔ k ∈ ys) :
+    (a.map bytes).sum = (b.map bytes).sum := by
+  have order : a.Perm b := by
+    apply (List.perm_ext_iff_of_nodup (unique _ _ _ left) (unique _ _ _ right)).mpr
+    intro k
+    rw [oneWinner _ _ left, oneWinner _ _ right]
+    exact same k
+  exact (order.map bytes).sum_nat
+
 end ClaimPair

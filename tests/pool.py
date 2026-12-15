@@ -35,7 +35,7 @@ class Pool(unittest.TestCase):
         replay_model(self.work,"ClaimPair",{
             "propext":"exact unique oneWinner",
             "propext, Quot.sound":"probe",
-            "propext, Classical.choice, Quot.sound":"regions separate device blocks",
+            "propext, Classical.choice, Quot.sound":"regions separate device blocks sameTotal",
         })
         replay_model(self.work,"JobSum",{
             "propext, Quot.sound":"inside disjoint exact_sum different_orders unused_slots combine",
