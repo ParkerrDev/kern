@@ -279,6 +279,26 @@ class Session(unittest.TestCase):
                     self.assertEqual(request(p, *args, "--no-solver"), "none")
                     self.assertEqual(self.output.read_bytes(), good)
 
+    def test_incremental_variable_factors(self):
+        for target in ("x86_64", "aarch64", "wasm32"):
+            args = (*self.build, "--target", target)
+            with self.subTest(target=target), session(self.tool, self.work, "--incremental") as p:
+                for offset in (2**63-1-17226*8, -2**63+17226*8):
+                    # Either sign can set the limiting endpoint of a product.
+                    def edit(n):
+                        self.src.write_text(f"fn main(d,x,y)=51684%clamp(d,16972,17484)"
+                                            f"*clamp(x,-2,2)*clamp(y,-{n},3){offset:+}")
+                    edit(4)
+                    self.assertEqual(request(p, *args, "--no-solver"), "none")
+                    good = self.output.read_bytes()
+                    edit(5)
+                    request(p, *args, "--no-solver", error="E47")
+                    request(p, *args, error="E30")
+                    self.assertEqual(self.output.read_bytes(), good)
+                    edit(3)
+                    self.assertEqual(request(p, *args, "--no-solver"), "none")
+                    self.assertNotEqual(self.output.read_bytes(), good)
+
     def test_incremental_laws(self):
         head = "fn main(x)=x\n"
         a = "law ge(x) req x>=0 = main(x)>=0\n"

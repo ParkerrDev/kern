@@ -342,8 +342,9 @@ rem_high: .quad 0
 rem_width: .quad 0
 rem_near: .quad 0
 rem_far: .quad 0
-rem_edge: .quad 0
-rem_scale: .quad 0
+rem_magnitude: .quad 0
+rem_lower: .quad 0
+rem_upper: .quad 0
 .text
 
 # ZF is set only at the end of the outer function expression.
@@ -456,23 +457,35 @@ arithmetic:
     je .Lstore_range
     call rem_consumer
     jne .Lrefine
-    # Addition and subtraction preserve the endpoint correction.
-    # A fixed multiplier scales it and can switch its direction.
+    # A translated interval supports further translations. Refine
+    # before a product if precedence ever allows it after a shift.
     cmp ebp,42
-    jne .Lkeep_pending
-    mov rax,[r14+LO]
-    cmp rax,[r14+HI]
-    jne .Lrefine
-    test rax,rax
-    jz .Lstore_range
-    imul rax,[rem_scale]
-    jo .Lrefine
-    # The correction lies between zero and the original edge. Check
-    # its worst product before replacing the previous scale.
-    mov rdx,[rem_edge]
-    imul rdx,rax
-    jo .Lrefine
-    mov [rem_scale],rax
+    je .Lscale_factors
+    cmp eax,42
+    je .Lrefine
+    jmp .Lkeep_pending
+.Lscale_factors:
+    # Before any shift both endpoints are multiples of the original
+    # magnitude. Multiply the coefficient interval by this factor.
+    # It contains zero, so both extremes may start at zero. Keep the
+    # old coefficients intact until every corner has passed.
+    xor esi,esi
+    xor edi,edi
+    .irp scale,rem_lower,rem_upper
+        .irp end,LO,HI
+            mov rax,[\scale]
+            imul rax,[r14+\end]
+            jo .Lrefine
+            cmp rsi,rax
+            cmovg rsi,rax
+            cmp rdi,rax
+            cmovl rdi,rax
+        .endr
+    .endr
+    cmp rsi,rdi
+    je .Lstore_range
+    mov [rem_lower],rsi
+    mov [rem_upper],rdi
     jmp .Lkeep_pending
 .Lstore_range:
     mov [rbx+LO],r8
@@ -585,10 +598,17 @@ arithmetic:
     mov [rem_near],rcx
     mov [rem_far],rdi
     call clip_remainder
-    # One endpoint is zero. Remember the original signed extreme.
-    lea rax,[r8+r9]
-    mov [rem_edge],rax
-    mov qword ptr [rem_scale],1
+    # A one-sided remainder is M times either [-1,0] or [0,1].
+    # M is at most the largest divisor magnitude minus one.
+    mov rax,r9
+    sub rax,r8
+    jz .Lstore_range
+    mov [rem_magnitude],rax
+    mov rax,r8
+    sar rax,63
+    mov [rem_lower],rax
+    inc rax
+    mov [rem_upper],rax
 .Lkeep_pending:
     mov [rbx+LO],r8
     mov [rbx+HI],r9
@@ -605,22 +625,17 @@ arithmetic:
     mov rcx,[rem_near]
     mov rdi,[rem_far]
     call scan_remainder
-    # Scale only the improvement, never the full scan bound.
-    mov rax,[rem_edge]
-    test rax,rax
-    js 1f
+    # The reduction is between zero and M. Each correction fits
+    # because the corresponding product with M was checked earlier.
+    mov rax,[rem_magnitude]
     sub rax,r9
-    jbe 4f
-    jmp 2f
-1:  add rax,r9
-    jns 4f
-2:  imul rax,[rem_scale]
-    test rax,rax
-    js 3f
-    sub [r12+HI],rax
-    jmp 4f
-3:  sub [r12+LO],rax
-4:
+    jbe 1f
+    mov rdx,rax
+    imul rax,[rem_lower]
+    imul rdx,[rem_upper]
+    sub [r12+LO],rax
+    sub [r12+HI],rdx
+1:
     mov qword ptr [r12+KNOWN],1
     jmp .Loperands
 

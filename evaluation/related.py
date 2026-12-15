@@ -1204,6 +1204,10 @@ GUIDES = {
     "profileTests": ("Profile differential checks", "tests/optimized.py"),
     "profileBackend": ("Optimized task backend", "src/task_opt.s"),
     "profileRun": ("Task cases for both profiles", "evaluation/evidence/profiles.json"),
+    "rangeProducts": ("Signed remainder products in warm builds", "evaluation/micro/range_products.md"),
+    "rangeProductSamples": ("924 builds of 14 signed programs", "evaluation/micro/history/range_products.json"),
+    "rangeProductRunner": ("Repeat the paired compiler builds", "evaluation/micro/range_products.py"),
+    "rangeProductChecks": ("Check the sample order and analysis", "evaluation/micro/test_range_products.py"),
     "profileBuilds": ("Two profiles across four utilities", "evaluation/builds/development.json"),
     "profileRace": ("Task profiles on paired distance runs", "bench/distance-optimized.json"),
     "profileApps": ("Both profiles on four utilities", "evaluation/evidence/profile-tools.json"),
@@ -1624,7 +1628,7 @@ SET_MEASURES = [*STUDY_INPUTS, "setBend", "setArchive", "setCosts", "setReject",
 LIST_MEASURES = ["seqBend", "seqCosts", "seqRuns"]
 
 SUITES = {
-    "BS-BUILD": ["build", "tailsApps", "namesApps", "edgesApps", "orderApps", "bitsApps", "lexApps", "radixApps", "owedApps", "lanesApps", "probeApps", "gatherApps", "seekApps", "fieldApps", "decimalApps", "mapApps", "sliceApps", "proofEdit", "sourceBuild", "profileBuilds", "sessionPairs", "editTrials", "editRunner", "editTable", "dependenciesStudy", "dependenciesRun", "dependenciesTable", "dispatchRun", "dispatchTable"], "BS-MICRO": ["seqMicro", "micro", "microTask", "microRun", *MICRO_RUNS], "BS-PROOF": ["verification", "models", "natExample", "natReplay", *LIST_RULES],
+    "BS-BUILD": ["build", "rangeProducts", "rangeProductSamples", "rangeProductRunner", "rangeProductChecks", "tailsApps", "namesApps", "edgesApps", "orderApps", "bitsApps", "lexApps", "radixApps", "owedApps", "lanesApps", "probeApps", "gatherApps", "seekApps", "fieldApps", "decimalApps", "mapApps", "sliceApps", "proofEdit", "sourceBuild", "profileBuilds", "sessionPairs", "editTrials", "editRunner", "editTable", "dependenciesStudy", "dependenciesRun", "dependenciesTable", "dispatchRun", "dispatchTable"], "BS-MICRO": ["seqMicro", "micro", "microTask", "microRun", *MICRO_RUNS], "BS-PROOF": ["verification", "models", "natExample", "natReplay", *LIST_RULES],
     "BS-GREP": [*UTILITY_REPEAT, "Search", "fixture", "bloodTools", "profileTools", "rotationTools", "callTools", "registerTools", "orderedIntervals", "orderedLimits", "orderedProof", "workerTests", "workerIntervals"], "BS-LS": ["Listing", "fixture"],
     "BS-FIND": [*POOL_RULES, *POOL_RUNS, "poolApps", "Traversal", "frontierSource", "frontierTests", "frontierPairs", "frontierApps", "frontierBlood", "fixture", "bloodTools", "profileTools", "rotationTools", "callTools", "registerTools", "orderedIntervals", "workerIntervals", "workerLimits", "workerTests"], "BS-HTTP": ["network", "fixture"],
     "BS-AGENT": ["agent", "stats"], "BS-ATTACK": ["agent", "stats"], "BS-CONFORM": ["tailsProfile", "namesProfile", "edgesProfile", "orderProfile", "bitsProfile", "lexProfile", "lexModel", "radixProfile", *RADIX, "owedProfile", "lanesProfile", "probeProfile", "gatherProfile", "seekProfile", "fieldProfile", "decimalProfile", *DECIMAL_RULES, "mapProfile", *MAP_RULES, "sliceProfile", "conform", "native"],

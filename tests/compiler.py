@@ -360,6 +360,61 @@ class Kern(unittest.TestCase):
         self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
         self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
 
+    def test_deferred_product_scans(self):
+        # Instrument a separate compiler. A tight result still needs
+        # the scanner, even if the preceding products fit as written.
+        root = Path.cwd()
+        work = self.src.parent
+        (work/"src").mkdir()
+        source = Path("src/expr.s").read_text()
+        label = "scan_remainder:\n"
+        self.assertEqual(source.count(label), 1)
+        mark = "    mov edi,77\n    mov eax,60\n    syscall\n"
+        (work/"src/expr.s").write_text(source.replace(label, label+mark))
+        subprocess.run(["as", "--64", "-I", root, root/"src/kern.s", "-o", "probe.o"],
+                       cwd=work, check=True, timeout=10)
+        subprocess.run(["ld", "-z", "noexecstack", "probe.o", "-o", "probe"],
+                       cwd=work, check=True, timeout=10)
+        for sign in (1, -1):
+            term = f"fn main(d,x)=({sign*10**12})%clamp(d,1,1000000)"
+            for factors in ("*clamp(x,1,7)", "*clamp(x,-7,-2)", "*clamp(x,-7,7)",
+                            "*clamp(x,-7,1)*clamp(x,-1,1)", "*(-7)*clamp(x,-1,1)"):
+                self.src.write_text(term+factors+"+5")
+                run(work/"probe", "check", self.src, "--no-solver")
+            for offset in (MAX-7*999743, MIN+7*999743):
+                self.src.write_text(term+f"*clamp(x,-7,7){offset:+}")
+                run(work/"probe", "check", self.src, "--no-solver", expected=77)
+                self.compile(self.src.read_text(), "--no-solver")
+
+    def test_variable_remainder_factors(self):
+        # Compute the true extrema independently for each factor interval.
+        for dividend in (51684, -51684):
+            for lo, hi in ((16972, 17484), (-17484, -16972)):
+                sign = 1 if dividend > 0 else -1
+                for a, b, c, e in ((-4, 3, -3, 5), (0, 3, -8, -5), (-4, -2, -3, -2),
+                                    (2, 4, 1, 5), (-1, 0, -5, 9)):
+                    expr = (f"fn main(d,x,y)=({dividend})%clamp(d,{lo},{hi})"
+                            f"*clamp(x,{a},{b})*clamp(y,{c},{e})-500000+500000")
+                    values = [(sign*(abs(dividend)%abs(d))*x*y, d, x, y)
+                              for d in range(lo, hi+1) for x in (a,b) for y in (c,e)]
+                    for limit, step, pick in ((MAX, 1, max), (MIN, -1, min)):
+                        peak, *args = pick(values)
+                        if not peak:
+                            continue
+                        self.compile(f"{expr}{limit-peak:+}", "--no-solver")
+                        self.result(limit, *args)
+                        self.src.write_text(f"{expr}{limit-peak+step:+}")
+                        self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+
+        # A failed multiplication must retry with the preceding coefficients.
+        factor = MAX//(17226*4)
+        expr = "fn main(d,x,y)=51684%clamp(d,16972,17484)*clamp(x,-4,3)*clamp(y,1,"
+        self.compile(f"{expr}{factor})+1", "--no-solver")
+        self.result(-17226*4*factor+1, 17229, -4, factor)
+        self.src.write_text(f"{expr}{factor+1})*0")
+        self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+        self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
+
     def test_remainder_unknown_operand(self):
         # A function result has a logical term but no interval. Tightening
         # the left side must never turn that missing interval into zero.

@@ -464,6 +464,115 @@ theorem scaledCorrectionFits {edge rem bound k l h x : Int}
   unfold fits at *
   omega
 
+/- For a one-sided remainder of magnitude at most m, the initial
+   coefficients are [-1,0] or [0,1]. The compiler multiplies these
+   coefficients by each factor interval before translating either end. -/
+def lowerCorner (l h a b : Int) : Int :=
+  min 0 (min (min (l*a) (l*b)) (min (h*a) (h*b)))
+
+def upperCorner (l h a b : Int) : Int :=
+  max 0 (max (max (l*a) (l*b)) (max (h*a) (h*b)))
+
+private theorem mulMin {m : Int} (hm : 0 ≤ m) (u v : Int) :
+    min (m*u) (m*v) = m * min u v := by
+  by_cases le : u ≤ v
+  · have := Int.mul_le_mul_of_nonneg_left le hm
+    rw [show min u v = u by omega]
+    omega
+  · have := Int.mul_le_mul_of_nonneg_left (show v ≤ u by omega) hm
+    rw [show min u v = v by omega]
+    omega
+
+private theorem mulMax {m : Int} (hm : 0 ≤ m) (u v : Int) :
+    max (m*u) (m*v) = m * max u v := by
+  by_cases le : u ≤ v
+  · have := Int.mul_le_mul_of_nonneg_left le hm
+    rw [show max u v = v by omega]
+    omega
+  · have := Int.mul_le_mul_of_nonneg_left (show v ≤ u by omega) hm
+    rw [show max u v = u by omega]
+    omega
+
+theorem scaledCorners {m : Int} (hm : 0 ≤ m) (l h a b : Int) :
+    lowerCorner (m*l) (m*h) a b = m * lowerCorner l h a b ∧
+    upperCorner (m*l) (m*h) a b = m * upperCorner l h a b := by
+  unfold lowerCorner upperCorner
+  simp only [Int.mul_assoc, mulMin hm, mulMax hm]
+  constructor
+  · simpa only [Int.mul_zero] using mulMin hm 0 (min (min (l*a) (l*b)) (min (h*a) (h*b)))
+  · simpa only [Int.mul_zero] using mulMax hm 0 (max (max (l*a) (l*b)) (max (h*a) (h*b)))
+
+/- This step works with either the coarse magnitude or any tighter
+   bound from the scan, including when the factors straddle zero. -/
+theorem variableProduct {m l h x y : Int} (hm : 0 ≤ m)
+    (bounded : m*l ≤ x ∧ x ≤ m*h) (b : Interval y) :
+    m * lowerCorner l h b.lo b.hi ≤ x*y ∧ x*y ≤ m * upperCorner l h b.lo b.hi := by
+  have eq := scaledCorners hm l h b.lo b.hi
+  rw [← eq.1, ← eq.2]
+  unfold lowerCorner upperCorner
+  apply signedProduct ⟨m*l, m*h, bounded.1, bounded.2⟩ b <;> dsimp <;> omega
+
+/- The unscaled remainder starts on just one side of zero.
+   The coefficient hull contains zero after every multiplication,
+   so including zero explicitly does not change the four corners. -/
+theorem productOrigin {t l h a b : Int} (signs : l ≤ 0 ∧ 0 ≤ h)
+    (factor : a ≤ b) (mt : 0 ≤ t) :
+    min (min (t*l*a) (t*l*b)) (min (t*h*a) (t*h*b)) = t * lowerCorner l h a b ∧
+    max (max (t*l*a) (t*l*b)) (max (t*h*a) (t*h*b)) = t * upperCorner l h a b := by
+  have eq := scaledCorners mt l h a b
+  rw [← eq.1, ← eq.2]
+  unfold lowerCorner upperCorner
+  have low := Int.mul_le_mul_of_nonneg_left signs.1 mt
+  rw [Int.mul_zero] at low
+  have high := Int.mul_nonneg mt signs.2
+  by_cases nonneg : 0 ≤ b
+  · have ll := Int.mul_le_mul_of_nonneg_right low nonneg
+    rw [Int.zero_mul] at ll
+    have hh := Int.mul_nonneg high nonneg
+    omega
+  · have na : a ≤ 0 := by omega
+    have ll := Int.mul_le_mul_of_nonpos_right low na
+    have hh := Int.mul_le_mul_of_nonpos_right high na
+    rw [Int.zero_mul] at ll hh
+    omega
+
+inductive ShiftedProduct (tight l h : Int) : Int → Int → Int → Prop where
+  | start {x : Int} (bounded : tight*l ≤ x ∧ x ≤ tight*h) : ShiftedProduct tight l h 0 0 x
+  | add {u v x y : Int} (prev : ShiftedProduct tight l h u v x) (b : Interval y) :
+      ShiftedProduct tight l h (u+b.lo) (v+b.hi) (x+y)
+  | sub {u v x y : Int} (prev : ShiftedProduct tight l h u v x) (b : Interval y) :
+      ShiftedProduct tight l h (u-b.hi) (v-b.lo) (x-y)
+
+theorem refineProducts {tight m l h u v x : Int}
+    (chain : ShiftedProduct tight l h u v x) :
+    m*l + u - (m-tight)*l ≤ x ∧ x ≤ m*h + v - (m-tight)*h := by
+  simp only [Int.sub_mul]
+  induction chain with
+  | start range => omega
+  | add _ b ih =>
+    have := b.left
+    have := b.right
+    omega
+  | sub _ b ih =>
+    have := b.left
+    have := b.right
+    omega
+
+theorem productCorrectionFits {tight m l h u v x : Int}
+    (chain : ShiftedProduct tight l h u v x)
+    (narrow : 0 ≤ tight ∧ tight ≤ m) (signs : l ≤ 0 ∧ 0 ≤ h)
+    (pl : fits (m*l)) (ph : fits (m*h)) (lo : fits (m*l+u)) (hi : fits (m*h+v)) :
+    fits ((m-tight)*l) ∧ fits ((m-tight)*h) ∧
+    fits (m*l+u-(m-tight)*l) ∧ fits (m*h+v-(m-tight)*h) := by
+  have := refineProducts (m := m) chain
+  have left := Int.mul_le_mul_of_nonpos_right (show m-tight ≤ m by omega) signs.1
+  have right := Int.mul_le_mul_of_nonneg_right (show m-tight ≤ m by omega) signs.2
+  have nonpos := Int.mul_le_mul_of_nonneg_left signs.1 (show 0 ≤ m-tight by omega)
+  have nonneg := Int.mul_nonneg (show 0 ≤ m-tight by omega) signs.2
+  rw [Int.mul_zero] at nonpos
+  unfold fits at *
+  omega
+
 inductive Op where | add | sub | mul
 def applyOp : Op → Int → Int → Int
   | .add => Int.add
