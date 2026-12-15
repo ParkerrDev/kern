@@ -11931,6 +11931,9 @@
           "suffixLayout",
           "suffixSnapshots",
           "suffixMemoryChecks",
+          "lineSweep",
+          "lineSweepInputs",
+          "lineSweepChecks",
           "shortMasksCalls",
           "shortMasksPatch",
           "shortMasksWindows",
@@ -12327,6 +12330,9 @@
           "suffixLayout",
           "suffixSnapshots",
           "suffixMemoryChecks",
+          "lineSweep",
+          "lineSweepInputs",
+          "lineSweepChecks",
           "shortMasksCalls",
           "shortMasksPatch",
           "shortMasksWindows",
@@ -12723,6 +12729,9 @@
           "suffixLayout",
           "suffixSnapshots",
           "suffixMemoryChecks",
+          "lineSweep",
+          "lineSweepInputs",
+          "lineSweepChecks",
           "shortMasksCalls",
           "shortMasksPatch",
           "shortMasksWindows",
@@ -32315,6 +32324,21 @@
       "label": "Memory replay and page boundary checks",
       "path": "evaluation/micro/test_marker_memory.py",
       "sha256": "61fe548b4a0852a99611288690ee70185900a7265bcf55bcbb4495b09e8ac048"
+    },
+    "lineSweep": {
+      "label": "Study design for all 64 record offsets",
+      "path": "evaluation/micro/line_sweep.md",
+      "sha256": "738f718fe8ce48d848ab5274def7e202aeebf46ed0904094223bc10fd693688a"
+    },
+    "lineSweepInputs": {
+      "label": "Fixed records at every cache line offset",
+      "path": "evaluation/micro/line_sweep.py",
+      "sha256": "66b0aac9e09be388f4ae56af4603ee02d2712f434f8b5ec8c3cd0e295d16287d"
+    },
+    "lineSweepChecks": {
+      "label": "Alignment input and launch schedule checks",
+      "path": "evaluation/micro/test_line_sweep.py",
+      "sha256": "445c981467cfd3e17c1b0ca020bc0d1478bc03b403e4f90a70d364e970b67297"
     },
     "shortMasksCalls": {
       "label": "Combining byte comparison masks and retrying wide records",
