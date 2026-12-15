@@ -169,7 +169,7 @@ def ordered_files(root):
 
 def errors(root):
     for i, args in enumerate([(), ("-e",), ("-f",), ("-n",), ("--",), ("--unknown", "a"),
-                              ("-E", "["), ("-G", "a"), ("-P", "(?"), ("-r", "a"),
+                              ("-E", "["), ("-G", "a"), ("-P", "(?"), ("-R", "a"),
                               ("-f", "missing"), ("x", "missing"), ("x", "."),
                               ("-q", "x", "missing")]):
         yield Case(f"invalid-{i}", args, status=2)
@@ -350,6 +350,91 @@ def lookarounds(root):
         yield Case(f"look-error-{i}", ("-P", pattern), status=2)
 
 
+def recursive(root):
+    project = root / "tree"
+    for sub in (".git", "a", "b", "skip", "b/c"):
+        (project / sub).mkdir(parents=True)
+    members = [
+        b".dot", b"a/one", b"a/two", b"a.rs", b"b/.local", b"b/c/x.rs",
+        b"b/one", b"b/two", b"file", b"line\nbreak", b"skip/item", b"\xff",
+    ]
+    for name in reversed(members):
+        put(project, name, b"no\nhit hit" if name != b"file" else b"no")
+    put(project, b".gitignore", b"skip/\n**/two\n*.rs\n")
+    put(project, b".ignore", b"!*.rs\n/a/one\n!a/two\n!b/two\n")
+    put(project, b".rgignore", b"!/a/one\nb/two\n")
+    put(project, b"a/.ignore", b"one\ntwo\n")
+    put(project, b"b/.gitignore", b"one\n")
+    (project / "alias").symlink_to("a/one")
+    (project / "loop").symlink_to(".")
+    (project / "dangling").symlink_to("missing")
+    os.mkfifo(project / "pipe")
+    chosen = [b"a/one", b"a.rs", b"b/c/x.rs", b"file", b"line\nbreak", b"\xff"]
+    hits = [x for x in chosen if x != b"file"]
+
+    def names(selection, sep=b"\n"):
+        return b"".join(b"tree/" + x + sep for x in selection)
+
+    for j in (1, 2, 4, 16):
+        workers = f"-j{j}"
+        yield Case(f"tree-order-{j}", ("--files", workers, "tree/"), stdout=names(chosen))
+        yield Case(f"tree-list-{j}", ("-rl0", workers, "hit", "tree"), stdout=names(hits, b"\0"))
+        yield Case(f"tree-numbers-{j}", ("-rEn", workers, "^h.t", "tree"),
+                   stdout=names(hits, b":2:hit hit\n"))
+        yield Case(f"tree-count-{j}", ("-rc", workers, "hit", "tree"),
+                   stdout=b"".join(names([x], b":0\n" if x == b"file" else b":1\n") for x in chosen))
+    yield Case("tree-assert", ("--recursive", "-Ph", "hit(?= )", "tree"), stdout=b"hit hit\n" * len(hits))
+    yield Case("tree-ref", ("-rPl", r"(\w+) \1", "tree"), stdout=names(hits))
+    yield Case("tree-no-ignore", ("--files", "--no-ignore", "tree"),
+               stdout=names([x for x in members if b"." not in [y[:1] for y in x.split(b"/")]]))
+    yield Case("tree-no-vcs", ("--files", "--no-ignore-vcs", "tree"),
+               stdout=names(chosen[:3] + [b"b/one"] + chosen[3:-1] + [b"skip/item", b"\xff"]))
+    hidden = [b".gitignore", b".ignore", b".rgignore", b"a/.ignore", b"b/.gitignore"]
+    yield Case("tree-hidden", ("--files", "--hidden", "--null", "tree"),
+               stdout=names(sorted(chosen + hidden + [b".dot", b"b/.local"], key=lambda x: x.split(b"/")), b"\0"))
+    yield Case("tree-all", ("--files", "--hidden", "--no-ignore", "tree"),
+               stdout=names(sorted(members + hidden, key=lambda x: x.split(b"/"))))
+    yield Case("tree-whitelist", ("--files", "-g*.rs", "-g", "!a.rs", "tree"), stdout=names([b"b/c/x.rs"]))
+    yield Case("tree-cli", ("--files", "--glob", "tree/**/two", "-g!tree/a/**", "tree"), stdout=names([b"b/two"]))
+    yield Case("tree-blacklist", ("--files", "-g!b/", "tree"), stdout=names(chosen[:2] + chosen[3:]))
+    yield Case("tree-explicit", ("--files", "tree/.dot", "tree", "tree/b/one"),
+               stdout=names([b".dot"] + chosen + [b"b/one"]))
+    yield Case("tree-quiet", ("-rq", "hit", "tree"))
+    yield Case("tree-no-match", ("-r", "never", "tree"), status=1)
+    yield Case("tree-empty", ("--files", "tree/.git"), status=1)
+    for i, args in enumerate([("--files", "-e", "a"), ("-0", "x"), ("--hidden", "x"),
+                              ("--files", "-g"), ("--files", "--glob"), ("--files", "-g", ""),
+                              ("--files", "-g", "[z-a]"), ("--files", "tree/alias"),
+                              ("--files", "tree/loop/"), ("--files", "tree/pipe"),
+                              ("--files", "tree/file/"), ("--files", "missing-root")]):
+        yield Case(f"tree-error-{i}", args, status=2)
+    sub = root / "scope"
+    sub.mkdir()
+    for name in [b"a3", b"a5", b"x", b"#file", b"!file", b"name ", b"b.2", b"o"]:
+        put(sub, name, b"x")
+    put(sub, b".gitignore", b"x\n")
+    put(sub, b".ignore", b"\xef\xbb\xbf# note\r\na[1-4]  \r\n\\#file\n\\!file\nname\\ \nb.?\n[!ax]")
+
+    yield Case("no-git", ("--files", "scope"), stdout=b"scope/a5\nscope/x\n")
+    yield Case("require-git", ("--files", "--no-require-git", "scope"), stdout=b"scope/a5\n")
+    yield Case("implicit-root", ("--files", "-g", "tree/a.rs"), stdout=b"tree/a.rs\n")
+    for i, body in enumerate([b"[a", b"[a-\\", b"t\n" * 65537, b"#" * (4194304 + 1)]):
+        put(sub, b".ignore", body)
+        yield Case(f"tree-rule-limit-{i}", ("--files", "scope"), status=2)
+    put(sub, b".ignore", b"")
+    deep = "scope/" + "d/" * 160
+    (root / deep).mkdir(parents=True)
+    put(root, (deep + "item").encode(), b"yes")
+    yield Case("tree-deep", ("-rl", "yes", "scope"), stdout=(deep + "item\n").encode())
+    wide = root / "wide"
+    wide.mkdir()
+    paths = [f"wide/{i:05d}-abcdefghijk" for i in range(2200)]
+    for path in reversed(paths):
+        (root / path).touch()
+    yield Case("tree-multiple-packets", ("--files", "-j4", "wide"),
+               stdout=("\n".join(paths) + "\n").encode())
+
+
 def limits(root):
     for n in (MAX - 1, MAX, MAX + 1):
         payload = b"a" * (n - 1) + b"x"
@@ -451,7 +536,7 @@ def main():
         root = Path(tmp)
         groups = [basic, files, projections, errors, ordered_files]
         if args.full:
-            groups.extend([expressions, backreferences, lookarounds, limits])
+            groups.extend([expressions, backreferences, lookarounds, recursive, limits])
         for group in groups:
             for case in group(root):
                 count += 1

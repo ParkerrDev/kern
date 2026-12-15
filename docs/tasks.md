@@ -886,6 +886,29 @@ The `-E` grammar includes literals, dot, bracket ranges and negation, grouping, 
 
 A Thompson program shares one accept instruction across patterns. The compiler rejects more than 256 nested groups or 4,096 instructions after expanding repeats. The matcher visits each reachable instruction at most once per input position. It caches transitions by active instruction list, preceding context and input symbol. When the state table or list storage fills up it computes uncached steps in one scratch slot. A required literal or repeated class can skip whole records. The class mask excludes LF, so a run cannot cross a record boundary. The matcher checks the remaining conditions on each candidate. A search consisting solely of one qualifying repeated class needs no further check when the filter uses its full minimum width. See the [proof scope](../proofs/Search.md) and the [differential tests](../tests/lgrep.py).
 
+### Recursive search
+
+```sh
+build/lgrep --files -g '*.kn' utilities
+build/lgrep -rn -g '*.kn' -g '!**/generated/**' 'proc ' utilities
+build/lgrep -rl0 --hidden 'TODO' src native
+```
+
+Use `-r` or `--recursive` to search directories. With no root, search the current directory and omit the leading `./`. Results include filenames unless you pass `-h`. Use `--files` without a pattern to list selected files. Add `-0` or `--null` to that listing or to `-l` for a NUL after each name. A newline can be part of a filename. An empty selection returns status 1.
+
+The walker visits roots in argument order. It sorts each directory by unsigned bytes and visits a directory's children before its next sibling, so `a/x` precedes `a.rs`. It skips links and special entries. Explicit regular files bypass filters. A link or special file as the final root component is an error. Use stable, trusted trees. System calls resolve intermediate path components, and names can change between enumeration and opening. Discovery finishes before content search, including for `-q`. Workers receive contiguous ranges and emit results in order.
+
+Dot names are hidden unless selected by a rule or `--hidden`. Each directory may supply rules for its descendants. The first matching source in this list decides.
+
+1. Command line `-g GLOB` or `--glob GLOB`. The last matching option wins. Prefix `!` to exclude. If any positive glob exists, a file must match one.
+2. `.rgignore`, then `.ignore`, then `.gitignore`. Within one type, the closest directory wins, then the last matching line. A matching line excludes a name unless it starts with `!`. A pruned directory cannot be reopened by a rule for a descendant.
+
+Use `--no-ignore` to skip all three files or `--no-ignore-vcs` to skip Git rules. By default a `.git` marker must occur at or below a supplied root for Git rules to apply in that subtree. Use `--no-require-git` to relax this. Ancestor files outside the root, global Git settings and repository excludes are outside this subset.
+
+Globs match bytes. Use `?` for one byte, `*` for zero or more, `[a-z]` for ranges and a backslash to quote punctuation. A complete `**` component spans directories. A trailing slash selects directories. Otherwise a pattern without a slash matches a basename. A path pattern in an ignore file starts at its directory. Command line paths include the root operand, ignoring one leading `./`. Ignore files accept comments beginning with `#`, CRLF and an initial UTF-8 byte order mark. A malformed bracket class is an error.
+
+Limits are 4,095 path bytes, 2,048 active directories, 1,048,576 active names in 32 MiB, 1,048,576 queued filenames in 64 MiB and 65,536 active rules in 4 MiB including command line globs. Name and path storage include entry headers. A limit error exits with status 2.
+
 ### Lookaround
 
 Use `-P` with one byte expression to check the text before or after a position without consuming it. For example, `(?<=fn )\w+(?=\(&self\b)` finds method names followed by a shared receiver. As in every mode, the result is the complete matching line.

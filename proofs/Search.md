@@ -83,3 +83,9 @@ These statements assume the right runs and the right byte classes were supplied.
 [Lookaround.lean](Lookaround.lean) treats a pattern as a relation on two positions in a fixed row. A successful match may start and end at the same position. When only whole rows are returned, consuming an initial positive lookbehind or a final positive lookahead preserves selection. Reversing the row reverses concatenation, and a lookahead becomes a lookbehind at the mirrored position. A separate theorem excludes overlapping literal hits when the first byte never recurs inside the literal.
 
 The [matcher](../docs/tasks.md#lookaround) also reverses anchors, compiles repetitions, evaluates nested checks and caches transitions. The model assumes the subpattern relations and byte predicates are correct. The parser, graph construction, direction of every transition, bit packing and optimized code are tested separately. These five results do not certify the executable.
+
+## Recursive search
+
+[RecursiveSearch.lean](RecursiveSearch.lean) models matching rules as a newest-first list. Choosing the first candidate on equal ranks is associative. Scanning older rules with an accumulator gives the same decision as folding from the other end. The winner has at least the rank of every match, and a new match wins a tie. Dropping a directory's rules restores the parent stack. Filtering and rendering contiguous groups in order gives the same stream as filtering and rendering the concatenated queue.
+
+The six theorems assume the candidates and ordered groups are correct. Directory records, glob parsing, sorting, file opening and worker implementation remain outside this model. [Executable checks](../tests/lgrep.py) cover nested rules, links, a FIFO, arbitrary filename bytes, deep and wide trees, and multiple worker counts. See the [directory contract](../docs/tasks.md#recursive-search) for the stable-tree assumption.

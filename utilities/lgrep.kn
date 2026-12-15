@@ -27,6 +27,53 @@ task {
   words info[10];
   var name_size;
 
+  var recursive;
+  var enumerate;
+  var hidden;
+  var noIgnore;
+  var noVcs;
+  var requireRepo;
+  var terminator;
+  # Active directories hold sorted offsets into a stack of components.
+  # A second arena keeps selected filenames in worker submission order.
+  buf paths[67108864];
+  var pathTop;
+  words rootsToScan[1048576];
+  buf walkNames[33554432];
+  words order[1048576];
+  words scratch[1048576];
+  var nameTop;
+  var nameCount;
+  buf packet[65536];
+  buf marker[11];
+  words cursorAt[2048];
+  words stopAt[2048];
+  words nameFloor[2048];
+  words prefixAt[2048];
+  words hasRepo[2048];
+  words ruleFloor[2048];
+  words textFloor[2048];
+  words devices[2048];
+  words minorIds[2048];
+  words inodeIds[2048];
+  var gitFile;
+  var plainFile;
+  var rgFile;
+
+  # Ignore files are scoped to the directory in which they appear.
+  buf policy[4194305];
+  var textTop;
+  var rules;
+  var overrides;
+  var whitelist;
+  words ruleBase[65536];
+  words ruleBegin[65536];
+  words ruleEnd[65536];
+  buf ruleType[65536];
+  buf ruleDir[65536];
+  buf ruleAllow[65536];
+  buf rulePath[65536];
+
   var folding;
   var invert;
   var quiet;
@@ -177,6 +224,8 @@ task {
   }
 
   proc flag(c) {
+    if c==114 { recursive=1; return 0; } # r
+    if c==48  { terminator=0; return 0; } # 0
     if c==70  { fixed=1; return 0; }      # F
     if c==69  { regex=1; return 0; }     # E
     if c==80  { extended=1; return 0; }  # P
@@ -191,6 +240,229 @@ task {
     fail("lgrep: unsupported option");
   }
 
+  # With c=-1 validate the entire class. Otherwise return the next
+  # pattern position on a hit or zero on a miss. A leading ] is literal.
+  proc ruleBracket(begin,end,c) {
+    var i=begin+1;
+    var negate=0;
+    if i<end && (policy[i]==33 || policy[i]==94) {
+      negate=1;
+      i=i+1;
+    }
+    let start=i;
+    var hit=0;
+    while i<end {
+      if policy[i]==93 && i>start {
+        if c<0 || hit!=negate { return i+1; }
+        return 0;
+      }
+      if policy[i]==92 { i=i+1; }
+      if i>=end { fail("lgrep: missing escaped byte in class"); }
+      let low=policy[i];
+      var high=low;
+      i=i+1;
+      if i+1<end && policy[i]==45 && policy[i+1]!=93 {
+        i=i+1;
+        if policy[i]==92 { i=i+1; }
+        if i>=end { fail("lgrep: missing end of byte range"); }
+        high=policy[i];
+        if high<low { fail("lgrep: descending byte range"); }
+        i=i+1;
+      }
+      if c>=low && c<=high { hit=1; }
+    }
+    fail("lgrep: unterminated byte class");
+  }
+
+  proc ruleStep(p,end,c) {
+    if p>=end { return 0; }
+    let a=policy[p];
+    if a==91 { return ruleBracket(p,end,c); }
+    if a==92 {
+      if p+1<end && policy[p+1]==c { return p+2; }
+      return 0;
+    }
+    if a==63 || a==c { return p+1; }
+    return 0;
+  }
+
+  # Match the whole byte slice. A mismatch extends the latest star by
+  # one byte and retries its suffix. No recursion or exponential stack.
+  proc glob(begin,end,left,right) {
+    var p=begin;
+    var i=left;
+    var retry=0;
+    var retryAt=left;
+    while i<right {
+      if p<end && policy[p]==42 {
+        p=p+1;
+        retry=p;
+        retryAt=i;
+      } else {
+        let next=ruleStep(p,end,item[i]);
+        if next>0 {
+          p=next;
+          i=i+1;
+        } else {
+          if retry==0 { return 0; }
+          retryAt=retryAt+1;
+          i=retryAt;
+          p=retry;
+        }
+      }
+    }
+    while p<end && policy[p]==42 { p=p+1; }
+    if p==end { return 1; }
+    return 0;
+  }
+
+  # Match a slash-containing glob against the whole relative path.
+  # Only a complete ** component can swallow directories. Retrying
+  # advances by one component, including for a leading **/ prefix.
+  proc pathGlob(begin,end,left,right) {
+    var p=begin;
+    var i=left;
+    var retry=0;
+    var skipped=left;
+    while i<right {
+      let stop=findbyte(policy,p,end-p,47);
+      if stop-p==2 && policy[p]==42 && policy[p+1]==42 {
+        if stop==end { return 1; }
+        retry=stop+1;
+        p=retry;
+        skipped=i;
+      } else {
+        let next=findbyte(item,i,right-i,47);
+        if (stop==end)==(next==right) && glob(p,stop,i,next)!=0 {
+          if stop==end { return 1; }
+          i=next+1;
+          p=stop+1;
+        } else {
+          if retry==0 { return 0; }
+          skipped=findbyte(item,skipped,right-skipped,47);
+          if skipped==right { return 0; }
+          skipped=skipped+1;
+          i=skipped;
+          p=retry;
+        }
+      }
+    }
+    return 0;
+  }
+
+  proc ruleHits(i,base,end) {
+    if rulePath[i]==0 { return glob(ruleBegin[i],ruleEnd[i],base,end); }
+    var left=ruleBase[i];
+    if ruleType[i]==4 && end>=2 && item[0]==46 && item[1]==47 { left=2; }
+    return pathGlob(ruleBegin[i],ruleEnd[i],left,end);
+  }
+
+  # Higher file types win before depth. Within a type the closest
+  # directory and last matching line win because rules are stacked.
+  proc visible(base,end,tag) {
+    var allow=hidden;
+    if item[base]!=46 { allow=1; }
+    # Command line globs match the supplied path, before local rules.
+    var j=overrides;
+    while j>0 {
+      j=j-1;
+      if (ruleDir[j]==0 || tag==4) && ruleHits(j,base,end)!=0 { return ruleAllow[j]; }
+    }
+    if tag==8 && whitelist!=0 { return 0; }
+    var priority=0;
+    var i=rules;
+    while i>overrides {
+      i=i-1;
+      if ruleType[i]>priority && (ruleDir[i]==0 || tag==4) {
+        if ruleHits(i,base,end)!=0 {
+          allow=ruleAllow[i];
+          priority=ruleType[i];
+          if priority==3 { return allow; }
+        }
+      }
+    }
+    return allow;
+  }
+
+  proc addRule(begin,end,base,kind) {
+    var a=begin;
+    var b=end;
+    if kind!=4 && b>a && policy[b-1]==13 { b=b-1; }
+    var trimming=1;
+    while kind!=4 && trimming!=0 && b>a && policy[b-1]==32 {
+      var slash=b-1;
+      while slash>a && policy[slash-1]==92 { slash=slash-1; }
+      if (b-1-slash)%2!=0 { trimming=0; } else {
+        b=b-1;
+      }
+    }
+    if a==b || (kind!=4 && policy[a]==35) { return 0; }
+    if rules==len(ruleBase) { fail("lgrep: too many active ignore rules"); }
+    ruleAllow[rules]=0;
+    if policy[a]==33 { ruleAllow[rules]=1; a=a+1; }
+    if a==b { return 0; }
+    ruleDir[rules]=0;
+    if policy[b-1]==47 { ruleDir[rules]=1; b=b-1; }
+    if a==b { return 0; }
+    rulePath[rules]=0;
+    if findbyte(policy,a,b-a,47)!=b { rulePath[rules]=1; }
+    if policy[a]==47 { a=a+1; }
+    if a==b { return 0; }
+    var i=a;
+    while i<b {
+      if policy[i]==91 {
+        i=ruleBracket(i,b,-1);
+      } else {
+        if policy[i]==92 { i=i+1; }
+        if i==b { return 0; }
+        i=i+1;
+      }
+    }
+    if kind==4 {
+      ruleAllow[rules]=1-ruleAllow[rules];
+      if ruleAllow[rules]!=0 { whitelist=1; }
+    }
+    ruleType[rules]=kind;
+    ruleBase[rules]=base;
+    ruleBegin[rules]=a;
+    ruleEnd[rules]=b;
+    rules=rules+1;
+    return 0;
+  }
+
+  proc loadRules(base,n,kind) {
+    if n>4095 { fail("lgrep: ignore path exceeds 4095 bytes"); }
+    let fd=open(item,n);
+    var start=textTop;
+    var readCount=read(fd,policy,textTop,len(policy)-textTop);
+    while readCount>0 {
+      textTop=textTop+readCount;
+      if textTop==len(policy) { fail("lgrep: active ignore files exceed 4 MiB"); }
+      readCount=read(fd,policy,textTop,len(policy)-textTop);
+    }
+    close(fd);
+    if textTop-start>=3 && policy[start]==239 && policy[start+1]==187 && policy[start+2]==191 {
+      start=start+3;
+    }
+    while start<textTop {
+      let stop=findbyte(policy,start,textTop-start,10);
+      addRule(start,stop,base,kind);
+      start=stop+1;
+    }
+    return 0;
+  }
+
+  proc saveGlob(begin,end) {
+    let stop=textTop+end-begin;
+    if stop>=len(policy) { fail("lgrep: glob text exceeds 4 MiB"); }
+    copybytes(policy,textTop,item,begin,end-begin);
+    addRule(textTop,stop,0,4);
+    if rules==overrides { fail("lgrep: invalid glob"); }
+    overrides=rules;
+    textTop=stop;
+    return 0;
+  }
+
   proc options(index,width) {
     var next=index+1;
     var pos=1;
@@ -198,14 +470,15 @@ task {
     while pos<n {
       let c=item[pos];
       pos=pos+1;
-      if c==101 || c==102 {
-        # -e and -f consume the rest of this group or one more argument.
+      if c==101 || c==102 || c==103 {
+        # -e, -f and -g consume the rest of this group or one more argument.
         if pos==n {
-          if next>=argc() { fail("lgrep: missing argument to -e or -f"); }
+          if next>=argc() { fail("lgrep: missing argument to -e, -f or -g"); }
           n=arg(next,item);
           next=next+1;
           pos=0;
         }
+        if c==103 { saveGlob(pos,n); return next; }
         supplied=1;
         if c==101 {
           append_patterns(pos,n);
@@ -234,15 +507,33 @@ task {
     return v;
   }
 
+  proc treeOption(n) {
+    if is(item,n,"--files") { enumerate=1; recursive=1; listing=1; return 1; }
+    if is(item,n,"--recursive") { recursive=1; return 1; }
+    if is(item,n,"--hidden") { hidden=1; return 1; }
+    if is(item,n,"--no-ignore") { noIgnore=1; return 1; }
+    if is(item,n,"--no-ignore-vcs") { noVcs=1; return 1; }
+    if is(item,n,"--no-require-git") { requireRepo=0; return 1; }
+    if is(item,n,"--null") { terminator=0; return 1; }
+    return 0;
+  }
+
   proc arguments() {
+    terminator=10;
+    requireRepo=1;
     var i=1;
     var flags=1;
     while i<argc() {
       let n=arg(i,item);
       if flags!=0 && n>=2 && item[0]==45 {
         if is(item,n,"--help") {
-          say("Usage: lgrep [-jN] [-FEPincqvlHh] [-e PATTERN] [-f FILE] [--] [PATTERN] [FILE...]");
+          say("Usage: lgrep [-jN] [-FEPincqvlHhr0] [-g GLOB] [-e PATTERN] [-f FILE] [--] [PATTERN] [FILE...]");
           say("Search LF records for fixed bytes (-F, default) or byte regexes (-E). Use - for stdin.");
+          say("-r searches regular files in directory order. --files lists them without a pattern.");
+          say("--hidden includes dot names. --no-ignore disables .gitignore, .ignore and .rgignore.");
+          say("--no-ignore-vcs skips Git rules. --no-require-git also reads them outside repositories.");
+          say("-g or --glob selects matching paths. Prefix ! to exclude. Last match wins.");
+          say("-0 or --null terminates names from -l or --files with NUL.");
           say("-E supports groups, alternation, classes, anchors and repeats. Limit 4096 instructions.");
           say("-P accepts one byte regex with lookahead and lookbehind, or one repeated capture.");
           say("Use (?=...), (?!...), (?<=...) or (?<!...). Limit 8 stored assertions.");
@@ -254,16 +545,28 @@ task {
           say("Exit 0 for a selection, 1 for none, 2 for an error.");
           return 1;
         }
-        if is(item,n,"--version") { say("lgrep 0.4.0"); return 1; }
-        if is(item,n,"--") {
-          flags=0;
+        if is(item,n,"--version") { say("lgrep 0.5.0"); return 1; }
+        if is(item,n,"--glob") {
+          i=i+1;
+          if i>=argc() { fail("lgrep: missing glob"); }
+          let width=arg(i,item);
+          saveGlob(0,width);
           i=i+1;
         } else {
-          if item[1]==106 {
-            jobs=worker_limit(n);
+          if is(item,n,"--") {
+            flags=0;
             i=i+1;
           } else {
-            i=options(i,n);
+            if treeOption(n)!=0 {
+              i=i+1;
+            } else {
+              if item[1]==106 {
+                jobs=worker_limit(n);
+                i=i+1;
+              } else {
+                i=options(i,n);
+              }
+            }
           }
         }
       } else {
@@ -1517,12 +1820,12 @@ task {
       if name_size+1>len(output)-queued { flush(); }
       if name_size+1>len(output) {
         write(1,item,0,name_size);
-        byte(1,10);
+        byte(1,terminator);
         return 0;
       }
       copybytes(output,queued,item,0,name_size);
       queued=queued+name_size;
-      output[queued]=10;
+      output[queued]=terminator;
       queued=queued+1;
       if grouped==0 { flush(); }
       return 0;
@@ -1643,10 +1946,229 @@ task {
     return 0;
   }
 
+  # Unsigned byte order. The terminator orders a prefix before its extensions.
+  proc before(a,b) {
+    var i=0;
+    while walkNames[a+i]==walkNames[b+i] {
+      if walkNames[a+i]==0 { return 1; }
+      i=i+1;
+    }
+    if walkNames[a+i]<walkNames[b+i] { return 1; }
+    return 0;
+  }
+
+  proc merge(begin,mid,end) {
+    var a=begin;
+    var b=mid;
+    var i=begin;
+    while i<end {
+      if b==end || (a<mid && before(order[a],order[b])!=0) {
+        scratch[i]=order[a];
+        a=a+1;
+      } else {
+        scratch[i]=order[b];
+        b=b+1;
+      }
+      i=i+1;
+    }
+    i=begin;
+    while i<end {
+      order[i]=scratch[i];
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc sort(begin,end) {
+    var width=1;
+    while width<end-begin {
+      var i=begin;
+      while i+width<end {
+        var stop=i+2*width;
+        if stop>end { stop=end; }
+        merge(i,i+width,stop);
+        i=stop;
+      }
+      width=width*2;
+    }
+    return 0;
+  }
+
+  proc rememberName(fd,depth,start,n,kind) {
+    if packet[start]==46 && (n==1 || (n==2 && packet[start+1]==46)) { return 0; }
+    var tag=kind;
+    if tag==0 {
+      try childmeta(fd,packet,start,n,info) else { fail("lgrep: unknown entry type"); }
+      tag=bit(info[0],61440)/4096;
+    }
+    if tag!=4 && tag!=8 { return 0; }
+    if packet[start]==46 && n<=len(marker) && noIgnore==0 {
+      copybytes(marker,0,packet,start,n);
+      if is(marker,n,".git") { hasRepo[depth]=1; }
+      if tag==8 {
+        if is(marker,n,".ignore") { plainFile=1; }
+        if is(marker,n,".rgignore") { rgFile=1; }
+        if is(marker,n,".gitignore") { gitFile=1; }
+      }
+    }
+    if nameCount==len(order) || nameTop+n+4>len(walkNames) { fail("lgrep: active directory names exceed limit"); }
+    walkNames[nameTop]=tag;
+    walkNames[nameTop+1]=n%256;
+    walkNames[nameTop+2]=n/256;
+    order[nameCount]=nameTop+3;
+    nameCount=nameCount+1;
+    copybytes(walkNames,nameTop+3,packet,start,n);
+    nameTop=nameTop+n+4;
+    walkNames[nameTop-1]=0;
+    return 0;
+  }
+
+  proc directoryPacket(fd,depth,n) {
+    var pos=0;
+    while pos<n {
+      if n-pos<20 { fail("lgrep: short directory record"); }
+      let width=packet[pos+16]+256*packet[pos+17];
+      if width<20 || width%8!=0 || width>n-pos { fail("lgrep: invalid directory record size"); }
+      let start=pos+19;
+      let end=findbyte(packet,start,pos+width-start,0);
+      if end==start || end==pos+width || findbyte(packet,start,end-start,47)!=end {
+        fail("lgrep: invalid directory component");
+      }
+      rememberName(fd,depth,start,end-start,packet[pos+18]);
+      pos=pos+width;
+    }
+    return 0;
+  }
+
+  proc enter(depth,n,implicit) {
+    if depth==len(cursorAt) { fail("lgrep: directory depth exceeds 2048"); }
+    try let fd=dir(item,n,0) else { fail("lgrep: cannot open directory"); }
+    try dirmeta(fd,info) else { fail("lgrep: cannot inspect directory"); }
+    var i=0;
+    while i<depth {
+      if inodeIds[i]==info[6] && devices[i]==info[7] && minorIds[i]==info[8] {
+        fail("lgrep: directory cycle");
+      }
+      i=i+1;
+    }
+    inodeIds[depth]=info[6];
+    devices[depth]=info[7];
+    minorIds[depth]=info[8];
+    hasRepo[depth]=0;
+    if depth!=0 { hasRepo[depth]=hasRepo[depth-1]; }
+    nameFloor[depth]=nameTop;
+    ruleFloor[depth]=rules;
+    textFloor[depth]=textTop;
+    let begin=nameCount;
+    gitFile=0;
+    plainFile=0;
+    rgFile=0;
+    var more=1;
+    while more!=0 {
+      try let readCount=entries(fd,packet) else { fail("lgrep: directory read failed"); }
+      if readCount==0 { more=0; } else { directoryPacket(fd,depth,readCount); }
+    }
+    close(fd);
+    sort(begin,nameCount);
+    cursorAt[depth]=begin;
+    stopAt[depth]=nameCount;
+    var base=n;
+    if item[n-1]!=47 { item[n]=47; base=n+1; }
+    if implicit!=0 { base=0; }
+    prefixAt[depth]=base;
+    if gitFile!=0 && noVcs==0 && (hasRepo[depth]!=0 || requireRepo==0) {
+      loadRules(base,put(item,base,".gitignore"),1);
+    }
+    if plainFile!=0 { loadRules(base,put(item,base,".ignore"),2); }
+    if rgFile!=0 { loadRules(base,put(item,base,".rgignore"),3); }
+    return 0;
+  }
+
+  proc queuePath(n) {
+    if files==len(operands) || pathTop+n+2>len(paths) { fail("lgrep: recursive file list exceeds limit"); }
+    operands[files]=pathTop;
+    files=files+1;
+    paths[pathTop]=n%256;
+    paths[pathTop+1]=n/256;
+    copybytes(paths,pathTop+2,item,0,n);
+    pathTop=pathTop+n+2;
+    return 0;
+  }
+
+  # Restore the parent's name arena and ignore stack on return. Each
+  # path is copied into the immutable worker queue only after filtering.
+  proc walk(n,implicit) {
+    enter(0,n,implicit);
+    var depth=0;
+    while depth>=0 {
+      let i=cursorAt[depth];
+      if i==stopAt[depth] {
+        nameCount=0;
+        if depth!=0 { nameCount=stopAt[depth-1]; }
+        nameTop=nameFloor[depth];
+        rules=ruleFloor[depth];
+        textTop=textFloor[depth];
+        depth=depth-1;
+      } else {
+        cursorAt[depth]=i+1;
+        let off=order[i];
+        let tag=walkNames[off-3];
+        let width=walkNames[off-2]+256*walkNames[off-1];
+        let base=prefixAt[depth];
+        let end=base+width;
+        if end>4095 { fail("lgrep: path exceeds 4095 bytes"); }
+        copybytes(item,base,walkNames,off,width);
+        if visible(base,end,tag)!=0 {
+          if tag==4 {
+            depth=depth+1;
+            enter(depth,end,0);
+          } else {
+            queuePath(end);
+          }
+        }
+      }
+    }
+    return 0;
+  }
+
+  proc discover(first) {
+    let limit=files;
+    var i=first;
+    while i<limit { rootsToScan[i]=operands[i]; i=i+1; }
+    files=0;
+    if first==limit { return walk(put(item,0,"."),1); }
+    i=first;
+    while i<limit {
+      let n=arg(rootsToScan[i],item);
+      if n==0 || n>4095 { fail("lgrep: invalid recursive root"); }
+      var width=n;
+      while width>1 && item[width-1]==47 { width=width-1; }
+      try meta(item,width,0,info) else { fail("lgrep: cannot inspect recursive root"); }
+      let kind=bit(info[0],61440);
+      if kind==16384 {
+        walk(width,0);
+      } else {
+        if kind!=32768 || width!=n { fail("lgrep: expected a directory or regular file"); }
+        queuePath(n);
+      }
+      i=i+1;
+    }
+    return 0;
+  }
+
   proc input(index) {
     ordinal=0;
     hits=0;
     size=0;
+    if recursive!=0 {
+      name_size=paths[index]+256*paths[index+1];
+      copybytes(item,0,paths,index+2,name_size);
+      if enumerate!=0 { return matched(); }
+      let fd=open(item,name_size);
+      scan(fd);
+      close(fd);
+      return 0;
+    }
     if index!=0 {
       name_size=arg(index,item);
       if !is(item,name_size,"-") {
@@ -1730,7 +2252,12 @@ task {
   proc main() {
     if arguments()!=0 { return 0; }
     var first=0;
-    if supplied==0 {
+    if enumerate!=0 && supplied!=0 { fail("lgrep: --files takes no patterns"); }
+    if terminator==0 && listing==0 { fail("lgrep: -0 requires -l or --files"); }
+    if recursive==0 && (hidden!=0 || noIgnore!=0 || noVcs!=0 || requireRepo==0 || overrides!=0) {
+      fail("lgrep: directory options require -r or --files");
+    }
+    if supplied==0 && enumerate==0 {
       if files==0 { fail("lgrep: missing pattern"); }
       let n=arg(operands[0],item);
       append_patterns(0,n);
@@ -1738,6 +2265,12 @@ task {
       first=1;
     }
     normalize();
+    if recursive!=0 {
+      discover(first);
+      first=0;
+      if prefix==0 { prefix=1; }
+      if files==0 { return 1; }
+    }
     if files==first {
       operands[first]=0;
       files=first+1;
@@ -1745,10 +2278,13 @@ task {
     if files-first>1 && prefix==0 { prefix=1; }
     first_file=first;
     let limit=plan();
-    if limit>1 && workers(limit,special)==0 {
+    if limit>1 && (recursive!=0 || workers(limit,special)==0) {
       let any=ordered(limit,part);
       if any>=0 { return 1-any; }
     }
-    return 1-search(first,files);
+    if recursive!=0 { grouped=1; }
+    let result=search(first,files);
+    flush();
+    return 1-result;
   }
 }
