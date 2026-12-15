@@ -919,4 +919,118 @@ theorem close_budget (width : Nat) (late : Bool) :
   dsimp only
   by_cases h : width < 256 <;> cases late <;> simp [h]
 
+/- The mask uses fewer bits than its destination register. Do not
+   truncate the carry. When every byte agrees, the next bit is set. -/
+theorem word_lane (xs ys : List Byte) (n : Nat) (same : xs.length=ys.length)
+    (room : xs.length < n) :
+    let i := bsf n (bits xs ys + 1)
+    bits xs ys + 1 ≤ 2^xs.length ∧ i ≤ xs.length ∧ xs.take i = ys.take i ∧
+    (∀ j, xs.take j = ys.take j → min j xs.length ≤ i) := by
+  induction xs generalizing ys n with
+  | nil =>
+    cases ys <;> cases n <;> simp_all [bits, bsf]
+  | cons x xs ih =>
+    cases ys with
+    | nil => simp at same
+    | cons y ys =>
+      cases n with
+      | zero => omega
+      | succ n =>
+        simp only [List.length_cons] at same room
+        obtain ⟨bound,limit,agree,unique⟩ := ih ys n (by omega) (by omega)
+        simp only [bits, List.length_cons, Nat.pow_succ, bsf]
+        by_cases eq : x=y
+        · subst y
+          have low (b : Nat) : (1+2*b+1)%2=0 := by omega
+          have high (b : Nat) : (1+2*b+1)/2=b+1 := by omega
+          simp only [ite_true,low,high,Nat.add_comm 1 (bsf _ _)]
+          refine ⟨by omega,by omega,by simp [agree],?_⟩
+          intro j
+          cases j with
+          | zero => simp
+          | succ j =>
+            simp only [List.take_succ_cons, List.cons.injEq, true_and]
+            intro h
+            have := unique j h
+            omega
+        · have low (b : Nat) : (0+2*b+1)%2≠0 := by omega
+          simp only [ite_eq_right eq,ite_eq_right (low _)]
+          refine ⟨by omega,by omega,rfl,?_⟩
+          intro j
+          cases j <;> simp [eq]
+
+/- Hoist the lookahead calculation out of the compact loop.
+   The entry check guarantees that subtraction cannot underflow. -/
+theorem word_hint (pos last step width capacity : Nat)
+    (small : capacity < 2^32) (fits : last+width ≤ capacity)
+    (admit : 256*step ≤ last) (wide : 128 ≤ width) :
+    16*step ≤ last ∧ 16*step < 2^32 ∧
+    (pos ≤ last-16*step ↔ pos+16*step ≤ last) ∧
+    (pos ≤ last-16*step → pos+16*step < capacity) := by
+  omega
+
+/- AND with -8 selects one of three words. Every preceding byte
+   matches. If the word agrees too, the whole 24-byte prefix agrees. -/
+theorem word_select (xs ys : List Byte) (same : xs.length=ys.length)
+    (fits : 24 ≤ xs.length) :
+    let mask := bits (xs.take 16) (ys.take 16)
+    let i := bsf 32 (mask+1)
+    let k := ((BitVec.ofNat 32 i) &&& (-8 : BitVec 32)).toNat
+    0 < mask+1 ∧ mask+1 < 2^32 ∧ (k=0 ∨ k=8 ∨ k=16) ∧
+    k+8 ≤ xs.length ∧ k+8 ≤ ys.length ∧ xs.take k = ys.take k ∧
+    ((xs.drop k).take 8 = (ys.drop k).take 8 ↔ xs.take 24 = ys.take 24) := by
+  intro mask i k
+  have len : (xs.take 16).length=16 := by simp [Nat.min_eq_left (show 16 ≤ xs.length by omega)]
+  obtain ⟨bound,limit,agree,unique⟩ :=
+    word_lane (xs.take 16) (ys.take 16) 32 (by simp [same]) (by omega)
+  change mask+1 ≤ 2^(xs.take 16).length at bound
+  change i ≤ (xs.take 16).length at limit
+  rw [len] at bound limit
+  have round : ∀ j : Fin 17, ((BitVec.ofNat 32 j.val) &&& (-8 : BitVec 32)).toNat =
+      8*(j.val/8) := by decide
+  have word : k = 8*(i/8) := round ⟨i,by omega⟩
+  have eq : xs.take k = ys.take k := by
+    have prior := earlier _ _ k _ agree (show k ≤ i by omega)
+    simpa only [List.take_take,Nat.min_eq_left (show k ≤ 16 by omega)] using prior
+  refine ⟨by omega,by omega,by omega,by omega,by omega,eq,?_⟩
+  rw [List.take_drop,List.take_drop]
+  constructor
+  · intro h
+    have both : xs.take (k+8)=ys.take (k+8) := by
+      rw [List.take_add,List.take_add,eq,List.take_drop,List.take_drop,h]
+    have len16 := unique (k+8) (by
+      simp only [List.take_take]
+      exact earlier _ _ _ _ both (Nat.min_le_left _ _))
+    rw [len] at len16
+    change min (k+8) 16 ≤ i at len16
+    exact earlier _ _ _ _ both (by omega)
+  · intro h
+    rw [earlier xs ys (k+8) 24 h (by omega)]
+
+/- A tied word falls back before the store. Otherwise its unsigned
+   big-endian sign alone gives the order of the complete record. -/
+theorem word_result (xs ys : List Byte) (same : xs.length=ys.length)
+    (fits : 24 ≤ xs.length) :
+    let i := bsf 32 (bits (xs.take 16) (ys.take 16)+1)
+    let k := ((BitVec.ofNat 32 i) &&& (-8 : BitVec 32)).toNat
+    let a := (xs.drop k).take 8
+    let b := (ys.drop k).take 8
+    let order := sign (packed a) (packed b)
+    (order=0 ↔ xs.take 24=ys.take 24) ∧
+    (order≠0 → order=lex xs ys) := by
+  intro i k a b order
+  obtain ⟨_,_,_,_,_,eq,tie⟩ := word_select xs ys same fits
+  change a = b ↔ _ at tie
+  have size : a.length=b.length := by simp [a,b,same]
+  have code : order=lex a b := word_order a b size
+  by_cases h : a=b
+  · rw [code,h,self]
+    simp [tie.mp h]
+  · have prior := unequal a b ((xs.drop k).drop 8) ((ys.drop k).drop 8) size h
+    unfold a b at prior
+    rw [List.take_append_drop,List.take_append_drop,skip_blocks _ _ _ eq] at prior
+    obtain ⟨_,_,_,_,_,signum⟩ := selected a b size h
+    have nz : order ≠ 0 := by rw [code,signum]; split <;> decide
+    exact ⟨iff_of_false nz (mt tie.mpr h),fun _ => code.trans prior.symm⟩
+
 end ByteOrder

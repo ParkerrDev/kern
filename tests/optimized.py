@@ -284,9 +284,11 @@ def strided_orders(work, arch):
         "f7 c1 00 ff 0f 00",
         "41 81 f8 00 20 00 00",
         "42 0f 18 0c ef 42 0f 18 0c ee",
-        # The helper also combines masks. Include both eight-byte loads.
-        "f3 0f 7e 57 10 f3 0f 7e 5e 10 66 0f 74 c1 66 0f 74 d3 "
-        "66 0f d7 c8 66 0f d7 c2 c1 e0 10 09 c1 ff c1",
+        # Sixteen guarded strides, then the three possible word starts.
+        "4d 6b dd 10 4d 89 f2 4d 29 da",
+        "4c 39 d3 77 0a 42 0f 18 0c 1f 42 0f 18 0c 1e",
+        "66 0f d7 c8 ff c1 0f bc c9 83 e1 f8 48 8b 04 0f "
+        "4c 8b 0c 0e 48 0f c8 49 0f c9 4c 39 c8 0f 84",
         # An isolated reverse pass skips the already equal head.
         # A wide retry records equality and passes only the suffix.
         "41 83 f8 23 75 0a 41 b8 ff ff ff ff 89 d1",
@@ -439,13 +441,44 @@ def strided_orders(work, arch):
             for cpu in ("qemu64,avx=off","max,avx2=off","max"):
                 execute([work/"optimized"],["qemu-x86_64-static","-cpu",cpu],expected)
 
-    # A prefetch must never replace an ordered load. Record 64 writes
-    # the first byte of record 65 on both the compact and wide retries.
+    # Keep the original tight allocation as a fallback control.
+    # The output span guard checks last-start+1 bytes, even at stride 1024.
     shared = large.replace(" buf out[336000];","").replace("out","a")
     for bins in (2,4):
         check(f"var j=0; while j<64 {{ b[j*1024+(j%{bins})*16]=1; j=j+1; }}"
               "sweep(0,326656,1024,1024,66496);",
               b"327680/66816:"+bytes(64)+bytes([1,2])+bytes([1])*254,source=shared)
+
+    # Give the span guard room. Record 64 writes the decisive byte
+    # of record 65. Its next byte would give the opposite answer.
+    roomy = shared.replace("336000","400000")
+    for lane in (0,7,8,15,16,23):
+        index = 65*1024+lane-64
+        body = f"""var j=0;
+        while j<64 {{ b[j*1024+j%24]=1; j=j+1; }}
+        a[65559]=255;
+        b[{65*1024+lane+1}]=255;
+        sweep(0,326656,1024,1024,{index});"""
+        expected = f"327680/{index+320}:".encode()+bytes(64)+bytes([2,2])+bytes([1])*254
+        check(body,expected,source=roomy)
+
+    # Check a non-unit order bias with a partial final stride and
+    # all 24 first positions. Stop at the first legal batch size.
+    for rows in (288,289,290):
+        body = f"""var j=0;
+        while j<{rows} {{
+            let p=29+j*320+j%24;
+            if j%2==0 {{ a[p]=128; b[p+1]=255; }}
+            else {{ b[p]=128; a[p+1]=255; }}
+            j=j+1;
+        }}
+        sweep(29,{29+(rows-1)*320+13},211,320,17);"""
+        want = bytes(255 if j%2==0 else 253 for j in range(rows))
+        expected = f"{29+rows*320}/{rows+17}:".encode()+want
+        check(body,expected,source=large.replace("n)+1;","n)+254;"))
+        if arch=="x86_64" and rows==289:
+            for cpu in ("qemu64,avx=off","max,avx2=off","max"):
+                execute([work/"optimized"],["qemu-x86_64-static","-cpu",cpu],expected)
 
     # The first retry writes the decisive byte of the next suffix.
     # Reading the next suffix early or skipping lane 64 reverses its sign.
@@ -458,6 +491,8 @@ def strided_orders(work, arch):
         sweep(0,{319*width},{width},{width},{start});"""
         expected = f"{320*width}/{start+320}:".encode()+bytes(64)+bytes([2,2])+bytes([1])*254
         check(body,expected,source=shared)
+        if width==1024:
+            check(body,expected,source=roomy)
 
     # Force a change of direction after 32 records on AVX2 machines.
     # Make the first unequal lane vary, followed by an opposite sign.

@@ -1,0 +1,1746 @@
+{
+  "1024-packed-0": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 322,
+      "group1": 293,
+      "group2": 316,
+      "instructions": 25111,
+      "records": 931,
+      "selections": "591fa51b290373cb57b509bee020867239f6210a4ab1d93aa65b9c371b276bbd"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 322,
+      "group1": 293,
+      "group2": 316,
+      "instructions": 35450,
+      "records": 931,
+      "selections": "b625234acc57db2d0b8faba79ceb09eee51abed63f757318a128e740b7de5778"
+    }
+  },
+  "1024-packed-29": {
+    "Kern": {
+      "crossings": 316,
+      "group0": 322,
+      "group1": 293,
+      "group2": 316,
+      "instructions": 25111,
+      "records": 931,
+      "selections": "591fa51b290373cb57b509bee020867239f6210a4ab1d93aa65b9c371b276bbd"
+    },
+    "Prior": {
+      "crossings": 931,
+      "group0": 322,
+      "group1": 293,
+      "group2": 316,
+      "instructions": 35450,
+      "records": 931,
+      "selections": "b625234acc57db2d0b8faba79ceb09eee51abed63f757318a128e740b7de5778"
+    }
+  },
+  "1024-packed-51": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 322,
+      "group1": 293,
+      "group2": 316,
+      "instructions": 25111,
+      "records": 931,
+      "selections": "591fa51b290373cb57b509bee020867239f6210a4ab1d93aa65b9c371b276bbd"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 322,
+      "group1": 293,
+      "group2": 316,
+      "instructions": 35450,
+      "records": 931,
+      "selections": "b625234acc57db2d0b8faba79ceb09eee51abed63f757318a128e740b7de5778"
+    }
+  },
+  "1024-packed-9": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 322,
+      "group1": 293,
+      "group2": 316,
+      "instructions": 25111,
+      "records": 931,
+      "selections": "591fa51b290373cb57b509bee020867239f6210a4ab1d93aa65b9c371b276bbd"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 322,
+      "group1": 293,
+      "group2": 316,
+      "instructions": 35450,
+      "records": 931,
+      "selections": "b625234acc57db2d0b8faba79ceb09eee51abed63f757318a128e740b7de5778"
+    }
+  },
+  "129-pair": {
+    "Kern": {
+      "crossings": 2504,
+      "group0": 2505,
+      "group2": 2504,
+      "instructions": 135217,
+      "records": 5009,
+      "selections": "dc24e6a951a8ee4b6542acac64c19689e7fd2d2280489f5eb3ced457445f9a07"
+    },
+    "Prior": {
+      "crossings": 2504,
+      "group0": 2505,
+      "group2": 2504,
+      "instructions": 190795,
+      "records": 5009,
+      "selections": "dc24e6a951a8ee4b6542acac64c19689e7fd2d2280489f5eb3ced457445f9a07"
+    }
+  },
+  "211-packed-0": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 1075,
+      "group1": 1094,
+      "group2": 1075,
+      "instructions": 87562,
+      "records": 3244,
+      "selections": "9a817d034d0d4ec19ec9f79a2df66e6100200071797cbe9053d75106a8e1b360"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 1075,
+      "group1": 1094,
+      "group2": 1075,
+      "instructions": 123560,
+      "records": 3244,
+      "selections": "bf565cef8ec8d0e35c5728b5b9db838620ff29663ffe41075466c7de5cb0f9fb"
+    }
+  },
+  "211-packed-29": {
+    "Kern": {
+      "crossings": 1075,
+      "group0": 1075,
+      "group1": 1094,
+      "group2": 1075,
+      "instructions": 87562,
+      "records": 3244,
+      "selections": "9a817d034d0d4ec19ec9f79a2df66e6100200071797cbe9053d75106a8e1b360"
+    },
+    "Prior": {
+      "crossings": 3244,
+      "group0": 1075,
+      "group1": 1094,
+      "group2": 1075,
+      "instructions": 123560,
+      "records": 3244,
+      "selections": "bf565cef8ec8d0e35c5728b5b9db838620ff29663ffe41075466c7de5cb0f9fb"
+    }
+  },
+  "211-packed-51": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 1075,
+      "group1": 1094,
+      "group2": 1075,
+      "instructions": 87562,
+      "records": 3244,
+      "selections": "9a817d034d0d4ec19ec9f79a2df66e6100200071797cbe9053d75106a8e1b360"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 1075,
+      "group1": 1094,
+      "group2": 1075,
+      "instructions": 123560,
+      "records": 3244,
+      "selections": "bf565cef8ec8d0e35c5728b5b9db838620ff29663ffe41075466c7de5cb0f9fb"
+    }
+  },
+  "211-packed-9": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 1075,
+      "group1": 1094,
+      "group2": 1075,
+      "instructions": 87562,
+      "records": 3244,
+      "selections": "9a817d034d0d4ec19ec9f79a2df66e6100200071797cbe9053d75106a8e1b360"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 1075,
+      "group1": 1094,
+      "group2": 1075,
+      "instructions": 123560,
+      "records": 3244,
+      "selections": "bf565cef8ec8d0e35c5728b5b9db838620ff29663ffe41075466c7de5cb0f9fb"
+    }
+  },
+  "235-pair": {
+    "Kern": {
+      "crossings": 854,
+      "group0": 1709,
+      "group2": 1708,
+      "instructions": 92233,
+      "records": 3417,
+      "selections": "ef934c938c72b285d5829f058713d1b85ebe8004bfc3a28e93697fe033214d01"
+    },
+    "Prior": {
+      "crossings": 1708,
+      "group0": 1709,
+      "group2": 1708,
+      "instructions": 130149,
+      "records": 3417,
+      "selections": "ef934c938c72b285d5829f058713d1b85ebe8004bfc3a28e93697fe033214d01"
+    }
+  },
+  "350-pair": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 1244,
+      "group2": 1244,
+      "instructions": 67150,
+      "records": 2488,
+      "selections": "06558ac30e5b27016d0e7ee5886d4161b44f12f5cd16ec3ee0185ba95777bd21"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 1244,
+      "group2": 1244,
+      "instructions": 94760,
+      "records": 2488,
+      "selections": "06558ac30e5b27016d0e7ee5886d4161b44f12f5cd16ec3ee0185ba95777bd21"
+    }
+  },
+  "407-pair": {
+    "Kern": {
+      "crossings": 599,
+      "group0": 1198,
+      "group2": 1197,
+      "instructions": 64639,
+      "records": 2395,
+      "selections": "57161313d19829f715901548b909042cadd9257639c066acd9730478b7f14f7d"
+    },
+    "Prior": {
+      "crossings": 599,
+      "group0": 1198,
+      "group2": 1197,
+      "instructions": 91217,
+      "records": 2395,
+      "selections": "57161313d19829f715901548b909042cadd9257639c066acd9730478b7f14f7d"
+    }
+  },
+  "552-pair": {
+    "Kern": {
+      "crossings": 1788,
+      "group0": 894,
+      "group2": 894,
+      "instructions": 48250,
+      "records": 1788,
+      "selections": "1c586b123ed33658f6a6b7f2bc772acba8338de94ef7d6a6c79455ed0fe3b2d6"
+    },
+    "Prior": {
+      "crossings": 1788,
+      "group0": 894,
+      "group2": 894,
+      "instructions": 68094,
+      "records": 1788,
+      "selections": "1c586b123ed33658f6a6b7f2bc772acba8338de94ef7d6a6c79455ed0fe3b2d6"
+    }
+  },
+  "557-sweep-0": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-1": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-10": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-11": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-12": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-13": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-14": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-15": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-16": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-17": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-18": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-19": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-2": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-20": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-21": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-22": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-23": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-24": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-25": {
+    "Kern": {
+      "crossings": 530,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-26": {
+    "Kern": {
+      "crossings": 530,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-27": {
+    "Kern": {
+      "crossings": 530,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-28": {
+    "Kern": {
+      "crossings": 530,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-29": {
+    "Kern": {
+      "crossings": 530,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-3": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-30": {
+    "Kern": {
+      "crossings": 530,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-31": {
+    "Kern": {
+      "crossings": 530,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-32": {
+    "Kern": {
+      "crossings": 530,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-33": {
+    "Kern": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-34": {
+    "Kern": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-35": {
+    "Kern": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-36": {
+    "Kern": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-37": {
+    "Kern": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-38": {
+    "Kern": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-39": {
+    "Kern": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-4": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-40": {
+    "Kern": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-41": {
+    "Kern": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-42": {
+    "Kern": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-43": {
+    "Kern": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-44": {
+    "Kern": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-45": {
+    "Kern": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-46": {
+    "Kern": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-47": {
+    "Kern": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 1600,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-48": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-49": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-5": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-50": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-51": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-52": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-53": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-54": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-55": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-56": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-57": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-58": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-59": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-6": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-60": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-61": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-62": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-63": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-7": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-8": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "557-sweep-9": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 43174,
+      "records": 1600,
+      "selections": "fd7b05f433ceec79f8134269a063591fae39171cba96ecff8a75e69fa4e70b1f"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 534,
+      "group1": 536,
+      "group2": 530,
+      "instructions": 60932,
+      "records": 1600,
+      "selections": "a20e251c3eca079caf58d8445dceb1677ab34c49ec3abc8778fe1871a11213d3"
+    }
+  },
+  "663-pair": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 729,
+      "group2": 728,
+      "instructions": 39313,
+      "records": 1457,
+      "selections": "a69fd3b58a33afe3c6382d40051bafbb1082e74637d1762f3113cf183466c3a6"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 729,
+      "group2": 728,
+      "instructions": 55486,
+      "records": 1457,
+      "selections": "a69fd3b58a33afe3c6382d40051bafbb1082e74637d1762f3113cf183466c3a6"
+    }
+  },
+  "723-packed-0": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 365,
+      "group1": 420,
+      "group2": 443,
+      "instructions": 33130,
+      "records": 1228,
+      "selections": "39d0622431713a7466e79129079644c3b8d5f01fa1e4c1bf29d8897386a68f44"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 365,
+      "group1": 420,
+      "group2": 443,
+      "instructions": 46763,
+      "records": 1228,
+      "selections": "ae62a8e14b0163017e4918c38e5cc9085104a16a6aa638d8e53689a1ae8877c5"
+    }
+  },
+  "723-packed-29": {
+    "Kern": {
+      "crossings": 443,
+      "group0": 365,
+      "group1": 420,
+      "group2": 443,
+      "instructions": 33130,
+      "records": 1228,
+      "selections": "39d0622431713a7466e79129079644c3b8d5f01fa1e4c1bf29d8897386a68f44"
+    },
+    "Prior": {
+      "crossings": 1228,
+      "group0": 365,
+      "group1": 420,
+      "group2": 443,
+      "instructions": 46763,
+      "records": 1228,
+      "selections": "ae62a8e14b0163017e4918c38e5cc9085104a16a6aa638d8e53689a1ae8877c5"
+    }
+  },
+  "723-packed-51": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 365,
+      "group1": 420,
+      "group2": 443,
+      "instructions": 33130,
+      "records": 1228,
+      "selections": "39d0622431713a7466e79129079644c3b8d5f01fa1e4c1bf29d8897386a68f44"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 365,
+      "group1": 420,
+      "group2": 443,
+      "instructions": 46763,
+      "records": 1228,
+      "selections": "ae62a8e14b0163017e4918c38e5cc9085104a16a6aa638d8e53689a1ae8877c5"
+    }
+  },
+  "723-packed-9": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 365,
+      "group1": 420,
+      "group2": 443,
+      "instructions": 33130,
+      "records": 1228,
+      "selections": "39d0622431713a7466e79129079644c3b8d5f01fa1e4c1bf29d8897386a68f44"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 365,
+      "group1": 420,
+      "group2": 443,
+      "instructions": 46763,
+      "records": 1228,
+      "selections": "ae62a8e14b0163017e4918c38e5cc9085104a16a6aa638d8e53689a1ae8877c5"
+    }
+  },
+  "768-pair": {
+    "Kern": {
+      "crossings": 652,
+      "group0": 653,
+      "group2": 652,
+      "instructions": 35209,
+      "records": 1305,
+      "selections": "a2293d15daebf4b2fcabd3dc355104304be47bccc5797637de17a029a4c070dd"
+    },
+    "Prior": {
+      "crossings": 652,
+      "group0": 653,
+      "group2": 652,
+      "instructions": 49695,
+      "records": 1305,
+      "selections": "a2293d15daebf4b2fcabd3dc355104304be47bccc5797637de17a029a4c070dd"
+    }
+  },
+  "769-pair": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 614,
+      "group2": 614,
+      "instructions": 33130,
+      "records": 1228,
+      "selections": "499b84d1851cab96cebf416ed7983971fd010bd816153a5bdae88a660f15c0f7"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 614,
+      "group2": 614,
+      "instructions": 46763,
+      "records": 1228,
+      "selections": "499b84d1851cab96cebf416ed7983971fd010bd816153a5bdae88a660f15c0f7"
+    }
+  },
+  "865-packed-0": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 350,
+      "group1": 330,
+      "group2": 380,
+      "instructions": 28594,
+      "records": 1060,
+      "selections": "dc1af2b8f7f3cc7ff272f9e528e87f411fc926e3e7a5c771f140a275c25c2432"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 350,
+      "group1": 330,
+      "group2": 380,
+      "instructions": 40364,
+      "records": 1060,
+      "selections": "0237cee6e65814bd06c8f45fd5412855c9eb4834a7ad26e39f8fed7a46ac7a5c"
+    }
+  },
+  "865-packed-29": {
+    "Kern": {
+      "crossings": 380,
+      "group0": 350,
+      "group1": 330,
+      "group2": 380,
+      "instructions": 28594,
+      "records": 1060,
+      "selections": "dc1af2b8f7f3cc7ff272f9e528e87f411fc926e3e7a5c771f140a275c25c2432"
+    },
+    "Prior": {
+      "crossings": 1060,
+      "group0": 350,
+      "group1": 330,
+      "group2": 380,
+      "instructions": 40364,
+      "records": 1060,
+      "selections": "0237cee6e65814bd06c8f45fd5412855c9eb4834a7ad26e39f8fed7a46ac7a5c"
+    }
+  },
+  "865-packed-51": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 350,
+      "group1": 330,
+      "group2": 380,
+      "instructions": 28594,
+      "records": 1060,
+      "selections": "dc1af2b8f7f3cc7ff272f9e528e87f411fc926e3e7a5c771f140a275c25c2432"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 350,
+      "group1": 330,
+      "group2": 380,
+      "instructions": 40364,
+      "records": 1060,
+      "selections": "0237cee6e65814bd06c8f45fd5412855c9eb4834a7ad26e39f8fed7a46ac7a5c"
+    }
+  },
+  "865-packed-9": {
+    "Kern": {
+      "crossings": 0,
+      "group0": 350,
+      "group1": 330,
+      "group2": 380,
+      "instructions": 28594,
+      "records": 1060,
+      "selections": "dc1af2b8f7f3cc7ff272f9e528e87f411fc926e3e7a5c771f140a275c25c2432"
+    },
+    "Prior": {
+      "crossings": 0,
+      "group0": 350,
+      "group1": 330,
+      "group2": 380,
+      "instructions": 40364,
+      "records": 1060,
+      "selections": "0237cee6e65814bd06c8f45fd5412855c9eb4834a7ad26e39f8fed7a46ac7a5c"
+    }
+  }
+}

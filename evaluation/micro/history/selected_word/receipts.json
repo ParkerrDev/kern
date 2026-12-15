@@ -1,0 +1,62 @@
+{
+  "bytes": {
+    "fields/prepared/Clang": 16736,
+    "fields/prepared/GCC": 16712,
+    "fields/prepared/Kern": 13062,
+    "fields/prepared/Prior": 13062,
+    "fields/prepared/Rust": 527520,
+    "fields/process/Clang": 16680,
+    "fields/process/GCC": 16664,
+    "fields/process/Kern": 12756,
+    "fields/process/Prior": 12756,
+    "fields/process/Rust": 516344,
+    "records/prepared/Clang": 16736,
+    "records/prepared/GCC": 16712,
+    "records/prepared/Kern": 14282,
+    "records/prepared/Prior": 14242,
+    "records/prepared/Rust": 526920,
+    "windows/prepared/Clang": 16736,
+    "windows/prepared/GCC": 16712,
+    "windows/prepared/Kern": 14282,
+    "windows/prepared/Prior": 14242,
+    "windows/prepared/Rust": 526920
+  },
+  "edges": {
+    "edges.json": "a67daee228000bbf82b68bd96d36384452b71c208c858a730ac1a39ba29fb8da",
+    "edges.xz": "6788ac3e39132cfbdab4baa521438f8b6ca90b3cc507c2eae8046117b70db1e2"
+  },
+  "groups": {
+    "groups.json": "f6048cc5d0d2710f41a19037afad9984ac91bc0a3361693531058c85c2e5a98c",
+    "groups.xz": "bc8a7e3643853870cf718d32182fce643576b5140dd74169681058c65e195ef5"
+  },
+  "offsets": {
+    "offsets.json": "95239ab46e13c026612f3db54351b9902cdf07fc9cea3959dae84ff0cd20456e",
+    "offsets.xz": "d52c666ab95766026777673dc124ca1d1eb7caa65cee989d31469405051215da"
+  },
+  "ranges": {
+    "ranges.json": "bf20ff0728df04d81ff497a9624a64ad6901f08b1af2cf3754711e7ccdf9477a",
+    "ranges.xz": "f82d6df84ff7be3c01dc269bbcad4849f02324f7e91b0db3b69b5e7f41716fbc"
+  },
+  "regroup": {
+    "regroup.json": "d80aaf577824e4655f6486370aca105923367e2fa77066a24a248bbe7a42f48d",
+    "regroup.xz": "edc334bbb2fad32a5a996d40d6b1ef4ca0fd8f53d1ab09203e6252bcde4c3cea"
+  },
+  "repeat": {
+    "repeat.json": "aef780be86f13c9de10cd56686208199723b134d567883d7746da98f8245e431",
+    "repeat.xz": "3c2897e6b0f4eed201b05eeffe44e205f4663aca521c9ff6f1762bac9349d1a3"
+  },
+  "sha256": {
+    "fields.json": "b3aba26df8010143ae47e924c11c256c202834589d814dadc5c2a58792902ec9",
+    "records.json": "711b284f2372d6c200dc95294636899ff300b850e5d92e25075e02796e6eb43c",
+    "samples.xz": "51f9fc4daf5d50414c99c6bb4fa4e99f55e9f92f7e1b92114b3c5cb73eda254f",
+    "windows.json": "33e090ce2a784a78ef8f6f5586b01ccf8f0e008a03a9e3f86ac778bd54a1a0d1"
+  },
+  "sweep": {
+    "sweep.json": "bfecb33a43f3653bd596da10213473494b93f025a8510d184f5f400237b50451",
+    "sweep.xz": "81815948b77cef5fd8ce587a5689d1ae8910e2fe1bd83f75b8c22b21a489646e"
+  },
+  "switches": {
+    "switches.json": "d4bb40aa3be3fab373749049a4c39eba378a51e9bd58d71a3b500c8300815342",
+    "switches.xz": "388c1fdfd43a673868cab9d466e252969249f455f36498f1a08a4e4b60f8dfbe"
+  }
+}

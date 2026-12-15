@@ -447,22 +447,29 @@ record base, all modulo 2^32. Divide by 16 to select one of 64 bits.
 Equal results leave the mask unchanged. The bits only choose the scan.
 
 After 32 outputs the loop needs at least 12 unequal records and
-at least 257 remaining. Before each inline comparison the loop
-checks whether the position eight strides ahead exceeds the last
-permitted start. Within the limit it hints the first byte in both
-slices with PREFETCHT0. This hint supplies no data to the result.
-The loop still loads each input after the previous store.
+at least 257 remaining. The compact loop hints the first byte of
+each input 16 strides ahead. The other inline scans look eight
+strides ahead. Each hint uses PREFETCHT0 and stays within the last
+permitted start. No result depends on a hint. An iteration reads
+both inputs after the preceding output store, even for aliases.
 
-If all sampled differences were in the first 32 bytes, set R8D
-to zero. Load bytes 0 through 15 and 16 through 23 separately
-using SSE2. MOVQ clears the upper eight lanes on both sides.
-Compare both vectors and place the second equality mask above
-the first. Its eight high bits are set. Incrementing the combined
-mask in ECX wraps exactly when all 24 input bytes match. Otherwise
-BSF selects a differing byte below offset 24. On a match, retry
-the entire record with the ordered helper. Keep using it for the
-remaining records. The counter resets every 32 answers. This path
-skips all AVX instructions, including VZEROUPPER.
+If all sampled differences were in the first 32 bytes, enter the
+[compact loop](../../evaluation/micro/selected_word.md). R11 holds
+16 times the stride. R10 holds the last start minus R11. The entry
+guard leaves room for 256 strides, so the subtraction is safe.
+Hint only when RBX is at most R10. RDI and RSI point at the current
+records and advance by R13 only after a decisive comparison.
+
+SSE2 compares bytes 0 through 15. PMOVMSKB zeroes the upper half of
+ECX, so incrementing ECX yields 1 through 65536. BSF gives the first
+differing position or 16 for equal vectors. Clear the bottom three
+bits and load one word at offset 0, 8 or 16 on each side. BSWAP puts
+the earliest byte in the most significant position. All preceding
+words agree. Compare RAX and R9 unsigned. An equal word means all
+24 bytes agree. Leave both counters unchanged, reload both pointers
+and the original width and use the ordinary helper for this and all
+later records. Otherwise add the caller's bias to the sign, store
+one byte and advance both counters. This loop needs no AVX instructions.
 
 If all differences were in the first 64
 bytes and occupied all four bins, compare just those 64 bytes.

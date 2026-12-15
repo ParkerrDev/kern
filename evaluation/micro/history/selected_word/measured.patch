@@ -1,0 +1,86 @@
+diff --git src/task_repeat.s src/task_repeat.s
+index a3e0cad..8e42c64 100644
+--- src/task_repeat.s
++++ src/task_repeat.s
+@@ -564 +564 @@ t_order_loop:
+-    .irp path,ord,block,medium,reverse
++    .irp path,ord,block,medium,reverse,packed
+@@ -599 +599 @@ t_order_loop:
+-.macro order_inputs path
++.macro order_inputs path,reload=1
+@@ -604 +604 @@ t_order_loop:
+-    .ifnc \path,block
++    .if \reload
+@@ -675 +675 @@ t_order_loop:
+-    order_inputs block
++    order_inputs block,0
+@@ -770 +770 @@ t_order_loop:
+-    # This also bounds eight strides well inside the position type.
++    # This bounds both lookaheads well inside the position type.
+@@ -778 +778 @@ t_order_loop:
+-    # R8D = 0 selects the SSE2 path. Both low bins fit in 32 bytes.
++    # Both low bins fit in 32 bytes. SSE2 is sufficient here.
+@@ -780 +779,0 @@ t_order_loop:
+-    xor r8d,r8d
+@@ -782 +781 @@ t_order_loop:
+-    jbe .Lreverse_ready
++    jbe .Lcompact
+@@ -845 +843,0 @@ t_order_loop:
+-    jz .Lcompact
+@@ -910,2 +907,0 @@ t_order_loop:
+-    test r8d,r8d
+-    jz .Lreverse_ready
+@@ -919,3 +915,16 @@ t_order_loop:
+-    # MOVQ zeroes both high halves. Their eight equal lanes make
+-    # the combined mask wrap exactly when all 24 real bytes match.
+-    # Otherwise the first clear bit is inside the real prefix.
++    # At entry at least 256 strides fit in the remaining span.
++    # Keep the last legal start for a hint in R10. The helper
++    # reloads both bases and the width if this comparison ties.
++    imul r11,r13,16
++    mov r10,r14
++    sub r10,r11
++    order_inputs packed,0
++.Lpacked_again:
++    cmp rbx,r10
++    ja .Lpacked_begin
++    prefetcht0 [rdi+r11]
++    prefetcht0 [rsi+r11]
++.Lpacked_begin:
++    # The equality mask has 16 bits. Adding one in ECX selects
++    # the first unequal byte or lane 16 when every byte matches.
++    # Round down to its eight-byte group. Earlier groups match.
+@@ -924,2 +932,0 @@ t_order_loop:
+-    movq xmm2,[rdi+16]
+-    movq xmm3,[rsi+16]
+@@ -927 +933,0 @@ t_order_loop:
+-    pcmpeqb xmm2,xmm3
+@@ -929,3 +934,0 @@ t_order_loop:
+-    pmovmskb eax,xmm2
+-    shl eax,16
+-    or ecx,eax
+@@ -933 +935,0 @@ t_order_loop:
+-    jz .Lord_each
+@@ -935,3 +937,16 @@ t_order_loop:
+-    movzx eax,byte ptr [rdi+rcx]
+-    cmp al,[rsi+rcx]
+-    jmp .Lorder_sign
++    and ecx,-8
++    # Read the chosen word in byte order. Equality is possible
++    # only for the final group, with all 24 prefix bytes equal.
++    mov rax,[rdi+rcx]
++    mov r9,[rsi+rcx]
++    bswap rax
++    bswap r9
++    cmp rax,r9
++    je .Lord_each
++    seta al
++    sbb al,0
++    add rdi,r13
++    add rsi,r13
++    order_output_byte packed
++    jbe .Lpacked_again
++    jmp .Lblock_done
+@@ -986,2 +1000,0 @@ t_order_loop:
+-    test r8d,r8d
+-    jz .Lblock_done

@@ -49,7 +49,8 @@ class Pairs(unittest.TestCase):
     def test_identical_field_controls(self):
         for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE,
                      pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD,
-                     pair_replay.LOCALITY,pair_replay.SHORT_MASKS,pair_replay.SUFFIX_RETRY):
+                     pair_replay.LOCALITY,pair_replay.SHORT_MASKS,pair_replay.SUFFIX_RETRY,
+                     pair_replay.SELECTED_WORD):
             fields = json.loads((root/"fields.json").read_bytes())
             programs = fields["inputs"]["programs"]
             for mode in ("prepared","process"):
@@ -142,14 +143,31 @@ class Pairs(unittest.TestCase):
         self.check_profile(pair_replay.SHORT_MASKS,pair_replay.LOCALITY)
 
     def test_suffix_retry(self):
-        self.check_profile(pair_replay.SUFFIX_RETRY,pair_replay.SHORT_MASKS)
+        self.check_successor(pair_replay.SUFFIX_RETRY,pair_replay.SHORT_MASKS)
+
+    def test_selected_word(self):
+        root = pair_replay.SELECTED_WORD
+        self.check_successor(root,pair_replay.SUFFIX_RETRY)
+        for name,rerun in (("switches","repeat"),("groups","regroup")):
+            first = json.loads((root/(name+".json")).read_bytes())
+            repeated = json.loads((root/(rerun+".json")).read_bytes())
+            self.assertEqual(first["inputs"],repeated["inputs"])
+            self.assertTrue(any(r["changes"] for r in first["observations"]))
+            for a,b in zip(first["observations"],repeated["observations"],strict=True):
+                self.assertEqual(a["seed"],b["seed"])
+                self.assertNotEqual(a["samples"],b["samples"])
+        expected = (root.parent.parent/"line_sweep.md").read_text()
+        sweep = json.loads((root/"sweep.json").read_bytes())
+        for data in sweep["inputs"]["programs"].values():
+            self.assertIn(data["image"],expected)
+
+    def check_successor(self,current,previous):
+        self.check_profile(current,previous)
         # Require the same measurement code and a single new build
         # for every use of the prepared record comparison.
-        current = pair_replay.SUFFIX_RETRY
-        previous = pair_replay.SHORT_MASKS
         builds = set()
         candidates = set()
-        for name in (*argument_replay.STUDIES,*pair_replay.extra_studies(current)):
+        for name in (*argument_replay.STUDIES,*pair_replay.extra_studies(previous)):
             old,new = (json.loads((root/(name+".json")).read_bytes())["inputs"]
                        for root in (previous,current))
             self.assertEqual(new["modules"],old["modules"])
@@ -161,6 +179,70 @@ class Pairs(unittest.TestCase):
                 candidates.add(candidate)
         self.assertEqual(len(builds),1)
         self.assertEqual(len(candidates),1)
+
+    def test_word_tables(self):
+        from evaluation.micro import word_summary
+
+        text = (word_summary.ROOT.parent.parent/"selected_word.md").read_text()
+        for table in (word_summary.comparison,word_summary.sweep,word_summary.exceptions):
+            self.assertIn(table(),text)
+
+    def test_word_summary_directions(self):
+        from evaluation.micro import word_summary
+
+        peers = dict(Prior="slower",GCC="faster",Clang="faster",Rust="faster")
+        self.assertEqual(word_summary.joint(peers),"faster")
+        self.assertEqual(word_summary.joint(dict(peers,Rust="open")),"open")
+        self.assertEqual(word_summary.joint(dict(peers,Clang="slower",Rust="open")),"slower")
+        row = dict(ratio=0.8,order=[0.7,0.9],low=0.6,high=0.95)
+        measurements = {"prepared/input/"+peer:[row,row] for peer in peers}
+        verdicts = dict.fromkeys(measurements,"faster")
+        report = dict(verdicts=verdicts,measurements=measurements)
+        self.assertEqual(word_summary.records(report)["input"]["GCC"],"faster")
+        measurements["prepared/input/GCC"][1] = dict(row,order=[0.8,1.01])
+        with self.assertRaisesRegex(ValueError,"verdict"):
+            word_summary.records(report)
+        del measurements["prepared/input/GCC"]
+        with self.assertRaisesRegex(ValueError,"missing peer"):
+            word_summary.records(report)
+
+    def test_word_reads(self):
+        from evaluation.micro import word_reads
+
+        logs = json.loads((pair_replay.SELECTED_WORD/"loads.json").read_bytes())
+        seen = set()
+        for v,reply in word_reads.inputs():
+            expected = {}
+            for name in word_reads.SITES:
+                row = word_reads.inspect(name,v,reply)
+                row["instructions"] = word_reads.instructions(name,row["records"])
+                expected[name] = row
+            self.assertEqual(logs[v.label],expected)
+            seen.add(v.label)
+        self.assertEqual(len(seen),88)
+        self.assertEqual(seen,set(logs))
+
+    def test_word_trace_rejections(self):
+        from evaluation.micro import word_reads
+
+        v,reply = offset_records.packet(211,"packed",29)
+        pos,step,last,first = next(word_reads.expected(v,reply))
+        base = 4096
+        addr = base+16+pos
+        row = dict(R15=base,RBX=pos,R12=32,R13=step,R14=last,RDI=addr,
+                   RSI=addr+(1<<20),RCX=first//8*8,R11=16*step,R10=last-16*step)
+        for key in row:
+            changed = {**row,key:row[key]+1}
+            with self.assertRaisesRegex(ValueError,"wrong"):
+                word_reads.inspect("Kern",v,reply,[changed])
+        log = ("0x287b:  \nOBJD-T: 488b040f\n\nRAX=00 "+
+               " ".join(f"{k}={x:x}" for k,x in row.items())+" RIP=287b\n")
+        pc,opcode = word_reads.SITES["Kern"]
+        self.assertEqual(list(word_reads.addresses(log,pc,opcode)),[dict(row,RIP=pc)])
+        for bad in (log.replace("040f","040e"),log.replace("RIP=287b","RIP=287c"),
+                    log.replace("R11=","R10="),log.replace("RAX=","")):
+            with self.assertRaises(ValueError):
+                list(word_reads.addresses(bad,pc,opcode))
 
     def test_suffix_counts(self):
         traces = json.loads((suffix_trace.HISTORY/"trace.json").read_bytes())
@@ -279,7 +361,8 @@ class Pairs(unittest.TestCase):
     def test_hosts(self):
         for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE,
                      pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD,
-                     pair_replay.LOCALITY,pair_replay.SHORT_MASKS,pair_replay.SUFFIX_RETRY):
+                     pair_replay.LOCALITY,pair_replay.SHORT_MASKS,pair_replay.SUFFIX_RETRY,
+                     pair_replay.SELECTED_WORD):
             self.check_hosts(root)
 
     def check_hosts(self,root):
@@ -306,7 +389,7 @@ class Pairs(unittest.TestCase):
             report = json.loads((folder/(name+".json")).read_bytes())
             meta = report["inputs"]
             cases = study.programs()
-            self.assertEqual(len(cases),dict(offsets=64,switches=64,ranges=48,groups=32,edges=32,records=16,fields=32,windows=48)[name])
+            self.assertEqual(len(cases),dict(sweep=64,repeat=64,regroup=32,offsets=64,switches=64,ranges=48,groups=32,edges=32,records=16,fields=32,windows=48)[name])
             self.assertEqual(meta["study"],digest(Path(study.__file__).read_bytes()))
             self.assertEqual(meta["cases"],{k:[digest(v.packet),digest(a)] for (_,k),(v,a) in cases.items()})
             self.assertEqual(tuple(o["seed"] for o in report["observations"]),study.SEEDS)
@@ -322,7 +405,8 @@ class Pairs(unittest.TestCase):
                 continue
             old = json.loads((previous/(name+".json")).read_bytes())["inputs"]
             if folder in (pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD,
-                          pair_replay.LOCALITY,pair_replay.SHORT_MASKS,pair_replay.SUFFIX_RETRY):
+                          pair_replay.LOCALITY,pair_replay.SHORT_MASKS,pair_replay.SUFFIX_RETRY,
+                          pair_replay.SELECTED_WORD):
                 self.assertEqual(meta["libc"],old["libc"])
                 for tool in ("gcc","clang","rustc","cargo"):
                     self.assertEqual(meta["tools"][tool],old["tools"][tool])

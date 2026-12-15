@@ -561,7 +561,7 @@ t_order_loop:
     mov r9d,[rsi+19]
     mov r10d,[order_output]
     mov r11b,[order_bias]
-    .irp path,ord,block,medium,reverse
+    .irp path,ord,block,medium,reverse,packed
         mov [rdi+.L\path\()_left-.Lord_begin-4],r8d
         mov [rdi+.L\path\()_right-.Lord_begin-4],r9d
         mov [rdi+.L\path\()_emit-.Lord_begin-4],r10d
@@ -596,12 +596,12 @@ t_order_loop:
 # All displacements and extents below are patched in the copy. Force
 # the long form for each buffer. Fail before any store, including for
 # an empty range. Unsigned comparisons also exclude negative offsets.
-.macro order_inputs path
+.macro order_inputs path,reload=1
     lea rdi,[r15+rbx+0x1000000]
 .L\path\()_left:
     lea rsi,[r15+rbx+0x1000000]
 .L\path\()_right:
-    .ifnc \path,block
+    .if \reload
     mov r10,[rbp-8]
 .L\path\()_reload:
     .endif
@@ -672,7 +672,7 @@ t_order_loop:
 # windows. An unequal prefix hands this record and all remaining ones
 # to the ordered helper. No output is written for this record twice.
 .Lblock_each:
-    order_inputs block
+    order_inputs block,0
     movups xmm0,[rdi]
     movups xmm1,[rsi]
     movups xmm2,[rdi+r10-17]
@@ -767,7 +767,7 @@ t_order_loop:
     cmp cl,20
     ja .Lord_each
     # Require 257 remaining records before choosing an inline scan.
-    # This also bounds eight strides well inside the position type.
+    # This bounds both lookaheads well inside the position type.
     mov rdx,r14
     sub rdx,rbx
     shr rdx,8
@@ -775,11 +775,10 @@ t_order_loop:
     jb .Lord_each
     movq rcx,xmm9
     movd edi,xmm10
-    # R8D = 0 selects the SSE2 path. Both low bins fit in 32 bytes.
+    # Both low bins fit in 32 bytes. SSE2 is sufficient here.
     # Try just 24 and leave a matching prefix to the ordered helper.
-    xor r8d,r8d
     cmp rcx,3
-    jbe .Lreverse_ready
+    jbe .Lcompact
     # A positive R8D reloads the full scan. Use -1 for the AVX2
     # prefix (-2 remembers a wide equality). EDX counts how many
     # occupied bins to discard.
@@ -842,7 +841,6 @@ t_order_loop:
     mov r11d,r8d
     test r8d,r8d
     js .Lreverse_head
-    jz .Lcompact
     mov ecx,edx
     mov al,[rdi]
     cmp al,[rsi]
@@ -907,8 +905,6 @@ t_order_loop:
     ja .Lreverse_done
     dec edx
     jnz .Lreverse_each
-    test r8d,r8d
-    jz .Lreverse_ready
     # At expiry a head mismatch selects the prefix scan. Equality
     # leaves the final byte as the candidate and selects the helper.
     cmp r11d,64
@@ -916,25 +912,44 @@ t_order_loop:
     mov r8d,-1
     jmp .Lreverse_ready
 .Lcompact:
-    # MOVQ zeroes both high halves. Their eight equal lanes make
-    # the combined mask wrap exactly when all 24 real bytes match.
-    # Otherwise the first clear bit is inside the real prefix.
+    # At entry at least 256 strides fit in the remaining span.
+    # Keep the last legal start for a hint in R10. The helper
+    # reloads both bases and the width if this comparison ties.
+    imul r11,r13,16
+    mov r10,r14
+    sub r10,r11
+    order_inputs packed,0
+.Lpacked_again:
+    cmp rbx,r10
+    ja .Lpacked_begin
+    prefetcht0 [rdi+r11]
+    prefetcht0 [rsi+r11]
+.Lpacked_begin:
+    # The equality mask has 16 bits. Adding one in ECX selects
+    # the first unequal byte or lane 16 when every byte matches.
+    # Round down to its eight-byte group. Earlier groups match.
     movups xmm0,[rdi]
     movups xmm1,[rsi]
-    movq xmm2,[rdi+16]
-    movq xmm3,[rsi+16]
     pcmpeqb xmm0,xmm1
-    pcmpeqb xmm2,xmm3
     pmovmskb ecx,xmm0
-    pmovmskb eax,xmm2
-    shl eax,16
-    or ecx,eax
     inc ecx
-    jz .Lord_each
     bsf ecx,ecx
-    movzx eax,byte ptr [rdi+rcx]
-    cmp al,[rsi+rcx]
-    jmp .Lorder_sign
+    and ecx,-8
+    # Read the chosen word in byte order. Equality is possible
+    # only for the final group, with all 24 prefix bytes equal.
+    mov rax,[rdi+rcx]
+    mov r9,[rsi+rcx]
+    bswap rax
+    bswap r9
+    cmp rax,r9
+    je .Lord_each
+    seta al
+    sbb al,0
+    add rdi,r13
+    add rsi,r13
+    order_output_byte packed
+    jbe .Lpacked_again
+    jmp .Lblock_done
 .Lwide_answer:
     # AL is -1, 0 or 1. Carry marks equality, so -2 remembers
     # that all bytes matched and -1 means a late difference.
@@ -983,8 +998,6 @@ t_order_loop:
     pop rbx
     jmp .Lord_each
 .Lreverse_done:
-    test r8d,r8d
-    jz .Lblock_done
     vzeroupper
 .Lblock_done:
     mov [rbp-8],rbx

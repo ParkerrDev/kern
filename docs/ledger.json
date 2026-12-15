@@ -11906,6 +11906,33 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "wordDecision",
+          "wordDecisionTables",
+          "wordDecisionLoads",
+          "wordDecisionCounts",
+          "wordDecisionSource",
+          "wordDecisionHosts",
+          "wordDecisionManifest",
+          "wordDecisionSamples",
+          "wordDecisionWindows",
+          "wordDecisionRecords",
+          "wordDecisionFields",
+          "wordDecisionEdges",
+          "wordDecisionEdgesSamples",
+          "wordDecisionGroups",
+          "wordDecisionGroupsSamples",
+          "wordDecisionRanges",
+          "wordDecisionRangesSamples",
+          "wordDecisionSwitches",
+          "wordDecisionSwitchesSamples",
+          "wordDecisionOffsets",
+          "wordDecisionOffsetsSamples",
+          "wordDecisionRepeat",
+          "wordDecisionRepeatSamples",
+          "wordDecisionRegroup",
+          "wordDecisionRegroupSamples",
+          "wordDecisionSweep",
+          "wordDecisionSweepSamples",
           "suffixRetryCalls",
           "suffixRetryPatch",
           "suffixRetryWindows",
@@ -12305,6 +12332,33 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "wordDecision",
+          "wordDecisionTables",
+          "wordDecisionLoads",
+          "wordDecisionCounts",
+          "wordDecisionSource",
+          "wordDecisionHosts",
+          "wordDecisionManifest",
+          "wordDecisionSamples",
+          "wordDecisionWindows",
+          "wordDecisionRecords",
+          "wordDecisionFields",
+          "wordDecisionEdges",
+          "wordDecisionEdgesSamples",
+          "wordDecisionGroups",
+          "wordDecisionGroupsSamples",
+          "wordDecisionRanges",
+          "wordDecisionRangesSamples",
+          "wordDecisionSwitches",
+          "wordDecisionSwitchesSamples",
+          "wordDecisionOffsets",
+          "wordDecisionOffsetsSamples",
+          "wordDecisionRepeat",
+          "wordDecisionRepeatSamples",
+          "wordDecisionRegroup",
+          "wordDecisionRegroupSamples",
+          "wordDecisionSweep",
+          "wordDecisionSweepSamples",
           "suffixRetryCalls",
           "suffixRetryPatch",
           "suffixRetryWindows",
@@ -12704,6 +12758,33 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "wordDecision",
+          "wordDecisionTables",
+          "wordDecisionLoads",
+          "wordDecisionCounts",
+          "wordDecisionSource",
+          "wordDecisionHosts",
+          "wordDecisionManifest",
+          "wordDecisionSamples",
+          "wordDecisionWindows",
+          "wordDecisionRecords",
+          "wordDecisionFields",
+          "wordDecisionEdges",
+          "wordDecisionEdgesSamples",
+          "wordDecisionGroups",
+          "wordDecisionGroupsSamples",
+          "wordDecisionRanges",
+          "wordDecisionRangesSamples",
+          "wordDecisionSwitches",
+          "wordDecisionSwitchesSamples",
+          "wordDecisionOffsets",
+          "wordDecisionOffsetsSamples",
+          "wordDecisionRepeat",
+          "wordDecisionRepeatSamples",
+          "wordDecisionRegroup",
+          "wordDecisionRegroupSamples",
+          "wordDecisionSweep",
+          "wordDecisionSweepSamples",
           "suffixRetryCalls",
           "suffixRetryPatch",
           "suffixRetryWindows",
@@ -31007,7 +31088,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "ff27636e2e8bb2c9634bf5a70c337c0cca71f7e4d82ae418d1c81db1d07f9e17"
+      "sha256": "b4b9fb9563bf4565a1e4a7c090e20a8e555aac77a79d606d5e296e4e7c1a7a63"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -31702,7 +31783,7 @@
     "lexModel": {
       "label": "First mismatch, masks, word order and overlap",
       "path": "proofs/ByteOrder.lean",
-      "sha256": "18cb5f2c47f508f4c3e8cba6edeebf4446914a858dcc99fe990e7563ca37f0cd"
+      "sha256": "3764b5e43ae372a4c9dad73244c45a73aa795f98d17100cee05c59b62afaef33"
     },
     "lexRunner": {
       "label": "Repeated byte comparison runner",
@@ -32203,6 +32284,141 @@
       "label": "Earlier parallel workspace builds",
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
+    },
+    "wordDecision": {
+      "label": "Selecting one word after a 16-byte comparison",
+      "path": "evaluation/micro/selected_word.md",
+      "sha256": "a3de7bd32d7c8dd86b0ddbbfd477bf88d9b50cb84f622e9a2ec4c739ac355a52"
+    },
+    "wordDecisionTables": {
+      "label": "Recompute comparison counts, changes and losses",
+      "path": "evaluation/micro/word_summary.py",
+      "sha256": "007f54e918f6c654ac17ef77b810983ba9f444a26c5a9fb79876d3927be09b83"
+    },
+    "wordDecisionLoads": {
+      "label": "Replay selected words and count instructions",
+      "path": "evaluation/micro/word_reads.py",
+      "sha256": "d9ac228e07beed2b64f7630df7502087e3ea5cd84b197844eba9a94e08896093"
+    },
+    "wordDecisionCounts": {
+      "label": "Two Slop builds, word addresses and instruction counts on 88 inputs",
+      "path": "evaluation/micro/history/selected_word/loads.json",
+      "sha256": "06b7a95dca86a6b7598588c60ef96d97513ca52d31c7d9597e49b9abb1abb8ca"
+    },
+    "wordDecisionSource": {
+      "label": "Measured compact loop changes",
+      "path": "evaluation/micro/history/selected_word/measured.patch",
+      "sha256": "8f029fc4e08d8e127b33db3abac50c6b987c9ee8d34e75a4a9bf6be9df9b39e6"
+    },
+    "wordDecisionHosts": {
+      "label": "Selected word comparisons, system load and coverage",
+      "path": "evaluation/micro/history/selected_word/hosts.json",
+      "sha256": "34e0b3642e2796aa60828a5979e059bf8c0339c86633515c741c69448c435d62"
+    },
+    "wordDecisionManifest": {
+      "label": "Selected word comparisons, timing hashes and program sizes",
+      "path": "evaluation/micro/history/selected_word/receipts.json",
+      "sha256": "be13e8b635cc78263f1d0540e09a66098d047bbf325026e310932e8d3ecc4e24"
+    },
+    "wordDecisionSamples": {
+      "label": "Selected word timings, windows, batches and fields",
+      "path": "evaluation/micro/history/selected_word/samples.xz",
+      "sha256": "51f9fc4daf5d50414c99c6bb4fa4e99f55e9f92f7e1b92114b3c5cb73eda254f"
+    },
+    "wordDecisionWindows": {
+      "label": "Selected word comparisons, 48 moving windows",
+      "path": "evaluation/micro/history/selected_word/windows.json",
+      "sha256": "33e090ce2a784a78ef8f6f5586b01ccf8f0e008a03a9e3f86ac778bd54a1a0d1"
+    },
+    "wordDecisionRecords": {
+      "label": "Selected word comparisons, 16 batches",
+      "path": "evaluation/micro/history/selected_word/records.json",
+      "sha256": "711b284f2372d6c200dc95294636899ff300b850e5d92e25075e02796e6eb43c"
+    },
+    "wordDecisionFields": {
+      "label": "Selected word comparisons, 32 field controls",
+      "path": "evaluation/micro/history/selected_word/fields.json",
+      "sha256": "b3aba26df8010143ae47e924c11c256c202834589d814dadc5c2a58792902ec9"
+    },
+    "wordDecisionEdges": {
+      "label": "Selected word comparisons, 32 uneven lengths",
+      "path": "evaluation/micro/history/selected_word/edges.json",
+      "sha256": "a67daee228000bbf82b68bd96d36384452b71c208c858a730ac1a39ba29fb8da"
+    },
+    "wordDecisionEdgesSamples": {
+      "label": "Selected word timings, 32 uneven lengths",
+      "path": "evaluation/micro/history/selected_word/edges.xz",
+      "sha256": "6788ac3e39132cfbdab4baa521438f8b6ca90b3cc507c2eae8046117b70db1e2"
+    },
+    "wordDecisionGroups": {
+      "label": "Selected word comparisons, 32 earlier distributions",
+      "path": "evaluation/micro/history/selected_word/groups.json",
+      "sha256": "f6048cc5d0d2710f41a19037afad9984ac91bc0a3361693531058c85c2e5a98c"
+    },
+    "wordDecisionGroupsSamples": {
+      "label": "Selected word timings, 32 earlier distributions",
+      "path": "evaluation/micro/history/selected_word/groups.xz",
+      "sha256": "bc8a7e3643853870cf718d32182fce643576b5140dd74169681058c65e195ef5"
+    },
+    "wordDecisionRanges": {
+      "label": "Selected word comparisons, 48 wider records",
+      "path": "evaluation/micro/history/selected_word/ranges.json",
+      "sha256": "bf20ff0728df04d81ff497a9624a64ad6901f08b1af2cf3754711e7ccdf9477a"
+    },
+    "wordDecisionRangesSamples": {
+      "label": "Selected word timings, 48 wider records",
+      "path": "evaluation/micro/history/selected_word/ranges.xz",
+      "sha256": "f82d6df84ff7be3c01dc269bbcad4849f02324f7e91b0db3b69b5e7f41716fbc"
+    },
+    "wordDecisionSwitches": {
+      "label": "Selected word comparisons, 64 changes in position",
+      "path": "evaluation/micro/history/selected_word/switches.json",
+      "sha256": "d4bb40aa3be3fab373749049a4c39eba378a51e9bd58d71a3b500c8300815342"
+    },
+    "wordDecisionSwitchesSamples": {
+      "label": "Selected word timings, 64 changes in position",
+      "path": "evaluation/micro/history/selected_word/switches.xz",
+      "sha256": "388c1fdfd43a673868cab9d466e252969249f455f36498f1a08a4e4b60f8dfbe"
+    },
+    "wordDecisionOffsets": {
+      "label": "Selected word comparisons, 64 matched offsets",
+      "path": "evaluation/micro/history/selected_word/offsets.json",
+      "sha256": "95239ab46e13c026612f3db54351b9902cdf07fc9cea3959dae84ff0cd20456e"
+    },
+    "wordDecisionOffsetsSamples": {
+      "label": "Selected word timings, 64 matched offsets",
+      "path": "evaluation/micro/history/selected_word/offsets.xz",
+      "sha256": "d52c666ab95766026777673dc124ca1d1eb7caa65cee989d31469405051215da"
+    },
+    "wordDecisionRepeat": {
+      "label": "Selected word comparisons, 64 repeated cases after the profile change",
+      "path": "evaluation/micro/history/selected_word/repeat.json",
+      "sha256": "aef780be86f13c9de10cd56686208199723b134d567883d7746da98f8245e431"
+    },
+    "wordDecisionRepeatSamples": {
+      "label": "Selected word timings, 64 repeated cases after the profile change",
+      "path": "evaluation/micro/history/selected_word/repeat.xz",
+      "sha256": "3c2897e6b0f4eed201b05eeffe44e205f4663aca521c9ff6f1762bac9349d1a3"
+    },
+    "wordDecisionRegroup": {
+      "label": "Selected word comparisons, 32 repeated cases after profile changes",
+      "path": "evaluation/micro/history/selected_word/regroup.json",
+      "sha256": "d80aaf577824e4655f6486370aca105923367e2fa77066a24a248bbe7a42f48d"
+    },
+    "wordDecisionRegroupSamples": {
+      "label": "Selected word timings, 32 repeated cases after profile changes",
+      "path": "evaluation/micro/history/selected_word/regroup.xz",
+      "sha256": "edc334bbb2fad32a5a996d40d6b1ef4ca0fd8f53d1ab09203e6252bcde4c3cea"
+    },
+    "wordDecisionSweep": {
+      "label": "Selected word comparisons, all 64 offsets at width 557",
+      "path": "evaluation/micro/history/selected_word/sweep.json",
+      "sha256": "bfecb33a43f3653bd596da10213473494b93f025a8510d184f5f400237b50451"
+    },
+    "wordDecisionSweepSamples": {
+      "label": "Selected word timings, all 64 offsets at width 557",
+      "path": "evaluation/micro/history/selected_word/sweep.xz",
+      "sha256": "81815948b77cef5fd8ce587a5689d1ae8910e2fe1bd83f75b8c22b21a489646e"
     },
     "suffixRetryCalls": {
       "label": "Resuming byte comparisons after an equal prefix",
@@ -32962,12 +33178,12 @@
     "bytePairReplay": {
       "label": "Replay byte comparison studies",
       "path": "evaluation/micro/pair_replay.py",
-      "sha256": "618f8685b3e7a6744820bd63bb15993da93e53108eab7bdea7b45bd003f152ff"
+      "sha256": "fd5d378c4fc00eec0006c114c2a2e98974d37be144a7e491c30b9bf8bc5012b9"
     },
     "bytePairTests": {
       "label": "Independent byte loop and study continuity checks",
       "path": "evaluation/micro/test_pairs.py",
-      "sha256": "2c0775524b67e0b5046416c37f00a558022a31b5c8d3c31f3dc621e8be8f3bf0"
+      "sha256": "3390f4702472e7fa958c352c6d1baecdef1f404f6d63bf45c6a8faaf42ce3a43"
     },
     "bytePairFullPatch": {
       "label": "All windows, measured source changes",
@@ -33747,7 +33963,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "09dfac17013000faaf648a96c6cc7fdd27707f3619659541d4533d3b0dd71311"
+      "sha256": "9c396f6e212b29175005d63a035a6ada032c4d5f5e8d8159bbc191d2bdb48379"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -35162,7 +35378,7 @@
     "profileTests": {
       "label": "Profile differential checks",
       "path": "tests/optimized.py",
-      "sha256": "5283284bf8405bb37199197d7f3fca784a2daea50123f5ca5984cbbab62d55b4"
+      "sha256": "7f5b8ff2b279b80ba952165bbf5169b54709d4ce6d0a0af34b246bd97def1e4d"
     },
     "profileBackend": {
       "label": "Optimized task backend",
@@ -35257,7 +35473,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "98eabf46606e4171e8957237c985594944750f8b98d208e5e64bd6b58961621c"
+      "sha256": "273f5628f60932f9021f1e2ad46df94ffa61f937ae6bdd7289dff4f863f0e035"
     },
     "power": {
       "label": "Division by constant powers of two",
