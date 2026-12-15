@@ -111,6 +111,181 @@ theorem remainderRange {x d : Int} (a : Interval x) (pos : 0 < d) :
     rw [Int.neg_tmod] at h
     omega
 
+private theorem quotientAntitone {x u v : Int} (hx : 0 ≤ x) (hu : 0 < u) (uv : u ≤ v) :
+    x.tdiv v ≤ x.tdiv u := by
+  have hv : 0 < v := by omega
+  have h : (x.tdiv v).natAbs ≤ (x.tdiv u).natAbs := by
+    rw [Int.natAbs_tdiv, Int.natAbs_tdiv]
+    exact Nat.div_le_div_left (by omega) (by omega)
+  have := Int.tdiv_nonneg hx (Int.le_of_lt hu)
+  have := Int.tdiv_nonneg hx (Int.le_of_lt hv)
+  omega
+
+private theorem quotientMonotone {x u v : Int} (hx : x < 0) (hu : 0 < u) (uv : u ≤ v) :
+    x.tdiv u ≤ x.tdiv v := by
+  have h := quotientAntitone (x := -x) (by omega) hu uv
+  rw [Int.neg_tdiv, Int.neg_tdiv] at h
+  omega
+
+/- The two IDIV operands selected for a positive divisor interval. -/
+theorem positiveQuotients {x d : Int} (a : Interval x) (b : Interval d) (hb : 0 < b.lo) :
+    a.lo.tdiv (if a.lo < 0 then b.lo else b.hi) ≤ x.tdiv d ∧
+    x.tdiv d ≤ a.hi.tdiv (if a.hi < 0 then b.hi else b.lo) := by
+  have hd := Int.lt_of_lt_of_le hb b.left
+  have h := quotientRange a hd
+  constructor
+  · apply Int.le_trans _ h.1
+    split
+    · exact quotientMonotone (by assumption) hb b.left
+    · exact quotientAntitone (by omega) hd b.right
+  · apply Int.le_trans h.2
+    split
+    · exact quotientMonotone (by assumption) hd b.right
+    · exact quotientAntitone (by omega) hb b.left
+
+private theorem flipNeg (p : Prop) [Decidable p] (u v : Int) :
+      (if p then -u else -v) = -(if p then u else v) := by split <;> rfl
+
+/- Negate in the mathematical model only. On the machine swap the
+   endpoints and divide by the original negative words. -/
+theorem negativeQuotients {x d : Int} (a : Interval x) (b : Interval d) (hb : b.hi < 0) :
+    a.hi.tdiv (if a.hi < 0 then b.lo else b.hi) ≤ x.tdiv d ∧
+    x.tdiv d ≤ a.lo.tdiv (if a.lo < 0 then b.hi else b.lo) := by
+  let c : Interval (-d) := ⟨-b.hi, -b.lo, Int.neg_le_neg b.right, Int.neg_le_neg b.left⟩
+  have h := positiveQuotients a c (by dsimp [c]; omega)
+  dsimp [c] at h
+  simp only [flipNeg, Int.tdiv_neg] at h
+  omega
+
+theorem negativeQuotientFits {x d : Int} (hx : fits x) (neg : d < 0)
+    (guard : d ≠ -1 ∨ x ≠ -9223372036854775808) : fits (x.tdiv d) := by
+  have hd : 0 < -d := by omega
+  have fit := quotientFits hx hd
+  rw [Int.tdiv_neg] at fit
+  unfold fits at *
+  by_cases hn : x < 0
+  · by_cases h : d = -1
+    · subst d
+      simp only [Int.tdiv_neg, Int.tdiv_one]
+      omega
+    · have h₁ := quotientMonotone hn (u := 2) (v := -d) (by decide) (by omega)
+      rw [Int.tdiv_neg] at h₁
+      have h₂ := Int.tdiv_le_tdiv (c := 2) (by decide) hx.1
+      have h₃ : Int.tdiv (-9223372036854775808) 2 = -4611686018427387904 := by decide
+      omega
+  · have := Int.tdiv_nonpos_of_nonneg_of_nonpos (by omega : 0 ≤ x) (Int.le_of_lt neg)
+    omega
+
+theorem divisorRemainders {x d m : Int} (a : Interval x)
+    (pos : 0 < d) (upper : d ≤ m) :
+    min 0 (max (1-m) a.lo) ≤ x.tmod d ∧ x.tmod d ≤ max 0 (min (m-1) a.hi) := by
+  have := remainderRange a pos
+  omega
+
+theorem negativeRemainders {x d m : Int} (a : Interval x)
+    (neg : d < 0) (lower : m ≤ d) :
+    min 0 (max (1+m) a.lo) ≤ x.tmod d ∧ x.tmod d ≤ max 0 (min (-m-1) a.hi) := by
+  have h := divisorRemainders a (d := -d) (by omega) (Int.neg_le_neg lower)
+  rw [Int.tmod_neg] at h
+  omega
+
+private theorem quotientNonpos {x d : Int} (hx : x < 0) (hd : 0 < d) : x.tdiv d ≤ 0 := by
+  have h := Int.tdiv_le_tdiv hd (Int.le_of_lt hx)
+  simpa using h
+
+/- When every pair has the same quotient q, x - d*q is increasing
+   in x. Its extrema use opposite divisor endpoints according to q. -/
+theorem positiveSameQuotient {x d : Int} (a : Interval x) (b : Interval d) (hb : 0 < b.lo)
+    (same : a.lo.tdiv (if a.lo < 0 then b.lo else b.hi) =
+            a.hi.tdiv (if a.hi < 0 then b.hi else b.lo)) :
+    a.lo.tmod (if a.lo < 0 then b.lo else b.hi) ≤ x.tmod d ∧
+    x.tmod d ≤ a.hi.tmod (if a.hi < 0 then b.hi else b.lo) := by
+  have h := positiveQuotients a b hb
+  have upper := Int.lt_of_lt_of_le (Int.lt_of_lt_of_le hb b.left) b.right
+  have l := Int.le_antisymm h.1 (same.symm ▸ h.2)
+  have r := same.symm.trans l
+  constructor
+  · rw [Int.tmod_def, Int.tmod_def, ← l]
+    apply Int.sub_le_sub a.left
+    split
+    · exact Int.mul_le_mul_of_nonpos_right b.left (quotientNonpos (by assumption) hb)
+    · exact Int.mul_le_mul_of_nonneg_right b.right (Int.tdiv_nonneg (by omega) (Int.le_of_lt upper))
+  · rw [Int.tmod_def, Int.tmod_def, ← r]
+    apply Int.sub_le_sub a.right
+    split
+    · exact Int.mul_le_mul_of_nonpos_right b.right (quotientNonpos (by assumption) upper)
+    · exact Int.mul_le_mul_of_nonneg_right b.left (Int.tdiv_nonneg (by omega) (Int.le_of_lt hb))
+
+theorem negativeSameQuotient {x d : Int} (a : Interval x) (b : Interval d) (hb : b.hi < 0)
+    (same : a.lo.tdiv (if a.lo < 0 then b.hi else b.lo) =
+            a.hi.tdiv (if a.hi < 0 then b.lo else b.hi)) :
+    a.lo.tmod (if a.lo < 0 then b.hi else b.lo) ≤ x.tmod d ∧
+    x.tmod d ≤ a.hi.tmod (if a.hi < 0 then b.lo else b.hi) := by
+  let c : Interval (-d) := ⟨-b.hi, -b.lo, Int.neg_le_neg b.right, Int.neg_le_neg b.left⟩
+  have h := positiveSameQuotient a c (by dsimp [c]; omega)
+  dsimp [c] at h
+  simp only [flipNeg, Int.tdiv_neg, Int.tmod_neg, same] at h
+  exact h trivial
+
+/- For dividend magnitudes in [h-w,h] each candidate divisor needs
+   just one remainder. A wrap within that span restores the full bound. -/
+private def residueBound (h w d : Nat) : Nat :=
+  if h % d < w then d-1 else h % d
+
+private theorem residueSafe {x h w d : Nat} (lo : h ≤ x+w) (hi : x ≤ h) (pos : 0 < d) :
+    x % d ≤ residueBound h w d := by
+  unfold residueBound
+  have lt := Nat.mod_lt h pos
+  split
+  · have := Nat.mod_lt x pos
+    omega
+  · have := Nat.mod_add_div h d
+    have eq : x = h % d - (h-x) + d * (h / d) := by omega
+    have small : h % d - (h-x) < d := by omega
+    rw [eq, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt small]
+    omega
+
+private def scanResidues (h w : Nat) : Nat → Nat → Nat → Nat
+  | 0, _, best => best
+  | n+1, top, best =>
+    if top ≤ best then best
+    else scanResidues h w n (top-1) (max best (residueBound h w top))
+
+private theorem scanKeeps (h w n top best : Nat) :
+    best ≤ scanResidues h w n top best := by
+  induction n generalizing top best with
+  | zero => exact Nat.le_refl _
+  | succ n ih =>
+    rw [scanResidues]
+    split
+    · exact Nat.le_refl _
+    · exact Nat.le_trans (Nat.le_max_left _ _) (ih _ _)
+
+private theorem scanSafe {x h w d : Nat} (lo : h ≤ x+w) (hi : x ≤ h) (pos : 0 < d)
+    (n top best : Nat) (within : d ≤ top) (fuel : top < d+n) :
+    x % d ≤ scanResidues h w n top best := by
+  induction n generalizing top best with
+  | zero => omega
+  | succ n ih =>
+    rw [scanResidues]
+    split
+    · have := Nat.mod_lt x pos
+      omega
+    · by_cases eq : d = top
+      · subst top
+        exact Nat.le_trans (residueSafe lo hi pos)
+          (Nat.le_trans (Nat.le_max_right _ _) (scanKeeps ..))
+      · exact ih _ _ (by omega) (by omega)
+
+/- Unsigned magnitudes include 2^63. Taking them never requires
+   representing the absolute value of the minimum word as a signed i64. -/
+theorem boundedRemainderScan {x d : Int} {near far high width : Nat}
+    (lo : high ≤ x.natAbs + width) (hi : x.natAbs ≤ high)
+    (pos : 0 < near) (left : near ≤ d.natAbs) (right : d.natAbs ≤ far) :
+    (x.tmod d).natAbs ≤ scanResidues high width (far-near+1) far 0 := by
+  rw [Int.natAbs_tmod]
+  exact scanSafe lo hi (by omega) _ _ _ right (by omega)
+
 inductive Op where | add | sub | mul
 def applyOp : Op → Int → Int → Int
   | .add => Int.add

@@ -168,6 +168,79 @@ class Kern(unittest.TestCase):
                 self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
                 self.assertIn(error, run("./kern", "check", self.src, expected=1).stderr)
 
+    def test_variable_divisor_ranges(self):
+        for low, high in ((2, 257), (-257, -2), (MIN, MIN+255), (MAX-255, MAX)):
+            for op in ("/", "%"):
+                self.compile(f"fn main(x,y)=x{op}clamp(y,{low},{high})", "--no-solver")
+                self.assertNotIn(b"(check-sat)", run("./kern", "smt", self.src).stdout)
+                for x in (MIN, -11, 0, 11, MAX):
+                    for d in (low, (low+high)//2, high):
+                        q = abs(x)//abs(d) * (-1 if (x < 0) != (d < 0) else 1)
+                        self.result(q if op == "/" else x-d*q, x, d)
+
+        # For a variable divisor a fixed quotient still leaves a range of
+        # remainders. The four sign combinations must use opposite corners.
+        for a, sign, limit in (("x+1000", "+", MAX-555), ("x-1255", "-", -MIN-555)):
+            for b in ("y+700", "y-955"):
+                text = f"fn f(x:u8,y:u8)=({a})%({b}){sign}"
+                self.src.write_text(text + str(limit))
+                run("./kern", "check", self.src, "--no-solver")
+                self.src.write_text(text + str(limit+1))
+                self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+                self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
+
+    def test_variable_quotient_limits(self):
+        # Check the exact safe offset and the next overflowing one.
+        for divisor, low, high in (("y+2", MIN//2, MAX//2), ("y-257", -(MAX//2), -(MIN//2))):
+            for limit, step in ((MIN-low, -1), (MAX-high, 1)):
+                expr = f"fn f(x,y:u8)=x/({divisor})"
+                self.src.write_text(f"{expr}{limit:+}")
+                run("./kern", "check", self.src, "--no-solver")
+                self.src.write_text(f"{expr}{limit+step:+}")
+                self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+                self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
+
+        # Addition checks both endpoints, so it cannot detect reversed
+        # bounds. Index validation must still reject negative quotients.
+        self.src.write_text("fn f(x:u8,y:u8)={let a=[1,2]; a[x/(y-257)]}")
+        self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+        self.assertIn(b"E20", run("./kern", "check", self.src, expected=1).stderr)
+
+    def test_bounded_remainder_scan(self):
+        # The full divisor bound allows 954. All byte pairs reach at
+        # most 952. Check the exact threshold and an overflowing edit.
+        for a in ("x+65535", "-65535-x"):
+            for b in ("y+700", "y-955"):
+                sign, limit = ("+", MAX-952) if a.startswith("x") else ("-", -MIN-952)
+                expr = f"fn f(x:u8,y:u8)=({a})%({b}){sign}"
+                self.src.write_text(expr+str(limit))
+                run("./kern", "check", self.src, "--no-solver")
+                self.src.write_text(expr+str(limit+1))
+                self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+
+        # The dividend magnitude reaches 2^63. The largest remainder
+        # occurs far from the first divisor visited by the descending scan.
+        expr = f"fn f(x:u8,y:u8)=(x+({MIN}))%(y+65535)-"
+        self.src.write_text(expr+str(-MIN-65539))
+        run("./kern", "check", self.src, "--no-solver")
+        self.src.write_text(expr+str(-MIN-65539+1))
+        self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+
+    def test_divisor_traps(self):
+        for op in ("/", "%"):
+            for divisor, error in (("y-255", b"E31"), ("y-128", b"E31"), ("y", b"E31"),
+                                   ("y-256", b"E30"), ("-1", b"E30")):
+                args = "x" if divisor == "-1" else "x,y:u8"
+                self.src.write_text(f"fn f({args})=x{op}({divisor})")
+                self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+                self.assertIn(error, run("./kern", "check", self.src, expected=1).stderr)
+            # -1 becomes safe once the minimum input is excluded.
+            self.src.write_text(f"fn f(x:i32,y:u8)=x{op}(y-256)")
+            run("./kern", "check", self.src, "--no-solver")
+            self.compile(f"fn main(x)=if x=={MIN} {{0}} else {{x{op}(-1)}}")
+            self.result(0, MIN)
+            self.result(-MAX if op == "/" else 0, MAX)
+
     def test_quotient_and_remainder(self):
         for op in ["/", "%"]:
             self.compile(f"fn main(x) = x {op} -7")

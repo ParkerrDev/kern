@@ -410,42 +410,119 @@ arithmetic:
     mov qword ptr [rbx+KNOWN],1
     jmp .Lar_done
 .Ldiv:
-    # A constant positive divisor excludes both division traps. On
-    # signed intervals, propagate truncating bounds for positive d.
-    # Preserve the full mathematical checks for proof-only expressions.
+    # Proof-only expressions use mathematical integers. Never apply
+    # machine-word bounds to them.
     cmp qword ptr [ghost],0
     jne .Ldiv_proof
     cmp qword ptr [r14+KNOWN],0
     je .Ldiv_proof
     mov rcx,[r14+LO]
+    mov r11,[r14+HI]
     test rcx,rcx
-    jle .Ldiv_proof
-    cmp rcx,[r14+HI]
-    jne .Ldiv_proof
+    jg .Ldiv_safe
+    test r11,r11
+    jns .Ldiv_proof
+    # The entire divisor range is negative. Both / and % require a
+    # representable quotient, even when only the remainder is used.
+    cmp r11,-1
+    jne .Ldiv_negative
+    cmp qword ptr [r12+KNOWN],0
+    je .Ldiv_proof
+    mov rax,[r12+LO]
+    neg rax
+    jo .Ldiv_proof
+.Ldiv_negative:
+    xchg rcx,r11
+.Ldiv_safe:
+    # RCX is closest to zero, R11 furthest. Keep their original signs
+    # so even the minimum i64 divisor is directly usable by IDIV.
     cmp qword ptr [r12+KNOWN],0
     je .Lar_done
-    # Truncation toward zero is monotone for a positive divisor.
+    # For positive divisors the lowest dividend gives the minimum.
+    # A negative dividend needs the nearer divisor to minimize it.
     mov rax,[r12+LO]
+    mov rsi,r11
+    test rax,rax
+    cmovs rsi,rcx
     cqo
-    idiv rcx
+    idiv rsi
     mov r8,rax
     mov r10,rdx
     mov rax,[r12+HI]
+    mov rsi,rcx
+    test rax,rax
+    cmovs rsi,r11
     cqo
-    idiv rcx
+    idiv rsi
     mov r9,rax
     cmp ebp,37
-    jne .Lrange
-    # Equal endpoint quotients make x - d*q increasing throughout.
+    je .Lcheck_remainders
+    test rcx,rcx
+    jns .Lrange
+    # Negative divisors reverse the two quotient bounds.
+    xchg r8,r9
+    jmp .Lrange
+.Lcheck_remainders:
+    # If the quotient is constant, these same two corners bound
+    # x - d*q even when the divisor varies.
     cmp r8,r9
-    jne 1f
+    jne .Lremainder_bounds
     mov r8,r10
     mov r9,rdx
     jmp .Lrange
-1:  # The remainder lies between zero and the dividend, and strictly
-    # between -d and d. Intersect the two bounds without negating LO.
+.Lremainder_bounds:
+    # The remainder lies between zero and the dividend. Its magnitude
+    # is at most |furthest|-1. For negative d this is exactly ~d.
+    mov r9,r11
+    not r9
+    lea rax,[r11-1]
+    test r11,r11
+    cmovns r9,rax
+    # One-sided dividends and at most 256 possible divisors admit a
+    # tighter check. Skip it if the dividend already spans a full cycle.
+    cmp rcx,r11
+    je .Lclip_remainder
+    mov rsi,[r12+HI]
+    mov r10,rsi
+    sub r10,[r12+LO]
+    cmp r10,r9
+    jae .Lclip_remainder
+    cmp qword ptr [r12+LO],0
+    jge .Lresidue_span
+    test rsi,rsi
+    jg .Lclip_remainder
+    mov rsi,[r12+LO]
+    neg rsi
+.Lresidue_span:
+    # RSI and RCX are unsigned magnitudes, including 2^63.
+    test rcx,rcx
+    jns 1f
+    neg rcx
+1:  lea rdi,[r9+1]
+    mov rax,rdi
+    sub rax,rcx
+    cmp rax,255
+    ja .Lclip_remainder
+    xor r8d,r8d
+.Lresidue_scan:
+    # For d, the largest magnitude H gives the maximum residue unless
+    # H % d < width. Then the span reaches the preceding d-1.
+    mov rax,rsi
     xor edx,edx
-    lea r9,[rcx-1]
+    div rdi
+    dec rdi
+    cmp rdx,r10
+    cmovb rdx,rdi
+    cmp r8,rdx
+    cmovb r8,rdx
+    # No smaller divisor can improve a bound at least as large as it.
+    cmp rdi,r8
+    jbe 1f
+    cmp rdi,rcx
+    jae .Lresidue_scan
+1:  mov r9,r8
+.Lclip_remainder:
+    xor edx,edx
     mov r8,r9
     neg r8
     cmp r8,[r12+LO]

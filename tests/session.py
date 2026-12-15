@@ -239,6 +239,25 @@ class Session(unittest.TestCase):
         self.assertEqual(request(p, *args, detail=True),
                          dict(status=0, proof=status, queries=total, reused=reused))
 
+    def test_incremental_divisor_edits(self):
+        # A one-byte range edit introduces a trap. A rejected build must
+        # leave the preceding image intact, even after a solver-free check.
+        for target in ("x86_64", "aarch64", "wasm32"):
+            args = (*self.build, "--target", target)
+            with self.subTest(target=target), session(self.tool, self.work, "--incremental") as p:
+                for op in ("/", "%"):
+                    self.src.write_text(f"fn main(x,y)=x{op}clamp(y,-257,-2)+1")
+                    self.assertEqual(request(p, *args, "--no-solver"), "none")
+                    good = self.output.read_bytes()
+                    for high, code in ((-1, "E30"), (0, "E31")):
+                        self.src.write_text(f"fn main(x,y)=x{op}clamp(y,-257,{high})+1")
+                        request(p, *args, "--no-solver", error="E47")
+                        request(p, *args, error=code)
+                        self.assertEqual(self.output.read_bytes(), good)
+                    self.src.write_text(f"fn main(x,y)=x{op}clamp(y,-257,-3)+1")
+                    self.assertEqual(request(p, *args, "--no-solver"), "none")
+                    self.assertNotEqual(self.output.read_bytes(), good)
+
     def test_incremental_laws(self):
         head = "fn main(x)=x\n"
         a = "law ge(x) req x>=0 = main(x)>=0\n"
