@@ -23,7 +23,7 @@ slop build FILE --spec FILE --module [--order] [--no-solver] [-o PATH]
 slop smt FILE [--laws FILE [--strict] | --spec FILE] [--raw|--parallel]
 slop assumptions FILE [--target x86_64|aarch64|wasm32]
 slop check|symbols|smt|build FILE --policy FILE [--target x86_64|aarch64|wasm32]
-slop session
+slop session [--incremental]
 slop audit EXECUTABLE
 slop synth search|encode|decode|replay ...
 ```
@@ -40,7 +40,7 @@ Use `--target x86_64` (the default) or `--target aarch64` with the [cross-compil
 
 Use `--module` with an exact spec to emit a pure native function for a host application. The output is a KPM1 file with a checked entry offset, stack bound and CRC32C. Run `slop audit` on the module before linking. Modules exclude raw code, tasks, parallel execution, source maps and sessions. The [desktop builder](../native/desktop) supplies command-line hosts for Windows and macOS. The [Rune example](../rune) calls the same interface from GTK.
 
-Use [compiler sessions](session.md) for repeated checks and builds from one trusted client. The default commands stay independent and never read previous proof results.
+Use [compiler sessions](session.md) for repeated checks and builds from one trusted client. Use [incremental sessions](session.md#rechecking-edited-definitions) to recheck changed proof scopes. The default commands stay independent and never read previous proof results.
 
 ## Name lookup
 

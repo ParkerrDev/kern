@@ -889,6 +889,7 @@ declaration:
     prepare_name f_root,rbx,F_INDEX
     mov rax,[heap]
     mov [decl_heap],rax
+    call scope_open
     smt topush
     call parameters
     cmp qword ptr [rbx+F_AXIOM],0
@@ -1052,6 +1053,7 @@ declaration:
     call prove
 .Lexport:
     smt topop
+    call scope_close
     cmp qword ptr [raw_fn],0
     jne .Lfinish_fn
     mov r8,[rbx+F_ARGS]
@@ -1103,6 +1105,7 @@ declaration:
     call challenge
 .Lcertified:
     smt topop
+    call scope_close
 .Lfinish_fn:
     call symbol_function
     mov edi,offset bindings

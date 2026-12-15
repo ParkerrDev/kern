@@ -31329,7 +31329,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "8ae10eafcb6a2b7db03a259ded891d978b3bac9a877c3513900f2b49e0d4362e"
+      "sha256": "c4a3c58c376aa074367b9a57fd5aed9359330ce88c212a9c638b16554643041c"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -35589,7 +35589,7 @@
     "sessionChecker": {
       "label": "Session verifier and cache policy",
       "path": "src/session.s",
-      "sha256": "1a617f4c4249efcd68d20b64464c2cab12f0576054445b472c1738228b8ff7c1"
+      "sha256": "a21782fce887cc9cb49743689a0064df28cc31dedb1bdc280458690d64b8927d"
     },
     "sessionModel": {
       "label": "Session provenance and invalidation",
@@ -35599,7 +35599,7 @@
     "sessionTests": {
       "label": "Solver activity and cache fault tests",
       "path": "tests/session.py",
-      "sha256": "1046655ea48f6c4aa5dec810b0fc1f79c494f78c9869bda1cc67eb49369c1306"
+      "sha256": "84c660f17fde6015459ac2d56c565594c4ff3162c1254fe4d1c29a2efe2d8ac1"
     },
     "sessionRun": {
       "label": "48 public cache cases per target",
@@ -36099,7 +36099,7 @@
     "pairTests": {
       "label": "Pair coverage and proof invalidation tests",
       "path": "tests/pair_distance.py",
-      "sha256": "94766e88c375bcaf12f215df9afd8fc46157bf79ec8a25d122f133243ba8c9c4"
+      "sha256": "f489e338f0a88dd401a6deeb6992d7e72b141f32f2b84a71330cbe8a8efdec5b"
     },
     "pairStudy": {
       "label": "Nine-program edit distance study",

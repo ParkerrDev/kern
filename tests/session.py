@@ -20,8 +20,8 @@ IDENTITY = b"fn main(x) = x\nlaw same(x) = main(x) == x\n"
 
 
 @contextmanager
-def session(tool, wd):
-    with subprocess.Popen([tool, "session"], cwd=wd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+def session(tool, wd, *flags):
+    with subprocess.Popen([tool, "session", *flags], cwd=wd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, bufsize=0) as proc:
         try:
             yield proc
@@ -33,7 +33,7 @@ def session(tool, wd):
                 proc.kill()
 
 
-def request(proc, *args, error=None):
+def request(proc, *args, error=None, detail=False):
     data = frame(*args)
     proc.stdin.write(data[:2])
     proc.stdin.write(data[2:])
@@ -50,7 +50,7 @@ def request(proc, *args, error=None):
             raise AssertionError(row)
     elif reply["status"] != 0:
         raise AssertionError((args, reply))
-    return reply["proof"]
+    return reply if detail else reply["proof"]
 
 
 class Session(unittest.TestCase):
@@ -234,6 +234,190 @@ class Session(unittest.TestCase):
             for _ in range(2):
                 self.assertEqual(request(p, *self.check), "fresh")
 
+    def increment(self, p, args, status, total, reused):
+        self.assertEqual(request(p, *args, detail=True),
+                         dict(status=0, proof=status, queries=total, reused=reused))
+
+    def test_incremental_laws(self):
+        head = "fn main(x)=x\n"
+        a = "law ge(x) req x>=0 = main(x)>=0\n"
+        b = "law echo(x)=main(x)==x\n"
+        c = "law mirror(x)=main(x)>=x\n"
+        opened = self.watch()
+        for target in ("x86_64", "aarch64", "wasm32"):
+            check = (*self.check, "--target", target)
+            build = (*self.build, "--target", target)
+            with self.subTest(target=target), session(self.tool, self.work, "--incremental") as p:
+                self.src.write_text(head+a+b+c)
+                self.increment(p, check, "miss", 7, 0)
+                opened()
+                self.src.write_text("# line offset\n"+head+a+b+c)
+                self.increment(p, build, "hit", 7, 7)
+                self.assertFalse(opened())
+                image = self.output.read_bytes()
+                self.src.write_text(head+a+b.replace("==x", ">=x+0")+c)
+                self.increment(p, build, "partial", 7, 5)
+                self.assertTrue(opened())
+                self.assertEqual(self.output.read_bytes(), image)
+                # A different query count in one scope leaves later laws reusable.
+                self.src.write_text(head+a.replace(" req x>=0", "").replace(">=0", ">=x")+b+c)
+                self.increment(p, check, "partial", 6, 2)
+                self.src.write_text(head+a+b+c)
+                self.increment(p, check, "partial", 7, 4)
+                self.src.write_text(head+a+b.replace("==", "!=")+c)
+                request(p, *build, error="E34")
+                self.assertEqual(self.output.read_bytes(), image)
+                self.src.write_text(head+a+b+c)
+                self.increment(p, check, "miss", 7, 0)
+                self.src.write_text(head+a+b+c.replace(">=x", ">x"))
+                request(p, *build, error="E34")
+
+    def test_incremental_dependencies(self):
+        with session(self.tool, self.work, "--incremental") as p:
+            for expr, outcome in (("x", "miss"), ("x", "hit"), ("min(x,x)", "miss")):
+                self.src.write_bytes(IDENTITY.replace(b" = x\n", b" = "+expr.encode()+b"\n"))
+                self.increment(p, self.check, outcome, 2, 2 if outcome=="hit" else 0)
+            self.src.write_bytes(IDENTITY.replace(b" = x\n", b" = min(x,0)\n"))
+            request(p, *self.build, error="E34")
+            self.src.write_bytes(IDENTITY)
+            self.increment(p, self.check, "miss", 2, 0)
+            arm = (*self.check, "--target", "aarch64")
+            self.increment(p, arm, "miss", 2, 0)
+            self.increment(p, arm, "hit", 2, 2)
+            request(p, *arm, "--no-solver", error="E47")
+            self.increment(p, arm, "miss", 2, 0)
+            request(p, "build", self.src.name, "-o", "absent/program", error="E06")
+            self.increment(p, self.check, "miss", 2, 0)
+            self.src.write_text("fn main(x)=x\n")
+            spec = (*self.check, "--spec", self.laws.name)
+            self.laws.write_text("spec(x)=out==x")
+            self.increment(p, spec, "miss", 3, 0)
+            self.increment(p, spec, "hit", 3, 3)
+            self.laws.write_text("spec(x)=out==x || x==0")
+            request(p, *spec, error="E69")
+            strict = (*self.check, "--strict", "--laws", self.laws.name)
+            self.laws.write_text("law a(x)=main(x)==x\nlaw b(x)=main(x)<=x\n")
+            self.increment(p, strict, "miss", 6, 0)
+            self.laws.write_text("law a(x)=main(x)==x\nlaw b(x)=main(x)>=x\n")
+            self.increment(p, strict, "partial", 6, 3)
+            self.laws.write_text("law a(x)=main(x)==x\nlaw b(x)=main(x)==main(x)\n")
+            request(p, *strict, error="E52")
+
+    def test_incremental_provider(self):
+        with session(self.tool, self.work, "--incremental") as p:
+            self.increment(p, self.check, "miss", 2, 0)
+            replacement = self.work/"copy"
+            shutil.copy2(self.solver, replacement)
+            os.replace(replacement, self.solver)
+            request(p, *self.check, error="E40")
+        self.solver.rename(self.solver.with_name("real"))
+        self.solver.write_text('#!/bin/sh\nexec .venv/bin/real "$@"\n')
+        self.solver.chmod(0o700)
+        with session(self.tool, self.work, "--incremental") as p:
+            for _ in range(2):
+                self.increment(p, self.check, "fresh", 2, 0)
+
+    def witness(self, name, marker, replacement):
+        original = (ROOT/"src"/name).read_text()
+        self.assertEqual(original.count(marker), 1)
+        folder = self.work/"src"
+        folder.mkdir(exist_ok=True)
+        (folder/name).write_text(original.replace(marker, replacement))
+        run(self.work, "as", "--64", "-I", ROOT, ROOT/"src/kern.s", "-o", "worker.o")
+        run(self.work, "ld", "-z", "noexecstack", "worker.o", "-o", "worker")
+        return self.work/"worker"
+
+    def test_incremental_solver_input(self):
+        # Record actual solver requests on stderr in an isolated build.
+        marker = "solve:\n    save\n"
+        tool = self.witness("verify.s", marker, marker + """    mov edi,2
+    mov esi,offset script
+    mov rdx,[script_end]
+    sub rdx,rsi
+    call write_all
+""")
+        head = "fn main(x)=x\n"
+        laws = ["law start(x)=main(x)>=x\n", "law mid(x)=main(x)==x\n", "law last(x)=main(x)<=x\n"]
+        self.src.write_text(head+"".join(laws))
+        self.laws.write_text(head+laws[0]+laws[1].replace("==x","==x+0")+laws[2])
+        def script(path):
+            return subprocess.check_output([self.tool, "smt", path], timeout=5)
+        def squash(data):
+            return b" ".join(data.split())
+        inputs = frame(*self.check)+frame("check", self.laws.name)*2
+        result = subprocess.run([tool, "session", "--incremental"], cwd=self.work,
+                                input=inputs, capture_output=True, check=True, timeout=10)
+        self.assertEqual([json.loads(line)["reused"] for line in result.stdout.splitlines()], [0,4,6])
+        self.laws.write_text(head+laws[1].replace("==x","==x+0"))
+        self.assertEqual(squash(result.stderr), squash(script(self.src)+script(self.laws)))
+
+    def test_incremental_faults(self):
+        marker = "    mov [rbx+C_LENGTH],r13\n"
+        for slot in ("C_LENGTH", "C_INVERSE", "C_FIRST", "C_SECOND+16",
+                     "C_FIRST+I_HEADER", "C_SECOND+I_HEADER+4", "C_SECOND+I_HEADER+8",
+                     "C_FIRST+r13-1", "C_SECOND+r13-1"):
+            with self.subTest(slot=slot):
+                tool = self.witness("incremental.s", marker, marker+f"    xor byte ptr [rbx+{slot}],1\n")
+                with session(tool, self.work, "--incremental") as p:
+                    for _ in range(2):
+                        self.increment(p, self.check, "miss", 2, 0)
+
+    def test_incremental_model(self):
+        from call_registers import replay_model
+        replay_model(self.work, "Incremental", {
+            "": "cut",
+            "propext": "coverage checked invalidation unchanged global_change",
+            "propext, Quot.sound": "injective one_bad_copy reuse",
+        })
+
+    def test_incremental_policy(self):
+        self.src.write_text("axiom nonzero(x:int)=x!=0\nlaw ok(x:int) assuming nonzero(x)=x!=0\n")
+        policy = subprocess.check_output([self.tool, "assumptions", self.src.name], cwd=self.work)
+        self.laws.write_bytes(policy)
+        check = (*self.check, "--policy", self.laws.name)
+        with session(self.tool, self.work, "--incremental") as p:
+            for _ in range(2):
+                self.increment(p, check, "fresh", 3, 0)
+            self.laws.write_bytes(policy+b" ")
+            request(p, *check, error="E99")
+
+    def test_incremental_edits(self):
+        # Compare inserted, replaced and removed obligations against a clean
+        # compiler, including diagnostics and retained output after failure.
+        import random
+        rng = random.Random(29075)
+        laws = ["law a(x)=main(x)>=x", "law b(x)=main(x)==x", "law c(x)=main(x)<=x"]
+        with session(self.tool, self.work, "--incremental") as p:
+            retained = b"initial"
+            self.output.write_bytes(retained)
+            for i in range(48):
+                current = laws.copy()
+                if i % 5 == 0:
+                    rng.shuffle(current)
+                if i % 3 == 0:
+                    current.pop(rng.randrange(len(current)))
+                if i % 4 == 0:
+                    current.insert(1, "law extra(x) req x>=0 = main(x)>=0")
+                if i % 7 == 1:
+                    current.insert(rng.randrange(len(current)+1), "law wrong(x)=main(x)!=x")
+                body = rng.choice(["x", "x", "max(x,x)", "min(x,x)"])
+                self.src.write_text("\n".join([f"fn main(x)={body}", *current])+"\n")
+                clean = subprocess.run([self.tool, "--json", *self.build[:-1], "clean"],
+                                       cwd=self.work, timeout=10, capture_output=True)
+                p.stdin.write(frame(*self.build))
+                self.assertTrue(select.select([p.stdout], [], [], 10)[0])
+                reply = json.loads(p.stdout.readline())
+                self.assertEqual((reply["status"], clean.returncode), (int(i%7==1),)*2)
+                if clean.returncode:
+                    self.assertTrue(select.select([p.stderr], [], [], 1)[0])
+                    prior, now = json.loads(clean.stderr), json.loads(p.stderr.readline())
+                    for field in ("code", "line", "path", "message"):
+                        self.assertEqual(prior[field], now[field])
+                    self.assertEqual(prior["code"], "E34")
+                else:
+                    retained = (self.work/"clean").read_bytes()
+                self.assertEqual(self.output.read_bytes(), retained)
+
     def test_protocol(self):
         with session(self.tool, self.work) as p:
             for cmd in ("session", "symbols", "smt", "assumptions", "audit", "other"):
@@ -269,6 +453,8 @@ class Session(unittest.TestCase):
                 for key in fields:
                     block += bytes.fromhex("488b0425") + struct.pack("<I", symbols[key]) + b"\x48\xab"
                 self.assertEqual(code.count(block), 1)
+                _, dispatch = load_region(binary, ("session_dispatch",), 320)
+                self.assertEqual(dispatch.count(block), 1)
                 self.assertEqual(symbols["KEY_FLAGS"], 1 + len(fields))
 
     def test_model(self):

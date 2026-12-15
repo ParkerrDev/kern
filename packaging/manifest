@@ -64,6 +64,7 @@ source src/function.s
 source src/geometry.s
 source src/icons.s
 source src/include.s
+source src/incremental.s
 source src/induction.s
 source src/integrity.s
 source src/kern.s

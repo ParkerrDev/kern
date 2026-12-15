@@ -108,6 +108,7 @@ check_spec:
     call streq
     jne spec_syntax
     call next
+    call scope_open
     smt topush
     call parameters
     mov rcx,[rbx+F_COUNT]
@@ -172,5 +173,6 @@ check_spec:
     mov edi,offset other_result
     call prove
     smt topop
+    call scope_close
     inc qword ptr [laws_calls]
     done

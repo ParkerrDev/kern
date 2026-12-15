@@ -19,7 +19,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "slop [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64|wasm32 [--export NAME]... [--batch] [--simd|--relaxed-simd]] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module|--stream [--chunks]] [-o PATH]\nslop [--json] audit EXECUTABLE\nslop session\nslop synth search|profile|evolve|learn|refine|solve|improve|laws|design|shape|mesh|benchmark|encode|decode|replay ...\n"
+str usage, "slop [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64|wasm32 [--export NAME]... [--batch] [--simd|--relaxed-simd]] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module|--stream [--chunks]] [-o PATH]\nslop [--json] audit EXECUTABLE\nslop session [--incremental]\nslop synth search|profile|evolve|learn|refine|solve|improve|laws|design|shape|mesh|benchmark|encode|decode|replay ...\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -63,11 +63,20 @@ _start:
     mov r12,[rsp]
     cmp r12,2
     jb help
-    jne .Lnot_session
     mov rdi,[rsp+16]
     mov esi,offset session_cmd
     call streq
+    jne .Lnot_session
+    cmp r12,2
     je session_main
+    cmp r12,3
+    jne help
+    mov rdi,[rsp+24]
+    mov esi,offset incremental_flag
+    call streq
+    jne help
+    mov qword ptr [incremental],1
+    jmp session_main
 .Lnot_session:
     mov rdi,[rsp+16]
     mov esi,offset synth_cmd
@@ -561,7 +570,7 @@ help:
     error "E47 unresolved obligation needs the external solver"
 3:  cmp qword ptr [session_page],0
     je .Lordinary_verify
-    call session_verify
+    call session_dispatch
     jmp .Ltask_checked
 .Lordinary_verify:
     call verify

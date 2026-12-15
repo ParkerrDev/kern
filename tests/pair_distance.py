@@ -44,15 +44,24 @@ def check_rules(work):
     need([x["name"] for x in manifest["declarations"]]==names,"helper inventory")
     need(all(not x["closure"] and not x["direct"] for x in manifest["declarations"]),"assumptions")
     script = subprocess.check_output([KERN,"smt",prefix],timeout=10)
-    need(script.count(b"(check-sat)")==reuse.PLAN["queries"],"changed proof obligations")
-    (work/"proof.smt2").write_bytes(script)
-    answers = subprocess.check_output([ROOT/".venv/bin/z3","-smt2",work/"proof.smt2"],timeout=10)
-    # The three req clauses must be satisfiable. All remaining queries
-    # try to refute a range condition, law, postcondition or impossibility.
-    need(sha256(script).hexdigest()=="7f12372c0bb1998b21eac1166d8bb716ec2ea8fa4d3921a035157268f0d7e7f3","review solver script")
-    verdicts = [b"sat" if i in (5,29,33) else b"unsat" for i in range(1,37)]
-    need(answers.split()==verdicts,("solver replay",answers))
-    print(len(names),"laws and",reuse.PLAN["queries"],"solver checks")
+    # Keep checking the exact historical script for the 36-query study.
+    # The current compiler discharges two guards locally per positive
+    # constant divisor (64 once and 2 twice).
+    old = (MODULE.parent/"history/dispatch.smt2").read_bytes()
+    histories = [
+        (old, reuse.PLAN["queries"], (5,29,33),
+         "7f12372c0bb1998b21eac1166d8bb716ec2ea8fa4d3921a035157268f0d7e7f3"),
+        (script, 30, (3,23,27),
+         "9c5275f873ac50b4f480d9a744657939b466377302784ad2588cee20c483eda4"),
+    ]
+    for data, count, witnesses, pin in histories:
+        need(sha256(data).hexdigest()==pin,"review solver script")
+        need(data.count(b"(check-sat)")==count,"changed proof obligations")
+        (work/"proof.smt2").write_bytes(data)
+        answers = subprocess.check_output([ROOT/".venv/bin/z3","-smt2",work/"proof.smt2"],timeout=10)
+        verdicts = [b"sat" if i in witnesses else b"unsat" for i in range(1,count+1)]
+        need(answers.split()==verdicts,("solver replay",answers))
+    print(len(names),"laws and",histories[-1][1],"current solver checks")
 
 
 def fail_closed(work):

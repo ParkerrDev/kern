@@ -11,8 +11,10 @@ s_noproof: .asciz "none"
 s_recheck: .asciz "fresh"
 s_miss:    .asciz "miss"
 s_hit:     .asciz "hit"
+s_partial: .asciz "partial"
+s_reused:  .asciz ",\"reused\":"
 .balign 8
-s_results: .quad s_noproof,s_recheck,s_miss,s_hit
+s_results: .quad s_noproof,s_recheck,s_miss,s_hit,s_partial
 
 # Derive capacity and serialization from one ordered set of fields.
 .macro profile_words write
@@ -36,7 +38,8 @@ profile_words 0
 .equ C_QUERIES,24
 .equ C_FIRST,32
 .equ C_SECOND,C_FIRST+KEY_MAX
-.equ CACHE_SIZE,C_SECOND+KEY_MAX
+.equ C_REUSED,C_SECOND+KEY_MAX
+.equ CACHE_SIZE,C_REUSED+8
 .if CACHE_SIZE > 0x7fffffff
     .error "session storage exceeds signed displacement range"
 .endif
@@ -66,7 +69,10 @@ session_main:
     mov r10d,34                    # MAP_PRIVATE | MAP_ANONYMOUS
     call session_alloc
     mov [session_key],rax
-    mov [session_end],rax
+    cmp qword ptr [incremental],0
+    je 1f
+    add rax,8*KEY_FLAGS
+1:  mov [session_end],rax
     call session_pin
 .Lsession_next:
     mov esi,offset session_bytes
@@ -84,6 +90,7 @@ session_main:
     mov rbx,[session_page]
     mov qword ptr [rbx+C_RESULT],0
     mov qword ptr [rbx+C_QUERIES],0
+    mov qword ptr [rbx+C_REUSED],0
     mov eax,57
     syscall
     test rax,rax
@@ -100,14 +107,25 @@ session_main:
     cmp dword ptr [session_wait],0
     jne .Lsession_reject
     mov rax,[rbx+C_RESULT]
-    cmp rax,3
+    mov rdx,[incremental]
+    add rdx,3
+    cmp rax,rdx
     ja .Lsession_reject
     mov r12,[s_results+rax*8]
     mov rdi,[rbx+C_QUERIES]
     call decimal
     mov r8,rdi
     mov edi,offset arena
-    parts s_reply,r12,s_queries,r8,json_end
+    parts s_reply,r12,s_queries,r8
+    cmp qword ptr [incremental],0
+    je 1f
+    push rdi
+    mov rdi,[rbx+C_REUSED]
+    call decimal
+    mov r8,rdi
+    pop rdi
+    parts s_reused,r8
+1:  parts json_end
     mov edi,offset arena
     call session_write
     jmp .Lsession_next
@@ -287,7 +305,10 @@ session_solve:
 # Capture exact read bytes before loading any separate laws file.
 # rsi is the source end, preserved for normal parsing.
 session_capture:
-    push rsi
+    cmp qword ptr [incremental],0
+    je 1f
+    ret
+1:  push rsi
     mov rax,rsi
     sub rax,offset source
     mov rcx,rax
@@ -405,3 +426,5 @@ session_verify:
 .Lsession_fresh:
     call verify
     done
+
+.include "src/incremental.s"

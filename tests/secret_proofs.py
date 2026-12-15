@@ -23,7 +23,8 @@ PINS = {
     "src/tables.s": "72ddd9f0b0fee3af6f70d6117e72412d531f3fd1e2bb450c3a217fa9f95829f8",
     "src/lists.s": "5fc77ba9f59ce4fc6a9ef676f32872ac254aca395d057db4f9e427996d7a3bbf",
     "src/verify.s": "8d5fbebb43773982a6d93e91c26cd1690da2083caed16db27c89d0228283fba5",
-    "src/session.s": "1a617f4c4249efcd68d20b64464c2cab12f0576054445b472c1738228b8ff7c1",
+    "src/incremental.s": "6982ff81965d476f1ae89521d32dd595e072ba67ebdf137541bff79d778f79f6",
+    "src/session.s": "a21782fce887cc9cb49743689a0064df28cc31dedb1bdc280458690d64b8927d",
     "src/native.s": "944a57572960387f80a9d156d655cd4daeb7d914429056c8eb139a1930d2f9f1",
     "src/expr.s": "3b9af4b6914bc84e5eedac68259f89d9f9ee3a75464d2b589c581d9590755b06",
     "src/arm.s": "7b69fbabd1be0070c934d193e40328bd045310bee0113f3ba4f589437c4426dd",
@@ -36,11 +37,11 @@ PINS = {
     "src/order.s": "989916ed90e6d4e2559286cf355a3057d03c403390313f532d5942d7e15b10a9",
     "src/kern.s": "3e4e2efaf331ca9b9475a5d0aaa2a1e5c18fa4cde1f5d46ba1a12068dc65b50b",
     "src/symbols.s": "a0dd681826807f0b4c2d72478f98cabe9afc8ea96a4164e74b618eceb73f1599",
-    "src/function.s": "809c70f49e1ccd3dc12c21f7e6c4357b868351eca8d467f21b3fed54219328f1",
+    "src/function.s": "38a291dc8c471c55837a3985a098e5fc29c42f413ce61765f9e3dcf5d6cae718",
     "src/naturals.s": "e3a44f08f6facc6194fa71a547bb14ae596fcbd6f78140cbe346f8ff964bf115",
     "src/induction.s": "3feb466e01bd434a49109b2c2527c35b83dd6bee85dd442fc38c440afcc843e8",
     "src/include.s": "38c965cf5d4f3374745d1020fdcdc7e595a883f5bbc2c48ff2ae7cce6649c012",
-    "src/driver.s": "99b5f2f12bc859f408b22ceab0c392fa3a54c5d7dbfbe3ed1ac29f770a0fe9c8",
+    "src/driver.s": "aa8bf8a9dcc77e24c42dfe78980a62ef4f729c11bbf66237d027b210defd166f",
     "native/task/pool-x86_64.s": "3f742a69300361e6061a0c5c468fc89ef9dda49bd0acf101533f6b7ee3e7606c",
     "native/task/pool-aarch64.s": "8af54c640e94959109f376babd8357ebcd6140f55a40c010b6282236aa2a9e36",
     "src/task_workers.s": "e6a9f7260126d98ace0e70fb4f79db5f48060b90223ddfb372421db8e89248ce",
@@ -467,8 +468,11 @@ def build(work, arch):
     runner = ["qemu-aarch64-static"] if arm else []
     # The control compiler resolves z3 relative to its own executable.
     shutil.copy2(ROOT/"build/kern-leaf", work/"leaf")
-    if (ROOT/".venv").is_dir():
-        (work/".venv").symlink_to(ROOT/".venv", target_is_directory=True)
+    # Keep Lean's module scan out of the rest of the Python environment.
+    provider = ROOT/".venv/bin/z3"
+    if provider.is_file():
+        (work/".venv/bin").mkdir(parents=True)
+        (work/".venv/bin/z3").symlink_to(provider)
     run(work, ["./leaf", "build", "lfetch.kn", *flags, "-o", "leaf.ktm"])
     need((digest((work/"leaf.ktm").read_bytes()), MODULES[arch][1]) == LEAF_MODULES[arch],
          ("changed leaf module or host adapter", arch))
