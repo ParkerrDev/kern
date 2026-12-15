@@ -30988,7 +30988,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "dfcd0ea731f2fc0d61201bf366c199aa858531a86a69429ef7f25b3f8d059b69"
+      "sha256": "f11e0ef122a3a0a6709978fae02b13571914715cfcc8b61cb0580d74e9626ebb"
     },
     "network": {
       "label": "Transfer client limits",
@@ -35458,12 +35458,12 @@
     "bloodRegexTool": {
       "label": "Byte expressions and fixed strings",
       "path": "utilities/lgrep.kn",
-      "sha256": "2b22565c2edc0fdaa146ec138b63b138bcab7a54c39b8a1e64365ce386b63b27"
+      "sha256": "1ff38c5478d0c48f8b82e9b431e337e01b954c65c817d3600ea334f47011131e"
     },
     "bloodRegexTests": {
       "label": "Search limits and reference cases",
       "path": "tests/lgrep.py",
-      "sha256": "050954802cb1de237797874f6417bf9942d2b763bb3fd97a2750a1185412f2c3"
+      "sha256": "cf5d1c8e1e0e321ac1388ba73ab4123f23670e8aa64133ddf3299d1257961073"
     },
     "bloodRegexProof": {
       "label": "Required literal and cache lemmas",
@@ -35843,7 +35843,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "a23114b953d8fb0579e19b5ff55c6f682fc00334466153c81dfaf7f6faea2057"
+      "sha256": "bb7f7be35227a7ef9a32b6e136eb7efc6760ed65ebf5c21913cd9678c54b29cb"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
@@ -35908,7 +35908,7 @@
     "Search": {
       "label": "Fixed-string search model",
       "path": "proofs/Search.md",
-      "sha256": "d0f2ca7e93fb6369d8585b7f4ee1e1cb1b6983096940f4ca8da2b2fe39caa1e7"
+      "sha256": "a52a4af77e5e8a005a1ab5d16f8aa4e316f862894c04858c290c9c58269e125b"
     },
     "SearchLean": {
       "label": "Lean source",

@@ -27,6 +27,52 @@ task {
   words info[10];
   var name_size;
 
+  # Zstandard frame state. The input has eight guard bytes at each end
+  # for unaligned lookups. A block is resident before any bit reads.
+  var compressed;
+  var decodeOnly;
+  buf zData[262160];
+  var zIn;
+  var zEnd;
+  var zStop;
+  var zEOF;
+  var zMax;
+  var zWindow;
+  var zStart;
+  var zPos;
+  var zTotal;
+  var zCheck;
+  var zHashed;
+  var zH1:u64;
+  var zH2:u64;
+  var zH3:u64;
+  var zH4:u64;
+  buf zHistory[25165824];
+  # Leave four guard bytes for short literal copies.
+  buf zLiterals[131076];
+  var zCount;
+  var zLast;
+  var zOlder;
+  var zOldest;
+  var zFloor;
+  var zBit;
+  buf zBits[1024];
+  words zMask[33];
+  # Literal lengths, offsets, match lengths and Huffman weights.
+  words zLog[4];
+  words zNorm[256];
+  words zFreq[256];
+  buf zSym[2048];
+  buf zWidth[2048];
+  words zBase[2048];
+  words zExtra[2048];
+  words zValue[2048];
+  words zWeights[256];
+  words zRanks[12];
+  buf zHuff[2048];
+  buf zLength[2048];
+  var zDepth;
+
   var recursive;
   var enumerate;
   var hidden;
@@ -239,6 +285,7 @@ task {
   }
 
   proc flag(c) {
+    if c==122 { compressed=1; return 0; } # z
     if c==114 { recursive=1; return 0; } # r
     if c==48  { terminator=0; return 0; } # 0
     if c==70  { fixed=1; return 0; }      # F
@@ -523,6 +570,7 @@ task {
   }
 
   proc treeOption(n) {
+    if is(item,n,"--search-zip") { compressed=1; return 1; }
     if is(item,n,"--files") { enumerate=1; recursive=1; listing=1; return 1; }
     if is(item,n,"--recursive") { recursive=1; return 1; }
     if is(item,n,"--hidden") { hidden=1; return 1; }
@@ -542,8 +590,10 @@ task {
       let n=arg(i,item);
       if flags!=0 && n>=2 && item[0]==45 {
         if is(item,n,"--help") {
-          say("Usage: lgrep [-jN] [-FEPincqvlHhr0] [-g GLOB] [-e PATTERN] [-f FILE] [--] [PATTERN] [FILE...]");
+          say("Usage: lgrep [-jN] [-FEPincqvlHhr0z] [-g GLOB] [-e PATTERN] [-f FILE] [--] [PATTERN] [FILE...]");
           say("Search LF records for fixed bytes (-F, default) or byte regexes (-E). Use - for stdin.");
+          say("-z or --search-zip reads Zstandard and plain data. Window limit 16 MiB. No dictionaries.");
+          say("lgrep --decode-zstd decodes standard input to standard output without searching.");
           say("-r searches regular files in directory order. --files lists them without a pattern.");
           say("--hidden includes dot names. --no-ignore disables .gitignore, .ignore and .rgignore.");
           say("--no-ignore-vcs skips Git rules. --no-require-git also reads them outside repositories.");
@@ -560,7 +610,7 @@ task {
           say("Exit 0 for a selection, 1 for none, 2 for an error.");
           return 1;
         }
-        if is(item,n,"--version") { say("lgrep 0.5.0"); return 1; }
+        if is(item,n,"--version") { say("lgrep 0.6.0"); return 1; }
         if is(item,n,"--glob") {
           i=i+1;
           if i>=argc() { fail("lgrep: missing glob"); }
@@ -2105,49 +2155,827 @@ task {
     return 0;
   }
 
-  proc scan(fd) {
+  proc consume(n) {
+    let limit=size+n;
+    var i=size;
+    # Keep small blocks and reads that could exceed the record limit
+    # on the per-record path so early success precedes later errors.
+    if blocks!=0 && limit>=256 && limit<=16777216 {
+      let last=rfindbyte(record,size,n,10);
+      if last!=limit {
+        search_block(last+1);
+        if hits!=0 && (quiet!=0 || listing!=0) { return 1; }
+      }
+      size=limit-origin;
+      i=limit;
+    }
+    while i<limit {
+      i=findbyte(record,i,limit-i,10);
+      size=i-origin;
+      if size>16777216 {
+        flush();
+        fail("lgrep: input record exceeds 16 MiB");
+      }
+      if i<limit {
+        finish_record();
+        if hits!=0 && (quiet!=0 || listing!=0) { return 1; }
+        i=i+1;
+        origin=i;
+        size=0;
+      }
+    }
+    # Interactive inputs publish each completed block. Workers batch
+    # output across regular files in their own contiguous slice.
+    if grouped==0 { flush(); }
+    if origin!=0 && size!=0 { copybytes(record,0,record,origin,size); }
     origin=0;
-    var n=read(fd,record,0,65536);
+    return 0;
+  }
+
+  proc plain(fd) {
+    var n=read(fd,record,size,65536);
     while n>0 {
-      let limit=size+n;
-      var i=size;
-      # Keep small blocks and reads that could exceed the record limit
-      # on the per-record path so early success precedes later errors.
-      if blocks!=0 && limit>=256 && limit<=16777216 {
-        let last=rfindbyte(record,size,n,10);
-        if last!=limit {
-          search_block(last+1);
-          if hits!=0 && (quiet!=0 || listing!=0) { return 0; }
-        }
-        size=limit-origin;
-        i=limit;
-      }
-      while i<limit {
-        i=findbyte(record,i,limit-i,10);
-        size=i-origin;
-        if size>16777216 {
-          flush();
-          fail("lgrep: input record exceeds 16 MiB");
-        }
-        if i<limit {
-          finish_record();
-          if hits!=0 && (quiet!=0 || listing!=0) { return 0; }
-          i=i+1;
-          origin=i;
-          size=0;
-        }
-      }
-      # Interactive inputs publish each completed block. Workers batch
-      # output across regular files in their own contiguous slice.
-      if grouped==0 { flush(); }
-      if origin!=0 && size!=0 { copybytes(record,0,record,origin,size); }
-      origin=0;
+      if consume(n)!=0 { return 0; }
       n=read(fd,record,size,65536);
     }
     if size>0 { finish_record(); }
     if grouped==0 { flush(); }
     return 0;
   }
+
+  proc zBad() {
+    fail("lgrep: malformed Zstandard data");
+  }
+
+  # Refill without changing offsets while a block is being decoded.
+  proc zHave(fd,n) {
+    if n<0 || n>131072 { zBad(); }
+    if zIn+n<=zEnd { return 1; }
+    if zIn+n>len(zData)-8 {
+      copybytes(zData,8,zData,zIn,zEnd-zIn);
+      zEnd=8+zEnd-zIn;
+      zIn=8;
+    }
+    while zIn+n>zEnd && zEOF==0 {
+      let got=read(fd,zData,zEnd,len(zData)-8-zEnd);
+      if got==0 { zEOF=1; }
+      zEnd=zEnd+got;
+    }
+    if zIn+n<=zEnd { return 1; }
+    return 0;
+  }
+
+  proc zNeed(fd,n) {
+    if zHave(fd,n)==0 { fail("lgrep: truncated Zstandard input"); }
+    return 0;
+  }
+
+  proc zField(fd,n) {
+    zNeed(fd,n);
+    let at=zIn;
+    zIn=zIn+n;
+    if n==8 {
+      let wide=load64(zData,at);
+      if wide>9223372036854775807u { fail("lgrep: Zstandard frame too large"); }
+      return i64(wide);
+    }
+    return bit(load32(zData,at),zMask[n*8]);
+  }
+
+  proc zHigh(x) {
+    var v=x;
+    var i=0;
+    while v>1 { v=shr(v,1); i=i+1; }
+    return i;
+  }
+
+  # Most bit streams are read backwards. The final one bit is padding.
+  proc zReverse(begin,end) {
+    if begin>=end || zData[end-1]==0 { zBad(); }
+    zFloor=begin*8;
+    zBit=(end-1)*8+zHigh(zData[end-1]);
+    return 0;
+  }
+
+  proc zTake(n) {
+    zBit=zBit-n;
+    if zBit<zFloor { zBad(); }
+    if n==0 { return 0; }
+    if n<=25 { return bit(shr(load32(zData,zBit/8),bit(zBit,7)),zMask[n]); }
+    return i64(bit(shr(load64(zData,zBit/8),bit(zBit,7)),u64(zMask[n])));
+  }
+
+  proc zByte(end) {
+    if zIn>=end { zBad(); }
+    zIn=zIn+1;
+    return zData[zIn-1];
+  }
+
+  # Normalized frequencies use a forward bit stream. Values below the
+  # cutoff take one fewer bit. A zero may be followed by a run of zeros.
+  proc zDistribution(id,end,limit,maxLog) {
+    if zIn>=end { zBad(); }
+    let log=5+bit(zData[zIn],15);
+    if log>maxLog { zBad(); }
+    zLog[id]=log;
+    var pos=zIn*8+4;
+    var left=shl(1,log);
+    var i=0;
+    var usedCodes=0;
+    while left>0 {
+      if pos>=end*8 || i>=limit { zBad(); }
+      let width=zBits[left+1];
+      let half=shl(1,width);
+      let small=2*half-left-2;
+      let bits=shr(load32(zData,pos/8),bit(pos,7));
+      var value=bit(bits,half-1);
+      pos=pos+width;
+      if value>=small {
+        if bit(bits,half)!=0 { value=value+half-small; }
+        pos=pos+1;
+      }
+      let freq=value-1;
+      zNorm[i]=freq;
+      i=i+1;
+      if freq==0 {
+        var more=3;
+        while more==3 {
+          if pos+2>end*8 { zBad(); }
+          more=bit(shr(load32(zData,pos/8),bit(pos,7)),3);
+          pos=pos+2;
+          if i+more>=limit { zBad(); }
+          var j=0;
+          while j<more { zNorm[i]=0; i=i+1; j=j+1; }
+        }
+      } else {
+        usedCodes=usedCodes+1;
+        if freq<0 { left=left-1; } else { left=left-freq; }
+      }
+    }
+    if left!=0 || pos>end*8 || usedCodes<2 { zBad(); }
+    zIn=(pos+7)/8;
+    return i;
+  }
+
+  # RFC 8878 predefined frequencies. A value of -1 reserves one
+  # state at the high end of the table before spreading other symbols.
+  proc zDefault(id) {
+    var i=0;
+    zLog[id]=6;
+    if id==0 {
+      while i<36 {
+        var a=2;
+        if i==0 { a=4; }
+        if i==1 || i==25 { a=3; }
+        if (i>=13 && i<=15) || i>=27 { a=1; }
+        if i>=32 { a=-1; }
+        zNorm[i]=a;
+        i=i+1;
+      }
+      return 36;
+    }
+    if id==1 {
+      zLog[id]=5;
+      while i<29 {
+        var b=1;
+        if i>=6 && i<=8 { b=2; }
+        if i>=24 { b=-1; }
+        zNorm[i]=b;
+        i=i+1;
+      }
+      return 29;
+    }
+    while i<53 {
+      var c=1;
+      if i==1 { c=4; }
+      if i==2 { c=3; }
+      if i>=3 && i<=8 { c=2; }
+      if i>=46 { c=-1; }
+      zNorm[i]=c;
+      i=i+1;
+    }
+    return 53;
+  }
+
+  # Map an entropy symbol to a sequence baseline and extra bit count.
+  proc zCode(id,row,c) {
+    var value=c;
+    var extra=0;
+    if id==1 {
+      extra=c;
+      value=shl(1,c);
+    } else {
+      var n=c-16;
+      var base=16;
+      if id==2 { value=c+3; n=c-32; base=35; }
+      if n>=0 {
+        if n<4 { value=base+2*n; extra=1; }
+        if n==4 || n==5 { value=base+8+4*(n-4); extra=2; }
+        if n==6 || n==7 { value=base+16+8*(n-6); extra=3; }
+        if n==8 { value=base+32; extra=4; }
+        if id==0 && n>=9 { extra=n-3; value=shl(1,extra); }
+        if id==2 && n==9 { extra=4; value=83; }
+        if id==2 && n==10 { extra=5; value=99; }
+        if id==2 && n>=11 { extra=n-4; value=shl(1,extra)+3; }
+      }
+    }
+    # Negative baselines flag the uncommon case with extra bits.
+    if extra!=0 { value=0-value; }
+    zValue[row]=value;
+    zExtra[row]=extra;
+    return 0;
+  }
+
+  proc zSpread(id,count) {
+    let log=zLog[id];
+    let n=shl(1,log);
+    let base=id*512;
+    let stride=n/2+n/8+3;
+    var high=n;
+    var i=0;
+    while i<count {
+      let weight=zNorm[i];
+      if weight<0 {
+        high=high-1;
+        zSym[base+high]=i;
+        zFreq[i]=1;
+      } else {
+        zFreq[i]=weight;
+      }
+      i=i+1;
+    }
+    var state=0;
+    i=0;
+    while i<count {
+      var left=zNorm[i];
+      while left>0 {
+        zSym[base+state]=i;
+        state=bit(state+stride,n-1);
+        while state>=high { state=bit(state+stride,n-1); }
+        left=left-1;
+      }
+      i=i+1;
+    }
+    if state!=0 { zBad(); }
+    i=0;
+    while i<n {
+      let row=base+i;
+      let symbol=zSym[row];
+      let rank=zFreq[symbol];
+      zFreq[symbol]=rank+1;
+      let width=log-zBits[rank];
+      zWidth[row]=width;
+      zBase[row]=base+shl(rank,width)-n;
+      if id!=3 { zCode(id,row,symbol); }
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc zTable(id,mode,limit,maxLog) {
+    if mode==3 {
+      if zLog[id]<0 { zBad(); }
+      return 0;
+    }
+    if mode==1 {
+      let symbol=zByte(zStop);
+      if symbol>=limit { zBad(); }
+      zLog[id]=0;
+      let base=id*512;
+      zWidth[base]=0;
+      zBase[base]=base;
+      return zCode(id,base,symbol);
+    }
+    var count=0;
+    if mode==0 { count=zDefault(id); } else {
+      count=zDistribution(id,zStop,limit,maxLog);
+    }
+    return zSpread(id,count);
+  }
+
+  proc zReadWeights(end) {
+    let head=zByte(end);
+    if head>=128 {
+      let count=head-127;
+      var i=0;
+      while i<count {
+        let pair=zByte(end);
+        zWeights[i]=pair/16;
+        zWeights[i+1]=bit(pair,15);
+        i=i+2;
+      }
+      return count;
+    }
+    let stop=zIn+head;
+    if stop>end { zBad(); }
+    zSpread(3,zDistribution(3,stop,12,6));
+    zReverse(zIn,stop);
+    zIn=stop;
+    var a=1536+zTake(zLog[3]);
+    var b=1536+zTake(zLog[3]);
+    var n=0;
+    while n<254 {
+      zWeights[n]=zSym[a];
+      n=n+1;
+      if zWidth[a]>zBit-zFloor {
+        zWeights[n]=zSym[b];
+        return n+1;
+      }
+      let next=zBase[a]+zTake(zWidth[a]);
+      a=b;
+      b=next;
+    }
+    return zBad();
+  }
+
+  proc zTree(end) {
+    let count=zReadWeights(end);
+    var i=0;
+    while i<12 { zRanks[i]=0; i=i+1; }
+    var sum=0;
+    i=0;
+    while i<count {
+      let weight=zWeights[i];
+      if weight>11 { zBad(); }
+      if weight!=0 {
+        zRanks[weight]=zRanks[weight]+1;
+        sum=sum+shl(1,weight-1);
+      }
+      i=i+1;
+    }
+    if sum==0 || sum>=2048 { zBad(); }
+    zDepth=zHigh(sum)+1;
+    let remaining=shl(1,zDepth)-sum;
+    if bit(remaining,remaining-1)!=0 { zBad(); }
+    let last=zHigh(remaining)+1;
+    zWeights[count]=last;
+    zRanks[last]=zRanks[last]+1;
+    if zRanks[1]<2 || bit(zRanks[1],1)!=0 { zBad(); }
+
+    # Count by weight first, then fill in ascending symbol order.
+    var top=0;
+    i=1;
+    while i<=zDepth {
+      let usedSlots=shl(zRanks[i],i-1);
+      zRanks[i]=top;
+      top=top+usedSlots;
+      i=i+1;
+    }
+    i=0;
+    while i<=count {
+      let w=zWeights[i];
+      if w!=0 {
+        var at=zRanks[w];
+        let next=at+shl(1,w-1);
+        while at<next {
+          zHuff[at]=i;
+          zLength[at]=zDepth+1-w;
+          at=at+1;
+        }
+        zRanks[w]=next;
+      }
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc zStream(end,base,n) {
+    zReverse(zIn,end);
+    zIn=end;
+    let depth=zDepth;
+    let mask=zMask[depth];
+    var at=zBit;
+    var i=base;
+    let limit=base+n;
+    while i<limit {
+      # A shorter code fills all entries with its prefix. Low bits
+      # before the stream are immaterial. Check actual consumption.
+      let start=at-depth;
+      let idx=bit(shr(load32(zData,shr(start,3)),bit(start,7)),mask);
+      zLiterals[i]=zHuff[idx];
+      at=at-zLength[idx];
+      if at<zFloor { zBad(); }
+      i=i+1;
+    }
+    if at!=zFloor { zBad(); }
+    return 0;
+  }
+
+  proc zHuffman(kind,format,n) {
+    let end=zIn+n;
+    if end>zStop { zBad(); }
+    if kind==2 { zTree(end); }
+    if zDepth==0 { zBad(); }
+    if format==0 { return zStream(end,0,zCount); }
+    let part=(zCount+3)/4;
+    if zIn+6>end || part*3>zCount || zCount<6 { zBad(); }
+    let a=bit(load32(zData,zIn),65535);
+    let b=bit(load32(zData,zIn+2),65535);
+    let c=bit(load32(zData,zIn+4),65535);
+    zIn=zIn+6;
+    if zIn+a+b+c>=end { zBad(); }
+    zStream(zIn+a,0,part);
+    zStream(zIn+b,part,part);
+    zStream(zIn+c,part*2,part);
+    return zStream(end,part*3,zCount-part*3);
+  }
+
+  proc zLiteralBlock() {
+    if zIn>=zStop { zBad(); }
+    let first=zData[zIn];
+    let kind=bit(first,3);
+    let format=bit(first/4,3);
+    if kind<2 {
+      var n=first/8;
+      if bit(format,1)!=0 {
+        n=bit(load32(zData,zIn)/16,4095);
+        zIn=zIn+1;
+        if format==3 {
+          n=n+zData[zIn+1]*4096;
+          zIn=zIn+1;
+        }
+      }
+      zIn=zIn+1;
+      if n>zMax || zIn>zStop { zBad(); }
+      zCount=n;
+      if kind==1 {
+        let c=zByte(zStop);
+        var i=0;
+        while i<n { zLiterals[i]=c; i=i+1; }
+      } else {
+        if zIn+n>zStop { zBad(); }
+        copybytes(zLiterals,0,zData,zIn,n);
+        zIn=zIn+n;
+      }
+      return 0;
+    }
+    var width=10;
+    if format==2 { width=14; }
+    if format==3 { width=18; }
+    let packed=i64(bit(load64(zData,zIn),1099511627775u));
+    zIn=zIn+(width*2+4)/8;
+    zCount=bit(packed/16,zMask[width]);
+    if zCount>zMax { zBad(); }
+    return zHuffman(kind,format,bit(shr(packed,width+4),zMask[width]));
+  }
+
+  proc zOffset(value,lit) {
+    var code=value;
+    var distance=value-3;
+    if code<=3 {
+      if lit==0 { code=code+1; }
+      if code==1 { return zLast; }
+      if code==2 { distance=zOlder; }
+      if code==3 { distance=zOldest; }
+      if code==4 { distance=zLast-1; }
+    }
+    if value>3 || code!=2 { zOldest=zOlder; }
+    zOlder=zLast;
+    zLast=distance;
+    return distance;
+  }
+
+  # The first copy reads only previously produced bytes. If the
+  # source overlaps the match, double the established prefix each time.
+  proc zMatch(pos,n,distance) {
+    if distance<=0 || distance>pos || distance>zWindow { zBad(); }
+    if distance>=n {
+      copybytes(zHistory,pos,zHistory,pos-distance,n);
+      return 0;
+    }
+    copybytes(zHistory,pos,zHistory,pos-distance,distance);
+    var usedBytes=distance;
+    while usedBytes<n {
+      var chunk=n-usedBytes;
+      if chunk>usedBytes { chunk=usedBytes; }
+      copybytes(zHistory,pos+usedBytes,zHistory,pos,chunk);
+      usedBytes=usedBytes+chunk;
+    }
+    return 0;
+  }
+
+  proc zSequences(count) {
+    let modes=zByte(zStop);
+    if bit(modes,3)!=0 { zBad(); }
+    zTable(0,modes/64,36,9);
+    zTable(1,bit(modes/16,3),32,8);
+    zTable(2,bit(modes/4,3),53,9);
+    zReverse(zIn,zStop);
+    var ll=zTake(zLog[0]);
+    var of=512+zTake(zLog[1]);
+    var ml=1024+zTake(zLog[2]);
+    var left=count;
+    var usedLit=0;
+    var pos=zPos;
+    let stop=pos+zMax;
+    while left>0 {
+      var value=zValue[of];
+      var matchLen=zValue[ml];
+      var lit=zValue[ll];
+      if value<0 { value=zTake(zExtra[of])-value; }
+      if matchLen<0 { matchLen=zTake(zExtra[ml])-matchLen; }
+      if lit<0 { lit=zTake(zExtra[ll])-lit; }
+      let end=pos+lit+matchLen;
+      if usedLit+lit>zCount || end>stop { zBad(); }
+      var distance=zLast;
+      if value!=1 || lit==0 { distance=zOffset(value,lit); }
+      if lit!=0 {
+        if lit<=4 {
+          # Extra bytes lie inside the following match. Every match
+          # is at least three bytes and its source precedes its start.
+          store32(zHistory,pos,load32(zLiterals,usedLit));
+        } else {
+          copybytes(zHistory,pos,zLiterals,usedLit,lit);
+        }
+        usedLit=usedLit+lit;
+        pos=pos+lit;
+      }
+      if distance>=8 && distance<=pos && distance<=zWindow && matchLen>=8 && matchLen<=16 {
+        # The second load may depend on the first store. Its source
+        # ends no later than the end of the initialized prefix.
+        store64(zHistory,pos,load64(zHistory,pos-distance));
+        store64(zHistory,end-8,load64(zHistory,end-8-distance));
+      } else {
+        zMatch(pos,matchLen,distance);
+      }
+      pos=end;
+      left=left-1;
+      if left!=0 {
+        # At most 9 + 9 + 8 bits determine all three successor states.
+        let a=zWidth[ll];
+        let b=zWidth[ml];
+        let c=zWidth[of];
+        let at=zBit-a-b-c;
+        if at<zFloor { zBad(); }
+        zBit=at;
+        let bits=i64(bit(shr(load64(zData,shr(at,3)),bit(at,7)),67108863u));
+        ll=zBase[ll]+bit(shr(bits,b+c),zMask[a]);
+        ml=zBase[ml]+bit(shr(bits,c),zMask[b]);
+        of=zBase[of]+bit(bits,zMask[c]);
+      }
+    }
+    if zBit!=zFloor { zBad(); }
+    zIn=zStop;
+    zPos=pos;
+    return usedLit;
+  }
+
+  proc zCompressed() {
+    zLiteralBlock();
+    var n=zByte(zStop);
+    if n==255 {
+      let a=zByte(zStop);
+      n=32512+a+256*zByte(zStop);
+    } else {
+      if n>=128 { n=(n-128)*256+zByte(zStop); }
+    }
+    var consumed=0;
+    if n>0 { consumed=zSequences(n); }
+    let rest=zCount-consumed;
+    if zIn!=zStop || zPos-zStart+rest>zMax { zBad(); }
+    copybytes(zHistory,zPos,zLiterals,consumed,rest);
+    zPos=zPos+rest;
+    return 0;
+  }
+
+  # XXH64 with zero seed. Only the low 32 bits appear in a frame.
+  proc zRotate(x:u64,n):u64 {
+    return bor(wrap_mul(x,shl(1u,n)),shr(x,64-n));
+  }
+
+  proc zLane(a:u64,x:u64):u64 {
+    let v=wrap_add(a,wrap_mul(x,14029467366897019727u));
+    return wrap_mul(zRotate(v,31),11400714785074694791u);
+  }
+
+  proc zMerge(a:u64,x:u64):u64 {
+    let v=bxor(a,zLane(0u,x));
+    return wrap_add(wrap_mul(v,11400714785074694791u),9650029242287828579u);
+  }
+
+  proc zStripes() {
+    var i=zHashed;
+    var a=zH1;
+    var b=zH2;
+    var c=zH3;
+    var e=zH4;
+    while i+32<=zPos {
+      let xa=wrap_add(a,wrap_mul(load64(zHistory,i),14029467366897019727u));
+      a=wrap_mul(bor(wrap_mul(xa,2147483648u),shr(xa,33)),11400714785074694791u);
+      let xb=wrap_add(b,wrap_mul(load64(zHistory,i+8),14029467366897019727u));
+      b=wrap_mul(bor(wrap_mul(xb,2147483648u),shr(xb,33)),11400714785074694791u);
+      let xc=wrap_add(c,wrap_mul(load64(zHistory,i+16),14029467366897019727u));
+      c=wrap_mul(bor(wrap_mul(xc,2147483648u),shr(xc,33)),11400714785074694791u);
+      let xe=wrap_add(e,wrap_mul(load64(zHistory,i+24),14029467366897019727u));
+      e=wrap_mul(bor(wrap_mul(xe,2147483648u),shr(xe,33)),11400714785074694791u);
+      i=i+32;
+    }
+    zH1=a;
+    zH2=b;
+    zH3=c;
+    zH4=e;
+    zHashed=i;
+    return 0;
+  }
+
+  proc zDigest() {
+    var h=2870177450012600261u;
+    if zTotal>=32 {
+      h=wrap_add(zRotate(zH1,1),zRotate(zH2,7));
+      h=wrap_add(h,wrap_add(zRotate(zH3,12),zRotate(zH4,18)));
+      h=zMerge(zMerge(zMerge(zMerge(h,zH1),zH2),zH3),zH4);
+    }
+    h=wrap_add(h,u64(zTotal));
+    var i=zHashed;
+    while i+8<=zPos {
+      h=bxor(h,zLane(0u,load64(zHistory,i)));
+      h=wrap_add(wrap_mul(zRotate(h,27),11400714785074694791u),9650029242287828579u);
+      i=i+8;
+    }
+    if i+4<=zPos {
+      h=bxor(h,wrap_mul(u64(load32(zHistory,i)),11400714785074694791u));
+      h=wrap_add(wrap_mul(zRotate(h,23),14029467366897019727u),1609587929392839161u);
+      i=i+4;
+    }
+    while i<zPos {
+      h=bxor(h,wrap_mul(u64(zHistory[i]),2870177450012600261u));
+      h=wrap_mul(zRotate(h,11),11400714785074694791u);
+      i=i+1;
+    }
+    h=wrap_mul(bxor(h,shr(h,33)),14029467366897019727u);
+    h=wrap_mul(bxor(h,shr(h,29)),1609587929392839161u);
+    return i64(bit(bxor(h,shr(h,32)),4294967295u));
+  }
+
+  proc zOutput() {
+    if decodeOnly!=0 {
+      write(1,zHistory,zStart,zPos-zStart);
+      return 0;
+    }
+    if hits!=0 && (quiet!=0 || listing!=0) { return 0; }
+    var cursor=zStart;
+    while cursor<zPos {
+      var n=zPos-cursor;
+      if n>65536 { n=65536; }
+      copybytes(record,size,zHistory,cursor,n);
+      if consume(n)!=0 { return 0; }
+      cursor=cursor+n;
+    }
+    return 0;
+  }
+
+  proc zHeader(fd) {
+    let flags=zField(fd,1);
+    if bit(flags,8)!=0 { zBad(); }
+    let single=bit(flags,32);
+    zCheck=bit(flags,4);
+    if single==0 {
+      let desc=zField(fd,1);
+      let base=shl(1024,desc/8);
+      zWindow=base+base/8*bit(desc,7);
+    }
+    let id=bit(flags,3);
+    if id>0 && zField(fd,shl(1,id-1))!=0 { fail("lgrep: Zstandard dictionary required"); }
+    let field=flags/64;
+    var expected=-1;
+    if field!=0 || single!=0 {
+      expected=zField(fd,shl(1,field));
+      if field==1 { expected=expected+256; }
+    }
+    if single!=0 { zWindow=expected; }
+    if zWindow>16777216 { fail("lgrep: Zstandard window exceeds 16 MiB"); }
+    zMax=zWindow;
+    if zMax>131072 { zMax=131072; }
+    zLog[0]=-1;
+    zLog[1]=-1;
+    zLog[2]=-1;
+    zDepth=0;
+    zLast=1;
+    zOlder=4;
+    zOldest=8;
+    zPos=0;
+    zTotal=0;
+    zHashed=0;
+    zH1=wrap_add(11400714785074694791u,14029467366897019727u);
+    zH2=14029467366897019727u;
+    zH3=0u;
+    zH4=wrap_sub(0u,11400714785074694791u);
+    return expected;
+  }
+
+  proc zBlock(fd) {
+    let header=zField(fd,3);
+    let kind=bit(header/2,3);
+    let n=header/8;
+    if n>zMax || kind==3 { zBad(); }
+    # Compact only between blocks. Preserve every allowed offset and
+    # at least the unprocessed tail of the checksum.
+    if zPos+zMax>len(zHistory) {
+      let shift=zPos-zWindow-32;
+      copybytes(zHistory,0,zHistory,shift,zPos-shift);
+      zPos=zPos-shift;
+      if zCheck!=0 { zHashed=zHashed-shift; }
+    }
+    zStart=zPos;
+    if kind==1 {
+      let c=zField(fd,1);
+      var i=0;
+      while i<n { zHistory[zPos+i]=c; i=i+1; }
+      zPos=zPos+n;
+    } else {
+      zNeed(fd,n);
+      zStop=zIn+n;
+      if kind==0 {
+        copybytes(zHistory,zPos,zData,zIn,n);
+        zIn=zStop;
+        zPos=zPos+n;
+      } else {
+        zCompressed();
+      }
+    }
+    zTotal=zTotal+(zPos-zStart);
+    if zCheck!=0 { zStripes(); }
+    return bit(header,1);
+  }
+
+  proc zFrame(fd) {
+    let expected=zHeader(fd);
+    var last=0;
+    while last==0 {
+      last=zBlock(fd);
+      if expected>=0 && zTotal>expected { zBad(); }
+      if last!=0 {
+        if expected>=0 && zTotal!=expected { zBad(); }
+        if zCheck!=0 && zField(fd,4)!=zDigest() { fail("lgrep: Zstandard checksum mismatch"); }
+      }
+      zOutput();
+    }
+    return 0;
+  }
+
+  proc zSkip(fd) {
+    var left=zField(fd,4);
+    while left!=0 {
+      var n=left;
+      if n>131072 { n=131072; }
+      zNeed(fd,n);
+      zIn=zIn+n;
+      left=left-n;
+    }
+    return 0;
+  }
+
+  proc zMagic(m) {
+    if m==4247762216 { return 1; }
+    if m>=407710288 && m<407710304 { return 2; }
+    return 0;
+  }
+
+  proc zInit() {
+    var i=0;
+    while i<=32 { zMask[i]=shl(1,i)-1; i=i+1; }
+    i=2;
+    while i<1024 { zBits[i]=1+zBits[shr(i,1)]; i=i+1; }
+    return 0;
+  }
+
+  proc zName() {
+    let n=name_size;
+    if n>=4 && item[n-4]==46 && item[n-3]==122 && item[n-2]==115 && item[n-1]==116 { return 1; }
+    if n>=5 && item[n-5]==46 && item[n-4]==122 && item[n-3]==115 && item[n-2]==116 && item[n-1]==100 { return 1; }
+    return 0;
+  }
+
+  proc scan(fd) {
+    origin=0;
+    if compressed==0 { return plain(fd); }
+    zIn=8;
+    zEnd=8;
+    zEOF=0;
+    if zHave(fd,4)==0 || zMagic(load32(zData,zIn))==0 {
+      if decodeOnly!=0 || zName()!=0 { fail("lgrep: expected a Zstandard frame"); }
+      while zIn<zEnd {
+        var n=zEnd-zIn;
+        if n>65536 { n=65536; }
+        copybytes(record,size,zData,zIn,n);
+        if consume(n)!=0 { return 0; }
+        zIn=zIn+n;
+      }
+      return plain(fd);
+    }
+    # Consecutive frames contribute to one byte stream. Reset codec
+    # state per frame, but retain the partial line and line number.
+    while zHave(fd,1)!=0 {
+      let kind=zMagic(zField(fd,4));
+      if kind==0 { zBad(); }
+      if kind==1 { zFrame(fd); } else { zSkip(fd); }
+    }
+    if hits!=0 && (quiet!=0 || listing!=0) { return 0; }
+    if size>0 { finish_record(); }
+    if grouped==0 { flush(); }
+    return 0;
+  }
+
 
   # Unsigned byte order. The terminator orders a prefix before its extensions.
   proc before(a,b) {
@@ -2453,7 +3281,14 @@ task {
   }
 
   proc main() {
+    if argc()==2 && is(item,arg(1,item),"--decode-zstd") {
+      compressed=1;
+      decodeOnly=1;
+      zInit();
+      return scan(0);
+    }
     if arguments()!=0 { return 0; }
+    if compressed!=0 { zInit(); }
     var first=0;
     if enumerate!=0 && supplied!=0 { fail("lgrep: --files takes no patterns"); }
     if terminator==0 && listing==0 { fail("lgrep: -0 requires -l or --files"); }

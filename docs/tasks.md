@@ -886,6 +886,20 @@ The `-E` grammar includes literals, dot, bracket ranges and negation, grouping, 
 
 A Thompson program shares one accept instruction across patterns. The compiler rejects more than 256 nested groups or 4,096 instructions after expanding repeats. The matcher visits each reachable instruction at most once per input position. It caches transitions by active instruction list, preceding context and input symbol. When the state table or list storage fills up it computes uncached steps in one scratch slot. A required literal or repeated class can skip whole records. The class mask excludes LF, so a run cannot cross a record boundary. The matcher checks the remaining conditions on each candidate. A search consisting solely of one qualifying repeated class needs no further check when the filter uses its full minimum width. See the [proof scope](../proofs/Search.md) and the [differential tests](../tests/lgrep.py).
 
+### Zstandard
+
+```sh
+build/lgrep -zFn 'fn ' code.zst
+build/lgrep -rz -j2 'warning' logs
+build/lgrep --decode-zstd < archive.zst > archive
+```
+
+With `-z` or `--search-zip`, lgrep reads Zstandard frames directly, including from stdin. It detects the frame magic regardless of filename. A file named `.zst` or `.zstd` (or ending with either suffix) must start with a frame. Other input without recognized magic is searched as plain bytes. This option handles Zstandard only. Use `--decode-zstd` alone to require framed input on stdin and write the original bytes unchanged, including a missing final newline.
+
+The decoder joins successive frames within a file, ignores skippable frames and keeps lines intact across blocks and frames. Each file starts a fresh line count. A declared window over 16 MiB, a nonzero dictionary ID, malformed framing, a size mismatch or a failed checksum gives status 2. The 16 MiB line limit applies to search only. Each active decoder reserves 24 MiB of history inside the task mapping and reuses it across files. Resident memory depends on which pages it touches.
+
+Validation continues to the end of a compressed file even when `-q` or `-l` finds an early match. A quiet search can still skip later files. Output streams as blocks arrive. Earlier output can precede an error, so check the exit status before using a result. The optional checksum detects accidental changes and provides no authentication. See [format and proof coverage](../proofs/Search.md#zstandard).
+
 ### Alternatives
 
 ```sh

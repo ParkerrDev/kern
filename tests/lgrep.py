@@ -36,6 +36,76 @@ def put(directory, filename, data):
         stream.write(data)
 
 
+def zstandard(root):
+    decode = ("--decode-zstd",)
+    magic = bytes.fromhex("28b52ffd")
+    header = magic + b"\x00\x38"
+
+    def block(kind, n, data, last=True):
+        return (8*n + 2*kind + last).to_bytes(3, "little") + data
+
+    # Three frames from zstd -3 -T1 -c, including content checksums.
+    left = bytes.fromhex("28b52ffd04584100006c6566740a636f6ed52fa986")
+    right = bytes.fromhex("28b52ffd045851000074656e740a72696768743a19b124")
+    multi = bytes.fromhex("28b52ffd0458b40000706f6e652074776f2074687265650a0100efff914f25"
+                          "4c000008740100fcff39100245000008740100bcc50e843f6d87e0")
+    # Repeated prefixes with varied numbers exercise both entropy decoders.
+    text = b"".join(f"item {i*i % 97} ok\n".encode() for i in range(300))
+    packed = bytes.fromhex(
+        "28b52ffd0458a50700a2861112c0251da6916df59f812465922949fee2706e7c37deddfa90749ae26bc2"
+        "daae6d38bf443a55242e61cab53e472610393785a8c255fd9a23debb510c030210100c6114c3800877a8"
+        "1142df3f03e0229119320f125817c8afffffdf01a37f908c2158a4090811378085092175600001885db8"
+        "0e21c52a2c47514fd41fecd39d7cec3c9c9c60b827d193f1687781dd64cee6007229dc42051c53c66811"
+        "9e08224a0e101461ecf11220f78f6d1c89abc18c04035bb01aa453bcfe8de63fc39906087b3fcd10f08c"
+        "dfd3330075c41799dff8f6ccbb77786cb03f10137dfff81b9ee2c3519b3296ec5977ec5e0b9c971dbdad"
+        "2af107f3e1")
+    yield Case("zstd-entropy", decode, packed, text)
+    skip = bytes.fromhex("5f2a4d18") + (131073).to_bytes(4, "little") + b"x"*131073
+    joined = left + skip + right
+    yield Case("zstd-decode", decode, joined, b"left\ncontent\nright")
+    yield Case("zstd-multi", decode, multi, b"one two three\n"*20000)
+    yield Case("zstd-split", ("-zn", "content"), joined, b"2:content\n")
+    yield Case("zstd-regex", ("--search-zip", "-E", "r.ght$"), joined, b"right\n")
+    yield Case("zstd-fragments", ("-z", "content"), left+right, b"content\n", channel="fragmented")
+    yield Case("zstd-empty", decode, magic+b"\x20\x00"+block(0, 0, b""))
+    yield Case("zstd-plain", ("-z", "ab"), b"ab", b"ab\n")
+    yield Case("zstd-short", ("-z", "a"), b"a\n"*65537, b"a\n"*65537)
+    yield Case("zstd-skip", ("-z", "x"), skip, status=1)
+    yield Case("zstd-count", ("-zc", "two"), multi, b"20000\n")
+    yield Case("zstd-miss", ("-zq", "unseen"), multi, status=1)
+    yield Case("zstd-nul", decode, header + block(1, 317, b"\0"), bytes(317))
+    row = b"a"*131071 + b"b"
+    cross = header + block(0, len(row), row, False) + block(0, 2, b"c\n")
+    yield Case("zstd-block-boundary", ("-z", "bc"), cross, row+b"c\n")
+    large = header + block(1, 131072, b"x", False)*193 + block(0, 3, b"end")
+    yield Case("zstd-retain-history", decode, large, b"x"*(193*131072)+b"end")
+    yield Case("zstd-record-limit", ("-zc", "end"), large, status=2)
+    directory = root / "zipped"
+    directory.mkdir()
+    put(directory, b"a", joined)
+    put(directory, b"b.zst", joined)
+    put(directory, b"c", b"content\n")
+    yield Case("zstd-tree", ("-rz", "-j2", "content", "zipped"),
+               stdout=b"zipped/a:content\nzipped/b.zst:content\nzipped/c:content\n")
+    put(directory, b"bad.zstd", b"plain")
+    yield Case("zstd-suffix", ("-z", "plain", "zipped/bad.zstd"), status=2)
+    corrupt = right[:-1] + bytes([right[-1] ^ 1])
+    yield Case("zstd-quiet-checksum", ("-zq", "left"), left+corrupt, status=2)
+    for n in range(len(left)):
+        yield Case(f"zstd-short-{n}", decode, left[:n], status=2)
+    for label, invalid in {
+        "checksum": corrupt, "skip": skip[:-1], "dict": magic+b"\x21\x01\x00"+block(0, 0, b""),
+        "window": magic+b"\x00\x71"+block(0, 0, b""), "size": magic+b"\x20\x02"+block(0, 1, b"x"),
+        "reserved": magic+b"\x28\x00"+block(0, 0, b""), "type": header+block(3, 0, b""),
+        "long-block": header+block(1, 131073, b"x"), "empty-block": header+block(2, 0, b""),
+        "repeat": header+block(2, 4, b"\x00\x01\xfc\x01"),
+        "huffman": header+block(2, 5, b"\x03\x00\x00\x01\x00"),
+        "distance": header+block(2, 7, b"\x00\x01\x54\x00\x00\x00\x01"),
+        "trailing": skip + b"trailing",
+    }.items():
+        yield Case("zstd-bad-"+label, decode, invalid, status=2)
+
+
 def basic(root):
     yield Case("help", ("--help",), channel="help")
     yield Case("version", ("--version",), channel="version")
@@ -577,7 +647,7 @@ def main():
         root = Path(tmp)
         groups = [basic, files, projections, errors, ordered_files]
         if args.full:
-            groups.extend([expressions, backreferences, lookarounds, alternatives, recursive, limits])
+            groups.extend([expressions, backreferences, lookarounds, alternatives, recursive, limits, zstandard])
         for group in groups:
             for case in group(root):
                 count += 1
