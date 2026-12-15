@@ -300,3 +300,73 @@ fs_begin:
     add rsp, 4096
     ret
 fs_end:
+
+# Emitted independently of the table. searchdir(fd,base,capacity,offset,n)
+# appends "/." in private storage, so search on the child is required.
+tx_searchdir:
+    cmp rdi, 0x7fffffff
+    ja .Lsd_badfd
+    test rsi, rsi
+    jz .Lsd_invalid
+    test rdx, rdx
+    js .Lsd_invalid
+    mov rax, rsi
+    add rax, rdx
+    jc .Lsd_invalid
+    sub rdx, rcx
+    jb .Lsd_invalid
+    test r8, r8
+    jz .Lsd_invalid
+    cmp r8, rdx
+    ja .Lsd_invalid
+    cmp r8, 4093
+    ja .Lsd_long
+    add rsi, rcx
+    sub rsp, 4096
+    xor ecx, ecx
+.Lsd_copy:
+    mov al, [rsi+rcx]
+    test al, al
+    jz .Lsd_name
+    cmp al, 47
+    je .Lsd_name
+    mov [rsp+rcx], al
+    inc rcx
+    cmp rcx, r8
+    jb .Lsd_copy
+    mov byte ptr [rsp+rcx], 0
+    cmp word ptr [rsp], 46
+    je .Lsd_name
+    cmp ecx, 2
+    jne .Lsd_open
+    cmp word ptr [rsp], 0x2e2e
+    je .Lsd_name
+.Lsd_open:
+    mov word ptr [rsp+rcx], 0x2e2f
+    mov byte ptr [rsp+rcx+2], 0
+    mov rsi, rsp
+    # RESOLVE_NO_SYMLINKS, mode zero, O_CLOEXEC | O_NOFOLLOW | O_DIRECTORY
+    push 4
+    push 0
+    push 0xb0000
+    mov rdx, rsp
+    mov r10d, 24
+.Lsd_retry:
+    mov eax, 437
+    syscall
+    cmp rax, -4
+    je .Lsd_retry
+    add rsp, 4120
+    ret
+.Lsd_name:
+    add rsp, 4096
+.Lsd_invalid:
+    mov rax, -22
+    ret
+.Lsd_long:
+    mov rax, -36
+    ret
+.Lsd_badfd:
+    mov rax, -9
+    ret
+tx_searchdir_end:

@@ -138,6 +138,7 @@
 .equ T_XXHSTRIPES,412
 .equ T_HUFFREAD,413
 .equ T_DIRRECORD,414
+.equ T_SEARCHDIR,415
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -317,6 +318,7 @@ keywords:
     keyword T_RFINDBYTE,rfindbyte
     .byte 0
 .Lkeys_s:
+    keyword T_SEARCHDIR,searchdir
     keyword T_SADBYTES,sadbytes
     keyword T_SAY,say
     keyword T_SECRET,secret
@@ -1292,6 +1294,8 @@ t_statement:
     cmp r12,T_READ
     je 4f
     cmp r12,T_CHILDDIR
+    je 4f
+    cmp r12,T_SEARCHDIR
     je 4f
     cmp r12,T_KILL
     je 2f

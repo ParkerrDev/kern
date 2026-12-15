@@ -38,6 +38,9 @@ task(1) {
   buf path[2097152];
   buf escaped[16384];
   words info[10];
+  words saved[10];
+  var ahead;
+  var legacy;
   buf chunk[65536];
   buf pending[67108864];
   # A blocking pipe can accept part of a larger write before SIGINT.
@@ -741,10 +744,30 @@ task(1) {
     return 0;
   }
 
+  # A negative major means the inode came from the opened directory's
+  # own dot record. Resolve its device before transferring the path or
+  # dropping the descriptor. Never put a partial identity in a packet.
+  proc identity(depth) {
+    if majors[depth]>=0 { return 1; }
+    if depth>=retain || handles[depth]==0 { return 0; }
+    try dirmeta(handles[depth]-1,saved) else { return 0; }
+    if saved[6]!=inodes[depth] { return 0; }
+    majors[depth]=saved[7];
+    minors[depth]=saved[8];
+    return 1;
+  }
+
   proc discard() {
     while retain>0 {
-      retain=retain-1;
-      release(retain);
+      let i=retain-1;
+      if handles[i]!=0 && identity(i)==0 {
+        flush();
+        warn("lfind: cannot verify ancestor");
+        diagnostic(widths[i],0);
+        failed=1;
+      }
+      release(i);
+      retain=i;
     }
     return 0;
   }
@@ -760,10 +783,9 @@ task(1) {
     return fd;
   }
 
-  # A lookup of "." on the open directory checks search permission
-  # and obtains the identity for cycle detection in one operation.
-  proc prepare(n,depth) {
-    let fd=acquire(n,depth);
+  # A dot lookup verifies search permission and supplies the full
+  # identity. Use it for size tests, probes and unrecognized packets.
+  proc checked(fd,n) {
     if fd<0 { return -1; }
     try dirmeta(fd,info) else {
       finish(fd,n);
@@ -772,9 +794,48 @@ task(1) {
     return fd;
   }
 
+  # searchdir resolves name/. without following links. Only the dot
+  # entry of the opened directory can supply its own inode. A parent's
+  # entry can instead describe a covered mount point.
+  proc prepare(n,depth) {
+    ahead=0;
+    if share==0 || needs_size!=0 || depth==0 || depth>=retain ||
+       handles[depth-1]==0 || legacy!=0 { return checked(acquire(n,depth),n); }
+    try let fd=searchdir(handles[depth-1]-1,path,component,n-component) else {
+      if errno()==38 { legacy=1; }
+      return checked(acquire(n,depth),n);
+    }
+    try let amount=entries(fd,chunk) else {
+      ahead=0-errno();
+      return checked(fd,n);
+    }
+    ahead=amount;
+    if amount>=21 && chunk[18]==4 && chunk[19]==46 && chunk[20]==0 &&
+       dirrecord(chunk,0,amount)>=21 {
+      let ino=load64(chunk,0);
+      if ino>0u && ino<9223372036854775808u {
+        info[0]=16384;
+        info[6]=i64(ino);
+        info[7]=-1;
+        return fd;
+      }
+    }
+    return checked(fd,n);
+  }
+
   proc children(n,opened,depth) {
     if opened>=0 {
-      let result=read_names(opened,n,1,0,depth);
+      var result=0;
+      if ahead<0 {
+        flush();
+        warn("lfind: directory read failed");
+        diagnostic(n,0-ahead);
+        result=1;
+      } else {
+        if ahead>0 { result=unpack(ahead,1,n,depth,opened); }
+        if result==0 { result=read_names(opened,n,1,0,depth); }
+        else { diagnostic(n,0); }
+      }
       if depth<retain && top>floor[depth] {
         handles[depth]=opened+1;
       } else {
@@ -832,10 +893,17 @@ task(1) {
     return 0;
   }
 
-  proc ancestor(depth) {
+  proc ancestor(depth,opened) {
     var i=0;
     while i<depth {
-      if inodes[i]==info[6] && majors[i]==info[7] && minors[i]==info[8] { return 1; }
+      if inodes[i]==info[6] {
+        if info[7]<0 {
+          try dirmeta(opened,info) else { return -1; }
+          if info[6]!=inodes[i] { return -1; }
+        }
+        if identity(i)==0 { return -1; }
+        if majors[i]==info[7] && minors[i]==info[8] { return 1; }
+      }
       i=i+1;
     }
     return 0;
@@ -883,10 +951,13 @@ task(1) {
       failed=1;
       return 0;
     }
-    if kind==16384 && ancestor(depth)!=0 {
+    var seen=0;
+    if kind==16384 { seen=ancestor(depth,opened); }
+    if seen!=0 {
       if opened>=0 { finish(opened,end); }
       flush();
-      warn("lfind: directory cycle");
+      if seen<0 { warn("lfind: cannot verify ancestor"); }
+      else { warn("lfind: directory cycle"); }
       diagnostic(n,0);
       failed=1;
       return 0;
@@ -944,7 +1015,7 @@ task(1) {
     var i=0;
     while i<depth {
       let p=16+i*24;
-      if inodes[i]<0 { return 0; }
+      if identity(i)==0 || inodes[i]<0 { return 0; }
       store64(packet,p,u64(inodes[i]));
       store64(packet,p+8,u64(majors[i]));
       store64(packet,p+16,u64(minors[i]));

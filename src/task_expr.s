@@ -919,6 +919,8 @@ t_user:
 .equ TA_HUFFREAD,TB_HUFFREAD+1
 .equ TB_DIRRECORD,66
 .equ TA_DIRRECORD,TB_DIRRECORD+1
+.equ TB_SEARCHDIR,67
+.equ TA_SEARCHDIR,TB_SEARCHDIR+1
 t_compact_args: .asciz "rii"       # after out, at, work: src, start, length
 t_span_args: .asciz "ririi"         # after words: paths, size, source, start, length
 t_args:
@@ -986,6 +988,7 @@ t_args:
     .asciz "brii"                  # xxhstripes(state,input,start,n)
     .asciz "brr"                   # huffread(out,input,table)
     .asciz "rii"                   # dirrecord(packet,position,limit)
+    .asciz "irii"                  # searchdir(fd,path,start,n)
 .text
 t_builtin:
     save
@@ -1076,6 +1079,15 @@ t_try_builtin:
 1:  cmp r12,T_DISKMETA
     jne 1f
     mov r12d,TB_DISKMETA
+    jmp .Ltb_signature
+1:  cmp r12,T_SEARCHDIR
+    jne 1f
+    cmp qword ptr [stream_mode],0
+    jne stream_policy
+    cmp qword ptr [wasm_target],0
+    je 2f
+    error "E09 searchdir requires a native target"
+2:  mov r12d,TB_SEARCHDIR
     jmp .Ltb_signature
 1:  cmp r12,T_CHILDDISK
     jne 1f

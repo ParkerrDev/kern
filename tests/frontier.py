@@ -69,6 +69,12 @@ def variants(work):
     require(text.count(PLAN)==text.count(SPAWN)==1, "scheduler binding changed")
     observed = text.replace(PLAN, PLAN+"\n          "+LOG)
     yield "ordinary", text
+    # Exercise the ordinary lookup, a prefetched packet without a usable
+    # dot hint, equal inodes on different devices and cache eviction.
+    yield "legacy", text.replace("share=1;", "share=1; legacy=1;")
+    yield "untrusted", text.replace("if amount>=21", "if amount>len(chunk)")
+    yield "collision", text.replace("info[7]=-1;", "info[7]=-1; inodes[0]=info[6]; majors[0]=4294967296;")
+    yield "evict", text.replace("ahead=0;", "ahead=0; if depth==5 && retain>0 { return -1; }")
     yield "generic", text.replace("direct=specialize();", "direct=specialize(); direct=0;")
     publish = "return offer(packet,start+n);"
     delivered = "resume(amount);"
@@ -233,6 +239,8 @@ def exercise(work, arch, images):
         received = Counter(x-96 for x in trial.stderr if x>=96)
         require(sent and sent==received and set(sent)<=set(range(3,7)), (mode,sent,received))
         count += 1
+    for mode in ("legacy", "untrusted", "collision", "evict"):
+        walk(mode,["-j2","trade"],trade)
     walk("high",["trade"],trade)
     walk("ordinary",["trade","trade"],trade*2)
     walk("ordinary",["trade","-maxdepth","4"],[p for p in trade if p.count(b"/")<=4])

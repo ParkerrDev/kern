@@ -14,16 +14,16 @@ import tempfile
 from listing_proofs import ROOT, CONTRACT, digest, need, run
 
 SOURCE = ROOT / "utilities/lfind.kn"
-SUBJECT = "b68154ff75de13ae23c9c5c7a85dcc1178ad33ea36940c264bc573f45a5308aa"
+SUBJECT = "2c579ebe87aab36e826a75b7506cbb1efbd2cb28e41f9ba6b71c36714d5de3d7"
 LEAN = ROOT / "proofs/Traversal.lean"
 SECTIONS = {
     "LAW-013": ("0de5115a904b25e0b69fd32f160f8265ff364bf4d03259928086ba8f9df917e7",
                 ["suffix", "match_tail", "contains", "anchor", "anchored", "bracket", "step", "glob",
                  "specialize", "starts", "tail", "leaf", "unpack", "read_names", "children", "ancestor",
-                 "release", "discard", "acquire", "prepare", "defer_entry", "visit", "walk",
+                 "release", "identity", "discard", "acquire", "checked", "prepare", "defer_entry", "visit", "walk",
                  "deepen", "plan", "give", "assigned", "resume", "branch", "main"]),
     "LAW-014": ("36de700feee944172ce9baea8970bf68521c7ef0e092a53a4526d062b8ceb7fd",
-                ["arguments", "inspect", "unpack", "acquire", "prepare", "defer_entry", "visit", "children",
+                ["arguments", "inspect", "unpack", "acquire", "checked", "prepare", "defer_entry", "visit", "children",
                  "walk", "give", "deepen", "assigned", "resume", "branch"]),
 }
 
@@ -86,7 +86,7 @@ PROBE = """
           inodes[i-1]=chunk[i*3+2];
           i=i+1;
         }
-        number(1,ancestor(i-1));
+        number(1,ancestor(i-1,-1));
         return 0;
       }
     }
@@ -377,7 +377,7 @@ def kernel(work, lean, checker, data, bindings):
         (work/(name+".replay")).write_bytes(log)
         return used
 
-    checked = replay("Traversal", 87)
+    checked = replay("Traversal", 89)
     intro = ["import Traversal", "open Traversal", "set_option maxRecDepth 4096",
              "set_option maxHeartbeats 3000000"]
     checks = ["#check "+name for name in checked]

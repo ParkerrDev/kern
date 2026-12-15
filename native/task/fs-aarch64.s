@@ -279,3 +279,75 @@ fs_begin:
     add sp, sp, #4096
     ret
 fs_end:
+
+// Only programs using searchdir include this separate openat2 adapter.
+op_TSEARCHDIR:
+    lsr x5, x0, #31
+    cbnz x5, .Lsd_badfd
+    cbz x1, .Lsd_invalid
+    tbnz x2, #63, .Lsd_invalid
+    adds x5, x1, x2
+    b.cs .Lsd_invalid
+    subs x2, x2, x3
+    b.lo .Lsd_invalid
+    cbz x4, .Lsd_invalid
+    cmp x4, x2
+    b.hi .Lsd_invalid
+    cmp x4, #4093
+    b.hi .Lsd_long
+    add x1, x1, x3
+    sub sp, sp, #4096
+    mov x5, #0
+.Lsd_copy:
+    ldrb w6, [x1, x5]
+    cbz w6, .Lsd_name
+    cmp w6, #47
+    b.eq .Lsd_name
+    strb w6, [sp, x5]
+    add x5, x5, #1
+    cmp x5, x4
+    b.lo .Lsd_copy
+    strb wzr, [sp, x5]
+    ldrh w6, [sp]
+    cmp w6, #46
+    b.eq .Lsd_name
+    cmp x5, #2
+    b.ne .Lsd_open
+    mov w7, #0x2e2e
+    cmp w6, w7
+    b.eq .Lsd_name
+.Lsd_open:
+    mov x9, x0
+    mov x1, sp
+    add x6, x1, x5
+    mov w7, #0x2e2f
+    strh w7, [x6]
+    strb wzr, [x6, #2]
+    // Directory, no-follow, close-on-exec, zero mode and no symlinks.
+    mov x6, #0xc000
+    orr x6, x6, #0x80000
+    mov x7, #4
+    stp x6, xzr, [sp, #-32]!
+    str x7, [sp, #16]
+    mov x2, sp
+    mov x3, #24
+    mov x8, #437
+.Lsd_retry:
+    mov x0, x9
+    svc #0
+    cmn x0, #4
+    b.eq .Lsd_retry
+    add sp, sp, #32
+    add sp, sp, #4096
+    ret
+.Lsd_name:
+    add sp, sp, #4096
+.Lsd_invalid:
+    mov x0, #-22
+    ret
+.Lsd_long:
+    mov x0, #-36
+    ret
+.Lsd_badfd:
+    mov x0, #-9
+    ret

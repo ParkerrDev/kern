@@ -9,7 +9,7 @@ Linux syscalls. They have no relocations.
 Use the [task calling convention](abi.md). Arguments six and seven use
 r9 and r10 on x86-64 or x5 and x6 on AArch64. Allow 4,352 bytes of stack
 below the callee's entry stack pointer for a temporary terminated path
-and a statx record. The x86-64 call instruction also pushes a return address. All nine calls
+and a statx record. The x86-64 call instruction also pushes a return address. All ten calls
 return a signed 64-bit result, retry EINTR, and report errors as negative
 Linux errno values.
 
@@ -24,10 +24,13 @@ Linux errno values.
 | 6 | childmeta(fd, base, capacity, offset, length, wordsBase, wordCount) | Zero after writing the ten metadata words for one child without following a final link. |
 | 7 | diskmeta(base, capacity, length, follow, wordsBase, wordCount) | Zero after writing seven words for a path. |
 | 8 | childdisk(fd, base, capacity, offset, length, wordsBase, wordCount) | Zero after writing seven words for one child without following a final link. |
+| Separate | searchdir(fd, base, capacity, offset, length) | Read-only child directory descriptor with close-on-exec after resolving a dot inside it. |
 
 ## Paths and links
 
-For childdir, childmeta and childdisk, the path starts at `offset` and spans `length` bytes inside the buffer. Reject negative offsets, offsets beyond capacity, a length beyond the remaining bytes, slash, NUL, dot and double dot with EINVAL. The lookup starts at the supplied descriptor. For childdir the final component must be a directory and cannot be a symbolic link. The caller owns the returned descriptor. For childmeta the output must hold at least ten words and cannot overlap the selected name. The lookup returns metadata for the child itself, including a symlink. Failures leave the destination untouched.
+For childdir, searchdir, childmeta and childdisk, the path starts at `offset` and spans `length` bytes inside the buffer. Reject negative offsets, offsets beyond capacity, a length beyond the remaining bytes, slash, NUL, dot and double dot with EINVAL. The lookup starts at the supplied descriptor. For childdir the final component must be a directory and cannot be a symbolic link. The caller owns the returned descriptor. For childmeta the output must hold at least ten words and cannot overlap the selected name. The lookup returns metadata for the child itself, including a symlink. Failures leave the destination untouched.
+
+The compiler emits `searchdir` separately from the nine-entry table. It uses the same calling convention. It appends `/.` in its private path buffer. The selected name can contain at most 4,093 bytes. Resolving the dot requires search access to the child in addition to the read permission needed to open it. The [openat2](https://man7.org/linux/man-pages/man2/openat2.2.html) call uses `RESOLVE_NO_SYMLINKS` for the entire lookup because the child name is now an intermediate component. Its 24-byte `open_how` sets `O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW`, zero mode and resolve flags 4. On a kernel without this call the error is ENOSYS. Callers can explicitly use `childdir` followed by `dirmeta` and close the descriptor on failure. A plain open of `name/.` with just `O_NOFOLLOW` would follow a symbolic link in `name`.
 
 For dir, meta and target each path is the first `length` bytes of a caller-owned buffer. Paths may
 contain arbitrary nonzero bytes. The adapters reject empty paths, embedded

@@ -565,6 +565,54 @@ theorem ancestor_spec (k : Key) (xs : List Key) : ancestor k xs = true ↔ k ∈
 theorem ancestor_reverse (k : Key) (xs : List Key) :
     ancestor k xs.reverse = true ↔ k ∈ xs := by rw [ancestor_spec, List.mem_reverse]
 
+/-- The inode is available from the opened directory. For each equal
+    inode the resolver must either supply the device comparison or fail.
+    Failure is distinct from a negative comparison. -/
+def deferred (device : Key → Option Bool) (ino : Nat) : List Key → Option Bool
+  | [] => some false
+  | x :: xs =>
+    if x.inode = ino then
+      match device x with
+      | none => none
+      | some true => some true
+      | some false => deferred device ino xs
+    else deferred device ino xs
+
+theorem deferred_ok (k : Key) (device : Key → Option Bool)
+    (accurate : ∀ x b, x.inode = k.inode → device x = some b →
+      (b = true ↔ x.major = k.major ∧ x.minor = k.minor))
+    (xs : List Key) (b : Bool) (done : deferred device k.inode xs = some b) :
+    ancestor k xs = b := by
+  induction xs with
+  | nil => simpa [deferred, ancestor] using done
+  | cons x xs ih =>
+    by_cases same : x.inode = k.inode
+    · cases result : device x with
+      | none => simp [deferred, same, result] at done
+      | some yes =>
+        have eq := accurate x yes same result
+        cases yes with
+        | false =>
+          have different : ¬ (x.major = k.major ∧ x.minor = k.minor) :=
+            fun h => Bool.false_ne_true (eq.mpr h)
+          rw [ancestor, ite_eq_right (fun h => different h.2)]
+          apply ih
+          simpa [deferred, same, result] using done
+        | true =>
+          rw [ancestor, ite_eq_left ⟨same, eq.mp rfl⟩]
+          simpa [deferred, same, result] using done
+    · rw [ancestor, ite_eq_right (fun h => same h.1)]
+      apply ih
+      simpa [deferred, same] using done
+
+theorem deferred_distinct (ino : Nat) (device : Key → Option Bool) (xs : List Key)
+    (fresh : ∀ x ∈ xs, x.inode ≠ ino) : deferred device ino xs = some false := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [deferred, ite_eq_right (fresh x List.mem_cons_self)]
+    exact ih fun y h => fresh y (List.mem_cons_of_mem x h)
+
 /-- Each pending name occupies a zero byte followed by its component.
     Read from the high end, stopping before any earlier frame. -/
 def pushAll (xs : List Bytes) : Bytes := xs.flatMap (fun name => 0 :: name)
@@ -746,6 +794,8 @@ end Examples
 #print axioms law014_root
 #print axioms ancestor_spec
 #print axioms ancestor_reverse
+#print axioms deferred_ok
+#print axioms deferred_distinct
 #print axioms pop_name
 #print axioms drain_reversed
 #print axioms law013_stack

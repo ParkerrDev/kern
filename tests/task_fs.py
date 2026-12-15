@@ -10,7 +10,7 @@ import tempfile
 
 from task_io import ROOT, TOOLS, tool
 
-OPS = ("dir", "entries", "meta", "target", "dirmeta", "childdir", "childmeta", "diskmeta", "childdisk")
+OPS = ("dir", "entries", "meta", "target", "dirmeta", "childdir", "childmeta", "diskmeta", "childdisk", "searchdir")
 PAD = b"\xa5" * 8
 SPACE = PAD + b"\xcb" * 512 + PAD
 OUTPUT_SIZE = 16 + 4096 + len(SPACE)
@@ -38,7 +38,11 @@ _start:
     cmp r12, {len(OPS)-1}
     ja bad
     lea r11, [rip+table]
+    mov eax, SEARCH_OFFSET
+    cmp r12, {OPS.index("searchdir")}
+    je 1f
     movsxd rax, dword ptr [r11+r12*4]
+1:
     add rax, r11
     lea r10, [rip+params]
     mov rdi, [r10]
@@ -55,6 +59,8 @@ _start:
     jne bad
     mov [rip+result], rax
     test r12, r12
+    jz opened
+    cmp r12, {OPS.index("searchdir")}
     jz opened
     cmp r12, {OPS.index("childdir")}
     jnz finish
@@ -99,7 +105,11 @@ _start:
     cmp x19, #{len(OPS)-1}
     b.hi bad
     adr x16, table
+    mov x17, #SEARCH_OFFSET
+    cmp x19, #{OPS.index("searchdir")}
+    b.eq 1f
     ldrsw x17, [x16, x19, lsl #2]
+1:
     add x16, x16, x17
     ldp x0, x1, [x9]
     ldp x2, x3, [x9, #16]
@@ -114,6 +124,8 @@ _start:
     b.ne bad
     str x0, [x9, #8]
     cbz x19, opened
+    cmp x19, #{OPS.index("searchdir")}
+    b.eq opened
     cmp x19, #{OPS.index("childdir")}
     b.ne finish
 opened:
@@ -166,14 +178,17 @@ def build(folder, arch):
     tool(folder, "llvm-objcopy", "-O", "binary", "-j", ".text", "fs.o", "fs.bin")
     blob = (folder / "fs.bin").read_bytes()
     labels = symbols(folder, "fs.o")
-    if labels["fs_begin"] != 0 or labels["fs_end"] != len(blob):
+    search = labels["op_TSEARCHDIR" if arch == "aarch64" else "tx_searchdir"]
+    if labels["fs_begin"] != 0 or labels["fs_end"] != search or search >= len(blob):
         raise AssertionError("incorrect filesystem blob limits")
-    offsets = struct.unpack_from(f"<{len(OPS)}i", blob)
-    if len(set(offsets)) != len(OPS) or not all(4*len(OPS) <= i < len(blob) for i in offsets):
+    count = OPS.index("searchdir")
+    offsets = struct.unpack_from(f"<{count}i", blob)
+    if len(set(offsets)) != count or not all(4*count <= i < search for i in offsets):
         raise AssertionError(f"invalid filesystem table {offsets}")
     if arch == "aarch64" and any(i % 4 for i in offsets):
         raise AssertionError("unaligned function")
-    (folder / "probe.s").write_text((ARM if arch == "aarch64" else X86) + TAIL)
+    probe = ARM if arch == "aarch64" else X86
+    (folder / "probe.s").write_text(probe.replace("SEARCH_OFFSET", str(search)) + TAIL)
     tool(folder, *assembler, "probe.s", "-o", "probe.o")
     tool(folder, *linker, "-z", "noexecstack", "-o", "probe", "probe.o")
     return symbols(folder, "probe"), len(blob)
@@ -303,6 +318,8 @@ def relative(p):
         ]:
             data = b"/.\0"+child+b"/tail"
             p.call("childdir", (fd,p.path,len(data),3,len(child)), result, data, inherited=(fd,))
+            expected = -40 if child == b"alias" else result
+            p.call("searchdir", (fd,p.path,len(data),3,len(child)), expected, data, inherited=(fd,))
             args = (fd,p.path,len(data),3,len(child),p.out,10)
             if result in ("directory", -20):
                 name = b"reference/" + child
@@ -322,10 +339,16 @@ def relative(p):
             (p.path, 2, 2**63-1, 1, -22), (p.path, 4096, 0, 4096, -36),
         ]:
             p.call("childdir", (fd,ptr,cap,off,n), want, b"xx", inherited=(fd,))
+            p.call("searchdir", (fd,ptr,cap,off,n), want, b"xx", inherited=(fd,))
             p.call("childmeta", (fd,ptr,cap,off,n,p.out,10), want, b"xx", inherited=(fd,))
             p.call("childdisk", (fd,ptr,cap,off,n,p.out,7), want, b"xx", inherited=(fd,))
+        # A 4093-byte name leaves exactly enough room for slash, dot and NUL.
+        # The next size must be rejected before the slash in the input is read.
+        p.call("searchdir", (fd,p.path,4096,3,4093), -36, b"x"*4096, inherited=(fd,))
+        p.call("searchdir", (fd,p.path,4096,2,4094), -36, b"/"*4096, inherited=(fd,))
         for bad in (-1, 2**31, fd+2**32):
             p.call("childdir", (bad,p.path,1,0,1), -9, b"x", inherited=(fd,))
+            p.call("searchdir", (bad,p.path,1,0,1), -9, b"x", inherited=(fd,))
             p.call("dirmeta", (bad,p.out,10), -9, inherited=(fd,))
             p.call("childmeta", (bad,p.path,1,0,1,p.out,10), -9, b"x", inherited=(fd,))
             p.call("childdisk", (bad,p.path,1,0,1,p.out,7), -9, b"x", inherited=(fd,))
@@ -342,14 +365,22 @@ def relative(p):
         if p.call("dirmeta", (fd,p.out,10), 0, changed=80, inherited=(fd,)) != expected:
             raise AssertionError("directory identity changed on rename")
         p.call("childdir", (fd,p.path,1,0,1), "directory", b"x", inherited=(fd,))
+        p.call("searchdir", (fd,p.path,1,0,1), "directory", b"x", inherited=(fd,))
         expected = p.call("meta", (p.path,10,10,0,p.out,10), 0, b"moved/file", 80)
         if p.call("childmeta", (fd,p.path,4,0,4,p.out,10), 0, b"file", 80, inherited=(fd,)) != expected:
             raise AssertionError("renamed parent selected a different child")
         if os.geteuid() != 0:
+            (moved/"x").chmod(0o400)
+            try:
+                p.call("childdir", (fd,p.path,1,0,1), "directory", b"x", inherited=(fd,))
+                p.call("searchdir", (fd,p.path,1,0,1), -13, b"x", inherited=(fd,))
+            finally:
+                (moved/"x").chmod(0o700)
             moved.chmod(0o400)
             try:
                 p.call("dirmeta", (fd,p.out,10), -13, inherited=(fd,))
                 p.call("childdir", (fd,p.path,1,0,1), -13, b"x", inherited=(fd,))
+                p.call("searchdir", (fd,p.path,1,0,1), -13, b"x", inherited=(fd,))
                 p.call("childmeta", (fd,p.path,1,0,1,p.out,10), -13, b"x", inherited=(fd,))
             finally:
                 moved.chmod(0o700)

@@ -31092,7 +31092,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "daca0d7e980db6b802f340ab83d5b6a7c490321532768567952acefbde864409"
+      "sha256": "d085e241f492f03bba985883b2f96cdbaf047c41a9d2578c1fa4961bf00f4d81"
     },
     "network": {
       "label": "Transfer client limits",
@@ -31422,7 +31422,7 @@
     "namesTests": {
       "label": "Visibility, capacity and cross-target name checks",
       "path": "tests/names.py",
-      "sha256": "eb788fccfe808b7e6a7f00453cbeb46cdb64c953119eda81bfdb05ae4b8cd7f1"
+      "sha256": "a7758c3df2a00be8fb24379c9fc2995c3b948fe9c6c3b633b68d6c843a0b211a"
     },
     "namesAsm": {
       "label": "Scope and lexer test harness",
@@ -35157,7 +35157,7 @@
     "frontierTests": {
       "label": "Subtree scheduling tests",
       "path": "tests/frontier.py",
-      "sha256": "19bb8b308db1647b0a67fa823360ac5d680d4317385319e259d3b96043880810"
+      "sha256": "b70c81908e9cdf5d7e375637466909755bf3b1ed5a10a56da5982bce63ffb4fb"
     },
     "frontierPairs": {
       "label": "Paired directory walks on six trees",
@@ -35172,7 +35172,7 @@
     "frontierSource": {
       "label": "Directory walker",
       "path": "utilities/lfind.kn",
-      "sha256": "b68154ff75de13ae23c9c5c7a85dcc1178ad33ea36940c264bc573f45a5308aa"
+      "sha256": "2c579ebe87aab36e826a75b7506cbb1efbd2cb28e41f9ba6b71c36714d5de3d7"
     },
     "scanBlood": {
       "label": "Search and traversal after argument scanning",
@@ -36107,17 +36107,17 @@
     "childMetaX86": {
       "label": "x86-64 filesystem operations",
       "path": "native/task/fs-x86_64.s",
-      "sha256": "da03dec773022d94df849c815ea5fbb0818544a461562d35c647c104d694591f"
+      "sha256": "d08802d1e29374862891870b8c1f658f0f641d7677195cf6557f090de0156117"
     },
     "childMetaArm": {
       "label": "ARM64 filesystem operations",
       "path": "native/task/fs-aarch64.s",
-      "sha256": "08083ba1f1a90030e1e83642ff32db43017ed784a37d967001caf9b40feda80e"
+      "sha256": "75e4f88fb0cb79fc467a136c243ed5986d5523352b59f766c2845cb2fba9f2d4"
     },
     "childMetaTests": {
       "label": "Native and emulated filesystem controls",
       "path": "tests/task_fs.py",
-      "sha256": "cf9d0bc9023deaeaa2265e70b20383ad67737b79527dfebcaf4317e91e075511"
+      "sha256": "c44a36a29b38a30720a4f0df43593ca0900b2bf0f16431040670b5c24be9ee64"
     },
     "orderedProof": {
       "label": "Ordered search and output",
@@ -36177,12 +36177,12 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "2e1c079c3cec46edda9df258ce35df6d055657e486151099d576a62eb105f0e4"
+      "sha256": "f4f43576b9a1c2776e3abae3af4262da3e8031870f8cd43f7cdfa520a50e9548"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
       "path": "tests/traversal_proofs.py",
-      "sha256": "d8971592fd92140dbbf6c84d4f8cc7d49c8bd5422139b938b3d109bb61e24b83"
+      "sha256": "70f031fb47dd85120342e468501e901b221c12e1ba86d3bc34dabf824159b31e"
     },
     "patternModel": {
       "label": "Exhaustive dispatch proof",
@@ -36262,12 +36262,12 @@
     "Traversal": {
       "label": "Traversal and symlinks",
       "path": "proofs/Traversal.md",
-      "sha256": "0e9b1a485b21cbcb66b79e2a22291a8e6c13460d6dd8101e651b64d939ae4eaf"
+      "sha256": "160d249ae7c5401b501f8c2f4a533f3e5c8cf0ecacce48268df86bc13181aa7f"
     },
     "TraversalLean": {
       "label": "Lean source",
       "path": "proofs/Traversal.lean",
-      "sha256": "e82303a2d917eef126c9b379d6eb14b75f8218e0422329b6f863c1917c483d83"
+      "sha256": "515ea3c9258851988620b8793cf029e5100bf3e02a27c22cb7f86175aedd4e6c"
     },
     "Framing": {
       "label": "HTTP framing and credential routing",
