@@ -51,6 +51,13 @@ GUIDES = {
     "registerChainTests": ("Call order and source maps", "tests/register_chain.py"),
     "tailModel": ("Argument slots and stack peaks", "proofs/TailCall.lean"),
     "tailTests": ("Frame transfer, scope and stack controls", "tests/tails.py"),
+    "checksumStudy": ("Instructions and time for sealing and startup", "evaluation/micro/checksum.md"),
+    "checksumModel": ("Word and byte bounds for the checksum loop", "proofs/Checksum.lean"),
+    "checksumGuard": ("Read-only and protected page checks", "tests/checksum.c"),
+    "checksumTrials": ("Collect matched build and launch measurements", "evaluation/micro/checksum.py"),
+    "checksumData": ("Raw build and launch times and instruction counts", "evaluation/micro/history/checksum.json"),
+    "checksumResults": ("Replay counts, intervals and startup traces", "evaluation/micro/checksum_results.py"),
+    "checksumTests": ("Check schedules, controls and timing ratios", "evaluation/micro/test_checksum.py"),
     "startupDriver": ("Launch protocol and image checks", "evaluation/builds/startup.py"),
     "startupRaw": ("Matched launches with startup integrity checks", "bench/chain-startup.json"),
     "startupTable": ("Launch timings and peak memory", "docs/chain-startup.csv"),
@@ -1574,6 +1581,8 @@ PORTS = [*PROGRAMS, *MONITORS, "cpu", "portCode", "portLaws", "portProof", "port
          "wordWitness", "wordModels", "wordDistinct", "wordReport", "wordTrials", "wordDriver"]
 SCALE_BUILD = ["tailModel", "tailTests", "registerChainModel", "registerChainTests",
                "registerChainDriver", "registerChainRaw", "registerChainTable", "chainDriver", "chainOracle", "chainReplay", "chainTests",
+               "checksumStudy", "checksumModel", "checksumGuard", "checksumTrials",
+               "checksumData", "checksumResults", "checksumTests",
                "startupDriver", "startupRaw", "startupTable", "startupApps", "startupProfile", "startupX86", "startupARM", "startupCPU",
                "chainRaw", "chainTable", "namesScale", "namesModel", "namesTests", "namesAsm", "scaleDriver", "scaleReplay", "scaleTests", "scaleRaw", "scaleTable"]
 ORDER_BUILD = [*ORDER_RULES, *STUDY_INPUTS, "studyCargo",

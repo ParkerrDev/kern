@@ -67,7 +67,17 @@ class Programs(unittest.TestCase):
         out = self.work / "queries"
         report = proof.verify(self.rule, self.images, output=out, linux_images=self.direct)
         lights.check_motion(self.images, report, out)
-        self.assertEqual(report, json.loads((ROOT / "docs/proofs/Lights.json").read_bytes()))
+        # The published Linux image predates the offset-based CRC loop.
+        # Bind the live verifier bytes and recover the original file hash
+        # from that one substitution and the resulting seal.
+        expected = json.loads((ROOT / "docs/proofs/Lights.json").read_bytes())
+        self.assertEqual(expected["modules"][0]["cpu"], "x86_64")
+        previous = alter(self.direct[0],
+                         "29fe48ffceeb08f2480f38f14437f94883c60873f24883ee07740bf20f38f0043748ffc675f54889fe",
+                         "89f94829f148c1e903740ff2480f38f1064883c60848ffc975f14839fe730af20f38f00648ffc6ebf1")
+        self.assertEqual(proof.digest(previous), expected["modules"][0]["linux_sha256"])
+        expected["modules"][0]["linux_sha256"] = "c0dcb5d25b4b971a5723282eb28ef2cebd45b4be0f996a9fcc6ab01346771339"
+        self.assertEqual(report, expected)
         for row in report["modules"]:
             self.assertEqual((row["reachable"], row["functions"]), (9, 13))
             for name, digest in row["queries"].items():

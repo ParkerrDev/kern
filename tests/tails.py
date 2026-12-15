@@ -228,6 +228,20 @@ fn main(x)=joined(bound(smaller(x,3)))
         self.src.write_bytes(source+b"b")
         run(ROOT/"kern", "check", self.src, error="E01")
 
+    def test_checksum_boundaries(self):
+        run("lean", "-j1", "-DwarningAsError=true", ROOT/"proofs/Checksum.lean")
+        # Link the compiler object to a C entry point without changing its text.
+        obj = self.work/"checksum.o"
+        compiled = self.work/"compiler.o"
+        run("as", "--64", "--defsym", "ENABLE_ARM=1", "src/kern.s", "-o", compiled, cwd=ROOT)
+        run("objcopy", "--localize-symbol=_start", "--globalize-symbol=host_checksum",
+            compiled, obj)
+        run("gcc", "-O2", "-Wall", "-Wextra", "-Werror", "-no-pie",
+            ROOT/"tests/checksum.c", obj, "-o", self.out)
+        for runner in ([], ["qemu-x86_64-static", "-cpu", "max,-sse4.2"],
+                       ["qemu-x86_64-static", "-cpu", "max,+sse4.2"]):
+            self.assertEqual(run(*runner, self.out), b"1028 guarded checksums passed\n")
+
     def test_startup_checksum_on_both_cpu_paths(self):
         # Use full-width literals to cycle through all trailing byte counts.
         tails = set()

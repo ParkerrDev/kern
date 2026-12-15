@@ -49,9 +49,16 @@ def stage_controls(root):
     if sha(makefile) != "e5a3e0f08f3f8956d198a92a61b3a736bedae3f47892d74a33024eabcb497213":
         raise ValueError("startup Makefile changed")
     (root / "Makefile").write_bytes(makefile)
+    # The switch study predates the CLI rename. The order tests also
+    # compare the live timing driver against its pinned historical copy.
+    locate = recorded_input("native/locate/locate.s")
+    (root/"native/locate").mkdir(parents=True,exist_ok=True)
+    (root/"native/locate/locate.s").write_bytes(locate)
+    timing = "evaluation/stats/timings.py"
+    (root/timing).write_bytes(read(timing))
     for pattern in (
         "evaluation/*.py", "evaluation/builds/**/*", "evaluation/conformance/*.py",
-        "evaluation/blood/archive/**/*.kn", "evaluation/evidence/*/profile-tools.json",
+        "evaluation/cli/archive/*.kn", "evaluation/blood/archive/**/*.kn", "evaluation/evidence/*/profile-tools.json",
         "evaluation/evidence/cache.json", "evaluation/evidence/order.json", "evaluation/evidence/micro-*.json",
         "bench/*.kn", "bench/rust/Cargo.lock", "bench/rust/Cargo.toml", "bench/*-builds.json",
         "bench/chain-process.json", "bench/chain-startup.json",

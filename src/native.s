@@ -127,22 +127,26 @@ literal:
     bt ecx,20                     # SSE4.2
     jnc .Lportable\@
     mov eax,-1
-    mov rcx,rdi
-    sub rcx,rsi
-    shr rcx,3
-    jz .Ltail\@
+    # Before each add, rsi = -1 - remaining. Carry means fewer
+    # than eight bytes remain. Otherwise rsi - 7 points at the
+    # next complete word relative to the fixed end in rdi.
+    sub rsi,rdi
+    dec rsi
+    jmp .Lcheck\@
 .Lword\@:
-    crc32 rax,qword ptr [rsi]
+    crc32 rax,qword ptr [rdi+rsi-7]
+.Lcheck\@:
     add rsi,8
-    dec rcx
-    jnz .Lword\@
+    jnc .Lword\@
+    # Convert 7 - remaining to the signed byte offset.
+    sub rsi,7
+    jz .Linvert\@
 .Ltail\@:
-    cmp rsi,rdi
-    jae .Linvert\@
-    crc32 eax,byte ptr [rsi]
+    crc32 eax,byte ptr [rdi+rsi]
     inc rsi
-    jmp .Ltail\@
+    jnz .Ltail\@
 .Linvert\@:
+    mov rsi,rdi
     not eax
     jmp .Lverified\@
 .Lportable\@:

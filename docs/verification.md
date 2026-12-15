@@ -76,6 +76,10 @@ The `guarded` theorem in [WordWitness.lean](../proofs/WordWitness.lean) covers o
 
 The [independent comparison](../tests/word_models.py) constructs 320 laws and matching pure bit-vector queries. It checks every returned model by fixing each input in the independent query. A substitute solver records any unexpected external call. The [measurements](word-checks.md) include unresolved checks and a non-bitwise control.
 
+## Startup checksums
+
+[Checksum.lean](../proofs/Checksum.lean) proves six properties of the x86-64 CRC32C loop. The carry from adding eight determines when the remaining interval is too short for a word. The word and byte addresses stay within ordered endpoints. The [guarded tests](../tests/checksum.c) compare the compiler routine with a bitwise reference on both sides of a read-only page. The model assumes the instruction semantics and does not verify the hardware CRC operation. The [measurement report](../evaluation/micro/checksum.md) separates instruction counts from elapsed time.
+
 ## Tail calls
 
 For each executable pure function, [the compiler](../src/function.s) retains the largest stack bound among earlier calls, the final call's target, its exact result object and its native byte range. Only a direct return of that result at the end of the emitted body can reuse the caller's slots. Raw functions, calls with more parameters than the caller, branches with a pending join and computations after a call keep an ordinary return. Ghost calls never supply a native target.
