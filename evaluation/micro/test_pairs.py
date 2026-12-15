@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from evaluation.micro import argument_replay, digest, group_records, offset_records, pair_edges, pair_replay, range_records, switch_records, two_fields
+from evaluation.micro import argument_replay, digest, group_records, offset_records, pair_edges, pair_replay, range_records, suffix_trace, switch_records, two_fields
 from evaluation.micro.oracle import HEADER
 
 
@@ -49,7 +49,7 @@ class Pairs(unittest.TestCase):
     def test_identical_field_controls(self):
         for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE,
                      pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD,
-                     pair_replay.LOCALITY,pair_replay.SHORT_MASKS):
+                     pair_replay.LOCALITY,pair_replay.SHORT_MASKS,pair_replay.SUFFIX_RETRY):
             fields = json.loads((root/"fields.json").read_bytes())
             programs = fields["inputs"]["programs"]
             for mode in ("prepared","process"):
@@ -141,6 +141,60 @@ class Pairs(unittest.TestCase):
     def test_short_masks(self):
         self.check_profile(pair_replay.SHORT_MASKS,pair_replay.LOCALITY)
 
+    def test_suffix_retry(self):
+        self.check_profile(pair_replay.SUFFIX_RETRY,pair_replay.SHORT_MASKS)
+        # Require the same measurement code and a single new build
+        # for every use of the prepared record comparison.
+        current = pair_replay.SUFFIX_RETRY
+        previous = pair_replay.SHORT_MASKS
+        builds = set()
+        candidates = set()
+        for name in (*argument_replay.STUDIES,*pair_replay.extra_studies(current)):
+            old,new = (json.loads((root/(name+".json")).read_bytes())["inputs"]
+                       for root in (previous,current))
+            self.assertEqual(new["modules"],old["modules"])
+            self.assertEqual(new["study"],old["study"])
+            builds.add(new["prior"])
+            if name!="fields":
+                candidate = new["programs"]["prepared/Kern"]["image"]
+                self.assertNotEqual(candidate,new["programs"]["prepared/Prior"]["image"])
+                candidates.add(candidate)
+        self.assertEqual(len(builds),1)
+        self.assertEqual(len(candidates),1)
+
+    def test_suffix_counts(self):
+        traces = json.loads((suffix_trace.HISTORY/"trace.json").read_bytes())
+        expected = set()
+        for study in (switch_records,offset_records):
+            for (_,key),(_,reply) in study.programs().items():
+                expected.add(key)
+                self.assertEqual(set(traces[key]),set(suffix_trace.SITES))
+                for program,counts in traces[key].items():
+                    self.assertEqual(set(counts),set(suffix_trace.SITES[program]))
+                    self.assertTrue(all(type(n) is int and n>=0 for n in counts.values()))
+                    suffix_trace.check(counts,len(reply)-1)
+        self.assertEqual(set(traces),expected)
+        # Within each matched family, changing only the offset must
+        # leave the two loops' decisions unchanged.
+        for w in offset_records.WIDTHS:
+            for kind in offset_records.KINDS:
+                for start in offset_records.STARTS:
+                    self.assertEqual(traces[f"{w}-{kind}-{start}"],traces[f"{w}-{kind}-0"])
+
+    def test_translation_visits(self):
+        # Two executions of a three-byte block. An instruction inside
+        # that block counts twice. Its exclusive end never counts.
+        image = bytes(24)+(32).to_bytes(8,"little")+bytes.fromhex("31c0c3")
+        block = "0x1020:  \nOBJD-T: 31c0\nOBJD-T: c3\n"
+        visit = "Trace 0: 0x440 [0000/1020/40/20] \n"
+        sites = {"ret":34,"end":35}
+        log = block+2*visit
+        self.assertEqual(suffix_trace.counts(image,log,sites),{"ret":2,"end":0})
+        for bad in (log.replace("31c0","31c1"),log+visit.replace("/1020/","/1021/"),
+                    log.replace("Trace 0:","Trace ?:"),block):
+            with self.assertRaises(ValueError):
+                suffix_trace.counts(image,bad,sites)
+
     def test_record_offsets(self):
         for width in offset_records.WIDTHS:
             for kind in offset_records.KINDS:
@@ -225,7 +279,7 @@ class Pairs(unittest.TestCase):
     def test_hosts(self):
         for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE,
                      pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD,
-                     pair_replay.LOCALITY,pair_replay.SHORT_MASKS):
+                     pair_replay.LOCALITY,pair_replay.SHORT_MASKS,pair_replay.SUFFIX_RETRY):
             self.check_hosts(root)
 
     def check_hosts(self,root):
@@ -268,7 +322,7 @@ class Pairs(unittest.TestCase):
                 continue
             old = json.loads((previous/(name+".json")).read_bytes())["inputs"]
             if folder in (pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD,
-                          pair_replay.LOCALITY,pair_replay.SHORT_MASKS):
+                          pair_replay.LOCALITY,pair_replay.SHORT_MASKS,pair_replay.SUFFIX_RETRY):
                 self.assertEqual(meta["libc"],old["libc"])
                 for tool in ("gcc","clang","rustc","cargo"):
                     self.assertEqual(meta["tools"][tool],old["tools"][tool])

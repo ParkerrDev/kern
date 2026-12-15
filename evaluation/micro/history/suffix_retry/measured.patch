@@ -1,0 +1,71 @@
+diff --git src/task_repeat.s src/task_repeat.s
+index c5c9132..a3e0cad 100644
+--- src/task_repeat.s
++++ src/task_repeat.s
+@@ -784 +784,2 @@ t_order_loop:
+-    # prefix. EDX counts how many occupied bins to discard.
++    # prefix (-2 remembers a wide equality). EDX counts how many
++    # occupied bins to discard.
+@@ -848,0 +850 @@ t_order_loop:
++.Lreverse_tail:
+@@ -873,0 +876,8 @@ t_order_loop:
++    # A single retry already established equality through byte 63.
++    # The last reverse group starts at or before 64. No gap remains.
++    # Resume the prefix path even when a late mismatch was found.
++    cmp r8d,35
++    jne .Lreverse_head
++    mov r8d,-1
++    mov ecx,edx
++    jmp .Lafter_head
+@@ -877,2 +887,2 @@ t_order_loop:
+-    # An equal head in prefix-only mode leaves the negative sentinel.
+-    # Retry this record in full before writing any result.
++    # A matching head in prefix mode leaves a negative sentinel.
++    # Resolve the remaining bytes before storing the result.
+@@ -883,0 +894 @@ t_order_loop:
++.Lafter_head:
+@@ -928,3 +939,2 @@ t_order_loop:
+-    # Resume the 64-byte prefix after a single helper result. The
+-    # common decrement leaves two successes before another retry
+-    # is allowed. A closer second miss ends the inline scan.
++    # AL is -1, 0 or 1. Carry marks equality, so -2 remembers
++    # that all bytes matched and -1 means a late difference.
+@@ -932,0 +943,2 @@ t_order_loop:
++    cmp al,1
++    sbb r8d,0
+@@ -936,2 +948,3 @@ t_order_loop:
+-    jbe .Lretry_full
+-    vzeroupper
++    ja .Lwide_miss
++    # An isolated miss checks the suffix once. The common decrement
++    # leaves 34, so two early decisions restore the usual budget.
+@@ -939 +952,16 @@ t_order_loop:
+-    ja .Lord_each
++    ja .Lretry_full
++    mov edx,35
++    mov r8d,edx
++    jmp .Lreverse_tail
++.Lwide_miss:
++    # Beyond twelve groups, compare just the unchecked suffix with
++    # the helper. A second close miss after equality ends this scan.
++    cmp edx,32
++    jbe .Lwide_suffix
++    cmp r8d,-2
++    je .Lreverse_plain_done
++.Lwide_suffix:
++    vzeroupper
++    add rdi,64
++    add rsi,64
++    sub r10,64
+@@ -942,3 +970,3 @@ t_order_loop:
+-    # A full pass costs less on shorter records. Allow eight early
+-    # or equal results there and two elsewhere. Account for the
+-    # decrement on this same record. No counters have advanced.
++    # Two close misses switch back to full scans. Charge one
++    # result against the countdown for the previous retry. A late
++    # mismatch here still reloads the entire budget before decrement.
+@@ -949,2 +977,2 @@ t_order_loop:
+-    mov edx,r8d
+-    jmp .Lreverse_each
++    lea edx,[r8-1]
++    jmp .Lreverse_tail

@@ -139,15 +139,15 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
             "forward backward increasing decreasing early pages page_step alignment window window_step ends middle snapshot forwardTail reverseWindow groupOrder alignedGroups forwardLimit closeGap closeGroup sameLane",
     })
     replay_model(Path(tmp), "ByteOrder", {
-        "propext": "self earlier reverse_seed",
-        "propext, Quot.sound": "pack_bound significant wide_lanes pair_lanes word_flags before_probe all_bits screen_result sentinel pair_address sample_offset",
+        "propext": "self earlier reverse_seed suffix_flag",
+        "propext, Quot.sound": "pack_bound significant wide_lanes pair_lanes word_flags before_probe all_bits screen_result sentinel pair_address sample_offset suffix_range close_budget",
         "propext, Classical.choice, Quot.sound": (
             "carries locate all_equal order_at word_order selected vector_order unequal "
             "ordered_groups aligned final_window two_words probe_correct windows edges_correct bulk "
             "short_words narrow_restart bulk_suffix prefix_windows residue_window sse_suffix "
             "narrow_batch probe_restart screen_plan narrow_retry avx_start avx_group avx_retry pair_order sentinel_order pair_result shared_extent order_byte "
             "stride_step prefix_width prefix_masks prefix_last sample_count probe_remaining reverse_count retry_rank reverse_range cursor_bin head_difference reverse_group "
-            "first_padded compact_equal compact_mask sample_ready hint_position wide_cooldown"),
+            "first_padded compact_equal compact_mask sample_ready hint_position wide_cooldown suffix_order"),
     })
     replay_model(Path(tmp), "Radix", {
         "": "digit_bound copy",

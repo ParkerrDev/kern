@@ -1,0 +1,50 @@
+{
+  "bytes": {
+    "fields/prepared/Clang": 16736,
+    "fields/prepared/GCC": 16712,
+    "fields/prepared/Kern": 13062,
+    "fields/prepared/Prior": 13062,
+    "fields/prepared/Rust": 527520,
+    "fields/process/Clang": 16680,
+    "fields/process/GCC": 16664,
+    "fields/process/Kern": 12756,
+    "fields/process/Prior": 12756,
+    "fields/process/Rust": 516344,
+    "records/prepared/Clang": 16736,
+    "records/prepared/GCC": 16712,
+    "records/prepared/Kern": 14242,
+    "records/prepared/Prior": 14190,
+    "records/prepared/Rust": 526920,
+    "windows/prepared/Clang": 16736,
+    "windows/prepared/GCC": 16712,
+    "windows/prepared/Kern": 14242,
+    "windows/prepared/Prior": 14190,
+    "windows/prepared/Rust": 526920
+  },
+  "edges": {
+    "edges.json": "fd0400e858db7e0f9bfbfafed860017d793c64c78768b69cea840f2d8d2b5d2a",
+    "edges.xz": "dd9340d53e42f29c989a1e07089a34f107459bb621a25689ca7234c20eb96ff8"
+  },
+  "groups": {
+    "groups.json": "364242541b1607bd80a73040b3dbfa07b87d99cd9ea51f8cd156c497bec9b7fe",
+    "groups.xz": "0273bec2b9906e3152c409061b98cb410e42a9d8e4b359e85ea62966aca3de8a"
+  },
+  "offsets": {
+    "offsets.json": "117084f3d7d87a8c8e759ec6add2d13957e98162c96edd769d05d549258508bb",
+    "offsets.xz": "cb34d79eaefafd0b223e35bf2d9e64842c401c0bb9b3390a19516627595b0423"
+  },
+  "ranges": {
+    "ranges.json": "ca224f15f40b9ca0e0fb0c61d5978a2a3bfb49435d520b88815ff64788388d53",
+    "ranges.xz": "c9414f2bfe68de3f2cf8e0a4c92e44bd837d8a9fd1151feeba7d1d651f9cd354"
+  },
+  "sha256": {
+    "fields.json": "b381a793b9aaf04e2fff3f4eafceba3344f9d41ebfefbc06cb61536063a2c99f",
+    "records.json": "08096eb8938cbb1cecb1b1c2d01c92833f2217885ef3a868d873708aa41075af",
+    "samples.xz": "40efa361034af704fbe7cbbbe00aff3775114428e89b70213178d5ab37a4093d",
+    "windows.json": "8e99ff65fb1c9eedb9cca7c5197ac90a484408ca13016a1d6a3be46702212541"
+  },
+  "switches": {
+    "switches.json": "3656949bc4ff5b86f865c40fa8d7e1b7d9015bdc14e92b38d200b2060f76bcad",
+    "switches.xz": "33a3f8766f31b1e6e9b81a6ee76034eb5d3a11f411a9d6c397479e0ebef4748d"
+  }
+}

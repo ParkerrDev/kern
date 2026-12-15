@@ -436,7 +436,7 @@ in RDI and RSI, width in R10 and the feature byte address in R11.
 It preserves the four loop registers. Each output store still precedes
 the next record's loads, including when buffers alias.
 
-For widths 128 through 1024 the [adaptive loop](../../evaluation/micro/short_masks.md)
+For widths 128 through 1024 the [adaptive loop](../../evaluation/micro/suffix_retry.md)
 starts with up to 32 real calls to the ordered helper. It preserves
 R11 and the low 128 bits of XMM8 through XMM11. XMM8 holds the
 equality and completion counters, XMM9 a 64-bit mask, XMM10 the
@@ -499,23 +499,37 @@ R11 alone. A nonzero result selects the earliest difference in that
 group. The selected byte determines unsigned order. Equal records
 select equal last bytes.
 
-R8D holds a positive reload value for full scans and -1 for the
-64-byte prefix. EDX starts at 32. This prefix copies -1 into R11D.
-A matching prefix leaves this sentinel intact. Retry that same
-record before using an index or storing an answer. R10 still
-holds the width. Through width 768 retry with the full scan.
-Set both EDX and R8D to 9 below 256 bytes,
-or 3 otherwise. The first full pass therefore leaves a countdown
-of eight or two after the common decrement. A retry cannot lead
-to another retry on the same record.
+R8D holds a positive reload value for full scans. A negative value
+selects the 64-byte prefix. EDX starts at 32. The prefix copies
+R8D into R11D. A matching prefix leaves this sentinel intact.
+Resolve the suffix before using an index or storing an answer.
+R10 still holds the original width.
 
-Above width 768 a matching prefix clears the upper vector lanes
-and retries with the ordered helper. When EDX exceeds 32, stay on
-that helper. Otherwise reuse the sample call. XMM8 still records
-32 completed samples, so this answer skips the sampler. Restore
-R8D to -1 and set EDX to 35 before the common store and decrement.
-A second miss before two decisive prefixes ends the inline scan.
-The next attempt on a later record always starts at its own base.
+* Through width 768, when EDX is at most 32, set R8D and EDX to
+  35 for a single reverse pass. Start with the last byte as the
+  candidate. Subtract 64 and compare each group until the start
+  lies in 1 through 64. The equal prefix covers all earlier bytes.
+  Skip the group at zero, restore R8D to -1 and keep EDX at 35.
+* At the same widths, when EDX exceeds 32, a second matching head
+  arrived before two decisive heads. Resume full scans. Set R8D
+  to 9 below 256 bytes or 3 otherwise. Start EDX one below R8D
+  to charge the previous retry. An unequal suffix reloads EDX.
+  After decrement this leaves eight or two for an unequal suffix
+  and seven or one for equality.
+* Above width 768, if EDX exceeds 32 and R8D is -2, use the
+  ordinary helper on the current record and all later records.
+  Otherwise clear the upper vector lanes, advance both input
+  pointers by 64 and subtract 64 from the width. Call the helper
+  on those remaining 705 through 960 bytes. XMM8 still records 32
+  completed samples, so the result bypasses sample collection.
+  AL is 255, 0 or 1. Comparing it with 1 sets carry for equality.
+  Subtracting carry from -1 sets R8D to -2 for equal records
+  and -1 for unequal ones. Reset EDX to 35.
+
+After a single reverse pass or suffix call the common store and
+decrement leave EDX at 34. Two decisive heads bring it back to
+32. No retry repeats on the same record. Each new iteration
+reloads the original width and computes both bases afresh.
 
 A full scan starts with a reload value of 33 when selected by the
 initial sample. An unequal byte at offset 64 or later reloads EDX

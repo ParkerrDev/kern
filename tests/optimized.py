@@ -287,13 +287,16 @@ def strided_orders(work, arch):
         # The helper also combines masks. Include both eight-byte loads.
         "f3 0f 7e 57 10 f3 0f 7e 5e 10 66 0f 74 c1 66 0f 74 d3 "
         "66 0f d7 c8 66 0f d7 c2 c1 e0 10 09 c1 ff c1",
-        "41 b8 ff ff ff ff ba 23 00 00 00",
-        "c5 f8 77 83 fa 20",
+        # An isolated reverse pass skips the already equal head.
+        # A wide retry records equality and passes only the suffix.
+        "41 83 f8 23 75 0a 41 b8 ff ff ff ff 89 d1",
+        "41 b8 ff ff ff ff ba 23 00 00 00 3c 01 41 83 d8 00",
+        "c5 f8 77 48 83 c7 40 48 83 c6 40 49 83 ea 40",
         "41 80 3b 02 74",
         "49 83 fa 40 77",
         "45 85 db 0f 88",
         "41 83 fb 40 41 0f 43 c8",
-        "45 19 c0 41 83 e0 06 41 83 c0 03 44 89 c2",
+        "45 19 c0 41 83 e0 06 41 83 c0 03 41 8d 50 ff",
         "48 ff c1 48 0f bc c9 4a 8d 0c 11 4c 0f 45 d9",
     )))
 
@@ -410,6 +413,32 @@ def strided_orders(work, arch):
             want = bytes(0 if j==64 else 1 if j==64+gap else 2 for j in range(320))
             check(body,f"{320*width}/320:".encode()+want,source=large)
 
+    # Cluster late differences with opposite signs, then try an
+    # isolated miss at the final legal start. A shortened helper must
+    # still include the last byte and skip no byte after the equal head.
+    for width in (128,129,191,192,193,255,256,257,767,768,769,770,1024):
+        exact = large.replace("336000",str(320*width))
+        body = f"""var j=0;
+        while j<320 {{
+            let p=j*{width};
+            if j==64 || j==67 || j==112 {{
+                a[p+64]=128; b[p+65]=255;
+            }} else {{
+                if j==65 || j==66 || j==319 {{ b[p+{width-1}]=255; }}
+                else {{
+                    if j!=96 {{ a[p+(j%4)*16]=1; b[p+64]=255; }}
+                }}
+            }}
+            j=j+1;
+        }}
+        sweep(0,{319*width},{width},{width},0);"""
+        orders = bytes(0 if j in (65,66,319) else 1 if j==96 else 2 for j in range(320))
+        expected = f"{320*width}/320:".encode()+orders
+        check(body,expected,source=exact)
+        if arch=="x86_64" and width in (129,768,769):
+            for cpu in ("qemu64,avx=off","max,avx2=off","max"):
+                execute([work/"optimized"],["qemu-x86_64-static","-cpu",cpu],expected)
+
     # A prefetch must never replace an ordered load. Record 64 writes
     # the first byte of record 65 on both the compact and wide retries.
     shared = large.replace(" buf out[336000];","").replace("out","a")
@@ -417,6 +446,18 @@ def strided_orders(work, arch):
         check(f"var j=0; while j<64 {{ b[j*1024+(j%{bins})*16]=1; j=j+1; }}"
               "sweep(0,326656,1024,1024,66496);",
               b"327680/66816:"+bytes(64)+bytes([1,2])+bytes([1])*254,source=shared)
+
+    # The first retry writes the decisive byte of the next suffix.
+    # Reading the next suffix early or skipping lane 64 reverses its sign.
+    for width in (128,211,768,769,1024):
+        start = 65*width
+        body = f"""var j=0;
+        while j<64 {{ b[j*{width}+(j%4)*16]=1; j=j+1; }}
+        a[{start-1}]=255;
+        b[{start+width-1}]=255;
+        sweep(0,{319*width},{width},{width},{start});"""
+        expected = f"{320*width}/{start+320}:".encode()+bytes(64)+bytes([2,2])+bytes([1])*254
+        check(body,expected,source=shared)
 
     # Force a change of direction after 32 records on AVX2 machines.
     # Make the first unequal lane vary, followed by an opposite sign.

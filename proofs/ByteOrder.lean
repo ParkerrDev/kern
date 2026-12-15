@@ -876,4 +876,47 @@ theorem wide_cooldown (k : Nat) :
     rw [budget]
     split <;> omega
 
+/- A backwards pass subtracts 64 while more than 64 bytes remain.
+   The last group starts in [1,64], including exact multiples.
+   An equal head already covers every earlier byte. -/
+theorem suffix_range (width : Nat) (low : 128 ≤ width) (high : width ≤ 768) :
+    let steps := (width-1)/64
+    let start := width-64*steps
+    1 ≤ steps ∧ steps ≤ 11 ∧ 1 ≤ start ∧ start ≤ 64 ∧ start+64 ≤ width ∧
+    (∀ j, j < steps → 64 < width-64*j) := by
+  dsimp only
+  refine ⟨by omega,by omega,by omega,by omega,by omega,?_⟩
+  intro j before
+  omega
+
+/- Reuse the answer for any suffix beginning inside or immediately
+   after the equal head. The helper uses 64, the reverse pass can
+   start earlier. The checked end stays the same in either case. -/
+theorem suffix_order (xs ys : List Byte) (base skip : Nat)
+    (same : xs.length=ys.length) (wide : 128 ≤ xs.length) (inside : skip ≤ 64)
+    (zero : increment (xs.take 64) (ys.take 64) = 0) :
+    base+skip+(xs.length-skip) = base+xs.length ∧
+    64 ≤ xs.length-skip ∧
+    lex (xs.drop skip) (ys.drop skip) = lex xs ys := by
+  have equal := (all_equal _ _ (by simp [same])).mp zero
+  exact ⟨by omega,by omega,skip_blocks _ _ _ (earlier _ _ _ _ equal inside)⟩
+
+/- CMP AL,1 sets carry only for a zero order byte. SBB remembers
+   equality without losing the sign bit that selects prefix mode. -/
+theorem suffix_flag (answer : BitVec 8)
+    (order : answer = 255 ∨ answer = 0 ∨ answer = 1) :
+    let flag : BitVec 32 := -1 - (if answer < 1 then 1 else 0)
+    flag.msb = true ∧ (flag = -2 ↔ answer = 0) := by
+  rcases order with h|h|h <;> subst answer <;> decide
+
+/- A second close miss below the helper threshold first charges
+   the previous retry. A late difference restores a full countdown.
+   Either way, this answer cannot itself expire the countdown. -/
+theorem close_budget (width : Nat) (late : Bool) :
+    let reload := if width < 256 then 9 else 3
+    let next := (if late then reload else reload-1)-1
+    1 ≤ next ∧ next ≤ 8 ∧ next = reload - (if late then 1 else 2) := by
+  dsimp only
+  by_cases h : width < 256 <;> cases late <;> simp [h]
+
 end ByteOrder

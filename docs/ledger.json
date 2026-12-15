@@ -11906,6 +11906,26 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "suffixRetryCalls",
+          "suffixRetryPatch",
+          "suffixRetryWindows",
+          "suffixRetryRecords",
+          "suffixRetryEdges",
+          "suffixRetryFields",
+          "suffixRetryGroups",
+          "suffixRetryWidths",
+          "suffixRetrySamples",
+          "suffixRetryEdgeSamples",
+          "suffixRetryGroupSamples",
+          "suffixRetryWidthSamples",
+          "suffixRetryInputs",
+          "suffixRetryTrials",
+          "suffixRetryHosts",
+          "suffixRetryReceipts",
+          "suffixRetryOffsets",
+          "suffixRetryOffsetSamples",
+          "suffixTrace",
+          "suffixVisits",
           "shortMasksCalls",
           "shortMasksPatch",
           "shortMasksWindows",
@@ -12277,6 +12297,26 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "suffixRetryCalls",
+          "suffixRetryPatch",
+          "suffixRetryWindows",
+          "suffixRetryRecords",
+          "suffixRetryEdges",
+          "suffixRetryFields",
+          "suffixRetryGroups",
+          "suffixRetryWidths",
+          "suffixRetrySamples",
+          "suffixRetryEdgeSamples",
+          "suffixRetryGroupSamples",
+          "suffixRetryWidthSamples",
+          "suffixRetryInputs",
+          "suffixRetryTrials",
+          "suffixRetryHosts",
+          "suffixRetryReceipts",
+          "suffixRetryOffsets",
+          "suffixRetryOffsetSamples",
+          "suffixTrace",
+          "suffixVisits",
           "shortMasksCalls",
           "shortMasksPatch",
           "shortMasksWindows",
@@ -12648,6 +12688,26 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "suffixRetryCalls",
+          "suffixRetryPatch",
+          "suffixRetryWindows",
+          "suffixRetryRecords",
+          "suffixRetryEdges",
+          "suffixRetryFields",
+          "suffixRetryGroups",
+          "suffixRetryWidths",
+          "suffixRetrySamples",
+          "suffixRetryEdgeSamples",
+          "suffixRetryGroupSamples",
+          "suffixRetryWidthSamples",
+          "suffixRetryInputs",
+          "suffixRetryTrials",
+          "suffixRetryHosts",
+          "suffixRetryReceipts",
+          "suffixRetryOffsets",
+          "suffixRetryOffsetSamples",
+          "suffixTrace",
+          "suffixVisits",
           "shortMasksCalls",
           "shortMasksPatch",
           "shortMasksWindows",
@@ -30915,7 +30975,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "763a473c8bfd1e6538cfd2f8f264eb4777630e37ea51b7820b0f83c980e27d25"
+      "sha256": "ff27636e2e8bb2c9634bf5a70c337c0cca71f7e4d82ae418d1c81db1d07f9e17"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -31610,7 +31670,7 @@
     "lexModel": {
       "label": "First mismatch, masks, word order and overlap",
       "path": "proofs/ByteOrder.lean",
-      "sha256": "2dd7ad966268c1990a609ee968184178c75d9732a397fb29f3baa5c6db5fdd7f"
+      "sha256": "18cb5f2c47f508f4c3e8cba6edeebf4446914a858dcc99fe990e7563ca37f0cd"
     },
     "lexRunner": {
       "label": "Repeated byte comparison runner",
@@ -32111,6 +32171,106 @@
       "label": "Earlier parallel workspace builds",
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
+    },
+    "suffixRetryCalls": {
+      "label": "Resuming byte comparisons after an equal prefix",
+      "path": "evaluation/micro/suffix_retry.md",
+      "sha256": "7823d3bde61d7750bbd3dabfbff77f4b89425799afb25cdedc8922663bb88b50"
+    },
+    "suffixRetryWidths": {
+      "label": "Suffix retries, 48 earlier widths and positions",
+      "path": "evaluation/micro/history/suffix_retry/ranges.json",
+      "sha256": "ca224f15f40b9ca0e0fb0c61d5978a2a3bfb49435d520b88815ff64788388d53"
+    },
+    "suffixRetryWidthSamples": {
+      "label": "Suffix retries, earlier record timings",
+      "path": "evaluation/micro/history/suffix_retry/ranges.xz",
+      "sha256": "c9414f2bfe68de3f2cf8e0a4c92e44bd837d8a9fd1151feeba7d1d651f9cd354"
+    },
+    "suffixRetryPatch": {
+      "label": "Suffix retries, measured source changes",
+      "path": "evaluation/micro/history/suffix_retry/measured.patch",
+      "sha256": "eb19dc65332a65b41bedf3625f60f94b037404173f261dca6f898a6ba77efef8"
+    },
+    "suffixRetryWindows": {
+      "label": "Suffix retries, 48 moving windows",
+      "path": "evaluation/micro/history/suffix_retry/windows.json",
+      "sha256": "8e99ff65fb1c9eedb9cca7c5197ac90a484408ca13016a1d6a3be46702212541"
+    },
+    "suffixRetryRecords": {
+      "label": "Suffix retries, 16 batches",
+      "path": "evaluation/micro/history/suffix_retry/records.json",
+      "sha256": "08096eb8938cbb1cecb1b1c2d01c92833f2217885ef3a868d873708aa41075af"
+    },
+    "suffixRetryEdges": {
+      "label": "Suffix retries, 32 uneven widths and positions",
+      "path": "evaluation/micro/history/suffix_retry/edges.json",
+      "sha256": "fd0400e858db7e0f9bfbfafed860017d793c64c78768b69cea840f2d8d2b5d2a"
+    },
+    "suffixRetryFields": {
+      "label": "Suffix retries, 32 unchanged field controls",
+      "path": "evaluation/micro/history/suffix_retry/fields.json",
+      "sha256": "b381a793b9aaf04e2fff3f4eafceba3344f9d41ebfefbc06cb61536063a2c99f"
+    },
+    "suffixRetryGroups": {
+      "label": "Suffix retries, 32 additional inputs",
+      "path": "evaluation/micro/history/suffix_retry/groups.json",
+      "sha256": "364242541b1607bd80a73040b3dbfa07b87d99cd9ea51f8cd156c497bec9b7fe"
+    },
+    "suffixRetrySamples": {
+      "label": "Suffix retries, window, batch and field trials",
+      "path": "evaluation/micro/history/suffix_retry/samples.xz",
+      "sha256": "40efa361034af704fbe7cbbbe00aff3775114428e89b70213178d5ab37a4093d"
+    },
+    "suffixRetryEdgeSamples": {
+      "label": "Suffix retries, uneven record trials",
+      "path": "evaluation/micro/history/suffix_retry/edges.xz",
+      "sha256": "dd9340d53e42f29c989a1e07089a34f107459bb621a25689ca7234c20eb96ff8"
+    },
+    "suffixRetryGroupSamples": {
+      "label": "Suffix retries, additional trials",
+      "path": "evaluation/micro/history/suffix_retry/groups.xz",
+      "sha256": "0273bec2b9906e3152c409061b98cb410e42a9d8e4b359e85ea62966aca3de8a"
+    },
+    "suffixRetryHosts": {
+      "label": "Suffix retries, sensor summaries and gaps",
+      "path": "evaluation/micro/history/suffix_retry/hosts.json",
+      "sha256": "13664f209eaa1c8a523eb6fc578a707955f707e8ed3ff4fff5e174bd72108810"
+    },
+    "suffixRetryReceipts": {
+      "label": "Suffix retries, timing hashes and program sizes",
+      "path": "evaluation/micro/history/suffix_retry/receipts.json",
+      "sha256": "4441e7726207a1ef862275121b41ee6a4cf00947226cf604bc01120420b001e1"
+    },
+    "suffixRetryInputs": {
+      "label": "Suffix retries, 64 repeated inputs",
+      "path": "evaluation/micro/history/suffix_retry/switches.json",
+      "sha256": "3656949bc4ff5b86f865c40fa8d7e1b7d9015bdc14e92b38d200b2060f76bcad"
+    },
+    "suffixRetryTrials": {
+      "label": "Suffix retries, 64 repeated input timings",
+      "path": "evaluation/micro/history/suffix_retry/switches.xz",
+      "sha256": "33a3f8766f31b1e6e9b81a6ee76034eb5d3a11f411a9d6c397479e0ebef4748d"
+    },
+    "suffixRetryOffsets": {
+      "label": "Suffix retries, 64 offset comparisons",
+      "path": "evaluation/micro/history/suffix_retry/offsets.json",
+      "sha256": "117084f3d7d87a8c8e759ec6add2d13957e98162c96edd769d05d549258508bb"
+    },
+    "suffixRetryOffsetSamples": {
+      "label": "Suffix retries, offset timings",
+      "path": "evaluation/micro/history/suffix_retry/offsets.xz",
+      "sha256": "cb34d79eaefafd0b223e35bf2d9e64842c401c0bb9b3390a19516627595b0423"
+    },
+    "suffixTrace": {
+      "label": "Count both comparison loops in QEMU",
+      "path": "evaluation/micro/suffix_trace.py",
+      "sha256": "94d69d9d9b0bd00dff901a42f7278c596396fb888782fb6bfd0dd5e62f74f0a9"
+    },
+    "suffixVisits": {
+      "label": "Comparison path counts on 128 inputs",
+      "path": "evaluation/micro/history/suffix_retry/trace.json",
+      "sha256": "a013c09adc57b61c04f7eb33ab111f22d2d4df0324be1655f0a5788dbea5a903"
     },
     "shortMasksCalls": {
       "label": "Combining byte comparison masks and retrying wide records",
@@ -32730,12 +32890,12 @@
     "bytePairReplay": {
       "label": "Replay byte comparison studies",
       "path": "evaluation/micro/pair_replay.py",
-      "sha256": "de302cd6867e16edfee3d963e305fd7b7fb9cf8d1d1356c8de57ec3c1bd4c252"
+      "sha256": "618f8685b3e7a6744820bd63bb15993da93e53108eab7bdea7b45bd003f152ff"
     },
     "bytePairTests": {
       "label": "Independent byte loop and study continuity checks",
       "path": "evaluation/micro/test_pairs.py",
-      "sha256": "160c8215a25da6c2ceb3a04555a114f0169a403a0248c8b22b9774a7b7e57651"
+      "sha256": "2c0775524b67e0b5046416c37f00a558022a31b5c8d3c31f3dc621e8be8f3bf0"
     },
     "bytePairFullPatch": {
       "label": "All windows, measured source changes",
@@ -33515,7 +33675,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "fc58c38e5a10da66f080d8d19b48046e6a42f8eb3eba2320ff6c96cd6725bdaa"
+      "sha256": "09dfac17013000faaf648a96c6cc7fdd27707f3619659541d4533d3b0dd71311"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -34930,7 +35090,7 @@
     "profileTests": {
       "label": "Profile differential checks",
       "path": "tests/optimized.py",
-      "sha256": "c3651f558fd5b8d9d2236d4486c63b90a9ae8102e22ffa49fe4b2305d9d6544b"
+      "sha256": "5283284bf8405bb37199197d7f3fca784a2daea50123f5ca5984cbbab62d55b4"
     },
     "profileBackend": {
       "label": "Optimized task backend",
@@ -35025,7 +35185,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "6b0dd591dba8a0dc102c0fcef81a42686a6b3939c0fd0c89dfb9fde197815ec1"
+      "sha256": "98eabf46606e4171e8957237c985594944750f8b98d208e5e64bd6b58961621c"
     },
     "power": {
       "label": "Division by constant powers of two",

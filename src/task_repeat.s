@@ -781,7 +781,8 @@ t_order_loop:
     cmp rcx,3
     jbe .Lreverse_ready
     # A positive R8D reloads the full scan. Use -1 for the AVX2
-    # prefix. EDX counts how many occupied bins to discard.
+    # prefix (-2 remembers a wide equality). EDX counts how many
+    # occupied bins to discard.
     mov r8d,33
     mov edx,3
     # Require every one of the four head bins before scanning
@@ -846,6 +847,7 @@ t_order_loop:
     mov al,[rdi]
     cmp al,[rsi]
     jne .Lreverse_sign
+.Lreverse_tail:
     lea r11,[r10-1]
 .macro order_group base
     vmovdqu ymm0,[rdi+\base]
@@ -871,16 +873,25 @@ t_order_loop:
     order_group r10
     cmp r10,64
     ja .Lreverse_loop
+    # A single retry already established equality through byte 63.
+    # The last reverse group starts at or before 64. No gap remains.
+    # Resume the prefix path even when a late mismatch was found.
+    cmp r8d,35
+    jne .Lreverse_head
+    mov r8d,-1
+    mov ecx,edx
+    jmp .Lafter_head
 .Lreverse_head:
     order_group 0
 .purgem order_group
-    # An equal head in prefix-only mode leaves the negative sentinel.
-    # Retry this record in full before writing any result.
+    # A matching head in prefix mode leaves a negative sentinel.
+    # Resolve the remaining bytes before storing the result.
     mov ecx,edx
     test r11d,r11d
     js .Lreverse_missed
     cmp r11d,64
     cmovae ecx,r8d
+.Lafter_head:
     mov al,[rdi+r11]
     cmp al,[rsi+r11]
 .Lreverse_sign:
@@ -925,29 +936,46 @@ t_order_loop:
     cmp al,[rsi+rcx]
     jmp .Lorder_sign
 .Lwide_answer:
-    # Resume the 64-byte prefix after a single helper result. The
-    # common decrement leaves two successes before another retry
-    # is allowed. A closer second miss ends the inline scan.
+    # AL is -1, 0 or 1. Carry marks equality, so -2 remembers
+    # that all bytes matched and -1 means a late difference.
     mov r8d,-1
     mov edx,35
+    cmp al,1
+    sbb r8d,0
     jmp .Lall_write
 .Lreverse_missed:
     cmp r10d,768
-    jbe .Lretry_full
-    vzeroupper
+    ja .Lwide_miss
+    # An isolated miss checks the suffix once. The common decrement
+    # leaves 34, so two early decisions restore the usual budget.
     cmp edx,32
-    ja .Lord_each
+    ja .Lretry_full
+    mov edx,35
+    mov r8d,edx
+    jmp .Lreverse_tail
+.Lwide_miss:
+    # Beyond twelve groups, compare just the unchecked suffix with
+    # the helper. A second close miss after equality ends this scan.
+    cmp edx,32
+    jbe .Lwide_suffix
+    cmp r8d,-2
+    je .Lreverse_plain_done
+.Lwide_suffix:
+    vzeroupper
+    add rdi,64
+    add rsi,64
+    sub r10,64
     jmp .Lsample_call
 .Lretry_full:
-    # A full pass costs less on shorter records. Allow eight early
-    # or equal results there and two elsewhere. Account for the
-    # decrement on this same record. No counters have advanced.
+    # Two close misses switch back to full scans. Charge one
+    # result against the countdown for the previous retry. A late
+    # mismatch here still reloads the entire budget before decrement.
     cmp r10d,256
     sbb r8d,r8d
     and r8d,6
     add r8d,3
-    mov edx,r8d
-    jmp .Lreverse_each
+    lea edx,[r8-1]
+    jmp .Lreverse_tail
 .Lreverse_plain_done:
     vzeroupper
     jmp .Lord_each
