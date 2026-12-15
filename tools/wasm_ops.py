@@ -24,7 +24,7 @@ def bounds(base="a", start="i", length="n", *, separate=False):
     """
 
 
-def wide_count():
+def bulk_count():
     # Subtract an all-ones comparison mask to count a match. Each pair
     # handles four vectors per iteration, at most 63 * 4 hits per lane.
     group = []
@@ -36,10 +36,6 @@ def wide_count():
             local.get $ap v128.load offset={offset+16} align=1 local.get $needle i8x16.eq i8x16.sub
             local.set {acc}""")
     return """
-    ;; Short slices skip both paths. For 128..255 bytes, one group
-    ;; of eight masks avoids setting up and reducing vector counters.
-    local.get $left i32.const 128 i32.ge_u if
-    local.get $left i32.const 256 i32.ge_u if
     ;; Consume up to 15 bytes so the long loop starts on a 16-byte boundary.
     ;; The first load is wholly inside the slice. Mask off the unconsumed lanes.
     local.get $left i32.const 512 i32.ge_u if
@@ -72,6 +68,16 @@ def wide_count():
     local.get $total i32x4.extract_lane 0 local.get $total i32x4.extract_lane 1 i32.add
     local.get $total i32x4.extract_lane 2 local.get $total i32x4.extract_lane 3 i32.add
     i32.add local.get $hits i32.add local.set $hits
+    """
+
+
+def wide_count():
+    return """
+    ;; Short slices skip both paths. For 128..255 bytes, one group
+    ;; of eight masks avoids setting up and reducing vector counters.
+    local.get $left i32.const 128 i32.ge_u if
+    local.get $left i32.const 256 i32.ge_u if
+    """ + bulk_count() + """
     else
       """ + masked_group(128) + """
       local.get $ap i32.const 128 i32.add local.set $ap
@@ -85,6 +91,37 @@ def masked_group(step):
               i8x16.eq i8x16.bitmask i32.popcnt"""
     subtotal = "\n".join(part.format(i) + (" i32.add" if i else "") for i in range(0, step, 16))
     return f"local.get $hits {subtotal} i32.add local.set $hits"
+
+
+VECTOR_LOCALS = "(local $part0 v128) (local $part1 v128) (local $part2 v128) (local $part3 v128) (local $total v128) (local $stop i32)"
+
+
+def long_count():
+    # All callers have already dispatched on the unsigned 64-bit length.
+    # The helper still validates the complete slice and key before a load.
+    return f"""
+    (local $ap i32) (local $left i32) (local $mask i32) (local $hits i32)
+    {VECTOR_LOCALS}
+    (local $needle v128)
+    {bounds(separate=True)}
+    local.get $v i64.const 255 i64.gt_u if unreachable end
+    local.get $n i32.wrap_i64 local.set $left
+    local.get $v i32.wrap_i64 i8x16.splat local.set $needle
+    {bulk_count()}
+    block loop
+      local.get $left i32.const 16 i32.lt_u br_if 1
+      {masked_group(16)}
+      local.get $ap i32.const 16 i32.add local.set $ap
+      local.get $left i32.const 16 i32.sub local.set $left
+      br 0
+    end end
+    block (result i32)
+      local.get $hits local.get $left i32.eqz br_if 0
+      local.get $ap local.get $left i32.add i32.const 16 i32.sub
+      v128.load align=1 local.get $needle i8x16.eq i8x16.bitmask
+      i32.const 16 local.get $left i32.sub i32.shr_u i32.popcnt i32.add
+    end
+    i64.extend_i32_u"""
 
 
 def vector_blocks():
@@ -173,8 +210,7 @@ def scan(which, vector):
     return f"""
     (local $ap i32) (local $left i32) (local $mask i32) (local $hits i32)
     {'(local $key i64) (local $x i64)' if count and not vector else ''}
-    {'(local $part0 v128) (local $part1 v128) (local $part2 v128) (local $part3 v128) (local $total v128) (local $stop i32)'
-     if count and vector else ''}
+    {VECTOR_LOCALS if count and vector else ''}
     {'(local $needle v128)' if vector else ''}
     {bounds(separate=count and vector)}
     local.get $v i64.const 255 i64.gt_u if unreachable end
@@ -745,6 +781,14 @@ def compile_body(path, params, text):
     raise ValueError("Missing code")
 
 
+def emit_body(lines, path, args, text, label, size):
+    raw = compile_body(path, args, text)
+    lines.append(label+":")
+    for i in range(0, len(raw), 20):
+        lines.append("    .byte " + ",".join(map(str, raw[i:i+20])))
+    lines.append(f".equ {size},.-{label}")
+
+
 def generate(path):
     lines = ["# Stream helper bodies. Rebuild with python3 tools/wasm_ops.py.", ".pushsection .rodata"]
     lines.append("ws_pack:")
@@ -759,12 +803,10 @@ def generate(path):
         for key, text in (("op", plain), ("vec", simd)):
             if not text:
                 continue
-            raw = compile_body(path, args, text)
-            lines.append(f"ws_{key}_{index}:")
-            for i in range(0, len(raw), 20):
-                lines.append("    .byte " + ",".join(map(str, raw[i:i+20])))
             prefix = "vec_" if key == "vec" else ""
-            lines.append(f".equ ws_{prefix}len_{index},.-ws_{key}_{index}")
+            emit_body(lines, path, args, text, f"ws_{key}_{index}", f"ws_{prefix}len_{index}")
+        if index == 19:
+            emit_body(lines, path, args, long_count(), "ws_long_count", "ws_long_count_size")
         vector = f"ws_vec_{index},ws_vec_len_{index}" if simd else "0,0"
         descriptors[index] = f"    .long {index},{len(args.split())},ws_op_{index},ws_len_{index},{vector}"
     lines.extend([".balign 4", "ws_library:", *descriptors.values(), "ws_library_end:", ".popsection"])

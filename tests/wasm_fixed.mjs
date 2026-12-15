@@ -466,6 +466,68 @@ async function boundedLengths() {
   }
 }
 
+// A module has just one SIMD helper for countbyte. A caller outside
+// the long arm must keep that helper valid even for a zero length.
+async function longCounts() {
+  const cap=16384
+  const loop=`proc scan(pos,n,key){
+    var i=0;var hits=0;
+    while i<1 {hits=countbyte(data,pos,n,key);i=i+1;}
+    return hits;
+  }`
+  const other='proc any(pos,n,key){return countbyte(data,pos,n,key);}'
+  for (const procs of [loop,loop+other,other+loop]) {
+    const mixed=procs!==loop
+    const src=dir+'/long.kn',path=dir+'/long.wasm'
+    writeFileSync(src,`task {
+      buf data[${cap}];
+      ${procs}
+      proc fill(){
+        var i=0;
+        while i<len(data){data[i]=bit(i*37+3,255);i=i+1;}
+        return 0;
+      }
+      proc main(){return 0;}
+    }`)
+    execFileSync('./slop',['build',src,'--target','wasm32','--io','--simd','--export','scan',
+      '--export','fill',...(mixed ? ['--export','any'] : []),'-o',path])
+    if (process.env.KERN_WABT) {
+      execFileSync('wasm-validate',[path])
+      const wat=execFileSync('wasm2wat',[path],{encoding:'utf8'})
+      const helpers=wat.split(/\n  \(func /).filter(f=>f.includes('i8x16.sub'))
+      assert.equal(helpers.length,1)
+      assert.equal(helpers[0].includes('i32.load8_u'),mixed)
+    }
+    const module=new WebAssembly.Module(readFileSync(path))
+    const fresh=()=>new WebAssembly.Instance(module).exports
+    const api=fresh()
+    const lengths=[0,1,15,16,17,63,112,127,...Array.from({length:513},(_,i)=>128+i),
+      1023,1024,2047,4096,8063,8064,8065,8079,8080,8191,8192,16127,16128,16129,16383,cap]
+    for (const n of lengths) {
+      const args=[BigInt(cap-n),BigInt(n),0n]
+      assert.equal(api.scan(...args),BigInt(n))
+      if (mixed) assert.equal(api.any(...args),BigInt(n))
+      checks++
+    }
+    api.fill()
+    for (const n of lengths) {
+      // Count the final byte's key. There is one match per 256 bytes.
+      const key=BigInt(((cap-1)*37+3)&255)
+      const args=[BigInt(cap-n),BigInt(n),key]
+      const expected=BigInt(Math.ceil(n/256))
+      assert.equal(api.scan(...args),expected)
+      if (mixed) assert.equal(api.any(...args),expected)
+      checks++
+    }
+    for (const args of [[-1,128,0],[cap-127,128,0],[0,cap+1,0],[0,128,-1],[0,384,256],
+      [0,2**32+128,0],[0,-1,0],[0,-(1n<<63n),0],[1n<<62n,384,0]]) {
+      assert.throws(()=>fresh().scan(...args.map(BigInt)),WebAssembly.RuntimeError)
+      if (mixed) assert.throws(()=>fresh().any(...args.map(BigInt)),WebAssembly.RuntimeError)
+      checks++
+    }
+  }
+}
+
 async function storeOrder() {
   for (const expr of [
     'countbyte(b,touch(),n,key)',
@@ -507,6 +569,7 @@ async function storeOrder() {
 try {
   await maskedFields()
   await boundedLengths()
+  await longCounts()
   await storeOrder()
   await narrowStores()
   await movingFields()

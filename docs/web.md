@@ -673,7 +673,9 @@ The general SIMD `countbyte` helper handles [short fields](../bench/web/fields.m
 
 At 256 bytes the counter switches to a bulk loop. For inputs of at least 512 bytes it first counts enough bytes to align that loop. Each 128-byte step updates four byte vectors. After at most 63 steps (8,064 bytes), the counter combines the vectors in pairs, widens to 16 bits and adds the pairs. Four 32-bit counts accumulate across groups and combine once per slice. The bulk loop leaves fewer than 128 bytes for the short path.
 
-Run `make wasm-proofs` with Lean to check signed and bounded division, clamping and [byte count arithmetic](../proofs/WasmCount.lean). The latter covers the zero-byte marker, carry bound, alignment, prefix and suffix bounds and masks, packed lane selection, store widths, SIMD chunk sizes, modular lane counts, widening and final count range. The correspondence between the model and the emitted instructions still requires testing.
+For the loop form, Slop can use a [smaller checked counter](../bench/web/long-count.md) when every call to the helper already excludes lengths below 128. It uses the 128-byte loop from the first group, scans up to seven remaining vectors and loads a final vector only for a partial group. If any call in the module can send a shorter field to the helper, all callers share the general version. Either version checks the full 64-bit slice and key before loading.
+
+Run `make wasm-proofs` with Lean to check signed and bounded division, clamping and [byte count arithmetic](../proofs/WasmCount.lean). The latter covers the zero-byte marker, carry bound, alignment, prefix and suffix bounds and masks, packed lane selection, store widths, entry into the long counter, SIMD chunk sizes, modular lane counts, widening and final count range. The correspondence between the model and the emitted instructions still requires testing.
 
 ### Stream ABI
 

@@ -166,6 +166,28 @@ theorem otherDispatch (n : BitVec 64) (outside : 112 ≤ n - 16) :
     n < 16 ∨ 128 ≤ n := by
   bv_decide
 
+/- The specialized helper receives only the outside arm after the
+   tiny case has been handled. The full-width capacity check precedes
+   narrowing, so no invalid length can wrap into a valid short one. -/
+theorem longDispatch (n cap start : BitVec 64)
+    (outside : 112 ≤ n - 16) (large : 16 ≤ n)
+    (fits : start ≤ cap) (valid : n ≤ cap - start) (small : cap < 4294967296) :
+    128 ≤ n ∧ n < 4294967296 ∧ (n.setWidth 32).zeroExtend 64 = n := by
+  bv_decide
+
+theorem longEntry (n prefixBytes : Nat) (entered : 128 ≤ n)
+    (aligned : prefixBytes = 0 ∨ (512 ≤ n ∧ prefixBytes ≤ 15)) :
+    128 ≤ n - prefixBytes := by
+  omega
+
+/- At most seven complete loads after the bulk loop. Each advances
+   by 16 and preserves the original end used by suffixBound. -/
+theorem longTail (cursor left : Nat) (short : left < 128) :
+    left / 16 ≤ 7 ∧ left % 16 < 16 ∧
+    cursor + left / 16 * 16 + left % 16 = cursor + left ∧
+    (16 ≤ left → cursor + 16 ≤ cursor + left ∧ (left - 16) / 16 < left / 16) := by
+  omega
+
 /- A small mask or a small buffer rules out a valid long request.
    Test capacity only if the upper bound permits a longer length. -/
 theorem shortDispatch (capacity maximum n : Nat) (limited : n ≤ maximum)

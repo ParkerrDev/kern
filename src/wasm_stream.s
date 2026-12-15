@@ -10,6 +10,9 @@ ws_last_list: .quad 0
 ws_first: .quad 0
 ws_last: .quad 0
 ws_needed: .quad 0
+# Set by any count site that can pass fewer than 128 bytes to the
+# shared helper. The linker makes the choice after all procedures.
+ws_general_count: .quad 0
 # Linker-only variant of write for a direct chunk's final statement.
 .equ WS_TAIL_WRITE,TA_DROPBEFORE+1
 ws_writes: .quad 0
@@ -254,7 +257,7 @@ ws_variable_count:
     call ws_get_length
     call ws_get_key
     mov eax,19
-    call .Lws_generic                # original checked countbyte
+    call .Lws_request                # unsigned length >= 128
     wb 0x0b,0x05
     mov r9d,127
     call ws_count_checks
@@ -429,11 +432,16 @@ w_stream_adapter:
     cmp r10,[rbx+F_COUNT]
     jbe ws_short_count
 .Lws_generic:
-    cmp rax,TA_FIND_SKIP
-    je 1f
+    cmp rax,19
+    jne 1f
+    mov qword ptr [ws_general_count],1
+    jmp .Lws_request
+1:  cmp rax,TA_FIND_SKIP
+    je .Lws_request
     cmp rax,TA_DROPBEFORE
     ja stream_policy
-1:  bts qword ptr [ws_needed],rax
+.Lws_request:
+    bts qword ptr [ws_needed],rax
 ws_record_site:
     mov rcx,[ws_last]
     test rcx,rcx
@@ -533,6 +541,12 @@ ws_link:
     inc qword ptr [ws_vectors]
     mov esi,[rbx+16]
     mov ecx,[rbx+20]
+    cmp dword ptr [rbx],19
+    jne .Lws_emit
+    cmp qword ptr [ws_general_count],0
+    jne .Lws_emit
+    mov esi,offset ws_long_count
+    mov ecx,ws_long_count_size
 .Lws_emit:
     call w_copy                    # includes local groups and final end
     inc qword ptr [w_count]
