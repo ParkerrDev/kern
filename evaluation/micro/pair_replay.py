@@ -88,10 +88,12 @@ def export(folder,dest,revision=None):
     receipt.write_text(json.dumps(data,sort_keys=True,indent=2)+"\n")
 
 
-def host_summaries(folder,revision=None):
+def host_summaries(folder,revision=None,*,names=None):
     """Publish aggregate sensor readings. Keep process records on the measurement host."""
     rows = {}
-    for study in (*argument_replay.STUDIES,*extra_studies(revision)):
+    if names is None:
+        names = (*argument_replay.STUDIES,*extra_studies(revision))
+    for study in names:
         root = folder/("windows-run" if study=="windows" else study)
         report = json.loads((root/"results.json").read_bytes())
         collected = []

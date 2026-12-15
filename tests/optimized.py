@@ -285,7 +285,7 @@ def strided_orders(work, arch):
         "41 81 f8 00 20 00 00",
         "42 0f 18 0c ef 42 0f 18 0c ee",
         # Skip all four hints if the future record is past the last start.
-        "4d 6b dd 18 4d 89 f2 4d 29 da",
+        "4d 6b dd 10 4d 89 f2 4d 29 da",
         "4c 39 d3 77 16 42 0f 18 04 1f 42 0f 18 04 1e "
         "42 0f 18 44 1f 17 42 0f 18 44 1e 17",
         "66 0f d7 c8 ff c1 0f bc c9 83 e1 f8 48 8b 04 0f "

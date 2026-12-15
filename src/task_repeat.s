@@ -916,7 +916,7 @@ t_order_loop:
     # future prefix. At entry at least 256 strides fit in the span.
     # Keep the last legal start for a hint in R10. The helper
     # reloads both bases and the width if this comparison ties.
-    imul r11,r13,24
+    imul r11,r13,16
     mov r10,r14
     sub r10,r11
     order_inputs packed,0

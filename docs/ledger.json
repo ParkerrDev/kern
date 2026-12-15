@@ -11906,6 +11906,31 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "lookaheadMemory",
+          "lookaheadPages",
+          "lookaheadResults",
+          "lookaheadReplay",
+          "lookaheadTables",
+          "lookaheadTrace",
+          "lookaheadChecks",
+          "lookaheadEntries",
+          "lookaheadTimes",
+          "lookaheadHosts",
+          "lookaheadManifest",
+          "lookaheadStride",
+          "lookaheadStrideSamples",
+          "lookaheadEarly",
+          "lookaheadEarlySamples",
+          "lookaheadSweep",
+          "lookaheadSweepSamples",
+          "lookaheadNear",
+          "lookaheadNearSamples",
+          "lookaheadFar",
+          "lookaheadFarSamples",
+          "lookaheadPlan",
+          "lookaheadPrograms",
+          "lookaheadInputs",
+          "lookaheadPatch",
           "prefixHints",
           "prefixTables",
           "prefixTrace",
@@ -12388,6 +12413,31 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "lookaheadMemory",
+          "lookaheadPages",
+          "lookaheadResults",
+          "lookaheadReplay",
+          "lookaheadTables",
+          "lookaheadTrace",
+          "lookaheadChecks",
+          "lookaheadEntries",
+          "lookaheadTimes",
+          "lookaheadHosts",
+          "lookaheadManifest",
+          "lookaheadStride",
+          "lookaheadStrideSamples",
+          "lookaheadEarly",
+          "lookaheadEarlySamples",
+          "lookaheadSweep",
+          "lookaheadSweepSamples",
+          "lookaheadNear",
+          "lookaheadNearSamples",
+          "lookaheadFar",
+          "lookaheadFarSamples",
+          "lookaheadPlan",
+          "lookaheadPrograms",
+          "lookaheadInputs",
+          "lookaheadPatch",
           "prefixHints",
           "prefixTables",
           "prefixTrace",
@@ -12870,6 +12920,31 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "lookaheadMemory",
+          "lookaheadPages",
+          "lookaheadResults",
+          "lookaheadReplay",
+          "lookaheadTables",
+          "lookaheadTrace",
+          "lookaheadChecks",
+          "lookaheadEntries",
+          "lookaheadTimes",
+          "lookaheadHosts",
+          "lookaheadManifest",
+          "lookaheadStride",
+          "lookaheadStrideSamples",
+          "lookaheadEarly",
+          "lookaheadEarlySamples",
+          "lookaheadSweep",
+          "lookaheadSweepSamples",
+          "lookaheadNear",
+          "lookaheadNearSamples",
+          "lookaheadFar",
+          "lookaheadFarSamples",
+          "lookaheadPlan",
+          "lookaheadPrograms",
+          "lookaheadInputs",
+          "lookaheadPatch",
           "prefixHints",
           "prefixTables",
           "prefixTrace",
@@ -31274,7 +31349,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "d08dbc7f0fc40f83bf9432b53f48155073a23170e2ca1ea15c4607b780e159c1"
+      "sha256": "bd9f3736d2686ad8938b3fbbc0f468061aa2f32fc0cf32dd4d31f11950eca859"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -31969,7 +32044,7 @@
     "lexModel": {
       "label": "First mismatch, masks, word order and overlap",
       "path": "proofs/ByteOrder.lean",
-      "sha256": "309ae151b1f80aa85b6e79d6fc5f42c6f170d4b60ec74fc8ce75ea5a97d193fa"
+      "sha256": "bd9178ef7b48e6944560fdd9e14d91c2a627bf0dbf06b5c353c7b870112e229f"
     },
     "lexRunner": {
       "label": "Repeated byte comparison runner",
@@ -32470,6 +32545,131 @@
       "label": "Earlier parallel workspace builds",
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
+    },
+    "lookaheadResults": {
+      "label": "Sixteen or 24 strides ahead on x86-64",
+      "path": "evaluation/micro/lookahead_results.md",
+      "sha256": "83d55bd6975b693813f92f5e01887895da5162ac86e65cd9a76f15e31bde3c0c"
+    },
+    "lookaheadReplay": {
+      "label": "Replay both clocks for the two prefetch distances",
+      "path": "evaluation/micro/lookahead_replay.py",
+      "sha256": "14ab766c3a39663287c4b20d2f91b7cf551e7d6a0829d2a01fbf37c046e03ae8"
+    },
+    "lookaheadTables": {
+      "label": "Recreate the timing and regression tables",
+      "path": "evaluation/micro/lookahead_tables.py",
+      "sha256": "df643dfe3accacde9e8e4d7df27bf09dc1c78c6c6b7646418176f882f4737cd7"
+    },
+    "lookaheadTrace": {
+      "label": "Trace the lookahead bound in both executables",
+      "path": "evaluation/micro/lookahead_trace.py",
+      "sha256": "10ee8e8fd2f457b10ffad94a84be8e5bca423b067c2516b059dcc9b098bc1b3e"
+    },
+    "lookaheadChecks": {
+      "label": "Check the trace coverage and study tables",
+      "path": "evaluation/micro/test_lookahead_results.py",
+      "sha256": "7a27cae5af04c7e6d0b6e11eb143da79d9e3757d859b8489b59fa289abaac40f"
+    },
+    "lookaheadMemory": {
+      "label": "Check resident pages at both comparison markers",
+      "path": "evaluation/micro/lookahead_memory.py",
+      "sha256": "3cc24770b0f6cf7aa126f01af9790d6914f1db17bd1a3d23005b7fdcfc530d51"
+    },
+    "lookaheadPages": {
+      "label": "Resident pages for 216 comparison inputs",
+      "path": "evaluation/micro/history/lookahead/memory.xz",
+      "sha256": "70ee5ebdcddb355f4fa82a7f54945099a43134d9303e801beaca3b210dc415d4"
+    },
+    "lookaheadEntries": {
+      "label": "Compact loop coverage on 496 input pairs",
+      "path": "evaluation/micro/history/lookahead/traces.json",
+      "sha256": "fcadbd07fe4f43249730281c6e19c0d24de35becaecf4e1ec661ddd76ef3d041"
+    },
+    "lookaheadTimes": {
+      "label": "Process intervals and marker shares on 216 inputs",
+      "path": "evaluation/micro/history/lookahead/wall.json.xz",
+      "sha256": "3c902033ce4bad8339898b5262b8550b11d9ff2b50b75383be285eb731436e3f"
+    },
+    "lookaheadHosts": {
+      "label": "System load during the lookahead experiment",
+      "path": "evaluation/micro/history/lookahead/hosts.json",
+      "sha256": "96c4789cc8de8678f724ef39910c4753e23e9db4b74f0bd397c9ad288a937086"
+    },
+    "lookaheadManifest": {
+      "label": "Timing and reply hashes for the two lookahead distances",
+      "path": "evaluation/micro/history/lookahead/receipts.json",
+      "sha256": "d2b0c92d40a0f74359811928bb84b40e47673a180ae5c1883cfdd1d8b2f011d7"
+    },
+    "lookaheadStride": {
+      "label": "Lookahead comparisons, 32 earlier strides",
+      "path": "evaluation/micro/history/lookahead/stride.json",
+      "sha256": "0f5678c516982f3942f3755af42bb3b2a233601e244250170d72659277f9e3e5"
+    },
+    "lookaheadStrideSamples": {
+      "label": "Lookahead timings, 32 earlier strides",
+      "path": "evaluation/micro/history/lookahead/stride.xz",
+      "sha256": "3eab6ddf58bdfac95ddcdfad46a6b93585a9bc3874745fab3064c07aa4579f9a"
+    },
+    "lookaheadEarly": {
+      "label": "Lookahead comparisons, 24 early differences",
+      "path": "evaluation/micro/history/lookahead/early.json",
+      "sha256": "a94239ad960925fb2d9544aec062c82bd1a94b88b73bb502a37ad7f3f235b8d4"
+    },
+    "lookaheadEarlySamples": {
+      "label": "Lookahead timings, 24 early differences",
+      "path": "evaluation/micro/history/lookahead/early.xz",
+      "sha256": "838f1eac30a3ec4da4ea49ee0a7a513135eb0bfae6884694f1f814a0e7ef2ba8"
+    },
+    "lookaheadSweep": {
+      "label": "Lookahead comparisons, all 64 starts",
+      "path": "evaluation/micro/history/lookahead/sweep.json",
+      "sha256": "38b31c13f49d36efd76dd3ff573e33b462c3df0df4f060e941e0175baf5094d2"
+    },
+    "lookaheadSweepSamples": {
+      "label": "Lookahead timings, all 64 starts",
+      "path": "evaluation/micro/history/lookahead/sweep.xz",
+      "sha256": "a2a96d935e8a6c15ebae069ccbdb8347b4b714587cb3ea7ab16ad32ee1eb0d36"
+    },
+    "lookaheadNear": {
+      "label": "Lookahead comparisons, 48 layouts near 1,024",
+      "path": "evaluation/micro/history/lookahead/near.json",
+      "sha256": "294292bc880a387d9e917fab7b590fc762211ba9241ed5f9ba4cab52f5bacbdb"
+    },
+    "lookaheadNearSamples": {
+      "label": "Lookahead timings, 48 layouts near 1,024",
+      "path": "evaluation/micro/history/lookahead/near.xz",
+      "sha256": "e4ea95976d930162d4d9d2cbcc3e67b11d4fb9a31fc77f9403fd7960c6ff3dc1"
+    },
+    "lookaheadFar": {
+      "label": "Lookahead comparisons, 48 layouts near 2,048",
+      "path": "evaluation/micro/history/lookahead/far.json",
+      "sha256": "b07c4c5b7032aa2cd3bfa6c6c2c627be76b288112cff2485d5a0d0b3c134432d"
+    },
+    "lookaheadFarSamples": {
+      "label": "Lookahead timings, 48 layouts near 2,048",
+      "path": "evaluation/micro/history/lookahead/far.xz",
+      "sha256": "b2c6f66eeba8b52422709558bf12f73cf2ed57be27a4b1160fd3707a4eab7219"
+    },
+    "lookaheadPlan": {
+      "label": "Fixed layouts and decision rule for the two prefetch distances",
+      "path": "evaluation/micro/lookahead.md",
+      "sha256": "74bc4af4a095a948d871638af20e4cacea9c4d5b6fb29097841a20e5161964e1"
+    },
+    "lookaheadPrograms": {
+      "label": "Build and time the five ordered comparison programs",
+      "path": "evaluation/micro/lookahead.py",
+      "sha256": "f709f47f41346e01e426ecb450bdb794f0ad4d4e5ffc1e14836c4a38b1f84d29"
+    },
+    "lookaheadInputs": {
+      "label": "Verify the fixed launch orders, positions and replies",
+      "path": "evaluation/micro/test_lookahead.py",
+      "sha256": "bb518cebb135d5d3ec506ef41a7707e1ccadf84ccc5f96e9e262ca5a0ea63033"
+    },
+    "lookaheadPatch": {
+      "label": "Measured change to the x86-64 multiplier",
+      "path": "evaluation/micro/history/lookahead.patch",
+      "sha256": "877246bf9b5caedbb916a48bccb8c9904710cd6d6b20168988f42fe8eedca00d"
     },
     "prefixHints": {
       "label": "Hints for both ends of a comparison prefix on x86-64",
@@ -33644,7 +33844,7 @@
     "bytePairReplay": {
       "label": "Replay byte comparison studies",
       "path": "evaluation/micro/pair_replay.py",
-      "sha256": "e129f46f595ecb2337721bfc2929d8924428f06d0853640a5591016557c25342"
+      "sha256": "1d88102f4489e9d1a4cd4c02e52c9b2ff6499350b5e99f22af555e1a444c1f38"
     },
     "bytePairTests": {
       "label": "Independent byte loop and study continuity checks",
@@ -35844,7 +36044,7 @@
     "profileTests": {
       "label": "Profile differential checks",
       "path": "tests/optimized.py",
-      "sha256": "843bff506a5b2f116505aeb3420507d766e6121a32858d7d3b43133161debe6d"
+      "sha256": "f9c12f5fb742ca143e9423f2c231fc76105600f0516eb4de9a2a60d3e905e6f4"
     },
     "profileBackend": {
       "label": "Optimized task backend",
@@ -35939,7 +36139,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "3aa0c7af32d2df88a48bef47afdf98efb5b5840a1b517cb1a369ad1ea4aa9014"
+      "sha256": "8d84f6154371818c7f723dd7c3d6c8007beed804faea5e34317e6a8a150b1130"
     },
     "power": {
       "label": "Division by constant powers of two",

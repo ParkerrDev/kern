@@ -452,7 +452,7 @@ Equal results leave the mask unchanged. The bits only choose the scan.
 After 32 outputs the loop needs at least 12 unequal records and
 at least 257 remaining. The compact loop uses
 [PREFETCHNTA](../../evaluation/micro/prefix_hints.md) on bytes
-0 and 23 of each operand 24 strides ahead. These two addresses
+0 and 23 of each operand [16 strides ahead](../../evaluation/micro/lookahead_results.md). These two addresses
 cover all 64-byte lines intersecting a possible 24-byte prefix.
 The other inline scans use PREFETCHT0 eight strides ahead. Every
 hint stays inside a valid record. An iteration reads
@@ -460,7 +460,7 @@ both inputs after the preceding output store, even for aliases.
 
 If all sampled differences were in the first 32 bytes, enter the
 [compact loop](../../evaluation/micro/selected_word.md). R11 holds
-24 times the stride. R10 holds the last start minus R11. The entry
+16 times the stride. R10 holds the last start minus R11. The entry
 guard leaves room for 256 strides, so the subtraction is safe.
 Issue all four hints only when RBX is at most R10. No result
 depends on them. RDI and RSI point at the current records and

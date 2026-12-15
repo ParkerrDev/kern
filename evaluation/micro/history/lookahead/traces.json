@@ -1,0 +1,2442 @@
+{
+  "edges/15-equal": null,
+  "edges/15-first": null,
+  "edges/15-last": null,
+  "edges/15-mixed": null,
+  "edges/17-equal": null,
+  "edges/17-first": null,
+  "edges/17-last": null,
+  "edges/17-mixed": null,
+  "edges/23-equal": null,
+  "edges/23-first": null,
+  "edges/23-last": null,
+  "edges/23-mixed": null,
+  "edges/31-equal": null,
+  "edges/31-first": null,
+  "edges/31-last": null,
+  "edges/31-mixed": null,
+  "edges/33-equal": null,
+  "edges/33-first": null,
+  "edges/33-last": null,
+  "edges/33-mixed": null,
+  "edges/47-equal": null,
+  "edges/47-first": null,
+  "edges/47-last": null,
+  "edges/47-mixed": null,
+  "edges/63-equal": null,
+  "edges/63-first": null,
+  "edges/63-last": null,
+  "edges/63-mixed": null,
+  "edges/9-equal": null,
+  "edges/9-first": null,
+  "edges/9-last": null,
+  "edges/9-mixed": null,
+  "far/151-step-2032-27": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/151-step-2032-41": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/151-step-2032-5": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/151-step-2048-27": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/151-step-2048-41": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/151-step-2048-5": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/151-step-2064-27": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/151-step-2064-41": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/151-step-2064-5": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/151-step-2112-27": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/151-step-2112-41": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/151-step-2112-5": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/437-step-2032-27": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/437-step-2032-41": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/437-step-2032-5": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/437-step-2048-27": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/437-step-2048-41": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/437-step-2048-5": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/437-step-2064-27": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/437-step-2064-41": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/437-step-2064-5": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/437-step-2112-27": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/437-step-2112-41": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/437-step-2112-5": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/701-step-2032-27": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/701-step-2032-41": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/701-step-2032-5": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/701-step-2048-27": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/701-step-2048-41": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/701-step-2048-5": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/701-step-2064-27": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/701-step-2064-41": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/701-step-2064-5": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/701-step-2112-27": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/701-step-2112-41": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/701-step-2112-5": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/989-step-2032-27": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/989-step-2032-41": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/989-step-2032-5": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/989-step-2048-27": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/989-step-2048-41": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/989-step-2048-5": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/989-step-2064-27": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/989-step-2064-41": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/989-step-2064-5": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/989-step-2112-27": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/989-step-2112-41": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "far/989-step-2112-5": {
+    "Kern": {
+      "hint_groups": 336,
+      "records": 352
+    },
+    "Prior": {
+      "hint_groups": 328,
+      "records": 352
+    }
+  },
+  "groups/127-changing": null,
+  "groups/127-dense": null,
+  "groups/127-scattered": null,
+  "groups/127-sparse": null,
+  "groups/129-changing": null,
+  "groups/129-dense": null,
+  "groups/129-scattered": null,
+  "groups/129-sparse": null,
+  "groups/191-changing": null,
+  "groups/191-dense": null,
+  "groups/191-scattered": null,
+  "groups/191-sparse": null,
+  "groups/239-changing": null,
+  "groups/239-dense": null,
+  "groups/239-scattered": null,
+  "groups/239-sparse": null,
+  "groups/273-changing": null,
+  "groups/273-dense": null,
+  "groups/273-scattered": null,
+  "groups/273-sparse": null,
+  "groups/335-changing": null,
+  "groups/335-dense": null,
+  "groups/335-scattered": null,
+  "groups/335-sparse": null,
+  "groups/383-changing": null,
+  "groups/383-dense": null,
+  "groups/383-scattered": null,
+  "groups/383-sparse": null,
+  "groups/384-changing": null,
+  "groups/384-dense": null,
+  "groups/384-scattered": null,
+  "groups/384-sparse": null,
+  "near/151-step-1008-27": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/151-step-1008-41": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/151-step-1008-5": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/151-step-1024-27": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/151-step-1024-41": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/151-step-1024-5": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/151-step-1040-27": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/151-step-1040-41": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/151-step-1040-5": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/151-step-1088-27": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/151-step-1088-41": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/151-step-1088-5": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/437-step-1008-27": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/437-step-1008-41": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/437-step-1008-5": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/437-step-1024-27": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/437-step-1024-41": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/437-step-1024-5": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/437-step-1040-27": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/437-step-1040-41": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/437-step-1040-5": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/437-step-1088-27": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/437-step-1088-41": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/437-step-1088-5": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/701-step-1008-27": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/701-step-1008-41": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/701-step-1008-5": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/701-step-1024-27": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/701-step-1024-41": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/701-step-1024-5": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/701-step-1040-27": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/701-step-1040-41": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/701-step-1040-5": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/701-step-1088-27": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/701-step-1088-41": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/701-step-1088-5": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/989-step-1008-27": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/989-step-1008-41": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/989-step-1008-5": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/989-step-1024-27": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/989-step-1024-41": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/989-step-1024-5": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/989-step-1040-27": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/989-step-1040-41": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/989-step-1040-5": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/989-step-1088-27": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/989-step-1088-41": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "near/989-step-1088-5": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "offsets/1024-near-0": null,
+  "offsets/1024-near-29": null,
+  "offsets/1024-near-51": null,
+  "offsets/1024-near-9": null,
+  "offsets/1024-packed-0": {
+    "Kern": {
+      "hint_groups": 915,
+      "records": 931
+    },
+    "Prior": {
+      "hint_groups": 907,
+      "records": 931
+    }
+  },
+  "offsets/1024-packed-29": {
+    "Kern": {
+      "hint_groups": 915,
+      "records": 931
+    },
+    "Prior": {
+      "hint_groups": 907,
+      "records": 931
+    }
+  },
+  "offsets/1024-packed-51": {
+    "Kern": {
+      "hint_groups": 915,
+      "records": 931
+    },
+    "Prior": {
+      "hint_groups": 907,
+      "records": 931
+    }
+  },
+  "offsets/1024-packed-9": {
+    "Kern": {
+      "hint_groups": 915,
+      "records": 931
+    },
+    "Prior": {
+      "hint_groups": 907,
+      "records": 931
+    }
+  },
+  "offsets/1024-quiet-0": null,
+  "offsets/1024-quiet-29": null,
+  "offsets/1024-quiet-51": null,
+  "offsets/1024-quiet-9": null,
+  "offsets/1024-spaced-0": null,
+  "offsets/1024-spaced-29": null,
+  "offsets/1024-spaced-51": null,
+  "offsets/1024-spaced-9": null,
+  "offsets/211-near-0": null,
+  "offsets/211-near-29": null,
+  "offsets/211-near-51": null,
+  "offsets/211-near-9": null,
+  "offsets/211-packed-0": {
+    "Kern": {
+      "hint_groups": 3228,
+      "records": 3244
+    },
+    "Prior": {
+      "hint_groups": 3220,
+      "records": 3244
+    }
+  },
+  "offsets/211-packed-29": {
+    "Kern": {
+      "hint_groups": 3228,
+      "records": 3244
+    },
+    "Prior": {
+      "hint_groups": 3220,
+      "records": 3244
+    }
+  },
+  "offsets/211-packed-51": {
+    "Kern": {
+      "hint_groups": 3228,
+      "records": 3244
+    },
+    "Prior": {
+      "hint_groups": 3220,
+      "records": 3244
+    }
+  },
+  "offsets/211-packed-9": {
+    "Kern": {
+      "hint_groups": 3228,
+      "records": 3244
+    },
+    "Prior": {
+      "hint_groups": 3220,
+      "records": 3244
+    }
+  },
+  "offsets/211-quiet-0": null,
+  "offsets/211-quiet-29": null,
+  "offsets/211-quiet-51": null,
+  "offsets/211-quiet-9": null,
+  "offsets/211-spaced-0": null,
+  "offsets/211-spaced-29": null,
+  "offsets/211-spaced-51": null,
+  "offsets/211-spaced-9": null,
+  "offsets/723-near-0": null,
+  "offsets/723-near-29": null,
+  "offsets/723-near-51": null,
+  "offsets/723-near-9": null,
+  "offsets/723-packed-0": {
+    "Kern": {
+      "hint_groups": 1212,
+      "records": 1228
+    },
+    "Prior": {
+      "hint_groups": 1204,
+      "records": 1228
+    }
+  },
+  "offsets/723-packed-29": {
+    "Kern": {
+      "hint_groups": 1212,
+      "records": 1228
+    },
+    "Prior": {
+      "hint_groups": 1204,
+      "records": 1228
+    }
+  },
+  "offsets/723-packed-51": {
+    "Kern": {
+      "hint_groups": 1212,
+      "records": 1228
+    },
+    "Prior": {
+      "hint_groups": 1204,
+      "records": 1228
+    }
+  },
+  "offsets/723-packed-9": {
+    "Kern": {
+      "hint_groups": 1212,
+      "records": 1228
+    },
+    "Prior": {
+      "hint_groups": 1204,
+      "records": 1228
+    }
+  },
+  "offsets/723-quiet-0": null,
+  "offsets/723-quiet-29": null,
+  "offsets/723-quiet-51": null,
+  "offsets/723-quiet-9": null,
+  "offsets/723-spaced-0": null,
+  "offsets/723-spaced-29": null,
+  "offsets/723-spaced-51": null,
+  "offsets/723-spaced-9": null,
+  "offsets/865-near-0": null,
+  "offsets/865-near-29": null,
+  "offsets/865-near-51": null,
+  "offsets/865-near-9": null,
+  "offsets/865-packed-0": {
+    "Kern": {
+      "hint_groups": 1044,
+      "records": 1060
+    },
+    "Prior": {
+      "hint_groups": 1036,
+      "records": 1060
+    }
+  },
+  "offsets/865-packed-29": {
+    "Kern": {
+      "hint_groups": 1044,
+      "records": 1060
+    },
+    "Prior": {
+      "hint_groups": 1036,
+      "records": 1060
+    }
+  },
+  "offsets/865-packed-51": {
+    "Kern": {
+      "hint_groups": 1044,
+      "records": 1060
+    },
+    "Prior": {
+      "hint_groups": 1036,
+      "records": 1060
+    }
+  },
+  "offsets/865-packed-9": {
+    "Kern": {
+      "hint_groups": 1044,
+      "records": 1060
+    },
+    "Prior": {
+      "hint_groups": 1036,
+      "records": 1060
+    }
+  },
+  "offsets/865-quiet-0": null,
+  "offsets/865-quiet-29": null,
+  "offsets/865-quiet-51": null,
+  "offsets/865-quiet-9": null,
+  "offsets/865-spaced-0": null,
+  "offsets/865-spaced-29": null,
+  "offsets/865-spaced-51": null,
+  "offsets/865-spaced-9": null,
+  "ranges/383-equal": null,
+  "ranges/383-escape": null,
+  "ranges/383-head": null,
+  "ranges/383-late": null,
+  "ranges/383-moving": null,
+  "ranges/383-uniform": null,
+  "ranges/384-equal": null,
+  "ranges/384-escape": null,
+  "ranges/384-head": null,
+  "ranges/384-late": null,
+  "ranges/384-moving": null,
+  "ranges/384-uniform": null,
+  "ranges/401-equal": null,
+  "ranges/401-escape": null,
+  "ranges/401-head": null,
+  "ranges/401-late": null,
+  "ranges/401-moving": null,
+  "ranges/401-uniform": null,
+  "ranges/433-equal": null,
+  "ranges/433-escape": null,
+  "ranges/433-head": null,
+  "ranges/433-late": null,
+  "ranges/433-moving": null,
+  "ranges/433-uniform": null,
+  "ranges/471-equal": null,
+  "ranges/471-escape": null,
+  "ranges/471-head": null,
+  "ranges/471-late": null,
+  "ranges/471-moving": null,
+  "ranges/471-uniform": null,
+  "ranges/509-equal": null,
+  "ranges/509-escape": null,
+  "ranges/509-head": null,
+  "ranges/509-late": null,
+  "ranges/509-moving": null,
+  "ranges/509-uniform": null,
+  "ranges/512-equal": null,
+  "ranges/512-escape": null,
+  "ranges/512-head": null,
+  "ranges/512-late": null,
+  "ranges/512-moving": null,
+  "ranges/512-uniform": null,
+  "ranges/513-equal": null,
+  "ranges/513-escape": null,
+  "ranges/513-head": null,
+  "ranges/513-late": null,
+  "ranges/513-moving": null,
+  "ranges/513-uniform": null,
+  "records/128-equal": null,
+  "records/128-mixed": null,
+  "records/16-equal": null,
+  "records/16-mixed": null,
+  "records/256-equal": null,
+  "records/256-mixed": null,
+  "records/32-equal": null,
+  "records/32-mixed": null,
+  "records/64-equal": null,
+  "records/64-mixed": null,
+  "records/8-equal": null,
+  "records/8-mixed": null,
+  "records/8192-256-242-3968": null,
+  "records/8192-256-243-3968": null,
+  "records/8192-256-244-3968": null,
+  "records/8192-512-207-1984": null,
+  "stride/143-stride-0": {
+    "Kern": {
+      "hint_groups": 4176,
+      "records": 4192
+    },
+    "Prior": {
+      "hint_groups": 4168,
+      "records": 4192
+    }
+  },
+  "stride/143-stride-16": {
+    "Kern": {
+      "hint_groups": 4176,
+      "records": 4192
+    },
+    "Prior": {
+      "hint_groups": 4168,
+      "records": 4192
+    }
+  },
+  "stride/143-stride-32": {
+    "Kern": {
+      "hint_groups": 4176,
+      "records": 4192
+    },
+    "Prior": {
+      "hint_groups": 4168,
+      "records": 4192
+    }
+  },
+  "stride/143-stride-48": {
+    "Kern": {
+      "hint_groups": 4176,
+      "records": 4192
+    },
+    "Prior": {
+      "hint_groups": 4168,
+      "records": 4192
+    }
+  },
+  "stride/246-stride-0": {
+    "Kern": {
+      "hint_groups": 3216,
+      "records": 3232
+    },
+    "Prior": {
+      "hint_groups": 3208,
+      "records": 3232
+    }
+  },
+  "stride/246-stride-16": {
+    "Kern": {
+      "hint_groups": 3216,
+      "records": 3232
+    },
+    "Prior": {
+      "hint_groups": 3208,
+      "records": 3232
+    }
+  },
+  "stride/246-stride-32": {
+    "Kern": {
+      "hint_groups": 3216,
+      "records": 3232
+    },
+    "Prior": {
+      "hint_groups": 3208,
+      "records": 3232
+    }
+  },
+  "stride/246-stride-48": {
+    "Kern": {
+      "hint_groups": 3216,
+      "records": 3232
+    },
+    "Prior": {
+      "hint_groups": 3208,
+      "records": 3232
+    }
+  },
+  "stride/341-stride-0": {
+    "Kern": {
+      "hint_groups": 2256,
+      "records": 2272
+    },
+    "Prior": {
+      "hint_groups": 2248,
+      "records": 2272
+    }
+  },
+  "stride/341-stride-16": {
+    "Kern": {
+      "hint_groups": 2256,
+      "records": 2272
+    },
+    "Prior": {
+      "hint_groups": 2248,
+      "records": 2272
+    }
+  },
+  "stride/341-stride-32": {
+    "Kern": {
+      "hint_groups": 2256,
+      "records": 2272
+    },
+    "Prior": {
+      "hint_groups": 2248,
+      "records": 2272
+    }
+  },
+  "stride/341-stride-48": {
+    "Kern": {
+      "hint_groups": 2256,
+      "records": 2272
+    },
+    "Prior": {
+      "hint_groups": 2248,
+      "records": 2272
+    }
+  },
+  "stride/460-stride-0": {
+    "Kern": {
+      "hint_groups": 1680,
+      "records": 1696
+    },
+    "Prior": {
+      "hint_groups": 1672,
+      "records": 1696
+    }
+  },
+  "stride/460-stride-16": {
+    "Kern": {
+      "hint_groups": 1680,
+      "records": 1696
+    },
+    "Prior": {
+      "hint_groups": 1672,
+      "records": 1696
+    }
+  },
+  "stride/460-stride-32": {
+    "Kern": {
+      "hint_groups": 1680,
+      "records": 1696
+    },
+    "Prior": {
+      "hint_groups": 1672,
+      "records": 1696
+    }
+  },
+  "stride/460-stride-48": {
+    "Kern": {
+      "hint_groups": 1680,
+      "records": 1696
+    },
+    "Prior": {
+      "hint_groups": 1672,
+      "records": 1696
+    }
+  },
+  "stride/599-stride-0": {
+    "Kern": {
+      "hint_groups": 1296,
+      "records": 1312
+    },
+    "Prior": {
+      "hint_groups": 1288,
+      "records": 1312
+    }
+  },
+  "stride/599-stride-16": {
+    "Kern": {
+      "hint_groups": 1296,
+      "records": 1312
+    },
+    "Prior": {
+      "hint_groups": 1288,
+      "records": 1312
+    }
+  },
+  "stride/599-stride-32": {
+    "Kern": {
+      "hint_groups": 1296,
+      "records": 1312
+    },
+    "Prior": {
+      "hint_groups": 1288,
+      "records": 1312
+    }
+  },
+  "stride/599-stride-48": {
+    "Kern": {
+      "hint_groups": 1296,
+      "records": 1312
+    },
+    "Prior": {
+      "hint_groups": 1288,
+      "records": 1312
+    }
+  },
+  "stride/694-stride-0": {
+    "Kern": {
+      "hint_groups": 1296,
+      "records": 1312
+    },
+    "Prior": {
+      "hint_groups": 1288,
+      "records": 1312
+    }
+  },
+  "stride/694-stride-16": {
+    "Kern": {
+      "hint_groups": 1296,
+      "records": 1312
+    },
+    "Prior": {
+      "hint_groups": 1288,
+      "records": 1312
+    }
+  },
+  "stride/694-stride-32": {
+    "Kern": {
+      "hint_groups": 1296,
+      "records": 1312
+    },
+    "Prior": {
+      "hint_groups": 1288,
+      "records": 1312
+    }
+  },
+  "stride/694-stride-48": {
+    "Kern": {
+      "hint_groups": 1296,
+      "records": 1312
+    },
+    "Prior": {
+      "hint_groups": 1288,
+      "records": 1312
+    }
+  },
+  "stride/849-stride-0": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "stride/849-stride-16": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "stride/849-stride-32": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "stride/849-stride-48": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "stride/981-stride-0": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "stride/981-stride-16": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "stride/981-stride-32": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "stride/981-stride-48": {
+    "Kern": {
+      "hint_groups": 912,
+      "records": 928
+    },
+    "Prior": {
+      "hint_groups": 904,
+      "records": 928
+    }
+  },
+  "sweep/557-sweep-0": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-1": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-10": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-11": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-12": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-13": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-14": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-15": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-16": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-17": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-18": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-19": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-2": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-20": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-21": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-22": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-23": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-24": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-25": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-26": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-27": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-28": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-29": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-3": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-30": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-31": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-32": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-33": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-34": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-35": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-36": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-37": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-38": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-39": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-4": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-40": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-41": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-42": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-43": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-44": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-45": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-46": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-47": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-48": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-49": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-5": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-50": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-51": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-52": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-53": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-54": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-55": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-56": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-57": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-58": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-59": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-6": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-60": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-61": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-62": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-63": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-7": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-8": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "sweep/557-sweep-9": {
+    "Kern": {
+      "hint_groups": 1584,
+      "records": 1600
+    },
+    "Prior": {
+      "hint_groups": 1576,
+      "records": 1600
+    }
+  },
+  "switches/129-alternating": null,
+  "switches/129-boundary": null,
+  "switches/129-equal": null,
+  "switches/129-leading": null,
+  "switches/129-outlier": null,
+  "switches/129-pair": {
+    "Kern": {
+      "hint_groups": 4993,
+      "records": 5009
+    },
+    "Prior": {
+      "hint_groups": 4985,
+      "records": 5009
+    }
+  },
+  "switches/129-runs": null,
+  "switches/129-uniform": null,
+  "switches/235-alternating": null,
+  "switches/235-boundary": null,
+  "switches/235-equal": null,
+  "switches/235-leading": null,
+  "switches/235-outlier": null,
+  "switches/235-pair": {
+    "Kern": {
+      "hint_groups": 3401,
+      "records": 3417
+    },
+    "Prior": {
+      "hint_groups": 3393,
+      "records": 3417
+    }
+  },
+  "switches/235-runs": null,
+  "switches/235-uniform": null,
+  "switches/350-alternating": null,
+  "switches/350-boundary": null,
+  "switches/350-equal": null,
+  "switches/350-leading": null,
+  "switches/350-outlier": null,
+  "switches/350-pair": {
+    "Kern": {
+      "hint_groups": 2472,
+      "records": 2488
+    },
+    "Prior": {
+      "hint_groups": 2464,
+      "records": 2488
+    }
+  },
+  "switches/350-runs": null,
+  "switches/350-uniform": null,
+  "switches/407-alternating": null,
+  "switches/407-boundary": null,
+  "switches/407-equal": null,
+  "switches/407-leading": null,
+  "switches/407-outlier": null,
+  "switches/407-pair": {
+    "Kern": {
+      "hint_groups": 2379,
+      "records": 2395
+    },
+    "Prior": {
+      "hint_groups": 2371,
+      "records": 2395
+    }
+  },
+  "switches/407-runs": null,
+  "switches/407-uniform": null,
+  "switches/552-alternating": null,
+  "switches/552-boundary": null,
+  "switches/552-equal": null,
+  "switches/552-leading": null,
+  "switches/552-outlier": null,
+  "switches/552-pair": {
+    "Kern": {
+      "hint_groups": 1772,
+      "records": 1788
+    },
+    "Prior": {
+      "hint_groups": 1764,
+      "records": 1788
+    }
+  },
+  "switches/552-runs": null,
+  "switches/552-uniform": null,
+  "switches/663-alternating": null,
+  "switches/663-boundary": null,
+  "switches/663-equal": null,
+  "switches/663-leading": null,
+  "switches/663-outlier": null,
+  "switches/663-pair": {
+    "Kern": {
+      "hint_groups": 1441,
+      "records": 1457
+    },
+    "Prior": {
+      "hint_groups": 1433,
+      "records": 1457
+    }
+  },
+  "switches/663-runs": null,
+  "switches/663-uniform": null,
+  "switches/768-alternating": null,
+  "switches/768-boundary": null,
+  "switches/768-equal": null,
+  "switches/768-leading": null,
+  "switches/768-outlier": null,
+  "switches/768-pair": {
+    "Kern": {
+      "hint_groups": 1289,
+      "records": 1305
+    },
+    "Prior": {
+      "hint_groups": 1281,
+      "records": 1305
+    }
+  },
+  "switches/768-runs": null,
+  "switches/768-uniform": null,
+  "switches/769-alternating": null,
+  "switches/769-boundary": null,
+  "switches/769-equal": null,
+  "switches/769-leading": null,
+  "switches/769-outlier": null,
+  "switches/769-pair": {
+    "Kern": {
+      "hint_groups": 1212,
+      "records": 1228
+    },
+    "Prior": {
+      "hint_groups": 1204,
+      "records": 1228
+    }
+  },
+  "switches/769-runs": null,
+  "switches/769-uniform": null,
+  "windows/131071-512-207-512": null,
+  "windows/131072-1024-893-256": null,
+  "windows/131072-256-104-1024": null,
+  "windows/131072-256-128-1024": null,
+  "windows/131072-256-57-1024": null,
+  "windows/131072-512--1-32": null,
+  "windows/131072-512-207-512": null,
+  "windows/131073-512-207-512": null,
+  "windows/255-256-159-1024": null,
+  "windows/256-256-159-1024": null,
+  "windows/262144-512--1-32": null,
+  "windows/262144-512-335-512": null,
+  "windows/319-256-159-1024": null,
+  "windows/320-256-159-1024": null,
+  "windows/321-256-159-1024": null,
+  "windows/4096-512-207-512": null,
+  "windows/513-512-207-512": null,
+  "windows/65536-1024-950-512": null,
+  "windows/65536-512--1-64": null,
+  "windows/65536-512-207-512": null,
+  "windows/8192-1024-893-512": null,
+  "windows/8192-256-127-1024": null,
+  "windows/8192-256-128-1024": null,
+  "windows/8192-256-207-128": null,
+  "windows/8192-256-207-16": null,
+  "windows/8192-256-207-2048": null,
+  "windows/8192-256-207-4": null,
+  "windows/8192-256-242-1024": null,
+  "windows/8192-256-243-1024": null,
+  "windows/8192-256-244-1024": null,
+  "windows/8192-256-244-2048-offset0": null,
+  "windows/8192-256-244-2048-offset1": null,
+  "windows/8192-256-244-2048-offset10": null,
+  "windows/8192-256-244-2048-offset11": null,
+  "windows/8192-256-244-2048-offset12": null,
+  "windows/8192-256-244-2048-offset13": null,
+  "windows/8192-256-244-2048-offset14": null,
+  "windows/8192-256-244-2048-offset15": null,
+  "windows/8192-256-244-2048-offset2": null,
+  "windows/8192-256-244-2048-offset3": null,
+  "windows/8192-256-244-2048-offset4": null,
+  "windows/8192-256-244-2048-offset5": null,
+  "windows/8192-256-244-2048-offset6": null,
+  "windows/8192-256-244-2048-offset7": null,
+  "windows/8192-256-244-2048-offset8": null,
+  "windows/8192-256-244-2048-offset9": null,
+  "windows/8192-512--1-1024": null,
+  "windows/8192-512-207-512": null
+}

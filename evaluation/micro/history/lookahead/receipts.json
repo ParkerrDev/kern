@@ -1,0 +1,22 @@
+{
+  "early": {
+    "early.json": "a94239ad960925fb2d9544aec062c82bd1a94b88b73bb502a37ad7f3f235b8d4",
+    "early.xz": "838f1eac30a3ec4da4ea49ee0a7a513135eb0bfae6884694f1f814a0e7ef2ba8"
+  },
+  "far": {
+    "far.json": "b07c4c5b7032aa2cd3bfa6c6c2c627be76b288112cff2485d5a0d0b3c134432d",
+    "far.xz": "b2c6f66eeba8b52422709558bf12f73cf2ed57be27a4b1160fd3707a4eab7219"
+  },
+  "near": {
+    "near.json": "294292bc880a387d9e917fab7b590fc762211ba9241ed5f9ba4cab52f5bacbdb",
+    "near.xz": "e4ea95976d930162d4d9d2cbcc3e67b11d4fb9a31fc77f9403fd7960c6ff3dc1"
+  },
+  "stride": {
+    "stride.json": "0f5678c516982f3942f3755af42bb3b2a233601e244250170d72659277f9e3e5",
+    "stride.xz": "3eab6ddf58bdfac95ddcdfad46a6b93585a9bc3874745fab3064c07aa4579f9a"
+  },
+  "sweep": {
+    "sweep.json": "38b31c13f49d36efd76dd3ff573e33b462c3df0df4f060e941e0175baf5094d2",
+    "sweep.xz": "a2a96d935e8a6c15ebae069ccbdb8347b4b714587cb3ea7ab16ad32ee1eb0d36"
+  }
+}
