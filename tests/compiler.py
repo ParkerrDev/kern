@@ -284,6 +284,63 @@ class Kern(unittest.TestCase):
                 self.src.write_text(f"fn bad(x)=x{op}({divisor})\nfn main()=0")
                 self.assertIn(code, run("./kern", "check", self.src, expected=1).stderr)
 
+    def test_remainder_refinement(self):
+        term = "51684%clamp(d,16972,17484)"
+        # Adding one is safe with the coarse range. The last operation
+        # still needs the exact peak at 17229. Also exercise a nested
+        # remainder while the left operand is pending.
+        for suffix, peak, args in (
+            ("+1", 17227, (17229,)),
+            ("-1", 17225, (17229,)),
+            ("*2", 34452, (17229,)),
+            ("+(200%clamp(x,60,140)+1)", 17326, (17229, 101)),
+        ):
+            params = "d,x" if len(args) == 2 else "d"
+            expr = f"fn main({params})={term}{suffix}"
+            self.compile(f"{expr}+{MAX-peak}", "--no-solver")
+            self.result(MAX, *args)
+            self.src.write_text(f"{expr}+{MAX-peak+1}")
+            self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+
+        # Both signs require refinement before the final product.
+        for sign in (1, -1):
+            limit = MAX//17226
+            expr = f"fn main(d)=({sign*51684})%clamp(d,16972,17484)*"
+            self.compile(expr+str(limit), "--no-solver")
+            self.result(sign*17226*limit, 17229)
+            self.src.write_text(expr+str(limit+1))
+            self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+
+    def test_translated_remainder(self):
+        # The interval can cross zero during the chain. The adjustment
+        # belongs to the original extreme, regardless of its new sign.
+        for sign in (1, -1):
+            for low, high in ((16972, 17484), (-17484, -16972)):
+                d = 17229 if low > 0 else -17229
+                term = f"({sign*51684})%clamp(d,{low},{high})"
+                # Both operands have a range. Move the original endpoint
+                # through zero and back before the final exact offset.
+                expr = f"fn main(d,x,y)={term}-({sign*40000})+clamp(x,0,255)-clamp(y,0,255)+({sign*40000})"
+                extreme, x, y = (MAX, 255, 0) if sign > 0 else (MIN, 0, 255)
+                offset = extreme-sign*(17226+255)
+                self.compile(f"{expr}{offset:+}", "--no-solver")
+                self.result(extreme, d, x, y)
+                self.src.write_text(f"{expr}{offset+sign:+}")
+                self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+
+        # A later subtraction must not hide overflow in the prefix.
+        self.src.write_text(f"fn main(d)=51684%clamp(d,16972,17484)+{MAX-17225}-1")
+        self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+        self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
+
+    def test_remainder_unknown_operand(self):
+        # A function result has a logical term but no interval. Tightening
+        # the left side must never turn that missing interval into zero.
+        for op in ("+", "-", "*"):
+            self.src.write_text(f"fn id(x)=x\nfn main(d,x)=51684%clamp(d,16972,17484){op}id(x)")
+            self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+            self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
+
     def test_divisor_traps(self):
         for op in ("/", "%"):
             for divisor, error in (("y-255", b"E31"), ("y-128", b"E31"), ("y", b"E31"),

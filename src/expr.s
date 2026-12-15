@@ -333,6 +333,45 @@ compare_ranges:
 .Lundecided:
     ret
 
+# Only the outer function expression can leave a pending scan. Its
+# next operator consumes the marked left operand. Nested expressions
+# run at greater depth and cannot overwrite these inputs.
+.equ PENDING_REM,3
+.bss
+rem_high: .quad 0
+rem_width: .quad 0
+rem_near: .quad 0
+rem_far: .quad 0
+rem_edge: .quad 0
+.text
+
+# ZF is set only at the end of the outer function expression.
+final_result:
+    cmp qword ptr [depth],1
+    jne 1f
+    cmp qword ptr [summarize],1
+    jne 1f
+    mov rax,[tok]
+    test rax,rax
+    jz 1f
+    cmp eax,59
+    je 1f
+    sub eax,FN
+    cmp eax,RAW-FN
+    seta al
+    test al,al
+1:  ret
+
+# Only these operators can use a pending left operand.
+rem_consumer:
+    mov rax,[tok]
+    cmp eax,43
+    je 1f
+    cmp eax,45
+    je 1f
+    cmp eax,42
+1:  ret
+
 str nonzero, "(distinct 0 "
 str quot_, "(quot "
 # Prove arithmetic from intervals first. Fall back to exact path formulas.
@@ -345,10 +384,13 @@ arithmetic:
     je .Ldiv
     cmp ebp,37
     je .Ldiv
+    # An unavailable operand interval cannot be recovered by
+    # tightening the other one. Defer before reading its endpoints.
     cmp qword ptr [r12+KNOWN],0
-    je .Lbound
+    je .Lprove_bound
     cmp qword ptr [r14+KNOWN],0
-    je .Lbound
+    je .Lprove_bound
+.Loperands:
     mov r8,[r12+LO]
     mov r9,[r12+HI]
     cmp ebp,43
@@ -405,6 +447,20 @@ arithmetic:
         cmovl r9,\corner
     .endr
 .Lrange:
+    # Preserve tight intervals for later operators, even when this
+    # operation is safe using just the sign and divisor bound.
+    cmp qword ptr [r12+KNOWN],PENDING_REM
+    jne .Lstore_range
+    call final_result
+    je .Lstore_range
+    # Addition and subtraction translate each endpoint by a fixed
+    # amount. The same correction will apply after any such chain.
+    cmp ebp,42
+    je .Lrefine
+    call rem_consumer
+    jne .Lrefine
+    jmp .Lkeep_pending
+.Lstore_range:
     mov [rbx+LO],r8
     mov [rbx+HI],r9
     mov qword ptr [rbx+KNOWN],1
@@ -436,18 +492,8 @@ arithmetic:
 .Ldiv_safe:
     # A completed outer function body exports the exact symbolic term,
     # not its local interval. Both division traps are already excluded.
-    cmp qword ptr [depth],1
-    jne .Ldiv_used
-    cmp qword ptr [summarize],0
-    je .Ldiv_used
-    mov rax,[tok]
-    test rax,rax
-    jz .Lar_done
-    cmp eax,59
+    call final_result
     je .Lar_done
-    sub eax,FN
-    cmp eax,RAW-FN
-    jbe .Lar_done
 .Ldiv_used:
     # RCX is closest to zero, R11 furthest. Keep their original signs
     # so even the minimum i64 divisor is directly usable by IDIV.
@@ -514,6 +560,53 @@ arithmetic:
     jns 1f
     neg rcx
 1:  lea rdi,[r9+1]
+    cmp qword ptr [depth],1
+    jne .Lscan_now
+    cmp qword ptr [summarize],1
+    jne .Lscan_now
+    call rem_consumer
+    jne .Lscan_now
+    mov [rem_high],rsi
+    mov [rem_width],r10
+    mov [rem_near],rcx
+    mov [rem_far],rdi
+    call clip_remainder
+    # One endpoint is zero. Remember the original signed extreme.
+    lea rax,[r8+r9]
+    mov [rem_edge],rax
+.Lkeep_pending:
+    mov [rbx+LO],r8
+    mov [rbx+HI],r9
+    mov qword ptr [rbx+KNOWN],PENDING_REM
+    jmp .Lar_done
+.Lscan_now:
+    call scan_remainder
+.Lclip_remainder:
+    call clip_remainder
+    jmp .Lstore_range
+.Lrefine:
+    mov rsi,[rem_high]
+    mov r10,[rem_width]
+    mov rcx,[rem_near]
+    mov rdi,[rem_far]
+    call scan_remainder
+    # Only the original nonzero endpoint can move. Its correction
+    # fits i64 and moves the translated endpoint inside its interval.
+    mov rax,[rem_edge]
+    test rax,rax
+    js 1f
+    sub rax,r9
+    jbe 2f
+    sub [r12+HI],rax
+    jmp 2f
+1:  add rax,r9
+    jns 2f
+    sub [r12+LO],rax
+2:
+    mov qword ptr [r12+KNOWN],1
+    jmp .Loperands
+
+scan_remainder:
     # Charge each unsigned division, including jumps over groups of
     # divisors. A jump always removes at least two candidates.
     mov r9d,256
@@ -563,10 +656,11 @@ arithmetic:
     # Budget exhausted with d > best. Cover every unvisited divisor.
 .Lresidue_limit:
     lea r9,[rdi-1]
-    jmp .Lclip_remainder
+    ret
 .Lresidue_done:
     mov r9,r8
-.Lclip_remainder:
+    ret
+clip_remainder:
     xor edx,edx
     mov r8,r9
     neg r8
@@ -578,7 +672,7 @@ arithmetic:
     cmovg r9,[r12+HI]
     cmp r9,rdx
     cmovl r9,rdx
-    jmp .Lrange
+    ret
 .Ldiv_proof:
     mov r8,[r14]
     cat rax,nonzero,r8,shut
@@ -591,6 +685,9 @@ arithmetic:
     cat rax,s_fits,quot_,r8,space,r9,close2
     jmp 1f
 .Lbound:
+    cmp qword ptr [r12+KNOWN],PENDING_REM
+    je .Lrefine
+.Lprove_bound:
     cmp qword ptr [ghost],0
     jne .Lar_done
     mov r8,[rbx]

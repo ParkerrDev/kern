@@ -357,6 +357,46 @@ theorem boundedRemainderScan {x d : Int} {near far high width : Nat}
   rw [Int.natAbs_tmod]
   exact scanSafe lo hi (by omega) left _ _ _ (.inl right)
 
+/- A pending one-sided remainder starts with endpoints min 0 edge and
+   max 0 edge. Record the endpoints after a sequence of locally checked
+   additions and subtractions. Each right operand can vary independently. -/
+inductive Translated (edge rem : Int) : Int → Int → Int → Prop where
+  | start : Translated edge rem (min 0 edge) (max 0 edge) rem
+  | add {l h x y : Int} (prev : Translated edge rem l h x) (b : Interval y) :
+      Translated edge rem (l + b.lo) (h + b.hi) (x + y)
+  | sub {l h x y : Int} (prev : Translated edge rem l h x) (b : Interval y) :
+      Translated edge rem (l - b.hi) (h - b.lo) (x - y)
+
+/- Refinement changes just one endpoint. The signed adjustment is
+   edge + bound on the negative side and edge - bound on the positive
+   side. Clamp the adjustment at zero if the original bound was tighter. -/
+theorem refineTranslated {edge rem bound l h x : Int}
+    (coarse : min 0 edge ≤ rem ∧ rem ≤ max 0 edge)
+    (scan : -bound ≤ rem ∧ rem ≤ bound)
+    (chain : Translated edge rem l h x) :
+    l - min 0 (edge + bound) ≤ x ∧ x ≤ h - max 0 (edge - bound) := by
+  induction chain with
+  | start => omega
+  | add _ b ih =>
+    have := b.left
+    have := b.right
+    omega
+  | sub _ b ih =>
+    have := b.left
+    have := b.right
+    omega
+
+theorem refinementFits {edge rem bound l h x : Int}
+    (coarse : min 0 edge ≤ rem ∧ rem ≤ max 0 edge)
+    (scan : -bound ≤ rem ∧ rem ≤ bound)
+    (chain : Translated edge rem l h x)
+    (he : fits edge) (hb : fits bound) (hl : fits l) (hh : fits h) :
+    (edge < 0 → fits (edge + bound)) ∧ (0 ≤ edge → fits (edge - bound)) ∧
+    fits (l - min 0 (edge + bound)) ∧ fits (h - max 0 (edge - bound)) := by
+  have := refineTranslated coarse scan chain
+  unfold fits at *
+  omega
+
 inductive Op where | add | sub | mul
 def applyOp : Op → Int → Int → Int
   | .add => Int.add
