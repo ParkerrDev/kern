@@ -3014,7 +3014,11 @@
           "seqProfiles",
           "conform",
           "native",
+          "argumentScanProfiles",
           "scanProfiles",
+          "scanProof",
+          "scanBoundary",
+          "pairBoundary",
           "natProfiles",
           "streamRun",
           "vectorRun",
@@ -32653,6 +32657,10 @@
           "bloodRecursiveTable",
           "bloodRecursiveRunner",
           "bloodRecursiveProof",
+          "bloodStreams",
+          "bloodStreamsTable",
+          "bloodStreamsRunner",
+          "bloodStreamsInputs",
           "bloodPhrases",
           "bloodPhrasesFirst",
           "bloodPhrasesTable",
@@ -37951,10 +37959,10 @@
       "path": "bench/argument-scan.json",
       "sha256": "5cfad72627c7697825215b5594b95a4be89251393bb2270ba1db2c36b6ca1738"
     },
-    "scanProfiles": {
-      "label": "Optimized scan identity and CPU fallback",
-      "path": "tests/wide_scan.py",
-      "sha256": "ed59038a25e504426688b11e1edd476245d8f0ff40e67e32c1373b5b41dad868"
+    "argumentScanProfiles": {
+      "label": "Task profiles with argument scanning",
+      "path": "evaluation/evidence/scan.json",
+      "sha256": "c8299804fb22b54628dec8738c881c32937fb145018933111bf47eb058523fa0"
     },
     "scanApps": {
       "label": "CLI checks with argument scanning",
@@ -38394,7 +38402,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "67db2f1e7b1b99015111adb197d8901cd1f66e40a687976cc83e2d341e1f90ef"
+      "sha256": "11b213b799922ca57841d5be2ee20efeb5940c5151c9cb7e68cf19a4172854a0"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -38490,6 +38498,26 @@
       "label": "Rule priority and ordered filtering",
       "path": "proofs/RecursiveSearch.lean",
       "sha256": "e011c59d3378e245e96f3d0d0402f4b42a13dd747d3d7a9fcebaff496bf9f22b"
+    },
+    "bloodStreams": {
+      "label": "Masked byte pairs, 2,816 launches and six reserved patterns",
+      "path": "bench/cli-streams.json",
+      "sha256": "ec77100627cc0e8465affc90ad58a4e258561b55912d1bce01cfb58c23c743ca"
+    },
+    "bloodStreamsTable": {
+      "label": "22 Unicode searches against bgrep, ripgrep and the previous lgrep",
+      "path": "docs/blood-streams.csv",
+      "sha256": "6ad7dc355f845ee05f126477c4bd5ba6d2d412781b044f835ab1a3c32d1322de"
+    },
+    "bloodStreamsRunner": {
+      "label": "Rebuild the paired search comparison",
+      "path": "evaluation/cli/streams.py",
+      "sha256": "654226015f27da2a2397b9739092cc080fb2015446b664af30d5299ac899df3f"
+    },
+    "bloodStreamsInputs": {
+      "label": "Six reserved searches and the pinned project tree",
+      "path": "evaluation/cli/stream_inputs.py",
+      "sha256": "ba560d73d2a36b3e81b0916abc7f050027b5ab3cc02af62312f3ea4c22d7f89f"
     },
     "bloodPhrases": {
       "label": "Long Unicode searches after tuning, 2,048 launches",
@@ -38674,7 +38702,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "7b5477e9dee7e971c2eaa4d349f8507ea6108218cdbeea9f6caa4813f3bbfa17"
+      "sha256": "34b84bfee3f6d77ad7f1503d34033e1cd1e587b8ec9b83eb4000a0ef9f9d1ad6"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",
@@ -39011,10 +39039,20 @@
       "path": "proofs/WideScan.lean",
       "sha256": "843770c723942a4ea72af2e6a46736123a3a12cbe64b014d8b6d142c918c8bc8"
     },
+    "pairBoundary": {
+      "label": "Protected pages and every masked byte pair mode",
+      "path": "tests/pair.c",
+      "sha256": "db4d164bd1573529ecc083bc5a8b19e81879c40465bd8398269a2b1ec5335f06"
+    },
     "scanBoundary": {
       "label": "Protected pages for emitted scans",
       "path": "tests/wide_scan.c",
       "sha256": "f8d839865a7e2a4be6f06bdd48b0f3db3ed1f687a642967ee874f98ce46a5894"
+    },
+    "scanProfiles": {
+      "label": "Optimized scan identity and CPU fallback",
+      "path": "tests/wide_scan.py",
+      "sha256": "ed59038a25e504426688b11e1edd476245d8f0ff40e67e32c1373b5b41dad868"
     },
     "bloodListingRunner": {
       "label": "Independent path scan and replay",

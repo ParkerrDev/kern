@@ -775,7 +775,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -1011,7 +1011,7 @@ class Pilot(unittest.TestCase):
             for left, right in (("numbered", "joined"), ("source", "shards")):
                 self.assertEqual(study["inputs"][left]["sha256"], study["inputs"][right]["sha256"])
                 self.assertEqual(study["fixture"][left], study["fixture"][right])
-        elif group_name == "phrases":
+        elif group_name in ("phrases", "streams"):
             for key, size, lines in (("log", 7155158, 90000), ("near", 3186688, 12288), ("source", 73000322, 2118903)):
                 self.assertEqual((study["inputs"][key]["size"], study["inputs"][key]["rows"]), (size, lines))
             self.assertEqual(study["commands"], runner.commands())
@@ -1033,7 +1033,7 @@ class Pilot(unittest.TestCase):
                     else:
                         self.assertIn("-z", group[name])
                         self.assertIn("-j1", group[name])
-                elif group_name in ("phrases", "folding"):
+                elif group_name in ("phrases", "folding", "streams"):
                     self.assertEqual(group[name][-1], runner.JOBS[key][1])
                     self.assertIn("-Fi", group[name])
                     self.assertEqual("--unicode" in group[name], name in ("SlopLang", "Previous"))
@@ -1056,7 +1056,7 @@ class Pilot(unittest.TestCase):
                 else:
                     self.assertEqual(group[name][1], "-P")
                     self.assertEqual(group[name][-1], runner.JOBS[key][1])
-                if name in ("Blood", "ripgrep") and group_name not in ("phrases", "folding"):
+                if name in ("Blood", "ripgrep") and group_name not in ("phrases", "folding", "streams"):
                     self.assertIn("--no-unicode", group[name])
         intervals = listing.intervals(study, tuple(runner.JOBS), runner.NAMES)
         self.assertEqual(intervals, study["intervals"])
@@ -1165,6 +1165,32 @@ class Pilot(unittest.TestCase):
             self.assertEqual(expected["hidden"]["count"], 8)
             self.assertEqual(expected["projectall"]["count"], 17)
             self.assertEqual(expected["numbered"]["count"], 7)
+
+    def test_blood_streams_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import phrases, streams
+        self.check_search_replay(streams, "streams", "bloodStreams",
+                                 [348, 364, 348, 379, 374, 344, 371, 337, 62, 58, 57, 628, 1312, 142, 15, 245,
+                                  514, 579, 3445, 7, 7, 22], [655, 660, 582], [66, 66, 40])
+        data = json.loads(streams.ARCHIVE.read_bytes())
+        older = json.loads(phrases.ARCHIVE.read_bytes())
+        self.assertEqual(older["sources"]["lgrep"], data["sources"]["previous"])
+        self.assertEqual(tuple(streams.JOBS), (*phrases.JOBS, *streams.RESERVED))
+        for key in ("log", "near", "source"):
+            self.assertEqual(older["inputs"][key], data["inputs"][key])
+        for key in phrases.JOBS:
+            self.assertEqual(older["fixture"][key], data["fixture"][key])
+            self.assertEqual(older["commands"][key], data["commands"][key])
+        source = data["inputs"]["project"]
+        self.assertEqual((source["size"], source["rows"]), (10260125, 245208))
+        self.assertEqual(source["sha256"], "c07269835e348a1fae9438ef8f676c3ac4fe5b5e873b0a343995075dfa269955")
+        detail = streams.export()[0]["detail"]
+        self.assertEqual([k for k, row in detail.items() if row["reserved"]], list(streams.RESERVED))
+        cells = data["intervals"]["cells"]
+        for peer, count in zip(streams.NAMES[1:], [18, 18, 12], strict=True):
+            self.assertEqual(sum(c["simultaneous95"][1] < 1 for k, c in cells.items()
+                                 if k.split("/")[0] in streams.RESERVED and f"/{peer}/" in k), count)
 
     def test_blood_phrases_replay(self):
         sys.path.insert(0, ".")

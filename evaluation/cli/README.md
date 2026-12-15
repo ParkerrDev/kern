@@ -160,6 +160,23 @@ The `tree` fixture has 3,725 files. The `project` fixture mounts that same tree 
 
 These are local commands inspired by [bgrep](https://blood-lang.org/bgrep). lgrep uses `-r -H -j1` and the other tools use `--no-config --no-unicode --sort path -a -H -j1` with their default regex mode in place of `-E`. The [archive](../../bench/cli-recursive.json) includes exact commands, binary hashes, two warmups and 30 timed blocks of 48 launches. The [CSV](../../docs/blood-recursive.csv) names the output unit and reports simultaneous intervals across all 96 comparisons. The size check reproduced the earlier [lookaround executable](../../bench/cli-lookaround.json) with the same compiler.
 
+## Masked byte pairs
+
+Follow [Reproduction](#reproduction) for bgrep 0.1.7, ripgrep 16.0.0, a C compiler, bubblewrap and the pinned Rust tree. Use Linux x86-64, GNU objcopy, a checkout containing both revisions below and a new output directory on disk. The runner [streams selected files](stream_inputs.py) from `git archive` in archive order, appends LF to unterminated final lines and checks the 10,260,125-byte result by SHA-256. The six reserved patterns search that stream. The other 16 use the unchanged [long search fixtures](#long-unicode-searches).
+
+```sh
+mkdir -p build/streams/frozen build/streams/tmp
+export TMPDIR="$PWD/build/streams/tmp"
+git archive 26990e6c08d1801ea84aa76d4afc34e78e6b3bdb Makefile src native utilities/lgrep.kn | tar xf - -C build/streams/frozen
+git show 0f42e33266a16623a1c28454442bf1579e66bd60:utilities/lgrep.kn > build/streams/frozen/previous.kn
+make -s -j1 -C build/streams/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/streams/run.host.json -- \
+  python3 -B -m evaluation.cli.streams --frozen build/streams/frozen build/streams/run.json
+python3 -B -m evaluation.observe report build/streams/run.host.json
+```
+
+Choose two available CPUs. The first runs each single-threaded tool and the second runs the collector. Both lgrep sources use the same compiler and flags. The [runner](streams.py) checks the exact matching line count and ordered output hash on every launch. Two warmups and 30 measured rounds per pattern produce 2,816 launches. See the [samples](../../bench/cli-streams.json), [198 comparisons](../../docs/blood-streams.csv) and [limitations](../../docs/blood-architecture.md#masked-byte-pairs).
+
 ## Long Unicode searches
 
 Follow [Reproduction](#reproduction) for bgrep 0.1.7, ripgrep 16.0.0, the pinned Rust tree, bubblewrap and the C compiler. Use a Linux x86-64 host with two available logical CPUs, GNU objcopy and a fresh output directory on disk. The [inputs](phrase_inputs.py) include 7,155,158 bytes of generated log lines, 3,186,688 bytes of repeated text and a 73,000,322-byte stream from the Rust fixture. The runner appends a line feed to unterminated final lines. It checks every tool against the original ordered bytes selected by Python using the C and S mappings in [Unicode 16](../../text/CaseFolding-16.0.0.txt).

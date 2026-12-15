@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -257,6 +257,7 @@ const workloadGroups = (() => {
       }
       notes.push("Word pairs use three runs per implementation.");
     }
+    const streams = name === "Blood" && bloodRows.value === "streams";
     const phrases = name === "Blood" && bloodRows.value === "phrases";
     const folding = name === "Blood" && bloodRows.value === "folding";
     const guards = name === "Blood" && bloodRows.value === "guards";
@@ -306,6 +307,7 @@ const workloadGroups = (() => {
       updates ? slopData.bloodUpdates :
       compound ? slopData.bloodCompound :
       groups ? slopData.bloodGroups :
+      streams ? slopData.bloodStreams :
       phrases ? slopData.bloodPhrases :
       folding ? slopData.bloodFolding :
       guards ? slopData.bloodGuards :
@@ -322,6 +324,7 @@ const workloadGroups = (() => {
       updates ? "blood-updates.csv" :
       compound ? "blood-compound.csv" :
       groups ? "blood-groups.csv" :
+      streams ? "blood-streams.csv" :
       phrases ? "blood-phrases.csv" :
       folding ? "blood-folding.csv" :
       guards ? "blood-guards.csv" :
@@ -376,6 +379,29 @@ const workloadGroups = (() => {
       ["modules", "TODO in module files"],
       ["filter", "TODO outside test directories"],
       ["select", "Functions in project modules"]
+    ] : streams ? [
+      ["vienna", "Vienna street closure"],
+      ["report", "French verification report"],
+      ["greek", "Greek log entry"],
+      ["update", "Cyrillic service update"],
+      ["remote", "Deseret and the Kelvin sign"],
+      ["queue", "Queue limit in micrometres"],
+      ["session", "User session with long s"],
+      ["cjk", "Japanese log destination"],
+      ["prefix", "128 letters a followed by b"],
+      ["sigma", "96 sigmas followed by µ"],
+      ["period", "Alternating letters and a rare suffix"],
+      ["derive", "Rust derive attribute"],
+      ["config", "Rust target architecture"],
+      ["create", "Rust constructor with long s"],
+      ["compare", "Rust comparison result"],
+      ["code", "Rust repository URL"],
+      ["import", "Reserved · Path import"],
+      ["raise", "Reserved · Raise ValueError"],
+      ["assert", "Reserved · Assertion with long s"],
+      ["process", "Reserved · Process call with str"],
+      ["target", "Reserved · AArch64 target flags"],
+      ["result", "Reserved · Return a process result"]
     ] : phrases ? [
       ["vienna", "Vienna street closure"],
       ["report", "French verification report"],
@@ -650,6 +676,9 @@ const workloadGroups = (() => {
         else if (recursive) notes.push("Every tool started with one directory. The source tree holds 3,725 files. " +
           "The project adds nine files, ignore rules, links and a pipe. Python checked the complete ordered output. " +
           "One CPU, 30 rounds on a shared Linux laptop. The CSV includes arguments, output counts and ripgrep results.");
+        else if (streams) notes.push("Six searches over 245,208 lines of SlopLang project files were reserved before timing. " +
+          "The other 16 guided tuning on logs, repeated text and 3,725 Rust files. All four tools returned identical lines in order. " +
+          "One CPU, 30 rounds on a shared Linux laptop. The CSV includes ripgrep and the previous lgrep.");
         else if (phrases) notes.push("Case-insensitive searches cover 90,000 log lines, 12,288 lines with repeated text and a stream from 3,725 Rust files. " +
           "Python checked every matching line in order. One CPU, 30 rounds on a shared Linux laptop. " +
           "All 16 patterns informed tuning. The CSV includes the previous search and ripgrep.");

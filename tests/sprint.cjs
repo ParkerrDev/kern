@@ -44,6 +44,7 @@ const studies = {
   updates: /JSON update/,
   compound: /JSON query/,
   groups: /JSON query/,
+  streams: /Case-insensitive search/,
   phrases: /Long Unicode search/,
   folding: /Unicode search/,
   guards: /Repeated text with context checks/,
@@ -64,7 +65,7 @@ for (const key of choices) {
   const query = parts.join("-");
   const study = benchmarks[group];
   const names = ["SlopLang", "Blood"];
-  if (group === "objects" || group === "phrases" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
+  if (group === "objects" || group === "streams" || group === "phrases" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
   if (["compound", "groups", "updates"].includes(group)) {
     names.push("jq");
     const tally = get("sprint-tally").textContent;
@@ -90,7 +91,11 @@ for (const key of choices) {
     assert.equal(value, study.medians[query][side].wall.toFixed(2), key);
   }
   assert.match(get("sprint-tally").textContent, studies[group]);
-  if (group === "phrases") {
+  if (group === "streams") {
+    assert.match(get("sprint-tally").textContent, study.commands[query].stdin === "project" ?
+      /Reserved before timing/ : /guided tuning/);
+  }
+  if (group === "phrases" || group === "streams") {
     const length = Array.from(study.commands[query].Blood.at(-1)).length;
     assert.ok(get("sprint-tally").textContent.includes(length + " code points"));
   }
