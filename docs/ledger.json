@@ -34543,7 +34543,7 @@
     "bloodQueryPairs": {
       "label": "Paired runner for JSON and field queries",
       "path": "evaluation/cli/paired.py",
-      "sha256": "f63955db9c525f3637fff62758500fdfbb023f90d11845094a6fb6ac71325b40"
+      "sha256": "2602832dc59bbc8a88c411769ed5f4f12e59860848a1c25b24ec5c76e07452c5"
     },
     "bloodFields": {
       "label": "Ten field operations against bawk, 640 launches",
@@ -34563,7 +34563,7 @@
     "bloodFieldsTool": {
       "label": "Streaming column operations",
       "path": "utilities/lfields.kn",
-      "sha256": "fbd50a67b9a345243769c1138e464ca8a9c8ceba0bd90648ed9d5527da48b203"
+      "sha256": "81381828ff11bb46397e9c43299cdf5453d09a7187afd35f5f73f8c57a414a92"
     },
     "bloodFieldsProof": {
       "label": "Checked search across groups of matching bytes",

@@ -82,6 +82,69 @@ def cases():
         yield args, b"", None
 
 
+def printed(x):
+    return (str(int(x)) if x.is_integer() and abs(x) < 2**63 else format(x, ".6g")).encode()
+
+
+def summaries():
+    import statistics
+    rng = random.Random(1392)
+    rows = [(rng.choice((b"", b"k", b"longer", b"0", b"key-000", b"\x00")),
+             rng.randint(-80000, 80000), rng.randint(-3000, 4000)) for _ in range(7793)]
+    raw = b"\n".join(b"%s\t%d\t%d" % row for row in rows)
+    keys, x, y = zip(*rows, strict=True)
+    yield ["sums", "3", "2", "3"], raw, b"%d\t%d\t%d\n" % (sum(y), sum(x), sum(y))
+    yield ["sumgt", "3", "2", "10"], raw, b"%d\n" % sum(b for _, a, b in rows if a > 10)
+    yield ["-o", ":", "pad", "6", "1", "2", "4"], raw, b"".join(
+        b"%6s:%6d:      \n" % (key, a) for key, a, _ in rows)
+    yield ["above", "3", "-2.003", "2", "37"], raw, b"".join(
+        b"%s\t%d\t%d\n" % row for row in rows if row[2] >= -2 and row[1] > 37)
+    yield ["above", "1", "-0.000000001"], b"-1\n-0.000000001\n0\n00.50\n1", b"0\n00.50\n1\n"
+    yield ["freq"], b"\t\nA\tB\tA\nB\t\t\nC", b"A\t2\nB\t2\nC\t1\n"
+    yield ["mean", "1", "3"], raw, b"".join(
+        key + b"\t" + printed(sum(b for k, _, b in rows if k == key)/keys.count(key)) + b"\n"
+        for key in dict.fromkeys(keys))
+    weighted = sum((a+max(a,b))/2000 for k,a,b in rows if k == b"k")
+    yield ["blend", "2", "2", "3", "2000", "1", "k"], raw, printed(weighted) + b"\n"
+    lengths = list(map(lambda n: len(str(n)), x))
+    head = b"field\tsum\tmin\tmax\tmin_length\tmax_length\tmean\tstddev\n"
+    nums = b"x\t%d\t%d\t%d\t%d\t%d\t%s\t%s\n" % (
+        sum(x), min(x), max(x), min(lengths), max(lengths), printed(sum(x)/len(x)), printed(statistics.stdev(x)))
+    names = b"name\tNA\t\x00-\tlonger\t2\t7\tNA\tNA\n"
+    text = b"".join(b"%s\t%d\n" % (k.ljust(2, b"-"), a) for k, a, _ in rows)
+    yield ["stats", "2", "1"], b"name\tx\n"+text, head+nums+names
+    # Round ties to even, propagate a decimal carry, and exercise both exponent cutoffs.
+    for a, b in [(246913, 2), (246915, 2), (1999999, 2), (1, 10000), (1, 10001),
+                 (-1, 10**18), (0, 17), (-777777777771, 3), (99999999, 7)]:
+        yield ["blend", "1", "2", "2", str(b), "3", "x"], b"%d\t0\tx" % a, printed(a/b)+b"\n"
+    yield ["freq"], b"x"*70000+b"\t" + b"x"*70000, b"x"*70000+b"\t2\n"
+    yield ["sums", "1", "2"], b"", b"0\t0\n"
+    for val in [b"--1", b"-", b".5", b"-0.-1", b"4.", b"0.1234567890", b"9999999999", b""]:
+        yield ["above", "1", "0"], val + b"\n", None
+    for args in (["sums"], ["sumgt", "3"], ["freq", "3"], ["above", "3"], ["blend", "1", "2", "3", "0", "1", "k"],
+                 ["mean", "1"], ["pad", "0", "1"], ["pad", "3"], ["above", "1", "1e4"]):
+        yield args, b"", None
+    yield ["mean", "1", "2"], b"k\t9223372036854775807\nk\t1", None
+    yield ["sums", "1", "2"], b"9", None
+    yield ["stats", "2", "1"], b"key\tn\na\t1", None
+    yield ["stats", "1", "2"], b"n\tk\n1\t" + b"v"*65537 + b"\n0\ta", None
+
+
+    for a,b in ((1,2), (2,4), (3,5), (2,2), (5,1)):
+        data = b"1\t2\t-1\t3\t4\n4\t6\t8\t3\t-1"
+        yield ["sums", str(a), str(b)], data, b"%d\t%d\n" % tuple(
+            sum(int(row.split(b"\t")[i-1]) for row in data.splitlines()) for i in (a,b))
+        yield ["above", str(a), "-2.5", str(b), "1.9"], data, b"".join(
+            row+b"\n" for row in data.splitlines() if int(row.split(b"\t")[b-1]) > 1.9)
+    yield ["pick", "1", "2", "4"], b"a\tb\tc\td\ne\nf\t\th\t", b"a\tb\td\ne\t\t\nf\t\t\n"
+    yield ["pick", "1", "2", "3"], b"a\tb\tc\td", b"a\tb\tc\n"
+    yield ["mean", "3", "1"], b"1\tx\ta\n8\tq\ta\n7\tp\tb", b"a\t4.5\nb\t7\n"
+    yield ["sumgt", "2", "1", "5"], b"3\tinvalid\n7\t5", b"5\n"
+    yield ["sums", "2", "4"], b"1\t2\t3", None
+    yield ["above", "2", "1", "4", "3"], b"1\t0", None
+    yield ["sums", "1", "2"], b"0\t0\t"+b"x"*65531+b"\n9223372036854775807\t1\n1\t0", None
+
+
 def large():
     raw = b"x" * LIMIT
     yield ["pick", "1"], raw, raw + b"\n"
@@ -108,6 +171,46 @@ def check(command, samples):
     return count
 
 
+def plot(width, height):
+    result = bytearray()
+    y = -1.2
+    for _ in range(height):
+        x = -2.1
+        for _ in range(width):
+            a = b = 0.0
+            for step in range(32):
+                a, b = a*a-b*b+x, 2*a*b+y
+                if a*a+b*b > 4:
+                    result.append(b".-+*%#$@"[step//4])
+                    break
+            else:
+                result.append(32)
+            x += (0.6+2.1)/width
+        result.append(10)
+        y += 2.4/height
+    return bytes(result)
+
+
+def numeric(emulate):
+    import tempfile
+    count = 0
+    compiler = Path("slop-cross" if emulate else "slop").resolve()
+    opts = ["--target", "aarch64"] if emulate else []
+    with tempfile.TemporaryDirectory(dir="build") as work:
+        exe = Path(work)/"numeric"
+        command = ["qemu-aarch64-static", exe] if emulate else [exe]
+        fixtures = {"progression": [([], b"", b"99999990000000\n")],
+                    "mandelbrot": [([], b"", plot(600,300)), (["83","59"], b"", plot(83,59)),
+                                   (["1","1"], b"", b".\n"), (["0","15"], b"", None),
+                                   (["16385","1"], b"", None)]}
+        for name, cases in fixtures.items():
+            for flags in ([], ["--opt"]):
+                subprocess.run([compiler, "build", f"examples/{name}.pig", "--io", "--no-solver",
+                                *opts, *flags, "-o", exe], timeout=15, check=True)
+                count += check(command, cases)
+    return count
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("binary", type=Path)
@@ -115,7 +218,7 @@ if __name__ == "__main__":
     cli.add_argument("--large", action="store_true")
     args = cli.parse_args()
     command = (["qemu-aarch64-static"] if args.emulate else []) + [args.binary.resolve()]
-    count = check(command, cases())
+    count = check(command, cases()) + check(command, summaries())
     if args.large:
-        count += check(command, large())
+        count += check(command, large()) + numeric(args.emulate)
     print(command[0], count, "streaming field checks passed")

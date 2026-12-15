@@ -24,8 +24,71 @@ task {
   buf names[8388608];
   var distinct;
 
+  words totals[64];
+  words limits[64];
+  words decimalScale[10];
+  words sums[16384];
+  var scale;
+  var lines;
+  var average:f64;
+  var squares:f64;
+  var weighted:f64;
+  buf digits[800];
+  buf labels[65536];
+  var split;
+  var usedLabels;
+  buf least[65536];
+  buf most[65536];
+  var shortKey;
+  var longKey;
+  var leastN;
+  var mostN;
+  var minimum;
+  var maximum;
+  var shortNum;
+  var longNum;
+
   proc usage() {
-    fail("usage: lfields [-d byte] [-o byte] pick N... | sum N | count N | eq N text | like N mask | sub old new");
+    fail("lfields [-d byte] [-o byte] pick|sum|count|eq|like|sub|pad|freq|sums|above|sumgt|mean|blend|stats");
+  }
+
+  proc integer(at,n) {
+    try let v=parse64(data,at,n) else { fail("lfields: expected a signed integer"); }
+    return v;
+  }
+
+  # Compare decimal fractions as exact billionths, including negative zero.
+  proc fixed(at,n) {
+    var p=at;
+    let end=at+n;
+    if p<end && data[p]==45 { p=p+1; }
+    let dot=findbyte(data,p,end-p,46);
+    if dot==p || dot-p>9 || data[p]==45 { fail("lfields: expected decimal"); }
+    var x=0;
+    if dot-p!=1 || data[p]!=48 { x=integer(p,dot-p)*1000000000; }
+    if dot<end {
+      let k=end-dot-1;
+      if k<1 || k>9 || data[dot+1]==45 { fail("lfields: invalid fraction"); }
+      x=x+integer(dot+1,k)*decimalScale[k];
+    }
+    if p!=at { return -x; }
+    return x;
+  }
+
+  proc nextInt(i) {
+    if i>=argc() { usage(); }
+    let n=arg(i,option);
+    try let k=parse64(option,0,n) else { usage(); return 0; }
+    return k;
+  }
+
+  proc column(i) {
+    let k=nextInt(i);
+    if fields==len(wanted) || k<1 || k>len(starts) { usage(); }
+    wanted[fields]=k-1;
+    if last<k { last=k; }
+    fields=fields+1;
+    return 0;
   }
 
   proc arguments() {
@@ -46,28 +109,68 @@ task {
         if is(option,n,"eq") { mode=4; }
         if is(option,n,"like") { mode=5; }
         if is(option,n,"sub") { mode=6; }
+        if is(option,n,"pad") { mode=7; }
+        if is(option,n,"freq") { mode=8; }
+        if is(option,n,"sums") { mode=9; }
+        if is(option,n,"above") { mode=10; }
+        if is(option,n,"sumgt") { mode=11; }
+        if is(option,n,"mean") { mode=12; }
+        if is(option,n,"blend") { mode=13; }
+        if is(option,n,"stats") { mode=14; }
         if mode==0 { usage(); }
       }
       i=i+1;
     }
     joiner=sep;
     if output>=0 { joiner=output; }
-    if mode==0 || i>=argc() { usage(); }
-    if mode<6 {
-      var end=i+1;
-      if mode==1 { end=argc(); }
-      if end-i>len(wanted) { usage(); }
-      while i<end {
-        let n=arg(i,option);
-        try let k=parse64(option,0,n) else { usage(); return 2; }
-        if k<1 || k>len(starts) { usage(); }
-        wanted[fields]=k-1;
-        if last<k { last=k; }
-        fields=fields+1;
-        i=i+1;
+    if mode==0 { usage(); }
+    if mode==10 {
+      decimalScale[9]=1;
+      var exponent=9;
+      while exponent>1 {
+        decimalScale[exponent-1]=10*decimalScale[exponent];
+        exponent=exponent-1;
       }
     }
-    if mode>=4 {
+    if mode==7 {
+      width=nextInt(i);
+      if width<1 || width>65536 { usage(); }
+      i=i+1;
+    }
+    if mode==1 || mode==7 || mode==9 || mode==10 {
+      if i==argc() { usage(); }
+      while i<argc() {
+        column(i);
+        i=i+1;
+        if mode==10 {
+          if i==argc() { usage(); }
+          let n=arg(i,data);
+          limits[fields-1]=fixed(0,n);
+          i=i+1;
+        }
+      }
+    } else {
+      if mode!=6 && mode!=8 {
+        column(i);
+        i=i+1;
+        if mode>=11 {
+          column(i);
+          i=i+1;
+        }
+        if mode==11 {
+          scale=nextInt(i);
+          i=i+1;
+        }
+        if mode==13 {
+          column(i);
+          scale=nextInt(i+1);
+          if scale<1 { usage(); }
+          column(i+2);
+          i=i+3;
+        }
+      }
+    }
+    if mode==4 || mode==5 || mode==6 || mode==13 {
       if i>=argc() { usage(); }
       size=arg(i,pattern);
       if findbyte(pattern,0,size,10)!=size { usage(); }
@@ -105,9 +208,99 @@ task {
     return 0;
   }
 
+  proc putInt(x) {
+    if len(out)-pos<22 { flush(); }
+    pos=putnum(out,pos,x);
+    return 0;
+  }
+
+  # Expand an exact binary fraction into little-endian decimal digits.
+  # A negative binary exponent contributes powers of 5 and a decimal shift.
+  proc expand(m,e) {
+    var n=0;
+    var x=m;
+    while x>0 {
+      digits[n]=x%10;
+      x=x/10;
+      n=n+1;
+    }
+    var steps=e;
+    var factor=2;
+    if e<0 { steps=-e; factor=5; }
+    while steps>0 {
+      var carry=0;
+      var j=0;
+      while j<n {
+        let product=digits[j]*factor+carry;
+        digits[j]=product%10;
+        carry=product/10;
+        j=j+1;
+      }
+      if carry>0 { digits[n]=carry; n=n+1; }
+      steps=steps-1;
+    }
+    return n;
+  }
+
+  # Print integral values exactly. Otherwise round once at six significant
+  # digits. Only a halfway case with an odd final digit rounds upward on a tie.
+  proc real(x:f64) {
+    if !isfinite(x) { fail("lfields: nonfinite result"); }
+    if x==f64(0) { return emit(48); }
+    var mag=x;
+    if x<f64(0) { emit(45); mag=-x; }
+    let bits=to_bits(mag);
+    let exp=i64(shr(bits,52));
+    var m=i64(bit(bits,4503599627370495u));
+    var e=exp-1075;
+    if exp==0 { e=-1074; } else { m=m+4503599627370496; }
+    while e<0 && bit(m,1)==0 { e=e+1; m=shr(m,1); }
+    if e>=0 && mag<f64(9223372036854775807) { return putInt(i64(mag)); }
+    var n=expand(m,e);
+    var power=n-1;
+    if e<0 { power=power+e; }
+    var low=0;
+    while digits[low]==0 { low=low+1; }
+    if n>6 {
+      let pivot=n-7;
+      if digits[pivot]>5 || digits[pivot]==5 && (low<pivot || bit(digits[pivot+1],1)==1) {
+        var i=pivot+1;
+        while i<n && digits[i]==9 { digits[i]=0; i=i+1; }
+        if i==n { digits[i]=1; n=n+1; power=power+1; }
+        else { digits[i]=digits[i]+1; }
+      }
+      low=pivot+1;
+      while digits[low]==0 { low=low+1; }
+    }
+    let scientific=power< -4 || power>=6;
+    var point=power+1;
+    if scientific { point=1; }
+    if point<=0 {
+      emit(48); emit(46);
+      var z=point;
+      while z<0 { emit(48); z=z+1; }
+    }
+    var left=point;
+    var k=n;
+    while k>low {
+      k=k-1;
+      emit(48+digits[k]);
+      left=left-1;
+      if left==0 && k>low { emit(46); }
+    }
+    while left>0 { emit(48); left=left-1; }
+    if scientific {
+      emit(101);
+      if power<0 { emit(45); power=-power; } else { emit(43); }
+      if power<10 { emit(48); }
+      putInt(power);
+    }
+    return 0;
+  }
+
   # Open addressing at up to half occupancy. Compare complete keys even
   # after a hash hit. Dense ids preserve the order of first appearance.
-  proc tally(start,n) {
+  proc tally(start,n,amount) {
     # Hash whole words, then the first and last four bytes of the
     # remaining suffix. Overlap is deliberate and stays inside the key.
     var h=u64(n);
@@ -134,6 +327,7 @@ task {
       let at=cuts[key];
       if cuts[key+1]-at==n && cmpbytes(names,at,data,start,n)==0 {
         counts[key]=counts[key]+1;
+        if mode==12 { sums[key]=sums[key]+amount; }
         return 0;
       }
       slot=bit(slot+1,32767);
@@ -143,6 +337,7 @@ task {
     if n>len(names)-used { fail("lfields: key bytes exceed 8 MiB"); }
     copybytes(names,used,data,start,n);
     counts[distinct]=1;
+    if mode==12 { sums[distinct]=amount; }
     distinct=distinct+1;
     cuts[distinct]=used+n;
     buckets[slot]=distinct;
@@ -161,7 +356,8 @@ task {
         pos=pos+n;
       }
       emit(joiner);
-      pos=putnum(out,pos,counts[i]);
+      if mode==12 { real(f64(sums[i])/f64(counts[i])); }
+      else { putInt(counts[i]); }
       emit(10);
       i=i+1;
     }
@@ -188,6 +384,134 @@ task {
     return 1;
   }
 
+  proc compareKey(at,n,kind) {
+    var m=leastN;
+    if kind==1 { m=mostN; }
+    var common=n;
+    if common>m { common=m; }
+    var cmp=0;
+    if kind==0 { cmp=cmpbytes(data,at,least,0,common); }
+    else { cmp=cmpbytes(data,at,most,0,common); }
+    if cmp!=0 { return cmp; }
+    return n-m;
+  }
+
+  proc observe(a,n,b,m) {
+    if m>len(least) { fail("lfields: stats key too long"); }
+    if lines==0 {
+      if n+m>len(labels) { fail("lfields: stats headers too long"); }
+      copybytes(labels,0,data,a,n);
+      copybytes(labels,n,data,b,m);
+      split=n;
+      usedLabels=n+m;
+    } else {
+      let x=integer(a,n);
+      total=total+x;
+      if lines==1 || x<minimum { minimum=x; }
+      if lines==1 || x>maximum { maximum=x; }
+      if lines==1 || n<shortNum { shortNum=n; }
+      if n>longNum { longNum=n; }
+      if lines==1 || m<shortKey { shortKey=m; }
+      if m>longKey { longKey=m; }
+      if lines==1 || compareKey(b,m,0)<0 {
+        copybytes(least,0,data,b,m);
+        leastN=m;
+      }
+      if lines==1 || compareKey(b,m,1)>0 {
+        copybytes(most,0,data,b,m);
+        mostN=m;
+      }
+      let delta=f64(x)-average;
+      average=average+delta/f64(lines);
+      squares=squares+(f64(lines-1)/f64(lines))*(delta*delta);
+    }
+    lines=lines+1;
+    return 0;
+  }
+
+  proc summary() {
+    if lines<3 { fail("lfields: stats needs a header and two samples"); }
+    pos=put(out,pos,"field"); emit(joiner);
+    pos=put(out,pos,"sum"); emit(joiner);
+    pos=put(out,pos,"min"); emit(joiner);
+    pos=put(out,pos,"max"); emit(joiner);
+    pos=put(out,pos,"min_length"); emit(joiner);
+    pos=put(out,pos,"max_length"); emit(joiner);
+    pos=put(out,pos,"mean"); emit(joiner);
+    pos=put(out,pos,"stddev"); emit(10);
+    copybytes(out,pos,labels,0,split); pos=pos+split;
+    emit(joiner); putInt(total); emit(joiner); putInt(minimum);
+    emit(joiner); putInt(maximum); emit(joiner); putInt(shortNum);
+    emit(joiner); putInt(longNum); emit(joiner);
+    real(f64(total)/f64(lines-1)); emit(joiner);
+    real(sqrt(squares/f64(lines-2))); emit(10); flush();
+    write(1,labels,split,usedLabels-split); emit(joiner);
+    pos=put(out,pos,"NA"); emit(joiner); flush();
+    write(1,least,0,leastN); emit(joiner); flush();
+    write(1,most,0,mostN); emit(joiner);
+    putInt(shortKey); emit(joiner); putInt(longKey); emit(joiner);
+    pos=put(out,pos,"NA"); emit(joiner); pos=put(out,pos,"NA"); emit(10);
+    return 0;
+  }
+
+  proc colValue(i) {
+    let k=wanted[i];
+    return integer(starts[k],ends[k]-starts[k]);
+  }
+
+  proc aggregate(start,end) {
+    if mode==9 {
+      var i=0;
+      while i<fields {
+        totals[i]=totals[i]+colValue(i);
+        i=i+1;
+      }
+      return 0;
+    }
+    if mode==10 {
+      var j=0;
+      while j<fields {
+        let k=wanted[j];
+        if fixed(starts[k],ends[k]-starts[k])<=limits[j] { return 0; }
+        j=j+1;
+      }
+      return append(start,end+1-start);
+    }
+    if mode==11 {
+      if colValue(1)>scale { total=total+colValue(0); }
+      return 0;
+    }
+    let a=wanted[0];
+    if mode==12 { return tally(starts[a],ends[a]-starts[a],colValue(1)); }
+    if mode==13 {
+      let k=wanted[3];
+      if ends[k]-starts[k]==size && cmpbytes(data,starts[k],pattern,0,size)==0 {
+        var best=colValue(1);
+        let other=colValue(2);
+        if other>best { best=other; }
+        weighted=weighted+(f64(colValue(0))+f64(best))/f64(scale);
+      }
+      return 0;
+    }
+    let b=wanted[1];
+    return observe(starts[a],ends[a]-starts[a],starts[b],ends[b]-starts[b]);
+  }
+
+  proc frequency(end) {
+    var left=0;
+    while left<end {
+      let right=findbyte(data,left,end-left,10);
+      var p=left;
+      while p<right {
+        let q=findbyte(data,p,right-p,sep);
+        if q>p { tally(p,q-p,0); }
+        p=q+1;
+      }
+      left=right+1;
+    }
+    return 0;
+  }
+
   # A multi-field projection scans each needed boundary once, even when
   # the request repeats a field or places the last field first.
   proc project(start,end) {
@@ -200,11 +524,21 @@ task {
       seen=seen+1;
       left=right+1;
     }
+    if mode>=9 {
+      if seen<last { fail("lfields: missing column"); }
+      return aggregate(start,end);
+    }
     var i=0;
     while i<fields {
       let k=wanted[i];
       if i>0 { emit(joiner); }
-      if k<seen { append(starts[k],ends[k]-starts[k]); }
+      var widthHere=0;
+      if k<seen { widthHere=ends[k]-starts[k]; }
+      if mode==7 {
+        var spaces=width-widthHere;
+        while spaces>0 { emit(32); spaces=spaces-1; }
+      }
+      if k<seen { append(starts[k],widthHere); }
       i=i+1;
     }
     emit(10);
@@ -257,9 +591,78 @@ task {
     return 0;
   }
 
+  # Locate two fields in a forward scan, retaining only the selected spans.
+  # The caller gives the positions in column order, even if the operands
+  # of an operation are reversed. Equal columns use the general path.
+  proc pairs(limit,first,second,op) {
+    var row=0;
+    var x=totals[0];
+    var y=totals[1];
+    if op==11 { x=total; }
+    let a=limits[0];
+    let b=limits[1];
+    while row<limit {
+      let end=findbyte(data,row,limit-row,10);
+      var l=row;
+      if first>0 {
+        let delim=findbyte(data,row,end-row,sep,first-1);
+        if delim==end { fail("lfields: missing column"); }
+        l=delim+1;
+      }
+      let r=findbyte(data,l,end-l,sep);
+      var boundary=r;
+      if second-first>1 { boundary=findbyte(data,r,end-r,sep,second-first-1); }
+      if boundary==end { fail("lfields: missing column"); }
+      let p=boundary+1;
+      let q=findbyte(data,p,end-p,sep);
+      if op==9 {
+        x=x+integer(l,r-l);
+        y=y+integer(p,q-p);
+      }
+      if op==10 && fixed(l,r-l)>a && fixed(p,q-p)>b { append(row,end+1-row); }
+      if op==11 && integer(l,r-l)>scale { x=x+integer(p,q-p); }
+      if op==12 { tally(p,q-p,integer(l,r-l)); }
+      row=end+1;
+    }
+    if op==9 { totals[0]=x; totals[1]=y; }
+    if op==11 { total=x; }
+    return 0;
+  }
+
+  # A contiguous prefix and one later field can be copied in two slices
+  # when both delimiters agree. Ragged records use ordinary projection.
+  proc prefixPick(limit,run,k) {
+    var row=0;
+    while row<limit {
+      let end=findbyte(data,row,limit-row,10);
+      let stop=findbyte(data,row,end-row,sep,run-1);
+      let edge=findbyte(data,stop,end-stop,sep,k-run);
+      if edge==end { project(row,end); }
+      else {
+        let p=edge+1;
+        let q=findbyte(data,p,end-p,sep);
+        append(row,stop+1-row);
+        append(p,q-p);
+        emit(10);
+      }
+      row=end+1;
+    }
+    return 0;
+  }
+
   proc consume(limit) {
     if mode==2 { return accumulate(limit); }
     if mode==6 { return substitute(limit); }
+    if mode==8 { return frequency(limit); }
+    if fields==2 {
+      if (mode==9 || mode==10) && wanted[0]<wanted[1] { return pairs(limit,wanted[0],wanted[1],mode); }
+      if (mode==11 || mode==12) && wanted[1]<wanted[0] { return pairs(limit,wanted[1],wanted[0],mode); }
+    }
+    if mode==1 && fields>=2 && sep==joiner {
+      var run=0;
+      while run<fields-1 && wanted[run]==run { run=run+1; }
+      if run==fields-1 && wanted[run]>=run { return prefixPick(limit,run,wanted[run]); }
+    }
     var row=0;
     while row<limit {
       # A nonempty literal cannot span an LF. Skip whole rows with
@@ -273,7 +676,7 @@ task {
         scan=hit+size;
       }
       let end=findbyte(data,scan,limit-scan,10);
-      if fields>1 { project(row,end); } else {
+      if fields>1 || mode>=7 { project(row,end); } else {
         var left=row;
         if last>1 {
           let stop=findbyte(data,row,end-row,sep,last-2);
@@ -282,7 +685,7 @@ task {
         }
         let n=findbyte(data,left,end-left,sep)-left;
         if mode==1 { append(left,n); emit(10); }
-        if mode==3 { tally(left,n); }
+        if mode==3 { tally(left,n,0); }
         if mode>=4 && matches(left,n)!=0 { append(row,end+1-row); }
       }
       row=end+1;
@@ -299,8 +702,19 @@ task {
       let got=read(0,data,n,room);
       if got==0 {
         if n>0 { data[n]=10; consume(n+1); }
-        if mode==2 { number(1,total); byte(1,10); }
-        if mode==3 { groups(); }
+        if mode==2 || mode==11 { number(1,total); byte(1,10); }
+        if mode==3 || mode==8 || mode==12 { groups(); }
+        if mode==9 {
+          var i=0;
+          while i<fields {
+            if i>0 { emit(joiner); }
+            putInt(totals[i]);
+            i=i+1;
+          }
+          emit(10);
+        }
+        if mode==13 { real(weighted); emit(10); }
+        if mode==14 { summary(); }
         return flush();
       }
       let last_lf=rfindbyte(data,n,got,10);

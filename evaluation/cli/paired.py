@@ -22,7 +22,7 @@ FLAGS = ["--io", "--opt", "--no-solver"]
 def verify(raw, key, expected):
     if not raw.endswith(b"\n") or raw.count(b"\n") != expected["count"]:
         raise ValueError((key, "wrong line count"))
-    if key == "count":
+    if key == "count" or expected.get("unordered"):
         raw = b"\n".join(sorted(raw[:-1].split(b"\n"))) + b"\n"
     if sha256(raw).hexdigest() != expected["sha256"]:
         raise ValueError((key, "wrong output"))

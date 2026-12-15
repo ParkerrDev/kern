@@ -20,19 +20,51 @@ printf 'blue,12\nred,-2\n' | build/lfields -d , sum 2
 | `eq 4 WARN` | Print records whose fourth field equals the literal bytes `WARN`. |
 | `like 2 '5##'` | Match the whole field. Each `#` matches an ASCII digit, each `?` any one byte. Other bytes are literal. |
 | `sub api web` | Replace every nonoverlapping literal `api` in the whole record, scanning left to right. |
+| `pad 12 1 5` | Print two right-aligned fields, each at least 12 bytes wide. |
+| `freq` | Count every nonempty field, preserving first-seen order. |
+| `sums 2 5` | Print one checked sum per requested column. |
+| `above 4 0.000024 16 0.3` | Print a record when both fields exceed their thresholds. Accepts one or more column and threshold pairs. |
+| `sumgt 3 2 400` | Add column 3 for records where column 2 exceeds 400. |
+| `mean 6 2` | Group by column 6 and print the mean of column 2 for each key. |
+| `blend 1 3 5 2000 8 GS` | For rows where column 8 equals `GS`, add the value of column 1 plus the larger of columns 3 and 5, divided by 2,000. |
+| `stats 5 6` | Read a header, then summarize a signed integer column and a byte string column. |
 
 Use `-d BYTE` and `-o BYTE` before the operation. Without `-o`, the
 output separator follows `-d`. Fields use literal byte boundaries.
-Quotes, carriage returns and backslashes in the input are data. A missing
-column is empty. The sum requires each field to pass [parse64](tasks.md)
+Quotes, carriage returns and backslashes in the input are data. For projection, counting and matching, a missing column is empty.
+Numeric operations require each selected column. The sum requires each field to pass [parse64](tasks.md)
 and every running total to fit. Keys compare byte for byte, so `01`
 and `1` are distinct.
+
+## Numeric rules
+
+`above` compares exact billionths. Each operand accepts an optional
+minus sign, one to nine ASCII digits and optionally a decimal point
+followed by one to nine digits. Conditions run in order and stop on
+the first false result. All requested columns must exist. Only values
+that contribute to a filtered sum need to parse as numbers.
+
+`sums`, `sumgt` and `mean` use checked signed 64-bit totals. `blend`
+uses a positive signed divisor and binary64 throughout the accumulation.
+`stats` needs at least two samples. It reports sum, extrema, byte lengths,
+mean and sample standard deviation, with `NA` for inapplicable entries.
+The variance uses a running mean. The two selected headers together
+and each text value may occupy up to 65,536 bytes. The text extrema
+use unsigned byte order.
+
+Means, blends and sample deviations use binary64. The utility prints
+integral magnitudes below 2^63 exactly. Otherwise it expands the binary
+fraction and rounds once to six significant digits, with ties to even.
+Decimal exponents below -4 or at least 6 use scientific notation.
+
+## Streaming limits
 
 LF ends a record. The last record may omit LF. Every output record
 ends in LF. Arguments cannot contain LF and a substitution needs a
 nonempty search string. The stream may exceed memory. Limits are
 16 MiB per input record excluding LF, 64 selected columns numbered
 1 through 4,096, 16,384 distinct keys and 8 MiB of distinct key bytes.
+Padded fields accept a minimum width from 1 to 65,536.
 Invalid requests, malformed numbers, overflow and limit failures exit
 with status 2. Earlier output may already have been written.
 
