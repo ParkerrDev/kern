@@ -294,7 +294,7 @@ class Profiles(unittest.TestCase):
                 if tool == "lfetch" and family not in ("owed","radix","lex","bits","order","edges","names","tails","startup"):
                     path = ROOT/"evaluation/builds/history/lanes-lfetch.kn"
                 self.assertEqual(data["source_sha256"], digest(recorded_input(path.relative_to(ROOT).as_posix())))
-                self.assertEqual(data["oracle_sha256"], digest((ROOT/f"tests/{tool}.py").read_bytes()))
+                self.assertEqual(data["oracle_sha256"], digest(recorded_input(f"tests/{tool}.py")))
                 result = data["result"]
                 self.assertEqual(result["mode"], "host" if arch == "x86_64" else "supplemental_emulation")
                 self.assertFalse(result["scored"])

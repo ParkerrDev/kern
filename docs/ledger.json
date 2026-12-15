@@ -30565,6 +30565,12 @@
           "bloodArchitecture",
           "bloodJoint",
           "bloodJointTable",
+          "bloodRegex",
+          "bloodRegexTable",
+          "bloodRegexRunner",
+          "bloodRegexTool",
+          "bloodRegexTests",
+          "bloodRegexProof",
           "bloodScale",
           "bloodScaleTable",
           "bloodScaleRunner",
@@ -31218,7 +31224,7 @@
     "studyPins": {
       "label": "Checksums for archived measurement inputs",
       "path": "evaluation/builds/archive.py",
-      "sha256": "2b743d4d99949fbd4571098882aa68734401fce7e165bccf469d7bcad3392078"
+      "sha256": "66812cb7428324dcee992f8bd4b9174ed2251e9d62c50157bf89900e51279178"
     },
     "studyTimings": {
       "label": "Original paired timing analysis",
@@ -34778,7 +34784,37 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "1630b944d301a0e03e56eb2978a8d1ec20743695107767a2288453e1abb41548"
+      "sha256": "797520b79f97d45585f66a54f658286f9c05ef8bf404c4ec6249c8ad3417906e"
+    },
+    "bloodRegex": {
+      "label": "Eight regular expressions and 768 launches",
+      "path": "bench/cli-regex.json",
+      "sha256": "ed34e68e2694681e1fa8542c63e90b1628b4191d645dad8c4c3518b8d7a3d2a3"
+    },
+    "bloodRegexTable": {
+      "label": "Search against bgrep and ripgrep",
+      "path": "docs/blood-regex.csv",
+      "sha256": "553e93a56d1eb76308d3d29ad56341aa7eee60dded5b544ed01df97e0a4994b0"
+    },
+    "bloodRegexRunner": {
+      "label": "Source tree and independent byte oracle",
+      "path": "evaluation/cli/regex.py",
+      "sha256": "bf147a1343d753886b709bef47c326f926915cc0ee3d3b238fff567fe0bee1f4"
+    },
+    "bloodRegexTool": {
+      "label": "Byte expressions and fixed strings",
+      "path": "utilities/lgrep.kn",
+      "sha256": "a1bbe0c03884a0db714fc5d2268766cf97186c7a268748daffc8c876bd25d179"
+    },
+    "bloodRegexTests": {
+      "label": "Search limits and reference cases",
+      "path": "tests/lgrep.py",
+      "sha256": "4ccf372f66f2d80324c6c95a7f96b432521114cf287446734956c94bbc4d9528"
+    },
+    "bloodRegexProof": {
+      "label": "Required literal and cache lemmas",
+      "path": "proofs/RegexSearch.lean",
+      "sha256": "c27bed06fd785e3f2199fce2e9fa609ad8d3c692d268acde588e13e2c34cca78"
     },
     "bloodScale": {
       "label": "Large hard-link tree and separate memory trials",
@@ -34803,7 +34839,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "750c36150060c3feac426c39dfe87d4bc5c9f9a796142e9db078202a52aad0cf"
+      "sha256": "e31db3079725f144b103a492c93af79a132c18e39eceb416565bcd6bb7e2998f"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",
@@ -34923,7 +34959,7 @@
     "bloodQueryPairs": {
       "label": "Paired runner for JSON and field queries",
       "path": "evaluation/cli/paired.py",
-      "sha256": "d6cf0c42bb3971ba02ac985f293c0dfed04b741e9c1e812738036f33b266eb0a"
+      "sha256": "cd6bf800ad446dc76e961e847f3ab1bcd71632d1a2a1713fafd07c598e9a14a4"
     },
     "bloodFields": {
       "label": "Ten field operations against bawk, 640 launches",

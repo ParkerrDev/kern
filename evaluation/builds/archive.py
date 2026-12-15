@@ -3,6 +3,7 @@ from . import read, sha
 
 # Keep the inputs used at collection time even as the live tools evolve.
 ARCHIVED = {
+    "tests/lgrep.py": "evaluation/builds/history/startup-lgrep.py",
     "bench/rust/Cargo.toml": "evaluation/builds/history/order-Cargo.toml",
     "evaluation/stats/timings.py": "evaluation/builds/history/order-timings.py",
     "utilities/lls.kn": "evaluation/builds/history/startup-lls.kn",
@@ -12,6 +13,7 @@ ARCHIVED = {
     "evaluation/cli/usage.kn": "evaluation/cli/archive/usage.kn",
 }
 PINS = {
+    "tests/lgrep.py": "b5eca099b0a45d1436f19d7c0c509673b045f228f9b5e95b81d5ca221ac038df",
     "bench/rust/Cargo.toml": "04870add538de3d0cef6b740bd34b88caf06f3c34a7fe32ff75a080fba71a90b",
     "evaluation/stats/timings.py": "f0be1087fa4aa3f3b26f75e13024f77d43b4c78c8c1d85ac2b505c45a26a3566",
     "utilities/lls.kn": "025605ffcf284fb923be9a15b4875f94dcb5e7187c6a99bf18782e4885d8022a",

@@ -809,6 +809,12 @@ GUIDES = {
     "refs": ("Source study", "docs/references.md"),
     "bloodTools": ("Blood and Rust utility comparison", "docs/blood.md"),
     "bloodArchitecture": ("Blood and ZeroLang design review", "docs/blood-architecture.md"),
+    "bloodRegex": ("Eight regular expressions and 768 launches", "bench/cli-regex.json"),
+    "bloodRegexTable": ("Search against bgrep and ripgrep", "docs/blood-regex.csv"),
+    "bloodRegexRunner": ("Source tree and independent byte oracle", "evaluation/cli/regex.py"),
+    "bloodRegexTool": ("Byte expressions and fixed strings", "utilities/lgrep.kn"),
+    "bloodRegexTests": ("Search limits and reference cases", "tests/lgrep.py"),
+    "bloodRegexProof": ("Required literal and cache lemmas", "proofs/RegexSearch.lean"),
     "bloodScale": ("Large hard-link tree and separate memory trials", "bench/cli-scale.json"),
     "bloodScaleTable": ("Time and memory across all workers", "docs/blood-scale.csv"),
     "bloodScaleRunner": ("Large tree integrity and trial design", "evaluation/cli/scale.py"),
@@ -1176,6 +1182,7 @@ def related(group, key, row):
     if group == "comparators":
         if key == "Blood":
             return ["stats", "refs", "bloodTools", "bloodArchitecture", "bloodJoint", "bloodJointTable",
+                    "bloodRegex", "bloodRegexTable", "bloodRegexRunner", "bloodRegexTool", "bloodRegexTests", "bloodRegexProof",
                     "bloodScale", "bloodScaleTable", "bloodScaleRunner", "bloodScaleSampler", "bloodScaleUI",
                     "bloodSpace", "bloodSpaceRunner", "bloodSpaceTable", "bloodSpaceTool", "bloodSpaceProof", "bloodSpaceTests",
                     "bloodAwk", "bloodAwkRunner", "bloodAwkTable", "bloodAwkLoop", "bloodAwkPlot", "bloodAwkProof", "bloodAwkTests",

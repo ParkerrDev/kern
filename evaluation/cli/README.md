@@ -37,6 +37,23 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## Byte regular expressions
+
+Prepare the 3,725 files and ordered `files.txt` with the [search runner](../blood/published.py). The [study](regex.py) needs `build/bench-blood/tree` and `build/bench-blood/files.txt` only. Use the pinned Linux x86-64 bgrep 0.1.7 and ripgrep 16.0.0 from the [reproduction steps](#reproduction), bubblewrap, a C compiler and two available logical CPUs. Choose a fresh output path on disk.
+
+```sh
+mkdir -p build/regex/frozen
+git archive 09f4fc04bdb99c61d0833a684a567869ccfdf127 Makefile src native utilities/lgrep.kn | tar xf - -C build/regex/frozen
+make -s -j1 -C build/regex/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/regex/run.host.json -- \
+  python3 -B -m evaluation.cli.regex --frozen build/regex/frozen build/regex/run.json
+python3 -B -m evaluation.observe report build/regex/run.host.json
+```
+
+The first CPU runs one command at a time. The second runs the driver. Two warmup blocks precede 30 paired blocks with shuffled workloads and tool order. Each invocation receives an identical ordered argument list after the pattern. The archive stores the common list by digest. The runner verifies the tree and list before and after timing. Python byte patterns independently select LF records, retaining carriage returns and adding a final LF to each selected row. Any change in output order, bytes or exit status fails the trial.
+
+[Blood’s verification example](https://blood-lang.org/bgrep) supplies the first expression. The seven other expressions are local workloads. Each uses explicit input paths, byte semantics, one worker and filename prefixes. All timings include reading the files and writing complete results. The [CSV](../../docs/blood-regex.csv) gives paired ratios and simultaneous intervals for both peers over all 48 comparisons.
+
 ## Whole-group memory on a large tree
 
 Use the [disk study prerequisites](#disk-summaries-against-bdu), including bdu 0.1.1. Use an existing `build/bench-blood/big` with the matching `build/bench-blood/tree` from the [search runner](../blood/published.py). Creating the fixture requires room for 395,600 directory entries and rebuilding it replaces those two trees. The disk runner only reads them. The structure uses 80 hard-linked copies of 3,725 Rust files plus 200 empty files and 50 symlinks per copy. The [runner](scale.py) checks each link against the original inode, verifies the original corpus by content, checks the name and block-count manifest and rechecks identities and timestamps after both phases. These allocation pins reflect Btrfs on the original host.

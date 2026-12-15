@@ -146,6 +146,8 @@ class Study:
         if any(digest(work / k) != v["sha256"] for k, v in files.items()):
             raise ValueError("input changed during measurement")
 
+    trial = staticmethod(sample)
+
     def supplement(self, data, boxes, progress):
         """Optionally observe the same commands outside the timing runs."""
 
@@ -165,7 +167,7 @@ class Study:
                 for number, order in enumerate(listing.orders(tuple(self.jobs), self.names)):
                     block = {}
                     for key, names in order.items():
-                        block[key] = {name: sample(boxes[key], work, data["commands"][key], key, name, fixture[key])
+                        block[key] = {name: self.trial(boxes[key], work, data["commands"][key], key, name, fixture[key])
                                       for name in names}
                     data["samples"].append(block)
                     print(json.dumps(block, separators=(",", ":")), file=progress, flush=True)

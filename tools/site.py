@@ -26,6 +26,7 @@ from evaluation.cli.objects import export as object_comparisons
 from evaluation.cli.awk import export as awk_comparisons
 from evaluation.cli.space import export as space_comparisons
 from evaluation.cli.scale import export as scale_comparisons
+from evaluation.cli.regex import export as regex_comparisons
 from evaluation.cli.listing import comparisons as listing_comparisons, tail_comparisons
 from evaluation.cli.scans import export as search_comparisons
 from evaluation.proof_tasks import addition, list_cost, set_cost
@@ -538,6 +539,7 @@ def main():
     result["bloodAwk"], awk_sheet = awk_comparisons()
     result["bloodSpace"], space_sheet = space_comparisons()
     result["bloodScale"], scale_sheet = scale_comparisons()
+    result["bloodRegex"], regex_sheet = regex_comparisons()
     result["bloodSearch"], search_sheet = search_comparisons()
     result["compact"] = {}
     for task, row in json.loads(Path("docs/compact.json").read_bytes())["programs"].items():
@@ -561,6 +563,7 @@ def main():
                          (Path("docs/blood-awk.csv"), awk_sheet),
                          (Path("docs/blood-space.csv"), space_sheet),
                          (Path("docs/blood-scale.csv"), scale_sheet),
+                         (Path("docs/blood-regex.csv"), regex_sheet),
                          (Path("docs/blood-search.csv"), search_sheet),
                          (Path("docs/blood-followups.csv"), followups),
                          (Path("docs/data.js"), content), (Path("docs/cli.csv"), cli_table), (Path("docs/cpu-results.csv"), cpu_table), (Path("docs/utility-results.csv"), table),

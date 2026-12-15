@@ -4,6 +4,31 @@
 
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
 
+## Eight regular expression searches
+
+[Compare the searches](https://slop-lang.org/?compare=Blood&rows=regex#compare) · [All 48 comparisons](blood-regex.csv) · [Raw trials](../bench/cli-regex.json) · [Reproduce](../evaluation/cli/README.md#byte-regular-expressions)
+
+[Blood’s function search](https://blood-lang.org/bgrep) uses `fn [a-z_]+\(`. SlopLang’s [lgrep](tasks.md#lgrep) previously rejected `-E`. It now finds the same 49,855 lines as bgrep, ripgrep and Python on this local source tree. The median elapsed time was **43.23 ms** for SlopLang, **53.30 ms** for Blood and **68.89 ms** for ripgrep.
+
+The eight commands read 3,725 Rust source tree files in path order. All 768 launches matched Python byte for byte. SlopLang finished first in **235 of 240** timed pairs against Blood and **239 of 240** against ripgrep. All 48 simultaneous 95% intervals favored SlopLang. The laptop recorded CPU pressure and throttling.
+
+Medians show **SlopLang / bgrep 0.1.7 / ripgrep 16.0.0**. Each command used one logical CPU. Peak RSS measures resident memory for the process.
+
+| Search | Lines printed | Elapsed ms | CPU ms | Peak KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Function names | 49,855 | 43.23 / 53.30 / 68.89 | 42.02 / 51.07 / 68.45 | 1,044 / 8,072 / 7,812 |
+| Public types and traits | 3,743 | 38.41 / 45.92 / 60.15 | 37.85 / 45.27 / 59.78 | 1,026 / 8,530 / 7,806 |
+| Derive attributes | 3,090 | 29.97 / 44.08 / 61.25 | 29.64 / 43.44 / 60.82 | 1,044 / 8,332 / 7,824 |
+| Result and Option returns | 3,789 | 33.90 / 38.94 / 59.97 | 33.56 / 38.18 / 59.57 | 836 / 8,266 / 7,822 |
+| Punctuated doc comments | 52,411 | 77.91 / 517.70 / 92.24 | 76.89 / 511.95 / 91.17 | 1,040 / 8,536 / 7,836 |
+| Generic implementations | 5,295 | 30.73 / 48.78 / 59.66 | 30.49 / 47.81 / 58.84 | 1,038 / 8,068 / 7,818 |
+| Constant names | 53,683 | 41.76 / 52.78 / 70.43 | 40.32 / 50.18 / 69.61 | 832 / 8,316 / 7,812 |
+| Unsafe functions | 12,242 | 37.89 / 42.23 / 60.91 | 37.62 / 40.90 / 60.09 | 1,042 / 8,072 / 7,812 |
+
+**Where time went.** A required literal lets [lgrep](../utilities/lgrep.kn) skip entire blocks of unrelated lines. After a failed match with no active alternatives, the matcher can jump to the next required prefix. Other expressions use a bounded Thompson machine with cached transitions. [Four Lean theorems](../proofs/RegexSearch.lean) cover the literal filter and reuse of correct cache entries under stated assumptions. The [tests](../tests/lgrep.py) cover 266 cases per build on native x86-64 and emulated AArch64, including cache exhaustion.
+
+**Scope.** We used a warm Linux x86-64 source tree with 73,000,241 bytes and 2,118,903 LF records. All three tools received the same explicit paths, byte semantics and full filename-prefixed output. This isolates search from directory traversal. It leaves Unicode, ignore rules, cold storage and performance without useful literal filters open. The published Blood command inspired the first query. These measurements use our own machine and input.
+
 ## Disk usage on 395,600 entries
 
 [Compare elapsed time](https://slop-lang.org/?compare=Blood&rows=scale#compare) · [See all workers’ memory](https://slop-lang.org/?compare=Blood&rows=scale&measure=pss#compare) · [Intervals](blood-scale.csv) · [Raw trials](../bench/cli-scale.json) · [Reproduce](../evaluation/cli/README.md#whole-group-memory-on-a-large-tree)
@@ -349,7 +374,7 @@ The [pinned repository](https://github.com/anomalyco/blood/tree/5a34411bb54248d8
 
 | Tool and version tested | Public design | Coverage still missing here |
 | --- | --- | --- |
-| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Regular expressions, recursive ignore rules, native decompression, cold files and real traces. SlopLang uses a separate zstd process. |
+| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode and expressions without required literals, recursive ignore rules, native decompression, cold files and real traces. SlopLang uses a separate zstd process. |
 | [bfd 0.1.2](https://blood-lang.org/bfd) | Workers can take directory work from other workers. Complete path output and literal patterns have dedicated paths. | The full option matrix, skewed real trees, expensive output destinations and cold storage. |
 | [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Per-directory attribution of shared files, the published large trees, cold storage, changing inputs and cross-platform totals. |
 | [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Local tests cover the five published commands plus sorting, replacements and reductions. Compare grouping, updates, larger arrays, number formatting and error behavior next. |

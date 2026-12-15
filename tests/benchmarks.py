@@ -695,7 +695,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "all", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -865,6 +865,51 @@ class Pilot(unittest.TestCase):
                     group_memory.snapshot({4}, (root / "4/smaps_rollup").stat())
                 with self.assertRaises(FileNotFoundError):
                     group_memory.snapshot({3, 6}, tool.stat())
+
+    def test_blood_regex_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import listing, paired, regex
+        study = json.loads(regex.ARCHIVE.read_bytes())
+        scores = regex.checked(study)
+        self.assertEqual(scores, study["medians"])
+        self.assertEqual(len(scores), 8)
+        self.assertEqual(sum(len(p) for b in study["samples"] for p in b.values()), 768)
+        tree = study["inputs"]["tree"]
+        self.assertEqual((tree["files"], tree["size"], tree["rows"]), (3725, 73000241, 2118903))
+        self.assertEqual(study["fixture"]["fn"]["count"], 49855)
+        intervals = listing.intervals(study, tuple(regex.JOBS), regex.NAMES)
+        self.assertEqual(intervals, study["intervals"])
+        self.assertEqual(intervals["family_size"], 48)
+        self.assertTrue(all(c["simultaneous95"][1] < 1 for c in intervals["cells"].values()))
+        self.assertIn("cpu_throttle_counter_increased", study["observation"]["risks"])
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        summary, sheet = regex.export()
+        self.assertEqual(summary, public["bloodRegex"])
+        self.assertEqual(sheet, Path("docs/blood-regex.csv").read_text())
+        self.assertEqual(len(list(csv.DictReader(sheet.splitlines()))), 48)
+        self.assertEqual(sum(d["sooner"] for d in summary["detail"].values()), 235)
+        samples = study["samples"]
+        self.assertEqual(sum(row["SlopLang"][0] < row["ripgrep"][0]
+                             for b in samples[study["warmup"]:] for row in b.values()), 239)
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        options = [v for v in page.options["sprint-task"] if v.startswith("regex-")]
+        self.assertEqual(options, ["regex-" + k for k in scores])
+        reordered = [dict(reversed(list(samples[0].items()))), *samples[1:]]
+        for bad in ({"acceptance": "PASS"}, {"samples": samples[1:]}, {"samples": reordered},
+                    {"cpus": [22, 22]}, {"flags": []}, {"revision": "other"},
+                    *({key: {}} for key in regex.PINS)):
+            with self.assertRaises(ValueError):
+                regex.checked({**study, **bad})
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root)/"a").write_bytes(b"fn a(\r\nFn B(\nfn bb(")
+            (Path(root)/"b").write_bytes(b"fn \xff(\nfn c(\n")
+            _, expected = regex.inputs(Path(root), ["a", "b"])
+            paired.verify(b"a:fn a(\r\na:fn bb(\nb:fn c(\n", "fn", expected["fn"])
+            for wrong in (b"a:fn a(\na:fn bb(\nb:fn c(\n", b"b:fn c(\na:fn a(\r\na:fn bb(\n"):
+                with self.assertRaises(ValueError):
+                    paired.verify(wrong, "fn", expected["fn"])
 
     def test_blood_scale_replay(self):
         sys.path.insert(0, ".")

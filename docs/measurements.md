@@ -2,6 +2,8 @@
 
 [SlopLang and Blood](blood-architecture.md) compares the five released tools and lists the remaining performance gaps. [Download the 72 results for all 24 commands](blood-joint.csv) or see the [60-round follow-up on three close searches](blood-tail.csv), the [original medians](blood.csv), the separate [six-command search replay](blood-search.csv) and [directory and disk results](blood-followups.csv).
 
+[Eight regular expression searches](blood-architecture.md#eight-regular-expression-searches) matched Python over 3,725 files. SlopLang finished first in 235 of 240 timed pairs against bgrep and 239 of 240 against ripgrep. All 48 adjusted intervals favored SlopLang across elapsed time, CPU time and peak RSS. The laptop recorded CPU pressure and throttling. [Download the comparisons](blood-regex.csv).
+
 The [large disk comparison](blood-architecture.md#disk-usage-on-395600-entries) covers 395,600 entries below the root. SlopLang finished first in 120 of 120 pairs against bdu. All [12 timer intervals and eight memory intervals](blood-scale.csv) favored SlopLang. Separate memory launches included every worker. The hard-link tree differs from Blood’s own Linux benchmark.
 
 The [12 disk summaries](blood-architecture.md#disk-summaries-against-bdu) compare ldu and bdu on two warm local trees. SlopLang finished first in 353 of 360 measured pairs. All [36 adjusted intervals](blood-space.csv) favored SlopLang. Each output matched GNU du and an independent file count by device and inode. Peak RSS covers the largest process only.

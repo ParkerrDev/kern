@@ -84,6 +84,25 @@ assert.equal(get("pair-rss").textContent, "Resident memory");
 assert.equal(get("pair-pss").disabled, true);
 assert.equal(get("pair-sumrss").hidden, true);
 assert.equal(get("blood-csv").href, "blood-joint.csv");
+get("blood-rows").value = "regex";
+get("blood-rows").handlers.change();
+const patterns = JSON.parse(fs.readFileSync("bench/cli-regex.json")).medians;
+assert.equal(get("blood-csv").href, "blood-regex.csv");
+assert.equal(location.searchParams.get("rows"), "regex");
+for (const metric of ["wall", "cpu", "rss"]) {
+  control.value = metric;
+  control.handlers.change();
+  assert.equal(rows.length, 8);
+  assert.match(get("pair-note").textContent, /3,725 source files/);
+  const digits = metric === "rss" ? 0 : 2;
+  for (const [i, key] of Object.keys(patterns).entries()) {
+    for (const [n, side] of ["SlopLang", "Blood"].entries()) {
+      const x = patterns[key][side][metric];
+      const value = x.toLocaleString("en-US", {maximumFractionDigits: digits, minimumFractionDigits: digits});
+      assert.equal(rows[i].children[1+n].textContent, value + (digits === 2 ? " ms" : " KiB"));
+    }
+  }
+}
 get("peer").value = "Zero";
 get("peer").handlers.change();
 assert.equal(get("blood-options").hidden, true);

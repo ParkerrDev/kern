@@ -1,0 +1,302 @@
+"""Public, unscored lgrep checks. Pass a trusted executable, optionally --full or --emulate."""
+import argparse
+from dataclasses import dataclass
+import fcntl
+from hashlib import sha256
+from itertools import product
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+import termios
+import time
+
+
+MAX = 16 * 1024 * 1024
+
+
+@dataclass(frozen=True)
+class Case:
+    name: str
+    arguments: tuple
+    stdin: bytes = b""
+    stdout: bytes = b""
+    status: int = 0
+    channel: str = "ordinary"
+
+
+def put(directory, filename, data):
+    with open(os.path.join(os.fsencode(directory), filename), "wb") as stream:
+        stream.write(data)
+
+
+def basic(root):
+    yield Case("help", ("--help",), channel="help")
+    yield Case("version", ("--version",), channel="version")
+    yield Case("default-literal", ("a.b",), b"axb\na.b\n", b"a.b\n")
+    yield Case("literal-byte", ("-F", "[abc]"), b"a\n[abc]!\n", b"[abc]!\n")
+    yield Case("empty-input", ("",), status=1)
+    yield Case("no-selection", ("absent",), b"a\nb\n", status=1)
+    yield Case("empty-lines", ("-n", ""), b"\n\nlast", b"1:\n2:\n3:last\n")
+    yield Case("no-phantom-line", ("-c", ""), b"\na\n", b"2\n")
+    yield Case("count-none", ("-c", "x"), b"abc", b"0\n", 1)
+    yield Case("final-record", ("end",), b"x\nend", b"end\n")
+    yield Case("carriage-return-data", (b"\r",), b"a\r\nb\n", b"a\r\n")
+    yield Case("no-cross-record-match", ("ab",), b"a\nb\n", status=1)
+    yield Case("longer-than-input", ("long",), b"lo", status=1)
+    yield Case("duplicate-occurrences", ("-n", "aa"), b"aaa\na\naaa\n", b"1:aaa\n3:aaa\n")
+    yield Case("count-records", ("-nc", "a"), b"aaa\na\naaa\n", b"3\n")
+    yield Case("non-text-input", ("ab",), b"a\x00b\n\xff\x00ab\x80", b"\xff\x00ab\x80\n")
+    yield Case("raw-argument", (b"\xff",), b"\xffa\n\xc0\n", b"\xffa\n")
+    yield Case("ascii-only", ("-Fin", b"\xc3\x84z"), b"\xc3\xa4Z\n\xc3\x84Z", b"2:\xc3\x84Z\n")
+    yield Case("or-deduplicates", ("-e", "a", "-e", "aa", "-e", "a"), b"aaa\nab\nz", b"aaa\nab\n")
+    yield Case("empty-among-many", ("-e", "abc", "-e", ""), b"\nz\n", b"\nz\n")
+    yield Case("explicit-stdin", ("-F", "ab", "-"), b"abc", b"abc\n")
+    yield Case("attached-pattern", ("-FnieAb",), b"abc\nxab\n", b"1:abc\n2:xab\n")
+    yield Case("inverted", ("-inv", "-e", "ab", "-e", "XY"), b"Ab\naB\n\nxY\nfoo", b"3:\n5:foo\n")
+    yield Case("quiet-absent", ("-q", "ab"), b"foo\n", status=1)
+    yield Case("quiet-count", ("-cq", "ab"), b"abc\n")
+    yield Case("leading-dash", ("--", "-e"), b"a-e\n", b"a-e\n")
+    yield Case("fragmented-read", ("-in", "boxtop"), b"noop\nboxTOP\nbox\ntop\nbOxToP",
+               b"2:boxTOP\n5:bOxToP\n", channel="fragmented")
+    for n in [512, 4096, 8192, 16384, 32768, 65536, 131072]:
+        for offset in [1, 2]:
+            payload = b"x" * (n - offset) + b"abc" + b"z" * 7
+            yield Case(f"boundary-{n}-{offset}", ("-F", "abc"), payload, payload + b"\n")
+    lines = b"r\n" * 100000 + b"yes"
+    yield Case("large-ordinal", ("-n", "yes"), lines, b"100001:yes\n")
+    yield Case("large-count", ("-c", "r"), lines, b"100000\n")
+    yield Case("long-output", ("-n", "end"), b"x" * 200000 + b"end", b"1:" + b"x" * 200000 + b"end\n")
+    # A fallback longer than one byte must survive mismatches on later lines.
+    needle = b"a" * 512 + b"b"
+    yield Case("long-failure-link", ("-n", needle), b"a"*4000 + b"c\n" + b"a"*700 + b"b",
+               b"2:" + b"a"*700 + b"b\n")
+
+
+def files(root):
+    put(root, b"a", b"m\nx\nmm")
+    put(root, b"b", b"x\nm\n")
+    put(root, b"c", b"n\n")
+    put(root, b"-n", b"--\n")
+    put(root, b"p", b"x\nm")
+    put(root, b"empty", b"")
+    put(root, b"all", b"\n")
+    put(root, b"binary", b"\0a\n\xfft\n")
+    strange = b"raw\xff\t\nfile"
+    put(root, strange, b"\xffx\n")
+    yield Case("one-file", ("m", "a"), stdout=b"m\nmm\n")
+    yield Case("file-order", ("-n", "m", "b", "a", "b"),
+               stdout=b"b:2:m\na:1:m\na:3:mm\nb:2:m\n")
+    yield Case("prefix-on", ("-H", "m", "a"), stdout=b"a:m\na:mm\n")
+    yield Case("prefix-off", ("-h", "m", "a", "b"), stdout=b"m\nmm\nm\n")
+    yield Case("last-prefix-on", ("-hHn", "m", "b"), stdout=b"b:2:m\n")
+    yield Case("last-prefix-off", ("-Hhn", "m", "b", "a"), stdout=b"2:m\n1:m\n3:mm\n")
+    yield Case("odd-name", ("-H", "x", strange), stdout=strange + b":\xffx\n")
+    yield Case("dash-file", ("-e", "--", "--", "-n"), stdout=b"--\n")
+    yield Case("file-and-stdin", ("-hn", "m", "b", "-", "a"), b"m", b"2:m\n1:m\n1:m\n3:mm\n")
+    yield Case("count-files", ("-cn", "m", "b", "c", "a", "a"), stdout=b"b:1\nc:0\na:2\na:2\n")
+    yield Case("count-all-zero", ("-c", "z", "b", "a"), stdout=b"b:0\na:0\n", status=1)
+    yield Case("inverted-count", ("-vc", "m", "a"), stdout=b"1\n")
+    yield Case("list-files", ("-l", "m", "b", "c", "a", "a"), stdout=b"b\na\na\n")
+    yield Case("list-no-files", ("-l", "absent", "b", "a"), status=1)
+    yield Case("list-before-count", ("-l", "-c", "-n", "m", "c", "a"), stdout=b"a\n")
+    yield Case("count-before-list", ("-cnl", "m", "a", "c", "b"), stdout=b"a\nb\n")
+    yield Case("inverted-list", ("-lv", "m", "a", "c"), stdout=b"a\nc\n")
+    yield Case("quiet-priority", ("-qnlcH", "m", "c", "a"))
+    yield Case("quiet-last", ("-clq", "m", "a"))
+    yield Case("quiet-no-selection", ("-lcq", "m", "c"), status=1)
+    yield Case("pattern-file", ("-f", "p", "a"), stdout=b"m\nx\nmm\n")
+    yield Case("attached-file", ("-nfp", "b"), stdout=b"1:x\n2:m\n")
+    yield Case("stdin-patterns", ("-f", "-", "a"), b"m\n", b"m\nmm\n")
+    yield Case("empty-pattern-file", ("-f", "empty", "a"), status=1)
+    yield Case("empty-inverted", ("-vf", "empty", "b"), stdout=b"x\nm\n")
+    yield Case("blank-pattern-record", ("-f", "all", "b"), stdout=b"x\nm\n")
+    yield Case("binary-patterns", ("-if", "binary"), b"a\n\x00A\n\xffT\nb\n", b"\x00A\n\xffT\n")
+    yield Case("mixed-sources", ("-e", "n", "-f", "p", "-f", "binary", "-e", "x"),
+               b"x\nnm\n\0a\nz", b"x\nnm\n\0a\n")
+
+
+def projections(root):
+    """Derive answers from an explicit Cartesian product, independent of argument parsing."""
+    alphabet = (b"x", b"X", b"y", b"\x00", b"\xff")
+    rows = [b""] + [b"".join(t) for n in (1, 2, 3) for t in product(alphabet, repeat=n)]
+    data = b"\n".join(rows)
+    put(root, b"rows", data)
+    patterns = [b"yX", b"X", b"\0\xff", b"xy"]
+    put(root, b"needles", b"\n".join(patterns))
+    for fold, invert, mode in product((False, True), (False, True), ("n", "c", "l", "q")):
+        options = "-" + ("i" if fold else "") + ("v" if invert else "") + mode
+        subs = [x.lower() if fold else x for x in patterns]
+        selected = [(i, row) for i, row in enumerate(rows, 1)
+                    if any(sub in (row.lower() if fold else row) for sub in subs) != invert]
+        answers = {"n": b"".join(str(i).encode() + b":" + row + b"\n" for i, row in selected),
+                   "c": f"{len(selected)}\n".encode(), "l": b"rows\n" if selected else b"", "q": b""}
+        yield Case("projection" + options, (options, "-f", "needles", "rows"),
+                   stdout=answers[mode], status=int(not selected))
+
+
+def ordered_files(root):
+    # Embedded bytes and record lengths that straddle both the user
+    # buffer and the per-worker pipe. Repeat operands across partitions.
+    a, b, c = b"first", b"another", b"last\xff"
+    line = b"X"+b"u"*270000+b"\0\xfe"
+    put(root, a, b"skip\nx\n"+line)
+    put(root, b, b"X\nno\n")
+    put(root, c, b"no\n")
+    paths = (a,b,c,b,a)
+    want = a+b":2:x\n"+a+b":3:"+line+b"\n"
+    for width in (1,2,3,5,16):
+        yield Case(f"ordered-{width}", (f"-j{width}","-in","X",*paths),
+                   stdout=want+(b+b":1:X\n")*2+want)
+    yield Case("ordered-names", ("-j4","-lnc","X",*paths), stdout=b"\n".join([a,b,b,a])+b"\n")
+    yield Case("ordered-counts", ("-j3","-hic","X",*paths), stdout=b"2\n1\n0\n1\n2\n")
+    yield Case("ordered-no-match", ("-j3","absent",*paths),status=1)
+    yield Case("ordered-stdin", ("-j2","X",b,"-","-",b),b"X0", (b+b":X\n")+
+               b"(standard input):X0\n"+b+b":X\n")
+    yield Case("ordered-early", ("-j4","-q","X",b,"missing"))
+    yield Case("ordered-full", ("-j3","X",*paths),status=2,channel="full")
+    yield Case("ordered-broken", ("-j3","X",*paths),status=2,channel="closed")
+    yield Case("ordered-auto", ("-hc","X",*(b,c)*73),stdout=b"1\n0\n"*73)
+    for bad in ("-j","-j0","-j17","-j+3","-jz"):
+        yield Case(f"invalid-{bad}", (bad,"X",*paths),status=2)
+
+
+def errors(root):
+    for i, args in enumerate([(), ("-e",), ("-f",), ("-n",), ("--",), ("--unknown", "a"),
+                              ("-E", "a"), ("-G", "a"), ("-P", "a"), ("-r", "a"),
+                              ("-f", "missing"), ("x", "missing"), ("x", "."),
+                              ("-q", "x", "missing")]):
+        yield Case(f"invalid-{i}", args, status=2)
+    if os.geteuid() != 0:
+        put(root, b"unreadable", b"yes\n")
+        (root / "unreadable").chmod(0)
+        yield Case("permission", ("yes", "unreadable"), status=2)
+    yield Case("full-output", ("a",), b"a\n", status=2, channel="full")
+    yield Case("full-count", ("-c", "x"), b"a\n", status=2, channel="full")
+    yield Case("closed-pipe", ("x",), b"x\n", status=2, channel="closed")
+    yield Case("quiet-no-writes", ("-q", "y"), b"yes\n", channel="full")
+
+
+def limits(root):
+    for n in (MAX - 1, MAX, MAX + 1):
+        payload = b"a" * (n - 1) + b"x"
+        allowed = n <= MAX
+        yield Case(f"record-{n}", ("-c", "x"), payload + b"\n", b"1\n" if allowed else b"",
+                   0 if allowed else 2)
+        yield Case(f"unterminated-{n}", ("-c", "x"), payload, b"1\n" if allowed else b"",
+                   0 if allowed else 2)
+        put(root, b"large", payload)
+        yield Case(f"pattern-{n}", ("-f", "large"), b"x\n", status=1 if allowed else 2)
+    put(root, b"half", b"a" * (MAX // 2))
+    yield Case("total-pattern-bytes", ("-f", "half", "-f", "half"), b"x\n", status=1)
+    yield Case("total-pattern-over", ("-f", "half", "-f", "half", "-e", "x"), b"x\n", status=2)
+    rows = b"".join(f"p{i:04d}\n".encode() for i in range(4096))
+    put(root, b"many", rows)
+    yield Case("max-pattern-count", ("-f", "many"), b"p4095\n", b"p4095\n")
+    yield Case("pattern-count-over", ("-e", "extra", "-f", "many"), b"extra\n", status=2)
+    put(root, b"over", rows + b"extra")
+    yield Case("pattern-file-over", ("-f", "over"), b"extra\n", status=2)
+
+
+def fragmented(command, payload, options):
+    """Feed each byte only after the prior byte has left the kernel pipe."""
+    reader, writer = os.pipe()
+    with os.fdopen(reader, "rb") as src, os.fdopen(writer, "wb", buffering=0) as sink:
+        with subprocess.Popen(command, stdin=src, stdout=subprocess.PIPE, **options) as child:
+            try:
+                end = time.monotonic() + 10
+                for byte in payload:
+                    sink.write(bytes([byte]))
+                    while fcntl.ioctl(reader, termios.FIONREAD, bytes(4)) != bytes(4):
+                        if time.monotonic() >= end or child.poll() is not None:
+                            raise AssertionError("input was not consumed")
+                        time.sleep(0.001)
+                sink.close()
+                out, err = child.communicate(timeout=10)
+            except BaseException:
+                child.kill()
+                raise
+            return subprocess.CompletedProcess(command, child.returncode, out, err)
+
+
+def execute(prefix, root, case):
+    command = [*prefix, *case.arguments]
+    options = dict(cwd=root, stderr=subprocess.PIPE, env={"PATH": os.defpath, "LC_ALL": "C"})
+    if case.channel == "fragmented":
+        return fragmented(command, case.stdin, options)
+    if case.channel in ("closed", "full"):
+        if case.channel == "closed":
+            read_end, write_end = os.pipe()
+            os.close(read_end)
+            stream = os.fdopen(write_end, "wb")
+        else:
+            stream = open("/dev/full", "wb")
+        with stream:
+            return subprocess.run(command, input=case.stdin, stdout=stream, timeout=10, **options)
+    return subprocess.run(command, input=case.stdin, stdout=subprocess.PIPE, timeout=45, **options)
+
+
+def description(data):
+    if len(data) <= 96:
+        return repr(data)
+    return f"{len(data)} bytes, sha256={sha256(data).hexdigest()}, prefix={data[:40]!r}"
+
+
+def verify(result, case):
+    if result.returncode != case.status:
+        raise AssertionError(f"exit {result.returncode}, expected {case.status}, stderr {description(result.stderr)}")
+    if case.status == 2 and not result.stderr.strip():
+        raise AssertionError("expected an error diagnostic on stderr")
+    if case.channel in ("full", "closed"):
+        return
+    if case.channel in ("help", "version"):
+        if b"lgrep" not in result.stdout.lower():
+            raise AssertionError("expected the tool name on stdout")
+        if case.channel == "version" and not any(b in range(48, 58) for b in result.stdout):
+            raise AssertionError("expected a version number on stdout")
+        return
+    if result.stdout != case.stdout:
+        raise AssertionError(f"stdout {description(result.stdout)}, expected {description(case.stdout)}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary", type=Path)
+    parser.add_argument("--emulate", action="store_true", help="use qemu-aarch64-static")
+    parser.add_argument("--full", action="store_true", help="also exercise 16 MiB and 4096-pattern boundaries")
+    args = parser.parse_args()
+    target = args.binary.resolve(strict=True)
+    command = [target]
+    if args.emulate:
+        emulator = shutil.which("qemu-aarch64-static")
+        if not emulator:
+            parser.error("qemu-aarch64-static is unavailable")
+        command.insert(0, emulator)
+    failed = []
+    count = 0
+    with tempfile.TemporaryDirectory(prefix="lgrep-check-") as tmp:
+        root = Path(tmp)
+        groups = [basic, files, projections, errors, ordered_files]
+        if args.full:
+            groups.append(limits)
+        for group in groups:
+            for case in group(root):
+                count += 1
+                try:
+                    verify(execute(command, root, case), case)
+                except (AssertionError, OSError, subprocess.TimeoutExpired) as exc:
+                    print(f"{case.name}: {exc}", file=sys.stderr)
+                    failed.append(case.name)
+    print(json.dumps(dict(scored=False, host=platform.machine(), binary_sha256=sha256(target.read_bytes()).hexdigest(),
+                          mode="supplemental_emulation" if args.emulate else "host",
+                          full=args.full, checks=count, failed=failed,
+                          permission_covered=os.geteuid() != 0)))
+    return int(bool(failed))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -20,12 +20,12 @@
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
-  <script defer src="sprint.js?v=f1c0a13fc0ad"></script>
+  <script defer src="sprint.js?v=ab02bb91e78d"></script>
   <link rel="stylesheet" href="sprint.css?v=c384d2ff9e96">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=38293d6622a6"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
-  <script defer src="workloads.js?v=7b65e96d4f06"></script>
+  <script defer src="workloads.js?v=3f7e577afcdd"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
   <script defer src="picker.js?v=a04380f55700"></script>
@@ -244,6 +244,7 @@ Input     Expected
                 <select id="blood-rows">
                   <option value="summary">One per tool</option>
                   <option value="all">24 commands across five tools</option>
+                  <option value="regex">8 regex searches vs bgrep</option>
                   <option value="scale">Disk usage on 395,600 entries</option>
                   <option value="space">12 disk summaries vs bdu</option>
                   <option value="awk">18 bawk workload categories</option>
@@ -563,6 +564,16 @@ Input     Expected
                 <option value="focus-jpg">Find JPEG files</option>
                 <option value="focus-links">Find symbolic links</option>
                 <option value="focus-suffix">Find numbered Rust files</option>
+              </optgroup>
+              <optgroup label="Regular expressions vs bgrep">
+                <option value="regex-fn">Function names</option>
+                <option value="regex-trait">Public types and traits</option>
+                <option value="regex-derive">Derive attributes</option>
+                <option value="regex-result">Result and Option returns</option>
+                <option value="regex-comment">Punctuated doc comments</option>
+                <option value="regex-impl">Generic implementations</option>
+                <option value="regex-constant">Constant names</option>
+                <option value="regex-unsafe">Unsafe functions</option>
               </optgroup>
               <optgroup label="Disk usage on 395,600 entries">
                 <option value="scale-disk1">Allocated KiB, 1 CPU</option>

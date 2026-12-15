@@ -108,6 +108,10 @@
     const tool = key === "loop" ? "progression" : key === "mandel" ? "mandelbrot" : "lfields";
     changes["awk-" + key] = trial(rows, awk.detail[key], tool, "bawk", awkTitles[key]);
   }
+  const regex = slopData.bloodRegex;
+  for (const [key, rows] of Object.entries(regex.scores)) {
+    changes["regex-" + key] = trial(rows, regex.detail[key], "lgrep", "bgrep", "matching lines");
+  }
   const scale = slopData.bloodScale;
   for (const [key, rows] of Object.entries(scale.scores)) {
     changes["scale-" + key] = trial(rows, scale.detail[key], "ldu", "bdu", "disk total");
@@ -166,7 +170,10 @@
     const category = task.value.startsWith("awk-");
     const disk = task.value.startsWith("space-");
     const large = task.value.startsWith("scale-");
-    get("sprint-tally").textContent = large ?
+    const expression = task.value.startsWith("regex-");
+    get("sprint-tally").textContent = expression ?
+      "Eight byte regex searches over 3,725 source files. Python and ripgrep agreed on every matching line and its position in the output." :
+      large ?
       "One local tree with 395,600 entries below the root. The tools counted each linked file once across 80 copies." :
       disk ?
       "Two local trees, one or two CPUs. The mixed tree contains hard links, symlinks and a 32 GiB sparse file." :
@@ -188,7 +195,7 @@
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
     get("sprint-note").textContent = (disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
-      field || query || object || category ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
+      field || query || object || category || expression ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";
