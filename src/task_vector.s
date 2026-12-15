@@ -421,6 +421,148 @@ t_vec_x86:
     jb 1b
     ret
 
+# A checked arithmetic progression. Require the complete register body
+# s=s+i*m; i=i+1 with a positive immediate and a fixed or parameter bound.
+# Failure falls through to the original guard with both locals intact.
+t_series:
+    cmp rdi,r14
+    jne .Lseries_out
+    cmp dword ptr [rbx],60
+    jne .Lseries_out
+    cmp qword ptr [t_opt],0
+    je .Lseries_out
+    cmp qword ptr [arm_target],0
+    jne .Lseries_out
+    mov eax,r15d
+    cmp ah,9
+    je 1f
+    cmp ah,8
+    jne .Lseries_out
+    mov rax,r15
+    sar rax,32
+    cmp eax,32
+    jl .Lseries_out
+1:  mov rax,[code_end]
+    sub rax,r14
+    lea rsi,[r14+15]
+    cmp rax,46
+    jne 2f
+    mov eax,[rsi-4]
+    and eax,0xffffff
+    cmp eax,0xc06b48
+    jne .Lseries_out
+    movsx r8d,byte ptr [rsi-1]
+    jmp 3f
+2:  cmp rax,49
+    jne .Lseries_out
+    mov eax,[rsi-4]
+    and eax,0xffffff
+    cmp eax,0xc06948
+    jne .Lseries_out
+    add rsi,3
+    mov r8d,[rsi-4]
+3:  test r8d,r8d
+    jle .Lseries_out
+    cmp byte ptr [r14+7],0x50
+    jne .Lseries_out
+    cmp dword ptr [rsi+6],0x58c18948
+    jne .Lseries_out
+    cmp dword ptr [rsi+10],0x0fc80148
+    jne .Lseries_out
+    call .Lstride_overflow
+    jne .Lseries_out
+    add rsi,13
+    call .Lstride_overflow
+    jne .Lseries_out
+    add rsi,12
+    call .Lstride_overflow
+    jne .Lseries_out
+    jmp .Lseries_check
+.Lseries_out:
+    ret
+.Lseries_check:
+    save
+    movzx r12d,r15b
+    dec r12d
+    imul r12d,r12d,3
+    mov eax,[r14+8]
+    xor eax,[mirror_read+r12]
+    test eax,0xffffff
+    jne .Lstride_skip
+    mov eax,[rsi-3]
+    xor eax,[mirror_write+r12]
+    and eax,0xffffff
+    cmp eax,0x7600
+    jne .Lstride_skip
+    mov eax,[r14+4]
+    mov edx,[rsi-6]
+    call t_mirror_pair
+    cmp ecx,30
+    je .Lstride_skip
+    mov r13d,ecx
+    push r8
+    emit 0xe9
+    call t_hole
+    mov rbx,rax
+    mov rdi,r14
+    call patch
+    mov rax,r15
+    sar rax,32
+    mov edx,r15d
+    cmp dh,9
+    je 1f
+    call literal
+    jmp 2f
+1:  call t_opt_load
+2:  movzx eax,r15b
+    mov edx,1
+    call t_vec_read
+    mov esi,offset .Lseries_start
+    mov ecx,.Lseries_end-.Lseries_start
+    call append_code
+    pop rax
+    mov [rdi+.Lseries_factor-.Lseries_end],eax
+    mov eax,[mirror_read+r13]
+    or eax,0x020000
+    mov [rdi+.Lseries_read-.Lseries_end],ax
+    shr eax,16
+    mov [rdi+.Lseries_read-.Lseries_end+2],al
+    mov eax,[mirror_write+r12]
+    mov [rdi-6],ax
+    shr eax,16
+    mov [rdi-4],al
+    mov eax,[mirror_write+r13]
+    or eax,0x100000
+    mov [rdi-3],ax
+    shr eax,16
+    mov [rdi-1],al
+    mov rdi,rbx
+    done
+
+.pushsection .rodata
+.Lseries_start:
+    cmp rax,2147483647
+    ja .Lseries_end
+    cmp rcx,rax
+    jae .Lseries_end
+    mov rdx,rax
+    sub rdx,rcx
+    lea rcx,[rax+rcx-1]
+    imul rcx,rdx
+    shr rcx,1
+    .byte 0x48,0x69,0xc9
+.Lseries_factor:
+    .long 0
+    jo .Lseries_end
+.Lseries_read:
+    mov rdx,r8
+    add rdx,rcx
+    jo .Lseries_end
+    mov r8,rax
+    mov r9,rdx
+.Lseries_end:
+.popsection
+
 # Match x=x*m%(2^k-1); i=i+1. Only the exact two-register body
 # qualifies, including both overflow exits and the entire reduction.
 t_stride_loop:

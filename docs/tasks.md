@@ -950,6 +950,25 @@ The generated code checks the entire range against every array before writing. F
 
 The [Lean model](../proofs/VectorLoops.lean) covers the bounds, intermediate values, modular sums and reordering. [Whole-program tests](../tests/vector.py) compare emitted instructions, source maps, output and failures against three controls on both targets. The model assumes the compiler recognized the loop correctly. It does not prove machine-code generation. The [distance benchmark](../evaluation/distance/README.md#checked-simd) measures the time and size tradeoff.
 
+### Checked sums of arithmetic progressions
+
+With `--opt` on x86-64, a signed loop of the form
+`while i<n { s=s+i*3; i=i+1; }` can run in constant time. The compiler
+checks the entire body, the two distinct registers and the overflow
+branches. The multiplier must be a positive immediate. A bound may be
+a parameter or an immediate of at least 32.
+
+For `0 ≤ i < n ≤ 2147483647`, the sum of the indices is
+`(i+n-1)*(n-i)/2`. The product fits a signed word and the division is
+exact. The compiler checks both the scaled sum and the new accumulator
+before committing either register. Since each term is nonnegative,
+a successful check also covers every intermediate sum. A failed check
+uses the original loop. This matters when a negative starting balance
+allows the scalar calculation to succeed even though the scaled sum
+alone overflows. [Lean](../proofs/Progression.lean) checks the arithmetic
+model. [Executable tests](../tests/vector.py) compare the optimized and
+ordinary programs, including overflow, empty ranges and extra effects.
+
 ### Interleaved modular multiplication
 
 On x86-64, `--opt` recognizes a two-register loop such as

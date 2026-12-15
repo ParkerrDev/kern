@@ -26,6 +26,9 @@ def compare(work, arch, source, expected, kind="", prefix=b""):
         require((signature in code) == (mode in kind), (arch, mode, kind, source[:300]))
         require(all(signature not in path.read_bytes() for path in controls), "control used SIMD")
     if arch == "x86_64":
+        series = bytes.fromhex("480fafca48d1e94869c9")
+        require((series in code) == ("p" in kind), ("series entry", source[:250]))
+        require(all(series not in path.read_bytes() for path in controls), "control used formula")
         stride = bytes.fromhex("c5bdf4c0")
         require((stride in code) == ("s" in kind), ("stride entry", source[:250]))
         require(all(stride not in path.read_bytes() for path in controls), "control used AVX2")
@@ -246,9 +249,58 @@ def strides(work, arch):
         require(marker not in opt.read_bytes(), ("false stride match", new))
 
 
+def progressions(work, arch):
+    code = """task {
+      var final;
+      proc total(a,b,start) {
+        var i=a; var s=start;
+        while i<b { s=s+i*FACTOR; i=i+1; }
+        final=i; return s;
+      }
+      proc main() { number(1,total(ARGS)); byte(1,32); number(1,final); return 0; }
+    }"""
+    pattern = bytes.fromhex("480fafca48d1e94869c9")
+    cases = [(0, 79, 13, 2), (7, 32, -130, 127), (12, 1000, 3, 128),
+             (1, 502, -520, 2147483647), (-8, 8, 8, 5), (7, 7, 3, 9),
+             (18, -3, 79, 17), (-10, -4, 9, 32), (0, 4, HIGH-12, 2),
+             (0, 4, HIGH-11, 2), (HIGH-3, HIGH, 0, 3),
+             (2**31-3, 2**31, 0, 2), (2**31-4, 2**31-1, -HIGH, 2147483647),
+             (2**31-5, 2**31-1, -HIGH, 2147483647)]
+    for a, b, seed, factor in cases:
+        src = code.replace("FACTOR", str(factor)).replace("ARGS", f"{a},{b},{seed}")
+        value = seed
+        expected = None
+        for j in range(a, b):
+            if not LOW <= j*factor <= HIGH or not LOW <= value+j*factor <= HIGH:
+                break
+            value += j*factor
+        else:
+            expected = f"{value} {max(a,b)}".encode()
+        compare(work, arch, src, expected, "p" if arch == "x86_64" else "")
+    if arch != "x86_64":
+        return
+    # Move both slots across register banks, including the two legacy registers.
+    for k in range(1, 5):
+        extra = "".join(f"let x{j}=1;" for j in range(k))
+        body = code.replace("var i=a; var s=start;", extra + "var s=start; var i=a;")
+        body = body.replace("final=i;", "final=i" + "".join(f"+x{j}" for j in range(k)) + ";")
+        src = body.replace("FACTOR", "201").replace("ARGS", "3,73,0")
+        compare(work, arch, src, f"{sum(range(3,73))*201} {73+k}".encode(), "p")
+    # Check the literal bound too. The second use of b keeps the parameter live.
+    src = code.replace("FACTOR", "3").replace("ARGS", "8,0,9").replace("i<b", "i<65").replace("i=a", "i=a+b")
+    compare(work, arch, src, b"6165 65", "p")
+    for left, right in (("i<65", "i<=65"), ("i<65", "i<s"), ("i*3", "s*3"),
+                        ("i*3", "i*128+1"), ("i*3", "i*-3"), ("i*3", "i/3"),
+                        ("s=s+", "s=s-"), ("s=s+", "s=i+"), ("i=i+1", "i=i+2"),
+                        ("i=i+1", "i=s+1"), ("i=i+1", "byte(1,42); i=i+1")):
+        other = src.replace(left, right, 1)
+        opt = compile_pair(work, arch, other, profiles=True)[-1]
+        require(pattern not in opt.read_bytes(), ("false progression match", right))
+
+
 def run(work):
     for arch, _ in TARGETS:
-        for test in (reductions, fills, boundaries, registers, nested, exclusions, strides):
+        for test in (reductions, fills, boundaries, registers, nested, exclusions, strides, progressions):
             test(work, arch)
             print(arch, test.__name__, "passed", flush=True)
 
@@ -256,6 +308,10 @@ def run(work):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
+        replay_model(work, "Progression", {
+            "propext, Quot.sound": "twice formula productFits partialSum",
+            "propext, Classical.choice, Quot.sound": "termFits accumulator",
+        })
         replay_model(work, "VectorLoops", {
             "": "stepJoin",
             "propext": "statePower",

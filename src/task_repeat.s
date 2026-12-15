@@ -61,6 +61,7 @@ t_repeat_end:
 1:
 .endif
 .ifdef TASK_VECTOR
+    call t_series
     call t_stride_loop
     call t_gcd_range
 .endif
