@@ -338,18 +338,24 @@ task {
 
   var unicode;
   var uEnd;
+  # At most 16 patterns on the block path, with up to 16 UTF-8
+  # spellings apiece. Seed ranges are disjoint and half open.
   var uSeeds;
+  words uFirst[17];
+  buf uBytes[1024];
+  words uWidth[256];
+  words uLater[256];
   words uMap[131072];
   words uNext[131072];
   words uFreq[256];
-  var uAnchor;
-  var uGuard;
-  var uBudget;
-  var uGap;
-  var uPartner;
-  var uFixed;
+  words uAnchor[16];
+  words uGuard[16];
+  words uBudget[16];
+  words uGap[16];
+  words uPartner[16];
+  words uFixed[16];
   words uTrip[4096];
-  buf uAccept[256];
+  buf uAccept[4096];
   var folding;
   var invert;
   var quiet;
@@ -2165,23 +2171,23 @@ task {
 
   # Keep a byte cursor for each spelling of the chosen character.
   proc uSpell(c) {
-    let pos=32*uSeeds;
+    let pos=4*uSeeds;
     var width=1;
-    if c<128 { branchBytes[pos]=c; }
+    if c<128 { uBytes[pos]=c; }
     else {
-      if c<2048 { branchBytes[pos]=192+c/64; width=2; }
+      if c<2048 { uBytes[pos]=192+c/64; width=2; }
       else {
-        if c<65536 { branchBytes[pos]=224+c/4096; width=3; }
+        if c<65536 { uBytes[pos]=224+c/4096; width=3; }
         else {
-          branchBytes[pos]=240+c/262144;
-          branchBytes[pos+1]=128+bit(c/4096,63);
+          uBytes[pos]=240+c/262144;
+          uBytes[pos+1]=128+bit(c/4096,63);
           width=4;
         }
-        branchBytes[pos+width-2]=128+bit(c/64,63);
+        uBytes[pos+width-2]=128+bit(c/64,63);
       }
-      branchBytes[pos+width-1]=128+bit(c,63);
+      uBytes[pos+width-1]=128+bit(c,63);
     }
-    branchWidth[uSeeds]=width;
+    uWidth[uSeeds]=width;
     uSeeds=uSeeds+1;
     return 0;
   }
@@ -2216,6 +2222,7 @@ task {
   proc uPrepare() {
     if folding==0 || regex!=0 || enumerate!=0 { fail("lgrep: --unicode requires -i with fixed strings"); }
     uLoad();
+    if total>0 && total<=len(upcoming) && invert==0 { blocks=1; }
     var id=0;
     while id<total {
       let base=starts[id];
@@ -2231,10 +2238,8 @@ task {
         j=j+1;
       }
       ready[id]=j;
+      if j==0 { blocks=0; }
       id=id+1;
-    }
-    if total==1 && ready[0]!=0 && invert==0 {
-      blocks=1;
     }
     return 0;
   }
@@ -2265,82 +2270,67 @@ task {
   # For a literal triple keep the exact scan. Otherwise compare the
   # first column with a rare column 2 to 31 bytes away. A hit thus
   # guarantees that all three bytes are available for comparison.
-  proc uPlan(at) {
-    uAnchor=at;
-    uSeeds=1;
-    branchWidth[0]=3;
+  proc uPlan(id,at) {
+    uAnchor[id]=at;
+    let seedAt=4*uSeeds;
+    uWidth[uSeeds]=3;
+    uSeeds=uSeeds+1;
     var j=0;
     var literalOnly=1;
     while j<3 {
-      let key=shr(fallback[at+j],24);
-      branchBytes[j]=key;
+      let key=shr(fallback[starts[id]+at+j],24);
+      uBytes[seedAt+j]=key;
       if uNext[key]!=0 { literalOnly=0; }
       j=j+1;
     }
     if literalOnly!=0 { return 0; }
     j=at+2;
     var cost=1000000;
-    while j<ready[0] && j<at+32 && uAscii(shr(fallback[j],24))!=0 {
-      let key=shr(fallback[j],24);
+    while j<ready[id] && j<at+32 && uAscii(shr(fallback[starts[id]+j],24))!=0 {
+      let key=shr(fallback[starts[id]+j],24);
       var count=uFreq[key];
       if uNext[key]!=0 { count=count+uFreq[uNext[key]]; }
-      if count<cost { cost=count; uGap=j-at; }
+      if count<cost { cost=count; uGap[id]=j-at; }
       j=j+1;
     }
-    uPartner=shr(fallback[at+uGap],24);
+    uPartner[id]=shr(fallback[starts[id]+at+uGap[id]],24);
     return 0;
   }
 
   # Inspect both ends even on very long patterns. Skipping the middle
   # only limits planning work. Verification covers the whole pattern.
-  proc uStep(i) {
-    if i==127 && ready[0]>256 { return ready[0]-128; }
+  proc uStep(id,i) {
+    if i==127 && ready[id]>256 { return ready[id]-128; }
     return i+1;
   }
 
-  proc uTriple(n,cutoff,stride) {
-    var pos=2;
-    while pos<n {
-      let at=pos*stride;
-      let h=uBucket(codes[record[at-2]],codes[record[at-1]],codes[record[at]]);
-      uTrip[h]=uTrip[h]+1;
-      pos=pos+1;
-    }
+  proc uTriple(id,cutoff) {
     var best=cutoff;
     var at=0;
     var i=2;
-    while i<ready[0] {
-      let a=shr(fallback[i-2],24);
-      let b=shr(fallback[i-1],24);
-      let c=shr(fallback[i],24);
+    while i<ready[id] {
+      let a=shr(fallback[starts[id]+i-2],24);
+      let b=shr(fallback[starts[id]+i-1],24);
+      let c=shr(fallback[starts[id]+i],24);
       let count=uAscii(a)*uAscii(b)*uAscii(c);
       if count!=0 {
         let score=4*uTrip[uBucket(a,b,c)]+count*16;
         if score<best { best=score; at=i-2; }
       }
-      i=uStep(i);
+      i=uStep(id,i);
     }
     if best==cutoff { return 0; }
-    uPlan(at);
+    uPlan(id,at);
     return 1;
   }
 
-  # Spread samples across the first complete block for long patterns.
-  # The last byte bounds how often each spelling ends in the sample.
-  proc uChoose(limit) {
-    var n=0;
-    var stride=1;
-    if ready[0]>16 && limit>=4096 { stride=limit/2048; }
-    while n<limit && n<2048 {
-      let b=record[n*stride];
-      uFreq[b]=uFreq[b]+1;
-      n=n+1;
-    }
+  proc uChoose(id) {
+    let base=starts[id];
     var shared=0;
     var best=10000000;
     var i=0;
-    while i<ready[0] {
-      var c=shr(fallback[i],24);
+    while i<ready[id] {
+      var c=shr(fallback[base+i],24);
       var lead=uLead(c);
       var score=0;
       var more=1;
@@ -2351,28 +2341,28 @@ task {
         if c<len(uNext) { c=uNext[c]; } else { c=0; }
         if c==0 { more=0; }
       }
-      if score<best { best=score; uAnchor=i; shared=0; }
-      if ready[0]>16 && lead>=192 && uFreq[lead]<=1 && 32*uFreq[lead]+1<best {
+      if score<best { best=score; uAnchor[id]=i; shared=0; }
+      if ready[id]>16 && lead>=192 && uFreq[lead]<=1 && 32*uFreq[lead]+1<best {
         best=32*uFreq[lead]+1;
-        uAnchor=i;
+        uAnchor[id]=i;
         shared=lead;
       }
-      i=uStep(i);
+      i=uStep(id,i);
     }
     # A rare shared UTF-8 lead is sufficient as a filter. Its width
     # says nothing about the complete spelling, so omit the guard.
     if shared!=0 {
-      uSeeds=1;
-      branchBytes[0]=shared;
-      branchWidth[0]=1;
+      uBytes[4*uSeeds]=shared;
+      uWidth[uSeeds]=1;
+      uSeeds=uSeeds+1;
       return 0;
     }
     # A missing punctuation byte in the sample can be common later.
-    var next=uAnchor+1;
-    if ready[0]>16 && (best==3 || best>=32) && uTriple(n,best+32,stride)!=0 {
-      next=uAnchor+3;
+    var next=uAnchor[id]+1;
+    if ready[id]>16 && (best==3 || best>=32) && uTriple(id,best+32)!=0 {
+      next=uAnchor[id]+3;
     } else {
-      var key=shr(fallback[uAnchor],24);
+      var key=shr(fallback[base+uAnchor[id]],24);
       uSpell(key);
       while key<len(uNext) && uNext[key]!=0 {
         key=uNext[key];
@@ -2382,46 +2372,47 @@ task {
     # Skip only columns whose every spelling has width one.
     # Guard 1 checks the byte immediately after the seed. Each skipped
     # column increases that distance by exactly one byte.
-    if next<ready[0] {
-      var key=shr(fallback[next],24);
-      uGuard=1;
-      while ready[0]>16 && next+1<ready[0] && uGuard<32 && uAscii(key)!=0 {
+    if next<ready[id] {
+      var key=shr(fallback[base+next],24);
+      uGuard[id]=1;
+      while ready[id]>16 && next+1<ready[id] && uGuard[id]<32 && uAscii(key)!=0 {
         next=next+1;
-        uGuard=uGuard+1;
-        key=shr(fallback[next],24);
+        uGuard[id]=uGuard[id]+1;
+        key=shr(fallback[base+next],24);
       }
-      uAccept[uLead(key)]=1;
+      uAccept[id*256+uLead(key)]=1;
       while key<len(uNext) && uNext[key]!=0 {
         key=uNext[key];
-        uAccept[uLead(key)]=1;
+        uAccept[id*256+uLead(key)]=1;
       }
     }
     return 0;
   }
 
-  proc uCandidate(j,pos,limit) {
-    let width=branchWidth[j];
-    let base=j*32;
+  proc uCandidate(id,j,pos,limit) {
+    let width=uWidth[j];
+    let base=j*4;
+    let gap=uGap[id];
     var scan=pos;
     while scan<limit {
       var hit=limit;
       # Mask 223 ignores ASCII case. Punctuation collisions only
       # cause extra verification. Both ends must fit in this block.
-      if uGap!=0 {
-        hit=findpair(record,scan,limit-scan,uGap,branchBytes[0],uPartner,223);
+      if gap!=0 {
+        hit=findpair(record,scan,limit-scan,gap,uBytes[base],uPartner[id],223);
       } else {
-        if width==1 { hit=findbyte(record,scan,limit-scan,branchBytes[base]); }
-        else { hit=findbytes(record,scan,limit-scan,branchBytes,base,width); }
+        if width==1 { hit=findbyte(record,scan,limit-scan,uBytes[base]); }
+        else { hit=findbytes(record,scan,limit-scan,uBytes,base,width); }
       }
       if hit==limit { return hit; }
       # Reject masked punctuation and wrong interior bytes before
       # spending a full verification on a potentially long prefix.
-      if uGap==0 || (codes[record[hit+1]]==branchBytes[1] &&
-                     codes[record[hit+2]]==branchBytes[2] &&
-                     codes[record[hit]]==branchBytes[0]) {
-        if uGuard==0 { return hit; }
-        let check=hit+width+uGuard-1;
-        if check<limit && uAccept[record[check]]!=0 { return hit; }
+      if gap==0 || (codes[record[hit+1]]==uBytes[base+1] &&
+                     codes[record[hit+2]]==uBytes[base+2] &&
+                     codes[record[hit]]==uBytes[base]) {
+        if uGuard[id]==0 { return hit; }
+        let check=hit+width+uGuard[id]-1;
+        if check<limit && uAccept[id*256+record[check]]!=0 { return hit; }
       }
       # Triples can overlap. Advance by one after a rejected guard.
       scan=hit+1;
@@ -2429,12 +2420,13 @@ task {
     return limit;
   }
 
-  proc uStart(pos,limit) {
+  proc uStart(id,pos,limit) {
     var best=limit;
-    var j=0;
-    while j<uSeeds {
-      if pos==0 || upcoming[j]<pos { upcoming[j]=uCandidate(j,pos,limit); }
-      if upcoming[j]<best { best=upcoming[j]; }
+    let end=uFirst[id+1];
+    var j=uFirst[id];
+    while j<end {
+      if pos==0 || uLater[j]<pos { uLater[j]=uCandidate(id,j,pos,limit); }
+      if uLater[j]<best { best=uLater[j]; }
       j=j+1;
     }
     return best;
@@ -2459,10 +2451,12 @@ task {
 
   # Move back by the prefix length with at most three continuation bytes
   # per scalar. Verify forward to reject invalid bytes and short rows.
-  proc uExact(hit,limit) {
+  proc uExact(id,hit,limit) {
+    let base=starts[id];
+    let width=ready[id];
     var pos=hit;
-    var j=uAnchor;
-    if uFixed!=0 {
+    var j=uAnchor[id];
+    if uFixed[id]!=0 {
       if hit-origin<j { return 0; }
       pos=hit-j;
       j=0;
@@ -2478,9 +2472,9 @@ task {
       }
       j=j-1;
     }
-    while j<ready[0] {
+    while j<width {
       if pos==limit { return 0; }
-      let key=shr(fallback[j],24);
+      let key=shr(fallback[base+j],24);
       if record[pos]<128 {
         if codes[record[pos]]!=key { return 0; }
         pos=pos+1;
@@ -2493,29 +2487,77 @@ task {
     return 1;
   }
 
-  proc uBlock(limit) {
-    if ready[0]>limit-origin { return limit; }
-    if uSeeds==0 {
-      uChoose(limit);
+  # All patterns use the same sample of the first complete block.
+  proc uPlans(limit) {
+    var id=0;
+    var longest=0;
+    while id<total {
+      if ready[id]>longest { longest=ready[id]; }
+      id=id+1;
+    }
+    var stride=1;
+    if longest>16 && limit>=4096 { stride=limit/2048; }
+    var n=0;
+    while n<limit && n<2048 {
+      let b=record[n*stride];
+      uFreq[b]=uFreq[b]+1;
+      n=n+1;
+    }
+    if longest>16 {
+      var pos=2;
+      while pos<n {
+        let at=pos*stride;
+        let h=uBucket(codes[record[at-2]],codes[record[at-1]],codes[record[at]]);
+        uTrip[h]=uTrip[h]+1;
+        pos=pos+1;
+      }
+    }
+    id=0;
+    while id<total {
+      uChoose(id);
+      uFirst[id+1]=uSeeds;
       # A fixed-width prefix lets verification move back in one step.
       var i=0;
-      while i<uAnchor && uAscii(shr(fallback[i],24))!=0 { i=i+1; }
-      if i==uAnchor { uFixed=1; }
+      while i<uAnchor[id] && uAscii(shr(fallback[starts[id]+i],24))!=0 { i=i+1; }
+      if i==uAnchor[id] { uFixed[id]=1; }
+      id=id+1;
     }
+    return 0;
+  }
+
+  proc uBlock(id,limit) {
+    let width=ready[id];
+    if width>limit-origin { return limit; }
     # Charge one pattern length per attempted verification. All rows
-    # in a block share the budget. On exhaustion run the linear matcher
+    # in a block share this pattern's budget. On exhaustion run the linear matcher
     # from the first unreported row, including any overlapping matches.
-    if origin==0 { uBudget=limit; }
+    if origin==0 { uBudget[id]=limit; }
     var pos=origin;
     while pos<limit {
-      let hit=uStart(pos,limit);
+      let hit=uStart(id,pos,limit);
       if hit==limit { return hit; }
-      if uBudget<ready[0] { return uFind(0,limit); }
-      uBudget=uBudget-ready[0];
-      if uExact(hit,limit)!=0 { return hit; }
+      if uBudget[id]<width { return uFind(id,limit); }
+      uBudget[id]=uBudget[id]-width;
+      if uExact(id,hit,limit)!=0 { return hit; }
       pos=hit+1;
     }
     return limit;
+  }
+
+  # Each retained position belongs to the first matching row for
+  # its pattern. A verified hit may be inside that row. Consuming the
+  # entire row discards all ties, including differently sized spellings.
+  proc uEarliest(limit) {
+    if uSeeds==0 { uPlans(limit); }
+    if total==1 { return uBlock(0,limit); }
+    var best=limit;
+    var id=0;
+    while id<total {
+      if origin==0 || upcoming[id]<origin { upcoming[id]=uBlock(id,limit); }
+      if upcoming[id]<best { best=upcoming[id]; }
+      id=id+1;
+    }
+    return best;
   }
 
   proc normalize() {
@@ -2803,7 +2845,7 @@ task {
   # Each cursor holds the first remaining hit for one pattern, or limit.
   # Advancing past a row invalidates only cursors inside that row.
   proc earliest(limit) {
-    if unicode!=0 { return uBlock(limit); }
+    if unicode!=0 { return uEarliest(limit); }
     if branches!=0 { return firstBranch(limit); }
     if runWidth!=0 { return findrun(record,origin,limit-origin,runMask,runWidth); }
     if regex!=0 { return findbytes(record,origin,limit-origin,seed,0,seedSize); }

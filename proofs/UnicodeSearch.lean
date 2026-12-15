@@ -145,4 +145,106 @@ theorem debit (attempts width left limit : Nat)
     (attempts + 1) * width + (left - width) = limit := by
   rw [Nat.add_mul, Nat.one_mul, Nat.add_assoc, Nat.add_sub_of_le fits, total]
 
+/-- A cursor may point anywhere in the first matching row. For each
+    complete row boundary, the position tells exactly whether a matching
+    row has started since the origin. The limit represents a miss. -/
+def RowCursor (boundary selected : Nat → Prop) (origin limit pos : Nat) : Prop :=
+  origin ≤ pos ∧ pos ≤ limit ∧ ∀ stop, boundary stop → origin ≤ stop → stop ≤ limit →
+    (pos < stop ↔ ∃ row, origin ≤ row ∧ row < stop ∧ selected row)
+
+/-- A cached hit beyond the consumed rows, or a cached miss, is still
+    exact after moving the origin to a new row boundary. -/
+theorem cursor_reuse (boundary selected : Nat → Prop) (origin limit pos next : Nat)
+    (valid : RowCursor boundary selected origin limit pos)
+    (cut : boundary next) (lo : origin ≤ next) (hi : next ≤ pos) :
+    RowCursor boundary selected next limit pos := by
+  obtain ⟨_, last, exactAt⟩ := valid
+  refine ⟨hi, last, ?_⟩
+  intro stop complete left right
+  rw [exactAt stop complete (Nat.le_trans lo left) right]
+  constructor
+  · rintro ⟨row, a, b, hit⟩
+    refine ⟨row, ?_, b, hit⟩
+    apply Nat.le_of_not_gt
+    intro early
+    exact Nat.not_lt_of_ge hi ((exactAt next cut lo (Nat.le_trans hi last)).mpr
+      ⟨row, a, early, hit⟩)
+  · rintro ⟨row, a, b, hit⟩
+    exact ⟨row, Nat.le_trans lo a, b, hit⟩
+
+/-- Taking the minimum combines two sets of rows by union, including
+    when two different byte positions belong to the same matching row. -/
+theorem cursor_min (boundary a b : Nat → Prop) (origin limit x y : Nat)
+    (hx : RowCursor boundary a origin limit x)
+    (hy : RowCursor boundary b origin limit y) :
+    RowCursor boundary (fun row => a row ∨ b row) origin limit (min x y) := by
+  refine ⟨Nat.le_min.mpr ⟨hx.1, hy.1⟩, Nat.le_trans (Nat.min_le_left _ _) hx.2.1, ?_⟩
+  intro stop done lo hi
+  have split : min x y < stop ↔ x < stop ∨ y < stop := by
+    constructor
+    · intro h
+      rcases Nat.lt_or_ge x stop with earlier | later
+      · exact .inl earlier
+      · exact .inr (Nat.lt_of_not_ge fun both =>
+          Nat.not_lt_of_ge (Nat.le_min.mpr ⟨later, both⟩) h)
+    · rintro (hx | hy)
+      · exact Nat.lt_of_le_of_lt (Nat.min_le_left _ _) hx
+      · exact Nat.lt_of_le_of_lt (Nat.min_le_right _ _) hy
+  rw [split, hx.2.2 stop done lo hi, hy.2.2 stop done lo hi]
+  constructor
+  · rintro (⟨r,l,h,m⟩ | ⟨r,l,h,m⟩)
+    · exact ⟨r,l,h,.inl m⟩
+    · exact ⟨r,l,h,.inr m⟩
+  · rintro ⟨r,l,h,m | m⟩
+    · exact .inl ⟨r,l,h,m⟩
+    · exact .inr ⟨r,l,h,m⟩
+
+theorem cursor_fold (boundary : Nat → Prop) (origin limit : Nat)
+    (window : origin ≤ limit) (entries : List ((Nat → Prop) × Nat))
+    (valid : ∀ e ∈ entries, RowCursor boundary e.1 origin limit e.2) :
+    RowCursor boundary (fun row => ∃ e ∈ entries, e.1 row) origin limit
+      (entries.foldr (fun e best => min e.2 best) limit) := by
+  induction entries with
+  | nil =>
+    refine ⟨window, Nat.le_refl _, ?_⟩
+    intro stop _ _ hi
+    constructor
+    · intro h
+      exact False.elim (Nat.not_lt_of_ge hi h)
+    · rintro ⟨_, _, _, _, h, _⟩
+      cases h
+  | cons e es ih =>
+    have joined := cursor_min _ _ _ _ _ _ _ (valid e (.head _))
+      (ih (fun x mem => valid x (List.mem_cons_of_mem _ mem)))
+    refine ⟨joined.1, joined.2.1, ?_⟩
+    intro stop done lo hi
+    have h := joined.2.2 stop done lo hi
+    constructor
+    · intro hit
+      obtain ⟨r,l,u,m | m⟩ := h.mp hit
+      · exact ⟨r,l,u,e,.head _,m⟩
+      · obtain ⟨k,mem,yes⟩ := m
+        exact ⟨r,l,u,k,.tail _ mem,yes⟩
+    · rintro ⟨r,l,u,k,mem,yes⟩
+      apply h.mpr
+      refine ⟨r,l,u,?_⟩
+      rcases List.mem_cons.mp mem with rfl | tail
+      · exact .inl yes
+      · exact .inr ⟨k,tail,yes⟩
+
+/-- Four UTF-8 bytes per spelling, at most sixteen spellings per
+    pattern, and one 256-entry guard table per pattern. -/
+theorem seed_bounds (id first count byte : Nat) (slot : id < 16)
+    (start : first ≤ 16 * id) (cap : count ≤ 16) (octet : byte < 256) :
+    first + count ≤ 16 * (id + 1) ∧ 4 * (first + count) ≤ 1024 ∧
+      id * 256 + byte < 4096 := by
+  have endSlot : first + count ≤ 16 * (id + 1) := by
+    rw [Nat.mul_succ]
+    exact Nat.add_le_add start cap
+  have slots := Nat.le_trans endSlot (Nat.mul_le_mul_left 16 slot)
+  have last := Nat.add_lt_add_left octet (id * 256)
+  rw [← Nat.succ_mul] at last
+  exact ⟨endSlot, Nat.mul_le_mul_left 4 slots,
+    Nat.lt_of_lt_of_le last (Nat.mul_le_mul_right 256 slot)⟩
+
 end UnicodeSearch

@@ -255,6 +255,34 @@ def unicode_search(root):
         answer = b"".join(f"{j}:{row}\n".encode() for j, row in enumerate(rows, 1)
                           if pattern in row.translate(pairs))
         yield Case(f"unicode-mixed-{i}", (*args, "-n", pattern), data, answer)
+    # Each pattern has independent spelling cursors and a verification
+    # allowance. Only one line is emitted when several cursors tie.
+    sets = [
+        ("overlap", ["kS", "Kſ", "S", "sß"]),
+        ("multiwidth", ["Σς", "µ", "ẞ", "𐐀", "θ", "Ǆ"]),
+        ("empty", ["ks", "", "σ"]),
+        ("long", ["abab"*16+"aaba", "Kſ"+"pq"*20+"ppqp", "A"*32+"xxx", "Σ"]),
+        ("rare", ["𐐀"*12+"Ж"*6, "東京", "k"*65, "abc"+"Δ"*20, "q"]),
+    ]
+    for count in (2, 3, 8, 15, 16, 17):
+        sets.append((str(count), [rows[i][:1+i*2].translate(pairs) for i in range(count)]))
+    for label, words in sets:
+        opts = tuple(part for word in words for part in ("-e", word))
+        right = [w.translate(pairs) for w in words]
+        tail = b"\n".join(w.encode() for w in reversed(words))
+        mixed = (b"x"*65534 + "Kſ 𐐨 ςσ\n".encode() + tail + b"\n" + data +
+                 b"X"*40000 + b"\xff" + tail + b"\n" + b"ABab"*64 + b"AABA\n" + tail)
+        selected = [(n, line) for n, line in enumerate(mixed.split(b"\n"), 1)
+                    if any(w in line.decode("utf8", "surrogateescape").translate(pairs) for w in right)]
+        expected = b"".join(str(n).encode()+b":"+line+b"\n" for n, line in selected)
+        yield Case("unicode-set-number-"+label, (*args, "-n", *opts), mixed, expected)
+        yield Case("unicode-set-count-"+label, (*args, "-c", *opts), mixed, f"{len(selected)}\n".encode())
+    # Shared plans must reset both levels of lookahead for each file.
+    for i in range(4):
+        put(root, f"set{i}".encode(), b"x\n"*(150+i)+["Kſ", "ſ", "Σ", "𐐀"][i].encode()+b"\n")
+    put(root, b"set-patterns", "ks\ns\nσ\n𐐨\n".encode())
+    yield Case("unicode-set-workers", (*args, "-j2", "-c", "-f", "set-patterns", "set0", "set1", "set2", "set3"),
+               stdout=b"set0:1\nset1:1\nset2:1\nset3:1\n")
     for file in (b"u1", b"u2"):
         put(root, file, data)
     yield Case("unicode-parallel", (*args, "-j2", "-c", "Σ", "u1", "u2"),

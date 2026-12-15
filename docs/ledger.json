@@ -38647,7 +38647,7 @@
     "unicodeSearchModel": {
       "label": "Unicode search filters and prefix lengths",
       "path": "proofs/UnicodeSearch.lean",
-      "sha256": "f20771dcd0e4f878ee9fd422dfd3593f03bd08371a59b527e90bfc1559cce592"
+      "sha256": "f5cd22bb09bc8751b240517257ee2e8bcbf1024ba6e92a2895c58f23150679e4"
     },
     "bloodGuards": {
       "label": "Fifteen repeated text patterns with context checks, 1,440 launches",
@@ -38747,12 +38747,12 @@
     "bloodRegexTool": {
       "label": "Byte expressions and fixed strings",
       "path": "utilities/lgrep.kn",
-      "sha256": "6dbcc418abb518776ef7fcc1fb00c49b55b810278233897dca6d8acc91b10c0c"
+      "sha256": "06ad37c5f3be96f61dc38410a1813ee76d2fd85bfab86c01cf891cd10cd3f584"
     },
     "bloodRegexTests": {
       "label": "Search limits and reference cases",
       "path": "tests/lgrep.py",
-      "sha256": "e3a2adac7fd8f9f97c0331d195177cc7267dfc951ec925d8f3442dab61779773"
+      "sha256": "4a223c2f0d8b32a918c0119c6f624075ae8b8a46699448d61403585d071c9f44"
     },
     "bloodRegexProof": {
       "label": "Required literal and cache lemmas",
@@ -39247,7 +39247,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "0592d082f350e7c1d587d8f9a4e2440fd705a4ac5f8c6bf3ce89e799033c7126"
+      "sha256": "a95e5b90aa27092235d69525618333965d8165ea16f4170b6b70a4b7725f386c"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
@@ -39312,7 +39312,7 @@
     "Search": {
       "label": "Fixed-string search model",
       "path": "proofs/Search.md",
-      "sha256": "29d1daf601aa487b3c36db46b9e40e3cbfc929ea7fdb28d4fdec06cf9493ed90"
+      "sha256": "0bc8ae5513a1e6a99404afe5f9eb63193daedb8f112384e8375c079819bc7b23"
     },
     "SearchLean": {
       "label": "Lean source",
