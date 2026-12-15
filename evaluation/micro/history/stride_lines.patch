@@ -1,0 +1,16 @@
+--- src/task_repeat.s
++++ src/task_repeat.s
+@@ -915 +915,2 @@
+-    # At entry at least 256 strides fit in the remaining span.
++    # A 24-byte prefix may span two lines. Hint both ends of the
++    # future prefix. At entry at least 256 strides fit in the span.
+@@ -918 +919 @@
+-    imul r11,r13,16
++    imul r11,r13,24
+@@ -925,2 +926,4 @@
+-    prefetcht0 [rdi+r11]
+-    prefetcht0 [rsi+r11]
++    prefetchnta [rdi+r11]
++    prefetchnta [rsi+r11]
++    prefetchnta [rdi+r11+23]
++    prefetchnta [rsi+r11+23]
