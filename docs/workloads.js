@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -257,7 +257,8 @@ const workloadGroups = (() => {
       }
       notes.push("Word pairs use three runs per implementation.");
     }
-    const zstandard = name === "Blood" && bloodRows.value === "zstandard";
+    const codec = name === "Blood" && bloodRows.value === "codec";
+    const zstandard = codec || (name === "Blood" && bloodRows.value === "zstandard");
     const choices = name === "Blood" && bloodRows.value === "choices";
     const recursive = name === "Blood" && bloodRows.value === "recursive";
     const lookaround = name === "Blood" && bloodRows.value === "lookaround";
@@ -289,13 +290,15 @@ const workloadGroups = (() => {
     const fields = name === "Blood" && bloodRows.value === "fields";
     const focus = name === "Blood" && bloodRows.value === "focus";
     const joint = name === "Blood" && !search && !followups && !original && !focus && !fields && !queries && !objects && !awk && !space && !scale && !regex && !byteRuns && !backrefs && !lookaround && !recursive && !choices && !zstandard;
-    const study = zstandard ? slopData.bloodZstandard :
+    const study = codec ? slopData.bloodCodec :
+      zstandard ? slopData.bloodZstandard :
       choices ? slopData.bloodChoices :
       recursive ? slopData.bloodRecursive :
       lookaround ? slopData.bloodLookaround :
       backrefs ? slopData.bloodBackrefs : byteRuns ? slopData.bloodRuns : regex ? slopData.bloodRegex : scale ? slopData.bloodScale : space ? slopData.bloodSpace : awk ? slopData.bloodAwk : objects ? slopData.bloodObjects :
       queries ? slopData.bloodQueries : fields ? slopData.bloodFields : focus ? slopData.bloodTail : joint ? slopData.bloodJoint : null;
-    const bloodFile = zstandard ? "blood-zstandard.csv" :
+    const bloodFile = codec ? "blood-codec.csv" :
+      zstandard ? "blood-zstandard.csv" :
       choices ? "blood-choices.csv" :
       recursive ? "blood-recursive.csv" :
       lookaround ? "blood-lookaround.csv" :
@@ -520,7 +523,9 @@ const workloadGroups = (() => {
         if (rows.some(([key]) => uncertain.includes(key))) notes.push("† The paired result is inconclusive.");
         if (focus) notes.push("These three searches had uncertain elapsed times in the 24-command study. " +
           "This separate replay used 60 rounds and a newer compiler. The CSV includes the previous walker built with that compiler.");
-        else if (zstandard) notes.push("lgrep and bgrep both decode Zstandard internally. Python checked every matching line in order. " +
+        else if (codec) notes.push("Both lgrep builds and bgrep decode Zstandard directly. The new lgrep uses checked assembly for bit streams, matches and checksum updates. " +
+          "One CPU, 30 rounds on a shared Linux laptop. Every line matched Python in order. The CSV also includes ripgrep and the earlier decoder.");
+        else if (zstandard) notes.push("This earlier run tested the first Zstandard decoder against bgrep. Python checked every matching line in order. " +
           "One CPU, 30 rounds on a shared Linux laptop. The CSV includes ripgrep and the earlier zstd pipeline.");
         else if (choices) notes.push("Each expression contains alternatives. All four programs matched Python on 3,725 files. " +
           "One CPU, 30 rounds on a shared Linux laptop. The CSV includes each pattern, the previous lgrep " +

@@ -6,9 +6,44 @@
 
 ## Zstandard search
 
+[Compare six workloads](https://slop-lang.org/?compare=Blood&rows=codec#compare) · [54 comparisons](blood-codec.csv) · [768 launches](../bench/cli-codec.json) · [Reproduce](../evaluation/cli/README.md#native-decoder-replay)
+
+On 40 compressed files, SlopLang’s median time fell from **25.95 ms to 12.39 ms**. Blood took 19.40 ms. Both lgrep builds ran in the same measurement blocks. The earlier binary and the compressed input hashes match the [first in-process study](#first-in-process-decoder).
+
+SlopLang had lower median elapsed time, CPU time and peak RSS than Blood and ripgrep on all six inputs. The simultaneous 95% intervals favored SlopLang in all 18 comparisons with each tool. It finished before Blood in 178 of 180 measured pairs and before ripgrep in 179 of 180. The laptop recorded CPU pressure and an increase in the CPU throttle counter.
+
+| Input | Matches | SlopLang ms | Blood ms | ripgrep ms | Earlier lgrep ms | SlopLang KiB | Blood KiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Numbered lines, 40 files | 11,960 | 12.39 | 19.40 | 48.49 | 25.95 | 552 | 5,622 |
+| Numbered lines, one file | 11,960 | 13.93 | 21.38 | 18.68 | 30.89 | 4,560 | 9,214 |
+| Source, one file | 3,037 | 4.02 | 4.42 | 5.92 | 6.47 | 2,400 | 7,072 |
+| Source, 32 files | 3,037 | 4.39 | 7.24 | 28.96 | 7.46 | 556 | 4,920 |
+| Repeated lines | 4,096 | 3.22 | 4.19 | 5.75 | 4.32 | 4,320 | 9,010 |
+| Base64 records | 256 | 3.81 | 4.56 | 6.32 | 6.04 | 2,400 | 7,296 |
+
+**What changed.** The [SlopLang program](../utilities/lgrep.kn) parses the frames, constructs entropy tables, manages history and verifies checksums. Three [assembly operations](../native/task/codecs.md) handle the inner loops. The x86-64 decoder reads four independent Huffman streams together, copies repeated bytes forward and updates four checksum lanes. The compiler rejects conflicting borrows. The native operations check table slots, bit ranges, distances and output bounds during execution. The executable shrank from 110,695 to 110,303 bytes.
+
+**Closest result.** On the single source file SlopLang took 4.02 ms and Blood took 4.42 ms. The adjusted interval for their paired elapsed-time ratio was 0.895 to 0.935. The table counts intervals below, crossing or above one for SlopLang divided by each comparator. All 54 comparisons share a single correction.
+
+| Comparator | Measure | Favors lgrep | Inconclusive | Favors comparator |
+| --- | --- | ---: | ---: | ---: |
+| Blood | Elapsed time | 6 | 0 | 0 |
+| Blood | CPU time | 6 | 0 | 0 |
+| Blood | Peak RSS | 6 | 0 | 0 |
+| ripgrep | Elapsed time | 6 | 0 | 0 |
+| ripgrep | CPU time | 6 | 0 | 0 |
+| ripgrep | Peak RSS | 6 | 0 | 0 |
+| Previous | Elapsed time | 6 | 0 | 0 |
+| Previous | CPU time | 6 | 0 | 0 |
+| Previous | Peak RSS | 1 | 5 | 0 |
+
+**Checks and limits.** All 768 launches produced the matching lines in the expected order. The [direct tests](../tests/codec_ops.py) ran 482 cases on each of four builds, plus short buffers and compiler rejections. All 761 [search checks](../tests/lgrep.py) passed per build. [Nine Lean theorems](../proofs/Search.md#zstandard) cover local properties. Decoder correctness as a whole remains open. Timings cover warm inputs on one logical CPU of a shared x86-64 Linux laptop, with two warmups and 30 measured rounds. AArch64 used emulation for correctness only. These results leave other formats, external dictionaries, windows above 16 MiB and cold storage untested.
+
+## First in-process decoder
+
 [Compare six workloads](https://slop-lang.org/?compare=Blood&rows=zstandard#compare) · [54 comparisons](blood-zstandard.csv) · [768 launches](../bench/cli-zstandard.json) · [Reproduce the run](../evaluation/cli/README.md#zstandard-search)
 
-[SlopLang’s lgrep](tasks.md#zstandard) now reads Zstandard files without starting another process. SlopLang used less peak memory than Blood on all six workloads. Blood had lower median elapsed and CPU times on all six. Adjusted intervals favored Blood on five for both measures and left the repeated lines unresolved. SlopLang finished first in 14 of 180 measured pairs against bgrep and 117 of 180 against ripgrep. The laptop recorded CPU pressure, an increase in the CPU throttle counter and I/O pressure.
+The first [in-process lgrep](tasks.md#zstandard) read Zstandard files without starting another process. SlopLang used less peak memory than Blood on all six workloads. Blood had lower median elapsed and CPU times on all six. Adjusted intervals favored Blood on five for both measures and left the repeated lines unresolved. SlopLang finished first in 14 of 180 measured pairs against bgrep and 117 of 180 against ripgrep. The laptop recorded CPU pressure, an increase in the CPU throttle counter and I/O pressure.
 
 | Input | Matches | SlopLang ms | Blood ms | ripgrep ms | Pipeline ms | SlopLang KiB | Blood KiB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -19,7 +54,7 @@
 | Repeated lines | 4,096 | 4.64 | 4.53 | 6.09 | 6.10 | 4,320 | 8,986 |
 | Base64 records | 256 | 6.36 | 4.90 | 6.71 | 6.76 | 2,400 | 7,306 |
 
-**File layout matters.** The first two rows contain the same 800,000 lines. The next two contain the same 61,150 lines of source. Joining files changes both the number of opens and the compressed bytes. The 40 numbered files occupy 1,047,524 bytes together. The single frame occupies 403,658 bytes. Despite reading fewer bytes, lgrep took longer and touched more memory in the single frame. The earlier pipeline was fastest on the 40 files. Optimizing sequence decoding remains a priority.
+**File layout matters.** The first two rows contain the same 800,000 lines. The next two contain the same 61,150 lines of source. Joining files changes both the number of opens and the compressed bytes. The 40 numbered files occupy 1,047,524 bytes together. The single frame occupies 403,658 bytes. Despite reading fewer bytes, lgrep took longer and touched more memory in the single frame. The earlier pipeline was fastest on the 40 files. These results led to the [native decoder replay](#zstandard-search).
 
 **Measurement.** Each program searched for `fn` followed by a space. All 768 outputs matched the lines selected from the input bytes by Python, in order. Each group had two warmups and 30 measured rounds on one logical CPU of a shared Linux x86-64 laptop. The pipeline uses Bash to connect zstd 1.6.0 to the earlier lgrep. Both SlopLang binaries used the same compiler. Peak RSS is the high-water mark reported by `wait4`. It does not sum the simultaneous memory of subprocesses.
 
@@ -37,7 +72,7 @@ The table counts simultaneous 95% intervals below, across or above one for SlopL
 | Pipeline | CPU time | 2 | 0 | 4 |
 | Pipeline | Peak RSS | 6 | 0 | 0 |
 
-**Cost and scope.** The lgrep executable grew from 84,799 to 110,695 bytes. The decoder supports windows up to 16 MiB and checks frame sizes and optional checksums. It does not load external dictionaries. [761 checks](../tests/lgrep.py) passed on each of four builds, including AArch64 under emulation. [Six Lean theorems](../proofs/Search.md#zstandard) cover local bounds and copying. Full decoder correctness, cold files and other compression formats remain open.
+**Cost and scope.** The lgrep executable grew from 84,799 to 110,695 bytes. The decoder supports windows up to 16 MiB and checks frame sizes and optional checksums. It does not load external dictionaries. [761 checks](../tests/lgrep.py) passed on each of four builds, including AArch64 under emulation. [Six Lean theorems](https://github.com/ParkerrDev/slop-lang/blob/97023f4ba4ec423d7383b7d1360d3fd739468bb8/proofs/Zstandard.lean) covered local bounds and copying in this version. Full decoder correctness, cold files and other compression formats remain open.
 
 ## Regular expression alternatives
 
@@ -568,7 +603,7 @@ The [pinned repository](https://github.com/anomalyco/blood/tree/5a34411bb54248d8
 
 | Tool and version tested | Public design | Coverage still missing here |
 | --- | --- | --- |
-| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode, combined backreferences and lookaround, expressions with no useful filter, full Git filtering, [Zstandard throughput](#zstandard-search), cold files and real traces. |
+| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode, combined backreferences and lookaround, expressions with no useful filter, full Git filtering, larger Zstandard windows, cold files and real traces. |
 | [bfd 0.1.2](https://blood-lang.org/bfd) | Workers can take directory work from other workers. Complete path output and literal patterns have dedicated paths. | The full option matrix, skewed real trees, expensive output destinations and cold storage. |
 | [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Per-directory attribution of shared files, the published large trees, cold storage, changing inputs and cross-platform totals. |
 | [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Local tests cover the five published commands plus sorting, replacements and reductions. Compare grouping, updates, larger arrays, number formatting and error behavior next. |

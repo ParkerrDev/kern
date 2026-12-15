@@ -30848,6 +30848,9 @@
           "codecX86",
           "codecArm",
           "codecOps",
+          "bloodCodec",
+          "bloodCodecTable",
+          "bloodCodecRunner",
           "bloodZstandard",
           "bloodZstandardTable",
           "bloodZstandardRunner",
@@ -35557,7 +35560,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "fb3191b8571211d52357d848524d2913aac541cc356c0292b1d42b0a1160ea1b"
+      "sha256": "b788d4afbcfd1bb480daa265f3b52cbf3728af4be83ef63656bc92f2447985f6"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -35578,6 +35581,21 @@
       "label": "Direct byte decoder operation tests",
       "path": "tests/codec_ops.py",
       "sha256": "fe659b63a9bc931cbcb3c54988ead1447502f6d957be007d833b5be707349aaa"
+    },
+    "bloodCodec": {
+      "label": "Six native Zstandard searches and 768 launches",
+      "path": "bench/cli-codec.json",
+      "sha256": "0987e402198daa39f360a5f6e89796cdfaffa97298a11e73330e49d018d90578"
+    },
+    "bloodCodecTable": {
+      "label": "Native decoding compared with the first implementation, bgrep and ripgrep",
+      "path": "docs/blood-codec.csv",
+      "sha256": "153596f12dd338d554b4691b1845be70845a49b4492af5136d7b042c6de46fd8"
+    },
+    "bloodCodecRunner": {
+      "label": "Matched in-process Zstandard decoder commands",
+      "path": "evaluation/cli/codec.py",
+      "sha256": "85271a7da12383f07d78f6dd0db50aa238d1508a3a0ca5fd72f258df48cd857f"
     },
     "bloodZstandard": {
       "label": "Six Zstandard searches and 768 launches",
@@ -35757,7 +35775,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "ae2e5af9161715901b497e2f766081e610bf087603202bab645b088b0f8dd0c1"
+      "sha256": "b9b070336de3c00ac28f827df38c476a16138fd5123ce23e69af6e13f423b8ca"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",

@@ -695,7 +695,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "all", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -926,7 +926,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(list(scores), list(runner.JOBS))
         samples = study["samples"]
         self.assertEqual(sum(len(row) for block in samples for row in block.values()), 32 * len(runner.NAMES) * len(counts))
-        if group_name == "zstandard":
+        if group_name in ("codec", "zstandard"):
             self.assertEqual({k: v["files"] for k, v in study["inputs"].items()}, runner.FILES)
             for left, right in (("numbered", "joined"), ("source", "shards")):
                 self.assertEqual(study["inputs"][left]["sha256"], study["inputs"][right]["sha256"])
@@ -937,11 +937,11 @@ class Pilot(unittest.TestCase):
         self.assertEqual([study["fixture"][key]["count"] for key in scores], counts)
         for key, group in study["commands"].items():
             for name in runner.NAMES:
-                if group_name == "zstandard":
+                if group_name in ("codec", "zstandard"):
                     paths = [f"{j:02}.zst" for j in range(runner.FILES[key])]
                     self.assertEqual(group[name][-len(paths):], paths)
                     self.assertEqual(group[name][-len(paths)-1], "fn ")
-                    if name == "Previous":
+                    if name == "Previous" and group_name == "zstandard":
                         self.assertIn("pipefail", group[name])
                     else:
                         self.assertIn("-z", group[name])
@@ -1001,6 +1001,24 @@ class Pilot(unittest.TestCase):
                     *({key: {}} for key in runner.PINS)):
             with self.assertRaises(ValueError):
                 runner.checked({**study, **bad})
+
+    def test_codec_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import codec, zstandard
+        self.check_search_replay(codec, "codec", "bloodCodec",
+                                 [11960, 11960, 3037, 3037, 4096, 256],
+                                 [178, 179, 180], [18, 18, 13])
+        study = json.loads(codec.ARCHIVE.read_bytes())
+        original = json.loads(zstandard.ARCHIVE.read_bytes())
+        for field in ("inputs", "fixture"):
+            self.assertEqual(study[field], original[field])
+        for field in ("binaries", "sources"):
+            self.assertEqual(study[field]["previous"], original[field]["lgrep"])
+        for key, group in study["commands"].items():
+            self.assertEqual(group["Previous"], ["/previous", *group["SlopLang"][1:]])
+            for peer in ("SlopLang", "Blood", "ripgrep"):
+                self.assertEqual(group[peer], original["commands"][key][peer])
 
     def test_zstandard_replay(self):
         sys.path.insert(0, ".")

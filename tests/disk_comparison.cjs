@@ -84,7 +84,7 @@ assert.equal(get("pair-rss").textContent, "Resident memory");
 assert.equal(get("pair-pss").disabled, true);
 assert.equal(get("pair-sumrss").hidden, true);
 assert.equal(get("blood-csv").href, "blood-joint.csv");
-for (const group of ["regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard"]) {
+for (const group of ["regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec"]) {
   get("blood-rows").value = group;
   get("blood-rows").handlers.change();
   const patterns = JSON.parse(fs.readFileSync("bench/cli-"+group+".json")).medians;
@@ -94,7 +94,7 @@ for (const group of ["regex", "runs", "backrefs", "lookaround", "recursive", "ch
     control.value = metric;
     control.handlers.change();
     assert.equal(rows.length, Object.keys(patterns).length);
-    assert.match(get("pair-note").textContent, group === "zstandard" ? /Zstandard/ : /3,725/);
+    assert.match(get("pair-note").textContent, ["codec", "zstandard"].includes(group) ? /Zstandard/ : /3,725/);
     const digits = metric === "rss" ? 0 : 2;
     for (const [i, key] of Object.keys(patterns).entries()) {
       for (const [n, side] of ["SlopLang", "Blood"].entries()) {

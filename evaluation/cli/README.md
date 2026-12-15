@@ -37,6 +37,22 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## Native decoder replay
+
+Start with the [Zstandard prerequisites](#zstandard-search). Choose two available logical CPUs. Both lgrep programs use the same compiler, ordered input files and direct decoding. The previous program is the first in-process version. Bash and the external zstd decoder are outside both timed lgrep commands.
+
+```sh
+mkdir -p build/codec/frozen
+git archive 0178c561f6b7637806679735526a4f34ede7140f Makefile src native utilities/lgrep.kn | tar xf - -C build/codec/frozen
+git show 97023f4ba4ec423d7383b7d1360d3fd739468bb8:utilities/lgrep.kn >build/codec/frozen/previous.kn
+make -s -j1 -C build/codec/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/codec/run.host.json -- \
+  python3 -B -m evaluation.cli.codec --frozen build/codec/frozen build/codec/run.json
+python3 -B -m evaluation.observe report build/codec/run.host.json
+```
+
+The [runner](codec.py) reuses the original generated inputs, compressed hashes and ordered Python results. The [replay checks](../../tests/benchmarks.py) require the earlier executable to match the original in-process lgrep byte for byte. The [trials](../../bench/cli-codec.json) include all 768 launches. The [CSV](../../docs/blood-codec.csv) reports 54 simultaneous intervals for elapsed time, CPU time and peak RSS.
+
 ## Zstandard search
 
 Use the [byte regex prerequisites](#byte-regular-expressions), the pinned source tree, Bash and zstd 1.6.0. Choose two available logical CPUs and a fresh output path. The first CPU runs the programs and the second supervises them.
