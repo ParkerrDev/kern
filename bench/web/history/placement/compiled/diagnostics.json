@@ -1,0 +1,1450 @@
+{
+  "sources": {
+    "placement_check.js": {
+      "bytes": 1751,
+      "sha256": "fd3c3c0b8bca11c8327dbb611ef3f0b9088c0634ababe36cc86bd54eccea054d"
+    },
+    "placement_diagnostics.py": {
+      "bytes": 8086,
+      "sha256": "c9c122e4ce394fdd88ad71c7772448d9e4e0485c6c25d7c43c8ce97d6ffb23f8"
+    },
+    "vector_code.py": {
+      "bytes": 3969,
+      "sha256": "ebe792d222614b55e7cd4048d94658155d5a408886bfe22ab0fe1f93814ece8b"
+    },
+    "bench.py": {
+      "bytes": 3339,
+      "sha256": "86bc6aa1ada272a48d1cbd264e785fb7d45ec60d19007fe7b83110ddf66ea042"
+    }
+  },
+  "modules": {
+    "16-local": {
+      "source": {
+        "bytes": 218,
+        "sha256": "8fbcfdc64bd76823fd392adf27de413238d3f578ba367ea03363ccaa92c50719"
+      },
+      "Slop": {
+        "module": {
+          "bytes": 460,
+          "sha256": "2c97f32d40561c7ebd9ea2a1b2871b94cb2f86ae32013e4c3fbd153aa10e81f6"
+        },
+        "helper": false
+      },
+      "Prior": {
+        "module": {
+          "bytes": 1279,
+          "sha256": "bbb06524d30babacd5c61ed7a45d281c3d93cde1568d6ada236f0fe63f124ebb"
+        },
+        "helper": true
+      }
+    },
+    "63-local": {
+      "source": {
+        "bytes": 218,
+        "sha256": "398d6f77c0146cfbda259972655b0eb5c784d8127c00a99e80ec92515c859035"
+      },
+      "Slop": {
+        "module": {
+          "bytes": 511,
+          "sha256": "24fca992ed31b1c4a5ae19c334a37c2b144b8a24766686d01be0870055415da4"
+        },
+        "helper": false
+      },
+      "Prior": {
+        "module": {
+          "bytes": 1330,
+          "sha256": "274bcf7e8ba54338fc19907b5c66fea57cef7c3301714a3d78b19bc69b69a2be"
+        },
+        "helper": true
+      }
+    },
+    "127-local": {
+      "source": {
+        "bytes": 219,
+        "sha256": "135ec0bf34ffc3c6bd0de76f78c3f1d4121863b55ebf9393f93b6cf58b4c190a"
+      },
+      "Slop": {
+        "module": {
+          "bytes": 621,
+          "sha256": "8c591c05eedf6582831f099860f8246268dd6ba77e940709ed0715524e8944c9"
+        },
+        "helper": false
+      },
+      "Prior": {
+        "module": {
+          "bytes": 1441,
+          "sha256": "9c6184f4320cd2b0652207735e34e70f0e4b0dccbe2e6e143ad410618c035542"
+        },
+        "helper": true
+      }
+    },
+    "128-local": {
+      "source": {
+        "bytes": 219,
+        "sha256": "c5624f215402b8db2dc58aa2161cfe399719d1b86329585e264cadf271e3ef9f"
+      },
+      "Slop": {
+        "module": {
+          "bytes": 1466,
+          "sha256": "da50cc15e1681d8ffc6cd29b86f5f594ae0f61a1b449f100458bc7a67fa55fee"
+        },
+        "helper": true
+      },
+      "Prior": {
+        "module": {
+          "bytes": 1441,
+          "sha256": "ab66311fbcdcce20b81501268e3cd12791a4a3bf91ceb327660550cb717a4d05"
+        },
+        "helper": true
+      }
+    },
+    "256-local": {
+      "source": {
+        "bytes": 219,
+        "sha256": "33aa3cb030956235d82b0e02a16c5741b0d8a4b55e7c98a06fb61848f401f50e"
+      },
+      "Slop": {
+        "module": {
+          "bytes": 1466,
+          "sha256": "9a3001b526752e099322f3a47124ff3f6874ba61aa08b4b9fc55257f369a27c8"
+        },
+        "helper": true
+      },
+      "Prior": {
+        "module": {
+          "bytes": 1441,
+          "sha256": "5d18a878c1b64ee9f505243e98b93d0f04e4bdfba30aa8ae39aec2afc679a462"
+        },
+        "helper": true
+      }
+    },
+    "256-15": {
+      "source": {
+        "bytes": 227,
+        "sha256": "c56fc4c76ca7920d9c836548a6321b00d3e3c185435ad15aa431c69efbaf1b3d"
+      },
+      "Slop": {
+        "module": {
+          "bytes": 382,
+          "sha256": "fbe5ed4760db221e10ed0ea81faf7af68741447a1e33e5cd914d5ddb346c5500"
+        },
+        "helper": false
+      },
+      "Prior": {
+        "module": {
+          "bytes": 1444,
+          "sha256": "12be121611a9666549772bc106e93c8940b73f8368d2233fa9bec62365c2bdeb"
+        },
+        "helper": true
+      }
+    },
+    "256-31": {
+      "source": {
+        "bytes": 227,
+        "sha256": "e55f552984c599399e4d537c96df9b0ec73fb018c92dba63f56dabfa22cff026"
+      },
+      "Slop": {
+        "module": {
+          "bytes": 456,
+          "sha256": "e3d76ce1b486a625a97623566f09e0dbd3997e03222bfc0e8023b97bf572c898"
+        },
+        "helper": false
+      },
+      "Prior": {
+        "module": {
+          "bytes": 1444,
+          "sha256": "38eb0d117cf3862e8a1735f902413bf3947a78776e99da8cf3760b1bb67c9c20"
+        },
+        "helper": true
+      }
+    },
+    "256-63": {
+      "source": {
+        "bytes": 227,
+        "sha256": "6267d88448e5043378e1548e5140111e0cf24150a98226c6f557d74ef4619acb"
+      },
+      "Slop": {
+        "module": {
+          "bytes": 506,
+          "sha256": "c0e0e387a3018108d6946d484329432efcca9a9d173b62e26daa537336d11d61"
+        },
+        "helper": false
+      },
+      "Prior": {
+        "module": {
+          "bytes": 1444,
+          "sha256": "1e3572a7afbc40d5eb30937cdcaf1108d4d2f47b98aced69d26a2dbaee88e46d"
+        },
+        "helper": true
+      }
+    },
+    "256-127": {
+      "source": {
+        "bytes": 228,
+        "sha256": "39dddeaf89178a1a2ee572d35cae91291cadba1c0b6362a6b4b977e3ab190782"
+      },
+      "Slop": {
+        "module": {
+          "bytes": 615,
+          "sha256": "df2c9ddba3d6b4a36067e42266a0a9badefde3b6bd6fc571fbc31589da2bbacf"
+        },
+        "helper": false
+      },
+      "Prior": {
+        "module": {
+          "bytes": 1445,
+          "sha256": "5655239f5115848d3308fa38fa95c84fd627a23649f9dae00461999f6aad2fc9"
+        },
+        "helper": true
+      }
+    },
+    "256-255": {
+      "source": {
+        "bytes": 228,
+        "sha256": "cb378828e05bef044eaf72e40742a3f50fff8d240fa50667d16ec4e951091e46"
+      },
+      "Slop": {
+        "module": {
+          "bytes": 1470,
+          "sha256": "6d43c5544a6f354ae06803b048c191d9cd8b2a9259b9537c5287cc06049e70f6"
+        },
+        "helper": true
+      },
+      "Prior": {
+        "module": {
+          "bytes": 1445,
+          "sha256": "6bd9149cc040dcc33851866df0810648c4a5fde427b2b506f47b31b1552ab808"
+        },
+        "helper": true
+      }
+    },
+    "47-127": {
+      "source": {
+        "bytes": 227,
+        "sha256": "030f645881e52b0de590a307ff131324d9be8a6a512da84ede1180cc83ffda6a"
+      },
+      "Slop": {
+        "module": {
+          "bytes": 489,
+          "sha256": "ecb29015d0fdff21c7d3cd79e4f9a1e0b27c2a366255c2892ba53ea474060442"
+        },
+        "helper": false
+      },
+      "Prior": {
+        "module": {
+          "bytes": 1308,
+          "sha256": "cc3d4d14d9bbfaec725656d0813b4f738bd728e90eb95c339e9480dc68f4bde3"
+        },
+        "helper": true
+      }
+    }
+  },
+  "engines": {
+    "node": {
+      "version": "v26.14.0",
+      "totals": {
+        "16-local-Slop": {
+          "valid": 34,
+          "faults": 262
+        },
+        "16-local-Prior": {
+          "valid": 34,
+          "faults": 262
+        },
+        "63-local-Slop": {
+          "valid": 128,
+          "faults": 223
+        },
+        "63-local-Prior": {
+          "valid": 128,
+          "faults": 223
+        },
+        "127-local-Slop": {
+          "valid": 256,
+          "faults": 171
+        },
+        "127-local-Prior": {
+          "valid": 256,
+          "faults": 171
+        },
+        "128-local-Slop": {
+          "valid": 258,
+          "faults": 174
+        },
+        "128-local-Prior": {
+          "valid": 258,
+          "faults": 174
+        },
+        "256-local-Slop": {
+          "valid": 514,
+          "faults": 46
+        },
+        "256-local-Prior": {
+          "valid": 514,
+          "faults": 46
+        },
+        "256-15-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-15-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-31-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-31-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-63-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-63-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-127-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-127-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-255-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-255-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "47-127-Slop": {
+          "valid": 202,
+          "faults": 190
+        },
+        "47-127-Prior": {
+          "valid": 202,
+          "faults": 190
+        }
+      }
+    },
+    "chromium": {
+      "version": "159.0.8154.58",
+      "totals": {
+        "16-local-Slop": {
+          "valid": 34,
+          "faults": 262
+        },
+        "16-local-Prior": {
+          "valid": 34,
+          "faults": 262
+        },
+        "63-local-Slop": {
+          "valid": 128,
+          "faults": 223
+        },
+        "63-local-Prior": {
+          "valid": 128,
+          "faults": 223
+        },
+        "127-local-Slop": {
+          "valid": 256,
+          "faults": 171
+        },
+        "127-local-Prior": {
+          "valid": 256,
+          "faults": 171
+        },
+        "128-local-Slop": {
+          "valid": 258,
+          "faults": 174
+        },
+        "128-local-Prior": {
+          "valid": 258,
+          "faults": 174
+        },
+        "256-local-Slop": {
+          "valid": 514,
+          "faults": 46
+        },
+        "256-local-Prior": {
+          "valid": 514,
+          "faults": 46
+        },
+        "256-15-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-15-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-31-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-31-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-63-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-63-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-127-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-127-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-255-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-255-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "47-127-Slop": {
+          "valid": 202,
+          "faults": 190
+        },
+        "47-127-Prior": {
+          "valid": 202,
+          "faults": 190
+        }
+      }
+    },
+    "firefox": {
+      "version": "162.0",
+      "totals": {
+        "16-local-Slop": {
+          "valid": 34,
+          "faults": 262
+        },
+        "16-local-Prior": {
+          "valid": 34,
+          "faults": 262
+        },
+        "63-local-Slop": {
+          "valid": 128,
+          "faults": 223
+        },
+        "63-local-Prior": {
+          "valid": 128,
+          "faults": 223
+        },
+        "127-local-Slop": {
+          "valid": 256,
+          "faults": 171
+        },
+        "127-local-Prior": {
+          "valid": 256,
+          "faults": 171
+        },
+        "128-local-Slop": {
+          "valid": 258,
+          "faults": 174
+        },
+        "128-local-Prior": {
+          "valid": 258,
+          "faults": 174
+        },
+        "256-local-Slop": {
+          "valid": 514,
+          "faults": 46
+        },
+        "256-local-Prior": {
+          "valid": 514,
+          "faults": 46
+        },
+        "256-15-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-15-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-31-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-31-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-63-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-63-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-127-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-127-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-255-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-255-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "47-127-Slop": {
+          "valid": 202,
+          "faults": 190
+        },
+        "47-127-Prior": {
+          "valid": 202,
+          "faults": 190
+        }
+      }
+    },
+    "webkit": {
+      "version": "27.2",
+      "totals": {
+        "16-local-Slop": {
+          "valid": 34,
+          "faults": 262
+        },
+        "16-local-Prior": {
+          "valid": 34,
+          "faults": 262
+        },
+        "63-local-Slop": {
+          "valid": 128,
+          "faults": 223
+        },
+        "63-local-Prior": {
+          "valid": 128,
+          "faults": 223
+        },
+        "127-local-Slop": {
+          "valid": 256,
+          "faults": 171
+        },
+        "127-local-Prior": {
+          "valid": 256,
+          "faults": 171
+        },
+        "128-local-Slop": {
+          "valid": 258,
+          "faults": 174
+        },
+        "128-local-Prior": {
+          "valid": 258,
+          "faults": 174
+        },
+        "256-local-Slop": {
+          "valid": 514,
+          "faults": 46
+        },
+        "256-local-Prior": {
+          "valid": 514,
+          "faults": 46
+        },
+        "256-15-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-15-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-31-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-31-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-63-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-63-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-127-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-127-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-255-Slop": {
+          "valid": 526,
+          "faults": 40
+        },
+        "256-255-Prior": {
+          "valid": 526,
+          "faults": 40
+        },
+        "47-127-Slop": {
+          "valid": 202,
+          "faults": 190
+        },
+        "47-127-Prior": {
+          "valid": 202,
+          "faults": 190
+        }
+      }
+    }
+  },
+  "callers": {
+    "Slop": {
+      "driver": {
+        "bytes": 1484,
+        "sha256": "1a0285e5b9a8b8ff762ff0ffad28eb076d3c9ed1e80e10338eac8921d70af171"
+      },
+      "listing": {
+        "bytes": 5299,
+        "sha256": "9323dbdbe36f34cc83ad1bc03b0d43459b5657873a02847b9a24b08cc25ddc81"
+      },
+      "lines": [
+        "0 push rbp",
+        "1 REX.W movq rbp,rsp",
+        "4 push 0x30",
+        "6 push rsi",
+        "7 REX.W subq rsp,0x30",
+        "b REX.W movq r8,[rsi+0x1f]",
+        "f REX.W movq [rbp-0x40],rax",
+        "13 REX.W movq [rbp-0x38],rdx",
+        "17 REX.W movq rdi,rcx",
+        "1a REX.W movq [rbp-0x30],rcx",
+        "1e REX.W movq [rbp-0x28],rbx",
+        "22 REX.W movq [rbp-0x20],r8",
+        "26 REX.W cmpq rsp,[r13-0x60]",
+        "2a jna <+0x3a8>",
+        "30 xorl r11,r11",
+        "33 REX.W movq r12,r11",
+        "36 jmp <+0x56>",
+        "3b nop",
+        "40 movl rdi,r12",
+        "43 shll rdi,2",
+        "46 movl [r8+rdi*1+0x50000],rax",
+        "4e REX.W addq r12,0x1",
+        "52 REX.W movq rdi,[rbp-0x30]",
+        "56 cmpb [r13-0x4f],0x0",
+        "5b jnz <+0x3ca>",
+        "61 REX.W cmpq r12,[rbp-0x40]",
+        "65 jge <+0x380>",
+        "6b REX.W movq r15,r12",
+        "6e andl r15,0xf",
+        "72 REX.W movq r14,r12",
+        "75 REX.W shrq r14,4",
+        "79 REX.W movq rcx,rdx",
+        "7c REX.W andq rcx,r14",
+        "7f REX.W leaq r14,[rcx+rdi*1]",
+        "83 REX.W cmpq r14,rdi",
+        "86 jl <+0x39d>",
+        "8c REX.W movq rcx,r12",
+        "8f REX.W shrq rcx,11",
+        "93 REX.W addq rcx,rbx",
+        "96 REX.W cmpq rcx,rbx",
+        "99 jl <+0x392>",
+        "9f movzxbl r9,rcx",
+        "a3 REX.W cmpq r12,0x100000",
+        "aa jnc <+0x387>",
+        "b0 REX.W leaq rcx,[r14-0x10]",
+        "b4 REX.W cmpq rcx,0x70",
+        "b8 jnc <+0x1ed>",
+        "be movl rcx,r15",
+        "c1 vmovdqu xmm0,[r8+rcx*1+0x50]",
+        "c8 movl r9,r9",
+        "cb vmovd xmm15,r9",
+        "d0 vpbroadcastb xmm1,xmm15",
+        "d5 vpcmpeqb xmm0,xmm0,xmm1",
+        "d9 vpmovmskb r9,xmm0",
+        "dd popcntl r9,r9",
+        "e2 REX.W cmpq r14,0x20",
+        "e6 jc <+0x1ae>",
+        "ec vmovdqu xmm0,[r8+rcx*1+0x60]",
+        "f3 vpcmpeqb xmm0,xmm0,xmm1",
+        "f7 vpmovmskb rdi,xmm0",
+        "fb popcntl rdi,rdi",
+        "ff addl r9,rdi",
+        "102 REX.W cmpq r14,0x30",
+        "106 jc <+0x1ae>",
+        "10c vmovdqu xmm0,[r8+rcx*1+0x70]",
+        "113 vpcmpeqb xmm0,xmm0,xmm1",
+        "117 vpmovmskb rdi,xmm0",
+        "11b popcntl rdi,rdi",
+        "11f addl r9,rdi",
+        "122 REX.W cmpq r14,0x40",
+        "126 jc <+0x1ae>",
+        "12c vmovdqu xmm0,[r8+rcx*1+0x80]",
+        "136 vpcmpeqb xmm0,xmm0,xmm1",
+        "13a vpmovmskb rdi,xmm0",
+        "13e popcntl rdi,rdi",
+        "142 addl r9,rdi",
+        "145 REX.W cmpq r14,0x50",
+        "149 jc <+0x1ae>",
+        "14f vmovdqu xmm0,[r8+rcx*1+0x90]",
+        "159 vpcmpeqb xmm0,xmm0,xmm1",
+        "15d vpmovmskb rdi,xmm0",
+        "161 popcntl rdi,rdi",
+        "165 addl r9,rdi",
+        "168 REX.W cmpq r14,0x60",
+        "16c jc <+0x1ae>",
+        "172 vmovdqu xmm0,[r8+rcx*1+0xa0]",
+        "17c vpcmpeqb xmm0,xmm0,xmm1",
+        "180 vpmovmskb rdi,xmm0",
+        "184 popcntl rdi,rdi",
+        "188 addl r9,rdi",
+        "18b REX.W cmpq r14,0x70",
+        "18f jc <+0x1ae>",
+        "195 vmovdqu xmm0,[r8+rcx*1+0xb0]",
+        "19f vpcmpeqb xmm0,xmm0,xmm1",
+        "1a3 vpmovmskb rdi,xmm0",
+        "1a7 popcntl rdi,rdi",
+        "1ab addl r9,rdi",
+        "1ae movl rdi,r14",
+        "1b1 testb r14,0xf",
+        "1b5 jz <+0x1e2>",
+        "1bb REX.W addq r15,r14",
+        "1be movl r15,r15",
+        "1c1 vmovdqu xmm0,[r8+r15*1+0x40]",
+        "1c8 vpcmpeqb xmm0,xmm0,xmm1",
+        "1cc vpmovmskb r15,xmm0",
+        "1d0 negl rdi",
+        "1d2 andl rdi,0xf",
+        "1d5 movl rcx,rdi",
+        "1d7 shrl r15,cl",
+        "1da popcntl rdi,r15",
+        "1df addl r9,rdi",
+        "1e2 movl rdi,r9",
+        "1e5 REX.W movq rax,rdi",
+        "1e8 jmp <+0x40>",
+        "1ed REX.W cmpq r14,0x10",
+        "1f1 jc <+0x22d>",
+        "1f7 REX.W movq [rbp-0x18],r12",
+        "1fb movl rax,0x50",
+        "200 movl rdx,0x4ffb0",
+        "205 REX.W movq rcx,r15",
+        "208 REX.W movq rbx,r14",
+        "20b call (jump table)",
+        "210 REX.W movq rdx,[rbp-0x38]",
+        "214 REX.W movq r12,[rbp-0x18]",
+        "218 REX.W movq r8,[rbp-0x20]",
+        "21c REX.W movq rsi,[rbp-0x10]",
+        "220 REX.W movq rbx,[rbp-0x28]",
+        "224 REX.W movq rdi,[rbp-0x30]",
+        "228 jmp <+0x40>",
+        "22d movl r11,r14",
+        "230 cmpl r14,0x8",
+        "234 jnc <+0x32a>",
+        "23a cmpl r14,0x4",
+        "23e jnc <+0x2d3>",
+        "244 cmpl r14,0x2",
+        "248 jnc <+0x27c>",
+        "24e testb r14,0x1",
+        "252 jnz <+0x260>",
+        "258 xorl r11,r11",
+        "25b jmp <+0x378>",
+        "260 movl r11,r15",
+        "263 movzxbl r11,[r8+r11*1+0x50]",
+        "269 REX.W cmpq r11,r9",
+        "26c setzl r11l",
+        "270 movzxbl r11,r11",
+        "274 movl r11,r11",
+        "277 jmp <+0x378>",
+        "27c movl rax,r15",
+        "27f REX.W addq r15,r14",
+        "282 movl r15,r15",
+        "285 REX.W leaq r14,[r8+0x4e]",
+        "289 vpbroadcastw xmm0,[r14+r15*1]",
+        "28f REX.W leaq r15,[r8+0x50]",
+        "293 vpinsrw xmm0,xmm0,[r15+rax*1],0x1",
+        "29a movl r15,r9",
+        "29d vmovd xmm15,r15",
+        "2a2 vpbroadcastb xmm1,xmm15",
+        "2a7 vpcmpeqb xmm0,xmm0,xmm1",
+        "2ab vpmovmskb r15,xmm0",
+        "2af andl r15,0xf",
+        "2b3 movl r14,0x4",
+        "2b9 subl r14,r11",
+        "2bc andl r14,0x1f",
+        "2c0 movl rcx,r14",
+        "2c3 shrl r15,cl",
+        "2c6 popcntl r11,r15",
+        "2cb movl r11,r11",
+        "2ce jmp <+0x378>",
+        "2d3 movl rax,r15",
+        "2d6 REX.W addq r15,r14",
+        "2d9 movl r15,r15",
+        "2dc REX.W leaq r14,[r8+0x4c]",
+        "2e0 vmovss xmm0,[r14+r15*1]",
+        "2e6 REX.W leaq r15,[r8+0x50]",
+        "2ea vpinsrd xmm0,xmm0,[r15+rax*1],0x1",
+        "2f1 movl r15,r9",
+        "2f4 vmovd xmm15,r15",
+        "2f9 vpbroadcastb xmm1,xmm15",
+        "2fe vpcmpeqb xmm0,xmm0,xmm1",
+        "302 vpmovmskb r15,xmm0",
+        "306 movzxbl r15,r15",
+        "30a movl r14,0x8",
+        "310 subl r14,r11",
+        "313 andl r14,0x1f",
+        "317 movl rcx,r14",
+        "31a shrl r15,cl",
+        "31d popcntl r11,r15",
+        "322 movl r11,r11",
+        "325 jmp <+0x378>",
+        "32a movl rax,r15",
+        "32d REX.W addq r15,r14",
+        "330 movl r15,r15",
+        "333 REX.W leaq r14,[r8+0x48]",
+        "337 vmovsd xmm0,[r14+r15*1]",
+        "33d REX.W leaq r15,[r8+0x50]",
+        "341 vpinsrq xmm0,xmm0,[r15+rax*1],0x1",
+        "348 movl r15,r9",
+        "34b vmovd xmm15,r15",
+        "350 vpbroadcastb xmm1,xmm15",
+        "355 vpcmpeqb xmm0,xmm0,xmm1",
+        "359 vpmovmskb r15,xmm0",
+        "35d movl r14,0x10",
+        "363 subl r14,r11",
+        "366 andl r14,0x1f",
+        "36a movl rcx,r14",
+        "36d shrl r15,cl",
+        "370 popcntl r11,r15",
+        "375 movl r11,r11",
+        "378 REX.W movq rax,r11",
+        "37b jmp <+0x40>",
+        "380 xorl rax,rax",
+        "382 REX.W movq rsp,rbp",
+        "385 pop rbp",
+        "386 retl",
+        "387 xorl rdi,rdi",
+        "389 testl rdi,rdi",
+        "38b jz <+0x3fa>",
+        "391 int3l",
+        "392 xorl rdi,rdi",
+        "394 testl rdi,rdi",
+        "396 jz <+0x3f5>",
+        "39c int3l",
+        "39d xorl rdi,rdi",
+        "39f testl rdi,rdi",
+        "3a1 jz <+0x3f0>",
+        "3a7 int3l",
+        "3a8 call (jump table)",
+        "3ad REX.W movq r8,[rbp-0x20]",
+        "3b1 REX.W movq rsi,[rbp-0x10]",
+        "3b5 REX.W movq rbx,[rbp-0x28]",
+        "3b9 REX.W movq rdi,[rbp-0x30]",
+        "3bd REX.W movq rdx,[rbp-0x38]",
+        "3c1 REX.W movq rax,[rbp-0x40]",
+        "3c5 jmp <+0x30>",
+        "3ca REX.W movq [rbp-0x18],r12",
+        "3ce call (jump table)",
+        "3d3 REX.W movq r12,[rbp-0x18]",
+        "3d7 REX.W movq r8,[rbp-0x20]",
+        "3db REX.W movq rsi,[rbp-0x10]",
+        "3df REX.W movq rbx,[rbp-0x28]",
+        "3e3 REX.W movq rdi,[rbp-0x30]",
+        "3e7 REX.W movq rdx,[rbp-0x38]",
+        "3eb jmp <+0x61>",
+        "3f0 call (jump table)",
+        "3f5 call (jump table)",
+        "3fa call (jump table)",
+        "3ff nop"
+      ]
+    },
+    "Prior": {
+      "driver": {
+        "bytes": 1482,
+        "sha256": "f51eed2c39a108d2950c84d60962c7f66ed1525768f98b6cfb32ee1f3fd68711"
+      },
+      "listing": {
+        "bytes": 5383,
+        "sha256": "470cb48af5fc50854cab764b5442ee7cdf7163e7d06e86cdbdc623a4f1f4ae75"
+      },
+      "lines": [
+        "0 push rbp",
+        "1 REX.W movq rbp,rsp",
+        "4 push 0x30",
+        "6 push rsi",
+        "7 REX.W subq rsp,0x30",
+        "b REX.W movq r8,[rsi+0x1f]",
+        "f REX.W movq [rbp-0x40],rax",
+        "13 REX.W movq [rbp-0x38],rdx",
+        "17 REX.W movq rdi,rcx",
+        "1a REX.W movq [rbp-0x30],rcx",
+        "1e REX.W movq [rbp-0x28],rbx",
+        "22 REX.W movq [rbp-0x20],r8",
+        "26 REX.W cmpq rsp,[r13-0x60]",
+        "2a jna <+0x3a9>",
+        "30 xorl r11,r11",
+        "33 REX.W movq r12,r11",
+        "36 jmp <+0x5a>",
+        "3b nop",
+        "40 movl rdi,[rbp-0x18]",
+        "43 shll rdi,2",
+        "46 movl [r8+rdi*1+0x50000],rax",
+        "4e REX.W movq r12,[rbp-0x18]",
+        "52 REX.W addq r12,0x1",
+        "56 REX.W movq rdi,[rbp-0x30]",
+        "5a cmpb [r13-0x4f],0x0",
+        "5f jnz <+0x3cb>",
+        "65 REX.W cmpq r12,[rbp-0x40]",
+        "69 jge <+0x381>",
+        "6f REX.W movq r15,r12",
+        "72 andl r15,0xf",
+        "76 REX.W movq r14,r12",
+        "79 REX.W shrq r14,4",
+        "7d REX.W movq rcx,rdx",
+        "80 REX.W andq rcx,r14",
+        "83 REX.W leaq r14,[rcx+rdi*1]",
+        "87 REX.W cmpq r14,rdi",
+        "8a jl <+0x39e>",
+        "90 REX.W movq rcx,r12",
+        "93 REX.W shrq rcx,11",
+        "97 REX.W addq rcx,rbx",
+        "9a REX.W cmpq rcx,rbx",
+        "9d jl <+0x393>",
+        "a3 movzxbl r9,rcx",
+        "a7 REX.W cmpq r12,0x100000",
+        "ae jnc <+0x388>",
+        "b4 REX.W movq [rbp-0x18],r12",
+        "b8 REX.W cmpq r14,0x80",
+        "bf jnc <+0x357>",
+        "c5 movl rcx,r14",
+        "c8 cmpl r14,0x10",
+        "cc jc <+0x1ff>",
+        "d2 movl rdi,r15",
+        "d5 vmovdqu xmm0,[r8+rdi*1+0x50]",
+        "dc movl r9,r9",
+        "df vmovd xmm15,r9",
+        "e4 vpbroadcastb xmm1,xmm15",
+        "e9 vpcmpeqb xmm0,xmm0,xmm1",
+        "ed vpmovmskb r9,xmm0",
+        "f1 popcntl r9,r9",
+        "f6 REX.W cmpq r14,0x20",
+        "fa jc <+0x1c7>",
+        "100 vmovdqu xmm0,[r8+rdi*1+0x60]",
+        "107 vpcmpeqb xmm0,xmm0,xmm1",
+        "10b vpmovmskb r12,xmm0",
+        "10f popcntl r12,r12",
+        "114 addl r9,r12",
+        "117 REX.W cmpq r14,0x30",
+        "11b jc <+0x1c7>",
+        "121 vmovdqu xmm0,[r8+rdi*1+0x70]",
+        "128 vpcmpeqb xmm0,xmm0,xmm1",
+        "12c vpmovmskb r12,xmm0",
+        "130 popcntl r12,r12",
+        "135 addl r9,r12",
+        "138 REX.W cmpq r14,0x40",
+        "13c jc <+0x1c7>",
+        "142 vmovdqu xmm0,[r8+rdi*1+0x80]",
+        "14c vpcmpeqb xmm0,xmm0,xmm1",
+        "150 vpmovmskb r12,xmm0",
+        "154 popcntl r12,r12",
+        "159 addl r9,r12",
+        "15c REX.W cmpq r14,0x50",
+        "160 jc <+0x1c7>",
+        "166 vmovdqu xmm0,[r8+rdi*1+0x90]",
+        "170 vpcmpeqb xmm0,xmm0,xmm1",
+        "174 vpmovmskb r12,xmm0",
+        "178 popcntl r12,r12",
+        "17d addl r9,r12",
+        "180 REX.W cmpq r14,0x60",
+        "184 jc <+0x1c7>",
+        "18a vmovdqu xmm0,[r8+rdi*1+0xa0]",
+        "194 vpcmpeqb xmm0,xmm0,xmm1",
+        "198 vpmovmskb r12,xmm0",
+        "19c popcntl r12,r12",
+        "1a1 addl r9,r12",
+        "1a4 REX.W cmpq r14,0x70",
+        "1a8 jc <+0x1c7>",
+        "1ae vmovdqu xmm0,[r8+rdi*1+0xb0]",
+        "1b8 vpcmpeqb xmm0,xmm0,xmm1",
+        "1bc vpmovmskb rdi,xmm0",
+        "1c0 popcntl rdi,rdi",
+        "1c4 addl r9,rdi",
+        "1c7 testb r14,0xf",
+        "1cb jz <+0x1f4>",
+        "1d1 REX.W leaq rdi,[r14+r15*1]",
+        "1d5 movl rdi,rdi",
+        "1d7 vmovdqu xmm0,[r8+rdi*1+0x40]",
+        "1de vpcmpeqb xmm0,xmm0,xmm1",
+        "1e2 vpmovmskb rdi,xmm0",
+        "1e6 negl rcx",
+        "1e8 andl rcx,0xf",
+        "1eb shrl rdi,cl",
+        "1ed popcntl rdi,rdi",
+        "1f1 addl r9,rdi",
+        "1f4 movl rdi,r9",
+        "1f7 REX.W movq r15,rdi",
+        "1fa jmp <+0x34f>",
+        "1ff cmpl r14,0x8",
+        "203 jnc <+0x2fe>",
+        "209 cmpl r14,0x4",
+        "20d jnc <+0x2a4>",
+        "213 cmpl r14,0x2",
+        "217 jnc <+0x24b>",
+        "21d testb r14,0x1",
+        "221 jnz <+0x22f>",
+        "227 xorl r15,r15",
+        "22a jmp <+0x34f>",
+        "22f movl r15,r15",
+        "232 movzxbl r15,[r8+r15*1+0x50]",
+        "238 REX.W cmpq r15,r9",
+        "23b setzl r15l",
+        "23f movzxbl r15,r15",
+        "243 movl r15,r15",
+        "246 jmp <+0x34f>",
+        "24b movl rdi,r15",
+        "24e REX.W addq r15,r14",
+        "251 movl r15,r15",
+        "254 REX.W leaq r14,[r8+0x4e]",
+        "258 vpbroadcastw xmm0,[r14+r15*1]",
+        "25e REX.W leaq r15,[r8+0x50]",
+        "262 vpinsrw xmm0,xmm0,[r15+rdi*1],0x1",
+        "269 movl rdi,r9",
+        "26c vmovd xmm15,rdi",
+        "270 vpbroadcastb xmm1,xmm15",
+        "275 vpcmpeqb xmm0,xmm0,xmm1",
+        "279 vpmovmskb rdi,xmm0",
+        "27d andl rdi,0xf",
+        "280 movl r15,0x4",
+        "286 subl r15,rcx",
+        "289 andl r15,0x1f",
+        "28d movl rcx,r15",
+        "290 shrl rdi,cl",
+        "292 popcntl rdi,rdi",
+        "296 movl rdi,rdi",
+        "298 REX.W movq r15,rdi",
+        "29b REX.W movq rdi,[rbp-0x30]",
+        "29f jmp <+0x34f>",
+        "2a4 movl rdi,r15",
+        "2a7 REX.W addq r15,r14",
+        "2aa movl r15,r15",
+        "2ad REX.W leaq r14,[r8+0x4c]",
+        "2b1 vmovss xmm0,[r14+r15*1]",
+        "2b7 REX.W leaq r15,[r8+0x50]",
+        "2bb vpinsrd xmm0,xmm0,[r15+rdi*1],0x1",
+        "2c2 movl rdi,r9",
+        "2c5 vmovd xmm15,rdi",
+        "2c9 vpbroadcastb xmm1,xmm15",
+        "2ce vpcmpeqb xmm0,xmm0,xmm1",
+        "2d2 vpmovmskb rdi,xmm0",
+        "2d6 movzxbl rdi,rdi",
+        "2da movl r15,0x8",
+        "2e0 subl r15,rcx",
+        "2e3 andl r15,0x1f",
+        "2e7 movl rcx,r15",
+        "2ea shrl rdi,cl",
+        "2ec popcntl rdi,rdi",
+        "2f0 movl rdi,rdi",
+        "2f2 REX.W movq r15,rdi",
+        "2f5 REX.W movq rdi,[rbp-0x30]",
+        "2f9 jmp <+0x34f>",
+        "2fe movl rdi,r15",
+        "301 REX.W addq r15,r14",
+        "304 movl r15,r15",
+        "307 REX.W leaq r14,[r8+0x48]",
+        "30b vmovsd xmm0,[r14+r15*1]",
+        "311 REX.W leaq r15,[r8+0x50]",
+        "315 vpinsrq xmm0,xmm0,[r15+rdi*1],0x1",
+        "31c movl rdi,r9",
+        "31f vmovd xmm15,rdi",
+        "323 vpbroadcastb xmm1,xmm15",
+        "328 vpcmpeqb xmm0,xmm0,xmm1",
+        "32c vpmovmskb rdi,xmm0",
+        "330 movl r15,0x10",
+        "336 subl r15,rcx",
+        "339 andl r15,0x1f",
+        "33d movl rcx,r15",
+        "340 shrl rdi,cl",
+        "342 popcntl rdi,rdi",
+        "346 movl rdi,rdi",
+        "348 REX.W movq r15,rdi",
+        "34b REX.W movq rdi,[rbp-0x30]",
+        "34f REX.W movq rax,r15",
+        "352 jmp <+0x40>",
+        "357 REX.W movq rbx,r14",
+        "35a movl rax,0x50",
+        "35f movl rdx,0x4ffb0",
+        "364 REX.W movq rcx,r15",
+        "367 call (jump table)",
+        "36c REX.W movq rdx,[rbp-0x38]",
+        "370 REX.W movq r8,[rbp-0x20]",
+        "374 REX.W movq rsi,[rbp-0x10]",
+        "378 REX.W movq rbx,[rbp-0x28]",
+        "37c jmp <+0x40>",
+        "381 xorl rax,rax",
+        "383 REX.W movq rsp,rbp",
+        "386 pop rbp",
+        "387 retl",
+        "388 xorl rdi,rdi",
+        "38a testl rdi,rdi",
+        "38c jz <+0x3fb>",
+        "392 int3l",
+        "393 xorl rdi,rdi",
+        "395 testl rdi,rdi",
+        "397 jz <+0x3f6>",
+        "39d int3l",
+        "39e xorl rdi,rdi",
+        "3a0 testl rdi,rdi",
+        "3a2 jz <+0x3f1>",
+        "3a8 int3l",
+        "3a9 call (jump table)",
+        "3ae REX.W movq r8,[rbp-0x20]",
+        "3b2 REX.W movq rsi,[rbp-0x10]",
+        "3b6 REX.W movq rbx,[rbp-0x28]",
+        "3ba REX.W movq rdi,[rbp-0x30]",
+        "3be REX.W movq rdx,[rbp-0x38]",
+        "3c2 REX.W movq rax,[rbp-0x40]",
+        "3c6 jmp <+0x30>",
+        "3cb REX.W movq [rbp-0x18],r12",
+        "3cf call (jump table)",
+        "3d4 REX.W movq r12,[rbp-0x18]",
+        "3d8 REX.W movq r8,[rbp-0x20]",
+        "3dc REX.W movq rsi,[rbp-0x10]",
+        "3e0 REX.W movq rbx,[rbp-0x28]",
+        "3e4 REX.W movq rdi,[rbp-0x30]",
+        "3e8 REX.W movq rdx,[rbp-0x38]",
+        "3ec jmp <+0x65>",
+        "3f1 call (jump table)",
+        "3f6 call (jump table)",
+        "3fb call (jump table)",
+        "400 nop",
+        "401 nop"
+      ]
+    },
+    "AssemblyScript": {
+      "driver": {
+        "bytes": 421,
+        "sha256": "86c02e17a2e842c043aa25cdc0456e042c9478376d256d56480ad1109d75286a"
+      },
+      "listing": {
+        "bytes": 4043,
+        "sha256": "406cb4bf01db41fd21fe7e02c45e8294356128d0ebd886ca1e7a3fe70007524b"
+      },
+      "lines": [
+        "0 push rbp",
+        "1 REX.W movq rbp,rsp",
+        "4 push 0x30",
+        "6 push rsi",
+        "7 REX.W subq rsp,0x78",
+        "b REX.W movq rsi,[rsi+0x1f]",
+        "f REX.W movq [rbp-0x80],rax",
+        "13 REX.W movq [rbp-0x88],rcx",
+        "1a REX.W movq [rbp-0x78],rbx",
+        "1e xorl rdi,rdi",
+        "20 movl r11,[rbp+0x10]",
+        "24 REX.W movq r8,rdi",
+        "27 jmp <+0x52>",
+        "2c nop",
+        "35 nop",
+        "3e nop",
+        "40 leal rax,[rdx+r8*4]",
+        "44 movl [rsi+rax*1],r12",
+        "48 addl r8,0x1",
+        "4c movl rax,[rbp-0x80]",
+        "4f movl rbx,[rbp-0x78]",
+        "52 cmpb [r13-0x4f],0x0",
+        "57 jnz <+0x213>",
+        "5d cmpl r8,[rbp-0x88]",
+        "64 jnc <+0x20c>",
+        "6a movl r12,r8",
+        "6d andl r12,0xf",
+        "71 addl r12,rax",
+        "74 movl r15,r8",
+        "77 shrl r15,4",
+        "7b movl r14,rbx",
+        "7e andl r14,r15",
+        "81 leal r15,[r14+r9*1]",
+        "85 movl r14,r8",
+        "88 shrl r14,11",
+        "8c addl r14,r11",
+        "8f vmovd xmm15,r14",
+        "94 vpbroadcastb xmm0,xmm15",
+        "99 movl rax,r15",
+        "9c movl r15,r12",
+        "9f xorl r12,r12",
+        "a2 jmp <+0xe0>",
+        "a7 nop",
+        "b0 nop",
+        "b9 nop",
+        "c0 vmovdqu xmm1,[rsi+rax*1]",
+        "c5 vpcmpeqb xmm1,xmm1,xmm0",
+        "c9 vpmovmskb rbx,xmm1",
+        "cd popcntl rbx,rbx",
+        "d1 addl r12,rbx",
+        "d4 addl rax,0x10",
+        "d7 leal rbx,[r15-0x10]",
+        "db movl r15,rax",
+        "de movl rax,rbx",
+        "e0 cmpl rax,0x10",
+        "e3 jc <+0x16a>",
+        "e9 vmovdqu xmm1,[rsi+r15*1]",
+        "ef vpcmpeqb xmm1,xmm1,xmm0",
+        "f3 vpmovmskb rbx,xmm1",
+        "f7 popcntl rbx,rbx",
+        "fb addl r12,rbx",
+        "fe leal rbx,[r15+0x10]",
+        "102 leal r15,[rax-0x10]",
+        "106 cmpl r15,0x10",
+        "10a jc <+0x177>",
+        "110 vmovdqu xmm1,[rsi+rbx*1]",
+        "115 vpcmpeqb xmm1,xmm1,xmm0",
+        "119 vpmovmskb rax,xmm1",
+        "11d popcntl rax,rax",
+        "121 addl r12,rax",
+        "124 leal rax,[rbx+0x10]",
+        "127 subl r15,0x10",
+        "12b cmpl r15,0x10",
+        "12f jc <+0x175>",
+        "135 vmovdqu xmm1,[rsi+rax*1]",
+        "13a vpcmpeqb xmm1,xmm1,xmm0",
+        "13e vpmovmskb rbx,xmm1",
+        "142 popcntl rbx,rbx",
+        "146 addl r12,rbx",
+        "149 addl rax,0x10",
+        "14c subl r15,0x10",
+        "150 cmpb [r13-0x4f],0x0",
+        "155 jnz <+0x246>",
+        "15b cmpl r15,0x10",
+        "15f jnc <+0xc0>",
+        "165 jmp <+0x175>",
+        "16a movl rbx,r15",
+        "16d movl r15,rax",
+        "170 jmp <+0x177>",
+        "175 movl rbx,rax",
+        "177 xorl rax,rax",
+        "179 jmp <+0x195>",
+        "17e nop",
+        "180 leal rcx,[rax+rbx*1]",
+        "183 movzxbl rcx,[rsi+rcx*1]",
+        "187 cmpl rdi,rcx",
+        "189 setzl cl",
+        "18c movzxbl rcx,rcx",
+        "18f addl r12,rcx",
+        "192 addl rax,0x1",
+        "195 cmpl rax,r15",
+        "198 jnc <+0x40>",
+        "19e leal rcx,[rax+rbx*1]",
+        "1a1 movzxbl rcx,[rsi+rcx*1]",
+        "1a5 movzxbl rdi,r14",
+        "1a9 cmpl rcx,rdi",
+        "1ab setzl cl",
+        "1ae movzxbl rcx,rcx",
+        "1b1 addl r12,rcx",
+        "1b4 addl rax,0x1",
+        "1b7 cmpl rax,r15",
+        "1ba jnc <+0x40>",
+        "1c0 leal rcx,[rax+rbx*1]",
+        "1c3 movzxbl rcx,[rsi+rcx*1]",
+        "1c7 cmpl rcx,rdi",
+        "1c9 setzl cl",
+        "1cc movzxbl rcx,rcx",
+        "1cf addl r12,rcx",
+        "1d2 addl rax,0x1",
+        "1d5 cmpl rax,r15",
+        "1d8 jnc <+0x40>",
+        "1de leal rcx,[rax+rbx*1]",
+        "1e1 movzxbl rcx,[rsi+rcx*1]",
+        "1e5 cmpl rcx,rdi",
+        "1e7 setzl cl",
+        "1ea movzxbl rcx,rcx",
+        "1ed addl r12,rcx",
+        "1f0 addl rax,0x1",
+        "1f3 cmpb [r13-0x4f],0x0",
+        "1f8 jnz <+0x29c>",
+        "1fe cmpl rax,r15",
+        "201 jnc <+0x40>",
+        "207 jmp <+0x180>",
+        "20c REX.W movq rsp,rbp",
+        "20f pop rbp",
+        "210 ret 0x8",
+        "213 REX.W movq [rbp-0x18],r8",
+        "217 REX.W movq [rbp-0x20],rsi",
+        "21b REX.W movq [rbp-0x28],rdx",
+        "21f REX.W movq [rbp-0x60],r9",
+        "223 call (jump table)",
+        "228 movl r8,[rbp-0x18]",
+        "22c REX.W movq rsi,[rbp-0x20]",
+        "230 movl rdx,[rbp-0x28]",
+        "233 movl r11,[rbp+0x10]",
+        "237 movl r9,[rbp-0x60]",
+        "23b movl rbx,[rbp-0x78]",
+        "23e movl rax,[rbp-0x80]",
+        "241 jmp <+0x5d>",
+        "246 REX.W movq [rbp-0x18],r8",
+        "24a REX.W movq [rbp-0x20],rsi",
+        "24e REX.W movq [rbp-0x28],rdx",
+        "252 REX.W movq [rbp-0x40],r14",
+        "256 REX.W movq [rbp-0x48],r12",
+        "25a REX.W movq [rbp-0x50],rax",
+        "25e REX.W movq [rbp-0x58],r15",
+        "262 vmovups [rbp-0x70],xmm0",
+        "267 REX.W movq [rbp-0x60],r9",
+        "26b call (jump table)",
+        "270 movl r8,[rbp-0x18]",
+        "274 REX.W movq rsi,[rbp-0x20]",
+        "278 movl rdx,[rbp-0x28]",
+        "27b movl r14,[rbp-0x40]",
+        "27f movl r12,[rbp-0x48]",
+        "283 movl rax,[rbp-0x50]",
+        "286 movl r15,[rbp-0x58]",
+        "28a vmovups xmm0,[rbp-0x70]",
+        "28f movl r11,[rbp+0x10]",
+        "293 movl r9,[rbp-0x60]",
+        "297 jmp <+0x15b>",
+        "29c REX.W movq [rbp-0x18],r8",
+        "2a0 REX.W movq [rbp-0x20],rsi",
+        "2a4 REX.W movq [rbp-0x28],rdx",
+        "2a8 REX.W movq [rbp-0x48],r12",
+        "2ac REX.W movq [rbp-0x30],rax",
+        "2b0 REX.W movq [rbp-0x38],rdi",
+        "2b4 REX.W movq [rbp-0x50],rbx",
+        "2b8 REX.W movq [rbp-0x58],r15",
+        "2bc REX.W movq [rbp-0x40],r14",
+        "2c0 REX.W movq [rbp-0x60],r9",
+        "2c4 call (jump table)",
+        "2c9 movl r8,[rbp-0x18]",
+        "2cd REX.W movq rsi,[rbp-0x20]",
+        "2d1 movl rdx,[rbp-0x28]",
+        "2d4 movl r12,[rbp-0x48]",
+        "2d8 movl rax,[rbp-0x30]",
+        "2db movl rdi,[rbp-0x38]",
+        "2de movl rbx,[rbp-0x50]",
+        "2e1 movl r15,[rbp-0x58]",
+        "2e5 movl r14,[rbp-0x40]",
+        "2e9 movl r11,[rbp+0x10]",
+        "2ed movl r9,[rbp-0x60]",
+        "2f1 jmp <+0x1fe>",
+        "2f6 nop",
+        "2f7 nop"
+      ]
+    }
+  },
+  "helpers": {
+    "Slop": {
+      "128": {
+        "driver": {
+          "bytes": 1484,
+          "sha256": "1a0285e5b9a8b8ff762ff0ffad28eb076d3c9ed1e80e10338eac8921d70af171"
+        },
+        "listing": {
+          "bytes": 10080,
+          "sha256": "425a71ff5a58966e07bfb516078e9979f133761ee500407102fd7fd0617b3b0e"
+        },
+        "instruction_bytes": 1952,
+        "comparisons": 49,
+        "masks": 17,
+        "subtractions": 32,
+        "popcounts": 17,
+        "constants": 2
+      },
+      "384": {
+        "driver": {
+          "bytes": 1484,
+          "sha256": "1a0285e5b9a8b8ff762ff0ffad28eb076d3c9ed1e80e10338eac8921d70af171"
+        },
+        "listing": {
+          "bytes": 10080,
+          "sha256": "425a71ff5a58966e07bfb516078e9979f133761ee500407102fd7fd0617b3b0e"
+        },
+        "instruction_bytes": 1952,
+        "comparisons": 49,
+        "masks": 17,
+        "subtractions": 32,
+        "popcounts": 17,
+        "constants": 2
+      }
+    },
+    "Prior": {
+      "128": {
+        "driver": {
+          "bytes": 1482,
+          "sha256": "f51eed2c39a108d2950c84d60962c7f66ed1525768f98b6cfb32ee1f3fd68711"
+        },
+        "listing": {
+          "bytes": 10080,
+          "sha256": "425a71ff5a58966e07bfb516078e9979f133761ee500407102fd7fd0617b3b0e"
+        },
+        "instruction_bytes": 1952,
+        "comparisons": 49,
+        "masks": 17,
+        "subtractions": 32,
+        "popcounts": 17,
+        "constants": 2
+      },
+      "384": {
+        "driver": {
+          "bytes": 1482,
+          "sha256": "f51eed2c39a108d2950c84d60962c7f66ed1525768f98b6cfb32ee1f3fd68711"
+        },
+        "listing": {
+          "bytes": 10080,
+          "sha256": "425a71ff5a58966e07bfb516078e9979f133761ee500407102fd7fd0617b3b0e"
+        },
+        "instruction_bytes": 1952,
+        "comparisons": 49,
+        "masks": 17,
+        "subtractions": 32,
+        "popcounts": 17,
+        "constants": 2
+      }
+    },
+    "C": {
+      "128": {
+        "driver": {
+          "bytes": 1140,
+          "sha256": "4e64567ab191c3bc6d803d3dee1a48bf61558d133c073a1809eae652558372ae"
+        },
+        "listing": {
+          "bytes": 14971,
+          "sha256": "54d061bb01a0701f8b7bc7080998d591360ead34feafcfa80ba172e3deedc4d7"
+        },
+        "instruction_bytes": 2968,
+        "comparisons": 55,
+        "masks": 27,
+        "subtractions": 24,
+        "popcounts": 27,
+        "constants": 2
+      },
+      "384": {
+        "driver": {
+          "bytes": 1140,
+          "sha256": "4e64567ab191c3bc6d803d3dee1a48bf61558d133c073a1809eae652558372ae"
+        },
+        "listing": {
+          "bytes": 14971,
+          "sha256": "54d061bb01a0701f8b7bc7080998d591360ead34feafcfa80ba172e3deedc4d7"
+        },
+        "instruction_bytes": 2968,
+        "comparisons": 55,
+        "masks": 27,
+        "subtractions": 24,
+        "popcounts": 27,
+        "constants": 2
+      }
+    }
+  }
+}

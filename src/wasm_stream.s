@@ -207,14 +207,45 @@ ws_variable_count:
     lea rdi,[rcx-2]
     wt 0x21,0                        # start
     wb 0x1a,0x1a                     # known capacity and base
+    # A buffer or length mask below 128 rules out a valid long field.
+    # Check the length before subtracting it from capacity.
+    mov r9,[ws_local_max+r10*8]
+    cmp r9,127
+    jbe .Lws_no_long
+    cmp qword ptr [rbx+F_COUNT],127
+    ja .Lws_dynamic_length
+.Lws_no_long:
+    inc qword ptr [ws_vectors]
+    cmp r9,[rbx+F_COUNT]
+    jbe .Lws_bounded
+    mov r9,[rbx+F_COUNT]
     call ws_get_length
-    mov rax,[rbx+F_COUNT]
-    inc rax
-    mov edx,128
-    cmp rax,rdx
-    cmova rax,rdx
+    lea rax,[r9+1]
     call w_const
-    wb 0x5a,0x04,0x7e                # long or over capacity
+    wb 0x5a
+    ws_trap
+.Lws_bounded:
+    call ws_count_checks
+    cmp r9,16
+    jae 1f
+    call ws_count_small
+    jmp .Lws_count_done
+1:  call ws_count_short
+    jmp .Lws_count_done
+.Lws_dynamic_length:
+    # With capacity >= 128, one unsigned test of length - 16
+    # selects exactly [16,127], before narrowing any operands.
+    call ws_get_length
+    wb 0x42,16,0x7d
+    mov eax,112
+    call w_const
+    wb 0x5a,0x04,0x7e
+    call ws_get_length
+    wb 0x42,16,0x54,0x04,0x7e
+    mov r9d,15
+    call ws_count_checks
+    call ws_count_small
+    wb 0x05
     mov rax,[rbx+F_CODE]
     call w_const
     mov rax,[rbx+F_COUNT]
@@ -224,8 +255,20 @@ ws_variable_count:
     call ws_get_key
     mov eax,19
     call .Lws_generic                # original checked countbyte
-    wb 0x05                          # length <= min(cap,127)
-    # The short branch admits at most min(capacity,127) bytes.
+    wb 0x0b,0x05
+    mov r9d,127
+    call ws_count_checks
+    call ws_count_vectors
+    wb 0x0b
+.Lws_count_done:
+    mov rcx,[ws_start_end]
+    add rcx,2
+    cmp rcx,[ws_length_end]
+    jne 1f
+    mov [ws_simple_count],rdi        # three local reads and a pure count
+1:  jmp w_invalidate
+
+ws_count_checks:
     # Accept a proof only for the start immediately before this length.
     mov rax,[rbx+F_COUNT]
     mov rcx,[ws_start_end]
@@ -233,10 +276,8 @@ ws_variable_count:
     cmp rcx,[ws_length_end]
     jne 1f
     mov rdx,rax
-    sub rdx,127
-    jnc 2f
-    xor edx,edx
-2:  cmp [ws_start_max],rdx
+    sub rdx,r9                      # maximum valid length on this path
+    cmp [ws_start_max],rdx
     jbe .Lws_check_key
 1:  call w_const
     call ws_get_length
@@ -250,18 +291,16 @@ ws_variable_count:
     call ws_get_key
     wb 0x42,0xff,1,0x56             # key > 255
     ws_trap
-1:  call ws_get_length
+1:  ret
+
+ws_count_short:
+    call ws_get_length
     wb 0xa7,0x41,16,0x49,0x04,0x7e    # length < 16, result i64
     call ws_count_small
     wb 0x05
     call ws_count_vectors
-    wb 0x0b,0x0b                      # size and length guards
-    mov rcx,[ws_start_end]
-    add rcx,2
-    cmp rcx,[ws_length_end]
-    jne 1f
-    mov [ws_simple_count],rdi        # three local reads and a pure count
-1:  jmp w_invalidate
+    wb 0x0b
+    ret
 
 ws_get_length:
     wb 0x20
@@ -299,7 +338,7 @@ ws_count_vectors:
     cmp r8d,112
     jae .Lws_vector_end
     lea rax,[r8+16]
-    cmp rax,[rbx+F_COUNT]            # omit loads beyond the declared capacity
+    cmp rax,r9                       # omit loads beyond the proven length
     jbe .Lws_next_vector
 .Lws_vector_end:
     wb 0x0b

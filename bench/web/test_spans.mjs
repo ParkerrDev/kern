@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 
 const study = process.argv[2] ?? 'spans'
-assert.ok(['spans','sums','bounds','vectors'].includes(study))
+assert.ok(['spans','sums','bounds','vectors','placement'].includes(study))
 const root = join('build/web-bench',study)
 const memory = new WebAssembly.Memory({initial:69, maximum:32767})
 const data = new Uint8Array(memory.buffer,80,327600)
@@ -72,11 +72,12 @@ const probes = {
   spans:['groups','stores','edges','packed'],
   sums:['probes'],
   bounds:['probes','address'],
-  vectors:['probes','pairs','split']
+  vectors:['probes','pairs','split'],
+  placement:['probes','guard']
 }[study]
 for (const tag of [...probes,'compiled']) {
   const file = tag==='compiled' ? 'builds.json' : 'runs.json'
   test(tag,tag===probes[0] ? '' : tag,
     JSON.parse(readFileSync(join('bench/web/history',study,tag,file))))
 }
-console.log(checks,'queries checked across',seen.size,'distinct',study.slice(0,-1),'drivers')
+console.log(checks,'queries checked across',seen.size,'distinct',study.replace(/s$/,''),'drivers')

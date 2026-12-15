@@ -153,7 +153,8 @@ async function movingFields() {
       const groups = Math.floor(Math.min(cap,127)/16)
       assert.equal((tally.match(/v128\.load\b/g) ?? []).length,groups ? groups+1 : 0)
       if (groups) assert.ok(tally.includes('block (result i32)'))
-      assert.ok(tally.includes('call 0') && tally.includes('call 6'))
+      assert.ok(tally.includes('call 0'))
+      assert.equal(tally.includes('call 6'),cap<16 || cap>=128)
     }
     const packet = Buffer.alloc(24+cap), result = Buffer.alloc(8)
     const data = packet.subarray(24)
@@ -292,13 +293,14 @@ async function narrowStores() {
 // The short path needs a proof about this binding in this procedure
 // for each omitted guard. Check both sides of the exact capacity cutoff.
 async function maskedFields() {
-  const code = (cap,defs) => `task {
+  const startGuards=body=>(body.match(/i64\.lt_u\s+if\s+;;[^\n]*\n\s+unreachable/g) ?? []).length
+  const code = (cap,defs,size='n') => `task {
     buf b[${cap}];buf out[4];
     proc scan(x,y,n){
       ${defs}
       var i=0;
       while i<1 {
-        store32(out,i*4,countbyte(b,start,n,key));
+        store32(out,i*4,countbyte(b,start,${size},key));
         i=i+1;
       }
       return load32(out,0);
@@ -327,7 +329,7 @@ async function maskedFields() {
       const wat=execFileSync('wasm2wat',[path],{encoding:'utf8'})
       const body=wat.split('(func (;0;)')[1].split('(func (;1;)')[0]
       assert.ok(body.includes('i8x16.bitmask'))
-      assert.equal(/i64\.lt_u\s+if\b/.test(body),startTest,defs)
+      assert.equal(startGuards(body)>0,startTest,defs)
       assert.equal(body.includes('i64.gt_u'),keyTest,defs)
     }
     assert.equal(scan(0,0,16),16n)
@@ -340,6 +342,29 @@ async function maskedFields() {
     }
     if (keyTest) assert.throws(()=>scan(1,256,16),WebAssembly.RuntimeError)
     if (startTest && cap===142) assert.throws(()=>scan(143,0,16),WebAssembly.RuntimeError)
+    checks++
+  }
+  // The tiny path admits 15 bytes, the vector path 127. A mask on
+  // the length can instead bound both paths with one comparison.
+  for (const [cap,limit,guards] of [
+    [141,null,2],[142,null,1],[254,null,0],[157,31,1],[158,31,0],
+  ]) {
+    const expr=limit===null ? 'n' : 'bit(n,'+limit+')'
+    const defs='let start=bit(x,127);let key=bit(y,255);let size='+expr+';'
+    const src=dir+'/cutoff.kn',path=dir+'/cutoff.wasm'
+    writeFileSync(src,code(cap,defs,'size'))
+    execFileSync('./slop',['build',src,'--target','wasm32','--io','--export','scan','--simd','-o',path])
+    const module=new WebAssembly.Module(readFileSync(path))
+    const run=n=>new WebAssembly.Instance(module).exports.scan(127n,0n,BigInt(n))
+    if (process.env.KERN_WABT) {
+      const wat=execFileSync('wasm2wat',[path],{encoding:'utf8'})
+      const body=wat.split('(func (;0;)')[1].split('(func (;1;)')[0]
+      assert.equal(startGuards(body),guards)
+    }
+    const last=cap-127
+    assert.equal(run(last),BigInt(last))
+    if (last===limit) assert.equal(run(last+1),0n)
+    else assert.throws(()=>run(last+1),WebAssembly.RuntimeError)
     checks++
   }
   // The next procedure reuses the same slots with unmasked inputs.
@@ -361,6 +386,84 @@ async function maskedFields() {
   assert.throws(()=>run(143n,0n),WebAssembly.RuntimeError)
   assert.throws(()=>run(0n,256n),WebAssembly.RuntimeError)
   checks++
+}
+
+// Local masks may limit a count even when the buffer is much larger.
+// The short path must still reject a bad start or key and, for small
+// buffers, a masked length just beyond capacity.
+async function boundedLengths() {
+  for (const [cap,mask] of [[16,31],[31,63],[47,47],[95,127],[127,255],[128,127],
+    [256,0],[256,1],[256,7],[256,15],[256,16],[256,31],[256,48],[256,63],
+    [256,80],[256,95],[256,111],[256,112],[256,127],[256,128],[256,255],
+    [256,4294967327],[256,-1]]) {
+    const src=dir+'/short.kn',path=dir+'/short.wasm'
+    writeFileSync(src,`task {
+      buf data[${cap}];
+      proc scan(pos,width,key){
+        let n=bit(width,${mask});
+        data[${cap-1}]=1;
+        var i=0;
+        var hits=0;
+        while i<1 {
+          hits=countbyte(data,pos,n,key);
+          i=i+1;
+        }
+        return hits;
+      }
+      proc main(){return 0;}
+    }`)
+    execFileSync('./slop',['build',src,'--target','wasm32','--io','--export','scan','--simd','-o',path])
+    const module=new WebAssembly.Module(readFileSync(path))
+    const fresh=()=>new WebAssembly.Instance(module).exports.scan
+    const call=fresh()
+    if (process.env.KERN_WABT) {
+      execFileSync('wasm-validate',[path])
+      const wat=execFileSync('wasm2wat',[path],{encoding:'utf8'})
+      const body=wat.split('(func (;0;)')[1].split('(func (;1;)')[0]
+      const bound=Math.min(cap,mask<0 ? cap : mask)
+      const groups=Math.floor(Math.min(bound,127)/16)
+      assert.equal(/\bcall \d+/.test(body),bound>=128)
+      assert.equal((body.match(/v128\.load\b/g) ?? []).length,groups ? groups+1 : 0)
+      assert.equal(wat.includes('(param i64 i64 i64 i64 i64)'),bound>=128)
+    }
+    const fault=(pos,width,key)=>assert.throws(()=>fresh()(pos,width,key),WebAssembly.RuntimeError)
+    for (const width of [0n,1n,2n,15n,16n,17n,31n,32n,63n,64n,127n,128n,255n,
+      256n,2n**32n+17n,2n**63n-1n,-1n,-(2n**63n)]) {
+      const n=BigInt.asUintN(64,width&BigInt(mask))
+      if (n>BigInt(cap)) fault(0n,width,0n)
+      else {
+        const last=BigInt(cap)-n
+        assert.equal(call(last,width,1n),n ? 1n : 0n)
+        assert.equal(call(last,width,0n),n ? n-1n : 0n)
+        if (last>0n) assert.equal(call(last-1n,width,1n),0n)
+        fault(last+1n,width,0n)
+        fault(last,width,256n)
+        fault(-1n,width,1n)
+      }
+      checks++
+    }
+  }
+  // A deferred binding, a mutable slot and a longer expression can
+  // have a larger value than the most recently evaluated mask.
+  for (const init of [
+    'var n=bit(width,31);n=width;',
+    'let n;if width<32 {n=bit(width,31);} else {n=width;}',
+    'let n=bit(width,31)+width;',
+  ]) {
+    const src=dir+'/wide.kn',path=dir+'/wide.wasm'
+    writeFileSync(src,`task {buf b[256];proc scan(width,key){
+      ${init}
+      var i=0;var hits=0;
+      while i<1 {hits=countbyte(b,0,n,key);i=i+1;}
+      return hits;
+    }proc main(){return 0;}}`)
+    execFileSync('./slop',['build',src,'--target','wasm32','--io','--export','scan','--simd','-o',path])
+    const module=new WebAssembly.Module(readFileSync(path))
+    const call=n=>new WebAssembly.Instance(module).exports.scan(n,0n)
+    assert.equal(call(256n),256n)
+    assert.throws(()=>call(257n),WebAssembly.RuntimeError)
+    checks++
+  }
 }
 
 async function storeOrder() {
@@ -403,6 +506,7 @@ async function storeOrder() {
 
 try {
   await maskedFields()
+  await boundedLengths()
   await storeOrder()
   await narrowStores()
   await movingFields()

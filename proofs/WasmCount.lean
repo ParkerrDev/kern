@@ -156,8 +156,36 @@ theorem suffixBit (bits rest lane : BitVec 32)
       (if lane < rest then (bits >>> (shift + lane)) &&& 1 else 0) := by
   bv_decide
 
-/- The loop fast path first compares the untruncated unsigned length
-   with min (capacity+1) 128. Only then is subtraction safe. -/
+/- The unsigned comparison after subtraction excludes tiny lengths
+   by wraparound. It also rejects negative signed inputs. -/
+theorem fullDispatch (n : BitVec 64) :
+    n - 16 < 112 ↔ 16 ≤ n ∧ n < 128 := by
+  bv_decide
+
+theorem otherDispatch (n : BitVec 64) (outside : 112 ≤ n - 16) :
+    n < 16 ∨ 128 ≤ n := by
+  bv_decide
+
+/- A small mask or a small buffer rules out a valid long request.
+   Test capacity only if the upper bound permits a longer length. -/
+theorem shortDispatch (capacity maximum n : Nat) (limited : n ≤ maximum)
+    (small : maximum < 128 ∨ capacity < 128) :
+    (maximum ≤ capacity ∨ n < capacity + 1) ↔
+      n ≤ min maximum capacity ∧ n < 128 := by
+  omega
+
+theorem shortStart (n capacity maximum start : Nat) (limited : n ≤ maximum)
+    (fits : maximum ≤ capacity) (safe : start ≤ capacity - maximum) :
+    start + n ≤ capacity := by
+  omega
+
+theorem shortMask (x mask : BitVec 64) :
+    (x &&& mask).toNat ≤ mask.toNat := by
+  have : x &&& mask ≤ mask := by bv_decide
+  exact this
+
+
+/- The capacity test precedes subtraction on bounded short fields. -/
 theorem localGuard (capacity start n : Nat) (small : n < min (capacity + 1) 128) :
     n < 128 ∧ n ≤ capacity ∧
     (start ≤ capacity - n ↔ start ≤ capacity ∧ n ≤ capacity - start) := by
@@ -319,14 +347,12 @@ theorem packedSource (n width lane : Nat) (lo : width ≤ n) (hi : n < 2 * width
 theorem maskedStart (x mask : BitVec 64) (capacity n : Nat)
     (fits : mask.toNat ≤ capacity - 127) (small : n < 128) (valid : n ≤ capacity) :
     (x &&& mask).toNat + n ≤ capacity := by
-  have bound : x &&& mask ≤ mask := by bv_decide
-  have : (x &&& mask).toNat ≤ mask.toNat := bound
+  have := shortMask x mask
   omega
 
 theorem maskedKey (x mask : BitVec 64) (fits : mask.toNat ≤ 255) :
     (x &&& mask).toNat ≤ 255 := by
-  have bound : x &&& mask ≤ mask := by bv_decide
-  exact Nat.le_trans bound fits
+  exact Nat.le_trans (shortMask x mask) fits
 
 /- R is the number of valid starting offsets for a whole word.
    Checking the unscaled index rejects all invalid products even when
