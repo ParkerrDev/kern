@@ -1,0 +1,57 @@
+                const unsigned start = i;
+                unsigned until = start;
+                while (i+8 <= end) {
+                    unsigned bits = 0;
+                    for (unsigned j=0; j<8; j+=4) {
+                        v128_t a = wasm_v128_load(items+i+j);
+                        v128_t ok;
+                        if (width==4) {
+                            ok = wasm_u32x4_le(a,wasm_i32x4_splat(65535));
+                        } else {
+                            v128_t b = wasm_v128_load(items+i+j+2);
+                            v128_t zero = wasm_i64x2_splat(0);
+                            v128_t lo = wasm_i64x2_eq(wasm_u64x2_shr(a,16),zero);
+                            v128_t hi = wasm_i64x2_eq(wasm_u64x2_shr(b,16),zero);
+                            ok = wasm_i32x4_shuffle(lo,hi,0,2,4,6);
+                        }
+                        bits |= wasm_i32x4_bitmask(ok) << j;
+                    }
+                    if (bits || i<until) {
+                        unsigned hits = __builtin_popcount(bits);
+                        unsigned first = i+(__builtin_ctz(bits|256u) & 7u);
+                        if (hits>2) {
+                            if ((bits>>(first-i))!=7) break;
+                            word x = accept_at(items[first],offset);
+                            offset = (offset+width) & mask;
+                            word y = accept_at(items[first+1],offset);
+                            offset = (offset+width) & mask;
+                            word z = accept_at(items[first+2],offset);
+                            offset = (offset+width) & mask;
+                            for (unsigned j=0; j<8; j+=16/width)
+                                wasm_v128_store(items+i+j,wasm_i32x4_splat(-1));
+                            items[first] = x;
+                            items[first+1] = y;
+                            items[first+2] = z;
+                        } else {
+                            word x = bits ? items[first] : values[offset/width];
+                            word result = accept_at(x,offset);
+                            offset = (offset+(bits ? width : 0)) & mask;
+                            unsigned last = hits==2 ? i+31-__builtin_clz(bits) : i;
+                            word y = items[last];
+                            for (unsigned j=0; j<8; j+=16/width)
+                                wasm_v128_store(items+i+j,wasm_i32x4_splat(-1));
+                            if (hits==2) {
+                                items[last] = accept_at(y,offset);
+                                offset = (offset+width) & mask;
+                            }
+                            items[first] = bits ? result : -1;
+                        }
+                        until = stop;
+                    } else {
+                        for (unsigned j=0; j<8; j+=16/width)
+                            wasm_v128_store(items+i+j,wasm_i32x4_splat(-1));
+                    }
+                    i += 8;
+                }
+                if (i==end) continue;
+                if (i!=start) stop = i+8;

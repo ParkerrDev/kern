@@ -43,12 +43,13 @@ def controls(word,compiler):
 def listings(word,study=b,programs=PROGRAMS,baseline=o.BASE):
     folder = study.HERE/word
     modules,code = {},{}
+    rust = getattr(study,"RUST",{})
     for name in programs:
         public = int(name not in study.PEERS and name!="Swap")
-        fn = dict(batch=w.symbols(name,{})["batch"])
+        fn = dict(batch=w.symbols(name,rust)["batch"])
         modules[name] = inspect(folder/(name+".wasm"),fn,code,public)
     meta = dict(previous=baseline,sources=study.sources(0),versions=compilers(),machine=platform.machine(),
-                modules=modules,rust={},generated=study.identity(study.source(word).encode()))
+                modules=modules,rust=rust,generated=study.identity(study.source(word).encode()))
     for name,data in (("builds",meta),("code",code)):
         (folder/(name+".json")).write_text(json.dumps(data,indent=2)+"\n")
 
@@ -57,7 +58,7 @@ def dump(word,tag,name,study=b):
     folder = study.HERE/word
     path = folder/(name+".wasm")
     file = dict(wasm=r.encoded(path.read_bytes()),base=131072 if name in study.PEERS else 0,
-                exports=w.symbols(name,{}))
+                exports=w.symbols(name,getattr(study,"RUST",{})))
     payload = dict(files={name:file},arity=dict(scattered=old.WIDTHS[word]),
                    rows=old.ROWS,passes=1,reverse=False,orders=[[name]]*6)
     env = dict(os.environ,DEBUG="pw:browser",JSC_dumpOMGDisassembly="true",JSC_useConcurrentJIT="false")

@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+[Updating three adjacent readings](window-triples.md) compares Slop with Zig, Rust and seven C implementations. Slop led on Triplets at both widths in Node and Chromium. Across 256 cases it recorded 59 leads, 5 ties, 190 uncertain results and 2 losses. Zig won on i64 Broken in Node and i64 Quartets in Chromium. The [CSV](history/window-triples/comparisons.csv) records every comparison. All runs had host contention.
+
 [Updating two valid readings in a SIMD block](window-pairs.md) compares Slop with Zig and six C implementations. The new loop led on Spray in both Node widths and i32 Chromium. Across 29 patterns, two widths and four engines it recorded 63 leads, 8 ties, 158 uncertain results and 3 losses. All losses were i64, on Dense in Chromium and Triplets in Node and Chromium. Against Slop at 173575b it recorded 13 leads and 7 losses, including a 22% to 40% slowdown on i64 Dense in Node. The [CSV](history/window-pairs/comparisons.csv) includes all 232 cases. These runs had host contention and coarse timers.
 
 [Updating one valid reading in a SIMD block](window-sparse.md) cut Node time on Salt by 70.7% to 73.0% for i32 and 42.7% to 50.1% for i64 compared with 4cceb52. Across 208 cases against six competitors Slop led 65 times, tied five times and lost three times. The other 135 cases were uncertain. Zig won three cases on the new Spray input.

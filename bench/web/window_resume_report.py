@@ -55,7 +55,7 @@ def check_programs(builds,listings,optimized,replay,control,selected,counts):
         raise ValueError("Missing builds")
     for word,meta in builds.items():
         modules = meta["modules"]
-        if (meta["previous"]!=replay.BASE or meta["sources"]!=study.sources(0) or meta["rust"]!={}
+        if (meta["previous"]!=replay.BASE or meta["sources"]!=study.sources(0) or meta["rust"]!=getattr(study,"RUST",{})
                 or meta["versions"]!=previous[word]["versions"] or meta["machine"]!="x86_64"
                 or tuple(modules)!=replay.PROGRAMS or tuple(optimized[word])!=tuple(study.LAYOUTS)
                 or meta["generated"]!=study.identity(study.source(word).encode())):
@@ -64,14 +64,14 @@ def check_programs(builds,listings,optimized,replay,control,selected,counts):
             key = control if name=="Prior" else name
             if modules[name]!=previous[word]["modules"][key]:
                 raise ValueError("Changed previous control")
-        actual,probe = modules["Slop"],modules[selected]
+        actual,probe = modules["Slop"],modules[selected[word] if isinstance(selected,dict) else selected]
         if (actual["maps"]!=probe["maps"] or actual["bytes"]!=probe["bytes"]
                 or (actual==probe)!=(word=="i64")
                 or len({m["sha256"] for m in modules.values()})!=len(modules)-int(word=="i64")):
             raise ValueError("Changed vector loop or duplicate module")
         for name,module in modules.items():
             fn = module["maps"]["batch"]
-            if (fn["export"]!=study.w.symbols(name,{})["batch"] or fn["wat"]["bytes"]<=0 or module["bytes"]<=0
+            if (fn["export"]!=study.w.symbols(name,meta["rust"])["batch"] or fn["wat"]["bytes"]<=0 or module["bytes"]<=0
                     or (name not in study.prev.PEERS and fn["vectors"]!=counts[word].get(name,4))):
                 raise ValueError("Wrong batch function")
         for group in optimized[word].values():

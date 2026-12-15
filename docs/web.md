@@ -396,7 +396,7 @@ The scan skips empty blocks until the first match. From there to the planned sto
 
 For an upper bound of 1,000, the smallest covering mask extends to 1,023. Slop uses the earlier 32-byte rejection test for these inexact bounds and checks possible matches individually.
 
-Load `rolling-batch-opt.wasm` and `rolling-batch-opt-simd.wasm` as the scalar and SIMD options to `loadSlopLibrary` after checking `supportsSlopTaskBatches()`. For BigInt use `rolling-batch-i64-opt.wasm` and `rolling-batch-i64-opt-simd.wasm`. See [the previous scan](../bench/web/window-pairs.md) for the measurements that motivated the three-reading case.
+Load `rolling-batch-opt.wasm` and `rolling-batch-opt-simd.wasm` as the scalar and SIMD options to `loadSlopLibrary` after checking `supportsSlopTaskBatches()`. For BigInt use `rolling-batch-i64-opt.wasm` and `rolling-batch-i64-opt-simd.wasm`. See [the previous scan](../bench/web/window-pairs.md) and [the comparison with three adjacent readings](../bench/web/window-triples.md).
 
 ## Run a library in a worker
 
