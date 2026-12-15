@@ -32653,6 +32653,11 @@
           "bloodRecursiveTable",
           "bloodRecursiveRunner",
           "bloodRecursiveProof",
+          "bloodPhrases",
+          "bloodPhrasesFirst",
+          "bloodPhrasesTable",
+          "bloodPhrasesRunner",
+          "bloodPhrasesInputs",
           "bloodFolding",
           "bloodFoldingFirst",
           "bloodFoldingTable",
@@ -38304,7 +38309,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "c451c4a1dd6935b35c4cb12a822039e4896cbbdee7759393fd04c1fab96d65db"
+      "sha256": "67db2f1e7b1b99015111adb197d8901cd1f66e40a687976cc83e2d341e1f90ef"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -38400,6 +38405,31 @@
       "label": "Rule priority and ordered filtering",
       "path": "proofs/RecursiveSearch.lean",
       "sha256": "e011c59d3378e245e96f3d0d0402f4b42a13dd747d3d7a9fcebaff496bf9f22b"
+    },
+    "bloodPhrases": {
+      "label": "Long Unicode searches after tuning, 2,048 launches",
+      "path": "bench/cli-phrases.json",
+      "sha256": "373a4c2038157a1f829b7afcfce2ed3eb1ef30f0a568522dfe90695edd4301b7"
+    },
+    "bloodPhrasesFirst": {
+      "label": "Long Unicode searches with five reserved Rust patterns",
+      "path": "bench/cli-phrases-before.json",
+      "sha256": "cde09644ff3eb81373ebc2bf289dd234111ec22b97b9d05651dfdc54aef4d8bc"
+    },
+    "bloodPhrasesTable": {
+      "label": "Long Unicode searches against bgrep, ripgrep and the previous lgrep",
+      "path": "docs/blood-phrases.csv",
+      "sha256": "e8034e83c5484d2c2df2358394026da21f44eecebec6273c111e75f42f4054a0"
+    },
+    "bloodPhrasesRunner": {
+      "label": "Replay both versions of the long Unicode searches",
+      "path": "evaluation/cli/phrases.py",
+      "sha256": "cfa2cd416f6394685b72f5f087546083828016277e61b963329b2f104d177904"
+    },
+    "bloodPhrasesInputs": {
+      "label": "Long patterns, logs, source stream and reference output",
+      "path": "evaluation/cli/phrase_inputs.py",
+      "sha256": "601a0ec0169c840ac7af27e97a92dafe48ede72f4b14bb97d84c25845e7a17e3"
     },
     "bloodFolding": {
       "label": "Unicode search, 1,440 launches",
@@ -38559,7 +38589,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "09db908d3803c75e88ebb9594dc425e7e94a765d42ec231a586e3c9e1aae46a7"
+      "sha256": "7b5477e9dee7e971c2eaa4d349f8507ea6108218cdbeea9f6caa4813f3bbfa17"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",

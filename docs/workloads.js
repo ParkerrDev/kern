@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -257,6 +257,7 @@ const workloadGroups = (() => {
       }
       notes.push("Word pairs use three runs per implementation.");
     }
+    const phrases = name === "Blood" && bloodRows.value === "phrases";
     const folding = name === "Blood" && bloodRows.value === "folding";
     const guards = name === "Blood" && bloodRows.value === "guards";
     const codec = name === "Blood" && bloodRows.value === "codec";
@@ -305,6 +306,7 @@ const workloadGroups = (() => {
       updates ? slopData.bloodUpdates :
       compound ? slopData.bloodCompound :
       groups ? slopData.bloodGroups :
+      phrases ? slopData.bloodPhrases :
       folding ? slopData.bloodFolding :
       guards ? slopData.bloodGuards :
       codec ? slopData.bloodCodec :
@@ -320,6 +322,7 @@ const workloadGroups = (() => {
       updates ? "blood-updates.csv" :
       compound ? "blood-compound.csv" :
       groups ? "blood-groups.csv" :
+      phrases ? "blood-phrases.csv" :
       folding ? "blood-folding.csv" :
       guards ? "blood-guards.csv" :
       codec ? "blood-codec.csv" :
@@ -373,6 +376,23 @@ const workloadGroups = (() => {
       ["modules", "TODO in module files"],
       ["filter", "TODO outside test directories"],
       ["select", "Functions in project modules"]
+    ] : phrases ? [
+      ["vienna", "Vienna street closure"],
+      ["report", "French verification report"],
+      ["greek", "Greek log entry"],
+      ["update", "Cyrillic service update"],
+      ["remote", "Deseret and the Kelvin sign"],
+      ["queue", "Queue limit in micrometres"],
+      ["session", "User session with long s"],
+      ["cjk", "Japanese log destination"],
+      ["prefix", "128 letters a followed by b"],
+      ["sigma", "96 sigmas followed by µ"],
+      ["period", "Alternating letters and a rare suffix"],
+      ["derive", "Rust derive attribute"],
+      ["config", "Rust target architecture"],
+      ["create", "Rust constructor with long s"],
+      ["compare", "Rust comparison result"],
+      ["code", "Rust repository URL"]
     ] : folding ? [
       ["kelvin", "KELVIN and the Kelvin sign"],
       ["sigma", "Greek word Σίγμα"],
@@ -630,6 +650,9 @@ const workloadGroups = (() => {
         else if (recursive) notes.push("Every tool started with one directory. The source tree holds 3,725 files. " +
           "The project adds nine files, ignore rules, links and a pipe. Python checked the complete ordered output. " +
           "One CPU, 30 rounds on a shared Linux laptop. The CSV includes arguments, output counts and ripgrep results.");
+        else if (phrases) notes.push("Case-insensitive searches cover 90,000 log lines, 12,288 lines with repeated text and a stream from 3,725 Rust files. " +
+          "Python checked every matching line in order. One CPU, 30 rounds on a shared Linux laptop. " +
+          "All 16 patterns informed tuning. The CSV includes the previous search and ripgrep.");
         else if (folding) notes.push("Unicode simple folding matches ẞ with ß and keeps SS distinct. " +
           "Python checked the exact output from 115,000 generated log lines. One CPU, 30 rounds on a shared Linux laptop. " +
           "The CSV includes the ripgrep results. These patterns also guided tuning.");

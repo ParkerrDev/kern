@@ -160,6 +160,23 @@ The `tree` fixture has 3,725 files. The `project` fixture mounts that same tree 
 
 These are local commands inspired by [bgrep](https://blood-lang.org/bgrep). lgrep uses `-r -H -j1` and the other tools use `--no-config --no-unicode --sort path -a -H -j1` with their default regex mode in place of `-E`. The [archive](../../bench/cli-recursive.json) includes exact commands, binary hashes, two warmups and 30 timed blocks of 48 launches. The [CSV](../../docs/blood-recursive.csv) names the output unit and reports simultaneous intervals across all 96 comparisons. The size check reproduced the earlier [lookaround executable](../../bench/cli-lookaround.json) with the same compiler.
 
+## Long Unicode searches
+
+Follow [Reproduction](#reproduction) for bgrep 0.1.7, ripgrep 16.0.0, the pinned Rust tree, bubblewrap and the C compiler. Use a Linux x86-64 host with two available logical CPUs, GNU objcopy and a fresh output directory on disk. The [inputs](phrase_inputs.py) include 7,155,158 bytes of generated log lines, 3,186,688 bytes of repeated text and a 73,000,322-byte stream from the Rust fixture. The runner appends a line feed to unterminated final lines. It checks every tool against the original ordered bytes selected by Python using the C and S mappings in [Unicode 16](../../text/CaseFolding-16.0.0.txt).
+
+```sh
+mkdir -p build/phrases/frozen build/phrases/tmp
+export TMPDIR="$PWD/build/phrases/tmp"
+git archive f18a932e60916eba76e9451cdd0e38318934a410 Makefile src native utilities/lgrep.kn | tar xf - -C build/phrases/frozen
+git show 29727027b23bd0123aa3cde4e84e1a89b73b9609:utilities/lgrep.kn > build/phrases/frozen/previous.kn
+make -s -j1 -C build/phrases/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/phrases/run.host.json -- \
+  python3 -B -m evaluation.cli.phrases --frozen build/phrases/frozen build/phrases/run.json
+python3 -B -m evaluation.observe report build/phrases/run.host.json
+```
+
+For the [first run](../../bench/cli-phrases-before.json), use fresh paths, replace the `git archive` revision with `8bdb3d308b35d0db0bc2fbc4a6705d351d00b1d4` and replace `-m evaluation.cli.phrases` with `-c 'from evaluation.cli.phrases import before; before.run("First long search study")'`. Keep the `git show` revision unchanged. Each compiler builds both versions of lgrep. The [second run](../../bench/cli-phrases.json) includes changes to both the search program and the native runtime. Both runs use two warmups and 30 measured rounds per search with the same shuffle. The [CSV](../../docs/blood-phrases.csv) contains 144 comparisons for the second run. See [results and limits](../../docs/blood-architecture.md#long-unicode-searches).
+
 ## Unicode fixed strings
 
 Use the Linux x86-64 tools from [Reproduction](#reproduction), including bgrep 0.1.7, ripgrep 16.0.0, bubblewrap and a C compiler. The [runner](folding.py) generates a 9,741,794-byte multilingual log on disk. It reads the [Unicode data](../../text/CaseFolding-16.0.0.txt) independently of the executable, applies the C and S mappings in Python and records the count and SHA-256 of all matching lines in order. Every launch must return the correct bytes and status. Select two available logical CPUs and a fresh output path.

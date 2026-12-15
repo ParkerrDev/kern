@@ -44,6 +44,7 @@ const studies = {
   updates: /JSON update/,
   compound: /JSON query/,
   groups: /JSON query/,
+  phrases: /Long Unicode search/,
   folding: /Unicode search/,
   guards: /Repeated text with context checks/,
   codec: /Zstandard search/, zstandard: /Zstandard search/, choices: /Regex alternatives/, recursive: /Recursive search with/, lookaround: /Lookaround pattern/, backrefs: /Repeated text/, runs: /without fixed text/, regex: /3,725/, scale: /395,600/, space: /Two local trees/,
@@ -63,7 +64,7 @@ for (const key of choices) {
   const query = parts.join("-");
   const study = benchmarks[group];
   const names = ["SlopLang", "Blood"];
-  if (group === "objects" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
+  if (group === "objects" || group === "phrases" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
   if (["compound", "groups", "updates"].includes(group)) {
     names.push("jq");
     const tally = get("sprint-tally").textContent;
@@ -89,6 +90,10 @@ for (const key of choices) {
     assert.equal(value, study.medians[query][side].wall.toFixed(2), key);
   }
   assert.match(get("sprint-tally").textContent, studies[group]);
+  if (group === "phrases") {
+    const length = Array.from(study.commands[query].Blood.at(-1)).length;
+    assert.ok(get("sprint-tally").textContent.includes(length + " code points"));
+  }
   if (group === "folding" || group === "guards" || group === "backrefs" || group === "lookaround" || group === "recursive" || group === "choices") {
     assert.ok(get("sprint-tally").textContent.includes(study.commands[query].Blood.at(-1)));
   }

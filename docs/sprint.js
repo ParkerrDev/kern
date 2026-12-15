@@ -129,6 +129,7 @@
     changes["awk-" + key] = trial(rows, awk.detail[key], tool, "bawk", awkTitles[key]);
   }
   const searches = {
+    phrases: slopData.bloodPhrases,
     folding: slopData.bloodFolding,
     guards: slopData.bloodGuards,
     codec: slopData.bloodCodec,
@@ -203,6 +204,7 @@
     const large = task.value.startsWith("scale-");
     const expression = task.value.startsWith("regex-");
     const run = task.value.startsWith("runs-");
+    const phrases = task.value.startsWith("phrases-");
     const folding = task.value.startsWith("folding-");
     const guards = task.value.startsWith("guards-");
     const repeated = task.value.startsWith("backrefs-");
@@ -229,6 +231,9 @@
       recursive ?
       "Recursive search with " + searches.recursive.detail[task.value.slice("recursive-".length)].pattern +
       ". Each tool walked one directory tree. Python checked every path and line in order." :
+      phrases ?
+      "Long Unicode search, " + Array.from(searches.phrases.detail[task.value.slice("phrases-".length)].pattern).length +
+      " code points. All four tools returned the same lines in order. These searches guided tuning." :
       folding ?
       "Unicode search for " + searches.folding.detail[task.value.slice("folding-".length)].pattern +
       ". Python checked every matching line in order from 115,000 generated log lines." :
@@ -269,7 +274,7 @@
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
     get("sprint-note").textContent = (utilities ? "Two CPUs, build " + slopData.bloodRevision + ". " : disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
-      field || query || updated || grouped || object || category || expression || run || folding || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
+      field || query || updated || grouped || object || category || expression || run || phrases || folding || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

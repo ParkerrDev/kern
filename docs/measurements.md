@@ -10,6 +10,8 @@
 
 [SlopLang and Blood](blood-architecture.md) compares the five released tools and lists the remaining performance gaps. [Download the earlier 72 results](blood-joint.csv) or see the [60-round follow-up on three close searches](blood-tail.csv), the [original medians](blood.csv), the separate [six-command search replay](blood-search.csv) and [directory and disk results](blood-followups.csv).
 
+[Long Unicode searches](blood-architecture.md#long-unicode-searches) favored SlopLang on 36 of 48 comparisons with Blood in the first run. Blood was faster on all five reserved Rust patterns. After tuning, SlopLang won 42 comparisons with Blood, lost three and left three inconclusive. It won all 48 comparisons with ripgrep. All four programs returned identical lines in order across 4,096 launches. Both runs saw CPU and I/O pressure. [CSV](blood-phrases.csv) · [First run](../bench/cli-phrases-before.json) · [Second run](../bench/cli-phrases.json)
+
 [Unicode fixed strings](blood-architecture.md#unicode-fixed-strings) checked complete output for 15 patterns over 115,000 generated lines. The final run favored SlopLang on elapsed time, CPU time and peak RSS across all 45 comparisons with Blood and all 45 with ripgrep. These cases guided tuning. Both runs saw CPU pressure. [CSV](blood-folding.csv) · [First run](../bench/cli-folding-before.json) · [Final run](../bench/cli-folding.json)
 
 [Repeated text with context checks](blood-architecture.md#repeated-text-with-context-checks) ran 15 patterns over 3,725 files. SlopLang finished before Blood in **450 of 450** timed pairs and before ripgrep in **450 of 450**. All 1,440 launches matched Python. [Patterns, medians and intervals](blood-guards.csv) · [Raw observations](../bench/cli-guards.json)

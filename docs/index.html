@@ -15,17 +15,17 @@
   <script defer src="bank.js?v=263c2d27d069"></script>
   <link rel="icon" href="mark.svg?v=aa58a0476871">
   <link rel="stylesheet" href="site.css?v=70fc5317f9ad">
-  <script defer src="data.js?v=e1c2e2a5ec17"></script>
+  <script defer src="data.js?v=1eeea5ac0e1e"></script>
   <script defer src="race-data.js"></script>
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
-  <script defer src="sprint.js?v=53b52edee15d"></script>
+  <script defer src="sprint.js?v=c5087052d7a7"></script>
   <link rel="stylesheet" href="sprint.css?v=2a4b4d7370f2">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=c3f050ff7dfd"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
-  <script defer src="workloads.js?v=e11bbb071b5f"></script>
+  <script defer src="workloads.js?v=8a0da2afa8b8"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
   <script defer src="picker.js?v=a04380f55700"></script>
@@ -248,6 +248,7 @@ Input     Expected
                   <option value="lookup">Previous build, 92c0e3c</option>
                   <option value="previous">First 60 rounds, f68054e</option>
                   <option value="all">Earlier build, 30 rounds</option>
+                  <option value="phrases">16 long Unicode searches</option>
                   <option value="folding">15 Unicode searches</option>
                   <option value="guards">15 repeats with context checks</option>
                   <option value="codec">6 Zstandard searches</option>
@@ -610,6 +611,24 @@ Input     Expected
                 <option value="focus-jpg">Find JPEG files</option>
                 <option value="focus-links">Find symbolic links</option>
                 <option value="focus-suffix">Find numbered Rust files</option>
+              </optgroup>
+              <optgroup label="Long Unicode searches">
+                <option value="phrases-vienna">Vienna street closure</option>
+                <option value="phrases-report">French verification report</option>
+                <option value="phrases-greek">Greek log entry</option>
+                <option value="phrases-update">Cyrillic service update</option>
+                <option value="phrases-remote">Deseret and the Kelvin sign</option>
+                <option value="phrases-queue">Queue limit in micrometres</option>
+                <option value="phrases-session">User session with long s</option>
+                <option value="phrases-cjk">Japanese log destination</option>
+                <option value="phrases-prefix">128 letters a followed by b</option>
+                <option value="phrases-sigma">96 sigmas followed by µ</option>
+                <option value="phrases-period">Alternating letters and a rare suffix</option>
+                <option value="phrases-derive">Rust derive attribute</option>
+                <option value="phrases-config">Rust target architecture</option>
+                <option value="phrases-create">Rust constructor with long s</option>
+                <option value="phrases-compare">Rust comparison result</option>
+                <option value="phrases-code">Rust repository URL</option>
               </optgroup>
               <optgroup label="Unicode fixed strings">
                 <option value="folding-kelvin">KELVIN and the Kelvin sign</option>
