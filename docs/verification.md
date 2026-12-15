@@ -470,7 +470,7 @@ The `packed_lookup` theorem starts from the packed rows and tag. Given the repre
 
 [MapRows.lean](../proofs/MapRows.lean) adds 14 theorems. The model checks four-byte access and little-endian encoding, then compares the last-record bound with the signed multiplication guard on x86-64 and the two product halves on AArch64. These equivalences assume nonnegative arguments and a buffer smaller than 2^63 bytes. Every record in a valid range fits. For any valid initial map and sequence of 32-bit pairs, `batch` proves that the final map models the ordered updates in the successful prefix. A nonempty remainder starts with an absent key in a full map. The count, tag and lookup invariants survive either outcome. The `checked` theorem starts from a byte buffer and a strided range. It relates the decoded records to all three results. Success applies every pair, error 22 leaves the original state intact, and error 28 preserves the successful prefix. The theorem covers the model after signed argument validation. It does not verify the generated machine code.
 
-[DirectMap.lean](../proofs/DirectMap.lean) adds 39 theorems. A cleared displacement flag implies every live key is at home. For any valid map, `replacement` proves that a guessed slot holding the same nonzero key agrees with a full search and preserves the tag and count. The proof follows single inserts, replacements and whole batches through the first failure. `correct` equates the one-slot answer and the general probe with the same specification. The storage limit keeps the count within its low 32 bits. `mask` proves that retaining the low 32 bits of any 64-bit word implements the mask. `fields` proves that the signed right shift and mask recover the tag and value for every hit or miss. `skip` justifies skipping stores for a pair of misses in a fresh zeroed buffer. Instruction selection is checked separately.
+[DirectMap.lean](../proofs/DirectMap.lean) adds 43 theorems. A cleared displacement flag implies every live key is at home. For any valid map, `replacement` proves that a guessed slot holding the same nonzero key agrees with a full search and preserves the tag and count. The proof follows single inserts, replacements and whole batches through the first failure. `correct` equates the one-slot answer and the general probe with the same specification. The storage limit keeps the count within its low 32 bits. `mask` proves that retaining the low 32 bits of any 64-bit word implements the mask. `fields` proves that the signed right shift and mask recover the tag and value for every hit or miss. `skip` justifies skipping stores for a pair of misses in a fresh zeroed buffer. Instruction selection is checked separately.
 
 For a packed lookup mask, `lane` proves that dividing the first set bit
 index by two selects the first candidate. It also handles a zero mask by
@@ -485,9 +485,20 @@ relate the two consecutive ranges to the original circular probe order.
 `spanEnd` checks that the first range ends at capacity and the second
 ends after one full cycle. `spanLimit` checks the signed 32-bit comparison
 against the last eight-slot start, including a negative limit, and the
-addition that recovers the end. `reserveFour` checks the remaining count
-before the writer enters another four-slot group. These are properties
-of the model. The emitted instructions and register usage rely on tests.
+addition that recovers the end. `reserveFour` covers the prior writer.
+`reserveEight` checks the remaining count and the 32-bit subtraction
+before the current writer enters an eight-slot group.
+
+While all keys are at home, `writerTag` shows that negating the
+decremented tag produces the threshold for accepting a matching low
+word. `writerDelta` distinguishes a new key, a replacement and a row
+that requires a full search. For each accepted row, `writerCommit`
+proves the first slot, count and tag agree with ordinary insertion
+and that all keys stay at home. The same result applies to either
+row of an unrolled iteration. These are properties of the model.
+The [writer tests](../tests/maps.c) compare all table bytes with scalar
+insertion across 1,020 guarded layouts per target, including the
+completed prefix on a full table.
 
 For scalar queries, `taggedIndex` and `zeroLookup` show when a tag
 identifies the value for key zero. Under the storage limit, `tagSign`

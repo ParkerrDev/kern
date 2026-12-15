@@ -1,0 +1,80 @@
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -3160,0 +3161,49 @@
++    # With all live keys at home, the tag is either zero or one.
++    # EBX holds tag-1. Negating gives the minimum key that can match
++    # by its low word alone, including a stored zero with zero payload.
++    cmp dword ptr [rdi-4],0
++    jne 1f
++    mov r12d,ebx
++    neg r12d
++    # Commit each row before trying the next. Both lanes can insert
++    # through the same store and resume with the second lane.
++    .macro tx_home_update
++    mov r8,[rdx]
++    mov eax,r8d
++    and eax,esi
++    mov r11d,[rdi+rax*8]
++    cmp r11d,r8d
++    jne .Lrows_new
++    cmp r8d,r12d
++    jb .Lrows_zero
++    .endm
++    .macro tx_home_commit
++    mov [rdi+rax*8],r8
++    cmp rdx,rcx
++    lea rdx,[rdx+r10]
++    .endm
++.Lrows_direct:
++    tx_home_update
++.Lrows_set:
++    tx_home_commit
++    je 5f
++    tx_home_update
++    tx_home_commit
++    jne .Lrows_direct
++    jmp 5f
++    .purgem tx_home_commit
++    .purgem tx_home_update
++    # A different live key forces the original ordered search for
++    # this row and the rest of the batch. Nothing has changed yet.
++.Lrows_new:
++    test r11d,r11d
++    jnz .Lrows_search
++    cmp eax,ebx
++    je .Lrows_search
++    inc r9d
++    jmp .Lrows_set
++.Lrows_zero:
++    xor r12d,r12d
++    xor ebx,ebx
++    inc r9d
++    jmp .Lrows_set
+@@ -3177,0 +3227 @@
++    lea rdx,[rdx+r10]
+@@ -3179 +3228,0 @@
+-    add rdx,r10
+@@ -3182,2 +3230,0 @@
+-    cmp dword ptr [rdi-4],0
+-    je 1b
+@@ -3199 +3246 @@
+-    # Enter each scan only when four slots remain in that run.
++    # Reserve eight slots before the first group and after each miss.
+@@ -3203 +3250 @@
+-    cmp r12d,4
++    sub r12d,8
+@@ -3210 +3257,3 @@
+-    movmskps r13d,xmm0
++    tx_candidates4 xmm4,xmm5,32
++    packssdw xmm0,xmm4
++    pmovmskb r13d,xmm0
+@@ -3213,3 +3262,2 @@
+-    add eax,4
+-    sub r12d,4
+-    cmp r12d,4
++    add eax,8
++    sub r12d,8
+@@ -3221,0 +3270 @@
++    # Two mask bits per slot. Check the first candidate against the tag.
+@@ -3222,0 +3272 @@
++    shr r13d,1

@@ -358,17 +358,27 @@ the checked output end on the stack and uses R10 for the pair step.
 It loads the key and value separately and reads the pair back from
 the immutable source into RAX after both results have been stored.
 
-On a collision, x86-64 uses SSE2 to search four slots per group for
-`put32s` and eight for `get32s`. Each group stays within the physical
-table and the remaining probe cycle. Insertion checks that four slots
-remain before each group and checks the first equal or zero
-key again. Lookup starts with the home slot. After a mismatch it scans
+On x86-64, `put32s` starts with a direct loop if the displacement
+flag is clear. The zero tag is then 0 or 1. A matching low word is a
+replacement exactly when the key is at least one minus the tag. This
+lets a first insert of key zero set the tag and increment the count
+even with a zero payload. A different low word allows insertion only
+at a vacant slot. On any collision the ordinary search retries the
+same row and handles the rest of the batch. Each store checks for
+the last row before the next load, including between unrolled lanes.
+
+On a collision, x86-64 uses SSE2 to search eight slots per group for
+both `put32s` and `get32s`. Each group stays within the physical
+table and the remaining probe cycle. Insertion subtracts eight from the
+remaining count before each group. A borrow selects a scalar probe.
+The first equal or zero candidate receives the full scalar checks.
+Lookup starts with the home slot. After a mismatch it scans
 to the end of the table, then from slot zero up to the home slot.
 Each range ends at an exclusive index. Subtracting eight from that
 index gives the last legal start for a vector load. A signed comparison
 also handles a range ending below eight. Short tails use scalar probes.
 
-For lookup, packing the comparison masks to 16 bits
+For both searches, packing the comparison masks to 16 bits
 leaves two adjacent sign bits per slot. The index of the lowest set bit
 divided by two selects the first candidate. If the tag identifies that
 slot as key zero, the scalar probe checks whether to continue. Otherwise
@@ -376,6 +386,8 @@ a nonzero key is a hit and a zero key is empty with zero payload.
 AArch64 uses the bounded scalar search for each query. The [guard tests](../../tests/maps.c) run the exact helper bodies against inaccessible pages. This is test coverage of trusted code.
 The [map measurements](../../evaluation/micro/map_spans.md) separate
 lookup changes from an insertion experiment that slowed scalar programs.
+The [writer comparison](../../evaluation/micro/map_writer.md) covers the
+current insertion code with both scalar and batch queries.
 
 ## Checked slice return values
 

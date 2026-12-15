@@ -372,7 +372,7 @@ theorem spanLimit (state : Span cap home pos limit used) (fits : 16 + 8*cap ≤ 
   repeat rw [BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)]
   omega
 
-/- The writer checks for four remaining slots before each group.
+/- The previous writer checked for four remaining slots per group.
    A failed comparison leaves the remaining slots for scalar probes. -/
 theorem reserveFour (state : Span cap home pos limit used) (remaining : Nat)
     (left : remaining = limit - pos) :
@@ -571,5 +571,95 @@ theorem sameReply (b : Buffer) (p q : Nat) (same : queryPair b p = queryPair b q
   unfold queryPair at same
   rw [same] at a
   rw [← a.1,← a.2,c.1,c.2]
+
+/- The direct insertion loop returns the increment of the live count.
+   None means retry this row with the circular search. -/
+def homeDelta (cap : Nat) (s : State) (k : Nat) : Option Nat :=
+  let i := k % cap
+  let low := packed (s.t i) % 2^32
+  if low = k then some (if k < 1-s.tag then 1 else 0)
+  else if low = 0 ∧ s.tag ≠ i+1 then some 1 else none
+
+theorem writerTag (valid : Valid cap s f) (h : Home cap s.t) :
+    (-(BitVec.ofNat 32 s.tag - 1)).toNat = 1 - s.tag := by
+  have small := (threshold valid h 0).1
+  rcases show s.tag = 0 ∨ s.tag = 1 by omega with z | z <;> rw [z] <;> decide
+
+theorem writerDelta (valid : Valid cap s f) (h : Home cap s.t) (k : Nat) :
+    homeDelta cap s k =
+      match s.t (k % cap) with
+      | none => some 1
+      | some (a,_) => if a = k then some 0 else none := by
+  have tags := valid.2.2.1
+  unfold homeDelta
+  dsimp only
+  cases row : s.t (k % cap) with
+  | none =>
+    have free : s.tag ≠ k % cap + 1 := by
+      rintro eq
+      obtain ⟨v,hit⟩ := (tags _).mp eq
+      simp [row] at hit
+    simp only [packed,Nat.zero_mod,free,ne_eq,not_false_eq_true,and_self,ite_true]
+    by_cases z : 0 = k
+    · have bound := (threshold valid h k).1
+      have p : k % cap = 0 := by rw [← z,Nat.zero_mod]
+      rw [ite_eq_left z,ite_eq_left (by omega)]
+    rw [ite_eq_right z]
+  | some entry =>
+    obtain ⟨a,b⟩ := entry
+    obtain ⟨key,val⟩ := valid.2.2.2.2.1 _ _ _ row
+    rw [(word key val).2.1]
+    by_cases eq : a = k
+    · subst a
+      have present := (presence valid h k).mpr (valid.1.live _ k b row)
+      have low := (threshold valid h k).2.mpr present.2
+      simp [Nat.not_lt.mpr low]
+    have ne : ¬(a = 0 ∧ s.tag ≠ k % cap + 1) := by
+      rintro ⟨rfl,bad⟩
+      exact bad ((tags _).mpr ⟨b,row⟩)
+    simp [eq,ne]
+
+theorem writerCommit (positive : 0 < cap) (valid : Valid cap s f) (h : Home cap s.t)
+    {d : Nat} (accept : homeDelta cap s k = some d) :
+    slot cap s k = some (k % cap) ∧
+    (commit s (k % cap) k v).size = s.size+d ∧
+    (commit s (k % cap) k v).tag = (if k = 0 then 1 else s.tag) ∧
+    Home cap (commit s (k % cap) k v).t := by
+  rw [writerDelta valid h] at accept
+  have fact : stop s.t k (k % cap) = true ∧
+      (if vacant (packed ∘ s.t) s.tag (k % cap) then 1 else 0) = d := by
+    simp only [vacancy valid.2.2.1]
+    cases row : s.t (k % cap) with
+    | none => simp [row] at accept; simp [stop,row,accept]
+    | some r =>
+      obtain ⟨a,b⟩ := r
+      simp [row] at accept
+      simp [stop,row,accept.1,← accept.2]
+  have first : slot cap s k = some (k % cap) := by
+    unfold slot
+    rw [same_route valid.2.2.1 valid.2.2.2.2.1]
+    have len := (cycle_all cap k).length_eq
+    rw [List.length_range] at len
+    have head := route_index (k:=k) (i:=0) positive (by omega)
+    simp only [Nat.add_zero] at head
+    unfold probe
+    cases e : route cap k with
+    | nil => simp [e] at len; omega
+    | cons a t =>
+      simp [e] at head
+      simp [head,fact.1]
+  refine ⟨first,congrArg (s.size+·) fact.2,?_,?_⟩
+  · by_cases z : k = 0 <;> simp [commit,retag,z]
+  exact preserve valid.2.2.1 (flag:=false) (fun _ => h) first valid.2.2.2.2.1
+    (by simp [mark])
+
+theorem reserveEight (state : Span cap home pos limit used) (remaining : Nat)
+    (left : remaining = limit - pos) (fits : 16+8*cap ≤ 2^29) :
+    ((BitVec.ofNat 32 remaining).toNat ≥ 8 ↔ pos+8 ≤ limit) ∧
+    (pos+8 ≤ limit → (BitVec.ofNat 32 remaining - 8).toNat = limit-(pos+8)) := by
+  unfold Span at state
+  simp only [BitVec.toNat_sub, BitVec.toNat_ofNat, show (8 : BitVec 32).toNat = 8 by decide]
+  rw [Nat.mod_eq_of_lt (show remaining < 2^32 by omega)]
+  omega
 
 end DirectMap

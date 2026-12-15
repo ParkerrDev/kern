@@ -3263,6 +3263,55 @@ tx_put32s:
     dec ebx
     mov r9d,[rdi+8]
     add rdi,16
+    # With all live keys at home, the tag is either zero or one.
+    # EBX holds tag-1. Negating gives the minimum key that can match
+    # by its low word alone, including a stored zero with zero payload.
+    cmp dword ptr [rdi-4],0
+    jne 1f
+    mov r12d,ebx
+    neg r12d
+    # Commit each row before trying the next. Both lanes can insert
+    # through the same store and resume with the second lane.
+    .macro tx_home_update
+    mov r8,[rdx]
+    mov eax,r8d
+    and eax,esi
+    mov r11d,[rdi+rax*8]
+    cmp r11d,r8d
+    jne .Lrows_new
+    cmp r8d,r12d
+    jb .Lrows_zero
+    .endm
+    .macro tx_home_commit
+    mov [rdi+rax*8],r8
+    cmp rdx,rcx
+    lea rdx,[rdx+r10]
+    .endm
+.Lrows_direct:
+    tx_home_update
+.Lrows_set:
+    tx_home_commit
+    je 5f
+    tx_home_update
+    tx_home_commit
+    jne .Lrows_direct
+    jmp 5f
+    .purgem tx_home_commit
+    .purgem tx_home_update
+    # A different live key forces the original ordered search for
+    # this row and the rest of the batch. Nothing has changed yet.
+.Lrows_new:
+    test r11d,r11d
+    jnz .Lrows_search
+    cmp eax,ebx
+    je .Lrows_search
+    inc r9d
+    jmp .Lrows_set
+.Lrows_zero:
+    xor r12d,r12d
+    xor ebx,ebx
+    inc r9d
+    jmp .Lrows_set
 1:  mov r8,[rdx]
 .Lrows_search:
     mov eax,r8d
@@ -3280,12 +3329,10 @@ tx_put32s:
     cmovz ebx,eax
 3:  mov [rdi+rax*8],r8
     cmp rdx,rcx
+    lea rdx,[rdx+r10]
     je 5f
-    add rdx,r10
     # A nonzero key in the next slot can only be a replacement.
     # On a miss or key zero, search from home to preserve insertion order.
-    cmp dword ptr [rdi-4],0
-    je 1b
     mov r8,[rdx]
     test r8d,r8d
     jz .Lrows_search
@@ -3301,30 +3348,33 @@ tx_put32s:
     cmp eax,r11d
     je .Lrows_full
     # Limit the run to the physical end or the original slot.
-    # Enter each scan only when four slots remain in that run.
+    # Reserve eight slots before the first group and after each miss.
     lea r12d,[rsi+1]
     cmovb r12d,r11d
     sub r12d,eax
-    cmp r12d,4
+    sub r12d,8
     jb 2b
     movd xmm2,r8d
     pshufd xmm2,xmm2,0
     pxor xmm3,xmm3
 .Lrows_scan:
     tx_candidates4 xmm0,xmm1,0
-    movmskps r13d,xmm0
+    tx_candidates4 xmm4,xmm5,32
+    packssdw xmm0,xmm4
+    pmovmskb r13d,xmm0
     test r13d,r13d
     jnz .Lrows_candidate
-    add eax,4
-    sub r12d,4
-    cmp r12d,4
+    add eax,8
+    sub r12d,8
     jae .Lrows_scan
     and eax,esi
     cmp eax,r11d
     jne 2b
     jmp .Lrows_full
 .Lrows_candidate:
+    # Two mask bits per slot. Check the first candidate against the tag.
     bsf r13d,r13d
+    shr r13d,1
     add eax,r13d
     jmp 2b
 .Lrows_full:

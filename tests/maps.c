@@ -348,6 +348,43 @@ static int queries(void) {
     return 0;
 }
 
+// Compare the complete header and table with individual puts, including
+// the prefix before a full-table error. Vary the first collision and
+// the tagged position across both lanes, vector spans and wraps.
+static int writer(Word n, Word home, Word prefix, Word stride) {
+    Word size=16+8*n, rows=prefix+2*n+3, bytes=(rows-1)*stride+8;
+    Byte *t=mem+PAGE-size, *ref=target+2*PAGE-size, *p=source+2*PAGE-bytes;
+    for (Word i=0; i<size; ++i) t[i]=ref[i]=0;
+    t[-1]=97;
+    for (Word i=0; i<bytes; ++i) p[i]=0xdd;
+    long status=0;
+    for (Word i=0; i<rows; ++i) {
+        Word j=i<prefix ? 0 : i-prefix;
+        Word k=i<prefix ? home : home+((j+1)/2)*n;
+        if (i>=prefix && (j==3 || j==4)) k=0;
+        Word v=i%3 ? (0xffffffff-i) : 0;
+        little(p+stride*i,k|(v<<32));
+        if (!status) status=put32(ref,n,k,v);
+    }
+    if (protect(source+PAGE,PAGE,1)) return 79;
+    long got=put32s(t,n,p,bytes,0,rows,stride);
+    if (protect(source+PAGE,PAGE,3) || got!=status || t[-1]!=97) return 80;
+    for (Word i=0; i<size; ++i) if (t[i]!=ref[i]) return 81;
+    return 0;
+}
+
+static int writers(void) {
+    for (Word n=1; n<=128; n*=2) {
+        for (Word home=0; home<n; ++home) {
+            for (Word prefix=0; prefix<4; ++prefix) {
+                int err=writer(n,home,prefix,8+prefix*3);
+                if (err) return err;
+            }
+        }
+    }
+    return 0;
+}
+
 int check(void) {
     if (protect(mem+PAGE,PAGE,0)) return 1;
     for (Word slots=1; slots<=4096; slots*=2) {
@@ -357,6 +394,8 @@ int check(void) {
     int status=rows();
     if (status) return status;
     status=queries();
+    if (status) return status;
+    status=writers();
     if (status) return status;
     status=bulk();
     return status ? status : direct();

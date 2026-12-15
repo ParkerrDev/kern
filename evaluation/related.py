@@ -632,6 +632,14 @@ GUIDES = {
     "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
     "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
     "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
+    "mapWriter": ("Direct inserts and eight-slot searches with two map callers", "evaluation/micro/map_writer.md"),
+    "mapWriterCode": ("Build both map writers and measure both callers", "evaluation/micro/map_writer.py"),
+    "mapWriterPatch": ("Apply the measured writer change to the previous runtime", "evaluation/micro/history/map_writer/writer.patch"),
+    "mapWriterReplay": ("Verify map writer timings and counter readings", "evaluation/micro/writer_results.py"),
+    "mapWriterTests": ("Check writer comparisons and complete replies", "evaluation/micro/test_map_writer.py"),
+    "mapWriterTable": ("Scalar and batch writer comparisons", "evaluation/micro/history/map_writer/comparisons.csv"),
+    "mapWriterPrograms": ("Program hashes, observations and all estimates", "evaluation/micro/history/map_writer/programs.json"),
+    "mapWriterSamples": ("Raw timing samples for both writers", "evaluation/micro/history/map_writer/samples.xz"),
     "mapStride": ("Strided batch lookups and repeated query pairs", "evaluation/micro/map_stride.md"),
     "mapStrideCode": ("Compare prior, flat, scalar and strided readers", "evaluation/micro/map_stride.py"),
     "mapStrideCounts": ("Check instructions, resident memory and page faults", "evaluation/micro/stride_counts.py"),
@@ -1658,7 +1666,9 @@ def related(group, key, row):
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") == "hash_map_lookup":
-            return [*SUITES["BS-MICRO"], "mapStride", "mapStrideCode", "mapStrideCounts",
+            return [*SUITES["BS-MICRO"], "mapWriter", "mapWriterCode", "mapWriterReplay",
+                    "mapWriterTests", "mapWriterPatch", "mapWriterTable", "mapWriterPrograms", "mapWriterSamples",
+                    "mapStride", "mapStrideCode", "mapStrideCounts",
                     "mapStrideReplay", "mapStrideBounded", "mapStrideTests", "mapStrideTable", "mapStridePrograms", "mapStrideSamples",
                     "mapPairs", "mapPairsCode", "mapPairsReplay",
                     "mapPairsMeter", "mapPairsResources", "mapPairsTests", "mapPairsPrograms", "mapPairsTable", "mapPairsSamples",
