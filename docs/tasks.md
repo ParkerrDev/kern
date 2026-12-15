@@ -924,6 +924,32 @@ adapter](../native/task/fs.md#allocation-and-identity) checks all
 required fields before updating the destination. A sparse file may
 have a nonzero apparent size and zero allocated blocks.
 
+### Measure a directory
+
+Run `make ldu` to build [ldu](../utilities/ldu.pig). For one stable
+Linux tree, `build/ldu -s -j 2 path` prints allocated KiB, a tab
+and the supplied path. It adds 512-byte blocks for all entries including
+directories, then rounds up once. Use `--allocated-bytes` for bytes.
+Use `-a` for apparent KiB or `-b` for apparent bytes. Apparent totals
+include only regular files and symlink lengths. A sparse file can
+therefore contribute gigabytes to one total and zero to the other.
+
+The walk includes hidden files and skips symlink targets, including for
+a final operand with trailing slashes. Use `-x` to stay on the original
+device and `--` before a path starting with a hyphen. The worker limit
+is 1 to 16, with a default of 2. Every worker shares a set of device and
+inode pairs so hard links count once, even across sibling directories.
+
+Use a stable tree without directory aliases or mount cycles. The walk
+takes no snapshot. Allocated bytes can include shared extents, so they
+do not predict how much space a deletion would free. Root and pending
+directory paths have a 4,095-byte limit. Each worker has a 4 MiB stack
+for pending paths. Up to 262,144 multiply linked visits can be staged
+before the group starts. The [shared table](#count-an-identity-once-across-workers) has 262,144
+reservations including simultaneous attempts. A failed traversal
+or exhausted capacity exits nonzero without reporting a partial total.
+Run `make ldu-test` for both Linux targets.
+
 ## Optimized profile
 
 Use `--opt` once with `--io` to select the optional task backend. A build without the flag uses the default backend. The flag grants no additional permissions. Network and worker tasks still need their respective options.

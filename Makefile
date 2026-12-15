@@ -582,7 +582,19 @@ fields-test: build/lfields build/lfields.arm
 	python3 -B tests/fields.py build/lfields.arm --emulate --large
 
 .PHONY: utilities fs-test fs-catalog
-utilities: build/lgrep build/lfields build/ljson build/lls build/lfind build/lfetch
+utilities: build/lgrep build/lfields build/ljson build/lls build/lfind build/ldu build/lfetch
+
+.PHONY: ldu ldu-test
+ldu: build/ldu
+
+build/ldu: utilities/ldu.pig slop
+	./slop build $< --io --workers --opt --no-solver -o $@
+
+build/ldu.arm: utilities/ldu.pig slop-cross
+	./slop-cross build $< --io --workers --opt --no-solver --target aarch64 -o $@
+
+ldu-test: build/ldu build/ldu.arm
+	python3 -B tests/ldu.py
 
 build/lfind build/lfind.arm: TASK_FLAGS = --workers
 
@@ -592,7 +604,7 @@ build/lls build/lfind: build/%: utilities/%.kn kern
 build/lls.arm build/lfind.arm: build/%.arm: utilities/%.kn kern-cross
 	./kern-cross build $< --io $(TASK_FLAGS) --target aarch64 --no-solver -o $@
 
-fs-test: build/lls build/lfind build/lls.arm build/lfind.arm
+fs-test: ldu-test build/lls build/lfind build/lls.arm build/lfind.arm
 	python3 tests/task_fs.py
 	python3 tests/lls.py build/lls --full
 	python3 tests/lls.py build/lls.arm --full --emulate
