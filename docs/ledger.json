@@ -36050,7 +36050,7 @@
     "boundedSearch": {
       "label": "When two to four Slop searches defer CPU detection",
       "path": "evaluation/micro/bounded_search.md",
-      "sha256": "ba56b8ab37b80833018978c832bdb42f46b5d00c9d820b2327fefb66fc82a9be"
+      "sha256": "6eb6b903891ea2b0466963b840d275ee35086f012b6dd8b0bf9d40aeabcf942e"
     },
     "boundedPrograms": {
       "label": "Fixed record programs and measurement protocol",
@@ -36121,6 +36121,21 @@
       "label": "Repeated helper timings with equal widths adjacent",
       "path": "evaluation/micro/history/bounded_search/group.csv",
       "sha256": "1aa74f2fef70938e26a94b5b86849b4fc2321c601fe44fb0f9eecc3ab13fdaff"
+    },
+    "boundedEdges": {
+      "label": "Recheck early matches in the original programs",
+      "path": "evaluation/micro/bounded_edges.py",
+      "sha256": "571476c6897cd475bc8fd356d0e3b0c4cca0d26c20fe13be8c59dbe2e5ae60e1"
+    },
+    "boundedEdgeIntervals": {
+      "label": "Early match outcomes, helper traces and host observations",
+      "path": "evaluation/micro/history/bounded_search/edges/programs.json",
+      "sha256": "6932ff1ab9d6599925dc6f708b99e9701c4e25256e1bcb25ce6a1d61396b6756"
+    },
+    "boundedEdgeSamples": {
+      "label": "Paired process and prepared timings for early matches",
+      "path": "evaluation/micro/history/bounded_search/edges/samples.xz",
+      "sha256": "3f0c0ddf87311b582c3bbe5024d71ce35a91b67d797956574cea31a7bee1cfcb"
     },
     "thirdGroup": {
       "label": "Slop byte search after four qualifying fields",

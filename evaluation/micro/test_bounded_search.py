@@ -8,7 +8,7 @@ from struct import iter_unpack
 import unittest
 
 from evaluation.micro import bounded_search as study, bounded_helpers as helpers
-from evaluation.micro import bounded_order, digest, images, prefix_batches, scan_dispatch, two_fields
+from evaluation.micro import bounded_edges, bounded_order, digest, images, prefix_batches, scan_dispatch, two_fields
 from evaluation.micro.oracle import HEADER
 from evaluation.micro.test_private_cache import direction
 
@@ -140,3 +140,47 @@ class BoundedSearch(unittest.TestCase):
             self.assertEqual(entry["plans"],{k:digest(scan_dispatch.packet(v)) for k,v in plans.items()})
         self.table("shuffle.csv")
         self.table("group.csv")
+
+    def test_edge_programs(self):
+        record = read("edges/programs.json")
+        self.assertEqual(record["sha256"],pin("edges/samples.xz"))
+        self.assertEqual(set(record["reports"]),{str(n) for n in study.LIMITS})
+        primary = read("trace.json")
+        losses = set()
+        for table in ("helpers","shuffle","group"):
+            with (study.PUBLISHED/(table+".csv")).open() as f:
+                for r in csv.DictReader(f):
+                    if r["prior"]=="slower":
+                        losses.add((int(r["batch"][1:]),int(r["bytes"]),int(r["first"])))
+        covered = set()
+        for n,end in study.LIMITS.items():
+            row = record["reports"][str(n)]
+            trace = row["inputs"]["trace"]
+            self.assertEqual(row["inputs"],dict(bounded_edges.metadata(study.PUBLISHED,n),trace=trace))
+            self.assertEqual(trace["emulator"],primary["emulator"])
+            grid = bounded_edges.cases(n)
+            self.assertEqual(set(grid.values()),{(w,p) for w in (end,end+1,131072) for p in (128,2048)})
+            self.assertEqual(set(trace["cases"]),set(grid))
+            for (_,key),(req,answer) in bounded_edges.programs(n).items():
+                width,hit = grid[key]
+                covered.add((n,width,hit))
+                _,start,length,_,right,needle = HEADER.unpack_from(req.packet)
+                buf = req.packet[HEADER.size+start:HEADER.size+start+length]
+                self.assertEqual((start,buf[0],len(buf),right,needle),(37,n,1+n*width,0,255))
+                self.assertEqual(answer,b"\0"+hit.to_bytes(8,"little")*n)
+                for i in range(n):
+                    pos = 1+i*width
+                    self.assertEqual(buf[pos:pos+width].find(bytes([needle])),hit)
+                pair = trace["cases"][key]
+                self.assertEqual(pair["Kern"]["visits"]==pair["Prior"]["visits"],width>end)
+                for name,body in pair.items():
+                    detect = hit==2048 and (name=="Prior" or width>end)
+                    self.assertEqual((body["calls"],body["cpuid"]),(n,3 if detect else 0))
+            expected = {f"{m}/{k}/{p}" for m,k in bounded_edges.programs(n) for p in two_fields.NAMES[1:]}
+            self.assertEqual(set(row["measurements"]),expected)
+            self.assertEqual(row["verdicts"],{k:two_fields.verdict(v) for k,v in row["measurements"].items()})
+            for seed,obs in zip(study.seeds(n),row["observations"],strict=True):
+                self.assertEqual(obs["seed"],seed)
+                for k in ("cpu","profile","ac","risks","changes","samples"):
+                    self.assertEqual(row["host"][str(seed)][k],obs[k])
+        self.assertLessEqual(losses,covered)

@@ -83,9 +83,34 @@ Of the 60 longer searches in the newly covered range, 57 improved in all three r
 | 4 | 32,769 | 2,048 | Open | 1.8% | Open |
 | 4 | 131,072 | 128 | Open | Open | 11.2% |
 
-The widths in all seven cases meet both versions' detection thresholds. The length branch has the same outcome in the two versions for each of these inputs. Grouping did not eliminate the two persistent losses. These runs do not isolate a cause. The program tests above used misses at these widths, leaving the full-process cost of early matches open.
+The widths in all seven cases meet both versions' detection thresholds. The length branch has the same outcome in the two versions for each of these inputs. Grouping did not eliminate the two persistent losses. These runs do not isolate a cause. The program tests above used misses at these widths.
 
 The [observations](history/bounded_search/order.json) for the [repeat samples](history/bounded_search/order.xz) show lower background activity than the initial runs. Median system CPU activity ranged from 1.6% to 7.7%. Throttle counters increased in 14 of 18 captures and 13 flagged I/O pressure.
+
+## Do early matches slow the programs?
+
+The [follow-up](bounded_edges.py) reused the 30 original binaries. It covered every field count, width and first hit that lost in any helper run. For each count, it tested the largest width below the cutoff, the cutoff itself and 131,072 bytes, each with a match at 128 and 2,048. These 18 conditions were chosen after the helper runs. They form a separate diagnostic set.
+
+All seven helper losses **remained open** against prior Slop in both program modes. The repeated two-field loss at 65,537 bytes had prepared time ratios of 0.982 [0.928, 1.033] and 1.002 [0.950, 1.075]. The repeated four-field loss at 32,769 bytes had ratios of 1.003 [0.951, 1.081] and 1.005 [0.929, 1.071]. These intervals still allow small slowdowns. The helper operated on the same warm field repeatedly. Programs read distinct fields and used a fixed packet offset of 37.
+
+Only three prepared comparisons resolved against prior Slop. In each case the first match was at 2,048 and the field width was one byte below the cutoff. Both schedules showed 12.4% to 15.7% less time.
+
+| Fields | Width | Schedule one | Schedule two |
+| ---: | ---: | ---: | ---: |
+| 2 | 65,536 | 0.843 [0.784, 0.891] | 0.851 [0.787, 0.906] |
+| 3 | 43,690 | 0.857 [0.823, 0.894] | 0.876 [0.826, 0.958] |
+| 4 | 32,768 | 0.852 [0.811, 0.892] | 0.846 [0.804, 0.895] |
+
+The [results](history/bounded_search/edges/programs.json) include QEMU execution counts for each process helper and a digest of counts by instruction offset. All 12 cases at or above the cutoff had matching digests across versions. In the three gains, Slop executed more helper instructions but skipped three CPUID instructions. For four fields that was 2,496 instructions compared with 1,519 previously. Instruction counts alone cannot predict the cost of CPU detection.
+
+| Peer | Process | Prepared |
+| --- | ---: | ---: |
+| Prior Slop | 0 / 18 / 0 | 3 / 15 / 0 |
+| GCC | 18 / 0 / 0 | 18 / 0 / 0 |
+| Clang | 18 / 0 / 0 | 12 / 6 / 0 |
+| Rust | 18 / 0 / 0 | 9 / 9 / 0 |
+
+The [samples](history/bounded_search/edges/samples.xz) cover 88,200 launches, including warmups. The same timing and order checks apply with 48 comparisons per count and schedule. All six captures flagged CPU pressure and rising throttle counters. One also flagged I/O pressure. Median system CPU activity ranged from 8.0% to 13.7% on the same host and power profile.
 
 ## Host and replay
 
@@ -97,6 +122,7 @@ Replay the [program samples](history/bounded_search/samples.xz) and [helper samp
 python3 -m evaluation.micro.bounded_search
 python3 -m evaluation.micro.bounded_helpers
 python3 -m evaluation.micro.bounded_order
+python3 -m evaluation.micro.bounded_edges
 python3 -m unittest evaluation.micro.test_bounded_search
 ```
 
@@ -112,4 +138,6 @@ python3 -m evaluation.micro.bounded_trace --prior "$prior" --work "$work" --arch
 python3 -m evaluation.micro.bounded_helpers --export --prior "$prior" --work "$work" --archive "$out"
 python3 -m evaluation.micro.bounded_order --collect "$cpu" --work "$work" --archive "$out"
 python3 -m evaluation.micro.bounded_order --export --work "$work" --archive "$out"
+python3 -m evaluation.micro.bounded_edges --collect "$cpu" --work "$work" --archive "$out"
+python3 -m evaluation.micro.bounded_edges --export --work "$work" --archive "$out"
 ```
