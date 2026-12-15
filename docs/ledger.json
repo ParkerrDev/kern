@@ -30517,6 +30517,12 @@
           "bloodArchitecture",
           "bloodJoint",
           "bloodJointTable",
+          "bloodSpace",
+          "bloodSpaceRunner",
+          "bloodSpaceTable",
+          "bloodSpaceTool",
+          "bloodSpaceProof",
+          "bloodSpaceTests",
           "bloodAwk",
           "bloodAwkRunner",
           "bloodAwkTable",
@@ -34639,7 +34645,37 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "0db2cfbb244aa42a8d441d31e4e6fd44010cf0ab3403d97efc98bc69498769e9"
+      "sha256": "94f7d0fb163ec4cfe494fb10479374dda0bae609f390cc3f643f78cf97ade0e1"
+    },
+    "bloodSpace": {
+      "label": "Two disk trees and 768 launches",
+      "path": "bench/cli-space.json",
+      "sha256": "9f52afaef19b468015c09c3d0b77b56fb636dc3abe054eebc436702ba8408049"
+    },
+    "bloodSpaceTable": {
+      "label": "36 paired comparisons against bdu",
+      "path": "docs/blood-space.csv",
+      "sha256": "fcbc7fc1ac29798ce085cbd572d7d24dde9391ec8e7a471a826d8c99a279eb25"
+    },
+    "bloodSpaceRunner": {
+      "label": "Disk fixtures and independent reference",
+      "path": "evaluation/cli/space.py",
+      "sha256": "eacca51e7fff3141cde4136a688cb3ba736a2fd7bc125ab8845a199e49e4d4ab"
+    },
+    "bloodSpaceTool": {
+      "label": "Disk summaries with shared file identities",
+      "path": "utilities/ldu.pig",
+      "sha256": "2667c8349892413738eddfa10dd13064506270bbc3d1097586592792be0b80af"
+    },
+    "bloodSpaceTests": {
+      "label": "Disk usage and mount controls",
+      "path": "tests/ldu.py",
+      "sha256": "129259841ce97bbfdba56b4c8bd43e87638ae9a6764145f83bef87c01aafd127"
+    },
+    "bloodSpaceProof": {
+      "label": "Shared identity table and unique winners",
+      "path": "proofs/ClaimPair.lean",
+      "sha256": "c66e9de459025e89779e38f006e6f49ed7fe40c5d4ca35a0d5161383db950842"
     },
     "bloodAwk": {
       "label": "Eighteen bawk workload categories and 1,152 launches",
@@ -34729,7 +34765,7 @@
     "bloodQueryPairs": {
       "label": "Paired runner for JSON and field queries",
       "path": "evaluation/cli/paired.py",
-      "sha256": "2602832dc59bbc8a88c411769ed5f4f12e59860848a1c25b24ec5c76e07452c5"
+      "sha256": "53c84b81df36015c788da1de9c8f15045de49c589f4a9aeb9a95c45ed3222884"
     },
     "bloodFields": {
       "label": "Ten field operations against bawk, 640 launches",

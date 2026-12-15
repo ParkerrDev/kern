@@ -37,6 +37,23 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## Disk summaries against bdu
+
+Use a separate copy of the pinned Rust tree in `build/cli/tree` as in the [disk follow-up](#disk-usage-follow-up). Install the pinned Linux x86-64 bdu binary from the [reproduction steps](#reproduction), GNU du (9.12 here), bubblewrap, binutils and a C compiler. Use two available logical CPUs and a new output directory.
+
+```sh
+mkdir -p build/space/frozen
+git archive 2fae236d14819897abf9efc9dfc8d951dc3e58df Makefile src native utilities/ldu.pig | tar xf - -C build/space/frozen
+make -s -j1 -C build/space/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/space/run.host.json -- \
+  python3 -B -m evaluation.cli.space --frozen build/space/frozen build/space/run.json
+python3 -B -m evaluation.observe report build/space/run.host.json
+```
+
+The [runner](space.py) creates 4,418 entries including the root in its second tree. Sparse files use truncation. The 64 files with data each have 33 extra names. The output must agree with both Python lstat totals by device and inode and GNU du. The [archive](../../bench/cli-space.json) pins the commands, tool images, output hashes and each tree's per-entry block counts. Replays reject different allocations, including different filesystem layouts. This run used Btrfs. On another filesystem, use the 32 archived blocks to reproduce the statistics with `make site-check`. The [CSV](../../docs/blood-space.csv) reports apparent input bytes and the number of directory entries including the root, even when the command returns allocated KiB.
+
+Each block shuffles commands and the two implementations. Both use the same flags, read-only view and CPU affinity. The single-worker cases run on one logical CPU, the others on two. Timing starts inside the sandbox before fork and ends after wait4. It includes writing the one-line result. Peak RSS is the largest process high-water mark. The run retains two warmups and 30 measured blocks. Simultaneous intervals use 10,000 paired bootstrap draws and a Bonferroni correction for all 36 comparisons. Host observation metadata is kept with the results. The local process trace stays private.
+
 ## Eighteen bawk categories
 
 The [runner](awk.py) covers the 18 labels on [Blood’s bawk page](https://blood-lang.org/bawk) with public programs and independently generated inputs. The [archive](../../bench/cli-awk.json) stores every argument, expected line count, input and output hash, tool hash, shuffled order and sample. Use the [field study prerequisites](#field-operations-against-bawk) and GNU awk (5.4.1 here). Choose a fresh directory and two available logical CPUs.

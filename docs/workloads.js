@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -267,19 +267,33 @@ const workloadGroups = (() => {
     const all = original || (name === "Blood" && bloodRows.value === "all");
     const followups = name === "Blood" && bloodRows.value === "followups";
     const search = name === "Blood" && bloodRows.value === "search";
+    const space = name === "Blood" && bloodRows.value === "space";
     const awk = name === "Blood" && bloodRows.value === "awk";
     const objects = name === "Blood" && bloodRows.value === "objects";
     const queries = name === "Blood" && bloodRows.value === "queries";
     const fields = name === "Blood" && bloodRows.value === "fields";
     const focus = name === "Blood" && bloodRows.value === "focus";
-    const joint = name === "Blood" && !search && !followups && !original && !focus && !fields && !queries && !objects && !awk;
-    const study = awk ? slopData.bloodAwk : objects ? slopData.bloodObjects :
+    const joint = name === "Blood" && !search && !followups && !original && !focus && !fields && !queries && !objects && !awk && !space;
+    const study = space ? slopData.bloodSpace : awk ? slopData.bloodAwk : objects ? slopData.bloodObjects :
       queries ? slopData.bloodQueries : fields ? slopData.bloodFields : focus ? slopData.bloodTail : joint ? slopData.bloodJoint : null;
-    const bloodFile = awk ? "blood-awk.csv" : objects ? "blood-objects.csv" :
+    const bloodFile = space ? "blood-space.csv" : awk ? "blood-awk.csv" : objects ? "blood-objects.csv" :
       queries ? "blood-queries.csv" : fields ? "blood-fields.csv" : search ? "blood-search.csv" : followups ? "blood-followups.csv" :
       original ? "blood.csv" : focus ? "blood-tail.csv" : "blood-joint.csv";
     $("blood-csv").href = bloodFile;
-    const rows = awk ? [
+    const rows = space ? [
+      ["source-disk-1", "Source, allocated KiB, 1 CPU"],
+      ["source-disk-2", "Source, allocated KiB, 2 CPUs"],
+      ["source-bytes-1", "Source, apparent bytes, 1 CPU"],
+      ["source-bytes-2", "Source, apparent bytes, 2 CPUs"],
+      ["source-local-1", "Source, allocated KiB with -x, 1 CPU"],
+      ["source-local-2", "Source, allocated KiB with -x, 2 CPUs"],
+      ["mixed-disk-1", "Mixed, allocated KiB, 1 CPU"],
+      ["mixed-disk-2", "Mixed, allocated KiB, 2 CPUs"],
+      ["mixed-bytes-1", "Mixed, apparent bytes, 1 CPU"],
+      ["mixed-bytes-2", "Mixed, apparent bytes, 2 CPUs"],
+      ["mixed-local-1", "Mixed, allocated KiB with -x, 1 CPU"],
+      ["mixed-local-2", "Mixed, allocated KiB with -x, 2 CPUs"]
+    ] : awk ? [
       ["sum", "Sum a column"],
       ["first", "Print the first field"],
       ["count", "Count by key"],
@@ -401,6 +415,10 @@ const workloadGroups = (() => {
         if (rows.some(([key]) => uncertain.includes(key))) notes.push("† The paired result is inconclusive.");
         if (focus) notes.push("These three searches had uncertain elapsed times in the 24-command study. " +
           "This separate replay used 60 rounds and a newer compiler. The CSV includes the previous walker built with that compiler.");
+        else if (space) notes.push("ldu and bdu matched GNU du on two local trees over 30 rounds. " +
+          "The source tree has 3,725 files. The mixed tree includes 2,112 extra hard links and a 32 GiB sparse file. " +
+          "Both trees stay on one device. The -x flag checks that boundary. " +
+          "The shared laptop recorded CPU pressure. Peak RSS covers the largest process only.");
         else if (awk) notes.push("These are local versions of Blood’s 18 workload categories. " +
           "Sixteen use lfields on generated data around 57 MiB. Two use standalone SlopLang programs. " +
           "Every output matched GNU awk. One logical CPU, 30 rounds on a shared laptop under load. " +

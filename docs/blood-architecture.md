@@ -4,6 +4,35 @@
 
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
 
+## Disk summaries against bdu
+
+[Compare the 12 commands](https://slop-lang.org/?compare=Blood&rows=space#compare) · [Medians and intervals](blood-space.csv) · [All 768 launches](../bench/cli-space.json) · [Reproduce](../evaluation/cli/README.md#disk-summaries-against-bdu)
+
+SlopLang finished first in **353 of 360** measured pairs against [Blood bdu 0.1.1](https://blood-lang.org/bdu). On the mixed tree, the two-CPU apparent size check took **2.19 ms** for SlopLang and **3.74 ms** for Blood. All 36 simultaneous 95% intervals favored SlopLang on these two local trees. The test covers a single directory total. Blood also supports per-directory reporting and other output formats.
+
+Every launch matched both an independent Python walk and GNU du. The source tree has 3,725 regular files and 969 directories. It uses 80,440 KiB on disk and contains 73,000,241 apparent bytes. The mixed tree has 2,112 extra hard links, 128 symlinks and a 32 GiB sparse file. It uses 1,024 KiB on disk here and contains 34,374,128,657 apparent bytes. Both trees fit on one device. The `-x` rows measure the cost of checking that boundary. A separate test mounts another filesystem under the root and checks that `-x` skips it.
+
+Cells give median **SlopLang / Blood** values. The last column counts how often SlopLang finished first.
+
+| Workload | Elapsed ms | CPU ms | Peak RSS KiB | First of 30 |
+| --- | ---: | ---: | ---: | ---: |
+| Source, allocated KiB, 1 CPU | 8.04 / 9.29 | 7.89 / 9.15 | 760 / 3,586 | 29 |
+| Source, allocated KiB, 2 CPUs | 4.65 / 5.81 | 8.73 / 10.34 | 548 / 3,456 | 30 |
+| Source, apparent bytes, 1 CPU | 7.84 / 9.42 | 7.64 / 9.25 | 756 / 3,558 | 30 |
+| Source, apparent bytes, 2 CPUs | 4.55 / 5.93 | 8.26 / 10.52 | 758 / 3,446 | 29 |
+| Source, allocated KiB with -x, 1 CPU | 7.94 / 9.22 | 7.81 / 9.06 | 552 / 3,564 | 30 |
+| Source, allocated KiB with -x, 2 CPUs | 4.57 / 5.88 | 8.60 / 10.52 | 552 / 3,438 | 30 |
+| Mixed, allocated KiB, 1 CPU | 3.91 / 4.62 | 3.80 / 4.51 | 760 / 3,802 | 29 |
+| Mixed, allocated KiB, 2 CPUs | 2.37 / 3.34 | 3.99 / 5.01 | 548 / 3,808 | 27 |
+| Mixed, apparent bytes, 1 CPU | 3.76 / 5.12 | 3.64 / 4.99 | 556 / 3,820 | 30 |
+| Mixed, apparent bytes, 2 CPUs | 2.19 / 3.74 | 3.59 / 5.84 | 758 / 3,752 | 30 |
+| Mixed, allocated KiB with -x, 1 CPU | 3.55 / 4.57 | 3.45 / 4.44 | 548 / 3,808 | 30 |
+| Mixed, allocated KiB with -x, 2 CPUs | 2.27 / 3.39 | 3.86 / 4.91 | 542 / 3,714 | 29 |
+
+**How it works.** [ldu](tasks.md#measure-a-directory) requests block counts and file identities relative to the open directory. It totals ordinary files immediately. Only entries with multiple links need a shared lookup. Workers compare the complete device and inode pair before adding a contribution. This avoids a table entry for each ordinary file. It works for one total because the directory that wins a shared file makes no difference to the sum. Per-directory totals would require a rule for assigning that file. [Eight Lean theorems](../proofs/ClaimPair.lean) cover arithmetic, memory layout and unique winners in an ordered model. Correct atomic publication remains an assumption.
+
+**Scope.** One shared x86-64 Linux laptop ran two warmups and 30 shuffled rounds with matching CPU affinity and worker limits. The host recorded CPU pressure and throttling. Peak RSS reports the largest process high-water mark. The total memory of all live workers remains unmeasured. Input caches were warm. These trees are much smaller than Blood’s published Linux workload. The 14,272-byte ldu executable supports a narrower command set than the 1,596,640-byte bdu executable. These timings exclude compilation and do not establish language-wide performance.
+
 ## Eighteen bawk categories
 
 [Interactive comparison](https://slop-lang.org/?compare=Blood&rows=awk#compare) · [Medians and intervals](blood-awk.csv) · [All 1,152 launches](../bench/cli-awk.json) · [Reproduce](../evaluation/cli/README.md#eighteen-bawk-categories)
@@ -238,7 +267,7 @@ In that study the executable grew from 40,087 to 43,116 bytes and the host recor
 
 [Compare the follow-ups](https://slop-lang.org/?compare=Blood&rows=followups#compare) · [Download medians](blood-followups.csv) · [Raw samples and intervals](../bench/cli-disk.json) · [Replay](../evaluation/cli/README.md#disk-usage-follow-up)
 
-The new [SlopLang walker](https://github.com/ParkerrDev/slop-lang/blob/28a399b04e3cabcb7b8c2f4d91c353fdc1c608fb/evaluation/cli/usage.kn) took **4.47 ms** to total 73,000,241 bytes across 3,725 regular files and 969 directories. Blood's fastest median was **5.89 ms** with two threads and a one-line summary. SlopLang finished sooner in 58 of 60 measured rounds. Its median elapsed time fell 44% compared with the earlier serial walker. Its median CPU time rose 7% and the executable grew by 2,690 bytes.
+The earlier [SlopLang walker](https://github.com/ParkerrDev/slop-lang/blob/28a399b04e3cabcb7b8c2f4d91c353fdc1c608fb/evaluation/cli/usage.kn) took **4.47 ms** to total 73,000,241 bytes across 3,725 regular files and 969 directories. Blood's fastest median was **5.89 ms** with two threads and a one-line summary. SlopLang finished sooner in 58 of 60 measured rounds. Its median elapsed time fell 44% compared with the earlier serial walker. Its median CPU time rose 7% and the executable grew by 2,690 bytes.
 
 | Program | Elapsed (ms) | CPU (ms) | Peak RSS (KiB) | Executable (bytes) |
 | --- | ---: | ---: | ---: | ---: |
@@ -299,7 +328,7 @@ The [pinned repository](https://github.com/anomalyco/blood/tree/5a34411bb54248d8
 | --- | --- | --- |
 | [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Regular expressions, recursive ignore rules, native decompression, cold files and real traces. SlopLang uses a separate zstd process. |
 | [bfd 0.1.2](https://blood-lang.org/bfd) | Workers can take directory work from other workers. Complete path output and literal patterns have dedicated paths. | The full option matrix, skewed real trees, expensive output destinations and cold storage. |
-| [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Allocated blocks, sparse files, hard-link deduplication, mount boundaries, freshness and cross-platform totals. |
+| [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Per-directory attribution of shared files, the published large trees, cold storage, changing inputs and cross-platform totals. |
 | [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Local tests cover the five published commands plus sorting, replacements and reductions. Compare grouping, updates, larger arrays, number formatting and error behavior next. |
 | [bawk 0.1.1](https://blood-lang.org/bawk) | A plan selected from compiled operations can use a vector literal filter, a lazy DFA or a general matcher. | Local replays include column selection, grouping, fixed masks and literal substitution. Match the original corpora, general expressions, quoted CSV, Unicode, sparse matches and longer records. |
 

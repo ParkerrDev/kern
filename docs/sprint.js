@@ -24,6 +24,7 @@
           wall[0] > 1 ? "The adjusted interval favors Blood." : "The adjusted interval leaves the lead uncertain.";
         const result = key === "apparent" ? "Both tools counted " + detail[key].bytes.toLocaleString("en-US") +
           " bytes. Blood also ranked entries." :
+          tool === "ldu" ? "Both tools matched GNU du on " + records.toLocaleString("en-US") + " entries." :
           count === 1 && tool === "ljson" ? "Both tools returned the same " + what + " for " +
             records.toLocaleString("en-US") + " records." :
           what === "sum" ? "Both tools returned the same sum for " + records.toLocaleString("en-US") + " rows." :
@@ -107,6 +108,10 @@
     const tool = key === "loop" ? "progression" : key === "mandel" ? "mandelbrot" : "lfields";
     changes["awk-" + key] = trial(rows, awk.detail[key], tool, "bawk", awkTitles[key]);
   }
+  const space = slopData.bloodSpace;
+  for (const [key, rows] of Object.entries(space.scores)) {
+    changes["space-" + key] = trial(rows, space.detail[key], "ldu", "bdu", "disk total");
+  }
   const comparisons = Object.values(scores);
   const wins = comparisons.filter(row => row.SlopLang.wall < row.Blood.wall).length;
   const clear = Object.values(detail).filter(row => row.wall[1] < 1).length;
@@ -155,7 +160,10 @@
     const query = task.value.startsWith("queries-");
     const object = task.value.startsWith("objects-");
     const category = task.value.startsWith("awk-");
-    get("sprint-tally").textContent = category ?
+    const disk = task.value.startsWith("space-");
+    get("sprint-tally").textContent = disk ?
+      "Two local trees, one or two CPUs. The mixed tree contains hard links, symlinks and a 32 GiB sparse file." :
+      category ?
       "Local versions of 18 bawk workloads. The field tool and two numerical programs matched GNU awk. Blood’s original inputs remain unavailable." :
       object ?
       "Five published bjq commands and two extra cases. Both SlopLang builds use the same program. The new writer collects repeated fields once." :
@@ -172,7 +180,8 @@
     get("sprint-summary").textContent = old ?
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
-    get("sprint-note").textContent = (field || query || object || category ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
+    get("sprint-note").textContent = (disk ? (task.value.endsWith("-2") ? "Two CPUs. " : "One CPU. ") :
+      field || query || object || category ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

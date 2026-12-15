@@ -1,4 +1,5 @@
 """Paired command-line studies with frozen tools, inputs and complete output hashes."""
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from typing import Callable
 import argparse
@@ -45,7 +46,8 @@ def sandbox(tools, cpu):
 
 
 def sample(box, root, pair, key, name, expected):
-    with (root / pair["stdin"]).open("rb") as stream:
+    source = (root / pair["stdin"]).open("rb") if "stdin" in pair else nullcontext(subprocess.DEVNULL)
+    with source as stream:
         trial = subprocess.run([*box, *pair[name]], stdin=stream, capture_output=True, timeout=60)
     if trial.returncode:
         raise ValueError((key, name, trial.returncode, trial.stderr[:200]))
@@ -71,13 +73,16 @@ class Study:
     inputs: Callable
     names: tuple = NAMES
 
+    flags = FLAGS
+    suffix = ".kn"
+
     def validate(self, data):
         for key, expected in self.pins.items():
             if fingerprint(data[key]) != expected:
                 raise ValueError(f"changed {self.slop} study {key}")
         reference = json.loads(compare.REFERENCE.read_bytes())
         if (data["revision"] != self.revision or data["acceptance"] != "NOT_RUN" or data["commands"] != self.commands()
-                or data["rounds"] != listing.ROUNDS or data["warmup"] != paths.WARMUP or data["flags"] != FLAGS
+                or data["rounds"] != listing.ROUNDS or data["warmup"] != paths.WARMUP or data["flags"] != self.flags
                 or data["seed"] != measure.SEED or tuple(data["columns"]) != listing.UNITS
                 or not re.fullmatch("[a-f0-9]{64}", data["compiler"])
                 or len(data["cpus"]) != 2 or len(set(data["cpus"])) != 2
@@ -117,12 +122,12 @@ class Study:
 
     def build(self, work, frozen):
         compiler = frozen / "slop"
-        source = frozen / "utilities" / (self.slop + ".kn")
+        source = frozen / "utilities" / (self.slop + self.suffix)
         tools = {"measure": work / "measure", self.blood: measure.TOOLS[self.blood],
              self.slop: work / self.slop}
         pins = {p: digest(p) for p in (compiler, source, listing.TIMER)}
         subprocess.run(["cc", "-O2", listing.TIMER, "-o", tools["measure"]], check=True)
-        subprocess.run([compiler, "build", source, *FLAGS, "-o", tools[self.slop]], check=True)
+        subprocess.run([compiler, "build", source, *self.flags, "-o", tools[self.slop]], check=True)
         pins.update({p: digest(p) for p in tools.values()})
         # Debug symbols include the absolute checkout path. Record the complete
         # executable but pin its loaded image across different build directories.
@@ -133,30 +138,36 @@ class Study:
                     binaries={k: [pins[p], p.stat().st_size] for k, p in tools.items()})
         return tools, pins, info
 
+    @contextmanager
+    def prepare(self, work, tools, cpus):
+        files, fixture = self.inputs(work)
+        box = sandbox(tools, cpus[0])
+        yield files, fixture, dict.fromkeys(self.jobs, box)
+        if any(digest(work / k) != v["sha256"] for k, v in files.items()):
+            raise ValueError("input changed during measurement")
+
     def collect(self, work, frozen, progress):
         cpus = sorted(os.sched_getaffinity(0))
         if len(cpus) != 2:
             raise ValueError("pin the replay to two logical CPUs")
         tools, pins, info = self.build(work, frozen)
-        files, fixture = self.inputs(work)
-        data = dict(revision=self.revision, acceptance="NOT_RUN", rounds=listing.ROUNDS, warmup=paths.WARMUP,
-                    seed=measure.SEED, cpus=cpus, columns=listing.UNITS, flags=FLAGS, nice=os.nice(0),
-                    commands=self.commands(), fixture=fixture, inputs=files, samples=[], **info)
-        self.validate(data)
-        pins.update({work / k: v["sha256"] for k, v in files.items()})
-        box = sandbox(tools, cpus[0])
-        os.sched_setaffinity(0, {cpus[1]})
-        try:
-            for number, order in enumerate(listing.orders(tuple(self.jobs), self.names)):
-                block = {}
-                for key, names in order.items():
-                    block[key] = {name: sample(box, work, data["commands"][key], key, name, fixture[key])
-                                  for name in names}
-                data["samples"].append(block)
-                print(json.dumps(block, separators=(",", ":")), file=progress, flush=True)
-                print("Checked block", number + 1, flush=True)
-        finally:
-            os.sched_setaffinity(0, cpus)
+        with self.prepare(work, tools, cpus) as (files, fixture, boxes):
+            data = dict(revision=self.revision, acceptance="NOT_RUN", rounds=listing.ROUNDS, warmup=paths.WARMUP,
+                        seed=measure.SEED, cpus=cpus, columns=listing.UNITS, flags=self.flags, nice=os.nice(0),
+                        commands=self.commands(), fixture=fixture, inputs=files, samples=[], **info)
+            self.validate(data)
+            os.sched_setaffinity(0, {cpus[1]})
+            try:
+                for number, order in enumerate(listing.orders(tuple(self.jobs), self.names)):
+                    block = {}
+                    for key, names in order.items():
+                        block[key] = {name: sample(boxes[key], work, data["commands"][key], key, name, fixture[key])
+                                      for name in names}
+                    data["samples"].append(block)
+                    print(json.dumps(block, separators=(",", ":")), file=progress, flush=True)
+                    print("Checked block", number + 1, flush=True)
+            finally:
+                os.sched_setaffinity(0, cpus)
         if any(digest(p) != h for p, h in pins.items()):
             raise ValueError("input or tool changed during measurement")
         data["medians"] = self.checked(data)
