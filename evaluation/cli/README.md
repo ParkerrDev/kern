@@ -37,6 +37,26 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## Five utilities on one revision
+
+[Each launch](../../bench/cli-utilities.json) and the [72 estimates](../../docs/blood-utilities.csv) cover the same 24 tasks as the [earlier study](#one-build-across-all-24-commands). Reuse its prerequisites, including the pinned tree, released Blood tools, Linux sandbox, two logical CPUs and system tools. Keep temporary files on disk under the checkout.
+
+```sh
+mkdir -p build/utilities/{frozen,tmp}
+git archive f68054e Makefile src native utilities | tar -xf - -C build/utilities/frozen
+export TMPDIR="$PWD/build/utilities/tmp"
+make -j1 -C build/utilities/frozen slop
+nice -n 18 ionice -c 3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/utilities/run.host.json -- \
+  python3 -B -m evaluation.cli.utilities --frozen build/utilities/frozen build/utilities/run.json
+python3 -B -m evaluation.observe report build/utilities/run.host.json
+```
+
+The [command definitions](utilities.py) pin the five source files, generated executables and command arguments. The [shared runner](joint.py) checks the originals for generated inputs, directory inventory, reference results, system tools, timer and peer binaries. The compiler digest varies with the build path. The timed executable digests must match. Replace the processor numbers with two available logical CPUs on the test host.
+
+lfields takes a comma as input delimiter and a space as output delimiter. ljson takes paths, predicates and output modes on the command line. lgrep decodes each of the same 40 Zstandard files directly. lfind supplies the path-only listing as well as the directory queries. Both disk tools receive `-s -j 2 -b tree`. Their full output must be the exact byte total, a tab, the path and a newline. This replaces the older comparison with a ranked JSON report. All other Blood commands are unchanged.
+
+Two warmups and 60 measured blocks give 2,976 launches. Each block shuffles all 24 tasks and the two peers within each task. The checks run after timing and before the next launch. Directory results and grouped counts use multisets. The search, text and JSON checks use the [same output rules](#one-build-across-all-24-commands). Peak RSS refers to the largest process. Per-command medians and adjusted intervals are recomputed from the archived observations by `make -j1 site-check`. The CSV excludes warmups and gives paired SlopLang / Blood ratios. A simultaneous interval containing one is inconclusive. This local comparison has no acceptance score.
+
 ## Native decoder replay
 
 Start with the [Zstandard prerequisites](#zstandard-search). Choose two available logical CPUs. Both lgrep programs use the same compiler, ordered input files and direct decoding. The previous program is the first in-process version. Bash and the external zstd decoder are outside both timed lgrep commands.

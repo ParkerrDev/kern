@@ -76,6 +76,32 @@ for (const metric of ["wall", "cpu", "rss", "sumrss", "pss"]) {
   if (group) assert.match(get("pair-note").textContent, /Brief peaks/);
   assert.equal(get("pair-pss").disabled, false);
 }
+const utilities = JSON.parse(fs.readFileSync("bench/cli-utilities.json")).medians;
+const allKeys = ["literal", "matching", "lines", "alternatives", "files", "compressed", "default",
+  "unrestricted", "paths", "jpg", "links", "suffix", "empty", "apparent", "name", "sorted", "project",
+  "compact", "entries", "sum", "first", "count", "regex", "status404"];
+for (const group of ["utilities", "summary"]) {
+  get("blood-rows").value = group;
+  get("blood-rows").handlers.change();
+  const keys = group === "summary" ? ["literal", "empty", "apparent", "project", "sum"] : allKeys;
+  assert.equal(get("blood-csv").href, "blood-utilities.csv");
+  assert.equal(location.searchParams.get("rows"), group === "summary" ? null : group);
+  for (const metric of ["wall", "cpu", "rss"]) {
+    control.value = metric;
+    control.handlers.change();
+    assert.equal(rows.length, keys.length);
+    assert.match(get("pair-note").textContent, /60 rounds/);
+    assert.doesNotMatch(get("pair-note").textContent, /external zstd|fixed text/);
+    const digits = metric === "rss" ? 0 : 2;
+    for (const [i, key] of keys.entries()) {
+      for (const [n, side] of ["SlopLang", "Blood"].entries()) {
+        const x = utilities[key][side][metric];
+        const value = x.toLocaleString("en-US", {maximumFractionDigits: digits, minimumFractionDigits: digits});
+        assert.equal(rows[i].children[1+n].textContent, value + (digits === 2 ? " ms" : " KiB"), key);
+      }
+    }
+  }
+}
 get("blood-rows").value = "all";
 get("blood-rows").handlers.change();
 assert.equal(rows.length, 24);

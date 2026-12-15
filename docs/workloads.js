@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["utilities", "all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -280,7 +280,9 @@ const workloadGroups = (() => {
     const featured = [["literal", "Literal search"], ["empty", "Find empty files"],
       ["apparent", "Disk usage"], ["project", "Filter JSON"], ["sum", "Sum a column"]];
     const original = name === "Blood" && bloodRows.value === "original";
-    const all = original || (name === "Blood" && bloodRows.value === "all");
+    const utilities = name === "Blood" && ["summary", "utilities"].includes(bloodRows.value);
+    const joint = name === "Blood" && bloodRows.value === "all";
+    const all = original || joint || (utilities && bloodRows.value === "utilities");
     const followups = name === "Blood" && bloodRows.value === "followups";
     const search = name === "Blood" && bloodRows.value === "search";
     const space = name === "Blood" && bloodRows.value === "space";
@@ -289,15 +291,16 @@ const workloadGroups = (() => {
     const queries = name === "Blood" && bloodRows.value === "queries";
     const fields = name === "Blood" && bloodRows.value === "fields";
     const focus = name === "Blood" && bloodRows.value === "focus";
-    const joint = name === "Blood" && !search && !followups && !original && !focus && !fields && !queries && !objects && !awk && !space && !scale && !regex && !byteRuns && !backrefs && !lookaround && !recursive && !choices && !zstandard;
-    const study = codec ? slopData.bloodCodec :
+    const study = utilities ? slopData.bloodUtilities :
+      codec ? slopData.bloodCodec :
       zstandard ? slopData.bloodZstandard :
       choices ? slopData.bloodChoices :
       recursive ? slopData.bloodRecursive :
       lookaround ? slopData.bloodLookaround :
       backrefs ? slopData.bloodBackrefs : byteRuns ? slopData.bloodRuns : regex ? slopData.bloodRegex : scale ? slopData.bloodScale : space ? slopData.bloodSpace : awk ? slopData.bloodAwk : objects ? slopData.bloodObjects :
       queries ? slopData.bloodQueries : fields ? slopData.bloodFields : focus ? slopData.bloodTail : joint ? slopData.bloodJoint : null;
-    const bloodFile = codec ? "blood-codec.csv" :
+    const bloodFile = utilities ? "blood-utilities.csv" :
+      codec ? "blood-codec.csv" :
       zstandard ? "blood-zstandard.csv" :
       choices ? "blood-choices.csv" :
       recursive ? "blood-recursive.csv" :
@@ -521,7 +524,10 @@ const workloadGroups = (() => {
         notes.push("SlopLang had the lower median in " + lower + " of " + keys.length +
           " commands. The adjusted 95% intervals favored SlopLang in " + clear + " for this metric.");
         if (rows.some(([key]) => uncertain.includes(key))) notes.push("† The paired result is inconclusive.");
-        if (focus) notes.push("These three searches had uncertain elapsed times in the 24-command study. " +
+        if (utilities) notes.push("Five SlopLang utilities ran 24 commands over 60 rounds on two logical CPUs. " +
+          "Both sides decoded Zstandard internally and printed the same disk summary. " +
+          "Two commands list the same paths. The shared Linux laptop recorded CPU pressure and throttling.");
+        else if (focus) notes.push("These three searches had uncertain elapsed times in the earlier 24-command study. " +
           "This separate replay used 60 rounds and a newer compiler. The CSV includes the previous walker built with that compiler.");
         else if (codec) notes.push("Both lgrep builds and bgrep decode Zstandard directly. The new lgrep uses checked assembly for bit streams, matches and checksum updates. " +
           "One CPU, 30 rounds on a shared Linux laptop. Every line matched Python in order. The CSV also includes ripgrep and the earlier decoder.");

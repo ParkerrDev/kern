@@ -20,12 +20,12 @@
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
-  <script defer src="sprint.js?v=65cbf865d05c"></script>
+  <script defer src="sprint.js?v=87da8f9981b1"></script>
   <link rel="stylesheet" href="sprint.css?v=c384d2ff9e96">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=38293d6622a6"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
-  <script defer src="workloads.js?v=57913f3b259c"></script>
+  <script defer src="workloads.js?v=29c7ad7a1d70"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
   <script defer src="picker.js?v=a04380f55700"></script>
@@ -243,7 +243,8 @@ Input     Expected
               <div class="selectbox">
                 <select id="blood-rows">
                   <option value="summary">One per tool</option>
-                  <option value="all">24 commands across five tools</option>
+                  <option value="utilities">24 commands across five tools</option>
+                  <option value="all">Earlier 24 commands</option>
                   <option value="codec">6 Zstandard searches</option>
                   <option value="zstandard">Earlier Zstandard decoder</option>
                   <option value="choices">12 searches with alternatives</option>
@@ -265,7 +266,7 @@ Input     Expected
                 </select>
                 <svg class="i down"><use href="#arrow"/></svg>
               </div>
-              <div class="bench-links"><a id="blood-csv" href="blood-joint.csv" download>Results (CSV)</a><a href="https://github.com/ParkerrDev/slop-lang/blob/master/docs/blood-architecture.md">Architecture and method</a></div>
+              <div class="bench-links"><a id="blood-csv" href="blood-utilities.csv" download>Results (CSV)</a><a href="https://github.com/ParkerrDev/slop-lang/blob/master/docs/blood-architecture.md">Architecture and method</a></div>
             </div>
             <div class="bench-links"><a href="leaderboard.html">Leaderboard</a><a href="#pareto">Pareto frontier</a><a href="#distance">Race</a><a href="#recent">Recent results</a><a href="#compact">Binary size</a></div>
             <p class="caption">Green marks the best measured value. Ties stay neutral. Only shared tasks appear. These local runs compare specific programs on one Linux laptop.</p>
@@ -538,6 +539,36 @@ Input     Expected
           <div class="sprint-controls">
             <select aria-label="Benchmark to replay" id="sprint-task">
               <optgroup label="Latest search results">
+                <option value="utilities-alternatives">Match three patterns</option>
+                <option value="utilities-literal">Find literal text</option>
+                <option value="utilities-matching">List matching files</option>
+                <option value="utilities-lines">Count matching lines</option>
+                <option value="utilities-files">List source files</option>
+                <option value="utilities-compressed">Search compressed files</option>
+              </optgroup>
+              <optgroup label="Directories and disk usage">
+                <option value="utilities-apparent">Add up file sizes</option>
+                <option value="utilities-empty">Find empty files</option>
+                <option value="utilities-default">List visible paths</option>
+                <option value="utilities-paths">List all paths (-H -I)</option>
+                <option value="utilities-unrestricted">List all paths (-u)</option>
+                <option value="utilities-jpg">Find JPEG files</option>
+                <option value="utilities-links">Find symbolic links</option>
+                <option value="utilities-suffix">Find numbered Rust files</option>
+              </optgroup>
+              <optgroup label="Text and JSON">
+                <option value="utilities-sum">Sum a column</option>
+                <option value="utilities-first">Print the first field</option>
+                <option value="utilities-count">Count by key</option>
+                <option value="utilities-regex">Match 5xx responses</option>
+                <option value="utilities-status404">Match 404 responses</option>
+                <option value="utilities-name">Read names</option>
+                <option value="utilities-sorted">Read names with -S</option>
+                <option value="utilities-project">Filter and select fields</option>
+                <option value="utilities-compact">Compact JSON</option>
+                <option value="utilities-entries">Build an object</option>
+              </optgroup>
+              <optgroup label="Earlier search results">
                 <option value="joint-alternatives">Match three patterns</option>
                 <option value="joint-literal">Find literal text</option>
                 <option value="joint-matching">List matching files</option>
@@ -545,7 +576,7 @@ Input     Expected
                 <option value="joint-files">List source files</option>
                 <option value="joint-compressed">Search compressed files</option>
               </optgroup>
-              <optgroup label="Directories and disk usage">
+              <optgroup label="Earlier directories and disk usage">
                 <option value="joint-apparent">Add up file sizes</option>
                 <option value="joint-empty">Find empty files</option>
                 <option value="joint-default">List visible paths</option>
@@ -555,7 +586,7 @@ Input     Expected
                 <option value="joint-links">Find symbolic links</option>
                 <option value="joint-suffix">Find numbered Rust files</option>
               </optgroup>
-              <optgroup label="Text and JSON">
+              <optgroup label="Earlier text and JSON">
                 <option value="joint-sum">Sum a column</option>
                 <option value="joint-first">Print the first field</option>
                 <option value="joint-count">Count by key</option>

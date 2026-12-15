@@ -16,20 +16,20 @@
     const tool = key === "files" ? "lfind" : key === "compressed" ? "zstd + lgrep" : "lgrep";
     return trial(scores[key], detail[key], tool, "bgrep", what);
   }
-  function trial(rows, {count, rounds, sooner, wall, rows: records}, tool, label, what, key) {
+  function trial(rows, {count, rounds, sooner, wall, bytes, rows: records}, tool, label, what, key) {
     return {
       rows, rounds, labels: [tool, label, "Earlier build"],
       summary: () => {
         const lead = wall[1] < 1 ? "The adjusted interval favors SlopLang." :
           wall[0] > 1 ? "The adjusted interval favors Blood." : "The adjusted interval leaves the lead uncertain.";
-        const result = key === "apparent" ? "Both tools counted " + detail[key].bytes.toLocaleString("en-US") +
-          " bytes. Blood also ranked entries." :
+        const result = key === "apparent" ? "Both tools counted " + bytes.toLocaleString("en-US") +
+          (tool === "ldu" ? " bytes and printed the same path." : " bytes. Blood also ranked entries.") :
+          key === "sum" ? "Both tools returned the same sum for a million rows." :
+          key === "entries" ? "Both tools built the same object from 5,000 entries." :
           tool === "ldu" ? "Both tools matched GNU du on " + records.toLocaleString("en-US") + " entries including the root." :
           count === 1 && tool === "ljson" ? "Both tools returned the same " + what + " for " +
             records.toLocaleString("en-US") + " records." :
           what === "sum" ? "Both tools returned the same sum for " + records.toLocaleString("en-US") + " rows." :
-          key === "sum" ? "Both tools returned the same sum for a million rows." :
-          key === "entries" ? "Both tools built the same object from 5,000 entries." :
           "Both tools returned " + count.toLocaleString("en-US") + " " + what + ".";
         return result + " SlopLang finished before Blood in " + sooner + " of " + rounds + " rounds. " + lead;
       },
@@ -63,7 +63,6 @@
     suffix: listing("suffix", "bfd", "numbered Rust files"),
   };
 
-  const {scores, detail} = slopData.bloodJoint;
   const titles = {
     literal: "matching lines", matching: "file names", lines: "per-file counts",
     alternatives: "matches across three patterns", files: "source files", compressed: "matches in compressed files",
@@ -72,10 +71,18 @@
     regex: "5xx responses", status404: "404 responses", name: "names", sorted: "names",
     project: "filtered records", compact: "compact records"
   };
-  for (const [key, rows] of Object.entries(scores)) {
-    const {tool, peer} = detail[key];
-    changes["joint-" + key] = trial(rows, detail[key], tool, peer, titles[key], key);
+  function registerStudy(group, {scores, detail}) {
+    for (const [key, rows] of Object.entries(scores)) {
+      const {tool, peer} = detail[key];
+      changes[group + "-" + key] = trial(rows, detail[key], tool, peer, titles[key], key);
+    }
+    const wins = Object.values(scores).filter(row => row.SlopLang.wall < row.Blood.wall).length;
+    const clear = Object.values(detail).filter(row => row.wall[1] < 1).length;
+    return "SlopLang had lower median elapsed time on " + wins + " of 24 commands. " +
+      "Adjusted 95% intervals supported a lead on " + clear + ".";
   }
+  const latestTally = registerStudy("utilities", slopData.bloodUtilities);
+  const earlierTally = registerStudy("joint", slopData.bloodJoint);
   const followup = slopData.bloodTail;
   for (const [key, rows] of Object.entries(followup.scores)) {
     changes["focus-" + key] = trial(rows, followup.detail[key], "lfind", "bfd", titles[key]);
@@ -130,11 +137,6 @@
   for (const [key, rows] of Object.entries(space.scores)) {
     changes["space-" + key] = trial(rows, space.detail[key], "ldu", "bdu", "disk total");
   }
-  const comparisons = Object.values(scores);
-  const wins = comparisons.filter(row => row.SlopLang.wall < row.Blood.wall).length;
-  const clear = Object.values(detail).filter(row => row.wall[1] < 1).length;
-  const tally = "In the 24-command replay, SlopLang had the lower median elapsed time in " +
-    wins + ". Adjusted 95% intervals supported a lead in " + clear + ".";
 
   let frame;
   let lanes;
@@ -157,7 +159,7 @@
     const slowest = Math.max(...lanes.map(row => row.ms));
     const start = performance.now();
     function tick(now) {
-      const progress = Math.min(1, Math.max(0, (now - start) / 2450));
+      const progress = !animate || motion.matches ? 1 : Math.min(1, Math.max(0, (now - start) / 2450));
       for (const {li, ms, runner, number} of lanes) {
         const elapsed = Math.min(progress * slowest, ms);
         li.style.setProperty("--elapsed", (100 * elapsed / slowest) + "%");
@@ -167,7 +169,7 @@
       }
       if (progress < 1) frame = requestAnimationFrame(tick);
     }
-    tick(start + (animate && !motion.matches ? 0 : 2450));
+    tick(start);
     replay.hidden = motion.matches;
   }
 
@@ -188,7 +190,8 @@
     const choices = task.value.startsWith("choices-");
     const zstandard = task.value.startsWith("zstandard-");
     const codec = task.value.startsWith("codec-");
-    get("sprint-tally").textContent = codec ?
+    const utilities = task.value.startsWith("utilities-");
+    get("sprint-tally").textContent = utilities ? latestTally : codec ?
       "Zstandard search for fn followed by a space. Both lgrep builds used the same compiler and compressed bytes. The newer one decodes four independent bit streams together." :
       zstandard ?
       "Zstandard search for fn followed by a space. The earlier lgrep used Bash and zstd. Both current tools decode frames directly." :
@@ -219,7 +222,7 @@
       query ?
       "One ljson executable handled 12 queries on generated access logs and sensor readings. Every output matched the reference." :
       field ?
-      "One lfields executable handled ten operations on generated tab-separated data. The test covers a subset of AWK." : tally;
+      "One lfields executable handled ten operations on generated tab-separated data. The test covers a subset of AWK." : earlierTally;
     get("sprint-times").replaceChildren();
     lanes = [
       lane("SlopLang", labels[0], "current", current.wall),
@@ -229,8 +232,8 @@
     get("sprint-summary").textContent = old ?
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
-    get("sprint-note").textContent = (disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
-      field || query || object || category || expression || run || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
+    get("sprint-note").textContent = (utilities ? "Two CPUs. " : disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
+      field || query || object || category || expression || run || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

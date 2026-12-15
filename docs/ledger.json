@@ -35592,7 +35592,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "b788d4afbcfd1bb480daa265f3b52cbf3728af4be83ef63656bc92f2447985f6"
+      "sha256": "6625a37b01a0f615406187958c5f0dddfb8fe60a272a4e5c4ed6b208401a0dc2"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -35807,7 +35807,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "b9b070336de3c00ac28f827df38c476a16138fd5123ce23e69af6e13f423b8ca"
+      "sha256": "15663f5036133e2ed7415ea40a0c1b6c60bf4fb7f0aa575fccaa3dd131a772a9"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",
@@ -35954,6 +35954,26 @@
       "path": "proofs/FieldScan.lean",
       "sha256": "c912b370334a2da7b5821574bed016fb1f47c8479b4dd58265d3130663fd4696"
     },
+    "bloodUtilities": {
+      "label": "Five utilities against five Blood tools, 60 rounds",
+      "path": "bench/cli-utilities.json",
+      "sha256": "bd04ff7c5d0cf629fae21da808170a7fd08efd35ed3b97c981fe9fd337c255b3"
+    },
+    "bloodUtilitiesTable": {
+      "label": "72 comparisons on the same five utility builds",
+      "path": "docs/blood-utilities.csv",
+      "sha256": "a3b7de4ae80e01ac8ff2e1c11939670bf30aa50b4e0bfcd37944a706b87dbd17"
+    },
+    "bloodUtilitiesRunner": {
+      "label": "Reproduce the five utility comparison",
+      "path": "evaluation/cli/utilities.py",
+      "sha256": "d807828180f0a846d9200cae66b5ad8213c27070fbd61ed9598387fc057d6f18"
+    },
+    "directoryReader": {
+      "label": "Bounds and name checks for directory records",
+      "path": "tests/dirrecord.py",
+      "sha256": "4257d684fc967b1ecc35754ecf5efd39d6013e4d21a84112dd3c845dcd6179f1"
+    },
     "bloodJoint": {
       "label": "One build across all 24 Blood commands",
       "path": "bench/cli-joint.json",
@@ -35967,7 +35987,7 @@
     "bloodJointRunner": {
       "label": "Rebuild and check all 24 commands on one CPU pair",
       "path": "evaluation/cli/joint.py",
-      "sha256": "2d336000a2dcc2627fd16eb4305d98da1e6288760eb620077e310d1c93335f54"
+      "sha256": "6a5953d7e23cd8969813be4714845ad2538d5a120ede2dd0aa699b3f28f70b20"
     },
     "bloodResults": {
       "label": "Original medians for 24 command variants",

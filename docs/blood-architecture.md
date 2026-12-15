@@ -1,8 +1,49 @@
 # SlopLang and Blood
 
-[Compare all 24 variants](https://slop-lang.org/?compare=Blood&rows=all#compare) · [Medians and intervals](blood-joint.csv) · [Raw trials](../bench/cli-joint.json) · [Reproduce](../evaluation/cli/README.md#one-build-across-all-24-commands)
+[All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-utilities.csv) · [2,976 launches](../bench/cli-utilities.json) · [Reproduce](../evaluation/cli/README.md#five-utilities-on-one-revision)
 
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
+
+## Five utilities on one revision
+
+The [SlopLang build](https://github.com/ParkerrDev/slop-lang/tree/f68054e3f0a93f8db613afcd5113472d93641e80) ran all 24 commands through five utilities. Each output passed its independent check across two warmups and 60 measured rounds. SlopLang had the lower median in 71 of 72 comparisons. The simultaneous 95% intervals favored SlopLang in 69 and left 3 inconclusive.
+
+| Measure | Lower SlopLang median | Favors SlopLang | Inconclusive | Favors Blood |
+| --- | ---: | ---: | ---: | ---: |
+| Elapsed time | 23/24 | 21 | 3 | 0 |
+| CPU time | 24/24 | 24 | 0 | 0 |
+| Peak RSS per process | 24/24 | 24 | 0 | 0 |
+
+**Where a SlopLang lead remains unproven.** These intervals estimate the paired ratio of SlopLang to Blood. A ratio below one favors SlopLang.
+
+| Command | Measure | SlopLang | Blood | Simultaneous 95% interval | Result |
+| --- | --- | ---: | ---: | ---: | --- |
+| All paths (-H -I) | Elapsed time | 237.44 ms | 238.05 ms | 0.948 to 1.048 | Inconclusive |
+| Visible paths | Elapsed time | 235.09 ms | 242.45 ms | 0.933 to 1.026 | Inconclusive |
+| All paths (-u) | Elapsed time | 238.99 ms | 235.25 ms | 0.955 to 1.058 | Inconclusive |
+
+**Closest supported lead.** The JPEG search took 210.60 ms for SlopLang and 224.91 ms for Blood. The adjusted interval was 0.908215896335 to 0.999867209991. Its upper end rounds to one at three decimal places. The lead needs confirmation on a quieter host. The other two previously unsettled searches, symbolic links and numbered Rust files, also favored SlopLang in this run.
+
+**What changed since the [earlier build](#one-build-across-all-24-commands).** The same 43 generated inputs, directory tree, source files, Blood releases and timer were used. The five SlopLang executables accept operations at launch. The earlier fixed-schema record processor and dedicated disk counter are absent. Both disk tools now print the same apparent size and path. Both search tools handle compressed input internally. The other 23 Blood commands are unchanged. Two all-path rows use different Blood flags and produce the same paths.
+
+**Directory output.** The native reader checks record widths, terminators and slashes in one pass. A cancellation test exposed a separate problem in the earlier walker. Interrupting a large pipe write could truncate a path. The new walker keeps every batch within 4,096 bytes, including terminators, for atomic blocking Linux pipe writes. This changes output costs on large listings. Both versions differ in other ways, so this comparison cannot isolate the cost of that change. See the [record model](../proofs/Traversal.md#directory-records) and [interruption test](../tests/streaming.py).
+
+**Executable sizes.** Counts include one file-only search in which lfind and bgrep list the source tree. The sizes are the timed files on disk. They exclude external dependencies and are separate from the 72 timing and memory comparisons. SlopLang implements a subset of the peer query languages.
+
+| Language | Program | Bytes | Commands |
+| --- | --- | ---: | ---: |
+| SlopLang | lgrep | 110,303 | 5 |
+| SlopLang | lfind | 44,040 | 8 |
+| SlopLang | ldu | 14,272 | 1 |
+| SlopLang | lfields | 35,348 | 5 |
+| SlopLang | ljson | 39,959 | 5 |
+| Blood | bgrep | 3,116,040 | 6 |
+| Blood | bfd | 1,743,888 | 7 |
+| Blood | bdu | 1,596,640 | 1 |
+| Blood | bjq | 2,411,472 | 5 |
+| Blood | bawk | 1,596,336 | 5 |
+
+**Scope.** Two logical CPUs, warm Linux x86-64, a shared laptop. The observer recorded CPU pressure, an increased CPU throttle count and I/O pressure. The runner randomized commands and tool order inside each block. Each paired geometric mean uses 10,000 bootstrap draws and Bonferroni correction across all 72 comparisons. Repeated rounds may be correlated. The memory metric is the largest process peak. Whole-group memory, cold execution, native AArch64 and independent evaluation remain open.
 
 ## Zstandard search
 
@@ -431,6 +472,8 @@ The runner pinned both programs to the same logical CPU and shuffled their order
 
 ## One build across all 24 commands
 
+[Compare all 24 variants](https://slop-lang.org/?compare=Blood&rows=all#compare) · [Medians and intervals](blood-joint.csv) · [Raw trials](../bench/cli-joint.json) · [Reproduce](../evaluation/cli/README.md#one-build-across-all-24-commands)
+
 The [December 14 build](https://github.com/ParkerrDev/slop-lang/tree/d9b7d5e169860794107358123017104c2cbfce23) had lower medians on all 24 commands for elapsed time, CPU time and per-process peak RSS. **The paired intervals supported 69 of those 72 leads.** Three elapsed comparisons were inconclusive in this run. All three search a 395,600-entry directory tree with Blood bfd 0.1.2.
 
 | Metric | Lower SlopLang median | Adjusted interval favors SlopLang | Inconclusive |
@@ -467,7 +510,7 @@ We reran exactly the three directory commands with inconclusive elapsed time in 
 
 **What we checked.** Both walkers used the same newer compiler, so the comparison isolates the source change. The Blood executable, timer, commands and path multisets match the 24-command study. Independent path checks passed for all 558 launches, including two warmup rounds. The [slice and suffix proofs](../proofs/Traversal.md#streaming-leaves-in-parallel) cover the mathematical model. Separate tests check the compiled programs on x86-64 Linux and emulated ARM64 Linux.
 
-The same shared laptop showed CPU and I/O pressure and throttling. This follow-up uses a fresh set of rounds with a separate adjustment across 18 comparisons. It cannot turn the earlier 69 supported results into a single 72-result sweep. A full run of the newer build on quiet hardware remains open.
+The same shared laptop showed CPU and I/O pressure and throttling. This follow-up uses a fresh set of rounds with a separate adjustment across 18 comparisons. It cannot turn the earlier 69 supported results into a single 72-result sweep. The [five-utility run](#five-utilities-on-one-revision) covers all 24 commands on a shared laptop. A quiet-host replication remains open.
 
 ## Original comparison and separate experiments
 

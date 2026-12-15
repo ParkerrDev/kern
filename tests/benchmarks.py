@@ -695,7 +695,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "all", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -1447,6 +1447,53 @@ class Pilot(unittest.TestCase):
                 fields.verify(bad, "count", expected)
         with self.assertRaises(ValueError):
             fields.verify(b"b\t3\na\t2\n", "project", expected)
+
+    def test_blood_utility_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import joint, listing, utilities
+        study = json.loads(utilities.ARCHIVE.read_bytes())
+        earlier = json.loads(joint.ARCHIVE.read_bytes())
+        scores = joint.checked(study, utilities.DESIGN)
+        self.assertEqual(scores, study["medians"])
+        self.assertEqual(study["rounds"], 60)
+        self.assertEqual(sum(len(p) for b in study["samples"] for p in b.values()), 2976)
+        for field in ("inputs", "fixture", "system"):
+            self.assertEqual(study[field], earlier[field])
+        for name in (*joint.BLOOD, "measure"):
+            self.assertEqual(study["binaries"][name], earlier["binaries"][name])
+        for name, side in (("SlopLang", utilities.PROGRAMS), ("Blood", joint.BLOOD)):
+            self.assertEqual({p[name][0].lstrip("/") for p in study["commands"].values()}, set(side))
+        for key, pair in study["commands"].items():
+            if key != "apparent":
+                self.assertEqual(pair["Blood"], earlier["commands"][key]["Blood"])
+        disk = study["commands"]["apparent"]
+        self.assertEqual(disk["Blood"][1:], disk["SlopLang"][1:])
+        compressed = study["commands"]["compressed"]
+        for peer in joint.PEERS:
+            self.assertIn("-z", compressed[peer])
+            self.assertEqual(compressed[peer][-40:], [f"{i:02}.zst" for i in range(40)])
+        intervals = listing.intervals(study, joint.KEYS, joint.PEERS)
+        self.assertEqual(intervals, study["intervals"])
+        self.assertEqual(intervals["family_size"], 72)
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        summary, sheet = joint.export(utilities.DESIGN)
+        self.assertEqual(summary, public["bloodUtilities"])
+        self.assertEqual(sheet, Path("docs/blood-utilities.csv").read_text())
+        self.assertEqual(len(list(csv.DictReader(sheet.splitlines()))), 72)
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        choices = [v for v in page.options["sprint-task"] if v.startswith("utilities-")]
+        self.assertCountEqual(choices, ["utilities-" + k for k in scores])
+        for key, pair in study["commands"].items():
+            self.assertEqual(summary["detail"][key]["tool"], pair["SlopLang"][0][1:])
+            self.assertEqual(summary["detail"][key]["peer"], pair["Blood"][0][1:])
+        self.assertRaises(ValueError, joint.checked, study)
+        for bad in ({"samples": study["samples"][:-1]}, {"rounds": 30}, {"revision": earlier["revision"]},
+                    {"flags": earlier["flags"]}, {"acceptance": "PASS"},
+                    *({key: {}} for key in utilities.PINS)):
+            with self.assertRaises(ValueError):
+                joint.checked({**study, **bad}, utilities.DESIGN)
 
     def test_blood_joint_replay(self):
         sys.path.insert(0, ".")
