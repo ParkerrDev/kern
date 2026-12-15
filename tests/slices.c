@@ -225,7 +225,7 @@ static int long_searches(void) {
     if (scan(base,size,0,255,4)!=255 || *state) return 30;
     if (scan(base,size,0,256,3)!=0 || *state) return 31;
     if (scan_impl(base,size,0,size,4,(Byte *)0)!=size || *state) return 32;
-    for (Byte step=3;step<=6;step+=3)
+    for (Byte step=3;step<=12;step+=3)
         if (scan(base,size,0,256,4)!=256 || *state!=COUNT_CALLS*step) return 107;
     if (!COUNT_CALLS && (scan(base,size,0,size,4)!=size || !*state)) return 128;
     if (scan(base,size,0,256,4)!=256 || (*state!=1 && *state!=2)) return 33;
@@ -298,7 +298,7 @@ static int scan_cutoff(void) {
         Byte decision=dispatch[PAGE-1], fresh=n<SCAN_LIMIT ? COUNT_CALLS*3 : decision;
         if (scan_impl(base,off+n,off,n+1,42,&state)!=~0UL || state) return 101;
         if (scan_impl(base,off+n,off,n,42,&state)!=off+n || state!=fresh) return 102;
-        for (Byte step=6;step<=6;step+=3)
+        for (Byte step=6;step<=12;step+=3)
             if (scan_impl(base,off+n,off,n,42,&state)!=off+n ||
                 state!=(n<SCAN_LIMIT ? COUNT_CALLS*step : decision)) return 103;
         if (scan_impl(base,off+n,off,n,42,&state)!=off+n ||
@@ -322,7 +322,7 @@ static int scan_cutoff(void) {
 }
 
 // A long search with a pending count can finish in the aligned
-// prefix. Only the next full group or the third call requires a probe.
+// prefix. Only the next full group or the fifth call requires a probe.
 static int scan_prefix(void) {
     const Word size=3*PAGE;
     Byte *base=large+PAGE, decision=dispatch[PAGE-1];
@@ -336,8 +336,8 @@ static int scan_prefix(void) {
             Word at=positions[k];
             x[at]=x[n-1]=key;
             Byte state=0;
-            for (Byte step=3;step<=9;step+=3) {
-                Byte expected=at<stop && !COUNT_CALLS ? 0 : at<stop && step<9 ? step : decision;
+            for (Byte step=3;step<=15;step+=3) {
+                Byte expected=at<stop && !COUNT_CALLS ? 0 : at<stop && step<15 ? step : decision;
                 if (scan_impl(base,size,off,n,key,&state)!=off+at || state!=expected) return 126;
             }
             if (scan_impl(base,size,off,n,key,(Byte *)0)!=off+at) return 127;
@@ -387,7 +387,7 @@ static int vector_comparisons(Byte *left, Byte *right, Word size) {
 // Every lane in the second group must return before probing or
 // consuming an allowance. Opposite later bytes test address order.
 static int second_group(Byte *left, Byte *right, Word size) {
-    const Byte states[]={0,3,6,vector_class};
+    const Byte states[]={0,3,6,9,12,vector_class};
     const Word lengths[]={256,8191,8192,131072};
     for (Word i=0;i<sizeof lengths/sizeof *lengths;++i)
     for (Word at=64;at<128;++at) {
@@ -416,7 +416,7 @@ static int triple_prefix(Byte *left, Byte *right) {
     for (Word j=0;j<16;++j) {
         Byte *x=left+15-j, *y=right+j;
         Word n=lengths[i], stop=320-j;
-        Byte initial[]={0,3,6,vector_class};
+        Byte initial[]={0,3,6,9,12,vector_class};
         for (Word lane=0;lane<20;++lane) {
             Word at=lane<2 ? 127+lane : stop-18+lane;
             if (at>=n) continue;
@@ -556,14 +556,29 @@ static int compare_state(Byte *x, Byte *y) {
         if (scan_impl(x,PAGE,0,PAGE,0,&state) || state!=step) return 115;
         if (compare_impl(x,PAGE,0,y,PAGE,0,PAGE+1,&state).status!=-1 || state!=step) return 116;
         Byte pending=state;
-        Byte expected=8192<SCAN_LIMIT && step==3 ? 6 : dispatch[PAGE-1];
+        Byte expected=8192<SCAN_LIMIT ? step+3 : dispatch[PAGE-1];
         if (scan_impl(x,PAGE,0,8192,255,&pending)!=8192 || pending!=expected) return 117;
         pending=state;
         if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,8192,&pending),0) ||
             pending!=vector_class) return 118;
         pending=state;
         if (scan_impl(x,PAGE,0,8191,255,&pending)!=8191 ||
-            pending!=(step==6 ? dispatch[PAGE-1] : step+3)) return 119;
+            pending!=step+3) return 119;
+    }
+    // Comparisons still probe after two deferrals, even if a search
+    // has advanced the same byte further. An early hit preserves it.
+    for (Byte step=6;step<=12;step+=3) {
+        if (scan_impl(x,PAGE,0,PAGE,0,&state) || state!=step) return 143;
+        Byte pending=state;
+        if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,384,&pending),0) ||
+            pending!=dispatch[PAGE-1]) return 144;
+        pending=state;
+        if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,8192,&pending),0) ||
+            pending!=vector_class) return 145;
+        if (scan_impl(x,PAGE,0,384,255,&pending)!=384 ||
+            pending!=dispatch[PAGE-1]) return 146;
+        if (step<12 && (scan_impl(x,PAGE,0,4096,255,&state)!=4096 ||
+            state!=step+3)) return 147;
     }
     if (scan_impl(x,PAGE,0,PAGE,255,&state)!=PAGE || state!=dispatch[PAGE-1]) return 120;
     if (scan_impl(x,PAGE,0,8191,255,&state)!=8191 || state!=dispatch[PAGE-1]) return 121;

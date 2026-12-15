@@ -621,7 +621,7 @@ checks the emitted instructions, early calls and repeated calls.
 For a private byte and at most four calls to `findbyte` and `cmpbytes`
 combined, the compiler replaces the two counter updates with five-byte
 NOPs. Zero stays zero until a long call publishes a partial or complete
-decision. The pending states three and six described below are then
+decision. All nonzero pending counts described below are then
 unreachable from a fresh byte. A later search can finish a partial
 probe as usual. This [bounded case](../../evaluation/micro/four_fields.md)
 requires a conservative call count and no path from either operation
@@ -640,9 +640,10 @@ decision.
 
 A pending or partial decision still takes effect after the first 128
 equal bytes for lengths of at least 256. Below 8,192 bytes, a pending
-byte of three uses SSE2 and tries to change three to six. Six requests
-detection on the next qualifying call. A comparison of at least 8,192
-bytes with either pending value probes after the two prefix groups.
+byte of three uses SSE2 and tries to change three to six. Six, nine
+and twelve request detection on the next qualifying comparison.
+A comparison of at least 8,192 bytes with any nonzero pending count
+probes after the two prefix groups.
 Calls without storage cannot record progress.
 The [two-field study](../../evaluation/micro/two_fields.md) reports
 both the gains for pairs of calls and the costs in longer batches.
@@ -660,7 +661,7 @@ rounding down to a 64-byte boundary.
 
 When detecting features on comparisons of at least 8,192 bytes, stop once
 basic leaf 7, AVX, OSXSAVE and the XMM and YMM state are confirmed.
-The cache can advance from zero, three or six to four.
+The cache can advance from any pending count or zero to four.
 Four permits AVX bitwise operations. The next qualifying search or
 comparison below 8,192 bytes checks the AVX2 bit in leaf 7 and
 publishes a completed decision. Long comparisons can reuse four.
@@ -726,13 +727,13 @@ leaf 7 query remains. Unless a final choice of one or two was read,
 check bytes 64 through 127 as four ordered SSE2 vectors first.
 A hit leaves the pending count and any partial decision untouched.
 
-After 128 misses, four finishes the partial probe and six requests
-full detection. With zero or three and counting enabled, the caller
-tries to advance the shared count to three or six. A concurrent
-decision survives a failed update. Without storage, use the same
-search path without changing the count.
+After 128 misses, four finishes the partial probe and twelve requests
+full detection. With counting enabled, a search that reads zero, three,
+six or nine tries to add three to the shared byte. A concurrent decision
+survives a failed update. Without storage, use the same search path
+without changing the count.
 
-The normal threshold for the first two qualifying searches is 8,192
+The normal threshold while a search can still defer detection is 8,192
 bytes. With `--opt`, a standalone x86-64 task that can execute at most
 one search may use a threshold of 131,073 bytes instead. The compiler
 sets the length comparison before sealing the executable.
@@ -745,9 +746,11 @@ the cursor down inside the checked prefix
 and test 30 more groups of 64 bytes using the SSE2 loop. The first
 unchecked offset is 2,048 minus the low four bits of the slice address.
 A hit here skips detection and consumes one allowance if counting is enabled. An empty
-prefix starts detection immediately. If the byte has reached six,
+prefix starts detection immediately. If the byte has reached twelve,
 the next eligible search needs only 128 misses to start detection.
 A comparison can also consume an allowance or publish a decision.
+The [repeated search study](../../evaluation/micro/scan_dispatch.md)
+measures gains through four calls and later regressions.
 The [long search results](../../evaluation/micro/search_window.md)
 include mixed batches and the cost of searching beyond this prefix.
 

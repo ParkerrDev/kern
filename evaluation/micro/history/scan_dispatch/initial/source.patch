@@ -1,0 +1,5 @@
+--- a/evaluation/micro/scan_records.py
++++ b/evaluation/micro/scan_records.py
+@@ -51 +51 @@
+-                let pos = field.iter().position(|v| *v == req.needle).unwrap_or(width);
++                let pos = field.iter().position(|v| *v == req.needle).map_or(width, |i| i);

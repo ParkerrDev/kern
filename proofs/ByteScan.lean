@@ -329,11 +329,11 @@ def avxReady (leaf : Nat) (f state : Register) :=
   vectorState leaf f ∧ state &&& 6 = 6
 
 def validCache (wide avx : Prop) (b : Byte) :=
-  b = 0 ∨ b = 3 ∨ b = 6 ∨ b = 1 ∨ (b = 2 ∧ wide) ∨ (b = 4 ∧ avx)
+  b = 0 ∨ b = 3 ∨ b = 6 ∨ b = 9 ∨ b = 12 ∨ b = 1 ∨ (b = 2 ∧ wide) ∨ (b = 4 ∧ avx)
 
 theorem publish (wide avx : Prop) [Decidable wide] (b : Byte) (ok : validCache wide avx b) :
-    validCache wide avx (if b = 0 ∨ b = 3 ∨ b = 6 ∨ b = 4 then (if wide then 2 else 1) else b) := by
-  by_cases cold : b = 0 ∨ b = 3 ∨ b = 6 ∨ b = 4
+    validCache wide avx (if b = 0 ∨ b = 3 ∨ b = 6 ∨ b = 9 ∨ b = 12 ∨ b = 4 then (if wide then 2 else 1) else b) := by
+  by_cases cold : b = 0 ∨ b = 3 ∨ b = 6 ∨ b = 9 ∨ b = 12 ∨ b = 4
   · rw [ite_eq_left cold]
     by_cases h : wide <;> simp [validCache,h]
   · rw [ite_eq_right cold]
@@ -349,24 +349,33 @@ theorem dispatch_budget (used calls caller callee : Nat)
     (4 < used + calls → 4 < caller + callee) := by
   omega
 
+/- Only a pending count below twelve advances in findbyte. Exclude
+   final decisions before testing the two branches in the helper. -/
+theorem scan_defer (wide avx : Prop) (b : Byte) (ok : validCache wide avx b)
+    (open₁ : b ≠ 1) (open₂ : b ≠ 2) :
+    (b ≠ 4 ∧ b < 12) ↔ (b = 0 ∨ b = 3 ∨ b = 6 ∨ b = 9) := by
+  rcases ok with rfl | rfl | rfl | rfl | rfl | rfl | ⟨rfl,_⟩ | ⟨rfl,_⟩ <;>
+    first | contradiction | decide
+
 theorem pending (wide avx : Prop) (b : Byte) (ok : validCache wide avx b) :
-    validCache wide avx (if b = 0 ∨ b = 3 then b + 3 else b) := by
+    validCache wide avx (if b = 0 ∨ b = 3 ∨ b = 6 ∨ b = 9 then b + 3 else b) := by
   split
   · rename_i h
-    rcases h with rfl | rfl <;> simp [validCache]
+    rcases h with rfl | rfl | rfl | rfl <;> simp [validCache]
   · exact ok
 
 /- Only the observed pending byte may advance. A competing publication
    makes the compare-and-exchange fail and leaves that publication intact. -/
 theorem raced (seen live : Byte) (done : live = 1 ∨ live = 2 ∨ live = 4)
-    (defer : seen = 0 ∨ seen = 3) :
+    (defer : seen = 0 ∨ seen = 3 ∨ seen = 6 ∨ seen = 9) :
     (if live = seen then seen + 3 else live) = live := by
-  rcases done with rfl | rfl | rfl <;> rcases defer with rfl | rfl <;> decide
+  rcases done with rfl | rfl | rfl <;>
+    rcases defer with rfl | rfl | rfl | rfl <;> decide
 
 theorem provisional (wide avx : Prop) (b : Byte) (ok : validCache wide avx b) (checked : avx) :
-    validCache wide avx (if b = 0 ∨ b = 3 ∨ b = 6 then 4 else b) := by
+    validCache wide avx (if b = 0 ∨ b = 3 ∨ b = 6 ∨ b = 9 ∨ b = 12 then 4 else b) := by
   split
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl,checked⟩))))
+  · simp [validCache,checked]
   · exact ok
 
 /- With one writer the byte read before the update is still current.
@@ -374,12 +383,12 @@ theorem provisional (wide avx : Prop) (b : Byte) (ok : validCache wide avx b) (c
    the cache invariant when written directly. -/
 theorem exclusive_store (wide avx : Prop) (seen live next : Byte)
     (alone : live = seen)
-    (allowed : ((seen = 0 ∨ seen = 3) ∧ next = seen + 3) ∨
-      ((seen = 0 ∨ seen = 3 ∨ seen = 6) ∧ avx ∧ next = 4)) :
+    (allowed : ((seen = 0 ∨ seen = 3 ∨ seen = 6 ∨ seen = 9) ∧ next = seen + 3) ∨
+      ((seen = 0 ∨ seen = 3 ∨ seen = 6 ∨ seen = 9 ∨ seen = 12) ∧ avx ∧ next = 4)) :
     (if live = seen then next else live) = next ∧ validCache wide avx next := by
   refine ⟨ite_eq_left alone, ?_⟩
   rcases allowed with ⟨h,rfl⟩ | ⟨_,ready,rfl⟩
-  · rcases h with rfl | rfl <;> simp [validCache]
+  · rcases h with rfl | rfl | rfl | rfl <;> simp [validCache]
   · simp [validCache,ready]
 
 theorem resume_probe (leaf : Nat) (f state ext : Register) (b : Byte)

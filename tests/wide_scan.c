@@ -104,7 +104,7 @@ int check(void) {
     if (search(a,SIZE,0,4096,b,SIZE,0,1,cache)!=0) return 3;
     Byte choice=*cache;
     if (choice!=1 && choice!=2) return 4;
-    for (int initial=0; initial<=6; initial++) {
+    for (int initial=0; initial<=12; initial++) {
         if (initial==2 && choice==1) continue;
         *cache=initial;
         if (occurrences(a,SIZE,1,SIZE-1,0,cache)!=SIZE-1) return 5;

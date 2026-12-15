@@ -877,23 +877,20 @@ tx_findbyte:
     vzeroupper
     ret
 
-.Lfb_detect:
-    # Preserve RBX, cursor and length across the serializing probes.
-    push rbx
-    mov r11,rax
-    mov r10,rcx
-    tx_classify edx,1
-    mov rcx,r10
-    mov rax,r11
-    pop rbx
-    test r9,r9
-    jz .Lfb_dispatch
-    # Multiple readers may initialize concurrently. Publish a
-    # complete byte atomically. No pointer is read from the cache.
-    mov r10d,edx
-    tx_publish tx_scan_done,r9,r10b
-    jmp .Lfb_dispatch
-
+.Lfb_match:
+    mov rax,rsi
+    sub rax,rdi
+    .irp n,1,2,3
+        pmovmskb esi,xmm\n
+        test esi,esi
+        jnz .Lfb_extra_hit
+        add rax,16
+    .endr
+    mov esi,edx
+.Lfb_extra_hit:
+    bsf esi,esi
+    add rax,rsi
+    ret
 .Lfb_wait:
     # With no final decision, screen the next 64 bytes before
     # counting this call or probing. At least 192 bytes remain.
@@ -911,9 +908,11 @@ tx_findbyte:
         add rax,16
     .endr
     sub rcx,64
-    # Four finishes a partial probe and six has used both deferrals.
-    # Only zero and three can advance the shared count here.
+    # Four is a partial probe. Otherwise a search may spend up to
+    # four deferrals (0, 3, 6, 9). Comparisons still probe at six.
     cmp edx,4
+    je .Lfb_detect
+    cmp edx,12
     jae .Lfb_detect
     test r9,r9
     jz .Lfb_span
@@ -940,20 +939,6 @@ tx_findbyte:
     lea rcx,[rsi+2048-128-64]
     and rsi,-16
     jmp 7b
-.Lfb_match:
-    mov rax,rsi
-    sub rax,rdi
-    .irp n,1,2,3
-        pmovmskb esi,xmm\n
-        test esi,esi
-        jnz .Lfb_extra_hit
-        add rax,16
-    .endr
-    mov esi,edx
-.Lfb_extra_hit:
-    bsf esi,esi
-    add rax,rsi
-    ret
 .Lfb_restart:
     # All 30 masks were empty, so EDX is zero for a full probe.
     # Restore the remaining range and mark any SSE2 fallback as final.
@@ -962,7 +947,22 @@ tx_findbyte:
     mov rcx,r8
     xor r8d,r8d
     sub rcx,rsi
-    jmp .Lfb_detect
+.Lfb_detect:
+    # Preserve RBX, cursor and length across the serializing probes.
+    push rbx
+    mov r11,rax
+    mov r10,rcx
+    tx_classify edx,1
+    mov rcx,r10
+    mov rax,r11
+    pop rbx
+    test r9,r9
+    jz .Lfb_dispatch
+    # Multiple readers may initialize concurrently. Publish a
+    # complete byte atomically. No pointer is read from the cache.
+    mov r10d,edx
+    tx_publish tx_scan_done,r9,r10b
+    jmp .Lfb_dispatch
 tx_findbyte_end:
 
 # Same bounds and miss sentinel, scanning backwards from start+count.

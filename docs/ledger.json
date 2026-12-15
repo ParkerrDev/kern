@@ -32909,7 +32909,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "7e1b6f59f7f415047695ff2b352e06c82acae729f0e44f6100b768a81c072cd6"
+      "sha256": "e72875396e408e8423cee2025510a699a90872c3471e16ac37c9c36f2b6629a6"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -36026,6 +36026,91 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "scanDispatch": {
+      "label": "Repeated Slop byte searches and the fifth-call cost",
+      "path": "evaluation/micro/scan_dispatch.md",
+      "sha256": "883168b183aca6e295861b097b32283684e0cadddce89b7d4236de2e9340ce01"
+    },
+    "scanInputs": {
+      "label": "Variable record count search programs",
+      "path": "evaluation/micro/scan_records.py",
+      "sha256": "d7f78ef99d6fa0c1ec7fcf146cc3866e632d4642244db349991d1485d603da1c"
+    },
+    "scanTiming": {
+      "label": "Record and helper timing collection and replay",
+      "path": "evaluation/micro/scan_dispatch.py",
+      "sha256": "33ab75d77551b69daffb2716a50fc3f38ab15fcc7efbc1e96d688e231d56b647"
+    },
+    "scanTraceCheck": {
+      "label": "Rebuild, trace and summarize byte search captures",
+      "path": "evaluation/micro/scan_checks.py",
+      "sha256": "fd7ef5b4d994e39bb0575fcd0906e791ec528214f96e4f0f224d174ef8425123"
+    },
+    "scanRecords": {
+      "label": "Whole process and prepared record intervals",
+      "path": "evaluation/micro/history/scan_dispatch/programs.json",
+      "sha256": "4e8291ff584cac498b183ceeeb57fed2aad5e51b0a4578dd0818c58009d78b43"
+    },
+    "scanHelpers": {
+      "label": "Paired search helpers, mixed calls and regressions",
+      "path": "evaluation/micro/history/scan_dispatch/helpers.csv",
+      "sha256": "0636370a871f58c3ae7b7ab0212e9f94c312b9acc1f1db7ab97c8db5fbceca54"
+    },
+    "scanReceipts": {
+      "label": "Helper schedules, binaries and timing digests",
+      "path": "evaluation/micro/history/scan_dispatch/receipts.json",
+      "sha256": "42943eda7bbe281a4151865846004904dbc65fbd161cd4075ddd1091d10e7e33"
+    },
+    "scanTimings": {
+      "label": "Compressed record and helper samples",
+      "path": "evaluation/micro/history/scan_dispatch/samples.xz",
+      "sha256": "eeb32a2809177c8887bcf534de3aba7ef7366a2a9d5626fa19e685b3aa7ce09d"
+    },
+    "scanTrace": {
+      "label": "Executed feature checks by program and input",
+      "path": "evaluation/micro/history/scan_dispatch/trace.json",
+      "sha256": "33f9d06c97acc8d018ed1e6ecb3066d95e17f289e9971f4a7c5c4c3cada87f97"
+    },
+    "scanConditions": {
+      "label": "Record and search helper host observations",
+      "path": "evaluation/micro/history/scan_dispatch/host.json",
+      "sha256": "55af18eca21c682c8c80b42d82a3905d7962e123cffddc65ec5238e2924326e2"
+    },
+    "scanRecordsInitial": {
+      "label": "Initial run of whole process and prepared record intervals",
+      "path": "evaluation/micro/history/scan_dispatch/initial/programs.json",
+      "sha256": "b717dcf373a0f2e5f305f22a6716dc8d71b4f823b608990e6faa66cb11d07de6"
+    },
+    "scanHelpersInitial": {
+      "label": "Initial run of paired search helpers, mixed calls and regressions",
+      "path": "evaluation/micro/history/scan_dispatch/initial/helpers.csv",
+      "sha256": "fbb4643c044f1fca78ef5149e1c5e2165ada4b3be53a7a0e2012377cd0131bf1"
+    },
+    "scanReceiptsInitial": {
+      "label": "Initial run of helper schedules, binaries and timing digests",
+      "path": "evaluation/micro/history/scan_dispatch/initial/receipts.json",
+      "sha256": "fd660f25870b96e475e1fbec4aefcec12dd746d0eed6cb228fc4367d6cdd8560"
+    },
+    "scanTimingsInitial": {
+      "label": "Initial run of compressed record and helper samples",
+      "path": "evaluation/micro/history/scan_dispatch/initial/samples.xz",
+      "sha256": "9fc2ab9c1de869c060eb59d9df32946285a6e9fcb1e257e9c066db335fedef23"
+    },
+    "scanTraceInitial": {
+      "label": "Initial run of executed feature checks by program and input",
+      "path": "evaluation/micro/history/scan_dispatch/initial/trace.json",
+      "sha256": "33f9d06c97acc8d018ed1e6ecb3066d95e17f289e9971f4a7c5c4c3cada87f97"
+    },
+    "scanConditionsInitial": {
+      "label": "Initial run of record and search helper host observations",
+      "path": "evaluation/micro/history/scan_dispatch/initial/host.json",
+      "sha256": "dfa9ea4ae2f8688a86c98a0739e671d294d5978a97230919c7df82a56196c2cc"
+    },
+    "scanOriginalSource": {
+      "label": "Restore the measured initial record generator",
+      "path": "evaluation/micro/history/scan_dispatch/initial/source.patch",
+      "sha256": "46767567e0ac011901805912cf6391a8da6ff1cf71a2e7fc87db8214716304d7"
+    },
     "retainedMasks": {
       "label": "Slop byte comparisons and searches with retained masks",
       "path": "evaluation/micro/retained.md",
@@ -36249,7 +36334,7 @@
     "seekModel": {
       "label": "First matching byte and feature checks",
       "path": "proofs/ByteScan.lean",
-      "sha256": "b9f42639ef9f965aaae2d3af219ee31d1efef609ca19d94afe50107d6dcf6608"
+      "sha256": "50595bc6c93a81293500766b6c739be17c1159d408ea7787c1cdc172afa5b285"
     },
     "seekBatch": {
       "label": "Repeated byte search study",
@@ -36544,7 +36629,7 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "899b5f0bd2a08bdd566dcae6573a416bd3118c8dc7c4651bd9fb87e3cb0a2080"
+      "sha256": "e59bd16a7ffe657cdd4dc310de3d0e17e92c0b4c4a6a11b5612faa801710d8f2"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
@@ -36569,7 +36654,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "0425f6dd39487749510e38fdc270819b688ccaa3e5097d11211d4ab688dbcbc6"
+      "sha256": "3c84d2d9120b6ad3cdca330f1e182c4fcd3d885624b04af1e1fcba1db0142c9a"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -36614,7 +36699,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "8dd4333d9b29c52907c08df8a34c3a58030a3bff6b1f5f8756580b480a69a7ba"
+      "sha256": "b0b52e67e3b9fc916b1c4e9440cf2ffd1b43bf60bb7fb77c3d01a021944ef000"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -37894,7 +37979,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "0425f6dd39487749510e38fdc270819b688ccaa3e5097d11211d4ab688dbcbc6"
+      "sha256": "3c84d2d9120b6ad3cdca330f1e182c4fcd3d885624b04af1e1fcba1db0142c9a"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -38929,7 +39014,7 @@
     "scanBoundary": {
       "label": "Protected pages for emitted scans",
       "path": "tests/wide_scan.c",
-      "sha256": "57c65d87a9d74e94af6ef65e65c96d88f9dcf1211c0ceca921d5a409afeae8ce"
+      "sha256": "f8d839865a7e2a4be6f06bdd48b0f3db3ed1f687a642967ee874f98ce46a5894"
     },
     "bloodListingRunner": {
       "label": "Independent path scan and replay",

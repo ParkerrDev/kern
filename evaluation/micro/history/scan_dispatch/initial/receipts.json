@@ -1,0 +1,119 @@
+{
+  "helpers": {
+    "dispatch/identical1": {
+      "ac": true,
+      "changes": [],
+      "cpu": 10,
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "observations": 3,
+      "plan": "352dd7772a50f5a9c521515f05daa0e25efaa6aa8b1a70c21199b4beb133f4ec",
+      "probe": "dd629c708908dcc6b5d85db3d9d9e1889ca4b3b3c972ca6de848e1a62980870a",
+      "profile": "performance",
+      "risks": [
+        "cpu_throttle_counter_increased"
+      ],
+      "runner": "33ab75d77551b69daffb2716a50fc3f38ab15fcc7efbc1e96d688e231d56b647",
+      "samples": "c41ca542fd8cb1bc06e974a9cb4c5cad580508cabf3c67343ea1e748b788b0cc",
+      "scans": [
+        "4b33dde8f96e1109013782fd4070af7ee3fab0bd1849600bf5b2a63eea9c09c3",
+        "4b33dde8f96e1109013782fd4070af7ee3fab0bd1849600bf5b2a63eea9c09c3"
+      ]
+    },
+    "dispatch/identical2": {
+      "ac": true,
+      "changes": [],
+      "cpu": 10,
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "observations": 3,
+      "plan": "3c012e868170fe16a2e2547ba9f216846ca80dcfd9abf4aa30c77c665950504d",
+      "probe": "19511a4d8f419f91d4e5f5d657dd19d71f4f497ec13da9a207876ea5727516c7",
+      "profile": "performance",
+      "risks": [
+        "cpu_throttle_counter_increased"
+      ],
+      "runner": "33ab75d77551b69daffb2716a50fc3f38ab15fcc7efbc1e96d688e231d56b647",
+      "samples": "029d6a98166b44162160811cb628b363fa693bc7ffcffa40e054bd72b991c6d5",
+      "scans": [
+        "4b33dde8f96e1109013782fd4070af7ee3fab0bd1849600bf5b2a63eea9c09c3",
+        "4b33dde8f96e1109013782fd4070af7ee3fab0bd1849600bf5b2a63eea9c09c3"
+      ]
+    },
+    "dispatch/original1": {
+      "ac": true,
+      "changes": [],
+      "cpu": 10,
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "observations": 3,
+      "plan": "1a142979a8e5edbf3ee6a244b9e9d381de1f274dcb9b1d8618f898654d7054b1",
+      "probe": "4303af6e5b28d84bddedfa5006755fc5ded39eb788fa864e3f1d54333b51a114",
+      "profile": "performance",
+      "risks": [
+        "cpu_throttle_counter_increased"
+      ],
+      "runner": "33ab75d77551b69daffb2716a50fc3f38ab15fcc7efbc1e96d688e231d56b647",
+      "samples": "95ba8e24623fe40d1eedd7b06bbdc30c49b27f197a05abf97580f7069678db18",
+      "scans": [
+        "4b33dde8f96e1109013782fd4070af7ee3fab0bd1849600bf5b2a63eea9c09c3",
+        "562a4e2d901e08fff3f3f7ccea978dcede975d47b2b2ebef4eb92e16b2d2320e"
+      ]
+    },
+    "dispatch/original2": {
+      "ac": true,
+      "changes": [],
+      "cpu": 10,
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "observations": 3,
+      "plan": "6d0bb2190d7944b08925fc2b11dbaebf3bdda7cd3b4577df926b7b6dd4d62b04",
+      "probe": "a24435fa38927eb62543030b3c1673b5668165bb4961659648dfa551abbe8014",
+      "profile": "performance",
+      "risks": [
+        "cpu_throttle_counter_increased"
+      ],
+      "runner": "33ab75d77551b69daffb2716a50fc3f38ab15fcc7efbc1e96d688e231d56b647",
+      "samples": "6c25bb00a7d5536cd0662350344cbc36b6bfcf48fea36da6aee2c04e77db3cd1",
+      "scans": [
+        "4b33dde8f96e1109013782fd4070af7ee3fab0bd1849600bf5b2a63eea9c09c3",
+        "562a4e2d901e08fff3f3f7ccea978dcede975d47b2b2ebef4eb92e16b2d2320e"
+      ]
+    },
+    "dispatch/swapped1": {
+      "ac": true,
+      "changes": [],
+      "cpu": 10,
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "observations": 3,
+      "plan": "13246e87350e166645ddfa4b128eff5a201eeea5095dab4604cfca56289140ed",
+      "probe": "89e5885cbb10b17ac1daeb16ce0dcd3b4ac049b005cc79d324cf70b2ec48ef6b",
+      "profile": "performance",
+      "risks": [
+        "cpu_throttle_counter_increased"
+      ],
+      "runner": "33ab75d77551b69daffb2716a50fc3f38ab15fcc7efbc1e96d688e231d56b647",
+      "samples": "573d70285144c2b826be03240b46cf9464543dd81792de9103c1f709b6e2a4e3",
+      "scans": [
+        "562a4e2d901e08fff3f3f7ccea978dcede975d47b2b2ebef4eb92e16b2d2320e",
+        "4b33dde8f96e1109013782fd4070af7ee3fab0bd1849600bf5b2a63eea9c09c3"
+      ]
+    },
+    "dispatch/swapped2": {
+      "ac": true,
+      "changes": [],
+      "cpu": 10,
+      "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+      "observations": 3,
+      "plan": "144b408b2ab2a4bb80e509926e94abbe9da4bd31c479c2baf69c84888979a2b7",
+      "probe": "013ebdc19902c970a5ccb09622f086fb694229946f7a82083552e95bb9641252",
+      "profile": "performance",
+      "risks": [
+        "cpu_throttle_counter_increased"
+      ],
+      "runner": "33ab75d77551b69daffb2716a50fc3f38ab15fcc7efbc1e96d688e231d56b647",
+      "samples": "5e7908a9e7bc43cd422262ee47162f5273149f44b5085e61febef0cbd561dab1",
+      "scans": [
+        "562a4e2d901e08fff3f3f7ccea978dcede975d47b2b2ebef4eb92e16b2d2320e",
+        "4b33dde8f96e1109013782fd4070af7ee3fab0bd1849600bf5b2a63eea9c09c3"
+      ]
+    }
+  },
+  "sha256": "9fc2ab9c1de869c060eb59d9df32946285a6e9fcb1e257e9c066db335fedef23"
+}
