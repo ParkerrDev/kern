@@ -1,0 +1,6232 @@
+{
+  "reports": {
+    "controls": {
+      "host": {
+        "51348103": {
+          "ac": true,
+          "changes": [],
+          "cpu": 10,
+          "gaps": [
+            "energy_counters_missing_or_restricted",
+            "gpu_utilization_partial",
+            "no_wall_power_meter",
+            "process_access_partial",
+            "short_lived_processes_can_escape_sampling"
+          ],
+          "metrics": {
+            "battery/BAT0/energy_uwh": {
+              "high": 63569000,
+              "low": 63569000,
+              "median": 63569000,
+              "n": 7
+            },
+            "battery/BAT0/flow_w": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 7
+            },
+            "battery/BAT0/percent": {
+              "high": 89,
+              "low": 89,
+              "median": 89,
+              "n": 7
+            },
+            "blocked": {
+              "high": 1,
+              "low": 0,
+              "median": 0,
+              "n": 7
+            },
+            "context_switches": {
+              "high": 54348,
+              "low": 19095,
+              "median": 39216.0,
+              "n": 6
+            },
+            "cpu/busy_pct": {
+              "high": 14.693056021469308,
+              "low": 10.397745067334796,
+              "median": 11.701089100586586,
+              "n": 6
+            },
+            "cpu10/busy_pct": {
+              "high": 100.0,
+              "low": 6.481481481481477,
+              "median": 99.04761904761904,
+              "n": 6
+            },
+            "cpu10/khz": {
+              "high": 5440923,
+              "low": 800000,
+              "median": 5383364,
+              "n": 7
+            },
+            "cpu10/throttles": {
+              "high": 114,
+              "low": 0,
+              "median": 85.5,
+              "n": 6
+            },
+            "disk/nvme0n1/active_pct": {
+              "high": 70.53435347462657,
+              "low": 0.0,
+              "median": 4.881028233630387,
+              "n": 6
+            },
+            "disk/nvme0n1/average_queue": {
+              "high": 288.7193424265462,
+              "low": 0.0,
+              "median": 0.09956486928183524,
+              "n": 6
+            },
+            "disk/nvme0n1/read_mib_s": {
+              "high": 0.00781335242112244,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "disk/nvme0n1/write_mib_s": {
+              "high": 46.101740990150844,
+              "low": 0.0,
+              "median": 0.6315177052042875,
+              "n": 6
+            },
+            "disk/nvme1n1/active_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "disk/nvme1n1/average_queue": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "disk/nvme1n1/read_mib_s": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "disk/nvme1n1/write_mib_s": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "gpu/i915/0000:00:02.0/busy_pct": null,
+            "gpu/i915/0000:00:02.0/frequency_mhz": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 7
+            },
+            "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+              "high": 0.3578654042383249,
+              "low": -0.14728176764234036,
+              "median": 0.032815842992398814,
+              "n": 6
+            },
+            "gpu/i915/0000:00:02.0/power_w": null,
+            "gpu/i915/0000:00:02.0/throttled": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 7
+            },
+            "gpu/i915/0000:00:02.0/visible_copy_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "gpu/i915/0000:00:02.0/visible_render_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "gpu/i915/0000:00:02.0/visible_video_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "gpu/nvidia/0000:01:00.0/busy_pct": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 7
+            },
+            "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 7
+            },
+            "gpu/nvidia/0000:01:00.0/power_w": {
+              "high": 3.869,
+              "low": 3.809,
+              "median": 3.834,
+              "n": 7
+            },
+            "gpu/nvidia/0000:01:00.0/temp_c": {
+              "high": 52,
+              "low": 52,
+              "median": 52,
+              "n": 7
+            },
+            "gpu/nvidia/0000:01:00.0/vram_bytes": {
+              "high": 8585740288,
+              "low": 8585740288,
+              "median": 8585740288,
+              "n": 7
+            },
+            "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+              "high": 348323840,
+              "low": 348323840,
+              "median": 348323840,
+              "n": 7
+            },
+            "io_missing": {
+              "high": 508,
+              "low": 507,
+              "median": 507,
+              "n": 7
+            },
+            "pids_seen": {
+              "high": 857,
+              "low": 855,
+              "median": 856,
+              "n": 7
+            },
+            "pressure/cpu_full_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "pressure/cpu_some_pct": {
+              "high": 23.78933888346454,
+              "low": 0.8366481932110004,
+              "median": 18.15880519269095,
+              "n": 6
+            },
+            "pressure/io_full_pct": {
+              "high": 11.183240910345921,
+              "low": 0.27462996157954844,
+              "median": 0.6738244659909556,
+              "n": 6
+            },
+            "pressure/io_some_pct": {
+              "high": 12.17695111575136,
+              "low": 0.28073062714996083,
+              "median": 0.6769399763268749,
+              "n": 6
+            },
+            "pressure/memory_full_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "pressure/memory_some_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "ram/Dirty_kib": {
+              "high": 44952,
+              "low": 5540,
+              "median": 10124,
+              "n": 7
+            },
+            "ram/MemAvailable_kib": {
+              "high": 41386184,
+              "low": 41082576,
+              "median": 41134244,
+              "n": 7
+            },
+            "ram/MemTotal_kib": {
+              "high": 65429192,
+              "low": 65429192,
+              "median": 65429192,
+              "n": 7
+            },
+            "ram/SwapFree_kib": {
+              "high": 65453408,
+              "low": 65453408,
+              "median": 65453408,
+              "n": 7
+            },
+            "ram/SwapTotal_kib": {
+              "high": 73824444,
+              "low": 73824444,
+              "median": 73824444,
+              "n": 7
+            },
+            "ram/Writeback_kib": {
+              "high": 2340,
+              "low": 68,
+              "median": 216,
+              "n": 7
+            },
+            "ram/used_pct": {
+              "high": 37.210632220553784,
+              "low": 36.746606927378835,
+              "median": 37.13166441058908,
+              "n": 7
+            },
+            "running": {
+              "high": 6,
+              "low": 3,
+              "median": 5,
+              "n": 7
+            },
+            "sample_spacing_ms": {
+              "high": 1072.4938,
+              "low": 590.111806,
+              "median": 1000.439952,
+              "n": 6
+            },
+            "stat_missing": {
+              "high": 1,
+              "low": 0,
+              "median": 0,
+              "n": 7
+            },
+            "tasks_created": {
+              "high": 3890,
+              "low": 74,
+              "median": 3823.5,
+              "n": 6
+            }
+          },
+          "observations": 7,
+          "policy": [
+            "powersave",
+            "performance"
+          ],
+          "profile": "performance",
+          "risks": [
+            "cpu_pressure_over_5pct",
+            "cpu_throttle_counter_increased",
+            "io_pressure_over_5pct"
+          ],
+          "samples": "54969bf3f36b2463ab3bf0919a3f489d938e36f0e6b1c5400699f4493c0ccdd8",
+          "trace": "5e7c25134c161c2c88290550cf34e6c10ae402eb4d0c787c6a92eb009b00ce5a"
+        },
+        "82749371": {
+          "ac": true,
+          "changes": [],
+          "cpu": 10,
+          "gaps": [
+            "energy_counters_missing_or_restricted",
+            "gpu_utilization_partial",
+            "no_wall_power_meter",
+            "process_access_partial",
+            "short_lived_processes_can_escape_sampling"
+          ],
+          "metrics": {
+            "battery/BAT0/energy_uwh": {
+              "high": 63569000,
+              "low": 63569000,
+              "median": 63569000,
+              "n": 7
+            },
+            "battery/BAT0/flow_w": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 7
+            },
+            "battery/BAT0/percent": {
+              "high": 89,
+              "low": 89,
+              "median": 89,
+              "n": 7
+            },
+            "blocked": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 7
+            },
+            "context_switches": {
+              "high": 40419,
+              "low": 12821,
+              "median": 35939.5,
+              "n": 6
+            },
+            "cpu/busy_pct": {
+              "high": 12.126751980499694,
+              "low": 9.705042816365362,
+              "median": 11.500413813757504,
+              "n": 6
+            },
+            "cpu10/busy_pct": {
+              "high": 100.0,
+              "low": 6.542056074766355,
+              "median": 99.51456310679612,
+              "n": 6
+            },
+            "cpu10/khz": {
+              "high": 5366075,
+              "low": 800000,
+              "median": 5247353,
+              "n": 7
+            },
+            "cpu10/throttles": {
+              "high": 128,
+              "low": 1,
+              "median": 112.5,
+              "n": 6
+            },
+            "disk/nvme0n1/active_pct": {
+              "high": 0.7549811704109939,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "disk/nvme0n1/average_queue": {
+              "high": 0.013212170482192394,
+              "low": 0.0,
+              "median": 0.0009991408078459682,
+              "n": 6
+            },
+            "disk/nvme0n1/read_mib_s": {
+              "high": 0.011708681341944941,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "disk/nvme0n1/write_mib_s": {
+              "high": 0.6488119433219479,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "disk/nvme1n1/active_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "disk/nvme1n1/average_queue": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "disk/nvme1n1/read_mib_s": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "disk/nvme1n1/write_mib_s": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "gpu/i915/0000:00:02.0/busy_pct": null,
+            "gpu/i915/0000:00:02.0/frequency_mhz": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 7
+            },
+            "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+              "high": 0.08591921540316605,
+              "low": -0.1293777257580615,
+              "median": 0.022947418379359874,
+              "n": 6
+            },
+            "gpu/i915/0000:00:02.0/power_w": null,
+            "gpu/i915/0000:00:02.0/throttled": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 7
+            },
+            "gpu/i915/0000:00:02.0/visible_copy_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "gpu/i915/0000:00:02.0/visible_render_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "gpu/i915/0000:00:02.0/visible_video_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "gpu/nvidia/0000:01:00.0/busy_pct": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 7
+            },
+            "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 7
+            },
+            "gpu/nvidia/0000:01:00.0/power_w": {
+              "high": 3.868,
+              "low": 3.783,
+              "median": 3.829,
+              "n": 7
+            },
+            "gpu/nvidia/0000:01:00.0/temp_c": {
+              "high": 52,
+              "low": 52,
+              "median": 52,
+              "n": 7
+            },
+            "gpu/nvidia/0000:01:00.0/vram_bytes": {
+              "high": 8585740288,
+              "low": 8585740288,
+              "median": 8585740288,
+              "n": 7
+            },
+            "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+              "high": 348323840,
+              "low": 348323840,
+              "median": 348323840,
+              "n": 7
+            },
+            "io_missing": {
+              "high": 508,
+              "low": 507,
+              "median": 507,
+              "n": 7
+            },
+            "pids_seen": {
+              "high": 860,
+              "low": 855,
+              "median": 857,
+              "n": 7
+            },
+            "pressure/cpu_full_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "pressure/cpu_some_pct": {
+              "high": 26.4448359575756,
+              "low": 0.38655035925042885,
+              "median": 24.286825438289817,
+              "n": 6
+            },
+            "pressure/io_full_pct": {
+              "high": 0.5524574714482448,
+              "low": 0.24588099581765038,
+              "median": 0.37958686993015045,
+              "n": 6
+            },
+            "pressure/io_some_pct": {
+              "high": 0.5525518440945462,
+              "low": 0.246550710592251,
+              "median": 0.3807232157059188,
+              "n": 6
+            },
+            "pressure/memory_full_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "pressure/memory_some_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 6
+            },
+            "ram/Dirty_kib": {
+              "high": 35080,
+              "low": 29440,
+              "median": 32212,
+              "n": 7
+            },
+            "ram/MemAvailable_kib": {
+              "high": 41587208,
+              "low": 41444060,
+              "median": 41476516,
+              "n": 7
+            },
+            "ram/MemTotal_kib": {
+              "high": 65429192,
+              "low": 65429192,
+              "median": 65429192,
+              "n": 7
+            },
+            "ram/SwapFree_kib": {
+              "high": 65453408,
+              "low": 65453408,
+              "median": 65453408,
+              "n": 7
+            },
+            "ram/SwapTotal_kib": {
+              "high": 73824444,
+              "low": 73824444,
+              "median": 73824444,
+              "n": 7
+            },
+            "ram/Writeback_kib": {
+              "high": 256,
+              "low": 0,
+              "median": 256,
+              "n": 7
+            },
+            "ram/used_pct": {
+              "high": 36.65815099779927,
+              "low": 36.439367920056235,
+              "median": 36.60854622811176,
+              "n": 7
+            },
+            "running": {
+              "high": 6,
+              "low": 3,
+              "median": 5,
+              "n": 7
+            },
+            "sample_spacing_ms": {
+              "high": 1059.629076,
+              "low": 550.136122,
+              "median": 1000.2904075,
+              "n": 6
+            },
+            "stat_missing": {
+              "high": 4,
+              "low": 0,
+              "median": 1,
+              "n": 7
+            },
+            "tasks_created": {
+              "high": 3992,
+              "low": 121,
+              "median": 3850.5,
+              "n": 6
+            }
+          },
+          "observations": 7,
+          "policy": [
+            "powersave",
+            "performance"
+          ],
+          "profile": "performance",
+          "risks": [
+            "cpu_pressure_over_5pct",
+            "cpu_throttle_counter_increased"
+          ],
+          "samples": "84d3bfec9296ca9754c810a87a3b7c9dfb0f0cdcc101dd9189b04bcd7691f65d",
+          "trace": "7442fcfa803059b36c589536a68fc0a6f6012092d16118f296c4c7eaae828cdb"
+        }
+      },
+      "inputs": {
+        "cases": {
+          "128-256-127": [
+            "ed7b8fa2e36d965f8acf96938d6e36f796532410f3b935ba0eef51ce3ae7cd80",
+            "15a51758063c37b469461f320ba430942b54e49485ec820023522cc2463b5d29"
+          ],
+          "128-256-128": [
+            "0a09af073d7736b7d3a27736fe217883862e8ffb045a6882fe90da368fc48326",
+            "9b9a08dc3cadab6a4fe97505653d7890fd872af3ff1c411719ce166886a9df93"
+          ],
+          "128-256-191": [
+            "57a672be4da7579afaf54e24f321d989a862e5d463deb01e5c3be98f136af6ce",
+            "495184e64fcdd7a873d9b91da7ec56605b3b4ecb154ae1e17f3a0f6da01b9427"
+          ],
+          "128-256-192": [
+            "a19d36fa07b972e583dab59180cf980729f62f9940e734b3085cbe59f315e232",
+            "d8185ec4e252ea1dd6b2c7fe0db6754628a1153475942637f066a53fb93250a2"
+          ],
+          "128-256-256": [
+            "f6f052010175017f1ca16cde957fb15a867517c0efad22ea8373c18ecf1cd5d9",
+            "b06fc07383fca63c4492d11e442ada453ad45b2579c07e9d6e5093495f4489e0"
+          ],
+          "128-4096-127": [
+            "28e3bc6863c46be43e30352a5b580e42f6e8242167a8ff97c3418b7a258aee0a",
+            "15a51758063c37b469461f320ba430942b54e49485ec820023522cc2463b5d29"
+          ],
+          "128-4096-128": [
+            "6faefd9b1189ad79d90efe9f204d6f02ea16edb2a14f28b85a75d3707dfee0fe",
+            "9b9a08dc3cadab6a4fe97505653d7890fd872af3ff1c411719ce166886a9df93"
+          ],
+          "128-4096-191": [
+            "57219b5b9529086aae49d97043db8f7496ca4fe6d9398d42f0d521def76e7f72",
+            "495184e64fcdd7a873d9b91da7ec56605b3b4ecb154ae1e17f3a0f6da01b9427"
+          ],
+          "128-4096-192": [
+            "0b965252a358cfd88ee5131a825e4ecae54a7409b07c519c3a6a6971ee0f0fa8",
+            "d8185ec4e252ea1dd6b2c7fe0db6754628a1153475942637f066a53fb93250a2"
+          ],
+          "128-4096-4096": [
+            "38b2fbd6f6104d48588c34e68a4d1ab8ede57caddcd667990b140511471eab18",
+            "bb15bc04c00de3bba178a7c73cb1954fb6f098524c14172d5f42c121eacf0852"
+          ],
+          "128-8191-128": [
+            "46fc8f3ca4d84e9f344ae6227cdb44fc8be17757385b5ba2121714d00790ff04",
+            "9b9a08dc3cadab6a4fe97505653d7890fd872af3ff1c411719ce166886a9df93"
+          ],
+          "7-131072-128": [
+            "244e3976927cbbc296feb34b9d62bc411601366429152d767ae9971991468858",
+            "119c0b0060ee4b3f4b7f8a25fbfdb7992019bd9eeef1beb8d6cb9fbae173cf37"
+          ],
+          "mixed": [
+            "3ea55234af040ccbb1dc7ad5b71bc8ef34e8059bd87e243755d3c7bed091b42e",
+            "7bc3e1994348a72368bdd30f71635fa04a0a636edeb35762a377d0b4f0877677"
+          ],
+          "stride": [
+            "02a328a51c665020052833e0dda3295ad96a04be964f710d3d0564ba3e603065",
+            "6a45a125d3dc4bf9e6b40f7432d59207627f31d6ec6615f501e0a304b8ddc58b"
+          ]
+        },
+        "compiler": "bc1e5f51b253273ff908d7ece31b4c66f9751f5ec6a53fd1ff1e39b55f312329",
+        "copies": {
+          "Base": "Prior",
+          "Kern": "Kern",
+          "Prior": "Prior",
+          "Same": "Kern",
+          "Twin": "Kern"
+        },
+        "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+        "modules": {
+          "evaluation.micro.generate": "557db4beeda917b99ad7592aacebd6919c4cb58743cf3d5e1e7843c49d0e492c",
+          "evaluation.micro.images": "166c565cd4e4f850186e4e836d032211f0d4aea289b096caba4bd7bed5466a4b",
+          "evaluation.micro.measure": "d44dc517eaa10b6632fdcd669925f97328bead5052af136f67959d68cddbc595",
+          "evaluation.micro.single_search": "cd0f20d9b7459a59d7b5eac06eadd569679cc630f3ed063f50c1abc92ef820dd",
+          "evaluation.micro.two_fields": "cd7988b260fa61ef8732f37274da0c4ad0f4312783ae35a6402f42dc0475a272"
+        },
+        "prior": "e2866f43b00c0a730667e208dcd83a3306dbb5cf1b03089e7e371f5a0d425de0",
+        "programs": {
+          "prepared/Clang": {
+            "bytes": 16736,
+            "image": "3aab1493dc53adffd4dce85d7c3b74e682e22d1edb08700a44df39feeae79a2e",
+            "source": "176e12f60f936c9f13f1ac155f0605df44128ef342fa1441af18ed035bb6f551"
+          },
+          "prepared/GCC": {
+            "bytes": 16712,
+            "image": "56291765c096d569d4d82b90681e3779c0c8ea9201897f2201949337ca40a963",
+            "source": "176e12f60f936c9f13f1ac155f0605df44128ef342fa1441af18ed035bb6f551"
+          },
+          "prepared/Kern": {
+            "bytes": 13238,
+            "image": "970bca81342bef2cdde11c268e053e961b1b5058c7adc69ff1bc1657d1c029a0",
+            "source": "b2939070688083b0f2ca0e4b0d1d82756e911675cfadfd25730341136357c81d"
+          },
+          "prepared/Prior": {
+            "bytes": 13238,
+            "image": "59e843c6fc6c2e974bcf05e9991f5e344454555ba6a34c1752ac1fed3e7d472e",
+            "source": "b2939070688083b0f2ca0e4b0d1d82756e911675cfadfd25730341136357c81d"
+          },
+          "prepared/Rust": {
+            "bytes": 527664,
+            "image": "996199fbe9501e985bdfacf4d20b97c8f61c93f60f288247282304a86ffc2d8e",
+            "source": "84a5e9f9b7bd1269b074e3e957fed4ec328d130facbd3c7f8fdef6f36f969b7e"
+          },
+          "process/Clang": {
+            "bytes": 16680,
+            "image": "ab2a08b032f4794ef81dfa8cf83b709fd3fbe9fbfd7bb60e5d6fc3863b344293",
+            "source": "afbcac0c8d1b0726d3b36f2aabb0a893efc173091311f84ba8b76fa5eaf07fa9"
+          },
+          "process/GCC": {
+            "bytes": 16664,
+            "image": "6f23adbc275d3fbb47c2abbf5aa3b290463af191d0b0219a2853e1621bdb3eb6",
+            "source": "afbcac0c8d1b0726d3b36f2aabb0a893efc173091311f84ba8b76fa5eaf07fa9"
+          },
+          "process/Kern": {
+            "bytes": 12932,
+            "image": "aea94bbbe4b569a4eac2ae7022c30bbdc8b58b3ff910264b544de127c22728a5",
+            "source": "ed472eb46d94212ac7b54d190efffb6d5daf4e0b4e224da1b12bb8a47e79272b"
+          },
+          "process/Prior": {
+            "bytes": 12932,
+            "image": "af2cdb3fa1cd27a7cf4313b89668e26f863bba22b4c3966cca75a834497ecd58",
+            "source": "ed472eb46d94212ac7b54d190efffb6d5daf4e0b4e224da1b12bb8a47e79272b"
+          },
+          "process/Rust": {
+            "bytes": 516400,
+            "image": "76ac064fbe03f645f8afcfbf7838b59c2f25c3d2bb8d234e2409909fc837a3f0",
+            "source": "90683e38195fff97c8c3e36f5b96a3e8f6f02de0623cda15d640485a3cc0b234"
+          }
+        },
+        "runner": "5efc3585a0e8cb1b22a87957ed0bf9d0ccfb6176044b3e67958d961ebaa1f199",
+        "study": "d7f78ef99d6fa0c1ec7fcf146cc3866e632d4642244db349991d1485d603da1c",
+        "tools": {
+          "cargo": {
+            "sha256": "dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71",
+            "version": "cargo 1.99.0 (5f94df478 2026-08-27)"
+          },
+          "clang": {
+            "sha256": "ff89ab5fa1c49c203cd4eb4fd61acab7672fd34cd8d33762542c1e1218b4f298",
+            "version": "clang version 23.1.5"
+          },
+          "gcc": {
+            "sha256": "8aac907d6fbf40394b424b5fa4a2ad1aa291dac7d3a0315c5b415c1f5ace1287",
+            "version": "gcc (GCC) 16.2.1 20260810"
+          },
+          "kern-cross": {
+            "sha256": "bc1e5f51b253273ff908d7ece31b4c66f9751f5ec6a53fd1ff1e39b55f312329",
+            "version": "assembly"
+          },
+          "rustc": {
+            "sha256": "dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71",
+            "version": "rustc 1.99.0 (b940084d7 2026-09-28)"
+          }
+        },
+        "trace": {
+          "emulator": "266a0781de252ecd70e48b218a9b96e0896998c2229401cb57a0e308d16786e7",
+          "runs": {
+            "Kern": {
+              "128-256-127": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 9856,
+                "xgetbv": 0
+              },
+              "128-256-128": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 12076,
+                "xgetbv": 0
+              },
+              "128-256-191": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 13612,
+                "xgetbv": 0
+              },
+              "128-256-192": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 13187,
+                "xgetbv": 1
+              },
+              "128-256-256": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 12381,
+                "xgetbv": 1
+              },
+              "128-4096-127": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 9856,
+                "xgetbv": 0
+              },
+              "128-4096-128": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 12076,
+                "xgetbv": 0
+              },
+              "128-4096-191": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 13612,
+                "xgetbv": 0
+              },
+              "128-4096-192": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 11588,
+                "xgetbv": 1
+              },
+              "128-4096-4096": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 64821,
+                "xgetbv": 1
+              },
+              "128-8191-128": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 12076,
+                "xgetbv": 0
+              },
+              "7-131072-128": {
+                "calls": 7,
+                "cpuid": 0,
+                "instructions": 702,
+                "xgetbv": 0
+              },
+              "mixed": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 9768,
+                "xgetbv": 1
+              },
+              "stride": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 12844,
+                "xgetbv": 0
+              }
+            },
+            "Prior": {
+              "128-256-127": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 9984,
+                "xgetbv": 0
+              },
+              "128-256-128": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 11992,
+                "xgetbv": 0
+              },
+              "128-256-191": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 13548,
+                "xgetbv": 0
+              },
+              "128-256-192": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 13245,
+                "xgetbv": 1
+              },
+              "128-256-256": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 12439,
+                "xgetbv": 1
+              },
+              "128-4096-127": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 9984,
+                "xgetbv": 0
+              },
+              "128-4096-128": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 11992,
+                "xgetbv": 0
+              },
+              "128-4096-191": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 13548,
+                "xgetbv": 0
+              },
+              "128-4096-192": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 11646,
+                "xgetbv": 1
+              },
+              "128-4096-4096": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 64879,
+                "xgetbv": 1
+              },
+              "128-8191-128": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 11992,
+                "xgetbv": 0
+              },
+              "7-131072-128": {
+                "calls": 7,
+                "cpuid": 0,
+                "instructions": 747,
+                "xgetbv": 0
+              },
+              "mixed": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 9936,
+                "xgetbv": 1
+              },
+              "stride": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 12760,
+                "xgetbv": 0
+              }
+            }
+          }
+        }
+      },
+      "measurements": {
+        "prepared/128-256-127/Base": [
+          {
+            "high": 1.0891512024171501,
+            "kern_ns": 4525.0,
+            "low": 0.9441137721126802,
+            "order": [
+              1.0098209864666279,
+              0.9779823769529288
+            ],
+            "peer_ns": 4581.5,
+            "ratio": 1.00108850397351
+          },
+          {
+            "high": 1.0232289629939442,
+            "kern_ns": 4642.0,
+            "low": 0.9212446776729892,
+            "order": [
+              1.0111936104600248,
+              0.9719872407803909
+            ],
+            "peer_ns": 4653.5,
+            "ratio": 0.9759350478070757
+          }
+        ],
+        "prepared/128-256-127/Prior": [
+          {
+            "high": 1.08966096790956,
+            "kern_ns": 4525.0,
+            "low": 0.9105626708290595,
+            "order": [
+              1.0055526996754298,
+              0.9880985685761408
+            ],
+            "peer_ns": 4571.0,
+            "ratio": 0.9926870359658974
+          },
+          {
+            "high": 1.047500420487653,
+            "kern_ns": 4642.0,
+            "low": 0.9646881946787811,
+            "order": [
+              1.0094683495839307,
+              0.9910774145226013
+            ],
+            "peer_ns": 4629.0,
+            "ratio": 1.0064581902387915
+          }
+        ],
+        "prepared/128-256-127/Same": [
+          {
+            "high": 1.0823491327352093,
+            "kern_ns": 4525.0,
+            "low": 0.9012377610319209,
+            "order": [
+              0.9915780289700376,
+              0.9797387035251732
+            ],
+            "peer_ns": 4602.5,
+            "ratio": 0.9875487328885255
+          },
+          {
+            "high": 1.0417261113374288,
+            "kern_ns": 4642.0,
+            "low": 0.9705203368004869,
+            "order": [
+              1.0148416436376055,
+              0.9873718292609464
+            ],
+            "peer_ns": 4640.5,
+            "ratio": 1.0060239919678136
+          }
+        ],
+        "prepared/128-256-127/Twin": [
+          {
+            "high": 1.0812926104678595,
+            "kern_ns": 4525.0,
+            "low": 0.9284921327647147,
+            "order": [
+              1.009140150250906,
+              0.9857263581407383
+            ],
+            "peer_ns": 4581.5,
+            "ratio": 0.9904005733553726
+          },
+          {
+            "high": 1.0400964230639445,
+            "kern_ns": 4642.0,
+            "low": 0.9594461237793391,
+            "order": [
+              1.0238947942694412,
+              0.982968191158567
+            ],
+            "peer_ns": 4634.5,
+            "ratio": 0.999444930101756
+          }
+        ],
+        "prepared/128-256-128/Base": [
+          {
+            "high": 1.0480112248937725,
+            "kern_ns": 4712.0,
+            "low": 0.9602590955718006,
+            "order": [
+              1.0063605532913247,
+              0.9839493746971756
+            ],
+            "peer_ns": 4715.0,
+            "ratio": 1.0013855286019244
+          },
+          {
+            "high": 1.0721830150417513,
+            "kern_ns": 4737.5,
+            "low": 0.9106220401414925,
+            "order": [
+              1.009357502108768,
+              0.9877789465123936
+            ],
+            "peer_ns": 4757.0,
+            "ratio": 0.990134772923109
+          }
+        ],
+        "prepared/128-256-128/Prior": [
+          {
+            "high": 1.0502303063926557,
+            "kern_ns": 4712.0,
+            "low": 0.9696148738147271,
+            "order": [
+              0.9960815186210823,
+              0.9916231278300244
+            ],
+            "peer_ns": 4717.5,
+            "ratio": 1.0069022776481573
+          },
+          {
+            "high": 1.0787160657064725,
+            "kern_ns": 4737.5,
+            "low": 0.9753820838084829,
+            "order": [
+              1.009053114781942,
+              0.9825465881927175
+            ],
+            "peer_ns": 4775.5,
+            "ratio": 1.0081996013006729
+          }
+        ],
+        "prepared/128-256-128/Same": [
+          {
+            "high": 1.0467060246024782,
+            "kern_ns": 4712.0,
+            "low": 0.8843366877406732,
+            "order": [
+              1.016673327578737,
+              0.9948179550292914
+            ],
+            "peer_ns": 4686.5,
+            "ratio": 0.9803906345077507
+          },
+          {
+            "high": 1.070918866523454,
+            "kern_ns": 4737.5,
+            "low": 0.9451265323387674,
+            "order": [
+              1.0222006325640465,
+              0.9801923948832623
+            ],
+            "peer_ns": 4734.5,
+            "ratio": 0.996099492396397
+          }
+        ],
+        "prepared/128-256-128/Twin": [
+          {
+            "high": 1.037203612276745,
+            "kern_ns": 4712.0,
+            "low": 0.9419587621304543,
+            "order": [
+              1.0011574074074074,
+              0.9833024782716491
+            ],
+            "peer_ns": 4720.0,
+            "ratio": 0.9882737779574595
+          },
+          {
+            "high": 1.0776100073315422,
+            "kern_ns": 4737.5,
+            "low": 0.9411016397873306,
+            "order": [
+              1.0040907713997136,
+              0.9901027144069012
+            ],
+            "peer_ns": 4728.0,
+            "ratio": 0.9986224217438076
+          }
+        ],
+        "prepared/128-256-191/Base": [
+          {
+            "high": 1.0428433818326959,
+            "kern_ns": 4765.5,
+            "low": 0.9545475393354224,
+            "order": [
+              0.9976505032641688,
+              0.9934817020464224
+            ],
+            "peer_ns": 4816.5,
+            "ratio": 0.9955325494065345
+          },
+          {
+            "high": 1.0300500048530667,
+            "kern_ns": 4834.0,
+            "low": 0.9585887036816565,
+            "order": [
+              1.0003205315866448,
+              0.997248612991676
+            ],
+            "peer_ns": 4883.0,
+            "ratio": 0.9939510694944395
+          }
+        ],
+        "prepared/128-256-191/Prior": [
+          {
+            "high": 1.043869895075027,
+            "kern_ns": 4765.5,
+            "low": 0.9086102499256843,
+            "order": [
+              0.9956457714834965,
+              0.9858708033150972
+            ],
+            "peer_ns": 4833.5,
+            "ratio": 0.9870363818112985
+          },
+          {
+            "high": 1.0095130325912058,
+            "kern_ns": 4834.0,
+            "low": 0.9354343205004456,
+            "order": [
+              0.9967220899699446,
+              0.9581121612584242
+            ],
+            "peer_ns": 4907.5,
+            "ratio": 0.9747536662883267
+          }
+        ],
+        "prepared/128-256-191/Same": [
+          {
+            "high": 1.060401551543512,
+            "kern_ns": 4765.5,
+            "low": 0.9806486572509623,
+            "order": [
+              1.0157048204020114,
+              0.9911469352192934
+            ],
+            "peer_ns": 4764.0,
+            "ratio": 1.0146888328942754
+          },
+          {
+            "high": 1.0342227381400786,
+            "kern_ns": 4834.0,
+            "low": 0.9590360046841566,
+            "order": [
+              1.0298373086017372,
+              0.9904120473126918
+            ],
+            "peer_ns": 4842.5,
+            "ratio": 1.0007691148957274
+          }
+        ],
+        "prepared/128-256-191/Twin": [
+          {
+            "high": 1.0568275709819577,
+            "kern_ns": 4765.5,
+            "low": 0.9728033872539905,
+            "order": [
+              1.0226569619801582,
+              0.9807008885849124
+            ],
+            "peer_ns": 4789.5,
+            "ratio": 1.0109084735366944
+          },
+          {
+            "high": 1.0348044704081654,
+            "kern_ns": 4834.0,
+            "low": 0.9726576470365761,
+            "order": [
+              1.013060811215357,
+              0.9909488809549047
+            ],
+            "peer_ns": 4833.5,
+            "ratio": 1.0034185014756956
+          }
+        ],
+        "prepared/128-256-192/Base": [
+          {
+            "high": 1.0272715185597567,
+            "kern_ns": 5729.0,
+            "low": 0.9484048589177978,
+            "order": [
+              1.018125332623736,
+              0.9931197402644396
+            ],
+            "peer_ns": 5736.0,
+            "ratio": 0.9912950842604832
+          },
+          {
+            "high": 1.099032430125586,
+            "kern_ns": 5764.0,
+            "low": 0.9608045359741925,
+            "order": [
+              1.0145868256727986,
+              0.9963939151537453
+            ],
+            "peer_ns": 5744.5,
+            "ratio": 1.0154768462075938
+          }
+        ],
+        "prepared/128-256-192/Prior": [
+          {
+            "high": 1.0333643943565651,
+            "kern_ns": 5729.0,
+            "low": 0.9754495876602588,
+            "order": [
+              0.9983948146848642,
+              0.9934072514556131
+            ],
+            "peer_ns": 5731.0,
+            "ratio": 1.0046254825804617
+          },
+          {
+            "high": 1.105465628843659,
+            "kern_ns": 5764.0,
+            "low": 0.9848307074455532,
+            "order": [
+              1.008693454016219,
+              1.0057977588572595
+            ],
+            "peer_ns": 5742.5,
+            "ratio": 1.024432199619122
+          }
+        ],
+        "prepared/128-256-192/Same": [
+          {
+            "high": 1.0271945693795548,
+            "kern_ns": 5729.0,
+            "low": 0.9487273916941962,
+            "order": [
+              1.0158664035411547,
+              0.9978034750520777
+            ],
+            "peer_ns": 5711.0,
+            "ratio": 0.9920104847991431
+          },
+          {
+            "high": 1.0912080383435245,
+            "kern_ns": 5764.0,
+            "low": 0.9601169145386738,
+            "order": [
+              1.0134139184737374,
+              0.9813419367453746
+            ],
+            "peer_ns": 5775.5,
+            "ratio": 1.0088869156402103
+          }
+        ],
+        "prepared/128-256-192/Twin": [
+          {
+            "high": 1.0301719270576675,
+            "kern_ns": 5729.0,
+            "low": 0.9235293979428355,
+            "order": [
+              1.001050120457354,
+              0.9889023702463444
+            ],
+            "peer_ns": 5751.0,
+            "ratio": 0.9937005643873105
+          },
+          {
+            "high": 1.0948242778363226,
+            "kern_ns": 5764.0,
+            "low": 0.9674517990087677,
+            "order": [
+              1.008916513033438,
+              0.9914645578214251
+            ],
+            "peer_ns": 5781.0,
+            "ratio": 1.0133958869399466
+          }
+        ],
+        "prepared/128-256-256/Base": [
+          {
+            "high": 1.0169292527527174,
+            "kern_ns": 5620.5,
+            "low": 0.958635654329574,
+            "order": [
+              0.99749227074575,
+              0.993341372725878
+            ],
+            "peer_ns": 5635.5,
+            "ratio": 0.9905007131223202
+          },
+          {
+            "high": 1.04899510112646,
+            "kern_ns": 5683.5,
+            "low": 0.966748191118202,
+            "order": [
+              1.0172534711649277,
+              0.9824930531653406
+            ],
+            "peer_ns": 5683.5,
+            "ratio": 1.0012322913789593
+          }
+        ],
+        "prepared/128-256-256/Prior": [
+          {
+            "high": 1.012304039994371,
+            "kern_ns": 5620.5,
+            "low": 0.9332559178765926,
+            "order": [
+              0.9990764682863928,
+              0.9976305113953634
+            ],
+            "peer_ns": 5632.0,
+            "ratio": 0.9782383669338186
+          },
+          {
+            "high": 1.044429916303362,
+            "kern_ns": 5683.5,
+            "low": 0.9231956958755919,
+            "order": [
+              1.016293152022237,
+              0.989141907861528
+            ],
+            "peer_ns": 5667.5,
+            "ratio": 0.9878192504408287
+          }
+        ],
+        "prepared/128-256-256/Same": [
+          {
+            "high": 1.0204356522870242,
+            "kern_ns": 5620.5,
+            "low": 0.9687111450744241,
+            "order": [
+              1.0075858594362859,
+              0.9950418243014592
+            ],
+            "peer_ns": 5621.5,
+            "ratio": 0.9948335851404178
+          },
+          {
+            "high": 1.060920128238429,
+            "kern_ns": 5683.5,
+            "low": 0.9833112255764971,
+            "order": [
+              1.0063708764432135,
+              0.9922261176734504
+            ],
+            "peer_ns": 5657.5,
+            "ratio": 1.0115112552832493
+          }
+        ],
+        "prepared/128-256-256/Twin": [
+          {
+            "high": 1.0153850326732488,
+            "kern_ns": 5620.5,
+            "low": 0.9574075642460382,
+            "order": [
+              1.0019556821339934,
+              0.9907108171310858
+            ],
+            "peer_ns": 5655.5,
+            "ratio": 0.9879257152998754
+          },
+          {
+            "high": 1.0515221822951255,
+            "kern_ns": 5683.5,
+            "low": 0.9250971310436804,
+            "order": [
+              1.0093503816003233,
+              0.9923071877216375
+            ],
+            "peer_ns": 5662.5,
+            "ratio": 0.9955722317704967
+          }
+        ],
+        "prepared/128-4096-127/Base": [
+          {
+            "high": 1.0295678280141811,
+            "kern_ns": 5271.5,
+            "low": 0.938538102836902,
+            "order": [
+              0.9887948803731297,
+              0.9642506772248687
+            ],
+            "peer_ns": 5392.0,
+            "ratio": 0.9823892314070012
+          },
+          {
+            "high": 1.068488012051464,
+            "kern_ns": 5291.0,
+            "low": 0.9335308980073873,
+            "order": [
+              1.0143200021580239,
+              0.9900772410782679
+            ],
+            "peer_ns": 5312.5,
+            "ratio": 0.9941836633955259
+          }
+        ],
+        "prepared/128-4096-127/Prior": [
+          {
+            "high": 1.0481343845176458,
+            "kern_ns": 5271.5,
+            "low": 0.9478172040426343,
+            "order": [
+              1.014250200856253,
+              0.9868261146099111
+            ],
+            "peer_ns": 5315.5,
+            "ratio": 0.9987015601422998
+          },
+          {
+            "high": 1.0806959790272632,
+            "kern_ns": 5291.0,
+            "low": 0.9574609045261275,
+            "order": [
+              0.9938490646012512,
+              1.0039238294198185
+            ],
+            "peer_ns": 5333.5,
+            "ratio": 1.0098594459348895
+          }
+        ],
+        "prepared/128-4096-127/Same": [
+          {
+            "high": 1.028155874613797,
+            "kern_ns": 5271.5,
+            "low": 0.9241128013112871,
+            "order": [
+              0.9956239758637602,
+              0.9670456065386609
+            ],
+            "peer_ns": 5354.0,
+            "ratio": 0.9752748579355691
+          },
+          {
+            "high": 1.0694435051257452,
+            "kern_ns": 5291.0,
+            "low": 0.927941852780077,
+            "order": [
+              1.0218423991165566,
+              0.9603032897819432
+            ],
+            "peer_ns": 5312.0,
+            "ratio": 0.9902849888189056
+          }
+        ],
+        "prepared/128-4096-127/Twin": [
+          {
+            "high": 1.0590494615651964,
+            "kern_ns": 5271.5,
+            "low": 0.9636362894254354,
+            "order": [
+              1.0422858300510793,
+              0.9927800674344924
+            ],
+            "peer_ns": 5245.0,
+            "ratio": 1.010027126550241
+          },
+          {
+            "high": 1.06800050653984,
+            "kern_ns": 5291.0,
+            "low": 0.9461096280598816,
+            "order": [
+              0.9915497347279066,
+              0.9752319745648175
+            ],
+            "peer_ns": 5371.5,
+            "ratio": 0.9967161554660035
+          }
+        ],
+        "prepared/128-4096-128/Base": [
+          {
+            "high": 1.0576770920972887,
+            "kern_ns": 5340.5,
+            "low": 0.9317279953263923,
+            "order": [
+              0.9963806339053247,
+              1.00432067264465
+            ],
+            "peer_ns": 5439.0,
+            "ratio": 0.9939628995771301
+          },
+          {
+            "high": 1.071383558121198,
+            "kern_ns": 5483.0,
+            "low": 0.9312125836541943,
+            "order": [
+              0.9822739522461037,
+              0.9485910083512445
+            ],
+            "peer_ns": 5496.5,
+            "ratio": 0.9915480618991354
+          }
+        ],
+        "prepared/128-4096-128/Prior": [
+          {
+            "high": 1.075998611301522,
+            "kern_ns": 5340.5,
+            "low": 0.9412549067059675,
+            "order": [
+              0.970504056037196,
+              0.9720494706786296
+            ],
+            "peer_ns": 5443.5,
+            "ratio": 1.0029816755861731
+          },
+          {
+            "high": 1.091074633136083,
+            "kern_ns": 5483.0,
+            "low": 0.9430209833683538,
+            "order": [
+              1.023086355338764,
+              0.967444676726576
+            ],
+            "peer_ns": 5495.0,
+            "ratio": 1.0066115848751227
+          }
+        ],
+        "prepared/128-4096-128/Same": [
+          {
+            "high": 1.0630392460904814,
+            "kern_ns": 5340.5,
+            "low": 0.875050828766333,
+            "order": [
+              0.9712598943585351,
+              0.9699483456808677
+            ],
+            "peer_ns": 5431.5,
+            "ratio": 0.9703618464622916
+          },
+          {
+            "high": 1.0892890101624142,
+            "kern_ns": 5483.0,
+            "low": 0.9494528096169088,
+            "order": [
+              0.9979809589113372,
+              0.9821948746723541
+            ],
+            "peer_ns": 5464.5,
+            "ratio": 1.0088451903129811
+          }
+        ],
+        "prepared/128-4096-128/Twin": [
+          {
+            "high": 1.0558143381917948,
+            "kern_ns": 5340.5,
+            "low": 0.8962456695810236,
+            "order": [
+              1.0156725256116736,
+              0.971173493549874
+            ],
+            "peer_ns": 5390.0,
+            "ratio": 0.9799920405723459
+          },
+          {
+            "high": 1.1084254824879705,
+            "kern_ns": 5483.0,
+            "low": 0.9834054149507626,
+            "order": [
+              1.0570623592365287,
+              1.0129560503349286
+            ],
+            "peer_ns": 5379.0,
+            "ratio": 1.036043081040221
+          }
+        ],
+        "prepared/128-4096-191/Base": [
+          {
+            "high": 1.1077392980265004,
+            "kern_ns": 5469.0,
+            "low": 0.9800164898391259,
+            "order": [
+              1.014022072754925,
+              1.017325696292462
+            ],
+            "peer_ns": 5450.0,
+            "ratio": 1.0354013025751465
+          },
+          {
+            "high": 1.067099289844073,
+            "kern_ns": 5519.0,
+            "low": 0.9028874103097019,
+            "order": [
+              0.9886297200667462,
+              0.9934228944023035
+            ],
+            "peer_ns": 5541.5,
+            "ratio": 0.9874502782486669
+          }
+        ],
+        "prepared/128-4096-191/Prior": [
+          {
+            "high": 1.0786543153349013,
+            "kern_ns": 5469.0,
+            "low": 0.9518579336734962,
+            "order": [
+              0.9907979038584525,
+              1.0147911616197445
+            ],
+            "peer_ns": 5445.5,
+            "ratio": 1.0077837327081627
+          },
+          {
+            "high": 1.0686637869406708,
+            "kern_ns": 5519.0,
+            "low": 0.950998062864569,
+            "order": [
+              0.981299364533262,
+              1.0084463495638363
+            ],
+            "peer_ns": 5568.5,
+            "ratio": 0.999324442648243
+          }
+        ],
+        "prepared/128-4096-191/Same": [
+          {
+            "high": 1.0877317920113616,
+            "kern_ns": 5469.0,
+            "low": 0.9424037623937221,
+            "order": [
+              0.9819344579991338,
+              1.027684705130751
+            ],
+            "peer_ns": 5424.5,
+            "ratio": 1.0100006720740669
+          },
+          {
+            "high": 1.0686135641248078,
+            "kern_ns": 5519.0,
+            "low": 0.9343270795781471,
+            "order": [
+              1.0014058384976634,
+              0.9710771575162888
+            ],
+            "peer_ns": 5558.5,
+            "ratio": 0.9905217984074263
+          }
+        ],
+        "prepared/128-4096-191/Twin": [
+          {
+            "high": 1.0963349381980239,
+            "kern_ns": 5469.0,
+            "low": 0.963086089704141,
+            "order": [
+              1.0022938598712665,
+              1.0038753950574688
+            ],
+            "peer_ns": 5485.0,
+            "ratio": 1.0211312127315364
+          },
+          {
+            "high": 1.095726018372509,
+            "kern_ns": 5519.0,
+            "low": 0.9639103431357071,
+            "order": [
+              1.0179389802379197,
+              0.9992758780551061
+            ],
+            "peer_ns": 5507.0,
+            "ratio": 1.0175267588681858
+          }
+        ],
+        "prepared/128-4096-192/Base": [
+          {
+            "high": 1.022669729815647,
+            "kern_ns": 6317.0,
+            "low": 0.9363516114108562,
+            "order": [
+              0.9766039550709763,
+              0.9747593099541552
+            ],
+            "peer_ns": 6425.0,
+            "ratio": 0.98085510372532
+          },
+          {
+            "high": 1.0514439106258755,
+            "kern_ns": 6477.0,
+            "low": 0.9479611760405422,
+            "order": [
+              0.9934593145378892,
+              1.006521399031398
+            ],
+            "peer_ns": 6434.5,
+            "ratio": 0.9967169556958771
+          }
+        ],
+        "prepared/128-4096-192/Prior": [
+          {
+            "high": 1.0271635739437197,
+            "kern_ns": 6317.0,
+            "low": 0.9366874908138051,
+            "order": [
+              0.9745580428736388,
+              0.9953820311225619
+            ],
+            "peer_ns": 6435.5,
+            "ratio": 0.983402073756146
+          },
+          {
+            "high": 1.063014427515836,
+            "kern_ns": 6477.0,
+            "low": 0.9557629485052054,
+            "order": [
+              1.031305595793258,
+              1.0216589462575287
+            ],
+            "peer_ns": 6376.0,
+            "ratio": 1.009733479635085
+          }
+        ],
+        "prepared/128-4096-192/Same": [
+          {
+            "high": 1.0395944106493193,
+            "kern_ns": 6317.0,
+            "low": 0.9621241458296379,
+            "order": [
+              0.9936526112255839,
+              0.975889547596112
+            ],
+            "peer_ns": 6332.5,
+            "ratio": 0.9999363869269704
+          },
+          {
+            "high": 1.0586079446253598,
+            "kern_ns": 6477.0,
+            "low": 0.926274618480292,
+            "order": [
+              0.9842162433036847,
+              1.0129246144746697
+            ],
+            "peer_ns": 6408.5,
+            "ratio": 0.9977042840409401
+          }
+        ],
+        "prepared/128-4096-192/Twin": [
+          {
+            "high": 1.0336758148335408,
+            "kern_ns": 6317.0,
+            "low": 0.9045808076381182,
+            "order": [
+              0.9820674679189265,
+              0.9983231778581945
+            ],
+            "peer_ns": 6369.0,
+            "ratio": 0.9826895644532048
+          },
+          {
+            "high": 1.070601123146539,
+            "kern_ns": 6477.0,
+            "low": 0.9774141313843907,
+            "order": [
+              1.0143365327815643,
+              1.0093153641226005
+            ],
+            "peer_ns": 6345.0,
+            "ratio": 1.0209374910034783
+          }
+        ],
+        "prepared/128-4096-4096/Base": [
+          {
+            "high": 1.0313111384912297,
+            "kern_ns": 10195.5,
+            "low": 0.9360089468606475,
+            "order": [
+              1.0063961967879336,
+              0.9970933170293754
+            ],
+            "peer_ns": 10154.5,
+            "ratio": 0.992238989805392
+          },
+          {
+            "high": 1.0503287047607688,
+            "kern_ns": 10238.5,
+            "low": 0.9067734733230017,
+            "order": [
+              1.018807337922217,
+              0.9737964040094342
+            ],
+            "peer_ns": 10316.5,
+            "ratio": 0.9771909353372201
+          }
+        ],
+        "prepared/128-4096-4096/Prior": [
+          {
+            "high": 1.0312215241866776,
+            "kern_ns": 10195.5,
+            "low": 0.9734819108144132,
+            "order": [
+              1.0098751414127727,
+              0.9780445226626404
+            ],
+            "peer_ns": 10197.5,
+            "ratio": 1.0005036507676868
+          },
+          {
+            "high": 1.06959835589201,
+            "kern_ns": 10238.5,
+            "low": 0.9522003522278508,
+            "order": [
+              1.0039415359713253,
+              0.9905006734666353
+            ],
+            "peer_ns": 10339.0,
+            "ratio": 1.0009502703136677
+          }
+        ],
+        "prepared/128-4096-4096/Same": [
+          {
+            "high": 1.0236538472751833,
+            "kern_ns": 10195.5,
+            "low": 0.9596053583382385,
+            "order": [
+              1.0142157779164744,
+              0.9905647278053108
+            ],
+            "peer_ns": 10168.0,
+            "ratio": 0.9914859041705619
+          },
+          {
+            "high": 1.0769073757410876,
+            "kern_ns": 10238.5,
+            "low": 0.951994666434553,
+            "order": [
+              1.0345920539682896,
+              0.9807698017855148
+            ],
+            "peer_ns": 10241.0,
+            "ratio": 1.005328003432242
+          }
+        ],
+        "prepared/128-4096-4096/Twin": [
+          {
+            "high": 1.0237561290874282,
+            "kern_ns": 10195.5,
+            "low": 0.927681964749316,
+            "order": [
+              1.0141689177901065,
+              0.9898802443154326
+            ],
+            "peer_ns": 10213.0,
+            "ratio": 0.9855654450803395
+          },
+          {
+            "high": 1.073025503296695,
+            "kern_ns": 10238.5,
+            "low": 0.9374931605286759,
+            "order": [
+              1.011032420188719,
+              0.9894996833541437
+            ],
+            "peer_ns": 10258.5,
+            "ratio": 1.0045683103742875
+          }
+        ],
+        "prepared/128-8191-128/Base": [
+          {
+            "high": 1.0647687937203767,
+            "kern_ns": 7019.0,
+            "low": 0.9563565068528755,
+            "order": [
+              1.0605707809630185,
+              0.9638886706321272
+            ],
+            "peer_ns": 6907.0,
+            "ratio": 1.0087179247730078
+          },
+          {
+            "high": 1.039029787388854,
+            "kern_ns": 6830.5,
+            "low": 0.9138505689696429,
+            "order": [
+              1.0727524826270907,
+              0.9040489456031471
+            ],
+            "peer_ns": 6906.0,
+            "ratio": 0.9837144587693784
+          }
+        ],
+        "prepared/128-8191-128/Prior": [
+          {
+            "high": 1.065941243967999,
+            "kern_ns": 7019.0,
+            "low": 0.9545753353114064,
+            "order": [
+              1.0401895448989864,
+              0.9778711235526261
+            ],
+            "peer_ns": 6976.0,
+            "ratio": 1.0067074964321863
+          },
+          {
+            "high": 1.041234508435377,
+            "kern_ns": 6830.5,
+            "low": 0.9314193956477315,
+            "order": [
+              1.0950556022132973,
+              0.9267908138155982
+            ],
+            "peer_ns": 6966.5,
+            "ratio": 0.9864456504684543
+          }
+        ],
+        "prepared/128-8191-128/Same": [
+          {
+            "high": 1.0721565967239182,
+            "kern_ns": 7019.0,
+            "low": 0.9496900095297331,
+            "order": [
+              1.069051471724444,
+              0.9910479430972838
+            ],
+            "peer_ns": 6950.0,
+            "ratio": 1.0129514986061872
+          },
+          {
+            "high": 1.0436700731953674,
+            "kern_ns": 6830.5,
+            "low": 0.9519795136427684,
+            "order": [
+              1.07172704202948,
+              0.9124788092206395
+            ],
+            "peer_ns": 6993.5,
+            "ratio": 0.9962746592101835
+          }
+        ],
+        "prepared/128-8191-128/Twin": [
+          {
+            "high": 1.0710169285823623,
+            "kern_ns": 7019.0,
+            "low": 0.9728269387334948,
+            "order": [
+              1.0448872676412861,
+              0.9850725397870173
+            ],
+            "peer_ns": 6779.5,
+            "ratio": 1.021130204613872
+          },
+          {
+            "high": 1.0204872052717406,
+            "kern_ns": 6830.5,
+            "low": 0.8686020489233814,
+            "order": [
+              1.067432348521853,
+              0.9383531179426883
+            ],
+            "peer_ns": 6926.0,
+            "ratio": 0.9542024823548616
+          }
+        ],
+        "prepared/7-131072-128/Base": [
+          {
+            "high": 1.1685805826789375,
+            "kern_ns": 5844.0,
+            "low": 0.9782651451856819,
+            "order": [
+              1.018163590708021,
+              1.0270203420993265
+            ],
+            "peer_ns": 5424.5,
+            "ratio": 1.05429766015671
+          },
+          {
+            "high": 1.0533118930740717,
+            "kern_ns": 5501.5,
+            "low": 0.9147777520429625,
+            "order": [
+              0.9969651453547761,
+              1.0057445844341721
+            ],
+            "peer_ns": 5635.5,
+            "ratio": 0.9887572945690177
+          }
+        ],
+        "prepared/7-131072-128/Prior": [
+          {
+            "high": 1.1187374005512123,
+            "kern_ns": 5844.0,
+            "low": 0.9009768600460857,
+            "order": [
+              1.045449448165629,
+              1.0076170487775227
+            ],
+            "peer_ns": 5499.0,
+            "ratio": 1.005369319691765
+          },
+          {
+            "high": 1.0652691254810414,
+            "kern_ns": 5501.5,
+            "low": 0.9518133172025026,
+            "order": [
+              0.9726224504740562,
+              1.024780044626099
+            ],
+            "peer_ns": 5667.5,
+            "ratio": 1.0060418455144546
+          }
+        ],
+        "prepared/7-131072-128/Same": [
+          {
+            "high": 1.1595415021683013,
+            "kern_ns": 5844.0,
+            "low": 0.9770695640882661,
+            "order": [
+              1.0815200465985373,
+              1.0230025716059234
+            ],
+            "peer_ns": 5499.5,
+            "ratio": 1.0478747961195558
+          },
+          {
+            "high": 1.0677027769823488,
+            "kern_ns": 5501.5,
+            "low": 0.9481736683182116,
+            "order": [
+              1.0060335839024364,
+              0.9832420326925821
+            ],
+            "peer_ns": 5453.5,
+            "ratio": 1.0064763501755782
+          }
+        ],
+        "prepared/7-131072-128/Twin": [
+          {
+            "high": 1.1227493026597088,
+            "kern_ns": 5844.0,
+            "low": 0.8927982699519883,
+            "order": [
+              1.0293654785343802,
+              1.0290083821453502
+            ],
+            "peer_ns": 5468.5,
+            "ratio": 1.0069309034252154
+          },
+          {
+            "high": 1.059816344774498,
+            "kern_ns": 5501.5,
+            "low": 0.9068342287925961,
+            "order": [
+              1.0305198721151285,
+              0.9879035833962502
+            ],
+            "peer_ns": 5526.0,
+            "ratio": 0.9873206313691334
+          }
+        ],
+        "prepared/mixed/Base": [
+          {
+            "high": 1.0297365698501693,
+            "kern_ns": 6507.5,
+            "low": 0.8889959609551531,
+            "order": [
+              1.0004588069093945,
+              0.9780672925851346
+            ],
+            "peer_ns": 6583.5,
+            "ratio": 0.9777487484901215
+          },
+          {
+            "high": 1.0643983654777152,
+            "kern_ns": 6526.0,
+            "low": 0.9403016962045703,
+            "order": [
+              0.9908090825162073,
+              0.9755700651310868
+            ],
+            "peer_ns": 6606.5,
+            "ratio": 0.990434893216124
+          }
+        ],
+        "prepared/mixed/Prior": [
+          {
+            "high": 1.014219279438392,
+            "kern_ns": 6507.5,
+            "low": 0.9675424459882199,
+            "order": [
+              1.0020799706046746,
+              0.973630456077252
+            ],
+            "peer_ns": 6601.5,
+            "ratio": 0.9893185435789721
+          },
+          {
+            "high": 1.0551000288082968,
+            "kern_ns": 6526.0,
+            "low": 0.9123228952306932,
+            "order": [
+              0.9916747716479224,
+              0.9814557127800353
+            ],
+            "peer_ns": 6601.5,
+            "ratio": 0.982661578458823
+          }
+        ],
+        "prepared/mixed/Same": [
+          {
+            "high": 1.0261265218246,
+            "kern_ns": 6507.5,
+            "low": 0.964635787447534,
+            "order": [
+              1.005537059025063,
+              0.9854998415803427
+            ],
+            "peer_ns": 6517.0,
+            "ratio": 0.9941880542291041
+          },
+          {
+            "high": 1.06817558441683,
+            "kern_ns": 6526.0,
+            "low": 0.9645235191191572,
+            "order": [
+              0.9985282353247921,
+              0.9978743981831946
+            ],
+            "peer_ns": 6591.0,
+            "ratio": 1.0001609715938942
+          }
+        ],
+        "prepared/mixed/Twin": [
+          {
+            "high": 1.0287026188220472,
+            "kern_ns": 6507.5,
+            "low": 0.9216928140354719,
+            "order": [
+              1.0155498683830504,
+              0.9864168277098552
+            ],
+            "peer_ns": 6516.5,
+            "ratio": 0.9860328557834233
+          },
+          {
+            "high": 1.0733993931299541,
+            "kern_ns": 6526.0,
+            "low": 0.9722226293221827,
+            "order": [
+              1.0139149063497133,
+              0.9901975769928233
+            ],
+            "peer_ns": 6535.0,
+            "ratio": 1.0052629343171593
+          }
+        ],
+        "prepared/stride/Base": [
+          {
+            "high": 1.0107382608410245,
+            "kern_ns": 4958.5,
+            "low": 0.9500690278498645,
+            "order": [
+              1.0057727415134896,
+              0.9818909724493083
+            ],
+            "peer_ns": 5037.5,
+            "ratio": 0.9825891100750656
+          },
+          {
+            "high": 1.0108627972270214,
+            "kern_ns": 4994.5,
+            "low": 0.9411122193203005,
+            "order": [
+              0.9934331017107945,
+              0.9837125809520286
+            ],
+            "peer_ns": 5088.5,
+            "ratio": 0.9801506860417246
+          }
+        ],
+        "prepared/stride/Prior": [
+          {
+            "high": 1.0129206926535665,
+            "kern_ns": 4958.5,
+            "low": 0.8678988538398887,
+            "order": [
+              0.9932098684732871,
+              0.9895765823891267
+            ],
+            "peer_ns": 5007.5,
+            "ratio": 0.9729428102037715
+          },
+          {
+            "high": 1.0011577056795784,
+            "kern_ns": 4994.5,
+            "low": 0.921034273523708,
+            "order": [
+              0.9968462732376193,
+              0.9729816174063891
+            ],
+            "peer_ns": 5066.5,
+            "ratio": 0.9664812255620492
+          }
+        ],
+        "prepared/stride/Same": [
+          {
+            "high": 1.0266638799788987,
+            "kern_ns": 4958.5,
+            "low": 0.9737552124761475,
+            "order": [
+              1.0168825136362807,
+              0.9846914762175771
+            ],
+            "peer_ns": 4954.5,
+            "ratio": 1.0029891766046808
+          },
+          {
+            "high": 1.0208939591488193,
+            "kern_ns": 4994.5,
+            "low": 0.9427495817462245,
+            "order": [
+              1.000198767836954,
+              0.9851165477329555
+            ],
+            "peer_ns": 5019.5,
+            "ratio": 0.985996616491433
+          }
+        ],
+        "prepared/stride/Twin": [
+          {
+            "high": 1.0349813847693459,
+            "kern_ns": 4958.5,
+            "low": 0.9780247020072317,
+            "order": [
+              1.0247621252524055,
+              1.0012114078151544
+            ],
+            "peer_ns": 4925.5,
+            "ratio": 1.0074661034519174
+          },
+          {
+            "high": 1.0112368205593558,
+            "kern_ns": 4994.5,
+            "low": 0.8968717048529421,
+            "order": [
+              1.004244934821449,
+              0.9812781032028364
+            ],
+            "peer_ns": 5009.5,
+            "ratio": 0.9700894232624446
+          }
+        ]
+      },
+      "observations": [
+        {
+          "ac": true,
+          "changes": [],
+          "cpu": 10,
+          "profile": "performance",
+          "risks": [
+            "cpu_pressure_over_5pct",
+            "cpu_throttle_counter_increased"
+          ],
+          "samples": "84d3bfec9296ca9754c810a87a3b7c9dfb0f0cdcc101dd9189b04bcd7691f65d",
+          "seed": 82749371
+        },
+        {
+          "ac": true,
+          "changes": [],
+          "cpu": 10,
+          "profile": "performance",
+          "risks": [
+            "cpu_pressure_over_5pct",
+            "cpu_throttle_counter_increased",
+            "io_pressure_over_5pct"
+          ],
+          "samples": "54969bf3f36b2463ab3bf0919a3f489d938e36f0e6b1c5400699f4493c0ccdd8",
+          "seed": 51348103
+        }
+      ],
+      "outcomes": {
+        "128-256-127": "open",
+        "128-256-128": "open",
+        "128-256-191": "open",
+        "128-256-192": "open",
+        "128-256-256": "open",
+        "128-4096-127": "open",
+        "128-4096-128": "open",
+        "128-4096-191": "open",
+        "128-4096-192": "open",
+        "128-4096-4096": "open",
+        "128-8191-128": "open",
+        "7-131072-128": "open",
+        "mixed": "open",
+        "stride": "open"
+      },
+      "verdicts": {
+        "prepared/128-256-127/Base": "open",
+        "prepared/128-256-127/Prior": "open",
+        "prepared/128-256-127/Same": "open",
+        "prepared/128-256-127/Twin": "open",
+        "prepared/128-256-128/Base": "open",
+        "prepared/128-256-128/Prior": "open",
+        "prepared/128-256-128/Same": "open",
+        "prepared/128-256-128/Twin": "open",
+        "prepared/128-256-191/Base": "open",
+        "prepared/128-256-191/Prior": "open",
+        "prepared/128-256-191/Same": "open",
+        "prepared/128-256-191/Twin": "open",
+        "prepared/128-256-192/Base": "open",
+        "prepared/128-256-192/Prior": "open",
+        "prepared/128-256-192/Same": "open",
+        "prepared/128-256-192/Twin": "open",
+        "prepared/128-256-256/Base": "open",
+        "prepared/128-256-256/Prior": "open",
+        "prepared/128-256-256/Same": "open",
+        "prepared/128-256-256/Twin": "open",
+        "prepared/128-4096-127/Base": "open",
+        "prepared/128-4096-127/Prior": "open",
+        "prepared/128-4096-127/Same": "open",
+        "prepared/128-4096-127/Twin": "open",
+        "prepared/128-4096-128/Base": "open",
+        "prepared/128-4096-128/Prior": "open",
+        "prepared/128-4096-128/Same": "open",
+        "prepared/128-4096-128/Twin": "open",
+        "prepared/128-4096-191/Base": "open",
+        "prepared/128-4096-191/Prior": "open",
+        "prepared/128-4096-191/Same": "open",
+        "prepared/128-4096-191/Twin": "open",
+        "prepared/128-4096-192/Base": "open",
+        "prepared/128-4096-192/Prior": "open",
+        "prepared/128-4096-192/Same": "open",
+        "prepared/128-4096-192/Twin": "open",
+        "prepared/128-4096-4096/Base": "open",
+        "prepared/128-4096-4096/Prior": "open",
+        "prepared/128-4096-4096/Same": "open",
+        "prepared/128-4096-4096/Twin": "open",
+        "prepared/128-8191-128/Base": "open",
+        "prepared/128-8191-128/Prior": "open",
+        "prepared/128-8191-128/Same": "open",
+        "prepared/128-8191-128/Twin": "open",
+        "prepared/7-131072-128/Base": "open",
+        "prepared/7-131072-128/Prior": "open",
+        "prepared/7-131072-128/Same": "open",
+        "prepared/7-131072-128/Twin": "open",
+        "prepared/mixed/Base": "open",
+        "prepared/mixed/Prior": "open",
+        "prepared/mixed/Same": "open",
+        "prepared/mixed/Twin": "open",
+        "prepared/stride/Base": "open",
+        "prepared/stride/Prior": "open",
+        "prepared/stride/Same": "open",
+        "prepared/stride/Twin": "open"
+      }
+    },
+    "programs": {
+      "host": {
+        "19540771": {
+          "ac": true,
+          "changes": [],
+          "cpu": 10,
+          "gaps": [
+            "energy_counters_missing_or_restricted",
+            "gpu_utilization_partial",
+            "no_wall_power_meter",
+            "process_access_partial",
+            "short_lived_processes_can_escape_sampling"
+          ],
+          "metrics": {
+            "battery/BAT0/energy_uwh": {
+              "high": 63569000,
+              "low": 63569000,
+              "median": 63569000,
+              "n": 17
+            },
+            "battery/BAT0/flow_w": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 17
+            },
+            "battery/BAT0/percent": {
+              "high": 89,
+              "low": 89,
+              "median": 89,
+              "n": 17
+            },
+            "blocked": {
+              "high": 1,
+              "low": 0,
+              "median": 0,
+              "n": 17
+            },
+            "context_switches": {
+              "high": 105800,
+              "low": 17341,
+              "median": 48786.0,
+              "n": 16
+            },
+            "cpu/busy_pct": {
+              "high": 17.504215851602023,
+              "low": 11.589085072231143,
+              "median": 13.420777288315694,
+              "n": 16
+            },
+            "cpu10/busy_pct": {
+              "high": 100.0,
+              "low": 21.495327102803742,
+              "median": 100.0,
+              "n": 16
+            },
+            "cpu10/khz": {
+              "high": 5365608,
+              "low": 800000,
+              "median": 5169278,
+              "n": 17
+            },
+            "cpu10/throttles": {
+              "high": 89,
+              "low": 5,
+              "median": 53.0,
+              "n": 16
+            },
+            "disk/nvme0n1/active_pct": {
+              "high": 68.42517680552497,
+              "low": 0.0,
+              "median": 6.401129515937999,
+              "n": 16
+            },
+            "disk/nvme0n1/average_queue": {
+              "high": 26.877027010822065,
+              "low": 0.0,
+              "median": 0.3814187144622594,
+              "n": 16
+            },
+            "disk/nvme0n1/read_mib_s": {
+              "high": 0.16482699584458846,
+              "low": 0.0,
+              "median": 0.0039034709199750528,
+              "n": 16
+            },
+            "disk/nvme0n1/write_mib_s": {
+              "high": 143.21411517172004,
+              "low": 0.0,
+              "median": 5.791332926301417,
+              "n": 16
+            },
+            "disk/nvme1n1/active_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "disk/nvme1n1/average_queue": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "disk/nvme1n1/read_mib_s": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "disk/nvme1n1/write_mib_s": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "gpu/i915/0000:00:02.0/busy_pct": null,
+            "gpu/i915/0000:00:02.0/frequency_mhz": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 17
+            },
+            "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+              "high": 0.19550181126663801,
+              "low": -0.29672495015599054,
+              "median": -0.02759363809384041,
+              "n": 16
+            },
+            "gpu/i915/0000:00:02.0/power_w": null,
+            "gpu/i915/0000:00:02.0/throttled": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 17
+            },
+            "gpu/i915/0000:00:02.0/visible_copy_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "gpu/i915/0000:00:02.0/visible_render_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "gpu/i915/0000:00:02.0/visible_video_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "gpu/nvidia/0000:01:00.0/busy_pct": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 17
+            },
+            "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 17
+            },
+            "gpu/nvidia/0000:01:00.0/power_w": {
+              "high": 3.857,
+              "low": 3.752,
+              "median": 3.824,
+              "n": 17
+            },
+            "gpu/nvidia/0000:01:00.0/temp_c": {
+              "high": 52,
+              "low": 51,
+              "median": 51,
+              "n": 17
+            },
+            "gpu/nvidia/0000:01:00.0/vram_bytes": {
+              "high": 8585740288,
+              "low": 8585740288,
+              "median": 8585740288,
+              "n": 17
+            },
+            "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+              "high": 348323840,
+              "low": 348323840,
+              "median": 348323840,
+              "n": 17
+            },
+            "io_missing": {
+              "high": 512,
+              "low": 510,
+              "median": 510,
+              "n": 17
+            },
+            "pids_seen": {
+              "high": 873,
+              "low": 857,
+              "median": 862,
+              "n": 17
+            },
+            "pressure/cpu_full_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "pressure/cpu_some_pct": {
+              "high": 23.953475531932074,
+              "low": 0.37048755358403274,
+              "median": 18.912136356390178,
+              "n": 16
+            },
+            "pressure/io_full_pct": {
+              "high": 3.109814321148505,
+              "low": 0.30071558025209955,
+              "median": 0.7837865902036838,
+              "n": 16
+            },
+            "pressure/io_some_pct": {
+              "high": 3.371519545282019,
+              "low": 0.3907949691400024,
+              "median": 0.8251340427124256,
+              "n": 16
+            },
+            "pressure/memory_full_pct": {
+              "high": 0.00020005280573854995,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "pressure/memory_some_pct": {
+              "high": 0.00020005280573854995,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "ram/Dirty_kib": {
+              "high": 50672,
+              "low": 5436,
+              "median": 37064,
+              "n": 17
+            },
+            "ram/MemAvailable_kib": {
+              "high": 39616572,
+              "low": 39451620,
+              "median": 39539912,
+              "n": 17
+            },
+            "ram/MemTotal_kib": {
+              "high": 65429192,
+              "low": 65429192,
+              "median": 65429192,
+              "n": 17
+            },
+            "ram/SwapFree_kib": {
+              "high": 65453408,
+              "low": 65453368,
+              "median": 65453368,
+              "n": 17
+            },
+            "ram/SwapTotal_kib": {
+              "high": 73824444,
+              "low": 73824444,
+              "median": 73824444,
+              "n": 17
+            },
+            "ram/Writeback_kib": {
+              "high": 304,
+              "low": 0,
+              "median": 0,
+              "n": 17
+            },
+            "ram/used_pct": {
+              "high": 39.70333608888216,
+              "low": 39.451228436383566,
+              "median": 39.56839326397306,
+              "n": 17
+            },
+            "running": {
+              "high": 10,
+              "low": 3,
+              "median": 6,
+              "n": 17
+            },
+            "sample_spacing_ms": {
+              "high": 1062.6537819999999,
+              "low": 599.727474,
+              "median": 999.8360560000001,
+              "n": 16
+            },
+            "stat_missing": {
+              "high": 3,
+              "low": 0,
+              "median": 2,
+              "n": 17
+            },
+            "tasks_created": {
+              "high": 2709,
+              "low": 428,
+              "median": 2521.5,
+              "n": 16
+            }
+          },
+          "observations": 17,
+          "policy": [
+            "powersave",
+            "performance"
+          ],
+          "profile": "performance",
+          "risks": [
+            "cpu_pressure_over_5pct",
+            "cpu_throttle_counter_increased"
+          ],
+          "samples": "3aab60f4b52724bb5636bfc2cc38b9b0baa9488fdde64b23eb678ea6f9ce9078",
+          "trace": "908e87c1260aa910b0b1f26b20f8bebcde4394c557d7780406cafd847e9eb2e2"
+        },
+        "35293987": {
+          "ac": true,
+          "changes": [],
+          "cpu": 10,
+          "gaps": [
+            "energy_counters_missing_or_restricted",
+            "gpu_utilization_partial",
+            "no_wall_power_meter",
+            "process_access_partial",
+            "short_lived_processes_can_escape_sampling"
+          ],
+          "metrics": {
+            "battery/BAT0/energy_uwh": {
+              "high": 63569000,
+              "low": 63569000,
+              "median": 63569000,
+              "n": 17
+            },
+            "battery/BAT0/flow_w": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 17
+            },
+            "battery/BAT0/percent": {
+              "high": 89,
+              "low": 89,
+              "median": 89,
+              "n": 17
+            },
+            "blocked": {
+              "high": 1,
+              "low": 0,
+              "median": 1,
+              "n": 17
+            },
+            "context_switches": {
+              "high": 56746,
+              "low": 555,
+              "median": 46671.0,
+              "n": 16
+            },
+            "cpu/busy_pct": {
+              "high": 14.396232761520345,
+              "low": 7.88085634502017,
+              "median": 11.907177141326219,
+              "n": 16
+            },
+            "cpu10/busy_pct": {
+              "high": 100.0,
+              "low": 0.0,
+              "median": 100.0,
+              "n": 16
+            },
+            "cpu10/khz": {
+              "high": 5358478,
+              "low": 800000,
+              "median": 5234062,
+              "n": 17
+            },
+            "cpu10/throttles": {
+              "high": 113,
+              "low": 0,
+              "median": 72.0,
+              "n": 16
+            },
+            "disk/nvme0n1/active_pct": {
+              "high": 2.99915914974246,
+              "low": 0.0,
+              "median": 0.3000114364176151,
+              "n": 16
+            },
+            "disk/nvme0n1/average_queue": {
+              "high": 0.22546521522310364,
+              "low": 0.0,
+              "median": 0.009503919037746562,
+              "n": 16
+            },
+            "disk/nvme0n1/read_mib_s": {
+              "high": 0.039068023554374186,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "disk/nvme0n1/write_mib_s": {
+              "high": 19.24731571465205,
+              "low": 0.0,
+              "median": 0.17331072885368504,
+              "n": 16
+            },
+            "disk/nvme1n1/active_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "disk/nvme1n1/average_queue": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "disk/nvme1n1/read_mib_s": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "disk/nvme1n1/write_mib_s": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "gpu/i915/0000:00:02.0/busy_pct": null,
+            "gpu/i915/0000:00:02.0/frequency_mhz": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 17
+            },
+            "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+              "high": 3.535087119158902,
+              "low": -0.2370450056709359,
+              "median": 0.008182240863149559,
+              "n": 16
+            },
+            "gpu/i915/0000:00:02.0/power_w": null,
+            "gpu/i915/0000:00:02.0/throttled": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 17
+            },
+            "gpu/i915/0000:00:02.0/visible_copy_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "gpu/i915/0000:00:02.0/visible_render_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "gpu/i915/0000:00:02.0/visible_video_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "gpu/nvidia/0000:01:00.0/busy_pct": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 17
+            },
+            "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+              "high": 0,
+              "low": 0,
+              "median": 0,
+              "n": 17
+            },
+            "gpu/nvidia/0000:01:00.0/power_w": {
+              "high": 3.851,
+              "low": 3.753,
+              "median": 3.841,
+              "n": 17
+            },
+            "gpu/nvidia/0000:01:00.0/temp_c": {
+              "high": 53,
+              "low": 52,
+              "median": 52,
+              "n": 17
+            },
+            "gpu/nvidia/0000:01:00.0/vram_bytes": {
+              "high": 8585740288,
+              "low": 8585740288,
+              "median": 8585740288,
+              "n": 17
+            },
+            "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+              "high": 348323840,
+              "low": 348323840,
+              "median": 348323840,
+              "n": 17
+            },
+            "io_missing": {
+              "high": 507,
+              "low": 506,
+              "median": 507,
+              "n": 17
+            },
+            "pids_seen": {
+              "high": 857,
+              "low": 853,
+              "median": 855,
+              "n": 17
+            },
+            "pressure/cpu_full_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "pressure/cpu_some_pct": {
+              "high": 57.47731155136268,
+              "low": 0.1391491913320212,
+              "median": 26.933056361485868,
+              "n": 16
+            },
+            "pressure/io_full_pct": {
+              "high": 1.761809727559977,
+              "low": 0.06763415869948533,
+              "median": 0.32455786750488214,
+              "n": 16
+            },
+            "pressure/io_some_pct": {
+              "high": 1.8201126968835621,
+              "low": 0.0680343608219675,
+              "median": 0.3974892668445004,
+              "n": 16
+            },
+            "pressure/memory_full_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "pressure/memory_some_pct": {
+              "high": 0.0,
+              "low": 0.0,
+              "median": 0.0,
+              "n": 16
+            },
+            "ram/Dirty_kib": {
+              "high": 36852,
+              "low": 1836,
+              "median": 27224,
+              "n": 17
+            },
+            "ram/MemAvailable_kib": {
+              "high": 41653660,
+              "low": 41152256,
+              "median": 41303628,
+              "n": 17
+            },
+            "ram/MemTotal_kib": {
+              "high": 65429192,
+              "low": 65429192,
+              "median": 65429192,
+              "n": 17
+            },
+            "ram/SwapFree_kib": {
+              "high": 65453408,
+              "low": 65453408,
+              "median": 65453408,
+              "n": 17
+            },
+            "ram/SwapTotal_kib": {
+              "high": 73824444,
+              "low": 73824444,
+              "median": 73824444,
+              "n": 17
+            },
+            "ram/Writeback_kib": {
+              "high": 340,
+              "low": 0,
+              "median": 0,
+              "n": 17
+            },
+            "ram/used_pct": {
+              "high": 37.104135414051875,
+              "low": 36.33780469121489,
+              "median": 36.8727830232108,
+              "n": 17
+            },
+            "running": {
+              "high": 13,
+              "low": 3,
+              "median": 7,
+              "n": 17
+            },
+            "sample_spacing_ms": {
+              "high": 1080.135634,
+              "low": 94.334818,
+              "median": 999.9507365,
+              "n": 16
+            },
+            "stat_missing": {
+              "high": 2,
+              "low": 0,
+              "median": 1,
+              "n": 17
+            },
+            "tasks_created": {
+              "high": 2744,
+              "low": 4,
+              "median": 2553.5,
+              "n": 16
+            }
+          },
+          "observations": 17,
+          "policy": [
+            "powersave",
+            "performance"
+          ],
+          "profile": "performance",
+          "risks": [
+            "cpu_pressure_over_5pct",
+            "cpu_throttle_counter_increased"
+          ],
+          "samples": "033a127a25235da4fabb7491e73f324c12cfd3ae77fada4bd0b931e7e13e91da",
+          "trace": "d1ca20cf0ddfa08f5370cb64d687a4fe7a8f51d83d855d9ac6d588bf94a356b6"
+        }
+      },
+      "inputs": {
+        "cases": {
+          "128-256-127": [
+            "ed7b8fa2e36d965f8acf96938d6e36f796532410f3b935ba0eef51ce3ae7cd80",
+            "15a51758063c37b469461f320ba430942b54e49485ec820023522cc2463b5d29"
+          ],
+          "128-256-128": [
+            "0a09af073d7736b7d3a27736fe217883862e8ffb045a6882fe90da368fc48326",
+            "9b9a08dc3cadab6a4fe97505653d7890fd872af3ff1c411719ce166886a9df93"
+          ],
+          "128-256-191": [
+            "57a672be4da7579afaf54e24f321d989a862e5d463deb01e5c3be98f136af6ce",
+            "495184e64fcdd7a873d9b91da7ec56605b3b4ecb154ae1e17f3a0f6da01b9427"
+          ],
+          "128-256-192": [
+            "a19d36fa07b972e583dab59180cf980729f62f9940e734b3085cbe59f315e232",
+            "d8185ec4e252ea1dd6b2c7fe0db6754628a1153475942637f066a53fb93250a2"
+          ],
+          "128-256-256": [
+            "f6f052010175017f1ca16cde957fb15a867517c0efad22ea8373c18ecf1cd5d9",
+            "b06fc07383fca63c4492d11e442ada453ad45b2579c07e9d6e5093495f4489e0"
+          ],
+          "128-4096-127": [
+            "28e3bc6863c46be43e30352a5b580e42f6e8242167a8ff97c3418b7a258aee0a",
+            "15a51758063c37b469461f320ba430942b54e49485ec820023522cc2463b5d29"
+          ],
+          "128-4096-128": [
+            "6faefd9b1189ad79d90efe9f204d6f02ea16edb2a14f28b85a75d3707dfee0fe",
+            "9b9a08dc3cadab6a4fe97505653d7890fd872af3ff1c411719ce166886a9df93"
+          ],
+          "128-4096-191": [
+            "57219b5b9529086aae49d97043db8f7496ca4fe6d9398d42f0d521def76e7f72",
+            "495184e64fcdd7a873d9b91da7ec56605b3b4ecb154ae1e17f3a0f6da01b9427"
+          ],
+          "128-4096-192": [
+            "0b965252a358cfd88ee5131a825e4ecae54a7409b07c519c3a6a6971ee0f0fa8",
+            "d8185ec4e252ea1dd6b2c7fe0db6754628a1153475942637f066a53fb93250a2"
+          ],
+          "128-4096-4096": [
+            "38b2fbd6f6104d48588c34e68a4d1ab8ede57caddcd667990b140511471eab18",
+            "bb15bc04c00de3bba178a7c73cb1954fb6f098524c14172d5f42c121eacf0852"
+          ],
+          "128-8191-128": [
+            "46fc8f3ca4d84e9f344ae6227cdb44fc8be17757385b5ba2121714d00790ff04",
+            "9b9a08dc3cadab6a4fe97505653d7890fd872af3ff1c411719ce166886a9df93"
+          ],
+          "7-131072-128": [
+            "244e3976927cbbc296feb34b9d62bc411601366429152d767ae9971991468858",
+            "119c0b0060ee4b3f4b7f8a25fbfdb7992019bd9eeef1beb8d6cb9fbae173cf37"
+          ],
+          "mixed": [
+            "3ea55234af040ccbb1dc7ad5b71bc8ef34e8059bd87e243755d3c7bed091b42e",
+            "7bc3e1994348a72368bdd30f71635fa04a0a636edeb35762a377d0b4f0877677"
+          ],
+          "stride": [
+            "02a328a51c665020052833e0dda3295ad96a04be964f710d3d0564ba3e603065",
+            "6a45a125d3dc4bf9e6b40f7432d59207627f31d6ec6615f501e0a304b8ddc58b"
+          ]
+        },
+        "compiler": "bc1e5f51b253273ff908d7ece31b4c66f9751f5ec6a53fd1ff1e39b55f312329",
+        "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13",
+        "modules": {
+          "evaluation.micro.generate": "557db4beeda917b99ad7592aacebd6919c4cb58743cf3d5e1e7843c49d0e492c",
+          "evaluation.micro.images": "166c565cd4e4f850186e4e836d032211f0d4aea289b096caba4bd7bed5466a4b",
+          "evaluation.micro.measure": "d44dc517eaa10b6632fdcd669925f97328bead5052af136f67959d68cddbc595",
+          "evaluation.micro.single_search": "cd0f20d9b7459a59d7b5eac06eadd569679cc630f3ed063f50c1abc92ef820dd",
+          "evaluation.micro.two_fields": "cd7988b260fa61ef8732f37274da0c4ad0f4312783ae35a6402f42dc0475a272"
+        },
+        "prior": "e2866f43b00c0a730667e208dcd83a3306dbb5cf1b03089e7e371f5a0d425de0",
+        "programs": {
+          "prepared/Clang": {
+            "bytes": 16736,
+            "image": "3aab1493dc53adffd4dce85d7c3b74e682e22d1edb08700a44df39feeae79a2e",
+            "source": "176e12f60f936c9f13f1ac155f0605df44128ef342fa1441af18ed035bb6f551"
+          },
+          "prepared/GCC": {
+            "bytes": 16712,
+            "image": "56291765c096d569d4d82b90681e3779c0c8ea9201897f2201949337ca40a963",
+            "source": "176e12f60f936c9f13f1ac155f0605df44128ef342fa1441af18ed035bb6f551"
+          },
+          "prepared/Kern": {
+            "bytes": 13238,
+            "image": "970bca81342bef2cdde11c268e053e961b1b5058c7adc69ff1bc1657d1c029a0",
+            "source": "b2939070688083b0f2ca0e4b0d1d82756e911675cfadfd25730341136357c81d"
+          },
+          "prepared/Prior": {
+            "bytes": 13238,
+            "image": "59e843c6fc6c2e974bcf05e9991f5e344454555ba6a34c1752ac1fed3e7d472e",
+            "source": "b2939070688083b0f2ca0e4b0d1d82756e911675cfadfd25730341136357c81d"
+          },
+          "prepared/Rust": {
+            "bytes": 527664,
+            "image": "996199fbe9501e985bdfacf4d20b97c8f61c93f60f288247282304a86ffc2d8e",
+            "source": "84a5e9f9b7bd1269b074e3e957fed4ec328d130facbd3c7f8fdef6f36f969b7e"
+          },
+          "process/Clang": {
+            "bytes": 16680,
+            "image": "ab2a08b032f4794ef81dfa8cf83b709fd3fbe9fbfd7bb60e5d6fc3863b344293",
+            "source": "afbcac0c8d1b0726d3b36f2aabb0a893efc173091311f84ba8b76fa5eaf07fa9"
+          },
+          "process/GCC": {
+            "bytes": 16664,
+            "image": "6f23adbc275d3fbb47c2abbf5aa3b290463af191d0b0219a2853e1621bdb3eb6",
+            "source": "afbcac0c8d1b0726d3b36f2aabb0a893efc173091311f84ba8b76fa5eaf07fa9"
+          },
+          "process/Kern": {
+            "bytes": 12932,
+            "image": "aea94bbbe4b569a4eac2ae7022c30bbdc8b58b3ff910264b544de127c22728a5",
+            "source": "ed472eb46d94212ac7b54d190efffb6d5daf4e0b4e224da1b12bb8a47e79272b"
+          },
+          "process/Prior": {
+            "bytes": 12932,
+            "image": "af2cdb3fa1cd27a7cf4313b89668e26f863bba22b4c3966cca75a834497ecd58",
+            "source": "ed472eb46d94212ac7b54d190efffb6d5daf4e0b4e224da1b12bb8a47e79272b"
+          },
+          "process/Rust": {
+            "bytes": 516400,
+            "image": "76ac064fbe03f645f8afcfbf7838b59c2f25c3d2bb8d234e2409909fc837a3f0",
+            "source": "90683e38195fff97c8c3e36f5b96a3e8f6f02de0623cda15d640485a3cc0b234"
+          }
+        },
+        "runner": "5efc3585a0e8cb1b22a87957ed0bf9d0ccfb6176044b3e67958d961ebaa1f199",
+        "study": "d7f78ef99d6fa0c1ec7fcf146cc3866e632d4642244db349991d1485d603da1c",
+        "tools": {
+          "cargo": {
+            "sha256": "dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71",
+            "version": "cargo 1.99.0 (5f94df478 2026-08-27)"
+          },
+          "clang": {
+            "sha256": "ff89ab5fa1c49c203cd4eb4fd61acab7672fd34cd8d33762542c1e1218b4f298",
+            "version": "clang version 23.1.5"
+          },
+          "gcc": {
+            "sha256": "8aac907d6fbf40394b424b5fa4a2ad1aa291dac7d3a0315c5b415c1f5ace1287",
+            "version": "gcc (GCC) 16.2.1 20260810"
+          },
+          "kern-cross": {
+            "sha256": "bc1e5f51b253273ff908d7ece31b4c66f9751f5ec6a53fd1ff1e39b55f312329",
+            "version": "assembly"
+          },
+          "rustc": {
+            "sha256": "dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71",
+            "version": "rustc 1.99.0 (b940084d7 2026-09-28)"
+          }
+        },
+        "trace": {
+          "emulator": "266a0781de252ecd70e48b218a9b96e0896998c2229401cb57a0e308d16786e7",
+          "runs": {
+            "Kern": {
+              "128-256-127": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 9856,
+                "xgetbv": 0
+              },
+              "128-256-128": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 12076,
+                "xgetbv": 0
+              },
+              "128-256-191": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 13612,
+                "xgetbv": 0
+              },
+              "128-256-192": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 13187,
+                "xgetbv": 1
+              },
+              "128-256-256": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 12381,
+                "xgetbv": 1
+              },
+              "128-4096-127": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 9856,
+                "xgetbv": 0
+              },
+              "128-4096-128": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 12076,
+                "xgetbv": 0
+              },
+              "128-4096-191": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 13612,
+                "xgetbv": 0
+              },
+              "128-4096-192": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 11588,
+                "xgetbv": 1
+              },
+              "128-4096-4096": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 64821,
+                "xgetbv": 1
+              },
+              "128-8191-128": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 12076,
+                "xgetbv": 0
+              },
+              "7-131072-128": {
+                "calls": 7,
+                "cpuid": 0,
+                "instructions": 702,
+                "xgetbv": 0
+              },
+              "mixed": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 9768,
+                "xgetbv": 1
+              },
+              "stride": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 12844,
+                "xgetbv": 0
+              }
+            },
+            "Prior": {
+              "128-256-127": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 9984,
+                "xgetbv": 0
+              },
+              "128-256-128": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 11992,
+                "xgetbv": 0
+              },
+              "128-256-191": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 13548,
+                "xgetbv": 0
+              },
+              "128-256-192": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 13245,
+                "xgetbv": 1
+              },
+              "128-256-256": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 12439,
+                "xgetbv": 1
+              },
+              "128-4096-127": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 9984,
+                "xgetbv": 0
+              },
+              "128-4096-128": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 11992,
+                "xgetbv": 0
+              },
+              "128-4096-191": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 13548,
+                "xgetbv": 0
+              },
+              "128-4096-192": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 11646,
+                "xgetbv": 1
+              },
+              "128-4096-4096": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 64879,
+                "xgetbv": 1
+              },
+              "128-8191-128": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 11992,
+                "xgetbv": 0
+              },
+              "7-131072-128": {
+                "calls": 7,
+                "cpuid": 0,
+                "instructions": 747,
+                "xgetbv": 0
+              },
+              "mixed": {
+                "calls": 128,
+                "cpuid": 3,
+                "instructions": 9936,
+                "xgetbv": 1
+              },
+              "stride": {
+                "calls": 128,
+                "cpuid": 0,
+                "instructions": 12760,
+                "xgetbv": 0
+              }
+            }
+          }
+        }
+      },
+      "measurements": {
+        "prepared/128-256-127/Clang": [
+          {
+            "high": 0.8825372265082395,
+            "kern_ns": 5620.5,
+            "low": 0.8002787847289013,
+            "order": [
+              0.8667776104484647,
+              0.8287341793809053
+            ],
+            "peer_ns": 6570.5,
+            "ratio": 0.8398426489200246
+          },
+          {
+            "high": 0.907150033884488,
+            "kern_ns": 5577.0,
+            "low": 0.8249172885857897,
+            "order": [
+              0.8702324617942427,
+              0.8631925057731042
+            ],
+            "peer_ns": 6389.0,
+            "ratio": 0.8646159095828918
+          }
+        ],
+        "prepared/128-256-127/GCC": [
+          {
+            "high": 0.7547292747153124,
+            "kern_ns": 5620.5,
+            "low": 0.6888938018158481,
+            "order": [
+              0.7316276685535852,
+              0.7030340191971152
+            ],
+            "peer_ns": 7752.0,
+            "ratio": 0.7202317520939662
+          },
+          {
+            "high": 0.7757641111547141,
+            "kern_ns": 5577.0,
+            "low": 0.710314030926804,
+            "order": [
+              0.7455870196032086,
+              0.736108410184173
+            ],
+            "peer_ns": 7510.5,
+            "ratio": 0.7418988617224951
+          }
+        ],
+        "prepared/128-256-127/Prior": [
+          {
+            "high": 1.0463328463997343,
+            "kern_ns": 5620.5,
+            "low": 0.9492950848447133,
+            "order": [
+              1.0271665113844137,
+              0.9527837267534545
+            ],
+            "peer_ns": 5611.5,
+            "ratio": 0.9968052644914212
+          },
+          {
+            "high": 1.051409545588691,
+            "kern_ns": 5577.0,
+            "low": 0.9611491312167088,
+            "order": [
+              1.0199218328840969,
+              0.9698578803287812
+            ],
+            "peer_ns": 5537.0,
+            "ratio": 1.0042061638731188
+          }
+        ],
+        "prepared/128-256-127/Rust": [
+          {
+            "high": 0.57576642143565,
+            "kern_ns": 5620.5,
+            "low": 0.5279464754456613,
+            "order": [
+              0.5703501999736006,
+              0.5415351018081402
+            ],
+            "peer_ns": 9899.0,
+            "ratio": 0.5509184455895975
+          },
+          {
+            "high": 0.5776654633587969,
+            "kern_ns": 5577.0,
+            "low": 0.5181906913485608,
+            "order": [
+              0.5752549423494748,
+              0.5470736513464393
+            ],
+            "peer_ns": 9852.0,
+            "ratio": 0.5515829740068835
+          }
+        ],
+        "prepared/128-256-128/Clang": [
+          {
+            "high": 0.9468081915165657,
+            "kern_ns": 5775.0,
+            "low": 0.8225340853593719,
+            "order": [
+              0.8652517553276594,
+              0.8726951582602461
+            ],
+            "peer_ns": 6696.0,
+            "ratio": 0.8744227746440829
+          },
+          {
+            "high": 0.9403058624870018,
+            "kern_ns": 5699.5,
+            "low": 0.8419469254699943,
+            "order": [
+              0.9024879721220878,
+              0.8693198825482507
+            ],
+            "peer_ns": 6403.0,
+            "ratio": 0.8873526743455
+          }
+        ],
+        "prepared/128-256-128/GCC": [
+          {
+            "high": 0.8104565292854373,
+            "kern_ns": 5775.0,
+            "low": 0.7097434333715485,
+            "order": [
+              0.7573990574620828,
+              0.7142419200016286
+            ],
+            "peer_ns": 7876.0,
+            "ratio": 0.7484669832483095
+          },
+          {
+            "high": 0.7964029795572377,
+            "kern_ns": 5699.5,
+            "low": 0.698945491748599,
+            "order": [
+              0.7587307446892582,
+              0.7271949378597735
+            ],
+            "peer_ns": 7447.5,
+            "ratio": 0.7492025518177952
+          }
+        ],
+        "prepared/128-256-128/Prior": [
+          {
+            "high": 1.1115125917725623,
+            "kern_ns": 5775.0,
+            "low": 0.9605983515433959,
+            "order": [
+              1.0155117756180019,
+              0.9921629719376344
+            ],
+            "peer_ns": 5745.5,
+            "ratio": 1.0193222101697792
+          },
+          {
+            "high": 1.0482052187296296,
+            "kern_ns": 5699.5,
+            "low": 0.9471904133097355,
+            "order": [
+              1.0574321710290882,
+              0.9538171001964801
+            ],
+            "peer_ns": 5801.0,
+            "ratio": 0.9941692556900664
+          }
+        ],
+        "prepared/128-256-128/Rust": [
+          {
+            "high": 0.6091337808432027,
+            "kern_ns": 5775.0,
+            "low": 0.5341670159602128,
+            "order": [
+              0.5734257525024825,
+              0.5515308724197439
+            ],
+            "peer_ns": 10125.5,
+            "ratio": 0.563017707561448
+          },
+          {
+            "high": 0.6078343829773861,
+            "kern_ns": 5699.5,
+            "low": 0.5541283469411311,
+            "order": [
+              0.5998894590167301,
+              0.5435683066638536
+            ],
+            "peer_ns": 9744.0,
+            "ratio": 0.5791504861847462
+          }
+        ],
+        "prepared/128-256-191/Clang": [
+          {
+            "high": 0.8841254238493526,
+            "kern_ns": 5847.5,
+            "low": 0.7800163651669078,
+            "order": [
+              0.8349541548158241,
+              0.8411548779611489
+            ],
+            "peer_ns": 7021.0,
+            "ratio": 0.8355654901384465
+          },
+          {
+            "high": 0.9392708567506635,
+            "kern_ns": 5750.0,
+            "low": 0.8208405061439361,
+            "order": [
+              0.8501393926368916,
+              0.8734689245097987
+            ],
+            "peer_ns": 6614.0,
+            "ratio": 0.8708546583125155
+          }
+        ],
+        "prepared/128-256-191/GCC": [
+          {
+            "high": 0.779975334905095,
+            "kern_ns": 5847.5,
+            "low": 0.7026342281659549,
+            "order": [
+              0.7579956781274738,
+              0.7282960614347864
+            ],
+            "peer_ns": 7726.0,
+            "ratio": 0.7380224346379013
+          },
+          {
+            "high": 0.8085140956952551,
+            "kern_ns": 5750.0,
+            "low": 0.7059031044175873,
+            "order": [
+              0.7445307529053149,
+              0.7371380885199109
+            ],
+            "peer_ns": 7700.0,
+            "ratio": 0.7453715211196235
+          }
+        ],
+        "prepared/128-256-191/Prior": [
+          {
+            "high": 1.040344545291494,
+            "kern_ns": 5847.5,
+            "low": 0.915627820387616,
+            "order": [
+              1.006048112666444,
+              0.9780504909553649
+            ],
+            "peer_ns": 5966.0,
+            "ratio": 0.9803862727328333
+          },
+          {
+            "high": 1.071393055467439,
+            "kern_ns": 5750.0,
+            "low": 0.9401040063105784,
+            "order": [
+              1.0087740331771582,
+              0.9527171772822749
+            ],
+            "peer_ns": 5851.0,
+            "ratio": 0.9924322242034367
+          }
+        ],
+        "prepared/128-256-191/Rust": [
+          {
+            "high": 0.5065145938818575,
+            "kern_ns": 5847.5,
+            "low": 0.4505758159798089,
+            "order": [
+              0.48970676513466205,
+              0.4678673290732762
+            ],
+            "peer_ns": 11729.0,
+            "ratio": 0.48031805433309843
+          },
+          {
+            "high": 0.5421236491972489,
+            "kern_ns": 5750.0,
+            "low": 0.4798559100267668,
+            "order": [
+              0.5120752195574925,
+              0.48314442778830125
+            ],
+            "peer_ns": 11314.5,
+            "ratio": 0.5035410439355804
+          }
+        ],
+        "prepared/128-256-192/Clang": [
+          {
+            "high": 1.065621313151572,
+            "kern_ns": 6750.5,
+            "low": 0.9401586573235773,
+            "order": [
+              1.047980197504037,
+              1.0407828601146079
+            ],
+            "peer_ns": 6545.0,
+            "ratio": 1.0083370623012147
+          },
+          {
+            "high": 1.0690404899500494,
+            "kern_ns": 6776.0,
+            "low": 0.9224868756549565,
+            "order": [
+              1.072694040187796,
+              0.9665033414856862
+            ],
+            "peer_ns": 6460.5,
+            "ratio": 1.0078973057009375
+          }
+        ],
+        "prepared/128-256-192/GCC": [
+          {
+            "high": 0.8895289986578002,
+            "kern_ns": 6750.5,
+            "low": 0.8128993250239133,
+            "order": [
+              0.8994499480831946,
+              0.8263682586884527
+            ],
+            "peer_ns": 7723.5,
+            "ratio": 0.8542743976973668
+          },
+          {
+            "high": 0.9163386251525998,
+            "kern_ns": 6776.0,
+            "low": 0.8012959128973675,
+            "order": [
+              0.8919446395121908,
+              0.869752822501776
+            ],
+            "peer_ns": 7579.0,
+            "ratio": 0.8691843567621166
+          }
+        ],
+        "prepared/128-256-192/Prior": [
+          {
+            "high": 1.0381392465554249,
+            "kern_ns": 6750.5,
+            "low": 0.9600200264538272,
+            "order": [
+              1.0207317402107303,
+              0.9650595545106695
+            ],
+            "peer_ns": 6771.5,
+            "ratio": 0.9979025450900345
+          },
+          {
+            "high": 1.0595435040658094,
+            "kern_ns": 6776.0,
+            "low": 0.9330128953302874,
+            "order": [
+              1.0334250580821611,
+              1.01004356256737
+            ],
+            "peer_ns": 6681.5,
+            "ratio": 1.007963099231204
+          }
+        ],
+        "prepared/128-256-192/Rust": [
+          {
+            "high": 0.5920076828754629,
+            "kern_ns": 6750.5,
+            "low": 0.5422245979554222,
+            "order": [
+              0.5821120268653376,
+              0.561104089740139
+            ],
+            "peer_ns": 11683.0,
+            "ratio": 0.5662058575329169
+          },
+          {
+            "high": 0.6115509948380445,
+            "kern_ns": 6776.0,
+            "low": 0.5704886878833847,
+            "order": [
+              0.593669125623294,
+              0.5726727383725688
+            ],
+            "peer_ns": 11307.5,
+            "ratio": 0.5895342789600486
+          }
+        ],
+        "prepared/128-256-256/Clang": [
+          {
+            "high": 1.060675348491417,
+            "kern_ns": 6874.0,
+            "low": 0.9664788102301539,
+            "order": [
+              1.0315720352106204,
+              1.0365492776347547
+            ],
+            "peer_ns": 6567.5,
+            "ratio": 1.0124869508117877
+          },
+          {
+            "high": 1.044963165304682,
+            "kern_ns": 6670.5,
+            "low": 0.956263582697547,
+            "order": [
+              0.99547530302294,
+              0.985160722978734
+            ],
+            "peer_ns": 6594.5,
+            "ratio": 0.9991425346004462
+          }
+        ],
+        "prepared/128-256-256/GCC": [
+          {
+            "high": 0.9065601122788222,
+            "kern_ns": 6874.0,
+            "low": 0.8350252264514387,
+            "order": [
+              0.8812183080487715,
+              0.8606732795664817
+            ],
+            "peer_ns": 7713.5,
+            "ratio": 0.8698725191008154
+          },
+          {
+            "high": 0.8897901104734598,
+            "kern_ns": 6670.5,
+            "low": 0.8195751051051928,
+            "order": [
+              0.8547650861441911,
+              0.8583100509719588
+            ],
+            "peer_ns": 7719.5,
+            "ratio": 0.8543183917633963
+          }
+        ],
+        "prepared/128-256-256/Prior": [
+          {
+            "high": 1.05349038881454,
+            "kern_ns": 6874.0,
+            "low": 0.9737239384450003,
+            "order": [
+              1.0333210195954652,
+              0.9857051595204991
+            ],
+            "peer_ns": 6734.0,
+            "ratio": 1.0131132776230098
+          },
+          {
+            "high": 1.0529888558612077,
+            "kern_ns": 6670.5,
+            "low": 0.9627046900462815,
+            "order": [
+              1.0356853274728248,
+              0.9881432593409517
+            ],
+            "peer_ns": 6548.0,
+            "ratio": 1.007269937757844
+          }
+        ],
+        "prepared/128-256-256/Rust": [
+          {
+            "high": 0.5178000851677745,
+            "kern_ns": 6874.0,
+            "low": 0.4815101562288617,
+            "order": [
+              0.5107952990726087,
+              0.4885308152322312
+            ],
+            "peer_ns": 13678.5,
+            "ratio": 0.49945101379062296
+          },
+          {
+            "high": 0.5200252129744217,
+            "kern_ns": 6670.5,
+            "low": 0.4859469192361338,
+            "order": [
+              0.5095976619578642,
+              0.4957915590483558
+            ],
+            "peer_ns": 13008.0,
+            "ratio": 0.5026275600025608
+          }
+        ],
+        "prepared/128-4096-127/Clang": [
+          {
+            "high": 0.9619199525934635,
+            "kern_ns": 6909.0,
+            "low": 0.8611140135336772,
+            "order": [
+              0.9273405996287423,
+              0.8811835782128218
+            ],
+            "peer_ns": 7435.5,
+            "ratio": 0.9090361815348882
+          },
+          {
+            "high": 0.9593554958280157,
+            "kern_ns": 6822.5,
+            "low": 0.8575643647591759,
+            "order": [
+              0.9456655892448839,
+              0.8572750385354091
+            ],
+            "peer_ns": 7201.5,
+            "ratio": 0.9067307139131223
+          }
+        ],
+        "prepared/128-4096-127/GCC": [
+          {
+            "high": 0.821922382475225,
+            "kern_ns": 6909.0,
+            "low": 0.7404737641118881,
+            "order": [
+              0.7960241392682408,
+              0.8007897929244484
+            ],
+            "peer_ns": 8505.5,
+            "ratio": 0.7798406552994362
+          },
+          {
+            "high": 0.8206586883618693,
+            "kern_ns": 6822.5,
+            "low": 0.7362053223453972,
+            "order": [
+              0.7996990106659314,
+              0.7537922174814882
+            ],
+            "peer_ns": 8579.0,
+            "ratio": 0.7778890716953504
+          }
+        ],
+        "prepared/128-4096-127/Prior": [
+          {
+            "high": 1.0642221633892854,
+            "kern_ns": 6909.0,
+            "low": 0.925350287142544,
+            "order": [
+              1.0337749356715962,
+              0.933349319142772
+            ],
+            "peer_ns": 6757.5,
+            "ratio": 0.9987498599716529
+          },
+          {
+            "high": 1.048746858131586,
+            "kern_ns": 6822.5,
+            "low": 0.8933114300128999,
+            "order": [
+              1.0654170411772361,
+              0.9138421902719573
+            ],
+            "peer_ns": 6805.0,
+            "ratio": 0.9819531288550534
+          }
+        ],
+        "prepared/128-4096-127/Rust": [
+          {
+            "high": 0.6290031624775049,
+            "kern_ns": 6909.0,
+            "low": 0.5415904598367001,
+            "order": [
+              0.6029946907081244,
+              0.5958759041142845
+            ],
+            "peer_ns": 10952.0,
+            "ratio": 0.5883032840674891
+          },
+          {
+            "high": 0.6469213142286718,
+            "kern_ns": 6822.5,
+            "low": 0.5720928531761119,
+            "order": [
+              0.6384749522070773,
+              0.6183469763050137
+            ],
+            "peer_ns": 10586.5,
+            "ratio": 0.6109171912881239
+          }
+        ],
+        "prepared/128-4096-128/Clang": [
+          {
+            "high": 0.9984843147492101,
+            "kern_ns": 6695.5,
+            "low": 0.8634054136053149,
+            "order": [
+              0.9200845177764125,
+              0.8996541725660854
+            ],
+            "peer_ns": 7195.5,
+            "ratio": 0.9186759959315418
+          },
+          {
+            "high": 0.9602097842127513,
+            "kern_ns": 6713.5,
+            "low": 0.8477148708174193,
+            "order": [
+              0.9243977599960761,
+              0.9175526467626093
+            ],
+            "peer_ns": 7222.0,
+            "ratio": 0.9070011246630315
+          }
+        ],
+        "prepared/128-4096-128/GCC": [
+          {
+            "high": 0.8431309416657402,
+            "kern_ns": 6695.5,
+            "low": 0.717452028562954,
+            "order": [
+              0.8226109603769038,
+              0.764152225772812
+            ],
+            "peer_ns": 8571.5,
+            "ratio": 0.7763300718414786
+          },
+          {
+            "high": 0.8210246134303406,
+            "kern_ns": 6713.5,
+            "low": 0.745924188229949,
+            "order": [
+              0.8219541984410496,
+              0.755193736958977
+            ],
+            "peer_ns": 8498.5,
+            "ratio": 0.7825444132359154
+          }
+        ],
+        "prepared/128-4096-128/Prior": [
+          {
+            "high": 1.0851189678925317,
+            "kern_ns": 6695.5,
+            "low": 0.9284481963199616,
+            "order": [
+              1.0215352322331475,
+              0.9421948167731058
+            ],
+            "peer_ns": 6762.0,
+            "ratio": 0.9950242271847949
+          },
+          {
+            "high": 1.0600160522224287,
+            "kern_ns": 6713.5,
+            "low": 0.9225570661549222,
+            "order": [
+              1.0877946015187416,
+              0.9516314491586443
+            ],
+            "peer_ns": 6719.0,
+            "ratio": 0.998279544715536
+          }
+        ],
+        "prepared/128-4096-128/Rust": [
+          {
+            "high": 0.6465138892545054,
+            "kern_ns": 6695.5,
+            "low": 0.5685392025565196,
+            "order": [
+              0.5927582357745445,
+              0.6022793269218747
+            ],
+            "peer_ns": 11021.0,
+            "ratio": 0.6009135691008899
+          },
+          {
+            "high": 0.6428107415218911,
+            "kern_ns": 6713.5,
+            "low": 0.5699826494726695,
+            "order": [
+              0.6247625177877256,
+              0.6178851258347245
+            ],
+            "peer_ns": 10709.0,
+            "ratio": 0.6091435624434295
+          }
+        ],
+        "prepared/128-4096-191/Clang": [
+          {
+            "high": 0.9504150693895558,
+            "kern_ns": 6948.0,
+            "low": 0.8269141061383791,
+            "order": [
+              0.9000125547632556,
+              0.8749111040726307
+            ],
+            "peer_ns": 7621.0,
+            "ratio": 0.8895064897632124
+          },
+          {
+            "high": 0.9424110922058204,
+            "kern_ns": 6843.0,
+            "low": 0.858998153911408,
+            "order": [
+              0.9308655154762664,
+              0.872347261886026
+            ],
+            "peer_ns": 7485.5,
+            "ratio": 0.8996588276391138
+          }
+        ],
+        "prepared/128-4096-191/GCC": [
+          {
+            "high": 0.8239747592442865,
+            "kern_ns": 6948.0,
+            "low": 0.7179661381795495,
+            "order": [
+              0.7686290922619048,
+              0.7781596324278266
+            ],
+            "peer_ns": 8838.0,
+            "ratio": 0.77390981964696
+          },
+          {
+            "high": 0.8224529642512796,
+            "kern_ns": 6843.0,
+            "low": 0.7496720664399347,
+            "order": [
+              0.850996504333942,
+              0.7749174752520809
+            ],
+            "peer_ns": 8543.0,
+            "ratio": 0.7852343513150313
+          }
+        ],
+        "prepared/128-4096-191/Prior": [
+          {
+            "high": 1.0489214197704648,
+            "kern_ns": 6948.0,
+            "low": 0.9408252165501034,
+            "order": [
+              1.0460363822568088,
+              0.9478034561013446
+            ],
+            "peer_ns": 7147.0,
+            "ratio": 0.9921575122549902
+          },
+          {
+            "high": 1.0512233531720663,
+            "kern_ns": 6843.0,
+            "low": 0.9573292464963605,
+            "order": [
+              1.0908422486198055,
+              0.9212998755068272
+            ],
+            "peer_ns": 6860.5,
+            "ratio": 1.002747238808543
+          }
+        ],
+        "prepared/128-4096-191/Rust": [
+          {
+            "high": 0.5617435182526933,
+            "kern_ns": 6948.0,
+            "low": 0.5016378958236319,
+            "order": [
+              0.5509483952736811,
+              0.5282742630884352
+            ],
+            "peer_ns": 12610.0,
+            "ratio": 0.5321011338556473
+          },
+          {
+            "high": 0.5649334335972719,
+            "kern_ns": 6843.0,
+            "low": 0.5171528816231309,
+            "order": [
+              0.5453554783006261,
+              0.5310129477466672
+            ],
+            "peer_ns": 12354.5,
+            "ratio": 0.5407814921427054
+          }
+        ],
+        "prepared/128-4096-192/Clang": [
+          {
+            "high": 1.0514391588797147,
+            "kern_ns": 7526.5,
+            "low": 0.9581257217035573,
+            "order": [
+              1.0037135007680689,
+              1.0179701939953243
+            ],
+            "peer_ns": 7503.0,
+            "ratio": 1.004022929679447
+          },
+          {
+            "high": 1.0293705528262258,
+            "kern_ns": 7597.5,
+            "low": 0.8853580510583956,
+            "order": [
+              0.9992560739933056,
+              0.9548401039415859
+            ],
+            "peer_ns": 7567.5,
+            "ratio": 0.9700207458120559
+          }
+        ],
+        "prepared/128-4096-192/GCC": [
+          {
+            "high": 0.9078970053240145,
+            "kern_ns": 7526.5,
+            "low": 0.8331770142673172,
+            "order": [
+              0.9050081174475963,
+              0.8563940219515846
+            ],
+            "peer_ns": 8654.0,
+            "ratio": 0.8694053172047358
+          },
+          {
+            "high": 0.8971372836477554,
+            "kern_ns": 7597.5,
+            "low": 0.8160835044178202,
+            "order": [
+              0.8853059751187193,
+              0.8500616913656514
+            ],
+            "peer_ns": 8548.0,
+            "ratio": 0.8560559638217672
+          }
+        ],
+        "prepared/128-4096-192/Prior": [
+          {
+            "high": 1.0277831684475542,
+            "kern_ns": 7526.5,
+            "low": 0.9427438990576458,
+            "order": [
+              1.0277100060327327,
+              0.9412295552760033
+            ],
+            "peer_ns": 7680.0,
+            "ratio": 0.9821183985232715
+          },
+          {
+            "high": 1.046209661333843,
+            "kern_ns": 7597.5,
+            "low": 0.9073959910492662,
+            "order": [
+              1.0506799742581472,
+              0.9620286820053727
+            ],
+            "peer_ns": 7612.0,
+            "ratio": 0.9873689283469457
+          }
+        ],
+        "prepared/128-4096-192/Rust": [
+          {
+            "high": 0.6292259775168108,
+            "kern_ns": 7526.5,
+            "low": 0.5695615124315215,
+            "order": [
+              0.6063353977234589,
+              0.567597548219841
+            ],
+            "peer_ns": 12404.5,
+            "ratio": 0.5968473785404099
+          },
+          {
+            "high": 0.6382078089751702,
+            "kern_ns": 7597.5,
+            "low": 0.567493756544356,
+            "order": [
+              0.6165510433346468,
+              0.6184832590850452
+            ],
+            "peer_ns": 12169.5,
+            "ratio": 0.6067523456330717
+          }
+        ],
+        "prepared/128-4096-4096/Clang": [
+          {
+            "high": 1.1260555560062542,
+            "kern_ns": 12126.0,
+            "low": 0.9825835846480683,
+            "order": [
+              1.0605241892339374,
+              0.9610993912122077
+            ],
+            "peer_ns": 11884.5,
+            "ratio": 1.0337535395505064
+          },
+          {
+            "high": 1.0497635826865428,
+            "kern_ns": 11825.0,
+            "low": 0.9780354547584488,
+            "order": [
+              1.0175065188222279,
+              0.9903048603363325
+            ],
+            "peer_ns": 11529.0,
+            "ratio": 1.0136577626018524
+          }
+        ],
+        "prepared/128-4096-4096/GCC": [
+          {
+            "high": 1.028729294245721,
+            "kern_ns": 12126.0,
+            "low": 0.9077886989582481,
+            "order": [
+              0.9683113539824949,
+              0.8961558906837477
+            ],
+            "peer_ns": 12873.0,
+            "ratio": 0.9515754680881416
+          },
+          {
+            "high": 0.9371214095533665,
+            "kern_ns": 11825.0,
+            "low": 0.8127073996286556,
+            "order": [
+              0.9365405527940547,
+              0.9098265428330281
+            ],
+            "peer_ns": 12870.0,
+            "ratio": 0.8872932082183563
+          }
+        ],
+        "prepared/128-4096-4096/Prior": [
+          {
+            "high": 1.0759948700939554,
+            "kern_ns": 12126.0,
+            "low": 0.9237619416428902,
+            "order": [
+              1.0580029702530496,
+              0.9231940620176675
+            ],
+            "peer_ns": 12149.5,
+            "ratio": 0.9990052048876952
+          },
+          {
+            "high": 1.038030875540121,
+            "kern_ns": 11825.0,
+            "low": 0.977222121820123,
+            "order": [
+              1.0421298859331278,
+              0.9803778021219687
+            ],
+            "peer_ns": 11744.0,
+            "ratio": 1.0072489479236708
+          }
+        ],
+        "prepared/128-4096-4096/Rust": [
+          {
+            "high": 0.12034091127733876,
+            "kern_ns": 12126.0,
+            "low": 0.10677515191811077,
+            "order": [
+              0.11089808744506544,
+              0.10721613559072626
+            ],
+            "peer_ns": 107993.5,
+            "ratio": 0.11178056665117736
+          },
+          {
+            "high": 0.1123048258228621,
+            "kern_ns": 11825.0,
+            "low": 0.10642462093731103,
+            "order": [
+              0.11147222782449442,
+              0.10987273883364503
+            ],
+            "peer_ns": 106246.5,
+            "ratio": 0.10945459316096612
+          }
+        ],
+        "prepared/128-8191-128/Clang": [
+          {
+            "high": 1.0723109162266715,
+            "kern_ns": 7959.0,
+            "low": 0.9521129309569596,
+            "order": [
+              1.0167487515760438,
+              1.0114690729602336
+            ],
+            "peer_ns": 7824.0,
+            "ratio": 1.0091120556611983
+          },
+          {
+            "high": 1.0231863730935125,
+            "kern_ns": 7865.5,
+            "low": 0.8871774791596725,
+            "order": [
+              1.0324519119783764,
+              0.9440833995844113
+            ],
+            "peer_ns": 8113.5,
+            "ratio": 0.9637250865496187
+          }
+        ],
+        "prepared/128-8191-128/GCC": [
+          {
+            "high": 0.9417456288860756,
+            "kern_ns": 7959.0,
+            "low": 0.8456508885306958,
+            "order": [
+              0.946260908173331,
+              0.8675402947270253
+            ],
+            "peer_ns": 8863.0,
+            "ratio": 0.8909331893296162
+          },
+          {
+            "high": 0.9456397515840241,
+            "kern_ns": 7865.5,
+            "low": 0.838591957759162,
+            "order": [
+              0.9939425984315274,
+              0.8399438094522031
+            ],
+            "peer_ns": 8719.5,
+            "ratio": 0.8899659283455421
+          }
+        ],
+        "prepared/128-8191-128/Prior": [
+          {
+            "high": 1.028197018673306,
+            "kern_ns": 7959.0,
+            "low": 0.9175749208390612,
+            "order": [
+              1.045701684572117,
+              0.9458717856248283
+            ],
+            "peer_ns": 8103.0,
+            "ratio": 0.974346072635819
+          },
+          {
+            "high": 1.034705084113064,
+            "kern_ns": 7865.5,
+            "low": 0.8872151288190965,
+            "order": [
+              1.0409625126694584,
+              0.9217267390864028
+            ],
+            "peer_ns": 7960.5,
+            "ratio": 0.9677475933436152
+          }
+        ],
+        "prepared/128-8191-128/Rust": [
+          {
+            "high": 0.6741736124859686,
+            "kern_ns": 7959.0,
+            "low": 0.6040157237549837,
+            "order": [
+              0.6457749278600382,
+              0.6130853047226391
+            ],
+            "peer_ns": 12566.0,
+            "ratio": 0.6370113313363701
+          },
+          {
+            "high": 0.6679339876272729,
+            "kern_ns": 7865.5,
+            "low": 0.5719564332274363,
+            "order": [
+              0.6793980550000923,
+              0.6030531623090607
+            ],
+            "peer_ns": 12270.5,
+            "ratio": 0.6264632908254294
+          }
+        ],
+        "prepared/7-131072-128/Clang": [
+          {
+            "high": 1.0057455747096882,
+            "kern_ns": 6866.5,
+            "low": 0.8924297802525809,
+            "order": [
+              0.9329413747956242,
+              0.9744993273026195
+            ],
+            "peer_ns": 6984.0,
+            "ratio": 0.9479848549646259
+          },
+          {
+            "high": 0.9847817923493276,
+            "kern_ns": 6864.5,
+            "low": 0.875654635349462,
+            "order": [
+              0.9210063685459382,
+              0.9423400922042846
+            ],
+            "peer_ns": 7253.5,
+            "ratio": 0.9316300043159568
+          }
+        ],
+        "prepared/7-131072-128/GCC": [
+          {
+            "high": 0.8102998520612563,
+            "kern_ns": 6866.5,
+            "low": 0.7052039992236093,
+            "order": [
+              0.7872592463411485,
+              0.7690546216365708
+            ],
+            "peer_ns": 8970.0,
+            "ratio": 0.76306464325139
+          },
+          {
+            "high": 0.8199773940669628,
+            "kern_ns": 6864.5,
+            "low": 0.7209792282278241,
+            "order": [
+              0.7924624489899097,
+              0.7673865450351596
+            ],
+            "peer_ns": 8812.0,
+            "ratio": 0.7760042521287813
+          }
+        ],
+        "prepared/7-131072-128/Prior": [
+          {
+            "high": 1.0312788272405433,
+            "kern_ns": 6866.5,
+            "low": 0.9108823240641438,
+            "order": [
+              1.0552483185810986,
+              0.9455954848945058
+            ],
+            "peer_ns": 7011.0,
+            "ratio": 0.9699117042973304
+          },
+          {
+            "high": 1.0440580333206781,
+            "kern_ns": 6864.5,
+            "low": 0.8975673449798834,
+            "order": [
+              1.0334830487342441,
+              0.9754866627330286
+            ],
+            "peer_ns": 6943.5,
+            "ratio": 0.9781909670458139
+          }
+        ],
+        "prepared/7-131072-128/Rust": [
+          {
+            "high": 1.0893761401408142,
+            "kern_ns": 6866.5,
+            "low": 0.9642110458511157,
+            "order": [
+              1.00607819665762,
+              1.0642443692223424
+            ],
+            "peer_ns": 6612.0,
+            "ratio": 1.0258599368614174
+          },
+          {
+            "high": 1.1086999969684115,
+            "kern_ns": 6864.5,
+            "low": 0.944989997083471,
+            "order": [
+              1.0331200025860292,
+              1.1300530195694618
+            ],
+            "peer_ns": 6239.5,
+            "ratio": 1.0327048044253264
+          }
+        ],
+        "prepared/mixed/Clang": [
+          {
+            "high": 1.0418618410025924,
+            "kern_ns": 7541.5,
+            "low": 0.9081276891765767,
+            "order": [
+              0.9399142782490171,
+              0.9573094499114191
+            ],
+            "peer_ns": 8103.5,
+            "ratio": 0.9591698039849693
+          },
+          {
+            "high": 0.9923636883281989,
+            "kern_ns": 7476.0,
+            "low": 0.9201648820675444,
+            "order": [
+              0.9658142558031724,
+              0.9271594285379023
+            ],
+            "peer_ns": 7841.5,
+            "ratio": 0.9552707812628907
+          }
+        ],
+        "prepared/mixed/GCC": [
+          {
+            "high": 0.9283730605361686,
+            "kern_ns": 7541.5,
+            "low": 0.7750746174296449,
+            "order": [
+              0.8424685374440556,
+              0.8310215473265703
+            ],
+            "peer_ns": 8878.0,
+            "ratio": 0.8461721605304705
+          },
+          {
+            "high": 0.8708535705391354,
+            "kern_ns": 7476.0,
+            "low": 0.8111178361934798,
+            "order": [
+              0.8622357771678901,
+              0.8265288496938956
+            ],
+            "peer_ns": 8856.0,
+            "ratio": 0.8404662630529776
+          }
+        ],
+        "prepared/mixed/Prior": [
+          {
+            "high": 1.0732979036327348,
+            "kern_ns": 7541.5,
+            "low": 0.9494102593341811,
+            "order": [
+              0.9935800091215533,
+              0.9555094373486692
+            ],
+            "peer_ns": 7773.5,
+            "ratio": 0.9981934485606875
+          },
+          {
+            "high": 1.0239188869843405,
+            "kern_ns": 7476.0,
+            "low": 0.9562560022320503,
+            "order": [
+              1.009589782157883,
+              0.9645340478229361
+            ],
+            "peer_ns": 7560.5,
+            "ratio": 0.9892247861806175
+          }
+        ],
+        "prepared/mixed/Rust": [
+          {
+            "high": 0.7925667659906172,
+            "kern_ns": 7541.5,
+            "low": 0.6656204180947113,
+            "order": [
+              0.7448814653262417,
+              0.7216237334910309
+            ],
+            "peer_ns": 10294.0,
+            "ratio": 0.7241922306760017
+          },
+          {
+            "high": 0.7494605555135866,
+            "kern_ns": 7476.0,
+            "low": 0.6543298258897292,
+            "order": [
+              0.7602587551661885,
+              0.693538211418071
+            ],
+            "peer_ns": 10077.0,
+            "ratio": 0.7103878184075229
+          }
+        ],
+        "prepared/stride/Clang": [
+          {
+            "high": 0.8808863278814317,
+            "kern_ns": 5965.0,
+            "low": 0.7690614773419665,
+            "order": [
+              0.7956705476214148,
+              0.7923736448371459
+            ],
+            "peer_ns": 7329.0,
+            "ratio": 0.8137811950699924
+          },
+          {
+            "high": 0.8519693203462477,
+            "kern_ns": 6050.0,
+            "low": 0.74751857627269,
+            "order": [
+              0.8554753590916702,
+              0.7944214408105665
+            ],
+            "peer_ns": 7242.0,
+            "ratio": 0.8068895248533384
+          }
+        ],
+        "prepared/stride/GCC": [
+          {
+            "high": 0.7669061453626324,
+            "kern_ns": 5965.0,
+            "low": 0.6433531410795542,
+            "order": [
+              0.7088042006203137,
+              0.715274234992487
+            ],
+            "peer_ns": 8426.0,
+            "ratio": 0.7008788602496802
+          },
+          {
+            "high": 0.7334267554987975,
+            "kern_ns": 6050.0,
+            "low": 0.6765105785941867,
+            "order": [
+              0.713989339838965,
+              0.6984792800384783
+            ],
+            "peer_ns": 8393.5,
+            "ratio": 0.7046398245658828
+          }
+        ],
+        "prepared/stride/Prior": [
+          {
+            "high": 1.0826414891789868,
+            "kern_ns": 5965.0,
+            "low": 0.8944873677545024,
+            "order": [
+              0.9946315228088854,
+              0.954195403375169
+            ],
+            "peer_ns": 6068.5,
+            "ratio": 0.9836346985566473
+          },
+          {
+            "high": 1.0516971460207543,
+            "kern_ns": 6050.0,
+            "low": 0.9594984288831768,
+            "order": [
+              1.0470875438263472,
+              0.9706980697168317
+            ],
+            "peer_ns": 5930.5,
+            "ratio": 1.0067599312822326
+          }
+        ],
+        "prepared/stride/Rust": [
+          {
+            "high": 0.593240772241851,
+            "kern_ns": 5965.0,
+            "low": 0.516453953582833,
+            "order": [
+              0.5338014059704321,
+              0.5226648544398818
+            ],
+            "peer_ns": 10748.5,
+            "ratio": 0.5458305577838342
+          },
+          {
+            "high": 0.5740028537866055,
+            "kern_ns": 6050.0,
+            "low": 0.5343481720233662,
+            "order": [
+              0.5694652380748204,
+              0.5312368665053189
+            ],
+            "peer_ns": 10671.5,
+            "ratio": 0.5537613653865939
+          }
+        ],
+        "process/128-256-127/Clang": [
+          {
+            "high": 0.4175421334712773,
+            "kern_ns": 80738.5,
+            "low": 0.3872432035618314,
+            "order": [
+              0.4167658894913718,
+              0.40574627778711925
+            ],
+            "peer_ns": 196733.0,
+            "ratio": 0.4021814238561786
+          },
+          {
+            "high": 0.4261051795565651,
+            "kern_ns": 80939.5,
+            "low": 0.3907891050153271,
+            "order": [
+              0.42016209706638774,
+              0.4061498103554143
+            ],
+            "peer_ns": 194339.0,
+            "ratio": 0.40824986420644355
+          }
+        ],
+        "process/128-256-127/GCC": [
+          {
+            "high": 0.41116325352696353,
+            "kern_ns": 80738.5,
+            "low": 0.3841060827998428,
+            "order": [
+              0.41168758652124804,
+              0.3966588731794131
+            ],
+            "peer_ns": 199759.0,
+            "ratio": 0.3969342112731056
+          },
+          {
+            "high": 0.4199600104196182,
+            "kern_ns": 80939.5,
+            "low": 0.38575760626171995,
+            "order": [
+              0.4126651406682115,
+              0.4036894604322838
+            ],
+            "peer_ns": 196426.0,
+            "ratio": 0.4020618617948468
+          }
+        ],
+        "process/128-256-127/Prior": [
+          {
+            "high": 1.0292189242468792,
+            "kern_ns": 80738.5,
+            "low": 0.9253496278806969,
+            "order": [
+              1.0590605583380301,
+              0.9182384630949781
+            ],
+            "peer_ns": 80873.0,
+            "ratio": 0.9780928178419449
+          },
+          {
+            "high": 1.0621816910809783,
+            "kern_ns": 80939.5,
+            "low": 0.9795019748801187,
+            "order": [
+              1.07195927526473,
+              0.9617251671552981
+            ],
+            "peer_ns": 79975.5,
+            "ratio": 1.0177223407346276
+          }
+        ],
+        "process/128-256-127/Rust": [
+          {
+            "high": 0.26977534121791663,
+            "kern_ns": 80738.5,
+            "low": 0.25149798398999296,
+            "order": [
+              0.26184411170891475,
+              0.26777724737321784
+            ],
+            "peer_ns": 299815.0,
+            "ratio": 0.26022989052276324
+          },
+          {
+            "high": 0.2763767315612414,
+            "kern_ns": 80939.5,
+            "low": 0.2561138612210889,
+            "order": [
+              0.2659762411448437,
+              0.2732836083274809
+            ],
+            "peer_ns": 295371.0,
+            "ratio": 0.2652804330960623
+          }
+        ],
+        "process/128-256-128/Clang": [
+          {
+            "high": 0.4205259306505599,
+            "kern_ns": 81942.5,
+            "low": 0.3943101696412668,
+            "order": [
+              0.4179609489083772,
+              0.4104109973966971
+            ],
+            "peer_ns": 195004.5,
+            "ratio": 0.4070579275857046
+          },
+          {
+            "high": 0.4140315554379169,
+            "kern_ns": 80535.5,
+            "low": 0.39035799756306044,
+            "order": [
+              0.41784747186341165,
+              0.4111832355879427
+            ],
+            "peer_ns": 192461.0,
+            "ratio": 0.40254447754059414
+          }
+        ],
+        "process/128-256-128/GCC": [
+          {
+            "high": 0.4113710730901043,
+            "kern_ns": 81942.5,
+            "low": 0.3796510258264028,
+            "order": [
+              0.41346894619257435,
+              0.403118479238198
+            ],
+            "peer_ns": 199128.5,
+            "ratio": 0.39586173987017503
+          },
+          {
+            "high": 0.4086060277553894,
+            "kern_ns": 80535.5,
+            "low": 0.3841181014734899,
+            "order": [
+              0.41575004571551044,
+              0.40686545644713235
+            ],
+            "peer_ns": 194931.0,
+            "ratio": 0.39728992365111904
+          }
+        ],
+        "process/128-256-128/Prior": [
+          {
+            "high": 1.0338998626928657,
+            "kern_ns": 81942.5,
+            "low": 0.9474822820295373,
+            "order": [
+              1.0673109093377888,
+              0.9297183422242647
+            ],
+            "peer_ns": 81736.5,
+            "ratio": 0.9912078699314153
+          },
+          {
+            "high": 1.0120454215767185,
+            "kern_ns": 80535.5,
+            "low": 0.9240151377377134,
+            "order": [
+              1.0548481974262054,
+              0.9261550724547652
+            ],
+            "peer_ns": 81746.0,
+            "ratio": 0.970940561455317
+          }
+        ],
+        "process/128-256-128/Rust": [
+          {
+            "high": 0.2719806832932194,
+            "kern_ns": 81942.5,
+            "low": 0.2544042046571416,
+            "order": [
+              0.2685077886746214,
+              0.2716805641592446
+            ],
+            "peer_ns": 300157.0,
+            "ratio": 0.26290474053661184
+          },
+          {
+            "high": 0.2693381583984533,
+            "kern_ns": 80535.5,
+            "low": 0.2556624508099484,
+            "order": [
+              0.2678744651352032,
+              0.2736774586521448
+            ],
+            "peer_ns": 296213.0,
+            "ratio": 0.2627328138097653
+          }
+        ],
+        "process/128-256-191/Clang": [
+          {
+            "high": 0.4252763516271097,
+            "kern_ns": 81860.0,
+            "low": 0.38789337531610885,
+            "order": [
+              0.4184854990893862,
+              0.4073640332586893
+            ],
+            "peer_ns": 196472.0,
+            "ratio": 0.4063984794372443
+          },
+          {
+            "high": 0.4421576756308971,
+            "kern_ns": 81800.5,
+            "low": 0.39334308911256033,
+            "order": [
+              0.42452177871704466,
+              0.41597493249287093
+            ],
+            "peer_ns": 194673.5,
+            "ratio": 0.4162791287179439
+          }
+        ],
+        "process/128-256-191/GCC": [
+          {
+            "high": 0.42390535875781227,
+            "kern_ns": 81860.0,
+            "low": 0.38578304139199626,
+            "order": [
+              0.41410304254605823,
+              0.4032659083940434
+            ],
+            "peer_ns": 199259.0,
+            "ratio": 0.4043023045646742
+          },
+          {
+            "high": 0.43724978545029447,
+            "kern_ns": 81800.5,
+            "low": 0.39291948624018586,
+            "order": [
+              0.4205736956473129,
+              0.41152838222486926
+            ],
+            "peer_ns": 196756.0,
+            "ratio": 0.4136746767253725
+          }
+        ],
+        "process/128-256-191/Prior": [
+          {
+            "high": 1.0507638995684636,
+            "kern_ns": 81860.0,
+            "low": 0.9533476915515168,
+            "order": [
+              1.0630280946345012,
+              0.9237559788803553
+            ],
+            "peer_ns": 81994.0,
+            "ratio": 1.0002603063989133
+          },
+          {
+            "high": 1.0789833015369903,
+            "kern_ns": 81800.5,
+            "low": 0.9461049168690635,
+            "order": [
+              1.1022972488286116,
+              0.9389237946362776
+            ],
+            "peer_ns": 81364.0,
+            "ratio": 1.012646562512617
+          }
+        ],
+        "process/128-256-191/Rust": [
+          {
+            "high": 0.27596417074591884,
+            "kern_ns": 81860.0,
+            "low": 0.252192372386479,
+            "order": [
+              0.2642827532394513,
+              0.2701276338087531
+            ],
+            "peer_ns": 304757.5,
+            "ratio": 0.2636861775554629
+          },
+          {
+            "high": 0.2887177368891358,
+            "kern_ns": 81800.5,
+            "low": 0.26020567562598773,
+            "order": [
+              0.2679167849473041,
+              0.27847886574721314
+            ],
+            "peer_ns": 296678.0,
+            "ratio": 0.27356350131723123
+          }
+        ],
+        "process/128-256-192/Clang": [
+          {
+            "high": 0.4251961836826703,
+            "kern_ns": 82331.5,
+            "low": 0.3903365126764496,
+            "order": [
+              0.4183002445986773,
+              0.41614466717013454
+            ],
+            "peer_ns": 196159.5,
+            "ratio": 0.40676252265077767
+          },
+          {
+            "high": 0.4359973606915829,
+            "kern_ns": 82936.0,
+            "low": 0.4000130280195283,
+            "order": [
+              0.43610299768352345,
+              0.41609747736377845
+            ],
+            "peer_ns": 194363.5,
+            "ratio": 0.4170775924073971
+          }
+        ],
+        "process/128-256-192/GCC": [
+          {
+            "high": 0.42127668230550736,
+            "kern_ns": 82331.5,
+            "low": 0.38922060233105793,
+            "order": [
+              0.409070389532599,
+              0.4102671623370084
+            ],
+            "peer_ns": 198807.5,
+            "ratio": 0.40411335332422565
+          },
+          {
+            "high": 0.43327374336200447,
+            "kern_ns": 82936.0,
+            "low": 0.39762802061108937,
+            "order": [
+              0.4331632256135703,
+              0.40974817729228913
+            ],
+            "peer_ns": 195355.5,
+            "ratio": 0.4149354522865292
+          }
+        ],
+        "process/128-256-192/Prior": [
+          {
+            "high": 1.032858485343977,
+            "kern_ns": 82331.5,
+            "low": 0.9401437224732316,
+            "order": [
+              1.049696079568633,
+              0.939965241342336
+            ],
+            "peer_ns": 83514.5,
+            "ratio": 0.9861785116982449
+          },
+          {
+            "high": 1.0610951892696392,
+            "kern_ns": 82936.0,
+            "low": 0.9739396027849365,
+            "order": [
+              1.076864773704693,
+              0.9508617024894243
+            ],
+            "peer_ns": 82454.0,
+            "ratio": 1.0146445842408462
+          }
+        ],
+        "process/128-256-192/Rust": [
+          {
+            "high": 0.2775992334038377,
+            "kern_ns": 82331.5,
+            "low": 0.2558866031596012,
+            "order": [
+              0.266340272756145,
+              0.27581724871284574
+            ],
+            "peer_ns": 302084.5,
+            "ratio": 0.2661876907410531
+          },
+          {
+            "high": 0.2818353818681975,
+            "kern_ns": 82936.0,
+            "low": 0.2579650746124941,
+            "order": [
+              0.2764660261418789,
+              0.2765029009308133
+            ],
+            "peer_ns": 297326.5,
+            "ratio": 0.2693379571668871
+          }
+        ],
+        "process/128-256-256/Clang": [
+          {
+            "high": 0.42900122467064816,
+            "kern_ns": 82001.0,
+            "low": 0.3959061287000986,
+            "order": [
+              0.4229214505289005,
+              0.41189247698136167
+            ],
+            "peer_ns": 197434.0,
+            "ratio": 0.4116077232217971
+          },
+          {
+            "high": 0.4352846911625352,
+            "kern_ns": 81424.0,
+            "low": 0.3952548199750567,
+            "order": [
+              0.41958764460632036,
+              0.41389840988493964
+            ],
+            "peer_ns": 193217.0,
+            "ratio": 0.4143551863882504
+          }
+        ],
+        "process/128-256-256/GCC": [
+          {
+            "high": 0.4224751667267836,
+            "kern_ns": 82001.0,
+            "low": 0.39350981241259425,
+            "order": [
+              0.4132732712401128,
+              0.4068776308441119
+            ],
+            "peer_ns": 197895.5,
+            "ratio": 0.4070481388300885
+          },
+          {
+            "high": 0.42657578796818535,
+            "kern_ns": 81424.0,
+            "low": 0.39004441710024146,
+            "order": [
+              0.4138457389271283,
+              0.4129031546105437
+            ],
+            "peer_ns": 195532.5,
+            "ratio": 0.40619363032180666
+          }
+        ],
+        "process/128-256-256/Prior": [
+          {
+            "high": 1.043492178978557,
+            "kern_ns": 82001.0,
+            "low": 0.9473541055943536,
+            "order": [
+              1.0719547077829872,
+              0.9206644818937971
+            ],
+            "peer_ns": 82769.0,
+            "ratio": 0.9945764568051986
+          },
+          {
+            "high": 1.0436146649414173,
+            "kern_ns": 81424.0,
+            "low": 0.9299190179452944,
+            "order": [
+              1.0600774497323369,
+              0.947066063785703
+            ],
+            "peer_ns": 82099.5,
+            "ratio": 0.986840997770964
+          }
+        ],
+        "process/128-256-256/Rust": [
+          {
+            "high": 0.2755941062679991,
+            "kern_ns": 82001.0,
+            "low": 0.25478667745606565,
+            "order": [
+              0.2662867131260548,
+              0.2734250568112627
+            ],
+            "peer_ns": 304195.5,
+            "ratio": 0.2649200764966545
+          },
+          {
+            "high": 0.279887335349101,
+            "kern_ns": 81424.0,
+            "low": 0.2571744658527491,
+            "order": [
+              0.2671549354542604,
+              0.2772051740834839
+            ],
+            "peer_ns": 297960.0,
+            "ratio": 0.2671933201399603
+          }
+        ],
+        "process/128-4096-127/Clang": [
+          {
+            "high": 0.6176485704630166,
+            "kern_ns": 252405.5,
+            "low": 0.5836989195770189,
+            "order": [
+              0.6022994499473936,
+              0.5894450196821637
+            ],
+            "peer_ns": 421628.5,
+            "ratio": 0.6001752215653928
+          },
+          {
+            "high": 0.619992859025607,
+            "kern_ns": 246751.5,
+            "low": 0.5818994064006373,
+            "order": [
+              0.6068449443345445,
+              0.5831352363253415
+            ],
+            "peer_ns": 414537.0,
+            "ratio": 0.599834946091601
+          }
+        ],
+        "process/128-4096-127/GCC": [
+          {
+            "high": 0.6161283779971856,
+            "kern_ns": 252405.5,
+            "low": 0.5815371637887338,
+            "order": [
+              0.6028731750692113,
+              0.5891378833707087
+            ],
+            "peer_ns": 420468.5,
+            "ratio": 0.5979287007779868
+          },
+          {
+            "high": 0.6187989202050942,
+            "kern_ns": 246751.5,
+            "low": 0.5795264704197968,
+            "order": [
+              0.6013581911117396,
+              0.5911708368950341
+            ],
+            "peer_ns": 414549.0,
+            "ratio": 0.5981458042676162
+          }
+        ],
+        "process/128-4096-127/Prior": [
+          {
+            "high": 1.0347427558506146,
+            "kern_ns": 252405.5,
+            "low": 0.9748535200152332,
+            "order": [
+              1.0348183242076847,
+              0.9687696288350849
+            ],
+            "peer_ns": 254303.5,
+            "ratio": 1.0051716512673994
+          },
+          {
+            "high": 1.037933071240166,
+            "kern_ns": 246751.5,
+            "low": 0.9693115956352492,
+            "order": [
+              1.0250323812104705,
+              0.9739925538020198
+            ],
+            "peer_ns": 249033.0,
+            "ratio": 1.0027155176743618
+          }
+        ],
+        "process/128-4096-127/Rust": [
+          {
+            "high": 0.4942010746757456,
+            "kern_ns": 252405.5,
+            "low": 0.46796035821189697,
+            "order": [
+              0.48048576645401603,
+              0.47580609617863623
+            ],
+            "peer_ns": 526019.0,
+            "ratio": 0.4804298612033307
+          },
+          {
+            "high": 0.49975616323121064,
+            "kern_ns": 246751.5,
+            "low": 0.4684886925718739,
+            "order": [
+              0.48019775938094533,
+              0.47576659066826255
+            ],
+            "peer_ns": 515741.0,
+            "ratio": 0.4827341799461734
+          }
+        ],
+        "process/128-4096-128/Clang": [
+          {
+            "high": 0.6235973745514791,
+            "kern_ns": 253597.5,
+            "low": 0.5853604820649024,
+            "order": [
+              0.6107864753258865,
+              0.5934895453939565
+            ],
+            "peer_ns": 417874.0,
+            "ratio": 0.6025885794245848
+          },
+          {
+            "high": 0.6318570921890876,
+            "kern_ns": 250049.5,
+            "low": 0.5884186350526684,
+            "order": [
+              0.6103007414338782,
+              0.5960707911442735
+            ],
+            "peer_ns": 412517.0,
+            "ratio": 0.6089762065739177
+          }
+        ],
+        "process/128-4096-128/GCC": [
+          {
+            "high": 0.6217283296694615,
+            "kern_ns": 253597.5,
+            "low": 0.5830381214126661,
+            "order": [
+              0.6044539267720346,
+              0.5902630488373424
+            ],
+            "peer_ns": 421432.5,
+            "ratio": 0.6009198739959771
+          },
+          {
+            "high": 0.6228973202130931,
+            "kern_ns": 250049.5,
+            "low": 0.5808018198398056,
+            "order": [
+              0.6110993942915084,
+              0.5921122525961291
+            ],
+            "peer_ns": 414910.0,
+            "ratio": 0.5994472280255052
+          }
+        ],
+        "process/128-4096-128/Prior": [
+          {
+            "high": 1.0454412721221518,
+            "kern_ns": 253597.5,
+            "low": 0.9791746773190092,
+            "order": [
+              1.0280573380584737,
+              0.9719584354645883
+            ],
+            "peer_ns": 254198.5,
+            "ratio": 1.008716652140913
+          },
+          {
+            "high": 1.0488077252592896,
+            "kern_ns": 250049.5,
+            "low": 0.9599831704602341,
+            "order": [
+              1.0379445145717172,
+              0.9771701036898179
+            ],
+            "peer_ns": 246440.0,
+            "ratio": 1.005967831737006
+          }
+        ],
+        "process/128-4096-128/Rust": [
+          {
+            "high": 0.502686186754926,
+            "kern_ns": 253597.5,
+            "low": 0.4707039427234667,
+            "order": [
+              0.48183447129784573,
+              0.4810524470608022
+            ],
+            "peer_ns": 528186.0,
+            "ratio": 0.4860545459033994
+          },
+          {
+            "high": 0.5032720693607239,
+            "kern_ns": 250049.5,
+            "low": 0.47071915117781826,
+            "order": [
+              0.4877263571411086,
+              0.48247460224664707
+            ],
+            "peer_ns": 513337.0,
+            "ratio": 0.4859799276857598
+          }
+        ],
+        "process/128-4096-191/Clang": [
+          {
+            "high": 0.6146778781958722,
+            "kern_ns": 254348.5,
+            "low": 0.5802669093842523,
+            "order": [
+              0.6077809900569631,
+              0.5879524587362577
+            ],
+            "peer_ns": 420646.5,
+            "ratio": 0.5963892465374164
+          },
+          {
+            "high": 0.6156051152720206,
+            "kern_ns": 249056.5,
+            "low": 0.5797334355767098,
+            "order": [
+              0.6066573865709981,
+              0.5877418302071438
+            ],
+            "peer_ns": 416398.5,
+            "ratio": 0.5971389250373821
+          }
+        ],
+        "process/128-4096-191/GCC": [
+          {
+            "high": 0.6117546201505927,
+            "kern_ns": 254348.5,
+            "low": 0.580954575311706,
+            "order": [
+              0.6045497894404108,
+              0.5903193956080552
+            ],
+            "peer_ns": 423106.0,
+            "ratio": 0.5958031667763583
+          },
+          {
+            "high": 0.6165063765247604,
+            "kern_ns": 249056.5,
+            "low": 0.5813226612622129,
+            "order": [
+              0.6048239361250662,
+              0.5905590657799012
+            ],
+            "peer_ns": 414621.5,
+            "ratio": 0.59832674551549
+          }
+        ],
+        "process/128-4096-191/Prior": [
+          {
+            "high": 1.0287556952997188,
+            "kern_ns": 254348.5,
+            "low": 0.9658044352060118,
+            "order": [
+              1.0301566156961823,
+              0.9683579634526218
+            ],
+            "peer_ns": 252580.5,
+            "ratio": 0.99587289672562
+          },
+          {
+            "high": 1.0326068637478145,
+            "kern_ns": 249056.5,
+            "low": 0.9672766317997105,
+            "order": [
+              1.0270564652928496,
+              0.9642601234471366
+            ],
+            "peer_ns": 248467.5,
+            "ratio": 0.9994649852261203
+          }
+        ],
+        "process/128-4096-191/Rust": [
+          {
+            "high": 0.4929879984241745,
+            "kern_ns": 254348.5,
+            "low": 0.4683161956071719,
+            "order": [
+              0.4847630976114581,
+              0.4758571362347771
+            ],
+            "peer_ns": 530434.0,
+            "ratio": 0.47992324704433953
+          },
+          {
+            "high": 0.49890415766939833,
+            "kern_ns": 249056.5,
+            "low": 0.47200585495567077,
+            "order": [
+              0.4835848669926688,
+              0.4813503134928155
+            ],
+            "peer_ns": 516075.5,
+            "ratio": 0.484482415393829
+          }
+        ],
+        "process/128-4096-192/Clang": [
+          {
+            "high": 0.6211404249080673,
+            "kern_ns": 255365.5,
+            "low": 0.586317390945653,
+            "order": [
+              0.6055277051826896,
+              0.5907546324936532
+            ],
+            "peer_ns": 420359.0,
+            "ratio": 0.6026475914769911
+          },
+          {
+            "high": 0.6246142690415184,
+            "kern_ns": 248853.5,
+            "low": 0.5820230184708705,
+            "order": [
+              0.6059487850245333,
+              0.592553405270976
+            ],
+            "peer_ns": 414423.0,
+            "ratio": 0.6010779704576149
+          }
+        ],
+        "process/128-4096-192/GCC": [
+          {
+            "high": 0.6188495324146321,
+            "kern_ns": 255365.5,
+            "low": 0.5780645501210161,
+            "order": [
+              0.6104683951264338,
+              0.5856636624486409
+            ],
+            "peer_ns": 425844.5,
+            "ratio": 0.5985123936496738
+          },
+          {
+            "high": 0.622713335891702,
+            "kern_ns": 248853.5,
+            "low": 0.5833886348553232,
+            "order": [
+              0.6044408018648981,
+              0.5892440514136681
+            ],
+            "peer_ns": 414179.5,
+            "ratio": 0.6008127134738407
+          }
+        ],
+        "process/128-4096-192/Prior": [
+          {
+            "high": 1.0321499460893775,
+            "kern_ns": 255365.5,
+            "low": 0.9656282985143061,
+            "order": [
+              1.0380477296781985,
+              0.9677740205979218
+            ],
+            "peer_ns": 254920.0,
+            "ratio": 0.9978280087529753
+          },
+          {
+            "high": 1.0328107002781217,
+            "kern_ns": 248853.5,
+            "low": 0.9585710763279703,
+            "order": [
+              1.0241785654495539,
+              0.9764388932238874
+            ],
+            "peer_ns": 248429.5,
+            "ratio": 0.9943968254732866
+          }
+        ],
+        "process/128-4096-192/Rust": [
+          {
+            "high": 0.49774014238127384,
+            "kern_ns": 255365.5,
+            "low": 0.47110067604188055,
+            "order": [
+              0.4823506573199571,
+              0.4784245405341025
+            ],
+            "peer_ns": 531361.0,
+            "ratio": 0.48356522774199134
+          },
+          {
+            "high": 0.4984650852696815,
+            "kern_ns": 248853.5,
+            "low": 0.4676850197411727,
+            "order": [
+              0.4783691380610212,
+              0.48294680057931405
+            ],
+            "peer_ns": 517924.0,
+            "ratio": 0.48168079356623245
+          }
+        ],
+        "process/128-4096-4096/Clang": [
+          {
+            "high": 0.6309904274536056,
+            "kern_ns": 261018.5,
+            "low": 0.5926694565242688,
+            "order": [
+              0.6176790327296195,
+              0.5996601787506741
+            ],
+            "peer_ns": 425299.5,
+            "ratio": 0.611049447717764
+          },
+          {
+            "high": 0.6258570211856792,
+            "kern_ns": 252637.0,
+            "low": 0.5869518829730035,
+            "order": [
+              0.6090726076044413,
+              0.5977879413912632
+            ],
+            "peer_ns": 418417.0,
+            "ratio": 0.6055542602690855
+          }
+        ],
+        "process/128-4096-4096/GCC": [
+          {
+            "high": 0.6324860484199781,
+            "kern_ns": 261018.5,
+            "low": 0.5944056082234421,
+            "order": [
+              0.6115180951670303,
+              0.5979805040726585
+            ],
+            "peer_ns": 427831.5,
+            "ratio": 0.6117766412407835
+          },
+          {
+            "high": 0.6274625516810935,
+            "kern_ns": 252637.0,
+            "low": 0.5867045701979866,
+            "order": [
+              0.6128520421396944,
+              0.5950620313952983
+            ],
+            "peer_ns": 418888.5,
+            "ratio": 0.6060272774358255
+          }
+        ],
+        "process/128-4096-4096/Prior": [
+          {
+            "high": 1.0437106950585362,
+            "kern_ns": 261018.5,
+            "low": 0.975282673314553,
+            "order": [
+              1.0340648961139411,
+              0.9777350589323961
+            ],
+            "peer_ns": 258713.5,
+            "ratio": 1.0079390583579955
+          },
+          {
+            "high": 1.041392581697513,
+            "kern_ns": 252637.0,
+            "low": 0.9653933707270591,
+            "order": [
+              1.0276116489124205,
+              0.9759022796602552
+            ],
+            "peer_ns": 253030.5,
+            "ratio": 1.0025428400078777
+          }
+        ],
+        "process/128-4096-4096/Rust": [
+          {
+            "high": 0.43247699735231565,
+            "kern_ns": 261018.5,
+            "low": 0.4049809153172686,
+            "order": [
+              0.4129233340540245,
+              0.4140695570041998
+            ],
+            "peer_ns": 626132.5,
+            "ratio": 0.4175771573723201
+          },
+          {
+            "high": 0.4286054066015219,
+            "kern_ns": 252637.0,
+            "low": 0.40399242327767637,
+            "order": [
+              0.41288028069452626,
+              0.41271125500431405
+            ],
+            "peer_ns": 612871.5,
+            "ratio": 0.4154460020250974
+          }
+        ],
+        "process/128-8191-128/Clang": [
+          {
+            "high": 0.7091820705324491,
+            "kern_ns": 470725.0,
+            "low": 0.6661014737460866,
+            "order": [
+              0.7248457031709501,
+              0.6441467972184467
+            ],
+            "peer_ns": 693552.5,
+            "ratio": 0.6861768607922182
+          },
+          {
+            "high": 0.7149338201689697,
+            "kern_ns": 460144.5,
+            "low": 0.6696306989384322,
+            "order": [
+              0.7358483862674418,
+              0.6474297347843748
+            ],
+            "peer_ns": 672404.0,
+            "ratio": 0.6913580810189501
+          }
+        ],
+        "process/128-8191-128/GCC": [
+          {
+            "high": 0.7094187000924549,
+            "kern_ns": 470725.0,
+            "low": 0.6652299566166111,
+            "order": [
+              0.7256179647565495,
+              0.6472558560448831
+            ],
+            "peer_ns": 694249.5,
+            "ratio": 0.6868178924529977
+          },
+          {
+            "high": 0.7188139304604487,
+            "kern_ns": 460144.5,
+            "low": 0.6746878747790156,
+            "order": [
+              0.7312577568152877,
+              0.652094511285296
+            ],
+            "peer_ns": 663793.5,
+            "ratio": 0.6957671537411972
+          }
+        ],
+        "process/128-8191-128/Prior": [
+          {
+            "high": 1.03813449715566,
+            "kern_ns": 470725.0,
+            "low": 0.9775745922285369,
+            "order": [
+              1.0646797012323832,
+              0.9350621304043367
+            ],
+            "peer_ns": 465594.0,
+            "ratio": 1.0074990959655226
+          },
+          {
+            "high": 1.037533371426693,
+            "kern_ns": 460144.5,
+            "low": 0.9559149926857541,
+            "order": [
+              1.0887389420881923,
+              0.9366439775243016
+            ],
+            "peer_ns": 455917.0,
+            "ratio": 0.9998898020559387
+          }
+        ],
+        "process/128-8191-128/Rust": [
+          {
+            "high": 0.6215112936231658,
+            "kern_ns": 470725.0,
+            "low": 0.588049916522811,
+            "order": [
+              0.6226386144348415,
+              0.5746717249081525
+            ],
+            "peer_ns": 780289.0,
+            "ratio": 0.6038013634561559
+          },
+          {
+            "high": 0.6226804263580418,
+            "kern_ns": 460144.5,
+            "low": 0.5862174221264406,
+            "order": [
+              0.6323042729678885,
+              0.5691893438321349
+            ],
+            "peer_ns": 770703.5,
+            "ratio": 0.6039574798771264
+          }
+        ],
+        "process/7-131072-128/Clang": [
+          {
+            "high": 0.69231030965827,
+            "kern_ns": 418785.0,
+            "low": 0.6492827236187391,
+            "order": [
+              0.708349762899617,
+              0.6363415177702627
+            ],
+            "peer_ns": 619845.5,
+            "ratio": 0.6706072145078306
+          },
+          {
+            "high": 0.6851251386745447,
+            "kern_ns": 401355.0,
+            "low": 0.6482773842632855,
+            "order": [
+              0.6986319339934179,
+              0.6334632034326617
+            ],
+            "peer_ns": 605047.0,
+            "ratio": 0.6661318306151863
+          }
+        ],
+        "process/7-131072-128/GCC": [
+          {
+            "high": 0.691018607797635,
+            "kern_ns": 418785.0,
+            "low": 0.6504643612793073,
+            "order": [
+              0.6931555734742469,
+              0.6363049099989668
+            ],
+            "peer_ns": 621674.0,
+            "ratio": 0.6700625056640767
+          },
+          {
+            "high": 0.684936210437108,
+            "kern_ns": 401355.0,
+            "low": 0.6471257472135971,
+            "order": [
+              0.7048205108572241,
+              0.642417162828727
+            ],
+            "peer_ns": 608407.0,
+            "ratio": 0.6655594579756178
+          }
+        ],
+        "process/7-131072-128/Prior": [
+          {
+            "high": 1.0338685667254697,
+            "kern_ns": 418785.0,
+            "low": 0.9662011944673934,
+            "order": [
+              1.0676063598275505,
+              0.9393146054562442
+            ],
+            "peer_ns": 415700.5,
+            "ratio": 1.0004141681580838
+          },
+          {
+            "high": 1.0348894840027099,
+            "kern_ns": 401355.0,
+            "low": 0.9745333698635453,
+            "order": [
+              1.0654920489432,
+              0.9455136557065811
+            ],
+            "peer_ns": 402080.0,
+            "ratio": 1.0046641282348625
+          }
+        ],
+        "process/7-131072-128/Rust": [
+          {
+            "high": 0.5994728238106292,
+            "kern_ns": 418785.0,
+            "low": 0.5664826692802043,
+            "order": [
+              0.6034145044875076,
+              0.5503769812397897
+            ],
+            "peer_ns": 715617.0,
+            "ratio": 0.582562047520964
+          },
+          {
+            "high": 0.5945845080737787,
+            "kern_ns": 401355.0,
+            "low": 0.5652927752624741,
+            "order": [
+              0.6013638194079944,
+              0.5531350974451255
+            ],
+            "peer_ns": 702020.5,
+            "ratio": 0.5792647730279957
+          }
+        ],
+        "process/mixed/Clang": [
+          {
+            "high": 0.4357836792636469,
+            "kern_ns": 85334.5,
+            "low": 0.4041887317906932,
+            "order": [
+              0.4361974149119613,
+              0.41791070822668785
+            ],
+            "peer_ns": 199882.0,
+            "ratio": 0.41951313951204616
+          },
+          {
+            "high": 0.4329086855215533,
+            "kern_ns": 84438.0,
+            "low": 0.3980794102988318,
+            "order": [
+              0.4330915656359265,
+              0.42389457631999117
+            ],
+            "peer_ns": 198010.0,
+            "ratio": 0.41551458437681676
+          }
+        ],
+        "process/mixed/GCC": [
+          {
+            "high": 0.43093900696752346,
+            "kern_ns": 85334.5,
+            "low": 0.3962976509877237,
+            "order": [
+              0.4260752049431804,
+              0.4164436900694556
+            ],
+            "peer_ns": 200549.5,
+            "ratio": 0.412782547005774
+          },
+          {
+            "high": 0.4301572866577371,
+            "kern_ns": 84438.0,
+            "low": 0.3994488231789212,
+            "order": [
+              0.4299484448697175,
+              0.413382367986811
+            ],
+            "peer_ns": 199690.0,
+            "ratio": 0.4142245402481338
+          }
+        ],
+        "process/mixed/Prior": [
+          {
+            "high": 1.0420038607142401,
+            "kern_ns": 85334.5,
+            "low": 0.9574996697087456,
+            "order": [
+              1.072323427413386,
+              0.9346720836944176
+            ],
+            "peer_ns": 85308.5,
+            "ratio": 0.9982490901155093
+          },
+          {
+            "high": 1.0474834312744443,
+            "kern_ns": 84438.0,
+            "low": 0.9491203651907971,
+            "order": [
+              1.0577273548291743,
+              0.9402111788159133
+            ],
+            "peer_ns": 84763.0,
+            "ratio": 1.0014813798860498
+          }
+        ],
+        "process/mixed/Rust": [
+          {
+            "high": 0.28208531880472176,
+            "kern_ns": 85334.5,
+            "low": 0.2604800632008653,
+            "order": [
+              0.27918364205119356,
+              0.27830104169737346
+            ],
+            "peer_ns": 306183.0,
+            "ratio": 0.27155732277996975
+          },
+          {
+            "high": 0.2855826808420762,
+            "kern_ns": 84438.0,
+            "low": 0.2648683904970644,
+            "order": [
+              0.27952870017368836,
+              0.2810664461108675
+            ],
+            "peer_ns": 301577.0,
+            "ratio": 0.2747057763107179
+          }
+        ],
+        "process/stride/Clang": [
+          {
+            "high": 0.42834378802321604,
+            "kern_ns": 83776.0,
+            "low": 0.4007157097894137,
+            "order": [
+              0.4265361668339054,
+              0.4095322204297258
+            ],
+            "peer_ns": 197140.5,
+            "ratio": 0.4135086198131014
+          },
+          {
+            "high": 0.43593588161645797,
+            "kern_ns": 82680.0,
+            "low": 0.3994050013563767,
+            "order": [
+              0.42201464291817287,
+              0.41436967401936475
+            ],
+            "peer_ns": 196616.5,
+            "ratio": 0.4163105696137558
+          }
+        ],
+        "process/stride/GCC": [
+          {
+            "high": 0.417600699017114,
+            "kern_ns": 83776.0,
+            "low": 0.3847530773972407,
+            "order": [
+              0.41710018764444856,
+              0.4075144606344222
+            ],
+            "peer_ns": 200839.5,
+            "ratio": 0.4012092346669951
+          },
+          {
+            "high": 0.42906956454339645,
+            "kern_ns": 82680.0,
+            "low": 0.3932231034291356,
+            "order": [
+              0.417180873729056,
+              0.41047685209044105
+            ],
+            "peer_ns": 198790.5,
+            "ratio": 0.40955384099282416
+          }
+        ],
+        "process/stride/Prior": [
+          {
+            "high": 1.0452307135661403,
+            "kern_ns": 83776.0,
+            "low": 0.957881880164526,
+            "order": [
+              1.0772973412634128,
+              0.9253631898621422
+            ],
+            "peer_ns": 83907.0,
+            "ratio": 1.0007162062073807
+          },
+          {
+            "high": 1.0604621506253402,
+            "kern_ns": 82680.0,
+            "low": 0.9584351161808281,
+            "order": [
+              1.053138483721962,
+              0.9437105396916068
+            ],
+            "peer_ns": 82840.5,
+            "ratio": 1.0073752621536463
+          }
+        ],
+        "process/stride/Rust": [
+          {
+            "high": 0.27711652143532073,
+            "kern_ns": 83776.0,
+            "low": 0.2577945437239435,
+            "order": [
+              0.2706954685486329,
+              0.2775789596407221
+            ],
+            "peer_ns": 303530.0,
+            "ratio": 0.2668316712285173
+          },
+          {
+            "high": 0.2833574536157728,
+            "kern_ns": 82680.0,
+            "low": 0.26026575231050625,
+            "order": [
+              0.2682569507746239,
+              0.2767239634331178
+            ],
+            "peer_ns": 300098.5,
+            "ratio": 0.27065303156392784
+          }
+        ]
+      },
+      "observations": [
+        {
+          "ac": true,
+          "changes": [],
+          "cpu": 10,
+          "profile": "performance",
+          "risks": [
+            "cpu_pressure_over_5pct",
+            "cpu_throttle_counter_increased"
+          ],
+          "samples": "3aab60f4b52724bb5636bfc2cc38b9b0baa9488fdde64b23eb678ea6f9ce9078",
+          "seed": 19540771
+        },
+        {
+          "ac": true,
+          "changes": [],
+          "cpu": 10,
+          "profile": "performance",
+          "risks": [
+            "cpu_pressure_over_5pct",
+            "cpu_throttle_counter_increased"
+          ],
+          "samples": "033a127a25235da4fabb7491e73f324c12cfd3ae77fada4bd0b931e7e13e91da",
+          "seed": 35293987
+        }
+      ],
+      "verdicts": {
+        "prepared/128-256-127/Clang": "faster",
+        "prepared/128-256-127/GCC": "faster",
+        "prepared/128-256-127/Prior": "open",
+        "prepared/128-256-127/Rust": "faster",
+        "prepared/128-256-128/Clang": "faster",
+        "prepared/128-256-128/GCC": "faster",
+        "prepared/128-256-128/Prior": "open",
+        "prepared/128-256-128/Rust": "faster",
+        "prepared/128-256-191/Clang": "faster",
+        "prepared/128-256-191/GCC": "faster",
+        "prepared/128-256-191/Prior": "open",
+        "prepared/128-256-191/Rust": "faster",
+        "prepared/128-256-192/Clang": "open",
+        "prepared/128-256-192/GCC": "faster",
+        "prepared/128-256-192/Prior": "open",
+        "prepared/128-256-192/Rust": "faster",
+        "prepared/128-256-256/Clang": "open",
+        "prepared/128-256-256/GCC": "faster",
+        "prepared/128-256-256/Prior": "open",
+        "prepared/128-256-256/Rust": "faster",
+        "prepared/128-4096-127/Clang": "faster",
+        "prepared/128-4096-127/GCC": "faster",
+        "prepared/128-4096-127/Prior": "open",
+        "prepared/128-4096-127/Rust": "faster",
+        "prepared/128-4096-128/Clang": "faster",
+        "prepared/128-4096-128/GCC": "faster",
+        "prepared/128-4096-128/Prior": "open",
+        "prepared/128-4096-128/Rust": "faster",
+        "prepared/128-4096-191/Clang": "faster",
+        "prepared/128-4096-191/GCC": "faster",
+        "prepared/128-4096-191/Prior": "open",
+        "prepared/128-4096-191/Rust": "faster",
+        "prepared/128-4096-192/Clang": "open",
+        "prepared/128-4096-192/GCC": "faster",
+        "prepared/128-4096-192/Prior": "open",
+        "prepared/128-4096-192/Rust": "faster",
+        "prepared/128-4096-4096/Clang": "open",
+        "prepared/128-4096-4096/GCC": "open",
+        "prepared/128-4096-4096/Prior": "open",
+        "prepared/128-4096-4096/Rust": "faster",
+        "prepared/128-8191-128/Clang": "open",
+        "prepared/128-8191-128/GCC": "faster",
+        "prepared/128-8191-128/Prior": "open",
+        "prepared/128-8191-128/Rust": "faster",
+        "prepared/7-131072-128/Clang": "open",
+        "prepared/7-131072-128/GCC": "faster",
+        "prepared/7-131072-128/Prior": "open",
+        "prepared/7-131072-128/Rust": "open",
+        "prepared/mixed/Clang": "open",
+        "prepared/mixed/GCC": "faster",
+        "prepared/mixed/Prior": "open",
+        "prepared/mixed/Rust": "faster",
+        "prepared/stride/Clang": "faster",
+        "prepared/stride/GCC": "faster",
+        "prepared/stride/Prior": "open",
+        "prepared/stride/Rust": "faster",
+        "process/128-256-127/Clang": "faster",
+        "process/128-256-127/GCC": "faster",
+        "process/128-256-127/Prior": "open",
+        "process/128-256-127/Rust": "faster",
+        "process/128-256-128/Clang": "faster",
+        "process/128-256-128/GCC": "faster",
+        "process/128-256-128/Prior": "open",
+        "process/128-256-128/Rust": "faster",
+        "process/128-256-191/Clang": "faster",
+        "process/128-256-191/GCC": "faster",
+        "process/128-256-191/Prior": "open",
+        "process/128-256-191/Rust": "faster",
+        "process/128-256-192/Clang": "faster",
+        "process/128-256-192/GCC": "faster",
+        "process/128-256-192/Prior": "open",
+        "process/128-256-192/Rust": "faster",
+        "process/128-256-256/Clang": "faster",
+        "process/128-256-256/GCC": "faster",
+        "process/128-256-256/Prior": "open",
+        "process/128-256-256/Rust": "faster",
+        "process/128-4096-127/Clang": "faster",
+        "process/128-4096-127/GCC": "faster",
+        "process/128-4096-127/Prior": "open",
+        "process/128-4096-127/Rust": "faster",
+        "process/128-4096-128/Clang": "faster",
+        "process/128-4096-128/GCC": "faster",
+        "process/128-4096-128/Prior": "open",
+        "process/128-4096-128/Rust": "faster",
+        "process/128-4096-191/Clang": "faster",
+        "process/128-4096-191/GCC": "faster",
+        "process/128-4096-191/Prior": "open",
+        "process/128-4096-191/Rust": "faster",
+        "process/128-4096-192/Clang": "faster",
+        "process/128-4096-192/GCC": "faster",
+        "process/128-4096-192/Prior": "open",
+        "process/128-4096-192/Rust": "faster",
+        "process/128-4096-4096/Clang": "faster",
+        "process/128-4096-4096/GCC": "faster",
+        "process/128-4096-4096/Prior": "open",
+        "process/128-4096-4096/Rust": "faster",
+        "process/128-8191-128/Clang": "faster",
+        "process/128-8191-128/GCC": "faster",
+        "process/128-8191-128/Prior": "open",
+        "process/128-8191-128/Rust": "faster",
+        "process/7-131072-128/Clang": "faster",
+        "process/7-131072-128/GCC": "faster",
+        "process/7-131072-128/Prior": "open",
+        "process/7-131072-128/Rust": "faster",
+        "process/mixed/Clang": "faster",
+        "process/mixed/GCC": "faster",
+        "process/mixed/Prior": "open",
+        "process/mixed/Rust": "faster",
+        "process/stride/Clang": "faster",
+        "process/stride/GCC": "faster",
+        "process/stride/Prior": "open",
+        "process/stride/Rust": "faster"
+      }
+    }
+  },
+  "sha256": "6fb8b001dd66ad84db03865ded6a34b1f07d5aa2800d9f5504f10c6a0ff4b9d4"
+}

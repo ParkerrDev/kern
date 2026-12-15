@@ -36051,6 +36051,26 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "scanLoops": {
+      "label": "Do the slower searches affect record parsers?",
+      "path": "evaluation/micro/scan_loops.md",
+      "sha256": "e8c08cee0c8937827c8bb6cc8a8079fbbbe858c2b4a1b2c534fd9f874617a7c8"
+    },
+    "scanLoopsCode": {
+      "label": "Compare adjacent records and identical parsers",
+      "path": "evaluation/micro/scan_loops.py",
+      "sha256": "5efc3585a0e8cb1b22a87957ed0bf9d0ccfb6176044b3e67958d961ebaa1f199"
+    },
+    "scanLoopsPrograms": {
+      "label": "Record parser timings, controls and host readings",
+      "path": "evaluation/micro/history/scan_loops/programs.json",
+      "sha256": "0eec64919c2ac7bb8eb4bd456340833fe7f477c35ecc74425d00e3acca87dac4"
+    },
+    "scanLoopsSamples": {
+      "label": "Recorded parser and control timings",
+      "path": "evaluation/micro/history/scan_loops/samples.xz",
+      "sha256": "6fb8b001dd66ad84db03865ded6a34b1f07d5aa2800d9f5504f10c6a0ff4b9d4"
+    },
     "scanRestart": {
       "label": "Search results around the third group",
       "path": "evaluation/micro/scan_restart.md",
