@@ -103,8 +103,8 @@ const workloadGroups = (() => {
   const options = document.getElementById("pair-options");
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
-  if (["cpu", "rss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
+  if (["all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space", "scale"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -257,8 +257,16 @@ const workloadGroups = (() => {
       }
       notes.push("Word pairs use three runs per implementation.");
     }
+    const scale = name === "Blood" && bloodRows.value === "scale";
+    $("pair-rss").textContent = scale ? "Largest process RSS" : "Resident memory";
+    for (const key of ["sumrss", "pss"]) {
+      const option = $("pair-" + key);
+      if (!scale && measure.value === key) measure.value = "rss";
+      option.hidden = option.disabled = !scale;
+    }
     const metric = measure.value;
-    const memory = metric === "rss";
+    const groupMemory = metric === "sumrss" || metric === "pss";
+    const memory = metric === "rss" || groupMemory;
     $("blood-options").hidden = name !== "Blood";
     options.hidden = true;
     const featured = [["literal", "Literal search"], ["empty", "Find empty files"],
@@ -273,14 +281,19 @@ const workloadGroups = (() => {
     const queries = name === "Blood" && bloodRows.value === "queries";
     const fields = name === "Blood" && bloodRows.value === "fields";
     const focus = name === "Blood" && bloodRows.value === "focus";
-    const joint = name === "Blood" && !search && !followups && !original && !focus && !fields && !queries && !objects && !awk && !space;
-    const study = space ? slopData.bloodSpace : awk ? slopData.bloodAwk : objects ? slopData.bloodObjects :
+    const joint = name === "Blood" && !search && !followups && !original && !focus && !fields && !queries && !objects && !awk && !space && !scale;
+    const study = scale ? slopData.bloodScale : space ? slopData.bloodSpace : awk ? slopData.bloodAwk : objects ? slopData.bloodObjects :
       queries ? slopData.bloodQueries : fields ? slopData.bloodFields : focus ? slopData.bloodTail : joint ? slopData.bloodJoint : null;
-    const bloodFile = space ? "blood-space.csv" : awk ? "blood-awk.csv" : objects ? "blood-objects.csv" :
+    const bloodFile = scale ? "blood-scale.csv" : space ? "blood-space.csv" : awk ? "blood-awk.csv" : objects ? "blood-objects.csv" :
       queries ? "blood-queries.csv" : fields ? "blood-fields.csv" : search ? "blood-search.csv" : followups ? "blood-followups.csv" :
       original ? "blood.csv" : focus ? "blood-tail.csv" : "blood-joint.csv";
     $("blood-csv").href = bloodFile;
-    const rows = space ? [
+    const rows = scale ? [
+      ["disk1", "Allocated KiB, 1 CPU"],
+      ["disk2", "Allocated KiB, 2 CPUs"],
+      ["bytes1", "Apparent bytes, 1 CPU"],
+      ["bytes2", "Apparent bytes, 2 CPUs"]
+    ] : space ? [
       ["source-disk-1", "Source, allocated KiB, 1 CPU"],
       ["source-disk-2", "Source, allocated KiB, 2 CPUs"],
       ["source-bytes-1", "Source, apparent bytes, 1 CPU"],
@@ -374,7 +387,7 @@ const workloadGroups = (() => {
       options.hidden = false;
       const file = name === "Blood" ? bloodFile : key === "literal" ? "utility-results.csv" : "cli.csv";
       const unit = memory ? " KiB" : " ms";
-      const digits = memory ? 0 : 2;
+      const digits = groupMemory ? 1 : memory ? 0 : 2;
       const interval = study ? study.detail[key][metric] : null;
       add(label, file, task.SlopLang[metric], task[variant][metric], unit, digits, interval);
       const single = task[name + " -j1"];
@@ -415,6 +428,9 @@ const workloadGroups = (() => {
         if (rows.some(([key]) => uncertain.includes(key))) notes.push("† The paired result is inconclusive.");
         if (focus) notes.push("These three searches had uncertain elapsed times in the 24-command study. " +
           "This separate replay used 60 rounds and a newer compiler. The CSV includes the previous walker built with that compiler.");
+        else if (scale) notes.push("Both tools matched GNU du over 30 rounds on a warm local tree with 298,000 hard-link visits. " +
+          "The tree contains 3,725 distinct linked files. Blood used a different tree for its published benchmark. " +
+          (groupMemory ? "Memory was sampled in separate runs." : "Choose a measure labeled “All workers” to include every process."));
         else if (space) notes.push("ldu and bdu matched GNU du on two local trees over 30 rounds. " +
           "The source tree has 3,725 files. The mixed tree includes 2,112 extra hard links and a 32 GiB sparse file. " +
           "Both trees stay on one device. The -x flag checks that boundary. " +
@@ -439,7 +455,11 @@ const workloadGroups = (() => {
         notes.push("In the original study SlopLang had the lower median in " + lower + " of " + cases.length + " comparisons, including two ways to list all paths. The text and JSON programs use fixed formats. Local runs used 30 rounds for records and 9 for file tools. Close results can change with load.");
       } else notes.push("One task per shared command-line group. See Everyday tasks for tool differences.");
       if (metric === "cpu") notes.push("CPU time adds user and system time across workers.");
-      if (memory) {
+      if (groupMemory) {
+        notes.push(metric === "pss" ? "Proportional set size (PSS) divides each shared page among the processes using it." :
+          "Summed RSS counts a shared page once per process that maps it.");
+        notes.push("The table shows median sampled peaks. Brief peaks can fall between samples.");
+      } else if (memory) {
         notes.push("Memory shows median peak RSS.");
         if (name === "Blood") notes.push("Peak RSS does not sum memory across workers.");
         else if (slopData.utilities.literal[name]) notes.push("Literal search uses sampled process totals and may miss brief peaks.");

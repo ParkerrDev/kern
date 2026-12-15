@@ -37,6 +37,25 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## Whole-group memory on a large tree
+
+Use the [disk study prerequisites](#disk-summaries-against-bdu), including bdu 0.1.1. Use an existing `build/bench-blood/big` with the matching `build/bench-blood/tree` from the [search runner](../blood/published.py). Creating the fixture requires room for 395,600 directory entries and rebuilding it replaces those two trees. The disk runner only reads them. The structure uses 80 hard-linked copies of 3,725 Rust files plus 200 empty files and 50 symlinks per copy. The [runner](scale.py) checks each link against the original inode, verifies the original corpus by content, checks the name and block-count manifest and rechecks identities and timestamps after both phases. These allocation pins reflect Btrfs on the original host.
+
+Choose a new output directory and two available logical CPUs. On Linux x86-64, use a Python 3 interpreter in `/usr/bin` and a private bubblewrap PID namespace with readable `smaps_rollup`.
+
+```sh
+mkdir -p build/scale/frozen
+git archive f036a3533467345df8c3eb853262827a3fd8f84c Makefile src native utilities/ldu.pig | tar xf - -C build/scale/frozen
+make -s -j1 -C build/scale/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/scale/run.host.json -- \
+  python3 -B -m evaluation.cli.scale --frozen build/scale/frozen build/scale/run.json
+python3 -B -m evaluation.observe report build/scale/run.host.json
+```
+
+In each phase, two warmups precede 30 shuffled blocks with identical arguments and CPU affinity within each pair. Each output must match the Python walk and GNU du byte for byte. The [memory sampler](group_memory.py) first launches fresh commands and sums each process's RSS and PSS. Threads share an address space and count once. The parent and each SlopLang worker count separately. The sampler waits for the child to switch from the interpreter to the expected executable. It checks device and inode for every executable and keeps scans only if the process list agrees before and after the reads. Per launch, the [archive](../../bench/cli-scale.json) records the two maximum sums, counts by group size and the number of missed scans. Every launch needs at least ten scans with the full group present. The sampler pauses 3 ms between scans. Reading several processes takes time, so samples can miss peaks and do not represent an atomic view.
+
+The second phase uses the normal command timer with no memory sampler. Its `peak_kib` comes from wait4 and covers the largest process. The [CSV](../../docs/blood-scale.csv) distinguishes that value from `sampled_group_rss_kib` and `sampled_group_pss_kib`. Input bytes are apparent bytes and record counts include the root. Each phase has its own 95% simultaneous intervals with 10,000 paired bootstrap draws and Bonferroni tails, across 12 timer comparisons and eight group memory comparisons respectively. Rebuild all estimates and test the selectors with `make site-check`.
+
 ## Disk summaries against bdu
 
 Use a separate copy of the pinned Rust tree in `build/cli/tree` as in the [disk follow-up](#disk-usage-follow-up). Install the pinned Linux x86-64 bdu binary from the [reproduction steps](#reproduction), GNU du (9.12 here), bubblewrap, binutils and a C compiler. Use two available logical CPUs and a new output directory.

@@ -675,12 +675,13 @@ class Pilot(unittest.TestCase):
     def test_pair_measures(self):
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["pair-measure"], ["wall", "cpu", "rss"])
+        general = ["wall", "cpu", "rss"]
+        self.assertEqual(page.options["pair-measure"], general + ["sumrss", "pss"])
         data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
         tasks = data["utilities"] | data["cli"]
         for key in ("literal", "empty", "apparent", "project", "sum"):
             for peer in ("Kern", "Blood"):
-                for metric in page.options["pair-measure"]:
+                for metric in general:
                     self.assertGreater(tasks[key][peer][metric], 0)
 
     def test_blood_scorecard(self):
@@ -694,7 +695,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "all", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -842,6 +843,88 @@ class Pilot(unittest.TestCase):
         page.feed(Path("docs/index.html").read_text())
         subprocess.run(["node", "tests/sprint.cjs"], check=True, timeout=20, text=True,
                        input=json.dumps(page.options["sprint-task"]))
+
+    def test_disk_process_totals(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from unittest.mock import patch
+        from evaluation.cli import group_memory
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tool = root / "program"
+            tool.touch()
+            for pid, rss, pss in [(3, 120, 70), (4, 150, 100), (5, 35, 28)]:
+                folder = root / str(pid)
+                folder.mkdir()
+                (folder / "exe").symlink_to(tool)
+                (folder / "smaps_rollup").write_text(
+                    f"Rss: {rss} kB\nPss: {pss} kB\nPss_Anon: 20 kB\nSwapPss: 2 kB\n")
+            with patch.object(group_memory, "Path", return_value=root):
+                self.assertEqual(group_memory.snapshot({3, 4, 5}, tool.stat()), (305, 198))
+                with self.assertRaises(ValueError):
+                    group_memory.snapshot({4}, (root / "4/smaps_rollup").stat())
+                with self.assertRaises(FileNotFoundError):
+                    group_memory.snapshot({3, 6}, tool.stat())
+
+    def test_blood_scale_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import group_memory, listing, paired, scale
+        study = json.loads(scale.ARCHIVE.read_bytes())
+        scores = scale.checked(study)
+        self.assertEqual(scores, study["medians"])
+        self.assertEqual(len(scores), 4)
+        for phase in ("samples", "memory"):
+            self.assertEqual(sum(len(row) for b in study[phase] for row in b.values()), 256)
+        tree = study["inputs"]["big"]
+        self.assertEqual(tree["rows"], tree["directories"] + tree["symlinks"] + tree["files"])
+        self.assertEqual((tree["rows"], tree["linked"], tree["identities"]), (395601, 298000, 3725))
+        self.assertEqual(study["sources"]["sampler"], paired.digest(scale.SAMPLER))
+        for key, (_, mode, workers) in scale.JOBS.items():
+            amount = tree["size"] if mode == "bytes" else (tree["allocated"] + 1023) // 1024
+            paired.verify(b"%d\ttree\n" % amount, key, study["fixture"][key])
+            pair = study["commands"][key]
+            self.assertEqual(pair["SlopLang"][1:], pair["Blood"][1:])
+            self.assertEqual(pair["Blood"][1:4], ["-s", "-j", str(workers)])
+        self.assertEqual(listing.intervals(study, tuple(scale.JOBS), scale.NAMES), study["intervals"])
+        self.assertEqual(scale.memory_intervals(study), study["group_intervals"])
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        report, sheet = scale.export()
+        self.assertEqual(report, public["bloodScale"])
+        self.assertEqual(sheet, Path("docs/blood-scale.csv").read_text())
+        self.assertEqual(len(list(csv.DictReader(sheet.splitlines()))), 20)
+        samples = study["memory"]
+        reordered = [dict(reversed(list(samples[0].items()))), *samples[1:]]
+        for bad in ({"memory": samples[1:]}, {"memory": reordered}, {"group_medians": {}},
+                    {"acceptance": "PASS"}, {"flags": []}, {"samples": study["samples"][1:]},
+                    *({key: {}} for key in scale.PINS)):
+            with self.assertRaises(ValueError):
+                scale.checked({**study, **bad})
+        target = Path("utilities/ldu.pig").stat()
+        launcher = scale.SAMPLER.stat()
+        self.assertFalse(group_memory.ready(launcher, target, launcher))
+        self.assertTrue(group_memory.ready(target, target, launcher))
+        with self.assertRaises(ValueError):
+            group_memory.ready(scale.ARCHIVE.stat(), target, launcher)
+        prior = study["previous_limit"]
+        original = json.loads(scale.space.ARCHIVE.read_bytes())
+        self.assertEqual(prior["revision"], original["revision"])
+        self.assertEqual(prior["binary"], original["binaries"]["ldu"])
+        self.assertEqual(set(prior["controls"]), {"disk1", "bytes1"})
+        for k, result in prior["controls"].items():
+            self.assertEqual(result, dict(command=study["commands"][k]["SlopLang"], status=2,
+                                          stdout="", stderr="ldu: traversal failed\n"))
+        trials, incomplete = study["incomplete_attempts"]
+        self.assertEqual(len(trials["samples"]), 32)
+        self.assertEqual(len(incomplete["memory"]), 24)
+        for attempt in (trials, incomplete):
+            self.assertIn("command_failed_or_incomplete", attempt["observation"]["risks"])
+        first = samples[0]["disk2"]["SlopLang"]
+        for change in ({"counts": {"1": 100}}, {"counts": {"3": 9}}, {"counts": {"4": 20}},
+                       {"missed": -1}, {"starting": 101}, {"pss": 0}, {"pss": first["rss"]+1}):
+            with self.assertRaises(ValueError):
+                scale.check_memory({**first, **change}, 3)
+        subprocess.run(["node", "tests/disk_comparison.cjs"], check=True, timeout=20)
 
     def test_blood_space_replay(self):
         sys.path.insert(0, ".")

@@ -146,6 +146,9 @@ class Study:
         if any(digest(work / k) != v["sha256"] for k, v in files.items()):
             raise ValueError("input changed during measurement")
 
+    def supplement(self, data, boxes, progress):
+        """Optionally observe the same commands outside the timing runs."""
+
     def collect(self, work, frozen, progress):
         cpus = sorted(os.sched_getaffinity(0))
         if len(cpus) != 2:
@@ -156,6 +159,7 @@ class Study:
                         seed=measure.SEED, cpus=cpus, columns=listing.UNITS, flags=self.flags, nice=os.nice(0),
                         commands=self.commands(), fixture=fixture, inputs=files, samples=[], **info)
             self.validate(data)
+            self.supplement(data, boxes, progress)
             os.sched_setaffinity(0, {cpus[1]})
             try:
                 for number, order in enumerate(listing.orders(tuple(self.jobs), self.names)):

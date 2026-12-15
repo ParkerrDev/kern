@@ -1,0 +1,90 @@
+// Exercise a direct link, every memory measure and switching away from this study.
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const vm = require("node:vm");
+
+class Element {
+  constructor(text, value = "") {
+    this.text = text;
+    this.value = value;
+    this.options = this.children;
+  }
+  dataset = {};
+  style = {};
+  classList = {add() {}};
+  children = [];
+  handlers = {};
+  append(...items) { this.children.push(...items); }
+  add(item) { this.append(item); }
+  replaceChildren() { this.children.length = 0; }
+  addEventListener(name, fn) { this.handlers[name] = fn; }
+  setAttribute(name, value) { this[name] = value; }
+  insertRow() {
+    const row = new Element();
+    this.append(row);
+    return row;
+  }
+  insertCell() { return this.insertRow(); }
+}
+
+const nodes = new Map();
+function get(name) {
+  if (!nodes.has(name)) nodes.set(name, new Element());
+  return nodes.get(name);
+}
+get("#workloads").tHead = new Element();
+get("#workloads").tBodies = [new Element()];
+get("pair-task").value = "clamp";
+get("pair-task").selectedOptions = [{text: "Clamp"}];
+get("encoding").value = "o200k_base";
+const location = new URL("https://slop-lang.org/?compare=Blood&rows=scale&measure=pss#compare");
+const context = {
+  document: {getElementById: get, querySelector: get, querySelectorAll: () => [], createElement: () => new Element()},
+  location, Option: Element, $: get, URLSearchParams, URL,
+  history: {replaceState(_state, _title, url) { location.href = url.href; }},
+};
+const load = name => fs.readFileSync("docs/" + name + ".js", "utf8");
+const measures = load("site").match(/const measures = .*?\n};/s)[0];
+const code = ["languages", "data", "race-data", "measurements", "workloads"].map(load).join("\n");
+vm.runInNewContext(measures + "\n" + code +
+  '\nfunction tokenScores() { return slopData.tokenizers[$("encoding").value] || slopData.metrics; }', context);
+
+const rows = get("#paired tbody").children;
+const control = get("pair-measure");
+const trial = JSON.parse(fs.readFileSync("bench/cli-scale.json"));
+assert.equal(control.value, "pss");
+assert.equal(get("pair-rss").textContent, "Largest process RSS");
+assert.equal(get("blood-csv").href, "blood-scale.csv");
+for (const metric of ["wall", "cpu", "rss", "sumrss", "pss"]) {
+  control.value = metric;
+  control.handlers.change();
+  assert.equal(rows.length, 4);
+  assert.equal(location.searchParams.get("rows"), "scale");
+  assert.equal(location.searchParams.get("measure"), metric === "wall" ? null : metric);
+  assert.match(get("pair-note").textContent, /30 rounds/);
+  const group = metric === "pss" || metric === "sumrss";
+  const digits = metric === "wall" || metric === "cpu" ? 2 : group ? 1 : 0;
+  const data = group ? trial.group_medians : trial.medians;
+  const field = metric === "sumrss" ? "rss" : metric;
+  for (const [i, key] of Object.keys(data).entries()) {
+    for (const [n, side] of ["SlopLang", "Blood"].entries()) {
+      const x = data[key][side][field];
+      const value = x.toLocaleString("en-US", {maximumFractionDigits: digits, minimumFractionDigits: digits});
+      assert.equal(rows[i].children[1+n].textContent, value + (digits === 2 ? " ms" : " KiB"));
+    }
+  }
+  if (group) assert.match(get("pair-note").textContent, /Brief peaks/);
+  assert.equal(get("pair-pss").disabled, false);
+}
+get("blood-rows").value = "all";
+get("blood-rows").handlers.change();
+assert.equal(rows.length, 24);
+assert.equal(control.value, "rss");
+assert.equal(get("pair-rss").textContent, "Resident memory");
+assert.equal(get("pair-pss").disabled, true);
+assert.equal(get("pair-sumrss").hidden, true);
+assert.equal(get("blood-csv").href, "blood-joint.csv");
+get("peer").value = "Zero";
+get("peer").handlers.change();
+assert.equal(get("blood-options").hidden, true);
+assert.equal(location.searchParams.has("rows"), false);

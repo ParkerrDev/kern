@@ -809,6 +809,11 @@ GUIDES = {
     "refs": ("Source study", "docs/references.md"),
     "bloodTools": ("Blood and Rust utility comparison", "docs/blood.md"),
     "bloodArchitecture": ("Blood and ZeroLang design review", "docs/blood-architecture.md"),
+    "bloodScale": ("Large hard-link tree and separate memory trials", "bench/cli-scale.json"),
+    "bloodScaleTable": ("Time and memory across all workers", "docs/blood-scale.csv"),
+    "bloodScaleRunner": ("Large tree integrity and trial design", "evaluation/cli/scale.py"),
+    "bloodScaleSampler": ("Private process group memory measurements", "evaluation/cli/group_memory.py"),
+    "bloodScaleUI": ("Time and memory selector checks", "tests/disk_comparison.cjs"),
     "bloodSpace": ("Two disk trees and 768 launches", "bench/cli-space.json"),
     "bloodSpaceTable": ("36 paired comparisons against bdu", "docs/blood-space.csv"),
     "bloodSpaceRunner": ("Disk fixtures and independent reference", "evaluation/cli/space.py"),
@@ -1171,6 +1176,7 @@ def related(group, key, row):
     if group == "comparators":
         if key == "Blood":
             return ["stats", "refs", "bloodTools", "bloodArchitecture", "bloodJoint", "bloodJointTable",
+                    "bloodScale", "bloodScaleTable", "bloodScaleRunner", "bloodScaleSampler", "bloodScaleUI",
                     "bloodSpace", "bloodSpaceRunner", "bloodSpaceTable", "bloodSpaceTool", "bloodSpaceProof", "bloodSpaceTests",
                     "bloodAwk", "bloodAwkRunner", "bloodAwkTable", "bloodAwkLoop", "bloodAwkPlot", "bloodAwkProof", "bloodAwkTests",
                     "bloodObjects", "bloodObjectRunner", "bloodObjectTable", "bloodObjectProof", "bloodObjectWriter",

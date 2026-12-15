@@ -4,6 +4,29 @@
 
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
 
+## Disk usage on 395,600 entries
+
+[Compare elapsed time](https://slop-lang.org/?compare=Blood&rows=scale#compare) · [See all workers’ memory](https://slop-lang.org/?compare=Blood&rows=scale&measure=pss#compare) · [Intervals](blood-scale.csv) · [Raw trials](../bench/cli-scale.json) · [Reproduce](../evaluation/cli/README.md#whole-group-memory-on-a-large-tree)
+
+SlopLang finished first in **120 of 120** measured pairs against [Blood bdu 0.1.1](https://blood-lang.org/bdu). Both programs matched GNU du and an independent Python walk on every launch of the completed study. All 12 timer intervals and eight separate memory intervals favored SlopLang. Each family uses simultaneous 95% intervals.
+
+The tree contains 314,000 regular file names, 4,000 symlinks and 77,600 directories below the root. The walk found 298,000 names for just 3,725 linked files. Both tools reported **96,440 KiB allocated** and **73,055,441 apparent bytes**. This local tree stresses hard links. Blood’s Linux benchmark uses a different tree with 373,787 files, 30,580 directories and eight cores. Its published timings are separate.
+
+Medians show **SlopLang / Blood**. The memory columns include the parent and every worker. Summed RSS counts shared pages in each process. [Proportional set size (PSS)](https://docs.kernel.org/filesystems/proc.html) divides those pages among the processes using them.
+
+| Command | Elapsed ms | CPU ms | Summed RSS KiB | PSS KiB | First of 30 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Allocated KiB, 1 CPU | 601.95 / 756.74 | 598.89 / 753.72 | 1,180.0 / 51,520.0 | 1,162.0 / 49,720.0 | 30 |
+| Allocated KiB, 2 CPUs | 340.76 / 467.20 | 623.68 / 817.50 | 2,428.0 / 63,610.0 | 1,262.0 / 61,632.5 | 30 |
+| Apparent bytes, 1 CPU | 582.24 / 750.87 | 579.30 / 748.50 | 1,184.0 / 51,490.0 | 1,164.0 / 49,674.0 | 30 |
+| Apparent bytes, 2 CPUs | 308.51 / 464.52 | 606.13 / 816.62 | 2,424.0 / 63,900.0 | 1,262.0 / 61,920.5 | 30 |
+
+**What failed.** On the first large walk, the [earlier ldu](https://github.com/ParkerrDev/slop-lang/blob/2fae236d14819897abf9efc9dfc8d951dc3e58df/utilities/ldu.pig) exhausted a 6 MiB buffer that held up to 262,144 linked visits before it started a worker. Both single-worker modes exited with status 2 and no total. The archive records those separate controls under `previous_limit`. [The new walk](tasks.md#measure-a-directory) checks identities during traversal. If a parallel walk sees hard links before it splits, a worker revisits just that directory to count them. The 262,144 reservation limit on new identities still applies. A [Lean theorem](../proofs/ClaimPair.lean) proves that changing the order or multiplicity of visits preserves the total for stable weights and successful ordered publication. Filesystem behavior and the machine implementation of publication remain assumptions.
+
+**How memory was measured.** The [sampler](../evaluation/cli/group_memory.py) ran 256 separate launches before the 256 timer launches. Each phase included two warmups and 30 measured blocks. It collected 45,254 stable process lists and skipped 418 incomplete scans, with at least 85 full-group scans per launch. The sums come from successive reads of Linux smaps_rollup. Brief peaks can fall between samples. The timer also records the [largest individual process high-water mark](https://man7.org/linux/man-pages/man2/getrusage.2.html) in the CSV.
+
+**Run history.** Two attempts stopped before the final input check. The first finished the timing phase, then stopped on an executable path mismatch. The second observed the Python launch image during the transition to bdu. The archive preserves their complete blocks under `incomplete_attempts`. Neither attempt contributes scores. In the full run, the sampler waited for the pinned executable identity before collecting memory and rejected any different executable after that point. It skipped 2 observations of the launch image. This warm-cache study ran on one shared x86-64 Linux laptop with CPU pressure, CPU throttling and I/O pressure. It covers one summary per invocation. Directory rankings, other filesystems and cold storage remain open.
+
 ## Disk summaries against bdu
 
 [Compare the 12 commands](https://slop-lang.org/?compare=Blood&rows=space#compare) · [Medians and intervals](blood-space.csv) · [All 768 launches](../bench/cli-space.json) · [Reproduce](../evaluation/cli/README.md#disk-summaries-against-bdu)
@@ -29,9 +52,9 @@ Cells give median **SlopLang / Blood** values. The last column counts how often 
 | Mixed, allocated KiB with -x, 1 CPU | 3.55 / 4.57 | 3.45 / 4.44 | 548 / 3,808 | 30 |
 | Mixed, allocated KiB with -x, 2 CPUs | 2.27 / 3.39 | 3.86 / 4.91 | 542 / 3,714 | 29 |
 
-**How it works.** [ldu](tasks.md#measure-a-directory) requests block counts and file identities relative to the open directory. It totals ordinary files immediately. Only entries with multiple links need a shared lookup. Workers compare the complete device and inode pair before adding a contribution. This avoids a table entry for each ordinary file. It works for one total because the directory that wins a shared file makes no difference to the sum. Per-directory totals would require a rule for assigning that file. [Eight Lean theorems](../proofs/ClaimPair.lean) cover arithmetic, memory layout and unique winners in an ordered model. Correct atomic publication remains an assumption.
+**How it works.** [ldu](tasks.md#measure-a-directory) requests block counts and file identities relative to the open directory. It totals ordinary files immediately. Only entries with multiple links need a shared lookup. Workers compare the complete device and inode pair before adding a contribution. This avoids a table entry for each ordinary file. It works for one total because the directory that wins a shared file makes no difference to the sum. Per-directory totals would require a rule for assigning that file. [The Lean model](../proofs/ClaimPair.lean) covers arithmetic, memory layout and unique winners in an ordered model. Correct atomic publication remains an assumption.
 
-**Scope.** One shared x86-64 Linux laptop ran two warmups and 30 shuffled rounds with matching CPU affinity and worker limits. The host recorded CPU pressure and throttling. Peak RSS reports the largest process high-water mark. The total memory of all live workers remains unmeasured. Input caches were warm. These trees are much smaller than Blood’s published Linux workload. The 14,272-byte ldu executable supports a narrower command set than the 1,596,640-byte bdu executable. These timings exclude compilation and do not establish language-wide performance.
+**Scope.** One shared x86-64 Linux laptop ran two warmups and 30 shuffled rounds with matching CPU affinity and worker limits. The host recorded CPU pressure and throttling. Peak RSS reports the largest process high-water mark. This earlier study did not sample the memory of all live workers. Input caches were warm. These trees are much smaller than Blood’s published Linux workload. The 14,272-byte ldu executable supports a narrower command set than the 1,596,640-byte bdu executable. These timings exclude compilation and do not establish language-wide performance.
 
 ## Eighteen bawk categories
 

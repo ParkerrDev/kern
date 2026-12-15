@@ -30565,6 +30565,11 @@
           "bloodArchitecture",
           "bloodJoint",
           "bloodJointTable",
+          "bloodScale",
+          "bloodScaleTable",
+          "bloodScaleRunner",
+          "bloodScaleSampler",
+          "bloodScaleUI",
           "bloodSpace",
           "bloodSpaceRunner",
           "bloodSpaceTable",
@@ -34773,7 +34778,32 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "94f7d0fb163ec4cfe494fb10479374dda0bae609f390cc3f643f78cf97ade0e1"
+      "sha256": "1630b944d301a0e03e56eb2978a8d1ec20743695107767a2288453e1abb41548"
+    },
+    "bloodScale": {
+      "label": "Large hard-link tree and separate memory trials",
+      "path": "bench/cli-scale.json",
+      "sha256": "4ab49c657594459b040928f101aaa9fb13307501fcf27771c9cf620ad305124e"
+    },
+    "bloodScaleTable": {
+      "label": "Time and memory across all workers",
+      "path": "docs/blood-scale.csv",
+      "sha256": "2e289969aedbbf8acea08cafa5cc850c8d59af0d2779826b54a8087162c097ac"
+    },
+    "bloodScaleRunner": {
+      "label": "Large tree integrity and trial design",
+      "path": "evaluation/cli/scale.py",
+      "sha256": "1b7c34bd5ce3ca28665121ace0012d426f94daac1a1db463ceb1284e153e2d97"
+    },
+    "bloodScaleSampler": {
+      "label": "Private process group memory measurements",
+      "path": "evaluation/cli/group_memory.py",
+      "sha256": "c85858377c8db016d2cf071dc3ea43bd71e16d3a2e0cff74370c7cd5f825a9a2"
+    },
+    "bloodScaleUI": {
+      "label": "Time and memory selector checks",
+      "path": "tests/disk_comparison.cjs",
+      "sha256": "750c36150060c3feac426c39dfe87d4bc5c9f9a796142e9db078202a52aad0cf"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",
@@ -34893,7 +34923,7 @@
     "bloodQueryPairs": {
       "label": "Paired runner for JSON and field queries",
       "path": "evaluation/cli/paired.py",
-      "sha256": "53c84b81df36015c788da1de9c8f15045de49c589f4a9aeb9a95c45ed3222884"
+      "sha256": "d6cf0c42bb3971ba02ac985f293c0dfed04b741e9c1e812738036f33b266eb0a"
     },
     "bloodFields": {
       "label": "Ten field operations against bawk, 640 launches",

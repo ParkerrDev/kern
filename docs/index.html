@@ -20,12 +20,12 @@
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
-  <script defer src="sprint.js?v=44d78b29f829"></script>
+  <script defer src="sprint.js?v=f1c0a13fc0ad"></script>
   <link rel="stylesheet" href="sprint.css?v=c384d2ff9e96">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=38293d6622a6"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
-  <script defer src="workloads.js?v=9810c41e3d0e"></script>
+  <script defer src="workloads.js?v=7b65e96d4f06"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
   <script defer src="picker.js?v=a04380f55700"></script>
@@ -231,7 +231,9 @@ Input     Expected
                 <select id="pair-measure">
                   <option value="wall">Elapsed time</option>
                   <option value="cpu">CPU time</option>
-                  <option value="rss">Resident memory</option>
+                  <option id="pair-rss" value="rss">Resident memory</option>
+                  <option id="pair-sumrss" value="sumrss" disabled hidden>All workers, RSS</option>
+                  <option id="pair-pss" value="pss" disabled hidden>All workers, PSS</option>
                 </select>
                 <svg class="i down"><use href="#arrow"/></svg>
               </div>
@@ -242,6 +244,7 @@ Input     Expected
                 <select id="blood-rows">
                   <option value="summary">One per tool</option>
                   <option value="all">24 commands across five tools</option>
+                  <option value="scale">Disk usage on 395,600 entries</option>
                   <option value="space">12 disk summaries vs bdu</option>
                   <option value="awk">18 bawk workload categories</option>
                   <option value="objects">5 bjq commands and 2 extra cases</option>
@@ -560,6 +563,12 @@ Input     Expected
                 <option value="focus-jpg">Find JPEG files</option>
                 <option value="focus-links">Find symbolic links</option>
                 <option value="focus-suffix">Find numbered Rust files</option>
+              </optgroup>
+              <optgroup label="Disk usage on 395,600 entries">
+                <option value="scale-disk1">Allocated KiB, 1 CPU</option>
+                <option value="scale-disk2">Allocated KiB, 2 CPUs</option>
+                <option value="scale-bytes1">Apparent bytes, 1 CPU</option>
+                <option value="scale-bytes2">Apparent bytes, 2 CPUs</option>
               </optgroup>
               <optgroup label="Disk summaries vs bdu">
                 <option value="space-source-disk-1">Source, allocated KiB, 1 CPU</option>
