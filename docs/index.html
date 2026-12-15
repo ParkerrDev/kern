@@ -15,17 +15,17 @@
   <script defer src="bank.js?v=263c2d27d069"></script>
   <link rel="icon" href="mark.svg?v=aa58a0476871">
   <link rel="stylesheet" href="site.css?v=70fc5317f9ad">
-  <script defer src="data.js?v=989b16ef59de"></script>
+  <script defer src="data.js?v=819d275b5794"></script>
   <script defer src="race-data.js"></script>
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
-  <script defer src="sprint.js?v=f4c7ea075c18"></script>
+  <script defer src="sprint.js?v=96a91ae7a56a"></script>
   <link rel="stylesheet" href="sprint.css?v=2a4b4d7370f2">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=c3f050ff7dfd"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
-  <script defer src="workloads.js?v=e5780a3050e9"></script>
+  <script defer src="workloads.js?v=5918f5850a39"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
   <script defer src="picker.js?v=a04380f55700"></script>
@@ -248,6 +248,9 @@ Input     Expected
                   <option value="lookup">Previous build, 92c0e3c</option>
                   <option value="previous">First 60 rounds, f68054e</option>
                   <option value="all">Earlier build, 30 rounds</option>
+                  <option value="lexicon">Unicode catalogs · retest</option>
+                  <option value="catalog">Unicode catalogs · first run</option>
+                  <option value="survey">Project searches · retest</option>
                   <option value="indexed">Shared Unicode index</option>
                   <option value="wide">16 to 256 Unicode patterns</option>
                   <option value="multiple">Multiple Unicode patterns</option>
@@ -616,6 +619,58 @@ Input     Expected
                 <option value="focus-jpg">Find JPEG files</option>
                 <option value="focus-links">Find symbolic links</option>
                 <option value="focus-suffix">Find numbered Rust files</option>
+              </optgroup>
+              <optgroup label="Unicode catalogs · retest">
+                <option value="lexicon-codes64">64 character codes</option>
+                <option value="lexicon-codes512">512 character codes</option>
+                <option value="lexicon-codes1024">1,024 character codes</option>
+                <option value="lexicon-codes4096">4,096 character codes</option>
+                <option value="lexicon-names64">64 character names</option>
+                <option value="lexicon-names256">256 character names</option>
+                <option value="lexicon-latin">Spanish, French, German and Vietnamese</option>
+                <option value="lexicon-east">Japanese, Chinese and Korean</option>
+                <option value="lexicon-cyrillic">Ukrainian and Russian</option>
+                <option value="lexicon-rtl">Arabic and Hebrew</option>
+                <option value="lexicon-mixed">256 names across 18 locales</option>
+                <option value="lexicon-exclude">Exclude 64 names</option>
+              </optgroup>
+              <optgroup label="Unicode catalogs · first run">
+                <option value="catalog-codes64">64 character codes</option>
+                <option value="catalog-codes512">512 character codes</option>
+                <option value="catalog-codes1024">1,024 character codes</option>
+                <option value="catalog-codes4096">4,096 character codes</option>
+                <option value="catalog-names64">64 character names</option>
+                <option value="catalog-names256">256 character names</option>
+                <option value="catalog-latin">Spanish, French, German and Vietnamese</option>
+                <option value="catalog-east">Japanese, Chinese and Korean</option>
+                <option value="catalog-cyrillic">Ukrainian and Russian</option>
+                <option value="catalog-rtl">Arabic and Hebrew</option>
+                <option value="catalog-mixed">256 names across 18 locales</option>
+                <option value="catalog-exclude">Exclude 64 names</option>
+              </optgroup>
+              <optgroup label="Project searches · retest">
+                <option value="survey-flags16">16 command flags</option>
+                <option value="survey-flags17">17 command flags</option>
+                <option value="survey-flags32">32 command flags</option>
+                <option value="survey-flags64">64 command flags</option>
+                <option value="survey-words16">16 diagnostic words</option>
+                <option value="survey-words17">17 diagnostic words</option>
+                <option value="survey-words32">32 diagnostic words</option>
+                <option value="survey-words64">64 diagnostic words</option>
+                <option value="survey-ids17">17 session IDs</option>
+                <option value="survey-ids64">64 session IDs</option>
+                <option value="survey-ids256">256 session IDs</option>
+                <option value="survey-syntax">Rune · 24 keywords</option>
+                <option value="survey-layout">Rune · 48 layout terms</option>
+                <option value="survey-extensions">Rune · 32 file extensions</option>
+                <option value="survey-scripts">Log · 24 multilingual terms</option>
+                <option value="survey-tasks">Log · 128 task IDs</option>
+                <option value="survey-actions">Code · 64 action words</option>
+                <option value="survey-geometry">Code · 77 geometry terms</option>
+                <option value="survey-options">Code · 65 command flags</option>
+                <option value="survey-python">Code · 72 Python names</option>
+                <option value="survey-inventory">Stock · 256 item codes</option>
+                <option value="survey-depots">Stock · 96 depot codes</option>
               </optgroup>
               <optgroup label="Shared Unicode index">
                 <option value="indexed-flags16">16 command flags</option>

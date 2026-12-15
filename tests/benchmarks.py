@@ -775,7 +775,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -1011,11 +1011,15 @@ class Pilot(unittest.TestCase):
             for left, right in (("numbered", "joined"), ("source", "shards")):
                 self.assertEqual(study["inputs"][left]["sha256"], study["inputs"][right]["sha256"])
                 self.assertEqual(study["fixture"][left], study["fixture"][right])
-        elif group_name in ("wide", "indexed"):
+        elif group_name in ("catalog", "lexicon"):
+            self.assertEqual(study["commands"], runner.commands())
+            self.assertEqual({k: (v["size"], v["rows"]) for k, v in study["inputs"].items()},
+                             {"ucd": (2175362, 40116), "locales": (649030, 19167)})
+        elif group_name in ("wide", "indexed", "survey"):
             self.assertEqual(study["commands"], runner.commands())
             sizes = {"log": (159306, 2000), "project": (214988, 5109),
                      "rune": (205605, 5544), "later": (160117, 2000)}
-            if group_name == "indexed":
+            if group_name in ("indexed", "survey"):
                 sizes.update(packages=(812069, 18937), stock=(607132, 10000))
             self.assertEqual({k: (v["size"], v["rows"]) for k, v in study["inputs"].items()}, sizes)
         elif group_name == "multiple":
@@ -1044,7 +1048,13 @@ class Pilot(unittest.TestCase):
                     else:
                         self.assertIn("-z", group[name])
                         self.assertIn("-j1", group[name])
-                elif group_name in ("multiple", "wide", "indexed"):
+                elif group_name in ("catalog", "lexicon"):
+                    argv = group[name]
+                    suffix = ["-v"] if key == "exclude" else []
+                    self.assertEqual(argv[argv.index("-j1"):], ["-j1", "-Fi", *suffix, "-f", "/patterns/" + key])
+                    self.assertEqual("--unicode" in argv, name in ("SlopLang", "Previous"))
+                    self.assertNotIn("--no-unicode", argv)
+                elif group_name in ("multiple", "wide", "indexed", "survey"):
                     argv = group[name]
                     patterns = runner.JOBS[key][1]
                     self.assertEqual(argv[argv.index("-Fi")+1:], [x for w in patterns for x in ("-e", w)])
@@ -1074,7 +1084,7 @@ class Pilot(unittest.TestCase):
                 else:
                     self.assertEqual(group[name][1], "-P")
                     self.assertEqual(group[name][-1], runner.JOBS[key][1])
-                if name in ("Blood", "ripgrep") and group_name not in ("phrases", "folding", "streams", "triples", "multiple", "wide", "indexed"):
+                if name in ("Blood", "ripgrep") and group_name not in ("phrases", "folding", "streams", "triples", "multiple", "wide", "indexed", "survey", "catalog", "lexicon"):
                     self.assertIn("--no-unicode", group[name])
         intervals = listing.intervals(study, tuple(runner.JOBS), runner.NAMES)
         self.assertEqual(intervals, study["intervals"])
@@ -1105,11 +1115,18 @@ class Pilot(unittest.TestCase):
                 self.assertEqual(shlex.split(row["arguments"]), [*args, root])
                 self.assertEqual(row["output_unit"], "paths" if "--files" in args or "-Fl" in args else "matching lines")
                 self.assertEqual(int(row["output_count"]), study["fixture"][key]["count"])
-            elif group_name in ("multiple", "wide", "indexed"):
+            elif group_name in ("catalog", "lexicon"):
+                self.assertEqual(int(row["patterns"]), runner.JOBS[key][1])
+                self.assertEqual(int(row["returned_lines"]), study["fixture"][key]["count"])
+                self.assertEqual(int(row["inverted"]), int(key == "exclude"))
+                cell = intervals["cells"][f"{key}/{row['baseline']}/{row['metric']}"]
+                for col, value in zip(("low", "high"), cell["simultaneous95"], strict=True):
+                    self.assertEqual(row["simultaneous_95_" + col], format(value, ".12g"))
+            elif group_name in ("multiple", "wide", "indexed", "survey"):
                 self.assertEqual(json.loads(row["patterns"]), list(runner.JOBS[key][1]))
                 self.assertEqual(int(row["matching_lines"]), study["fixture"][key]["count"])
-                if group_name in ("wide", "indexed"):
-                    field = "reserved_first_run" if group_name == "indexed" else "reserved"
+                if group_name in ("wide", "indexed", "survey"):
+                    field = "reserved_first_run" if group_name in ("indexed", "survey") else "reserved"
                     self.assertEqual(int(row[field]), int(key in runner.RESERVED))
                     cell = intervals["cells"][f"{key}/{row['baseline']}/{row['metric']}"]
                     for col, value in zip(("low", "high"), cell["simultaneous95"], strict=True):
@@ -1207,6 +1224,36 @@ class Pilot(unittest.TestCase):
             self.assertEqual(expected["hidden"]["count"], 8)
             self.assertEqual(expected["projectall"]["count"], 17)
             self.assertEqual(expected["numbered"]["count"], 7)
+
+    def test_blood_catalog_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import catalog, indexed, lexicon, survey
+        first = json.loads(catalog.ARCHIVE.read_bytes())
+        retest = json.loads(lexicon.ARCHIVE.read_bytes())
+        repeat = json.loads(survey.ARCHIVE.read_bytes())
+        prior = json.loads(indexed.ARCHIVE.read_bytes())
+        self.assertEqual(first["binaries"], prior["binaries"])
+        self.assertEqual(retest["sources"]["previous"], first["sources"]["lgrep"])
+        self.assertEqual(retest["binaries"], repeat["binaries"])
+        self.assertEqual(retest["compiler_image"], repeat["compiler_image"])
+        for key in ("inputs", "commands", "fixture"):
+            self.assertEqual(first[key], retest[key])
+            self.assertEqual(prior[key], repeat[key])
+        for name in ("measure", "bgrep", "rg"):
+            self.assertEqual(first["binaries"][name], retest["binaries"][name])
+        counts = [81, 711, 1397, 5953, 68, 319, 728, 74, 89, 76, 447, 19060]
+        self.check_search_replay(catalog, "catalog", "bloodCatalog", counts, [181, 279, 291], [24, 30, 16])
+        self.check_search_replay(lexicon, "lexicon", "bloodLexicon", counts, [358, 360, 314], [36, 36, 20])
+        self.check_search_replay(survey, "survey", "bloodSurvey",
+                                 [4, 4, 4, 24, 236, 241, 643, 977, 17, 64, 256, 938, 1172, 99, 1205, 128,
+                                  5631, 4701, 103, 353, 52, 353], [641, 660, 264], [64, 66, 5])
+        probes = json.loads(Path("bench/cli-catalog-probe.json").read_bytes())
+        self.assertEqual(list(probes), list(catalog.JOBS))
+        self.assertEqual(probes["codes4096"]["Previous"]["probeFallback"], 28)
+        self.assertEqual(probes["codes4096"]["SlopLang"]["probeFallback"], 0)
+        self.assertEqual(probes["exclude"]["Previous"]["probeIndexed"], 0)
+        self.assertGreaterEqual(probes["exclude"]["SlopLang"]["probeIndexed"], 40)
 
     def test_blood_indexed_replay(self):
         sys.path.insert(0, ".")

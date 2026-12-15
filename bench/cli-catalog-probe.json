@@ -1,0 +1,194 @@
+{
+  "codes64": {
+    "Previous": {
+      "probeHits": 0,
+      "probeExact": 7547,
+      "probeLinks": 54247,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 182,
+      "probeLinks": 3560,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "codes512": {
+    "Previous": {
+      "probeHits": 0,
+      "probeExact": 44627,
+      "probeLinks": 180770,
+      "probeFallback": 0,
+      "probeIndexed": 512
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 1797,
+      "probeLinks": 33096,
+      "probeFallback": 0,
+      "probeIndexed": 512
+    }
+  },
+  "codes1024": {
+    "Previous": {
+      "probeHits": 0,
+      "probeExact": 85425,
+      "probeLinks": 313757,
+      "probeFallback": 0,
+      "probeIndexed": 1024
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 4298,
+      "probeLinks": 71284,
+      "probeFallback": 0,
+      "probeIndexed": 1024
+    }
+  },
+  "codes4096": {
+    "Previous": {
+      "probeHits": 785913,
+      "probeExact": 290603,
+      "probeLinks": 887337,
+      "probeFallback": 28,
+      "probeIndexed": 4096
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 20946,
+      "probeLinks": 308604,
+      "probeFallback": 0,
+      "probeIndexed": 4096
+    }
+  },
+  "names64": {
+    "Previous": {
+      "probeHits": 23637,
+      "probeExact": 49665,
+      "probeLinks": 50107,
+      "probeFallback": 5,
+      "probeIndexed": 64
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 3760,
+      "probeLinks": 20478,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "names256": {
+    "Previous": {
+      "probeHits": 173963,
+      "probeExact": 137852,
+      "probeLinks": 137931,
+      "probeFallback": 24,
+      "probeIndexed": 256
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 16943,
+      "probeLinks": 93179,
+      "probeFallback": 0,
+      "probeIndexed": 256
+    }
+  },
+  "latin": {
+    "Previous": {
+      "probeHits": 1919,
+      "probeExact": 4212,
+      "probeLinks": 5529,
+      "probeFallback": 0,
+      "probeIndexed": 62
+    },
+    "SlopLang": {
+      "probeHits": 3802,
+      "probeExact": 2417,
+      "probeLinks": 1513,
+      "probeFallback": 0,
+      "probeIndexed": 55
+    }
+  },
+  "east": {
+    "Previous": {
+      "probeHits": 3042,
+      "probeExact": 1849,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 3042,
+      "probeExact": 1849,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "cyrillic": {
+    "Previous": {
+      "probeHits": 79317,
+      "probeExact": 54917,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 816,
+      "probeExact": 6971,
+      "probeLinks": 25509,
+      "probeFallback": 0,
+      "probeIndexed": 62
+    }
+  },
+  "rtl": {
+    "Previous": {
+      "probeHits": 73131,
+      "probeExact": 60839,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 4761,
+      "probeLinks": 5647,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "mixed": {
+    "Previous": {
+      "probeHits": 174220,
+      "probeExact": 157985,
+      "probeLinks": 6280,
+      "probeFallback": 0,
+      "probeIndexed": 85
+    },
+    "SlopLang": {
+      "probeHits": 71917,
+      "probeExact": 77017,
+      "probeLinks": 25006,
+      "probeFallback": 0,
+      "probeIndexed": 152
+    }
+  },
+  "exclude": {
+    "Previous": {
+      "probeHits": 0,
+      "probeExact": 0,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 13813,
+      "probeExact": 15166,
+      "probeLinks": 6165,
+      "probeFallback": 0,
+      "probeIndexed": 43
+    }
+  }
+}

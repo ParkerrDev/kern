@@ -22,8 +22,8 @@ study = phrases.Phrases(ARCHIVE, REVISION, PINS, "lgrep", "bgrep", JOBS, command
 checked = study.checked
 
 
-def export():
-    summary, sheet = study.export()
+def export(source=study):
+    summary, sheet = source.export()
     for key, record in summary["detail"].items():
         record["patterns"] = list(JOBS[key][1])
         record["reservedFirstRun"] = key in RESERVED

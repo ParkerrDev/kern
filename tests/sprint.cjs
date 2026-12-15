@@ -44,6 +44,7 @@ const studies = {
   updates: /JSON update/,
   compound: /JSON query/,
   groups: /JSON query/,
+  lexicon: /Unicode pattern file/, catalog: /Unicode pattern file/, survey: /Unicode fixed strings/,
   indexed: /Unicode fixed strings/,
   wide: /Unicode fixed strings/,
   multiple: /Unicode fixed strings/,
@@ -69,7 +70,7 @@ for (const key of choices) {
   const query = parts.join("-");
   const study = benchmarks[group];
   const names = ["SlopLang", "Blood"];
-  if (group === "objects" || group === "indexed" || group === "wide" || group === "multiple" || group === "triples" || group === "streams" || group === "phrases" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
+  if (group === "objects" || ["catalog", "lexicon", "survey"].includes(group) || group === "indexed" || group === "wide" || group === "multiple" || group === "triples" || group === "streams" || group === "phrases" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
   if (["compound", "groups", "updates"].includes(group)) {
     names.push("jq");
     const tally = get("sprint-tally").textContent;
@@ -98,6 +99,15 @@ for (const key of choices) {
   if (group === "streams") {
     assert.match(get("sprint-tally").textContent, study.commands[query].stdin === "project" ?
       /Reserved before timing/ : /guided tuning/);
+  }
+  if (group === "catalog" || group === "lexicon") {
+    const tally = get("sprint-tally").textContent;
+    assert.ok(tally.includes(study.fixture[query].patterns.toLocaleString("en-US") + " patterns."));
+    assert.equal(tally.includes("First run on reserved inputs"), group === "catalog");
+    assert.equal(tally.includes("without a match"), query === "exclude");
+  }
+  if (group === "survey") {
+    assert.ok(get("sprint-tally").textContent.includes("retested with the catalog scanner"));
   }
   if (group === "indexed" || group === "wide") {
     const count = study.commands[query].SlopLang.filter(x => x === "-e").length;

@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -257,6 +257,9 @@ const workloadGroups = (() => {
       }
       notes.push("Word pairs use three runs per implementation.");
     }
+    const lexicon = name === "Blood" && bloodRows.value === "lexicon";
+    const catalog = name === "Blood" && bloodRows.value === "catalog";
+    const survey = name === "Blood" && bloodRows.value === "survey";
     const indexed = name === "Blood" && bloodRows.value === "indexed";
     const wide = name === "Blood" && bloodRows.value === "wide";
     const multiple = name === "Blood" && bloodRows.value === "multiple";
@@ -311,6 +314,9 @@ const workloadGroups = (() => {
       updates ? slopData.bloodUpdates :
       compound ? slopData.bloodCompound :
       groups ? slopData.bloodGroups :
+      lexicon ? slopData.bloodLexicon :
+      catalog ? slopData.bloodCatalog :
+      survey ? slopData.bloodSurvey :
       indexed ? slopData.bloodIndexed :
       wide ? slopData.bloodWide :
       multiple ? slopData.bloodMultiple :
@@ -332,6 +338,9 @@ const workloadGroups = (() => {
       updates ? "blood-updates.csv" :
       compound ? "blood-compound.csv" :
       groups ? "blood-groups.csv" :
+      lexicon ? "blood-lexicon.csv" :
+      catalog ? "blood-catalog.csv" :
+      survey ? "blood-survey.csv" :
       indexed ? "blood-indexed.csv" :
       wide ? "blood-wide.csv" :
       multiple ? "blood-multiple.csv" :
@@ -421,7 +430,20 @@ const workloadGroups = (() => {
       ["modules", "TODO in module files"],
       ["filter", "TODO outside test directories"],
       ["select", "Functions in project modules"]
-    ] : wide || indexed ? [
+    ] : lexicon || catalog ? [
+      ["codes64", "64 character codes"],
+      ["codes512", "512 character codes"],
+      ["codes1024", "1,024 character codes"],
+      ["codes4096", "4,096 character codes"],
+      ["names64", "64 character names"],
+      ["names256", "256 character names"],
+      ["latin", "Spanish, French, German and Vietnamese"],
+      ["east", "Japanese, Chinese and Korean"],
+      ["cyrillic", "Ukrainian and Russian"],
+      ["rtl", "Arabic and Hebrew"],
+      ["mixed", "256 names across 18 locales"],
+      ["exclude", "Exclude 64 names"]
+    ] : wide || indexed || survey ? [
       ["flags16", "16 command flags"],
       ["flags17", "17 command flags"],
       ["flags32", "32 command flags"],
@@ -438,7 +460,7 @@ const workloadGroups = (() => {
       ["extensions", "Rune · 32 file extensions"],
       ["scripts", "Log · 24 multilingual terms"],
       ["tasks", "Log · 128 task IDs"],
-      ...(indexed ? [
+      ...(indexed || survey ? [
         ["actions", "Code · 64 action words"],
         ["geometry", "Code · 77 geometry terms"],
         ["options", "Code · 65 command flags"],
@@ -727,6 +749,11 @@ const workloadGroups = (() => {
         else if (recursive) notes.push("Every tool started with one directory. The source tree holds 3,725 files. " +
           "The project adds nine files, ignore rules, links and a pipe. Python checked the complete ordered output. " +
           "One CPU, 30 rounds on a shared Linux laptop. The CSV includes arguments, output counts and ripgrep results.");
+        else if (lexicon || catalog) notes.push((catalog ? "First run on 12 reserved searches. " : "Retest after tuning on these 12 searches. ") +
+          "All four tools read the same pattern files and returned the same lines in order. " +
+          "Unicode 16 character data and CLDR 46 names in 18 locales. One CPU, 30 measured rounds.");
+        else if (survey) notes.push("22 earlier searches with 16 to 256 Unicode patterns, repeated with the new catalog scanner. " +
+          "The CSV includes ripgrep and the previous SlopLang source built with the same compiler. One CPU, 30 rounds.");
         else if (indexed) notes.push("22 searches with 16 to 256 Unicode patterns. The first run exposed slow searches for action words and stock codes. " +
           "This run repeats all 22 after tuning. All four tools returned the same lines in order. " +
           "One CPU, 30 rounds on a shared Linux laptop. The CSV includes ripgrep and the previous SlopLang build.");

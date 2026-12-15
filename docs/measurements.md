@@ -10,6 +10,8 @@
 
 [SlopLang and Blood](blood-architecture.md) compares the five released tools and lists the remaining performance gaps. [Download the earlier 72 results](blood-joint.csv) or see the [60-round follow-up on three close searches](blood-tail.csv), the [original medians](blood.csv), the separate [six-command search replay](blood-search.csv) and [directory and disk results](blood-followups.csv).
 
+[Character and locale catalogs](blood-architecture.md#character-and-locale-catalogs) exposed six time losses against Blood on 12 reserved searches. After tuning, adjusted intervals favored SlopLang on all 36 catalog comparisons. In a separate retest of 22 earlier searches, 64 of 66 comparisons favored SlopLang and two were inconclusive. The new index used more memory than the previous source in ten catalog searches. [First run](blood-catalog.csv) · [Retest](blood-lexicon.csv) · [Regression check](blood-survey.csv)
+
 [The shared Unicode index](blood-architecture.md#shared-unicode-index) cut median time on 256 stock codes from 18.372 to 2.797 ms. Blood took 4.470 ms. The first run lost to Blood on two of six reserved searches. After tuning on those inputs, simultaneous intervals favored SlopLang on all 66 comparisons with Blood and all 66 with ripgrep. [Download the retest](blood-indexed.csv).
 
 [Large Unicode pattern sets](blood-architecture.md#large-unicode-pattern-sets) reduced median time for 17 flags from 19.325 ms to 0.565 ms. Adjusted intervals favored SlopLang over Blood on 47 of 48 comparisons, including all 15 on five reserved searches. Elapsed time on 64 diagnostic words remained inconclusive. [CSV](blood-wide.csv) · [Raw trials](../bench/cli-wide.json)

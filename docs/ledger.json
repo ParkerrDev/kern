@@ -32657,6 +32657,19 @@
           "bloodRecursiveTable",
           "bloodRecursiveRunner",
           "bloodRecursiveProof",
+          "bloodCatalog",
+          "bloodCatalogTable",
+          "bloodCatalogRunner",
+          "bloodCatalogInputs",
+          "bloodCatalogTests",
+          "bloodCatalogProbe",
+          "bloodCatalogCounts",
+          "bloodLexicon",
+          "bloodLexiconTable",
+          "bloodLexiconRunner",
+          "bloodSurvey",
+          "bloodSurveyTable",
+          "bloodSurveyRunner",
           "bloodIndexed",
           "bloodIndexedBefore",
           "bloodIndexedTable",
@@ -38668,7 +38681,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "8bf0ee6342de9584ac3ea1d9281f81dbd710b159b76de1fd31c932dcaf79e259"
+      "sha256": "7ecc02b468cd55fd1e900842eeadade86c8eb7c4f8bfc18e8189f829842d2d15"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -38765,6 +38778,71 @@
       "path": "proofs/RecursiveSearch.lean",
       "sha256": "e011c59d3378e245e96f3d0d0402f4b42a13dd747d3d7a9fcebaff496bf9f22b"
     },
+    "bloodCatalog": {
+      "label": "First run on 12 reserved Unicode and CLDR searches",
+      "path": "bench/cli-catalog.json",
+      "sha256": "1c4d314f9c58f7be6377e2341097a62ac7b6df16da303beef68a93a997538d37"
+    },
+    "bloodCatalogTable": {
+      "label": "Time and memory before adapting the scanner",
+      "path": "docs/blood-catalog.csv",
+      "sha256": "a786b84d0d8bbe966bad29d62f5bac8c100f1868b6d300109b58dc08ac141082"
+    },
+    "bloodCatalogRunner": {
+      "label": "Replay the reserved pattern files",
+      "path": "evaluation/cli/catalog.py",
+      "sha256": "fddae7b262744e00cadb27d419766b546b9174914d0b6d1f93d3afa7278f5bc8"
+    },
+    "bloodCatalogInputs": {
+      "label": "Pinned Unicode and CLDR input selection and reference",
+      "path": "evaluation/cli/catalog_inputs.py",
+      "sha256": "7e054f0670e7a110274730e66dbb66ac38b7a4506494da170a8c2629629e83c0"
+    },
+    "bloodCatalogTests": {
+      "label": "Check the Unicode catalog reference",
+      "path": "evaluation/cli/test_catalog.py",
+      "sha256": "4dd46c32a23a7ca00d6009cfaaa8a0a1ea131bf7271ddd430143c5020fedf2f0"
+    },
+    "bloodCatalogProbe": {
+      "label": "Reproduce the catalog search counters",
+      "path": "evaluation/cli/catalog_probe.py",
+      "sha256": "8758fe3057f3d2b07c13bcfc9eab29b811f51f998fa7c5764d367bcca74bf4c2"
+    },
+    "bloodCatalogCounts": {
+      "label": "Out-of-band search costs on identical catalog queries",
+      "path": "bench/cli-catalog-probe.json",
+      "sha256": "b2eedeb654337ef73bcbeb5ab9005c005ab1db43f397ae405fa7a3657de8475a"
+    },
+    "bloodLexicon": {
+      "label": "Retest the same 12 catalogs and pattern files",
+      "path": "bench/cli-lexicon.json",
+      "sha256": "af3f01a2f613bbf88b58fef2f12ec55a79b596ed9399a14bec2d67c245bf3702"
+    },
+    "bloodLexiconTable": {
+      "label": "Time and memory with two-position skips and paired UTF-8 keys",
+      "path": "docs/blood-lexicon.csv",
+      "sha256": "2949e45faf94dce9fa3b49ba013c81313f56fe2e8036d89b910f630837edf367"
+    },
+    "bloodLexiconRunner": {
+      "label": "Replay the tuned search on character and locale catalogs",
+      "path": "evaluation/cli/lexicon.py",
+      "sha256": "c9e14308a534135fef73c2759b7581a5ae186edcd5741dd106aca919d336ee8d"
+    },
+    "bloodSurvey": {
+      "label": "Regression check on the earlier 22 searches",
+      "path": "bench/cli-survey.json",
+      "sha256": "996dff232b8a9b726bd4b47c610a62a925aaad4e600f94d7568ae1af158593e3"
+    },
+    "bloodSurveyTable": {
+      "label": "Regression intervals against bgrep, ripgrep and prior SlopLang",
+      "path": "docs/blood-survey.csv",
+      "sha256": "4c1a74c9007a190dc700af1924491cedba71594f4d374db4bcfe7565fffe259b"
+    },
+    "bloodSurveyRunner": {
+      "label": "Rerun the project searches with the new compiler",
+      "path": "evaluation/cli/survey.py",
+      "sha256": "d6fc13d07d5321c789481a44586bbf1fa9e3e8df22b60c12daf8bd0ba1c201b3"
+    },
     "bloodIndexed": {
       "label": "22 Unicode searches after spreading shared filters, 2,816 launches",
       "path": "bench/cli-indexed.json",
@@ -38783,7 +38861,7 @@
     "bloodIndexedRunner": {
       "label": "Rebuild the shared Unicode index comparison",
       "path": "evaluation/cli/indexed.py",
-      "sha256": "698c208247e5cd68c98afe7b4986160117754bd1d1835151b2e44183b7175cdc"
+      "sha256": "b69e2e8e89f8d1e440b1388b527ac857758b3d6bf4f709e06aa3661491920eda"
     },
     "bloodIndexedInitial": {
       "label": "Rebuild the initial index comparison",
@@ -39098,7 +39176,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "a7fceebd5f510a621272c7ebef969efbf3a9ec2e1820413ffbb897b10d9eb71b"
+      "sha256": "aaa0f7a8ca44e68ebeb8c8db200d201fa347139c5874ed41cd9c047c204b9105"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",

@@ -129,6 +129,9 @@
     changes["awk-" + key] = trial(rows, awk.detail[key], tool, "bawk", awkTitles[key]);
   }
   const searches = {
+    lexicon: slopData.bloodLexicon,
+    catalog: slopData.bloodCatalog,
+    survey: slopData.bloodSurvey,
     indexed: slopData.bloodIndexed,
     wide: slopData.bloodWide,
     multiple: slopData.bloodMultiple,
@@ -209,6 +212,10 @@
     const large = task.value.startsWith("scale-");
     const expression = task.value.startsWith("regex-");
     const run = task.value.startsWith("runs-");
+    const catalog = task.value.startsWith("catalog-") ? searches.catalog.detail[task.value.slice("catalog-".length)] : null;
+    const lexicon = task.value.startsWith("lexicon-") ? searches.lexicon.detail[task.value.slice("lexicon-".length)] : null;
+    const survey = task.value.startsWith("survey-") ? searches.survey.detail[task.value.slice("survey-".length)] : null;
+    const entry = lexicon || catalog;
     const indexed = task.value.startsWith("indexed-") ? searches.indexed.detail[task.value.slice("indexed-".length)] : null;
     const wide = task.value.startsWith("wide-") ? searches.wide.detail[task.value.slice("wide-".length)] : null;
     const multiple = task.value.startsWith("multiple-") ? searches.multiple.detail[task.value.slice("multiple-".length)] : null;
@@ -241,6 +248,12 @@
       recursive ?
       "Recursive search with " + searches.recursive.detail[task.value.slice("recursive-".length)].pattern +
       ". Each tool walked one directory tree. Python checked every path and line in order." :
+      entry ?
+      "Unicode pattern file. " + entry.patterns.toLocaleString("en-US") + " patterns. " +
+        (catalog ? "First run on reserved inputs. " : "Retested after tuning. ") +
+        (entry.inverted ? "Return lines without a match." : "Return each matching line once.") :
+      survey ?
+      "Unicode fixed strings. " + survey.patterns.length + " patterns. Project search retested with the catalog scanner." :
       indexed ?
       "Unicode fixed strings. " + indexed.patterns.length + " patterns. " +
         (indexed.reservedFirstRun ? "Reserved in the first run. " : "") + "Retested after tuning. Each matching line appears once." :
@@ -302,7 +315,7 @@
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
     get("sprint-note").textContent = (utilities ? "Two CPUs, build " + slopData.bloodRevision + ". " : disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
-      field || query || updated || grouped || object || category || expression || run || indexed || wide || multiple || triples || streams || phrases || folding || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
+      field || query || updated || grouped || object || category || expression || run || entry || survey || indexed || wide || multiple || triples || streams || phrases || folding || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

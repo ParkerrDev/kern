@@ -176,6 +176,18 @@ python3 -B -m unittest evaluation.cli.test_catalog
 run_unicode_set catalog 668494225437773bab8303cba496bef9dc2b179e c226b8b1df921b6153423724146712524db15f69
 ```
 
+The [first run](../../bench/cli-catalog.json) kept all 12 searches reserved. The [retest](../../bench/cli-lexicon.json) repeats those inputs after tuning. A separate [regression check](../../bench/cli-survey.json) runs the same executables on 22 earlier project and inventory searches. Both retests rebuild the previous utility from the same source as the first catalog candidate. The compiler changed between studies. Compare both SlopLang versions within the retest to isolate the scanner change.
+
+```sh
+run_unicode_set lexicon 8de9f6c31fbe49a3f384078b0888f4ee769144e6 668494225437773bab8303cba496bef9dc2b179e
+run_unicode_set survey 8de9f6c31fbe49a3f384078b0888f4ee769144e6 668494225437773bab8303cba496bef9dc2b179e
+TMPDIR="$PWD/build/lexicon/tmp" nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.cli.catalog_probe \
+  --frozen "$PWD/build/lexicon/frozen" > build/lexicon/probe.json
+cmp build/lexicon/probe.json bench/cli-catalog-probe.json
+```
+
+The [counters](../../bench/cli-catalog-probe.json) use separate instrumented builds. An unindexed search can bypass these routines. Zero calls to an indexed routine then tell us nothing about the cost of the individual searches. See the [results and limitations](../../docs/blood-architecture.md#character-and-locale-catalogs) or download the [reserved results](../../docs/blood-catalog.csv), [retest](../../docs/blood-lexicon.csv) and [regression check](../../docs/blood-survey.csv).
+
 ## Shared Unicode index
 
 Use the [same setup and shell function](#multiple-unicode-patterns) for both runs. Keep the Git history for [the earlier input sets](wide_inputs.py) and [the additional files](index_inputs.py) available. The latter generator reads the committed tools, synthesis and forms directories and writes 10,000 inventory rows. Each invocation starts in a new directory. The second run uses the first index as its previous version.

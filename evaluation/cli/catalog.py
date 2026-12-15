@@ -36,10 +36,12 @@ study = Catalog(ARCHIVE, REVISION, PINS, "lgrep", "bgrep", JOBS, commands, input
 checked = study.checked
 
 
-def export():
-    summary, sheet = study.export()
+def export(source=study):
+    summary, sheet = source.export()
     for key, row in summary["detail"].items():
         row.update(patterns=JOBS[key][1], inverted=key == "exclude")
+        if row["inverted"]:
+            row["unit"] = "returned lines"
     rows = csv.reader(StringIO(sheet))
     output = StringIO()
     writer = csv.writer(output, lineterminator="\n")

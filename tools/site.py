@@ -37,6 +37,9 @@ from evaluation.cli.codec import export as codec_comparisons
 from evaluation.cli.zstandard import export as zstandard_comparisons
 from evaluation.cli.choices import export as choice_comparisons
 from evaluation.cli.recursive import export as recursive_comparisons
+from evaluation.cli.lexicon import export as lexicon_comparisons
+from evaluation.cli.catalog import export as catalog_comparisons
+from evaluation.cli.survey import export as survey_comparisons
 from evaluation.cli.indexed import export as indexed_comparisons
 from evaluation.cli.wide import export as wide_comparisons
 from evaluation.cli.multiple import export as multi_comparisons
@@ -575,6 +578,9 @@ def main():
     result["bloodZstandard"], zstandard_sheet = zstandard_comparisons()
     result["bloodChoices"], choice_sheet = choice_comparisons()
     result["bloodRecursive"], recursive_sheet = recursive_comparisons()
+    result["bloodLexicon"], lexicon_sheet = lexicon_comparisons()
+    result["bloodCatalog"], catalog_sheet = catalog_comparisons()
+    result["bloodSurvey"], survey_sheet = survey_comparisons()
     result["bloodIndexed"], indexed_sheet = indexed_comparisons()
     result["bloodWide"], wide_sheet = wide_comparisons()
     result["bloodMultiple"], multiple_sheet = multi_comparisons()
@@ -620,6 +626,9 @@ def main():
                          (Path("docs/blood-zstandard.csv"), zstandard_sheet),
                          (Path("docs/blood-choices.csv"), choice_sheet),
                          (Path("docs/blood-recursive.csv"), recursive_sheet),
+                         (Path("docs/blood-lexicon.csv"), lexicon_sheet),
+                         (Path("docs/blood-catalog.csv"), catalog_sheet),
+                         (Path("docs/blood-survey.csv"), survey_sheet),
                          (Path("docs/blood-indexed.csv"), indexed_sheet),
                          (Path("docs/blood-wide.csv"), wide_sheet),
                          (Path("docs/blood-multiple.csv"), multiple_sheet),
