@@ -976,19 +976,24 @@ function windowCases(simd) {
         if (!fast) assert.ok(selects<=1)
         else {
           assert.equal(selects,simd?11:10) // Choose a shorter span after vector progress.
+          const limit = BigInt(guard.match(/\d+/)[0])-BigInt(guard.startsWith('>='))
+          const exact = simd && (limit&(limit+1n))===0n
+          const vectors = exact?4:simd?2:0
           for (const op of ['v128.load 1','v128.store 1']) {
-            assert.equal(fn.split(op).length-1,simd?2:0,op)
+            assert.equal(fn.split(op).length-1,vectors,op)
           }
           assert.equal(fn.split('v128.any_true').length-1,Number(simd))
-          assert.equal(fn.split('i64x2.eq').length-1,simd && !narrow ? 2 : 0)
+          assert.equal(fn.split('i64x2.eq').length-1,narrow?0:vectors)
+          assert.equal(fn.split(narrow?'i32x4.bitmask':'i64x2.bitmask').length-1,exact?2:0)
+          assert.equal(fn.split('i32.ctz').length-1,Number(exact))
           assert.equal(fn.split('i32x4.min_u').length-1,Number(simd && narrow))
           assert.equal(fn.split('i64.shr_u').length-1,narrow?3:2) // Includes the i32 lookahead.
           const accept = guard.startsWith('>=') ? 'i64.lt_u' : 'i64.le_u'
           assert.equal(fn.split(accept).length-1,4)
           assert.match(fn,/i32\.const 3\s+i32\.shr_u\s+i64\.extend_i32_u/)
-          assert.equal(fn.split('i64.load 1').length-1,narrow?4:13)
-          assert.equal(fn.split('i64.store 1').length-1,narrow?6:17)
-          if (narrow) assert.equal(fn.split('i32.load 1').length-1,9)
+          assert.equal(fn.split('i64.load 1').length-1,narrow?4:13+Number(exact))
+          assert.equal(fn.split('i64.store 1').length-1,narrow?6:17+Number(exact))
+          if (narrow) assert.equal(fn.split('i32.load 1').length-1,9+Number(exact))
         }
       }
       return new WebAssembly.Instance(module).exports
@@ -1107,6 +1112,29 @@ function windowCases(simd) {
       assert.deepEqual(view,expected)
       assert.equal(api.value(),BigInt(last))
       assert.equal(api.at(0n),BigInt(last))
+    }
+
+    // Each bit of the combined mask must address the same row for
+    // in-place and split batches, even across calls and tiny windows.
+    if (simd) for (const size of [1,2,64]) {
+      const options = {guard:'>=65536u',reject:63}
+      const api = buildWindow(size,options), scalar = buildWindow(size,options)
+      const lanes = 32/Type.BYTES_PER_ELEMENT
+      for (let hits=1;hits<=3;hits++) for (let lane=0;lane<lanes;lane++) {
+        const view = new Type(api.memory.buffer).fill(cast(-33))
+        const n = 2048+lanes+lane%4
+        for (let i=0;i<n;i++) {
+          const selected = (i+lanes-lane)%lanes<hits
+          view[i] = cast(i>=32 && selected ? (i*13)&65535 : i%2 ? bottom : 65536)
+        }
+        const expected = view.slice()
+        for (let i=0;i<n;i++) expected[(split?n:0)+i] = scalar.feed(view[i])
+        api[method](n)
+        assert.deepEqual(view,expected)
+        assert.equal(api.pos(),scalar.pos())
+        assert.equal(api.value(),scalar.value())
+        for (let i=0;i<size;i++) assert.equal(api.at(BigInt(i)),scalar.at(BigInt(i)))
+      }
     }
 
     // With a 64-row window the largest i32-safe threshold is 2^25 - 1.

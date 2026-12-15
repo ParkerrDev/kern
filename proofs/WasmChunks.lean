@@ -509,6 +509,86 @@ theorem windowEither64 (a b k mask : BitVec 64) (low : mask &&& (mask + 1) = 0)
   · apply windowVector64 b k mask low bound
     bv_decide
 
+/- A single matching lane can update the window only with an exact
+   test. The i32 comparison is unsigned after the ABI sign extension.
+   For i64 the maximum must cover exactly a low mask of ones. -/
+theorem windowMatch32 (a k : BitVec 32) (signed : k ≤ 0x7fffffff) :
+    a ≤ k ↔ a.signExtend 64 ≤ k.zeroExtend 64 := by
+  bv_decide
+
+theorem windowMatch64 (a k : BitVec 64) (low : k &&& (k + 1) = 0) :
+    a &&& ~~~k = 0 ↔ a ≤ k := by
+  bv_decide
+
+theorem windowPair32Exact (a b k : BitVec 32) :
+    (if a < b then a else b) ≤ k ↔ a ≤ k ∨ b ≤ k := by
+  bv_decide
+
+theorem windowPair64Exact (a b k : BitVec 64) :
+    ((if a &&& ~~~k = 0 then -1 else 0 : BitVec 64) |||
+      (if b &&& ~~~k = 0 then -1 else 0 : BitVec 64)) ≠ 0 ↔
+    a &&& ~~~k = 0 ∨ b &&& ~~~k = 0 := by
+  bv_decide
+
+/- Bitmask numbers lanes from the low end. Pack the second vector
+   above the first. A nonzero mask with at most one bit set identifies
+   exactly one lane, and its byte range is inside the current block. -/
+theorem windowOne32 (left right : BitVec 4) :
+    let m := left.zeroExtend 32 ||| (right.zeroExtend 32 <<< 4)
+    m ≠ 0 → m.cpop ≤ 1 →
+      m = (1 : BitVec 32) <<< m.ctz ∧ m.ctz < 8 ∧ (m.ctz <<< 2) ≤ 28 := by
+  bv_decide
+
+theorem windowOne64 (left right : BitVec 2) :
+    let m := left.zeroExtend 32 ||| (right.zeroExtend 32 <<< 2)
+    m ≠ 0 → m.cpop ≤ 1 →
+      m = (1 : BitVec 32) <<< m.ctz ∧ m.ctz < 4 ∧ (m.ctz <<< 3) ≤ 24 := by
+  bv_decide
+
+theorem windowOneAddress (pos stop base lane width : Nat)
+    (size : base + stop < 2^31) (block : pos + 32 ≤ stop)
+    (matchWidth : (width = 4 ∧ lane < 8) ∨ (width = 8 ∧ lane < 4)) :
+    pos + lane * width + width ≤ stop ∧
+      base + pos + lane * width + width ≤ base + stop ∧
+      pos ≠ 2^32 - 1 := by
+  rcases matchWidth with ⟨rfl,h⟩ | ⟨rfl,h⟩ <;> omega
+
+/- A rejected lane emits one word without changing the state. An
+   accepted lane sees the state left by earlier lanes. The state can
+   include the whole window, total and cursor. -/
+def windowRun {S W : Type} (step : S → W → W × S) (reject : W) :
+    S → List (Option W) → List W × S
+  | state, [] => ([],state)
+  | state, none :: xs =>
+    let rest := windowRun step reject state xs
+    (reject :: rest.1,rest.2)
+  | state, some x :: xs =>
+    let hit := step state x
+    let rest := windowRun step reject hit.2 xs
+    (hit.1 :: rest.1,rest.2)
+
+theorem windowEmpty {S W : Type} (step : S → W → W × S)
+    (reject : W) (state : S) (n : Nat) :
+    windowRun step reject state (List.replicate n none) =
+      (List.replicate n reject,state) := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [List.replicate_succ,windowRun,ih]
+
+/- Given the one selected input saved before the fill, overwriting
+   its result in a full block of rejections reproduces every output
+   and the final state of the ordered scalar loop. -/
+theorem windowPatch {S W : Type} (step : S → W → W × S)
+    (reject x : W) (state : S) (i tail : Nat) :
+    windowRun step reject state
+      (List.replicate i none ++ some x :: List.replicate tail none) =
+      ((List.replicate (tail + 1 + i) reject).set i (step state x).1,(step state x).2) := by
+  induction i with
+  | zero => simp [windowRun,windowEmpty,List.replicate_succ]
+  | succ i ih =>
+    rw [← Nat.add_assoc (tail+1) i 1]
+    simp [List.replicate_succ,windowRun,ih]
+
 /- A scan can pass the proposed scalar stop. After progress its new
    stop is one block beyond the first unread row. Clamp either choice
    to complete groups before entering the individual loop. -/

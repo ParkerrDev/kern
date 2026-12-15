@@ -1,0 +1,44 @@
+                const unsigned start = i;
+                unsigned retry = 0;
+                while (i + 32/width <= end) {
+                    v128_t a = wasm_v128_load(items+i);
+                    v128_t b = wasm_v128_load(items+i+16/width);
+                    v128_t possible;
+                    if (width == 4) {
+                        v128_t lo = wasm_u32x4_min(a,b);
+                        possible = wasm_u32x4_le(lo,wasm_i32x4_splat(65535));
+                    } else {
+                        v128_t high = wasm_i64x2_splat(-65536), zero = wasm_i64x2_splat(0);
+                        possible = wasm_v128_or(wasm_i64x2_eq(wasm_v128_and(a,high),zero),
+                                                wasm_i64x2_eq(wasm_v128_and(b,high),zero));
+                    }
+                    if (wasm_v128_any_true(possible)) {
+                        unsigned bits;
+                        if (width == 4) {
+                            v128_t max = wasm_i32x4_splat(65535);
+                            bits = wasm_i32x4_bitmask(wasm_u32x4_le(a,max)) |
+                                  (wasm_i32x4_bitmask(wasm_u32x4_le(b,max)) << 4);
+                        } else {
+                            v128_t high = wasm_i64x2_splat(-65536), zero = wasm_i64x2_splat(0);
+                            bits = wasm_i64x2_bitmask(wasm_i64x2_eq(wasm_v128_and(a,high),zero)) |
+                                  (wasm_i64x2_bitmask(wasm_i64x2_eq(wasm_v128_and(b,high),zero)) << 2);
+                        }
+                        unsigned count = __builtin_popcount(bits);
+                        if (count != 1) {
+                            retry = count == 2;
+                            break;
+                        }
+                        unsigned pos = i + __builtin_ctz(bits);
+                        word value = items[pos];
+                        wasm_v128_store(items+i+16/width,wasm_i32x4_splat(-1));
+                        wasm_v128_store(items+i,wasm_i32x4_splat(-1));
+                        items[pos] = accept_at(value,offset);
+                        offset = (offset + width) & mask;
+                    } else {
+                        wasm_v128_store(items+i+16/width,wasm_i32x4_splat(-1));
+                        wasm_v128_store(items+i,wasm_i32x4_splat(-1));
+                    }
+                    i += 32/width;
+                }
+                if (i == end) continue;
+                if (i != start || retry) stop = i + 32/width;

@@ -474,13 +474,9 @@ wf_checked_groups:
     ret
 
 wf_misses:
-    wb 0x20
-    lea eax,[r13+7]
-    call w_byte
+    call wf_get_bits
     wb 0x41,1,0x6a,0x22
-    lea eax,[r13+7]
-    call w_byte
-    ret
+    jmp wf_bit_local
 
 wf_four:
     .rept 3
@@ -783,23 +779,25 @@ wf_high_mask:
     jne 4f
     cmp rax,0x7fffffff
     ja .Lwf_no_mask
-4:  xor ecx,ecx
+4:  mov rbx,rax
+    not rbx
+    xor ecx,ecx
     test rax,rax
     jz 5f
     bsr rcx,rax
     inc ecx
 5:  mov rax,-1
     shl rax,cl
+    xor rbx,rax                     # zero only when the exact bound is a low mask
     stc
     ret
 .Lwf_no_mask:
     clc
     ret
 
-# Scan to the end of complete groups, even beyond the proposed scalar
-# stop. The validity local can hold the start until the first replacement.
-# After progress, check just the interrupted block and retry. Otherwise
-# keep the original stop. Both choices use the same final clamp.
+# Scan only whole 32-byte blocks below the checked group end. The
+# validity local is free until the first individual update. Save the
+# starting offset there to distinguish a scan that made no progress.
 wf_vector_prefix:
     mov r14,rax
     inc qword ptr [ws_vectors]
@@ -807,56 +805,166 @@ wf_vector_prefix:
     lea eax,[r13+12]
     call w_byte
     wb 2,0x40,3,0x40
-    wb 0x20,1,0x41,32,0x6a,0x20,2,0x4b,0x0d,1
-    xor ebx,ebx
-1:  wb 0x20,1,0xfd,0,0x44,1        # v128.load from the public buffer
+    test rbx,rbx
+    jnz 1f
+    # Exact guard. The inner loop skips all-rejected blocks. The outer
+    # loop commits one accepted lane, then resumes the inner scan.
+    wb 2,0x40,3,0x40
+    call wf_vector_bound
+    wb 3                            # partial block exits both loops
+    call wf_vector_skip
+    wb 6,0x0b,0x0b                 # exact end exits both retry choices
+    call wf_vector_bits
+    call wf_vector_hit
+    call wf_vector_next
+    jmp 2f
+1:  call wf_vector_bound
+    wb 1
+    call wf_vector_skip
+2:  wb 4,0x0b,0x0b
+    xor r14d,r14d
+    wb 0x20,1,0x41,32,0x6a
+    call wf_limit
+    wb 0x20,1
+    call wf_valid
+    wb 0x47,0x1b                    # short retry or the proposed scalar stop
+    ret
+
+wf_vector_bound:
+    wb 0x20,1,0x41,32,0x6a,0x20,2,0x4b,0x0d
+    ret
+
+# Leave the comparison mask on the stack for i64. For i32, keep
+# the loaded vector so the skip loop can compare paired minima.
+wf_vector_read:
+    wb 0x20,1,0xfd,0,0x44,1
     mov eax,ebx
     call w_byte
     cmp r12d,4
-    je 2f
-    # For i64, mark possible matches with a comparison against zero.
+    je 1f
     mov rax,r14
     call w_const
     wb 0xfd,0x12,0xfd,0x4e
     wb 0x42,0,0xfd,0x12,0xfd,0xd6,1
-2:  add ebx,16
-    cmp ebx,32
-    jb 1b
-    cmp r12d,4
-    jne 3f
-    # For i32, one unsigned comparison on the smaller of each pair
-    # detects a possible match in either half.
-    wb 0xfd,0xb7,1,0x41
+1:  ret
+
+wf_vector_mask32:
+    wb 0x41
     mov rax,r14
     not rax
     call w_signed
     wb 0xfd,0x11,0xfd,0x3e
-    jmp 4f
-3:  wb 0xfd,0x50                   # combine both i64 comparison masks
-4:  wb 0xfd,0x53,0x0d,1            # any possible match stops the scan
-5:  call w_cursor_store
+    ret
+
+wf_vector_skip:
+    xor ebx,ebx
+    call wf_vector_read
+    mov ebx,16
+    call wf_vector_read
+    cmp r12d,4
+    jne 1f
+    wb 0xfd,0xb7,1                 # i32x4.min_u
+    call wf_vector_mask32
+    jmp 2f
+1:  wb 0xfd,0x50                   # v128.or
+2:  wb 0xfd,0x53,0x0d,1            # v128.any_true
+    call wf_vector_fill
+wf_vector_next:
+    wb 0x20,1,0x41,32,0x6a,0x22,1,0x20,2,0x49,0x0d,0,0x0c
+    ret
+
+wf_vector_fill:
+    mov ebx,32
+1:  call w_cursor_store
     call wf_rejection
     wb 0xfd
-    mov eax,0x11                   # splat the original rejection result
+    mov eax,0x11
     cmp r12d,4
-    je 6f
+    je 2f
     inc eax
-6:  call w_byte
+2:  call w_byte
     wb 0xfd,0x0b,0x44,1
     sub ebx,16
     mov eax,ebx
     call w_byte
     test ebx,ebx
-    jnz 5b
-    xor r14d,r14d
-    # Branch 4 exits both nested choices on an exact end.
-    wb 0x20,1,0x41,32,0x6a,0x22,1,0x20,2,0x49,0x0d,0,0x0c,4,0x0b,0x0b
-    wb 0x20,1,0x41,32,0x6a
-    call wf_limit
-    wb 0x20,1
-    call wf_valid
-    wb 0x47,0x1b
+    jnz 1b
     ret
+
+# The skip test found at least one match. Recheck the same inputs
+# separately to retain each lane position. The ordinary miss counter
+# is free in window batches. Use it first for the bits, then the offset.
+wf_vector_bits:
+    xor ebx,ebx
+1:  call wf_vector_read
+    cmp r12d,4
+    jne 2f
+    call wf_vector_mask32
+    wb 0xfd,0xa4,1                 # i32x4.bitmask
+    jmp 3f
+2:  wb 0xfd,0xc4,1                 # i64x2.bitmask
+3:  add ebx,16
+    cmp ebx,32
+    jb 1b
+    wb 0x41
+    mov eax,4
+    cmp r12d,4
+    je 4f
+    mov eax,2
+4:  call w_byte
+    wb 0x74,0x72,0x21
+    call wf_bit_local
+    call wf_get_bits
+    wb 0x69,0x41,1,0x4b,4,0x40
+    # Two matches still merit a short retry. A larger set retains the
+    # normal progress test. Neither path has written to this block.
+    call wf_get_bits
+    wb 0x69,0x41,2,0x46,4,0x40,0x41,0x7f,0x21
+    lea eax,[r13+12]
+    call w_byte
+    wb 0x0b,0x0c,2,0x0b
+    ret
+
+# A nonzero mask with one bit gives the only accepted row. Read it
+# before filling the block, then replace only its output and advance
+# the private cursor once. A split map adds the checked input length.
+wf_vector_hit:
+    wb 0x20,1
+    call wf_get_bits
+    wb 0x68,0x41                   # i32.ctz
+    bsf eax,r12d
+    call w_byte
+    wb 0x74,0x6a,0x22
+    call wf_bit_local
+    mov eax,0x28
+    call w_map_memarg
+    wb 0,0x21,3
+    call wf_vector_fill
+    call wf_get_byte
+    wb 0x29,0
+    call wa_offset
+    wb 0x21,4
+    call wf_get_byte
+    call wf_input
+    call wf_save_cell
+    call wf_get_bits
+    cmp qword ptr [w_preserve],0
+    je 1f
+    wb 0x20,0,0x6a
+1:  call wf_new_sum
+    mov eax,0x36
+    call w_map_memarg
+    wb 0
+    call wf_get_byte
+    wb 0x41,8
+    call wf_mask_byte
+    jmp wf_set_byte
+
+wf_get_bits:
+    wb 0x20
+wf_bit_local:
+    lea eax,[r13+7]
+    jmp w_byte
 
 # The original cursor local is free between the two conversions.
 # High half is the tagged next position, low half is the deadline.
@@ -1030,10 +1138,13 @@ wf_byte_local:
 
 # With the private address and new word on the stack, commit the cell
 # and leave the output address and updated total ready for the caller.
-wf_update:
+wf_save_cell:
     wb 0x22,5,0x37,0
-    call wa_offset
+    jmp wa_offset
+wf_update:
+    call wf_save_cell
     call w_cursor_store
+wf_new_sum:
     call wf_sum
     wb 0x20,5,0x20,4,0x7d,0x7c,0x22
     mov eax,r8d

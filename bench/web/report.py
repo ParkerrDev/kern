@@ -69,6 +69,7 @@ import transition_report
 import window_span_report
 import window_order_report
 import window_resume_report
+import window_sparse_report
 from count_pair import PREVIOUS, previous_driver
 from count_control import CASES as SWAPS, SLOTS
 from files import LABELS, hashes as file_hashes
@@ -956,6 +957,7 @@ def render(rebuilt):
     window_span_report.published()
     window_order_report.published()
     window_resume_report.published()
+    window_sparse_report.published()
     frame_buffer_report.published()
     kernels = read("samples.json")
     frames = read("frames.json")
@@ -1068,4 +1070,4 @@ if __name__ == "__main__":
           "144 median and mask probe rounds, 1280 filter comparison rounds and 192 expanded median rounds, "
           "384 triple input probe rounds, 1280 full filter rounds and 768 expanded triple rounds, "
           "352 channel probe rounds, 1280 full filter rounds and 256 expanded channel rounds, 1152 packed byte rounds, "
-          "1344 byte predicate rounds, 2112 byte shuffle rounds, 768 byte weight rounds, 1280 point rounds, 3616 wide float rounds (192 unscored, 96 diagnostic), 512 input reuse rounds, 1572 rolling rounds (612 unscored), 2432 conditional window rounds (512 unscored), 3840 byte cursor rounds (704 unscored), 4800 rejection rounds (768 unscored), 6656 transition rounds (1024 unscored), 12544 window span rounds (3904 unscored), 7968 window order rounds (2208 unscored), 9024 window resume rounds (1664 unscored)")
+          "1344 byte predicate rounds, 2112 byte shuffle rounds, 768 byte weight rounds, 1280 point rounds, 3616 wide float rounds (192 unscored, 96 diagnostic), 512 input reuse rounds, 1572 rolling rounds (612 unscored), 2432 conditional window rounds (512 unscored), 3840 byte cursor rounds (704 unscored), 4800 rejection rounds (768 unscored), 6656 transition rounds (1024 unscored), 12544 window span rounds (3904 unscored), 7968 window order rounds (2208 unscored), 9024 window resume rounds (1664 unscored), 10944 sparse window rounds (960 unscored)")

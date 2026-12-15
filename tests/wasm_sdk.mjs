@@ -151,6 +151,15 @@ if (supportsSlopTaskBatches()) {
     // Cross a partial group and keep the previous history across calls.
     input.set(Type.from({length:4099},(_,i)=>cast(i%256<8 ? i : 2**(16+i%15))))
     assert.deepEqual(map(app),map(normal))
+    // Include isolated hits at irregular positions in successive SDK chunks.
+    let seed = 0x154a7
+    for (let i=0;i<input.length;i++) {
+      seed ^= seed<<13
+      seed ^= seed>>>17
+      seed ^= seed<<5
+      input[i] = cast((seed>>>26)===0 ? seed&65535 : 2**(16+(seed>>>28)%15))
+    }
+    assert.deepEqual(map(app),map(normal))
     for (let age=0;age<64;age++) {
       assert.equal(app.instance.exports.recent(cast(age)),normal.instance.exports.recent(cast(age)))
     }

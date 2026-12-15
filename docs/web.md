@@ -388,11 +388,13 @@ For 2,048 rows after that boundary, two consecutive inconclusive tests suffice t
 
 The compiler requires a complete match for the update and return, a low-bit mask and a cursor bound that holds for every writer. Both in-place and `--preserve-input` batches qualify. The i32 library is 778 bytes by default and 1,627 bytes with `--opt`. The [previous version](../bench/web/transitions.md) used 1,571 bytes with `--opt`. See the [fifteen input patterns](../bench/web/window-spans.md) for timings and limits. The downloadable SDK includes all three loops.
 
-Add `--simd` to the `--opt` command for a 1,723-byte i32 module. At the start of a long span Slop checks 32 bytes at a time. A block of 65,536 and −2,147,483,648 readings can have a zero AND, yet every reading is invalid. With i32, Slop compares the unsigned minimum of each pair of lanes against a low-bit mask covering all accepted values. With i64 it masks each reading and checks whether either high part is zero. A single possible match stops the scan before any store to that block.
+Add `--simd` to the `--opt` command for a 1,893-byte i32 module. At the start of a long span Slop checks 32 bytes at a time. A block of 65,536 and −2,147,483,648 readings can have a zero AND, yet every reading is invalid. With i32, Slop compares the unsigned minimum of each pair of lanes against a low-bit mask covering all accepted values. With i64 it masks each reading and checks whether either high part is zero. If every reading fails, Slop writes the rejection value to the whole block.
 
-A run of rejected blocks can continue beyond the planned span, up to the last complete four-reading group. If the first block might contain a valid reading, Slop keeps the original individual checks. If it skipped one or more blocks, Slop checks at most 32 bytes individually before trying the group tests again. The final one to three readings still use the scalar method.
+When the accepted values fill the mask exactly, as they do for 0 through 65,535, Slop can identify a single valid reading in a block. It saves that reading before filling the output with rejection values, then writes the updated sum to the matching position. The scan resumes at the next block. With two valid readings Slop checks the block individually before retrying. Larger sets keep the usual fallback. A bound such as 1,000 leaves some invalid values inside the mask, so Slop keeps the original checks for every possible match.
 
-Load `rolling-batch-opt.wasm` and `rolling-batch-opt-simd.wasm` as the scalar and SIMD options to `loadSlopLibrary` after checking `supportsSlopTaskBatches()`. For BigInt use `rolling-batch-i64-opt.wasm` and `rolling-batch-i64-opt-simd.wasm`. Compare the [first SIMD loop](../bench/web/window-order.md) with [the current version on 23 inputs](../bench/web/window-resume.md).
+A scan can continue up to the end of the complete four-reading groups. The final one to three readings still use the scalar method.
+
+Load `rolling-batch-opt.wasm` and `rolling-batch-opt-simd.wasm` as the scalar and SIMD options to `loadSlopLibrary` after checking `supportsSlopTaskBatches()`. For BigInt use `rolling-batch-i64-opt.wasm` and `rolling-batch-i64-opt-simd.wasm`. See [the previous scan](../bench/web/window-resume.md) and [the current version on 26 inputs](../bench/web/window-sparse.md).
 
 ## Run a library in a worker
 

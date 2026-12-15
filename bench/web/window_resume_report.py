@@ -3,13 +3,13 @@ import argparse
 from collections import Counter
 from functools import partial
 import gzip
+from hashlib import sha256
 import json
 from pathlib import Path
 from types import SimpleNamespace
 
 from byte_report import OUTCOMES
 from filter_report import LABELS
-from footprint import verify
 from pair_report import read,check_listings
 from scan_report import table
 import window_listing as jsc
@@ -17,7 +17,7 @@ import window_report as prior
 import window_order_report as shared
 import window_resume_code as code
 import window_resume_trace as trace
-from window_resume import old,BASE,HERE,HISTORY
+from window_resume import old,BASE,HERE
 from window_resume_code import b
 
 ROOT = b.SRC/"history/window-resume"
@@ -44,33 +44,38 @@ def archive(folder):
 
 
 def check_build(builds,listings,optimized):
-    previous = read(HISTORY/"builds.json")
+    counts = {w:{"Slop":2,"Half":2,"Double":8,"C resume":3 if w=="i32" else 4} for w in old.WIDTHS}
+    check_programs(builds,listings,optimized,code,"Vector","Half",counts)
+
+
+def check_programs(builds,listings,optimized,replay,control,selected,counts):
+    study = replay.b
+    previous = read(study.HISTORY/"builds.json")
     if tuple(builds)!=tuple(old.WIDTHS) or tuple(optimized)!=tuple(builds):
         raise ValueError("Missing builds")
     for word,meta in builds.items():
         modules = meta["modules"]
-        if (meta["previous"]!=BASE or meta["sources"]!=b.sources(0) or meta["rust"]!={}
+        if (meta["previous"]!=replay.BASE or meta["sources"]!=study.sources(0) or meta["rust"]!={}
                 or meta["versions"]!=previous[word]["versions"] or meta["machine"]!="x86_64"
-                or tuple(modules)!=code.PROGRAMS or tuple(optimized[word])!=tuple(b.LAYOUTS)
-                or meta["generated"]!=b.identity(b.source(word).encode())):
+                or tuple(modules)!=replay.PROGRAMS or tuple(optimized[word])!=tuple(study.LAYOUTS)
+                or meta["generated"]!=study.identity(study.source(word).encode())):
             raise ValueError("Changed build inputs")
-        for name in ("Prior",*b.prev.PEERS):
-            key = "Vector" if name=="Prior" else name
+        for name in ("Prior",*study.prev.PEERS):
+            key = control if name=="Prior" else name
             if modules[name]!=previous[word]["modules"][key]:
                 raise ValueError("Changed previous control")
-        actual,probe = modules["Slop"],modules["Half"]
+        actual,probe = modules["Slop"],modules[selected]
         if (actual["maps"]!=probe["maps"] or actual["bytes"]!=probe["bytes"]
                 or (actual==probe)!=(word=="i64")
                 or len({m["sha256"] for m in modules.values()})!=len(modules)-int(word=="i64")):
             raise ValueError("Changed vector loop or duplicate module")
         for name,module in modules.items():
             fn = module["maps"]["batch"]
-            stores = {"Slop":2,"Half":2,"Double":8,"C resume":3 if word=="i32" else 4}
-            if (fn["export"]!=b.w.symbols(name,{})["batch"] or fn["wat"]["bytes"]<=0 or module["bytes"]<=0
-                    or (name not in b.prev.PEERS and fn["vectors"]!=stores.get(name,4))):
+            if (fn["export"]!=study.w.symbols(name,{})["batch"] or fn["wat"]["bytes"]<=0 or module["bytes"]<=0
+                    or (name not in study.prev.PEERS and fn["vectors"]!=counts[word].get(name,4))):
                 raise ValueError("Wrong batch function")
         for group in optimized[word].values():
-            if tuple(group)!=code.WEBKIT:
+            if tuple(group)!=replay.WEBKIT:
                 raise ValueError("Missing WebKit listing")
             for name,data in group.items():
                 jsc.check(data,modules[name])
@@ -78,8 +83,14 @@ def check_build(builds,listings,optimized):
 
 
 def check_sdk(builds):
-    current = verify()[1]
-    previous = read(ROOT.parent/BASE[:7]/"footprint.json")["current"]["modules"]
+    path = ROOT.parent/"4cceb52/footprint.json"
+    if sha256(path.read_bytes()).hexdigest()!="629edceace34090cb7a2c53c424147756aa3147b8b94d30280c360b18bed4a18":
+        raise ValueError("Changed 4cceb52 SDK record")
+    check_modules(builds,read(path)["current"]["modules"])
+
+
+def check_modules(builds,current,baseline=BASE):
+    previous = read(ROOT.parent/baseline[:7]/"footprint.json")["current"]["modules"]
     expected = dict(previous)
     for word,meta in builds.items():
         key = "rolling-batch"+("-i64" if word=="i64" else "")+"-opt-simd.wasm"
@@ -92,14 +103,19 @@ def check_sdk(builds):
 
 
 def check_run(word,tag,data,meta,versions):
-    if tag in PANELS:
-        names,n = PANELS[tag]
-        study = SimpleNamespace(NAMES=names,KEYS=b.KEYS,sources=partial(b.sources,n))
-        engines = b.ENGINES
+    check_trial(word,tag,data,meta,versions,code,PANELS,HASHES,REJECTED)
+
+
+def check_trial(word,tag,data,meta,versions,replay,panels,hashes,rejected):
+    source = replay.b
+    if tag in panels:
+        names,n = panels[tag]
+        study = SimpleNamespace(NAMES=names,KEYS=source.KEYS,sources=partial(source.sources,n))
+        engines = source.ENGINES
     else:
-        study = code.PROBES[tag]
+        study = replay.PROBES[tag]
         n,engines = 0,study.ENGINES
-    prior.check_samples(word,study,engines,b.PEERS,data,meta,versions,HASHES[word],REJECTED)
+    prior.check_samples(word,study,engines,source.PEERS,data,meta,versions,hashes[word],rejected)
     if any(t["pages"]!=[1]*n for group in data["engines"].values() for t in group.values()):
         raise ValueError("Changed memory allocation")
 
@@ -119,10 +135,10 @@ def validate(folder=ROOT,rebuilt=False,with_webkit=False):
     return shared.read_trials(folder,builds,optimized,TAGS,check_run)
 
 
-def schedules(group,engine,key):
-    for tag in b.LAYOUTS:
-        for side in b.r.SIDES:
-            raws = {p:shared.samples(group,p+"-"+tag,side,engine,key) for p in b.PANELS}
+def schedules(group,engine,key,study=b):
+    for tag in study.LAYOUTS:
+        for side in study.r.SIDES:
+            raws = {p:shared.samples(group,p+"-"+tag,side,engine,key) for p in study.PANELS}
             windows = {p:shared.medians(raw) for p,raw in raws.items()}
             gap = max(abs(m["Slop B"]-m["Slop"]) for m in windows.values())
             zero = any(0 in values for raw in raws.values() for values in raw.values())
@@ -161,12 +177,12 @@ def totals(rows):
             yield [label,field,*(counts[k] for k in OUTCOMES)]
 
 
-def schedules_table(group,engine):
+def schedules_table(group,engine,study=b):
     rows = []
-    names = [name for values in b.PANELS.values() for name in values]
-    for key in b.KEYS:
-        for tag,side,m,gap,zero in schedules(group,engine,key):
-            medians = [m[p][n] for p,keys in b.PANELS.items() for n in keys]
+    names = [name for values in study.PANELS.values() for name in values]
+    for key in study.KEYS:
+        for tag,side,m,gap,zero in schedules(group,engine,key,study):
+            medians = [m[p][n] for p,keys in study.PANELS.items() for n in keys]
             rows.append([key,tag,side,*(f"{n:.3f}" for n in medians),f"{gap:.3f}","yes" if zero else ""])
     return table(["Input","Layout","Order",*names,"Gap","Zero"],rows)
 
