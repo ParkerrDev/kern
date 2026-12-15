@@ -2770,6 +2770,18 @@ tx_wrap_sum64:
 tx_wrap_sum64_end:
 .purgem tx_word_slice
 
+# Collect four low halves and mark matching keys and zero keys.
+# XMM2 holds copies of the key. XMM3 holds zero.
+.macro tx_candidates4 dst,tmp,off
+    movdqu \dst,[rdi+rax*8+\off]
+    movdqu \tmp,[rdi+rax*8+\off+16]
+    shufps \dst,\tmp,0x88
+    movdqa \tmp,\dst
+    pcmpeqd \dst,xmm2
+    pcmpeqd \tmp,xmm3
+    por \dst,\tmp
+.endm
+
 # map32 storage is opaque. The header contains the active capacity (u32,
 # zero before the first insertion), slot of key 0 plus one (u32), and
 # count (u32) and displacement flag (u32). The 512 MiB storage limit
@@ -2796,35 +2808,52 @@ tx_wrap_sum64_end:
     mov rax,\miss
     cmove rax,r9
     jmp 6f
-    # Scan [home,capacity), then [0,home). ESI is the exclusive end
-    # and R8D the next end, zero when the cycle is exhausted.
+    # Probe [home,capacity), then [0,home). Keep short chains scalar.
+    # ESI is the current end and R8D is the end after wrapping.
 7:  mov r8d,eax
 1:  mov ecx,[rdi+rax*8+16]
     cmp ecx,edx
     je 5f
     test ecx,ecx
     jz 2f
-    # A second slot is eligible only within this span. Retain EAX
-    # at the current slot until that test succeeds. Either zero key
-    # takes the same tag check and advances just one position.
-    lea r9d,[rax+1]
-    cmp r9d,esi
-    jae .Lprobe_end\@
-    mov eax,r9d
+4:  inc eax
+    .rept 2
+    cmp eax,esi
+    jae 8f
     mov ecx,[rdi+rax*8+16]
     cmp ecx,edx
     je 5f
     test ecx,ecx
     jz 2f
-4:  inc eax
-    cmp eax,esi
+    inc eax
+    .endr
+    # Signed last start for four whole slots, even when end < 4.
+    lea r9d,[rsi-4]
+    cmp eax,r9d
+    jg 8f
+    movd xmm2,edx
+    pshufd xmm2,xmm2,0
+    pxor xmm3,xmm3
+0:  tx_candidates4 xmm0,xmm1,16
+    movmskps ecx,xmm0
+    test ecx,ecx
+    jnz 7f
+    add eax,4
+    cmp eax,r9d
+    jle 0b
+8:  cmp eax,esi
     jb 1b
-.Lprobe_end\@:
     xor eax,eax
     mov esi,r8d
     xor r8d,r8d
     test esi,esi
     jnz 1b
+    jmp 3f
+    # One sign bit per lane. Retry the first equal or zero low word
+    # with the scalar tag check, including a stored pair of zeros.
+7:  bsf ecx,ecx
+    add eax,ecx
+    jmp 1b
 3:  mov rax,\miss
     jmp 6f
     # A different key skips the tagged slot, even with a zero payload.
@@ -2856,18 +2885,6 @@ tx_default32:
     tx_probe32 r10
 tx_default32_end:
 .purgem tx_probe32
-
-# Collect four low halves and mark matching keys and zero keys.
-# XMM2 holds copies of the key. XMM3 holds zero.
-.macro tx_candidates4 dst,tmp,off
-    movdqu \dst,[rdi+rax*8+\off]
-    movdqu \tmp,[rdi+rax*8+\off+16]
-    shufps \dst,\tmp,0x88
-    movdqa \tmp,\dst
-    pcmpeqd \dst,xmm2
-    pcmpeqd \tmp,xmm3
-    por \dst,\tmp
-.endm
 
 # get32s gets a pointer to nine task stack words in reverse argument
 # order. Check the whole input and output envelopes before any access.

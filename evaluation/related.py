@@ -639,6 +639,14 @@ GUIDES = {
     "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
     "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
     "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
+    "mapQuads": ("Scalar map probes and four-slot scans", "evaluation/micro/map_quads.md"),
+    "mapQuadsCode": ("Measure and replay scalar probes", "evaluation/micro/map_quads.py"),
+    "mapQuadsHistory": ("Compare both earlier scalar builds", "evaluation/micro/quad_history.py"),
+    "mapQuadsTests": ("Verify scalar comparison controls and totals", "evaluation/micro/test_map_quads.py"),
+    "mapQuadsTable": ("Scalar probe comparisons", "evaluation/micro/history/map_quads/comparisons.csv"),
+    "mapQuadsPrograms": ("Scalar probe programs, counters and conditions", "evaluation/micro/history/map_quads/programs.json"),
+    "mapQuadsSamples": ("Raw scalar probe timings", "evaluation/micro/history/map_quads/samples.xz"),
+    "mapQuadsRegression": ("Earlier regressions and both baselines", "evaluation/micro/history/map_quads/regression.xz"),
     "mapNear": ("Map probes, regressions and controls", "evaluation/micro/map_near.md"),
     "mapNearCode": ("Measure and replay predicted map probes", "evaluation/micro/map_near.py"),
     "mapNearTests": ("Check map probe cases and verdicts", "evaluation/micro/test_map_near.py"),
@@ -1681,7 +1689,9 @@ def related(group, key, row):
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") == "hash_map_lookup":
-            return [*SUITES["BS-MICRO"], "mapNear", "mapNearCode", "mapNearTests",
+            return [*SUITES["BS-MICRO"], "mapQuads", "mapQuadsCode", "mapQuadsHistory",
+                    "mapQuadsTests", "mapQuadsTable", "mapQuadsPrograms", "mapQuadsSamples",
+                    "mapQuadsRegression", "mapNear", "mapNearCode", "mapNearTests",
                     "mapNearTable", "mapNearPrograms", "mapNearSamples", "mapWriter", "mapWriterCode", "mapWriterReplay",
                     "mapWriterTests", "mapWriterPatch", "mapWriterTable", "mapWriterPrograms", "mapWriterSamples",
                     "mapStride", "mapStrideCode", "mapStrideCounts",

@@ -7,6 +7,9 @@ static Byte mem[2*PAGE] __attribute__((aligned(PAGE)));
 static Byte source[3*PAGE] __attribute__((aligned(PAGE)));
 extern long protect(Byte *, long, long);
 extern long get32(Byte *, Word, Word);
+#ifdef __x86_64__
+extern long default32(Byte *, Word, Word, long);
+#endif
 extern long put32(Byte *, Word, Word, Word);
 extern long put32s(Byte *, Word, const Byte *, Word, Word, Word, Word);
 extern long reset32(Byte *, Word, Word);
@@ -253,6 +256,10 @@ static int lanes(Byte *t, Word cap, Word home, Word zero, Word value) {
             // Both halves of the pair can encounter a hit, tag or vacancy.
             Word query=j==cap ? 0 : home+(j+1)*cap;
             if (get32(t,cap,query)!=(live ? (long)want : -2L)) return 70;
+#ifdef __x86_64__
+            const long fallback=j%3==0 ? -34 : j%3==1 ? -2 : 0x123456789abcdefL;
+            if (default32(t,cap,query,fallback)!=(live ? (long)want : fallback)) return 86;
+#endif
             for (Word k=0; k<4; ++k)
                 if (d[5*j+1+k]!=(Byte)(want>>(8*k))) return 68;
         }

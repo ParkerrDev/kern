@@ -707,4 +707,57 @@ theorem shortSpan (state : Span cap home pos limit used) (fits : 16 + 8*cap ≤ 
   repeat rw [BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)]
   omega
 
+/- MOVMSKPS contributes one bit per lane. If every comparison fails,
+   the bounded scan skips exactly the width, without invoking BSF. -/
+def signMask : List Bool → Nat
+  | [] => 0
+  | b :: rest => (if b then 1 else 0) + 2 * signMask rest
+
+theorem signLane (flags : List Bool) :
+    scan flags.length (signMask flags) = flags.idxOf true := by
+  induction flags with
+  | nil => rfl
+  | cons b rest ih =>
+    cases b
+    · rw [List.length_cons,signMask,scan]
+      simp only [Bool.false_eq_true, ↓reduceIte, Nat.zero_add]
+      rw [ite_eq_left (by omega), show 2 * signMask rest / 2 = signMask rest by omega, ih]
+      simp [List.idxOf_cons,Nat.add_comm]
+    · rw [List.length_cons,signMask,scan]
+      simp
+
+/- A vector can nominate a tagged zero that a nonzero query must skip.
+   Retrying at the first candidate keeps every possible stopping slot. -/
+theorem retryCandidate (p possible : Nat → Bool) (xs : List Nat)
+    (covers : ∀ i, p i = true → possible i = true) :
+    (xs.drop (scan xs.length (signMask (xs.map possible)))).find? p = xs.find? p := by
+  rw [← List.length_map (f:=possible) (as:=xs),signLane]
+  induction xs with
+  | nil => rfl
+  | cons i rest ih =>
+    cases h : possible i
+    · have miss : p i = false := by
+        cases z : p i
+        · rfl
+        · have hit := covers i z
+          simp [h] at hit
+      simpa [List.idxOf_cons,h,miss] using ih
+    · simp [h]
+
+theorem scalarGroup (state : Span cap home pos limit used) (fits : 16+8*cap ≤ 2^29) :
+    let last := BitVec.ofInt 32 ((limit : Int) - 4)
+    ((BitVec.ofNat 32 pos).toInt ≤ last.toInt ↔ pos + 4 ≤ limit) ∧
+    (pos + 4 ≤ limit → (BitVec.ofNat 32 pos + 4).toNat = pos + 4) := by
+  unfold Span at state
+  dsimp only
+  constructor
+  · have eq : BitVec.ofNat 32 pos = BitVec.ofInt 32 pos := by simp
+    rw [eq]
+    repeat rw [BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)]
+    omega
+  · intro safe
+    rw [BitVec.toNat_add,BitVec.toNat_ofNat,show (4 : BitVec 32).toNat = 4 by decide,
+        Nat.mod_eq_of_lt (show pos < 2^32 by omega),
+        Nat.mod_eq_of_lt (show pos+4 < 2^32 by omega)]
+
 end DirectMap

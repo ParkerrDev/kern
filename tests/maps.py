@@ -115,6 +115,7 @@ def protect(work,arch,runner,images):
         blocks = template_blocks(work,["T"+k.upper() for k in names])
         entry = "_start: bl check; mov x8,#93; svc #0\nprotect: mov x8,#226; svc #0; ret\n"
     else:
+        names += ("default32",)
         src = (ROOT/"native/task/runtime.s").read_text()
         entry = ".intel_syntax noprefix\n_start: call check; mov edi,eax; mov eax,60; syscall\n"
         entry += "protect: mov eax,10; syscall; ret\n"
@@ -123,19 +124,27 @@ def protect(work,arch,runner,images):
             raw = blocks["T"+name.upper()]
         else:
             block = src.split(f"tx_{name}:")[1].split(f"tx_{name}_end:")[0]
-            if name=="get32":
+            if name in ("get32","default32"):
                 block = src[src.index(".macro tx_probe32"):src.index("tx_get32:")]+block
-            if name in ("get32s","put32s"):
-                block = src[src.index(".macro tx_candidates4"):src.index(".endm",src.index(".macro tx_candidates4"))+5]+block
+            if name in ("get32","default32","get32s","put32s"):
+                block = src[src.index(".macro tx_candidates4"):src.index(".endm",src.index(".macro tx_candidates4"))+5]+"\n"+block
             (work/"block.s").write_text(".intel_syntax noprefix\n.text\n"+block)
             run("as","--64","block.s","-o","block.o")
             run("llvm-objcopy","-O","binary","-j",".text","block.o","block.bin")
             raw = (work/"block.bin").read_bytes()
-        require(raw and all(blob.count(raw)==1 for blob in images),(arch,name,"helper identity"))
+        # Only the optimized task inlines the default probe.
+        expected = [0,1] if name=="default32" else [1,1]
+        require(raw and [blob.count(raw) for blob in images]==expected,(arch,name,"helper identity"))
         (work/f"{name}.bin").write_bytes(raw)
         # The seventh task argument is passed in R10, not on the C stack.
         prefix = "mov r10,[rsp+8]; " if not arm and name=="put32s" else ""
+        # The inlined default lookup receives an already checked key and
+        # the caller's fallback in R10. Supply the return for this harness.
+        if name=="default32":
+            prefix = "mov r10,rcx; "
         entry += f'.global {name}\n{name}: {prefix}.incbin "{name}.bin"\n'
+        if name=="default32":
+            entry += "ret\n"
     (work/"entry.s").write_text(".text\n.global _start,protect\n"+entry)
     run(*clang,"entry.s","-o","entry.o")
     run(*clang,"-O2","-ffreestanding","-fno-stack-protector","-Wall","-Wextra","-Werror",

@@ -333,9 +333,18 @@ The private helpers return an i64 in rax or x0. Put and reset receive the declar
 
 Get returns the zero-extended value or -2 for a miss. Get and put reject out-of-range fields with -34. Put returns -28 for a new key in a full table. Reset returns -22 for an invalid capacity. Mutations return zero on success. Each probe stops on a hit, a vacant slot or a return to the first slot. Reset clears the previous active slots, tag and count. Slots above the old active range are already zero. The [harness](../../tests/maps.c) checks the generated helper bytes on both targets.
 
-On x86-64, a scalar lookup reads key zero directly through the tag. Decrementing a zero tag gives a negative 32-bit index and returns a miss without loading a slot. For any other key, an undisplaced map needs only the home slot. A displaced map checks the low word in order from home to capacity, then from zero up to home. A zero low word ends the probe unless this is the tagged slot. Only a matching key needs a value load on this path. See the [measurements and collision cases](../../evaluation/micro/map_scalar.md).
+On x86-64, a scalar lookup reads key zero directly through the tag. Decrementing a zero tag gives a negative 32-bit index and returns a miss without loading a slot. For any other key, an undisplaced map needs only the home slot. A displaced map checks the low word in order from home to capacity, then from zero up to home. A zero low word ends the probe unless this is the tagged slot. Only a matching key returns a value from the table. See the [measurements and collision cases](../../evaluation/micro/map_scalar.md).
 
-An x86-64 scalar probe checks at most two slots per loop. The first comparison can finish the search without reading the next slot. After a nonzero mismatch, the second load requires `index + 1 < end`. Equality moves to the next span or ends the search. Either slot can hold key zero. On a tag match for a different requested key, the reader advances one position from the tagged slot. The [two-slot study](../../evaluation/micro/map_pairs.md) separates these changes from the shorter frame reads used when constructing a reply.
+For a displaced scalar lookup on x86-64, probe up to three slots
+individually before the SSE2 loop. Each scalar advance checks the
+exclusive end. When at least four slots remain, two unaligned loads
+read four complete entries. A signed comparison with the end minus
+four handles tiny tables and short ranges after wrap. The mask has
+one bit per equal or zero key, in slot order. Skip four positions
+only for an empty mask. Otherwise resume scalar checks at the first
+candidate, which may be a tagged zero. The called and inlined probes
+use volatile XMM0 through XMM3 and preserve R10. See the
+[scalar comparison](../../evaluation/micro/map_quads.md).
 
 A complete `load32` or a recognized low mask gives the compiler a 32-bit bound for a defaulted lookup key or a `store32` value. The default expression still runs after evaluating the key and before rejecting an out-of-range result. A literal default can go directly into r10. A computed default must preserve the key across the computation.
 
