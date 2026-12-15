@@ -361,21 +361,11 @@ t_buffer_word:
     jne 2f
     cmp qword ptr [t_opt],0
     je 3f
-    # Frame read plus a nonnegative signed byte. A positive overflow
-    # becomes an unsigned out-of-range offset at this immediate load.
-    # Stores still reject overflow before evaluating their RHS.
-    lea rax,[r14+17]
-    cmp rax,[code_end]
+    mov rbp,r14
+    mov r15,[code_end]
+    call .Lword_offset_sum
     jne 3f
-    cmp word ptr [r14],0x8b48
-    jne 3f
-    cmp byte ptr [r14+2],0x85
-    jne 3f
-    mov eax,[r14+7]
-    and eax,0x80ffffff
-    cmp eax,0xc08348
-    jne 3f
-    call t_opt_index_sum
+    sub qword ptr [code_end],6     # remove the checked add branch
 3:  mov rax,r13
     emit 0x48,0x3d
     call imm32
@@ -398,6 +388,7 @@ t_buffer_word:
     call imm32
     jmp .Lword_access_done
 .Lword_store:
+    mov rbp,r14                     # start of the complete offset
     mov r15,[code_end]            # end of the complete byte offset
     call push_result
     want 44
@@ -447,6 +438,18 @@ t_buffer_word:
     jne 4f
     cmp word ptr [r15+8],0xc089
     jne 4f
+    # Only a masked frame read remains. It has no side effects and
+    # cannot trap. A positive overflow fails the unsigned bounds check.
+    call .Lword_offset_sum
+    jne .Lword_copy_offset
+    mov eax,[r15+4]
+    mov byte ptr [rbp+2],0x8d       # mov rcx,[rbp+disp32]
+    mov byte ptr [rbp+9],0xc1       # add rcx,imm8
+    mov word ptr [rbp+11],0x858b    # mov eax,[rbp+disp32]
+    mov [rbp+13],eax
+    mov [code_end],r15
+    jmp 5f
+.Lword_copy_offset:
     mov eax,[r15+4]
     mov [r15+5],eax
     mov dword ptr [r15],0x8bc18948
@@ -486,6 +489,27 @@ t_buffer_word:
     xor eax,eax
 1:
     done
+# ZF identifies an entire frame read plus a nonnegative signed byte
+# with a checked add. Both reads and pure narrow stores use this form.
+.Lword_offset_sum:
+    lea rax,[rbp+17]
+    cmp rax,r15
+    jne 1f
+    cmp word ptr [rbp],0x8b48
+    jne 1f
+    cmp byte ptr [rbp+2],0x85
+    jne 1f
+    mov eax,[rbp+7]
+    and eax,0x80ffffff
+    cmp eax,0xc08348
+    jne 1f
+    cmp word ptr [rbp+11],0x800f
+    jne 1f
+    movsxd rax,dword ptr [rbp+13]
+    add rax,r15
+    cmp rax,[t_error]
+1:  ret
+
 t_word_address:
     call t_address
     mov rax,r13

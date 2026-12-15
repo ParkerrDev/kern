@@ -357,6 +357,14 @@ and [measurements](../../evaluation/micro/high_math.md).
 
 A complete `load32` or a recognized low mask gives the compiler a 32-bit bound for a defaulted lookup key or a `store32` value. The default expression still runs after evaluating the key and before rejecting an out-of-range result. A literal default can go directly into r10. A computed default must preserve the key across the computation.
 
+For `store32(buf,i+k,bit(x,4294967295))` with frame locals and
+`0 <= k <= 127`, optimized x86-64 can compute the offset in RCX and
+load the low word of `x` directly into EAX. The unsigned capacity
+check rejects any signed overflow before the write. This requires
+the complete checked offset and a pure frame read. An expression
+that could trap or perform I/O keeps its original evaluation order.
+See the [measurements](../../evaluation/micro/store_offset.md).
+
 On x86-64, `put32s` can write zero to the starting slots of a short prefix before inserting into an empty map. This can avoid a second page fault when a read of zero-filled anonymous storage precedes a write. The helper checks the complete input range first. The prefix spans `capacity/256` rows, rounded down, for batches of at least 4,096 rows and at least one eighth of the active capacity. The slots are already zero, each belongs to a key the batch will probe and the map cannot fill before the prefix ends. The ordinary insertion loop still processes every row in order.
 
 On a displaced map, the next row may replace the slot following the last

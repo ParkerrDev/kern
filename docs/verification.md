@@ -564,8 +564,11 @@ below 2^32 yields the same value after truncation and zero extension.
 The compiler uses this fact only for complete recognized expressions.
 For an immediate load after adding a nonnegative signed byte to a frame
 value, [`indexGuard`](../proofs/Optimized.lean) shows that the unsigned
-bounds check also rejects signed overflow. Stores keep the earlier
-overflow check before evaluating the value. These proofs cover value
+bounds check also rejects signed overflow. The same argument applies
+to a [narrow store](../evaluation/micro/store_offset.md) only when
+its value consists of a nontrapping, effect-free masked frame read.
+A store with an effectful value keeps the earlier overflow check
+before evaluating the value. These proofs cover value
 ranges and lookup semantics. [Executable tests](../tests/direct_map.py)
 check instruction selection, failure order and fallback evaluation.
 

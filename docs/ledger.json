@@ -16929,6 +16929,12 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "storeOffset",
+          "storeOffsetCode",
+          "storeOffsetTests",
+          "storeOffsetTable",
+          "storeOffsetPrograms",
+          "storeOffsetSamples",
           "highMath",
           "highMathCode",
           "highMathTests",
@@ -17192,6 +17198,12 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "storeOffset",
+          "storeOffsetCode",
+          "storeOffsetTests",
+          "storeOffsetTable",
+          "storeOffsetPrograms",
+          "storeOffsetSamples",
           "highMath",
           "highMathCode",
           "highMathTests",
@@ -17455,6 +17467,12 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "storeOffset",
+          "storeOffsetCode",
+          "storeOffsetTests",
+          "storeOffsetTable",
+          "storeOffsetPrograms",
+          "storeOffsetSamples",
           "highMath",
           "highMathCode",
           "highMathTests",
@@ -33229,7 +33247,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "b5fba7ebf01107b11976c8abd5e9c408fdb38d2fc62c4154a03b69918f307ebf"
+      "sha256": "09cf89c12492c12b3efeb6b5b85935103a33bd92fe3ee5826e17b8f56eaf6c41"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -33359,7 +33377,7 @@
     "directTests": {
       "label": "Map transitions, shifts and masks",
       "path": "tests/direct_map.py",
-      "sha256": "a65354381318092b618a2f4e368dce17e61cc9efe4ff8e7f3c0436568d1db6c3"
+      "sha256": "88591e6b569013036151974b5d0513e6d8d2d4dc76f639bc17d78d984107b84e"
     },
     "startupProfile": {
       "label": "Fast and optimized task controls with startup dispatch",
@@ -36381,6 +36399,36 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "storeOffset": {
+      "label": "Checked offsets for narrow stores",
+      "path": "evaluation/micro/store_offset.md",
+      "sha256": "84bcb1dd1fdadc7081044120e47898d1e0160bb0cf65f103df91bbab22e33ce4"
+    },
+    "storeOffsetCode": {
+      "label": "Measure and replay narrow stores",
+      "path": "evaluation/micro/store_offset.py",
+      "sha256": "0df8a0b1e97dc2a77f06922bad79439590605a4c76f97b426825f505a93aeed6"
+    },
+    "storeOffsetTests": {
+      "label": "Verify store programs and results",
+      "path": "evaluation/micro/test_store_offset.py",
+      "sha256": "722391ff2a22e57e0118cd16c8a269425c639851864678391d3e61b5f8d6a927"
+    },
+    "storeOffsetTable": {
+      "label": "Store offset comparisons",
+      "path": "evaluation/micro/history/store_offset/comparisons.csv",
+      "sha256": "c3169f40840f84d16d2f824f4c5c5727450cf02b0bf8794b04c54cc21574cb6c"
+    },
+    "storeOffsetPrograms": {
+      "label": "Store programs, counters and conditions",
+      "path": "evaluation/micro/history/store_offset/programs.json",
+      "sha256": "5b6fc87ccecef59081866a8b5fd1ff9d6c8a00a490917520822be44bc750482e"
+    },
+    "storeOffsetSamples": {
+      "label": "Store offset timing samples",
+      "path": "evaluation/micro/history/store_offset/samples.xz",
+      "sha256": "3a3d64390c520ccde6770359291f7263e8b9e41b3c57d1da380d45f6cc306e2c"
+    },
     "highMath": {
       "label": "High-word arithmetic on x86-64",
       "path": "evaluation/micro/high_math.md",
@@ -39134,7 +39182,7 @@
     "literalMaskSource": {
       "label": "Native word instructions and mask selection",
       "path": "src/task_word.s",
-      "sha256": "0df62266cc214e31e6fbd34cc1c2f385454e21a2c4d54ca4692a8462b893ac8d"
+      "sha256": "27e20bb9ad5646aa4841b8c8a2fd7e46921971146ea8769b513c524dc345ff38"
     },
     "literalMaskSizes": {
       "label": "Rebuild and audit the six utility binaries",

@@ -183,6 +183,23 @@ def narrow_checks(work,arch,runner,opt):
             BODY return 0;}
         }""".replace("BODY",body),opt)
 
+    # Recover valid addresses from negative bases. Include both sides
+    # of the signed byte cutoff and both ends of the legal store range.
+    for delta in (0,1,6,127,128):
+        program = task(f"let i={-delta};let j={4-delta};"
+                       f"store32(a,i+{delta},bit(x,4294967295));"
+                       f"store32(a,j+{delta},bit(i,4294967295));"
+                       "number(1,load32(a,0));byte(1,10);number(1,load32(a,4));")
+        execute([program],runner,f"{MASK}\n{-delta & MASK}".encode())
+        if opt and arch=="x86_64" and delta in (1,6,127):
+            marker = bytes.fromhex("48 83 c1")+bytes([delta])+bytes.fromhex("8b 85")
+            require(program.read_bytes().count(marker)==2,("store offset encoding",delta))
+    for base in ("-2","4","9223372036854775807"):
+        execute([task(f"let i={base};store32(a,i+1,bit(x,4294967295));")],runner,None)
+    execute([task("store32(a,x+1,bit(mark(),4294967295));")],runner,None)
+    run = subprocess.run([*runner,task("let i=4;store32(a,i+1,bit(mark(),4294967295));")],
+                         capture_output=True,timeout=15)
+    require((run.returncode,run.stdout,run.stderr)==(2,b"X",TRAP),"store RHS order")
     for wide in ("load32(a,0)+1","bit(-1,-1)","bit(-1,4294967296)",
                  "bit(-1,4294967295)+1","shr(-1,32)","-load32(a,0)","bit(-1,-2147483648)"):
         for op in (f"store32(a,0,{wide});",f"number(1,get32(t,{wide},0));"):
