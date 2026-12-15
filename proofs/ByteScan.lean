@@ -7,6 +7,18 @@ namespace ByteScan
 abbrev Byte := BitVec 8
 abbrev Register := BitVec 32
 
+/- A validated byte times 0x01010101 fits exactly in a 32-bit word.
+   Each byte copied by the word shuffle is the original needle. -/
+theorem broadcast (key : Nat) (valid : key ≤ 255) :
+    let word := key * 16843009
+    word < 4294967296 ∧ word % 256 = key ∧ (word / 256) % 256 = key ∧
+    (word / 65536) % 256 = key ∧ word / 16777216 = key := by
+  dsimp only
+  have one : key * 16843009 / 256 = key * 65793 := by omega
+  have two : key * 16843009 / 65536 = key * 257 := by omega
+  rw [one,two]
+  omega
+
 def eqLane (needle x : Byte) : Byte := if x = needle then 255 else 0
 
 theorem absent (n x : Byte) : eqLane n x = 0#8 ↔ x ≠ n := by
@@ -267,13 +279,39 @@ theorem second_restart (xs : List Byte) (n : Byte) (addr fuel : Nat)
   · exact after_prefix xs n 128 _ (by omega) miss (by omega)
   · exact after_prefix xs n 128 _ (by omega) miss (by omega)
 
+/- After a third empty group, align within it. The first complete
+   narrow group fits even at the minimum length of 256 bytes. -/
+theorem third_restart (xs : List Byte) (n : Byte) (addr fuel : Nat)
+    (room : 256 ≤ xs.length) (miss : n ∉ xs.take 192) :
+    let cursor := 192 - (addr+192)%16
+    177 ≤ cursor ∧ cursor ≤ 192 ∧ (addr+cursor)%16 = 0 ∧
+    cursor + 64 ≤ xs.length ∧
+    cursor + grouped n 64 fuel (xs.drop cursor) = xs.idxOf n := by
+  dsimp only
+  rw [ordered]
+  exact ⟨by omega, by omega, by omega, by omega,
+    after_prefix xs n 192 _ (by omega) miss (by omega)⟩
+
+/- The two conditional moves select the same end and restart marker
+   as the length decision. The unmodified key cannot name an end. -/
+theorem scan_end (addr size limit key : Nat) (room : 256 ≤ size)
+    (minimum : 8192 ≤ limit) (valid : key ≤ 255) :
+    let large := limit - 192 ≤ size - 192
+    let saved := if large then addr + size else key
+    let left := if large then 2048 - 192 else size - 192
+    (255 < saved ↔ limit ≤ size) ∧
+    addr + 192 + left = addr + (if limit ≤ size then 2048 else size) ∧
+    64 ≤ left ∧ 192 + left ≤ size := by
+  dsimp only
+  split <;> split <;> omega
+
 /- A fresh long search uses a temporary limit 2048 bytes from the
    slice start. The cursor is rounded down inside the known miss. -/
 theorem probe_window (addr size : Nat) (long : 8192 ≤ size) :
-    let start := 128 - (addr+128)%16
-    let stop := start + 30*64
+    let start := 192 - (addr+192)%16
+    let stop := start + 29*64
     255 < addr+size ∧
-    (∀ i, start+i*64 ≤ 2048-64 ↔ i < 30) ∧
+    (∀ i, start+i*64 ≤ 2048-64 ↔ i < 29) ∧
     2033 ≤ stop ∧ stop ≤ 2048 ∧
     (addr+size)-(addr+stop) = size-stop ∧ 128 ≤ size-stop := by
   dsimp only
@@ -294,7 +332,7 @@ theorem probe_hit (xs : List Byte) (n : Byte) (cursor fuel : Nat)
   rw [ordered,h]
   exact after_prefix _ n cursor cursor (by rw [List.length_take]; omega) before (by omega)
 
-/- After 30 empty groups, the SSE2 and AVX2 loops may each align
+/- After 29 empty aligned groups, the SSE2 and AVX2 loops may each align
    within the extended miss and still test a complete group. -/
 theorem probe_resume (xs : List Byte) (n : Byte) (addr stop fuel : Nat)
     (long : 8192 ≤ xs.length) (lo : 2033 ≤ stop) (hi : stop ≤ 2048)
@@ -361,12 +399,12 @@ theorem dispatch_budget (used calls caller callee : Nat)
   omega
 
 /- The compiler emits a limit for one to four calls. After the
-   128-byte prefix the remaining-length test is still exact. -/
+   192-byte prefix the remaining-length test is still exact. -/
 theorem bounded_limit (calls size : Nat) (pos : 0 < calls)
     (small : calls ≤ 4) (fits : 256 ≤ size) :
     let width := 131072 / calls
     32768 ≤ width ∧ width ≤ 131072 ∧
-    (width + 1 - 128 ≤ size - 128 ↔ width < size) := by
+    (width + 1 - 192 ≤ size - 192 ↔ width < size) := by
   have lo := Nat.div_le_div_left (a:=131072) small pos
   have hi := Nat.div_le_self 131072 calls
   dsimp only

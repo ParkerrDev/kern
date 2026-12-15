@@ -326,11 +326,11 @@ t_specialize_cache:
 2:  ret
 
 # Divide the 128 KiB allowance at assembly time. The emitted helper
-# tests the remaining length after consuming 128 bytes.
+# tests the remaining length after the third 64-byte group.
 .Lt_search_limits:
     .set .Lt_calls,1
     .rept T_SHORT_LIMIT
-        .long (TX_ONCE_LIMIT+128-1)/.Lt_calls+1-128
+        .long (TX_ONCE_LIMIT+TX_SCAN_PREFIX-1)/.Lt_calls+1-TX_SCAN_PREFIX
         .set .Lt_calls,.Lt_calls+1
     .endr
 .purgem t_defer

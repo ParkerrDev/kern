@@ -348,6 +348,34 @@ static int scan_prefix(void) {
     return 0;
 }
 
+// Exercise every key at both guard pages, with a second match at the
+// end. A hit in the third group must preserve the previous update.
+static int scan_keys(void) {
+    const Word size=3*PAGE;
+    Byte *base=large+PAGE;
+    for (Word key=0;key<256;key++)
+    for (Word edge=0;edge<2;edge++) {
+        Word n=256+(key&63), off=edge ? size-n : 0;
+        Byte *x=base+off;
+        for (Word i=0;i<n;i++) x[i]=(Byte)(key^255);
+        const Word positions[]={key%16,127,128+(key&63),192,193+(key%47),n-1};
+        for (Word k=0;k<sizeof positions/sizeof *positions;k++) {
+            Word at=positions[k];
+            x[at]=x[n-1]=(Byte)key;
+            for (Byte step=0;step<=9;step+=3) {
+                Byte state=step, want=step+(at>=128 ? COUNT_CALLS*3 : 0);
+                if (scan_impl(base,size,off,n,key,&state)!=off+at || state!=want) return 150;
+            }
+            x[at]=x[n-1]=(Byte)(key^255);
+        }
+        Byte pending=0;
+        if (scan_impl(base,size,off,n,key,&pending)!=off+n || pending!=COUNT_CALLS*3)
+            return 151;
+        for (Word i=0;i<n;i++) x[i]=3;
+    }
+    return 0;
+}
+
 // Start with the last pending count. Force the shortest legal suffix
 // against a guard page and vary the alignment and both matching lanes.
 static int scan_third(void) {
@@ -967,6 +995,7 @@ int check(void) {
     int search=scan_cutoff();
     if (!search) search=scan_prefix();
     if (!search) search=scan_third();
+    if (!search) search=scan_keys();
     if (search) return search;
     int cutoff=compare_cutoff();
     if (cutoff) return cutoff;

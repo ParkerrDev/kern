@@ -32934,7 +32934,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "9ae26921f27afc60b2e6eda755e355859199196a64c9406f7352672711816214"
+      "sha256": "e74dbdc54c76d7cc0afb79baeeabc01c83a8ff584ba8cf8bc9b3d0d7affaa9bd"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -36051,6 +36051,46 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "scanRestart": {
+      "label": "Search results around the third group",
+      "path": "evaluation/micro/scan_restart.md",
+      "sha256": "b8afc5dc7321e6d45c6020ae8b7980caf6b4a99e1ed723b367d688aef76ea1f8"
+    },
+    "scanRestartCode": {
+      "label": "Byte search programs and instruction counts",
+      "path": "evaluation/micro/scan_restart.py",
+      "sha256": "f2880cefab7a0b201b47a901c4ad993240d71f22134756868d2d7cb7886b6763"
+    },
+    "scanRestartBench": {
+      "label": "Compare both helper placements with identical controls",
+      "path": "evaluation/micro/restart_helpers.py",
+      "sha256": "679a83cc70433cb7c168f58e423ab923b9322ffac6ee857ff66b1a85f06d4f5f"
+    },
+    "scanRestartPrograms": {
+      "label": "Program outcomes, execution counts and host readings",
+      "path": "evaluation/micro/history/scan_restart/programs.json",
+      "sha256": "7d142c2a3547ba7ed76d70a5dcda81d3659c740f7efdde28966d2e1f4a630227"
+    },
+    "scanRestartSamples": {
+      "label": "Recorded programs around the third group",
+      "path": "evaluation/micro/history/scan_restart/samples.xz",
+      "sha256": "d87df31313b935f37f6404890ac5178f21f9f866e63df989cc01cd2e913babc8"
+    },
+    "scanRestartCalls": {
+      "label": "Helper timings, intervals and regressions",
+      "path": "evaluation/micro/history/scan_restart/helpers.csv",
+      "sha256": "a490d47f32a08aacb1e6c31f0b1b3c19f698c5690553b56d659961eef83a7a31"
+    },
+    "scanRestartChecks": {
+      "label": "Inputs, code positions and machine readings",
+      "path": "evaluation/micro/history/scan_restart/helpers.json",
+      "sha256": "edc681096da2353067487f5332ea3cbc0102dff928f6ebda88c94e0f854cb730"
+    },
+    "scanRestartRaw": {
+      "label": "Paired helper timing samples",
+      "path": "evaluation/micro/history/scan_restart/helpers.xz",
+      "sha256": "125a7db632e47183d036efc1355c5ae9a4603548e5aebc3adfffa9966053d18d"
+    },
     "boundedSearch": {
       "label": "When two to four Slop searches defer CPU detection",
       "path": "evaluation/micro/bounded_search.md",
@@ -36499,7 +36539,7 @@
     "seekModel": {
       "label": "First matching byte and feature checks",
       "path": "proofs/ByteScan.lean",
-      "sha256": "74c964d1a88fedfd967743f7bc51966b1630fcc335c2fca1b7f2ff10118894b5"
+      "sha256": "6f8851eeda1cfa9eeb50ef1ea7730756c588ebce9f07617b28e135bae07d69de"
     },
     "seekBatch": {
       "label": "Repeated byte search study",
@@ -36794,12 +36834,12 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "c1fef096e000ac44250eb9102871b82d0e57b171c1299468a9a747b853e9c1ba"
+      "sha256": "ce8a2b96b98a0950673c4987e4cbaec561f572152e8adf103ab17c8a533ed11b"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "f372996f4577f55a55024e5e311d489d124d29f7dcdfd2efb2b986a5383b10d2"
+      "sha256": "e87b56b2401f5159bc2e842130cfe01602feaed4d6e07671159398efec61b6f3"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -36819,7 +36859,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "236227e8bc20e8df958d6f09f9d25e74719d58c3029c9be71c73c03d15638a70"
+      "sha256": "706f72242e696c67d108af772fb071811d1e7ccaa7a4be593d258bf6301f064c"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -36864,7 +36904,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "a29b3c4028cd61c6afb8bcbef07e23ac615c2b365afa7dd9f08c7ebfe6422469"
+      "sha256": "f033e598fd205478626d5c52c5f744ba087ed8814acf8c60a02884f090aa8a0d"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -38144,7 +38184,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "236227e8bc20e8df958d6f09f9d25e74719d58c3029c9be71c73c03d15638a70"
+      "sha256": "706f72242e696c67d108af772fb071811d1e7ccaa7a4be593d258bf6301f064c"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -39409,7 +39449,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "b9e63e368df7a00c97172206760f7d414c30985d630f44e0b801e50b0e3fca9f"
+      "sha256": "55822a8e5b0df903dc7383475edd11d4e4498e7a6e8993f507470be6f5a1ef2b"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",

@@ -684,7 +684,10 @@ tx_findbyte:
     mov rax,rdx
     cmp rcx,16
     jb 3f
-    tx_splat xmm0,r8d
+    # The range check makes the product four copies of the key.
+    imul edx,r8d,0x01010101
+    movd xmm0,edx
+    pshufd xmm0,xmm0,0
     movdqu xmm1,[rdi+rax]
     pcmpeqb xmm1,xmm0
     pmovmskb edx,xmm1
@@ -736,6 +739,7 @@ tx_findbyte:
     # Align inside the known 64-byte miss. RCX holds the last legal
     # group start, including an exact fit.
     lea rsi,[rdi+rax]
+.Lfb_align:
     lea rcx,[rsi+rcx-64]
     and rsi,-16
 7:  movdqa xmm1,[rsi]
@@ -890,8 +894,8 @@ tx_findbyte:
     add rax,rsi
     ret
 .Lfb_wait:
-    # Screen bytes 64..127 and, at count twelve, 128..191.
-    # Even the second pass starts with at least 128 bytes left.
+    # Screen bytes 64..127. Only a partial decision (4) skips
+    # the second pass over 128..191. Both groups fit at length 256.
     .irp n,1,2,3,4
         movdqu xmm\n,[rdi+rax+16*(\n-1)]
     .endr
@@ -906,47 +910,50 @@ tx_findbyte:
         test esi,esi
         jnz .Lfb_hit\n
     .endr
-    # Thirteen is local to EDX. On a second miss, detect from
-    # offset 128 so even a 256-byte slice fits an AVX2 group.
-    # Both LEAs preserve the flags for the count-twelve branch.
-    cmp edx,12
-    ja .Lfb_detect
+    # Local tags never enter the cache. After count twelve, tag
+    # 13 starts detection from 128 so a wide group still fits.
+    # Tag 14 continues from 192. Both LEAs preserve the flags.
+    cmp edx,13
+    je .Lfb_detect
     lea rax,[rax+64]
     lea rcx,[rcx-64]
-    jne .Lfb_continue
-    inc edx
-    jmp .Lfb_wait
-.Lfb_continue:
-    # Four completes a partial probe. Only 0, 3, 6 and 9 advance.
+    ja .Lfb_span
+    cmp edx,12
+    je .Lfb_final_wait
     cmp edx,4
     je .Lfb_detect
     test r9,r9
-    jz .Lfb_span
+    jz .Lfb_replay
     mov r11,rax
     mov eax,edx
     add edx,3
     tx_advance tx_scan_defer,r9,dl,1
     mov rax,r11
+.Lfb_replay:
+    mov dl,13
+.Lfb_final_wait:
+    inc edx
+    jmp .Lfb_wait
 .Lfb_span:
-    # For an optimized task with at most one search, the compiler
-    # can replace this immediate before sealing the executable.
-    .equ TX_ONCE_LIMIT,131073-128
+    # The compiler adjusts this operand for bounded standalone tasks.
+    .equ TX_SCAN_PREFIX,192
+    .equ TX_ONCE_LIMIT,131073-TX_SCAN_PREFIX
 .ifdef TX_SINGLE_SEARCH
     cmp rcx,TX_ONCE_LIMIT
 .else
-    cmp rcx,8192-128
+    cmp rcx,8192-TX_SCAN_PREFIX
 .endif
     .set tx_search_limit,.-4
-    jb .Lfb_narrow
+    # A long scan saves its real end in R8 and uses a 2 KiB
+    # boundary. A shorter scan keeps its key and remaining length.
     lea rsi,[rdi+rax]
-    # Keep the real end in R8. Check 30 aligned groups before a
-    # probe. A hit is resolved from the retained masks.
-    lea r8,[rsi+rcx]
-    lea rcx,[rsi+2048-128-64]
-    and rsi,-16
-    jmp 7b
+    lea r10,[rsi+rcx]
+    cmovae r8,r10
+    mov edx,2048-TX_SCAN_PREFIX
+    cmovae rcx,rdx
+    jmp .Lfb_align
 .Lfb_restart:
-    # All 30 masks were empty, so EDX is zero for a full probe.
+    # All 29 aligned groups missed, so EDX is zero for a full probe.
     # Restore the remaining range and mark any SSE2 fallback as final.
     mov rax,rsi
     sub rax,rdi

@@ -177,7 +177,7 @@ status:
 
 def search_limit(raw,old,new):
     def compare(limit):
-        return b"\x48\x81\xf9"+(limit-128).to_bytes(4,"little")
+        return b"\x48\x81\xf9"+(limit-192).to_bytes(4,"little")
     require(raw.count(compare(old))==1,"search limit missing")
     return raw.replace(compare(old),compare(new))
 

@@ -720,7 +720,8 @@ byte beyond all globals. No user buffer can name it. A null pointer means
 the 512 MiB mapping is full and the helper cannot cache a decision.
 
 For fewer than 16 bytes, search one byte at a time. Otherwise, start
-with SSE2. If the slice contains at least 256 bytes and the first
+with SSE2. Multiply the validated key by 0x01010101 and broadcast
+that word to all four lanes. If the slice contains at least 256 bytes and the first
 64 bytes have no match, consult the feature byte. One selects SSE2 and
 two selects AVX2. Four records the AVX and OS checks, so only the
 leaf 7 query remains. Unless a final choice of one or two was read,
@@ -733,10 +734,13 @@ On a miss, start full detection with the cursor still at 128. This leaves
 room for an aligned 128-byte group even on a 256-byte slice. The value
 thirteen used for this pass stays in a register.
 
-With counting enabled, a search that reads zero, three, six or nine
-tries to add three to the shared byte. A concurrent decision
-survives a failed update. Without storage, use the same search path
-without changing the count.
+A search that reads zero, three, six or nine also checks bytes 128
+through 191 as four ordered vectors. With counting enabled, the
+search attempts to add three to the shared byte **before** this check.
+A concurrent decision survives a failed update. Without storage, use
+the same search path without changing the count. A miss with local
+tag fourteen advances to 192 before the length test. Neither local
+tag is stored in the feature byte.
 
 The normal threshold for a search that can defer detection is 8,192
 bytes. For standalone optimized x86-64 tasks without workers, the
@@ -758,17 +762,19 @@ calls unchanged. See the [single-search study](../../evaluation/micro/single_sea
 and [bounded searches](../../evaluation/micro/bounded_search.md) for
 measurements around the cutoffs.
 
-Below the selected threshold, stay on SSE2. At or above it, align
-the cursor down inside the checked prefix
-and test 30 more groups of 64 bytes using the SSE2 loop. The first
-unchecked offset is 2,048 minus the low four bits of the slice address.
-A hit here skips detection and consumes one allowance if counting is enabled. An empty
-prefix starts detection immediately.
+Below the selected threshold, scan the rest with SSE2. At or above
+it, two conditional moves save the real end and select a temporary
+end at 2,048 bytes. Round the cursor at 192 down to a 16-byte boundary
+and test 29 more groups of 64 bytes. The first unchecked offset is
+2,048 minus the low four bits of the slice address. A hit skips
+detection. An empty prefix starts detection immediately.
 A comparison can also consume an allowance or publish a decision.
 The [repeated search study](../../evaluation/micro/scan_dispatch.md)
 measures gains through four calls and later regressions.
 The [third group study](../../evaluation/micro/third_group.md)
 checks the fifth call and fields with different match positions.
+The [restart study](../../evaluation/micro/scan_restart.md) measures
+the third group on earlier calls and reports costs beyond byte 191.
 The [long search results](../../evaluation/micro/search_window.md)
 include mixed batches and the cost of searching beyond this prefix.
 
@@ -798,7 +804,7 @@ exposes stable vector capabilities across the CPUs running the task.
 
 The AVX2 loop rounds the cursor down by at most 63 bytes into the
 checked prefix. A 256-byte slice has room for a full group after
-128 misses. A long search that completes the additional 30 groups
+128 misses. A long search that completes the 29 aligned groups
 has at least 6,144 bytes left. It combines four masks at a time and tests the original
 masks in address order on a hit. For at least 32 KiB remaining after
 alignment it processes pairs of 128-byte groups until fewer than 256
