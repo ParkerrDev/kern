@@ -639,6 +639,12 @@ GUIDES = {
     "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
     "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
     "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
+    "mapTag": ("Zero-key updates and nearby map probes", "evaluation/micro/map_tag.md"),
+    "mapTagCode": ("Measure and replay tagged maps", "evaluation/micro/map_tag.py"),
+    "mapTagTests": ("Verify map cases and measurements", "evaluation/micro/test_map_tag.py"),
+    "mapTagTable": ("Tagged map comparisons", "evaluation/micro/history/map_tag/comparisons.csv"),
+    "mapTagPrograms": ("Tagged map programs and host conditions", "evaluation/micro/history/map_tag/programs.json"),
+    "mapTagSamples": ("Tagged map timing samples", "evaluation/micro/history/map_tag/samples.xz"),
     "storeOffset": ("Checked offsets for narrow stores", "evaluation/micro/store_offset.md"),
     "storeOffsetCode": ("Measure and replay narrow stores", "evaluation/micro/store_offset.py"),
     "storeOffsetTests": ("Verify store programs and results", "evaluation/micro/test_store_offset.py"),
@@ -1714,7 +1720,8 @@ def related(group, key, row):
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") == "hash_map_lookup":
-            return [*SUITES["BS-MICRO"], "storeOffset", "storeOffsetCode", "storeOffsetTests",
+            return [*SUITES["BS-MICRO"], "mapTag", "mapTagCode", "mapTagTests",
+                    "mapTagTable", "mapTagPrograms", "mapTagSamples", "storeOffset", "storeOffsetCode", "storeOffsetTests",
                     "storeOffsetTable", "storeOffsetPrograms", "storeOffsetSamples", "highMath", "highMathCode", "highMathTests",
                     "highMathTable", "highMathPrograms", "highMathSamples", "mapQuads", "mapQuadsCode", "mapQuadsHistory",
                     "mapQuadsTests", "mapQuadsTable", "mapQuadsPrograms", "mapQuadsSamples",

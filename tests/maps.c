@@ -304,9 +304,8 @@ static int strided(Byte *t) {
     return 0;
 }
 
-// Zero occupies the last slot. Retry at every possible lane, including
-// after an unaligned row gap. The first nonmatching prediction is either
-// a displaced hit or a full-cycle miss. Both buffers end at guard pages.
+// Zero occupies the last slot. At every lane try a second-slot hit,
+// a third-slot hit and a full-cycle miss. Both buffers end at guard pages.
 static int tagged_prefix(Byte *t) {
     for (Byte *p=t; p<mem+PAGE; ++p) *p=0;
     if (reset32(t,8,8)) return 80;
@@ -317,23 +316,35 @@ static int tagged_prefix(Byte *t) {
         Word stride=4*width+3, size=3*stride+4*width, bytes=20*width;
         Byte *s=source+2*PAGE-size, *d=target+2*PAGE-bytes;
         Word a[]={width,stride,4,0,size,(Word)s,0,bytes,(Word)d};
+        for (Word choice=0; choice<3; ++choice)
         for (Word stop=0; stop<=4*width; ++stop) {
             for (Word i=0; i<size; ++i) s[i]=0xda;
             for (Word i=0; i<bytes; ++i) d[i]=0xdb;
             for (Word i=0; i<4*width; ++i) {
-                Word k=i==stop ? (stop%2 ? 16 : 7) : (i%2 ? 8 : 0);
+                Word k=i==stop ? (choice ? 8+8*choice : 7) : (i%2 ? 8 : 0);
                 Byte *p=s+(i/width)*stride+4*(i%width);
                 for (Word j=0; j<4; ++j) p[j]=(Byte)(k>>(8*j));
             }
             if (get32s(t,a)!=(long)bytes) return 83;
             for (Word i=0; i<4*width; ++i) {
-                Word v=i==stop ? (stop%2 ? 100 : 0) : (i%2 ? 99 : 0);
-                if (d[5*i]!=(i!=stop || stop%2)) return 84;
+                Word v=i==stop ? (choice ? 99+choice : 0) : (i%2 ? 99 : 0);
+                if (d[5*i]!=(i!=stop || choice)) return 84;
                 for (Word j=0; j<4; ++j)
                     if (d[5*i+1+j]!=(Byte)(v>>(8*j))) return 85;
             }
         }
     }
+    // A full map can replace the last slot repeatedly. The new key
+    // fails and the final update must never reach that slot.
+    Byte *rows=source+2*PAGE-48;
+    little(rows,(35UL<<32)|8);
+    little(rows+8,0xffffffffUL<<32);
+    little(rows+16,0);
+    little(rows+24,77UL<<32);
+    little(rows+32,64);
+    little(rows+40,11UL<<32);
+    if (put32s(t,8,rows,48,0,6,8)!=-28 || count32(t,8)!=8) return 86;
+    if (get32(t,8,8)!=35 || get32(t,8,0)!=77 || get32(t,8,64)!=-2) return 87;
     return 0;
 }
 

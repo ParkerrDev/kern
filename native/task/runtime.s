@@ -3118,7 +3118,7 @@ tx_get32s:
     dec r10d
     js .Lquery_displaced
     # With a live zero tag, try the exact zero slot or skip it at home.
-    # On mismatch retry this query and the remaining rows with bounded probes.
+    # After two occupied mismatches retry from home with bounded probes.
 .Lquery_near_row:
     mov r11,r13
 .Lquery_near:
@@ -3133,9 +3133,11 @@ tx_get32s:
     cmovz eax,r10d
     mov rcx,[rdi+rax*8]
     cmp ecx,edx
-    jne .Lquery_probe
+    jne .Lquery_neighbor
+.Lquery_found:
     shr rcx,32
     mov byte ptr [rbp],1
+.Lquery_emit:
     mov [rbp+1],ecx
     add rbx,4
     add rbp,5
@@ -3145,6 +3147,25 @@ tx_get32s:
     dec r12
     jnz .Lquery_near_row
     jmp .Lquery_done
+.Lquery_neighbor:
+    # A mismatching query cannot be zero. Skip the tagged slot before
+    # interpreting a zero low word as a vacancy, including on wrap.
+    test ecx,ecx
+    jz .Lquery_vacant
+    inc eax
+    and eax,esi
+    cmp eax,r10d
+    jne 1f
+    inc eax
+    and eax,esi
+1:  mov rcx,[rdi+rax*8]
+    cmp ecx,edx
+    je .Lquery_found
+    test ecx,ecx
+    jnz .Lquery_probe
+.Lquery_vacant:
+    mov byte ptr [rbp],0
+    jmp .Lquery_emit
 .Lquery_displaced:
     mov r11,r13
 .Lquery_probe:
@@ -3196,12 +3217,24 @@ tx_get32s:
     cmp eax,r9d
     jle .Lquery_scan
 .Lquery_tail:
-    lea ecx,[r9+8]
-    cmp eax,ecx
-    jne .Lquery_slot
+    # The general loop no longer needs the cached tag. Keep its span
+    # end in R10D and finish the remaining slots without vector setup.
+    lea r10d,[r9+8]
+    cmp eax,r10d
+    je .Lquery_end
+.Lquery_rest:
+    mov rcx,[rdi+rax*8]
+    test rcx,rcx
+    jz .Lquery_tag
+    cmp ecx,edx
+    je .Lquery_hit
+    inc eax
+    cmp eax,r10d
+    jne .Lquery_rest
+.Lquery_end:
     # At the physical end, only the prefix below home remains.
     # Reaching home at the end of that prefix exhausts the cycle.
-    cmp ecx,r8d
+    cmp eax,r8d
     je .Lquery_miss
     xor eax,eax
     lea r9d,[r8-8]
@@ -3441,10 +3474,11 @@ tx_put32s:
     lea rdx,[rdx+r10]
     je 5f
     # A nonzero key in the next slot can only be a replacement.
-    # On a miss or key zero, search from home to preserve insertion order.
+    # A live tag permits direct replacement of zero. Otherwise insertion
+    # must search from home to preserve the original row order.
     mov r8,[rdx]
     test r8d,r8d
-    jz .Lrows_search
+    jz .Lrows_tag
     inc eax
     and eax,esi
     cmp [rdi+rax*8],r8d
@@ -3454,6 +3488,12 @@ tx_put32s:
     and eax,esi
     cmp [rdi+rax*8],r8d
     je 3b
+    jmp .Lrows_search
+.Lrows_tag:
+    # A live zero tag points to the unique key, even with zero payload.
+    mov eax,ebx
+    test eax,eax
+    jns 3b
     jmp .Lrows_search
 4:  cmp [rdi+rax*8],r8d
     je 3b

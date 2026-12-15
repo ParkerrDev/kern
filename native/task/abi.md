@@ -393,13 +393,19 @@ at a vacant slot. On any collision the ordinary search retries the
 same row and handles the rest of the batch. Each store checks for
 the last row before the next load, including between unrolled lanes.
 
-For a displaced table with key zero, x86-64 `get32s` first tries the tagged
-slot for zero and the home slot for other keys. A nonzero query whose
-home is the tagged slot tries the next slot modulo capacity. Only an
-equal key completes a reply. On the first mismatch the ordinary search
-starts from home for that query and continues through the remaining rows.
-After the adjacent replacement check, `put32s` may also replace a matching
-nonzero key one slot past home. It still searches from home to insert.
+For a displaced table with key zero, x86-64 `get32s` reads zero directly
+from the tagged slot. For a nonzero key it tries up to two slots from
+home, skipping the tag and wrapping at capacity. A match returns the
+value and a vacant slot returns a miss. After two occupied mismatches
+the ordinary search retries that query from home and handles all
+remaining queries. On entering this search, R10D is free to cache the
+end of the current scalar tail.
+
+After committing a row on the collision path, `put32s` can replace key
+zero at the cached index when the tag is live. For other keys it checks
+the adjacent slot and then one past home for a replacement. All new
+insertions still search from home. The [tagged map study](../../evaluation/micro/map_tag.md)
+compares both callers with their earlier programs.
 
 On a collision, x86-64 uses SSE2 to search eight slots per group for
 both `put32s` and `get32s`. Each group stays within the physical

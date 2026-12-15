@@ -17253,6 +17253,12 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapTag",
+          "mapTagCode",
+          "mapTagTests",
+          "mapTagTable",
+          "mapTagPrograms",
+          "mapTagSamples",
           "storeOffset",
           "storeOffsetCode",
           "storeOffsetTests",
@@ -17522,6 +17528,12 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapTag",
+          "mapTagCode",
+          "mapTagTests",
+          "mapTagTable",
+          "mapTagPrograms",
+          "mapTagSamples",
           "storeOffset",
           "storeOffsetCode",
           "storeOffsetTests",
@@ -17791,6 +17803,12 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapTag",
+          "mapTagCode",
+          "mapTagTests",
+          "mapTagTable",
+          "mapTagPrograms",
+          "mapTagSamples",
           "storeOffset",
           "storeOffsetCode",
           "storeOffsetTests",
@@ -33577,7 +33595,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "278a75693a171d20ec087915cc3de6de702bf9b2537fe5150af9bf1d59b9738d"
+      "sha256": "a3d20c64e70adbf6079cdc346a6821a196081d5b8d966cfebd86eb4990f5f024"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -33702,7 +33720,7 @@
     "directModel": {
       "label": "Displacement and direct lookup",
       "path": "proofs/DirectMap.lean",
-      "sha256": "2e57f31f0347e625fa431bc4623ca418a3425b3d70f4b0a93dd8eb3be3d9c728"
+      "sha256": "fb746ce44b822df503f139880d8cfdaa242a58ce7568a82735599df1595c4d1d"
     },
     "directTests": {
       "label": "Map transitions, shifts and masks",
@@ -36729,6 +36747,36 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "mapTag": {
+      "label": "Zero-key updates and nearby map probes",
+      "path": "evaluation/micro/map_tag.md",
+      "sha256": "7203393d60f600a1c686792334e5a65f1dbc626e18f8d92aa96ac04c4b3bc8ad"
+    },
+    "mapTagCode": {
+      "label": "Measure and replay tagged maps",
+      "path": "evaluation/micro/map_tag.py",
+      "sha256": "dbdb91273f228fb0b06295088a98f0ccbf71e3d4334b19c8a7bf7523385b8f39"
+    },
+    "mapTagTests": {
+      "label": "Verify map cases and measurements",
+      "path": "evaluation/micro/test_map_tag.py",
+      "sha256": "bced82ec7203dd270bb533d7f117decbde71177d13435bdd83f3acaf37ce2723"
+    },
+    "mapTagTable": {
+      "label": "Tagged map comparisons",
+      "path": "evaluation/micro/history/map_tag/comparisons.csv",
+      "sha256": "f58b15646e39222f3fa5b01468372d8943794c27143b00a7f27bf5b287b7acc5"
+    },
+    "mapTagPrograms": {
+      "label": "Tagged map programs and host conditions",
+      "path": "evaluation/micro/history/map_tag/programs.json",
+      "sha256": "cff601fa545c5de05f096e598539beded2ac64a19d46db7c8158e5c313c5b68a"
+    },
+    "mapTagSamples": {
+      "label": "Tagged map timing samples",
+      "path": "evaluation/micro/history/map_tag/samples.xz",
+      "sha256": "92315b9919b6c491b17194fc1b048179096aaa98dc7df850772e0f0afdf07da0"
+    },
     "storeOffset": {
       "label": "Checked offsets for narrow stores",
       "path": "evaluation/micro/store_offset.md",
@@ -37882,7 +37930,7 @@
     "mapGuard": {
       "label": "Protected map storage",
       "path": "tests/maps.c",
-      "sha256": "94250d4554d555394bfa884d3119e862be752a5ee4489370b1c6e41149ce85d6"
+      "sha256": "86c91dbafd84ffbd0884d5f02bc6df7e76170f32cf252ab4ef3a7b960c1d94d2"
     },
     "mapExample": {
       "label": "Count 32-bit words",
@@ -37977,7 +38025,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "da32d2d5a5e860c2031c147291f2acb75e0b9220b11dc7ec18b84880ed3a61ae"
+      "sha256": "27dcb6adb449469ddaf586d478163fe1050210f137b7f6b7fb86e59952b6ca38"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -38022,7 +38070,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "f745e048931078b867427c8fb2fc7cc71c766bac3741bd660417ad0f84600051"
+      "sha256": "eb3c51737dd0a7af1b965fa1e3d725e7c788fc5b0e8b5e06a9610f29b727544f"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -39302,7 +39350,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "da32d2d5a5e860c2031c147291f2acb75e0b9220b11dc7ec18b84880ed3a61ae"
+      "sha256": "27dcb6adb449469ddaf586d478163fe1050210f137b7f6b7fb86e59952b6ca38"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

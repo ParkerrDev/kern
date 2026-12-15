@@ -778,4 +778,45 @@ theorem highImmediate (a : Int) (left : -(2^31) ≤ a ∧ a < 2^31) :
   · exact BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)
   · exact BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)
 
+/- The live tag identifies a replacement irrespective of the previous
+   payload, even if the map has no vacant slots. -/
+theorem taggedReplace (valid : Valid cap s f) (tag : s.tag = i+1) :
+    slot cap s 0 = some i ∧ (commit s i 0 v).size = s.size ∧
+    (commit s i 0 v).tag = s.tag := by
+  obtain ⟨_,loc,tags,_,fits,_⟩ := valid
+  obtain ⟨a,row⟩ := (tags i).mp tag
+  have used : vacant (packed ∘ s.t) s.tag i = false := by
+    apply Bool.eq_false_iff.mpr
+    intro h
+    have none := (vacancy tags i).mp h
+    simp [row] at none
+  unfold slot
+  rw [same_route tags fits]
+  exact ⟨loc i 0 a row, by simp [commit,used], by simp [commit,retag,tag]⟩
+
+/- For a nonzero query the tagged slot and occupied mismatches can
+   both be skipped. A zero low word outside the tag ends the search.
+   This applies to either neighbor, including a prefix across wrap. -/
+theorem neighborReply (valid : Valid cap s f) (nz : k ≠ 0)
+    (before after : List Nat) (path : route cap k = before ++ i::after)
+    (skip : ∀ j ∈ before, s.tag = j+1 ∨
+      (packed (s.t j) % 2^32 ≠ k ∧ packed (s.t j) % 2^32 ≠ 0))
+    (untagged : s.tag ≠ i+1)
+    (finish : packed (s.t i) % 2^32 = k ∨ packed (s.t i) % 2^32 = 0) :
+    let w := packed (s.t i)
+    (if w % 2^32 = 0 then 0 else 1) + 256*(w / 2^32) = encoded (f k) := by
+  apply candidateReply valid untagged (k:=k)
+  unfold slot
+  rw [same_route valid.2.2.1 valid.2.2.2.2.1]
+  apply List.find?_eq_some_iff_append.mpr
+  refine ⟨(candidate valid untagged).mp finish,before,after,path,?_⟩
+  intro j hj
+  by_cases tag : s.tag = j+1
+  · obtain ⟨a,row⟩ := (valid.2.2.1 j).mp tag
+    simp [stop,row,Ne.symm nz]
+  · have mismatch := (skip j hj).resolve_left tag
+    cases h : stop s.t k j with
+    | false => rfl
+    | true => exact False.elim (((candidate valid tag).mpr h).elim mismatch.1 mismatch.2)
+
 end DirectMap
