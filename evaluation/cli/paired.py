@@ -74,6 +74,7 @@ class Study:
     inputs: Callable
     names: tuple = NAMES
 
+    rounds = listing.ROUNDS
     flags = FLAGS
     suffix = ".kn"
 
@@ -83,7 +84,7 @@ class Study:
                 raise ValueError(f"changed {self.slop} study {key}")
         reference = json.loads(compare.REFERENCE.read_bytes())
         if (data["revision"] != self.revision or data["acceptance"] != "NOT_RUN" or data["commands"] != self.commands()
-                or data["rounds"] != listing.ROUNDS or data["warmup"] != paths.WARMUP or data["flags"] != self.flags
+                or data["rounds"] != self.rounds or data["warmup"] != paths.WARMUP or data["flags"] != self.flags
                 or data["seed"] != measure.SEED or tuple(data["columns"]) != listing.UNITS
                 or not re.fullmatch("[a-f0-9]{64}", data["compiler"])
                 or len(data["cpus"]) != 2 or len(set(data["cpus"])) != 2
@@ -160,14 +161,14 @@ class Study:
             raise ValueError("pin the replay to two logical CPUs")
         tools, pins, info = self.build(work, frozen)
         with self.prepare(work, tools, cpus) as (files, fixture, boxes):
-            data = dict(revision=self.revision, acceptance="NOT_RUN", rounds=listing.ROUNDS, warmup=paths.WARMUP,
+            data = dict(revision=self.revision, acceptance="NOT_RUN", rounds=self.rounds, warmup=paths.WARMUP,
                         seed=measure.SEED, cpus=cpus, columns=listing.UNITS, flags=self.flags, nice=os.nice(0),
                         commands=self.commands(), fixture=fixture, inputs=files, samples=[], **info)
             self.validate(data)
             self.supplement(data, boxes, progress)
             os.sched_setaffinity(0, {cpus[1]})
             try:
-                for number, order in enumerate(listing.orders(tuple(self.jobs), self.names)):
+                for number, order in enumerate(listing.orders(tuple(self.jobs), self.names, self.rounds)):
                     block = {}
                     for key, names in order.items():
                         block[key] = {name: self.trial(boxes[key], work, data["commands"][key], key, name, fixture[key])

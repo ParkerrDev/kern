@@ -467,6 +467,26 @@ To check the current ldu on both targets, build `build/ldu` and `build/ldu.arm` 
 
 The [sampler](group_memory.py) passes stdout directly to the outer runner so reports larger than a pipe can drain during measurement. It observes the four large reports first, requiring at least ten samples with the whole group present per launch. SlopLang has a parent and two child processes. Blood uses threads in one process. The six shorter reports have no whole-group measurements. The timer then runs all ten reports without sampling. Both phases use two warmups and 30 measured pairs with shuffled order. The [results](../../docs/blood-architecture.md#parallel-directory-reports) separate the eight memory comparisons from the 30 timing and largest-process comparisons.
 
+## Ranked reports with local totals
+
+Use the [directory report prerequisites](#directory-reports-against-bdu), an unused output path and two available logical CPUs. Both SlopLang sources build with the same compiler. The [runner](settled.py) checks the original [ranked commands and input fingerprints](ranked_inputs.py), including both byte counts and all three ranked lists for every launch.
+
+```sh
+mkdir -p build/settled/frozen build/settled/tmp
+git archive ab98ddce40835e2a3b4e1fb60c1211b71a203ef7 Makefile src native utilities/ldu.pig | tar xf - -C build/settled/frozen
+git show fcec14bc12f731e0ac4a1f7eb3ba88c00e2a2426:utilities/ldu.pig > build/settled/frozen/utilities/prior.pig
+make -s -j1 -C build/settled/frozen slop
+python3 -B -m unittest evaluation.cli.test_ranked
+TMPDIR="$PWD/build/settled/tmp" nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run \
+  -o build/settled/run.host.json -- python3 -B -m evaluation.cli.settled \
+  --frozen build/settled/frozen build/settled/run.json
+python3 -B -m evaluation.observe report build/settled/run.host.json
+```
+
+Two additional builds report the number of bytes received from the workers in place of the internal scan time. They run once per parallel command outside the timer. Their full reports must agree after removing this one field. The count includes the framing sent through the pipes and excludes the final JSON. Worker boundaries and transfer sizes can vary with filesystem enumeration order.
+
+The memory phase samples only the current build and Blood on the four long reports, with two warmups and 30 measured rounds. The timing phase includes the previous build for every report, with two warmups and 60 measured rounds. Within a round, both workload and program order are shuffled. SlopLang uses the same tie rule and output limits in both builds. The [results](../../docs/blood-architecture.md#ranking-with-local-totals) include all commands, including the serial controls. The CSV carries a baseline and a round count on every row.
+
 ## Ranked JSON reports against bdu
 
 Use the [directory report prerequisites](#directory-reports-against-bdu) and two logical CPUs. The [twelve commands](ranked_inputs.py) were fixed in [c5dd8df](https://github.com/ParkerrDev/slop-lang/commit/c5dd8df) before implementing JSON output. The two programs receive the same arguments and read-only tree. One pair leaves worker selection automatic on two CPUs. The others request one or two workers on the same number of CPUs.

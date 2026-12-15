@@ -55,6 +55,7 @@ const studies = {
   phrases: /Long Unicode search/,
   folding: /Unicode search/,
   guards: /Repeated text with context checks/,
+  settled: /Ranked JSON reports/,
   ranked: /Ranked JSON reports/,
   branches: /Directory sizes/,
   subtrees: /Directory sizes/,
@@ -75,7 +76,7 @@ for (const key of choices) {
   const query = parts.join("-");
   const study = benchmarks[group];
   const names = ["SlopLang", "Blood"];
-  if (group === "objects" || ["glyphs", "annotations", "packed", "catalog", "lexicon", "survey"].includes(group) || group === "indexed" || group === "wide" || group === "multiple" || group === "triples" || group === "streams" || group === "phrases" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
+  if (group === "settled" || group === "objects" || ["glyphs", "annotations", "packed", "catalog", "lexicon", "survey"].includes(group) || group === "indexed" || group === "wide" || group === "multiple" || group === "triples" || group === "streams" || group === "phrases" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
   if (["compound", "groups", "updates"].includes(group)) {
     names.push("jq");
     const tally = get("sprint-tally").textContent;
@@ -150,10 +151,17 @@ for (const key of choices) {
   if (group === "folding" || group === "guards" || group === "backrefs" || group === "lookaround" || group === "recursive" || group === "choices") {
     assert.ok(get("sprint-tally").textContent.includes(study.commands[query].Blood.at(-1)));
   }
-  assert.match(get("sprint-note").textContent, group === "utilities" ? /Two CPUs.*60 rounds/ : group === "branches" ||
+  if (group === "settled") {
+    const counts = study.transfers[query];
+    const tally = get("sprint-tally").textContent;
+    if (counts) {
+      for (const value of Object.values(counts)) assert.ok(tally.includes(value.toLocaleString("en-US") + " bytes"));
+    } else assert.match(tally, /no worker records/);
+    assert.match(get("sprint-note").textContent, counts ? /Two CPUs.*60 rounds/ : /One CPU.*60 rounds/);
+  } else assert.match(get("sprint-note").textContent, group === "utilities" ? /Two CPUs.*60 rounds/ : group === "branches" ||
     group === "ranked" && !study.commands[query].Blood.includes("1") || ["space", "scale"].includes(group) && query.endsWith("2") ?
     /Two CPUs.*30 rounds/ : /One CPU.*30 rounds/);
-  if (group === "ranked") {
+  if (group === "ranked" || group === "settled") {
     const summary = get("sprint-summary").textContent;
     assert.ok(summary.includes(study.fixture[query].count + " ranked entries."));
     assert.doesNotMatch(summary, /GNU du/);

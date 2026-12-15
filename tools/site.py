@@ -30,6 +30,7 @@ from evaluation.cli.compound import export as compound_comparisons
 from evaluation.cli.groups import export as group_comparisons
 from evaluation.cli.objects import export as object_comparisons
 from evaluation.cli.awk import export as awk_comparisons
+from evaluation.cli import settled
 from evaluation.cli.ranked import export as ranked_comparisons
 from evaluation.cli.branches import export as branch_comparisons
 from evaluation.cli.subtrees import export as subtree_comparisons
@@ -577,6 +578,8 @@ def main():
     result["bloodGroups"], group_sheet = group_comparisons()
     result["bloodObjects"], object_sheet = object_comparisons()
     result["bloodAwk"], awk_sheet = awk_comparisons()
+    result["bloodSettled"], settled_sheet = settled.export()
+    result["bloodSettled"]["transfers"] = json.loads(settled.ARCHIVE.read_bytes())["transfers"]
     result["bloodRanked"], ranked_sheet = ranked_comparisons()
     result["bloodBranches"], branch_sheet = branch_comparisons()
     result["bloodSubtrees"], subtree_sheet = subtree_comparisons()
@@ -631,6 +634,7 @@ def main():
                          (Path("docs/blood-groups.csv"), group_sheet),
                          (Path("docs/blood-objects.csv"), object_sheet),
                          (Path("docs/blood-awk.csv"), awk_sheet),
+                         (Path("docs/blood-settled.csv"), settled_sheet),
                          (Path("docs/blood-ranked.csv"), ranked_sheet),
                          (Path("docs/blood-branches.csv"), branch_sheet),
                          (Path("docs/blood-subtrees.csv"), subtree_sheet),

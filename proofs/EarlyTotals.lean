@@ -148,4 +148,75 @@ theorem unchanged (p : Nat → Nat) (m : Mask) (xs : Ids) (f : Totals) (k : Nat)
       simp only [late, List.filter_cons, mi, ite_true, roll]
       exact (more _).trans (ite_eq_right ne)
 
+/-- A sent directory gets the number of kept IDs below it. Include the
+    original prefix in the mask. Only new descendants move past records
+    already received from earlier workers. -/
+def dense (m : Mask) : Nat → Nat
+  | 0 => 0
+  | i + 1 => dense m i + if m i then 1 else 0
+
+def translate (m : Mask) (base delta i : Nat) :=
+  if i < base then i else dense m i + delta
+
+theorem prefixCount (m : Mask) (base : Nat) (kept : ∀ i < base, m i = true) :
+    dense m base = base := by
+  induction base with
+  | zero => rfl
+  | succ n ih =>
+    have prior := ih (fun i hi => kept i (Nat.lt_succ_of_lt hi))
+    simp [dense, prior, kept n (Nat.lt_succ_self n)]
+
+theorem monotone (m : Mask) (i j : Nat) (le : i ≤ j) : dense m i ≤ dense m j := by
+  induction j with
+  | zero => simp [Nat.eq_zero_of_le_zero le]
+  | succ n ih =>
+    by_cases last : i = n+1
+    · simp [last]
+    · rw [dense]
+      exact Nat.le_trans (ih (by omega)) (Nat.le_add_right _ _)
+
+theorem increasing (m : Mask) (base delta : Nat) (kept : ∀ i < base, m i = true)
+    (i j : Nat) (live : m i = true) (lt : i < j) :
+    translate m base delta i < translate m base delta j := by
+  have next := monotone m (i+1) j lt
+  rw [dense, ite_eq_left live] at next
+  have first := prefixCount m base kept
+  unfold translate
+  split <;> split
+  · exact lt
+  · have := monotone m base j (by omega)
+    omega
+  · omega
+  · omega
+
+theorem unique (m : Mask) (base delta : Nat) (kept : ∀ i < base, m i = true)
+    (i j : Nat) (left : m i = true) (right : m j = true) :
+    translate m base delta i = translate m base delta j ↔ i = j := by
+  constructor
+  · intro eq
+    rcases Nat.lt_trichotomy i j with lt | same | gt
+    · exact False.elim ((Nat.ne_of_lt (increasing m base delta kept i j left lt)) eq)
+    · exact same
+    · exact False.elim ((Nat.ne_of_lt (increasing m base delta kept j i right gt)) eq.symm)
+  · exact congrArg _
+
+/-- A transfer between retained endpoints has the same effect after
+    remapping. The receiver must restore each parent edge and initial
+    charge using the transmitted IDs. -/
+theorem remap (p q : Nat → Nat) (xs : Ids) (m : Mask) (base delta : Nat)
+    (kept : ∀ i < base, m i = true) (f g : Totals)
+    (edges : ∀ i ∈ xs, m i = true ∧ m (p i) = true ∧
+      q (translate m base delta i) = translate m base delta (p i))
+    (values : ∀ k, m k = true → g (translate m base delta k) = f k) :
+    ∀ k, m k = true →
+      roll q (xs.map (translate m base delta)) g (translate m base delta k) = roll p xs f k := by
+  induction xs generalizing f g with
+  | nil => exact values
+  | cons i xs ih =>
+    obtain ⟨source, target, edge⟩ := edges i (by simp)
+    rw [List.map_cons, roll, roll]
+    apply ih _ _ (fun j hj => edges j (List.mem_cons_of_mem _ hj))
+    intro k hk
+    simp only [step, edge, unique m base delta kept k (p i) hk target, values k hk, values i source]
+
 end EarlyTotals

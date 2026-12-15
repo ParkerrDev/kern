@@ -32856,6 +32856,10 @@
           "bloodScaleRunner",
           "bloodScaleSampler",
           "bloodScaleUI",
+          "bloodSettled",
+          "bloodSettledTable",
+          "bloodSettledRunner",
+          "bloodSettledProof",
           "bloodRanked",
           "bloodRankedTable",
           "bloodRankedRunner",
@@ -33075,7 +33079,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "bcb122850a86a4a5a6399ea69d5a921b3739d451e8867e867d90a56610dcd1e3"
+      "sha256": "44158015a327bc64209edf96cc84437776548519065a3ef532b6fb83b746e9e4"
     },
     "network": {
       "label": "Transfer client limits",
@@ -39025,7 +39029,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "cff070b949a82476ada1ce43ddf6a289f6cc009a88f594eeae94813f56d235e0"
+      "sha256": "b17b76748febe900b67aaaa5e55ec14a2ce49d38ca2bb890ea3051680499811c"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -39565,7 +39569,7 @@
     "bloodScaleRunner": {
       "label": "Large tree integrity and trial design",
       "path": "evaluation/cli/scale.py",
-      "sha256": "fd156a34918b55106ddcfc8709032f2a01b9970e1a7eb7a85c51f057a6a77633"
+      "sha256": "14ce6f42efd6a3fbc668c7ec47edaa1bd7a8f695018d202c522913d73e2ace9e"
     },
     "bloodScaleSampler": {
       "label": "Original group sampler for short summaries",
@@ -39575,7 +39579,27 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "34c82f2e24d431316cf3cb41d7a1e787fdb0d95af0939d7514e2a6ec8338e3cc"
+      "sha256": "0ad7b5d31e21316a7f5bf3da79dc776bb2f3b4781e7ab60c1db00bd8b659e46b"
+    },
+    "bloodSettled": {
+      "label": "Subtree totals and worker traffic against bdu",
+      "path": "bench/cli-settled.json",
+      "sha256": "31174c36a798db16781057017a586219425b563f39d2f1683810b60496c8e24e"
+    },
+    "bloodSettledTable": {
+      "label": "Ranked reports with two SlopLang builds and Blood",
+      "path": "docs/blood-settled.csv",
+      "sha256": "bff5a87ba8c5c60d2e46034fa7319ebc1775f7bac998e46eda51605c585b9d5a"
+    },
+    "bloodSettledRunner": {
+      "label": "Local directory ranking study",
+      "path": "evaluation/cli/settled.py",
+      "sha256": "f96a75d28d5e4063f4ac68fbc18cfe88d4a21c4d79143577318459e38816df6b"
+    },
+    "bloodSettledProof": {
+      "label": "When workers may finish directory totals",
+      "path": "proofs/EarlyTotals.lean",
+      "sha256": "d65c58c80eecdea4c1a3847fc159e393c8a0e8ea425690bf2693dbc2ed0b0de8"
     },
     "bloodRanked": {
       "label": "Ranked JSON disk reports against bdu",
@@ -39675,7 +39699,7 @@
     "bloodSpaceTests": {
       "label": "Disk usage and mount controls",
       "path": "tests/ldu.py",
-      "sha256": "9d2e67dc2c3ae38fa9fb224e07cbcdce1497425311169efdd1bab95c64e714c2"
+      "sha256": "b982da210b2b1875a3cac1a2f8b61552da07e04102579f594d933d29c8e14a1e"
     },
     "bloodSpaceProof": {
       "label": "Shared identity table and unique winners",
@@ -39825,7 +39849,7 @@
     "bloodQueryPairs": {
       "label": "Paired runner for JSON and field queries",
       "path": "evaluation/cli/paired.py",
-      "sha256": "99c7b89f99778cf849c0561f32a64d01c712cfda15fac53fa77ee1dc3d1855c4"
+      "sha256": "fec2aa794810bfe8d6990af9afb60e6605e6211a06bb02f68457fca4cc53e0ab"
     },
     "bloodFields": {
       "label": "Ten field operations against bawk, 640 launches",

@@ -1212,9 +1212,12 @@ name storage bounds and arithmetic steps in the share calculation.
 The [early completion model](../proofs/EarlyTotals.lean) shows that
 deferring charges for marked owners preserves every total. It assumes
 parents precede children, the starting marks cover every possible
-recipient and the tree stays fixed. It does not check the wire format
-or ID remapping. [Executable tests](../tests/ldu.py) compare both paths
-with a separate filesystem walk on both Linux targets.
+recipient and the tree stays fixed. A worker numbers retained directories
+in their original order. The parent keeps the shared prefix unchanged
+and shifts new IDs past earlier workers’ records. The model checks that
+this preserves order and totals if each edge and starting amount transfers
+correctly. [Executable tests](../tests/ldu.py) check the record format
+and compare both paths with a separate walk on both Linux targets.
 
 ## Optimized profile
 

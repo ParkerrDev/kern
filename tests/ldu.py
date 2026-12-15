@@ -571,8 +571,8 @@ if __name__ == "__main__":
             "propext, Classical.choice, Quot.sound": "residueStep",
         })
         replay_model(work, "EarlyTotals", {
-            "propext": "seeded unchanged",
-            "propext, Quot.sound": "stable swap commute reorder delay",
+            "propext": "seeded unchanged prefixCount",
+            "propext, Quot.sound": "stable swap commute reorder delay monotone increasing unique remap",
             "propext, Classical.choice, Quot.sound": "closed twoPhase",
         })
         compiler(work)

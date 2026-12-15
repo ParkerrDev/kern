@@ -193,17 +193,21 @@ class Scale(space.Space):
         cells = data["group_intervals"]["cells"]
         output = io.StringIO()
         sheet = csv.writer(output, lineterminator="\n")
+        # Memory runs compare the two released programs even when timing
+        # includes a third executable. The two phases have separate counts.
+        rounds = len(data["memory"]) - data["warmup"]
+        baseline = ["Blood"] if len(self.names) > 2 else []
         for key in self.memory_workers:
             row = report["detail"][key]
             for metric, label in zip(GROUP, ("sumrss", "pss"), strict=True):
                 cell = cells[f"{key}/{metric}"]
                 row[label] = cell["simultaneous95"]
-                for name in self.names:
+                for name in NAMES:
                     report["scores"][key][name][label] = group[key][name][metric]
-                values = [group[key][name][metric] for name in self.names]
+                values = [group[key][name][metric] for name in NAMES]
                 values.extend([cell["ratio"], *cell["simultaneous95"]])
                 sheet.writerow([key, row["bytes"], row["rows"], f"sampled_group_{metric}_kib",
-                                row["rounds"], *[format(x, ".12g") for x in values]])
+                                rounds, *baseline, *[format(x, ".12g") for x in values]])
         return report, table + output.getvalue()
 
 

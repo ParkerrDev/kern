@@ -163,9 +163,14 @@
       changes[group + "-" + key] = trial(rows, reports.detail[key], "ldu", "bdu", "directory rows", "subtrees");
     }
   }
-  const ranked = slopData.bloodRanked;
-  for (const [key, rows] of Object.entries(ranked.scores)) {
-    changes["ranked-" + key] = trial(rows, ranked.detail[key], "ldu", "bdu", "ranked entries", "ranked");
+  const rankings = {ranked: slopData.bloodRanked, settled: slopData.bloodSettled};
+  for (const [group, ranking] of Object.entries(rankings)) {
+    for (const [key, rows] of Object.entries(ranking.scores)) {
+      const run = trial(rows, ranking.detail[key], "ldu", "bdu", "ranked entries", "ranked");
+      run.ranking = ranking.detail[key];
+      run.transfer = ranking.transfers?.[key];
+      changes[group + "-" + key] = run;
+    }
   }
   const scale = slopData.bloodScale;
   for (const [key, rows] of Object.entries(scale.scores)) {
@@ -222,7 +227,7 @@
     const grouped = groupedQueries[task.value];
     const object = task.value.startsWith("objects-");
     const category = task.value.startsWith("awk-");
-    const ranking = task.value.startsWith("ranked-") && ranked.detail[task.value.slice("ranked-".length)];
+    const {ranking, transfer} = changes[task.value];
     const parallelReport = task.value.startsWith("branches-");
     const directoryReport = parallelReport || task.value.startsWith("subtrees-");
     const disk = task.value.startsWith("space-");
@@ -314,6 +319,11 @@
       "Eight searches without fixed text. Both versions of lgrep used the same compiler. The newer one skips lines missing a required run of bytes." :
       expression ?
       "Eight byte regex searches over 3,725 source files. Python and ripgrep agreed on every matching line and its position in the output." :
+      transfer ?
+      "Ranked JSON reports. SlopLang workers sent " + transfer.SlopLang.toLocaleString("en-US") +
+      " bytes to the parent. The earlier build sent " + transfer.Previous.toLocaleString("en-US") + " bytes for the same output." :
+      ranking && old ?
+      "Ranked JSON reports. With one worker, both SlopLang builds run in the parent and send no worker records." :
       ranking ?
       "Ranked JSON reports. Each tool lists the largest files, directories and both together. Equal sizes can give different names at the cutoff." :
       directoryReport ?

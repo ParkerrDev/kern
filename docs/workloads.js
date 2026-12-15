@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "subtrees", "branches", "ranked", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "subtrees", "branches", "settled", "ranked", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -281,9 +281,10 @@ const workloadGroups = (() => {
     const regex = name === "Blood" && bloodRows.value === "regex";
     const subtrees = name === "Blood" && bloodRows.value === "subtrees";
     const branches = name === "Blood" && bloodRows.value === "branches";
+    const settled = name === "Blood" && bloodRows.value === "settled";
     const ranked = name === "Blood" && bloodRows.value === "ranked";
     const scale = name === "Blood" && bloodRows.value === "scale";
-    const groupAvailable = scale || branches || ranked;
+    const groupAvailable = scale || branches || ranked || settled;
     $("pair-rss").textContent = groupAvailable ? "Largest process RSS" : "Resident memory";
     for (const key of ["sumrss", "pss"]) {
       const option = $("pair-" + key);
@@ -340,6 +341,7 @@ const workloadGroups = (() => {
       choices ? slopData.bloodChoices :
       recursive ? slopData.bloodRecursive :
       lookaround ? slopData.bloodLookaround :
+      settled ? slopData.bloodSettled :
       ranked ? slopData.bloodRanked :
       branches ? slopData.bloodBranches :
       subtrees ? slopData.bloodSubtrees :
@@ -370,6 +372,7 @@ const workloadGroups = (() => {
       choices ? "blood-choices.csv" :
       recursive ? "blood-recursive.csv" :
       lookaround ? "blood-lookaround.csv" :
+      settled ? "blood-settled.csv" :
       ranked ? "blood-ranked.csv" :
       branches ? "blood-branches.csv" :
       subtrees ? "blood-subtrees.csv" :
@@ -607,7 +610,7 @@ const workloadGroups = (() => {
       ["impl", "Generic implementations"],
       ["constant", "Constant names"],
       ["unsafe", "Unsafe functions"]
-    ] : ranked ? [
+    ] : ranked || settled ? [
       ["source-auto", "Source · top 20 by size, defaults"],
       ["source-one", "Source · top 20 by size, 1 CPU"],
       ["source-disk", "Source · top 64 on disk, 2 CPUs"],
@@ -864,6 +867,11 @@ const workloadGroups = (() => {
           "The CSV includes ripgrep and the previous lgrep built with the same compiler.");
         else if (regex) notes.push("lgrep and bgrep searched the same 3,725 source files in order on one CPU. " +
           "Every output matched Python and ripgrep. The CSV includes both baselines across 30 rounds on a shared laptop.");
+        else if (settled) notes.push(groupMemory ?
+          "The four reports on 77,601 directories ran long enough to sample all processes. Each pair ran 30 times in a separate memory test." :
+          "Both tools ranked files, directories and the two together over 60 rounds. Workers finished totals locally where no shared file could change them. " +
+          "Size means apparent bytes. On disk means allocated bytes. Defaults ran on two CPUs. " +
+          "The linked tree has 77,601 directories. The CSV also compares the previous SlopLang build.");
         else if (ranked) notes.push("Both tools ranked files, directories and the two together over 30 paired rounds. " +
           "Size means apparent bytes. On disk means allocated bytes. The default worker settings shared two CPUs. " +
           (groupMemory ? "Only the four reports on 77,601 directories ran long enough for whole-group sampling. " :

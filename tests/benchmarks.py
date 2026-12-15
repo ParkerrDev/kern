@@ -775,7 +775,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "subtrees", "branches", "ranked", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "subtrees", "branches", "settled", "ranked", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -1681,6 +1681,65 @@ class Pilot(unittest.TestCase):
         self.assertEqual(scale.memory_intervals(study, workers), study["group_intervals"])
         with self.assertRaises(ValueError):
             branches.checked({**study, "memory": study["memory"][1:]})
+
+    def test_blood_settled_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import listing, paired, ranked, scale, settled
+        study = json.loads(settled.ARCHIVE.read_bytes())
+        prior = json.loads(ranked.ARCHIVE.read_bytes())
+        for key in ("inputs", "fixture", "compiler_image", "flags"):
+            self.assertEqual(study[key], prior[key])
+        for group in ("sources", "binaries"):
+            self.assertEqual(study[group]["previous"], prior[group]["ldu"])
+        self.assertEqual(study["binaries"]["bdu"], prior["binaries"]["bdu"])
+        self.assertEqual(study["sources"]["sampler"], paired.digest(settled.study.sampler))
+        self.assertEqual(settled.checked(study), study["medians"])
+        self.assertEqual(tuple(study["medians"]), tuple(ranked.JOBS))
+        self.assertEqual(sum(len(p) for b in study["samples"] for p in b.values()), 2232)
+        self.assertEqual(sum(len(p) for b in study["memory"] for p in b.values()), 256)
+        self.assertEqual(listing.intervals(study, tuple(ranked.JOBS), settled.NAMES), study["intervals"])
+        self.assertEqual(study["intervals"]["family_size"], 72)
+        workers = ranked.study.memory_workers
+        self.assertEqual(scale.memory_stats(study, workers), study["group_medians"])
+        self.assertEqual(scale.memory_intervals(study, workers), study["group_intervals"])
+        self.assertEqual(study["group_intervals"]["family_size"], 8)
+        # Reference-host transfers from the separate pre-timing probes.
+        # Enumeration order on other filesystems can affect these counts.
+        self.assertEqual({k: (v["SlopLang"], v["Previous"]) for k, v in study["transfers"].items()}, {
+            "source-auto": (7098, 77018), "source-disk": (20938, 83962), "source-deep": (115672, 115672),
+            "mixed-bytes": (13379, 13379), "mixed-links": (12924, 12924),
+            "big-bytes": (933668, 7042314), "big-disk": (933662, 7042308), "big-level": (932836, 7039994),
+        })
+        summary, sheet = settled.export()
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        self.assertEqual(dict(summary, transfers=study["transfers"]), public["bloodSettled"])
+        self.assertEqual(sheet, Path("docs/blood-settled.csv").read_text())
+        table = list(csv.DictReader(sheet.splitlines()))
+        self.assertEqual(len(table), 80)
+        for row in table:
+            group = row["metric"].startswith("sampled_group_")
+            self.assertEqual(row["rounds"], "30" if group else "60")
+            self.assertIn(row["baseline"], ("Blood",) if group else ("Blood", "Previous"))
+        for key, (_, width, *_) in ranked.JOBS.items():
+            self.assertEqual(key in study["transfers"], width == 2)
+            pair = study["commands"][key]
+            for label in ("SlopLang", "Blood"):
+                self.assertEqual(pair[label], prior["commands"][key][label])
+            self.assertEqual(pair["Previous"][1:], pair["SlopLang"][1:])
+            detail = summary["detail"][key]
+            self.assertEqual(detail["sooner"], sum(b[key]["SlopLang"][0] < b[key]["Blood"][0]
+                                                  for b in study["samples"][study["warmup"]:]))
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        self.assertEqual([v for v in page.options["sprint-task"] if v.startswith("settled-")],
+                         ["settled-" + k for k in ranked.JOBS])
+        for bad in ({"memory": study["memory"][1:]}, {"samples": study["samples"][1:]},
+                    {"rounds": 30}, {"transfers": {}}, {"acceptance": "PASS"}, {"flags": []},
+                    *({"transfers": {**study["transfers"], "source-disk": {"Previous": 1, "SlopLang": v}}}
+                      for v in (0, True, 100663297)), *({key: {}} for key in settled.PINS)):
+            with self.assertRaises(ValueError):
+                settled.checked({**study, **bad})
 
     def test_blood_ranked_replay(self):
         sys.path.insert(0, ".")

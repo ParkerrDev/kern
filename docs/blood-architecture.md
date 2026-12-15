@@ -2,6 +2,8 @@
 
 [All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[Ranking with local totals](#ranking-with-local-totals) · [Two SlopLang builds and Blood](https://slop-lang.org/?compare=Blood&rows=settled#compare) · [80 comparisons](blood-settled.csv)
+
 [Ranked JSON reports](#ranked-json-reports) · [12 commands](https://slop-lang.org/?compare=Blood&rows=ranked#compare) · [44 comparisons](blood-ranked.csv)
 
 [Parallel reports](#parallel-directory-reports) · [Two workers](https://slop-lang.org/?compare=Blood&rows=branches#compare) · [38 comparisons](blood-branches.csv)
@@ -870,6 +872,64 @@ Medians show **SlopLang / bgrep 0.1.7 / ripgrep 16.0.0**. Each command used one 
 
 **Scope.** We used a warm Linux x86-64 source tree with 73,000,241 bytes and 2,118,903 LF records. All three tools received the same explicit paths, byte semantics and full filename-prefixed output. This isolates search from directory traversal. The [separate run study](#searches-without-fixed-text) covers eight expressions without literal filters. Unicode, global Git rules and cold storage remain open. The published Blood command inspired the first query. These measurements use our own machine and input.
 
+## Ranking with local totals
+
+[Compare with Blood](https://slop-lang.org/?compare=Blood&rows=settled#compare) · [80 comparisons](blood-settled.csv) · [Raw rounds](../bench/cli-settled.json) · [Reproduce](../evaluation/cli/README.md#ranked-reports-with-local-totals)
+
+SlopLang finished first in **666 of 720** timed pairs against Blood. The adjusted intervals favored SlopLang in all 44 comparisons with Blood on these reports. That covers elapsed time, CPU time and largest-process memory on twelve commands, plus two measures of whole-group memory on the four longest reports.
+
+**The question.** In the [earlier study](#ranked-json-reports), elapsed time for the top 64 source entries by allocated size was inconclusive. We kept all twelve commands and all three trees. This time the median for that command was **5.223 ms for SlopLang and 6.069 ms for Blood**. SlopLang finished first in 50 of 60 rounds. The adjusted interval for the paired elapsed ratio was 0.815 to 0.967. The earlier SlopLang build also took 5.237 ms at the median in this run. The new build’s interval against that build was 0.891 to 1.098. The result against Blood is clear in this replay, but the effect of this specific change on that command remains uncertain.
+
+### When a worker can finish a directory
+
+A worker used to send every directory record back to the parent. Most of those totals were final already. A file with several names can still change which directory gets its bytes. For each such file, the worker marks the directory containing its first name in byte order. The winning name across all workers must be a local winner somewhere. Walking toward the root marks every ancestor that could still receive those bytes.
+
+The worker can now finish every unmarked directory. It sends the largest of them, the accumulated totals at the roots of its assigned branches and the unresolved paths. The parent compares the remaining hard-link names, credits each identity once and finishes the marked directories. When a worker has at most twice the requested result count in new directories, it sends the original records to avoid ranking the same small list twice.
+
+On the linked tree, the two-worker apparent-size report transferred **933,668 bytes**, down from **7,042,314**. The source tree’s top 64 on-disk entries needed **20,938 bytes**, down from **83,962**. The transfers were unchanged on three other parallel queries. These are byte counts between workers and parent from separate instrumented builds. They exclude the final JSON. The executable grew from 49,214 to 51,622 bytes. Blood bdu measured 1,596,640 bytes.
+
+The [model of early completion](../proofs/EarlyTotals.lean) checks that marking reaches ancestors and that deferring the possible hard-link charges preserves the totals. It also proves that compact IDs preserve order and totals when the receiver reconstructs the same edges and starting charges. The proof assumes correct owner information, directory order, parent edges and input amounts. The [executable tests](../tests/ldu.py) also exercise the transfer format, cross-worker ties, folded directory counts, global limits and the cutoff in both directions. Linux x86-64 and emulated AArch64 each passed the 72 new comparisons. Both targets produced the same rankings with all 4,096 slots in each list filled.
+
+### Time, process memory and bytes transferred
+
+The first three measurement columns give medians in the order **SlopLang / Blood / previous SlopLang**. RSS is the peak for the largest process in KiB. The final column compares bytes sent by the two SlopLang builds, current first. Serial walks have no worker transfer. Size means apparent bytes and disk means allocated bytes.
+
+| Report | Elapsed (ms) | CPU (ms) | RSS (KiB) | Transfer (bytes) |
+| --- | ---: | ---: | ---: | ---: |
+| Source · top 20 by size, defaults | 4.865 / 5.781 / 5.160 | 8.748 / 10.302 / 8.684 | 552.0 / 3,532.0 / 752.0 | 7,098 / 77,018 |
+| Source · top 20 by size, 1 CPU | 7.971 / 9.477 / 8.030 | 7.743 / 9.117 / 7.879 | 756.0 / 3,576.0 / 556.0 | Serial |
+| Source · top 64 on disk, 2 CPUs | 5.223 / 6.069 / 5.237 | 9.297 / 10.684 / 9.203 | 552.0 / 3,566.0 / 548.0 | 20,938 / 83,962 |
+| Source · top 256 by size, 2 CPUs | 5.950 / 7.974 / 5.862 | 9.812 / 13.281 / 9.916 | 756.0 / 3,832.0 / 546.0 | 115,672 / 115,672 |
+| Source · top 12 to depth 2, 1 CPU | 7.829 / 9.045 / 8.012 | 7.711 / 8.911 / 7.826 | 554.0 / 3,560.0 / 656.0 | Serial |
+| Mixed · top 20 by size, 2 CPUs | 2.623 / 3.747 / 2.694 | 4.408 / 5.822 / 4.585 | 652.0 / 3,498.0 / 652.0 | 13,379 / 13,379 |
+| Mixed · top 16 on disk, 1 CPU | 3.788 / 4.872 / 3.917 | 3.623 / 4.716 / 3.817 | 556.0 / 3,810.0 / 552.0 | Serial |
+| Mixed · top 100 counting links, 2 CPUs | 2.704 / 3.894 / 2.703 | 4.444 / 6.306 / 4.365 | 552.0 / 3,546.0 / 756.0 | 12,924 / 12,924 |
+| Linked · top 20 by size, 2 CPUs | 369.002 / 469.284 / 393.120 | 709.808 / 828.662 / 720.190 | 4,320.0 / 63,506.0 / 14,640.0 | 933,668 / 7,042,314 |
+| Linked · top 20 on disk, 2 CPUs | 366.707 / 473.856 / 392.676 | 711.633 / 820.761 / 720.678 | 4,320.0 / 63,592.0 / 14,640.0 | 933,662 / 7,042,308 |
+| Linked · top 32 to depth 2, 2 CPUs | 383.303 / 468.440 / 405.419 | 710.877 / 822.414 / 722.234 | 4,320.0 / 55,540.0 / 14,640.0 | 932,836 / 7,039,994 |
+| Linked · top 20 by size, 1 CPU | 680.907 / 770.623 / 682.060 | 677.053 / 768.130 / 680.214 | 7,920.0 / 51,352.0 / 7,920.0 | Serial |
+
+Against the earlier SlopLang build, **seven of 36** adjusted comparisons favored the new version. On the three parallel reports over the linked tree, median peak RSS for the largest process fell from **14,640 to 4,320 KiB** and CPU time decreased. The top 20 by allocated size also showed an elapsed improvement, from 392.676 to 366.707 ms. The remaining 29 intervals included a tie. The new build had slightly higher elapsed medians for the top 256 source entries and the mixed tree counting each name.
+
+### Memory for the entire process group
+
+Separate runs measured only the current SlopLang build and Blood. These are median sampled peaks in KiB, SlopLang first. Summed RSS counts shared pages in each process. PSS divides them proportionally. Sampling can miss a short peak. Only the four reports on the linked tree ran long enough to sample the full group reliably.
+
+| Report | Summed RSS | PSS |
+| --- | ---: | ---: |
+| Linked · top 20 by size, 2 CPUs | 8,368.0 / 59,052.0 | 8,249.5 / 57,019.0 |
+| Linked · top 20 on disk, 2 CPUs | 8,712.0 / 58,074.0 | 8,600.5 / 56,069.0 |
+| Linked · top 32 to depth 2, 2 CPUs | 8,332.0 / 59,232.0 | 8,216.0 / 57,253.0 |
+| Linked · top 20 by size, 1 CPU | 7,976.0 / 51,522.0 | 7,976.0 / 49,677.0 |
+
+### How to read this replay
+
+The [runner](../evaluation/cli/settled.py) built both SlopLang sources with the same compiler. The earlier executable matched the hash from the first study. The same Blood binary ran the same arguments against read-only inputs. The independent checker verified the sizes and membership of all three lists plus their summary fields. Equal-size entries at the cutoff can differ between languages. The untimed probes additionally required both SlopLang builds to return identical reports after removing the counter field.
+
+Timing used two warmups and 60 measured rounds, up from 30 in the first study. Memory used two warmups and 30 measured rounds. Each phase shuffled the order of commands and programs within rounds. The 95% intervals use geometric means of paired ratios with 10,000 bootstrap draws and a Bonferroni adjustment over 72 timing and largest-process comparisons, separately over eight whole-group comparisons. The analysis assumes independent rounds. The shared Linux x86-64 laptop recorded CPU pressure and an increase in the throttle counter.
+
+These inputs informed development. A pilot with one CPU assigned to each child gave mixed timings and longer worst cases. Copying path bytes eight at a time also had mixed effects. Neither experiment is in the measured builds. More rounds on a shared laptop still leave cold caches, other filesystems, unseen workloads and other hardware open.
+
 ## Ranked JSON reports
 
 [Compare the 12 reports](https://slop-lang.org/?compare=Blood&rows=ranked#compare) · [44 comparisons](blood-ranked.csv) · [1,024 launches](../bench/cli-ranked.json) · [Reproduce](../evaluation/cli/README.md#ranked-json-reports-against-bdu)
@@ -1417,7 +1477,7 @@ The earlier [SlopLang walker](https://github.com/ParkerrDev/slop-lang/blob/28a39
 | Blood, one thread | 9.43 | 9.27 | 3,592 | 1,596,640 |
 | Blood, original JSON report | 6.03 | 10.86 | 3,436 | 1,596,640 |
 
-Each timing and memory entry is a median. The [runner](../evaluation/cli/disk.py) shuffled six commands in each of two warmup rounds and 60 measured rounds. All 372 results matched an independent sum. Blood's three summary commands print a byte count and path. Its JSON mode also ranks entries. SlopLang prints the count alone. The [matched JSON study](#ranked-json-reports) now measures both tools producing all three lists. The same SlopLang samples appear in all four comparisons.
+Each timing and memory entry is a median. The [runner](../evaluation/cli/disk.py) shuffled six commands in each of two warmup rounds and 60 measured rounds. All 372 results matched an independent sum. Blood's three summary commands print a byte count and path. Its JSON mode also ranks entries. SlopLang prints the count alone. The [matched JSON study](#ranked-json-reports) and [later replay](#ranking-with-local-totals) measure both tools producing all three lists. The same SlopLang samples appear in all four comparisons.
 
 For SlopLang divided by two-thread Blood, the geometric mean of the paired elapsed ratios was 0.773 with a simultaneous 95% interval of 0.740 to 0.819. The corresponding CPU interval was 0.775 to 0.812. The bootstrap adjusts for 15 comparisons and assumes independent rounds. The runs used a warm tree on two logical CPUs of a shared Linux laptop. CPU throttling increased during the run. Peak RSS measures an individual process peak and cannot establish total process-tree memory. The measurements cover ordinary files on a stable tree. SlopLang rejects links and does not implement Blood's general disk analysis.
 
