@@ -223,7 +223,7 @@ wf_emit:
     wb 0x7e
     test r15,r15
     jz 1f
-    # Miss count or retry position and checked loop end. A window
+    # Miss count and checked loop end. A matched window
     # adds three more inputs, one acceptance bit and a byte cursor.
     cmp r10d,-1
     je 2f
@@ -303,6 +303,9 @@ wf_groups:
     call wf_cursor
     wb 0xa7,0x41,3,0x74
     call wf_set_byte
+    wb 0x42,0,0x21                 # reuse the old cursor for retry state
+    mov eax,r9d
+    call w_byte
 3:  wb 0x03,0x40
     test r15,r15
     jz 1f
@@ -692,37 +695,41 @@ wf_accept:
     call wf_mask_byte
     jmp wf_set_byte
 
-# The OR failed. If even the AND fails, no row can update the
-# window. Otherwise use one loop for both isolated and sustained
-# misses. Stop after one group, then at the next 16-row boundary,
-# then at the next 1024-row boundary. Clamp both to the rounded end.
+# The OR failed. If even the AND fails, no row can update the window.
+# After a mixed group, try again after four rows. A second miss advances
+# to the next 16-row boundary and a third to the next 256-row boundary.
+# For 2048 rows after a sustained run, a pair of misses suffices to
+# advance to the next 2048-row boundary. Clamp all spans to full groups.
 wf_window:
     mov r14d,0x71
     call wf_reduce
     wb 4,0x40
     call wf_rejected
     wb 5
-    # Only consecutive mixed spans escalate. Save their next byte
-    # position plus 1 or 2. All group starts are multiples of 16 or 32.
-    # A homogeneous group or the long span advances past the saved tag.
-    mov ebx,1
-    call wf_at_tag
-    mov rax,r12
-    shl rax,4
-    call wf_span
-    mov ebx,2
-    call wf_save_tag
-    wb 5
-    call wf_at_tag
-    mov rax,r12
-    shl rax,10
-    call wf_span
-    wb 5,0x20,1,0x41
+    # Group starts are multiples of 16 or 32 bytes. A mark at or
+    # below this position is expired. Otherwise it is position +1 or +2.
+    call wf_mark
+    wb 0x20,1,0x4d,4,0x7f,0x20,1,0x41
     lea eax,[r12*4]
     call w_byte
     wb 0x6a
     mov ebx,1
     call wf_save_tag
+    wb 5
+    call wf_mark
+    wb 0x20,1,0x41,1,0x6a,0x46     # mark == position + 1
+    call wf_deadline
+    wb 0x4f,0x71,4,0x7f           # and no recent sustained run
+    wb 0x20,1,0x41
+    mov rax,r12
+    shl rax,4
+    dec rax
+    call w_signed
+    wb 0x72,0x41,1,0x6a
+    mov ebx,2
+    call wf_save_tag
+    wb 5
+    call wf_extend
     wb 0x0b,0x0b,0x22
     lea eax,[r13+8]
     call w_byte
@@ -744,26 +751,19 @@ wf_window:
     wb 0x49,0x0d,0,0x0b,0x0b
     ret
 
-# Test whether this group starts at the saved position with tag EBX.
-wf_at_tag:
-    wb 0x20
-    lea eax,[r13+7]
-    call w_byte
-    wb 0x20,1,0x41
-    mov eax,ebx
-    call w_byte
-    wb 0x6a,0x46,4,0x7f
+# The original cursor local is free between the two conversions.
+# High half is the tagged next position, low half is the deadline.
+wf_mark:
+    call wf_cursor
+    wb 0x42,32,0x88,0xa7
+    ret
+wf_deadline:
+    wb 0x20,1
+    call wf_cursor
+    wb 0xa7
     ret
 
-# Round to the next span boundary. The caller clamps to complete groups.
-wf_span:
-    wb 0x20,1,0x41
-    dec rax
-    call w_signed
-    wb 0x72,0x41,1,0x6a
-    ret
-
-# Leave the untagged end on the stack. A clamped span has no successor.
+# Preserve the deadline. A clamped span has no successor.
 wf_save_tag:
     wb 0x22
     lea eax,[r13+8]
@@ -771,10 +771,38 @@ wf_save_tag:
     wb 0x41
     mov eax,ebx
     call w_byte
-    wb 0x6a,0x21
-    lea eax,[r13+7]
+    wb 0x6a,0xad,0x42,32,0x86
+    call wf_cursor
+    wb 0xa7,0xad,0x84
+wf_remember:
+    wb 0x21
+    mov eax,r9d
     call w_byte
     jmp wf_limit
+
+# Round to the next 256 or 2048 rows and start a fresh deadline.
+# The zero extension also clears the old mark in the high half.
+wf_extend:
+    wb 0x20,1,0x41
+    mov rax,r12
+    shl rax,11
+    dec rax
+    call w_signed
+    wb 0x41
+    mov rax,r12
+    shl rax,8
+    dec rax
+    call w_signed
+    call wf_deadline
+    wb 0x49,0x1b,0x72,0x41,1,0x6a,0x22
+    lea eax,[r13+8]
+    call w_byte
+    wb 0x41
+    mov rax,r12
+    shl rax,11
+    call w_signed
+    wb 0x6a,0xad
+    jmp wf_remember
 
 # The four rejected rows have no remaining effects. Write two i32
 # results per store or one i64. Then check another 32 bytes at a time

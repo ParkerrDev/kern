@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+[Rolling sums after a burst of errors](window-spans.md) took 7.7% to 13.7% less time than 1500da4 in Node when each block of 4,096 readings began with 48 mixed readings. Against twelve peers Slop led 31 times, tied seven times and had no confirmed losses in 120 cases. The other 82 comparisons were uncertain. On the held-out Drift input Slop took longer than 1500da4 in every Node schedule.
+
 [Rolling sums across short runs](transitions.md) took 30.0% to 38.5% less time than f9a723f on alternating runs of 19 rejected and 18 valid readings in Node and Chromium. Against eleven peers Slop led 16 times, tied seven times and had no confirmed losses in 88 cases. The 65 uncertain cases include a possible slowdown on irregular i64 input in Node.
 
 [Checking runs of rejected readings](rejections.md) cut the time for all-negative i32 input by 48.3% to 54.5% on Node and Chromium compared with f713299. Across nine patterns Slop led the fastest peer 11 times, tied four times and lost five times. The other 52 results were uncertain. All five losses came from alternating runs of 19 rejected readings and 18 valid ones.

@@ -459,12 +459,13 @@ def test_window_rows(page, output):
           const method = (narrow ? app.bindMapI32 : app.bindMap)('push',1)
           if (!method.preservesInput) return false
           const cast = narrow ? Number : BigInt
-          for (const n of [5,9,12,255,256,257,1023,1024,1025,1028,4095,4097,4099,8192,8195,131075]) {
+          for (const n of [5,9,12,255,256,257,1023,1024,1025,1028,2049,2307,4095,4097,4099,8192,8195,131075]) {
             const block = method.prepareMap(n)
             for (let i=0;i<n;i++) {
               const p = i%2048
               // One valid value must interrupt a long run of high and negative inputs.
               const x = n===5 ? i+1 : n===9 ? (i>=4 && i<8 ? -1 : i+1) :
+                        n===2049 || n===2307 ? (i%4===0 && (i<24 || (i>=256 && i<272) || i>=2296) ? 65536 : i) :
                         n===4097 ? (i%21<11 ? 65536 : i) :
                         n===4099 ? (i%37<19 ? -1 : i) :
                         n===8195 ? (p===1539 ? 17 : p%2 ? 65536 : -1) :

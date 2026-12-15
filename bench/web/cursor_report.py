@@ -115,7 +115,7 @@ def render(folder=ROOT,rebuilt=False,with_webkit=False):
 def tables(results,rows,summary,fields,tags,name):
     runs,builds,versions,optimized = results
     # Each instance occupies each position once. Keep the spelling of archived tables.
-    labels = {8:"eight",14:"fourteen",16:"sixteen"}
+    labels = {8:"eight",14:"fourteen",16:"sixteen",18:"eighteen"}
     probes,final = (len(tags[tag].NAMES) for tag in ("probes","first"))
     parts = [f"## Results across {len(rows)} cases",
              table(["Inputs","Slop against","Leads","Ties","Uncertain","Losses"],summary),

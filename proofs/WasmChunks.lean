@@ -469,7 +469,7 @@ theorem windowLookahead (pos stop base stride lane : Nat)
    clamped byte position stops after a positive number of whole groups.
    A group is 16 bytes for i32 or 32 for i64. -/
 theorem windowStop (pos stop mask stride : BitVec 32)
-    (span : mask < 8192) (low : mask &&& (mask + 1) = 0)
+    (span : mask < 16384) (low : mask &&& (mask + 1) = 0)
     (word : stride = 16 ∨ stride = 32) (wide : stride ≤ mask + 1)
     (aligned : pos &&& (stride - 1) = 0) (rounded : stop &&& (stride - 1) = 0)
     (room : pos < stop) (limit : stop < 0x80000000) :
@@ -489,7 +489,7 @@ def windowTag (mark pos : Nat) : Nat :=
 theorem windowTagStep (pos stop mark proposed tag : Nat)
     (remaining : pos + 16 ≤ stop) (limit : stop < 2^31)
     (current : mark ≤ pos + 2) (step : pos + 16 ≤ proposed)
-    (span : proposed ≤ pos + 8192) (kind : tag = 1 ∨ tag = 2) :
+    (span : proposed ≤ pos + 16384) (kind : tag = 1 ∨ tag = 2) :
     let next := min proposed stop
     let saved := proposed + tag
     pos + 2 < 2^32 ∧ saved < 2^32 ∧
@@ -509,6 +509,35 @@ theorem windowTagStep (pos stop mark proposed tag : Nat)
   split
   · omega
   · split <;> omega
+
+/- A window keeps the byte position and the end of its recent
+   activity interval in the high and low halves of the old slot local.
+   A fresh interval clears the position without retaining old bits. -/
+theorem windowFields (pos deadline : BitVec 32) :
+    let packed := (pos.zeroExtend 64 <<< 32) ||| deadline.zeroExtend 64
+    (packed >>> 32).truncate 32 = pos ∧ packed.truncate 32 = deadline ∧
+      (deadline.zeroExtend 64 >>> 32).truncate 32 = 0 := by
+  bv_decide
+
+/- On entry to a mixed group, a nonexpired mark has exactly one of
+   two meanings. A long span requires a previous mixed test. -/
+theorem windowChoice (mark pos deadline : Nat) (current : mark ≤ pos + 2) :
+    (mark ≤ pos ↔ windowTag mark pos = 0) ∧
+    (pos < mark ∧ ¬(mark = pos + 1 ∧ deadline ≤ pos) ↔
+      windowTag mark pos = 2 ∨ windowTag mark pos = 1 ∧ pos < deadline) := by
+  unfold windowTag
+  split
+  · omega
+  · split <;> omega
+
+/- A proposed span is at most 2048 rows, as is the interval after it.
+   The deadline is tested on the second miss, including the exact edge. -/
+theorem windowDeadline (pos next width row : Nat)
+    (limit : pos < 2^31) (span : next ≤ pos + 16384)
+    (word : width = 4 ∨ width = 8) :
+    next + 2048 * width < 2^32 ∧
+    (next + row * width < next + 2048 * width ↔ row < 2048) := by
+  rcases word with rfl | rfl <;> omega
 
 /- The retry boundary is tested after a complete group. Continuing
    without hitting it must leave room for another group. -/

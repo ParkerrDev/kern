@@ -39,9 +39,9 @@ RESET_ORDERS = {
            "16e5d7fb415c05393f6f36831dcd963370372a4bc9d2dfdef23213a4b8898605")}
 
 
-def check_webkit(builds,expected,actual):
+def check_webkit(builds,expected,actual,programs=b.WEBKIT):
     for word,meta in builds.items():
-        for name in b.WEBKIT:
+        for name in programs:
             want,got = expected[word][name],actual[word][name]
             if want==got:
                 continue
@@ -72,13 +72,13 @@ def check_run(word,tag,data,meta,versions):
     prior.check_samples(word,study,engines,b.PEERS,data,meta,versions,HASHES[word],REJECTED)
 
 
-def schedule_times():
+def schedule_times(here=b.HERE,tags=TAGS):
     """Retain observer times relative to each run without unrelated process records."""
     times = {}
     for word in old.WIDTHS:
         times[word] = {}
-        for tag in TAGS:
-            host = read(b.HERE/word/tag/"host.json")
+        for tag in tags:
+            host = read(here/word/tag/"host.json")
             origin = host["window"]["start_ns"]
             rows = []
             for i,trial in enumerate(host["trials"]):
@@ -89,9 +89,9 @@ def schedule_times():
     return times
 
 
-def durations(runs,times):
+def durations(runs,times,tags=TAGS):
     """Join each observed window to its samples in execution order."""
-    if tuple(times)!=tuple(runs) or any(tuple(t)!=tuple(TAGS) for t in times.values()):
+    if tuple(times)!=tuple(runs) or any(tuple(t)!=tuple(tags) for t in times.values()):
         raise ValueError("Missing schedule times")
     for word,trials in runs.items():
         for tag,trial in trials.items():
@@ -108,10 +108,10 @@ def durations(runs,times):
                 yield word,tag,side,engine,elapsed,timed
 
 
-def schedule_table(runs,times):
+def schedule_table(runs,times,tags=TAGS):
     columns = ["Width","Run","Order","Engine","Elapsed seconds","Timed seconds"]
     return table(columns,[[w,t,s,shared.LABELS[e],f"{total:.2f}",f"{timed:.2f}"]
-                          for w,t,s,e,total,timed in durations(runs,times) if t in ("first","second")])
+                          for w,t,s,e,total,timed in durations(runs,times,tags) if t in ("first","second")])
 
 
 def archive(folder):

@@ -960,7 +960,8 @@ function windowBatches() {
         const selects = (fn.match(/\bselect\b/g)??[]).length
         if (!fast) assert.ok(selects<=1)
         else {
-          assert.equal(selects,9) // Two per row, plus the clamped retry limit.
+          assert.equal(selects,10) // Two per row, a span choice and the clamped end.
+          assert.equal(fn.split('i64.shr_u').length-1,narrow?3:2) // Includes the i32 lookahead.
           const accept = guard.startsWith('>=') ? 'i64.lt_u' : 'i64.le_u'
           assert.equal(fn.split(accept).length-1,4)
           assert.match(fn,/i32\.const 3\s+i32\.shr_u\s+i64\.extend_i32_u/)
@@ -1013,6 +1014,38 @@ function windowBatches() {
       assert.throws(()=>api[method](limit+1),WebAssembly.RuntimeError)
       assert.deepEqual(new Type(api.memory.buffer),before)
       assert.throws(()=>api.value(),WebAssembly.RuntimeError)
+    }
+
+    // Alternate bursts and clean stretches with a nonzero incoming cursor.
+    // At 256, a pair of mixed groups can go directly to the 2048 boundary.
+    // Move the pair across the deadline and exercise each truncated tail.
+    for (const delay of [0,2040,2044,2048,2052]) {
+      const api = buildWindow(64,{guard:'>65535u',reject:-1})
+      const cells = Array(64).fill(0)
+      let slot = 0, total = 0
+      for (const n of [3,255,257,2047,2049,2305,4094,4095,4096,limit]) {
+        const view = new Type(api.memory.buffer).fill(cast(-33))
+        const p = 256+delay
+        for (let i=0;i<n;i++) {
+          const mixed = i<20 || (i>=p && i<p+20) || (i>=3072 && i<3120)
+          view[i] = cast(mixed && i%4===0 ? 65536 : (i*37+slot)%65536)
+        }
+        const expected = view.slice()
+        for (let i=0;i<n;i++) {
+          const x = Number(view[i])
+          if (x<=65535) {
+            total += x-cells[slot]
+            cells[slot] = x
+            slot = (slot+1)%64
+          }
+          expected[(split?n:0)+i] = cast(x>65535 ? -1 : total)
+        }
+        api[method](n)
+        assert.deepEqual(view,expected)
+        assert.equal(api.value(),BigInt(total))
+        assert.equal(api.pos(),BigInt(slot))
+        for (let i=0;i<64;i++) assert.equal(api.at(BigInt(i)),BigInt(cells[i]))
+      }
     }
 
     // A final valid or rejected group must publish the byte cursor

@@ -26,9 +26,9 @@ def instrument(source,width,dest):
     run("wat2wasm",path,"-o",dest)
 
 
-def harness():
+def harness(driver=b.driver):
     # Use the regular input generator, reference, guards and cell checks.
-    text = b.driver().split("if (typeof process")[0]
+    text = driver().split("if (typeof process")[0]
     text = text.replace("modules[name] = {data","modules[name] = {api,data")
     start,end = text.index("      return elapsed"),text.index("  return {creation,results}")
     text = text[:start]+"""
@@ -45,19 +45,19 @@ def harness():
     return text.replace("const start = performance.now()","").replace("const elapsed = performance.now()-start","")
 
 
-def collect():
+def collect(builder=b,patch=instrument,fields=FIELDS,validate=None):
     results = {}
     with TemporaryDirectory() as d:
         for word,width in b.old.WIDTHS.items():
             files = {}
             for name in PROGRAMS:
                 path = Path(d)/(name+".wasm")
-                instrument(b.HERE/word/path.name,width,path)
+                patch(builder.HERE/word/path.name,width,path)
                 files[name] = dict(wasm=b.r.encoded(path.read_bytes()),base=0,exports=b.w.symbols(name,{}))
-            payload = dict(files=files,rows=b.old.ROWS,arity=dict.fromkeys(b.KEYS,width),passes=1)
-            code = harness()+f"\nconst fields={json.dumps(FIELDS)}\nmeasure({json.dumps(payload)})"
+            payload = dict(files=files,rows=b.old.ROWS,arity=dict.fromkeys(builder.KEYS,width),passes=1)
+            code = harness(builder.driver)+f"\nconst fields={json.dumps(fields)}\nmeasure({json.dumps(payload)})"
             results[word] = json.loads(run("node","-e",code+".then(x=>console.log(JSON.stringify(x.results)))"))
-    check(results)
+    (validate or check)(results)
     return results
 
 
