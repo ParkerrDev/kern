@@ -47,6 +47,7 @@ import bound_report
 import scan_vector_report
 import placement_report
 import long_report
+import block_report
 from count_pair import PREVIOUS, previous_driver
 from count_control import CASES as SWAPS, SLOTS
 from files import LABELS, hashes as file_hashes
@@ -912,6 +913,7 @@ def render(rebuilt):
     scan_vector_report.published()
     placement_report.published()
     long_report.published()
+    block_report.published()
     frame_buffer_report.published()
     kernels = read("samples.json")
     frames = read("frames.json")
@@ -1016,4 +1018,5 @@ if __name__ == "__main__":
           "672 bounds probe rounds, 1664 compiled bounds rounds, "
           "1176 vector probe rounds, 2496 compiled vector rounds, "
           "784 placement probe rounds, 2496 compiled placement rounds, "
-          "1344 long count probe rounds and 3744 compiled long count rounds")
+          "1344 long count probe rounds and 3744 compiled long count rounds, "
+          "1008 inline block probe rounds, 4576 compiled inline block rounds and 8 warmup processes")

@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+The [inline count study](inline-blocks.md) extends the checked loop to 255 bytes. On Node at 128 bytes Slop took 27.5% and 26.3% less time than bac82b8. At 256 bytes it took 27.8% and 30.2% longer. The previous 72 cases were slightly slower in aggregate. With four additional workloads, [both runs](history/inline-blocks) support 55 leads and three losses against the fastest peer across 88 cases. The other 30 were tied or uncertain.
+
 The [long field study](long-count.md) measures a checked SIMD counter that removes 338 bytes from the row scan. At 384 bytes WebKit took 31% and 35% less time than 1744eaf. At 128 bytes Chromium took 7% and 9% longer. Against the fastest peer, [both runs](history/long-count) support 14 leads and four losses across 32 long cases. The other 14 were tied or uncertain.
 
 The [length check study](placement.md) compares Slop with d851506 and five peers. At 64 bytes, Node took 13.2% and 13.8% less time than d851506. At 112 bytes, Chromium took 16.8% and 16.3% longer. Against the fastest peer, [both runs](history/placement) support 30 leads and three losses across 48 cases. The other 15 results were tied or uncertain.

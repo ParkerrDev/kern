@@ -159,18 +159,18 @@ theorem suffixBit (bits rest lane : BitVec 32)
 /- The unsigned comparison after subtraction excludes tiny lengths
    by wraparound. It also rejects negative signed inputs. -/
 theorem fullDispatch (n : BitVec 64) :
-    n - 16 < 112 ↔ 16 ≤ n ∧ n < 128 := by
+    n - 16 < 240 ↔ 16 ≤ n ∧ n < 256 := by
   bv_decide
 
-theorem otherDispatch (n : BitVec 64) (outside : 112 ≤ n - 16) :
-    n < 16 ∨ 128 ≤ n := by
+theorem otherDispatch (n : BitVec 64) (outside : 240 ≤ n - 16) :
+    (n < 256 ↔ n < 16) := by
   bv_decide
 
-/- The specialized helper receives only the outside arm after the
-   tiny case has been handled. The full-width capacity check precedes
+/- The specialized helper receives only the outside arm when the
+   length is at least 256. The full-width capacity check precedes
    narrowing, so no invalid length can wrap into a valid short one. -/
 theorem longDispatch (n cap start : BitVec 64)
-    (outside : 112 ≤ n - 16) (large : 16 ≤ n)
+    (large : 256 ≤ n)
     (fits : start ≤ cap) (valid : n ≤ cap - start) (small : cap < 4294967296) :
     128 ≤ n ∧ n < 4294967296 ∧ (n.setWidth 32).zeroExtend 64 = n := by
   bv_decide
@@ -191,9 +191,9 @@ theorem longTail (cursor left : Nat) (short : left < 128) :
 /- A small mask or a small buffer rules out a valid long request.
    Test capacity only if the upper bound permits a longer length. -/
 theorem shortDispatch (capacity maximum n : Nat) (limited : n ≤ maximum)
-    (small : maximum < 128 ∨ capacity < 128) :
+    (small : maximum < 256 ∨ capacity < 256) :
     (maximum ≤ capacity ∨ n < capacity + 1) ↔
-      n ≤ min maximum capacity ∧ n < 128 := by
+      n ≤ min maximum capacity ∧ n < 256 := by
   omega
 
 theorem shortStart (n capacity maximum start : Nat) (limited : n ≤ maximum)
@@ -208,15 +208,15 @@ theorem shortMask (x mask : BitVec 64) :
 
 
 /- The capacity test precedes subtraction on bounded short fields. -/
-theorem localGuard (capacity start n : Nat) (small : n < min (capacity + 1) 128) :
-    n < 128 ∧ n ≤ capacity ∧
+theorem localGuard (capacity start n : Nat) (small : n < min (capacity + 1) 256) :
+    n < 256 ∧ n ≤ capacity ∧
     (start ≤ capacity - n ↔ start ≤ capacity ∧ n ≤ capacity - start) := by
   omega
 
-/- The emitter includes at most seven full loads, pruned at the
+/- The emitter includes at most fifteen full loads, pruned at the
    declared capacity. A length test selects exactly the full groups. -/
-theorem vectorTest (n capacity k : Nat) (small : n < 128) (fits : n ≤ capacity) :
-    k < n / 16 ↔ k < 7 ∧ 16 * (k + 1) ≤ capacity ∧ 16 * (k + 1) ≤ n := by
+theorem vectorTest (n capacity k : Nat) (small : n < 256) (fits : n ≤ capacity) :
+    k < n / 16 ↔ k < 15 ∧ 16 * (k + 1) ≤ capacity ∧ 16 * (k + 1) ≤ n := by
   omega
 
 /- Full vectors form a prefix. A nonempty remainder uses only the
@@ -229,14 +229,14 @@ theorem vectorTail (n start capacity : Nat) (full : 16 ≤ n)
     start + n - 16 + (16 - n % 16) = start + covered := by
   omega
 
-theorem vectorShift (n : BitVec 64) (short : n < 128) :
+theorem vectorShift (n : BitVec 64) (short : n < 256) :
     let len := n.setWidth 32
     let rest := len &&& 15
     len.zeroExtend 64 = n ∧
     (rest ≠ 0 → ((0 - len) &&& 15) = 16 - rest) := by
   bv_decide
 
-theorem vectorCount (n hits tail : Nat) (short : n < 128)
+theorem vectorCount (n hits tail : Nat) (short : n < 256)
     (bounded : hits ≤ 16 * (n / 16)) (partialHits : tail ≤ n % 16) :
     hits + tail ≤ n ∧ hits + tail < 2^32 := by
   omega
@@ -367,7 +367,7 @@ theorem packedSource (n width lane : Nat) (lo : width ≤ n) (hi : n < 2 * width
 /- A local masked with a literal never exceeds that mask in unsigned
    order. The short branch separately checks length against capacity. -/
 theorem maskedStart (x mask : BitVec 64) (capacity n : Nat)
-    (fits : mask.toNat ≤ capacity - 127) (small : n < 128) (valid : n ≤ capacity) :
+    (fits : mask.toNat ≤ capacity - 255) (small : n < 256) (valid : n ≤ capacity) :
     (x &&& mask).toNat + n ≤ capacity := by
   have := shortMask x mask
   omega

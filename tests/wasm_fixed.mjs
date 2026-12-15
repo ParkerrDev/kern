@@ -114,7 +114,7 @@ async function expressions() {
 // The fast path must consume only the two complete local reads, never
 // the start expression or another count in an enclosing argument list.
 async function movingFields() {
-  for (const cap of [15,16,17,31,32,47,48,63,64,79,80,95,96,111,112,126,127,128,272]) {
+  for (const cap of [15,16,17,31,32,47,48,63,64,79,80,95,96,111,112,126,127,128,143,144,191,192,239,240,254,255,256,288]) {
     const source = `task {
       buf data[${cap}]; buf hdr[24]; buf out[8]; buf calls[1];
       proc at(pos){calls[0]=calls[0]+1;return pos;}
@@ -150,11 +150,11 @@ async function movingFields() {
       assert.equal(tally.includes('i8x16.bitmask'),cap>=16)
       // One full load per reachable 16-byte group and a masked suffix.
       // Exclude the packed short loads, which have their own opcodes.
-      const groups = Math.floor(Math.min(cap,127)/16)
+      const groups = Math.floor(Math.min(cap,255)/16)
       assert.equal((tally.match(/v128\.load\b/g) ?? []).length,groups ? groups+1 : 0)
       if (groups) assert.ok(tally.includes('block (result i32)'))
       assert.ok(tally.includes('call 0'))
-      assert.equal(tally.includes('call 6'),cap<16 || cap>=128)
+      assert.equal(tally.includes('call 6'),cap<16 || cap>=256)
     }
     const packet = Buffer.alloc(24+cap), result = Buffer.alloc(8)
     const data = packet.subarray(24)
@@ -180,10 +180,10 @@ async function movingFields() {
       for (let i=0;i<cap;i++) data[i]=i%5===1?10:0
       query(pos,n,10,data.subarray(pos).filter(x=>x===10).length)
     }
-    if (cap===272) {
+    if (cap===288) {
       // No lane may go missing or count twice, including in the
       // overlap with the final vector. Matches outside must be ignored.
-      for (let n=16;n<128;n++) {
+      for (let n=16;n<256;n++) {
         const pos=16+n%16
         data.fill(255)
         data[pos-1]=data[pos+n]=0
@@ -195,7 +195,7 @@ async function movingFields() {
         }
       }
     }
-    for (const n of [0,1,15,16,17,31,32,47,48,63,64,79,80,95,96,111,112,127,128,cap]) {
+    for (const n of [0,1,15,16,17,31,32,47,48,63,64,79,80,95,96,111,112,127,128,129,143,144,191,192,239,240,254,255,256,257,cap]) {
       query(cap+1-n,n,0)
       query(0,n+2**32,0)
       if (n<=cap) for (const bad of [-1,256,2**32,2n**62n]) query(0,n,bad)
@@ -309,7 +309,9 @@ async function maskedFields() {
   }`
   const simple = 'let start=bit(x,15);let key=bit(y,255);'
   const cases = [
-    [142,simple,false,false],
+    [270,simple,false,false],
+    [269,simple,true,false],
+    [142,simple,true,false],
     [141,simple,true,false],
     [127,'let start=bit(x,0);let key=bit(y,255);',false,false],
     [126,'let start=bit(x,1);let key=bit(y,511);',true,true],
@@ -341,13 +343,14 @@ async function maskedFields() {
       assert.equal(scan(0,256,cap),BigInt(cap))
     }
     if (keyTest) assert.throws(()=>scan(1,256,16),WebAssembly.RuntimeError)
-    if (startTest && cap===142) assert.throws(()=>scan(143,0,16),WebAssembly.RuntimeError)
+    if (startTest && cap===142 && defs!==simple) assert.throws(()=>scan(143,0,16),WebAssembly.RuntimeError)
     checks++
   }
-  // The tiny path admits 15 bytes, the vector path 127. A mask on
+  // The tiny path admits 15 bytes, the vector path 255. A mask on
   // the length can instead bound both paths with one comparison.
   for (const [cap,limit,guards] of [
-    [141,null,2],[142,null,1],[254,null,0],[157,31,1],[158,31,0],
+    [141,null,1],[142,null,1],[254,null,1],[255,null,1],[256,null,1],
+    [381,null,1],[382,null,0],[157,31,1],[158,31,0],[254,127,0],[382,255,0],
   ]) {
     const expr=limit===null ? 'n' : 'bit(n,'+limit+')'
     const defs='let start=bit(x,127);let key=bit(y,255);let size='+expr+';'
@@ -369,7 +372,7 @@ async function maskedFields() {
   }
   // The next procedure reuses the same slots with unmasked inputs.
   const src=dir+'/reuse.kn',path=dir+'/reuse.wasm'
-  writeFileSync(src,code(142,simple).replace('proc main(){return 0;}',`
+  writeFileSync(src,code(270,simple).replace('proc main(){return 0;}',`
     proc unmasked(x,y,n){
       let start=x;let key=y;var i=0;
       while i<1 {
@@ -383,7 +386,7 @@ async function maskedFields() {
   const module=new WebAssembly.Module(readFileSync(path))
   const run=(x,y)=>new WebAssembly.Instance(module).exports.unmasked(x,y,16n)
   assert.equal(run(0n,0n),16n)
-  assert.throws(()=>run(143n,0n),WebAssembly.RuntimeError)
+  assert.throws(()=>run(271n,0n),WebAssembly.RuntimeError)
   assert.throws(()=>run(0n,256n),WebAssembly.RuntimeError)
   checks++
 }
@@ -395,6 +398,7 @@ async function boundedLengths() {
   for (const [cap,mask] of [[16,31],[31,63],[47,47],[95,127],[127,255],[128,127],
     [256,0],[256,1],[256,7],[256,15],[256,16],[256,31],[256,48],[256,63],
     [256,80],[256,95],[256,111],[256,112],[256,127],[256,128],[256,255],
+    [143,255],[191,255],[254,255],[255,512],[256,256],[288,511],
     [256,4294967327],[256,-1]]) {
     const src=dir+'/short.kn',path=dir+'/short.wasm'
     writeFileSync(src,`task {
@@ -421,13 +425,13 @@ async function boundedLengths() {
       const wat=execFileSync('wasm2wat',[path],{encoding:'utf8'})
       const body=wat.split('(func (;0;)')[1].split('(func (;1;)')[0]
       const bound=Math.min(cap,mask<0 ? cap : mask)
-      const groups=Math.floor(Math.min(bound,127)/16)
-      assert.equal(/\bcall \d+/.test(body),bound>=128)
+      const groups=Math.floor(Math.min(bound,255)/16)
+      assert.equal(/\bcall \d+/.test(body),bound>=256)
       assert.equal((body.match(/v128\.load\b/g) ?? []).length,groups ? groups+1 : 0)
-      assert.equal(wat.includes('(param i64 i64 i64 i64 i64)'),bound>=128)
+      assert.equal(wat.includes('(param i64 i64 i64 i64 i64)'),bound>=256)
     }
     const fault=(pos,width,key)=>assert.throws(()=>fresh()(pos,width,key),WebAssembly.RuntimeError)
-    for (const width of [0n,1n,2n,15n,16n,17n,31n,32n,63n,64n,127n,128n,255n,
+    for (const width of [0n,1n,2n,15n,16n,17n,31n,32n,63n,64n,127n,128n,129n,143n,144n,191n,192n,239n,240n,254n,255n,
       256n,2n**32n+17n,2n**63n-1n,-1n,-(2n**63n)]) {
       const n=BigInt.asUintN(64,width&BigInt(mask))
       if (n>BigInt(cap)) fault(0n,width,0n)
@@ -520,10 +524,55 @@ async function longCounts() {
       checks++
     }
     for (const args of [[-1,128,0],[cap-127,128,0],[0,cap+1,0],[0,128,-1],[0,384,256],
-      [0,2**32+128,0],[0,-1,0],[0,-(1n<<63n),0],[1n<<62n,384,0]]) {
+      [1,cap,0],[cap-255,256,0],[0,2**32+255,0],[0,2**32+128,0],[0,-1,0],[0,-(1n<<63n),0],[1n<<62n,384,0]]) {
       assert.throws(()=>fresh().scan(...args.map(BigInt)),WebAssembly.RuntimeError)
       if (mixed) assert.throws(()=>fresh().any(...args.map(BigInt)),WebAssembly.RuntimeError)
       checks++
+    }
+  }
+}
+
+// A search can produce the start offset for either the inline count
+// or its shared helper. A miss returns the end of the searched prefix.
+async function afterRun() {
+  const code=`task {
+    buf data[544];buf mask[32];buf header[8];buf out[8];
+    proc main(){
+      if read(0,header,0,8)!=8 {return 1;}
+      if read(0,data,0,len(data))!=len(data) {return 1;}
+      mask[0]=1;
+      let n=load32(header,0);
+      let key=load32(header,4);
+      var i=0;
+      while i<1 {
+        store64(out,0,bitcast_u64(countbyte(data,findrun(data,0,256,mask,2),n,key)));
+        i=i+1;
+      }
+      write(1,out,0,8);
+      return 0;
+    }
+  }`
+  const packet=Buffer.alloc(552), data=packet.subarray(8)
+  for (const simd of [false,true]) {
+    const task=await build(code,simd)
+    for (const pos of [0,1,15,16,31,127,128,239,254,255,256]) {
+      data.fill(255)
+      data.fill(0,pos,pos+2)
+      const start=pos<255 ? pos : 256
+      for (const n of [0,15,16,127,128,129,240,254,255,256,257,544-start,545-start]) {
+        for (const key of [0,255,256]) {
+          packet.writeUInt32LE(n,0)
+          packet.writeUInt32LE(key,4)
+          const got=task.run(packet,8)
+          if (key>255 || start+n>data.length) {
+            assert.deepEqual(got,{status:2,fault:true,output:new Uint8Array()})
+          } else {
+            const hits=data.subarray(start,start+n).filter(v=>v===key).length
+            assert.deepEqual(got,{status:0,fault:false,output:bytes([hits])})
+          }
+          checks++
+        }
+      }
     }
   }
 }
@@ -570,6 +619,7 @@ try {
   await maskedFields()
   await boundedLengths()
   await longCounts()
+  await afterRun()
   await storeOrder()
   await narrowStores()
   await movingFields()

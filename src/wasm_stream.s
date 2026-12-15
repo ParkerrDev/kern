@@ -10,8 +10,9 @@ ws_last_list: .quad 0
 ws_first: .quad 0
 ws_last: .quad 0
 ws_needed: .quad 0
-# Set by any count site that can pass fewer than 128 bytes to the
-# shared helper. The linker makes the choice after all procedures.
+# Inline variable lengths below this limit. The specialized helper
+# requires at least 128 bytes. Any general call keeps the full helper.
+.equ WS_COUNT_LIMIT,256
 ws_general_count: .quad 0
 # Linker-only variant of write for a direct chunk's final statement.
 .equ WS_TAIL_WRITE,TA_DROPBEFORE+1
@@ -210,12 +211,12 @@ ws_variable_count:
     lea rdi,[rcx-2]
     wt 0x21,0                        # start
     wb 0x1a,0x1a                     # known capacity and base
-    # A buffer or length mask below 128 rules out a valid long field.
+    # A buffer or length mask below 256 rules out a valid long field.
     # Check the length before subtracting it from capacity.
     mov r9,[ws_local_max+r10*8]
-    cmp r9,127
+    cmp r9,WS_COUNT_LIMIT-1
     jbe .Lws_no_long
-    cmp qword ptr [rbx+F_COUNT],127
+    cmp qword ptr [rbx+F_COUNT],WS_COUNT_LIMIT-1
     ja .Lws_dynamic_length
 .Lws_no_long:
     inc qword ptr [ws_vectors]
@@ -236,19 +237,17 @@ ws_variable_count:
 1:  call ws_count_short
     jmp .Lws_count_done
 .Lws_dynamic_length:
-    # With capacity >= 128, one unsigned test of length - 16
-    # selects exactly [16,127], before narrowing any operands.
+    # With capacity >= 256, one unsigned test of length - 16
+    # selects exactly [16,255], before narrowing any operands.
     call ws_get_length
     wb 0x42,16,0x7d
-    mov eax,112
+    mov eax,WS_COUNT_LIMIT-16
     call w_const
     wb 0x5a,0x04,0x7e
     call ws_get_length
-    wb 0x42,16,0x54,0x04,0x7e
-    mov r9d,15
-    call ws_count_checks
-    call ws_count_small
-    wb 0x05
+    mov eax,WS_COUNT_LIMIT
+    call w_const
+    wb 0x5a,0x04,0x7e              # unsigned length >= 256
     mov rax,[rbx+F_CODE]
     call w_const
     mov rax,[rbx+F_COUNT]
@@ -257,9 +256,13 @@ ws_variable_count:
     call ws_get_length
     call ws_get_key
     mov eax,19
-    call .Lws_request                # unsigned length >= 128
+    call .Lws_request                # unsigned length >= 256
+    wb 0x05                       # outside [16,255] and below 256
+    mov r9d,15
+    call ws_count_checks
+    call ws_count_small
     wb 0x0b,0x05
-    mov r9d,127
+    mov r9d,WS_COUNT_LIMIT-1
     call ws_count_checks
     call ws_count_vectors
     wb 0x0b
@@ -314,7 +317,7 @@ ws_get_key:
     mov eax,r11d
     jmp w_byte
 
-# The length is in [16,127]. The first vector always fits. Stop
+# The length is in [16,255]. The first vector always fits. Stop
 # before the first incomplete vector, leaving the running i32 count
 # on the stack. All offsets are relative to the original start.
 ws_count_vectors:
@@ -338,7 +341,7 @@ ws_count_vectors:
     jz 1f
     wb 0x6a
 1:  add r8d,16
-    cmp r8d,112
+    cmp r8d,WS_COUNT_LIMIT-16
     jae .Lws_vector_end
     lea rax,[r8+16]
     cmp rax,r9                       # omit loads beyond the proven length
