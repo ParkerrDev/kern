@@ -1129,11 +1129,65 @@ async function numberExports() {
                'E24',[...target,'--io',...exportsFor('f:i32')])
 }
 
+async function wideFloatMaps(sort,Type) {
+  const widths = Array.from({length:30},(_,i)=>i+3)
+  const cases = widths.map(n=>['mix'+n,n])
+  cases.push(['ratio',32],['third',3],['fourth',4])
+  const source = cases.map(([name,n])=>{
+    const args = Array.from({length:n},(_,i)=>'x'+i)
+    const expr = name==='ratio' ? 'x31/('+args.slice(0,31).join('+')+')'
+      : name==='third' ? '-x2/(x0+x1)' : name==='fourth' ? 'x3+x1-x0/x2'
+      : args.slice(1).reduce((s,x,i)=>'('+s+(i%2?'+':'-')+x+')',args[0])
+    return 'proc '+name+'('+args.map(x=>x+':'+sort)+'):'+sort+'{return '+expr+';}'
+  })
+  const file = program('task {'+source.join('\n')+'proc main(){return 0;}}')
+  const options = ['--io','--batch',...exportsFor(...cases.map(([k])=>k+':'+sort))]
+  const base = await loadKernLibrary(compile(file,options))
+  const fast = await loadKernLibrary(compile(file,[...options,'--simd']))
+  if (process.env.KERN_WABT) {
+    const dump = run('wasm-objdump',['-d',dir+'/test.wasm'])
+    assert.equal((dump.match(/v128\.store /g) ?? []).length,cases.length)
+    for (const [,index] of dump.matchAll(/v128\.(?:load\w*|store) \d+ (\d+) /g)) assert.equal(index,'1')
+  }
+  for (const [key,n] of cases) {
+    const scalar = base.instance.exports, vector = fast.instance.exports
+    const width = Type.BYTES_PER_ELEMENT
+    // A multiple of n pages ends on a complete group of either precision.
+    for (const api of [scalar,vector]) {
+      const mem = api.memory
+      const pages = mem.buffer.byteLength/65536
+      mem.grow(Math.ceil(pages/n)*n-pages)
+    }
+    const limit = vector.memory.buffer.byteLength/(n*width)
+    let seed = n+17
+    const input = new Uint8Array(vector.memory.buffer.byteLength).map(()=>{
+      seed = (Math.imul(seed,1664525)+1013904223)>>>0
+      return seed>>>24
+    })
+    new Type(input.buffer).set([-0,0,-1,NaN,Infinity,-Infinity,2**-149,Number.MIN_VALUE,1,2,3,4])
+    for (const count of [0,1,2,3,4,5,7,8,9,limit-1,limit]) {
+      const a = new Uint8Array(scalar.memory.buffer), b = new Uint8Array(vector.memory.buffer)
+      a.set(input)
+      b.set(input)
+      scalar['map.'+key](count)
+      vector['map.'+key](count)
+      assert.equal(Buffer.compare(a,b),0,sort+' '+key+' rows '+count)
+      assert.equal(Buffer.compare(b.subarray(count*width),input.subarray(count*width)),0)
+    }
+    const fresh = new WebAssembly.Instance(fast.module).exports
+    const buf = new Uint8Array(fresh.memory.buffer)
+    buf.fill(0x5a)
+    assert.throws(()=>fresh['map.'+key](Math.floor(buf.length/(n*width))+1),WebAssembly.RuntimeError)
+    assert.ok(buf.every(v=>v===0x5a))
+    assert.throws(()=>fresh['map.'+key](0),WebAssembly.RuntimeError)
+  }
+}
+
 async function vectorExports() {
   const flags = [...target,'--io','--batch','--simd',...exportsFor('work:f64')]
   for (const body of [
     'proc work(x:f64):f64{return f64(i64(x));}',
-    'proc work(x:f64,y:f64,z:f64):f64{return x+y+z;}',
+    'proc work(x:f64,y:f64,z:f64):f64{if x<y {return z;}return x;}',
     'var saved:f64;proc work(x:f64):f64{saved=x;return saved;}',
     'proc work(x:f64):f64{return -x;}proc main(){return i64(work(f64(0)));}',
   ]) {
@@ -1143,6 +1197,7 @@ async function vectorExports() {
   if (!supportsKernTaskBatches() || !supportsKernSIMD()) return
   for (const [width,Type,Bits] of [[32,Float32Array,Uint32Array],[64,Float64Array,BigUint64Array]]) {
     const sort = 'f'+width
+    await wideFloatMaps(sort,Type)
     const text = `task {
       proc root(x:${sort}):${sort}{return -sqrt(x);}
       proc pair(x:${sort},y:${sort}):${sort}{return (x-y)*(x+y)/y;}

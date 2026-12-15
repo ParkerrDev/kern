@@ -1,0 +1,21 @@
+task {
+    proc xyz32(x:f32, y:f32, z:f32):f32 {
+        return sqrt(x*x + y*y + z*z);
+    }
+
+    proc xyzw32(x:f32, y:f32, z:f32, w:f32):f32 {
+        return sqrt(x*x + y*y + z*z + w*w);
+    }
+
+    proc xyz64(x:f64, y:f64, z:f64):f64 {
+        return sqrt(x*x + y*y + z*z);
+    }
+
+    proc xyzw64(x:f64, y:f64, z:f64, w:f64):f64 {
+        return sqrt(x*x + y*y + z*z + w*w);
+    }
+
+    proc main() {
+        return 0;
+    }
+}

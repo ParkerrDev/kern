@@ -58,10 +58,11 @@ import byte_report
 import predicate_report
 import shuffle_report
 import weight_report
+import point_report
 from count_pair import PREVIOUS, previous_driver
 from count_control import CASES as SWAPS, SLOTS
 from files import LABELS, hashes as file_hashes
-from footprint import BASE, COLUMNS as COLUMN_MODULES, FILTERS as FILTER_MODULES, verify as verify_sdk
+from footprint import BASE, COLUMNS as COLUMN_MODULES, FILTERS as FILTER_MODULES, POINTS, verify as verify_sdk
 from paired import BEFORE, TASKS
 from transport import ENGINES, hashes
 
@@ -849,7 +850,7 @@ def footprint():
     compact = normalize_report.read(normalize_report.HISTORY + "footprint.json")["current"]["modules"]
     last = normalize_report.read(f"history/{normalize_report.COMPACT}/footprint.json")["current"]["modules"]
     pair = normalize_report.read(f"history/{normalize_report.PAIR}/footprint.json")["current"]["modules"]
-    require_keys(current, compact.keys() | COLUMN_MODULES | FILTER_MODULES | {"rolling.wasm", "rolling-i32.wasm",
+    require_keys(current, compact.keys() | COLUMN_MODULES | FILTER_MODULES | POINTS | {"rolling.wasm", "rolling-i32.wasm",
                                             "colors-batch.wasm", "rolling-batch.wasm",
                                             "vectors.wasm", "vectors-batch.wasm", "vectors-batch-simd.wasm",
                                             "ripples-simd.wasm", "ripples-relaxed.wasm"})
@@ -934,6 +935,7 @@ def render(rebuilt):
     predicate_report.published()
     shuffle_report.published()
     weight_report.published()
+    point_report.published()
     frame_buffer_report.published()
     kernels = read("samples.json")
     frames = read("frames.json")
@@ -1046,4 +1048,4 @@ if __name__ == "__main__":
           "144 median and mask probe rounds, 1280 filter comparison rounds and 192 expanded median rounds, "
           "384 triple input probe rounds, 1280 full filter rounds and 768 expanded triple rounds, "
           "352 channel probe rounds, 1280 full filter rounds and 256 expanded channel rounds, 1152 packed byte rounds, "
-          "1344 byte predicate rounds, 2112 byte shuffle rounds, 768 byte weight rounds")
+          "1344 byte predicate rounds, 2112 byte shuffle rounds, 768 byte weight rounds, 1280 point rounds")

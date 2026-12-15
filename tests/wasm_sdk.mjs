@@ -53,6 +53,29 @@ try {
   assert.deepEqual([...middle],[5,8,0,49,5])
 } finally { operator.close() }
 
+const points = await loadSlopLibrary(await read('points.wasm'))
+assert.equal(points.bindF32('xyz32',3)(2,3,6),7)
+assert.equal(points.bindF64('xyzw64',4)(1,2,2,4),5)
+if (supportsSlopTaskBatches()) {
+  for (const suffix of ['', '-simd']) {
+    if (suffix && !supportsSlopSIMD()) continue
+    const lib = await loadSlopLibrary(await read('points-batch'+suffix+'.wasm'))
+    const job = await createSlopLibraryWorker(lib.module)
+    try {
+      for (const [width,Type] of [[32,Float32Array],[64,Float64Array]]) {
+        for (const row of [[2,3,6],[1,2,2,4]]) {
+          const n = row.length, key = 'xyzw'.slice(0,n)+width, method = 'bindMapF'+width
+          const input = Type.from({length:17*n},(_,i)=>row[i%n])
+          const expected = new Type(17).fill(n===3 ? 7 : 5)
+          assert.deepEqual(lib[method](key,n).map(input),expected)
+          assert.deepEqual(await job[method](key,n).mapTransferred(input),expected)
+          assert.equal(input.byteLength,0)
+        }
+      }
+    } finally { job.close() }
+  }
+}
+
 const vectors = await loadSlopLibrary(await read('vectors.wasm'))
 assert.equal(vectors.bindF32('length32',2)(3,4),5)
 assert.equal(vectors.bindF64('length64',2)(5,12),13)
@@ -281,5 +304,5 @@ for (const [width,height] of [[1,113],[4,7],[4,8],[15,8],[16,8],[23,9],[30,8],[3
   assert.deepEqual(prepared.pixels,expected)
   assert.deepEqual(prepared.run(55,21,9),shader.render(width,height,55,21,9))
 }
-console.log('Verified', manifest.length, 'files, filters, color, rolling and vector libraries, both paint profiles, shader and streaming examples.')
+console.log('Verified', manifest.length, 'files, filters, color, rolling, point and vector libraries, both paint profiles, shader and streaming examples.')
 if (!supportsSlopSIMD()) console.log('SIMD unavailable in this engine. Vector examples skipped.')

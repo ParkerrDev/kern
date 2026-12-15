@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+[Packed 3D and 4D points](points.md) covers Slop’s new floating-point batch layouts. The f32 examples used 33.3% to 50.0% less time than be82bfe on four engines. The eight f64 comparisons were uncertain. Against the fastest peer the study recorded one tie and 15 uncertain results.
+
 [Sixteen weighted RGB pixels per Wasm group](byte-weights.md) covers `intensity:u8`. Slop used 62.7% to 64.5% less time on Node and Chromium than 098ef52. It led the six original peers on both engines. Adding four hand-edited C Wasm variants left a Firefox tie and three uncertain comparisons.
 
 [Three byte columns with one shared shuffle order](byte-shuffles.md) covers `middle`, `ascending` and `choose`. Slop led the original peers on Node and Chromium. Against the expanded set with four hand-edited C Wasm layouts it led once and left 11 pairs unresolved. Firefox and WebKit did not show a consistent improvement over 0ff9a8c.
@@ -620,6 +622,9 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | normalize-chunks.wasm | 919 | 1126 | 207 | 541 | 702 |
 | paint-compact.wasm | 64395 | 63247 | -1148 | 19880 | 19738 |
 | paint.wasm | 64412 | 63264 | -1148 | 19893 | 19753 |
+| points-batch-simd.wasm | 0 | 1770 | 1770 | 0 | 725 |
+| points-batch.wasm | 0 | 834 | 834 | 0 | 401 |
+| points.wasm | 0 | 394 | 394 | 0 | 250 |
 | ripples-relaxed.wasm | 0 | 2630 | 2630 | 0 | 1408 |
 | ripples-simd.wasm | 0 | 2617 | 2617 | 0 | 1394 |
 | ripples.wasm | 507 | 507 | 0 | 378 | 378 |
@@ -633,7 +638,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | vectors-batch-simd.wasm | 0 | 788 | 788 | 0 | 473 |
 | vectors-batch.wasm | 0 | 458 | 458 | 0 | 309 |
 | vectors.wasm | 0 | 241 | 241 | 0 | 195 |
-| Total | 140563 | 162234 | 21671 | 46362 | 57529 |
+| Total | 140563 | 165232 | 24669 | 46362 | 58905 |
 
 ## Machine code in the SDK
 
@@ -657,6 +662,9 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | normalize-chunks.wasm | 7 | 9 | 2808 | 5136 | 2148 | 2904 |
 | paint-compact.wasm | 150 | 150 | 208852 | 208252 | 123044 | 121316 |
 | paint.wasm | 150 | 150 | 208924 | 208256 | 123044 | 121316 |
+| points-batch-simd.wasm | 0 | 10 | 0 | 4408 | 0 | 3672 |
+| points-batch.wasm | 0 | 10 | 0 | 2692 | 0 | 1736 |
+| points.wasm | 0 | 6 | 0 | 432 | 0 | 480 |
 | ripples-relaxed.wasm | 0 | 3 | 0 | 8948 | 0 | 7940 |
 | ripples-simd.wasm | 0 | 3 | 0 | 8980 | 0 | 7876 |
 | ripples.wasm | 3 | 3 | 1092 | 1092 | 1092 | 1092 |
@@ -670,7 +678,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | vectors-batch-simd.wasm | 0 | 6 | 0 | 2140 | 0 | 1744 |
 | vectors-batch.wasm | 0 | 6 | 0 | 1260 | 0 | 848 |
 | vectors.wasm | 0 | 4 | 0 | 208 | 0 | 256 |
-| Total | 372 | 528 | 460532 | 533560 | 276488 | 329160 |
+| Total | 372 | 554 | 460532 | 541092 | 276488 | 335048 |
 
 ## Canvas frame delivery
 

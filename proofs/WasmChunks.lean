@@ -349,6 +349,46 @@ theorem packedGroup (pages width lanes arity count row : Nat)
   rcases layout with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     rw [Nat.add_mul row _ arity] at bounds ⊢ <;> omega
 
+/- A gathered coordinate is one scalar load from a complete SIMD group.
+   Its immediate offset is at most 508 bytes for 32 arguments. -/
+theorem floatGather (width lanes arity column lane : Nat)
+    (layout : (width = 4 ∧ lanes = 4) ∨ (width = 8 ∧ lanes = 2))
+    (arityLimit : arity ≤ 32) (arg : column < arity) (row : lane < lanes) :
+    let offset := (lane * arity + column) * width
+    offset + width ≤ 16 * arity ∧ offset + width ≤ 512 ∧ column + 3 < 35 := by
+  have endRow := Nat.mul_le_mul_right arity (show lane + 1 ≤ lanes from row)
+  rw [Nat.add_mul, Nat.one_mul] at endRow
+  dsimp
+  rcases layout with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> omega
+
+/- Simulate the coordinate shuffles on indices of four-byte words. -/
+private def shuffle4 (a b : List Nat) (i j k l : Nat) : List Nat :=
+  [i,j,k,l].map (fun n => ((a ++ b)[n]?).getD 99)
+
+theorem floatTranspose3 :
+    let a := [0,1,2,3]
+    let b := [4,5,6,7]
+    let c := [8,9,10,11]
+    let u := shuffle4 b c 2 3 5 6
+    let v := shuffle4 a b 1 2 4 5
+    shuffle4 a u 0 3 4 6 = [0,3,6,9] ∧
+    shuffle4 v u 0 2 5 7 = [1,4,7,10] ∧
+    shuffle4 v c 1 3 4 7 = [2,5,8,11] := by decide
+
+theorem floatTranspose4 :
+    let a := [0,1,2,3]
+    let b := [4,5,6,7]
+    let c := [8,9,10,11]
+    let d := [12,13,14,15]
+    let ab := shuffle4 a b 0 1 4 5
+    let cd := shuffle4 c d 0 1 4 5
+    let ef := shuffle4 a b 2 3 6 7
+    let gh := shuffle4 c d 2 3 6 7
+    shuffle4 ab cd 0 2 4 6 = [0,4,8,12] ∧
+    shuffle4 ab cd 1 3 5 7 = [1,5,9,13] ∧
+    shuffle4 ef gh 0 2 4 6 = [2,6,10,14] ∧
+    shuffle4 ef gh 1 3 5 7 = [3,7,11,15] := by decide
+
 /- Four byte rows widened to i32x4. The low bytes of the four
    result lanes occupy indices 0, 4, 8 and 12 before compression. -/
 theorem widenedBytes (pages arity count row lane field : Nat)

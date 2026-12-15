@@ -242,9 +242,9 @@ wl_float:
     and rax,[w_batch]
     jz 1f
     lea eax,[r8-1]
-    cmp eax,1
+    cmp eax,31
     ja 1f
-    or byte ptr [wl_mode+r14],16   # only unary and binary packed rows
+    or byte ptr [wl_mode+r14],16   # one to 32 interleaved fields
     inc qword ptr [ws_vectors]
 1:  mov eax,r8d
     wb 0x22
@@ -271,7 +271,24 @@ wl_float:
 # Locals 0..2 are the ordinary scalar tail's count, input and output cursors.
 w_float_map:
     w_open
-    wb 2,2,0x7f,3,0x7b
+    wb 2,2,0x7f
+    # The result can reuse slot 5 after all inputs have been consumed.
+    mov eax,3
+    cmp ebp,eax
+    cmova eax,ebp
+    cmp r12d,4
+    jne 2f
+    # Float32 transposes need two temporary columns for triples, four
+    # for quadruples. Argument locals always start at index 3.
+    cmp ebp,3
+    jne 1f
+    mov eax,5
+    jmp 2f
+1:  cmp ebp,4
+    jne 2f
+    mov eax,8
+2:  call w_byte
+    wb 0x7b
     call w_map_region
     mov r11d,4
     cmp r12d,4
@@ -281,7 +298,11 @@ w_float_map:
     mov eax,r11d
     call w_byte
     wb 0x49,0x0d,0,0x03,0x40
-    wb 0x20,1,0xfd,0,0x44,1,0,0x21,3
+    cmp ebp,2
+    jbe 2f
+    call w_float_columns
+    jmp 1f
+2:  wb 0x20,1,0xfd,0,0x44,1,0,0x21,3
     cmp ebp,2
     jne 1f
     wb 0x20,1,0xfd,0,0x44,1,16,0x21,4
@@ -292,7 +313,7 @@ w_float_map:
     wb 0x20,1,0x41
     mov eax,ebp
     shl eax,4
-    call w_byte
+    call w_signed                  # 64 and larger need two signed LEB bytes
     wb 0x6a,0x21,1,0x20,2,0x41,16,0x6a,0x21,2
     wb 0x20,0,0x41
     mov eax,r11d
@@ -302,6 +323,90 @@ w_float_map:
     wb 0x4f,0x0d,0,0x0b,0x0b
     wb 0x20,0,0x45,0x04,0x40,0x0f,0x0b
     jmp .Lmap_tail
+
+# Multi-memory loads use the caller's scratch memory 1. Three or four
+# float32 fields can use disjoint vector loads and two-input shuffles.
+# Other rows gather each column with its own naturally aligned loads.
+w_float_columns:
+    cmp r12d,4
+    jne 1f
+    cmp ebp,4
+    jbe w_float_transpose
+1:  xor r8d,r8d
+.Lwfc_field:
+    cmp r12d,4
+    jne .Lwfc_double
+    wb 0x20,1,0x20,1,0x20,1,0x20,1
+    wb 0xfd,0x5c,0x42,1          # v128.load32_zero
+    lea eax,[r8*4]
+    call w_unsigned
+    .irp lane,1,2,3
+        wb 0xfd,0x56,0x42,1
+        imul eax,ebp,\lane
+        add eax,r8d
+        shl eax,2
+        call w_unsigned
+        wb \lane
+    .endr
+    jmp .Lwfc_save
+.Lwfc_double:
+    wb 0x20,1,0x20,1,0xfd,0x5d,0x43,1
+    lea eax,[r8*8]
+    call w_unsigned
+    wb 0xfd,0x57,0x43,1
+    lea eax,[r8+rbp]
+    shl eax,3
+    call w_unsigned
+    wb 1
+.Lwfc_save:
+    wb 0x21
+    lea eax,[r8+3]
+    call w_byte
+    inc r8d
+    cmp r8d,ebp
+    jb .Lwfc_field
+    ret
+
+# Each selector names a whole float in the concatenated pair. No
+# arithmetic is performed on the lane bits during deinterleaving.
+.macro wf_shuffle left,right,a,b,c,d
+    wb 0x20,\left,0x20,\right,0xfd,0x0d
+    .irp lane,\a,\b,\c,\d
+        wb 4*\lane,4*\lane+1,4*\lane+2,4*\lane+3
+    .endr
+.endm
+w_float_transpose:
+    .irp i,0,1,2
+        wb 0x20,1,0xfd,0,0x44,1,16*\i,0x21,3+\i
+    .endr
+    cmp ebp,4
+    je .Lwfc_four
+    # ABC at three aligned offsets. The two temporaries hold
+    # (x2,y2,x3,y3) and (y0,z0,y1,z1) in that order.
+    wf_shuffle 4,5,2,3,5,6
+    wb 0x21,6
+    wf_shuffle 3,4,1,2,4,5
+    wb 0x21,7
+    wf_shuffle 3,6,0,3,4,6
+    wf_shuffle 7,6,0,2,5,7
+    wf_shuffle 7,5,1,3,4,7
+    jmp .Lwfc_store
+.Lwfc_four:
+    wb 0x20,1,0xfd,0,0x44,1,48,0x21,6
+    .irp pair,0,2
+        wf_shuffle 3+\pair,4+\pair,0,1,4,5
+        wb 0x21,7+\pair
+        wf_shuffle 3+\pair,4+\pair,2,3,6,7
+        wb 0x21,8+\pair
+    .endr
+    wf_shuffle 7,9,0,2,4,6
+    wf_shuffle 7,9,1,3,5,7
+    wf_shuffle 8,10,0,2,4,6
+    wf_shuffle 8,10,1,3,5,7
+    wb 0x21,6
+.Lwfc_store:
+    wb 0x21,5,0x21,4,0x21,3
+    ret
 
 # Deinterleave (x,y) pairs without changing the public row format.
 w_float_split:

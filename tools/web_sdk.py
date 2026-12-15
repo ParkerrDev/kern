@@ -41,6 +41,7 @@ def compile_examples(work):
     files[relaxed.name] = relaxed.read_bytes()
     for name, methods in (("colors", ("rgba", "luma", "mix")), ("rolling", ("push", "recent", "reset")),
                           ("vectors", ("length32:f32", "length64:f64")),
+                          ("points", ("xyz32:f32", "xyzw32:f32", "xyz64:f64", "xyzw64:f64")),
                           ("filters", ("clip:i32", "lower:i32", "middle:i32", "ascending:i32", "choose:i32",
                                        "intensity:i32", "median64", "choose64"))):
         source = ROOT / "docs/web" / (name + ".kn")

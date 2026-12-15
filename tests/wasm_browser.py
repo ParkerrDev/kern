@@ -279,6 +279,33 @@ def test_float_library(page):
     }""", programs)
 
 
+def test_points(page):
+    with ZipFile(ROOT / "downloads/slop-web.zip") as sdk:
+        programs = [list(sdk.read(f"slop-web/points{name}.wasm")) for name in ("", "-batch", "-batch-simd")]
+    assert page.evaluate("""async ([scalar,batch,simd]) => {
+      const {loadSlopLibrary,createSlopLibraryWorker,supportsSlopTaskBatches} = await import('./slop.mjs')
+      const lib = await loadSlopLibrary(new Uint8Array(scalar))
+      if (lib.bindF32('xyz32',3)(2,3,6)!==7 || lib.bindF64('xyzw64',4)(1,2,2,4)!==5) return false
+      if (!supportsSlopTaskBatches()) return !WebAssembly.validate(new Uint8Array(batch))
+      for (const bytes of [batch,simd]) {
+        const points = await loadSlopLibrary(new Uint8Array(bytes))
+        const job = await createSlopLibraryWorker(points.module)
+        try {
+          for (const [width,Type] of [[32,Float32Array],[64,Float64Array]]) {
+            for (const row of [[2,3,6],[1,2,2,4]]) {
+              const n = row.length, key = 'xyzw'.slice(0,n)+width, method = 'bindMapF'+width
+              const rows = Type.from({length:n*65539},(_,i)=>row[i%n])
+              const out = await job[method](key,n).mapTransferred(rows)
+              if (rows.byteLength || !(out instanceof Type) || out.length!==65539 ||
+                  !out.every(v=>v===(n===3?7:5))) return false
+            }
+          }
+        } finally { job.close() }
+      }
+      return true
+    }""", programs)
+
+
 def test_batches(page):
     with ZipFile(ROOT / "downloads/slop-web.zip") as sdk:
         programs = [list(sdk.read(f"slop-web/{name}-batch.wasm")) for name in ("colors", "rolling")]
@@ -541,6 +568,7 @@ def test_vector(page):
         test_library(page, output)
         test_rolling(page, output)
         test_float_library(page)
+        test_points(page)
         test_batches(page)
         test_worker_arrays(page, output)
         test_method_faults(page, output)

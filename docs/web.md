@@ -136,7 +136,37 @@ Both scalar bindings accept JavaScript Numbers, including infinities, signed zer
 
 The [compiler](../src/wasm_float.s) keeps arguments as floating-point values on the Wasm stack for straight-line expressions made of parameter reads, negation, square root and the four basic arithmetic operations. This path requires a complete match and no internal callers. Procedures with calls, mutable state, branches or exact conversions keep a checked adapter. Both paths reject calls after a task fault.
 
-With `--batch --simd`, an eligible unary or binary expression runs on four f32 rows or two f64 rows at a time. Binary inputs remain interleaved. The loop loads an entire group before writing its results, then sends any leftover rows through the scalar method. Other exports keep their usual behavior. E08 rejects a SIMD request if the module has no supported vector operation. See [the measured vector lengths](../bench/web#packed-vector-lengths) for the cost of both precisions.
+With `--batch --simd`, an eligible expression with one to 32 parameters runs on four f32 rows or two f64 rows at a time. Inputs remain interleaved by row. The loop loads an entire group before writing its results, then sends any leftover rows through the scalar method. Other exports keep their usual behavior. E08 rejects a SIMD request if the module has no supported vector operation. See [the measured vector lengths](../bench/web#packed-vector-lengths) for the cost of both precisions.
+
+### Measure 3D and 4D points
+
+The [points library](web/points.kn) adds `xyz32`, `xyz64`, `xyzw32` and `xyzw64`. The suffix selects the precision. The four-coordinate functions include the fourth value in the length. The SDK includes `points.wasm` for scalar calls, plus two batch builds. This example computes a length for each group of three numbers.
+
+```js
+import { loadSlopLibrary, supportsSlopTaskBatches } from './slop.mjs'
+
+const bulk = supportsSlopTaskBatches()
+const points = await loadSlopLibrary(bulk ? {
+  scalar: './points-batch.wasm',
+  simd: './points-batch-simd.wasm',
+} : './points.wasm')
+const input = Float32Array.of(2, 3, 6, 1, 2, 2, 0, 3, 4, 4, 0, 0)
+const length = points.bindF32('xyz32', 3)
+const sizes = bulk
+  ? points.bindMapF32('xyz32', 3).map(input)
+  : Float32Array.from([0, 3, 6, 9], i => length(input[i], input[i+1], input[i+2]))
+console.log(sizes) // Float32Array [7, 3, 5, 4]
+```
+
+To rebuild the SIMD version, run the following command from the repository root.
+
+```sh
+./slop build docs/web/points.kn --target wasm32 --io --batch --simd \
+  --export xyz32:f32 --export xyzw32:f32 --export xyz64:f64 --export xyzw64:f64 \
+  -o build/points-batch-simd.wasm
+```
+
+For three or four f32 fields, Slop loads complete 16-byte vectors and shuffles their lanes into columns. Larger arities and f64 rows with three or more fields use individual lane loads. Slop preserves the original expression order and canonicalizes NaN results. The [point measurements](../bench/web/points.md) found consistent improvements for the f32 examples. The f64 results were uncertain.
 
 ## Keep state between events
 
@@ -796,7 +826,7 @@ The [compiler](../src/wasm_stream.s) can forward a final `write(1,input,start,co
 | `map.NAME(count: i32)` | Same packing as `map`. Reserve `width × count × max(1, arity)` bytes at offset 0. Width is 4 for `NAME:i32` or `NAME:f32` and 8 for `NAME:f64` or the default i64. Each row produces one result of that width. |
 | `render(width: i32, height: i32, ...i64)` | Available for a pure `main` with two or more parameters. Write the low 32 bits of each `main(x,y,...uniforms)` result in row order as red, green, blue, alpha. The renderer may use space within the frame for temporary values. Reserve `4 × width × height` bytes. |
 
-The [row bounds proof](../proofs/WasmChunks.lean) checks that the output prefix cannot overwrite unread rows and byte offsets fit below 2 GiB after the capacity check. The `packedFloatGroup` theorem checks that one full SIMD group advances both byte cursors to the scalar tail’s next row without touching unread input. It assumes all group loads precede the store. The raw loops treat sizes as unsigned i32. A zero extent does no work. Oversize requests trap before any write. The helper rejects nonpositive image dimensions. Very long folds or large images can occupy an entire thread. Budget work on the host.
+The [row bounds proof](../proofs/WasmChunks.lean) checks that the output prefix cannot overwrite unread rows and byte offsets fit below 2 GiB after the capacity check. The `packedGroup` theorem checks that one full SIMD group advances both byte cursors to the scalar tail’s next row without touching unread input. It assumes all group loads precede the store. The raw loops treat sizes as unsigned i32. A zero extent does no work. Oversize requests trap before any write. The helper rejects nonpositive image dimensions. Very long folds or large images can occupy an entire thread. Budget work on the host.
 
 ## Scope and verification
 
