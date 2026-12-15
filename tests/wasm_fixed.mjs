@@ -160,9 +160,11 @@ async function movingFields() {
       const tally = wat.split('(func (;1;)')[1].split('(func (;2;)')[0]
       assert.equal(tally.includes('i8x16.bitmask'),cap>=16)
       // One full load per reachable 16-byte group and a masked suffix.
-      // Exclude the packed short loads, which have their own opcodes.
+      // Dynamic lengths also have four complete vectors in a separate branch.
       const groups = Math.floor(Math.min(cap,255)/16)
-      assert.equal((shortArms(tally).match(/v128\.load\b/g) ?? []).length,groups ? groups+1 : 0)
+      const complete=cap>=256 ? 4 : 0
+      assert.equal(shortArms(tally).includes('i64.const -49'),complete>0)
+      assert.equal((shortArms(tally).match(/v128\.load\b/g) ?? []).length,groups ? groups+1+complete : 0)
       if (groups) assert.ok(tally.includes('block (result i32)'))
       assert.ok(tally.includes('call 0'))
       assert.equal(tally.includes('call 6'),cap<16)
@@ -440,12 +442,14 @@ async function boundedLengths() {
       const groups=Math.floor(Math.min(bound,255)/16)
       assert.ok(!/\bcall \d+/.test(body))
       assert.equal(body.includes('i8x16.sub'),bound>=256)
-      assert.equal((shortArms(body).match(/v128\.load\b/g) ?? []).length,groups ? groups+1 : 0)
+      const complete=bound>=256 ? 4 : 0
+      assert.equal(shortArms(body).includes('i64.const -49'),complete>0)
+      assert.equal((shortArms(body).match(/v128\.load\b/g) ?? []).length,groups ? groups+1+complete : 0)
       assert.ok(!wat.includes('(param i64 i64 i64 i64 i64)'))
     }
     const fault=(pos,width,key)=>assert.throws(()=>fresh()(pos,width,key),WebAssembly.RuntimeError)
-    for (const width of [0n,1n,2n,15n,16n,17n,31n,32n,63n,64n,127n,128n,129n,143n,144n,191n,192n,239n,240n,254n,255n,
-      256n,2n**32n+17n,2n**63n-1n,-1n,-(2n**63n)]) {
+    for (const width of [0n,1n,2n,15n,16n,17n,31n,32n,33n,47n,48n,49n,63n,64n,65n,127n,128n,129n,143n,144n,191n,192n,239n,240n,254n,255n,
+      256n,...[16n,17n,32n,48n,64n].map(n=>2n**32n+n),2n**63n-1n,-1n,-(2n**63n)]) {
       const n=BigInt.asUintN(64,width&BigInt(mask))
       if (n>BigInt(cap)) fault(0n,width,0n)
       else {
@@ -517,7 +521,7 @@ function countSlots() {
     const fresh=()=>new WebAssembly.Instance(module).exports
     const api=fresh()
     for (const name of other?['scan','different']:['scan']) {
-      for (const n of [0n,255n,256n,384n,513n,8064n,8065n,16128n,32767n]) {
+      for (const n of [0n,16n,17n,32n,48n,64n,255n,256n,384n,513n,2047n,2048n,2049n,8064n,8065n,16128n,32767n]) {
         assert.equal(api[name](1n,n,0n),n*(twice?6n:3n))
         assert.equal(api[name](1n,n,255n),0n)
         checks+=2
@@ -563,12 +567,14 @@ async function longCounts() {
       const helpers=wat.split(/\n  \(func /).filter(f=>f.includes('i8x16.sub'))
       assert.equal(helpers.length,1)
       assert.equal(helpers[0].includes('i32.load8_u'),mixed)
+      const threshold=helpers[0].match(/i32\.const (512|2048)\s+i32\.ge_u\s+if/)
+      assert.equal(threshold?.[1],mixed?'512':'2048')
     }
     const module=new WebAssembly.Module(readFileSync(path))
     const fresh=()=>new WebAssembly.Instance(module).exports
     const api=fresh()
     const lengths=[0,1,15,16,17,63,112,127,...Array.from({length:513},(_,i)=>128+i),
-      1023,1024,2047,4096,8063,8064,8065,8079,8080,8191,8192,16127,16128,16129,16383,cap]
+      1023,1024,...Array.from({length:33},(_,i)=>2032+i),4096,8063,8064,8065,8079,8080,8191,8192,16127,16128,16129,16383,cap]
     for (const n of lengths) {
       const args=[BigInt(cap-n),BigInt(n),0n]
       assert.equal(api.scan(...args),BigInt(n))

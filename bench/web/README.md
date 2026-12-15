@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+In the [vector exit and alignment study](vector-exits.md), Slop led the fastest of five peers in 95 of 120 cases. The other 25 were tied or uncertain. Against c9733e0, time fell 2.1% and 2.2% by geometric mean, with six repeatable regressions. Power settings changed during two WebKit blocks. The report also shows both runs without WebKit and a separate WebKit check.
+
 The [single-site counter](reduction.md) puts the checked bulk loop into its only caller. Across 24 cases at 256 bytes and above, the geometric mean time fell 9.0% and 8.3% against 1bcd636. Seven shorter cases regressed consistently. Against the fastest peer, [both runs](history/reduction) support 65 leads and four losses across 88 cases. The other 19 were tied or uncertain.
 
 The [inline count study](inline-blocks.md) extends the checked loop to 255 bytes. On Node at 128 bytes Slop took 27.5% and 26.3% less time than bac82b8. At 256 bytes it took 27.8% and 30.2% longer. The previous 72 cases were slightly slower in aggregate. With four additional workloads, [both runs](history/inline-blocks) support 55 leads and three losses against the fastest peer across 88 cases. The other 30 were tied or uncertain.
@@ -588,7 +590,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | --- | ---: | ---: | ---: | ---: | ---: |
 | colors-batch.wasm | 0 | 586 | 586 | 0 | 356 |
 | colors.wasm | 0 | 211 | 211 | 0 | 178 |
-| columns-chunks-vector.wasm | 0 | 2240 | 2240 | 0 | 1133 |
+| columns-chunks-vector.wasm | 0 | 2350 | 2350 | 0 | 1158 |
 | columns-chunks.wasm | 0 | 1342 | 1342 | 0 | 698 |
 | count-vector.wasm | 1227 | 1319 | 92 | 701 | 695 |
 | count.wasm | 950 | 864 | -86 | 551 | 511 |
@@ -611,7 +613,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | vectors-batch-simd.wasm | 0 | 788 | 788 | 0 | 473 |
 | vectors-batch.wasm | 0 | 458 | 458 | 0 | 309 |
 | vectors.wasm | 0 | 241 | 241 | 0 | 195 |
-| Total | 140563 | 154249 | 13686 | 46362 | 54551 |
+| Total | 140563 | 154359 | 13796 | 46362 | 54576 |
 
 ## Machine code in the SDK
 
@@ -621,7 +623,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | colors-batch.wasm | 0 | 9 | 0 | 2096 | 0 | 1584 |
 | colors.wasm | 0 | 4 | 0 | 420 | 0 | 496 |
-| columns-chunks-vector.wasm | 0 | 6 | 0 | 6728 | 0 | 5180 |
+| columns-chunks-vector.wasm | 0 | 6 | 0 | 6920 | 0 | 5372 |
 | columns-chunks.wasm | 0 | 7 | 0 | 5792 | 0 | 3364 |
 | count-vector.wasm | 6 | 5 | 4628 | 3884 | 3956 | 3228 |
 | count.wasm | 6 | 5 | 3380 | 3068 | 2708 | 2412 |
@@ -644,7 +646,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | vectors-batch-simd.wasm | 0 | 6 | 0 | 2140 | 0 | 1744 |
 | vectors-batch.wasm | 0 | 6 | 0 | 1260 | 0 | 848 |
 | vectors.wasm | 0 | 4 | 0 | 208 | 0 | 256 |
-| Total | 372 | 444 | 460532 | 506896 | 276488 | 307536 |
+| Total | 372 | 444 | 460532 | 507088 | 276488 | 307728 |
 
 ## Canvas frame delivery
 

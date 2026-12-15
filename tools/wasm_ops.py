@@ -35,10 +35,13 @@ def bulk_count(*, words=False):
             local.get $ap v128.load offset={offset} align=1 local.get $needle i8x16.eq i8x16.sub
             local.get $ap v128.load offset={offset+16} align=1 local.get $needle i8x16.eq i8x16.sub
             local.set {acc}""")
-    return """
+    # With the specialized 16-byte tail, a prefix can leave seven
+    # masks in place of one bulk step. Delay it until 16 steps fit.
+    align_at = 2048 if words else 512
+    return f"""
     ;; Consume up to 15 bytes so the long loop starts on a 16-byte boundary.
     ;; The first load is wholly inside the slice. Mask off the unconsumed lanes.
-    local.get $left i32.const 512 i32.ge_u if
+    local.get $left i32.const {align_at} i32.ge_u if
       i32.const 0 local.get $ap i32.sub i32.const 15 i32.and local.tee $mask if
         local.get $ap v128.load align=1 local.get $needle i8x16.eq i8x16.bitmask
         i32.const 1 local.get $mask i32.shl i32.const 1 i32.sub i32.and

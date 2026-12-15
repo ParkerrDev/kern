@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 
 const study = process.argv[2] ?? 'spans'
-assert.ok(['spans','sums','bounds','vectors','placement','long-count','inline-blocks','reduction'].includes(study))
+assert.ok(['spans','sums','bounds','vectors','placement','long-count','inline-blocks','reduction','vector-exits'].includes(study))
 const root = join('build/web-bench',study)
 const memory = new WebAssembly.Memory({initial:69, maximum:32767})
 const data = new Uint8Array(memory.buffer,80,327600)
@@ -41,7 +41,12 @@ function masks(batch) {
 
 function boundaries(batch) {
   const lengths = [1023,1024,2047,4096,8063,8064,8065,8192,65536,327585]
-  if (study==='reduction') {
+  if (study==='vector-exits') {
+    for (const size of [640,768,1024,2048]) {
+      for (let d=-16;d<=16;d++) if (!lengths.includes(size+d)) lengths.push(size+d)
+    }
+  }
+  if (study==='reduction' || study==='vector-exits') {
     for (const chunk of [3968,4032,4064,4096,7936,8064,8128,16128]) {
       for (let d=-1;d<=16;d++) if (!lengths.includes(chunk+d)) lengths.push(chunk+d)
     }
@@ -81,7 +86,8 @@ const probes = {
   placement:['probes','guard'],
   'long-count':['probes','pairs','tail','exits'],
   'inline-blocks':['probes','tails','order'],
-  reduction:['probes','steps','inline']
+  reduction:['probes','steps','inline'],
+  'vector-exits':['probes','bands','align','groups']
 }[study]
 for (const tag of [...probes,'compiled']) {
   const file = tag==='compiled' ? 'builds.json' : 'runs.json'

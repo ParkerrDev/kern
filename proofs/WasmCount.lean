@@ -218,6 +218,19 @@ theorem longEntry (n prefixBytes : Nat) (entered : 128 ≤ n)
     128 ≤ n - prefixBytes := by
   omega
 
+/- With no prefix, an exact multiple of 128 leaves no tail. A
+   nonempty alignment prefix moves one step to the mask loop. -/
+theorem alignedSteps (groups leading : Nat) (positive : 0 < groups)
+    (prefixSize : 1 ≤ leading ∧ leading ≤ 15) :
+    (128 * groups - leading) / 128 = groups - 1 ∧
+    ((128 * groups - leading) % 128) / 16 = 7 ∧
+    (128 * groups) % 128 = 0 := by
+  omega
+
+theorem delayedPrefix (n leading : Nat) (large : 2048 ≤ n) (size : leading ≤ 15) :
+    512 ≤ n ∧ 15 ≤ (n - leading) / 128 ∧ 128 ≤ n - leading := by
+  omega
+
 /- At most seven complete loads after the bulk loop. Each advances
    by 16 and preserves the original end used by suffixBound. -/
 theorem longTail (cursor left : Nat) (short : left < 128) :
@@ -255,6 +268,22 @@ theorem localGuard (capacity start n : Nat) (small : n < min (capacity + 1) 256)
    declared capacity. A length test selects exactly the full groups. -/
 theorem vectorTest (n capacity k : Nat) (small : n < 256) (fits : n ≤ capacity) :
     k < n / 16 ↔ k < 15 ∧ 16 * (k + 1) ≤ capacity ∧ 16 * (k + 1) ≤ n := by
+  omega
+
+/- Only the two bits worth 16 and 32 survive in n - 16. Even an
+   unsigned length with a high bit set cannot take this branch. -/
+theorem wholeBand (n : BitVec 64) :
+    ((n - 16) &&& (~~~(48 : BitVec 64)) = 0) ↔
+      n = 16 ∨ n = 32 ∨ n = 48 ∨ n = 64 := by
+  bv_decide
+
+/- A vector is reached if no earlier equality branch returned. -/
+theorem wholeLoad (n start capacity i : Nat)
+    (accepted : n = 16 ∨ n = 32 ∨ n = 48 ∨ n = 64)
+    (fits : start + n ≤ capacity) (slot : i < 4)
+    (next : (1 ≤ i → n ≠ 16) ∧ (2 ≤ i → n ≠ 32) ∧ (3 ≤ i → n ≠ 48)) :
+    start + 16 * i + 16 ≤ start + n ∧ start + n ≤ capacity ∧
+    (i = 3 → n = 64) ∧ n % 16 = 0 := by
   omega
 
 /- Full vectors form a prefix. A nonempty remainder uses only the

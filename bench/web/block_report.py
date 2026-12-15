@@ -30,12 +30,12 @@ def validate(root=HISTORY,rebuilt=False):
     return validate_rows(root,rebuilt,runs,TRIALS)
 
 
-def validate_rows(root,rebuilt,comparison,trials):
+def validate_rows(root,rebuilt,comparison,trials,groups=GROUPS,extra=()):
     probes = trials["probes"]
     samples,versions,variants = {},{},{}
     for tag,study in trials.items():
         data = samples[tag] = r.read(root/tag/"runs.json")
-        r.check_run(data,versions,study.NAMES,probes.MODES,study.sources,probes.ROUNDS,True)
+        r.check_run(data,versions,study.NAMES,getattr(study,"MODES",probes.MODES),study.sources,probes.ROUNDS,True)
         modules = data["modules"]
         if len({spec["driver"]["sha256"] for spec in modules.values()})!=len(modules)-1:
             raise ValueError("Duplicate probe")
@@ -50,8 +50,8 @@ def validate_rows(root,rebuilt,comparison,trials):
         raise ValueError("Changed selection or baseline")
     if rebuilt and build!=r.read(comparison.HERE/"builds.json"):
         raise ValueError("Changed compiled driver or machine code")
-    widths = [mode for modes in GROUPS.values() for mode in modes]
-    new = {"edge",*runs.EXTRA}
+    widths = [mode for modes in groups.values() for mode in modes]
+    new = {"edge",*runs.EXTRA,*extra}
     if (sorted(widths)!=sorted(comparison.MODES) or set(comparison.MODES)-last.runs.MODES.keys()!=new
             or any(comparison.MODES[m]!=v for m,v in last.runs.MODES.items())):
         raise ValueError("Missing or changed prior workloads")
@@ -75,11 +75,11 @@ def agreement(samples):
     return group_agreement(samples,groups,probes.BASE)
 
 
-def group_agreement(samples,groups,baseline):
+def group_agreement(samples,groups,baseline,engines=r.p.ENGINES):
     rows = []
     for title,modes in groups.items():
         for peer,name in ((False,baseline[:7]),(True,"Fastest peer")):
-            results = [stable(samples,e,m,peer) for e in r.p.ENGINES for m in modes]
+            results = [stable(samples,e,m,peer) for e in engines for m in modes]
             rows.append([title,name,*(results.count(k) for k in ("lead","loss","other"))])
     return r.table(["Fields","Reference","Slop faster","Slop slower","Other"],rows)
 
@@ -90,16 +90,16 @@ def ratios(samples):
     return group_ratios(samples,groups)
 
 
-def group_ratios(samples,groups):
+def group_ratios(samples,groups,engines=r.p.ENGINES):
     rows = []
     for title,modes in groups.items():
-        row = [title,len(modes)*len(r.p.ENGINES)]
+        row = [title,len(modes)*len(engines)]
         for tag in TESTS:
             for sides in (r.p.SIDES,(r.p.SIDES[0],),(r.p.SIDES[1],)):
                 def med(e,m,n):
                     return median(r.timings(samples[tag],e,m,n,sides))
                 result = geometric_mean(med(e,m,"Slop")/med(e,m,"Prior")
-                                        for m in modes for e in r.p.ENGINES)
+                                        for m in modes for e in engines)
                 row.append(f"{result:.4f}")
         rows.append(row)
     return r.table(["Fields","Cases","First pooled","Normal","Reversed",

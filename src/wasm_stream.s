@@ -273,8 +273,9 @@ ws_variable_count:
     wb 0x0b,0x05
     mov r9d,WS_COUNT_LIMIT-1
     call ws_count_checks
+    call ws_count_complete
     call ws_count_vectors
-    wb 0x0b
+    wb 0x0b,0x0b
 .Lws_count_done:
     mov rcx,[ws_start_end]
     add rcx,2
@@ -326,6 +327,42 @@ ws_get_key:
     mov eax,r11d
     jmp w_byte
 
+# In the checked vector arm, only lengths 16, 32, 48 and 64 leave
+# zero after clearing bits 4 and 5 of (length - 16). No suffix is
+# needed. Each equality branch returns the accumulated count.
+ws_count_complete:
+    call ws_get_length
+    wb 0x42,16,0x7d                 # length - 16
+    mov rax,-49
+    call w_const
+    wb 0x83,0x50,0x04,0x7e          # and, eqz, if (result i64)
+    wb 0x02,0x7f                    # block (result i32)
+    xor r8d,r8d
+1:  call ws_count_vector
+    cmp r8d,64
+    je 2f
+    call ws_get_length
+    mov eax,r8d
+    call w_const
+    wb 0x51,0x0d,0                  # length == bytes covered
+    jmp 1b
+2:  wb 0x0b,0xad,0x05               # end, extend, else
+    ret
+
+ws_count_vector:
+    wt 0x20,0
+    wb 0xa7,0xfd,0,0
+    mov rax,[rbx+F_CODE]
+    add rax,r8
+    call w_unsigned
+    call ws_get_key
+    wb 0xa7,0xfd,15,0xfd,35,0xfd,100,0x69
+    test r8d,r8d
+    jz 1f
+    wb 0x6a
+1:  add r8d,16
+    ret
+
 # The length is in [16,255]. The first vector always fits. Stop
 # before the first incomplete vector, leaving the running i32 count
 # on the stack. All offsets are relative to the original start.
@@ -339,17 +376,7 @@ ws_count_vectors:
     call w_const
     wb 0x54,0x0d,0                    # length < offset + 16
 .Lws_whole:
-    wt 0x20,0
-    wb 0xa7,0xfd,0,0
-    mov rax,[rbx+F_CODE]
-    add rax,r8
-    call w_unsigned
-    call ws_get_key
-    wb 0xa7,0xfd,15,0xfd,35,0xfd,100,0x69
-    test r8d,r8d
-    jz 1f
-    wb 0x6a
-1:  add r8d,16
+    call ws_count_vector
     cmp r8d,WS_COUNT_LIMIT-16
     jae .Lws_vector_end
     lea rax,[r8+16]

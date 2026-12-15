@@ -1,0 +1,224 @@
+{
+  "compiled": {
+    "samples": 1095,
+    "initial": "performance",
+    "changes": [
+      {
+        "field": "profile",
+        "sample": 668,
+        "value": "power-saver"
+      },
+      {
+        "field": "platform",
+        "sample": 668
+      },
+      {
+        "field": "cpu_policy",
+        "sample": 668
+      },
+      {
+        "field": "profile",
+        "sample": 680,
+        "value": "performance"
+      },
+      {
+        "field": "platform",
+        "sample": 680
+      },
+      {
+        "field": "cpu_policy",
+        "sample": 680
+      }
+    ],
+    "trials": [
+      {
+        "side": "normal",
+        "engine": "node",
+        "intervals": [
+          1,
+          115
+        ]
+      },
+      {
+        "side": "normal",
+        "engine": "chromium",
+        "intervals": [
+          115,
+          223
+        ]
+      },
+      {
+        "side": "normal",
+        "engine": "firefox",
+        "intervals": [
+          223,
+          333
+        ]
+      },
+      {
+        "side": "normal",
+        "engine": "webkit",
+        "intervals": [
+          333,
+          519
+        ]
+      },
+      {
+        "side": "reversed",
+        "engine": "webkit",
+        "intervals": [
+          519,
+          745
+        ]
+      },
+      {
+        "side": "reversed",
+        "engine": "firefox",
+        "intervals": [
+          745,
+          859
+        ]
+      },
+      {
+        "side": "reversed",
+        "engine": "chromium",
+        "intervals": [
+          859,
+          974
+        ]
+      },
+      {
+        "side": "reversed",
+        "engine": "node",
+        "intervals": [
+          974,
+          1093
+        ]
+      }
+    ],
+    "trace_sha256": "a19316c53c97a8dfc6e94100f107a3570924cde0b597edbe2a60707b83745b7a"
+  },
+  "repeat": {
+    "samples": 1107,
+    "initial": "performance",
+    "changes": [
+      {
+        "field": "profile",
+        "sample": 479,
+        "value": "power-saver"
+      },
+      {
+        "field": "platform",
+        "sample": 479
+      },
+      {
+        "field": "cpu_policy",
+        "sample": 479
+      },
+      {
+        "field": "profile",
+        "sample": 482,
+        "value": "performance"
+      },
+      {
+        "field": "platform",
+        "sample": 482
+      },
+      {
+        "field": "cpu_policy",
+        "sample": 482
+      }
+    ],
+    "trials": [
+      {
+        "side": "normal",
+        "engine": "node",
+        "intervals": [
+          1,
+          123
+        ]
+      },
+      {
+        "side": "normal",
+        "engine": "chromium",
+        "intervals": [
+          123,
+          234
+        ]
+      },
+      {
+        "side": "normal",
+        "engine": "firefox",
+        "intervals": [
+          234,
+          346
+        ]
+      },
+      {
+        "side": "normal",
+        "engine": "webkit",
+        "intervals": [
+          346,
+          541
+        ]
+      },
+      {
+        "side": "reversed",
+        "engine": "webkit",
+        "intervals": [
+          541,
+          756
+        ]
+      },
+      {
+        "side": "reversed",
+        "engine": "firefox",
+        "intervals": [
+          756,
+          868
+        ]
+      },
+      {
+        "side": "reversed",
+        "engine": "chromium",
+        "intervals": [
+          868,
+          982
+        ]
+      },
+      {
+        "side": "reversed",
+        "engine": "node",
+        "intervals": [
+          982,
+          1105
+        ]
+      }
+    ],
+    "trace_sha256": "be4e8231ba57dee3940e91f1a6928524b94d8a6d24b9b8290fbdf041fb5603eb"
+  },
+  "review": {
+    "samples": 400,
+    "initial": "performance",
+    "changes": [],
+    "trials": [
+      {
+        "side": "normal",
+        "engine": "webkit",
+        "intervals": [
+          1,
+          185
+        ]
+      },
+      {
+        "side": "reversed",
+        "engine": "webkit",
+        "intervals": [
+          185,
+          398
+        ]
+      }
+    ],
+    "trace_sha256": "b86577959226760be4ebfd6bea7c45a6a2e6b5744f2d74cb364c6a0ea1cda634"
+  }
+}
