@@ -2263,8 +2263,8 @@ task {
 
   # All spellings of the chosen triple fit in three ASCII bytes.
   # For a literal triple keep the exact scan. Otherwise compare the
-  # first column with a rare column up to 31 bytes away. The middle
-  # byte and the full pattern still have to pass their own checks.
+  # first column with a rare column 2 to 31 bytes away. A hit thus
+  # guarantees that all three bytes are available for comparison.
   proc uPlan(at) {
     uAnchor=at;
     uSeeds=1;
@@ -2414,7 +2414,11 @@ task {
         else { hit=findbytes(record,scan,limit-scan,branchBytes,base,width); }
       }
       if hit==limit { return hit; }
-      if uGap==0 || codes[record[hit+1]]==branchBytes[1] {
+      # Reject masked punctuation and wrong interior bytes before
+      # spending a full verification on a potentially long prefix.
+      if uGap==0 || (codes[record[hit+1]]==branchBytes[1] &&
+                     codes[record[hit+2]]==branchBytes[2] &&
+                     codes[record[hit]]==branchBytes[0]) {
         if uGuard==0 { return hit; }
         let check=hit+width+uGuard-1;
         if check<limit && uAccept[record[check]]!=0 { return hit; }

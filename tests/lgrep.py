@@ -207,6 +207,25 @@ def unicode_search(root):
     yield Case("unicode-triples", (*args, "a"*33+"B"), pre+matches, matches)
     repeated = b"ABab"*20+b"AABA\n"
     yield Case("unicode-triple-overlap", (*args, "abab"*16+"aaba"), pre+repeated*90, repeated*90)
+    # A masked pair can pass with the wrong third byte. Check mixed
+    # case, short final reads and an exact hit ending at the last byte.
+    word = "abab"*16+"aaba"
+    wrong = b"ABab"*20+b"BABA\n"
+    for tail in (b"", b"b", b"ba", b"baa", b"baab"):
+        yield Case(f"unicode-third-short-{len(tail)}", (*args, word),
+                   pre+wrong*80+repeated+tail, repeated)
+    yield Case("unicode-third-end", (*args, word), pre+wrong*80+repeated[:-1], repeated)
+    # Punctuation with the same low five bits may occur on either
+    # side. A valid triple can start inside a rejected candidate.
+    for at in range(3):
+        sample = [b"a", b"a", b"a"]
+        sample[at] = b"["
+        trigram = b"".join(sample)
+        good = trigram.upper()+b"a"*32+b"\n"
+        bad = good.replace(b"[", b"{")
+        data = (b"a"*64+b"[[[[\n")*32+bad*40+good+bad[:-1]+good
+        yield Case(f"unicode-masked-punctuation-{at}", (*args, (trigram+b"a"*32).decode()),
+                   data, good+bad[:-1]+good)
     # All the x candidates below exhaust the verification allowance.
     # Restart at the first unreported record, even after a prior hit.
     word = b"A"*32+b"xXx"

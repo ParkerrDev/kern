@@ -121,6 +121,23 @@ theorem triple_hit (fold : Nat → Nat) (pre post data : Codes) (a b c : Nat)
   obtain ⟨z, zs, hz, hc, _⟩ := List.map_eq_cons_iff.mp hys
   exact ⟨x, y, z, ⟨left, zs, by simp [split, hx, hy, hz]⟩, ha, hb, hc⟩
 
+/-- A masked pair may be a false positive. Even then the last byte
+    of the adjacent triple must be inside the block. -/
+theorem triple_bound (hit gap limit : Nat) (wide : 2 ≤ gap)
+    (inside : hit + gap < limit) : hit + 2 < limit :=
+  Nat.lt_of_le_of_lt (Nat.add_le_add_left wide hit) inside
+
+/-- At the selected offset, a true match passes all three exact
+    folded comparisons, even if the second mask is farther away. -/
+theorem triple_at (fold : Nat → Nat) (data tail : Codes) (hit a b c : Nat)
+    (found : a :: b :: c :: tail <+: (data.drop hit).map fold) :
+    data[hit]?.map fold = some a ∧ data[hit + 1]?.map fold = some b ∧
+    data[hit + 2]?.map fold = some c := by
+  obtain ⟨suffix, eq⟩ := found
+  have h : (data.drop hit).map fold = a :: b :: c :: (tail ++ suffix) := eq.symm
+  have lookup (i : Nat) := congrArg (fun xs => xs[i]?) h
+  simpa [List.getElem?_drop] using And.intro (lookup 0) (And.intro (lookup 1) (lookup 2))
+
 /-- Paying for the next verification preserves the block budget.
     The counter is shared across rows, including unsuccessful attempts. -/
 theorem debit (attempts width left limit : Nat)
