@@ -85,6 +85,49 @@ grew by 788 bytes of text and eight bytes of BSS. These local,
 unscored counts measure proof requests. Build latency and independent
 acceptance remain open.
 
+### Short-circuit bounds
+
+In `0 < x < 10/x`, the division runs only when the first comparison
+succeeds. The [checker](../src/expr.s) uses that positive lower bound
+while checking the right operand of `&&`. For `||` it uses the **false**
+case. In `x < 0 || x >= 3 || a[x] == 4`, reaching the load proves
+that the index is 0, 1 or 2. These bounds expire before the next
+unconditional expression. A chain retains its middle value.
+
+Run `python3 tests/branch_ranges.py --short --solver` to replay 1,784
+exact endpoints and their one-unit overflow edits. Each safe build ran
+without the solver. Each edit needed a proof, failed with E30 and left
+the preceding executable intact. [Session tests](../tests/session.py)
+also change `0 < x` to `0 <= x` and require a division error on all three
+targets. The [Lean model](../proofs/Kern.lean) checks the short-circuit
+rule, the divisor and the three-element index.
+
+For a local comparison with [8278049](https://github.com/ParkerrDev/slop-lang/commit/82780497c04a12122c83dc22fed0af1eac8b50eb),
+use `fn main(x)=` followed by each expression below. Count `(check-sat)`
+in `./kern-cross smt case.kn --target x86_64`. Repeat for `aarch64`
+and `wasm32`. Counts were the same on each target.
+
+| [Expression](../tests/compiler.py) | Previous queries | Current queries |
+| --- | ---: | ---: |
+| `int(x>0 && 10/x>1)` | 2 | 0 |
+| `int(x<=0 \|\| 10/x>1)` | 2 | 0 |
+| `int(0<x<10/x)` | 2 | 0 |
+| `int(x!=-9223372036854775808 && -x>=0)` | 1 | 0 |
+| `{let a=[2,4,8]; int(0<=x && x<3 && a[x]==4)}` | 1 | 0 |
+| `{let a=[2,4,8]; int(x<0 \|\| x>=3 \|\| a[x]==4)}` | 1 | 0 |
+| `int(x==0 \|\| 10/x>1)` | 2 | 2 |
+
+Excluding zero from the middle of a signed interval still needs a
+solver. All 21 outputs matched their earlier builds byte for byte.
+In the [chain test](../tests/targets.py), the x86-64 jump at `0xda`
+skips `idiv` at `0xf9`. The AArch64 false path at `0xec` skips `sdiv`
+at `0x114`. Execution checks used native x86-64, emulated AArch64 and
+[Wasm](../tests/wasm.mjs). The host compiler added 134 bytes of text.
+An outer expression can use another 1,032 bytes of parser stack for
+the 32-entry record. These local checks are unscored. They measure
+solver requests and leave build latency and independent safety
+evaluation open.
+
 ## Exact output specifications
 
 For every input tuple `x` and every signed word `y`, the [specification checker](../src/challenge.s) proves `spec(x, y) ↔ y = main(x)`. A separate range obligation rules out a mathematical result with no machine representation. The compiler checks the relation's own safety before introducing any summaries about the call. In particular, an implementation cannot change the meaning of a built-in by defining a helper with the same name.

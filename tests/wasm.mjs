@@ -2389,6 +2389,9 @@ async function language() {
   for (const source of ['examples/array.kn', 'examples/odd.kn',
       'fn main(x) = if x<0 || x>=4 {0} else {let a=[1,4,9,16]; a[x]}',
       'fn main(x) = if 0<=x<4 {x/2} else {x%8}',
+      'fn main(x) = int(0<x<10/x)',
+      'fn main(x) = {let a=[2,4,8]; int(x<0 || x>=3 || a[x]==4)}',
+      'fn main(x) = int(x!=-9223372036854775808 && -x>=0)',
       'fn main(x) = if x==-9223372036854775808 {0} else {-x}']) {
     await compare(source, one, ['--no-solver'])
   }

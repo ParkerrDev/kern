@@ -462,6 +462,30 @@ class Kern(unittest.TestCase):
         self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
         run("./kern", "check", self.src)
 
+    def test_short_circuit_bounds(self):
+        cases = (
+            ("int(x>0 && 10/x>1)", lambda x: x > 0 and 10//x > 1),
+            ("int(x<=0 || 10/x>1)", lambda x: x <= 0 or 10//x > 1),
+            ("int(0<x<10/x)", lambda x: 0 < x < 10//x),
+            (f"int(x!={MIN} && -x>=0)", lambda x: x != MIN and -x >= 0),
+            ("{let a=[2,4,8]; int(0<=x && x<3 && a[x]==4)}", lambda x: x == 1),
+            ("{let a=[2,4,8]; int(x<0 || x>=3 || a[x]==4)}", lambda x: x < 0 or x >= 3 or x == 1),
+            ("{let y=x; int(y>0 && (x>3 || 10/x>4))}", lambda x: x > 0 and (x > 3 or 10//x > 4)),
+            ("if x>0 && 10/x>1 {20/x} else {0}", lambda x: 20//x if x > 0 and 10//x > 1 else 0),
+        )
+        for expr, evaluate in cases:
+            with self.subTest(expr=expr):
+                self.compile("fn main(x)="+expr, "--no-solver")
+                self.assertNotIn(b"(check-sat)", run("./kern", "smt", self.src).stdout)
+                for x in (MIN, MIN+1, -1, 0, 1, 2, 3, 5, 6, MAX):
+                    self.result(int(evaluate(x)), x)
+        # When the connective no longer fits, the last recorded comparison
+        # cannot serve as a substitute for the entire left operand.
+        long = " && ".join(["x>=0"]*16+["x>0", "10/x>1"])
+        self.src.write_text("fn main(x)=int("+long+")")
+        self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+        run("./kern", "check", self.src)
+
     def test_branch_scope_rejections(self):
         # Every expression has a concrete failing input. Include false
         # conjunctions, true disjunctions, unknown results and escaped aliases.
@@ -473,14 +497,22 @@ class Kern(unittest.TestCase):
                     "if 0<=x<3 {a[x]} else {0} + a[x]",
                     "{let z=x; let k=if 0<=z<3 {z} else {0}; k+a[x]}",
                     "if (0<=x<3)==false {a[x]} else {0}",
-                    "a[if 0<=x<3 {x} else {3}]"),
+                    "a[if 0<=x<3 {x} else {3}]",
+                    "int(0<=x && x<=3 && a[x]>0)", "int(x<0 || x>3 || a[x]>0)",
+                    "int((0<=x || x<3) && a[x]>0)", "int(0<=x<3 && a[x]>0)+a[x]",
+                    "int(0<=x<3 && a[y]>0)", "int(0<=x<3 && a[x]>0 || a[x]>1)"),
             "E30": (f"if x<={MAX} {{x+1}} else {{0}}", f"if x!={MIN+1} {{-x}} else {{0}}",
                     f"if {MIN}!=x {{0}} else {{-x}}", "if x==0 {0} else {-x}",
                     "if x<y {y+1} else {0}", "if x>y {y-1} else {0}",
                     "if x>=0 {x} else {0} + 1", "if x<0 {0} else {x+1}",
                     "if x<0 {if x>=-5 {-x} else {-x}} else {0}",
-                    "if x<0 {0} else {id(x)} + 1", "if x<0 {0} else {1} + x"),
-            "E31": ("if x>=0 {1/x} else {0}", "if x==0 {1%x} else {0}"),
+                    "if x<0 {0} else {id(x)} + 1", "if x<0 {0} else {1} + x",
+                    f"int(x=={MIN} && -x>0)", f"int(x!={MIN} || -x>0)",
+                    f"int(x!={MIN} && -x>0) - x", "int(x<y && y+1>0)"),
+            "E31": ("if x>=0 {1/x} else {0}", "if x==0 {1%x} else {0}",
+                    "int(x>=0 && 10/x>1)", "int(x<0 || 10%x>1)", "int(0<=x<10/x)",
+                    "int(x>0 && 10/x>1) + 1/x", "int((x>0 || x==0) && 1/x>0)",
+                    "int(x>0 && (x<3 || 1/x>0) || 1/x>0)"),
         }
         for code, bodies in cases.items():
             for body in bodies:

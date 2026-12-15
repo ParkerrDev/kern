@@ -257,6 +257,21 @@ class Session(unittest.TestCase):
                 self.assertEqual(request(p, *args, "--no-solver"), "none")
                 self.assertNotEqual(self.output.read_bytes(), safe)
 
+    def test_incremental_short_circuit(self):
+        for target in ("x86_64", "aarch64", "wasm32"):
+            args = (*self.build, "--target", target)
+            with self.subTest(target=target), session(self.tool, self.work, "--incremental") as p:
+                for good, bad in (("x>0 && 10/x>1", "x>=0 && 10/x>1"),
+                                  ("x<=0 || 10/x>1", "x<0 || 10/x>1"),
+                                  ("0<x<10/x", "0<=x<10/x")):
+                    self.src.write_text(f"fn main(x)=int({good})")
+                    self.assertEqual(request(p, *args, "--no-solver"), "none")
+                    safe = self.output.read_bytes()
+                    self.src.write_text(f"fn main(x)=int({bad})")
+                    request(p, *args, "--no-solver", error="E47")
+                    request(p, *args, error="E31")
+                    self.assertEqual(self.output.read_bytes(), safe)
+
     def test_incremental_divisor_edits(self):
         # A one-byte range edit introduces a trap. A rejected build must
         # leave the preceding image intact, even after a solver-free check.

@@ -129,8 +129,22 @@ multiply_operator:
     op 37,6,"k_rem",0x48,0x99,0x48,0xf7,0xf9,0x48,0x89,0xd0
     .long 0,0
 .text
+.equ GUARD_SIZE,8+32*32
 expr:
+    # Parentheses and recursive operands share the current record.
+    # An ordinary outer expression can also contain a short circuit.
+    cmp qword ptr [if_capture],0
+    jne 1f
+    sub rsp,GUARD_SIZE
+    lea rcx,[rsp+8]
+    mov [rsp],rcx
+    mov [if_capture],rsp
     mov edi,1
+    call parse_prec
+    mov qword ptr [if_capture],0
+    add rsp,GUARD_SIZE
+    ret
+1:  mov edi,1
 parse_prec:
     save
     xor r12d,r12d
@@ -217,19 +231,26 @@ parse_prec:
     cat rax,s_and,r9,space,r8,shut
     mov [guard],rax
     inc qword ptr [nesting]
-    test r15,r15
-    jnz .Lreuse_middle
-    mov edi,[r13+4]
-    inc edi
-    call parse_prec
+    # The right operand runs only on true for && and false for ||.
+    # A missing root (including a full record) gives no facts.
+    push rbx
+    mov rbx,[if_capture]
+    mov rcx,[rbx]
+    lea rdx,[rbx+8]
+    cmp rcx,rdx
+    je .Lplain_rhs
+    cmp [rcx-32],r12
+    jne .Lplain_rhs
+    xor edi,edi
+    cmp dword ptr [r13],K_AND
+    sete dil
+    mov esi,offset .Lparse_rhs
+    call guarded_parse
     jmp .Lend_rhs
-.Lreuse_middle:
-    # The comparison set the Boolean result but preserved its right
-    # operand in rcx or x1. Reuse it only on the true path.
-    web middle
-    dual MIDDLE,0x48,0x89,0xc8
-    call .Lchain_prec
+.Lplain_rhs:
+    call .Lparse_rhs
 .Lend_rhs:
+    pop rbx
     dec qword ptr [nesting]
     call is_bool
     mov r14,rax
@@ -270,6 +291,19 @@ parse_prec:
     dec qword ptr [depth]
     done
 
+.Lparse_rhs:
+    test r15,r15
+    jnz .Lreuse_middle
+    mov edi,[r13+4]
+    inc edi
+    jmp parse_prec
+.Lreuse_middle:
+    # The comparison set the Boolean result but preserved its right
+    # operand in rcx or x1. Reuse it only on the true path.
+    web middle
+    dual MIDDLE,0x48,0x89,0xc8
+    jmp .Lchain_prec
+
 # a < b <= c lowers to a < b && b <= c. Reenter at comparison
 # precedence with b already evaluated. Equality stays outside the chain.
 .Lchain:
@@ -286,10 +320,7 @@ parse_prec:
 # For a strict comparison the largest left endpoint must be smaller
 # than the smallest right endpoint. Reverse operands for greater-than.
 compare_ranges:
-    cmp qword ptr [if_capture],0
-    je 1f
     call capture_predicate
-1:
     cmp qword ptr [r12+SORT],0
     jne .Lundecided
     cmp qword ptr [r12+KNOWN],0
@@ -911,7 +942,6 @@ atom:
     call next
     call opaque
     done
-.equ GUARD_SIZE,8+32*32
 .Lif:
     call next
     # Each condition owns a comparison record until both arms finish.
@@ -1034,13 +1064,18 @@ mark_operand:
 # EDI selects the arm. Save both operand intervals for each comparison
 # and restore in reverse order, including repeated uses and aliases.
 guarded_block:
+    mov esi,offset block
+guarded_parse:
+    # RSI holds the parser through mark_operand and refine_guard.
+    # The right operand also needs R13 and the saved chain middle.
     lea rdx,[rbx+8]
     cmp [rbx],rdx
-    je block
+    je .Lplain_parse
     mov rax,[ghost]
     or rax,[raw_fn]
-    jnz block
+    jnz .Lplain_parse
     save
+    mov r12,r15
     mov rbp,rdi
     mov r15,rdx
     mov r14,[rbx]
@@ -1089,8 +1124,11 @@ guarded_block:
     mov rax,r9
     call mark_operand
     jmp .Lguard_walk
+.Lplain_parse:
+    jmp rsi
 .Lguard_body:
-    call block
+    mov r15,r12
+    call rsi
 .Lrestore_guard:
     cmp rsp,rbx
     je 2f

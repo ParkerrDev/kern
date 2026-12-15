@@ -13,9 +13,10 @@ OPS = {"<": operator.lt, "<=": operator.le, ">": operator.gt,
 RANGES = [(-4, 4), (-4, -1), (0, 4), (-2, 2), (-4, -4), (4, 4), (1, 1)]
 
 
-def cases():
+def cases(short):
     for (a, b), (c, d), (op, compare) in product(RANGES, RANGES, OPS.items()):
-        prefix = f"fn main(i,j)={{let x=clamp(i,{a},{b}); let y=clamp(j,{c},{d}); if x{op}y "
+        prefix = f"fn main(i,j)={{let x=clamp(i,{a},{b}); let y=clamp(j,{c},{d}); "
+        guard = f"x{op}y"
         for arm in (True, False):
             pairs = [(x, y) for x in range(a, b+1) for y in range(c, d+1) if compare(x, y) == arm]
             if not pairs:
@@ -27,17 +28,21 @@ def cases():
                     args = choose(pairs, key=operator.itemgetter(index))
                     offset = limit - args[index] - shift
                     def program(delta):
-                        body = f"{{{name}{shift:+}{offset+delta:+}}}"
-                        return prefix + (body+" else {0}" if arm else "{0} else "+body) + "}"
-                    yield program(0), program(step), args, limit
+                        value = f"{name}{shift:+}{offset+delta:+}"
+                        if short:
+                            logic = "&&" if arm else "||"
+                            return prefix + f"int({guard} {logic} {value}=={limit})}}"
+                        body = "{"+value+"}"
+                        return prefix + f"if {guard} " + (body+" else {0}" if arm else "{0} else "+body) + "}"
+                    yield program(0), program(step), args, 1 if short else limit
 
 
-def replay(solver):
+def replay(solver, short):
     count = 0
     with tempfile.TemporaryDirectory(dir="build") as work:
         source, output = Path(work)/"guard.kn", Path(work)/"guard"
         build = ["./kern", "build", source, "-o", output]
-        for good, bad, args, limit in cases():
+        for good, bad, args, limit in cases(short):
             source.write_text(good)
             subprocess.run([*build, "--no-solver"], check=True, timeout=5)
             image = output.read_bytes()
@@ -63,4 +68,6 @@ def replay(solver):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--solver", action="store_true", help="also require E30 on every one-unit edit")
-    replay(parser.parse_args().solver)
+    parser.add_argument("--short", action="store_true", help="exercise && and || instead of if arms")
+    args = parser.parse_args()
+    replay(args.solver, args.short)

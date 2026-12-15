@@ -715,6 +715,33 @@ theorem guardLogic (isAnd p q : Bool)
     p = isAnd ∧ q = isAnd := by
   cases isAnd <;> cases p <;> cases q <;> simp_all
 
+/- A missing right value represents a trap. For either short-circuit
+   operator the left result alone determines whether it matters. -/
+def shortGuard (isAnd left : Bool) (right : Option Bool) : Option Bool :=
+  if left = isAnd then right else some left
+
+theorem shortGuardSafe (isAnd left : Bool) (right : Option Bool)
+    (safe : left = isAnd → right ≠ none) :
+    shortGuard isAnd left right ≠ none := by
+  unfold shortGuard
+  split
+  · exact safe (by assumption)
+  · simp
+
+/- The chain 0 < x < 10/x uses the middle operand as its divisor.
+   The other example guards a three-element array with x < 0 || x ≥ 3. -/
+theorem chainDivGuard (x : Int) (runs : decide (0 < x) = true) :
+    x ≠ 0 ∧ fits ((10 : Int).tdiv x) := by
+  have pos : 0 < x := of_decide_eq_true runs
+  exact ⟨by omega, quotientFits (by unfold fits; decide) pos⟩
+
+theorem orIndexGuard (x : Int)
+    (runs : (decide (x < 0) || decide (x ≥ 3)) = false) :
+    0 ≤ x ∧ x < 3 := by
+  obtain ⟨lo, hi⟩ := guardLogic false (decide (x < 0)) (decide (x ≥ 3)) runs
+  simp at lo hi
+  omega
+
 theorem guardJoin {x y : Int} (a : Interval x) (b : Interval y) (flag : Bool) :
     min a.lo b.lo ≤ (if flag then x else y) ∧
     (if flag then x else y) ≤ max a.hi b.hi := by
