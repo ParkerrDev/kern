@@ -343,17 +343,19 @@ task {
   var uSeeds;
   words uFirst[4097];
   buf uBytes[262144];
-  words uWidth[65536];
+  # Widths are at most four. Guards and gaps never exceed 32.
+  # Partners and extended tests are single ASCII bytes.
+  buf uWidth[65536];
   words uLater[65536];
   words uMap[131072];
   words uNext[131072];
   words uFreq[256];
   words uAnchor[4096];
-  words uGuard[4096];
+  buf uGuard[4096];
   words uBudget[4096];
-  words uGap[4096];
-  words uPartner[4096];
-  words uFixed[4096];
+  buf uGap[4096];
+  buf uPartner[4096];
+  buf uFixed[4096];
   words uTrip[4096];
   buf uAccept[1048576];
   var folding;
@@ -371,16 +373,18 @@ task {
   # Larger Unicode sets use the same slots as a min-heap.
   words upcoming[4096];
   var uLive;
-  # Positive heads and links store a one-based seed slot. Minus one
-  # marks a prefix without a suffix. Zero permits a two-byte step.
-  words uHeads[65536];
-  words uOwner[65536];
+  # Each two-byte entry is empty (0), prefix only (1) or slot+2.
+  # Two padding bytes make the last four-byte load safe. Every
+  # chain entry packs a pattern id above its previous 16-bit head.
+  buf uHeads[131074];
   words uChain[65536];
   # A positive choice is a one-based ASCII anchor, a negative choice
   # selects a pair of UTF-8 characters. Zero keeps a separate cursor.
   words uPick[4096];
   words uCheck[4096];
-  words uTest[4096];
+  buf uTest[4096];
+  words uOther[128];
+  buf uMixed[4096];
   var uShift;
   var uIndexed;
   var uScanning;
@@ -2227,6 +2231,12 @@ task {
       var a=simple_first[r];
       while a<=simple_last[r] {
         let key=a+simple_delta[r];
+        # A non-ASCII spelling may replace one ASCII column. Skip
+        # classes with multiple alternatives or a four-byte alternative.
+        if key<128 && a>=128 {
+          if uOther[key]!=0 || a>=65536 { uOther[key]=0-1; }
+          else { uOther[key]=a; }
+        }
         uMap[a]=key;
         uNext[a]=uNext[key];
         uNext[key]=a;
@@ -2686,13 +2696,77 @@ task {
     return at;
   }
 
+  # In a folded ASCII suffix, any of four columns may also have a
+  # wider spelling. Ordinary ASCII case already shares a bucket.
+  proc uVariants(id) {
+    if ready[id]<4 { return 0; }
+    let base=starts[id]+ready[id]-4;
+    var choices=0;
+    var i=0;
+    while i<4 {
+      let key=shr(fallback[base+i],24);
+      if key>=128 || uOther[key]<0 { return 0; }
+      if uOther[key]!=0 { choices=choices+shl(1,i); }
+      i=i+1;
+    }
+    return choices;
+  }
+
+  # Store only four bytes. A cut through a UTF-8 sequence is fine
+  # here because uExact checks every scalar starting at the anchor.
+  proc uPrefix(id,mask) {
+    let base=starts[id]+uAnchor[id];
+    let start=4*uSeeds;
+    var p=start;
+    var i=0;
+    while p<start+4 {
+      let key=shr(fallback[base+i],24);
+      if bit(mask,shl(1,i))==0 {
+        uBytes[p]=key;
+        p=p+1;
+      } else {
+        let c=uOther[key];
+        uBytes[p]=uLead(c);
+        p=p+1;
+        if c>=2048 && p<start+4 {
+          uBytes[p]=128+bit(c/64,63);
+          p=p+1;
+        }
+        if p<start+4 { uBytes[p]=128+bit(c,63); p=p+1; }
+      }
+      i=i+1;
+    }
+    # Unconsumed columns cannot change this prefix. Reuse the
+    # spelling with those bits clear instead of indexing it twice.
+    if shr(mask,i)==0 { uSeeds=uSeeds+1; }
+    return 0;
+  }
+
+  proc uExpand(id) {
+    uAnchor[id]=ready[id]-4;
+    let choices=uMixed[id];
+    var mask=0;
+    while mask<=choices {
+      if bit(mask,choices)==mask { uPrefix(id,mask); }
+      mask=mask+1;
+    }
+    return 0;
+  }
+
   proc uSelect(extra) {
     uIndexed=0;
     uShift=extra;
     var id=0;
     while id<total {
       uPick[id]=uSpread(id,extra);
-      if uPick[id]==0 && extra!=0 { uPick[id]=uTwin(id); }
+      uMixed[id]=0;
+      if uPick[id]==0 && extra!=0 {
+        uPick[id]=uTwin(id);
+        if uPick[id]==0 {
+          uMixed[id]=uVariants(id);
+          if uMixed[id]!=0 { uPick[id]=ready[id]-3; }
+        }
+      }
       if uPick[id]!=0 { uIndexed=uIndexed+1; }
       id=id+1;
     }
@@ -2722,6 +2796,9 @@ task {
   # leading triple and chain every spelling by the trailing triple.
   # A prefix marker must never replace an existing suffix chain.
   proc uIndex() {
+    # At least 40 indexed patterns use at most 15 slots each.
+    # Even mask 15 consumes four bytes in its first two columns,
+    # so uPrefix omits that duplicate. Other patterns use at most 16.
     var id=0;
     while id<total {
       if uPick[id]!=0 {
@@ -2729,14 +2806,14 @@ task {
         while slot<uFirst[id+1] {
           var word=load32(uBytes,4*slot);
           if uShift!=0 {
-            let head=bit(shr(bit(word,14671839)*506952113,19),65535);
-            if uHeads[head]==0 { uHeads[head]=0-1; }
+            let head=bit(shr(bit(word,14671839)*506952113,18),131070);
+            if bit(load32(uHeads,head),65535)==0 { uHeads[head]=1; }
             word=shr(word,8);
           }
-          let key=bit(shr(bit(word,14671839)*506952113,19),65535);
-          uOwner[slot]=id;
-          uChain[slot]=uHeads[key];
-          uHeads[key]=slot+1;
+          let key=bit(shr(bit(word,14671839)*506952113,18),131070);
+          uChain[slot]=id*65536+bit(load32(uHeads,key),65535);
+          uHeads[key]=bit(slot+2,255);
+          uHeads[key+1]=shr(slot+2,8);
           slot=slot+1;
         }
       }
@@ -2755,15 +2832,16 @@ task {
     var at=origin+shift;
     var fuel=uFuel;
     while at<stop {
-      var link=uHeads[bit(shr(bit(load32(record,at),14671839)*506952113,19),65535)];
+      var link=bit(load32(uHeads,bit(shr(bit(load32(record,at),14671839)*506952113,18),131070)),65535);
       if link==0 { at=at+jump; }
       else {
         let pos=at-shift;
-        while link>0 {
+        while link>1 {
           if fuel==0 { return -1; }
           fuel=fuel-1;
-          let id=uOwner[link-1];
-          let off=4*(link-1);
+          let entry=uChain[link-2];
+          let id=shr(entry,16);
+          let off=4*(link-2);
           let guard=pos+uCheck[id];
           if (uCheck[id]==0 || (guard>=origin && guard<limit && codes[record[guard]]==uTest[id])) &&
              codes[record[pos]]==uBytes[off] && codes[record[pos+1]]==uBytes[off+1] &&
@@ -2775,7 +2853,7 @@ task {
               return pos;
             }
           }
-          link=uChain[link-1];
+          link=bit(entry,65535);
         }
         at=at+1;
       }
@@ -2822,10 +2900,13 @@ task {
         uPick[id]=0;
         uChoose(id);
       } else {
-        if uPick[id]<0 { uEncodeTwin(id); }
+        if uMixed[id]!=0 { uExpand(id); }
         else {
-          if uShift!=0 { uExtended(id); }
-          uPlan(id,uPick[id]-1);
+          if uPick[id]<0 { uEncodeTwin(id); }
+          else {
+            if uShift!=0 { uExtended(id); }
+            uPlan(id,uPick[id]-1);
+          }
         }
       }
       uFirst[id+1]=uSeeds;
@@ -2841,6 +2922,9 @@ task {
   }
 
   proc uBlock(id,limit) {
+    # A prefix may end inside a scalar. If shared work runs out,
+    # restart this pattern at the first unreported row boundary.
+    if uMixed[id]!=0 { return uFind(id,limit); }
     let width=ready[id];
     if width>limit-origin { return limit; }
     # Charge one pattern length per attempted verification. All rows

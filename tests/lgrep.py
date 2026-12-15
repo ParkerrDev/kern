@@ -408,6 +408,33 @@ def unicode_search(root):
     yield Case("unicode-shift-fallback", (*args, "-c", "-f", "repeated-index"), block*3, b"6\n")
     yield Case("unicode-shift-none", (*args, "-vc", "-f", "repeated-index"),
                "аб\nАБ\n".encode()*100, b"0\n", status=1)
+    # All four positions have a two-byte or three-byte alternative.
+    # The first four bytes can end inside either UTF-8 sequence.
+    variants = ["".join(v).encode() for v in product("sSſ", "kKK", "sSſ", "kKK")]
+    samples = [b"x"*311, b"skss", b"\xe2\x84", b"sk\xc5\xbfk", b"SKS\xe2\x84\xaa",
+               b"\xffSK\xc5\x80K", b"SKS\xe2\x84\xab", *variants, b"\x00sksk", b"SKS\xe2"]
+    for count in (39, 40, 41):
+        name = f"spellings-{count}"
+        put(root, name.encode(), "ſKsK\n".encode() + b"ksxx\n"*(count-1))
+        for flag in ("-n", "-vn"):
+            expected = b"".join(f"{i}:".encode()+row+b"\n" for i, row in enumerate(samples, 1)
+                                if ("sksk" in row.decode("utf8", "surrogateescape").translate(pairs))
+                                != ("v" in flag))
+            yield Case(f"unicode-{name}{flag}", (*args, flag, "-f", name),
+                       b"\n".join(samples)+b"\n", expected)
+    # The suffix *%? hashes to bucket 65535. Reach it after more
+    # than 255 seeds and test both a prefix marker and a chain.
+    put(root, b"last-bucket", b"sksk\n"*4094+b"*%?j\np*%?\n")
+    yield Case("unicode-last-bucket", (*args, "-f", "last-bucket"),
+               b"x"*500+b"\n*%?J\nxxP*%?\n*%?\n", b"*%?J\nxxP*%?\n")
+    # A masked punctuation clash forces a scalar restart. Retain
+    # both forms of the suffix across blocks and a malformed prefix.
+    put(root, b"prefix-restart", b"@@@@\n"*48+"Σsksk\n".encode())
+    before, after = "σſKsk\n".encode(), "\u03a3skſK\n".encode()
+    part = before+b"`"*4096+b"\xff"+after+b"\n"
+    padded = part+b"x"*(65535-len(part))+b"\n"
+    yield Case("unicode-prefix-restart", (*args, "-f", "prefix-restart"), padded*2,
+               (part[:-1])*2)
     # Shared plans must reset both levels of lookahead for each file.
     for i in range(4):
         put(root, f"set{i}".encode(), b"x\n"*(150+i)+["Kſ", "ſ", "Σ", "𐐀"][i].encode()+b"\n")

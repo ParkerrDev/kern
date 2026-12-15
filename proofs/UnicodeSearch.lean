@@ -468,4 +468,100 @@ theorem inverse_gap (hit : Nat → Bool) (before after : Codes) (row : Nat)
     simp [miss n mem]
   exact ⟨by simp [List.filter_append, keep, found], keep⟩
 
+
+/-- The shift and mask used in the scanner select twice the original
+    bucket number. The final read uses two extra bytes of padding. -/
+def headOffset (word : Nat) := (((word &&& 14671839) * 506952113) >>> 18) &&& 131070
+
+theorem head_offset (word : Nat) :
+    headOffset word = 2 * tripleKey word ∧ headOffset word + 4 ≤ 131074 := by
+  have high : headOffset word >>> 1 = tripleKey word := by
+    unfold headOffset tripleKey
+    rw [Nat.shiftRight_and_distrib, ← Nat.shiftRight_add]
+    rfl
+  have low : headOffset word % 2 = 0 := by
+    unfold headOffset
+    rw [show 2 = 2^1 by decide, Nat.and_mod_two_pow, show 131070 % 2^1 = 0 by decide,
+        Nat.and_zero]
+  rw [Nat.shiftRight_eq_div_pow, show 2^1 = 2 by decide] at high
+  have bound := (index_range word).2
+  have eq := (Nat.mod_add_div (headOffset word) 2).symm
+  rw [low, high, Nat.zero_add] at eq
+  exact ⟨eq, by rw [eq]; omega⟩
+
+/-- A low-bit mask preserves precisely the remainder. -/
+theorem low_mask (x n : Nat) : x &&& (2^n-1) = x % 2^n := by
+  induction n generalizing x with
+  | zero => simp [Nat.mod_one]
+  | succ n ih =>
+    have pos := Nat.pow_pos (n := n) (by decide : 0 < 2)
+    have mask : 2^(n+1)-1 = 1+2*(2^n-1) := by rw [Nat.pow_succ]; omega
+    have upper := Nat.shiftRight_and_distrib (a := x) (b := 2^(n+1)-1) (i := 1)
+    have lower := Nat.and_mod_two_pow (a := x) (b := 2^(n+1)-1) (n := 1)
+    simp only [Nat.shiftRight_eq_div_pow, show 2^1 = 2 by decide, mask,
+      Nat.add_mul_div_left _ _ (by decide : 0 < 2), show 1/2 = 0 by decide, Nat.zero_add, ih] at upper
+    simp only [show 2^1 = 2 by decide, mask, Nat.add_mul_mod_self_left, show 1%2 = 1 by decide,
+      Nat.and_one_is_mod, Nat.mod_mod] at lower
+    rw [mask, ← Nat.mod_add_div (x &&& (1+2*(2^n-1))) 2, lower, upper, Nat.pow_succ]
+    have eq := Nat.mod_add_div x 2
+    have hi := Nat.mod_add_div (x/2) (2^n)
+    have small := Nat.mod_lt (x/2) pos
+    conv => rhs; rw [← eq, ← hi]
+    rw [Nat.mul_add, ← Nat.add_assoc, ← Nat.mul_assoc, Nat.mul_comm 2 (2^n),
+        Nat.add_mul_mod_self_left]
+    symm
+    apply Nat.mod_eq_of_lt
+    have odd := Nat.mod_lt x (by decide : 0 < 2)
+    omega
+
+/-- Store slot+2 in little-endian order. Neighboring bytes in the
+    load cannot affect the head, even in the final bucket. -/
+theorem head_roundtrip (slot neighbor : Nat) (fits : slot < 65534) :
+    (((slot+2) &&& 255) + 256*((slot+2) >>> 8) + 65536*neighbor) &&& 65535 = slot+2 := by
+  rw [show 255 = 2^8-1 by decide, low_mask,
+      show 65535 = 2^16-1 by decide, low_mask, Nat.shiftRight_eq_div_pow,
+      Nat.mod_add_div, show 2^16 = 65536 by decide, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega : slot+2 < 65536)]
+
+theorem chain_fields (id prev : Nat) (pattern : id < 4096) (head : prev < 65536) :
+    let entry := id * 65536 + prev
+    entry < 2^28 ∧ entry >>> 16 = id ∧ entry &&& 65535 = prev := by
+  dsimp
+  rw [Nat.shiftRight_eq_div_pow, show 65535 = 2^16-1 by decide, low_mask]
+  rw [show 2^16 = 65536 by decide, Nat.add_comm, Nat.mul_comm id,
+      Nat.add_mul_mod_self_left, Nat.add_mul_div_left _ _ (by decide : 0 < 65536),
+      Nat.div_eq_of_lt head, Nat.zero_add, Nat.mod_eq_of_lt head]
+  exact ⟨by omega, rfl, rfl⟩
+
+/-- Dropping choices for columns beyond the four-byte prefix
+    preserves every consumed bit and gives a mask the loop visits.
+    If all four choices are wide, two columns already fill the prefix. -/
+theorem retained_mask (mask choices used : Nat) (small : choices < 16)
+    (allowed : mask &&& choices = mask) (wide : mask = 15 → used ≤ 2) :
+    ∃ keep, keep ≤ choices ∧ keep < 15 ∧ keep &&& choices = keep ∧
+      keep >>> used = 0 ∧ keep % 2^used = mask % 2^used := by
+  have room := Nat.mod_lt mask (Nat.pow_pos (by decide : 0 < 2) (n := used))
+  have bound : mask ≤ choices := by
+    exact allowed ▸ (Nat.and_le_right (n := mask) (m := choices))
+  have cap : mask % 2^used < 15 := by
+    have dec := Nat.mod_le mask (2^used)
+    by_cases eq : mask = 15
+    · have few := Nat.pow_le_pow_right (by decide : 0 < 2) (wide eq)
+      omega
+    · omega
+  refine ⟨mask % 2^used, Nat.le_trans (Nat.mod_le _ _) bound, cap, ?_, ?_, Nat.mod_mod _ _⟩
+  · rw [← low_mask, Nat.and_comm mask, Nat.and_assoc, allowed]
+  · rw [Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt room]
+
+theorem prefix_same (lead left right : Codes) (full : 4 ≤ lead.length) :
+    (lead ++ left).take 4 = (lead ++ right).take 4 := by
+  rw [List.take_append_of_le_length full, List.take_append_of_le_length full]
+
+theorem head_capacity (indexed separate seeds : Nat) (large : 40 ≤ indexed)
+    (limit : indexed + separate ≤ 4096) (counts : seeds ≤ 15*indexed + 16*separate) :
+    seeds ≤ 65496 ∧ ∀ slot < seeds, slot + 2 < 65536 := by
+  constructor
+  · omega
+  · intro slot mem
+    omega
+
 end UnicodeSearch
