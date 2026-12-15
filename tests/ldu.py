@@ -1,5 +1,6 @@
 """Check Linux disk accounting against lstat on both native targets."""
 import argparse
+import json
 import os
 from pathlib import Path
 import random
@@ -7,9 +8,13 @@ import resource
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 
 from call_registers import replay_model
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from evaluation.cli import ranked_inputs as ranked
 
 
 def totals(path):
@@ -193,6 +198,16 @@ def check(program, work):
             raise AssertionError((args, expected, r))
         count += 1
 
+    for flags in (["--top", "1"], ["--json", "-s"], ["--json", "--lca"],
+                  ["--json", "--top", "4096"], ["--json", "--top", "0"],
+                  ["--json", "--top", "-1"], ["--json", "--top", "4097"]):
+        # The otherwise valid 4096 report selects paths containing invalid UTF-8.
+        run([*flags, "tree"])
+    for path in ("tree/dangling", "-name"):
+        output = subprocess.check_output([*program, "--json", "-a", "--", path], cwd=work, timeout=10)
+        row, = json.loads(output)["entries"]
+        if row["path"] != path or row["name"] != Path(path).name or row["depth"] != 0:
+            raise AssertionError(row)
     depth_checks(work, run)
     disk, logical = totals(work / "tree")
     for width in ("1", "2", "4", "16"):
@@ -340,6 +355,87 @@ def uneven_tree(work, programs):
     print("96 uneven tree checks per target across all 16 worker counts")
 
 
+def ranked_tree(tree):
+    for i in range(80):
+        folder = tree / f"group{i:03}"
+        folder.mkdir(parents=True)
+        for j in range(6):
+            with (folder / f"{j}.dat").open("xb") as f:
+                if j == 0:
+                    f.write(bytes([i]) * (327 + i * 241))
+                    f.flush()
+                    os.fsync(f.fileno())
+                else:
+                    f.truncate((i % 17 + j) * 5003)
+    for path in ("a/inner", "a-tag", "å/π", "x"*204 + "/" + "y"*200):
+        (tree / path).mkdir(parents=True)
+        (tree / path / '"\\\x01\t\n').write_bytes(b"short")
+    anchor = tree / "group070/1.dat"
+    for alias in ("a/inner/shared", "a-tag/first", "root"):
+        (tree / alias).hardlink_to(anchor)
+    (tree / "pointer").symlink_to("missing")
+    os.link(tree / "pointer", tree / "å/π/link", follow_symlinks=False)
+    os.mkfifo(tree / "named pipe")
+
+
+def rank_checks(work, programs):
+    tree = work / "ranking/tree"
+    ranked_tree(tree)
+    for links in (False, True):
+        summary, rows = ranked.inventory(tree, links)
+        for units, limit, depth in (([], 1, None), (["-a"], 20, None), (["-b"], 64, 2),
+                                    (["-k"], 64, 1), (["-a"], 4096, None), ([], 12, 0)):
+            flags = ["--json", *units]
+            if links:
+                flags += ["-l"]
+            if limit != 20:
+                flags += ["--top", str(limit)]
+            if depth is not None:
+                flags += ["-d", str(depth)]
+            expected = ranked.Expected(summary, rows, units in (["-a"], ["-b"]), limit, depth)
+            reference = None
+            for program in programs:
+                for width in ("1", "2", "16"):
+                    args = [*program, *flags, "-j", width, "tree"]
+                    r = subprocess.run(args, cwd=tree.parent, capture_output=True, timeout=10)
+                    if r.returncode or r.stderr or (limit == 4096 and len(r.stdout) <= 131072):
+                        raise AssertionError((args, r.returncode, r.stderr, len(r.stdout)))
+                    ranked.verify(r.stdout, "test", expected)
+                    output = json.loads(r.stdout)
+                    elapsed = output.pop("scan_ms")
+                    if type(elapsed) is not int or elapsed < 0:
+                        raise AssertionError(elapsed)
+                    for key in expected["sizes"]:
+                        order = [(-row["bytes"], row["path"]) for row in output[key]]
+                        if order != sorted(order):
+                            raise AssertionError((args, key, "tie order"))
+                    if reference is not None and output != reference:
+                        raise AssertionError((args, "rankings changed"))
+                    reference = output
+    print("36 ranked reports per target with tied cutoffs, long paths and linked names")
+
+
+def large_shares(work):
+    # Exercise the overflow branch without requiring petabytes of storage.
+    tree = work / "shares"
+    tree.mkdir()
+    for n in (1, 31, 32):
+        (tree / str(n)).write_bytes(b"x"*n)
+    src, binary = work / "shares.pig", work / "large"
+    code = Path("utilities/ldu.pig").read_text()
+    for expr in ("let whole=amount[0]", "let share=percent(cost[id]"):
+        if code.count(expr) != 1:
+            raise AssertionError(expr)
+        code = code.replace(expr, expr+"*200000000000000")
+    src.write_text(code)
+    for arch, prefix in (("x86_64", []), ("aarch64", ["qemu-aarch64-static"])):
+        subprocess.run(["./slop-cross", "build", src, "--io", "--workers", "--opt", "--no-solver",
+                        "--target", arch, "-o", binary], check=True, timeout=10)
+        out = subprocess.check_output([*prefix, binary, "--json", "-b", "shares"], cwd=work, timeout=10)
+        if [row["share_pct"] for row in json.loads(out)["entries"]] != [50, 48.44, 1.56]:
+            raise AssertionError(out)
+
+
 def large_tree(root, programs):
     # Optional existing fixture. Avoid creating hundreds of thousands of entries.
     seen = set()
@@ -400,6 +496,12 @@ if __name__ == "__main__":
             "propext, Quot.sound": "bounded ordered exact overflow last spare advance coverage disjoint prior fresh",
             "propext, Classical.choice, Quot.sound": "progress",
         })
+        replay_model(work, "Ranked", {
+            "": "start",
+            "propext": "append allEarlier reject merge",
+            "propext, Quot.sound": "monotone insert replace noHiddenWinner sameTop roundHalfUp fastProduct nameBounds separate",
+            "propext, Classical.choice, Quot.sound": "residueStep",
+        })
         compiler(work)
         shared_tree(work / "shared")
         capacity_checks(work)
@@ -412,6 +514,8 @@ if __name__ == "__main__":
         (work / "cross/local").write_bytes(b"ab")
         for program in programs:
             check(program, work)
+        rank_checks(work, programs)
+        large_shares(work)
         if args.scale:
             uneven_tree(work, programs)
     if args.scale:

@@ -20,6 +20,33 @@ task(1) {
   var sharing;
   var total;
   var report;
+  var ranked;
+  var started;
+  var limit;
+  var files;
+  var syms;
+  var eligible;
+  var singleton;
+  words extra[262144];
+  words descendants[262144];
+  words linkExtra[262144];
+  words linkKind[262144];
+  # Two 4,096-row heaps share one arena. A slot is large enough for
+  # a full directory path and a final filename from a directory record.
+  words kept[2];
+  words heap[8192];
+  words cost[8192];
+  words second[8192];
+  words below[8192];
+  words depths[8192];
+  words kinds[8192];
+  words lens[8192];
+  # Most names fit the packed prefix. Longer names use private slots
+  # after it. Only the pages of retained paths need physical memory.
+  words starts[8192];
+  buf names[69206016];
+  buf escapes[32];
+
   var maxDepth;
   var eachName;
   var useAncestor;
@@ -55,12 +82,13 @@ task(1) {
   var pos;
 
   proc usage() {
-    fail("usage: ldu [-s|-d DEPTH] [-a|-b|-k|-m|--allocated-bytes] [-l|--lca] [-x] [-j N] [--] path");
+    fail("usage: ldu [-s|-d DEPTH] [--json [--top N]] [-a|-b|-k|-m|--allocated-bytes] [-l|--lca] [-x] [-j N] [--] path");
   }
 
   proc option(n) {
     if is(path,n,"-l") || is(path,n,"--count-links") { eachName=1; return 0; }
     if is(path,n,"--lca") { useAncestor=1; return 0; }
+    if is(path,n,"--json") { ranked=1; return 0; }
     if is(path,n,"-k") { unit=1024; return 0; }
     if is(path,n,"-m") { unit=1048576; return 0; }
     if is(path,n,"-x") { stay=1; return 0; }
@@ -73,6 +101,7 @@ task(1) {
 
   proc parse() {
     var summary=0;
+    maxDepth=4095;
     unit=1024;
     var i=1;
     var literal=0;
@@ -83,7 +112,8 @@ task(1) {
         literal=1;
       } else {
         let isJobs=is(path,n,"-j");
-        if isJobs || is(path,n,"-d") || is(path,n,"--max-depth") {
+        let isTop=is(path,n,"--top");
+        if isTop || isJobs || is(path,n,"-d") || is(path,n,"--max-depth") {
           i=i+1;
           if i==argc()-1 { usage(); }
           let width=arg(i,path);
@@ -92,9 +122,14 @@ task(1) {
             if value<1 || value>16 { usage(); }
             jobs=value;
           } else {
-            if value<0 || value>4095 { usage(); }
-            maxDepth=value;
-            report=1;
+            if isTop {
+              if value<1 || value>4096 { usage(); }
+              limit=value;
+            } else {
+              if value<0 || value>4095 { usage(); }
+              maxDepth=value;
+              report=1;
+            }
           }
         } else {
           if is(path,n,"-s") { summary=1; } else { option(n); }
@@ -103,6 +138,12 @@ task(1) {
       i=i+1;
     }
     if i>=argc() || arg(i,path)==0 || (literal==0 && path[0]==45) { usage(); }
+    if ranked!=0 {
+      if useAncestor!=0 { usage(); }
+      if limit==0 { limit=20; }
+      if jobs==0 { jobs=2; }
+      report=1;
+    } else { if limit!=0 { usage(); } }
     if report!=0 {
       if jobs==0 { jobs=1; }
       if summary!=0 { usage(); }
@@ -118,15 +159,119 @@ task(1) {
     return bitcast_i64(bor(shl(u64(info[5]),32),u64(info[6])));
   }
 
-  proc sizeOfEntry() {
-    if apparent==0 {
-      if info[3]<0 { fail("ldu: invalid allocation"); }
-      return info[3]*512;
-    }
+  proc storage() {
+    if info[3]<0 { fail("ldu: invalid allocation"); }
+    return info[3]*512;
+  }
+
+  proc logical() {
     let kind=bit(info[0],61440);
     if kind!=32768 && kind!=40960 { return 0; }
     if info[2]<0 { fail("ldu: invalid file length"); }
     return info[2];
+  }
+
+  proc sizeOfEntry() {
+    if apparent==0 { return storage(); }
+    return logical();
+  }
+
+  proc alternate() {
+    if apparent==0 { return logical(); }
+    return storage();
+  }
+
+  proc classify() {
+    let kind=bit(info[0],61440);
+    if kind==32768 { files=files+1; return 1; }
+    if kind==40960 { syms=syms+1; return 2; }
+    return 3;
+  }
+
+  # Each heap holds the worst retained row at its root. Equal charges
+  # prefer the earlier complete path, independent of directory order.
+  proc precedes(a,b) {
+    if cost[a]>cost[b] { return 1; }
+    if cost[a]<cost[b] { return 0; }
+    var n=lens[a];
+    if n>lens[b] { n=lens[b]; }
+    let order=cmpbytes(names,starts[a],names,starts[b],n);
+    if order<0 || (order==0 && lens[a]<lens[b]) { return 1; }
+    return 0;
+  }
+
+  proc sink(start,count,id) {
+    var at=0;
+    while at*2+1<count {
+      var k=at*2+1;
+      if k+1<count {
+        if precedes(heap[start+k],heap[start+k+1])!=0 { k=k+1; }
+      }
+      let child=heap[start+k];
+      if precedes(id,child)==0 { heap[start+at]=id; return 0; }
+      heap[start+at]=child;
+      at=k;
+    }
+    heap[start+at]=id;
+    return 0;
+  }
+
+  proc retain(n,kind,charge,other,items,depth) {
+    var slot=0;
+    if kind==0 { slot=1; }
+    let start=slot*4096;
+    let count=kept[slot];
+    var id=start+count;
+    if count==limit {
+      id=heap[start];
+      if charge<cost[id] { return 0; }
+      if charge==cost[id] {
+        var commonLen=n;
+        if commonLen>lens[id] { commonLen=lens[id]; }
+        let cmp=cmpbytes(path,0,names,starts[id],commonLen);
+        if cmp>0 || (cmp==0 && n>=lens[id]) { return 0; }
+      }
+    }
+    var offset=id*256;
+    if n>256 { offset=2097152+id*8192; }
+    starts[id]=offset;
+    copybytes(names,offset,path,0,n);
+    lens[id]=n;
+    cost[id]=charge;
+    second[id]=other;
+    kinds[id]=kind;
+    below[id]=items;
+    depths[id]=depth;
+    if count==limit { return sink(start,count,id); }
+    kept[slot]=count+1;
+    var k=count;
+    while k>0 {
+      let up=(k-1)/2;
+      let p=heap[start+up];
+      if precedes(p,id)==0 { heap[start+k]=id; return 0; }
+      heap[start+k]=p;
+      k=up;
+    }
+    heap[start+k]=id;
+    return 0;
+  }
+
+  proc rank(n,kind,charge,other,items,depth) {
+    if depth>maxDepth { return 0; }
+    eligible=eligible+1;
+    return retain(n,kind,charge,other,items,depth);
+  }
+
+  proc orderHeap(slot) {
+    let start=slot*4096;
+    var n=kept[slot];
+    while n>1 {
+      n=n-1;
+      let last=heap[start+n];
+      heap[start+n]=heap[start];
+      sink(start,n,last);
+    }
+    return 0;
   }
 
   # All parents precede their children. Move the deeper node up first.
@@ -186,7 +331,7 @@ task(1) {
     return 0;
   }
 
-  proc record(fs,node,charge,n) {
+  proc record(fs,node,charge,other,kind,n) {
     var slot=locate(fs,node);
     var id=slots[slot]-1;
     if id<0 {
@@ -201,6 +346,10 @@ task(1) {
       devices[id]=fs;
       inodes[id]=node;
       charges[id]=charge;
+      if ranked!=0 {
+        linkExtra[id]=other;
+        linkKind[id]=kind;
+      }
       lengths[id]=0;
       owners[id]=here;
     }
@@ -225,17 +374,41 @@ task(1) {
     return 0;
   }
 
+  # Linked names count as entries. Their winning path and bytes are
+  # unknown until the parent has combined every worker's identities.
+  proc rankedFile(n,start,width) {
+    let kind=classify();
+    let charge=sizeOfEntry();
+    let other=alternate();
+    descendants[here]=descendants[here]+1;
+    if info[1]>1 && eachName==0 {
+      copybytes(path,n,block,start,width);
+      return record(dev(),info[4],charge,other,kind,n+width);
+    }
+    total=total+charge;
+    extra[here]=extra[here]+other;
+    let depth=level[here]+1;
+    if depth<=maxDepth {
+      eligible=eligible+1;
+      if kept[0]==limit && charge<cost[heap[0]] { return 0; }
+      copybytes(path,n,block,start,width);
+      return retain(n+width,kind,charge,other,1,depth);
+    }
+    return 0;
+  }
+
   # The parent counts directories and ordinary files until a split.
   # On the first directory with hard links it delegates those links to
   # worker zero. This costs one extra pass over at most one directory.
   proc account(n,start,width) {
+    if ranked!=0 { return rankedFile(n,start,width); }
     if info[1]<=1 || eachName!=0 || bit(info[0],61440)==16384 {
       if linksOnly==0 { total=total+sizeOfEntry(); }
       return 0;
     }
     if report!=0 {
       if useAncestor==0 { copybytes(path,n,block,start,width); }
-      return record(dev(),info[4],sizeOfEntry(),n+width);
+      return record(dev(),info[4],sizeOfEntry(),0,0,n+width);
     }
     if planning==1 { shallow=1; return 0; }
     if claimpair(dev(),info[4])!=0 { total=total+sizeOfEntry(); }
@@ -266,7 +439,7 @@ task(1) {
       if !(block[at]==46 && (width==1 || width==2 && block[at+1]==46)) {
         var directory=block[i+18]==4;
         let estimate=report!=0 && jobs>1 && base==0;
-        if directory && (linksOnly!=0 || (apparent!=0 && stay==0 && !estimate)) {
+        if directory && (linksOnly!=0 || (apparent!=0 && stay==0 && !estimate && ranked==0)) {
           if findbyte(block,at,width,47)!=last { return 1; }
         } else {
           try childdisk(fd,block,at,width,info) else { return 1; }
@@ -281,6 +454,7 @@ task(1) {
             var charge=0;
             if apparent==0 { charge=sizeOfEntry(); }
             if enqueue(n+width,charge)!=0 { return 1; }
+            if ranked!=0 { extra[dirs-1]=alternate(); }
             if estimate {
               var weight=info[2];
               if weight<1 { weight=1; }
@@ -386,6 +560,12 @@ task(1) {
     var i=0;
     while i<distinct {
       let owner=owners[i];
+      if ranked!=0 {
+        extra[owner]=extra[owner]+linkExtra[i];
+        let n=lengths[i];
+        copybytes(path,0,spellings,labels[i],n);
+        rank(n,linkKind[i],charges[i],linkExtra[i],1,level[owner]+1);
+      }
       amount[owner]=amount[owner]+charges[i];
       i=i+1;
     }
@@ -393,6 +573,15 @@ task(1) {
     while i>1 {
       i=i-1;
       let up=parent[i];
+      if ranked!=0 {
+        extra[up]=extra[up]+extra[i];
+        descendants[up]=descendants[up]+descendants[i]+1;
+        if level[i]<=maxDepth {
+          let n=offsets[i+1]-offsets[i];
+          copybytes(path,0,paths,offsets[i],n);
+          rank(n,0,amount[i],extra[i],descendants[i],level[i]);
+        }
+      }
       amount[up]=amount[up]+amount[i];
     }
     return 0;
@@ -473,6 +662,27 @@ task(1) {
     return at;
   }
 
+  proc sendRanking() {
+    send(files);
+    send(syms);
+    send(eligible);
+    send(kept[0]);
+    var i=0;
+    while i<kept[0] {
+      send(kinds[i]);
+      send(cost[i]);
+      send(second[i]);
+      send(depths[i]);
+      let n=lens[i];
+      send(n);
+      if n>len(out)-pos { flush(); }
+      copybytes(out,pos,names,starts[i],n);
+      pos=pos+n;
+      i=i+1;
+    }
+    return 0;
+  }
+
   # Each job gets adjacent roots, then visits only its own descendants.
   # The parent keeps all identities seen above the split.
   proc part(index,width) {
@@ -486,6 +696,12 @@ task(1) {
       var slot=0;
       while slot<capacity { slots[slot]=0; slot=slot+1; }
     }
+    if ranked!=0 {
+      files=0;
+      syms=0;
+      eligible=0;
+      kept[0]=0;
+    }
     var i=lo;
     while i<hi { scanOne(i); i=i+1; }
     i=base;
@@ -497,10 +713,15 @@ task(1) {
     send(dirs-base);
     send(distinct);
     i=lo;
-    while i<hi { send(amount[i]); i=i+1; }
+    while i<hi {
+      send(amount[i]);
+      if ranked!=0 { send(extra[i]); send(descendants[i]); }
+      i=i+1;
+    }
     i=base;
     while i<dirs {
       send(parent[i]);
+      if ranked!=0 { send(extra[i]); send(descendants[i]); }
       send(amount[i]);
       let n=offsets[i+1]-offsets[i];
       send(n);
@@ -514,6 +735,7 @@ task(1) {
       send(devices[i]);
       send(inodes[i]);
       send(charges[i]);
+      if ranked!=0 { send(linkExtra[i]); send(linkKind[i]); }
       send(owners[i]);
       if useAncestor==0 {
         let n=lengths[i];
@@ -524,6 +746,7 @@ task(1) {
       }
       i=i+1;
     }
+    if ranked!=0 { sendRanking(); }
     return flush();
   }
 
@@ -540,6 +763,25 @@ task(1) {
     copybytes(path,0,results,cursor,n);
     cursor=cursor+n;
     return n;
+  }
+
+  proc receiveRanking() {
+    files=files+receive();
+    syms=syms+receive();
+    eligible=eligible+receive();
+    let count=receive();
+    if count<0 || count>limit { fail("ldu: invalid ranking"); }
+    var i=0;
+    while i<count {
+      let kind=receive();
+      let charge=receive();
+      let other=receive();
+      let depth=receive();
+      let n=receivePath();
+      retain(n,kind,charge,other,1,depth);
+      i=i+1;
+    }
+    return 0;
   }
 
   # The prefix has the same IDs in every process. All new descendants
@@ -563,12 +805,15 @@ task(1) {
       }
       while nextRoot<hi {
         amount[nextRoot]=receive();
+        if ranked!=0 { extra[nextRoot]=receive(); descendants[nextRoot]=receive(); }
         nextRoot=nextRoot+1;
       }
       let delta=dirs-base;
       var i=0;
       while i<count {
+        if dirs==len(parent) { fail("ldu: too many directories"); }
         here=owner(delta);
+        if ranked!=0 { extra[dirs]=receive(); descendants[dirs]=receive(); }
         let charge=receive();
         let n=receivePath();
         if enqueue(n,charge)!=0 { fail("ldu: traversal failed"); }
@@ -579,12 +824,16 @@ task(1) {
         let fs=receive();
         let node=receive();
         let charge=receive();
+        var other=0;
+        var kind=0;
+        if ranked!=0 { other=receive(); kind=receive(); }
         here=owner(delta);
         var n=0;
         if useAncestor==0 { n=receivePath(); }
-        record(fs,node,charge,n);
+        record(fs,node,charge,other,kind,n);
         i=i+1;
       }
+      if ranked!=0 { receiveRanking(); }
     }
     if cursor!=received { fail("ldu: trailing result data"); }
     return 0;
@@ -596,7 +845,16 @@ task(1) {
     capacity=128;
     shift=57;
     if enqueue(root,sizeOfEntry())!=0 { fail("ldu: traversal failed"); }
-    if bit(info[0],61440)!=16384 { begin=dirs; jobs=0; return 0; }
+    if ranked!=0 { extra[0]=alternate(); }
+    if bit(info[0],61440)!=16384 {
+      begin=dirs;
+      jobs=0;
+      if ranked!=0 {
+        singleton=1;
+        rank(root,classify(),amount[0],extra[0],1,0);
+      }
+      return 0;
+    }
     while dirs-begin==1 {
       scanOne(begin);
       begin=begin+1;
@@ -610,6 +868,239 @@ task(1) {
     return 0;
   }
 
+  proc mark(c) {
+    out[pos]=c;
+    pos=pos+1;
+    return 0;
+  }
+
+  proc hexDigit(x) {
+    if x<10 { return mark(48+x); }
+    return mark(87+x);
+  }
+
+  proc quoted(at,n) {
+    mark(34);
+    var i=at;
+    let end=at+n;
+    while i<end {
+      let stop=findrun(path,i,end-i,escapes,1);
+      copybytes(out,pos,path,i,stop-i);
+      pos=pos+stop-i;
+      if stop==end { return mark(34); }
+      let c=path[stop];
+      mark(92);
+      if c<32 {
+        pos=put(out,pos,"u00");
+        hexDigit(c/16);
+        hexDigit(c%16);
+      } else { mark(c); }
+      i=stop+1;
+    }
+    return mark(34);
+  }
+
+  proc nextKey() {
+    mark(44);
+    return mark(34);
+  }
+
+  proc colon() {
+    mark(34);
+    return mark(58);
+  }
+
+  proc numeric(value) {
+    colon();
+    pos=putnum(out,pos,value);
+    return 0;
+  }
+
+  proc sizes(charge,other) {
+    var diskSize=charge;
+    var length=other;
+    if apparent!=0 { diskSize=other; length=charge; }
+    nextKey();
+    pos=put(out,pos,"disk_bytes");
+    numeric(diskSize);
+    nextKey();
+    pos=put(out,pos,"apparent_bytes");
+    return numeric(length);
+  }
+
+  # Rounded hundredths of a percent without overflow on large sparse files.
+  # The slow path computes four decimal digits by modular addition.
+  proc percent(charge) {
+    let whole=amount[0];
+    if whole==0 { return 0; }
+    var scaled=0;
+    var residue=0;
+    if charge<=922337203685477 {
+      let product=charge*10000;
+      scaled=product/whole;
+      residue=product%whole;
+    } else {
+      scaled=charge/whole;
+      residue=charge%whole;
+      var digit=0;
+      while digit<4 {
+        let step=residue;
+        residue=0;
+        scaled=scaled*10;
+        var i=0;
+        while i<10 {
+          if residue>=whole-step {
+            residue=residue-(whole-step);
+            scaled=scaled+1;
+          } else { residue=residue+step; }
+          i=i+1;
+        }
+        digit=digit+1;
+      }
+    }
+    if residue>=whole-residue { scaled=scaled+1; }
+    return scaled;
+  }
+
+  proc jsonRow(id) {
+    let n=lens[id];
+    if n*12+256>len(out)-pos { flush(); }
+    copybytes(path,0,names,starts[id],n);
+    var at=0;
+    let slash=rfindbyte(path,0,n,47);
+    if slash<n { at=slash+1; }
+    mark(123);
+    mark(34);
+    pos=put(out,pos,"path");
+    colon();
+    quoted(0,n);
+    nextKey();
+    pos=put(out,pos,"name");
+    colon();
+    quoted(at,n-at);
+    nextKey();
+    pos=put(out,pos,"kind");
+    colon();
+    mark(34);
+    let kind=kinds[id];
+    if kind==0 { pos=put(out,pos,"dir"); }
+    if kind==1 { pos=put(out,pos,"file"); }
+    if kind==2 { pos=put(out,pos,"symlink"); }
+    if kind==3 { pos=put(out,pos,"other"); }
+    mark(34);
+    nextKey();
+    pos=put(out,pos,"bytes");
+    numeric(cost[id]);
+    sizes(cost[id],second[id]);
+    nextKey();
+    pos=put(out,pos,"share_pct");
+    colon();
+    let share=percent(cost[id]);
+    pos=putnum(out,pos,share/100);
+    mark(46);
+    mark(48+share/10%10);
+    mark(48+share%10);
+    nextKey();
+    pos=put(out,pos,"items");
+    numeric(below[id]);
+    nextKey();
+    pos=put(out,pos,"depth");
+    numeric(depths[id]);
+    return mark(125);
+  }
+
+  # Both heaps are ordered now. A merge also gives the combined ranking.
+  proc listing(showFiles,showDirs) {
+    colon();
+    mark(91);
+    let fileEnd=kept[0]*showFiles;
+    let dirEnd=4096+kept[1]*showDirs;
+    var i=0;
+    var j=4096;
+    var count=0;
+    while count<limit && (i<fileEnd || j<dirEnd) {
+      if count>0 { mark(44); }
+      var takeFile=j==dirEnd;
+      if i<fileEnd && j<dirEnd { takeFile=precedes(heap[i],heap[j])!=0; }
+      if takeFile { jsonRow(heap[i]); i=i+1; }
+      else { jsonRow(heap[j]); j=j+1; }
+      count=count+1;
+    }
+    return mark(93);
+  }
+
+  proc prepareHeap(slot) {
+    var i=slot*4096;
+    let end=i+kept[slot];
+    while i<end {
+      let at=starts[i];
+      if utf8(names,at,lens[i])!=at+lens[i] { fail("ldu: ranked paths require UTF-8"); }
+      i=i+1;
+    }
+    return orderHeap(slot);
+  }
+
+  proc printRanking(root) {
+    try let finished=monotonic() else { fail("ldu: clock unavailable"); }
+    let elapsed=(finished-started)/1000000;
+    # Escape bytes 0 to 31, the double quote and the backslash.
+    escapes[0]=255;
+    escapes[1]=255;
+    escapes[2]=255;
+    escapes[3]=255;
+    escapes[4]=4;
+    escapes[11]=16;
+    prepareHeap(0);
+    prepareHeap(1);
+    if utf8(label,0,root)!=root { fail("ldu: root requires UTF-8"); }
+    copybytes(path,0,label,0,root);
+    mark(123);
+    mark(34);
+    pos=put(out,pos,"root");
+    colon();
+    quoted(0,root);
+    nextKey();
+    pos=put(out,pos,"total_bytes");
+    numeric(amount[0]);
+    sizes(amount[0],extra[0]);
+    nextKey();
+    pos=put(out,pos,"file_count");
+    numeric(files);
+    nextKey();
+    pos=put(out,pos,"symlink_count");
+    numeric(syms);
+    nextKey();
+    pos=put(out,pos,"dir_count");
+    numeric(dirs-singleton);
+    nextKey();
+    pos=put(out,pos,"error_count");
+    numeric(0);
+    nextKey();
+    pos=put(out,pos,"scan_ms");
+    numeric(elapsed);
+    nextKey();
+    pos=put(out,pos,"top_dirs");
+    listing(0,1);
+    nextKey();
+    pos=put(out,pos,"top_files");
+    listing(1,0);
+    nextKey();
+    pos=put(out,pos,"entries");
+    listing(1,1);
+    nextKey();
+    pos=put(out,pos,"total_entries");
+    numeric(eligible);
+    if eligible>limit {
+      nextKey();
+      pos=put(out,pos,"truncated");
+      colon();
+      pos=put(out,pos,"true");
+    }
+    mark(125);
+    mark(10);
+    return flush();
+  }
+
   proc main() {
     let operand=parse();
     var root=arg(operand,path);
@@ -618,6 +1109,10 @@ task(1) {
     let length=root;
     while root>1 && path[root-1]==47 { root=root-1; }
     if report!=0 {
+      if ranked!=0 {
+        try let tick=monotonic() else { fail("ldu: clock unavailable"); }
+        started=tick;
+      }
       directories(root);
       if jobs>1 {
         received=ordered(jobs,part,results);
@@ -625,6 +1120,7 @@ task(1) {
       }
       while begin<dirs { scanOne(begin); begin=begin+1; }
       rollup();
+      if ranked!=0 { return printRanking(root); }
       return render();
     }
     let initial=measure(root);

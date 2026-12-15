@@ -1168,6 +1168,41 @@ depth and ancestry conditions. These proofs assume correct identity, path
 and size inputs. The [executable tests](../tests/ldu.py) separately check
 byte ordering, depth, allocation rounding, link policies and failure paths.
 
+### Ranked JSON reports
+
+Run `build/ldu --json -a --top 20 tree` to find the largest files and
+directories by apparent size. Omit `-a` for allocated size. Both byte
+counts appear in every row, even with a unit flag. The limit applies
+separately to `top_dirs`, `top_files` and the combined `entries` list.
+It defaults to 20 and accepts 1 through 4,096. Equal sizes sort by full
+path bytes, lowest first. The default is two workers.
+
+The root directory contributes to `dir_count` and the totals. Only its
+descendants compete for places. A single file operand competes at depth
+zero. All non-directories, including symlinks, go in `top_files`.
+File and symlink counts include all names. A directory's `items` counts
+every descendant name. Only the winning name of a hard link contributes
+bytes and competes, unless you use `-l`. Use `-d` to limit eligibility.
+The combined list has `total_entries` eligible rows and sets `truncated`
+when some do not fit. Shares use the full tree total, rounded to the
+nearest hundredth of a percent with halves rounded up. Nested directories
+overlap, so their shares can sum to more than 100%.
+
+Each worker keeps a bounded heap of ordinary files. The parent merges
+these candidates, resolves shared identities and ranks completed
+directories in a separate heap. It merges the two sorted lists for
+`entries`. The monotonic `scan_ms` timer stops after the directory totals
+are complete, before the final sort and JSON output. The directory
+report limits apply. JSON rejects `-s`, `--lca` and invalid UTF-8 in the
+root or any retained name. Use `--top` only with `--json`.
+
+The [ranking model](../proofs/Ranked.lean) shows when discarding a row
+locally preserves the best rows after a merge. It assumes a consistent
+ordering and correct selection of the worst retained row. It also checks
+name storage bounds and arithmetic steps in the share calculation.
+[Executable tests](../tests/ldu.py) check the heap and encoder against
+a separate filesystem walk on both Linux targets.
+
 ## Optimized profile
 
 Use `--opt` once with `--io` to select the optional task backend. A build without the flag uses the default backend. The flag grants no additional permissions. Network and worker tasks still need their respective options.

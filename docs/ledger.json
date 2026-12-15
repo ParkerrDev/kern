@@ -33043,7 +33043,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "b98e6b4b1d52cfd2c6ebdf05bcc5c0cde1a55bae171e9db703ce885054795328"
+      "sha256": "d4b01ee321771788514fcfae1fac737abb870627c83eea33c22b45c24e13cc10"
     },
     "network": {
       "label": "Transfer client limits",
@@ -39568,12 +39568,12 @@
     "bloodSpaceTool": {
       "label": "Disk summaries with shared file identities",
       "path": "utilities/ldu.pig",
-      "sha256": "f4ea46befa4f1992fb7b15071bd17812ec4458a7965aefa8134aa3fac0355bbd"
+      "sha256": "065fbe9902c3b193c555b86021ebc10c1cc010ec7d0693375c81b017433f6428"
     },
     "bloodSpaceTests": {
       "label": "Disk usage and mount controls",
       "path": "tests/ldu.py",
-      "sha256": "ddec44e6d6d1db074a025dc27ec82a68220cc5d11d7cd13607ffa14ee1be24a2"
+      "sha256": "dda83cb416b0880966ceb44bbbfb26c78f0139dd7609dc70fbb7fc43cced1987"
     },
     "bloodSpaceProof": {
       "label": "Shared identity table and unique winners",
