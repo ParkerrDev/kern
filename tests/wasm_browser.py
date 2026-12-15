@@ -446,6 +446,41 @@ def test_rolling(page, output):
         demo.close()
 
 
+def test_window_rows(page, output):
+    for suffix in (":i32",""):
+        names = [flag for name in ("push","reset","recent") for flag in ("--export",name+suffix)]
+        subprocess.run(["./slop","build","docs/web/rolling.kn","--target","wasm32","--io",
+                        "--batch","--opt","--preserve-input",*names,"-o",output],check=True)
+        assert page.evaluate("""async ([bytes,narrow]) => {
+          const {loadSlopLibrary,supportsSlopTaskBatches} = await import('./slop.mjs')
+          if (!supportsSlopTaskBatches()) return true
+          const app = await loadSlopLibrary(new Uint8Array(bytes))
+          const scalar = (await loadSlopLibrary(app.module)).instance.exports
+          const method = (narrow ? app.bindMapI32 : app.bindMap)('push',1)
+          if (!method.preservesInput) return false
+          const cast = narrow ? Number : BigInt
+          for (const n of [12,255,256,257,4095,8192,131075]) {
+            const block = method.prepareMap(n)
+            for (let i=0;i<n;i++) {
+              const p = i%512
+              const x = p<4 ? -1 : p>255 && p<300 ? 65535 : i%4===1 ? 65536 : i%100
+              block.input[i] = cast(x)
+            }
+            const before = block.input.slice()
+            for (let pass=0;pass<2;pass++) {
+              const result = block.run()
+              for (let i=0;i<n;i++) {
+                if (block.input[i]!==before[i] || result[i]!==scalar.push(before[i])) return false
+              }
+              for (let i=0;i<64;i++) {
+                if (app.instance.exports.recent(cast(i))!==scalar.recent(cast(i))) return false
+              }
+            }
+          }
+          return true
+        }""",[list(output.read_bytes()),bool(suffix)])
+
+
 def test_method_faults(page, output):
     source = output.with_suffix(".kn")
     source.write_text("""task {var total; words cells[4];
@@ -580,6 +615,7 @@ def test_vector(page):
         output = Path(tmp) / "median.wasm"
         test_library(page, output)
         test_rolling(page, output)
+        test_window_rows(page, output)
         test_float_library(page)
         test_points(page)
         test_batches(page)

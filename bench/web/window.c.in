@@ -1,0 +1,54 @@
+// Append to the same state, scalar methods and reset as the C control.
+static inline word replace_if_valid(word x) {
+    const unsigned valid = (x >= 0) & (x <= 65535);
+    const word old = values[cursor];
+    const word next = valid ? x : old;
+    values[cursor] = next;
+    total += next - old;
+    cursor = (cursor + valid) & 63u;
+    return valid ? total : -1;
+}
+
+#if GROUP
+static inline word replace_valid(word x) {
+    total = total - values[cursor] + x;
+    values[cursor] = x;
+    cursor = (cursor + 1) & 63u;
+    return total;
+}
+#endif
+
+int batch(word *__restrict items, unsigned count) {
+    if (count > 4194304) return -1;
+    unsigned i = 0;
+#if GROUP
+    const unsigned end = count & ~3u;
+    unsigned misses = 0;
+    while (i < end) {
+        const word a = items[i], b = items[i+1], c = items[i+2], d = items[i+3];
+        if ((unsigned long long)(a | b | c | d) <= 65535) {
+            misses = 0;
+            items[i] = replace_valid(a);
+            items[i+1] = replace_valid(b);
+            items[i+2] = replace_valid(c);
+            items[i+3] = replace_valid(d);
+        } else if ((unsigned long long)(a & b & c & d) > 65535) {
+            items[i] = items[i+1] = items[i+2] = items[i+3] = -1;
+        } else if (++misses >= 3) {
+            misses = 0;
+            do {
+                for (unsigned j = 0; j < 4; ++j) items[i+j] = replace_if_valid(items[i+j]);
+                i += 4;
+            } while (i < end && (i & 255u));
+            continue;
+        } else {
+            for (unsigned j = 0; j < 4; ++j) items[i+j] = push(items[i+j]);
+        }
+        i += 4;
+    }
+    for (; i < count; ++i) items[i] = push(items[i]);
+#else
+    for (; i < count; ++i) items[i] = replace_if_valid(items[i]);
+#endif
+    return 0;
+}

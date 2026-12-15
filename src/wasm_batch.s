@@ -196,6 +196,7 @@ wf_scan:
 # input for unary maps. Local 2 advances by the full multiword stride.
 wf_emit:
     xor r14d,r14d                  # byte offset within a group
+    movzx r10d,byte ptr [wa_table+r15]  # candidate private word table plus one
     call wf_match_guard
     w_open
     xor eax,eax
@@ -346,10 +347,9 @@ wf_match_guard:
     lea r15,[rax+8]
 9:  ret
 
-# Each unsigned word is at most their OR, also after sign extension.
-# Reuse the exact extension, literal and comparison. Failed tests say
-# nothing about individual rows. Keep all their original guards.
-wf_guarded:
+# Reduce four input words with OR (upper bound) or AND (lower bound).
+# Both bounds survive sign extension to a task word.
+wf_reduce:
     xor ebx,ebx
 1:  wb 0x20,1
     mov eax,0x28
@@ -359,35 +359,48 @@ wf_guarded:
     call w_byte
     test ebx,ebx
     jz 2f
-    mov eax,0x72                   # i32.or or i64.or
+    mov eax,r14d
     cmp r12d,4
     je 3f
-    mov eax,0x84
+    add eax,0x12                   # i32.and/or to i64.and/or
 3:  call w_byte
 2:  inc ebx
     cmp ebx,4
     jb 1b
+    xor r14d,r14d
+wf_compare:
     mov esi,offset wf_code+2
-    lea rcx,[r15-9]
-    call w_copy
+    lea rcx,[r15-9]                # reuse extension, literal and comparison
+    jmp w_copy
+
+wf_guarded:
+    mov r14d,0x72
+    call wf_reduce
     wb 4,0x40
+    call wf_window_try
+    jc 1f
     push r15
     xor r15d,r15d
     call wf_checked_groups
     pop r15
-    wb 5,0x41,0,0x21
+1:  wb 5,0x41,0,0x21
     lea eax,[r13+7]                # a successful test resets the miss count
     call w_byte
     .rept 4
     call wf_row
     add r14,r12
     .endr
+    call wf_advance
+    wb 0x0b
+    xor r15d,r15d                  # tail uses the full body
+    ret
+
+wf_advance:
     wb 0x20,1,0x41
     mov rax,r14
     call w_byte
-    wb 0x6a,0x21,1,0x0b
+    wb 0x6a,0x21,1
     xor r14d,r14d
-    xor r15d,r15d                  # tail uses the full body
     ret
 
 # After three consecutive misses run the ordinary checked loop to
@@ -397,13 +410,9 @@ wf_checked_groups:
     mov rax,r12
     shl rax,2
     call w_byte
-    wb 0x6a,0x20
-    lea eax,[r13+7]
-    call w_byte
-    wb 0x41,1,0x6a,0x22
-    lea eax,[r13+7]
-    call w_byte
-    wb 0x41,3,0x4f,0x1b,0x21
+    wb 0x6a
+    call wf_misses
+    wb 0x1b,0x21
     lea eax,[r13+8]
     call w_byte
     wb 3,0x40
@@ -412,6 +421,16 @@ wf_checked_groups:
     lea eax,[r13+8]
     call w_byte
     wb 0x49,0x0d,0,0x0b
+    ret
+
+wf_misses:
+    wb 0x20
+    lea eax,[r13+7]
+    call w_byte
+    wb 0x41,1,0x6a,0x22
+    lea eax,[r13+7]
+    call w_byte
+    wb 0x41,3,0x4f
     ret
 
 wf_four:
@@ -471,3 +490,214 @@ wf_row:
     call w_signed
     wb 0x6a,0x21,2
 5:  ret
+
+# A guarded replacement can keep its old cell on rejection. Require
+# distinct scalar locals, a private table and a cursor that every writer
+# keeps inside both the table and the low-bit mask. In particular, the
+# address must be safe even when the original guard would skip the load.
+# R8 is the total local, R9 the cursor local, R10 the table, R11 the mask.
+wf_window_try:
+    dec r10d
+    cmp r10d,WS_WORD_SLOTS
+    jae .Lwf_other
+    cmp r13,3                      # locals 4 and 5 are available for words
+    jb .Lwf_other
+    lea rax,[r15+4]
+    cmp rax,[wf_size]
+    ja .Lwf_other
+    movzx r8d,byte ptr [wf_code+r15+1]
+    movzx r9d,byte ptr [wf_code+r15+3]
+    cmp r8d,r9d
+    je .Lwf_other
+    lea edx,[r13+3]
+    mov eax,r8d
+    sub eax,edx
+    cmp eax,4
+    jae .Lwf_other
+    mov eax,r9d
+    sub eax,edx
+    cmp eax,4
+    jae .Lwf_other
+    mov r11,[ws_max+rax*8]
+    cmp r11,[wa_count+r10*8]
+    jae .Lwf_other
+    lea rax,[r11+1]
+    test rax,r11
+    jnz .Lwf_other
+    # Compare the entire suffix, including both private offsets, the
+    # mask and any narrowing. A second return or a fault keeps its checks.
+    push rdi
+    push qword ptr [w_bound]
+    mov edi,offset wa_pattern
+    mov qword ptr [w_bound],offset wa_pattern_end
+    call wf_window_pattern
+    mov rcx,rdi
+    sub rcx,offset wa_pattern
+    pop qword ptr [w_bound]
+    pop rdi
+    lea rax,[rcx+r15]
+    cmp rax,[wf_size]
+    jne .Lwf_other
+    lea rsi,[wf_code+r15]
+    push rdi
+    mov edi,offset wa_pattern
+    repe cmpsb
+    pop rdi
+    jne .Lwf_other
+    call wf_window
+    stc
+    ret
+.Lwf_other:
+    clc
+    ret
+
+wf_window_pattern:
+    call wf_sum
+    call wf_cell
+    call wf_address
+    call wf_input
+    wb 0x37,0
+    call wa_offset
+    wb 0x7d
+    call wf_input
+    wb 0x7c,0x21
+    mov eax,r8d
+    call w_byte
+    call wf_cursor
+    wb 0x22,4,0x42,1,0x7c
+    call wf_wrap
+    jmp wf_result
+
+wf_sum:
+    wb 0x20
+    mov eax,r8d
+    jmp w_byte
+wf_cursor:
+    wb 0x20
+    mov eax,r9d
+    jmp w_byte
+wf_address:
+    call wf_cursor
+    wb 0xa7,0x41,8,0x6c
+    ret
+wf_cell:
+    call wf_address
+    wb 0x29,0
+    jmp wa_offset
+wf_input:
+    wb 0x20,3
+    cmp r12d,8
+    je 1f
+    wb 0xac
+1:  ret
+wf_wrap:
+    mov rax,r11
+    call w_const
+    wb 0x83,0x21
+    mov eax,r9d
+    jmp w_byte
+wf_result:
+    call wf_sum
+    cmp r12d,8
+    je 1f
+    wb 0xa7
+1:  ret
+
+# The OR failed. If even the AND fails, no row can update the
+# window. Otherwise count mixed or inconclusive groups. Check the
+# first two individually, then use conditional replacements up to
+# the next 256-row boundary or the rounded end, whichever comes first.
+wf_window:
+    mov r14d,0x71
+    call wf_reduce
+    wb 4,0x40
+    .rept 4
+    call w_cursor_store
+    call wf_rejection
+    call wf_store
+    .endr
+    call wf_advance
+    wb 5
+    call wf_misses
+    wb 4,0x40,0x41,0,0x21
+    lea eax,[r13+7]
+    call w_byte
+    wb 3,0x40
+    .rept 4
+    call wf_replace
+    .endr
+    call wf_advance
+    wb 0x20,1,0x41
+    mov rax,r12
+    shl rax,8
+    dec rax
+    call w_signed
+    wb 0x71,0x45,0x0d,1,0x20,1,0x20,2,0x49,0x0d,0,0x0b
+    wb 5,0x20,1,0x41
+    mov rax,r12
+    shl rax,2
+    call w_byte
+    wb 0x6a,0x21
+    lea eax,[r13+8]
+    call w_byte
+    wb 3,0x40
+    push r15
+    xor r15d,r15d
+    call wf_step
+    pop r15
+    wb 0x20,1,0x20
+    lea eax,[r13+8]
+    call w_byte
+    wb 0x49,0x0d,0,0x0b,0x0b,0x0b
+    ret
+
+# The whole suffix matched. Locals 4 and 5 hold old and selected
+# words. On rejection their difference and the cursor increment are
+# both zero. The only private store writes back the original bits.
+wf_replace:
+    wb 0x20,1
+    mov eax,0x28
+    call w_map_memarg
+    mov rax,r14
+    call w_byte
+    wb 0x22,3
+    call wf_compare
+    wb 0x45,0x21
+    lea eax,[r13+8]
+    call w_byte
+    call wf_cell
+    wb 0x21,4
+    call wf_address
+    call wf_input
+    wb 0x20,4
+    call wf_valid
+    wb 0x1b,0x22,5,0x37,0
+    call wa_offset
+    call wf_sum
+    wb 0x20,5,0x20,4,0x7d,0x7c,0x21
+    mov eax,r8d
+    call w_byte
+    call wf_cursor
+    call wf_valid
+    wb 0xad,0x7c
+    call wf_wrap
+    call w_cursor_store
+    call wf_result
+    call wf_rejection
+    call wf_valid
+    wb 0x1b
+wf_store:
+    mov eax,0x36
+    call w_map_memarg
+    mov rax,r14
+    call w_byte
+    add r14,r12
+    ret
+wf_valid:
+    wb 0x20
+    lea eax,[r13+8]
+    jmp w_byte
+wf_rejection:
+    lea rsi,[wf_code+r15-5]
+    mov ecx,2
+    jmp w_copy

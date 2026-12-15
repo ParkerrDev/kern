@@ -363,6 +363,50 @@ theorem groupedBound32 (a b c d : BitVec 32) :
     c.signExtend 64 ≤ bound ∧ d.signExtend 64 ≤ bound := by
   bv_decide
 
+/- The group AND is a lower bound. A failed upper-limit check on
+   that word therefore rejects every row without touching the state. -/
+theorem groupedLower64 (a b c d : BitVec 64) :
+    let bound := a &&& b &&& c &&& d
+    bound ≤ a ∧ bound ≤ b ∧ bound ≤ c ∧ bound ≤ d := by
+  bv_decide
+
+theorem groupedLower32 (a b c d : BitVec 32) :
+    let bound := (a &&& b &&& c &&& d).signExtend 64
+    bound ≤ a.signExtend 64 ∧ bound ≤ b.signExtend 64 ∧
+    bound ≤ c.signExtend 64 ∧ bound ≤ d.signExtend 64 := by
+  bv_decide
+
+/- A cursor mask with only low bits set leaves every possible
+   rejected cursor alone. The table bound applies on both paths. -/
+theorem windowCursor (cursor mask : BitVec 64)
+    (low : mask &&& (mask + 1) = 0) (within : cursor ≤ mask) :
+    cursor &&& mask = cursor := by
+  bv_decide
+
+/- On acceptance the replacement proof already established the
+   original signed checks. This equality is for the lowered word
+   operations and also covers stale cells after a partial reset. -/
+theorem windowReplace (total old x cursor mask reject : BitVec 64) (keep : Bool)
+    (low : mask &&& (mask + 1) = 0) (within : cursor ≤ mask) :
+    let next := if keep then x else old
+    let sum := total + (next - old)
+    let pos := (cursor + (if keep then 1 else 0)) &&& mask
+    (next, sum, pos, if keep then sum else reject) =
+      if keep then (x, total - old + x, (cursor + 1) &&& mask, total - old + x)
+      else (old, total, cursor, reject) := by
+  cases keep
+  · simp [windowCursor cursor mask low within]
+  · simp [BitVec.sub_eq_add_neg]
+    rw [BitVec.add_assoc, BitVec.add_comm (-old) x]
+
+/- The retry boundary is tested after a complete group. Continuing
+   without hitting it must leave room for another group. -/
+theorem windowRetry (row count : Nat) (aligned : row % 4 = 0)
+    (full : row + 4 ≤ count) (more : row + 4 < count / 4 * 4)
+    (noRetry : (row + 4) % 256 ≠ 0) :
+    row + 8 ≤ count ∧ row / 256 = (row + 4) / 256 := by
+  omega
+
 /- A failed group test runs one or all remaining complete groups with
    the original guard. Neither choice consumes any of the scalar tail. -/
 theorem checkedGroups (row count lane width base : Nat)

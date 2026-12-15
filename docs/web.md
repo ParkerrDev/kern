@@ -378,9 +378,11 @@ For a large batch of single-argument calls, try `--opt` and compare it with the 
 
 In a named task batch, `--opt` repeats an eligible row body four times before checking the loop bound. It requires the private scalar optimization above, one argument and a translated row body of at most 128 bytes. Other methods retain their ordinary loops. Rows run in order, including a final group of one to three rows. A trap still leaves only the completed prefix in scratch space and closes the task.
 
-When a short method starts by rejecting inputs above an unsigned limit, Slop can check four readings together. For example, `if bitcast_u64(x) > 65535u { return -1; }` accepts all four if their bitwise OR fits the limit. Slop still runs the updates in order. If the test fails, it checks each input separately. Three consecutive failed groups keep the individual checks for the rest of that call. This applies to i32 and i64 methods with at most 64 translated bytes and a leading `>` or `>=` comparison against a constant.
+When a short method starts by rejecting inputs above an unsigned limit, Slop can check four readings together. For example, `if bitcast_u64(x) > 65535u { return -1; }` accepts all four if their bitwise OR fits the limit. Slop still runs the updates in order. If the test fails, the general loop checks each input separately. Three consecutive failed groups keep the individual checks for the rest of that call. This applies to i32 and i64 methods with at most 64 translated bytes and a leading `>` or `>=` comparison against a constant.
 
-The [rolling sum comparison](../bench/web/rolling.md) includes valid readings and two error patterns. The i32 library is 778 bytes by default and 1,472 bytes with `--opt`. The [original grouped loop](../bench/web#four-rows-per-loop) was 1,144 bytes. The downloadable SDK keeps the smaller default build.
+When a method replaces a word in a private rolling sum, Slop can also reject a whole group if even its bitwise AND is above the limit. After repeated inconclusive checks, the loop can select the original value on rejection, leaving the window unchanged. This requires a proven cursor bound and a complete match for the update and return. The group checks resume at the next multiple of 256 rows. Both in-place and `--preserve-input` batches use this optimization.
+
+See the [comparison with conditional C loops](../bench/web/window.md) for the cost on five input patterns. At i32 the library is 778 bytes by default and 1,655 bytes with `--opt`. The [previous implementation](../bench/web/rolling.md) was 1,472 bytes. The downloadable SDK keeps the smaller default build.
 
 ## Run a library in a worker
 

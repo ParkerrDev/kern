@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+[Conditional window updates](window.md) reduced WebKit time on scattered errors by 25.0% to 42.9% across both widths. Valid i32 input took 3.3% to 7.9% longer in Node. Adding two hand-written C strategies left Slop with five leads, three ties, 26 uncertain results and six losses in 40 cases.
+
 [Checking four readings together](rolling.md) compares prepared rolling sums on valid, clustered and scattered inputs. With `--opt`, Slop led the fastest peer in 11 of 24 cases. Thirteen were uncertain, including two WebKit cases where C or C++ was faster in every schedule. The default SDK loop is unchanged.
 
 [Reusing packed input](refill.md) traces the large Chromium gap on five f32 fields to the timed input copy. With separate output, Slop beat its full refill on Node, Chromium and Firefox. WebKit was uncertain. Against peers that also preserved the input, all four results were uncertain.

@@ -925,6 +925,104 @@ function guardedBatches() {
   console.log('Grouped unsigned guards, checked fallback, exact-page tails and trapped prefixes passed')
 }
 
+function windowBatches() {
+  if (!supportsKernTaskBatches()) return
+  for (const narrow of [true,false]) for (const split of [false,true]) {
+    const Type = narrow ? Int32Array : BigInt64Array
+    const cast = narrow ? Number : BigInt
+    const top = narrow ? 2147483647 : hi, bottom = narrow ? -2147483648 : lo
+    const opts = ['--io','--batch','--opt',...exportsFor('at','pos',narrow?'feed:i32':'feed','value','clear')]
+    const method = split ? 'map-out.feed' : 'map.feed'
+    if (split) opts.push('--preserve-input')
+    function buildWindow(size,{mask=size-1,guard='>=1001u',advance='i+1',extra='',fast=true}={}) {
+      const file = program(`task {
+        var sum;
+        words data[${size}];
+        var i;
+        proc feed(x){
+          if bitcast_u64(x)${guard}{return -7;}
+          sum=sum-data[i]+x;
+          data[i]=x;
+          i=bit(${advance},${mask});
+          return sum;
+        }
+        proc at(k){return data[k];}
+        proc pos(){return i;}
+        proc value(){return sum;}
+        proc clear(){${extra}sum=0;return 0;}
+        proc main(){return 0;}
+      }`)
+      const module = new WebAssembly.Module(compile(file,opts))
+      if (process.env.KERN_WABT) {
+        const wat = run('wasm2wat',[dir+'/test.wasm'])
+        const id = wat.split('(export "'+method+'" (func ')[1].split(')')[0]
+        const fn = wat.split('  (func (;'+id+';)')[1].split('  (func ')[0]
+        assert.equal((fn.match(/\bselect\b/g)??[]).length===8,fast)
+      }
+      return new WebAssembly.Instance(module).exports
+    }
+
+    const limit = 65536/Type.BYTES_PER_ELEMENT/(split?2:1)
+    for (const size of [1,4,64,256]) {
+      const api = buildWindow(size,{guard:size>4?'>1000u':'>=1001u'})
+      const cells = Array(size).fill(0)
+      let index = 0, sum = 0
+      for (const n of [0,1,2,3,4,8,11,12,13,17,255,256,257,259,260,511,512,513,limit-1,limit]) {
+        // The first two ORs fail with no invalid rows. The third group
+        // enters the conditional loop. Include a run of all rejections,
+        // a clean interval spanning the retry point and a scalar tail.
+        const view = new Type(api.memory.buffer).fill(cast(-33))
+        const edge = [511,512,0,9,512,511,1000,0,-1,50,top,1001,bottom,0,2,3]
+        for (let j=0;j<n;j++) {
+          const p = j%512
+          view[j] = cast(n===17 || p>=288 && p<320 ? -1 :
+            p>=240 && p<288 ? 1 : edge[p%edge.length])
+        }
+        const expected = view.slice()
+        for (let j=0;j<n;j++) {
+          const x = view[j]
+          if (x>=0 && x<=1000) {
+            sum += Number(x)-cells[index]
+            cells[index] = Number(x)
+            index = (index+1)%size
+          }
+          expected[(split?n:0)+j] = cast(x<0 || x>1000 ? -7 : sum)
+        }
+        api[method](n)
+        assert.deepEqual(view,expected)
+        assert.equal(api.value(),BigInt(sum))
+        assert.equal(api.pos(),BigInt(index))
+        for (let j=0;j<size;j++) assert.equal(api.at(BigInt(j)),BigInt(cells[j]))
+        if (n===255) {
+          api.clear() // Leave stale cells in the window.
+          sum = 0
+        }
+      }
+      const before = new Type(api.memory.buffer).slice()
+      assert.throws(()=>api[method](limit+1),WebAssembly.RuntimeError)
+      assert.deepEqual(new Type(api.memory.buffer),before)
+      assert.throws(()=>api.value(),WebAssembly.RuntimeError)
+    }
+
+    buildWindow(8,{mask:5,fast:false})
+    buildWindow(8,{advance:'i+2',fast:false})
+    buildWindow(8,{mask:3,extra:'i=6;',fast:false})
+    const faulty = buildWindow(8,{extra:'i=9999999;',fast:false})
+    faulty.clear()
+    const view = new Type(faulty.memory.buffer,0,34).fill(cast(-1))
+    faulty[method](16)
+    assert.equal(faulty.pos(),9999999n)
+    view.fill(cast(-1))
+    view[13] = cast(1)
+    const expected = view.slice()
+    expected.fill(cast(-7),split?16:0,(split?16:0)+13)
+    assert.throws(()=>faulty[method](16),WebAssembly.RuntimeError)
+    assert.deepEqual(view,expected)
+    assert.throws(()=>faulty.value(),WebAssembly.RuntimeError)
+  }
+  console.log('Conditional window updates, stale cells, rejected groups and cursor bounds passed')
+}
+
 async function groupedBatches() {
   const source = `task {
     var s;
@@ -3065,6 +3163,7 @@ try {
   await carriedScalars()
   await groupedBatches()
   guardedBatches()
+  windowBatches()
   await libraries()
   await vectorBatches()
   await vectorFrames()
