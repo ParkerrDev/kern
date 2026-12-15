@@ -1,4 +1,4 @@
-#!/usr/bin/python3 -IB
+#!/usr/bin/env -S python3 -IB
 """Filesystem and compiler driver. Dispatch Slop synthesis and checked graph experiments."""
 
 import argparse

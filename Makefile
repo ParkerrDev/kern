@@ -80,6 +80,7 @@ verify: test mutation select-test pq-test machine-proof micro-test order-test na
 
 .PHONY: synth-test
 synth-test: kern kern-cross
+	python3 -B tests/synth_launcher.py
 	python3 -B -m unittest tests.synthesis tests.selfhost tests.evolution tests.shape evaluation.breeding.test_breeding
 
 .PHONY: select-test
@@ -519,6 +520,7 @@ build/lgrep.arm: kern-cross utilities/lgrep.kn
 	./kern-cross build utilities/lgrep.kn --io --workers --target aarch64 --no-solver -o $@
 
 task-test: kern kern-cross
+	PYTHONPATH=. python3 -B tests/decimals.py
 	python3 tests/tasks.py
 	python3 -B tests/task_flow.py
 	python3 -B tests/assignment.py
@@ -709,3 +711,10 @@ utility-proofs: kern kern-cross build/kern-frame build/kern-mirror build/kern-le
 	python3 -B tests/transfer.py
 	python3 -B tests/framing_proofs.py
 	python3 -B tests/secret_proofs.py
+
+# Optional optimizing backend for statically linked stream tasks.
+.PHONY: stream-object stream-object-test
+stream-object: slop-cross
+	python3 -B native/aot/build.py "$(SOURCE)" --target "$(TARGET)" -o "$(OUTPUT)"
+stream-object-test: slop-cross
+	python3 -B tests/stream_object.py

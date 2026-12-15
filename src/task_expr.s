@@ -696,7 +696,12 @@ t_atom:
     call list_load
     jmp .Lta_int
 .Lta_num:
-    xor edi,edi
+    mov rax,[cursor]
+    cmp byte ptr [rax],46
+    jne 1f
+    call t_decimal
+    jmp .Lta_done
+1:  xor edi,edi
     call number
     cmp qword ptr [rax+LO],1
     jne .Lta_literal
@@ -707,6 +712,9 @@ t_atom:
     call next
     cmp qword ptr [tok],NUM
     jne 1f
+    mov rax,[cursor]
+    cmp byte ptr [rax],46
+    je 1f
     mov edi,1
     call number
 .Lta_literal:

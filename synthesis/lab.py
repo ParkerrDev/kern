@@ -2,6 +2,7 @@
 from hashlib import sha256
 from pathlib import Path
 import re
+import shutil
 import struct
 
 if __package__:
@@ -37,7 +38,7 @@ def compile_pair(path, folder, *flags):
 
 def exercise(pair, *args, data=b""):
     output = run(pair[0], *args, data=data, timeout=10)
-    require(output == run("qemu-aarch64-static", pair[1], *args, data=data, timeout=10),
+    require(output == run(shutil.which("qemu-aarch64-static") or "qemu-aarch64", pair[1], *args, data=data, timeout=10),
             "target disagreement")
     return output
 

@@ -53,7 +53,7 @@ synth_main:
     mov eax,59
     syscall
 .Lsynth_failed:
-    error "E06 unable to run synthesis/cli.py with /usr/bin/python3"
+    error "E06 unable to run synthesis/cli.py via /usr/bin/env"
 _start:
     mov qword ptr [here],1
     mov qword ptr [heap],offset arena

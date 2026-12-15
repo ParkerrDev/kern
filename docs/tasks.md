@@ -191,7 +191,8 @@ task {
 * Use `f32(x)` or `f64(x)` to convert either integer type or another float. Each conversion and each of `+`, `-`, `*`, `/` and `sqrt(x)` rounds independently to nearest, with ties to even. Binary operands must have the same type. There is no fast-math mode, contraction or reassociation. Division by zero follows floating-point rules. A nonzero finite numerator yields a signed infinity and zero over zero yields NaN. Overflow rounds to infinity and underflow is gradual.
 * Unary minus reverses the sign, including the sign of zero. Positive and negative zero compare equal. With a NaN operand only `!=` returns true. `isfinite(x)` excludes infinities and NaNs. `isnan(x)` recognizes NaNs. The runtime selects masked exceptions and nearest rounding at entry, enables subnormals and restores the previous control register on normal return. Exception flags are outside the task interface.
 * `from_bits32(u)` and `from_bits64(u)` take a `u64` encoding. The 32-bit form checks that the upper bits are zero. All inputs and results canonicalize NaNs, including after negation. `to_bits(x)` returns a `u64` with zero extension for binary32. The two NaN encodings are `0x7fc00000` and `0x7ff8000000000000` in hexadecimal.
-* `i64(x)` requires an exactly representable integer. Fractional, infinite, NaN and out-of-range inputs stop the task. Both signs of zero convert to 0. Floating remainder and conversion from floats to `u64` fail at compile time. Decimal floating literals, floating text formatting and floating-point proofs are unavailable.
+* `i64(x)` requires an exactly representable integer. Fractional, infinite, NaN and out-of-range inputs stop the task. Both signs of zero convert to 0. Floating remainder and conversion from floats to `u64` fail at compile time. Floating text formatting and floating-point proofs are unavailable.
+* Write a task constant as `0.125f32` or `-0.007f64`. Both sides of the point need digits. The suffix selects the precision. The unsigned integer formed by removing the point and the power of ten for the fractional digits must each fit within 2^24 for f32 or 2^53 for f64, inclusive. For example, `1.6777216f32` fits and `1.6777217f32` fails with E13. Remove redundant trailing zeros before applying this rule. The compiler divides two exact integers once at the requested precision, then emits the rounded bits directly. Unary minus preserves negative zero. Use `from_bits32` or `from_bits64` for other encodings.
 
 Convert to the intended width directly. For `let u=9223372586610589697u;`, `to_bits(f32(u))` gives 1593835521. In `to_bits(f32(f64(u)))`, the first conversion rounds down to a binary32 midpoint. The second rounds to the even neighbor and gives 1593835520. The [rounding model](../proofs/TaskScalars.lean) checks why the two expressions can differ.
 
@@ -1159,3 +1160,47 @@ A `task net` may declare one `secret access;` among its globals. This names a on
 The sole consuming form is `try bearer(access,request,pos) else { return errno(); }`. The second argument must be a byte buffer. The third counts the prepared bytes ending in CRLF and the literal field prefix `Authorization: Bearer ` with its final space. The host checks the buffer extent before inspection. It requires the initial verified TLS connection, no previous ordinary stream read or write and no previous release attempt. It returns a checked error on misuse, invalid input or a failed transfer. Operation 11 is private to this form. Ordinary `net` calls cannot select it. The [working example](../utilities/lfetch.kn) supplies the approved origin and builds the request. See [bearer input](network.md#bearer-input) for behavior.
 
 The protected value begins at the host read. Use an exclusive input stream with no aliases, an approved destination and trusted roots. Arbitrary network programs still have general file access before designation and control over their request bytes. The host does not parse a complete alternative HTTP client. It cannot prevent a peer reflecting a credential, or protect data intentionally passed to another program. The [x86-64](../native/net/host-x86_64.s) and [AArch64](../native/net/host-aarch64.s) adapters overwrite their 1,032-byte token scratch space before returning from a read attempt, including error paths. This makes no promise about signals, forced termination, registers, TLS copies, kernel buffers, swap, dumps or timing.
+
+## Optimized stream objects for Linux
+
+The optional object backend targets repeated calls to statically linked
+stream tasks. Build on x86-64 Linux with Python 3, Clang 21 and the normal
+cross toolchain. It is available from the source tree.
+
+```sh
+make stream-object SOURCE=example.pig TARGET=x86_64 OUTPUT=example.o
+cc -O3 -fPIC -c native/aot/guard.c -o guard.o
+make stream-object-test
+```
+
+Link both objects with the host and libm. Each stream gets its own aligned,
+zeroed allocation of `slop_storage` bytes. Use the ten-word header of
+the [stream ABI](../native/stream/bridge.S) and disjoint input and output
+slices. Call `int slop_stream(void *arena)`. The host owns all three
+allocations. Preserve the arena between calls and discard it on a fault.
+The internal layout is private to the object and cannot be exchanged with
+a portable module. The host must verify the object it links. These are
+native ELF objects and the portable module CRC does not apply.
+
+For AArch64 use `TARGET=aarch64` and build the guard on the target.
+For x86-64 optionally link a second object built with
+`TARGET=x86_64-avx2` and compile the guard with `-DSLOP_AVX2`. It dispatches
+on CPU and OS support and falls back to the baseline object. Both objects
+must be built from the same source and compiler.
+
+The regular compiler first validates the stream task. The backend lowers
+the same bytes through a C intermediate into LLVM with contraction disabled.
+It sequences effects, preserves short circuit evaluation, checks bounds,
+conversions and integer overflow, and splits statically disjoint byte buffers
+from scalar and word storage. Place `// @vectorize` immediately above a
+`while i<n` loop with named operands to request four lanes (eight with
+AVX2). LLVM still checks dependencies and can keep a loop scalar. Other
+backends see an ordinary comment.
+
+The subset supports numeric globals and locals, fixed arrays, earlier
+procedures, control flow, scalar arithmetic, comparisons, shifts, bitwise
+operations, floating conversions, square roots, bit encodings, byte and
+32-bit accesses, reads from stream 0 and writes to stream 1. Unsupported
+constructs fail the object build. Use the standard stream compiler for other
+tasks. The object backend and its Clang toolchain are outside the existing
+machine-code proofs.

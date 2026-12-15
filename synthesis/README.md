@@ -10,7 +10,7 @@ Use [typed graph synthesis](evolution.md) to measure repeated work, train an ope
 
 ## Try it
 
-Use a Linux x86-64 checkout with `/usr/bin/python3` 3.10 or newer, GNU Make, binutils and the solver installed by `make solver`. From the checkout root, run the following commands.
+Use a Linux x86-64 checkout with `python3` 3.10 or newer on PATH, GNU Make, binutils and the solver installed by `make solver`. From the checkout root, run the following commands.
 
 ```sh
 make slop solver

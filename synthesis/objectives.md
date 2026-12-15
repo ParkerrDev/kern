@@ -11,7 +11,7 @@ Start with the rule that must hold. Add a score only when several answers are ac
 | A bounded design space | `design` | Best feasible visited index and a Pareto frontier |
 | A reproducible workload | `benchmark` | A table of checked native batch timings |
 
-Run from a Linux x86-64 checkout with `make slop slop-cross solver`, Python 3.10 or newer at `/usr/bin/python3` and `qemu-aarch64-static` on PATH. The solver is Z3. ARM execution is emulated. Use a fresh output directory for each command. All the examples below write Slop data and source files.
+Run from a Linux x86-64 checkout with `make slop slop-cross solver`, Python 3.10 or newer and `qemu-aarch64-static` or `qemu-aarch64` on PATH. The solver is Z3. ARM execution is emulated. Use a fresh output directory for each command. All the examples below write Slop data and source files.
 
 ## Synthesize a function
 

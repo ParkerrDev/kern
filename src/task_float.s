@@ -135,3 +135,80 @@ t_float_unary:
     mov rax,r13
 .Lfloat_done:
     ret
+
+# Task decimal constants: digits.digits followed by f32 or f64.
+# Both integer operands must be exactly representable. One division in
+# the requested format then gives a single nearest-even rounding.
+t_decimal:
+    mov rsi,[lexeme]
+    xor eax,eax
+    mov rdx,9007199254740992
+1:  movzx ecx,byte ptr [rsi]
+    test ecx,ecx
+    jz 2f
+    imul rax,rax,10
+    lea rax,[rax+rcx-48]
+    cmp rax,rdx
+    ja .Ldecimal_range
+    inc rsi
+    jmp 1b
+2:  mov rsi,[cursor]
+    inc rsi
+    mov edi,1
+3:  movzx ecx,byte ptr [rsi]
+    sub ecx,48
+    cmp ecx,9
+    ja 4f
+    imul rax,rax,10
+    add rax,rcx
+    cmp rax,rdx
+    ja .Ldecimal_range
+    imul rdi,rdi,10
+    cmp rdi,rdx
+    ja .Ldecimal_range
+    inc rsi
+    jmp 3b
+4:  cmp rdi,1
+    je .Ldecimal_bad
+    cmp byte ptr [rsi],102
+    jne .Ldecimal_bad
+    cmp word ptr [rsi+1],0x3233
+    je 5f
+    cmp word ptr [rsi+1],0x3436
+    jne .Ldecimal_bad
+    cvtsi2sd xmm0,rax
+    cvtsi2sd xmm1,rdi
+    divsd xmm0,xmm1
+    movq rax,xmm0
+    mov r13d,F64
+    jmp 6f
+5:  cmp rax,16777216
+    ja .Ldecimal_range
+    cmp rdi,16777216
+    ja .Ldecimal_range
+    cvtsi2ss xmm0,rax
+    cvtsi2ss xmm1,rdi
+    divss xmm0,xmm1
+    movd eax,xmm0
+    mov r13d,F32
+6:  add rsi,3
+    movzx edx,byte ptr [rsi]
+    cmp dl,95
+    je .Ldecimal_bad
+    lea ecx,[rdx-48]
+    cmp ecx,9
+    jbe .Ldecimal_bad
+    or dl,32
+    sub dl,97
+    cmp dl,25
+    jbe .Ldecimal_bad
+    mov [cursor],rsi
+    mov qword ptr [t_has_float],1
+    call literal
+    call next
+    mov eax,r13d
+    ret
+.Ldecimal_bad:
+    error "E02 expected fractional digits and f32 or f64"
+.Ldecimal_range:
+    error "E13 decimal numerator or scale exceeds exact precision"
