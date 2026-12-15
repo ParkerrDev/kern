@@ -22,6 +22,7 @@ from evaluation.cli.disk import followups as blood_followups
 from evaluation.cli.joint import export as joint_comparisons
 from evaluation.cli.fields import export as field_comparisons
 from evaluation.cli.queries import export as query_comparisons
+from evaluation.cli.objects import export as object_comparisons
 from evaluation.cli.listing import comparisons as listing_comparisons, tail_comparisons
 from evaluation.cli.scans import export as search_comparisons
 from evaluation.proof_tasks import addition, list_cost, set_cost
@@ -530,6 +531,7 @@ def main():
     result["bloodJoint"], joint_sheet = joint_comparisons()
     result["bloodFields"], field_sheet = field_comparisons()
     result["bloodQueries"], query_sheet = query_comparisons()
+    result["bloodObjects"], object_sheet = object_comparisons()
     result["bloodSearch"], search_sheet = search_comparisons()
     result["compact"] = {}
     for task, row in json.loads(Path("docs/compact.json").read_bytes())["programs"].items():
@@ -549,6 +551,7 @@ def main():
                          (Path("docs/blood-joint.csv"), joint_sheet),
                          (Path("docs/blood-fields.csv"), field_sheet),
                          (Path("docs/blood-queries.csv"), query_sheet),
+                         (Path("docs/blood-objects.csv"), object_sheet),
                          (Path("docs/blood-search.csv"), search_sheet),
                          (Path("docs/blood-followups.csv"), followups),
                          (Path("docs/data.js"), content), (Path("docs/cli.csv"), cli_table), (Path("docs/cpu-results.csv"), cpu_table), (Path("docs/utility-results.csv"), table),

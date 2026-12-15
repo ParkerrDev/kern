@@ -37,6 +37,33 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## Published bjq commands
+
+Use the pinned bjq 0.1.1 binary and tools described below. The optional independent preflight uses jq 1.8.2. The [runner](objects.py) compares two compiler revisions with identical ljson source. Use two allowed CPUs, a fresh output path and Linux x86-64.
+
+```sh
+mkdir -p build/objects/frozen/previous
+git archive 1af03714f76751c17779774f0787a7b02b72defc Makefile src native utilities/ljson.kn | tar xf - -C build/objects/frozen
+git archive 8af2d5788bb0721995e6825865321c4efdbb5903 Makefile src native utilities/ljson.kn | tar xf - -C build/objects/frozen/previous
+make -C build/objects/frozen -j1 slop
+make -C build/objects/frozen/previous -j1 slop
+python3 -B - <<'PYTHON'
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from evaluation.cli import objects
+with TemporaryDirectory(dir="build") as folder:
+    work = Path(folder)
+    objects.check_jq(work, objects.inputs(work)[1])
+PYTHON
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/objects/run.host.json -- \
+  python3 -B -m evaluation.cli.objects --frozen build/objects/frozen build/objects/run.json
+python3 -B -m evaluation.observe report build/objects/run.host.json
+```
+
+The first four commands use the variable access log below. The fifth uses 5,000 compact key and value records in one 142,781-byte array without a terminal LF. These new inputs match the counts on [Blood’s public page](https://blood-lang.org/bjq). The two name commands share one expected hash because a sort option does not reorder scalar values. The extra cases sort every object in the log and convert 5,000 records with 2,500 distinct keys in 433,619 bytes. For the latter the first half spells keys with escapes and the second half uses UTF-8. Values contain arrays and nested data.
+
+The [runner](paired.py) shuffles commands and three executables within each block. Each launch checks the entire ordered output against the independent Python decoder. [The archive](../../bench/cli-objects.json) retains two warmup blocks and 30 measured blocks. Paired resampling uses 10,000 draws and Bonferroni correction across 42 comparisons covering seven commands, three metrics and two baselines. The [report](../../docs/blood-architecture.md#published-bjq-commands) includes workload limits and shared-host warnings.
+
 ## JSON queries against bjq
 
 Use the [Linux x86-64 Blood bjq 0.1.1 release](https://blood-lang.org/bjq) at `.research/blood/bjq-files/bjq`. The [reference](../../bench/cli.json) pins the binary. Use the same prerequisites as the field study. Select two allowed logical CPUs and fresh output paths.

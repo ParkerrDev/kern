@@ -30418,6 +30418,11 @@
           "bloodArchitecture",
           "bloodJoint",
           "bloodJointTable",
+          "bloodObjects",
+          "bloodObjectRunner",
+          "bloodObjectTable",
+          "bloodObjectProof",
+          "bloodObjectWriter",
           "bloodQueries",
           "bloodQueryRunner",
           "bloodQueryTable",
@@ -34363,7 +34368,32 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "feee0bafa270651b21acc495c3a40f29ce0d16908994de1a2f7fd8802ac68845"
+      "sha256": "e1671615500cd5ccdbe138835517ab9fc84d80ca7a4ccb171a6e36b5b2776faf"
+    },
+    "bloodObjects": {
+      "label": "Five published bjq commands and two extra cases",
+      "path": "bench/cli-objects.json",
+      "sha256": "9268e02bf44e58bfe1c5f26e4b871c640ccba99d6f1743ac5481c83db6b4c663"
+    },
+    "bloodObjectRunner": {
+      "label": "Regenerate both inputs and repeated-key control",
+      "path": "evaluation/cli/objects.py",
+      "sha256": "c4fada46498485c729f8d95a4e2ed66be6e61a83d1e22e7ddc9003df879a81d9"
+    },
+    "bloodObjectTable": {
+      "label": "Paired estimates against bjq and the previous build",
+      "path": "docs/blood-objects.csv",
+      "sha256": "783731b35395708e2405784f7825bc3970a600944c69f68e565ddac390013986"
+    },
+    "bloodObjectProof": {
+      "label": "Key order, replacement and packed bounds",
+      "path": "proofs/JsonObjects.lean",
+      "sha256": "1ead9b408c1e8a94ac402292e7df5cdf953e291649e3ed06d358edc6b3368e12"
+    },
+    "bloodObjectWriter": {
+      "label": "Native compact JSON writer",
+      "path": "native/task/json_compact.c",
+      "sha256": "b3382ce181a20302fe6f5d63a70aa6aa420ea361ce65b777175b3cdefe6c5a06"
     },
     "bloodQueries": {
       "label": "Twelve JSON queries against bjq, 768 launches",
@@ -34393,7 +34423,7 @@
     "bloodQueryPairs": {
       "label": "Paired runner for JSON and field queries",
       "path": "evaluation/cli/paired.py",
-      "sha256": "43616e4b0bed4794a2449c1e92aaf104266416b4716a8a45d13fa06a26fed821"
+      "sha256": "f63955db9c525f3637fff62758500fdfbb023f90d11845094a6fb6ac71325b40"
     },
     "bloodFields": {
       "label": "Ten field operations against bawk, 640 launches",

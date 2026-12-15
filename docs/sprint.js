@@ -30,7 +30,7 @@
           key === "sum" ? "Both tools returned the same sum for a million rows." :
           key === "entries" ? "Both tools built the same object from 5,000 entries." :
           "Both tools returned " + count.toLocaleString("en-US") + " " + what + ".";
-        return result + " SlopLang finished sooner in " + sooner + " of " + rounds + " rounds. " + lead;
+        return result + " SlopLang finished before Blood in " + sooner + " of " + rounds + " rounds. " + lead;
       },
     };
   }
@@ -78,6 +78,12 @@
   const followup = slopData.bloodTail;
   for (const [key, rows] of Object.entries(followup.scores)) {
     changes["focus-" + key] = trial(rows, followup.detail[key], "lfind", "bfd", titles[key]);
+  }
+  const objects = slopData.bloodObjects;
+  const objectTitles = {name: "name results", ordered: "name results", select: "matching objects",
+    compact: "compact records", entries: "object", sorted: "sorted records", repeat: "object"};
+  for (const [key, rows] of Object.entries(objects.scores)) {
+    changes["objects-" + key] = trial(rows, objects.detail[key], "ljson", "bjq", objectTitles[key]);
   }
   const queries = slopData.bloodQueries;
   const queryTitles = {length: "count", errors: "error count", first: "first ID", last: "last ID",
@@ -139,7 +145,10 @@
     const {SlopLang: current, Previous: old} = rows;
     const field = task.value.startsWith("fields-");
     const query = task.value.startsWith("queries-");
-    get("sprint-tally").textContent = query ?
+    const object = task.value.startsWith("objects-");
+    get("sprint-tally").textContent = object ?
+      "Five published bjq commands and two extra cases. Both SlopLang builds use the same program. The new writer collects repeated fields once." :
+      query ?
       "One ljson executable handled 12 queries on generated access logs and sensor readings. Every output matched the reference." :
       field ?
       "One lfields executable handled ten operations on generated tab-separated data. The test covers a subset of AWK." : tally;
@@ -152,7 +161,7 @@
     get("sprint-summary").textContent = old ?
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
-    get("sprint-note").textContent = (field || query ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
+    get("sprint-note").textContent = (field || query || object ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

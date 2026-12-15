@@ -69,6 +69,7 @@ class Study:
     jobs: dict
     commands: Callable
     inputs: Callable
+    names: tuple = NAMES
 
     def validate(self, data):
         for key, expected in self.pins.items():
@@ -87,26 +88,31 @@ class Study:
 
     def checked(self, data):
         self.validate(data)
-        return listing.check_blocks(data, tuple(self.jobs), NAMES)
+        return listing.check_blocks(data, tuple(self.jobs), self.names)
 
     def export(self):
         data = json.loads(self.archive.read_bytes())
         scores = self.checked(data)
-        if data["medians"] != scores or data["intervals"]["family_size"] != len(self.jobs) * len(listing.UNITS):
+        family = len(self.jobs) * len(listing.UNITS) * (len(self.names) - 1)
+        if data["medians"] != scores or data["intervals"]["family_size"] != family:
             raise ValueError("changed study medians or comparison family")
         detail = listing.public_rows(data, self.jobs, "")
         output = io.StringIO()
         sheet = csv.writer(output, lineterminator="\n")
-        sheet.writerow(["workload", "input_bytes", "records", "metric", "rounds", "sloplang_median",
-                        "blood_median", "paired_geometric_ratio", "simultaneous_95_low", "simultaneous_95_high"])
+        multiple = len(self.names) > 2
+        header = ["workload", "input_bytes", "records", "metric", "rounds"]
+        sheet.writerow(header + (["baseline"] if multiple else []) + ["sloplang_median",
+                       "baseline_median" if multiple else "blood_median", "paired_geometric_ratio",
+                       "simultaneous_95_low", "simultaneous_95_high"])
         for key, row in scores.items():
             source = data["inputs"][self.jobs[key][0]]
             detail[key].update(rows=source["rows"], bytes=source["size"])
             for field, unit in zip(("wall", "cpu", "rss"), listing.UNITS, strict=True):
-                cell = data["intervals"]["cells"][key + "/Blood/" + unit]
-                values = (row["SlopLang"][field], row["Blood"][field], cell["ratio"], *cell["simultaneous95"])
-                sheet.writerow([key, source["size"], source["rows"], unit, data["rounds"],
-                                *[format(x, ".12g") for x in values]])
+                prefix = [key, source["size"], source["rows"], unit, data["rounds"]]
+                for name in self.names[1:]:
+                    cell = data["intervals"]["cells"][f"{key}/{name}/{unit}"]
+                    values = (row["SlopLang"][field], row[name][field], cell["ratio"], *cell["simultaneous95"])
+                    sheet.writerow(prefix + ([name] if multiple else []) + [format(x, ".12g") for x in values])
         return dict(scores=scores, detail=detail), output.getvalue()
 
     def build(self, work, frozen):
@@ -141,7 +147,7 @@ class Study:
         box = sandbox(tools, cpus[0])
         os.sched_setaffinity(0, {cpus[1]})
         try:
-            for number, order in enumerate(listing.orders(tuple(self.jobs), NAMES)):
+            for number, order in enumerate(listing.orders(tuple(self.jobs), self.names)):
                 block = {}
                 for key, names in order.items():
                     block[key] = {name: sample(box, work, data["commands"][key], key, name, fixture[key])
@@ -154,7 +160,7 @@ class Study:
         if any(digest(p) != h for p, h in pins.items()):
             raise ValueError("input or tool changed during measurement")
         data["medians"] = self.checked(data)
-        data["intervals"] = listing.intervals(data, tuple(self.jobs), NAMES)
+        data["intervals"] = listing.intervals(data, tuple(self.jobs), self.names)
         return data
 
     def run(self, description):

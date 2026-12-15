@@ -760,6 +760,11 @@ GUIDES = {
     "refs": ("Source study", "docs/references.md"),
     "bloodTools": ("Blood and Rust utility comparison", "docs/blood.md"),
     "bloodArchitecture": ("Blood and ZeroLang design review", "docs/blood-architecture.md"),
+    "bloodObjects": ("Five published bjq commands and two extra cases", "bench/cli-objects.json"),
+    "bloodObjectRunner": ("Regenerate both inputs and repeated-key control", "evaluation/cli/objects.py"),
+    "bloodObjectTable": ("Paired estimates against bjq and the previous build", "docs/blood-objects.csv"),
+    "bloodObjectProof": ("Key order, replacement and packed bounds", "proofs/JsonObjects.lean"),
+    "bloodObjectWriter": ("Native compact JSON writer", "native/task/json_compact.c"),
     "bloodQueries": ("Twelve JSON queries against bjq, 768 launches", "bench/cli-queries.json"),
     "bloodQueryRunner": ("Generate and check access logs and signed readings", "evaluation/cli/queries.py"),
     "bloodQueryTable": ("Elapsed time, CPU time and peak RSS against bjq", "docs/blood-queries.csv"),
@@ -1092,6 +1097,7 @@ def related(group, key, row):
     if group == "comparators":
         if key == "Blood":
             return ["stats", "refs", "bloodTools", "bloodArchitecture", "bloodJoint", "bloodJointTable",
+                    "bloodObjects", "bloodObjectRunner", "bloodObjectTable", "bloodObjectProof", "bloodObjectWriter",
                     "bloodQueries", "bloodQueryRunner", "bloodQueryTable", "bloodQueryTool", "bloodQueryProof", "bloodQueryPairs",
                     "bloodFields", "bloodFieldsRunner", "bloodFieldsTable", "bloodFieldsTool", "bloodFieldsProof",
                     "bloodJointRunner", "bloodSearch", "bloodSearchRunner", "bloodSearchTable",

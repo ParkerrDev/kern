@@ -694,7 +694,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "all", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -842,6 +842,59 @@ class Pilot(unittest.TestCase):
         page.feed(Path("docs/index.html").read_text())
         subprocess.run(["node", "tests/sprint.cjs"], check=True, timeout=20, text=True,
                        input=json.dumps(page.options["sprint-task"]))
+
+    def test_blood_object_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import objects, listing
+        study = json.loads(objects.ARCHIVE.read_bytes())
+        scores = objects.checked(study)
+        self.assertEqual(scores, study["medians"])
+        self.assertEqual(len(scores), 7)
+        self.assertEqual(sum(len(p) for b in study["samples"] for p in b.values()), 672)
+        self.assertEqual(study["previous"]["revision"], objects.PREVIOUS)
+        self.assertEqual(study["inputs"]["access"]["size"], 22705322)
+        self.assertEqual(study["inputs"]["entries"]["size"], 142781)
+        self.assertEqual(study["inputs"]["repeat"]["size"], 433619)
+        self.assertEqual(study["commands"]["ordered"]["Blood"], ["/bjq", "-S", "-r", ".user.name"])
+        self.assertEqual(study["fixture"]["ordered"], study["fixture"]["name"])
+        self.assertEqual(len({row["sha256"] for row in study["fixture"].values()}), 6)
+        for pair in study["commands"].values():
+            self.assertEqual(pair["SlopLang"][1:], pair["Previous"][1:])
+        intervals = listing.intervals(study, tuple(objects.JOBS), objects.NAMES)
+        self.assertEqual(intervals, study["intervals"])
+        self.assertEqual(intervals["family_size"], 42)
+        for metric in ("cpu_ms", "wall_ms", "peak_kib"):
+            for key in scores:
+                self.assertLess(intervals["cells"][f"{key}/Blood/{metric}"]["simultaneous95"][1], 1)
+                lo, hi = intervals["cells"][f"{key}/Previous/{metric}"]["simultaneous95"]
+                self.assertEqual(hi < 1, key in ("compact", "sorted", "repeat") and metric != "peak_kib")
+                self.assertLessEqual(lo, 1)
+        self.assertTrue({"cpu_throttle_counter_increased", "cpu_pressure_over_5pct", "io_pressure_over_5pct"}
+                        <= set(study["observation"]["risks"]))
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        summary, sheet = objects.export()
+        self.assertEqual(summary, public["bloodObjects"])
+        self.assertEqual(sheet, Path("docs/blood-objects.csv").read_text())
+        table = list(csv.DictReader(sheet.splitlines()))
+        self.assertEqual(len(table), 42)
+        self.assertEqual({r["baseline"] for r in table}, {"Previous", "Blood"})
+        for row in table:
+            field = dict(wall_ms="wall", cpu_ms="cpu", peak_kib="rss")[row["metric"]]
+            value = scores[row["workload"]][row["baseline"]][field]
+            self.assertAlmostEqual(float(row["baseline_median"]), value)
+        self.assertEqual(sum(d["sooner"] for d in summary["detail"].values()), 210)
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        options = [v for v in page.options["sprint-task"] if v.startswith("objects-")]
+        self.assertEqual(options, ["objects-" + k for k in scores])
+        samples = study["samples"]
+        reordered = [dict(reversed(list(samples[0].items()))), *samples[1:]]
+        for bad in ({"acceptance": "PASS"}, {"samples": samples[1:]}, {"samples": reordered},
+                    {"cpus": [22, 22]}, {"flags": []}, {"compiler": "unknown"}, {"revision": "other"},
+                    *({key: {}} for key in objects.PINS)):
+            with self.assertRaises(ValueError):
+                objects.checked({**study, **bad})
 
     def test_blood_query_replay(self):
         sys.path.insert(0, ".")

@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["all", "original", "search", "followups", "focus", "fields", "queries"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["all", "original", "search", "followups", "focus", "fields", "queries", "objects"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -267,15 +267,26 @@ const workloadGroups = (() => {
     const all = original || (name === "Blood" && bloodRows.value === "all");
     const followups = name === "Blood" && bloodRows.value === "followups";
     const search = name === "Blood" && bloodRows.value === "search";
+    const objects = name === "Blood" && bloodRows.value === "objects";
     const queries = name === "Blood" && bloodRows.value === "queries";
     const fields = name === "Blood" && bloodRows.value === "fields";
     const focus = name === "Blood" && bloodRows.value === "focus";
-    const joint = name === "Blood" && !search && !followups && !original && !focus && !fields && !queries;
-    const study = queries ? slopData.bloodQueries : fields ? slopData.bloodFields : focus ? slopData.bloodTail : joint ? slopData.bloodJoint : null;
-    const bloodFile = queries ? "blood-queries.csv" : fields ? "blood-fields.csv" : search ? "blood-search.csv" : followups ? "blood-followups.csv" :
+    const joint = name === "Blood" && !search && !followups && !original && !focus && !fields && !queries && !objects;
+    const study = objects ? slopData.bloodObjects :
+      queries ? slopData.bloodQueries : fields ? slopData.bloodFields : focus ? slopData.bloodTail : joint ? slopData.bloodJoint : null;
+    const bloodFile = objects ? "blood-objects.csv" :
+      queries ? "blood-queries.csv" : fields ? "blood-fields.csv" : search ? "blood-search.csv" : followups ? "blood-followups.csv" :
       original ? "blood.csv" : focus ? "blood-tail.csv" : "blood-joint.csv";
     $("blood-csv").href = bloodFile;
-    const rows = queries ? [
+    const rows = objects ? [
+      ["name", "22.7 MB · Read user names"],
+      ["ordered", "22.7 MB · Read names with key sorting"],
+      ["select", "22.7 MB · Select error details"],
+      ["compact", "22.7 MB · Compact each record"],
+      ["entries", "143 kB · Build one object"],
+      ["sorted", "22.7 MB · Sort every object"],
+      ["repeat", "434 kB · Replace 2,500 repeated keys"]
+    ] : queries ? [
       ["length", "22.7 MB · Count requests"],
       ["errors", "22.7 MB · Count HTTP errors"],
       ["first", "22.7 MB · First request ID"],
@@ -370,6 +381,9 @@ const workloadGroups = (() => {
         if (rows.some(([key]) => uncertain.includes(key))) notes.push("† The paired result is inconclusive.");
         if (focus) notes.push("These three searches had uncertain elapsed times in the 24-command study. " +
           "This separate replay used 60 rounds and a newer compiler. The CSV includes the previous walker built with that compiler.");
+        else if (objects) notes.push("The first five rows use Blood’s bjq commands on generated inputs of the published sizes. " +
+          "Both name queries return the same scalars. The last two rows test recursive sorting and repeated keys. " +
+          "One logical CPU, 30 rounds, full output checks. The shared laptop recorded CPU and I/O pressure and throttling. The CSV includes the previous compiler.");
         else if (queries) notes.push("ljson and bjq read generated access logs and sensor readings on one logical CPU. " +
           "All 30 rounds checked every output byte. The shared laptop recorded CPU pressure and throttling. " +
           "These queries cover a subset of jq.");
