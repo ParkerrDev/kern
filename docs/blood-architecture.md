@@ -2,6 +2,8 @@
 
 [All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[Directory reports](#directory-reports) · [10 queries](https://slop-lang.org/?compare=Blood&rows=subtrees#compare) · [30 comparisons](blood-subtrees.csv)
+
 [Symbol names in 12 languages](#symbol-names-in-12-languages) · [16 reserved searches](blood-annotations.csv) · [16 retests](blood-glyphs.csv)
 
 [Packed Unicode search index](#packed-unicode-search-index) · [34 known searches](https://slop-lang.org/?compare=Blood&rows=packed#compare) · [306 comparisons](blood-packed.csv)
@@ -864,6 +866,45 @@ Medians show **SlopLang / bgrep 0.1.7 / ripgrep 16.0.0**. Each command used one 
 
 **Scope.** We used a warm Linux x86-64 source tree with 73,000,241 bytes and 2,118,903 LF records. All three tools received the same explicit paths, byte semantics and full filename-prefixed output. This isolates search from directory traversal. The [separate run study](#searches-without-fixed-text) covers eight expressions without literal filters. Unicode, global Git rules and cold storage remain open. The published Blood command inspired the first query. These measurements use our own machine and input.
 
+## Directory reports
+
+[Interactive results](https://slop-lang.org/?compare=Blood&rows=subtrees#compare) · [30 adjusted comparisons](blood-subtrees.csv) · [All 640 launches](../bench/cli-subtrees.json) · [Reproduce](../evaluation/cli/README.md#directory-reports-against-bdu)
+
+SlopLang finished first in **294 of 300 measured pairs**. All 30 simultaneous 95% intervals favored SlopLang on elapsed time, CPU time and peak resident memory. For the full report of 77,601 directories, median elapsed time was 632.099 ms for SlopLang and 820.363 ms for Blood. All 640 launches matched the independent walk.
+
+### Which directory owns a hard link?
+
+Two programs can agree on the root and disagree on every child. [Blood’s bdu documentation](https://blood-lang.org/bdu) describes assigning a shared file to the lowest common ancestor of its names. In the tested Linux x86-64 release, the directory rows from `bdu 0.1.1 -j 1` agreed with choosing the bytewise least complete path. This observation applies to the reports below. It does not establish how the other views or platforms handle links.
+
+For example, our mixed tree has two names for the same 57-byte file, `a/f` and `a-sibling/g`. The hyphen in the second path sorts before the slash in the first. Both programs assigned the 57 bytes to `a-sibling`. The order in which directories were created would give a different answer. With `ldu --lca` the bytes go directly to the root. With `-l`, each name contributes the full 57 bytes. The main comparison uses matching flags and excludes the extra `--lca` mode.
+
+The [implementation](https://github.com/ParkerrDev/slop-lang/blob/2c5e1a17c0dc38378ab7f38fd424d84c51e36ba3/utilities/ldu.pig) numbers parents before children. It defers the charge for each linked file until the winning name is known, then adds child totals to parents in reverse order. The depth limit affects only the final output. Each directory rounds its own completed total once.
+
+### One CPU on three trees
+
+Each pair of numbers gives SlopLang and Blood medians in that order. The final column counts rounds in which SlopLang finished first, out of 30. Byte reports use apparent file and symlink sizes. Allocated KiB reports use 512-byte block counts including directories.
+
+| Report | Output rows | Elapsed ms | CPU ms | Peak RSS KiB | First |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Source · bytes to depth 1 | 26 | 8.267 / 9.767 | 8.066 / 9.627 | 764.0 / 3,572.0 | 29 |
+| Source · allocated KiB to depth 4 | 557 | 8.606 / 10.091 | 8.395 / 9.910 | 554.0 / 3,518.0 | 28 |
+| Source · all 969 directories | 969 | 8.168 / 10.000 | 7.934 / 9.799 | 758.0 / 3,460.0 | 30 |
+| Mixed · bytes per directory | 70 | 3.893 / 5.543 | 3.795 / 5.409 | 656.0 / 3,834.0 | 30 |
+| Mixed · allocated KiB per directory | 70 | 4.074 / 5.140 | 3.939 / 5.024 | 552.0 / 3,812.0 | 28 |
+| Mixed · count every name | 70 | 3.831 / 4.984 | 3.736 / 4.806 | 548.0 / 3,574.0 | 29 |
+| Linked · bytes to depth 2 | 2,161 | 632.003 / 811.583 | 629.963 / 808.041 | 6,480.0 / 51,380.0 | 30 |
+| Linked · allocated KiB to depth 1 | 81 | 695.419 / 812.387 | 692.628 / 809.758 | 6,480.0 / 51,378.0 | 30 |
+| Linked · count every name to depth 2 | 2,161 | 615.730 / 704.799 | 613.527 / 701.150 | 6,000.0 / 14,060.0 | 30 |
+| Linked · all 77,601 directories | 77,601 | 632.099 / 820.363 | 628.442 / 816.716 | 6,720.0 / 51,374.0 | 30 |
+
+The [registered inputs and expected outputs](https://github.com/ParkerrDev/slop-lang/commit/d7d75b3d1f8fd0a86114022b1ad2c91f7b892574) cover a source tree with 4,694 entries including the root, a mixed tree with 2,116 aliases, 128 symlinks and a sparse file, and 80 linked copies with 395,600 entries below the root. The largest tree contains 298,000 hard-link visits to 3,725 distinct files. The independent Python walk credits each selected filename to every containing directory. The checker sorts complete output rows outside timing and checks their count and digest. The tools may enumerate siblings in different orders.
+
+One worker ran per process, on the same logical CPU. The timer includes startup and output. Each report used two warmups and 30 measured pairs in randomized order. Paired bootstrap ratios use 10,000 draws with two-sided Bonferroni adjustment across all 30 comparisons. The measured binaries are 22,894 bytes for SlopLang and 1,596,640 for Blood. The latter also supports interactive and other modes beyond this comparison.
+
+The closest upper bound was 0.930 for elapsed time on the source tree at depth four. These warm runs used one shared Linux x86-64 laptop with CPU and I/O pressure and increased throttle counters. They leave cold storage, parallel directory reports, native Arm performance and independent evaluation open.
+
+[Eleven Lean theorems](../proofs/DirectorySizes.lean) cover the subtree sum and prove that both the least path rank and the lowest common ancestor are independent of encounter order. They assume correct paths, identities and parent relationships. Each target passed [157 checks and four large summary checks](../tests/ldu.py). Four reduced-capacity builds per target also rejected exhausted tables or path buffers before printing a row. Arm ran under emulation. See the [command limits](tasks.md#directory-totals) for memory bounds, path encoding and aggregation rules.
+
 ## Disk usage on 395,600 entries
 
 [Compare elapsed time](https://slop-lang.org/?compare=Blood&rows=scale#compare) · [See all workers’ memory](https://slop-lang.org/?compare=Blood&rows=scale&measure=pss#compare) · [Intervals](blood-scale.csv) · [Raw trials](../bench/cli-scale.json) · [Reproduce](../evaluation/cli/README.md#whole-group-memory-on-a-large-tree)
@@ -1318,7 +1359,7 @@ The [pinned repository](https://github.com/anomalyco/blood/tree/5a34411bb54248d8
 | --- | --- | --- |
 | [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode regexes, fresh long case-insensitive searches, more than one repeated capture, assertions inside a repeated pair, expressions with no useful filter, full Git filtering, larger Zstandard windows, cold files and real traces. |
 | [bfd 0.1.2](https://blood-lang.org/bfd) | Workers can take directory work from other workers. Complete path output and literal patterns have dedicated paths. | The full option matrix, skewed real trees, expensive output destinations and cold storage. |
-| [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Per-directory attribution of shared files, the published large trees, cold storage, changing inputs and cross-platform totals. |
+| [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Local reports now cover shared files on three trees. Compare the published trees, parallel reports, cold storage, changing inputs and other platforms. |
 | [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Local tests cover the five published commands, scalar and compound keys, ordering, deduplication, reductions and nine field updates. Compare larger arrays, number formatting and error behavior next. |
 | [bawk 0.1.1](https://blood-lang.org/bawk) | A plan selected from compiled operations can use a vector literal filter, a lazy DFA or a general matcher. | Local replays include column selection, grouping, fixed masks and literal substitution. Match the original corpora, general expressions, quoted CSV, Unicode, sparse matches and longer records. |
 

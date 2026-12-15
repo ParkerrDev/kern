@@ -55,6 +55,7 @@ const studies = {
   phrases: /Long Unicode search/,
   folding: /Unicode search/,
   guards: /Repeated text with context checks/,
+  subtrees: /Directory sizes/,
   codec: /Zstandard search/, zstandard: /Zstandard search/, choices: /Regex alternatives/, recursive: /Recursive search with/, lookaround: /Lookaround pattern/, backrefs: /Repeated text/, runs: /without fixed text/, regex: /3,725/, scale: /395,600/, space: /Two local trees/,
   awk: /18 bawk/, objects: /Five published bjq/, queries: /12 queries/,
 };
@@ -149,6 +150,11 @@ for (const key of choices) {
   }
   assert.match(get("sprint-note").textContent, group === "utilities" ? /Two CPUs.*60 rounds/ : ["space", "scale"].includes(group) && query.endsWith("2") ?
     /Two CPUs.*30 rounds/ : /One CPU.*30 rounds/);
+  if (group === "subtrees") {
+    const summary = get("sprint-summary").textContent;
+    assert.ok(summary.includes(study.fixture[query].count.toLocaleString("en-US") + " directory rows."));
+    assert.doesNotMatch(summary, /GNU du/);
+  }
   if (group === "space" || group === "scale") assert.match(get("sprint-summary").textContent, /matched GNU du/);
 }
 

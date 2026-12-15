@@ -30,6 +30,7 @@ from evaluation.cli.compound import export as compound_comparisons
 from evaluation.cli.groups import export as group_comparisons
 from evaluation.cli.objects import export as object_comparisons
 from evaluation.cli.awk import export as awk_comparisons
+from evaluation.cli.subtrees import export as subtree_comparisons
 from evaluation.cli.space import export as space_comparisons
 from evaluation.cli.scale import export as scale_comparisons
 from evaluation.cli.regex import export as regex_comparisons
@@ -574,6 +575,7 @@ def main():
     result["bloodGroups"], group_sheet = group_comparisons()
     result["bloodObjects"], object_sheet = object_comparisons()
     result["bloodAwk"], awk_sheet = awk_comparisons()
+    result["bloodSubtrees"], subtree_sheet = subtree_comparisons()
     result["bloodSpace"], space_sheet = space_comparisons()
     result["bloodScale"], scale_sheet = scale_comparisons()
     result["bloodRegex"], regex_sheet = regex_comparisons()
@@ -625,6 +627,7 @@ def main():
                          (Path("docs/blood-groups.csv"), group_sheet),
                          (Path("docs/blood-objects.csv"), object_sheet),
                          (Path("docs/blood-awk.csv"), awk_sheet),
+                         (Path("docs/blood-subtrees.csv"), subtree_sheet),
                          (Path("docs/blood-space.csv"), space_sheet),
                          (Path("docs/blood-scale.csv"), scale_sheet),
                          (Path("docs/blood-regex.csv"), regex_sheet),

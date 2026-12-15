@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "subtrees", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -279,6 +279,7 @@ const workloadGroups = (() => {
     const backrefs = name === "Blood" && bloodRows.value === "backrefs";
     const byteRuns = name === "Blood" && bloodRows.value === "runs";
     const regex = name === "Blood" && bloodRows.value === "regex";
+    const subtrees = name === "Blood" && bloodRows.value === "subtrees";
     const scale = name === "Blood" && bloodRows.value === "scale";
     $("pair-rss").textContent = scale ? "Largest process RSS" : "Resident memory";
     for (const key of ["sumrss", "pss"]) {
@@ -336,6 +337,7 @@ const workloadGroups = (() => {
       choices ? slopData.bloodChoices :
       recursive ? slopData.bloodRecursive :
       lookaround ? slopData.bloodLookaround :
+      subtrees ? slopData.bloodSubtrees :
       backrefs ? slopData.bloodBackrefs : byteRuns ? slopData.bloodRuns : regex ? slopData.bloodRegex : scale ? slopData.bloodScale : space ? slopData.bloodSpace : awk ? slopData.bloodAwk : objects ? slopData.bloodObjects :
       queries ? slopData.bloodQueries : fields ? slopData.bloodFields : focus ? slopData.bloodTail : joint ? slopData.bloodJoint : null;
     const bloodFile = utilities || walk ? "blood-typed.csv" :
@@ -363,6 +365,7 @@ const workloadGroups = (() => {
       choices ? "blood-choices.csv" :
       recursive ? "blood-recursive.csv" :
       lookaround ? "blood-lookaround.csv" :
+      subtrees ? "blood-subtrees.csv" :
       backrefs ? "blood-backrefs.csv" : byteRuns ? "blood-runs.csv" : regex ? "blood-regex.csv" : scale ? "blood-scale.csv" : space ? "blood-space.csv" : awk ? "blood-awk.csv" : objects ? "blood-objects.csv" :
       queries ? "blood-queries.csv" : fields ? "blood-fields.csv" : search ? "blood-search.csv" : followups ? "blood-followups.csv" :
       original ? "blood.csv" : focus ? "blood-tail.csv" : "blood-joint.csv";
@@ -597,6 +600,17 @@ const workloadGroups = (() => {
       ["impl", "Generic implementations"],
       ["constant", "Constant names"],
       ["unsafe", "Unsafe functions"]
+    ] : subtrees ? [
+      ["source-root", "Source · bytes to depth 1"],
+      ["source-disk", "Source · allocated KiB to depth 4"],
+      ["source-all", "Source · all 969 directories"],
+      ["mixed-bytes", "Mixed · bytes per directory"],
+      ["mixed-disk", "Mixed · allocated KiB per directory"],
+      ["mixed-links", "Mixed · count every name"],
+      ["big-bytes", "Linked · bytes to depth 2"],
+      ["big-disk", "Linked · allocated KiB to depth 1"],
+      ["big-links", "Linked · count every name to depth 2"],
+      ["big-all", "Linked · all 77,601 directories"]
     ] : scale ? [
       ["disk1", "Allocated KiB, 1 CPU"],
       ["disk2", "Allocated KiB, 2 CPUs"],
@@ -828,6 +842,9 @@ const workloadGroups = (() => {
           "The CSV includes ripgrep and the previous lgrep built with the same compiler.");
         else if (regex) notes.push("lgrep and bgrep searched the same 3,725 source files in order on one CPU. " +
           "Every output matched Python and ripgrep. The CSV includes both baselines across 30 rounds on a shared laptop.");
+        else if (subtrees) notes.push("An independent walk checked every directory path and size on three trees. " +
+          "The largest has 77,601 directories and 298,000 hard-link visits. One CPU, 30 paired rounds. " +
+          "Rows labeled count every name charge each hard link separately. Other rows count each file once.");
         else if (scale) notes.push("Both tools matched GNU du over 30 rounds on a warm local tree with 298,000 hard-link visits. " +
           "The tree contains 3,725 distinct linked files. Blood used a different tree for its published benchmark. " +
           (groupMemory ? "Memory was sampled in separate runs." : "Choose a measure labeled “All workers” to include every process."));

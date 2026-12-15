@@ -119,7 +119,7 @@ assert.equal(get("pair-rss").textContent, "Resident memory");
 assert.equal(get("pair-pss").disabled, true);
 assert.equal(get("pair-sumrss").hidden, true);
 assert.equal(get("blood-csv").href, "blood-joint.csv");
-for (const group of ["regex", "runs", "backrefs", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "compound", "groups", "updates", "lookaround", "recursive", "choices", "zstandard", "codec"]) {
+for (const group of ["subtrees", "regex", "runs", "backrefs", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "compound", "groups", "updates", "lookaround", "recursive", "choices", "zstandard", "codec"]) {
   get("blood-rows").value = group;
   get("blood-rows").handlers.change();
   const patterns = JSON.parse(fs.readFileSync("bench/cli-"+group+".json")).medians;
@@ -129,7 +129,7 @@ for (const group of ["regex", "runs", "backrefs", "glyphs", "annotations", "pack
     control.value = metric;
     control.handlers.change();
     assert.equal(rows.length, Object.keys(patterns).length);
-    assert.match(get("pair-note").textContent, ["codec", "zstandard"].includes(group) ? /Zstandard/ : ["compound", "groups", "updates"].includes(group) ? /150,000/ : group === "folding" ? /115,000/ : ["annotations", "glyphs"].includes(group) ? /144 comparisons/ : group === "packed" ? /306 comparisons/ : ["catalog", "lexicon"].includes(group) ? /CLDR 46/ : ["wide", "indexed", "survey"].includes(group) ? /16 to 256 Unicode patterns/ : group === "multiple" ? /two to sixteen patterns/ : group === "triples" ? /supplemental 50,400 draws/ : /3,725/);
+    assert.match(get("pair-note").textContent, group === "subtrees" ? /77,601 directories/ : ["codec", "zstandard"].includes(group) ? /Zstandard/ : ["compound", "groups", "updates"].includes(group) ? /150,000/ : group === "folding" ? /115,000/ : ["annotations", "glyphs"].includes(group) ? /144 comparisons/ : group === "packed" ? /306 comparisons/ : ["catalog", "lexicon"].includes(group) ? /CLDR 46/ : ["wide", "indexed", "survey"].includes(group) ? /16 to 256 Unicode patterns/ : group === "multiple" ? /two to sixteen patterns/ : group === "triples" ? /supplemental 50,400 draws/ : /3,725/);
     const digits = metric === "rss" ? 0 : 2;
     for (const [i, key] of Object.keys(patterns).entries()) {
       for (const [n, side] of ["SlopLang", "Blood"].entries()) {

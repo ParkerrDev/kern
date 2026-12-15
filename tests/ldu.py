@@ -81,6 +81,20 @@ def shared_tree(root):
     (root.parent / "external").hardlink_to(root / "a/next/1")
 
 
+def permutation_tree(root, reverse):
+    dirs = ("z", "alpha/q", "alpha/other/deeper", "x")
+    for directory in (reversed(dirs) if reverse else dirs):
+        (root / directory).mkdir(parents=True)
+    for i, paths in enumerate((("z/b", "alpha/q/longer", "alpha/other/deeper/c", "x/d"),
+                               ("alpha/other/shallow", "alpha/other/deeper/a", "alpha/q/near"),
+                               ("alpha/q/single", "alpha/q/another")), 1):
+        first, *aliases = reversed(paths) if reverse else paths
+        anchor = root / first
+        anchor.write_bytes(b"a" * (i * 127))
+        for name in aliases:
+            (root / name).hardlink_to(anchor)
+
+
 def report(root, depth, policy, disk, unit):
     # Independent tree oracle. Gather paths by identity and use the
     # standard path library to find the enclosing directory of all names.
@@ -136,6 +150,14 @@ def depth_checks(work, run):
             run(["--max-depth", "3", "-x", *flags, name], report(root, 3, "first", disk, unit))
         for width in ("1", "2", "4"):
             run(["-j", width, "-s", "-b", "--count-links", name], report(root, 0, "links", False, 1))
+    for flags, policy in (([], "first"), (["--lca"], "lca"), (["-l"], "links")):
+        reports = []
+        for name in ("forward", "reverse"):
+            expected = report(work / name, 4, policy, False, 1)
+            run(["-b", "-d", "4", *flags, name], expected)
+            reports.append(sorted(expected.replace(name.encode(), b"root").splitlines()))
+        if reports[0] != reports[1]:
+            raise AssertionError("link ownership changed with directory order")
     run(["-d", "5", "-b", "tree/loop/"], b"1\ttree/loop\n")
     run(["-d", "5", "-b", "--", "-name"], b"4\t-name\n")
     for bad in (["-d"], ["-d", "-1"], ["-d", "4096"], ["--lca"], ["-d", "3", "-s"],
@@ -201,6 +223,31 @@ def check(program, work):
         run(["-b", "-d", "1", "/tree"], b"4\t/tree/mount\n6\t/tree\n", box, b"1234")
         run(["-b", "-d", "1", "-x", "/tree"], b"2\t/tree\n", box, b"1234")
     print(f"{program[-1].name}: {count} checks")
+
+
+def capacity_checks(work):
+    # Exercise each exhaustion branch on the ordinary fixture without
+    # creating a quarter of a million distinct inodes just to hit a cap.
+    source = Path("utilities/ldu.pig").read_text()
+    limits = (("words parent[262144]", "words parent[3]", b"traversal failed"),
+              ("buf paths[33554432]", "buf paths[7]", b"traversal failed"),
+              ("buf spellings[33554432]", "buf spellings[9]", b"linked paths exceed"),
+              ("words owners[262144]", "words owners[1]", b"too many linked files"))
+    for old, small, message in limits:
+        if source.count(old) != 1:
+            raise AssertionError(old)
+        src = work / "small.pig"
+        src.write_text(source.replace(old, small))
+        for cmd, arch, prefix in (("./slop", "x86_64", []),
+                                  ("./slop-cross", "aarch64", ["qemu-aarch64-static"])):
+            binary = work / "small"
+            subprocess.run([cmd, "build", src, "--io", "--workers", "--opt", "--no-solver",
+                            "--target", arch, "-o", binary], check=True, timeout=10)
+            r = subprocess.run([*prefix, binary, "-d", "0", "-b", "shared"], cwd=work,
+                               capture_output=True, timeout=10)
+            if r.returncode != 2 or r.stdout or message not in r.stderr:
+                raise AssertionError((arch, small, r))
+    print("Four reduced limits checked on both targets")
 
 
 def compiler(work):
@@ -275,11 +322,14 @@ if __name__ == "__main__":
         work = Path(scratch).resolve()
         replay_model(work, "DirectorySizes", {
             "": "finalized climb",
-            "propext": "earlier_zero later_credit transfer exact_roll",
-            "propext, Quot.sound": "least_path stable_owner",
+            "propext": "earlier_zero later_credit transfer exact_roll common_exact",
+            "propext, Quot.sound": "least_path stable_owner shared stable_ancestor",
         })
         compiler(work)
         shared_tree(work / "shared")
+        capacity_checks(work)
+        permutation_tree(work / "forward", False)
+        permutation_tree(work / "reverse", True)
         create(work / "tree")
         prefix_cases(work)
         (work / "-name").write_bytes(b"dash")

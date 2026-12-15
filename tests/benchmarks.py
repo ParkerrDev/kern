@@ -775,7 +775,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "subtrees", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -1656,6 +1656,52 @@ class Pilot(unittest.TestCase):
             with self.assertRaises(ValueError):
                 scale.check_memory({**first, **change}, 3)
         subprocess.run(["node", "tests/disk_comparison.cjs"], check=True, timeout=20)
+
+    def test_blood_subtree_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import listing, subtrees
+        study = json.loads(subtrees.ARCHIVE.read_bytes())
+        scores = subtrees.checked(study)
+        self.assertEqual(scores, study["medians"])
+        self.assertEqual(list(scores), list(subtrees.JOBS))
+        samples = study["samples"]
+        self.assertEqual(sum(len(pair) for block in samples for pair in block.values()), 640)
+        self.assertEqual(study["inputs"]["big"]["linked"], 298000)
+        self.assertEqual(study["inputs"]["mixed"]["aliases"], 2116)
+        self.assertEqual([study["fixture"][key]["count"] for key in scores],
+                         [26, 557, 969, 70, 70, 70, 2161, 81, 2161, 77601])
+        self.assertNotEqual(study["fixture"]["mixed-bytes"], study["fixture"]["mixed-links"])
+        for key, (name, mode, depth) in subtrees.JOBS.items():
+            self.assertTrue(study["fixture"][key]["unordered"])
+            pair = study["commands"][key]
+            self.assertEqual(pair["source"], name)
+            self.assertEqual(pair["SlopLang"][1:], pair["Blood"][1:])
+            self.assertEqual(pair["Blood"][1:3], ["-j", "1"])
+            self.assertEqual(pair["Blood"][-3:], ["-d", str(depth), "tree"])
+            self.assertEqual("-l" in pair["Blood"], mode == "links")
+            self.assertIn("-k" if mode == "disk" else "-b", pair["Blood"])
+        intervals = listing.intervals(study, tuple(subtrees.JOBS), subtrees.NAMES)
+        self.assertEqual(intervals, study["intervals"])
+        self.assertEqual(intervals["family_size"], 30)
+        self.assertEqual(intervals["draws"], 10000)
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        summary, sheet = subtrees.export()
+        self.assertEqual(summary, public["bloodSubtrees"])
+        self.assertEqual(sheet, Path("docs/blood-subtrees.csv").read_text())
+        self.assertEqual(len(list(csv.DictReader(sheet.splitlines()))), 30)
+        for key, row in summary["detail"].items():
+            self.assertEqual(row["count"], study["fixture"][key]["count"])
+            self.assertEqual(row["sooner"], sum(b[key]["SlopLang"][0] < b[key]["Blood"][0]
+                                                for b in samples[study["warmup"]:]))
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        options = [v for v in page.options["sprint-task"] if v.startswith("subtrees-")]
+        self.assertEqual(options, ["subtrees-" + k for k in scores])
+        for bad in ({"acceptance": "PASS"}, {"samples": samples[1:]}, {"flags": []},
+                    *({key: {}} for key in subtrees.PINS)):
+            with self.assertRaises(ValueError):
+                subtrees.checked({**study, **bad})
 
     def test_blood_space_replay(self):
         sys.path.insert(0, ".")

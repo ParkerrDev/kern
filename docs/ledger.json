@@ -32781,6 +32781,11 @@
           "bloodScaleRunner",
           "bloodScaleSampler",
           "bloodScaleUI",
+          "bloodSubtrees",
+          "bloodSubtreesTable",
+          "bloodSubtreesRunner",
+          "bloodSubtreesOracle",
+          "bloodSubtreesProof",
           "bloodSpace",
           "bloodSpaceRunner",
           "bloodSpaceTable",
@@ -38810,7 +38815,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "e5fe689f63502d37669b4265f9fc45c50bb0e238116f97f6ed5d1b5a0883aa94"
+      "sha256": "37442c8878d9bc7c329f937151e73fbc66034933a7caf5afc64e8d778036b895"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -39360,7 +39365,32 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "aca26a941f63509d37d3fdd09d14e239b80746ab6940a20a1a5517de7ce01621"
+      "sha256": "f1dfef31b156ec28b60e92f3496994a1a4dec8eeb23e1f9060895d3898dc7bf7"
+    },
+    "bloodSubtrees": {
+      "label": "Ten directory reports against bdu",
+      "path": "bench/cli-subtrees.json",
+      "sha256": "f8b8d062c4a1e2fd3b15a6ab609696e5c654a8158f3507af8c3763155739640e"
+    },
+    "bloodSubtreesTable": {
+      "label": "Adjusted intervals for 30 directory comparisons",
+      "path": "docs/blood-subtrees.csv",
+      "sha256": "02d4c35e31062d6e41dc8a5d331693a3f86b341d93986769ee4131b268dcbc0b"
+    },
+    "bloodSubtreesRunner": {
+      "label": "Single-worker directory measurements",
+      "path": "evaluation/cli/subtrees.py",
+      "sha256": "9dfbfe496a5a13244c7153109ad12255634df8a7103ed3f5d9962d2f5910b5ec"
+    },
+    "bloodSubtreesOracle": {
+      "label": "Depth, link ownership and expected directory rows",
+      "path": "evaluation/cli/subtree_inputs.py",
+      "sha256": "0fde53bccadc3f2b997c4eba4522a18e795ea60ae37b595cdcdcf4e41f4c8c87"
+    },
+    "bloodSubtreesProof": {
+      "label": "Directory totals and stable link ownership",
+      "path": "proofs/DirectorySizes.lean",
+      "sha256": "ab3470aef3f17088e93b878315b3a5ec4358292ed4a5ea02653b1780acc1f785"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",
@@ -39385,7 +39415,7 @@
     "bloodSpaceTests": {
       "label": "Disk usage and mount controls",
       "path": "tests/ldu.py",
-      "sha256": "73b2b779da7b5616532a43f1c5261256dd8aa4a99b87b0903451013d98cc685c"
+      "sha256": "cd46f6d794e0490b3909333a750c109faa1e30e229561bed18a2d7f05d6f1c05"
     },
     "bloodSpaceProof": {
       "label": "Shared identity table and unique winners",

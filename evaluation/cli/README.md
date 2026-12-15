@@ -429,6 +429,25 @@ The first CPU runs one command at a time. The second runs the driver. Two warmup
 
 [Blood’s verification example](https://blood-lang.org/bgrep) supplies the first expression. The seven other expressions are local workloads. Each uses explicit input paths, byte semantics, one worker and filename prefixes. All timings include reading the files and writing complete results. The [CSV](../../docs/blood-regex.csv) gives paired ratios and simultaneous intervals for both peers over all 48 comparisons.
 
+## Directory reports against bdu
+
+Use the [disk summary prerequisites](#disk-summaries-against-bdu) and an existing [large linked tree](#whole-group-memory-on-a-large-tree). The [input builder](subtree_inputs.py) uses `build/cli/tree`, creates one small tree in the work directory and reads `build/bench-blood/big` with its original `build/bench-blood/tree`. It checks the directory counts, identities, names, allocations, input digests and per-query answers. A file system with different block accounting can fail those pins. Never substitute an easier corpus for a missing tree.
+
+Choose two available logical CPUs. The first runs each command and the second runs the controller. Use a new output directory for each run.
+
+```sh
+mkdir -p build/subtrees/frozen build/subtrees/tmp
+git archive 2c5e1a17c0dc38378ab7f38fd424d84c51e36ba3 Makefile src native utilities/ldu.pig | tar xf - -C build/subtrees/frozen
+make -s -j1 -C build/subtrees/frozen slop
+python3 -B -m unittest evaluation.cli.test_subtrees
+TMPDIR="$PWD/build/subtrees/tmp" nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run \
+  -o build/subtrees/run.host.json -- python3 -B -m evaluation.cli.subtrees \
+  --frozen build/subtrees/frozen build/subtrees/run.json
+python3 -B -m evaluation.observe report build/subtrees/run.host.json
+```
+
+Each process runs with `-j 1` and a read-only view of the same operand. Time includes writing the report. Outside timing, the checker compares the count and hash of all complete path and size rows, sorted as bytes. A duplicate, omitted or altered row fails. The oracle selects the bytewise least complete filename per device and inode unless `-l` is set. It credits the size to every containing directory before rounding. [The results](../../docs/blood-architecture.md#directory-reports) explain the distinction between this rule and lowest common ancestor accounting.
+
 ## Whole-group memory on a large tree
 
 Use the [disk study prerequisites](#disk-summaries-against-bdu), including bdu 0.1.1. Use an existing `build/bench-blood/big` with the matching `build/bench-blood/tree` from the [search runner](../blood/published.py). Creating the fixture requires room for 395,600 directory entries and rebuilding it replaces those two trees. The disk runner only reads them. The structure uses 80 hard-linked copies of 3,725 Rust files plus 200 empty files and 50 symlinks per copy. The [runner](scale.py) checks each link against the original inode, verifies the original corpus by content, checks the name and block-count manifest and rechecks identities and timestamps after both phases. These allocation pins reflect Btrfs on the original host.
