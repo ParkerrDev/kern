@@ -160,6 +160,22 @@ The `tree` fixture has 3,725 files. The `project` fixture mounts that same tree 
 
 These are local commands inspired by [bgrep](https://blood-lang.org/bgrep). lgrep uses `-r -H -j1` and the other tools use `--no-config --no-unicode --sort path -a -H -j1` with their default regex mode in place of `-E`. The [archive](../../bench/cli-recursive.json) includes exact commands, binary hashes, two warmups and 30 timed blocks of 48 launches. The [CSV](../../docs/blood-recursive.csv) names the output unit and reports simultaneous intervals across all 96 comparisons. The size check reproduced the earlier [lookaround executable](../../bench/cli-lookaround.json) with the same compiler.
 
+## Character and locale catalogs
+
+This comparison uses the [Unicode 16 database](https://www.unicode.org/Public/16.0.0/ucd/) and the [CLDR 46 core archive](https://www.unicode.org/Public/cldr/46/). See [Unicode terms of use](https://www.unicode.org/terms_of_use.html). The [generator](catalog_inputs.py) checks both downloads by SHA-256. It uses the character database as distributed. For the second input it takes language, script and territory names without alternate forms from 18 locales, with one tab-separated record per name. Each line contains the locale, group, key and original display name.
+
+Each process reads a pattern file with `-f` and searches a full input from standard input using `-Fi`. Hash order determines the distinct patterns. Longer code lists contain the shorter lists. A code search matches the hexadecimal text and a semicolon anywhere in a record. A locale selection limits the patterns only. The last search inverts selection with `-v`. The reference walks a trie of Unicode scalars after simple case folding. It checks the count and ordered hash of the original output lines before keeping any timing.
+
+Use the [same peer setup](#masked-byte-pairs) and [shell function](#multiple-unicode-patterns). Run these commands from the checkout root with a fresh output directory.
+
+```sh
+mkdir -p build
+curl -fLsS https://www.unicode.org/Public/16.0.0/ucd/UnicodeData.txt -o build/UnicodeData.txt
+curl -fLsS https://www.unicode.org/Public/cldr/46/core.zip -o build/cldr-46.zip
+python3 -B -m unittest evaluation.cli.test_catalog
+run_unicode_set catalog 668494225437773bab8303cba496bef9dc2b179e c226b8b1df921b6153423724146712524db15f69
+```
+
 ## Shared Unicode index
 
 Use the [same setup and shell function](#multiple-unicode-patterns) for both runs. Keep the Git history for [the earlier input sets](wide_inputs.py) and [the additional files](index_inputs.py) available. The latter generator reads the committed tools, synthesis and forms directories and writes 10,000 inventory rows. Each invocation starts in a new directory. The second run uses the first index as its previous version.
