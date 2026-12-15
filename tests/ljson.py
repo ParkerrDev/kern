@@ -61,7 +61,58 @@ def grouped_cases():
         yield [op, "."], b'1\n\n2', None
 
 
+def update_cases():
+    rows = b'null\n{}\n{"a":null}\n{"a":{}}\n{"a":{"k":null}}\n'
+    for op in ("set", "default", "add"):
+        yield [op, ".a.k", "12"], rows, b'{"a":{"k":12}}\n'*5
+    yield ["del", "a.k"], rows, rows.replace(b'"k":null', b'')
+    yield ["default", ".", "true"], b'null\nfalse\n0\n""\n[]\n{}', b'true\ntrue\n0\n""\n[]\n{}\n'
+    yield ["set", ".", ' { "a":1,"a":2 } '], b'false\n{"a":3}', b'{"a":2}\n'*2
+    yield ["del", "."], b'false\n{}\n[1]\n1\nnull', b'null\n'*5
+    yield ["add", ".", '"\\t\\u00e9"'], b'"a\\""\n""\nnull', compact('a"\té')+b'\n'+(compact('\té')+b'\n')*2
+    yield ["add", ".", "[1,2]"], b'[]\n[3]\nnull', b'[1,2]\n[3,1,2]\n[1,2]\n'
+    yield ["add", "x", "[]"], b'{"x":[null]}\n{}', b'{"x":[null]}\n{"x":[]}\n'
+    yield ["mul", "x", "-2"], b'{"x":4611686018427387904}', b'{"x":-9223372036854775808}\n'
+    yield ["sub", ".", "-9223372036854775808"], b'-1', b'9223372036854775807\n'
+    yield ["set", "a.k", "1e2"], b'{"a":{"x":1},"a":{},"b":-0}', b'{"a":{"k":1e2},"b":-0}\n'
+    yield ["del", "k"], b'{"k":1,"b":3,"\\u006b":4}', b'{"b":3}\n'
+    for k in ('x', 'a"\\b', '控制\t\\', '💛\x01', 'q'*255):
+        for offset in range(4):
+            pairs = [(str(i), [i]) for i in range(3)]
+            pairs.insert(offset, (k, "old"))
+            obj = {"x": dict(pairs), "b": None}
+            data = json.dumps(obj).encode()
+            del obj["x"][k]
+            yield ["del", "x."+k], data, compact(obj)+b'\n'
+            obj["x"][k] = 3
+            yield ["set", "x."+k, "3"], compact({"x":{"0":[0],"1":[1],"2":[2]},"b":None}), compact(obj)+b'\n'
+    yield ["del", "a.\x7f"], b'{"a":{"\\u007f":0}}', b'{"a":{}}\n'
+    value = 5
+    for _ in range(16):
+        value = {"a": value}
+    yield ["add", "."+".".join(["a"]*16), "5"], b'{}\n{"a":{"a":null}}', (compact(value)+b'\n')*2
+    for width in (65528, 65535, 65536, 131073, 16777180):
+        data = b'{"k":-12,"v":"' + b'x'*width + b'"}'
+        yield ["add", "k", "19"], data+b'\r\n{}', data.replace(b'-12', b'7')+b'\n{"k":19}\n'
+    yield ["set", "x", '"'+'v'*2048 +'"'], b'{}\n'*18000, (b'{"x":"'+b'v'*2048+b'"}\n')*18000
+    for args in (["del"], ["del", "a", "1"], ["add", "k"], ["set", "a..k", "1"],
+                 ["set", "x", "["], ["default", ".", "1 2"], ["set", ".", ""],
+                 ["set", "a.b", "["*127+"0"+"]"*127], ["mul", ".", "null"],
+                 ["sub", ".", "[1]"], ["add", ".", "true"], ["add", ".", "1.0"],
+                 ["add", ".", "9223372036854775808"], ["add", ".", "{}"]):
+        yield args, b"", None
+    for args, data in ((["add", ".", "1"], b'9223372036854775807'),
+                       (["sub", ".", "1"], b'-9223372036854775808'),
+                       (["mul", ".", "-1"], b'-9223372036854775808'),
+                       (["sub", "a", "2"], b'{}'), (["mul", ".", "1"], b'null'),
+                       (["add", ".", "1"], b'1.0'), (["add", ".", "[]"], b'""'),
+                       (["add", ".", '""'], b'[]'), (["del", "x.y"], b'{"x":true}'),
+                       (["default", "a", "1"], b'[1]'), (["set", "a", "1"], b'{"a":0}\n{')):
+        yield args, data, None
+
+
 def tests():
+    yield from update_cases()
     yield from grouped_cases()
     names = ['quoted"test', 'row\n2', None, '💛\0', 'a\t\b\f\r\\/ç', 'א', '東京', 'x'*739]
     rows = []
@@ -140,6 +191,10 @@ def tests():
 if __name__=="__main__":
     if "--emulate" not in sys.argv:
         with tempfile.TemporaryDirectory() as tmp:
+            replay_model(Path(tmp), "JsonUpdates", {
+                "propext": "delete_only suffix trim append_member",
+                "propext, Quot.sound": "splice delete_first delete_later",
+            })
             replay_model(Path(tmp), "JsonGroups", {
                 "propext, Quot.sound": "merge_order merge_perm scatter",
                 "propext, Classical.choice, Quot.sound": "merge_stable run range_guard",

@@ -27,12 +27,17 @@ task {
   var pos;
   var mode;
   var bound;
+  buf literal[32768];
+  buf patch[65536];
+  var literalLen;
+  var patchLen;
+  var depth;
   var total;
   var kept;
   var have;
 
   proc usage(){
-    fail("usage: ljson count [PATH MIN] | sum PATH | first PATH | last PATH | raw PATH | pick PATH MIN OUT... | compact | sorted | raw-sorted PATH | entries | group PATH | order PATH | unique PATH | histogram PATH");
+    fail("usage: ljson count [PATH MIN] | sum PATH | first PATH | last PATH | raw PATH | pick PATH MIN OUT... | compact | sorted | raw-sorted PATH | entries | group PATH | order PATH | unique PATH | histogram PATH | set/default/add/sub/mul PATH JSON | del PATH");
   }
 
   proc path(i){
@@ -68,6 +73,84 @@ task {
     return 0;
   }
 
+  # Prepare each object prefix once. The scanner returns all its spans
+  # in a single walk, including the first missing member's parent.
+  proc hexDigit(c){
+    if c<10 { return c+48; }
+    return c+87;
+  }
+
+  proc memberName(start,end){
+    var i=start;
+    data[0]=34;
+    var n=1;
+    while i<end {
+      let c=option[i];
+      if c<32 || c==127 {
+        data[n]=92;
+        n=put(data,n+1,"u00");
+        data[n]=hexDigit(c/16);
+        data[n+1]=hexDigit(c%16);
+        n=n+2;
+      } else {
+        if c==34 || c==92 { data[n]=92; n=n+1; }
+        data[n]=c;
+        n=n+1;
+      }
+      i=i+1;
+    }
+    data[n]=34;
+    # Use the writer's exact spelling for control escapes on deletion.
+    labels[depth]=patchLen;
+    patch[patchLen]=123;
+    try let next=jsonwrite(patch,patchLen+1,sortwork,data,0,n+1) else { usage(); return 0; }
+    patch[next]=58;
+    widths[depth]=next-patchLen;
+    patchLen=next+1;
+    depth=depth+1;
+    return 0;
+  }
+
+  proc setupEdit(){
+    capacity=len(out);
+    if mode==20 {
+      literalLen=put(literal,0,"null");
+    } else {
+      let n=arg(3,option);
+      try let end=jsonwrite(literal,0,sortwork,option,0,n) else { usage(); return 0; }
+      literalLen=end;
+      if mode>=18 || (mode==17 && literal[0]!=34 && literal[0]!=91) {
+        try let x=parse64(literal,0,end) else { fail("ljson: expected signed integer operand"); }
+        bound=x;
+      }
+    }
+    if size==1 && keys[0]==46 { return 0; }
+    let length=size;
+    copybytes(option,0,keys,0,length);
+    size=0;
+    fields=0;
+    var start=0;
+    if option[0]==46 { start=1; }
+    var i=start;
+    while i<length {
+      let dot=findbyte(option,i,length-i,46);
+      if fields>0 { keys[size]=10; size=size+1; }
+      copybytes(keys,size,option,start,dot-start);
+      size=size+dot-start;
+      fields=fields+1;
+      memberName(i,dot);
+      i=dot+1;
+    }
+    # Selecting a suffix of this object creates exactly the missing parents.
+    copybytes(patch,patchLen,literal,0,literalLen);
+    patchLen=patchLen+literalLen;
+    var j=0;
+    while j<depth { patch[patchLen]=125; patchLen=patchLen+1; j=j+1; }
+    try let count=json(spans,keys,size,patch,0,patchLen) else { fail("ljson: update too deep"); }
+    if count!=depth { usage(); }
+    return 0;
+  }
+
   proc arguments(){
     if argc()<2 { usage(); }
     let n=arg(1,option);
@@ -85,6 +168,12 @@ task {
     if is(option,n,"order") { mode=12; }
     if is(option,n,"unique") { mode=13; }
     if is(option,n,"histogram") { mode=14; }
+    if is(option,n,"set") { mode=15; }
+    if is(option,n,"default") { mode=16; }
+    if is(option,n,"add") { mode=17; }
+    if is(option,n,"sub") { mode=18; }
+    if is(option,n,"mul") { mode=19; }
+    if is(option,n,"del") { mode=20; }
     if mode==0 { usage(); }
     if mode==7 || mode==8 || mode==10 {
       if argc()!=2 { usage(); }
@@ -106,11 +195,13 @@ task {
         while i<argc() { path(i); i=i+1; }
       }
     }
+    if mode>=15 && mode<20 { i=i+1; }
     if i!=argc() { usage(); }
     # Check the paths even when stdin is empty.
     let end=put(data,0,"null");
     try let count=json(spans,keys,size,data,0,end) else { usage(); return 0; }
     if count!=fields { usage(); }
+    if mode>=15 { return setupEdit(); }
     return 0;
   }
 
@@ -295,7 +386,113 @@ task {
     return 0;
   }
 
+  proc copyBatch(at,n){
+    if n>capacity-pos {
+      flush();
+      if n>capacity { write(1,batch,at,n); return 0; }
+    }
+    copybytes(out,pos,batch,at,n);
+    pos=pos+n;
+    return 0;
+  }
+
+  proc replaceValue(at,n){
+    if mode>=17 && mode<=19 {
+      if mode!=17 || batch[at]!=110 {
+        if literal[0]==34 || literal[0]==91 {
+          if batch[at]!=literal[0] { fail("ljson: incompatible addition"); }
+          copyBatch(at,n-1);
+          if literal[0]==91 && n>2 && literalLen>2 { emit(44); }
+          if capacity-pos<literalLen { flush(); }
+          copybytes(out,pos,literal,1,literalLen-1);
+          pos=pos+literalLen-1;
+          return 0;
+        }
+        try let x=parse64(batch,at,n) else { fail("ljson: expected signed integer"); }
+        var value=x;
+        if mode==17 { value=x+bound; }
+        if mode==18 { value=x-bound; }
+        if mode==19 { value=x*bound; }
+        if capacity-pos<20 { flush(); }
+        pos=putnum(out,pos,value);
+        return 0;
+      }
+    }
+    if capacity-pos<literalLen { flush(); }
+    copybytes(out,pos,literal,0,literalLen);
+    pos=pos+literalLen;
+    return 0;
+  }
+
+  proc insertPath(lo,hi,base){
+    var k=0;
+    var at=lo;
+    var n=hi-lo-1;
+    while spans[base+2*k+1]>0 {
+      at=spans[base+2*k];
+      n=spans[base+2*k+1];
+      k=k+1;
+    }
+    if batch[at]!=123 && batch[at]!=110 { fail("ljson: expected object parent"); }
+    if mode==20 { return copyBatch(lo,hi-lo); }
+    if mode==18 || mode==19 { fail("ljson: missing integer"); }
+    var start=labels[k];
+    if batch[at]==123 {
+      copyBatch(lo,at+n-1-lo);
+      if n>2 { emit(44); }
+      start=start+1;
+    } else {
+      copyBatch(lo,at-lo);
+    }
+    let added=patchLen-k-start;
+    if capacity-pos<added { flush(); }
+    copybytes(out,pos,patch,start,added);
+    pos=pos+added;
+    return copyBatch(at+n,hi-at-n);
+  }
+
+  proc editRow(lo,hi,base){
+    let slot=base+2*(fields-1);
+    let at=spans[slot];
+    let n=spans[slot+1];
+    if n==0 { return insertPath(lo,hi,base); }
+    if mode==16 && batch[at]!=110 && batch[at]!=102 { return copyBatch(lo,hi-lo); }
+    if mode==20 && depth>0 {
+      let width=widths[depth-1];
+      var start=at-width;
+      var end=at+n;
+      if cmpbytes(batch,start,patch,labels[depth-1]+1,width)!=0 { fail("ljson: invalid key span"); }
+      if batch[start-1]==44 {
+        start=start-1;
+      } else {
+        if batch[end]==44 { end=end+1; }
+      }
+      copyBatch(lo,start-lo);
+      return copyBatch(end,hi-end);
+    }
+    copyBatch(lo,at-lo);
+    replaceValue(at,n);
+    return copyBatch(at+n,hi-at-n);
+  }
+
+  proc edits(limit){
+    # Normalize duplicate keys before taking spans, so a deletion cannot
+    # expose an older occurrence of the same decoded name.
+    try let end=jsonwrite(batch,0,sortwork,data,0,limit,1) else { fail("ljson: invalid or oversized JSON"); }
+    try let rows=jsonmap(spans,keys,size,batch,0,end) else { fail("ljson: invalid JSON record"); }
+    var lo=0;
+    var i=0;
+    while i<rows {
+      let hi=findbyte(batch,lo,end-lo,10)+1;
+      editRow(lo,hi,i*fields*2);
+      lo=hi;
+      i=i+1;
+    }
+    return flush();
+  }
+
   proc consume(limit){
+    if mode>=15 { return edits(limit); }
     if mode==10 {
       try let end=jsonwrite(saved,0,spans,data,0,limit,3) else { fail("ljson: invalid or oversized JSON"); }
       write(1,saved,0,end);
@@ -571,7 +768,7 @@ task {
   proc main(){
     capacity=131072;
     arguments();
-    if mode>=11 { return grouped(); }
+    if mode>=11 && mode<=14 { return grouped(); }
     if mode==8 { return build_object(); }
     var n=0;
     var got=1;

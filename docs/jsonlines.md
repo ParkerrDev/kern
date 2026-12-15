@@ -24,6 +24,7 @@ printf '%s\n' '{"status":200,"user":{"id":5}}' '{"user":{"id":7},"status":404}' 
 | `order user.name` | One array of records in ascending name order |
 | `unique user.id` | First record for each user ID in ascending ID order |
 | `histogram method` | Ordered array of objects with `key` and `count` |
+| `set`, `default`, `add`, `sub`, `mul`, `del` | [Update one field per record](#update-one-field-per-record) |
 | `entries` | Convert one array of key and value records to an object |
 
 A dot alone selects the root. Dots between names descend through objects.
@@ -79,6 +80,43 @@ of a maximal group given a stable sort, and the count-based placement rule.
 They assume correct scalar ranks and spans. Parsing, output and compilation
 are tested separately. Run `make -j1 ljson-test` to replay the model and
 exercise both target binaries.
+
+## Update one field per record
+
+```sh
+printf '%s\n' '{"user":{"n":4}}' '{"user":null}' | build/ljson add user.n 3
+# {"user":{"n":7}}
+# {"user":{"n":3}}
+printf '%s\n' '{"a":1,"b":2,"a":3}' | build/ljson del a
+# {"b":2}
+```
+
+Each command emits one compact value per input record. Supply one JSON
+literal as the final argument except for `del`. Quote strings for JSON
+and the shell, as in `build/ljson add name '"!"'`. The literal and path
+each have a 4 KiB argument buffer. Arguments are checked even on empty input.
+
+| Command | Effect |
+| --- | --- |
+| `set PATH JSON` | Replace the value, creating any missing or null parents |
+| `default PATH JSON` | Set a missing, null or false value. Keep zero and empty strings |
+| `add PATH JSON` | Add signed integers or concatenate two strings or two arrays. A missing or null value takes the operand |
+| `sub PATH N` | Subtract a signed integer from an existing integer |
+| `mul PATH N` | Multiply an existing integer by a signed integer |
+| `del PATH` | Remove a member if present. Deleting the root produces null |
+
+Arithmetic is checked at signed 64-bit precision. Fractional or exponential
+numbers, mixed operand types and overflow fail arithmetic. Each intermediate
+parent must be an object or null. A missing path grows at the end of its
+parent when a value is created. Replacements retain their original position.
+The compact writer resolves duplicate keys before the edit, so deleting a
+member cannot reveal an earlier occurrence. Updates use the same scratch
+space as compact output and a 33,685,568-byte compact batch buffer.
+
+The scanner checks all prefixes in one traversal of that compact batch.
+[Seven Lean theorems](../proofs/JsonUpdates.lean) cover replacement,
+comma handling and creation of missing parents given valid token spans.
+The parser, arithmetic and generated binaries are tested separately.
 
 ## Object conversion
 
