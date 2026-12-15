@@ -38,6 +38,32 @@ theorem mulRange {x y : Int} (a : Interval x) (b : Interval y)
   unfold fits at *
   omega
 
+/- Fix one factor. Multiplication preserves or reverses the other
+   factor's interval according to the sign of the fixed value. -/
+private theorem fixedProduct {x lo hi : Int} (a : Interval x) (c : Int)
+    (l : lo ≤ a.lo * c ∧ a.lo * c ≤ hi)
+    (h : lo ≤ a.hi * c ∧ a.hi * c ≤ hi) : lo ≤ x * c ∧ x * c ≤ hi := by
+  by_cases hc : 0 ≤ c
+  · exact ⟨Int.le_trans l.1 (Int.mul_le_mul_of_nonneg_right a.left hc),
+           Int.le_trans (Int.mul_le_mul_of_nonneg_right a.right hc) h.2⟩
+  · have hn : c ≤ 0 := by omega
+    exact ⟨Int.le_trans h.1 (Int.mul_le_mul_of_nonpos_right a.right hn),
+           Int.le_trans (Int.mul_le_mul_of_nonpos_right a.left hn) l.2⟩
+
+/- The result applies both to the machine limits and to the tighter
+   minimum and maximum carried into subsequent arithmetic. -/
+theorem signedProduct {x y lo hi : Int} (a : Interval x) (b : Interval y)
+    (ll : lo ≤ a.lo * b.lo ∧ a.lo * b.lo ≤ hi)
+    (hh : lo ≤ a.hi * b.hi ∧ a.hi * b.hi ≤ hi)
+    (lh : lo ≤ a.lo * b.hi ∧ a.lo * b.hi ≤ hi)
+    (hl : lo ≤ a.hi * b.lo ∧ a.hi * b.lo ≤ hi) : lo ≤ x * y ∧ x * y ≤ hi := by
+  rw [Int.mul_comm x y]
+  apply fixedProduct b x
+  · rw [Int.mul_comm b.lo x]
+    exact fixedProduct a b.lo ll hl
+  · rw [Int.mul_comm b.hi x]
+    exact fixedProduct a b.hi lh hh
+
 inductive Op where | add | sub | mul
 def applyOp : Op → Int → Int → Int
   | .add => Int.add

@@ -103,6 +103,34 @@ class Kern(unittest.TestCase):
         for args in [[], [""], ["-"], ["1", "2"], [" "], ["1a"], [str(MAX+1)], [str(MIN-1)]]:
             run(self.bin, *args, expected=64)
 
+    def test_signed_product_ranges(self):
+        # Four signs, a zero factor, and a product feeding another operation.
+        for text in ("fn f(x:i32,y:i32)=x*y", "fn f(x:i32,y:u8)=x*(y-300)",
+                     "fn f(x:u8,y:u8)=(x-300)*(y-400)",
+                     "fn f(x:i32,y:i32)=x*y+4611686018427387903",
+                     "fn f(x:i32,y:i32)=x*y-4611686020574871552"):
+            self.src.write_text(text)
+            run("./kern", "check", self.src, "--no-solver")
+            self.assertNotIn(b"(check-sat)", run("./kern", "smt", self.src).stdout)
+        self.compile("fn main(x)=x*0+1", "--no-solver")
+        for x in (MIN, 0, MAX):
+            self.result(1, x)
+
+        # Only one corner exceeds i64. Rotate it through all four positions.
+        for a in ("x-3037000500", "x+3037000245"):
+            for b in ("y-3037000500", "y+3037000245"):
+                self.src.write_text(f"fn f(x:u8,y:u8)=({a})*({b})")
+                self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+                self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
+
+        # Widening either propagated limit by one must require a proof.
+        for expr in ("x*y+4611686018427387904", "x*y-4611686020574871553"):
+            self.src.write_text(f"fn f(x:i32,y:i32)={expr}")
+            self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+        self.compile("fn main(x)=if x == -9223372036854775808 {0} else {x*(-1)}")
+        self.result(0, MIN)
+        self.result(-MAX, MAX)
+
     def test_quotient_and_remainder(self):
         for op in ["/", "%"]:
             self.compile(f"fn main(x) = x {op} -7")

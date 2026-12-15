@@ -377,14 +377,33 @@ arithmetic:
     cmovl r9,r8
     xor r8d,r8d
     jmp .Lrange
-3:  test r8,r8
-    js .Lbound
-    cmp qword ptr [r14+LO],0
-    jl .Lbound
+3:  # The diagonal corners suffice for two nonnegative intervals.
+    mov r10,r8
+    or r10,[r14+LO]
     imul r8,[r14+LO]
     jo .Lbound
     imul r9,[r14+HI]
     jo .Lbound
+    test r10,r10
+    jns .Lrange
+    # With signed factors either cross product can be an extremum.
+    # Keep every product in i64 or defer the whole expression to SMT.
+    mov r10,r8
+    cmp r8,r9
+    cmovg r8,r9
+    cmovg r9,r10
+    mov r10,[r12+LO]
+    imul r10,[r14+HI]
+    jo .Lbound
+    mov r11,[r12+HI]
+    imul r11,[r14+LO]
+    jo .Lbound
+    .irp corner,r10,r11
+        cmp r8,\corner
+        cmovg r8,\corner
+        cmp r9,\corner
+        cmovl r9,\corner
+    .endr
 .Lrange:
     mov [rbx+LO],r8
     mov [rbx+HI],r9
