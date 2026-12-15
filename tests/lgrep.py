@@ -153,6 +153,15 @@ def unicode_search(root):
                b"\xf4\x8f\xbf\xbf\n"*80)
     yield Case("unicode-truncated", (*args, "𐐀"), b"\xf0\x90\x90", status=1)
     yield Case("unicode-lf", (*args, "áb"), "Á\nb\n".encode()*200, status=1)
+    # The first block fixes the anchor. A following key can have several
+    # lead bytes. Also reject a different key with the same UTF-8 lead.
+    for name, key, rows in [("kelvin", "k", ["K", "K", "k"]),
+                            ("long-s", "s", ["S", "s", "ſ"]),
+                            ("sigma", "σ", ["Σ", "ς", "σ"])]:
+        prefix = key.encode()*2048+b"\n"
+        yes = "".join("!"+c+"\n" for c in rows).encode()*100
+        no = "!Å\n!ž\n!τ\n!\n".encode()*20
+        yield Case("unicode-lead-"+name, (*args, "!"+key), prefix+no+yes, yes)
     yield Case("unicode-cross-read", (*args, "-c", "𐐀K"), b"x"*65534+"𐐨k\n".encode(), b"1\n")
     yield Case("unicode-overlap", (*args, "-c", "Σ"*100+"k"),
                ("ς"*60000+"K\n"+"Σ"*15000+"\n").encode(), b"1\n")

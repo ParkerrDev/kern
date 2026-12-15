@@ -24,6 +24,18 @@ theorem anchor_iff (fold : Nat → Nat) (pre post data : Codes) (key : Nat)
   · rintro ⟨left, c, right, rfl, hc, ⟨a, hl⟩, ⟨b, hr⟩⟩
     exact ⟨a, b, by simp [← hl, ← hr, (exactClass c).mp hc, List.append_assoc]⟩
 
+/-- If a suffix matches, its next scalar starts with an accepted byte.
+    The table may overestimate this set. Full comparison is still required. -/
+theorem next_lead (fold lead : Nat → Nat) (accepted : Nat → Prop)
+    (key : Nat) (tail rest : Codes)
+    (complete : ∀ x, fold x = key → accepted (lead x))
+    (found : (key :: tail) <+: rest.map fold) :
+    ∃ c cs, rest = c :: cs ∧ accepted (lead c) := by
+  obtain ⟨suffix, eq⟩ := found
+  have h : rest.map fold = key :: (tail ++ suffix) := eq.symm
+  obtain ⟨c, cs, r, hc, _⟩ := List.map_eq_cons_iff.mp h
+  exact ⟨c, cs, r, complete c hc⟩
+
 /-- Preparing the entire failure table before scanning folded input
     agrees with substring membership on the resulting scalar keys. -/
 theorem folded_iff (fold : Nat → Nat) (pattern data : Codes) (s : Cache)

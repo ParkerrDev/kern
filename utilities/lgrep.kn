@@ -343,6 +343,8 @@ task {
   words uNext[131072];
   words uFreq[256];
   var uAnchor;
+  var uGuard;
+  buf uAccept[256];
   var folding;
   var invert;
   var quiet;
@@ -2233,6 +2235,13 @@ task {
     return 0;
   }
 
+  proc uLead(c) {
+    if c<128 { return c; }
+    if c<2048 { return 192+c/64; }
+    if c<65536 { return 224+c/4096; }
+    return 240+c/262144;
+  }
+
   # Sample once. The last UTF-8 byte of each spelling gives a cheap
   # upper bound on its frequency in the sample. Ties favour fewer
   # spellings and then wider encodings. This only changes scan order.
@@ -2264,20 +2273,40 @@ task {
       key=uNext[key];
       uSpell(key);
     }
+    # Any full match also needs a valid lead byte immediately after
+    # the anchor. Keep every spelling, even when byte widths differ.
+    if ready[0]<=16 && uAnchor+1<ready[0] {
+      uGuard=1;
+      key=shr(fallback[uAnchor+1],24);
+      uAccept[uLead(key)]=1;
+      while key<len(uNext) && uNext[key]!=0 {
+        key=uNext[key];
+        uAccept[uLead(key)]=1;
+      }
+    }
     return 0;
+  }
+
+  proc uCandidate(j,pos,limit) {
+    let width=branchWidth[j];
+    let base=j*32;
+    var scan=pos;
+    while scan<limit {
+      var hit=limit;
+      if width==1 { hit=findbyte(record,scan,limit-scan,branchBytes[base]); }
+      else { hit=findbytes(record,scan,limit-scan,branchBytes,base,width); }
+      if hit==limit || uGuard==0 { return hit; }
+      if hit+width<limit && uAccept[record[hit+width]]!=0 { return hit; }
+      scan=hit+width;
+    }
+    return limit;
   }
 
   proc uStart(pos,limit) {
     var best=limit;
     var j=0;
     while j<uSeeds {
-      if pos==0 || upcoming[j]<pos {
-        if branchWidth[j]==1 {
-          upcoming[j]=findbyte(record,pos,limit-pos,branchBytes[j*32]);
-        } else {
-          upcoming[j]=findbytes(record,pos,limit-pos,branchBytes,j*32,branchWidth[j]);
-        }
-      }
+      if pos==0 || upcoming[j]<pos { upcoming[j]=uCandidate(j,pos,limit); }
       if upcoming[j]<best { best=upcoming[j]; }
       j=j+1;
     }
