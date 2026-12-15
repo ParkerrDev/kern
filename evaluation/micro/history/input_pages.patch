@@ -1,0 +1,80 @@
+--- src/task.s
++++ src/task.s
+@@ -632 +632 @@
+-    je .Lt_functions
++    je .Lt_layout
+@@ -726,0 +727,2 @@
++.Lt_layout:
++    call t_align_input
+@@ -762,0 +765,71 @@
++
++# Large reads from page-backed files can otherwise split every source
++# page between two destination pages. Align one large byte buffer for
++# ordinary optimized x86 tasks. The runtime mapping starts on a page.
++# No procedure has been emitted, so all references see the new offsets.
++t_align_input:
++    cmp qword ptr [t_bytes],65536
++    jb .Linput_return
++    cmp qword ptr [t_opt],0
++    je .Linput_return
++    mov rax,[arm_target]
++    or rax,[wasm_target]
++    or rax,[stream_mode]
++    or rax,[allow_net]
++    jnz .Linput_return
++    # Look for read(single token, buffer, ...). This is only a layout
++    # hint. Use the real scanner and reuse one token of scratch space.
++    .irp field,cursor,tok,lexeme,line,here,last_line,heap
++    push [\field]
++    .endr
++.Linput_scan:
++    call .Linput_token
++.Linput_check:
++    cmp qword ptr [tok],0
++    je .Linput_restore
++    cmp qword ptr [tok],T_READ
++    jne .Linput_scan
++    call .Linput_token
++    cmp qword ptr [tok],40
++    jne .Linput_check
++    call .Linput_token
++    call .Linput_token
++    cmp qword ptr [tok],44
++    jne .Linput_check
++    call .Linput_token
++    cmp qword ptr [tok],ID
++    jne .Linput_check
++    mov rdi,[lexeme]
++    call t_find
++    test rax,rax
++    jz .Linput_scan
++    cmp qword ptr [rax+T_KIND],T_BUF
++    jne .Linput_scan
++    cmp qword ptr [rax+F_COUNT],65536
++    jb .Linput_scan
++    # Shift the entire suffix by at most 4088 bytes. Keep room for
++    # the optional private dispatch byte even at the storage limit.
++    mov edx,[rax+F_CODE]
++    neg edx
++    and edx,4095
++    jz .Linput_restore
++    mov rcx,[t_bytes]
++    add rcx,rdx
++    cmp rcx,536870912
++    jae .Linput_restore
++    mov [t_bytes],rcx
++.Linput_move:
++    add [rax+F_CODE],rdx
++    add rax,T_SIZE
++    cmp rax,[t_top]
++    jb .Linput_move
++.Linput_restore:
++    .irp field,heap,last_line,here,line,lexeme,tok,cursor
++    pop [\field]
++    .endr
++.Linput_return:
++    ret
++.Linput_token:
++    mov rax,[rsp+8]
++    mov [heap],rax
++    jmp next
