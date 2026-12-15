@@ -775,6 +775,13 @@ GUIDES = {
     "refs": ("Source study", "docs/references.md"),
     "bloodTools": ("Blood and Rust utility comparison", "docs/blood.md"),
     "bloodArchitecture": ("Blood and ZeroLang design review", "docs/blood-architecture.md"),
+    "bloodAwk": ("Eighteen bawk workload categories and 1,152 launches", "bench/cli-awk.json"),
+    "bloodAwkTable": ("54 paired comparisons against bawk", "docs/blood-awk.csv"),
+    "bloodAwkRunner": ("Workload definitions and GNU awk reference", "evaluation/cli/awk.py"),
+    "bloodAwkPlot": ("Binary64 escape-time plot", "examples/mandelbrot.pig"),
+    "bloodAwkLoop": ("Ten million successive multiples", "examples/progression.pig"),
+    "bloodAwkTests": ("Field and numerical output checks", "tests/fields.py"),
+    "bloodAwkProof": ("Bounds and exact sums for arithmetic progressions", "proofs/Progression.lean"),
     "bloodObjects": ("Five published bjq commands and two extra cases", "bench/cli-objects.json"),
     "bloodObjectRunner": ("Regenerate both inputs and repeated-key control", "evaluation/cli/objects.py"),
     "bloodObjectTable": ("Paired estimates against bjq and the previous build", "docs/blood-objects.csv"),
@@ -1115,6 +1122,7 @@ def related(group, key, row):
     if group == "comparators":
         if key == "Blood":
             return ["stats", "refs", "bloodTools", "bloodArchitecture", "bloodJoint", "bloodJointTable",
+                    "bloodAwk", "bloodAwkRunner", "bloodAwkTable", "bloodAwkLoop", "bloodAwkPlot", "bloodAwkProof", "bloodAwkTests",
                     "bloodObjects", "bloodObjectRunner", "bloodObjectTable", "bloodObjectProof", "bloodObjectWriter",
                     "bloodQueries", "bloodQueryRunner", "bloodQueryTable", "bloodQueryTool", "bloodQueryProof", "bloodQueryPairs",
                     "bloodFields", "bloodFieldsRunner", "bloodFieldsTable", "bloodFieldsTool", "bloodFieldsProof",

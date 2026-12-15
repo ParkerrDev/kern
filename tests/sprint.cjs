@@ -32,6 +32,7 @@ vm.runInNewContext(files.map(name => fs.readFileSync("docs/" + name + ".js", "ut
   IntersectionObserver: class { observe() {} disconnect() {} },
 });
 
+const awk = JSON.parse(fs.readFileSync("bench/cli-awk.json"));
 const objects = JSON.parse(fs.readFileSync("bench/cli-objects.json"));
 const queries = JSON.parse(fs.readFileSync("bench/cli-queries.json"));
 for (const key of choices) {
@@ -40,16 +41,16 @@ for (const key of choices) {
   const rows = get("sprint-times").children;
   assert.ok(rows.length >= 2, key);
   assert.doesNotMatch(get("sprint-summary").textContent, /undefined|NaN/, key);
-  if (!key.startsWith("queries-") && !key.startsWith("objects-")) continue;
+  if (!/^(queries|objects|awk)-/.test(key)) continue;
   const [group, query] = key.split("-");
   const triple = group === "objects";
-  const study = triple ? objects : queries;
+  const study = group === "awk" ? awk : triple ? objects : queries;
   const names = triple ? ["SlopLang", "Blood", "Previous"] : ["SlopLang", "Blood"];
   assert.equal(rows.length, names.length);
   for (const [i, side] of names.entries()) {
     const value = rows[i].querySelector("strong span").textContent;
     assert.equal(value, study.medians[query][side].wall.toFixed(2), key);
   }
-  assert.match(get("sprint-tally").textContent, triple ? /Five published bjq/ : /12 queries/);
+  assert.match(get("sprint-tally").textContent, group === "awk" ? /18 bawk/ : triple ? /Five published bjq/ : /12 queries/);
   assert.match(get("sprint-note").textContent, /One CPU.*30 rounds/);
 }

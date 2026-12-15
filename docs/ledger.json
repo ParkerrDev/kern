@@ -30463,6 +30463,13 @@
           "bloodArchitecture",
           "bloodJoint",
           "bloodJointTable",
+          "bloodAwk",
+          "bloodAwkRunner",
+          "bloodAwkTable",
+          "bloodAwkLoop",
+          "bloodAwkPlot",
+          "bloodAwkProof",
+          "bloodAwkTests",
           "bloodObjects",
           "bloodObjectRunner",
           "bloodObjectTable",
@@ -34488,7 +34495,42 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "e1671615500cd5ccdbe138835517ab9fc84d80ca7a4ccb171a6e36b5b2776faf"
+      "sha256": "0db2cfbb244aa42a8d441d31e4e6fd44010cf0ab3403d97efc98bc69498769e9"
+    },
+    "bloodAwk": {
+      "label": "Eighteen bawk workload categories and 1,152 launches",
+      "path": "bench/cli-awk.json",
+      "sha256": "183b345eafce3089e7545717e69e409adbbb3c5fe160aa6a1ace354c14fb2078"
+    },
+    "bloodAwkTable": {
+      "label": "54 paired comparisons against bawk",
+      "path": "docs/blood-awk.csv",
+      "sha256": "c27cc37f5275092e7fd993d57b861ddb435f7577665b5812fef77fe923a12b70"
+    },
+    "bloodAwkRunner": {
+      "label": "Workload definitions and GNU awk reference",
+      "path": "evaluation/cli/awk.py",
+      "sha256": "e8235e05bfe8641b5e8eea0c44b298fda71d0b752a1e0c1b1be540437d1288f8"
+    },
+    "bloodAwkPlot": {
+      "label": "Binary64 escape-time plot",
+      "path": "examples/mandelbrot.pig",
+      "sha256": "eff360658f9f4b3dc7cbc8a4506d9ffb652bfd09205c141fa0deb1d036ad0035"
+    },
+    "bloodAwkLoop": {
+      "label": "Ten million successive multiples",
+      "path": "examples/progression.pig",
+      "sha256": "815796005b9565d6b0fa35c3eed3a1e32e0c9fbf910386503128c9cc13b7f793"
+    },
+    "bloodAwkTests": {
+      "label": "Field and numerical output checks",
+      "path": "tests/fields.py",
+      "sha256": "ff6bda78c37508f1d3685c0b064d28601a14d34377d8995acc01bdd11ffaca9f"
+    },
+    "bloodAwkProof": {
+      "label": "Bounds and exact sums for arithmetic progressions",
+      "path": "proofs/Progression.lean",
+      "sha256": "4dce54569a87ad006b7a2931e0295e14a55435a248ce3d04af62f5f70d7d6fe6"
     },
     "bloodObjects": {
       "label": "Five published bjq commands and two extra cases",

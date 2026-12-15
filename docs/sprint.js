@@ -99,6 +99,14 @@
   for (const [key, rows] of Object.entries(fields.scores)) {
     changes["fields-" + key] = trial(rows, fields.detail[key], "lfields", "bawk", fieldTitles[key]);
   }
+  const awk = slopData.bloodAwk;
+  const awkTitles = {...fieldTitles, printf: "formatted rows", freq: "word counts", csv: "sum",
+    sum2: "pair of sums", filter: "matching records", select: "projected rows", groupby: "group means",
+    complex: "weighted sum", stat: "summary lines", loop: "sum of ten million terms", mandel: "image rows"};
+  for (const [key, rows] of Object.entries(awk.scores)) {
+    const tool = key === "loop" ? "progression" : key === "mandel" ? "mandelbrot" : "lfields";
+    changes["awk-" + key] = trial(rows, awk.detail[key], tool, "bawk", awkTitles[key]);
+  }
   const comparisons = Object.values(scores);
   const wins = comparisons.filter(row => row.SlopLang.wall < row.Blood.wall).length;
   const clear = Object.values(detail).filter(row => row.wall[1] < 1).length;
@@ -146,7 +154,10 @@
     const field = task.value.startsWith("fields-");
     const query = task.value.startsWith("queries-");
     const object = task.value.startsWith("objects-");
-    get("sprint-tally").textContent = object ?
+    const category = task.value.startsWith("awk-");
+    get("sprint-tally").textContent = category ?
+      "Local versions of 18 bawk workloads. The field tool and two numerical programs matched GNU awk. Blood’s original inputs remain unavailable." :
+      object ?
       "Five published bjq commands and two extra cases. Both SlopLang builds use the same program. The new writer collects repeated fields once." :
       query ?
       "One ljson executable handled 12 queries on generated access logs and sensor readings. Every output matched the reference." :
@@ -161,7 +172,7 @@
     get("sprint-summary").textContent = old ?
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
-    get("sprint-note").textContent = (field || query || object ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
+    get("sprint-note").textContent = (field || query || object || category ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

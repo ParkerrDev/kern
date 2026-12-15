@@ -4,6 +4,41 @@
 
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
 
+## Eighteen bawk categories
+
+[Interactive comparison](https://slop-lang.org/?compare=Blood&rows=awk#compare) · [Medians and intervals](blood-awk.csv) · [All 1,152 launches](../bench/cli-awk.json) · [Reproduce](../evaluation/cli/README.md#eighteen-bawk-categories)
+
+SlopLang had lower median elapsed time, CPU time and peak resident memory on all 18 local workloads against [Blood bawk 0.1.1](https://blood-lang.org/bawk). All 54 simultaneous 95% intervals favored SlopLang. SlopLang finished first in 533 of 540 measured pairs. Blood finished first four times on literal replacement and once each on projection, decimal filtering and the sum loop.
+
+**Scope.** We mapped the 18 published labels to [programs and fixtures](../evaluation/cli/awk.py) that anyone can regenerate. Blood’s original inputs and complete benchmark scripts were unavailable. Seven rows repeat earlier field operations on the same table. Sixteen commands use one 35,348-byte [lfields executable](fields.md) on generated inputs around 57 MiB. The last two use separately compiled SlopLang programs. The 1,596,336-byte bawk executable accepts general AWK source. SlopLang handles a narrower range of operations. Timings include parsing the AWK command and exclude native compilation. They do not compare compiler speed.
+
+Each cell gives **SlopLang / Blood** medians. The last column counts how often SlopLang finished first in 30 rounds.
+
+| Workload | Elapsed ms | CPU ms | Peak RSS KiB | First of 30 |
+| --- | ---: | ---: | ---: | ---: |
+| Sum a column | 26.15 / 47.84 | 25.88 / 47.52 | 764 / 3,318 | 30 |
+| Print the first field | 30.93 / 45.36 | 29.01 / 44.99 | 556 / 3,402 | 30 |
+| Count by key | 32.52 / 54.31 | 32.28 / 54.01 | 756 / 3,808 | 30 |
+| Match a status pattern | 34.29 / 182.40 | 31.94 / 181.27 | 552 / 3,598 | 30 |
+| Find a literal status | 22.04 / 41.46 | 19.91 / 41.12 | 548 / 3,392 | 30 |
+| Reorder three fields | 94.46 / 117.95 | 89.59 / 117.53 | 756 / 3,370 | 29 |
+| Align two fields | 123.48 / 551.59 | 118.08 / 549.71 | 658 / 3,448 | 30 |
+| Count words | 132.94 / 223.05 | 132.48 / 222.40 | 764 / 4,020 | 30 |
+| Replace all matches | 40.03 / 49.80 | 33.61 / 48.71 | 656 / 3,384 | 26 |
+| Filter and sum CSV | 36.04 / 48.37 | 35.80 / 48.08 | 758 / 3,356 | 30 |
+| Sum two columns | 36.65 / 45.32 | 36.33 / 45.05 | 656 / 3,404 | 30 |
+| Filter two decimals | 70.71 / 84.06 | 66.83 / 82.80 | 556 / 3,398 | 29 |
+| Select columns 1, 2 and 8 | 38.93 / 71.03 | 36.78 / 70.56 | 756 / 3,378 | 30 |
+| Average by key | 44.81 / 59.08 | 44.52 / 58.78 | 552 / 3,514 | 30 |
+| Sum weighted maxima | 64.87 / 97.76 | 64.60 / 97.40 | 656 / 3,582 | 30 |
+| Summarize two columns | 82.37 / 348.96 | 81.75 / 348.10 | 554 / 3,624 | 30 |
+| Sum ten million terms | 0.16 / 0.58 | 0.11 / 0.52 | 756 / 3,168 | 29 |
+| Plot the Mandelbrot set | 54.74 / 167.56 | 54.45 / 167.06 | 762 / 3,604 | 30 |
+
+**What changed.** When two fields are needed in column order, lfields skips intervening separators and keeps the two spans. For a contiguous prefix and one later field it copies two slices. The filter compares exact decimal billionths. The statistics command updates the mean and variance in one pass. The [sum loop](../examples/progression.pig) uses a [checked formula](tasks.md#checked-sums-of-arithmetic-progressions) when its bounds and accumulator allow it. [Six proofs](../proofs/Progression.lean) cover the arithmetic model. The [plot](../examples/mandelbrot.pig) evaluates a 600 by 300 grid using binary64.
+
+**Uncertainty.** One shared Linux x86-64 laptop ran each command on the same logical CPU, with two warmups and 30 shuffled rounds. Every output matched GNU awk 5.4.1 after sorting only unordered results. The closest upper bound was 0.955 for elapsed time on replacement, with a paired ratio of 0.827. The intervals use 10,000 paired bootstrap draws and a Bonferroni adjustment across all 54 comparisons. The host recorded CPU, I/O and memory pressure and throttling. Repeat on independent hardware and unseen datasets before generalizing.
+
 ## Published bjq commands
 
 [Interactive comparison](https://slop-lang.org/?compare=Blood&rows=objects#compare) · [Medians and intervals](blood-objects.csv) · [All 672 launches](../bench/cli-objects.json) · [Reproduce](../evaluation/cli/README.md#published-bjq-commands)

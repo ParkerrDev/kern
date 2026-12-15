@@ -37,6 +37,25 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## Eighteen bawk categories
+
+The [runner](awk.py) covers the 18 labels on [Blood’s bawk page](https://blood-lang.org/bawk) with public programs and independently generated inputs. The [archive](../../bench/cli-awk.json) stores every argument, expected line count, input and output hash, tool hash, shuffled order and sample. Use the [field study prerequisites](#field-operations-against-bawk) and GNU awk (5.4.1 here). Choose a fresh directory and two available logical CPUs.
+
+```sh
+mkdir -p build/awk/frozen
+git archive 4a85525e5a9061c2be4cd4d5cc3afcd9ac04b0fc Makefile src native utilities/lfields.kn examples/progression.pig examples/mandelbrot.pig | tar xf - -C build/awk/frozen
+make -s -j1 -C build/awk/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/awk/run.host.json -- \
+  python3 -B -m evaluation.cli.awk --frozen build/awk/frozen build/awk/run.json
+python3 -B -m evaluation.observe report build/awk/run.host.json
+```
+
+The first six operations and literal replacement reuse the original [field programs](fields.py). The alignment test prints two right-aligned strings. The word histogram counts every field in a single-space corpus. The CSV program sums field 3 where field 2 exceeds 400. Input is unquoted. Each command can be inspected in `commands()`. The mask is a field-level digit match. These operations cover a subset of AWK.
+
+The numerical tables adapt [frawk’s workflows](https://github.com/ezrosent/frawk/blob/master/info/performance.md). Two-column sums use fields 2 and 5. The filter uses columns 4 and 16 and the projection uses 1, 2 and 8. Grouping averages field 2 by field 6 across data rows. A conditional weighted sum uses fields 1, 3 and 5 when field 8 equals GS. Statistics use a header, a numeric column and a string column. We chose generated integers for aggregates and fixed decimal fractions for the filter. The [loop](https://github.com/benhoyt/goawk/blob/master/testdata/tt.x2_sum_loop) and [Mandelbrot](https://github.com/benhoyt/goawk/blob/master/testdata/tt.x1_mandelbrot) follow GoAWK’s ten-million-term sum and 600 by 300 grid. The plot uses a single palette string and prints all cells. No input file is needed for either computation.
+
+The same [lfields](../../docs/fields.md) serves 16 commands. Two separately compiled SlopLang examples handle the computations. Blood receives AWK source on the command line. Timings include program startup, AWK parsing, input and output. They exclude ahead-of-time compilation, input generation and checking. GNU awk computes each reference in the C locale. Only the three unordered histograms and grouped results are sorted before hashing. The [paired runner](paired.py) checks output counts and SHA-256 digests on every launch. It runs two warmups and 30 measured rounds, shuffling command and executable order in each round. The child uses one CPU and the harness another. [Adjusted intervals](../../docs/blood-awk.csv) cover all 54 comparisons. Seven workloads overlap the prior study and must not be counted twice. Repeated measurements on the same generated data do not establish performance on unseen inputs.
+
 ## Published bjq commands
 
 Use the pinned bjq 0.1.1 binary and tools described below. The optional independent preflight uses jq 1.8.2. The [runner](objects.py) compares two compiler revisions with identical ljson source. Use two allowed CPUs, a fresh output path and Linux x86-64.

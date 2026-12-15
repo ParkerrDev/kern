@@ -2,6 +2,8 @@
 
 [SlopLang and Blood](blood-architecture.md) compares the five released tools and lists the remaining performance gaps. [Download the 72 results for all 24 commands](blood-joint.csv) or see the [60-round follow-up on three close searches](blood-tail.csv), the [original medians](blood.csv), the separate [six-command search replay](blood-search.csv) and [directory and disk results](blood-followups.csv).
 
+The [18 bawk categories](blood-architecture.md#eighteen-bawk-categories) use local programs and generated data. SlopLang finished first in 533 of 540 pairs. All [54 adjusted intervals](blood-awk.csv) favored SlopLang for elapsed time, CPU time and peak RSS. Seven operations overlap the earlier field study. Blood’s exact workload files remain unavailable. The shared laptop recorded CPU, I/O and memory pressure and throttling.
+
 The [five published bjq commands](blood-architecture.md#published-bjq-commands) used newly generated inputs of the published sizes. SlopLang finished before Blood in 150 of 150 pairs on those commands and 60 of 60 pairs on two extra cases. Replacing 2,500 keys took 2.64 ms with the updated writer, 157.20 ms with the previous compiler and 9.62 ms with bjq. The [CSV](blood-objects.csv) includes all 42 adjusted intervals. The shared host reported CPU pressure, I/O pressure and throttling.
 
 The [JSON Lines comparison](blood-architecture.md#twelve-json-queries-against-bjq) covers 12 queries on two generated datasets. SlopLang ljson finished sooner in all 360 measured pairs against Blood bjq. All [36 simultaneous intervals](blood-queries.csv) favored SlopLang across elapsed time, CPU time and peak resident memory. The shared host recorded CPU pressure and throttling. Full jq coverage remains open.

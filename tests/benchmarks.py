@@ -694,7 +694,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "all", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -842,6 +842,53 @@ class Pilot(unittest.TestCase):
         page.feed(Path("docs/index.html").read_text())
         subprocess.run(["node", "tests/sprint.cjs"], check=True, timeout=20, text=True,
                        input=json.dumps(page.options["sprint-task"]))
+
+    def test_blood_awk_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import awk, fields, listing, paired
+        study = json.loads(awk.ARCHIVE.read_bytes())
+        scores = awk.checked(study)
+        self.assertEqual(scores, study["medians"])
+        self.assertEqual(len(scores), 18)
+        self.assertEqual(sum(len(p) for b in study["samples"] for p in b.values()), 1152)
+        self.assertEqual(sum(awk.JOBS[k] == fields.JOBS.get(k) for k in scores), 7)
+        self.assertEqual(sum(x["SlopLang"][0] == "/lfields" for x in study["commands"].values()), 16)
+        self.assertEqual(study["fixture"]["mandel"]["count"], 300)
+        self.assertEqual(study["fixture"]["loop"]["sha256"], sha256(b"99999990000000\n").hexdigest())
+        self.assertEqual(study["inputs"]["empty"]["size"], 0)
+        for k in ("table", "text", "sheet", "csv"):
+            self.assertEqual(study["inputs"][k]["size"], 57 * 1024**2)
+        intervals = listing.intervals(study, tuple(awk.JOBS), awk.NAMES)
+        self.assertEqual(intervals, study["intervals"])
+        self.assertEqual(intervals["family_size"], 54)
+        self.assertTrue(all(c["simultaneous95"][1] < 1 for c in intervals["cells"].values()))
+        self.assertIn("memory_pressure_over_5pct", study["observation"]["risks"])
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        summary, sheet = awk.export()
+        self.assertEqual(summary, public["bloodAwk"])
+        self.assertEqual(sheet, Path("docs/blood-awk.csv").read_text())
+        self.assertEqual(len(list(csv.DictReader(sheet.splitlines()))), 54)
+        detail = summary["detail"]
+        self.assertEqual(sum(d["sooner"] for d in detail.values()), 533)
+        self.assertEqual({k: d["sooner"] for k, d in detail.items() if d["sooner"] < 30},
+                         dict(replace=26, project=29, loop=29, filter=29))
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        options = [v for v in page.options["sprint-task"] if v.startswith("awk-")]
+        self.assertEqual(options, ["awk-" + k for k in scores])
+        samples = study["samples"]
+        reordered = [dict(reversed(list(samples[0].items()))), *samples[1:]]
+        for bad in ({"acceptance": "PASS"}, {"samples": samples[1:]}, {"samples": reordered},
+                    {"cpus": [22, 22]}, {"flags": []}, {"compiler": "unknown"}, {"revision": "other"},
+                    *({key: {}} for key in awk.PINS)):
+            with self.assertRaises(ValueError):
+                awk.checked({**study, **bad})
+        expected = dict(count=2, sha256=sha256(b"a\t2\nb\t3\n").hexdigest(), unordered=True)
+        paired.verify(b"b\t3\na\t2\n", "groupby", expected)
+        for wrong in (b"a\t3\nb\t2\n", b"a\t2\na\t2\n", b"a\t2\nb\t3"):
+            with self.assertRaises(ValueError):
+                paired.verify(wrong, "groupby", expected)
 
     def test_blood_object_replay(self):
         sys.path.insert(0, ".")
