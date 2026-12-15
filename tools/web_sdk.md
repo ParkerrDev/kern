@@ -158,7 +158,7 @@ console.log(meter.bindI32('recent', 1)(0)) // 3
 
 `map` returns an independent result. For a method with no arguments, pass an explicit row count, as in `meter.bindMapI32('reset', 0).map(new Int32Array(), 2)`. For ordinary external arrays above 512 KiB of packed rows, the SDK processes whole rows in blocks of at most 128 KiB. The result still holds every row in order. Shared input and views into the instance's own memory use a single full batch.
 
-For long batches of readings you can try Slop's grouped loop. It checks four readings together. The SIMD version checks eight readings at a time. With one or two valid readings it updates the rolling sum in order and fills the other positions with the rejection value. With more matches it returns to individual checks. Choose a pair based on the input type and measure it with your data. On some inputs the extra checks cost time.
+For long batches of readings you can try Slop's grouped loop. It checks four readings together. The SIMD version checks eight readings at a time. It updates the rolling sum in order for one or two valid readings or three consecutive valid readings. It fills the other positions with the rejection value. More complex groups return to individual checks. Choose a pair based on the input type and measure it with your data. On some inputs the extra checks cost time.
 
 ```js
 // After supportsSlopTaskBatches() succeeds

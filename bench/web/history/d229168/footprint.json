@@ -1,0 +1,264 @@
+{
+  "a1c4c40": {
+    "bytes": 232037,
+    "sha256": "1b3f265ca924ffb7e84f796cf0e347d98e0c16d4f16a7238c3ac359d5fb23e8d",
+    "modules": {
+      "count-vector.wasm": {
+        "bytes": 1227,
+        "gzip": 701,
+        "sha256": "358376281da47f7334d0931e9e0ffdb1eaf0337c059e91d160d3a99f580098f2"
+      },
+      "count.wasm": {
+        "bytes": 950,
+        "gzip": 551,
+        "sha256": "25e5a5f4e59842915aa45bcd25f4dc1ba44dc59de1b556d5896a45663d074628"
+      },
+      "linecount-chunks-vector.wasm": {
+        "bytes": 1345,
+        "gzip": 781,
+        "sha256": "bb4efc087406c2bc6a76c92c83558c3e17562221ae4a7a1f2ecb85dbbd58ba41"
+      },
+      "linecount-chunks.wasm": {
+        "bytes": 1068,
+        "gzip": 628,
+        "sha256": "6579920d367fd773e952183049fb0f17058b883a4297147b44bf2aa8d8c6dd30"
+      },
+      "normalize-chunks.wasm": {
+        "bytes": 919,
+        "gzip": 541,
+        "sha256": "d813bf9c7056345a1ac7dc13855b85254659395dc4ed6ae2708b74bf4bc60964"
+      },
+      "paint-compact.wasm": {
+        "bytes": 64395,
+        "gzip": 19880,
+        "sha256": "df727222083eb7744f5df72e41c8c9b70aa71c3d2f6c76cd7a4ddda1a6c8e967"
+      },
+      "paint.wasm": {
+        "bytes": 64412,
+        "gzip": 19893,
+        "sha256": "51ea9065152dc0cd6de7a4c7d3dc599855323c51b23c2f54e0e79aa7d4f335a7"
+      },
+      "ripples.wasm": {
+        "bytes": 507,
+        "gzip": 378,
+        "sha256": "90da61b87b9675a35565532f9f6c3fcaa2272b0c17122be5784458d573d78274"
+      },
+      "utf8-chunks-vector.wasm": {
+        "bytes": 1469,
+        "gzip": 774,
+        "sha256": "0cd2fd005e8580f60d804e04e92d30f7a65a9a37273853f85a084369a3b08d93"
+      },
+      "utf8-chunks.wasm": {
+        "bytes": 1437,
+        "gzip": 756,
+        "sha256": "e28d216d238daf17fe2230b19cfac1be8c0f707bd31763078e2768fd93182c63"
+      },
+      "utf8-vector.wasm": {
+        "bytes": 1433,
+        "gzip": 748,
+        "sha256": "b2e57372ffecc7b0524d2bf14e52bace1b95d0014afc01f7ad7e2134ad23cacb"
+      },
+      "utf8.wasm": {
+        "bytes": 1401,
+        "gzip": 731,
+        "sha256": "6fc9ac9ae1eb26bc919258d020ded377c29c1237117a13613b3d5815b29f31a8"
+      }
+    }
+  },
+  "current": {
+    "bytes": 333055,
+    "sha256": "32967cd309757948f6ebc859b8995280db02e1d5685394ebe7874427ca3cc970",
+    "modules": {
+      "colors-batch.wasm": {
+        "bytes": 586,
+        "gzip": 356,
+        "sha256": "72299dbded96bbfac89d44e8f6210641ac71958c2b71c563f129f7229ad53ec3"
+      },
+      "colors.wasm": {
+        "bytes": 211,
+        "gzip": 178,
+        "sha256": "c9bea83349b84a2633f0acb24cc1abc0006cf0da5bf1520b209880def5e90212"
+      },
+      "columns-chunks-vector.wasm": {
+        "bytes": 2350,
+        "gzip": 1158,
+        "sha256": "579ff048ca9e3ad7aa5dbe08f35cacdda5bab0cb2bb6f5aebc93afb01456e83b"
+      },
+      "columns-chunks.wasm": {
+        "bytes": 1342,
+        "gzip": 698,
+        "sha256": "68c0db5dc27e623843698ce87bf56d9dac6b0bb509b996a413db58815c8af540"
+      },
+      "count-vector.wasm": {
+        "bytes": 1319,
+        "gzip": 695,
+        "sha256": "ed25433bd58a1d54da4cfd8e0be1b0ef4c3b029fa9c5688fe425c6d5dc6f1c44"
+      },
+      "count.wasm": {
+        "bytes": 864,
+        "gzip": 511,
+        "sha256": "41ceb92ec0a9ca185cd0f2eb3553cb079ad1cd8b9fdb712d931f8753c287cd46"
+      },
+      "filters-batch-simd.wasm": {
+        "bytes": 2589,
+        "gzip": 962,
+        "sha256": "16a4fb0e25920e21fbe0ce0976ca6d7e16460462828f1c05d122df8d2cc5999f"
+      },
+      "filters-batch-u8-simd.wasm": {
+        "bytes": 2653,
+        "gzip": 946,
+        "sha256": "f9d3cfd1452ace37c954e30234f13177c62af45fd086a48e150edfb575579b8d"
+      },
+      "filters-batch-u8.wasm": {
+        "bytes": 1286,
+        "gzip": 498,
+        "sha256": "ca44d53caaadbe5d11192b0ca3a6580a48e7ed3273faa569cbd73d923c4ccbbe"
+      },
+      "filters-batch.wasm": {
+        "bytes": 1347,
+        "gzip": 547,
+        "sha256": "5d8c699f721a6eb9100b48528ead2a6ae26a43fb5aab8d8602fa51c71d0c4bbf"
+      },
+      "linecount-chunks-vector.wasm": {
+        "bytes": 1433,
+        "gzip": 771,
+        "sha256": "dcfe2ed22a49098c6f8c42e1830d6175ce9703e67ba59a4a2f4811b1ac3ff885"
+      },
+      "linecount-chunks.wasm": {
+        "bytes": 978,
+        "gzip": 587,
+        "sha256": "c85cd7cc61558b6eabc3ac8a2e3f6884760dfd66c90cc7b2444d46ab8abace16"
+      },
+      "normalize-chunks-vector.wasm": {
+        "bytes": 3455,
+        "gzip": 1312,
+        "sha256": "e9e7cc3d2a8f1e9dedffa2f8c1b39e82baffd11e580a2bf3c92b5911145476eb"
+      },
+      "normalize-chunks.wasm": {
+        "bytes": 1126,
+        "gzip": 702,
+        "sha256": "47d1861d706700aea3c596031e49c06e67c79f8c0553bc1bca7d8b47924d464f"
+      },
+      "paint-compact.wasm": {
+        "bytes": 63247,
+        "gzip": 19738,
+        "sha256": "a58e1d0d1cff4d3d33149f886f5bec7a9fffac6fe79a58f2695169b53e146d55"
+      },
+      "paint.wasm": {
+        "bytes": 63264,
+        "gzip": 19753,
+        "sha256": "db37fd29276f4118e3c825a31506f889a7170d5b6c71e4fcf2b3f6f7ec40d54f"
+      },
+      "points-batch-preserve-simd.wasm": {
+        "bytes": 1814,
+        "gzip": 743,
+        "sha256": "bc3323f6fb505b4e2e5a71d4d084500c6803ef9678b79b6fe9a350f9b1bda88e"
+      },
+      "points-batch-preserve.wasm": {
+        "bytes": 878,
+        "gzip": 416,
+        "sha256": "11c324446128ff7e73bb3b30f6d9079bda7f699862614de0d7a47511b409382c"
+      },
+      "points-batch-simd.wasm": {
+        "bytes": 1770,
+        "gzip": 725,
+        "sha256": "7c3e2965482548d671b5a9f708940d38ff641a81986a4fb8a82fdbf3170cb4d1"
+      },
+      "points-batch.wasm": {
+        "bytes": 834,
+        "gzip": 401,
+        "sha256": "3ccadffe9415349063b9688b2102e0820173961d63b828fc8da6a23d0768e4e8"
+      },
+      "points.wasm": {
+        "bytes": 394,
+        "gzip": 250,
+        "sha256": "5c7bfe3fd5d47b59475abbe0a3d57329ecfd0f49c015cd41710df620d5e8fd8c"
+      },
+      "ripples-relaxed.wasm": {
+        "bytes": 2630,
+        "gzip": 1408,
+        "sha256": "f471bbfadf1e0321dbfe7128aaa8afb2b75b2b4695f101e58de9482f946bbd84"
+      },
+      "ripples-simd.wasm": {
+        "bytes": 2617,
+        "gzip": 1394,
+        "sha256": "1f6ee4c7e15a9d58627279e671800eb70a011d90104529618dfc32aefa2ff31e"
+      },
+      "ripples.wasm": {
+        "bytes": 507,
+        "gzip": 378,
+        "sha256": "90da61b87b9675a35565532f9f6c3fcaa2272b0c17122be5784458d573d78274"
+      },
+      "rolling-batch-i64-opt-simd.wasm": {
+        "bytes": 2035,
+        "gzip": 915,
+        "sha256": "00c21d8ad6173810dcddb7272eb8b8a435e6c4bef64088dfff029dfbe9f70e41"
+      },
+      "rolling-batch-i64-opt.wasm": {
+        "bytes": 1546,
+        "gzip": 742,
+        "sha256": "aeb10d9145cfc5909d7108e06be316c76d964a3502e5c4ab6e75c5c913005a48"
+      },
+      "rolling-batch-opt-simd.wasm": {
+        "bytes": 1978,
+        "gzip": 943,
+        "sha256": "3f4d519fd63e523c64eaa533293c0f586e06ea974c0b2c1aa57fccb339679c0e"
+      },
+      "rolling-batch-opt.wasm": {
+        "bytes": 1627,
+        "gzip": 798,
+        "sha256": "e700724d004cea8c066dba0d452895b99471101a63b61fa4591998189d8c854e"
+      },
+      "rolling-batch.wasm": {
+        "bytes": 778,
+        "gzip": 477,
+        "sha256": "a441ae329a3cac32758cb3869be5c0d80e9e807fc24275e64984d7d0fb8ba18c"
+      },
+      "rolling-i32.wasm": {
+        "bytes": 430,
+        "gzip": 314,
+        "sha256": "08107d5577053d1f65822f467c041bf49fee4801c1c3fe851b1329847019ce4a"
+      },
+      "rolling.wasm": {
+        "bytes": 363,
+        "gzip": 275,
+        "sha256": "9d407e407f3d4d7534b3e707f3bc50304448575ed96945ead0590845ce9f389c"
+      },
+      "utf8-chunks-vector.wasm": {
+        "bytes": 1377,
+        "gzip": 745,
+        "sha256": "0ee9db5686f2a0406502d083a11b30be29c278da8b839896ba6f669f0be5e4dc"
+      },
+      "utf8-chunks.wasm": {
+        "bytes": 1345,
+        "gzip": 728,
+        "sha256": "4795ab64cfa38081e4e0b03384a3efef3678163e92fa9312aced31265fcbb33c"
+      },
+      "utf8-vector.wasm": {
+        "bytes": 1341,
+        "gzip": 719,
+        "sha256": "c421da85bc3f09156bcb22645c03d105934776e5d1fa0be5a713d27f895f7dec"
+      },
+      "utf8.wasm": {
+        "bytes": 1309,
+        "gzip": 702,
+        "sha256": "949eb083bced8cc11da17a9a65ef25824620710dc93edfde7452612ff71f3aab"
+      },
+      "vectors-batch-simd.wasm": {
+        "bytes": 788,
+        "gzip": 473,
+        "sha256": "cd1140f9aecb6c1fe8fc4d28ba7261346cdda051a0bdfd1c9ccdc53145ec6b9f"
+      },
+      "vectors-batch.wasm": {
+        "bytes": 458,
+        "gzip": 309,
+        "sha256": "fdb75b89ece6654609001002d00c6f22a9a523e51ac3a0cc12bc9e50c8c897cd"
+      },
+      "vectors.wasm": {
+        "bytes": 241,
+        "gzip": 195,
+        "sha256": "1cec51b835789af36463a1d5bb91b2f464bed3fdfd3469ca23847fc483f7eb97"
+      }
+    }
+  }
+}

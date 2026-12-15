@@ -980,19 +980,25 @@ function windowCases(simd) {
           const vectors = exact ? (narrow?2:4) : simd?2:0
           assert.equal(selects,exact?14:simd?11:10)
           assert.equal(fn.split('v128.load 1').length-1,vectors)
-          assert.equal(fn.split('v128.store 1').length-1,exact?3*vectors:vectors)
+          assert.equal(fn.split('v128.store 1').length-1,exact?4*vectors:vectors)
           assert.equal(fn.split('v128.any_true').length-1,Number(simd && !exact))
           assert.equal(fn.split('i64x2.eq').length-1,narrow?0:vectors)
-          assert.equal(fn.split(narrow?'i32x4.bitmask':'i64x2.bitmask').length-1,exact?vectors:0)
-          for (const op of ['i32.ctz','i32.clz']) assert.equal(fn.split(op).length-1,Number(exact))
+          const packed = exact && !narrow
+          assert.equal(fn.split('i32x4.bitmask').length-1,exact?2:0)
+          assert.equal(fn.split('i64x2.bitmask').length-1,0)
+          assert.equal(fn.split('i8x16.shuffle').length-1,packed?2:0)
+          assert.equal(fn.split('i64x2.shr_u').length-1,packed?4:0)
+          assert.equal(fn.split('v128.const').length-1,packed?16:0)
+          assert.equal(fn.split('i32.ctz').length-1,exact?3:0)
+          assert.equal(fn.split('i32.clz').length-1,Number(exact))
           assert.equal(fn.split('i32x4.min_u').length-1,Number(simd && !exact && narrow))
           assert.equal(fn.split('i64.shr_u').length-1,narrow?3:2) // Includes the i32 lookahead.
           const accept = guard.startsWith('>=') ? 'i64.lt_u' : 'i64.le_u'
           assert.equal(fn.split(accept).length-1,4)
           assert.match(fn,/i32\.const 3\s+i32\.shr_u\s+i64\.extend_i32_u/)
-          assert.equal(fn.split('i64.load 1').length-1,narrow?4:13+2*Number(exact))
-          assert.equal(fn.split('i64.store 1').length-1,narrow?6:17+2*Number(exact))
-          if (narrow) assert.equal(fn.split('i32.load 1').length-1,9+2*Number(exact))
+          assert.equal(fn.split('i64.load 1').length-1,narrow?4:13+5*Number(exact))
+          assert.equal(fn.split('i64.store 1').length-1,narrow?6:17+5*Number(exact))
+          if (narrow) assert.equal(fn.split('i32.load 1').length-1,9+5*Number(exact))
         }
       }
       return new WebAssembly.Instance(module).exports
@@ -1137,7 +1143,7 @@ function windowCases(simd) {
     }
 
     // Test all 28 ordered pairs, eight singles, the empty block and
-    // every fallback mask. Vary both the tail and the distance since
+    // six adjacent triples and every fallback mask. Vary the tail and distance since
     // the last match. A one-cell window must read the first replacement
     // before committing the second, even when the cursor wraps.
     if (simd) for (const size of [1,2,64]) {
@@ -1160,6 +1166,45 @@ function windowCases(simd) {
         assert.equal(api.value(),scalar.value())
         for (let j=0;j<size;j++) assert.equal(api.at(BigInt(j)),scalar.at(BigInt(j)))
       }
+    }
+
+    // Put a three-reading run in each possible position in the last
+    // complete vector block. The three public writes use saved inputs.
+    // Check all bytes after the tail and both ends of the signed LEB range.
+    if (simd) for (const reject of [-64,-1,0,1,63]) {
+      const options = {guard:'>255u',reject}
+      const api = buildWindow(2,options), scalar = buildWindow(2,options)
+      for (let first=0;first<6;first++) for (let tail=0;tail<8;tail++) {
+        const n = limit-8+tail
+        const view = new Type(api.memory.buffer).fill(cast(-33))
+        for (let i=0;i<n;i++) {
+          const lane = i-(limit-16)-first
+          view[i] = cast(lane>=0 && lane<3 ? 255-lane : 2**(8+i%23))
+        }
+        const expected = view.slice()
+        for (let i=0;i<n;i++) expected[(split?n:0)+i] = scalar.feed(view[i])
+        api[method](n)
+        assert.deepEqual(view,expected)
+        assert.equal(api.value(),scalar.value())
+        assert.equal(api.pos(),scalar.pos())
+        for (const j of [0n,1n]) assert.equal(api.at(j),scalar.at(j))
+      }
+    }
+
+    // Each i64 fill must sign-extend its exact one-byte payload.
+    if (simd && !narrow) for (let reject=-64;reject<64;reject++) {
+      const api = buildWindow(1,{guard:'>=1u',reject})
+      const view = new Type(api.memory.buffer).fill(-97n)
+      const n = 64
+      for (let i=0;i<n;i++) view[i] = 1n<<BigInt(i%63)
+      view.fill(0n,26,29)
+      const expected = view.slice()
+      expected.fill(BigInt(reject),split?n:0,split?2*n:n)
+      expected.fill(0n,(split?n:0)+26,(split?n:0)+29)
+      api[method](n)
+      assert.deepEqual(view,expected)
+      assert.equal(api.value(),0n)
+      assert.equal(api.at(0n),0n)
     }
 
     // Cross the signed i32 boundary and finish at the largest positive

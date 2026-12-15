@@ -10,7 +10,7 @@ from pathlib import Path
 
 from byte_report import OUTCOMES
 from filter_report import LABELS
-from footprint import verify
+from hashlib import sha256
 from pair_report import read
 from scan_report import table
 import window_order_report as shared
@@ -65,7 +65,10 @@ def check_build(builds,listings,optimized):
 
 
 def check_sdk(builds):
-    prev.check_modules(builds,verify()[1],BASE)
+    path = ROOT.parent/"d229168/footprint.json"
+    if sha256(path.read_bytes()).hexdigest()!="6e58fcc5a153822d22b9174acabbfa7ecd83f31bc5754ed61250aaf7b9b795ae":
+        raise ValueError("Changed d229168 SDK record")
+    prev.check_modules(builds,read(path)["current"]["modules"],BASE)
 
 
 def check_run(word,tag,data,meta,versions):

@@ -388,15 +388,15 @@ For 2,048 rows after that boundary, two consecutive inconclusive tests suffice t
 
 The compiler requires a complete match for the update and return, a low-bit mask and a cursor bound that holds for every writer. Both in-place and `--preserve-input` batches qualify. The i32 library is 778 bytes by default and 1,627 bytes with `--opt`. The [previous version](../bench/web/transitions.md) used 1,571 bytes with `--opt`. See the [fifteen input patterns](../bench/web/window-spans.md) for timings and limits. The downloadable SDK includes all three loops.
 
-Add `--simd` to the `--opt` command for a 1,978-byte i32 module. For an exact mask such as the range 0 through 65,535, Slop checks eight readings together. A bit in the mask records each accepted position. Three or more set bits send the untouched block to individual checks.
+Add `--simd` to the `--opt` command for a 2,191-byte i32 module. For an exact mask such as the range 0 through 65,535, Slop checks eight readings together. A bit in the mask records each accepted position. Slop can process one match, two matches at any distance or three adjacent matches without leaving the scan. All other nonempty masks send the untouched block to individual checks.
 
-With one or two matches, Slop updates the window in input order. It saves the first result and reads both inputs before filling the block with rejection values. It then writes each result to its position. This works even if both readings replace the same private cell.
+Slop updates the window in input order. It saves earlier results and reads the last accepted input before filling the block with rejection values. It then writes each result to its position. This works even if all three readings replace the same private cell.
 
 The scan skips empty blocks until the first match. From there to the planned stop, it can handle an empty block by writing back the same private cell, advancing the cursor by zero and returning rejection values. Past the stop it skips empty blocks again. The last one to three readings still use the scalar method.
 
 For an upper bound of 1,000, the smallest covering mask extends to 1,023. Slop uses the earlier 32-byte rejection test for these inexact bounds and checks possible matches individually.
 
-Load `rolling-batch-opt.wasm` and `rolling-batch-opt-simd.wasm` as the scalar and SIMD options to `loadSlopLibrary` after checking `supportsSlopTaskBatches()`. For BigInt use `rolling-batch-i64-opt.wasm` and `rolling-batch-i64-opt-simd.wasm`. See [the previous scan](../bench/web/window-sparse.md) and [the current version on 29 inputs](../bench/web/window-pairs.md).
+Load `rolling-batch-opt.wasm` and `rolling-batch-opt-simd.wasm` as the scalar and SIMD options to `loadSlopLibrary` after checking `supportsSlopTaskBatches()`. For BigInt use `rolling-batch-i64-opt.wasm` and `rolling-batch-i64-opt-simd.wasm`. See [the previous scan](../bench/web/window-pairs.md) for the measurements that motivated the three-reading case.
 
 ## Run a library in a worker
 

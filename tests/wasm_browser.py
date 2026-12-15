@@ -466,7 +466,7 @@ def test_window_rows(page, output):
           const method = (narrow ? app.bindMapI32 : app.bindMap)('push',1)
           if (method.preservesInput!==split) return false
           const cast = narrow ? Number : BigInt
-          for (const n of [5,9,12,255,256,257,1023,1024,1025,1028,2049,2307,4095,4097,4099,8192,8195,131075,131077,131079,131081,131083]) {
+          for (const n of [5,9,12,255,256,257,1023,1024,1025,1028,2049,2307,4095,4097,4099,8192,8195,131075,131077,131079,131081,131083,131085]) {
             const block = method.prepareMap(n)
             for (let i=0;i<n;i++) {
               const p = i%2048
@@ -476,6 +476,7 @@ def test_window_rows(page, output):
                         n===4097 ? (i%21<11 ? 65536 : i) :
                         n===4099 ? (i%37<19 ? -1 : i) :
                         n===8195 ? (p===1539 ? 17 : p%2 ? 65536 : -1) :
+                        n===131085 ? ((i%61)<3 ? i%65536 : 2**(16+i%15)) :
                         n===131083 ? (i%128===33 || i%128===39 ? i%65536 : 2**(16+i%15)) :
                         n===131081 ? ((Math.imul(i,2654435761)>>>26)===0 ? i%65536 : 2**(16+i%15)) :
                         n===131079 ? (i%509<2 ? i%65536 : 2**(16+i%15)) :

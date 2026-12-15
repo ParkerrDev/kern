@@ -631,6 +631,61 @@ theorem windowPairPatch {S W : Type} (step : S → W → W × S)
     rw [← Nat.add_assoc (tail+1+gap+1) i 1, ← Nat.add_assoc (gap+1) i 1]
     simp [List.replicate_succ,windowRun,ih]
 
+/- An exact high mask is nonzero. Its first one bit supplies a
+   logical shift from zero through 62. Each passing lane has all
+   ones, so its low 32 bits preserve the sign bit for i32x4.bitmask. -/
+theorem windowHighShift (x : BitVec 64) (k : BitVec 6) :
+    let n := k.zeroExtend 64
+    let high := (-1 : BitVec 64) <<< n
+    let flag := if x >>> n = 0 then (-1 : BitVec 64) else 0
+    high ≠ 0 ∧ high.ctz = n ∧
+      ((flag.truncate 32).msb = true ↔ x &&& high = 0) := by
+  bv_decide
+
+/- Shuffle bytes 0..3, 8..11, 16..19 and 24..27 of two flag
+   vectors. The first input row contributes bit zero. -/
+theorem windowShuffleFlags (a b c d : BitVec 64) :
+    let v := d ++ c ++ b ++ a
+    let low := v.extractLsb' 192 32 ++ v.extractLsb' 128 32 ++
+      v.extractLsb' 64 32 ++ v.extractLsb' 0 32
+    low.getLsbD 31 = a.getLsbD 31 ∧ low.getLsbD 63 = b.getLsbD 31 ∧
+      low.getLsbD 95 = c.getLsbD 31 ∧ low.getLsbD 127 = d.getLsbD 31 := by
+  bv_decide
+
+/- With more than two matches the shifted mask must equal seven.
+   The first row and its two successors all lie in this block. -/
+theorem windowThreeBits (bits : BitVec 8) :
+    let m := bits.zeroExtend 32
+    let i := m.ctz
+    m.cpop > 2 → ((m >>> i = 7) ↔
+      (i < 6 ∧ m = ((1 : BitVec 32) <<< i ||| (1 : BitVec 32) <<< (i+1) |||
+        (1 : BitVec 32) <<< (i+2)))) := by
+  bv_decide
+
+/- Every rejection constant accepted by this loop has one signed
+   LEB payload byte. The emitter repeats its sign extension. -/
+theorem windowRejectWord (payload : BitVec 7) :
+    let extended := (payload.zeroExtend 64 <<< 57).sshiftRight 57
+    (extended ++ extended) = (payload.signExtend 64 ++ payload.signExtend 64) := by
+  bv_decide
+
+/- Three consecutive private updates may touch the same cell.
+   The public results are installed in reverse order after the fill. -/
+theorem windowTriplePatch {S W : Type} (step : S → W → W × S)
+    (reject x y z : W) (state : S) (i tail : Nat) :
+    let a := step state x
+    let b := step a.2 y
+    let c := step b.2 z
+    let init := List.replicate (tail + 3 + i) reject
+    windowRun step reject state
+      (List.replicate i none ++ some x :: some y :: some z :: List.replicate tail none) =
+      ((((init.set (i+2) c.1).set (i+1) b.1).set i a.1),c.2) := by
+  induction i with
+  | zero => simp [windowRun,windowEmpty,List.replicate_succ]
+  | succ i ih =>
+    rw [← Nat.add_assoc (tail+3) i 1]
+    simp [List.replicate_succ,windowRun,ih]
+
 /- In the conditional part of the scan, an empty mask chooses the old
    cell, adds zero and leaves the masked byte cursor unchanged. -/
 theorem windowIdle (cell sum : BitVec 64) (cursor mask : BitVec 32)

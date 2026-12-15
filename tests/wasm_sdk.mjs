@@ -160,8 +160,12 @@ if (supportsSlopTaskBatches()) {
       input[i] = cast((seed>>>26)===0 ? seed&65535 : 2**(16+(seed>>>28)%15))
     }
     assert.deepEqual(map(app),map(normal))
-    // Cycle through the masks, including every two-bit combination.
-    // Consecutive pairs share a window across map calls.
+    // Rotate short runs through every start, including block boundaries.
+    for (let i=0;i<input.length;i++) {
+      input[i] = cast(i%61<3 ? i%65536 : 2**(16+i%15))
+    }
+    assert.deepEqual(map(app),map(normal))
+    // Cycle through the masks while keeping the previous window.
     for (let offset=0;offset<input.length;offset+=8) {
       const mask = (offset>>>3)&255
       for (let j=0;j<8 && offset+j<input.length;j++) {

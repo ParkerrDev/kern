@@ -847,10 +847,12 @@ wf_vector_end:
 
 # Leave the comparison mask on the stack for i64. For i32, keep
 # the loaded vector so the skip loop can compare paired minima.
-wf_vector_read:
+wf_vector_source:
     wb 0x20,1,0xfd,0,0x44,1
     mov eax,ebx
-    call w_byte
+    jmp w_byte
+wf_vector_read:
+    call wf_vector_source
     cmp r12d,4
     je 1f
     mov rax,r14
@@ -883,6 +885,25 @@ wf_vector_skip:
     jmp wf_vector_fill
 wf_eight_fill:
     lea ebx,[r12*8]
+    cmp r12d,4
+    je wf_vector_fill
+    # The matcher admitted a single signed LEB byte. Extend its sign
+    # from bit six and repeat the exact word for a v128.const fill.
+    movzx eax,byte ptr [wf_code+r15-4]
+    shl rax,57
+    sar rax,57
+    push rax
+    push rax
+1:  call w_cursor_store
+    wb 0xfd,0x0c
+    mov rsi,rsp
+    mov ecx,16
+    call w_copy
+    call wf_store_vector
+    test ebx,ebx
+    jnz 1b
+    add rsp,16
+    ret
 wf_vector_fill:
 1:  call w_cursor_store
     call wf_rejection
@@ -892,46 +913,69 @@ wf_vector_fill:
     je 2f
     inc eax
 2:  call w_byte
-    wb 0xfd,0x0b,0x44,1
-    sub ebx,16
-    mov eax,ebx
-    call w_byte
+    call wf_store_vector
     test ebx,ebx
     jnz 1b
     ret
+wf_store_vector:
+    wb 0xfd,0x0b,0x44,1
+    sub ebx,16
+    mov eax,ebx
+    jmp w_byte
 
-# Pack two i32x4 or four i64x2 masks in row order. The ordinary
-# miss counter is free in window batches. Save all eight bits there.
+# Assemble one bit per reading, in input order. Each half has four
+# rows regardless of the public word width.
 wf_vector_bits:
     xor ebx,ebx
-1:  call wf_vector_read
-    cmp r12d,4
-    jne 2f
-    call wf_vector_mask32
-    wb 0xfd,0xa4,1                 # i32x4.bitmask
-    jmp 3f
-2:  wb 0xfd,0xc4,1                 # i64x2.bitmask
-3:  test ebx,ebx
-    jz 4f
-    wb 0x41
-    mov eax,ebx
-    bsf ecx,r12d
-    shr eax,cl                     # byte offset divided by row width
-    call w_byte
-    wb 0x74,0x72
-4:  add ebx,16
-    lea eax,[r12*8]
-    cmp ebx,eax
-    jb 1b
-    wb 0x22
+    call wf_four_bits
+    lea ebx,[r12*4]
+    call wf_four_bits
+    wb 0x41,4,0x74,0x72,0x22
     jmp wf_bit_local
+wf_four_bits:
+    cmp r12d,4
+    jne 1f
+    call wf_vector_read
+    call wf_vector_mask32
+    jmp 2f
+1:  call wf_two_flags
+    add ebx,16
+    call wf_two_flags
+    # Each flag is all zeros or all ones. Take its low 32 bits.
+    wb 0xfd,0x0d,0,1,2,3,8,9,10,11,16,17,18,19,24,25,26,27
+2:  wb 0xfd,0xa4,1                 # i32x4.bitmask
+    ret
+wf_two_flags:
+    call wf_vector_source
+    wb 0x41
+    bsf rax,r14                    # exact high mask is nonzero
+    call w_byte
+    wb 0xfd,0xcd,1                 # i64x2.shr_u by the accepted bit count
+    wb 0x42,0,0xfd,0x12,0xfd,0xd6,1
+    ret
 
-# Above two hits, leave the block untouched for the individual loop.
-# Otherwise keep the first output address and result on the stack.
-# The second lookup must see the first update even in a one-cell ring.
+# Handle three adjacent matches directly. Other masks with more than
+# two bits still leave the whole block for the individual loop.
 wf_vector_updates:
     call wf_get_bits
-    wb 0x69,0x41,2,0x4b,0x0d,1
+    wb 0x69,0x41,2,0x4b,4,0x40
+    call wf_get_bits
+    call wf_get_bits
+    wb 0x68,0x76,0x41,7,0x47,0x0d,2
+    # Keep the first two addresses and results on the Wasm stack.
+    # Each replacement must be visible to the next private lookup.
+    wb 0x20,1
+    call wf_get_bits
+    wb 0x68
+    call wf_vector_load
+    call wf_pending_result
+    call wf_following_row
+    call wf_pending_result
+    call wf_following_row
+    call wf_last_result
+    call wf_vector_store
+    call wf_vector_store
+    wb 5
     wb 0x20,1
     call wf_get_bits
     wb 0x68,0x41,7,0x71            # ctz(0) & 7 selects row zero
@@ -957,19 +1001,12 @@ wf_vector_updates:
     call wf_get_bits
     wb 0x67,0x6b                   # last set bit = 31 - clz(bits)
     call wf_vector_load
-    call wf_eight_fill
-    call wf_vector_cell
-    call wf_save_cell
-    call wf_new_sum
-    call wf_vector_store
-    call wf_get_byte
-    wb 0x41,8
-    call wf_mask_byte
-    call wf_set_byte
+    call wf_last_result
     wb 5
     call wf_eight_fill
     wb 0x0b
     call wf_vector_store
+    wb 0x0b
     # The last byte before the proposed stop is odd. It cannot be
     # mistaken for the aligned start when choosing a short retry.
     call wf_limit
@@ -977,13 +1014,39 @@ wf_vector_updates:
     lea eax,[r13+12]
     jmp w_byte
 
-# Both input loads precede the public fill. A split map writes one
+wf_pending_result:
+    call wf_commit_row
+    jmp wf_step_row
+wf_last_result:
+    call wf_eight_fill
+    call wf_commit_row
+    call wf_vector_store
+wf_step_row:
+    call wf_get_byte
+    wb 0x41,8
+    call wf_mask_byte
+    jmp wf_set_byte
+wf_commit_row:
+    call wf_vector_cell
+    call wf_save_cell
+    jmp wf_new_sum
+
+wf_following_row:
+    call wf_valid
+    wb 0x41
+    mov eax,r12d
+    call w_byte
+    jmp wf_row_address
+
+# All input loads precede the public fill. A split map writes one
 # input length further on. The marker is free until the block finishes.
 wf_vector_load:
     wb 0x41
     bsf eax,r12d
     call w_byte
-    wb 0x74,0x6a,0x22
+    wb 0x74
+wf_row_address:
+    wb 0x6a,0x22
     lea eax,[r13+12]
     call w_byte
     mov eax,0x28
