@@ -166,6 +166,8 @@ class Tasks(unittest.TestCase):
                 (opaque+"return findbyte(key,0,1,1,0);}}", both, "E82"),
                 (opaque+"return rfindbyte(key,0,1,1);}}", both, "E82"),
                 (opaque+"return countbyte(key,0,1,1);}}", both, "E82"),
+                (opaque+"return findrun(b,0,1,key,1);}}", both, "E82"),
+                (opaque+"return findrun(key,0,1,b,1);}}", both, "E82"),
                 (opaque+"return findbytes(b,0,1,key,0,1);}}", both, "E82"),
                 (opaque+"return findbytes(key,0,1,b,0,1);}}", both, "E82"),
                 (opaque+"copybytes(b,0,key,0,1);return 0;}}", both, "E82"),

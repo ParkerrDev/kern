@@ -516,6 +516,11 @@ def examples(work, arch, runner):
 
 
 def test_slices(work):
+    replay_model(work, "ByteRun", {
+        "": "shorten",
+        "propext, Quot.sound": "extend skip delimiter",
+        "propext, Classical.choice, Quot.sound": "bitmap",
+    })
     replay_model(work, "FieldScan", {
         "propext, Quot.sound": "scalar split discard found limit miss",
         "propext, Classical.choice, Quot.sound": "bounds",

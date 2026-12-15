@@ -133,6 +133,7 @@
 .equ T_DISKMETA,407
 .equ T_CHILDDISK,408
 .equ T_CLAIMPAIR,409
+.equ T_FINDRUN,410
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -226,6 +227,7 @@ keywords:
     keyword FALSE,false
     keyword T_FINDBYTE,findbyte
     keyword T_FINDBYTES,findbytes
+    keyword T_FINDRUN,findrun
     keyword FN,fn
     keyword FOLD,fold
     keyword T_RAW32,from_bits32

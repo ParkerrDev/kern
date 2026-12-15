@@ -19,7 +19,7 @@ ws_writes: .quad 0
 ws_slice: .quad 0
 .equ WS_RETURN,WS_TAIL_WRITE+1
 ws_internal: .skip F_MAX/8
-ws_indices: .skip (TA_FIND_SKIP+1)*4
+ws_indices: .skip (TA_FINDRUN+1)*4
 .balign 8
 ws_pack_table: .quad 0
 ws_vectors: .quad 0
@@ -436,7 +436,9 @@ w_stream_adapter:
     jne 1f
     mov qword ptr [ws_general_count],1
     jmp .Lws_request
-1:  cmp rax,TA_FIND_SKIP
+1:  cmp rax,TA_FINDRUN
+    je .Lws_request
+    cmp rax,TA_FIND_SKIP
     je .Lws_request
     cmp rax,TA_DROPBEFORE
     ja stream_policy
@@ -821,6 +823,8 @@ ws_raw_body:
     mov al,0x10
     call w_byte
     movzx eax,byte ptr [r9]
+    cmp eax,TA_FINDRUN
+    je 1f
     cmp eax,TA_FIND_SKIP
     je 1f
     cmp eax,WS_TAIL_WRITE

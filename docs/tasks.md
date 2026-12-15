@@ -226,6 +226,7 @@ A [pending update](#required-updates) still needs a reachable write in the same 
 * `putnum(b,offset,x)` writes the decimal digits of an `i64` or `u64` into the buffer, including a minus sign for negative values. It returns the end offset and adds no newline. It checks the whole destination range before writing. The [buffered distance program](../evaluation/distance/buffered.kn) uses this to send many lines per write.
 * `findbyte(b,start,n,value)` returns the first matching absolute offset in the slice of `n` bytes. `rfindbyte(b,start,n,value)` returns the last. Both return `start+n` on a miss. `countbyte(b,start,n,value)` returns the number of matches. The value must be in 0 through 255, even for an empty search.
 * `findbyte(b,start,n,value,skip)` ignores the first `skip` matches. For example, `findbyte(b,0,n,9,2)` locates the third tab or returns `n`. Zero gives the ordinary first match. A negative skip stops the task, even on an empty slice. The [field utility](fields.md) uses this form to select columns at run time.
+* `findrun(b,start,n,mask,width)` returns the first absolute offset of `width` consecutive bytes selected by the mask, or `start+n` on a miss. The first 32 bytes of `mask` form a bitmap. Bit `c%8` of byte `c/8` accepts the byte `c`. The two buffers can overlap. Width zero returns `start` after validation. Invalid slices, short masks and negative widths stop the task.
 * `dropbefore(b,start,n,x,y)` removes each `x` immediately followed by `y` in the original slice. It packs the remaining bytes at `start`, clears the vacated suffix to zero and returns the number kept. It needs exclusive write access. Both keys must be in 0 through 255, even for an empty slice. The last byte of a nonempty slice always survives. With equal keys, a run of three matching bytes becomes one. See the [streaming line ending converter](../examples/normalize.kn).
 * `sadbytes(a,i,b,j,n)` sums the absolute differences between corresponding unsigned bytes in two slices of length `n`. Shared reads and overlap are allowed. Both starts and the length must be nonnegative and fit the declared capacities, even for empty slices. The result fits a signed integer. For example, `sadbytes(data,0,data,1,n-1)` measures the total change between adjacent samples when `n` is positive.
 * `utf8(b,start,n)` returns the absolute offset just past the longest well-formed UTF-8 prefix of the slice, or `start+n` when the whole slice is valid. See [Text](text.md).
@@ -235,6 +236,24 @@ A [pending update](#required-updates) still needs a reachable write in the same 
 * I/O checks include ranges, errors, interrupted reads and writes, short writes and broken output pipes. Unhandled failures stop with a stderr diagnostic and exit 2. Already written bytes may be visible. The [Linux adapters](../native/task/abi.md), memory mapping and compiler are trusted. The process has access to inherited descriptors and readable files. Descriptors are integers with no static ownership or lifetime proof. Worker processes have separate writable memory. I/O remains unsandboxed and has no confidentiality guarantee.
 
 ## Byte search
+
+This task finds the first run of five ASCII digits. The two assignments set the ten bits for bytes 48 through 57. The match starts at offset 3.
+
+```
+task {
+  buf text[32];
+  buf digits[32];
+  proc main(){
+    digits[6]=255;
+    digits[7]=3;
+    let n=put(text,0,"id 12345");
+    number(1,findrun(text,0,n,digits,5));
+    return 0;
+  }
+}
+```
+
+The [checked run search](../proofs/ByteRun.lean) uses overlapping windows on AVX2 for widths through 16, and on AArch64 and SIMD WebAssembly through 8. Adjacent windows overlap by `width-1` bytes. The remaining bytes, larger widths and targets without vector support use a scalar scan. [Packet tests](../tests/find_skip.mjs) compare every path to a separate byte loop.
 
 `findbyte(data, start, n, key)` returns an absolute index. A search of an empty slice succeeds with `start`. On a miss the result is the end of the slice, which may be outside the buffer's valid indices. Check the result before reading from that position. Invalid slices and keys outside 0 through 255 stop the task.
 
@@ -863,7 +882,7 @@ Patterns are fixed strings by default (`-F`). Use `-E` for byte regular expressi
 
 The `-E` grammar includes literals, dot, bracket ranges and negation, grouping, alternation, line anchors, `*`, `+`, `?`, `{m}`, `{m,}` and `{m,n}`. Use `\xHH` for a byte, `\t \r \n \f \v` for controls and a backslash for literal punctuation. LF separates records, so `\n` cannot match inside one. The digit, word and space classes (`\d \w \s`), their uppercase complements and the boundaries `\b \B` use ASCII semantics. Both sides of an empty row are nonword. Grouping does not capture. Backreferences, lookaround, lazy quantifiers and named POSIX classes are unsupported.
 
-A Thompson program shares one accept instruction across patterns. The compiler rejects more than 256 nested groups or 4,096 instructions after expanding repeats. The matcher visits each reachable instruction at most once per input position. It caches transitions by active instruction list, preceding context and input symbol. When the state table or list storage fills up it computes uncached steps in one scratch slot. A required literal can skip whole records, but the matcher checks each candidate. See the [proof scope](../proofs/Search.md) and the [differential tests](../tests/lgrep.py).
+A Thompson program shares one accept instruction across patterns. The compiler rejects more than 256 nested groups or 4,096 instructions after expanding repeats. The matcher visits each reachable instruction at most once per input position. It caches transitions by active instruction list, preceding context and input symbol. When the state table or list storage fills up it computes uncached steps in one scratch slot. A required literal or repeated class can skip whole records. The class mask excludes LF, so a run cannot cross a record boundary. The matcher checks the remaining conditions on each candidate. A search consisting solely of one qualifying repeated class needs no further check when the filter uses its full minimum width. See the [proof scope](../proofs/Search.md) and the [differential tests](../tests/lgrep.py).
 
 For case-sensitive fixed strings without inversion, lgrep can search a block of complete records at once. This path accepts 1 through 16 patterns, each 1 through 32 bytes long, in buffered input from 256 bytes through 16 MiB. A cursor remembers each pattern's next occurrence. The earliest occurrence selects its whole record. The scanner advances past that record, reusing every cursor still in range. Multiple hits in one record produce one selection. Counting LF bytes in skipped runs preserves the original line numbers.
 

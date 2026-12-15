@@ -1030,6 +1030,143 @@ tx_find_skip:
     ret
 tx_find_skip_end:
 
+# (base, capacity, start, count, bitmap, map size, width, dispatch).
+# Bit c%8 in byte c/8 selects c. The first qualifying run wins.
+tx_findrun:
+    sub rsi,rdx
+    jb .Lrun_bad
+    cmp rcx,rsi
+    ja .Lrun_bad
+    cmp r9,32
+    jb .Lrun_bad
+    mov rax,rdx
+    test r10,r10
+    js .Lrun_bad
+    jz .Lrun_return
+    lea rsi,[rdx+rcx]
+    cmp r10,rcx
+    ja .Lrun_miss
+    cmp rcx,32
+    jb .Lrun_scalar
+    cmp r10,16
+    ja .Lrun_scalar
+    test r11,r11
+    jz .Lrun_scalar
+    movzx edx,byte ptr [r11]
+    cmp edx,2
+    je .Lrun_wide
+    cmp edx,1
+    je .Lrun_scalar
+    mov r9,rax
+    push rbx
+    tx_classify edx
+    pop rbx
+    mov rax,r9
+    mov [r11],dl
+    cmp edx,2
+    jne .Lrun_scalar
+
+.Lrun_wide:
+    # Both halves of the table are replicated in both lanes. Use
+    # the input sign bit to select the half and its low bits to
+    # select a single bit in that byte.
+    vbroadcasti128 ymm4,[r8]
+    vbroadcasti128 ymm5,[r8+16]
+    vbroadcasti128 ymm6,[rip+.Lrun_bits]
+    vpbroadcastb ymm7,byte ptr [rip+.Lrun_low]
+    vpbroadcastb ymm8,byte ptr [rip+.Lrun_index]
+    lea r9,[rsi-32]
+    mov edx,33
+    sub edx,r10d
+.Lrun_block:
+    vmovdqu ymm0,[rdi+rax]
+    vpsrlw ymm1,ymm0,3
+    vpand ymm1,ymm1,ymm8
+    vpshufb ymm2,ymm4,ymm1
+    vpshufb ymm3,ymm5,ymm1
+    vpblendvb ymm2,ymm2,ymm3,ymm0
+    vpand ymm0,ymm0,ymm7
+    vpshufb ymm1,ymm6,ymm0
+    vpand ymm2,ymm2,ymm1
+    vpcmpeqb ymm2,ymm2,ymm1
+    vpmovmskb r11d,ymm2
+    test r11d,r11d
+    jz .Lrun_next
+    # If M represents k successive members then M & (M >> s)
+    # represents k+s for 0 <= s <= k. Double up to the final step.
+    cmp r10d,1
+    je .Lrun_hit
+    mov ecx,r11d
+    shr ecx,1
+    and r11d,ecx
+    jz .Lrun_next
+    cmp r10d,2
+    je .Lrun_hit
+    mov ecx,r10d
+    sub ecx,2
+    cmp ecx,2
+    jbe .Lrun_last
+    mov ecx,r11d
+    shr ecx,2
+    and r11d,ecx
+    jz .Lrun_next
+    mov ecx,r10d
+    sub ecx,4
+    cmp ecx,4
+    jbe .Lrun_last
+    mov ecx,r11d
+    shr ecx,4
+    and r11d,ecx
+    jz .Lrun_next
+    mov ecx,r10d
+    sub ecx,8
+.Lrun_last:
+    vmovd xmm0,r11d
+    shr r11d,cl
+    vmovd ecx,xmm0
+    and r11d,ecx
+    jnz .Lrun_hit
+.Lrun_next:
+    # Leave width-1 bytes for a possible cross-window match.
+    add rax,rdx
+    cmp rax,r9
+    jbe .Lrun_block
+    vzeroupper
+.Lrun_scalar:
+    xor ecx,ecx
+    cmp rax,rsi
+    jae .Lrun_return
+1:  movzx edx,byte ptr [rdi+rax]
+    inc rax
+    bt qword ptr [r8],rdx
+    jnc .Lrun_scalar
+    inc rcx
+    cmp rcx,r10
+    je 2f
+    cmp rax,rsi
+    jb 1b
+.Lrun_miss:
+    mov rax,rsi
+.Lrun_return:
+    ret
+2:  sub rax,r10
+    ret
+.Lrun_hit:
+    bsf r11d,r11d
+    add rax,r11
+    vzeroupper
+    ret
+.Lrun_bad:
+    mov rax,-1
+    ret
+.Lrun_bits:
+    .byte 1,2,4,8,16,32,64,128,1,2,4,8,16,32,64,128
+.Lrun_low:
+    .byte 7
+.Lrun_index:
+    .byte 15
+tx_findrun_end:
+
 # Only the optimizing x86 task adapter supplies a non-null feature
 # byte in RAX. Use a confirmed decision immediately. Short cold calls
 # avoid CPUID. A long call resolves any pending state in one probe.

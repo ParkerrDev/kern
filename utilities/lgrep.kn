@@ -91,6 +91,11 @@ task {
   var rxInitial;
   var boundary;
   var afterSeed;
+  buf runMask[32];
+  var runHead;
+  var runExit;
+  var runWidth;
+  var runOnly;
 
   proc end_pattern() {
     if total>=len(ready) { fail("lgrep: more than 4096 patterns"); }
@@ -470,6 +475,14 @@ task {
       start=entry;
       i=i-1;
     }
+    # A repeated class in the outer concatenation contributes a
+    # required run. A group with an internal choice has distinct
+    # entry and exit instructions and cannot qualify here.
+    if rxDepth==0 && head==exit && rxOp[head]==256 && least>runWidth {
+      runWidth=least;
+      runHead=head;
+      runExit=end;
+    }
     if rxFirst==0 { rxFirst=start; } else { edge[rxLast]=start; }
     rxLast=end;
     return 0;
@@ -655,6 +668,30 @@ task {
     return 0;
   }
 
+  proc classFilter() {
+    var i=0;
+    while i<32 {
+      var bits=0;
+      var weight=1;
+      var c=i*8;
+      while c<i*8+8 {
+        # Never join bytes across an LF, even in a negated class.
+        if c!=10 && members[forked[runHead]+codes[c]]!=0 { bits=bits+weight; }
+        weight=weight*2;
+        c=c+1;
+      }
+      runMask[i]=bits;
+      i=i+1;
+    }
+    if runWidth>16 {
+      runWidth=16;
+    } else {
+      if runHead==rxRoot && runExit==rxLast { runOnly=1; }
+    }
+    blocks=1;
+    return 0;
+  }
+
   proc compileRegex() {
     if total==0 { return 0; }
     var i=0;
@@ -683,23 +720,27 @@ task {
     }
     rxStates=1;
     rxInitial=intern(2);
-    if total==1 && rxBranch==0 && seedSize>0 && folding==0 && invert==0 {
+    if total!=1 || rxBranch!=0 || invert!=0 { return 0; }
+    if seedSize==0 || folding!=0 {
+      if runWidth>=2 { return classFilter(); }
+      return 0;
+    }
+    runWidth=0;
+    i=0;
+    while i<seedSize {
+      seed[i]=rxOp[seedPC+i];
+      if seed[i]==10 { return 0; }
+      i=i+1;
+    }
+    blocks=1;
+    if seedPC==rxRoot {
+      var state=rxInitial;
       i=0;
-      while i<seedSize {
-        seed[i]=rxOp[seedPC+i];
-        if seed[i]==10 { return 0; }
+      while i<seedSize && state!=1 {
+        state=transition(state,seed[i]);
         i=i+1;
       }
-      blocks=1;
-      if seedPC==rxRoot {
-        var state=rxInitial;
-        i=0;
-        while i<seedSize && state!=1 {
-          state=transition(state,seed[i]);
-          i=i+1;
-        }
-        if state<1024 { afterSeed=state; }
-      }
+      if state<1024 { afterSeed=state; }
     }
     return 0;
   }
@@ -919,6 +960,7 @@ task {
   # Each cursor holds the first remaining hit for one pattern, or limit.
   # Advancing past a row invalidates only cursors inside that row.
   proc earliest(limit) {
+    if runWidth!=0 { return findrun(record,origin,limit-origin,runMask,runWidth); }
     if regex!=0 { return findbytes(record,origin,limit-origin,seed,0,seedSize); }
     if total==1 { return findbytes(record,origin,limit-origin,patterns,0,used); }
     var best=limit;
@@ -954,7 +996,7 @@ task {
         size=end-origin;
       }
       var yes=1;
-      if regex!=0 {
+      if regex!=0 && runOnly==0 {
         var begin=origin;
         var start=rxInitial;
         if afterSeed!=0 { begin=hit+seedSize; start=afterSeed; }

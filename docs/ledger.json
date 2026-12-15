@@ -30829,7 +30829,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "6f6be398abd7d20b9795f0d686cddb929dd25d6ae3aa5c446e797387b4ca9706"
+      "sha256": "777a574441894b9efd3aff7ccc4f3bdcfe0f181e16616e231e9db99169f423f2"
     },
     "network": {
       "label": "Transfer client limits",
@@ -33289,7 +33289,7 @@
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "532c07f1ba4edfe262bbe4ea0137223480f405a0d7664aae2caa525c86ce667d"
+      "sha256": "8d493d898b01c53effc5b0f6b55921017d68f6a13338dbe1596f96c39d068615"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -33309,7 +33309,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "8841f0034a761a7ebf0c3af69ba353f2d9ff20a5c7a13c9627f6a450a1270d30"
+      "sha256": "2726a2da4eb2acafd4a3040008667c688154595fccd8ea7ab36b93baddf3016f"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -33319,7 +33319,7 @@
     "sliceArm": {
       "label": "AArch64 slice routines",
       "path": "native/task/arm.s",
-      "sha256": "d437ccacb5df393fe21355f463d736a50f9fdc151a7a7c9cd0567d0ded6d02a0"
+      "sha256": "81fc081442a44698077bcd7ed191cd55f15812019b40bb22e43606366d123a50"
     },
     "microFold": {
       "label": "Earlier CPU operation receipts",
@@ -34569,7 +34569,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "8841f0034a761a7ebf0c3af69ba353f2d9ff20a5c7a13c9627f6a450a1270d30"
+      "sha256": "2726a2da4eb2acafd4a3040008667c688154595fccd8ea7ab36b93baddf3016f"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -34964,12 +34964,12 @@
     "bloodRegexTool": {
       "label": "Byte expressions and fixed strings",
       "path": "utilities/lgrep.kn",
-      "sha256": "a1bbe0c03884a0db714fc5d2268766cf97186c7a268748daffc8c876bd25d179"
+      "sha256": "4d007b84f0d4d9a1ad66d706beaa7e1d447aabf5bf02cea585b3cee36d2278ba"
     },
     "bloodRegexTests": {
       "label": "Search limits and reference cases",
       "path": "tests/lgrep.py",
-      "sha256": "4ccf372f66f2d80324c6c95a7f96b432521114cf287446734956c94bbc4d9528"
+      "sha256": "d206a4c5ebb551a8ffd91ea59e005cac2c968ea7c0ba1157a3c831e5b7be6ca4"
     },
     "bloodRegexProof": {
       "label": "Required literal and cache lemmas",
@@ -35349,7 +35349,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "d1516332488040d427b1e910a4d56572e456f8b155fc33052d6a271f1d858ed5"
+      "sha256": "44a0c0b0fdd71a9814dadd1b50ed3202a16ec61b8fdf74eed07fb6d87d683688"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
@@ -35414,7 +35414,7 @@
     "Search": {
       "label": "Fixed-string search model",
       "path": "proofs/Search.md",
-      "sha256": "46474e57fc8df0cba213a880015e66510d0b4283dcfa2e97ad11356b2df11f7b"
+      "sha256": "110bad4ed5eac719f561511578f402069561d2298c7173a70a5e655377a12bf8"
     },
     "SearchLean": {
       "label": "Lean source",

@@ -206,6 +206,23 @@ def expressions(root):
                                 if bool(matcher.search(row)) != ("v" in flags))
             yield Case(f"expression-{i}-{flags}", ("-En"+flags, "--", pattern), data, expected, int(not expected))
 
+    # No literal seed, including case-folded masks, optional paths,
+    # alternatives and a run longer than the vector filter.
+    runs = [b"aa", b"a", b"9"*15, b"9"*16, b"9"*17, b"9"*18, b"BbB", b"\xff"*4,
+            b"aA9A", b"123", b"b"*60, b"y", b"", b"ab"*40, b"\t\tA", b"CCCC1",
+            b"!"*50, b"X"*65534+b"1255Y", b"0001", b"33333x", b"AaA"]
+    block = b"\n".join(runs)
+    for i, pattern in enumerate((rb"[a-z]{3}", rb"[A-Z]{2,}", rb"(\d){2,3}", rb"\d{17,}",
+                                 rb"\d{4}x", rb"^[a-z]{5,}", rb"\b\d{3,}\b", rb"\D{17}$",
+                                 rb"\s{2}[^a-z]", rb"[^9]{3,}", rb"([a-z]{3})?", rb"\d{5}|[A-Z]",
+                                 rb"[0-9]{2}[a-z]{3}", rb"[\xff]{3}", rb"([0-9]{2}){0,4}",
+                                 rb"^[a-z]{2,4}$", rb"[^a]{4,}x", rb"\d{5,}x?", rb"[^\x00]{4}")):
+        for flags in ("", "i"):
+            matcher = re.compile(pattern, re.ASCII | (re.I if flags else 0))
+            expected = b"".join(b"%d:" % j + row + b"\n" for j, row in enumerate(runs, 1) if matcher.search(row))
+            yield Case(f"run-{i}-{flags}", ("-En"+flags, pattern), block, expected, int(not expected))
+    yield Case("run-clear-lf", ("-Ec", r"\s{2}"), b" \n"*400, b"0\n", 1)
+    yield Case("run-many", ("-Ec", "-e", r"[a-z]{3}", "-e", r"\d{4}"), b"abc\n1234\n"*64, b"128\n")
     put(root, b"patterns", b"^abc$\n^\\x00\n")
     put(root, b"left", b"abc\na\n1\n")
     put(root, b"right", b"\x00xyz\nabc\n")

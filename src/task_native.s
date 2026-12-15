@@ -19,6 +19,7 @@ t_findbyte: .quad 0
 t_dispatch: .quad 0
 t_rfindbyte: .quad 0
 t_find_skip: .quad 0
+t_findrun: .quad 0
 t_json_spans: .quad 0
 t_json_compact: .quad 0
 t_countbyte: .quad 0
@@ -642,6 +643,8 @@ t_adapter:
 5:  pop rdi
     cmp edi,T_COPYROWS
     je .Ladapter_copyrows
+    cmp edi,TA_FINDRUN
+    je .Ladapter_findrun
     cmp edi,TA_DROPBEFORE
     je .Ladapter_dropbefore
     cmp qword ptr [stream_mode],0
@@ -840,6 +843,7 @@ t_adapter:
 
 # Dispatch 1 trains the shared feature byte on short scans. Dispatch 2
 # uses a wider prefix only with --opt, x86-64 and room for that byte.
+# Dispatch 3 puts the feature byte address in R11 after seven operands.
 .macro byte_helper name,op=,finish=.Ladapter_check,dispatch=0
 .Ladapter_\name:
     .ifc \name,cmpbytes
@@ -920,24 +924,24 @@ t_adapter:
     call imm32
     mov rax,[t_\name]
 5:
-    .elseif \dispatch==1
+    .elseif \dispatch
     cmp qword ptr [arm_target],0
     jne 5f
     cmp qword ptr [t_dispatch],0
     je 6f
-    .ifc \name,cmpbytes
-    emit 0x4d,0x8d,0x9f              # lea r11,[r15+private byte]
-    .else
+    .ifc \name,findbyte
     emit 0x4d,0x8d,0x8f              # lea r9,[r15+private byte]
+    .else
+    emit 0x4d,0x8d,0x9f              # lea r11,[r15+private byte]
     .endif
     mov rax,[t_dispatch]
     call imm32
     jmp 7f
 6:
-    .ifc \name,cmpbytes
-    emit 0x45,0x31,0xdb              # xor r11d,r11d
-    .else
+    .ifc \name,findbyte
     emit 0x45,0x31,0xc9              # xor r9d,r9d
+    .else
+    emit 0x45,0x31,0xdb              # xor r11d,r11d
     .endif
 7:  mov rax,[t_\name]
 5:
@@ -966,6 +970,7 @@ byte_helper copyrows,TCOPYBYTES
 byte_helper findbyte,TFINDBYTE,.Ladapter_check,1
 byte_helper rfindbyte,TRFINDBYTE
 byte_helper find_skip,TFIND_SKIP
+byte_helper findrun,TFINDRUN,.Ladapter_check,3
 byte_helper json_spans,TJSON_SPANS
 byte_helper json_compact,TJSON_COMPACT
 byte_helper countbyte,TCOUNTBYTE,.Ladapter_check,2

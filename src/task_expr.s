@@ -404,6 +404,8 @@ t_atom:
     je .Lta_id
     cmp r12,NUM
     je .Lta_num
+    cmp r12,T_FINDRUN
+    je .Lta_builtin
     cmp r12,T_DROPBEFORE
     je .Lta_builtin
     cmp r12,T_SADBYTES
@@ -902,6 +904,8 @@ t_user:
 .equ TA_CHILDDISK,TB_CHILDDISK+1
 .equ TB_CLAIMPAIR,61
 .equ TA_CLAIMPAIR,TB_CLAIMPAIR+1
+.equ TB_FINDRUN,62
+.equ TA_FINDRUN,TB_FINDRUN+1
 t_compact_args: .asciz "rii"       # after out, at, work: src, start, length
 t_span_args: .asciz "ririi"         # after words: paths, size, source, start, length
 t_args:
@@ -964,6 +968,7 @@ t_args:
     .asciz "riiw"                  # diskmeta(path,n,follow,info)
     .asciz "iriiw"                 # childdisk(fd,path,start,n,info)
     .asciz "ii"                    # claimpair(first,second)
+    .asciz "riiri"                 # findrun(buf,start,n,bitmap,width)
 .text
 t_builtin:
     save
@@ -1023,6 +1028,11 @@ t_try_builtin:
     call t_fs_init
 .Ltb_start:
     mov r12,[tok]
+    cmp r12,T_FINDRUN
+    jne 1f
+    mov r12d,TB_FINDRUN
+    jmp .Ltb_signature
+1:
     cmp r12,T_WRITEBATCH
     jne 1f
     cmp qword ptr [allow_workers],1

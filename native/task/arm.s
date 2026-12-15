@@ -373,6 +373,78 @@ op_TFIND_SKIP:
 5:  mov x0,#-1
     ret
 
+// A 32-byte bitset admits every possible input byte. Validate the
+// complete slice even when the empty run succeeds at the start.
+op_TFINDRUN:
+    subs x1,x1,x2
+    b.lo 9f
+    cmp x3,x1
+    b.hi 9f
+    cmp x5,#32
+    b.lo 9f
+    tbnz x6,#63,9f
+    cbz x6,7f
+    add x1,x2,x3
+    cmp x6,x3
+    b.hi 8f
+    cmp x6,#8
+    b.hi 4f
+    cmp x3,#16
+    b.lo 4f
+    ld1 {v4.16b,v5.16b},[x4]
+    movi v6.16b,#7
+    movi v7.16b,#1
+    mov w5,#17
+    sub w5,w5,w6
+    sub x3,x1,#16
+1:  add x7,x0,x2
+    ldr q0,[x7]
+    ushr v1.16b,v0.16b,#3
+    tbl v2.16b,{v4.16b,v5.16b},v1.16b
+    and v0.16b,v0.16b,v6.16b
+    ushl v0.16b,v7.16b,v0.16b
+    cmtst v2.16b,v2.16b,v0.16b
+    shrn v2.8b,v2.8h,#4
+    fmov x7,d2
+    cbz x7,3f
+    // Each byte now occupies a nibble. Slide one position per step.
+    mov x8,x7
+    subs x9,x6,#1
+    b.eq 6f
+2:  lsr x8,x8,#4
+    ands x7,x7,x8
+    b.eq 3f
+    subs x9,x9,#1
+    b.ne 2b
+    b 6f
+3:  add x2,x2,x5
+    cmp x2,x3
+    b.ls 1b
+4:  mov x3,#0
+5:  cmp x2,x1
+    b.hs 8f
+    ldrb w7,[x0,x2]
+    add x2,x2,#1
+    lsr w8,w7,#3
+    ldrb w8,[x4,x8]
+    and w7,w7,#7
+    lsr w8,w8,w7
+    tbz w8,#0,4b
+    add x3,x3,#1
+    cmp x3,x6
+    b.lo 5b
+    sub x2,x2,x6
+    b 7f
+6:  rbit x7,x7
+    clz x7,x7
+    add x2,x2,x7,lsr #2
+7:  mov x0,x2
+    ret
+8:  mov x0,x1
+    ret
+9:  mov x0,#-1
+    ret
+
 // Mask off each high bit before the addition to prevent inter-byte
 // carries. A high bit stays clear only for a zero byte of the XOR.
 op_TCOUNTBYTE:

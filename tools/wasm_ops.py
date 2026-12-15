@@ -230,6 +230,65 @@ def scan(which, vector):
     """
 
 
+def find_run(vector):
+    # Select one of 32 bitmap bytes and a bit for each lane. A
+    # swizzle outside its 16-byte half contributes zero.
+    wide = """
+    local.get $width i64.const 8 i64.le_u if
+      local.get $b i32.wrap_i64 v128.load local.set $low
+      local.get $b i32.wrap_i64 v128.load offset=16 local.set $high
+      block loop
+        local.get $end local.get $ap i32.sub i32.const 16 i32.lt_u br_if 1
+        local.get $ap v128.load local.tee $bytes i32.const 3 i8x16.shr_u local.set $index
+        local.get $low local.get $index i8x16.swizzle
+        local.get $high local.get $index i32.const 16 i8x16.splat i8x16.sub i8x16.swizzle
+        v128.or
+        v128.const i8x16 1 2 4 8 16 32 64 128 1 2 4 8 16 32 64 128
+        local.get $bytes i32.const 7 i8x16.splat v128.and i8x16.swizzle local.tee $bits
+        v128.and local.get $bits i8x16.eq i8x16.bitmask local.tee $mask if
+          local.get $mask local.set $shift
+          local.get $width i32.wrap_i64 local.set $left
+          block loop
+            local.get $left i32.const 1 i32.eq br_if 1
+            local.get $shift i32.const 1 i32.shr_u local.tee $shift
+            local.get $mask i32.and local.tee $mask i32.eqz br_if 1
+            local.get $left i32.const 1 i32.sub local.set $left br 0
+          end end
+          local.get $mask if
+            local.get $ap local.get $mask i32.ctz i32.add i64.extend_i32_u local.get $a i64.sub return
+          end
+        end
+        local.get $ap i32.const 17 i32.add local.get $width i32.wrap_i64 i32.sub local.set $ap
+        br 0
+      end end
+    end""" if vector else ""
+    return f"""
+    (local $ap i32) (local $end i32) (local $c i32) (local $run i64)
+    {'(local $bytes v128) (local $index v128) (local $low v128) (local $high v128) (local $bits v128)' if vector else ''}
+    {'(local $mask i32) (local $left i32) (local $shift i32)' if vector else ''}
+    {bounds()}
+    local.get $bcap i64.const 32 i64.lt_u if unreachable end
+    local.get $width i64.const 0 i64.lt_s if unreachable end
+    local.get $width i64.eqz if local.get $i return end
+    local.get $width local.get $n i64.gt_u if local.get $i local.get $n i64.add return end
+    local.get $ap local.get $n i32.wrap_i64 i32.add local.set $end
+    {wide}
+    block loop
+      local.get $ap local.get $end i32.eq br_if 1
+      local.get $b i32.wrap_i64 local.get $ap i32.load8_u local.tee $c i32.const 3 i32.shr_u
+      i32.add i32.load8_u local.get $c i32.const 7 i32.and i32.shr_u i32.const 1 i32.and
+      if
+        local.get $run i64.const 1 i64.add local.tee $run local.get $width i64.eq if
+          local.get $ap i32.const 1 i32.add i64.extend_i32_u local.get $a i64.sub local.get $width i64.sub return
+        end
+      else
+        i64.const 0 local.set $run
+      end
+      local.get $ap i32.const 1 i32.add local.set $ap br 0
+    end end
+    local.get $i local.get $n i64.add"""
+
+
 def find_skip(vector):
     # Skip entire groups, then search the winning group and tail bytewise.
     group = """
@@ -741,6 +800,7 @@ def helpers():
     yield 53, one + " x y", dropbefore(False), dropbefore(True)
     yield 54, "fd " + one, write(True), None
     yield 56, one + " v skip", find_skip(False), find_skip(True)
+    yield 63, one + " b bcap width", find_run(False), find_run(True)
 
 
 def word(stream):
