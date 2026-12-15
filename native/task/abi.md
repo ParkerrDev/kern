@@ -346,6 +346,15 @@ candidate, which may be a tagged zero. The called and inlined probes
 use volatile XMM0 through XMM3 and preserve R10. See the
 [scalar comparison](../../evaluation/micro/map_quads.md).
 
+For an expression such as `1+shr(x,32)`, the optimized x86-64 path
+can read the high word of a frame slot directly into RCX. A logical
+shift zero-extends the word and an arithmetic shift sign-extends it.
+If the entire left operand is a signed 32-bit constant, adding it or
+multiplying by it fits in a signed 64-bit result. The compiler uses
+a signed immediate in LEA or IMUL. Byte stores still validate the
+result and the index. See the [tests](../../tests/direct_map.py)
+and [measurements](../../evaluation/micro/high_math.md).
+
 A complete `load32` or a recognized low mask gives the compiler a 32-bit bound for a defaulted lookup key or a `store32` value. The default expression still runs after evaluating the key and before rejecting an out-of-range result. A literal default can go directly into r10. A computed default must preserve the key across the computation.
 
 On x86-64, `put32s` can write zero to the starting slots of a short prefix before inserting into an empty map. This can avoid a second page fault when a read of zero-filled anonymous storage precedes a write. The helper checks the complete input range first. The prefix spans `capacity/256` rows, rounded down, for batches of at least 4,096 rows and at least one eighth of the active capacity. The slots are already zero, each belongs to a key the batch will probe and the map cannot fill before the prefix ends. The ordinary insertion loop still processes every row in order.

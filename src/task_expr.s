@@ -183,10 +183,10 @@ t_prec:
 .ifndef MIRROR_FRAME
 .Lte_indexed:
     # A whole frame read followed by a literal right shift can use RCX.
-    # The left value stays in RAX and all arithmetic guards remain.
+    # Only bounded literal arithmetic below may drop its overflow edge.
     lea rcx,[r15+12]
     cmp rcx,[code_end]
-    jne 1f
+    jne .Lte_index_byte
     cmp qword ptr [t_opt],0
     je .Lte_swap
     cmp dword ptr [r15],0x858b4850
@@ -214,7 +214,44 @@ t_prec:
     lea rcx,[r15+6]
 .Lte_high_done:
     mov [code_end],rcx
-    jmp .Lte_paired
+    # Keep the normal checked path unless the complete left operand is
+    # a signed 32-bit constant and the right is the frame high word above.
+    sub r9d,7                        # unit literal or signed imm32
+    cmp r9d,1
+    ja .Lte_paired
+    mov edi,0x418d48                 # lea rax,[rcx+disp8]
+    mov edx,0x818d48                 # lea rax,[rcx+disp32]
+    cmp dword ptr [r13],43
+    je 1f
+    cmp dword ptr [r13],42
+    jne .Lte_paired
+    mov edi,0xc16b48                 # imul rax,rcx,imm8
+    mov edx,0xc16948                 # imul rax,rcx,imm32
+1:  cmp word ptr [r15-7],0xc748
+    jne .Lte_paired
+    cmp byte ptr [r15-5],0xc0
+    jne .Lte_paired
+    # Move the high-word load over MOV RAX,imm32. It occupies six or
+    # seven bytes. The following instruction overwrites the extra bytes.
+    mov eax,[r15-4]
+    mov rsi,[r15]
+    mov [r15-7],rsi
+    sub rcx,7
+    # Even the largest logical high word times -2^31 fits in i64.
+    # LEA and IMUL sign-extend their immediate. Keep the result wide.
+    movsx esi,al
+    cmp esi,eax
+    je 2f
+    mov [rcx],edx
+    mov [rcx+3],eax
+    add rcx,7
+    jmp 3f
+2:  shl eax,24
+    or eax,edi
+    mov [rcx],eax
+    add rcx,4
+3:  mov [code_end],rcx
+    jmp .Lte_more
 .Lte_frame_shift:
     and edx,0xc0efffff
     cmp edx,0xe8c148
@@ -223,7 +260,7 @@ t_prec:
     or byte ptr [r15+10],1
     mov ecx,11
     jmp .Lte_drop_push
-1:
+.Lte_index_byte:
     # A complete push and zero-extending indexed byte read. Only the
     # checked, direct-register index path emits this form. Load ECX
     # instead, retaining the full left operand in RAX and all checks.

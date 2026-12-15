@@ -504,8 +504,9 @@ t_local_write:
 # Expression shapes use one-based mirror numbers, 7 for a literal one,
 # and zero for unknown. A binary shape packs [operator, right, left].
 # Only two atomic operands survive. Never reassociate checked arithmetic.
+# R9 returns the original left shape for high-word arithmetic.
 t_binary_shape:
-    mov rcx,[rsp+8]
+    mov r9,[rsp+8]
     mov qword ptr [rsp+8],0
 .ifndef HEAD_TEST
     # Tag 17 carries the scalar multiplier only to choose a correction
@@ -527,7 +528,7 @@ t_binary_shape:
     # A complete signed sum with a zero-extended byte on the right.
     mov qword ptr [rsp+8],14
     ret
-1:  dec rcx
+1:  lea rcx,[r9-1]
     cmp rcx,6
     jae 1f
 .ifndef HEAD_TEST

@@ -485,7 +485,7 @@ The `packed_lookup` theorem starts from the packed rows and tag. Given the repre
 
 [MapRows.lean](../proofs/MapRows.lean) adds 14 theorems. The model checks four-byte access and little-endian encoding, then compares the last-record bound with the signed multiplication guard on x86-64 and the two product halves on AArch64. These equivalences assume nonnegative arguments and a buffer smaller than 2^63 bytes. Every record in a valid range fits. For any valid initial map and sequence of 32-bit pairs, `batch` proves that the final map models the ordered updates in the successful prefix. A nonempty remainder starts with an absent key in a full map. The count, tag and lookup invariants survive either outcome. The `checked` theorem starts from a byte buffer and a strided range. It relates the decoded records to all three results. Success applies every pair, error 22 leaves the original state intact, and error 28 preserves the successful prefix. The theorem covers the model after signed argument validation. It does not verify the generated machine code.
 
-[DirectMap.lean](../proofs/DirectMap.lean) adds 48 theorems. With a live zero tag, `nearHit` bounds the predicted index and proves that a matching key returns the specified value. A mismatch retries the same query. `shortSpan` proves that adding four to the signed eight-slot threshold admits exactly the positions with at least four slots left. The [probe study](../evaluation/micro/map_near.md) records output checks and performance for both callers. A cleared displacement flag implies every live key is at home. For any valid map, `replacement` proves that a guessed slot holding the same nonzero key agrees with a full search and preserves the tag and count. The proof follows single inserts, replacements and whole batches through the first failure. `correct` equates the one-slot answer and the general probe with the same specification. The storage limit keeps the count within its low 32 bits. `mask` proves that retaining the low 32 bits of any 64-bit word implements the mask. `fields` proves that the signed right shift and mask recover the tag and value for every hit or miss. `skip` justifies skipping stores for a pair of misses in a fresh zeroed buffer. Instruction selection is checked separately.
+[DirectMap.lean](../proofs/DirectMap.lean) adds 50 theorems. With a live zero tag, `nearHit` bounds the predicted index and proves that a matching key returns the specified value. A mismatch retries the same query. `shortSpan` proves that adding four to the signed eight-slot threshold admits exactly the positions with at least four slots left. The [probe study](../evaluation/micro/map_near.md) records output checks and performance for both callers. A cleared displacement flag implies every live key is at home. For any valid map, `replacement` proves that a guessed slot holding the same nonzero key agrees with a full search and preserves the tag and count. The proof follows single inserts, replacements and whole batches through the first failure. `correct` equates the one-slot answer and the general probe with the same specification. The storage limit keeps the count within its low 32 bits. `mask` proves that retaining the low 32 bits of any 64-bit word implements the mask. `fields` proves that the signed right shift and mask recover the tag and value for every hit or miss. `skip` justifies skipping stores for a pair of misses in a fresh zeroed buffer. Instruction selection is checked separately.
 
 For a packed lookup mask, `lane` proves that dividing the first set bit
 index by two selects the first candidate. It also handles a zero mask by
@@ -548,8 +548,14 @@ sign extension or zero extension of the high word. `highFrame` combines
 these identities with the signed displacement check. For a complete frame
 read on little-endian x86-64, the compiler can read four bytes at the
 original displacement plus four. A displacement that would overflow
-keeps the original sequence. The arithmetic that consumes the word
-still performs its own checks.
+keeps the original sequence. When the complete left operand is a signed
+32-bit constant, `highArithmetic` bounds its sum and product with either
+extension inside signed 64-bit range. `highImmediate` checks the signed
+8-bit and 32-bit immediate choices. The optimized x86-64 path can then
+use LEA or IMUL without an overflow branch. Wider constants, different
+shift counts and other operations keep their own checks. The
+[high-word comparison](../evaluation/micro/high_math.md) separates
+machine-code size and instruction counts from elapsed time.
 
 `narrowLoad` and `narrowMask` prove that a zero-extended load or a mask
 below 2^32 yields the same value after truncation and zero extension.

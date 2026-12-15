@@ -138,6 +138,10 @@ def high_words(work,arch,runner,opt):
     # neighboring counts must retain their own shift semantics.
     terms = [f"7-shr(x,{i})" for i in (31,32,33)] + [
         "7+ushr(x,32)", "9*shr(x,32)", "9*ushr(x,32)", "shr(x,32)+ushr(x,32)"]
+    constants = (-2**31,-129,-128,-1,0,1,127,128,2**31-1)
+    for c in constants:
+        terms.extend((f"({c})+shr(x,32)",f"({c})+ushr(x,32)",
+                      f"({c})*shr(x,32)",f"({c})*ushr(x,32)"))
     body = "".join(f"number(1,{term});byte(1,10);" for term in terms)
     code = """task {buf a[512];
       proc main(){
@@ -157,11 +161,15 @@ def high_words(work,arch,runner,opt):
         unsigned = high & MASK
         expected.extend(7-(x >> i) for i in (31,32,33))
         expected.extend((7+unsigned,9*high,9*unsigned,high+unsigned))
+        for c in constants:
+            expected.extend((c+high,c+unsigned,c*high,c*unsigned))
     program = compile_task(work,arch,code,opt)
     execute([program],runner,"".join(f"{x}\n" for x in expected).encode(),struct.pack("<64q",*values))
     if opt and arch=="x86_64":
         image = program.read_bytes()
-        for opcode in ("48 63 8d","8b 8d","48 c1 f9 1f","48 c1 f9 21"):
+        for opcode in ("48 63 8d","8b 8d","48 c1 f9 1f","48 c1 f9 21",
+                       "48 8d 41 80","48 8d 81 80 00 00 00",
+                       "48 6b c1 7f","48 69 c1 00 00 00 80"):
             require(bytes.fromhex(opcode) in image,("high word encoding",opcode))
 
 
@@ -186,6 +194,10 @@ def narrow_checks(work,arch,runner,opt):
                "number(1,x+shr(x,32));","number(1,x+ushr(x,32));",
                "let y=-1;number(1,x-shr(y,32));","number(1,x*ushr(x,32));",
                "number(1,get32(t,load32(a,5),mark()));",
+               "number(1,9223372036854775807+shr(x,32));",
+               "number(1,(x+0)+shr(x,32));",
+               "let y=-1;number(1,2147483649*ushr(y,32));",
+               "let y=-1;number(1,2147483647*ushr(y,30));",
                "store32(a,x+1,mark());"):
         execute([task(op)],runner,None)
     # An invalid key is checked after fallback evaluation. A failed key
@@ -205,7 +217,7 @@ def test_direct(work):
             narrow_checks(work,arch,runner,opt)
             high_words(work,arch,runner,opt)
             shifts(work,arch,runner,opt)
-        print(arch,"both profiles passed map transitions, 448 high words, 16768 field results and 12 rejected shifts per profile")
+        print(arch,"both profiles passed map transitions, 2752 high words, 16768 field results and 12 rejected shifts per profile")
 
 
 if __name__=="__main__":

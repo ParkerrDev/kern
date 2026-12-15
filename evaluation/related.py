@@ -639,6 +639,12 @@ GUIDES = {
     "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
     "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
     "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
+    "highMath": ("High-word arithmetic on x86-64", "evaluation/micro/high_math.md"),
+    "highMathCode": ("Measure and replay high-word arithmetic", "evaluation/micro/high_math.py"),
+    "highMathTests": ("Verify program images and comparison totals", "evaluation/micro/test_high_math.py"),
+    "highMathTable": ("High-word arithmetic comparisons", "evaluation/micro/history/high_math/comparisons.csv"),
+    "highMathPrograms": ("High-word programs, counters and conditions", "evaluation/micro/history/high_math/programs.json"),
+    "highMathSamples": ("High-word timing samples", "evaluation/micro/history/high_math/samples.xz"),
     "mapQuads": ("Scalar map probes and four-slot scans", "evaluation/micro/map_quads.md"),
     "mapQuadsCode": ("Measure and replay scalar probes", "evaluation/micro/map_quads.py"),
     "mapQuadsHistory": ("Compare both earlier scalar builds", "evaluation/micro/quad_history.py"),
@@ -1689,7 +1695,8 @@ def related(group, key, row):
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") == "hash_map_lookup":
-            return [*SUITES["BS-MICRO"], "mapQuads", "mapQuadsCode", "mapQuadsHistory",
+            return [*SUITES["BS-MICRO"], "highMath", "highMathCode", "highMathTests",
+                    "highMathTable", "highMathPrograms", "highMathSamples", "mapQuads", "mapQuadsCode", "mapQuadsHistory",
                     "mapQuadsTests", "mapQuadsTable", "mapQuadsPrograms", "mapQuadsSamples",
                     "mapQuadsRegression", "mapNear", "mapNearCode", "mapNearTests",
                     "mapNearTable", "mapNearPrograms", "mapNearSamples", "mapWriter", "mapWriterCode", "mapWriterReplay",

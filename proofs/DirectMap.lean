@@ -760,4 +760,22 @@ theorem scalarGroup (state : Span cap home pos limit used) (fits : 16+8*cap ≤ 
         Nat.mod_eq_of_lt (show pos < 2^32 by omega),
         Nat.mod_eq_of_lt (show pos+4 < 2^32 by omega)]
 
+/- A signed literal and either extension of a high dword fit these
+   intervals. Neither a sum nor a product can overflow a signed word. -/
+theorem highArithmetic (a b : Int) (left : -(2^31) ≤ a ∧ a < 2^31)
+    (right : -(2^31) ≤ b ∧ b < 2^32) :
+    (-(2^63) ≤ a + b ∧ a + b < 2^63) ∧
+    (-(2^63) ≤ a * b ∧ a * b < 2^63) := by
+  have bound : a.natAbs * b.natAbs ≤ 2^31 * (2^32-1) :=
+    Nat.mul_le_mul (by omega) (by omega)
+  rw [← Int.natAbs_mul] at bound
+  omega
+
+theorem highImmediate (a : Int) (left : -(2^31) ≤ a ∧ a < 2^31) :
+    (if -128 ≤ a ∧ a < 128 then (BitVec.ofInt 8 a).toInt
+     else (BitVec.ofInt 32 a).toInt) = a := by
+  split
+  · exact BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)
+  · exact BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)
+
 end DirectMap

@@ -16929,6 +16929,12 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "highMath",
+          "highMathCode",
+          "highMathTests",
+          "highMathTable",
+          "highMathPrograms",
+          "highMathSamples",
           "mapQuads",
           "mapQuadsCode",
           "mapQuadsHistory",
@@ -17186,6 +17192,12 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "highMath",
+          "highMathCode",
+          "highMathTests",
+          "highMathTable",
+          "highMathPrograms",
+          "highMathSamples",
           "mapQuads",
           "mapQuadsCode",
           "mapQuadsHistory",
@@ -17443,6 +17455,12 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "highMath",
+          "highMathCode",
+          "highMathTests",
+          "highMathTable",
+          "highMathPrograms",
+          "highMathSamples",
           "mapQuads",
           "mapQuadsCode",
           "mapQuadsHistory",
@@ -33208,7 +33226,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "4fb9824f50b3288aff78130923dd6938e333c3fa4c86bc6eb860dc5df4c9d490"
+      "sha256": "44c2c33b2982712b63a28ef107b0384d129fa7573a3bec13d5eb056579d6f0be"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -33333,12 +33351,12 @@
     "directModel": {
       "label": "Displacement and direct lookup",
       "path": "proofs/DirectMap.lean",
-      "sha256": "af51032e9a7a09935270bfe8b1ba82b42570855a2198586eda9e50873a90a97f"
+      "sha256": "2e57f31f0347e625fa431bc4623ca418a3425b3d70f4b0a93dd8eb3be3d9c728"
     },
     "directTests": {
       "label": "Map transitions, shifts and masks",
       "path": "tests/direct_map.py",
-      "sha256": "c3483b5c9b9137bf5af99878905accdf67af26bf8dcf60ea4d3e2c173e4a1f6d"
+      "sha256": "a65354381318092b618a2f4e368dce17e61cc9efe4ff8e7f3c0436568d1db6c3"
     },
     "startupProfile": {
       "label": "Fast and optimized task controls with startup dispatch",
@@ -36360,6 +36378,36 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "highMath": {
+      "label": "High-word arithmetic on x86-64",
+      "path": "evaluation/micro/high_math.md",
+      "sha256": "1e237c0a9f85c0e33c3e1ae63fedf007eaeaf2a1629437310b0dde3c3edb1120"
+    },
+    "highMathCode": {
+      "label": "Measure and replay high-word arithmetic",
+      "path": "evaluation/micro/high_math.py",
+      "sha256": "64b232028b5fe44610cf79da81522e7d898238b9836c9275a2539daa1d52e4cb"
+    },
+    "highMathTests": {
+      "label": "Verify program images and comparison totals",
+      "path": "evaluation/micro/test_high_math.py",
+      "sha256": "d91e173659c3a6be76ba1f91767ed876b2b436e27b60c8ab75803ffc38421183"
+    },
+    "highMathTable": {
+      "label": "High-word arithmetic comparisons",
+      "path": "evaluation/micro/history/high_math/comparisons.csv",
+      "sha256": "3a4b6348b5a0e244f34fba0d257dfb2bd4b870c901663ec5f14ca8d30adf9da5"
+    },
+    "highMathPrograms": {
+      "label": "High-word programs, counters and conditions",
+      "path": "evaluation/micro/history/high_math/programs.json",
+      "sha256": "1292a3dff6cd8251d12d8ded7fc18ae5afbbe207f8a371ca4f0cbd1be40e1965"
+    },
+    "highMathSamples": {
+      "label": "High-word timing samples",
+      "path": "evaluation/micro/history/high_math/samples.xz",
+      "sha256": "8348485d42a34beaae46ae69b814e3c0aab07707157f0f801eacd145737ba86a"
+    },
     "mapQuads": {
       "label": "Scalar map probes and four-slot scans",
       "path": "evaluation/micro/map_quads.md",
@@ -37593,7 +37641,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "2069f66a76a934602affd02dd612375d630e4b669a9be07ddd074bc289df1693"
+      "sha256": "f745e048931078b867427c8fb2fc7cc71c766bac3741bd660417ad0f84600051"
     },
     "microBench": {
       "label": "192 paired intervals",
