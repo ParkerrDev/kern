@@ -338,24 +338,24 @@ task {
 
   var unicode;
   var uEnd;
-  # At most 16 patterns on the block path, with up to 16 UTF-8
-  # spellings apiece. Seed ranges are disjoint and half open.
+  # Up to sixteen inverse spellings per pattern. Reserve four
+  # bytes for each spelling. Seed ranges are disjoint and half open.
   var uSeeds;
-  words uFirst[17];
-  buf uBytes[1024];
-  words uWidth[256];
-  words uLater[256];
+  words uFirst[4097];
+  buf uBytes[262144];
+  words uWidth[65536];
+  words uLater[65536];
   words uMap[131072];
   words uNext[131072];
   words uFreq[256];
-  words uAnchor[16];
-  words uGuard[16];
-  words uBudget[16];
-  words uGap[16];
-  words uPartner[16];
-  words uFixed[16];
+  words uAnchor[4096];
+  words uGuard[4096];
+  words uBudget[4096];
+  words uGap[4096];
+  words uPartner[4096];
+  words uFixed[4096];
   words uTrip[4096];
-  buf uAccept[4096];
+  buf uAccept[1048576];
   var folding;
   var invert;
   var quiet;
@@ -367,7 +367,10 @@ task {
   buf codes[256];
   words ready[4096];
   words fallback[16777216];
-  words upcoming[16];
+  # Small sets and byte searches use one position per pattern.
+  # Larger Unicode sets use the same slots as a min-heap.
+  words upcoming[4096];
+  var uLive;
   var blocks;
   var ordinal;
   var hits;
@@ -2222,7 +2225,7 @@ task {
   proc uPrepare() {
     if folding==0 || regex!=0 || enumerate!=0 { fail("lgrep: --unicode requires -i with fixed strings"); }
     uLoad();
-    if total>0 && total<=len(upcoming) && invert==0 { blocks=1; }
+    if total>0 && invert==0 { blocks=1; }
     var id=0;
     while id<total {
       let base=starts[id];
@@ -2304,6 +2307,19 @@ task {
     return i+1;
   }
 
+  proc uMasked(id,at,distance,width) {
+    let base=starts[id];
+    uAnchor[id]=at;
+    uGap[id]=distance;
+    uPartner[id]=shr(fallback[base+at+distance],24);
+    uBytes[4*uSeeds]=shr(fallback[base+at],24);
+    uBytes[4*uSeeds+1]=shr(fallback[base+at+1],24);
+    if width==3 { uBytes[4*uSeeds+2]=shr(fallback[base+at+2],24); }
+    uWidth[uSeeds]=width;
+    uSeeds=uSeeds+1;
+    return 0;
+  }
+
   # A class such as s (also long s) can split a short pattern into
   # runs shorter than three bytes. Pair the selected key with a
   # neighbor only when both classes consist of single ASCII bytes.
@@ -2316,14 +2332,48 @@ task {
     } else {
       if at+1==ready[id] || uAscii(shr(fallback[base+at+1],24))==0 { return 0; }
     }
-    let j=base+uAnchor[id];
-    uGap[id]=1;
-    uPartner[id]=shr(fallback[j+1],24);
-    uBytes[4*uSeeds]=shr(fallback[j],24);
-    uBytes[4*uSeeds+1]=uPartner[id];
-    uWidth[uSeeds]=2;
-    uSeeds=uSeeds+1;
+    uMasked(id,uAnchor[id],1,2);
     return 1;
+  }
+
+  # Estimate the number of matches for each end of a masked pair.
+  # Only ASCII classes with one or two spellings reach this helper.
+  proc uWeight(key) {
+    var cost=uFreq[key]+1;
+    if uNext[key]!=0 { cost=cost+uFreq[uNext[key]]; }
+    return cost;
+  }
+
+  # When many patterns scan the block, a frequent first byte can
+  # cause thousands of unnecessary checks. Price both endpoints of
+  # each pair within an eight-byte window. No gap may cross a key
+  # with a multibyte spelling. Prefer a triple to break close ties.
+  proc uWindow(id) {
+    let base=starts[id];
+    var best=100000000;
+    var at=0;
+    var distance=0;
+    var i=0;
+    while i<ready[id] {
+      let a=shr(fallback[base+i],24);
+      if uAscii(a)!=0 {
+        let left=uWeight(a);
+        var j=i+1;
+        while j<ready[id] && j<=i+7 && uAscii(shr(fallback[base+j],24))!=0 {
+          let b=shr(fallback[base+j],24);
+          var price=left*uWeight(b);
+          if j==i+1 { price=price*2; }
+          if price<best { best=price; at=i; distance=j-i; }
+          j=j+1;
+        }
+      }
+      i=uStep(id,i);
+    }
+    if distance==0 { return 0; }
+    var width=3;
+    if distance==1 { width=2; }
+    uMasked(id,at,distance,width);
+    return width;
   }
 
   proc uTriple(id,cutoff) {
@@ -2379,22 +2429,27 @@ task {
       uSeeds=uSeeds+1;
       return 0;
     }
-    # A missing punctuation byte in the sample can be common later.
-    var next=uAnchor[id]+1;
-    if ready[id]>=3 && (best==3 || best>=32) && uTriple(id,best+32)!=0 {
-      next=uAnchor[id]+3;
-    } else {
-      if best>=32 && uDuo(id)!=0 {
-        next=uAnchor[id]+2;
-      } else {
-        var key=shr(fallback[base+uAnchor[id]],24);
-        uSpell(key);
-        while key<len(uNext) && uNext[key]!=0 {
-          key=uNext[key];
-          uSpell(key);
-        }
-      }
+    # On a wide set, try a low-frequency pair before a single
+    # letter. Keep exact byte searches for uncased keys.
+    var span=0;
+    let chosen=shr(fallback[base+uAnchor[id]],24);
+    if total>16 && best>=32 && chosen<len(uNext) && uNext[chosen]!=0 {
+      span=uWindow(id);
     }
+    if span==0 && ready[id]>=3 && (best==3 || best>=32) && uTriple(id,best+32)!=0 {
+      span=3;
+    }
+    if span==0 && best>=32 && uDuo(id)!=0 { span=2; }
+    if span==0 {
+      var key=shr(fallback[base+uAnchor[id]],24);
+      uSpell(key);
+      while key<len(uNext) && uNext[key]!=0 {
+        key=uNext[key];
+        uSpell(key);
+      }
+      span=1;
+    }
+    var next=uAnchor[id]+span;
     # Skip only columns whose every spelling has width one.
     # Guard 1 checks the byte immediately after the seed. Each skipped
     # column increases that distance by exactly one byte.
@@ -2587,12 +2642,64 @@ task {
     return limit;
   }
 
+  # The low twelve bits identify the pattern. Ordering packed hits
+  # by byte offset makes the smallest key the next cursor to refresh.
+  # A miss stays out of the queue until a new complete block begins.
+  proc uQueue(limit) {
+    if origin==0 {
+      uLive=0;
+      var id=0;
+      while id<total {
+        let hit=uBlock(id,limit);
+        if hit!=limit {
+          let key=hit*4096+id;
+          var child=uLive;
+          uLive=uLive+1;
+          while child>0 && upcoming[(child-1)/2]>key {
+            upcoming[child]=upcoming[(child-1)/2];
+            child=(child-1)/2;
+          }
+          upcoming[child]=key;
+        }
+        id=id+1;
+      }
+    }
+    # Advancing the origin consumes every hit in the emitted row.
+    # Replace an expired root with its next hit or the last live
+    # slot. Only the path toward the smaller child can be unordered.
+    while uLive!=0 && upcoming[0]<origin*4096 {
+      let id=bit(upcoming[0],4095);
+      let hit=uBlock(id,limit);
+      var key=hit*4096+id;
+      if hit==limit {
+        uLive=uLive-1;
+        if uLive==0 { return limit; }
+        key=upcoming[uLive];
+      }
+      var parent=0;
+      var child=1;
+      while child<uLive {
+        if child+1<uLive && upcoming[child+1]<upcoming[child] { child=child+1; }
+        if upcoming[child]>=key { child=uLive; }
+        else {
+          upcoming[parent]=upcoming[child];
+          parent=child;
+          child=2*parent+1;
+        }
+      }
+      upcoming[parent]=key;
+    }
+    if uLive==0 { return limit; }
+    return shr(upcoming[0],12);
+  }
+
   # Each retained position belongs to the first matching row for
   # its pattern. A verified hit may be inside that row. Consuming the
   # entire row discards all ties, including differently sized spellings.
   proc uEarliest(limit) {
     if uSeeds==0 { uPlans(limit); }
     if total==1 { return uBlock(0,limit); }
+    if total>16 { return uQueue(limit); }
     var best=limit;
     var id=0;
     while id<total {
@@ -2628,7 +2735,7 @@ task {
     }
     # Bound both the merge fan-in and the cost of verifying a candidate.
     # KMP remains linear on arbitrarily long, repetitive patterns.
-    if total>0 && total<=len(upcoming) && folding==0 && invert==0 {
+    if total>0 && total<=16 && folding==0 && invert==0 {
       blocks=1;
       i=0;
       while i<total {

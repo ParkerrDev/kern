@@ -286,7 +286,7 @@ def unicode_search(root):
         ("long", ["abab"*16+"aaba", "Kſ"+"pq"*20+"ppqp", "A"*32+"xxx", "Σ"]),
         ("rare", ["𐐀"*12+"Ж"*6, "東京", "k"*65, "abc"+"Δ"*20, "q"]),
     ]
-    for count in (2, 3, 8, 15, 16, 17):
+    for count in (2, 3, 8, 15, 16, 17, 31, 32, 33, 128):
         sets.append((str(count), [rows[i][:1+i*2].translate(pairs) for i in range(count)]))
     for label, words in sets:
         opts = tuple(part for word in words for part in ("-e", word))
@@ -299,6 +299,35 @@ def unicode_search(root):
         expected = b"".join(str(n).encode()+b":"+line+b"\n" for n, line in selected)
         yield Case("unicode-set-number-"+label, (*args, "-n", *opts), mixed, expected)
         yield Case("unicode-set-count-"+label, (*args, "-c", *opts), mixed, f"{len(selected)}\n".encode())
+    # The highest pattern index, duplicate priorities, an expired heap,
+    # then a new block where previously absent patterns are present.
+    wide = [f"node-{i:04d}-K" for i in range(4096)]
+    put(root, b"wide-patterns", "\n".join(wide).encode())
+    opts = (*args, "-f", "wide-patterns")
+    first = b"NODE-4095-k node-0001-K"
+    second = b"node-4095-\xffk NODE-0000-k"
+    third = b"Node-1024-K"
+    blank = b"x\n" * 32768
+    raw = first + b"\n" + blank + second + b"\n" + third
+    yield Case("unicode-set-4096", (*opts, "-n"), raw,
+               b"1:" + first + b"\n32770:" + second + b"\n32771:" + third + b"\n")
+    yield Case("unicode-set-4096-miss", opts, b"node-4095-\xffk\n" * 30, status=1)
+    put(root, b"wide-duplicates", ("Kſ\nkS\n" * 2048).encode())
+    yield Case("unicode-set-ties", (*args, "-c", "-f", "wide-duplicates"),
+               b"n"*300 + b"KS\nks\nX\nkS\n", b"3\n")
+    # Ascending and descending heaps force both child choices during
+    # root replacement. All keys first occur on different rows.
+    for n, order in enumerate((wide, wide[::-1])):
+        put(root, f"heap-{n}".encode(), "\n".join(order).encode())
+        sequence = b"".join(f"NODE-{i:04d}-k\n".encode() for i in range(4096))
+        yield Case(f"unicode-heap-{n}", (*args, "-f", f"heap-{n}"), sequence, sequence)
+    markers = [f"item-{i:02d}" for i in range(32)]
+    put(root, b"wide-mix", "\n".join(markers + ["ſAD", "Key", "σ", "𐐀", "\U0010ffff"]).encode())
+    for i, marker in enumerate(["ſad", "KEY", "ς", "𐐨"]):
+        put(root, f"wide-{i}".encode(), blank + (marker+"\n").encode() + b"item-00\n")
+    yield Case("unicode-heap-workers", (*args, "-j2", "-c", "-f", "wide-mix",
+               "wide-0", "wide-1", "wide-2", "wide-3"),
+               stdout=b"wide-0:2\nwide-1:2\nwide-2:2\nwide-3:2\n")
     # Shared plans must reset both levels of lookahead for each file.
     for i in range(4):
         put(root, f"set{i}".encode(), b"x\n"*(150+i)+["Kſ", "ſ", "Σ", "𐐀"][i].encode()+b"\n")

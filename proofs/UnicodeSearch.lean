@@ -234,10 +234,10 @@ theorem cursor_fold (boundary : Nat → Prop) (origin limit : Nat)
 
 /-- Four UTF-8 bytes per spelling, at most sixteen spellings per
     pattern, and one 256-entry guard table per pattern. -/
-theorem seed_bounds (id first count byte : Nat) (slot : id < 16)
+theorem seed_bounds (id first count byte : Nat) (slot : id < 4096)
     (start : first ≤ 16 * id) (cap : count ≤ 16) (octet : byte < 256) :
-    first + count ≤ 16 * (id + 1) ∧ 4 * (first + count) ≤ 1024 ∧
-      id * 256 + byte < 4096 := by
+    first + count ≤ 16 * (id + 1) ∧ 4 * (first + count) ≤ 262144 ∧
+      id * 256 + byte < 1048576 := by
   have endSlot : first + count ≤ 16 * (id + 1) := by
     rw [Nat.mul_succ]
     exact Nat.add_le_add start cap
@@ -270,4 +270,79 @@ theorem checked_pair (fold : Nat → Nat) (left right pre post : Codes) (x y a b
   rw [List.map_reverse, List.reverse_reverse, List.reverse_reverse] at front
   simp [front, first, second]
 
+/-- Positions are bounded by the largest complete block. Twelve low
+    bits keep all 4096 pattern indices distinct, even at a tie. -/
+theorem packed_slot (pos id origin : Nat) (fits : pos ≤ 16777216) (small : id < 4096) :
+    (pos * 4096 + id) / 4096 = pos ∧ (pos * 4096 + id) % 4096 = id ∧
+    pos * 4096 + id < 9223372036854775808 ∧
+    (pos * 4096 + id < origin * 4096 ↔ pos < origin) := by
+  have unpack : (pos * 4096 + id) / 4096 = pos := by
+    rw [Nat.mul_comm pos, Nat.mul_add_div (by decide), Nat.div_eq_of_lt small, Nat.add_zero]
+  refine ⟨unpack, ?_, ?_, ?_⟩
+  · rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt small]
+  · exact Nat.lt_trans (Nat.add_lt_add_of_le_of_lt (Nat.mul_le_mul_right 4096 fits) small)
+      (by decide)
+  · rw [← Nat.div_lt_iff_lt_mul (by decide), unpack]
+
+/-- An array with the local parent condition has a minimum at its root.
+    Child i+1 has parent i/2. Only live slots enter this argument. -/
+theorem heap_root (slot : Nat → Nat) (live : Nat)
+    (ordered : ∀ i, i+1 < live → slot (i/2) ≤ slot (i+1))
+    (j : Nat) (inHeap : j < live) : slot 0 ≤ slot j := by
+  induction j using Nat.strongRecOn with
+  | ind j ih =>
+    cases j with
+    | zero => exact Nat.le_refl _
+    | succ i =>
+      have smaller := Nat.lt_succ_of_le (Nat.div_le_self i 2)
+      exact Nat.le_trans (ih (i / 2) smaller (Nat.lt_trans smaller inHeap)) (ordered i inHeap)
+
+/-- Assume the active heap contains the verified cursors below the
+    limit, with no stale entries left. Its root selects the first
+    matching row of the union. The empty heap represents a miss. -/
+theorem queue_cursor (boundary : Nat → Prop) (selected : Nat → Nat → Prop)
+    (pos slot : Nat → Nat) (origin limit total live : Nat)
+    (range : origin ≤ limit) (count : total ≤ 4096)
+    (valid : ∀ id, id < total → RowCursor boundary (selected id) origin limit (pos id))
+    (ordered : ∀ i, i+1 < live → slot (i/2) ≤ slot (i+1))
+    (active : ∀ i, i < live → ∃ id, id < total ∧ slot i = pos id * 4096 + id)
+    (complete : ∀ id, id < total → pos id < limit →
+      ∃ i, i < live ∧ slot i = pos id * 4096 + id) :
+    RowCursor boundary (fun row => ∃ id, id < total ∧ selected id row) origin limit
+      (if live = 0 then limit else slot 0 / 4096) := by
+  let pick := if live = 0 then limit else slot 0 / 4096
+  have project (id : Nat) (ok : id < total) : (pos id * 4096 + id) / 4096 = pos id := by
+    rw [Nat.mul_comm (pos id), Nat.mul_add_div (by decide),
+        Nat.div_eq_of_lt (Nat.lt_of_lt_of_le ok count), Nat.add_zero]
+  have source : pick = limit ∨ ∃ id, id < total ∧ pick = pos id := by
+    unfold pick
+    split
+    · exact .inl rfl
+    · rename_i liveNe
+      obtain ⟨id, ok, root⟩ := active 0 (Nat.pos_of_ne_zero liveNe)
+      exact .inr ⟨id, ok, by rw [root, project id ok]⟩
+  have bounds : origin ≤ pick ∧ pick ≤ limit := by
+    rcases source with h | ⟨id, ok, h⟩
+    · exact h.symm ▸ And.intro range (Nat.le_refl _)
+    · rw [h]
+      exact ⟨(valid id ok).1, (valid id ok).2.1⟩
+  refine ⟨bounds.1, bounds.2, ?_⟩
+  intro stop cut lo hi
+  change pick < stop ↔ _
+  constructor
+  · intro before
+    rcases source with h | ⟨id, ok, h⟩
+    · exact False.elim (Nat.not_lt_of_ge hi (h ▸ before))
+    · obtain ⟨row, a, b, hit⟩ := ((valid id ok).2.2 stop cut lo hi).mp (h ▸ before)
+      exact ⟨row, a, b, id, ok, hit⟩
+  · rintro ⟨row, a, b, id, ok, hit⟩
+    have found := ((valid id ok).2.2 stop cut lo hi).mpr ⟨row, a, b, hit⟩
+    obtain ⟨i, inside, entry⟩ := complete id ok (Nat.lt_of_lt_of_le found hi)
+    have root := heap_root slot live ordered i inside
+    have liveNe := Nat.ne_of_gt (Nat.lt_of_le_of_lt (Nat.zero_le i) inside)
+    have le := Nat.div_le_div_right (c := 4096) root
+    rw [entry, project id ok] at le
+    unfold pick
+    simp only [liveNe, ↓reduceIte]
+    exact Nat.lt_of_le_of_lt le found
 end UnicodeSearch

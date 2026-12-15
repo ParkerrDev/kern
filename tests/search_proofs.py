@@ -13,7 +13,7 @@ from listing_proofs import ROOT, CONTRACT, digest, need, run
 from locate import crc
 
 PINS = {
-    "proofs/UnicodeSearch.lean": "ca64b617a97d545ec3834ef36a3ed1a32d2e5d73398c9bd5e6b11da1032597f1",
+    "proofs/UnicodeSearch.lean": "f6e6838e32d635179edf37841892d4117a16ce88352f9c801485dc6bad1aaea4",
     "proofs/Zstandard.lean": "4adc30d409fe187b833a6685177755190f602d191f2fe30bc397e3c09c26a956",
     "native/task/codecs-x86_64.s": "a252ef32e86c03fe29ef47a71904d940691d629e47b18c76b9f8c3d35646d565",
     "native/task/codecs-aarch64.s": "1edb87f2fa57883323c2ff4cd855b67c5cd871798086aabff8017aaf2e6f6dc6",
@@ -32,39 +32,39 @@ PINS = {
     "proofs/BlockSearch.lean": "67c23e87713c8a5d2ad2f5d6cda6a1fb1a3245ec3c853e8963d1299716a2cf7a",
     "proofs/SearchBridge.lean": "5665055c85450f9dab159119c0750026977f4d6e6370c65970e117bf5519b52d",
     "proofs/Search.lean": "88cec3e3f4bb2bf80f9f6a6530ede4558f3fe114590d93a3334e773659c55137",
-    "utilities/lgrep.kn": "2c71daa50cc7d12d3b495395e842c5165776faf8804f60142dbcf0270dad63b6",
+    "utilities/lgrep.kn": "a496b981e28ca39938f2d8d801f98d51b71375b141823a0ad4a7f2c3d6f60a07",
     "native/task/io-x86_64.s": "8e5ed104d4b82b5c64160de558bbc5b78cefa0178d585c9482b2b3e01ae5fa39",
     "native/task/io-aarch64.s": "8da9be29937e633fd372d4f24e14f3449e48fcb7d010f5fa6e7b68049a651d03",
 }
 ARTIFACTS = {
-    "x86_64": ("dde6b1010375a35f2376a2571c3644bbd9322bcce38214df144afc20fb5f829e",
-               "7ca9002ca7aa9fde7ca3c40808d0d0aff435c7e5e9d178853aedcd76f2a01d30"),
-    "aarch64": ("add640a318baf5860817e0b46b53e49743de02cb7b2c5505008a306f44928711",
-               "c349660dabfeeb76dca0817fab33aad56f41f82abd6c6725515aa68e684e26f2"),
+    "x86_64": ("230e0ab29aed3b4f9cbf4d41fa493bab41e8431b0c950ebe3fb698562b3c6337",
+               "1dd963b7994b0509b98d1c375417b5c247d7fc31cbf1de03a9f43b76512fedb1"),
+    "aarch64": ("de2e4bc54af82656da0e90bf7418db36c1ed6acdac694df4563b18f2b9d28894",
+               "dfb8b8a4fe382bf715dc2b9a6ef7d954ef81c6e25d4ce1e569353ed3ce187fb0"),
 }
 MIRROR = {
-    "x86_64": ("c121e4cbb735421bd4a015fd68c17f0a28d231d3ecfab5f99f2309d78fc935e9",
-               "9b9f6da27cb9bdaf37a035977a2f913f84fe684c8d1adbe4435818f7329edf8f"),
-    "aarch64": ("119c9e976857c256c2ccb677498f6f81b3f61228224939a10f4ca3616afb5144",
-               "54309ab8485454cca736a5b7c7cc63450b689b9927f2d0095e88e90d599cc259"),
+    "x86_64": ("77041d7ee5d3c064d3792679b8476899190b86f53c2e2291c1775b67ca5bed0d",
+               "3b1e249b1a1a818b2089615bd26d9de1065414520026a45833ddcc6367aea189"),
+    "aarch64": ("e25f6a2d89ad0a5b976aa1292529e80eab065b2162f93d10717cc2d04dd6658d",
+               "571d3b338d0413ec31507e539d66a669bee8be7f00176d8ff6d72b17e8742bb5"),
 }
 LEAF = {
-    "x86_64": ("839250a0d34597867cdbdd145b93f9a22b202a908893dec669001ee82f8602f4",
-               "32b9cccc1ddd99e1aca3d8427e9c5bed347164d630566db3f6848cf9855862e1"),
-    "aarch64": ("45e0424685008e2e5f9527a6a2b2f60e8ddc2e7db1f83d3a40a5b04f5d5b50a0",
-               "e7dc1ff17278500a8c1e7c5b173039e692777f590b325fbd2edc00d1836d8252"),
+    "x86_64": ("0850141ce7438672ada59c640975893e0a6c365d28cb79faa8c5ae828b39aeb5",
+               "03be034896065cb0afd38f348632f269740cf9c66390548bb6680cfe234f54bb"),
+    "aarch64": ("7482ff0f1856551043f06f4cc8b684fbd54afd470e1165ebc121658798e3e7b8",
+               "352acb9a46e8089b8df5c93708f909bd0be4fa5cccaa741510b3599bd5316d6c"),
 }
 HEAD = {
-    "x86_64": ("9b8d614fbfcf2e60d02b6d30567840c432af6c91ab4765fc2708c743d644abee",
-               "c1725a48d7e4fd5e920e3c7a67f5ff623861d8d45fb940ba730234ebb66e10d5"),
-    "aarch64": ("da0d61f258cd3372403eea3cda6da2b0185a0ed7e6f31dd8b2db1e5de6dd64bf",
-               "0e85e796746013e7f996227c40978ebdc25a45050645007d6bb8b0d3c44c3b93"),
+    "x86_64": ("3419519ad23f40f32ec9ce6ed2c0d6e01c860e24d77950fe2fd305e4a39d606a",
+               "30a3e9167f2e6f2a617b0eed4dac91aaba08b8fe364984a5c37bcf09556cb5b7"),
+    "aarch64": ("d241320e5b758bb16579a3215dc75c690a60fac8fe6d771d07d15afbf91a474e",
+               "75afe59c1fdc912684c24be1d711ea43f40a08d4181679c46a1b1625d6afce40"),
 }
 OPTIMIZED = {
-    "x86_64": ("4c64e5384d6141a7b9649d08f5097eabb8ad22c51b0bee9045161f17f59a0cd6",
-               "cf0bf6cd8e6f6e2fa1d60ec59539e115a68edd3d38460dd837e23279842adb75"),
-    "aarch64": ("12347cc6f909b4913f07c14c2053a0276aecb53928704cdc599109d9d4bce0b8",
-               "1d7511e214d70c11796738a90a5d91eab2aa998aca7533acb85c7747e5b466e5"),
+    "x86_64": ("d06a11a1b85ae6817496d50247e679f48de6ff7c4cdc3290639e8716ac7b0f6d",
+               "0347efb4b89897fceb4cd984c5d95c85b6cfbb0528c4da3844b768410dbb766e"),
+    "aarch64": ("2b99e78ec4cf7b03f2dc6b843ac88b105bf0e8a71ede4af5939cbdd40a0e0d5a",
+               "fb6bad30d4b9ee1e8645b04cc21e3484a4350a5058a1516f2312f6ef054666ff"),
 }
 LAWS = {
     "LAW-007": "3da7839a6d4333a026df0fa1fa934a2ded42bf235805bd768067e9921b18074a",
@@ -75,43 +75,46 @@ LAWS = {
 # Half-open UTF-8 byte intervals. This mapping is a reviewed source
 # interpretation. A KMAP row names a machine interval, not a proof.
 SPANS = {
-    "uDuo": (62156,62685,"UnicodeSearch.pair_hit, UnicodeSearch.checked_pair"),
-    "uEarliest": (70594,70924,"UnicodeSearch.cursor_fold, UnicodeSearch.cursor_reuse"),
-    "uStart": (66500,66830,"UnicodeSearch.anchor_iff, UnicodeSearch.triple_at"),
-    "uPlans": (68831,69725,"UnicodeSearch.seed_bounds, UnicodeSearch.guard_offset"),
-    "uExact": (67513,68764,"UnicodeSearch.anchor_iff, UnicodeSearch.guard_offset, UnicodeSearch.checked_parts, UnicodeSearch.checked_pair"),
-    "uChoose": (63193,65293,"UnicodeSearch.shared_lead"),
-    "uPlan": (60989,61718,"UnicodeSearch.pair_hit, UnicodeSearch.guard_offset"),
-    "uTriple": (62686,63192,"UnicodeSearch.triple_hit"),
-    "uCandidate": (65294,66499,"UnicodeSearch.triple_bound, UnicodeSearch.triple_at, UnicodeSearch.next_lead, UnicodeSearch.guard_offset"),
-    "uBlock": (69726,70385,"UnicodeSearch.anchor_iff, UnicodeSearch.triple_hit, UnicodeSearch.debit"),
-    "uFind": (66971,67304,"UnicodeSearch.folded_iff"),
-    "uPrepare": (59455,60129,"UnicodeSearch.unpack, prepare_ok"),
-    "overlap": (44301,45192,"RepeatedSearch.overlap_ok, RepeatedSearch.retry_ok"),
-    "normalize": (70925,71822,"code, valid"),
-    "prepare": (72038,72395,"prepare_ok"),
-    "contains": (72396,73186,"contains_ok, skip_run"),
-    "selected": (73187,73688,"selected"),
-    "show_prefix": (73689,73806,"nameBytes"),
-    "flush": (73807,73915,"flush_ok"),
-    "append_prefix": (73916,74112,"nameBytes"),
-    "append_number": (74179,74470,"decimal"),
-    "emit_count": (74471,74842,"frameBytes"),
-    "emit": (74843,75469,"batch_ok, frameBytes"),
-    "matched": (75470,75986,"pass_ok, visible_frames"),
-    "finish_record": (75987,76109,"pass_ok, visible_frames"),
-    "earliest": (78178,78868,"refresh_ok, earliest_row"),
-    "search_block": (79081,80199,"selected_lines, delimiters, last_boundary, track_add, visible_frames"),
-    "consume": (80200,81279,"consume_span"),
-    "plain": (81280,81516,"decode_ok, complete"),
-    "zHuffman": (89811,90621,"Zstandard.lane_layout, Zstandard.prefix_read"),
-    "zSequences": (91622,92524,"Zstandard.state_address, Zstandard.forward_copy, Zstandard.word_source, Zstandard.short_match, Zstandard.short_literal"),
-    "zStripes": (93423,93784,"Zstandard.stripe_bounds"),
-    "zBlock": (96219,97282,"Zstandard.compact"),
-    "input": (105767,106667,"oneFile_ok"),
-    "search": (107451,107723,"files_ok"),
-    "part": (107724,107908,"OrderedSearch.local_ok"),
-    "main": (107909,109365,"refinement, OrderedSearch.refinement"),
+    "uMasked": (62099,62492,"UnicodeSearch.checked_pair, UnicodeSearch.checked_parts"),
+    "uWindow": (63573,64280,"UnicodeSearch.pair_hit, UnicodeSearch.triple_bound"),
+    "uQueue": (72388,73737,"UnicodeSearch.packed_slot, UnicodeSearch.heap_root, UnicodeSearch.queue_cursor"),
+    "uDuo": (62691,63047,"UnicodeSearch.pair_hit, UnicodeSearch.checked_pair"),
+    "uEarliest": (73946,74318,"UnicodeSearch.cursor_fold, UnicodeSearch.cursor_reuse"),
+    "uStart": (68296,68626,"UnicodeSearch.anchor_iff, UnicodeSearch.triple_at"),
+    "uPlans": (70627,71521,"UnicodeSearch.seed_bounds, UnicodeSearch.guard_offset"),
+    "uExact": (69309,70560,"UnicodeSearch.anchor_iff, UnicodeSearch.guard_offset, UnicodeSearch.checked_parts, UnicodeSearch.checked_pair"),
+    "uChoose": (64788,67089,"UnicodeSearch.shared_lead"),
+    "uPlan": (61130,61859,"UnicodeSearch.pair_hit, UnicodeSearch.guard_offset"),
+    "uTriple": (64281,64787,"UnicodeSearch.triple_hit"),
+    "uCandidate": (67090,68295,"UnicodeSearch.triple_bound, UnicodeSearch.triple_at, UnicodeSearch.next_lead, UnicodeSearch.guard_offset"),
+    "uBlock": (71522,72181,"UnicodeSearch.anchor_iff, UnicodeSearch.triple_hit, UnicodeSearch.debit"),
+    "uFind": (68767,69100,"UnicodeSearch.folded_iff"),
+    "uPrepare": (59620,60270,"UnicodeSearch.unpack, prepare_ok"),
+    "overlap": (44466,45357,"RepeatedSearch.overlap_ok, RepeatedSearch.retry_ok"),
+    "normalize": (74319,75205,"code, valid"),
+    "prepare": (75421,75778,"prepare_ok"),
+    "contains": (75779,76569,"contains_ok, skip_run"),
+    "selected": (76570,77071,"selected"),
+    "show_prefix": (77072,77189,"nameBytes"),
+    "flush": (77190,77298,"flush_ok"),
+    "append_prefix": (77299,77495,"nameBytes"),
+    "append_number": (77562,77853,"decimal"),
+    "emit_count": (77854,78225,"frameBytes"),
+    "emit": (78226,78852,"batch_ok, frameBytes"),
+    "matched": (78853,79369,"pass_ok, visible_frames"),
+    "finish_record": (79370,79492,"pass_ok, visible_frames"),
+    "earliest": (81561,82251,"refresh_ok, earliest_row"),
+    "search_block": (82464,83582,"selected_lines, delimiters, last_boundary, track_add, visible_frames"),
+    "consume": (83583,84662,"consume_span"),
+    "plain": (84663,84899,"decode_ok, complete"),
+    "zHuffman": (93194,94004,"Zstandard.lane_layout, Zstandard.prefix_read"),
+    "zSequences": (95005,95907,"Zstandard.state_address, Zstandard.forward_copy, Zstandard.word_source, Zstandard.short_match, Zstandard.short_literal"),
+    "zStripes": (96806,97167,"Zstandard.stripe_bounds"),
+    "zBlock": (99602,100665,"Zstandard.compact"),
+    "input": (109150,110050,"oneFile_ok"),
+    "search": (110834,111106,"files_ok"),
+    "part": (111107,111291,"OrderedSearch.local_ok"),
+    "main": (111292,112748,"refinement, OrderedSearch.refinement"),
 }
 
 BLOCK_INSPECT = b"""      input(operands[first]);
@@ -436,7 +439,7 @@ def kernel(work, lean, checker, equations):
     intro = ["import OrderedSearch", "import SearchBridge", "import BlockSearch", "open Search SearchBridge", "set_option maxRecDepth 4096",
              "set_option maxHeartbeats 3000000"]
     (work/"Observed.lean").write_text("\n".join(intro+equations)+"\n")
-    counts = {"Search":53, "SearchBridge":49, "BlockSearch":15, "Traversal":90, "RegexSearch":4, "RepeatedSearch":6, "Lookaround":5, "RecursiveSearch":6, "ChoiceSearch":5, "UnicodeSearch":19, "Zstandard":9, "OrderedSearch":7, "Observed":82}
+    counts = {"Search":53, "SearchBridge":49, "BlockSearch":15, "Traversal":90, "RegexSearch":4, "RepeatedSearch":6, "Lookaround":5, "RecursiveSearch":6, "ChoiceSearch":5, "UnicodeSearch":22, "Zstandard":9, "OrderedSearch":7, "Observed":82}
     results = {name: replay(work, lean, checker, name, count) for name, count in counts.items()}
     # Deliberately wrong answers for payload, presence, a prefix link
     # and order. Require the kernel computation to refute every one.

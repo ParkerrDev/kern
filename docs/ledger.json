@@ -32915,7 +32915,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "2b83698e2877a85eb04c6ace0b8fd18e583118415070f4380c90a7547e3bb4fd"
+      "sha256": "caf94e8484ab72b18f6ca1731f8117259874e9e697966540d3896cdb2c3b2c01"
     },
     "network": {
       "label": "Transfer client limits",
@@ -38785,7 +38785,7 @@
     "unicodeSearchModel": {
       "label": "Unicode search filters and prefix lengths",
       "path": "proofs/UnicodeSearch.lean",
-      "sha256": "ca64b617a97d545ec3834ef36a3ed1a32d2e5d73398c9bd5e6b11da1032597f1"
+      "sha256": "f6e6838e32d635179edf37841892d4117a16ce88352f9c801485dc6bad1aaea4"
     },
     "bloodGuards": {
       "label": "Fifteen repeated text patterns with context checks, 1,440 launches",
@@ -38885,12 +38885,12 @@
     "bloodRegexTool": {
       "label": "Byte expressions and fixed strings",
       "path": "utilities/lgrep.kn",
-      "sha256": "2c71daa50cc7d12d3b495395e842c5165776faf8804f60142dbcf0270dad63b6"
+      "sha256": "a496b981e28ca39938f2d8d801f98d51b71375b141823a0ad4a7f2c3d6f60a07"
     },
     "bloodRegexTests": {
       "label": "Search limits and reference cases",
       "path": "tests/lgrep.py",
-      "sha256": "e38e953ba3db92fad65f6809fd57519e22a3e838708c7c182f11c0bce4d7f32e"
+      "sha256": "7e076f1ccfb81f0b98b9aea70a052e69925132f49a0b76286c593d1e991ab43b"
     },
     "bloodRegexProof": {
       "label": "Required literal and cache lemmas",
@@ -39385,7 +39385,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "0697e85ad2bde7a7e2da5fa240043696dbaed28d142be019d9159f7ab5008dcc"
+      "sha256": "b9e63e368df7a00c97172206760f7d414c30985d630f44e0b801e50b0e3fca9f"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
@@ -39450,7 +39450,7 @@
     "Search": {
       "label": "Fixed-string search model",
       "path": "proofs/Search.md",
-      "sha256": "54f9a59175bc50c375e9b01a9922e1a8a6717c0e1c34fdf8e78047ddf4e521e1"
+      "sha256": "581ac89ba0b1b9786703b200e40a6ccfa3ab739ae92bc267e0bba1a4804efe82"
     },
     "SearchLean": {
       "label": "Lean source",
