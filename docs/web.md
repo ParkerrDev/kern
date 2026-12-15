@@ -388,9 +388,11 @@ For 2,048 rows after that boundary, two consecutive inconclusive tests suffice t
 
 The compiler requires a complete match for the update and return, a low-bit mask and a cursor bound that holds for every writer. Both in-place and `--preserve-input` batches qualify. The i32 library is 778 bytes by default and 1,627 bytes with `--opt`. The [previous version](../bench/web/transitions.md) used 1,571 bytes with `--opt`. See the [fifteen input patterns](../bench/web/window-spans.md) for timings and limits. The downloadable SDK includes all three loops.
 
-Add `--simd` to the `--opt` command for a 1,793-byte i32 module. On entry to a long span, Slop checks 64 bytes at a time. Each lane must have a set bit above the highest bit of the largest accepted value. For example, 65536 and −2147483648 both fail the rolling sum's test, even though their AND is zero. Only after all lanes fail does Slop write the rejection results. If any lane might pass, Slop checks the remaining rows individually, starting at that block. The final partial block takes the same checked path.
+Add `--simd` to the `--opt` command for a 1,723-byte i32 module. At the start of a long span Slop checks 32 bytes at a time. A block of 65,536 and −2,147,483,648 readings can have a zero AND, yet every reading is invalid. With i32, Slop compares the unsigned minimum of each pair of lanes against a low-bit mask covering all accepted values. With i64 it masks each reading and checks whether either high part is zero. A single possible match stops the scan before any store to that block.
 
-Load `rolling-batch-opt.wasm` and `rolling-batch-opt-simd.wasm` as the scalar and SIMD options to `loadSlopLibrary` after checking `supportsSlopTaskBatches()`. For BigInt use `rolling-batch-i64-opt.wasm` and `rolling-batch-i64-opt-simd.wasm`. See the [eighteen input patterns](../bench/web/window-order.md) for where these checks help or cost time.
+A run of rejected blocks can continue beyond the planned span, up to the last complete four-reading group. If the first block might contain a valid reading, Slop keeps the original individual checks. If it skipped one or more blocks, Slop checks at most 32 bytes individually before trying the group tests again. The final one to three readings still use the scalar method.
+
+Load `rolling-batch-opt.wasm` and `rolling-batch-opt-simd.wasm` as the scalar and SIMD options to `loadSlopLibrary` after checking `supportsSlopTaskBatches()`. For BigInt use `rolling-batch-i64-opt.wasm` and `rolling-batch-i64-opt-simd.wasm`. Compare the [first SIMD loop](../bench/web/window-order.md) with [the current version on 23 inputs](../bench/web/window-resume.md).
 
 ## Run a library in a worker
 

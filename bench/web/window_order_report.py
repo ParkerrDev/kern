@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 from byte_report import OUTCOMES
 from filter_report import LABELS
-from footprint import verify
+from hashlib import sha256
 from pair_report import read,check_listings
 from scan_report import table
 import transition_report as timing
@@ -31,14 +31,14 @@ REJECTED = dict(prev.REJECTED,mixedHigh=old.ROWS,rotate=old.ROWS,gaps=2093034)
 FIELDS = {"Scalar":("Slop",),"C lanes":("C lanes",),"Fastest peer":b.PEERS}
 
 
-def archive(folder):
-    builds,listings = prior.rebuild(HERE)
-    optimized = code.webkit(builds)
+def archive(folder,here=HERE,schedules=TAGS,files=FILES,capture=code.webkit):
+    builds,listings = prior.rebuild(here)
+    optimized = capture(builds)
     times = {}
-    for word,tags in TAGS.items():
+    for word,tags in schedules.items():
         times[word] = {}
         for tag in tags:
-            host = read(HERE/word/tag/"host.json")
+            host = read(here/word/tag/"host.json")
             start = host["window"]["start_ns"]
             rows = host["trials"]
             for i,row in enumerate(rows):
@@ -51,10 +51,10 @@ def archive(folder):
     for name,data in (("code",listings),("webkit",optimized)):
         raw = json.dumps(data,separators=(",",":")).encode()
         (folder/(name+".json.gz")).write_bytes(gzip.compress(raw,mtime=0))
-    for word,tags in TAGS.items():
+    for word,tags in schedules.items():
         for tag in tags:
-            (folder/f"{word}-{tag}.json").write_bytes((HERE/word/tag/"runs.json").read_bytes())
-    (folder/"SHA256SUMS").write_text(prior.manifest(folder,FILES))
+            (folder/f"{word}-{tag}.json").write_bytes((here/word/tag/"runs.json").read_bytes())
+    (folder/"SHA256SUMS").write_text(prior.manifest(folder,files))
 
 
 def check_build(builds,listings,optimized):
@@ -90,7 +90,12 @@ def check_build(builds,listings,optimized):
 
 
 def check_sdk(builds):
-    current = verify()[1]
+    # The active SDK now uses a different vector loop. Keep the exact
+    # archive identity and module set that supplied these four binaries.
+    path = ROOT.parent/"d6efb84/footprint.json"
+    if sha256(path.read_bytes()).hexdigest()!="e490b7bf4ed7a6e4046bada2acde2992fb3618fa64e7b3d9e60026bc416b355f":
+        raise ValueError("Changed d6efb84 SDK record")
+    current = read(path)["current"]["modules"]
     for word,meta in builds.items():
         stem = "rolling-batch"+("-i64" if word=="i64" else "")+"-opt"
         for name,suffix in (("Slop",".wasm"),("Vector","-simd.wasm")):
@@ -115,9 +120,12 @@ def check_run(word,tag,data,meta,versions):
         raise ValueError("Changed memory allocation")
 
 
-def check_webkit(builds,saved,fresh):
-    # A second capture commuted one register-only TEST. Both operands
-    # are read, neither is written, and their AND sets identical flags.
+def check_webkit(builds,saved,fresh,variant="Vector"):
+    # Repeated captures commuted register-only TEST operands. Both are
+    # read, neither is written, and their AND sets identical flags.
+    exchanges = {("i32","open",variant):("47c test %r13d, %edx","47c test %edx, %r13d")}
+    if variant=="Prior":
+        exchanges["i64","reserved",variant] = "51a test %r10d, %r11d","51a test %r11d, %r10d"
     for word,layouts in saved.items():
         for tag,group in layouts.items():
             for name,want in group.items():
@@ -125,10 +133,14 @@ def check_webkit(builds,saved,fresh):
                 if want==got:
                     continue
                 jsc.check(got,builds[word]["modules"][name])
-                before,after = "47c test %r13d, %edx","47c test %edx, %r13d"
-                if ((word,tag,name)!=("i32","open","Vector")
-                        or want["lines"].count(before)!=1
-                        or got["lines"]!=[after if line==before else line for line in want["lines"]]):
+                key = word,tag,name
+                if key not in exchanges:
+                    raise ValueError(f"WebKit disassembly differs for {word} {tag} {name}")
+                before,after = exchanges[key]
+                if after in want["lines"]:
+                    before,after = after,before
+                lines = [after if line==before else line for line in want["lines"]]
+                if want["lines"].count(before)!=1 or got!=dict(want,lines=lines,digest=jsc.digest(lines)):
                     raise ValueError(f"WebKit disassembly differs for {word} {tag} {name}")
 
 
@@ -142,15 +154,19 @@ def validate(folder=ROOT,rebuilt=False,with_webkit=False):
         raise ValueError("Build or V8 listing differs")
     if with_webkit:
         check_webkit(builds,optimized,code.webkit(builds))
+    return read_trials(folder,builds,optimized,TAGS,check_run)
+
+
+def read_trials(folder,builds,optimized,schedules,check):
     times = read(folder/"elapsed.json")
     runs,versions,cpus,elapsed = {},{},set(),[]
-    if tuple(times)!=tuple(TAGS):
+    if tuple(times)!=tuple(schedules):
         raise ValueError("Missing schedule times")
-    for word,tags in TAGS.items():
+    for word,tags in schedules.items():
         runs[word] = {}
         for tag in tags:
             data = read(folder/f"{word}-{tag}.json")
-            check_run(word,tag,data,builds[word],versions)
+            check(word,tag,data,builds[word],versions)
             cpus.update(data["affinity"])
             runs[word][tag] = data
         elapsed.extend(timing.durations({word:runs[word]},{word:times[word]},tags))
@@ -205,9 +221,9 @@ def totals(rows):
             yield [name,field,*(counts[k] for k in OUTCOMES)]
 
 
-def code_rows(builds,optimized):
+def code_rows(builds,optimized,programs=code.WEBKIT):
     for word,meta in builds.items():
-        for name in code.WEBKIT:
+        for name in programs:
             module = meta["modules"][name]
             fn = module["maps"]["batch"]
             first,last = [optimized[word][t][name] for t in b.LAYOUTS]
@@ -246,14 +262,14 @@ def counts(trial):
     return rounds,calls,zeros
 
 
-def run_rows(runs,elapsed):
+def run_rows(runs,elapsed,study="window-order"):
     for word,group in runs.items():
         for tag,trial in group.items():
             host = trial["conditions"]
             name = f"{word}-{tag}.json"
             durations = [row[-2:] for row in elapsed if row[:2]==(word,tag)]
             seconds = [f"{sum(col):.3f}" for col in zip(*durations)]
-            yield [f"[{name}](history/window-order/{name})",*counts(trial),*seconds,host["samples"],
+            yield [f"[{name}](history/{study}/{name})",*counts(trial),*seconds,host["samples"],
                    ", ".join(host["risks"]) or "none"]
 
 

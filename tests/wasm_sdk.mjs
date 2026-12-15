@@ -148,6 +148,12 @@ if (supportsSlopTaskBatches()) {
       assert.equal(sums[i],cast(i%509 ? -1 : sum))
     }
     assert.equal(app.instance.exports.recent(cast(0)),cast((input.length-1-(input.length-1)%509)%65536))
+    // Cross a partial group and keep the previous history across calls.
+    input.set(Type.from({length:4099},(_,i)=>cast(i%256<8 ? i : 2**(16+i%15))))
+    assert.deepEqual(map(app),map(normal))
+    for (let age=0;age<64;age++) {
+      assert.equal(app.instance.exports.recent(cast(age)),normal.instance.exports.recent(cast(age)))
+    }
   }
 }
 const palette = await createSlopLibraryWorker(packed.module)

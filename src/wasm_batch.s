@@ -730,12 +730,6 @@ wf_window:
     call wf_save_tag
     wb 5
     call wf_extend
-    cmp qword ptr [w_simd],0
-    je 1f
-    call wf_high_mask
-    jnc 1f
-    call wf_vector_prefix
-1:
     wb 0x0b,0x0b,0x22
     lea eax,[r13+8]
     call w_byte
@@ -802,41 +796,44 @@ wf_high_mask:
     clc
     ret
 
-# The proposed limit is on the stack. Clamp it before reading any
-# vectors. Stop on the first inconclusive block without consuming it.
-# Branch 4 leaves the inner loop, block, both retry choices and the
-# rejection test when the span ends exactly on a 64-byte boundary.
+# Scan to the end of complete groups, even beyond the proposed scalar
+# stop. The validity local can hold the start until the first replacement.
+# After progress, check just the interrupted block and retry. Otherwise
+# keep the original stop. Both choices use the same final clamp.
 wf_vector_prefix:
     mov r14,rax
     inc qword ptr [ws_vectors]
-    wb 0x20,2
-    call wf_limit
-    wb 0x20,2,0x49,0x1b,0x21
-    lea eax,[r13+8]
+    wb 0x20,1,0x21
+    lea eax,[r13+12]
     call w_byte
-    wb 2,0x40,3,0x40,0x20,1,0x41,0xc0,0,0x6a
-    call wf_limit
-    wb 0x4b,0x0d,1
+    wb 2,0x40,3,0x40
+    wb 0x20,1,0x41,32,0x6a,0x20,2,0x4b,0x0d,1
     xor ebx,ebx
-1:  wb 0x20,1,0xfd,0,0x44,1
+1:  wb 0x20,1,0xfd,0,0x44,1        # v128.load from the public buffer
     mov eax,ebx
     call w_byte
-    mov rax,r14
     cmp r12d,4
-    jne 2f
-    wb 0x41
-    call w_signed
-    wb 0xfd,0x11,0xfd,0x4e,0xfd,0xa3,1
-    jmp 3f
-2:  call w_const
-    wb 0xfd,0x12,0xfd,0x4e,0xfd,0xc3,1
-3:  test ebx,ebx
-    jz 4f
-    wb 0x71
-4:  add ebx,16
-    cmp ebx,64
+    je 2f
+    # For i64, mark possible matches with a comparison against zero.
+    mov rax,r14
+    call w_const
+    wb 0xfd,0x12,0xfd,0x4e
+    wb 0x42,0,0xfd,0x12,0xfd,0xd6,1
+2:  add ebx,16
+    cmp ebx,32
     jb 1b
-    wb 0x45,0x0d,1
+    cmp r12d,4
+    jne 3f
+    # For i32, one unsigned comparison on the smaller of each pair
+    # detects a possible match in either half.
+    wb 0xfd,0xb7,1,0x41
+    mov rax,r14
+    not rax
+    call w_signed
+    wb 0xfd,0x11,0xfd,0x3e
+    jmp 4f
+3:  wb 0xfd,0x50                   # combine both i64 comparison masks
+4:  wb 0xfd,0x53,0x0d,1            # any possible match stops the scan
 5:  call w_cursor_store
     call wf_rejection
     wb 0xfd
@@ -852,10 +849,14 @@ wf_vector_prefix:
     test ebx,ebx
     jnz 5b
     xor r14d,r14d
-    wb 0x20,1,0x41,0xc0,0,0x6a,0x22,1
+    # Branch 4 exits both nested choices on an exact end.
+    wb 0x20,1,0x41,32,0x6a,0x22,1,0x20,2,0x49,0x0d,0,0x0c,4,0x0b,0x0b
+    wb 0x20,1,0x41,32,0x6a
     call wf_limit
-    wb 0x49,0x0d,0,0x0c,4,0x0b,0x0b
-    jmp wf_limit
+    wb 0x20,1
+    call wf_valid
+    wb 0x47,0x1b
+    ret
 
 # The original cursor local is free between the two conversions.
 # High half is the tagged next position, low half is the deadline.
@@ -880,11 +881,12 @@ wf_save_tag:
     wb 0x6a,0xad,0x42,32,0x86
     call wf_cursor
     wb 0xa7,0xad,0x84
+    call wf_remember
+    jmp wf_limit
 wf_remember:
     wb 0x21
     mov eax,r9d
-    call w_byte
-    jmp wf_limit
+    jmp w_byte
 
 # Round to the next 256 or 2048 rows and start a fresh deadline.
 # The zero extension also clears the old mark in the high half.
@@ -908,7 +910,12 @@ wf_extend:
     shl rax,11
     call w_signed
     wb 0x6a,0xad
-    jmp wf_remember
+    call wf_remember
+    cmp qword ptr [w_simd],0
+    je wf_limit
+    call wf_high_mask
+    jnc wf_limit
+    jmp wf_vector_prefix
 
 # The four rejected rows have no remaining effects. Write two i32
 # results per store or one i64. Then check another 32 bytes at a time

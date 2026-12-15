@@ -490,6 +490,42 @@ theorem windowVectorBounds (pos stop base stride lane : Nat)
         (pos + 64) % stride = 0) := by
   rcases group with rfl | rfl <;> omega
 
+/- The i32 path compares the unsigned minimum of each pair of lanes
+   with the low mask. Both signed inputs then fail the unsigned guard. -/
+theorem windowMinimum32 (a b k mask : BitVec 32) (bound : k ≤ mask)
+    (skip : mask < (if a < b then a else b)) :
+    k.zeroExtend 64 < a.signExtend 64 ∧ k.zeroExtend 64 < b.signExtend 64 := by
+  bv_decide
+
+/- Each i64 comparison produces all ones for a possible match. A zero
+   OR lets the scan reject both lanes without touching either cell. -/
+theorem windowEither64 (a b k mask : BitVec 64) (low : mask &&& (mask + 1) = 0)
+    (bound : k ≤ mask)
+    (skip : ((if a &&& ~~~mask = 0 then -1 else 0 : BitVec 64) |||
+      (if b &&& ~~~mask = 0 then -1 else 0 : BitVec 64)) = 0) : k < a ∧ k < b := by
+  apply And.intro
+  · apply windowVector64 a k mask low bound
+    bv_decide
+  · apply windowVector64 b k mask low bound
+    bv_decide
+
+/- A scan can pass the proposed scalar stop. After progress its new
+   stop is one block beyond the first unread row. Clamp either choice
+   to complete groups before entering the individual loop. -/
+theorem windowResume (start pos stop proposed base stride lane : Nat)
+    (size : base + stop < 2^31) (moved : start ≤ pos) (remaining : pos < stop)
+    (plan : start < proposed) (group : stride = 16 ∨ stride = 32)
+    (aligned : pos % stride = 0) (groups : stop % stride = 0)
+    (whole : proposed % stride = 0) (part : lane < 2) :
+    let last := min (if pos = start then proposed else pos + 32) stop
+    pos + 32 < 2^32 ∧ start + stride ≤ last ∧ pos + stride ≤ last ∧
+    last ≤ stop ∧ last % stride = 0 ∧
+      (pos + 32 ≤ stop →
+        pos + 16 * lane + 16 ≤ stop ∧
+        base + pos + 16 * lane + 16 ≤ base + stop ∧ (pos + 32) % stride = 0) := by
+  dsimp only
+  rcases group with rfl | rfl <;> split <;> omega
+
 /- The OR and increment cannot wrap inside checked task memory. The
    clamped byte position stops after a positive number of whole groups.
    A group is 16 bytes for i32 or 32 for i64. -/

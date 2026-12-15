@@ -40,29 +40,29 @@ def controls(word,compiler):
     o.modules(word)
 
 
-def listings(word):
-    folder = HERE/word
+def listings(word,study=b,programs=PROGRAMS,baseline=o.BASE):
+    folder = study.HERE/word
     modules,code = {},{}
-    for name in PROGRAMS:
-        public = int(name not in b.PEERS and name!="Swap")
+    for name in programs:
+        public = int(name not in study.PEERS and name!="Swap")
         fn = dict(batch=w.symbols(name,{})["batch"])
         modules[name] = inspect(folder/(name+".wasm"),fn,code,public)
-    meta = dict(previous=o.BASE,sources=b.sources(0),versions=compilers(),machine=platform.machine(),
-                modules=modules,rust={},generated=b.identity(b.source(word).encode()))
+    meta = dict(previous=baseline,sources=study.sources(0),versions=compilers(),machine=platform.machine(),
+                modules=modules,rust={},generated=study.identity(study.source(word).encode()))
     for name,data in (("builds",meta),("code",code)):
         (folder/(name+".json")).write_text(json.dumps(data,indent=2)+"\n")
 
 
-def dump(word,tag,name):
-    folder = HERE/word
+def dump(word,tag,name,study=b):
+    folder = study.HERE/word
     path = folder/(name+".wasm")
-    file = dict(wasm=r.encoded(path.read_bytes()),base=131072 if name in b.PEERS else 0,
+    file = dict(wasm=r.encoded(path.read_bytes()),base=131072 if name in study.PEERS else 0,
                 exports=w.symbols(name,{}))
     payload = dict(files={name:file},arity=dict(scattered=old.WIDTHS[word]),
                    rows=old.ROWS,passes=1,reverse=False,orders=[[name]]*6)
     env = dict(os.environ,DEBUG="pw:browser",JSC_dumpOMGDisassembly="true",JSC_useConcurrentJIT="false")
     script = folder/(tag+".js")
-    script.write_text(b.driver(b.LAYOUTS[tag]))
+    script.write_text(study.driver(study.LAYOUTS[tag]))
     out = folder/(name+"."+tag+".asm")
     with out.open("w") as f:
         subprocess.run([sys.executable,__file__,"--single",str(script.resolve()),tag],env=env,
@@ -71,9 +71,9 @@ def dump(word,tag,name):
     print(word,tag,name,jsc.listing(out,meta)["digest"],flush=True)
 
 
-def webkit(builds):
-    return {word:{tag:{name:jsc.listing(HERE/word/(name+"."+tag+".asm"),meta["modules"][name])
-                       for name in WEBKIT} for tag in b.LAYOUTS} for word,meta in builds.items()}
+def webkit(builds,study=b,programs=WEBKIT):
+    return {word:{tag:{name:jsc.listing(study.HERE/word/(name+"."+tag+".asm"),meta["modules"][name])
+                       for name in programs} for tag in study.LAYOUTS} for word,meta in builds.items()}
 
 
 if __name__=="__main__":

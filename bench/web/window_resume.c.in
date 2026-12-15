@@ -1,0 +1,21 @@
+                const unsigned start = i;
+                while (i + 32/width <= end) {
+                    v128_t a = wasm_v128_load(items+i);
+                    v128_t b = wasm_v128_load(items+i+16/width);
+                    v128_t possible;
+                    if (width == 4) {
+                        v128_t lo = wasm_u32x4_min(a,b);
+                        possible = wasm_u32x4_le(lo,wasm_i32x4_splat(65535));
+                    } else {
+                        v128_t mask = wasm_i64x2_splat(-65536), zero = wasm_i64x2_splat(0);
+                        v128_t left = wasm_i64x2_eq(wasm_v128_and(a,mask),zero);
+                        v128_t right = wasm_i64x2_eq(wasm_v128_and(b,mask),zero);
+                        possible = wasm_v128_or(left,right);
+                    }
+                    if (wasm_v128_any_true(possible)) break;
+                    wasm_v128_store(items+i+16/width,wasm_i32x4_splat(-1));
+                    wasm_v128_store(items+i,wasm_i32x4_splat(-1));
+                    i += 32/width;
+                }
+                if (i == end) continue;
+                if (i != start) stop = i + 32/width;

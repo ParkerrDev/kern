@@ -975,10 +975,13 @@ function windowCases(simd) {
         const selects = (fn.match(/\bselect\b/g)??[]).length
         if (!fast) assert.ok(selects<=1)
         else {
-          assert.equal(selects,simd?11:10) // Vector reads need their own clamped end.
-          for (const op of ['v128.load 1','v128.store 1',narrow?'i32x4.all_true':'i64x2.all_true']) {
-            assert.equal(fn.split(op).length-1,simd?4:0,op)
+          assert.equal(selects,simd?11:10) // Choose a shorter span after vector progress.
+          for (const op of ['v128.load 1','v128.store 1']) {
+            assert.equal(fn.split(op).length-1,simd?2:0,op)
           }
+          assert.equal(fn.split('v128.any_true').length-1,Number(simd))
+          assert.equal(fn.split('i64x2.eq').length-1,simd && !narrow ? 2 : 0)
+          assert.equal(fn.split('i32x4.min_u').length-1,Number(simd && narrow))
           assert.equal(fn.split('i64.shr_u').length-1,narrow?3:2) // Includes the i32 lookahead.
           const accept = guard.startsWith('>=') ? 'i64.lt_u' : 'i64.le_u'
           assert.equal(fn.split(accept).length-1,4)
@@ -1106,12 +1109,58 @@ function windowCases(simd) {
       assert.equal(api.at(0n),BigInt(last))
     }
 
+    // With a 64-row window the largest i32-safe threshold is 2^25 - 1.
+    // The next value can overflow on the last addition. Keep the checked
+    // result path and the exact output prefix even in a split buffer.
+    if (simd && narrow) for (const k of [33554432,2147483647]) {
+      const checked = buildWindow(64,{guard:'>'+k+'u',reject:-41,fast:false})
+      const input = new Type(checked.memory.buffer).fill(33554432)
+      const expected = input.slice()
+      for (let i=0;i<63;i++) expected[(split?64:0)+i] = (i+1)*33554432
+      assert.throws(()=>checked[method](64),WebAssembly.RuntimeError)
+      assert.deepEqual(input,expected)
+    }
+
+    // Replay the same irregular runs across guard masks, tails and
+    // successive calls. Compare every byte with the single-row method.
+    const thresholds = [0,9,61,65,1000,8191,32768,65535,131071,1048575,33554431]
+    if (!narrow) thresholds.push(2147483647)
+    if (simd) for (const k of thresholds) {
+      const options = {guard:'>'+k+'u',reject:-41}
+      const api = buildWindow(64,options), scalar = buildWindow(64,options)
+      let seed = 0x12151234
+      function random() {
+        seed ^= seed<<13
+        seed ^= seed>>>17
+        seed ^= seed<<5
+        return seed>>>0
+      }
+      const periods = [2,510,63,1024,11,4097]
+      for (let trial=0;trial<45;trial++) {
+        const n = trial<8 ? limit-trial : random()%limit+1
+        const view = new Type(api.memory.buffer).fill(cast(-37))
+        const period = periods[trial%periods.length]
+        for (let i=0;i<n;i++) {
+          const x = random()
+          view[i] = cast(x%period===0 ? x%(k+1) :
+            [k+1,2**(8+x%23),bottom,top,-1,k+25,2**(16+x%15)][x%7])
+        }
+        const expected = view.slice()
+        for (let i=0;i<n;i++) expected[(split?n:0)+i] = scalar.feed(view[i])
+        api[method](n)
+        assert.deepEqual(view,expected)
+        assert.equal(api.pos(),scalar.pos())
+        assert.equal(api.value(),scalar.value())
+        for (let i=0n;i<64n;i++) assert.equal(api.at(i),scalar.at(i))
+      }
+    }
+
     // Disjoint high bits defeat the packed AND. A valid lane anywhere in
     // the second vector block must stop rejection before any of its stores.
     if (simd) for (const reject of [-64,-1,0,1,63]) {
       const make = () => buildWindow(8,{reject,guard:reject<0?'>1000u':'>=1001u'})
       const api = make(), scalar = make()
-      const lanes = 64/Type.BYTES_PER_ELEMENT
+      const lanes = 32/Type.BYTES_PER_ELEMENT
       const edge = 16+2*lanes
       for (const n of [edge-1,edge,edge+1,limit-1,limit]) {
         for (let lane=-1;lane<lanes;lane++) {
@@ -1127,6 +1176,30 @@ function windowCases(simd) {
           assert.equal(api.pos(),scalar.pos())
           assert.equal(api.value(),scalar.value())
           for (let j=0n;j<8n;j++) assert.equal(api.at(j),scalar.at(j))
+        }
+      }
+    }
+
+    // Let a vector run cross the proposed 256 or 2048 row end.
+    // A mixed block must resume at exactly the first unconsumed row.
+    if (simd) {
+      const api = buildWindow(64), scalar = buildWindow(64)
+      const lanes = 32/Type.BYTES_PER_ELEMENT
+      for (const end of [256,2048,limit-lanes]) {
+        for (const count of [0,1,lanes-1,lanes]) {
+          const n = Math.min(limit,end+3*lanes+3)
+          const view = new Type(api.memory.buffer).fill(cast(-33))
+          for (let i=0;i<n;i++) {
+            const near = i>=end-count && i<end+lanes-count
+            view[i] = cast(near ? i%1001 : i%2 ? bottom : 1024)
+          }
+          const expected = view.slice()
+          for (let i=0;i<n;i++) expected[(split?n:0)+i] = scalar.feed(view[i])
+          api[method](n)
+          assert.deepEqual(view,expected)
+          assert.equal(api.pos(),scalar.pos())
+          assert.equal(api.value(),scalar.value())
+          for (let i=0n;i<64n;i++) assert.equal(api.at(i),scalar.at(i))
         }
       }
     }
