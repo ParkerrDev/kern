@@ -695,7 +695,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "all", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -918,54 +918,72 @@ class Pilot(unittest.TestCase):
                               ("punct", b"!!!"), ("tail", b"END...!")):
                 paired.verify(b"t:" + line + b"\n", key, expected[key])
 
-    def test_blood_backrefs_replay(self):
-        sys.path.insert(0, ".")
-        self.addCleanup(sys.path.pop, 0)
-        from evaluation.cli import backrefs, listing, paired
-        study = json.loads(backrefs.ARCHIVE.read_bytes())
-        scores = backrefs.checked(study)
+    def check_pcre_replay(self, runner, group_name, data_key, counts, wins, clear):
+        from evaluation.cli import listing
+        study = json.loads(runner.ARCHIVE.read_bytes())
+        scores = runner.checked(study)
         self.assertEqual(scores, study["medians"])
-        self.assertEqual(list(scores), list(backrefs.JOBS))
+        self.assertEqual(list(scores), list(runner.JOBS))
         samples = study["samples"]
-        self.assertEqual(sum(len(row) for block in samples for row in block.values()), 768)
+        self.assertEqual(sum(len(row) for block in samples for row in block.values()), 32 * 3 * len(counts))
         tree = study["inputs"]["tree"]
         self.assertEqual((tree["files"], tree["size"], tree["rows"]), (3725, 73000241, 2118903))
-        self.assertEqual([study["fixture"][key]["count"] for key in scores],
-                         [242, 9084, 347, 7542, 10175, 65, 5092, 123])
+        self.assertEqual([study["fixture"][key]["count"] for key in scores], counts)
         for key, group in study["commands"].items():
-            for name in backrefs.NAMES:
+            for name in runner.NAMES:
                 self.assertEqual(group[name][1], "-P")
-                self.assertEqual(group[name][-1], backrefs.JOBS[key][1])
+                self.assertEqual(group[name][-1], runner.JOBS[key][1])
                 if name != "SlopLang":
                     self.assertIn("--no-unicode", group[name])
-        intervals = listing.intervals(study, tuple(backrefs.JOBS), backrefs.NAMES)
+        intervals = listing.intervals(study, tuple(runner.JOBS), runner.NAMES)
         self.assertEqual(intervals, study["intervals"])
-        self.assertEqual(intervals["family_size"], 48)
-        for peer, faster, lower in zip(backrefs.NAMES[1:], [240, 240], [24, 24], strict=True):
+        self.assertEqual(intervals["family_size"], 6 * len(counts))
+        for peer, faster, lower in zip(runner.NAMES[1:], wins, clear, strict=True):
             self.assertEqual(sum(row["SlopLang"][0] < row[peer][0]
                                  for block in samples[study["warmup"]:] for row in block.values()), faster)
             self.assertEqual(sum(c["simultaneous95"][1] < 1 for key, c in intervals["cells"].items()
                                  if f"/{peer}/" in key), lower)
         public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
-        summary, sheet = backrefs.export()
-        self.assertEqual(summary, public["bloodBackrefs"])
-        self.assertEqual(sheet, Path("docs/blood-backrefs.csv").read_text())
+        summary, sheet = runner.export()
+        self.assertEqual(summary, public[data_key])
+        self.assertEqual(sheet, Path(f"docs/blood-{group_name}.csv").read_text())
         rows = list(csv.DictReader(sheet.splitlines()))
-        self.assertEqual(len(rows), 48)
+        self.assertEqual(len(rows), 6 * len(counts))
         for row in rows:
             key = row["workload"]
-            self.assertEqual(row["pattern"], backrefs.JOBS[key][1])
+            self.assertEqual(row["pattern"], runner.JOBS[key][1])
             self.assertEqual(int(row["matching_lines"]), study["fixture"][key]["count"])
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        options = [v for v in page.options["sprint-task"] if v.startswith("backrefs-")]
-        self.assertEqual(options, ["backrefs-" + k for k in scores])
+        options = [v for v in page.options["sprint-task"] if v.startswith(group_name + "-")]
+        self.assertEqual(options, [group_name + "-" + k for k in scores])
         reordered = [dict(reversed(list(samples[0].items()))), *samples[1:]]
         for bad in ({"acceptance": "PASS"}, {"samples": samples[1:]}, {"samples": reordered},
                     {"cpus": [22, 22]}, {"flags": []}, {"revision": "other"},
-                    *({key: {}} for key in backrefs.PINS)):
+                    *({key: {}} for key in runner.PINS)):
             with self.assertRaises(ValueError):
-                backrefs.checked({**study, **bad})
+                runner.checked({**study, **bad})
+
+    def test_blood_lookaround_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import lookaround, paired
+        self.check_pcre_replay(lookaround, "lookaround", "bloodLookaround",
+                               [91827, 30407, 61481, 70097, 11184, 5631, 273, 267632, 41936, 2354, 36990, 49829],
+                               [350, 360], [36, 36])
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root)/"t").write_bytes(b"pub fn a()\nfn b(&self)\n// TODO\nunsafe fn first()")
+            _, expected = lookaround.study.inputs(Path(root), ["t"])
+            paired.verify(b"t:pub fn a()\n", "public", expected["public"])
+            paired.verify(b"t:fn b(&self)\n", "methods", expected["methods"])
+            paired.verify(b"t:fn b(&self)\nt:unsafe fn first()\n", "nonpub", expected["nonpub"])
+
+    def test_blood_backrefs_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import backrefs, paired
+        self.check_pcre_replay(backrefs, "backrefs", "bloodBackrefs",
+                               [242, 9084, 347, 7542, 10175, 65, 5092, 123], [240, 240], [24, 24])
         with tempfile.TemporaryDirectory() as root:
             (Path(root)/"t").write_bytes(b"xyzabc == abcdef\nxabc abc!\nx x\nx\tx1\n\x80x:x\nq == q")
             _, expected = backrefs.study.inputs(Path(root), ["t"])

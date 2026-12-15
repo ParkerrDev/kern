@@ -108,17 +108,14 @@
     const tool = key === "loop" ? "progression" : key === "mandel" ? "mandelbrot" : "lfields";
     changes["awk-" + key] = trial(rows, awk.detail[key], tool, "bawk", awkTitles[key]);
   }
-  const backrefs = slopData.bloodBackrefs;
-  for (const [key, rows] of Object.entries(backrefs.scores)) {
-    changes["backrefs-" + key] = trial(rows, backrefs.detail[key], "lgrep", "bgrep", "matching lines");
-  }
-  const runs = slopData.bloodRuns;
-  for (const [key, rows] of Object.entries(runs.scores)) {
-    changes["runs-" + key] = trial(rows, runs.detail[key], "lgrep", "bgrep", "matching lines");
-  }
-  const regex = slopData.bloodRegex;
-  for (const [key, rows] of Object.entries(regex.scores)) {
-    changes["regex-" + key] = trial(rows, regex.detail[key], "lgrep", "bgrep", "matching lines");
+  const searches = {
+    lookaround: slopData.bloodLookaround, backrefs: slopData.bloodBackrefs,
+    runs: slopData.bloodRuns, regex: slopData.bloodRegex,
+  };
+  for (const [group, search] of Object.entries(searches)) {
+    for (const [key, rows] of Object.entries(search.scores)) {
+      changes[group + "-" + key] = trial(rows, search.detail[key], "lgrep", "bgrep", "matching lines");
+    }
   }
   const scale = slopData.bloodScale;
   for (const [key, rows] of Object.entries(scale.scores)) {
@@ -181,8 +178,12 @@
     const expression = task.value.startsWith("regex-");
     const run = task.value.startsWith("runs-");
     const repeated = task.value.startsWith("backrefs-");
-    get("sprint-tally").textContent = repeated ?
-      "Repeated text matching " + backrefs.detail[task.value.slice("backrefs-".length)].pattern +
+    const lookaround = task.value.startsWith("lookaround-");
+    get("sprint-tally").textContent = lookaround ?
+      "Lookaround pattern " + searches.lookaround.detail[task.value.slice("lookaround-".length)].pattern +
+      ". lgrep, bgrep and ripgrep matched Python on 3,725 files." :
+      repeated ?
+      "Repeated text matching " + searches.backrefs.detail[task.value.slice("backrefs-".length)].pattern +
       ". lgrep, bgrep and ripgrep matched Python on 3,725 files. lgrep supports one capture." :
       run ?
       "Eight searches without fixed text. Both versions of lgrep used the same compiler. The newer one skips lines missing a required run of bytes." :
@@ -210,7 +211,7 @@
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
     get("sprint-note").textContent = (disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
-      field || query || object || category || expression || run || repeated ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
+      field || query || object || category || expression || run || repeated || lookaround ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

@@ -30679,6 +30679,10 @@
           "bloodArchitecture",
           "bloodJoint",
           "bloodJointTable",
+          "bloodLookaround",
+          "bloodLookaroundTable",
+          "bloodLookaroundRunner",
+          "bloodLookaroundProof",
           "bloodBackrefs",
           "bloodBackrefsTable",
           "bloodBackrefsRunner",
@@ -35097,7 +35101,27 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "5778e1080681e5bd16be3c0381ae523f1f95f1f16385dc04d3cc781883579f7d"
+      "sha256": "e128f40055b8146b45cacf957bb237df949226e81a6f051cb8ad4f3d16e087ef"
+    },
+    "bloodLookaround": {
+      "label": "Twelve lookaround searches and 1,152 launches",
+      "path": "bench/cli-lookaround.json",
+      "sha256": "1558420cec79a89dd37859690d45ffaf3e0965a966a27edc4571d21595b43186"
+    },
+    "bloodLookaroundTable": {
+      "label": "Lookaround against bgrep and ripgrep",
+      "path": "docs/blood-lookaround.csv",
+      "sha256": "18b4e5be5de6b3c5a299ff3c0be70121b12283cea6a0a1cc9cac602960438d53"
+    },
+    "bloodLookaroundRunner": {
+      "label": "Lookaround patterns and reference commands",
+      "path": "evaluation/cli/lookaround.py",
+      "sha256": "4feff70c9d0d8b150e50396b0ccc38575a26cef47f521f41a554ebdbcb5ae43c"
+    },
+    "bloodLookaroundProof": {
+      "label": "Edge assertions, reversal and literal overlap",
+      "path": "proofs/Lookaround.lean",
+      "sha256": "236afc4f30caa38c9901c8dce043b7af1517959439c72e449b95cf12ce7add76"
     },
     "bloodBackrefs": {
       "label": "Eight repeated text searches and 768 launches",
@@ -35112,7 +35136,7 @@
     "bloodBackrefsRunner": {
       "label": "Shared patterns and reference commands",
       "path": "evaluation/cli/backrefs.py",
-      "sha256": "85761a7421bc995b9b74969c0e6c51ab63195fbc85427380daf4e3e4163c8abd"
+      "sha256": "19b4352756ec565502756bcff8920eef1fed7eff145a898c55f8a4fc843cb28f"
     },
     "bloodBackrefsProof": {
       "label": "Suffix, prefix and boundary lemmas",
@@ -35157,7 +35181,7 @@
     "bloodRegexRunner": {
       "label": "Source tree and independent byte oracle",
       "path": "evaluation/cli/regex.py",
-      "sha256": "8f7e7b56caade5e96cf16c74e27db1e1a556bda4c9d5b0416e812c6a44fd8d7c"
+      "sha256": "e1f64d6ce6d504af2ec73f72a262e7934ebe02e299d33a7a0f5b17246f073c33"
     },
     "bloodRegexTool": {
       "label": "Byte expressions and fixed strings",
@@ -35197,7 +35221,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "560b00c97a1b6148b3953c8085a8d8943c4eade0a07deb6db6563ab52d241abc"
+      "sha256": "680c8ea308c993aa1298289505df3d43974598c1e00840a14d411e2f9b8e64b7"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",

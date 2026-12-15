@@ -37,6 +37,23 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## Lookahead and lookbehind
+
+Use the [byte regex prerequisites](#byte-regular-expressions), including the pinned Linux builds and ordered paths. The local ripgrep reported PCRE2 10.45 with JIT support. Pick two available logical CPUs and a new output location.
+
+```sh
+mkdir -p build/lookaround/frozen
+git archive 7aa5c149433b5922dc8d9734a2905aef93a1b366 Makefile src native utilities/lgrep.kn | tar xf - -C build/lookaround/frozen
+make -s -j1 -C build/lookaround/frozen slop
+git show e16135b305cf28970436ff27cd385834b39f40c7:utilities/lgrep.kn >build/lookaround/prior.kn
+build/lookaround/frozen/slop build build/lookaround/prior.kn --io --workers --opt --no-solver -o build/lookaround/prior
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/lookaround/run.host.json -- \
+  python3 -B -m evaluation.cli.lookaround --frozen build/lookaround/frozen build/lookaround/run.json
+python3 -B -m evaluation.observe report build/lookaround/run.host.json
+```
+
+The [twelve local expressions](lookaround.py) cover positive and negative checks in both directions. [Blood’s report](https://blood-lang.org/bgrep) identifies the workload categories. The local expressions and corpus differ from the upstream experiment. Each launch uses `-P`, byte semantics, a single worker and the same 3,725 paths. Python independently checks the exact output. Two warmups and 30 measured blocks each contain 36 launches in shuffled order. The [CSV](../../docs/blood-lookaround.csv) includes the expressions, line counts and 72 simultaneous comparisons. The separate size check rebuilt the [previous lgrep](../../bench/cli-backrefs.json) with the same compiler, reproducing its binary hash.
+
 ## Searches for repeated text
 
 Use the [byte regex prerequisites](#byte-regular-expressions). Verify that `rg --pcre2-version` reports PCRE2 with JIT support. The local run used PCRE2 10.45. Keep the 3,725 paths in the same order. Pick two available logical CPUs. The timer and each search use a single CPU while the harness uses the other.

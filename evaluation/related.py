@@ -847,6 +847,10 @@ GUIDES = {
     "refs": ("Source study", "docs/references.md"),
     "bloodTools": ("Blood and Rust utility comparison", "docs/blood.md"),
     "bloodArchitecture": ("Blood and ZeroLang design review", "docs/blood-architecture.md"),
+    "bloodLookaround": ("Twelve lookaround searches and 1,152 launches", "bench/cli-lookaround.json"),
+    "bloodLookaroundTable": ("Lookaround against bgrep and ripgrep", "docs/blood-lookaround.csv"),
+    "bloodLookaroundRunner": ("Lookaround patterns and reference commands", "evaluation/cli/lookaround.py"),
+    "bloodLookaroundProof": ("Edge assertions, reversal and literal overlap", "proofs/Lookaround.lean"),
     "bloodBackrefs": ("Eight repeated text searches and 768 launches", "bench/cli-backrefs.json"),
     "bloodBackrefsTable": ("Backreferences against bgrep and ripgrep", "docs/blood-backrefs.csv"),
     "bloodBackrefsRunner": ("Shared patterns and reference commands", "evaluation/cli/backrefs.py"),
@@ -1239,6 +1243,7 @@ def related(group, key, row):
     if group == "comparators":
         if key == "Blood":
             return ["stats", "refs", "bloodTools", "bloodArchitecture", "bloodJoint", "bloodJointTable",
+                    "bloodLookaround", "bloodLookaroundTable", "bloodLookaroundRunner", "bloodLookaroundProof",
                     "bloodBackrefs", "bloodBackrefsTable", "bloodBackrefsRunner", "bloodBackrefsProof",
                     "bloodRuns", "bloodRunsTable", "bloodRunsRunner", "bloodRunsProof", "bloodRunsTests",
                     "bloodRegex", "bloodRegexTable", "bloodRegexRunner", "bloodRegexTool", "bloodRegexTests", "bloodRegexProof",

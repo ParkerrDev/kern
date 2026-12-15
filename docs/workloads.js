@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space", "scale", "regex", "runs", "backrefs"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -257,6 +257,7 @@ const workloadGroups = (() => {
       }
       notes.push("Word pairs use three runs per implementation.");
     }
+    const lookaround = name === "Blood" && bloodRows.value === "lookaround";
     const backrefs = name === "Blood" && bloodRows.value === "backrefs";
     const byteRuns = name === "Blood" && bloodRows.value === "runs";
     const regex = name === "Blood" && bloodRows.value === "regex";
@@ -284,14 +285,29 @@ const workloadGroups = (() => {
     const queries = name === "Blood" && bloodRows.value === "queries";
     const fields = name === "Blood" && bloodRows.value === "fields";
     const focus = name === "Blood" && bloodRows.value === "focus";
-    const joint = name === "Blood" && !search && !followups && !original && !focus && !fields && !queries && !objects && !awk && !space && !scale && !regex && !byteRuns && !backrefs;
-    const study = backrefs ? slopData.bloodBackrefs : byteRuns ? slopData.bloodRuns : regex ? slopData.bloodRegex : scale ? slopData.bloodScale : space ? slopData.bloodSpace : awk ? slopData.bloodAwk : objects ? slopData.bloodObjects :
+    const joint = name === "Blood" && !search && !followups && !original && !focus && !fields && !queries && !objects && !awk && !space && !scale && !regex && !byteRuns && !backrefs && !lookaround;
+    const study = lookaround ? slopData.bloodLookaround :
+      backrefs ? slopData.bloodBackrefs : byteRuns ? slopData.bloodRuns : regex ? slopData.bloodRegex : scale ? slopData.bloodScale : space ? slopData.bloodSpace : awk ? slopData.bloodAwk : objects ? slopData.bloodObjects :
       queries ? slopData.bloodQueries : fields ? slopData.bloodFields : focus ? slopData.bloodTail : joint ? slopData.bloodJoint : null;
-    const bloodFile = backrefs ? "blood-backrefs.csv" : byteRuns ? "blood-runs.csv" : regex ? "blood-regex.csv" : scale ? "blood-scale.csv" : space ? "blood-space.csv" : awk ? "blood-awk.csv" : objects ? "blood-objects.csv" :
+    const bloodFile = lookaround ? "blood-lookaround.csv" :
+      backrefs ? "blood-backrefs.csv" : byteRuns ? "blood-runs.csv" : regex ? "blood-regex.csv" : scale ? "blood-scale.csv" : space ? "blood-space.csv" : awk ? "blood-awk.csv" : objects ? "blood-objects.csv" :
       queries ? "blood-queries.csv" : fields ? "blood-fields.csv" : search ? "blood-search.csv" : followups ? "blood-followups.csv" :
       original ? "blood.csv" : focus ? "blood-tail.csv" : "blood-joint.csv";
     $("blood-csv").href = bloodFile;
-    const rows = backrefs ? [
+    const rows = lookaround ? [
+      ["behind", "Names after fn"],
+      ["ahead", "pub before fn"],
+      ["nonpub", "fn without pub"],
+      ["nontest", "Names without test_"],
+      ["methods", "Methods taking &self"],
+      ["types", "Generic impl"],
+      ["todo", "Comments containing TODO"],
+      ["comments", "Comments without a third slash"],
+      ["unsafe", "Standalone unsafe"],
+      ["impl", "impl without for"],
+      ["public", "Public functions"],
+      ["names", "Lowercase function names"]
+    ] : backrefs ? [
       ["equality", "Same text around =="],
       ["doubled", "Repeated word suffix"],
       ["words", "Two identical words"],
@@ -458,6 +474,9 @@ const workloadGroups = (() => {
         if (rows.some(([key]) => uncertain.includes(key))) notes.push("† The paired result is inconclusive.");
         if (focus) notes.push("These three searches had uncertain elapsed times in the 24-command study. " +
           "This separate replay used 60 rounds and a newer compiler. The CSV includes the previous walker built with that compiler.");
+        else if (lookaround) notes.push("Lookahead and lookbehind test the text beside a match. " +
+          "These local patterns ran on 3,725 files in 30 rounds on one CPU. All outputs matched Python. " +
+          "The CSV includes each pattern, matching line count and ripgrep results.");
         else if (backrefs) notes.push("The first two patterns come from Blood’s bgrep benchmarks. " +
           "Each searches for text that repeats across a separator. All three tools matched Python on 3,725 files. " +
           "The CSV includes ripgrep with PCRE2. One CPU, 30 rounds on a shared laptop. lgrep supports one capture.");

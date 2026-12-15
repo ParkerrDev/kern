@@ -1,6 +1,8 @@
 """Eight byte regex searches on the pinned source tree, with full ordered stream checks."""
 from contextlib import contextmanager
+import csv
 from hashlib import sha256
+from io import StringIO
 import os
 from pathlib import Path
 import re
@@ -28,6 +30,29 @@ def commands(jobs=JOBS):
                       Blood=["/bgrep", *flags, "--", pattern],
                       ripgrep=["/rg", *flags, "--", pattern])
             for key, (_, pattern) in jobs.items()}
+
+
+def pcre_commands(jobs):
+    pairs = commands(jobs)
+    for group in pairs.values():
+        group["SlopLang"][1] = "-P"
+        for name in ("Blood", "ripgrep"):
+            group[name].insert(1, "-P")
+    return pairs
+
+
+def pattern_report(study):
+    summary, sheet = study.export()
+    for key, (_, pattern) in study.jobs.items():
+        summary["detail"][key]["pattern"] = pattern
+    rows = csv.reader(StringIO(sheet))
+    report = StringIO()
+    writer = csv.writer(report, lineterminator="\n")
+    writer.writerow([*next(rows), "pattern", "matching_lines"])
+    for row in rows:
+        detail = summary["detail"][row[0]]
+        writer.writerow([*row, detail["pattern"], detail["count"]])
+    return summary, report.getvalue()
 
 
 def inputs(root, paths, jobs=JOBS):

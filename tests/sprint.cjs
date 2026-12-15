@@ -33,7 +33,7 @@ vm.runInNewContext(files.map(name => fs.readFileSync("docs/" + name + ".js", "ut
 });
 
 const studies = {
-  backrefs: /Repeated text/, runs: /without fixed text/, regex: /3,725/, scale: /395,600/, space: /Two local trees/,
+  lookaround: /Lookaround pattern/, backrefs: /Repeated text/, runs: /without fixed text/, regex: /3,725/, scale: /395,600/, space: /Two local trees/,
   awk: /18 bawk/, objects: /Five published bjq/, queries: /12 queries/,
 };
 const benchmarks = Object.fromEntries(Object.keys(studies).map(group =>
@@ -56,7 +56,7 @@ for (const key of choices) {
     assert.equal(value, study.medians[query][side].wall.toFixed(2), key);
   }
   assert.match(get("sprint-tally").textContent, studies[group]);
-  if (group === "backrefs") {
+  if (group === "backrefs" || group === "lookaround") {
     assert.ok(get("sprint-tally").textContent.includes(study.commands[query].Blood.at(-1)));
   }
   assert.match(get("sprint-note").textContent, ["space", "scale"].includes(group) && query.endsWith("2") ?

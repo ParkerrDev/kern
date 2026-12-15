@@ -1,7 +1,5 @@
 """One repeated capture in eight byte searches, including both bgrep examples."""
-import csv
 from functools import partial
-from io import StringIO
 from pathlib import Path
 
 from evaluation.cli import regex
@@ -20,15 +18,7 @@ JOBS = {
 }
 
 
-def commands():
-    pairs = regex.commands(JOBS)
-    for group in pairs.values():
-        group["SlopLang"][1] = "-P"
-        for name in ("Blood", "ripgrep"):
-            group[name].insert(1, "-P")
-    return pairs
-
-
+commands = partial(regex.pcre_commands, JOBS)
 REVISION = "e16135b305cf28970436ff27cd385834b39f40c7"
 PINS = {
     "compiler_image": "5f9c616cc530cacbed8cb90ef54a39416d1f2215db046df8c931321291d412ea",
@@ -41,21 +31,7 @@ PINS = {
 study = regex.Expressions(ARCHIVE, REVISION, PINS, "lgrep", "bgrep", JOBS, commands,
                           partial(regex.inputs, jobs=JOBS), names=NAMES)
 checked = study.checked
-
-
-def export():
-    summary, sheet = study.export()
-    for key, (_, pattern) in JOBS.items():
-        summary["detail"][key]["pattern"] = pattern
-    rows = csv.reader(StringIO(sheet))
-    report = StringIO()
-    writer = csv.writer(report, lineterminator="\n")
-    writer.writerow([*next(rows), "pattern", "matching_lines"])
-    for row in rows:
-        detail = summary["detail"][row[0]]
-        writer.writerow([*row, detail["pattern"], detail["count"]])
-    return summary, report.getvalue()
-
+export = partial(regex.pattern_report, study)
 
 if __name__ == "__main__":
     study.run(__doc__)
