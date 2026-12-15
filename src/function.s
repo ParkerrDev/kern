@@ -62,6 +62,26 @@ str ty_nat, "v_nat"
 str declare_, "(declare-const "
 str define_, "(define-fun "
 str declare_fn, "(declare-fun "
+# Only top-level nonrecursive definitions have this frame. Capture the
+# name and body boundaries at emission. Never infer them by parsing SMT.
+.macro export_term prefix, signature:vararg
+    cmp qword ptr [omit_transcript],0
+    jne .Lno_export\@
+    mov rdi,[script_end]
+    parts define_
+    mov r11,rdi
+    parts \prefix,r13,op_space,r8,\signature,space
+    mov r10,rdi
+    parts r9,end1
+    mov [script_end],rdi
+    cmp qword ptr [incremental],0
+    je .Lno_export\@
+    push r8
+    call scope_definition
+    pop r8
+.Lno_export\@:
+.endm
+
 str fn_, "F"
 str pred_, "P"
 str post_, "E"
@@ -1058,21 +1078,21 @@ declaration:
     jne .Lfinish_fn
     mov r8,[rbx+F_ARGS]
     mov r9,[rbx+F_REQ]
-    smt define_,pred_,r13,op_space,r8,end_space,s_bool,space,r9,end1
+    export_term pred_,end_space,s_bool
     cmp qword ptr [rbx+F_ABSTRACT],0
     jne .Labstract
     mov rax,[rbx+F_RET]
     call sort_name
     mov r9,[r14]
-    smt define_,fn_,r13,op_space,r8,end_space,rax,space,r9,end1
+    export_term fn_,end_space,rax
     mov r9,[rbx+F_FACTS]
     test r9,r9
     jz .Lfinish_fn
-    smt define_,facts_,r13,op_space,r8,end_space,s_bool,space,r9,end1
+    export_term facts_,end_space,s_bool
     jmp .Lfinish_fn
 .Labstract:
     mov r9,[rbx+F_ENS]
-    smt define_,post_,r13,op_space,r8,arg_out,end_space,s_bool,space,r9,end1
+    export_term post_,arg_out,end_space,s_bool
     mov r9,[rbx+F_SIG]
     smt declare_fn,fn_,r13,op_space,r9,end_space,s_int,end1
     jmp .Lfinish_fn

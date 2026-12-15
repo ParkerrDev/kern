@@ -327,15 +327,18 @@ class Session(unittest.TestCase):
         run(self.work, "ld", "-z", "noexecstack", "worker.o", "-o", "worker")
         return self.work/"worker"
 
-    def test_incremental_solver_input(self):
-        # Record actual solver requests on stderr in an isolated build.
+    def traced_compiler(self):
         marker = "solve:\n    save\n"
-        tool = self.witness("verify.s", marker, marker + """    mov edi,2
+        return self.witness("verify.s", marker, marker + """    mov edi,2
     mov esi,offset script
     mov rdx,[script_end]
     sub rdx,rsi
     call write_all
 """)
+
+    def test_incremental_solver_input(self):
+        # Record actual solver requests on stderr in an isolated build.
+        tool = self.traced_compiler()
         head = "fn main(x)=x\n"
         laws = ["law start(x)=main(x)>=x\n", "law mid(x)=main(x)==x\n", "law last(x)=main(x)<=x\n"]
         self.src.write_text(head+"".join(laws))
@@ -355,7 +358,7 @@ class Session(unittest.TestCase):
         marker = "    mov [rbx+C_LENGTH],r13\n"
         for slot in ("C_LENGTH", "C_INVERSE", "C_FIRST", "C_SECOND+16",
                      "C_FIRST+I_HEADER", "C_SECOND+I_HEADER+4", "C_SECOND+I_HEADER+8",
-                     "C_FIRST+r13-1", "C_SECOND+r13-1"):
+                     "C_SECOND+I_HEADER+12", "C_FIRST+r13-1", "C_SECOND+r13-1"):
             with self.subTest(slot=slot):
                 tool = self.witness("incremental.s", marker, marker+f"    xor byte ptr [rbx+{slot}],1\n")
                 with session(tool, self.work, "--incremental") as p:
@@ -369,6 +372,146 @@ class Session(unittest.TestCase):
             "propext": "coverage checked invalidation unchanged global_change",
             "propext, Quot.sound": "injective one_bad_copy reuse",
         })
+        replay_model(self.work, "Dependencies", {
+            "propext": "changed preserved",
+            "": "bitRange",
+            "propext, Quot.sound": "lowBits collision visible propagate localProof coverage session",
+        })
+
+    def test_incremental_projection(self):
+        cases = [
+            ("fn root()={}\nfn main(x)=min(root(),x)\nlaw ok(x)=main(x)<=0\n",
+             ("0", "min(0,0)", "1"), 3, 1, "E34"),
+            ("fn src(x) req {} = x\nfn main(x)=src(max(x,0))\nlaw ok(x)=main(x)>=0\n",
+             ("x>=0", "0<=x", "x>0"), 5, 3, "E32"),
+            ("fn base(x)={}\nfn pre(x) req base(x)>=0 = x\n"
+             "fn main(x)=pre(max(x,0))\nlaw ok(x)=main(x)>=0\n",
+             ("x", "max(x,x)", "min(x,-1)"), 6, 3, "E37"),
+            ("fn root(x)={}\nfn branch(x)=root(x)\nfn main(x)=min(branch(x),x)\n"
+             "law ok(x)=main(x)==x\n", ("x", "max(x,x)", "min(x,1)"), 3, 1, "E34"),
+        ]
+        for src, versions, count, reused, code in cases:
+            for target in ("x86_64", "aarch64", "wasm32"):
+                args = (*self.build, "--target", target)
+                with self.subTest(src=src, target=target), session(self.tool, self.work, "--incremental") as p:
+                    def write(i):
+                        self.src.write_text(src.format(versions[i])+"law unrelated(x)=x==x\n")
+                    write(0)
+                    self.increment(p, args, "miss", count, 0)
+                    write(1)
+                    self.increment(p, args, "partial", count, reused)
+                    self.increment(p, args, "hit", count, count)
+                    previous = self.output.read_bytes()
+                    write(2)
+                    request(p, *args, error=code)
+                    self.assertEqual(self.output.read_bytes(), previous)
+                    write(1)
+                    self.increment(p, args, "miss", count, 0)
+
+    def test_incremental_global_fallback(self):
+        with session(self.tool, self.work, "--incremental") as p:
+            for body, proof, reused in (("fn a(x)=x", "miss", 0),
+                                        ("fn a(x)=min(x,0)", "hit", 2),
+                                        ("fn b(x)=min(x,0)", "miss", 0),
+                                        ("fn b(x,y)=min(x,y)", "miss", 0),
+                                        ("fn b(x,y)=min(x,y)", "hit", 2)):
+                self.src.write_text(body+"\nfn main(x)=x\nlaw other(x)=main(x)==x\n")
+                self.increment(p, self.check, proof, 2, reused)
+
+    def test_incremental_collision(self):
+        # Fv_tag3060 and Fv_tag1602 both map to bit 22528. Arrange for
+        # independent lookups after the change without a new declaration.
+        def tag(name):
+            h = 0
+            for b in ("Fv_"+name).encode():
+                h = (33*h + b) % 65536
+            return h
+        self.assertEqual(tag("tag3060"), tag("tag1602"))
+        for name, reuse in (("tag1602", 0), ("tag1603", 2)):
+            with session(self.tool, self.work, "--incremental") as p:
+                for idx, value in enumerate(("x", "min(x,x)", "min(x,1)")):
+                    self.src.write_text(f"fn {name}(x)=x\nfn tag3060(x)={value}\nfn main(x)=x\n"
+                                        f"law collision(x)={name}(x)==x\nlaw changed(x)=tag3060(x)==x\n")
+                    if idx == 2:
+                        request(p, *self.check, error="E34")
+                    else:
+                        n = idx*reuse
+                        self.increment(p, self.check, "partial" if n else "miss", 4, n)
+
+    def test_incremental_transcript(self):
+        tool = self.traced_compiler()
+        code = ("fn a(x)={}\nfn foo(x)=a(x)\nfn main(x)=foo(x)\n"
+                "law first(x)=main(x)==x\nlaw middle(x)=x>=x\nlaw last(x)=a(x)==x\n")
+        self.src.write_text(code.format("x"))
+        self.laws.write_text(code.format("max(x,x)"))
+        def script(path):
+            return subprocess.check_output([self.tool, "smt", path], timeout=5)
+        before, after = script(self.src), script(self.laws)
+        # The whole middle scope alone must disappear, with identical offsets.
+        start = after.index(b"(push)\n(declare-const", after.index(b"(Fv_main v_x)"))
+        end = after.index(b"(push)\n(declare-const", start+1)
+        self.assertIn(b"(>= v_x v_x)", after[start:end])
+        expected = before+after[:start]+b" "*(end-start)+after[end:]
+        payload = frame(*self.check)+frame("check", self.laws.name)*2
+        r = subprocess.run([tool, "session", "--incremental"], cwd=self.work, input=payload,
+                           capture_output=True, check=True, timeout=10)
+        self.assertEqual([json.loads(line)["reused"] for line in r.stdout.splitlines()], [0,1,5])
+        self.assertEqual(r.stderr, expected)
+
+    def test_incremental_graph(self):
+        # Generate acyclic call graphs independently of SMT. All functions
+        # compute identity until one becomes a cap. Every path through that
+        # cap must invalidate the corresponding law, including indirect uses.
+        import random
+        rng = random.Random(92508)
+        for graph in range(6):
+            deps = [[] if i < 3 else rng.sample(range(i), 2) for i in range(16)]
+            # Every query has one precondition check and one equality check.
+            names = [f"node{i}" for i in range(len(deps)-1)]+["main"]
+            laws = [f"law ok{i}(x)={name}(x)==x" for i, name in enumerate(names)]
+            def body(i):
+                if not deps[i]:
+                    return "x"
+                a, b = deps[i]
+                return f"min({names[a]}(x),{names[b]}(x))"
+            def source(edits, bad=None):
+                fns = []
+                for i, name in enumerate(names):
+                    term = body(i)
+                    if i in edits:
+                        term = f"min({term},{'1' if i == bad else 'x'})"
+                    fns.append(f"fn {name}(x)={term}")
+                return "\n".join(fns+laws)+"\n"
+            def reachable(roots):
+                changed = set(roots)
+                for i, parents in enumerate(deps):
+                    if changed.intersection(parents):
+                        changed.add(i)
+                return changed
+            with session(self.tool, self.work, "--incremental") as p:
+                edits = set()
+                self.src.write_text(source(edits))
+                self.increment(p, self.build, "miss", 32, 0)
+                for step in range(8):
+                    roots = set(rng.sample(range(16), 1+step%3))
+                    edits ^= roots
+                    self.src.write_text(source(edits))
+                    n = 32-2*len(reachable(roots))
+                    self.increment(p, self.build, "partial" if n else "miss", 32, n)
+                    run(self.work, self.tool, "build", self.src.name, "-o", "clean")
+                    self.assertEqual(self.output.read_bytes(), (self.work/"clean").read_bytes())
+                # Keep only a descendant's law. The edited function has no
+                # checks of its own, and the failure must reach the last law.
+                root = deps[deps[-1][0]][0] if deps[deps[-1][0]] else deps[-1][0]
+                for bad in (None, root):
+                    text = source({root}, bad).split("law ok0")[0]+laws[-1]+"\n"
+                    self.src.write_text(text)
+                    if bad is None:
+                        request(p, *self.build)
+                    else:
+                        request(p, *self.build, error="E34")
+                        clean = run(self.work, self.tool, "--json", *self.check, status=1)
+                        self.assertEqual(json.loads(clean.stderr)["code"], "E34")
 
     def test_incremental_policy(self):
         self.src.write_text("axiom nonzero(x:int)=x!=0\nlaw ok(x:int) assuming nonzero(x)=x!=0\n")
@@ -515,7 +658,7 @@ class Session(unittest.TestCase):
         folder.mkdir()
         opened = self.watch()
         for slot in ("C_LENGTH", "C_INVERSE", "C_FIRST", "C_FIRST+8", "C_SECOND+8",
-                     "C_FIRST+r13-1", "C_SECOND+r13-1"):
+                     "C_SECOND+I_HEADER+12", "C_FIRST+r13-1", "C_SECOND+r13-1"):
             with self.subTest(slot=slot):
                 fault = f"    xor byte ptr [rbx+{slot}],1\n"
                 (folder/"session.s").write_text(original.replace(marker, fault+marker))

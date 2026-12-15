@@ -5,8 +5,11 @@ str incremental_flag, "--incremental"
 .equ I_GLOBAL,0
 .equ I_LOCAL,4
 .equ I_COUNT,8
-.equ I_BODY,12
-.if I_HEADER+SCRIPT_LIMIT+(I_BODY+8)*Q_LIMIT > KEY_MAX
+.equ I_NAME,12
+.equ I_BODY,16
+# Each declaration has one local section and at most three definitions.
+# Allow another local section for a separate result spec.
+.if I_HEADER+SCRIPT_LIMIT+I_BODY*(4*F_MAX+1)+8*Q_LIMIT > KEY_MAX
     .error "scope keys exceed session storage"
 .endif
 .bss
@@ -15,6 +18,9 @@ incremental: .quad 0
 scope_start: .quad 0
 scope_prior: .quad 0
 scope_covered: .quad 0
+scope_dirty: .quad 0
+# One bit per 16-bit symbol fingerprint. Collisions force more checking.
+scope_bits: .skip 8192
 .text
 
 # Each call pair brackets one outer SMT push/pop. Exported definitions
@@ -29,17 +35,24 @@ scope_open:
     mov [scope_start],rax
 1:  ret
 
-# Append [global size, local size, count], the two byte slices and one
-# (relative check endpoint, expected polarity) pair per query. Omit
-# query-free scopes conservatively by leaving them in the next global slice.
+# A record contains four u32s, two byte strings and one (relative check
+# endpoint, expected polarity) pair per query. Include query-free scopes
+# so their local work cannot hide a dependency in the next global slice.
+# A nonzero name offset identifies an export. Its global bytes include
+# the full signature, and its second string is the defining expression.
+scope_definition:
+    mov [scope_start],r10
+    xor r8d,r8d
+    jmp .Lscope_record
 scope_close:
     cmp qword ptr [incremental],0
     je .Lscope_done
     mov r8,[nqueries]
     sub r8,[scope_covered]
-    jz .Lscope_done
     cmp r8,Q_LIMIT
     ja solver_error
+    xor r11d,r11d
+.Lscope_record:
     mov rsi,[scope_prior]
     test rsi,rsi
     jnz 1f
@@ -66,8 +79,17 @@ scope_close:
     sub rax,r9
     mov [rdi+I_LOCAL],eax
     mov [rdi+I_COUNT],r8d
+    test r11,r11
+    jz 2f
+    cmp r11,r9
+    jae solver_error
+    sub r11,rsi
+    jbe solver_error
+2:  mov [rdi+I_NAME],r11d
     add rdi,I_BODY
     rep movsb
+    test r8,r8
+    jz 2f
     imul rsi,[scope_covered],Q_SIZE
     add rsi,offset queries
 1:  mov rax,[rsi+Q_PREFIX]
@@ -84,16 +106,15 @@ scope_close:
     add rsi,Q_SIZE
     dec r8
     jnz 1b
-    mov [session_end],rdi
+2:  mov [session_end],rdi
     mov [scope_prior],r10
     mov rax,[nqueries]
     mov [scope_covered],rax
 .Lscope_done:
     ret
 
-# r15 is the old cursor, rbp the new one. A global difference invalidates
-# every later scope. A local difference only consumes this pair. Validate
-# the two retained copies before interpreting even the first record.
+# r15 is the old cursor, rbp the new one. Validate both retained copies
+# before interpreting even the first record.
 scope_previous:
     xor r15d,r15d
     mov rax,[rbx+C_LENGTH]
@@ -123,6 +144,47 @@ scope_previous:
 .Lprevious_done:
     ret
 
+# The emitter uses unquoted identifiers and separates SMT tokens with
+# parentheses or whitespace. Consume one token, including its delimiter.
+# Input [rsi,rdi), output a bit index in eax, clobbers ecx. The same
+# operation reads an exported name and every possible use, even nullary
+# calls, arguments to other functions and calls in generated contracts.
+scope_token:
+    xor eax,eax
+1:  cmp rsi,rdi
+    jae 2f
+    movzx ecx,byte ptr [rsi]
+    inc rsi
+    cmp ecx,32
+    jbe 2f
+    cmp ecx,40
+    je 2f
+    cmp ecx,41
+    je 2f
+    imul eax,eax,33
+    add eax,ecx
+    jmp 1b
+2:  movzx eax,ax
+    ret
+
+# CF means that the bytes may mention an affected symbol. Empty tokens
+# can trigger a conservative hit when a symbol maps to bit zero.
+scope_affected:
+    cmp qword ptr [scope_dirty],0
+    je 2f
+1:  cmp rsi,rdi
+    jae 2f
+    call scope_token
+    bt [scope_bits],eax
+    jnc 1b
+    ret
+2:  clc
+    ret
+
+# Differences in opaque globals or signatures still invalidate the tail.
+# Otherwise propagate each change forward through all dependent exports.
+# A local proof is reusable only if its bytes, checks and polarities match
+# and none of its tokens can refer to an affected export.
 scope_match:
     xor eax,eax
     test r15,r15
@@ -130,11 +192,13 @@ scope_match:
     lea rdx,[r15+I_BODY]
     cmp rdx,r11
     ja .Ldrop_remaining
-    mov ecx,[r15+I_GLOBAL]
-    cmp ecx,[rbp+I_GLOBAL]
+    cmp [r15+I_GLOBAL],r8d
+    jne .Ldrop_remaining
+    mov ecx,[r15+I_NAME]
+    cmp ecx,[rbp+I_NAME]
     jne .Ldrop_remaining
     mov esi,[r15+I_LOCAL]
-    add rsi,rcx
+    add rsi,r8
     mov edi,[r15+I_COUNT]
     lea rsi,[rsi+rdi*8]
     add rdx,rsi
@@ -142,22 +206,45 @@ scope_match:
     ja .Ldrop_remaining
     lea rsi,[r15+I_BODY]
     lea rdi,[rbp+I_BODY]
-    # The preamble always makes the first global slice nonempty.
+    mov rcx,r8
     test rcx,rcx
     jz 1f
     repe cmpsb
     jne .Ldrop_remaining
-1:  mov rcx,[r15+I_LOCAL]         # both u32 fields: byte length and count
+    lea rsi,[rbp+I_BODY]
+    call scope_affected
+    jc .Ldrop_remaining
+1:  mov rcx,[r15+I_LOCAL]         # byte length and count
+    lea rsi,[r15+r8+I_BODY]
     mov r15,rdx
     cmp rcx,[rbp+I_LOCAL]
-    jne .Lmatch_done
+    jne .Lscope_change
     mov rcx,rdx
     sub rcx,rsi
     repe cmpsb
-    sete al
+    jne .Lscope_change
+    lea rsi,[rbp+r8+I_BODY]
+    lea rdi,[rsi+r9]
+    call scope_affected
+    jc .Lscope_change
+    mov eax,1
+    ret
+.Lscope_change:
+    mov esi,[rbp+I_NAME]
+    test esi,esi
+    jz .Lscope_miss
+    add rsi,rbp
+    add rsi,I_BODY
+    lea rdi,[rbp+r8+I_BODY]
+    call scope_token
+    bts [scope_bits],eax
+    mov byte ptr [scope_dirty],1
+.Lscope_miss:
+    xor eax,eax
 .Lmatch_done:
     ret
 .Ldrop_remaining:
+    xor eax,eax
     xor r15d,r15d
     ret
 
@@ -177,6 +264,8 @@ scope_filter:
     mov r10d,[rbp+I_COUNT]
     add r14,r8
     call scope_match
+    test r10,r10                  # never blank an export
+    jz .Lscope_advance
     imul rcx,r10,Q_SIZE
     test eax,eax
     jnz .Lscope_reuse

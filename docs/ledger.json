@@ -36600,7 +36600,7 @@
     "editProofs": {
       "label": "Incremental proof selection and profile checks",
       "path": "src/incremental.s",
-      "sha256": "6982ff81965d476f1ae89521d32dd595e072ba67ebdf137541bff79d778f79f6"
+      "sha256": "27ae66d23303ddf91e311e510542d2cd6afbc78ea4ab005d74b8565f83fed1ec"
     },
     "editModel": {
       "label": "Proof coverage and reuse under one faulty copy",
@@ -36635,7 +36635,7 @@
     "sessionTests": {
       "label": "Solver activity and cache fault tests",
       "path": "tests/session.py",
-      "sha256": "84c660f17fde6015459ac2d56c565594c4ff3162c1254fe4d1c29a2efe2d8ac1"
+      "sha256": "6d735cb9b2d6be8f7a29bf61b95c1b5eae87099fd5368d4cd7ce7e14050f30a0"
     },
     "sessionRun": {
       "label": "48 public cache cases per target",

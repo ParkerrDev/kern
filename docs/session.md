@@ -71,36 +71,47 @@ when any source edit must trigger a new solver invocation.
 
 ### Which proofs survive an edit
 
-The compiler regenerates the full transcript and records each declaration's
-outer SMT push and pop. The [selector](../src/incremental.s) compares
-consecutive blocks in order. Each block has the global bytes since the last
-block, the local proof script, and the positions and expected answers of
-every check in that script. It compares the actual bytes, including the
-generated preconditions and strictness challenges.
+Every request generates a complete solver script. At each exported
+definition the [compiler](../src/function.s) records the name, signature
+and body boundaries. This covers a function's precondition, value,
+derived facts and abstract postcondition. Each balanced local proof
+records its script, the relative end of each query and its expected
+answer. Local scopes without queries also have boundaries.
 
-* Changing one balanced local proof leaves later checks eligible for reuse.
-  Skipped scopes become spaces in the worker's private transcript. This
-  preserves the offsets of the remaining checks for diagnostics and models.
-* Changing a global definition, including its exported contract, requires
-  fresh checks from that point on. A declaration without solver queries
-  stays in the next global slice. Inserting or removing blocks can therefore
-  invalidate more checks than necessary.
+The [selector](../src/incremental.s) walks the two scripts in declaration
+order. If a body changes, it marks the exported name. If a later definition
+reads a marked name, it marks that definition too. The solver rechecks
+each changed local proof and each proof that mentions a marked name.
+For example, changing the helper that assigns distance pairs to workers
+affects the tie rule. The proof that two pairs cannot share a result slot
+uses a different helper, so it can survive that edit.
+
+* The compiler compares actual bytes. It uses an 8 KiB bit set only to
+  request extra checks. Each generated symbol maps to one of 65,536 bits.
+  Two names with the same bit can cause a redundant check. A matching
+  bit never suffices to reuse a result.
+* A signature change, a difference in the remaining global context or an
+  affected name in that context sends the rest of the script to the solver.
+  Inserting, removing or reordering definitions can do the same.
+* The worker replaces reused local scopes with spaces to preserve the
+  remaining diagnostic offsets. It leaves every exported definition in
+  place. Neither the executable nor its data comes from a prior request.
 * Both retained copies must agree, the length must match its complement,
   and the profile and provider checks still apply. Switching targets,
   effect flags, separate contract presence or strictness invalidates reuse.
   Requests with an assumption policy or without a leased solver run fresh.
-  Every request still parses, checks and emits the current program.
-* Only successful checks populate the next batch. Process exit discards it.
-  The session has no operation for inserting external answers.
+  Only successful jobs populate the next batch. Exiting discards it.
 
-[Nine Lean theorems](../proofs/Incremental.lean) show that the old verified
-jobs and the fresh jobs cover the new request, even if one stored copy
-changes. The model assumes a faithful decoder for the recorded lengths and
-query pairs, a stable solver, and balanced local scopes that restore the
-incoming state. It does not verify the assembly or Z3. [Executable tests](../tests/session.py)
-capture the actual filtered script, compare edited results with clean
-builds, inject storage faults and exercise changes to external statements,
-profiles, provider identity and exported definitions.
+[Ten Lean theorems](../proofs/Dependencies.lean) prove that prior and
+fresh checks together cover the aligned jobs and a freshly checked suffix.
+The model allows arbitrary function meanings, including two names that
+share a bit. It assumes exact framing, complete discovery of free names,
+deterministic interpretation and balanced local scopes. The [earlier
+model](../proofs/Incremental.lean) covers the original three-field format
+and the rule for two retained copies. Neither proof verifies the assembly
+or Z3. [Executable tests](../tests/session.py) check the bytes that reach
+the solver, compare edited binaries with clean builds, inject storage
+faults and exercise both direct and indirect changes to requirements.
 
 ## Reuse rule for the ordinary session
 
