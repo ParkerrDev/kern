@@ -131,6 +131,43 @@ class Kern(unittest.TestCase):
         self.result(0, MIN)
         self.result(-MAX, MAX)
 
+    def test_signed_division_ranges(self):
+        # Exercise both extreme results and move just past each safe offset.
+        for op, lo, hi in (("/7", -((-MIN)//7), MAX//7), ("%7", -6, 6)):
+            for offset, step in ((MIN-lo, -1), (MAX-hi, 1)):
+                self.compile(f"fn main(x)=x{op}{offset:+}", "--no-solver")
+                self.assertNotIn(b"(check-sat)", run("./kern", "smt", self.src).stdout)
+                for x in (MIN, -8, -6, 0, 6, 8, MAX):
+                    q = abs(x)//7 * (-1 if x < 0 else 1)
+                    self.result((q if op == "/7" else x-7*q) + offset, x)
+                self.src.write_text(f"fn main(x)=x{op}{offset+step:+}")
+                self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+                self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
+
+        # The dividend may give a tighter bound than the divisor.
+        for expr in ("(x-300)/7-9223372036854775766", "(x-300)%7+9223372036854775807",
+                     "(x-300)%500-9223372036854775508",
+                     "x%500+9223372036854775552", "(x-128)%500-9223372036854775680"):
+            self.src.write_text(f"fn f(x:u8)={expr}")
+            run("./kern", "check", self.src, "--no-solver")
+        # A single quotient makes the endpoint remainders exact.
+        for dividend in ("(x+65535)", "(x-65790)"):
+            sign = "+" if "+" in dividend else "-"
+            limit = MAX-255 if sign == "+" else -MIN-255
+            self.src.write_text(f"fn f(x:u8)={dividend}%65535{sign}{limit}")
+            run("./kern", "check", self.src, "--no-solver")
+            self.src.write_text(f"fn f(x:u8)={dividend}%65535{sign}{limit+1}")
+            self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+            self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
+        for expr, expected in (("x/1", MIN), ("x%1", 0), (f"x/{MAX}", -1), (f"x%{MAX}", -1)):
+            self.compile(f"fn main(x)={expr}", "--no-solver")
+            self.result(expected, MIN)
+        for op in ("/", "%"):
+            for divisor, error in (("0", b"E31"), ("-1", b"E30"), ("x", b"E31")):
+                self.src.write_text(f"fn main(x)=x{op}{divisor}")
+                self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+                self.assertIn(error, run("./kern", "check", self.src, expected=1).stderr)
+
     def test_quotient_and_remainder(self):
         for op in ["/", "%"]:
             self.compile(f"fn main(x) = x {op} -7")

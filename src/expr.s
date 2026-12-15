@@ -411,7 +411,7 @@ arithmetic:
     jmp .Lar_done
 .Ldiv:
     # A constant positive divisor excludes both division traps. On
-    # nonnegative intervals, division is monotone and rem is in [0,d).
+    # signed intervals, propagate truncating bounds for positive d.
     # Preserve the full mathematical checks for proof-only expressions.
     cmp qword ptr [ghost],0
     jne .Ldiv_proof
@@ -424,21 +424,38 @@ arithmetic:
     jne .Ldiv_proof
     cmp qword ptr [r12+KNOWN],0
     je .Lar_done
+    # Truncation toward zero is monotone for a positive divisor.
     mov rax,[r12+LO]
-    test rax,rax
-    js .Lar_done
-    cmp ebp,37
-    jne 1f
-    xor r8d,r8d
-    lea r9,[rcx-1]
-    jmp .Lrange
-1:  xor edx,edx
-    div rcx
+    cqo
+    idiv rcx
     mov r8,rax
+    mov r10,rdx
     mov rax,[r12+HI]
-    xor edx,edx
-    div rcx
+    cqo
+    idiv rcx
     mov r9,rax
+    cmp ebp,37
+    jne .Lrange
+    # Equal endpoint quotients make x - d*q increasing throughout.
+    cmp r8,r9
+    jne 1f
+    mov r8,r10
+    mov r9,rdx
+    jmp .Lrange
+1:  # The remainder lies between zero and the dividend, and strictly
+    # between -d and d. Intersect the two bounds without negating LO.
+    xor edx,edx
+    lea r9,[rcx-1]
+    mov r8,r9
+    neg r8
+    cmp r8,[r12+LO]
+    cmovl r8,[r12+LO]
+    cmp r8,rdx
+    cmovg r8,rdx
+    cmp r9,[r12+HI]
+    cmovg r9,[r12+HI]
+    cmp r9,rdx
+    cmovl r9,rdx
     jmp .Lrange
 .Ldiv_proof:
     mov r8,[r14]

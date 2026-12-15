@@ -64,6 +64,53 @@ theorem signedProduct {x y lo hi : Int} (a : Interval x) (b : Interval y)
   · rw [Int.mul_comm b.hi x]
     exact fixedProduct a b.hi lh hh
 
+private theorem quotientNonneg {x d : Int} (hx : 0 ≤ x) (pos : 0 < d) :
+    0 ≤ x.tdiv d ∧ x.tdiv d ≤ x :=
+  ⟨Int.tdiv_nonneg hx (Int.le_of_lt pos), Int.tdiv_le_self d hx⟩
+
+/- Each signed endpoint division performed by the checker fits, even
+   at the minimum word where taking the absolute value would overflow. -/
+theorem quotientFits {x d : Int} (hx : fits x) (pos : 0 < d) : fits (x.tdiv d) := by
+  unfold fits at *
+  by_cases h : 0 ≤ x
+  · have := quotientNonneg h pos
+    omega
+  · have hn := quotientNonneg (x := -x) (by omega) pos
+    rw [Int.neg_tdiv] at hn
+    omega
+
+theorem quotientRange {x d : Int} (a : Interval x) (pos : 0 < d) :
+    a.lo.tdiv d ≤ x.tdiv d ∧ x.tdiv d ≤ a.hi.tdiv d :=
+  ⟨Int.tdiv_le_tdiv pos a.left, Int.tdiv_le_tdiv pos a.right⟩
+
+theorem sameQuotientRange {x d : Int} (a : Interval x) (pos : 0 < d)
+    (same : a.lo.tdiv d = a.hi.tdiv d) :
+    a.lo.tmod d ≤ x.tmod d ∧ x.tmod d ≤ a.hi.tmod d := by
+  have h := quotientRange a pos
+  have fixed : x.tdiv d = a.hi.tdiv d := by omega
+  have := a.left
+  have := a.right
+  simp only [Int.tmod_def, same, fixed]
+  omega
+
+private theorem remainderNonneg {x d : Int} (hx : 0 ≤ x) (pos : 0 < d) :
+    0 ≤ x.tmod d ∧ x.tmod d ≤ x := by
+  have := Int.mul_nonneg (Int.le_of_lt pos) (Int.tdiv_nonneg hx (Int.le_of_lt pos))
+  exact ⟨Int.tmod_nonneg d hx, by rw [Int.tmod_def]; omega⟩
+
+theorem remainderRange {x d : Int} (a : Interval x) (pos : 0 < d) :
+    min 0 (max (1-d) a.lo) ≤ x.tmod d ∧ x.tmod d ≤ max 0 (min (d-1) a.hi) := by
+  have := a.left
+  have := a.right
+  have := Int.lt_tmod_of_pos x pos
+  have := Int.tmod_lt_of_pos x pos
+  by_cases hx : 0 ≤ x
+  · have := remainderNonneg hx pos
+    omega
+  · have h := remainderNonneg (x := -x) (by omega) pos
+    rw [Int.neg_tmod] at h
+    omega
+
 inductive Op where | add | sub | mul
 def applyOp : Op → Int → Int → Int
   | .add => Int.add

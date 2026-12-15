@@ -33184,7 +33184,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "a847c2fcc064d2358ed6f6ecaf83ac9e7454713230dc30f25d22001306ffd1a6"
+      "sha256": "749f76e52336f553a2b67faac60a19403584fabcec1de65ceb7490ddd81e36bf"
     },
     "fixture": {
       "label": "CLI fixture generation",
