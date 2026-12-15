@@ -373,6 +373,59 @@ def search_paths(work,shared,private,single,short,both):
                 ("rejected stream",op))
 
 
+def input_layout(work,opt):
+    def run(source,capacity,data=b""):
+        exe = compile_task(work,"x86_64",source,opt)
+        blob = exe.read_bytes()
+        entry = int.from_bytes(blob[24:32],"little")
+        size = int.from_bytes(blob[entry-16:entry-12],"little")
+        require(size==capacity,("input layout",size,capacity,source))
+        out = subprocess.run([exe],input=data,capture_output=True,timeout=10)
+        require((out.returncode,out.stdout,out.stderr)==(0,b"",b""),(out,source))
+
+    # Adjacent globals and the last byte remain addressable. At the cap
+    # the optional padding must never displace a working dispatch slot.
+    limit = 1<<29
+    for n in (65535,65536,65537,limit-4098,limit-4097,limit-4096,limit-9,limit-8):
+        code = f"""task {{
+          buf data[{n}];
+          proc main() {{
+            if read(0,data,{n-1},1)!=1 {{return 1;}}
+            if data[{n-1}]!=89 {{return 2;}}
+            if findbyte(data,{n-2},2,89)!={n-1} {{return 3;}}
+            return 0;
+          }}
+        }}"""
+        start = 4096 if opt and 65536<=n<limit-4096 else 8
+        run(code,min(limit,start+n+1),b"Y")
+
+    # Comments, strings and a name ending in read are not calls. Only
+    # the first eligible read may shift the suffix of the symbol table.
+    source = """task {
+      buf other[65536]; buf small[3]; buf incoming[65537]; var x; buf last[65536];
+      proc before() { return incoming[0]; }
+      proc main() {
+        # read(0,other,0,1)
+        // read(0,other,0,1)
+        let thread=0;
+        if is(other,0,"read(0,other,0,1)") {return 1;}
+        if read(0,small,0,1)!=1 {return 2;}
+        x=101;
+        if read( thread, # a descriptor
+                 incoming,0,1)!=1 {return 3;}
+        if read(0,last,65535,1)!=1 {return 4;}
+        if small[0]!=65 || before()!=66 || x!=101 || last[65535]!=67 {return 5;}
+        return 0;
+      }
+    }"""
+    run(source,3*65536+(4096 if opt else 16)+16,b"ABC")
+    for call,extra in (("read(thread+0,incoming,0,1)",4096),("read(thread,other,0,1)",4120)):
+        code = source.replace("read( thread, # a descriptor\n                 incoming,0,1)",call)
+        if "other" in call:
+            code = code.replace("before()!=66","before()!=0 || other[0]!=66")
+        run(code,3*65536+(extra if opt else 32),b"ABC")
+
+
 def dispatch_layout(work,opt):
     for size in (4093,536870903,536870904):
         for order in ("cmp", "scan", "compare_first", "scan_first"):
@@ -415,6 +468,7 @@ def checks(work,arch,runner):
     images = []
     for opt in (False,True):
         if arch=="x86_64":
+            input_layout(work,opt)
             dispatch_layout(work,opt)
             copy_sites(work,opt)
         path = compile_task(work,arch,PROGRAM,opt)

@@ -1,0 +1,4263 @@
+{
+  "operations": [
+    {
+      "gaps": [
+        "energy_counters_missing_or_restricted",
+        "gpu_utilization_partial",
+        "no_wall_power_meter",
+        "process_access_partial",
+        "short_lived_processes_can_escape_sampling"
+      ],
+      "interval_ms": 1000,
+      "metrics": {
+        "battery/BAT0/energy_uwh": {
+          "high": 63569000,
+          "low": 63569000,
+          "median": 63569000,
+          "n": 31
+        },
+        "battery/BAT0/flow_w": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 31
+        },
+        "battery/BAT0/percent": {
+          "high": 89,
+          "low": 89,
+          "median": 89,
+          "n": 31
+        },
+        "blocked": {
+          "high": 3,
+          "low": 0,
+          "median": 0,
+          "n": 31
+        },
+        "context_switches": {
+          "high": 121072,
+          "low": 15165,
+          "median": 37514.0,
+          "n": 30
+        },
+        "cpu/busy_pct": {
+          "high": 13.806970509383376,
+          "low": 4.699563611950319,
+          "median": 8.421526263250978,
+          "n": 30
+        },
+        "cpu0/busy_pct": {
+          "high": 15.000000000000002,
+          "low": 3.0612244897959218,
+          "median": 5.291153415453532,
+          "n": 30
+        },
+        "cpu0/khz": {
+          "high": 5200000,
+          "low": 799484,
+          "median": 1034449,
+          "n": 31
+        },
+        "cpu0/throttles": {
+          "high": 6,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu1/busy_pct": {
+          "high": 10.1010101010101,
+          "low": 0.0,
+          "median": 1.0000000000000009,
+          "n": 30
+        },
+        "cpu1/khz": {
+          "high": 4427292,
+          "low": 800000,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu1/throttles": {
+          "high": 6,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu10/busy_pct": {
+          "high": 100.0,
+          "low": 4.761904761904767,
+          "median": 100.0,
+          "n": 30
+        },
+        "cpu10/khz": {
+          "high": 5435849,
+          "low": 800000,
+          "median": 5200000,
+          "n": 31
+        },
+        "cpu10/throttles": {
+          "high": 90,
+          "low": 0,
+          "median": 32.0,
+          "n": 30
+        },
+        "cpu11/busy_pct": {
+          "high": 1.041666666666663,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu11/khz": {
+          "high": 5042303,
+          "low": 800000,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu11/throttles": {
+          "high": 90,
+          "low": 0,
+          "median": 32.0,
+          "n": 30
+        },
+        "cpu14/busy_pct": {
+          "high": 18.36734693877551,
+          "low": 0.0,
+          "median": 4.102671996633705,
+          "n": 30
+        },
+        "cpu14/khz": {
+          "high": 5200000,
+          "low": 798673,
+          "median": 1222994,
+          "n": 31
+        },
+        "cpu14/throttles": {
+          "high": 13,
+          "low": 0,
+          "median": 0.5,
+          "n": 30
+        },
+        "cpu15/busy_pct": {
+          "high": 17.47572815533981,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu15/khz": {
+          "high": 5200000,
+          "low": 798901,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu15/throttles": {
+          "high": 13,
+          "low": 0,
+          "median": 0.5,
+          "n": 30
+        },
+        "cpu16/busy_pct": {
+          "high": 5.102040816326525,
+          "low": 0.0,
+          "median": 2.020202020202022,
+          "n": 30
+        },
+        "cpu16/khz": {
+          "high": 4103875,
+          "low": 799568,
+          "median": 1884354,
+          "n": 31
+        },
+        "cpu16/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu17/busy_pct": {
+          "high": 5.660377358490565,
+          "low": 0.0,
+          "median": 1.0204081632653073,
+          "n": 30
+        },
+        "cpu17/khz": {
+          "high": 4111134,
+          "low": 798873,
+          "median": 1841569,
+          "n": 31
+        },
+        "cpu17/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu18/busy_pct": {
+          "high": 3.6144578313253017,
+          "low": 0.0,
+          "median": 1.0101010101010055,
+          "n": 30
+        },
+        "cpu18/khz": {
+          "high": 4104968,
+          "low": 800000,
+          "median": 1169373,
+          "n": 31
+        },
+        "cpu18/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu19/busy_pct": {
+          "high": 3.0303030303030276,
+          "low": 0.0,
+          "median": 1.0000000000000009,
+          "n": 30
+        },
+        "cpu19/khz": {
+          "high": 3600268,
+          "low": 800000,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu19/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu2/busy_pct": {
+          "high": 16.831683168316836,
+          "low": 0.0,
+          "median": 3.015151515151515,
+          "n": 30
+        },
+        "cpu2/khz": {
+          "high": 5200000,
+          "low": 800000,
+          "median": 907438,
+          "n": 31
+        },
+        "cpu2/throttles": {
+          "high": 12,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu20/busy_pct": {
+          "high": 3.9215686274509776,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu20/khz": {
+          "high": 4107474,
+          "low": 799011,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu20/throttles": {
+          "high": 80,
+          "low": 0,
+          "median": 19.5,
+          "n": 30
+        },
+        "cpu21/busy_pct": {
+          "high": 3.0000000000000027,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu21/khz": {
+          "high": 4102219,
+          "low": 800000,
+          "median": 873154,
+          "n": 31
+        },
+        "cpu21/throttles": {
+          "high": 80,
+          "low": 0,
+          "median": 19.5,
+          "n": 30
+        },
+        "cpu22/busy_pct": {
+          "high": 100.0,
+          "low": 0.0,
+          "median": 6.03030303030303,
+          "n": 30
+        },
+        "cpu22/khz": {
+          "high": 4100014,
+          "low": 800000,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu22/throttles": {
+          "high": 80,
+          "low": 0,
+          "median": 19.5,
+          "n": 30
+        },
+        "cpu23/busy_pct": {
+          "high": 100.0,
+          "low": 0.0,
+          "median": 71.07128982128982,
+          "n": 30
+        },
+        "cpu23/khz": {
+          "high": 4100104,
+          "low": 799533,
+          "median": 4099893,
+          "n": 31
+        },
+        "cpu23/throttles": {
+          "high": 80,
+          "low": 0,
+          "median": 19.5,
+          "n": 30
+        },
+        "cpu24/busy_pct": {
+          "high": 9.278350515463918,
+          "low": 0.0,
+          "median": 1.031037414965985,
+          "n": 30
+        },
+        "cpu24/khz": {
+          "high": 4050273,
+          "low": 800000,
+          "median": 1004187,
+          "n": 31
+        },
+        "cpu24/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu25/busy_pct": {
+          "high": 13.33333333333333,
+          "low": 0.0,
+          "median": 1.9516374714394547,
+          "n": 30
+        },
+        "cpu25/khz": {
+          "high": 4100396,
+          "low": 799150,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu25/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu26/busy_pct": {
+          "high": 75.75757575757575,
+          "low": 0.0,
+          "median": 2.020202020202022,
+          "n": 30
+        },
+        "cpu26/khz": {
+          "high": 4141385,
+          "low": 799561,
+          "median": 800944,
+          "n": 31
+        },
+        "cpu26/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu27/busy_pct": {
+          "high": 71.71717171717171,
+          "low": 0.0,
+          "median": 2.0000000000000018,
+          "n": 30
+        },
+        "cpu27/khz": {
+          "high": 4100123,
+          "low": 798414,
+          "median": 800900,
+          "n": 31
+        },
+        "cpu27/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu28/busy_pct": {
+          "high": 25.0,
+          "low": 0.0,
+          "median": 1.1126137201868724,
+          "n": 30
+        },
+        "cpu28/khz": {
+          "high": 4112871,
+          "low": 799190,
+          "median": 801165,
+          "n": 31
+        },
+        "cpu28/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu29/busy_pct": {
+          "high": 8.41121495327103,
+          "low": 0.0,
+          "median": 1.980198019801982,
+          "n": 30
+        },
+        "cpu29/khz": {
+          "high": 4099776,
+          "low": 798508,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu29/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu3/busy_pct": {
+          "high": 12.871287128712872,
+          "low": 0.0,
+          "median": 1.0101010101010055,
+          "n": 30
+        },
+        "cpu3/khz": {
+          "high": 4300000,
+          "low": 800000,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu3/throttles": {
+          "high": 12,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu30/busy_pct": {
+          "high": 15.887850467289722,
+          "low": 0.0,
+          "median": 1.4588601439408655,
+          "n": 30
+        },
+        "cpu30/khz": {
+          "high": 4102659,
+          "low": 799078,
+          "median": 800846,
+          "n": 31
+        },
+        "cpu30/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu31/busy_pct": {
+          "high": 6.730769230769229,
+          "low": 0.0,
+          "median": 1.473214285714286,
+          "n": 30
+        },
+        "cpu31/khz": {
+          "high": 4130806,
+          "low": 798664,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu31/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu4/busy_pct": {
+          "high": 38.613861386138616,
+          "low": 0.0,
+          "median": 5.076272933415788,
+          "n": 30
+        },
+        "cpu4/khz": {
+          "high": 5200000,
+          "low": 798623,
+          "median": 1916598,
+          "n": 31
+        },
+        "cpu4/throttles": {
+          "high": 20,
+          "low": 0,
+          "median": 0.5,
+          "n": 30
+        },
+        "cpu5/busy_pct": {
+          "high": 15.000000000000002,
+          "low": 0.0,
+          "median": 1.0204081632653073,
+          "n": 30
+        },
+        "cpu5/khz": {
+          "high": 5200000,
+          "low": 800000,
+          "median": 800551,
+          "n": 31
+        },
+        "cpu5/throttles": {
+          "high": 20,
+          "low": 0,
+          "median": 0.5,
+          "n": 30
+        },
+        "cpu6/busy_pct": {
+          "high": 55.55555555555556,
+          "low": 3.0612244897959218,
+          "median": 6.154007994950556,
+          "n": 30
+        },
+        "cpu6/khz": {
+          "high": 5554828,
+          "low": 4300000,
+          "median": 5218032,
+          "n": 31
+        },
+        "cpu6/throttles": {
+          "high": 4,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu7/busy_pct": {
+          "high": 3.0000000000000027,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu7/khz": {
+          "high": 5300000,
+          "low": 800000,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu7/throttles": {
+          "high": 4,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu8/busy_pct": {
+          "high": 14.141414141414144,
+          "low": 0.0,
+          "median": 3.546391752577321,
+          "n": 30
+        },
+        "cpu8/khz": {
+          "high": 5141306,
+          "low": 799648,
+          "median": 2194285,
+          "n": 31
+        },
+        "cpu8/throttles": {
+          "high": 2,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu9/busy_pct": {
+          "high": 6.930693069306926,
+          "low": 0.0,
+          "median": 1.0050505050505032,
+          "n": 30
+        },
+        "cpu9/khz": {
+          "high": 5200000,
+          "low": 800000,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu9/throttles": {
+          "high": 2,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "disk/nvme0n1/active_pct": {
+          "high": 85.75629120135119,
+          "low": 0.0,
+          "median": 1.7504264194099082,
+          "n": 30
+        },
+        "disk/nvme0n1/average_queue": {
+          "high": 123.29192993243501,
+          "low": 0.0,
+          "median": 0.059207498576532486,
+          "n": 30
+        },
+        "disk/nvme0n1/read_mib_s": {
+          "high": 0.058611145494927165,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "disk/nvme0n1/write_mib_s": {
+          "high": 168.15928383464572,
+          "low": 0.0,
+          "median": 2.415345823402233,
+          "n": 30
+        },
+        "disk/nvme1n1/active_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "disk/nvme1n1/average_queue": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "disk/nvme1n1/read_mib_s": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "disk/nvme1n1/write_mib_s": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "fd_missing": {
+          "high": 526,
+          "low": 523,
+          "median": 524,
+          "n": 31
+        },
+        "gpu/i915/0000:00:02.0/busy_pct": null,
+        "gpu/i915/0000:00:02.0/frequency_mhz": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 31
+        },
+        "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+          "high": 0.26927844438222337,
+          "low": -0.23911219894979752,
+          "median": 0.006589451615894859,
+          "n": 30
+        },
+        "gpu/i915/0000:00:02.0/power_w": null,
+        "gpu/i915/0000:00:02.0/throttled": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 31
+        },
+        "gpu/i915/0000:00:02.0/visible_copy_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "gpu/i915/0000:00:02.0/visible_render_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "gpu/i915/0000:00:02.0/visible_video_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "gpu/nvidia/0000:01:00.0/busy_pct": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 31
+        },
+        "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 31
+        },
+        "gpu/nvidia/0000:01:00.0/power_w": {
+          "high": 3.855,
+          "low": 3.742,
+          "median": 3.809,
+          "n": 31
+        },
+        "gpu/nvidia/0000:01:00.0/temp_c": {
+          "high": 52,
+          "low": 52,
+          "median": 52,
+          "n": 31
+        },
+        "gpu/nvidia/0000:01:00.0/vram_bytes": {
+          "high": 8585740288,
+          "low": 8585740288,
+          "median": 8585740288,
+          "n": 31
+        },
+        "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+          "high": 348323840,
+          "low": 348323840,
+          "median": 348323840,
+          "n": 31
+        },
+        "io_missing": {
+          "high": 527,
+          "low": 524,
+          "median": 525,
+          "n": 31
+        },
+        "pgmajfault": {
+          "high": 12,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "pids_seen": {
+          "high": 886,
+          "low": 876,
+          "median": 880,
+          "n": 31
+        },
+        "pressure/cpu_full_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "pressure/cpu_some_pct": {
+          "high": 46.20273743896306,
+          "low": 0.13298670381970215,
+          "median": 27.018266491288067,
+          "n": 30
+        },
+        "pressure/io_full_pct": {
+          "high": 21.899074749757414,
+          "low": 0.02137796246326086,
+          "median": 0.17096539735994645,
+          "n": 30
+        },
+        "pressure/io_some_pct": {
+          "high": 23.225145194331866,
+          "low": 0.021777550546686297,
+          "median": 0.18172711004887168,
+          "n": 30
+        },
+        "pressure/memory_full_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "pressure/memory_some_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "pswpin": {
+          "high": 1,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "pswpout": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "ram/Dirty_kib": {
+          "high": 69000,
+          "low": 10584,
+          "median": 35180,
+          "n": 31
+        },
+        "ram/MemAvailable_kib": {
+          "high": 40017068,
+          "low": 39844604,
+          "median": 39945496,
+          "n": 31
+        },
+        "ram/MemTotal_kib": {
+          "high": 65429192,
+          "low": 65429192,
+          "median": 65429192,
+          "n": 31
+        },
+        "ram/SwapFree_kib": {
+          "high": 66451588,
+          "low": 66451584,
+          "median": 66451584,
+          "n": 31
+        },
+        "ram/SwapTotal_kib": {
+          "high": 73824444,
+          "low": 73824444,
+          "median": 73824444,
+          "n": 31
+        },
+        "ram/Writeback_kib": {
+          "high": 53900,
+          "low": 0,
+          "median": 0,
+          "n": 31
+        },
+        "ram/used_pct": {
+          "high": 39.10271121795299,
+          "low": 38.83912245164207,
+          "median": 38.94851093377403,
+          "n": 31
+        },
+        "running": {
+          "high": 7,
+          "low": 3,
+          "median": 4,
+          "n": 31
+        },
+        "sample_spacing_ms": {
+          "high": 1061.0083260000001,
+          "low": 838.787858,
+          "median": 1000.072256,
+          "n": 30
+        },
+        "scan_cpu_ms": {
+          "high": 76.993439,
+          "low": 22.949074,
+          "median": 23.612877,
+          "n": 31
+        },
+        "scan_wall_ms": {
+          "high": 104.57751,
+          "low": 36.437943,
+          "median": 40.146167,
+          "n": 31
+        },
+        "stat_missing": {
+          "high": 4,
+          "low": 0,
+          "median": 1,
+          "n": 31
+        },
+        "tasks_created": {
+          "high": 1990,
+          "low": 132,
+          "median": 1814.5,
+          "n": 30
+        },
+        "temperature/acpitz/hwmon2/temp1_input_c": {
+          "high": 27.8,
+          "low": 27.8,
+          "median": 27.8,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 0_c": {
+          "high": 83.0,
+          "low": 64.0,
+          "median": 76.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 12_c": {
+          "high": 93.0,
+          "low": 66.0,
+          "median": 89.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 16_c": {
+          "high": 87.0,
+          "low": 64.0,
+          "median": 73.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 20_c": {
+          "high": 97.0,
+          "low": 57.0,
+          "median": 91.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 28_c": {
+          "high": 87.0,
+          "low": 59.0,
+          "median": 77.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 32_c": {
+          "high": 72.0,
+          "low": 65.0,
+          "median": 68.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 33_c": {
+          "high": 72.0,
+          "low": 66.0,
+          "median": 68.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 34_c": {
+          "high": 72.0,
+          "low": 65.0,
+          "median": 68.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 35_c": {
+          "high": 72.0,
+          "low": 65.0,
+          "median": 68.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 36_c": {
+          "high": 97.0,
+          "low": 66.0,
+          "median": 86.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 37_c": {
+          "high": 97.0,
+          "low": 66.0,
+          "median": 92.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 38_c": {
+          "high": 97.0,
+          "low": 66.0,
+          "median": 92.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 39_c": {
+          "high": 97.0,
+          "low": 66.0,
+          "median": 86.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 40_c": {
+          "high": 73.0,
+          "low": 62.0,
+          "median": 63.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 41_c": {
+          "high": 73.0,
+          "low": 62.0,
+          "median": 64.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 42_c": {
+          "high": 73.0,
+          "low": 62.0,
+          "median": 64.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 43_c": {
+          "high": 73.0,
+          "low": 62.0,
+          "median": 63.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 44_c": {
+          "high": 74.0,
+          "low": 58.0,
+          "median": 60.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 45_c": {
+          "high": 73.0,
+          "low": 58.0,
+          "median": 60.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 46_c": {
+          "high": 74.0,
+          "low": 58.0,
+          "median": 61.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 47_c": {
+          "high": 73.0,
+          "low": 58.0,
+          "median": 61.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 4_c": {
+          "high": 95.0,
+          "low": 57.0,
+          "median": 70.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 8_c": {
+          "high": 94.0,
+          "low": 61.0,
+          "median": 71.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Package id 0_c": {
+          "high": 97.0,
+          "low": 87.0,
+          "median": 94.0,
+          "n": 31
+        },
+        "temperature/nvme/hwmon4/Composite_c": {
+          "high": 44.85,
+          "low": 41.85,
+          "median": 41.85,
+          "n": 31
+        },
+        "temperature/nvme/hwmon4/Sensor 1_c": {
+          "high": 65.85,
+          "low": 62.85,
+          "median": 62.85,
+          "n": 31
+        },
+        "temperature/nvme/hwmon4/Sensor 2_c": {
+          "high": 43.85,
+          "low": 40.85,
+          "median": 41.85,
+          "n": 31
+        },
+        "temperature/nvme/hwmon5/Composite_c": {
+          "high": 33.85,
+          "low": 33.85,
+          "median": 33.85,
+          "n": 31
+        },
+        "temperature/nvme/hwmon5/Sensor 1_c": {
+          "high": 56.85,
+          "low": 55.85,
+          "median": 55.85,
+          "n": 31
+        },
+        "temperature/nvme/hwmon5/Sensor 2_c": {
+          "high": 33.85,
+          "low": 33.85,
+          "median": 33.85,
+          "n": 31
+        }
+      },
+      "observer_core_pct": 2.7630834727042775,
+      "observer_cpus": [
+        6
+      ],
+      "readings": 31,
+      "risks": [
+        "cpu_pressure_over_5pct",
+        "cpu_throttle_counter_increased",
+        "io_pressure_over_5pct"
+      ],
+      "samples": "a7eaf8ae2bc61eeadd01cd2a160d2d518f41ecca71c0cf805cc5c28230c54c59",
+      "smallest_step_ns": 32,
+      "trace_sha256": "17c16d5cde1884f24ea8d43ec3cc6196da9457e3e9efaefd8010b9eeb57eea5e"
+    },
+    {
+      "gaps": [
+        "energy_counters_missing_or_restricted",
+        "gpu_utilization_partial",
+        "no_wall_power_meter",
+        "process_access_partial",
+        "short_lived_processes_can_escape_sampling"
+      ],
+      "interval_ms": 1000,
+      "metrics": {
+        "battery/BAT0/energy_uwh": {
+          "high": 63569000,
+          "low": 63569000,
+          "median": 63569000,
+          "n": 31
+        },
+        "battery/BAT0/flow_w": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 31
+        },
+        "battery/BAT0/percent": {
+          "high": 89,
+          "low": 89,
+          "median": 89,
+          "n": 31
+        },
+        "blocked": {
+          "high": 1,
+          "low": 0,
+          "median": 0,
+          "n": 31
+        },
+        "context_switches": {
+          "high": 57105,
+          "low": 12557,
+          "median": 39627.5,
+          "n": 30
+        },
+        "cpu/busy_pct": {
+          "high": 13.494363929146536,
+          "low": 7.7388963660834476,
+          "median": 10.502615645770796,
+          "n": 30
+        },
+        "cpu0/busy_pct": {
+          "high": 24.242424242424242,
+          "low": 2.127659574468088,
+          "median": 5.154639175257736,
+          "n": 30
+        },
+        "cpu0/khz": {
+          "high": 4899667,
+          "low": 800000,
+          "median": 1113800,
+          "n": 31
+        },
+        "cpu0/throttles": {
+          "high": 15,
+          "low": 0,
+          "median": 0.5,
+          "n": 30
+        },
+        "cpu1/busy_pct": {
+          "high": 10.1010101010101,
+          "low": 0.0,
+          "median": 1.0101010101010055,
+          "n": 30
+        },
+        "cpu1/khz": {
+          "high": 4837380,
+          "low": 795037,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu1/throttles": {
+          "high": 15,
+          "low": 0,
+          "median": 0.5,
+          "n": 30
+        },
+        "cpu10/busy_pct": {
+          "high": 100.0,
+          "low": 0.9615384615384581,
+          "median": 100.0,
+          "n": 30
+        },
+        "cpu10/khz": {
+          "high": 5381012,
+          "low": 800678,
+          "median": 5195116,
+          "n": 31
+        },
+        "cpu10/throttles": {
+          "high": 92,
+          "low": 0,
+          "median": 69.5,
+          "n": 30
+        },
+        "cpu11/busy_pct": {
+          "high": 0.990099009900991,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu11/khz": {
+          "high": 5565338,
+          "low": 800000,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu11/throttles": {
+          "high": 92,
+          "low": 0,
+          "median": 69.5,
+          "n": 30
+        },
+        "cpu14/busy_pct": {
+          "high": 15.384615384615385,
+          "low": 1.0000000000000009,
+          "median": 3.0770039974752805,
+          "n": 30
+        },
+        "cpu14/khz": {
+          "high": 5200000,
+          "low": 798611,
+          "median": 1054085,
+          "n": 31
+        },
+        "cpu14/throttles": {
+          "high": 9,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu15/busy_pct": {
+          "high": 7.9999999999999964,
+          "low": 0.0,
+          "median": 1.0000000000000009,
+          "n": 30
+        },
+        "cpu15/khz": {
+          "high": 5200052,
+          "low": 798914,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu15/throttles": {
+          "high": 9,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu16/busy_pct": {
+          "high": 3.7735849056603765,
+          "low": 0.0,
+          "median": 1.9615384615384646,
+          "n": 30
+        },
+        "cpu16/khz": {
+          "high": 4106343,
+          "low": 800000,
+          "median": 1894893,
+          "n": 31
+        },
+        "cpu16/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu17/busy_pct": {
+          "high": 4.040404040404044,
+          "low": 0.0,
+          "median": 1.0050505050505032,
+          "n": 30
+        },
+        "cpu17/khz": {
+          "high": 4100088,
+          "low": 798171,
+          "median": 1328804,
+          "n": 31
+        },
+        "cpu17/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu18/busy_pct": {
+          "high": 2.970297029702973,
+          "low": 0.0,
+          "median": 1.0000000000000009,
+          "n": 30
+        },
+        "cpu18/khz": {
+          "high": 4131140,
+          "low": 798893,
+          "median": 800686,
+          "n": 31
+        },
+        "cpu18/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu19/busy_pct": {
+          "high": 2.970297029702973,
+          "low": 0.0,
+          "median": 1.0000000000000009,
+          "n": 30
+        },
+        "cpu19/khz": {
+          "high": 4105391,
+          "low": 797813,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu19/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu2/busy_pct": {
+          "high": 11.764705882352944,
+          "low": 0.0,
+          "median": 2.0513359983168558,
+          "n": 30
+        },
+        "cpu2/khz": {
+          "high": 5200000,
+          "low": 785989,
+          "median": 958556,
+          "n": 31
+        },
+        "cpu2/throttles": {
+          "high": 7,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu20/busy_pct": {
+          "high": 2.941176470588236,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu20/khz": {
+          "high": 4138043,
+          "low": 798679,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu20/throttles": {
+          "high": 5,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu21/busy_pct": {
+          "high": 3.0303030303030276,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu21/khz": {
+          "high": 4140561,
+          "low": 800000,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu21/throttles": {
+          "high": 5,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu22/busy_pct": {
+          "high": 100.0,
+          "low": 0.0,
+          "median": 35.11691594691384,
+          "n": 30
+        },
+        "cpu22/khz": {
+          "high": 4100131,
+          "low": 799500,
+          "median": 3999946,
+          "n": 31
+        },
+        "cpu22/throttles": {
+          "high": 5,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu23/busy_pct": {
+          "high": 23.762376237623762,
+          "low": 0.0,
+          "median": 5.912621359223302,
+          "n": 30
+        },
+        "cpu23/khz": {
+          "high": 4127343,
+          "low": 798720,
+          "median": 800036,
+          "n": 31
+        },
+        "cpu23/throttles": {
+          "high": 5,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu24/busy_pct": {
+          "high": 2.0000000000000018,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu24/khz": {
+          "high": 4108649,
+          "low": 800000,
+          "median": 3819675,
+          "n": 31
+        },
+        "cpu24/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu25/busy_pct": {
+          "high": 4.040404040404044,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu25/khz": {
+          "high": 4138366,
+          "low": 800000,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu25/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu26/busy_pct": {
+          "high": 100.0,
+          "low": 97.97979797979798,
+          "median": 100.0,
+          "n": 30
+        },
+        "cpu26/khz": {
+          "high": 4100143,
+          "low": 3799840,
+          "median": 4099972,
+          "n": 31
+        },
+        "cpu26/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu27/busy_pct": {
+          "high": 30.000000000000004,
+          "low": 4.854368932038833,
+          "median": 6.2191192266380195,
+          "n": 30
+        },
+        "cpu27/khz": {
+          "high": 4121171,
+          "low": 800000,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu27/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu28/busy_pct": {
+          "high": 11.881188118811881,
+          "low": 0.0,
+          "median": 1.9708737864077674,
+          "n": 30
+        },
+        "cpu28/khz": {
+          "high": 4100033,
+          "low": 798913,
+          "median": 800845,
+          "n": 31
+        },
+        "cpu28/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu29/busy_pct": {
+          "high": 6.000000000000005,
+          "low": 0.0,
+          "median": 2.0000000000000018,
+          "n": 30
+        },
+        "cpu29/khz": {
+          "high": 4109053,
+          "low": 798925,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu29/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu3/busy_pct": {
+          "high": 7.070707070707072,
+          "low": 0.0,
+          "median": 1.0152545866831564,
+          "n": 30
+        },
+        "cpu3/khz": {
+          "high": 5200000,
+          "low": 798759,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu3/throttles": {
+          "high": 7,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu30/busy_pct": {
+          "high": 10.476190476190473,
+          "low": 0.0,
+          "median": 1.0204081632653073,
+          "n": 30
+        },
+        "cpu30/khz": {
+          "high": 4099945,
+          "low": 793181,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu30/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu31/busy_pct": {
+          "high": 7.070707070707072,
+          "low": 0.0,
+          "median": 1.0101010101010055,
+          "n": 30
+        },
+        "cpu31/khz": {
+          "high": 4096349,
+          "low": 799216,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu31/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu4/busy_pct": {
+          "high": 6.999999999999995,
+          "low": 0.0,
+          "median": 2.537780093798853,
+          "n": 30
+        },
+        "cpu4/khz": {
+          "high": 5192261,
+          "low": 797212,
+          "median": 801255,
+          "n": 31
+        },
+        "cpu4/throttles": {
+          "high": 3,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu5/busy_pct": {
+          "high": 7.070707070707072,
+          "low": 0.0,
+          "median": 1.980198019801982,
+          "n": 30
+        },
+        "cpu5/khz": {
+          "high": 5200000,
+          "low": 799809,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu5/throttles": {
+          "high": 3,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu6/busy_pct": {
+          "high": 18.000000000000004,
+          "low": 2.020202020202022,
+          "median": 5.102040816326525,
+          "n": 30
+        },
+        "cpu6/khz": {
+          "high": 5578929,
+          "low": 4700000,
+          "median": 5201721,
+          "n": 31
+        },
+        "cpu6/throttles": {
+          "high": 4,
+          "low": 0,
+          "median": 1.0,
+          "n": 30
+        },
+        "cpu7/busy_pct": {
+          "high": 6.000000000000005,
+          "low": 0.0,
+          "median": 1.0000000000000009,
+          "n": 30
+        },
+        "cpu7/khz": {
+          "high": 5478890,
+          "low": 800000,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu7/throttles": {
+          "high": 4,
+          "low": 0,
+          "median": 1.0,
+          "n": 30
+        },
+        "cpu8/busy_pct": {
+          "high": 14.000000000000002,
+          "low": 0.0,
+          "median": 2.0618556701030966,
+          "n": 30
+        },
+        "cpu8/khz": {
+          "high": 4583491,
+          "low": 799051,
+          "median": 1039330,
+          "n": 31
+        },
+        "cpu8/throttles": {
+          "high": 2,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "cpu9/busy_pct": {
+          "high": 6.060606060606055,
+          "low": 0.0,
+          "median": 1.0101010101010055,
+          "n": 30
+        },
+        "cpu9/khz": {
+          "high": 3184854,
+          "low": 796605,
+          "median": 800000,
+          "n": 31
+        },
+        "cpu9/throttles": {
+          "high": 2,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "disk/nvme0n1/active_pct": {
+          "high": 12.593648620004178,
+          "low": 0.0,
+          "median": 0.9497363986112515,
+          "n": 30
+        },
+        "disk/nvme0n1/average_queue": {
+          "high": 5.520094708967698,
+          "low": 0.0,
+          "median": 0.035942374834084634,
+          "n": 30
+        },
+        "disk/nvme0n1/read_mib_s": {
+          "high": 25.36026600690649,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "disk/nvme0n1/write_mib_s": {
+          "high": 79.44972636229937,
+          "low": 0.0,
+          "median": 1.519729967670425,
+          "n": 30
+        },
+        "disk/nvme1n1/active_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "disk/nvme1n1/average_queue": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "disk/nvme1n1/read_mib_s": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "disk/nvme1n1/write_mib_s": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "fd_missing": {
+          "high": 530,
+          "low": 526,
+          "median": 529,
+          "n": 31
+        },
+        "gpu/i915/0000:00:02.0/busy_pct": null,
+        "gpu/i915/0000:00:02.0/frequency_mhz": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 31
+        },
+        "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+          "high": 0.2899105888315745,
+          "low": -0.34647300703990425,
+          "median": -0.0066429039801647605,
+          "n": 30
+        },
+        "gpu/i915/0000:00:02.0/power_w": null,
+        "gpu/i915/0000:00:02.0/throttled": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 31
+        },
+        "gpu/i915/0000:00:02.0/visible_copy_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "gpu/i915/0000:00:02.0/visible_render_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "gpu/i915/0000:00:02.0/visible_video_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "gpu/nvidia/0000:01:00.0/busy_pct": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 31
+        },
+        "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 31
+        },
+        "gpu/nvidia/0000:01:00.0/power_w": {
+          "high": 3.876,
+          "low": 3.779,
+          "median": 3.836,
+          "n": 31
+        },
+        "gpu/nvidia/0000:01:00.0/temp_c": {
+          "high": 53,
+          "low": 52,
+          "median": 53,
+          "n": 31
+        },
+        "gpu/nvidia/0000:01:00.0/vram_bytes": {
+          "high": 8585740288,
+          "low": 8585740288,
+          "median": 8585740288,
+          "n": 31
+        },
+        "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+          "high": 348323840,
+          "low": 348323840,
+          "median": 348323840,
+          "n": 31
+        },
+        "io_missing": {
+          "high": 531,
+          "low": 527,
+          "median": 530,
+          "n": 31
+        },
+        "pgmajfault": {
+          "high": 40,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "pids_seen": {
+          "high": 895,
+          "low": 878,
+          "median": 887,
+          "n": 31
+        },
+        "pressure/cpu_full_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "pressure/cpu_some_pct": {
+          "high": 59.554215385894636,
+          "low": 0.2979215655198314,
+          "median": 23.778987789046134,
+          "n": 30
+        },
+        "pressure/io_full_pct": {
+          "high": 1.0593657279636846,
+          "low": 0.03997202322119928,
+          "median": 0.1864216168999682,
+          "n": 30
+        },
+        "pressure/io_some_pct": {
+          "high": 2.1321896467050117,
+          "low": 0.03997202322119928,
+          "median": 0.20783803694502406,
+          "n": 30
+        },
+        "pressure/memory_full_pct": {
+          "high": 0.0002002210630746354,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "pressure/memory_some_pct": {
+          "high": 0.0003003315946119531,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 30
+        },
+        "pswpin": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "pswpout": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 30
+        },
+        "ram/Dirty_kib": {
+          "high": 53876,
+          "low": 2012,
+          "median": 30520,
+          "n": 31
+        },
+        "ram/MemAvailable_kib": {
+          "high": 41507832,
+          "low": 40721384,
+          "median": 41123632,
+          "n": 31
+        },
+        "ram/MemTotal_kib": {
+          "high": 65429192,
+          "low": 65429192,
+          "median": 65429192,
+          "n": 31
+        },
+        "ram/SwapFree_kib": {
+          "high": 66451588,
+          "low": 66451588,
+          "median": 66451588,
+          "n": 31
+        },
+        "ram/SwapTotal_kib": {
+          "high": 73824444,
+          "low": 73824444,
+          "median": 73824444,
+          "n": 31
+        },
+        "ram/Writeback_kib": {
+          "high": 1216,
+          "low": 0,
+          "median": 0,
+          "n": 31
+        },
+        "ram/used_pct": {
+          "high": 37.76266715933158,
+          "low": 36.560683799977234,
+          "median": 37.1478834707297,
+          "n": 31
+        },
+        "running": {
+          "high": 10,
+          "low": 2,
+          "median": 5,
+          "n": 31
+        },
+        "sample_spacing_ms": {
+          "high": 1057.3252710000002,
+          "low": 488.662415,
+          "median": 1000.3951645,
+          "n": 30
+        },
+        "scan_cpu_ms": {
+          "high": 76.115042,
+          "low": 22.693616,
+          "median": 23.487568,
+          "n": 31
+        },
+        "scan_wall_ms": {
+          "high": 96.357738,
+          "low": 36.29932,
+          "median": 38.8077,
+          "n": 31
+        },
+        "stat_missing": {
+          "high": 3,
+          "low": 0,
+          "median": 1,
+          "n": 31
+        },
+        "tasks_created": {
+          "high": 1928,
+          "low": 85,
+          "median": 1825.5,
+          "n": 30
+        },
+        "temperature/acpitz/hwmon2/temp1_input_c": {
+          "high": 27.8,
+          "low": 27.8,
+          "median": 27.8,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 0_c": {
+          "high": 94.0,
+          "low": 65.0,
+          "median": 77.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 12_c": {
+          "high": 97.0,
+          "low": 55.0,
+          "median": 76.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 16_c": {
+          "high": 80.0,
+          "low": 55.0,
+          "median": 74.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 20_c": {
+          "high": 100.0,
+          "low": 59.0,
+          "median": 93.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 28_c": {
+          "high": 82.0,
+          "low": 66.0,
+          "median": 74.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 32_c": {
+          "high": 74.0,
+          "low": 67.0,
+          "median": 70.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 33_c": {
+          "high": 74.0,
+          "low": 67.0,
+          "median": 70.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 34_c": {
+          "high": 73.0,
+          "low": 67.0,
+          "median": 69.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 35_c": {
+          "high": 74.0,
+          "low": 67.0,
+          "median": 70.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 36_c": {
+          "high": 94.0,
+          "low": 67.0,
+          "median": 73.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 37_c": {
+          "high": 94.0,
+          "low": 67.0,
+          "median": 72.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 38_c": {
+          "high": 94.0,
+          "low": 67.0,
+          "median": 73.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 39_c": {
+          "high": 94.0,
+          "low": 67.0,
+          "median": 72.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 40_c": {
+          "high": 83.0,
+          "low": 68.0,
+          "median": 75.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 41_c": {
+          "high": 83.0,
+          "low": 68.0,
+          "median": 75.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 42_c": {
+          "high": 83.0,
+          "low": 69.0,
+          "median": 78.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 43_c": {
+          "high": 83.0,
+          "low": 69.0,
+          "median": 78.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 44_c": {
+          "high": 67.0,
+          "low": 59.0,
+          "median": 61.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 45_c": {
+          "high": 64.0,
+          "low": 59.0,
+          "median": 61.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 46_c": {
+          "high": 64.0,
+          "low": 59.0,
+          "median": 61.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 47_c": {
+          "high": 64.0,
+          "low": 59.0,
+          "median": 61.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 4_c": {
+          "high": 87.0,
+          "low": 54.0,
+          "median": 75.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Core 8_c": {
+          "high": 78.0,
+          "low": 58.0,
+          "median": 73.0,
+          "n": 31
+        },
+        "temperature/coretemp/hwmon10/Package id 0_c": {
+          "high": 100.0,
+          "low": 84.0,
+          "median": 94.0,
+          "n": 31
+        },
+        "temperature/nvme/hwmon4/Composite_c": {
+          "high": 42.85,
+          "low": 40.85,
+          "median": 40.85,
+          "n": 31
+        },
+        "temperature/nvme/hwmon4/Sensor 1_c": {
+          "high": 63.85,
+          "low": 61.85,
+          "median": 61.85,
+          "n": 31
+        },
+        "temperature/nvme/hwmon4/Sensor 2_c": {
+          "high": 41.85,
+          "low": 39.85,
+          "median": 40.85,
+          "n": 31
+        },
+        "temperature/nvme/hwmon5/Composite_c": {
+          "high": 33.85,
+          "low": 33.85,
+          "median": 33.85,
+          "n": 31
+        },
+        "temperature/nvme/hwmon5/Sensor 1_c": {
+          "high": 55.85,
+          "low": 54.85,
+          "median": 55.85,
+          "n": 31
+        },
+        "temperature/nvme/hwmon5/Sensor 2_c": {
+          "high": 33.85,
+          "low": 33.85,
+          "median": 33.85,
+          "n": 31
+        }
+      },
+      "observer_core_pct": 2.78623439413562,
+      "observer_cpus": [
+        6
+      ],
+      "readings": 31,
+      "risks": [
+        "cpu_pressure_over_5pct",
+        "cpu_throttle_counter_increased"
+      ],
+      "samples": "93a111b0a2434c0eee75d80c824b68944ddbd12bdb8cccdc8a04ac878f14a1d1",
+      "smallest_step_ns": 26,
+      "trace_sha256": "46032ae49fec1df74c2bb5a3e267b94a7b7ce5bf8317d6ab1f109e1049c74cf3"
+    }
+  ],
+  "records": [
+    {
+      "gaps": [
+        "energy_counters_missing_or_restricted",
+        "gpu_utilization_partial",
+        "no_wall_power_meter",
+        "process_access_partial",
+        "short_lived_processes_can_escape_sampling"
+      ],
+      "interval_ms": 1000,
+      "metrics": {
+        "battery/BAT0/energy_uwh": {
+          "high": 63569000,
+          "low": 63569000,
+          "median": 63569000,
+          "n": 27
+        },
+        "battery/BAT0/flow_w": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "battery/BAT0/percent": {
+          "high": 89,
+          "low": 89,
+          "median": 89,
+          "n": 27
+        },
+        "blocked": {
+          "high": 1,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "context_switches": {
+          "high": 30848,
+          "low": 6411,
+          "median": 23534.0,
+          "n": 26
+        },
+        "cpu/busy_pct": {
+          "high": 12.091613337824182,
+          "low": 0.820448090880399,
+          "median": 5.466941474377851,
+          "n": 26
+        },
+        "cpu0/busy_pct": {
+          "high": 14.73684210526316,
+          "low": 0.952380952380949,
+          "median": 4.60526315789474,
+          "n": 26
+        },
+        "cpu0/khz": {
+          "high": 5200000,
+          "low": 800103,
+          "median": 1212634,
+          "n": 27
+        },
+        "cpu0/throttles": {
+          "high": 9,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu1/busy_pct": {
+          "high": 12.121212121212121,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu1/khz": {
+          "high": 1876112,
+          "low": 800000,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu1/throttles": {
+          "high": 9,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu10/busy_pct": {
+          "high": 100.0,
+          "low": 3.8834951456310662,
+          "median": 100.0,
+          "n": 26
+        },
+        "cpu10/khz": {
+          "high": 5558853,
+          "low": 800000,
+          "median": 5265365,
+          "n": 27
+        },
+        "cpu10/throttles": {
+          "high": 81,
+          "low": 0,
+          "median": 3.5,
+          "n": 26
+        },
+        "cpu11/busy_pct": {
+          "high": 0.990099009900991,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu11/khz": {
+          "high": 4054899,
+          "low": 800000,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu11/throttles": {
+          "high": 81,
+          "low": 0,
+          "median": 3.5,
+          "n": 26
+        },
+        "cpu14/busy_pct": {
+          "high": 9.473684210526311,
+          "low": 0.0,
+          "median": 2.593427835051548,
+          "n": 26
+        },
+        "cpu14/khz": {
+          "high": 5190972,
+          "low": 800000,
+          "median": 1545302,
+          "n": 27
+        },
+        "cpu14/throttles": {
+          "high": 2,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu15/busy_pct": {
+          "high": 18.36734693877551,
+          "low": 0.0,
+          "median": 1.0000000000000009,
+          "n": 26
+        },
+        "cpu15/khz": {
+          "high": 5325467,
+          "low": 799172,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu15/throttles": {
+          "high": 2,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu16/busy_pct": {
+          "high": 4.040404040404044,
+          "low": 0.0,
+          "median": 1.0204081632653073,
+          "n": 26
+        },
+        "cpu16/khz": {
+          "high": 4104189,
+          "low": 799833,
+          "median": 1680508,
+          "n": 27
+        },
+        "cpu16/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu17/busy_pct": {
+          "high": 3.0612244897959218,
+          "low": 0.0,
+          "median": 0.9756329716352541,
+          "n": 26
+        },
+        "cpu17/khz": {
+          "high": 4158050,
+          "low": 799280,
+          "median": 1676247,
+          "n": 27
+        },
+        "cpu17/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu18/busy_pct": {
+          "high": 5.102040816326525,
+          "low": 0.0,
+          "median": 0.4854368932038833,
+          "n": 26
+        },
+        "cpu18/khz": {
+          "high": 4115594,
+          "low": 799403,
+          "median": 1546811,
+          "n": 27
+        },
+        "cpu18/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu19/busy_pct": {
+          "high": 2.1052631578947323,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu19/khz": {
+          "high": 4098269,
+          "low": 799417,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu19/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu2/busy_pct": {
+          "high": 17.000000000000004,
+          "low": 0.0,
+          "median": 2.0408163265306145,
+          "n": 26
+        },
+        "cpu2/khz": {
+          "high": 4800000,
+          "low": 799334,
+          "median": 1217159,
+          "n": 27
+        },
+        "cpu2/throttles": {
+          "high": 9,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu20/busy_pct": {
+          "high": 3.0000000000000027,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu20/khz": {
+          "high": 4089788,
+          "low": 799862,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu20/throttles": {
+          "high": 6,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu21/busy_pct": {
+          "high": 7.14285714285714,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu21/khz": {
+          "high": 4087469,
+          "low": 799522,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu21/throttles": {
+          "high": 6,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu22/busy_pct": {
+          "high": 100.0,
+          "low": 0.0,
+          "median": 1.0000000000000009,
+          "n": 26
+        },
+        "cpu22/khz": {
+          "high": 4100032,
+          "low": 800000,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu22/throttles": {
+          "high": 6,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu23/busy_pct": {
+          "high": 26.732673267326735,
+          "low": 0.0,
+          "median": 0.9950495049504959,
+          "n": 26
+        },
+        "cpu23/khz": {
+          "high": 3956711,
+          "low": 800000,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu23/throttles": {
+          "high": 6,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu24/busy_pct": {
+          "high": 3.6363636363636376,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu24/khz": {
+          "high": 4101872,
+          "low": 799363,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu24/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu25/busy_pct": {
+          "high": 7.14285714285714,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu25/khz": {
+          "high": 4138520,
+          "low": 799264,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu25/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu26/busy_pct": {
+          "high": 2.0618556701030966,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu26/khz": {
+          "high": 4100008,
+          "low": 798489,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu26/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu27/busy_pct": {
+          "high": 100.0,
+          "low": 0.0,
+          "median": 0.4672897196261683,
+          "n": 26
+        },
+        "cpu27/khz": {
+          "high": 4101257,
+          "low": 798868,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu27/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu28/busy_pct": {
+          "high": 4.90196078431373,
+          "low": 0.0,
+          "median": 0.48076923076922906,
+          "n": 26
+        },
+        "cpu28/khz": {
+          "high": 4104132,
+          "low": 799716,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu28/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu29/busy_pct": {
+          "high": 5.000000000000004,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu29/khz": {
+          "high": 4100021,
+          "low": 798793,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu29/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu3/busy_pct": {
+          "high": 9.183673469387754,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu3/khz": {
+          "high": 5279389,
+          "low": 800000,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu3/throttles": {
+          "high": 9,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu30/busy_pct": {
+          "high": 3.960396039603964,
+          "low": 0.0,
+          "median": 0.47169811320754707,
+          "n": 26
+        },
+        "cpu30/khz": {
+          "high": 4110509,
+          "low": 799319,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu30/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu31/busy_pct": {
+          "high": 3.960396039603964,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu31/khz": {
+          "high": 4099998,
+          "low": 798119,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu31/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu4/busy_pct": {
+          "high": 84.15841584158416,
+          "low": 0.0,
+          "median": 5.184826993337633,
+          "n": 26
+        },
+        "cpu4/khz": {
+          "high": 5200000,
+          "low": 799323,
+          "median": 1494532,
+          "n": 27
+        },
+        "cpu4/throttles": {
+          "high": 115,
+          "low": 0,
+          "median": 1.0,
+          "n": 26
+        },
+        "cpu5/busy_pct": {
+          "high": 82.0,
+          "low": 0.0,
+          "median": 2.030509173366318,
+          "n": 26
+        },
+        "cpu5/khz": {
+          "high": 5199947,
+          "low": 800000,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu5/throttles": {
+          "high": 115,
+          "low": 0,
+          "median": 1.0,
+          "n": 26
+        },
+        "cpu6/busy_pct": {
+          "high": 80.8080808080808,
+          "low": 3.125,
+          "median": 5.717549776955721,
+          "n": 26
+        },
+        "cpu6/khz": {
+          "high": 5567988,
+          "low": 4800000,
+          "median": 5326803,
+          "n": 27
+        },
+        "cpu6/throttles": {
+          "high": 31,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu7/busy_pct": {
+          "high": 5.263157894736848,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu7/khz": {
+          "high": 5600000,
+          "low": 800000,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu7/throttles": {
+          "high": 31,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu8/busy_pct": {
+          "high": 14.583333333333337,
+          "low": 0.0,
+          "median": 3.0303030303030276,
+          "n": 26
+        },
+        "cpu8/khz": {
+          "high": 3861796,
+          "low": 799402,
+          "median": 1127418,
+          "n": 27
+        },
+        "cpu8/throttles": {
+          "high": 5,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "cpu9/busy_pct": {
+          "high": 6.25,
+          "low": 0.0,
+          "median": 0.47169811320754707,
+          "n": 26
+        },
+        "cpu9/khz": {
+          "high": 4510162,
+          "low": 800000,
+          "median": 800000,
+          "n": 27
+        },
+        "cpu9/throttles": {
+          "high": 5,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "disk/nvme0n1/active_pct": {
+          "high": 5.894812217454719,
+          "low": 0.0,
+          "median": 0.43078309815797083,
+          "n": 26
+        },
+        "disk/nvme0n1/average_queue": {
+          "high": 1.4389386791205636,
+          "low": 0.0,
+          "median": 0.019492743991162277,
+          "n": 26
+        },
+        "disk/nvme0n1/read_mib_s": {
+          "high": 14.135453915226117,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "disk/nvme0n1/write_mib_s": {
+          "high": 56.15779833036987,
+          "low": 0.0,
+          "median": 0.7991965006850422,
+          "n": 26
+        },
+        "disk/nvme1n1/active_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "disk/nvme1n1/average_queue": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "disk/nvme1n1/read_mib_s": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "disk/nvme1n1/write_mib_s": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "fd_missing": {
+          "high": 528,
+          "low": 524,
+          "median": 527,
+          "n": 27
+        },
+        "gpu/i915/0000:00:02.0/busy_pct": null,
+        "gpu/i915/0000:00:02.0/frequency_mhz": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 18
+        },
+        "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+          "high": 0.3007420890300665,
+          "low": -0.30716554267770846,
+          "median": 0.05081896369307515,
+          "n": 17
+        },
+        "gpu/i915/0000:00:02.0/power_w": null,
+        "gpu/i915/0000:00:02.0/throttled": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 18
+        },
+        "gpu/i915/0000:00:02.0/visible_copy_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "gpu/i915/0000:00:02.0/visible_render_pct": {
+          "high": 0.017118921149824044,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "gpu/i915/0000:00:02.0/visible_video_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "gpu/nvidia/0000:01:00.0/busy_pct": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "gpu/nvidia/0000:01:00.0/power_w": {
+          "high": 3.793,
+          "low": 3.542,
+          "median": 3.699,
+          "n": 27
+        },
+        "gpu/nvidia/0000:01:00.0/temp_c": {
+          "high": 51,
+          "low": 48,
+          "median": 49,
+          "n": 27
+        },
+        "gpu/nvidia/0000:01:00.0/vram_bytes": {
+          "high": 8585740288,
+          "low": 8585740288,
+          "median": 8585740288,
+          "n": 27
+        },
+        "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+          "high": 348323840,
+          "low": 348323840,
+          "median": 348323840,
+          "n": 27
+        },
+        "io_missing": {
+          "high": 529,
+          "low": 525,
+          "median": 528,
+          "n": 27
+        },
+        "pgmajfault": {
+          "high": 5,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "pids_seen": {
+          "high": 879,
+          "low": 869,
+          "median": 873,
+          "n": 27
+        },
+        "pressure/cpu_full_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "pressure/cpu_some_pct": {
+          "high": 67.37391145865435,
+          "low": 0.2258008733247082,
+          "median": 46.915817388500784,
+          "n": 26
+        },
+        "pressure/io_full_pct": {
+          "high": 1.0456708499878584,
+          "low": 0.040069467050808036,
+          "median": 0.12143816423747571,
+          "n": 26
+        },
+        "pressure/io_some_pct": {
+          "high": 1.0459533364849285,
+          "low": 0.0410061558909568,
+          "median": 0.12423398465762751,
+          "n": 26
+        },
+        "pressure/memory_full_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "pressure/memory_some_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 26
+        },
+        "pswpin": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "pswpout": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 26
+        },
+        "ram/Dirty_kib": {
+          "high": 32952,
+          "low": 3840,
+          "median": 9160,
+          "n": 27
+        },
+        "ram/MemAvailable_kib": {
+          "high": 40091464,
+          "low": 39928292,
+          "median": 40015024,
+          "n": 27
+        },
+        "ram/MemTotal_kib": {
+          "high": 65429192,
+          "low": 65429192,
+          "median": 65429192,
+          "n": 27
+        },
+        "ram/SwapFree_kib": {
+          "high": 66451416,
+          "low": 66451416,
+          "median": 66451416,
+          "n": 27
+        },
+        "ram/SwapTotal_kib": {
+          "high": 73824444,
+          "low": 73824444,
+          "median": 73824444,
+          "n": 27
+        },
+        "ram/Writeback_kib": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "ram/used_pct": {
+          "high": 38.9748050075263,
+          "low": 38.725417853242014,
+          "median": 38.84224643947919,
+          "n": 27
+        },
+        "running": {
+          "high": 8,
+          "low": 1,
+          "median": 3,
+          "n": 27
+        },
+        "sample_spacing_ms": {
+          "high": 1061.997664,
+          "low": 553.665104,
+          "median": 999.8785515,
+          "n": 26
+        },
+        "scan_cpu_ms": {
+          "high": 71.705262,
+          "low": 22.357976,
+          "median": 23.345318,
+          "n": 27
+        },
+        "scan_wall_ms": {
+          "high": 95.765928,
+          "low": 35.562404,
+          "median": 39.451666,
+          "n": 27
+        },
+        "stat_missing": {
+          "high": 4,
+          "low": 0,
+          "median": 1,
+          "n": 27
+        },
+        "tasks_created": {
+          "high": 945,
+          "low": 81,
+          "median": 874.5,
+          "n": 26
+        },
+        "temperature/acpitz/hwmon2/temp1_input_c": {
+          "high": 27.8,
+          "low": 27.8,
+          "median": 27.8,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 0_c": {
+          "high": 98.0,
+          "low": 62.0,
+          "median": 74.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 12_c": {
+          "high": 90.0,
+          "low": 59.0,
+          "median": 87.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 16_c": {
+          "high": 77.0,
+          "low": 58.0,
+          "median": 69.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 20_c": {
+          "high": 93.0,
+          "low": 56.0,
+          "median": 89.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 28_c": {
+          "high": 73.0,
+          "low": 53.0,
+          "median": 67.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 32_c": {
+          "high": 69.0,
+          "low": 58.0,
+          "median": 66.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 33_c": {
+          "high": 69.0,
+          "low": 58.0,
+          "median": 66.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 34_c": {
+          "high": 69.0,
+          "low": 58.0,
+          "median": 66.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 35_c": {
+          "high": 69.0,
+          "low": 58.0,
+          "median": 66.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 36_c": {
+          "high": 95.0,
+          "low": 56.0,
+          "median": 63.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 37_c": {
+          "high": 95.0,
+          "low": 56.0,
+          "median": 63.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 38_c": {
+          "high": 95.0,
+          "low": 56.0,
+          "median": 63.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 39_c": {
+          "high": 95.0,
+          "low": 56.0,
+          "median": 63.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 40_c": {
+          "high": 70.0,
+          "low": 56.0,
+          "median": 59.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 41_c": {
+          "high": 70.0,
+          "low": 56.0,
+          "median": 60.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 42_c": {
+          "high": 70.0,
+          "low": 56.0,
+          "median": 60.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 43_c": {
+          "high": 70.0,
+          "low": 57.0,
+          "median": 60.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 44_c": {
+          "high": 62.0,
+          "low": 52.0,
+          "median": 56.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 45_c": {
+          "high": 62.0,
+          "low": 52.0,
+          "median": 56.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 46_c": {
+          "high": 61.0,
+          "low": 52.0,
+          "median": 56.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 47_c": {
+          "high": 61.0,
+          "low": 52.0,
+          "median": 57.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 4_c": {
+          "high": 74.0,
+          "low": 58.0,
+          "median": 69.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Core 8_c": {
+          "high": 96.0,
+          "low": 58.0,
+          "median": 68.0,
+          "n": 27
+        },
+        "temperature/coretemp/hwmon10/Package id 0_c": {
+          "high": 96.0,
+          "low": 77.0,
+          "median": 91.0,
+          "n": 27
+        },
+        "temperature/nvme/hwmon4/Composite_c": {
+          "high": 45.85,
+          "low": 43.85,
+          "median": 44.85,
+          "n": 27
+        },
+        "temperature/nvme/hwmon4/Sensor 1_c": {
+          "high": 66.85,
+          "low": 64.85,
+          "median": 65.85,
+          "n": 27
+        },
+        "temperature/nvme/hwmon4/Sensor 2_c": {
+          "high": 45.85,
+          "low": 42.85,
+          "median": 43.85,
+          "n": 27
+        },
+        "temperature/nvme/hwmon5/Composite_c": {
+          "high": 34.85,
+          "low": 34.85,
+          "median": 34.85,
+          "n": 27
+        },
+        "temperature/nvme/hwmon5/Sensor 1_c": {
+          "high": 57.85,
+          "low": 56.85,
+          "median": 57.85,
+          "n": 27
+        },
+        "temperature/nvme/hwmon5/Sensor 2_c": {
+          "high": 34.85,
+          "low": 34.85,
+          "median": 34.85,
+          "n": 27
+        }
+      },
+      "observer_core_pct": 2.7890308153288657,
+      "observer_cpus": [
+        6
+      ],
+      "readings": 27,
+      "risks": [
+        "cpu_pressure_over_5pct",
+        "cpu_throttle_counter_increased"
+      ],
+      "samples": "7464c5af9c1aa040199e79ab8a7bbccedad28507c883bc1033132afcf1b1fd9a",
+      "smallest_step_ns": 32,
+      "trace_sha256": "e1a1ec2671b1ee16b5c1f95624ed690a9bd5beaae1473a575bd97c97eb639441"
+    },
+    {
+      "gaps": [
+        "energy_counters_missing_or_restricted",
+        "gpu_utilization_partial",
+        "no_wall_power_meter",
+        "process_access_partial",
+        "short_lived_processes_can_escape_sampling"
+      ],
+      "interval_ms": 1000,
+      "metrics": {
+        "battery/BAT0/energy_uwh": {
+          "high": 63569000,
+          "low": 63569000,
+          "median": 63569000.0,
+          "n": 28
+        },
+        "battery/BAT0/flow_w": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 28
+        },
+        "battery/BAT0/percent": {
+          "high": 89,
+          "low": 89,
+          "median": 89.0,
+          "n": 28
+        },
+        "blocked": {
+          "high": 1,
+          "low": 0,
+          "median": 0.0,
+          "n": 28
+        },
+        "context_switches": {
+          "high": 40043,
+          "low": 9433,
+          "median": 21696,
+          "n": 27
+        },
+        "cpu/busy_pct": {
+          "high": 13.45138241689966,
+          "low": 4.409898477157359,
+          "median": 10.767696909272184,
+          "n": 27
+        },
+        "cpu0/busy_pct": {
+          "high": 23.71134020618557,
+          "low": 2.2727272727272707,
+          "median": 5.2083333333333375,
+          "n": 27
+        },
+        "cpu0/khz": {
+          "high": 4580628,
+          "low": 800178,
+          "median": 1184086.5,
+          "n": 28
+        },
+        "cpu0/throttles": {
+          "high": 13,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu1/busy_pct": {
+          "high": 3.7735849056603765,
+          "low": 0.0,
+          "median": 1.0000000000000009,
+          "n": 27
+        },
+        "cpu1/khz": {
+          "high": 4844413,
+          "low": 800000,
+          "median": 800108.0,
+          "n": 28
+        },
+        "cpu1/throttles": {
+          "high": 13,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu10/busy_pct": {
+          "high": 100.0,
+          "low": 0.0,
+          "median": 100.0,
+          "n": 27
+        },
+        "cpu10/khz": {
+          "high": 5528361,
+          "low": 800000,
+          "median": 5021884.5,
+          "n": 28
+        },
+        "cpu10/throttles": {
+          "high": 103,
+          "low": 0,
+          "median": 10,
+          "n": 27
+        },
+        "cpu11/busy_pct": {
+          "high": 1.0000000000000009,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "cpu11/khz": {
+          "high": 5488392,
+          "low": 800000,
+          "median": 800000.0,
+          "n": 28
+        },
+        "cpu11/throttles": {
+          "high": 103,
+          "low": 0,
+          "median": 10,
+          "n": 27
+        },
+        "cpu14/busy_pct": {
+          "high": 43.87755102040817,
+          "low": 0.0,
+          "median": 3.0927835051546393,
+          "n": 27
+        },
+        "cpu14/khz": {
+          "high": 4969499,
+          "low": 796363,
+          "median": 1107632.5,
+          "n": 28
+        },
+        "cpu14/throttles": {
+          "high": 26,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu15/busy_pct": {
+          "high": 17.000000000000004,
+          "low": 0.0,
+          "median": 0.990099009900991,
+          "n": 27
+        },
+        "cpu15/khz": {
+          "high": 5200000,
+          "low": 800000,
+          "median": 800000.0,
+          "n": 28
+        },
+        "cpu15/throttles": {
+          "high": 26,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu16/busy_pct": {
+          "high": 6.000000000000005,
+          "low": 0.0,
+          "median": 1.869158878504673,
+          "n": 27
+        },
+        "cpu16/khz": {
+          "high": 4102022,
+          "low": 799591,
+          "median": 1266632.0,
+          "n": 28
+        },
+        "cpu16/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu17/busy_pct": {
+          "high": 4.629629629629628,
+          "low": 0.0,
+          "median": 1.0101010101010055,
+          "n": 27
+        },
+        "cpu17/khz": {
+          "high": 4098994,
+          "low": 799351,
+          "median": 1022767.5,
+          "n": 28
+        },
+        "cpu17/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu18/busy_pct": {
+          "high": 4.040404040404044,
+          "low": 0.0,
+          "median": 0.9433962264150941,
+          "n": 27
+        },
+        "cpu18/khz": {
+          "high": 4095099,
+          "low": 798542,
+          "median": 989084.5,
+          "n": 28
+        },
+        "cpu18/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu19/busy_pct": {
+          "high": 3.669724770642202,
+          "low": 0.0,
+          "median": 0.990099009900991,
+          "n": 27
+        },
+        "cpu19/khz": {
+          "high": 4100373,
+          "low": 799864,
+          "median": 800159.5,
+          "n": 28
+        },
+        "cpu19/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu2/busy_pct": {
+          "high": 17.525773195876294,
+          "low": 0.0,
+          "median": 2.0408163265306145,
+          "n": 27
+        },
+        "cpu2/khz": {
+          "high": 4935383,
+          "low": 800000,
+          "median": 1297871.0,
+          "n": 28
+        },
+        "cpu2/throttles": {
+          "high": 13,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu20/busy_pct": {
+          "high": 2.500000000000002,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "cpu20/khz": {
+          "high": 4106790,
+          "low": 800000,
+          "median": 3796356.5,
+          "n": 28
+        },
+        "cpu20/throttles": {
+          "high": 72,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu21/busy_pct": {
+          "high": 3.749999999999998,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "cpu21/khz": {
+          "high": 4100394,
+          "low": 800000,
+          "median": 1085842.0,
+          "n": 28
+        },
+        "cpu21/throttles": {
+          "high": 72,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu22/busy_pct": {
+          "high": 100.0,
+          "low": 0.0,
+          "median": 100.0,
+          "n": 27
+        },
+        "cpu22/khz": {
+          "high": 4100144,
+          "low": 799703,
+          "median": 4099884.0,
+          "n": 28
+        },
+        "cpu22/throttles": {
+          "high": 72,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu23/busy_pct": {
+          "high": 73.14814814814814,
+          "low": 0.0,
+          "median": 5.940594059405946,
+          "n": 27
+        },
+        "cpu23/khz": {
+          "high": 4137244,
+          "low": 800000,
+          "median": 4000023.0,
+          "n": 28
+        },
+        "cpu23/throttles": {
+          "high": 72,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu24/busy_pct": {
+          "high": 4.629629629629628,
+          "low": 0.0,
+          "median": 1.0000000000000009,
+          "n": 27
+        },
+        "cpu24/khz": {
+          "high": 4103053,
+          "low": 799438,
+          "median": 1129212.0,
+          "n": 28
+        },
+        "cpu24/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu25/busy_pct": {
+          "high": 27.35849056603774,
+          "low": 0.0,
+          "median": 1.0101010101010055,
+          "n": 27
+        },
+        "cpu25/khz": {
+          "high": 4098846,
+          "low": 791830,
+          "median": 867928.0,
+          "n": 28
+        },
+        "cpu25/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu26/busy_pct": {
+          "high": 17.821782178217827,
+          "low": 0.0,
+          "median": 1.098901098901095,
+          "n": 27
+        },
+        "cpu26/khz": {
+          "high": 4100000,
+          "low": 799562,
+          "median": 800029.5,
+          "n": 28
+        },
+        "cpu26/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu27/busy_pct": {
+          "high": 100.0,
+          "low": 0.0,
+          "median": 1.0101010101010055,
+          "n": 27
+        },
+        "cpu27/khz": {
+          "high": 4100043,
+          "low": 799720,
+          "median": 1144229.0,
+          "n": 28
+        },
+        "cpu27/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu28/busy_pct": {
+          "high": 6.060606060606055,
+          "low": 0.0,
+          "median": 1.0101010101010055,
+          "n": 27
+        },
+        "cpu28/khz": {
+          "high": 4104587,
+          "low": 798994,
+          "median": 926661.0,
+          "n": 28
+        },
+        "cpu28/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu29/busy_pct": {
+          "high": 8.41121495327103,
+          "low": 0.0,
+          "median": 1.980198019801982,
+          "n": 27
+        },
+        "cpu29/khz": {
+          "high": 4103676,
+          "low": 799363,
+          "median": 800142.0,
+          "n": 28
+        },
+        "cpu29/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu3/busy_pct": {
+          "high": 3.2608695652173947,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "cpu3/khz": {
+          "high": 4330034,
+          "low": 800000,
+          "median": 800869.5,
+          "n": 28
+        },
+        "cpu3/throttles": {
+          "high": 13,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu30/busy_pct": {
+          "high": 8.25688073394495,
+          "low": 0.0,
+          "median": 1.834862385321101,
+          "n": 27
+        },
+        "cpu30/khz": {
+          "high": 4098850,
+          "low": 798890,
+          "median": 800173.0,
+          "n": 28
+        },
+        "cpu30/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu31/busy_pct": {
+          "high": 8.999999999999996,
+          "low": 0.0,
+          "median": 1.0101010101010055,
+          "n": 27
+        },
+        "cpu31/khz": {
+          "high": 4095482,
+          "low": 797717,
+          "median": 800145.5,
+          "n": 28
+        },
+        "cpu31/throttles": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu4/busy_pct": {
+          "high": 17.3469387755102,
+          "low": 0.0,
+          "median": 2.5974025974025983,
+          "n": 27
+        },
+        "cpu4/khz": {
+          "high": 5200000,
+          "low": 800000,
+          "median": 1531572.5,
+          "n": 28
+        },
+        "cpu4/throttles": {
+          "high": 5,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu5/busy_pct": {
+          "high": 12.121212121212121,
+          "low": 0.0,
+          "median": 1.0101010101010055,
+          "n": 27
+        },
+        "cpu5/khz": {
+          "high": 5090933,
+          "low": 800000,
+          "median": 800000.0,
+          "n": 28
+        },
+        "cpu5/throttles": {
+          "high": 5,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu6/busy_pct": {
+          "high": 100.0,
+          "low": 2.083333333333337,
+          "median": 100.0,
+          "n": 27
+        },
+        "cpu6/khz": {
+          "high": 5515244,
+          "low": 4524767,
+          "median": 5100025.5,
+          "n": 28
+        },
+        "cpu6/throttles": {
+          "high": 99,
+          "low": 0,
+          "median": 55,
+          "n": 27
+        },
+        "cpu7/busy_pct": {
+          "high": 3.669724770642202,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "cpu7/khz": {
+          "high": 5223880,
+          "low": 800000,
+          "median": 800000.0,
+          "n": 28
+        },
+        "cpu7/throttles": {
+          "high": 99,
+          "low": 0,
+          "median": 55,
+          "n": 27
+        },
+        "cpu8/busy_pct": {
+          "high": 17.000000000000004,
+          "low": 0.0,
+          "median": 2.0408163265306145,
+          "n": 27
+        },
+        "cpu8/khz": {
+          "high": 5200052,
+          "low": 800000,
+          "median": 1137097.0,
+          "n": 28
+        },
+        "cpu8/throttles": {
+          "high": 7,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "cpu9/busy_pct": {
+          "high": 14.28571428571429,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "cpu9/khz": {
+          "high": 5001627,
+          "low": 799653,
+          "median": 800000.0,
+          "n": 28
+        },
+        "cpu9/throttles": {
+          "high": 7,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "disk/nvme0n1/active_pct": {
+          "high": 50.26375021809412,
+          "low": 0.0,
+          "median": 0.6946145774679024,
+          "n": 27
+        },
+        "disk/nvme0n1/average_queue": {
+          "high": 1.506345980727472,
+          "low": 0.0,
+          "median": 0.02076426904674339,
+          "n": 27
+        },
+        "disk/nvme0n1/read_mib_s": {
+          "high": 0.027630783245961413,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "disk/nvme0n1/write_mib_s": {
+          "high": 23.59131971517135,
+          "low": 0.0,
+          "median": 1.038985932584444,
+          "n": 27
+        },
+        "disk/nvme1n1/active_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "disk/nvme1n1/average_queue": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "disk/nvme1n1/read_mib_s": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "disk/nvme1n1/write_mib_s": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "fd_missing": {
+          "high": 528,
+          "low": 522,
+          "median": 523.0,
+          "n": 28
+        },
+        "gpu/i915/0000:00:02.0/busy_pct": null,
+        "gpu/i915/0000:00:02.0/frequency_mhz": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 28
+        },
+        "gpu/i915/0000:00:02.0/outside_rc6_pct": {
+          "high": 0.34980217128634195,
+          "low": -0.36103005127556287,
+          "median": -0.03408029566600135,
+          "n": 27
+        },
+        "gpu/i915/0000:00:02.0/power_w": null,
+        "gpu/i915/0000:00:02.0/throttled": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 28
+        },
+        "gpu/i915/0000:00:02.0/visible_copy_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "gpu/i915/0000:00:02.0/visible_render_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "gpu/i915/0000:00:02.0/visible_video-enhance_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "gpu/i915/0000:00:02.0/visible_video_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "gpu/nvidia/0000:01:00.0/busy_pct": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 28
+        },
+        "gpu/nvidia/0000:01:00.0/memory_busy_pct": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 28
+        },
+        "gpu/nvidia/0000:01:00.0/power_w": {
+          "high": 3.878,
+          "low": 3.732,
+          "median": 3.854,
+          "n": 28
+        },
+        "gpu/nvidia/0000:01:00.0/temp_c": {
+          "high": 53,
+          "low": 51,
+          "median": 52.0,
+          "n": 28
+        },
+        "gpu/nvidia/0000:01:00.0/vram_bytes": {
+          "high": 8585740288,
+          "low": 8585740288,
+          "median": 8585740288.0,
+          "n": 28
+        },
+        "gpu/nvidia/0000:01:00.0/vram_used_bytes": {
+          "high": 348323840,
+          "low": 348323840,
+          "median": 348323840.0,
+          "n": 28
+        },
+        "io_missing": {
+          "high": 529,
+          "low": 523,
+          "median": 524.0,
+          "n": 28
+        },
+        "pgmajfault": {
+          "high": 1,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "pids_seen": {
+          "high": 881,
+          "low": 871,
+          "median": 877.0,
+          "n": 28
+        },
+        "pressure/cpu_full_pct": {
+          "high": 0.0,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "pressure/cpu_some_pct": {
+          "high": 40.592850200868575,
+          "low": 0.044007424160345025,
+          "median": 27.125214608458503,
+          "n": 27
+        },
+        "pressure/io_full_pct": {
+          "high": 0.9069041699844301,
+          "low": 0.0,
+          "median": 0.11425643961813912,
+          "n": 27
+        },
+        "pressure/io_some_pct": {
+          "high": 1.1830135908556634,
+          "low": 0.07078423479666118,
+          "median": 0.3119002424508554,
+          "n": 27
+        },
+        "pressure/memory_full_pct": {
+          "high": 9.995660124269886e-05,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "pressure/memory_some_pct": {
+          "high": 9.995660124269886e-05,
+          "low": 0.0,
+          "median": 0.0,
+          "n": 27
+        },
+        "pswpin": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "pswpout": {
+          "high": 0,
+          "low": 0,
+          "median": 0,
+          "n": 27
+        },
+        "ram/Dirty_kib": {
+          "high": 53404,
+          "low": 8836,
+          "median": 25506.0,
+          "n": 28
+        },
+        "ram/MemAvailable_kib": {
+          "high": 40032236,
+          "low": 39795256,
+          "median": 39917188.0,
+          "n": 28
+        },
+        "ram/MemTotal_kib": {
+          "high": 65429192,
+          "low": 65429192,
+          "median": 65429192.0,
+          "n": 28
+        },
+        "ram/SwapFree_kib": {
+          "high": 66451416,
+          "low": 66451416,
+          "median": 66451416.0,
+          "n": 28
+        },
+        "ram/SwapTotal_kib": {
+          "high": 73824444,
+          "low": 73824444,
+          "median": 73824444.0,
+          "n": 28
+        },
+        "ram/Writeback_kib": {
+          "high": 0,
+          "low": 0,
+          "median": 0.0,
+          "n": 28
+        },
+        "ram/used_pct": {
+          "high": 39.178133210020384,
+          "low": 38.815940138768646,
+          "median": 38.991776025600316,
+          "n": 28
+        },
+        "running": {
+          "high": 9,
+          "low": 2,
+          "median": 5.0,
+          "n": 28
+        },
+        "sample_spacing_ms": {
+          "high": 1085.0825260000001,
+          "low": 782.322322,
+          "median": 1000.1525879999999,
+          "n": 27
+        },
+        "scan_cpu_ms": {
+          "high": 72.478667,
+          "low": 23.019673,
+          "median": 24.401303499999997,
+          "n": 28
+        },
+        "scan_wall_ms": {
+          "high": 133.585314,
+          "low": 37.198355,
+          "median": 49.0608385,
+          "n": 28
+        },
+        "stat_missing": {
+          "high": 2,
+          "low": 0,
+          "median": 1.0,
+          "n": 28
+        },
+        "tasks_created": {
+          "high": 1106,
+          "low": 82,
+          "median": 845,
+          "n": 27
+        },
+        "temperature/acpitz/hwmon2/temp1_input_c": {
+          "high": 27.8,
+          "low": 27.8,
+          "median": 27.8,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 0_c": {
+          "high": 82.0,
+          "low": 65.0,
+          "median": 74.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 12_c": {
+          "high": 97.0,
+          "low": 69.0,
+          "median": 92.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 16_c": {
+          "high": 75.0,
+          "low": 61.0,
+          "median": 69.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 20_c": {
+          "high": 95.0,
+          "low": 65.0,
+          "median": 91.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 28_c": {
+          "high": 77.0,
+          "low": 61.0,
+          "median": 73.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 32_c": {
+          "high": 70.0,
+          "low": 63.0,
+          "median": 67.5,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 33_c": {
+          "high": 70.0,
+          "low": 63.0,
+          "median": 68.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 34_c": {
+          "high": 70.0,
+          "low": 63.0,
+          "median": 67.5,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 35_c": {
+          "high": 70.0,
+          "low": 63.0,
+          "median": 67.5,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 36_c": {
+          "high": 95.0,
+          "low": 64.0,
+          "median": 89.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 37_c": {
+          "high": 95.0,
+          "low": 64.0,
+          "median": 89.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 38_c": {
+          "high": 95.0,
+          "low": 64.0,
+          "median": 89.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 39_c": {
+          "high": 95.0,
+          "low": 64.0,
+          "median": 89.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 40_c": {
+          "high": 72.0,
+          "low": 60.0,
+          "median": 64.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 41_c": {
+          "high": 72.0,
+          "low": 60.0,
+          "median": 64.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 42_c": {
+          "high": 72.0,
+          "low": 60.0,
+          "median": 64.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 43_c": {
+          "high": 72.0,
+          "low": 60.0,
+          "median": 64.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 44_c": {
+          "high": 62.0,
+          "low": 58.0,
+          "median": 60.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 45_c": {
+          "high": 62.0,
+          "low": 58.0,
+          "median": 60.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 46_c": {
+          "high": 63.0,
+          "low": 58.0,
+          "median": 60.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 47_c": {
+          "high": 64.0,
+          "low": 58.0,
+          "median": 60.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 4_c": {
+          "high": 80.0,
+          "low": 69.0,
+          "median": 76.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Core 8_c": {
+          "high": 83.0,
+          "low": 60.0,
+          "median": 68.0,
+          "n": 28
+        },
+        "temperature/coretemp/hwmon10/Package id 0_c": {
+          "high": 97.0,
+          "low": 84.0,
+          "median": 94.0,
+          "n": 28
+        },
+        "temperature/nvme/hwmon4/Composite_c": {
+          "high": 43.85,
+          "low": 42.85,
+          "median": 42.85,
+          "n": 28
+        },
+        "temperature/nvme/hwmon4/Sensor 1_c": {
+          "high": 64.85,
+          "low": 63.85,
+          "median": 63.85,
+          "n": 28
+        },
+        "temperature/nvme/hwmon4/Sensor 2_c": {
+          "high": 43.85,
+          "low": 41.85,
+          "median": 41.85,
+          "n": 28
+        },
+        "temperature/nvme/hwmon5/Composite_c": {
+          "high": 34.85,
+          "low": 34.85,
+          "median": 34.85,
+          "n": 28
+        },
+        "temperature/nvme/hwmon5/Sensor 1_c": {
+          "high": 57.85,
+          "low": 57.85,
+          "median": 57.85,
+          "n": 28
+        },
+        "temperature/nvme/hwmon5/Sensor 2_c": {
+          "high": 34.85,
+          "low": 34.85,
+          "median": 34.85,
+          "n": 28
+        }
+      },
+      "observer_core_pct": 2.8852188439357973,
+      "observer_cpus": [
+        6
+      ],
+      "readings": 28,
+      "risks": [
+        "cpu_pressure_over_5pct",
+        "cpu_throttle_counter_increased"
+      ],
+      "samples": "fc347538ab3f7916975a0e8f5ee8cd5628220995ba53bc5010d90a3e846ae876",
+      "smallest_step_ns": 26,
+      "trace_sha256": "c660a414879656eaca4b49e047a9be443ddd5017bce88555df9e4fe9491cbcaa"
+    }
+  ]
+}

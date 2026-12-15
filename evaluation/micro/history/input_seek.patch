@@ -1,0 +1,39 @@
+--- src/task.s
++++ src/task.s
+@@ -785,0 +786,36 @@
++    # Most source bytes need no token. Let the lexer consume comments
++    # and strings, including any text resembling a read inside them.
++    # The source arena has four bytes of padding for the word test.
++    mov r8,[cursor]
++.Linput_seek:
++    movzx eax,byte ptr [r8]
++    test eax,eax
++    jz .Linput_restore
++    cmp al,34
++    je .Linput_lex
++    cmp al,35
++    je .Linput_lex
++    cmp word ptr [r8],0x2f2f
++    je .Linput_lex
++    cmp al,10
++    jne 1f
++    inc qword ptr [line]
++1:  cmp dword ptr [r8],0x64616572    # read
++    jne .Linput_advance
++    # Ignore a suffix of a longer name. The first proc token already
++    # precedes the scan, so the preceding byte is always in the arena.
++    mov al,[r8-1]
++    cmp al,95
++    je .Linput_advance
++    lea ecx,[rax-48]
++    cmp cl,9
++    jbe .Linput_advance
++    or al,32
++    sub al,97
++    cmp al,25
++    ja .Linput_lex
++.Linput_advance:
++    inc r8
++    jmp .Linput_seek
++.Linput_lex:
++    mov [cursor],r8

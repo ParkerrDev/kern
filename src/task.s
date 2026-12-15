@@ -629,7 +629,7 @@ task_parse:
 .Lt_decl:
     mov r12,[tok]
     cmp r12,T_PROC
-    je .Lt_functions
+    je .Lt_layout
     cmp r12,T_SECRET
     jne .Lt_storage
     cmp qword ptr [allow_net],1
@@ -724,6 +724,8 @@ task_parse:
     mov [t_bytes],rax
     want 59
     jmp .Lt_decl
+.Lt_layout:
+    call t_align_input
 .Lt_functions:
     call t_procedure
     cmp qword ptr [t_main],0
@@ -760,6 +762,113 @@ task_parse:
 2:  mov edi,offset t_symbols
     call t_unwind
     ret
+
+# Large reads from page-backed files can otherwise split every source
+# page between two destination pages. Align one large byte buffer for
+# ordinary optimized x86 tasks. The runtime mapping starts on a page.
+# No procedure has been emitted, so all references see the new offsets.
+t_align_input:
+    cmp qword ptr [t_bytes],65536
+    jb .Linput_return
+    cmp qword ptr [t_opt],0
+    je .Linput_return
+    mov rax,[arm_target]
+    or rax,[wasm_target]
+    or rax,[stream_mode]
+    or rax,[allow_net]
+    jnz .Linput_return
+    # Look for read(single token, buffer, ...). This is only a layout
+    # hint. Use the real scanner and reuse one token of scratch space.
+    .irp field,cursor,tok,lexeme,line,here,last_line,heap
+    push [\field]
+    .endr
+.Linput_scan:
+    # Most source bytes need no token. Let the lexer consume comments
+    # and strings, including any text resembling a read inside them.
+    # The source arena has four bytes of padding for the word test.
+    mov r8,[cursor]
+.Linput_seek:
+    movzx eax,byte ptr [r8]
+    test eax,eax
+    jz .Linput_restore
+    cmp al,34
+    je .Linput_lex
+    cmp al,35
+    je .Linput_lex
+    cmp word ptr [r8],0x2f2f
+    je .Linput_lex
+    cmp al,10
+    jne 1f
+    inc qword ptr [line]
+1:  cmp dword ptr [r8],0x64616572    # read
+    jne .Linput_advance
+    # Ignore a suffix of a longer name. The first proc token already
+    # precedes the scan, so the preceding byte is always in the arena.
+    mov al,[r8-1]
+    cmp al,95
+    je .Linput_advance
+    lea ecx,[rax-48]
+    cmp cl,9
+    jbe .Linput_advance
+    or al,32
+    sub al,97
+    cmp al,25
+    ja .Linput_lex
+.Linput_advance:
+    inc r8
+    jmp .Linput_seek
+.Linput_lex:
+    mov [cursor],r8
+    call .Linput_token
+.Linput_check:
+    cmp qword ptr [tok],0
+    je .Linput_restore
+    cmp qword ptr [tok],T_READ
+    jne .Linput_scan
+    call .Linput_token
+    cmp qword ptr [tok],40
+    jne .Linput_check
+    call .Linput_token
+    call .Linput_token
+    cmp qword ptr [tok],44
+    jne .Linput_check
+    call .Linput_token
+    cmp qword ptr [tok],ID
+    jne .Linput_check
+    mov rdi,[lexeme]
+    call t_find
+    test rax,rax
+    jz .Linput_scan
+    cmp qword ptr [rax+T_KIND],T_BUF
+    jne .Linput_scan
+    cmp qword ptr [rax+F_COUNT],65536
+    jb .Linput_scan
+    # Shift the entire suffix by at most 4088 bytes. Keep room for
+    # the optional private dispatch byte even at the storage limit.
+    mov edx,[rax+F_CODE]
+    neg edx
+    and edx,4095
+    jz .Linput_restore
+    mov rcx,[t_bytes]
+    add rcx,rdx
+    cmp rcx,536870912
+    jae .Linput_restore
+    mov [t_bytes],rcx
+.Linput_move:
+    add [rax+F_CODE],rdx
+    add rax,T_SIZE
+    cmp rax,[t_top]
+    jb .Linput_move
+.Linput_restore:
+    .irp field,heap,last_line,here,line,lexeme,tok,cursor
+    pop [\field]
+    .endr
+.Linput_return:
+    ret
+.Linput_token:
+    mov rax,[rsp+8]
+    mov [heap],rax
+    jmp next
 
 t_procedure:
     save
