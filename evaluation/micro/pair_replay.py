@@ -14,17 +14,21 @@ STRIDED = ROOT/"history/strided"
 GROUPS = ROOT/"history/groups"
 PHASE = ROOT/"history/phase"
 RANGES = ROOT/"history/ranges"
+SWITCHES = ROOT/"history/switches"
 
 
-def extra_studies(groups=False,ranges=False):
+def extra_studies(revision=None):
+    # Source archives for earlier revisions lack the later generators.
     studies = {"edges":pair_edges}
-    if groups or ranges:
-        # Older source snapshots predate this study.
+    if revision in (GROUPS,PHASE,RANGES,SWITCHES):
         from . import group_records
         studies["groups"] = group_records
-    if ranges:
+    if revision in (RANGES,SWITCHES):
         from . import range_records
         studies["ranges"] = range_records
+    if revision==SWITCHES:
+        from . import switch_records
+        studies["switches"] = switch_records
     return studies
 
 
@@ -42,11 +46,11 @@ def bind(folder,name,study):
     return report
 
 
-def export(folder,dest,groups=False,ranges=False):
+def export(folder,dest,revision=None):
     argument_replay.export(folder,dest)
     receipt = dest/"receipts.json"
     data = json.loads(receipt.read_bytes())
-    for name,study in extra_studies(groups,ranges).items():
+    for name,study in extra_studies(revision).items():
         root = folder/name
         (dest/(name+".json")).write_bytes((root/"results.json").read_bytes())
         report = bind(dest,name,study)
@@ -59,10 +63,10 @@ def export(folder,dest,groups=False,ranges=False):
     receipt.write_text(json.dumps(data,sort_keys=True,indent=2)+"\n")
 
 
-def host_summaries(folder,groups=False,ranges=False):
+def host_summaries(folder,revision=None):
     """Publish aggregate sensor readings. Keep process records on the measurement host."""
     rows = {}
-    for study in (*argument_replay.STUDIES,*extra_studies(groups,ranges)):
+    for study in (*argument_replay.STUDIES,*extra_studies(revision)):
         root = folder/("windows-run" if study=="windows" else study)
         report = json.loads((root/"results.json").read_bytes())
         collected = []
@@ -81,12 +85,12 @@ def host_summaries(folder,groups=False,ranges=False):
     return rows
 
 
-def replay(folder,groups=False,ranges=False):
+def replay(folder,revision=None):
     receipt = json.loads((folder/"receipts.json").read_bytes())
-    require(("groups" in receipt)==(groups or ranges) and ("ranges" in receipt)==ranges,
+    require(set(receipt)=={"bytes","sha256",*extra_studies(revision)},
             "wrong comparison study set")
     argument_replay.replay(folder)
-    for name,study in extra_studies(groups,ranges).items():
+    for name,study in extra_studies(revision).items():
         require(receipt[name]==files(folder,name),"changed "+name+" samples")
         report = bind(folder,name,study)
         with lzma.open(folder/(name+".xz"),"rb") as source:
@@ -101,22 +105,27 @@ if __name__=="__main__":
     mode.add_argument("--strided",action="store_true",help="replay the strided comparison loop")
     mode.add_argument("--export",nargs=2,metavar=("RUN","DEST"),type=Path)
     mode.add_argument("--hosts",type=Path,metavar="RUN",help="export audited host summaries")
-    cli.add_argument("--groups",action="store_true",help="include additional distributions or replay both adaptive builds")
-    cli.add_argument("--ranges",action="store_true",help="include the wider record distributions")
+    revision = cli.add_mutually_exclusive_group()
+    for flag,path,help_text in (
+        ("groups",GROUPS,"include additional distributions or replay both adaptive builds"),
+        ("ranges",RANGES,"include the wider record distributions"),
+        ("switches",SWITCHES,"include repeated changes of mismatch position"),
+    ):
+        revision.add_argument("--"+flag,action="store_const",dest="study",const=path,help=help_text)
     args = cli.parse_args()
-    if sum((args.groups,args.ranges,args.strided))>1:
+    if args.strided and args.study:
         cli.error("choose one comparison revision")
     if args.export:
-        export(*args.export,groups=args.groups,ranges=args.ranges)
-        replay(args.export[1],groups=args.groups,ranges=args.ranges)
+        export(*args.export,revision=args.study)
+        replay(args.export[1],args.study)
     elif args.hosts:
-        print(json.dumps(host_summaries(args.hosts,groups=args.groups,ranges=args.ranges),sort_keys=True,indent=2,allow_nan=False))
-    elif args.ranges:
-        replay(RANGES,ranges=True)
-    elif args.groups:
+        print(json.dumps(host_summaries(args.hosts,args.study),sort_keys=True,indent=2,allow_nan=False))
+    elif args.study==GROUPS:
         for profile in (GROUPS,PHASE):
             print(profile.name,flush=True)
-            replay(profile,groups=True)
+            replay(profile,profile)
+    elif args.study:
+        replay(args.study,args.study)
     elif args.strided:
         replay(STRIDED)
     else:

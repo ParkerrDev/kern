@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from evaluation.micro import argument_replay, digest, group_records, pair_edges, pair_replay, range_records, two_fields
+from evaluation.micro import argument_replay, digest, group_records, pair_edges, pair_replay, range_records, switch_records, two_fields
 from evaluation.micro.oracle import HEADER
 
 
@@ -47,7 +47,8 @@ class Pairs(unittest.TestCase):
         self.check_profile(pair_replay.STRIDED,pair_replay.HISTORY/"early")
 
     def test_identical_field_controls(self):
-        for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE,pair_replay.RANGES):
+        for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE,
+                     pair_replay.RANGES,pair_replay.SWITCHES):
             fields = json.loads((root/"fields.json").read_bytes())
             programs = fields["inputs"]["programs"]
             for mode in ("prepared","process"):
@@ -127,13 +128,56 @@ class Pairs(unittest.TestCase):
                         self.assertGreaterEqual(lane,n-128)
                     self.assertEqual(reply[j+1],2 if left[pos+lane]>right[pos+lane] else 0)
 
+    def test_switches(self):
+        self.check_profile(pair_replay.SWITCHES,pair_replay.RANGES)
+
+    def test_switch_positions(self):
+        for width in switch_records.WIDTHS:
+            for kind in switch_records.KINDS:
+                item,reply = switch_records.packet(width,kind)
+                _,start,n,a,b,needle = HEADER.unpack_from(item.packet)
+                stride = 16*(needle+1)
+                self.assertEqual((n,a),(width,b))
+                self.assertTrue(0<start<128 and width<stride)
+                data = item.packet[HEADER.size:]
+                left,right = data[:a],data[a:]
+                self.assertEqual(len(right),a)
+                self.assertEqual(left[:start],right[:start])
+                self.assertEqual(a,start+(len(reply)-1)*stride)
+                self.assertEqual(reply[0],0)
+                for i,order in enumerate(reply[1:]):
+                    pos = start+i*stride
+                    self.assertEqual(left[pos+n:pos+stride],right[pos+n:pos+stride])
+                    lane = next((j for j in range(n) if left[pos+j]!=right[pos+j]),None)
+                    if kind=="equal" and i%23==22:
+                        self.assertIsNone(lane)
+                        self.assertEqual(order,1)
+                        continue
+                    self.assertIsNotNone(lane)
+                    self.assertEqual(order,2 if left[pos+lane]>right[pos+lane] else 0)
+                    if kind=="runs":
+                        self.assertTrue(lane<64 if (i//57)%2==0 else lane>=n-64)
+                    elif kind=="alternating":
+                        self.assertTrue(lane<128 if (i//16)%2==0 else lane>=n-128)
+                    elif kind=="outlier":
+                        self.assertTrue(lane>=n-128 if i%33==32 else lane<64)
+                    elif kind=="equal":
+                        self.assertLess(lane,64)
+                    elif kind=="leading" and i%4:
+                        self.assertEqual(lane,0)
+                    elif kind=="boundary":
+                        self.assertEqual(lane,63+i%2)
+                    elif kind=="pair":
+                        self.assertEqual(lane,16*(i%2))
+
     def test_hosts(self):
-        for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE,pair_replay.RANGES):
+        for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE,
+                     pair_replay.RANGES,pair_replay.SWITCHES):
             self.check_hosts(root)
 
     def check_hosts(self,root):
         hosts = json.loads((root/"hosts.json").read_bytes())
-        extra = self.extras(root)
+        extra = pair_replay.extra_studies(root)
         self.assertEqual(set(hosts),set(argument_replay.STUDIES)|set(extra))
         for study,rows in hosts.items():
             results = json.loads((root/(study+".json")).read_bytes())
@@ -144,15 +188,10 @@ class Pairs(unittest.TestCase):
                 self.assertGreater(row["readings"],1)
                 self.assertIn("cpu/busy_pct",row["metrics"])
 
-    @staticmethod
-    def extras(folder):
-        return pair_replay.extra_studies(groups=folder in (pair_replay.GROUPS,pair_replay.PHASE),
-                                         ranges=folder==pair_replay.RANGES)
-
     def check_profile(self,folder,previous=argument_replay.HISTORY):
         receipt = json.loads((folder/"receipts.json").read_bytes())
         self.assertEqual(receipt["sha256"],argument_replay.hashes(folder))
-        extra = self.extras(folder)
+        extra = pair_replay.extra_studies(folder)
         for name,study in extra.items():
             self.assertEqual(receipt[name],pair_replay.files(folder,name))
             pair_replay.bind(folder,name,study)
@@ -160,7 +199,7 @@ class Pairs(unittest.TestCase):
             report = json.loads((folder/(name+".json")).read_bytes())
             meta = report["inputs"]
             cases = study.programs()
-            self.assertEqual(len(cases),dict(ranges=48,groups=32,edges=32,records=16,fields=32,windows=48)[name])
+            self.assertEqual(len(cases),dict(switches=64,ranges=48,groups=32,edges=32,records=16,fields=32,windows=48)[name])
             self.assertEqual(meta["study"],digest(Path(study.__file__).read_bytes()))
             self.assertEqual(meta["cases"],{k:[digest(v.packet),digest(a)] for (_,k),(v,a) in cases.items()})
             self.assertEqual(tuple(o["seed"] for o in report["observations"]),study.SEEDS)
@@ -170,12 +209,12 @@ class Pairs(unittest.TestCase):
             for key,rows in report["measurements"].items():
                 self.assertEqual(len(rows),2)
                 self.assertEqual(two_fields.verdict(rows),report["verdicts"][key])
-            if name=="ranges" or (name=="groups" and previous!=pair_replay.PHASE):
-                continue
-            if name=="edges" and previous==argument_replay.HISTORY:
+            if name not in argument_replay.STUDIES and (
+                previous==argument_replay.HISTORY or name not in pair_replay.extra_studies(previous)
+            ):
                 continue
             old = json.loads((previous/(name+".json")).read_bytes())["inputs"]
-            if folder==pair_replay.RANGES:
+            if folder in (pair_replay.RANGES,pair_replay.SWITCHES):
                 self.assertEqual(meta["libc"],old["libc"])
                 for tool in ("gcc","clang","rustc","cargo"):
                     self.assertEqual(meta["tools"][tool],old["tools"][tool])

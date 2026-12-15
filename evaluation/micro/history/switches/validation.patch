@@ -1,0 +1,199 @@
+diff --git native/task/abi.md native/task/abi.md
+index 284dd40..11144bd 100644
+--- native/task/abi.md
++++ native/task/abi.md
+@@ -409,9 +409,9 @@ the next record's loads, including when buffers alias.
+-For widths 128 through 512 the [adaptive loop](../../evaluation/micro/ranges.md)
+-starts by calling the ordered helper for up to 32 real records.
+-The helper preserves R11 and the low 128 bits of XMM8 through XMM11.
+-XMM8 holds the equality and completion counters, XMM9 a 32-bit mask,
+-XMM10 the width and XMM11 the low 32 bits of the current left base.
+-On an unequal result the loop subtracts this base from the helper's
+-returned left cursor and sets the bit indexed by bits 4 through 8
+-of the difference. These bins estimate the spread of mismatches.
+-They never supply a memory address.
++For widths 128 through 768 the [adaptive loop](../../evaluation/micro/switches.md)
++starts with up to 32 real calls to the ordered helper. It preserves
++R11 and the low 128 bits of XMM8 through XMM11. XMM8 holds the
++equality and completion counters, XMM9 a 64-bit mask, XMM10 the
++width and XMM11 the low 32 bits of the current left base.
++On a mismatch the helper leaves the left vector address in RDI and
++the differing lane in ECX. Add the lane before subtracting the
++record base, all modulo 2^32. Divide by 16 to select one of 48 bits.
++Equal results leave the mask unchanged. The bits only choose the scan.
+@@ -419,3 +419,4 @@ They never supply a memory address.
+-After 32 outputs the loop requires at least 16 unequal records
+-and at least 257 remaining. Widths below 384 need at least four
+-occupied bins. For widths 384 through 512 there are two options.
++After 32 outputs the loop needs at least 12 unequal records and
++at least 257 remaining. If all differences were in the first 64
++bytes and occupied at least two bins, compare just those 64 bytes.
++Otherwise admit the full scan under the following conditions.
+@@ -423,7 +424,8 @@ occupied bins. For widths 384 through 512 there are two options.
+-* If the only occupied bins are the first four and all four are
+-  present, try only the first 64 bytes. An equal head leaves a
+-  negative sentinel in R11D. Return to the ordered helper at the
+-  current record before reading a selected byte or writing output.
+-* Otherwise require at least four occupied bins starting at byte
+-  192 or later. Use 192 as the minimum position that can reset
+-  the countdown. Narrower records use zero.
++| Width | Minimum occupied bins | Starting offset |
++| --- | ---: | ---: |
++| 128 through 383 | 4 | 0 |
++| 384 through 512 | 4 | 192 |
++| 513 through 768 | 8 | 320 |
++
++Shifting the mask drops earlier bins. The loop clears one fewer
++set bit than the minimum and checks that at least one survives.
+@@ -447,6 +449,17 @@ select equal last bytes.
+-EDX counts down from 32. A difference in the first byte shortcut
+-or an equal result consumes one count. On the full scan a later
+-difference at or above the minimum position reloads 33 before the
+-common decrement. A difference in head-only mode always resets the
+-counter. At zero the rest of the loop uses the ordered helper.
+-Both exits from the AVX2 loop clear the upper vector lanes.
++R8D holds a positive reload value for full scans and -1 for the
++prefix scan. EDX starts at 32. A prefix scan copies -1 into R11D.
++A matching prefix leaves this sentinel intact. Retry that same
++record in full, before using an index or storing an answer. R10
++still holds the width. Set both EDX and R8D to 9 below 256 bytes,
++or 3 otherwise. The first full pass therefore leaves a countdown
++of eight or two after the common decrement. A retry cannot lead
++to another retry on the same record.
++
++A full scan starts with a reload value of 33 when selected by the
++initial sample. An unequal byte at offset 64 or later reloads EDX
++from R8D before decrement. Equal records and early differences use
++the existing count. The first-byte shortcut leaves a positive reload
++value below 64 in R11D. Equal records leave the last index, at
++least 127. On expiry a value below 64 selects the prefix scan for
++the next record and resets EDX to 32. Otherwise the loop returns
++to the ordered helper. Both exits clear the upper vector lanes.
+diff --git proofs/ByteOrder.lean proofs/ByteOrder.lean
+index 033066c..1b0f944 100644
+--- proofs/ByteOrder.lean
++++ proofs/ByteOrder.lean
+@@ -712 +712 @@ theorem sample_count (seen same flag : Nat) (partialRun : seen < 32)
+-    (seen+1 = 32 → (v%256 ≤ 16 ↔ 16 ≤ 32-(same+flag))) := by
++    (seen+1 = 32 → (v%256 ≤ 20 ↔ 12 ≤ 32-(same+flag))) := by
+@@ -722,8 +722,16 @@ theorem probe_remaining (pos last step : Nat) (active : pos ≤ last) :
+-/- A mismatch at or beyond the selected threshold reloads 33 before
+-   the common decrement. Other outcomes consume one count. -/
+-theorem reverse_count (remaining : Nat) (useful : Bool)
+-    (low : 0 < remaining) (high : remaining ≤ 32) :
+-    let next := (if useful then 33 else remaining)-1
+-    next ≤ 32 ∧ (next = 0 ↔ useful = false ∧ remaining = 1) ∧
+-    (useful = true → next = 32) := by
+-  cases useful <;> simp <;> omega
++/- A mismatch after the first group reloads the full scan's counter.
++   Include the retry itself in the common decrement. -/
++theorem reverse_count (remaining reload : Nat) (late : Bool)
++    (low : 0 < remaining) (high : remaining ≤ 33)
++    (mode : reload = 33 ∨ reload = 9 ∨ reload = 3) :
++    let next := (if late then reload else remaining)-1
++    next ≤ 32 ∧ (next = 0 ↔ late = false ∧ remaining = 1) ∧
++    (late = true → next = 32 ∨ next = 8 ∨ next = 2) := by
++  cases late <;> simp <;> omega
++
++/- One transition retries an unwritten record in full. Every other
++   transition consumes one record, even when the next mode changes.
++   With a nonempty input this rank decreases in both cases. -/
++theorem retry_rank (records : Nat) (active : 0 < records) :
++    2*records < 2*records+1 ∧ 2*(records-1)+1 < 2*records := by
++  omega
+@@ -733 +741 @@ theorem reverse_count (remaining : Nat) (useful : Bool)
+-theorem reverse_range (n stop : Nat) (low : 128 ≤ n) (high : n ≤ 512)
++theorem reverse_range (n stop : Nat) (low : 128 ≤ n) (high : n ≤ 768)
+@@ -736 +744 @@ theorem reverse_range (n stop : Nat) (low : 128 ≤ n) (high : n ≤ 512)
+-    base < stop ∧ base+64 ≤ n ∧ stop ≤ base+64 ∧ (n+63)/64 ≤ 8 ∧
++    base < stop ∧ base+64 ≤ n ∧ stop ≤ base+64 ∧ (n+63)/64 ≤ 12 ∧
+@@ -741,3 +749,12 @@ theorem reverse_range (n stop : Nat) (low : 128 ≤ n) (high : n ≤ 512)
+-/- A cursor inside a record fits in the 32 sample bins. Shifting
+-   the bitmap by 12 excludes the first 192 bytes. -/
+-theorem cursor_bin (width offset : Nat) (fits : width ≤ 512)
++/- The sampled offset uses only the low 32 bits of both pointers.
++   Addition can wrap at the end of a four GiB region. -/
++theorem sample_offset (base vector lane width : Nat)
++    (fits : width ≤ 768) (valid : vector+lane < width) :
++    let lo := base % (2^32)
++    let cursor := (base+vector) % (2^32)
++    ((cursor+lane) % (2^32) + 2^32 - lo) % (2^32) = vector+lane := by
++  dsimp only
++  omega
++
++/- Every sample fits in the low 48 bits of a 64-bit mask. -/
++theorem cursor_bin (width offset : Nat) (fits : width ≤ 768)
+@@ -745,2 +762,2 @@ theorem cursor_bin (width offset : Nat) (fits : width ≤ 512)
+-    offset/16 < 32 ∧ (offset/16 < 4 ↔ offset < 64) ∧
+-    (12 ≤ offset/16 ↔ 192 ≤ offset) := by
++    offset/16 < 48 ∧ (offset/16 < 4 ↔ offset < 64) ∧
++    (12 ≤ offset/16 ↔ 192 ≤ offset) ∧ (20 ≤ offset/16 ↔ 320 ≤ offset) := by
+@@ -754 +771 @@ theorem reverse_seed (x y : Byte) :
+-   decides the whole record. Equality requires the original helper. -/
++   decides the whole record. Equality requires a full scan. -/
+diff --git tests/micro_candidate.py tests/micro_candidate.py
+index 5241272..eebebf1 100644
+--- tests/micro_candidate.py
++++ tests/micro_candidate.py
+@@ -143 +143 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
+-        "propext, Quot.sound": "pack_bound significant wide_lanes pair_lanes word_flags before_probe all_bits screen_result sentinel pair_address",
++        "propext, Quot.sound": "pack_bound significant wide_lanes pair_lanes word_flags before_probe all_bits screen_result sentinel pair_address sample_offset",
+@@ -149 +149 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
+-            "stride_step prefix_width prefix_masks prefix_last sample_count probe_remaining reverse_count reverse_range cursor_bin head_difference reverse_group"),
++            "stride_step prefix_width prefix_masks prefix_last sample_count probe_remaining reverse_count retry_rank reverse_range cursor_bin head_difference reverse_group"),
+diff --git tests/optimized.py tests/optimized.py
+index 6219fa6..59d877b 100644
+--- tests/optimized.py
++++ tests/optimized.py
+@@ -280,2 +280,2 @@ def strided_orders(work, arch):
+-        "0f ab f9 84 c0 0f 44 ca",
+-        "80 f9 10 0f 87",
++        "48 0f ab f9 84 c0 48 0f 44 ca",
++        "80 f9 14 0f 87",
+@@ -287 +287,2 @@ def strided_orders(work, arch):
+-        "45 39 c3 0f 4c ca",
++        "41 83 fb 40 41 0f 43 c8",
++        "45 19 c0 41 83 e0 06 41 83 c0 03 44 89 c2",
+@@ -331 +332 @@ def strided_orders(work, arch):
+-    early = program.replace("1033","180000").replace("1024","180000")
++    early = program.replace("1033","252000").replace("1024","252000")
+@@ -340,0 +342,22 @@ def strided_orders(work, arch):
++    # Alternate a decisive head with a later mismatch and check both
++    # sizes of the countdown. Later bytes favor the opposite order.
++    for width in (128,255,256,513,768):
++        for gap in (2,3,8,9,33):
++            body = f"""var j=0;
++            while j<320 {{
++                let p=j*{width};
++                if j>=32 && (j-32)%{gap}==0 {{ a[p+64]=255; b[p+{width-1}]=1; }}
++                else {{ b[p+(j%2)*16]=1; a[p+63]=255; }}
++                j=j+1;
++            }}
++            sweep(0,{319*width},{width},{width},0);"""
++            want = bytes(2 if j>=32 and (j-32)%gap==0 else 0 for j in range(320))
++            check(body,f"{320*width}/320:".encode()+want,source=early)
++
++    # The matching prefix on record 64 retries that record in full.
++    # Its answer writes the first byte of record 65. One extra store,
++    # or reading the next record too early, changes the result.
++    overlap = early.replace(" buf out[252000];","").replace("out","a")
++    check(setup+"sweep(0,163328,512,512,33216);",
++          b"163840/33536:"+bytes(64)+bytes([1,2])+bytes([1])*254,source=overlap)
++
+@@ -351 +374,4 @@ def strided_orders(work, arch):
+-            else { b[pos+192+(i%bins)*32]=255; }
++            else {
++              if n<=512 { b[pos+192+(i%bins)*32]=255; }
++              else { b[pos+320+(i%bins)*16]=255; }
++            }
+@@ -362,2 +388,2 @@ def strided_orders(work, arch):
+-        copybytes(a,0,out,320,179680);
+-        copybytes(b,0,out,320,179680);
++        copybytes(a,0,out,320,251680);
++        copybytes(b,0,out,320,251680);
+@@ -370,2 +396,3 @@ def strided_orders(work, arch):
+-    widths = [(n,16,5,320) for n in range(127,514)]
+-    widths.extend((n,d,b,r) for n in (255,384,512) for d in (15,16,32) for b in (3,4) for r in (288,289))
++    widths = [(n,16,5 if n<=512 else 8,320) for n in range(127,770)]
++    for n,bins in ((255,4),(384,4),(512,4),(513,8),(768,8)):
++        widths.extend((n,d,b,r) for d in (11,12,16,32) for b in (bins-1,bins) for r in (288,289))

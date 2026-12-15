@@ -1,0 +1,115 @@
+diff --git src/task_repeat.s src/task_repeat.s
+index ac8d215..b7c604f 100644
+--- src/task_repeat.s
++++ src/task_repeat.s
+@@ -717 +717 @@ t_order_loop:
+-    # Two to eight groups. One 32-bit mask covers 32 bins of 16 bytes.
++    # Two to twelve groups. Up to 48 bins of 16 bytes fit in one word.
+@@ -719 +719 @@ t_order_loop:
+-    cmp rcx,512-128
++    cmp rcx,768-128
+@@ -737,5 +737,6 @@ t_order_loop:
+-    # On a mismatch, sample bits 4 through 8 of the helper's left
+-    # cursor relative to this record's base. Only the choice of algorithm
+-    # depends on this estimate of the spread of mismatch locations.
+-    movd ecx,xmm9
+-    mov edx,ecx
++    # The wide helper returns its left vector in RDI and the first
++    # unequal lane in ECX. Bin their sum relative to the record base.
++    # Ignore equal records. Only the choice of scan uses this mask.
++    add edi,ecx
++    movq rcx,xmm9
++    mov rdx,rcx
+@@ -745 +746 @@ t_order_loop:
+-    bts ecx,edi
++    bts rcx,rdi
+@@ -747,2 +748,2 @@ t_order_loop:
+-    cmovz ecx,edx
+-    movd xmm9,ecx
++    cmovz rcx,rdx
++    movq xmm9,rcx
+@@ -757,3 +758,4 @@ t_order_loop:
+-    # Require at least half unequal and four distinct cursor bins.
+-    # Clear three set bits. A fourth must still be present.
+-    cmp cl,16
++    # Require at least twelve mismatches. R8D is the full scan's
++    # reload value, or -1 for the first 64 bytes alone. EDX gives
++    # the number of set bits to clear before requiring another.
++    cmp cl,20
+@@ -761,2 +763 @@ t_order_loop:
+-    movd ecx,xmm9
+-    xor r8d,r8d
++    movq rcx,xmm9
+@@ -763,0 +765,11 @@ t_order_loop:
++    mov r8d,33
++    mov edx,3
++    # Only head bins occupied. Require two distinct regions.
++    cmp rcx,16
++    jae .Lreverse_late
++    mov r8d,-1
++    mov dl,1
++    jmp .Lreverse_bins
++.Lreverse_late:
++    # Require four bins anywhere below width 384, four from byte
++    # 192 for widths through 512, then eight from byte 320.
+@@ -766,8 +778,5 @@ t_order_loop:
+-    # At 384 bytes and above, try just the head if every occupied
+-    # bin lies there. Otherwise require four bins at or beyond 192.
+-    # R8D is -1 for head only, or the earliest useful mismatch.
+-    mov r8d,-1
+-    cmp ecx,16
+-    jb .Lreverse_bins
+-    mov r8d,192
+-    shr ecx,12
++    shr rcx,12
++    cmp edi,512
++    jbe .Lreverse_bins
++    shr rcx,8
++    mov dl,7
+@@ -775,4 +784,2 @@ t_order_loop:
+-    .rept 3
+-        lea eax,[rcx-1]
+-        and ecx,eax
+-    .endr
++    lea rax,[rcx-1]
++    and rcx,rax
+@@ -779,0 +787,2 @@ t_order_loop:
++    dec edx
++    jnz .Lreverse_bins
+@@ -839,2 +848,2 @@ t_order_loop:
+-    # Retry this record with the helper before writing any result.
+-    mov ecx,33
++    # Retry this record in full before writing any result.
++    mov ecx,edx
+@@ -842,3 +851,3 @@ t_order_loop:
+-    js .Lreverse_fallback
+-    cmp r11d,r8d
+-    cmovl ecx,edx
++    js .Lreverse_missed
++    cmp r11d,64
++    cmovae ecx,r8d
+@@ -848,2 +857,3 @@ t_order_loop:
+-    # Return to the helper after 32 consecutive equal or early
+-    # results. A useful mismatch reloads 33 before the decrement.
++    # Only a mismatch outside the head resets the countdown.
++    # The byte-zero shortcut keeps ECX equal to EDX and leaves a
++    # positive reload value below 64 in R11D, also an early result.
+@@ -857 +867,17 @@ t_order_loop:
+-.Lreverse_fallback:
++    # At expiry a head mismatch selects the prefix scan. Equality
++    # leaves the final byte as the candidate and selects the helper.
++    cmp r11d,64
++    jae .Lreverse_plain_done
++    mov r8d,-1
++    jmp .Lreverse_ready
++.Lreverse_missed:
++    # A full pass costs less on shorter records. Allow eight early
++    # or equal results there and two elsewhere. Account for the
++    # decrement on this same record. No counters have advanced.
++    cmp r10d,256
++    sbb r8d,r8d
++    and r8d,6
++    add r8d,3
++    mov edx,r8d
++    jmp .Lreverse_each
++.Lreverse_plain_done:

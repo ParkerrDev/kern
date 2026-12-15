@@ -11906,6 +11906,24 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "switchCalls",
+          "switchCases",
+          "switchChecks",
+          "switchPatch",
+          "switchWindows",
+          "switchRecords",
+          "switchEdges",
+          "switchFields",
+          "switchGroups",
+          "switchWidths",
+          "switchSamples",
+          "switchEdgeSamples",
+          "switchGroupSamples",
+          "switchWidthSamples",
+          "switchInputs",
+          "switchTrials",
+          "switchHosts",
+          "switchReceipts",
           "rangeCalls",
           "rangeCases",
           "rangePatch",
@@ -12205,6 +12223,24 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "switchCalls",
+          "switchCases",
+          "switchChecks",
+          "switchPatch",
+          "switchWindows",
+          "switchRecords",
+          "switchEdges",
+          "switchFields",
+          "switchGroups",
+          "switchWidths",
+          "switchSamples",
+          "switchEdgeSamples",
+          "switchGroupSamples",
+          "switchWidthSamples",
+          "switchInputs",
+          "switchTrials",
+          "switchHosts",
+          "switchReceipts",
           "rangeCalls",
           "rangeCases",
           "rangePatch",
@@ -12504,6 +12540,24 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "switchCalls",
+          "switchCases",
+          "switchChecks",
+          "switchPatch",
+          "switchWindows",
+          "switchRecords",
+          "switchEdges",
+          "switchFields",
+          "switchGroups",
+          "switchWidths",
+          "switchSamples",
+          "switchEdgeSamples",
+          "switchGroupSamples",
+          "switchWidthSamples",
+          "switchInputs",
+          "switchTrials",
+          "switchHosts",
+          "switchReceipts",
           "rangeCalls",
           "rangeCases",
           "rangePatch",
@@ -31862,6 +31916,96 @@
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
     },
+    "switchCalls": {
+      "label": "Rejected comparison loop through 768 bytes",
+      "path": "evaluation/micro/switches.md",
+      "sha256": "5ef456e77fca4f1047827528c3c67096bed1547ce91ba0e744a2a8d209f2dd70"
+    },
+    "switchCases": {
+      "label": "Repeated changes in the first difference",
+      "path": "evaluation/micro/switch_records.py",
+      "sha256": "8dca797145b658a9a268d4d05c222311b11bc3fe83c6cf2f2ce86e76fa5adbd3"
+    },
+    "switchWidths": {
+      "label": "Changing positions, 48 earlier widths and positions",
+      "path": "evaluation/micro/history/switches/ranges.json",
+      "sha256": "7bdb70481b691135873cb9c1bdfaab86a7c53075f60b71fe9a551d3eb320c802"
+    },
+    "switchWidthSamples": {
+      "label": "Changing positions, earlier record timings",
+      "path": "evaluation/micro/history/switches/ranges.xz",
+      "sha256": "c24bb42ce1bface81b75c47b4e0a9df15c696e5f1a121b794d22a1dc7c3701d5"
+    },
+    "switchChecks": {
+      "label": "Tests and proofs for the rejected comparison loop",
+      "path": "evaluation/micro/history/switches/validation.patch",
+      "sha256": "185ab401a116a579fb52252c0e8decbdaf5a20ac218e42556f239df59ee31994"
+    },
+    "switchPatch": {
+      "label": "Changing positions, measured source changes",
+      "path": "evaluation/micro/history/switches/measured.patch",
+      "sha256": "a23889a49d71c987c0273c5c87ebf25fe7c3979ee57e57254f797383c4d7eb83"
+    },
+    "switchWindows": {
+      "label": "Changing positions, 48 moving windows",
+      "path": "evaluation/micro/history/switches/windows.json",
+      "sha256": "12caae42c315f0430c744217d9caf92eb23c013be88cb94dc2aa23ccc157232b"
+    },
+    "switchRecords": {
+      "label": "Changing positions, 16 batches",
+      "path": "evaluation/micro/history/switches/records.json",
+      "sha256": "146ab98948065a3e5acc5434f4cb89423921a2a6de0d700893b07e473c470434"
+    },
+    "switchEdges": {
+      "label": "Changing positions, 32 uneven widths and positions",
+      "path": "evaluation/micro/history/switches/edges.json",
+      "sha256": "8c9af6bb59ab0b86d067de0ce04c014f10a550c16a843bb1db4bbc0e9837bb3b"
+    },
+    "switchFields": {
+      "label": "Changing positions, 32 unchanged field controls",
+      "path": "evaluation/micro/history/switches/fields.json",
+      "sha256": "35ff2f695c3a2e2dc3e10123890af7ac46a7af4b27050b100537e18d9ab2e404"
+    },
+    "switchGroups": {
+      "label": "Changing positions, 32 additional inputs",
+      "path": "evaluation/micro/history/switches/groups.json",
+      "sha256": "0c7c696bbf872e3fcc22a2a355b7ffc6ff3d5e9a9b5ad12d69ec13337d8289db"
+    },
+    "switchSamples": {
+      "label": "Changing positions, window, batch and field trials",
+      "path": "evaluation/micro/history/switches/samples.xz",
+      "sha256": "52d79b6e8b0f0997ddac0786bd60cdfa25f998a524b89d6eb2c211f53baa9f16"
+    },
+    "switchEdgeSamples": {
+      "label": "Changing positions, uneven record trials",
+      "path": "evaluation/micro/history/switches/edges.xz",
+      "sha256": "25d15f823bb2f6e7c57e77d084ccdb1acf73ebefc5c8276fd873f2580ca530de"
+    },
+    "switchGroupSamples": {
+      "label": "Changing positions, additional trials",
+      "path": "evaluation/micro/history/switches/groups.xz",
+      "sha256": "ae17092813b587754efa3e10e3d3e7b82eda680496806dcb0b9cc2e10bc15437"
+    },
+    "switchHosts": {
+      "label": "Changing positions, sensor summaries and gaps",
+      "path": "evaluation/micro/history/switches/hosts.json",
+      "sha256": "d52c48febbc8e0d8c766ead93aa967b0576a015067ede4a32243cc5e0945551c"
+    },
+    "switchReceipts": {
+      "label": "Changing positions, timing hashes and program sizes",
+      "path": "evaluation/micro/history/switches/receipts.json",
+      "sha256": "f725fdef9ca709855e01f75d3c77d978a62968b250958e319b55921bf043481d"
+    },
+    "switchInputs": {
+      "label": "Changing positions, 64 new inputs",
+      "path": "evaluation/micro/history/switches/switches.json",
+      "sha256": "41cfbc7484edcaa0c6f40a2073105a81b84b961f4e69b2a9c22543e0b0005c92"
+    },
+    "switchTrials": {
+      "label": "Changing positions, 64 new input timings",
+      "path": "evaluation/micro/history/switches/switches.xz",
+      "sha256": "e0e47e3f0d20d50c9271df295e533ccb19a2b51f83f0e59d16311b9dc92a7fe3"
+    },
     "rangeCalls": {
       "label": "Comparison loops through 512 bytes",
       "path": "evaluation/micro/ranges.md",
@@ -32120,12 +32264,12 @@
     "bytePairReplay": {
       "label": "Replay byte comparison studies",
       "path": "evaluation/micro/pair_replay.py",
-      "sha256": "7b2178539766f568aea9b1e73886c597946739c918b291cea89dc8506a67d586"
+      "sha256": "7f56e0db4900ad02797c1d841ccec2b1d3822307e3557dbd43fe13f1d05b74b1"
     },
     "bytePairTests": {
       "label": "Independent byte loop and study continuity checks",
       "path": "evaluation/micro/test_pairs.py",
-      "sha256": "396c1cbb7bc746fcb9aea85e6c752d5be582f2d23a274bfaa8a5cb35835e4008"
+      "sha256": "f035d9f22871e6bf173da4a7ac0e673488f1a84e3afd87686284abfc134de1e1"
     },
     "bytePairFullPatch": {
       "label": "All windows, measured source changes",
