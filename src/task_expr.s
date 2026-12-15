@@ -863,6 +863,8 @@ t_user:
 .equ TA_CHILDMETA,TB_CHILDMETA+1
 .equ TB_WRITEBATCH,54
 .equ TA_WRITEBATCH,TB_WRITEBATCH+1
+.equ TB_FIND_SKIP,55
+.equ TA_FIND_SKIP,TB_FIND_SKIP+1
 t_args:
     .asciz ""
     .asciz "ib"
@@ -1271,6 +1273,18 @@ t_try_builtin:
     je .Ltb_read
     jmp .Ltb_write
 .Ltb_end:
+    # findbyte accepts one optional integer after its byte. Select
+    # the longer adapter only when that operand is present.
+    cmp r12,T_FINDBYTE-T_COPYBYTES+15
+    jne 1f
+    cmp qword ptr [tok],44
+    jne 1f
+    call next
+    call t_int
+    call push_result
+    inc r14
+    mov r12d,TB_FIND_SKIP
+1:
     want 41
     pop rdi
     call t_opt_slice_args

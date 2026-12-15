@@ -194,6 +194,37 @@ def scan(which, vector):
     """
 
 
+def find_skip(vector):
+    # Skip entire groups, then search the winning group and tail bytewise.
+    group = """
+    local.get $v i32.wrap_i64 i8x16.splat local.set $key
+    block loop
+      local.get $end local.get $ap i32.sub i32.const 16 i32.lt_u br_if 1
+      local.get $ap v128.load align=1 local.get $key i8x16.eq i8x16.bitmask
+      i32.popcnt i64.extend_i32_u local.tee $hits local.get $skip i64.gt_u br_if 1
+      local.get $skip local.get $hits i64.sub local.set $skip
+      local.get $ap i32.const 16 i32.add local.set $ap br 0
+    end end""" if vector else ""
+    return f"""
+    {'(local $key v128) (local $hits i64)' if vector else ''}
+    (local $ap i32) (local $end i32)
+    {bounds()}
+    local.get $v i64.const 255 i64.gt_u
+    local.get $skip i64.const 0 i64.lt_s i32.or if unreachable end
+    local.get $ap local.get $n i32.wrap_i64 i32.add local.set $end
+    {group}
+    block loop
+      local.get $ap local.get $end i32.eq br_if 1
+      local.get $ap i32.load8_u local.get $v i32.wrap_i64 i32.eq if
+        local.get $skip i64.eqz br_if 2
+        local.get $skip i64.const 1 i64.sub local.set $skip
+      end
+      local.get $ap i32.const 1 i32.add local.set $ap br 0
+    end end
+    local.get $ap i64.extend_i32_u local.get $a i64.sub
+    """
+
+
 def pair(sad, vector):
     group, locals_ = "", ""
     if vector:
@@ -673,6 +704,7 @@ def helpers():
     yield 35, one, utf8(False), utf8(True)
     yield 53, one + " x y", dropbefore(False), dropbefore(True)
     yield 54, "fd " + one, write(True), None
+    yield 56, one + " v skip", find_skip(False), find_skip(True)
 
 
 def word(stream):

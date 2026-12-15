@@ -18,6 +18,7 @@ t_copyrows: .quad 0
 t_findbyte: .quad 0
 t_dispatch: .quad 0
 t_rfindbyte: .quad 0
+t_find_skip: .quad 0
 t_countbyte: .quad 0
 t_dropbefore: .quad 0
 t_findbytes: .quad 0
@@ -639,6 +640,8 @@ t_adapter:
     dual SWRITE,0x41,0xff,0x57,24
     jmp .Ladapter_check
 .Ladapter_regular:
+    cmp edi,TA_FIND_SKIP
+    je .Ladapter_find_skip
     cmp edi,TA_CMP_SHARED
     je .Ladapter_cmpbytes
     cmp edi,TA_WRITEBATCH
@@ -933,6 +936,7 @@ byte_helper copybytes,TCOPYBYTES
 byte_helper copyrows,TCOPYBYTES
 byte_helper findbyte,TFINDBYTE,.Ladapter_check,1
 byte_helper rfindbyte,TRFINDBYTE
+byte_helper find_skip,TFIND_SKIP
 byte_helper countbyte,TCOUNTBYTE,.Ladapter_check,2
 byte_helper dropbefore,TDROPBEFORE
 byte_helper findbytes,TFINDBYTES,.Ladapter_check,2

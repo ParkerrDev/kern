@@ -30480,7 +30480,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "9baeda3cc7f666bc44b1976e74b8783ae85b35878d603f81ac77b088b8a38c51"
+      "sha256": "5dc61643e8c7fd9bc2cfbae52d30ce5f6b11d3a4166db5792ebc36bb87eaa187"
     },
     "network": {
       "label": "Transfer client limits",
@@ -32475,7 +32475,7 @@
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "cb94374e0711780db03df0011919ab8d4c8d910f4d65a8e259606a4966076862"
+      "sha256": "ea28120ca01f56c48abbd73bf0a199faf2fa6fda9969f5bc7c441e068de12248"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -32495,7 +32495,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "d7b9d8013bcd242e161b410da4577a59d889ba62762b715040c8309fa6f85986"
+      "sha256": "8841f0034a761a7ebf0c3af69ba353f2d9ff20a5c7a13c9627f6a450a1270d30"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -32505,7 +32505,7 @@
     "sliceArm": {
       "label": "AArch64 slice routines",
       "path": "native/task/arm.s",
-      "sha256": "8a078d06965f05c0cf1632a52247f98acf6145fd786568b3922441f311feb950"
+      "sha256": "190816a79c957c437ed318eee983013e4d5a1664f18d5239e5262f289742aff9"
     },
     "microFold": {
       "label": "Earlier CPU operation receipts",
@@ -33755,7 +33755,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "d7b9d8013bcd242e161b410da4577a59d889ba62762b715040c8309fa6f85986"
+      "sha256": "8841f0034a761a7ebf0c3af69ba353f2d9ff20a5c7a13c9627f6a450a1270d30"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

@@ -984,6 +984,52 @@ tx_rfindbyte:
     ret
 tx_rfindbyte_end:
 
+# (base, capacity, start, count, byte, skip). Consume one set bit
+# per skipped match. The low bit left in the mask is the first hit.
+tx_find_skip:
+    tx_byte_range 9f
+    test r9,r9
+    js 9f
+    lea rax,[rdx+rcx]
+    cmp r9,rcx
+    jae 8f
+    mov rax,rdx
+    cmp rcx,16
+    jb 4f
+    tx_splat xmm0,r8d
+1:  movdqu xmm1,[rdi+rax]
+    pcmpeqb xmm1,xmm0
+    pmovmskb edx,xmm1
+    test edx,edx
+    jz 3f
+2:  test r9,r9
+    jz 7f
+    dec r9
+    lea esi,[rdx-1]
+    and edx,esi
+    jnz 2b
+3:  add rax,16
+    sub rcx,16
+    cmp rcx,16
+    jae 1b
+4:  test rcx,rcx
+    jz 8f
+5:  cmp [rdi+rax],r8b
+    jne 6f
+    test r9,r9
+    jz 8f
+    dec r9
+6:  inc rax
+    dec rcx
+    jnz 5b
+    ret
+7:  bsf edx,edx
+    add rax,rdx
+8:  ret
+9:  mov rax,-1
+    ret
+tx_find_skip_end:
+
 # Only the optimizing x86 task adapter supplies a non-null feature
 # byte in RAX. Use a confirmed decision immediately. Short cold calls
 # avoid CPUID. A long call resolves any pending state in one probe.

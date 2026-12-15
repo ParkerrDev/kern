@@ -1,0 +1,318 @@
+# Streaming operations on LF records with a single literal field delimiter.
+# Field numbers start at one. An absent field is empty.
+task {
+  buf data[16777217];
+  buf out[131072];
+  var pos;
+  buf option[65536];
+  buf pattern[65536];
+  buf replacement[65536];
+  var size;
+  var width;
+  var sep;
+  var joiner;
+  var mode;
+  words wanted[64];
+  var fields;
+  var last;
+  words starts[4096];
+  words ends[4096];
+  var total;
+  words buckets[32768];
+  words cuts[16385];
+  words counts[16384];
+  buf names[8388608];
+  var distinct;
+
+  proc usage() {
+    fail("usage: lfields [-d byte] [-o byte] pick N... | sum N | count N | eq N text | like N mask | sub old new");
+  }
+
+  proc arguments() {
+    sep=9;
+    var output=-1;
+    var i=1;
+    while i<argc() && mode==0 {
+      let n=arg(i,option);
+      if is(option,n,"-d") || is(option,n,"-o") {
+        let input=is(option,n,"-d");
+        i=i+1;
+        if i==argc() || arg(i,option)!=1 || option[0]==10 { usage(); }
+        if input { sep=option[0]; } else { output=option[0]; }
+      } else {
+        if is(option,n,"pick") { mode=1; }
+        if is(option,n,"sum") { mode=2; }
+        if is(option,n,"count") { mode=3; }
+        if is(option,n,"eq") { mode=4; }
+        if is(option,n,"like") { mode=5; }
+        if is(option,n,"sub") { mode=6; }
+        if mode==0 { usage(); }
+      }
+      i=i+1;
+    }
+    joiner=sep;
+    if output>=0 { joiner=output; }
+    if mode==0 || i>=argc() { usage(); }
+    if mode<6 {
+      var end=i+1;
+      if mode==1 { end=argc(); }
+      if end-i>len(wanted) { usage(); }
+      while i<end {
+        let n=arg(i,option);
+        try let k=parse64(option,0,n) else { usage(); return 2; }
+        if k<1 || k>len(starts) { usage(); }
+        wanted[fields]=k-1;
+        if last<k { last=k; }
+        fields=fields+1;
+        i=i+1;
+      }
+    }
+    if mode>=4 {
+      if i>=argc() { usage(); }
+      size=arg(i,pattern);
+      if findbyte(pattern,0,size,10)!=size { usage(); }
+      i=i+1;
+      if mode==6 {
+        if size==0 || i>=argc() { usage(); }
+        width=arg(i,replacement);
+        if findbyte(replacement,0,width,10)!=width { usage(); }
+        i=i+1;
+      }
+    }
+    if i!=argc() { usage(); }
+    return 0;
+  }
+
+  proc flush() {
+    if pos>0 { write(1,out,0,pos); pos=0; }
+    return 0;
+  }
+
+  proc append(start,n) {
+    if n>len(out)-pos {
+      flush();
+      if n>len(out) { write(1,data,start,n); return 0; }
+    }
+    copybytes(out,pos,data,start,n);
+    pos=pos+n;
+    return 0;
+  }
+
+  proc emit(c) {
+    if pos==len(out) { flush(); }
+    out[pos]=c;
+    pos=pos+1;
+    return 0;
+  }
+
+  # Open addressing at up to half occupancy. Compare complete keys even
+  # after a hash hit. Dense ids preserve the order of first appearance.
+  proc tally(start,n) {
+    # Hash whole words, then the first and last four bytes of the
+    # remaining suffix. Overlap is deliberate and stays inside the key.
+    var h=u64(n);
+    if n>=4 {
+      var i=start;
+      while start+n-i>8 {
+        h=wrap_mul(bxor(h,load64(data,i)),11400714819323198485u);
+        i=i+8;
+      }
+      if start+n-i<4 { i=start+n-4; }
+      let head=u64(load32(data,i));
+      let tail=u64(load32(data,start+n-4));
+      h=wrap_mul(bxor(h,bor(head,shl(tail,32))),11400714819323198485u);
+    } else {
+      var j=start;
+      while j<start+n {
+        h=wrap_mul(bxor(h,u64(data[j])),11400714819323198485u);
+        j=j+1;
+      }
+    }
+    var slot=i64(shr(h,49));
+    while buckets[slot]!=0 {
+      let key=buckets[slot]-1;
+      let at=cuts[key];
+      if cuts[key+1]-at==n && cmpbytes(names,at,data,start,n)==0 {
+        counts[key]=counts[key]+1;
+        return 0;
+      }
+      slot=bit(slot+1,32767);
+    }
+    if distinct==len(counts) { fail("lfields: too many keys"); }
+    let used=cuts[distinct];
+    if n>len(names)-used { fail("lfields: key bytes exceed 8 MiB"); }
+    copybytes(names,used,data,start,n);
+    counts[distinct]=1;
+    distinct=distinct+1;
+    cuts[distinct]=used+n;
+    buckets[slot]=distinct;
+    return 0;
+  }
+
+  proc groups() {
+    var i=0;
+    while i<distinct {
+      let begin=cuts[i];
+      let n=cuts[i+1]-begin;
+      if n+22>len(out)-pos { flush(); }
+      if n+22>len(out) { write(1,names,begin,n); }
+      else {
+        copybytes(out,pos,names,begin,n);
+        pos=pos+n;
+      }
+      emit(joiner);
+      pos=putnum(out,pos,counts[i]);
+      emit(10);
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc matches(start,n) {
+    if n!=size { return 0; }
+    if mode==4 {
+      if cmpbytes(data,start,pattern,0,n)==0 { return 1; }
+      return 0;
+    }
+    var i=0;
+    while i<n {
+      let p=pattern[i];
+      let c=data[start+i];
+      if p==35 {
+        if c<48 || c>57 { return 0; }
+      } else {
+        if p!=63 && p!=c { return 0; }
+      }
+      i=i+1;
+    }
+    return 1;
+  }
+
+  # A multi-field projection scans each needed boundary once, even when
+  # the request repeats a field or places the last field first.
+  proc project(start,end) {
+    var left=start;
+    var seen=0;
+    while seen<last && left<=end {
+      let right=findbyte(data,left,end-left,sep);
+      starts[seen]=left;
+      ends[seen]=right;
+      seen=seen+1;
+      left=right+1;
+    }
+    var i=0;
+    while i<fields {
+      let k=wanted[i];
+      if i>0 { emit(joiner); }
+      if k<seen { append(starts[k],ends[k]-starts[k]); }
+      i=i+1;
+    }
+    emit(10);
+    return 0;
+  }
+
+  # Neither pattern nor replacement contains LF. Searching the entire
+  # block of complete records cannot join matches across a record break.
+  proc substitute(end) {
+    var start=0;
+    if size==width {
+      while start<end {
+        let hit=findbytes(data,start,end-start,pattern,0,size);
+        if hit==end { write(1,data,0,end); return 0; }
+        copybytes(data,hit,replacement,0,width);
+        start=hit+size;
+      }
+      write(1,data,0,end);
+      return 0;
+    }
+    while start<end {
+      let hit=findbytes(data,start,end-start,pattern,0,size);
+      append(start,hit-start);
+      if hit==end { return 0; }
+      if width>len(out)-pos { flush(); }
+      copybytes(out,pos,replacement,0,width);
+      pos=pos+width;
+      start=hit+size;
+    }
+    return 0;
+  }
+
+  proc accumulate(limit) {
+    var row=0;
+    var sum=total;
+    while row<limit {
+      let end=findbyte(data,row,limit-row,10);
+      var left=row;
+      if last>1 {
+        let stop=findbyte(data,row,end-row,sep,last-2);
+        if stop==end { fail("lfields: expected a signed integer"); }
+        left=stop+1;
+      }
+      let right=findbyte(data,left,end-left,sep);
+      try let value=parse64(data,left,right-left) else { fail("lfields: expected a signed integer"); }
+      sum=sum+value;
+      row=end+1;
+    }
+    total=sum;
+    return 0;
+  }
+
+  proc consume(limit) {
+    if mode==2 { return accumulate(limit); }
+    if mode==6 { return substitute(limit); }
+    var row=0;
+    while row<limit {
+      # A nonempty literal cannot span an LF. Skip whole rows with
+      # no occurrence, then check the requested field of the candidate.
+      var scan=row;
+      if mode==4 && size>0 {
+        let hit=findbytes(data,row,limit-row,pattern,0,size);
+        if hit==limit { return 0; }
+        let prev=rfindbyte(data,row,hit-row,10);
+        if prev<hit { row=prev+1; }
+        scan=hit+size;
+      }
+      let end=findbyte(data,scan,limit-scan,10);
+      if fields>1 { project(row,end); } else {
+        var left=row;
+        if last>1 {
+          let stop=findbyte(data,row,end-row,sep,last-2);
+          left=stop;
+          if stop<end { left=stop+1; }
+        }
+        let n=findbyte(data,left,end-left,sep)-left;
+        if mode==1 { append(left,n); emit(10); }
+        if mode==3 { tally(left,n); }
+        if mode>=4 && matches(left,n)!=0 { append(row,end+1-row); }
+      }
+      row=end+1;
+    }
+    return 0;
+  }
+
+  proc main() {
+    arguments();
+    var n=0;
+    while true {
+      var room=len(data)-n;
+      if room>65536 { room=65536; }
+      let got=read(0,data,n,room);
+      if got==0 {
+        if n>0 { data[n]=10; consume(n+1); }
+        if mode==2 { number(1,total); byte(1,10); }
+        if mode==3 { groups(); }
+        return flush();
+      }
+      let last_lf=rfindbyte(data,n,got,10);
+      n=n+got;
+      if last_lf<n {
+        let used=last_lf+1;
+        consume(used);
+        n=n-used;
+        if n>0 { copybytes(data,0,data,used,n); }
+      }
+      if n==len(data) { fail("lfields: record exceeds 16 MiB"); }
+    }
+    return 0;
+  }
+}

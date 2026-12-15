@@ -29,6 +29,7 @@ wasm-test: kern
 	node tests/wasm_stream.mjs
 	node tests/wasm_fixed.mjs
 	node tests/wasm_findbytes.mjs
+	node tests/find_skip.mjs wasm
 	node tests/wasm_dropbefore.mjs
 	node tests/wasm_chunks.mjs
 	@if test -n "$${SLOP_WABT:-$$KERN_WABT}"; then python3 tools/wasm_ops.py --check; fi
@@ -522,6 +523,7 @@ task-test: kern kern-cross
 	python3 -B tests/task_flow.py
 	python3 -B tests/assignment.py
 	python3 tests/task_io.py
+	node tests/find_skip.mjs native
 
 .PHONY: text-test
 text-test: kern kern-cross
@@ -549,8 +551,21 @@ grep-test: build/lgrep build/lgrep.arm
 grep-catalog: build/lgrep
 	python3 evaluation/fixtures/cli.py evaluation/catalog/benchmark_suites.json --suite BS-GREP --binary build/lgrep > build/dev-grep.jsonl
 
+.PHONY: lfields fields-test
+lfields: build/lfields
+
+build/lfields: slop utilities/lfields.kn
+	./slop build utilities/lfields.kn --io --opt --no-solver -o $@
+
+build/lfields.arm: slop-cross utilities/lfields.kn
+	./slop-cross build utilities/lfields.kn --io --opt --no-solver --target aarch64 -o $@
+
+fields-test: build/lfields build/lfields.arm
+	python3 -B tests/fields.py build/lfields --large
+	python3 -B tests/fields.py build/lfields.arm --emulate --large
+
 .PHONY: utilities fs-test fs-catalog
-utilities: build/lgrep build/lls build/lfind build/lfetch
+utilities: build/lgrep build/lfields build/lls build/lfind build/lfetch
 
 build/lfind build/lfind.arm: TASK_FLAGS = --workers
 

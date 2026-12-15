@@ -6,7 +6,7 @@ import shutil
 import tempfile
 
 from arm_templates import template_blocks
-from call_registers import TARGETS
+from call_registers import TARGETS, replay_model
 from wide_scan import check as wide_checks
 from loop_registers import ROOT, execute, require
 
@@ -497,6 +497,10 @@ def examples(work, arch, runner):
 
 
 def test_slices(work):
+    replay_model(work, "FieldScan", {
+        "propext, Quot.sound": "scalar split discard found limit miss",
+        "propext, Classical.choice, Quot.sound": "bounds",
+    })
     wide_checks(work)
     for arch,runner in TARGETS:
         checks(work,arch,runner)

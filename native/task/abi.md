@@ -542,6 +542,24 @@ byte count. The input cursor advances by one per test, including a match.
 The output cursor advances only for a retained byte. A final pass clears
 the vacated suffix without writing beyond the selected slice.
 
+## Skipping matches
+
+The five-operand source form of `findbyte` selects a separate leaf.
+Its arguments are base, capacity, start, length, key and skip. The last
+register (`r9` or `x5`) holds a nonnegative signed count of matches to
+ignore. This entry has no feature cache. Invalid bounds, keys outside
+0 through 255 or negative counts return -1 even on empty slices. A miss
+returns the exclusive end. A hit returns its absolute byte offset.
+
+The x86-64 leaf compares 16 bytes at a time using SSE2. Each skipped
+match clears the lowest set bit of the mask. When the count reaches
+zero, the first remaining bit gives the answer. The tail and AArch64
+leaf examine bytes in address order. The Wasm SIMD helper subtracts
+whole mask populations, then uses scalar search in the winning block.
+The [Lean model](../../proofs/FieldScan.lean) proves the partition and
+range rules for ordered offsets. It assumes accurate comparisons and
+mask extraction. It does not verify the machine instructions.
+
 ## Forward byte search
 
 The separate `findbyte` leaf takes (base, capacity, start, length, key)

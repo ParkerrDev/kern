@@ -349,6 +349,28 @@ op_TRFINDBYTE:
 5:  mov x0,#-1
     ret
 
+// x5 counts matching bytes to ignore. Return the absolute end on miss.
+op_TFIND_SKIP:
+    ta_byte_range 5f
+    tbnz x5,#63,5f
+    add x6,x2,x3
+    cmp x5,x3
+    b.hs 3f
+1:  ldrb w7,[x0,x2]
+    cmp w7,w4
+    b.ne 2f
+    cbz x5,4f
+    sub x5,x5,#1
+2:  add x2,x2,#1
+    cmp x2,x6
+    b.lo 1b
+3:  mov x0,x6
+    ret
+4:  mov x0,x2
+    ret
+5:  mov x0,#-1
+    ret
+
 // Mask off each high bit before the addition to prevent inter-byte
 // carries. A high bit stays clear only for a zero byte of the XOR.
 op_TCOUNTBYTE:
