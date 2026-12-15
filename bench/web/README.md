@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+[Updating two valid readings in a SIMD block](window-pairs.md) compares Slop with Zig and six C implementations. The new loop led on Spray in both Node widths and i32 Chromium. Across 29 patterns, two widths and four engines it recorded 63 leads, 8 ties, 158 uncertain results and 3 losses. All losses were i64, on Dense in Chromium and Triplets in Node and Chromium. Against Slop at 173575b it recorded 13 leads and 7 losses, including a 22% to 40% slowdown on i64 Dense in Node. The [CSV](history/window-pairs/comparisons.csv) includes all 232 cases. These runs had host contention and coarse timers.
+
 [Updating one valid reading in a SIMD block](window-sparse.md) cut Node time on Salt by 70.7% to 73.0% for i32 and 42.7% to 50.1% for i64 compared with 4cceb52. Across 208 cases against six competitors Slop led 65 times, tied five times and lost three times. The other 135 cases were uncertain. Zig won three cases on the new Spray input.
 
 [Resuming a SIMD scan](window-resume.md) cut Node time on Gaps by 84.4% to 85.9% for i32 and 57.6% to 67.4% for i64 compared with d6efb84. Against five competitors Slop led 53 times, tied three times and lost five times in 184 cases. The other 123 were uncertain. Zig won four cases with irregularly spaced valid readings. C won one on i64 Short in WebKit.
@@ -652,9 +654,9 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | ripples-relaxed.wasm | 0 | 2630 | 2630 | 0 | 1408 |
 | ripples-simd.wasm | 0 | 2617 | 2617 | 0 | 1394 |
 | ripples.wasm | 507 | 507 | 0 | 378 | 378 |
-| rolling-batch-i64-opt-simd.wasm | 0 | 1845 | 1845 | 0 | 867 |
+| rolling-batch-i64-opt-simd.wasm | 0 | 2035 | 2035 | 0 | 915 |
 | rolling-batch-i64-opt.wasm | 0 | 1546 | 1546 | 0 | 742 |
-| rolling-batch-opt-simd.wasm | 0 | 1893 | 1893 | 0 | 916 |
+| rolling-batch-opt-simd.wasm | 0 | 1978 | 1978 | 0 | 943 |
 | rolling-batch-opt.wasm | 0 | 1627 | 1627 | 0 | 798 |
 | rolling-batch.wasm | 0 | 778 | 778 | 0 | 477 |
 | rolling-i32.wasm | 0 | 430 | 430 | 0 | 314 |
@@ -666,7 +668,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | vectors-batch-simd.wasm | 0 | 788 | 788 | 0 | 473 |
 | vectors-batch.wasm | 0 | 458 | 458 | 0 | 309 |
 | vectors.wasm | 0 | 241 | 241 | 0 | 195 |
-| Total | 140563 | 174835 | 34272 | 46362 | 63387 |
+| Total | 140563 | 175110 | 34547 | 46362 | 63462 |
 
 ## Machine code in the SDK
 
@@ -698,9 +700,9 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | ripples-relaxed.wasm | 0 | 3 | 0 | 8948 | 0 | 7940 |
 | ripples-simd.wasm | 0 | 3 | 0 | 8980 | 0 | 7876 |
 | ripples.wasm | 3 | 3 | 1092 | 1092 | 1092 | 1092 |
-| rolling-batch-i64-opt-simd.wasm | 0 | 9 | 0 | 5096 | 0 | 4396 |
+| rolling-batch-i64-opt-simd.wasm | 0 | 9 | 0 | 4916 | 0 | 4216 |
 | rolling-batch-i64-opt.wasm | 0 | 9 | 0 | 4156 | 0 | 3456 |
-| rolling-batch-opt-simd.wasm | 0 | 9 | 0 | 5644 | 0 | 4536 |
+| rolling-batch-opt-simd.wasm | 0 | 9 | 0 | 5672 | 0 | 4564 |
 | rolling-batch-opt.wasm | 0 | 9 | 0 | 4672 | 0 | 3564 |
 | rolling-batch.wasm | 0 | 9 | 0 | 3216 | 0 | 2108 |
 | rolling-i32.wasm | 0 | 6 | 0 | 1240 | 0 | 904 |
@@ -712,7 +714,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | vectors-batch-simd.wasm | 0 | 6 | 0 | 2140 | 0 | 1744 |
 | vectors-batch.wasm | 0 | 6 | 0 | 1260 | 0 | 848 |
 | vectors.wasm | 0 | 4 | 0 | 208 | 0 | 256 |
-| Total | 372 | 610 | 460532 | 567760 | 276488 | 356416 |
+| Total | 372 | 610 | 460532 | 567608 | 276488 | 356264 |
 
 ## Canvas frame delivery
 

@@ -160,6 +160,15 @@ if (supportsSlopTaskBatches()) {
       input[i] = cast((seed>>>26)===0 ? seed&65535 : 2**(16+(seed>>>28)%15))
     }
     assert.deepEqual(map(app),map(normal))
+    // Cycle through the masks, including every two-bit combination.
+    // Consecutive pairs share a window across map calls.
+    for (let offset=0;offset<input.length;offset+=8) {
+      const mask = (offset>>>3)&255
+      for (let j=0;j<8 && offset+j<input.length;j++) {
+        input[offset+j] = cast(mask&(1<<j) ? j*301+mask : 2**(16+(offset+j)%15))
+      }
+    }
+    assert.deepEqual(map(app),map(normal))
     for (let age=0;age<64;age++) {
       assert.equal(app.instance.exports.recent(cast(age)),normal.instance.exports.recent(cast(age)))
     }

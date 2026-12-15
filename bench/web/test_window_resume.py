@@ -10,7 +10,8 @@ import window_resume_report as report
 
 def fixture(key,rows=2097155):
     """Represent each invalid value by the position of its one high bit."""
-    if key not in ("gaps","couple","dense","steps","patches","salt","spray","rare","twins"):
+    if key not in ("gaps","couple","dense","steps","patches","salt","spray","rare","twins",
+                   "mist","shower","triplets"):
         raise ValueError("Expected a single-bit fixture")
     flags = bytearray(rows)
     history = deque([0]*64)
@@ -32,13 +33,17 @@ def fixture(key,rows=2097155):
                 accept = valid>0
                 valid -= 1
                 remaining -= 1
-            elif key=="twins":
+            elif key in ("twins","triplets"):
                 if not remaining:
-                    remaining = 3+state//65536%256
-                    valid = 2
+                    valid = 2 if key=="twins" else 3
+                    remaining = valid+1+state//65536%256
                 accept = valid>0
                 valid -= 1
                 remaining -= 1
+            elif key=="mist":
+                accept = state < (1<<27)
+            elif key=="shower":
+                accept = state < (1<<29)
             elif key=="spray":
                 accept = state<268435456
             elif key=="rare":
@@ -66,13 +71,13 @@ def fixture(key,rows=2097155):
     return (rows-flags.count(0),a,b),flags
 
 
-def model(flags,width,current,sparse=False):
+def model(flags,width,current,sparse=False,paired=False):
     """Count whole rejected runs without vector operations or tagged offsets."""
     end = len(flags)//4*4
-    block = (32 if current else 64)//width
+    block = 8 if paired else (32 if current else 64)//width
     row = misses = deadline = 0
     scans = progress = skipped = individual = 0
-    empty = single = pairs = 0
+    empty = idle = single = pairs = three = more = 0
     while row<end:
         # An equal group is all valid, or all share one invalid bit.
         if flags.count(flags[row],row,row+4)==4:
@@ -93,7 +98,28 @@ def model(flags,width,current,sparse=False):
             stop = (row//span+1)*span
             deadline,misses = stop+2048,0
             scans += 1
-            if sparse:
+            if paired:
+                start = row
+                seen = False
+                while row+block<=end:
+                    accepted = flags.count(0,row,row+block)
+                    if accepted>2:
+                        three += accepted==3
+                        more += accepted>3
+                        break
+                    if not accepted:
+                        if seen and row<stop:
+                            idle += 1
+                        else:
+                            empty += 1
+                    else:
+                        seen = True
+                        single += accepted==1
+                        pairs += accepted==2
+                    row += block
+                if row>start:
+                    stop = row+block
+            elif sparse:
                 start = row
                 while row+block<=end:
                     accepted = flags.count(0,row,row+block)
@@ -120,6 +146,8 @@ def model(flags,width,current,sparse=False):
         stop = min(stop,end)
         individual += stop-row
         row = stop
+    if paired:
+        return [scans,empty,idle,single,pairs,0,individual,three,more]
     if sparse:
         return [scans,empty,single,pairs,individual]
     return [scans,progress,skipped,individual]

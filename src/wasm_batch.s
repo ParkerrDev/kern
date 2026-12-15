@@ -795,9 +795,8 @@ wf_high_mask:
     clc
     ret
 
-# Scan only whole 32-byte blocks below the checked group end. The
-# validity local is free until the first individual update. Save the
-# starting offset there to distinguish a scan that made no progress.
+# Save the aligned scan start in the validity local. A rounded bound
+# can only prove rejections. An exact bound also identifies valid rows.
 wf_vector_prefix:
     mov r14,rax
     inc qword ptr [ws_vectors]
@@ -807,31 +806,43 @@ wf_vector_prefix:
     wb 2,0x40,3,0x40
     test rbx,rbx
     jnz 1f
-    # Exact guard. The inner loop skips all-rejected blocks. The outer
-    # loop commits one accepted lane, then resumes the inner scan.
+    # Scan whole blocks of eight rows. Reuse the inner loop on empty
+    # blocks until the first hit, then again past the proposed stop.
     wb 2,0x40,3,0x40
-    call wf_vector_bound
-    wb 3                            # partial block exits both loops
-    call wf_vector_skip
-    wb 6,0x0b,0x0b                 # exact end exits both retry choices
+    call wf_vector_end
+    wb 0x20,2,0x4b,0x0d,3          # partial block exits both loops
     call wf_vector_bits
-    call wf_vector_hit
-    call wf_vector_next
+    wb 0x20,1
+    call wf_valid
+    wb 0x49,0x72,0x0d,1            # any hit or still before the marker
+    call wf_eight_fill
+    call wf_eight_next
+    wb 6,0x0b,0x0b                 # exact end exits both retry choices
+    call wf_vector_updates
+    call wf_eight_next
+    wb 4,0x0b,0x0b
+    call wf_vector_end
     jmp 2f
-1:  call wf_vector_bound
-    wb 1
+1:  wb 0x20,1,0x41,32,0x6a,0x20,2,0x4b,0x0d,1
     call wf_vector_skip
-2:  wb 4,0x0b,0x0b
-    xor r14d,r14d
+    wb 0x20,1,0x41,32,0x6a,0x22,1,0x20,2,0x49,0x0d,0,0x0c,4,0x0b,0x0b
     wb 0x20,1,0x41,32,0x6a
+2:  xor r14d,r14d
     call wf_limit
     wb 0x20,1
     call wf_valid
     wb 0x47,0x1b                    # short retry or the proposed scalar stop
     ret
 
-wf_vector_bound:
-    wb 0x20,1,0x41,32,0x6a,0x20,2,0x4b,0x0d
+wf_eight_next:
+    call wf_vector_end
+    wb 0x22,1,0x20,2,0x49,0x0d,0,0x0c
+    ret
+wf_vector_end:
+    wb 0x20,1,0x41
+    lea eax,[r12*8]
+    call w_signed
+    wb 0x6a
     ret
 
 # Leave the comparison mask on the stack for i64. For i32, keep
@@ -868,13 +879,11 @@ wf_vector_skip:
     jmp 2f
 1:  wb 0xfd,0x50                   # v128.or
 2:  wb 0xfd,0x53,0x0d,1            # v128.any_true
-    call wf_vector_fill
-wf_vector_next:
-    wb 0x20,1,0x41,32,0x6a,0x22,1,0x20,2,0x49,0x0d,0,0x0c
-    ret
-
-wf_vector_fill:
     mov ebx,32
+    jmp wf_vector_fill
+wf_eight_fill:
+    lea ebx,[r12*8]
+wf_vector_fill:
 1:  call w_cursor_store
     call wf_rejection
     wb 0xfd
@@ -891,9 +900,8 @@ wf_vector_fill:
     jnz 1b
     ret
 
-# The skip test found at least one match. Recheck the same inputs
-# separately to retain each lane position. The ordinary miss counter
-# is free in window batches. Use it first for the bits, then the offset.
+# Pack two i32x4 or four i64x2 masks in row order. The ordinary
+# miss counter is free in window batches. Save all eight bits there.
 wf_vector_bits:
     xor ebx,ebx
 1:  call wf_vector_read
@@ -903,62 +911,101 @@ wf_vector_bits:
     wb 0xfd,0xa4,1                 # i32x4.bitmask
     jmp 3f
 2:  wb 0xfd,0xc4,1                 # i64x2.bitmask
-3:  add ebx,16
-    cmp ebx,32
-    jb 1b
+3:  test ebx,ebx
+    jz 4f
     wb 0x41
-    mov eax,4
-    cmp r12d,4
-    je 4f
-    mov eax,2
-4:  call w_byte
-    wb 0x74,0x72,0x21
-    call wf_bit_local
-    call wf_get_bits
-    wb 0x69,0x41,1,0x4b,4,0x40
-    # Two matches still merit a short retry. A larger set retains the
-    # normal progress test. Neither path has written to this block.
-    call wf_get_bits
-    wb 0x69,0x41,2,0x46,4,0x40,0x41,0x7f,0x21
-    lea eax,[r13+12]
+    mov eax,ebx
+    bsf ecx,r12d
+    shr eax,cl                     # byte offset divided by row width
     call w_byte
-    wb 0x0b,0x0c,2,0x0b
-    ret
+    wb 0x74,0x72
+4:  add ebx,16
+    lea eax,[r12*8]
+    cmp ebx,eax
+    jb 1b
+    wb 0x22
+    jmp wf_bit_local
 
-# A nonzero mask with one bit gives the only accepted row. Read it
-# before filling the block, then replace only its output and advance
-# the private cursor once. A split map adds the checked input length.
-wf_vector_hit:
+# Above two hits, leave the block untouched for the individual loop.
+# Otherwise keep the first output address and result on the stack.
+# The second lookup must see the first update even in a one-cell ring.
+wf_vector_updates:
+    call wf_get_bits
+    wb 0x69,0x41,2,0x4b,0x0d,1
     wb 0x20,1
     call wf_get_bits
-    wb 0x68,0x41                   # i32.ctz
+    wb 0x68,0x41,7,0x71            # ctz(0) & 7 selects row zero
+    call wf_vector_load
+    call wf_vector_cell
+    wb 0x20,4
+    call wf_get_bits
+    wb 0x1b                        # empty block writes the old cell back
+    call wf_save_cell
+    call wf_new_sum
+    call wf_rejection
+    call wf_get_bits
+    wb 0x1b
+    call wf_get_byte
+    wb 0x41,8,0x41,0
+    call wf_get_bits
+    wb 0x1b                        # advance by eight bytes or zero
+    call wf_mask_byte
+    call wf_set_byte
+    call wf_get_bits
+    wb 0x69,0x41,2,0x46,4,0x40
+    wb 0x20,1,0x41,31
+    call wf_get_bits
+    wb 0x67,0x6b                   # last set bit = 31 - clz(bits)
+    call wf_vector_load
+    call wf_eight_fill
+    call wf_vector_cell
+    call wf_save_cell
+    call wf_new_sum
+    call wf_vector_store
+    call wf_get_byte
+    wb 0x41,8
+    call wf_mask_byte
+    call wf_set_byte
+    wb 5
+    call wf_eight_fill
+    wb 0x0b
+    call wf_vector_store
+    # The last byte before the proposed stop is odd. It cannot be
+    # mistaken for the aligned start when choosing a short retry.
+    call wf_limit
+    wb 0x41,1,0x6b,0x21
+    lea eax,[r13+12]
+    jmp w_byte
+
+# Both input loads precede the public fill. A split map writes one
+# input length further on. The marker is free until the block finishes.
+wf_vector_load:
+    wb 0x41
     bsf eax,r12d
     call w_byte
     wb 0x74,0x6a,0x22
-    call wf_bit_local
+    lea eax,[r13+12]
+    call w_byte
     mov eax,0x28
     call w_map_memarg
     wb 0,0x21,3
-    call wf_vector_fill
+    call wf_valid
+    cmp qword ptr [w_preserve],0
+    je 1f
+    wb 0x20,0,0x6a
+1:  ret
+wf_vector_cell:
     call wf_get_byte
     wb 0x29,0
     call wa_offset
     wb 0x21,4
     call wf_get_byte
-    call wf_input
-    call wf_save_cell
-    call wf_get_bits
-    cmp qword ptr [w_preserve],0
-    je 1f
-    wb 0x20,0,0x6a
-1:  call wf_new_sum
+    jmp wf_input
+wf_vector_store:
     mov eax,0x36
     call w_map_memarg
     wb 0
-    call wf_get_byte
-    wb 0x41,8
-    call wf_mask_byte
-    jmp wf_set_byte
+    ret
 
 wf_get_bits:
     wb 0x20

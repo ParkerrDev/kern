@@ -8,7 +8,7 @@ from pathlib import Path
 
 from byte_report import OUTCOMES
 from filter_report import LABELS
-from footprint import verify
+from hashlib import sha256
 from pair_report import read
 from scan_report import table
 import window_order_report as shared
@@ -47,7 +47,10 @@ def check_build(builds,listings,optimized):
 
 
 def check_sdk(builds):
-    prev.check_modules(builds,verify()[1],BASE)
+    path = ROOT.parent/"173575b/footprint.json"
+    if sha256(path.read_bytes()).hexdigest()!="cd70a13b13c83055918fc1f34247333c6217a71dec4307f5be78b017e34bb1a0":
+        raise ValueError("Changed 173575b SDK record")
+    prev.check_modules(builds,read(path)["current"]["modules"],BASE)
 
 
 def check_run(word,tag,data,meta,versions):
@@ -81,18 +84,18 @@ def raw_verdict(trials,others):
     return outcomes.pop() if len(outcomes)==1 else "uncertain"
 
 
-def verdict(trials,others):
+def verdict(trials,others,resolve=raw_verdict):
     # The median of six integer nanosecond durations can fall on a half
     # nanosecond. Tiny remainders from timestamp subtraction must not
     # turn a margin equal to the duplicate gap into a lead or a loss.
-    original = raw_verdict(trials,others)
+    original = resolve(trials,others)
     if original not in ("lead","loss"):
         return original
     rounded = []
     for layout,side,groups,gap,zero in trials:
         ticks = {panel:{n:round(t*2_000_000) for n,t in m.items()} for panel,m in groups.items()}
         rounded.append((layout,side,ticks,round(gap*2_000_000),zero))
-    return original if raw_verdict(rounded,others)==original else "uncertain"
+    return original if resolve(rounded,others)==original else "uncertain"
 
 
 def comparisons(runs,score=verdict):

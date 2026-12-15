@@ -223,10 +223,10 @@
         "no_inlining": 1092
       },
       "rolling-batch-i64-opt-simd.wasm": {
-        "sha256": "ab24931743cb91893faaaec45ca469599c44a4146fe1cd8b45a4e8be529896b2",
+        "sha256": "00c21d8ad6173810dcddb7272eb8b8a435e6c4bef64088dfff029dfbe9f70e41",
         "functions": 9,
-        "instruction_bytes": 5096,
-        "no_inlining": 4396
+        "instruction_bytes": 4916,
+        "no_inlining": 4216
       },
       "rolling-batch-i64-opt.wasm": {
         "sha256": "aeb10d9145cfc5909d7108e06be316c76d964a3502e5c4ab6e75c5c913005a48",
@@ -235,10 +235,10 @@
         "no_inlining": 3456
       },
       "rolling-batch-opt-simd.wasm": {
-        "sha256": "8972edb504ad75bd4537809f68c63437d3924530f4798b4d46b327a0627fe47a",
+        "sha256": "3f4d519fd63e523c64eaa533293c0f586e06ea974c0b2c1aa57fccb339679c0e",
         "functions": 9,
-        "instruction_bytes": 5644,
-        "no_inlining": 4536
+        "instruction_bytes": 5672,
+        "no_inlining": 4564
       },
       "rolling-batch-opt.wasm": {
         "sha256": "e700724d004cea8c066dba0d452895b99471101a63b61fa4591998189d8c854e",

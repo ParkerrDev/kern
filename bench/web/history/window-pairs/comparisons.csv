@@ -1,0 +1,233 @@
+width,engine,version,input,held_out,valid_rows,prior,c,zig,c_recent,c_lanes,c_resume,c_sparse,c_pairs,previous_six,all_seven,smallest_margins,zero_samples,min_margin_ms,max_margin_ms,max_duplicate_gap_ms
+i32,node,v26.14.0,valid,0,2097155,uncertain,lead,lead,lead,lead,uncertain,lead,lead,uncertain,uncertain,"C lanes, C resume",0,0.050921000,0.205513500,0.100432000
+i32,node,v26.14.0,edges,0,2010671,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,C resume,0,0.189166500,0.217529000,0.041661000
+i32,node,v26.14.0,scattered,0,1572467,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C lanes, C resume, C pairs",0,0.253571500,0.361018500,0.230743500
+i32,node,v26.14.0,burst,0,2097143,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,C resume,0,0.100459500,0.215036500,0.065669000
+i32,node,v26.14.0,invalid,0,0,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C resume, C sparse, C pairs",0,-0.050911000,0.018311500,0.055032500
+i32,node,v26.14.0,pulse,0,2094082,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C lanes, C resume",0,0.179111500,0.199293500,0.025419000
+i32,node,v26.14.0,sparse,0,1966060,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,C recent,0,0.378856000,0.398190000,0.091570000
+i32,node,v26.14.0,above,0,0,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C pairs",0,-0.002497000,0.025870500,0.032453000
+i32,node,v26.14.0,intervals,0,1020235,loss,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C pairs",0,0.094289000,0.124854500,0.033651000
+i32,node,v26.14.0,short,0,998640,uncertain,lead,uncertain,lead,lead,lead,lead,lead,uncertain,uncertain,"C, Zig",0,-0.024239000,0.143378000,0.110715500
+i32,node,v26.14.0,irregular,0,1047680,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,Zig,0,0.059554000,0.112364500,0.082791000
+i32,node,v26.14.0,islands,0,2091010,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C lanes, C resume",0,0.176350500,0.191324500,0.147553500
+i32,node,v26.14.0,switch,0,1032333,loss,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C lanes, C pairs",0,0.123602500,0.158351000,0.066486500
+i32,node,v26.14.0,bands,0,1999130,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,C resume,0,0.224068000,0.241630000,0.037046500
+i32,node,v26.14.0,drift,0,1838539,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,C resume,0,0.323247500,0.343935500,0.019731500
+i32,node,v26.14.0,mixedHigh,0,0,uncertain,lead,lead,lead,lead,uncertain,lead,lead,uncertain,uncertain,C resume,0,-0.043456500,-0.000402000,0.052177500
+i32,node,v26.14.0,rotate,0,0,uncertain,lead,lead,lead,lead,uncertain,lead,lead,uncertain,uncertain,C resume,0,-0.013094500,0.031394000,0.053157500
+i32,node,v26.14.0,gaps,0,4121,loss,lead,lead,lead,lead,lead,lead,lead,lead,lead,C resume,0,0.054853000,0.067886500,0.036441500
+i32,node,v26.14.0,couple,0,8242,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,C resume,0,0.041083500,0.070422500,0.036527500
+i32,node,v26.14.0,dense,0,34380,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,C sparse,0,0.123571500,0.163057000,0.023283000
+i32,node,v26.14.0,steps,0,65539,uncertain,lead,lead,lead,lead,uncertain,lead,lead,uncertain,uncertain,C resume,0,-0.018942500,0.020655500,0.023925000
+i32,node,v26.14.0,patches,0,23304,uncertain,lead,lead,lead,lead,uncertain,lead,lead,uncertain,uncertain,C resume,0,-0.066245000,-0.021470000,0.024589000
+i32,node,v26.14.0,salt,0,32688,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C sparse, C pairs",0,0.156031500,0.218511500,0.033304000
+i32,node,v26.14.0,spray,0,131095,lead,lead,lead,lead,lead,lead,lead,lead,lead,lead,Zig,0,0.490084500,0.531264500,0.204356000
+i32,node,v26.14.0,rare,0,8148,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,C pairs,0,0.145712000,0.170048500,0.076282000
+i32,node,v26.14.0,twins,0,32222,lead,lead,lead,lead,lead,lead,lead,lead,lead,lead,C pairs,0,0.166821000,0.180362000,0.026458500
+i32,node,v26.14.0,mist,1,65640,lead,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C sparse, C pairs",0,0.207636000,0.218046000,0.029391000
+i32,node,v26.14.0,shower,1,262101,lead,lead,lead,lead,lead,lead,lead,lead,lead,lead,Zig,0,0.589197500,0.668992000,0.035649500
+i32,node,v26.14.0,triplets,1,48255,uncertain,uncertain,uncertain,lead,lead,lead,uncertain,uncertain,uncertain,uncertain,Zig,0,-0.090661000,-0.023310500,0.307243500
+i32,chromium,159.0.8154.58,valid,0,2097155,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C resume, C sparse",0,0.200000003,0.250000000,0.100000009
+i32,chromium,159.0.8154.58,edges,0,2010671,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C lanes, C sparse, C pairs",0,0.299999997,0.349999994,0.099999994
+i32,chromium,159.0.8154.58,scattered,0,1572467,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C lanes, C sparse",0,0.300000012,0.400000006,0.100000001
+i32,chromium,159.0.8154.58,burst,0,2097143,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C lanes",0,0.250000000,0.299999982,0.099999994
+i32,chromium,159.0.8154.58,invalid,0,0,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C lanes, C resume, C sparse, C pairs",0,-0.049999997,0.000000000,0.099999994
+i32,chromium,159.0.8154.58,pulse,0,2094082,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C sparse",0,0.150000006,0.250000000,0.100000001
+i32,chromium,159.0.8154.58,sparse,0,1966060,uncertain,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C sparse",0,-0.049999997,0.449999996,0.449999996
+i32,chromium,159.0.8154.58,above,0,0,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,-0.100000001,0.049999997,0.100000001
+i32,chromium,159.0.8154.58,intervals,0,1020235,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C lanes, C sparse",0,0.149999999,0.299999990,0.100000001
+i32,chromium,159.0.8154.58,short,0,998640,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C, Zig, C sparse",0,0.100000009,0.250000000,0.100000001
+i32,chromium,159.0.8154.58,irregular,0,1047680,uncertain,uncertain,uncertain,lead,lead,lead,lead,lead,uncertain,uncertain,"C, Zig",0,0.049999997,0.149999999,0.099999994
+i32,chromium,159.0.8154.58,islands,0,2091010,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C lanes",0,0.149999991,0.299999997,0.050000004
+i32,chromium,159.0.8154.58,switch,0,1032333,uncertain,lead,lead,lead,uncertain,lead,lead,lead,uncertain,uncertain,"C lanes, C sparse, C pairs",0,0.150000006,0.299999990,0.149999999
+i32,chromium,159.0.8154.58,bands,0,1999130,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C sparse",0,0.199999988,0.300000012,0.100000009
+i32,chromium,159.0.8154.58,drift,0,1838539,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C sparse",0,0.299999997,0.399999999,0.050000012
+i32,chromium,159.0.8154.58,mixedHigh,0,0,uncertain,lead,lead,lead,lead,uncertain,lead,lead,uncertain,uncertain,C resume,0,0.000000000,0.049999997,0.099999994
+i32,chromium,159.0.8154.58,rotate,0,0,uncertain,lead,lead,lead,uncertain,uncertain,lead,lead,uncertain,uncertain,"C lanes, C resume",0,-0.149999991,0.049999997,0.050000012
+i32,chromium,159.0.8154.58,gaps,0,4121,uncertain,lead,lead,lead,lead,uncertain,lead,lead,uncertain,uncertain,C resume,0,0.000000000,0.100000001,0.049999997
+i32,chromium,159.0.8154.58,couple,0,8242,uncertain,lead,lead,lead,lead,uncertain,lead,lead,uncertain,uncertain,C resume,0,0.049999997,0.099999994,0.100000001
+i32,chromium,159.0.8154.58,dense,0,34380,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,C sparse,0,0.149999999,0.200000003,0.100000001
+i32,chromium,159.0.8154.58,steps,0,65539,uncertain,lead,lead,lead,lead,uncertain,lead,lead,uncertain,uncertain,C resume,0,-0.000000007,0.099999994,0.100000001
+i32,chromium,159.0.8154.58,patches,0,23304,uncertain,lead,lead,lead,lead,uncertain,lead,lead,uncertain,uncertain,C resume,0,-0.099999994,0.049999997,0.050000004
+i32,chromium,159.0.8154.58,salt,0,32688,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,C sparse,0,0.149999991,0.200000003,0.050000004
+i32,chromium,159.0.8154.58,spray,0,131095,lead,lead,lead,lead,lead,lead,lead,lead,lead,lead,Zig,0,0.399999999,0.450000003,0.099999987
+i32,chromium,159.0.8154.58,rare,0,8148,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C sparse, C pairs",0,0.200000003,0.299999997,0.099999994
+i32,chromium,159.0.8154.58,twins,0,32222,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,C pairs,0,0.200000003,0.300000012,0.099999994
+i32,chromium,159.0.8154.58,mist,1,65640,uncertain,lead,lead,lead,lead,lead,uncertain,lead,uncertain,uncertain,C sparse,0,0.050000012,0.299999997,0.099999994
+i32,chromium,159.0.8154.58,shower,1,262101,lead,lead,lead,lead,lead,lead,lead,lead,lead,lead,"Zig, C lanes",0,0.500000000,0.600000009,0.099999987
+i32,chromium,159.0.8154.58,triplets,1,48255,uncertain,uncertain,uncertain,lead,lead,lead,lead,lead,uncertain,uncertain,Zig,0,-0.149999991,-0.050000004,0.050000004
+i32,firefox,162.0,valid,0,2097155,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",3,-2.000000000,0.500000000,2.000000000
+i32,firefox,162.0,edges,0,2010671,uncertain,uncertain,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,1.000000000,1.000000000
+i32,firefox,162.0,scattered,0,1572467,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,lead,uncertain,uncertain,"C recent, C lanes, C resume, C sparse",0,0.000000000,0.500000000,0.500000000
+i32,firefox,162.0,burst,0,2097143,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C sparse, C pairs",1,-1.000000000,0.000000000,1.000000000
+i32,firefox,162.0,invalid,0,0,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",130,-1.000000000,0.000000000,1.000000000
+i32,firefox,162.0,pulse,0,2094082,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C resume, C sparse, C pairs",6,-1.000000000,0.000000000,1.000000000
+i32,firefox,162.0,sparse,0,1966060,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,0.000000000,0.500000000,1.000000000
+i32,firefox,162.0,above,0,0,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",137,-1.000000000,0.500000000,1.000000000
+i32,firefox,162.0,intervals,0,1020235,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"Zig, C recent, C lanes, C resume, C sparse, C pairs",1,-1.000000000,0.000000000,1.000000000
+i32,firefox,162.0,short,0,998640,uncertain,lead,lead,lead,uncertain,uncertain,uncertain,tie,tie,tie,"C lanes, C resume, C sparse, C pairs",0,0.000000000,0.000000000,0.000000000
+i32,firefox,162.0,irregular,0,1047680,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C, C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,0.000000000,1.000000000
+i32,firefox,162.0,islands,0,2091010,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C lanes, C resume, C sparse, C pairs",2,-1.000000000,0.000000000,1.000000000
+i32,firefox,162.0,switch,0,1032333,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",1,-1.000000000,0.000000000,0.500000000
+i32,firefox,162.0,bands,0,1999130,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,0.000000000,0.500000000,1.000000000
+i32,firefox,162.0,drift,0,1838539,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C pairs",0,0.000000000,0.500000000,1.000000000
+i32,firefox,162.0,mixedHigh,0,0,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C lanes, C resume, C sparse, C pairs",98,-1.000000000,1.000000000,1.000000000
+i32,firefox,162.0,rotate,0,0,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C lanes, C resume, C pairs",111,-0.500000000,0.000000000,1.000000000
+i32,firefox,162.0,gaps,0,4121,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C resume, C sparse, C pairs",85,-1.000000000,0.500000000,1.000000000
+i32,firefox,162.0,couple,0,8242,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"Zig, C resume, C sparse, C pairs",84,-0.500000000,1.000000000,1.000000000
+i32,firefox,162.0,dense,0,34380,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C resume, C sparse, C pairs",88,-1.000000000,1.000000000,1.000000000
+i32,firefox,162.0,steps,0,65539,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C resume, C sparse, C pairs",67,-1.000000000,0.000000000,1.000000000
+i32,firefox,162.0,patches,0,23304,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C resume, C sparse, C pairs",71,-0.500000000,0.000000000,1.000000000
+i32,firefox,162.0,salt,0,32688,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C sparse, C pairs",31,-1.000000000,0.000000000,0.000000000
+i32,firefox,162.0,spray,0,131095,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C, Zig, C sparse, C pairs",1,0.000000000,1.000000000,1.000000000
+i32,firefox,162.0,rare,0,8148,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"Zig, C resume, C sparse, C pairs",75,-1.000000000,1.000000000,1.000000000
+i32,firefox,162.0,twins,0,32222,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C sparse, C pairs",44,0.000000000,1.000000000,1.000000000
+i32,firefox,162.0,mist,1,65640,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C sparse, C pairs",6,-1.000000000,0.500000000,1.000000000
+i32,firefox,162.0,shower,1,262101,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,lead,uncertain,uncertain,uncertain,"C, Zig, C recent, C lanes, C resume, C sparse, C pairs",0,0.500000000,1.000000000,1.000000000
+i32,firefox,162.0,triplets,1,48255,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"Zig, C sparse, C pairs",2,-2.000000000,0.000000000,1.500000000
+i32,webkit,27.2,valid,0,2097155,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C sparse, C pairs",0,-1.000000000,0.000000000,0.500000000
+i32,webkit,27.2,edges,0,2010671,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C pairs",0,-2.000000000,0.000000000,1.000000000
+i32,webkit,27.2,scattered,0,1572467,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,0.000000000,1.000000000,0.000000000
+i32,webkit,27.2,burst,0,2097143,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C pairs",0,-2.000000000,0.000000000,1.000000000
+i32,webkit,27.2,invalid,0,0,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",55,-1.000000000,0.000000000,0.000000000
+i32,webkit,27.2,pulse,0,2094082,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C resume, C sparse, C pairs",0,-2.000000000,0.000000000,1.000000000
+i32,webkit,27.2,sparse,0,1966060,uncertain,uncertain,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,0.500000000,0.500000000
+i32,webkit,27.2,above,0,0,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",48,-1.000000000,0.000000000,0.500000000
+i32,webkit,27.2,intervals,0,1020235,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C resume, C sparse, C pairs",0,-1.500000000,0.000000000,1.000000000
+i32,webkit,27.2,short,0,998640,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"Zig, C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,0.000000000,1.000000000
+i32,webkit,27.2,irregular,0,1047680,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"Zig, C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,0.000000000,1.000000000
+i32,webkit,27.2,islands,0,2091010,uncertain,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C pairs",0,-1.000000000,0.000000000,0.000000000
+i32,webkit,27.2,switch,0,1032333,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,-1.500000000,0.000000000,0.500000000
+i32,webkit,27.2,bands,0,1999130,uncertain,uncertain,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,-0.500000000,0.500000000,1.000000000
+i32,webkit,27.2,drift,0,1838539,tie,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,0.000000000,0.500000000
+i32,webkit,27.2,mixedHigh,0,0,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C lanes, C resume, C sparse, C pairs",92,-1.000000000,0.000000000,1.000000000
+i32,webkit,27.2,rotate,0,0,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C lanes, C resume, C sparse, C pairs",79,-1.000000000,0.000000000,0.500000000
+i32,webkit,27.2,gaps,0,4121,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C resume, C sparse, C pairs",67,-1.000000000,-0.500000000,1.000000000
+i32,webkit,27.2,couple,0,8242,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C resume, C sparse, C pairs",54,-1.000000000,0.000000000,0.500000000
+i32,webkit,27.2,dense,0,34380,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C sparse, C pairs",48,-0.500000000,0.000000000,0.500000000
+i32,webkit,27.2,steps,0,65539,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C resume, C sparse, C pairs",26,-1.000000000,0.000000000,0.000000000
+i32,webkit,27.2,patches,0,23304,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C resume, C sparse, C pairs",54,-1.000000000,0.000000000,0.500000000
+i32,webkit,27.2,salt,0,32688,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C sparse, C pairs",5,0.000000000,0.000000000,0.500000000
+i32,webkit,27.2,spray,0,131095,uncertain,lead,lead,lead,lead,lead,uncertain,uncertain,uncertain,uncertain,"C, C sparse, C pairs",0,0.000000000,1.000000000,0.000000000
+i32,webkit,27.2,rare,0,8148,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C resume, C sparse, C pairs",50,-0.500000000,0.000000000,0.500000000
+i32,webkit,27.2,twins,0,32222,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C sparse, C pairs",20,-0.500000000,0.000000000,0.500000000
+i32,webkit,27.2,mist,1,65640,uncertain,uncertain,uncertain,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,"C sparse, C pairs",0,-1.000000000,0.500000000,1.000000000
+i32,webkit,27.2,shower,1,262101,lead,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C, C recent, C lanes, C resume, C sparse, C pairs",0,0.000000000,1.500000000,0.500000000
+i32,webkit,27.2,triplets,1,48255,uncertain,uncertain,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,"C sparse, C pairs",0,-1.000000000,0.000000000,1.000000000
+i64,node,v26.14.0,valid,0,2097155,loss,lead,lead,lead,uncertain,lead,lead,lead,uncertain,uncertain,"C lanes, C resume, C pairs",0,0.097845000,0.228201500,0.099921500
+i64,node,v26.14.0,edges,0,2010671,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C lanes",0,0.146514500,0.320554000,0.132475500
+i64,node,v26.14.0,scattered,0,1572467,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C resume, C pairs",0,0.268501000,0.421161500,0.176492500
+i64,node,v26.14.0,burst,0,2097143,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C lanes, C sparse",0,0.105014000,0.227811000,0.161695500
+i64,node,v26.14.0,invalid,0,0,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes",0,-0.065662500,-0.012979500,0.153938000
+i64,node,v26.14.0,pulse,0,2094082,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C resume",0,0.139010500,0.242814500,0.110977500
+i64,node,v26.14.0,sparse,0,1966060,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,C resume,0,0.328139000,0.437675500,0.192917500
+i64,node,v26.14.0,above,0,0,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume",0,-0.092755000,0.010763500,0.101207500
+i64,node,v26.14.0,intervals,0,1020235,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C pairs",0,0.015368000,0.099728500,0.223125000
+i64,node,v26.14.0,short,0,998640,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,Zig,0,0.118344000,0.192270000,0.062679000
+i64,node,v26.14.0,irregular,0,1047680,uncertain,uncertain,uncertain,uncertain,uncertain,lead,lead,lead,uncertain,uncertain,"C, Zig, C recent, C lanes",0,-0.064234500,0.138360000,0.189330500
+i64,node,v26.14.0,islands,0,2091010,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C lanes, C pairs",0,0.137762500,0.248098000,0.070129000
+i64,node,v26.14.0,switch,0,1032333,uncertain,lead,lead,lead,lead,lead,lead,uncertain,lead,uncertain,"C recent, C resume, C pairs",0,0.021750000,0.089736000,0.071098000
+i64,node,v26.14.0,bands,0,1999130,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C lanes, C sparse",0,0.161185000,0.350489000,0.129948000
+i64,node,v26.14.0,drift,0,1838539,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C lanes, C resume",0,0.377942500,0.453407000,0.169983000
+i64,node,v26.14.0,mixedHigh,0,0,uncertain,lead,lead,lead,uncertain,lead,lead,lead,uncertain,uncertain,C lanes,0,-0.098100500,0.103997500,0.077064500
+i64,node,v26.14.0,rotate,0,0,uncertain,lead,lead,lead,uncertain,lead,lead,lead,uncertain,uncertain,C lanes,0,0.032074500,0.140019500,0.149156000
+i64,node,v26.14.0,gaps,0,4121,uncertain,uncertain,lead,lead,lead,lead,lead,lead,uncertain,uncertain,C,0,0.099723500,0.281167500,0.121666500
+i64,node,v26.14.0,couple,0,8242,uncertain,uncertain,uncertain,lead,lead,lead,lead,lead,uncertain,uncertain,"C, Zig",0,0.031946500,0.247009000,0.262623000
+i64,node,v26.14.0,dense,0,34380,loss,uncertain,uncertain,lead,lead,lead,lead,lead,uncertain,uncertain,"C, Zig",0,-0.418506000,0.013094500,0.212786000
+i64,node,v26.14.0,steps,0,65539,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C, Zig",0,0.164687500,0.216529500,0.116292000
+i64,node,v26.14.0,patches,0,23304,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C, Zig",0,0.142233000,0.156975500,0.118498000
+i64,node,v26.14.0,salt,0,32688,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C, Zig",0,0.149253000,0.246692000,0.056793500
+i64,node,v26.14.0,spray,0,131095,lead,lead,lead,lead,lead,lead,lead,lead,lead,lead,Zig,0,0.061238500,0.292453000,0.053649000
+i64,node,v26.14.0,rare,0,8148,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,Zig,0,0.182189000,0.262054000,0.162828500
+i64,node,v26.14.0,twins,0,32222,uncertain,lead,uncertain,lead,lead,lead,lead,lead,uncertain,uncertain,Zig,0,0.097455000,0.282986500,0.126293000
+i64,node,v26.14.0,mist,1,65640,uncertain,uncertain,lead,lead,lead,lead,lead,lead,uncertain,uncertain,"C, Zig",0,0.088039000,0.162779500,0.117526500
+i64,node,v26.14.0,shower,1,262101,lead,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C lanes, C resume",0,0.370858000,0.581781500,0.339030000
+i64,node,v26.14.0,triplets,1,48255,uncertain,loss,uncertain,lead,lead,lead,lead,lead,loss,loss,"C, Zig",0,-0.358563000,-0.187155500,0.127471000
+i64,chromium,159.0.8154.58,valid,0,2097155,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C resume, C sparse",0,0.150000006,0.299999997,0.100000009
+i64,chromium,159.0.8154.58,edges,0,2010671,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C lanes, C resume, C sparse, C pairs",0,0.249999993,0.350000001,0.100000009
+i64,chromium,159.0.8154.58,scattered,0,1572467,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C lanes, C resume, C pairs",0,0.300000004,0.499999985,0.100000001
+i64,chromium,159.0.8154.58,burst,0,2097143,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C lanes, C resume, C sparse",0,0.200000003,0.350000001,0.099999994
+i64,chromium,159.0.8154.58,invalid,0,0,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C lanes, C resume, C sparse, C pairs",0,-0.100000009,0.049999997,0.100000009
+i64,chromium,159.0.8154.58,pulse,0,2094082,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C lanes, C resume, C sparse, C pairs",0,0.100000001,0.250000000,0.149999999
+i64,chromium,159.0.8154.58,sparse,0,1966060,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"Zig, C lanes, C sparse, C pairs",0,0.350000009,0.549999997,0.149999999
+i64,chromium,159.0.8154.58,above,0,0,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C resume",0,-0.100000001,0.000000000,0.199999996
+i64,chromium,159.0.8154.58,intervals,0,1020235,uncertain,lead,lead,lead,lead,uncertain,lead,uncertain,uncertain,uncertain,"C resume, C pairs",0,-0.000000015,0.249999993,0.050000012
+i64,chromium,159.0.8154.58,short,0,998640,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,Zig,0,0.250000000,0.350000009,0.100000001
+i64,chromium,159.0.8154.58,irregular,0,1047680,uncertain,uncertain,uncertain,lead,lead,lead,lead,lead,uncertain,uncertain,"C, Zig",0,-0.099999994,0.049999997,0.150000006
+i64,chromium,159.0.8154.58,islands,0,2091010,uncertain,lead,lead,lead,lead,lead,uncertain,lead,uncertain,uncertain,"C lanes, C sparse, C pairs",0,0.149999991,0.350000009,0.150000006
+i64,chromium,159.0.8154.58,switch,0,1032333,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C pairs",0,0.099999987,0.250000015,0.349999994
+i64,chromium,159.0.8154.58,bands,0,1999130,uncertain,lead,lead,uncertain,uncertain,lead,lead,lead,uncertain,uncertain,"C recent, C lanes",0,0.099999994,0.500000007,0.250000000
+i64,chromium,159.0.8154.58,drift,0,1838539,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C recent, C lanes, C sparse",0,0.350000001,0.500000000,0.100000001
+i64,chromium,159.0.8154.58,mixedHigh,0,0,uncertain,uncertain,lead,lead,uncertain,lead,lead,lead,uncertain,uncertain,"C, C lanes",0,0.050000004,0.200000010,0.200000003
+i64,chromium,159.0.8154.58,rotate,0,0,uncertain,lead,lead,lead,uncertain,lead,lead,lead,uncertain,uncertain,"Zig, C lanes",0,0.049999990,0.099999994,0.149999999
+i64,chromium,159.0.8154.58,gaps,0,4121,uncertain,uncertain,lead,lead,lead,lead,lead,lead,uncertain,uncertain,"C, Zig",0,0.100000001,0.300000004,0.149999999
+i64,chromium,159.0.8154.58,couple,0,8242,uncertain,lead,uncertain,lead,lead,lead,lead,lead,uncertain,uncertain,"C, Zig",0,0.100000009,0.250000000,0.150000006
+i64,chromium,159.0.8154.58,dense,0,34380,loss,uncertain,loss,lead,lead,lead,lead,lead,loss,loss,"C, Zig",0,-0.250000000,-0.050000004,0.100000009
+i64,chromium,159.0.8154.58,steps,0,65539,uncertain,lead,uncertain,lead,lead,lead,lead,lead,uncertain,uncertain,Zig,0,0.150000006,0.299999982,0.150000006
+i64,chromium,159.0.8154.58,patches,0,23304,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C, Zig",0,0.150000006,0.200000003,0.149999999
+i64,chromium,159.0.8154.58,salt,0,32688,uncertain,uncertain,uncertain,lead,lead,lead,lead,lead,uncertain,uncertain,Zig,0,0.149999999,0.250000000,0.200000010
+i64,chromium,159.0.8154.58,spray,0,131095,lead,lead,uncertain,lead,lead,lead,lead,lead,uncertain,uncertain,Zig,0,0.100000009,0.250000007,0.199999996
+i64,chromium,159.0.8154.58,rare,0,8148,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,Zig,0,0.149999991,0.299999997,0.199999996
+i64,chromium,159.0.8154.58,twins,0,32222,uncertain,lead,lead,lead,lead,lead,lead,lead,lead,lead,"C, Zig",0,0.199999988,0.250000000,0.199999996
+i64,chromium,159.0.8154.58,mist,1,65640,uncertain,lead,uncertain,lead,lead,lead,lead,lead,uncertain,uncertain,"C, Zig",0,0.099999994,0.150000006,0.100000001
+i64,chromium,159.0.8154.58,shower,1,262101,lead,lead,lead,lead,lead,lead,lead,lead,lead,lead,"Zig, C recent",0,0.500000000,0.649999991,0.150000006
+i64,chromium,159.0.8154.58,triplets,1,48255,loss,uncertain,loss,lead,lead,lead,lead,lead,loss,loss,Zig,0,-0.450000003,-0.299999997,0.199999996
+i64,firefox,162.0,valid,0,2097155,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",1,-2.500000000,0.000000000,1.500000000
+i64,firefox,162.0,edges,0,2010671,tie,uncertain,lead,uncertain,tie,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,0.000000000,1.000000000
+i64,firefox,162.0,scattered,0,1572467,uncertain,lead,lead,uncertain,uncertain,lead,lead,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,0.000000000,1.000000000,1.000000000
+i64,firefox,162.0,burst,0,2097143,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",2,-0.500000000,0.000000000,0.500000000
+i64,firefox,162.0,invalid,0,0,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",6,0.000000000,0.000000000,1.000000000
+i64,firefox,162.0,pulse,0,2094082,uncertain,lead,lead,uncertain,uncertain,uncertain,tie,tie,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,0.000000000,0.500000000
+i64,firefox,162.0,sparse,0,1966060,uncertain,lead,lead,uncertain,uncertain,uncertain,lead,uncertain,uncertain,uncertain,"Zig, C recent, C lanes, C resume, C pairs",0,0.000000000,1.500000000,1.000000000
+i64,firefox,162.0,above,0,0,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",5,-0.500000000,0.000000000,1.000000000
+i64,firefox,162.0,intervals,0,1020235,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,tie,tie,"C lanes, C resume, C sparse, C pairs",0,0.000000000,0.000000000,1.000000000
+i64,firefox,162.0,short,0,998640,uncertain,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"Zig, C recent, C lanes, C sparse",0,-0.500000000,0.000000000,1.000000000
+i64,firefox,162.0,irregular,0,1047680,uncertain,lead,lead,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,"Zig, C recent, C lanes, C resume, C sparse, C pairs",0,0.000000000,1.000000000,0.500000000
+i64,firefox,162.0,islands,0,2091010,uncertain,uncertain,lead,uncertain,tie,uncertain,tie,tie,tie,tie,"C recent, C lanes, C resume, C sparse, C pairs",0,0.000000000,0.000000000,1.000000000
+i64,firefox,162.0,switch,0,1032333,tie,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,tie,tie,"Zig, C recent, C lanes, C resume, C sparse, C pairs",0,0.000000000,0.000000000,0.000000000
+i64,firefox,162.0,bands,0,1999130,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C lanes, C resume, C pairs",0,-0.500000000,0.000000000,1.000000000
+i64,firefox,162.0,drift,0,1838539,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,0.000000000,0.500000000,1.000000000
+i64,firefox,162.0,mixedHigh,0,0,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C, Zig, C lanes, C sparse, C pairs",4,-0.500000000,0.000000000,0.500000000
+i64,firefox,162.0,rotate,0,0,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C, C lanes, C resume, C sparse, C pairs",2,-0.500000000,0.000000000,0.500000000
+i64,firefox,162.0,gaps,0,4121,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C, Zig, C resume, C sparse, C pairs",1,0.000000000,1.000000000,1.000000000
+i64,firefox,162.0,couple,0,8242,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C, Zig, C resume, C sparse, C pairs",2,0.000000000,1.000000000,1.000000000
+i64,firefox,162.0,dense,0,34380,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C, Zig, C resume, C sparse",2,0.000000000,0.000000000,0.500000000
+i64,firefox,162.0,steps,0,65539,uncertain,uncertain,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,"C, Zig, C resume, C sparse, C pairs",0,0.000000000,0.500000000,1.000000000
+i64,firefox,162.0,patches,0,23304,uncertain,uncertain,uncertain,lead,lead,uncertain,uncertain,lead,uncertain,uncertain,"C, Zig, C resume, C sparse, C pairs",0,0.000000000,1.000000000,1.000000000
+i64,firefox,162.0,salt,0,32688,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C, Zig, C sparse",4,0.000000000,1.000000000,1.000000000
+i64,firefox,162.0,spray,0,131095,lead,uncertain,lead,lead,lead,lead,lead,lead,uncertain,uncertain,"C, Zig, C sparse",0,0.000000000,1.000000000,0.500000000
+i64,firefox,162.0,rare,0,8148,uncertain,uncertain,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,"C, Zig, C resume, C sparse",0,0.000000000,0.500000000,1.000000000
+i64,firefox,162.0,twins,0,32222,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C, Zig, C sparse",2,0.000000000,1.000000000,0.500000000
+i64,firefox,162.0,mist,1,65640,tie,uncertain,uncertain,lead,lead,lead,uncertain,uncertain,tie,tie,"C, Zig, C sparse, C pairs",0,0.000000000,0.000000000,1.000000000
+i64,firefox,162.0,shower,1,262101,lead,uncertain,lead,uncertain,uncertain,uncertain,lead,lead,uncertain,uncertain,"C, Zig, C recent, C lanes, C resume",0,0.000000000,1.000000000,0.500000000
+i64,firefox,162.0,triplets,1,48255,uncertain,uncertain,uncertain,lead,lead,uncertain,uncertain,lead,uncertain,uncertain,"C, Zig, C resume",0,-1.000000000,0.000000000,1.000000000
+i64,webkit,27.2,valid,0,2097155,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,0.000000000,1.000000000
+i64,webkit,27.2,edges,0,2010671,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,1.000000000,1.000000000
+i64,webkit,27.2,scattered,0,1572467,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse",0,-1.000000000,0.500000000,1.000000000
+i64,webkit,27.2,burst,0,2097143,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,0.500000000,1.000000000
+i64,webkit,27.2,invalid,0,0,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C, C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,0.500000000,1.000000000
+i64,webkit,27.2,pulse,0,2094082,uncertain,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,0.000000000,1.000000000
+i64,webkit,27.2,sparse,0,1966060,uncertain,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C lanes, C resume, C sparse, C pairs",0,-1.000000000,0.500000000,1.000000000
+i64,webkit,27.2,above,0,0,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C resume, C sparse, C pairs",0,-1.000000000,0.000000000,0.500000000
+i64,webkit,27.2,intervals,0,1020235,tie,uncertain,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C lanes, C resume, C sparse",0,-1.000000000,0.500000000,0.500000000
+i64,webkit,27.2,short,0,998640,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C, Zig, C recent, C lanes, C resume, C sparse, C pairs",0,-1.500000000,0.000000000,0.500000000
+i64,webkit,27.2,irregular,0,1047680,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C, Zig, C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,1.000000000,1.000000000
+i64,webkit,27.2,islands,0,2091010,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,0.500000000,0.500000000
+i64,webkit,27.2,switch,0,1032333,tie,uncertain,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,0.500000000,0.500000000
+i64,webkit,27.2,bands,0,1999130,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,1.000000000,0.500000000
+i64,webkit,27.2,drift,0,1838539,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C recent, C lanes, C resume, C sparse, C pairs",0,-1.000000000,0.500000000,0.500000000
+i64,webkit,27.2,mixedHigh,0,0,uncertain,uncertain,uncertain,lead,uncertain,uncertain,uncertain,uncertain,uncertain,uncertain,"C lanes, C resume, C sparse, C pairs",0,-1.000000000,0.000000000,1.000000000
+i64,webkit,27.2,rotate,0,0,uncertain,uncertain,uncertain,uncertain,tie,uncertain,uncertain,uncertain,tie,tie,"C, Zig, C lanes, C resume, C sparse",0,0.000000000,0.000000000,1.000000000
+i64,webkit,27.2,gaps,0,4121,uncertain,uncertain,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,"C, Zig, C resume, C sparse",0,0.000000000,1.000000000,1.000000000
+i64,webkit,27.2,couple,0,8242,tie,uncertain,uncertain,lead,lead,uncertain,uncertain,lead,uncertain,uncertain,"C, Zig",0,0.000000000,0.500000000,1.000000000
+i64,webkit,27.2,dense,0,34380,tie,uncertain,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,"C, Zig, C resume, C sparse, C pairs",0,0.000000000,1.000000000,0.500000000
+i64,webkit,27.2,steps,0,65539,uncertain,uncertain,uncertain,lead,lead,uncertain,uncertain,uncertain,tie,tie,"C, Zig, C resume, C sparse",0,0.000000000,0.000000000,0.500000000
+i64,webkit,27.2,patches,0,23304,uncertain,uncertain,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,"C, Zig, C resume, C sparse, C pairs",0,0.000000000,1.000000000,1.000000000
+i64,webkit,27.2,salt,0,32688,tie,uncertain,uncertain,lead,lead,lead,lead,lead,uncertain,uncertain,"C, Zig, C sparse, C pairs",0,0.000000000,1.000000000,0.500000000
+i64,webkit,27.2,spray,0,131095,uncertain,tie,uncertain,lead,lead,lead,lead,lead,tie,tie,C,0,0.000000000,0.000000000,1.000000000
+i64,webkit,27.2,rare,0,8148,uncertain,uncertain,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,"C, C resume, C sparse, C pairs",0,0.000000000,0.500000000,1.000000000
+i64,webkit,27.2,twins,0,32222,uncertain,uncertain,uncertain,lead,lead,lead,lead,lead,uncertain,uncertain,"C, Zig",0,0.000000000,0.500000000,1.000000000
+i64,webkit,27.2,mist,1,65640,tie,uncertain,uncertain,uncertain,lead,uncertain,uncertain,uncertain,uncertain,uncertain,"C, Zig, C sparse, C pairs",0,-1.000000000,1.000000000,1.000000000
+i64,webkit,27.2,shower,1,262101,uncertain,uncertain,lead,uncertain,uncertain,uncertain,lead,lead,uncertain,uncertain,"C, C recent, C lanes, C resume",0,-0.500000000,0.500000000,0.500000000
+i64,webkit,27.2,triplets,1,48255,uncertain,uncertain,uncertain,lead,lead,uncertain,uncertain,uncertain,uncertain,uncertain,"C, Zig, C resume, C sparse, C pairs",0,-0.500000000,0.500000000,0.500000000

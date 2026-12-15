@@ -553,6 +553,30 @@ theorem windowOneAddress (pos stop base lane width : Nat)
       pos ≠ 2^32 - 1 := by
   rcases matchWidth with ⟨rfl,h⟩ | ⟨rfl,h⟩ <;> omega
 
+/- Consecutive lane masks pack in input order at both widths. -/
+theorem windowEight32 (a b : BitVec 4) :
+    a.zeroExtend 32 ||| (b.zeroExtend 32 <<< 4) = (b ++ a).zeroExtend 32 := by
+  bv_decide
+
+theorem windowEight64 (a b c d : BitVec 2) :
+    a.zeroExtend 32 ||| (b.zeroExtend 32 <<< 2) ||| (c.zeroExtend 32 <<< 4) |||
+      (d.zeroExtend 32 <<< 6) = (d ++ c ++ b ++ a).zeroExtend 32 := by
+  bv_decide
+
+/- The first read stays in the block even on a conditional update
+   with no hits. With two hits, ctz and 31 - clz visit each exactly
+   once, in increasing order. -/
+theorem windowUpdateBits (bits : BitVec 8) :
+    let m := bits.zeroExtend 32
+    let lo := m.ctz &&& 7
+    let hi := 31 - m.clz
+    lo < 8 ∧
+    (m = 0 → lo = 0) ∧
+    (m.cpop = 1 → m = (1 : BitVec 32) <<< lo) ∧
+    (m.cpop = 2 → lo < hi ∧ hi < 8 ∧
+      m = ((1 : BitVec 32) <<< lo ||| (1 : BitVec 32) <<< hi)) := by
+  bv_decide
+
 /- A rejected lane emits one word without changing the state. An
    accepted lane sees the state left by earlier lanes. The state can
    include the whole window, total and cursor. -/
@@ -588,6 +612,61 @@ theorem windowPatch {S W : Type} (step : S → W → W × S)
   | succ i ih =>
     rw [← Nat.add_assoc (tail+1) i 1]
     simp [List.replicate_succ,windowRun,ih]
+
+/- The emitter fills the public output with rejection values after
+   both source reads. It stores the second result before the first.
+   The private updates still occur in order and can alias one cell. -/
+theorem windowPairPatch {S W : Type} (step : S → W → W × S)
+    (reject x y : W) (state : S) (i gap tail : Nat) :
+    let first := step state x
+    let last := step first.2 y
+    let init := List.replicate (tail + 1 + gap + 1 + i) reject
+    windowRun step reject state
+      (List.replicate i none ++ some x :: (List.replicate gap none ++
+        some y :: List.replicate tail none)) =
+      ((init.set (gap + 1 + i) last.1).set i first.1,last.2) := by
+  induction i with
+  | zero => simp [windowRun,windowPatch,List.replicate_succ]
+  | succ i ih =>
+    rw [← Nat.add_assoc (tail+1+gap+1) i 1, ← Nat.add_assoc (gap+1) i 1]
+    simp [List.replicate_succ,windowRun,ih]
+
+/- In the conditional part of the scan, an empty mask chooses the old
+   cell, adds zero and leaves the masked byte cursor unchanged. -/
+theorem windowIdle (cell sum : BitVec 64) (cursor mask : BitVec 32)
+    (bounded : cursor &&& mask = cursor) :
+    sum + (cell - cell) = sum ∧ (cursor + 0) &&& mask = cursor := by
+  simp [bounded]
+
+/- The byte before the proposed stop is odd, even when the scan has
+   passed it. It never aliases the aligned cursor on a later retry.
+   Every full block, lane, and vector stays within both buffers. -/
+theorem windowEightAddress (pos stop base proposed width lane vec : Nat)
+    (size : base + stop < 2^31) (full : pos + 8*width ≤ stop)
+    (row : lane < 8) (aligned : pos % 2 = 0)
+    (plan : proposed > 0) (even : proposed % 2 = 0)
+    (shape : (width = 4 ∧ vec < 2) ∨ (width = 8 ∧ vec < 4)) :
+    pos ≠ proposed - 1 ∧ (pos < proposed - 1 ↔ pos < proposed) ∧
+    pos + lane*width + width ≤ stop ∧ base + pos + lane*width + width ≤ base + stop ∧
+    pos + 16*vec + 16 ≤ stop ∧ base + pos + 16*vec + 16 ≤ base + stop ∧
+    pos + 8*width < 2^32 := by
+  rcases shape with ⟨rfl,h⟩ | ⟨rfl,h⟩ <;> omega
+
+/- Check the addition even for a partial last block where there will
+   be no vector loads. A failed scan keeps the proposed scalar extent.
+   After progress, a retry visits at most the next eight rows. -/
+theorem windowEightRetry (start pos stop proposed width : Nat)
+    (size : stop < 2^31) (moved : start ≤ pos) (remaining : pos < stop)
+    (plan : start < proposed) (word : width = 4 ∨ width = 8)
+    (aligned : pos % (4*width) = 0) (groups : stop % (4*width) = 0)
+    (whole : proposed % (4*width) = 0) :
+    let next := pos + 8*width
+    let last := min (if start = pos then proposed else next) stop
+    next < 2^32 ∧ start + 4*width ≤ last ∧ pos + 4*width ≤ last ∧ last ≤ stop ∧ last % (4*width) = 0 ∧
+      (start < pos → last ≤ next) ∧
+      (next > stop → stop = pos + 4*width) := by
+  dsimp only
+  rcases word with rfl | rfl <;> split <;> omega
 
 /- A scan can pass the proposed scalar stop. After progress its new
    stop is one block beyond the first unread row. Clamp either choice
