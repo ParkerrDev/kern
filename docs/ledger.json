@@ -32917,7 +32917,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "e72875396e408e8423cee2025510a699a90872c3471e16ac37c9c36f2b6629a6"
+      "sha256": "e0553ffcd95425a033aa894720fe5a2470c7f95200598d67cbe4e76a61890117"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -36034,6 +36034,56 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "thirdGroup": {
+      "label": "Slop byte search after four qualifying fields",
+      "path": "evaluation/micro/third_group.md",
+      "sha256": "7b96e938c9f46ac08e23ff7e6420933ce95c4845dbc22b3b2809f65300c11255"
+    },
+    "thirdGroupRunner": {
+      "label": "Mixed record inputs and replay",
+      "path": "evaluation/micro/third_group.py",
+      "sha256": "343f6facf8f16265db87eb7f27d7e1762bcd4455b6eb8208b3f3de9f67f24d70"
+    },
+    "thirdGroupPrograms": {
+      "label": "Repeated records, full process and prepared intervals",
+      "path": "evaluation/micro/history/third_group/programs.json",
+      "sha256": "d296885658c4b2341d79a16c93166a8f4dcefc44eec38dcf18cbaaacca44aa44"
+    },
+    "thirdGroupHelpers": {
+      "label": "Byte search helper comparisons and controls",
+      "path": "evaluation/micro/history/third_group/helpers.csv",
+      "sha256": "549d12603b49f542cc1ff337f0eab8d3bdfc066c78b30d332e005b23e2eae2fd"
+    },
+    "thirdGroupReceipts": {
+      "label": "Helper and sample digests for the third group",
+      "path": "evaluation/micro/history/third_group/receipts.json",
+      "sha256": "341038b23eb95f825d3301bec3141c16789ce2f24fb754683b8be8254d76667b"
+    },
+    "thirdGroupTrace": {
+      "label": "Executed byte search feature checks",
+      "path": "evaluation/micro/history/third_group/trace.json",
+      "sha256": "dcadee5e721bfdb33c235717bad1ed84336cfe4e4bf55e69a9755ac6374f8b64"
+    },
+    "thirdGroupHost": {
+      "label": "Host observations for the third group",
+      "path": "evaluation/micro/history/third_group/host.json",
+      "sha256": "5e32fac960eb340bbe90db1e2ec0fda703c067ac937c1c877c19228d2874b95c"
+    },
+    "thirdGroupSamples": {
+      "label": "Repeated records and helper samples",
+      "path": "evaluation/micro/history/third_group/samples.xz",
+      "sha256": "efcc2b544d3560ebe2d012b6cea9f11533edf8a878326495ec356ad6acd0472a"
+    },
+    "thirdGroupVaried": {
+      "label": "Mixed record measurements and host summaries",
+      "path": "evaluation/micro/history/third_group/varied.json",
+      "sha256": "9221589cfec7f0f88f50e4b625d0a42513c733569374fd7f48cc5910c7ba844d"
+    },
+    "thirdGroupRaw": {
+      "label": "Mixed record samples",
+      "path": "evaluation/micro/history/third_group/varied.xz",
+      "sha256": "620e9bae47905e3385e32c45ebf1c99aef44e3845b16a16e1ba28094413118b0"
+    },
     "scanDispatch": {
       "label": "Repeated Slop byte searches and the fifth-call cost",
       "path": "evaluation/micro/scan_dispatch.md",
@@ -36342,7 +36392,7 @@
     "seekModel": {
       "label": "First matching byte and feature checks",
       "path": "proofs/ByteScan.lean",
-      "sha256": "50595bc6c93a81293500766b6c739be17c1159d408ea7787c1cdc172afa5b285"
+      "sha256": "f26578188f770fdfd51a74023ebc28e604f722ca37e161b3a9f4cb331240d2f2"
     },
     "seekBatch": {
       "label": "Repeated byte search study",
@@ -36637,7 +36687,7 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "e59bd16a7ffe657cdd4dc310de3d0e17e92c0b4c4a6a11b5612faa801710d8f2"
+      "sha256": "37673084a2bdec845af28b30aaa5a5590219f35f4e1ce992384cf9981668c2dd"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
@@ -36662,7 +36712,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "df642380f3a6ac033199ed5be7be6ad41e0f406fdb3a8ce7240dae904c6a923a"
+      "sha256": "236227e8bc20e8df958d6f09f9d25e74719d58c3029c9be71c73c03d15638a70"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -36707,7 +36757,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "b0b52e67e3b9fc916b1c4e9440cf2ffd1b43bf60bb7fb77c3d01a021944ef000"
+      "sha256": "d7c92bc88b731280ecf546fea8e549e5dbda1e0b4dee90b09b87bf6c15e6f947"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -37987,7 +38037,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "df642380f3a6ac033199ed5be7be6ad41e0f406fdb3a8ce7240dae904c6a923a"
+      "sha256": "236227e8bc20e8df958d6f09f9d25e74719d58c3029c9be71c73c03d15638a70"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -39167,7 +39217,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "292841ff304d65f9d1555b542b6a412583600797191e858000186a32c9494a1a"
+      "sha256": "0592d082f350e7c1d587d8f9a4e2440fd705a4ac5f8c6bf3ce89e799033c7126"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",

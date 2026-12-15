@@ -880,40 +880,46 @@ tx_findbyte:
 .Lfb_match:
     mov rax,rsi
     sub rax,rdi
-    .irp n,1,2,3
-        pmovmskb esi,xmm\n
-        test esi,esi
-        jnz .Lfb_extra_hit
+    jmp .Lfb_check
+    .irp n,4,3,2
+.Lfb_hit\n:
         add rax,16
     .endr
-    mov esi,edx
-.Lfb_extra_hit:
+.Lfb_hit1:
     bsf esi,esi
     add rax,rsi
     ret
 .Lfb_wait:
-    # With no final decision, screen the next 64 bytes before
-    # counting this call or probing. At least 192 bytes remain.
-    # Keep the observed byte in EDX and resolve hits in order.
+    # Screen bytes 64..127 and, at count twelve, 128..191.
+    # Even the second pass starts with at least 128 bytes left.
     .irp n,1,2,3,4
         movdqu xmm\n,[rdi+rax+16*(\n-1)]
     .endr
     .irp n,1,2,3,4
         pcmpeqb xmm\n,xmm0
     .endr
+.Lfb_check:
+    # Test masks in address order. An aligned match always returns
+    # here because its fourth mask includes all four vectors.
     .irp n,1,2,3,4
         pmovmskb esi,xmm\n
         test esi,esi
-        jnz .Lfb_extra_hit
-        add rax,16
+        jnz .Lfb_hit\n
     .endr
-    sub rcx,64
-    # Four is a partial probe. Otherwise a search may spend up to
-    # four deferrals (0, 3, 6, 9). Comparisons still probe at six.
+    # Thirteen is local to EDX. On a second miss, detect from
+    # offset 128 so even a 256-byte slice fits an AVX2 group.
+    # Both LEAs preserve the flags for the count-twelve branch.
+    cmp edx,12
+    ja .Lfb_detect
+    lea rax,[rax+64]
+    lea rcx,[rcx-64]
+    jne .Lfb_continue
+    inc edx
+    jmp .Lfb_wait
+.Lfb_continue:
+    # Four completes a partial probe. Only 0, 3, 6 and 9 advance.
     cmp edx,4
     je .Lfb_detect
-    cmp edx,12
-    jae .Lfb_detect
     test r9,r9
     jz .Lfb_span
     mov r11,rax

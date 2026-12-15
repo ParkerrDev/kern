@@ -197,6 +197,17 @@ theorem after_prefix (xs : List Byte) (n : Byte) (known start : Nat)
   rw [List.take_append_drop,ite_eq_right ok,List.length_take,Nat.min_eq_left (by omega)] at h
   omega
 
+/- After two empty groups, one more unaligned group fits. Keeping
+   the cursor at 128 for dispatch also fits a full wide group. -/
+theorem third_group (xs : List Byte) (n : Byte) (fuel : Nat)
+    (room : 256 ≤ xs.length) (miss : n ∉ xs.take 128) :
+    128 + 64 ≤ xs.length ∧ 128 + 128 ≤ xs.length ∧
+    128 + grouped n 64 1 (xs.drop 128) = xs.idxOf n ∧
+    128 + grouped n 128 fuel (xs.drop 128) = xs.idxOf n := by
+  rw [ordered,ordered]
+  have h := after_prefix xs n 128 128 (by omega) miss (by omega)
+  exact ⟨by omega, room, h, h⟩
+
 theorem restart_result (xs : List Byte) (n : Byte) (addr fuel : Nat)
     (room : 256 ≤ xs.length) (miss : n ∉ xs.take 64) :
     restart addr + grouped n 128 fuel (xs.drop (restart addr)) = xs.idxOf n := by
@@ -423,5 +434,17 @@ theorem retained_hit (a b c d : BitVec 16) :
     · by_cases hc : c = 0#16 <;> simp [firstMask,ha,hb,hc]
     · simp [firstMask,ha,hb]
   · simp [firstMask,ha]
+
+/- Entering from an aligned hit guarantees that the shared ordered
+   mask tests return before the empty-group dispatch path. -/
+theorem selected_hit (a b c d : BitVec 16)
+    (hit : (d ||| c) ||| (b ||| a) ≠ 0#16) :
+    (firstMask a (b ||| a) c ((d ||| c) ||| (b ||| a))).2 ≠ 0#16 := by
+  unfold firstMask
+  split
+  · assumption
+  split
+  · assumption
+  split <;> assumption
 
 end ByteScan

@@ -727,9 +727,14 @@ leaf 7 query remains. Unless a final choice of one or two was read,
 check bytes 64 through 127 as four ordered SSE2 vectors first.
 A hit leaves the pending count and any partial decision untouched.
 
-After 128 misses, four finishes the partial probe and twelve requests
-full detection. With counting enabled, a search that reads zero, three,
-six or nine tries to add three to the shared byte. A concurrent decision
+After 128 misses, four finishes the partial probe. At twelve, search
+bytes 128 through 191 first. A match returns without changing the byte.
+On a miss, start full detection with the cursor still at 128. This leaves
+room for an aligned 128-byte group even on a 256-byte slice. The value
+thirteen used for this pass stays in a register.
+
+With counting enabled, a search that reads zero, three, six or nine
+tries to add three to the shared byte. A concurrent decision
 survives a failed update. Without storage, use the same search path
 without changing the count.
 
@@ -746,11 +751,12 @@ the cursor down inside the checked prefix
 and test 30 more groups of 64 bytes using the SSE2 loop. The first
 unchecked offset is 2,048 minus the low four bits of the slice address.
 A hit here skips detection and consumes one allowance if counting is enabled. An empty
-prefix starts detection immediately. If the byte has reached twelve,
-the next eligible search needs only 128 misses to start detection.
+prefix starts detection immediately.
 A comparison can also consume an allowance or publish a decision.
 The [repeated search study](../../evaluation/micro/scan_dispatch.md)
 measures gains through four calls and later regressions.
+The [third group study](../../evaluation/micro/third_group.md)
+checks the fifth call and fields with different match positions.
 The [long search results](../../evaluation/micro/search_window.md)
 include mixed batches and the cost of searching beyond this prefix.
 

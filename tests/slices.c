@@ -337,11 +337,35 @@ static int scan_prefix(void) {
             x[at]=x[n-1]=key;
             Byte state=0;
             for (Byte step=3;step<=15;step+=3) {
-                Byte expected=at<stop && !COUNT_CALLS ? 0 : at<stop && step<15 ? step : decision;
+                Byte expected=decision;
+                if (at<stop && !COUNT_CALLS) expected=0;
+                else if (at<stop && step<15) expected=step;
+                else if (at<192) expected=12;
                 if (scan_impl(base,size,off,n,key,&state)!=off+at || state!=expected) return 126;
             }
             if (scan_impl(base,size,off,n,key,(Byte *)0)!=off+at) return 127;
             x[at]=x[n-1]=3;
+        }
+    }
+    return 0;
+}
+
+// Start with the last pending count. Force the shortest legal suffix
+// against a guard page and vary the alignment and both matching lanes.
+static int scan_third(void) {
+    const Word size=3*PAGE;
+    Byte *base=large+PAGE, decision=dispatch[PAGE-1];
+    for (Word n=256;n<320;++n) {
+        Word off=size-n;
+        Byte *x=base+off;
+        for (Word at=127;at<=192;++at)
+        for (Word key=0;key<=255;key+=255) {
+            Byte state=12;
+            x[at]=x[at+1]=x[n-1]=key;
+            if (scan_impl(base,size,off,n,key,&state)!=off+at ||
+                state!=(at<192 ? 12 : decision)) return 148;
+            x[at]=x[at+1]=x[n-1]=3;
+            if (scan_impl(base,size,off,n,key,&state)!=size || state!=decision) return 149;
         }
     }
     return 0;
@@ -944,6 +968,7 @@ int check(void) {
 #ifdef __x86_64__
     int search=scan_cutoff();
     if (!search) search=scan_prefix();
+    if (!search) search=scan_third();
     if (search) return search;
     int cutoff=compare_cutoff();
     if (cutoff) return cutoff;
