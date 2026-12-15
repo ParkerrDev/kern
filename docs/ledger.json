@@ -32657,6 +32657,14 @@
           "bloodRecursiveTable",
           "bloodRecursiveRunner",
           "bloodRecursiveProof",
+          "bloodMultiple",
+          "bloodMultipleFirst",
+          "bloodMultipleTable",
+          "bloodMultipleRunner",
+          "bloodMultipleOriginal",
+          "bloodMultipleInputs",
+          "bloodMultipleMiddle",
+          "bloodMultipleReplay",
           "bloodTriples",
           "bloodTriplesTable",
           "bloodTriplesRunner",
@@ -38532,7 +38540,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "60c24699cbd29aa194e7b3c3a7ed0e71f8263865599f5d3b236e0e0cf0a8e9cb"
+      "sha256": "ba74daee142205204a27e202ea306b5c3eaf5d320bfae3cf704f185682f24d91"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -38628,6 +38636,46 @@
       "label": "Rule priority and ordered filtering",
       "path": "proofs/RecursiveSearch.lean",
       "sha256": "e011c59d3378e245e96f3d0d0402f4b42a13dd747d3d7a9fcebaff496bf9f22b"
+    },
+    "bloodMultiple": {
+      "label": "Multiple Unicode patterns, 2,816 launches on 22 known inputs",
+      "path": "bench/cli-multiple.json",
+      "sha256": "1bdbf0248f360f04582a25b1140167da87f2e7d115201092bf129313371fd1de"
+    },
+    "bloodMultipleFirst": {
+      "label": "Initial multi-pattern run, 2,048 launches",
+      "path": "bench/cli-multiple-before.json",
+      "sha256": "4064b8b9df9adf6ae7ac03ee20502f9214fcacfe4ad70c3baa042e96414e00d2"
+    },
+    "bloodMultipleMiddle": {
+      "label": "First run with six extra pattern sets",
+      "path": "bench/cli-multiple-middle.json",
+      "sha256": "806aa687eeaa22d7dbfce03ba3c16ee52cc50dfa08e786d1cf89789e82285c53"
+    },
+    "bloodMultipleReplay": {
+      "label": "Rebuild the second multi-pattern comparison",
+      "path": "evaluation/cli/multiple_middle.py",
+      "sha256": "e68f9253eddde25b0bbcadc1a322450f313ccd29952a8b50c33d1ecdaa33223c"
+    },
+    "bloodMultipleTable": {
+      "label": "Unicode sets against bgrep, ripgrep and the previous lgrep",
+      "path": "docs/blood-multiple.csv",
+      "sha256": "a479c346847e71d96dd31b0c2f1d906c7518dfaa3fcb9aabf43bfa0a20c9c19b"
+    },
+    "bloodMultipleRunner": {
+      "label": "Rebuild the multi-pattern comparison",
+      "path": "evaluation/cli/multiple.py",
+      "sha256": "b1f0c9aa5bb5cb586e1dfb200114e3dfa2e69a74406fd7ea9b3e0412db1cd064"
+    },
+    "bloodMultipleOriginal": {
+      "label": "Rebuild the initial multi-pattern comparison",
+      "path": "evaluation/cli/multiple_before.py",
+      "sha256": "2500a09ef2ebecbd411e555dba0a4f304e11bb6806bc3608fae8545b2c4e68eb"
+    },
+    "bloodMultipleInputs": {
+      "label": "Pattern sets and their reference outputs",
+      "path": "evaluation/cli/multi_inputs.py",
+      "sha256": "39e1d2012822edab3745623644c8a2a83fea299751133880de7dc2ae079fb5a3"
     },
     "bloodTriples": {
       "label": "Three-byte verification, 3,584 launches and six reserved patterns",
@@ -38857,7 +38905,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "aadef42bc7983db0ea60db0feb621b4a343c3a7cb08ad57dc379c8d871460ff5"
+      "sha256": "05cf7409062897d7fb8c384a7f96cabaf08d24c3867154d9294ab717dcdea163"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",

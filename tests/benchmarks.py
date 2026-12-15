@@ -775,7 +775,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -1011,6 +1011,10 @@ class Pilot(unittest.TestCase):
             for left, right in (("numbered", "joined"), ("source", "shards")):
                 self.assertEqual(study["inputs"][left]["sha256"], study["inputs"][right]["sha256"])
                 self.assertEqual(study["fixture"][left], study["fixture"][right])
+        elif group_name == "multiple":
+            self.assertEqual(study["commands"], runner.commands())
+            self.assertEqual({k: (v["size"], v["rows"]) for k, v in study["inputs"].items()},
+                             {'log': (933082, 12000), 'project': (1030642, 24521), 'other': (1026009, 24521), 'later': (955351, 12000)})
         elif group_name in ("phrases", "streams", "triples"):
             for key, size, lines in (("log", 7155158, 90000), ("near", 3186688, 12288), ("source", 73000322, 2118903)):
                 self.assertEqual((study["inputs"][key]["size"], study["inputs"][key]["rows"]), (size, lines))
@@ -1033,6 +1037,13 @@ class Pilot(unittest.TestCase):
                     else:
                         self.assertIn("-z", group[name])
                         self.assertIn("-j1", group[name])
+                elif group_name == "multiple":
+                    argv = group[name]
+                    patterns = runner.JOBS[key][1]
+                    self.assertEqual(argv[argv.index("-Fi")+1:], [x for w in patterns for x in ("-e", w)])
+                    self.assertIn("-j1", argv)
+                    self.assertEqual("--unicode" in argv, name in ("SlopLang", "Previous"))
+                    self.assertNotIn("--no-unicode", argv)
                 elif group_name in ("phrases", "folding", "streams", "triples"):
                     self.assertEqual(group[name][-1], runner.JOBS[key][1])
                     self.assertIn("-Fi", group[name])
@@ -1056,7 +1067,7 @@ class Pilot(unittest.TestCase):
                 else:
                     self.assertEqual(group[name][1], "-P")
                     self.assertEqual(group[name][-1], runner.JOBS[key][1])
-                if name in ("Blood", "ripgrep") and group_name not in ("phrases", "folding", "streams", "triples"):
+                if name in ("Blood", "ripgrep") and group_name not in ("phrases", "folding", "streams", "triples", "multiple"):
                     self.assertIn("--no-unicode", group[name])
         intervals = listing.intervals(study, tuple(runner.JOBS), runner.NAMES)
         self.assertEqual(intervals, study["intervals"])
@@ -1087,6 +1098,10 @@ class Pilot(unittest.TestCase):
                 self.assertEqual(shlex.split(row["arguments"]), [*args, root])
                 self.assertEqual(row["output_unit"], "paths" if "--files" in args or "-Fl" in args else "matching lines")
                 self.assertEqual(int(row["output_count"]), study["fixture"][key]["count"])
+            elif group_name == "multiple":
+                self.assertEqual(json.loads(row["patterns"]), list(runner.JOBS[key][1]))
+                self.assertEqual(int(row["matching_lines"]), study["fixture"][key]["count"])
+                self.assertEqual(int(row["added_in_second_run"]), int(key in runner.ADDED))
             else:
                 self.assertEqual(row["pattern"], runner.JOBS[key][1])
                 self.assertEqual(int(row["matching_lines"]), study["fixture"][key]["count"])
@@ -1178,6 +1193,40 @@ class Pilot(unittest.TestCase):
             self.assertEqual(expected["hidden"]["count"], 8)
             self.assertEqual(expected["projectall"]["count"], 17)
             self.assertEqual(expected["numbered"]["count"], 7)
+
+    def test_blood_multiple_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import listing, multiple, multiple_before, multiple_middle, triples
+        older = json.loads(multiple_before.ARCHIVE.read_bytes())
+        middle = json.loads(multiple_middle.ARCHIVE.read_bytes())
+        data = json.loads(multiple.ARCHIVE.read_bytes())
+        self.assertEqual(multiple_middle.checked(middle), middle["medians"])
+        self.assertEqual(listing.intervals(middle, tuple(multiple.JOBS), multiple.NAMES), middle["intervals"])
+        for field in ("inputs", "fixture", "commands"):
+            self.assertEqual(middle[field], data[field])
+        for field in ("sources", "binaries"):
+            self.assertEqual(middle[field]["previous"], older[field]["lgrep"])
+            self.assertEqual(data[field]["previous"], middle[field]["lgrep"])
+        self.assertEqual(multiple_before.checked(older), older["medians"])
+        self.assertEqual(listing.intervals(older, tuple(multiple_before.JOBS), multiple_before.NAMES),
+                         older["intervals"])
+        self.assertEqual(older["sources"]["previous"], json.loads(triples.ARCHIVE.read_bytes())["sources"]["lgrep"])
+        self.assertEqual(tuple(multiple.JOBS), (*multiple_before.JOBS, *multiple.ADDED))
+        for field in ("inputs", "fixture", "commands"):
+            for key, expected in older[field].items():
+                self.assertEqual(data[field][key], expected)
+        self.check_search_replay(multiple, "multiple", "bloodMultiple",
+                                 [1151, 2008, 91, 404, 1011, 12000, 168, 559, 70, 105, 139, 124,
+                                  43, 12000, 43, 99, 121, 186, 1213, 3052, 1013, 3123], [654, 656, 336], [66, 66, 3])
+        detail = multiple.export()[0]["detail"]
+        self.assertEqual([k for k, row in detail.items() if row["added_in_second_run"]], list(multiple.ADDED))
+        for k, row in detail.items():
+            self.assertEqual(row["patterns"], list(multiple.JOBS[k][1]))
+        cells = data["intervals"]["cells"]
+        for peer, count in zip(multiple.NAMES[1:], [18, 18, 3], strict=True):
+            self.assertEqual(sum(c["simultaneous95"][1] < 1 for k, c in cells.items()
+                                 if k.split("/")[0] in multiple.ADDED and f"/{peer}/" in k), count)
 
     def test_blood_triples_replay(self):
         sys.path.insert(0, ".")

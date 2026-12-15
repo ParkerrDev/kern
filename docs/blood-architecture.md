@@ -2,6 +2,8 @@
 
 [All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[Multiple Unicode patterns](#multiple-unicode-patterns) · [22 searches](https://slop-lang.org/?compare=Blood&rows=multiple#compare) · [198 comparisons](blood-multiple.csv) · [2,816 launches](../bench/cli-multiple.json)
+
 [Checking all three bytes](#checking-all-three-bytes) · [28 searches](https://slop-lang.org/?compare=Blood&rows=triples#compare) · [252 comparisons](blood-triples.csv) · [3,584 launches](../bench/cli-triples.json)
 
 [Masked byte pairs](#masked-byte-pairs) · [22 searches](https://slop-lang.org/?compare=Blood&rows=streams#compare) · [198 comparisons](blood-streams.csv) · [2,816 launches](../bench/cli-streams.json)
@@ -289,6 +291,41 @@ SlopLang finished first in **474 of 480** timed pairs against Blood and **479 of
 **Checks and cost.** An independent Python reference used explicit fixture membership tests and byte patterns. All 1,536 ordered outputs matched, including path prefixes and line numbers. The [test suite](../tests/lgrep.py) passed 653 checks on each of four builds. [Six Lean theorems](../proofs/RecursiveSearch.lean) cover priority, restoring parent rules and ordered filtering. The executable grew from 58,534 to 78,671 bytes with the same compiler and flags. The queue reserves 64 MiB of virtual space for paths. Peak RSS measures resident pages.
 
 **Scope.** This is a local comparison with [Blood bgrep 0.1.7](https://blood-lang.org/bgrep) and ripgrep 16 on warm Linux x86-64 files. AArch64 used emulation for correctness only. [Directory rules](tasks.md#recursive-search) cover a byte subset, with no global or ancestor Git configuration. The tree must stay stable between discovery and opening. Cold storage, Unicode and full compatibility with Git remain open. The other search studies below use explicit files.
+
+## Multiple Unicode patterns
+
+[Compare 22 searches](https://slop-lang.org/?compare=Blood&rows=multiple#compare) · [Time and memory](blood-multiple.csv) · [Final samples](../bench/cli-multiple.json) · [Reproduce all three runs](../evaluation/cli/README.md#multiple-unicode-patterns)
+
+**SlopLang had lower medians than Blood and ripgrep for elapsed time, CPU time and peak resident memory on all 22 searches.** The adjusted 95% intervals favored SlopLang on all 66 comparisons with each external peer. SlopLang finished sooner in 654 of 660 measured pairs with Blood and 656 of 660 with ripgrep. All patterns were known by this run. This measures the tested commands on one machine.
+
+### What changed across three runs
+
+1. [Separate cursors](https://github.com/ParkerrDev/slop-lang/commit/491528ca6aab90ed33f3e455a654b396b34408cf) let up to 16 patterns share a sample of the input. Each keeps its first verified hit in the remaining rows. The scanner outputs the earliest matching row once and keeps later hits. In the [first run](../bench/cli-multiple-before.json), the eight-message search took 1.356 ms at the median against 47.533 ms for SlopLang’s previous per-row matcher. Against Blood, 41 of 48 comparisons favored SlopLang. Blood won both time metrics for function names, exception names and command flags. One elapsed interval was inconclusive.
+2. [Shorter filters](https://github.com/ParkerrDev/slop-lang/commit/ccf5e3d1c920b35087f00e837ba6b50e76fb7297) let short patterns use three adjacent characters. Variable-width prefixes are checked while walking backward. The [second run](../bench/cli-multiple-middle.json) included six new sets chosen before timing, on previously unused rows of the same log generator and project archive. It resolved the earlier losses to Blood and favored SlopLang in 64 of 66 comparisons. For `while `, `else ` and `return ` together, Blood had the lower median elapsed time, 1.783 ms against 1.834 ms. Both time intervals overlapped one.
+3. [Adjacent pairs](https://github.com/ParkerrDev/slop-lang/commit/fd01f2a4d1a7f60cb204406bc544a659906534d1) can replace the single-character filter when the scanner cannot use three characters. For example, the long s in `elſe` takes two UTF-8 bytes. The first two letters still occupy one byte each. The new filter checks those two letters and confirms the rest of the word. The [final run](../bench/cli-multiple.json) reused all 22 searches from run 2.
+
+The table gives median elapsed milliseconds in the final run. Each row counts once even if it matches several patterns. The [CSV](blood-multiple.csv) contains every pattern, all three metrics and the paired intervals.
+
+| Search | Matching lines | SlopLang | Blood | ripgrep | Previous lgrep |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Eight service messages | 404 | 1.413 | 4.285 | 7.919 | 1.373 |
+| Overlapping words and duplicates | 1,011 | 0.994 | 1.773 | 2.819 | 1.029 |
+| Four entry points | 105 | 0.730 | 1.312 | 2.748 | 0.720 |
+| Eight error names | 139 | 1.055 | 1.537 | 5.090 | 1.060 |
+| Sixteen command flags | 124 | 1.268 | 1.608 | 3.021 | 1.279 |
+| Control flow | 1,213 | 1.086 | 1.628 | 2.724 | 1.660 |
+| SlopLang utilities | 121 | 0.806 | 1.401 | 2.564 | 0.838 |
+| One status value | 12,000 | 1.911 | 2.236 | 3.466 | 1.837 |
+
+Against the preceding SlopLang version, the final change reduced both time metrics on control flow and CPU time on utility names. It increased both time metrics for `status=ok` alone, which matched every row. The other 61 comparisons were inconclusive. The optimized x86-64 program grew from 133,867 to 135,011 bytes. The effect of that growth on other uses remains open.
+
+### Scope and checks
+
+The [input generator](../evaluation/cli/multi_inputs.py) uses two disjoint 12,000-line log segments and two disjoint systematic samples from 245,208 project lines. Eighteen commands pass 2 to 16 patterns with `-e`. Four one-pattern searches check for regressions. All four tools read the same bytes on one Linux x86-64 CPU. Every launch had to match the count and ordered hash of the original lines selected by a Python reference using Unicode 16 simple folds. Every run included bgrep 0.1.7, ripgrep 16.0.0 and two lgrep sources built with the same compiler within that run.
+
+Each run used two warmups and 30 randomized measured rounds per case. Across the three runs, all 7,680 launches matched the reference. Each analysis used 10,000 paired bootstrap draws and two-sided Bonferroni correction across its own comparisons. The final family contains 198 comparisons. A favorable result requires the upper bound of the simultaneous 95% interval for the geometric mean ratio to be below one. The intervals do not adjust for tuning across runs. CPU pressure and an increase in the throttle counter occurred in all runs. The first two also recorded I/O pressure. Independent inputs, machines and formal acceptance remain open.
+
+[Executable checks](../tests/lgrep.py) passed 997 cases on Linux x86-64 and 997 under AArch64 emulation. [Lean](../proofs/Search.md#unicode-fixed-strings) checks how valid cursors combine and which later positions can be reused. It also checks the spelling capacity and how an exact pair or triple combines with a reverse prefix and a forward suffix. Correct decoding, individual cursor positions and generated machine instructions remain assumptions.
 
 ## Checking all three bytes
 

@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "triples", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "multiple", "triples", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -257,6 +257,7 @@ const workloadGroups = (() => {
       }
       notes.push("Word pairs use three runs per implementation.");
     }
+    const multiple = name === "Blood" && bloodRows.value === "multiple";
     const triples = name === "Blood" && bloodRows.value === "triples";
     const streams = name === "Blood" && bloodRows.value === "streams";
     const phrases = name === "Blood" && bloodRows.value === "phrases";
@@ -308,6 +309,7 @@ const workloadGroups = (() => {
       updates ? slopData.bloodUpdates :
       compound ? slopData.bloodCompound :
       groups ? slopData.bloodGroups :
+      multiple ? slopData.bloodMultiple :
       triples ? slopData.bloodTriples :
       streams ? slopData.bloodStreams :
       phrases ? slopData.bloodPhrases :
@@ -326,6 +328,7 @@ const workloadGroups = (() => {
       updates ? "blood-updates.csv" :
       compound ? "blood-compound.csv" :
       groups ? "blood-groups.csv" :
+      multiple ? "blood-multiple.csv" :
       triples ? "blood-triples.csv" :
       streams ? "blood-streams.csv" :
       phrases ? "blood-phrases.csv" :
@@ -412,6 +415,29 @@ const workloadGroups = (() => {
       ["modules", "TODO in module files"],
       ["filter", "TODO outside test directories"],
       ["select", "Functions in project modules"]
+    ] : multiple ? [
+      ["script", "Four scripts"],
+      ["cities", "Wien, Osaka and Kelvin"],
+      ["pair", "Two service messages"],
+      ["messages", "Eight service messages"],
+      ["overlap", "Duplicate and overlapping words"],
+      ["states", "Three status values"],
+      ["targets", "Four CPU names"],
+      ["names", "Four language names"],
+      ["headers", "Python imports"],
+      ["functions", "Four entry points"],
+      ["exceptions", "Eight error names"],
+      ["options", "Sixteen command flags"],
+      ["single_city", "Control · Wien"],
+      ["single_state", "Control · status=ok"],
+      ["single_phrase", "Control · Vienna closure"],
+      ["single_target", "Control · AArch64"],
+      ["tools", "Run 2 · SlopLang utilities"],
+      ["editor", "Run 2 · Editor terms"],
+      ["control", "Run 2 · Control flow"],
+      ["places", "Run 2 · Place names and Kelvin"],
+      ["units", "Run 2 · Units"],
+      ["services", "Run 2 · Service terms"]
     ] : triples || streams || phrases ? Object.keys(study.scores).map(key =>
       [key, (study.detail[key].reserved ? "Reserved · " : "") + longSearchLabels[key]]) : folding ? [
       ["kelvin", "KELVIN and the Kelvin sign"],
@@ -670,6 +696,9 @@ const workloadGroups = (() => {
         else if (recursive) notes.push("Every tool started with one directory. The source tree holds 3,725 files. " +
           "The project adds nine files, ignore rules, links and a pipe. Python checked the complete ordered output. " +
           "One CPU, 30 rounds on a shared Linux laptop. The CSV includes arguments, output counts and ripgrep results.");
+        else if (multiple) notes.push("18 searches use two to sixteen patterns. Four controls use one. Each matching line appears once. " +
+          "Six sets first appeared in run 2. All were known by this third run. One CPU, 30 rounds on a shared Linux laptop. " +
+          "The CSV includes the patterns, ripgrep and the previous SlopLang build.");
         else if (triples) notes.push("SlopLang checks three adjacent bytes before comparing the full pattern. " +
           "Six searches were reserved before timing. The other 22 were measured earlier. One CPU, 30 rounds on a shared Linux laptop. " +
           "Intervals use a supplemental 50,400 draws. The standard 10,000 cannot resolve 252 comparisons. The CSV also includes ripgrep and the previous lgrep.");

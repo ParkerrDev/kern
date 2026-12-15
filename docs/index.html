@@ -15,17 +15,17 @@
   <script defer src="bank.js?v=263c2d27d069"></script>
   <link rel="icon" href="mark.svg?v=aa58a0476871">
   <link rel="stylesheet" href="site.css?v=70fc5317f9ad">
-  <script defer src="data.js?v=423498b9e592"></script>
+  <script defer src="data.js?v=10d28c796f3a"></script>
   <script defer src="race-data.js"></script>
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
-  <script defer src="sprint.js?v=a41fff67ecfe"></script>
+  <script defer src="sprint.js?v=73f655e92c2b"></script>
   <link rel="stylesheet" href="sprint.css?v=2a4b4d7370f2">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=c3f050ff7dfd"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
-  <script defer src="workloads.js?v=11dd98c018a8"></script>
+  <script defer src="workloads.js?v=dcb442cc076c"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
   <script defer src="picker.js?v=a04380f55700"></script>
@@ -248,6 +248,7 @@ Input     Expected
                   <option value="lookup">Previous build, 92c0e3c</option>
                   <option value="previous">First 60 rounds, f68054e</option>
                   <option value="all">Earlier build, 30 rounds</option>
+                  <option value="multiple">Multiple Unicode patterns</option>
                   <option value="triples">28 searches, 6 new</option>
                   <option value="streams">22 searches, 6 reserved</option>
                   <option value="phrases">16 long Unicode searches</option>
@@ -613,6 +614,30 @@ Input     Expected
                 <option value="focus-jpg">Find JPEG files</option>
                 <option value="focus-links">Find symbolic links</option>
                 <option value="focus-suffix">Find numbered Rust files</option>
+              </optgroup>
+              <optgroup label="Multiple Unicode patterns">
+                <option value="multiple-script">Four scripts</option>
+                <option value="multiple-cities">Wien, Osaka and Kelvin</option>
+                <option value="multiple-pair">Two service messages</option>
+                <option value="multiple-messages">Eight service messages</option>
+                <option value="multiple-overlap">Duplicate and overlapping words</option>
+                <option value="multiple-states">Three status values</option>
+                <option value="multiple-targets">Four CPU names</option>
+                <option value="multiple-names">Four language names</option>
+                <option value="multiple-headers">Python imports</option>
+                <option value="multiple-functions">Four entry points</option>
+                <option value="multiple-exceptions">Eight error names</option>
+                <option value="multiple-options">Sixteen command flags</option>
+                <option value="multiple-single_city">Control · Wien</option>
+                <option value="multiple-single_state">Control · status=ok</option>
+                <option value="multiple-single_phrase">Control · Vienna closure</option>
+                <option value="multiple-single_target">Control · AArch64</option>
+                <option value="multiple-tools">Run 2 · SlopLang utilities</option>
+                <option value="multiple-editor">Run 2 · Editor terms</option>
+                <option value="multiple-control">Run 2 · Control flow</option>
+                <option value="multiple-places">Run 2 · Place names and Kelvin</option>
+                <option value="multiple-units">Run 2 · Units</option>
+                <option value="multiple-services">Run 2 · Service terms</option>
               </optgroup>
               <optgroup label="Checking all three bytes">
                 <option value="triples-vienna">Vienna street closure</option>

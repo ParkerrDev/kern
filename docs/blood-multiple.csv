@@ -1,0 +1,199 @@
+workload,input_bytes,records,metric,rounds,baseline,sloplang_median,baseline_median,paired_geometric_ratio,simultaneous_95_low,simultaneous_95_high,patterns,matching_lines,added_in_second_run
+script,933082,12000,wall_ms,30,Blood,0.852052,1.712742,0.495682580287,0.475033543533,0.51203179213,"[""ẞ"", ""μm"", ""𐐀"", ""東京""]",1151,0
+script,933082,12000,wall_ms,30,ripgrep,0.852052,1.9036265,0.456371827688,0.422731759874,0.544119015484,"[""ẞ"", ""μm"", ""𐐀"", ""東京""]",1151,0
+script,933082,12000,wall_ms,30,Previous,0.852052,0.858049,1.0146948471,0.936654835898,1.27835341553,"[""ẞ"", ""μm"", ""𐐀"", ""東京""]",1151,0
+script,933082,12000,cpu_ms,30,Blood,0.7475,1.571,0.477155875146,0.465391724254,0.487948480548,"[""ẞ"", ""μm"", ""𐐀"", ""東京""]",1151,0
+script,933082,12000,cpu_ms,30,ripgrep,0.7475,1.7825,0.423081019976,0.412744925325,0.435071201584,"[""ẞ"", ""μm"", ""𐐀"", ""東京""]",1151,0
+script,933082,12000,cpu_ms,30,Previous,0.7475,0.771,0.983156297797,0.949185964272,1.01649107717,"[""ẞ"", ""μm"", ""𐐀"", ""東京""]",1151,0
+script,933082,12000,peak_kib,30,Blood,552,4840,0.131784617107,0.11779012665,0.147676252855,"[""ẞ"", ""μm"", ""𐐀"", ""東京""]",1151,0
+script,933082,12000,peak_kib,30,ripgrep,552,5696,0.110289621827,0.0985540743885,0.125867285659,"[""ẞ"", ""μm"", ""𐐀"", ""東京""]",1151,0
+script,933082,12000,peak_kib,30,Previous,552,760,0.958858305821,0.819643082316,1.0983820955,"[""ẞ"", ""μm"", ""𐐀"", ""東京""]",1151,0
+cities,933082,12000,wall_ms,30,Blood,1.082929,2.1784625,0.491584271199,0.414371127369,0.545244645869,"[""Wien"", ""大阪"", ""KELVIN""]",2008,0
+cities,933082,12000,wall_ms,30,ripgrep,1.082929,2.793729,0.400834366868,0.35815390152,0.462949621635,"[""Wien"", ""大阪"", ""KELVIN""]",2008,0
+cities,933082,12000,wall_ms,30,Previous,1.082929,1.0743425,1.0098970287,0.957763927984,1.06642780976,"[""Wien"", ""大阪"", ""KELVIN""]",2008,0
+cities,933082,12000,cpu_ms,30,Blood,0.9975,2.029,0.49514809941,0.478469728827,0.51176454119,"[""Wien"", ""大阪"", ""KELVIN""]",2008,0
+cities,933082,12000,cpu_ms,30,ripgrep,0.9975,2.6295,0.379151477881,0.368153870136,0.391511334362,"[""Wien"", ""大阪"", ""KELVIN""]",2008,0
+cities,933082,12000,cpu_ms,30,Previous,0.9975,0.993,1.00240947746,0.980860552376,1.0314457336,"[""Wien"", ""大阪"", ""KELVIN""]",2008,0
+cities,933082,12000,peak_kib,30,Blood,656,4836,0.133772949015,0.118287939859,0.150014444722,"[""Wien"", ""大阪"", ""KELVIN""]",2008,0
+cities,933082,12000,peak_kib,30,ripgrep,656,5932,0.107144910035,0.0967001536686,0.120613610065,"[""Wien"", ""大阪"", ""KELVIN""]",2008,0
+cities,933082,12000,peak_kib,30,Previous,656,756,0.991526071945,0.845877403707,1.16682975858,"[""Wien"", ""大阪"", ""KELVIN""]",2008,0
+pair,933082,12000,wall_ms,30,Blood,0.636921,1.446861,0.440368790105,0.411222165963,0.468839359335,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ""]",91,0
+pair,933082,12000,wall_ms,30,ripgrep,0.636921,4.078964,0.158217500207,0.149671247407,0.168333368396,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ""]",91,0
+pair,933082,12000,wall_ms,30,Previous,0.636921,0.615586,0.998961076225,0.814652974529,1.09057519763,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ""]",91,0
+pair,933082,12000,cpu_ms,30,Blood,0.559,1.3245,0.4133876978,0.393678651738,0.42885411341,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ""]",91,0
+pair,933082,12000,cpu_ms,30,ripgrep,0.559,3.9325,0.142355204954,0.137617371461,0.147367893863,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ""]",91,0
+pair,933082,12000,cpu_ms,30,Previous,0.559,0.544,1.02251815293,0.981024132711,1.05982057928,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ""]",91,0
+pair,933082,12000,peak_kib,30,Blood,548,4836,0.128227192146,0.114464388109,0.144792993242,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ""]",91,0
+pair,933082,12000,peak_kib,30,ripgrep,548,5922,0.103588932497,0.0935494335559,0.115519053505,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ""]",91,0
+pair,933082,12000,peak_kib,30,Previous,548,654,0.960952600713,0.812496785714,1.17796185459,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ""]",91,0
+messages,933082,12000,wall_ms,30,Blood,1.412936,4.2852695,0.329318122469,0.320107149123,0.338723985866,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ"", ""Καταγραφή ολοκληρώθηκε"", ""СЕРВИС ОБНОВЛЕНИЯ ДАННЫХ"", ""Transport to 𐐀eseret via Kelvin"", ""queue size exceeds 25 µm limit"", ""session opened for user"", ""処理完了 ログファイルの保存先は東京""]",404,0
+messages,933082,12000,wall_ms,30,ripgrep,1.412936,7.919315,0.176933364959,0.171370702381,0.183481862562,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ"", ""Καταγραφή ολοκληρώθηκε"", ""СЕРВИС ОБНОВЛЕНИЯ ДАННЫХ"", ""Transport to 𐐀eseret via Kelvin"", ""queue size exceeds 25 µm limit"", ""session opened for user"", ""処理完了 ログファイルの保存先は東京""]",404,0
+messages,933082,12000,wall_ms,30,Previous,1.412936,1.3727925,1.01552443461,0.989510604757,1.04526515395,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ"", ""Καταγραφή ολοκληρώθηκε"", ""СЕРВИС ОБНОВЛЕНИЯ ДАННЫХ"", ""Transport to 𐐀eseret via Kelvin"", ""queue size exceeds 25 µm limit"", ""session opened for user"", ""処理完了 ログファイルの保存先は東京""]",404,0
+messages,933082,12000,cpu_ms,30,Blood,1.279,4.1305,0.311513407497,0.304062988447,0.319227584978,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ"", ""Καταγραφή ολοκληρώθηκε"", ""СЕРВИС ОБНОВЛЕНИЯ ДАННЫХ"", ""Transport to 𐐀eseret via Kelvin"", ""queue size exceeds 25 µm limit"", ""session opened for user"", ""処理完了 ログファイルの保存先は東京""]",404,0
+messages,933082,12000,cpu_ms,30,ripgrep,1.279,7.737,0.166235711471,0.162337873673,0.170513703251,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ"", ""Καταγραφή ολοκληρώθηκε"", ""СЕРВИС ОБНОВЛЕНИЯ ДАННЫХ"", ""Transport to 𐐀eseret via Kelvin"", ""queue size exceeds 25 µm limit"", ""session opened for user"", ""処理完了 ログファイルの保存先は東京""]",404,0
+messages,933082,12000,cpu_ms,30,Previous,1.279,1.265,1.01099743063,0.987958847686,1.0363818612,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ"", ""Καταγραφή ολοκληρώθηκε"", ""СЕРВИС ОБНОВЛЕНИЯ ДАННЫХ"", ""Transport to 𐐀eseret via Kelvin"", ""queue size exceeds 25 µm limit"", ""session opened for user"", ""処理完了 ログファイルの保存先は東京""]",404,0
+messages,933082,12000,peak_kib,30,Blood,760,4844,0.13796362931,0.120851181375,0.153920274598,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ"", ""Καταγραφή ολοκληρώθηκε"", ""СЕРВИС ОБНОВЛЕНИЯ ДАННЫХ"", ""Transport to 𐐀eseret via Kelvin"", ""queue size exceeds 25 µm limit"", ""session opened for user"", ""処理完了 ログファイルの保存先は東京""]",404,0
+messages,933082,12000,peak_kib,30,ripgrep,760,6388,0.102768239819,0.0913951880552,0.113786895874,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ"", ""Καταγραφή ολοκληρώθηκε"", ""СЕРВИС ОБНОВЛЕНИЯ ДАННЫХ"", ""Transport to 𐐀eseret via Kelvin"", ""queue size exceeds 25 µm limit"", ""session opened for user"", ""処理完了 ログファイルの保存先は東京""]",404,0
+messages,933082,12000,peak_kib,30,Previous,760,554,1.05834766263,0.867639864445,1.27248506331,"[""Straße gesperrt in Wien"", ""SERVICE DE VÉRIFICATION TERMINÉ"", ""Καταγραφή ολοκληρώθηκε"", ""СЕРВИС ОБНОВЛЕНИЯ ДАННЫХ"", ""Transport to 𐐀eseret via Kelvin"", ""queue size exceeds 25 µm limit"", ""session opened for user"", ""処理完了 ログファイルの保存先は東京""]",404,0
+overlap,933082,12000,wall_ms,30,Blood,0.993622,1.772524,0.542272891705,0.461475611053,0.584751411389,"[""Straße"", ""ſtraße"", ""gesperrt"", ""Straße gesperrt in Wien""]",1011,0
+overlap,933082,12000,wall_ms,30,ripgrep,0.993622,2.8186005,0.347235986072,0.317489591741,0.363745936114,"[""Straße"", ""ſtraße"", ""gesperrt"", ""Straße gesperrt in Wien""]",1011,0
+overlap,933082,12000,wall_ms,30,Previous,0.993622,1.0290795,0.97749329198,0.947963570714,1.0088191629,"[""Straße"", ""ſtraße"", ""gesperrt"", ""Straße gesperrt in Wien""]",1011,0
+overlap,933082,12000,cpu_ms,30,Blood,0.924,1.63,0.568674398184,0.554340990048,0.58318647652,"[""Straße"", ""ſtraße"", ""gesperrt"", ""Straße gesperrt in Wien""]",1011,0
+overlap,933082,12000,cpu_ms,30,ripgrep,0.924,2.7,0.344692465368,0.337064961766,0.351306013439,"[""Straße"", ""ſtraße"", ""gesperrt"", ""Straße gesperrt in Wien""]",1011,0
+overlap,933082,12000,cpu_ms,30,Previous,0.924,0.9355,0.99136011984,0.964563578741,1.01434471838,"[""Straße"", ""ſtraße"", ""gesperrt"", ""Straße gesperrt in Wien""]",1011,0
+overlap,933082,12000,peak_kib,30,Blood,556,4728,0.133041282811,0.119371538358,0.151912266221,"[""Straße"", ""ſtraße"", ""gesperrt"", ""Straße gesperrt in Wien""]",1011,0
+overlap,933082,12000,peak_kib,30,ripgrep,556,5930,0.106191393608,0.0956063299262,0.118611691328,"[""Straße"", ""ſtraße"", ""gesperrt"", ""Straße gesperrt in Wien""]",1011,0
+overlap,933082,12000,peak_kib,30,Previous,556,556,0.995681231588,0.873002423123,1.14392864329,"[""Straße"", ""ſtraße"", ""gesperrt"", ""Straße gesperrt in Wien""]",1011,0
+states,933082,12000,wall_ms,30,Blood,2.122526,6.7992255,0.308071522728,0.259484895409,0.343208541649,"[""status=error"", ""status=ok"", ""status=idle""]",12000,0
+states,933082,12000,wall_ms,30,ripgrep,2.122526,3.6148875,0.584265619409,0.517214614804,0.621383712311,"[""status=error"", ""status=ok"", ""status=idle""]",12000,0
+states,933082,12000,wall_ms,30,Previous,2.122526,2.0526605,1.02353677015,0.93881367521,1.10588881524,"[""status=error"", ""status=ok"", ""status=idle""]",12000,0
+states,933082,12000,cpu_ms,30,Blood,1.951,6.4665,0.303254891331,0.292864824303,0.312196593519,"[""status=error"", ""status=ok"", ""status=idle""]",12000,0
+states,933082,12000,cpu_ms,30,ripgrep,1.951,3.4715,0.557512351521,0.497311524464,0.590155332424,"[""status=error"", ""status=ok"", ""status=idle""]",12000,0
+states,933082,12000,cpu_ms,30,Previous,1.951,1.88,1.02266622349,0.960210649151,1.08185998277,"[""status=error"", ""status=ok"", ""status=idle""]",12000,0
+states,933082,12000,peak_kib,30,Blood,760,4950,0.134259662547,0.119001071597,0.149752700843,"[""status=error"", ""status=ok"", ""status=idle""]",12000,0
+states,933082,12000,peak_kib,30,ripgrep,760,5936,0.112281454311,0.100696948981,0.124732648887,"[""status=error"", ""status=ok"", ""status=idle""]",12000,0
+states,933082,12000,peak_kib,30,Previous,760,756,1.03841725093,0.866682098712,1.23432703384,"[""status=error"", ""status=ok"", ""status=idle""]",12000,0
+targets,1030642,24521,wall_ms,30,Blood,0.6688965,1.4111435,0.500480643501,0.458613194684,0.631335435169,"[""aarch64"", ""x86_64"", ""arm64"", ""riscv64""]",168,0
+targets,1030642,24521,wall_ms,30,ripgrep,0.6688965,2.6185465,0.260760497606,0.243649310187,0.283353518708,"[""aarch64"", ""x86_64"", ""arm64"", ""riscv64""]",168,0
+targets,1030642,24521,wall_ms,30,Previous,0.6688965,0.6813055,1.03597435774,0.941848040266,1.28082050626,"[""aarch64"", ""x86_64"", ""arm64"", ""riscv64""]",168,0
+targets,1030642,24521,cpu_ms,30,Blood,0.5935,1.3025,0.45931929675,0.443947388501,0.476623747327,"[""aarch64"", ""x86_64"", ""arm64"", ""riscv64""]",168,0
+targets,1030642,24521,cpu_ms,30,ripgrep,0.5935,2.4975,0.239362031412,0.231523641121,0.247999873559,"[""aarch64"", ""x86_64"", ""arm64"", ""riscv64""]",168,0
+targets,1030642,24521,cpu_ms,30,Previous,0.5935,0.6065,0.988519283438,0.950215704512,1.0310627112,"[""aarch64"", ""x86_64"", ""arm64"", ""riscv64""]",168,0
+targets,1030642,24521,peak_kib,30,Blood,552,4702,0.131659789512,0.117269113176,0.148173256079,"[""aarch64"", ""x86_64"", ""arm64"", ""riscv64""]",168,0
+targets,1030642,24521,peak_kib,30,ripgrep,552,5928,0.105104430935,0.0947388382632,0.119333706905,"[""aarch64"", ""x86_64"", ""arm64"", ""riscv64""]",168,0
+targets,1030642,24521,peak_kib,30,Previous,552,656,0.977962364986,0.846110768918,1.13057303535,"[""aarch64"", ""x86_64"", ""arm64"", ""riscv64""]",168,0
+names,1030642,24521,wall_ms,30,Blood,0.816268,3.612666,0.223912006653,0.200498040283,0.245576396118,"[""ſlop"", ""Kern"", ""Blood"", ""ZeroLang""]",559,0
+names,1030642,24521,wall_ms,30,ripgrep,0.816268,2.6264865,0.319179398763,0.297555841479,0.371659803717,"[""ſlop"", ""Kern"", ""Blood"", ""ZeroLang""]",559,0
+names,1030642,24521,wall_ms,30,Previous,0.816268,0.803508,0.973565123225,0.770818633312,1.07605379559,"[""ſlop"", ""Kern"", ""Blood"", ""ZeroLang""]",559,0
+names,1030642,24521,cpu_ms,30,Blood,0.733,3.4765,0.210765307003,0.205423118943,0.216786391104,"[""ſlop"", ""Kern"", ""Blood"", ""ZeroLang""]",559,0
+names,1030642,24521,cpu_ms,30,ripgrep,0.733,2.4985,0.292274452766,0.284054617248,0.299716288127,"[""ſlop"", ""Kern"", ""Blood"", ""ZeroLang""]",559,0
+names,1030642,24521,cpu_ms,30,Previous,0.733,0.7225,1.00989714362,0.97893327518,1.04102380669,"[""ſlop"", ""Kern"", ""Blood"", ""ZeroLang""]",559,0
+names,1030642,24521,peak_kib,30,Blood,550,4716,0.128378499867,0.116454840823,0.146384871297,"[""ſlop"", ""Kern"", ""Blood"", ""ZeroLang""]",559,0
+names,1030642,24521,peak_kib,30,ripgrep,550,5936,0.102079855175,0.0919030098181,0.11353832065,"[""ſlop"", ""Kern"", ""Blood"", ""ZeroLang""]",559,0
+names,1030642,24521,peak_kib,30,Previous,550,762,0.941492789598,0.808995713118,1.10857690253,"[""ſlop"", ""Kern"", ""Blood"", ""ZeroLang""]",559,0
+headers,1030642,24521,wall_ms,30,Blood,0.6679845,1.392243,0.504948187397,0.463223726707,0.620285346798,"[""from pathlib import Path"", ""from itertools import"", ""from collections import""]",70,0
+headers,1030642,24521,wall_ms,30,ripgrep,0.6679845,2.788796,0.252083348913,0.231389184356,0.321291692612,"[""from pathlib import Path"", ""from itertools import"", ""from collections import""]",70,0
+headers,1030642,24521,wall_ms,30,Previous,0.6679845,0.6620865,0.997942444598,0.752536856321,1.27567689577,"[""from pathlib import Path"", ""from itertools import"", ""from collections import""]",70,0
+headers,1030642,24521,cpu_ms,30,Blood,0.576,1.2865,0.454807340825,0.440846353572,0.470597024919,"[""from pathlib import Path"", ""from itertools import"", ""from collections import""]",70,0
+headers,1030642,24521,cpu_ms,30,ripgrep,0.576,2.644,0.22005793625,0.213777698948,0.227818792826,"[""from pathlib import Path"", ""from itertools import"", ""from collections import""]",70,0
+headers,1030642,24521,cpu_ms,30,Previous,0.576,0.5875,0.987252610752,0.949297412207,1.02866924715,"[""from pathlib import Path"", ""from itertools import"", ""from collections import""]",70,0
+headers,1030642,24521,peak_kib,30,Blood,756,4876,0.134214845732,0.119975327597,0.150799794169,"[""from pathlib import Path"", ""from itertools import"", ""from collections import""]",70,0
+headers,1030642,24521,peak_kib,30,ripgrep,756,5936,0.108547442045,0.0970152394733,0.121772094893,"[""from pathlib import Path"", ""from itertools import"", ""from collections import""]",70,0
+headers,1030642,24521,peak_kib,30,Previous,756,760,0.988536885564,0.833148089174,1.15498474822,"[""from pathlib import Path"", ""from itertools import"", ""from collections import""]",70,0
+functions,1030642,24521,wall_ms,30,Blood,0.7303445,1.3123745,0.555680559963,0.467856197532,0.616370567253,"[""proc main("", ""fn main("", ""def main("", ""int main(""]",105,0
+functions,1030642,24521,wall_ms,30,ripgrep,0.7303445,2.748219,0.270098305135,0.256876048585,0.293095813148,"[""proc main("", ""fn main("", ""def main("", ""int main(""]",105,0
+functions,1030642,24521,wall_ms,30,Previous,0.7303445,0.720246,1.00168977503,0.8720166544,1.0826183764,"[""proc main("", ""fn main("", ""def main("", ""int main(""]",105,0
+functions,1030642,24521,cpu_ms,30,Blood,0.6585,1.211,0.545468635397,0.524619766283,0.562867009691,"[""proc main("", ""fn main("", ""def main("", ""int main(""]",105,0
+functions,1030642,24521,cpu_ms,30,ripgrep,0.6585,2.638,0.247823048496,0.240369615911,0.25468873176,"[""proc main("", ""fn main("", ""def main("", ""int main(""]",105,0
+functions,1030642,24521,cpu_ms,30,Previous,0.6585,0.632,1.02354858405,0.988546001737,1.05672114928,"[""proc main("", ""fn main("", ""def main("", ""int main(""]",105,0
+functions,1030642,24521,peak_kib,30,Blood,756,4694,0.14410899899,0.126614733334,0.159177553169,"[""proc main("", ""fn main("", ""def main("", ""int main(""]",105,0
+functions,1030642,24521,peak_kib,30,ripgrep,756,5932,0.113685458602,0.101747574989,0.123828075129,"[""proc main("", ""fn main("", ""def main("", ""int main(""]",105,0
+functions,1030642,24521,peak_kib,30,Previous,756,556,1.06365752238,0.896090713429,1.24433180484,"[""proc main("", ""fn main("", ""def main("", ""int main(""]",105,0
+exceptions,1030642,24521,wall_ms,30,Blood,1.055365,1.5370675,0.706163587451,0.662948983041,0.754869945539,"[""ValueError"", ""Exception"", ""AssertionError"", ""RuntimeError"", ""TypeError"", ""KeyError"", ""OSError"", ""SystemExit""]",139,0
+exceptions,1030642,24521,wall_ms,30,ripgrep,1.055365,5.089559,0.218803669962,0.205794844595,0.247165358774,"[""ValueError"", ""Exception"", ""AssertionError"", ""RuntimeError"", ""TypeError"", ""KeyError"", ""OSError"", ""SystemExit""]",139,0
+exceptions,1030642,24521,wall_ms,30,Previous,1.055365,1.0596765,1.02860681883,0.962089478418,1.11413729876,"[""ValueError"", ""Exception"", ""AssertionError"", ""RuntimeError"", ""TypeError"", ""KeyError"", ""OSError"", ""SystemExit""]",139,0
+exceptions,1030642,24521,cpu_ms,30,Blood,0.974,1.4315,0.686424710399,0.662275997511,0.713962719613,"[""ValueError"", ""Exception"", ""AssertionError"", ""RuntimeError"", ""TypeError"", ""KeyError"", ""OSError"", ""SystemExit""]",139,0
+exceptions,1030642,24521,cpu_ms,30,ripgrep,0.974,4.932,0.199487008991,0.194882197465,0.205417631,"[""ValueError"", ""Exception"", ""AssertionError"", ""RuntimeError"", ""TypeError"", ""KeyError"", ""OSError"", ""SystemExit""]",139,0
+exceptions,1030642,24521,cpu_ms,30,Previous,0.974,0.96,1.02037790066,0.98845167796,1.05404730876,"[""ValueError"", ""Exception"", ""AssertionError"", ""RuntimeError"", ""TypeError"", ""KeyError"", ""OSError"", ""SystemExit""]",139,0
+exceptions,1030642,24521,peak_kib,30,Blood,762,4718,0.139120505004,0.123539549881,0.155021983916,"[""ValueError"", ""Exception"", ""AssertionError"", ""RuntimeError"", ""TypeError"", ""KeyError"", ""OSError"", ""SystemExit""]",139,0
+exceptions,1030642,24521,peak_kib,30,ripgrep,762,5912,0.112747348609,0.101881292448,0.12489396724,"[""ValueError"", ""Exception"", ""AssertionError"", ""RuntimeError"", ""TypeError"", ""KeyError"", ""OSError"", ""SystemExit""]",139,0
+exceptions,1030642,24521,peak_kib,30,Previous,762,758,1.01643619746,0.859176316508,1.21973668634,"[""ValueError"", ""Exception"", ""AssertionError"", ""RuntimeError"", ""TypeError"", ""KeyError"", ""OSError"", ""SystemExit""]",139,0
+options,1030642,24521,wall_ms,30,Blood,1.267989,1.6076465,0.780126580222,0.747217303854,0.814628576498,"[""--no-solver"", ""--io"", ""--workers"", ""--target"", ""--opt"", ""--wasm"", ""--help"", ""--name"", ""--quiet"", ""--version"", ""--check"", ""--json"", ""--file"", ""--path"", ""--format"", ""--output""]",124,0
+options,1030642,24521,wall_ms,30,ripgrep,1.267989,3.020822,0.418974903653,0.404749793678,0.435045423683,"[""--no-solver"", ""--io"", ""--workers"", ""--target"", ""--opt"", ""--wasm"", ""--help"", ""--name"", ""--quiet"", ""--version"", ""--check"", ""--json"", ""--file"", ""--path"", ""--format"", ""--output""]",124,0
+options,1030642,24521,wall_ms,30,Previous,1.267989,1.278718,0.992826374592,0.957187153009,1.03593558214,"[""--no-solver"", ""--io"", ""--workers"", ""--target"", ""--opt"", ""--wasm"", ""--help"", ""--name"", ""--quiet"", ""--version"", ""--check"", ""--json"", ""--file"", ""--path"", ""--format"", ""--output""]",124,0
+options,1030642,24521,cpu_ms,30,Blood,1.1685,1.5095,0.778161440397,0.759761261841,0.799703539434,"[""--no-solver"", ""--io"", ""--workers"", ""--target"", ""--opt"", ""--wasm"", ""--help"", ""--name"", ""--quiet"", ""--version"", ""--check"", ""--json"", ""--file"", ""--path"", ""--format"", ""--output""]",124,0
+options,1030642,24521,cpu_ms,30,ripgrep,1.1685,2.877,0.407230334296,0.399839252057,0.415002721068,"[""--no-solver"", ""--io"", ""--workers"", ""--target"", ""--opt"", ""--wasm"", ""--help"", ""--name"", ""--quiet"", ""--version"", ""--check"", ""--json"", ""--file"", ""--path"", ""--format"", ""--output""]",124,0
+options,1030642,24521,cpu_ms,30,Previous,1.1685,1.1675,1.00430130607,0.982658088452,1.02537641315,"[""--no-solver"", ""--io"", ""--workers"", ""--target"", ""--opt"", ""--wasm"", ""--help"", ""--name"", ""--quiet"", ""--version"", ""--check"", ""--json"", ""--file"", ""--path"", ""--format"", ""--output""]",124,0
+options,1030642,24521,peak_kib,30,Blood,550,4830,0.125290913955,0.113685047461,0.141615015996,"[""--no-solver"", ""--io"", ""--workers"", ""--target"", ""--opt"", ""--wasm"", ""--help"", ""--name"", ""--quiet"", ""--version"", ""--check"", ""--json"", ""--file"", ""--path"", ""--format"", ""--output""]",124,0
+options,1030642,24521,peak_kib,30,ripgrep,550,5938,0.100461216208,0.0901560178259,0.113668699453,"[""--no-solver"", ""--io"", ""--workers"", ""--target"", ""--opt"", ""--wasm"", ""--help"", ""--name"", ""--quiet"", ""--version"", ""--check"", ""--json"", ""--file"", ""--path"", ""--format"", ""--output""]",124,0
+options,1030642,24521,peak_kib,30,Previous,550,764,0.90264288953,0.775281165882,1.06001989,"[""--no-solver"", ""--io"", ""--workers"", ""--target"", ""--opt"", ""--wasm"", ""--help"", ""--name"", ""--quiet"", ""--version"", ""--check"", ""--json"", ""--file"", ""--path"", ""--format"", ""--output""]",124,0
+single_city,933082,12000,wall_ms,30,Blood,0.516637,1.0894355,0.506102200308,0.455194251649,0.60936199167,"[""Wien""]",43,0
+single_city,933082,12000,wall_ms,30,ripgrep,0.516637,1.8144115,0.299215468419,0.274994504552,0.33692537759,"[""Wien""]",43,0
+single_city,933082,12000,wall_ms,30,Previous,0.516637,0.517997,0.996310704661,0.909954414304,1.08585501012,"[""Wien""]",43,0
+single_city,933082,12000,cpu_ms,30,Blood,0.457,0.9825,0.461300450372,0.44052012964,0.48206325913,"[""Wien""]",43,0
+single_city,933082,12000,cpu_ms,30,ripgrep,0.457,1.69,0.270243080359,0.257765959804,0.283834547924,"[""Wien""]",43,0
+single_city,933082,12000,cpu_ms,30,Previous,0.457,0.4485,1.02296705273,0.977770132153,1.07072866249,"[""Wien""]",43,0
+single_city,933082,12000,peak_kib,30,Blood,756,4546,0.144788356628,0.129639269366,0.161256581489,"[""Wien""]",43,0
+single_city,933082,12000,peak_kib,30,ripgrep,756,5674,0.115841452769,0.102510455123,0.129139307021,"[""Wien""]",43,0
+single_city,933082,12000,peak_kib,30,Previous,756,552,1.05737499169,0.947840553054,1.18018241241,"[""Wien""]",43,0
+single_state,933082,12000,wall_ms,30,Blood,1.911085,2.23569,0.840389327321,0.736871362363,0.882652026278,"[""status=ok""]",12000,0
+single_state,933082,12000,wall_ms,30,ripgrep,1.911085,3.4661085,0.551337799529,0.531334445311,0.567928514801,"[""status=ok""]",12000,0
+single_state,933082,12000,wall_ms,30,Previous,1.911085,1.836867,1.04173867754,1.00646282857,1.08183391452,"[""status=ok""]",12000,0
+single_state,933082,12000,cpu_ms,30,Blood,1.7545,1.989,0.882504656103,0.863537342406,0.902885459721,"[""status=ok""]",12000,0
+single_state,933082,12000,cpu_ms,30,ripgrep,1.7545,3.3215,0.525518754687,0.508903268394,0.540574840133,"[""status=ok""]",12000,0
+single_state,933082,12000,cpu_ms,30,Previous,1.7545,1.69,1.03931959382,1.00509464438,1.07572814077,"[""status=ok""]",12000,0
+single_state,933082,12000,peak_kib,30,Blood,554,4878,0.130066456539,0.11578146264,0.146140150253,"[""status=ok""]",12000,0
+single_state,933082,12000,peak_kib,30,ripgrep,554,5946,0.106341033488,0.095529300724,0.119156143737,"[""status=ok""]",12000,0
+single_state,933082,12000,peak_kib,30,Previous,554,552,1.01571349834,0.855500623901,1.1946261933,"[""status=ok""]",12000,0
+single_phrase,933082,12000,wall_ms,30,Blood,0.5383155,1.2213285,0.445084018817,0.414019552629,0.488410734558,"[""Straße gesperrt in Wien""]",43,0
+single_phrase,933082,12000,wall_ms,30,ripgrep,0.5383155,2.480117,0.219162137084,0.201126249747,0.244528552096,"[""Straße gesperrt in Wien""]",43,0
+single_phrase,933082,12000,wall_ms,30,Previous,0.5383155,0.566082,0.955029108121,0.867578891496,1.07355188304,"[""Straße gesperrt in Wien""]",43,0
+single_phrase,933082,12000,cpu_ms,30,Blood,0.4705,1.1165,0.41709141767,0.399709400962,0.432010319953,"[""Straße gesperrt in Wien""]",43,0
+single_phrase,933082,12000,cpu_ms,30,ripgrep,0.4705,2.368,0.200307163874,0.193015385841,0.208491786902,"[""Straße gesperrt in Wien""]",43,0
+single_phrase,933082,12000,cpu_ms,30,Previous,0.4705,0.481,0.96628644427,0.919695282157,1.01770970736,"[""Straße gesperrt in Wien""]",43,0
+single_phrase,933082,12000,peak_kib,30,Blood,550,4654,0.133364895952,0.118467473074,0.150029860338,"[""Straße gesperrt in Wien""]",43,0
+single_phrase,933082,12000,peak_kib,30,ripgrep,550,5936,0.104566141172,0.0934555067906,0.117229583201,"[""Straße gesperrt in Wien""]",43,0
+single_phrase,933082,12000,peak_kib,30,Previous,550,656,0.976874826542,0.842446006191,1.14707924133,"[""Straße gesperrt in Wien""]",43,0
+single_target,1030642,24521,wall_ms,30,Blood,0.5830995,1.1162675,0.544356528887,0.487830492944,0.665232086553,"[""aarch64""]",99,0
+single_target,1030642,24521,wall_ms,30,ripgrep,0.5830995,1.96673,0.305670203039,0.275096827796,0.381774591732,"[""aarch64""]",99,0
+single_target,1030642,24521,wall_ms,30,Previous,0.5830995,0.5312575,1.09811545262,0.951638352494,1.42254012603,"[""aarch64""]",99,0
+single_target,1030642,24521,cpu_ms,30,Blood,0.4905,1.0115,0.482383314023,0.464038182257,0.502387109947,"[""aarch64""]",99,0
+single_target,1030642,24521,cpu_ms,30,ripgrep,0.4905,1.844,0.263547724841,0.252381212976,0.27398965799,"[""aarch64""]",99,0
+single_target,1030642,24521,cpu_ms,30,Previous,0.4905,0.4625,1.03724643347,0.977339835404,1.09222424481,"[""aarch64""]",99,0
+single_target,1030642,24521,peak_kib,30,Blood,548,4614,0.137127786507,0.122572872763,0.155358565795,"[""aarch64""]",99,0
+single_target,1030642,24521,peak_kib,30,ripgrep,548,5700,0.108949585657,0.0969944547825,0.122054221628,"[""aarch64""]",99,0
+single_target,1030642,24521,peak_kib,30,Previous,548,548,1.01582178445,0.872254451223,1.20193510327,"[""aarch64""]",99,0
+tools,1026009,24521,wall_ms,30,Blood,0.806136,1.40095,0.576292678099,0.546996481001,0.615934794372,"[""lgrep"", ""lfind"", ""ljson"", ""ldu"", ""lfields""]",121,1
+tools,1026009,24521,wall_ms,30,ripgrep,0.806136,2.564436,0.337824945019,0.299518536973,0.439263009117,"[""lgrep"", ""lfind"", ""ljson"", ""ldu"", ""lfields""]",121,1
+tools,1026009,24521,wall_ms,30,Previous,0.806136,0.837684,0.979830720816,0.893488260019,1.21334281178,"[""lgrep"", ""lfind"", ""ljson"", ""ldu"", ""lfields""]",121,1
+tools,1026009,24521,cpu_ms,30,Blood,0.706,1.303,0.545510235919,0.526081509462,0.565274179927,"[""lgrep"", ""lfind"", ""ljson"", ""ldu"", ""lfields""]",121,1
+tools,1026009,24521,cpu_ms,30,ripgrep,0.706,2.442,0.289795909491,0.279859904093,0.300330988188,"[""lgrep"", ""lfind"", ""ljson"", ""ldu"", ""lfields""]",121,1
+tools,1026009,24521,cpu_ms,30,Previous,0.706,0.7665,0.921185852542,0.889721866725,0.954439071098,"[""lgrep"", ""lfind"", ""ljson"", ""ldu"", ""lfields""]",121,1
+tools,1026009,24521,peak_kib,30,Blood,554,4722,0.133181234105,0.120325673034,0.149237741483,"[""lgrep"", ""lfind"", ""ljson"", ""ldu"", ""lfields""]",121,1
+tools,1026009,24521,peak_kib,30,ripgrep,554,5932,0.106561745663,0.0952422931149,0.122011431212,"[""lgrep"", ""lfind"", ""ljson"", ""ldu"", ""lfields""]",121,1
+tools,1026009,24521,peak_kib,30,Previous,554,758,0.957331366701,0.848882057688,1.08642232781,"[""lgrep"", ""lfind"", ""ljson"", ""ldu"", ""lfields""]",121,1
+editor,1026009,24521,wall_ms,30,Blood,0.846621,1.2945635,0.655147733028,0.545598419528,0.795179685277,"[""Editor"", ""Document"", ""Window"", ""View"", ""Buffer""]",186,1
+editor,1026009,24521,wall_ms,30,ripgrep,0.846621,2.902634,0.285498040536,0.243111435518,0.315798529621,"[""Editor"", ""Document"", ""Window"", ""View"", ""Buffer""]",186,1
+editor,1026009,24521,wall_ms,30,Previous,0.846621,0.8183295,1.04175079645,0.950391247215,1.25108245178,"[""Editor"", ""Document"", ""Window"", ""View"", ""Buffer""]",186,1
+editor,1026009,24521,cpu_ms,30,Blood,0.7535,1.1985,0.626426054856,0.605338351513,0.648667923668,"[""Editor"", ""Document"", ""Window"", ""View"", ""Buffer""]",186,1
+editor,1026009,24521,cpu_ms,30,ripgrep,0.7535,2.747,0.272582943993,0.263739136186,0.281462759311,"[""Editor"", ""Document"", ""Window"", ""View"", ""Buffer""]",186,1
+editor,1026009,24521,cpu_ms,30,Previous,0.7535,0.741,1.00115223287,0.964084784379,1.0392738893,"[""Editor"", ""Document"", ""Window"", ""View"", ""Buffer""]",186,1
+editor,1026009,24521,peak_kib,30,Blood,556,4662,0.13548441456,0.121769772375,0.155130243753,"[""Editor"", ""Document"", ""Window"", ""View"", ""Buffer""]",186,1
+editor,1026009,24521,peak_kib,30,ripgrep,556,5692,0.108758344164,0.0968755564036,0.123095549597,"[""Editor"", ""Document"", ""Window"", ""View"", ""Buffer""]",186,1
+editor,1026009,24521,peak_kib,30,Previous,556,656,0.977108202049,0.842131166412,1.12838158104,"[""Editor"", ""Document"", ""Window"", ""View"", ""Buffer""]",186,1
+control,1026009,24521,wall_ms,30,Blood,1.0864465,1.6276455,0.662920659448,0.626971523022,0.708777870192,"[""while "", ""else "", ""return ""]",1213,1
+control,1026009,24521,wall_ms,30,ripgrep,1.0864465,2.724241,0.381445638399,0.320318085931,0.422185827099,"[""while "", ""else "", ""return ""]",1213,1
+control,1026009,24521,wall_ms,30,Previous,1.0864465,1.659732,0.667439301293,0.635074142857,0.716690049772,"[""while "", ""else "", ""return ""]",1213,1
+control,1026009,24521,cpu_ms,30,Blood,0.9875,1.5275,0.655556386469,0.630898564736,0.692903951626,"[""while "", ""else "", ""return ""]",1213,1
+control,1026009,24521,cpu_ms,30,ripgrep,0.9875,2.5845,0.388175373425,0.378600237397,0.403081105638,"[""while "", ""else "", ""return ""]",1213,1
+control,1026009,24521,cpu_ms,30,Previous,0.9875,1.55,0.653029962708,0.63265656945,0.692190862258,"[""while "", ""else "", ""return ""]",1213,1
+control,1026009,24521,peak_kib,30,Blood,760,4880,0.137388162273,0.122172246155,0.153528512709,"[""while "", ""else "", ""return ""]",1213,1
+control,1026009,24521,peak_kib,30,ripgrep,760,5920,0.111495512646,0.0991224955638,0.1248398708,"[""while "", ""else "", ""return ""]",1213,1
+control,1026009,24521,peak_kib,30,Previous,760,556,1.04863683264,0.889158094199,1.21703344141,"[""while "", ""else "", ""return ""]",1213,1
+places,955351,12000,wall_ms,30,Blood,1.3238575,2.618902,0.513964521842,0.496026735141,0.530658582694,"[""Berlin"", ""東京"", ""Wien"", ""大阪"", ""Kelvin""]",3052,1
+places,955351,12000,wall_ms,30,ripgrep,1.3238575,3.193737,0.41721658354,0.400433022277,0.433792306908,"[""Berlin"", ""東京"", ""Wien"", ""大阪"", ""Kelvin""]",3052,1
+places,955351,12000,wall_ms,30,Previous,1.3238575,1.337239,0.994863809363,0.946056500963,1.03734703348,"[""Berlin"", ""東京"", ""Wien"", ""大阪"", ""Kelvin""]",3052,1
+places,955351,12000,cpu_ms,30,Blood,1.2405,2.43,0.50838335225,0.492555084455,0.521257383104,"[""Berlin"", ""東京"", ""Wien"", ""大阪"", ""Kelvin""]",3052,1
+places,955351,12000,cpu_ms,30,ripgrep,1.2405,3.0955,0.401041456767,0.390419116276,0.412686395762,"[""Berlin"", ""東京"", ""Wien"", ""大阪"", ""Kelvin""]",3052,1
+places,955351,12000,cpu_ms,30,Previous,1.2405,1.247,0.9921344046,0.958049776835,1.02010916464,"[""Berlin"", ""東京"", ""Wien"", ""大阪"", ""Kelvin""]",3052,1
+places,955351,12000,peak_kib,30,Blood,556,4820,0.130711460987,0.11601078427,0.149288786921,"[""Berlin"", ""東京"", ""Wien"", ""大阪"", ""Kelvin""]",3052,1
+places,955351,12000,peak_kib,30,ripgrep,556,5936,0.104910226343,0.0934919108813,0.119829823837,"[""Berlin"", ""東京"", ""Wien"", ""大阪"", ""Kelvin""]",3052,1
+places,955351,12000,peak_kib,30,Previous,556,758,0.96198748327,0.829152422941,1.13719242243,"[""Berlin"", ""東京"", ""Wien"", ""大阪"", ""Kelvin""]",3052,1
+units,955351,12000,wall_ms,30,Blood,0.8026645,2.1366825,0.377597944966,0.362029702153,0.398854269398,"[""25 μm"", ""12ms"", ""25 mm""]",1013,1
+units,955351,12000,wall_ms,30,ripgrep,0.8026645,2.2523755,0.355642871766,0.339491976317,0.378162828402,"[""25 μm"", ""12ms"", ""25 mm""]",1013,1
+units,955351,12000,wall_ms,30,Previous,0.8026645,0.819454,0.996519422054,0.951194615326,1.05212495579,"[""25 μm"", ""12ms"", ""25 mm""]",1013,1
+units,955351,12000,cpu_ms,30,Blood,0.717,1.997,0.359724597243,0.352524316395,0.367296548069,"[""25 μm"", ""12ms"", ""25 mm""]",1013,1
+units,955351,12000,cpu_ms,30,ripgrep,0.717,2.118,0.338231280393,0.327822965544,0.348528854761,"[""25 μm"", ""12ms"", ""25 mm""]",1013,1
+units,955351,12000,cpu_ms,30,Previous,0.717,0.726,0.991956781633,0.96065417846,1.02689231459,"[""25 μm"", ""12ms"", ""25 mm""]",1013,1
+units,955351,12000,peak_kib,30,Blood,556,4736,0.12834547273,0.116029553374,0.143162169127,"[""25 μm"", ""12ms"", ""25 mm""]",1013,1
+units,955351,12000,peak_kib,30,ripgrep,556,5958,0.102074593389,0.0917750460198,0.114286471511,"[""25 μm"", ""12ms"", ""25 mm""]",1013,1
+units,955351,12000,peak_kib,30,Previous,556,762,0.936494567766,0.803227326674,1.10471755356,"[""25 μm"", ""12ms"", ""25 mm""]",1013,1
+services,955351,12000,wall_ms,30,Blood,1.4331075,2.506237,0.590536606168,0.557453259696,0.675872671402,"[""СЕРВИС"", ""VÉRIFICATION"", ""ΣΉΜΕΡΑ"", ""ſtraße""]",3123,1
+services,955351,12000,wall_ms,30,ripgrep,1.4331075,4.108171,0.363183657308,0.32176623576,0.443149891997,"[""СЕРВИС"", ""VÉRIFICATION"", ""ΣΉΜΕΡΑ"", ""ſtraße""]",3123,1
+services,955351,12000,wall_ms,30,Previous,1.4331075,1.4336785,1.0532269904,0.945798387254,1.26848013387,"[""СЕРВИС"", ""VÉRIFICATION"", ""ΣΉΜΕΡΑ"", ""ſtraße""]",3123,1
+services,955351,12000,cpu_ms,30,Blood,1.3225,2.34,0.567891998979,0.556912917134,0.580188541973,"[""СЕРВИС"", ""VÉRIFICATION"", ""ΣΉΜΕΡΑ"", ""ſtraße""]",3123,1
+services,955351,12000,cpu_ms,30,ripgrep,1.3225,3.963,0.334137750102,0.322678657399,0.345288291167,"[""СЕРВИС"", ""VÉRIFICATION"", ""ΣΉΜΕΡΑ"", ""ſtraße""]",3123,1
+services,955351,12000,cpu_ms,30,Previous,1.3225,1.3235,0.996002215557,0.970830209334,1.02242999237,"[""СЕРВИС"", ""VÉRIFICATION"", ""ΣΉΜΕΡΑ"", ""ſtraße""]",3123,1
+services,955351,12000,peak_kib,30,Blood,756,4732,0.136413128079,0.122312518705,0.15026991316,"[""СЕРВИС"", ""VÉRIFICATION"", ""ΣΉΜΕΡΑ"", ""ſtraße""]",3123,1
+services,955351,12000,peak_kib,30,ripgrep,756,5928,0.109789177629,0.0987366886942,0.122391233225,"[""СЕРВИС"", ""VÉRIFICATION"", ""ΣΉΜΕΡΑ"", ""ſtraße""]",3123,1
+services,955351,12000,peak_kib,30,Previous,756,554,1.04226813232,0.883041319144,1.20771204499,"[""СЕРВИС"", ""VÉRIFICATION"", ""ΣΉΜΕΡΑ"", ""ſtraße""]",3123,1

@@ -44,6 +44,7 @@ const studies = {
   updates: /JSON update/,
   compound: /JSON query/,
   groups: /JSON query/,
+  multiple: /Unicode fixed strings/,
   triples: /Three-byte check/,
   streams: /Case-insensitive search/,
   phrases: /Long Unicode search/,
@@ -66,7 +67,7 @@ for (const key of choices) {
   const query = parts.join("-");
   const study = benchmarks[group];
   const names = ["SlopLang", "Blood"];
-  if (group === "objects" || group === "triples" || group === "streams" || group === "phrases" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
+  if (group === "objects" || group === "multiple" || group === "triples" || group === "streams" || group === "phrases" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
   if (["compound", "groups", "updates"].includes(group)) {
     names.push("jq");
     const tally = get("sprint-tally").textContent;
@@ -95,6 +96,13 @@ for (const key of choices) {
   if (group === "streams") {
     assert.match(get("sprint-tally").textContent, study.commands[query].stdin === "project" ?
       /Reserved before timing/ : /guided tuning/);
+  }
+  if (group === "multiple") {
+    const count = study.commands[query].SlopLang.filter(x => x === "-e").length;
+    const tally = get("sprint-tally").textContent;
+    assert.ok(tally.includes(count === 1 ? "Single-pattern control." : count + " patterns."));
+    const added = ["other", "later"].includes(study.commands[query].stdin);
+    assert.equal(tally.includes("Added in run 2"), added);
   }
   if (group === "triples") {
     const reserved = ["cycle", "bracket", "state", "wide", "path", "failure"].includes(query);

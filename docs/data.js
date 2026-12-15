@@ -19278,6 +19278,1072 @@ const kernData = {
       }
     }
   },
+  "bloodMultiple": {
+    "scores": {
+      "script": {
+        "SlopLang": {
+          "wall": 0.852052,
+          "cpu": 0.7475,
+          "rss": 552.0
+        },
+        "Blood": {
+          "wall": 1.712742,
+          "cpu": 1.571,
+          "rss": 4840.0
+        },
+        "ripgrep": {
+          "wall": 1.9036265,
+          "cpu": 1.7825,
+          "rss": 5696.0
+        },
+        "Previous": {
+          "wall": 0.8580490000000001,
+          "cpu": 0.771,
+          "rss": 760.0
+        }
+      },
+      "cities": {
+        "SlopLang": {
+          "wall": 1.082929,
+          "cpu": 0.9975,
+          "rss": 656.0
+        },
+        "Blood": {
+          "wall": 2.1784625,
+          "cpu": 2.029,
+          "rss": 4836.0
+        },
+        "ripgrep": {
+          "wall": 2.793729,
+          "cpu": 2.6295,
+          "rss": 5932.0
+        },
+        "Previous": {
+          "wall": 1.0743425,
+          "cpu": 0.993,
+          "rss": 756.0
+        }
+      },
+      "pair": {
+        "SlopLang": {
+          "wall": 0.6369210000000001,
+          "cpu": 0.559,
+          "rss": 548.0
+        },
+        "Blood": {
+          "wall": 1.446861,
+          "cpu": 1.3245,
+          "rss": 4836.0
+        },
+        "ripgrep": {
+          "wall": 4.078964,
+          "cpu": 3.9325,
+          "rss": 5922.0
+        },
+        "Previous": {
+          "wall": 0.615586,
+          "cpu": 0.544,
+          "rss": 654.0
+        }
+      },
+      "messages": {
+        "SlopLang": {
+          "wall": 1.4129360000000002,
+          "cpu": 1.279,
+          "rss": 760.0
+        },
+        "Blood": {
+          "wall": 4.2852695,
+          "cpu": 4.1305,
+          "rss": 4844.0
+        },
+        "ripgrep": {
+          "wall": 7.919315,
+          "cpu": 7.737,
+          "rss": 6388.0
+        },
+        "Previous": {
+          "wall": 1.3727925,
+          "cpu": 1.265,
+          "rss": 554.0
+        }
+      },
+      "overlap": {
+        "SlopLang": {
+          "wall": 0.993622,
+          "cpu": 0.924,
+          "rss": 556.0
+        },
+        "Blood": {
+          "wall": 1.772524,
+          "cpu": 1.63,
+          "rss": 4728.0
+        },
+        "ripgrep": {
+          "wall": 2.8186005,
+          "cpu": 2.7,
+          "rss": 5930.0
+        },
+        "Previous": {
+          "wall": 1.0290795,
+          "cpu": 0.9355,
+          "rss": 556.0
+        }
+      },
+      "states": {
+        "SlopLang": {
+          "wall": 2.122526,
+          "cpu": 1.951,
+          "rss": 760.0
+        },
+        "Blood": {
+          "wall": 6.7992255,
+          "cpu": 6.4665,
+          "rss": 4950.0
+        },
+        "ripgrep": {
+          "wall": 3.6148875,
+          "cpu": 3.4715,
+          "rss": 5936.0
+        },
+        "Previous": {
+          "wall": 2.0526605,
+          "cpu": 1.88,
+          "rss": 756.0
+        }
+      },
+      "targets": {
+        "SlopLang": {
+          "wall": 0.6688965,
+          "cpu": 0.5934999999999999,
+          "rss": 552.0
+        },
+        "Blood": {
+          "wall": 1.4111435,
+          "cpu": 1.3025,
+          "rss": 4702.0
+        },
+        "ripgrep": {
+          "wall": 2.6185465,
+          "cpu": 2.4975,
+          "rss": 5928.0
+        },
+        "Previous": {
+          "wall": 0.6813055,
+          "cpu": 0.6065,
+          "rss": 656.0
+        }
+      },
+      "names": {
+        "SlopLang": {
+          "wall": 0.816268,
+          "cpu": 0.733,
+          "rss": 550.0
+        },
+        "Blood": {
+          "wall": 3.612666,
+          "cpu": 3.4765,
+          "rss": 4716.0
+        },
+        "ripgrep": {
+          "wall": 2.6264865,
+          "cpu": 2.4985,
+          "rss": 5936.0
+        },
+        "Previous": {
+          "wall": 0.803508,
+          "cpu": 0.7224999999999999,
+          "rss": 762.0
+        }
+      },
+      "headers": {
+        "SlopLang": {
+          "wall": 0.6679845,
+          "cpu": 0.576,
+          "rss": 756.0
+        },
+        "Blood": {
+          "wall": 1.3922430000000001,
+          "cpu": 1.2865,
+          "rss": 4876.0
+        },
+        "ripgrep": {
+          "wall": 2.788796,
+          "cpu": 2.644,
+          "rss": 5936.0
+        },
+        "Previous": {
+          "wall": 0.6620865,
+          "cpu": 0.5874999999999999,
+          "rss": 760.0
+        }
+      },
+      "functions": {
+        "SlopLang": {
+          "wall": 0.7303445,
+          "cpu": 0.6585000000000001,
+          "rss": 756.0
+        },
+        "Blood": {
+          "wall": 1.3123745,
+          "cpu": 1.2109999999999999,
+          "rss": 4694.0
+        },
+        "ripgrep": {
+          "wall": 2.7482189999999997,
+          "cpu": 2.638,
+          "rss": 5932.0
+        },
+        "Previous": {
+          "wall": 0.7202459999999999,
+          "cpu": 0.632,
+          "rss": 556.0
+        }
+      },
+      "exceptions": {
+        "SlopLang": {
+          "wall": 1.055365,
+          "cpu": 0.974,
+          "rss": 762.0
+        },
+        "Blood": {
+          "wall": 1.5370675,
+          "cpu": 1.4315,
+          "rss": 4718.0
+        },
+        "ripgrep": {
+          "wall": 5.0895589999999995,
+          "cpu": 4.932,
+          "rss": 5912.0
+        },
+        "Previous": {
+          "wall": 1.0596765,
+          "cpu": 0.96,
+          "rss": 758.0
+        }
+      },
+      "options": {
+        "SlopLang": {
+          "wall": 1.267989,
+          "cpu": 1.1684999999999999,
+          "rss": 550.0
+        },
+        "Blood": {
+          "wall": 1.6076465,
+          "cpu": 1.5095,
+          "rss": 4830.0
+        },
+        "ripgrep": {
+          "wall": 3.020822,
+          "cpu": 2.877,
+          "rss": 5938.0
+        },
+        "Previous": {
+          "wall": 1.278718,
+          "cpu": 1.1675,
+          "rss": 764.0
+        }
+      },
+      "single_city": {
+        "SlopLang": {
+          "wall": 0.516637,
+          "cpu": 0.457,
+          "rss": 756.0
+        },
+        "Blood": {
+          "wall": 1.0894355,
+          "cpu": 0.9824999999999999,
+          "rss": 4546.0
+        },
+        "ripgrep": {
+          "wall": 1.8144115,
+          "cpu": 1.69,
+          "rss": 5674.0
+        },
+        "Previous": {
+          "wall": 0.517997,
+          "cpu": 0.4485,
+          "rss": 552.0
+        }
+      },
+      "single_state": {
+        "SlopLang": {
+          "wall": 1.911085,
+          "cpu": 1.7545,
+          "rss": 554.0
+        },
+        "Blood": {
+          "wall": 2.23569,
+          "cpu": 1.989,
+          "rss": 4878.0
+        },
+        "ripgrep": {
+          "wall": 3.4661085,
+          "cpu": 3.3215000000000003,
+          "rss": 5946.0
+        },
+        "Previous": {
+          "wall": 1.8368669999999998,
+          "cpu": 1.69,
+          "rss": 552.0
+        }
+      },
+      "single_phrase": {
+        "SlopLang": {
+          "wall": 0.5383155,
+          "cpu": 0.4705,
+          "rss": 550.0
+        },
+        "Blood": {
+          "wall": 1.2213285,
+          "cpu": 1.1165,
+          "rss": 4654.0
+        },
+        "ripgrep": {
+          "wall": 2.480117,
+          "cpu": 2.3680000000000003,
+          "rss": 5936.0
+        },
+        "Previous": {
+          "wall": 0.566082,
+          "cpu": 0.481,
+          "rss": 656.0
+        }
+      },
+      "single_target": {
+        "SlopLang": {
+          "wall": 0.5830995,
+          "cpu": 0.4905,
+          "rss": 548.0
+        },
+        "Blood": {
+          "wall": 1.1162675,
+          "cpu": 1.0114999999999998,
+          "rss": 4614.0
+        },
+        "ripgrep": {
+          "wall": 1.96673,
+          "cpu": 1.844,
+          "rss": 5700.0
+        },
+        "Previous": {
+          "wall": 0.5312574999999999,
+          "cpu": 0.4625,
+          "rss": 548.0
+        }
+      },
+      "tools": {
+        "SlopLang": {
+          "wall": 0.806136,
+          "cpu": 0.706,
+          "rss": 554.0
+        },
+        "Blood": {
+          "wall": 1.40095,
+          "cpu": 1.303,
+          "rss": 4722.0
+        },
+        "ripgrep": {
+          "wall": 2.564436,
+          "cpu": 2.442,
+          "rss": 5932.0
+        },
+        "Previous": {
+          "wall": 0.837684,
+          "cpu": 0.7665,
+          "rss": 758.0
+        }
+      },
+      "editor": {
+        "SlopLang": {
+          "wall": 0.8466210000000001,
+          "cpu": 0.7535000000000001,
+          "rss": 556.0
+        },
+        "Blood": {
+          "wall": 1.2945635,
+          "cpu": 1.1985000000000001,
+          "rss": 4662.0
+        },
+        "ripgrep": {
+          "wall": 2.902634,
+          "cpu": 2.747,
+          "rss": 5692.0
+        },
+        "Previous": {
+          "wall": 0.8183294999999999,
+          "cpu": 0.741,
+          "rss": 656.0
+        }
+      },
+      "control": {
+        "SlopLang": {
+          "wall": 1.0864465,
+          "cpu": 0.9875,
+          "rss": 760.0
+        },
+        "Blood": {
+          "wall": 1.6276454999999999,
+          "cpu": 1.5274999999999999,
+          "rss": 4880.0
+        },
+        "ripgrep": {
+          "wall": 2.724241,
+          "cpu": 2.5845000000000002,
+          "rss": 5920.0
+        },
+        "Previous": {
+          "wall": 1.659732,
+          "cpu": 1.5499999999999998,
+          "rss": 556.0
+        }
+      },
+      "places": {
+        "SlopLang": {
+          "wall": 1.3238575,
+          "cpu": 1.2405,
+          "rss": 556.0
+        },
+        "Blood": {
+          "wall": 2.6189020000000003,
+          "cpu": 2.4299999999999997,
+          "rss": 4820.0
+        },
+        "ripgrep": {
+          "wall": 3.193737,
+          "cpu": 3.0955,
+          "rss": 5936.0
+        },
+        "Previous": {
+          "wall": 1.3372389999999998,
+          "cpu": 1.2469999999999999,
+          "rss": 758.0
+        }
+      },
+      "units": {
+        "SlopLang": {
+          "wall": 0.8026645,
+          "cpu": 0.717,
+          "rss": 556.0
+        },
+        "Blood": {
+          "wall": 2.1366825,
+          "cpu": 1.9969999999999999,
+          "rss": 4736.0
+        },
+        "ripgrep": {
+          "wall": 2.2523755000000003,
+          "cpu": 2.118,
+          "rss": 5958.0
+        },
+        "Previous": {
+          "wall": 0.819454,
+          "cpu": 0.726,
+          "rss": 762.0
+        }
+      },
+      "services": {
+        "SlopLang": {
+          "wall": 1.4331075000000002,
+          "cpu": 1.3225,
+          "rss": 756.0
+        },
+        "Blood": {
+          "wall": 2.506237,
+          "cpu": 2.34,
+          "rss": 4732.0
+        },
+        "ripgrep": {
+          "wall": 4.1081710000000005,
+          "cpu": 3.963,
+          "rss": 5928.0
+        },
+        "Previous": {
+          "wall": 1.4336785,
+          "cpu": 1.3235000000000001,
+          "rss": 554.0
+        }
+      }
+    },
+    "detail": {
+      "script": {
+        "count": 1151,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.47503354353347815,
+          0.5120317921299129
+        ],
+        "cpu": [
+          0.4653917242544706,
+          0.487948480547974
+        ],
+        "rss": [
+          0.11779012664983132,
+          0.1476762528548868
+        ],
+        "rows": 12000,
+        "bytes": 933082,
+        "patterns": [
+          "\u1e9e",
+          "\u03bcm",
+          "\ud801\udc00",
+          "\u6771\u4eac"
+        ],
+        "added_in_second_run": false
+      },
+      "cities": {
+        "count": 2008,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.4143711273694318,
+          0.545244645869365
+        ],
+        "cpu": [
+          0.47846972882733313,
+          0.5117645411899696
+        ],
+        "rss": [
+          0.11828793985924561,
+          0.15001444472235467
+        ],
+        "rows": 12000,
+        "bytes": 933082,
+        "patterns": [
+          "Wien",
+          "\u5927\u962a",
+          "KELVIN"
+        ],
+        "added_in_second_run": false
+      },
+      "pair": {
+        "count": 91,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.4112221659632352,
+          0.4688393593347805
+        ],
+        "cpu": [
+          0.3936786517380719,
+          0.4288541134095819
+        ],
+        "rss": [
+          0.11446438810888993,
+          0.14479299324172945
+        ],
+        "rows": 12000,
+        "bytes": 933082,
+        "patterns": [
+          "Stra\u00dfe gesperrt in Wien",
+          "SERVICE DE V\u00c9RIFICATION TERMIN\u00c9"
+        ],
+        "added_in_second_run": false
+      },
+      "messages": {
+        "count": 404,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.3201071491234681,
+          0.33872398586615726
+        ],
+        "cpu": [
+          0.3040629884474499,
+          0.3192275849775597
+        ],
+        "rss": [
+          0.12085118137514471,
+          0.15392027459805743
+        ],
+        "rows": 12000,
+        "bytes": 933082,
+        "patterns": [
+          "Stra\u00dfe gesperrt in Wien",
+          "SERVICE DE V\u00c9RIFICATION TERMIN\u00c9",
+          "\u039a\u03b1\u03c4\u03b1\u03b3\u03c1\u03b1\u03c6\u03ae \u03bf\u03bb\u03bf\u03ba\u03bb\u03b7\u03c1\u03ce\u03b8\u03b7\u03ba\u03b5",
+          "\u0421\u0415\u0420\u0412\u0418\u0421 \u041e\u0411\u041d\u041e\u0412\u041b\u0415\u041d\u0418\u042f \u0414\u0410\u041d\u041d\u042b\u0425",
+          "Transport to \ud801\udc00eseret via \u212aelvin",
+          "queue size exceeds 25 \u00b5m limit",
+          "session opened for user",
+          "\u51e6\u7406\u5b8c\u4e86 \u30ed\u30b0\u30d5\u30a1\u30a4\u30eb\u306e\u4fdd\u5b58\u5148\u306f\u6771\u4eac"
+        ],
+        "added_in_second_run": false
+      },
+      "overlap": {
+        "count": 1011,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.46147561105252216,
+          0.5847514113891383
+        ],
+        "cpu": [
+          0.5543409900479103,
+          0.5831864765201306
+        ],
+        "rss": [
+          0.11937153835750777,
+          0.15191226622129086
+        ],
+        "rows": 12000,
+        "bytes": 933082,
+        "patterns": [
+          "Stra\u00dfe",
+          "\u017ftra\u00dfe",
+          "gesperrt",
+          "Stra\u00dfe gesperrt in Wien"
+        ],
+        "added_in_second_run": false
+      },
+      "states": {
+        "count": 12000,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.2594848954091583,
+          0.3432085416493836
+        ],
+        "cpu": [
+          0.29286482430293836,
+          0.3121965935192972
+        ],
+        "rss": [
+          0.11900107159691384,
+          0.14975270084287282
+        ],
+        "rows": 12000,
+        "bytes": 933082,
+        "patterns": [
+          "status=error",
+          "status=ok",
+          "status=idle"
+        ],
+        "added_in_second_run": false
+      },
+      "targets": {
+        "count": 168,
+        "rounds": 30,
+        "sooner": 29,
+        "wall": [
+          0.4586131946840432,
+          0.631335435168522
+        ],
+        "cpu": [
+          0.4439473885007066,
+          0.47662374732705315
+        ],
+        "rss": [
+          0.11726911317648037,
+          0.1481732560793835
+        ],
+        "rows": 24521,
+        "bytes": 1030642,
+        "patterns": [
+          "aarch64",
+          "x86_64",
+          "arm64",
+          "riscv64"
+        ],
+        "added_in_second_run": false
+      },
+      "names": {
+        "count": 559,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.20049804028284007,
+          0.2455763961181151
+        ],
+        "cpu": [
+          0.2054231189429602,
+          0.21678639110420675
+        ],
+        "rss": [
+          0.11645484082284027,
+          0.14638487129671304
+        ],
+        "rows": 24521,
+        "bytes": 1030642,
+        "patterns": [
+          "\u017flop",
+          "\u212aern",
+          "Blood",
+          "ZeroLang"
+        ],
+        "added_in_second_run": false
+      },
+      "headers": {
+        "count": 70,
+        "rounds": 30,
+        "sooner": 29,
+        "wall": [
+          0.463223726707374,
+          0.6202853467981907
+        ],
+        "cpu": [
+          0.44084635357248064,
+          0.47059702491891714
+        ],
+        "rss": [
+          0.11997532759745219,
+          0.15079979416875858
+        ],
+        "rows": 24521,
+        "bytes": 1030642,
+        "patterns": [
+          "from pathlib import Path",
+          "from itertools import",
+          "from collections import"
+        ],
+        "added_in_second_run": false
+      },
+      "functions": {
+        "count": 105,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.4678561975316027,
+          0.6163705672532915
+        ],
+        "cpu": [
+          0.5246197662828956,
+          0.562867009691112
+        ],
+        "rss": [
+          0.1266147333338183,
+          0.15917755316876767
+        ],
+        "rows": 24521,
+        "bytes": 1030642,
+        "patterns": [
+          "proc main(",
+          "fn main(",
+          "def main(",
+          "int main("
+        ],
+        "added_in_second_run": false
+      },
+      "exceptions": {
+        "count": 139,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.662948983040681,
+          0.7548699455393232
+        ],
+        "cpu": [
+          0.6622759975107231,
+          0.7139627196126822
+        ],
+        "rss": [
+          0.12353954988143517,
+          0.15502198391563388
+        ],
+        "rows": 24521,
+        "bytes": 1030642,
+        "patterns": [
+          "ValueError",
+          "Exception",
+          "AssertionError",
+          "RuntimeError",
+          "TypeError",
+          "KeyError",
+          "OSError",
+          "SystemExit"
+        ],
+        "added_in_second_run": false
+      },
+      "options": {
+        "count": 124,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.7472173038542254,
+          0.8146285764977
+        ],
+        "cpu": [
+          0.7597612618413319,
+          0.7997035394344112
+        ],
+        "rss": [
+          0.11368504746076244,
+          0.14161501599605028
+        ],
+        "rows": 24521,
+        "bytes": 1030642,
+        "patterns": [
+          "--no-solver",
+          "--io",
+          "--workers",
+          "--target",
+          "--opt",
+          "--wasm",
+          "--help",
+          "--name",
+          "--quiet",
+          "--version",
+          "--check",
+          "--json",
+          "--file",
+          "--path",
+          "--format",
+          "--output"
+        ],
+        "added_in_second_run": false
+      },
+      "single_city": {
+        "count": 43,
+        "rounds": 30,
+        "sooner": 29,
+        "wall": [
+          0.45519425164927735,
+          0.6093619916699681
+        ],
+        "cpu": [
+          0.44052012963998544,
+          0.4820632591298825
+        ],
+        "rss": [
+          0.12963926936578593,
+          0.16125658148897398
+        ],
+        "rows": 12000,
+        "bytes": 933082,
+        "patterns": [
+          "Wien"
+        ],
+        "added_in_second_run": false
+      },
+      "single_state": {
+        "count": 12000,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.7368713623630158,
+          0.8826520262779116
+        ],
+        "cpu": [
+          0.8635373424058803,
+          0.9028854597205397
+        ],
+        "rss": [
+          0.1157814626401525,
+          0.14614015025297497
+        ],
+        "rows": 12000,
+        "bytes": 933082,
+        "patterns": [
+          "status=ok"
+        ],
+        "added_in_second_run": false
+      },
+      "single_phrase": {
+        "count": 43,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.4140195526294699,
+          0.4884107345577694
+        ],
+        "cpu": [
+          0.3997094009621219,
+          0.4320103199525711
+        ],
+        "rss": [
+          0.11846747307444801,
+          0.15002986033779903
+        ],
+        "rows": 12000,
+        "bytes": 933082,
+        "patterns": [
+          "Stra\u00dfe gesperrt in Wien"
+        ],
+        "added_in_second_run": false
+      },
+      "single_target": {
+        "count": 99,
+        "rounds": 30,
+        "sooner": 29,
+        "wall": [
+          0.4878304929443242,
+          0.6652320865527599
+        ],
+        "cpu": [
+          0.4640381822571587,
+          0.5023871099474199
+        ],
+        "rss": [
+          0.12257287276262793,
+          0.15535856579485777
+        ],
+        "rows": 24521,
+        "bytes": 1030642,
+        "patterns": [
+          "aarch64"
+        ],
+        "added_in_second_run": false
+      },
+      "tools": {
+        "count": 121,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.546996481001423,
+          0.615934794371672
+        ],
+        "cpu": [
+          0.5260815094622032,
+          0.5652741799269001
+        ],
+        "rss": [
+          0.12032567303360113,
+          0.1492377414833172
+        ],
+        "rows": 24521,
+        "bytes": 1026009,
+        "patterns": [
+          "lgrep",
+          "lfind",
+          "ljson",
+          "ldu",
+          "lfields"
+        ],
+        "added_in_second_run": true
+      },
+      "editor": {
+        "count": 186,
+        "rounds": 30,
+        "sooner": 29,
+        "wall": [
+          0.545598419528306,
+          0.795179685276814
+        ],
+        "cpu": [
+          0.6053383515129671,
+          0.6486679236676928
+        ],
+        "rss": [
+          0.12176977237524184,
+          0.15513024375307696
+        ],
+        "rows": 24521,
+        "bytes": 1026009,
+        "patterns": [
+          "Editor",
+          "Document",
+          "Window",
+          "View",
+          "Buffer"
+        ],
+        "added_in_second_run": true
+      },
+      "control": {
+        "count": 1213,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.6269715230221408,
+          0.70877787019244
+        ],
+        "cpu": [
+          0.6308985647361093,
+          0.6929039516264843
+        ],
+        "rss": [
+          0.12217224615533061,
+          0.15352851270877294
+        ],
+        "rows": 24521,
+        "bytes": 1026009,
+        "patterns": [
+          "while ",
+          "else ",
+          "return "
+        ],
+        "added_in_second_run": true
+      },
+      "places": {
+        "count": 3052,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.4960267351406942,
+          0.530658582693513
+        ],
+        "cpu": [
+          0.49255508445506274,
+          0.5212573831035993
+        ],
+        "rss": [
+          0.11601078426965751,
+          0.14928878692140496
+        ],
+        "rows": 12000,
+        "bytes": 955351,
+        "patterns": [
+          "Berlin",
+          "\u6771\u4eac",
+          "Wien",
+          "\u5927\u962a",
+          "Kelvin"
+        ],
+        "added_in_second_run": true
+      },
+      "units": {
+        "count": 1013,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.3620297021531594,
+          0.3988542693979544
+        ],
+        "cpu": [
+          0.3525243163948697,
+          0.3672965480693901
+        ],
+        "rss": [
+          0.11602955337368645,
+          0.143162169127303
+        ],
+        "rows": 12000,
+        "bytes": 955351,
+        "patterns": [
+          "25 \u03bcm",
+          "12ms",
+          "25 mm"
+        ],
+        "added_in_second_run": true
+      },
+      "services": {
+        "count": 3123,
+        "rounds": 30,
+        "sooner": 29,
+        "wall": [
+          0.5574532596962226,
+          0.6758726714023843
+        ],
+        "cpu": [
+          0.5569129171341024,
+          0.580188541972592
+        ],
+        "rss": [
+          0.12231251870486438,
+          0.15026991316006008
+        ],
+        "rows": 12000,
+        "bytes": 955351,
+        "patterns": [
+          "\u0421\u0415\u0420\u0412\u0418\u0421",
+          "V\u00c9RIFICATION",
+          "\u03a3\u0389\u039c\u0395\u03a1\u0391",
+          "\u017ftra\u00dfe"
+        ],
+        "added_in_second_run": true
+      }
+    }
+  },
   "bloodTriples": {
     "scores": {
       "vienna": {

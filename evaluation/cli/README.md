@@ -160,6 +160,29 @@ The `tree` fixture has 3,725 files. The `project` fixture mounts that same tree 
 
 These are local commands inspired by [bgrep](https://blood-lang.org/bgrep). lgrep uses `-r -H -j1` and the other tools use `--no-config --no-unicode --sort path -a -H -j1` with their default regex mode in place of `-E`. The [archive](../../bench/cli-recursive.json) includes exact commands, binary hashes, two warmups and 30 timed blocks of 48 launches. The [CSV](../../docs/blood-recursive.csv) names the output unit and reports simultaneous intervals across all 96 comparisons. The size check reproduced the earlier [lookaround executable](../../bench/cli-lookaround.json) with the same compiler.
 
+## Multiple Unicode patterns
+
+Use the [masked byte pair setup](#masked-byte-pairs) for the pinned bgrep and ripgrep binaries, bubblewrap, GNU objcopy and the project archive. This study reads two generated log segments and samples project files in Git archive order. It does not read the Rust source tree. Use a fresh output directory on disk for each run. Select two available CPUs. One runs the single-threaded tools and the other collects the data.
+
+```sh
+run_unicode_set() {
+  module=$1
+  out="$PWD/build/$module"
+  mkdir -p "$out/frozen" "$out/tmp"
+  git archive "$2" Makefile src native utilities/lgrep.kn | tar xf - -C "$out/frozen"
+  git show "$3:utilities/lgrep.kn" > "$out/frozen/previous.kn"
+  make -s -j1 -C "$out/frozen" slop
+  TMPDIR="$out/tmp" nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o "$out/run.host.json" -- \
+    python3 -B -m "evaluation.cli.$module" --frozen "$out/frozen" "$out/run.json"
+  python3 -B -m evaluation.observe report "$out/run.host.json"
+}
+run_unicode_set multiple_before 491528ca6aab90ed33f3e455a654b396b34408cf 92b28d30bf346985629beb1f443f88d0632a57c5
+run_unicode_set multiple_middle ccf5e3d1c920b35087f00e837ba6b50e76fb7297 491528ca6aab90ed33f3e455a654b396b34408cf
+run_unicode_set multiple fd01f2a4d1a7f60cb204406bc544a659906534d1 ccf5e3d1c920b35087f00e837ba6b50e76fb7297
+```
+
+The [first run](../../bench/cli-multiple-before.json) had six development cases, six reserved sets and four single-pattern controls. The [second](../../bench/cli-multiple-middle.json) added six sets on different rows. The [third](../../bench/cli-multiple.json) reused all 22. The [CSV](../../docs/blood-multiple.csv) identifies which sets first appeared in the second run and records each pattern list as a JSON array. See the [input and output reference](multi_inputs.py) and [scope](../../docs/blood-architecture.md#multiple-unicode-patterns).
+
 ## Checking all three bytes
 
 Use the [masked byte pair setup](#masked-byte-pairs) and the same pinned tools and source corpus. The [six new patterns](triple_inputs.py) include four generated cases and two project searches. All 22 earlier searches retain the same input and reference bytes. Choose two available CPUs and a fresh output directory.
