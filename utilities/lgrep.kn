@@ -385,6 +385,11 @@ task {
   buf uTest[4096];
   words uOther[128];
   buf uMixed[4096];
+  buf uLargeKey[4096];
+  buf uStartNext[4096];
+  buf uSolo[4096];
+  var uSingles;
+  words uPopularity[4096];
   var uShift;
   var uIndexed;
   var uScanning;
@@ -2262,6 +2267,10 @@ task {
         if c<0 { fail("lgrep: --unicode requires UTF-8 patterns"); }
         if j!=0 { k=uAdvance(base,k,c); }
         fallback[base+j]=c*16777216+k;
+        if total>=40 && c>=2048 {
+          let slot=bit(c,4095);
+          uPopularity[slot]=uPopularity[slot]+1;
+        }
         pos=uEnd;
         j=j+1;
       }
@@ -2620,6 +2629,66 @@ task {
     return 0;
   }
 
+  proc uNextKey(key) {
+    if key<len(uNext) { return uNext[key]; }
+    return 0;
+  }
+
+  # Count the representative even when it is U+0000. Zero terminates
+  # the inverse chain only after the representative.
+  proc uClassSize(key) {
+    var n=1;
+    var c=uNextKey(key);
+    while c!=0 { n=n+1; c=uNextKey(c); }
+    return n;
+  }
+
+  proc uByteWidth(c) {
+    if c<128 { return 1; }
+    if c<2048 { return 2; }
+    if c<65536 { return 3; }
+    return 4;
+  }
+
+  proc uStableWidth(key) {
+    let width=uByteWidth(key);
+    var c=uNextKey(key);
+    while c!=0 {
+      if uByteWidth(c)!=width { return 0; }
+      c=uNextKey(c);
+    }
+    return width;
+  }
+
+  proc uTail(c) {
+    if c<128 { return codes[c]; }
+    return 128+bit(c,63);
+  }
+
+  # Start at the end of a four-byte window. Cross only classes whose
+  # spellings all have the same width. Test a tail only if every spelling
+  # gives the same byte after ASCII folding.
+  proc uGuardWide(id,at) {
+    let base=starts[id];
+    var j=at+1;
+    var pos=4;
+    while j<ready[id] && pos<=22 {
+      let key=shr(fallback[base+j],24);
+      let width=uStableWidth(key);
+      if width==0 { return 0; }
+      pos=pos+width;
+      var c=uNextKey(key);
+      let value=uTail(key);
+      while c!=0 && uTail(c)==value { c=uNextKey(c); }
+      if c==0 {
+        uCheck[id]=pos-1;
+        uTest[id]=value;
+      }
+      j=j+1;
+    }
+    return 0;
+  }
+
   proc uTwin(id) {
     let base=starts[id];
     var slot=0;
@@ -2645,6 +2714,7 @@ task {
     let base=starts[id];
     let at=0-uPick[id];
     uAnchor[id]=at-1;
+    uGuardWide(id,at);
     var a=shr(fallback[base+at-1],24);
     while a!=0 {
       var b=shr(fallback[base+at],24);
@@ -2753,6 +2823,83 @@ task {
     return 0;
   }
 
+  # Place the last byte of the left scalar before the first three of
+  # the right. Every inverse spelling must fit. Prefer rare keys and
+  # leave space for a further guard when the scores are close.
+  proc uAcross(id) {
+    let base=starts[id];
+    var best=2000000000;
+    var index=0;
+    var i=1;
+    var bucket=0;
+    while i<ready[id] {
+      let key=shr(fallback[base+i],24);
+      let left=shr(fallback[base+i-1],24);
+      if key>=2048 {
+        var c=uNextKey(key);
+        while c>=2048 { c=uNextKey(c); }
+        let count=uClassSize(key)*uClassSize(left);
+        if c==0 && count<=15 {
+          let slot=bit(key,4095);
+          var score=1024*uTrip[slot]+32*uPopularity[slot]+count;
+          if i+1==ready[id] { score=score+384; }
+          if score<best { best=score; index=i+1; bucket=slot; }
+        }
+      }
+      i=uStep(id,i);
+    }
+    if index!=0 { uTrip[bucket]=uTrip[bucket]+1; }
+    if index==0 && ready[id]!=0 {
+      let first=shr(fallback[base],24);
+      if uStableWidth(first)>=3 && uClassSize(first)<=15 { return 1; }
+    }
+    return index;
+  }
+
+  proc uPrepend(c,tail) {
+    uSpell(c);
+    let off=4*(uSeeds-1);
+    uBytes[off+3]=uBytes[off+2];
+    uBytes[off+2]=uBytes[off+1];
+    uBytes[off+1]=uBytes[off];
+    uBytes[off]=tail;
+    return 0;
+  }
+
+  # Verify from the right scalar. Its first byte follows the filter
+  # start, except when a four-byte initial scalar fills the whole slot.
+  proc uWritePair(id) {
+    let at=uPick[id]-1;
+    let pos=starts[id]+at;
+    var c=shr(fallback[pos],24);
+    if at!=0 && uStableWidth(c)==3 { uGuardWide(id,at); }
+    uAnchor[id]=at;
+    while c!=0 {
+      if at==0 {
+        if c>=65536 { uSpell(c); }
+        else {
+          uPrepend(c,0);
+          uSolo[id]=1;
+          uSingles=1;
+          uStartNext[id]=1;
+        }
+      } else {
+        var a=shr(fallback[pos-1],24);
+        var more=1;
+        var prior=256;
+        while more!=0 {
+          let tail=uTail(a);
+          if prior!=tail { uPrepend(c,tail); prior=tail; }
+          a=uNextKey(a);
+          if a==0 { more=0; }
+        }
+        uStartNext[id]=1;
+      }
+      c=uNextKey(c);
+    }
+    return 0;
+  }
+
   proc uSelect(extra) {
     uIndexed=0;
     uShift=extra;
@@ -2766,6 +2913,11 @@ task {
           uMixed[id]=uVariants(id);
           if uMixed[id]!=0 { uPick[id]=ready[id]-3; }
         }
+      }
+      uLargeKey[id]=0;
+      if uPick[id]==0 && extra!=0 {
+        uPick[id]=uAcross(id);
+        if uPick[id]!=0 { uLargeKey[id]=1; }
       }
       if uPick[id]!=0 { uIndexed=uIndexed+1; }
       id=id+1;
@@ -2806,8 +2958,14 @@ task {
         while slot<uFirst[id+1] {
           var word=load32(uBytes,4*slot);
           if uShift!=0 {
-            let head=bit(shr(bit(word,14671839)*506952113,18),131070);
-            if bit(load32(uHeads,head),65535)==0 { uHeads[head]=1; }
+            # Three-byte initial keys have no required predecessor.
+            # Cover all prefixes so a skip cannot jump over their suffix.
+            var pad=0;
+            while pad<=uSolo[id]*255 {
+              let head=bit(shr(bit(word+pad,14671839)*506952113,18),131070);
+              if bit(load32(uHeads,head),65535)==0 { uHeads[head]=1; }
+              pad=pad+1;
+            }
             word=shr(word,8);
           }
           let key=bit(shr(bit(word,14671839)*506952113,18),131070);
@@ -2829,7 +2987,9 @@ task {
     let stop=limit-3;
     let shift=uShift;
     let jump=shift+1;
-    var at=origin+shift;
+    # A three-byte initial key may start at origin. In that first
+    # probe pos is virtual and no filter may read record[pos].
+    var at=origin+shift-uSingles;
     var fuel=uFuel;
     while at<stop {
       var link=bit(load32(uHeads,bit(shr(bit(load32(record,at),14671839)*506952113,18),131070)),65535);
@@ -2844,13 +3004,14 @@ task {
           let off=4*(link-2);
           let guard=pos+uCheck[id];
           if (uCheck[id]==0 || (guard>=origin && guard<limit && codes[record[guard]]==uTest[id])) &&
-             codes[record[pos]]==uBytes[off] && codes[record[pos+1]]==uBytes[off+1] &&
-             codes[record[pos+2]]==uBytes[off+2] && (shift==0 || codes[record[at+2]]==uBytes[off+3]) {
+             (uSolo[id]!=0 || (pos>=origin && codes[record[pos]]==uBytes[off])) &&
+             codes[record[pos+1]]==uBytes[off+1] && codes[record[pos+2]]==uBytes[off+2] &&
+             (shift==0 || codes[record[at+2]]==uBytes[off+3]) {
             if fuel<ready[id] { return -1; }
             fuel=fuel-ready[id];
-            if uExact(id,pos,limit)!=0 {
+            if uExact(id,pos+uStartNext[id],limit)!=0 {
               uFuel=fuel;
-              return pos;
+              return pos+uStartNext[id];
             }
           }
           link=bit(entry,65535);
@@ -2859,6 +3020,19 @@ task {
       }
     }
     return limit;
+  }
+
+  proc uEncode(id) {
+    if uIndexed<40 || uPick[id]==0 {
+      uPick[id]=0;
+      uLargeKey[id]=0;
+      return uChoose(id);
+    }
+    if uLargeKey[id]!=0 { return uWritePair(id); }
+    if uMixed[id]!=0 { return uExpand(id); }
+    if uPick[id]<0 { return uEncodeTwin(id); }
+    if uShift!=0 { uExtended(id); }
+    return uPlan(id,uPick[id]-1);
   }
 
   # All patterns use the same sample of the first complete block.
@@ -2896,19 +3070,7 @@ task {
     }
     id=0;
     while id<total {
-      if uIndexed<40 || uPick[id]==0 {
-        uPick[id]=0;
-        uChoose(id);
-      } else {
-        if uMixed[id]!=0 { uExpand(id); }
-        else {
-          if uPick[id]<0 { uEncodeTwin(id); }
-          else {
-            if uShift!=0 { uExtended(id); }
-            uPlan(id,uPick[id]-1);
-          }
-        }
-      }
+      uEncode(id);
       uFirst[id+1]=uSeeds;
       # A fixed-width prefix lets verification move back in one step.
       var i=0;
@@ -2924,7 +3086,7 @@ task {
   proc uBlock(id,limit) {
     # A prefix may end inside a scalar. If shared work runs out,
     # restart this pattern at the first unreported row boundary.
-    if uMixed[id]!=0 { return uFind(id,limit); }
+    if uMixed[id]!=0 || uLargeKey[id]!=0 { return uFind(id,limit); }
     let width=ready[id];
     if width>limit-origin { return limit; }
     # Charge one pattern length per attempted verification. All rows

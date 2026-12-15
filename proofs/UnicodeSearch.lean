@@ -564,4 +564,70 @@ theorem head_capacity (indexed separate seeds : Nat) (large : 40 ≤ indexed)
   · intro slot mem
     omega
 
+/-- Every chosen tail and right spelling is represented in the product.
+    Repeated equal tails can share their entry. -/
+theorem tail_product (left right : Codes) (tail : Nat → Nat) (a b : Nat)
+    (ha : a ∈ left) (hb : b ∈ right) :
+    (tail a,b) ∈ pairs (left.map tail) right :=
+  (pair_members _ _ _ _).mpr ⟨List.mem_map.mpr ⟨a,ha,rfl⟩,hb⟩
+
+theorem product_budget (x y : Codes) (fits : x.length * y.length ≤ 15) :
+    (pairs x y).length ≤ 15 := by
+  have count : (pairs x y).length = x.length * y.length := by
+    clear fits
+    induction x with
+    | nil => simp [pairs]
+    | cons a xs ih =>
+      change (y.map (fun b => (a,b)) ++ pairs xs y).length = _
+      rw [List.length_append, List.length_map, ih, List.length_cons, Nat.add_mul, Nat.one_mul, Nat.add_comm]
+  exact count ▸ fits
+
+/-- A right spelling may contain more bytes. The filter can stop in its
+    interior, but the exact comparison starts at the scalar boundary. -/
+theorem shifted_prefix (left right rest : Codes) (tail : Nat) (wide : 3 ≤ right.length) :
+    ((left ++ tail :: (right ++ rest)).drop left.length).take 4 =
+      tail :: right.take 3 := by
+  rw [List.drop_left]
+  exact congrArg (List.cons tail) (List.take_append_of_le_length wide)
+
+/-- For an initial three-byte key, mark every possible predecessor.
+    Dropping that byte always recovers the same suffix key. -/
+theorem solo_mark (suffix pad : Nat) (three : suffix < 2^24) (byte : pad < 256) :
+    256*suffix + pad < 2^32 ∧ (256*suffix + pad) >>> 8 = suffix := by
+  rw [Nat.shiftRight_eq_div_pow, show 2^8 = 256 by decide, Nat.add_comm (256*suffix),
+      Nat.add_mul_div_left _ _ (by decide : 0 < 256), Nat.div_eq_of_lt byte]
+  constructor <;> omega
+
+theorem solo_skip (occurs marked : Nat → Prop)
+    (suffix : ∀ i, occurs i → marked i)
+    (lead : ∀ i, occurs (i+1) → marked i)
+    (i : Nat) (empty : ¬ marked i) :
+    ¬ occurs i ∧ ¬ occurs (i+1) :=
+  ⟨fun h => empty (suffix i h), fun h => empty (lead i h)⟩
+
+/-- The virtual predecessor of a first-byte key may be negative. Both
+    the three byte reads and the exact comparison start in the block. -/
+theorem probe_origin (origin atByte limit : Int) (start : origin ≤ atByte)
+    (room : atByte < limit - 3) :
+    let pos := atByte - 1
+    origin ≤ pos + 1 ∧ pos + 3 < limit ∧ pos + 1 = atByte ∧
+      (pos < origin → atByte = origin) := by
+  dsimp
+  rw [Int.sub_add_cancel]
+  exact ⟨start, Int.lt_trans (Int.add_lt_add_right (Int.sub_lt_self _ (by decide)) 3)
+    (Int.add_lt_of_lt_sub_right room), rfl, fun h => Int.le_antisymm (Int.sub_one_lt_iff.mp h) start⟩
+
+/-- Columns between the filter and a guard may change spelling. Equal
+    widths preserve the guard offset even when those bytes change. -/
+theorem stable_span (left right : List Codes)
+    (stable : left.map List.length = right.map List.length) :
+    left.flatten.length = right.flatten.length := by
+  rw [List.length_flatten, List.length_flatten, stable]
+
+theorem guard_tail (before changed rest : Codes) (tail : Nat)
+    (stable : before.length = changed.length) :
+    (changed ++ tail :: rest)[before.length]? = some tail := by
+  rw [stable, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]
+  rfl
+
 end UnicodeSearch

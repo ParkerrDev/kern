@@ -435,6 +435,41 @@ def unicode_search(root):
     padded = part+b"x"*(65535-len(part))+b"\n"
     yield Case("unicode-prefix-restart", (*args, "-f", "prefix-restart"), padded*2,
                (part[:-1])*2)
+    # An initial three-byte key has no required predecessor. Exercise the
+    # first probe, every possible preceding byte and an unterminated row.
+    glyph = "界".encode()
+    buf = glyph+b"\n"+b"".join(b"abc"+bytes([x])+glyph+b"\n" for x in range(256))
+    buf += b"\xff"+glyph+b"\n"+glyph[:-1]+b"\n"+glyph
+    put(root, b"initial-key", glyph+b"\n"+b"abcd\n"*39)
+    yield Case("unicode-scalar-initial", (*args, "-n", "-f", "initial-key"), buf,
+               b"".join(f"{i}:".encode()+row+b"\n" for i, row in enumerate(buf.split(b"\n"), 1)
+                        if glyph in row))
+    # Inverse classes include NUL, different widths, changing tail bytes
+    # and scalars above the folding table. Mix ordinary and shifted filters.
+    terms = ["\0山", "Kक", "ſป", "μ雪", "აᲑგ", "𐐀", "𠀀", "АБᲐก", "µιა", "abcd", "界"]
+    variants = ["\0山", "x山", "Kक", "kक", "ſป", "Sป", "µ雪", "Μ雪", "ᲐბᲒ", "აᲑკ",
+                "𐐨", "𠀀", "𠀁", "абაก", "абაค", "ΜιᲐ", "aBCd", "x界", "界"]
+    glyph_rows = [b"\xff", b"\xe2", b"\0", *(v.encode() for v in variants)]
+    glyph_rows += [b"\xff"+r for r in glyph_rows] + [r[:-1] for r in glyph_rows]
+    for count in (39, 40, 41):
+        name = f"scalar-{count}"
+        patterns = terms + ["हवा"]*(count-len(terms))
+        keys = [v.translate(pairs) for v in patterns]
+        put(root, name.encode(), ("\n".join(patterns)+"\n").encode())
+        for flag in ("-n", "-vn"):
+            answer = bytearray()
+            for i, row in enumerate(glyph_rows, 1):
+                value = row.decode("utf8", "surrogateescape").translate(pairs)
+                if any(k in value for k in keys) != ("v" in flag):
+                    answer.extend(f"{i}:".encode()+row+b"\n")
+            yield Case(f"unicode-{name}{flag}", (*args, flag, "-f", name),
+                       b"\n".join(glyph_rows)+b"\n", bytes(answer))
+    # Restart scalar verification after collisions. A key starts the next
+    # complete block, with no predecessor and no final LF in the last row.
+    put(root, b"scalar-restart", b"@@@@\n"*48+"界\nKक\n".encode())
+    part = b"`"*65530+b"\n"+"kक\n".encode()
+    yield Case("unicode-scalar-restart", (*args, "-f", "scalar-restart"),
+               part+glyph+b"\n"+part+glyph, ("kक\n界\n"*2).encode())
     # Shared plans must reset both levels of lookahead for each file.
     for i in range(4):
         put(root, f"set{i}".encode(), b"x\n"*(150+i)+["Kſ", "ſ", "Σ", "𐐀"][i].encode()+b"\n")
