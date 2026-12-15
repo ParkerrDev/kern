@@ -129,6 +129,7 @@
     changes["awk-" + key] = trial(rows, awk.detail[key], tool, "bawk", awkTitles[key]);
   }
   const searches = {
+    wide: slopData.bloodWide,
     multiple: slopData.bloodMultiple,
     triples: slopData.bloodTriples,
     streams: slopData.bloodStreams,
@@ -207,6 +208,7 @@
     const large = task.value.startsWith("scale-");
     const expression = task.value.startsWith("regex-");
     const run = task.value.startsWith("runs-");
+    const wide = task.value.startsWith("wide-") ? searches.wide.detail[task.value.slice("wide-".length)] : null;
     const multiple = task.value.startsWith("multiple-") ? searches.multiple.detail[task.value.slice("multiple-".length)] : null;
     const triples = task.value.startsWith("triples-");
     const streams = task.value.startsWith("streams-");
@@ -237,6 +239,9 @@
       recursive ?
       "Recursive search with " + searches.recursive.detail[task.value.slice("recursive-".length)].pattern +
       ". Each tool walked one directory tree. Python checked every path and line in order." :
+      wide ?
+      "Unicode fixed strings. " + wide.patterns.length + " patterns. " +
+        (wide.reserved ? "Reserved before timing. " : "Used during tuning. ") + "Each matching line appears once." :
       multiple ?
       "Unicode fixed strings. " + (multiple.patterns.length === 1 ? "Single-pattern control. " :
         multiple.patterns.length + " patterns. " + (multiple.added_in_second_run ? "Added in run 2. " : "Used during tuning. ")) +
@@ -292,7 +297,7 @@
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
     get("sprint-note").textContent = (utilities ? "Two CPUs, build " + slopData.bloodRevision + ". " : disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
-      field || query || updated || grouped || object || category || expression || run || multiple || triples || streams || phrases || folding || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
+      field || query || updated || grouped || object || category || expression || run || wide || multiple || triples || streams || phrases || folding || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

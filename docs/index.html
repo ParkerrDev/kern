@@ -15,17 +15,17 @@
   <script defer src="bank.js?v=263c2d27d069"></script>
   <link rel="icon" href="mark.svg?v=aa58a0476871">
   <link rel="stylesheet" href="site.css?v=70fc5317f9ad">
-  <script defer src="data.js?v=10d28c796f3a"></script>
+  <script defer src="data.js?v=575e3977c041"></script>
   <script defer src="race-data.js"></script>
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
-  <script defer src="sprint.js?v=73f655e92c2b"></script>
+  <script defer src="sprint.js?v=2387a62629ce"></script>
   <link rel="stylesheet" href="sprint.css?v=2a4b4d7370f2">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=c3f050ff7dfd"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
-  <script defer src="workloads.js?v=dcb442cc076c"></script>
+  <script defer src="workloads.js?v=c83586a6e631"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
   <script defer src="picker.js?v=a04380f55700"></script>
@@ -248,6 +248,7 @@ Input     Expected
                   <option value="lookup">Previous build, 92c0e3c</option>
                   <option value="previous">First 60 rounds, f68054e</option>
                   <option value="all">Earlier build, 30 rounds</option>
+                  <option value="wide">16 to 256 Unicode patterns</option>
                   <option value="multiple">Multiple Unicode patterns</option>
                   <option value="triples">28 searches, 6 new</option>
                   <option value="streams">22 searches, 6 reserved</option>
@@ -614,6 +615,24 @@ Input     Expected
                 <option value="focus-jpg">Find JPEG files</option>
                 <option value="focus-links">Find symbolic links</option>
                 <option value="focus-suffix">Find numbered Rust files</option>
+              </optgroup>
+              <optgroup label="16 to 256 Unicode patterns">
+                <option value="wide-flags16">16 command flags</option>
+                <option value="wide-flags17">17 command flags</option>
+                <option value="wide-flags32">32 command flags</option>
+                <option value="wide-flags64">64 command flags</option>
+                <option value="wide-words16">16 diagnostic words</option>
+                <option value="wide-words17">17 diagnostic words</option>
+                <option value="wide-words32">32 diagnostic words</option>
+                <option value="wide-words64">64 diagnostic words</option>
+                <option value="wide-ids17">17 session IDs</option>
+                <option value="wide-ids64">64 session IDs</option>
+                <option value="wide-ids256">256 session IDs</option>
+                <option value="wide-syntax">Rune · 24 keywords</option>
+                <option value="wide-layout">Rune · 48 layout terms</option>
+                <option value="wide-extensions">Rune · 32 file extensions</option>
+                <option value="wide-scripts">Log · 24 multilingual terms</option>
+                <option value="wide-tasks">Log · 128 task IDs</option>
               </optgroup>
               <optgroup label="Multiple Unicode patterns">
                 <option value="multiple-script">Four scripts</option>

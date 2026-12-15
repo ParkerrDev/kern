@@ -32657,6 +32657,10 @@
           "bloodRecursiveTable",
           "bloodRecursiveRunner",
           "bloodRecursiveProof",
+          "bloodWide",
+          "bloodWideTable",
+          "bloodWideRunner",
+          "bloodWideInputs",
           "bloodMultiple",
           "bloodMultipleFirst",
           "bloodMultipleTable",
@@ -38555,7 +38559,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "ba74daee142205204a27e202ea306b5c3eaf5d320bfae3cf704f185682f24d91"
+      "sha256": "62a3675620de02562ea8906170114a7c98db16c54fa40018ba84b91eefa14bc0"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -38651,6 +38655,26 @@
       "label": "Rule priority and ordered filtering",
       "path": "proofs/RecursiveSearch.lean",
       "sha256": "e011c59d3378e245e96f3d0d0402f4b42a13dd747d3d7a9fcebaff496bf9f22b"
+    },
+    "bloodWide": {
+      "label": "16 to 256 Unicode patterns, 2,048 launches including five reserved searches",
+      "path": "bench/cli-wide.json",
+      "sha256": "fd9348e15d96ca00e9750ef1c6b148d80c4dc390b1ac01d2173a6fe452ff7163"
+    },
+    "bloodWideTable": {
+      "label": "Wide pattern sets against bgrep, ripgrep and the previous lgrep",
+      "path": "docs/blood-wide.csv",
+      "sha256": "29c83890de4749e2409b31bf33e313dd91c8cbfbca1ac9c4f565de4067738894"
+    },
+    "bloodWideRunner": {
+      "label": "Rebuild the wide pattern comparison",
+      "path": "evaluation/cli/wide.py",
+      "sha256": "7e010e46734e092b5adea08699fa1cbd775436660487bbb4099757f61a22a3c8"
+    },
+    "bloodWideInputs": {
+      "label": "Rune and project sources, log segments and pattern lists",
+      "path": "evaluation/cli/wide_inputs.py",
+      "sha256": "a0e5667bf6d7f96ed5de6df51768ac7c29c88d0ce1610eac2042e0618c64ebb0"
     },
     "bloodMultiple": {
       "label": "Multiple Unicode patterns, 2,816 launches on 22 known inputs",
@@ -38920,7 +38944,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "05cf7409062897d7fb8c384a7f96cabaf08d24c3867154d9294ab717dcdea163"
+      "sha256": "e5577b3e07826b7a9ba952c42dd8ce7668a8a89b8a5268d3b61ae3dddb3c49ea"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",

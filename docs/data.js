@@ -19278,6 +19278,1567 @@ const kernData = {
       }
     }
   },
+  "bloodWide": {
+    "scores": {
+      "flags16": {
+        "SlopLang": {
+          "wall": 0.5403795,
+          "cpu": 0.475,
+          "rss": 760.0
+        },
+        "Blood": {
+          "wall": 1.0351815,
+          "cpu": 0.9424999999999999,
+          "rss": 4708.0
+        },
+        "ripgrep": {
+          "wall": 2.9235005000000003,
+          "cpu": 2.8064999999999998,
+          "rss": 5926.0
+        },
+        "Previous": {
+          "wall": 0.5445555,
+          "cpu": 0.47,
+          "rss": 758.0
+        }
+      },
+      "flags17": {
+        "SlopLang": {
+          "wall": 0.5650035,
+          "cpu": 0.4935,
+          "rss": 554.0
+        },
+        "Blood": {
+          "wall": 1.0446995000000001,
+          "cpu": 0.955,
+          "rss": 4678.0
+        },
+        "ripgrep": {
+          "wall": 3.1011195000000003,
+          "cpu": 2.9415,
+          "rss": 5968.0
+        },
+        "Previous": {
+          "wall": 19.324908999999998,
+          "cpu": 19.072000000000003,
+          "rss": 656.0
+        }
+      },
+      "flags32": {
+        "SlopLang": {
+          "wall": 0.7030925,
+          "cpu": 0.6255,
+          "rss": 556.0
+        },
+        "Blood": {
+          "wall": 1.1443135,
+          "cpu": 1.0405,
+          "rss": 4684.0
+        },
+        "ripgrep": {
+          "wall": 3.8957315,
+          "cpu": 3.7735000000000003,
+          "rss": 5922.0
+        },
+        "Previous": {
+          "wall": 35.6909275,
+          "cpu": 35.412499999999994,
+          "rss": 656.0
+        }
+      },
+      "flags64": {
+        "SlopLang": {
+          "wall": 1.059809,
+          "cpu": 0.9835,
+          "rss": 656.0
+        },
+        "Blood": {
+          "wall": 1.2230755,
+          "cpu": 1.116,
+          "rss": 4706.0
+        },
+        "ripgrep": {
+          "wall": 4.7547355,
+          "cpu": 4.6370000000000005,
+          "rss": 6174.0
+        },
+        "Previous": {
+          "wall": 70.36693,
+          "cpu": 70.0075,
+          "rss": 758.0
+        }
+      },
+      "words16": {
+        "SlopLang": {
+          "wall": 0.743554,
+          "cpu": 0.653,
+          "rss": 760.0
+        },
+        "Blood": {
+          "wall": 1.107759,
+          "cpu": 1.0194999999999999,
+          "rss": 4844.0
+        },
+        "ripgrep": {
+          "wall": 4.365686,
+          "cpu": 4.214,
+          "rss": 5906.0
+        },
+        "Previous": {
+          "wall": 0.7310055,
+          "cpu": 0.646,
+          "rss": 756.0
+        }
+      },
+      "words17": {
+        "SlopLang": {
+          "wall": 0.666928,
+          "cpu": 0.5965,
+          "rss": 556.0
+        },
+        "Blood": {
+          "wall": 1.1484535,
+          "cpu": 1.0495,
+          "rss": 4712.0
+        },
+        "ripgrep": {
+          "wall": 4.505541,
+          "cpu": 4.375500000000001,
+          "rss": 5904.0
+        },
+        "Previous": {
+          "wall": 19.0686785,
+          "cpu": 18.805,
+          "rss": 556.0
+        }
+      },
+      "words32": {
+        "SlopLang": {
+          "wall": 0.978456,
+          "cpu": 0.896,
+          "rss": 656.0
+        },
+        "Blood": {
+          "wall": 1.3185225,
+          "cpu": 1.2240000000000002,
+          "rss": 4748.0
+        },
+        "ripgrep": {
+          "wall": 8.659789,
+          "cpu": 8.458,
+          "rss": 5882.0
+        },
+        "Previous": {
+          "wall": 32.9699135,
+          "cpu": 32.698,
+          "rss": 556.0
+        }
+      },
+      "words64": {
+        "SlopLang": {
+          "wall": 1.502742,
+          "cpu": 1.4215,
+          "rss": 658.0
+        },
+        "Blood": {
+          "wall": 1.6920145,
+          "cpu": 1.5335,
+          "rss": 4940.0
+        },
+        "ripgrep": {
+          "wall": 13.98977,
+          "cpu": 13.7455,
+          "rss": 6132.0
+        },
+        "Previous": {
+          "wall": 57.1568905,
+          "cpu": 56.84,
+          "rss": 554.0
+        }
+      },
+      "ids17": {
+        "SlopLang": {
+          "wall": 0.5465035,
+          "cpu": 0.4745,
+          "rss": 552.0
+        },
+        "Blood": {
+          "wall": 1.5884485000000002,
+          "cpu": 1.4900000000000002,
+          "rss": 4794.0
+        },
+        "ripgrep": {
+          "wall": 2.5100515,
+          "cpu": 2.3899999999999997,
+          "rss": 5942.0
+        },
+        "Previous": {
+          "wall": 16.362356,
+          "cpu": 16.084,
+          "rss": 764.0
+        }
+      },
+      "ids64": {
+        "SlopLang": {
+          "wall": 0.9070075,
+          "cpu": 0.831,
+          "rss": 554.0
+        },
+        "Blood": {
+          "wall": 3.206593,
+          "cpu": 3.0895,
+          "rss": 4784.0
+        },
+        "ripgrep": {
+          "wall": 3.7765785000000003,
+          "cpu": 3.641,
+          "rss": 6174.0
+        },
+        "Previous": {
+          "wall": 58.729643499999995,
+          "cpu": 58.4385,
+          "rss": 556.0
+        }
+      },
+      "ids256": {
+        "SlopLang": {
+          "wall": 2.341076,
+          "cpu": 2.252,
+          "rss": 554.0
+        },
+        "Blood": {
+          "wall": 10.0594395,
+          "cpu": 9.885,
+          "rss": 5794.0
+        },
+        "ripgrep": {
+          "wall": 8.5186535,
+          "cpu": 8.3435,
+          "rss": 6870.0
+        },
+        "Previous": {
+          "wall": 222.0473145,
+          "cpu": 221.3105,
+          "rss": 758.0
+        }
+      },
+      "syntax": {
+        "SlopLang": {
+          "wall": 0.885713,
+          "cpu": 0.8025,
+          "rss": 756.0
+        },
+        "Blood": {
+          "wall": 1.2715375,
+          "cpu": 1.168,
+          "rss": 4762.0
+        },
+        "ripgrep": {
+          "wall": 5.430357,
+          "cpu": 5.2865,
+          "rss": 5916.0
+        },
+        "Previous": {
+          "wall": 23.488806500000003,
+          "cpu": 23.2155,
+          "rss": 656.0
+        }
+      },
+      "layout": {
+        "SlopLang": {
+          "wall": 1.137547,
+          "cpu": 1.047,
+          "rss": 548.0
+        },
+        "Blood": {
+          "wall": 1.5242740000000001,
+          "cpu": 1.4325,
+          "rss": 4728.0
+        },
+        "ripgrep": {
+          "wall": 12.2911805,
+          "cpu": 12.0655,
+          "rss": 6148.0
+        },
+        "Previous": {
+          "wall": 45.105385999999996,
+          "cpu": 44.8305,
+          "rss": 656.0
+        }
+      },
+      "extensions": {
+        "SlopLang": {
+          "wall": 0.7926485,
+          "cpu": 0.7155,
+          "rss": 550.0
+        },
+        "Blood": {
+          "wall": 1.0833825,
+          "cpu": 0.992,
+          "rss": 4690.0
+        },
+        "ripgrep": {
+          "wall": 2.6950635,
+          "cpu": 2.6025,
+          "rss": 5918.0
+        },
+        "Previous": {
+          "wall": 33.9390055,
+          "cpu": 33.6355,
+          "rss": 554.0
+        }
+      },
+      "scripts": {
+        "SlopLang": {
+          "wall": 0.936829,
+          "cpu": 0.87,
+          "rss": 554.0
+        },
+        "Blood": {
+          "wall": 2.4402245000000002,
+          "cpu": 2.252,
+          "rss": 4934.0
+        },
+        "ripgrep": {
+          "wall": 4.977378,
+          "cpu": 4.8385,
+          "rss": 6040.0
+        },
+        "Previous": {
+          "wall": 15.094723,
+          "cpu": 14.8885,
+          "rss": 760.0
+        }
+      },
+      "tasks": {
+        "SlopLang": {
+          "wall": 1.4532625000000001,
+          "cpu": 1.3665,
+          "rss": 554.0
+        },
+        "Blood": {
+          "wall": 5.662119000000001,
+          "cpu": 5.518,
+          "rss": 4960.0
+        },
+        "ripgrep": {
+          "wall": 4.257804,
+          "cpu": 4.1185,
+          "rss": 6170.0
+        },
+        "Previous": {
+          "wall": 119.579496,
+          "cpu": 119.1305,
+          "rss": 764.0
+        }
+      }
+    },
+    "detail": {
+      "flags16": {
+        "count": 4,
+        "rounds": 30,
+        "sooner": 28,
+        "wall": [
+          0.5007246006001519,
+          0.7816426209924624
+        ],
+        "cpu": [
+          0.48581119922860594,
+          0.5312211423243082
+        ],
+        "rss": [
+          0.12349299715578606,
+          0.15557223696877362
+        ],
+        "rows": 5109,
+        "bytes": 214988,
+        "patterns": [
+          "--hidden",
+          "--version",
+          "--follow",
+          "--quiet",
+          "--json",
+          "--count",
+          "--zip",
+          "--file",
+          "--replace",
+          "--pre",
+          "--context",
+          "--word-regexp",
+          "--fixed-strings",
+          "--invert-match",
+          "--files",
+          "--files-with-matches"
+        ],
+        "reserved": false
+      },
+      "flags17": {
+        "count": 4,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.5115231915853569,
+          0.5623265681055959
+        ],
+        "cpu": [
+          0.5004949002484099,
+          0.5346820707608734
+        ],
+        "rss": [
+          0.11839575307351143,
+          0.148404194962306
+        ],
+        "rows": 5109,
+        "bytes": 214988,
+        "patterns": [
+          "--hidden",
+          "--version",
+          "--follow",
+          "--quiet",
+          "--json",
+          "--count",
+          "--zip",
+          "--file",
+          "--replace",
+          "--pre",
+          "--context",
+          "--word-regexp",
+          "--fixed-strings",
+          "--invert-match",
+          "--files",
+          "--files-with-matches",
+          "--max-columns"
+        ],
+        "reserved": false
+      },
+      "flags32": {
+        "count": 4,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.5063466703889792,
+          0.6496918505364594
+        ],
+        "cpu": [
+          0.5897036116554839,
+          0.6282872997751512
+        ],
+        "rss": [
+          0.1204404535513476,
+          0.15139303192566034
+        ],
+        "rows": 5109,
+        "bytes": 214988,
+        "patterns": [
+          "--hidden",
+          "--version",
+          "--follow",
+          "--quiet",
+          "--json",
+          "--count",
+          "--zip",
+          "--file",
+          "--replace",
+          "--pre",
+          "--context",
+          "--word-regexp",
+          "--fixed-strings",
+          "--invert-match",
+          "--files",
+          "--files-with-matches",
+          "--max-columns",
+          "--line-buffered",
+          "--heading",
+          "--stats",
+          "--trim",
+          "--crlf",
+          "--text",
+          "--encoding",
+          "--glob",
+          "--type",
+          "--threads",
+          "--type-add",
+          "--color",
+          "--type-clear",
+          "--null",
+          "--mmap"
+        ],
+        "reserved": false
+      },
+      "flags64": {
+        "count": 24,
+        "rounds": 30,
+        "sooner": 28,
+        "wall": [
+          0.8477787687090812,
+          0.9300674876404891
+        ],
+        "cpu": [
+          0.8586136380784095,
+          0.9221851785867456
+        ],
+        "rss": [
+          0.12048169729603515,
+          0.15098020302247314
+        ],
+        "rows": 5109,
+        "bytes": 214988,
+        "patterns": [
+          "--hidden",
+          "--version",
+          "--follow",
+          "--quiet",
+          "--json",
+          "--count",
+          "--zip",
+          "--file",
+          "--replace",
+          "--pre",
+          "--context",
+          "--word-regexp",
+          "--fixed-strings",
+          "--invert-match",
+          "--files",
+          "--files-with-matches",
+          "--max-columns",
+          "--line-buffered",
+          "--heading",
+          "--stats",
+          "--trim",
+          "--crlf",
+          "--text",
+          "--encoding",
+          "--glob",
+          "--type",
+          "--threads",
+          "--type-add",
+          "--color",
+          "--type-clear",
+          "--null",
+          "--mmap",
+          "--binary",
+          "--multiline",
+          "--with-filename",
+          "--passthru",
+          "--no-config",
+          "--only-matching",
+          "--help",
+          "--flags",
+          "--line-number",
+          "--no-solver",
+          "--check",
+          "--out",
+          "--wasm",
+          "--opt",
+          "--workers",
+          "--io",
+          "--target",
+          "--linux",
+          "--aarch64",
+          "--build",
+          "--input",
+          "--path",
+          "--system",
+          "--model",
+          "--output",
+          "--slice",
+          "--source",
+          "--name",
+          "--path-prefix",
+          "--shell",
+          "--prefix",
+          "--time"
+        ],
+        "reserved": false
+      },
+      "words16": {
+        "count": 236,
+        "rounds": 30,
+        "sooner": 29,
+        "wall": [
+          0.6433150896244038,
+          0.8878806033332466
+        ],
+        "cpu": [
+          0.6368815397416786,
+          0.6787668264864788
+        ],
+        "rss": [
+          0.11905497779668922,
+          0.15134925083615847
+        ],
+        "rows": 5109,
+        "bytes": 214988,
+        "patterns": [
+          "Report",
+          "Error",
+          "Warning",
+          "Timeout",
+          "Pending",
+          "Resource",
+          "Health",
+          "Alert",
+          "Action",
+          "Failure",
+          "Status",
+          "Unsupported",
+          "Unresolved",
+          "Unexpected",
+          "Invalid",
+          "Request"
+        ],
+        "reserved": false
+      },
+      "words17": {
+        "count": 241,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.48600564833391674,
+          0.6184005993552187
+        ],
+        "cpu": [
+          0.5462086759368142,
+          0.5809331058752962
+        ],
+        "rss": [
+          0.11920643525790399,
+          0.14861607407584587
+        ],
+        "rows": 5109,
+        "bytes": 214988,
+        "patterns": [
+          "Report",
+          "Error",
+          "Warning",
+          "Timeout",
+          "Pending",
+          "Resource",
+          "Health",
+          "Alert",
+          "Action",
+          "Failure",
+          "Status",
+          "Unsupported",
+          "Unresolved",
+          "Unexpected",
+          "Invalid",
+          "Request",
+          "Handle"
+        ],
+        "reserved": false
+      },
+      "words32": {
+        "count": 643,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.6181586459147593,
+          0.769198156688366
+        ],
+        "cpu": [
+          0.7134933473682836,
+          0.7553404906864863
+        ],
+        "rss": [
+          0.11932466296894,
+          0.15215819624356386
+        ],
+        "rows": 5109,
+        "bytes": 214988,
+        "patterns": [
+          "Report",
+          "Error",
+          "Warning",
+          "Timeout",
+          "Pending",
+          "Resource",
+          "Health",
+          "Alert",
+          "Action",
+          "Failure",
+          "Status",
+          "Unsupported",
+          "Unresolved",
+          "Unexpected",
+          "Invalid",
+          "Request",
+          "Handle",
+          "Source",
+          "Target",
+          "Marker",
+          "Argument",
+          "Missing",
+          "Closed",
+          "Queue",
+          "Offline",
+          "Disk",
+          "Waiting",
+          "Session",
+          "Login",
+          "Read",
+          "Write",
+          "File"
+        ],
+        "reserved": false
+      },
+      "words64": {
+        "count": 977,
+        "rounds": 30,
+        "sooner": 29,
+        "wall": [
+          0.8599323036190565,
+          1.1468351514791384
+        ],
+        "cpu": [
+          0.9040396809177773,
+          0.9462747545049184
+        ],
+        "rss": [
+          0.11498115854225532,
+          0.14424145060725105
+        ],
+        "rows": 5109,
+        "bytes": 214988,
+        "patterns": [
+          "Report",
+          "Error",
+          "Warning",
+          "Timeout",
+          "Pending",
+          "Resource",
+          "Health",
+          "Alert",
+          "Action",
+          "Failure",
+          "Status",
+          "Unsupported",
+          "Unresolved",
+          "Unexpected",
+          "Invalid",
+          "Request",
+          "Handle",
+          "Source",
+          "Target",
+          "Marker",
+          "Argument",
+          "Missing",
+          "Closed",
+          "Queue",
+          "Offline",
+          "Disk",
+          "Waiting",
+          "Session",
+          "Login",
+          "Read",
+          "Write",
+          "File",
+          "Open",
+          "Event",
+          "Message",
+          "Load",
+          "Fetch",
+          "Store",
+          "Record",
+          "Cache",
+          "Trace",
+          "Expired",
+          "Compute",
+          "Settings",
+          "Config",
+          "Size",
+          "Current",
+          "Count",
+          "Format",
+          "Operation",
+          "Version",
+          "Language",
+          "Interval",
+          "Client",
+          "Network",
+          "Server",
+          "Host",
+          "Ready",
+          "Abort",
+          "Debug",
+          "Local",
+          "Global",
+          "Default",
+          "Access"
+        ],
+        "reserved": false
+      },
+      "ids17": {
+        "count": 17,
+        "rounds": 30,
+        "sooner": 29,
+        "wall": [
+          0.32185276811107494,
+          0.44587330060478764
+        ],
+        "cpu": [
+          0.3009242184647945,
+          0.32568758576940976
+        ],
+        "rss": [
+          0.11315970537222234,
+          0.13747107618139506
+        ],
+        "rows": 2000,
+        "bytes": 159306,
+        "patterns": [
+          "session=168000 ",
+          "session=168007 ",
+          "session=168014 ",
+          "session=168021 ",
+          "session=168028 ",
+          "session=168035 ",
+          "session=168042 ",
+          "session=168049 ",
+          "session=168056 ",
+          "session=168063 ",
+          "session=168070 ",
+          "session=168077 ",
+          "session=168084 ",
+          "session=168091 ",
+          "session=168098 ",
+          "session=168105 ",
+          "session=168112 "
+        ],
+        "reserved": false
+      },
+      "ids64": {
+        "count": 64,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.2784597172335647,
+          0.34826954038476887
+        ],
+        "cpu": [
+          0.26438164434143735,
+          0.27338638949876837
+        ],
+        "rss": [
+          0.11599815132766117,
+          0.1461463095867678
+        ],
+        "rows": 2000,
+        "bytes": 159306,
+        "patterns": [
+          "session=168000 ",
+          "session=168007 ",
+          "session=168014 ",
+          "session=168021 ",
+          "session=168028 ",
+          "session=168035 ",
+          "session=168042 ",
+          "session=168049 ",
+          "session=168056 ",
+          "session=168063 ",
+          "session=168070 ",
+          "session=168077 ",
+          "session=168084 ",
+          "session=168091 ",
+          "session=168098 ",
+          "session=168105 ",
+          "session=168112 ",
+          "session=168119 ",
+          "session=168126 ",
+          "session=168133 ",
+          "session=168140 ",
+          "session=168147 ",
+          "session=168154 ",
+          "session=168161 ",
+          "session=168168 ",
+          "session=168175 ",
+          "session=168182 ",
+          "session=168189 ",
+          "session=168196 ",
+          "session=168203 ",
+          "session=168210 ",
+          "session=168217 ",
+          "session=168224 ",
+          "session=168231 ",
+          "session=168238 ",
+          "session=168245 ",
+          "session=168252 ",
+          "session=168259 ",
+          "session=168266 ",
+          "session=168273 ",
+          "session=168280 ",
+          "session=168287 ",
+          "session=168294 ",
+          "session=168301 ",
+          "session=168308 ",
+          "session=168315 ",
+          "session=168322 ",
+          "session=168329 ",
+          "session=168336 ",
+          "session=168343 ",
+          "session=168350 ",
+          "session=168357 ",
+          "session=168364 ",
+          "session=168371 ",
+          "session=168378 ",
+          "session=168385 ",
+          "session=168392 ",
+          "session=168399 ",
+          "session=168406 ",
+          "session=168413 ",
+          "session=168420 ",
+          "session=168427 ",
+          "session=168434 ",
+          "session=168441 "
+        ],
+        "reserved": false
+      },
+      "ids256": {
+        "count": 256,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.22918093699981537,
+          0.2352981635957732
+        ],
+        "cpu": [
+          0.22590800344022888,
+          0.22922586972363768
+        ],
+        "rss": [
+          0.09869518106351409,
+          0.12347468098396484
+        ],
+        "rows": 2000,
+        "bytes": 159306,
+        "patterns": [
+          "session=168000 ",
+          "session=168007 ",
+          "session=168014 ",
+          "session=168021 ",
+          "session=168028 ",
+          "session=168035 ",
+          "session=168042 ",
+          "session=168049 ",
+          "session=168056 ",
+          "session=168063 ",
+          "session=168070 ",
+          "session=168077 ",
+          "session=168084 ",
+          "session=168091 ",
+          "session=168098 ",
+          "session=168105 ",
+          "session=168112 ",
+          "session=168119 ",
+          "session=168126 ",
+          "session=168133 ",
+          "session=168140 ",
+          "session=168147 ",
+          "session=168154 ",
+          "session=168161 ",
+          "session=168168 ",
+          "session=168175 ",
+          "session=168182 ",
+          "session=168189 ",
+          "session=168196 ",
+          "session=168203 ",
+          "session=168210 ",
+          "session=168217 ",
+          "session=168224 ",
+          "session=168231 ",
+          "session=168238 ",
+          "session=168245 ",
+          "session=168252 ",
+          "session=168259 ",
+          "session=168266 ",
+          "session=168273 ",
+          "session=168280 ",
+          "session=168287 ",
+          "session=168294 ",
+          "session=168301 ",
+          "session=168308 ",
+          "session=168315 ",
+          "session=168322 ",
+          "session=168329 ",
+          "session=168336 ",
+          "session=168343 ",
+          "session=168350 ",
+          "session=168357 ",
+          "session=168364 ",
+          "session=168371 ",
+          "session=168378 ",
+          "session=168385 ",
+          "session=168392 ",
+          "session=168399 ",
+          "session=168406 ",
+          "session=168413 ",
+          "session=168420 ",
+          "session=168427 ",
+          "session=168434 ",
+          "session=168441 ",
+          "session=168448 ",
+          "session=168455 ",
+          "session=168462 ",
+          "session=168469 ",
+          "session=168476 ",
+          "session=168483 ",
+          "session=168490 ",
+          "session=168497 ",
+          "session=168504 ",
+          "session=168511 ",
+          "session=168518 ",
+          "session=168525 ",
+          "session=168532 ",
+          "session=168539 ",
+          "session=168546 ",
+          "session=168553 ",
+          "session=168560 ",
+          "session=168567 ",
+          "session=168574 ",
+          "session=168581 ",
+          "session=168588 ",
+          "session=168595 ",
+          "session=168602 ",
+          "session=168609 ",
+          "session=168616 ",
+          "session=168623 ",
+          "session=168630 ",
+          "session=168637 ",
+          "session=168644 ",
+          "session=168651 ",
+          "session=168658 ",
+          "session=168665 ",
+          "session=168672 ",
+          "session=168679 ",
+          "session=168686 ",
+          "session=168693 ",
+          "session=168700 ",
+          "session=168707 ",
+          "session=168714 ",
+          "session=168721 ",
+          "session=168728 ",
+          "session=168735 ",
+          "session=168742 ",
+          "session=168749 ",
+          "session=168756 ",
+          "session=168763 ",
+          "session=168770 ",
+          "session=168777 ",
+          "session=168784 ",
+          "session=168791 ",
+          "session=168798 ",
+          "session=168805 ",
+          "session=168812 ",
+          "session=168819 ",
+          "session=168826 ",
+          "session=168833 ",
+          "session=168840 ",
+          "session=168847 ",
+          "session=168854 ",
+          "session=168861 ",
+          "session=168868 ",
+          "session=168875 ",
+          "session=168882 ",
+          "session=168889 ",
+          "session=168896 ",
+          "session=168903 ",
+          "session=168910 ",
+          "session=168917 ",
+          "session=168924 ",
+          "session=168931 ",
+          "session=168938 ",
+          "session=168945 ",
+          "session=168952 ",
+          "session=168959 ",
+          "session=168966 ",
+          "session=168973 ",
+          "session=168980 ",
+          "session=168987 ",
+          "session=168994 ",
+          "session=169001 ",
+          "session=169008 ",
+          "session=169015 ",
+          "session=169022 ",
+          "session=169029 ",
+          "session=169036 ",
+          "session=169043 ",
+          "session=169050 ",
+          "session=169057 ",
+          "session=169064 ",
+          "session=169071 ",
+          "session=169078 ",
+          "session=169085 ",
+          "session=169092 ",
+          "session=169099 ",
+          "session=169106 ",
+          "session=169113 ",
+          "session=169120 ",
+          "session=169127 ",
+          "session=169134 ",
+          "session=169141 ",
+          "session=169148 ",
+          "session=169155 ",
+          "session=169162 ",
+          "session=169169 ",
+          "session=169176 ",
+          "session=169183 ",
+          "session=169190 ",
+          "session=169197 ",
+          "session=169204 ",
+          "session=169211 ",
+          "session=169218 ",
+          "session=169225 ",
+          "session=169232 ",
+          "session=169239 ",
+          "session=169246 ",
+          "session=169253 ",
+          "session=169260 ",
+          "session=169267 ",
+          "session=169274 ",
+          "session=169281 ",
+          "session=169288 ",
+          "session=169295 ",
+          "session=169302 ",
+          "session=169309 ",
+          "session=169316 ",
+          "session=169323 ",
+          "session=169330 ",
+          "session=169337 ",
+          "session=169344 ",
+          "session=169351 ",
+          "session=169358 ",
+          "session=169365 ",
+          "session=169372 ",
+          "session=169379 ",
+          "session=169386 ",
+          "session=169393 ",
+          "session=169400 ",
+          "session=169407 ",
+          "session=169414 ",
+          "session=169421 ",
+          "session=169428 ",
+          "session=169435 ",
+          "session=169442 ",
+          "session=169449 ",
+          "session=169456 ",
+          "session=169463 ",
+          "session=169470 ",
+          "session=169477 ",
+          "session=169484 ",
+          "session=169491 ",
+          "session=169498 ",
+          "session=169505 ",
+          "session=169512 ",
+          "session=169519 ",
+          "session=169526 ",
+          "session=169533 ",
+          "session=169540 ",
+          "session=169547 ",
+          "session=169554 ",
+          "session=169561 ",
+          "session=169568 ",
+          "session=169575 ",
+          "session=169582 ",
+          "session=169589 ",
+          "session=169596 ",
+          "session=169603 ",
+          "session=169610 ",
+          "session=169617 ",
+          "session=169624 ",
+          "session=169631 ",
+          "session=169638 ",
+          "session=169645 ",
+          "session=169652 ",
+          "session=169659 ",
+          "session=169666 ",
+          "session=169673 ",
+          "session=169680 ",
+          "session=169687 ",
+          "session=169694 ",
+          "session=169701 ",
+          "session=169708 ",
+          "session=169715 ",
+          "session=169722 ",
+          "session=169729 ",
+          "session=169736 ",
+          "session=169743 ",
+          "session=169750 ",
+          "session=169757 ",
+          "session=169764 ",
+          "session=169771 ",
+          "session=169778 ",
+          "session=169785 "
+        ],
+        "reserved": false
+      },
+      "syntax": {
+        "count": 938,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.6744489346336742,
+          0.717639589690026
+        ],
+        "cpu": [
+          0.6662862802910257,
+          0.6991790262757407
+        ],
+        "rss": [
+          0.1218025758186769,
+          0.1535086814212127
+        ],
+        "rows": 5544,
+        "bytes": 205605,
+        "patterns": [
+          "return",
+          "yield",
+          "while",
+          "import",
+          "break",
+          "print",
+          "switch",
+          "continue",
+          "loop",
+          "struct",
+          "interface",
+          "class",
+          "static",
+          "public",
+          "await",
+          "match",
+          "async",
+          "enum",
+          "assert",
+          "const",
+          "type",
+          "false",
+          "true",
+          "impl"
+        ],
+        "reserved": true
+      },
+      "layout": {
+        "count": 1172,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.7132075442457669,
+          0.7705359785488444
+        ],
+        "cpu": [
+          0.7203051667104784,
+          0.7563439697596649
+        ],
+        "rss": [
+          0.11476451063966604,
+          0.14418031974433462
+        ],
+        "rows": 5544,
+        "bytes": 205605,
+        "patterns": [
+          "Window",
+          "Document",
+          "Editor",
+          "Cluster",
+          "Syntax",
+          "Selection",
+          "Layout",
+          "Grapheme",
+          "Path",
+          "Cursor",
+          "Measure",
+          "Shape",
+          "Padding",
+          "Offset",
+          "Size",
+          "Width",
+          "Height",
+          "Caret",
+          "Index",
+          "Unicode",
+          "Boundary",
+          "Anchor",
+          "Whitespace",
+          "Extent",
+          "Header",
+          "Footer",
+          "Rendering",
+          "Glyph",
+          "Font",
+          "Script",
+          "Position",
+          "Frame",
+          "Region",
+          "Column",
+          "Scroll",
+          "Text",
+          "Run",
+          "Baseline",
+          "Horizontal",
+          "Vertical",
+          "Align",
+          "Wrap",
+          "Viewport",
+          "Canvas",
+          "Highlight",
+          "Paint",
+          "Buffer",
+          "Range"
+        ],
+        "reserved": true
+      },
+      "extensions": {
+        "count": 99,
+        "rounds": 30,
+        "sooner": 29,
+        "wall": [
+          0.6998908961046295,
+          0.9082668438903228
+        ],
+        "cpu": [
+          0.6918043461712428,
+          0.745166419179829
+        ],
+        "rss": [
+          0.11766950373873072,
+          0.1498333311753885
+        ],
+        "rows": 5544,
+        "bytes": 205605,
+        "patterns": [
+          ".py",
+          ".rs",
+          ".ts",
+          ".tsx",
+          ".js",
+          ".html",
+          ".css",
+          ".md",
+          ".cpp",
+          ".hpp",
+          ".toml",
+          ".json",
+          ".png",
+          ".wasm",
+          ".kn",
+          ".lean",
+          ".csv",
+          ".txt",
+          ".zip",
+          ".svg",
+          ".xml",
+          ".cjs",
+          ".yml",
+          ".mjs",
+          ".rb",
+          ".jpg",
+          ".avif",
+          ".jpeg",
+          ".zst",
+          ".gz",
+          ".bin",
+          ".pdf"
+        ],
+        "reserved": true
+      },
+      "scripts": {
+        "count": 1205,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.3755158989219255,
+          0.40806676342991033
+        ],
+        "cpu": [
+          0.3750594034520588,
+          0.39390434109784617
+        ],
+        "rss": [
+          0.11221214619073205,
+          0.14022253363128856
+        ],
+        "rows": 2000,
+        "bytes": 160117,
+        "patterns": [
+          "\u1e9e",
+          "\u0160",
+          "Stra\u00dfe",
+          "Wien",
+          "Paris",
+          "\u0391\u0398\u0397\u039d\u0391",
+          "\u039c\u039c",
+          "\u039a\u0391\u03a4\u0391\u0393\u03a1\u0391\u03a6\u0389",
+          "\u00b5m",
+          "Size",
+          "\u6771\u4eac",
+          "\u5927\u962a",
+          "\u5317\u6d77\u9053",
+          "\u041c\u043e\u0441\u043a\u0432\u0430",
+          "\u041f\u0420\u0418\u0412\u0415\u0422",
+          "\u0421\u0415\u0420\u0412\u0418\u0421",
+          "\u0394\u0395\u0394\u039f\u039c\u0388\u039d\u03a9\u039d",
+          "V\u00e9rification",
+          "\u212aelvin",
+          "\ud801\udc28eseret",
+          "Qu\u00e9bec",
+          "S\u00e3o",
+          "Z\u00fcrich",
+          "M\u00fcnchen"
+        ],
+        "reserved": true
+      },
+      "tasks": {
+        "count": 128,
+        "rounds": 30,
+        "sooner": 30,
+        "wall": [
+          0.25176545520876736,
+          0.26426187680123275
+        ],
+        "cpu": [
+          0.24363815961429816,
+          0.24902207259101122
+        ],
+        "rss": [
+          0.11249054809955641,
+          0.14052363264534978
+        ],
+        "rows": 2000,
+        "bytes": 160117,
+        "patterns": [
+          "task=27000",
+          "task=27015",
+          "task=27030",
+          "task=27045",
+          "task=27060",
+          "task=27075",
+          "task=27090",
+          "task=27105",
+          "task=27120",
+          "task=27135",
+          "task=27150",
+          "task=27165",
+          "task=27180",
+          "task=27195",
+          "task=27210",
+          "task=27225",
+          "task=27240",
+          "task=27255",
+          "task=27270",
+          "task=27285",
+          "task=27300",
+          "task=27315",
+          "task=27330",
+          "task=27345",
+          "task=27360",
+          "task=27375",
+          "task=27390",
+          "task=27405",
+          "task=27420",
+          "task=27435",
+          "task=27450",
+          "task=27465",
+          "task=27480",
+          "task=27495",
+          "task=27510",
+          "task=27525",
+          "task=27540",
+          "task=27555",
+          "task=27570",
+          "task=27585",
+          "task=27600",
+          "task=27615",
+          "task=27630",
+          "task=27645",
+          "task=27660",
+          "task=27675",
+          "task=27690",
+          "task=27705",
+          "task=27720",
+          "task=27735",
+          "task=27750",
+          "task=27765",
+          "task=27780",
+          "task=27795",
+          "task=27810",
+          "task=27825",
+          "task=27840",
+          "task=27855",
+          "task=27870",
+          "task=27885",
+          "task=27900",
+          "task=27915",
+          "task=27930",
+          "task=27945",
+          "task=27960",
+          "task=27975",
+          "task=27990",
+          "task=28005",
+          "task=28020",
+          "task=28035",
+          "task=28050",
+          "task=28065",
+          "task=28080",
+          "task=28095",
+          "task=28110",
+          "task=28125",
+          "task=28140",
+          "task=28155",
+          "task=28170",
+          "task=28185",
+          "task=28200",
+          "task=28215",
+          "task=28230",
+          "task=28245",
+          "task=28260",
+          "task=28275",
+          "task=28290",
+          "task=28305",
+          "task=28320",
+          "task=28335",
+          "task=28350",
+          "task=28365",
+          "task=28380",
+          "task=28395",
+          "task=28410",
+          "task=28425",
+          "task=28440",
+          "task=28455",
+          "task=28470",
+          "task=28485",
+          "task=28500",
+          "task=28515",
+          "task=28530",
+          "task=28545",
+          "task=28560",
+          "task=28575",
+          "task=28590",
+          "task=28605",
+          "task=28620",
+          "task=28635",
+          "task=28650",
+          "task=28665",
+          "task=28680",
+          "task=28695",
+          "task=28710",
+          "task=28725",
+          "task=28740",
+          "task=28755",
+          "task=28770",
+          "task=28785",
+          "task=28800",
+          "task=28815",
+          "task=28830",
+          "task=28845",
+          "task=28860",
+          "task=28875",
+          "task=28890",
+          "task=28905"
+        ],
+        "reserved": true
+      }
+    }
+  },
   "bloodMultiple": {
     "scores": {
       "script": {

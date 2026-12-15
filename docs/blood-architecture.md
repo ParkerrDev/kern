@@ -2,6 +2,8 @@
 
 [All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[16 to 256 Unicode patterns](#large-unicode-pattern-sets) · [16 searches](https://slop-lang.org/?compare=Blood&rows=wide#compare) · [144 comparisons](blood-wide.csv) · [2,048 launches](../bench/cli-wide.json)
+
 [Multiple Unicode patterns](#multiple-unicode-patterns) · [22 searches](https://slop-lang.org/?compare=Blood&rows=multiple#compare) · [198 comparisons](blood-multiple.csv) · [2,816 launches](../bench/cli-multiple.json)
 
 [Checking all three bytes](#checking-all-three-bytes) · [28 searches](https://slop-lang.org/?compare=Blood&rows=triples#compare) · [252 comparisons](blood-triples.csv) · [3,584 launches](../bench/cli-triples.json)
@@ -291,6 +293,55 @@ SlopLang finished first in **474 of 480** timed pairs against Blood and **479 of
 **Checks and cost.** An independent Python reference used explicit fixture membership tests and byte patterns. All 1,536 ordered outputs matched, including path prefixes and line numbers. The [test suite](../tests/lgrep.py) passed 653 checks on each of four builds. [Six Lean theorems](../proofs/RecursiveSearch.lean) cover priority, restoring parent rules and ordered filtering. The executable grew from 58,534 to 78,671 bytes with the same compiler and flags. The queue reserves 64 MiB of virtual space for paths. Peak RSS measures resident pages.
 
 **Scope.** This is a local comparison with [Blood bgrep 0.1.7](https://blood-lang.org/bgrep) and ripgrep 16 on warm Linux x86-64 files. AArch64 used emulation for correctness only. [Directory rules](tasks.md#recursive-search) cover a byte subset, with no global or ancestor Git configuration. The tree must stay stable between discovery and opening. Cold storage, Unicode and full compatibility with Git remain open. The other search studies below use explicit files.
+
+## Large Unicode pattern sets
+
+[Compare 16 searches](https://slop-lang.org/?compare=Blood&rows=wide#compare) · [Time and memory](blood-wide.csv) · [Raw samples](../bench/cli-wide.json) · [Reproduce](../evaluation/cli/README.md#large-unicode-pattern-sets)
+
+**Adding a seventeenth flag used to raise median search time from 0.545 ms to 19.325 ms. The new build took 0.540 ms and 0.565 ms respectively.** Both searches found the same four lines. With 256 session IDs, the median fell from 222.047 ms to 2.341 ms. Blood took 10.059 ms and ripgrep took 8.519 ms on that input.
+
+### What the comparison supports
+
+SlopLang had lower median elapsed time, CPU time and peak resident memory than Blood and ripgrep on all 16 searches. The simultaneous 95% intervals favored SlopLang on **47 of 48** comparisons with Blood and 48 of 48 with ripgrep. SlopLang finished sooner in 472 of 480 measured pairs with Blood and all 480 with ripgrep.
+
+**Elapsed time for 64 diagnostic words remains unresolved.** SlopLang finished sooner in 29 of 30 rounds. Its slowest run took 4.943 ms. The paired geometric mean ratio was 0.928 and the adjusted interval included one. The analysis retains every measured round.
+
+The last five rows were reserved before timing. They cover 5,544 lines from the Rune application and another 2,000 generated log lines. SlopLang finished sooner in 149 of 150 measured pairs with Blood on these rows. All 15 comparisons with each external tool favored SlopLang. The other 11 rows informed development.
+
+Each time is the median in milliseconds. The last column gives the adjusted ratio interval against Blood. A ratio below one favors SlopLang.
+
+| Search | Lines found | SlopLang | Blood | ripgrep | Prior lgrep | Ratio interval |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 16 flags | 4 | 0.540 | 1.035 | 2.924 | 0.545 | 0.501 to 0.782 |
+| 17 flags | 4 | 0.565 | 1.045 | 3.101 | 19.325 | 0.512 to 0.562 |
+| 32 flags | 4 | 0.703 | 1.144 | 3.896 | 35.691 | 0.506 to 0.650 |
+| 64 flags | 24 | 1.060 | 1.223 | 4.755 | 70.367 | 0.848 to 0.930 |
+| 16 diagnostic words | 236 | 0.744 | 1.108 | 4.366 | 0.731 | 0.643 to 0.888 |
+| 17 diagnostic words | 241 | 0.667 | 1.148 | 4.506 | 19.069 | 0.486 to 0.618 |
+| 32 diagnostic words | 643 | 0.978 | 1.319 | 8.660 | 32.970 | 0.618 to 0.769 |
+| 64 diagnostic words | 977 | 1.503 | 1.692 | 13.990 | 57.157 | 0.860 to 1.147 |
+| 17 session IDs | 17 | 0.547 | 1.588 | 2.510 | 16.362 | 0.322 to 0.446 |
+| 64 session IDs | 64 | 0.907 | 3.207 | 3.777 | 58.730 | 0.278 to 0.348 |
+| 256 session IDs | 256 | 2.341 | 10.059 | 8.519 | 222.047 | 0.229 to 0.235 |
+| Rune, 24 keywords | 938 | 0.886 | 1.272 | 5.430 | 23.489 | 0.674 to 0.718 |
+| Rune, 48 layout terms | 1,172 | 1.138 | 1.524 | 12.291 | 45.105 | 0.713 to 0.771 |
+| Rune, 32 extensions | 99 | 0.793 | 1.083 | 2.695 | 33.939 | 0.700 to 0.908 |
+| Log, 24 multilingual terms | 1,205 | 0.937 | 2.440 | 4.977 | 15.095 | 0.376 to 0.408 |
+| Log, 128 task IDs | 128 | 1.453 | 5.662 | 4.258 | 119.579 | 0.252 to 0.264 |
+
+### How the queue works
+
+The [previous scanner](https://github.com/ParkerrDev/slop-lang/blob/f684568be705fae763ca971c18eb5d3ee9c3ca1b/utilities/lgrep.kn) checked each row separately once there were more than 16 patterns. The [new scanner](https://github.com/ParkerrDev/slop-lang/blob/c849f938f175eb92b5a302765e7ed7623c3f8cee/utilities/lgrep.kn) gives every nonempty pattern a cursor. For 17 to 4,096 patterns it keeps verified hits in a binary min-heap. After emitting a row once, it advances only the cursors for hits in that row. Misses stay out of the heap until the next block. The planner also estimates how often both ends of a pair occur, using only gaps with fixed byte widths. The [proof notes](../proofs/Search.md#unicode-fixed-strings) explain what the model assumes about heap updates.
+
+Compared with the previous build, both time measurements improved on all 14 searches above the old limit. The intervals for the two 16-pattern controls and all 16 memory comparisons were inconclusive. The executable grew by 3,048 bytes to 138,059 bytes. The larger cursor and spelling tables reserve more address space. A process peak RSS measurement only counts resident pages.
+
+### Inputs and limits
+
+The [input definitions](../evaluation/cli/wide_inputs.py) and scanner were [committed together](https://github.com/ParkerrDev/slop-lang/commit/c849f938f175eb92b5a302765e7ed7623c3f8cee) before timing. The first 11 searches use 5,109 project lines and a 2,000-line log segment. The reserved searches use separate Rune files and another segment from the same log generator. A Python reference applied Unicode 16 simple case folding and checked the count and ordered hash of all original matching lines. All 2,048 launches matched.
+
+The [runner](../evaluation/cli/wide.py) used bgrep 0.1.7, ripgrep 16.0.0 and two lgrep sources built with the same SlopLang compiler. Each case used two warmups and 30 randomized measured rounds on one Linux x86-64 CPU. Intervals use 10,000 paired bootstrap draws with Bonferroni adjustment across all 144 comparisons in this study. The shared host recorded CPU pressure and an increase in the throttle counter.
+
+The executable suite passed 1,011 checks on Linux x86-64 and 1,011 under AArch64 emulation, including 4,096 patterns in ascending and descending order and 4,096 ties. Timings stop at 256 patterns. Very large sets, inverted searches, native Arm performance, different machines and independent acceptance remain open.
 
 ## Multiple Unicode patterns
 

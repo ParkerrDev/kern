@@ -160,6 +160,16 @@ The `tree` fixture has 3,725 files. The `project` fixture mounts that same tree 
 
 These are local commands inspired by [bgrep](https://blood-lang.org/bgrep). lgrep uses `-r -H -j1` and the other tools use `--no-config --no-unicode --sort path -a -H -j1` with their default regex mode in place of `-E`. The [archive](../../bench/cli-recursive.json) includes exact commands, binary hashes, two warmups and 30 timed blocks of 48 launches. The [CSV](../../docs/blood-recursive.csv) names the output unit and reports simultaneous intervals across all 96 comparisons. The size check reproduced the earlier [lookaround executable](../../bench/cli-lookaround.json) with the same compiler.
 
+## Large Unicode pattern sets
+
+Use the [setup and shell function below](#multiple-unicode-patterns) for the same four tools. Run from the repository root with both pinned Git archives available. The [generator](wide_inputs.py) reads committed project files and separately samples application sources in `rune`. It writes two nonoverlapping segments of the log generator. The previous utility source comes from the same revision as the Rune archive.
+
+```sh
+run_unicode_set wide c849f938f175eb92b5a302765e7ed7623c3f8cee f684568be705fae763ca971c18eb5d3ee9c3ca1b
+```
+
+[Raw samples](../../bench/cli-wide.json) · [All 144 comparisons](../../docs/blood-wide.csv) · [Method and limitations](../../docs/blood-architecture.md#large-unicode-pattern-sets)
+
 ## Multiple Unicode patterns
 
 Use the [masked byte pair setup](#masked-byte-pairs) for the pinned bgrep and ripgrep binaries, bubblewrap, GNU objcopy and the project archive. This study reads two generated log segments and samples project files in Git archive order. It does not read the Rust source tree. Use a fresh output directory on disk for each run. Select two available CPUs. One runs the single-threaded tools and the other collects the data.
