@@ -1093,6 +1093,41 @@ Run `make ldu-test` for both Linux targets. With an existing large
 `python3 -B tests/ldu.py --scale build/bench-blood/big` to compare
 both targets with a separate directory walk beyond 262,144 visits.
 
+### Directory totals
+
+Use `build/ldu -b -d 2 tree` to list apparent bytes for the root, children
+and grandchildren. A depth from 0 to 4,095 limits output. It never prunes
+the scan. Each directory includes all of its descendants and prints after
+its visible children. Sibling order follows the directory reader. A final
+slash is removed except at the filesystem root. A file operand produces
+one row. Names are raw bytes, so tabs and line breaks in names can make
+the output ambiguous to a line reader.
+
+A hard link contributes to the directory containing the bytewise least
+complete path inside the operand. For example, `tree/a-tag/f` precedes
+`tree/a/f` because the hyphen sorts before the slash. Use `--lca` with
+`-d` to charge a shared file directly to the lowest common ancestor of
+its containing directories instead. The two rules yield the same root
+total. With `-l` or `--count-links`, each name counts in full, including
+in summary mode. `-k` and `-m` select KiB and MiB. Rounding applies once
+to each completed total, so displayed child rows need not add up to
+their parent's display.
+
+Directory reports use one worker. They reject `-s`, an explicit worker
+count greater than one, and combining `--lca` with `-l`. They retain up to
+262,144 directory paths in 32 MiB and up to 262,144 linked identities.
+A separate 32 MiB holds the winning names for the default rule, including
+space abandoned when a longer path replaces a shorter one. Traversal,
+capacity or arithmetic failures before rendering produce no report.
+
+The [Lean model](../proofs/DirectorySizes.lean) proves the reverse pass
+sums each subtree when parent IDs precede child IDs and membership passes
+from parent to child. It also checks that a minimum path rank is independent
+of visit order and that climbing preserves common ancestors under the stated
+depth and ancestry conditions. These proofs assume correct identity, path
+and size inputs. The [executable tests](../tests/ldu.py) separately check
+byte ordering, depth, allocation rounding, link policies and failure paths.
+
 ## Optimized profile
 
 Use `--opt` once with `--io` to select the optional task backend. A build without the flag uses the default backend. The flag grants no additional permissions. Network and worker tasks still need their respective options.

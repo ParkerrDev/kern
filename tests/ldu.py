@@ -7,6 +7,8 @@ import stat
 import subprocess
 import tempfile
 
+from call_registers import replay_model
+
 
 def totals(path):
     seen = set()
@@ -50,6 +52,98 @@ def create(root):
             os.fsync(src.fileno())
 
 
+def shared_tree(root):
+    # Visit z before a on an insertion-ordered filesystem. Include
+    # punctuation that sorts before '/', raw bytes and prefix names.
+    for name in ("z", "a/inner", "a/next", "a-tag", "a0", "empty", "last",
+                 "a/inner/deeper", os.fsdecode(b"\xfe"), "line\nbreak", "tab\there"):
+        (root / name).mkdir(parents=True)
+    for i in range(280):
+        src = root / "z" / f"link{i}"
+        src.write_bytes(bytes([i % 251]) * (i+1))
+        (root / "a/inner" / f"some-long-name-{i:03}").hardlink_to(src)
+        (root / "a/next" / f"other{i:03}").hardlink_to(src)
+    one = root / "a/inner/deeper/only"
+    one.write_bytes(b"abcdefg")
+    for name in ("a/inner/k", "a/next/r"):
+        (root / name).hardlink_to(one)
+    anchor = root / "a/first"
+    anchor.write_bytes(b"prefix")
+    for name in ("z/deferred", "a-tag/f", "a0/p"):
+        (root / name).hardlink_to(anchor)
+    for i, name in enumerate(("1", "10", "1.0", os.fsdecode(b"\xff"))):
+        (root / "a/next" / name).write_bytes(b"n" * (i+1))
+    (root / "z/alink").symlink_to("nonexistent")
+    os.link(root / "z/alink", root / "a/next/alias", follow_symlinks=False)
+    (root / "under").symlink_to("a")
+    (root / "tree").symlink_to(".")
+    # Only one link lies within the operand.
+    (root.parent / "external").hardlink_to(root / "a/next/1")
+
+
+def report(root, depth, policy, disk, unit):
+    # Independent tree oracle. Gather paths by identity and use the
+    # standard path library to find the enclosing directory of all names.
+    groups = {}
+    children = {}
+    for parent, dirs, files in os.walk(os.fsencode(root)):
+        children[parent] = []
+        for name in dirs + files:
+            path = os.path.join(parent, name)
+            s = os.lstat(path)
+            if stat.S_ISDIR(s.st_mode):
+                children[parent].append(path)
+            else:
+                groups.setdefault((s.st_dev, s.st_ino), []).append(path)
+    charges = {p: os.lstat(p).st_blocks * 512 if disk else 0 for p in children}
+    for names in groups.values():
+        info = os.lstat(names[0])
+        regular = stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
+        size = info.st_size if regular else 0
+        if disk:
+            size = info.st_blocks * 512
+        dirs = [os.path.dirname(p) for p in names]
+        if policy == "lca":
+            dirs = [os.path.commonpath(dirs)]
+        elif policy == "first":
+            dirs = [os.path.dirname(min(names))]
+        for d in dirs:
+            charges[d] += size
+
+    output = bytearray()
+
+    def walk(path, level):
+        total = charges[path] + sum(walk(p, level+1) for p in children[path])
+        if level <= depth:
+            name = os.path.relpath(path, os.fsencode(root.parent))
+            output.extend(b"%d\t%s\n" % ((total+unit-1)//unit, name))
+        return total
+
+    walk(os.fsencode(root), 0)
+    return bytes(output)
+
+
+def depth_checks(work, run):
+    for name in ("tree", "shared"):
+        root = work / name
+        for depth in (0, 1, 2, 4095):
+            for flags, policy in (([], "first"), (["--lca"], "lca"), (["-l"], "links")):
+                for units, disk, unit in ((["-b"], False, 1), (["-k"], True, 1024)):
+                    expected = report(root, depth, policy, disk, unit)
+                    run(["-j", "1", "-d", str(depth), *flags, *units, name+"///"], expected)
+        for flags, disk, unit in ((["--allocated-bytes"], True, 1), (["-a"], False, 1024),
+                                  (["-m"], True, 1048576)):
+            run(["--max-depth", "3", "-x", *flags, name], report(root, 3, "first", disk, unit))
+        for width in ("1", "2", "4"):
+            run(["-j", width, "-s", "-b", "--count-links", name], report(root, 0, "links", False, 1))
+    run(["-d", "5", "-b", "tree/loop/"], b"1\ttree/loop\n")
+    run(["-d", "5", "-b", "--", "-name"], b"4\t-name\n")
+    for bad in (["-d"], ["-d", "-1"], ["-d", "4096"], ["--lca"], ["-d", "3", "-s"],
+                ["-s", "-d", "0"], ["-d", "2", "-l", "--lca"], ["-j", "2", "-d", "1"],
+                ["-d", "x"], ["-d", "9223372036854775808"]):
+        run([*bad, "tree"])
+
+
 def check(program, work):
     count = 0
 
@@ -65,6 +159,7 @@ def check(program, work):
             raise AssertionError((args, expected, r))
         count += 1
 
+    depth_checks(work, run)
     disk, logical = totals(work / "tree")
     for width in ("1", "2", "4", "16"):
         for flags, amount in ((["-s"], (disk+1023)//1024),
@@ -93,6 +188,7 @@ def check(program, work):
         try:
             run(["-j", "1", "tree"], status=1)
             run(["-j", "4", "tree"], status=1)
+            run(["-d", "0", "tree"], status=2)
         finally:
             denied.chmod(0o755)
     if shutil.which("bwrap"):
@@ -102,6 +198,8 @@ def check(program, work):
                "--file", "0", "/tree/mount/file", "--chdir", "/"]
         run(["-b", "/tree"], b"6\t/tree\n", box, b"1234")
         run(["-b", "-x", "/tree"], b"2\t/tree\n", box, b"1234")
+        run(["-b", "-d", "1", "/tree"], b"4\t/tree/mount\n6\t/tree\n", box, b"1234")
+        run(["-b", "-d", "1", "-x", "/tree"], b"2\t/tree\n", box, b"1234")
     print(f"{program[-1].name}: {count} checks")
 
 
@@ -175,7 +273,13 @@ if __name__ == "__main__":
                 [shutil.which("qemu-aarch64-static"), Path("build/ldu.arm").resolve()])
     with tempfile.TemporaryDirectory(dir="build") as scratch:
         work = Path(scratch).resolve()
+        replay_model(work, "DirectorySizes", {
+            "": "finalized climb",
+            "propext": "earlier_zero later_credit transfer exact_roll",
+            "propext, Quot.sound": "least_path stable_owner",
+        })
         compiler(work)
+        shared_tree(work / "shared")
         create(work / "tree")
         prefix_cases(work)
         (work / "-name").write_bytes(b"dash")
