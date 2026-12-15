@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 
@@ -192,3 +193,15 @@ class Study:
         with args.output.open("x") as out:
             json.dump(result, out, separators=(",", ":"))
             out.write("\n")
+
+
+class WithJq(Study):
+    def build(self, work, frozen):
+        tools, pins, info = super().build(work, frozen)
+        binary = shutil.which("jq")
+        if binary is None:
+            raise ValueError("jq required for the third comparison")
+        jq = tools["jq"] = Path(binary).resolve()
+        pins[jq] = digest(jq)
+        info["binaries"]["jq"] = [pins[jq], jq.stat().st_size]
+        return tools, pins, info

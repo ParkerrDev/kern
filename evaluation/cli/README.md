@@ -307,6 +307,24 @@ The numerical tables adapt [frawk’s workflows](https://github.com/ezrosent/fra
 
 The same [lfields](../../docs/fields.md) serves 16 commands. Two separately compiled SlopLang examples handle the computations. Blood receives AWK source on the command line. Timings include program startup, AWK parsing, input and output. They exclude ahead-of-time compilation, input generation and checking. GNU awk computes each reference in the C locale. Only the three unordered histograms and grouped results are sorted before hashing. The [paired runner](paired.py) checks output counts and SHA-256 digests on every launch. It runs two warmups and 30 measured rounds, shuffling command and executable order in each round. The child uses one CPU and the harness another. [Adjusted intervals](../../docs/blood-awk.csv) cover all 54 comparisons. Seven workloads overlap the prior study and must not be counted twice. Repeated measurements on the same generated data do not establish performance on unseen inputs.
 
+## JSON field updates
+
+Use the [JSON query prerequisites](#json-queries-against-bjq) for bjq 0.1.1, Linux x86-64, the sandbox and the C timer. Install jq 1.8.2 on the executable search path. The replay checks both peer executables, the SlopLang image, data and expected output hashes. Pick two available logical CPUs. One runs the timed programs sequentially and the other runs the collector. Use a new output location.
+
+```sh
+mkdir -p build/updates/frozen build/updates/tmp
+export TMPDIR="$PWD/build/updates/tmp"
+git archive 624a6fc60ee77a3e131d556029e2c58fd78e11bc Makefile src native utilities/ljson.kn | tar xf - -C build/updates/frozen
+make -s -j1 -C build/updates/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/updates/run.host.json -- \
+  python3 -B -m evaluation.cli.updates --frozen build/updates/frozen build/updates/run.json
+python3 -B -m evaluation.observe report build/updates/run.host.json
+```
+
+The [runner](updates.py) recreates the [access and sensor fixtures](queries.py) and adds 8,193 records with optional nested metadata, empty arrays, escaped strings and nulls. Python decodes each record, changes the selected field and hashes the compact UTF-8 output including the final LF. The three programs get identical files on standard input. Both jq implementations get the same expressions. Each [ljson command](../../docs/jsonlines.md#update-one-field-per-record) selects a single path. Every launch must produce exactly the expected number of lines and the same output digest.
+
+The [archive](../../bench/cli-updates.json) contains two warmup blocks and 30 timed blocks with shuffled query and tool order. The [CSV](../../docs/blood-updates.csv) gives the expressions, medians and adjusted intervals for elapsed time, CPU time and peak RSS. The family contains 54 paired comparisons. A ratio below one favors SlopLang. These generated workloads cover a subset of jq semantics.
+
 ## JSON grouping and ordering
 
 Use the [JSON query prerequisites](#json-queries-against-bjq) for bjq 0.1.1, Linux x86-64, the sandbox and the C timer. Install jq 1.8.2 on the executable search path. The replay checks both peer executables, the SlopLang image, data and expected output hashes. Pick two available logical CPUs. One runs the timed programs sequentially and the other runs the collector. Use a new output location.

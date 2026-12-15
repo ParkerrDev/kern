@@ -41,6 +41,7 @@ vm.runInNewContext(files.map(name => fs.readFileSync("docs/" + name + ".js", "ut
 
 const studies = {
   utilities: /of 24 commands/,
+  updates: /JSON update/,
   groups: /JSON query/,
   guards: /Repeated text with context checks/,
   codec: /Zstandard search/, zstandard: /Zstandard search/, choices: /Regex alternatives/, recursive: /Recursive search with/, lookaround: /Lookaround pattern/, backrefs: /Repeated text/, runs: /without fixed text/, regex: /3,725/, scale: /395,600/, space: /Two local trees/,
@@ -61,11 +62,16 @@ for (const key of choices) {
   const study = benchmarks[group];
   const names = ["SlopLang", "Blood"];
   if (group === "objects" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
-  if (group === "groups") {
+  if (group === "groups" || group === "updates") {
     names.push("jq");
     const tally = get("sprint-tally").textContent;
     assert.ok(tally.includes(study.commands[query].Blood.at(-1)));
-    assert.ok(tally.includes(study.fixture[query].elements.toLocaleString("en-US") + " output elements"));
+    if (group === "updates") {
+      assert.ok(tally.includes(study.fixture[query].count.toLocaleString("en-US") + " output records"));
+      assert.match(get("sprint-summary").textContent, /All tools returned .* updated records/);
+    } else {
+      assert.ok(tally.includes(study.fixture[query].elements.toLocaleString("en-US") + " output elements"));
+    }
     assert.equal(rows[2].querySelector("b").textContent, "C");
     assert.equal(rows[2].querySelector("small").textContent, "jq");
   }

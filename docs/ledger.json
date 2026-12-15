@@ -31071,6 +31071,10 @@
           "bloodAwkPlot",
           "bloodAwkProof",
           "bloodAwkTests",
+          "bloodUpdates",
+          "bloodUpdateTable",
+          "bloodUpdateRunner",
+          "bloodUpdateProof",
           "bloodGroups",
           "bloodGroupTable",
           "bloodGroupRunner",
@@ -36015,7 +36019,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "7494a6b626645311cac2e688925e724c06dbfd7438e559e729c92043fa0fd974"
+      "sha256": "1f3ecf399e0a2e104f7b1c2a9363c840336eee35cef421791944b126d4f45fa5"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -36245,7 +36249,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "940c6991843a8315d0bb9d78b1c1d69b7aa53b5d7abcfc35dd618a0bcc06a873"
+      "sha256": "0bd07358a0c6a4f89a3633699fdf9ee00d54a4392da637896bdcf3a351143287"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",
@@ -36312,6 +36316,26 @@
       "path": "proofs/Progression.lean",
       "sha256": "4dce54569a87ad006b7a2931e0295e14a55435a248ce3d04af62f5f70d7d6fe6"
     },
+    "bloodUpdates": {
+      "label": "Nine JSON field updates, 864 launches",
+      "path": "bench/cli-updates.json",
+      "sha256": "6a8a583c7c664dbbaaa110c21d44a2088fe212b20f3e07ad6e49839f445a9a13"
+    },
+    "bloodUpdateTable": {
+      "label": "Update expressions, medians and intervals against bjq and jq",
+      "path": "docs/blood-updates.csv",
+      "sha256": "6b063345a9b9ee7a42c8f026a9037cd82cb3f7b5822734d4a211b65e045a5c6b"
+    },
+    "bloodUpdateRunner": {
+      "label": "Nested records, Python reference and update commands",
+      "path": "evaluation/cli/updates.py",
+      "sha256": "3cd961574467954ad7946f8ede35b9798151ae73fd8d3e7b1d7da72f30b78750"
+    },
+    "bloodUpdateProof": {
+      "label": "Member deletion and construction of missing parents",
+      "path": "proofs/JsonUpdates.lean",
+      "sha256": "611c963450ab51bf57adcf3c76f3dccd3669c66793f6a8dd3c61ea0ac238d355"
+    },
     "bloodGroups": {
       "label": "Nine JSON grouping and ordering queries, 864 launches",
       "path": "bench/cli-groups.json",
@@ -36325,7 +36349,7 @@
     "bloodGroupRunner": {
       "label": "Generated datasets, Python reference and commands",
       "path": "evaluation/cli/groups.py",
-      "sha256": "9f51a5e70ce18a0a0d6b9ef5bb03b504812509c35ef075e84bba15620a4a027d"
+      "sha256": "4eb5757b47b42c8201e1bf7bc56bb3400b9d283f2b8e7cef476bb5934237eb1e"
     },
     "bloodGroupProof": {
       "label": "Stable ties, group membership and bucket bounds",
@@ -36385,7 +36409,7 @@
     "bloodQueryPairs": {
       "label": "Paired runner for JSON and field queries",
       "path": "evaluation/cli/paired.py",
-      "sha256": "cd6bf800ad446dc76e961e847f3ab1bcd71632d1a2a1713fafd07c598e9a14a4"
+      "sha256": "82554904b29d16a033f0293c0ddf379d57674006aacc547b282c9afe436fbb64"
     },
     "bloodFields": {
       "label": "Ten field operations against bawk, 640 launches",

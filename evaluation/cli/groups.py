@@ -6,7 +6,6 @@ from io import StringIO
 import csv
 import json
 from pathlib import Path
-import shutil
 
 from evaluation.cli import paired, queries
 
@@ -110,18 +109,6 @@ def inputs(work):
     return files, fixture
 
 
-class Groups(paired.Study):
-    def build(self, work, frozen):
-        tools, pins, info = super().build(work, frozen)
-        binary = shutil.which("jq")
-        if binary is None:
-            raise ValueError("jq required for the third comparison")
-        jq = tools["jq"] = Path(binary).resolve()
-        pins[jq] = paired.digest(jq)
-        info["binaries"]["jq"] = [pins[jq], jq.stat().st_size]
-        return tools, pins, info
-
-
 REVISION = "0f25a1916adc48fe6f57d98041ded76dafc3bcb0"
 PINS = {
     "compiler_image": "ce59e7145c8c61c67fe1ed424cb27959c3b0be66412507af9b5fc3bff8d4dbd3",
@@ -131,7 +118,7 @@ PINS = {
     "fixture": "17bc33197cd32d07275408bec020cac251a2f657d0e41c34bfdd569daad9da68",
     "commands": "75c41cc34167df69e0511d38f32549b02f794f3dd919a967e548ff7e42088207"
 }
-study = Groups(ARCHIVE, REVISION, PINS, "ljson", "bjq", JOBS, commands, inputs, NAMES)
+study = paired.WithJq(ARCHIVE, REVISION, PINS, "ljson", "bjq", JOBS, commands, inputs, NAMES)
 checked = study.checked
 
 
