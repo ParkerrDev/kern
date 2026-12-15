@@ -46,6 +46,11 @@ task {
 
   var regex;
   var fixed;
+  var repeated;
+  var leftBound;
+  var rightBound;
+  buf capture[256];
+  buf separator[256];
   # A Thompson program uses instruction 0 as an unpatched edge. Bytes
   # 0..255 test literals. Larger opcodes select a class, jump or assertion.
   words rxOp[4097];
@@ -143,7 +148,8 @@ task {
 
   proc flag(c) {
     if c==70  { fixed=1; return 0; }      # F
-    if c==69  { regex=1; return 0; }      # E
+    if c==69  { regex=1; return 0; }     # E
+    if c==80  { repeated=1; return 0; }  # P
     if c==110 { numbering=1; return 0; } # n
     if c==99  { counting=1; return 0; }  # c
     if c==113 { quiet=1; return 0; }     # q
@@ -205,9 +211,10 @@ task {
       let n=arg(i,item);
       if flags!=0 && n>=2 && item[0]==45 {
         if is(item,n,"--help") {
-          say("Usage: lgrep [-jN] [-FEincqvlHh] [-e PATTERN] [-f FILE] [--] [PATTERN] [FILE...]");
+          say("Usage: lgrep [-jN] [-FEPincqvlHh] [-e PATTERN] [-f FILE] [--] [PATTERN] [FILE...]");
           say("Search LF records for fixed bytes (-F, default) or byte regexes (-E). Use - for stdin.");
           say("-E supports groups, alternation, classes, anchors and repeats. Limit 4096 instructions.");
+          say("-P accepts one repeated class capture with a disjoint separator and a backreference.");
           say("-e or -f can repeat. Each -e uses LF separators. -f reads LF records.");
           say("-i folds ASCII. -v inverts. -H shows filenames. -h hides them. -n numbers lines.");
           say("-j1 through -j16 limit workers on regular files. Output follows operand order.");
@@ -216,7 +223,7 @@ task {
           say("Exit 0 for a selection, 1 for none, 2 for an error.");
           return 1;
         }
-        if is(item,n,"--version") { say("lgrep 0.2.0"); return 1; }
+        if is(item,n,"--version") { say("lgrep 0.3.0"); return 1; }
         if is(item,n,"--") {
           flags=0;
           i=i+1;
@@ -352,6 +359,183 @@ task {
       return id;
     }
     return instruction(codes[value]);
+  }
+
+  # One nonempty class capture, a literal or a disjoint class run, then
+  # its exact copy. A boundary fixes the width on that side. A literal
+  # separator may overlap itself, so retry at its next byte on a miss.
+  proc atEscape(c) {
+    if peek()==92 && rxCursor+1<rxStop && patterns[rxCursor+1]==c {
+      rxCursor=rxCursor+2;
+      return 1;
+    }
+    return 0;
+  }
+
+  proc repeatClass(id,sep) {
+    if rxOp[id]!=256 || take()!=43 { invalid(); }
+    var c=0;
+    while c<256 {
+      if members[forked[id]+codes[c]]!=0 && c!=10 {
+        if sep!=0 {
+          if capture[c]!=0 { invalid(); }
+          separator[c]=1;
+        } else {
+          capture[c]=1;
+        }
+      }
+      c=c+1;
+    }
+    return 0;
+  }
+
+  proc separatorPattern() {
+    while atEscape(49)==0 {
+      let c=take();
+      if c==40 || c==41 || c==124 { invalid(); }
+      let id=atom(c);
+      if rxOp[id]==256 {
+        if seedSize!=0 { invalid(); }
+        repeatClass(id,1);
+        if atEscape(49)==0 { invalid(); }
+        return 0;
+      }
+      if rxOp[id]>255 || rxOp[id]==10 || seedSize==len(seed) { invalid(); }
+      seed[seedSize]=rxOp[id];
+      seedSize=seedSize+1;
+    }
+    if seedSize==0 { invalid(); }
+    return 0;
+  }
+
+  proc compileRepeat() {
+    if total!=1 { invalid(); }
+    rxStop=used;
+    leftBound=atEscape(98);
+    if leftBound==0 && peek()==94 { rxCursor=rxCursor+1; leftBound=2; }
+    if take()!=40 { invalid(); }
+    repeatClass(atom(take()),0);
+    if take()!=41 { invalid(); }
+    separatorPattern();
+    if seedSize!=0 {
+      if capture[seed[0]]!=0 || capture[seed[seedSize-1]]!=0 { invalid(); }
+      if invert==0 && folding==0 { blocks=1; }
+    }
+    rightBound=atEscape(98);
+    if rightBound==0 && peek()==36 { rxCursor=rxCursor+1; rightBound=2; }
+    if peek()!=-1 { invalid(); }
+    if leftBound==1 || rightBound==1 {
+      var i=0;
+      while i<256 {
+        if capture[i]!=0 && wordByte[i]==0 { invalid(); }
+        i=i+1;
+      }
+    }
+    return 0;
+  }
+
+  # Test whether a nonempty suffix of the left run is a prefix of the
+  # right. Above 16 bytes, build the prefix table of the right window
+  # and feed the left window through it once. Only the final state counts.
+  proc overlap(left,right,n) {
+    if n<=16 {
+      var width=2;
+      while width<=n {
+        var j=0;
+        while j<width && codes[record[left-width+j]]==codes[record[right+j]] { j=j+1; }
+        if j==width { return 1; }
+        width=width+1;
+      }
+      return 0;
+    }
+    fallback[0]=0;
+    var k=0;
+    var i=1;
+    while i<n {
+      let c=codes[record[right+i]];
+      while k>0 && codes[record[right+k]]!=c { k=fallback[k-1]; }
+      if codes[record[right+k]]==c { k=k+1; }
+      fallback[i]=k;
+      i=i+1;
+    }
+    k=0;
+    i=left-n;
+    while i<left {
+      let c=codes[record[i]];
+      while k>0 && codes[record[right+k]]!=c { k=fallback[k-1]; }
+      if codes[record[right+k]]==c { k=k+1; }
+      i=i+1;
+    }
+    if k>0 { return 1; }
+    return 0;
+  }
+
+  proc pairAt(lo,left,right,end) {
+    if left==lo || right==end { return 0; }
+    if capture[record[left-1]]==0 || capture[record[right]]==0 { return 0; }
+    if rightBound!=0 {
+      var stop=right+1;
+      while stop<end && capture[record[stop]]!=0 { stop=stop+1; }
+      if stop<end && (rightBound==2 || wordByte[record[stop]]!=0) { return 0; }
+      if stop-right>left-lo { return 0; }
+      var start=left;
+      while stop>right {
+        start=start-1;
+        stop=stop-1;
+        if codes[record[start]]!=codes[record[stop]] { return 0; }
+      }
+      if leftBound!=0 && start>lo && (leftBound==2 || wordByte[record[start-1]]!=0) { return 0; }
+      return 1;
+    }
+    if leftBound!=0 {
+      var start=left-1;
+      while start>lo && capture[record[start-1]]!=0 { start=start-1; }
+      if start>lo && (leftBound==2 || wordByte[record[start-1]]!=0) { return 0; }
+      if left-start>end-right { return 0; }
+      var j=0;
+      while start+j<left {
+        if codes[record[start+j]]!=codes[record[right+j]] { return 0; }
+        j=j+1;
+      }
+      return 1;
+    }
+    if codes[record[left-1]]==codes[record[right]] { return 1; }
+    var n=1;
+    while n<left-lo && n<end-right && capture[record[left-1-n]]!=0 && capture[record[right+n]]!=0 {
+      n=n+1;
+    }
+    return overlap(left,right,n);
+  }
+
+  proc nextLiteral(i,end) {
+    if folding==0 { return findbytes(record,i,end-i,seed,0,seedSize); }
+    var pos=i;
+    while end-pos>=seedSize {
+      var j=0;
+      while j<seedSize && codes[record[pos+j]]==seed[j] { j=j+1; }
+      if j==seedSize { return pos; }
+      pos=pos+1;
+    }
+    return end;
+  }
+
+  proc repeatedLine(lo,end,hit) {
+    var i=hit;
+    if seedSize!=0 {
+      while i<end {
+        if pairAt(lo,i,i+seedSize,end)!=0 { return 1; }
+        i=nextLiteral(i+1,end);
+      }
+      return 0;
+    }
+    # A separator run cannot consume any part of the capture.
+    while i<end {
+      while i<end && separator[record[i]]==0 { i=i+1; }
+      let left=i;
+      while i<end && separator[record[i]]!=0 { i=i+1; }
+      if pairAt(lo,left,i,end)!=0 { return 1; }
+    }
+    return 0;
   }
 
   # A fragment has a single open exit. A split (257) joins paths at
@@ -701,6 +885,7 @@ task {
       }
       i=i+1;
     }
+    if repeated!=0 { return compileRepeat(); }
     rxAccept=instruction(261);
     var id=0;
     while id<total {
@@ -755,8 +940,9 @@ task {
       }
       i=i+1;
     }
+    if fixed+regex+repeated>1 { fail("lgrep: choose one of -F, -E, -P"); }
+    if repeated!=0 { regex=1; }
     if regex!=0 {
-      if fixed!=0 { fail("lgrep: choose either -F or -E"); }
       return compileRegex();
     }
     if folding!=0 {
@@ -830,6 +1016,12 @@ task {
 
   proc selected() {
     if regex!=0 {
+      if repeated!=0 && total!=0 {
+        var hit=origin;
+        if seedSize!=0 { hit=nextLiteral(origin,origin+size); }
+        if repeatedLine(origin,origin+size,hit)!=0 { return 1-invert; }
+        return invert;
+      }
       if total!=0 && regexLine(origin,origin+size,rxInitial)!=0 { return 1-invert; }
       return invert;
     }
@@ -997,10 +1189,14 @@ task {
       }
       var yes=1;
       if regex!=0 && runOnly==0 {
-        var begin=origin;
-        var start=rxInitial;
-        if afterSeed!=0 { begin=hit+seedSize; start=afterSeed; }
-        yes=regexLine(begin,end,start);
+        if repeated!=0 {
+          yes=repeatedLine(origin,end,hit);
+        } else {
+          var begin=origin;
+          var start=rxInitial;
+          if afterSeed!=0 { begin=hit+seedSize; start=afterSeed; }
+          yes=regexLine(begin,end,start);
+        }
       }
       if yes!=0 {
         matched();

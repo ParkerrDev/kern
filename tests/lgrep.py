@@ -248,6 +248,59 @@ def expressions(root):
         yield Case(f"expr-error-{i}", ("-E", pattern), status=2)
 
 
+def backreferences(root):
+    """Make partial-word, boundary and case semantics observable on LF records."""
+    rows = [b"", b"a a", b"xyzabc == abcdef", b"abc == abc", b"a==a", b"xabc abc",
+            b"z  z1", b"AB::ab", b"1::1", b"x x X", b"xa-a", b"a-a9", b"...",
+            b"a::ab", b"xy\tXY", b"z\x0bZ", b"a aaa aaa", b"abc.Abc", b"a:::a",
+            b"1.1a", b"11.1!", b"\x80a\x00A", b"\xff:\xff", b"0::a::a",
+            b"abcde" * 9 + b" == " + b"abcde" * 11, b"a == b == c == c"]
+    rows.extend(bytes(p) for n in range(6) for p in product(b"ab 1:", repeat=n))
+    rng = random.Random(915)
+    for size in (15, 16, 17, 18, 31, 32, 33, 80):
+        for _ in range(10):
+            word = bytes(rng.choices(b"aAb1", k=size))
+            rows += [word+b" == "+word+b"a", b"a"+word+b" == "+word[:-1]+b"z",
+                     word+b"::"+word.lower(), word+b"   "+word[1:]]
+    rows.append(b"ab == ab")
+    data = b"\n".join(rows)
+    patterns = (rb"(\w+) == \1", rb"(\w+)\s+\1\b", rb"\b(\w+)\s+\1\b", rb"(\w+)::\1",
+                rb"(\w+)\.\1\b", rb"(\w+) != \1", rb"\b(\w+) = \1\b", rb"(\w+)-\1\b",
+                rb"\b(\d+)\.\1\b", rb"([a-z]+)[ \t]+\1", rb"(\w+)\x00\1",
+                rb"^(\w+):\1$", rb"\b(\w+)::\1", rb"(\w+)::\1$", rb"([\x80-\xff]+):\1",
+                rb"^(\w+)\s+\1", rb"([0-9]+)Ab\1", rb"(\w+):a:\1", rb"([^:]+):\1")
+    for i, pattern in enumerate(patterns):
+        for flags in ("", "i", "v", "iv"):
+            matcher = re.compile(pattern, re.ASCII | (re.I if "i" in flags else 0))
+            expected = b"".join(b"%d:" % j + row + b"\n" for j, row in enumerate(rows, 1)
+                                if bool(matcher.search(row)) != ("v" in flags))
+            yield Case(f"repeat-{i}-{flags}", ("-Pn"+flags, "--", pattern), data, expected, int(not expected))
+    put(root, b"ref", rb"(\w+) == \1"+b"\n")
+    put(root, b"first", b"a == a\nb == b")
+    put(root, b"last", b"abc == d\nabc == c\n")
+    yield Case("repeat-ordered", ("-j2", "-PHcf", "ref", "last", "first"), stdout=b"last:1\nfirst:2\n")
+    yield Case("repeat-list", ("-j2", "-Plf", "ref", "last", "first"), stdout=b"last\nfirst\n")
+    yield Case("repeat-cross-read", ("-Pnc", "-f", "ref"), b"x"*65534+b" == x\n"*2, b"1\n")
+    yield Case("repeat-limit", ("-Pq", r"(\w+):\1"), b"a"*(MAX-2)+b":a")
+    yield Case("repeat-separator-limit", ("-Pc", r"(\w+)"+":"*32+r"\1"), b"x"+b":"*32+b"x", b"1\n")
+    # Equal first bytes are insufficient. An earlier partial hit must not count
+    # if the final letter before the separator kills every candidate.
+    run = b"a"*524288+b"b"
+    yield Case("repeat-overlap", ("-Pc", r"(\w+):\1"), run+b":"+run+b"\n"+run+b":"+run[:-1]+b"c", b"1\n")
+    yield Case("repeat-overlap-fold", ("-Pic", r"(\w+):\1"), run.upper()+b":"+run, b"1\n")
+    yield Case("repeat-no-lf", ("-Pc", r"(\w+)\s+\1\b"), b"x\n"*800, b"0\n", 1)
+    for i, pattern in enumerate((r"(\w+)\1", r"(\w+)a\1", r"(\w+)\d+\1", r"(\d+):\2",
+                                 r"(a+):\1", r"([a-z]+):\1x", r"(.*)-\1", r"(\w+):\1?",
+                                 r"(\w+):\10", r"(\w+) "+":"*32+r"\1", r"(\w+)\n\1",
+                                 r"(\w+)\s\1", r"(\w+)\s+:\1", r"(\W+):\1\b", r"(\w+)|\1",
+                                 r"\b([^:]+):\1", r"(\w+)() \1", r"(\w+)\b\1")):
+        yield Case(f"repeat-error-{i}", ("-P", pattern), status=2)
+    for i, flags in enumerate(("-FP", "-PE", "-Pif")):
+        args = (flags, "ref", "-e", r"(\w+):\1") if i==2 else (flags, r"(\w+):\1")
+        yield Case(f"repeat-exclusive-{i}", args, status=2)
+    yield Case("repeat-fold-overlap", ("-Pi", r"([a-z]+)A\1"), status=2)
+
+
 def limits(root):
     for n in (MAX - 1, MAX, MAX + 1):
         payload = b"a" * (n - 1) + b"x"
@@ -349,7 +402,7 @@ def main():
         root = Path(tmp)
         groups = [basic, files, projections, errors, ordered_files]
         if args.full:
-            groups.extend([expressions, limits])
+            groups.extend([expressions, backreferences, limits])
         for group in groups:
             for case in group(root):
                 count += 1
