@@ -1022,9 +1022,16 @@ byte_helper findpair,TFINDPAIR,.Ladapter_check,2
 # The default form already has a value for an absent key, even if
 # that value is -2 or -34. Check the key before the inlined probe.
 t_map_default:
+    cmp qword ptr [arm_target],0
+    jne 1f
+    call t_map_literal
+1:
     call t_map_address
+    cmp r15,T_FITS32
+    je .Lmap_probe
     dual TCHECKKEY32,0x89,0xd0,0x48,0x39,0xd0,0x0f,0x85
     call t_reject
+.Lmap_probe:
     cmp qword ptr [arm_target],0
     jne 1f
     mov esi,offset tx_default32
@@ -1032,6 +1039,33 @@ t_map_default:
     jmp append_code
 1:  arm TDEFAULT32
     ret
+
+# R14 starts the entire key save, fallback and register transfer.
+# Only a single MOV of a literal can bypass the save. Keep the same
+# sign extension and the original conservative task stack charge.
+t_map_literal:
+    mov rcx,[code_end]
+    sub rcx,r14
+    cmp rcx,12
+    jne 1f
+    cmp dword ptr [r14],0xc0c74850   # push rax / mov rax,imm32
+    jne 3f
+    mov eax,[r14+4]
+    mov [r14+6],eax
+    mov word ptr [r14+4],0xc2c7     # mov r10,sign_extended_imm32
+    jmp 2f
+1:  cmp rcx,15
+    jne 3f
+    mov eax,[r14]
+    and eax,0xffffff
+    cmp eax,0xb84850                # push rax / movabs rax,imm64
+    jne 3f
+    mov rax,[r14+3]
+    mov [r14+5],rax
+    mov byte ptr [r14+4],0xba       # movabs r10,imm64
+2:  mov dword ptr [r14],0x49c28948  # mov rdx,rax and the R10 prefix
+    sub qword ptr [code_end],2
+3:  ret
 
 t_map_address:
     call t_clobber

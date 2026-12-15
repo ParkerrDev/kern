@@ -333,6 +333,10 @@ The private helpers return an i64 in rax or x0. Put and reset receive the declar
 
 Get returns the zero-extended value or -2 for a miss. Get and put reject out-of-range fields with -34. Put returns -28 for a new key in a full table. Reset returns -22 for an invalid capacity. Mutations return zero on success. Each probe stops on a hit, a vacant slot or a return to the first slot. Reset clears the previous active slots, tag and count. Slots above the old active range are already zero. The [harness](../../tests/maps.c) checks the generated helper bytes on both targets.
 
+On x86-64, a scalar lookup reads key zero directly through the tag. Decrementing a zero tag gives a negative 32-bit index and returns a miss without loading a slot. For any other key, an undisplaced map needs only the home slot. A displaced map checks the low word in order from home to capacity, then from zero up to home. A zero low word ends the probe unless this is the tagged slot. Only a matching key needs a value load on this path. See the [measurements and collision cases](../../evaluation/micro/map_scalar.md).
+
+A complete `load32` or a recognized low mask gives the compiler a 32-bit bound for a defaulted lookup key or a `store32` value. The default expression still runs after evaluating the key and before rejecting an out-of-range result. A literal default can go directly into r10. A computed default must preserve the key across the computation.
+
 On x86-64, `put32s` can write zero to the starting slots of a short prefix before inserting into an empty map. This can avoid a second page fault when a read of zero-filled anonymous storage precedes a write. The helper checks the complete input range first. The prefix spans `capacity/256` rows, rounded down, for batches of at least 4,096 rows and at least one eighth of the active capacity. The slots are already zero, each belongs to a key the batch will probe and the map cannot fill before the prefix ends. The ordinary insertion loop still processes every row in order.
 
 On a displaced map, the next row may replace the slot following the last

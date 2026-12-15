@@ -16887,6 +16887,13 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapScalar",
+          "mapScalarCode",
+          "mapScalarReplay",
+          "mapScalarChecks",
+          "mapScalarPrograms",
+          "mapScalarTable",
+          "mapScalarSamples",
           "mapSpans",
           "mapSpansCode",
           "mapSpansReader",
@@ -17097,6 +17104,13 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapScalar",
+          "mapScalarCode",
+          "mapScalarReplay",
+          "mapScalarChecks",
+          "mapScalarPrograms",
+          "mapScalarTable",
+          "mapScalarSamples",
           "mapSpans",
           "mapSpansCode",
           "mapSpansReader",
@@ -17307,6 +17321,13 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapScalar",
+          "mapScalarCode",
+          "mapScalarReplay",
+          "mapScalarChecks",
+          "mapScalarPrograms",
+          "mapScalarTable",
+          "mapScalarSamples",
           "mapSpans",
           "mapSpansCode",
           "mapSpansReader",
@@ -33005,7 +33026,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "45d49f78c0ce53f4c1a2e9096f26cbd10a691d57b860793a8e91024eb990982d"
+      "sha256": "0579d1a6ba42e90d24aba9bfff673eb154f17050b81f16074c8227be5fbd4a11"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -33130,12 +33151,12 @@
     "directModel": {
       "label": "Displacement and direct lookup",
       "path": "proofs/DirectMap.lean",
-      "sha256": "f0aa7190dde88eb316d3aa32953822d69885670f1bff6aa5d896278caf6fca58"
+      "sha256": "59c3c7ac80ef6293dd90a55676250eb817828e512b9622971f39b75ef577397b"
     },
     "directTests": {
       "label": "Map transitions, shifts and masks",
       "path": "tests/direct_map.py",
-      "sha256": "c178696b2ebe68dd9c814a8b4cc4519b723a23783d29b8e582fa3de604496e19"
+      "sha256": "bf8f931215c49f7faf1adb18aaaea4c8d9dca2d18a1ae91ec7e65a7b00eec302"
     },
     "startupProfile": {
       "label": "Fast and optimized task controls with startup dispatch",
@@ -36122,6 +36143,41 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "mapScalar": {
+      "label": "Scalar map lookups, checked widths and collision costs",
+      "path": "evaluation/micro/map_scalar.md",
+      "sha256": "3d2bccea5f98aaa0afb4987f54fd5eed5dff4c055d15a14a7e19fbeb6441e88d"
+    },
+    "mapScalarCode": {
+      "label": "Compare scalar probes and compiler changes separately",
+      "path": "evaluation/micro/map_scalar.py",
+      "sha256": "96c005715b1f0114be9a6c9190b82d80c5d53a0e518777a831e4229f3788764b"
+    },
+    "mapScalarReplay": {
+      "label": "Replay scalar timings and user instruction counts",
+      "path": "evaluation/micro/map_scalar_results.py",
+      "sha256": "bbb863e843178cb3e83da87b82b532bd1127105830edd895d55c2c6fa672c381"
+    },
+    "mapScalarChecks": {
+      "label": "Check scalar inputs, schedules and identical copies",
+      "path": "evaluation/micro/test_map_scalar.py",
+      "sha256": "d8821a23399affc4fdcc5148924d9286a918903ac14ce76f7782030d3de2fd7f"
+    },
+    "mapScalarPrograms": {
+      "label": "Scalar images, host conditions and instructions",
+      "path": "evaluation/micro/history/map_scalar/programs.json",
+      "sha256": "59620a54e80301b43dd81c3ba3a2a821e79bb7446364eb18de86ab7da187cff0"
+    },
+    "mapScalarTable": {
+      "label": "Scalar map timing intervals and regressions",
+      "path": "evaluation/micro/history/map_scalar/comparisons.csv",
+      "sha256": "38901eb4680107b24bb8b275880440b44cca8ba830bfebc0d5ffdffbb431472e"
+    },
+    "mapScalarSamples": {
+      "label": "Raw scalar program timing samples",
+      "path": "evaluation/micro/history/map_scalar/samples.xz",
+      "sha256": "334b5bbd483e47c7618213e81aa07c93250cd88dc5951cec43228fafbffe9421"
+    },
     "mapSpans": {
       "label": "How two linear spans change x86-64 map lookups",
       "path": "evaluation/micro/map_spans.md",
@@ -37075,7 +37131,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "8eadebb010aba0a2c844414b53aa0545fde1b82432d8b55a1166c541945e1a5c"
+      "sha256": "33694bb51eafce25f93e66337a8025b4173463be1b804f7ea87e58742da13c20"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -37120,7 +37176,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "e76a3cd9c5dd54a517cac2bd47f21545cabda0f665df78ff0515e41e30500cf3"
+      "sha256": "9168042001a0086da715018aba7a4192f88418af2e1a5a4c9af6039ecda3c1d1"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -38400,7 +38456,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "8eadebb010aba0a2c844414b53aa0545fde1b82432d8b55a1166c541945e1a5c"
+      "sha256": "33694bb51eafce25f93e66337a8025b4173463be1b804f7ea87e58742da13c20"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -38610,7 +38666,7 @@
     "literalMaskSource": {
       "label": "Native word instructions and mask selection",
       "path": "src/task_word.s",
-      "sha256": "f96c83712f2b6c94e1f72182e12e100c07ae132768db52839901c63bd3a21103"
+      "sha256": "0df62266cc214e31e6fbd34cc1c2f385454e21a2c4d54ca4692a8462b893ac8d"
     },
     "literalMaskSizes": {
       "label": "Rebuild and audit the six utility binaries",

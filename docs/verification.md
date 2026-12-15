@@ -470,7 +470,7 @@ The `packed_lookup` theorem starts from the packed rows and tag. Given the repre
 
 [MapRows.lean](../proofs/MapRows.lean) adds 14 theorems. The model checks four-byte access and little-endian encoding, then compares the last-record bound with the signed multiplication guard on x86-64 and the two product halves on AArch64. These equivalences assume nonnegative arguments and a buffer smaller than 2^63 bytes. Every record in a valid range fits. For any valid initial map and sequence of 32-bit pairs, `batch` proves that the final map models the ordered updates in the successful prefix. A nonempty remainder starts with an absent key in a full map. The count, tag and lookup invariants survive either outcome. The `checked` theorem starts from a byte buffer and a strided range. It relates the decoded records to all three results. Success applies every pair, error 22 leaves the original state intact, and error 28 preserves the successful prefix. The theorem covers the model after signed argument validation. It does not verify the generated machine code.
 
-[DirectMap.lean](../proofs/DirectMap.lean) adds 24 theorems. A cleared displacement flag implies every live key is at home. For any valid map, `replacement` proves that a guessed slot holding the same nonzero key agrees with a full search and preserves the tag and count. The proof follows single inserts, replacements and whole batches through the first failure. `correct` equates the one-slot answer and the general probe with the same specification. The storage limit keeps the count within its low 32 bits. `mask` proves that retaining the low 32 bits of any 64-bit word implements the mask. `fields` proves that the signed right shift and mask recover the tag and value for every hit or miss. `skip` justifies skipping stores for a pair of misses in a fresh zeroed buffer. Instruction selection is checked separately.
+[DirectMap.lean](../proofs/DirectMap.lean) adds 30 theorems. A cleared displacement flag implies every live key is at home. For any valid map, `replacement` proves that a guessed slot holding the same nonzero key agrees with a full search and preserves the tag and count. The proof follows single inserts, replacements and whole batches through the first failure. `correct` equates the one-slot answer and the general probe with the same specification. The storage limit keeps the count within its low 32 bits. `mask` proves that retaining the low 32 bits of any 64-bit word implements the mask. `fields` proves that the signed right shift and mask recover the tag and value for every hit or miss. `skip` justifies skipping stores for a pair of misses in a fresh zeroed buffer. Instruction selection is checked separately.
 
 For a packed lookup mask, `lane` proves that dividing the first set bit
 index by two selects the first candidate. It also handles a zero mask by
@@ -489,6 +489,21 @@ addition that recovers the end. `reserveFour` checks the remaining count
 before the writer enters another four-slot group. These are properties
 of the model. The emitted instructions and register usage rely on tests.
 
+For scalar queries, `taggedIndex` and `zeroLookup` show when a tag
+identifies the value for key zero. Under the storage limit, `tagSign`
+proves that decrementing the tag produces a negative signed 32-bit
+index exactly on a miss. For any nonzero key, `scalarStop` justifies
+continuing past a tagged slot even if its low word is zero.
+
+`narrowLoad` and `narrowMask` prove that a zero-extended load or a mask
+below 2^32 yields the same value after truncation and zero extension.
+The compiler uses this fact only for complete recognized expressions.
+For an immediate load after adding a nonnegative signed byte to a frame
+value, [`indexGuard`](../proofs/Optimized.lean) shows that the unsigned
+bounds check also rejects signed overflow. Stores keep the earlier
+overflow check before evaluating the value. These proofs cover value
+ranges and lookup semantics. [Executable tests](../tests/direct_map.py)
+check instruction selection, failure order and fallback evaluation.
 
 For paired queries on a map without displacement, `presence` relates the
 stored low half and zero tag to the abstract lookup. `threshold` proves

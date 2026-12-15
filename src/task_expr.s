@@ -2,7 +2,8 @@
 .equ TB_CMP_SHARED,0x10000
 .equ TA_CMP_SHARED,TB_CMP_SHARED+1
 .equ T_WASM_NONNEG,21             # sign bit clear, no narrower bound implied
-.equ T_WASM_U32,20                # whole unsigned load32 or bounded countbyte
+.equ T_FITS32,20                  # whole value in [0,2^32)
+.equ T_WASM_U32,T_FITS32
 .equ T_CMP_SIGN,18                 # accepted order in {-1,0,1}
 .equ T_CMP_BYTE,19                 # order plus an integer from 1 to 254
 # Return an i64, bool, u64 or named enum sort. Each expression
@@ -181,6 +182,24 @@ t_prec:
     jmp .Lte_swap
 .ifndef MIRROR_FRAME
 .Lte_indexed:
+    # A whole frame read followed by a literal right shift can use RCX.
+    # The left value stays in RAX and all arithmetic guards remain.
+    lea rcx,[r15+12]
+    cmp rcx,[code_end]
+    jne 1f
+    cmp qword ptr [t_opt],0
+    je .Lte_swap
+    cmp dword ptr [r15],0x858b4850
+    jne .Lte_swap
+    mov edx,[r15+8]
+    and edx,0xc0efffff
+    cmp edx,0xe8c148
+    jne .Lte_swap
+    mov byte ptr [r15+3],0x8d
+    or byte ptr [r15+10],1
+    mov ecx,11
+    jmp .Lte_drop_push
+1:
     # A complete push and zero-extending indexed byte read. Only the
     # checked, direct-register index path emits this form. Load ECX
     # instead, retaining the full left operand in RAX and all checks.
@@ -202,9 +221,10 @@ t_prec:
     call t_index_source
     jc .Lte_swap
     mov byte ptr [r15+4],0x8c
+    mov ecx,9
+.Lte_drop_push:
     mov rdi,r15
     lea rsi,[rdi+1]
-    mov ecx,9
     rep movsb
     mov [code_end],rdi
     jmp .Lte_paired
@@ -470,10 +490,12 @@ t_atom:
     call t_buffer_word
     cmp r12,T_LOAD32
     jne .Lta_done
+    jmp .Lta_fits32
 .Lta_wasm_u32:
     cmp qword ptr [wasm_target],0
     je .Lta_done
-    mov r8d,T_WASM_U32
+.Lta_fits32:
+    mov r8d,T_FITS32
     done
 6:  cmp r12,U_NUM
     jne 8f
@@ -543,8 +565,6 @@ t_atom:
     done
 .Lta_bit:
     call t_word_op
-    cmp qword ptr [wasm_target],0
-    je .Lta_done
     done
 .Lta_errno:
     cmp qword ptr [t_errno],0
@@ -1616,6 +1636,8 @@ t_map_operation:
     # key must still trap. Capture the fallback only after the key.
     test ebp,ebp
     jnz task_handler
+    mov r14,[code_end]
+    mov r15,r8                     # key shape, independent of the fallback
     call push_result
     call next
     call t_int

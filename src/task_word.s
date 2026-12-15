@@ -222,6 +222,8 @@ t_word_op:
     cmp qword ptr [t_opt],0
     je 1f
     call t_opt_word_literal
+    cmp eax,T_FITS32
+    je .Lword_narrow
     test eax,eax
     jnz .Lword_return
     cmp qword ptr [arm_target],0
@@ -258,7 +260,13 @@ t_word_op:
     jmp .Lword_return
 .Lword_or:
     dual UOR,0x48,0x09,0xc8
+    jmp .Lword_return
+.Lword_narrow:
+    mov r8d,T_FITS32
+    mov rax,r13
+    ret
 .Lword_return:
+    xor r8d,r8d
     mov rax,r13
     ret
 .Lword_shift:
@@ -326,6 +334,7 @@ t_buffer_word:
 1:  call t_access_write
 2:
     want 44
+    mov r14,[code_end]
     call t_int
     mov r13,[rbx+F_COUNT]
     cmp r12,T_LOAD32
@@ -350,7 +359,24 @@ t_buffer_word:
 5:
     cmp qword ptr [arm_target],0
     jne 2f
-    mov rax,r13
+    cmp qword ptr [t_opt],0
+    je 3f
+    # Frame read plus a nonnegative signed byte. A positive overflow
+    # becomes an unsigned out-of-range offset at this immediate load.
+    # Stores still reject overflow before evaluating their RHS.
+    lea rax,[r14+17]
+    cmp rax,[code_end]
+    jne 3f
+    cmp word ptr [r14],0x8b48
+    jne 3f
+    cmp byte ptr [r14+2],0x85
+    jne 3f
+    mov eax,[r14+7]
+    and eax,0x80ffffff
+    cmp eax,0xc08348
+    jne 3f
+    call t_opt_index_sum
+3:  mov rax,r13
     emit 0x48,0x3d
     call imm32
     emit 0x0f,0x83
@@ -376,7 +402,7 @@ t_buffer_word:
     call push_result
     want 44
     call t_expr
-    mov r14,r8                    # complete RHS shape for Wasm
+    mov r14,r8                    # complete RHS shape
     cmp r12,T_STORE32
     je .Lword_check32
     cmp rax,UWORD
@@ -385,7 +411,11 @@ t_buffer_word:
 .Lword_check32:
     test rax,rax
     jnz type_error
-    # A narrow store must preserve its entire input, including the sign.
+    cmp qword ptr [t_opt],0
+    je 3f
+    cmp r14,T_FITS32
+    je .Lword_checked
+3:  # A narrow store must preserve its entire input, including the sign.
     cmp qword ptr [arm_target],0
     jne 1f
     emit 0x89,0xc2,0x48,0x39,0xd0,0x0f,0x85  # mov edx,eax / cmp rax,rdx / jne
@@ -402,10 +432,31 @@ t_buffer_word:
     web task_word_store
     jmp .Lword_access_done
 6:
-    dual TPOP1,0x59
+    # Capture the complete offset and load a masked frame word straight
+    # into EAX. The original POP and zero extension are redundant.
+    cmp r12,T_STORE32
+    jne 4f
+    cmp r14,T_FITS32
+    jne 4f
+    cmp qword ptr [arm_target],0
+    jne 4f
+    lea rax,[r15+10]
+    cmp rax,[code_end]
+    jne 4f
+    cmp dword ptr [r15],0x858b4850
+    jne 4f
+    cmp word ptr [r15+8],0xc089
+    jne 4f
+    mov eax,[r15+4]
+    mov [r15+5],eax
+    mov dword ptr [r15],0x8bc18948
+    mov byte ptr [r15+4],0x85
+    dec qword ptr [code_end]
+    jmp 5f
+4:  dual TPOP1,0x59
     cmp qword ptr [arm_target],0
     jne 3f
-    mov rax,r13
+5:  mov rax,r13
     emit 0x48,0x81,0xf9
     call imm32
     emit 0x0f,0x83
@@ -444,6 +495,7 @@ t_word_address:
 # Recognize the complete saved-left and literal-right sequence after
 # type checking. The left operand still runs exactly once. Keep dynamic
 # and invalid counts on the checked path, and retain the stack budget.
+# Return zero on fallback, T_FITS32 for a narrow result, one otherwise.
 t_opt_word_literal:
     mov rdx,[code_end]
     sub rdx,r14
@@ -528,7 +580,8 @@ t_opt_word_literal:
     mov word ptr [r14],0x2548         # and rax,imm32
     mov [r14+2],eax
     lea rax,[r14+6]
-    jmp .Lword_mask_end
+    mov [code_end],rax
+    jmp .Lword_fast
 .Lword_mask_zero:
     mov word ptr [r14],0xc031         # xor eax,eax
     lea rax,[r14+2]
@@ -546,8 +599,10 @@ t_opt_word_literal:
     mov [r14],eax
     lea rax,[r14+3]
 .Lword_mask_end:
+    # Only masks with a zero high half can certify a narrow result.
     mov [code_end],rax
-    jmp .Lword_fast
+    mov eax,T_FITS32
+    ret
 2:  cmp rdx,11
     jne .Lword_slow
     cmp dword ptr [r14],0xffb84850
@@ -557,8 +612,7 @@ t_opt_word_literal:
     jne .Lword_slow
     mov word ptr [r14],0xc089         # mov eax,eax
     lea rax,[r14+2]
-    mov [code_end],rax
-    jmp .Lword_fast
+    jmp .Lword_mask_end
 1:  cmp rdx,12
     jne .Lword_slow
     cmp dword ptr [r14],0xf81f8f80
@@ -567,8 +621,9 @@ t_opt_word_literal:
     jne .Lword_slow
     cmp dword ptr [r14+8],0xf2bfffe0
     jne .Lword_slow
-    mov eax,0x2a0003e0                # mov w0,w0
-    jmp .Lliteral_write
+    mov dword ptr [r14],0x2a0003e0    # mov w0,w0
+    lea rax,[r14+4]
+    jmp .Lword_mask_end
 
 # A single right operand can be read directly by x86 word instructions.
 # Require the entire push and load. No search for partial opcode suffixes.
@@ -578,7 +633,14 @@ word_reg_op: .byte 0x09,0x31,0,0x01,0x29
 .text
 t_word_direct:
     cmp r13,UWORD
+    je 1f
+    # The bitwise AND of two i64 values uses the same register and
+    # memory forms as u64. Signed shifts still need arithmetic semantics.
+    cmp r12,T_BIT
     jne .Lword_slow
+    cmp qword ptr [t_opt],0
+    je .Lword_slow
+1:
     cmp qword ptr [arm_target],0
     jne .Lword_slow
     cmp r12,T_SHR

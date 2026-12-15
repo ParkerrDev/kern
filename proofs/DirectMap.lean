@@ -380,4 +380,70 @@ theorem reserveFour (state : Span cap home pos limit used) (remaining : Nat)
     (4 ≤ remaining → remaining - 4 = limit - (pos + 4)) := by
   unfold Span at state
   omega
+
+/- A positive tag locates the only zero key even when the probe crosses
+   the wrap point. The initial, inactive state has no such slot. -/
+theorem taggedIndex (valid : Valid cap s f) (tag : s.tag = i+1) :
+    i < cap ∧ some (packed (s.t i) / 2^32) = f 0 := by
+  obtain ⟨m,loc,tags,_,fits,_⟩ := valid
+  obtain ⟨a,row⟩ := (tags i).mp tag
+  have hit := loc i 0 a row
+  refine ⟨probe_bound hit,?_⟩
+  cases h : f 0 with
+  | none => exact False.elim (m.live i 0 a row h)
+  | some b =>
+    obtain ⟨j,found,live⟩ := m.hit 0 b h
+    have eq := Option.some.inj (hit.symm.trans found)
+    subst j
+    rw [live]
+    exact congrArg some (word (fits _ _ _ live).1 (fits _ _ _ live).2).2.2
+
+theorem zeroLookup (valid : Valid cap s f) :
+    (if s.tag = 0 then none else some (packed (s.t (s.tag-1)) / 2^32)) = f 0 := by
+  cases tag : s.tag with
+  | zero =>
+    simp only [ite_true]
+    cases h : f 0 with
+    | none => rfl
+    | some v =>
+      obtain ⟨j,_,live⟩ := valid.1.hit 0 v h
+      have pos := (valid.2.2.1 j).mpr ⟨v,live⟩
+      omega
+  | succ j => simpa using (taggedIndex valid tag).2
+
+theorem tagSign (valid : Valid cap s f) (bound : 16+8*cap ≤ 2^29) :
+    let index := BitVec.ofInt 32 ((s.tag : Int) - 1)
+    (index.toInt < 0 ↔ s.tag = 0) ∧ (s.tag ≠ 0 → index.toInt < cap) := by
+  have limit : s.tag ≤ cap := by
+    cases tag : s.tag with
+    | zero => omega
+    | succ j => exact (taggedIndex valid tag).1
+  dsimp only
+  rw [BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)]
+  omega
+
+/- A nonzero key may stop on low bits equal to zero only if this
+   is not the tag. This includes zero keys with nonzero payloads. -/
+theorem scalarStop (valid : Valid cap s f) (nz : k ≠ 0) :
+    let key := packed (s.t i) % 2^32
+    (key = k ∨ (key = 0 ∧ s.tag ≠ i+1)) ↔ stop s.t k i = true := by
+  by_cases tag : s.tag = i+1
+  · obtain ⟨v,row⟩ := (valid.2.2.1 i).mp tag
+    obtain ⟨key,val⟩ := valid.2.2.2.2.1 i 0 v row
+    simp [row,(word key val).2.1,tag,stop,Ne.symm nz]
+  · simpa [tag] using (candidate (k:=k) valid tag)
+
+/- The key and narrow store guards compare with the zero extension
+   of the low 32 bits. These two producers always pass. -/
+theorem narrowMask (b m : BitVec 64) (fits : m.toNat < 2^32) :
+    (b &&& m).toNat = ((b &&& m).setWidth 32).toNat := by
+  rw [BitVec.toNat_setWidth,BitVec.toNat_and]
+  exact (Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt Nat.and_le_right fits)).symm
+
+theorem narrowLoad (b : BitVec 32) :
+    (b.setWidth 64).toNat = ((b.setWidth 64).setWidth 32).toNat := by
+  rw [BitVec.toNat_setWidth,BitVec.toNat_setWidth,BitVec.toNat_setWidth]
+  have lt := b.isLt
+  omega
+
 end DirectMap

@@ -632,6 +632,13 @@ GUIDES = {
     "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
     "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
     "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
+    "mapScalar": ("Scalar map lookups, checked widths and collision costs", "evaluation/micro/map_scalar.md"),
+    "mapScalarCode": ("Compare scalar probes and compiler changes separately", "evaluation/micro/map_scalar.py"),
+    "mapScalarReplay": ("Replay scalar timings and user instruction counts", "evaluation/micro/map_scalar_results.py"),
+    "mapScalarChecks": ("Check scalar inputs, schedules and identical copies", "evaluation/micro/test_map_scalar.py"),
+    "mapScalarPrograms": ("Scalar images, host conditions and instructions", "evaluation/micro/history/map_scalar/programs.json"),
+    "mapScalarTable": ("Scalar map timing intervals and regressions", "evaluation/micro/history/map_scalar/comparisons.csv"),
+    "mapScalarSamples": ("Raw scalar program timing samples", "evaluation/micro/history/map_scalar/samples.xz"),
     "mapSpans": ("How two linear spans change x86-64 map lookups", "evaluation/micro/map_spans.md"),
     "mapSpansCode": ("Measure the writer experiment and probe order", "evaluation/micro/map_spans.py"),
     "mapSpansReader": ("Remeasure with the original writer and a new reader", "evaluation/micro/map_reader.py"),
@@ -1613,7 +1620,9 @@ def related(group, key, row):
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") == "hash_map_lookup":
-            return [*SUITES["BS-MICRO"], "mapSpans", "mapSpansCode", "mapSpansReader",
+            return [*SUITES["BS-MICRO"], "mapScalar", "mapScalarCode", "mapScalarReplay",
+                    "mapScalarChecks", "mapScalarPrograms", "mapScalarTable", "mapScalarSamples",
+                    "mapSpans", "mapSpansCode", "mapSpansReader",
                     "mapSpansReplay", "mapSpansChecks", "mapSpansWriter", "mapSpansPrograms",
                     "mapSpansTable", "mapSpansSamples", "mapPaths", "mapPathsTable"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") in ("byte_scan","byte_compare"):

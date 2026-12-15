@@ -2676,41 +2676,50 @@ tx_wrap_sum64_end:
 # The called and inlined forms share the same bounded search. Choose
 # the miss result at assembly time. R10 must survive the called form.
 .macro tx_probe32 miss
+    test edx,edx
+    jz 9f
     mov esi,[rdi]
     test esi,esi
     jz 3f
-    dec esi
-    mov eax,edx
-    and eax,esi
+    lea eax,[rsi-1]
+    and eax,edx
     cmp dword ptr [rdi+12],0
     jne 7f
-    test edx,edx
-    jz 7f
-    mov rcx,[rdi+rax*8+16]
-    mov r9,rcx
-    shr r9,32
+    # Both slot reads use the original index. MOV preserves the comparison.
+    mov r9d,[rdi+rax*8+20]
+    cmp [rdi+rax*8+16],edx
     mov rax,\miss
-    cmp ecx,edx
     cmove rax,r9
     jmp 6f
+    # Scan [home,capacity), then [0,home). ESI is the exclusive end
+    # and R8D the next end, zero when the cycle is exhausted.
 7:  mov r8d,eax
-1:  mov rcx,[rdi+rax*8+16]
-    test rcx,rcx
-    jz 2f
-4:  cmp ecx,edx
+1:  mov ecx,[rdi+rax*8+16]
+    cmp ecx,edx
     je 5f
-    inc eax
-    and eax,esi
-    cmp eax,r8d
-    jne 1b
-    jmp 3f
+    test ecx,ecx
+    jz 2f
+4:  inc eax
+    cmp eax,esi
+    jb 1b
+    xor eax,eax
+    mov esi,r8d
+    xor r8d,r8d
+    test esi,esi
+    jnz 1b
+3:  mov rax,\miss
+    jmp 6f
+    # A different key skips the tagged slot, even with a zero payload.
 2:  lea r9d,[rax+1]
     cmp [rdi+4],r9d
     je 4b
-3:  mov rax,\miss
-    jmp 6f
-5:  mov rax,rcx
-    shr rax,32
+    jmp 3b
+    # The tag is zero for absence or one plus a live index below 2^26.
+    # Decrementing it sets the sign bit only for absence.
+9:  mov eax,[rdi+4]
+    dec eax
+    js 3b
+5:  mov eax,[rdi+rax*8+20]
 6:
 .endm
 tx_get32:

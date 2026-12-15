@@ -2,10 +2,11 @@
 from pathlib import Path
 import random
 import struct
+import subprocess
 import tempfile
 
 from call_registers import TARGETS
-from loop_registers import HIGH, LOW, execute, require
+from loop_registers import HIGH, LOW, TRAP, execute, require
 from slices import compile_task
 
 MASK = 2**32-1
@@ -94,10 +95,77 @@ def shifts(work,arch,runner,opt):
             execute([compile_task(work,arch,text,opt)],runner,None)
 
 
+def scalar_keys(work,arch,runner,opt):
+    # The same zero key can be absent, displaced, reset and replaced.
+    # Every literal size is exercised on a hit and a miss.
+    defaults = (LOW,-4294967296,-2147483648,-34,-2,0,2147483647,2147483648,MASK,HIGH)
+    calls = "".join(f"number(1,get32(t,load32(bufin,i+1),{v}));byte(1,10);" for v in defaults)
+    code = """task {
+      map32 t[8]; buf bufin[21]; buf bufout[8];
+      proc probe(i){
+        CALLS
+        let n=get32(t,bit(load32(bufin,i+1),4294967295),-1);
+        store32(bufout,1,bit(n,4294967295));
+        number(1,load32(bufout,1));byte(1,10);return 0;
+      }
+      proc main(){
+        if read(0,bufin,0,21)!=21 {return 1;}
+        probe(0);put32(t,1,4294967295);probe(4);probe(8);
+        put32(t,7,22);put32(t,15,0);put32(t,0,45);
+        probe(0);probe(12);probe(16);probe(8);
+        put32(t,0,0);probe(0);reset32(t,8);probe(0);return 0;
+      }
+    }""".replace("CALLS",calls)
+    expected = []
+    for value in (None,MASK,None,45,22,0,None,0,None):
+        expected.extend(defaults if value is None else [value]*len(defaults))
+        expected.append(MASK if value is None else value)
+    path = compile_task(work,arch,code,opt)
+    execute([path],runner,"".join(f"{n}\n" for n in expected).encode(),b"!" + struct.pack("<5I",0,1,9,7,15))
+    if opt and arch=="x86_64":
+        image = path.read_bytes()
+        # The index is live through the second load, until MOV copies R10.
+        for op in ("44 8b 4c c7 14 39 54 c7 10 4c 89 d0", "48 89 c2 49 c7 c2",
+                   "48 89 c2 49 ba", "48 89 c1 8b 85"):
+            require(bytes.fromhex(op) in image,("missing scalar form",op))
+
+
+def narrow_checks(work,arch,runner,opt):
+    def task(body):
+        return compile_task(work,arch,"""task {
+          map32 t[4];buf a[8];
+          proc mark(){byte(1,88);return 3;}
+          proc main(){store32(a,0,4294967295);let x=9223372036854775807;
+            if argc()==3 {number(1,x);number(1,count32(t));return mark();}
+            BODY return 0;}
+        }""".replace("BODY",body),opt)
+
+    for wide in ("load32(a,0)+1","bit(-1,-1)","bit(-1,4294967296)",
+                 "bit(-1,4294967295)+1","shr(-1,32)","-load32(a,0)","bit(-1,-2147483648)"):
+        for op in (f"store32(a,0,{wide});",f"number(1,get32(t,{wide},0));"):
+            execute([task(op)],runner,None)
+    execute([task("let y=-4294967296;number(1,1+shr(y,32));byte(1,10);"
+                  "number(1,x-ushr(y,32));byte(1,10);number(1,bit(x,y));")],runner,
+            f"0\n{HIGH-MASK}\n{HIGH-MASK}".encode())
+    for op in ("number(1,load32(a,x+1));","number(1,load64(a,x+7));",
+               "number(1,x+shr(x,32));","number(1,get32(t,load32(a,5),mark()));",
+               "store32(a,x+1,mark());"):
+        execute([task(op)],runner,None)
+    # An invalid key is checked after fallback evaluation. A failed key
+    # expression above must still fail before any fallback side effect.
+    run = subprocess.run([*runner,task("number(1,get32(t,load32(a,0)+1,mark()));")],
+                         capture_output=True,timeout=15)
+    require((run.returncode,run.stdout,run.stderr)==(2,b"X",TRAP),"fallback order")
+    execute([task("put32(t,1,7);number(1,get32(t,1,mark()));"
+                  "number(1,get32(t,2,mark()));")],runner,b"X7X3")
+
+
 def test_direct(work):
     for arch,runner in TARGETS:
         for opt in (False,True):
             transitions(work,arch,runner,opt)
+            scalar_keys(work,arch,runner,opt)
+            narrow_checks(work,arch,runner,opt)
             shifts(work,arch,runner,opt)
         print(arch,"both profiles passed map transitions, 16768 field results and 12 rejected shifts per profile")
 
