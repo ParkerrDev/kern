@@ -9,7 +9,11 @@
 .endm
 # Ordered groups retain one private reader per live child above the
 # relay buffer. Only the parent owns those readers after startup.
-.macro wg_template ordered,direct=0,batched=0
+.macro wg_template ordered,direct=0,batched=0,capture=0
+.if \capture
+    # Stack arguments are capacity, base and limit, in that order.
+    mov rax,[rsp+16]
+.endif
     push rbx
     push r12
     push r13
@@ -145,6 +149,11 @@
     mov r13d,2
 2:  wg_close 4
 .if \ordered
+.if \capture
+    # r8 and r9 survive read, close and wait4 in the parent.
+    mov r8,[rsp+4288]
+    mov r9,[rsp+4280]
+.endif
     xor ebx,ebx
 .Lwg_next\@:
     mov edi,[rsp+4192+rbx*4]
@@ -154,6 +163,7 @@
     # relay failure closes readers to stop even unbounded producers.
     test r13d,4
     jnz .Lwg_eof\@
+.if !\capture
     test r13d,2
     jnz .Lwg_drain\@
     # Try pipe-to-pipe forwarding. A sink such as an append-only file
@@ -173,10 +183,22 @@
     cmp rax,-4
     je .Lwg_splice\@
 .endif
+.endif
 .Lwg_drain\@:
     mov edi,[rsp+8]
+.if \capture
+    mov rsi,r8
+    mov rdx,r9
+    test rdx,rdx
+    jnz 1f
+    # A full destination still needs an EOF check, including later pipes.
+    lea rsi,[rsp+96]
+    mov edx,1
+1:
+.else
     lea rsi,[rsp+96]
     mov edx,4096
+.endif
     xor eax,eax
     syscall
     cmp rax,-4
@@ -184,6 +206,11 @@
     test rax,rax
     jz .Lwg_eof\@
     js .Lwg_io_error\@
+.if \capture
+    sub r9,rax
+    jc .Lwg_io_error\@
+    add r8,rax
+.else
 .if \ordered
     test r13d,2
     jnz .Lwg_drain\@
@@ -200,6 +227,7 @@
     add rsi,rax
     sub rdx,rax
     jnz .Lwg_forward\@
+.endif
     jmp .Lwg_drain\@
 .Lwg_io_error\@:
 .if \ordered
@@ -247,9 +275,16 @@
     test r12d,r12d
     jnz .Lwg_join\@
 .endif
+.if \capture
+    mov rax,[rsp+4280]
+    sub rax,r9
+    test r13d,r13d
+    jz .Lwg_done\@
+.else
     mov eax,r13d
     cmp eax,1
     jbe .Lwg_done\@
+.endif
 .Lwg_invalid\@:
     mov rax,-2
     jmp .Lwg_done\@
@@ -324,6 +359,9 @@
     pop r13
     pop r12
     pop rbx
+.if \capture
+    add rsp,24
+.endif
     .byte 0xeb,5                # skip the five-byte callback jump
 .Lwg_job\@:
 .endm
@@ -333,6 +371,9 @@ tx_worker_job:
 tx_ordered:
     wg_template 1
 tx_ordered_job:
+tx_capture:
+    wg_template 1,0,0,1
+tx_capture_job:
 tx_pipepool:
     wg_template 0,1
 tx_pipepool_job:

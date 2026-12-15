@@ -7,9 +7,15 @@
     svc #0
 .endm
 // Ordered mode adds 16 private readers at offset 4192.
-.macro wg_template ordered,direct=0,batched=0
+.macro wg_template ordered,direct=0,batched=0,capture=0
     sub sp,sp,#1,lsl #12
     sub sp,sp,#(96+64*\ordered)
+.if \capture
+    // Remaining capacity, next byte, requested width and bytes captured.
+    ldp x13,x14,[x28],#16
+    ldr x0,[x28],#8
+    mov x15,#0
+.endif
     mov x10,x0
     sub x0,x0,#1
     cmp x0,#16
@@ -142,6 +148,7 @@
     str w0,[sp,#8]
     // Join failure drains and discards. Relay failure closes readers.
     tbnz x10,#2,.Lwg_eof\@
+.if !\capture
     tbnz x10,#1,.Lwg_drain\@
 .Lwg_splice\@:
     ldr w0,[sp,#8]
@@ -158,16 +165,33 @@
     cmn x0,#4
     b.eq .Lwg_splice\@
 .endif
+.endif
 .Lwg_drain\@:
     ldr w0,[sp,#8]
+.if \capture
+    mov x1,x14
+    mov x2,x13
+    cbnz x2,1f
+    // Distinguish an exact fit from overflow with a one-byte probe.
+    add x1,sp,#96
+    mov x2,#1
+1:
+.else
     add x1,sp,#96
     mov x2,#4096
+.endif
     mov x8,#63
     svc #0
     cmn x0,#4
     b.eq .Lwg_drain\@
     cbz x0,.Lwg_eof\@
     tbnz x0,#63,.Lwg_io_error\@
+.if \capture
+    subs x13,x13,x0
+    b.lo .Lwg_io_error\@
+    add x14,x14,x0
+    add x15,x15,x0
+.else
 .if \ordered
     tbnz x10,#1,.Lwg_drain\@
 .endif
@@ -183,6 +207,7 @@
     add x1,x1,x0
     subs x2,x2,x0
     b.ne .Lwg_forward\@
+.endif
     b .Lwg_drain\@
 .Lwg_io_error\@:
 .if \ordered
@@ -232,9 +257,14 @@
 .else
     cbnz x9,.Lwg_join\@
 .endif
+.if \capture
+    mov x0,x15
+    cbz x10,.Lwg_done\@
+.else
     mov x0,x10
     cmp x0,#1
     b.ls .Lwg_done\@
+.endif
 .Lwg_invalid\@:
     mov x0,#-2
     b .Lwg_done\@
@@ -315,6 +345,8 @@ op_TWORK:
     wg_template 0
 op_TORDERED:
     wg_template 1
+op_TCAPTURE:
+    wg_template 1,0,0,1
 op_TPIPEPOOL:
     wg_template 0,1
 op_TBATCHPOOL:

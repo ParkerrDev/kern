@@ -33011,7 +33011,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "57b8c6aa97dfc4a7851176c8c84e02d7d1c23b4a5e96ae2363206121d465eb63"
+      "sha256": "2a47f1f7bff822c7ee181f45631eac705374cc48c58bae1befd5ec695aca7b8e"
     },
     "network": {
       "label": "Transfer client limits",
@@ -38326,7 +38326,7 @@
     "poolCompiler": {
       "label": "Worker group emission",
       "path": "src/task_workers.s",
-      "sha256": "e6a9f7260126d98ace0e70fb4f79db5f48060b90223ddfb372421db8e89248ce"
+      "sha256": "6ace05ecb1c762603f4b1db1e2305993c4b92eb25518237d9ab8ea70a7951847"
     },
     "poolX86": {
       "label": "x86-64 packet transfers",
@@ -39466,12 +39466,12 @@
     "bloodSpaceTool": {
       "label": "Disk summaries with shared file identities",
       "path": "utilities/ldu.pig",
-      "sha256": "85b7dd35161bd8db74549d48879d9a6afd07fa89eb19892d34233b1a85c37acb"
+      "sha256": "f4ea46befa4f1992fb7b15071bd17812ec4458a7965aefa8134aa3fac0355bbd"
     },
     "bloodSpaceTests": {
       "label": "Disk usage and mount controls",
       "path": "tests/ldu.py",
-      "sha256": "cd46f6d794e0490b3909333a750c109faa1e30e229561bed18a2d7f05d6f1c05"
+      "sha256": "c37e510cfd362ad11ba74c37c081c37dc726a04c02ed4b71261df88019dee4e9"
     },
     "bloodSpaceProof": {
       "label": "Shared identity table and unique winners",
@@ -39876,7 +39876,7 @@
     "workerTests": {
       "label": "Worker checks on both targets",
       "path": "tests/workers.py",
-      "sha256": "511e6ae16c9bb441cf75967feae5d2a91ede334a431cf8086ba21b7cb5fdec3f"
+      "sha256": "520b157b42a1cd8df28c23eabde33be71f1d10e940bb3f68d06ba1defd40858c"
     },
     "scheduleModel": {
       "label": "Legal interleavings",
@@ -39911,7 +39911,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "22cb7e67d349573803dda6e3bdb30cecd0c029ba350f45d983b83e2d9e5242b4"
+      "sha256": "6fb72849f752a5256070e6e1b0b1b0d0b08ff8ad49fb4bc146676be3e590815d"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",

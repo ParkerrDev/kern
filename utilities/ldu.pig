@@ -29,7 +29,13 @@ task(1) {
   words level[262144];
   words amount[262144];
   words offsets[262145];
-  words children[262145];
+  words children[262144];
+  buf results[100663296];
+  words estimates[262144];
+  var begin;
+  var base;
+  var cursor;
+  var received;
   buf paths[33554432];
   var dirs;
   var here;
@@ -98,7 +104,7 @@ task(1) {
     }
     if i>=argc() || arg(i,path)==0 || (literal==0 && path[0]==45) { usage(); }
     if report!=0 {
-      if jobs>1 { fail("ldu: directory reports require one worker"); }
+      if jobs==0 { jobs=1; }
       if summary!=0 { usage(); }
     } else {
       if useAncestor!=0 { usage(); }
@@ -180,9 +186,7 @@ task(1) {
     return 0;
   }
 
-  proc remember(n,start,width) {
-    let fs=dev();
-    let node=info[4];
+  proc record(fs,node,charge,n) {
     var slot=locate(fs,node);
     var id=slots[slot]-1;
     if id<0 {
@@ -196,15 +200,15 @@ task(1) {
       slots[slot]=distinct;
       devices[id]=fs;
       inodes[id]=node;
-      charges[id]=sizeOfEntry();
+      charges[id]=charge;
+      lengths[id]=0;
       owners[id]=here;
     }
     if useAncestor!=0 {
       owners[id]=common(owners[id],here);
       return 0;
     }
-    copybytes(path,n,block,start,width);
-    return nameOwner(id,n+width);
+    return nameOwner(id,n);
   }
 
   proc enqueue(n,charge) {
@@ -212,6 +216,7 @@ task(1) {
     copybytes(paths,offsets[dirs],path,0,n);
     offsets[dirs+1]=offsets[dirs]+n;
     if dirs!=0 {
+      if children[here]==0 { children[here]=dirs; }
       parent[dirs]=here;
       level[dirs]=level[here]+1;
     }
@@ -228,7 +233,10 @@ task(1) {
       if linksOnly==0 { total=total+sizeOfEntry(); }
       return 0;
     }
-    if report!=0 { return remember(n,start,width); }
+    if report!=0 {
+      if useAncestor==0 { copybytes(path,n,block,start,width); }
+      return record(dev(),info[4],sizeOfEntry(),n+width);
+    }
     if planning==1 { shallow=1; return 0; }
     if claimpair(dev(),info[4])!=0 { total=total+sizeOfEntry(); }
     return 0;
@@ -257,7 +265,8 @@ task(1) {
       let width=last-at;
       if !(block[at]==46 && (width==1 || width==2 && block[at+1]==46)) {
         var directory=block[i+18]==4;
-        if directory && (linksOnly!=0 || (apparent!=0 && stay==0)) {
+        let estimate=report!=0 && jobs>1 && base==0;
+        if directory && (linksOnly!=0 || (apparent!=0 && stay==0 && !estimate)) {
           if findbyte(block,at,width,47)!=last { return 1; }
         } else {
           try childdisk(fd,block,at,width,info) else { return 1; }
@@ -272,6 +281,12 @@ task(1) {
             var charge=0;
             if apparent==0 { charge=sizeOfEntry(); }
             if enqueue(n+width,charge)!=0 { return 1; }
+            if estimate {
+              var weight=info[2];
+              if weight<1 { weight=1; }
+              if weight>1073741824 { weight=1073741824; }
+              estimates[dirs-1]=weight;
+            }
           } else {
             if push(n+width)!=0 { return 1; }
           }
@@ -402,15 +417,21 @@ task(1) {
     return 0;
   }
 
+  proc lastSibling(id) {
+    if id+1==dirs { return 1; }
+    if parent[id+1]!=parent[id] { return 1; }
+    return 0;
+  }
+
   # Print each visible subtree before its parent without recursion.
   proc render() {
     var id=0;
     while true {
-      while level[id]<maxDepth && children[id]<children[id+1] {
+      while level[id]<maxDepth && children[id]!=0 {
         id=children[id];
       }
       emit(id);
-      while id!=0 && id+1==children[parent[id]+1] {
+      while id!=0 && lastSibling(id)!=0 {
         id=parent[id];
         emit(id);
       }
@@ -420,28 +441,173 @@ task(1) {
     return 0;
   }
 
+  proc scanOne(id) {
+    here=id;
+    let n=offsets[id+1]-offsets[id];
+    copybytes(path,0,paths,offsets[id],n);
+    total=amount[id];
+    if visit(n)!=0 { fail("ldu: traversal failed"); }
+    amount[id]=total;
+    return 0;
+  }
+
+  proc send(value) {
+    if len(out)-pos<8 { flush(); }
+    store64(out,pos,bitcast_u64(value));
+    pos=pos+8;
+    return 0;
+  }
+
+  # Directory byte counts estimate immediate fanout. Keep at least one
+  # root for each remaining job even if a single estimate dominates.
+  proc boundary(index,width) {
+    if index==width { return base; }
+    var j=0;
+    var at=begin;
+    while j<index {
+      j=j+1;
+      let threshold=estimates[base-1]*j/width;
+      at=at+1;
+      while at<base-(width-j) && estimates[at-1]<threshold { at=at+1; }
+    }
+    return at;
+  }
+
+  # Each job gets adjacent roots, then visits only its own descendants.
+  # The parent keeps all identities seen above the split.
+  proc part(index,width) {
+    let lo=boundary(index,width);
+    let hi=boundary(index+1,width);
+    if distinct!=0 {
+      distinct=0;
+      recorded=0;
+      capacity=128;
+      shift=57;
+      var slot=0;
+      while slot<capacity { slots[slot]=0; slot=slot+1; }
+    }
+    var i=lo;
+    while i<hi { scanOne(i); i=i+1; }
+    i=base;
+    while i<dirs { scanOne(i); i=i+1; }
+
+    # Lengths frame raw names, including tabs, newlines and non-UTF-8.
+    send(lo);
+    send(hi);
+    send(dirs-base);
+    send(distinct);
+    i=lo;
+    while i<hi { send(amount[i]); i=i+1; }
+    i=base;
+    while i<dirs {
+      send(parent[i]);
+      send(amount[i]);
+      let n=offsets[i+1]-offsets[i];
+      send(n);
+      if n>len(out)-pos { flush(); }
+      copybytes(out,pos,paths,offsets[i],n);
+      pos=pos+n;
+      i=i+1;
+    }
+    i=0;
+    while i<distinct {
+      send(devices[i]);
+      send(inodes[i]);
+      send(charges[i]);
+      send(owners[i]);
+      if useAncestor==0 {
+        let n=lengths[i];
+        send(n);
+        if n>len(out)-pos { flush(); }
+        copybytes(out,pos,spellings,labels[i],n);
+        pos=pos+n;
+      }
+      i=i+1;
+    }
+    return flush();
+  }
+
+  proc receive() {
+    if received-cursor<8 { fail("ldu: short result"); }
+    let value=bitcast_i64(load64(results,cursor));
+    cursor=cursor+8;
+    return value;
+  }
+
+  proc receivePath() {
+    let n=receive();
+    if n<1 || n>len(path) || n>received-cursor { fail("ldu: invalid result path"); }
+    copybytes(path,0,results,cursor,n);
+    cursor=cursor+n;
+    return n;
+  }
+
+  # The prefix has the same IDs in every process. All new descendants
+  # move together by the number already appended by earlier jobs.
+  proc owner(delta) {
+    let id=receive();
+    if id<0 || id>=dirs-delta { fail("ldu: invalid result owner"); }
+    if id<base { return id; }
+    return id+delta;
+  }
+
+  proc combine() {
+    var nextRoot=begin;
+    while nextRoot<base {
+      let lo=receive();
+      let hi=receive();
+      let count=receive();
+      let links=receive();
+      if lo!=nextRoot || hi<=lo || hi>base || count<0 || links<0 {
+        fail("ldu: invalid result range");
+      }
+      while nextRoot<hi {
+        amount[nextRoot]=receive();
+        nextRoot=nextRoot+1;
+      }
+      let delta=dirs-base;
+      var i=0;
+      while i<count {
+        here=owner(delta);
+        let charge=receive();
+        let n=receivePath();
+        if enqueue(n,charge)!=0 { fail("ldu: traversal failed"); }
+        i=i+1;
+      }
+      i=0;
+      while i<links {
+        let fs=receive();
+        let node=receive();
+        let charge=receive();
+        here=owner(delta);
+        var n=0;
+        if useAncestor==0 { n=receivePath(); }
+        record(fs,node,charge,n);
+        i=i+1;
+      }
+    }
+    if cursor!=received { fail("ldu: trailing result data"); }
+    return 0;
+  }
+
   proc directories(root) {
     try diskmeta(path,root,0,info) else { fail("ldu: traversal failed"); }
     device=dev();
     capacity=128;
     shift=57;
     if enqueue(root,sizeOfEntry())!=0 { fail("ldu: traversal failed"); }
-    children[0]=1;
-    if bit(info[0],61440)!=16384 {
-      children[1]=1;
-      return render();
+    if bit(info[0],61440)!=16384 { begin=dirs; jobs=0; return 0; }
+    while dirs-begin==1 {
+      scanOne(begin);
+      begin=begin+1;
     }
-    while here<dirs {
-      let n=offsets[here+1]-offsets[here];
-      copybytes(path,0,paths,offsets[here],n);
-      total=amount[here];
-      if visit(n)!=0 { fail("ldu: traversal failed"); }
-      amount[here]=total;
-      children[here+1]=dirs;
-      here=here+1;
+    base=dirs;
+    if jobs>base-begin { jobs=base-begin; }
+    if jobs>1 {
+      var i=begin+1;
+      while i<base { estimates[i]=estimates[i]+estimates[i-1]; i=i+1; }
     }
-    rollup();
-    return render();
+    return 0;
   }
 
   proc main() {
@@ -451,7 +617,16 @@ task(1) {
     copybytes(label,0,path,0,root);
     let length=root;
     while root>1 && path[root-1]==47 { root=root-1; }
-    if report!=0 { return directories(root); }
+    if report!=0 {
+      directories(root);
+      if jobs>1 {
+        received=ordered(jobs,part,results);
+        if received>=0 { combine(); begin=dirs; }
+      }
+      while begin<dirs { scanOne(begin); begin=begin+1; }
+      rollup();
+      return render();
+    }
     let initial=measure(root);
     if initial<0 { fail("ldu: traversal failed"); }
     total=0;

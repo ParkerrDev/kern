@@ -2,6 +2,7 @@
 import argparse
 import os
 from pathlib import Path
+import resource
 import shutil
 import stat
 import subprocess
@@ -144,7 +145,8 @@ def depth_checks(work, run):
             for flags, policy in (([], "first"), (["--lca"], "lca"), (["-l"], "links")):
                 for units, disk, unit in ((["-b"], False, 1), (["-k"], True, 1024)):
                     expected = report(root, depth, policy, disk, unit)
-                    run(["-j", "1", "-d", str(depth), *flags, *units, name+"///"], expected)
+                    for width in ("1", "2", "4", "16"):
+                        run(["-j", width, "-d", str(depth), *flags, *units, name+"///"], expected)
         for flags, disk, unit in ((["--allocated-bytes"], True, 1), (["-a"], False, 1024),
                                   (["-m"], True, 1048576)):
             run(["--max-depth", "3", "-x", *flags, name], report(root, 3, "first", disk, unit))
@@ -154,14 +156,23 @@ def depth_checks(work, run):
         reports = []
         for name in ("forward", "reverse"):
             expected = report(work / name, 4, policy, False, 1)
-            run(["-b", "-d", "4", *flags, name], expected)
+            for width in ("1", "2", "16"):
+                run(["-j", width, "-b", "-d", "4", *flags, name], expected)
             reports.append(sorted(expected.replace(name.encode(), b"root").splitlines()))
         if reports[0] != reports[1]:
             raise AssertionError("link ownership changed with directory order")
-    run(["-d", "5", "-b", "tree/loop/"], b"1\ttree/loop\n")
-    run(["-d", "5", "-b", "--", "-name"], b"4\t-name\n")
+        for name in ("flat", "single", "chain"):
+            expected = report(work / name, 8, policy, False, 1)
+            run(["-j", "4", "-b", "-d", "8", *flags, name], expected)
+    run(["-j", "4", "-d", "5", "-b", "tree/loop/"], b"1\ttree/loop\n")
+    run(["-j", "2", "-d", "5", "-b", "--", "-name"], b"4\t-name\n")
+    # The gate needs two descriptors and each private pipe needs two more.
+    # Leave room for zero, one or two children before an attempted four.
+    for limit in (5, 7, 8):
+        run(["-j", "4", "-b", "-d", "3", "shared"], report(work / "shared", 3, "first", False, 1),
+            setup=lambda n=limit: resource.setrlimit(resource.RLIMIT_NOFILE, (n, n)))
     for bad in (["-d"], ["-d", "-1"], ["-d", "4096"], ["--lca"], ["-d", "3", "-s"],
-                ["-s", "-d", "0"], ["-d", "2", "-l", "--lca"], ["-j", "2", "-d", "1"],
+                ["-s", "-d", "0"], ["-d", "2", "-l", "--lca"],
                 ["-d", "x"], ["-d", "9223372036854775808"]):
         run([*bad, "tree"])
 
@@ -169,9 +180,9 @@ def depth_checks(work, run):
 def check(program, work):
     count = 0
 
-    def run(args, expected=None, prefix=(), stdin=b"", status=2):
+    def run(args, expected=None, prefix=(), stdin=b"", status=2, setup=None):
         nonlocal count
-        r = subprocess.run([*prefix, *program, *args], cwd=work, input=stdin,
+        r = subprocess.run([*prefix, *program, *args], cwd=work, input=stdin, preexec_fn=setup,
                            capture_output=True, timeout=10)
         if expected is None:
             valid = r.returncode == status and not r.stdout and r.stderr
@@ -211,6 +222,7 @@ def check(program, work):
             run(["-j", "1", "tree"], status=1)
             run(["-j", "4", "tree"], status=1)
             run(["-d", "0", "tree"], status=2)
+            run(["-j", "2", "-d", "1", "tree"], status=1)
         finally:
             denied.chmod(0o755)
     if shutil.which("bwrap"):
@@ -247,7 +259,15 @@ def capacity_checks(work):
                                capture_output=True, timeout=10)
             if r.returncode != 2 or r.stdout or message not in r.stderr:
                 raise AssertionError((arch, small, r))
-    print("Four reduced limits checked on both targets")
+    src.write_text(source.replace("buf results[100663296]", "buf results[8]"))
+    for arch, prefix in (("x86_64", []), ("aarch64", ["qemu-aarch64-static"])):
+        subprocess.run(["./slop-cross", "build", src, "--io", "--workers", "--opt", "--no-solver",
+                        "--target", arch, "-o", binary], check=True, timeout=10)
+        r = subprocess.run([*prefix, binary, "-j", "2", "-d", "1", "shared"], cwd=work,
+                           capture_output=True, timeout=10)
+        if r.returncode != 1 or r.stdout or b"task failed" not in r.stderr:
+            raise AssertionError((arch, r))
+    print("Five reduced limits checked on both targets")
 
 
 def compiler(work):
@@ -324,6 +344,11 @@ if __name__ == "__main__":
             "": "finalized climb",
             "propext": "earlier_zero later_credit transfer exact_roll common_exact",
             "propext, Quot.sound": "least_path stable_owner shared stable_ancestor",
+        })
+        replay_model(work, "Capture", {
+            "": "first",
+            "propext, Quot.sound": "bounded ordered exact overflow last spare advance coverage disjoint prior fresh",
+            "propext, Classical.choice, Quot.sound": "progress",
         })
         compiler(work)
         shared_tree(work / "shared")

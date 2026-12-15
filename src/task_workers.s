@@ -24,6 +24,8 @@ workers_signature:
 # workers(bound,job) returns -1 only before any child is created.
 # Never retry a partially executed group. Invalid ranges, a failed
 # join, a crashed child or an incomplete stream trap after reaping.
+# Internal mode only. The three-argument ordered form returns a length.
+.equ T_CAPTURE,-1
 t_workers:
     cmp qword ptr [allow_workers],1
     jne workers_policy
@@ -53,11 +55,24 @@ t_workers:
     or rax,[rcx+8]
     or rax,[rbx+T_SORT]
     jne workers_signature
-    want 41
+    mov r13,[rbx+F_CODE]
     cmp r12,T_ORDERED
     jne 3f
     add qword ptr [stack_budget],64
-3:  mov r13,[rbx+F_CODE]
+    cmp qword ptr [tok],44
+    jne 3f
+    push r13
+    call push_result
+    call next
+    call t_lookup
+    mov rbx,rax
+    cmp qword ptr [rbx+T_KIND],T_BUF
+    jne task_buffer
+    call t_access_write
+    call t_buf_args
+    pop r13
+    mov r12,T_CAPTURE
+3:  want 41
     cmp r12,T_SUMJOBS
     jne 7f
     or qword ptr [pool_seen],8
@@ -96,6 +111,11 @@ t_workers:
     mov esi,offset tx_ordered
     mov ecx,tx_ordered_job-tx_ordered
     jmp 4f
+3:  cmp r12,T_CAPTURE
+    jne 3f
+    mov esi,offset tx_capture
+    mov ecx,tx_capture_job-tx_capture
+    jmp 4f
 3:  cmp r12,T_PIPEPOOL
     jne 3f
     cmp qword ptr [batch_code],0
@@ -113,6 +133,10 @@ t_workers:
 1:  cmp r12,T_ORDERED
     jne 3f
     arm TORDERED
+    jmp 2f
+3:  cmp r12,T_CAPTURE
+    jne 3f
+    arm TCAPTURE
     jmp 2f
 3:  cmp r12,T_PIPEPOOL
     jne 3f

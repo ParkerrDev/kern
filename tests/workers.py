@@ -160,6 +160,10 @@ class Workers(unittest.TestCase):
             self.assertEqual(sorted(self.check(command)),list(b"AB"))
             command = self.build(src.replace("workers(","ordered("),target,compiler=self.work/"kern-cross")
             self.assertEqual(self.check(command),b"AB")
+            captured = src.replace("task {","task {buf b[2];").replace(
+                "return workers(4,job);","let size=ordered(4,job,b); write(1,b,0,size); return 0;")
+            command = self.build(captured,target,compiler=self.work/"kern-cross")
+            self.assertEqual(self.check(command),b"AB")
             reduction = program(job="return n*100+i;", result="number(1,sumjobs(4,job)); return 0;")
             command = self.build(reduction,target,compiler=self.work/"kern-cross")
             self.assertEqual(self.check(command),b"401")
@@ -172,6 +176,68 @@ class Workers(unittest.TestCase):
                              [(i,k) for i in range(16) for k in range(128)])
             command = self.build(parcels.replace("pool(", "pipepool("),target,compiler=self.work/"kern-cross")
             self.assertEqual(Counter(self.check(command)[::67]),Counter({i:128 for i in range(16)}))
+
+    def test_capture(self):
+        # Each stream exceeds pipe capacity. The last stream ends exactly
+        # at the destination boundary. Repeating checks stack cleanup.
+        src = """task {
+          buf data[262145]; buf result[786435];
+          proc job(i,n) {
+            data[0]=65+i;
+            data[262144]=48+n;
+            write(1,data,0,262145);
+            return 0;
+          }
+          proc main() {
+            var k=0;
+            while k<3 {
+              borrow var dst=result {
+                let count=ordered(2+k/3+1,job,dst);
+                if count!=786435 { return 1; }
+              }
+              k=k+1;
+            }
+            write(1,result,0,786435);
+            return 0;
+          }
+        }"""
+        expected = b"".join(bytes([65+i])+bytes(262143)+b"3" for i in range(3))
+        for target in TARGETS:
+            for flags in (AUTH,(*AUTH,"--opt")):
+                self.assertEqual(self.check(self.build(src,target,flags)),expected)
+                short = src.replace("result[786435]", "result[786434]")
+                self.assertEqual(self.check(self.build(short,target,flags),2,TRAP),b"")
+                for code in ("1", "2", "-1"):
+                    bad = src.replace("return 0;", "return "+code+";", 1)
+                    self.assertEqual(self.check(self.build(bad,target,flags),2,TRAP),b"")
+            self.build(src.replace("borrow var","borrow"),target,AUTH,"E97")
+            self.build(src.replace("job,dst","job,result"),target,AUTH,"E96")
+            self.build(src.replace("buf result","words result"),target,AUTH,"E74")
+
+    def test_capture_edges(self):
+        src = """task {
+          buf dst[2];
+          proc job(i,n) { if i+1==n { byte(1,65); } return 0; }
+          proc main() {
+            dst[1]=66;
+            let count=ordered(2,job,dst);
+            number(1,count);
+            write(1,dst,0,2);
+            return 0;
+          }
+        }"""
+        for target in TARGETS:
+            self.assertEqual(self.check(self.build(src,target)),b"1AB")
+            empty = src.replace("byte(1,65);","return 0;")
+            self.assertEqual(self.check(self.build(empty,target)),b"0\x00B")
+            full = src.replace("if i+1==n","if i<n").replace("byte(1,65);","write(1,dst,0,2);")
+            self.assertEqual(self.check(self.build(full,target),2,TRAP),b"")
+            for n in ("0", "17"):
+                invalid = src.replace("ordered(2", "ordered("+n)
+                self.assertEqual(self.check(self.build(invalid,target),2,TRAP),b"")
+        cmd = self.build(src,TARGETS[0])
+        limit = lambda: resource.setrlimit(resource.RLIMIT_NOFILE,(5,5))
+        self.assertEqual(self.check(cmd,preexec_fn=limit),b"-1\x00B")
 
     def test_ordered(self):
         src = """task {

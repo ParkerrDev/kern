@@ -555,6 +555,37 @@ With `workers`, children send stdout through a common pipe. A single successful 
 
 Any group can wait indefinitely for a blocked child. Keep jobs independent. For example, an earlier job waiting for a later one to finish writing can deadlock when that job fills its pipe. The [worker tests](../tests/workers.py) cover these boundaries, including a simulated partial launch and a terminated child.
 
+## Collect worker output
+
+Use `ordered(limit,job,dst)` to collect binary results in a writable byte
+buffer. The parent concatenates each child's standard output in index order.
+A successful call returns the byte count. The unused suffix is unchanged.
+An exact fit succeeds, even if later jobs write nothing. If no job starts,
+the result is `-1` and the buffer is unchanged. The parent never forwards
+captured bytes to its own standard output.
+
+```slop
+task {
+  buf result[8];
+  proc pair(i,n) { byte(1,65+i); byte(1,48+n); return 0; }
+  proc main() {
+    let used=ordered(4,pair,result);
+    if used<0 { return 1; }
+    write(1,result,0,used);
+    return 0;
+  }
+}
+```
+
+Four jobs produce `A4B4C4D4`. Fewer jobs receive the actual width.
+Every callback must return zero in this form. A nonzero status, short
+join, I/O failure or capacity overrun traps before the caller can read
+a partial result. Standard error and effects on inherited files remain
+visible. Use explicit lengths for variable-size records. There are no
+implicit separators. The [Lean model](../proofs/Capture.lean) checks
+the order and capacity rules over sequences of reads. It assumes the
+runtime supplies the correct bytes and join results.
+
 ## Checked worker sums
 
 Use `sumjobs(limit,job)` when each job returns a nonnegative i64 count. This example computes the sum of the integers from 1 through 100. It works even when only one worker starts.
@@ -1113,8 +1144,17 @@ in summary mode. `-k` and `-m` select KiB and MiB. Rounding applies once
 to each completed total, so displayed child rows need not add up to
 their parent's display.
 
-Directory reports use one worker. They reject `-s`, an explicit worker
-count greater than one, and combining `--lca` with `-l`. They retain up to
+The default for `-d` is one worker. Try `build/ldu -d 2 -b -j 4 tree`
+to split the first branching directory across up to four workers. Directory
+sizes estimate work. Each group uses its actual width and keeps at least
+one root per worker. If no child starts, the parent finishes the walk.
+It translates child directory IDs, merges each device and inode pair
+using the same ownership rule, then adds the charges once. Captured
+records share a 96 MiB limit. The [split model](../proofs/Capture.lean)
+checks coverage, non-overlap and parent order for arbitrary estimates.
+It assumes the worker records encode the tree correctly.
+
+Reports reject `-s` and combining `--lca` with `-l`. They retain up to
 262,144 directory paths in 32 MiB and up to 262,144 linked identities.
 A separate 32 MiB holds the winning names for the default rule, including
 space abandoned when a longer path replaces a shorter one. Traversal,
