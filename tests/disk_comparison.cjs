@@ -76,6 +76,24 @@ for (const metric of ["wall", "cpu", "rss", "sumrss", "pss"]) {
   if (group) assert.match(get("pair-note").textContent, /Brief peaks/);
   assert.equal(get("pair-pss").disabled, false);
 }
+const words = JSON.parse(fs.readFileSync("bench/cli-words.json"));
+get("blood-rows").value = "words";
+get("blood-rows").handlers.change();
+for (const metric of ["wall", "cpu", "rss"]) {
+  control.value = metric;
+  control.handlers.change();
+  assert.equal(location.searchParams.get("rows"), "words");
+  assert.equal(get("blood-csv").href, "blood-words.csv");
+  assert.equal(rows.length, 15);
+  assert.match(get("pair-note").textContent, /Python and GNU awk/);
+  const digits = metric === "rss" ? 0 : 2;
+  for (const [i, values] of Object.values(words.medians).entries()) {
+    for (const [n, side] of ["SlopLang", "Blood"].entries()) {
+      const value = values[side][metric].toLocaleString("en-US", {maximumFractionDigits: digits, minimumFractionDigits: digits});
+      assert.equal(rows[i].children[1+n].textContent, value + (digits === 2 ? " ms" : " KiB"));
+    }
+  }
+}
 const previous = JSON.parse(fs.readFileSync("bench/cli-utilities.json")).medians;
 const lookup = JSON.parse(fs.readFileSync("bench/cli-lookup.json")).medians;
 const typed = JSON.parse(fs.readFileSync("bench/cli-typed.json"));

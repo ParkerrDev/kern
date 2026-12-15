@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "updates", "compound", "groups", "objects", "awk", "space", "subtrees", "branches", "settled", "ranked", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "words", "queries", "updates", "compound", "groups", "objects", "awk", "space", "subtrees", "branches", "settled", "ranked", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -314,6 +314,7 @@ const workloadGroups = (() => {
     const groups = name === "Blood" && bloodRows.value === "groups";
     const objects = name === "Blood" && bloodRows.value === "objects";
     const queries = name === "Blood" && bloodRows.value === "queries";
+    const words = name === "Blood" && bloodRows.value === "words";
     const fields = name === "Blood" && bloodRows.value === "fields";
     const focus = name === "Blood" && bloodRows.value === "focus";
     const study = utilities || walk ? slopData.bloodUtilities :
@@ -346,6 +347,7 @@ const workloadGroups = (() => {
       branches ? slopData.bloodBranches :
       subtrees ? slopData.bloodSubtrees :
       backrefs ? slopData.bloodBackrefs : byteRuns ? slopData.bloodRuns : regex ? slopData.bloodRegex : scale ? slopData.bloodScale : space ? slopData.bloodSpace : awk ? slopData.bloodAwk : objects ? slopData.bloodObjects :
+      words ? slopData.bloodWords :
       queries ? slopData.bloodQueries : fields ? slopData.bloodFields : focus ? slopData.bloodTail : joint ? slopData.bloodJoint : null;
     const bloodFile = utilities || walk ? "blood-typed.csv" :
       lookup ? "blood-lookup.csv" :
@@ -377,6 +379,7 @@ const workloadGroups = (() => {
       branches ? "blood-branches.csv" :
       subtrees ? "blood-subtrees.csv" :
       backrefs ? "blood-backrefs.csv" : byteRuns ? "blood-runs.csv" : regex ? "blood-regex.csv" : scale ? "blood-scale.csv" : space ? "blood-space.csv" : awk ? "blood-awk.csv" : objects ? "blood-objects.csv" :
+      words ? "blood-words.csv" :
       queries ? "blood-queries.csv" : fields ? "blood-fields.csv" : search ? "blood-search.csv" : followups ? "blood-followups.csv" :
       original ? "blood.csv" : focus ? "blood-tail.csv" : "blood-joint.csv";
     $("blood-csv").href = bloodFile;
@@ -722,6 +725,22 @@ const workloadGroups = (() => {
       ["begin", "2.36 MB · First sequence number"],
       ["end", "2.36 MB · Last sequence number"],
       ["total", "2.36 MB · Sum temperatures"]
+    ] : words ? [
+      ["first", "Print the first word"],
+      ["project", "Print words 6, 2, 4 and 2"],
+      ["bytes", "Sum response bytes"],
+      ["status", "Match 5xx status codes"],
+      ["filter", "Select WARN records"],
+      ["errors", "Sum durations for status above 399"],
+      ["count", "Count records by host"],
+      ["missing", "Find rows missing word 4"],
+      ["ragged", "Print words 1, 4 and 8"],
+      ["late", "Sum column 64"],
+      ["reverse", "Print columns 64, 1 and 32"],
+      ["pair", "Sum columns 3 and 59"],
+      ["sparse", "Find rare warnings in long rows"],
+      ["payload", "Sum values after long payloads"],
+      ["tail", "Print words 8 and 6 in long rows"]
     ] : fields ? [
       ["sum", "57 MiB · Sum column 3"],
       ["first", "57 MiB · Print column 1"],
@@ -910,6 +929,9 @@ const workloadGroups = (() => {
         else if (queries) notes.push("ljson and bjq read generated access logs and sensor readings on one logical CPU. " +
           "All 30 rounds checked every output byte. The shared laptop recorded CPU pressure and throttling. " +
           "These queries cover a subset of jq.");
+        else if (words) notes.push("lfields and bawk split on runs of spaces and tabs in four generated files. " +
+          "Python and GNU awk checked the outputs. Host counts can appear in any order. " +
+          "30 rounds on one logical CPU. The shared laptop recorded CPU and I/O pressure and throttling.");
         else if (fields) notes.push("lfields and bawk read the same generated tab-separated records on one logical CPU. " +
           "Each of 30 rounds checked the complete output. These ten operations cover part of AWK. Blood’s own benchmark uses different inputs.");
         else notes.push("One build, 30 rounds on a shared Linux laptop. Two commands list the same paths. " +

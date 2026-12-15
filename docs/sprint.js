@@ -115,6 +115,14 @@
   for (const [key, rows] of Object.entries(queries.scores)) {
     changes["queries-" + key] = trial(rows, queries.detail[key], "ljson", "bjq", queryTitles[key]);
   }
+  const words = slopData.bloodWords;
+  const wordTitles = {first: "first words", project: "projected rows", bytes: "sum",
+    status: "5xx responses", filter: "warnings", errors: "sum", count: "host counts",
+    missing: "rows without a fourth word", ragged: "projected rows", late: "sum",
+    reverse: "projected rows", pair: "pair of sums", sparse: "warnings", payload: "sum", tail: "projected rows"};
+  for (const [key, rows] of Object.entries(words.scores)) {
+    changes["words-" + key] = trial(rows, words.detail[key], "lfields", "bawk", wordTitles[key]);
+  }
   const fields = slopData.bloodFields;
   const fieldTitles = {sum: "sum", first: "first fields", count: "key counts", mask: "5xx responses",
     literal: "404 responses", project: "rows with three selected fields", replace: "rewritten rows",
@@ -221,6 +229,7 @@
   function select(animate) {
     const {rows, labels, rounds, blood, summary} = changes[task.value];
     const {SlopLang: current, Previous: old} = rows;
+    const whitespace = task.value.startsWith("words-");
     const field = task.value.startsWith("fields-");
     const query = task.value.startsWith("queries-");
     const updated = task.value.startsWith("updates-") && updates.detail[task.value.slice("updates-".length)];
@@ -338,6 +347,8 @@
       "Five published bjq commands and two extra cases. Both SlopLang builds use the same program. The new writer collects repeated fields once." :
       query ?
       "One ljson executable handled 12 queries on generated access logs and sensor readings. Every output matched the reference." :
+      whitespace ?
+      "Spaces and tabs separate words. Python and GNU awk checked all 15 commands on generated records." :
       field ?
       "One lfields executable handled ten operations on generated tab-separated data. The test covers a subset of AWK." : earlierTally;
     get("sprint-times").replaceChildren();
@@ -354,7 +365,7 @@
     get("sprint-note").textContent = (utilities ? "Two CPUs, build " + slopData.bloodRevision + ". " : disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
       ranking ? (ranking.cpus === 2 ? "Two CPUs. " : "One CPU. ") :
       parallelReport ? "Two CPUs. " :
-      directoryReport || field || query || updated || grouped || object || category || expression || run || packed || entry || survey || indexed || wide || multiple || triples || streams || phrases || folding || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
+      directoryReport || whitespace || field || query || updated || grouped || object || category || expression || run || packed || entry || survey || indexed || wide || multiple || triples || streams || phrases || folding || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

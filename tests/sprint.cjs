@@ -60,6 +60,7 @@ const studies = {
   branches: /Directory sizes/,
   subtrees: /Directory sizes/,
   codec: /Zstandard search/, zstandard: /Zstandard search/, choices: /Regex alternatives/, recursive: /Recursive search with/, lookaround: /Lookaround pattern/, backrefs: /Repeated text/, runs: /without fixed text/, regex: /3,725/, scale: /395,600/, space: /Two local trees/,
+  words: /Spaces and tabs/,
   awk: /18 bawk/, objects: /Five published bjq/, queries: /12 queries/,
 };
 const benchmarks = Object.fromEntries(Object.keys(studies).map(group =>

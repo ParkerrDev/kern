@@ -15,17 +15,17 @@
   <script defer src="bank.js?v=263c2d27d069"></script>
   <link rel="icon" href="mark.svg?v=aa58a0476871">
   <link rel="stylesheet" href="site.css?v=70fc5317f9ad">
-  <script defer src="data.js?v=160662899007"></script>
+  <script defer src="data.js?v=fd0ebcb09975"></script>
   <script defer src="race-data.js"></script>
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
-  <script defer src="sprint.js?v=30f3501c0fd9"></script>
+  <script defer src="sprint.js?v=e5b8b9328124"></script>
   <link rel="stylesheet" href="sprint.css?v=2a4b4d7370f2">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=c3f050ff7dfd"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
-  <script defer src="workloads.js?v=401863fbd287"></script>
+  <script defer src="workloads.js?v=2372524114c7"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
   <script defer src="picker.js?v=a04380f55700"></script>
@@ -282,6 +282,7 @@ Input     Expected
                   <option value="groups">9 JSON grouping and sorting queries</option>
                   <option value="objects">5 bjq commands and 2 extra cases</option>
                   <option value="queries">12 JSON queries vs bjq</option>
+                  <option value="words">15 whitespace operations vs bawk</option>
                   <option value="fields">10 field operations vs bawk</option>
                   <option value="focus">Three close file searches</option>
                   <option value="original">Original 24 comparisons</option>
@@ -1162,6 +1163,23 @@ Input     Expected
                 <option value="queries-begin">2.36 MB · First sequence number</option>
                 <option value="queries-end">2.36 MB · Last sequence number</option>
                 <option value="queries-total">2.36 MB · Sum temperatures</option>
+              </optgroup>
+              <optgroup label="Spaces and tabs vs bawk">
+                <option value="words-first">180,000 rows · Print the first word</option>
+                <option value="words-project">180,000 rows · Print words 6, 2, 4 and 2</option>
+                <option value="words-bytes">180,000 rows · Sum response bytes</option>
+                <option value="words-status">180,000 rows · Match 5xx status codes</option>
+                <option value="words-filter">180,000 rows · Select WARN records</option>
+                <option value="words-errors">180,000 rows · Sum durations for status above 399</option>
+                <option value="words-count">180,000 rows · Count records by host</option>
+                <option value="words-missing">120,000 rows · Find rows missing word 4</option>
+                <option value="words-ragged">120,000 rows · Print words 1, 4 and 8</option>
+                <option value="words-late">45,000 rows · Sum column 64</option>
+                <option value="words-reverse">45,000 rows · Print columns 64, 1 and 32</option>
+                <option value="words-pair">45,000 rows · Sum columns 3 and 59</option>
+                <option value="words-sparse">8,192 rows · Find rare warnings in long rows</option>
+                <option value="words-payload">8,192 rows · Sum values after long payloads</option>
+                <option value="words-tail">8,192 rows · Print words 8 and 6 in long rows</option>
               </optgroup>
               <optgroup label="Field operations vs bawk">
                 <option value="fields-sum">57 MiB · Sum column 3</option>

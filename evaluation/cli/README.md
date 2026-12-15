@@ -663,6 +663,24 @@ The [fixture generator and oracle](queries.py) pin the commands, input bytes, ex
 
 The [paired runner](paired.py) uses the timer and sandbox described below. It checks full ordered stdout and exit status on every launch. Two warmup blocks precede 30 shuffled blocks. [Paired intervals](listing.py) use 10,000 bootstrap draws with Bonferroni correction across the 36 query and metric combinations. [Raw trials](../../bench/cli-queries.json) retain warmups and host warnings. See [the scope and results](../../docs/blood-architecture.md#twelve-json-queries-against-bjq).
 
+## Spaces and tabs
+
+Use the [field study prerequisites](#field-operations-against-bawk) and GNU awk as `gawk`. Choose an available CPU pair and a fresh directory. The [input definitions](word_inputs.py) were committed at `ef90d35`, before the compiler change. The [runner](words.py) pins the commands, input hashes, expected fingerprints, compiler image, source and executables.
+
+```sh
+mkdir -p build/words/frozen
+git archive ea630a6c66ce97b1a4a03b060ef5145206a622a8 Makefile src native utilities/lfields.kn | tar -xf - -C build/words/frozen
+make -j1 -C build/words/frozen slop
+python3 -B -m unittest evaluation.cli.test_words
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/words/run.host.json -- \
+  python3 -B -m evaluation.cli.words --frozen build/words/frozen build/words/run.json
+python3 -B -m evaluation.observe report build/words/run.host.json
+```
+
+Python splits on runs of space and tab. GNU awk checks the same 15 commands with the C locale. The run stops if the two references disagree. Each measured tool receives the same file and its own arguments. Every output must match in order apart from host counts, which compare sorted complete rows. Two warmup blocks and 30 measured blocks each shuffle all 15 pairs with seed 14521. The 10,000 bootstrap draws use 45 comparisons. The timed work excludes input generation and output verification.
+
+See the [results](../../docs/blood-architecture.md#spaces-and-tabs), [raw blocks](../../bench/cli-words.json) and [adjusted intervals](../../docs/blood-words.csv).
+
 ## Field operations against bawk
 
 [Ten operations](../../docs/blood-architecture.md#ten-field-operations-against-bawk) compare [lfields](../../docs/fields.md) with the Linux x86-64 v3 Blood bawk 0.1.1 executable. Put the release binary in `.research/blood/bawk-files/bawk`. Its SHA-256 must match the pinned tool in [the reference](../../bench/cli.json). Use Linux x86-64 with GNU binutils, Make, a C compiler, Python 3.10 or newer, taskset and bubblewrap. Choose two allowed logical CPUs and a fresh output name. Reserve 2 GiB of local storage under `build`.

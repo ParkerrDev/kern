@@ -2,6 +2,8 @@
 
 [All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[Spaces and tabs](#spaces-and-tabs) · [15 commands against bawk](https://slop-lang.org/?compare=Blood&rows=words#compare) · [45 comparisons](blood-words.csv)
+
 [Ranking with local totals](#ranking-with-local-totals) · [Two SlopLang builds and Blood](https://slop-lang.org/?compare=Blood&rows=settled#compare) · [80 comparisons](blood-settled.csv)
 
 [Ranked JSON reports](#ranked-json-reports) · [12 commands](https://slop-lang.org/?compare=Blood&rows=ranked#compare) · [44 comparisons](blood-ranked.csv)
@@ -1320,6 +1322,45 @@ The access log matches Blood’s published 150,000 records and 22,705,322 bytes.
 
 **Limits.** Both tools ran on the same logical CPU in shuffled order. Each output matched an independent Python reference. The host reported CPU pressure and throttling. Peak RSS measures resident pages, excluding untouched buffer space. The CLI reserves buffers for records up to 16 MiB. This replay covers a subset of jq and uses different hardware and input content from Blood’s published comparison. It leaves compact reserialization, general jq expressions, updates, grouping, large arrays, multicore performance and language-level comparisons open.
 
+## Spaces and tabs
+
+[Compare the commands](https://slop-lang.org/?compare=Blood&rows=words#compare) · [Medians and intervals](blood-words.csv) · [All 960 launches](../bench/cli-words.json) · [Reproduce](../evaluation/cli/README.md#spaces-and-tabs)
+
+SlopLang finished first in 439 of 450 measured pairs against Blood bawk on 15 whitespace commands. All 45 adjusted intervals favored SlopLang across elapsed time, CPU time and peak RSS. Summing column 64 took 13.504 ms against 18.519 ms at the median. The shared Linux x86-64 laptop recorded CPU and I/O pressure and throttling.
+
+The [earlier field comparison](#ten-field-operations-against-bawk) used a literal tab. A second tab made an empty column. With the default field rule in [Blood bawk 0.1.1](https://blood-lang.org/bawk), a run of spaces and tabs forms one boundary. SlopLang now offers the same rule with [lfields -w](fields.md). For example, both commands below print the sum of the 64th word on each row.
+
+```sh
+lfields -w sum 64 < wide
+bawk '{s+=$64} END {print s+0}' < wide
+```
+
+The first seven commands read 180,000 access records. The next two read 120,000 rows with missing columns. Three use 45,000 rows of 65 signed numbers. The final three use 8,192 records with a long second word. Each file ends without a newline. Values below are medians in **SlopLang / Blood** order.
+
+| Command | Elapsed ms | CPU ms | Peak KiB |
+| --- | ---: | ---: | ---: |
+| Print the first word | 7.013 / 8.831 | 6.295 / 8.472 | 554.0 / 3,382.0 |
+| Print words 6, 2, 4 and 2 | 19.082 / 21.513 | 17.605 / 21.069 | 554.0 / 3,394.0 |
+| Sum response bytes | 8.074 / 9.404 | 7.809 / 9.130 | 656.0 / 3,384.0 |
+| Match 5xx status codes | 9.735 / 34.857 | 8.930 / 34.562 | 554.0 / 3,592.0 |
+| Select WARN records | 2.935 / 6.552 | 2.696 / 6.359 | 548.0 / 3,384.0 |
+| Sum durations for status above 399 | 10.492 / 11.517 | 10.261 / 11.313 | 552.0 / 3,386.0 |
+| Count records by host | 8.212 / 10.476 | 7.979 / 10.246 | 544.0 / 3,590.0 |
+| Find rows missing word 4 | 5.452 / 7.531 | 5.139 / 7.373 | 656.0 / 3,380.0 |
+| Print words 1, 4 and 8 | 9.530 / 15.054 | 8.968 / 14.819 | 554.0 / 3,374.0 |
+| Sum column 64 | 13.504 / 18.519 | 13.240 / 18.249 | 556.0 / 3,424.0 |
+| Print columns 64, 1 and 32 | 15.666 / 21.210 | 15.052 / 20.959 | 656.0 / 3,400.0 |
+| Sum columns 3 and 59 | 13.717 / 15.834 | 13.524 / 15.576 | 556.0 / 3,380.0 |
+| Find rare warnings in long rows | 6.025 / 25.641 | 5.817 / 25.405 | 764.0 / 3,384.0 |
+| Sum values after long payloads | 8.305 / 25.525 | 8.104 / 25.275 | 756.0 / 3,624.0 |
+| Print words 8 and 6 in long rows | 8.829 / 25.346 | 8.514 / 24.911 | 556.0 / 3,372.0 |
+
+The x86-64 scanner compares 16 bytes with space and tab. Each change between a word and a separator marks one offset. The scan stops after the last requested word. A projection can then reuse those offsets in any order. A nonempty literal filter searches whole blocks for candidates before checking the selected column. [Algorithm and limits](fields.md#how-whitespace-scanning-works)
+
+We [fixed the cases](https://github.com/ParkerrDev/slop-lang/commit/ef90d35b9d97eb534a09bf50971771f5f5babf44) before [implementing the scanner](https://github.com/ParkerrDev/slop-lang/commit/ea630a6c66ce97b1a4a03b060ef5145206a622a8). Python and GNU awk agreed on each output. Every launch checked the full line count and digest. Only the 157 host counts can change order. All 30 measured rounds ran on one logical CPU after two warmup rounds. The [intervals](blood-words.csv) cover paired geometric ratios with a Bonferroni correction across 45 comparisons.
+
+These are generated inputs. SlopLang dispatches a fixed set of operations and Blood accepts AWK programs. The comparison does not measure general AWK support, compilation, other CPUs or independent acceptance.
+
 ## Ten field operations against bawk
 
 [Interactive comparison](https://slop-lang.org/?compare=Blood&rows=fields#compare) · [Medians and paired intervals](blood-fields.csv) · [All 640 launches](../bench/cli-fields.json) · [Reproduce](../evaluation/cli/README.md#field-operations-against-bawk)
@@ -1529,7 +1570,7 @@ The [pinned repository](https://github.com/anomalyco/blood/tree/5a34411bb54248d8
 | [bfd 0.1.2](https://blood-lang.org/bfd) | Workers can take directory work from other workers. Complete path output and literal patterns have dedicated paths. | The full option matrix, skewed real trees, expensive output destinations and cold storage. |
 | [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Local reports cover shared files, parallel scans and ranked JSON on three trees. Compare the published trees, cold storage, changing inputs and other platforms. |
 | [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Local tests cover the five published commands, scalar and compound keys, ordering, deduplication, reductions and nine field updates. Compare larger arrays, number formatting and error behavior next. |
-| [bawk 0.1.1](https://blood-lang.org/bawk) | A plan selected from compiled operations can use a vector literal filter, a lazy DFA or a general matcher. | Local replays include column selection, grouping, fixed masks and literal substitution. Match the original corpora, general expressions, quoted CSV, Unicode, sparse matches and longer records. |
+| [bawk 0.1.1](https://blood-lang.org/bawk) | A plan selected from compiled operations can use a vector literal filter, a lazy DFA or a general matcher. | Local replays cover literal delimiters, [spaces and tabs](#spaces-and-tabs), grouped counts and rare matches on long rows. Open questions include the original corpora, general expressions, Unicode, quoted CSV support and cold reads. |
 
 The upstream sites use several machines, tool versions and corpora. No upstream speedup enters the local scores.
 

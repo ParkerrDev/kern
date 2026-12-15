@@ -775,7 +775,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "subtrees", "branches", "settled", "ranked", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "subtrees", "branches", "settled", "ranked", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "words", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -2174,6 +2174,46 @@ class Pilot(unittest.TestCase):
         for bad in (b"B\nA\n", b"A\nA\n", b"A\nB", b"A\nB\nC\n"):
             with self.assertRaises(ValueError):
                 paired.verify(bad, "name", expected)
+
+    def test_blood_words_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import words, listing
+        study = json.loads(words.ARCHIVE.read_bytes())
+        scores = words.checked(study)
+        self.assertEqual(len(scores), 15)
+        self.assertEqual(scores, study["medians"])
+        self.assertEqual(sum(len(p) for b in study["samples"] for p in b.values()), 960)
+        intervals = listing.intervals(study, tuple(words.JOBS), words.NAMES)
+        self.assertEqual(intervals, study["intervals"])
+        self.assertEqual(intervals["family_size"], 45)
+        self.assertTrue(all(cell["simultaneous95"][1] < 1 for cell in intervals["cells"].values()))
+        self.assertIn("io_pressure_over_5pct", study["observation"]["risks"])
+        self.assertEqual({k: v["rows"] for k, v in study["inputs"].items()}, words.word_inputs.ROWS)
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        summary, sheet = words.export()
+        self.assertEqual(summary, public["bloodWords"])
+        self.assertEqual(sheet, Path("docs/blood-words.csv").read_text())
+        self.assertEqual(len(list(csv.DictReader(sheet.splitlines()))), 45)
+        self.assertEqual(sum(d["sooner"] for d in summary["detail"].values()), 439)
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        options = [v for v in page.options["sprint-task"] if v.startswith("words-")]
+        self.assertEqual(options, ["words-" + k for k in scores])
+        for key, values in scores.items():
+            source = study["inputs"][words.JOBS[key][0]]
+            self.assertEqual(summary["detail"][key]["rows"], source["rows"])
+            for field, unit in zip(("wall", "cpu", "rss"), study["columns"], strict=True):
+                self.assertLess(values["SlopLang"][field], values["Blood"][field])
+                bounds = intervals["cells"][key + "/Blood/" + unit]["simultaneous95"]
+                self.assertEqual(summary["detail"][key][field], bounds)
+        samples = study["samples"]
+        reordered = [dict(reversed(list(samples[0].items()))), *samples[1:]]
+        for bad in ({"acceptance": "PASS"}, {"samples": samples[1:]}, {"samples": reordered},
+                    {"cpus": [22, 22]}, {"flags": []}, {"compiler": "unknown"}, {"revision": "other"},
+                    *({key: {}} for key in words.PINS)):
+            with self.assertRaises(ValueError):
+                words.checked({**study, **bad})
 
     def test_blood_field_replay(self):
         sys.path.insert(0, ".")

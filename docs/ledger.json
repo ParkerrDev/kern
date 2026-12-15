@@ -32910,6 +32910,12 @@
           "bloodQueryTool",
           "bloodQueryProof",
           "bloodQueryPairs",
+          "bloodWords",
+          "bloodWordsTable",
+          "bloodWordsRunner",
+          "bloodWordsInputs",
+          "bloodWordsProof",
+          "bloodWordsTests",
           "bloodFields",
           "bloodFieldsRunner",
           "bloodFieldsTable",
@@ -39029,7 +39035,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "b17b76748febe900b67aaaa5e55ec14a2ce49d38ca2bb890ea3051680499811c"
+      "sha256": "a9492f1982d16758fe6eb5a94735e54f8c787a9abcbc288ccbce6569c6f6a72e"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -39579,7 +39585,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "0ad7b5d31e21316a7f5bf3da79dc776bb2f3b4781e7ab60c1db00bd8b659e46b"
+      "sha256": "d151fa7b0bb0ff211c4f2fd2e95d22ce0bdda55e091bfbe0f122632d863de2ce"
     },
     "bloodSettled": {
       "label": "Subtree totals and worker traffic against bdu",
@@ -39850,6 +39856,36 @@
       "label": "Paired runner for JSON and field queries",
       "path": "evaluation/cli/paired.py",
       "sha256": "fec2aa794810bfe8d6990af9afb60e6605e6211a06bb02f68457fca4cc53e0ab"
+    },
+    "bloodWords": {
+      "label": "Spaces and tabs against bawk, 960 launches",
+      "path": "bench/cli-words.json",
+      "sha256": "9d6a696359a91f019a7160b13bdf915f65417aee453f4b46c24a6c0510b4546f"
+    },
+    "bloodWordsTable": {
+      "label": "Fifteen commands and 45 adjusted intervals",
+      "path": "docs/blood-words.csv",
+      "sha256": "084f6f5a5abf966faee66f78e1130a926e8edf5ce24de7a1742938b1f0e61f72"
+    },
+    "bloodWordsRunner": {
+      "label": "Replay the mixed whitespace comparison",
+      "path": "evaluation/cli/words.py",
+      "sha256": "9aae8a61e1f3e0e6ba48cd70b20f18ea191dfe00f1c9d34084b3f87f93d32226"
+    },
+    "bloodWordsInputs": {
+      "label": "Generated rows and two independent output checks",
+      "path": "evaluation/cli/word_inputs.py",
+      "sha256": "3f47426497304e13bc8cf85d27dea9f0627ce7467f9f9c3fbc521c8c9e045ff7"
+    },
+    "bloodWordsProof": {
+      "label": "Word boundaries and output limits",
+      "path": "proofs/WordFields.lean",
+      "sha256": "77be03d247e877219fae9c7a544c3e5fc6367cc212457e2a973a991d5a56d759"
+    },
+    "bloodWordsTests": {
+      "label": "All 16-byte word masks with both incoming bits",
+      "path": "tests/word_spans.py",
+      "sha256": "3424db4eb1d649909fd2bad5dce968cbd9d49a065394df50d5b32218723891f5"
     },
     "bloodFields": {
       "label": "Ten field operations against bawk, 640 launches",
