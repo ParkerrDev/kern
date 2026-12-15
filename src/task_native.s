@@ -661,7 +661,11 @@ t_adapter:
     je .Ladapter_find_skip
     cmp edi,TA_CMP_SHARED
     je .Ladapter_cmpbytes
-    cmp edi,TA_WRITEBATCH
+    cmp edi,TA_CLAIMPAIR
+    jne 1f
+    call t_claim_operation
+    jmp .Ladapter_check
+1:  cmp edi,TA_WRITEBATCH
     jne 1f
     call t_batch_call
     jmp .Ladapter_check

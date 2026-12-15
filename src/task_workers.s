@@ -6,7 +6,10 @@ allow_workers: .quad 0
 workers_seen: .quad 0
 group_modes: .quad 0
 batch_code: .quad 0
+claim_code: .quad 0
 .text
+claim_policy:
+    error "E93 claimpair needs a helper and a pool or sumjobs group with --io --workers"
 batch_policy:
     error "E93 writebatch requires --io --workers and exclusively pipepool groups"
 pool_capacity:
@@ -70,9 +73,17 @@ t_workers:
     jne 5f
     mov esi,offset tx_pool
     mov ecx,tx_pool_end-tx_pool
-    call append_code
+    cmp qword ptr [claim_code],0
+    je 4f
+    mov esi,offset tx_key_pool
+    mov ecx,tx_key_pool_end-tx_key_pool
+4:  call append_code
     jmp 6f
-5:  arm TPOOL
+5:  cmp qword ptr [claim_code],0
+    je 4f
+    arm TKEYPOOL
+    jmp 6f
+4:  arm TPOOL
 6:  call t_hole
     push rax
 3:  add qword ptr [stack_budget],4224
@@ -131,10 +142,18 @@ t_workers:
 9:  cmp qword ptr [arm_target],0
     jne 4f
     mov esi,offset tx_pool_end
-    mov ecx,tx_pool_ops-tx_pool_end
-    call append_code
+    mov ecx,tx_pool_limit-tx_pool_end
+    cmp qword ptr [claim_code],0
+    je 3f
+    mov esi,offset tx_key_pool_end
+    mov ecx,tx_key_pool_limit-tx_key_pool_end
+3:  call append_code
     jmp 5f
-4:  arm TPOOL_END
+4:  cmp qword ptr [claim_code],0
+    je 3f
+    arm TKEYPOOL_END
+    jmp 5f
+3:  arm TPOOL_END
 5:  pop rdi
     call patch
 6:  dual TWORK_OK,0x48,0x83,0xf8,0xff,0x0f,0x8c
@@ -254,4 +273,27 @@ t_batch_call:
     pop rdi
     call patch
 3:  mov rax,[batch_code]
+    jmp t_call
+
+# All helpers precede main, so a call in a helper selects the extended
+# mapping before any group can be emitted. No mapping means a trap.
+t_claim_operation:
+    mov rax,[claim_code]
+    test rax,rax
+    jnz t_call
+    dual JMP,0xe9
+    call t_hole
+    push rax
+    mov rax,[code_end]
+    mov [claim_code],rax
+    cmp qword ptr [arm_target],0
+    jne 1f
+    mov esi,offset tx_claim
+    mov ecx,tx_claim_end-tx_claim
+    call append_code
+    jmp 2f
+1:  arm TCLAIM
+2:  pop rdi
+    call patch
+    mov rax,[claim_code]
     jmp t_call

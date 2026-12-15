@@ -30650,7 +30650,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "0f553f95642a51f6c44d4d033602732f9423f80bec9c896986b4706d44b69f2b"
+      "sha256": "862aab866533f53701db11d945f0047f2f8f2a11e991217da3c7e7f8977ef207"
     },
     "network": {
       "label": "Transfer client limits",
@@ -33980,7 +33980,7 @@
     "poolTests": {
       "label": "Work sharing and interrupted copies",
       "path": "tests/pool.py",
-      "sha256": "b88e22fd221048b5d40ce48101eb66e33bfe36207944890f79c84ba8bfd70c2c"
+      "sha256": "17ac5e30e64d5fc5b58926e7b261f54a73f4f352355372c38fcb56c717e6d261"
     },
     "poolExample": {
       "label": "Sharing 2,048 records",
@@ -33990,17 +33990,17 @@
     "poolCompiler": {
       "label": "Worker group emission",
       "path": "src/task_workers.s",
-      "sha256": "f9783a21127785dbb0a05134a4b7dbb8da7f466ade39ee4dac4f0b08a583a823"
+      "sha256": "e6a9f7260126d98ace0e70fb4f79db5f48060b90223ddfb372421db8e89248ce"
     },
     "poolX86": {
       "label": "x86-64 packet transfers",
       "path": "native/task/pool-x86_64.s",
-      "sha256": "7605ac4f619c731c614e387120a60d079ffbe159bbbf1f3d52ddd43a4c324a31"
+      "sha256": "3f742a69300361e6061a0c5c468fc89ef9dda49bd0acf101533f6b7ee3e7606c"
     },
     "poolARM": {
       "label": "AArch64 packet transfers",
       "path": "native/task/pool-aarch64.s",
-      "sha256": "9c20f405c32d53e3227abb40e896ea85dd86da28a673430a2151ff5ada4173f3"
+      "sha256": "8af54c640e94959109f376babd8357ebcd6140f55a40c010b6282236aa2a9e36"
     },
     "poolSchedules": {
       "label": "Worker traces with the pool compiler",

@@ -132,6 +132,7 @@
 .equ T_RECORD,406
 .equ T_DISKMETA,407
 .equ T_CHILDDISK,408
+.equ T_CLAIMPAIR,409
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -195,6 +196,7 @@ keywords:
     keyword T_CHILDDIR,childdir
     keyword T_CHILDDISK,childdisk
     keyword T_CHILDMETA,childmeta
+    keyword T_CLAIMPAIR,claimpair
     keyword T_CLOSE,close
     keyword T_CMPBYTES,cmpbytes
     keyword T_COPYBYTES,copybytes
@@ -725,7 +727,11 @@ task_parse:
     cmp qword ptr [group_modes],1
     jne batch_policy
 1:  mov rax,[pool_seen]
-    test eax,eax
+    cmp qword ptr [claim_code],0
+    je 1f
+    test eax,9
+    jz claim_policy
+1:  test eax,eax
     je 2f
     # Sum groups can run without packets. If the task uses either
     # packet operation it must still provide both producer and drain.

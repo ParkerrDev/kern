@@ -426,6 +426,8 @@ t_atom:
     jbe .Lta_builtin
 8:  cmp r12,T_WRITEBATCH
     je .Lta_builtin
+    cmp r12,T_CLAIMPAIR
+    je .Lta_builtin
     cmp r12,T_OFFER
     je .Lta_builtin
     cmp r12,T_POLL
@@ -890,6 +892,8 @@ t_user:
 .equ TA_DISKMETA,TB_DISKMETA+1
 .equ TB_CHILDDISK,60
 .equ TA_CHILDDISK,TB_CHILDDISK+1
+.equ TB_CLAIMPAIR,61
+.equ TA_CLAIMPAIR,TB_CLAIMPAIR+1
 t_compact_args: .asciz "rii"       # after out, at, work: src, start, length
 t_span_args: .asciz "ririi"         # after words: paths, size, source, start, length
 t_args:
@@ -951,6 +955,7 @@ t_args:
     .byte 0,0,0,0                  # internal variants 55 through 58
     .asciz "riiw"                  # diskmeta(path,n,follow,info)
     .asciz "iriiw"                 # childdisk(fd,path,start,n,info)
+    .asciz "ii"                    # claimpair(first,second)
 .text
 t_builtin:
     save
@@ -1085,6 +1090,15 @@ t_try_builtin:
     sub r12,T_JSON-49
     jmp 7f
 .Ltb_older:
+    cmp r12,T_CLAIMPAIR
+    jne 1f
+    cmp qword ptr [allow_workers],1
+    jne claim_policy
+    cmp qword ptr [t_main],0
+    jne claim_policy
+    mov r12d,TB_CLAIMPAIR
+    jmp .Ltb_signature
+1:
     cmp r12,T_ARGC
     je 5f
     cmp r12,T_ARG

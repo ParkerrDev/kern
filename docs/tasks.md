@@ -560,6 +560,39 @@ As with `workers`, compile with `--io --workers`. The result is `-1` only when n
 
 The [disk walker](https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/cli/usage.kn) assigns disjoint directory ranges according to the actual group width. Workers offer additional directories and drain the queue before returning their private totals. The parent adds the unsplit prefix once. The [arithmetic proof](../proofs/JobSum.lean) covers slot separation, overflow and order. The [runtime tests](../tests/pool.py) exercise both native instruction sets.
 
+### Count an identity once across workers
+
+Inside a callback or its helpers, `claimpair(a,b)` returns 1 for the
+first publication of that ordered pair of signed words and 0 on a
+repeat. All 128 bits participate in equality. A new `sumjobs`, `pool`
+or `pipepool` group starts empty. Workers may disagree about which
+one arrives first, so give equal keys the same contribution. For example,
+the following task prints 1000 even though every worker encounters
+the same keys.
+
+```slop
+task {
+  proc job(i,n) {
+    var j=0;
+    var count=0;
+    while j<1000 {
+      count=count+claimpair(i/n,j);
+      j=j+1;
+    }
+    return count;
+  }
+  proc main() { number(1,sumjobs(2,job)); return 0; }
+}
+```
+
+The operation requires `--io --workers`, an earlier helper and at least
+one group with pool storage. Calling it without an active pool traps.
+Each group reserves an extra 5 MiB of shared address space. There are
+262,144 publication reservations. Concurrent attempts to publish the
+same new key can consume multiple reservations. Exhaustion fails the
+group. See the [storage layout](../native/task/abi.md#shared-pair-claims)
+and [executable checks](../tests/pool.py).
+
 ## Sharing work
 
 Use `pool(limit,job)` when workers can hand off small, independent jobs. It starts a group with the same limits, callback, status and unordered output as `workers`. Each call gets 16 empty slots. Each slot holds one packet of up to 8,192 bytes. Build with `--io --workers`. Both `pool` and `pipepool` require `offer` and `poll`. A task that calls only `sumjobs` can omit both. Either packet operation requires its counterpart and a pool or sum group (E93).

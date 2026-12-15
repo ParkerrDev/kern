@@ -2,7 +2,8 @@
 # shared mapping there. Its sixteen slot headers occupy separate cache
 # lines. The copy area begins at 4096 and ends at 4096 + 16*8192.
 .section .rodata
-tx_pool:
+.macro pool_map start, finish, extent
+\start:
     mov r9,rax
     dec rax
     cmp rax,16
@@ -11,7 +12,7 @@ tx_pool:
     jmp 3f
 1:  push r9
     xor edi,edi
-    mov esi,135168
+    mov esi,\extent
     mov edx,3
     mov r10d,33
     mov r8,-1
@@ -25,7 +26,7 @@ tx_pool:
     jnz 4f
     # Address zero is the unavailable sentinel even if permitted by Linux.
     xor edi,edi
-    mov esi,135168
+    mov esi,\extent
     mov eax,11
     syscall
 2:  mov rax,-1
@@ -34,7 +35,7 @@ tx_pool:
     mov rax,r9
 5:  test rax,rax
     .byte 0x0f,0x88             # js past group and cleanup
-tx_pool_end:
+\finish:
     # All children have been reaped. A locked or unread slot fails the
     # task, even if every job returned success.
     mov r8,rax
@@ -48,13 +49,19 @@ tx_pool_end:
     jb 1b
     jmp 3f
 2:  mov r8,-2
-3:  mov esi,135168
+3:  mov esi,\extent
     mov eax,11
     syscall
     test rax,rax
     jz 4f
     mov r8,-2
 4:  mov rax,r8
+.endm
+pool_map tx_pool,tx_pool_end,135168
+tx_pool_limit:
+pool_map tx_key_pool,tx_key_pool_end,5378048
+tx_key_pool_limit:
+.purgem pool_map
 tx_pool_ops:
     # offer(src, capacity, bytes). States are 0 free, -1 exclusively
     # owned, or a published byte count. The locked claim acquires the
@@ -126,4 +133,62 @@ tx_pool_poll:
 4:  mov rax,-1
     ret
 tx_pool_finish:
+
+# The optional 5 MiB tail holds 2^18 indices followed by immutable
+# pairs of full-width words. An index of zero means absent. The
+# reservation counter at 1216 lies beyond both packets and job sums.
+tx_claim:
+    mov r8,[r15]
+    test r8,r8
+    jz .Lclaim_error
+    lea r9,[r8+135168]
+    lea r10,[r9+1048576-16]
+    mov rcx,rsi
+    rol rcx,27
+    xor rcx,rdi
+    movabs rax,0x9e3779b97f4a7c15
+    imul rcx,rax
+    shr rcx,46
+    mov edx,262144
+    xor r11d,r11d
+.Lclaim_probe:
+    mov eax,[r9+rcx*4]
+    test eax,eax
+    jnz .Lclaim_compare
+    test r11d,r11d
+    jnz .Lclaim_publish
+    mov eax,1
+    lock xadd [r8+1216],eax
+    cmp eax,262144
+    jae .Lclaim_error
+    lea r11d,[rax+1]
+    inc eax
+    shl eax,4
+    mov [r10+rax],rdi
+    mov [r10+rax+8],rsi
+.Lclaim_publish:
+    xor eax,eax
+    lock cmpxchg [r9+rcx*4],r11d
+    jne .Lclaim_compare
+    mov eax,1
+    ret
+.Lclaim_compare:
+    # An aligned load or failed CAS observes a fully published pair.
+    shl eax,4
+    cmp [r10+rax],rdi
+    jne .Lclaim_next
+    cmp [r10+rax+8],rsi
+    je .Lclaim_found
+.Lclaim_next:
+    inc ecx
+    and ecx,262143
+    dec edx
+    jnz .Lclaim_probe
+.Lclaim_error:
+    mov rax,-1
+    ret
+.Lclaim_found:
+    xor eax,eax
+    ret
+tx_claim_end:
 .text

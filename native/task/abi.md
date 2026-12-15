@@ -248,7 +248,8 @@ or the assignment of input work to those jobs.
 The first eight bytes of task storage are private to the runtime. In a
 build with workers they hold zero or the base of the current pool.
 Before starting children, the parent
-maps 135,168 bytes of shared anonymous read/write memory. A zero address is
+maps 135,168 bytes of shared anonymous read/write memory, with a
+5 MiB extension for tasks that use `claimpair`. A zero address is
 unavailable. No task operation exposes the address.
 
 Slot `i` for `0 <= i < 16` has an aligned 32-bit header at offset `64*i` and
@@ -265,6 +266,35 @@ read, and releasing an empty slot follows the last payload read. The parent
 joins the children before checking for zero headers and unmapping the pool.
 See the [language rules](../../docs/tasks.md#sharing-work) and
 [abstract protocol](../../proofs/Pool.lean).
+
+### Shared pair claims
+
+A helper containing `claimpair(a,b)` selects the larger mapping before
+any pool or sum group can be emitted. A zero pool pointer traps. Every
+group starts with fresh pages and unmaps the same extent after joining.
+
+The counter at byte 1,216 follows the writer descriptor at 1,152.
+The 262,144 aligned four-byte index slots start at byte 135,168. Zero
+means empty. A published ID from 1 to 262,144 identifies two immutable
+eight-byte words at byte `1183744 + (id-1)*16`. The last pair ends at
+5,378,048. The probe sequence starts at the high 18 bits of the wrapping
+product of a fixed odd multiplier and `a XOR rotateLeft(b,27)`. Linear
+probing wraps at the table end and stops after at most one full circuit.
+
+On the first empty bucket, reserve one ID by an atomic increment, then
+write both words. Publish only by changing a zero bucket to that ID.
+A competing writer that loses compares the published pair and reuses
+its own reservation on subsequent probes. The losing reservation remains
+unused if the pair matches. Published slots never move or become empty.
+The x86-64 code uses an aligned load and locked compare-and-exchange.
+AArch64 uses acquire loads, including on a lost race, and a release
+exclusive store. Exhaustion traps before another record can be written.
+
+The [Lean model](../../proofs/ClaimPair.lean) checks the regions, probe
+order, key encoding and one winner per distinct pair for a successful
+history. It assumes atomic publication, visibility of initialized words
+and correct probing. The assembly and memory ordering are tested separately.
+
 
 ## Signed decimal fields
 

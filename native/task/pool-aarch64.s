@@ -1,5 +1,6 @@
 // Same private pointer, shared layout and state machine as x86-64.
-op_TPOOL:
+.macro pool_map start, finish, pages
+\start:
     mov x9,x0
     sub x0,x0,#1
     cmp x0,#16
@@ -7,7 +8,7 @@ op_TPOOL:
     mov x0,#-2
     b 5f
 1:  mov x0,#0
-    mov x1,#33
+    mov x1,#\pages
     lsl x1,x1,#12
     mov x2,#3
     mov x3,#33
@@ -17,7 +18,7 @@ op_TPOOL:
     svc #0
     tbnz x0,#63,2f
     cbnz x0,4f
-    mov x1,#33
+    mov x1,#\pages
     lsl x1,x1,#12
     mov x8,#215
     svc #0
@@ -26,7 +27,7 @@ op_TPOOL:
 4:  str x0,[x26]
     mov x0,x9
 5:  tbz x0,#63,.+8
-op_TPOOL_END:
+\finish:
     mov x9,x0
     ldr x0,[x26]
     str xzr,[x26]
@@ -39,13 +40,18 @@ op_TPOOL_END:
     b.lo 1b
     b 3f
 2:  mov x9,#-2
-3:  mov x1,#33
+3:  mov x1,#\pages
     lsl x1,x1,#12
     mov x8,#215
     svc #0
     cbz x0,4f
     mov x9,#-2
 4:  mov x0,x9
+
+.endm
+pool_map op_TPOOL,op_TPOOL_END,33
+pool_map op_TKEYPOOL,op_TKEYPOOL_END,1313
+.purgem pool_map
 
 // Copy exactly x2 bytes from x4 to x5. Keep the exclusive monitor
 // region small. No access to payload bytes precedes a successful STXR.
@@ -126,3 +132,64 @@ op_TPOLL:
     mov x0,#-1
     ret
 .purgem pool_copy
+
+// The index store releases both immutable key words. A losing writer
+// reads the published index with acquire semantics before comparing.
+op_TCLAIM:
+    ldr x2,[x26]
+    cbz x2,.Lclaim_error
+    add x3,x2,#33,lsl #12
+    add x4,x3,#256,lsl #12
+    sub x4,x4,#16
+    add x2,x2,#1216
+    eor x5,x0,x1,ror #37
+    movz x6,#0x7c15
+    movk x6,#0x7f4a,lsl #16
+    movk x6,#0x79b9,lsl #32
+    movk x6,#0x9e37,lsl #48
+    mul x5,x5,x6
+    lsr x5,x5,#46
+    mov w6,#262144
+    mov w7,#0
+.Lclaim_probe:
+    add x8,x3,x5,lsl #2
+    ldar w9,[x8]
+    cbnz w9,.Lclaim_compare
+    cbnz w7,.Lclaim_publish
+.Lclaim_reserve:
+    ldxr w7,[x2]
+    cmp w7,#64,lsl #12
+    b.hs .Lclaim_full
+    add w7,w7,#1
+    stxr w10,w7,[x2]
+    cbnz w10,.Lclaim_reserve
+    add x9,x4,x7,lsl #4
+    stp x0,x1,[x9]
+.Lclaim_publish:
+    ldaxr w9,[x8]
+    cbnz w9,.Lclaim_lost
+    stlxr w10,w7,[x8]
+    cbnz w10,.Lclaim_publish
+    mov x0,#1
+    ret
+.Lclaim_lost:
+    clrex
+.Lclaim_compare:
+    add x9,x4,x9,lsl #4
+    ldp x10,x11,[x9]
+    cmp x0,x10
+    ccmp x1,x11,#0,eq
+    b.eq .Lclaim_found
+    add w5,w5,#1
+    and w5,w5,#0x3ffff
+    subs w6,w6,#1
+    b.ne .Lclaim_probe
+    b .Lclaim_error
+.Lclaim_full:
+    clrex
+.Lclaim_error:
+    mov x0,#-1
+    ret
+.Lclaim_found:
+    mov x0,#0
+    ret

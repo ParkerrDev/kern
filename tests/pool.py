@@ -32,6 +32,11 @@ class Pool(unittest.TestCase):
     check = workers.Workers.check
 
     def test_model(self):
+        replay_model(self.work,"ClaimPair",{
+            "propext":"exact unique oneWinner",
+            "propext, Quot.sound":"probe",
+            "propext, Classical.choice, Quot.sound":"regions separate device blocks",
+        })
         replay_model(self.work,"JobSum",{
             "propext, Quot.sound":"inside disjoint exact_sum different_orders unused_slots combine",
         })
@@ -41,6 +46,65 @@ class Pool(unittest.TestCase):
             "propext, Quot.sound":"balance no_loss same_multiplicity header_inside headers_separate "
                                   "packets_separate within_map job_fits transfer_bounds packet_roundtrip copy_offsets",
         })
+
+    def test_claim_pairs(self):
+        # Rotating the second word by 27 yields the first for every k.
+        # All 320 distinct keys therefore follow the same probe sequence.
+        job = """
+            var count=0; var k=0;
+            while k<320 {
+              count=count+claimpair(shl(k,27),k);
+              k=k+1;
+            }
+            count=count+claimpair(-1,-1)+claimpair(-1,-1);
+            count=count+claimpair(i,-1)+claimpair(-1,i);
+            return count+claimpair(n,n);
+        """
+        race = workers.program(job=job, result="""
+            number(1,sumjobs(4,job)); byte(1,32);
+            number(1,sumjobs(1,job)); return 0;
+        """)
+        for target in workers.TARGETS:
+            for flags in PROFILES:
+                exe = self.build(race, target, flags)
+                for _ in range(3):
+                    self.assertEqual(self.check(exe), b"330 324")
+                packets = TASK.replace("return i/n;", "return 1-claimpair(i,n);")
+                self.assertEqual(self.check(self.build(packets,target,flags)), b"")
+                self.assertEqual(self.check(self.build(packets.replace("pool(", "pipepool("),target,flags)), b"")
+                batch = packets.replace("pool(", "pipepool(").replace(
+                    "return 1-claimpair(i,n);", "if claimpair(i,n)!=1 { return 2; } writebatch(msg,1); return 0;")
+                self.assertEqual(self.check(self.build(batch,target,flags)), b"A")
+
+    def test_claim_capacity(self):
+        # A single job can use every key slot. Querying a present key at
+        # capacity succeeds. Inserting another key must fail without output.
+        src = workers.program(job="""
+            var k=0; var count=0;
+            while k<262144 {
+              count=count+claimpair(k,i);
+              k=k+1;
+            }
+            return count+claimpair(k-n,i);
+        """, result="number(1,sumjobs(1,job)); return 0;")
+        for target in workers.TARGETS:
+            self.assertEqual(self.check(self.build(src,target)),b"262144")
+            over = src.replace("k-n,i", "k+n,i")
+            self.assertEqual(self.check(self.build(over,target),2,workers.TRAP*2), b"")
+
+    def test_claim_authority(self):
+        src = workers.program(job="return claimpair(i,n);", result="return sumjobs(2,job);")
+        for target in workers.TARGETS:
+            self.build(src,target,("--io",),"E93")
+            self.build(src.replace("sumjobs(", "workers("),target,error="E93")
+            self.build(src.replace("claimpair(i,n)", "claimpair(i,2u)+n"),target,error="E10")
+            direct = src.replace("return sumjobs", "return claimpair(0,1)+sumjobs")
+            self.build(direct,target,error="E93")
+            # An ordinary call in the parent has no active mapping before
+            # launch or after cleanup. Both paths must fail without access.
+            for expr in ("job(0,1)+sumjobs(2,job)", "sumjobs(2,job)+job(0,1)"):
+                outside = src.replace("sumjobs(2,job)", expr)
+                self.assertEqual(self.check(self.build(outside,target),2,workers.TRAP), b"")
 
     def test_sumjobs(self):
         for target in workers.TARGETS:
@@ -496,8 +560,8 @@ class Pool(unittest.TestCase):
         # Zero length makes Linux reject the anonymous mapping. Neither
         # the callback nor a group cleanup may run on this path.
         compiler = self.inject({
-            "x86_64": ("    mov esi,135168\n    mov edx,3","    xor esi,esi\n    mov edx,3"),
-            "aarch64": ("    mov x1,#33\n    lsl x1,x1,#12\n    mov x2,#3","    mov x1,#0\n    mov x2,#3"),
+            "x86_64": ("    mov esi,\\extent\n    mov edx,3","    xor esi,esi\n    mov edx,3"),
+            "aarch64": ("    mov x1,#\\pages\n    lsl x1,x1,#12\n    mov x2,#3","    mov x1,#0\n    mov x2,#3"),
         })
         task = TASK.replace("msg[0]=65+i;", "byte(1,88); msg[0]=65+i;").replace(
             "return pool(1,job);","if pool(1,job)==-1 {return 3;} return 0;")
