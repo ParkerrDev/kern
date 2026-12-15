@@ -81,7 +81,7 @@ answer. Local scopes without queries also have boundaries.
 The [selector](../src/incremental.s) walks the two scripts in declaration
 order. If a body changes, it marks the exported name. If a later definition
 reads a marked name, it marks that definition too. The solver rechecks
-each changed local proof and each proof that mentions a marked name.
+each changed local proof and each proof that can read a marked value.
 For example, changing the helper that assigns distance pairs to workers
 affects the tie rule. The proof that two pairs cannot share a result slot
 uses a different helper, so it can survive that edit.
@@ -101,6 +101,33 @@ uses a different helper, so it can survive that edit.
   effect flags, separate contract presence or strictness invalidates reuse.
   Requests with an assumption policy or without a leased solver run fresh.
   Only successful jobs populate the next batch. Exiting discards it.
+
+### Calls with a known operation
+
+The [Todo view](../rune/todo/view.kn) uses one entry point for several
+commands. Operation 0 edits rows and operation 8 moves keyboard focus.
+Editing the row helper marks the entry point. A law that calls operation
+8 can still use its earlier proof.
+
+The [call check](../src/dispatch.s) requires an exact callee name and an
+unchanged signature and body. It follows leading conditionals that compare
+the first integer parameter with a nonnegative literal, including a pair
+of comparisons for a range. The call must supply a nonnegative integer
+literal. Both sides must fit in a signed 64-bit word. Every argument is
+checked separately, including nested calls. The compiler scans the whole
+remaining expression at an unknown condition. It never specializes a
+changed definition or drops an exported definition from the solver input.
+
+A private 256 KiB index fits inside the existing session mapping. Each
+lookup charges the full definition size against a 32 MiB budget per
+request. A collision or insufficient budget can force a fresh check.
+The ordinary session uses neither the index nor this selection rule.
+
+[Six Lean theorems](../proofs/Dispatch.lean) model branch selection and
+prove reuse given equal arguments and agreement on the selected term's
+dependencies. They assume that the decoder identifies the same function
+and predicate in both scripts and that each recognized guard depends only
+on the first parameter.
 
 [Ten Lean theorems](../proofs/Dependencies.lean) prove that prior and
 fresh checks together cover the aligned jobs and a freshly checked suffix.

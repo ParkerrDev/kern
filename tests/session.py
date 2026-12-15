@@ -378,6 +378,11 @@ class Session(unittest.TestCase):
             "": "bitRange",
             "propext, Quot.sound": "lowBits collision visible propagate localProof coverage session",
         })
+        replay_model(self.work, "Dispatch", {
+            "": "name",
+            "propext": "selected",
+            "propext, Quot.sound": "arguments expression literal reuse",
+        })
 
     def test_incremental_projection(self):
         cases = [
@@ -458,6 +463,101 @@ class Session(unittest.TestCase):
                            capture_output=True, check=True, timeout=10)
         self.assertEqual([json.loads(line)["reused"] for line in r.stdout.splitlines()], [0,1,5])
         self.assertEqual(r.stderr, expected)
+
+    def test_dispatch_boundaries(self):
+        # The independent predicates decide which call sites can read tune.
+        # Cover both operand orders, endpoints, nested arms and long literals.
+        cases = [
+            ("op==4", lambda n: n == 4), ("4==op", lambda n: 4 == n),
+            ("op<4", lambda n: n < 4), ("4<op", lambda n: 4 < n),
+            ("op<=4", lambda n: n <= 4), ("4<=op", lambda n: 4 <= n),
+            ("op>4", lambda n: n > 4), ("4>op", lambda n: 4 > n),
+            ("op>=4", lambda n: n >= 4), ("4>=op", lambda n: 4 >= n),
+            ("3<=op<=5", lambda n: 3 <= n <= 5),
+            ("op==9223372036854775807", lambda n: n == 2**63-1),
+        ]
+        selectors = [0, 2, 3, 4, 5, 6, 2**63-1]
+        calls = "\n".join(f"law ok{i}(x)=main({n},x)==x" for i,n in enumerate(selectors))
+        for cond, active in cases:
+            src = (f"fn main(op,option)=if {cond} {{ min(tune(option),option) }} "
+                   f"else {{ option }}\n{calls}\n")
+            count = 2*len(selectors)
+            keep = 2*sum(not active(n) for n in selectors)
+            with self.subTest(cond=cond), session(self.tool, self.work, "--incremental") as p:
+                for body, status, hits in (("x","miss",0), ("min(x,x)","partial",keep)):
+                    self.src.write_text(f"fn tune(x)={body}\n"+src)
+                    self.increment(p, self.check, status, count, hits)
+                self.src.write_text("fn tune(x)=min(x,1)\n"+src)
+                request(p, *self.check, error="E34")
+
+    def test_dispatch_fallback(self):
+        # Even when an outer call is clean we must check every nested use.
+        # A variable with the first formal's prefix must not match it.
+        cases = [
+            ("op==1", "main(1,x)", 2),
+            ("op==1", "main(0,tune(x))", 3),
+            ("op==1", "main(0,main(1,x))", 3),
+            ("op==1", "main(tune(1),x)", 3),
+            ("op==1", "main(0+1,x)", 2),
+            ("op<=1", "main(-1,x)", 2),
+            ("op>=1", "main(x,x)", 2),
+            ("option>=1", "main(0,x)", 2),
+            ("1<=option", "main(0,x)", 2),
+            ("op<=option", "main(0,x)", 2),
+            ("op==0 && option>1", "main(0,x)", 2),
+        ]
+        for cond, call, count in cases:
+            src = (f"fn main(op,option)=if {cond} {{ tune(option) }} else {{ if op==0 {{ option }} else {{ option }} }}\n"
+                   f"law ok(x)={call}==x\n")
+            with self.subTest(cond=cond, call=call), session(self.tool, self.work, "--incremental") as p:
+                for body in ("x", "min(x,x)"):
+                    self.src.write_text(f"fn tune(x)={body}\n"+src)
+                    self.increment(p, self.build, "miss", count, 0)
+                previous = self.output.read_bytes()
+                self.src.write_text("fn tune(x)=min(x,1)\n"+src)
+                fresh = subprocess.run([self.tool, "--json", *self.check], cwd=self.work, capture_output=True, timeout=5)
+                self.assertEqual(fresh.returncode, 1)
+                self.assertEqual(json.loads(fresh.stderr)["code"], "E34")
+                request(p, *self.build, error="E34")
+                self.assertEqual(self.output.read_bytes(), previous)
+
+    def test_dispatch_identity(self):
+        # The second callee collides with the first. Its unchanged body
+        # qualifies for branch selection, but only for its exact name.
+        code = ("fn tag1602(op,x)=if op==0 {{ x }} else {{ op }}\nfn tune(x)={}\n"
+                "fn tag3060(op,x)=if op==1 {{ tune(x) }} else {{ {} }}\nfn main(x)=x\n"
+                "law a(x)=tag1602(0,x)==x\nlaw b(x)=tag3060(0,x)==x\n")
+        with session(self.tool, self.work, "--incremental") as p:
+            self.src.write_text(code.format("x","x"))
+            self.increment(p, self.check, "miss", 4, 0)
+            self.src.write_text(code.format("max(x,x)","x"))
+            self.increment(p, self.check, "partial", 4, 2)
+            self.src.write_text(code.format("x","min(x,0)"))
+            request(p, *self.check, error="E34")
+        marker = "mov qword ptr [dispatch_budget],SCRIPT_LIMIT"
+        tool = self.witness("incremental.s", marker, marker.replace("SCRIPT_LIMIT", "0"))
+        with session(tool, self.work, "--incremental") as p:
+            for body in ("x", "max(x,x)"):
+                self.src.write_text(code.format(body,"x"))
+                self.increment(p, self.check, "miss", 4, 0)
+
+    def test_dispatch_transcript(self):
+        tool = self.traced_compiler()
+        code = ("fn tune(x)={}\nfn main(op,x)=if op==0 {{ x }} else {{ "
+                "if 2<=op<=4 {{ tune(x) }} else {{ x }} }}\n"
+                "law a(x)=main(0,x)==x\nlaw b(x)=main(3,x)==x\nlaw c(x)=main(5,x)==x\n")
+        self.src.write_text(code.format("x"))
+        self.laws.write_text(code.format("max(x,x)"))
+        before, after = [subprocess.check_output([self.tool, "smt", path], timeout=5)
+                         for path in (self.src, self.laws)]
+        first, middle, last = [m.start() for m in re.finditer(rb"\(push\)\n\(declare-const",
+                                after) if m.start() > after.index(b"(define-fun Fv_main")]
+        expected = after[:first]+b" "*(middle-first)+after[middle:last]+b" "*(len(after)-last)
+        payload = frame(*self.check)+frame("check", self.laws.name)
+        r = subprocess.run([tool, "session", "--incremental"], cwd=self.work, input=payload,
+                           capture_output=True, check=True, timeout=10)
+        self.assertEqual([json.loads(line)["reused"] for line in r.stdout.splitlines()], [0,4])
+        self.assertEqual(r.stderr, before+expected)
 
     def test_incremental_graph(self):
         # Generate acyclic call graphs independently of SMT. All functions

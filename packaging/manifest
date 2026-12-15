@@ -57,6 +57,7 @@ source src/bitwise.s
 source src/challenge.s
 source src/crc.inc
 source src/diagnostics.s
+source src/dispatch.s
 source src/driver.s
 source src/expr.s
 source src/fold.s

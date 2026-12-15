@@ -7,9 +7,11 @@ str incremental_flag, "--incremental"
 .equ I_COUNT,8
 .equ I_NAME,12
 .equ I_BODY,16
+# Private scratch index at the unused end of the worker mapping.
+.equ I_INDEX,KEY_MAX-4*65536
 # Each declaration has one local section and at most three definitions.
 # Allow another local section for a separate result spec.
-.if I_HEADER+SCRIPT_LIMIT+I_BODY*(4*F_MAX+1)+8*Q_LIMIT > KEY_MAX
+.if I_HEADER+SCRIPT_LIMIT+I_BODY*(4*F_MAX+1)+8*Q_LIMIT > I_INDEX
     .error "scope keys exceed session storage"
 .endif
 .bss
@@ -69,7 +71,7 @@ scope_close:
     lea rcx,[rax+r8*8+I_BODY]
     add rcx,rdi
     sub rcx,[session_key]
-    cmp rcx,KEY_MAX
+    cmp rcx,I_INDEX
     ja large
     mov rcx,rax
     mov rax,r9
@@ -181,10 +183,12 @@ scope_affected:
 2:  clc
     ret
 
+.include "src/dispatch.s"
+
 # Differences in opaque globals or signatures still invalidate the tail.
 # Otherwise propagate each change forward through all dependent exports.
 # A local proof is reusable only if its bytes, checks and polarities match
-# and none of its tokens can refer to an affected export.
+# and no affected export can influence its result.
 scope_match:
     xor eax,eax
     test r15,r15
@@ -225,11 +229,23 @@ scope_match:
     jne .Lscope_change
     lea rsi,[rbp+r8+I_BODY]
     lea rdi,[rsi+r9]
+    test r10,r10
+    jnz .Lscope_proof
     call scope_affected
-    jc .Lscope_change
+    jnc .Lscope_clean
+    # Only byte-identical exports with indirect dependencies qualify.
+    mov rdx,rbp
+    sub rdx,[session_key]
+    jmp .Lscope_mark
+.Lscope_proof:
+    call dispatch_affected
+    jc .Lscope_miss
+.Lscope_clean:
     mov eax,1
     ret
 .Lscope_change:
+    xor edx,edx
+.Lscope_mark:
     mov esi,[rbp+I_NAME]
     test esi,esi
     jz .Lscope_miss
@@ -238,6 +254,10 @@ scope_match:
     lea rdi,[rbp+r8+I_BODY]
     call scope_token
     bts [scope_bits],eax
+    jnc 1f
+    xor edx,edx                    # disable the slot after any collision
+1:  mov rcx,[session_key]
+    mov [rcx+I_INDEX+rax*4],edx
     mov byte ptr [scope_dirty],1
 .Lscope_miss:
     xor eax,eax
@@ -252,6 +272,7 @@ scope_match:
 # balanced scope. Blanks preserve every remaining diagnostic's Q_PREFIX.
 # Keep fresh queries in source order, moving records only toward the front.
 scope_filter:
+    mov qword ptr [dispatch_budget],SCRIPT_LIMIT
     call scope_previous
     mov rbp,[session_key]
     add rbp,I_HEADER

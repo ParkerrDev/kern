@@ -36847,7 +36847,7 @@
     "editProofs": {
       "label": "Incremental proof selection and profile checks",
       "path": "src/incremental.s",
-      "sha256": "27ae66d23303ddf91e311e510542d2cd6afbc78ea4ab005d74b8565f83fed1ec"
+      "sha256": "dcaa257ba157944c40a94cd86abee0d3c9f7ed5a1a0e55081b81f708f0631717"
     },
     "dependencies": {
       "label": "Rechecking proofs that depend on changed definitions",
@@ -36902,7 +36902,7 @@
     "sessionTests": {
       "label": "Solver activity and cache fault tests",
       "path": "tests/session.py",
-      "sha256": "85bb29fc302854ab2898b6a5ba0c3614f30995df1e5a5ad38af821a21636cb0d"
+      "sha256": "c9c271348618e47618c3623b84ba447ca7eeffb407511cb06efcbc80914ea302"
     },
     "sessionRun": {
       "label": "48 public cache cases per target",
