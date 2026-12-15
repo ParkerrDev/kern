@@ -1188,9 +1188,18 @@ when some do not fit. Shares use the full tree total, rounded to the
 nearest hundredth of a percent with halves rounded up. Nested directories
 overlap, so their shares can sum to more than 100%.
 
-Each worker keeps a bounded heap of ordinary files. The parent merges
-these candidates, resolves shared identities and ranks completed
-directories in a separate heap. It merges the two sorted lists for
+Each worker keeps a bounded heap of ordinary files. If a worker finds
+more than twice the requested limit of new directories, it marks each
+local hard-link winner’s directory and all its ancestors. It can finish
+the remaining directories before sending results. For those directories
+it sends the best rows and credits the completed totals to their parents.
+Smaller groups send all their directory records directly.
+
+The parent receives complete paths for the unresolved directories. It
+decides which names own shared files across workers and finishes their
+totals. Both storage limits still count every directory and path,
+including those omitted from the transfer. The parent combines the
+file and directory candidates in separate heaps, then merges them for
 `entries`. The monotonic `scan_ms` timer stops after the directory totals
 are complete, before the final sort and JSON output. The directory
 report limits apply. JSON rejects `-s`, `--lca` and invalid UTF-8 in the
@@ -1200,8 +1209,12 @@ The [ranking model](../proofs/Ranked.lean) shows when discarding a row
 locally preserves the best rows after a merge. It assumes a consistent
 ordering and correct selection of the worst retained row. It also checks
 name storage bounds and arithmetic steps in the share calculation.
-[Executable tests](../tests/ldu.py) check the heap and encoder against
-a separate filesystem walk on both Linux targets.
+The [early completion model](../proofs/EarlyTotals.lean) shows that
+deferring charges for marked owners preserves every total. It assumes
+parents precede children, the starting marks cover every possible
+recipient and the tree stays fixed. It does not check the wire format
+or ID remapping. [Executable tests](../tests/ldu.py) compare both paths
+with a separate filesystem walk on both Linux targets.
 
 ## Optimized profile
 

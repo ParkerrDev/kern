@@ -415,6 +415,74 @@ def rank_checks(work, programs):
     print("36 ranked reports per target with tied cutoffs, long paths and linked names")
 
 
+def reduced_tree(tree, counts):
+    for prefix, count in zip(("a", "a-tag", "z"), counts, strict=True):
+        for i in range(count):
+            leaf = tree / prefix / f"d{i:02}" / "sub"
+            leaf.mkdir(parents=True)
+            (leaf / "item").write_bytes(b"x"*(17*i+ord(prefix[0])))
+    # A linked name in the undivided prefix, interleaved retained and
+    # finished branches, and a winning name under the second root.
+    anchors = ("a-tag/d01/sub/item", "a/d00/sub/item", "z/d00/sub/item")
+    for name, paths in zip(anchors, (("a/d00/sub/copy", "z/d00/other"),
+                                    ("before", "a-tag/d00/sub/link"),
+                                    ("a/d00/alias", "z/d00/sub/x")), strict=True):
+        for alias in paths:
+            (tree / alias).hardlink_to(tree / name)
+
+
+def early_checks(work, programs):
+    # Test both directions across the cutoff of twice the requested limit.
+    total = 0
+    for index, counts in enumerate(((1, 2, 19), (19, 21, 1), (19, 23, 17))):
+        tree = work / f"cut{index}" / "tree"
+        reduced_tree(tree, counts)
+        for links in (True, False):
+            info, rows = ranked.inventory(tree, links)
+            for limit, depth in ((1, None), (2, 1), (7, 3), (19, None)):
+                expected = ranked.Expected(info, rows, True, limit, depth)
+                flags = ["-a", "--json", "--top", str(limit)]
+                if links:
+                    flags.append("-l")
+                if depth is not None:
+                    flags += ["-d", str(depth)]
+                reference = None
+                for program in programs:
+                    for width in (1, 2, 3):
+                        args = [*program, *flags, "-j", str(width), "tree"]
+                        raw = subprocess.check_output(args, cwd=tree.parent, timeout=10)
+                        ranked.verify(raw, "compact", expected)
+                        actual = json.loads(raw)
+                        actual.pop("scan_ms")
+                        if reference is not None and actual != reference:
+                            raise AssertionError((args, index, "changed after folding"))
+                        reference = actual
+                total += 3
+    print(f"{total} directory ranking checks per target across the transfer cutoff")
+
+
+def reduced_limits(work):
+    # Each worker fits separately. Even with all its rows finalized locally,
+    # the full tree must still exceed these two independent limits.
+    base = work / "limits"
+    for name in ("a", "b"):
+        for i in range(8):
+            (base / "tree" / name / str(i)).mkdir(parents=True)
+    source = Path("utilities/ldu.pig").read_text()
+    src, binary = work / "capacity.pig", work / "capacity"
+    for decl, small, reason in (("words parent[262144]", "words parent[13]", b"too many directories"),
+                                ("buf paths[33554432]", "buf paths[96]", b"traversal failed")):
+        src.write_text(source.replace(decl, small))
+        for arch, prefix in (("x86_64", []), ("aarch64", ["qemu-aarch64-static"])):
+            subprocess.run(["./slop-cross", "build", src, "--io", "--workers", "--opt", "--no-solver",
+                            "--target", arch, "-o", binary], check=True, timeout=10)
+            cmd = [*prefix, binary, "--json", "--top", "1", "-j", "2", "tree"]
+            result = subprocess.run(cmd, cwd=base, capture_output=True, timeout=10)
+            if result.returncode != 2 or result.stdout or reason not in result.stderr:
+                raise AssertionError(result)
+    print("Global directory and path limits checked after worker reduction")
+
+
 def large_shares(work):
     # Exercise the overflow branch without requiring petabytes of storage.
     tree = work / "shares"
@@ -502,6 +570,11 @@ if __name__ == "__main__":
             "propext, Quot.sound": "monotone insert replace noHiddenWinner sameTop roundHalfUp fastProduct nameBounds separate",
             "propext, Classical.choice, Quot.sound": "residueStep",
         })
+        replay_model(work, "EarlyTotals", {
+            "propext": "seeded unchanged",
+            "propext, Quot.sound": "stable swap commute reorder delay",
+            "propext, Classical.choice, Quot.sound": "closed twoPhase",
+        })
         compiler(work)
         shared_tree(work / "shared")
         capacity_checks(work)
@@ -515,6 +588,8 @@ if __name__ == "__main__":
         for program in programs:
             check(program, work)
         rank_checks(work, programs)
+        early_checks(work, programs)
+        reduced_limits(work)
         large_shares(work)
         if args.scale:
             uneven_tree(work, programs)

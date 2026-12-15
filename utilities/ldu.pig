@@ -65,6 +65,7 @@ task(1) {
   var received;
   buf paths[33554432];
   var dirs;
+  var folded;
   var here;
   words slots[524288];
   words devices[262144];
@@ -554,6 +555,46 @@ task(1) {
     return total;
   }
 
+  proc complete(i) {
+    let up=parent[i];
+    if ranked!=0 {
+      extra[up]=extra[up]+extra[i];
+      descendants[up]=descendants[up]+descendants[i]+1;
+      if level[i]<=maxDepth {
+        eligible=eligible+1;
+        if kept[1]<limit || amount[i]>=cost[heap[4096]] {
+          let n=offsets[i+1]-offsets[i];
+          copybytes(path,0,paths,offsets[i],n);
+          retain(n,0,amount[i],extra[i],descendants[i],level[i]);
+        }
+      }
+    }
+    amount[up]=amount[up]+amount[i];
+    return 0;
+  }
+
+  # A charge for a shared file can only reach its local winner's
+  # directory and ancestors. Mark those paths before finishing the rest.
+  # Only the prefix used estimates during the split. Later slots start
+  # at zero and become compact directory IDs during transmission.
+  proc settle() {
+    var i=0;
+    while i<distinct {
+      estimates[owners[i]]=1;
+      i=i+1;
+    }
+    var unresolved=0;
+    i=dirs;
+    while i>base {
+      i=i-1;
+      if estimates[i]!=0 {
+        estimates[parent[i]]=1;
+        unresolved=unresolved+1;
+      } else { complete(i); }
+    }
+    return unresolved;
+  }
+
   # Defer linked charges until every alias is known. Reduce in reverse
   # directory order, before rounding or suppressing deep output rows.
   proc rollup() {
@@ -572,17 +613,7 @@ task(1) {
     i=dirs;
     while i>1 {
       i=i-1;
-      let up=parent[i];
-      if ranked!=0 {
-        extra[up]=extra[up]+extra[i];
-        descendants[up]=descendants[up]+descendants[i]+1;
-        if level[i]<=maxDepth {
-          let n=offsets[i+1]-offsets[i];
-          copybytes(path,0,paths,offsets[i],n);
-          rank(n,0,amount[i],extra[i],descendants[i],level[i]);
-        }
-      }
-      amount[up]=amount[up]+amount[i];
+      complete(i);
     }
     return 0;
   }
@@ -662,17 +693,27 @@ task(1) {
     return at;
   }
 
-  proc sendRanking() {
-    send(files);
-    send(syms);
-    send(eligible);
-    send(kept[0]);
-    var i=0;
-    while i<kept[0] {
+  # Small groups cost less to send directly than to rank twice.
+  proc compact(count) {
+    if ranked!=0 && count>2*limit { return 1; }
+    return 0;
+  }
+
+  proc sendOwner(id) {
+    if ranked!=0 && id>=base { return send(estimates[id]); }
+    return send(id);
+  }
+
+  proc sendHeap(slot) {
+    send(kept[slot]);
+    var i=slot*4096;
+    let end=i+kept[slot];
+    while i<end {
       send(kinds[i]);
       send(cost[i]);
       send(second[i]);
       send(depths[i]);
+      if slot!=0 { send(below[i]); }
       let n=lens[i];
       send(n);
       if n>len(out)-pos { flush(); }
@@ -701,6 +742,7 @@ task(1) {
       syms=0;
       eligible=0;
       kept[0]=0;
+      kept[1]=0;
     }
     var i=lo;
     while i<hi { scanOne(i); i=i+1; }
@@ -708,10 +750,17 @@ task(1) {
     while i<dirs { scanOne(i); i=i+1; }
 
     # Lengths frame raw names, including tabs, newlines and non-UTF-8.
+    var count=dirs-base;
+    let reduced=compact(count);
     send(lo);
     send(hi);
-    send(dirs-base);
+    send(count);
     send(distinct);
+    if reduced!=0 {
+      count=settle();
+      send(count);
+      send(offsets[dirs]-offsets[base]);
+    }
     i=lo;
     while i<hi {
       send(amount[i]);
@@ -719,15 +768,20 @@ task(1) {
       i=i+1;
     }
     i=base;
-    while i<dirs {
-      send(parent[i]);
-      if ranked!=0 { send(extra[i]); send(descendants[i]); }
-      send(amount[i]);
-      let n=offsets[i+1]-offsets[i];
-      send(n);
-      if n>len(out)-pos { flush(); }
-      copybytes(out,pos,paths,offsets[i],n);
-      pos=pos+n;
+    var next=base;
+    while next<base+count {
+      if count==dirs-base || estimates[i]!=0 {
+        if ranked!=0 { estimates[i]=next; }
+        sendOwner(parent[i]);
+        if ranked!=0 { send(extra[i]); send(descendants[i]); }
+        send(amount[i]);
+        let n=offsets[i+1]-offsets[i];
+        send(n);
+        if n>len(out)-pos { flush(); }
+        copybytes(out,pos,paths,offsets[i],n);
+        pos=pos+n;
+        next=next+1;
+      }
       i=i+1;
     }
     i=0;
@@ -736,7 +790,7 @@ task(1) {
       send(inodes[i]);
       send(charges[i]);
       if ranked!=0 { send(linkExtra[i]); send(linkKind[i]); }
-      send(owners[i]);
+      sendOwner(owners[i]);
       if useAncestor==0 {
         let n=lengths[i];
         send(n);
@@ -746,7 +800,13 @@ task(1) {
       }
       i=i+1;
     }
-    if ranked!=0 { sendRanking(); }
+    if ranked!=0 {
+      send(files);
+      send(syms);
+      send(eligible);
+      sendHeap(0);
+      if reduced!=0 { sendHeap(1); }
+    }
     return flush();
   }
 
@@ -765,10 +825,7 @@ task(1) {
     return n;
   }
 
-  proc receiveRanking() {
-    files=files+receive();
-    syms=syms+receive();
-    eligible=eligible+receive();
+  proc receiveHeap(slot) {
     let count=receive();
     if count<0 || count>limit { fail("ldu: invalid ranking"); }
     var i=0;
@@ -777,8 +834,10 @@ task(1) {
       let charge=receive();
       let other=receive();
       let depth=receive();
+      var items=1;
+      if slot!=0 { items=receive(); }
       let n=receivePath();
-      retain(n,kind,charge,other,1,depth);
+      retain(n,kind,charge,other,items,depth);
       i=i+1;
     }
     return 0;
@@ -795,13 +854,27 @@ task(1) {
 
   proc combine() {
     var nextRoot=begin;
+    var totalPaths=offsets[base];
     while nextRoot<base {
       let lo=receive();
       let hi=receive();
-      let count=receive();
+      let full=receive();
       let links=receive();
-      if lo!=nextRoot || hi<=lo || hi>base || count<0 || links<0 {
+      if lo!=nextRoot || hi<=lo || hi>base || full<0 || links<0 {
         fail("ldu: invalid result range");
+      }
+      # Omitted directories still count toward both global limits.
+      if full>len(parent)-dirs-folded { fail("ldu: too many directories"); }
+      let reduced=compact(full);
+      var count=full;
+      let start=offsets[dirs];
+      if reduced!=0 {
+        count=receive();
+        let pathSize=receive();
+        if count<0 || count>full { fail("ldu: invalid result range"); }
+        if pathSize<0 || pathSize>len(paths)-totalPaths { fail("ldu: traversal failed"); }
+        folded=folded+(full-count);
+        totalPaths=totalPaths+pathSize;
       }
       while nextRoot<hi {
         amount[nextRoot]=receive();
@@ -819,6 +892,10 @@ task(1) {
         if enqueue(n,charge)!=0 { fail("ldu: traversal failed"); }
         i=i+1;
       }
+      if reduced==0 {
+        totalPaths=totalPaths+(offsets[dirs]-start);
+        if totalPaths>len(paths) { fail("ldu: traversal failed"); }
+      }
       i=0;
       while i<links {
         let fs=receive();
@@ -833,7 +910,13 @@ task(1) {
         record(fs,node,charge,other,kind,n);
         i=i+1;
       }
-      if ranked!=0 { receiveRanking(); }
+      if ranked!=0 {
+        files=files+receive();
+        syms=syms+receive();
+        eligible=eligible+receive();
+        receiveHeap(0);
+        if reduced!=0 { receiveHeap(1); }
+      }
     }
     if cursor!=received { fail("ldu: trailing result data"); }
     return 0;
@@ -1071,7 +1154,7 @@ task(1) {
     numeric(syms);
     nextKey();
     pos=put(out,pos,"dir_count");
-    numeric(dirs-singleton);
+    numeric(dirs+folded-singleton);
     nextKey();
     pos=put(out,pos,"error_count");
     numeric(0);
