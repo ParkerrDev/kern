@@ -1,5 +1,7 @@
 # Measurements
 
+[Rebuilding after a proof edit](session.md#timing-the-edit) took 10.479 ms at the median with incremental checking and 34.000 ms with an ordinary session. Including startup and the first check, those medians were 43.807 ms and 67.344 ms. The [seven changes](incremental.csv) include an unchanged build and an early helper edit where neither mode had a clear lead. [Raw trials](../bench/incremental.json) · [Method](../evaluation/builds/README.md#incremental-proof-checks)
+
 [The latest 24-command replay](blood-architecture.md#type-restricted-size-queries) compared five SlopLang utilities with five Blood tools. SlopLang had the lower median in all 72 comparisons. All 72 simultaneous 95% intervals favored SlopLang. The empty-file search took 321.56 ms for SlopLang and 358.29 ms for Blood at the median. The adjusted ratio interval was 0.850 to 0.943. [Download the table](blood-typed.csv) or inspect the [previous build](blood-architecture.md#deferred-directory-lookups).
 
 [SlopLang and Blood](blood-architecture.md) compares the five released tools and lists the remaining performance gaps. [Download the earlier 72 results](blood-joint.csv) or see the [60-round follow-up on three close searches](blood-tail.csv), the [original medians](blood.csv), the separate [six-command search replay](blood-search.csv) and [directory and disk results](blood-followups.csv).

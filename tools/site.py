@@ -44,7 +44,7 @@ from evaluation.cli.listing import comparisons as listing_comparisons, tail_comp
 from evaluation.cli.scans import export as search_comparisons
 from evaluation.proof_tasks import addition, list_cost, set_cost
 from evaluation.stats.timings import rank
-from evaluation.builds import chains, chain_process, chain_verify, order, registers, scale, scale_verify, selection, session, startup
+from evaluation.builds import chains, chain_process, chain_verify, incremental, order, registers, scale, scale_verify, selection, session, startup
 from evaluation.micro import compare, decimals, footprint, lex_batch, map_workloads, ordering, scan_batch
 
 
@@ -505,6 +505,7 @@ def main():
     _, _, scale_table = scale_times(scale.REPORT, scale_verify)
     scale_plots, scale_sizes, chain_table = scale_times(chains.REPORT, chain_verify)
     orders, order_table = order_times()
+    edits, edits_csv = incremental.export()
     sessions, timings = proof_times()
     cpu, cpu_table = cpu_times()
     fields, field_table = distribution_times(decimals, "fields", {
@@ -530,7 +531,7 @@ def main():
     costs = matched.build_intervals(programs)["cells"]
     strict = {key: [round(v, 2) for v in (cell["ratio"], *cell["simultaneous95"])]
               for key, cell in costs.items()}
-    result = {"launchSizes": launch_sizes, "process": process_plots, "scale": scale_plots, "scaleSizes": scale_sizes, "orders": orders, "induction": induction, "sets": sets, "sequences": sequences, "sessions": sessions,
+    result = {"launchSizes": launch_sizes, "process": process_plots, "scale": scale_plots, "scaleSizes": scale_sizes, "orders": orders, "induction": induction, "sets": sets, "sequences": sequences, "sessions": sessions, "incremental": edits,
               "checks": recorded_checks(), "wordChecks": recorded_words(), "metrics": metrics(), "matched": matched.summarize(programs),
               "strictBuilds": strict, "utilities": utilities,
               "cpuPrograms": footprint.chart(), "patternPrograms": footprint.chart("lex"),
@@ -622,6 +623,7 @@ def main():
                          (Path("docs/chain-select.csv"), selection_table),
                          (Path("docs/chain-registers.csv"), register_table),
                          (Path("docs/order-builds.csv"), order_table),
+                         (Path("docs/incremental.csv"), edits_csv),
                          (Path("docs/session-results.csv"), timings), (Path("docs/worker-limits.csv"), sweep)):
         if "--check" in sys.argv:
             if path.read_text() != output:

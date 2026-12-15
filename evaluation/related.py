@@ -856,6 +856,11 @@ GUIDES = {
     "layoutTests": ("C layout and interchange checks", "tests/layouts.py"),
     "layoutRun": ("68 public layout cases per target", "evaluation/evidence/layouts.json"),
     "layoutExample": ("Decode a binary sample", "examples/records.kn"),
+    "editProofs": ("Incremental proof selection and profile checks", "src/incremental.s"),
+    "editModel": ("Proof coverage and reuse under one faulty copy", "proofs/Incremental.lean"),
+    "editTrials": ("Paired requests across seven compiler scenarios", "bench/incremental.json"),
+    "editRunner": ("Scoped and ordinary session measurements", "evaluation/builds/incremental.py"),
+    "editTable": ("Edit and combined latencies with intervals", "docs/incremental.csv"),
     "sessionChecker": ("Session verifier and cache policy", "src/session.s"),
     "sessionModel": ("Session provenance and invalidation", "proofs/Session.lean"),
     "sessionTests": ("Solver activity and cache fault tests", "tests/session.py"),
@@ -1189,7 +1194,7 @@ for name, (label, ids) in LAWS.items():
         if name == "Transfer":
             BY_LAW[f"LAW-{num:03d}"].extend(WRITEBACK)
         if name == "Recheck":
-            BY_LAW[f"LAW-{num:03d}"].extend(["sessionModel", "sessionTests", "sessionRun", "sessionChecker"])
+            BY_LAW[f"LAW-{num:03d}"].extend(["sessionModel", "sessionTests", "sessionRun", "sessionChecker", "editProofs", "editModel"])
         if name == "Search":
             BY_LAW[f"LAW-{num:03d}"].extend(["searchBridge", "blockSearch", "orderedProof", "searchReplay"])
         if name == "Traversal":
@@ -1236,7 +1241,7 @@ SET_MEASURES = [*STUDY_INPUTS, "setBend", "setArchive", "setCosts", "setReject",
 LIST_MEASURES = ["seqBend", "seqCosts", "seqRuns"]
 
 SUITES = {
-    "BS-BUILD": ["build", "tailsApps", "namesApps", "edgesApps", "orderApps", "bitsApps", "lexApps", "radixApps", "owedApps", "lanesApps", "probeApps", "gatherApps", "seekApps", "fieldApps", "decimalApps", "mapApps", "sliceApps", "proofEdit", "sourceBuild", "profileBuilds", "sessionPairs"], "BS-MICRO": ["seqMicro", "micro", "microTask", "microRun", *MICRO_RUNS], "BS-PROOF": ["verification", "models", "natExample", "natReplay", *LIST_RULES],
+    "BS-BUILD": ["build", "tailsApps", "namesApps", "edgesApps", "orderApps", "bitsApps", "lexApps", "radixApps", "owedApps", "lanesApps", "probeApps", "gatherApps", "seekApps", "fieldApps", "decimalApps", "mapApps", "sliceApps", "proofEdit", "sourceBuild", "profileBuilds", "sessionPairs", "editTrials", "editRunner", "editTable"], "BS-MICRO": ["seqMicro", "micro", "microTask", "microRun", *MICRO_RUNS], "BS-PROOF": ["verification", "models", "natExample", "natReplay", *LIST_RULES],
     "BS-GREP": [*UTILITY_REPEAT, "Search", "fixture", "bloodTools", "profileTools", "rotationTools", "callTools", "registerTools", "orderedIntervals", "orderedLimits", "orderedProof", "workerTests", "workerIntervals"], "BS-LS": ["Listing", "fixture"],
     "BS-FIND": [*POOL_RULES, *POOL_RUNS, "poolApps", "Traversal", "frontierSource", "frontierTests", "frontierPairs", "frontierApps", "frontierBlood", "fixture", "bloodTools", "profileTools", "rotationTools", "callTools", "registerTools", "orderedIntervals", "workerIntervals", "workerLimits", "workerTests"], "BS-HTTP": ["network", "fixture"],
     "BS-AGENT": ["agent", "stats"], "BS-ATTACK": ["agent", "stats"], "BS-CONFORM": ["tailsProfile", "namesProfile", "edgesProfile", "orderProfile", "bitsProfile", "lexProfile", "lexModel", "radixProfile", *RADIX, "owedProfile", "lanesProfile", "probeProfile", "gatherProfile", "seekProfile", "fieldProfile", "decimalProfile", *DECIMAL_RULES, "mapProfile", *MAP_RULES, "sliceProfile", "conform", "native"],

@@ -6879,7 +6879,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ]
       },
       {
@@ -7601,7 +7604,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7634,7 +7640,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7667,7 +7676,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7700,7 +7712,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7733,7 +7748,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7766,7 +7784,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7799,7 +7820,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7832,7 +7856,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7865,7 +7892,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7898,7 +7928,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7931,7 +7964,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7964,7 +8000,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7997,7 +8036,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8030,7 +8072,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8064,6 +8109,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "switchRun",
           "switchTests"
         ],
@@ -8099,6 +8147,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "switchRun",
           "switchTests"
         ],
@@ -8133,7 +8184,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8166,7 +8220,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8199,7 +8256,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8232,7 +8292,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8265,7 +8328,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8298,7 +8364,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8331,7 +8400,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8364,7 +8436,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8397,7 +8472,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8430,7 +8508,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8463,7 +8544,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8496,7 +8580,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8529,7 +8616,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8562,7 +8652,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8596,6 +8689,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "switchRun",
           "switchTests"
         ],
@@ -8631,6 +8727,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "switchRun",
           "switchTests"
         ],
@@ -8665,7 +8764,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8698,7 +8800,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8731,7 +8836,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8764,7 +8872,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8797,7 +8908,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8830,7 +8944,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8863,7 +8980,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8896,7 +9016,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8929,7 +9052,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8962,7 +9088,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8995,7 +9124,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9028,7 +9160,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9061,7 +9196,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9094,7 +9232,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9128,6 +9269,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "switchRun",
           "switchTests"
         ],
@@ -9163,6 +9307,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "switchRun",
           "switchTests"
         ],
@@ -9197,7 +9344,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9230,7 +9380,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9263,7 +9416,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9296,7 +9452,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9329,7 +9488,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9362,7 +9524,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9395,7 +9560,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9428,7 +9596,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9462,6 +9633,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "budgetChange",
           "budgetClient",
           "budgetReplay",
@@ -9514,6 +9688,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "budgetChange",
           "budgetClient",
           "budgetReplay",
@@ -9566,6 +9743,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "depDriver",
           "depBefore",
           "depAfter",
@@ -9607,6 +9787,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "depDriver",
           "depBefore",
           "depAfter",
@@ -9647,7 +9830,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9680,7 +9866,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9714,6 +9903,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "switchRun",
           "switchTests"
         ],
@@ -9749,6 +9941,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "switchRun",
           "switchTests"
         ],
@@ -9783,7 +9978,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9817,6 +10015,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "tailModel",
           "tailTests",
           "registerChainModel",
@@ -9879,7 +10080,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9912,7 +10116,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9945,7 +10152,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9979,6 +10189,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "tailModel",
           "tailTests",
           "registerChainModel",
@@ -10041,7 +10254,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10074,7 +10290,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10107,7 +10326,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10141,6 +10363,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "tailModel",
           "tailTests",
           "registerChainModel",
@@ -10203,7 +10428,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10236,7 +10464,10 @@
           "proofEdit",
           "sourceBuild",
           "profileBuilds",
-          "sessionPairs"
+          "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10270,6 +10501,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "workspaceRun",
           "namesWorkspace",
           "edgesWorkspace",
@@ -10317,6 +10551,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "workspaceRun",
           "namesWorkspace",
           "edgesWorkspace",
@@ -10364,6 +10601,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "workspaceRun",
           "namesWorkspace",
           "edgesWorkspace",
@@ -10411,6 +10651,9 @@
           "sourceBuild",
           "profileBuilds",
           "sessionPairs",
+          "editTrials",
+          "editRunner",
+          "editTable",
           "workspaceRun",
           "namesWorkspace",
           "edgesWorkspace",
@@ -24921,7 +25164,9 @@
           "sessionModel",
           "sessionTests",
           "sessionRun",
-          "sessionChecker"
+          "sessionChecker",
+          "editProofs",
+          "editModel"
         ],
         "core": false,
         "fixture_digest": null,
@@ -24939,7 +25184,9 @@
           "sessionModel",
           "sessionTests",
           "sessionRun",
-          "sessionChecker"
+          "sessionChecker",
+          "editProofs",
+          "editModel"
         ],
         "core": false,
         "fixture_digest": null,
@@ -30792,7 +31039,9 @@
           "sessionModel",
           "sessionTests",
           "sessionRun",
-          "sessionChecker"
+          "sessionChecker",
+          "editProofs",
+          "editModel"
         ]
       },
       {
@@ -30807,7 +31056,9 @@
           "sessionModel",
           "sessionTests",
           "sessionRun",
-          "sessionChecker"
+          "sessionChecker",
+          "editProofs",
+          "editModel"
         ]
       },
       {
@@ -31414,7 +31665,7 @@
     "build": {
       "label": "Build plans and gaps",
       "path": "evaluation/builds/README.md",
-      "sha256": "e8894744dd3496cb7ca623dbe6cb92c69b92002adade2aae096540d7ec7fcdea"
+      "sha256": "a3882f2f9231962179d4c3a03d71fdd76f5f8777be22e2416e23bde881b54aa0"
     },
     "micro": {
       "label": "Kernel oracles",
@@ -35586,6 +35837,31 @@
       "path": "examples/records.kn",
       "sha256": "a000f881214bbad7d3651a7baa624f5a26c6afcdadbb822d0670ecb66a14068f"
     },
+    "editProofs": {
+      "label": "Incremental proof selection and profile checks",
+      "path": "src/incremental.s",
+      "sha256": "6982ff81965d476f1ae89521d32dd595e072ba67ebdf137541bff79d778f79f6"
+    },
+    "editModel": {
+      "label": "Proof coverage and reuse under one faulty copy",
+      "path": "proofs/Incremental.lean",
+      "sha256": "e6705bd88130540036e4341cd427fb529e4474075330cedb15ed275b13a527e8"
+    },
+    "editTrials": {
+      "label": "Paired requests across seven compiler scenarios",
+      "path": "bench/incremental.json",
+      "sha256": "dd65398686080d10d05f1a752c12bfc21268d4776751754e1ceca4cfae479889"
+    },
+    "editRunner": {
+      "label": "Scoped and ordinary session measurements",
+      "path": "evaluation/builds/incremental.py",
+      "sha256": "fc9d7780714fff4f1211111cd9ac9775757e270bd653325bfb2e38d1e86157dd"
+    },
+    "editTable": {
+      "label": "Edit and combined latencies with intervals",
+      "path": "docs/incremental.csv",
+      "sha256": "b789c3f106a532baa23ae9782a7967e60ecbc9272109214cb702dad55e853191"
+    },
     "sessionChecker": {
       "label": "Session verifier and cache policy",
       "path": "src/session.s",
@@ -36219,7 +36495,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "1f3ecf399e0a2e104f7b1c2a9363c840336eee35cef421791944b126d4f45fa5"
+      "sha256": "768fd58fa3e60c002ee216a9aa6f3e81dd6cd74abe52fb405969b32e5952192f"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",

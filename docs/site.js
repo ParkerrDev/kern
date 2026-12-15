@@ -479,7 +479,25 @@ function drawScale() {
 }
 
 function drawSession() {
-  const phase = $("session-phase").value || "pair";
+  const phase = $("session-phase").value || "edit";
+  const editing = phase === "edit" || phase === "combined";
+  $("session-intro").hidden = !editing;
+  $("session-legacy").hidden = editing;
+  $("session-edits").hidden = !editing;
+  $("session-original").hidden = editing;
+  if (editing) {
+    const combined = phase === "combined";
+    $("session-heading").textContent = combined ? "First check and rebuild" : "Rebuild after edit";
+    $("session-note").textContent = (combined ?
+      "Includes session startup and the original proof check. " :
+      "Timing starts after the first successful check. ") +
+      "Both modes rebuild the edit-distance program. The intervals leave the result open for no edit and pair selection.";
+    const labels = ["No edit", "Buffer", "Tie rule", "Add law", "Slot", "Pairs", "False law"];
+    const trials = slopData.incremental[phase].map(([, a, b], i) => [labels[i], a, b]);
+    drawTimingPairs($("session-results"), trials, "Default", "Scoped",
+      {0: "Rebuild", 6: "Time to rejection"}, "Change");
+    return;
+  }
   const rows = slopData.sessions[phase];
   const [title, note] = {
     pair: ["Check and build", "Total time includes session startup and both requests. It ends when the build returns."],

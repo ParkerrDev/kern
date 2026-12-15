@@ -711,6 +711,82 @@ const kernData = {
       ]
     ]
   },
+  "incremental": {
+    "edit": [
+      [
+        "No edit",
+        0.917,
+        0.802
+      ],
+      [
+        "Output buffer",
+        34.185,
+        0.919
+      ],
+      [
+        "Tie rule",
+        34.0,
+        10.479
+      ],
+      [
+        "Extra law",
+        34.998,
+        11.301
+      ],
+      [
+        "Slot formula",
+        34.145,
+        30.969
+      ],
+      [
+        "Pair selection",
+        33.877,
+        33.687
+      ],
+      [
+        "False law",
+        41.725,
+        19.051
+      ]
+    ],
+    "combined": [
+      [
+        "No edit",
+        34.38,
+        34.542
+      ],
+      [
+        "Output buffer",
+        67.893,
+        35.073
+      ],
+      [
+        "Tie rule",
+        67.344,
+        43.807
+      ],
+      [
+        "Extra law",
+        68.306,
+        44.931
+      ],
+      [
+        "Slot formula",
+        67.889,
+        64.168
+      ],
+      [
+        "Pair selection",
+        67.241,
+        67.314
+      ],
+      [
+        "False law",
+        74.178,
+        52.647
+      ]
+    ]
+  },
   "checks": [
     {
       "cap": 99,

@@ -647,18 +647,51 @@ class Pilot(unittest.TestCase):
                     expected = round(sorted(t[engine]["wall_ns"] for t in trials)[14]/1e6,3)
                     self.assertEqual((value,float(row[key+"_median_ms"])),(expected,expected))
 
+    def test_incremental_plot(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.builds import incremental as study
+        import subprocess
+        subprocess.run(["node", "tests/session_plot.cjs"], check=True, timeout=10)
+        data = json.loads(study.ARCHIVE.read_bytes())
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        summary, sheet = study.export()
+        self.assertEqual(summary, public["incremental"])
+        self.assertEqual(sheet, Path("docs/incremental.csv").read_text())
+        self.assertEqual(len(data["samples"]), 224)
+        self.assertEqual(data["intervals"]["family_size"], 14)
+        for key in study.CASES:
+            self.assertEqual(study.digest(study.edited(key)), study.PINS["inputs"][key])
+            blocks = [x for x in data["samples"] if x["case"]==key and x["block"]>=2]
+            self.assertEqual(len(blocks), 30)
+            for phase in ("edit", "combined"):
+                title, *values = summary[phase][list(study.CASES).index(key)]
+                self.assertEqual(title, study.CASES[key][0])
+                for side, plotted in zip(("baseline", "candidate"), values, strict=True):
+                    times = [x[side]["edit_ns"]+(x[side]["prime_ns"] if phase=="combined" else 0)
+                             for x in blocks]
+                    self.assertEqual(plotted, round(sorted(times)[14]/1e6, 3))
+        for name, value in (("acceptance", "PASS"), ("revision", "other"), ("pins", {}),
+                            ("samples", data["samples"][1:])):
+            with self.assertRaises(ValueError):
+                study.compute({**data, name: value})
+        trial = data["samples"][0]
+        for bad in ({"artifact": "old"}, {"reply": {}}, {"edit_ns": 0}):
+            with self.assertRaises(ValueError):
+                study.validate_trial(trial["case"], "candidate", {**trial["candidate"], **bad})
+
     def test_session_plot(self):
         page = Page()
         page.feed(Path("docs/index.html").read_text())
         self.assertIn("session-results.csv", page.links)
-        self.assertEqual(page.options["session-phase"], ["pair", "check", "build"])
+        self.assertEqual(page.options["session-phase"], ["edit", "combined", "pair", "check", "build"])
         pilot = json.loads(Path("evaluation/builds/session-pairs.json").read_bytes())
         data = Path("docs/data.js").read_text().removeprefix("const kernData = ").removesuffix(";\n")
         plot = json.loads(data)["sessions"]
         with Path("docs/session-results.csv").open() as fh:
             rows = list(csv.DictReader(fh))
         self.assertEqual(len(rows), 18)
-        for phase in page.options["session-phase"]:
+        for phase in ("pair", "check", "build"):
             names = [name for name, *_ in plot[phase]]
             self.assertEqual(names, ["lfetch", "clamp", "sum", "lfind", "lgrep", "lls"])
             for name, first, second in plot[phase]:

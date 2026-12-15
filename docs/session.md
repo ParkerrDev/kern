@@ -116,6 +116,43 @@ Reuse requires a trusted regular ELF solver at `.venv/bin/z3` beside the compile
 
 The loaded compiler, solver, dynamic libraries, OS and session memory must remain trusted throughout a session. Protect their installation and use a private output directory. A read lease cannot authenticate a solver or independently validate its mathematics. Restart the compiler after any trust change. A session offers no protection against privileged memory modification, coordinated faults affecting both copies, a dishonest solver or a compromised compiler.
 
+## Timing the edit
+
+[Interactive comparison](https://slop-lang.org/#sessions) · [14 measurements](incremental.csv) · [All trials](../bench/incremental.json) · [Reproduce](../evaluation/builds/README.md#incremental-proof-checks)
+
+**Changing the output buffer brought median rebuild time from 34.185 ms to
+0.919 ms.** The executable changed. All 30 solver checks still matched.
+Editing the tie rule changed two checks. Rechecking those two took the
+rebuild to 10.479 ms, including code generation and publication.
+
+Both columns for each phase show median milliseconds over 30 paired trials
+on the edit-distance application. The combined phase adds session startup
+and the initial check. The last row measures rejection of an incorrect law.
+The compiler reports no reusable verdict for that request.
+
+| Change | Checks reused | Default rebuild | Scoped rebuild | Default combined | Scoped combined |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| No edit | 30/30 | 0.917 | 0.802 | 34.380 | 34.542 |
+| Output buffer | 30/30 | 34.185 | 0.919 | 67.893 | 35.073 |
+| Tie rule | 28/30 | 34.000 | 10.479 | 67.344 | 43.807 |
+| Extra law | 30/32 | 34.998 | 11.301 | 68.306 | 44.931 |
+| Slot formula | 12/30 | 34.145 | 30.969 | 67.889 | 64.168 |
+| Pair selection | 2/30 | 33.877 | 33.687 | 67.241 | 67.314 |
+| False law | Rejected | 41.725 | 19.051 | 74.178 | 52.647 |
+
+Adjusted 95% intervals favored incremental checking in five of seven cases
+in each phase. Neither phase showed a clear difference for an unchanged
+file or an edit to the early pair selection function. Editing that function
+invalidated later checks, including the expensive collision proof. Skipping
+two queries saved little total time.
+
+All 384 successful builds matched their expected bytes and 28 independent
+distance results. The 64 rejected builds preserved the previous output.
+These counts include warmups. The shared Linux x86-64 laptop recorded CPU
+and I/O pressure and throttling. The study compares modes of one compiler.
+It leaves performance against other languages, cold files, larger projects
+and other machines open.
+
 ## A checked application
 
 The historical [distance application](../evaluation/distance/oriented.kn) study used 36 solver queries. The current compiler checks six guards for positive constant divisors locally and sends 30 queries. [Regression tests](../tests/pair_distance.py) replay both transcripts. For an unchanged check followed by a build, a new session took 43.12 ms at p50 and two standalone processes took 81.58 ms in a [paired experiment](../evaluation/distance/README.md#cost-of-the-proofs). The hit alone took 1.21 ms at p50. A hit requires an earlier successful check. The [failure tests](../tests/pair_distance.py) replace the selector and address functions with incorrect ones and require a new check after each rejection.

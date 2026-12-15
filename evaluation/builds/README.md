@@ -136,6 +136,57 @@ The recorder captures the host CPU, affinity, governor snapshot and clock metada
 
 [Trace validation](verify.py) checks plan selection, order, process intervals, streams, file transitions, output agreement and repeated image identities. The digests detect accidental drift. A separately controlled signature or trusted copy is required to establish authenticity. The public runner and focused scripts have no withheld tests. The trace format is for developer use only.
 
+## Incremental proof checks
+
+The [experiment](incremental.py) compares two modes of the same compiler
+on the [edit-distance application](../distance/oriented.kn). Download the
+[14 comparisons](../../docs/incremental.csv) or inspect the [raw observations](../../bench/incremental.json).
+The compiler and solver images, source changes, complete executables and
+expected distance output are pinned. The compiler image hash excludes
+path-dependent debug information. This study uses Z3 5.5.0.0 on Linux x86-64.
+
+Reproduce from the repository root with a fresh output directory and a
+verified solver at `.venv/bin/z3`. Pick a logical CPU available on your host.
+The compiler needs a read lease on the solver. A session without reuse
+fails the experiment's protocol check.
+
+```sh
+mkdir -p build/edit-study/compiler/.venv/bin build/edit-study/tmp
+export TMPDIR="$PWD/build/edit-study/tmp"
+git archive bd17bd710b7bc779943cc5cfe82690eb9ceff1c3 Makefile src native |
+  tar xf - -C build/edit-study/compiler
+make -s -j1 -C build/edit-study/compiler slop
+cp .venv/bin/z3 build/edit-study/compiler/.venv/bin/
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run \
+  -o build/edit-study/host.json -- taskset -c 22 python3 -B -m evaluation.builds.incremental \
+  build/edit-study/compiler/slop build/edit-study/run.json
+python3 -B -m evaluation.observe report build/edit-study/host.json
+```
+
+Every trial launches a private supervisor, checks the original file, writes
+the revision at the same path, then builds with `--io --opt`. The ordinary
+session needs a complete source match. The incremental session compares
+[local proof scopes and their active context](../../docs/session.md#rechecking-edited-definitions).
+Both modes rebuild the executable. Each successful output must match its
+pinned bytes and reproduce all 28 distances from a separate Python dynamic
+program. The false law must give E34 at line 12 and leave a sentinel file
+untouched. A missing trial, solver fallback, changed answer count or failed
+output check stops collection.
+
+The edit measurement starts before sending the build frame and ends after
+the response and supervisor exit. The combined measurement adds startup
+and the original check. Neither includes editing files, validating artifacts
+or running the programs. Two warmup blocks and 30 measured blocks each
+shuffle scenario order and the two modes within each scenario. The runner
+keeps every observation, including two warmups. The comparison uses
+nearest-rank median times and geometric means of paired incremental to
+ordinary ratios. The interval calculation uses 10,000 paired bootstrap
+draws with a simultaneous 95% adjustment across all 14 comparisons.
+
+This is a development study of one program on a shared laptop with warm
+filesystem caches. CPU and I/O pressure and increased throttling were
+observed. There is no independent score for the compiler or for Blood here.
+
 ## Compiler sessions
 
 A [separate pilot](session.py) using the [previous lfind source](../blood/archive/lfind-root.kn) and [original runner](history/session-original.py) compares two standalone commands with a new [compiler session](../../docs/session.md). Both sides check one file and then build it unchanged, using the same prebuilt x86-64 compiler, the same installed solver and a new output file. One pair per program runs in each of 30 shuffled blocks. Seed 6301 also selects which side goes first. [All 180 paired observations](session-pairs.json) include matching output digests. The [site table](../../docs/session-results.csv) shows medians in milliseconds.
