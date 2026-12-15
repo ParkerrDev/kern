@@ -1,3 +1,218 @@
+# Unicode 16.0.0 simple case folding. See text/fold.py and text/UNICODE-LICENSE.txt.
+table simple {
+  first last step delta
+  65 90 1 32
+  181 181 1 775
+  192 214 1 32
+  216 222 1 32
+  256 302 2 1
+  306 310 2 1
+  313 327 2 1
+  330 374 2 1
+  376 376 1 -121
+  377 381 2 1
+  383 383 1 -268
+  385 385 1 210
+  386 388 2 1
+  390 390 1 206
+  391 391 1 1
+  393 394 1 205
+  395 395 1 1
+  398 398 1 79
+  399 399 1 202
+  400 400 1 203
+  401 401 1 1
+  403 403 1 205
+  404 404 1 207
+  406 406 1 211
+  407 407 1 209
+  408 408 1 1
+  412 412 1 211
+  413 413 1 213
+  415 415 1 214
+  416 420 2 1
+  422 422 1 218
+  423 423 1 1
+  425 425 1 218
+  428 428 1 1
+  430 430 1 218
+  431 431 1 1
+  433 434 1 217
+  435 437 2 1
+  439 439 1 219
+  440 440 1 1
+  444 444 1 1
+  452 452 1 2
+  453 453 1 1
+  455 455 1 2
+  456 456 1 1
+  458 458 1 2
+  459 475 2 1
+  478 494 2 1
+  497 497 1 2
+  498 500 2 1
+  502 502 1 -97
+  503 503 1 -56
+  504 542 2 1
+  544 544 1 -130
+  546 562 2 1
+  570 570 1 10795
+  571 571 1 1
+  573 573 1 -163
+  574 574 1 10792
+  577 577 1 1
+  579 579 1 -195
+  580 580 1 69
+  581 581 1 71
+  582 590 2 1
+  837 837 1 116
+  880 882 2 1
+  886 886 1 1
+  895 895 1 116
+  902 902 1 38
+  904 906 1 37
+  908 908 1 64
+  910 911 1 63
+  913 929 1 32
+  931 939 1 32
+  962 962 1 1
+  975 975 1 8
+  976 976 1 -30
+  977 977 1 -25
+  981 981 1 -15
+  982 982 1 -22
+  984 1006 2 1
+  1008 1008 1 -54
+  1009 1009 1 -48
+  1012 1012 1 -60
+  1013 1013 1 -64
+  1015 1015 1 1
+  1017 1017 1 -7
+  1018 1018 1 1
+  1021 1023 1 -130
+  1024 1039 1 80
+  1040 1071 1 32
+  1120 1152 2 1
+  1162 1214 2 1
+  1216 1216 1 15
+  1217 1229 2 1
+  1232 1326 2 1
+  1329 1366 1 48
+  4256 4293 1 7264
+  4295 4295 1 7264
+  4301 4301 1 7264
+  5112 5117 1 -8
+  7296 7296 1 -6222
+  7297 7297 1 -6221
+  7298 7298 1 -6212
+  7299 7300 1 -6210
+  7301 7301 1 -6211
+  7302 7302 1 -6204
+  7303 7303 1 -6180
+  7304 7304 1 35267
+  7305 7305 1 1
+  7312 7354 1 -3008
+  7357 7359 1 -3008
+  7680 7828 2 1
+  7835 7835 1 -58
+  7838 7838 1 -7615
+  7840 7934 2 1
+  7944 7951 1 -8
+  7960 7965 1 -8
+  7976 7983 1 -8
+  7992 7999 1 -8
+  8008 8013 1 -8
+  8025 8031 2 -8
+  8040 8047 1 -8
+  8072 8079 1 -8
+  8088 8095 1 -8
+  8104 8111 1 -8
+  8120 8121 1 -8
+  8122 8123 1 -74
+  8124 8124 1 -9
+  8126 8126 1 -7173
+  8136 8139 1 -86
+  8140 8140 1 -9
+  8147 8147 1 -7235
+  8152 8153 1 -8
+  8154 8155 1 -100
+  8163 8163 1 -7219
+  8168 8169 1 -8
+  8170 8171 1 -112
+  8172 8172 1 -7
+  8184 8185 1 -128
+  8186 8187 1 -126
+  8188 8188 1 -9
+  8486 8486 1 -7517
+  8490 8490 1 -8383
+  8491 8491 1 -8262
+  8498 8498 1 28
+  8544 8559 1 16
+  8579 8579 1 1
+  9398 9423 1 26
+  11264 11311 1 48
+  11360 11360 1 1
+  11362 11362 1 -10743
+  11363 11363 1 -3814
+  11364 11364 1 -10727
+  11367 11371 2 1
+  11373 11373 1 -10780
+  11374 11374 1 -10749
+  11375 11375 1 -10783
+  11376 11376 1 -10782
+  11378 11378 1 1
+  11381 11381 1 1
+  11390 11391 1 -10815
+  11392 11490 2 1
+  11499 11501 2 1
+  11506 11506 1 1
+  42560 42604 2 1
+  42624 42650 2 1
+  42786 42798 2 1
+  42802 42862 2 1
+  42873 42875 2 1
+  42877 42877 1 -35332
+  42878 42886 2 1
+  42891 42891 1 1
+  42893 42893 1 -42280
+  42896 42898 2 1
+  42902 42920 2 1
+  42922 42922 1 -42308
+  42923 42923 1 -42319
+  42924 42924 1 -42315
+  42925 42925 1 -42305
+  42926 42926 1 -42308
+  42928 42928 1 -42258
+  42929 42929 1 -42282
+  42930 42930 1 -42261
+  42931 42931 1 928
+  42932 42946 2 1
+  42948 42948 1 -48
+  42949 42949 1 -42307
+  42950 42950 1 -35384
+  42951 42953 2 1
+  42955 42955 1 -42343
+  42956 42956 1 1
+  42960 42960 1 1
+  42966 42970 2 1
+  42972 42972 1 -42561
+  42997 42997 1 1
+  43888 43967 1 -38864
+  64261 64261 1 1
+  65313 65338 1 32
+  66560 66599 1 40
+  66736 66771 1 40
+  66928 66938 1 39
+  66940 66954 1 39
+  66956 66962 1 39
+  66964 66965 1 39
+  68736 68786 1 64
+  68944 68965 1 32
+  71840 71871 1 32
+  93760 93791 1 32
+  125184 125217 1 34
+}
+
 task {
   # LF delimiters are outside both byte budgets. Pattern j occupies
   # patterns[starts[j] .. starts[j+1]), including when its length is zero.
@@ -121,6 +336,13 @@ task {
   buf ruleAllow[65536];
   buf rulePath[65536];
 
+  var unicode;
+  var uEnd;
+  var uSeeds;
+  words uMap[131072];
+  words uNext[131072];
+  words uFreq[256];
+  var uAnchor;
   var folding;
   var invert;
   var quiet;
@@ -576,6 +798,7 @@ task {
   proc treeOption(n) {
     if is(item,n,"--search-zip") { compressed=1; return 1; }
     if is(item,n,"--files") { enumerate=1; recursive=1; listing=1; return 1; }
+    if is(item,n,"--unicode") { unicode=1; return 1; }
     if is(item,n,"--recursive") { recursive=1; return 1; }
     if is(item,n,"--hidden") { hidden=1; return 1; }
     if is(item,n,"--no-ignore") { noIgnore=1; return 1; }
@@ -607,6 +830,7 @@ task {
           say("-P accepts one byte regex with lookaround and an optional repeated capture.");
           say("Use (?=...), (?!...), (?<=...) or (?<!...). Limit 8 stored assertions.");
           say("-e or -f can repeat. Each -e uses LF separators. -f reads LF records.");
+          say("--unicode with -i folds fixed UTF-8 strings using Unicode 16 simple mappings.");
           say("-i folds ASCII. -v inverts. -H shows filenames. -h hides them. -n numbers lines.");
           say("-j1 through -j16 limit workers on regular files. Output follows operand order.");
           say("-q stops at the first hit. -l stops per file. -c counts matching records.");
@@ -1897,6 +2121,231 @@ task {
     return filterRegex();
   }
 
+  # Invalid input bytes act as separators. Only advance past the lead
+  # on error so the next valid character remains available.
+  proc uByte(pattern,pos) {
+    if pattern!=0 { return patterns[pos]; }
+    return record[pos];
+  }
+
+  proc uRead(pattern,pos,limit) {
+    uEnd=pos+1;
+    let lead=uByte(pattern,pos);
+    if lead<128 { return lead; }
+    if lead<194 || lead>244 { return -1; }
+    var width=2;
+    var value=bit(lead,31);
+    var minimum=128;
+    if lead>=224 { width=3; value=bit(lead,15); minimum=2048; }
+    if lead>=240 { width=4; value=bit(lead,7); minimum=65536; }
+    if pos+width>limit { return -1; }
+    var i=pos+1;
+    while i<pos+width {
+      let b=uByte(pattern,i);
+      if b<128 || b>191 { return -1; }
+      value=value*64+b-128;
+      i=i+1;
+    }
+    if value<minimum || value>1114111 || (value>=55296 && value<=57343) { return -1; }
+    uEnd=i;
+    return value;
+  }
+
+  proc uFold(c) {
+    if c>=0 && c<len(uMap) && uMap[c]!=0 { return uMap[c]; }
+    return c;
+  }
+
+  # A single fixed pattern can skip directly to a required
+  # character. Keep one byte cursor per spelling, including the key.
+  proc uSpell(c) {
+    let pos=32*uSeeds;
+    var width=1;
+    if c<128 { branchBytes[pos]=c; }
+    else {
+      if c<2048 { branchBytes[pos]=192+c/64; width=2; }
+      else {
+        if c<65536 { branchBytes[pos]=224+c/4096; width=3; }
+        else {
+          branchBytes[pos]=240+c/262144;
+          branchBytes[pos+1]=128+bit(c/4096,63);
+          width=4;
+        }
+        branchBytes[pos+width-2]=128+bit(c/64,63);
+      }
+      branchBytes[pos+width-1]=128+bit(c,63);
+    }
+    branchWidth[uSeeds]=width;
+    uSeeds=uSeeds+1;
+    return 0;
+  }
+
+  # The high bits store one folded scalar. The low 24 bits hold the
+  # proper prefix length, strictly less than the 16 MiB byte budget.
+  proc uAdvance(base,k,c) {
+    var j=k;
+    while j>0 && shr(fallback[base+j],24)!=c {
+      j=bit(fallback[base+j-1],16777215);
+    }
+    if shr(fallback[base+j],24)==c { return j+1; }
+    return 0;
+  }
+
+  proc uLoad() {
+    var r=0;
+    while r<len(simple) {
+      var a=simple_first[r];
+      while a<=simple_last[r] {
+        let key=a+simple_delta[r];
+        uMap[a]=key;
+        uNext[a]=uNext[key];
+        uNext[key]=a;
+        a=a+simple_step[r];
+      }
+      r=r+1;
+    }
+    return 0;
+  }
+
+  proc uPrepare() {
+    if folding==0 || regex!=0 || enumerate!=0 { fail("lgrep: --unicode requires -i with fixed strings"); }
+    uLoad();
+    var id=0;
+    while id<total {
+      let base=starts[id];
+      var pos=base;
+      var j=0;
+      var k=0;
+      while pos<starts[id+1] {
+        let c=uFold(uRead(1,pos,starts[id+1]));
+        if c<0 { fail("lgrep: --unicode requires UTF-8 patterns"); }
+        if j!=0 { k=uAdvance(base,k,c); }
+        fallback[base+j]=c*16777216+k;
+        pos=uEnd;
+        j=j+1;
+      }
+      ready[id]=j;
+      id=id+1;
+    }
+    if total==1 && ready[0]!=0 && invert==0 {
+      blocks=1;
+    }
+    return 0;
+  }
+
+  # Sample once. The last UTF-8 byte of each spelling gives a cheap
+  # upper bound on its frequency in the sample. Ties favour fewer
+  # spellings and then wider encodings. This only changes scan order.
+  proc uChoose(limit) {
+    var n=0;
+    while n<limit && n<2048 {
+      let b=record[n];
+      uFreq[b]=uFreq[b]+1;
+      n=n+1;
+    }
+    var best=10000000;
+    var i=0;
+    while i<ready[0] && (i==0 || ready[0]<=16) {
+      var c=shr(fallback[i],24);
+      var score=0;
+      var more=1;
+      while more!=0 {
+        if c<128 { score=score+32*uFreq[c]+3; }
+        else { score=score+32*uFreq[128+bit(c,63)]+2; }
+        if c<len(uNext) { c=uNext[c]; } else { c=0; }
+        if c==0 { more=0; }
+      }
+      if score<best { best=score; uAnchor=i; }
+      i=i+1;
+    }
+    var key=shr(fallback[uAnchor],24);
+    uSpell(key);
+    while key<len(uNext) && uNext[key]!=0 {
+      key=uNext[key];
+      uSpell(key);
+    }
+    return 0;
+  }
+
+  proc uStart(pos,limit) {
+    var best=limit;
+    var j=0;
+    while j<uSeeds {
+      if pos==0 || upcoming[j]<pos {
+        if branchWidth[j]==1 {
+          upcoming[j]=findbyte(record,pos,limit-pos,branchBytes[j*32]);
+        } else {
+          upcoming[j]=findbytes(record,pos,limit-pos,branchBytes,j*32,branchWidth[j]);
+        }
+      }
+      if upcoming[j]<best { best=upcoming[j]; }
+      j=j+1;
+    }
+    return best;
+  }
+
+  # Return the first byte of the final matching scalar. It is in the
+  # same LF record as the first one, even when their byte widths vary.
+  proc uFind(id,limit,skip) {
+    var pos=origin;
+    var k=0;
+    let base=starts[id];
+    while pos<limit {
+      if skip!=0 && k==0 {
+        pos=uStart(pos,limit);
+        if pos==limit { return limit; }
+      }
+      let c=uFold(uRead(0,pos,limit));
+      k=uAdvance(base,k,c);
+      if k==ready[id] { return pos; }
+      pos=uEnd;
+    }
+    return limit;
+  }
+
+  # At most 15 preceding scalars and at most three continuation bytes
+  # per scalar. Verify forward to reject invalid bytes and short rows.
+  proc uExact(hit,limit) {
+    var pos=hit;
+    var j=uAnchor;
+    while j>0 {
+      if pos==origin { return 0; }
+      pos=pos-1;
+      var extra=0;
+      while record[pos]>=128 && record[pos]<192 {
+        if pos==origin || extra==3 { return 0; }
+        pos=pos-1;
+        extra=extra+1;
+      }
+      j=j-1;
+    }
+    while j<ready[0] {
+      if pos==limit { return 0; }
+      let key=shr(fallback[j],24);
+      if record[pos]<128 {
+        if codes[record[pos]]!=key { return 0; }
+        pos=pos+1;
+      } else {
+        if uFold(uRead(0,pos,limit))!=key { return 0; }
+        pos=uEnd;
+      }
+      j=j+1;
+    }
+    return 1;
+  }
+
+  proc uBlock(limit) {
+    if uSeeds==0 { uChoose(limit); }
+    if ready[0]>16 { return uFind(0,limit,1); }
+    var pos=origin;
+    while pos<limit {
+      let hit=uStart(pos,limit);
+      if hit==limit || uExact(hit,limit)!=0 { return hit; }
+      pos=hit+1;
+    }
+    return limit;
+  }
+
   proc normalize() {
     var i=0;
     while i<len(codes) {
@@ -1909,6 +2358,7 @@ task {
     }
     if fixed+regex+extended>1 { fail("lgrep: choose one of -F, -E, -P"); }
     if extended!=0 { regex=1; }
+    if unicode!=0 { return uPrepare(); }
     if regex!=0 {
       return compileRegex();
     }
@@ -1957,6 +2407,10 @@ task {
     let base=starts[id];
     let width=starts[id+1]-base;
     if width==0 { return 1; }
+    if unicode!=0 {
+      if uFind(id,origin+size,0)<origin+size { return 1; }
+      return 0;
+    }
     if width>size { return 0; }
     var i=origin;
     let last=origin+size;
@@ -2177,6 +2631,7 @@ task {
   # Each cursor holds the first remaining hit for one pattern, or limit.
   # Advancing past a row invalidates only cursors inside that row.
   proc earliest(limit) {
+    if unicode!=0 { return uBlock(limit); }
     if branches!=0 { return firstBranch(limit); }
     if runWidth!=0 { return findrun(record,origin,limit-origin,runMask,runWidth); }
     if regex!=0 { return findbytes(record,origin,limit-origin,seed,0,seedSize); }

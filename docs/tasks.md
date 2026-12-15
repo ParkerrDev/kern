@@ -880,7 +880,11 @@ make grep-catalog
 
 [The utility](../utilities/lgrep.kn) reads 64 KiB chunks, accumulates at most 16 MiB per record and holds at most 4,096 patterns with at most 16 MiB of pattern payload. LF delimiters are outside the budgets. A nonempty last record counts without LF. A selected record always gets a final LF. Pattern files use the same rule. A command-line pattern has LF separators and can itself be empty. Empty patterns match every record.
 
-Patterns are fixed strings by default (`-F`). Use `-E` for byte regular expressions. Use `-P` for lookaround or the restricted backreference grammar below. Choose only one mode. The case table changes only ASCII uppercase bytes. Embedded NUL and non-UTF-8 input remain data.
+Patterns are fixed strings by default (`-F`). Use `-E` for byte regular expressions. Use `-P` for lookaround or the restricted backreference grammar below. Choose only one mode. By itself, `-i` folds only ASCII uppercase bytes. Embedded NUL and non-UTF-8 input remain data.
+
+Use `--unicode -Fi` to search for fixed UTF-8 strings with [Unicode 16 simple case folding](https://www.unicode.org/Public/16.0.0/ucd/CaseFolding.txt). For example, `build/lgrep --unicode -in 'Straße' log` selects both `Straße` and `ſtraẞE`, preserving each line’s original bytes. It skips `STRASSE`. Each character maps to one character, without normalization or locale rules. Invalid bytes break a possible match and scanning resumes on the following byte. Invalid UTF-8 patterns fail before the first search. The option requires `-i` and rejects regular expressions.
+
+For a single nonempty pattern up to 16 characters, the block scanner samples up to 2,048 bytes and estimates which character has the fewest candidates. It looks for every spelling of that character, then verifies the full pattern. Longer patterns use a prefix table and can skip to any spelling of the first character. See the [model and scope](../proofs/Search.md#unicode-fixed-strings).
 
 The `-E` grammar includes literals, dot, bracket ranges and negation, grouping, alternation, line anchors, `*`, `+`, `?`, `{m}`, `{m,}` and `{m,n}`. Use `\xHH` for a byte, `\t \r \n \f \v` for controls and a backslash for literal punctuation. LF separates records, so `\n` cannot match inside one. The digit, word and space classes (`\d \w \s`), their uppercase complements and the boundaries `\b \B` use ASCII semantics. Both sides of an empty row are nonword. Grouping in `-E` does not capture. That mode rejects backreferences, lookaround, lazy quantifiers and named POSIX classes.
 

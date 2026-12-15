@@ -117,6 +117,70 @@ def zstandard(root):
         yield Case("zstd-bad-"+label, decode, invalid, status=2)
 
 
+def unicode_search(root):
+    # Read the simple pairs directly, independent of the range compressor.
+    source = Path(__file__).resolve().parents[1] / "text/CaseFolding-16.0.0.txt"
+    subprocess.run([sys.executable, "-B", source.with_name("fold.py")], check=True, stdout=subprocess.PIPE)
+    raw = source.read_bytes()
+    if sha256(raw).hexdigest() != "6f1f9c588eb4a5c718d9e8f93b782685e5c7fec872cf05e8e6878053599e09bb":
+        raise ValueError("case folding input changed")
+    pairs = {}
+    for line in raw.decode().splitlines():
+        fields = line.split("; ")
+        if len(fields) >= 3 and fields[1] in ("C", "S"):
+            pairs[int(fields[0], 16)] = int(fields[2], 16)
+    if len(pairs) != 1484:
+        raise ValueError("incomplete simple mappings")
+    args = ("--unicode", "-Fi")
+    before = "".join(map(chr, pairs))
+    after = before.translate(pairs)
+    for name, pattern, word in (("letters", before, after), ("keys", after, before)):
+        put(root, name.encode(), pattern.encode())
+        yield Case("unicode-all-" + name, (*args, "-f", name),
+                   (word + "\n" + word[:-1] + "!").encode(), (word + "\n").encode())
+    yield Case("unicode-simple", (*args, "Straße"), "ſtraẞE\nSTRASSE\nStraße".encode(),
+               "ſtraẞE\nStraße\n".encode())
+    yield Case("unicode-width", (*args, "-n", "Kſ"), b"ks\nkS\nx", b"1:ks\n2:kS\n")
+    yield Case("unicode-no-normalization", (*args, "É"), "e\u0301\né".encode(), "é\n".encode())
+    yield Case("unicode-default-i", (*args, "i"), "İ\nı\nI\ni".encode(), b"I\ni\n")
+    yield Case("unicode-empty", (*args, ""), b"\n\xff", b"\n\xff\n")
+    yield Case("unicode-multi", (*args, "-v", "-e", "σ", "-e", "K"),
+               "ς\nk\nΣ\nok\nA".encode(), b"A\n")
+    yield Case("unicode-malformed", (*args, "aB"), b"a\xffb\n\xffAB\xfe\n", b"\xffAB\xfe\n")
+    junk = b"k\x80\x80\x80\x80s\nk\xc0\x80s\nk\xffs\n\x80kS\x80\n"
+    yield Case("unicode-block-malformed", (*args, "Kſ"), junk*80, b"\x80kS\x80\n"*80)
+    yield Case("unicode-nonbmp-limit", (*args, "\U0010ffff"), b"\xf4\x8f\xbf\xbf\n"*80,
+               b"\xf4\x8f\xbf\xbf\n"*80)
+    yield Case("unicode-truncated", (*args, "𐐀"), b"\xf0\x90\x90", status=1)
+    yield Case("unicode-lf", (*args, "áb"), "Á\nb\n".encode()*200, status=1)
+    yield Case("unicode-cross-read", (*args, "-c", "𐐀K"), b"x"*65534+"𐐨k\n".encode(), b"1\n")
+    yield Case("unicode-overlap", (*args, "-c", "Σ"*100+"k"),
+               ("ς"*60000+"K\n"+"Σ"*15000+"\n").encode(), b"1\n")
+    put(root, b"nul-pattern", b"\x00k\n")
+    yield Case("unicode-nul", (*args, "-f", "nul-pattern"), b"\0K\nK\n"*80, b"\0K\n"*80)
+    for i, invalid in enumerate([b"\x80", b"\xc0\x80", b"\xed\xa0\x80", b"\xf4\x90\x80\x80",
+                                 b"\xe0\x80\x80", b"\xf0\x80\x80\x80", b"\xe2\x82", b"\xc2\n\x80"]):
+        yield Case(f"unicode-invalid-{i}", (*args, invalid), status=2)
+    for flag in ("-F", "-Ei", "-Pi"):
+        yield Case("unicode-flag"+flag, ("--unicode", flag, "a"), status=2)
+    # Exercise the short-pattern filter, cached cursors, overlapping matches
+    # and the long-pattern fallback with varying widths and invalid bytes.
+    rng = random.Random(1729)
+    alphabet = "KKkſSsßẞΣςσǅǆǄϴΘϑθ𐐀𐐨µμΜéÉaA☃\U0010ffff"
+    rows = ["".join(rng.choices(alphabet, k=rng.randrange(8, 75))) for _ in range(1200)]
+    data = b"".join((row+"\n").encode() for row in rows)
+    for i, width in enumerate([1, 1, 2, 3, 5, 11, 16, 17, 18, 32]):
+        pattern = next(row[:width] for row in rows[i:] if len(row) >= width).translate(pairs)
+        answer = b"".join(f"{j}:{row}\n".encode() for j, row in enumerate(rows, 1)
+                          if pattern in row.translate(pairs))
+        yield Case(f"unicode-mixed-{i}", (*args, "-n", pattern), data, answer)
+    for file in (b"u1", b"u2"):
+        put(root, file, data)
+    yield Case("unicode-parallel", (*args, "-j2", "-c", "Σ", "u1", "u2"),
+               stdout=b"".join(f"{f}:{sum('σ' in r.translate(pairs) for r in rows)}\n".encode()
+                               for f in ("u1", "u2")))
+
+
 def basic(root):
     yield Case("help", ("--help",), channel="help")
     yield Case("version", ("--version",), channel="version")
@@ -684,7 +748,7 @@ def main():
     count = 0
     with tempfile.TemporaryDirectory(prefix="lgrep-check-") as tmp:
         root = Path(tmp)
-        groups = [basic, files, projections, errors, ordered_files]
+        groups = [basic, unicode_search, files, projections, errors, ordered_files]
         if args.full:
             groups.extend([expressions, backreferences, lookarounds, alternatives, recursive, limits, zstandard])
         for group in groups:
