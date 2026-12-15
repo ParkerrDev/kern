@@ -37,6 +37,21 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## Searches for repeated text
+
+Use the [byte regex prerequisites](#byte-regular-expressions). Verify that `rg --pcre2-version` reports PCRE2 with JIT support. The local run used PCRE2 10.45. Keep the 3,725 paths in the same order. Pick two available logical CPUs. The timer and each search use a single CPU while the harness uses the other.
+
+```sh
+mkdir -p build/backrefs/frozen
+git archive e16135b305cf28970436ff27cd385834b39f40c7 Makefile src native utilities/lgrep.kn | tar xf - -C build/backrefs/frozen
+make -s -j1 -C build/backrefs/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/backrefs/run.host.json -- \
+  python3 -B -m evaluation.cli.backrefs --frozen build/backrefs/frozen build/backrefs/run.json
+python3 -B -m evaluation.observe report build/backrefs/run.host.json
+```
+
+The [eight patterns](backrefs.py) include `(\w+) == \1` and `(\w+)\s+\1\b` from [Blood’s comparison](https://blood-lang.org/bgrep). The six others exercise word boundaries and punctuation. Every command uses `-P`. The [lgrep grammar](../../docs/tasks.md#repeated-text) permits one repeated capture. The other tools use byte mode with Unicode disabled. The Python reference checks the full stream including path prefixes and final LF on each invocation. Two warmup blocks and 30 measured blocks each contain 24 launches in shuffled order. The [CSV](../../docs/blood-backrefs.csv) reports all 48 simultaneous comparisons.
+
 ## Searches without fixed text
 
 Use the [byte regex prerequisites](#byte-regular-expressions) with the same pinned files and three tools. A fourth executable builds the earlier lgrep source with the current study compiler. Use the two revisions below and two available logical CPUs.

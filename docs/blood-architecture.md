@@ -4,6 +4,31 @@
 
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
 
+## Searches for repeated text
+
+[Compare the searches](https://slop-lang.org/?compare=Blood&rows=backrefs#compare) · [48 comparisons](blood-backrefs.csv) · [All 768 launches](../bench/cli-backrefs.json) · [Reproduce](../evaluation/cli/README.md#searches-for-repeated-text)
+
+[Blood’s bgrep benchmarks](https://blood-lang.org/bgrep) include two cases with different winners against ripgrep. The first, `(\w+) == \1`, has a fixed separator. The second, `(\w+)\s+\1\b`, can match across one or more whitespace bytes. We ran both patterns and six related searches locally with byte matching, explicit paths and a single CPU. Blood’s published numbers use other inputs and versions.
+
+SlopLang finished first in **240 of 240** timed pairs against Blood and **240 of 240** against ripgrep. Across elapsed time, CPU time and peak RSS, the simultaneous 95% intervals favored SlopLang in 24 of 24 comparisons with Blood and 24 of 24 with ripgrep. The laptop recorded CPU pressure, throttling and I/O pressure.
+
+Median elapsed time in milliseconds over 30 measured rounds. The last column counts rounds where SlopLang finished sooner than bgrep.
+
+| Pattern | Matching lines | SlopLang | bgrep 0.1.7 | ripgrep 16.0.0 | Ahead of Blood |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `(\w+) == \1` | 242 | 29.05 | 35.14 | 454.36 | 30/30 |
+| `(\w+)\s+\1\b` | 9,084 | 273.68 | 1,373.41 | 682.43 | 30/30 |
+| `\b(\w+)\s+\1\b` | 347 | 275.56 | 714.14 | 426.46 | 30/30 |
+| `(\w+)::\1` | 7,542 | 45.45 | 111.16 | 251.14 | 30/30 |
+| `(\w+)\.\1\b` | 10,175 | 58.02 | 152.69 | 269.68 | 30/30 |
+| `(\w+) != \1` | 65 | 28.50 | 32.28 | 456.85 | 30/30 |
+| `\b(\w+) = \1\b` | 5,092 | 52.23 | 125.80 | 407.78 | 30/30 |
+| `(\w+)-\1\b` | 123 | 42.81 | 84.08 | 221.50 | 30/30 |
+
+**How it works.** A backreference repeats text matched earlier in the same expression. For example, `xyzabc == abcdef` matches the first pattern because `abc` appears on both sides of the separator. The [new matcher](tasks.md#repeated-text) first finds the separator. A word boundary fixes the length of the capture on that side. Without a boundary, the matcher looks for a common suffix and prefix. Long runs reuse the fixed-string prefix table. Each match stays within one line.
+
+**Checks and limits.** All 768 launches matched Python byte for byte, including filenames and line order, over 3,725 warm files with 2,118,903 records. [Five Lean lemmas](../proofs/RepeatedSearch.lean) cover the overlap test and word boundary reasoning. The [search suite](../tests/lgrep.py) passed 412 checks on each of four builds. Only Linux x86-64 was timed. AArch64 used emulation. SlopLang supports one capture with a disjoint separator. Multiple captures, lookaround, Unicode and general PCRE support remain open. The same compiler and flags produced a 46,194-byte executable, up 6,664 bytes from the [previous version](#searches-without-fixed-text).
+
 ## Searches without fixed text
 
 [Compare eight searches](https://slop-lang.org/?compare=Blood&rows=runs#compare) · [72 comparisons](blood-runs.csv) · [All 1,024 launches](../bench/cli-runs.json) · [Reproduce](../evaluation/cli/README.md#searches-without-fixed-text)
@@ -401,7 +426,7 @@ The [pinned repository](https://github.com/anomalyco/blood/tree/5a34411bb54248d8
 
 | Tool and version tested | Public design | Coverage still missing here |
 | --- | --- | --- |
-| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode, expressions with no required literal or byte run, recursive ignore rules, native decompression, cold files and real traces. SlopLang uses a separate zstd process. |
+| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode, general backreferences, lookaround, expressions with no required literal or byte run, recursive ignore rules, native decompression, cold files and real traces. SlopLang uses a separate zstd process. |
 | [bfd 0.1.2](https://blood-lang.org/bfd) | Workers can take directory work from other workers. Complete path output and literal patterns have dedicated paths. | The full option matrix, skewed real trees, expensive output destinations and cold storage. |
 | [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Per-directory attribution of shared files, the published large trees, cold storage, changing inputs and cross-platform totals. |
 | [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Local tests cover the five published commands plus sorting, replacements and reductions. Compare grouping, updates, larger arrays, number formatting and error behavior next. |

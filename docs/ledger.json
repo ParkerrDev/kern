@@ -30625,6 +30625,10 @@
           "bloodArchitecture",
           "bloodJoint",
           "bloodJointTable",
+          "bloodBackrefs",
+          "bloodBackrefsTable",
+          "bloodBackrefsRunner",
+          "bloodBackrefsProof",
           "bloodRuns",
           "bloodRunsTable",
           "bloodRunsRunner",
@@ -34949,7 +34953,27 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "5a5406681560b691c11510031d23222bde2bc12418a62d45b84c11a6e05dcb60"
+      "sha256": "5778e1080681e5bd16be3c0381ae523f1f95f1f16385dc04d3cc781883579f7d"
+    },
+    "bloodBackrefs": {
+      "label": "Eight repeated text searches and 768 launches",
+      "path": "bench/cli-backrefs.json",
+      "sha256": "3c4c68c2e395e0d181962dce3b7914a9de5efd9f3250ceeea7abff2a4b9a8b33"
+    },
+    "bloodBackrefsTable": {
+      "label": "Backreferences against bgrep and ripgrep",
+      "path": "docs/blood-backrefs.csv",
+      "sha256": "33247d473f9b3555e47a2b56743f6089e7265589f5b435606a18115830348012"
+    },
+    "bloodBackrefsRunner": {
+      "label": "Shared patterns and reference commands",
+      "path": "evaluation/cli/backrefs.py",
+      "sha256": "85761a7421bc995b9b74969c0e6c51ab63195fbc85427380daf4e3e4163c8abd"
+    },
+    "bloodBackrefsProof": {
+      "label": "Suffix, prefix and boundary lemmas",
+      "path": "proofs/RepeatedSearch.lean",
+      "sha256": "c71250ca9186d8b5148beec8844805d4ff087ab1eab353ae91aee7e81a8ccce8"
     },
     "bloodRuns": {
       "label": "Eight searches without fixed text and 1,024 launches",
@@ -35029,7 +35053,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "17209b27d9a57047d05c545942382a2bd74bdb3cc3d43fce62556cdcb380ab22"
+      "sha256": "560b00c97a1b6148b3953c8085a8d8943c4eade0a07deb6db6563ab52d241abc"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",

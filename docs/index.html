@@ -20,12 +20,12 @@
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
-  <script defer src="sprint.js?v=70d81c447504"></script>
+  <script defer src="sprint.js?v=3c70f0d4d7d0"></script>
   <link rel="stylesheet" href="sprint.css?v=c384d2ff9e96">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=38293d6622a6"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
-  <script defer src="workloads.js?v=9bb6137355ac"></script>
+  <script defer src="workloads.js?v=a5b3add67471"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
   <script defer src="picker.js?v=a04380f55700"></script>
@@ -244,6 +244,7 @@ Input     Expected
                 <select id="blood-rows">
                   <option value="summary">One per tool</option>
                   <option value="all">24 commands across five tools</option>
+                  <option value="backrefs">8 searches for repeated text</option>
                   <option value="runs">8 searches without fixed text</option>
                   <option value="regex">8 regex searches vs bgrep</option>
                   <option value="scale">Disk usage on 395,600 entries</option>
@@ -565,6 +566,16 @@ Input     Expected
                 <option value="focus-jpg">Find JPEG files</option>
                 <option value="focus-links">Find symbolic links</option>
                 <option value="focus-suffix">Find numbered Rust files</option>
+              </optgroup>
+              <optgroup label="Repeated text vs bgrep">
+                <option value="backrefs-equality">Same text around ==</option>
+                <option value="backrefs-doubled">Repeated word suffix</option>
+                <option value="backrefs-words">Two identical words</option>
+                <option value="backrefs-scope">Same text around ::</option>
+                <option value="backrefs-member">Repeated text after a dot</option>
+                <option value="backrefs-inequality">Same text around !=</option>
+                <option value="backrefs-assignment">Self-assignment</option>
+                <option value="backrefs-hyphen">Repeated text after a hyphen</option>
               </optgroup>
               <optgroup label="Searches without fixed text">
                 <option value="runs-digits">Five or more digits</option>

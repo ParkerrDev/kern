@@ -108,6 +108,10 @@
     const tool = key === "loop" ? "progression" : key === "mandel" ? "mandelbrot" : "lfields";
     changes["awk-" + key] = trial(rows, awk.detail[key], tool, "bawk", awkTitles[key]);
   }
+  const backrefs = slopData.bloodBackrefs;
+  for (const [key, rows] of Object.entries(backrefs.scores)) {
+    changes["backrefs-" + key] = trial(rows, backrefs.detail[key], "lgrep", "bgrep", "matching lines");
+  }
   const runs = slopData.bloodRuns;
   for (const [key, rows] of Object.entries(runs.scores)) {
     changes["runs-" + key] = trial(rows, runs.detail[key], "lgrep", "bgrep", "matching lines");
@@ -176,7 +180,11 @@
     const large = task.value.startsWith("scale-");
     const expression = task.value.startsWith("regex-");
     const run = task.value.startsWith("runs-");
-    get("sprint-tally").textContent = run ?
+    const repeated = task.value.startsWith("backrefs-");
+    get("sprint-tally").textContent = repeated ?
+      "Repeated text matching " + backrefs.detail[task.value.slice("backrefs-".length)].pattern +
+      ". lgrep, bgrep and ripgrep matched Python on 3,725 files. lgrep supports one capture." :
+      run ?
       "Eight searches without fixed text. Both versions of lgrep used the same compiler. The newer one skips lines missing a required run of bytes." :
       expression ?
       "Eight byte regex searches over 3,725 source files. Python and ripgrep agreed on every matching line and its position in the output." :
@@ -202,7 +210,7 @@
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
     get("sprint-note").textContent = (disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
-      field || query || object || category || expression || run ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
+      field || query || object || category || expression || run || repeated ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";
