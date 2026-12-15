@@ -397,6 +397,73 @@ theorem refinementFits {edge rem bound l h x : Int}
   unfold fits at *
   omega
 
+/- A one-sided correction t tightens the range for x exactly when
+   both x and x+t lie in the original interval. This formulation also
+   handles a negative scale, which exchanges the affected endpoints. -/
+inductive Scaled (edge rem : Int) : Int → Int → Int → Int → Prop where
+  | start : Scaled edge rem 1 (min 0 edge) (max 0 edge) rem
+  | add {k l h x y : Int} (prev : Scaled edge rem k l h x) (b : Interval y) :
+      Scaled edge rem k (l + b.lo) (h + b.hi) (x + y)
+  | sub {k l h x y : Int} (prev : Scaled edge rem k l h x) (b : Interval y) :
+      Scaled edge rem k (l - b.hi) (h - b.lo) (x - y)
+  | mul {k l h x : Int} (prev : Scaled edge rem k l h x) (c : Int) :
+      Scaled edge rem (k*c) (min (l*c) (h*c)) (max (l*c) (h*c)) (x*c)
+
+def correction (edge bound : Int) : Int :=
+  min 0 (edge + bound) + max 0 (edge - bound)
+
+theorem refineScaled {edge rem bound k l h x : Int}
+    (coarse : min 0 edge ≤ rem ∧ rem ≤ max 0 edge)
+    (scan : -bound ≤ rem ∧ rem ≤ bound)
+    (chain : Scaled edge rem k l h x) :
+    l - min 0 (correction edge bound * k) ≤ x ∧
+    x ≤ h - max 0 (correction edge bound * k) := by
+  induction chain with
+  | start => rw [Int.mul_one]; unfold correction; omega
+  | add _ b ih =>
+    have := b.left
+    have := b.right
+    omega
+  | sub _ b ih =>
+    have := b.left
+    have := b.right
+    omega
+  | @mul k l h x _ c ih =>
+    let t := correction edge bound * k
+    have mul (y : Int) (lo : l ≤ y) (hi : y ≤ h) :
+        min (l*c) (h*c) ≤ y*c ∧ y*c ≤ max (l*c) (h*c) :=
+      fixedProduct ⟨l,h,lo,hi⟩ c (by dsimp; omega) (by dsimp; omega)
+    have := mul x (by omega) (by omega)
+    have shift := mul (x+t) (by unfold t; omega) (by unfold t; omega)
+    rw [Int.add_mul] at shift
+    rw [← Int.mul_assoc]
+    unfold t at shift
+    omega
+
+theorem scaledCorrectionFits {edge rem bound k l h x : Int}
+    (coarse : min 0 edge ≤ rem ∧ rem ≤ max 0 edge)
+    (scan : -bound ≤ rem ∧ rem ≤ bound)
+    (chain : Scaled edge rem k l h x)
+    (prod : fits (edge*k)) (hl : fits l) (hh : fits h) :
+    fits (correction edge bound * k) ∧
+    fits (l - min 0 (correction edge bound * k)) ∧
+    fits (h - max 0 (correction edge bound * k)) := by
+  have := refineScaled coarse scan chain
+  have range : min 0 edge ≤ correction edge bound ∧ correction edge bound ≤ max 0 edge := by
+    unfold correction
+    omega
+  have delta : fits (correction edge bound * k) := by
+    unfold fits at prod
+    apply fixedProduct ⟨min 0 edge, max 0 edge, range.1, range.2⟩ k
+    · rcases (show min 0 edge = 0 ∨ min 0 edge = edge by omega) with he | he
+      · simp [he]
+      · simpa [he] using prod
+    · rcases (show max 0 edge = 0 ∨ max 0 edge = edge by omega) with he | he
+      · simp [he]
+      · simpa [he] using prod
+  unfold fits at *
+  omega
+
 inductive Op where | add | sub | mul
 def applyOp : Op → Int → Int → Int
   | .add => Int.add

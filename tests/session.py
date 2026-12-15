@@ -258,6 +258,27 @@ class Session(unittest.TestCase):
                     self.assertEqual(request(p, *args, "--no-solver"), "none")
                     self.assertNotEqual(self.output.read_bytes(), good)
 
+    def test_incremental_scaled_remainder(self):
+        limit = 2**63 - 1
+        for target in ("x86_64", "aarch64", "wasm32"):
+            args = (*self.build, "--target", target)
+            with self.subTest(target=target), session(self.tool, self.work, "--incremental") as p:
+                for factor in (2, -2, 3):
+                    peak = abs(factor)*17226
+                    offset = limit-peak if factor > 0 else -limit-1+peak
+                    def edit(k):
+                        self.src.write_text(f"fn main(d)=51684%clamp(d,16972,17484)*({k}){offset:+}")
+                    edit(factor)
+                    self.assertEqual(request(p, *args, "--no-solver"), "none")
+                    good = self.output.read_bytes()
+                    edit(2*factor)
+                    request(p, *args, "--no-solver", error="E47")
+                    request(p, *args, error="E30")
+                    self.assertEqual(self.output.read_bytes(), good)
+                    edit(factor)
+                    self.assertEqual(request(p, *args, "--no-solver"), "none")
+                    self.assertEqual(self.output.read_bytes(), good)
+
     def test_incremental_laws(self):
         head = "fn main(x)=x\n"
         a = "law ge(x) req x>=0 = main(x)>=0\n"

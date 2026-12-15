@@ -343,6 +343,7 @@ rem_width: .quad 0
 rem_near: .quad 0
 rem_far: .quad 0
 rem_edge: .quad 0
+rem_scale: .quad 0
 .text
 
 # ZF is set only at the end of the outer function expression.
@@ -453,12 +454,25 @@ arithmetic:
     jne .Lstore_range
     call final_result
     je .Lstore_range
-    # Addition and subtraction translate each endpoint by a fixed
-    # amount. The same correction will apply after any such chain.
-    cmp ebp,42
-    je .Lrefine
     call rem_consumer
     jne .Lrefine
+    # Addition and subtraction preserve the endpoint correction.
+    # A fixed multiplier scales it and can switch its direction.
+    cmp ebp,42
+    jne .Lkeep_pending
+    mov rax,[r14+LO]
+    cmp rax,[r14+HI]
+    jne .Lrefine
+    test rax,rax
+    jz .Lstore_range
+    imul rax,[rem_scale]
+    jo .Lrefine
+    # The correction lies between zero and the original edge. Check
+    # its worst product before replacing the previous scale.
+    mov rdx,[rem_edge]
+    imul rdx,rax
+    jo .Lrefine
+    mov [rem_scale],rax
     jmp .Lkeep_pending
 .Lstore_range:
     mov [rbx+LO],r8
@@ -574,6 +588,7 @@ arithmetic:
     # One endpoint is zero. Remember the original signed extreme.
     lea rax,[r8+r9]
     mov [rem_edge],rax
+    mov qword ptr [rem_scale],1
 .Lkeep_pending:
     mov [rbx+LO],r8
     mov [rbx+HI],r9
@@ -590,19 +605,22 @@ arithmetic:
     mov rcx,[rem_near]
     mov rdi,[rem_far]
     call scan_remainder
-    # Only the original nonzero endpoint can move. Its correction
-    # fits i64 and moves the translated endpoint inside its interval.
+    # Scale only the improvement, never the full scan bound.
     mov rax,[rem_edge]
     test rax,rax
     js 1f
     sub rax,r9
-    jbe 2f
-    sub [r12+HI],rax
+    jbe 4f
     jmp 2f
 1:  add rax,r9
-    jns 2f
-    sub [r12+LO],rax
-2:
+    jns 4f
+2:  imul rax,[rem_scale]
+    test rax,rax
+    js 3f
+    sub [r12+HI],rax
+    jmp 4f
+3:  sub [r12+LO],rax
+4:
     mov qword ptr [r12+KNOWN],1
     jmp .Loperands
 

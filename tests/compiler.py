@@ -333,6 +333,33 @@ class Kern(unittest.TestCase):
         self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
         self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
 
+    def test_scaled_remainder(self):
+        for sign in (1, -1):
+            for divisor in (1, -1):
+                lo, hi = sorted((16972*divisor, 17484*divisor))
+                term = f"({sign*51684})%clamp(d,{lo},{hi})"
+                for factors, scale in (("*3", 3), ("*(-3)", -3), ("*(-2)*(-3)", 6),
+                                       ("*2*(-3)", -6), ("*clamp(d,2,2)", 2)):
+                    # Translate through zero and back before tightening.
+                    expr = f"fn main(d)={term}{factors}-200000+200000"
+                    peak = sign*scale*17226
+                    limit, step = (MAX, 1) if peak > 0 else (MIN, -1)
+                    self.compile(f"{expr}{limit-peak:+}", "--no-solver")
+                    self.result(limit, divisor*17229)
+                    self.src.write_text(f"{expr}{limit-peak+step:+}")
+                    self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+
+        # A variable factor requires the original bound before multiplying.
+        term = "51684%clamp(d,16972,17484)"
+        self.compile(f"fn main(d,x)={term}*(-2)*clamp(x,-3,4)+{MAX-6*17226}", "--no-solver")
+        self.result(MAX, 17229, -3)
+        self.compile(f"fn main(d)={term}*(-2)*0+{MAX}", "--no-solver")
+        self.result(MAX, 17229)
+        # Reject intermediate overflow even if the final product is zero.
+        self.src.write_text(f"fn main(d)={term}*(-2)*({MAX//34452+1})*0")
+        self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+        self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
+
     def test_remainder_unknown_operand(self):
         # A function result has a logical term but no interval. Tightening
         # the left side must never turn that missing interval into zero.
