@@ -969,6 +969,37 @@ theorem word_hint (pos last step width capacity : Nat)
     (pos ≤ last-16*step → pos+16*step < capacity) := by
   omega
 
+/- Both endpoints of the future 24-byte prefix must be in range.
+   The original 256-stride admission bound dominates the lookahead. -/
+theorem prefix_hints (pos last step width capacity : Nat)
+    (small : capacity < 2^32) (fits : last+width ≤ capacity)
+    (admit : 256*step ≤ last) (wide : 128 ≤ width) :
+    let gap := 24*step
+    gap ≤ last ∧ gap < 2^32 ∧
+    (pos ≤ last-gap ↔ pos+gap ≤ last) ∧
+    (pos ≤ last-gap → pos+gap < capacity ∧ pos+gap+23 < capacity) := by
+  dsimp only
+  omega
+
+/- At any alignment, every potential word byte belongs to a line
+   containing at least one endpoint. A hint need not fill the line. -/
+theorem prefix_lines (start offset : Nat) (inside : offset < 24) :
+    (start+offset)/64 = start/64 ∨ (start+offset)/64 = (start+23)/64 := by
+  omega
+
+theorem prefix_limit (pos step left rest : Nat)
+    (shortTail : rest < step) :
+    pos + 24*step ≤ pos + left*step + rest ↔ 24 ≤ left := by
+  constructor
+  · intro fits
+    by_cases h : 24 ≤ left
+    · exact h
+    have small := Nat.mul_le_mul_right step (show left ≤ 23 by omega)
+    omega
+  · intro far
+    have large := Nat.mul_le_mul_right step far
+    omega
+
 /- AND with -8 selects one of three words. Every preceding byte
    matches. If the word agrees too, the whole 24-byte prefix agrees. -/
 theorem word_select (xs ys : List Byte) (same : xs.length=ys.length)

@@ -1,0 +1,1928 @@
+{
+  "images": {
+    "Kern": "1a3bd41c7ceade139d7b38dd08bd38e5cb91b4310135071dcc1698c8815ff909",
+    "Prior": "efbd3daf35610263852d829c26d45111447c47a26012eccb26f842f4699eee5c"
+  },
+  "rows": {
+    "1024-packed-0": {
+      "Kern": {
+        "future": 907,
+        "instructions": 3628,
+        "records": 931,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 915,
+        "instructions": 1830,
+        "records": 931,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "1024-packed-29": {
+      "Kern": {
+        "future": 907,
+        "instructions": 3628,
+        "records": 931,
+        "skipped": 24,
+        "split_prefixes": 907
+      },
+      "Prior": {
+        "future": 915,
+        "instructions": 1830,
+        "records": 931,
+        "skipped": 16,
+        "split_prefixes": 915
+      }
+    },
+    "1024-packed-51": {
+      "Kern": {
+        "future": 907,
+        "instructions": 3628,
+        "records": 931,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 915,
+        "instructions": 1830,
+        "records": 931,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "1024-packed-9": {
+      "Kern": {
+        "future": 907,
+        "instructions": 3628,
+        "records": 931,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 915,
+        "instructions": 1830,
+        "records": 931,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "129-pair": {
+      "Kern": {
+        "future": 4985,
+        "instructions": 19940,
+        "records": 5009,
+        "skipped": 24,
+        "split_prefixes": 2492
+      },
+      "Prior": {
+        "future": 4993,
+        "instructions": 9986,
+        "records": 5009,
+        "skipped": 16,
+        "split_prefixes": 2496
+      }
+    },
+    "143-stride-0": {
+      "Kern": {
+        "future": 4168,
+        "instructions": 16672,
+        "records": 4192,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 4176,
+        "instructions": 8352,
+        "records": 4192,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "143-stride-16": {
+      "Kern": {
+        "future": 4168,
+        "instructions": 16672,
+        "records": 4192,
+        "skipped": 24,
+        "split_prefixes": 1042
+      },
+      "Prior": {
+        "future": 4176,
+        "instructions": 8352,
+        "records": 4192,
+        "skipped": 16,
+        "split_prefixes": 1044
+      }
+    },
+    "143-stride-32": {
+      "Kern": {
+        "future": 4168,
+        "instructions": 16672,
+        "records": 4192,
+        "skipped": 24,
+        "split_prefixes": 2084
+      },
+      "Prior": {
+        "future": 4176,
+        "instructions": 8352,
+        "records": 4192,
+        "skipped": 16,
+        "split_prefixes": 2088
+      }
+    },
+    "143-stride-48": {
+      "Kern": {
+        "future": 4168,
+        "instructions": 16672,
+        "records": 4192,
+        "skipped": 24,
+        "split_prefixes": 1042
+      },
+      "Prior": {
+        "future": 4176,
+        "instructions": 8352,
+        "records": 4192,
+        "skipped": 16,
+        "split_prefixes": 1044
+      }
+    },
+    "211-packed-0": {
+      "Kern": {
+        "future": 3220,
+        "instructions": 12880,
+        "records": 3244,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 3228,
+        "instructions": 6456,
+        "records": 3244,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "211-packed-29": {
+      "Kern": {
+        "future": 3220,
+        "instructions": 12880,
+        "records": 3244,
+        "skipped": 24,
+        "split_prefixes": 3220
+      },
+      "Prior": {
+        "future": 3228,
+        "instructions": 6456,
+        "records": 3244,
+        "skipped": 16,
+        "split_prefixes": 3228
+      }
+    },
+    "211-packed-51": {
+      "Kern": {
+        "future": 3220,
+        "instructions": 12880,
+        "records": 3244,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 3228,
+        "instructions": 6456,
+        "records": 3244,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "211-packed-9": {
+      "Kern": {
+        "future": 3220,
+        "instructions": 12880,
+        "records": 3244,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 3228,
+        "instructions": 6456,
+        "records": 3244,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "235-pair": {
+      "Kern": {
+        "future": 3393,
+        "instructions": 13572,
+        "records": 3417,
+        "skipped": 24,
+        "split_prefixes": 1696
+      },
+      "Prior": {
+        "future": 3401,
+        "instructions": 6802,
+        "records": 3417,
+        "skipped": 16,
+        "split_prefixes": 1700
+      }
+    },
+    "246-stride-0": {
+      "Kern": {
+        "future": 3208,
+        "instructions": 12832,
+        "records": 3232,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 3216,
+        "instructions": 6432,
+        "records": 3232,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "246-stride-16": {
+      "Kern": {
+        "future": 3208,
+        "instructions": 12832,
+        "records": 3232,
+        "skipped": 24,
+        "split_prefixes": 802
+      },
+      "Prior": {
+        "future": 3216,
+        "instructions": 6432,
+        "records": 3232,
+        "skipped": 16,
+        "split_prefixes": 804
+      }
+    },
+    "246-stride-32": {
+      "Kern": {
+        "future": 3208,
+        "instructions": 12832,
+        "records": 3232,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 3216,
+        "instructions": 6432,
+        "records": 3232,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "246-stride-48": {
+      "Kern": {
+        "future": 3208,
+        "instructions": 12832,
+        "records": 3232,
+        "skipped": 24,
+        "split_prefixes": 802
+      },
+      "Prior": {
+        "future": 3216,
+        "instructions": 6432,
+        "records": 3232,
+        "skipped": 16,
+        "split_prefixes": 804
+      }
+    },
+    "341-stride-0": {
+      "Kern": {
+        "future": 2248,
+        "instructions": 8992,
+        "records": 2272,
+        "skipped": 24,
+        "split_prefixes": 2248
+      },
+      "Prior": {
+        "future": 2256,
+        "instructions": 4512,
+        "records": 2272,
+        "skipped": 16,
+        "split_prefixes": 2256
+      }
+    },
+    "341-stride-16": {
+      "Kern": {
+        "future": 2248,
+        "instructions": 8992,
+        "records": 2272,
+        "skipped": 24,
+        "split_prefixes": 562
+      },
+      "Prior": {
+        "future": 2256,
+        "instructions": 4512,
+        "records": 2272,
+        "skipped": 16,
+        "split_prefixes": 564
+      }
+    },
+    "341-stride-32": {
+      "Kern": {
+        "future": 2248,
+        "instructions": 8992,
+        "records": 2272,
+        "skipped": 24,
+        "split_prefixes": 1124
+      },
+      "Prior": {
+        "future": 2256,
+        "instructions": 4512,
+        "records": 2272,
+        "skipped": 16,
+        "split_prefixes": 1128
+      }
+    },
+    "341-stride-48": {
+      "Kern": {
+        "future": 2248,
+        "instructions": 8992,
+        "records": 2272,
+        "skipped": 24,
+        "split_prefixes": 562
+      },
+      "Prior": {
+        "future": 2256,
+        "instructions": 4512,
+        "records": 2272,
+        "skipped": 16,
+        "split_prefixes": 564
+      }
+    },
+    "350-pair": {
+      "Kern": {
+        "future": 2464,
+        "instructions": 9856,
+        "records": 2488,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 2472,
+        "instructions": 4944,
+        "records": 2488,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "407-pair": {
+      "Kern": {
+        "future": 2371,
+        "instructions": 9484,
+        "records": 2395,
+        "skipped": 24,
+        "split_prefixes": 593
+      },
+      "Prior": {
+        "future": 2379,
+        "instructions": 4758,
+        "records": 2395,
+        "skipped": 16,
+        "split_prefixes": 595
+      }
+    },
+    "460-stride-0": {
+      "Kern": {
+        "future": 1672,
+        "instructions": 6688,
+        "records": 1696,
+        "skipped": 24,
+        "split_prefixes": 1672
+      },
+      "Prior": {
+        "future": 1680,
+        "instructions": 3360,
+        "records": 1696,
+        "skipped": 16,
+        "split_prefixes": 1680
+      }
+    },
+    "460-stride-16": {
+      "Kern": {
+        "future": 1672,
+        "instructions": 6688,
+        "records": 1696,
+        "skipped": 24,
+        "split_prefixes": 836
+      },
+      "Prior": {
+        "future": 1680,
+        "instructions": 3360,
+        "records": 1696,
+        "skipped": 16,
+        "split_prefixes": 840
+      }
+    },
+    "460-stride-32": {
+      "Kern": {
+        "future": 1672,
+        "instructions": 6688,
+        "records": 1696,
+        "skipped": 24,
+        "split_prefixes": 836
+      },
+      "Prior": {
+        "future": 1680,
+        "instructions": 3360,
+        "records": 1696,
+        "skipped": 16,
+        "split_prefixes": 840
+      }
+    },
+    "460-stride-48": {
+      "Kern": {
+        "future": 1672,
+        "instructions": 6688,
+        "records": 1696,
+        "skipped": 24,
+        "split_prefixes": 836
+      },
+      "Prior": {
+        "future": 1680,
+        "instructions": 3360,
+        "records": 1696,
+        "skipped": 16,
+        "split_prefixes": 840
+      }
+    },
+    "552-pair": {
+      "Kern": {
+        "future": 1764,
+        "instructions": 7056,
+        "records": 1788,
+        "skipped": 24,
+        "split_prefixes": 1764
+      },
+      "Prior": {
+        "future": 1772,
+        "instructions": 3544,
+        "records": 1788,
+        "skipped": 16,
+        "split_prefixes": 1772
+      }
+    },
+    "557-sweep-0": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-1": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-10": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-11": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-12": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-13": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-14": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-15": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-16": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-17": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-18": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-19": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-2": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-20": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-21": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-22": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-23": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-24": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-25": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-26": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-27": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-28": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-29": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-3": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-30": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-31": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-32": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-33": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-34": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-35": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-36": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-37": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-38": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-39": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-4": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-40": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-41": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-42": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-43": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-44": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-45": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-46": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-47": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 1576
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 1584
+      }
+    },
+    "557-sweep-48": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-49": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-5": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-50": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-51": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-52": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-53": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-54": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-55": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-56": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-57": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-58": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-59": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-6": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-60": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-61": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-62": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-63": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-7": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-8": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "557-sweep-9": {
+      "Kern": {
+        "future": 1576,
+        "instructions": 6304,
+        "records": 1600,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1584,
+        "instructions": 3168,
+        "records": 1600,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "599-stride-0": {
+      "Kern": {
+        "future": 1288,
+        "instructions": 5152,
+        "records": 1312,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1296,
+        "instructions": 2592,
+        "records": 1312,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "599-stride-16": {
+      "Kern": {
+        "future": 1288,
+        "instructions": 5152,
+        "records": 1312,
+        "skipped": 24,
+        "split_prefixes": 644
+      },
+      "Prior": {
+        "future": 1296,
+        "instructions": 2592,
+        "records": 1312,
+        "skipped": 16,
+        "split_prefixes": 648
+      }
+    },
+    "599-stride-32": {
+      "Kern": {
+        "future": 1288,
+        "instructions": 5152,
+        "records": 1312,
+        "skipped": 24,
+        "split_prefixes": 644
+      },
+      "Prior": {
+        "future": 1296,
+        "instructions": 2592,
+        "records": 1312,
+        "skipped": 16,
+        "split_prefixes": 648
+      }
+    },
+    "599-stride-48": {
+      "Kern": {
+        "future": 1288,
+        "instructions": 5152,
+        "records": 1312,
+        "skipped": 24,
+        "split_prefixes": 644
+      },
+      "Prior": {
+        "future": 1296,
+        "instructions": 2592,
+        "records": 1312,
+        "skipped": 16,
+        "split_prefixes": 648
+      }
+    },
+    "663-pair": {
+      "Kern": {
+        "future": 1433,
+        "instructions": 5732,
+        "records": 1457,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1441,
+        "instructions": 2882,
+        "records": 1457,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "694-stride-0": {
+      "Kern": {
+        "future": 1288,
+        "instructions": 5152,
+        "records": 1312,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1296,
+        "instructions": 2592,
+        "records": 1312,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "694-stride-16": {
+      "Kern": {
+        "future": 1288,
+        "instructions": 5152,
+        "records": 1312,
+        "skipped": 24,
+        "split_prefixes": 322
+      },
+      "Prior": {
+        "future": 1296,
+        "instructions": 2592,
+        "records": 1312,
+        "skipped": 16,
+        "split_prefixes": 324
+      }
+    },
+    "694-stride-32": {
+      "Kern": {
+        "future": 1288,
+        "instructions": 5152,
+        "records": 1312,
+        "skipped": 24,
+        "split_prefixes": 644
+      },
+      "Prior": {
+        "future": 1296,
+        "instructions": 2592,
+        "records": 1312,
+        "skipped": 16,
+        "split_prefixes": 648
+      }
+    },
+    "694-stride-48": {
+      "Kern": {
+        "future": 1288,
+        "instructions": 5152,
+        "records": 1312,
+        "skipped": 24,
+        "split_prefixes": 322
+      },
+      "Prior": {
+        "future": 1296,
+        "instructions": 2592,
+        "records": 1312,
+        "skipped": 16,
+        "split_prefixes": 324
+      }
+    },
+    "723-packed-0": {
+      "Kern": {
+        "future": 1204,
+        "instructions": 4816,
+        "records": 1228,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1212,
+        "instructions": 2424,
+        "records": 1228,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "723-packed-29": {
+      "Kern": {
+        "future": 1204,
+        "instructions": 4816,
+        "records": 1228,
+        "skipped": 24,
+        "split_prefixes": 1204
+      },
+      "Prior": {
+        "future": 1212,
+        "instructions": 2424,
+        "records": 1228,
+        "skipped": 16,
+        "split_prefixes": 1212
+      }
+    },
+    "723-packed-51": {
+      "Kern": {
+        "future": 1204,
+        "instructions": 4816,
+        "records": 1228,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1212,
+        "instructions": 2424,
+        "records": 1228,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "723-packed-9": {
+      "Kern": {
+        "future": 1204,
+        "instructions": 4816,
+        "records": 1228,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1212,
+        "instructions": 2424,
+        "records": 1228,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "768-pair": {
+      "Kern": {
+        "future": 1281,
+        "instructions": 5124,
+        "records": 1305,
+        "skipped": 24,
+        "split_prefixes": 640
+      },
+      "Prior": {
+        "future": 1289,
+        "instructions": 2578,
+        "records": 1305,
+        "skipped": 16,
+        "split_prefixes": 644
+      }
+    },
+    "769-pair": {
+      "Kern": {
+        "future": 1204,
+        "instructions": 4816,
+        "records": 1228,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1212,
+        "instructions": 2424,
+        "records": 1228,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "849-stride-0": {
+      "Kern": {
+        "future": 904,
+        "instructions": 3616,
+        "records": 928,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 912,
+        "instructions": 1824,
+        "records": 928,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "849-stride-16": {
+      "Kern": {
+        "future": 904,
+        "instructions": 3616,
+        "records": 928,
+        "skipped": 24,
+        "split_prefixes": 226
+      },
+      "Prior": {
+        "future": 912,
+        "instructions": 1824,
+        "records": 928,
+        "skipped": 16,
+        "split_prefixes": 228
+      }
+    },
+    "849-stride-32": {
+      "Kern": {
+        "future": 904,
+        "instructions": 3616,
+        "records": 928,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 912,
+        "instructions": 1824,
+        "records": 928,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "849-stride-48": {
+      "Kern": {
+        "future": 904,
+        "instructions": 3616,
+        "records": 928,
+        "skipped": 24,
+        "split_prefixes": 226
+      },
+      "Prior": {
+        "future": 912,
+        "instructions": 1824,
+        "records": 928,
+        "skipped": 16,
+        "split_prefixes": 228
+      }
+    },
+    "865-packed-0": {
+      "Kern": {
+        "future": 1036,
+        "instructions": 4144,
+        "records": 1060,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1044,
+        "instructions": 2088,
+        "records": 1060,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "865-packed-29": {
+      "Kern": {
+        "future": 1036,
+        "instructions": 4144,
+        "records": 1060,
+        "skipped": 24,
+        "split_prefixes": 1036
+      },
+      "Prior": {
+        "future": 1044,
+        "instructions": 2088,
+        "records": 1060,
+        "skipped": 16,
+        "split_prefixes": 1044
+      }
+    },
+    "865-packed-51": {
+      "Kern": {
+        "future": 1036,
+        "instructions": 4144,
+        "records": 1060,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1044,
+        "instructions": 2088,
+        "records": 1060,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "865-packed-9": {
+      "Kern": {
+        "future": 1036,
+        "instructions": 4144,
+        "records": 1060,
+        "skipped": 24,
+        "split_prefixes": 0
+      },
+      "Prior": {
+        "future": 1044,
+        "instructions": 2088,
+        "records": 1060,
+        "skipped": 16,
+        "split_prefixes": 0
+      }
+    },
+    "981-stride-0": {
+      "Kern": {
+        "future": 904,
+        "instructions": 3616,
+        "records": 928,
+        "skipped": 24,
+        "split_prefixes": 904
+      },
+      "Prior": {
+        "future": 912,
+        "instructions": 1824,
+        "records": 928,
+        "skipped": 16,
+        "split_prefixes": 912
+      }
+    },
+    "981-stride-16": {
+      "Kern": {
+        "future": 904,
+        "instructions": 3616,
+        "records": 928,
+        "skipped": 24,
+        "split_prefixes": 226
+      },
+      "Prior": {
+        "future": 912,
+        "instructions": 1824,
+        "records": 928,
+        "skipped": 16,
+        "split_prefixes": 228
+      }
+    },
+    "981-stride-32": {
+      "Kern": {
+        "future": 904,
+        "instructions": 3616,
+        "records": 928,
+        "skipped": 24,
+        "split_prefixes": 452
+      },
+      "Prior": {
+        "future": 912,
+        "instructions": 1824,
+        "records": 928,
+        "skipped": 16,
+        "split_prefixes": 456
+      }
+    },
+    "981-stride-48": {
+      "Kern": {
+        "future": 904,
+        "instructions": 3616,
+        "records": 928,
+        "skipped": 24,
+        "split_prefixes": 226
+      },
+      "Prior": {
+        "future": 912,
+        "instructions": 1824,
+        "records": 928,
+        "skipped": 16,
+        "split_prefixes": 228
+      }
+    }
+  }
+}

@@ -11906,6 +11906,32 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "prefixHints",
+          "prefixTables",
+          "prefixTrace",
+          "prefixTests",
+          "prefixVisits",
+          "prefixClocks",
+          "prefixHosts",
+          "prefixManifest",
+          "prefixSamples",
+          "prefixHintWindows",
+          "prefixHintRecords",
+          "prefixHintFields",
+          "prefixHintEdges",
+          "prefixHintEdgesSamples",
+          "prefixHintGroups",
+          "prefixHintGroupsSamples",
+          "prefixHintRanges",
+          "prefixHintRangesSamples",
+          "prefixHintSwitches",
+          "prefixHintSwitchesSamples",
+          "prefixHintOffsets",
+          "prefixHintOffsetsSamples",
+          "prefixHintSweep",
+          "prefixHintSweepSamples",
+          "prefixHintStride",
+          "prefixHintStrideSamples",
           "copyTiles",
           "copyTileTables",
           "copyTileChecks",
@@ -12362,6 +12388,32 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "prefixHints",
+          "prefixTables",
+          "prefixTrace",
+          "prefixTests",
+          "prefixVisits",
+          "prefixClocks",
+          "prefixHosts",
+          "prefixManifest",
+          "prefixSamples",
+          "prefixHintWindows",
+          "prefixHintRecords",
+          "prefixHintFields",
+          "prefixHintEdges",
+          "prefixHintEdgesSamples",
+          "prefixHintGroups",
+          "prefixHintGroupsSamples",
+          "prefixHintRanges",
+          "prefixHintRangesSamples",
+          "prefixHintSwitches",
+          "prefixHintSwitchesSamples",
+          "prefixHintOffsets",
+          "prefixHintOffsetsSamples",
+          "prefixHintSweep",
+          "prefixHintSweepSamples",
+          "prefixHintStride",
+          "prefixHintStrideSamples",
           "copyTiles",
           "copyTileTables",
           "copyTileChecks",
@@ -12818,6 +12870,32 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "prefixHints",
+          "prefixTables",
+          "prefixTrace",
+          "prefixTests",
+          "prefixVisits",
+          "prefixClocks",
+          "prefixHosts",
+          "prefixManifest",
+          "prefixSamples",
+          "prefixHintWindows",
+          "prefixHintRecords",
+          "prefixHintFields",
+          "prefixHintEdges",
+          "prefixHintEdgesSamples",
+          "prefixHintGroups",
+          "prefixHintGroupsSamples",
+          "prefixHintRanges",
+          "prefixHintRangesSamples",
+          "prefixHintSwitches",
+          "prefixHintSwitchesSamples",
+          "prefixHintOffsets",
+          "prefixHintOffsetsSamples",
+          "prefixHintSweep",
+          "prefixHintSweepSamples",
+          "prefixHintStride",
+          "prefixHintStrideSamples",
           "copyTiles",
           "copyTileTables",
           "copyTileChecks",
@@ -31188,7 +31266,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "52f3628aba7d9a1451944643af2195dbaa871ca512dbb59e1a64b2a76bdc041f"
+      "sha256": "d08dbc7f0fc40f83bf9432b53f48155073a23170e2ca1ea15c4607b780e159c1"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -31883,7 +31961,7 @@
     "lexModel": {
       "label": "First mismatch, masks, word order and overlap",
       "path": "proofs/ByteOrder.lean",
-      "sha256": "3764b5e43ae372a4c9dad73244c45a73aa795f98d17100cee05c59b62afaef33"
+      "sha256": "309ae151b1f80aa85b6e79d6fc5f42c6f170d4b60ec74fc8ce75ea5a97d193fa"
     },
     "lexRunner": {
       "label": "Repeated byte comparison runner",
@@ -32385,6 +32463,136 @@
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
     },
+    "prefixHints": {
+      "label": "Hints for both ends of a comparison prefix on x86-64",
+      "path": "evaluation/micro/prefix_hints.md",
+      "sha256": "72e20533b4c4ee9e49063ad5279bb0a8a82f1b09a3e317e8fe35e3ca9bcc7aab"
+    },
+    "prefixTables": {
+      "label": "Recreate the line placement and regression tables",
+      "path": "evaluation/micro/hint_summary.py",
+      "sha256": "d0ae94f386fb5f222d037857a88b4e2ecba0c4f14d8cace0ef3632b5183fbd69"
+    },
+    "prefixTrace": {
+      "label": "Check the emitted hints against an instruction trace",
+      "path": "evaluation/micro/hint_trace.py",
+      "sha256": "239e6eaee0808c85b76da533abe30758cd1173d78cc820ddbfc59d489624d797"
+    },
+    "prefixTests": {
+      "label": "Verify the hint addresses and comparison tables",
+      "path": "evaluation/micro/test_prefix_hints.py",
+      "sha256": "77e5f0c0eed8431489ccee168ff65f17669c74212fab1486cbee2825cea591c1"
+    },
+    "prefixVisits": {
+      "label": "Instruction counts and line placement in 120 input pairs",
+      "path": "evaluation/micro/history/prefix_hints/traces.json",
+      "sha256": "289f62900886e46c715ad8ddb45f8a79d78b415335934c5a2e4a6ce9065e60ab"
+    },
+    "prefixClocks": {
+      "label": "Process intervals and marker fractions for 432 cases",
+      "path": "evaluation/micro/history/prefix_hints/wall.json.xz",
+      "sha256": "1da486a1e6a187498823f189f5733372bdd76690fbd614cf3cedecd4f8b319a1"
+    },
+    "prefixHosts": {
+      "label": "System load during the comparison hint experiment",
+      "path": "evaluation/micro/history/prefix_hints/hosts.json",
+      "sha256": "bde556e3229ebd8a372a0982fb089cf112c580203b1c4b2bb50d0155d497929f"
+    },
+    "prefixManifest": {
+      "label": "Program sizes and timing hashes for the comparison hints",
+      "path": "evaluation/micro/history/prefix_hints/receipts.json",
+      "sha256": "39f60e6a5343f8887a62c28120740cbab9e08a6dc9b3367773cfcbd5ca0a4a25"
+    },
+    "prefixSamples": {
+      "label": "Comparison hint timings, windows, batches and fields",
+      "path": "evaluation/micro/history/prefix_hints/samples.xz",
+      "sha256": "9fbca24bacbc51fded058cba1905a8f26c4c6c61e022e4f4af61c99e612738bd"
+    },
+    "prefixHintWindows": {
+      "label": "Comparison hint results, 48 moving windows",
+      "path": "evaluation/micro/history/prefix_hints/windows.json",
+      "sha256": "0ba8b0c171d11be1b3ff38d0dfb9508758e1d783289ff12c75abd2f81148afa3"
+    },
+    "prefixHintRecords": {
+      "label": "Comparison hint results, 16 batches",
+      "path": "evaluation/micro/history/prefix_hints/records.json",
+      "sha256": "9c6e82d691061302c635a7d5b622619d299faea98f30d9a102cd6d916eea3175"
+    },
+    "prefixHintFields": {
+      "label": "Comparison hint results, 32 field controls",
+      "path": "evaluation/micro/history/prefix_hints/fields.json",
+      "sha256": "a6995701e2291ea97a99ba47a984d334dadcb702a074e7a14585ee6cbb3140ce"
+    },
+    "prefixHintEdges": {
+      "label": "Comparison hint results, 32 uneven lengths",
+      "path": "evaluation/micro/history/prefix_hints/edges.json",
+      "sha256": "2d5ada9567110994f9b86d38fd8df195ce8c08fe07f2afcd40b03fc08295fcbe"
+    },
+    "prefixHintEdgesSamples": {
+      "label": "Comparison hint timings, 32 uneven lengths",
+      "path": "evaluation/micro/history/prefix_hints/edges.xz",
+      "sha256": "62523f62ac86635d6884b56ab21017a716e051324c3b0a75496b57ac763d0a55"
+    },
+    "prefixHintGroups": {
+      "label": "Comparison hint results, 32 earlier distributions",
+      "path": "evaluation/micro/history/prefix_hints/groups.json",
+      "sha256": "041d73623d35a8edae6b8fcf1ff1c9d8b4b5bec92b35b24917415e4a21504dc7"
+    },
+    "prefixHintGroupsSamples": {
+      "label": "Comparison hint timings, 32 earlier distributions",
+      "path": "evaluation/micro/history/prefix_hints/groups.xz",
+      "sha256": "f07e63cad7d2c9aaadd0c5ab2c6997fc8a9ad6b3e20bf891d13e4b3c6a79bfc9"
+    },
+    "prefixHintRanges": {
+      "label": "Comparison hint results, 48 wider records",
+      "path": "evaluation/micro/history/prefix_hints/ranges.json",
+      "sha256": "f0ffdf7d20c0b394d3e3e58b4b3fd61c54ae628fe6270c4d336682b729a74d8d"
+    },
+    "prefixHintRangesSamples": {
+      "label": "Comparison hint timings, 48 wider records",
+      "path": "evaluation/micro/history/prefix_hints/ranges.xz",
+      "sha256": "297b21697f42054f0bd7ee601c1b44532992067e6a7afa5db49951a063fe17f3"
+    },
+    "prefixHintSwitches": {
+      "label": "Comparison hint results, 64 changes in position",
+      "path": "evaluation/micro/history/prefix_hints/switches.json",
+      "sha256": "5f45e20a824e08aace680813ad77574d4564499daaee4d47e64eac690aa1e955"
+    },
+    "prefixHintSwitchesSamples": {
+      "label": "Comparison hint timings, 64 changes in position",
+      "path": "evaluation/micro/history/prefix_hints/switches.xz",
+      "sha256": "fd666a90d30d0461927d9de4d3cc50e2a46e0f7a7d60c0a1d247f14e70832a9b"
+    },
+    "prefixHintOffsets": {
+      "label": "Comparison hint results, 64 matched offsets",
+      "path": "evaluation/micro/history/prefix_hints/offsets.json",
+      "sha256": "6190008177a18982c7fb56ba009416701ae62ce137efe15fd42a51ff2d5b7f73"
+    },
+    "prefixHintOffsetsSamples": {
+      "label": "Comparison hint timings, 64 matched offsets",
+      "path": "evaluation/micro/history/prefix_hints/offsets.xz",
+      "sha256": "7d1833bbf3b1f91696e0af5d38dab91aebb2f28dec58a09d64ae1845de20f496"
+    },
+    "prefixHintSweep": {
+      "label": "Comparison hint results, all 64 offsets at width 557",
+      "path": "evaluation/micro/history/prefix_hints/sweep.json",
+      "sha256": "8e13d01b9f3428939c25872959c0189c723014549789afa45d30615e7570ced6"
+    },
+    "prefixHintSweepSamples": {
+      "label": "Comparison hint timings, all 64 offsets at width 557",
+      "path": "evaluation/micro/history/prefix_hints/sweep.xz",
+      "sha256": "60d0d8a564c80694f2dd37841e8065341bb912e48a1a0efbb03492d1922d0c03"
+    },
+    "prefixHintStride": {
+      "label": "Comparison hint results, 32 strides at four residues",
+      "path": "evaluation/micro/history/prefix_hints/stride.json",
+      "sha256": "e95679338ca3d73f180b640f9ba56341747260c27eb105bbd9495dd087d3c953"
+    },
+    "prefixHintStrideSamples": {
+      "label": "Comparison hint timings, 32 strides at four residues",
+      "path": "evaluation/micro/history/prefix_hints/stride.xz",
+      "sha256": "d6c9460b90d76d99f16a1486fff6ba3a2ce5f1c90570d76ac691f60b5399dc26"
+    },
     "copyTiles": {
       "label": "Disjoint copies in 16 KiB blocks on x86-64",
       "path": "evaluation/micro/copy_tiles.md",
@@ -32393,7 +32601,7 @@
     "copyTileTables": {
       "label": "Recreate the process, marker and regression tables",
       "path": "evaluation/micro/copy_tiles.py",
-      "sha256": "bc6d9f55f8c0126f69926740751fa1703337530ab5f595a903873f8ec4882d4a"
+      "sha256": "268a857e577c22a2af999487f4e5eabfe18b1870cb2be5004949c594c5bc63ae"
     },
     "copyTileChecks": {
       "label": "Check the tables and copy schedules",
@@ -33428,12 +33636,12 @@
     "bytePairReplay": {
       "label": "Replay byte comparison studies",
       "path": "evaluation/micro/pair_replay.py",
-      "sha256": "043df3930f7fa48a518873a312f229558765568d4b4f115ff8b7e6c06983291b"
+      "sha256": "e129f46f595ecb2337721bfc2929d8924428f06d0853640a5591016557c25342"
     },
     "bytePairTests": {
       "label": "Independent byte loop and study continuity checks",
       "path": "evaluation/micro/test_pairs.py",
-      "sha256": "28727edf9cddb9efb57f71cc0f8e642eafa351ec759fe152d877a08d442d81ef"
+      "sha256": "67ca8aefa5e52500d772d7c334671c3d12fa662952c602734aa2125d6e8546fb"
     },
     "bytePairFullPatch": {
       "label": "All windows, measured source changes",
@@ -34213,7 +34421,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "15b5b4ed99912ad26c285c7958aab8ddf437b678e23291847400f75d80023c84"
+      "sha256": "1ad4971c9f34a37ebb298078f8ed767b580cd6cf152b62a737342ee47f9d1df8"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -35628,7 +35836,7 @@
     "profileTests": {
       "label": "Profile differential checks",
       "path": "tests/optimized.py",
-      "sha256": "7f5b8ff2b279b80ba952165bbf5169b54709d4ce6d0a0af34b246bd97def1e4d"
+      "sha256": "843bff506a5b2f116505aeb3420507d766e6121a32858d7d3b43133161debe6d"
     },
     "profileBackend": {
       "label": "Optimized task backend",
@@ -35723,7 +35931,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "273f5628f60932f9021f1e2ad46df94ffa61f937ae6bdd7289dff4f863f0e035"
+      "sha256": "3aa0c7af32d2df88a48bef47afdf98efb5b5840a1b517cb1a369ad1ea4aa9014"
     },
     "power": {
       "label": "Division by constant powers of two",

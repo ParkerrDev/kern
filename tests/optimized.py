@@ -284,9 +284,10 @@ def strided_orders(work, arch):
         "f7 c1 00 ff 0f 00",
         "41 81 f8 00 20 00 00",
         "42 0f 18 0c ef 42 0f 18 0c ee",
-        # Sixteen guarded strides, then the three possible word starts.
-        "4d 6b dd 10 4d 89 f2 4d 29 da",
-        "4c 39 d3 77 0a 42 0f 18 0c 1f 42 0f 18 0c 1e",
+        # Skip all four hints if the future record is past the last start.
+        "4d 6b dd 18 4d 89 f2 4d 29 da",
+        "4c 39 d3 77 16 42 0f 18 04 1f 42 0f 18 04 1e "
+        "42 0f 18 44 1f 17 42 0f 18 44 1e 17",
         "66 0f d7 c8 ff c1 0f bc c9 83 e1 f8 48 8b 04 0f "
         "4c 8b 0c 0e 48 0f c8 49 0f c9 4c 39 c8 0f 84",
         # An isolated reverse pass skips the already equal head.

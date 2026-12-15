@@ -912,18 +912,21 @@ t_order_loop:
     mov r8d,-1
     jmp .Lreverse_ready
 .Lcompact:
-    # At entry at least 256 strides fit in the remaining span.
+    # A 24-byte prefix may span two lines. Hint both ends of the
+    # future prefix. At entry at least 256 strides fit in the span.
     # Keep the last legal start for a hint in R10. The helper
     # reloads both bases and the width if this comparison ties.
-    imul r11,r13,16
+    imul r11,r13,24
     mov r10,r14
     sub r10,r11
     order_inputs packed,0
 .Lpacked_again:
     cmp rbx,r10
     ja .Lpacked_begin
-    prefetcht0 [rdi+r11]
-    prefetcht0 [rsi+r11]
+    prefetchnta [rdi+r11]
+    prefetchnta [rsi+r11]
+    prefetchnta [rdi+r11+23]
+    prefetchnta [rsi+r11+23]
 .Lpacked_begin:
     # The equality mask has 16 bits. Adding one in ECX selects
     # the first unequal byte or lane 16 when every byte matches.

@@ -1,4 +1,4 @@
-"""Recompute both timing boundaries for the disjoint copy experiment."""
+"""Recompute both timing boundaries for comparison experiments."""
 import argparse
 import json
 import lzma
@@ -14,8 +14,8 @@ NAMES = (*word.STUDIES,"sweep","fields")
 EXTRA = (("sweep","prepared","All 64 offsets"),("fields","prepared","Fields with markers"))
 
 
-def paired(studies,root=ROOT):
-    require(studies.keys()==set(NAMES),"wrong copy studies")
+def paired(studies,root=ROOT,names=NAMES):
+    require(studies.keys()==set(names),"wrong comparison studies")
     inner = {}
     for name,report in studies.items():
         original = wall.paired(report,name,root)
@@ -32,7 +32,7 @@ def paired(studies,root=ROOT):
     return inner
 
 
-def rates(studies,process):
+def rates(studies,process,extra=EXTRA):
     lines = ["| Inputs | Prior Slop | GCC C | Clang C | Rust | Joint | Median vs prior |",
              "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
 
@@ -46,18 +46,18 @@ def rates(studies,process):
     for name,title in word.STUDIES.items():
         add(title,[name])
     add("**Original 304**",word.STUDIES)
-    for name,mode,title in EXTRA:
+    for name,mode,title in extra:
         add(title,[name],mode)
     if process:
         add("Fields without markers",["fields"],"process")
     return "\n".join(lines)
 
 
-def exceptions(inner,outer):
+def exceptions(inner,outer,names=NAMES):
     lines = ["| Clock | Study | Input | Reference | Schedule 1 | Schedule 2 |",
              "| --- | --- | --- | --- | ---: | ---: |"]
     for clock,data in (("Process",outer),("Markers",inner)):
-        for name in NAMES:
+        for name in names:
             for key,result in sorted(data[name]["verdicts"].items()):
                 mode,case,peer = key.split("/")
                 if result!="slower" or (clock=="Markers" and mode=="process"):
@@ -69,27 +69,34 @@ def exceptions(inner,outer):
     return "\n".join(lines)
 
 
-def tables(studies,root=ROOT):
-    inner = paired(studies,root)
-    return rates(studies,True),wall.ratios(studies),rates(inner,False),exceptions(inner,studies)
+def tables(studies,root=ROOT,revision=ROOT):
+    names,extra = NAMES,EXTRA
+    if revision==pair_replay.PREFIX_HINTS:
+        names += ("stride",)
+        extra += (("stride","prepared","Changing alignment"),)
+    inner = paired(studies,root,names)
+    return (rates(studies,True,extra),wall.ratios(studies),rates(inner,False,extra),
+            exceptions(inner,studies,names))
 
 
-def load():
-    return json.loads(lzma.decompress(DEST.read_bytes()))
+def load(root=ROOT):
+    return json.loads(lzma.decompress((root/DEST.name).read_bytes()))
 
 
 if __name__=="__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--replay",action="store_true")
-    mode.add_argument("--export",type=Path,help="folder from pair_replay --copy-tiles --export")
+    mode.add_argument("--export",type=Path,help="folder from pair_replay --export")
+    cli.add_argument("--prefix-hints",action="store_true",help="use the 24-stride comparison study")
     args = cli.parse_args()
+    root = pair_replay.PREFIX_HINTS if args.prefix_hints else ROOT
     if args.export:
-        results = wall.compute(args.export,ROOT)
+        results = wall.compute(args.export,root)
         with lzma.open(args.export/DEST.name,"xb",preset=2) as output:
             output.write(canonical(results))
     else:
-        results = load()
+        results = load(root)
         if args.replay:
-            require(results==wall.compute(ROOT,ROOT),"different copy process intervals")
-    print(*tables(results,args.export or ROOT),sep="\n\n")
+            require(results==wall.compute(root,root),"different process intervals")
+    print(*tables(results,args.export or root,root),sep="\n\n")

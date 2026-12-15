@@ -21,12 +21,14 @@ SHORT_MASKS = ROOT/"history/short_masks"
 SUFFIX_RETRY = ROOT/"history/suffix_retry"
 SELECTED_WORD = ROOT/"history/selected_word"
 COPY_TILES = ROOT/"history/copy_tiles"
+PREFIX_HINTS = ROOT/"history/prefix_hints"
 
 
 def extra_studies(revision=None):
     # Source archives for earlier revisions lack the later generators.
-    has_offsets = revision in (LOCALITY,SHORT_MASKS,SUFFIX_RETRY,SELECTED_WORD,COPY_TILES)
-    sweep = revision in (SELECTED_WORD,COPY_TILES)
+    has_offsets = revision in (LOCALITY,SHORT_MASKS,SUFFIX_RETRY,SELECTED_WORD,COPY_TILES,PREFIX_HINTS)
+    sweep = revision in (SELECTED_WORD,COPY_TILES,PREFIX_HINTS)
+    stride = revision==PREFIX_HINTS
     repeats = revision==SELECTED_WORD
     if revision==SPREAD or has_offsets:
         revision = SWITCHES
@@ -46,6 +48,9 @@ def extra_studies(revision=None):
     if sweep:
         from . import line_sweep
         studies["sweep"] = line_sweep
+    if stride:
+        from . import stride_lines
+        studies["stride"] = stride_lines
     if repeats:
         studies["repeat"] = studies["switches"]
         studies["regroup"] = studies["groups"]
@@ -131,6 +136,7 @@ if __name__=="__main__":
         ("ranges",RANGES,"include the wider record distributions"),
         ("switches",SWITCHES,"include repeated changes of mismatch position"),
         ("spread",SPREAD,"replay the stricter choice of comparison scan"),
+        ("prefix-hints",PREFIX_HINTS,"replay both prefix endpoints and rotating strides"),
         ("copy-tiles",COPY_TILES,"replay disjoint copies in 16 KiB blocks"),
         ("selected-word",SELECTED_WORD,"replay comparisons using one word from the prefix"),
         ("suffix-retry",SUFFIX_RETRY,"replay comparisons that resume after an equal head"),

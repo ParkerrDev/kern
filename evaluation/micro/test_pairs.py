@@ -50,7 +50,7 @@ class Pairs(unittest.TestCase):
         for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE,
                      pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD,
                      pair_replay.LOCALITY,pair_replay.SHORT_MASKS,pair_replay.SUFFIX_RETRY,
-                     pair_replay.SELECTED_WORD):
+                     pair_replay.SELECTED_WORD,pair_replay.PREFIX_HINTS):
             fields = json.loads((root/"fields.json").read_bytes())
             programs = fields["inputs"]["programs"]
             for mode in ("prepared","process"):
@@ -163,6 +163,13 @@ class Pairs(unittest.TestCase):
 
     def test_copy_tiles(self):
         self.check_successor(pair_replay.COPY_TILES,pair_replay.SELECTED_WORD)
+
+    def test_prefix_hints(self):
+        self.check_successor(pair_replay.PREFIX_HINTS,pair_replay.COPY_TILES)
+        protocol = (pair_replay.ROOT/"stride_lines.md").read_text()
+        report = json.loads((pair_replay.PREFIX_HINTS/"stride.json").read_bytes())
+        for program in report["inputs"]["programs"].values():
+            self.assertIn(program["image"],protocol)
 
     def check_successor(self,current,previous):
         self.check_profile(current,previous)
@@ -366,7 +373,7 @@ class Pairs(unittest.TestCase):
         for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE,
                      pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD,
                      pair_replay.LOCALITY,pair_replay.SHORT_MASKS,pair_replay.SUFFIX_RETRY,
-                     pair_replay.SELECTED_WORD,pair_replay.COPY_TILES):
+                     pair_replay.SELECTED_WORD,pair_replay.COPY_TILES,pair_replay.PREFIX_HINTS):
             self.check_hosts(root)
 
     def check_hosts(self,root):
@@ -393,7 +400,7 @@ class Pairs(unittest.TestCase):
             report = json.loads((folder/(name+".json")).read_bytes())
             meta = report["inputs"]
             cases = study.programs()
-            self.assertEqual(len(cases),dict(sweep=64,repeat=64,regroup=32,offsets=64,switches=64,ranges=48,groups=32,edges=32,records=16,fields=32,windows=48)[name])
+            self.assertEqual(len(cases),dict(stride=32,sweep=64,repeat=64,regroup=32,offsets=64,switches=64,ranges=48,groups=32,edges=32,records=16,fields=32,windows=48)[name])
             self.assertEqual(meta["study"],digest(Path(study.__file__).read_bytes()))
             self.assertEqual(meta["cases"],{k:[digest(v.packet),digest(a)] for (_,k),(v,a) in cases.items()})
             self.assertEqual(tuple(o["seed"] for o in report["observations"]),study.SEEDS)
@@ -410,7 +417,7 @@ class Pairs(unittest.TestCase):
             old = json.loads((previous/(name+".json")).read_bytes())["inputs"]
             if folder in (pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD,
                           pair_replay.LOCALITY,pair_replay.SHORT_MASKS,pair_replay.SUFFIX_RETRY,
-                          pair_replay.SELECTED_WORD,pair_replay.COPY_TILES):
+                          pair_replay.SELECTED_WORD,pair_replay.COPY_TILES,pair_replay.PREFIX_HINTS):
                 self.assertEqual(meta["libc"],old["libc"])
                 for tool in ("gcc","clang","rustc","cargo"):
                     self.assertEqual(meta["tools"][tool],old["tools"][tool])
