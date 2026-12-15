@@ -24,7 +24,7 @@ GOALS = ["consistency", "refute", "refute", "refute", "refute",
          "challenge", "consistency", "refute", "refute", "challenge"]
 REVIEW = [
     ("src/bitwise.s", "", "", "0f019372d0d1f25bdc353bdcfa3f0838678fc59c0b24a5edf22e59f0e2e9d8f6"),
-    ("src/task_expr.s", "", "", "4b0e283db34cd3856f0fd14f4999c8affcc500a941d3f4aa118c0d1a0a4fbcda"),
+    ("src/task_expr.s", "", "", "0920f337d4eb150cf9441ef9698f7aadd2fa1815d4fae69fb819ab5fecf4f8a9"),
     ("src/geometry.s", "", "", "0ac0679ae7575a67ab06efc73da3b36efbf7e76a6b8e1558d33478798ab6f6eb"),
     ("src/icons.s", "", "", "0aad8a1a5af2a1caa5ab1c8208605325572cbaa932fea672a18818669fd2255a"),
     ("src/mesh.s", "", "", "e5181ba452ef1669c9f92cecfad5e7b75ceaf96fee110e01b98a5b482cd7c1d3"),
@@ -52,7 +52,7 @@ REVIEW = [
     ("src/assumptions.s", "", "", "70f68c6ef9edc22d4bacb0eebc9a1b6a00820c974d279bb38ed79476190cb8ab"),
     ("src/function.s", "", "", "809c70f49e1ccd3dc12c21f7e6c4357b868351eca8d467f21b3fed54219328f1"),
     ("src/include.s", "", "", "38c965cf5d4f3374745d1020fdcdc7e595a883f5bbc2c48ff2ae7cce6649c012"),
-    ("src/driver.s", "", "", "9c1d0993c67a754ce5d433e87a9db17f4ed7aa57c820833f31a0c9e3782f1dfb"),
+    ("src/driver.s", "", "", "99b5f2f12bc859f408b22ceab0c392fa3a54c5d7dbfbe3ed1ac29f770a0fe9c8"),
     ("src/naturals.s", "", "", "e3a44f08f6facc6194fa71a547bb14ae596fcbd6f78140cbe346f8ff964bf115"),
     ("src/induction.s", "", "", "3feb466e01bd434a49109b2c2527c35b83dd6bee85dd442fc38c440afcc843e8"),
     ("src/sequences.s", "", "", "ca186238a95b4531f2fb535ac0f8797b95a7d58296c92d6764786b9ee7715d1d"),
