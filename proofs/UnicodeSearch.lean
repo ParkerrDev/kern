@@ -259,4 +259,15 @@ theorem checked_parts (fold : Nat → Nat) (left right pre post : Codes) (x y z 
   rw [List.map_reverse, List.reverse_reverse, List.reverse_reverse] at front
   simp [front, first, second, third]
 
+/-- A pair at distance one guarantees both adjacent bytes are in range.
+    Confirming both folded keys permits skipping these two positions. -/
+theorem checked_pair (fold : Nat → Nat) (left right pre post : Codes) (x y a b : Nat)
+    (prefixOk : left.reverse.map fold = pre.reverse)
+    (first : fold x = a) (second : fold y = b) :
+    (left ++ x :: y :: right).map fold = pre ++ a :: b :: post ↔
+      right.map fold = post := by
+  have front := congrArg List.reverse prefixOk
+  rw [List.map_reverse, List.reverse_reverse, List.reverse_reverse] at front
+  simp [front, first, second]
+
 end UnicodeSearch

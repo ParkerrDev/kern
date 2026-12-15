@@ -255,6 +255,16 @@ def unicode_search(root):
         answer = b"".join(f"{j}:{row}\n".encode() for j, row in enumerate(rows, 1)
                           if pattern in row.translate(pairs))
         yield Case(f"unicode-mixed-{i}", (*args, "-n", pattern), data, answer)
+    # The s class can require two bytes (long s). The adjacent pair
+    # must stay on one side of it. Punctuation collisions need checks
+    # at either endpoint, even when the final match has no delimiter.
+    for word, yes, no in [("else ", "ELſE ", "Elſe!"), ("s[az", "ſ[AZ", "ſ{az"),
+                          ("sa[", "ſA[", "ſa{"), ("[as", "[Aſ", "{as"),
+                          ("ksab", "KſAb", "Kſax"), ("ab", "Ab", "ac")]:
+        fill = b"eeeeee llllll aaaaa bbbbb zzzzz [[[[[[ ssssss kkkkk\n"*200
+        good, bad = yes.encode(), no.encode()
+        payload = fill + (bad+b"\n")*200 + good+b"\n"+bad+b"\n"+good
+        yield Case("unicode-duo-"+word.strip(), (*args, word), payload, (good+b"\n")*2)
     # A continuation byte after an otherwise valid prefix cannot be
     # skipped when verifying a variable-width prefix in reverse.
     for letter, variants in (("s", "sSſ"), ("k", "kKK"), ("σ", "Σςσ"), ("𐐀", "𐐀𐐨")):

@@ -2304,6 +2304,28 @@ task {
     return i+1;
   }
 
+  # A class such as s (also long s) can split a short pattern into
+  # runs shorter than three bytes. Pair the selected key with a
+  # neighbor only when both classes consist of single ASCII bytes.
+  proc uDuo(id) {
+    let base=starts[id];
+    let at=uAnchor[id];
+    if uAscii(shr(fallback[base+at],24))==0 { return 0; }
+    if at>0 && uAscii(shr(fallback[base+at-1],24))!=0 {
+      uAnchor[id]=at-1;
+    } else {
+      if at+1==ready[id] || uAscii(shr(fallback[base+at+1],24))==0 { return 0; }
+    }
+    let j=base+uAnchor[id];
+    uGap[id]=1;
+    uPartner[id]=shr(fallback[j+1],24);
+    uBytes[4*uSeeds]=shr(fallback[j],24);
+    uBytes[4*uSeeds+1]=uPartner[id];
+    uWidth[uSeeds]=2;
+    uSeeds=uSeeds+1;
+    return 1;
+  }
+
   proc uTriple(id,cutoff) {
     var best=cutoff;
     var at=0;
@@ -2362,11 +2384,15 @@ task {
     if ready[id]>=3 && (best==3 || best>=32) && uTriple(id,best+32)!=0 {
       next=uAnchor[id]+3;
     } else {
-      var key=shr(fallback[base+uAnchor[id]],24);
-      uSpell(key);
-      while key<len(uNext) && uNext[key]!=0 {
-        key=uNext[key];
+      if best>=32 && uDuo(id)!=0 {
+        next=uAnchor[id]+2;
+      } else {
+        var key=shr(fallback[base+uAnchor[id]],24);
         uSpell(key);
+        while key<len(uNext) && uNext[key]!=0 {
+          key=uNext[key];
+          uSpell(key);
+        }
       }
     }
     # Skip only columns whose every spelling has width one.
@@ -2408,13 +2434,13 @@ task {
       # Reject masked punctuation and wrong interior bytes before
       # spending a full verification on a potentially long prefix.
       if gap==0 || (codes[record[hit+1]]==uBytes[base+1] &&
-                     codes[record[hit+2]]==uBytes[base+2] &&
+                     (width==2 || codes[record[hit+2]]==uBytes[base+2]) &&
                      codes[record[hit]]==uBytes[base]) {
         if uGuard[id]==0 { return hit; }
         let check=hit+width+uGuard[id]-1;
         if check<limit && uAccept[id*256+record[check]]!=0 { return hit; }
       }
-      # Triples can overlap. Advance by one after a rejected guard.
+      # Seeds can overlap. Advance by one after a rejected guard.
       scan=hit+1;
     }
     return limit;
@@ -2452,7 +2478,7 @@ task {
 
   # Check a fixed-width prefix in the forward loop. Otherwise verify
   # each scalar while stepping back and require it to end at the exact
-  # boundary. A masked pair already passed the adjacent triple check.
+  # boundary. A masked pair already passed the adjacent key checks.
   proc uExact(id,hit,limit) {
     let base=starts[id];
     let width=ready[id];
@@ -2483,7 +2509,11 @@ task {
       }
       pos=hit;
       j=uAnchor[id];
-      if uGap[id]!=0 { pos=pos+3; j=j+3; }
+      if uGap[id]!=0 {
+        let matchedWidth=uWidth[uFirst[id]];
+        pos=pos+matchedWidth;
+        j=j+matchedWidth;
+      }
     }
     while j<width {
       if pos==limit { return 0; }
