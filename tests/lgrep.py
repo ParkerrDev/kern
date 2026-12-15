@@ -8,6 +8,8 @@ import json
 import os
 from pathlib import Path
 import platform
+import random
+import re
 import shutil
 import subprocess
 import sys
@@ -167,7 +169,7 @@ def ordered_files(root):
 
 def errors(root):
     for i, args in enumerate([(), ("-e",), ("-f",), ("-n",), ("--",), ("--unknown", "a"),
-                              ("-E", "a"), ("-G", "a"), ("-P", "a"), ("-r", "a"),
+                              ("-E", "["), ("-G", "a"), ("-P", "a"), ("-r", "a"),
                               ("-f", "missing"), ("x", "missing"), ("x", "."),
                               ("-q", "x", "missing")]):
         yield Case(f"invalid-{i}", args, status=2)
@@ -179,6 +181,54 @@ def errors(root):
     yield Case("full-count", ("-c", "x"), b"a\n", status=2, channel="full")
     yield Case("closed-pipe", ("x",), b"x\n", status=2, channel="closed")
     yield Case("quiet-no-writes", ("-q", "y"), b"yes\n", channel="full")
+
+
+def expressions(root):
+    """Compare LF-delimited bytes with an independent matcher, including the block path."""
+    rows = [b"", b"ababa", b"_42", b"fn check(", b"\\", b"123xyz", b"ABC]", b"\t\r a",
+            b"\x00\xff", b"\x80a", b"xyababa", b"\xff", b"abcaaabcbca", b"]-",
+            b"\x00" * 65532 + b"abc", b"x" * 65535 + b"fn valid(", b"ababa" * 80]
+    rows.extend(bytes(p) for n in range(5) for p in product(b"ab_X1 ", repeat=n))
+    rows.append(b"fn unterminated(")
+    data = b"\n".join(rows)
+    patterns = (
+        rb"fn [a-z_]+\(", rb"^(a|ab){0,2}a$", rb"^$", rb"^.[^a-z]?\d*$", rb"(a|b)*a(ab)?a",
+        rb"abc|xyz|_", rb"\b\w+\b", rb"\w\B\w", rb"[\s\d_]+", rb"^\S\D\W",
+        rb"^[]A-Z-]+$", rb"\x00\xFF", rb"\xff$", rb"\t\r", rb"\\", rb"ababa[ ]",
+        rb"a(b|c){2,}a", rb"(a?)*$", rb"a{0}b", rb"^(ab|b){1,3}$", rb"^a+|xyz$",
+        rb"\n", rb"b\x0aa", rb"[^]]+", rb"(a|)b", rb"", rb"^.*abc$", rb"ababa",
+        rb"ab(ab|ba)*X", rb"(a|b)+(a?b){2,3}", rb"^\b[a-z_]", rb"(a{0}b?)*X",
+    )
+    for i, pattern in enumerate(patterns):
+        for flags in ("", "i", "v"):
+            matcher = re.compile(pattern, re.ASCII | (re.I if "i" in flags else 0))
+            expected = b"".join(b"%d:" % j + row + b"\n" for j, row in enumerate(rows, 1)
+                                if bool(matcher.search(row)) != ("v" in flags))
+            yield Case(f"expression-{i}-{flags}", ("-En"+flags, "--", pattern), data, expected, int(not expected))
+
+    put(root, b"patterns", b"^abc$\n^\\x00\n")
+    put(root, b"left", b"abc\na\n1\n")
+    put(root, b"right", b"\x00xyz\nabc\n")
+    put(root, b"none", b"")
+    yield Case("expr-list", ("-El", "-j2", "a.c", "right", "left"), stdout=b"right\nleft\n")
+    yield Case("expr-inputs", ("-j2", "-EHc", "-e", "[0-9]", "-f", "patterns", "left", "right"),
+               stdout=b"left:2\nright:2\n")
+    yield Case("expr-empty-file", ("-Evf", "none"), b"abc", b"abc\n")
+    yield Case("expr-no-backtracking", ("-Ec", "(a|aa)*[b]"), b"a" * 1048576, b"0\n", 1)
+    yield Case("expr-depth", ("-Eq", "("*256+"a"+")"*256), b"a")
+    yield Case("expr-budget", ("-Ec", "a{4095}"), b"a"*4095, b"1\n")
+    rejects = b"prefix0\n" * 8192
+    for flag, out in (("c", b"1\n"), ("q", b""), ("n", b"8193:prefix2\n")):
+        yield Case("expr-block-"+flag, ("-E"+flag, "prefix[2]"), rejects+b"prefix2\n", out)
+    # More distinct histories than cache entries. Check rejection and a later acceptance.
+    data = bytes(random.Random(914).choices(b"ab", k=16000))
+    yield Case("expr-cache-overflow", ("-Ec", "(a|b)*a(a|b){11}[z]"),
+               data+b"\n"+data+b"a"*12+b"z\n", b"1\n")
+    yield Case("expr-exclusive", ("-FE", "a"), status=2)
+    for i, pattern in enumerate(("(", ")", "?", "a+?", "[^", "[z-a]", "[[:alpha:]]", "\\",
+                                 r"\1", r"\x0", "(?=a)", "a{2,1}", "a{", "a{4096}",
+                                 "a{4097}", "(" * 257 + ")" * 257, r"[\b]", r"^+", r"\b?")):
+        yield Case(f"expr-error-{i}", ("-E", pattern), status=2)
 
 
 def limits(root):
@@ -282,7 +332,7 @@ def main():
         root = Path(tmp)
         groups = [basic, files, projections, errors, ordered_files]
         if args.full:
-            groups.append(limits)
+            groups.extend([expressions, limits])
         for group in groups:
             for case in group(root):
                 count += 1

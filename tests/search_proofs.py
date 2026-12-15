@@ -14,48 +14,49 @@ from locate import crc
 
 PINS = {
     "proofs/OrderedSearch.lean": "f0eddafad9eebdfb2a5ce4839923c314f99471b4eb27e213500137378c39d21c",
-    "proofs/Traversal.lean": "90c311cd98f655d1db27c10788eab63aebce7017ce9e97c971d2aa1ad1feead9",
+    "proofs/Traversal.lean": "e8bf43b511c0395fe17a0ca9e1599b4a1db47cc4ed93d49bf79c415f6336b34e",
+    "proofs/RegexSearch.lean": "c27bed06fd785e3f2199fce2e9fa609ad8d3c692d268acde588e13e2c34cca78",
     "native/task/workers-x86_64.s": "1ebf6388f528a9bec2aae6b69f0ddeb1a9bd2d5d5c5a81ef60eef07ebd00965c",
     "native/task/workers-aarch64.s": "ca9303cdfdbdbd53b041a795355550ef290a2f1e07a302b59d8a01ac5390e815",
-    "native/task/pool-x86_64.s": "7605ac4f619c731c614e387120a60d079ffbe159bbbf1f3d52ddd43a4c324a31",
-    "native/task/pool-aarch64.s": "9c20f405c32d53e3227abb40e896ea85dd86da28a673430a2151ff5ada4173f3",
-    "src/task_workers.s": "f9783a21127785dbb0a05134a4b7dbb8da7f466ade39ee4dac4f0b08a583a823",
+    "native/task/pool-x86_64.s": "3f742a69300361e6061a0c5c468fc89ef9dda49bd0acf101533f6b7ee3e7606c",
+    "native/task/pool-aarch64.s": "8af54c640e94959109f376babd8357ebcd6140f55a40c010b6282236aa2a9e36",
+    "src/task_workers.s": "e6a9f7260126d98ace0e70fb4f79db5f48060b90223ddfb372421db8e89248ce",
     "proofs/BlockSearch.lean": "67c23e87713c8a5d2ad2f5d6cda6a1fb1a3245ec3c853e8963d1299716a2cf7a",
     "proofs/SearchBridge.lean": "5839656c45f80c0edd811603f6802963677255e350296018efbd13d35be297a4",
     "proofs/Search.lean": "88cec3e3f4bb2bf80f9f6a6530ede4558f3fe114590d93a3334e773659c55137",
-    "utilities/lgrep.kn": "0b86d75a644948b37ca541f733f2d7e0ea1b19eb2680f6d7d24b09ec599cef0b",
+    "utilities/lgrep.kn": "a1bbe0c03884a0db714fc5d2268766cf97186c7a268748daffc8c876bd25d179",
     "native/task/io-x86_64.s": "8e5ed104d4b82b5c64160de558bbc5b78cefa0178d585c9482b2b3e01ae5fa39",
     "native/task/io-aarch64.s": "8da9be29937e633fd372d4f24e14f3449e48fcb7d010f5fa6e7b68049a651d03",
 }
 ARTIFACTS = {
-    "x86_64": ("7ee4efd2f25e3dc4f499bc6389cb7d505616fdf57ecea7f214f3835293c324f1",
-               "a86fd66914484a4a067584cb5d830a9fa3e10298b0943fe0b7720d18980da2a1"),
-    "aarch64": ("b21052902270930ca2b9c9c7ceada8cd12847056bd2cdb9cea9f3f2b4ec54480",
-               "40b5cab85c8296cf423954400273811a5bcc4730b36e94d29c6e03cde694729b"),
+    "x86_64": ("e7f843c0e9337dce8216d501336c25de947ca6dc48d253401ba389f2964cd371",
+               "d5d412b575a9cafaf65e81f14b5f90480daf3bd3c7563a349dce309177380a99"),
+    "aarch64": ("4a6ee73c72dfbe49e46ca86b7d738be104ed1e8845ef991e9ad7926af6925f36",
+               "ccf2dbe8b9416772a38d6a282a93dc0835feefd6744f34913271495272df83f0"),
 }
 MIRROR = {
-    "x86_64": ("25ced48526ae7e99afdf133aa42cabb956ee01d91979f1adf8a4bd1d51a44546",
-               "30b59b31c8c0480ed7a375bb6caceb7cc3eb3128fea80cd5a395915abe041968"),
-    "aarch64": ("7e56159ba6b158e595b74e48d2412bdf34fff0c5ddaed8feda8964fd4f66652a",
-               "3e84121caca868224dfbaf5607fea881b4e7eb6b1c966cde0c577f0d88bc2d9d"),
+    "x86_64": ("9f01608166e7665337ce4cbba4898df5a41d54c1b0dfd27fc0b2940f7da32264",
+               "ee68320ca981dcdba5a6c183c1f7121b3597acc72a9087cbebae046253d0d356"),
+    "aarch64": ("c2466e017b4293251a21a9160251da628e162624064601a40f13ec7b3de00683",
+               "4797a993ebb14e0f68af638b85b99426d4aa6af0d8fe8a668bcc62a73fe52aa2"),
 }
 LEAF = {
-    "x86_64": ("d86b36bf58c489415e2b6f0f9c6a7a7ceda171ee2e0a364dafc8c169cda6af1d",
-               "74ac181a777a57a1e8a0baf187f29dfe6a2c256cdcfaaad93874730bfae760b5"),
-    "aarch64": ("7261f3d12d2e8f9889e59e61239bf0a14e3c1914d4a7e3b86de2daac622a68e4",
-               "f3c6a6ea277fc9550f8a9a65a8c275bd0ed2eee0e03bd3f5e2de2bb89c0d1e3b"),
+    "x86_64": ("5d9315342420ed7589466c69a54c46723884ab124298ef15d07c23551a536265",
+               "6b9f196cb6a325ded1d5579870cc8adf795511230607204dd6e05de0df0e55f7"),
+    "aarch64": ("11d9145fb0b5e7d200e23a2c4e599dd967179c1e155826f49aa5f9e833ca52d2",
+               "9871ca8a8e84c80562c944ab91a276a220bb6a927e59e9768515f6632dd3edc4"),
 }
 HEAD = {
-    "x86_64": ("0978b32aa063ad380ac81ecd661e95256435f1125d5b8bada803402926efeffc",
-               "0280125da5bf5027ccf646877e49ffbc2c9df197ea431736b103c08892c0c8a4"),
-    "aarch64": ("7a2b8750bcbc6b06538e7042bd9f0c4f54b9c0b62f4c7c3ca023366a65844d73",
-               "77d3ff5620413a14d6ca61515984c237236dc4108e4d2a50ba6d76ca10fc258f"),
+    "x86_64": ("d07e4697e9b0e1df8c1be030cf149a1f887bdeb3da74923ea375512bd4dc67c6",
+               "2e506f856f17be4f66f3229c1c30442230e245152edb55887ccd3f451b4f4f97"),
+    "aarch64": ("39bf11e97ce7993d71233fc952e596f1bc5f02a5b145d32bbf37017276b4c3aa",
+               "61017fc57c7fe602b858553125ab81141963836bdf9ec6f9df4196db6fb934b1"),
 }
 OPTIMIZED = {
-    "x86_64": ("bf39d4e68b78b28f837e0a51b3a383bf5e2fa534a01da1d0ecbe5937281feaed",
-               "a28be7a41cec6bc5897d61115408d19ff6f2af378cd840638420a72538283560"),
-    "aarch64": ("af5fec790f4d7da5fa1f39c7030a873c08fb2c0a8fe2010f74e94e9ea15c5f00",
-               "f0a9073e659ba9d7c5a227e1bc3d925bb1ecfc67933b87710b9fb0eeb0bda245"),
+    "x86_64": ("fced839dbcaa9f4f788c95b81c80adc6dbc573197ca45ee69fa78c5dadbc15c4",
+               "f097f7e956aecdd21f2ee68ad8c4a493340d211edfa006f89796ac95b8723973"),
+    "aarch64": ("ca5cff9a0d73ed115e433a59c44b1b01fff88068a7872cd5d49f149fa868c3bd",
+               "297738926256054307ba2453f11585a3e1afd1c839f569a953ddafc2aeb36c1b"),
 }
 LAWS = {
     "LAW-007": "3da7839a6d4333a026df0fa1fa934a2ded42bf235805bd768067e9921b18074a",
@@ -66,25 +67,25 @@ LAWS = {
 # Half-open UTF-8 byte intervals. This mapping is a reviewed source
 # interpretation. A KMAP row names a machine interval, not a proof.
 SPANS = {
-    "normalize": (4829,5525,"code, valid"),
-    "prepare": (5741,6098,"prepare_ok"),
-    "contains": (6099,6790,"contains_ok, skip_run"),
-    "selected": (6791,6936,"selected"),
-    "show_prefix": (6937,7054,"nameBytes"),
-    "flush": (7055,7163,"flush_ok"),
-    "append_prefix": (7164,7360,"nameBytes"),
-    "append_number": (7427,7718,"decimal"),
-    "emit_count": (7719,8090,"frameBytes"),
-    "emit": (8091,8717,"batch_ok, frameBytes"),
-    "matched": (8718,9218,"pass_ok"),
-    "finish_record": (9219,9321,"pass_ok"),
-    "earliest": (9462,9889,"refresh_ok, earliest_row"),
-    "search_block": (10104,10985,"selected_lines, delimiters, last_boundary"),
-    "scan": (10986,12302,"consume_span, decode_ok, complete"),
-    "input": (12303,12949,"oneFile_ok"),
-    "search": (13733,14005,"files_ok"),
-    "part": (14006,14190,"OrderedSearch.local_ok"),
-    "main": (14191,14782,"refinement, OrderedSearch.refinement"),
+    "normalize": (18053,18863,"code, valid"),
+    "prepare": (19079,19436,"prepare_ok"),
+    "contains": (19437,20128,"contains_ok, skip_run"),
+    "selected": (20129,20404,"selected"),
+    "show_prefix": (20405,20522,"nameBytes"),
+    "flush": (20523,20631,"flush_ok"),
+    "append_prefix": (20632,20828,"nameBytes"),
+    "append_number": (20895,21186,"decimal"),
+    "emit_count": (21187,21558,"frameBytes"),
+    "emit": (21559,22185,"batch_ok, frameBytes"),
+    "matched": (22186,22686,"pass_ok"),
+    "finish_record": (22687,22789,"pass_ok"),
+    "earliest": (22930,23439,"refresh_ok, earliest_row"),
+    "search_block": (23654,24802,"selected_lines, delimiters, last_boundary"),
+    "scan": (24803,26119,"consume_span, decode_ok, complete"),
+    "input": (26120,26766,"oneFile_ok"),
+    "search": (27550,27822,"files_ok"),
+    "part": (27823,28007,"OrderedSearch.local_ok"),
+    "main": (28008,28599,"refinement, OrderedSearch.refinement"),
 }
 
 BLOCK_INSPECT = b"""      input(operands[first]);
@@ -394,19 +395,19 @@ def replay(work, lean, checker, module, expected):
         found = re.findall(pattern, output, re.M)
         need(len(found)==1, full)
         used = found[0].split(", ") if found[0] else []
-        allowed = {"propext", "Quot.sound"} if module in ("SearchBridge","BlockSearch","Traversal","OrderedSearch") else set()
+        allowed = {"propext", "Quot.sound"} if module in ("SearchBridge","BlockSearch","Traversal","OrderedSearch","RegexSearch") else set()
         need(set(used) <= allowed, (full, used))
         info[full] = used
     return info
 
 
 def kernel(work, lean, checker, equations):
-    for name in ("Search", "SearchBridge", "BlockSearch", "Traversal", "OrderedSearch"):
+    for name in ("Search", "SearchBridge", "BlockSearch", "Traversal", "OrderedSearch", "RegexSearch"):
         shutil.copyfile(ROOT/"proofs"/(name+".lean"), work/(name+".lean"))
     intro = ["import OrderedSearch", "import SearchBridge", "import BlockSearch", "open Search SearchBridge", "set_option maxRecDepth 4096",
              "set_option maxHeartbeats 3000000"]
     (work/"Observed.lean").write_text("\n".join(intro+equations)+"\n")
-    counts = {"Search":53, "SearchBridge":47, "BlockSearch":15, "Traversal":81, "OrderedSearch":7, "Observed":74}
+    counts = {"Search":53, "SearchBridge":47, "BlockSearch":15, "Traversal":83, "RegexSearch":4, "OrderedSearch":7, "Observed":74}
     results = {name: replay(work, lean, checker, name, count) for name, count in counts.items()}
     # Deliberately wrong answers for payload, presence, a prefix link
     # and order. Require the kernel computation to refute every one.

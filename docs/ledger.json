@@ -30763,7 +30763,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "437c872aee5685349ea47a96febd314ae5ec0f70bcb2ba8d7970f63cc2f5c404"
+      "sha256": "bfde02cc381517a7725c8e2a086e4b299da8ef686e4d43125c1f3e4d0a4edf5d"
     },
     "network": {
       "label": "Transfer client limits",
@@ -35153,7 +35153,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "fac8a9f8ee7c75a40a11d7af46df34dad61e4fd5481eb57f4a50783a68f53263"
+      "sha256": "d1516332488040d427b1e910a4d56572e456f8b155fc33052d6a271f1d858ed5"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
@@ -35218,7 +35218,7 @@
     "Search": {
       "label": "Fixed-string search model",
       "path": "proofs/Search.md",
-      "sha256": "ff9af112bd182e22cfa61fb8c660f777b2d165fd9b59aab518faec3dd61214f5"
+      "sha256": "46474e57fc8df0cba213a880015e66510d0b4283dcfa2e97ad11356b2df11f7b"
     },
     "SearchLean": {
       "label": "Lean source",

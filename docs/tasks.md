@@ -851,17 +851,22 @@ This prints `{"kind":"usage","tokens":12}`. See the [ABI notes](../native/task/j
 make lgrep
 printf 'one\ntwo\nONE' | build/lgrep -in one
 build/lgrep -F -e 'return' -e 'while' -c utilities/lgrep.kn
+build/lgrep -En 'fn [a-z_]+\(' source.rs
 make grep-test
 make grep-catalog
 ```
 
 [The utility](../utilities/lgrep.kn) reads 64 KiB chunks, accumulates at most 16 MiB per record and holds at most 4,096 patterns with at most 16 MiB of pattern payload. LF delimiters are outside the budgets. A nonempty last record counts without LF. A selected record always gets a final LF. Pattern files use the same rule. A command-line pattern has LF separators and can itself be empty. Empty patterns match every record.
 
-Patterns are fixed strings. Regex flags are errors. The case table changes only ASCII uppercase bytes. Embedded NUL and non-UTF-8 input remain data.
+Patterns are fixed strings by default (`-F`). Use `-E` for byte regular expressions. Combining the two modes is an error. The case table changes only ASCII uppercase bytes. Embedded NUL and non-UTF-8 input remain data.
 
-For case-sensitive searches without inversion, lgrep can search a block of complete records at once. This path accepts 1 through 16 patterns, each 1 through 32 bytes long, in buffered input from 256 bytes through 16 MiB. A cursor remembers each pattern's next occurrence. The earliest occurrence selects its whole record. The scanner advances past that record, reusing every cursor still in range. Multiple hits in one record produce one selection. Counting LF bytes in skipped runs preserves the original line numbers.
+The `-E` grammar includes literals, dot, bracket ranges and negation, grouping, alternation, line anchors, `*`, `+`, `?`, `{m}`, `{m,}` and `{m,n}`. Use `\xHH` for a byte, `\t \r \n \f \v` for controls and a backslash for literal punctuation. LF separates records, so `\n` cannot match inside one. The digit, word and space classes (`\d \w \s`), their uppercase complements and the boundaries `\b \B` use ASCII semantics. Both sides of an empty row are nonword. Grouping does not capture. Backreferences, lookaround, lazy quantifiers and named POSIX classes are unsupported.
 
-Other inputs use Knuth-Morris-Pratt matching with lazy failure links. This includes long patterns, larger pattern sets, empty patterns, folded or inverted queries, an unterminated final record and reads that might exceed the record limit. At state zero, a case-sensitive search skips directly to the next possible first byte.
+A Thompson program shares one accept instruction across patterns. The compiler rejects more than 256 nested groups or 4,096 instructions after expanding repeats. The matcher visits each reachable instruction at most once per input position. It caches transitions by active instruction list, preceding context and input symbol. When the state table or list storage fills up it computes uncached steps in one scratch slot. A required literal can skip whole records, but the matcher checks each candidate. See the [proof scope](../proofs/Search.md) and the [differential tests](../tests/lgrep.py).
+
+For case-sensitive fixed strings without inversion, lgrep can search a block of complete records at once. This path accepts 1 through 16 patterns, each 1 through 32 bytes long, in buffered input from 256 bytes through 16 MiB. A cursor remembers each pattern's next occurrence. The earliest occurrence selects its whole record. The scanner advances past that record, reusing every cursor still in range. Multiple hits in one record produce one selection. Counting LF bytes in skipped runs preserves the original line numbers.
+
+Other fixed-string inputs use Knuth-Morris-Pratt matching with lazy failure links. This includes long patterns, larger pattern sets, empty patterns, folded or inverted queries, an unterminated final record and reads that might exceed the record limit. At state zero, a case-sensitive search skips directly to the next possible first byte.
 
 The scanner carries an unfinished record to the next read. It batches output up to 64 KiB and writes larger records directly. Serial searches flush complete matches before waiting for more input. Counts are per operand.
 
@@ -871,7 +876,7 @@ On regular files, `ordered` assigns each worker a contiguous slice using the act
 
 Use repeated `-e` or `-f` for an OR set. Use `-i` for folding and `-v` to invert. Quiet mode `-q` stops after the first selected record. List mode `-l` stops per operand. These take precedence over `-c`, which counts selected records. Otherwise `-n` prints one-based line numbers. Multiple files enable prefixes unless the last of `-H` and `-h` overrides the choice. A single dash denotes stdin, displayed as `(standard input)`. Use `--` to end options. The tool exits 0 for a selection, 1 for none and 2 on an encountered error. Early success makes no statement about unread data. A 64-bit signed counter overflow is a checked failure.
 
-[Public executable checks](../tests/lgrep.py) and [streaming checks](../tests/streaming.py) cover the utility. The [Lean model and replay](../proofs/Search.md) relate both matchers to fixed-string selection, check decimal rendering and compare observed streams and cache contents on two targets. The general connection from compiled code to these models remains open, including descriptor errors and partial output.
+[Public executable checks](../tests/lgrep.py) and [streaming checks](../tests/streaming.py) cover the utility. The [Lean model and replay](../proofs/Search.md) relate both fixed-string algorithms to record selection, check decimal rendering and compare observed streams and cache contents on two targets. The general connection from compiled code to these models remains open, including descriptor errors and partial output.
 
 [Native run 49007964201](https://github.com/ParkerrDev/slop-lang/actions/runs/49007964201) checked the same 122 focused cases and 57 public search recipes on both targets. [Receipts](../evaluation/evidence/grep-49007964201) include program hashes and expected and observed stream digests. The run predates the repair to the independent hard-link fixture. Reproduce its exact harness at commit `fcd5520`. Neither these results nor the reference proofs award M1 credit.
 

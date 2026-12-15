@@ -44,6 +44,54 @@ task {
   var hits;
   var found;
 
+  var regex;
+  var fixed;
+  # A Thompson program uses instruction 0 as an unpatched edge. Bytes
+  # 0..255 test literals. Larger opcodes select a class, jump or assertion.
+  words rxOp[4097];
+  words edge[4097];
+  words forked[4097];
+  buf members[1048576];
+  buf wordByte[256];
+  var rxPc;
+  var rxRoot;
+  var rxAccept;
+  var rxCursor;
+  var rxStop;
+  var rxDepth;
+  words saved[1280];
+  var rxFirst;
+  var rxLast;
+  var alt;
+  var rxTail;
+  var rxBranch;
+  var literalRun;
+  var seedPC;
+  var seedSize;
+  buf seed[32];
+
+  # Memoize transitions of active sets. Slot 1024 is reusable scratch
+  # when either the transition budget or the state arena fills up.
+  words moves[263425];
+  words contexts[1025];
+  words positions[1025];
+  words counts[1025];
+  words chains[1025];
+  words buckets[2048];
+  words arena[65536];
+  words active[4096];
+  words rxPending[4096];
+  words seen[4097];
+  words taken[4097];
+  var rxStates;
+  var rxSpace;
+  var rxWork;
+  var rxLive;
+  var rxEpoch;
+  var rxInitial;
+  var boundary;
+  var afterSeed;
+
   proc end_pattern() {
     if total>=len(ready) { fail("lgrep: more than 4096 patterns"); }
     total=total+1;
@@ -89,7 +137,8 @@ task {
   }
 
   proc flag(c) {
-    if c==70  { return 0; }              # F
+    if c==70  { fixed=1; return 0; }      # F
+    if c==69  { regex=1; return 0; }      # E
     if c==110 { numbering=1; return 0; } # n
     if c==99  { counting=1; return 0; }  # c
     if c==113 { quiet=1; return 0; }     # q
@@ -151,8 +200,9 @@ task {
       let n=arg(i,item);
       if flags!=0 && n>=2 && item[0]==45 {
         if is(item,n,"--help") {
-          say("Usage: lgrep [-jN] [-FincqvlHh] [-e PATTERN] [-f FILE] [--] [PATTERN] [FILE...]");
-          say("Search LF records for fixed byte strings. Use - for standard input.");
+          say("Usage: lgrep [-jN] [-FEincqvlHh] [-e PATTERN] [-f FILE] [--] [PATTERN] [FILE...]");
+          say("Search LF records for fixed bytes (-F, default) or byte regexes (-E). Use - for stdin.");
+          say("-E supports groups, alternation, classes, anchors and repeats. Limit 4096 instructions.");
           say("-e or -f can repeat. Each -e uses LF separators. -f reads LF records.");
           say("-i folds ASCII. -v inverts. -H shows filenames. -h hides them. -n numbers lines.");
           say("-j1 through -j16 limit workers on regular files. Output follows operand order.");
@@ -161,7 +211,7 @@ task {
           say("Exit 0 for a selection, 1 for none, 2 for an error.");
           return 1;
         }
-        if is(item,n,"--version") { say("lgrep 0.1.0"); return 1; }
+        if is(item,n,"--version") { say("lgrep 0.2.0"); return 1; }
         if is(item,n,"--") {
           flags=0;
           i=i+1;
@@ -183,6 +233,477 @@ task {
     return 0;
   }
 
+  proc invalid() {
+    fail("lgrep: invalid or unsupported regular expression");
+  }
+
+  proc instruction(code) {
+    if rxPc==4096 { fail("lgrep: regular expression exceeds 4096 instructions"); }
+    rxPc=rxPc+1;
+    rxOp[rxPc]=code;
+    return rxPc;
+  }
+
+  proc peek() {
+    if rxCursor==rxStop { return -1; }
+    return patterns[rxCursor];
+  }
+
+  proc take() {
+    if rxCursor==rxStop { invalid(); }
+    rxCursor=rxCursor+1;
+    return patterns[rxCursor-1];
+  }
+
+  proc hexDigit(c) {
+    if c>=48 && c<=57 { return c-48; }
+    if c>=65 && c<=70 { return c-55; }
+    if c>=97 && c<=102 { return c-87; }
+    invalid();
+    return 0;
+  }
+
+  proc escaped() {
+    let c=take();
+    if c==120 {
+      let high=hexDigit(take());
+      return high*16+hexDigit(take());
+    }
+    if c==116 { return 9; }
+    if c==110 { return 10; }
+    if c==114 { return 13; }
+    if c==102 { return 12; }
+    if c==118 { return 11; }
+    if c==100 || c==68 || c==119 || c==87 || c==115 || c==83 { return 256+c; }
+    if c==98 || c==66 { boundary=1; return 256+c; }
+    if wordByte[c]!=0 && c!=95 { invalid(); }
+    return c;
+  }
+
+  proc character() {
+    let c=take();
+    if c==92 { return escaped(); }
+    if c==91 && (peek()==58 || peek()==46 || peek()==61) { invalid(); }
+    return c;
+  }
+
+  # Class membership is canonicalized before taking a complement.
+  proc category(base,code) {
+    let kind=bit(code,31);
+    if kind==2 { invalid(); }
+    var c=0;
+    while c<256 {
+      var yes=c>=48 && c<=57;
+      if kind==23 { yes=wordByte[c]!=0; }
+      if kind==19 { yes=c==32 || (c>=9 && c<=13); }
+      if yes!=(code<353) { members[base+codes[c]]=1; }
+      c=c+1;
+    }
+    return 0;
+  }
+
+  proc byteClass() {
+    let id=instruction(256);
+    let base=(id-1)*256;
+    forked[id]=base;
+    let negative=peek()==94;
+    if negative { rxCursor=rxCursor+1; }
+    var any=0;
+    while any==0 || peek()!=93 {
+      let lo=character();
+      if peek()==45 && rxCursor+1<rxStop && patterns[rxCursor+1]!=93 {
+        rxCursor=rxCursor+1;
+        let hi=character();
+        if lo>hi || hi>255 { invalid(); }
+        var c=lo;
+        while c<=hi { members[base+codes[c]]=1; c=c+1; }
+      } else {
+        if lo>255 { category(base,lo); } else { members[base+codes[lo]]=1; }
+      }
+      any=1;
+    }
+    rxCursor=rxCursor+1;
+    if negative {
+      var j=base;
+      while j<base+256 { members[j]=1-members[j]; j=j+1; }
+    }
+    return id;
+  }
+
+  proc atom(c) {
+    if c==91 { return byteClass(); }
+    if c==46 { return instruction(262); }
+    if c==94 { return instruction(259); }
+    if c==36 { return instruction(260); }
+    if c==42 || c==43 || c==63 || c==123 || c==125 { invalid(); }
+    var value=c;
+    if c==92 { value=escaped(); }
+    if value==354 { return instruction(263); }
+    if value==322 { return instruction(264); }
+    if value>255 {
+      let id=instruction(256);
+      forked[id]=(id-1)*256;
+      category(forked[id],value);
+      return id;
+    }
+    return instruction(codes[value]);
+  }
+
+  # A fragment has a single open exit. A split (257) joins paths at
+  # a jump (258), so nested groups never require recursion or patch lists.
+  proc finishBranch() {
+    if rxFirst==0 { rxFirst=instruction(258); rxLast=rxFirst; }
+    if alt!=0 {
+      let split=instruction(257);
+      edge[split]=alt;
+      forked[split]=rxFirst;
+      let join=instruction(258);
+      edge[rxTail]=join;
+      edge[rxLast]=join;
+      rxFirst=split;
+      rxLast=join;
+    }
+    return 0;
+  }
+
+  proc resetBranch() {
+    rxFirst=0;
+    rxLast=0;
+    alt=0;
+    rxTail=0;
+    return 0;
+  }
+
+  proc openGroup() {
+    if rxDepth==len(saved) { fail("lgrep: more than 256 nested groups"); }
+    saved[rxDepth]=rxFirst;
+    saved[rxDepth+1]=rxLast;
+    saved[rxDepth+2]=alt;
+    saved[rxDepth+3]=rxTail;
+    saved[rxDepth+4]=rxPc+1;
+    rxDepth=rxDepth+5;
+    resetBranch();
+    return 0;
+  }
+
+  proc amount() {
+    if peek()<48 || peek()>57 { invalid(); }
+    var value=0;
+    while peek()>=48 && peek()<=57 {
+      value=value*10+take()-48;
+      if value>4096 { invalid(); }
+    }
+    return value;
+  }
+
+  proc repeatable(c) {
+    if c==42 || c==43 || c==63 || c==123 { return 1; }
+    return 0;
+  }
+
+  # Copy just the original fragment. Class masks are immutable and
+  # shared. A null edge is the fragment exit and stays open.
+  proc duplicate(base,end) {
+    let delta=rxPc+1-base;
+    var i=base;
+    while i<=end {
+      let n=instruction(rxOp[i]);
+      if edge[i]!=0 { edge[n]=edge[i]+delta; }
+      forked[n]=forked[i];
+      if rxOp[i]==257 { forked[n]=forked[i]+delta; }
+      i=i+1;
+    }
+    return delta;
+  }
+
+  proc appendAtom(base,head,exit) {
+    var start=head;
+    var end=exit;
+    var least=1;
+    var most=1;
+    if repeatable(peek())!=0 {
+      let c=take();
+      if c==42 || c==63 { least=0; }
+      if c==42 || c==43 { most=-1; }
+      if c==123 {
+        least=amount();
+        most=least;
+        if peek()==44 {
+          rxCursor=rxCursor+1;
+          most=-1;
+          if peek()!=125 { most=amount(); }
+        }
+        if take()!=125 || (most>=0 && most<least) { invalid(); }
+      }
+      if repeatable(peek())!=0 { invalid(); }
+    }
+    let original=rxPc;
+    if most==0 { start=instruction(258); end=start; }
+    var copies=most;
+    if most<0 { copies=least; if copies==0 { copies=1; } }
+    # Build from right to left. Keep the original exit open until
+    # all copies have been made, including nested repeating groups.
+    var after=0;
+    var i=copies;
+    while i>0 {
+      var delta=0;
+      if i>1 { delta=duplicate(base,original); }
+      var entry=head+delta;
+      var leave=exit+delta;
+      if i>least || (most<0 && i==copies) {
+        let split=instruction(257);
+        forked[split]=entry;
+        if most<0 {
+          edge[leave]=split;
+          if least==0 { entry=split; }
+          leave=split;
+        } else {
+          let join=instruction(258);
+          edge[leave]=join;
+          edge[split]=join;
+          entry=split;
+          leave=join;
+        }
+      }
+      if after!=0 { edge[leave]=after; } else { end=leave; }
+      after=entry;
+      start=entry;
+      i=i-1;
+    }
+    if rxFirst==0 { rxFirst=start; } else { edge[rxLast]=start; }
+    rxLast=end;
+    return 0;
+  }
+
+  proc closeGroup() {
+    if rxDepth==0 { invalid(); }
+    finishBranch();
+    let entry=rxFirst;
+    let leave=rxLast;
+    rxDepth=rxDepth-5;
+    rxFirst=saved[rxDepth];
+    rxLast=saved[rxDepth+1];
+    alt=saved[rxDepth+2];
+    rxTail=saved[rxDepth+3];
+    return appendAtom(saved[rxDepth+4],entry,leave);
+  }
+
+  # Every unquantified top-level literal in a single concatenation is
+  # required. Alternation at that level invalidates the entire filter.
+  proc note(id) {
+    if rxDepth!=0 || rxOp[id]>255 || repeatable(peek())!=0 {
+      literalRun=0;
+      return 0;
+    }
+    literalRun=literalRun+1;
+    if literalRun>seedSize && literalRun<=len(seed) {
+      seedPC=id-literalRun+1;
+      seedSize=literalRun;
+    }
+    return 0;
+  }
+
+  proc expression() {
+    while rxCursor<rxStop {
+      let c=take();
+      if c==40 {
+        literalRun=0;
+        openGroup();
+      } else { if c==41 {
+        literalRun=0;
+        closeGroup();
+      } else { if c==124 {
+        if rxDepth==0 { rxBranch=1; }
+        literalRun=0;
+        finishBranch();
+        alt=rxFirst;
+        rxTail=rxLast;
+        rxFirst=0;
+        rxLast=0;
+      } else {
+        let id=atom(c);
+        if (rxOp[id]==259 || rxOp[id]==260 || rxOp[id]>=263) && repeatable(peek())!=0 { invalid(); }
+        note(id);
+        appendAtom(id,id,id);
+      } } }
+    }
+    if rxDepth!=0 { invalid(); }
+    finishBranch();
+    return 0;
+  }
+
+  # A hash selects candidates only. Check the context and every member
+  # before reusing a state. An uncached set lives for exactly one step.
+  proc intern(ctx) {
+    var h=ctx;
+    var i=0;
+    while i<rxLive {
+      h=(h*37+active[i])%2048;
+      i=i+1;
+    }
+    var id=buckets[h];
+    while id!=0 {
+      if contexts[id]==ctx && counts[id]==rxLive {
+        i=0;
+        while i<rxLive && arena[positions[id]+i]==active[i] { i=i+1; }
+        if i==rxLive { return id; }
+      }
+      id=chains[id];
+    }
+    if rxStates<1023 && rxLive<=61440-rxSpace {
+      rxStates=rxStates+1;
+      id=rxStates;
+      chains[id]=buckets[h];
+      buckets[h]=id;
+      positions[id]=rxSpace;
+      rxSpace=rxSpace+rxLive;
+    } else {
+      id=1024;
+      positions[id]=61440;
+    }
+    contexts[id]=ctx;
+    counts[id]=rxLive;
+    i=0;
+    while i<rxLive {
+      arena[positions[id]+i]=active[i];
+      i=i+1;
+    }
+    return id;
+  }
+
+  proc push(id) {
+    if seen[id]!=rxEpoch {
+      seen[id]=rxEpoch;
+      rxPending[rxWork]=id;
+      rxWork=rxWork+1;
+    }
+    return 0;
+  }
+
+  # Restart at every byte including the synthetic end marker (256).
+  # Context 2 is line start, 1 follows a word byte, and 0 is neither.
+  # Mark on push so even cycles of empty branches terminate.
+  proc step(state,c) {
+    rxEpoch=rxEpoch+1;
+    rxWork=0;
+    rxLive=0;
+    push(rxRoot);
+    var i=positions[state];
+    let limit=i+counts[state];
+    while i<limit { push(arena[i]); i=i+1; }
+    let ctx=contexts[state];
+    var prior=0;
+    if ctx==1 { prior=1; }
+    var value=256;
+    var word=0;
+    if c<256 { value=codes[c]; word=wordByte[c]; }
+    while rxWork!=0 {
+      rxWork=rxWork-1;
+      let p=rxPending[rxWork];
+      let k=rxOp[p];
+      let next=edge[p];
+      if k==261 { return 1; }
+      if k==257 { push(forked[p]); }
+      if k==257 || k==258 || (k==259 && ctx==2) || (k==260 && c==256) ||
+         (k==263 && prior!=word) || (k==264 && prior==word) {
+        push(next);
+      }
+      if c<256 && (k==value || k==262 || (k==256 && members[forked[p]+value]!=0)) {
+        if next==rxAccept { return 1; }
+        if taken[next]!=rxEpoch {
+          taken[next]=rxEpoch;
+          active[rxLive]=next;
+          rxLive=rxLive+1;
+        }
+      }
+    }
+    if c==256 { return 2; }
+    if boundary==0 { word=0; }
+    return intern(word);
+  }
+
+  proc transition(state,c) {
+    let dest=step(state,c);
+    if state<1024 && dest<1024 { moves[state*257+c]=dest; }
+    return dest;
+  }
+
+  proc regexLine(lo,end,start) {
+    var state=start;
+    if state==1 { return 1; }
+    var i=lo;
+    while i<end {
+      let c=record[i];
+      var dest=moves[state*257+c];
+      if dest==0 { dest=transition(state,c); }
+      if dest==1 { return 1; }
+      state=dest;
+      i=i+1;
+      # A dead set has ruled out every start through this byte.
+      # A required prefix cannot depend on earlier line context.
+      if afterSeed!=0 && counts[state]==0 {
+        i=findbytes(record,i,end-i,seed,0,seedSize);
+        if i==end { return 0; }
+        if afterSeed==1 { return 1; }
+        state=afterSeed;
+        i=i+seedSize;
+      }
+    }
+    var result=moves[state*257+256];
+    if result==0 { result=transition(state,256); }
+    if result==1 { return 1; }
+    return 0;
+  }
+
+  proc compileRegex() {
+    if total==0 { return 0; }
+    var i=0;
+    while i<256 {
+      if (i>=65 && i<=90) || (i>=97 && i<=122) || (i>=48 && i<=57) || i==95 {
+        wordByte[i]=1;
+      }
+      i=i+1;
+    }
+    rxAccept=instruction(261);
+    var id=0;
+    while id<total {
+      resetBranch();
+      literalRun=0;
+      rxCursor=starts[id];
+      rxStop=starts[id+1];
+      expression();
+      edge[rxLast]=rxAccept;
+      if rxRoot==0 { rxRoot=rxFirst; } else {
+        let split=instruction(257);
+        edge[split]=rxRoot;
+        forked[split]=rxFirst;
+        rxRoot=split;
+      }
+      id=id+1;
+    }
+    rxStates=1;
+    rxInitial=intern(2);
+    if total==1 && rxBranch==0 && seedSize>0 && folding==0 && invert==0 {
+      i=0;
+      while i<seedSize {
+        seed[i]=rxOp[seedPC+i];
+        if seed[i]==10 { return 0; }
+        i=i+1;
+      }
+      blocks=1;
+      if seedPC==rxRoot {
+        var state=rxInitial;
+        i=0;
+        while i<seedSize && state!=1 {
+          state=transition(state,seed[i]);
+          i=i+1;
+        }
+        if state<1024 { afterSeed=state; }
+      }
+    }
+    return 0;
+  }
+
   proc normalize() {
     var i=0;
     while i<len(codes) {
@@ -192,6 +713,10 @@ task {
         codes[i]=i;
       }
       i=i+1;
+    }
+    if regex!=0 {
+      if fixed!=0 { fail("lgrep: choose either -F or -E"); }
+      return compileRegex();
     }
     if folding!=0 {
       i=0;
@@ -263,6 +788,10 @@ task {
   }
 
   proc selected() {
+    if regex!=0 {
+      if total!=0 && regexLine(origin,origin+size,rxInitial)!=0 { return 1-invert; }
+      return invert;
+    }
     var id=0;
     while id<total {
       if contains(id)!=0 { return 1-invert; }
@@ -390,6 +919,7 @@ task {
   # Each cursor holds the first remaining hit for one pattern, or limit.
   # Advancing past a row invalidates only cursors inside that row.
   proc earliest(limit) {
+    if regex!=0 { return findbytes(record,origin,limit-origin,seed,0,seedSize); }
     if total==1 { return findbytes(record,origin,limit-origin,patterns,0,used); }
     var best=limit;
     var id=0;
@@ -418,13 +948,22 @@ task {
       if hit==limit { origin=limit; return 0; }
       if !tally { ordinal=ordinal+1; }
       let end=findbyte(record,hit,limit-hit,10);
-      if counting==0 && quiet==0 && listing==0 {
+      if (regex!=0 && afterSeed==0) || (counting==0 && quiet==0 && listing==0) {
         let prior=rfindbyte(record,origin,hit-origin,10);
         if prior!=hit { origin=prior+1; }
         size=end-origin;
       }
-      matched();
-      if quiet!=0 || listing!=0 { return 0; }
+      var yes=1;
+      if regex!=0 {
+        var begin=origin;
+        var start=rxInitial;
+        if afterSeed!=0 { begin=hit+seedSize; start=afterSeed; }
+        yes=regexLine(begin,end,start);
+      }
+      if yes!=0 {
+        matched();
+        if quiet!=0 || listing!=0 { return 0; }
+      }
       origin=end+1;
     }
     return 0;
