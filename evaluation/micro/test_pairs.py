@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from evaluation.micro import argument_replay, digest, pair_edges, pair_replay, two_fields
+from evaluation.micro import argument_replay, digest, group_records, pair_edges, pair_replay, two_fields
 from evaluation.micro.oracle import HEADER
 
 
@@ -45,15 +45,63 @@ class Pairs(unittest.TestCase):
 
     def test_strided(self):
         self.check_profile(pair_replay.STRIDED,pair_replay.HISTORY/"early")
-        fields = json.loads((pair_replay.STRIDED/"fields.json").read_bytes())
-        programs = fields["inputs"]["programs"]
-        for mode in ("prepared","process"):
-            self.assertEqual(programs[mode+"/Prior"],programs[mode+"/Kern"])
 
-    def test_strided_hosts(self):
-        root = pair_replay.STRIDED
+    def test_identical_field_controls(self):
+        for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE):
+            fields = json.loads((root/"fields.json").read_bytes())
+            programs = fields["inputs"]["programs"]
+            for mode in ("prepared","process"):
+                self.assertEqual(programs[mode+"/Prior"],programs[mode+"/Kern"])
+
+    def test_groups(self):
+        self.check_profile(pair_replay.GROUPS,pair_replay.STRIDED)
+        self.check_profile(pair_replay.PHASE,pair_replay.STRIDED)
+        for name in (*argument_replay.STUDIES,"edges","groups"):
+            first,second = [json.loads((root/(name+".json")).read_bytes())["inputs"]
+                            for root in (pair_replay.GROUPS,pair_replay.PHASE)]
+            self.assertEqual(set(first["tools"]),set(second["tools"]))
+            for tool,info in first["tools"].items():
+                if tool=="kern-cross":
+                    self.assertNotEqual(info["sha256"],second["tools"][tool]["sha256"])
+                else:
+                    self.assertEqual(info,second["tools"][tool])
+            for key in ("cases","prior","libc","study","modules"):
+                self.assertEqual(first[key],second[key])
+            for key,row in first["programs"].items():
+                self.assertEqual(row["source"],second["programs"][key]["source"])
+                if not key.endswith("/Kern"):
+                    self.assertEqual(row,second["programs"][key])
+        for width in group_records.WIDTHS:
+            for kind in group_records.KINDS:
+                item,reply = group_records.packet(width,kind)
+                _,start,n,a,b,needle = HEADER.unpack_from(item.packet)
+                self.assertEqual((n,a),(width,b))
+                step = (needle+1)*16
+                self.assertTrue(n<step<=n+16)
+                raw = item.packet[HEADER.size:]
+                self.assertEqual(len(raw),a+b)
+                # Check every record and the first difference independently.
+                actual = bytearray([0])
+                for pos in range(start,a-n+1,step):
+                    for i in range(pos,pos+n):
+                        if raw[i]!=raw[a+i]:
+                            actual.append(2 if raw[i]>raw[a+i] else 0)
+                            break
+                    else:
+                        actual.append(1)
+                self.assertEqual(actual,reply)
+                if kind=="changing":
+                    self.assertEqual(set(actual[1+len(actual)//2:]),{1})
+                elif kind=="dense":
+                    self.assertNotIn(1,actual)
+
+    def test_hosts(self):
+        for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE):
+            self.check_hosts(root)
+
+    def check_hosts(self,root):
         hosts = json.loads((root/"hosts.json").read_bytes())
-        self.assertEqual(set(hosts),set(argument_replay.STUDIES)|{"edges"})
+        self.assertEqual(set(hosts),set(argument_replay.STUDIES)|set(pair_replay.extra_studies(root!=pair_replay.STRIDED)))
         for study,rows in hosts.items():
             results = json.loads((root/(study+".json")).read_bytes())
             for row,note in zip(rows,results["observations"],strict=True):
@@ -66,13 +114,15 @@ class Pairs(unittest.TestCase):
     def check_profile(self,folder,previous=argument_replay.HISTORY):
         receipt = json.loads((folder/"receipts.json").read_bytes())
         self.assertEqual(receipt["sha256"],argument_replay.hashes(folder))
-        self.assertEqual(receipt["edges"],pair_replay.edge_files(folder))
-        pair_replay.bind(folder)
-        for name,study in dict(argument_replay.STUDIES,edges=pair_edges).items():
+        extra = pair_replay.extra_studies(folder in (pair_replay.GROUPS,pair_replay.PHASE))
+        for name,study in extra.items():
+            self.assertEqual(receipt[name],pair_replay.files(folder,name))
+            pair_replay.bind(folder,name,study)
+        for name,study in (argument_replay.STUDIES|extra).items():
             report = json.loads((folder/(name+".json")).read_bytes())
             meta = report["inputs"]
             cases = study.programs()
-            self.assertEqual(len(cases),dict(edges=32,records=16,fields=32,windows=48)[name])
+            self.assertEqual(len(cases),dict(groups=32,edges=32,records=16,fields=32,windows=48)[name])
             self.assertEqual(meta["study"],digest(Path(study.__file__).read_bytes()))
             self.assertEqual(meta["cases"],{k:[digest(v.packet),digest(a)] for (_,k),(v,a) in cases.items()})
             self.assertEqual(tuple(o["seed"] for o in report["observations"]),study.SEEDS)
@@ -82,7 +132,7 @@ class Pairs(unittest.TestCase):
             for key,rows in report["measurements"].items():
                 self.assertEqual(len(rows),2)
                 self.assertEqual(two_fields.verdict(rows),report["verdicts"][key])
-            if name=="edges" and previous==argument_replay.HISTORY:
+            if name=="groups" or (name=="edges" and previous==argument_replay.HISTORY):
                 continue
             old = json.loads((previous/(name+".json")).read_bytes())["inputs"]
             self.assertEqual(meta["cases"],old["cases"])

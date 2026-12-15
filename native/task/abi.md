@@ -406,6 +406,36 @@ in RDI and RSI, width in R10 and the feature byte address in R11.
 It preserves the four loop registers. Each output store still precedes
 the next record's loads, including when buffers alias.
 
+For widths 128 through 383, the [adaptive loop](../../evaluation/micro/groups.md)
+starts with the same ordered helper. The low two bytes of XMM8 count
+equal and completed records. XMM9 holds a bit set. On each unequal
+record set the bit indexed by bits 4 through 8 of the helper's
+returned left cursor minus the record position. This estimates
+how much the mismatch locations vary. The helper preserves both
+registers. No address is reconstructed from these bits.
+
+Consider switching only after the first 32 outputs. Require at
+least 16 unequal records, at least four distinct bits and at
+least 257 records remaining. The loop saves RBX before checking
+CPU and OS support for AVX2 with the runtime's feature probes.
+Any failed condition returns to the ordered helper.
+
+Only the search within a record changes direction. A first-byte
+difference still returns immediately. Otherwise R11 starts at
+the last byte and R10 walks backward in steps of 64, clamping
+the final start to zero. Two AVX2 equality masks become one
+64-bit word in increasing address order from the low bit.
+Incrementing that word carries to the earliest differing bit.
+A zero result leaves R11 alone. A nonzero result selects an
+earlier or equal candidate, including when the last group
+overlaps a previous one. The selected byte determines unsigned
+order. Equal records select equal last bytes.
+
+EDX counts down from 16. A mismatch reloads 17 before the common
+decrement. After 16 consecutive equal records the rest of the
+loop uses the ordered helper. Both exits from the AVX2 loop
+clear the upper vector lanes.
+
 An empty comparison touches neither slice. Below eight bytes, test
 the first byte before selecting a word width. For two or three bytes,
 a final pair covers the rest. For four through seven bytes use

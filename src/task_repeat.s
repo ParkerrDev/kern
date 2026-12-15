@@ -549,33 +549,37 @@ t_order_loop:
     mov [rdi+.Lord_length-.Lord_begin-1],r10b
     mov [rdi+.Lord_count-.Lord_begin-1],r11b
     mov [rdi+.Lord_step-.Lord_begin-1],r12b
-    mov [rdi+.Lord_reload-.Lord_begin-1],r10b
+    .irp path,ord,medium,reverse
+        mov [rdi+.L\path\()_reload-.Lord_begin-1],r10b
+    .endr
     mov [rdi+.Lord_write_pos-.Lord_begin-1],r8b
     mov [rdi+.Lord_write_count-.Lord_begin-1],r11b
     mov rsi,[order_ready]
-    mov eax,[rsi+3]
-    mov [rdi+.Lord_left-.Lord_begin-4],eax
-    mov [rdi+.Lblock_left-.Lord_begin-4],eax
+    # Each path uses the same two bases, output and bias.
+    mov r8d,[rsi+3]
+    mov r9d,[rsi+19]
+    mov r10d,[order_output]
+    mov r11b,[order_bias]
+    .irp path,ord,block,medium,reverse
+        mov [rdi+.L\path\()_left-.Lord_begin-4],r8d
+        mov [rdi+.L\path\()_right-.Lord_begin-4],r9d
+        mov [rdi+.L\path\()_emit-.Lord_begin-4],r10d
+        mov [rdi+.L\path\()_bias-.Lord_begin-1],r11b
+    .endr
     mov eax,[rsi+8]
     mov [rdi+.Lord_cap-.Lord_begin-4],eax
-    mov eax,[rsi+19]
-    mov [rdi+.Lord_right-.Lord_begin-4],eax
-    mov [rdi+.Lblock_right-.Lord_begin-4],eax
-    mov eax,[order_output]
-    mov [rdi+.Lord_emit-.Lord_begin-4],eax
-    mov [rdi+.Lblock_emit-.Lord_begin-4],eax
     mov eax,[order_space]
     mov [rdi+.Lord_space-.Lord_begin-4],eax
-    mov al,[order_bias]
-    mov [rdi+.Lord_bias-.Lord_begin-1],al
-    mov [rdi+.Lblock_bias-.Lord_begin-1],al
     mov eax,[t_dispatch]
     mov [rdi+.Lord_feature-.Lord_begin-4],eax
+    mov [rdi+.Lmedium_feature-.Lord_begin-4],eax
     mov rax,[t_cmpbytes]
     add rax,tx_cmpbytes_valid-tx_cmpbytes
     sub rax,rdi
     sub eax,.Lord_call-.Lord_begin
     mov [rdi+.Lord_call-.Lord_begin-4],eax
+    add eax,.Lord_call-.Lmedium_call
+    mov [rdi+.Lmedium_call-.Lord_begin-4],eax
     sub rbx,rdi
     sub ebx,.Lord_return-.Lord_begin
     mov [rdi+.Lord_return-.Lord_begin-4],ebx
@@ -591,6 +595,27 @@ t_order_loop:
 # All displacements and extents below are patched in the copy. Force
 # the long form for each buffer. Fail before any store, including for
 # an empty range. Unsigned comparisons also exclude negative offsets.
+.macro order_inputs path
+    lea rdi,[r15+rbx+0x1000000]
+.L\path\()_left:
+    lea rsi,[r15+rbx+0x1000000]
+.L\path\()_right:
+    .ifnc \path,block
+    mov r10,[rbp-8]
+.L\path\()_reload:
+    .endif
+.endm
+
+.macro order_output_byte path
+    add al,1
+.L\path\()_bias:
+    mov [r15+r12+0x1000000],al
+.L\path\()_emit:
+    add rbx,r13
+    inc r12
+    cmp rbx,r14
+.endm
+
 .Lord_begin:
     mov r8,[rbp-8]
 .Lord_pos:
@@ -641,15 +666,12 @@ t_order_loop:
     mov r14,r9
     lea rcx,[r10-17]
     cmp rcx,48
-    ja .Lord_each
+    ja .Lmedium_check
 # Compare all but the final byte using overlapping 16 or 32 byte
 # windows. An unequal prefix hands this record and all remaining ones
 # to the ordered helper. No output is written for this record twice.
 .Lblock_each:
-    lea rdi,[r15+rbx+0x1000000]
-.Lblock_left:
-    lea rsi,[r15+rbx+0x1000000]
-.Lblock_right:
+    order_inputs block
     movups xmm0,[rdi]
     movups xmm1,[rsi]
     movups xmm2,[rdi+r10-17]
@@ -675,37 +697,141 @@ t_order_loop:
     cmp al,[rsi+r10-1]
     seta al
     sbb al,0
-    add al,1
-.Lblock_bias:
-    mov [r15+r12+0x1000000],al
-.Lblock_emit:
-    add rbx,r13
-    inc r12
-    cmp rbx,r14
+    order_output_byte block
     jbe .Lblock_each
-    jmp .Lblock_done
+    jmp .Lorder_exit
 # The helper can change R10. Reload the invariant width every time.
 # Do not move a load across an output store, even for aliased buffers.
 .Lord_each:
-    lea rdi,[r15+rbx+0x1000000]
-.Lord_left:
-    lea rsi,[r15+rbx+0x1000000]
-.Lord_right:
-    mov r10,[rbp-8]
-.Lord_reload:
+    order_inputs ord
     lea r11,[r15+0x1000000]
 .Lord_feature:
     .byte 0xe8
     .long 0
 .Lord_call:
-    add al,1
-.Lord_bias:
-    mov [r15+r12+0x1000000],al
-.Lord_emit:
-    add rbx,r13
-    inc r12
-    cmp rbx,r14
+    order_output_byte ord
     jbe .Lord_each
+.Lorder_exit:
+    jmp .Lblock_done
+.Lmedium_check:
+    # Two to six 64-byte groups, below the fresh dispatch threshold.
+    lea rcx,[r10-128]
+    cmp rcx,255
+    ja .Lord_each
+
+# The helper preserves XMM8 and XMM9. Count records in CH and equal
+# results in CL. CMP sets carry exactly on a zero result. Use the first
+# 32 real outputs, with no extra reads or speculative writes.
+    pxor xmm8,xmm8
+    pxor xmm9,xmm9
+.Lmedium_begin:
+    order_inputs medium
+    lea r11,[r15+0x1000000]
+.Lmedium_feature:
+    .byte 0xe8
+    .long 0
+.Lmedium_call:
+    # On a mismatch, sample bits 4 through 8 of the helper's left
+    # cursor minus the record position. Only the choice of algorithm
+    # depends on this estimate of the spread of mismatch locations.
+    movd ecx,xmm9
+    mov edx,ecx
+    sub edi,ebx
+    shr edi,4
+    bts ecx,edi
+    test al,al
+    cmovz ecx,edx
+    movd xmm9,ecx
+    movd ecx,xmm8
+    cmp al,1
+    adc ecx,256
+    movd xmm8,ecx
+    order_output_byte medium
+    ja .Lblock_done
+    cmp ch,32
+    jne .Lmedium_begin
+    # Require at least half unequal and four distinct cursor bins.
+    # Clear three set bits. A fourth must still be present.
+    cmp cl,16
+    ja .Lord_each
+    movd ecx,xmm9
+    .rept 3
+        lea eax,[rcx-1]
+        and ecx,eax
+    .endr
+    jz .Lord_each
+    # Reserve the feature probe for at least 257 remaining records.
+    # RBX carries the current position and CPUID clobbers it.
+    mov rdx,r14
+    sub rdx,rbx
+    shr rdx,8
+    cmp rdx,r13
+    jb .Lord_each
+    push rbx
+    tx_require_avx .Lreverse_plain
+    tx_require_avx2 .Lreverse_plain
+    pop rbx
+    mov edx,16
+
+# Scan the current record from the end. The last byte is a safe
+# candidate even on equality. Clamp the final group to offset zero,
+# allowing overlap. Each earlier mismatch supersedes any later one.
+.Lreverse_each:
+    order_inputs reverse
+    mov al,[rdi]
+    cmp al,[rsi]
+    jne .Lreverse_sign
+    lea r11,[r10-1]
+.Lreverse_loop:
+.macro order_group
+    xor ecx,ecx
+    sub r10,64
+    cmovb r10,rcx
+    vmovdqu ymm0,[rdi+r10]
+    vpcmpeqb ymm0,ymm0,[rsi+r10]
+    vmovdqu ymm1,[rdi+r10+32]
+    vpcmpeqb ymm1,ymm1,[rsi+r10+32]
+    vpmovmskb ecx,ymm0
+    vpmovmskb eax,ymm1
+    shl rax,32
+    or rcx,rax
+    # Increment carries to the first unequal lane. BSF sets ZF on
+    # wraparound. LEA preserves ZF, so the unspecified position for
+    # a zero input is never selected as an address.
+    inc rcx
+    bsf rcx,rcx
+    lea rcx,[rcx+r10]
+    cmovnz r11,rcx
+    test r10,r10
+.endm
+    order_group
+    jz .Lreverse_pick
+    order_group
+    jz .Lreverse_pick
+    order_group
+.purgem order_group
+    jnz .Lreverse_loop
+.Lreverse_pick:
+    mov al,[rdi+r11]
+    cmp al,[rsi+r11]
+.Lreverse_sign:
+    # After 16 consecutive equal records go back to the helper.
+    # A mismatch resets the counter before the common decrement.
+    mov ecx,17
+    cmovne edx,ecx
+    seta al
+    sbb al,0
+    order_output_byte reverse
+    ja .Lreverse_done
+    dec edx
+    jnz .Lreverse_each
+    vzeroupper
+    jmp .Lord_each
+.Lreverse_plain:
+    pop rbx
+    jmp .Lord_each
+.Lreverse_done:
+    vzeroupper
 .Lblock_done:
     mov [rbp-8],rbx
 .Lord_write_pos:
@@ -716,5 +842,7 @@ t_order_loop:
     pop r12
     pop rbx
 .Lord_end:
+.purgem order_inputs
+.purgem order_output_byte
 .popsection
 .endif

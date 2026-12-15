@@ -11906,6 +11906,40 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "adaptiveCalls",
+          "adaptiveCases",
+          "phasePatch",
+          "phaseWindows",
+          "phaseRecords",
+          "phaseEdges",
+          "phaseFields",
+          "phaseGroups",
+          "phaseSamples",
+          "phaseEdgeSamples",
+          "phaseGroupSamples",
+          "phaseHosts",
+          "phaseReceipts",
+          "adaptivePatch",
+          "adaptiveWindows",
+          "adaptiveRecords",
+          "adaptiveEdges",
+          "adaptiveFields",
+          "adaptiveGroups",
+          "adaptiveSamples",
+          "adaptiveEdgeSamples",
+          "adaptiveGroupSamples",
+          "adaptiveHosts",
+          "adaptiveReceipts",
+          "stridedCalls",
+          "stridedPatch",
+          "stridedWindows",
+          "stridedRecords",
+          "stridedEdges",
+          "stridedFields",
+          "stridedSamples",
+          "stridedEdgeSamples",
+          "stridedHosts",
+          "stridedReceipts",
           "bytePairEdges",
           "bytePairEarlyPatch",
           "bytePairFullPatch",
@@ -12156,6 +12190,40 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "adaptiveCalls",
+          "adaptiveCases",
+          "phasePatch",
+          "phaseWindows",
+          "phaseRecords",
+          "phaseEdges",
+          "phaseFields",
+          "phaseGroups",
+          "phaseSamples",
+          "phaseEdgeSamples",
+          "phaseGroupSamples",
+          "phaseHosts",
+          "phaseReceipts",
+          "adaptivePatch",
+          "adaptiveWindows",
+          "adaptiveRecords",
+          "adaptiveEdges",
+          "adaptiveFields",
+          "adaptiveGroups",
+          "adaptiveSamples",
+          "adaptiveEdgeSamples",
+          "adaptiveGroupSamples",
+          "adaptiveHosts",
+          "adaptiveReceipts",
+          "stridedCalls",
+          "stridedPatch",
+          "stridedWindows",
+          "stridedRecords",
+          "stridedEdges",
+          "stridedFields",
+          "stridedSamples",
+          "stridedEdgeSamples",
+          "stridedHosts",
+          "stridedReceipts",
           "bytePairEdges",
           "bytePairEarlyPatch",
           "bytePairFullPatch",
@@ -12406,6 +12474,40 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "adaptiveCalls",
+          "adaptiveCases",
+          "phasePatch",
+          "phaseWindows",
+          "phaseRecords",
+          "phaseEdges",
+          "phaseFields",
+          "phaseGroups",
+          "phaseSamples",
+          "phaseEdgeSamples",
+          "phaseGroupSamples",
+          "phaseHosts",
+          "phaseReceipts",
+          "adaptivePatch",
+          "adaptiveWindows",
+          "adaptiveRecords",
+          "adaptiveEdges",
+          "adaptiveFields",
+          "adaptiveGroups",
+          "adaptiveSamples",
+          "adaptiveEdgeSamples",
+          "adaptiveGroupSamples",
+          "adaptiveHosts",
+          "adaptiveReceipts",
+          "stridedCalls",
+          "stridedPatch",
+          "stridedWindows",
+          "stridedRecords",
+          "stridedEdges",
+          "stridedFields",
+          "stridedSamples",
+          "stridedEdgeSamples",
+          "stridedHosts",
+          "stridedReceipts",
           "bytePairEdges",
           "bytePairEarlyPatch",
           "bytePairFullPatch",
@@ -30500,7 +30602,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "81a5b577073184ec497552e81ba2f7487fe33ecf045c555ef8fcd793af25f1f8"
+      "sha256": "44f1e72f2d95a05cc2269e9bdec80e9b771168caba9808ae516e77c01e98ab96"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -31195,7 +31297,7 @@
     "lexModel": {
       "label": "First mismatch, masks, word order and overlap",
       "path": "proofs/ByteOrder.lean",
-      "sha256": "2fa1d73644f2cd0d674cd0e39416424370bdccb4f700aa41a8cb069743d20538"
+      "sha256": "9d018c04b0e9a68c903579febbdecd41efe1ecc5e76328cebf15007ae7c573a2"
     },
     "lexRunner": {
       "label": "Repeated byte comparison runner",
@@ -31697,6 +31799,126 @@
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
     },
+    "adaptiveCalls": {
+      "label": "Adaptive x86-64 byte comparisons",
+      "path": "evaluation/micro/groups.md",
+      "sha256": "1480bc902730f2c6cc79cb34993e1d9bb7a71984a6717637b18d42d3f9f54a25"
+    },
+    "adaptiveCases": {
+      "label": "Additional record distributions and widths",
+      "path": "evaluation/micro/group_records.py",
+      "sha256": "044a8f17377a724a6f03bbf84daf748db9b1acaa6677498c9eddc2c625d73bf0"
+    },
+    "phasePatch": {
+      "label": "Adaptive AVX2 comparisons, measured source changes",
+      "path": "evaluation/micro/history/phase/measured.patch",
+      "sha256": "693270481c7ea17b97e8a335b5a7c2ccfce1845660041c21ba73ed3fa63e1fdb"
+    },
+    "phaseWindows": {
+      "label": "Adaptive AVX2 comparisons, 48 moving windows",
+      "path": "evaluation/micro/history/phase/windows.json",
+      "sha256": "f9f56554a20e14628244d5a81a6b42ebfe31eb95224eac44bf81da01ddb249cf"
+    },
+    "phaseRecords": {
+      "label": "Adaptive AVX2 comparisons, 16 batches",
+      "path": "evaluation/micro/history/phase/records.json",
+      "sha256": "340a6908df08c58368121e8ee4bada07073d593a1485bb2d5089873d64c8b5a4"
+    },
+    "phaseEdges": {
+      "label": "Adaptive AVX2 comparisons, 32 uneven widths and positions",
+      "path": "evaluation/micro/history/phase/edges.json",
+      "sha256": "89b71a434cb812001f265b68206b555ecb00ea4d04475d095e66b197d29c085f"
+    },
+    "phaseFields": {
+      "label": "Adaptive AVX2 comparisons, 32 unchanged field controls",
+      "path": "evaluation/micro/history/phase/fields.json",
+      "sha256": "94e5f581cf61096055d35a36c30ecdb2c41b01892e2df70f22271a4ef7b65e3e"
+    },
+    "phaseGroups": {
+      "label": "Adaptive AVX2 comparisons, 32 additional inputs",
+      "path": "evaluation/micro/history/phase/groups.json",
+      "sha256": "6bf7761ccfb99974d9add79b8ad9162cc314673005213cc4fb449f5b63ea0d91"
+    },
+    "phaseSamples": {
+      "label": "Adaptive AVX2 comparisons, window, batch and field trials",
+      "path": "evaluation/micro/history/phase/samples.xz",
+      "sha256": "8f4e4749fdc9535a462c8e5416589fe3bb7f1d8eec30ac2a4ed2d2dd2d2241bc"
+    },
+    "phaseEdgeSamples": {
+      "label": "Adaptive AVX2 comparisons, uneven record trials",
+      "path": "evaluation/micro/history/phase/edges.xz",
+      "sha256": "323193be7597f5ea7c400ecd188bb670d15ebcae3eb02ae64221a60fd266d5bd"
+    },
+    "phaseGroupSamples": {
+      "label": "Adaptive AVX2 comparisons, additional trials",
+      "path": "evaluation/micro/history/phase/groups.xz",
+      "sha256": "34dce4c57bc1c08b6ca4eefc79b493b3ee178e131307000bdd71f4b024f32ed0"
+    },
+    "phaseHosts": {
+      "label": "Adaptive AVX2 comparisons, sensor summaries and gaps",
+      "path": "evaluation/micro/history/phase/hosts.json",
+      "sha256": "0fb1278c47a059cd1850ba9c6331d756e8acc800682deddcdd04418245fd018f"
+    },
+    "phaseReceipts": {
+      "label": "Adaptive AVX2 comparisons, timing hashes and program sizes",
+      "path": "evaluation/micro/history/phase/receipts.json",
+      "sha256": "9530701e893876bd3cf56b58c43cb7bc19321c58400625496786d66073b7114b"
+    },
+    "adaptivePatch": {
+      "label": "Initial SSE2 experiment, measured source changes",
+      "path": "evaluation/micro/history/groups/measured.patch",
+      "sha256": "0914aa7c539c3e25b50881ff5ba5ad5280c7d16f8ba4271c470fb4bd6624115e"
+    },
+    "adaptiveWindows": {
+      "label": "Initial SSE2 experiment, 48 moving windows",
+      "path": "evaluation/micro/history/groups/windows.json",
+      "sha256": "f1977798ad362db8f78cf9916a4da6cdfeb6d3a8b12dc98721040d693ed259ac"
+    },
+    "adaptiveRecords": {
+      "label": "Initial SSE2 experiment, 16 batches",
+      "path": "evaluation/micro/history/groups/records.json",
+      "sha256": "490fb14c7fefb2363d3d2c89c601af706aa3cbe63955250eda437534ba8d2639"
+    },
+    "adaptiveEdges": {
+      "label": "Initial SSE2 experiment, 32 uneven widths and positions",
+      "path": "evaluation/micro/history/groups/edges.json",
+      "sha256": "19fda663b58c79acd125e9e3aa9bed457655c69ae950f4bdd6e30e6051b394f5"
+    },
+    "adaptiveFields": {
+      "label": "Initial SSE2 experiment, 32 unchanged field controls",
+      "path": "evaluation/micro/history/groups/fields.json",
+      "sha256": "d4bc88d1e13901bad65fe25faeb3fb4b7dc1b6c3bfaefc83e606b393d77a5c70"
+    },
+    "adaptiveGroups": {
+      "label": "Initial SSE2 experiment, 32 additional inputs",
+      "path": "evaluation/micro/history/groups/groups.json",
+      "sha256": "b9ceeb7496c36fcf26be5a8a95fcb0386006415a161d74e5faadc8350dce66ec"
+    },
+    "adaptiveSamples": {
+      "label": "Initial SSE2 experiment, window, batch and field trials",
+      "path": "evaluation/micro/history/groups/samples.xz",
+      "sha256": "3b00378bc65211b42b329c9b62f0ab322c79cc87695c957fc7dd709c06c5adaf"
+    },
+    "adaptiveEdgeSamples": {
+      "label": "Initial SSE2 experiment, uneven record trials",
+      "path": "evaluation/micro/history/groups/edges.xz",
+      "sha256": "eeecc0603d348374dce27e4a3c961c734f89f88b4e79e08cc43a19fd735e773d"
+    },
+    "adaptiveGroupSamples": {
+      "label": "Initial SSE2 experiment, additional trials",
+      "path": "evaluation/micro/history/groups/groups.xz",
+      "sha256": "98e160792489141b98a401b5eed17530a907b1f7097d90e400807d99dee9a0cd"
+    },
+    "adaptiveHosts": {
+      "label": "Initial SSE2 experiment, sensor summaries and gaps",
+      "path": "evaluation/micro/history/groups/hosts.json",
+      "sha256": "18d34ba73f8653fccac7fc4719c6f2ad7c01b59bae6659f6511396dd01a31ea1"
+    },
+    "adaptiveReceipts": {
+      "label": "Initial SSE2 experiment, timing hashes and program sizes",
+      "path": "evaluation/micro/history/groups/receipts.json",
+      "sha256": "45dce481ecc1dfb3bb2ef7c1be11f606c76c2cf3b2a07dac69d3076687928c71"
+    },
     "stridedCalls": {
       "label": "Checked loops for strided byte comparisons",
       "path": "evaluation/micro/strided.md",
@@ -31758,14 +31980,14 @@
       "sha256": "2079492d36ca0c36bd9b9da465082a4980795fefda178fa7f9ce317ff4100958"
     },
     "bytePairReplay": {
-      "label": "Replay both short comparison studies",
+      "label": "Replay byte comparison studies",
       "path": "evaluation/micro/pair_replay.py",
-      "sha256": "032cc37530ef3b5bfedfb0b3da355055c28b47a27091987487cecc0f46823d9d"
+      "sha256": "7ec16158ae1865c59700737393a2251786e63f02722dc6749b65acabd81d9b5e"
     },
     "bytePairTests": {
       "label": "Independent byte loop and study continuity checks",
       "path": "evaluation/micro/test_pairs.py",
-      "sha256": "b37b2907db95e8a3f30f89fa1b5c3568f3a89a05715fcbcbc260745d13755375"
+      "sha256": "2bf8772f0ccd56056ec998a57a95d1605b1bd8a1e8b377339334aaceac79c98f"
     },
     "bytePairFullPatch": {
       "label": "All windows, measured source changes",
@@ -32545,7 +32767,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "23bf415be87d3b7dcff5ef45fb625d9f9df2b4e759e4577c9968cd3417d689cd"
+      "sha256": "8b3ebfc63f4e416c072478c4bd8909b2320a1a3b15b5d3c7220e342228d8efb2"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -33960,7 +34182,7 @@
     "profileTests": {
       "label": "Profile differential checks",
       "path": "tests/optimized.py",
-      "sha256": "9c673316c7a7591934156ded00e1e164f670f72bb6823b0d3287b7f9c5042f85"
+      "sha256": "03ff41a90a2b0df4dc7787534c5c225becefe452511ef372fa8148876d589924"
     },
     "profileBackend": {
       "label": "Optimized task backend",
@@ -34055,7 +34277,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "42a46f4e66dd90608fe2df4e5205073405025fb380b5cc75dd364321d1b96394"
+      "sha256": "be2416d355afdea7a1acaaf39b9b397f63cbec4a772dcc6e2009866b829e071e"
     },
     "power": {
       "label": "Division by constant powers of two",

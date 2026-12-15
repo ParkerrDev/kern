@@ -1,4 +1,4 @@
-"""Bind the partial-window study to the three repeated comparisons and replay all four."""
+"""Replay comparison studies that share the same prepared executables."""
 import argparse
 import json
 import lzma
@@ -11,42 +11,54 @@ from ..observe.report import audit
 HISTORY = ROOT/"history/pairs"
 PROFILES = ("full","early")
 STRIDED = ROOT/"history/strided"
+GROUPS = ROOT/"history/groups"
+PHASE = ROOT/"history/phase"
 
 
-def edge_files(folder):
-    return {name:digest((folder/name).read_bytes()) for name in ("edges.json","edges.xz")}
+def extra_studies(groups):
+    studies = {"edges":pair_edges}
+    if groups:
+        # Older source snapshots predate this study.
+        from . import group_records
+        studies["groups"] = group_records
+    return studies
 
 
-def bind(folder):
+def files(folder,name):
+    return {f:digest((folder/f).read_bytes()) for f in (name+".json",name+".xz")}
+
+
+def bind(folder,name,study):
     windows = json.loads((folder/"windows.json").read_bytes())["inputs"]
-    report = json.loads((folder/"edges.json").read_bytes())
-    edges = report["inputs"]
+    report = json.loads((folder/(name+".json")).read_bytes())
+    inputs = report["inputs"]
     for field in ("programs","libc","tools","prior"):
-        require(edges[field]==windows[field],"different window inputs")
-    require(edges["study"]==digest(Path(pair_edges.__file__).read_bytes()),"different edge study")
+        require(inputs[field]==windows[field],"different window inputs")
+    require(inputs["study"]==digest(Path(study.__file__).read_bytes()),"different "+name+" study")
     return report
 
 
-def export(folder,dest):
+def export(folder,dest,groups=False):
     argument_replay.export(folder,dest)
-    root = folder/"edges"
-    (dest/"edges.json").write_bytes((root/"results.json").read_bytes())
-    report = bind(dest)
-    for key,record in report["inputs"]["programs"].items():
-        require(digest((root/key/"program").read_bytes())==record["image"],"changed edge program")
-    with lzma.open(dest/"edges.xz","xb",preset=2) as out:
-        for seed,notes in zip(pair_edges.SEEDS,report["observations"],strict=True):
-            triple_replay.export_run(root,pair_edges,report,seed,notes,out)
     receipt = dest/"receipts.json"
     data = json.loads(receipt.read_bytes())
-    data["edges"] = edge_files(dest)
+    for name,study in extra_studies(groups).items():
+        root = folder/name
+        (dest/(name+".json")).write_bytes((root/"results.json").read_bytes())
+        report = bind(dest,name,study)
+        for key,record in report["inputs"]["programs"].items():
+            require(digest((root/key/"program").read_bytes())==record["image"],"changed "+name+" program")
+        with lzma.open(dest/(name+".xz"),"xb",preset=2) as out:
+            for seed,notes in zip(study.SEEDS,report["observations"],strict=True):
+                triple_replay.export_run(root,study,report,seed,notes,out)
+        data[name] = files(dest,name)
     receipt.write_text(json.dumps(data,sort_keys=True,indent=2)+"\n")
 
 
-def host_summaries(folder):
+def host_summaries(folder,groups=False):
     """Publish aggregate sensor readings. Keep process records on the measurement host."""
     rows = {}
-    for study in ("windows","records","fields","edges"):
+    for study in (*argument_replay.STUDIES,*extra_studies(groups)):
         root = folder/("windows-run" if study=="windows" else study)
         report = json.loads((root/"results.json").read_bytes())
         collected = []
@@ -65,15 +77,17 @@ def host_summaries(folder):
     return rows
 
 
-def replay(folder):
+def replay(folder,groups=False):
     receipt = json.loads((folder/"receipts.json").read_bytes())
-    require(receipt["edges"]==edge_files(folder),"changed partial-window samples")
-    report = bind(folder)
+    require(("groups" in receipt)==groups,"wrong comparison study set")
     argument_replay.replay(folder)
-    with lzma.open(folder/"edges.xz","rb") as source:
-        mask_replay.program_replay(source,report,pair_edges)
-        require(not source.read(1),"trailing partial-window samples")
-    print("edges answers, intervals and verdicts matched")
+    for name,study in extra_studies(groups).items():
+        require(receipt[name]==files(folder,name),"changed "+name+" samples")
+        report = bind(folder,name,study)
+        with lzma.open(folder/(name+".xz"),"rb") as source:
+            mask_replay.program_replay(source,report,study)
+            require(not source.read(1),"trailing "+name+" samples")
+        print(name,"answers, intervals and verdicts matched",flush=True)
 
 
 if __name__=="__main__":
@@ -82,12 +96,19 @@ if __name__=="__main__":
     mode.add_argument("--strided",action="store_true",help="replay the strided comparison loop")
     mode.add_argument("--export",nargs=2,metavar=("RUN","DEST"),type=Path)
     mode.add_argument("--hosts",type=Path,metavar="RUN",help="export audited host summaries")
+    cli.add_argument("--groups",action="store_true",help="include additional distributions or replay both adaptive builds")
     args = cli.parse_args()
+    if args.groups and args.strided:
+        cli.error("choose one comparison revision")
     if args.export:
-        export(*args.export)
-        replay(args.export[1])
+        export(*args.export,groups=args.groups)
+        replay(args.export[1],groups=args.groups)
     elif args.hosts:
-        print(json.dumps(host_summaries(args.hosts),sort_keys=True,indent=2,allow_nan=False))
+        print(json.dumps(host_summaries(args.hosts,groups=args.groups),sort_keys=True,indent=2,allow_nan=False))
+    elif args.groups:
+        for profile in (GROUPS,PHASE):
+            print(profile.name,flush=True)
+            replay(profile,groups=True)
     elif args.strided:
         replay(STRIDED)
     else:

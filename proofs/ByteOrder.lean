@@ -702,4 +702,71 @@ theorem prefix_last (xs ys : List Byte) (x y : Byte) (w : Nat)
       _ = ys.take (xs.length-w) ++ ys.drop (xs.length-w) := by rw [common,right]
       _ = ys := List.take_append_drop ..
   rw [same,skip_equal]
+
+/- The low byte counts equal records. The next byte counts all records.
+   The classification only chooses the implementation of the next call. -/
+theorem sample_count (seen same flag : Nat) (partialRun : seen < 32)
+    (bound : same ≤ seen) (bit : flag ≤ 1) :
+    let v := 256*seen + same + 256 + flag
+    v < 2^16 ∧ v/256 = seen+1 ∧ v%256 = same+flag ∧
+    (seen+1 = 32 → (v%256 ≤ 16 ↔ 16 ≤ 32-(same+flag))) := by
+  dsimp only
+  omega
+
+/- The current position is the next unprocessed record. Avoid
+   multiplying the stride in the generated admission check. -/
+theorem probe_remaining (pos last step : Nat) (active : pos ≤ last) :
+    step ≤ (last-pos)/256 ↔ pos+256*step ≤ last := by
+  omega
+
+/- A difference reloads 17 before the shared decrement. Equal
+   records leave the countdown untouched until that decrement. -/
+theorem reverse_count (remaining : Nat) (eq : Bool)
+    (low : 0 < remaining) (high : remaining ≤ 16) :
+    let next := (if eq then remaining else 17)-1
+    next ≤ 16 ∧ (next = 0 ↔ eq = true ∧ remaining = 1) ∧
+    (eq = false → next = 16) := by
+  cases eq <;> simp <;> omega
+
+/- The group ending at stop may extend into an already compared suffix.
+   Its first byte is always earlier than stop. -/
+theorem reverse_range (n stop : Nat) (low : 128 ≤ n) (high : n < 384)
+    (active : 0 < stop) (within : stop ≤ n) :
+    let base := stop-64
+    base < stop ∧ base+64 ≤ n ∧ stop ≤ base+64 ∧ (n+63)/64 ≤ 6 := by
+  dsimp only
+  omega
+
+theorem reverse_seed (x y : Byte) :
+    laneSign (some x) (some y) = lex [x] [y] := by
+  simp [laneSign,lex]
+
+/- Positions are relative to the new group start. An equal group
+   preserves the answer for the known suffix. An unequal group can
+   decide even when some of its bytes belong to that suffix. -/
+theorem reverse_group (xs ys : List Byte) (skip j : Nat) (h : xs.length=ys.length)
+    (fits : 64 ≤ xs.length) (joined : skip ≤ 64) (safe : j < xs.length)
+    (old : laneSign xs[j]? ys[j]? = lex (xs.drop skip) (ys.drop skip)) :
+    let mask := increment (xs.take 64) (ys.take 64)
+    let i := if mask = 0 then j else bsf 64 mask
+    i < xs.length ∧ laneSign xs[i]? ys[i]? = lex xs ys := by
+  dsimp only
+  have size : (xs.take 64).length = 64 := by simp [fits]
+  have same : (xs.take 64).length = (ys.take 64).length := by simp [h]
+  split
+  · next zero =>
+    have equal := (all_equal _ _ same).mp zero
+    exact ⟨safe,old.trans (skip_blocks _ _ _ (earlier _ _ _ _ equal joined))⟩
+  · next nonzero =>
+    have diff := mt (all_equal _ _ same).mpr nonzero
+    have atLane := locate _ _ same
+    rw [size] at atLane
+    rw [atLane]
+    obtain ⟨x,y,l,r,ne,sign⟩ := selected _ _ same diff
+    have firstIn : first (xs.take 64) (ys.take 64) < 64 :=
+      by simpa only [size] using (List.getElem?_eq_some_iff.mp l).choose
+    rw [List.getElem?_take,ite_eq_left firstIn] at l r
+    have order := unequal _ _ (xs.drop 64) (ys.drop 64) same diff
+    rw [List.take_append_drop,List.take_append_drop] at order
+    exact ⟨by omega,by simp [l,r,order,sign,laneSign,ne]⟩
 end ByteOrder

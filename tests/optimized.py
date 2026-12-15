@@ -272,13 +272,25 @@ def strided_orders(work, arch):
       }
       proc main() { BODY return 0; }
     }"""
-    # Match the SSE2 prefix reduction only in the optimized x86 image.
-    mask = bytes.fromhex("66 0f d7 c0 66 ff c0 75")
+    # Prefix reduction, packed sample counters, threshold, clamped
+    # group start and conditional lane selection in the x86 image.
+    patterns = tuple(map(bytes.fromhex,(
+        "66 0f d7 c0 66 ff c0 75",
+        "66 44 0f 7e c1 3c 01 81 d1 00 01 00 00 66 44 0f 6e c1",
+        "0f ab f9 84 c0 0f 44 ca",
+        "80 f9 10 0f 87",
+        "c5 fd d7 c8 c5 fd d7 c1",
+        "b9 11 00 00 00 0f 45 d1",
+        "49 83 ea 40 4c 0f 42 d1",
+        "48 ff c1 48 0f bc c9 4a 8d 0c 11 4c 0f 45 d9",
+    )))
 
     def check(body, answer, version=True, source=program, prefix=b""):
         images = compare(work,arch,source.replace("BODY",body),answer,prefix)
         if arch=="x86_64":
-            require(mask not in images[0] and (mask in images[1])==version, body[:120])
+            for pattern in patterns:
+                require(pattern not in images[0] and (pattern in images[1])==version,
+                        (pattern.hex(),body[:120]))
 
     # Equal, final-byte and earlier differences. Subsequent differences
     # point the other way. Exercise both the window and helper paths.
@@ -309,6 +321,54 @@ def strided_orders(work, arch):
     # live loop registers across the probe and the cached helper.
     wide = program.replace("a[1033]; buf b[1024]","a[131088]; buf b[131087]")
     check("b[131086]=1; sweep(0,15,131072,1,0);",b"16/16:"+bytes([1])*15+b"\x00",source=wide)
+
+    # Force a change of direction after 32 records on AVX2 machines.
+    # Make the first unequal lane vary, followed by an opposite sign.
+    # Long equal runs return to the helper before one last mismatch.
+    mixed = program.replace("1033","125000").replace("1024","125000")
+    init = """proc prepare(start,n,step,different,bins,rows) {
+        var i=0;
+        while i<rows {
+          let pos=start+i*step;
+          if i<different { b[pos+(i%bins)*16]=255; }
+          if i>=32 && i<288 {
+            let lane=(i-32)*(n-1)/256;
+            if i%2==0 { a[pos+lane]=128; b[pos+lane+1]=255; }
+            else { b[pos+lane]=128; a[pos+lane+1]=255; }
+          }
+          if i==rows-1 && rows>=289 { a[pos+n-1]=1; }
+          i=i+1;
+        }
+        sweep(start,start+(rows-1)*step,n,step,0);
+        copybytes(a,0,out,320,124680);
+        copybytes(b,0,out,320,124680);
+        return 0;
+      }
+      """
+    mixed = mixed.replace("proc main()",init+"proc main()")
+    cases = []
+    want = bytearray()
+    widths = [(n,16,8,320) for n in range(127,385)]
+    widths.extend((255,d,b,r) for d in (15,16,32) for b in (3,4) for r in (288,289))
+    for n,different,bins,rows in widths:
+        start = n%16
+        step = n+3
+        cases.append(f"prepare({start},{n},{step},{different},{bins},{rows});")
+        want.extend(f"{start+rows*step}/{rows}:".encode())
+        result = bytes(different)+bytes([1])*(32-different)+bytes([2,0])*128
+        want.extend(result+bytes([1])*(rows-289)+b"\x02" if rows>=289 else result)
+    check("".join(cases),bytes(want),source=mixed)
+    if arch=="x86_64":
+        for cpu in ("qemu64,avx=off","max,avx2=off","max"):
+            execute([work/"optimized"],["qemu-x86_64-static","-cpu",cpu],bytes(want))
+
+    # Output 16 changes input 32. The resulting output 32 then
+    # changes input 33. The first 16 results are all less.
+    alias = program.replace("1033","45000").replace("1024","45000")
+    alias = alias.replace(" buf out[45000];","").replace("out","a")
+    init = "".join(f"b[{129*i+(i%8)*16}]=1;" for i in range(16))
+    check(init+"sweep(0,41151,129,129,4225);",
+          b"41280/4545:"+bytes(16)+bytes([1])*16+bytes([2])*2+bytes([1])*286,source=alias)
 
     # A conservative estimate may exceed the output size, or last+stride
     # may overflow when the actual final increment fits. Both must run.
