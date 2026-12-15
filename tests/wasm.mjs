@@ -852,6 +852,79 @@ async function groupedWorker(module, narrow) {
   }
 }
 
+// Non-mask bounds exercise groups where the OR fails but every row passes.
+// A failed precheck must still respect each individual return and fault.
+function guardedBatches() {
+  if (!supportsKernTaskBatches()) return
+  for (const narrow of [true,false]) {
+    const Type = narrow ? Int32Array : BigInt64Array
+    const cast = narrow ? Number : BigInt
+    const max = narrow ? 2147483647n : hi
+    const min = narrow ? -2147483648n : lo
+    const page = 65536/Type.BYTES_PER_ELEMENT
+    for (const split of [false,true]) {
+      const flags = ['--io','--batch','--opt',...exportsFor(narrow?'add:i32':'add','value')]
+      if (split) flags.push('--preserve-input')
+      const name = split ? 'map-out.add' : 'map.add'
+      function task(test,start,guarded) {
+        const file = program(`task {
+          var s;
+          proc add(x){if ${test}{return -7;}s=s+x;return s;}
+          proc value(){return s;}
+          proc main(){s=${start};return 0;}
+        }`)
+        const module = new WebAssembly.Module(compile(file,flags))
+        if (process.env.KERN_WABT) {
+          const wat = run('wasm2wat',[dir+'/test.wasm'])
+          const id = wat.split('(export "'+name+'" (func ')[1].split(')')[0]
+          const body = wat.split('  (func (;'+id+';)')[1].split('  (func ')[0]
+          assert.equal(body.match(/i(?:32|64)\.or\b/g)?.length??0,guarded?3:0)
+        }
+        return module
+      }
+      task('x>1000',0,false)
+      task('bitcast_u64(x)<1001u',0,false)
+      task('bitcast_u64(s)>1000u',0,false)
+      const limit = page/(split?2:1)
+      for (const test of ['bitcast_u64(x)>1000u','bitcast_u64(x)>=1001u']) {
+        const module = task(test,2,true)
+        const api = new WebAssembly.Instance(module).exports
+        const fixture = [512,511,1000,0,-1,1,1,1,min,2,2,2,max,3,3,3,1001,4,4,4,1,2,3,4]
+        let sum = 2
+        for (const n of [0,1,2,3,4,8,15,16,17,23,24,25,limit-3,limit-2,limit-1,limit]) {
+          const view = new Type(api.memory.buffer).fill(cast(-44))
+          for (let i=0;i<n;i++) view[i] = cast(fixture[i%fixture.length])
+          const expected = view.slice()
+          for (let i=0;i<n;i++) {
+            const x = view[i]
+            expected[(split?n:0)+i] = cast(x<0 || x>1000 ? -7 : sum+=Number(x))
+          }
+          api[name](n)
+          assert.deepEqual(view,expected)
+          assert.equal(api.value(),BigInt(sum))
+        }
+        const before = new Type(api.memory.buffer).slice()
+        assert.throws(()=>api[name](limit+1),WebAssembly.RuntimeError)
+        assert.deepEqual(new Type(api.memory.buffer),before)
+        assert.throws(()=>api[name](0),WebAssembly.RuntimeError)
+      }
+      const fault = task('bitcast_u64(x)>1000u',max-3n,true)
+      const n = 19
+      for (const mixed of [true,false]) for (let pos=0;pos<n;pos++) {
+        const api = new WebAssembly.Instance(fault).exports
+        const view = new Type(api.memory.buffer,0,2*n+1).fill(cast(-99))
+        for (let i=0;i<n;i++) view[i] = cast(i===pos ? 4 : mixed && i%4===0 ? -1 : 0)
+        const expected = view.slice()
+        for (let i=0;i<pos;i++) expected[(split?n:0)+i] = cast(view[i]<0 ? -7 : max-3n)
+        assert.throws(()=>api[name](n),WebAssembly.RuntimeError)
+        assert.deepEqual(view,expected)
+        assert.throws(()=>api.value(),WebAssembly.RuntimeError)
+      }
+    }
+  }
+  console.log('Grouped unsigned guards, checked fallback, exact-page tails and trapped prefixes passed')
+}
+
 async function groupedBatches() {
   const source = `task {
     var s;
@@ -2991,6 +3064,7 @@ try {
   await namedBatches()
   await carriedScalars()
   await groupedBatches()
+  guardedBatches()
   await libraries()
   await vectorBatches()
   await vectorFrames()

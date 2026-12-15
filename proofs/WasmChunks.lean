@@ -349,6 +349,32 @@ theorem packedGroup (pages width lanes arity count row : Nat)
   rcases layout with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     rw [Nat.add_mul row _ arity] at bounds ⊢ <;> omega
 
+/- A complete group can skip its first unsigned rejection when the OR
+   passes that comparison. Both > and ≥ are monotone in the left operand.
+   For i32 the comparison follows a signed extension to the task word. -/
+theorem groupedBound64 (a b c d : BitVec 64) :
+    let bound := a ||| b ||| c ||| d
+    a ≤ bound ∧ b ≤ bound ∧ c ≤ bound ∧ d ≤ bound := by
+  bv_decide
+
+theorem groupedBound32 (a b c d : BitVec 32) :
+    let bound := (a ||| b ||| c ||| d).signExtend 64
+    a.signExtend 64 ≤ bound ∧ b.signExtend 64 ≤ bound ∧
+    c.signExtend 64 ≤ bound ∧ d.signExtend 64 ≤ bound := by
+  bv_decide
+
+/- A failed group test runs one or all remaining complete groups with
+   the original guard. Neither choice consumes any of the scalar tail. -/
+theorem checkedGroups (row count lane width base : Nat)
+    (word : width = 4 ∨ width = 8) (inGroup : lane < 4)
+    (full : row + 4 ≤ count) (aligned : row % 4 = 0)
+    (fits : base + count * width < 2^31) (rest : Bool) :
+    let stop := if rest then count / 4 * 4 else row + 4
+    stop % 4 = 0 ∧ row + 4 ≤ stop ∧ stop ≤ count ∧
+    base + row * width + lane * width + width ≤ base + stop * width ∧
+    base + stop * width < 2^31 := by
+  cases rest <;> rcases word with rfl | rfl <;> simp <;> omega
+
 /- A gathered coordinate is one scalar load from a complete SIMD group.
    Its immediate offset is at most 508 bytes for 32 arguments. -/
 theorem floatGather (width lanes arity column lane : Nat)

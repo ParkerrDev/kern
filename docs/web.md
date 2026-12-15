@@ -378,7 +378,9 @@ For a large batch of single-argument calls, try `--opt` and compare it with the 
 
 In a named task batch, `--opt` repeats an eligible row body four times before checking the loop bound. It requires the private scalar optimization above, one argument and a translated row body of at most 128 bytes. Other methods retain their ordinary loops. Rows run in order, including a final group of one to three rows. A trap still leaves only the completed prefix in scratch space and closes the task.
 
-The [timings and code sizes](../bench/web#four-rows-per-loop) show where the extra instructions help. The i32 rolling library grows from 778 to 1,144 bytes. The downloadable SDK keeps the smaller default build.
+When a short method starts by rejecting inputs above an unsigned limit, Slop can check four readings together. For example, `if bitcast_u64(x) > 65535u { return -1; }` accepts all four if their bitwise OR fits the limit. Slop still runs the updates in order. If the test fails, it checks each input separately. Three consecutive failed groups keep the individual checks for the rest of that call. This applies to i32 and i64 methods with at most 64 translated bytes and a leading `>` or `>=` comparison against a constant.
+
+The [rolling sum comparison](../bench/web/rolling.md) includes valid readings and two error patterns. The i32 library is 778 bytes by default and 1,472 bytes with `--opt`. The [original grouped loop](../bench/web#four-rows-per-loop) was 1,144 bytes. The downloadable SDK keeps the smaller default build.
 
 ## Run a library in a worker
 

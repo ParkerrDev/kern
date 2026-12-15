@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+[Checking four readings together](rolling.md) compares prepared rolling sums on valid, clustered and scattered inputs. With `--opt`, Slop led the fastest peer in 11 of 24 cases. Thirteen were uncertain, including two WebKit cases where C or C++ was faster in every schedule. The default SDK loop is unchanged.
+
 [Reusing packed input](refill.md) traces the large Chromium gap on five f32 fields to the timed input copy. With separate output, Slop beat its full refill on Node, Chromium and Firefox. WebKit was uncertain. Against peers that also preserved the input, all four results were uncertain.
 
 [Wider floating-point batches](wide.md) covers five to 32 fields per row. In 32 comparisons on four engines Slop led 748a3dd 14 times. The other 18 were uncertain. Against the fastest peer Slop led once, tied four times and left 27 comparisons uncertain. The eight-function Wasm module grew by 2,272 bytes.

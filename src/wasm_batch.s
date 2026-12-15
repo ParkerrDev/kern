@@ -195,8 +195,14 @@ wf_scan:
 # Local 0 is the end byte. Local 1 is the destination and doubles as
 # input for unary maps. Local 2 advances by the full multiword stride.
 wf_emit:
+    xor r14d,r14d                  # byte offset within a group
+    call wf_match_guard
     w_open
-    wb 2
+    xor eax,eax
+    test r15,r15
+    setnz al
+    add eax,2
+    call w_byte
     mov eax,2
     cmp r12d,4
     jne 1f
@@ -208,7 +214,10 @@ wf_emit:
     mov eax,ecx
     call w_byte
     wb 0x7e
-    call w_check_region
+    test r15,r15
+    jz 1f
+    wb 2,0x7f                      # consecutive misses and checked loop end
+1:  call w_check_region
     wb 0x41,1,0x24
     call ws_seal_index
     xor ebx,ebx
@@ -262,8 +271,8 @@ wf_emit:
     ret
 
 # For a unary map local 2 is free. Round the checked byte end down
-# to a multiple of four strides. Each row finishes its store before
-# the next load, including early returns. A trap skips the commit.
+# to a multiple of four strides. Only the group check reads ahead.
+# Stores stay in row order, and a trap skips the state commit.
 wf_groups:
     wb 0x20,0,0x41
     mov rax,r12
@@ -271,9 +280,12 @@ wf_groups:
     neg rax
     call w_signed
     wb 0x71,0x22,2,0x04,0x40,0x03,0x40
-    .rept 4
-    call wf_step
-    .endr
+    test r15,r15
+    jz 1f
+    call wf_guarded
+    jmp 2f
+1:  call wf_four
+2:
     wb 0x20,1,0x20,2,0x49,0x0d,0,0x0b,0x0b
     # Only one to three complete rows can remain.
     wb 0x20,1,0x20,0,0x49,0x04,0x40,0x03,0x40
@@ -281,6 +293,131 @@ wf_groups:
     wb 0x20,1,0x20,0,0x49,0x0d,0,0x0b,0x0b
     ret
 
+# Recognize only a complete initial unsigned range rejection translated
+# by wf_scan. A prefix has no effects, and reads only the row argument.
+# R15 is the length through the early exit, or zero for ordinary rows.
+wf_match_guard:
+    xor r15d,r15d
+    cmp qword ptr [w_grouped],0
+    je 9f
+    cmp rbp,1
+    jne 9f
+    mov rcx,[wf_size]
+    cmp rcx,64                     # nine copies including both paths and tail
+    ja 9f
+    cmp rcx,14
+    jb 9f
+    cmp word ptr [wf_code],0x0320  # local.get 3
+    jne 9f
+    mov eax,2
+    cmp r12d,8
+    je 1f
+    cmp r12d,4
+    jne 9f
+    cmp byte ptr [wf_code+2],0xac  # i64.extend_i32_s
+    jne 9f
+    inc eax
+1:  cmp byte ptr [wf_code+rax],0x42
+    jne 9f
+    sub rcx,8                      # compare and seven-byte return
+2:  inc rax
+    cmp rax,rcx
+    jae 9f
+    test byte ptr [wf_code+rax],0x80
+    jnz 2b
+    inc rax
+    mov dl,[wf_code+rax]
+    cmp dl,0x56                    # i64.gt_u
+    je 3f
+    cmp dl,0x5a                    # i64.ge_u
+    jne 9f
+3:  cmp word ptr [wf_code+rax+1],0x4004
+    jne 9f
+    mov dl,[wf_code+rax+3]
+    sub dl,0x41
+    cmp dl,1                       # single-byte i32 or i64 constant
+    ja 9f
+    test byte ptr [wf_code+rax+4],0x80
+    jnz 9f
+    cmp word ptr [wf_code+rax+5],0x010c
+    jne 9f
+    cmp byte ptr [wf_code+rax+7],0x0b
+    jne 9f
+    lea r15,[rax+8]
+9:  ret
+
+# Each unsigned word is at most their OR, also after sign extension.
+# Reuse the exact extension, literal and comparison. Failed tests say
+# nothing about individual rows. Keep all their original guards.
+wf_guarded:
+    xor ebx,ebx
+1:  wb 0x20,1
+    mov eax,0x28
+    call w_map_memarg
+    mov rax,rbx
+    imul rax,r12
+    call w_byte
+    test ebx,ebx
+    jz 2f
+    mov eax,0x72                   # i32.or or i64.or
+    cmp r12d,4
+    je 3f
+    mov eax,0x84
+3:  call w_byte
+2:  inc ebx
+    cmp ebx,4
+    jb 1b
+    mov esi,offset wf_code+2
+    lea rcx,[r15-9]
+    call w_copy
+    wb 4,0x40
+    push r15
+    xor r15d,r15d
+    call wf_checked_groups
+    pop r15
+    wb 5,0x41,0,0x21
+    lea eax,[r13+7]                # a successful test resets the miss count
+    call w_byte
+    .rept 4
+    call wf_row
+    add r14,r12
+    .endr
+    wb 0x20,1,0x41
+    mov rax,r14
+    call w_byte
+    wb 0x6a,0x21,1,0x0b
+    xor r14d,r14d
+    xor r15d,r15d                  # tail uses the full body
+    ret
+
+# After three consecutive misses run the ordinary checked loop to
+# the rounded end. Otherwise test the next complete group again.
+wf_checked_groups:
+    wb 0x20,2,0x20,1,0x41
+    mov rax,r12
+    shl rax,2
+    call w_byte
+    wb 0x6a,0x20
+    lea eax,[r13+7]
+    call w_byte
+    wb 0x41,1,0x6a,0x22
+    lea eax,[r13+7]
+    call w_byte
+    wb 0x41,3,0x4f,0x1b,0x21
+    lea eax,[r13+8]
+    call w_byte
+    wb 3,0x40
+    call wf_four
+    wb 0x20,1,0x20
+    lea eax,[r13+8]
+    call w_byte
+    wb 0x49,0x0d,0,0x0b
+    ret
+
+wf_four:
+    .rept 3
+    call wf_step
+    .endr
 wf_step:
     call wf_row
     wb 0x20,1,0x41
@@ -303,6 +440,7 @@ wf_row:
     call w_map_memarg
     mov rax,rbx
     imul rax,r12
+    add rax,r14
     call w_unsigned
     wb 0x21
     lea eax,[rbx+3]
@@ -316,13 +454,15 @@ wf_row:
     je 4f
     inc eax
 4:  call w_byte
-    mov esi,offset wf_code
+    lea rsi,[wf_code+r15]
     mov rcx,[wf_size]
+    sub rcx,r15
     call w_copy
     wb 0x0b
     mov eax,0x36
     call w_map_memarg
-    wb 0
+    mov rax,r14
+    call w_byte
     cmp rbp,1
     jbe 5f
     wb 0x20,2,0x41
