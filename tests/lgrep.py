@@ -328,6 +328,38 @@ def unicode_search(root):
     yield Case("unicode-heap-workers", (*args, "-j2", "-c", "-f", "wide-mix",
                "wide-0", "wide-1", "wide-2", "wide-3"),
                stdout=b"wide-0:2\nwide-1:2\nwide-2:2\nwide-3:2\n")
+    # Two distinct case-insensitive trigrams share bucket 5533.
+    # Put each at the head and at the end of its collision chain.
+    for i, count in enumerate((39, 40, 41, 96)):
+        words = ["abi", "bae"] + [f"{n:03d}" for n in range(count-2)]
+        if i%2:
+            words.reverse()
+        put(root, f"trigrams-{count}".encode(), ("\n".join(words)+"\nſ\nσ\n").encode())
+        body = b"ABi\n\xffBAE\na\xffbi\n" + "ſ abI ς\n".encode() + b"z"*300+b"\n000\naBI\n"
+        answer = b"1:ABi\n2:\xffBAE\n" + "4:ſ abI ς\n".encode() + b"6:000\n7:aBI\n"
+        yield Case(f"unicode-index-{count}", (*args, "-n", "-f", f"trigrams-{count}"), body, answer)
+    # Masking maps backticks to @. Each rejected collision consumes
+    # a link. Exhaust the budget after an indexed and a separate hit,
+    # then match again inside the current row and in a new block.
+    put(root, b"clash", b"@@@\n"*64+b"abi\n" + "Σ\n".encode())
+    junk = b"`"*5000
+    noisy = "σ\n".encode()+b"@@@\n"+junk+b"\n"+junk+b"@@@\n"+b"x"*65535+b"\n@@@\n"
+    opts = (*args, "-f", "clash")
+    yield Case("unicode-index-resume", (*opts, "-n"), noisy,
+               "1:σ\n".encode()+b"2:@@@\n4:"+junk+b"@@@\n6:@@@\n")
+    yield Case("unicode-index-exhausted", (*opts, "-c"), junk+b"\n", b"0\n", status=1)
+    yield Case("unicode-index-inverted", (*opts, "-vc"), noisy, b"2\n")
+    # An LF in the fourth byte is legal. Never form the four-byte
+    # load when a split read has only a short complete prefix.
+    edge = b"\n"+b"x"*65531+b"@@@\n"
+    yield Case("unicode-index-final-load", (*opts, "-c"), edge, b"1\n")
+    yield Case("unicode-index-short-cut", (*opts, "-n"), b"\nx"+b"x"*65534+b"\n@@@\n", b"3:@@@\n")
+    # Multiple files must rebuild both sources of pending hits.
+    for i, text in enumerate((b"ABI", "Σ".encode(), b"@@@", b"\xffaBi")):
+        put(root, f"indexed-{i}".encode(), b"x\n"*256 + text+b"\n")
+    yield Case("unicode-index-workers", (*opts, "-j2", "-c",
+               "indexed-0", "indexed-1", "indexed-2", "indexed-3"),
+               stdout=b"indexed-0:1\nindexed-1:1\nindexed-2:1\nindexed-3:1\n")
     # Shared plans must reset both levels of lookahead for each file.
     for i in range(4):
         put(root, f"set{i}".encode(), b"x\n"*(150+i)+["Kſ", "ſ", "Σ", "𐐀"][i].encode()+b"\n")

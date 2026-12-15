@@ -345,4 +345,82 @@ theorem queue_cursor (boundary : Nat → Prop) (selected : Nat → Nat → Prop)
     unfold pick
     simp only [liveNe, ↓reduceIte]
     exact Nat.lt_of_le_of_lt le found
+
+/-- Split off one byte from a masked little-endian word. -/
+theorem byte_split (lo hi mask : Nat) (octet : lo < 256) :
+    (lo + 256 * hi) &&& mask = (lo &&& (mask % 256)) + 256 * (hi &&& (mask / 256)) := by
+  have upper := Nat.shiftRight_and_distrib (a := lo + 256 * hi) (b := mask) (i := 8)
+  simp only [Nat.shiftRight_eq_div_pow, show 2^8 = 256 by decide, Nat.add_mul_div_left _ _ (by decide : 0 < 256),
+    Nat.div_eq_of_lt octet, Nat.zero_add] at upper
+  have lower := Nat.and_mod_two_pow (a := lo + 256 * hi) (b := mask) (n := 8)
+  simp only [show 2^8 = 256 by decide, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt octet] at lower
+  exact (Nat.mod_add_div _ 256).symm.trans (by rw [upper, lower])
+
+def tripleKey (word : Nat) := (((word &&& 14671839) * 506952113) >>> 19) &&& 8191
+
+/-- The fourth byte of either load is arbitrary. Every case variant
+    of a three-byte key selects the same bucket as the pattern. -/
+theorem triple_key (x y z a b c after pad : Nat)
+    (x8 : x < 256) (y8 : y < 256) (z8 : z < 256)
+    (a8 : a < 256) (b8 : b < 256) (c8 : c < 256)
+    (hx : x = a ∨ x = a ^^^ 32) (hy : y = b ∨ y = b ^^^ 32) (hz : z = c ∨ z = c ^^^ 32) :
+    tripleKey (x + 256*(y + 256*(z + 256*after))) =
+      tripleKey (a + 256*(b + 256*(c + 256*pad))) := by
+  have fields (i j k tail : Nat) (left : i < 256) (mid : j < 256) (right : k < 256) :
+      (i + 256*(j + 256*(k + 256*tail))) &&& 14671839 =
+      (i &&& 223) + 256*((j &&& 223) + 256*(k &&& 223)) := by
+    rw [byte_split _ _ _ left, byte_split _ _ _ mid, byte_split _ _ _ right]
+    rw [show 14671839 / 256 / 256 / 256 = 0 by decide, Nat.and_zero, Nat.mul_zero, Nat.add_zero]
+  unfold tripleKey
+  rw [fields _ _ _ _ x8 y8 z8, fields _ _ _ _ a8 b8 c8,
+      case_mask x a hx, case_mask y b hy, case_mask z c hz]
+
+theorem index_range (word : Nat) :
+    (word &&& 14671839) * 506952113 < 2^53 ∧ tripleKey word < 8192 := by
+  exact ⟨Nat.lt_of_le_of_lt (Nat.mul_le_mul_right _ Nat.and_le_right) (by decide),
+         Nat.lt_of_le_of_lt Nat.and_le_right (by decide)⟩
+
+/-- The last possible start leaves one byte after the triple. The
+    final line feed cannot occur in a fixed pattern. -/
+theorem last_load (pos limit cap : Nat) (fits : limit ≤ cap) :
+    (pos < limit - 3 ↔ pos + 3 < limit) ∧
+    (pos + 3 < limit → pos + 4 ≤ cap) :=
+  ⟨Nat.lt_sub_iff_add_lt, fun h => Nat.le_trans h fits⟩
+
+/-- Model a bucket as the most recently inserted id followed by the
+    earlier ids. Collisions never remove a matching id. -/
+def bucket (key : Nat → Nat) (target : Nat) : List Nat → List Nat
+  | [] => []
+  | id :: ids =>
+    if key id = target then id :: bucket key target ids else bucket key target ids
+
+theorem bucket_members (key : Nat → Nat) (target id : Nat) (ids : List Nat) :
+    id ∈ bucket key target ids ↔ id ∈ ids ∧ key id = target := by
+  induction ids with
+  | nil => simp [bucket]
+  | cons a rest ih =>
+    rw [bucket]
+    by_cases ha : key a = target
+    · simp only [ha, ↓reduceIte, List.mem_cons, ih]
+      constructor
+      · rintro (rfl | ⟨mem,h⟩)
+        · exact ⟨.inl rfl, ha⟩
+        · exact ⟨.inr mem, h⟩
+      · rintro ⟨eq | mem,h⟩
+        · exact .inl eq
+        · exact .inr ⟨mem,h⟩
+    · simp only [ha, ↓reduceIte, ih, List.mem_cons]
+      constructor
+      · rintro ⟨mem,h⟩
+        exact ⟨.inr mem,h⟩
+      · rintro ⟨rfl | mem,h⟩
+        · exact False.elim (ha h)
+        · exact ⟨mem,h⟩
+
+/-- Charge one per link and the pattern width for each verification.
+    Use a zero width for a rejected collision. -/
+theorem index_debit (spent fuel limit width : Nat) (budget : spent + fuel = limit)
+    (paid : 1 + width ≤ fuel) :
+    spent + (1 + width) + (fuel - (1 + width)) = limit := by
+  rw [Nat.add_assoc, Nat.add_sub_of_le paid, budget]
 end UnicodeSearch

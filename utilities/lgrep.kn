@@ -371,6 +371,14 @@ task {
   # Larger Unicode sets use the same slots as a min-heap.
   words upcoming[4096];
   var uLive;
+  # The head of each bucket is id+1, or zero for an empty bucket.
+  # A nonzero link marks an indexed pattern and stores old head+1.
+  words uHeads[8192];
+  words uLinks[4096];
+  var uIndexed;
+  var uScanning;
+  var uPending;
+  var uFuel;
   var blocks;
   var ordinal;
   var hits;
@@ -2585,6 +2593,62 @@ task {
     return 1;
   }
 
+  # A three-byte spelling of one scalar starts above ASCII.
+  # Only a triple of single-byte classes can qualify here.
+  proc uEligible(id) {
+    let j=uFirst[id];
+    if uWidth[j]==3 && uBytes[4*j]<128 { return 1; }
+    return 0;
+  }
+
+  # The low three bytes of a little-endian load use mask 0xdfdfdf.
+  # Case variants have the same key. Other collisions only cost work.
+  # The product fits in 53 bits. Scan the same expression in uBatch.
+  proc uIndex() {
+    var id=0;
+    while id<total {
+      if uEligible(id)!=0 {
+        let tag=bit(load32(uBytes,4*uFirst[id]),14671839);
+        let key=bit(shr(tag*506952113,19),8191);
+        uLinks[id]=uHeads[key]+1;
+        uHeads[key]=id+1;
+      }
+      id=id+1;
+    }
+    return 0;
+  }
+
+  # Every block ends in LF. A triple cannot include that byte, so
+  # even the last possible start has four bytes available. Examine
+  # all collisions and compare the actual folded keys before uExact.
+  # A negative result requests the individual cursors for this block.
+  proc uBatch(limit) {
+    let stop=limit-3;
+    var pos=origin;
+    var fuel=uFuel;
+    while pos<stop {
+      var link=uHeads[bit(shr(bit(load32(record,pos),14671839)*506952113,19),8191)];
+      while link!=0 {
+        if fuel==0 { return -1; }
+        fuel=fuel-1;
+        let id=link-1;
+        let off=4*uFirst[id];
+        if codes[record[pos]]==uBytes[off] && codes[record[pos+1]]==uBytes[off+1] &&
+           codes[record[pos+2]]==uBytes[off+2] {
+          if fuel<ready[id] { return -1; }
+          fuel=fuel-ready[id];
+          if uExact(id,pos,limit)!=0 {
+            uFuel=fuel;
+            return pos;
+          }
+        }
+        link=uLinks[id]-1;
+      }
+      pos=pos+1;
+    }
+    return limit;
+  }
+
   # All patterns use the same sample of the first complete block.
   proc uPlans(limit) {
     var id=0;
@@ -2614,12 +2678,15 @@ task {
     while id<total {
       uChoose(id);
       uFirst[id+1]=uSeeds;
+      if total>=40 && uEligible(id)!=0 { uIndexed=uIndexed+1; }
       # A fixed-width prefix lets verification move back in one step.
       var i=0;
       while i<uAnchor[id] && uAscii(shr(fallback[starts[id]+i],24))!=0 { i=i+1; }
       if i==uAnchor[id] { uFixed[id]=1; }
       id=id+1;
     }
+    # Building a shared table costs more than a few independent scans.
+    if uIndexed>=40 { uIndex(); }
     return 0;
   }
 
@@ -2645,11 +2712,11 @@ task {
   # The low twelve bits identify the pattern. Ordering packed hits
   # by byte offset makes the smallest key the next cursor to refresh.
   # A miss stays out of the queue until a new complete block begins.
-  proc uQueue(limit) {
-    if origin==0 {
-      uLive=0;
-      var id=0;
-      while id<total {
+  proc uEnqueue(limit,indexed) {
+    var id=0;
+    while id<total {
+      if (uLinks[id]==0 && indexed==0) || (uLinks[id]!=0 && indexed!=0) {
+        if indexed!=0 { uBudget[id]=limit; }
         let hit=uBlock(id,limit);
         if hit!=limit {
           let key=hit*4096+id;
@@ -2661,7 +2728,29 @@ task {
           }
           upcoming[child]=key;
         }
-        id=id+1;
+      }
+      id=id+1;
+    }
+    return 0;
+  }
+
+  proc uQueue(limit) {
+    if origin==0 {
+      uLive=0;
+      uScanning=0;
+      if uIndexed>=40 { uScanning=1; }
+      uFuel=limit;
+      uPending=limit;
+      uEnqueue(limit,0);
+    }
+    if uScanning!=0 && (origin==0 || uPending<origin) {
+      uPending=uBatch(limit);
+      if uPending<0 {
+        # Resume at the first unreported row. Indexed triples have
+        # one seed each, so no spelling cursors need to be restored.
+        uScanning=0;
+        uPending=limit;
+        uEnqueue(limit,1);
       }
     }
     # Advancing the origin consumes every hit in the emitted row.
@@ -2673,7 +2762,7 @@ task {
       var key=hit*4096+id;
       if hit==limit {
         uLive=uLive-1;
-        if uLive==0 { return limit; }
+        if uLive==0 { return uPending; }
         key=upcoming[uLive];
       }
       var parent=0;
@@ -2689,8 +2778,10 @@ task {
       }
       upcoming[parent]=key;
     }
-    if uLive==0 { return limit; }
-    return shr(upcoming[0],12);
+    if uLive==0 { return uPending; }
+    let first=shr(upcoming[0],12);
+    if uPending<first { return uPending; }
+    return first;
   }
 
   # Each retained position belongs to the first matching row for
