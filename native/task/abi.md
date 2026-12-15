@@ -797,10 +797,10 @@ match. The leaf uses `v0` through `v4`.
 ## Counting bytes and finding substrings
 
 For optimized Linux x86-64 tasks, the compiler passes the address of the
-shared feature byte in `rax` to `countbyte` and `findbytes`. These helpers
+shared feature byte in `rax` to `countbyte`, `findbytes` and `findpair`. These helpers
 use the same decisions as `findbyte` and `cmpbytes`. A full-capacity task
 without space for a feature byte and a build without `--opt` each keep the
-original SSE2 entry point. AArch64 retains its existing scalar helpers.
+SSE2 entry point. AArch64 uses Advanced SIMD for masked byte pairs.
 
 The wide entry falls through to SSE2 for inputs shorter than 128 bytes
 or a known baseline CPU. With no final decision it keeps SSE2 below
@@ -822,6 +822,8 @@ Only a confirmed AVX2 decision reaches vector instructions wider than
   scalar loop. No load crosses the end of either validated slice.
 
 For a three-byte needle, the AVX2 path first checks the outside bytes at 128 consecutive legal starts. Four groups of 32 lanes compare offsets zero and two. A zero combined mask rules out the whole group. Any set bit sends the original group start to the ordered 32-lane loop, which also checks the middle byte. With exactly 128 legal starts the last load ends at input byte 129, the last valid byte. Shorter tails use the existing 32-lane or scalar path. The extra scratch registers are `ymm6` and `ymm7`.
+
+The `findpair` arguments are buffer base, capacity, start, count, gap, left byte, right byte and mask. On x86-64 these occupy `rdi`, `rsi`, `rdx`, `rcx`, `r8`, `r9`, `r10` and `r11`. On AArch64 they occupy `x0` through `x7`. Each implementation rejects an invalid slice, negative gap or non-byte operand with -1. A gap at least as large as count misses before forming the second address. Both windows have exactly `count-gap` legal starts otherwise. SSE2 and AArch64 compare 16 positions at a time, AVX2 compares 32. The x86 mask gives the first matching lane directly. AArch64 reduces the lanes and scans in order from the first nonempty group. Scalar tails check each remaining position. [Protected buffers](../../tests/pair.c) check the emitted helpers on both architectures.
 
 [WideScan](../../proofs/WideScan.lean) models the step bounds, lane counts,
 filter and transition to a narrower window. The [protected-page checks](../../tests/wide_scan.py)

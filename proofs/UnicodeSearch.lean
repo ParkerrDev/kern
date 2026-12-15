@@ -82,33 +82,29 @@ theorem unpack (key link width : Nat) (proper : link < width)
       Nat.div_eq_of_lt small, Nat.mod_eq_of_lt small, Nat.add_zero]
   exact ⟨rfl, rfl⟩
 
-/-- Expanding a column writes the canonical byte into every prefix,
-    then duplicates those prefixes for the optional second spelling. -/
-def extend (prefixes : List Codes) (key : Nat) (other : Option Nat) : List Codes :=
-  let step := fun b => prefixes.map (fun xs => xs ++ [b])
-  match other with
-  | none => step key
-  | some b => step key ++ step b
+/-- Collapsing an entire inverse class to one shared UTF-8 lead
+    must retain a candidate at the actual spelling of the anchor. -/
+theorem shared_lead (fold lead : Nat → Nat) (pre post data : Codes) (key byte : Nat)
+    (spellings : Codes) (exactClass : ∀ x, x ∈ spellings ↔ fold x = key)
+    (common : ∀ x ∈ spellings, lead x = byte)
+    (hit : (pre ++ key :: post) <:+: data.map fold) :
+    ∃ left c right, data = left ++ c :: right ∧ lead c = byte ∧
+      pre <:+ left.map fold ∧ post <+: right.map fold := by
+  obtain ⟨l, c, r, eq, mem, rest⟩ := (anchor_iff fold pre post data key spellings exactClass).mp hit
+  exact ⟨l, c, r, eq, common c mem, rest⟩
 
-theorem extend_iff (prefixes : List Codes) (key : Nat) (other : Option Nat) (out : Codes) :
-    out ∈ extend prefixes key other ↔
-    ∃ xs ∈ prefixes, ∃ b, (b = key ∨ other = some b) ∧ xs ++ [b] = out := by
-  cases other with
-  | none => simp [extend]
-  | some alt =>
-    simp only [extend, List.mem_append, List.mem_map, Option.some.injEq]
-    constructor
-    · rintro (⟨xs, mem, eq⟩ | ⟨xs, mem, eq⟩)
-      · exact ⟨xs, mem, key, Or.inl rfl, eq⟩
-      · exact ⟨xs, mem, alt, Or.inr rfl, eq⟩
-    · rintro ⟨xs, mem, b, hb, eq⟩
-      rcases hb with rfl | rfl
-      · exact Or.inl ⟨xs, mem, eq⟩
-      · exact Or.inr ⟨xs, mem, eq⟩
+/-- A second ASCII spelling differs only by the case bit. The
+    converse fails on punctuation, so exact verification is required. -/
+theorem case_mask (x key : Nat) (eq : x = key ∨ x = key ^^^ 32) :
+    x &&& 223 = key &&& 223 := by
+  rcases eq with rfl | rfl
+  · rfl
+  · rw [Nat.and_xor_distrib_right, show 32 &&& 223 = 0 by decide, Nat.xor_zero]
 
-theorem extend_bound (prefixes : List Codes) (key : Nat) (other : Option Nat) :
-    (extend prefixes key other).length ≤ prefixes.length * 2 := by
-  cases other <;> simp [extend, Nat.mul_two]
+theorem pair_hit (left right a b : Nat)
+    (l : left = a ∨ left = a ^^^ 32) (r : right = b ∨ right = b ^^^ 32) :
+    left &&& 223 = a &&& 223 ∧ right &&& 223 = b &&& 223 :=
+  ⟨case_mask left a l, case_mask right b r⟩
 
 /-- A true match contains every required triple, with all three raw
     bytes represented by their corresponding inverse classes. -/

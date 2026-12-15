@@ -519,6 +519,28 @@ def frames (flags : Flags) (f : Input) (ls : List Line) : List Frame :=
   if flags.counts then [.total (filePrefix flags f) ls.length] else
   ls.map (fun l => render flags (f,l))
 
+/-- Only numbered record output observes ordinals. Clearing the
+    hidden positions preserves the frames, their count and existence. -/
+def visibleOrdinal (flags : Flags) :=
+  flags.numbered && !(flags.quiet || flags.names || flags.counts)
+
+def track (flags : Flags) (n : Nat) :=
+  if visibleOrdinal flags then n else 0
+
+theorem visible_frames (flags : Flags) (f : Input) (ls : List Line) :
+    let kept := ls.map fun l => { l with ordinal := track flags l.ordinal }
+    frames flags f kept = frames flags f ls ∧
+      kept.length = ls.length ∧ kept.isEmpty = ls.isEmpty := by
+  rcases flags with ⟨q,l,c,n,h⟩
+  cases q <;> cases l <;> cases c <;> cases n <;>
+    simp [frames, render, filePrefix, track, visibleOrdinal, Function.comp_def]
+
+theorem track_add (flags : Flags) (n skip : Nat) :
+    track flags (n + skip) =
+      if visibleOrdinal flags then track flags n + skip else track flags n := by
+  unfold track
+  cases visibleOrdinal flags <;> rfl
+
 def files (flags : Flags) (q : Query) : List Input → Bank → Bool × List Frame
   | [], _ => (false,[])
   | f :: fs, ss =>

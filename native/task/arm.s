@@ -566,6 +566,62 @@ op_TFINDBYTES:
     ret
 9:  mov x0,#-1
     ret
+// X2 indexes the first byte. X8 + X2 addresses its partner.
+// X3 is the miss offset and X1 bounds both loads in each group.
+op_TFINDPAIR:
+    subs x1,x1,x2
+    b.lo 9f
+    cmp x3,x1
+    b.hi 9f
+    orr x8,x5,x6
+    orr x8,x8,x7
+    cmp x8,#255
+    b.hi 9f
+    tbnz x4,#63,9f
+    cmp x4,x3
+    add x3,x3,x2
+    b.hs 6f
+    add x8,x0,x4
+    sub x1,x3,x4
+    and x5,x5,x7
+    and x6,x6,x7
+    dup v0.16b,w5
+    dup v1.16b,w6
+    dup v2.16b,w7
+1:  sub x9,x1,x2
+    cmp x9,#16
+    b.lo 2f
+    ldr q3,[x0,x2]
+    ldr q4,[x8,x2]
+    and v3.16b,v3.16b,v2.16b
+    and v4.16b,v4.16b,v2.16b
+    cmeq v3.16b,v3.16b,v0.16b
+    cmeq v4.16b,v4.16b,v1.16b
+    and v3.16b,v3.16b,v4.16b
+    umaxv b3,v3.16b
+    umov w9,v3.b[0]
+    cbnz w9,2f
+    add x2,x2,#16
+    b 1b
+2:  cmp x2,x1
+    b.hs 6f
+3:  ldrb w9,[x0,x2]
+    and w9,w9,w7
+    cmp w9,w5
+    b.ne 4f
+    ldrb w9,[x8,x2]
+    and w9,w9,w7
+    cmp w9,w6
+    b.eq 7f
+4:  add x2,x2,#1
+    cmp x2,x1
+    b.lo 3b
+6:  mov x0,x3
+    ret
+7:  mov x0,x2
+    ret
+9:  mov x0,#-1
+    ret
 op_TNET:
     blr x25
 

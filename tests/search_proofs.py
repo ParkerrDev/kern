@@ -13,7 +13,7 @@ from listing_proofs import ROOT, CONTRACT, digest, need, run
 from locate import crc
 
 PINS = {
-    "proofs/UnicodeSearch.lean": "0a6a59fe94d0893ab92e53e35b166be3681c86d702a7b101252ff173e6144027",
+    "proofs/UnicodeSearch.lean": "c7b2a993b809eb332353e7b6ae841f784b10ad821439ccdf74c5ec6b7e585d3a",
     "proofs/Zstandard.lean": "4adc30d409fe187b833a6685177755190f602d191f2fe30bc397e3c09c26a956",
     "native/task/codecs-x86_64.s": "a252ef32e86c03fe29ef47a71904d940691d629e47b18c76b9f8c3d35646d565",
     "native/task/codecs-aarch64.s": "1edb87f2fa57883323c2ff4cd855b67c5cd871798086aabff8017aaf2e6f6dc6",
@@ -30,41 +30,41 @@ PINS = {
     "native/task/pool-aarch64.s": "8af54c640e94959109f376babd8357ebcd6140f55a40c010b6282236aa2a9e36",
     "src/task_workers.s": "e6a9f7260126d98ace0e70fb4f79db5f48060b90223ddfb372421db8e89248ce",
     "proofs/BlockSearch.lean": "67c23e87713c8a5d2ad2f5d6cda6a1fb1a3245ec3c853e8963d1299716a2cf7a",
-    "proofs/SearchBridge.lean": "5839656c45f80c0edd811603f6802963677255e350296018efbd13d35be297a4",
+    "proofs/SearchBridge.lean": "5665055c85450f9dab159119c0750026977f4d6e6370c65970e117bf5519b52d",
     "proofs/Search.lean": "88cec3e3f4bb2bf80f9f6a6530ede4558f3fe114590d93a3334e773659c55137",
-    "utilities/lgrep.kn": "e34f463e7cbc6165341129161e6c460537bcdb024e2bec308b9cf93c90d67f17",
+    "utilities/lgrep.kn": "3ab492db8afa678a143591549027147c7ab8f3d3e7b33830a7f0661444455db7",
     "native/task/io-x86_64.s": "8e5ed104d4b82b5c64160de558bbc5b78cefa0178d585c9482b2b3e01ae5fa39",
     "native/task/io-aarch64.s": "8da9be29937e633fd372d4f24e14f3449e48fcb7d010f5fa6e7b68049a651d03",
 }
 ARTIFACTS = {
-    "x86_64": ("8a10e2c7b544ec23204ff53f0dd6c45f0cc4b724af2344e82fda5e05f1282a4f",
-               "7f9459ccd2837a0f4780fb7a3cc04d990f506239af2dbceb9425a758ea5a1aff"),
-    "aarch64": ("553440819a3a5a77e49285342e9228307f49d42edf0e62bcc06ec42b8cc12532",
-               "ae3372cf1fbabb70211d1845f0d18d5ebd4c7d0965864e237c02b71e0f4fc0d0"),
+    "x86_64": ("83eadbafe3666e03f2f230c1eff53bd2e8a96013a35950ace236e3367bdd7344",
+               "8ad2834b0481cac3bb8f2544b8aa928bb51d4102c47e756d527a712af921ba8c"),
+    "aarch64": ("f9e25d21ad8c4beadd9d7c5253ef1b59ae9d468e41e8e12e447b0a4a06cc3682",
+               "ae97564c66a42e91b3d44c397abf131d20bfdf3ffbec2a8207240f3f252c8d27"),
 }
 MIRROR = {
-    "x86_64": ("22d42bb956487b421d44611f6d8d37859ac1a51ed31d25b407cc9a3a6221e7cc",
-               "f5e1c8e8c3f0b9f881695c3b03a11de63ff0517e40286d1c30a43833f568637b"),
-    "aarch64": ("1aaaa90bb92b5abdcd40f2d8f07d32a1efa62d31902c45b4855925822dfae7d9",
-               "a5a1d2c60280f06d518267aa95d18b7b4880b2afab1e7688dbfa4f96067e6e4b"),
+    "x86_64": ("15a0f4cd50db5800122d77f8068d1a8e02164c3ae7567e8e452d706f72205504",
+               "9a8dc7a21673c5323900d1a0af54aea4aac0e36755faba1ee82fbb8a2517499d"),
+    "aarch64": ("15935c0a8b38fffee29ab4e4868c4ec7a0ca32ab7b3a48a53c9e98a5f21eaca7",
+               "724e46a64ecf701a5b8d61a9d85e1c7dc706860a82d8e2075e60e949e965ec0f"),
 }
 LEAF = {
-    "x86_64": ("0100ff877ac2eaf0155ca2bb4515a9fcff69c9fb015ca382d55f8c82038e77a4",
-               "78515d5ef3b914eaa2e27f43dc30eaa3ac76678145ad2a02b4c6735e0f19f4f2"),
-    "aarch64": ("2bec32c345309c91e259662a1a6b57ba76efbed17af055c4b1282091f79048c1",
-               "83ec7fec18795979a950624489cfed6d2e23f1e354647c53d65f81c8b154c722"),
+    "x86_64": ("3221c2d31cc1b7ca1cea4516bc42c771f6ec6d8a1bfae79aa72361e95de4d3f4",
+               "56d1a247fc7ec0e3991a4a58c9c2dcb8c4ecd1d43fd35e8a8df4eae9599d2a8f"),
+    "aarch64": ("5a62b1dbf09703ed8634c5c255bfdd835a32465dc75d63fa7b1b5d09dbf7cc87",
+               "0f209e0e26cc9cbc130bd855daa3cc7f1463f9765316b971390163331e24312c"),
 }
 HEAD = {
-    "x86_64": ("3a4986bf14f85dbde659cd4f4c9e4539a5d810c8c5c85918cbc716f5fb4387e2",
-               "37609313829741fb688d4e4e35d887d1b1ddbd92101b11ca3b09485324707b0b"),
-    "aarch64": ("8e6725ebd3cb4f47cf7f33f411d1d250d8382d53fddaa6ebd353a24a21f2cbd6",
-               "82d05e53471356a4e696b913770ff32117c0340f9009b7a05ab7f57d78d861f5"),
+    "x86_64": ("0699090b169e5cbe54e89708d0ef9d38b8c7b9796fc836e012374cdf484e8b52",
+               "302f12134c9978c708d0907a3e5c51d71cdde2372f14ce3692a5db78d66896aa"),
+    "aarch64": ("842deb7d3d7577ade95556a40e52eb7332c0360374003c2273f394e3e2f1f743",
+               "64c3373a8768db1e6cc45894003cc93967ba8ba0240adcff135c22d0640be098"),
 }
 OPTIMIZED = {
-    "x86_64": ("c5cde974fcadc6a135d8fe7e389c3324fffa543caa2f8c3cee60025bbc8b1175",
-               "ffc9c4467e74213152ca35a5111587afd436e965f7fb99f045885d934d298085"),
-    "aarch64": ("8398f367f1102b9a424450f6884f54a8e7324a206c8a06092f250e4eea7f095b",
-               "730c28cfbd2a4fc56e81c9e36eb04b7b856a260291a8c9295c0339b5dc0b0a6e"),
+    "x86_64": ("8215ec17ff3e1b2687978dbbccffd696442e4b846666207b65a346e5cca6ab4c",
+               "1b568dc7257ffbb3c0ca87eebcc44174cc3b161310722b70b452c386668c2c17"),
+    "aarch64": ("73c7fb3c85b3a945676f98f8a5e0f6d59e89d2fdf048bc4bfc336851558b3f96",
+               "bf5669d3f901b91638dcbd3d29c6d3ae116f5bf97d99861160fcceb171045d05"),
 }
 LAWS = {
     "LAW-007": "3da7839a6d4333a026df0fa1fa934a2ded42bf235805bd768067e9921b18074a",
@@ -75,37 +75,39 @@ LAWS = {
 # Half-open UTF-8 byte intervals. This mapping is a reviewed source
 # interpretation. A KMAP row names a machine interval, not a proof.
 SPANS = {
-    "uTriple": (61448,62110,"UnicodeSearch.triple_hit"),
-    "uExpand": (60653,61213,"UnicodeSearch.extend_iff, UnicodeSearch.extend_bound"),
-    "uCandidate": (64034,64598,"UnicodeSearch.next_lead, UnicodeSearch.guard_offset"),
-    "uBlock": (66103,66746,"UnicodeSearch.anchor_iff, UnicodeSearch.triple_hit, UnicodeSearch.debit"),
-    "uFind": (64985,65318,"UnicodeSearch.folded_iff"),
-    "uPrepare": (59210,59858,"UnicodeSearch.unpack, prepare_ok"),
-    "overlap": (44015,44906,"RepeatedSearch.overlap_ok, RepeatedSearch.retry_ok"),
-    "normalize": (66747,67644,"code, valid"),
-    "prepare": (67860,68217,"prepare_ok"),
-    "contains": (68218,69008,"contains_ok, skip_run"),
-    "selected": (69009,69510,"selected"),
-    "show_prefix": (69511,69628,"nameBytes"),
-    "flush": (69629,69737,"flush_ok"),
-    "append_prefix": (69738,69934,"nameBytes"),
-    "append_number": (70001,70292,"decimal"),
-    "emit_count": (70293,70664,"frameBytes"),
-    "emit": (70665,71291,"batch_ok, frameBytes"),
-    "matched": (71292,71808,"pass_ok"),
-    "finish_record": (71809,71911,"pass_ok"),
-    "earliest": (73980,74667,"refresh_ok, earliest_row"),
-    "search_block": (74882,76283,"selected_lines, delimiters, last_boundary"),
-    "consume": (76284,77363,"consume_span"),
-    "plain": (77364,77600,"decode_ok, complete"),
-    "zHuffman": (85895,86705,"Zstandard.lane_layout, Zstandard.prefix_read"),
-    "zSequences": (87706,88608,"Zstandard.state_address, Zstandard.forward_copy, Zstandard.word_source, Zstandard.short_match, Zstandard.short_literal"),
-    "zStripes": (89507,89868,"Zstandard.stripe_bounds"),
-    "zBlock": (92303,93366,"Zstandard.compact"),
-    "input": (101851,102751,"oneFile_ok"),
-    "search": (103535,103807,"files_ok"),
-    "part": (103808,103992,"OrderedSearch.local_ok"),
-    "main": (103993,105324,"refinement, OrderedSearch.refinement"),
+    "uExact": (66303,67031,"UnicodeSearch.anchor_iff, UnicodeSearch.guard_offset"),
+    "uChoose": (62428,64520,"UnicodeSearch.shared_lead"),
+    "uPlan": (60762,61393,"UnicodeSearch.pair_hit, UnicodeSearch.guard_offset"),
+    "uTriple": (61628,62288,"UnicodeSearch.triple_hit"),
+    "uCandidate": (64521,65438,"UnicodeSearch.next_lead, UnicodeSearch.guard_offset"),
+    "uBlock": (67032,67871,"UnicodeSearch.anchor_iff, UnicodeSearch.triple_hit, UnicodeSearch.debit"),
+    "uFind": (65825,66158,"UnicodeSearch.folded_iff"),
+    "uPrepare": (59252,59900,"UnicodeSearch.unpack, prepare_ok"),
+    "overlap": (44057,44948,"RepeatedSearch.overlap_ok, RepeatedSearch.retry_ok"),
+    "normalize": (67872,68769,"code, valid"),
+    "prepare": (68985,69342,"prepare_ok"),
+    "contains": (69343,70133,"contains_ok, skip_run"),
+    "selected": (70134,70635,"selected"),
+    "show_prefix": (70636,70753,"nameBytes"),
+    "flush": (70754,70862,"flush_ok"),
+    "append_prefix": (70863,71059,"nameBytes"),
+    "append_number": (71126,71417,"decimal"),
+    "emit_count": (71418,71789,"frameBytes"),
+    "emit": (71790,72416,"batch_ok, frameBytes"),
+    "matched": (72417,72933,"pass_ok, visible_frames"),
+    "finish_record": (72934,73056,"pass_ok, visible_frames"),
+    "earliest": (75125,75812,"refresh_ok, earliest_row"),
+    "search_block": (76025,77143,"selected_lines, delimiters, last_boundary, track_add, visible_frames"),
+    "consume": (77144,78223,"consume_span"),
+    "plain": (78224,78460,"decode_ok, complete"),
+    "zHuffman": (86755,87565,"Zstandard.lane_layout, Zstandard.prefix_read"),
+    "zSequences": (88566,89468,"Zstandard.state_address, Zstandard.forward_copy, Zstandard.word_source, Zstandard.short_match, Zstandard.short_literal"),
+    "zStripes": (90367,90728,"Zstandard.stripe_bounds"),
+    "zBlock": (93163,94226,"Zstandard.compact"),
+    "input": (102711,103611,"oneFile_ok"),
+    "search": (104395,104667,"files_ok"),
+    "part": (104668,104852,"OrderedSearch.local_ok"),
+    "main": (104853,106309,"refinement, OrderedSearch.refinement"),
 }
 
 BLOCK_INSPECT = b"""      input(operands[first]);
@@ -319,6 +321,8 @@ def observe(work, arch, runner):
 BLOCKS = [
     ("overlap", [b"ab",b"ba",b"ab"], "Hn", [b"ababa",b"Z"*256,b"ba",b"",b"xaba"]),
     ("octets", [b"\xff\0",b"xy",b"\0z"], "h", [b"\xff\0",b"xy",b"Z"*256,b"\0zz",b"xy"]),
+    ("hidden", [b"xy",b"z"], "Hcn", [b"Z"*256,b"xy",b"z",b"",b"xyz"]),
+    ("visible", [b"xy",b"z"], "Hn", [b"Z"*256,b"xy",b"z",b"",b"xyz"]),
     ("miss", [b"ab",b"cd"], "Hc", [b"Z"*256,b"a",b"b",b"c",b"d"]),
 ]
 
@@ -350,7 +354,8 @@ def observe_blocks(work, arch, runner):
                     origin = data_end
             start = data_end
         offsets = [data.find(p, origin) for p in ps]
-        need((ordinal,hits,saved)==(len(rows),count,[v if v>=0 else len(data) for v in offsets]),
+        number = len(rows) if "n" in flags and "c" not in flags else 0
+        need((ordinal,hits,saved)==(number,count,[v if v>=0 else len(data) for v in offsets]),
              ("stale block cursor",label,arch,probe.stderr))
         flags_term, _, _ = model(ps, flags, files)
         name = arch+"_"+label
@@ -361,7 +366,7 @@ def observe_blocks(work, arch, runner):
         equations.append(f"theorem {name} : ({setup}"
                          f"wire ⟨if ls.isEmpty then 1 else 0, frames {flags_term} ⟨1,⟨[97],[raw]⟩⟩ ls⟩) = "
                          f"({result.returncode}, {list(result.stdout)}) := by decide")
-        equations.append(f"theorem {name}_cache : ({setup}(rows.length, ls.length, "
+        equations.append(f"theorem {name}_cache : ({setup}(track {flags_term} rows.length, ls.length, "
                          f"ps.map (fun p => {origin} + BlockSearch.first p (raw.drop {origin})))) = "
                          f"({ordinal}, {hits}, {saved}) := by decide")
         runs.append(dict(case=label, status=status, stdout=expected.hex(), ordinal=ordinal,
@@ -427,7 +432,7 @@ def kernel(work, lean, checker, equations):
     intro = ["import OrderedSearch", "import SearchBridge", "import BlockSearch", "open Search SearchBridge", "set_option maxRecDepth 4096",
              "set_option maxHeartbeats 3000000"]
     (work/"Observed.lean").write_text("\n".join(intro+equations)+"\n")
-    counts = {"Search":53, "SearchBridge":47, "BlockSearch":15, "Traversal":90, "RegexSearch":4, "RepeatedSearch":6, "Lookaround":5, "RecursiveSearch":6, "ChoiceSearch":5, "UnicodeSearch":10, "Zstandard":9, "OrderedSearch":7, "Observed":74}
+    counts = {"Search":53, "SearchBridge":49, "BlockSearch":15, "Traversal":90, "RegexSearch":4, "RepeatedSearch":6, "Lookaround":5, "RecursiveSearch":6, "ChoiceSearch":5, "UnicodeSearch":11, "Zstandard":9, "OrderedSearch":7, "Observed":82}
     results = {name: replay(work, lean, checker, name, count) for name, count in counts.items()}
     # Deliberately wrong answers for payload, presence, a prefix link
     # and order. Require the kernel computation to refute every one.
@@ -435,6 +440,8 @@ def kernel(work, lean, checker, equations):
         "(OrderedSearch.join (true,[1]) (false,[2])).2 = [2,1]",
         "(OrderedSearch.join (false,[]) (true,[])).1 = false",
         "frameBytes (.row none none [97,10]) = [97]",
+        "track ⟨false, false, true, true, false⟩ 8 = 8",
+        "track ⟨false, false, false, true, false⟩ 8 = 0",
         "Search.scan [97,98] [97] = true",
         "traces ⟨[[97,97,120]],false,false⟩ [⟨[97],[[97,97,97,120]]⟩] = [[2,0,0]]",
         "batch 2 [] [[97,98],[99]] = [99,97,98]",
@@ -486,7 +493,7 @@ def execute(work, contract):
                   lean=run(work,[lean,"--version"]).stdout.decode(), proofs=proofs, files=files,
                   observations=observations)
     (work/"evidence.json").write_text(json.dumps(report, sort_keys=True, indent=2)+"\n")
-    print("Search and ordered slices replayed, 74 observed equalities and 9 negative controls checked.")
+    print("Search and ordered slices replayed, 82 observed equalities and 11 negative controls checked.")
     print("LAW-007 through LAW-010 remain NOT_RUN. No acceptance scoring.")
 
 

@@ -1524,6 +1524,127 @@ tx_findbytes:
     jmp 4b
 tx_findbytes_end:
 
+# Find the earliest pair at a fixed nonnegative distance. The same
+# byte mask applies to the pattern and the input. RDX is the candidate
+# offset, RCX the miss result and RSI the exclusive end of legal starts.
+.macro tx_pair_bounds
+    sub rsi,rdx
+    jb .Lpair_bad
+    cmp rcx,rsi
+    ja .Lpair_bad
+    mov rax,r9
+    or rax,r10
+    or rax,r11
+    cmp rax,255
+    ja .Lpair_bad
+    test r8,r8
+    js .Lpair_bad
+    mov rsi,rcx
+    add rcx,rdx
+    cmp r8,rsi
+    jae .Lpair_miss
+    mov rsi,rcx
+    sub rsi,r8
+    add r8,rdi
+    and r9d,r11d
+    and r10d,r11d
+.endm
+tx_wide_findpair:
+    tx_wide_gate tx_findpair
+    tx_pair_bounds
+    vmovd xmm0,r9d
+    vmovd xmm1,r10d
+    vmovd xmm2,r11d
+    vpbroadcastb ymm0,xmm0
+    vpbroadcastb ymm1,xmm1
+    vpbroadcastb ymm2,xmm2
+    mov rax,rsi
+    sub rax,rdx
+    cmp rax,32
+    jb .Lpair_tail
+    lea r11,[rsi-32]
+.Lpair_wide:
+    vpand ymm3,ymm2,[rdi+rdx]
+    vpand ymm4,ymm2,[r8+rdx]
+    vpcmpeqb ymm3,ymm3,ymm0
+    vpcmpeqb ymm4,ymm4,ymm1
+    vpand ymm3,ymm3,ymm4
+    vpmovmskb eax,ymm3
+    test eax,eax
+    jnz .Lpair_found
+    add rdx,32
+    cmp rdx,r11
+    jbe .Lpair_wide
+.Lpair_tail:
+    vmovd r11d,xmm2
+    vzeroupper
+    jmp .Lpair_scalar
+.Lpair_found:
+    vzeroupper
+    bsf eax,eax
+    add rax,rdx
+    ret
+
+tx_findpair:
+    tx_pair_bounds
+    mov rax,rsi
+    sub rax,rdx
+    cmp rax,16
+    jb .Lpair_scalar
+    imul eax,r9d,0x01010101
+    movd xmm0,eax
+    pshufd xmm0,xmm0,0
+    imul eax,r10d,0x01010101
+    movd xmm1,eax
+    pshufd xmm1,xmm1,0
+    imul eax,r11d,0x01010101
+    movd xmm2,eax
+    pshufd xmm2,xmm2,0
+    sub rsi,16
+.Lpair_narrow:
+    movdqu xmm3,[rdi+rdx]
+    movdqu xmm4,[r8+rdx]
+    pand xmm3,xmm2
+    pand xmm4,xmm2
+    pcmpeqb xmm3,xmm0
+    pcmpeqb xmm4,xmm1
+    pand xmm3,xmm4
+    pmovmskb eax,xmm3
+    test eax,eax
+    jnz .Lpair_low
+    add rdx,16
+    cmp rdx,rsi
+    jbe .Lpair_narrow
+    add rsi,16
+    jmp .Lpair_scalar
+.Lpair_low:
+    bsf eax,eax
+    add rax,rdx
+    ret
+.Lpair_scalar:
+    cmp rdx,rsi
+    jae .Lpair_miss
+1:  movzx eax,byte ptr [rdi+rdx]
+    and eax,r11d
+    cmp eax,r9d
+    jne 2f
+    movzx eax,byte ptr [r8+rdx]
+    and eax,r11d
+    cmp eax,r10d
+    je 3f
+2:  inc rdx
+    cmp rdx,rsi
+    jb 1b
+.Lpair_miss:
+    mov rax,rcx
+    ret
+3:  mov rax,rdx
+    ret
+.Lpair_bad:
+    mov rax,-1
+    ret
+tx_findpair_end:
+
 # Inline preparation for number(fd,u64). Pass an exact, nonempty slice
 # to the write adapter. The caller releases these 32 bytes after the call.
 tx_unsigned:

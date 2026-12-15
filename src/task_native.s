@@ -30,6 +30,7 @@ t_json_compact: .quad 0
 t_countbyte: .quad 0
 t_dropbefore: .quad 0
 t_findbytes: .quad 0
+t_findpair: .quad 0
 t_cmpbytes: .quad 0
 t_sadbytes: .quad 0
 t_utf8: .quad 0
@@ -658,6 +659,8 @@ t_adapter:
     je .Ladapter_searchdir
     cmp edi,TA_DIRRECORD
     je .Ladapter_dirrecord
+    cmp edi,TA_FINDPAIR
+    je .Ladapter_findpair
     cmp edi,TA_FINDRUN
     je .Ladapter_findrun
     cmp edi,TA_DROPBEFORE
@@ -996,6 +999,7 @@ byte_helper json_compact,TJSON_COMPACT
 byte_helper countbyte,TCOUNTBYTE,.Ladapter_check,2
 byte_helper dropbefore,TDROPBEFORE
 byte_helper findbytes,TFINDBYTES,.Ladapter_check,2
+byte_helper findpair,TFINDPAIR,.Ladapter_check,2
 # No address or count is live across evaluation of a task expression.
 # Only the modifying operations need the declared capacity.
 # The default form already has a value for an absent key, even if

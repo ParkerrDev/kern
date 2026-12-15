@@ -32894,7 +32894,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "176086c041aed307b6537b268fa1dc1ba8c1c2929ca53a35f4e2639f107588f5"
+      "sha256": "e389d980a457f3ce3ba4eb49550e8c08c45fedf4aca5791af9ed701726524b80"
     },
     "network": {
       "label": "Transfer client limits",
@@ -33224,7 +33224,7 @@
     "namesTests": {
       "label": "Visibility, capacity and cross-target name checks",
       "path": "tests/names.py",
-      "sha256": "a7758c3df2a00be8fb24379c9fc2995c3b948fe9c6c3b633b68d6c843a0b211a"
+      "sha256": "2e7ab44ded15d06641bf5999217025d7533f9017429b10dd376de8760a694806"
     },
     "namesAsm": {
       "label": "Scope and lexer test harness",
@@ -36654,7 +36654,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "3c84d2d9120b6ad3cdca330f1e182c4fcd3d885624b04af1e1fcba1db0142c9a"
+      "sha256": "df642380f3a6ac033199ed5be7be6ad41e0f406fdb3a8ce7240dae904c6a923a"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -36664,7 +36664,7 @@
     "sliceArm": {
       "label": "AArch64 slice routines",
       "path": "native/task/arm.s",
-      "sha256": "81fc081442a44698077bcd7ed191cd55f15812019b40bb22e43606366d123a50"
+      "sha256": "f87b1ef0818ad2b0756ee15c1666fbd96c85d93aff18504355d06e9262a867ae"
     },
     "microFold": {
       "label": "Earlier CPU operation receipts",
@@ -37954,7 +37954,7 @@
     "scanProfiles": {
       "label": "Optimized scan identity and CPU fallback",
       "path": "tests/wide_scan.py",
-      "sha256": "924a8d4892a4a93a05fb368cd74a35f502a9136fb95ff30b5becd1deb3648d68"
+      "sha256": "ed59038a25e504426688b11e1edd476245d8f0ff40e67e32c1373b5b41dad868"
     },
     "scanApps": {
       "label": "CLI checks with argument scanning",
@@ -37979,7 +37979,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "3c84d2d9120b6ad3cdca330f1e182c4fcd3d885624b04af1e1fcba1db0142c9a"
+      "sha256": "df642380f3a6ac033199ed5be7be6ad41e0f406fdb3a8ce7240dae904c6a923a"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -38539,7 +38539,7 @@
     "unicodeSearchModel": {
       "label": "Unicode search filters and prefix lengths",
       "path": "proofs/UnicodeSearch.lean",
-      "sha256": "0a6a59fe94d0893ab92e53e35b166be3681c86d702a7b101252ff173e6144027"
+      "sha256": "c7b2a993b809eb332353e7b6ae841f784b10ad821439ccdf74c5ec6b7e585d3a"
     },
     "bloodGuards": {
       "label": "Fifteen repeated text patterns with context checks, 1,440 launches",
@@ -38639,12 +38639,12 @@
     "bloodRegexTool": {
       "label": "Byte expressions and fixed strings",
       "path": "utilities/lgrep.kn",
-      "sha256": "e34f463e7cbc6165341129161e6c460537bcdb024e2bec308b9cf93c90d67f17"
+      "sha256": "3ab492db8afa678a143591549027147c7ab8f3d3e7b33830a7f0661444455db7"
     },
     "bloodRegexTests": {
       "label": "Search limits and reference cases",
       "path": "tests/lgrep.py",
-      "sha256": "66f8eda3b76fedfc8741236bb7075a1d53f03a5d383afe98805a9b273678ee3a"
+      "sha256": "1e2764b57bb9db07dd38d7c465f9cf557d923627654a4856c442a1c92bd19afa"
     },
     "bloodRegexProof": {
       "label": "Required literal and cache lemmas",
@@ -39009,7 +39009,7 @@
     "scanProof": {
       "label": "Wide byte counts and substring bounds",
       "path": "proofs/WideScan.lean",
-      "sha256": "675ddbda0cde363b1bef9f272fc57d6527739010858b7f45f1832568f3d730e6"
+      "sha256": "843770c723942a4ea72af2e6a46736123a3a12cbe64b014d8b6d142c918c8bc8"
     },
     "scanBoundary": {
       "label": "Protected pages for emitted scans",
@@ -39119,7 +39119,7 @@
     "searchBridge": {
       "label": "Search refinement",
       "path": "proofs/SearchBridge.lean",
-      "sha256": "5839656c45f80c0edd811603f6802963677255e350296018efbd13d35be297a4"
+      "sha256": "5665055c85450f9dab159119c0750026977f4d6e6370c65970e117bf5519b52d"
     },
     "blockSearch": {
       "label": "Block search and cursor reuse",
@@ -39129,7 +39129,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "c17bb52f20ac0fbc4a380d6281dcbc729f79d27514c48f1617c44d91062b8cfe"
+      "sha256": "5f0668bb0163ad761a59b67fde80f7349b316fd1ca669be93a8d2e5716f2a002"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
@@ -39194,7 +39194,7 @@
     "Search": {
       "label": "Fixed-string search model",
       "path": "proofs/Search.md",
-      "sha256": "6d7033e8c8bfaecb26cdf9a6816346b4e2a84ff2dd4b72ec7c099837d1e99730"
+      "sha256": "d5a42dea56cbcb28d6a99dfb3486c8df2322e4a8493a09cd8c945ef308132c19"
     },
     "SearchLean": {
       "label": "Lean source",

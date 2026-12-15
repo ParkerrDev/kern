@@ -345,6 +345,9 @@ task {
   var uAnchor;
   var uGuard;
   var uBudget;
+  var uGap;
+  var uPartner;
+  var uFixed;
   words uTrip[4096];
   buf uAccept[256];
   var folding;
@@ -2243,8 +2246,7 @@ task {
     return 240+c/262144;
   }
 
-  # Count folded ASCII triples in the same sample. Hash collisions
-  # can only affect which mandatory substring we use as a filter.
+  # Hash collisions only affect which triple we use as a filter.
   proc uBucket(a,b,c) {
     return bit((a*131+b)*131+c,4095);
   }
@@ -2259,32 +2261,33 @@ task {
     return 0;
   }
 
-  # Expand one column at a time. Each column doubles the number of
-  # prefixes at most, so all spellings fit in eight cursor slots.
-  proc uExpand(at) {
+  # All spellings of the chosen triple fit in three ASCII bytes.
+  # For a literal triple keep the exact scan. Otherwise compare the
+  # first column with a rare column up to 31 bytes away. The middle
+  # byte and the full pattern still have to pass their own checks.
+  proc uPlan(at) {
     uAnchor=at;
     uSeeds=1;
+    branchWidth[0]=3;
     var j=0;
+    var literalOnly=1;
     while j<3 {
       let key=shr(fallback[at+j],24);
-      let other=uNext[key];
-      let count=uSeeds;
-      var i=0;
-      while i<count {
-        let pos=i*32;
-        branchBytes[pos+j]=key;
-        branchWidth[i]=3;
-        if other!=0 {
-          let dst=uSeeds*32;
-          copybytes(branchBytes,dst,branchBytes,pos,j);
-          branchBytes[dst+j]=other;
-          branchWidth[uSeeds]=3;
-          uSeeds=uSeeds+1;
-        }
-        i=i+1;
-      }
+      branchBytes[j]=key;
+      if uNext[key]!=0 { literalOnly=0; }
       j=j+1;
     }
+    if literalOnly!=0 { return 0; }
+    j=at+2;
+    var cost=1000000;
+    while j<ready[0] && j<at+32 && uAscii(shr(fallback[j],24))!=0 {
+      let key=shr(fallback[j],24);
+      var count=uFreq[key];
+      if uNext[key]!=0 { count=count+uFreq[uNext[key]]; }
+      if count<cost { cost=count; uGap=j-at; }
+      j=j+1;
+    }
+    uPartner=shr(fallback[at+uGap],24);
     return 0;
   }
 
@@ -2318,14 +2321,12 @@ task {
       i=uStep(i);
     }
     if best==cutoff { return 0; }
-    uExpand(at);
+    uPlan(at);
     return 1;
   }
 
-  # Spread long-pattern samples over the first complete block. The
-  # last UTF-8 byte of each spelling gives a cheap
-  # upper bound on its frequency in the sample. Ties favour fewer
-  # spellings and then wider encodings. This only changes scan order.
+  # Spread samples across the first complete block for long patterns.
+  # The last byte bounds how often each spelling ends in the sample.
   proc uChoose(limit) {
     var n=0;
     var stride=1;
@@ -2335,22 +2336,37 @@ task {
       uFreq[b]=uFreq[b]+1;
       n=n+1;
     }
+    var shared=0;
     var best=10000000;
     var i=0;
     while i<ready[0] {
       var c=shr(fallback[i],24);
+      var lead=uLead(c);
       var score=0;
       var more=1;
       while more!=0 {
+        if uLead(c)!=lead { lead=0; }
         if c<128 { score=score+32*uFreq[c]+3; }
         else { score=score+32*uFreq[128+bit(c,63)]+2; }
         if c<len(uNext) { c=uNext[c]; } else { c=0; }
         if c==0 { more=0; }
       }
-      if score<best { best=score; uAnchor=i; }
+      if score<best { best=score; uAnchor=i; shared=0; }
+      if ready[0]>16 && lead>=192 && uFreq[lead]<=1 && 32*uFreq[lead]+1<best {
+        best=32*uFreq[lead]+1;
+        uAnchor=i;
+        shared=lead;
+      }
       i=uStep(i);
     }
-    # Also consider triples when the best single key is unique ASCII.
+    # A rare shared UTF-8 lead is sufficient as a filter. Its width
+    # says nothing about the complete spelling, so omit the guard.
+    if shared!=0 {
+      uSeeds=1;
+      branchBytes[0]=shared;
+      branchWidth[0]=1;
+      return 0;
+    }
     # A missing punctuation byte in the sample can be common later.
     var next=uAnchor+1;
     if ready[0]>16 && (best==3 || best>=32) && uTriple(n,best+32,stride)!=0 {
@@ -2389,11 +2405,20 @@ task {
     var scan=pos;
     while scan<limit {
       var hit=limit;
-      if width==1 { hit=findbyte(record,scan,limit-scan,branchBytes[base]); }
-      else { hit=findbytes(record,scan,limit-scan,branchBytes,base,width); }
-      if hit==limit || uGuard==0 { return hit; }
-      let check=hit+width+uGuard-1;
-      if check<limit && uAccept[record[check]]!=0 { return hit; }
+      # Mask 223 ignores ASCII case. Punctuation collisions only
+      # cause extra verification. Both ends must fit in this block.
+      if uGap!=0 {
+        hit=findpair(record,scan,limit-scan,uGap,branchBytes[0],uPartner,223);
+      } else {
+        if width==1 { hit=findbyte(record,scan,limit-scan,branchBytes[base]); }
+        else { hit=findbytes(record,scan,limit-scan,branchBytes,base,width); }
+      }
+      if hit==limit { return hit; }
+      if uGap==0 || codes[record[hit+1]]==branchBytes[1] {
+        if uGuard==0 { return hit; }
+        let check=hit+width+uGuard-1;
+        if check<limit && uAccept[record[check]]!=0 { return hit; }
+      }
       # Triples can overlap. Advance by one after a rejected guard.
       scan=hit+1;
     }
@@ -2433,6 +2458,11 @@ task {
   proc uExact(hit,limit) {
     var pos=hit;
     var j=uAnchor;
+    if uFixed!=0 {
+      if hit-origin<j { return 0; }
+      pos=hit-j;
+      j=0;
+    }
     while j>0 {
       if pos==origin { return 0; }
       pos=pos-1;
@@ -2461,7 +2491,13 @@ task {
 
   proc uBlock(limit) {
     if ready[0]>limit-origin { return limit; }
-    if uSeeds==0 { uChoose(limit); }
+    if uSeeds==0 {
+      uChoose(limit);
+      # A fixed-width prefix lets verification move back in one step.
+      var i=0;
+      while i<uAnchor && uAscii(shr(fallback[i],24))!=0 { i=i+1; }
+      if i==uAnchor { uFixed=1; }
+    }
     # Charge one pattern length per attempted verification. All rows
     # in a block share the budget. On exhaustion run the linear matcher
     # from the first unreported row, including any overlapping matches.
@@ -2697,7 +2733,7 @@ task {
   }
 
   proc finish_record() {
-    ordinal=ordinal+1;
+    if numbering!=0 { ordinal=ordinal+1; }
     if selected()!=0 { matched(); }
     return 0;
   }
@@ -2783,17 +2819,13 @@ task {
 
   # Only complete records enter this path. Patterns cannot contain LF,
   # so every occurrence belongs to exactly one row. Skip whole runs of
-  # misses, counting their delimiters to preserve checked line numbers.
+  # misses. Count skipped delimiters only for numbered record output.
   proc search_block(limit) {
-    # One delimiter pass suffices when intermediate ordinals are hidden.
-    # Near overflow keep the exact order of increments and output.
-    let tally=numbering==0 && quiet==0 && listing==0 && ordinal<=9223372036854775807-limit;
-    if tally { ordinal=ordinal+countbyte(record,0,limit,10); }
     while origin<limit {
       let hit=earliest(limit);
-      if !tally { ordinal=ordinal+countbyte(record,origin,hit-origin,10); }
+      if numbering!=0 { ordinal=ordinal+countbyte(record,origin,hit-origin,10); }
       if hit==limit { origin=limit; return 0; }
-      if !tally { ordinal=ordinal+1; }
+      if numbering!=0 { ordinal=ordinal+1; }
       let end=findbyte(record,hit,limit-hit,10);
       if (regex!=0 && (afterSeed==0 || checks!=0)) || (counting==0 && quiet==0 && listing==0) {
         let prior=rfindbyte(record,origin,hit-origin,10);
@@ -3889,6 +3921,8 @@ task {
       return scan(0);
     }
     if arguments()!=0 { return 0; }
+    # These modes never render rows, even if -n appeared last.
+    if quiet!=0 || listing!=0 || counting!=0 { numbering=0; }
     if compressed!=0 { zInit(); }
     var first=0;
     if enumerate!=0 && supplied!=0 { fail("lgrep: --files takes no patterns"); }

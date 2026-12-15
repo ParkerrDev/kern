@@ -83,4 +83,23 @@ theorem triple_clear {hay needle : Nat → UInt8} {pos : Nat}
   have h := necessary (by decide) hit
   exact clear i bound ⟨h.1, h.2.2⟩
 
+/-- All lanes in both windows are inside the same checked slice. -/
+theorem pair_bounds (n gap start lanes i : Nat)
+    (room : start + lanes + gap ≤ n) (valid : i < lanes) :
+    start + i < n ∧ start + i + gap < n := by
+  have last := Nat.lt_of_lt_of_le (Nat.add_lt_add_right (Nat.add_lt_add_left valid start) gap) room
+  exact ⟨Nat.lt_of_le_of_lt (Nat.le_add_right _ _) last, last⟩
+
+/-- A zero mask of matching lanes lets the search advance to the
+    next group without passing the earliest matching pair. -/
+theorem pair_advance (hit : Nat → Prop) (start lanes best : Nat)
+    (before : start ≤ best) (found : hit best)
+    (clear : ∀ i, i < lanes → ¬ hit (start+i)) :
+    start + lanes ≤ best := by
+  by_cases h : best - start < lanes
+  · have miss := clear _ h
+    rw [Nat.add_sub_of_le before] at miss
+    exact False.elim (miss found)
+  · omega
+
 end WideScan

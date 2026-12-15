@@ -172,6 +172,21 @@ def unicode_search(root):
         yield Case(f"unicode-invalid-{i}", (*args, invalid), status=2)
     for flag in ("-F", "-Ei", "-Pi"):
         yield Case("unicode-flag"+flag, ("--unicode", flag, "a"), status=2)
+    # The lead alone cannot distinguish two Deseret characters.
+    # An incomplete lead and a punctuation collision also need rejection.
+    pre = b"other\n"*11000
+    for label, word, good, bad in [
+            ("deseret", "ABC DEF GHI 𐐀 xyz", "abc def GHI 𐐨 XYZ", "ABC DEF GHI 𐐁 xyz"),
+            ("punct", "a[bcdefghijklmnop]", "A[BCDEFGHIJKLMNOP]", "a{bcdefghijklmnop}"),
+            ("elastic", "abskdefghijmnopqrs", "ABſKDEFGHIJMNOPQRſ", "ABſKDEFxHIJMNOPQRſ"),
+            ("fixed", "a"*128+"b", "Aa"*64+"B", "Aa"*63+"b"),
+            ("far", "q"*30+"cd"+"z"*12, "Q"*30+"CD"+"Z"*12, "Q"*30+"XD"+"Z"*12)]:
+        yes = good.encode()+b"\n"
+        data = pre+b"\xf0\n"+bad.encode()+b"\n"+yes+b"x\n"+yes[:-1]
+        yield Case("unicode-pair-"+label, (*args, word), data, yes+yes)
+        yield Case("unicode-pair-count-"+label, (*args, "-cn", word), data, b"2\n")
+        yield Case("unicode-pair-lines-"+label, (*args, "-n", word), data,
+                   b"11003:"+yes+b"11005:"+yes)
     # The lead after the selected triple may follow many one-byte
     # classes. Kelvin and long s can change byte width at any position.
     for pos in (3, 4, 11, 31, 32, 33, 60):

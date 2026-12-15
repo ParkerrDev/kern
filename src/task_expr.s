@@ -409,6 +409,8 @@ t_atom:
     cmp r12,T_DIRRECORD
     jbe .Lta_builtin
 1:
+    cmp r12,T_FINDPAIR
+    je .Lta_builtin
     cmp r12,T_FINDRUN
     je .Lta_builtin
     cmp r12,T_DROPBEFORE
@@ -921,6 +923,8 @@ t_user:
 .equ TA_DIRRECORD,TB_DIRRECORD+1
 .equ TB_SEARCHDIR,67
 .equ TA_SEARCHDIR,TB_SEARCHDIR+1
+.equ TB_FINDPAIR,68
+.equ TA_FINDPAIR,TB_FINDPAIR+1
 t_compact_args: .asciz "rii"       # after out, at, work: src, start, length
 t_span_args: .asciz "ririi"         # after words: paths, size, source, start, length
 t_args:
@@ -989,6 +993,7 @@ t_args:
     .asciz "brr"                   # huffread(out,input,table)
     .asciz "rii"                   # dirrecord(packet,position,limit)
     .asciz "irii"                  # searchdir(fd,path,start,n)
+    .asciz "riiiiii"               # findpair(buf,start,n,gap,left,right,mask)
 .text
 t_builtin:
     save
@@ -1061,6 +1066,14 @@ t_try_builtin:
     cmp qword ptr [stack_budget],1048576
     ja large
 3:  sub r12,T_ZSTDSEQ-TB_ZSTDSEQ
+    jmp .Ltb_signature
+1:
+    cmp r12,T_FINDPAIR
+    jne 1f
+    cmp qword ptr [wasm_target],0
+    je 2f
+    error "E09 findpair requires a native target"
+2:  mov r12d,TB_FINDPAIR
     jmp .Ltb_signature
 1:
     cmp r12,T_FINDRUN

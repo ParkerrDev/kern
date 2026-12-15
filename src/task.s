@@ -139,6 +139,7 @@
 .equ T_HUFFREAD,413
 .equ T_DIRRECORD,414
 .equ T_SEARCHDIR,415
+.equ T_FINDPAIR,416
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -233,6 +234,7 @@ keywords:
     keyword FALSE,false
     keyword T_FINDBYTE,findbyte
     keyword T_FINDBYTES,findbytes
+    keyword T_FINDPAIR,findpair
     keyword T_FINDRUN,findrun
     keyword FN,fn
     keyword FOLD,fold
