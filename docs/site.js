@@ -479,19 +479,33 @@ function drawScale() {
 }
 
 function drawSession() {
-  const phase = $("session-phase").value || "edit";
+  const phase = $("session-phase").value || "recheck";
+  const dependencies = phase === "recheck" || phase === "total";
   const editing = phase === "edit" || phase === "combined";
   $("session-intro").hidden = !editing;
-  $("session-legacy").hidden = editing;
+  $("session-dependencies").hidden = !dependencies;
+  $("session-rechecks").hidden = !dependencies;
+  $("session-legacy").hidden = editing || dependencies;
   $("session-edits").hidden = !editing;
-  $("session-original").hidden = editing;
+  $("session-original").hidden = editing || dependencies;
+  if (dependencies) {
+    const total = phase === "total";
+    $("session-heading").textContent = total ? "First check and rebuild" : "Rebuild after edit";
+    $("session-note").textContent = total ? "Includes startup and the first check. Pair selection and the progress bar got faster. Row count got slower. The other seven changes were inconclusive." : "Pair selection and the progress bar got faster. Row count got slower despite 75 reused checks. The other seven changes were inconclusive.";
+    const names = ["No edit", "Buffer", "Tie rule", "Add law", "Slot", "Pairs", "Law", "Rows", "Bar", "Click"];
+    const entries = slopData.dependencies[phase].map(([, a, b], i) => [names[i], a, b]);
+    const rows = [...entries.slice(0, 6), entries[7], entries[8], entries[6], entries[9]];
+    drawTimingPairs($("session-results"), rows, "Prior", "Now",
+      {0: "Edit distance", 6: "Rune Todo", 8: "Time to rejection"}, "Change");
+    return;
+  }
   if (editing) {
     const combined = phase === "combined";
     $("session-heading").textContent = combined ? "First check and rebuild" : "Rebuild after edit";
     $("session-note").textContent = (combined ?
       "Includes session startup and the original proof check. " :
       "Timing starts after the first successful check. ") +
-      "Both modes rebuild the edit-distance program. The intervals leave the result open for no edit and pair selection.";
+      "This earlier compiler invalidated every later proof after a helper changed. No edit and pair selection were inconclusive.";
     const labels = ["No edit", "Buffer", "Tie rule", "Add law", "Slot", "Pairs", "False law"];
     const trials = slopData.incremental[phase].map(([, a, b], i) => [labels[i], a, b]);
     drawTimingPairs($("session-results"), trials, "Default", "Scoped",

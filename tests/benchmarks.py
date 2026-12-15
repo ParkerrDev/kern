@@ -680,11 +680,49 @@ class Pilot(unittest.TestCase):
             with self.assertRaises(ValueError):
                 study.validate_trial(trial["case"], "candidate", {**trial["candidate"], **bad})
 
+    def test_proof_dependencies(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.builds import dependencies as study
+        result = json.loads(study.ARCHIVE.read_bytes())
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        rows, sheet = study.export()
+        self.assertEqual(rows, public["dependencies"])
+        self.assertEqual(sheet, Path("docs/dependencies.csv").read_text())
+        self.assertEqual(len(result["samples"]), 320)
+        self.assertEqual(result["intervals"]["family_size"], 20)
+        for name, path in (("view", study.VIEW), ("laws", study.LAWS)):
+            self.assertEqual(study.study.digest(path.read_bytes()), study.PINS[name])
+        for idx, key in enumerate(study.CASES):
+            if key in study.TODO:
+                self.assertEqual(study.study.digest(study.edited(key)), study.PINS[key])
+            samples = [r for r in result["samples"] if r["case"] == key and r["block"] >= 2]
+            self.assertEqual(len(samples), 30)
+            for phase in ("recheck", "total"):
+                title, a, b = rows[phase][idx]
+                self.assertEqual(title, study.CASES[key][0])
+                for mode, shown in (("baseline", a), ("candidate", b)):
+                    times = [r[mode]["edit_ns"] + (r[mode]["prime_ns"] if phase == "total" else 0)
+                             for r in samples]
+                    self.assertEqual(shown, round(sorted(times)[14]/1e6, 3))
+        for name, value in (("acceptance", "PASS"), ("prior", "other"), ("revision", "unverified"),
+                            ("pins", {}), ("samples", result["samples"][:-1])):
+            with self.assertRaises(ValueError):
+                study.compute({**result, name: value})
+        for key, counts in (("owner", (2,20)), ("row", (0,75)), ("progress", (18,90))):
+            trial = next(x for x in result["samples"] if x["case"] == key)
+            self.assertEqual((trial["baseline"]["reply"]["reused"], trial["candidate"]["reply"]["reused"]), counts)
+            for bad in ({"reply": trial["baseline"]["reply"]}, {"artifact": "wrong"}, {"prime_ns": 0}):
+                with self.assertRaises(ValueError):
+                    study.validate(key, "candidate", {**trial["candidate"], **bad})
+
     def test_session_plot(self):
         page = Page()
         page.feed(Path("docs/index.html").read_text())
         self.assertIn("session-results.csv", page.links)
-        self.assertEqual(page.options["session-phase"], ["edit", "combined", "pair", "check", "build"])
+        self.assertIn("dependencies.csv", page.links)
+        self.assertEqual(page.options["session-phase"],
+                         ["recheck", "total", "edit", "combined", "pair", "check", "build"])
         pilot = json.loads(Path("evaluation/builds/session-pairs.json").read_bytes())
         data = Path("docs/data.js").read_text().removeprefix("const kernData = ").removesuffix(";\n")
         plot = json.loads(data)["sessions"]

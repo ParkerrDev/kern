@@ -1,5 +1,7 @@
 # Measurements
 
+[Following proof dependencies](session.md#tracking-changed-definitions) cut the median rebuild after an edit to pair selection from 35.337 to 12.587 ms. In Rune Todo, editing the progress bar took 202.373 ms instead of 283.533 ms. The row count edit got slower, from 218.506 to 228.471 ms. The other seven changes were inconclusive. Both compilers used incremental sessions. [All 20 comparisons](dependencies.csv) · [Raw trials](../bench/dependencies.json) · [Method](../evaluation/builds/README.md#proof-dependencies)
+
 [Rebuilding after a proof edit](session.md#timing-the-edit) took 10.479 ms at the median with incremental checking and 34.000 ms with an ordinary session. Including startup and the first check, those medians were 43.807 ms and 67.344 ms. The [seven changes](incremental.csv) include an unchanged build and an early helper edit where neither mode had a clear lead. [Raw trials](../bench/incremental.json) · [Method](../evaluation/builds/README.md#incremental-proof-checks)
 
 [The latest 24-command replay](blood-architecture.md#type-restricted-size-queries) compared five SlopLang utilities with five Blood tools. SlopLang had the lower median in all 72 comparisons. All 72 simultaneous 95% intervals favored SlopLang. The empty-file search took 321.56 ms for SlopLang and 358.29 ms for Blood at the median. The adjusted ratio interval was 0.850 to 0.943. [Download the table](blood-typed.csv) or inspect the [previous build](blood-architecture.md#deferred-directory-lookups).

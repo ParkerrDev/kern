@@ -106,8 +106,7 @@ uses a different helper, so it can survive that edit.
 fresh checks together cover the aligned jobs and a freshly checked suffix.
 The model allows arbitrary function meanings, including two names that
 share a bit. It assumes exact framing, complete discovery of free names,
-deterministic interpretation and balanced local scopes. The [earlier
-model](../proofs/Incremental.lean) covers the original three-field format
+deterministic interpretation and balanced local scopes. The [earlier model](../proofs/Incremental.lean) covers the original three-field format
 and the rule for two retained copies. Neither proof verifies the assembly
 or Z3. [Executable tests](../tests/session.py) check the bytes that reach
 the solver, compare edited binaries with clean builds, inject storage
@@ -127,7 +126,65 @@ Reuse requires a trusted regular ELF solver at `.venv/bin/z3` beside the compile
 
 The loaded compiler, solver, dynamic libraries, OS and session memory must remain trusted throughout a session. Protect their installation and use a private output directory. A read lease cannot authenticate a solver or independently validate its mathematics. Restart the compiler after any trust change. A session offers no protection against privileged memory modification, coordinated faults affecting both copies, a dishonest solver or a compromised compiler.
 
+## Tracking changed definitions
+
+[Interactive comparison](https://slop-lang.org/#sessions) · [20 measurements with intervals](dependencies.csv) · [Raw trials](../bench/dependencies.json) · [Reproduce](../evaluation/builds/README.md#proof-dependencies)
+
+Changing which worker owns a word pair took **12.587 ms to rebuild, down
+from 35.337 ms**. The [original incremental compiler](#timing-the-edit)
+retained two checks. The new compiler retained 20, including the proof
+that result slots cannot overlap. In Rune's Todo view the progress bar
+edit also got faster, but the row count edit got slower.
+
+Both compilers ran in incremental mode on the same inputs. Each row shows
+median milliseconds from 30 paired trials. Combined time adds session
+startup and the first check. The false law and stale click rows measure
+time to reject the change. Neither failure produced a reusable verdict.
+
+| Change | Reused before | Reused now | Prior ms | Now ms | Prior combined ms | Now combined ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| No edit | 30/30 | 30/30 | 0.789 | 0.784 | 35.686 | 35.799 |
+| Output buffer | 30/30 | 30/30 | 0.878 | 0.796 | 36.487 | 35.966 |
+| Tie rule | 28/30 | 28/30 | 11.161 | 11.420 | 46.220 | 46.646 |
+| Extra law | 30/32 | 30/32 | 12.311 | 12.068 | 47.667 | 47.362 |
+| Slot formula | 12/30 | 12/30 | 32.001 | 31.998 | 67.076 | 67.302 |
+| Pair selection | 2/30 | 20/30 | 35.337 | 12.587 | 70.429 | 48.273 |
+| False law | n/a | n/a | 21.862 | 21.805 | 56.932 | 57.161 |
+| Row count | 0/125 | 75/125 | 218.506 | 228.471 | 419.722 | 431.025 |
+| Progress bar | 18/125 | 90/125 | 283.533 | 202.373 | 487.498 | 405.881 |
+| Stale click | n/a | n/a | 430.075 | 434.643 | 633.658 | 638.083 |
+
+The simultaneous 95% intervals cover the geometric mean ratio of current
+to prior time. In both phases they favor the new compiler for pair
+selection and the progress bar, and the earlier compiler for the row
+count. The other seven cases were inconclusive. The rebuild intervals
+for those three changes were 0.348 to 0.371, 0.706 to 0.735 and 1.019
+to 1.066 respectively.
+
+**Why keep the slower result?** The row count edit left 50 of 125 queries
+for the solver. Those 50 took longer together than the full batch.
+Removing earlier queries can change how the solver handles later ones.
+A local replay using the solver directly also showed the slowdown.
+Keeping the declaration scopes or restarting the solver did not reliably
+help. These observations do not isolate the underlying solver decision.
+The current x86-64 compiler file grew by 280 bytes to 399,928 bytes.
+Its uninitialized storage grew by 8,200 bytes, including the bit set.
+File and section sizes do not measure resident memory.
+
+Across 640 sessions including warmups, 512 builds matched the expected
+executable bytes. We checked 28 distances per successful distance build
+and ten outputs per successful Todo build. The compiler rejected 128
+incorrect changes at the expected lines and left the prior output intact.
+A separate run with [Todo's exact specification](../rune/todo/spec.kn)
+accepted both valid edits and rejected the stale click. Only the
+[interaction laws](../rune/todo/interaction.laws.kn) ran in timed Todo
+trials. The Linux x86-64 laptop showed CPU and I/O pressure and CPU
+throttling. These local results leave other projects, platforms and
+independent comparisons with Blood open.
+
 ## Timing the edit
+
+This earlier study compares two modes of [one compiler](https://github.com/ParkerrDev/slop-lang/tree/bd17bd710b7bc779943cc5cfe82690eb9ceff1c3). It predates dependency tracking.
 
 [Interactive comparison](https://slop-lang.org/#sessions) · [14 measurements](incremental.csv) · [All trials](../bench/incremental.json) · [Reproduce](../evaluation/builds/README.md#incremental-proof-checks)
 

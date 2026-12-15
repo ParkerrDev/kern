@@ -114,24 +114,24 @@ def schedule():
             yield n, key, rng.choice(["candidate", "baseline"])
 
 
-def invocation(tool, work, key, reuse):
+def requests(tool, work, initial, update, options, queries, reuse):
     """One supervisor per pair of requests, changing the source between them."""
     src = work/"file.kn"
     out = work/"run"
-    src.write_bytes(edited("same"))
+    src.write_bytes(initial)
     out.write_bytes(b"unpublished")
     args = [tool, "session"] + (["--incremental"] if reuse else [])
-    prior = dict(status=0, proof="miss", queries=30)
+    prior = dict(status=0, proof="miss", queries=queries)
     if reuse:
         prior.update(reused=0)
     start = monotonic_ns()
     with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                           cwd=work, env=ENV, bufsize=0) as proc:
         try:
-            request(proc, frame("check", src.name, *OPTIONS), prior)
+            request(proc, frame("check", src.name, *options), prior)
             prime = monotonic_ns()-start
-            src.write_bytes(edited(key))
-            cmd = frame("build", src.name, *OPTIONS, "-o", out.name)
+            src.write_bytes(update)
+            cmd = frame("build", src.name, *options, "-o", out.name)
             begin = monotonic_ns()
             proc.stdin.write(cmd)
             stdout, stderr = proc.communicate(timeout=15)
@@ -141,6 +141,12 @@ def invocation(tool, work, key, reuse):
             if proc.poll() is None:
                 proc.kill()
     reply = json.loads(stdout)
+    return src, out, reply, stderr, prime, elapsed
+
+
+def invocation(tool, work, key, reuse):
+    src, out, reply, stderr, prime, elapsed = requests(
+        tool, work, edited("same"), edited(key), OPTIONS, 30, reuse)
     if key == "wrong":
         error = json.loads(stderr)
         require((error["code"], error["line"], error["path"]) == ("E34", 12, src.name)
@@ -175,11 +181,15 @@ def compute(data):
     require(data["revision"] == REVISION and data["acceptance"] == "NOT_RUN" and data["pins"] == PINS
             and data["warmup"] == WARMUP and data["rounds"] == ROUNDS and data["seed"] == SEED,
             "changed incremental experiment")
-    cells = {f"{key}/{phase}":[] for key in CASES for phase in ("edit", "pair")}
-    for (n, key, first), item in zip(schedule(), data["samples"], strict=True):
+    return paired(data, CASES, schedule(), validate_trial)
+
+
+def paired(data, cases, ordering, validate):
+    cells = {f"{key}/{phase}":[] for key in cases for phase in ("edit", "pair")}
+    for (n, key, first), item in zip(ordering, data["samples"], strict=True):
         require((n, key, first) == (item["block"], item["case"], item["first"]), "changed schedule")
         for mode in ("baseline", "candidate"):
-            validate_trial(key, mode, item[mode])
+            validate(key, mode, item[mode])
         if n < WARMUP:
             continue
         for phase in ("edit", "pair"):

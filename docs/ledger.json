@@ -6922,7 +6922,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ]
       },
       {
@@ -7667,7 +7670,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7703,7 +7709,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7739,7 +7748,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7775,7 +7787,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7811,7 +7826,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7847,7 +7865,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7883,7 +7904,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7919,7 +7943,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7955,7 +7982,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7991,7 +8021,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8027,7 +8060,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8063,7 +8099,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8099,7 +8138,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8135,7 +8177,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8172,6 +8217,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "switchRun",
           "switchTests"
         ],
@@ -8210,6 +8258,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "switchRun",
           "switchTests"
         ],
@@ -8247,7 +8298,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8283,7 +8337,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8319,7 +8376,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8355,7 +8415,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8391,7 +8454,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8427,7 +8493,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8463,7 +8532,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8499,7 +8571,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8535,7 +8610,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8571,7 +8649,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8607,7 +8688,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8643,7 +8727,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8679,7 +8766,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8715,7 +8805,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8752,6 +8845,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "switchRun",
           "switchTests"
         ],
@@ -8790,6 +8886,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "switchRun",
           "switchTests"
         ],
@@ -8827,7 +8926,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8863,7 +8965,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8899,7 +9004,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8935,7 +9043,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8971,7 +9082,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9007,7 +9121,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9043,7 +9160,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9079,7 +9199,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9115,7 +9238,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9151,7 +9277,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9187,7 +9316,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9223,7 +9355,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9259,7 +9394,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9295,7 +9433,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9332,6 +9473,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "switchRun",
           "switchTests"
         ],
@@ -9370,6 +9514,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "switchRun",
           "switchTests"
         ],
@@ -9407,7 +9554,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9443,7 +9593,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9479,7 +9632,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9515,7 +9671,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9551,7 +9710,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9587,7 +9749,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9623,7 +9788,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9659,7 +9827,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9696,6 +9867,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "budgetChange",
           "budgetClient",
           "budgetReplay",
@@ -9751,6 +9925,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "budgetChange",
           "budgetClient",
           "budgetReplay",
@@ -9806,6 +9983,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "depDriver",
           "depBefore",
           "depAfter",
@@ -9850,6 +10030,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "depDriver",
           "depBefore",
           "depAfter",
@@ -9893,7 +10076,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9929,7 +10115,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9966,6 +10155,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "switchRun",
           "switchTests"
         ],
@@ -10004,6 +10196,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "switchRun",
           "switchTests"
         ],
@@ -10041,7 +10236,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10078,6 +10276,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "tailModel",
           "tailTests",
           "registerChainModel",
@@ -10143,7 +10344,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10179,7 +10383,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10215,7 +10422,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10252,6 +10462,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "tailModel",
           "tailTests",
           "registerChainModel",
@@ -10317,7 +10530,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10353,7 +10569,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10389,7 +10608,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10426,6 +10648,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "tailModel",
           "tailTests",
           "registerChainModel",
@@ -10491,7 +10716,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10527,7 +10755,10 @@
           "sessionPairs",
           "editTrials",
           "editRunner",
-          "editTable"
+          "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10564,6 +10795,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "workspaceRun",
           "namesWorkspace",
           "edgesWorkspace",
@@ -10614,6 +10848,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "workspaceRun",
           "namesWorkspace",
           "edgesWorkspace",
@@ -10664,6 +10901,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "workspaceRun",
           "namesWorkspace",
           "edgesWorkspace",
@@ -10714,6 +10954,9 @@
           "editTrials",
           "editRunner",
           "editTable",
+          "dependenciesStudy",
+          "dependenciesRun",
+          "dependenciesTable",
           "workspaceRun",
           "namesWorkspace",
           "edgesWorkspace",
@@ -25826,7 +26069,8 @@
           "sessionRun",
           "sessionChecker",
           "editProofs",
-          "editModel"
+          "editModel",
+          "dependencies"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25846,7 +26090,8 @@
           "sessionRun",
           "sessionChecker",
           "editProofs",
-          "editModel"
+          "editModel",
+          "dependencies"
         ],
         "core": false,
         "fixture_digest": null,
@@ -31701,7 +31946,8 @@
           "sessionRun",
           "sessionChecker",
           "editProofs",
-          "editModel"
+          "editModel",
+          "dependencies"
         ]
       },
       {
@@ -31718,7 +31964,8 @@
           "sessionRun",
           "sessionChecker",
           "editProofs",
-          "editModel"
+          "editModel",
+          "dependencies"
         ]
       },
       {
@@ -32325,7 +32572,7 @@
     "build": {
       "label": "Build plans and gaps",
       "path": "evaluation/builds/README.md",
-      "sha256": "a3882f2f9231962179d4c3a03d71fdd76f5f8777be22e2416e23bde881b54aa0"
+      "sha256": "4ecc5c059ac6d26f7899f20110c3ce3064eea481bb687b11cd521d522db72619"
     },
     "micro": {
       "label": "Kernel oracles",
@@ -36602,8 +36849,28 @@
       "path": "src/incremental.s",
       "sha256": "27ae66d23303ddf91e311e510542d2cd6afbc78ea4ab005d74b8565f83fed1ec"
     },
+    "dependencies": {
+      "label": "Rechecking proofs that depend on changed definitions",
+      "path": "proofs/Dependencies.lean",
+      "sha256": "b94792f32f2092b4edb18f1220735ad238e9b53db218ff0b7eef1ecca7fd5f1a"
+    },
+    "dependenciesStudy": {
+      "label": "Proof dependencies in distance and Todo",
+      "path": "evaluation/builds/dependencies.py",
+      "sha256": "a57a3ac180bcd8e1e42604e93962f76cae90e27fabcc724820502aa76a201ab6"
+    },
+    "dependenciesRun": {
+      "label": "Raw checks and rebuilds in both compilers",
+      "path": "bench/dependencies.json",
+      "sha256": "2f2eac55ec02395af9eb4a5b6e465debe4b76e3f8657d15d0c52550e93962227"
+    },
+    "dependenciesTable": {
+      "label": "Timing and reuse per change",
+      "path": "docs/dependencies.csv",
+      "sha256": "f54f3812ea9d39c947a8a7ed29f52baa1dd8345565411ff26fc94089d30ce5ca"
+    },
     "editModel": {
-      "label": "Proof coverage and reuse under one faulty copy",
+      "label": "Earlier scope model and reuse under one faulty copy",
       "path": "proofs/Incremental.lean",
       "sha256": "e6705bd88130540036e4341cd427fb529e4474075330cedb15ed275b13a527e8"
     },
@@ -36615,7 +36882,7 @@
     "editRunner": {
       "label": "Scoped and ordinary session measurements",
       "path": "evaluation/builds/incremental.py",
-      "sha256": "fc9d7780714fff4f1211111cd9ac9775757e270bd653325bfb2e38d1e86157dd"
+      "sha256": "5e6e03a6a081cef78dc6dde7cf5190b42194a12cb08d625531e235cde4a05102"
     },
     "editTable": {
       "label": "Edit and combined latencies with intervals",
@@ -37255,7 +37522,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "768fd58fa3e60c002ee216a9aa6f3e81dd6cd74abe52fb405969b32e5952192f"
+      "sha256": "e2fab8d9f15084edd6a814a0300e8714a60201a86031a5061d232871b8d02482"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",

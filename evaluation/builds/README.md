@@ -136,6 +136,67 @@ The recorder captures the host CPU, affinity, governor snapshot and clock metada
 
 [Trace validation](verify.py) checks plan selection, order, process intervals, streams, file transitions, output agreement and repeated image identities. The digests detect accidental drift. A separately controlled signature or trusted copy is required to establish authenticity. The public runner and focused scripts have no withheld tests. The trace format is for developer use only.
 
+## Proof dependencies
+
+[Interactive results](https://slop-lang.org/#sessions) · [All intervals](../../docs/dependencies.csv) · [Raw pairs](../../bench/dependencies.json) · [Runner](dependencies.py)
+
+Both compilers use `slop session --incremental`. The [earlier
+compiler](https://github.com/ParkerrDev/slop-lang/tree/26b4c3bb34f51360ffc66ff38560a6b98b7685a4)
+discards the rest of the proof batch after a global definition changes.
+The [next compiler](https://github.com/ParkerrDev/slop-lang/tree/6d22436bf5be1ac4b8ba0dc0740cf2218342c15b)
+follows generated symbols through preconditions, function bodies,
+postconditions and derived facts. See [the reuse rule](../../docs/session.md#which-proofs-survive-an-edit)
+and [the checked model](../../proofs/Dependencies.lean).
+
+The seven [edit-distance cases](#incremental-proof-checks) keep the same
+inputs and output hashes. Three additional edits exercise [Rune's Todo
+view](../../rune/todo/view.kn) under its [interaction laws](../../rune/todo/interaction.laws.kn).
+Both compilers use strict law checking. Two edits reorder arithmetic
+in the row count and progress bar. A third changes the pointer release
+test to accept an older key. The runner requires E35 on line 39 of the
+external laws for that edit and E34 on line 12 for the false distance law.
+Rejections must preserve the previous file. A successful build must match
+a fixed binary digest and all 28 pair distances or ten Todo probes.
+The runner checks the solver hash, both compiler load images and every
+expected query and reuse count, including warmups.
+
+One trial starts a fresh session, checks the original file, changes it
+on disk and requests a build. Rebuild time starts at the second request
+and includes the response and shutdown. Combined time adds startup and
+the first successful check. Neither includes rewriting the source or
+running the resulting executable. In each block the ten scenarios run
+in shuffled order, with an independent random choice of compiler order
+per pair. The seed is 771043. Keep two warmup and 30 measured blocks.
+Medians use the 15th ordered time. Paired ratios use geometric means
+of new over previous time. The [analysis](../stats/timings.py) draws
+10,000 bootstrap samples with Bonferroni adjustment across all 20
+comparisons. It cannot account for choosing a workload after seeing
+an earlier result, shared host load or time dependence across trials.
+
+Run from this repository's root with a new build directory, an installed
+pinned solver and two available logical CPUs. Substitute local CPU IDs.
+Use the checkout containing this study for the Python driver and fixtures.
+
+```sh
+set -eu
+work=build/proof-dependencies
+mkdir "$work"
+mkdir "$work/tmp"
+export TMPDIR="$PWD/$work/tmp"
+build_revision() {
+  mkdir -p "$work/$1/.venv/bin"
+  git archive "$2" Makefile src native | tar xf - -C "$work/$1"
+  make -s -j1 -C "$work/$1" slop
+  cp .venv/bin/z3 "$work/$1/.venv/bin/"
+}
+build_revision prior 26b4c3bb34f51360ffc66ff38560a6b98b7685a4
+build_revision current 6d22436bf5be1ac4b8ba0dc0740cf2218342c15b
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run \
+  -o "$work/host.json" -- taskset -c 22 python3 -B -m evaluation.builds.dependencies \
+  "$work/prior/slop" "$work/current/slop" "$work/new.json"
+python3 -B -m evaluation.observe report "$work/host.json"
+```
+
 ## Incremental proof checks
 
 The [experiment](incremental.py) compares two modes of the same compiler
