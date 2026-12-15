@@ -1,5 +1,22 @@
 (() => {
+  // The static host on the custom domain ignores byte ranges. Pages supports seeking.
+  function prepareFilm(video) {
+    const source = video.querySelector("source");
+    if (["slop-lang.org", "www.slop-lang.org"].includes(location.hostname)) {
+      const mirror = source.cloneNode();
+      const local = new URL(source.src);
+      mirror.src = "https://parkerrdev.github.io/slop-lang" + local.pathname + local.search;
+      video.prepend(mirror);
+    }
+    video.preload = "metadata";
+    video.load();
+  }
+
   const bank = document.getElementById("bank");
+  if (!bank) {
+    prepareFilm(document.querySelector("video"));
+    return;
+  }
   const feed = document.getElementById("feed");
   const pig = document.getElementById("pig");
   const receipt = bank.querySelector(".receipt");
@@ -101,7 +118,11 @@
     close.onclick = () => dialog.close();
     dialog.onclick = e => { if (e.target === dialog) dialog.close() };
     dialog.onclose = () => { video.pause(); dialog.remove(); watch.focus() };
-    video.src = new URL("film.mp4?v=d45ea7790fd2", watch.href).href;
+    const source = document.createElement("source");
+    source.type = "video/mp4";
+    source.src = new URL("film.mp4?v=d45ea7790fd2", watch.href).href;
+    video.append(source);
+    prepareFilm(video);
     video.playsInline = video.controls = true;
     video.setAttribute("aria-label", "SlopLang in 2 minutes and 15 seconds. Benchmarks, code changes and wing design. Music and on-screen text.");
     const chapters = document.createElement("a");

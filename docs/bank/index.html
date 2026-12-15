@@ -45,7 +45,7 @@
       <span>v0.1.0 · 2:15</span>
       <a href="film.mp4?v=d45ea7790fd2" download="SlopLang-v0.1.0.mp4">Download film</a>
     </div>
-    <video controls playsinline width="1080" height="810" preload="metadata" poster="cover.webp?v=a0dd179f07e6" aria-label="SlopLang film with music and on-screen text. A text version follows.">
+    <video controls playsinline width="1080" height="810" preload="none" poster="cover.webp?v=a0dd179f07e6" aria-label="SlopLang film with music and on-screen text. A text version follows.">
       <source src="film.mp4?v=d45ea7790fd2" type="video/mp4">
     </video>
     <h1>Benchmarks, proofs and a wing design</h1>
@@ -112,6 +112,7 @@
       <p><time>2:06</time> A SlopLang function describes the pig. Sampling it at 9,393,931 points in WebAssembly gave the 3D surface. Blender rendered the ceramic pieces. They come back together and a coin marked 1 drops in. Run the benchmarks at slop-lang.org.</p>
     </details>
   </main>
+  <script src="../bank.js?v=263c2d27d069"></script>
   <script>
     const film = document.querySelector("video");
     function seek(hash, play) {
