@@ -2555,6 +2555,59 @@ async function vectorBatches() {
   console.log(`${rows} SIMD rows matched scalar output`)
 }
 
+// Every byte pair, including the boundary between 127 and 128. A
+// comparison feeds both a numeric result and a conditional choice.
+async function bytePredicates() {
+  const ops = {eq:'==', ne:'!=', lt:'<', gt:'>', le:'<=', ge:'>='}
+  const names = [], source = []
+  function add(name,params,expr) {
+    source.push('fn '+name+'('+params+') = '+expr)
+    names.push(name+':u8')
+  }
+  for (const [name,op] of Object.entries(ops)) {
+    add('test'+name,'x,y','if x'+op+'y { 1 } else { 0 }')
+    add('pick'+name,'x,y','if x'+op+'y { 179 } else { 62 }')
+  }
+  add('iszero','x','if x==0 { 1 } else { 0 }')
+  add('range','x,y,z','if x<=y && y<=z { 1 } else { 0 }')
+  add('either','x,y,z','if x<y || y>z { 1 } else { 0 }')
+  add('diff','x,y','if clamp(x,0,255)-clamp(y,0,255)<0 { 1 } else { 0 }')
+  add('larger','x,y','if x>y { 256 } else { 0 }')
+  const file = program(source.join('\n'))
+  const flags = ['--batch',...exportsFor(...names)]
+  const scalar = await loadKernLibrary(compile(file,flags))
+  const simd = await loadKernLibrary(compile(file,[...flags,'--simd']))
+  if (process.env.KERN_WABT) {
+    const wat = run('wasm2wat',[dir+'/test.wasm'])
+    const bodies = wat.split('\n  (func (;')
+    const body = name=>bodies[1+Number(wat.match(new RegExp('export "map[.]'+name+'" [(]func (\\d+)'))[1])]
+    assert.equal((body('range').match(/i8x16[.]le_u/g)??[]).length,2)
+    assert.match(body('either'),/v128.or/)
+    assert.doesNotMatch(body('diff'),/i8x16[.]lt_u/)
+    assert.doesNotMatch(body('larger'),/v128/)
+    for (const name of Object.keys(ops)) assert.match(body('test'+name),/v128.store align=1/)
+  }
+  for (const decl of names.slice(0,-1)) {
+    const key = decl.split(':')[0]
+    const n = scalar.instance.exports[key].length
+    const input = new Uint8Array(n*65539)
+    for (let i=0;i<65539;i++) {
+      input[n*i] = i>>>8
+      if (n>=2) input[n*i+1] = i
+      if (n===3) input[n*i+2] = 127*i+(i>>>9)
+    }
+    const expected = scalar.bindMapU8(key,n).map(input)
+    assert.deepEqual(simd.bindMapU8(key,n).map(input),expected,key)
+  }
+  const batch = simd.bindMapU8('larger',2).prepareMap(32)
+  batch.input.fill(1)
+  batch.input[34]=2
+  assert.throws(()=>batch.run(),WebAssembly.RuntimeError)
+  assert.ok(batch.input.subarray(0,17).every(x=>x===0))
+  assert.equal(batch.input[17],1)
+  console.log('Byte comparisons, conditional masks, full pair domain and checked tails passed')
+}
+
 async function byteMaps() {
   const trap = WebAssembly.RuntimeError
   const fields = Array.from({length:32},(_,i)=>'x'+i)
@@ -2673,6 +2726,7 @@ async function byteMaps() {
 }
 
 try {
+  await bytePredicates()
   await byteMaps()
   privateRanges()
   signedGuards()

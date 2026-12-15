@@ -368,6 +368,21 @@ theorem widenedBytes (pages arity count row lane field : Nat)
   subst arity
   omega
 
+/- Zero extension preserves unsigned order when the original comparison
+   operates on signed words. An all-ones comparison mask normalizes to
+   the same integer in the byte and word lanes. -/
+theorem bytePredicate (x y : BitVec 8) :
+    ((x.zeroExtend 64).slt (y.zeroExtend 64) = x.ult y) ∧
+    ((x.zeroExtend 64).sle (y.zeroExtend 64) = x.ule y) ∧
+    ((x.zeroExtend 64 == y.zeroExtend 64) = (x == y)) := by
+  bv_decide
+
+theorem byteTruth (p q : Bool) :
+    let mask := fun b : Bool => if b then (255 : BitVec 8) else 0
+    (mask p &&& mask q = mask (p && q)) ∧ (mask p ||| mask q = mask (p || q)) ∧
+    (mask p &&& 1 = if p then 1 else 0) := by
+  cases p <;> cases q <;> decide
+
 /- The first shuffle reads the first 32 RGB bytes. In the second
    shuffle, indices 16..31 select bytes from the last vector. -/
 theorem byteTriplet (lane field : Nat) (group : lane < 16) (arg : field < 3) :

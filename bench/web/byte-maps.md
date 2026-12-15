@@ -20,7 +20,7 @@ The [Node listings](history/byte-maps/code.json) show nine `vpinsrd` instruction
 
 ## Reproduce the comparison
 
-Use the revision that added this report, the [recorded toolchain and source hashes](history/byte-maps/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md). The measured build used GNU Binutils 2.47. The compiler with debug information stripped hashed to `fadf6e1b5a9cf1f8113c5b6091df231e6bac720cc45ce065264941323ae303a1`. The captured Slop help text hashed to `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a`. The [SDK](../../docs/downloads/slop-web.zip) hashed to `689268c158e9b22dc1a9a92770424a7d74cfcbe9be526630f4491ec388ba03eb`. All three use SHA-256.
+Use [02fe899](https://github.com/ParkerrDev/slop-lang/tree/02fe899), the [recorded toolchain and source hashes](history/byte-maps/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md). The measured build used GNU Binutils 2.47. The compiler with debug information stripped hashed to `fadf6e1b5a9cf1f8113c5b6091df231e6bac720cc45ce065264941323ae303a1`. The captured Slop help text hashed to `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a`. The [SDK at 02fe899](https://github.com/ParkerrDev/slop-lang/blob/02fe899/docs/downloads/slop-web.zip) hashed to `689268c158e9b22dc1a9a92770424a7d74cfcbe9be526630f4491ec388ba03eb`. All three use SHA-256.
 
 ```sh
 python3 bench/web/byte_report.py

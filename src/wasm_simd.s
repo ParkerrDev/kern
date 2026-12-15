@@ -1955,8 +1955,12 @@ wu_plan:
     je 2f
     cmp al,0x42
     je 2f
+    cmp al,0x50                   # eqz
+    je 2f
+    cmp al,0xad                   # normalize a mask to a number
+    je 2f
     mov al,[rdx+WR_CODE]
-    .irp code,0xb6,0xb8,0x4e,0x50,0x51
+    .irp code,0xb6,0xb8,0x4e,0x50,0x51,0x37,0x38,0x39,0x3b,0x3d,0x3f
         cmp al,\code
         je 2f
     .endr
@@ -2011,14 +2015,33 @@ wu_group:
     jmp .Lwu_save
 1:  mov r8,[rbx+WG_LEFT]
     call wr_get
+    cmp byte ptr [rbx+WG_OP],0x50
+    je .Lwu_zero
+    cmp byte ptr [rbx+WG_OP],0xad
+    je .Lwu_one
     mov r8,[rbx+WG_RIGHT]
     call wr_get
     wb 0xfd
     mov al,[rbx+WR_CODE]
+    cmp al,0x3f
+    jbe .Lwu_compare
     cmp al,0xb6
-    jb 1f                        # bitwise operation
+    jb .Lwu_op                   # bitwise operation
     sub al,0x3f                  # i32x4.min_s/max_s to i8x16.min_u/max_u
-1:  call w_byte
+    jmp .Lwu_op
+.Lwu_compare:
+    # Only unsigned comparisons preserve ordering above 127. Equality
+    # and inequality have one encoding each, independent of signedness.
+    cmp al,0x39
+    sbb al,0x13
+.Lwu_op:
+    call w_byte
+    jmp .Lwu_save
+.Lwu_zero:
+    wb 0x41,0,0xfd,0x0f,0xfd,0x23
+    jmp .Lwu_save
+.Lwu_one:
+    wb 0x41,1,0xfd,0x0f,0xfd,0x4e
 .Lwu_save:
     wb 0x21
     mov eax,[rbx+WR_SLOT]

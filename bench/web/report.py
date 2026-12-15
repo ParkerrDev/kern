@@ -55,6 +55,7 @@ import pair_report
 import triple_report
 import channel_report
 import byte_report
+import predicate_report
 from count_pair import PREVIOUS, previous_driver
 from count_control import CASES as SWAPS, SLOTS
 from files import LABELS, hashes as file_hashes
@@ -928,6 +929,7 @@ def render(rebuilt):
     triple_report.published()
     channel_report.published()
     byte_report.published()
+    predicate_report.published()
     frame_buffer_report.published()
     kernels = read("samples.json")
     frames = read("frames.json")
@@ -1039,4 +1041,5 @@ if __name__ == "__main__":
           "1280 named integer rounds with 10 implementations and controls, "
           "144 median and mask probe rounds, 1280 filter comparison rounds and 192 expanded median rounds, "
           "384 triple input probe rounds, 1280 full filter rounds and 768 expanded triple rounds, "
-          "352 channel probe rounds, 1280 full filter rounds and 256 expanded channel rounds, 1152 packed byte rounds")
+          "352 channel probe rounds, 1280 full filter rounds and 256 expanded channel rounds, 1152 packed byte rounds, "
+          "1344 byte predicate rounds")

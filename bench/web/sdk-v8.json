@@ -121,10 +121,10 @@
         "no_inlining": 7764
       },
       "filters-batch-u8-simd.wasm": {
-        "sha256": "d3b191297f376f90837e627649d70aa7b830f2197c1f4ebc7488d861565a6313",
+        "sha256": "a9c933753f04b4e6c223325d2ae8b113c6b2c6e88e5e772e87a0acc5c3dd375d",
         "functions": 20,
-        "instruction_bytes": 10948,
-        "no_inlining": 9664
+        "instruction_bytes": 12884,
+        "no_inlining": 11604
       },
       "filters-batch-u8.wasm": {
         "sha256": "ca44d53caaadbe5d11192b0ca3a6580a48e7ed3273faa569cbd73d923c4ccbbe",

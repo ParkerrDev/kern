@@ -24,31 +24,41 @@ HASHES = dict(clip=1902538337,lower=2439840177,middle=3758577478,ascending=77917
 OUTCOMES = ("lead","tie","uncertain","loss")
 
 
-def archive(target, folders):
+def archive(target, folders,study=b):
     target.mkdir(parents=True)
     for name in FILES[:2]:
-        (target/name).write_bytes((b.COMPILED/name).read_bytes())
+        (target/name).write_bytes((study.COMPILED/name).read_bytes())
     for tag,folder in zip(TRIALS,folders,strict=True):
         (target/(tag+".json")).write_bytes((folder/"runs.json").read_bytes())
     (target/"SHA256SUMS").write_text("".join(
         f"{sha256((target/f).read_bytes()).hexdigest()}  {f}\n" for f in FILES))
 
 
-def check_build(meta,code):
+def released_sdk():
+    release = ROOT.parent/"02fe899"
+    pinned = {"footprint.json":"6abd5adf326299880fa665768aa21054aa2b264c3ad57a892bc6b8401d5f1cce",
+              "sdk-v8.json":"b5ea1dcda0adcf043529e8a90b726ac12e60173db6d104d3c2cee3152a9ce0d2"}
+    for name,digest in pinned.items():
+        if sha256((release/name).read_bytes()).hexdigest()!=digest:
+            raise ValueError("Changed 02fe899 SDK evidence")
+    return prior.read(release/"footprint.json")["current"]["modules"]
+
+
+def check_build(meta,code,study=b):
     modules = meta["modules"]
-    if tuple(modules)!=b.NAMES or meta["sources"]!=b.sources() or meta["machine"]!="x86_64":
+    if tuple(modules)!=study.NAMES or meta["sources"]!=study.sources() or meta["machine"]!="x86_64":
         raise ValueError("Changed byte map sources or target")
     if not all(meta["versions"].get(t) for t in ("clang","clang++","rustc","zig","asc","wasm-ld","node","v8")):
         raise ValueError("Missing compiler version")
-    sdk = footprint.verify()[1]
+    sdk = released_sdk() if study is b else footprint.verify()[1]
     for name,suffix in (("Slop","-simd"),("Scalar","")):
         ref = sdk["filters-batch-u8"+suffix+".wasm"]
         if any(modules[name][k]!=ref[k] for k in ("bytes","sha256")):
             raise ValueError("SDK byte module changed")
-    for copy,original in {**b.COPIES,"Reset":"Slop"}.items():
+    for copy,original in {**study.COPIES,"Reset":"Slop"}.items():
         if modules[copy]!=modules[original]:
             raise ValueError("Different control programs")
-    if len({m["sha256"] for m in modules.values()})!=len(b.NAMES)-len(b.COPIES)-1:
+    if len({m["sha256"] for m in modules.values()})!=len(study.NAMES)-len(study.COPIES)-1:
         raise ValueError("Unexpected duplicate binary")
     for name,m in modules.items():
         if tuple(m["maps"])!=tuple(b.KEYS):
@@ -60,22 +70,22 @@ def check_build(meta,code):
     return modules
 
 
-def specs(modules):
+def specs(modules,study=b):
     return {k:dict(bytes=v["bytes"],sha256=v["sha256"],
-                   base=131072 if b.COPIES.get(k,k) in b.fb.PEERS else 0,
+                   base=131072 if study.COPIES.get(k,k) in b.fb.PEERS else 0,
                    exports={key:fn["export"] for key,fn in v["maps"].items()}) for k,v in modules.items()}
 
 
-def check_run(data,modules,versions):
-    if (data["sources"]!=b.sources() or data["modules"]!=specs(modules)
+def check_run(data,modules,versions,study=b):
+    if (data["sources"]!=study.sources() or data["modules"]!=specs(modules,study)
             or (data["rows"],data["passes"])!=(r.ROWS,r.PASSES) or tuple(data["engines"])!=r.SIDES
-            or data["orders"]!={s:r.orders(b.NAMES,i) for i,s in enumerate(r.SIDES)}):
+            or data["orders"]!={s:r.orders(study.NAMES,i) for i,s in enumerate(r.SIDES)}):
         raise ValueError("Changed byte protocol")
     host = data["conditions"]
     if (len(data["affinity"])!=1 or host["samples"]<2 or host["acceptance"]!="NOT_RUN"
             or not isinstance(host["risks"],list) or not isinstance(host["gaps"],list)):
         raise ValueError("Missing observations")
-    n = len(b.NAMES)
+    n = len(study.NAMES)
     for i,side in enumerate(r.SIDES):
         step = -1 if i else 1
         tests = data["engines"][side]
@@ -84,25 +94,25 @@ def check_run(data,modules,versions):
         for engine,trial in tests.items():
             if not trial["version"] or versions.setdefault(engine,trial["version"])!=trial["version"]:
                 raise ValueError("Changed engine")
-            if tuple(trial["creation"])!=b.NAMES[::step] or tuple(trial["results"])!=tuple(b.KEYS)[::step]:
+            if tuple(trial["creation"])!=study.NAMES[::step] or tuple(trial["results"])!=tuple(b.KEYS)[::step]:
                 raise ValueError("Changed order")
             for key,row in trial["results"].items():
                 count = (r.ROWS*b.KEYS[key]+16)*n*(n+2)
                 if (row["checkedBytes"]!=count or row["hash"]!=HASHES[key]
-                        or tuple(row["samples"])!=b.NAMES[::step]):
+                        or tuple(row["samples"])!=study.NAMES[::step]):
                     raise ValueError("Incomplete byte checks")
                 for values in row["samples"].values():
                     if len(values)!=n or any(type(t) not in (float,int) or not isfinite(t) or t<0 for t in values):
                         raise ValueError("Invalid timing")
 
 
-def validate(root=ROOT,rebuilt=False):
-    meta,code = prior.read_archive(root,FILES,b.COMPILED,rebuilt)
-    modules = check_build(meta,code)
+def validate(root=ROOT,rebuilt=False,study=b):
+    meta,code = prior.read_archive(root,FILES,study.COMPILED,rebuilt)
+    modules = check_build(meta,code,study)
     versions, trials = {}, []
     for tag in TRIALS:
         data = json.loads((root/(tag+".json")).read_text())
-        check_run(data,modules,versions)
+        check_run(data,modules,versions,study)
         if versions["node"]!=meta["versions"]["node"]:
             raise ValueError("Different Node engine for the code listing")
         if trials and (trials[0]["affinity"]!=data["affinity"] or trials[0]["engines"]==data["engines"]):
@@ -111,32 +121,33 @@ def validate(root=ROOT,rebuilt=False):
     return modules,trials,versions
 
 
-def verdict(schedules,other):
+def verdict(schedules,other,study=b):
     outcomes = set()
     for window in schedules:
         fastest = min(window[k] for k in other)
-        gap = max(abs(window[k]-window[v]) for k,v in b.COPIES.items())
+        gap = max(abs(window[k]-window[v]) for k,v in study.COPIES.items())
         delta = fastest-window["Slop"]
         outcomes.add("tie" if delta==0 else "uncertain" if abs(delta)<=gap
                      else "lead" if delta>0 else "loss")
     return outcomes.pop() if len(outcomes)==1 else "uncertain"
 
 
-def comparisons(trials):
+def comparisons(trials,study=b):
     for engine,label in LABELS.items():
         for key in b.KEYS:
             group = list(windows(trials,engine,key))
             peers = [n for n in b.fb.PEERS if any(m[n]==min(m[x] for x in b.fb.PEERS) for m in group)]
-            yield [label,key,verdict(group,["Scalar"]),verdict(group,b.fb.PEERS),", ".join(peers)]
+            yield [label,key,verdict(group,["Scalar"],study),verdict(group,b.fb.PEERS,study),", ".join(peers)]
 
 
-def render(root=ROOT,rebuilt=False):
-    modules,trials,versions = validate(root,rebuilt)
-    rows = list(comparisons(trials))
+def render(root=ROOT,rebuilt=False,study=b):
+    modules,trials,versions = validate(root,rebuilt,study)
+    rows = list(comparisons(trials,study))
     totals = []
     for i,name in ((2,"Scalar Slop"),(3,"Fastest peer")):
         count = Counter(row[i] for row in rows)
         totals.append([name,*(count[k] for k in OUTCOMES)])
+    history = study.HERE.name
     parts = ["## Results across 24 engine and filter pairs",
              table(["Slop SIMD against","Leads","Ties","Uncertain","Losses"],totals),
              table(["Engine","Filter","Against scalar","Against peers","Peers fastest at least once"],rows),
@@ -146,16 +157,16 @@ def render(root=ROOT,rebuilt=False):
              "Slop also ships checked scalar calls.",
              table(["Program","Wasm",*b.KEYS],
                    [[name,m["bytes"],*(f["instructions"] for f in m["maps"].values())]
-                    for name,m in modules.items() if name not in (*b.COPIES,"Reset")]),
+                    for name,m in modules.items() if name not in (*study.COPIES,"Reset")]),
              "## Run conditions",
              ", ".join(LABELS[e]+" "+versions[e] for e in r.ENGINES)+". "
              "Each file lists monitoring gaps. No external acceptance test ran.",
              table(["Samples","CPU","Host observations","Flags"],
-                   [[f"[{tag}](history/byte-maps/{tag}.json)",trial["affinity"][0],
+                   [[f"[{tag}](history/{history}/{tag}.json)",trial["affinity"][0],
                      trial["conditions"]["samples"],", ".join(trial["conditions"]["risks"]) or "None recorded"]
                     for tag,trial in zip(TRIALS,trials,strict=True)]),
              "## Median milliseconds for 32 passes",
-             "Each entry is the median of 12 samples, including the input reset. "
+             f"Each entry is the median of {len(study.NAMES)} samples, including the input reset. "
              "Zero can mean a sample fell below the timer resolution. Reset measures the copy alone."]
     for tag,trial in zip(TRIALS,trials,strict=True):
         for side in r.SIDES:
@@ -163,8 +174,8 @@ def render(root=ROOT,rebuilt=False):
             for engine,label in LABELS.items():
                 for key in b.KEYS:
                     samples = trial["engines"][side][engine]["results"][key]["samples"]
-                    block.append([label,key,*(f"{r.median(samples[n]):.3f}" for n in b.NAMES)])
-            parts.extend([f"### {tag.title()} run, {side} order",table(["Engine","Filter",*b.NAMES],block)])
+                    block.append([label,key,*(f"{r.median(samples[n]):.3f}" for n in study.NAMES)])
+            parts.extend([f"### {tag.title()} run, {side} order",table(["Engine","Filter",*study.NAMES],block)])
     return "\n\n".join(parts)
 
 
