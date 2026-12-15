@@ -22,8 +22,10 @@ op_TJSON_COMPACT:
 	orr	x16, x11, x0
 	ccmp	x15, #0, #4, pl
 	ccmp	x16, #0, #8, ne
+	mov	w16, #536870912
 	ccmp	x10, #0, #4, pl
 	ccmp	x0, x11, #0, ne
+	ccmp	x11, x16, #0, le
 	b.le	.Ljc_BB0_3
 .Ljc_BB0_2:
 	mov	x0, #-22
@@ -49,7 +51,7 @@ op_TJSON_COMPACT:
 	str	x13, [sp, #48]
 	stp	w20, w8, [sp, #56]
 	cbnz	x12, .Ljc_BB0_5
-	cbnz	w20, .Ljc_BB0_80
+	cbnz	w20, .Ljc_BB0_81
 .Ljc_BB0_5:
 	cmp	x12, #1
 	b.lt	.Ljc_BB0_15
@@ -66,7 +68,7 @@ op_TJSON_COMPACT:
 	subs	x12, x12, #1
 	add	x1, x1, #1
 	b.ne	.Ljc_BB0_8
-	b	.Ljc_BB0_79
+	b	.Ljc_BB0_80
 .Ljc_BB0_11:
 	mov	x8, #8704
 	mov	w21, #22
@@ -80,7 +82,7 @@ op_TJSON_COMPACT:
 	subs	x12, x12, #1
 	add	x1, x1, #1
 	b.ne	.Ljc_BB0_12
-	b	.Ljc_BB0_79
+	b	.Ljc_BB0_80
 .Ljc_BB0_15:
 	cmp	x1, x9
 	b.eq	.Ljc_BB0_78
@@ -103,7 +105,7 @@ op_TJSON_COMPACT:
 	mov	x1, x9
 .Ljc_BB0_18:
 	cmp	x1, x9
-	b.eq	.Ljc_BB0_77
+	b.eq	.Ljc_BB0_79
 .Ljc_BB0_19:
 	ldrb	w8, [x1]
 	cmp	w8, #123
@@ -182,16 +184,16 @@ op_TJSON_COMPACT:
 	cmp	x2, #19
 	b.gt	.Ljc_BB0_42
 	cmp	x19, x9
-	b.eq	.Ljc_BB0_76
+	b.eq	.Ljc_BB0_75
 	ldrb	w9, [x19]
 	sub	w9, w9, #46
 	cmp	w9, #55
-	b.hi	.Ljc_BB0_76
+	b.hi	.Ljc_BB0_75
 	lsr	x9, x28, x9
-	tbz	w9, #0, .Ljc_BB0_76
+	tbz	w9, #0, .Ljc_BB0_75
 .Ljc_BB0_42:
 	cmp	w8, #10
-	b.eq	.Ljc_BB0_77
+	b.eq	.Ljc_BB0_79
 	mov	x0, sp
 	bl	.Ljc_other_scalar
 	b	.Ljc_BB0_54
@@ -209,31 +211,33 @@ op_TJSON_COMPACT:
 	sub	x9, x11, x0
 	sub	x8, x19, x1
 	cmp	x8, x9
-	b.hi	.Ljc_BB0_79
+	b.hi	.Ljc_BB0_80
 	add	x11, x0, x8
 	cmp	x8, #8
 	add	x9, x10, x0
 	str	x11, [sp, #16]
-	b.lo	.Ljc_BB0_50
-.Ljc_BB0_49:
-	ldr	x10, [x1], #8
-	sub	x8, x8, #8
-	cmp	x8, #7
-	str	x10, [x9], #8
-	b.hi	.Ljc_BB0_49
-.Ljc_BB0_50:
-	cmp	x8, #4
-	b.hs	.Ljc_BB0_73
-	tbnz	w8, #1, .Ljc_BB0_74
+	b.lo	.Ljc_BB0_73
+	b.eq	.Ljc_BB0_52
+	mov	x10, xzr
+.Ljc_BB0_51:
+	add	x11, x10, #16
+	ldr	x12, [x1, x10]
+	cmp	x11, x8
+	str	x12, [x9, x10]
+	add	x10, x10, #8
+	b.lo	.Ljc_BB0_51
 .Ljc_BB0_52:
-	tbz	w8, #0, .Ljc_BB0_55
-	b	.Ljc_BB0_75
+	add	x10, x1, x8
+	add	x8, x9, x8
+	ldur	x10, [x10, #-8]
+	stur	x10, [x8, #-8]
+	b	.Ljc_BB0_55
 .Ljc_BB0_53:
 	mov	x0, sp
 	bl	.Ljc_escaped
 .Ljc_BB0_54:
 	mov	x19, x0
-	cbz	x0, .Ljc_BB0_77
+	cbz	x0, .Ljc_BB0_79
 .Ljc_BB0_55:
 	ldr	x9, [sp]
 	cmp	x19, x9
@@ -261,22 +265,22 @@ op_TJSON_COMPACT:
 .Ljc_BB0_63:
 	mov	x19, x9
 .Ljc_BB0_64:
-	cbz	w20, .Ljc_BB0_81
+	cbz	w20, .Ljc_BB0_82
 	ldp	x8, x11, [sp, #16]
 	cmp	x8, x11
-	b.eq	.Ljc_BB0_82
+	b.eq	.Ljc_BB0_83
 	ldr	x10, [sp, #8]
 	add	x0, x8, #1
 	cmp	x19, x9
 	str	x0, [sp, #16]
 	strb	w24, [x10, x8]
-	b.eq	.Ljc_BB0_80
+	b.eq	.Ljc_BB0_81
 	ldrb	w8, [x19]
 	cmp	w8, #10
-	b.ne	.Ljc_BB0_83
+	b.ne	.Ljc_BB0_84
 	add	x1, x19, #1
 	cmp	x1, x9
-	b.eq	.Ljc_BB0_80
+	b.eq	.Ljc_BB0_81
 	b.hs	.Ljc_BB0_18
 .Ljc_BB0_70:
 	ldrb	w8, [x1]
@@ -289,29 +293,40 @@ op_TJSON_COMPACT:
 	b.ne	.Ljc_BB0_70
 	b	.Ljc_BB0_17
 .Ljc_BB0_73:
-	ldr	w10, [x1], #4
-	str	w10, [x9], #4
-	tbz	w8, #1, .Ljc_BB0_52
-.Ljc_BB0_74:
-	ldrh	w10, [x1], #2
-	strh	w10, [x9], #2
-	tbz	w8, #0, .Ljc_BB0_55
-.Ljc_BB0_75:
-	ldrb	w8, [x1]
-	strb	w8, [x9]
+	cmp	x8, #4
+	b.lo	.Ljc_BB0_76
+	ldr	w10, [x1]
+	str	w10, [x9]
+	add	x10, x1, x8
+	add	x8, x9, x8
+	ldur	w10, [x10, #-4]
+	stur	w10, [x8, #-4]
 	b	.Ljc_BB0_55
-.Ljc_BB0_76:
+.Ljc_BB0_75:
 	mov	x0, sp
 	bl	.Ljc_copy
 	cbnz	w0, .Ljc_BB0_55
-.Ljc_BB0_77:
-	ldr	x21, [sp, #48]
 	b	.Ljc_BB0_79
+.Ljc_BB0_76:
+	cmp	x19, x1
+	b.eq	.Ljc_BB0_55
+	ldrb	w10, [x1]
+	lsr	x11, x8, #1
+	sub	x8, x8, #1
+	strb	w10, [x9]
+	ldrb	w10, [x1, x11]
+	strb	w10, [x9, x11]
+	ldrb	w10, [x1, x8]
+	strb	w10, [x9, x8]
+	b	.Ljc_BB0_55
 .Ljc_BB0_78:
 	mov	w21, #22
+	b	.Ljc_BB0_80
 .Ljc_BB0_79:
-	neg	x0, x21
+	ldr	x21, [sp, #48]
 .Ljc_BB0_80:
+	neg	x0, x21
+.Ljc_BB0_81:
 	ldp	x20, x19, [sp, #144]
 	ldp	x22, x21, [sp, #128]
 	ldp	x24, x23, [sp, #112]
@@ -320,18 +335,18 @@ op_TJSON_COMPACT:
 	ldp	x29, x30, [sp, #64]
 	add	sp, sp, #160
 	ret
-.Ljc_BB0_81:
+.Ljc_BB0_82:
 	ldr	x8, [sp, #16]
 	cmp	x19, x9
 	mov	x9, #-22
 	csel	x0, x8, x9, eq
-	b	.Ljc_BB0_80
-.Ljc_BB0_82:
-	mov	x0, #-28
-	b	.Ljc_BB0_80
+	b	.Ljc_BB0_81
 .Ljc_BB0_83:
+	mov	x0, #-28
+	b	.Ljc_BB0_81
+.Ljc_BB0_84:
 	mov	x0, #-22
-	b	.Ljc_BB0_80
+	b	.Ljc_BB0_81
 .Ljc_func_end0:
 .Ljc_compound:
 	cmp	w2, #127
@@ -339,37 +354,39 @@ op_TJSON_COMPACT:
 	mov	x0, xzr
 	ret
 .Ljc_BB1_2:
-	sub	sp, sp, #144
+	sub	sp, sp, #160
 	ldp	x8, x9, [x0, #16]
-	stp	x20, x19, [sp, #128]
+	stp	x20, x19, [sp, #144]
 	mov	x19, x0
-	stp	x29, x30, [sp, #48]
-	add	x29, sp, #48
-	stp	x28, x27, [sp, #64]
+	stp	x29, x30, [sp, #64]
+	add	x29, sp, #64
+	stp	x28, x27, [sp, #80]
 	cmp	x8, x9
-	stp	x26, x25, [sp, #80]
-	stp	x24, x23, [sp, #96]
-	stp	x22, x21, [sp, #112]
+	stp	x26, x25, [sp, #96]
+	stp	x24, x23, [sp, #112]
+	stp	x22, x21, [sp, #128]
 	b.ne	.Ljc_BB1_4
 .Ljc_BB1_3:
 	mov	w8, #28
 	mov	x0, xzr
 	str	x8, [x19, #48]
-	b	.Ljc_BB1_153
+	b	.Ljc_BB1_159
 .Ljc_BB1_4:
 	ldr	x9, [x19, #8]
 	add	x10, x8, #1
 	ldrb	w11, [x1]
 	str	x10, [x19, #16]
-	mov	x21, x3
+	mov	x22, x3
+	mov	w26, w2
 	strb	w11, [x9, x8]
 	mov	w8, #93
 	mov	w9, #125
-	ldrb	w23, [x1], #1
-	ldr	x22, [x19]
-	cmp	w23, #123
-	csel	w24, w9, w8, eq
-	cmp	x1, x22
+	ldrb	w20, [x1], #1
+	ldr	x21, [x19]
+	ldr	x10, [x19, #16]
+	cmp	w20, #123
+	csel	w25, w9, w8, eq
+	cmp	x1, x21
 	b.hs	.Ljc_BB1_15
 	ldr	w8, [x19, #56]
 	cbz	w8, .Ljc_BB1_10
@@ -382,7 +399,7 @@ op_TJSON_COMPACT:
 	lsr	x9, x8, x9
 	tbz	w9, #0, .Ljc_BB1_15
 	add	x1, x1, #1
-	cmp	x1, x22
+	cmp	x1, x21
 	b.ne	.Ljc_BB1_7
 	b	.Ljc_BB1_14
 .Ljc_BB1_10:
@@ -395,110 +412,118 @@ op_TJSON_COMPACT:
 	lsr	x9, x8, x9
 	tbz	w9, #0, .Ljc_BB1_15
 	add	x1, x1, #1
-	cmp	x1, x22
+	cmp	x1, x21
 	b.ne	.Ljc_BB1_11
 .Ljc_BB1_14:
-	mov	x1, x22
+	mov	x1, x21
 .Ljc_BB1_15:
 	ldr	x8, [x19, #40]
-	cmp	x1, x22
-	str	x8, [sp, #8]
+	cmp	x1, x21
+	str	x8, [sp, #24]
 	b.hs	.Ljc_BB1_19
 	ldrb	w8, [x1]
-	cmp	w8, w24
+	cmp	w8, w25
 	b.ne	.Ljc_BB1_19
-	ldp	x8, x9, [x19, #16]
-	cmp	x8, x9
+	ldr	x8, [x19, #24]
+	cmp	x10, x8
 	b.eq	.Ljc_BB1_3
-	ldr	x9, [x19, #8]
-	add	x10, x8, #1
+	ldr	x8, [x19, #8]
+	add	x9, x10, #1
 	add	x0, x1, #1
-	str	x10, [x19, #16]
-	strb	w24, [x9, x8]
-	b	.Ljc_BB1_153
+	str	x9, [x19, #16]
+	strb	w25, [x8, x10]
+	b	.Ljc_BB1_159
 .Ljc_BB1_19:
-	mov	x27, #-72340172838076674
-	mov	x26, #-2314885530818453537
-	mov	x16, #2025524839466146844
-	mov	x17, #9728
-	mov	x28, #8704
-	movk	x27, #65279
-	movk	x26, #57312
-	orr	x16, x16, #0x4444444444444444
-	movk	x17, #1, lsl #32
-	movk	x28, #1, lsl #32
-	mov	x20, x21
-	str	w2, [sp, #20]
-	str	xzr, [sp, #24]
+	mov	x28, #-72340172838076674
+	mov	x16, #-2314885530818453537
+	mov	x17, #2025524839466146844
+	mov	x18, #9728
+	mov	x23, #8704
+	movk	x28, #65279
+	movk	x16, #57312
+	orr	x17, x17, #0x4444444444444444
+	movk	x18, #1, lsl #32
+	movk	x23, #1, lsl #32
+	mov	x13, x22
+	stur	wzr, [x29, #-20]
+	str	xzr, [sp, #32]
+	str	x10, [sp, #8]
+	stur	x10, [x29, #-16]
+	b	.Ljc_BB1_22
 .Ljc_BB1_20:
+	mov	x1, x21
+.Ljc_BB1_21:
 	ldr	x8, [x19, #16]
-	cmp	w23, #123
-	stur	x8, [x29, #-8]
-	b.ne	.Ljc_BB1_32
-	cmp	x1, x22
-	b.eq	.Ljc_BB1_152
+	stur	x8, [x29, #-16]
+.Ljc_BB1_22:
+	cmp	w20, #123
+	stur	x13, [x29, #-8]
+	b.ne	.Ljc_BB1_34
+	cmp	x1, x21
+	b.eq	.Ljc_BB1_158
 	ldrb	w8, [x1]
 	cmp	w8, #34
-	b.ne	.Ljc_BB1_152
+	b.ne	.Ljc_BB1_158
 	ldr	x9, [x19]
 	add	x8, x1, #1
-	ldur	x4, [x29, #-8]
 	sub	x10, x9, x8
 	cmp	x10, #8
-	b.lt	.Ljc_BB1_26
-.Ljc_BB1_24:
+	b.lt	.Ljc_BB1_28
+.Ljc_BB1_26:
 	ldr	x11, [x8]
 	eor	x13, x11, #0x2222222222222222
-	eor	x14, x11, x16
+	eor	x14, x11, x17
 	eor	x15, x11, #0x7f7f7f7f7f7f7f7f
-	add	x12, x11, x26
-	add	x13, x13, x27
-	add	x14, x14, x27
-	add	x15, x15, x27
+	add	x12, x11, x16
+	add	x13, x13, x28
+	add	x14, x14, x28
+	add	x15, x15, x28
 	orr	x12, x12, x13
 	orr	x13, x14, x15
 	orr	x12, x12, x13
 	orr	x11, x12, x11
 	ands	x11, x11, #0x8080808080808080
-	b.ne	.Ljc_BB1_33
+	b.ne	.Ljc_BB1_35
 	sub	x10, x10, #8
 	add	x8, x8, #8
 	cmp	x10, #7
-	b.gt	.Ljc_BB1_24
-.Ljc_BB1_26:
+	b.gt	.Ljc_BB1_26
+.Ljc_BB1_28:
+	ldur	x4, [x29, #-16]
 	cmp	x8, x9
-	b.hs	.Ljc_BB1_34
-.Ljc_BB1_27:
+	b.hs	.Ljc_BB1_36
+.Ljc_BB1_29:
 	ldrb	w10, [x8]
 	sub	w11, w10, #127
 	and	w11, w11, #0xff
 	cmp	w11, #161
-	b.lo	.Ljc_BB1_34
+	b.lo	.Ljc_BB1_36
 	cmp	w10, #34
-	b.eq	.Ljc_BB1_34
+	b.eq	.Ljc_BB1_36
 	cmp	w10, #92
-	b.eq	.Ljc_BB1_34
+	b.eq	.Ljc_BB1_36
 	add	x8, x8, #1
 	cmp	x8, x9
-	b.ne	.Ljc_BB1_27
+	b.ne	.Ljc_BB1_29
 	mov	x8, x9
-	b	.Ljc_BB1_34
-.Ljc_BB1_32:
-	stur	x20, [x29, #-16]
-	b	.Ljc_BB1_75
-.Ljc_BB1_33:
+	b	.Ljc_BB1_36
+.Ljc_BB1_34:
+	mov	x0, x13
+	b	.Ljc_BB1_74
+.Ljc_BB1_35:
 	rbit	x10, x11
+	ldur	x4, [x29, #-16]
 	clz	x10, x10
 	add	x8, x8, x10, lsr #3
-.Ljc_BB1_34:
+.Ljc_BB1_36:
 	cmp	x8, x9
-	b.eq	.Ljc_BB1_42
+	b.eq	.Ljc_BB1_44
 	ldrb	w9, [x8]
 	cmp	w9, #34
-	b.ne	.Ljc_BB1_42
+	b.ne	.Ljc_BB1_44
 	ldr	x9, [x19, #24]
-	add	x26, x8, #1
-	sub	x8, x26, x1
+	add	x27, x8, #1
+	sub	x8, x27, x1
 	sub	x9, x9, x4
 	cmp	x8, x9
 	b.hi	.Ljc_BB1_3
@@ -507,47 +532,51 @@ op_TJSON_COMPACT:
 	cmp	x8, #8
 	str	x10, [x19, #16]
 	add	x9, x9, x4
-	b.lo	.Ljc_BB1_39
-.Ljc_BB1_38:
-	ldr	x10, [x1], #8
-	sub	x8, x8, #8
-	cmp	x8, #7
-	str	x10, [x9], #8
-	b.hi	.Ljc_BB1_38
-.Ljc_BB1_39:
-	cmp	x8, #4
-	b.hs	.Ljc_BB1_101
-	tbnz	w8, #1, .Ljc_BB1_102
-.Ljc_BB1_41:
-	tbz	w8, #0, .Ljc_BB1_43
-	b	.Ljc_BB1_103
+	b.lo	.Ljc_BB1_100
+	ldur	x13, [x29, #-8]
+	b.eq	.Ljc_BB1_43
+	mov	x10, xzr
 .Ljc_BB1_42:
+	add	x11, x10, #16
+	ldr	x12, [x1, x10]
+	cmp	x11, x8
+	str	x12, [x9, x10]
+	add	x10, x10, #8
+	b.lo	.Ljc_BB1_42
+.Ljc_BB1_43:
+	add	x10, x1, x8
+	add	x8, x9, x8
+	ldur	x10, [x10, #-8]
+	stur	x10, [x8, #-8]
+	b	.Ljc_BB1_45
+.Ljc_BB1_44:
 	mov	x0, x19
 	bl	.Ljc_escaped
-	ldur	x4, [x29, #-8]
-	mov	x26, x0
-	cbz	x0, .Ljc_BB1_153
-.Ljc_BB1_43:
+	ldp	x4, x13, [x29, #-16]
+	mov	x27, x0
+	cbz	x0, .Ljc_BB1_159
+.Ljc_BB1_45:
 	ldr	x8, [x19, #16]
-	sub	x9, x20, x21
+	sub	x9, x13, x22
 	cmp	x9, #32
 	sub	x5, x8, x4
-	b.lt	.Ljc_BB1_46
-	ldr	x3, [sp, #8]
+	b.lt	.Ljc_BB1_48
+	ldr	x3, [sp, #24]
 	mov	x0, x19
-	mov	x1, x21
-	mov	x2, x20
+	mov	x1, x22
+	mov	x2, x13
 	bl	.Ljc_lookup_wide
-	tbnz	x0, #63, .Ljc_BB1_152
-	cmp	x0, x20
-	b.eq	.Ljc_BB1_49
-	b	.Ljc_BB1_50
-.Ljc_BB1_46:
+	ldur	x13, [x29, #-8]
+	tbnz	x0, #63, .Ljc_BB1_158
+	cmp	x0, x13
+	b.eq	.Ljc_BB1_51
+	b	.Ljc_BB1_52
+.Ljc_BB1_48:
 	ldr	x9, [x19, #8]
-	stur	w23, [x29, #-16]
-	mov	w23, w24
-	mov	x24, x21
-	mov	x0, x20
+	mov	w24, w25
+	mov	x25, x22
+	mov	x0, x13
+	str	w20, [sp, #20]
 	add	x8, x9, x8
 	add	x10, x9, x4
 	add	x9, x5, x5, lsl #16
@@ -561,439 +590,465 @@ op_TJSON_COMPACT:
 	add	x8, x8, x10
 	movk	x9, #40503, lsl #48
 	mul	x8, x8, x9
-	lsr	x21, x8, #58
-	ldr	x8, [sp, #24]
-	lsr	x8, x8, x21
-	tbz	w8, #0, .Ljc_BB1_48
+	lsr	x22, x8, #58
+	ldr	x8, [sp, #32]
+	lsr	x8, x8, x22
+	tbz	w8, #0, .Ljc_BB1_50
 	mov	x3, x4
 	mov	x0, x19
-	mov	x1, x24
-	mov	x2, x20
+	mov	x1, x25
+	mov	x2, x13
 	mov	x4, x5
 	bl	.Ljc_lookup_small
-.Ljc_BB1_48:
+	ldur	x13, [x29, #-8]
+.Ljc_BB1_50:
 	mov	w8, #1
-	ldr	x9, [sp, #24]
-	lsl	x8, x8, x21
-	mov	x21, x24
-	mov	w24, w23
-	ldur	w23, [x29, #-16]
+	ldr	x9, [sp, #32]
+	ldr	w20, [sp, #20]
+	lsl	x8, x8, x22
+	mov	x22, x25
+	mov	w25, w24
 	orr	x9, x8, x9
-	str	x9, [sp, #24]
-	cmp	x0, x20
-	b.ne	.Ljc_BB1_50
-.Ljc_BB1_49:
+	str	x9, [sp, #32]
+	cmp	x0, x13
+	b.ne	.Ljc_BB1_52
+.Ljc_BB1_51:
 	ldr	x8, [x19, #40]
-	sub	x8, x8, x20
+	sub	x8, x8, x13
 	cmp	x8, #1
 	b.le	.Ljc_BB1_3
-.Ljc_BB1_50:
-	cmp	x26, x22
-	b.hs	.Ljc_BB1_59
-	ldr	w8, [x19, #56]
-	mov	x16, #2025524839466146844
-	mov	x17, #9728
-	orr	x16, x16, #0x4444444444444444
-	movk	x17, #1, lsl #32
-	cbz	w8, .Ljc_BB1_55
 .Ljc_BB1_52:
-	ldrb	w8, [x26]
+	cmp	x27, x21
+	b.hs	.Ljc_BB1_61
+	ldr	w8, [x19, #56]
+	mov	x16, #-2314885530818453537
+	mov	x17, #2025524839466146844
+	mov	x18, #9728
+	movk	x16, #57312
+	orr	x17, x17, #0x4444444444444444
+	movk	x18, #1, lsl #32
+	cbz	w8, .Ljc_BB1_57
+.Ljc_BB1_54:
+	ldrb	w8, [x27]
 	cmp	w8, #32
-	b.hi	.Ljc_BB1_60
-	lsr	x8, x28, x8
-	tbz	w8, #0, .Ljc_BB1_60
-	add	x26, x26, #1
-	cmp	x26, x22
-	b.ne	.Ljc_BB1_52
-	b	.Ljc_BB1_58
-.Ljc_BB1_55:
-	ldrb	w8, [x26]
-	cmp	w8, #32
-	b.hi	.Ljc_BB1_60
-	lsr	x8, x17, x8
-	tbz	w8, #0, .Ljc_BB1_60
-	add	x26, x26, #1
-	cmp	x26, x22
-	b.ne	.Ljc_BB1_55
-.Ljc_BB1_58:
-	mov	x26, x22
+	b.hi	.Ljc_BB1_62
+	lsr	x8, x23, x8
+	tbz	w8, #0, .Ljc_BB1_62
+	add	x27, x27, #1
+	cmp	x27, x21
+	b.ne	.Ljc_BB1_54
 	b	.Ljc_BB1_60
-.Ljc_BB1_59:
-	mov	x16, #2025524839466146844
-	mov	x17, #9728
-	orr	x16, x16, #0x4444444444444444
-	movk	x17, #1, lsl #32
+.Ljc_BB1_57:
+	ldrb	w8, [x27]
+	cmp	w8, #32
+	b.hi	.Ljc_BB1_62
+	lsr	x8, x18, x8
+	tbz	w8, #0, .Ljc_BB1_62
+	add	x27, x27, #1
+	cmp	x27, x21
+	b.ne	.Ljc_BB1_57
 .Ljc_BB1_60:
-	cmp	x26, x22
-	b.eq	.Ljc_BB1_152
-	ldrb	w8, [x26]
+	mov	x27, x21
+	b	.Ljc_BB1_62
+.Ljc_BB1_61:
+	mov	x16, #-2314885530818453537
+	mov	x17, #2025524839466146844
+	mov	x18, #9728
+	movk	x16, #57312
+	orr	x17, x17, #0x4444444444444444
+	movk	x18, #1, lsl #32
+.Ljc_BB1_62:
+	cmp	x27, x21
+	b.eq	.Ljc_BB1_158
+	ldrb	w8, [x27]
 	cmp	w8, #58
-	b.ne	.Ljc_BB1_152
+	b.ne	.Ljc_BB1_158
 	ldp	x8, x9, [x19, #16]
 	cmp	x8, x9
 	b.eq	.Ljc_BB1_3
 	ldr	x9, [x19, #8]
-	add	x1, x26, #1
+	add	x1, x27, #1
 	add	x10, x8, #1
-	cmp	x1, x22
-	stur	x0, [x29, #-16]
+	cmp	x1, x21
 	str	x10, [x19, #16]
 	mov	w10, #58
 	strb	w10, [x9, x8]
-	b.hs	.Ljc_BB1_69
+	b.hs	.Ljc_BB1_74
 	ldr	w8, [x19, #56]
 	cbz	w8, .Ljc_BB1_70
-	mov	x26, #-2314885530818453537
-	movk	x26, #57312
-.Ljc_BB1_66:
+.Ljc_BB1_67:
 	ldrb	w8, [x1]
 	cmp	w8, #32
-	b.hi	.Ljc_BB1_75
-	lsr	x8, x28, x8
-	tbz	w8, #0, .Ljc_BB1_75
+	b.hi	.Ljc_BB1_74
+	lsr	x8, x23, x8
+	tbz	w8, #0, .Ljc_BB1_74
 	add	x1, x1, #1
-	cmp	x1, x22
-	b.ne	.Ljc_BB1_66
-	b	.Ljc_BB1_74
-.Ljc_BB1_69:
-	mov	x26, #-2314885530818453537
-	movk	x26, #57312
-	b	.Ljc_BB1_75
+	cmp	x1, x21
+	b.ne	.Ljc_BB1_67
+	b	.Ljc_BB1_73
 .Ljc_BB1_70:
-	mov	x26, #-2314885530818453537
-	movk	x26, #57312
-.Ljc_BB1_71:
 	ldrb	w8, [x1]
 	cmp	w8, #32
-	b.hi	.Ljc_BB1_75
-	lsr	x8, x17, x8
-	tbz	w8, #0, .Ljc_BB1_75
+	b.hi	.Ljc_BB1_74
+	lsr	x8, x18, x8
+	tbz	w8, #0, .Ljc_BB1_74
 	add	x1, x1, #1
-	cmp	x1, x22
-	b.ne	.Ljc_BB1_71
+	cmp	x1, x21
+	b.ne	.Ljc_BB1_70
+.Ljc_BB1_73:
+	mov	x1, x21
 .Ljc_BB1_74:
-	mov	x1, x22
-.Ljc_BB1_75:
 	ldr	x8, [x19]
 	cmp	x1, x8
-	b.eq	.Ljc_BB1_152
+	b.eq	.Ljc_BB1_158
 	ldrb	w10, [x1]
-	ldr	x4, [x19, #16]
+	ldr	x27, [x19, #16]
 	cmp	w10, #123
-	b.eq	.Ljc_BB1_88
+	b.eq	.Ljc_BB1_87
 	cmp	w10, #91
-	b.eq	.Ljc_BB1_88
+	b.eq	.Ljc_BB1_87
 	cmp	w10, #34
-	b.ne	.Ljc_BB1_89
+	b.ne	.Ljc_BB1_88
 	add	x9, x1, #1
 	sub	x10, x8, x9
 	cmp	x10, #8
-	b.lt	.Ljc_BB1_82
-.Ljc_BB1_80:
+	b.lt	.Ljc_BB1_81
+.Ljc_BB1_79:
 	ldr	x11, [x9]
 	eor	x13, x11, #0x2222222222222222
-	eor	x14, x11, x16
+	eor	x14, x11, x17
 	eor	x15, x11, #0x7f7f7f7f7f7f7f7f
-	add	x12, x11, x26
-	add	x13, x13, x27
-	add	x14, x14, x27
-	add	x15, x15, x27
+	add	x12, x11, x16
+	add	x13, x13, x28
+	add	x14, x14, x28
+	add	x15, x15, x28
 	orr	x12, x12, x13
 	orr	x13, x14, x15
 	orr	x12, x12, x13
 	orr	x11, x12, x11
 	ands	x11, x11, #0x8080808080808080
-	b.ne	.Ljc_BB1_104
+	b.ne	.Ljc_BB1_102
 	sub	x10, x10, #8
 	add	x9, x9, #8
 	cmp	x10, #7
-	b.gt	.Ljc_BB1_80
-.Ljc_BB1_82:
+	b.gt	.Ljc_BB1_79
+.Ljc_BB1_81:
 	cmp	x9, x8
-	b.hs	.Ljc_BB1_105
-.Ljc_BB1_83:
+	b.hs	.Ljc_BB1_103
+.Ljc_BB1_82:
 	ldrb	w10, [x9]
 	sub	w11, w10, #127
 	and	w11, w11, #0xff
 	cmp	w11, #161
-	b.lo	.Ljc_BB1_105
+	b.lo	.Ljc_BB1_103
 	cmp	w10, #34
-	b.eq	.Ljc_BB1_105
+	b.eq	.Ljc_BB1_103
 	cmp	w10, #92
-	b.eq	.Ljc_BB1_105
+	b.eq	.Ljc_BB1_103
 	add	x9, x9, #1
 	cmp	x9, x8
-	b.ne	.Ljc_BB1_83
+	b.ne	.Ljc_BB1_82
 	mov	x9, x8
-	b	.Ljc_BB1_105
-.Ljc_BB1_88:
-	ldr	w8, [sp, #20]
+	b	.Ljc_BB1_103
+.Ljc_BB1_87:
+	mov	x24, x0
+	add	w2, w26, #1
 	mov	x0, x19
-	mov	x3, x20
-	mov	x25, x21
-	mov	x21, x4
-	add	w2, w8, #1
+	mov	x3, x13
 	bl	.Ljc_compound
-	mov	x17, #9728
-	mov	x4, x21
-	mov	x21, x25
-	movk	x17, #1, lsl #32
-	cbnz	x0, .Ljc_BB1_118
-	b	.Ljc_BB1_153
-.Ljc_BB1_89:
+	b	.Ljc_BB1_112
+.Ljc_BB1_88:
 	sub	w9, w10, #48
+	mov	x24, x0
 	cmp	w9, #9
-	b.hi	.Ljc_BB1_99
+	b.hi	.Ljc_BB1_98
 	cmp	w10, #48
 	add	x0, x1, #1
-	b.eq	.Ljc_BB1_95
+	b.eq	.Ljc_BB1_94
 	cmp	x0, x8
-	b.hs	.Ljc_BB1_95
-.Ljc_BB1_92:
+	b.hs	.Ljc_BB1_94
+.Ljc_BB1_91:
 	ldrb	w9, [x0]
 	sub	w9, w9, #58
 	cmn	w9, #10
-	b.lo	.Ljc_BB1_95
+	b.lo	.Ljc_BB1_94
 	add	x0, x0, #1
 	cmp	x0, x8
-	b.ne	.Ljc_BB1_92
+	b.ne	.Ljc_BB1_91
 	mov	x0, x8
-.Ljc_BB1_95:
+.Ljc_BB1_94:
 	sub	x9, x0, x1
 	cmp	x9, #19
-	b.gt	.Ljc_BB1_99
+	b.gt	.Ljc_BB1_98
 	cmp	x0, x8
-	b.eq	.Ljc_BB1_111
+	b.eq	.Ljc_BB1_140
 	ldrb	w8, [x0]
 	sub	w8, w8, #46
 	cmp	w8, #55
-	b.hi	.Ljc_BB1_111
+	b.hi	.Ljc_BB1_140
 	mov	x11, #36028797027352576
 	movk	x11, #1
 	lsr	x8, x11, x8
-	tbz	w8, #0, .Ljc_BB1_111
-.Ljc_BB1_99:
+	tbz	w8, #0, .Ljc_BB1_140
+.Ljc_BB1_98:
 	cmp	w10, #10
-	b.eq	.Ljc_BB1_152
+	b.eq	.Ljc_BB1_158
 	mov	x0, x19
-	mov	x25, x21
-	mov	x21, x4
 	bl	.Ljc_other_scalar
-	mov	x17, #9728
-	mov	x4, x21
-	mov	x21, x25
-	movk	x17, #1, lsl #32
-	cbnz	x0, .Ljc_BB1_118
-	b	.Ljc_BB1_153
-.Ljc_BB1_101:
-	ldr	w10, [x1], #4
-	str	w10, [x9], #4
-	tbz	w8, #1, .Ljc_BB1_41
+	b	.Ljc_BB1_112
+.Ljc_BB1_100:
+	ldur	x13, [x29, #-8]
+	cmp	x8, #4
+	b.lo	.Ljc_BB1_136
+	ldr	w10, [x1]
+	str	w10, [x9]
+	add	x10, x1, x8
+	add	x8, x9, x8
+	ldur	w10, [x10, #-4]
+	stur	w10, [x8, #-4]
+	b	.Ljc_BB1_45
 .Ljc_BB1_102:
-	ldrh	w10, [x1], #2
-	strh	w10, [x9], #2
-	tbz	w8, #0, .Ljc_BB1_43
-.Ljc_BB1_103:
-	ldrb	w8, [x1]
-	strb	w8, [x9]
-	b	.Ljc_BB1_43
-.Ljc_BB1_104:
 	rbit	x10, x11
 	clz	x10, x10
 	add	x9, x9, x10, lsr #3
-.Ljc_BB1_105:
+.Ljc_BB1_103:
+	mov	x24, x0
 	cmp	x9, x8
-	b.eq	.Ljc_BB1_110
+	b.eq	.Ljc_BB1_111
 	ldrb	w8, [x9]
 	cmp	w8, #34
-	b.ne	.Ljc_BB1_110
-	ldr	x8, [x19, #24]
+	b.ne	.Ljc_BB1_111
+	ldr	x10, [x19, #24]
 	add	x0, x9, #1
-	sub	x9, x0, x1
-	sub	x8, x8, x4
-	cmp	x9, x8
+	sub	x8, x0, x1
+	sub	x9, x10, x27
+	cmp	x8, x9
 	b.hi	.Ljc_BB1_3
-	ldr	x8, [x19, #8]
-	add	x10, x9, x4
-	cmp	x9, #8
+	ldr	x9, [x19, #8]
+	add	x10, x8, x27
+	cmp	x8, #8
 	str	x10, [x19, #16]
-	add	x8, x8, x4
-	b.lo	.Ljc_BB1_114
+	add	x9, x9, x27
+	b.lo	.Ljc_BB1_138
+	ldur	x13, [x29, #-8]
+	b.eq	.Ljc_BB1_110
+	mov	x10, xzr
 .Ljc_BB1_109:
-	ldr	x10, [x1], #8
-	sub	x9, x9, #8
-	cmp	x9, #7
-	str	x10, [x8], #8
-	b.hi	.Ljc_BB1_109
-	b	.Ljc_BB1_114
+	add	x11, x10, #16
+	ldr	x12, [x1, x10]
+	cmp	x11, x8
+	str	x12, [x9, x10]
+	add	x10, x10, #8
+	b.lo	.Ljc_BB1_109
 .Ljc_BB1_110:
-	mov	x0, x19
-	mov	x25, x21
-	mov	x21, x4
-	bl	.Ljc_escaped
-	mov	x17, #9728
-	mov	x4, x21
-	mov	x21, x25
-	movk	x17, #1, lsl #32
-	cbnz	x0, .Ljc_BB1_118
-	b	.Ljc_BB1_153
+	add	x10, x1, x8
+	add	x8, x9, x8
+	ldur	x10, [x10, #-8]
+	stur	x10, [x8, #-8]
+	b	.Ljc_BB1_113
 .Ljc_BB1_111:
-	ldr	x8, [x19, #24]
-	sub	x8, x8, x4
-	cmp	x9, x8
-	b.hi	.Ljc_BB1_3
-	ldr	x8, [x19, #8]
-	add	x10, x9, x4
-	cmp	x9, #8
-	str	x10, [x19, #16]
-	add	x8, x8, x4
-	b.lo	.Ljc_BB1_114
-.Ljc_BB1_113:
-	ldr	x10, [x1], #8
-	sub	x9, x9, #8
-	cmp	x9, #7
-	str	x10, [x8], #8
-	b.hi	.Ljc_BB1_113
-.Ljc_BB1_114:
-	cmp	x9, #4
-	b.hs	.Ljc_BB1_145
-	tbnz	w9, #1, .Ljc_BB1_146
-.Ljc_BB1_116:
-	tbz	w9, #0, .Ljc_BB1_118
-.Ljc_BB1_117:
-	ldrb	w9, [x1]
-	strb	w9, [x8]
-.Ljc_BB1_118:
-	cmp	w23, #123
-	b.ne	.Ljc_BB1_121
-	ldur	x1, [x29, #-16]
-	cmp	x1, x20
-	b.ne	.Ljc_BB1_130
-	ldr	x8, [x19, #32]
-	lsl	x9, x20, #3
-	ldur	x10, [x29, #-8]
-	add	x20, x20, #2
-	str	x10, [x8, x9]
-	ldr	x8, [x19, #32]
-	add	x8, x8, x9
-	str	x4, [x8, #8]
-.Ljc_BB1_121:
-	cmp	x0, x22
-	b.hs	.Ljc_BB1_131
-.Ljc_BB1_122:
-	ldr	w8, [x19, #56]
-	cbz	w8, .Ljc_BB1_126
-.Ljc_BB1_123:
-	ldrb	w8, [x0]
-	cmp	w8, #32
-	b.hi	.Ljc_BB1_131
-	lsr	x8, x28, x8
-	tbz	w8, #0, .Ljc_BB1_131
-	add	x0, x0, #1
-	cmp	x0, x22
-	b.ne	.Ljc_BB1_123
-	b	.Ljc_BB1_129
-.Ljc_BB1_126:
-	ldrb	w8, [x0]
-	cmp	w8, #32
-	b.hi	.Ljc_BB1_131
-	lsr	x8, x17, x8
-	tbz	w8, #0, .Ljc_BB1_131
-	add	x0, x0, #1
-	cmp	x0, x22
-	b.ne	.Ljc_BB1_126
-.Ljc_BB1_129:
-	mov	x0, x22
-	b	.Ljc_BB1_131
-.Ljc_BB1_130:
-	ldur	x3, [x29, #-8]
-	mov	w26, w23
-	mov	w23, w24
-	mov	x24, x21
-	mov	x21, x0
 	mov	x0, x19
-	mov	x2, x20
-	bl	.Ljc_replace
-	mov	x17, #9728
-	mov	x0, x21
-	mov	x21, x24
-	mov	w24, w23
-	mov	w23, w26
-	mov	x26, #-2314885530818453537
-	movk	x17, #1, lsl #32
-	movk	x26, #57312
-	cmp	x0, x22
-	b.lo	.Ljc_BB1_122
-.Ljc_BB1_131:
-	cmp	x0, x22
-	b.eq	.Ljc_BB1_152
+	bl	.Ljc_escaped
+.Ljc_BB1_112:
+	ldur	x13, [x29, #-8]
+	mov	x16, #-2314885530818453537
+	mov	x17, #2025524839466146844
+	mov	x18, #9728
+	movk	x16, #57312
+	orr	x17, x17, #0x4444444444444444
+	movk	x18, #1, lsl #32
+	cbz	x0, .Ljc_BB1_159
+.Ljc_BB1_113:
+	cmp	w20, #123
+	b.ne	.Ljc_BB1_115
+	ldr	x8, [x19, #32]
+	lsl	x9, x24, #3
+	ldur	x10, [x29, #-16]
+	cmp	x24, x13
+	str	x10, [x8, x9]
+	mvn	x10, x10
+	ldr	x11, [x19, #32]
+	ldr	x8, [x19, #16]
+	add	x10, x27, x10
+	add	x9, x11, x9
+	ldur	w11, [x29, #-20]
+	orr	x8, x10, x8, lsl #32
+	add	x10, x13, #2
+	csinc	w11, w11, wzr, eq
+	csel	x13, x10, x13, eq
+	str	x8, [x9, #8]
+	stur	w11, [x29, #-20]
+.Ljc_BB1_115:
+	cmp	x0, x21
+	b.hs	.Ljc_BB1_124
+	ldr	w8, [x19, #56]
+	cbz	w8, .Ljc_BB1_120
+.Ljc_BB1_117:
 	ldrb	w8, [x0]
-	cmp	w8, w24
-	b.eq	.Ljc_BB1_147
+	cmp	w8, #32
+	b.hi	.Ljc_BB1_124
+	lsr	x8, x23, x8
+	tbz	w8, #0, .Ljc_BB1_124
+	add	x0, x0, #1
+	cmp	x0, x21
+	b.ne	.Ljc_BB1_117
+	b	.Ljc_BB1_123
+.Ljc_BB1_120:
+	ldrb	w8, [x0]
+	cmp	w8, #32
+	b.hi	.Ljc_BB1_124
+	lsr	x8, x18, x8
+	tbz	w8, #0, .Ljc_BB1_124
+	add	x0, x0, #1
+	cmp	x0, x21
+	b.ne	.Ljc_BB1_120
+.Ljc_BB1_123:
+	mov	x0, x21
+.Ljc_BB1_124:
+	cmp	x0, x21
+	b.eq	.Ljc_BB1_158
+	ldrb	w8, [x0]
+	cmp	w8, w25
+	b.eq	.Ljc_BB1_151
 	cmp	w8, #44
-	b.ne	.Ljc_BB1_152
+	b.ne	.Ljc_BB1_158
 	ldp	x8, x9, [x19, #16]
 	cmp	x8, x9
 	b.eq	.Ljc_BB1_3
 	ldr	x9, [x19, #8]
 	add	x1, x0, #1
-	mov	x16, #2025524839466146844
 	add	x10, x8, #1
-	cmp	x1, x22
-	orr	x16, x16, #0x4444444444444444
+	cmp	x1, x21
 	str	x10, [x19, #16]
 	mov	w10, #44
 	strb	w10, [x9, x8]
-	b.hs	.Ljc_BB1_20
+	b.hs	.Ljc_BB1_21
 	ldr	w8, [x19, #56]
-	cbz	w8, .Ljc_BB1_141
-.Ljc_BB1_137:
+	cbz	w8, .Ljc_BB1_133
+.Ljc_BB1_130:
 	ldrb	w8, [x1]
 	cmp	w8, #32
-	b.hi	.Ljc_BB1_20
-	lsr	x8, x28, x8
-	tbz	w8, #0, .Ljc_BB1_20
+	b.hi	.Ljc_BB1_21
+	lsr	x8, x23, x8
+	tbz	w8, #0, .Ljc_BB1_21
 	add	x1, x1, #1
-	cmp	x1, x22
-	b.ne	.Ljc_BB1_137
-	mov	x1, x22
+	cmp	x1, x21
+	b.ne	.Ljc_BB1_130
 	b	.Ljc_BB1_20
-.Ljc_BB1_141:
+.Ljc_BB1_133:
 	ldrb	w8, [x1]
 	cmp	w8, #32
-	b.hi	.Ljc_BB1_20
-	lsr	x8, x17, x8
-	tbz	w8, #0, .Ljc_BB1_20
+	b.hi	.Ljc_BB1_21
+	lsr	x8, x18, x8
+	tbz	w8, #0, .Ljc_BB1_21
 	add	x1, x1, #1
-	cmp	x1, x22
-	b.ne	.Ljc_BB1_141
-	mov	x1, x22
+	cmp	x1, x21
+	b.ne	.Ljc_BB1_133
 	b	.Ljc_BB1_20
+.Ljc_BB1_136:
+	cmp	x27, x1
+	b.eq	.Ljc_BB1_45
+	ldrb	w10, [x1]
+	lsr	x11, x8, #1
+	sub	x8, x8, #1
+	strb	w10, [x9]
+	ldrb	w10, [x1, x11]
+	strb	w10, [x9, x11]
+	ldrb	w10, [x1, x8]
+	strb	w10, [x9, x8]
+	b	.Ljc_BB1_45
+.Ljc_BB1_138:
+	ldur	x13, [x29, #-8]
+	cmp	x8, #4
+	b.lo	.Ljc_BB1_146
+	ldr	w10, [x1]
+	str	w10, [x9]
+	add	x10, x1, x8
+	add	x8, x9, x8
+	ldur	w10, [x10, #-4]
+	stur	w10, [x8, #-4]
+	b	.Ljc_BB1_113
+.Ljc_BB1_140:
+	ldr	x8, [x19, #24]
+	sub	x8, x8, x27
+	cmp	x9, x8
+	b.hi	.Ljc_BB1_3
+	ldr	x8, [x19, #8]
+	add	x10, x9, x27
+	cmp	x9, #8
+	str	x10, [x19, #16]
+	add	x8, x8, x27
+	b.lo	.Ljc_BB1_148
+	b.eq	.Ljc_BB1_145
+	mov	x10, xzr
+.Ljc_BB1_144:
+	add	x11, x10, #16
+	ldr	x12, [x1, x10]
+	cmp	x11, x9
+	str	x12, [x8, x10]
+	add	x10, x10, #8
+	b.lo	.Ljc_BB1_144
 .Ljc_BB1_145:
-	ldr	w10, [x1], #4
-	str	w10, [x8], #4
-	tbz	w9, #1, .Ljc_BB1_116
+	add	x10, x1, x9
+	add	x8, x8, x9
+	ldur	x10, [x10, #-8]
+	stur	x10, [x8, #-8]
+	b	.Ljc_BB1_113
 .Ljc_BB1_146:
-	ldrh	w10, [x1], #2
-	strh	w10, [x8], #2
-	tbz	w9, #0, .Ljc_BB1_118
-	b	.Ljc_BB1_117
-.Ljc_BB1_147:
-	ldr	x8, [sp, #8]
-	cmp	w23, #123
+	cmp	x0, x1
+	b.eq	.Ljc_BB1_113
+	ldrb	w10, [x1]
+	lsr	x11, x8, #1
+	sub	x8, x8, #1
+	strb	w10, [x9]
+	ldrb	w10, [x1, x11]
+	strb	w10, [x9, x11]
+	ldrb	w10, [x1, x8]
+	strb	w10, [x9, x8]
+	b	.Ljc_BB1_113
+.Ljc_BB1_148:
+	cmp	x9, #4
+	b.lo	.Ljc_BB1_150
+	ldr	w10, [x1]
+	str	w10, [x8]
+	add	x10, x1, x9
+	add	x8, x8, x9
+	ldur	w10, [x10, #-4]
+	stur	w10, [x8, #-4]
+	b	.Ljc_BB1_113
+.Ljc_BB1_150:
+	ldrb	w10, [x1]
+	lsr	x11, x9, #1
+	sub	x9, x9, #1
+	strb	w10, [x8]
+	ldrb	w10, [x1, x11]
+	strb	w10, [x8, x11]
+	ldrb	w10, [x1, x9]
+	strb	w10, [x8, x9]
+	b	.Ljc_BB1_113
+.Ljc_BB1_151:
+	ldr	x8, [sp, #24]
+	cmp	w20, #123
 	str	x8, [x19, #40]
-	b.ne	.Ljc_BB1_150
+	b.ne	.Ljc_BB1_156
+	ldur	w8, [x29, #-20]
+	cbnz	w8, .Ljc_BB1_155
 	ldr	w8, [x19, #60]
-	cbz	w8, .Ljc_BB1_150
-	mov	x2, x20
+	cbz	w8, .Ljc_BB1_156
+	sub	x8, x13, x22
+	cmp	x8, #3
+	b.lt	.Ljc_BB1_156
+.Ljc_BB1_155:
+	ldr	x3, [sp, #8]
 	mov	x20, x0
 	mov	x0, x19
-	mov	x1, x21
-	bl	.Ljc_sorted
+	mov	x1, x22
+	mov	x2, x13
+	bl	.Ljc_gather
 	mov	w8, w0
 	mov	x0, x20
-	cbz	w8, .Ljc_BB1_152
-.Ljc_BB1_150:
+	cbz	w8, .Ljc_BB1_158
+.Ljc_BB1_156:
 	ldp	x8, x9, [x19, #16]
 	cmp	x8, x9
 	b.eq	.Ljc_BB1_3
@@ -1001,63 +1056,76 @@ op_TJSON_COMPACT:
 	add	x10, x8, #1
 	add	x0, x0, #1
 	str	x10, [x19, #16]
-	strb	w24, [x9, x8]
-	b	.Ljc_BB1_153
-.Ljc_BB1_152:
+	strb	w25, [x9, x8]
+	b	.Ljc_BB1_159
+.Ljc_BB1_158:
 	mov	x0, xzr
-.Ljc_BB1_153:
-	ldp	x20, x19, [sp, #128]
-	ldp	x22, x21, [sp, #112]
-	ldp	x24, x23, [sp, #96]
-	ldp	x26, x25, [sp, #80]
-	ldp	x28, x27, [sp, #64]
-	ldp	x29, x30, [sp, #48]
-	add	sp, sp, #144
+.Ljc_BB1_159:
+	ldp	x20, x19, [sp, #144]
+	ldp	x22, x21, [sp, #128]
+	ldp	x24, x23, [sp, #112]
+	ldp	x26, x25, [sp, #96]
+	ldp	x28, x27, [sp, #80]
+	ldp	x29, x30, [sp, #64]
+	add	sp, sp, #160
 	ret
 .Ljc_func_end1:
 .Ljc_copy:
-	ldp	x8, x9, [x0, #16]
-	sub	x9, x9, x8
-	cmp	x2, x9
+	ldp	x9, x10, [x0, #16]
+	mov	x8, x0
+	sub	x10, x10, x9
+	cmp	x2, x10
 	b.ls	.Ljc_BB2_2
-	mov	w9, #28
-	str	x9, [x0, #48]
 	mov	w0, wzr
+	mov	w9, #28
+	str	x9, [x8, #48]
 	ret
 .Ljc_BB2_2:
-	ldr	x9, [x0, #8]
-	add	x10, x8, x2
+	ldr	x10, [x8, #8]
+	add	x11, x9, x2
 	cmp	x2, #8
-	str	x10, [x0, #16]
-	add	x8, x9, x8
-	b.lo	.Ljc_BB2_4
-.Ljc_BB2_3:
-	ldr	x9, [x1], #8
-	sub	x2, x2, #8
-	cmp	x2, #7
-	str	x9, [x8], #8
-	b.hi	.Ljc_BB2_3
-.Ljc_BB2_4:
-	cmp	x2, #4
-	b.hs	.Ljc_BB2_8
-	tbnz	w2, #1, .Ljc_BB2_9
+	str	x11, [x8, #16]
+	add	x9, x10, x9
+	b.lo	.Ljc_BB2_7
+	b.eq	.Ljc_BB2_6
+	mov	x8, xzr
+.Ljc_BB2_5:
+	add	x10, x8, #16
+	ldr	x11, [x1, x8]
+	cmp	x10, x2
+	str	x11, [x9, x8]
+	add	x8, x8, #8
+	b.lo	.Ljc_BB2_5
 .Ljc_BB2_6:
-	tbnz	w2, #0, .Ljc_BB2_10
-.Ljc_BB2_7:
+	add	x8, x1, x2
+	add	x9, x9, x2
 	mov	w0, #1
+	ldur	x8, [x8, #-8]
+	stur	x8, [x9, #-8]
 	ret
-.Ljc_BB2_8:
-	ldr	w9, [x1], #4
-	str	w9, [x8], #4
-	tbz	w2, #1, .Ljc_BB2_6
-.Ljc_BB2_9:
-	ldrh	w9, [x1], #2
-	strh	w9, [x8], #2
-	tbz	w2, #0, .Ljc_BB2_7
-.Ljc_BB2_10:
-	ldrb	w9, [x1]
+.Ljc_BB2_7:
+	cmp	x2, #4
+	b.lo	.Ljc_BB2_9
+	ldr	w8, [x1]
 	mov	w0, #1
-	strb	w9, [x8]
+	str	w8, [x9]
+	add	x8, x1, x2
+	add	x9, x9, x2
+	ldur	w8, [x8, #-4]
+	stur	w8, [x9, #-4]
+	ret
+.Ljc_BB2_9:
+	cbz	x2, .Ljc_BB2_11
+	ldrb	w8, [x1]
+	lsr	x10, x2, #1
+	strb	w8, [x9]
+	ldrb	w8, [x1, x10]
+	strb	w8, [x9, x10]
+	sub	x8, x2, #1
+	ldrb	w10, [x1, x8]
+	strb	w10, [x9, x8]
+.Ljc_BB2_11:
+	mov	w0, #1
 	ret
 .Ljc_func_end2:
 .Ljc_other_scalar:
@@ -1106,40 +1174,59 @@ op_TJSON_COMPACT:
 	cmp	x8, #8
 	str	x11, [x20, #16]
 	add	x9, x10, x9
-	mov	x10, x19
-	b.lo	.Ljc_BB3_6
-.Ljc_BB3_5:
-	ldr	x11, [x10], #8
-	sub	x8, x8, #8
-	cmp	x8, #7
-	str	x11, [x9], #8
-	b.hi	.Ljc_BB3_5
-.Ljc_BB3_6:
-	cmp	x8, #4
-	b.hs	.Ljc_BB3_11
-	tbnz	w8, #1, .Ljc_BB3_12
+	b.lo	.Ljc_BB3_9
+	b.eq	.Ljc_BB3_8
+	mov	x10, xzr
+.Ljc_BB3_7:
+	add	x11, x10, #16
+	ldr	x12, [x19, x10]
+	cmp	x11, x8
+	str	x12, [x9, x10]
+	add	x10, x10, #8
+	b.lo	.Ljc_BB3_7
 .Ljc_BB3_8:
-	tbz	w8, #0, .Ljc_BB3_10
-.Ljc_BB3_9:
-	ldrb	w8, [x10]
-	strb	w8, [x9]
-.Ljc_BB3_10:
-	ldr	x8, [sp, #16]
+	add	x10, x19, x8
+	add	x9, x9, x8
 	add	x0, x19, x8
+	ldur	x10, [x10, #-8]
+	stur	x10, [x9, #-8]
+	ldp	x20, x19, [sp, #352]
+	ldr	x28, [sp, #336]
+	ldp	x29, x30, [sp, #320]
+	add	sp, sp, #368
+	ret
+.Ljc_BB3_9:
+	cmp	x8, #4
+	b.lo	.Ljc_BB3_11
+	ldr	w10, [x19]
+	add	x0, x19, x8
+	str	w10, [x9]
+	add	x10, x19, x8
+	add	x9, x9, x8
+	ldur	w10, [x10, #-4]
+	stur	w10, [x9, #-4]
 	ldp	x20, x19, [sp, #352]
 	ldr	x28, [sp, #336]
 	ldp	x29, x30, [sp, #320]
 	add	sp, sp, #368
 	ret
 .Ljc_BB3_11:
-	ldr	w11, [x10], #4
-	str	w11, [x9], #4
-	tbz	w8, #1, .Ljc_BB3_8
-.Ljc_BB3_12:
-	ldrh	w11, [x10], #2
-	strh	w11, [x9], #2
-	tbnz	w8, #0, .Ljc_BB3_9
-	b	.Ljc_BB3_10
+	cbz	x8, .Ljc_BB3_13
+	ldrb	w10, [x19]
+	lsr	x11, x8, #1
+	strb	w10, [x9]
+	ldrb	w10, [x19, x11]
+	strb	w10, [x9, x11]
+	sub	x10, x8, #1
+	ldrb	w11, [x19, x10]
+	strb	w11, [x9, x10]
+.Ljc_BB3_13:
+	add	x0, x19, x8
+	ldp	x20, x19, [sp, #352]
+	ldr	x28, [sp, #336]
+	ldp	x29, x30, [sp, #320]
+	add	sp, sp, #368
+	ret
 .Ljc_func_end3:
 .Ljc_escaped:
 	sub	sp, sp, #400
@@ -1816,9 +1903,8 @@ op_TJSON_COMPACT:
 	ldr	x0, [x9, x8, lsl #3]
 	cmn	x0, #1
 	b.eq	.Ljc_BB7_17
-	add	x13, x5, #1
 	cbz	x5, .Ljc_BB7_8
-	add	x14, x11, x4
+	add	x13, x11, x4
 	b	.Ljc_BB7_11
 .Ljc_BB7_7:
 	add	x8, x8, #1
@@ -1828,10 +1914,8 @@ op_TJSON_COMPACT:
 	b.eq	.Ljc_BB7_17
 .Ljc_BB7_8:
 	add	x11, x10, x0, lsl #3
-	ldp	x14, x11, [x11]
-	sub	x11, x11, x14
-	cmp	x11, x13
-	b.ne	.Ljc_BB7_7
+	ldr	w11, [x11, #8]
+	cbnz	w11, .Ljc_BB7_7
 .Ljc_BB7_9:
 	ret
 .Ljc_BB7_10:
@@ -1841,20 +1925,20 @@ op_TJSON_COMPACT:
 	cmn	x0, #1
 	b.eq	.Ljc_BB7_17
 .Ljc_BB7_11:
-	add	x16, x10, x0, lsl #3
-	ldp	x15, x16, [x16]
-	sub	x16, x16, x15
-	cmp	x16, x13
+	add	x14, x10, x0, lsl #3
+	ldr	w15, [x14, #8]
+	cmp	x15, x5
 	b.ne	.Ljc_BB7_10
-	add	x15, x11, x15
-	mov	x16, x14
-	mov	x17, x5
+	ldr	x14, [x14]
+	mov	x15, x13
+	mov	x16, x5
+	add	x14, x11, x14
 .Ljc_BB7_13:
-	ldrb	w18, [x16], #1
-	ldrb	w1, [x15], #1
-	cmp	w18, w1
+	ldrb	w17, [x15], #1
+	ldrb	w18, [x14], #1
+	cmp	w17, w18
 	b.ne	.Ljc_BB7_10
-	subs	x17, x17, #1
+	subs	x16, x16, #1
 	b.ne	.Ljc_BB7_13
 	b	.Ljc_BB7_9
 .Ljc_BB7_15:
@@ -1896,17 +1980,15 @@ op_TJSON_COMPACT:
 	movk	x10, #40503, lsl #48
 .Ljc_BB7_23:
 	ldr	x12, [x0, #32]
-	add	x12, x12, x1, lsl #3
-	ldp	x13, x14, [x12]
-	mvn	x12, x13
-	add	x12, x14, x12
+	add	x13, x12, x1, lsl #3
+	ldr	w12, [x13, #8]
 	cmp	x12, #3
 	b.lo	.Ljc_BB7_26
-	ldr	x15, [x0, #8]
-	sub	x14, x14, x13
-	sub	x14, x14, #3
-	add	x15, x15, x13
-	add	x13, x15, #1
+	ldr	x13, [x13]
+	ldr	x14, [x0, #8]
+	add	x13, x14, x13
+	sub	x14, x12, #2
+	add	x13, x13, #1
 .Ljc_BB7_25:
 	ldrb	w15, [x13], #1
 	subs	x14, x14, #1
@@ -1929,687 +2011,703 @@ op_TJSON_COMPACT:
 .Ljc_func_end7:
 .Ljc_lookup_small:
 	cmp	x1, x2
-	b.ge	.Ljc_BB8_11
+	b.ge	.Ljc_BB8_5
 	ldr	x8, [x0, #32]
-	add	x9, x4, #1
-	cbnz	x4, .Ljc_BB8_6
-	b	.Ljc_BB8_3
-.Ljc_BB8_2:
-	add	x1, x1, #2
-	cmp	x1, x2
-	b.ge	.Ljc_BB8_11
+	cbnz	x4, .Ljc_BB8_7
+	add	x8, x8, #8
 .Ljc_BB8_3:
-	add	x10, x8, x1, lsl #3
-	ldp	x11, x10, [x10]
-	sub	x10, x10, x11
-	cmp	x10, x9
-	b.ne	.Ljc_BB8_2
-	mov	x0, x1
-	ret
-.Ljc_BB8_5:
+	ldr	x9, [x8, x1, lsl #3]
+	cbz	w9, .Ljc_BB8_11
 	add	x1, x1, #2
 	cmp	x1, x2
-	b.ge	.Ljc_BB8_11
-.Ljc_BB8_6:
-	add	x10, x8, x1, lsl #3
-	ldp	x11, x10, [x10]
-	sub	x10, x10, x11
-	cmp	x10, x9
-	b.ne	.Ljc_BB8_5
-	ldr	x12, [x0, #8]
-	add	x10, x12, x3
-	add	x11, x12, x11
-	mov	x12, x4
-.Ljc_BB8_8:
-	ldrb	w13, [x10], #1
-	ldrb	w14, [x11], #1
-	cmp	w13, w14
-	b.ne	.Ljc_BB8_5
-	subs	x12, x12, #1
-	b.ne	.Ljc_BB8_8
-	mov	x0, x1
-	ret
-.Ljc_BB8_11:
+	b.lt	.Ljc_BB8_3
+.Ljc_BB8_5:
 	mov	x0, x2
 	ret
+.Ljc_BB8_6:
+	add	x1, x1, #2
+	cmp	x1, x2
+	b.ge	.Ljc_BB8_5
+.Ljc_BB8_7:
+	add	x9, x8, x1, lsl #3
+	ldr	w10, [x9, #8]
+	cmp	x10, x4
+	b.ne	.Ljc_BB8_6
+	ldr	x10, [x9]
+	ldr	x11, [x0, #8]
+	add	x9, x11, x3
+	add	x10, x11, x10
+	mov	x11, x4
+.Ljc_BB8_9:
+	ldrb	w12, [x9], #1
+	ldrb	w13, [x10], #1
+	cmp	w12, w13
+	b.ne	.Ljc_BB8_6
+	subs	x11, x11, #1
+	b.ne	.Ljc_BB8_9
+.Ljc_BB8_11:
+	mov	x0, x1
+	ret
 .Ljc_func_end8:
-.Ljc_replace:
-	ldr	x10, [x0, #32]
-	add	x8, x1, #2
-	cmp	x8, x2
-	add	x9, x10, x1, lsl #3
-	ldr	x9, [x9, #8]
-	b.ne	.Ljc_BB9_2
-	mov	x11, x0
-	mov	x13, xzr
-	mov	w14, #1
-	ldr	x12, [x11, #16]!
-	ldur	x10, [x11, #-8]
-	subs	x12, x12, x4
-	b.ne	.Ljc_BB9_7
-	b	.Ljc_BB9_9
-.Ljc_BB9_2:
-	ldr	x15, [x10, x8, lsl #3]
-	mov	x11, x0
-	ldr	x12, [x11, #16]!
-	ldur	x10, [x11, #-8]
-	subs	x13, x3, x15
-	b.ne	.Ljc_BB9_4
-	mov	w14, #1
-	mov	x3, x15
-	subs	x12, x12, x4
-	b.ne	.Ljc_BB9_7
-	b	.Ljc_BB9_9
-.Ljc_BB9_4:
-	sub	x14, x10, #1
-	mov	x16, x9
-	mov	x17, x13
-.Ljc_BB9_5:
-	ldrb	w18, [x14, x15]
-	subs	x17, x17, #1
-	add	x14, x14, #1
-	strb	w18, [x10, x16]
-	add	x16, x16, #1
-	b.ne	.Ljc_BB9_5
-	mov	w14, wzr
-	mov	x3, x15
-	subs	x12, x12, x4
-	b.eq	.Ljc_BB9_9
-.Ljc_BB9_7:
-	add	x16, x10, x9
-	add	x15, x10, x4
-	mov	x17, x12
-	add	x16, x16, x13
-.Ljc_BB9_8:
-	ldrb	w18, [x15], #1
-	subs	x17, x17, #1
-	strb	w18, [x16], #1
-	b.ne	.Ljc_BB9_8
-.Ljc_BB9_9:
-	add	x15, x13, x9
-	add	x16, x15, x12
-	str	x16, [x11]
-	tbnz	w14, #0, .Ljc_BB9_22
-	add	x14, x10, x9
-	add	x16, x15, x10
-	add	x17, x10, x9
-	add	x13, x14, x13
-	sub	x16, x16, #1
-.Ljc_BB9_11:
-	ldrb	w18, [x16]
-	ldrb	w1, [x17]
-	strb	w18, [x17], #1
-	cmp	x17, x16
-	strb	w1, [x16], #-1
-	b.lo	.Ljc_BB9_11
-	ldr	x16, [x11]
-	cmp	x15, x16
-	b.hs	.Ljc_BB9_16
-	add	x15, x16, x10
-	sub	x15, x15, #1
-.Ljc_BB9_14:
-	ldrb	w16, [x15]
-	ldrb	w17, [x13]
-	strb	w16, [x13], #1
-	cmp	x13, x15
-	strb	w17, [x15], #-1
-	b.lo	.Ljc_BB9_14
-	ldr	x16, [x11]
-.Ljc_BB9_16:
-	cmp	x9, x16
-	b.hs	.Ljc_BB9_19
-	add	x10, x16, x10
-	sub	x10, x10, #1
-.Ljc_BB9_18:
-	ldrb	w11, [x10]
-	ldrb	w13, [x14]
-	strb	w11, [x14], #1
-	cmp	x14, x10
-	strb	w13, [x10], #-1
-	b.lo	.Ljc_BB9_18
-.Ljc_BB9_19:
-	cmp	x8, x2
-	b.ge	.Ljc_BB9_22
-	sub	x9, x9, x3
-	add	x9, x9, x12
-	add	x9, x9, #1
-.Ljc_BB9_21:
-	ldr	x10, [x0, #32]
-	ldr	x11, [x10, x8, lsl #3]
-	add	x11, x9, x11
-	str	x11, [x10, x8, lsl #3]
-	add	x8, x8, #1
-	cmp	x2, x8
-	b.ne	.Ljc_BB9_21
-.Ljc_BB9_22:
-	ret
-.Ljc_func_end9:
-.Ljc_sorted:
-	sub	x10, x2, x1
-	cmp	x10, #4
-	b.ge	.Ljc_BB10_2
-	mov	w0, #1
-	ret
-.Ljc_BB10_2:
-	stp	x26, x25, [sp, #-64]!
-	add	x8, x10, x10, lsr #63
-	ldr	x11, [x0, #40]
-	stp	x24, x23, [sp, #16]
-	stp	x22, x21, [sp, #32]
-	asr	x8, x8, #1
-	sub	x11, x11, x2
-	stp	x20, x19, [sp, #48]
-	lsl	x9, x8, #1
-	cmp	x11, x9
-	b.lt	.Ljc_BB10_109
-	ldr	x11, [x0, #32]
-	mov	x13, xzr
-	mov	x14, x1
-	add	x12, x11, x2, lsl #3
-	add	x11, x12, x8, lsl #3
-.Ljc_BB10_4:
-	str	x14, [x12, x13, lsl #3]
-	add	x13, x13, #1
-	add	x14, x14, #2
-	cmp	x8, x13
-	b.ne	.Ljc_BB10_4
-	cmp	x10, #34
-	b.hs	.Ljc_BB10_54
-	cmp	x8, #2
-	mov	w10, #2
-	mov	w11, #1
-	csel	x10, x8, x10, gt
+.Ljc_gather:
+	stp	x29, x30, [sp, #-96]!
+	sub	x9, x2, x1
+	ldr	w8, [x0, #60]
+	stp	x28, x27, [sp, #16]
+	add	x10, x9, x9, lsr #63
+	stp	x26, x25, [sp, #32]
+	mov	x29, sp
+	cmp	w8, #0
+	stp	x24, x23, [sp, #48]
+	asr	x8, x10, #1
+	ccmp	x9, #3, #4, ne
+	stp	x22, x21, [sp, #64]
+	cset	w10, gt
+	stp	x20, x19, [sp, #80]
+	b.le	.Ljc_BB9_53
+	ldr	x12, [x0, #40]
+	lsl	x11, x8, #1
+	sub	x12, x12, x2
+	cmp	x12, x11
+	b.lt	.Ljc_BB9_56
+	ldr	x13, [x0, #32]
+	mov	x12, xzr
+	add	x17, x13, x2, lsl #3
+	mov	x13, x1
+.Ljc_BB9_3:
+	str	x13, [x17, x12, lsl #3]
+	add	x12, x12, #1
+	add	x13, x13, #2
+	cmp	x8, x12
+	b.ne	.Ljc_BB9_3
+	cmp	x9, #34
+	b.hs	.Ljc_BB9_79
+	mov	w12, #1
 	mov	w13, #-87
 	mov	w14, #-48
-	b	.Ljc_BB10_8
-.Ljc_BB10_7:
-	add	x11, x11, #1
-	str	x15, [x12, x16, lsl #3]
-	cmp	x11, x10
-	b.eq	.Ljc_BB10_107
-.Ljc_BB10_8:
-	ldr	x15, [x12, x11, lsl #3]
-	mov	x16, x11
-.Ljc_BB10_9:
-	add	x17, x12, x16, lsl #3
-	ldr	x3, [x0, #32]
-	ldur	x18, [x17, #-8]
-	ldr	x4, [x3, x15, lsl #3]
-	ldr	x5, [x3, x18, lsl #3]
-	ldr	x3, [x0, #16]
-	add	x20, x4, #1
-	add	x4, x5, #1
-.Ljc_BB10_10:
-	cmp	x20, x3
-	b.hs	.Ljc_BB10_7
-	cmp	x4, x3
-	b.hs	.Ljc_BB10_7
-	ldr	x7, [x0, #8]
-	add	x19, x7, x20
-	ldrb	w5, [x19]
-	cmp	w5, #92
-	b.ne	.Ljc_BB10_18
-	ldrb	w5, [x19, #1]
-	add	x6, x20, #2
-	cmp	w5, #113
-	b.gt	.Ljc_BB10_34
-	cmp	w5, #98
-	b.eq	.Ljc_BB10_42
-	cmp	w5, #102
-	b.eq	.Ljc_BB10_44
-	cmp	w5, #110
-	b.ne	.Ljc_BB10_23
-	mov	w5, #10
-	b	.Ljc_BB10_23
-.Ljc_BB10_18:
-	cmp	w5, #34
-	b.eq	.Ljc_BB10_22
-	ldrb	w6, [x7, x4]
-	cmp	w5, w6
-	b.eq	.Ljc_BB10_22
-	cmp	w6, #92
-	b.eq	.Ljc_BB10_22
-	cmp	w6, #34
-	b.ne	.Ljc_BB10_52
-.Ljc_BB10_22:
-	cmp	w5, #34
-	add	x6, x20, #1
-	csinv	w5, w5, wzr, ne
-.Ljc_BB10_23:
-	add	x20, x7, x4
-	add	x21, x4, #1
-	ldrb	w19, [x20]
-	cmp	w19, #34
-	b.eq	.Ljc_BB10_30
+	b	.Ljc_BB9_7
+.Ljc_BB9_6:
+	add	x12, x12, #1
+	str	x15, [x17, x16, lsl #3]
+	cmp	x12, x8
+	b.eq	.Ljc_BB9_133
+.Ljc_BB9_7:
+	ldr	x15, [x17, x12, lsl #3]
+	mov	x16, x12
+.Ljc_BB9_8:
+	add	x18, x17, x16, lsl #3
+	ldr	x5, [x0, #32]
+	ldur	x4, [x18, #-8]
+	ldr	x6, [x5, x15, lsl #3]
+	ldr	x7, [x5, x4, lsl #3]
+	ldr	x5, [x0, #16]
+	add	x22, x6, #1
+	add	x6, x7, #1
+.Ljc_BB9_9:
+	cmp	x22, x5
+	b.hs	.Ljc_BB9_6
+	cmp	x6, x5
+	b.hs	.Ljc_BB9_6
+	ldr	x20, [x0, #8]
+	add	x21, x20, x22
+	ldrb	w7, [x21]
+	cmp	w7, #92
+	b.ne	.Ljc_BB9_17
+	ldrb	w7, [x21, #1]
+	add	x19, x22, #2
+	cmp	w7, #113
+	b.gt	.Ljc_BB9_33
+	cmp	w7, #98
+	b.eq	.Ljc_BB9_41
+	cmp	w7, #102
+	b.eq	.Ljc_BB9_43
+	cmp	w7, #110
+	b.ne	.Ljc_BB9_22
+	mov	w7, #10
+	b	.Ljc_BB9_22
+.Ljc_BB9_17:
+	cmp	w7, #34
+	b.eq	.Ljc_BB9_21
+	ldrb	w19, [x20, x6]
+	cmp	w7, w19
+	b.eq	.Ljc_BB9_21
 	cmp	w19, #92
-	b.ne	.Ljc_BB10_31
-	ldrb	w19, [x7, x21]
-	add	x7, x4, #2
-	cmp	w19, #113
-	b.gt	.Ljc_BB10_38
-	cmp	w19, #98
-	b.eq	.Ljc_BB10_46
-	cmp	w19, #102
-	b.eq	.Ljc_BB10_49
-	cmp	w19, #110
-	b.ne	.Ljc_BB10_48
-	mov	w19, #10
-	mov	x4, x7
-	b	.Ljc_BB10_32
-.Ljc_BB10_30:
-	mov	w19, #-1
-.Ljc_BB10_31:
-	mov	x4, x21
-.Ljc_BB10_32:
-	tbnz	w5, #31, .Ljc_BB10_51
-	cmp	w5, w19
-	mov	x20, x6
-	b.eq	.Ljc_BB10_10
-	b	.Ljc_BB10_51
-.Ljc_BB10_34:
-	cmp	w5, #114
-	b.eq	.Ljc_BB10_43
-	cmp	w5, #116
-	b.eq	.Ljc_BB10_45
-	cmp	w5, #117
-	b.ne	.Ljc_BB10_23
-	ldrb	w5, [x19, #4]
-	ldrb	w6, [x19, #5]
-	cmp	w6, #58
-	add	w5, w6, w5, lsl #4
-	csel	w6, w14, w13, lo
-	add	w5, w5, w6
-	add	x6, x20, #6
-	sub	w5, w5, #768
-	b	.Ljc_BB10_23
-.Ljc_BB10_38:
-	cmp	w19, #114
-	b.eq	.Ljc_BB10_47
-	cmp	w19, #117
-	b.eq	.Ljc_BB10_50
-	cmp	w19, #116
-	b.ne	.Ljc_BB10_48
-	mov	w19, #9
-	mov	x4, x7
-	b	.Ljc_BB10_32
-.Ljc_BB10_42:
-	mov	w5, #8
-	b	.Ljc_BB10_23
-.Ljc_BB10_43:
-	mov	w5, #13
-	b	.Ljc_BB10_23
-.Ljc_BB10_44:
-	mov	w5, #12
-	b	.Ljc_BB10_23
-.Ljc_BB10_45:
-	mov	w5, #9
-	b	.Ljc_BB10_23
-.Ljc_BB10_46:
-	mov	w19, #8
-	mov	x4, x7
-	b	.Ljc_BB10_32
-.Ljc_BB10_47:
-	mov	w19, #13
-	mov	x4, x7
-	b	.Ljc_BB10_32
-.Ljc_BB10_48:
-	mov	x4, x7
-	b	.Ljc_BB10_32
-.Ljc_BB10_49:
-	mov	w19, #12
-	mov	x4, x7
-	b	.Ljc_BB10_32
-.Ljc_BB10_50:
-	ldrb	w7, [x20, #4]
-	ldrb	w19, [x20, #5]
-	add	x4, x4, #6
+	b.eq	.Ljc_BB9_21
+	cmp	w19, #34
+	b.ne	.Ljc_BB9_51
+.Ljc_BB9_21:
+	cmp	w7, #34
+	add	x19, x22, #1
+	csinv	w7, w7, wzr, ne
+.Ljc_BB9_22:
+	add	x22, x20, x6
+	add	x23, x6, #1
+	ldrb	w21, [x22]
+	cmp	w21, #34
+	b.eq	.Ljc_BB9_29
+	cmp	w21, #92
+	b.ne	.Ljc_BB9_30
+	ldrb	w21, [x20, x23]
+	add	x20, x6, #2
+	cmp	w21, #113
+	b.gt	.Ljc_BB9_37
+	cmp	w21, #98
+	b.eq	.Ljc_BB9_45
+	cmp	w21, #102
+	b.eq	.Ljc_BB9_48
+	cmp	w21, #110
+	b.ne	.Ljc_BB9_47
+	mov	w21, #10
+	mov	x6, x20
+	b	.Ljc_BB9_31
+.Ljc_BB9_29:
+	mov	w21, #-1
+.Ljc_BB9_30:
+	mov	x6, x23
+.Ljc_BB9_31:
+	tbnz	w7, #31, .Ljc_BB9_50
+	cmp	w7, w21
+	mov	x22, x19
+	b.eq	.Ljc_BB9_9
+	b	.Ljc_BB9_50
+.Ljc_BB9_33:
+	cmp	w7, #114
+	b.eq	.Ljc_BB9_42
+	cmp	w7, #116
+	b.eq	.Ljc_BB9_44
+	cmp	w7, #117
+	b.ne	.Ljc_BB9_22
+	ldrb	w7, [x21, #4]
+	ldrb	w19, [x21, #5]
 	cmp	w19, #58
 	add	w7, w19, w7, lsl #4
 	csel	w19, w14, w13, lo
 	add	w7, w7, w19
-	sub	w19, w7, #768
-	b	.Ljc_BB10_32
-.Ljc_BB10_51:
-	cmp	w5, w19
-	b.lt	.Ljc_BB10_53
-	b	.Ljc_BB10_7
-.Ljc_BB10_52:
-	cmp	w5, w6
-	b.hs	.Ljc_BB10_7
-.Ljc_BB10_53:
-	subs	x16, x16, #1
-	str	x18, [x17]
-	b.ne	.Ljc_BB10_9
-	b	.Ljc_BB10_7
-.Ljc_BB10_54:
-	mov	w15, #1
-	mov	w13, #-87
-	mov	w14, #-48
-	b	.Ljc_BB10_56
-.Ljc_BB10_55:
-	cmp	x16, x8
-	mov	x12, x10
-	mov	x15, x16
-	b.ge	.Ljc_BB10_108
-.Ljc_BB10_56:
-	lsl	x16, x15, #1
-	mov	x17, xzr
-	mov	x10, x11
-	mov	x11, x12
-	mov	x12, x16
-	b	.Ljc_BB10_58
-.Ljc_BB10_57:
-	cmp	x18, x8
-	add	x12, x12, x16
-	mov	x17, x18
-	b.ge	.Ljc_BB10_55
-.Ljc_BB10_58:
-	cmp	x8, x12
-	add	x4, x17, x15
-	add	x18, x17, x16
-	csel	x3, x8, x12, lt
-	cmp	x4, x8
-	csel	x4, x4, x8, lt
-	cmp	x18, x8
-	csel	x5, x18, x8, lt
-	cmp	x17, x5
-	b.ge	.Ljc_BB10_57
-	mov	x6, x17
-	mov	x7, x4
-	b	.Ljc_BB10_61
-.Ljc_BB10_60:
-	add	x20, x17, #1
-	mov	x19, x7
-	mov	x7, x17
-	mov	x17, x20
-	ldr	x7, [x11, x7, lsl #3]
-	str	x7, [x10, x6, lsl #3]
-	add	x6, x6, #1
-	mov	x7, x19
-	cmp	x6, x3
-	b.eq	.Ljc_BB10_57
-.Ljc_BB10_61:
-	cmp	x7, x5
-	b.eq	.Ljc_BB10_60
-	cmp	x17, x4
-	b.ge	.Ljc_BB10_106
-	ldr	x19, [x11, x17, lsl #3]
-	ldr	x20, [x11, x7, lsl #3]
-	ldr	x21, [x0, #32]
-	ldr	x22, [x21, x19, lsl #3]
-	ldr	x20, [x21, x20, lsl #3]
-	ldr	x19, [x0, #16]
-	add	x25, x22, #1
-	add	x22, x20, #1
-.Ljc_BB10_64:
-	cmp	x25, x19
-	b.hs	.Ljc_BB10_106
-	cmp	x22, x19
-	b.hs	.Ljc_BB10_106
-	ldr	x23, [x0, #8]
-	add	x24, x23, x25
-	ldrb	w21, [x24]
-	cmp	w21, #92
-	b.ne	.Ljc_BB10_72
-	ldrb	w21, [x24, #1]
-	add	x20, x25, #2
-	cmp	w21, #113
-	b.gt	.Ljc_BB10_88
-	cmp	w21, #98
-	b.eq	.Ljc_BB10_96
-	cmp	w21, #102
-	b.eq	.Ljc_BB10_98
-	cmp	w21, #110
-	b.ne	.Ljc_BB10_77
-	mov	w21, #10
-	b	.Ljc_BB10_77
-.Ljc_BB10_72:
-	cmp	w21, #34
-	b.eq	.Ljc_BB10_76
-	ldrb	w20, [x23, x22]
-	cmp	w21, w20
-	b.eq	.Ljc_BB10_76
-	cmp	w20, #92
-	b.eq	.Ljc_BB10_76
-	cmp	w20, #34
-	b.ne	.Ljc_BB10_105
-.Ljc_BB10_76:
-	cmp	w21, #34
-	add	x20, x25, #1
-	csinv	w21, w21, wzr, ne
-.Ljc_BB10_77:
-	add	x25, x23, x22
-	add	x26, x22, #1
-	ldrb	w24, [x25]
-	cmp	w24, #34
-	b.eq	.Ljc_BB10_84
-	cmp	w24, #92
-	b.ne	.Ljc_BB10_85
-	ldrb	w24, [x23, x26]
-	add	x23, x22, #2
-	cmp	w24, #113
-	b.gt	.Ljc_BB10_92
-	cmp	w24, #98
-	b.eq	.Ljc_BB10_100
-	cmp	w24, #102
-	b.eq	.Ljc_BB10_102
-	cmp	w24, #110
-	b.ne	.Ljc_BB10_86
-	mov	w24, #10
-	b	.Ljc_BB10_86
-.Ljc_BB10_84:
-	mov	w24, #-1
-.Ljc_BB10_85:
-	mov	x23, x26
-.Ljc_BB10_86:
-	tbnz	w21, #31, .Ljc_BB10_104
-	cmp	w21, w24
-	mov	x25, x20
-	mov	x22, x23
-	b.eq	.Ljc_BB10_64
-	b	.Ljc_BB10_104
-.Ljc_BB10_88:
+	add	x19, x22, #6
+	sub	w7, w7, #768
+	b	.Ljc_BB9_22
+.Ljc_BB9_37:
 	cmp	w21, #114
-	b.eq	.Ljc_BB10_97
-	cmp	w21, #116
-	b.eq	.Ljc_BB10_99
+	b.eq	.Ljc_BB9_46
 	cmp	w21, #117
-	b.ne	.Ljc_BB10_77
-	ldrb	w20, [x24, #4]
-	ldrb	w21, [x24, #5]
+	b.eq	.Ljc_BB9_49
+	cmp	w21, #116
+	b.ne	.Ljc_BB9_47
+	mov	w21, #9
+	mov	x6, x20
+	b	.Ljc_BB9_31
+.Ljc_BB9_41:
+	mov	w7, #8
+	b	.Ljc_BB9_22
+.Ljc_BB9_42:
+	mov	w7, #13
+	b	.Ljc_BB9_22
+.Ljc_BB9_43:
+	mov	w7, #12
+	b	.Ljc_BB9_22
+.Ljc_BB9_44:
+	mov	w7, #9
+	b	.Ljc_BB9_22
+.Ljc_BB9_45:
+	mov	w21, #8
+	mov	x6, x20
+	b	.Ljc_BB9_31
+.Ljc_BB9_46:
+	mov	w21, #13
+	mov	x6, x20
+	b	.Ljc_BB9_31
+.Ljc_BB9_47:
+	mov	x6, x20
+	b	.Ljc_BB9_31
+.Ljc_BB9_48:
+	mov	w21, #12
+	mov	x6, x20
+	b	.Ljc_BB9_31
+.Ljc_BB9_49:
+	ldrb	w20, [x22, #4]
+	ldrb	w21, [x22, #5]
+	add	x6, x6, #6
 	cmp	w21, #58
 	add	w20, w21, w20, lsl #4
 	csel	w21, w14, w13, lo
-	add	w21, w20, w21
-	add	x20, x25, #6
-	sub	w21, w21, #768
-	b	.Ljc_BB10_77
-.Ljc_BB10_92:
-	cmp	w24, #114
-	b.eq	.Ljc_BB10_101
-	cmp	w24, #116
-	b.eq	.Ljc_BB10_103
-	cmp	w24, #117
-	b.ne	.Ljc_BB10_86
-	ldrb	w23, [x25, #4]
-	ldrb	w24, [x25, #5]
-	cmp	w24, #58
-	add	w23, w24, w23, lsl #4
-	csel	w24, w14, w13, lo
-	add	w24, w23, w24
-	add	x23, x22, #6
-	sub	w24, w24, #768
-	b	.Ljc_BB10_86
-.Ljc_BB10_96:
-	mov	w21, #8
-	b	.Ljc_BB10_77
-.Ljc_BB10_97:
-	mov	w21, #13
-	b	.Ljc_BB10_77
-.Ljc_BB10_98:
-	mov	w21, #12
-	b	.Ljc_BB10_77
-.Ljc_BB10_99:
-	mov	w21, #9
-	b	.Ljc_BB10_77
-.Ljc_BB10_100:
-	mov	w24, #8
-	b	.Ljc_BB10_86
-.Ljc_BB10_101:
-	mov	w24, #13
-	b	.Ljc_BB10_86
-.Ljc_BB10_102:
-	mov	w24, #12
-	b	.Ljc_BB10_86
-.Ljc_BB10_103:
-	mov	w24, #9
-	b	.Ljc_BB10_86
-.Ljc_BB10_104:
-	cmp	w21, w24
-	b.lt	.Ljc_BB10_60
-	b	.Ljc_BB10_106
-.Ljc_BB10_105:
-	cmp	w21, w20
-	b.lo	.Ljc_BB10_60
-.Ljc_BB10_106:
-	add	x19, x7, #1
-	ldr	x7, [x11, x7, lsl #3]
-	str	x7, [x10, x6, lsl #3]
-	add	x6, x6, #1
-	mov	x7, x19
-	cmp	x6, x3
-	b.ne	.Ljc_BB10_61
-	b	.Ljc_BB10_57
-.Ljc_BB10_107:
-	mov	x10, x12
-.Ljc_BB10_108:
-	ldp	x14, x15, [x0, #32]
-	add	x16, x9, x2
-	ldr	x12, [x0, #16]
-	ldr	x11, [x14, x1, lsl #3]
-	sub	x15, x15, x16
-	sub	x13, x12, x11
-	add	x17, x13, #7
-	cmp	x15, x17, lsr #3
-	b.hs	.Ljc_BB10_110
-.Ljc_BB10_109:
-	mov	w8, wzr
+	add	w20, w20, w21
+	sub	w21, w20, #768
+	b	.Ljc_BB9_31
+.Ljc_BB9_50:
+	cmp	w7, w21
+	b.lt	.Ljc_BB9_52
+	b	.Ljc_BB9_6
+.Ljc_BB9_51:
+	cmp	w7, w19
+	b.hs	.Ljc_BB9_6
+.Ljc_BB9_52:
+	subs	x16, x16, #1
+	str	x4, [x18]
+	b.ne	.Ljc_BB9_8
+	b	.Ljc_BB9_6
+.Ljc_BB9_53:
+	mov	x11, xzr
+	mov	x12, xzr
+.Ljc_BB9_54:
+	ldr	x13, [x0, #16]
+	ldr	x15, [x0, #40]
+	add	x14, x11, x2
+	sub	x11, x13, x3
+	sub	x15, x15, x14
+	add	x13, x11, #7
+	cmp	x15, x13, lsr #3
+	b.hs	.Ljc_BB9_57
+	cbz	w10, .Ljc_BB9_75
+.Ljc_BB9_56:
 	mov	w9, #28
+	mov	w8, wzr
 	str	x9, [x0, #48]
-	ldp	x20, x19, [sp, #48]
-	ldp	x22, x21, [sp, #32]
-	ldp	x24, x23, [sp, #16]
-	ldp	x26, x25, [sp], #64
-	mov	w0, w8
-	ret
-.Ljc_BB10_110:
-	add	x14, x14, x2, lsl #3
-	ldr	x15, [x0, #8]
-	cmp	x13, #8
-	add	x9, x14, x9, lsl #3
-	add	x14, x15, x11
-	mov	x15, x9
-	b.lo	.Ljc_BB10_112
-.Ljc_BB10_111:
-	ldr	x16, [x14], #8
-	sub	x13, x13, #8
-	cmp	x13, #7
-	str	x16, [x15], #8
-	b.hi	.Ljc_BB10_111
-.Ljc_BB10_112:
-	cmp	x13, #4
-	b.hs	.Ljc_BB10_132
-	tbnz	w13, #1, .Ljc_BB10_133
-.Ljc_BB10_114:
-	tbz	w13, #0, .Ljc_BB10_116
-.Ljc_BB10_115:
-	ldrb	w13, [x14]
-	strb	w13, [x15]
-.Ljc_BB10_116:
-	cmp	x8, #1
+	b	.Ljc_BB9_78
+.Ljc_BB9_57:
+	cmp	x9, #1
+	b.le	.Ljc_BB9_76
+	ldr	x10, [x0, #32]
 	mov	x13, xzr
+	mov	x9, xzr
+	add	x10, x10, x14, lsl #3
 	mov	w14, #44
-	csinc	x8, x8, xzr, gt
-	str	x11, [x0, #16]
-	b	.Ljc_BB10_118
-.Ljc_BB10_117:
+	b	.Ljc_BB9_61
+.Ljc_BB9_59:
+	add	x17, x4, x17
+	add	x16, x16, x15
+	ldur	x17, [x17, #-8]
+	stur	x17, [x16, #-8]
+.Ljc_BB9_60:
 	add	x13, x13, #1
+	add	x9, x15, x9
 	cmp	x13, x8
-	b.eq	.Ljc_BB10_134
-.Ljc_BB10_118:
-	ldr	x16, [x10, x13, lsl #3]
-	ldr	x17, [x0, #32]
-	mov	x15, x12
-	add	x18, x16, #2
-	cmp	x18, x2
-	b.eq	.Ljc_BB10_120
-	ldr	x15, [x17, x18, lsl #3]
-	sub	x15, x15, #1
-.Ljc_BB10_120:
-	ldr	x16, [x17, x16, lsl #3]
-	ldp	x17, x18, [x0, #16]
-	cbz	x13, .Ljc_BB10_123
-	cmp	x17, x18
-	b.eq	.Ljc_BB10_109
-	ldr	x18, [x0, #8]
-	add	x1, x17, #1
-	str	x1, [x0, #16]
-	strb	w14, [x18, x17]
-	ldp	x17, x18, [x0, #16]
-.Ljc_BB10_123:
-	sub	x15, x15, x16
-	sub	x18, x18, x17
-	cmp	x15, x18
-	b.hi	.Ljc_BB10_109
-	ldr	x18, [x0, #8]
-	sub	x16, x16, x11
-	add	x1, x17, x15
+	b.eq	.Ljc_BB9_134
+.Ljc_BB9_61:
+	cbz	x12, .Ljc_BB9_63
+	ldr	x15, [x12, x13, lsl #3]
+	ldr	x16, [x0, #32]
+	ldr	x18, [x16, x15, lsl #3]
+	cbnz	x13, .Ljc_BB9_64
+	b	.Ljc_BB9_66
+.Ljc_BB9_63:
+	add	x15, x1, x13, lsl #1
+	ldr	x16, [x0, #32]
+	ldr	x18, [x16, x15, lsl #3]
+	cbz	x13, .Ljc_BB9_66
+.Ljc_BB9_64:
+	cmp	x9, x11
+	b.eq	.Ljc_BB9_56
+	strb	w14, [x10, x9]
+	add	x9, x9, #1
+	ldr	x16, [x0, #32]
+.Ljc_BB9_66:
+	add	x15, x16, x15, lsl #3
+	sub	x16, x11, x9
+	ldr	x15, [x15, #8]
+	lsr	x17, x15, #32
+	sub	x15, x17, x18
+	cmp	x15, x16
+	b.hi	.Ljc_BB9_56
+	ldr	x4, [x0, #8]
 	cmp	x15, #8
-	add	x16, x9, x16
-	str	x1, [x0, #16]
-	add	x17, x18, x17
-	b.lo	.Ljc_BB10_126
-.Ljc_BB10_125:
-	ldr	x18, [x16], #8
-	sub	x15, x15, #8
-	cmp	x15, #7
-	str	x18, [x17], #8
-	b.hi	.Ljc_BB10_125
-.Ljc_BB10_126:
+	add	x16, x10, x9
+	add	x2, x4, x18
+	b.lo	.Ljc_BB9_71
+	b.eq	.Ljc_BB9_59
+	mov	x18, xzr
+.Ljc_BB9_70:
+	add	x5, x18, #16
+	ldr	x6, [x2, x18]
+	cmp	x5, x15
+	str	x6, [x16, x18]
+	add	x18, x18, #8
+	b.lo	.Ljc_BB9_70
+	b	.Ljc_BB9_59
+.Ljc_BB9_71:
 	cmp	x15, #4
-	b.hs	.Ljc_BB10_129
-	tbnz	w15, #1, .Ljc_BB10_130
-.Ljc_BB10_128:
-	tbz	w15, #0, .Ljc_BB10_117
-	b	.Ljc_BB10_131
-.Ljc_BB10_129:
-	ldr	w18, [x16], #4
-	str	w18, [x17], #4
-	tbz	w15, #1, .Ljc_BB10_128
-.Ljc_BB10_130:
-	ldrh	w18, [x16], #2
-	strh	w18, [x17], #2
-	tbz	w15, #0, .Ljc_BB10_117
-.Ljc_BB10_131:
-	ldrb	w15, [x16]
-	strb	w15, [x17]
-	b	.Ljc_BB10_117
-.Ljc_BB10_132:
-	ldr	w16, [x14], #4
-	str	w16, [x15], #4
-	tbz	w13, #1, .Ljc_BB10_114
-.Ljc_BB10_133:
-	ldrh	w16, [x14], #2
-	strh	w16, [x15], #2
-	tbnz	w13, #0, .Ljc_BB10_115
-	b	.Ljc_BB10_116
-.Ljc_BB10_134:
+	b.lo	.Ljc_BB9_73
+	ldr	w18, [x2]
+	add	x17, x4, x17
+	str	w18, [x16]
+	add	x16, x16, x15
+	ldur	w17, [x17, #-4]
+	stur	w17, [x16, #-4]
+	b	.Ljc_BB9_60
+.Ljc_BB9_73:
+	cmp	x17, x18
+	b.eq	.Ljc_BB9_60
+	ldrb	w17, [x2]
+	lsr	x18, x15, #1
+	strb	w17, [x16]
+	ldrb	w17, [x2, x18]
+	strb	w17, [x16, x18]
+	sub	x17, x15, #1
+	ldrb	w18, [x2, x17]
+	strb	w18, [x16, x17]
+	b	.Ljc_BB9_60
+.Ljc_BB9_75:
+	bl	.Ljc_gather_in_place
+	b	.Ljc_BB9_77
+.Ljc_BB9_76:
+	str	x3, [x0, #16]
+.Ljc_BB9_77:
 	mov	w8, #1
-	ldp	x20, x19, [sp, #48]
-	ldp	x22, x21, [sp, #32]
-	ldp	x24, x23, [sp, #16]
-	ldp	x26, x25, [sp], #64
+.Ljc_BB9_78:
+	ldp	x20, x19, [sp, #80]
 	mov	w0, w8
+	ldp	x22, x21, [sp, #64]
+	ldp	x24, x23, [sp, #48]
+	ldp	x26, x25, [sp, #32]
+	ldp	x28, x27, [sp, #16]
+	ldp	x29, x30, [sp], #96
+	ret
+.Ljc_BB9_79:
+	add	x13, x17, x8, lsl #3
+	mov	w16, #1
+	mov	w14, #-87
+	mov	w15, #-48
+	b	.Ljc_BB9_81
+.Ljc_BB9_80:
+	cmp	x18, x8
+	mov	x17, x12
+	mov	x16, x18
+	b.hs	.Ljc_BB9_54
+.Ljc_BB9_81:
+	lsl	x18, x16, #1
+	mov	x4, xzr
+	mov	x12, x13
+	mov	x13, x17
+	mov	x17, x18
+	b	.Ljc_BB9_83
+.Ljc_BB9_82:
+	cmp	x5, x8
+	add	x17, x17, x18
+	mov	x4, x5
+	b.hs	.Ljc_BB9_80
+.Ljc_BB9_83:
+	cmp	x8, x17
+	add	x7, x4, x16
+	add	x5, x4, x18
+	csel	x6, x8, x17, lt
+	cmp	x7, x8
+	csel	x7, x7, x8, lt
+	cmp	x5, x8
+	csel	x19, x5, x8, lt
+	cmp	x4, x19
+	b.ge	.Ljc_BB9_82
+	mov	x20, x4
+	mov	x21, x7
+	b	.Ljc_BB9_86
+.Ljc_BB9_85:
+	add	x23, x4, #1
+	mov	x22, x21
+	mov	x21, x4
+	mov	x4, x23
+	ldr	x21, [x13, x21, lsl #3]
+	str	x21, [x12, x20, lsl #3]
+	add	x20, x20, #1
+	mov	x21, x22
+	cmp	x20, x6
+	b.eq	.Ljc_BB9_82
+.Ljc_BB9_86:
+	cmp	x21, x19
+	b.eq	.Ljc_BB9_85
+	cmp	x4, x7
+	b.ge	.Ljc_BB9_132
+	ldr	x22, [x13, x4, lsl #3]
+	ldr	x23, [x13, x21, lsl #3]
+	ldr	x24, [x0, #32]
+	ldr	x25, [x24, x22, lsl #3]
+	ldr	x23, [x24, x23, lsl #3]
+	ldr	x22, [x0, #16]
+	add	x28, x25, #1
+	add	x23, x23, #1
+.Ljc_BB9_89:
+	cmp	x28, x22
+	b.hs	.Ljc_BB9_132
+	cmp	x23, x22
+	b.hs	.Ljc_BB9_132
+	ldr	x26, [x0, #8]
+	add	x27, x26, x28
+	ldrb	w24, [x27]
+	cmp	w24, #92
+	b.ne	.Ljc_BB9_97
+	ldrb	w24, [x27, #1]
+	add	x25, x28, #2
+	cmp	w24, #113
+	b.gt	.Ljc_BB9_113
+	cmp	w24, #98
+	b.eq	.Ljc_BB9_121
+	cmp	w24, #102
+	b.eq	.Ljc_BB9_123
+	cmp	w24, #110
+	b.ne	.Ljc_BB9_102
+	mov	w24, #10
+	b	.Ljc_BB9_102
+.Ljc_BB9_97:
+	cmp	w24, #34
+	b.eq	.Ljc_BB9_101
+	ldrb	w25, [x26, x23]
+	cmp	w24, w25
+	b.eq	.Ljc_BB9_101
+	cmp	w25, #92
+	b.eq	.Ljc_BB9_101
+	cmp	w25, #34
+	b.ne	.Ljc_BB9_131
+.Ljc_BB9_101:
+	cmp	w24, #34
+	add	x25, x28, #1
+	csinv	w24, w24, wzr, ne
+.Ljc_BB9_102:
+	add	x28, x26, x23
+	add	x30, x23, #1
+	ldrb	w27, [x28]
+	cmp	w27, #34
+	b.eq	.Ljc_BB9_109
+	cmp	w27, #92
+	b.ne	.Ljc_BB9_110
+	ldrb	w27, [x26, x30]
+	add	x26, x23, #2
+	cmp	w27, #113
+	b.gt	.Ljc_BB9_117
+	cmp	w27, #98
+	b.eq	.Ljc_BB9_125
+	cmp	w27, #102
+	b.eq	.Ljc_BB9_128
+	cmp	w27, #110
+	b.ne	.Ljc_BB9_127
+	mov	w27, #10
+	mov	x23, x26
+	b	.Ljc_BB9_111
+.Ljc_BB9_109:
+	mov	w27, #-1
+.Ljc_BB9_110:
+	mov	x23, x30
+.Ljc_BB9_111:
+	tbnz	w24, #31, .Ljc_BB9_130
+	cmp	w24, w27
+	mov	x28, x25
+	b.eq	.Ljc_BB9_89
+	b	.Ljc_BB9_130
+.Ljc_BB9_113:
+	cmp	w24, #114
+	b.eq	.Ljc_BB9_122
+	cmp	w24, #116
+	b.eq	.Ljc_BB9_124
+	cmp	w24, #117
+	b.ne	.Ljc_BB9_102
+	ldrb	w24, [x27, #4]
+	ldrb	w25, [x27, #5]
+	cmp	w25, #58
+	add	w24, w25, w24, lsl #4
+	csel	w25, w15, w14, lo
+	add	w24, w24, w25
+	add	x25, x28, #6
+	sub	w24, w24, #768
+	b	.Ljc_BB9_102
+.Ljc_BB9_117:
+	cmp	w27, #114
+	b.eq	.Ljc_BB9_126
+	cmp	w27, #117
+	b.eq	.Ljc_BB9_129
+	cmp	w27, #116
+	b.ne	.Ljc_BB9_127
+	mov	w27, #9
+	mov	x23, x26
+	b	.Ljc_BB9_111
+.Ljc_BB9_121:
+	mov	w24, #8
+	b	.Ljc_BB9_102
+.Ljc_BB9_122:
+	mov	w24, #13
+	b	.Ljc_BB9_102
+.Ljc_BB9_123:
+	mov	w24, #12
+	b	.Ljc_BB9_102
+.Ljc_BB9_124:
+	mov	w24, #9
+	b	.Ljc_BB9_102
+.Ljc_BB9_125:
+	mov	w27, #8
+	mov	x23, x26
+	b	.Ljc_BB9_111
+.Ljc_BB9_126:
+	mov	w27, #13
+	mov	x23, x26
+	b	.Ljc_BB9_111
+.Ljc_BB9_127:
+	mov	x23, x26
+	b	.Ljc_BB9_111
+.Ljc_BB9_128:
+	mov	w27, #12
+	mov	x23, x26
+	b	.Ljc_BB9_111
+.Ljc_BB9_129:
+	ldrb	w26, [x28, #4]
+	ldrb	w27, [x28, #5]
+	add	x23, x23, #6
+	cmp	w27, #58
+	add	w26, w27, w26, lsl #4
+	csel	w27, w15, w14, lo
+	add	w26, w26, w27
+	sub	w27, w26, #768
+	b	.Ljc_BB9_111
+.Ljc_BB9_130:
+	cmp	w24, w27
+	b.lt	.Ljc_BB9_85
+	b	.Ljc_BB9_132
+.Ljc_BB9_131:
+	cmp	w24, w25
+	b.lo	.Ljc_BB9_85
+.Ljc_BB9_132:
+	add	x22, x21, #1
+	ldr	x21, [x13, x21, lsl #3]
+	str	x21, [x12, x20, lsl #3]
+	add	x20, x20, #1
+	mov	x21, x22
+	cmp	x20, x6
+	b.ne	.Ljc_BB9_86
+	b	.Ljc_BB9_82
+.Ljc_BB9_133:
+	mov	x12, x17
+	b	.Ljc_BB9_54
+.Ljc_BB9_134:
+	ldr	x8, [x0, #24]
+	str	x3, [x0, #16]
+	sub	x8, x8, x3
+	cmp	x9, x8
+	b.hi	.Ljc_BB9_56
+	ldr	x8, [x0, #8]
+	add	x11, x9, x3
+	cmp	x9, #8
+	str	x11, [x0, #16]
+	add	x8, x8, x3
+	b.lo	.Ljc_BB9_140
+	b.eq	.Ljc_BB9_139
+	mov	x11, xzr
+.Ljc_BB9_138:
+	add	x12, x11, #16
+	ldr	x13, [x10, x11]
+	cmp	x12, x9
+	str	x13, [x8, x11]
+	add	x11, x11, #8
+	b.lo	.Ljc_BB9_138
+.Ljc_BB9_139:
+	add	x10, x10, x9
+	add	x8, x8, x9
+	ldur	x10, [x10, #-8]
+	stur	x10, [x8, #-8]
+	b	.Ljc_BB9_77
+.Ljc_BB9_140:
+	cmp	x9, #4
+	b.lo	.Ljc_BB9_142
+	ldr	w11, [x10]
+	add	x10, x10, x9
+	str	w11, [x8]
+	add	x8, x8, x9
+	ldur	w10, [x10, #-4]
+	stur	w10, [x8, #-4]
+	b	.Ljc_BB9_77
+.Ljc_BB9_142:
+	cbz	x9, .Ljc_BB9_77
+	ldrb	w11, [x10]
+	lsr	x12, x9, #1
+	sub	x9, x9, #1
+	strb	w11, [x8]
+	ldrb	w11, [x10, x12]
+	strb	w11, [x8, x12]
+	ldrb	w10, [x10, x9]
+	strb	w10, [x8, x9]
+	b	.Ljc_BB9_77
+.Ljc_func_end9:
+.Ljc_gather_in_place:
+	cmp	x1, x2
+	b.ge	.Ljc_BB10_19
+	ldr	x8, [x0, #8]
+	mov	x10, x1
+	sub	x9, x8, #1
+	b	.Ljc_BB10_4
+.Ljc_BB10_2:
+	add	x13, x10, #2
+.Ljc_BB10_3:
+	cmp	x13, x2
+	add	x3, x11, x3
+	add	x10, x10, #2
+	b.ge	.Ljc_BB10_19
+.Ljc_BB10_4:
+	ldr	x11, [x0, #32]
+	cmp	x10, x1
+	cset	w13, ne
+	add	x11, x11, x10, lsl #3
+	ldp	x12, x11, [x11]
+	lsr	x14, x11, #32
+	sub	x12, x12, x13
+	cmp	x3, x12
+	sub	x11, x14, x12
+	b.eq	.Ljc_BB10_2
+	cmp	x3, x12
+	add	x13, x8, x3
+	b.hs	.Ljc_BB10_8
+	add	x15, x9, x12
+	add	x16, x8, x3
+.Ljc_BB10_7:
+	ldrb	w17, [x15]
+	ldrb	w18, [x16]
+	strb	w17, [x16], #1
+	cmp	x16, x15
+	strb	w18, [x15], #-1
+	b.lo	.Ljc_BB10_7
+.Ljc_BB10_8:
+	cmp	x14, x12
+	b.ls	.Ljc_BB10_11
+	add	x15, x8, x12
+	add	x16, x9, x14
+.Ljc_BB10_10:
+	ldrb	w17, [x16]
+	ldrb	w18, [x15]
+	strb	w17, [x15], #1
+	cmp	x15, x16
+	strb	w18, [x16], #-1
+	b.lo	.Ljc_BB10_10
+.Ljc_BB10_11:
+	cmp	x3, x14
+	b.hs	.Ljc_BB10_14
+	add	x14, x9, x14
+.Ljc_BB10_13:
+	ldrb	w15, [x14]
+	ldrb	w16, [x13]
+	strb	w15, [x13], #1
+	cmp	x13, x14
+	strb	w16, [x14], #-1
+	b.lo	.Ljc_BB10_13
+.Ljc_BB10_14:
+	add	x13, x10, #2
+	cmp	x13, x2
+	b.ge	.Ljc_BB10_3
+	lsl	x14, x11, #32
+	mov	x15, x10
+	b	.Ljc_BB10_17
+.Ljc_BB10_16:
+	add	x16, x15, #4
+	add	x15, x15, #2
+	cmp	x16, x2
+	b.ge	.Ljc_BB10_3
+.Ljc_BB10_17:
+	ldr	x16, [x0, #32]
+	add	x16, x16, x15, lsl #3
+	ldr	x17, [x16, #16]
+	cmp	x17, x12
+	b.hs	.Ljc_BB10_16
+	add	x17, x17, x11
+	str	x17, [x16, #16]
+	ldr	x16, [x0, #32]
+	add	x16, x16, x15, lsl #3
+	ldr	x17, [x16, #24]
+	add	x17, x17, x14
+	str	x17, [x16, #24]
+	b	.Ljc_BB10_16
+.Ljc_BB10_19:
+	str	x3, [x0, #16]
 	ret
 .Ljc_func_end10:
 .Ljc_skip:

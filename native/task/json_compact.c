@@ -28,23 +28,19 @@ static inline int copy(Compact *w, const u8 *src, u64 len) {
     if (len > w->cap - w->pos) return full(w);
     u8 *dst = w->out + w->pos;
     w->pos += len;
-    while (len >= 8) {
-        __builtin_memcpy(dst, src, 8);
-        src += 8;
-        dst += 8;
-        len -= 8;
-    }
-    if (len & 4) {
+    // Both ends stay inside the token, even when the two copies overlap.
+    if (len >= 8) {
+        for (u64 i = 0; i + 8 < len; i += 8)
+            __builtin_memcpy(dst + i, src + i, 8);
+        __builtin_memcpy(dst + len - 8, src + len - 8, 8);
+    } else if (len >= 4) {
         __builtin_memcpy(dst, src, 4);
-        dst += 4;
-        src += 4;
+        __builtin_memcpy(dst + len - 4, src + len - 4, 4);
+    } else if (len) {
+        dst[0] = src[0];
+        dst[len / 2] = src[len / 2];
+        dst[len - 1] = src[len - 1];
     }
-    if (len & 2) {
-        __builtin_memcpy(dst, src, 2);
-        dst += 2;
-        src += 2;
-    }
-    if (len & 1) *dst = *src;
     return 1;
 }
 
@@ -127,9 +123,14 @@ static inline u64 tag(const u8 *p, u64 n) {
     return ((u64)p[1] * 257 + p[n - 2] + n * 65537) * 11400714819323198485ul;
 }
 
+/* Task buffers are at most 512 MiB. Keep full source positions and
+   pack the quoted key width with the exclusive end of its field. */
+static inline u64 width_at(Compact *w, i64 j) { return (u32)w->work[j + 1]; }
+static inline u64 end_at(Compact *w, i64 j) { return (u64)w->work[j + 1] >> 32; }
+
 static inline int matches(Compact *w, i64 j, u64 key, u64 n) {
     u64 prev = w->work[j];
-    if ((u64)w->work[j + 1] - prev != n + 1) return 0;
+    if (width_at(w, j) != n) return 0;
     for (u64 i = 0; i < n; i++)
         if (w->out[key + i] != w->out[prev + i]) return 0;
     return 1;
@@ -164,7 +165,7 @@ static __attribute__((noinline)) i64 lookup_wide(Compact *w, i64 first, i64 next
         for (i64 i = 0; i < size; i++)
             table[i] = -1;
         for (i64 j = first; j < next; j += 2) {
-            u64 off = w->work[j], width = w->work[j + 1] - off - 1;
+            u64 off = w->work[j], width = width_at(w, j);
             u64 k = key_hash(w->out + off, width) & (size - 1);
             while (table[k] != -1)
                 k = (k + 1) & (size - 1);
@@ -189,25 +190,28 @@ static void reverse(u8 *lo, u8 *hi) {
     }
 }
 
-/* Replace [old][other fields][,key:][value] with [value][other fields].
-   First close the two gaps, then rotate the two adjacent byte ranges. */
-static __attribute__((noinline)) void replace(Compact *w, i64 found, i64 next, u64 key, u64 value) {
-    u64 at = w->work[found + 1], after = found + 2 == next ? key - 1 : (u64)w->work[found + 2] - 1;
-    u64 move = key - 1 - after, len = w->pos - value;
+/* A small user workspace can still hold the index without holding a
+   second copy of the object. Rotate one live range at a time in that case.
+   To the left of each selected range, all remaining offsets increase by
+   its length. To the right they stay unchanged. */
+static __attribute__((noinline)) void gather_in_place(Compact *w, i64 first, i64 next, u64 dest) {
     u8 *out = w->out;
-    for (u64 i = 0; i < move; i++)
-        out[at + i] = out[after + i];
-    for (u64 i = 0; i < len; i++)
-        out[at + move + i] = out[value + i];
-    w->pos = at + move + len;
-    if (move) {
-        reverse(out + at, out + at + move);
-        reverse(out + at + move, out + w->pos);
-        reverse(out + at, out + w->pos);
-        i64 diff = (i64)(at + len) - (i64)after;
-        for (i64 j = found + 2; j < next; j++)
-            w->work[j] += diff;
+    for (i64 i = first; i < next; i += 2) {
+        // Every field after the first owns its preceding comma.
+        u64 lo = w->work[i] - (i != first), hi = end_at(w, i), len = hi - lo;
+        if (dest != lo) {
+            reverse(out + dest, out + lo);
+            reverse(out + lo, out + hi);
+            reverse(out + dest, out + hi);
+            for (i64 j = i + 2; j < next; j += 2)
+                if ((u64)w->work[j] < lo) {
+                    w->work[j] += len;
+                    w->work[j + 1] += (i64)(len << 32);
+                }
+        }
+        dest += len;
     }
+    w->pos = dest;
 }
 
 /* Keys have already been re-encoded. Only JSON punctuation, short escapes
@@ -241,12 +245,8 @@ static int before(const Compact *w, i64 left, i64 right) {
     return 0;
 }
 
-/* Sort indices so even large values move once. Nested objects have
-   released their workspace. This object's hash table is no longer live. */
-static __attribute__((noinline)) int sorted(Compact *w, i64 first, i64 next) {
-    i64 n = (next - first) / 2;
-    if (n < 2) return 1;
-    if (w->limit - next < 2 * n) return full(w);
+/* Sort indices so large values move only during the final gather. */
+static Word *sort_keys(Compact *w, i64 first, i64 next, i64 n) {
     Word *order = w->work + next, *tmp = order + n;
     for (i64 i = 0; i < n; i++)
         order[i] = first + i * 2;
@@ -273,19 +273,33 @@ static __attribute__((noinline)) int sorted(Compact *w, i64 first, i64 next) {
             tmp = swap;
         }
     }
-    u64 start = w->work[first], end = w->pos, len = end - start;
-    if ((len + 7) / 8 > (u64)(w->limit - next - 2 * n)) return full(w);
-    u8 *src = (u8 *)(w->work + next + 2 * n);
-    Compact temp = {0, src, 0, len, 0, 0, E_INVAL, 0, 0};
-    if (!copy(&temp, w->out + start, len)) return full(w);
-    w->pos = start;
-    for (i64 i = 0; i < n; i++) {
-        i64 j = order[i];
-        u64 lo = w->work[j], hi = j + 2 == next ? end : (u64)w->work[j + 2] - 1;
-        if (i && !byte(w, ',')) return 0;
-        if (!copy(w, src + (lo - start), hi - lo)) return 0;
+    return order;
+}
+
+/* Duplicates only update the range at the original key index. Once the
+   object closes, reclaim the hash table and gather the surviving fields. */
+static __attribute__((noinline)) int gather(Compact *w, i64 first, i64 next, u64 start) {
+    i64 n = (next - first) / 2;
+    int sort = w->sort && n > 1;
+    if (sort && w->limit - next < 2 * n) return full(w);
+    Word *order = sort ? sort_keys(w, first, next, n) : 0;
+    i64 base = next + (sort ? 2 * n : 0);
+    u64 len = w->pos - start;
+    if ((len + 7) / 8 > (u64)(w->limit - base)) {
+        if (sort) return full(w);
+        gather_in_place(w, first, next, start);
+        return 1;
     }
-    return 1;
+    u8 *dst = (u8 *)(w->work + base);
+    Compact tmp = {0, dst, 0, len, 0, 0, E_INVAL, 0, 0};
+    for (i64 i = 0; i < n; i++) {
+        i64 j = order ? order[i] : first + 2 * i;
+        u64 lo = w->work[j];
+        if (i && !byte(&tmp, ',')) return full(w);
+        if (!copy(&tmp, w->out + lo, end_at(w, j) - lo)) return full(w);
+    }
+    w->pos = start;
+    return copy(w, dst, tmp.pos);
 }
 
 static const u8 *compound(Compact *w, const u8 *p, u32 depth, i64 first);
@@ -311,7 +325,8 @@ static const u8 *compound(Compact *w, const u8 *p, u32 depth, i64 first) {
     u8 close = object ? '}' : ']';
     const u8 *end = w->end;
     i64 next = first, top = w->limit;
-    u64 seen = 0;
+    u64 seen = 0, body = w->pos;
+    int repeated = 0;
     p = spaces(p + 1, end, w->lines);
     if (p < end && *p == close) return byte(w, close) ? p + 1 : 0;
     for (;;) {
@@ -342,17 +357,17 @@ static const u8 *compound(Compact *w, const u8 *p, u32 depth, i64 first) {
         p = value(w, p, depth + 1, next);
         if (!p) return 0;
         if (object) {
-            if (found != next) replace(w, found, next, key, start);
-            else {
-                w->work[next++] = key;
-                w->work[next++] = start;
-            }
+            if (found == next) next += 2;
+            else repeated = 1;
+            w->work[found] = key;
+            w->work[found + 1] = (i64)((w->pos << 32) | (start - key - 1));
         }
         p = spaces(p, end, w->lines);
         if (p == end) return 0;
         if (*p == close) {
             w->limit = top;
-            if (object && w->sort && !sorted(w, first, next)) return 0;
+            if (object && (repeated || (w->sort && next - first > 2)) && !gather(w, first, next, body))
+                return 0;
             return byte(w, close) ? p + 1 : 0;
         }
         if (*p != ',' || !byte(w, ',')) return 0;
@@ -364,7 +379,9 @@ i64 kn_json_compact(const i64 *a) {
     int lines = a[0] & 1;
     i64 n = a[1], start = a[2], cap = a[3], src = a[4], words = a[5], work = a[6];
     i64 at = a[7], room = a[8], out = a[9];
-    if (!slice_ok(src, cap, start, n) || !slice_ok(out, room, at, 0) || !work || words < 0) return -E_INVAL;
+    if (!slice_ok(src, cap, start, n) || !slice_ok(out, room, at, 0) || room > 536870912 || !work ||
+        words < 0)
+        return -E_INVAL;
     const u8 *p = (const u8 *)src + start;
     Compact w = {p + n, (u8 *)out, at, room, (Word *)work, words, E_INVAL, lines, a[0] & 2};
     if (lines && !n) return at;

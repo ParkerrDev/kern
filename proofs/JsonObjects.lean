@@ -43,15 +43,30 @@ theorem keyOrder (k v : Bytes) (xs : List Field) :
     · simp only [put, ite_eq_right h, List.map_cons, List.mem_cons, or_iff_right (Ne.symm h), ih, List.cons_append]
       split <;> rfl
 
-/- Closing the two gaps leaves the intervening fields followed by the
-   replacement. Three reversals move the replacement to the front. -/
+/- With only enough scratch for the index, the next surviving field
+   rotates to the front of the unread suffix. -/
 theorem rotate (middle replacement : Bytes) :
     (middle.reverse ++ replacement.reverse).reverse = replacement ++ middle := by
   simp
 
-theorem shrink (atByte prior key value finish : Nat)
-    (a : atByte ≤ prior) (b : prior ≤ key) (c : key ≤ value) (d : value ≤ finish) :
-    atByte + (key - prior) + (finish - value) ≤ finish := by omega
+theorem moved (dest lo hi beginOld endOld : Nat) (first : dest ≤ beginOld)
+    (left : beginOld ≤ endOld) (middle : endOld ≤ lo) (last : lo ≤ hi) :
+    dest + (hi - lo) ≤ beginOld + (hi - lo) ∧
+    beginOld + (hi - lo) ≤ endOld + (hi - lo) ∧ endOld + (hi - lo) ≤ hi := by omega
+
+theorem metadata (finish width : Nat) (bound : finish ≤ 536870912) (span : width ≤ finish) :
+    let word := finish * 4294967296 + width
+    word < 9223372036854775808 ∧ word / 4294967296 = finish ∧ word % 4294967296 = width := by
+  dsimp
+  omega
+
+theorem keepLast (k a b : Bytes) (xs : List Field) :
+    put k b (put k a xs) = put k b xs := by
+  induction xs with
+  | nil => simp [put]
+  | cons pair rest ih =>
+    rcases pair with ⟨c,d⟩
+    by_cases h : c = k <;> simp [put, h, ih]
 
 theorem slots (first count limit : Nat) (room : first + 2 * count ≤ limit)
     (i : Nat) (hi : i < count) : first + 2 * i + 1 < limit := by omega

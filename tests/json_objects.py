@@ -162,6 +162,19 @@ def arrays(exe, runner):
     print(index, "array selections checked", runner)
 
 
+def limited():
+    # Exactly two words per distinct key. There is no room to stage
+    # the surviving fields or to use the sorting work area.
+    rng = random.Random(637)
+    for _ in range(160):
+        pairs = [(str(i), str(i)) for i in range(8)]
+        for j in range(40):
+            i = rng.randrange(8)
+            pairs.insert(rng.randrange(len(pairs)+1), (str(i), chr(65+i) * rng.randrange(120)))
+        raw = b"{" + b",".join(encode(k)+b":"+encode(v) for k, v in pairs) + b"}"
+        yield packet(b"", raw, 8192-len(raw), size=7), encode(dict(pairs))
+
+
 def builds(folder, arm, opt):
     runner = ["qemu-aarch64-static"] if arm else []
     compiler = ROOT / ("slop-cross" if arm else "slop")
@@ -186,6 +199,8 @@ def builds(folder, arm, opt):
     compile_task(short)
     verify(exe, runner, [(packet(b'', b'{"a":2}', 8100), b'{"a":2}'),
                          (packet(b'', b'{"a":1,"b":2}', 8100), 28)], "small workspace")
+    compile_task(short.replace("work[2]", "work[16]"))
+    verify(exe, runner, limited(), "in-place duplicate collections")
     for invalid_task in (WRITER.replace("MODE", ",4"), WRITER.replace("MODE", ",at"),
                          WRITER.replace("MODE", "").replace("out,at,work", "data,at,work"),
                          WRITER.replace("MODE", "").replace("at,work,data", "at,out,data"),
@@ -197,8 +212,9 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir=ROOT/"build") as tmp:
         folder = Path(tmp)
         replay_model(folder, "JsonObjects", {
-            "propext": "latest unrelated rotate",
-            "propext, Quot.sound": "keyOrder shrink slots copyRoom escapedByte",
+            "propext": "latest unrelated rotate keepLast",
+            "propext, Quot.sound": "keyOrder slots copyRoom escapedByte",
+            "propext, Classical.choice, Quot.sound": "moved metadata",
         })
         for arm in (False, True):
             for opt in ([], ["--opt"]):

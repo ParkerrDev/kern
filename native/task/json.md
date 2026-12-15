@@ -159,14 +159,18 @@ Bit 0 selects JSON Lines. Bit 1 selects sorted keys. The compiler checks
 the mode and disjoint buffers and allows 48 KiB for bounded recursion.
 The adapter returns the end offset or negative errno.
 
-Each live object stores two offsets per distinct member at the low end
-of the workspace. After 16 members the next lookup reserves an index at
+Each live object stores two words per distinct member at the low end
+of the workspace. The first points to the latest occurrence. The second
+packs the quoted key width and exclusive field end into 32 bits each.
+The task storage limit of 512 MiB bounds both quantities. After 16 members the next lookup reserves an index at
 the high end, starting at 64 words and doubling at half occupancy. Each
-candidate match checks the complete normalized key. Replacing a value
-closes the gaps and rotates the intervening fields. On return, nested
-objects release their storage. Sorting an object with at least two
-keys reuses the released index space for two more words per member and
-the object body rounded up to whole words. Arrays retain their order.
+candidate match checks the complete normalized key. A repeated key
+updates the original pair of words. At the closing brace, the writer
+gathers the surviving ranges once using the released index space. If
+that space is too small, unsorted objects use in-place rotations, which
+may take quadratic time. Sorting an object with at least two keys uses
+two more words per member and space for the object body including
+repeated fields, rounded up to whole words. Arrays retain their order.
 The [Lean model](../../proofs/JsonObjects.lean) covers key replacement,
 rotation and conditional offset bounds. The parser, hash index, sorting
 algorithm and emitted code still need full verification.
