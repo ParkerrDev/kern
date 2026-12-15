@@ -33042,6 +33042,9 @@
           "bloodWordsInputs",
           "bloodWordsProof",
           "bloodWordsTests",
+          "bloodFieldPairs",
+          "bloodFieldPairsRunner",
+          "bloodFieldPairsTable",
           "bloodFields",
           "bloodFieldsRunner",
           "bloodFieldsTable",
@@ -37576,7 +37579,7 @@
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "e87b56b2401f5159bc2e842130cfe01602feaed4d6e07671159398efec61b6f3"
+      "sha256": "c1b59ceb976ada60f821e3941f5c7727cd332c1112da8519ba5e1eb55ba3b582"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -39336,7 +39339,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "a9492f1982d16758fe6eb5a94735e54f8c787a9abcbc288ccbce6569c6f6a72e"
+      "sha256": "7f35a337c181eaf1239aa53b6456dfe9dff4861c3a1d998e40bb8f91c810e33e"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -39886,7 +39889,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "d151fa7b0bb0ff211c4f2fd2e95d22ce0bdda55e091bfbe0f122632d863de2ce"
+      "sha256": "47f816f1257f1181297e56cd838ee20a164a1fb7c017fe4850ad97e8b871aea9"
     },
     "bloodSettled": {
       "label": "Subtree totals and worker traffic against bdu",
@@ -40041,7 +40044,7 @@
     "bloodAwkTests": {
       "label": "Field and numerical output checks",
       "path": "tests/fields.py",
-      "sha256": "dfcaee40f65edaff53e6eb43a3efb68189ff1a73239ee8ee42355393f5ddf57f"
+      "sha256": "06df5b8101300736449c5b6f56857edd5bf15d7a675d769f3a7490cdce3d008f"
     },
     "bloodAwkProof": {
       "label": "Bounds and exact sums for arithmetic progressions",
@@ -40188,6 +40191,21 @@
       "path": "tests/word_spans.py",
       "sha256": "3424db4eb1d649909fd2bad5dce968cbd9d49a065394df50d5b32218723891f5"
     },
+    "bloodFieldPairs": {
+      "label": "Twenty column pairs against bawk, 2,560 launches",
+      "path": "bench/cli-field-pairs.json",
+      "sha256": "40a1e2227cc85e7be8c882a627390fa1618eea3fde92f7750207c45c67b193eb"
+    },
+    "bloodFieldPairsRunner": {
+      "label": "Generate five inputs and check all four executables",
+      "path": "evaluation/cli/field_pairs.py",
+      "sha256": "09b3dc1cfdc77321729e8a4210cdc02d4813591849b9ce05c3bd17e561780cc2"
+    },
+    "bloodFieldPairsTable": {
+      "label": "Column pairs with three baselines and 180 intervals",
+      "path": "docs/blood-field-pairs.csv",
+      "sha256": "7bf119c195addbad2d7413d057939b33197c4862875b4ade4bef056b63f7398c"
+    },
     "bloodFields": {
       "label": "Ten field operations against bawk, 640 launches",
       "path": "bench/cli-fields.json",
@@ -40206,12 +40224,12 @@
     "bloodFieldsTool": {
       "label": "Streaming column operations",
       "path": "utilities/lfields.kn",
-      "sha256": "c1ec0a4def018ef3b6f94ec95fc7bb14a792a056aabf0641eea9aec94baf3eeb"
+      "sha256": "1d72a94c170fc2559396615c1f137f858c582e77892041927ffc741ec0e06bed"
     },
     "bloodFieldsProof": {
       "label": "Checked search across groups of matching bytes",
       "path": "proofs/FieldScan.lean",
-      "sha256": "c912b370334a2da7b5821574bed016fb1f47c8479b4dd58265d3130663fd4696"
+      "sha256": "b0645d192f71447b30aebfecba31c298092a645ff60bdbe4d5b8527d19c21342"
     },
     "bloodTyped": {
       "label": "Five utilities after skipping unused directory sizes, 60 rounds",

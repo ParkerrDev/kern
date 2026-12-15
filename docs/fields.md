@@ -80,6 +80,25 @@ with status 2. Earlier output may already have been written.
 cover the native build and emulated AArch64. Run `make fields-test`
 to exercise both, including inputs larger than the record buffer.
 
+## Two columns with a literal separator
+
+For `sumgt 1 12 0`, the utility looks for column 12 first. It reads
+column 1 as an integer only when column 12 is positive. Reversing the
+columns still requires both to exist, even if the condition is false.
+Using the same column twice requires one conversion. Missing columns,
+invalid numbers that the operation needs and overflowing sums fail.
+
+Two-column `sums`, `above` and `mean` locate the fields in file order
+and restore the argument order before using them. A repeated column
+shares one byte range. Whole values in `above` can use one signed parse
+followed by exact scaling. The nine-digit limit still applies.
+
+The [Lean model](../proofs/FieldScan.lean) checks the search bounds
+for earlier and later fields and the order of optional operands.
+The [executable tests](../tests/fields.py) separately check conversion,
+short circuiting, overflow and rows split across reads. See the
+[comparison with bawk](blood-architecture.md#two-column-operations).
+
 ## How whitespace scanning works
 
 The [wordspans operation](tasks.md) records pairs of byte offsets through

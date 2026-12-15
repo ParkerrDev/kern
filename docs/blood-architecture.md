@@ -2,6 +2,8 @@
 
 [All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[Two-column operations](#two-column-operations) · [20 commands against bawk](https://slop-lang.org/?compare=Blood&rows=columns#compare) · [180 comparisons](blood-field-pairs.csv)
+
 [Spaces and tabs](#spaces-and-tabs) · [15 commands against bawk](https://slop-lang.org/?compare=Blood&rows=words#compare) · [45 comparisons](blood-words.csv)
 
 [Ranking with local totals](#ranking-with-local-totals) · [Two SlopLang builds and Blood](https://slop-lang.org/?compare=Blood&rows=settled#compare) · [80 comparisons](blood-settled.csv)
@@ -1321,6 +1323,53 @@ The access log matches Blood’s published 150,000 records and 22,705,322 bytes.
 **How ljson works.** One executable accepts field paths at launch. The [native scanner](../native/task/json_spans.c) checks each complete batch, retaining offsets and lengths for selected fields. The [SlopLang program](../utilities/ljson.kn) decodes raw strings, reduces integers and writes selected tokens. Counting needs no value tree. Paths can change without recompiling. The [eight Lean theorems](../proofs/JsonSpans.lean) cover a model of replacement and bounds. Full parser and compiler correctness remain open.
 
 **Limits.** Both tools ran on the same logical CPU in shuffled order. Each output matched an independent Python reference. The host reported CPU pressure and throttling. Peak RSS measures resident pages, excluding untouched buffer space. The CLI reserves buffers for records up to 16 MiB. This replay covers a subset of jq and uses different hardware and input content from Blood’s published comparison. It leaves compact reserialization, general jq expressions, updates, grouping, large arrays, multicore performance and language-level comparisons open.
+
+## Two-column operations
+
+On 393,216 rows, summing column 1 when column 12 was positive took
+16.30 ms in [lfields](../utilities/lfields.kn), 42.50 ms in Blood bawk
+0.1.1 and 45.88 ms in [the previous utility](https://github.com/ParkerrDev/slop-lang/blob/51be72bb2765883ad0255b5d1a308ea43ae83867/utilities/lfields.kn).
+Those are local median elapsed times. SlopLang now locates the test
+field first and skips the addition on rejected rows. The
+[field rules](fields.md#two-columns-with-a-literal-separator) explain
+how a missing field still fails.
+
+A three-round pilot found losses to bawk when the condition came last
+in two, four and twelve columns. An initial 16-command run with the
+new scan left both timing comparisons for `above 4 4 1 45` unresolved.
+We added a direct signed parse for whole values and expanded the study
+to include the opposite order and three fractional controls. All 20
+commands ran again with all four executables. These are development
+inputs. They do not measure a general AWK interpreter or constitute an
+independent score.
+
+| Baseline | Lower elapsed time | Lower CPU time | Lower peak RSS | Losses | Inconclusive |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Blood bawk | 19 | 19 | 20 | 1 | 1 |
+| Previous utility | 16 | 17 | 0 | 1 | 26 |
+| New scan with previous decimal parser | 5 | 5 | 0 | 1 | 49 |
+
+Counts favor the final SlopLang build when the adjusted interval lies
+below one. Losses and inconclusive results cover all three metrics.
+The [CSV](blood-field-pairs.csv) includes each median, paired geometric
+ratio and simultaneous 95% interval.
+
+* Blood used less CPU for `above 1 45 4 4` (15.03 vs 16.10 ms).
+  The elapsed medians were 17.10 and 18.05 ms. The elapsed ratio
+  interval of 0.968 to 1.123 leaves the order open.
+* The dense conditional sum used more peak memory than the previous
+  utility (760 vs 544 KiB). The executable grew from 38,024 to
+  39,840 bytes. The intermediate build occupied 39,492 bytes.
+* Testing the same fractional column twice used more CPU than the
+  intermediate build (12.13 vs 11.94 ms). The paired CPU ratio
+  interval was 1.006 to 1.113. Fractional parsing remains open.
+
+Each tool ran on one logical CPU on a shared Linux x86-64 laptop.
+The [2,560 launches](../bench/cli-field-pairs.json) include two warmup
+blocks and 30 measured blocks. The observer recorded CPU and I/O
+pressure, throttling and monitoring overhead. Power readings were
+incomplete. Results are local and unscored.
+[Reproduce the comparison](../evaluation/cli/README.md#two-column-operations).
 
 ## Spaces and tabs
 

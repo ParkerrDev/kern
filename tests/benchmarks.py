@@ -775,7 +775,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "subtrees", "branches", "settled", "ranked", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "words", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "subtrees", "branches", "settled", "ranked", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "columns", "words", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -2175,6 +2175,38 @@ class Pilot(unittest.TestCase):
             with self.assertRaises(ValueError):
                 paired.verify(bad, "name", expected)
 
+    def test_blood_field_pairs_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import field_pairs as pairs, listing
+        data = json.loads(pairs.ARCHIVE.read_bytes())
+        scores = pairs.study.checked(data)
+        self.assertEqual(len(scores), 20)
+        self.assertEqual(scores, data["medians"])
+        self.assertEqual(sum(len(p) for b in data["samples"] for p in b.values()), 2560)
+        intervals = listing.intervals(data, tuple(pairs.JOBS), pairs.NAMES)
+        self.assertEqual(intervals, data["intervals"])
+        self.assertEqual(intervals["family_size"], 180)
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        summary, sheet = pairs.study.export()
+        self.assertEqual(summary, public["bloodFieldPairs"])
+        self.assertEqual(sheet, Path("docs/blood-field-pairs.csv").read_text())
+        rows = list(csv.DictReader(sheet.splitlines()))
+        self.assertEqual(len(rows), 180)
+        self.assertEqual({row["baseline"] for row in rows}, {"Blood", "Previous", "Scan"})
+        for key, (source, _, _) in pairs.JOBS.items():
+            self.assertEqual(summary["detail"][key]["rows"], data["inputs"][source]["rows"])
+            for metric, unit in zip(("wall", "cpu", "rss"), data["columns"], strict=True):
+                bounds = intervals["cells"][key + "/Blood/" + unit]["simultaneous95"]
+                self.assertEqual(summary["detail"][key][metric], bounds)
+        samples = data["samples"]
+        reordered = [dict(reversed(list(samples[0].items()))), *samples[1:]]
+        for bad in ({"acceptance": "PASS"}, {"samples": samples[1:]}, {"samples": reordered},
+                    {"cpus": [22, 22]}, {"flags": []}, {"revision": "other"},
+                    *({key: {}} for key in pairs.PINS)):
+            with self.assertRaises(ValueError):
+                pairs.study.checked({**data, **bad})
+
     def test_blood_words_replay(self):
         sys.path.insert(0, ".")
         self.addCleanup(sys.path.pop, 0)
@@ -2722,7 +2754,7 @@ class Pilot(unittest.TestCase):
         # Keep the shared theme, artwork and scripts in sync across cached pages.
         pages = {
             "index.html": ("site.css", "mark.svg", "examples.js", "race.js", "languages.js",
-                           "player.js", "site.js", "workloads.js", "standings.js", "charts.js", "search.js",
+                           "player.js", "site.js", "data.js", "workloads.js", "standings.js", "charts.js", "search.js",
                            "bank.js", "sprint.css", "sprint.js", "picker.js"),
             "status.html": ("site.css", "status.css", "mark.svg", "languages.js", "status.js"),
             "web/index.html": ("../site.css", "web.css", "../mark.svg"),

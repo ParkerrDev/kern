@@ -58,11 +58,10 @@ task {
   }
 
   # Compare decimal fractions as exact billionths, including negative zero.
-  proc fixed(at,n) {
+  proc decimalField(at,n,dot) {
     var p=at;
     let end=at+n;
     if p<end && data[p]==45 { p=p+1; }
-    let dot=findbyte(data,p,end-p,46);
     if dot==p || dot-p>9 || data[p]==45 { fail("lfields: expected decimal"); }
     var x=0;
     if dot-p!=1 || data[p]!=48 { x=integer(p,dot-p)*1000000000; }
@@ -73,6 +72,21 @@ task {
     }
     if p!=at { return -x; }
     return x;
+  }
+
+  proc fixed(at,n) {
+    # A valid fraction has at least a digit on each side of the dot.
+    # Whole values can be parsed with their sign in one call.
+    let end=at+n;
+    var dot=end;
+    if n>=3 { dot=findbyte(data,at,n,46); }
+    if dot==end && (n<=9 || n==10 && data[at]==45) {
+      try let v=parse64(data,at,n) else {
+        return decimalField(at,n,findbyte(data,at,n,46));
+      }
+      return v*1000000000;
+    }
+    return decimalField(at,n,dot);
   }
 
   proc nextInt(i) {
@@ -606,14 +620,52 @@ task {
     return 0;
   }
 
-  # Locate two fields in a forward scan, retaining only the selected spans.
-  # The caller gives the positions in column order, even if the operands
-  # of an operation are reversed. Equal columns use the general path.
-  proc pairs(limit,first,second,op) {
+  # Always check both column positions. Parse the condition before
+  # the addend and reuse its value when both columns are the same.
+  proc filteredSum(limit,amount,test) {
+    var sum=total;
+    var row=0;
+    while row<limit {
+      let end=findbyte(data,row,limit-row,10);
+      var left=row;
+      if test>0 {
+        let stop=findbyte(data,row,end-row,sep,test-1);
+        if stop==end { fail("lfields: missing column"); }
+        left=stop+1;
+      }
+      let right=findbyte(data,left,end-left,sep);
+      var value=row;
+      if amount>test {
+        var edge=right;
+        if amount-test>1 { edge=findbyte(data,right,end-right,sep,amount-test-1); }
+        if edge==end { fail("lfields: missing column"); }
+        value=edge+1;
+      }
+      try let x=parse64(data,left,right-left) else { fail("lfields: expected a signed integer"); }
+      if x>scale {
+        if amount==test { sum=sum+x; }
+        else {
+          if amount>0 && amount<test { value=findbyte(data,row,left-row,sep,amount-1)+1; }
+          let stop=findbyte(data,value,end-value,sep);
+          try let y=parse64(data,value,stop-value) else { fail("lfields: expected a signed integer"); }
+          sum=sum+y;
+        }
+      }
+      row=end+1;
+    }
+    total=sum;
+    return 0;
+  }
+
+  # Scan in file order, then evaluate in operand order. For mean,
+  # the second argument is the first one that needs a number.
+  proc pairs(limit,aCol,bCol,op) {
+    var first=aCol;
+    var second=bCol;
+    if aCol>bCol { first=bCol; second=aCol; }
     var row=0;
     var x=totals[0];
     var y=totals[1];
-    if op==11 { x=total; }
     let a=limits[0];
     let b=limits[1];
     while row<limit {
@@ -624,23 +676,31 @@ task {
         if delim==end { fail("lfields: missing column"); }
         l=delim+1;
       }
-      let r=findbyte(data,l,end-l,sep);
-      var boundary=r;
-      if second-first>1 { boundary=findbyte(data,r,end-r,sep,second-first-1); }
-      if boundary==end { fail("lfields: missing column"); }
-      let p=boundary+1;
-      let q=findbyte(data,p,end-p,sep);
+      var r=findbyte(data,l,end-l,sep);
+      var p=l;
+      var q=r;
+      if second>first {
+        var boundary=r;
+        if second-first>1 { boundary=findbyte(data,r,end-r,sep,second-first-1); }
+        if boundary==end { fail("lfields: missing column"); }
+        p=boundary+1;
+        q=findbyte(data,p,end-p,sep);
+        if aCol>bCol {
+          let start=l;
+          let stop=r;
+          l=p; r=q;
+          p=start; q=stop;
+        }
+      }
       if op==9 {
         x=x+integer(l,r-l);
         y=y+integer(p,q-p);
       }
       if op==10 && fixed(l,r-l)>a && fixed(p,q-p)>b { append(row,end+1-row); }
-      if op==11 && integer(l,r-l)>scale { x=x+integer(p,q-p); }
       if op==12 { tally(p,q-p,integer(l,r-l)); }
       row=end+1;
     }
     if op==9 { totals[0]=x; totals[1]=y; }
-    if op==11 { total=x; }
     return 0;
   }
 
@@ -722,8 +782,9 @@ task {
       if mode==2 { return accumulate(limit); }
       if mode==8 { return frequency(limit); }
       if fields==2 {
-        if (mode==9 || mode==10) && wanted[0]<wanted[1] { return pairs(limit,wanted[0],wanted[1],mode); }
-        if (mode==11 || mode==12) && wanted[1]<wanted[0] { return pairs(limit,wanted[1],wanted[0],mode); }
+        if mode==9 || mode==10 { return pairs(limit,wanted[0],wanted[1],mode); }
+        if mode==11 { return filteredSum(limit,wanted[0],wanted[1]); }
+        if mode==12 { return pairs(limit,wanted[1],wanted[0],mode); }
       }
       if mode==1 && fields>=2 && sep==joiner {
         var run=0;

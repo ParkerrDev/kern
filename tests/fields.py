@@ -1,6 +1,7 @@
 """Executable checks for the streaming field utility against independent byte operations."""
 import argparse
 import collections
+from decimal import Decimal
 from pathlib import Path
 import random
 import subprocess
@@ -119,6 +120,13 @@ def summaries():
         yield ["blend", "1", "2", "2", str(b), "3", "x"], b"%d\t0\tx" % a, printed(a/b)+b"\n"
     yield ["freq"], b"x"*70000+b"\t" + b"x"*70000, b"x"*70000+b"\t2\n"
     yield ["sums", "1", "2"], b"", b"0\t0\n"
+    numbers = ["-999999999", "-0.5", "-0.000000001", "-0", "0", "00", "1", "09",
+               "-000000000", "000000001.000000001", "999999999", "999999999.999999999"]
+    for cutoff in numbers:
+        lines = "".join(n+"\n" for n in numbers if Decimal(n) > Decimal(cutoff))
+        yield ["above", "1", cutoff], "\n".join(numbers).encode(), lines.encode()
+    for bad in [b"-0.", b"+1", b"1-", b"0000000000", b"-0000000000", b"1\x00", b"-.", b".."]:
+        yield ["above", "1", "0"], bad+b"\n", None
     for val in [b"--1", b"-", b".5", b"-0.-1", b"4.", b"0.1234567890", b"9999999999", b""]:
         yield ["above", "1", "0"], val + b"\n", None
     for args in (["sums"], ["sumgt", "3"], ["freq", "3"], ["above", "3"], ["blend", "1", "2", "3", "0", "1", "k"],
@@ -143,6 +151,50 @@ def summaries():
     yield ["sums", "2", "4"], b"1\t2\t3", None
     yield ["above", "2", "1", "4", "3"], b"1\t0", None
     yield ["sums", "1", "2"], b"0\t0\t"+b"x"*65531+b"\n9223372036854775807\t1\n1\t0", None
+
+
+def paired_columns():
+    # Exercise both orders, equal operands and nonadjacent interior columns.
+    rows = [[(i*71+j*19) % 103 - 51 for j in range(9)] for i in range(3207)]
+    for sep in (b"|", b"\t"):
+        args = ["-d", sep, "-o", ":"]
+        lines = [sep.join(str(v).encode() for v in row) for row in rows]
+        data = b"\n".join(lines)
+        for a, b in ((0, 1), (1, 0), (4, 2), (3, 7), (6, 6), (8, 0), (0, 8)):
+            first, second = str(a+1), str(b+1)
+            expected = sum(row[a] for row in rows if row[b] > -7)
+            yield [*args, "sumgt", first, second, "-7"], data, b"%d\n" % expected
+            yield [*args, "sums", first, second], data, b"%d:%d\n" % (
+                sum(row[a] for row in rows), sum(row[b] for row in rows))
+            keep = b"".join(line+b"\n" for row, line in zip(rows, lines, strict=True)
+                            if row[a] > 3 and row[b] > -10)
+            yield [*args, "above", first, "3.5", second, "-10"], data, keep
+            yield [*args, "mean", first, second], data, b"".join(
+                b"%d:%s\n" % (key, printed(sum(r[b] for r in rows if r[a]==key) /
+                                          sum(r[a]==key for r in rows)))
+                for key in dict.fromkeys(row[a] for row in rows))
+
+    # A false condition skips conversion, never the presence check.
+    yield ["sumgt", "2", "4", "0"], b"x\tbad\t\t0\nx\t-7\t\t1", b"-7\n"
+    yield ["sumgt", "2", "4", "0"], b"x\tbad\t\t1", None
+    yield ["sumgt", "2", "4", "0"], b"x\t1\t\tbad", None
+    yield ["sumgt", "4", "2", "0"], b"x\t0\t", None
+    yield ["sumgt", "4", "2", "0"], b"x\t0\t\t", b"0\n"
+    yield ["sumgt", "1", "4096", "0"], b"-3"+b"\t"*4095+b"1", b"-3\n"
+    yield ["sumgt", "4096", "4096", "0"], b"\t"*4095+b"9", b"9\n"
+    yield ["above", "3", "0", "1", "0"], b"bad\t\t0\n3\t\t2", b"3\t\t2\n"
+    yield ["above", "3", "0", "1", "0"], b"bad\t\t1", None
+    yield ["mean", "1", "2"], b"\t3\n01\t4\n1\t6\n\t7", b"\t5\n01\t4\n1\t6\n"
+    for a, b in ((1, 2), (2, 1), (2, 2)):
+        records = []
+        for value in (2**63-1, 1, -1):
+            row = [1, 1]
+            row[a-1] = value
+            records.append(b"%d\t%d" % tuple(row))
+        yield ["sumgt", str(a), str(b), "-2"], b"\n".join(records), None
+        yield ["sums", str(a), str(b)], b"\n".join(records), None
+    # Split a selected field and its condition across input reads.
+    yield ["sumgt", "2", "4", "1"], b"x"*65533+b"\t-234\ty\t9\na\tbad\tb\t1", b"-234\n"
 
 
 def word_cases():
@@ -259,6 +311,7 @@ if __name__ == "__main__":
     args = cli.parse_args()
     command = (["qemu-aarch64-static"] if args.emulate else []) + [args.binary.resolve()]
     count = check(command, cases()) + check(command, summaries()) + check(command, word_cases())
+    count += check(command, paired_columns())
     if args.large:
         import word_spans
         word_spans.check(args.emulate)

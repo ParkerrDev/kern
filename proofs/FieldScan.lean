@@ -65,4 +65,60 @@ theorem bounds (pos n cap i lane : Nat) (base : pos ≤ cap) (ok : n ≤ cap-pos
     (full : i + 16 ≤ n) (active : lane < 16) : pos+i+lane < pos+n ∧ pos+n ≤ cap := by
   omega
 
+/- Column numbers in lfields are zero-based internally. When the test
+   starts after 'prefix', that prefix contains exactly 'test' separators.
+   An earlier addend's opening separator must be in the prefix. -/
+theorem earlier (sep : UInt8) (pre rest : List UInt8) (row amount test : Nat)
+    (count : (hits sep row pre).length = test) (before : 0 < amount ∧ amount < test) :
+    search sep row (amount-1) (pre ++ rest) = search sep row (amount-1) pre ∧
+    search sep row (amount-1) pre < row + pre.length := by
+  have inside : amount-1 < (hits sep row pre).length := by omega
+  refine ⟨found sep pre rest row _ inside, ?_⟩
+  have bound : ∀ (xs : List UInt8) (p i : Nat), i < (hits sep p xs).length →
+      search sep p i xs < p + xs.length := by
+    intro xs
+    induction xs with
+    | nil => simp [hits]
+    | cons x xs ih =>
+      intro p i h
+      have size : p + (x :: xs).length = (p+1) + xs.length := by
+        rw [List.length_cons]
+        omega
+      rw [size]
+      by_cases same : x = sep
+      · cases i with
+        | zero => simp [search, same]; omega
+        | succ k =>
+          simp [hits, same] at h
+          simpa [search, same] using ih (p+1) k h
+      · simp [hits, same] at h
+        simpa [search, same] using ih (p+1) i h
+  exact bound _ _ _ inside
+
+/- To locate a later field, restart *at* the end of the first field.
+   Include that delimiter in the remaining skip count. A missing
+   delimiter still returns the end of the original row. -/
+theorem later (sep : UInt8) (pre rest : List UInt8) (row first second : Nat)
+    (count : (hits sep row pre).length = first) (ordered : first < second) :
+    search sep row (second-1) (pre ++ rest) =
+      search sep (row+pre.length) (second-first-1) rest := by
+  rw [discard sep pre rest row (second-1) (by omega), count,
+      show second-1-first = second-first-1 by omega]
+
+/- Fetch in file order, including the equal-index case, then restore
+   operand order before interpreting either value. None means missing. -/
+def paired (fields : List α) (a b : Nat) : Option α × Option α :=
+  let left := fields[min a b]?
+  let right := if a = b then left else fields[max a b]?
+  if a > b then (right, left) else (left, right)
+
+theorem operands (fields : List α) (a b : Nat) :
+    paired fields a b = (fields[a]?, fields[b]?) := by
+  by_cases eq : a = b
+  · subst b
+    simp [paired]
+  by_cases rev : a > b
+  · simp [paired, eq, rev, Nat.min_eq_right (by omega : b ≤ a), Nat.max_eq_left (by omega : b ≤ a)]
+  · simp [paired, eq, rev, Nat.min_eq_left (by omega : a ≤ b), Nat.max_eq_right (by omega : a ≤ b)]
+
 end FieldScan
