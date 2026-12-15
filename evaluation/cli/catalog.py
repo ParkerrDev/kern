@@ -27,8 +27,8 @@ class Catalog(phrases.Phrases):
         with super().prepare(work, {**tools, "patterns": patterns}, cpus) as prepared:
             _, fixture, _ = prepared
             yield prepared
-            for key in JOBS:
-                if paired.digest(patterns / key) != fixture[key]["pattern_sha256"]:
+            for key, group in self.commands().items():
+                if "-f" in group["SlopLang"] and paired.digest(patterns / key) != fixture[key]["pattern_sha256"]:
                     raise ValueError(f"pattern file changed during measurement {key}")
 
 

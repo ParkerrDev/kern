@@ -26,9 +26,9 @@ JOBS = {
 }
 
 
-def commands():
+def commands(jobs=JOBS):
     result = {}
-    for key, (source, _, _) in JOBS.items():
+    for key, (source, _, _) in jobs.items():
         flags = ["-j1", "-Fi", *(["-v"] if key == "exclude" else []), "-f", "/patterns/" + key]
         other = ["--no-config", "--color", "never", "-a", *flags]
         result[key] = dict(stdin=source, SlopLang=["/lgrep", "--unicode", *flags],

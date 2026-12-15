@@ -38835,12 +38835,12 @@
     "bloodCatalogRunner": {
       "label": "Replay the reserved pattern files",
       "path": "evaluation/cli/catalog.py",
-      "sha256": "ce6d742106d0ef7ebc3adbf33ea9d59de4188e5dd0d5e3632ff8d130f3a33c5b"
+      "sha256": "2f66c9c6eaa7ea6e2291f68b1fb2adb9569749245f66e5d6ba86bd5076785151"
     },
     "bloodCatalogInputs": {
       "label": "Pinned Unicode and CLDR input selection and reference",
       "path": "evaluation/cli/catalog_inputs.py",
-      "sha256": "7e054f0670e7a110274730e66dbb66ac38b7a4506494da170a8c2629629e83c0"
+      "sha256": "3328099847995adca641997ecde6f57364b6cc7d7e71d64cb5aa16eea1e1c40c"
     },
     "bloodCatalogTests": {
       "label": "Check the Unicode catalog reference",
