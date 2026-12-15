@@ -142,7 +142,7 @@ The [estimator](two_fields.py) computes the geometric mean of paired time ratios
 | Stripped native compiler | 247,656 | 247,712 |
 | Stripped cross-compiler | 283,640 | 283,640 |
 
-The comparison program grew by 52 bytes. Both compiler text sizes increased by 56 bytes. The stripped cross-compiler stayed the same size. GNU `size` and `objcopy --strip-all` measured the study builds. The GCC, Clang and Rust comparison programs occupy 16,712, 16,736 and 526,920 bytes. Those sizes exclude dynamically linked libraries. Slop has no dynamic section. These measurements do not settle compilation time, memory use or energy cost.
+The comparison program grew by 52 bytes. Both compiler text sizes increased by 56 bytes. The stripped cross-compiler stayed the same size. GNU `size` and `objcopy --strip-all` measured the study builds. The GCC, Clang and Rust comparison programs occupy 16,712, 16,736 and 526,920 bytes. Those sizes exclude dynamically linked libraries. Slop has no dynamic section. These measurements do not settle compilation time, memory use or energy cost. A [separate memory study](marker_memory.md) sampled each program after preparation and after the comparison, before it sent its reply.
 
 ### System load
 

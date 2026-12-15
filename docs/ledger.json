@@ -11926,6 +11926,11 @@
           "suffixRetryOffsetSamples",
           "suffixTrace",
           "suffixVisits",
+          "suffixMemory",
+          "suffixSampler",
+          "suffixLayout",
+          "suffixSnapshots",
+          "suffixMemoryChecks",
           "shortMasksCalls",
           "shortMasksPatch",
           "shortMasksWindows",
@@ -12317,6 +12322,11 @@
           "suffixRetryOffsetSamples",
           "suffixTrace",
           "suffixVisits",
+          "suffixMemory",
+          "suffixSampler",
+          "suffixLayout",
+          "suffixSnapshots",
+          "suffixMemoryChecks",
           "shortMasksCalls",
           "shortMasksPatch",
           "shortMasksWindows",
@@ -12708,6 +12718,11 @@
           "suffixRetryOffsetSamples",
           "suffixTrace",
           "suffixVisits",
+          "suffixMemory",
+          "suffixSampler",
+          "suffixLayout",
+          "suffixSnapshots",
+          "suffixMemoryChecks",
           "shortMasksCalls",
           "shortMasksPatch",
           "shortMasksWindows",
@@ -32175,7 +32190,7 @@
     "suffixRetryCalls": {
       "label": "Resuming byte comparisons after an equal prefix",
       "path": "evaluation/micro/suffix_retry.md",
-      "sha256": "7823d3bde61d7750bbd3dabfbff77f4b89425799afb25cdedc8922663bb88b50"
+      "sha256": "d0f60bec66589f06a3937f96d5ab13b5186e03ae446748a4a9e3da597ed600ed"
     },
     "suffixRetryWidths": {
       "label": "Suffix retries, 48 earlier widths and positions",
@@ -32271,6 +32286,31 @@
       "label": "Comparison path counts on 128 inputs",
       "path": "evaluation/micro/history/suffix_retry/trace.json",
       "sha256": "a013c09adc57b61c04f7eb33ab111f22d2d4df0324be1655f0a5788dbea5a903"
+    },
+    "suffixMemory": {
+      "label": "Memory before and after byte comparisons",
+      "path": "evaluation/micro/marker_memory.md",
+      "sha256": "8607bc552d79b4dc2a0f74bd8e8672446b8eddab3a152d07ca001f4e25f7f785"
+    },
+    "suffixSampler": {
+      "label": "Measuring memory at both comparison markers",
+      "path": "evaluation/micro/marker_memory.py",
+      "sha256": "14aedfc39009c82e1ad30402fc83d33b3e45c1a843977a96f01d8ac8eb1cfc93"
+    },
+    "suffixLayout": {
+      "label": "Page growth from prepared buffer layouts",
+      "path": "evaluation/micro/marker_layout.py",
+      "sha256": "b5a1230602301f5a3b1759f9cdd2c14055694d0636b493d74b5e714171215e11"
+    },
+    "suffixSnapshots": {
+      "label": "Memory readings for 16,000 prepared runs",
+      "path": "evaluation/micro/history/suffix_retry/memory.xz",
+      "sha256": "43b0ce5e86cbf49c0c03ba456696ab1bd6711a4b3d0394a0d736ff051bb9f767"
+    },
+    "suffixMemoryChecks": {
+      "label": "Memory replay and page boundary checks",
+      "path": "evaluation/micro/test_marker_memory.py",
+      "sha256": "61fe548b4a0852a99611288690ee70185900a7265bcf55bcbb4495b09e8ac048"
     },
     "shortMasksCalls": {
       "label": "Combining byte comparison masks and retrying wide records",
