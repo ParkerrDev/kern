@@ -202,6 +202,30 @@ def test_library(page, output):
     }""", list(output.read_bytes()))
 
 
+def test_filters(page):
+    with ZipFile(ROOT / "downloads/slop-web.zip") as sdk:
+        binaries = [list(sdk.read(f"slop-web/filters-batch{suffix}.wasm")) for suffix in ("", "-simd")]
+    assert page.evaluate("""async programs => {
+      const {loadSlopLibrary} = await import('./slop.mjs')
+      for (const program of programs) {
+        const lib = await loadSlopLibrary(new Uint8Array(program))
+        const rows = 65539
+        const rgb = new Int32Array(rows*3)
+        for (let i=0;i<rgb.length;i++) rgb[i] = (i*139%1021)-511
+        const luma = lib.bindMapI32('intensity',3).map(rgb)
+        const byte = i=>Math.max(0,Math.min(255,rgb[i]))
+        if (luma.length!==rows || !luma.every((x,i)=>x===(
+          (77*byte(3*i)+150*byte(3*i+1)+29*byte(3*i+2)+128)>>8))) return false
+        const pick = lib.bindMap('choose64',3).prepareMap(3)
+        const min = -(1n<<63n)
+        pick.input.set([min,4n,-1n,9n,7n,0n,1n,2n,1n])
+        const [x,y,z] = pick.run()
+        if (x!==min || y!==7n || z!==3n) return false
+      }
+      return true
+    }""", binaries)
+
+
 def test_float_library(page):
     with ZipFile(ROOT / "downloads/slop-web.zip") as sdk:
         programs = [list(sdk.read(f"slop-web/vectors{name}.wasm")) for name in ("", "-batch", "-batch-simd")]
@@ -497,6 +521,7 @@ def test_vector(page):
         test_worker_arrays(page, output)
         test_method_faults(page, output)
         test_chunks(page, output)
+        test_filters(page)
         test_columns(page)
         subprocess.run(["./kern", "build", "bench/median.kn", "--target", "wasm32",
                         "--batch", "--simd", "-o", output], check=True)

@@ -911,8 +911,7 @@ wasm_finish:
     jnz 1f
     cmp qword ptr [w_export_count],0
     je .Lneed_main
-    cmp qword ptr [w_simd],0
-    jne w_simd_usage
+    # A pure library may supply its SIMD kernel through a named map.
     xor r13d,r13d
     jmp 2f
 .Lneed_main:
@@ -1218,7 +1217,8 @@ w_code:
 
 w_named_maps:
     save
-    xor r13d,r13d               # named maps have a separate float SIMD path
+    mov qword ptr [wn_used],0
+    xor r13d,r13d               # float and integer maps have separate SIMD paths
     xor ebx,ebx
 1:  cmp rbx,[w_rows]
     jae 3f
@@ -1231,6 +1231,8 @@ w_named_maps:
     and al,2
     mov [w_map_float],al
     push rbx
+    call wn_try
+    jc 5f
     test byte ptr [wl_mode+r15],16
     jz 6f
     call w_float_map
@@ -1245,7 +1247,17 @@ w_named_maps:
 5:  pop rbx
     inc rbx
     jmp 1b
-3:  done
+3:  cmp qword ptr [w_rows],0
+    je 1f
+    cmp qword ptr [w_state],0
+    jne 1f
+    cmp qword ptr [entry],0
+    jne 1f
+    cmp qword ptr [w_simd],0
+    je 1f
+    cmp qword ptr [wn_used],0
+    je w_simd_usage
+1:  done
 
 # Encode a naturally aligned load or store. Bit 6 introduces a memory
 # index in the memarg. Task rows always use memory 1, never memory 0.

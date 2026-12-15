@@ -50,10 +50,11 @@ import long_report
 import block_report
 import reduce_report
 import exit_report
+import filter_report
 from count_pair import PREVIOUS, previous_driver
 from count_control import CASES as SWAPS, SLOTS
 from files import LABELS, hashes as file_hashes
-from footprint import BASE, COLUMNS as COLUMN_MODULES, verify as verify_sdk
+from footprint import BASE, COLUMNS as COLUMN_MODULES, FILTERS as FILTER_MODULES, verify as verify_sdk
 from paired import BEFORE, TASKS
 from transport import ENGINES, hashes
 
@@ -841,7 +842,7 @@ def footprint():
     compact = normalize_report.read(normalize_report.HISTORY + "footprint.json")["current"]["modules"]
     last = normalize_report.read(f"history/{normalize_report.COMPACT}/footprint.json")["current"]["modules"]
     pair = normalize_report.read(f"history/{normalize_report.PAIR}/footprint.json")["current"]["modules"]
-    require_keys(current, compact.keys() | COLUMN_MODULES | {"rolling.wasm", "rolling-i32.wasm",
+    require_keys(current, compact.keys() | COLUMN_MODULES | FILTER_MODULES | {"rolling.wasm", "rolling-i32.wasm",
                                             "colors-batch.wasm", "rolling-batch.wasm",
                                             "vectors.wasm", "vectors-batch.wasm", "vectors-batch-simd.wasm",
                                             "ripples-simd.wasm", "ripples-relaxed.wasm"})
@@ -918,6 +919,7 @@ def render(rebuilt):
     block_report.published()
     reduce_report.published()
     exit_report.published()
+    filter_report.published()
     frame_buffer_report.published()
     kernels = read("samples.json")
     frames = read("frames.json")
@@ -1013,7 +1015,7 @@ if __name__ == "__main__":
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
-          "90 builds, 186 first calls, 25 SDK modules, 132 canvas rounds, 132 frame buffer rounds, 66 bitmap probe rounds, 352 halfword rounds, 352 swizzle rounds, 352 Q15 rounds, 352 constant placement rounds, 352 stack renderer rounds, 352 palette rounds, 704 six-language rounds, 168 fill probe rounds, 560 compiled suffix rounds, 352 signed distance rounds, 288 cache loop rounds, 720 repeated row rounds, 432 row probe rounds, 864 broadcast rounds, 288 initial broadcast rounds, 352 loop rounds, 352 lane rounds, 352 quotient rounds, 352 span rounds, 88 longer span rounds, 352 column rounds, 264 earlier column rounds, 176 pixel rounds, 88 vector rounds, 88 library worker rounds, 176 copy diagnostics, 88 grouped rounds, 88 array rounds, 88 scalar caching rounds, 88 named batch rounds and their pilot, 88 private total rounds, 88 direct entry rounds, 88 signed comparison rounds, 88 rolling sum rounds, 88 Number rounds, "
+          "90 builds, 186 first calls, 27 SDK modules, 132 canvas rounds, 132 frame buffer rounds, 66 bitmap probe rounds, 352 halfword rounds, 352 swizzle rounds, 352 Q15 rounds, 352 constant placement rounds, 352 stack renderer rounds, 352 palette rounds, 704 six-language rounds, 168 fill probe rounds, 560 compiled suffix rounds, 352 signed distance rounds, 288 cache loop rounds, 720 repeated row rounds, 432 row probe rounds, 864 broadcast rounds, 288 initial broadcast rounds, 352 loop rounds, 352 lane rounds, 352 quotient rounds, 352 span rounds, 88 longer span rounds, 352 column rounds, 264 earlier column rounds, 176 pixel rounds, 88 vector rounds, 88 library worker rounds, 176 copy diagnostics, 88 grouped rounds, 88 array rounds, 88 scalar caching rounds, 88 named batch rounds and their pilot, 88 private total rounds, 88 direct entry rounds, 88 signed comparison rounds, 88 rolling sum rounds, 88 Number rounds, "
           "19872 conversion checks, 2240 paint checks, 6264 transport checks, "
           "27720 file counts, six byte count sizes, 40 allocation controls, 3420 paired rounds, "
           "1008 matched rounds, 24 record trials, 448 short field probe rounds, 440 compiled field rounds, "
@@ -1025,4 +1027,5 @@ if __name__ == "__main__":
           "1344 long count probe rounds and 3744 compiled long count rounds, "
           "1008 inline block probe rounds, 4576 compiled inline block rounds and 8 warmup processes, "
           "1008 reduction probe rounds, 4576 compiled reduction rounds and 8 reduction warmup processes, "
-          "1792 vector exit probe rounds, 6240 compiled vector exit rounds, 780 WebKit review rounds and 8 vector exit warmup processes")
+          "1792 vector exit probe rounds, 6240 compiled vector exit rounds, 780 WebKit review rounds and 8 vector exit warmup processes, "
+          "1280 named integer rounds with 10 implementations and controls")

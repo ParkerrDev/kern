@@ -1307,7 +1307,90 @@ async function floatingExports() {
   console.log('Floating-point exports, all scalar signatures, canonical NaNs and fault isolation passed')
 }
 
+function integerMaps() {
+  const fields = Array.from({length:32},(_,i)=>'x'+i)
+  const file = program(readFileSync('docs/web/filters.kn','utf8') + [
+    'fn last('+fields+') = '+fields.reduce((a,b)=>'min('+a+','+b+')'),
+    'fn wide(x) = if x<0 { 2147483648 } else { x/2 }',
+    'fn exact(x) = x',
+    'fn div7(x) = x/7',
+    'fn zero() = 42',
+    'fn high(x) = bit(x,4294967295)',
+    'fn signed(x) = x/16',
+    'fn mask(a,b,c) = bit(bor(a,b),c)',
+  ].join('\n'))
+  const arities = {clip:1, lower:2, middle:3, ascending:3, choose:3, intensity:3,
+                   median64:3, choose64:3, last:32, exact:1, div7:1, signed:1, mask:3}
+  const big = name => name.endsWith('64') || name==='div7' || name==='signed'
+  const names = Object.keys(arities).map(k=>big(k)?k:k+':i32')
+  const args = ['--batch','--no-solver',...exportsFor('wide:i32','zero',...names,'high:i32')]
+  const scalar = new WebAssembly.Instance(new WebAssembly.Module(compile(file,args))).exports
+  const packed = new WebAssembly.Instance(new WebAssembly.Module(compile(file,[...args,'--simd']))).exports
+  if (process.env.KERN_WABT) {
+    const wat = run('wasm2wat',[dir+'/test.wasm'])
+    const bodies = wat.split('\n  (func (;')
+    for (const name of [...Object.keys(arities),'wide','high','zero']) {
+      const index = wat.match(new RegExp('export "map[.]'+name+'" [(]func (\\d+)'))[1]
+      const body = bodies[Number(index)+1].split('\n  (memory')[0]
+      assert.equal(body.includes('v128.store'),!['wide','high','zero','div7'].includes(name),name)
+    }
+  }
+  for (const [name,arity] of Object.entries(arities)) {
+    const Type = big(name)? BigInt64Array : Int32Array
+    const limits = big(name)? edges : [-2147483648,-2147483647,-1,0,1,99,100,101,254,255,256,2147483647]
+    const f = packed['map.'+name]
+    const target = new Type(packed.memory.buffer)
+    const capacity = Math.floor(target.length/arity)
+    for (const n of [...Array.from({length:22},(_,i)=>i),capacity]) {
+      const sample = target.subarray(0,Math.min(target.length,n*arity+4))
+      for (let i=0;i<sample.length;i++) sample[i] = limits[(7*i+Math.floor(i/3)+n)%limits.length]
+      const expected = sample.slice()
+      for (let i=0;i<n;i++) expected[i] = scalar[name](...sample.subarray(i*arity,(i+1)*arity))
+      f(n)
+      assert.deepEqual(sample,expected,name+' rows '+n)
+    }
+    const before = target.slice()
+    for (const size of [-1,capacity+1]) {
+      assert.throws(()=>f(size),WebAssembly.RuntimeError)
+      assert.deepEqual(target,before)
+    }
+  }
+  for (const api of [scalar,packed]) {
+    const words = new Int32Array(api.memory.buffer,0,8)
+    words.set([6,8,10,12,14,-1,16,18])
+    assert.throws(()=>api['map.wide'](8),WebAssembly.RuntimeError)
+    assert.deepEqual([...words],[3,4,5,6,7,-1,16,18])
+    assert.throws(()=>api['map.high'](8),WebAssembly.RuntimeError)
+    api['map.zero'](3)
+    assert.deepEqual([...new BigInt64Array(api.memory.buffer,0,3)],[42n,42n,42n])
+  }
+  // A named map can share a module with the original renderer and map.
+  const mixed = program('fn neg(x) = min(x,0) fn main(x,y) = max(x,y)')
+  const both = new WebAssembly.Instance(new WebAssembly.Module(
+    compile(mixed,['--batch','--simd',...exportsFor('neg:i32')]))).exports
+  const view = new Int32Array(both.memory.buffer,0,5)
+  view.set([10,-3,19,-2147483648,7])
+  both['map.neg'](5)
+  assert.deepEqual([...view],[0,-3,0,-2147483648,0])
+  both.render(5,1)
+  assert.deepEqual([...view],[0,1,2,3,4])
+
+  // Exercise multi-byte adapter indices and a backwards export order.
+  const many = Array.from({length:132},(_,i)=>'m'+i)
+  const source = program(many.map((name,i)=>'fn '+name+'(x) = min(x,'+i+')').join('\n'))
+  const flags = exportsFor(...many.reverse().map(name=>name+':i32'))
+  const api = new WebAssembly.Instance(new WebAssembly.Module(
+    compile(source,['--no-solver','--batch','--simd',...flags]))).exports
+  const row = new Int32Array(api.memory.buffer,0,5)
+  for (const name of many) {
+    row.fill(1000)
+    api['map.'+name](row.length)
+    assert.ok(row.every(x=>x===Number(name.slice(1))))
+  }
+}
+
 async function libraries() {
+  integerMaps()
   await numberExports()
   await floatingExports()
   await vectorExports()
@@ -1377,7 +1460,10 @@ async function libraries() {
     rejectExport(restricted,'E08',[...target,...exportsFor('ok',name)])
   }
   const named = [...target,...exportsFor('ok')]
-  rejectExport(restricted,'E08',[...named,'--batch','--simd'])
+  rejectExport('fn ok(x) = x fn main(x) = x/7','E08',[...named,'--batch','--simd'])
+  rejectExport('fn ok() = 4','E08',[...named,'--batch','--simd'])
+  rejectExport('fn ok(x) = x/7','E08',[...named,'--batch','--simd'])
+  rejectExport('fn ok(x) = bit(x,4294967295)','E08',[...target,...exportsFor('ok:i32'),'--batch','--simd'])
   rejectExport(restricted,'E08',exportsFor('ok'))
   rejectExport(restricted,'E08',[...named,'--io','--stream'])
   rejectExport(restricted,'E08',[...named,'--spec','examples/specs/clamp.kn'])

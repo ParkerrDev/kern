@@ -10,7 +10,7 @@ Import the public API from `slop.mjs`. Keep all the SDK’s `.mjs` files in the 
 
 [Download the SDK](downloads/slop-web.zip) · [SHA-256](downloads/slop-web.sha256)
 
-Extract the archive and open `slop-web.html` to run the shader offline. The demo runs the same embedded module you can save from its download link. It loads the SIMD version when available and otherwise loads the scalar version. The SDK includes JavaScript and TypeScript bindings, original SlopLang sources, 25 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `slop-web.html` to run the shader offline. The demo runs the same embedded module you can save from its download link. It loads the SIMD version when available and otherwise loads the scalar version. The SDK includes JavaScript and TypeScript bindings, original SlopLang sources, 27 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/slop-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
@@ -68,7 +68,7 @@ console.log(luma(255, 0, 0)) // 77n
 
 The wrapper checks the name and arity at bind time and each argument at call time. The same module works in Node with `await readFile('build/colors.wasm')`. For direct BigInt calls use `colors.instance.exports.mix(0n, 255n, 128n)`. Supply trusted SlopLang modules. The wrapper cannot verify arbitrary Wasm signatures.
 
-- A pure library can omit `main`. If present, `main` is always public. `--batch` maps [each named export](#batch-a-named-export). Only `main` drives rendering, the SIMD row loop and `createSlopWorker`. Use [a library worker](#run-a-library-in-a-worker) for named exports. The names `main`, `memory`, `map` and `render` are reserved.
+- A pure library can omit `main`. If present, `main` is always public. `--batch` maps [each named export](#batch-a-named-export). `main` drives rendering and `createSlopWorker`. Use [a library worker](#run-a-library-in-a-worker) for named exports. The names `main`, `memory`, `map` and `render` are reserved.
 - Both `check` and `build` require unrestricted i64 parameters and an i64 result for each named `fn`. Helpers with `req`, refined parameters or other types remain private. Unknown and duplicate names fail before publication.
 - Use contracts, inline laws or `--laws` to check a library. The `--spec` and `--strict` checks target only `main` and cannot be combined with `--export`.
 
@@ -232,6 +232,35 @@ Only batched tasks require WebAssembly multi-memory. The public buffer is separa
 For a short method that reads and updates private scalars, the [batch compiler](../src/wasm_batch.s) can keep those values in Wasm locals throughout the loop. It loads the current values before the first row, including any field that an early return could leave untouched. On success it writes the changed fields back once. The task is closed throughout the loop, so a failed check leaves it closed. Array updates still happen in row order. Scalar calls and later batches see the same state after a successful batch.
 
 This path requires a guarded, call-free method of at most 192 encoded bytes with at most 32 additional locals. The compiler checks that every temporary read follows an assignment in that row. An unrecognized instruction, a call or a loop inside the method keeps the ordinary per-row call. The [Lean model](../proofs/WasmSigned.lean) covers final state and the output prefix on a fault, assuming each translated row matches its checked call. The [differential tests](../bench/web/check_carry.mjs) exercise that assumption against the previous compiler and an integer model. See [the batch measurements](../bench/web#private-scalars-across-rows).
+
+### Filter signed integers in batches
+
+Load one module with eight named filters. Each row of `middle` holds three signed 32-bit integers. The five rows below use one vector group and one scalar call on a SIMD engine.
+
+```js
+import { loadSlopLibrary } from './slop.mjs'
+
+const filters = await loadSlopLibrary({
+  scalar: './filters-batch.wasm',
+  simd: './filters-batch-simd.wasm',
+})
+const middle = filters.bindMapI32('middle', 3)
+const rows = Int32Array.of(5,6,3, 8,9,-1, 0,-1,1, 55,23,49, 4,5,6)
+console.log(middle.map(rows)) // Int32Array [5, 8, 0, 49, 5]
+```
+
+Use `bindMap('median64', 3)` with a `BigInt64Array` for 64-bit inputs. To rebuild the SIMD library, run the following command. Omit `--simd` and change the output name to build the scalar version.
+
+```sh
+./slop build docs/web/filters.kn --target wasm32 --batch --simd --no-solver \
+  --export clip:i32 --export lower:i32 --export middle:i32 --export ascending:i32 \
+  --export choose:i32 --export intensity:i32 --export median64 --export choose64 \
+  -o build/filters-batch-simd.wasm
+```
+
+The [example](web/filters.kn) has no `main`. With `--batch --simd`, at least one named function must qualify in a pure library without `main`, or the compiler reports E08. When present, `main` still has to qualify independently. Other exports keep their scalar loops if the compiler cannot vectorize them.
+
+The compiler groups four `:i32` rows or two i64 rows. It reads each group before writing the result vector. The [bounds proof](../proofs/WasmChunks.lean) covers cursor advance and in-place writes. Incomplete groups use scalar calls. The i32 path requires a straight-line expression of at most 256 nodes with a proven signed 32-bit result. It checks the ranges of comparisons and shifts and preserves the low bits of intermediate values. An uncertain conversion keeps the checked scalar loop, including the trap and the completed prefix on overflow.
 
 ### Unroll a task loop
 

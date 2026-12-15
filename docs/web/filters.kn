@@ -1,0 +1,8 @@
+fn clip(x) = clamp(x,0,100)
+fn lower(a,b) = min(a,b)
+fn middle(a,b,c) = max(min(a,b),min(max(a,b),c))
+fn ascending(a,b,c) = if a<=b && b<=c { 1 } else { 0 }
+fn choose(a,b,m) = bxor(b,bit(bxor(a,b),m))
+fn intensity(r,g,b) = (77*clamp(r,0,255)+150*clamp(g,0,255)+29*clamp(b,0,255)+128)/256
+fn median64(x,y,z) = max(min(x,y),min(max(x,y),z))
+fn choose64(a,b,m) = bxor(b,bit(bxor(a,b),m))

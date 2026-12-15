@@ -42,6 +42,7 @@ w_vector_loop:
     jb 1b
     wb 0x20,2
     call w_vector_body
+    jnc w_simd_usage
     wb 0xfd,0x0b,3,0              # v128.store
     wb 0x20,1,0x41
     mov rax,rbp
@@ -72,7 +73,7 @@ w_vector_body:
     dec r10                       # exclude the function end
 .Llane_step:
     cmp r9,r10
-    ja w_simd_usage
+    ja .Llane_invalid
     je .Llane_done
     mov al,[r9]
     inc r9
@@ -93,7 +94,7 @@ w_vector_body:
     add rsi,2
     cmp rsi,offset w_lanes_end
     jb 1b
-    jmp w_simd_usage
+    jmp .Llane_invalid
 2:  movzx eax,byte ptr [rsi+1]
     wb 0xfd
     call w_unsigned
@@ -105,12 +106,16 @@ w_vector_body:
     wb 0x42,0,0xfd,0x12,0xfd,0xd6,1
     jmp .Llane_step
 .Llane_done:
+    stc
+    ret
+.Llane_invalid:
+    clc
     ret
 
 .Llane_constant:
     lea rsi,[r9-1]
 1:  cmp r9,r10
-    jae w_simd_usage
+    jae .Llane_invalid
     inc r9
     test byte ptr [r9-1],128
     jnz 1b
@@ -148,17 +153,17 @@ w_vector_body:
 .Llane_local:
     call w_byte
     cmp r9,r10
-    jae w_simd_usage
+    jae .Llane_invalid
     movzx eax,byte ptr [r9]
     inc r9
     test al,128
     jz 1f
     cmp r9,r10
-    jae w_simd_usage
+    jae .Llane_invalid
     movzx edx,byte ptr [r9]
     inc r9
     test dl,128
-    jnz w_simd_usage
+    jnz .Llane_invalid
     and eax,127
     shl edx,7
     or eax,edx
@@ -1420,6 +1425,7 @@ wr_get:
 # earlier stage or precede the use in this one, including shared values.
 wr_stage:
     mov ebx,offset wg_nodes
+wr_stage_nodes:
 .Lwr_next:
     cmp [rbx+WR_STAGE],r13b
     je 1f
@@ -1533,4 +1539,193 @@ wr_stage:
     add rbx,WG_SIZE
     cmp rbx,[wr_stop]
     jb .Lwr_next
+    ret
+
+# Pure named batches. The public index in r15 may name a checked i32
+# adapter. Decode its original i64 function, keeping r15 for the tail.
+.bss
+.balign 8
+wn_used: .quad 0
+wn_slots: .quad 0
+wn_result: .quad 0
+.text
+wn_try:
+    cmp qword ptr [w_state],0
+    jne .Lwn_no
+    cmp qword ptr [w_simd],0
+    je .Lwn_no
+    test rbp,rbp
+    jz .Lwn_no
+    # Leave room for all remaining scalar maps and this bounded rewrite.
+    mov rax,[w_rows]
+    sub rax,rbx
+    shl rax,10
+    lea rax,[rdi+rax+32768]
+    cmp rax,[w_bound]
+    ja .Lwn_no
+    cmp r12d,8
+    je .Lwn_pair
+    call wn_plan
+    jnc .Lwn_no
+    call wn_map
+    jmp .Lwn_yes
+.Lwn_pair:
+    mov rax,r15
+    shl rax,4
+    mov rdx,[w_meta+rax+16]
+    sub rdx,[w_meta+rax]
+    cmp rdx,WG_LIMIT
+    ja .Lwn_no
+    # Try the same lane decoder as main without committing its output.
+    push rdi
+    call w_vector_body
+    pop rdi
+    jnc .Lwn_no
+    mov r13d,1
+    call w_map
+    xor r13d,r13d
+.Lwn_yes:
+    mov qword ptr [wn_used],1
+    stc
+    ret
+.Lwn_no:
+    clc
+    ret
+
+# Use the pixel planner's signed range checks and min/max recognizer.
+# Every input here is a full signed i32, including the first two.
+# The public adapter checks its result, so prove it fits before replacing
+# any calls. Unknown bounds on intermediate low bits are handled as in
+# the renderer. Comparisons and right shifts require exact operands.
+wn_plan:
+    save
+    push rdi
+    mov rax,[r8+F_CODE]
+    shl rax,4
+    lea rbp,[w_meta+rax]
+    mov r12,[rbp]
+    mov r13,[rbp+16]
+    dec r13
+    call wg_parse
+    jnc .Lwn_skip
+    cmp r14,offset wg_nodes+WR_LIMIT*WG_SIZE
+    ja .Lwn_skip
+    mov [wn_result],rdx
+    mov [wr_stop],r14
+    mov dword ptr [wr_prefix],0
+    mov ebx,offset wg_nodes
+    mov r15d,3
+.Lwn_node:
+    mov [rbx+WR_SLOT],r15d
+    cmp byte ptr [rbx+WG_OP],0
+    jne .Lwn_expr
+    mov dword ptr [rbx+WR_STAGE],0
+    jmp .Lwn_signed
+.Lwn_expr:
+    call wr_node
+    jnc .Lwn_skip
+    # AND, OR and XOR of two sign-extended words preserve sign extension.
+    cmp byte ptr [rbx+WG_OP],0x83
+    jb .Lwn_next
+    cmp byte ptr [rbx+WG_OP],0x85
+    ja .Lwn_next
+    mov r8,[rbx+WG_LEFT]
+    mov r9,[rbx+WG_RIGHT]
+    call wr_pair32
+    jnc .Lwn_next
+    cmp qword ptr [rbx+WR_MIN],-2147483648
+    jge .Lwn_next                 # keep a tighter nonnegative mask
+.Lwn_signed:
+    mov qword ptr [rbx+WR_MIN],-2147483648
+    mov qword ptr [rbx+WR_MAX],2147483647
+.Lwn_next:
+    inc r15d
+    add rbx,WG_SIZE
+    cmp rbx,r14
+    jb .Lwn_node
+    sub r15d,3
+    mov [wn_slots],r15
+    mov r8,[wn_result]
+    mov r9,r8
+    call wr_pair32
+    jmp .Lwn_done
+.Lwn_skip:
+    clc
+.Lwn_done:
+    pop rdi
+    done
+
+# Group four packed rows before writing their four results in place.
+# Local 0 counts remaining rows. Locals 1 and 2 are byte cursors.
+wn_map:
+    w_open
+    wb 2,2,0x7f
+    mov rax,[wn_slots]
+    call w_unsigned
+    wb 0x7b
+    call w_map_region
+    wb 0x02,0x40,0x03,0x40
+    wb 0x20,0,0x41,4,0x49,0x0d,1
+    call wn_load
+    # All expressions belong to stage zero. Inputs already occupy
+    # the first arity slots. No pixel coordinates or cache are used.
+    imul ebx,ebp,WG_SIZE
+    add ebx,offset wg_nodes
+    cmp rbx,[wr_stop]
+    jae 1f
+    call wr_stage_nodes
+1:  wb 0x20,2
+    mov r8,[wn_result]
+    call wr_get
+    wb 0xfd,0x0b,2,0
+    wb 0x20,1,0x41
+    mov rax,rbp
+    shl rax,4
+    call w_signed
+    wb 0x6a,0x21,1
+    wb 0x20,2,0x41,16,0x6a,0x21,2
+    wb 0x20,0,0x41,4,0x6b,0x21,0
+    wb 0x0c,0,0x0b,0x0b
+    wb 0x20,0,0x45,0x04,0x40,0x0f,0x0b
+    jmp .Lmap_tail
+
+wn_load:
+    cmp ebp,1
+    jne 1f
+    wb 0x20,1,0xfd,0,2,0,0x21,3
+    ret
+1:  cmp ebp,2
+    jne .Lwn_gather
+    wb 0x20,1,0xfd,0,2,0,0x21,3
+    wb 0x20,1,0xfd,0,2,16,0x21,4
+    wb 0x20,3,0x20,4,0xfd,0x0d
+    wb 0,1,2,3,8,9,10,11,16,17,18,19,24,25,26,27
+    wb 0x20,3,0x20,4,0xfd,0x0d
+    wb 4,5,6,7,12,13,14,15,20,21,22,23,28,29,30,31
+    wb 0x21,4,0x21,3
+    ret
+.Lwn_gather:
+    xor ebx,ebx
+1:  cmp dword ptr [wg_nodes+rbx+WG_USES],0
+    je 2f
+    mov r8d,[wg_nodes+rbx+WG_LOCAL]
+    wb 0x20,1,0x20,1,0x20,1,0x20,1
+    wb 0xfd,0x5c,2                 # v128.load32_zero
+    lea rax,[r8*4]
+    call w_unsigned
+    .irp lane,1,2,3
+        wb 0xfd,0x56,2             # v128.load32_lane
+        imul eax,ebp,\lane
+        add eax,r8d
+        shl eax,2
+        call w_unsigned
+        wb \lane
+    .endr
+    wb 0x21
+    lea eax,[r8+3]
+    call w_byte
+2:  add ebx,WG_SIZE
+    imul eax,ebp,WG_SIZE
+    cmp ebx,eax
+    jb 1b
     ret

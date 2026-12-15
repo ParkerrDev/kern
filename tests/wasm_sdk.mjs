@@ -19,6 +19,21 @@ async function load(name, stream = true) {
   return program
 }
 
+const filters = await loadSlopLibrary({scalar:await read('filters-batch.wasm'),
+                                       simd:await read('filters-batch-simd.wasm')})
+const limits = filters.bindMapI32('clip',1).prepareMap(5)
+limits.input.set([-2147483648,5,101,-1,2147483647])
+assert.deepEqual([...limits.run()],[0,5,100,0,100])
+const triplets = BigInt64Array.of(1n,4n,3n,7n,-7n,0n,1n<<49n,1n<<50n,-6n)
+assert.deepEqual([...filters.bindMap('median64',3).map(triplets)],[3n,0n,1n<<49n])
+const operator = await createSlopLibraryWorker(filters.module)
+try {
+  const rows = Int32Array.of(5,6,3,8,9,-1,0,-1,1,55,23,49,4,5,6)
+  const middle = await operator.bindMapI32('middle',3).mapTransferred(rows)
+  assert.equal(rows.byteLength,0)
+  assert.deepEqual([...middle],[5,8,0,49,5])
+} finally { operator.close() }
+
 const vectors = await loadSlopLibrary(await read('vectors.wasm'))
 assert.equal(vectors.bindF32('length32',2)(3,4),5)
 assert.equal(vectors.bindF64('length64',2)(5,12),13)
@@ -247,5 +262,5 @@ for (const [width,height] of [[1,113],[4,7],[4,8],[15,8],[16,8],[23,9],[30,8],[3
   assert.deepEqual(prepared.pixels,expected)
   assert.deepEqual(prepared.run(55,21,9),shader.render(width,height,55,21,9))
 }
-console.log('Verified', manifest.length, 'files, color, rolling and vector libraries, both paint profiles, shader and streaming examples.')
+console.log('Verified', manifest.length, 'files, filters, color, rolling and vector libraries, both paint profiles, shader and streaming examples.')
 if (!supportsSlopSIMD()) console.log('SIMD unavailable in this engine. Vector examples skipped.')

@@ -345,4 +345,12 @@ theorem update (writes : Fin 4 → Bool) (old cached : Fin 4 → BitVec 64)
 
 end Batch
 
+/- A checked adapter may return the low word directly when both
+   operands of a bitwise operation were sign-extended words. -/
+theorem bitwiseWords (a b : BitVec 32) :
+    ((a &&& b).signExtend 64 = a.signExtend 64 &&& b.signExtend 64) ∧
+    ((a ||| b).signExtend 64 = a.signExtend 64 ||| b.signExtend 64) ∧
+    ((a ^^^ b).signExtend 64 = a.signExtend 64 ^^^ b.signExtend 64) := by
+  bv_decide
+
 end WasmSigned

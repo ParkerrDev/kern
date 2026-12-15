@@ -114,6 +114,18 @@
         "instruction_bytes": 3068,
         "no_inlining": 2412
       },
+      "filters-batch-simd.wasm": {
+        "sha256": "37019d230af23f469fab9b0d14dcd5a57c6ab03e1fa1408ade92f356d35a95cc",
+        "functions": 22,
+        "instruction_bytes": 7784,
+        "no_inlining": 6516
+      },
+      "filters-batch.wasm": {
+        "sha256": "5d8c699f721a6eb9100b48528ead2a6ae26a43fb5aab8d8602fa51c71d0c4bbf",
+        "functions": 22,
+        "instruction_bytes": 4784,
+        "no_inlining": 3264
+      },
       "linecount-chunks-vector.wasm": {
         "sha256": "dcfe2ed22a49098c6f8c42e1830d6175ce9703e67ba59a4a2f4811b1ac3ff885",
         "functions": 6,

@@ -22,7 +22,8 @@ class SumTests(unittest.TestCase):
         for name in ("count.wasm","count-vector.wasm","linecount-chunks.wasm","linecount-chunks-vector.wasm"):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 report.previous_sdk({**current,name:previous[name]})
-        for name in ("columns-chunks.wasm","columns-chunks-vector.wasm"):
+        for name in ("columns-chunks.wasm","columns-chunks-vector.wasm",
+                     "filters-batch.wasm","filters-batch-simd.wasm"):
             with self.subTest(missing=name), self.assertRaises(ValueError):
                 report.previous_sdk({k:v for k,v in current.items() if k!=name})
         with self.assertRaises(ValueError):

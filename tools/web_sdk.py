@@ -40,12 +40,17 @@ def compile_examples(work):
                     "--batch", "--relaxed-simd", "-o", relaxed], cwd=ROOT, check=True, timeout=30)
     files[relaxed.name] = relaxed.read_bytes()
     for name, methods in (("colors", ("rgba", "luma", "mix")), ("rolling", ("push", "recent", "reset")),
-                          ("vectors", ("length32:f32", "length64:f64"))):
+                          ("vectors", ("length32:f32", "length64:f64")),
+                          ("filters", ("clip:i32", "lower:i32", "middle:i32", "ascending:i32", "choose:i32",
+                                       "intensity:i32", "median64", "choose64"))):
         source = ROOT / "docs/web" / (name + ".kn")
         files[source.name] = source.read_bytes()
         flags = [] if name == "colors" else ["--io"]
         variants = {"": methods}
-        if name == "rolling":
+        if name == "filters":
+            flags = ["--no-solver"]
+            variants = {"-batch": methods, "-batch-simd": methods}
+        elif name == "rolling":
             variants["-i32"] = tuple(method + ":i32" for method in methods)
             variants["-batch"] = variants["-i32"]
         elif name == "colors":

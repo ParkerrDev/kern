@@ -23,6 +23,31 @@ console.log(luma(255, 0, 0)) // 77n
 
 Each binding checks the expected arity and accepts safe integers or signed 64-bit BigInts. Results are BigInts. To rebuild with the Linux compiler and solver, run `slop build colors.kn --target wasm32 --export rgba --export luma --export mix -o colors.wasm`. The helper `channel` stays private.
 
+## Filter signed integers in batches
+
+Load one module with eight named filters. Each row of `middle` holds three signed 32-bit integers. The five rows below use one vector group and one scalar call on a SIMD engine.
+
+```js
+import { loadSlopLibrary } from './slop.mjs'
+
+const filters = await loadSlopLibrary({
+  scalar: './filters-batch.wasm',
+  simd: './filters-batch-simd.wasm',
+})
+const middle = filters.bindMapI32('middle', 3)
+const rows = Int32Array.of(5,6,3, 8,9,-1, 0,-1,1, 55,23,49, 4,5,6)
+console.log(middle.map(rows)) // Int32Array [5, 8, 0, 49, 5]
+```
+
+Use `bindMap('median64', 3)` with a `BigInt64Array` for 64-bit inputs. To rebuild the SIMD library, run the following command. Omit `--simd` and change the output name to build the scalar version.
+
+```sh
+slop build filters.kn --target wasm32 --batch --simd --no-solver \
+  --export clip:i32 --export lower:i32 --export middle:i32 --export ascending:i32 \
+  --export choose:i32 --export intensity:i32 --export median64 --export choose64 \
+  -o filters-batch-simd.wasm
+```
+
 ## Measure distances
 
 The three `vectors` modules compute `sqrt(x*x + y*y)` with f32 or f64 arithmetic. Load the scalar library when task batches are unavailable. The loader automatically selects SIMD when given both batch modules.
