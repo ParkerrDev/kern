@@ -1,0 +1,213 @@
+--- a/src/wasm_stream.s
++++ b/src/wasm_stream.s
+@@ -24,6 +24,8 @@
+ ws_return_end: .quad 0
+ ws_length_end: .quad 0
+ ws_literal_length: .quad 0
++ws_length_local: .quad 0
++ws_loop_depth: .quad 0
+ .text
+ .macro ws_begin arity,locals=0
+     mov rax,[w_count]
+@@ -47,6 +49,7 @@
+ .endm
+ # A chunk procedure can now have index zero.
+ w_stream_init:
++    mov qword ptr [ws_loop_depth],0
+     cmp qword ptr [w_count],0
+     jne stream_policy
+     mov qword ptr [ws_chunk_index],-1
+@@ -69,7 +72,16 @@
+     mov rax,[code_end]
+     cmp rax,[w_atom_end]
+     jne push_result
+-    cmp byte ptr [rdi],0x42          # i64.const
++    mov qword ptr [ws_length_local],0
++    cmp byte ptr [rdi],0x20          # local.get
++    jne 1f
++    lea rcx,[rdi+2]
++    cmp rax,rcx
++    jne push_result
++    mov [ws_length_end],rax
++    mov qword ptr [ws_length_local],1
++    jmp push_result
++1:  cmp byte ptr [rdi],0x42          # i64.const
+     jne push_result
+     mov [ws_length_end],rax
+     mov rax,[w_literal_value]
+@@ -127,6 +139,150 @@
+     wb 0xad
+     jmp w_invalidate
+
++# A variable-length call inside a loop can reuse the length and key
++# when both operands are single local reads. Reject longer encodings,
++# nested expressions and all other instructions. The start, including
++# any call that computes it, remains on the stack and runs exactly once.
++ws_variable_count:
++    cmp qword ptr [ws_loop_depth],0
++    je .Lws_generic
++    cmp qword ptr [rbx+T_KIND],T_BUF
++    jne .Lws_generic
++    cmp qword ptr [rbx+F_COUNT],16
++    jb .Lws_generic
++    cmp qword ptr [rbx+F_CODE],16     # suffix uses base - 16
++    jb .Lws_generic
++    mov rcx,[ws_length_end]
++    cmp rcx,[w_atom_start]
++    jne .Lws_generic
++    cmp rdi,[w_atom_end]
++    jne .Lws_generic
++    lea rdx,[rcx+2]
++    cmp rdi,rdx
++    jne .Lws_generic
++    cmp byte ptr [rcx],0x20
++    jne .Lws_generic
++    movzx r10d,byte ptr [rcx-1]      # length local
++    movzx r11d,byte ptr [rcx+1]      # key local
++    lea rdi,[rcx-2]
++    wt 0x21,0                        # start
++    wb 0x1a,0x1a                     # known capacity and base
++    call ws_get_length
++    wb 0x42,16,0x7d
++    mov rax,[rbx+F_COUNT]
++    sub rax,15
++    mov edx,112
++    cmp rax,rdx
++    cmova rax,rdx
++    call w_const
++    wb 0x54,0x04,0x7e                # 16 <= length <= min(cap,127)
++    mov rax,[rbx+F_COUNT]
++    call w_const
++    call ws_get_length
++    wb 0x7d                          # capacity - length
++    wt 0x20,0
++    wb 0x54                          # last valid start < start
++    call ws_get_key
++    wb 0x42,0xff,1,0x56,0x72        # or key > 255
++    ws_trap
++    wb 0x42,0
++    wt 0x21,1                        # hits
++    wb 0x02,0x7e                     # block returning the total
++    call ws_count_groups
++    call ws_count_suffix
++    wt 0x20,1
++    wb 0x0b,0x05                     # end, else
++    mov rax,[rbx+F_CODE]
++    call w_const
++    mov rax,[rbx+F_COUNT]
++    call w_const
++    wt 0x20,0
++    call ws_get_length
++    call ws_get_key
++    mov eax,19
++    call .Lws_generic                # original checked countbyte
++    wb 0x0b
++    jmp w_invalidate
++
++ws_get_length:
++    wb 0x20
++    mov eax,r10d
++    jmp w_byte
++ws_get_key:
++    wb 0x20
++    mov eax,r11d
++    jmp w_byte
++
++# Bit k selects a group of 2^k bytes. After its last load, branch
++# out with the sum if all lower bits are clear. No cursor update or
++# overlapping load is needed in that case.
++ws_count_groups:
++    mov r8d,64
++.Lws_group_bit:
++    call ws_get_length
++    wb 0xa7,0x41
++    mov eax,r8d
++    call w_signed
++    wb 0x71,0x04,0x40                # i32.and, if
++    wt 0x20,1
++    xor r9d,r9d
++.Lws_group_load:
++    wt 0x20,0
++    wb 0xa7,0xfd,0,0
++    mov rax,[rbx+F_CODE]
++    add rax,r9
++    call w_unsigned
++    call ws_get_key
++    wb 0xa7,0xfd,15,0xfd,35,0xfd,100,0x69
++    test r9d,r9d
++    jz 1f
++    wb 0x6a                          # add before widening
++1:  add r9d,16
++    cmp r9d,r8d
++    jb .Lws_group_load
++    wb 0xad,0x7c
++    wt 0x21,1
++    wt 0x20,1
++    call ws_get_length
++    wb 0xa7,0x41
++    lea eax,[r8-1]
++    call w_byte
++    wb 0x71,0x45,0x0d,1,0x1a        # lower bits clear, br_if 1, drop
++    wt 0x20,0
++    mov eax,r8d
++    call w_const
++    wb 0x7c
++    wt 0x21,0
++    wb 0x0b
++    shr r8d,1
++    cmp r8d,16
++    jae .Lws_group_bit
++    ret
++
++# The remaining 1..15 bytes end the original field. Load its final
++# vector and discard the low lanes already visited by a full group.
++ws_count_suffix:
++    call ws_get_length
++    wb 0x42,15,0x83
++    wt 0x21,2
++    wt 0x20,2
++    wb 0xa7,0x04,0x40
++    wt 0x20,0
++    wt 0x20,2
++    wb 0x7c,0xa7,0xfd,0,0
++    mov rax,[rbx+F_CODE]
++    sub rax,16
++    call w_unsigned
++    call ws_get_key
++    wb 0xa7,0xfd,15,0xfd,35,0xfd,100,0x41,16
++    wt 0x20,2
++    wb 0xa7,0x6b,0x76,0x69,0xad
++    wt 0x20,1
++    wb 0x7c
++    wt 0x21,1
++    wb 0x0b
++    ret
++
+ # Each library call stages the adapter ID and a forward distance to
+ # the next site. Distances fit in 32 bits inside the 16 MiB body area.
+ # Keep the order explicit. A literal or table can contain any byte.
+@@ -137,6 +293,8 @@
+     je .Lws_generic
+     cmp qword ptr [ws_length_end],0
+     je .Lws_generic
++    cmp qword ptr [ws_length_local],0
++    jne ws_variable_count
+     mov r10,[ws_literal_length]
+     cmp r10,16
+     jb .Lws_generic
+@@ -1104,6 +1262,7 @@
+     wb 0x04,0x40
+     ret
+ w_task_loop:
++    inc qword ptr [ws_loop_depth]
+     wb 0x02,0x40,0x03,0x40
+     ret
+ w_task_guard:
+@@ -1111,6 +1270,7 @@
+     wb 0x0d,1
+     ret
+ w_task_repeat:
++    dec qword ptr [ws_loop_depth]
+     wb 0x0c,0,0x0b,0x0b
+     ret
+ w_task_catch:

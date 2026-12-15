@@ -156,6 +156,46 @@ theorem suffixBit (bits rest lane : BitVec 32)
       (if lane < rest then (bits >>> (shift + lane)) &&& 1 else 0) := by
   bv_decide
 
+/- The loop fast path first compares the untruncated unsigned length
+   with min (capacity+1) 128. Only then is subtraction safe. -/
+theorem localGuard (capacity start n : Nat) (small : n < min (capacity + 1) 128) :
+    n < 128 ∧ n ≤ capacity ∧
+    (start ≤ capacity - n ↔ start ≤ capacity ∧ n ≤ capacity - start) := by
+  omega
+
+/- The cursor advances by a set bit at a time. On an early branch
+   the chosen groups exactly cover the original field. -/
+theorem localGroups (n : BitVec 32) (short : n < 128) :
+    let a := n &&& 64
+    let b := n &&& 32
+    let c := n &&& 16
+    a ≤ n ∧ a + b ≤ n ∧ a + b + c ≤ n ∧
+    a + b + c + (n &&& 15) = n ∧
+    ((n &&& 63) = 0 → a = n) ∧
+    ((n &&& 31) = 0 → a + b = n) ∧
+    ((n &&& 15) = 0 → a + b + c = n) := by
+  bv_decide
+
+/- A field smaller than one full vector has no previous group.
+   Select disjoint 8, 4, 2 and 1 byte loads, with no load at zero. -/
+theorem smallLoads (n : BitVec 32) (short : n < 16) :
+    let a := n &&& 8
+    let b := n &&& 4
+    let c := n &&& 2
+    let d := n &&& 1
+    a ≤ n ∧ a + b ≤ n ∧ a + b + c ≤ n ∧
+    a + b + c + d = n ∧ (n = 0 → a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0) := by
+  bv_decide
+
+/- Only the low lanes of load64_zero, load32_zero and load16_splat
+   correspond to distinct input bytes. This also holds for key zero. -/
+theorem partialMask (bits width lane : BitVec 32)
+    (size : width = 8 ∨ width = 4 ∨ width = 2) (index : lane < 16) :
+    let keep := ((1 : BitVec 32) <<< width) - 1
+    let bit := (1 : BitVec 32) <<< lane
+    (bits &&& keep &&& bit) = (if lane < width then bits &&& bit else 0) := by
+  bv_decide
+
 /- The fixed path knows n fits the declared buffer. Compare the original
    unsigned start against capacity - n before narrowing the address. -/
 theorem fixedGuard (capacity start n : Nat) (fits : n ≤ capacity) :

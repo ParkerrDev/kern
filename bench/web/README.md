@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+The [source loop comparison](scan-rows.md) measures 1,048,576 byte counts per block in six languages. For lengths below 16, Slop's Node median fell from 10.182 to 6.667 ms against b700700. Rust led at 5.144 ms. Slop regressed in Node on both ranges above 127 bytes. Against the fastest peer across 20 cases Slop led five times, tied once and trailed 14 times. The [repeat](history/row-scans/repeat/runs.json) gave four leads, two ties and 14 losses.
+
 The [variable length counter](fields.md) compares calls from JavaScript and Wasm on 64-byte records and on every length below 256. Slop led the lowest peer median in 10 of 24 cases, tied in two and trailed in 12. Against 5c3fc81 the time fell in 14 cases, tied in four and rose in six. The 128 to 255 byte Wasm batch got faster in Node, Chromium and WebKit. The 64-byte Wasm batch got slower in WebKit. The [raw runs](history/fields) include identical builds and both orders.
 
 The [scalar row comparison](broadcast.md) measures six frame sizes in portable and relaxed SIMD. At 160 × 2,400, computing one word per row cut median frame time by 3.4% to 14.3% against bd3e111. Across all 48 cases Slop led the fastest of five other compiler outputs 27 times, tied nine times and trailed 12 times. Including a hand-edited AssemblyScript module gave 11 leads, 13 ties and 24 losses. The [copy size probe](tiles.md) records the alternatives, including the slower variants.

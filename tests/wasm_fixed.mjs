@@ -111,10 +111,125 @@ async function expressions() {
   checks++
 }
 
+// The fast path must consume only the two complete local reads, never
+// the start expression or another count in an enclosing argument list.
+async function movingFields() {
+  for (const cap of [15,16,17,31,63,126,127,128,272]) {
+    const source = `task {
+      buf data[${cap}]; buf hdr[24]; buf out[8]; buf calls[1];
+      proc at(pos){calls[0]=calls[0]+1;return pos;}
+      proc tally(pos,n,key){
+        var j=0;
+        var total=0;
+        while j<2 {
+          var k=0;
+          while k<2 {
+            total=total+countbyte(data,at(pos),n,key);
+            k=k+1;
+          }
+          j=j+1;
+        }
+        return total;
+      }
+      proc main(){
+        if read(0,hdr,0,24)!=24{return 1;}
+        if read(0,data,0,len(data))!=len(data){return 1;}
+        let pos=bitcast_i64(load64(hdr,0));
+        let n=bitcast_i64(load64(hdr,8));
+        let key=bitcast_i64(load64(hdr,16));
+        store32(out,0,tally(pos,n,key));
+        store32(out,4,calls[0]);
+        write(1,out,0,8);
+        return 0;
+      }
+    }`
+    const simd = await build(source)
+    if (process.env.KERN_WABT) {
+      const wat = execFileSync('wasm2wat',[dir+'/fixed.wasm'],{encoding:'utf8'})
+      const tally = wat.split('(func (;1;)')[1].split('(func (;2;)')[0]
+      assert.equal(tally.includes('i8x16.bitmask'),cap>=16)
+      assert.ok(tally.includes('call 0') && tally.includes('call 6'))
+    }
+    const packet = Buffer.alloc(24+cap), result = Buffer.alloc(8)
+    const data = packet.subarray(24)
+    result.writeUInt32LE(4,4)
+    function query(pos,n,key,expected=null) {
+      ;[pos,n,key].forEach((v,i)=>packet.writeBigInt64LE(BigInt(v),i*8))
+      const got=simd.run(packet,8)
+      if (expected===null) assert.deepEqual(got,{status:2,fault:true,output:new Uint8Array()})
+      else {
+        result.writeUInt32LE(4*expected)
+        assert.equal(got.status,0)
+        assert.deepEqual(Buffer.from(got.output),result)
+      }
+      checks++
+    }
+    for (let n=0;n<=cap;n++) {
+      const pos=cap-n
+      data.fill(255)
+      query(pos,n,255,n)
+      query(pos,n,0,0)
+      data.fill(0)
+      query(pos,n,0,n)
+      for (let i=0;i<cap;i++) data[i]=i%5===1?10:0
+      query(pos,n,10,data.subarray(pos).filter(x=>x===10).length)
+    }
+    for (const n of [0,1,15,16,17,31,32,63,64,96,112,127,128,cap]) {
+      query(cap+1-n,n,0)
+      query(0,n+2**32,0)
+      if (n<=cap) for (const bad of [-1,256,2**32,2n**62n]) query(0,n,bad)
+      for (const bad of [-1,2**32,2n**62n]) query(bad,n,0)
+    }
+    query(0,-1,255)
+  }
+}
+
+async function variableExpressions() {
+  const source = (expression,extra='')=>`task {
+    buf b[160]; buf out[8];
+    proc main(){
+      if read(0,b,0,len(b))!=len(b){return 1;}
+      var i=0;
+      var n=16;
+      let key=10;
+      ${extra}
+      while i<2 {
+        store32(out,4*i,${expression});
+        n=n+1;
+        i=i+1;
+      }
+      write(1,out,0,8);
+      return 0;
+    }
+  }`
+  const data=new Uint8Array(160).fill(10)
+  const extra=Array.from({length:130},(_,i)=>
+    'let pad'+i+'='+(i?'pad'+(i-1):'key')+';').join('')+'let late=pad129;'
+  for (const [expr,want,locals=''] of [
+    ['countbyte(b,i,n,key)',[16,17]],
+    ['countbyte(b,i,n,key)+countbyte(b,i,n,key)',[32,34]],
+    ['countbyte(b,countbyte(b,i,n,key),n,key)',[16,17]],
+    ['countbyte(b,0,countbyte(b,i,n,key),key)',[16,17]],
+    ['countbyte(b,0,n,countbyte(b,i,n,key))',[0,0]],
+    ['countbyte(b,0,n+1,key)',[17,18]],
+    ['countbyte(b,0,n,key+1)',[0,0]],
+    ['countbyte(b,i,n,late)',[16,17],extra],
+    ['countbyte(b,0,n,key/(1-i))',null],
+    ['countbyte(b,0,n,key)+4294967296',null]
+  ]) {
+    const got=(await build(source(expr,locals))).run(data,8)
+    if (want===null) assert.deepEqual(got,{status:2,fault:true,output:new Uint8Array()})
+    else assert.deepEqual(got,{status:0,fault:false,output:new Uint8Array(new Uint32Array(want).buffer)},expr)
+    checks++
+  }
+}
+
 try {
+  await movingFields()
+  await variableExpressions()
   await sizes()
   await expressions()
-  console.log(checks,'fixed and fallback counts checked')
+  console.log(checks,'fixed, moving and fallback counts checked')
 } finally {
   rmSync(dir,{recursive:true,force:true})
 }

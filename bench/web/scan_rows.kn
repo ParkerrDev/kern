@@ -1,0 +1,21 @@
+task {
+  buf data[327600];
+  buf out[4194304];
+  proc batch(rows,mask,width,salt){
+    var i=0;
+    while i<rows {
+      let start=bit(i,15);
+      let size=width+bit(ushr(i,4),mask);
+      let key=bit(ushr(i,11)+salt,255);
+      store32(out,i*4,countbyte(data,start,size,key));
+      i=i+1;
+    }
+    return 0;
+  }
+  proc main(){
+    if read(0,data,0,len(data))!=len(data){return 1;}
+    if batch(1048576,data[0],data[1],data[2])!=0{return 1;}
+    write(1,out,0,len(out));
+    return 0;
+  }
+}
