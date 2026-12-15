@@ -37,6 +37,25 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## Field operations against bawk
+
+[Ten operations](../../docs/blood-architecture.md#ten-field-operations-against-bawk) compare [lfields](../../docs/fields.md) with the Linux x86-64 v3 Blood bawk 0.1.1 executable. Put the release binary in `.research/blood/bawk-files/bawk`. Its SHA-256 must match the pinned tool in [the reference](../../bench/cli.json). Use Linux x86-64 with GNU binutils, Make, a C compiler, Python 3.10 or newer, taskset and bubblewrap. Choose two allowed logical CPUs and a fresh output name. Reserve 2 GiB of local storage under `build`.
+
+```sh
+mkdir -p build/fields/frozen
+git archive ac460f11bff937bf21c063c7837da2daee7dc247 Makefile src native utilities/lfields.kn | tar -xf - -C build/fields/frozen
+make -j1 -C build/fields/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/fields/run.host.json -- \
+  python3 -B -m evaluation.cli.fields --frozen build/fields/frozen build/fields/run.json
+python3 -B -m evaluation.observe report build/fields/run.host.json
+```
+
+The [runner](fields.py) generates one table and two logs. The table has 1,049,852 distinct rows with repeated keys. The logs repeat 65,536 variable-width rows with a padded final field. All files have seven tab-separated fields per row. Integer results fit both tools exactly. The digit mask matches the AWK expression on the generated ASCII status codes. Equal-width replacement uses a literal with no regular expression metacharacters.
+
+Python computes a reference independently. Every launch must match its line count and SHA-256 digest. Counts by key compare sorted rows, retaining duplicates. Other outputs must match in order. Validation and fixture setup run outside the timer. Both programs inherit the same input file and write to a pipe. The [timer](../distance/measure.c) measures fork through exit, user plus system CPU time and process peak RSS. The lower CPU number runs each measured command. The other drains the pipe and checks its output. The cache is warm.
+
+Two warmup blocks precede 30 measured blocks. Both query order and tool order shuffle with seed 14521. The [paired analysis](listing.py) resamples complete pairs 10,000 times and applies Bonferroni tails across 30 comparisons. A ratio below one favors SlopLang. Intervals apply to the paired geometric ratio. The displayed medians are descriptive. The [archive](../../bench/cli-fields.json) retains flags, commands, executable hashes, input and expected output digests, raw samples, intervals and the host audit summary. Debug paths vary, so the runner checks the compiler's loaded image as well as recording the full executable digest.
+
 ## One build across all 24 commands
 
 [Comparison](../../docs/blood-architecture.md#one-build-across-all-24-commands) · [Runner](joint.py) · [Inputs, commands and samples](../../bench/cli-joint.json) · [Medians and intervals](../../docs/blood-joint.csv)

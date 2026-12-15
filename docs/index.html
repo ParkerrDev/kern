@@ -20,12 +20,12 @@
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
-  <script defer src="sprint.js?v=974c61368771"></script>
+  <script defer src="sprint.js?v=c1a2acc850bd"></script>
   <link rel="stylesheet" href="sprint.css?v=7d97bae350f6">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=38293d6622a6"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
-  <script defer src="workloads.js?v=6f9a11523430"></script>
+  <script defer src="workloads.js?v=25f7144ec4b1"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
   <script defer src="picker.js?v=914eb6266f60"></script>
@@ -192,6 +192,18 @@ Input     Expected
                 <option value="focus-links">Find symbolic links</option>
                 <option value="focus-suffix">Find numbered Rust files</option>
               </optgroup>
+              <optgroup label="Field operations vs bawk">
+                <option value="fields-sum">57 MiB · Sum column 3</option>
+                <option value="fields-first">57 MiB · Print column 1</option>
+                <option value="fields-count">57 MiB · Count by key</option>
+                <option value="fields-mask">57 MiB · Match 5xx status codes</option>
+                <option value="fields-literal">57 MiB · Select 404 responses</option>
+                <option value="fields-project">57 MiB · Print columns 5, 1, 3</option>
+                <option value="fields-replace">57 MiB · Replace api with web</option>
+                <option value="fields-errors">220 MiB · Select WARN records</option>
+                <option value="fields-times">220 MiB · Sum column 6</option>
+                <option value="fields-large">1.13 GB · Sum column 6</option>
+              </optgroup>
               <optgroup label="Earlier search study">
                 <option value="alternatives">Match three patterns</option>
                 <option value="literal">Find literal text</option>
@@ -272,7 +284,8 @@ Input     Expected
               <div class="selectbox">
                 <select id="blood-rows">
                   <option value="summary">One per tool</option>
-                  <option value="all">All 24 comparisons</option>
+                  <option value="all">24 commands across five tools</option>
+                  <option value="fields">10 field operations vs bawk</option>
                   <option value="focus">Three close file searches</option>
                   <option value="original">Original 24 comparisons</option>
                   <option value="search">Earlier search study</option>

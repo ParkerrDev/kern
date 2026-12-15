@@ -736,6 +736,11 @@ GUIDES = {
     "refs": ("Source study", "docs/references.md"),
     "bloodTools": ("Blood and Rust utility comparison", "docs/blood.md"),
     "bloodArchitecture": ("Blood and ZeroLang design review", "docs/blood-architecture.md"),
+    "bloodFields": ("Ten field operations against bawk, 640 launches", "bench/cli-fields.json"),
+    "bloodFieldsRunner": ("Generate, check and measure three tab-separated inputs", "evaluation/cli/fields.py"),
+    "bloodFieldsTable": ("Elapsed time, CPU time and peak RSS against bawk", "docs/blood-fields.csv"),
+    "bloodFieldsTool": ("Streaming column operations", "utilities/lfields.kn"),
+    "bloodFieldsProof": ("Checked search across groups of matching bytes", "proofs/FieldScan.lean"),
     "bloodJoint": ("One build across all 24 Blood commands", "bench/cli-joint.json"),
     "bloodJointTable": ("72 paired estimates and adjusted intervals", "docs/blood-joint.csv"),
     "bloodJointRunner": ("Rebuild and check all 24 commands on one CPU pair", "evaluation/cli/joint.py"),
@@ -1048,6 +1053,7 @@ def related(group, key, row):
     if group == "comparators":
         if key == "Blood":
             return ["stats", "refs", "bloodTools", "bloodArchitecture", "bloodJoint", "bloodJointTable",
+                    "bloodFields", "bloodFieldsRunner", "bloodFieldsTable", "bloodFieldsTool", "bloodFieldsProof",
                     "bloodJointRunner", "bloodSearch", "bloodSearchRunner", "bloodSearchTable",
                     "bloodTail", "bloodTailTable", "bloodBatches", "bloodResults", "bloodPaths",
                     "bloodInitial", "bloodRecords", "bloodRunner", "bloodPaired", "bloodScorecard",

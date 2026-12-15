@@ -16,7 +16,7 @@
     const tool = key === "files" ? "lfind" : key === "compressed" ? "zstd + lgrep" : "lgrep";
     return trial(scores[key], detail[key], tool, "bgrep", what);
   }
-  function trial(rows, {count, rounds, sooner, wall}, tool, label, what, key) {
+  function trial(rows, {count, rounds, sooner, wall, rows: records}, tool, label, what, key) {
     return {
       rows, rounds, labels: [tool, label, "Earlier build"],
       summary: () => {
@@ -24,6 +24,7 @@
           wall[0] > 1 ? "The adjusted interval favors Blood." : "The adjusted interval leaves the lead uncertain.";
         const result = key === "apparent" ? "Both tools counted " + detail[key].bytes.toLocaleString("en-US") +
           " bytes. Blood also ranked entries." :
+          what === "sum" ? "Both tools returned the same sum for " + records.toLocaleString("en-US") + " rows." :
           key === "sum" ? "Both tools returned the same sum for a million rows." :
           key === "entries" ? "Both tools built the same object from 5,000 entries." :
           "Both tools returned " + count.toLocaleString("en-US") + " " + what + ".";
@@ -76,10 +77,17 @@
   for (const [key, rows] of Object.entries(followup.scores)) {
     changes["focus-" + key] = trial(rows, followup.detail[key], "lfind", "bfd", titles[key]);
   }
+  const fields = slopData.bloodFields;
+  const fieldTitles = {sum: "sum", first: "first fields", count: "key counts", mask: "5xx responses",
+    literal: "404 responses", project: "rows with three selected fields", replace: "rewritten rows",
+    errors: "warning records", times: "sum", large: "sum"};
+  for (const [key, rows] of Object.entries(fields.scores)) {
+    changes["fields-" + key] = trial(rows, fields.detail[key], "lfields", "bawk", fieldTitles[key]);
+  }
   const comparisons = Object.values(scores);
   const wins = comparisons.filter(row => row.SlopLang.wall < row.Blood.wall).length;
   const clear = Object.values(detail).filter(row => row.wall[1] < 1).length;
-  get("sprint-tally").textContent = "In the 24-command replay, SlopLang had the lower median elapsed time in " +
+  const tally = "In the 24-command replay, SlopLang had the lower median elapsed time in " +
     wins + ". Adjusted 95% intervals supported a lead in " + clear + ".";
 
   let frame;
@@ -120,6 +128,9 @@
   function select(animate) {
     const {rows, labels, rounds, blood, summary} = changes[task.value];
     const {SlopLang: current, Previous: old} = rows;
+    const field = task.value.startsWith("fields-");
+    get("sprint-tally").textContent = field ?
+      "One lfields executable handled ten operations on generated tab-separated data. The test covers a subset of AWK." : tally;
     get("sprint-times").replaceChildren();
     lanes = [
       lane("SlopLang", labels[0], "current", current.wall),
@@ -129,7 +140,7 @@
     get("sprint-summary").textContent = old ?
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
-    get("sprint-note").textContent = (task.value.startsWith("joint-") ? "24-command study. " :
+    get("sprint-note").textContent = (field ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

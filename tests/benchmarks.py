@@ -694,7 +694,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "all", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -836,6 +836,53 @@ class Pilot(unittest.TestCase):
                     {"revisions": {}}, {"flags": []}, {"fixture": {}}):
             with self.assertRaises(ValueError):
                 scans.checked({**study, **bad})
+
+    def test_blood_field_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import fields, listing
+        study = json.loads(fields.ARCHIVE.read_bytes())
+        scores = fields.checked(study)
+        self.assertEqual(len(scores), 10)
+        self.assertEqual(scores, study["medians"])
+        self.assertEqual(sum(len(p) for b in study["samples"] for p in b.values()), 640)
+        intervals = listing.intervals(study, tuple(fields.JOBS), fields.NAMES)
+        self.assertEqual(intervals, study["intervals"])
+        self.assertEqual(intervals["family_size"], 30)
+        self.assertTrue(all(cell["simultaneous95"][1] < 1 for cell in intervals["cells"].values()))
+        self.assertIn("memory_pressure_over_5pct", study["observation"]["risks"])
+        self.assertEqual({k: v["size"] for k, v in study["inputs"].items()}, fields.SIZES)
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        summary, sheet = fields.export()
+        self.assertEqual(summary, public["bloodFields"])
+        self.assertEqual(sheet, Path("docs/blood-fields.csv").read_text())
+        self.assertEqual(len(list(csv.DictReader(sheet.splitlines()))), 30)
+        self.assertEqual(sum(d["sooner"] for d in summary["detail"].values()), 297)
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        options = [v for v in page.options["sprint-task"] if v.startswith("fields-")]
+        self.assertEqual(options, ["fields-" + k for k in scores])
+        for key, values in scores.items():
+            source = study["inputs"][fields.JOBS[key][0]]
+            self.assertEqual(summary["detail"][key]["rows"], source["rows"])
+            for field, unit in zip(("wall", "cpu", "rss"), study["columns"], strict=True):
+                self.assertLess(values["SlopLang"][field], values["Blood"][field])
+                bounds = intervals["cells"][key + "/Blood/" + unit]["simultaneous95"]
+                self.assertEqual(summary["detail"][key][field], bounds)
+        samples = study["samples"]
+        reordered = [dict(reversed(list(samples[0].items()))), *samples[1:]]
+        for bad in ({"acceptance": "PASS"}, {"samples": samples[1:]}, {"samples": reordered},
+                    {"cpus": [22, 22]}, {"flags": []}, {"compiler": "unknown"}, {"revision": "other"},
+                    *({key: {}} for key in fields.PINS)):
+            with self.assertRaises(ValueError):
+                fields.checked({**study, **bad})
+        expected = dict(count=2, sha256=sha256(b"a\t2\nb\t3\n").hexdigest())
+        fields.verify(b"b\t3\na\t2\n", "count", expected)
+        for bad in (b"a\t2\nb\t3", b"a\t2\nb\t3\nb\t3\n", b"a\t2\na\t2\n", b"a\t2\nb\t4\n"):
+            with self.assertRaises(ValueError):
+                fields.verify(bad, "count", expected)
+        with self.assertRaises(ValueError):
+            fields.verify(b"b\t3\na\t2\n", "project", expected)
 
     def test_blood_joint_replay(self):
         sys.path.insert(0, ".")

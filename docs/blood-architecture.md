@@ -4,6 +4,35 @@
 
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
 
+## Ten field operations against bawk
+
+[Interactive comparison](https://slop-lang.org/?compare=Blood&rows=fields#compare) · [Medians and paired intervals](blood-fields.csv) · [All 640 launches](../bench/cli-fields.json) · [Reproduce](../evaluation/cli/README.md#field-operations-against-bawk)
+
+On one shared Linux x86-64 laptop, [lfields](fields.md) had lower median elapsed time, CPU time and peak RSS than [bawk 0.1.1](https://blood-lang.org/bawk) on all ten queries across three generated files. All 30 simultaneous 95% intervals favored SlopLang. It finished sooner in 297 of 300 measured pairs. The 1.132 GB sum took 15.5% less time. The largest relative gain came from matching three-byte status codes, where SlopLang used a fixed digit mask and bawk evaluated the equivalent regular expression.
+
+Each cell gives **SlopLang / Blood** medians. Lower is better.
+
+| Operation | Input | Elapsed ms | CPU ms | Peak RSS KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Sum column 3 | 57 MiB | 26.02 / 47.49 | 25.80 / 47.14 | 656 / 3,316 |
+| Print column 1 | 57 MiB | 30.39 / 45.29 | 28.00 / 44.70 | 556 / 3,400 |
+| Count by key | 57 MiB | 31.20 / 53.98 | 30.98 / 53.49 | 756 / 3,824 |
+| Match 5xx | 57 MiB | 33.31 / 183.84 | 31.06 / 183.29 | 758 / 3,546 |
+| Select 404 | 57 MiB | 21.57 / 41.27 | 19.52 / 40.88 | 556 / 3,362 |
+| Print columns 5, 1, 3 | 57 MiB | 89.98 / 119.51 | 85.11 / 117.19 | 760 / 3,400 |
+| Replace api with web | 57 MiB | 39.18 / 49.73 | 33.05 / 48.55 | 760 / 3,388 |
+| Select WARN | 220 MiB | 43.23 / 80.33 | 39.78 / 79.86 | 552 / 3,394 |
+| Sum column 6 | 220 MiB | 89.14 / 105.48 | 88.77 / 105.07 | 556 / 3,388 |
+| Sum column 6 | 1.132 GB | 439.84 / 520.44 | 438.61 / 518.62 | 554 / 3,400 |
+
+**Why the later columns got faster.** The first implementation restarted the checked delimiter search for every column. The [compiler change](https://github.com/ParkerrDev/slop-lang/commit/ac460f11bff937bf21c063c7837da2daee7dc247) lets one checked search skip a chosen number of matches. The x86-64 helper compares 16 bytes and consumes matching positions in order. The [Lean model](../proofs/FieldScan.lean) shows when a block can be skipped. The model assumes accurate comparison masks. [Differential tests](../tests/find_skip.mjs) check the emitted behavior on x86-64, emulated AArch64 and scalar and SIMD WebAssembly.
+
+**What the utility does.** One executable accepts columns and predicates at launch. It skips records without a nonempty literal, checks the selected field of each candidate and performs equal-width substitutions in place. Counts use open addressing, full key comparisons and a dense list in first-seen order. The 17,203-byte executable implements six bounded operations. The 1,596,336-byte bawk binary implements a much broader AWK language. Peak RSS measures pages touched during this workload. It excludes untouched buffer capacity.
+
+**Scope.** These ten local comparisons use three generated tab-separated files. The large logs repeat a block of 65,536 variable-width records. Some operations overlap the earlier 24-command study. Blood publishes 18 workloads and results from several machines. Its source corpora and full workload matrix still need matching replays. Quoted CSV, arbitrary AWK programs, Unicode behavior, high-cardinality keys, cold storage and other processors remain open.
+
+The runner pinned both programs to the same logical CPU and shuffled their order over two warmups and 30 measured rounds. It checked the complete output after each launch. Host monitoring flagged CPU pressure, throttling, memory pressure and I/O pressure. Repeat on quiet, independent machines before generalizing.
+
 ## One build across all 24 commands
 
 The [December 14 build](https://github.com/ParkerrDev/slop-lang/tree/d9b7d5e169860794107358123017104c2cbfce23) had lower medians on all 24 commands for elapsed time, CPU time and per-process peak RSS. **The paired intervals supported 69 of those 72 leads.** Three elapsed comparisons were inconclusive in this run. All three search a 395,600-entry directory tree with Blood bfd 0.1.2.
@@ -182,7 +211,7 @@ The [pinned repository](https://github.com/anomalyco/blood/tree/5a34411bb54248d8
 | [bfd 0.1.2](https://blood-lang.org/bfd) | Workers can take directory work from other workers. Complete path output and literal patterns have dedicated paths. | The full option matrix, skewed real trees, expensive output destinations and cold storage. |
 | [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Allocated blocks, sparse files, hard-link deduplication, mount boundaries, freshness and cross-platform totals. |
 | [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Arbitrary field order and escaping, missing fields, grouping, updates, slurping, large arrays and invalid inputs. |
-| [bawk 0.1.1](https://blood-lang.org/bawk) | A plan selected from compiled operations can use a vector literal filter, a lazy DFA or a general matcher. | Five local tasks cover a subset of the advertised 18 workloads. Add field projection, substitutions, general expressions, Unicode and longer rows. |
+| [bawk 0.1.1](https://blood-lang.org/bawk) | A plan selected from compiled operations can use a vector literal filter, a lazy DFA or a general matcher. | Local replays include column selection, grouping, fixed masks and literal substitution. Match the original corpora, general expressions, quoted CSV, Unicode, sparse matches and longer records. |
 
 The upstream sites use several machines, tool versions and corpora. No upstream speedup enters the local scores.
 

@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["all", "original", "search", "followups", "focus"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["all", "original", "search", "followups", "focus", "fields"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -267,13 +267,25 @@ const workloadGroups = (() => {
     const all = original || (name === "Blood" && bloodRows.value === "all");
     const followups = name === "Blood" && bloodRows.value === "followups";
     const search = name === "Blood" && bloodRows.value === "search";
+    const fields = name === "Blood" && bloodRows.value === "fields";
     const focus = name === "Blood" && bloodRows.value === "focus";
-    const joint = name === "Blood" && !search && !followups && !original && !focus;
-    const study = focus ? slopData.bloodTail : joint ? slopData.bloodJoint : null;
-    const bloodFile = search ? "blood-search.csv" : followups ? "blood-followups.csv" :
+    const joint = name === "Blood" && !search && !followups && !original && !focus && !fields;
+    const study = fields ? slopData.bloodFields : focus ? slopData.bloodTail : joint ? slopData.bloodJoint : null;
+    const bloodFile = fields ? "blood-fields.csv" : search ? "blood-search.csv" : followups ? "blood-followups.csv" :
       original ? "blood.csv" : focus ? "blood-tail.csv" : "blood-joint.csv";
     $("blood-csv").href = bloodFile;
-    const rows = focus ? [
+    const rows = fields ? [
+      ["sum", "57 MiB · Sum column 3"],
+      ["first", "57 MiB · Print column 1"],
+      ["count", "57 MiB · Count by key"],
+      ["mask", "57 MiB · Match 5xx status codes"],
+      ["literal", "57 MiB · Select 404 responses"],
+      ["project", "57 MiB · Print columns 5, 1, 3"],
+      ["replace", "57 MiB · Replace api with web"],
+      ["errors", "220 MiB · Select WARN records"],
+      ["times", "220 MiB · Sum column 6"],
+      ["large", "1.13 GB · Sum column 6"]
+    ] : focus ? [
       ["jpg", "JPEG files"], ["links", "Symbolic links"], ["suffix", "Digit before .rs"]
     ] : search ? [
       ["alternatives", "Match three patterns"], ["literal", "Literal search"],
@@ -344,6 +356,8 @@ const workloadGroups = (() => {
         if (rows.some(([key]) => uncertain.includes(key))) notes.push("† The paired result is inconclusive.");
         if (focus) notes.push("These three searches had uncertain elapsed times in the 24-command study. " +
           "This separate replay used 60 rounds and a newer compiler. The CSV includes the previous walker built with that compiler.");
+        else if (fields) notes.push("lfields and bawk read the same generated tab-separated records on one logical CPU. " +
+          "Each of 30 rounds checked the complete output. These ten operations cover part of AWK. Blood’s own benchmark uses different inputs.");
         else notes.push("One build, 30 rounds on a shared Linux laptop. Two commands list the same paths. " +
           "SlopLang uses fixed text and JSON formats and an external zstd decoder. Blood reports extra disk details.");
       } else if (original) {

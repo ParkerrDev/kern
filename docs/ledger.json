@@ -30316,6 +30316,11 @@
           "bloodArchitecture",
           "bloodJoint",
           "bloodJointTable",
+          "bloodFields",
+          "bloodFieldsRunner",
+          "bloodFieldsTable",
+          "bloodFieldsTool",
+          "bloodFieldsProof",
           "bloodJointRunner",
           "bloodSearch",
           "bloodSearchRunner",
@@ -34130,7 +34135,32 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "f08b75b6d6d3cd51edb9e9c97aee5f9bc475569c2956125a306889eb3fd795b0"
+      "sha256": "926da6bc9259895979028b1e64060dae949bb2a0516db35fd7cf8f6b01167d19"
+    },
+    "bloodFields": {
+      "label": "Ten field operations against bawk, 640 launches",
+      "path": "bench/cli-fields.json",
+      "sha256": "d54c652f65037e6a6d0fec74dab31efc475abdb8594e78e1ea6b5bbd29aea70c"
+    },
+    "bloodFieldsRunner": {
+      "label": "Generate, check and measure three tab-separated inputs",
+      "path": "evaluation/cli/fields.py",
+      "sha256": "a4f2e07079b67334a7fa349e49c605fc2d80538e6de3626d86e2e0c30d63d14d"
+    },
+    "bloodFieldsTable": {
+      "label": "Elapsed time, CPU time and peak RSS against bawk",
+      "path": "docs/blood-fields.csv",
+      "sha256": "30ed3119ade9519037a1833873483025e124f30ed822232133260ec652cb7239"
+    },
+    "bloodFieldsTool": {
+      "label": "Streaming column operations",
+      "path": "utilities/lfields.kn",
+      "sha256": "fbd50a67b9a345243769c1138e464ca8a9c8ceba0bd90648ed9d5527da48b203"
+    },
+    "bloodFieldsProof": {
+      "label": "Checked search across groups of matching bytes",
+      "path": "proofs/FieldScan.lean",
+      "sha256": "c912b370334a2da7b5821574bed016fb1f47c8479b4dd58265d3130663fd4696"
     },
     "bloodJoint": {
       "label": "One build across all 24 Blood commands",
