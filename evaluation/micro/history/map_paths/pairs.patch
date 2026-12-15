@@ -1,0 +1,34 @@
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -2838,0 +2839 @@
++    push r10
+@@ -2857,0 +2859 @@
++    mov r10d,8
+@@ -2866 +2868,8 @@
+-    mov r11,r13
++    cmp r13,1
++    jne 1f
++    # With one pair per row the full stride is the inner step.
++    # Only the last iteration reaches the row boundary.
++    add r10,r14
++    mov r13,r12
++    mov r12d,1
++1:  mov r11,r13
+@@ -2890 +2899 @@
+-    add rbx,8
++    add rbx,r10
+@@ -2910 +2919 @@
+-    add rbx,8
++    add rbx,r10
+@@ -2933,3 +2942,3 @@
+-    mov rax,[rdi+rax*8+16]
+-    mov rcx,rax
+-    shr rcx,32
++    # Both halves are within the selected slot. Read them independently.
++    mov ecx,[rdi+rax*8+20]
++    mov eax,[rdi+rax*8+16]
+@@ -2945 +2954 @@
+-    add rbx,8
++    add rbx,r10
+@@ -3023,0 +3033 @@
++    pop r10

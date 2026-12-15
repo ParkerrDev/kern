@@ -1,0 +1,28 @@
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -3143,0 +3144,25 @@
++    # A new row can use its home slot until the first collision.
++    # Keep the tagged zero key occupied, including a zero payload.
++    cmp dword ptr [rdi-4],0
++    jne 1f
++.Lrows_direct:
++    mov r8,[rdx]
++    mov eax,r8d
++    and eax,esi
++    cmp qword ptr [rdi+rax*8],0
++    jne .Lrows_existing
++    cmp eax,ebx
++    je .Lrows_existing
++    inc r9d
++    test r8d,r8d
++    cmovz ebx,eax
++.Lrows_accept:
++    mov [rdi+rax*8],r8
++    cmp rdx,rcx
++    lea rdx,[rdx+r10]
++    jne .Lrows_direct
++    jmp 5f
++.Lrows_existing:
++    cmp [rdi+rax*8],r8d
++    je .Lrows_accept
++    # Fall back at the first collision without changing that slot.

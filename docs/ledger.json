@@ -36073,6 +36073,46 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "mapPaths": {
+      "label": "Two experiments with batched map insertions and queries",
+      "path": "evaluation/micro/map_paths.md",
+      "sha256": "430d4abaa04a44a199ebec858c6a546fc84dd1048a72ebd1c9b5fd76a3b79ff3"
+    },
+    "mapPathsCode": {
+      "label": "Build and compare four x86-64 map runtimes",
+      "path": "evaluation/micro/map_paths.py",
+      "sha256": "9d48b061561d4c3583419adb44ab9bdf61760b5ca0346a41a1acde8bf3e3d0f4"
+    },
+    "mapPathsResults": {
+      "label": "Replay paired timings and instruction counts",
+      "path": "evaluation/micro/map_path_results.py",
+      "sha256": "b9fe1a634167fb313a2afa035f3610de35fa9e9603e0c9a93f962fe717c28631"
+    },
+    "mapPathsPrograms": {
+      "label": "Batched map programs, timings and host conditions",
+      "path": "evaluation/micro/history/map_paths/programs.json",
+      "sha256": "ecf1a123ae44812c32d370068296dea7c411b2068bb217ea0639a2182ec88971"
+    },
+    "mapPathsTable": {
+      "label": "Batched map comparisons with duplicate controls",
+      "path": "evaluation/micro/history/map_paths/comparisons.csv",
+      "sha256": "07e2ec7a13d96f254afff673bf26dbb7c1b2ba0e349112da09d95bfd435249da"
+    },
+    "mapPathsSamples": {
+      "label": "Raw timings for map runtime experiments",
+      "path": "evaluation/micro/history/map_paths/samples.xz",
+      "sha256": "37ffb145b3e0bf1e7a98b6eb2a1fe803eff5fc310a0a0d4a8109deadc1e49ba2"
+    },
+    "mapPathsRows": {
+      "label": "Insert at the home slot until a collision",
+      "path": "evaluation/micro/history/map_paths/rows.patch",
+      "sha256": "c783b23b76192ad30c7b908530b6332a0f142325d9c9f22950e774230893ad21"
+    },
+    "mapPathsPairs": {
+      "label": "Step between pairs of queries using the row stride",
+      "path": "evaluation/micro/history/map_paths/pairs.patch",
+      "sha256": "79ebe8e79176c76eab6963847cd566c9c4eb8e89401275f55f15f0794ffa1b67"
+    },
     "scalarSlots": {
       "label": "Direct scalar loads and stores on x86-64",
       "path": "evaluation/micro/scalar_slots.md",
@@ -36846,7 +36886,7 @@
     "mapGuard": {
       "label": "Protected map storage",
       "path": "tests/maps.c",
-      "sha256": "9fb7bb1d6cd954b4a9849fc45464fb9ca525158b497eef1587d39b054c6fb543"
+      "sha256": "0a740cb97c8d7af9a614bae1202903af2e652e4848dbf4c57647c6f05ba3d6d3"
     },
     "mapExample": {
       "label": "Count 32-bit words",

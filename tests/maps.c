@@ -182,7 +182,7 @@ static int spans(Byte *t, Word mask) {
     return 0;
 }
 
-// Two or three pairs per row, with and without inter-row padding.
+// One to three pairs per row, with and without inter-row padding.
 // Pin the last pair to the edge of each mapping.
 static int prefix(Byte *t, Word pairs, Word pad) {
     const Word rows=37, count=rows*pairs, bytes=count*10;
@@ -262,7 +262,7 @@ static int queries(void) {
         if (r || (r=lanes(t,0,i,0xffffffff))) return r;
         if (i<32 && (r=lanes(t,i,32,0))) return r;
     }
-    for (Word pairs=2; pairs<=3; ++pairs) {
+    for (Word pairs=1; pairs<=3; ++pairs) {
         for (Word pad=0; pad<=3; ++pad) {
             int status=prefix(mem+PAGE-16-8*8,pairs,pad);
             if (status) return status;
