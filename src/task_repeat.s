@@ -715,9 +715,9 @@ t_order_loop:
 .Lorder_exit:
     jmp .Lblock_done
 .Lmedium_check:
-    # Two to eight groups. One 32-bit mask covers 32 bins of 16 bytes.
+    # Two to twelve groups. Up to 48 bins of 16 bytes fit in one word.
     lea rcx,[r10-128]
-    cmp rcx,512-128
+    cmp rcx,768-128
     ja .Lord_each
 
 # The helper preserves R11 and the low halves of XMM8 through XMM11.
@@ -735,18 +735,19 @@ t_order_loop:
     .byte 0xe8
     .long 0
 .Lmedium_call:
-    # On a mismatch, sample bits 4 through 8 of the helper's left
-    # cursor relative to this record's base. Only the choice of algorithm
-    # depends on this estimate of the spread of mismatch locations.
-    movd ecx,xmm9
-    mov edx,ecx
+    # The wide helper returns its left vector in RDI and the first
+    # unequal lane in ECX. Bin their sum relative to the record base.
+    # Ignore equal records. Only the choice of scan uses this mask.
+    add edi,ecx
+    movq rcx,xmm9
+    mov rdx,rcx
     movd r8d,xmm11
     sub edi,r8d
     shr edi,4
-    bts ecx,edi
+    bts rcx,rdi
     test al,al
-    cmovz ecx,edx
-    movd xmm9,ecx
+    cmovz rcx,rdx
+    movq xmm9,rcx
     movd ecx,xmm8
     cmp al,1
     adc ecx,256
@@ -755,29 +756,43 @@ t_order_loop:
     ja .Lblock_done
     cmp ch,32
     jne .Lmedium_begin
-    # Require at least half unequal and four distinct cursor bins.
-    # Clear three set bits. A fourth must still be present.
-    cmp cl,16
+    # Require at least twelve mismatches. R8D is the full scan's
+    # reload value, or -1 for the first 64 bytes alone. EDX gives
+    # the number of set bits to clear before requiring another.
+    cmp cl,20
     ja .Lord_each
-    movd ecx,xmm9
-    xor r8d,r8d
+    movq rcx,xmm9
     movd edi,xmm10
+    mov r8d,33
+    mov edx,3
+    # Require every one of the four head bins before scanning
+    # the first group alone. A few fixed positions favor the helper.
+    cmp rcx,16
+    jae .Lreverse_late
+    mov r8d,-1
+    jmp .Lreverse_bins
+.Lreverse_late:
+    # Require four bins anywhere below width 384, four from byte
+    # 192 through width 512. On wider records require both a
+    # mismatch in the middle and eight bins from byte 320. This
+    # leaves separated clusters near the ends to the helper.
     cmp edi,384
     jb .Lreverse_bins
-    # At 384 bytes and above, try just the head if every occupied
-    # bin lies there. Otherwise require four bins at or beyond 192.
-    # R8D is -1 for head only, or the earliest useful mismatch.
-    mov r8d,-1
-    cmp ecx,16
-    jb .Lreverse_bins
-    mov r8d,192
-    shr ecx,12
-.Lreverse_bins:
-    .rept 3
-        lea eax,[rcx-1]
-        and ecx,eax
-    .endr
+    cmp edi,512
+    ja .Lreverse_wide
+    shr rcx,12
+    jmp .Lreverse_bins
+.Lreverse_wide:
+    test ecx,0xfff00
     jz .Lord_each
+    shr rcx,20
+    mov dl,7
+.Lreverse_bins:
+    lea rax,[rcx-1]
+    and rcx,rax
+    jz .Lord_each
+    dec edx
+    jnz .Lreverse_bins
     # Reserve the feature probe for at least 257 remaining records.
     # RBX carries the current position and CPUID clobbers it.
     mov rdx,r14
@@ -837,17 +852,18 @@ t_order_loop:
     order_group 0
 .purgem order_group
     # An equal head in prefix-only mode leaves the negative sentinel.
-    # Retry this record with the helper before writing any result.
-    mov ecx,33
+    # Retry this record in full before writing any result.
+    mov ecx,edx
     test r11d,r11d
-    js .Lreverse_fallback
-    cmp r11d,r8d
-    cmovl ecx,edx
+    js .Lreverse_missed
+    cmp r11d,64
+    cmovae ecx,r8d
     mov al,[rdi+r11]
     cmp al,[rsi+r11]
 .Lreverse_sign:
-    # Return to the helper after 32 consecutive equal or early
-    # results. A useful mismatch reloads 33 before the decrement.
+    # Only a mismatch outside the head resets the countdown.
+    # The byte-zero shortcut keeps ECX equal to EDX and leaves a
+    # positive reload value below 64 in R11D, also an early result.
     cmovne edx,ecx
     seta al
     sbb al,0
@@ -855,7 +871,23 @@ t_order_loop:
     ja .Lreverse_done
     dec edx
     jnz .Lreverse_each
-.Lreverse_fallback:
+    # At expiry a head mismatch selects the prefix scan. Equality
+    # leaves the final byte as the candidate and selects the helper.
+    cmp r11d,64
+    jae .Lreverse_plain_done
+    mov r8d,-1
+    jmp .Lreverse_ready
+.Lreverse_missed:
+    # A full pass costs less on shorter records. Allow eight early
+    # or equal results there and two elsewhere. Account for the
+    # decrement on this same record. No counters have advanced.
+    cmp r10d,256
+    sbb r8d,r8d
+    and r8d,6
+    add r8d,3
+    mov edx,r8d
+    jmp .Lreverse_each
+.Lreverse_plain_done:
     vzeroupper
     jmp .Lord_each
 .Lreverse_plain:

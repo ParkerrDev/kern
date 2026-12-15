@@ -438,6 +438,25 @@ static int triple_prefix(Byte *left, Byte *right) {
     return 0;
 }
 
+// The x86 sampler uses the vector address plus its first unequal lane.
+// Check that private return convention at every possible first difference,
+// including overlapping tails and both cold and classified feature bytes.
+extern Word sample_lane(Byte *, Word, Byte *, Byte *);
+static int sampled_offsets(void) {
+    for (Word n=128; n<=768; ++n) {
+        Byte *x=a+PAGE-n, *y=b+PAGE-n-((n>>4)&15);
+        for (Word i=0; i<n; ++i) x[i]=y[i]=(Byte)(i*71);
+        for (Word i=n; i>0; --i) {
+            y[i-1]^=255;
+            Byte cold=0, narrow=1, cached=dispatch[PAGE-1];
+            if (sample_lane(x,n,y,&cold)!=i-1) return 136;
+            if (sample_lane(x,n,y,&narrow)!=i-1) return 137;
+            if (sample_lane(y,n,x,&cached)!=i-1) return 138;
+        }
+    }
+    return 0;
+}
+
 static int compare_cutoff(void) {
     const Word size=3*PAGE, threshold=131072;
     if (protect(peer,PAGE,0) || protect(peer+4*PAGE,PAGE,0)) return 100;
@@ -937,6 +956,10 @@ int check(void) {
             if (result) return result;
         }
     }
+#ifdef __x86_64__
+    int offsets=sampled_offsets();
+    if (offsets) return offsets;
+#endif
     int result = wide_sums();
     if (result) return result;
     result = decimals(x,1);

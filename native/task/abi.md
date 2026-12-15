@@ -436,27 +436,33 @@ in RDI and RSI, width in R10 and the feature byte address in R11.
 It preserves the four loop registers. Each output store still precedes
 the next record's loads, including when buffers alias.
 
-For widths 128 through 512 the [adaptive loop](../../evaluation/micro/ranges.md)
-starts by calling the ordered helper for up to 32 real records.
-The helper preserves R11 and the low 128 bits of XMM8 through XMM11.
-XMM8 holds the equality and completion counters, XMM9 a 32-bit mask,
-XMM10 the width and XMM11 the low 32 bits of the current left base.
-On an unequal result the loop subtracts this base from the helper's
-returned left cursor and sets the bit indexed by bits 4 through 8
-of the difference. These bins estimate the spread of mismatches.
-They never supply a memory address.
+For widths 128 through 768 the [adaptive loop](../../evaluation/micro/spread.md)
+starts with up to 32 real calls to the ordered helper. It preserves
+R11 and the low 128 bits of XMM8 through XMM11. XMM8 holds the
+equality and completion counters, XMM9 a 64-bit mask, XMM10 the
+width and XMM11 the low 32 bits of the current left base.
+On a mismatch the helper leaves the left vector address in RDI and
+the differing lane in ECX. Add the lane before subtracting the
+record base, all modulo 2^32. Divide by 16 to select one of 48 bits.
+Equal results leave the mask unchanged. The bits only choose the scan.
 
-After 32 outputs the loop requires at least 16 unequal records
-and at least 257 remaining. Widths below 384 need at least four
-occupied bins. For widths 384 through 512 there are two options.
+After 32 outputs the loop needs at least 12 unequal records and
+at least 257 remaining. If all differences were in the first 64
+bytes and occupied all four bins, compare just those 64 bytes.
+Otherwise admit the full scan under the following conditions.
 
-* If the only occupied bins are the first four and all four are
-  present, try only the first 64 bytes. An equal head leaves a
-  negative sentinel in R11D. Return to the ordered helper at the
-  current record before reading a selected byte or writing output.
-* Otherwise require at least four occupied bins starting at byte
-  192 or later. Use 192 as the minimum position that can reset
-  the countdown. Narrower records use zero.
+| Width | Minimum occupied bins | Starting offset |
+| --- | ---: | ---: |
+| 128 through 383 | 4 | 0 |
+| 384 through 512 | 4 | 192 |
+| 513 through 768 | 8 | 320 |
+
+For widths above 512, the full scan also requires an occupied bin
+between offsets 128 and 319. This leaves two isolated clusters at
+opposite ends on the ordered helper.
+
+Shifting the mask drops earlier bins. The loop clears one fewer
+set bit than the minimum and checks that at least one survives.
 
 R11 still points to the feature byte after the last sample. Value 2
 confirms AVX2 and OS vector support. Otherwise save RBX and run the
@@ -474,12 +480,23 @@ R11 alone. A nonzero result selects the earliest difference in that
 group. The selected byte determines unsigned order. Equal records
 select equal last bytes.
 
-EDX counts down from 32. A difference in the first byte shortcut
-or an equal result consumes one count. On the full scan a later
-difference at or above the minimum position reloads 33 before the
-common decrement. A difference in head-only mode always resets the
-counter. At zero the rest of the loop uses the ordered helper.
-Both exits from the AVX2 loop clear the upper vector lanes.
+R8D holds a positive reload value for full scans and -1 for the
+prefix scan. EDX starts at 32. A prefix scan copies -1 into R11D.
+A matching prefix leaves this sentinel intact. Retry that same
+record in full, before using an index or storing an answer. R10
+still holds the width. Set both EDX and R8D to 9 below 256 bytes,
+or 3 otherwise. The first full pass therefore leaves a countdown
+of eight or two after the common decrement. A retry cannot lead
+to another retry on the same record.
+
+A full scan starts with a reload value of 33 when selected by the
+initial sample. An unequal byte at offset 64 or later reloads EDX
+from R8D before decrement. Equal records and early differences use
+the existing count. The first-byte shortcut leaves a positive reload
+value below 64 in R11D. Equal records leave the last index, at
+least 127. On expiry a value below 64 selects the prefix scan for
+the next record and resets EDX to 32. Otherwise the loop returns
+to the ordered helper. Both exits clear the upper vector lanes.
 
 An empty comparison touches neither slice. Below eight bytes, test
 the first byte before selecting a word width. For two or three bytes,

@@ -48,7 +48,7 @@ class Pairs(unittest.TestCase):
 
     def test_identical_field_controls(self):
         for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE,
-                     pair_replay.RANGES,pair_replay.SWITCHES):
+                     pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD):
             fields = json.loads((root/"fields.json").read_bytes())
             programs = fields["inputs"]["programs"]
             for mode in ("prepared","process"):
@@ -131,6 +131,9 @@ class Pairs(unittest.TestCase):
     def test_switches(self):
         self.check_profile(pair_replay.SWITCHES,pair_replay.RANGES)
 
+    def test_spread(self):
+        self.check_profile(pair_replay.SPREAD,pair_replay.SWITCHES)
+
     def test_switch_positions(self):
         for width in switch_records.WIDTHS:
             for kind in switch_records.KINDS:
@@ -172,7 +175,7 @@ class Pairs(unittest.TestCase):
 
     def test_hosts(self):
         for root in (pair_replay.STRIDED,pair_replay.GROUPS,pair_replay.PHASE,
-                     pair_replay.RANGES,pair_replay.SWITCHES):
+                     pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD):
             self.check_hosts(root)
 
     def check_hosts(self,root):
@@ -214,13 +217,21 @@ class Pairs(unittest.TestCase):
             ):
                 continue
             old = json.loads((previous/(name+".json")).read_bytes())["inputs"]
-            if folder in (pair_replay.RANGES,pair_replay.SWITCHES):
+            if folder in (pair_replay.RANGES,pair_replay.SWITCHES,pair_replay.SPREAD):
                 self.assertEqual(meta["libc"],old["libc"])
                 for tool in ("gcc","clang","rustc","cargo"):
                     self.assertEqual(meta["tools"][tool],old["tools"][tool])
+            if folder==pair_replay.SPREAD:
+                for key in ("prior","study","modules"):
+                    self.assertEqual(meta[key],old[key])
+                if name!="fields":
+                    self.assertNotEqual(meta["programs"]["prepared/Kern"]["image"],
+                                        old["programs"]["prepared/Kern"]["image"])
             self.assertEqual(meta["cases"],old["cases"])
             self.assertEqual(set(old["programs"]),set(meta["programs"]))
             for key,row in meta["programs"].items():
                 self.assertEqual(old["programs"][key]["source"],row["source"])
                 if not key.endswith("/Kern"):
-                    self.assertEqual(old["programs"][key.replace("/Prior","/Kern")],row)
+                    # Both switching experiments use the last released comparator.
+                    ref = key if folder==pair_replay.SPREAD else key.replace("/Prior","/Kern")
+                    self.assertEqual(old["programs"][ref],row)

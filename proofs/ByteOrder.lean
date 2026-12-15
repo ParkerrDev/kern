@@ -709,7 +709,7 @@ theorem sample_count (seen same flag : Nat) (partialRun : seen < 32)
     (bound : same ≤ seen) (bit : flag ≤ 1) :
     let v := 256*seen + same + 256 + flag
     v < 2^16 ∧ v/256 = seen+1 ∧ v%256 = same+flag ∧
-    (seen+1 = 32 → (v%256 ≤ 16 ↔ 16 ≤ 32-(same+flag))) := by
+    (seen+1 = 32 → (v%256 ≤ 20 ↔ 12 ≤ 32-(same+flag))) := by
   dsimp only
   omega
 
@@ -719,31 +719,49 @@ theorem probe_remaining (pos last step : Nat) (active : pos ≤ last) :
     step ≤ (last-pos)/256 ↔ pos+256*step ≤ last := by
   omega
 
-/- A mismatch at or beyond the selected threshold reloads 33 before
-   the common decrement. Other outcomes consume one count. -/
-theorem reverse_count (remaining : Nat) (useful : Bool)
-    (low : 0 < remaining) (high : remaining ≤ 32) :
-    let next := (if useful then 33 else remaining)-1
-    next ≤ 32 ∧ (next = 0 ↔ useful = false ∧ remaining = 1) ∧
-    (useful = true → next = 32) := by
-  cases useful <;> simp <;> omega
+/- A mismatch after the first group reloads the full scan's counter.
+   Include the retry itself in the common decrement. -/
+theorem reverse_count (remaining reload : Nat) (late : Bool)
+    (low : 0 < remaining) (high : remaining ≤ 33)
+    (mode : reload = 33 ∨ reload = 9 ∨ reload = 3) :
+    let next := (if late then reload else remaining)-1
+    next ≤ 32 ∧ (next = 0 ↔ late = false ∧ remaining = 1) ∧
+    (late = true → next = 32 ∨ next = 8 ∨ next = 2) := by
+  cases late <;> simp <;> omega
+
+/- One transition retries an unwritten record in full. Every other
+   transition consumes one record, even when the next mode changes.
+   With a nonempty input this rank decreases in both cases. -/
+theorem retry_rank (records : Nat) (active : 0 < records) :
+    2*records < 2*records+1 ∧ 2*(records-1)+1 < 2*records := by
+  omega
 
 /- Every iteration except the head starts with more than 64 bytes
    remaining. The final fixed window may repeat part of the suffix. -/
-theorem reverse_range (n stop : Nat) (low : 128 ≤ n) (high : n ≤ 512)
+theorem reverse_range (n stop : Nat) (low : 128 ≤ n) (high : n ≤ 768)
     (active : 0 < stop) (within : stop ≤ n) :
     let base := stop-64
-    base < stop ∧ base+64 ≤ n ∧ stop ≤ base+64 ∧ (n+63)/64 ≤ 8 ∧
+    base < stop ∧ base+64 ≤ n ∧ stop ≤ base+64 ∧ (n+63)/64 ≤ 12 ∧
     (64 < stop → 0 < base ∧ base+64 = stop) ∧ (stop ≤ 64 → base = 0) := by
   dsimp only
   omega
 
-/- A cursor inside a record fits in the 32 sample bins. Shifting
-   the bitmap by 12 excludes the first 192 bytes. -/
-theorem cursor_bin (width offset : Nat) (fits : width ≤ 512)
+/- The sampled offset uses only the low 32 bits of both pointers.
+   Addition can wrap at the end of a four GiB region. -/
+theorem sample_offset (base vector lane width : Nat)
+    (fits : width ≤ 768) (valid : vector+lane < width) :
+    let lo := base % (2^32)
+    let cursor := (base+vector) % (2^32)
+    ((cursor+lane) % (2^32) + 2^32 - lo) % (2^32) = vector+lane := by
+  dsimp only
+  omega
+
+/- Every sample fits in the low 48 bits of a 64-bit mask. -/
+theorem cursor_bin (width offset : Nat) (fits : width ≤ 768)
     (valid : offset < width) :
-    offset/16 < 32 ∧ (offset/16 < 4 ↔ offset < 64) ∧
-    (12 ≤ offset/16 ↔ 192 ≤ offset) := by
+    offset/16 < 48 ∧ (offset/16 < 4 ↔ offset < 64) ∧
+    (12 ≤ offset/16 ↔ 192 ≤ offset) ∧ (20 ≤ offset/16 ↔ 320 ≤ offset) ∧
+    (8 ≤ offset/16 ∧ offset/16 < 20 ↔ 128 ≤ offset ∧ offset < 320) := by
   omega
 
 theorem reverse_seed (x y : Byte) :
@@ -751,7 +769,7 @@ theorem reverse_seed (x y : Byte) :
   simp [laneSign,lex]
 
 /- In head-only mode an unequal mask yields a safe lane and
-   decides the whole record. Equality requires the original helper. -/
+   decides the whole record. Equality requires a full scan. -/
 theorem head_difference (xs ys : List Byte) (h : xs.length=ys.length)
     (fits : 64 ≤ xs.length)
     (nonzero : increment (xs.take 64) (ys.take 64) ≠ 0) :

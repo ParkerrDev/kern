@@ -277,14 +277,16 @@ def strided_orders(work, arch):
     patterns = tuple(map(bytes.fromhex,(
         "66 0f d7 c0 66 ff c0 75",
         "66 44 0f 7e c1 3c 01 81 d1 00 01 00 00 66 44 0f 6e c1",
-        "0f ab f9 84 c0 0f 44 ca",
-        "80 f9 10 0f 87",
+        "48 0f ab f9 84 c0 48 0f 44 ca",
+        "80 f9 14 0f 87",
         "c5 fd d7 c8 c5 fd d7 c1",
         "66 45 0f 7e d8 44 29 c7",
+        "f7 c1 00 ff 0f 00",
         "41 80 3b 02 74",
         "49 83 fa 40 77",
         "45 85 db 78",
-        "45 39 c3 0f 4c ca",
+        "41 83 fb 40 41 0f 43 c8",
+        "45 19 c0 41 83 e0 06 41 83 c0 03 44 89 c2",
         "48 ff c1 48 0f bc c9 4a 8d 0c 11 4c 0f 45 d9",
     )))
 
@@ -328,7 +330,7 @@ def strided_orders(work, arch):
     # On a cold task all four 16-byte bins in the first group differ.
     # A later matching prefix must retry that record before any store.
     # Cover a later mismatch, an equal record and an opposite sign.
-    early = program.replace("1033","180000").replace("1024","180000")
+    early = program.replace("1033","252000").replace("1024","252000")
     setup = """var j=0; while j<64 { b[j*512+(j%4)*16]=1; j=j+1; } """
     for op,order in (("a[32832]=128; b[33279]=255;",2),("",1),("b[33279]=1;",0)):
         body = setup+op+" a[33280]=1; sweep(0,163328,512,512,0);"
@@ -337,6 +339,28 @@ def strided_orders(work, arch):
         if arch=="x86_64":
             for cpu in ("qemu64,avx=off","max,avx2=off","max"):
                 execute([work/"optimized"],["qemu-x86_64-static","-cpu",cpu],expected)
+
+    # Alternate a decisive head with a later mismatch and check both
+    # sizes of the countdown. Later bytes favor the opposite order.
+    for width in (128,255,256,513,768):
+        for gap in (2,3,8,9,33):
+            body = f"""var j=0;
+            while j<320 {{
+                let p=j*{width};
+                if j>=32 && (j-32)%{gap}==0 {{ a[p+64]=255; b[p+{width-1}]=1; }}
+                else {{ b[p+(j%4)*16]=1; a[p+63]=255; }}
+                j=j+1;
+            }}
+            sweep(0,{319*width},{width},{width},0);"""
+            want = bytes(2 if j>=32 and (j-32)%gap==0 else 0 for j in range(320))
+            check(body,f"{320*width}/320:".encode()+want,source=early)
+
+    # The matching prefix on record 64 retries that record in full.
+    # Its answer writes the first byte of record 65. One extra store,
+    # or reading the next record too early, changes the result.
+    overlap = early.replace(" buf out[252000];","").replace("out","a")
+    check(setup+"sweep(0,163328,512,512,33216);",
+          b"163840/33536:"+bytes(64)+bytes([1,2])+bytes([1])*254,source=overlap)
 
     # Force a change of direction after 32 records on AVX2 machines.
     # Make the first unequal lane vary, followed by an opposite sign.
@@ -348,7 +372,13 @@ def strided_orders(work, arch):
           let pos=start+i*step;
           if i<different {
             if n<384 { b[pos+(i%bins)*16]=255; }
-            else { b[pos+192+(i%bins)*32]=255; }
+            else {
+              if n<=512 { b[pos+192+(i%bins)*32]=255; }
+              else {
+                if i==0 { b[pos+128]=255; }
+                else { b[pos+320+(i%bins)*16]=255; }
+              }
+            }
           }
           if i>=32 && i<288 {
             let lane=((i-32)*197%256)*(n-1)/256;
@@ -359,16 +389,17 @@ def strided_orders(work, arch):
           i=i+1;
         }
         sweep(start,start+(rows-1)*step,n,step,0);
-        copybytes(a,0,out,320,179680);
-        copybytes(b,0,out,320,179680);
+        copybytes(a,0,out,320,251680);
+        copybytes(b,0,out,320,251680);
         return 0;
       }
       """
     mixed = mixed.replace("proc main()",init+"proc main()")
     cases = []
     want = bytearray()
-    widths = [(n,16,5,320) for n in range(127,514)]
-    widths.extend((n,d,b,r) for n in (255,384,512) for d in (15,16,32) for b in (3,4) for r in (288,289))
+    widths = [(n,16,5 if n<=512 else 8,320) for n in range(127,770)]
+    for n,bins in ((255,4),(384,4),(512,4),(513,8),(768,8)):
+        widths.extend((n,d,b,r) for d in (11,12,16,32) for b in (bins-1,bins) for r in (288,289))
     for n,different,bins,rows in widths:
         start = n%16
         step = n+3

@@ -11906,6 +11906,22 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "spreadCalls",
+          "spreadPatch",
+          "spreadWindows",
+          "spreadRecords",
+          "spreadEdges",
+          "spreadFields",
+          "spreadGroups",
+          "spreadWidths",
+          "spreadSamples",
+          "spreadEdgeSamples",
+          "spreadGroupSamples",
+          "spreadWidthSamples",
+          "spreadInputs",
+          "spreadTrials",
+          "spreadHosts",
+          "spreadReceipts",
           "switchCalls",
           "switchCases",
           "switchChecks",
@@ -12223,6 +12239,22 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "spreadCalls",
+          "spreadPatch",
+          "spreadWindows",
+          "spreadRecords",
+          "spreadEdges",
+          "spreadFields",
+          "spreadGroups",
+          "spreadWidths",
+          "spreadSamples",
+          "spreadEdgeSamples",
+          "spreadGroupSamples",
+          "spreadWidthSamples",
+          "spreadInputs",
+          "spreadTrials",
+          "spreadHosts",
+          "spreadReceipts",
           "switchCalls",
           "switchCases",
           "switchChecks",
@@ -12540,6 +12572,22 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "spreadCalls",
+          "spreadPatch",
+          "spreadWindows",
+          "spreadRecords",
+          "spreadEdges",
+          "spreadFields",
+          "spreadGroups",
+          "spreadWidths",
+          "spreadSamples",
+          "spreadEdgeSamples",
+          "spreadGroupSamples",
+          "spreadWidthSamples",
+          "spreadInputs",
+          "spreadTrials",
+          "spreadHosts",
+          "spreadReceipts",
           "switchCalls",
           "switchCases",
           "switchChecks",
@@ -30725,7 +30773,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "16ab9b3e8d093767f535356f2024d6b84c368a32dd88d58b7b2f39fee16d3785"
+      "sha256": "0d2b6c7b9385a6595583377774ab14385c6934fc3b51707230e65f64e885d073"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -31420,7 +31468,7 @@
     "lexModel": {
       "label": "First mismatch, masks, word order and overlap",
       "path": "proofs/ByteOrder.lean",
-      "sha256": "4e664782ae80da272e04f30b4be91d91bd6c42902766ef8f06c3e373ac08da78"
+      "sha256": "d363fdd36645e0632df4d183cd7f10d8b57deeaf2d1b697a907330d473acd739"
     },
     "lexRunner": {
       "label": "Repeated byte comparison runner",
@@ -31922,6 +31970,86 @@
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
     },
+    "spreadCalls": {
+      "label": "Choosing comparison scans by mismatch position",
+      "path": "evaluation/micro/spread.md",
+      "sha256": "51453cb46d8db54e5dbadb75ce53974b48745eaecbc8487863fbb9b26287bfc0"
+    },
+    "spreadWidths": {
+      "label": "Mismatch spread, 48 earlier widths and positions",
+      "path": "evaluation/micro/history/spread/ranges.json",
+      "sha256": "d873d548cc7d396837596f0885419719de1801ed6ac9b06f4fbcdf26d5d613ff"
+    },
+    "spreadWidthSamples": {
+      "label": "Mismatch spread, earlier record timings",
+      "path": "evaluation/micro/history/spread/ranges.xz",
+      "sha256": "ac2d01f75697311a6e3be2efd348abb53cf8d89bd7e7ede486baf9b62f4517bc"
+    },
+    "spreadPatch": {
+      "label": "Mismatch spread, measured source changes",
+      "path": "evaluation/micro/history/spread/measured.patch",
+      "sha256": "9e6860e22fa24736ea1290dc5ecdf99215594de7c8310b9738f264b492aa3d9b"
+    },
+    "spreadWindows": {
+      "label": "Mismatch spread, 48 moving windows",
+      "path": "evaluation/micro/history/spread/windows.json",
+      "sha256": "db96b86a04370c9116db395051d2dfb6763982c0c7eea689e2ee03c9c79bfbf4"
+    },
+    "spreadRecords": {
+      "label": "Mismatch spread, 16 batches",
+      "path": "evaluation/micro/history/spread/records.json",
+      "sha256": "447e7fb6e9302d0283f8b5329b8eeb41009e421b59c29c34c937bc3769abb8e3"
+    },
+    "spreadEdges": {
+      "label": "Mismatch spread, 32 uneven widths and positions",
+      "path": "evaluation/micro/history/spread/edges.json",
+      "sha256": "e3e84e41ca6b7a8952c4d6edcc3f711d9c54bc788216138d2e5b3fea1cf29dfd"
+    },
+    "spreadFields": {
+      "label": "Mismatch spread, 32 unchanged field controls",
+      "path": "evaluation/micro/history/spread/fields.json",
+      "sha256": "b5a491f984eb4c8578fcd1bd4953ab9c98f1ef1e4469f851d3f3bb499b56acff"
+    },
+    "spreadGroups": {
+      "label": "Mismatch spread, 32 additional inputs",
+      "path": "evaluation/micro/history/spread/groups.json",
+      "sha256": "3a76eb505cd1b75c1238dcb1bb77e5ff7a6564fd0e4f1c956bd6d7974b21b685"
+    },
+    "spreadSamples": {
+      "label": "Mismatch spread, window, batch and field trials",
+      "path": "evaluation/micro/history/spread/samples.xz",
+      "sha256": "e7aa9d065a4b3c8eb2e8b3425485fb454233bd5145187b1280a70e4601bb827f"
+    },
+    "spreadEdgeSamples": {
+      "label": "Mismatch spread, uneven record trials",
+      "path": "evaluation/micro/history/spread/edges.xz",
+      "sha256": "36d5e0561cc12499a0b96a0dda4ab43ca0128f2ea51fa7d5a5b996a1a7c13583"
+    },
+    "spreadGroupSamples": {
+      "label": "Mismatch spread, additional trials",
+      "path": "evaluation/micro/history/spread/groups.xz",
+      "sha256": "1f9f2bbc02317733f972726438cb4156af75effc8a512fbe17bd93e3f41aacf9"
+    },
+    "spreadHosts": {
+      "label": "Mismatch spread, sensor summaries and gaps",
+      "path": "evaluation/micro/history/spread/hosts.json",
+      "sha256": "b9876e1b29322fd2d34bb81dac4c68c320dee839ee9fd20259ffbdc0b05850ed"
+    },
+    "spreadReceipts": {
+      "label": "Mismatch spread, timing hashes and program sizes",
+      "path": "evaluation/micro/history/spread/receipts.json",
+      "sha256": "27c90da01324921f688b736f49302876718044f0a8b85fdd4ff39542b33e0045"
+    },
+    "spreadInputs": {
+      "label": "Mismatch spread, 64 repeated inputs",
+      "path": "evaluation/micro/history/spread/switches.json",
+      "sha256": "65bb296da751a117f69dcb772a9755894b01aa5b3de6236713400bf443693e52"
+    },
+    "spreadTrials": {
+      "label": "Mismatch spread, 64 repeated input timings",
+      "path": "evaluation/micro/history/spread/switches.xz",
+      "sha256": "95482a30d2fd09c004be899700e260fbf67cc79b5ce469795acb6b03ce14e823"
+    },
     "switchCalls": {
       "label": "Rejected comparison loop through 768 bytes",
       "path": "evaluation/micro/switches.md",
@@ -32270,12 +32398,12 @@
     "bytePairReplay": {
       "label": "Replay byte comparison studies",
       "path": "evaluation/micro/pair_replay.py",
-      "sha256": "7f56e0db4900ad02797c1d841ccec2b1d3822307e3557dbd43fe13f1d05b74b1"
+      "sha256": "f1a3742cfaab6134b59cf1e24881fd5f67bbce05c7e2ff84bac2b1578bb3fd16"
     },
     "bytePairTests": {
       "label": "Independent byte loop and study continuity checks",
       "path": "evaluation/micro/test_pairs.py",
-      "sha256": "f035d9f22871e6bf173da4a7ac0e673488f1a84e3afd87686284abfc134de1e1"
+      "sha256": "1483b17564f3b3eb1124c45f563e294f13dfbfe2f68b74615bbb30dbed24a34d"
     },
     "bytePairFullPatch": {
       "label": "All windows, measured source changes",
@@ -32985,12 +33113,12 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "879aba51986fed18fd67fd5ae29e5d00edcfbdce072fbcc63d171669ace6b073"
+      "sha256": "7f5e3e805a4b477f84cc4b26bb206b7a85a734b44125d43a6c12d9120be3b12f"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "ea28120ca01f56c48abbd73bf0a199faf2fa6fda9969f5bc7c441e068de12248"
+      "sha256": "532c07f1ba4edfe262bbe4ea0137223480f405a0d7664aae2caa525c86ce667d"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -33055,7 +33183,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "e4792f75fb37a203040e320d41d6fca157f92a7d92bc39af14357f97d9c2eba9"
+      "sha256": "d2163bf67f34ae222c3777aca571d4fed006bacfd3aa1fa128ca202e453dfe89"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -34470,7 +34598,7 @@
     "profileTests": {
       "label": "Profile differential checks",
       "path": "tests/optimized.py",
-      "sha256": "69b932ad2f27e26b649d364fad2b4ff763961409800180f7d652f9556139fa54"
+      "sha256": "d3345574e41c12bc6aec00a51f851080492a7658fe4938de048a88d642dcee5f"
     },
     "profileBackend": {
       "label": "Optimized task backend",
@@ -34565,7 +34693,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "7c829e7e21867cd30409aafdbd9546c0ca867213318ecb5ed6a39e24d714d619"
+      "sha256": "a647eaa4bc2f3d5f88195700337f4a1420152446aad049f6b5df280f13e239df"
     },
     "power": {
       "label": "Division by constant powers of two",

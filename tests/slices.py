@@ -89,6 +89,25 @@ sad_impl:
     mov r10,[rsp+8]
     call block7
     jmp status
+.global sample_lane
+sample_lane:
+    push rdi
+    mov r10,rsi
+    mov r11,rcx
+    mov rcx,rdx
+    mov r8,rsi
+    xor edx,edx
+    xor r9d,r9d
+    call block0
+    pop rsi
+    test al,al
+    jz .Lequal
+    lea eax,[rdi+rcx]
+    sub eax,esi
+    ret
+.Lequal:
+    mov rax,-1
+    ret
 compare_impl:
     mov r10,[rsp+8]
     mov r11,[rsp+16]
