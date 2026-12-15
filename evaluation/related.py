@@ -248,6 +248,10 @@ GUIDES = {
     "seekWidths": ("Earlier decimal intervals with byte search", "bench/seek-widths-intervals.json"),
     "seekWidthRaw": ("Earlier decimal trials with byte search", "bench/seek-widths.json.gz"),
     "seekWorkspace": ("Earlier parallel workspace builds", "evaluation/builds/history/seek-workspace.json"),
+    "comparisonWall": ("Total process time and the cost between markers", "evaluation/micro/comparison_wall.md"),
+    "comparisonWallChecks": ("Timing boundary and paired comparison tests", "evaluation/micro/test_comparison_wall.py"),
+    "comparisonWallReader": ("Replay total time and compare timing boundaries", "evaluation/micro/comparison_wall.py"),
+    "comparisonWallData": ("Process intervals and marker fractions for 496 comparisons", "evaluation/micro/history/comparison_wall.json.xz"),
     "wordDecision": ("Selecting one word after a 16-byte comparison", "evaluation/micro/selected_word.md"),
     "wordDecisionTables": ("Recompute comparison counts, changes and losses", "evaluation/micro/word_summary.py"),
     "wordDecisionLoads": ("Replay selected words and count instructions", "evaluation/micro/word_reads.py"),
@@ -1229,6 +1233,8 @@ def related(group, key, row):
                       "maskOnce", "maskRepeat", "maskShared", "shiftedFields", "shiftedSamples",
                       "shiftedReceipts", "shiftedFresh", "shiftedOnce", "shiftedRepeat", "shiftedShared"]
             if params["operation"] == "byte_compare":
+                guides.extend(["comparisonWall", "comparisonWallReader",
+                               "comparisonWallChecks", "comparisonWallData"])
                 guides.extend(["wordDecision", "wordDecisionTables", "wordDecisionLoads",
                                "wordDecisionCounts", "wordDecisionSource", "wordDecisionHosts",
                                "wordDecisionManifest", "wordDecisionSamples", "wordDecisionWindows",

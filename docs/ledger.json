@@ -11906,6 +11906,10 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "comparisonWall",
+          "comparisonWallReader",
+          "comparisonWallChecks",
+          "comparisonWallData",
           "wordDecision",
           "wordDecisionTables",
           "wordDecisionLoads",
@@ -12332,6 +12336,10 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "comparisonWall",
+          "comparisonWallReader",
+          "comparisonWallChecks",
+          "comparisonWallData",
           "wordDecision",
           "wordDecisionTables",
           "wordDecisionLoads",
@@ -12758,6 +12766,10 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "comparisonWall",
+          "comparisonWallReader",
+          "comparisonWallChecks",
+          "comparisonWallData",
           "wordDecision",
           "wordDecisionTables",
           "wordDecisionLoads",
@@ -32291,6 +32303,26 @@
       "label": "Earlier parallel workspace builds",
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
+    },
+    "comparisonWall": {
+      "label": "Total process time and the cost between markers",
+      "path": "evaluation/micro/comparison_wall.md",
+      "sha256": "efa6bb5f5c50527fed212ac2122d4f8d1e8ae6e7717652d617346387c0cb38b9"
+    },
+    "comparisonWallChecks": {
+      "label": "Timing boundary and paired comparison tests",
+      "path": "evaluation/micro/test_comparison_wall.py",
+      "sha256": "7b1ba1db5ec233cc07fea11444bce06b109cfeddbc35a0e7a82b2ea557847e6a"
+    },
+    "comparisonWallReader": {
+      "label": "Replay total time and compare timing boundaries",
+      "path": "evaluation/micro/comparison_wall.py",
+      "sha256": "b0b9d49b7073e55b8af4d15eec8e3538ce12f7e0ca9104b6809f8e71af26e728"
+    },
+    "comparisonWallData": {
+      "label": "Process intervals and marker fractions for 496 comparisons",
+      "path": "evaluation/micro/history/comparison_wall.json.xz",
+      "sha256": "9328b12436fbe2bac0c6216cc874bd91a5c123d81ffa7b49357b11be10f9b485"
     },
     "wordDecision": {
       "label": "Selecting one word after a 16-byte comparison",
