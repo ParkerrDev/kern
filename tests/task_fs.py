@@ -10,7 +10,7 @@ import tempfile
 
 from task_io import ROOT, TOOLS, tool
 
-OPS = ("dir", "entries", "meta", "target", "dirmeta", "childdir", "childmeta")
+OPS = ("dir", "entries", "meta", "target", "dirmeta", "childdir", "childmeta", "diskmeta", "childdisk")
 PAD = b"\xa5" * 8
 SPACE = PAD + b"\xcb" * 512 + PAD
 OUTPUT_SIZE = 16 + 4096 + len(SPACE)
@@ -257,11 +257,19 @@ def metadata(p):
         got = struct.unpack("<5Qq4Q", p.call("meta", args, 0, path, 80))
         if got != expected:
             raise AssertionError(f"statx({path!r}, {follow}) yielded {got}, expected {expected}")
+        disk = (stat.st_mode, stat.st_nlink, stat.st_size, stat.st_blocks, stat.st_ino,
+                os.major(stat.st_dev), os.minor(stat.st_dev))
+        for count in (7, 11):
+            got = struct.unpack("<7Q", p.call("diskmeta", (*args[:-1], count), 0, path, 56))
+            if got != disk:
+                raise AssertionError(("diskmeta", path, follow, got, disk))
+    p.call("diskmeta", (p.path, 8, 8, 1, p.out, 7), -2, b"dangling")
     p.call("meta", (p.path, 8, 8, 1, p.out, 10), -2, b"dangling")
     for follow, base, count in [(2, p.out, 10), (0, p.out, 9), (0, p.out, -1),
                                 (0, p.out, 1 << 60), (1, p.path + 1, 10), (0, -5, 10),
                                 (0, 0, 10)]:
         p.call("meta", (p.path, len(FILE), len(FILE), follow, base, count), -22, FILE)
+        p.call("diskmeta", (p.path, len(FILE), len(FILE), follow, base, 6 if count == 9 else count), -22, FILE)
 
 
 def links(p):
@@ -301,8 +309,12 @@ def relative(p):
                 want = p.call("meta", (p.path,len(name),len(name),0,p.out,10), 0, name, 80)
                 if p.call("childmeta", args, 0, data, 80, inherited=(fd,)) != want:
                     raise AssertionError(f"child metadata differed for {child!r}")
+                disk = p.call("diskmeta", (p.path,len(name),len(name),0,p.out,7), 0, name, 56)
+                if p.call("childdisk", (*args[:-1],7), 0, data, 56, inherited=(fd,)) != disk:
+                    raise AssertionError(f"child disk data differed for {child!r}")
             else:
                 p.call("childmeta", args, result, data, inherited=(fd,))
+                p.call("childdisk", (*args[:-1],7), result, data, inherited=(fd,))
         for ptr, cap, off, n, want in [
             (0, 3, 1, 1, -22), (-1, 2, 1, 1, -22), (-2, 3, 1, 1, -22),
             (p.path, -1, 0, 1, -22), (p.path, 2, -1, 1, -22), (p.path, 2, 2, 1, -22),
@@ -311,13 +323,17 @@ def relative(p):
         ]:
             p.call("childdir", (fd,ptr,cap,off,n), want, b"xx", inherited=(fd,))
             p.call("childmeta", (fd,ptr,cap,off,n,p.out,10), want, b"xx", inherited=(fd,))
+            p.call("childdisk", (fd,ptr,cap,off,n,p.out,7), want, b"xx", inherited=(fd,))
         for bad in (-1, 2**31, fd+2**32):
             p.call("childdir", (bad,p.path,1,0,1), -9, b"x", inherited=(fd,))
             p.call("dirmeta", (bad,p.out,10), -9, inherited=(fd,))
             p.call("childmeta", (bad,p.path,1,0,1,p.out,10), -9, b"x", inherited=(fd,))
+            p.call("childdisk", (bad,p.path,1,0,1,p.out,7), -9, b"x", inherited=(fd,))
         for ptr, count in [(0,10), (-1,10), (p.out,-1), (p.out,9), (p.out,2**60)]:
             p.call("dirmeta", (fd,ptr,count), -22, inherited=(fd,))
             p.call("childmeta", (fd,p.path,1,0,1,ptr,count), -22, b"x", inherited=(fd,))
+            p.call("childdisk", (fd,p.path,1,0,1,ptr,6 if count == 9 else count), -22, b"x", inherited=(fd,))
+        p.call("childdisk", (fd,p.path,2,1,1,p.path,7), -22, b"xx", inherited=(fd,))
         p.call("childmeta", (fd,p.path,2,1,1,p.path,10), -22, b"xx", inherited=(fd,))
         # A renamed open directory still selects the original object.
         moved = base.rename(p.folder/"moved")

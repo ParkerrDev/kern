@@ -8,6 +8,8 @@ fs_begin:
     .long .Lfs_dirmeta - fs_begin
     .long .Lfs_childdir - fs_begin
     .long .Lfs_childmeta - fs_begin
+    .long .Lfs_diskmeta - fs_begin
+    .long .Lfs_childdisk - fs_begin
 
 .Lfs_invalid:
     mov rax, -22
@@ -58,13 +60,18 @@ fs_begin:
     mov word ptr [rsp], 46
     mov rsi, rsp
     xor ecx, ecx
+    mov r10d, 0x7ff
     jmp .Lfs_stat
 
-# Both child operations require one ordinary name. childmeta also
-# receives the metadata address in r9 and its word count in r10.
+# Child lookups require one ordinary name. Carry the request mask in
+# r10, distinct from the openat and readlinkat dispatch numbers.
+.Lfs_childdisk:
+    mov rax, r10
+    mov r10d, 0x707
+    jmp .Lfs_child
 .Lfs_childmeta:
     mov rax, r10
-    mov r10d, 332
+    mov r10d, 0x7ff
     jmp .Lfs_child
 .Lfs_childdir:
     mov r10d, 257
@@ -98,18 +105,27 @@ fs_begin:
     mov r11, -100
     jmp .Lfs_slice
 
+.Lfs_diskmeta:
+    mov r10d, 0x707
+    jmp .Lfs_follow
 .Lfs_meta:
+    mov r10d, 0x7ff
+.Lfs_follow:
     cmp rcx, 1
     ja .Lfs_invalid
     mov r11, -100
 .Lfs_words:
+    cmp r9, 7
+    jb .Lfs_invalid
+    cmp r10d, 0x707
+    je .Lfs_extent
     cmp r9, 10
     jb .Lfs_invalid
+.Lfs_extent:
     mov rax, r9
     shr rax, 60
     jnz .Lfs_invalid
     shl r9, 3
-    mov r10d, 332
     jmp .Lfs_output
 
 .Lfs_target:
@@ -182,13 +198,12 @@ fs_begin:
     cmp r10d, 267
     je .Lfs_link
 
-# statx(dirfd, path, flags, STATX_BASIC_STATS, scratch)
+# statx(dirfd, path, flags, mask, scratch)
 .Lfs_stat:
     mov r9, r8
     xor ecx, 1
     shl ecx, 8
     mov edx, ecx
-    mov r10d, 0x7ff
     sub rsp, 256
     mov r8, rsp
 .Lfs_stat_again:
@@ -199,6 +214,8 @@ fs_begin:
     test rax, rax
     js .Lfs_stat_done
     mov eax, [rsp]
+    cmp r10d, 0x707
+    je .Lfs_disk
     and eax, 0x35f
     cmp eax, 0x35f
     jne .Lfs_missing
@@ -222,6 +239,26 @@ fs_begin:
     mov [r9+64], rax
     mov eax, [rsp+120]
     mov [r9+72], rax
+    xor eax, eax
+    jmp .Lfs_stat_done
+.Lfs_disk:
+    and eax, 0x707
+    cmp eax, 0x707
+    jne .Lfs_missing
+    movzx eax, word ptr [rsp+28]
+    mov [r9], rax
+    mov eax, [rsp+16]
+    mov [r9+8], rax
+    mov rax, [rsp+40]
+    mov [r9+16], rax
+    mov rax, [rsp+48]
+    mov [r9+24], rax
+    mov rax, [rsp+32]
+    mov [r9+32], rax
+    mov eax, [rsp+136]
+    mov [r9+40], rax
+    mov eax, [rsp+140]
+    mov [r9+48], rax
     xor eax, eax
     jmp .Lfs_stat_done
 .Lfs_missing:

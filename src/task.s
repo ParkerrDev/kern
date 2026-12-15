@@ -130,6 +130,8 @@
 .equ T_WRITEBATCH,404
 .equ T_GLOBAL,405
 .equ T_RECORD,406
+.equ T_DISKMETA,407
+.equ T_CHILDDISK,408
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -191,6 +193,7 @@ keywords:
     .byte 0
 .Lkeys_c:
     keyword T_CHILDDIR,childdir
+    keyword T_CHILDDISK,childdisk
     keyword T_CHILDMETA,childmeta
     keyword T_CLOSE,close
     keyword T_CMPBYTES,cmpbytes
@@ -204,6 +207,7 @@ keywords:
     keyword DEF,def
     keyword T_DIR,dir
     keyword T_DIRMETA,dirmeta
+    keyword T_DISKMETA,diskmeta
     keyword T_DROPBEFORE,dropbefore
     .byte 0
 .Lkeys_e:
@@ -1258,6 +1262,10 @@ t_statement:
     cmp r12,T_DIRMETA
     je 2f
     cmp r12,T_CHILDMETA
+    je 2f
+    cmp r12,T_DISKMETA
+    je 2f
+    cmp r12,T_CHILDDISK
     je 2f
     cmp r12,T_ARG
     je 4f

@@ -1,7 +1,7 @@
 # Linux task filesystem ABI
 
 Copy the half-open text range `[fs_begin, fs_end)` as a unit. It starts
-with seven little-endian signed 32-bit offsets relative to `fs_begin`.
+with nine little-endian signed 32-bit offsets relative to `fs_begin`.
 Call entry `i` at `fs_begin + offset[i]`. The AArch64 table must be
 four-byte aligned. Both blobs use base integer instructions and direct
 Linux syscalls. They have no relocations.
@@ -9,7 +9,7 @@ Linux syscalls. They have no relocations.
 Use the [task calling convention](abi.md). Arguments six and seven use
 r9 and r10 on x86-64 or x5 and x6 on AArch64. Allow 4,352 bytes of stack
 below the callee's entry stack pointer for a temporary terminated path
-and a statx record. The x86-64 call instruction also pushes a return address. All seven calls
+and a statx record. The x86-64 call instruction also pushes a return address. All nine calls
 return a signed 64-bit result, retry EINTR, and report errors as negative
 Linux errno values.
 
@@ -22,10 +22,12 @@ Linux errno values.
 | 4 | dirmeta(fd, wordsBase, wordCount) | Zero after a descriptor-relative dot lookup and ten metadata writes. |
 | 5 | childdir(fd, base, capacity, offset, length) | New read-only directory descriptor with close-on-exec and no-follow. |
 | 6 | childmeta(fd, base, capacity, offset, length, wordsBase, wordCount) | Zero after writing the ten metadata words for one child without following a final link. |
+| 7 | diskmeta(base, capacity, length, follow, wordsBase, wordCount) | Zero after writing seven words for a path. |
+| 8 | childdisk(fd, base, capacity, offset, length, wordsBase, wordCount) | Zero after writing seven words for one child without following a final link. |
 
 ## Paths and links
 
-For childdir and childmeta, the path starts at `offset` and spans `length` bytes inside the buffer. Reject negative offsets, offsets beyond capacity, a length beyond the remaining bytes, slash, NUL, dot and double dot with EINVAL. The lookup starts at the supplied descriptor. For childdir the final component must be a directory and cannot be a symbolic link. The caller owns the returned descriptor. For childmeta the output must hold at least ten words and cannot overlap the selected name. The lookup returns metadata for the child itself, including a symlink. Failures leave the destination untouched.
+For childdir, childmeta and childdisk, the path starts at `offset` and spans `length` bytes inside the buffer. Reject negative offsets, offsets beyond capacity, a length beyond the remaining bytes, slash, NUL, dot and double dot with EINVAL. The lookup starts at the supplied descriptor. For childdir the final component must be a directory and cannot be a symbolic link. The caller owns the returned descriptor. For childmeta the output must hold at least ten words and cannot overlap the selected name. The lookup returns metadata for the child itself, including a symlink. Failures leave the destination untouched.
 
 For dir, meta and target each path is the first `length` bytes of a caller-owned buffer. Paths may
 contain arbitrary nonzero bytes. The adapters reject empty paths, embedded
@@ -84,6 +86,16 @@ Narrow fields are zero-extended. The size and inode words preserve all 64
 bits, so a signed interpretation can be negative for a high-bit inode.
 Compare identities using the device pair and all inode bits.
 
+### Allocation and identity
+
+`diskmeta` and `childdisk` request mask `0x707` (type, mode, link count,
+inode, size and allocated blocks) and require every bit before writing.
+The seven words in order are mode, link count, apparent bytes, number
+of 512-byte blocks, inode, filesystem device major and device minor.
+All 64 bits of the inode, size and block count are retained. A missing
+field returns ENODATA. Missing blocks must never be read as zero.
+The ten-word operations keep their original ordering and write extent.
+
 ## Memory and error boundaries
 
 - Reject null bases, wrapping ranges and output ranges overlapping the
@@ -92,8 +104,8 @@ Compare identities using the device pair and all inode bits.
   the callee stack. Address arithmetic checks cannot establish mapping or
   ownership of arbitrary pointers.
 - Byte output capacities for entries and target are 1 through 2,147,483,647.
-  For meta and dirmeta, wordCount must be at least 10 and its byte extent must fit
-  a signed 64-bit integer. Invalid capacities return EINVAL.
+  For meta, dirmeta and childmeta, wordCount must be at least 10. For diskmeta
+  and childdisk it must be at least 7. The byte extent must fit a signed 64-bit integer. Invalid capacities return EINVAL.
 - Descriptor values outside 0 through 2,147,483,647 return EBADF. Directory
   reads advance the shared open file description. A directory can change
   during enumeration. No stable snapshot is implied.

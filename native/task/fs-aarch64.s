@@ -7,6 +7,8 @@ fs_begin:
     .long .Lfs_dirmeta - fs_begin
     .long .Lfs_childdir - fs_begin
     .long .Lfs_childmeta - fs_begin
+    .long .Lfs_diskmeta - fs_begin
+    .long .Lfs_childdisk - fs_begin
 
 .Lfs_invalid:
     mov x0, #-22
@@ -54,14 +56,18 @@ fs_begin:
     strh w6, [sp]
     mov x1, sp
     mov x3, #0
-    mov x8, #291
+    mov x8, #0x7ff
     b .Lfs_stat
 
-// Both child operations take a single component. Keep the count of
+// All child operations take a single component. Keep the count of
 // metadata words in x7 until x6 is free after checking the descriptor.
+.Lfs_childdisk:
+    mov x7, x6
+    mov x8, #0x707
+    b .Lfs_child
 .Lfs_childmeta:
     mov x7, x6
-    mov x8, #291
+    mov x8, #0x7ff
     b .Lfs_child
 .Lfs_childdir:
     mov x8, #56
@@ -91,17 +97,26 @@ fs_begin:
     mov x10, #-100
     b .Lfs_slice
 
+.Lfs_diskmeta:
+    mov x8, #0x707
+    b .Lfs_follow
 .Lfs_meta:
+    mov x8, #0x7ff
+.Lfs_follow:
     cmp x3, #1
     b.hi .Lfs_invalid
     mov x10, #-100
 .Lfs_words:
+    cmp x5, #7
+    b.lo .Lfs_invalid
+    cmp x8, #0x707
+    b.eq .Lfs_extent
     cmp x5, #10
     b.lo .Lfs_invalid
+.Lfs_extent:
     lsr x6, x5, #60
     cbnz x6, .Lfs_invalid
     lsl x5, x5, #3
-    mov x8, #291
     b .Lfs_output
 
 .Lfs_target:
@@ -165,12 +180,13 @@ fs_begin:
     cmp x8, #78
     b.eq .Lfs_link
 
-// statx(dirfd, path, flags, STATX_BASIC_STATS, scratch)
+// statx(dirfd, path, flags, mask, scratch)
 .Lfs_stat:
     mov x9, x4
     eor x2, x3, #1
     lsl x2, x2, #8
-    mov x3, #0x7ff
+    mov x3, x8
+    mov x8, #291
     sub sp, sp, #256
     mov x4, sp
 .Lfs_stat_again:
@@ -180,6 +196,8 @@ fs_begin:
     b.eq .Lfs_stat_again
     tbnz x0, #63, .Lfs_stat_done
     ldr w6, [sp]
+    cmp x3, #0x707
+    b.eq .Lfs_disk
     mov w7, #0x35f
     and w6, w6, w7
     cmp w6, w7
@@ -204,6 +222,22 @@ fs_begin:
     str x6, [x9, #64]
     ldr w6, [sp, #120]
     str x6, [x9, #72]
+    mov x0, #0
+    b .Lfs_stat_done
+.Lfs_disk:
+    and w6, w6, w3
+    cmp w6, w3
+    b.ne .Lfs_missing
+    ldrh w6, [sp, #28]
+    ldr w7, [sp, #16]
+    stp x6, x7, [x9]
+    ldp x6, x7, [sp, #40]
+    stp x6, x7, [x9, #16]
+    ldr x6, [sp, #32]
+    ldr w7, [sp, #136]
+    stp x6, x7, [x9, #32]
+    ldr w6, [sp, #140]
+    str x6, [x9, #48]
     mov x0, #0
     b .Lfs_stat_done
 .Lfs_missing:

@@ -665,6 +665,14 @@ t_adapter:
     jne 1f
     call t_batch_call
     jmp .Ladapter_check
+1:  cmp edi,TA_DISKMETA
+    jne 1f
+    mov edi,7
+    jmp .Ladapter_fs
+1:  cmp edi,TA_CHILDDISK
+    jne 1f
+    mov edi,8
+    jmp .Ladapter_fs
 1:  cmp edi,TA_CHILDMETA
     jne 1f
     mov edi,6

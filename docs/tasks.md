@@ -881,6 +881,16 @@ Use `try dirmeta(fd,info) else { return errno(); }` to perform a dot lookup rela
 
 Use `try childmeta(fd,path,offset,n,info) else { return errno(); }` to inspect the same kind of component relative to its open parent. It writes the ten signed words returned by `meta`. It reports the final symlink itself. The path can be borrowed for reading. The words require exclusive write access.
 
+Use `try diskmeta(path,n,follow,info) else { return errno(); }` or
+`try childdisk(fd,path,offset,n,info) else { return errno(); }` to measure
+allocated storage. The destination needs seven signed words. They hold
+mode, link count, apparent bytes, allocated 512-byte blocks, inode,
+device major and device minor, in that order. The two calls follow the
+same path and link rules as `meta` and `childmeta`. The [filesystem
+adapter](../native/task/fs.md#allocation-and-identity) checks all
+required fields before updating the destination. A sparse file may
+have a nonzero apparent size and zero allocated blocks.
+
 ## Optimized profile
 
 Use `--opt` once with `--io` to select the optional task backend. A build without the flag uses the default backend. The flag grants no additional permissions. Network and worker tasks still need their respective options.

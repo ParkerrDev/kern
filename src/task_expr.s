@@ -886,6 +886,10 @@ t_user:
 .equ TB_JSON_LINES,57
 .equ TB_JSON_COMPACT,58
 .equ TA_JSON_COMPACT,TB_JSON_COMPACT+1
+.equ TB_DISKMETA,59
+.equ TA_DISKMETA,TB_DISKMETA+1
+.equ TB_CHILDDISK,60
+.equ TA_CHILDDISK,TB_CHILDDISK+1
 t_compact_args: .asciz "rii"       # after out, at, work: src, start, length
 t_span_args: .asciz "ririi"         # after words: paths, size, source, start, length
 t_args:
@@ -944,6 +948,9 @@ t_args:
     .asciz "biiii"                 # dropbefore(buf,start,n,value,next)
     .asciz "iriiw"                 # childmeta(fd,path,start,n,info)
     .asciz "ri"                    # writebatch(src,n)
+    .byte 0,0,0,0                  # internal variants 55 through 58
+    .asciz "riiw"                  # diskmeta(path,n,follow,info)
+    .asciz "iriiw"                 # childdisk(fd,path,start,n,info)
 .text
 t_builtin:
     save
@@ -991,6 +998,10 @@ t_try_builtin:
     je .Ltb_fs
     cmp qword ptr [tok],T_CHILDMETA
     je .Ltb_fs
+    cmp qword ptr [tok],T_DISKMETA
+    je .Ltb_fs
+    cmp qword ptr [tok],T_CHILDDISK
+    je .Ltb_fs
     cmp qword ptr [tok],T_DIR
     jb .Ltb_start
     cmp qword ptr [tok],T_TARGET
@@ -1006,6 +1017,14 @@ t_try_builtin:
     cmp qword ptr [wasm_target],0
     jne batch_policy
     mov r12d,TB_WRITEBATCH
+    jmp .Ltb_signature
+1:  cmp r12,T_DISKMETA
+    jne 1f
+    mov r12d,TB_DISKMETA
+    jmp .Ltb_signature
+1:  cmp r12,T_CHILDDISK
+    jne 1f
+    mov r12d,TB_CHILDDISK
     jmp .Ltb_signature
 1:  cmp r12,T_CHILDMETA
     jne 1f
@@ -1303,7 +1322,15 @@ t_try_builtin:
     jne type_error
     cmp qword ptr [rbx+T_SORT],0
     jne type_error
-    cmp qword ptr [rbx+F_COUNT],10
+    mov eax,10
+    cmp r12,TB_DISKMETA
+    je .Ltb_disk_words
+    cmp r12,TB_CHILDDISK
+    jne .Ltb_meta_words
+.Ltb_disk_words:
+    mov eax,7
+.Ltb_meta_words:
+    cmp [rbx+F_COUNT],rax
     jb task_size
 5:  cmp r12,26
     jne 6f

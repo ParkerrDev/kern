@@ -30650,7 +30650,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "efde0b113e7cb0551a0f868580650ccdf048d07c951f2671aee781d56cfe236c"
+      "sha256": "0f553f95642a51f6c44d4d033602732f9423f80bec9c896986b4706d44b69f2b"
     },
     "network": {
       "label": "Transfer client limits",
@@ -33815,7 +33815,7 @@
     "borrowTests": {
       "label": "Borrowing on both targets",
       "path": "tests/borrows.py",
-      "sha256": "a770886a02f5c95aee018c4d3a1ab45fa3bedf55bfc551af74efefd3ad769ba9"
+      "sha256": "fb17b16f9948e5d68cf67d3bddb131415ecd697bbd3481143cfc721fa0324a3d"
     },
     "borrowOracle": {
       "label": "Public location evaluator",
@@ -34745,17 +34745,17 @@
     "childMetaX86": {
       "label": "x86-64 filesystem operations",
       "path": "native/task/fs-x86_64.s",
-      "sha256": "3e6118154d3f1be06b790a2df9134d18f0c35d98bf7671cdb25a101add7b43c1"
+      "sha256": "da03dec773022d94df849c815ea5fbb0818544a461562d35c647c104d694591f"
     },
     "childMetaArm": {
       "label": "ARM64 filesystem operations",
       "path": "native/task/fs-aarch64.s",
-      "sha256": "77ef8086147738a1a5d5ecd6d7730f959c92b5ab3613c0d282604fdb212e15a3"
+      "sha256": "08083ba1f1a90030e1e83642ff32db43017ed784a37d967001caf9b40feda80e"
     },
     "childMetaTests": {
       "label": "Native and emulated filesystem controls",
       "path": "tests/task_fs.py",
-      "sha256": "732d4f64ebe32009553bc8931b5e336d7f34e6af164ba04635b05ce1fa8adb27"
+      "sha256": "cf9d0bc9023deaeaa2265e70b20383ad67737b79527dfebcaf4317e91e075511"
     },
     "orderedProof": {
       "label": "Ordered search and output",
