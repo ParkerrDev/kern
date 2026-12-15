@@ -174,28 +174,7 @@ ws_variable_count:
     cmp rax,rdx
     cmova rax,rdx
     call w_const
-    wb 0x54,0x04,0x7e                # length <= min(cap,127)
-    mov rax,[rbx+F_COUNT]
-    call w_const
-    call ws_get_length
-    wb 0x7d                          # capacity - length
-    wt 0x20,0
-    wb 0x54                          # last valid start < start
-    call ws_get_key
-    wb 0x42,0xff,1,0x56,0x72        # or key > 255
-    ws_trap
-    wb 0x42,0
-    wt 0x21,1                        # hits
-    wb 0x02,0x7e                     # block returning the total
-    call ws_count_groups
-    call ws_get_length
-    wb 0xa7,0x41,16,0x49,0x04,0x40    # length < 16
-    call ws_count_small
-    wb 0x05
-    call ws_count_suffix
-    wb 0x0b
-    wt 0x20,1
-    wb 0x0b,0x05                     # end, else
+    wb 0x5a,0x04,0x7e                # long or over capacity
     mov rax,[rbx+F_CODE]
     call w_const
     mov rax,[rbx+F_COUNT]
@@ -205,7 +184,29 @@ ws_variable_count:
     call ws_get_key
     mov eax,19
     call .Lws_generic                # original checked countbyte
+    wb 0x05                          # length <= min(cap,127)
+    mov rax,[rbx+F_COUNT]
+    call w_const
+    call ws_get_length
+    wb 0x7d                          # capacity - length
+    wt 0x20,0
+    wb 0x54                          # last valid start < start
+    ws_trap
+    call ws_get_key
+    wb 0x42,0xff,1,0x56             # key > 255
+    ws_trap
+    wb 0x42,0
+    wt 0x21,1                        # hits
+    wb 0x02,0x7e                     # block returning the total
+    call ws_get_length
+    wb 0xa7,0x41,16,0x49,0x04,0x40    # length < 16
+    call ws_count_small
+    wb 0x05
+    call ws_count_groups
+    call ws_count_suffix
     wb 0x0b
+    wt 0x20,1
+    wb 0x0b,0x0b                    # sum block and length guard
     jmp w_invalidate
 
 ws_get_length:
@@ -251,7 +252,7 @@ ws_count_groups:
     wb 0xa7,0x41
     lea eax,[r8-1]
     call w_byte
-    wb 0x71,0x45,0x0d,1,0x1a        # lower bits clear, br_if 1, drop
+    wb 0x71,0x45,0x0d,2,0x1a        # exit the group and size tests
     wt 0x20,0
     mov eax,r8d
     call w_const
@@ -263,32 +264,42 @@ ws_count_groups:
     jae .Lws_group_bit
     ret
 
-# A short field must not read a full vector. Clear unused comparison
-# bits after zero extension or lane replication, including for key zero.
-.macro ws_count_part width,opcode
+# For w <= n < 2w, place the first w bytes in lane 1 above
+# the last w in lane 0. One byte comparison covers both loads.
+# Discard padding, then shift away the 2w-n repeated low bytes.
+.macro ws_count_pair width,last,first
     call ws_get_length
-    wb 0xa7,0x41,\width,0x71,0x04,0x40
+    wb 0xa7,0x41,\width,0x4f,0x04,0x40
     wt 0x20,0
-    wb 0xa7,0xfd,\opcode,0
+    wb 0xa7
+    wt 0x20,0
+    call ws_get_length
+    wb 0x7c,0xa7,0xfd,\last,0
+    mov rax,[rbx+F_CODE]
+    sub rax,\width
+    call w_unsigned
+    wb 0xfd,\first,0
     mov rax,[rbx+F_CODE]
     call w_unsigned
+    wb 1
     call ws_get_key
-    wb 0xa7,0xfd,15,0xfd,35,0xfd,100,0x41
-    mov eax,(1<<\width)-1
+    wb 0xa7,0xfd,15,0xfd,35,0xfd,100
+.if \width < 8
+    wb 0x41
+    mov eax,(1<<(2*\width))-1
     call w_signed
-    wb 0x71,0x69,0xad
-    wt 0x20,1
-    wb 0x7c
+    wb 0x71
+.endif
+    wb 0x41,2*\width
+    call ws_get_length
+    wb 0xa7,0x6b,0x76,0x69,0xad
     wt 0x21,1
-    wt 0x20,0
-    wb 0x42,\width,0x7c
-    wt 0x21,0
-    wb 0x0b
+    wb 0x05
 .endm
 ws_count_small:
-    ws_count_part 8,0x5d             # v128.load64_zero
-    ws_count_part 4,0x5c             # v128.load32_zero
-    ws_count_part 2,0x08             # v128.load16_splat
+    ws_count_pair 8,0x5d,0x57
+    ws_count_pair 4,0x5c,0x56
+    ws_count_pair 2,0x08,0x55
     call ws_get_length
     wb 0xa7,0x41,1,0x71,0x04,0x40
     wt 0x20,0
@@ -300,7 +311,7 @@ ws_count_small:
     wt 0x20,1
     wb 0x7c
     wt 0x21,1
-    wb 0x0b
+    wb 0x0b,0x0b,0x0b,0x0b
     ret
 
 # The remaining 1..15 bytes end the original field. Load its final

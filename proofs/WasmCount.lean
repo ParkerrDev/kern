@@ -1,7 +1,7 @@
 import Std
 
 /- Arithmetic obligations for the countbyte templates in tools/wasm_ops.py
-   and the fixed path in src/wasm_stream.s.
+   and the inline paths in src/wasm_stream.s.
    The compiler and engines still have to preserve the loads, comparison
    masks, lane order and the connection between loops and slice bounds. -/
 namespace WasmCount
@@ -176,7 +176,7 @@ theorem localGroups (n : BitVec 32) (short : n < 128) :
     ((n &&& 15) = 0 → a + b + c = n) := by
   bv_decide
 
-/- A field smaller than one full vector has no previous group.
+/- Model of the disjoint loads measured in revision 86120b7.
    Select disjoint 8, 4, 2 and 1 byte loads, with no load at zero. -/
 theorem smallLoads (n : BitVec 32) (short : n < 16) :
     let a := n &&& 8
@@ -219,5 +219,71 @@ theorem fixedAdvance (n cursor hits added : Nat) (prior : hits ≤ cursor)
     hits + added ≤ min (cursor + 16) n ∧ hits + added < 2^32 ∧
     n - (cursor + 16) < n - cursor := by
   omega
+
+/- A successful count is bounded by the checked input slice. An
+   unsigned four-byte load also fits the destination without a shift
+   round trip. In either case the store still checks its own address. -/
+theorem countFitsStore (hits n capacity : Nat) (count : hits ≤ n)
+    (slice : n ≤ capacity) (memory : capacity ≤ 512 * 1024 * 1024) :
+    hits < 2^32 ∧ hits % 2^32 = hits := by
+  omega
+
+theorem loadFitsStore (value : BitVec 32) :
+    ((value.zeroExtend 64 : BitVec 64) <<< 32) >>> 32 = value.zeroExtend 64 := by
+  bv_decide
+
+/- The two reads have the same width. Keep the entire first read in
+   the high lanes. The low lanes hold the last read. Removing its
+   overlapping prefix leaves exactly the bytes after the first read. -/
+theorem packedEnds (n width : Nat) (lo : width ≤ n) (hi : n < 2 * width) :
+    let skip := 2 * width - n
+    0 < skip ∧ skip ≤ width ∧ n - width + width = n ∧
+    n - width + skip = width ∧ width - skip + width = n := by
+  omega
+
+/- For each original offset choose a unique retained lane. The first
+   word covers [0,width) and the last read contributes [width,n). -/
+def packedLane (n width i : Nat) := if i < width then width + i else i - (n - width)
+
+theorem packedIndex (n width i : Nat) (lo : width ≤ n) (hi : n < 2 * width)
+    (inside : i < n) :
+    let lane := packedLane n width i
+    2 * width - n ≤ lane ∧ lane < 2 * width ∧
+    (if lane < width then n - width + lane else lane - width) = i := by
+  dsimp only [packedLane]
+  split <;> split <;> omega
+
+theorem packedMask (bits lane width n : BitVec 32)
+    (w : width = 8 ∨ width = 4 ∨ width = 2) (lo : width ≤ n) (hi : n < 2 * width)
+    (inRange : lane < 16) :
+    let keep := ((1 : BitVec 32) <<< (2 * width)) - 1
+    let skip := 2 * width - n
+    ((bits &&& keep) >>> skip >>> lane) &&& 1 =
+        (if lane < n then (bits >>> (lane + skip)) &&& 1 else 0) := by
+  bv_decide
+
+/- Resolving the highest set bit selects a word no larger than the
+   field. Values 0 and 1 go to the separate empty and scalar cases. -/
+theorem pairSelection (n : Nat) (low : 2 ≤ n) (high : n < 16) :
+    let width := if n ≥ 8 then 8 else if n ≥ 4 then 4 else 2
+    width ≤ n ∧ n < 2 * width := by
+  dsimp only
+  split
+  · omega
+  · split <;> omega
+
+/- When the pair fills the vector, bitmask already returns 16 bits. -/
+theorem packedFull (bits : BitVec 32) (mask : bits < 65536) :
+    (bits &&& ((1 <<< 16) - 1)) = bits := by
+  bv_decide
+
+/- Conversely, every retained lane corresponds to an in-field byte.
+   The argument also rules out duplicated contributions. -/
+theorem packedSource (n width lane : Nat) (lo : width ≤ n) (hi : n < 2 * width)
+    (kept : 2 * width - n ≤ lane) (bound : lane < 2 * width) :
+    let i := if lane < width then n - width + lane else lane - width
+    i < n ∧ packedLane n width i = lane := by
+  dsimp only [packedLane]
+  split <;> split <;> omega
 
 end WasmCount

@@ -392,6 +392,11 @@ w_task_word_load:
     jmp .Lws_word
 w_task_word_store:
     mov esi,1
+    # load32 zero extends. A checked count cannot exceed its buffer
+    # (at most 512 MiB). Retain the target check for both shapes.
+    cmp r14,T_WASM_U32
+    jne .Lws_word
+    mov esi,2
 .Lws_word:
     mov r8d,1
     mov r9,r13
@@ -433,6 +438,8 @@ w_task_word_store:
     mov al,[ws_loads+r11]
     jmp .Lws_offset
 .Lws_store:
+    cmp esi,2                     # result already fits store32
+    je 1f
     cmp r11,6
     jae 1f
     wt 0x20,1

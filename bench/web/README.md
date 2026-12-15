@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+The [packed byte comparison](spans.md) cuts median time for fields below 16 bytes by 21.6% to 37.5% against 86120b7 across four engines and two runs. Chromium's 64-byte batch took 0.1 ms longer both times. Against the fastest of five peer builds, Slop led in 12 cases, tied in seven and trailed in 13. The repeat gave 16 leads, five ties and 11 losses. In [the raw data](history/spans), 11 leads and eight losses held in all four schedules and exceeded the variation between identical builds in both runs.
+
 The [source loop comparison](scan-rows.md) measures 1,048,576 byte counts per block in six languages. For lengths below 16, Slop's Node median fell from 10.182 to 6.667 ms against b700700. Rust led at 5.144 ms. Slop regressed in Node on both ranges above 127 bytes. Against the fastest peer across 20 cases Slop led five times, tied once and trailed 14 times. The [repeat](history/row-scans/repeat/runs.json) gave four leads, two ties and 14 losses.
 
 The [variable length counter](fields.md) compares calls from JavaScript and Wasm on 64-byte records and on every length below 256. Slop led the lowest peer median in 10 of 24 cases, tied in two and trailed in 12. Against 5c3fc81 the time fell in 14 cases, tied in four and rose in six. The 128 to 255 byte Wasm batch got faster in Node, Chromium and WebKit. The 64-byte Wasm batch got slower in WebKit. The [raw runs](history/fields) include identical builds and both orders.

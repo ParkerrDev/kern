@@ -1,6 +1,7 @@
 # Internal adapter chosen after validating all cmpbytes arguments.
 .equ TB_CMP_SHARED,0x10000
 .equ TA_CMP_SHARED,TB_CMP_SHARED+1
+.equ T_WASM_U32,20                # whole unsigned load32 or bounded countbyte
 .equ T_CMP_SIGN,18                 # accepted order in {-1,0,1}
 .equ T_CMP_BYTE,19                 # order plus an integer from 1 to 254
 # Return an i64, bool, u64 or named enum sort. Each expression
@@ -57,6 +58,8 @@ t_prec:
     cmp r12,UWORD
     jne need_int
 .Lte_wasm_binary:
+    # A binary operation can widen a narrow atom or make it negative.
+    mov qword ptr [rsp],0
     web task_binary
     cmp r14d,4
     ja .Lte_more
@@ -452,7 +455,13 @@ t_atom:
     jne 6f
 .Lta_word_load:
     call t_buffer_word
-    jmp .Lta_done
+    cmp r12,T_LOAD32
+    jne .Lta_done
+.Lta_wasm_u32:
+    cmp qword ptr [wasm_target],0
+    je .Lta_done
+    mov r8d,T_WASM_U32
+    done
 6:  cmp r12,U_NUM
     jne 8f
     call t_word_literal
@@ -508,6 +517,8 @@ t_atom:
     ja task_syntax
 .Lta_builtin:
     call t_builtin
+    cmp r12,T_COUNTBYTE
+    je .Lta_wasm_u32
     cmp r12,T_CMPBYTES
     jne .Lta_done
     cmp qword ptr [t_opt],0

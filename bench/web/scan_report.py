@@ -58,12 +58,16 @@ def schedule(names, rounds):
 def validate(tag, data, versions):
     names, modes, sources, _ = STUDIES[tag]
     rounds = p.ROUNDS if tag in SHORT else first.ROUNDS
+    check_run(data, versions, names, modes, sources, rounds, tag in SHORT)
+
+
+def check_run(data, versions, names, modes, sources, rounds, probe):
     if (data["sources"] != sources() or data["modes"] != {k:list(v) for k,v in modes.items()}
             or data["rounds"] != rounds or list(data["modules"]) != list(names)):
         raise ValueError("Row sources, modules or workloads changed")
-    control = "Prior" if tag in SHORT else "Slop"
+    control = "Prior" if probe else "Slop"
     modules = data["modules"]
-    if modules[control] != modules["Copy"] or (tag not in SHORT and modules["C"] != modules["C++"]):
+    if modules[control] != modules["Copy"] or (not probe and modules["C"] != modules["C++"]):
         raise ValueError("Changed duplicate control")
     if list(data["engines"]) != list(p.SIDES):
         raise ValueError("Missing schedule")
@@ -92,10 +96,10 @@ def validate(tag, data, versions):
                         raise ValueError("Incomplete or invalid scan times")
 
 
-def builds(tag, info, data, versions):
-    if (info["baseline"] != p.BASE or info["modules"] != data["modules"] or info["sources"] != data["sources"]
-            or info["versions"]["node"] != versions["node"] or set(info["native"]) != set(first.NAMES)
-            or set(info["original"]) != set(first.NAMES) or info["original"]["Slop"] != info["original"]["Copy"]):
+def builds(tag, info, data, versions, baseline=p.BASE, names=first.NAMES):
+    if (info["baseline"] != baseline or info["modules"] != data["modules"] or info["sources"] != data["sources"]
+            or info["versions"]["node"] != versions["node"] or set(info["native"]) != set(names)
+            or set(info["original"]) != set(names) or info["original"]["Slop"] != info["original"]["Copy"]):
         raise ValueError(f"Changed {tag} build manifest")
     for name, spec in info["modules"].items():
         row = info["native"][name]
@@ -173,9 +177,9 @@ def compare(samples):
     return med, best, result, paired, gap, uncertain
 
 
-def verdicts(data, engine, mode):
+def verdicts(data, engine, mode, columns=COLUMNS):
     def trial(sides):
-        return {n:timings(data, engine, mode, n, sides) for n in COLUMNS}
+        return {n:timings(data, engine, mode, n, sides) for n in columns}
     med, best, result, paired, gap, uncertain = compare(trial(p.SIDES))
     stable = all(compare(trial([side]))[2] == result for side in p.SIDES)
     prior = rank(med["Slop"], med["Prior"])
@@ -186,18 +190,18 @@ def brief(results):
     return "/".join(str(results.count(k)) for k in ("lead", "tie", "loss"))
 
 
-def comparisons(data):
+def comparisons(data, modes=first.MODES, labels=CASES, baseline="b700700", columns=COLUMNS):
     rows, details, peers, prior = [], [], [], []
     same, close = 0, 0
-    for mode in first.MODES:
+    for mode in modes:
         for engine in p.ENGINES:
-            med, best, result, paired, gap, uncertain, stable, previous = verdicts(data,engine,mode)
+            med, best, result, paired, gap, uncertain, stable, previous = verdicts(data,engine,mode,columns)
             peers.append(result)
             prior.append(previous)
             same += stable
             close += uncertain
-            start = [CASES[mode], LABELS[engine]]
-            rows.append([*start, *(f"{med[n]:.3f}" for n in COLUMNS)])
+            start = [labels[mode], LABELS[engine]]
+            rows.append([*start, *(f"{med[n]:.3f}" for n in columns)])
             names = ", ".join(n for n in PEERS if med[n] == med[best])
             delta = 100*(med["Slop"]/med["Prior"]-1)
             change = "tie" if delta == 0 else f"{delta:+.1f}%"
@@ -206,10 +210,10 @@ def comparisons(data):
             details.append([*start, change, names, result, "yes" if stable else "no", brief(paired),
                             f"{gap:.3f}", "yes" if uncertain else "no"])
     yield (f"Slop recorded **{brief(peers)}** against the lowest peer median and "
-           f"**{brief(prior)}** against b700700, in faster/equal/slower order. "
+           f"**{brief(prior)}** against {baseline}, in faster/equal/slower order. "
            f"The peer result held in both schedules in {same} of {len(rows)} cases. "
            f"In {close} cases the difference was within the copy gap.")
-    yield table(["Bytes","Engine",*COLUMNS],rows)
+    yield table(["Bytes","Engine",*columns],rows)
     yield table(["Bytes","Engine","vs prior","Fastest peer","Slop","Both orders",
                  "Paired","Copy gap","Within gap"],details)
 

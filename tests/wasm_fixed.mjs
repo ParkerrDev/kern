@@ -224,7 +224,53 @@ async function variableExpressions() {
   }
 }
 
+// A direct load32 or countbyte fits u32. Any other expression still
+// has to pass the value check. Both paths must check the destination.
+async function narrowStores() {
+  const count='countbyte(b,0,len(b),255)'
+  const load='load32(b,0)'
+  const input=new Uint8Array(8).fill(255)
+  const cases=[
+    [count,8,true],['(('+count+'))',8,true],[load,0xffffffff,true],
+    ['countbyte(b,0,0,0)',0,true],['load32(b,4)',0xffffffff,true],
+    [count+'+4294967287',0xffffffff,false],
+    [count+'+4294967288',null,false],[count+'-9',null,false],
+    [load+'+1',null,false],['1+'+load,null,false],['-('+load+')',null,false],
+    [count+'*536870912',null,false],['('+count+'+4294967296)/1',null,false],
+    ['bitcast_i64(4294967296u)',null,false],[load+'+'+count,null,false],
+    ['load32(b,5)',null,true],['countbyte(b,1,8,255)',null,true],
+    ['countbyte(b,0,0,256)',null,true],
+    [load,null,true,'1'],[count,null,true,'-1'],[count,null,true,'4294967296']
+  ]
+  for (const [expr,want,narrow,index='0'] of cases) {
+    const source=`task {
+      buf b[8]; buf out[4];
+      proc main(){
+        if read(0,b,0,8)!=8{return 1;}
+        if countbyte(b,0,8,255)!=8{return 1;}
+        store32(out,${index},${expr});
+        write(1,out,0,4);
+        return 0;
+      }
+    }`
+    for (const simd of [false,true]) {
+      const runner=await build(source,simd)
+      if (process.env.KERN_WABT) {
+        const wat=execFileSync('wasm2wat',[dir+'/fixed.wasm'],{encoding:'utf8'})
+        const before=wat.split('i64.store32')[0]
+        assert.ok(before.length<wat.length)
+        assert.equal(before.includes('i64.shr_u'),!narrow,expr)
+      }
+      const got=runner.run(input,4)
+      if (want===null) assert.deepEqual(got,{status:2,fault:true,output:new Uint8Array()},expr)
+      else assert.deepEqual(got,{status:0,fault:false,output:new Uint8Array(new Uint32Array([want]).buffer)},expr)
+      checks++
+    }
+  }
+}
+
 try {
+  await narrowStores()
   await movingFields()
   await variableExpressions()
   await sizes()

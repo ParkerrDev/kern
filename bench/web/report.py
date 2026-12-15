@@ -41,6 +41,7 @@ from prior_sdk import before_arrays
 import record_report
 import field_report
 import scan_report
+import span_report
 from count_pair import PREVIOUS, previous_driver
 from count_control import CASES as SWAPS, SLOTS
 from files import LABELS, hashes as file_hashes
@@ -899,6 +900,7 @@ def render(rebuilt):
     broadcast_report.published()
     field_report.published()
     scan_report.published()
+    span_report.published()
     frame_buffer_report.published()
     kernels = read("samples.json")
     frames = read("frames.json")
@@ -998,4 +1000,5 @@ if __name__ == "__main__":
           "19872 conversion checks, 2240 paint checks, 6264 transport checks, "
           "27720 file counts, six byte count sizes, 40 allocation controls, 3420 paired rounds, "
           "1008 matched rounds, 24 record trials, 448 short field probe rounds, 440 compiled field rounds, "
-          "560 source loop probe rounds and 1560 compiled loop rounds")
+          "560 source loop probe rounds, 1560 compiled loop rounds, "
+          "1456 span probe rounds and 1664 compiled span rounds")

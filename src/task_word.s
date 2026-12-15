@@ -371,6 +371,7 @@ t_buffer_word:
     call push_result
     want 44
     call t_expr
+    mov r14,r8                    # complete RHS shape for Wasm
     cmp r12,T_STORE32
     je .Lword_check32
     cmp rax,UWORD
