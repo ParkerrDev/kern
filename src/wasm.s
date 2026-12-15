@@ -12,6 +12,7 @@ str w_map_name, "v_map"
 str w_render_name, "v_render"
 str w_memory_name, "v_memory"
 str batch_flag, "--batch"
+str preserve_input_flag, "--preserve-input"
 str simd_flag, "--simd"
 str relaxed_flag, "--relaxed-simd"
 str chunks_flag, "--chunks"
@@ -33,6 +34,7 @@ w_export_seen: .skip F_MAX/8
 w_lookup: .skip 1027
 .balign 8
 w_batch: .quad 0
+w_preserve: .quad 0              # store results after the packed input
 w_grouped: .quad 0                # --opt on named task batches
 w_rows: .quad 0                   # one map per explicit export in batch builds
 w_simd: .quad 0
@@ -73,7 +75,12 @@ w_bodies: .skip IMAGE_LIMIT
 w_export_usage:
     error "E08 --export requires a wasm32 library without --stream, --strict or --spec"
 wasm_profile:
-    cmp qword ptr [w_export_count],0
+    cmp qword ptr [w_preserve],0
+    je 1f
+    cmp qword ptr [w_batch],1
+    je 1f
+    error "E08 --preserve-input requires --batch"
+1:  cmp qword ptr [w_export_count],0
     je .Lwasm_chunks
     cmp qword ptr [wasm_target],1
     jne w_export_usage
@@ -1082,8 +1089,12 @@ w_exports:
     call w_byte
     cmp qword ptr [entry],0
     je 3f
-    wb 3,'m','a','p',0
-    mov rax,[w_count]
+    cmp qword ptr [w_preserve],0
+    je 1f
+    wb 7,'m','a','p','-','o','u','t',0
+    jmp 2f
+1:  wb 3,'m','a','p',0
+2:  mov rax,[w_count]
     call w_unsigned
     cmp r13,2
     jb 3f
@@ -1111,10 +1122,18 @@ w_exports:
     jae 7f
     call w_export_identifier
     mov r10d,edx
-    lea eax,[rdx+4]
+    # Neither prefix can collide with source identifiers. A loader
+    # expecting a compacted result must never see the separate ABI.
+    cmp qword ptr [w_preserve],0
+    je 1f
+    lea eax,[rdx+8]
     call w_unsigned
-    wb 'm','a','p','.'           # map. cannot collide with source identifiers
-    mov rsi,r9
+    wb 'm','a','p','-','o','u','t','.'
+    jmp 2f
+1:  lea eax,[rdx+4]
+    call w_unsigned
+    wb 'm','a','p','.'
+2:  mov rsi,r9
     mov ecx,r10d
     call w_copy
     wb 0
@@ -1296,10 +1315,24 @@ w_map_memarg:
     wb 1
     ret
 
-# Check the full region before any store. Count is unsigned, so a
-# negative JS i32 is also rejected. Input rows are packed from byte 0.
-# Writing the result prefix in place never reaches a future row.
+# Most loops use local 1 for input and local 2 for output. After
+# checking both regions, count * arity * width fits in a signed i32.
 w_map_region:
+    call w_check_region
+    cmp qword ptr [w_preserve],0
+    je 1f
+    test rbp,rbp
+    jz 1f
+    wb 0x20,0,0x41
+    mov rax,rbp
+    imul rax,r12
+    call w_signed
+    wb 0x6c,0x21,2
+1:  ret
+
+# Check the entire region before any store, including separate output.
+# Dividing capacity first also rejects negative JS i32 counts.
+w_check_region:
     cmp qword ptr [w_state],0
     je 1f
     wb 0x23
@@ -1315,10 +1348,11 @@ w_map_region:
     sub eax,ecx
     call w_byte
     wb 0x74                      # capacity in words, before arity division
-    cmp rbp,1
+    mov rax,rbp
+    add rax,[w_preserve]
+    cmp rax,1
     jbe 1f
     wb 0x41
-    mov rax,rbp
     call w_signed
     wb 0x6e                     # i32.div_u
 1:  wb 0x4b,0x04,0x40
@@ -1329,16 +1363,34 @@ w_map_region:
 1:  wb 0,0x0b
     ret
 
-# A named unary export overwrites exactly the word it just read. After
-# the capacity check, the byte end fits i32. Carry only one cursor.
+# For single-cursor loops local 0 holds count * width in bytes.
+# Add arity * that length only to the destination address.
+w_cursor_store:
+    wb 0x20,1
+    cmp qword ptr [w_preserve],0
+    je 2f
+    test rbp,rbp
+    jz 2f
+    wb 0x20,0
+    cmp rbp,1
+    je 1f
+    wb 0x41
+    mov rax,rbp
+    call w_signed
+    wb 0x6c
+1:  wb 0x6a
+2:  ret
+
 w_unary_map:
     w_open
     wb 1,1,0x7f
-    call w_map_region
+    call w_check_region
     wb 0x20,0,0x41
     bsf eax,r12d
     call w_byte
-    wb 0x74,0x21,0,0x03,0x40,0x20,1,0x20,1
+    wb 0x74,0x21,0,0x03,0x40
+    call w_cursor_store
+    wb 0x20,1
     mov eax,0x28
     call w_map_memarg
     wb 0,0x10

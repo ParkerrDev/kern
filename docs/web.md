@@ -269,6 +269,34 @@ For a short method that reads and updates private scalars, the [batch compiler](
 
 This path requires a guarded, call-free method of at most 192 encoded bytes with at most 32 additional locals. The compiler checks that every temporary read follows an assignment in that row. An unrecognized instruction, a call or a loop inside the method keeps the ordinary per-row call. The [Lean model](../proofs/WasmSigned.lean) covers final state and the output prefix on a fault, assuming each translated row matches its checked call. The [differential tests](../bench/web/check_carry.mjs) exercise that assumption against the previous compiler and an integer model. See [the batch measurements](../bench/web#private-scalars-across-rows).
 
+### Reuse input rows
+
+Add `--preserve-input` to `--batch` to keep the input rows intact across calls. For example, an application can update just the points that moved before measuring the next frame. Both point builds below ship in the SDK.
+
+```js
+import { loadSlopLibrary } from './slop.mjs'
+
+const points = await loadSlopLibrary({
+  scalar: './points-batch-preserve.wasm',
+  simd: './points-batch-preserve-simd.wasm',
+})
+const length = points.bindMapF32('xyz32', 3)
+if (!length.preservesInput) throw Error('Expected separate output')
+const block = length.prepareMap(2)
+block.input.set([2, 3, 6, 3, 4, 0])
+console.log([...block.run()]) // [7, 5]
+block.input[0] = 6
+block.input[1] = 8
+block.input[2] = 0
+console.log([...block.run()]) // [10, 5]
+```
+
+The input starts at byte zero. The output starts immediately after the last field. A batch of `count` rows needs `count * (arity + 1)` elements. The default compact layout uses `count * max(1, arity)` elements. Both layouts check the full extent before the first store. A later trap can leave partial results. The separate layout keeps the inputs intact even then.
+
+`preservesInput` is available on the kernel and on each local map binding. Raw separate exports are `map-out` for a pure main and `map-out.NAME` for named methods. Both accept a row count. The SDK selects the layout from these names. Calls still update private task state. Another operation on the same instance can overwrite the shared scratch space. Copy results you need to keep and prepare again after memory grows. Workers continue to return independent output arrays.
+
+See the [copy and execution measurements](../bench/web/refill.md) for repeated calls on the same rows.
+
 ### Filter packed bytes
 
 Use `--export NAME:u8` for whole numbers from 0 through 255. The SDK includes scalar and SIMD versions of six filters in `filters.kn`. One RGB row takes three bytes. The result takes one.

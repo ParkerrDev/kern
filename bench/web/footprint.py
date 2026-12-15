@@ -16,7 +16,8 @@ RECORD = SRC / "footprint.json"
 BYTE_FILTERS = {"filters-batch-u8.wasm", "filters-batch-u8-simd.wasm"}
 FILTERS = BYTE_FILTERS | {"filters-batch.wasm", "filters-batch-simd.wasm"}
 COLUMNS = {"columns-chunks.wasm", "columns-chunks-vector.wasm"}
-POINTS = {"points.wasm", "points-batch.wasm", "points-batch-simd.wasm"}
+POINTS = {"points.wasm", "points-batch.wasm", "points-batch-simd.wasm",
+          "points-batch-preserve.wasm", "points-batch-preserve-simd.wasm"}
 OLD_DIGEST = "1b3f265ca924ffb7e84f796cf0e347d98e0c16d4f16a7238c3ac359d5fb23e8d"
 
 

@@ -6,7 +6,7 @@ export type KernInput = DirectModule | BufferSource | Response | Request | URL |
 export type KernSource = KernInput | { scalar: KernInput, simd: KernInput, relaxed?: KernInput }
 
 export interface KernBatch {
-  /** Borrowed interleaved rows. Every call to run overwrites the input prefix. */
+  /** Borrowed interleaved rows. Without --preserve-input, run overwrites the input prefix. */
   readonly input: BigInt64Array<ArrayBuffer>
   /** Borrowed output. Call prepareMap again after memory growth. */
   run(): BigInt64Array<ArrayBuffer>
@@ -26,6 +26,8 @@ export interface KernKernel {
   readonly instance: WebAssembly.Instance
   readonly arity: number
   run(...args: KernWord[]): bigint
+  /** True for --batch --preserve-input builds. */
+  readonly preservesInput: boolean
   prepareMap(count: number): KernBatch
   prepareRender(width: number, height: number): KernFrame
   map(rows: BigInt64Array, count?: number): BigInt64Array<ArrayBuffer>

@@ -10,8 +10,9 @@ async function initialize(module) {
   library = await loadKernLibrary(module)
   const api = library.instance.exports
   return Object.entries(api).filter(([,fn]) => typeof fn === 'function').map(([name,fn]) => {
-    const map = name === 'main' ? 'map' : 'map.' + name
-    return [name, { arity: fn.length, batch: !!api.memory && typeof api[map] === 'function' }]
+    const suffix = name === 'main' ? '' : '.' + name
+    const map = api['map-out' + suffix] ?? api['map' + suffix]
+    return [name, { arity: fn.length, batch: !!api.memory && typeof map === 'function' }]
   })
 }
 

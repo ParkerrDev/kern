@@ -14,6 +14,8 @@ export interface KernMap<T extends Rows> {
   map(rows: T, count?: number): T
   /** Write after all rows succeed. The destination length sets the row count. */
   mapInto<D extends T>(rows: T, destination: D): D
+  /** True when run writes results after the packed input. */
+  readonly preservesInput: boolean
   /** All prepared maps share scratch space. Prepare again after memory growth. */
   prepareMap(count: number): { readonly input: T, run(): T }
 }

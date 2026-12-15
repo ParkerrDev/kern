@@ -281,19 +281,32 @@ def test_float_library(page):
 
 def test_points(page):
     with ZipFile(ROOT / "downloads/slop-web.zip") as sdk:
-        programs = [list(sdk.read(f"slop-web/points{name}.wasm")) for name in ("", "-batch", "-batch-simd")]
-    assert page.evaluate("""async ([scalar,batch,simd]) => {
+        programs = [list(sdk.read(f"slop-web/points{name}.wasm"))
+                    for name in ("", "-batch", "-batch-simd", "-batch-preserve", "-batch-preserve-simd")]
+    assert page.evaluate("""async ([scalar,batch,simd,saved,savedSIMD]) => {
       const {loadSlopLibrary,createSlopLibraryWorker,supportsSlopTaskBatches} = await import('./slop.mjs')
       const lib = await loadSlopLibrary(new Uint8Array(scalar))
       if (lib.bindF32('xyz32',3)(2,3,6)!==7 || lib.bindF64('xyzw64',4)(1,2,2,4)!==5) return false
       if (!supportsSlopTaskBatches()) return !WebAssembly.validate(new Uint8Array(batch))
-      for (const bytes of [batch,simd]) {
+      for (const bytes of [batch,simd,saved,savedSIMD]) {
         const points = await loadSlopLibrary(new Uint8Array(bytes))
         const job = await createSlopLibraryWorker(points.module)
         try {
           for (const [width,Type] of [[32,Float32Array],[64,Float64Array]]) {
             for (const row of [[2,3,6],[1,2,2,4]]) {
               const n = row.length, key = 'xyzw'.slice(0,n)+width, method = 'bindMapF'+width
+              const binding = points[method](key,n)
+              if (binding.preservesInput !== (bytes===saved || bytes===savedSIMD)) return false
+              if (binding.preservesInput) {
+                const block = binding.prepareMap(9)
+                const values = Type.from({length:n*9},(_,i)=>row[i%n])
+                block.input.set(values)
+                for (let pass=0;pass<2;pass++) {
+                  const result = block.run()
+                  if (result.byteOffset!==values.byteLength || !result.every(v=>v===(n===3?7:5)) ||
+                      !block.input.every((x,i)=>x===values[i])) return false
+                }
+              }
               const rows = Type.from({length:n*65539},(_,i)=>row[i%n])
               const out = await job[method](key,n).mapTransferred(rows)
               if (rows.byteLength || !(out instanceof Type) || out.length!==65539 ||

@@ -173,7 +173,8 @@ class Session(unittest.TestCase):
         # Keep the source and solver queries identical through every change.
         # The first request must run the solver. Only its repeat can reuse it.
         web = ("--target", "wasm32")
-        profiles = ((), web, (*web, "--batch"), (*web, "--batch", "--simd"),
+        profiles = ((), web, (*web, "--batch"), (*web, "--batch", "--preserve-input"),
+                    (*web, "--batch"), (*web, "--batch", "--simd"),
                     (*web, "--batch", "--relaxed-simd"), (*web, "--batch", "--simd"),
                     (*web, "--batch"), web, (), ("--order",), (), ("--target", "aarch64"))
         opened = self.watch()
@@ -581,7 +582,7 @@ class Session(unittest.TestCase):
         # file permission twice and losing the process permission.
         effects = ("allow_parallel", "allow_raw", "allow_io", "allow_net",
                    "allow_workers", "allow_spawn", "allow_files")
-        fields = ("arm_target", "wasm_target", "w_batch", "w_simd", "w_relaxed", "strict_mode",
+        fields = ("arm_target", "wasm_target", "w_batch", "w_preserve", "w_simd", "w_relaxed", "strict_mode",
                   *effects, "no_solver", "order_enabled", "t_opt", "nqueries")
         for program in ("kern", "kern-cross"):
             with self.subTest(program=program):
@@ -596,7 +597,10 @@ class Session(unittest.TestCase):
                 for key in fields:
                     block += bytes.fromhex("488b0425") + struct.pack("<I", symbols[key]) + b"\x48\xab"
                 self.assertEqual(code.count(block), 1)
-                _, dispatch = load_region(binary, ("session_dispatch",), 320)
+                # Read through the end of dispatch. New profile words
+                # increase both serialized keys and the emitted routine.
+                size = symbols["nat_limit"] - symbols["session_dispatch"]
+                _, dispatch = load_region(binary, ("session_dispatch",), size)
                 self.assertEqual(dispatch.count(block), 1)
                 self.assertEqual(symbols["KEY_FLAGS"], 1 + len(fields))
 

@@ -57,8 +57,8 @@ const points = await loadSlopLibrary(await read('points.wasm'))
 assert.equal(points.bindF32('xyz32',3)(2,3,6),7)
 assert.equal(points.bindF64('xyzw64',4)(1,2,2,4),5)
 if (supportsSlopTaskBatches()) {
-  for (const suffix of ['', '-simd']) {
-    if (suffix && !supportsSlopSIMD()) continue
+  for (const suffix of ['', '-simd', '-preserve', '-preserve-simd']) {
+    if (suffix.endsWith('-simd') && !supportsSlopSIMD()) continue
     const lib = await loadSlopLibrary(await read('points-batch'+suffix+'.wasm'))
     const job = await createSlopLibraryWorker(lib.module)
     try {
@@ -67,7 +67,16 @@ if (supportsSlopTaskBatches()) {
           const n = row.length, key = 'xyzw'.slice(0,n)+width, method = 'bindMapF'+width
           const input = Type.from({length:17*n},(_,i)=>row[i%n])
           const expected = new Type(17).fill(n===3 ? 7 : 5)
-          assert.deepEqual(lib[method](key,n).map(input),expected)
+          const bound = lib[method](key,n)
+          assert.equal(bound.preservesInput,suffix.startsWith('-preserve'))
+          assert.deepEqual(bound.map(input),expected)
+          const block = bound.prepareMap(17)
+          block.input.set(input)
+          assert.deepEqual(block.run(),expected)
+          if (bound.preservesInput) {
+            assert.deepEqual(block.input,input)
+            assert.deepEqual(block.run(),expected)
+          }
           assert.deepEqual(await job[method](key,n).mapTransferred(input),expected)
           assert.equal(input.byteLength,0)
         }

@@ -857,4 +857,24 @@ theorem maskedOffset (x y t k mask : Nat) (shift : k < 32)
       Nat.add_mul_div_right _ _ (Nat.two_pow_pos k)]
   rw [low, Nat.mod_mod_of_dvd _ div, Nat.mod_add_mod]
 
+/- Separate output follows every complete input row. The emitter checks
+   capacity divided by arity + 1 before computing byte offsets. This also
+   covers zero-argument maps and a group ending at the last byte. -/
+theorem separateMap (arity width pages count row lanes : Nat)
+    (positive : 0 < width) (limit : pages ≤ 32767)
+    (fits : count ≤ (pages * 65536 / width) / (arity + 1))
+    (group : row + lanes ≤ count) :
+    let output := count * arity * width
+    (row + lanes) * arity * width ≤ output ∧
+    output ≤ output + row * width ∧
+    output + (row + lanes) * width ≤ pages * 65536 ∧
+    output + count * width < 2^31 := by
+  have elements := (Nat.le_div_iff_mul_le (Nat.succ_pos arity)).mp fits
+  have bytes := (Nat.le_div_iff_mul_le positive).mp elements
+  rw [Nat.mul_succ, Nat.add_mul] at bytes
+  have inputs := Nat.mul_le_mul_right width (Nat.mul_le_mul_right arity group)
+  have outputs := Nat.mul_le_mul_right width group
+  dsimp
+  omega
+
 end WasmChunks

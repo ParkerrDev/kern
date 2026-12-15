@@ -208,7 +208,7 @@ wf_emit:
     mov eax,ecx
     call w_byte
     wb 0x7e
-    call w_map_region
+    call w_check_region
     wb 0x41,1,0x24
     call ws_seal_index
     xor ebx,ebx
@@ -309,7 +309,8 @@ wf_row:
     call w_byte
     inc ebx
     jmp 1b
-3:  wb 0x20,1,0x02
+3:  call w_cursor_store
+    wb 0x02
     mov eax,0x7e
     cmp r12d,8
     je 4f

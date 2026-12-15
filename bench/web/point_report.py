@@ -33,7 +33,7 @@ def manifest(root):
     return "".join(f"{sha256((root/name).read_bytes()).hexdigest()}  {name}\n" for name,_ in files())
 
 
-def normalize(build,code):
+def normalize(build,code,mask_names=("C","C++","Rust","Zig")):
     # V8 loads two process-local masks through r10. Only accept the observed
     # offsets and the immediately following vector AND. Preserve immediates.
     check_listings(build["modules"],code)
@@ -41,7 +41,7 @@ def normalize(build,code):
     for name,meta in build["modules"].items():
         for key,fn in meta["maps"].items():
             lines = code[fn["listing"]].copy()
-            if name in ("C","C++","Rust","Zig"):
+            if name in mask_names:
                 tail = "110" if key.endswith("32") else "130"
                 pattern = r"([0-9a-f]+ REX.W movq r10,)0x[0-9a-f]{9}"+tail
                 positions = [i for i,line in enumerate(lines) if re.fullmatch(pattern,line)]
@@ -119,7 +119,8 @@ def check_run(data,study,modules,versions):
     check_samples(data,modules,versions,names,copies,passes,b.ROWS,b.KEYS,b.r.ENGINES,b.sources(),HASHES)
 
 
-def check_samples(data,modules,versions,names,copies,passes,rows,keys,engines,sources,hashes,unscored=(),peer_base=131072):
+def check_samples(data,modules,versions,names,copies,passes,rows,keys,engines,sources,hashes,
+                  unscored=(),peer_base=131072,extra_fields=0):
     n = len(names)
     specs = {k:dict(bytes=v["bytes"],sha256=v["sha256"],
                     base=peer_base if copies.get(k,k) in b.PEERS else 0,
@@ -143,7 +144,7 @@ def check_samples(data,modules,versions,names,copies,passes,rows,keys,engines,so
             if tuple(trial["creation"])!=names[::step] or tuple(trial["results"])!=tuple(keys)[::step]:
                 raise ValueError("Wrong creation or measurement order")
             for key,row in trial["results"].items():
-                size = rows*keys[key]*(int(key[-2:])//8)+16
+                size = rows*(keys[key]+extra_fields)*(int(key[-2:])//8)+16
                 samples = row["samples"]
                 if row["hash"]!=hashes[key] or row["checkedBytes"]!=size*n*(n+2) or tuple(samples)!=names[::step]:
                     raise ValueError("Incomplete coordinate checks")

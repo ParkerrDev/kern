@@ -92,13 +92,13 @@ export function mapWorkerRows(batch, arity, rows, count) {
   checkRows(rows, count, arity)
   if (arity !== 1) return batch.map(rows, count)
   if (rows.byteLength <= 512 * 1024) return batch.mapInto(rows, rows)
-  return mapBlocks(batch.prepareMap, rows, 1, rows)
+  return mapBlocks(batch.prepareMap, rows, 1, rows, batch.preservesInput)
 }
 
-function mapBlocks(prepareMap, rows, arity, result) {
+function mapBlocks(prepareMap, rows, arity, result, preservesInput) {
   const Type = rows.constructor
   const width = Type.BYTES_PER_ELEMENT
-  const stride = Math.max(1, arity) * width
+  const stride = Math.max(1, arity + Number(preservesInput)) * width
   const count = result.length
   const size = Math.floor(128 * 1024 / stride)
   const full = prepareMap(size)
@@ -114,16 +114,16 @@ function mapBlocks(prepareMap, rows, arity, result) {
 
 // Shared by main and named library exports. A prepared batch always owns
 // the full scratch range. Only independent results can use smaller blocks.
-export function createKernMap(memory, run, arity, Type) {
+export function createKernMap(memory, run, arity, Type, preservesInput = false) {
   const width = Type.BYTES_PER_ELEMENT
-  const stride = Math.max(1, arity) * width
+  const stride = Math.max(1, arity + Number(preservesInput)) * width
 
   function prepareMap(count) {
     if (!memory || typeof run !== 'function') throw new TypeError('Build with --batch to map rows')
     if (!Number.isSafeInteger(count) || count < 0) throw new RangeError('Invalid Kern row count')
     const buffer = reserve(memory, count * stride)
     const input = new Type(buffer, 0, arity * count)
-    const output = new Type(buffer, 0, count)
+    const output = new Type(buffer, preservesInput ? input.byteLength : 0, count)
     return {
       input,
       run() {
@@ -134,6 +134,17 @@ export function createKernMap(memory, run, arity, Type) {
     }
   }
 
+  // Reserving separate output can grow memory and detach an input view
+  // into this instance. Snapshot that view before the call to reserve.
+  function stage(rows, count) {
+    if (rows.buffer === memory?.buffer && count * stride > rows.buffer.byteLength) {
+      rows = new Type(rows)
+    }
+    const batch = prepareMap(count)
+    batch.input.set(rows)
+    return batch
+  }
+
   function map(input, count) {
     const rows = viewOf(Type, input)
     if (count === undefined) count = arity ? rows.length / arity : 0
@@ -141,11 +152,9 @@ export function createKernMap(memory, run, arity, Type) {
     // Snapshot shared input and scratch aliases before the first row.
     if (count * stride <= 512 * 1024 || !(rows.buffer instanceof ArrayBuffer) ||
         rows.buffer === memory?.buffer) {
-      const batch = prepareMap(count)
-      batch.input.set(rows)
-      return batch.run().slice()
+      return stage(rows, count).run().slice()
     }
-    return mapBlocks(prepareMap, rows, arity, new Type(count))
+    return mapBlocks(prepareMap, rows, arity, new Type(count), preservesInput)
   }
 
   function mapInto(input, destination) {
@@ -153,14 +162,13 @@ export function createKernMap(memory, run, arity, Type) {
     const output = viewOf(Type, destination)
     checkRows(rows, output.length, arity)
     if (output.buffer === memory?.buffer) throw new TypeError('Destination aliases Wasm scratch')
-    const batch = prepareMap(output.length)
-    batch.input.set(rows)
+    const batch = stage(rows, output.length)
     // Publish only after every row succeeds, including for overlapping views.
     output.set(batch.run())
     return destination
   }
 
-  return { prepareMap, map, mapInto }
+  return { prepareMap, map, mapInto, preservesInput }
 }
 
 function frameSize(available, width, height) {
@@ -176,13 +184,13 @@ function frameSize(available, width, height) {
 export async function loadKern(source) {
   const module = await compileKern(source)
   const instance = await WebAssembly.instantiate(module)
-  const { main, map, render, memory } = instance.exports
+  const { main, map, render, memory, 'map-out': separate } = instance.exports
   if (typeof main !== 'function') throw new TypeError('Missing Kern main export')
   const arity = main.length
   const canRender = typeof render === 'function'
 
   return {
-    module, instance, arity, ...createKernMap(memory, map, arity, BigInt64Array),
+    module, instance, arity, ...createKernMap(memory, separate ?? map, arity, BigInt64Array, !!separate),
     run(...args) {
       return main(...argumentsOf(args, arity))
     },

@@ -61,10 +61,15 @@ def compile_examples(work):
         else:
             variants["-batch"] = methods
             variants["-batch-simd"] = methods
+            if name == "points":
+                variants["-batch-preserve"] = methods
+                variants["-batch-preserve-simd"] = methods
         for suffix, names in variants.items():
             library = work / (name + suffix + ".wasm")
             exports = [arg for method in names for arg in ("--export", method)]
             batch = ["--batch"] if suffix.startswith("-batch") else []
+            if "-preserve" in suffix:
+                batch.append("--preserve-input")
             if suffix.endswith("-simd"):
                 batch.append("--simd")
             subprocess.run([ROOT / "slop", "build", source, "--target", "wasm32",

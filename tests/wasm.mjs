@@ -1129,6 +1129,132 @@ async function numberExports() {
                'E24',[...target,'--io',...exportsFor('f:i32')])
 }
 
+// Separate output must begin after the entire input, including tails. Check
+// every byte before and after the result for two calls with the same rows.
+async function checkSeparateMaps(file, options, cases) {
+  const ordinary = await loadKernLibrary(compile(file,options))
+  const separate = await loadKernLibrary(compile(file,[...options,'--preserve-input']))
+  const api = separate.instance.exports
+  for (const [name,n,Type,kind] of cases) {
+    const normal = ordinary['bindMap'+kind](name,n)
+    const bound = separate['bindMap'+kind](name,n)
+    assert.equal(normal.preservesInput,false)
+    assert.equal(bound.preservesInput,true)
+    assert.equal(api['map.'+name],undefined)
+    assert.throws(()=>separate.bind('map-out.'+name,1),TypeError)
+    const width = Type.BYTES_PER_ELEMENT
+    const max = Math.floor(65536/(width*(n+1)))
+    for (const count of [0,1,2,3,4,5,7,8,15,16,17,31,32,33,max-1,max]) {
+      const block = bound.prepareMap(count)
+      const mem = new Uint8Array(api.memory.buffer)
+      mem.fill(0xa5)
+      const start = block.input.byteLength
+      for (let i=0;i<start;i++) mem[i] = (i*193+(i>>>4))&255
+      const expected = normal.map(block.input,count)
+      const snapshot = mem.slice()
+      snapshot.set(new Uint8Array(expected.buffer,expected.byteOffset,expected.byteLength),start)
+      for (let pass=0;pass<2;pass++) {
+        const out = block.run()
+        assert.equal(out.byteOffset,start)
+        assert.equal(out.length,count)
+        assert.equal(Buffer.compare(mem,snapshot),0,name+' at '+count)
+      }
+    }
+    for (const bad of [-1,max+1]) {
+      const raw = new WebAssembly.Instance(separate.module).exports
+      const region = new Uint8Array(raw.memory.buffer).fill(0x5a)
+      assert.throws(()=>raw['map-out.'+name](bad),WebAssembly.RuntimeError)
+      assert.ok(region.every(x=>x===0x5a))
+      if (options.includes('--io')) assert.throws(()=>raw['map-out.'+name](0),WebAssembly.RuntimeError)
+      else raw['map-out.'+name](0)
+    }
+  }
+}
+
+async function separateBatches() {
+  const flags = ['--batch','--preserve-input']
+  const file = program('fn main(x,y) = bxor(x,y)')
+  rejectExport(file,'E08',[...target,'--preserve-input'])
+  rejectExport(file,'E08',flags)
+  const a = BigInt64Array.of(3n,4n,7n,2n,11n,-1n)
+  for (const mode of [[],['--simd']]) {
+    const shader = await build(file,[...flags,...mode])
+    const lib = await loadKernLibrary(shader.module)
+    assert.ok(shader.preservesInput && lib.bindMap('main',2).preservesInput)
+    const block = shader.prepareMap(3)
+    block.input.set(a)
+    assert.deepEqual([...block.run()],[7n,5n,-12n])
+    assert.deepEqual(block.input,a)
+    block.input[1]=1n
+    assert.deepEqual([...block.run()],[2n,5n,-12n])
+    const api = shader.instance.exports
+    assert.throws(()=>api['map-out'](2731),WebAssembly.RuntimeError)
+    assert.throws(()=>shader.prepareMap(Math.floor(32767*65536/24)+1),/memory limit/)
+    // Starting with a full page as input forces growth before output fits.
+    const rows = new BigInt64Array(api.memory.buffer,0,8192-2).fill(-1n)
+    const output = shader.map(rows)
+    assert.equal(rows.buffer.byteLength,0)
+    assert.equal(output.length,4095)
+    assert.ok(output.every(x=>x===0n))
+    assert.throws(()=>block.run(),/grew/)
+    const more = new BigInt64Array(api.memory.buffer).fill(7n)
+    const out = new BigInt64Array(more.length/2)
+    shader.mapInto(more,out)
+    assert.ok(out.every(x=>x===0n))
+    assert.equal(more.buffer.byteLength,0)
+    const overlap = a.slice()
+    shader.mapInto(overlap,overlap.subarray(2,5))
+    assert.deepEqual([...overlap],[3n,4n,7n,5n,-12n,-1n])
+    assert.throws(()=>shader.mapInto(a,shader.prepareMap(3).input.subarray(0,3)),TypeError)
+    assert.deepEqual([...shader.render(1,1)],[0,0,0,0])
+  }
+  for (const mode of [[],['--simd']]) {
+    const opts = ['--batch','--no-solver',...mode]
+    await checkSeparateMaps('docs/web/filters.kn',
+      [...opts,...exportsFor('clip:u8','lower:u8','middle:u8','intensity:u8','ascending:i32','median64')],
+      [['clip',1,Uint8Array,'U8'],['lower',2,Uint8Array,'U8'],['middle',3,Uint8Array,'U8'],
+       ['intensity',3,Uint8Array,'U8'],['ascending',3,Int32Array,'I32'],['median64',3,BigInt64Array,'']])
+  }
+  if (supportsKernTaskBatches()) await separateState(flags)
+  console.log('Separate output, repeated calls, guards, scratch growth and state passed')
+}
+
+async function separateState(flags) {
+  const file = program(`task {
+    var total;
+    proc add(x){total=total+x;return total;}
+    proc pair(x,y){total=total+x+y;return total;}
+    proc next(){total=total+1;return total;}
+    proc main(){total=2;return 0;}
+  }`)
+  const args = ['--io',...flags,'--opt',...exportsFor('add:i32','pair','next')]
+  const lib = await loadKernLibrary(compile(file,args))
+  const block = lib.bindMapI32('add',1).prepareMap(7)
+  block.input.fill(1)
+  assert.deepEqual([...block.run()],[3,4,5,6,7,8,9])
+  assert.deepEqual([...block.run()],[10,11,12,13,14,15,16])
+  assert.ok(block.input.every(x=>x===1))
+  const pair = lib.bindMap('pair',2).prepareMap(3)
+  pair.input.set([1n,2n,3n,4n,5n,6n])
+  assert.deepEqual([...pair.run()],[19n,26n,37n])
+  assert.deepEqual([...pair.input],[1n,2n,3n,4n,5n,6n])
+  assert.deepEqual([...lib.bindMap('next',0).prepareMap(3).run()],[38n,39n,40n])
+  const trap = lib.bindMapI32('add',1).prepareMap(5)
+  trap.input.set([2,3,2147483647,4,1])
+  assert.throws(()=>trap.run(),WebAssembly.RuntimeError)
+  assert.deepEqual([...trap.input],[2,3,2147483647,4,1])
+  assert.deepEqual([...new Int32Array(trap.input.buffer,20,2)],[42,45])
+  assert.throws(()=>lib.bindMap('next',0).prepareMap(0).run(),WebAssembly.RuntimeError)
+  const job = await createKernLibraryWorker(lib.module)
+  try {
+    const input = new Int32Array(131075).fill(1)
+    const out = await job.bindMapI32('add',1).mapTransferred(input)
+    assert.equal(input.byteLength,0)
+    assert.equal(out.length,131075)
+    assert.ok(out.every((x,i)=>x===i+3))
+  } finally { job.close() }
+}
+
 async function wideFloatMaps(sort,Type) {
   const widths = Array.from({length:30},(_,i)=>i+3)
   const cases = widths.map(n=>['mix'+n,n])
@@ -1148,6 +1274,7 @@ async function wideFloatMaps(sort,Type) {
   })
   const file = program('task {'+source.join('\n')+'proc main(){return 0;}}')
   const options = ['--io','--batch',...exportsFor(...cases.map(([k])=>k+':'+sort))]
+  await checkSeparateMaps(file,[...options,'--simd'],cases.map(([key,n])=>[key,n,Type,sort.toUpperCase()]))
   const base = await loadKernLibrary(compile(file,options))
   const fast = await loadKernLibrary(compile(file,[...options,'--simd']))
   if (process.env.KERN_WABT) {
@@ -2851,6 +2978,7 @@ async function byteMaps() {
 }
 
 try {
+  await separateBatches()
   bytePermutation()
   await bytePredicates()
   await byteMaps()

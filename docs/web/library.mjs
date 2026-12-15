@@ -50,7 +50,8 @@ function signatures(module) {
 }
 
 function checkMethod(kinds, name, arity, kind, actual) {
-  if (typeof name !== 'string' || name.startsWith('map.') || name === 'map' || name === 'render' ||
+  if (typeof name !== 'string' || name.startsWith('map.') || name.startsWith('map-out.') ||
+      name === 'map' || name === 'map-out' || name === 'render' ||
       actual === undefined) throw new TypeError('Missing Kern function export')
   if (arity !== actual) throw new TypeError('Unexpected Kern function arity')
   if ((kinds.get(name) ?? '') !== kind) throw new TypeError('Unexpected Kern function type')
@@ -77,7 +78,8 @@ export async function loadKernLibrary(source) {
   const module = await compileKern(source)
   const instance = await WebAssembly.instantiate(module)
   const api = instance.exports
-  if (api.memory && !(api.main && api.map) && !Object.keys(api).some(k => k.startsWith('map.'))) {
+  if (api.memory && !(api.main && (api.map || api['map-out'])) &&
+      !Object.keys(api).some(k => k.startsWith('map.') || k.startsWith('map-out.'))) {
     throw new TypeError('Expected a Kern library')
   }
 
@@ -107,9 +109,11 @@ export async function loadKernLibrary(source) {
   function batch(name, arity, kind) {
     lookup(name, arity, kind)
     const memory = api.memory
-    const run = api[name === 'main' ? 'map' : 'map.' + name]
+    const suffix = name === 'main' ? '' : '.' + name
+    const separate = api['map-out' + suffix]
+    const run = separate ?? api['map' + suffix]
     if (!memory || typeof run !== 'function') throw new TypeError('Build with --batch to map rows')
-    return createKernMap(memory, run, arity, types[kind].Type)
+    return createKernMap(memory, run, arity, types[kind].Type, !!separate)
   }
   return { module, instance, ...bindings(scalar, batch) }
 }

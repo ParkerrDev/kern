@@ -172,6 +172,32 @@ To work directly in Wasm memory, call `const block = luma.prepareMap(2)`, fill `
 
 Only batched tasks require WebAssembly multi-memory. The public buffer is separate from the private task state and tables. The SDK rejects wrong widths, incomplete rows and oversized counts before entering Wasm. A raw extent error traps before the first row. A trap during a row can leave a completed prefix in scratch memory. The SDK throws and a faulted task stays closed, including for empty batches. Create a fresh instance to recover.
 
+### Reuse input rows
+
+Add `--preserve-input` to `--batch` to keep the input rows intact across calls. For example, an application can update just the points that moved before measuring the next frame. Both point builds below ship in the SDK.
+
+```js
+import { loadSlopLibrary } from './slop.mjs'
+
+const points = await loadSlopLibrary({
+  scalar: './points-batch-preserve.wasm',
+  simd: './points-batch-preserve-simd.wasm',
+})
+const length = points.bindMapF32('xyz32', 3)
+if (!length.preservesInput) throw Error('Expected separate output')
+const block = length.prepareMap(2)
+block.input.set([2, 3, 6, 3, 4, 0])
+console.log([...block.run()]) // [7, 5]
+block.input[0] = 6
+block.input[1] = 8
+block.input[2] = 0
+console.log([...block.run()]) // [10, 5]
+```
+
+The input starts at byte zero. The output starts immediately after the last field. A batch of `count` rows needs `count * (arity + 1)` elements. The default compact layout uses `count * max(1, arity)` elements. Both layouts check the full extent before the first store. A later trap can leave partial results. The separate layout keeps the inputs intact even then.
+
+`preservesInput` is available on the kernel and on each local map binding. Raw separate exports are `map-out` for a pure main and `map-out.NAME` for named methods. Both accept a row count. The SDK selects the layout from these names. Calls still update private task state. Another operation on the same instance can overwrite the shared scratch space. Copy results you need to keep and prepare again after memory grows. Workers continue to return independent output arrays.
+
 ## Run a library in a worker
 
 `createSlopLibraryWorker` keeps one library instance in a browser module worker or a Node worker thread. Serve the worker and all SDK modules together. In Node, pass bytes from `readFile` or a compiled module. The same worker can run named pure functions and batches from a pure library, or stateful procedures from one task.

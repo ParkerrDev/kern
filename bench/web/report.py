@@ -60,6 +60,7 @@ import shuffle_report
 import weight_report
 import point_report
 import wide_report
+import refill_report
 from count_pair import PREVIOUS, previous_driver
 from count_control import CASES as SWAPS, SLOTS
 from files import LABELS, hashes as file_hashes
@@ -938,6 +939,7 @@ def render(rebuilt):
     weight_report.published()
     point_report.published()
     wide_report.published()
+    refill_report.published()
     frame_buffer_report.published()
     kernels = read("samples.json")
     frames = read("frames.json")
@@ -1033,7 +1035,7 @@ if __name__ == "__main__":
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
-          "90 builds, 186 first calls, 27 SDK modules, 132 canvas rounds, 132 frame buffer rounds, 66 bitmap probe rounds, 352 halfword rounds, 352 swizzle rounds, 352 Q15 rounds, 352 constant placement rounds, 352 stack renderer rounds, 352 palette rounds, 704 six-language rounds, 168 fill probe rounds, 560 compiled suffix rounds, 352 signed distance rounds, 288 cache loop rounds, 720 repeated row rounds, 432 row probe rounds, 864 broadcast rounds, 288 initial broadcast rounds, 352 loop rounds, 352 lane rounds, 352 quotient rounds, 352 span rounds, 88 longer span rounds, 352 column rounds, 264 earlier column rounds, 176 pixel rounds, 88 vector rounds, 88 library worker rounds, 176 copy diagnostics, 88 grouped rounds, 88 array rounds, 88 scalar caching rounds, 88 named batch rounds and their pilot, 88 private total rounds, 88 direct entry rounds, 88 signed comparison rounds, 88 rolling sum rounds, 88 Number rounds, "
+          f"90 builds, 186 first calls, {len(verify_sdk()[1])} SDK modules, 132 canvas rounds, 132 frame buffer rounds, 66 bitmap probe rounds, 352 halfword rounds, 352 swizzle rounds, 352 Q15 rounds, 352 constant placement rounds, 352 stack renderer rounds, 352 palette rounds, 704 six-language rounds, 168 fill probe rounds, 560 compiled suffix rounds, 352 signed distance rounds, 288 cache loop rounds, 720 repeated row rounds, 432 row probe rounds, 864 broadcast rounds, 288 initial broadcast rounds, 352 loop rounds, 352 lane rounds, 352 quotient rounds, 352 span rounds, 88 longer span rounds, 352 column rounds, 264 earlier column rounds, 176 pixel rounds, 88 vector rounds, 88 library worker rounds, 176 copy diagnostics, 88 grouped rounds, 88 array rounds, 88 scalar caching rounds, 88 named batch rounds and their pilot, 88 private total rounds, 88 direct entry rounds, 88 signed comparison rounds, 88 rolling sum rounds, 88 Number rounds, "
           "19872 conversion checks, 2240 paint checks, 6264 transport checks, "
           "27720 file counts, six byte count sizes, 40 allocation controls, 3420 paired rounds, "
           "1008 matched rounds, 24 record trials, 448 short field probe rounds, 440 compiled field rounds, "
@@ -1050,4 +1052,4 @@ if __name__ == "__main__":
           "144 median and mask probe rounds, 1280 filter comparison rounds and 192 expanded median rounds, "
           "384 triple input probe rounds, 1280 full filter rounds and 768 expanded triple rounds, "
           "352 channel probe rounds, 1280 full filter rounds and 256 expanded channel rounds, 1152 packed byte rounds, "
-          "1344 byte predicate rounds, 2112 byte shuffle rounds, 768 byte weight rounds, 1280 point rounds, 3616 wide float rounds (192 unscored, 96 diagnostic)")
+          "1344 byte predicate rounds, 2112 byte shuffle rounds, 768 byte weight rounds, 1280 point rounds, 3616 wide float rounds (192 unscored, 96 diagnostic), 512 input reuse rounds")

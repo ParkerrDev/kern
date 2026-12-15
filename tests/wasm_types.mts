@@ -9,6 +9,7 @@ await compileSlop({scalar: 'a', relaxed: compiled})
 // @ts-expect-error A relaxed source alone is not a module.
 await compileSlop({relaxed: 'c'})
 const shader: SlopKernel = await loadSlop(compiled)
+const shaderPreserves: boolean = shader.preservesInput
 const batch = shader.prepareMap(2)
 batch.input.set([1n,2n,3n,4n,5n,6n,7n,8n,9n,10n])
 const words: BigInt64Array = batch.run()
@@ -112,6 +113,7 @@ const colors = await loadSlopLibrary('./colors.wasm')
 const batchRGBA = colors.bindMap('rgba', 4)
 const packed: BigInt64Array = batchRGBA.map(new BigInt64Array(8))
 const batchLuma = colors.bindMapI32('luma', 3)
+const lumaPreserves: boolean = batchLuma.preservesInput
 const shades: Int32Array = batchLuma.prepareMap(2).run()
 const reused: Int32Array<ArrayBuffer> = batchLuma.mapInto(new Int32Array(6),new Int32Array(2))
 // @ts-expect-error A destination must have the method's width

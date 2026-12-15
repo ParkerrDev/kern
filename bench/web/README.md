@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+[Reusing packed input](refill.md) traces the large Chromium gap on five f32 fields to the timed input copy. With separate output, Slop beat its full refill on Node, Chromium and Firefox. WebKit was uncertain. Against peers that also preserved the input, all four results were uncertain.
+
 [Wider floating-point batches](wide.md) covers five to 32 fields per row. In 32 comparisons on four engines Slop led 748a3dd 14 times. The other 18 were uncertain. Against the fastest peer Slop led once, tied four times and left 27 comparisons uncertain. The eight-function Wasm module grew by 2,272 bytes.
 
 [Packed 3D and 4D points](points.md) covers Slop’s new floating-point batch layouts. The f32 examples used 33.3% to 50.0% less time than be82bfe on four engines. The eight f64 comparisons were uncertain. Against the fastest peer the study recorded one tie and 15 uncertain results.
@@ -624,6 +626,8 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | normalize-chunks.wasm | 919 | 1126 | 207 | 541 | 702 |
 | paint-compact.wasm | 64395 | 63247 | -1148 | 19880 | 19738 |
 | paint.wasm | 64412 | 63264 | -1148 | 19893 | 19753 |
+| points-batch-preserve-simd.wasm | 0 | 1814 | 1814 | 0 | 743 |
+| points-batch-preserve.wasm | 0 | 878 | 878 | 0 | 416 |
 | points-batch-simd.wasm | 0 | 1770 | 1770 | 0 | 725 |
 | points-batch.wasm | 0 | 834 | 834 | 0 | 401 |
 | points.wasm | 0 | 394 | 394 | 0 | 250 |
@@ -640,7 +644,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | vectors-batch-simd.wasm | 0 | 788 | 788 | 0 | 473 |
 | vectors-batch.wasm | 0 | 458 | 458 | 0 | 309 |
 | vectors.wasm | 0 | 241 | 241 | 0 | 195 |
-| Total | 140563 | 165232 | 24669 | 46362 | 58905 |
+| Total | 140563 | 167924 | 27361 | 46362 | 60064 |
 
 ## Machine code in the SDK
 
@@ -664,6 +668,8 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | normalize-chunks.wasm | 7 | 9 | 2808 | 5136 | 2148 | 2904 |
 | paint-compact.wasm | 150 | 150 | 208852 | 208252 | 123044 | 121316 |
 | paint.wasm | 150 | 150 | 208924 | 208256 | 123044 | 121316 |
+| points-batch-preserve-simd.wasm | 0 | 10 | 0 | 4408 | 0 | 3672 |
+| points-batch-preserve.wasm | 0 | 10 | 0 | 2692 | 0 | 1744 |
 | points-batch-simd.wasm | 0 | 10 | 0 | 4408 | 0 | 3672 |
 | points-batch.wasm | 0 | 10 | 0 | 2692 | 0 | 1736 |
 | points.wasm | 0 | 6 | 0 | 432 | 0 | 480 |
@@ -680,7 +686,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | vectors-batch-simd.wasm | 0 | 6 | 0 | 2140 | 0 | 1744 |
 | vectors-batch.wasm | 0 | 6 | 0 | 1260 | 0 | 848 |
 | vectors.wasm | 0 | 4 | 0 | 208 | 0 | 256 |
-| Total | 372 | 554 | 460532 | 541092 | 276488 | 335048 |
+| Total | 372 | 574 | 460532 | 548192 | 276488 | 340464 |
 
 ## Canvas frame delivery
 
