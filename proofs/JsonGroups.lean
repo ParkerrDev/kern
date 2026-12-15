@@ -86,4 +86,64 @@ theorem range_guard (lo hi x : Int) (ordered : lo ≤ x ∧ x ≤ hi)
     (guard : lo > 9223372036854710272 ∨ hi ≤ lo + 65535) :
     0 ≤ x - lo ∧ x - lo ≤ hi - lo ∧ hi - lo < 65536 := by omega
 
+/- For two rows, each pair contains the ranks of the two scalar values
+   in one column. A stable pass changes their relative order precisely
+   when the column distinguishes them. The old order breaks a full tie. -/
+abbrev Columns := List (Nat × Nat)
+
+def step (earlier : Bool) (column : Nat × Nat) : Bool :=
+  if column.1 = column.2 then earlier else decide (column.1 < column.2)
+
+def first (earlier : Bool) : Columns → Bool
+  | [] => earlier
+  | c :: cs => if c.1 = c.2 then first earlier cs else decide (c.1 < c.2)
+
+theorem lastFirst (cols : Columns) (earlier : Bool) :
+    cols.reverse.foldl step earlier = first earlier cols := by
+  induction cols with
+  | nil => rfl
+  | cons c cs ih =>
+    rw [List.reverse_cons, List.foldl_append, ih]
+    rfl
+
+theorem tied (cols : Columns) (all : ∀ c ∈ cols, c.1 = c.2) (earlier : Bool) :
+    first earlier cols = earlier := by
+  induction cols with
+  | nil => rfl
+  | cons c cs ih =>
+    have head := all c (by simp)
+    simp [first, head, ih (fun x hx => all x (by simp [hx]))]
+
+theorem unequal (pre suffix : Columns) (head : Nat × Nat)
+    (equal : ∀ c ∈ pre, c.1 = c.2) (ne : head.1 ≠ head.2) (earlier : Bool) :
+    first earlier (pre ++ head :: suffix) = decide (head.1 < head.2) := by
+  induction pre with
+  | nil => simp [first, ne]
+  | cons c cs ih =>
+    have h := equal c (by simp)
+    simp [first, h, ih (fun x hx => equal x (by simp [hx]))]
+
+/- The scanner reserves one more span than the number of columns in
+   each row. The same bound protects both halves of the permutation. -/
+theorem capacity (rows fields : Nat) (pos : 1 ≤ fields) (limit : fields ≤ 15)
+    (fits : rows * (fields + 1) ≤ 524304) :
+    2*rows ≤ 524304 ∧ rows*fields ≤ 491535 := by
+  have lo := Nat.mul_le_mul_left rows pos
+  have hi := Nat.mul_le_mul_left rows limit
+  simp only [Nat.mul_add, Nat.mul_one] at fits lo
+  omega
+
+theorem cell (row column rows fields : Nat)
+    (r : row < rows) (c : column < fields)
+    (limit : fields ≤ 15) (fits : rows * (fields + 1) ≤ 524304) :
+    let i := row*fields + column
+    let record := 2 * (row*(fields+1)+fields)
+    i < 491535 ∧ 491536 + 8*i + 8 ≤ 16777217 ∧
+    2*(i + row) + 1 < record ∧ record + 1 < 1048608 := by
+  have bound := (capacity rows fields (by omega) limit fits).2
+  have key := Nat.mul_le_mul_right fields r
+  have whole := Nat.mul_le_mul_right (fields+1) r
+  simp only [Nat.succ_mul, Nat.mul_add, Nat.mul_one] at key whole fits ⊢
+  omega
+
 end JsonGroups

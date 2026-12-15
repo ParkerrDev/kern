@@ -61,6 +61,66 @@ def grouped_cases():
         yield [op, "."], b'1\n\n2', None
 
 
+def compound_cases():
+    from itertools import groupby
+    import random
+
+    # The indices give the expected typed order, independently of how
+    # the utility represents the key. Mix ties, wide ranges, constant
+    # columns, odd and even numbers of passes and a presorted batch.
+    rng = random.Random(795624)
+    signed = [-2**63, -2**63+1, -19, 0, 1, 2**63-2, 2**63-1]
+    mixed = [None, False, True, *signed, "", "a", "a\0", "a\n", "ab", "é", "東京", "💛"]
+    narrow = [-3, -2, -1, 0, 1]
+    for columns in ([mixed, mixed], [mixed, narrow, mixed], [signed, narrow],
+                    [narrow, signed], [narrow, narrow], [narrow]*3, [narrow, [3], narrow],
+                    [[-2**63, -2**63+2], [2**63-3, 2**63-1]], [narrow]*15):
+        fields = [f"k{i}" for i in range(len(columns))]
+        entries = []
+        for i in range(131):
+            key = tuple(rng.randrange(len(c)) for c in columns)
+            values = [c[j] for c,j in zip(columns,key)]
+            row = {"id": i}
+            row.update({name:v for name,v in zip(fields,values) if v is not None or i%2})
+            entries.append((key, values, row))
+        ordered = sorted(entries, key=lambda e:e[0])
+        blocks, counts = [], []
+        for _, matches in groupby(ordered, key=lambda e:e[0]):
+            group = list(matches)
+            blocks.append([e[2] for e in group])
+            counts.append({"key":group[0][1], "count":len(group)})
+        results = {"order":[e[2] for e in ordered], "group":blocks,
+                   "unique":[block[0] for block in blocks], "histogram":counts}
+        for stream in (entries, ordered):
+            payload = b"\r\n".join(json.dumps(r, ensure_ascii=i%2==1).encode()
+                                   for i,(_,_,r) in enumerate(stream))
+            for op, expected in results.items():
+                yield [op, *fields], payload, compact(expected)+b"\n"
+    yield ["group", "a.k", ".b"], b'{"a":{"k":4},"b":1}\n{"b":1}\n{"b":1,"a":{"k":4}}', (
+        b'[[{"b":1}],[{"a":{"k":4},"b":1},{"b":1,"a":{"k":4}}]]\n')
+    yield ["histogram", "x", "y"], b'{"x":-0,"y":"\\u0061"}\n{"y":"a","x":0}', (
+        b'[{"key":[-0,"a"],"count":2}]\n')
+    yield ["unique", "x", "z"], b'{"x":1,"z":2,"\\u007a":1}\n{"x":1,"z":1,"n":2}', (
+        b'[{"x":1,"z":1}]\n')
+    yield ["order", ".", "other"], b'3\n2\n1\n', b'[1,2,3]\n'
+    for n in (2, 3, 15):
+        fields = [f"k{i}" for i in range(n)]
+        rows = 524304//(n+1)
+        last = compact({fields[-1]:"tail"})
+        payload = b'{}\n'*(rows-1)+last
+        yield ["unique", *fields], payload, b'[{},'+last+b']\n'
+        yield ["order", *fields], payload+b'\n{}', None
+    key = "💛"*34000
+    yield ["histogram", "a", "b"], compact({"a":key,"b":key}), (
+        compact([{"key":[key,key],"count":1}])+b"\n")
+    for op in ("order", "group", "unique", "histogram"):
+        yield [op, "x", "y"], b'', b'[]\n'
+        for suffix in ([".x"], ["y", "x"], ["a..b"], [f"k{i}" for i in range(15)]):
+            yield [op, "x", *suffix], b'', None
+        for key in (b"[]", b"{}", b"-1.5", b"9223372036854775808", b'"\\udfff"'):
+            yield [op, "x", "y"], b'{"x":-3}\n{"x":2,"y":'+key+b'}\n', None
+
+
 def update_cases():
     rows = b'null\n{}\n{"a":null}\n{"a":{}}\n{"a":{"k":null}}\n'
     for op in ("set", "default", "add"):
@@ -114,6 +174,7 @@ def update_cases():
 def tests():
     yield from update_cases()
     yield from grouped_cases()
+    yield from compound_cases()
     names = ['quoted"test', 'row\n2', None, '💛\0', 'a\t\b\f\r\\/ç', 'א', '東京', 'x'*739]
     rows = []
     for i in range(4131):
@@ -196,8 +257,9 @@ if __name__=="__main__":
                 "propext, Quot.sound": "splice delete_first delete_later",
             })
             replay_model(Path(tmp), "JsonGroups", {
-                "propext, Quot.sound": "merge_order merge_perm scatter",
-                "propext, Classical.choice, Quot.sound": "merge_stable run range_guard",
+                "propext, Quot.sound": "merge_order merge_perm scatter lastFirst",
+                "propext": "tied unequal",
+                "propext, Classical.choice, Quot.sound": "merge_stable run range_guard capacity cell",
             })
     exe=Path(sys.argv[1]).resolve()
     command=(["qemu-aarch64-static"] if "--emulate" in sys.argv else [])+[exe]

@@ -38271,7 +38271,7 @@
     "bloodGroupProof": {
       "label": "Stable ties, group membership and bucket bounds",
       "path": "proofs/JsonGroups.lean",
-      "sha256": "c3506625da9e796ef8cc0b3d117f19e879ec08e365a0e39fddf4ed3c60897b25"
+      "sha256": "b699c21d93a1a7a222f7c51937c1d73678857c9dc97573f2d216e5bd7731b20b"
     },
     "bloodObjects": {
       "label": "Five published bjq commands and two extra cases",
@@ -38316,7 +38316,7 @@
     "bloodQueryTool": {
       "label": "Streaming JSON queries",
       "path": "utilities/ljson.kn",
-      "sha256": "8c5e497000f65befbee1b60adbed164ffdd63e77a7e0737fc6a0023f18bd6b6d"
+      "sha256": "fe9c2b592d05dd6f3763dd54be4376744c643e7f28a849287c1003612c4b2ce9"
     },
     "bloodQueryProof": {
       "label": "Path replacement and span bounds",

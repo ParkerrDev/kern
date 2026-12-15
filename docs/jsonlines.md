@@ -51,8 +51,18 @@ printf '%s\n' '{"status":404,"id":1}' '{"status":200,"id":2}' '{"status":404,"id
 # [{"key":200,"count":1},{"key":404,"count":2}]
 ```
 
-`group`, `order`, `unique` and `histogram` each take one path. Use `.` for
-a stream of scalar values. Keys sort in this order, from lowest to highest.
+`group`, `order`, `unique` and `histogram` take one to 15 distinct paths.
+The first path that differs decides the order. Use `.` for scalar input.
+An optional leading dot does not make two paths distinct. With one path
+the histogram key is a scalar. With several it is an array in path order.
+
+```sh
+printf '%s\n' '{"s":404,"m":"GET"}' '{"s":404,"m":"POST"}' '{"s":404,"m":"GET"}' |
+  build/ljson histogram s m
+# [{"key":[404,"GET"],"count":2},{"key":[404,"POST"],"count":1}]
+```
+
+Within each column, keys sort from lowest to highest as follows.
 
 1. Null or missing
 2. False
@@ -67,19 +77,27 @@ number spelling. Fractional and exponent tokens, integers outside the signed
 range, objects and arrays are rejected as keys. Non-key values can include
 other JSON types. Output uses the compact writer described below.
 
-These commands read the whole batch before selecting records. Each batch
-can contain up to 262,152 records and 32 MiB including line separators.
-The writer allows 32 MiB per compact value with the existing object scratch
-limit. Record order is computed from row numbers. An already ordered input
-needs no sort. A range of integer keys covering at most 65,536 values and
-no more values than rows uses a count per key and a forward pass. Otherwise
-the program merges adjacent ordered runs, taking the earlier row on a tie.
+These commands read the whole batch before selecting records. The limit
+is 32 MiB including line separators. Each row needs one span per path
+plus one for the whole record. The 524,304 available spans fit 262,152
+rows for one path, 174,768 for two, 131,076 for three or 32,769 for
+fifteen. The writer allows 32 MiB per compact value with the existing
+object scratch limit.
 
-[Six Lean theorems](../proofs/JsonGroups.lean) check the merge, the contents
-of a maximal group given a stable sort, and the count-based placement rule.
-They assume correct scalar ranks and spans. Parsing, output and compilation
-are tested separately. Run `make -j1 ljson-test` to replay the model and
-exercise both target binaries.
+Only row numbers move during sorting. Ordered input needs no passes.
+When every column contains only integers and each range spans at most
+65,536 values and no more values than rows, the program counts values
+and places rows in input order within each bucket. It processes the last
+column first, preserving that order on ties in the next column. Otherwise
+it merges adjacent ordered runs, taking the earlier row on a tie.
+
+[Eleven Lean theorems](../proofs/JsonGroups.lean) cover merge order,
+membership, stable ties, placement within buckets and the bounds on key
+and record storage. The model shows why stable passes from right to left
+give the same relative order as comparing columns from left to right.
+It assumes correct scalar ranks, spans and stable passes. Parsing,
+output and compilation are tested separately. Run `make -j1 ljson-test`
+to replay the model and exercise x86-64 and emulated AArch64.
 
 ## Update one field per record
 

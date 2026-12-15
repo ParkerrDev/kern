@@ -5,11 +5,12 @@ task {
   buf saved[16777217];
   buf out[33554432];
   var capacity;
-  # Grouping needs two spans per row, one key and one whole value.
+  # A row uses one span per column and one for the whole value.
+  # At most 15 of every 16 spans are keys, or 491535 of 524304.
   # The two halves of order alternate as merge source and destination.
-  buf kind[262152];
-  words values[262152];
-  words lengths[262152];
+  # Grouping does not use saved for records. Its first 491535 bytes
+  # hold scalar tags. Decoded string lengths start at byte 491536.
+  words values[491535];
   words order[524304];
   buf batch[33685568];
   var used;
@@ -37,7 +38,7 @@ task {
   var have;
 
   proc usage(){
-    fail("usage: ljson count [PATH MIN] | sum PATH | first PATH | last PATH | raw PATH | pick PATH MIN OUT... | compact | sorted | raw-sorted PATH | entries | group PATH | order PATH | unique PATH | histogram PATH | set/default/add/sub/mul PATH JSON | del PATH");
+    fail("usage: ljson count [PATH MIN] | sum PATH | first PATH | last PATH | raw PATH | pick PATH MIN OUT... | compact | sorted | raw-sorted PATH | entries | group PATH... | order PATH... | unique PATH... | histogram PATH... | set/default/add/sub/mul PATH JSON | del PATH");
   }
 
   proc path(i){
@@ -49,6 +50,20 @@ task {
       size=size+1;
     }
     copybytes(keys,size,option,0,n);
+    if mode>=11 && mode<=14 {
+      # Reserve the last slot for the row. Treat an optional leading
+      # dot alike when rejecting duplicates, so strings never overlap.
+      if fields==15 { usage(); }
+      var at=0;
+      if n>1 && option[0]==46 { at=1; }
+      var j=0;
+      while j<fields {
+        if widths[j]==n-at && cmpbytes(keys,labels[j],option,at,n-at)==0 { usage(); }
+        j=j+1;
+      }
+      labels[fields]=size+at;
+      widths[fields]=n-at;
+    }
     if mode==6 && fields>0 {
       let dot=rfindbyte(option,0,n,46);
       var at=0;
@@ -190,8 +205,8 @@ task {
         bound=lower;
         i=i+1;
       }
-      if mode==6 {
-        if i==argc() { usage(); }
+      if mode==6 && i==argc() { usage(); }
+      if mode==6 || (mode>=11 && mode<=14) {
         while i<argc() { path(i); i=i+1; }
       }
     }
@@ -551,40 +566,57 @@ task {
 
   # For a batch, out holds only unescaped UTF-8 keys. Their combined
   # length cannot exceed the input. Leave data intact for serialization.
-  proc extract(i) {
-    let base=4*i;
+  proc extract(i,base) {
     let at=spans[base];
     let n=spans[base+1];
     if n==0 || data[at]==110 { return 0; }
     let c=data[at];
-    if c==102 { kind[i]=1; return 0; }
-    if c==116 { kind[i]=2; return 0; }
+    if c==102 { saved[i]=1; return 0; }
+    if c==116 { saved[i]=2; return 0; }
     if c==34 {
-      kind[i]=4;
+      if n-2>capacity-pos { fail("ljson: key storage exceeded"); }
+      saved[i]=4;
       values[i]=pos;
       string_bytes(at+1,n-2);
-      lengths[i]=pos-values[i];
+      store64(saved,491536+8*i,u64(pos-values[i]));
       return 0;
     }
     try let value=parse64(data,at,n) else { fail("ljson: key needs a string, integer, boolean or null"); }
-    kind[i]=3;
+    saved[i]=3;
     values[i]=value;
     return 0;
   }
 
-  proc compare(a,b) {
-    let delta=kind[a]-kind[b];
+  proc scalarOrder(a,b) {
+    let delta=saved[a]-saved[b];
     if delta!=0 { return delta; }
-    if kind[a]!=4 {
+    if saved[a]==3 {
       if values[a]<values[b] { return -1; }
       if values[a]>values[b] { return 1; }
       return 0;
     }
-    var n=lengths[a];
-    if n>lengths[b] { n=lengths[b]; }
+    if saved[a]!=4 { return 0; }
+    let left=i64(load64(saved,491536+8*a));
+    let right=i64(load64(saved,491536+8*b));
+    var n=left;
+    if n>right { n=right; }
     let diff=cmpbytes(out,values[a],out,values[b],n);
     if diff!=0 { return diff; }
-    return lengths[a]-lengths[b];
+    return left-right;
+  }
+
+  # Compare the first unequal column. Equal rows keep input order.
+  proc compare(a,b) {
+    if fields==1 { return scalarOrder(a,b); }
+    let left=a*fields;
+    let right=b*fields;
+    var j=0;
+    while j<fields {
+      let diff=scalarOrder(left+j,right+j);
+      if diff!=0 { return diff; }
+      j=j+1;
+    }
+    return 0;
   }
 
   # Stable merge of adjacent sorted runs. Only row numbers move.
@@ -605,13 +637,16 @@ task {
     return 0;
   }
 
-  # Earlier keys own disjoint output ranges. Filling each range in
-  # input order keeps ties stable. sortwork is untouched until this pass.
-  proc distribute(rows,low,high) {
+  # Each pass preserves the current order inside a bucket. Earlier
+  # columns then take precedence over all columns processed so far.
+  proc distribute(rows,src,column,low,high) {
     let width=high-low+1;
+    let dst=rows-src;
     var i=0;
+    while i<width { sortwork[i]=0; i=i+1; }
+    i=0;
     while i<rows {
-      let k=values[i]-low;
+      let k=values[i*fields+column]-low;
       sortwork[k]=sortwork[k]+1;
       i=i+1;
     }
@@ -625,26 +660,36 @@ task {
     }
     i=0;
     while i<rows {
-      let k=values[i]-low;
-      order[sortwork[k]]=i;
+      let row=order[src+i];
+      let k=values[row*fields+column]-low;
+      order[dst+sortwork[k]]=row;
       sortwork[k]=sortwork[k]+1;
       i=i+1;
     }
-    return 0;
+    return dst;
   }
 
+  # Paths are already resolved. Reuse their two small tables to track
+  # the signed range of each column while all keys are integers.
   proc arrange(rows) {
     var i=0;
     var sorted=1;
     var dense=1;
-    var low=0;
-    var high=0;
     while i<rows {
-      extract(i);
-      if kind[i]!=3 { dense=0; }
-      if dense!=0 {
-        if i==0 || values[i]<low { low=values[i]; }
-        if i==0 || values[i]>high { high=values[i]; }
+      let start=i*fields;
+      var j=0;
+      while j<fields {
+        let cell=start+j;
+        extract(cell,2*(cell+i));
+        if dense!=0 {
+          if saved[cell]!=3 { dense=0; }
+          else {
+            let value=values[cell];
+            if i==0 || value<labels[j] { labels[j]=value; }
+            if i==0 || value>widths[j] { widths[j]=value; }
+          }
+        }
+        j=j+1;
       }
       order[i]=i;
       if sorted!=0 && i>0 && compare(i-1,i)>0 { sorted=0; }
@@ -652,10 +697,21 @@ task {
     }
     if sorted!=0 { return 0; }
     # Establish a small range before subtracting signed endpoints.
-    if dense!=0 && (low>9223372036854710272 || high<=low+65535) {
-      if high-low<rows { return distribute(rows,low,high); }
+    i=0;
+    while dense!=0 && i<fields {
+      let low=labels[i];
+      let high=widths[i];
+      if (low<=9223372036854710272 && high>low+65535) || high-low>=rows { dense=0; }
+      i=i+1;
     }
     var src=0;
+    if dense!=0 {
+      while i>0 {
+        i=i-1;
+        if widths[i]!=labels[i] { src=distribute(rows,src,i,labels[i],widths[i]); }
+      }
+      return src;
+    }
     var width=1;
     while width<rows {
       let dst=rows-src;
@@ -688,6 +744,10 @@ task {
     return 0;
   }
 
+  proc recordSlot(row) {
+    return 2*(row*(fields+1)+fields);
+  }
+
   proc histogram(row,count) {
     batch[used]=123;
     batch[used+1]=34;
@@ -695,7 +755,21 @@ task {
     batch[used]=34;
     batch[used+1]=58;
     used=used+2;
-    token(4*row);
+    let base=2*row*(fields+1);
+    if fields==1 { token(base); }
+    else {
+      batch[used]=91;
+      used=used+1;
+      var j=0;
+      while j<fields {
+        if j>0 { batch[used]=44; used=used+1; }
+        token(base+2*j);
+        if used>=131072 { sendBatch(); }
+        j=j+1;
+      }
+      batch[used]=93;
+      used=used+1;
+    }
     if used>=131072 { sendBatch(); }
     batch[used]=44;
     batch[used+1]=34;
@@ -725,14 +799,14 @@ task {
       if mode==14 { histogram(row,j-i); }
       else {
         if mode==11 { batch[used]=91; used=used+1; }
-        token(4*row+2);
+        token(recordSlot(row));
         if mode==11 {
           var k=i+1;
           while k<j {
             if used>=131072 { sendBatch(); }
             batch[used]=44;
             used=used+1;
-            token(4*order[k]+2);
+            token(recordSlot(order[k]));
             k=k+1;
           }
           if used>=131072 { sendBatch(); }
