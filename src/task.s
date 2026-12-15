@@ -137,6 +137,7 @@
 .equ T_ZSTDSEQ,411
 .equ T_XXHSTRIPES,412
 .equ T_HUFFREAD,413
+.equ T_DIRRECORD,414
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -213,6 +214,7 @@ keywords:
     keyword DEF,def
     keyword T_DIR,dir
     keyword T_DIRMETA,dirmeta
+    keyword T_DIRRECORD,dirrecord
     keyword T_DISKMETA,diskmeta
     keyword T_DROPBEFORE,dropbefore
     .byte 0

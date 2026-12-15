@@ -468,3 +468,55 @@ tx_huffread:
     mov eax,1
     jmp .Lhu_done
 tx_huffread_end:
+
+# Validate one Linux dirent64 inside the returned byte count. Return
+# width + 65536 * name length. Dot entries use a zero name length.
+tx_dirrecord:
+    xor eax,eax
+    cmp rcx,rsi
+    ja .Ldr_done
+    sub rcx,rdx
+    jb .Ldr_done
+    cmp rcx,20
+    jb .Ldr_done
+    add rdi,rdx
+    movzx edx,word ptr [rdi+16]
+    inc eax
+    cmp edx,20
+    jb .Ldr_done
+    cmp rdx,rcx
+    ja .Ldr_done
+    mov ecx,19
+.Ldr_scan:
+    movzx eax,byte ptr [rdi+rcx]
+    test al,al
+    jz .Ldr_nul
+    cmp al,47
+    je .Ldr_slash
+    inc ecx
+    cmp ecx,edx
+    jb .Ldr_scan
+.Ldr_missing:
+    mov eax,3
+    ret
+.Ldr_slash:
+    mov eax,2
+    ret
+.Ldr_nul:
+    sub ecx,19
+    jz .Ldr_missing
+    mov eax,edx
+    cmp byte ptr [rdi+19],46
+    jne .Ldr_name
+    cmp ecx,1
+    je .Ldr_done
+    cmp ecx,2
+    jne .Ldr_name
+    cmp byte ptr [rdi+20],46
+    je .Ldr_done
+.Ldr_name:
+    shl ecx,16
+    or eax,ecx
+.Ldr_done:
+    ret
+tx_dirrecord_end:

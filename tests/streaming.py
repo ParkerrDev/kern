@@ -1,5 +1,7 @@
 """Output order and read boundaries outside the versioned utility catalogs."""
 import argparse
+import fcntl
+import signal
 import os
 from pathlib import Path
 import random
@@ -106,7 +108,39 @@ def grep(command, work):
     check(command, work, ["-q", "hit", "a"], b"")
 
 
+def cancel_find(command, work):
+    # The same root repeated fills the pipe without thousands of fixture
+    # files. Its 19-byte record cannot divide a 4096-byte pipe page.
+    root = "x"*18
+    (work/root).touch()
+    record = root.encode()+b"\0"
+    reader, writer = os.pipe()
+    try:
+        size = fcntl.fcntl(writer, fcntl.F_SETPIPE_SZ, 4096)
+        if size >= len(record)*4096:
+            raise AssertionError("pipe too large for cancellation test")
+        with subprocess.Popen([*command, *([root]*4096), "-print0"], cwd=work,
+                              stdout=writer, stderr=subprocess.PIPE) as child:
+            try:
+                if not select.select([reader], [], [], 5)[0]:
+                    raise AssertionError("no blocked output")
+                child.send_signal(signal.SIGINT)
+                _, diagnostic = child.communicate(timeout=5)
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait()
+        raw = os.read(reader, size)
+        if (child.returncode != 1 or b"interrupted" not in diagnostic or
+                not raw or raw != record*(len(raw)//len(record))):
+            raise AssertionError((command, child.returncode, diagnostic, len(raw), raw[-20:]))
+    finally:
+        os.close(reader)
+        os.close(writer)
+
+
 def find(command, work):
+    cancel_find(command, work)
     names = ["a"*127, "b"*90, "d\nb"]
     for name in names:
         (work/name).touch()

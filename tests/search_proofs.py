@@ -14,12 +14,12 @@ from locate import crc
 
 PINS = {
     "proofs/Zstandard.lean": "4adc30d409fe187b833a6685177755190f602d191f2fe30bc397e3c09c26a956",
-    "native/task/codecs-x86_64.s": "c1b89a1331140cf3c4fa6c16cce1b8ff488f991353c6a1d25be421fd5d0ee54c",
-    "native/task/codecs-aarch64.s": "384f36d3f1c387ccb57ce551cfde8658f25420be641d6e6a474078fdca4438bc",
+    "native/task/codecs-x86_64.s": "a252ef32e86c03fe29ef47a71904d940691d629e47b18c76b9f8c3d35646d565",
+    "native/task/codecs-aarch64.s": "1edb87f2fa57883323c2ff4cd855b67c5cd871798086aabff8017aaf2e6f6dc6",
     "proofs/ChoiceSearch.lean": "ca28a5ced826ef38b3bf283b9376259ed1508e01b0fe61cc2ffe3f0b1672affb",
     "proofs/RecursiveSearch.lean": "e011c59d3378e245e96f3d0d0402f4b42a13dd747d3d7a9fcebaff496bf9f22b",
     "proofs/OrderedSearch.lean": "f0eddafad9eebdfb2a5ce4839923c314f99471b4eb27e213500137378c39d21c",
-    "proofs/Traversal.lean": "e8bf43b511c0395fe17a0ca9e1599b4a1db47cc4ed93d49bf79c415f6336b34e",
+    "proofs/Traversal.lean": "e82303a2d917eef126c9b379d6eb14b75f8218e0422329b6f863c1917c483d83",
     "proofs/Lookaround.lean": "236afc4f30caa38c9901c8dce043b7af1517959439c72e449b95cf12ce7add76",
     "proofs/RepeatedSearch.lean": "c71250ca9186d8b5148beec8844805d4ff087ab1eab353ae91aee7e81a8ccce8",
     "proofs/RegexSearch.lean": "c27bed06fd785e3f2199fce2e9fa609ad8d3c692d268acde588e13e2c34cca78",
@@ -419,7 +419,7 @@ def kernel(work, lean, checker, equations):
     intro = ["import OrderedSearch", "import SearchBridge", "import BlockSearch", "open Search SearchBridge", "set_option maxRecDepth 4096",
              "set_option maxHeartbeats 3000000"]
     (work/"Observed.lean").write_text("\n".join(intro+equations)+"\n")
-    counts = {"Search":53, "SearchBridge":47, "BlockSearch":15, "Traversal":83, "RegexSearch":4, "RepeatedSearch":5, "Lookaround":5, "RecursiveSearch":6, "ChoiceSearch":5, "Zstandard":9, "OrderedSearch":7, "Observed":74}
+    counts = {"Search":53, "SearchBridge":47, "BlockSearch":15, "Traversal":87, "RegexSearch":4, "RepeatedSearch":5, "Lookaround":5, "RecursiveSearch":6, "ChoiceSearch":5, "Zstandard":9, "OrderedSearch":7, "Observed":74}
     results = {name: replay(work, lean, checker, name, count) for name, count in counts.items()}
     # Deliberately wrong answers for payload, presence, a prefix link
     # and order. Require the kernel computation to refute every one.

@@ -23,6 +23,7 @@ t_findrun: .quad 0
 t_zstdseq: .quad 0
 t_xxhstripes: .quad 0
 t_huffread: .quad 0
+t_dirrecord: .quad 0
 t_json_spans: .quad 0
 t_json_compact: .quad 0
 t_countbyte: .quad 0
@@ -652,6 +653,8 @@ t_adapter:
     je .Ladapter_xxhstripes
     cmp edi,TA_HUFFREAD
     je .Ladapter_huffread
+    cmp edi,TA_DIRRECORD
+    je .Ladapter_dirrecord
     cmp edi,TA_FINDRUN
     je .Ladapter_findrun
     cmp edi,TA_DROPBEFORE
@@ -983,6 +986,7 @@ byte_helper findrun,TFINDRUN,.Ladapter_check,3
 byte_helper zstdseq,TZSTDSEQ
 byte_helper xxhstripes,TXXHSTRIPES
 byte_helper huffread,THUFFREAD
+byte_helper dirrecord,TDIRRECORD
 byte_helper json_spans,TJSON_SPANS
 byte_helper json_compact,TJSON_COMPACT
 byte_helper countbyte,TCOUNTBYTE,.Ladapter_check,2

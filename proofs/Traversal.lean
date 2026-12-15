@@ -1223,4 +1223,79 @@ theorem leaf_batch (base size queued capacity : Nat) (room : 4096 ≤ capacity)
 #print axioms stream_leaves
 #print axioms leaf_batch
 
+/-- Scan just the name field, including any padding inside its record.
+    A slash before the terminator invalidates the component. -/
+def recordLength : Bytes → Option Nat
+  | [] => none
+  | b :: bs => if b = 0 then some 0 else if b = 47 then none
+               else (recordLength bs).map Nat.succ
+
+theorem record_padding (name pad : Bytes) (nul : 0 ∉ name) (slash : 47 ∉ name) :
+    recordLength (name ++ 0 :: pad) = some name.length := by
+  induction name with
+  | nil => rfl
+  | cons b bs ih =>
+    simp only [List.mem_cons, not_or] at nul slash
+    rw [List.cons_append, recordLength, ite_eq_right (Ne.symm nul.1), ite_eq_right (Ne.symm slash.1),
+        ih nul.2 slash.2]
+    rfl
+
+theorem record_separator (name rest : Bytes) (nul : 0 ∉ name) :
+    recordLength (name ++ 47 :: rest) = none := by
+  induction name with
+  | nil => rfl
+  | cons b bs ih =>
+    simp only [List.mem_cons, not_or] at nul
+    rw [List.cons_append, recordLength, ite_eq_right (Ne.symm nul.1), ih nul.2]
+    split <;> rfl
+
+theorem record_unterminated (name : Bytes) (nul : 0 ∉ name) :
+    recordLength name = none := by
+  induction name with
+  | nil => rfl
+  | cons b bs ih =>
+    simp only [List.mem_cons, not_or] at nul
+    rw [recordLength, ite_eq_right (Ne.symm nul.1), ih nul.2]
+    split <;> rfl
+
+/-- A validated component fits before its terminator. The caller
+    extracts the two fields without sign extension, including a zero
+    size for a dot entry. A successful step always advances. -/
+theorem record_fields (pos limit capacity width size : Nat)
+    (window : limit ≤ capacity) (inside : pos + width ≤ limit)
+    (small : width < 65536) (room : 19 + size < width) :
+    let packed := width + 65536 * size
+    20 ≤ packed ∧ packed < 4294967296 ∧
+      (packed &&& (2^16 - 1)) = width ∧ packed >>> 16 = size ∧
+      pos + 18 < capacity ∧ pos + 19 + size < pos + width ∧
+      pos < pos + width ∧ pos + width ≤ limit := by
+  dsimp only
+  have mask (n i : Nat) : (2^n - 1 : Nat).testBit i = decide (i < n) := by
+    induction n generalizing i with
+    | zero => rw [Nat.pow_zero, Nat.sub_self, Nat.zero_testBit, decide_eq_false (Nat.not_lt_zero _)]
+    | succ n ih =>
+      have pos : 0 < 2^n := Nat.two_pow_pos n
+      cases i with
+      | zero =>
+        rw [Nat.testBit_zero, Nat.pow_succ]
+        simp only [show (2^n * 2 - 1) % 2 = 1 by omega]
+        simp only [Nat.zero_lt_succ, decide_true]
+      | succ i =>
+        rw [Nat.testBit_succ, Nat.pow_succ, show (2^n * 2 - 1) / 2 = 2^n - 1 by omega, ih]
+        simp only [Nat.succ_lt_succ_iff]
+  have low (x : Nat) : x &&& (2^16 - 1) = x % 2^16 := by
+    apply Nat.eq_of_testBit_eq
+    intro i
+    rw [Nat.testBit_and, Nat.testBit_mod_two_pow, mask, Bool.and_comm]
+  rw [low, Nat.shiftRight_eq_div_pow]
+  simp only [show (2:Nat)^16 = 65536 by decide]
+  rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt small,
+      Nat.add_mul_div_left _ _ (by decide), Nat.div_eq_of_lt small]
+  exact ⟨by omega, by omega, rfl, Nat.zero_add _, by omega, by omega, by omega, inside⟩
+
+#print axioms record_padding
+#print axioms record_separator
+#print axioms record_unterminated
+#print axioms record_fields
+
 end Traversal

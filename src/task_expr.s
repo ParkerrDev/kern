@@ -406,7 +406,7 @@ t_atom:
     je .Lta_num
     cmp r12,T_ZSTDSEQ
     jb 1f
-    cmp r12,T_HUFFREAD
+    cmp r12,T_DIRRECORD
     jbe .Lta_builtin
 1:
     cmp r12,T_FINDRUN
@@ -917,6 +917,8 @@ t_user:
 .equ TA_XXHSTRIPES,TB_XXHSTRIPES+1
 .equ TB_HUFFREAD,65
 .equ TA_HUFFREAD,TB_HUFFREAD+1
+.equ TB_DIRRECORD,66
+.equ TA_DIRRECORD,TB_DIRRECORD+1
 t_compact_args: .asciz "rii"       # after out, at, work: src, start, length
 t_span_args: .asciz "ririi"         # after words: paths, size, source, start, length
 t_args:
@@ -983,6 +985,7 @@ t_args:
     .asciz "bcrr"                  # zstdseq(history,plan,input,literals)
     .asciz "brii"                  # xxhstripes(state,input,start,n)
     .asciz "brr"                   # huffread(out,input,table)
+    .asciz "rii"                   # dirrecord(packet,position,limit)
 .text
 t_builtin:
     save
@@ -1044,15 +1047,17 @@ t_try_builtin:
     mov r12,[tok]
     cmp r12,T_ZSTDSEQ
     jb 1f
-    cmp r12,T_HUFFREAD
+    cmp r12,T_DIRRECORD
     ja 1f
     cmp qword ptr [wasm_target],0
     je 2f
     error "E09 byte decoders require a native target"
-2:  add qword ptr [stack_budget],128
+2:  cmp r12,T_DIRRECORD
+    je 3f
+    add qword ptr [stack_budget],128
     cmp qword ptr [stack_budget],1048576
     ja large
-    sub r12,T_ZSTDSEQ-TB_ZSTDSEQ
+3:  sub r12,T_ZSTDSEQ-TB_ZSTDSEQ
     jmp .Ltb_signature
 1:
     cmp r12,T_FINDRUN

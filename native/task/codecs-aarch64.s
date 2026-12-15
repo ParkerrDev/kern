@@ -322,3 +322,56 @@ op_THUFFREAD:
 .Lhu_bad:
     mov w0,#1
     ret
+
+// Linux dirent64. Return width + 65536 * non-dot name length.
+op_TDIRRECORD:
+    cmp x3,x1
+    b.hi .Ldr_short
+    subs x3,x3,x2
+    b.lo .Ldr_short
+    cmp x3,#20
+    b.lo .Ldr_short
+    add x4,x0,x2
+    ldrh w0,[x4,#16]
+    cmp w0,#20
+    b.lo .Ldr_width
+    cmp x0,x3
+    b.hi .Ldr_width
+    mov w5,#19
+.Ldr_scan:
+    ldrb w6,[x4,x5]
+    cbz w6,.Ldr_nul
+    cmp w6,#47
+    b.eq .Ldr_slash
+    add w5,w5,#1
+    cmp w5,w0
+    b.lo .Ldr_scan
+.Ldr_missing:
+    mov w0,#3
+    ret
+.Ldr_short:
+    mov w0,#0
+    ret
+.Ldr_width:
+    mov w0,#1
+    ret
+.Ldr_slash:
+    mov w0,#2
+    ret
+.Ldr_nul:
+    subs w5,w5,#19
+    b.eq .Ldr_missing
+    ldrb w6,[x4,#19]
+    cmp w6,#46
+    b.ne .Ldr_name
+    cmp w5,#1
+    b.eq .Ldr_done
+    cmp w5,#2
+    b.ne .Ldr_name
+    ldrb w6,[x4,#20]
+    cmp w6,#46
+    b.eq .Ldr_done
+.Ldr_name:
+    orr w0,w0,w5,lsl #16
+.Ldr_done:
+    ret

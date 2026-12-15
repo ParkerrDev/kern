@@ -40,7 +40,9 @@ task(1) {
   words info[10];
   buf chunk[65536];
   buf pending[67108864];
-  buf batch[65536];
+  # A blocking pipe can accept part of a larger write before SIGINT.
+  # Keep each complete batch inside Linux PIPE_BUF, including separators.
+  buf batch[4096];
   var queued;
   var top;
   # Cache one type per pending name, independently of its raw bytes.
@@ -471,7 +473,7 @@ task(1) {
 
   proc flush() {
     if queued!=0 {
-      writebatch(batch,queued);
+      write(1,batch,0,queued);
       queued=0;
     }
     return 0;
@@ -634,16 +636,19 @@ task(1) {
     }
     var pos=0;
     while pos<n {
-      if n-pos<20 { flush(); warn("lfind: truncated directory record"); return 1; }
-      let width=chunk[pos+16]+256*chunk[pos+17];
-      if width<20 || width>n-pos { flush(); warn("lfind: invalid directory record"); return 1; }
+      let entry=dirrecord(chunk,pos,n);
+      if entry<20 {
+        flush();
+        if entry==0 { warn("lfind: truncated directory record"); }
+        if entry==1 { warn("lfind: invalid directory record"); }
+        if entry==2 { warn("lfind: invalid directory name"); }
+        if entry==3 { warn("lfind: missing directory name"); }
+        return 1;
+      }
       let begin=pos+19;
-      let end=pos+width;
-      let i=findbyte(chunk,begin,end-begin,0);
-      if findbyte(chunk,begin,i-begin,47)!=i { flush(); warn("lfind: invalid directory name"); return 1; }
-      if i==begin || i==end { flush(); warn("lfind: missing directory name"); return 1; }
-      let size=i-begin;
-      if !(chunk[begin]==46 && (size==1 || size==2 && chunk[begin+1]==46)) {
+      let end=pos+bit(entry,65535);
+      let size=shr(entry,16);
+      if size!=0 {
         var tag=0;
         if searchable!=0 { tag=chunk[pos+18]; }
         if fast==0 || tag!=8 && tag!=10 || base+size>=4095 ||

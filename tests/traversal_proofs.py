@@ -14,7 +14,7 @@ import tempfile
 from listing_proofs import ROOT, CONTRACT, digest, need, run
 
 SOURCE = ROOT / "utilities/lfind.kn"
-SUBJECT = "9556fe822a1867bd806e6dd7fe8ef15f755d2687ee9e9c499528528e62aef55d"
+SUBJECT = "b68154ff75de13ae23c9c5c7a85dcc1178ad33ea36940c264bc573f45a5308aa"
 LEAN = ROOT / "proofs/Traversal.lean"
 SECTIONS = {
     "LAW-013": ("0de5115a904b25e0b69fd32f160f8265ff364bf4d03259928086ba8f9df917e7",
@@ -377,7 +377,7 @@ def kernel(work, lean, checker, data, bindings):
         (work/(name+".replay")).write_bytes(log)
         return used
 
-    checked = replay("Traversal", 83)
+    checked = replay("Traversal", 87)
     intro = ["import Traversal", "open Traversal", "set_option maxRecDepth 4096",
              "set_option maxHeartbeats 3000000"]
     checks = ["#check "+name for name in checked]

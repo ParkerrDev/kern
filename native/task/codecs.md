@@ -1,8 +1,8 @@
 # Native byte decoders
 
-A Linux task can decode one entropy stream, execute a Zstandard sequence block or update an XXH64 checksum without a foreign library. See [lgrep](../../utilities/lgrep.kn) for frame handling. These operations work on x86-64 and AArch64. The WebAssembly target rejects them with E09.
+A Linux task can read a directory record, decode one entropy stream, execute a Zstandard sequence block or update an XXH64 checksum without a foreign library. See [lgrep](../../utilities/lgrep.kn) for frame handling. These operations work on x86-64 and AArch64. The WebAssembly target rejects them with E09.
 
-All arguments naming storage must be byte buffers. The compiler checks permissions and rejects any use of the same allocation for a mutable argument and another argument, including through reborrows. Two read-only inputs may share storage. The runtime uses declared capacities independently of any sizes supplied by the caller.
+The next three operations decode compressed data. All arguments naming storage must be byte buffers. The compiler checks permissions and rejects any use of the same allocation for a mutable argument and another argument, including through reborrows. Two read-only inputs may share storage. The runtime uses declared capacities independently of any sizes supplied by the caller.
 
 The return value is 0 for success or 1 for invalid arguments or an invalid stream. Test the result before consuming output. An error can leave part of the destination or scratch data written. The operations validate memory accesses and stream consumption. The caller supplies the meaning of the tables, checks frame headers and verifies the optional checksum.
 
@@ -59,3 +59,18 @@ Read extra bits in offset, match, literal order and add each to the correspondin
 Update four XXH64 accumulators in the first 32 bytes of the mutable state. The input slice must fit and its length must be a multiple of 32. For each stripe, independent lanes read little-endian 64-bit words. Each lane adds the word times 14029467366897019727, rotates left by 31 and multiplies by 11400714785074694791. Arithmetic wraps modulo 2^64. The caller initializes the accumulators and handles the final incomplete stripe and digest. The [XXH64 specification](https://github.com/Cyan4973/xxHash/blob/dev/doc/xxhash_spec.md) defines those steps.
 
 Run `make -j1 task-test grep-test` for [direct operation checks](../../tests/codec_ops.py) and end-to-end decoding. [Proof coverage](../../proofs/Search.md#zstandard) describes the checked arithmetic and remaining assumptions.
+
+## dirrecord(packet, position, limit)
+
+Read one Linux directory record from a byte buffer. Pass the absolute start of the record and the exclusive end returned by [entries](fs.md#directory-records). The reader takes no filesystem action, requires only a shared borrow and writes no bytes. It works on Linux x86-64 and AArch64. WebAssembly rejects it with E09.
+
+A result of 20 or more encodes two unsigned 16-bit fields. Advance by `bit(entry,65535)`. The name begins at `position+19` and has `shr(entry,16)` bytes. A zero length marks the two dot entries, which the walker skips. Check the result before accessing the type at `position+18`. The caller decides when the type is usable and whether to query metadata.
+
+| Result | Condition |
+| ---: | --- |
+| 0 | The position or limit is outside the buffer, the range is reversed or fewer than 20 bytes remain. |
+| 1 | The little-endian record width at offset 16 is below 20 or exceeds the returned range. |
+| 2 | A slash occurs before the first zero in the name field. |
+| 3 | The name is empty or there is no terminator inside the record. |
+
+The first zero ends the scan. Padding may contain any byte. A separate alignment requirement, if needed, belongs to the caller. The [arithmetic and byte-list model](../../proofs/Traversal.md#directory-records) covers field extraction and the scan. [Direct checks](../../tests/dirrecord.py) compare both native implementations with a reference.

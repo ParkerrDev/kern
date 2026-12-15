@@ -31422,7 +31422,7 @@
     "namesTests": {
       "label": "Visibility, capacity and cross-target name checks",
       "path": "tests/names.py",
-      "sha256": "99dd653935b56e09e886330cf03bd992771275fdb25122ce6bd4a462a94160b3"
+      "sha256": "eb788fccfe808b7e6a7f00453cbeb46cdb64c953119eda81bfdb05ae4b8cd7f1"
     },
     "namesAsm": {
       "label": "Scope and lexer test harness",
@@ -35172,7 +35172,7 @@
     "frontierSource": {
       "label": "Directory walker",
       "path": "utilities/lfind.kn",
-      "sha256": "9556fe822a1867bd806e6dd7fe8ef15f755d2687ee9e9c499528528e62aef55d"
+      "sha256": "b68154ff75de13ae23c9c5c7a85dcc1178ad33ea36940c264bc573f45a5308aa"
     },
     "scanBlood": {
       "label": "Search and traversal after argument scanning",
@@ -35597,17 +35597,17 @@
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
       "path": "native/task/codecs.md",
-      "sha256": "e1035883478758547d0146c8c9478971c5fd8ab1130ba2aa2484cc235087d9e7"
+      "sha256": "451926b987c50099f05fa3869a582c94f13471eb3a6a19ee6a415b82024a158c"
     },
     "codecX86": {
       "label": "Checked x86-64 decoding and XXH64",
       "path": "native/task/codecs-x86_64.s",
-      "sha256": "c1b89a1331140cf3c4fa6c16cce1b8ff488f991353c6a1d25be421fd5d0ee54c"
+      "sha256": "a252ef32e86c03fe29ef47a71904d940691d629e47b18c76b9f8c3d35646d565"
     },
     "codecArm": {
       "label": "Checked AArch64 decoding and XXH64",
       "path": "native/task/codecs-aarch64.s",
-      "sha256": "384f36d3f1c387ccb57ce551cfde8658f25420be641d6e6a474078fdca4438bc"
+      "sha256": "1edb87f2fa57883323c2ff4cd855b67c5cd871798086aabff8017aaf2e6f6dc6"
     },
     "codecOps": {
       "label": "Direct byte decoder operation tests",
@@ -36157,12 +36157,12 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "d0dba375ae6d02311f29af5654931be001bbe8d0766365ce887e033144ab5384"
+      "sha256": "2e1c079c3cec46edda9df258ce35df6d055657e486151099d576a62eb105f0e4"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
       "path": "tests/traversal_proofs.py",
-      "sha256": "736c1f7701cf5cabad7c72199c2e96dee01c9bb64ab31711eb41fa8c05ac0340"
+      "sha256": "d8971592fd92140dbbf6c84d4f8cc7d49c8bd5422139b938b3d109bb61e24b83"
     },
     "patternModel": {
       "label": "Exhaustive dispatch proof",
@@ -36242,12 +36242,12 @@
     "Traversal": {
       "label": "Traversal and symlinks",
       "path": "proofs/Traversal.md",
-      "sha256": "cb7077e643c6e1e3d22148ab54ec4f9490bba146e0bbc53afc353edf61cb3c50"
+      "sha256": "0e9b1a485b21cbcb66b79e2a22291a8e6c13460d6dd8101e651b64d939ae4eaf"
     },
     "TraversalLean": {
       "label": "Lean source",
       "path": "proofs/Traversal.lean",
-      "sha256": "e8bf43b511c0395fe17a0ca9e1599b4a1db47cc4ed93d49bf79c415f6336b34e"
+      "sha256": "e82303a2d917eef126c9b379d6eb14b75f8218e0422329b6f863c1917c483d83"
     },
     "Framing": {
       "label": "HTTP framing and credential routing",
