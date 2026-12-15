@@ -41,6 +41,7 @@ vm.runInNewContext(files.map(name => fs.readFileSync("docs/" + name + ".js", "ut
 
 const studies = {
   utilities: /of 24 commands/,
+  groups: /JSON query/,
   guards: /Repeated text with context checks/,
   codec: /Zstandard search/, zstandard: /Zstandard search/, choices: /Regex alternatives/, recursive: /Recursive search with/, lookaround: /Lookaround pattern/, backrefs: /Repeated text/, runs: /without fixed text/, regex: /3,725/, scale: /395,600/, space: /Two local trees/,
   awk: /18 bawk/, objects: /Five published bjq/, queries: /12 queries/,
@@ -60,6 +61,14 @@ for (const key of choices) {
   const study = benchmarks[group];
   const names = ["SlopLang", "Blood"];
   if (group === "objects" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
+  if (group === "groups") {
+    names.push("jq");
+    const tally = get("sprint-tally").textContent;
+    assert.ok(tally.includes(study.commands[query].Blood.at(-1)));
+    assert.ok(tally.includes(study.fixture[query].elements.toLocaleString("en-US") + " output elements"));
+    assert.equal(rows[2].querySelector("b").textContent, "C");
+    assert.equal(rows[2].querySelector("small").textContent, "jq");
+  }
   if (study.medians[query].ripgrep) names.push("ripgrep");
   assert.equal(rows.length, names.length);
   for (const [i, side] of names.entries()) {

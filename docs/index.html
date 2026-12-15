@@ -20,12 +20,12 @@
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
-  <script defer src="sprint.js?v=6be3025f8cec"></script>
-  <link rel="stylesheet" href="sprint.css?v=0467af42c2c8">
+  <script defer src="sprint.js?v=9ece1dcc0c3f"></script>
+  <link rel="stylesheet" href="sprint.css?v=2a4b4d7370f2">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=38293d6622a6"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
-  <script defer src="workloads.js?v=11aeaccb088f"></script>
+  <script defer src="workloads.js?v=20235dd2794c"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
   <script defer src="picker.js?v=a04380f55700"></script>
@@ -260,6 +260,7 @@ Input     Expected
                   <option value="scale">Disk usage on 395,600 entries</option>
                   <option value="space">12 disk summaries vs bdu</option>
                   <option value="awk">18 bawk workload categories</option>
+                  <option value="groups">9 JSON grouping and sorting queries</option>
                   <option value="objects">5 bjq commands and 2 extra cases</option>
                   <option value="queries">12 JSON queries vs bjq</option>
                   <option value="fields">10 field operations vs bawk</option>
@@ -755,6 +756,17 @@ Input     Expected
                 <option value="awk-stat">Summarize two columns</option>
                 <option value="awk-loop">Sum ten million terms</option>
                 <option value="awk-mandel">Plot the Mandelbrot set</option>
+              </optgroup>
+              <optgroup label="JSON grouping, sorting and unique records">
+                <option value="groups-status">Group by HTTP status</option>
+                <option value="groups-methods">Count requests by method</option>
+                <option value="groups-users">First request per user ID</option>
+                <option value="groups-temperature">Order by temperature</option>
+                <option value="groups-zones">Count readings by zone</option>
+                <option value="groups-mixed">Group mixed keys</option>
+                <option value="groups-sort">Order by mixed keys</option>
+                <option value="groups-first">First record per mixed key</option>
+                <option value="groups-counts">Count each mixed key</option>
               </optgroup>
               <optgroup label="Published bjq commands and two extra cases">
                 <option value="objects-name">22.7 MB · Read user names</option>

@@ -4,6 +4,8 @@
 
 [Repeated text with context checks](#repeated-text-with-context-checks) · [All 15 patterns](https://slop-lang.org/?compare=Blood&rows=guards#compare) · [90 comparisons](blood-guards.csv) · [1,440 launches](../bench/cli-guards.json)
 
+[Stable JSON grouping](#json-grouping-and-ordering) · [Nine queries](https://slop-lang.org/?compare=Blood&rows=groups#compare) · [54 comparisons](blood-groups.csv) · [864 launches](../bench/cli-groups.json)
+
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
 
 ## Type-restricted size queries
@@ -506,6 +508,39 @@ Each cell gives **SlopLang / Blood** medians. The last column counts how often S
 
 **Uncertainty.** One shared Linux x86-64 laptop ran each command on the same logical CPU, with two warmups and 30 shuffled rounds. Every output matched GNU awk 5.4.1 after sorting only unordered results. The closest upper bound was 0.955 for elapsed time on replacement, with a paired ratio of 0.827. The intervals use 10,000 paired bootstrap draws and a Bonferroni adjustment across all 54 comparisons. The host recorded CPU, I/O and memory pressure and throttling. Repeat on independent hardware and unseen datasets before generalizing.
 
+## JSON grouping and ordering
+
+[Compare the results](https://slop-lang.org/?compare=Blood&rows=groups#compare) · [54 comparisons](blood-groups.csv) · [864 launches](../bench/cli-groups.json) · [Reproduce](../evaluation/cli/README.md#json-grouping-and-ordering)
+
+**Grouping 150,000 requests by status took 87.31 ms in SlopLang, 481.82 ms in Blood and 1269.48 ms in jq.** Each program returned the same seven groups with the requests inside each group in the original order. [SlopLang's ljson](jsonlines.md#grouping-and-ordering) takes a single field path. The two jq implementations accept general expressions.
+
+SlopLang finished before Blood in **270 of 270** measured pairs and before jq in **270 of 270**. The table counts elapsed time, CPU time and peak resident memory separately for each query. The 95% intervals use a single adjustment across all 54 paired comparisons.
+
+| Other tool | Lower SlopLang median | Favors SlopLang | Inconclusive | Favors other tool |
+| --- | ---: | ---: | ---: | ---: |
+| Blood bjq 0.1.1 | 27/27 | 27 | 0 | 0 |
+| jq 1.8.2 | 27/27 | 27 | 0 | 0 |
+
+The first three columns of times are elapsed medians in milliseconds. The last column reports median peak RSS in KiB for SlopLang, Blood and jq in that order.
+
+| Query | Output elements | SlopLang | Blood | jq | Peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Group by HTTP status | 7 | 87.31 | 481.82 | 1269.48 | 29,520 / 235,770 / 251,744 |
+| Count requests by method | 5 | 68.54 | 930.41 | 892.29 | 32,160 / 961,046 / 251,700 |
+| First request per user ID | 56,781 | 59.01 | 383.47 | 971.07 | 29,760 / 207,054 / 251,696 |
+| Order by temperature | 65,536 | 14.13 | 112.27 | 285.57 | 5,520 / 42,188 / 56,434 |
+| Count readings by zone | 73 | 7.25 | 164.95 | 218.06 | 5,280 / 156,360 / 56,272 |
+| Group mixed keys | 17 | 3.78 | 10.67 | 31.76 | 960 / 11,126 / 11,484 |
+| Order by mixed keys | 8,193 | 3.68 | 10.54 | 31.52 | 960 / 11,144 / 11,502 |
+| First record per mixed key | 17 | 2.68 | 9.06 | 25.26 | 764 / 10,888 / 11,438 |
+| Count each mixed key | 17 | 2.69 | 25.89 | 25.70 | 756 / 33,952 / 11,484 |
+
+**How the order is preserved.** The program compares row numbers using decoded scalar keys. For closely spaced integers it counts each key, assigns separate output ranges and places rows in input order. Other unsorted inputs use a merge that takes the left row on a tie. The [six Lean results](../proofs/JsonGroups.lean) cover stable merges, maximal equal groups, range bounds and the location of each integer bucket write in the model. They assume correct ranks and spans. The [188 executable checks](../tests/ljson.py) passed on x86-64 and emulated ARM64 in both default and optimized builds.
+
+**Inputs and limits.** The first three queries use the earlier 22,705,322-byte access log. The next two use 65,536 sensor readings. The last four mix missing, null, boolean, signed integer and string keys across 8,193 rows. [Blood](https://blood-lang.org/bjq) reports grouping on its own corpus. These are local expressions and generated data. All 864 launches matched the Python reference including output order and the final LF. The grouping commands accept up to 32 MiB and 262,152 rows. General jq expressions, fractional keys and container keys remain outside this comparison.
+
+Each tool ran on one logical CPU with warm input on the same shared Linux x86-64 laptop. The host monitor recorded CPU pressure, an increase in the CPU throttle counter and I/O pressure. ARM64 timing and independent evaluation remain open.
+
 ## Published bjq commands
 
 [Interactive comparison](https://slop-lang.org/?compare=Blood&rows=objects#compare) · [Medians and intervals](blood-objects.csv) · [All 672 launches](../bench/cli-objects.json) · [Reproduce](../evaluation/cli/README.md#published-bjq-commands)
@@ -769,7 +804,7 @@ The [pinned repository](https://github.com/anomalyco/blood/tree/5a34411bb54248d8
 | [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode, more than one repeated capture, assertions inside a repeated pair, expressions with no useful filter, full Git filtering, larger Zstandard windows, cold files and real traces. |
 | [bfd 0.1.2](https://blood-lang.org/bfd) | Workers can take directory work from other workers. Complete path output and literal patterns have dedicated paths. | The full option matrix, skewed real trees, expensive output destinations and cold storage. |
 | [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Per-directory attribution of shared files, the published large trees, cold storage, changing inputs and cross-platform totals. |
-| [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Local tests cover the five published commands plus sorting, replacements and reductions. Compare grouping, updates, larger arrays, number formatting and error behavior next. |
+| [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Local tests cover the five published commands, scalar grouping, ordering, deduplication and reductions. Compare updates, compound keys, larger arrays, number formatting and error behavior next. |
 | [bawk 0.1.1](https://blood-lang.org/bawk) | A plan selected from compiled operations can use a vector literal filter, a lazy DFA or a general matcher. | Local replays include column selection, grouping, fixed masks and literal substitution. Match the original corpora, general expressions, quoted CSV, Unicode, sparse matches and longer records. |
 
 The upstream sites use several machines, tool versions and corpora. No upstream speedup enters the local scores.

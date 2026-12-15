@@ -34,6 +34,7 @@
 }
 .sprint-current { --lane: var(--accent) }
 .sprint-blood { --lane: light-dark(#b52440, #ff88a5) }
+.sprint-c { --lane: light-dark(#2862a4, #8fbcf4) }
 .sprint-rust { --lane: light-dark(#934100, #ffb16e) }
 .sprint-previous { --lane: var(--soft) }
 .sprint-previous .sprint-track span { filter: grayscale(1) }
@@ -47,8 +48,9 @@
   position: absolute; left: var(--elapsed); transform: translateX(-50%); bottom: 1px;
   width: 94px; aspect-ratio: 4/3; background: url(bank/trot.webp) no-repeat; background-size: 600% 400%;
 }
-.sprint-blood .sprint-track span, .sprint-rust .sprint-track span { width: 43px; aspect-ratio: 1; bottom: 13px }
+:is(.sprint-blood, .sprint-rust, .sprint-c) .sprint-track span { width: 43px; aspect-ratio: 1; bottom: 13px }
 .sprint-blood .sprint-track span { background: url(logos/blood.svg) no-repeat center/cover }
+.sprint-c .sprint-track span { background: url(logos/c.svg) no-repeat center/contain }
 .sprint-rust .sprint-track span { background: #ffb16e url(logos/rust.svg) no-repeat center/88%; border-radius: 50% }
 .sprint-note { margin: 0; color: var(--soft); font-size: 14px }
 @media (max-width: 990px) {
@@ -66,7 +68,7 @@
   #sprint-times small { font-size: 12px }
   .sprint-track { grid-row: 2; grid-column: 1 / -1; height: 53px; margin: 0 28px }
   .sprint-track span { width: 74px }
-  .sprint-blood .sprint-track span, .sprint-rust .sprint-track span { width: 34px; bottom: 11px }
+  :is(.sprint-blood, .sprint-rust, .sprint-c) .sprint-track span { width: 34px; bottom: 11px }
 }
 @media (max-height: 670px) {
   .film { width: min(94vw, calc(133.333dvh - 132px)) }

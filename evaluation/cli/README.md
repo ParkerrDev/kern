@@ -307,6 +307,24 @@ The numerical tables adapt [frawk’s workflows](https://github.com/ezrosent/fra
 
 The same [lfields](../../docs/fields.md) serves 16 commands. Two separately compiled SlopLang examples handle the computations. Blood receives AWK source on the command line. Timings include program startup, AWK parsing, input and output. They exclude ahead-of-time compilation, input generation and checking. GNU awk computes each reference in the C locale. Only the three unordered histograms and grouped results are sorted before hashing. The [paired runner](paired.py) checks output counts and SHA-256 digests on every launch. It runs two warmups and 30 measured rounds, shuffling command and executable order in each round. The child uses one CPU and the harness another. [Adjusted intervals](../../docs/blood-awk.csv) cover all 54 comparisons. Seven workloads overlap the prior study and must not be counted twice. Repeated measurements on the same generated data do not establish performance on unseen inputs.
 
+## JSON grouping and ordering
+
+Use the [JSON query prerequisites](#json-queries-against-bjq) for bjq 0.1.1, Linux x86-64, the sandbox and the C timer. Install jq 1.8.2 on the executable search path. The replay checks both peer executables, the SlopLang image, data and expected output hashes. Pick two available logical CPUs. One runs the timed programs sequentially and the other runs the collector. Use a new output location.
+
+```sh
+mkdir -p build/groups/frozen build/groups/tmp
+export TMPDIR="$PWD/build/groups/tmp"
+git archive 0f25a1916adc48fe6f57d98041ded76dafc3bcb0 Makefile src native utilities/ljson.kn | tar xf - -C build/groups/frozen
+make -s -j1 -C build/groups/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/groups/run.host.json -- \
+  python3 -B -m evaluation.cli.groups --frozen build/groups/frozen build/groups/run.json
+python3 -B -m evaluation.observe report build/groups/run.host.json
+```
+
+The [runner](groups.py) reproduces the [access and sensor fixtures](queries.py) and adds 8,193 mixed records. Equal decoded strings repeat with different escape spellings. The Python oracle gives booleans and integers separate ranks. It uses a stable sort, builds complete results and hashes compact UTF-8 output including the final LF. Each program reads the same bytes from standard input. The two jq implementations receive identical expressions and flags. SlopLang exposes four commands with a restricted scalar key grammar.
+
+Each of two warmup and 30 measured blocks shuffles query order and tool order within each query. The [archive](../../bench/cli-groups.json) has 864 launches. The [CSV](../../docs/blood-groups.csv) gives the exact expressions and output sizes in elements. Paired geometric mean ratios use one simultaneous 95% adjustment across nine queries, two peers and three metrics. Ratios below one favor SlopLang. Timing on warm generated inputs cannot establish performance on arbitrary jq expressions.
+
 ## Published bjq commands
 
 Use the pinned bjq 0.1.1 binary and tools described below. The optional independent preflight uses jq 1.8.2. The [runner](objects.py) compares two compiler revisions with identical ljson source. Use two allowed CPUs, a fresh output path and Linux x86-64.

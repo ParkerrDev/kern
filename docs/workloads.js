@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss", "sumrss", "pss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "queries", "groups", "objects", "awk", "space", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -291,6 +291,7 @@ const workloadGroups = (() => {
     const search = name === "Blood" && bloodRows.value === "search";
     const space = name === "Blood" && bloodRows.value === "space";
     const awk = name === "Blood" && bloodRows.value === "awk";
+    const groups = name === "Blood" && bloodRows.value === "groups";
     const objects = name === "Blood" && bloodRows.value === "objects";
     const queries = name === "Blood" && bloodRows.value === "queries";
     const fields = name === "Blood" && bloodRows.value === "fields";
@@ -298,6 +299,7 @@ const workloadGroups = (() => {
     const study = utilities || walk ? slopData.bloodUtilities :
       lookup ? slopData.bloodLookup :
       previous ? slopData.bloodPrevious :
+      groups ? slopData.bloodGroups :
       guards ? slopData.bloodGuards :
       codec ? slopData.bloodCodec :
       zstandard ? slopData.bloodZstandard :
@@ -309,6 +311,7 @@ const workloadGroups = (() => {
     const bloodFile = utilities || walk ? "blood-typed.csv" :
       lookup ? "blood-lookup.csv" :
       previous ? "blood-utilities.csv" :
+      groups ? "blood-groups.csv" :
       guards ? "blood-guards.csv" :
       codec ? "blood-codec.csv" :
       zstandard ? "blood-zstandard.csv" :
@@ -454,6 +457,16 @@ const workloadGroups = (() => {
       ["stat", "Summarize two columns"],
       ["loop", "Sum ten million terms"],
       ["mandel", "Plot the Mandelbrot set"]
+    ] : groups ? [
+      ["status", "Group by HTTP status"],
+      ["methods", "Count requests by method"],
+      ["users", "First request per user ID"],
+      ["temperature", "Order by temperature"],
+      ["zones", "Count readings by zone"],
+      ["mixed", "Group mixed keys"],
+      ["sort", "Order by mixed keys"],
+      ["first", "First record per mixed key"],
+      ["counts", "Count each mixed key"]
     ] : objects ? [
       ["name", "22.7 MB · Read user names"],
       ["ordered", "22.7 MB · Read names with key sorting"],
@@ -597,6 +610,9 @@ const workloadGroups = (() => {
           "Sixteen use lfields on generated data around 57 MiB. Two use standalone SlopLang programs. " +
           "Every output matched GNU awk. One logical CPU, 30 rounds on a shared laptop under load. " +
           "Seven operations overlap the earlier field study. Blood’s original inputs remain unavailable.");
+        else if (groups) notes.push("Three generated inputs contain 150,000 access logs, 65,536 sensor readings and 8,193 mixed records. " +
+          "The programs preserve input order for equal keys. Python checked every output byte. " +
+          "One CPU, 30 rounds on a shared Linux laptop. The CSV includes jq and the exact queries.");
         else if (objects) notes.push("The first five rows use Blood’s bjq commands on generated inputs of the published sizes. " +
           "Both name queries return the same scalars. The last two rows test recursive sorting and repeated keys. " +
           "One logical CPU, 30 rounds, full output checks. The shared laptop recorded CPU and I/O pressure and throttling. The CSV includes the previous compiler.");

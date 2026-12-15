@@ -27,6 +27,7 @@
           key === "sum" ? "Both tools returned the same sum for a million rows." :
           key === "entries" ? "Both tools built the same object from 5,000 entries." :
           tool === "ldu" ? "Both tools matched GNU du on " + records.toLocaleString("en-US") + " entries including the root." :
+          rows.jq ? "Equal keys retain their original input order." :
           count === 1 && tool === "ljson" ? "Both tools returned the same " + what + " for " +
             records.toLocaleString("en-US") + " records." :
           what === "sum" ? "Both tools returned the same sum for " + records.toLocaleString("en-US") + " rows." :
@@ -86,6 +87,10 @@
   const followup = slopData.bloodTail;
   for (const [key, rows] of Object.entries(followup.scores)) {
     changes["focus-" + key] = trial(rows, followup.detail[key], "lfind", "bfd", titles[key]);
+  }
+  const groups = slopData.bloodGroups;
+  for (const [key, rows] of Object.entries(groups.scores)) {
+    changes["groups-" + key] = trial(rows, groups.detail[key], "ljson", "bjq", "array");
   }
   const objects = slopData.bloodObjects;
   const objectTitles = {name: "name results", ordered: "name results", select: "matching objects",
@@ -181,6 +186,7 @@
     const {SlopLang: current, Previous: old} = rows;
     const field = task.value.startsWith("fields-");
     const query = task.value.startsWith("queries-");
+    const grouped = task.value.startsWith("groups-") && groups.detail[task.value.slice("groups-".length)];
     const object = task.value.startsWith("objects-");
     const category = task.value.startsWith("awk-");
     const disk = task.value.startsWith("space-");
@@ -195,7 +201,10 @@
     const zstandard = task.value.startsWith("zstandard-");
     const codec = task.value.startsWith("codec-");
     const utilities = task.value.startsWith("utilities-");
-    get("sprint-tally").textContent = utilities ? latestTally : codec ?
+    get("sprint-tally").textContent = utilities ? latestTally : grouped ?
+      "JSON query " + grouped.query + " on " + grouped.rows.toLocaleString("en-US") +
+      " records. All three tools matched Python on all " + grouped.elements.toLocaleString("en-US") + " output elements." :
+      codec ?
       "Zstandard search for fn followed by a space. Both lgrep builds used the same compiler and compressed bytes. The newer one decodes four independent bit streams together." :
       zstandard ?
       "Zstandard search for fn followed by a space. The earlier lgrep used Bash and zstd. Both current tools decode frames directly." :
@@ -237,11 +246,12 @@
     ];
     if (old) lanes.push(lane("SlopLang", labels[2], "previous", old.wall));
     if (rows.ripgrep) lanes.push(lane("Rust", "ripgrep", "rust", rows.ripgrep.wall));
+    if (grouped) lanes.push(lane("C", "jq", "c", rows.jq.wall));
     get("sprint-summary").textContent = old ?
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
     get("sprint-note").textContent = (utilities ? "Two CPUs, build " + slopData.bloodRevision + ". " : disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
-      field || query || object || category || expression || run || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
+      field || query || grouped || object || category || expression || run || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

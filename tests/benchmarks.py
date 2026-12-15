@@ -695,7 +695,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -1314,6 +1314,68 @@ class Pilot(unittest.TestCase):
         for wrong in (b"a\t3\nb\t2\n", b"a\t2\na\t2\n", b"a\t2\nb\t3"):
             with self.assertRaises(ValueError):
                 paired.verify(wrong, "groupby", expected)
+
+    def test_blood_group_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import groups, listing, queries
+        study = json.loads(groups.ARCHIVE.read_bytes())
+        scores = groups.checked(study)
+        self.assertEqual(scores, study["medians"])
+        self.assertEqual(list(scores), list(groups.JOBS))
+        samples = study["samples"]
+        self.assertEqual(sum(len(row) for block in samples for row in block.values()), 864)
+        earlier = json.loads(queries.ARCHIVE.read_bytes())
+        for source in ("access", "sensor"):
+            self.assertEqual(study["inputs"][source], earlier["inputs"][source])
+        self.assertEqual(study["inputs"]["mixed"]["rows"], 8193)
+        self.assertEqual([study["fixture"][k]["elements"] for k in scores],
+                         [7, 5, 56781, 65536, 73, 17, 8193, 17, 17])
+        for key, (source, op, path) in groups.JOBS.items():
+            pair = study["commands"][key]
+            self.assertEqual(pair["stdin"], source)
+            self.assertEqual(pair["SlopLang"], ["/ljson", op, path])
+            self.assertEqual(pair["Blood"][1:], pair["jq"][1:])
+            self.assertEqual(pair["Blood"][1:3], ["-c", "-s"])
+        intervals = listing.intervals(study, tuple(groups.JOBS), groups.NAMES)
+        self.assertEqual(intervals, study["intervals"])
+        self.assertEqual(intervals["family_size"], 54)
+        for peer, wins, lower in zip(groups.NAMES[1:], [270, 270], [27, 27], strict=True):
+            self.assertEqual(sum(row["SlopLang"][0] < row[peer][0]
+                                 for block in samples[study["warmup"]:] for row in block.values()), wins)
+            self.assertEqual(sum(c["simultaneous95"][1] < 1 for k, c in intervals["cells"].items()
+                                 if f"/{peer}/" in k), lower)
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        summary, sheet = groups.export()
+        self.assertEqual(summary, public["bloodGroups"])
+        self.assertEqual(sheet, Path("docs/blood-groups.csv").read_text())
+        table = list(csv.DictReader(sheet.splitlines()))
+        self.assertEqual(len(table), 54)
+        for row in table:
+            key = row["workload"]
+            self.assertEqual(row["query"], study["commands"][key]["Blood"][-1])
+            self.assertEqual(int(row["output_elements"]), study["fixture"][key]["elements"])
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        self.assertEqual([k for k in page.options["sprint-task"] if k.startswith("groups-")],
+                         ["groups-" + k for k in scores])
+        for bad in ({"acceptance": "PASS"}, {"samples": samples[1:]}, {"cpus": [22, 22]},
+                    {"revision": "other"}, *({key: {}} for key in groups.PINS)):
+            with self.assertRaises(ValueError):
+                groups.checked({**study, **bad})
+
+    def test_group_oracle(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import groups
+        rows = [{"k": 1}, {"k": True}, {}, {"k": False}, {"k": None}, {"k": 1, "other": 1}, {"k": 0}]
+        self.assertEqual(groups.reference(rows, "group", "k"), [
+            [{}, {"k": None}], [{"k": False}], [{"k": True}], [{"k": 0}], [{"k": 1}, {"k": 1, "other": 1}]])
+        self.assertEqual(groups.reference(rows, "unique", "k"), [rows[i] for i in [2, 3, 1, 6, 0]])
+        self.assertEqual(groups.reference(rows, "order", "k"), [rows[i] for i in [2, 4, 3, 1, 6, 0, 5]])
+        self.assertEqual([x["count"] for x in groups.reference(rows, "histogram", "k")], [2, 1, 1, 1, 2])
+        with self.assertRaises(ValueError):
+            groups.reference([{"k": [5]}], "order", "k")
 
     def test_blood_object_replay(self):
         sys.path.insert(0, ".")

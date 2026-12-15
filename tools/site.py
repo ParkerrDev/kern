@@ -25,6 +25,7 @@ from evaluation.cli.lookup import DESIGN as lookup_study
 from evaluation.cli.typed import DESIGN as typed_study
 from evaluation.cli.fields import export as field_comparisons
 from evaluation.cli.queries import export as query_comparisons
+from evaluation.cli.groups import export as group_comparisons
 from evaluation.cli.objects import export as object_comparisons
 from evaluation.cli.awk import export as awk_comparisons
 from evaluation.cli.space import export as space_comparisons
@@ -550,6 +551,7 @@ def main():
     result["bloodRevision"] = typed_study.revision[:7]
     result["bloodFields"], field_sheet = field_comparisons()
     result["bloodQueries"], query_sheet = query_comparisons()
+    result["bloodGroups"], group_sheet = group_comparisons()
     result["bloodObjects"], object_sheet = object_comparisons()
     result["bloodAwk"], awk_sheet = awk_comparisons()
     result["bloodSpace"], space_sheet = space_comparisons()
@@ -585,6 +587,7 @@ def main():
                          (Path("docs/blood-typed.csv"), typed_sheet),
                          (Path("docs/blood-fields.csv"), field_sheet),
                          (Path("docs/blood-queries.csv"), query_sheet),
+                         (Path("docs/blood-groups.csv"), group_sheet),
                          (Path("docs/blood-objects.csv"), object_sheet),
                          (Path("docs/blood-awk.csv"), awk_sheet),
                          (Path("docs/blood-space.csv"), space_sheet),
