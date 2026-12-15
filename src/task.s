@@ -134,6 +134,9 @@
 .equ T_CHILDDISK,408
 .equ T_CLAIMPAIR,409
 .equ T_FINDRUN,410
+.equ T_ZSTDSEQ,411
+.equ T_XXHSTRIPES,412
+.equ T_HUFFREAD,413
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -239,6 +242,7 @@ keywords:
     keyword T_GETENV,getenv
     .byte 0
 .Lkeys_h:
+    keyword T_HUFFREAD,huffread
     .byte 0
 .Lkeys_i:
     keyword T_I64,i64
@@ -355,8 +359,12 @@ keywords:
     keyword T_WRITEBATCH,writebatch
     .byte 0
 .Lkeys_x:
+    keyword T_XXHSTRIPES,xxhstripes
+    .byte 0
 .Lkeys_y:
+    .byte 0
 .Lkeys_z:
+    keyword T_ZSTDSEQ,zstdseq
     .byte 0
 .purgem keyword
 .bss

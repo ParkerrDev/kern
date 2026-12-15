@@ -483,4 +483,5 @@ op_TSUM_MERGE:
     b 3f
 2:  mov x0,#-2
 3:
+.include "native/task/codecs-aarch64.s"
 op_END:

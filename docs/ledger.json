@@ -30844,6 +30844,10 @@
           "bloodArchitecture",
           "bloodJoint",
           "bloodJointTable",
+          "codecABI",
+          "codecX86",
+          "codecArm",
+          "codecOps",
           "bloodZstandard",
           "bloodZstandardTable",
           "bloodZstandardRunner",
@@ -31073,7 +31077,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "48697f16054657aaa5009b190acbf8671c9689364eaef9683a1503749389403e"
+      "sha256": "daca0d7e980db6b802f340ab83d5b6a7c490321532768567952acefbde864409"
     },
     "network": {
       "label": "Transfer client limits",
@@ -31403,7 +31407,7 @@
     "namesTests": {
       "label": "Visibility, capacity and cross-target name checks",
       "path": "tests/names.py",
-      "sha256": "9bd960be20f9dafb021c2993a82987a1f2d73197fe3d04e131f17eac363225e4"
+      "sha256": "99dd653935b56e09e886330cf03bd992771275fdb25122ce6bd4a462a94160b3"
     },
     "namesAsm": {
       "label": "Scope and lexer test harness",
@@ -35183,7 +35187,7 @@
     "scanArm": {
       "label": "Native AArch64 task helpers",
       "path": "native/aarch64/templates.s",
-      "sha256": "18878ec5e8eadcfe674fa106b7b0c2338b88da5dd4ecf6bd7839a828d8f8c57c"
+      "sha256": "3a6f6523b157659da24cafdd9f39752ff10879643ae0ae4c8fc136ec167e77f4"
     },
     "seqExample": {
       "label": "Reverse, map and append in Kern",
@@ -35555,6 +35559,26 @@
       "path": "docs/blood-architecture.md",
       "sha256": "fb3191b8571211d52357d848524d2913aac541cc356c0292b1d42b0a1160ea1b"
     },
+    "codecABI": {
+      "label": "Native decoder buffer layouts and bounds",
+      "path": "native/task/codecs.md",
+      "sha256": "e1035883478758547d0146c8c9478971c5fd8ab1130ba2aa2484cc235087d9e7"
+    },
+    "codecX86": {
+      "label": "Checked x86-64 decoding and XXH64",
+      "path": "native/task/codecs-x86_64.s",
+      "sha256": "c1b89a1331140cf3c4fa6c16cce1b8ff488f991353c6a1d25be421fd5d0ee54c"
+    },
+    "codecArm": {
+      "label": "Checked AArch64 decoding and XXH64",
+      "path": "native/task/codecs-aarch64.s",
+      "sha256": "384f36d3f1c387ccb57ce551cfde8658f25420be641d6e6a474078fdca4438bc"
+    },
+    "codecOps": {
+      "label": "Direct byte decoder operation tests",
+      "path": "tests/codec_ops.py",
+      "sha256": "fe659b63a9bc931cbcb3c54988ead1447502f6d957be007d833b5be707349aaa"
+    },
     "bloodZstandard": {
       "label": "Six Zstandard searches and 768 launches",
       "path": "bench/cli-zstandard.json",
@@ -35573,7 +35597,7 @@
     "bloodZstandardProof": {
       "label": "Match copies, bit counts and history compaction",
       "path": "proofs/Zstandard.lean",
-      "sha256": "8038795f70e6e7c4ebba9d6ad211db9cbf9f7289dfdf05fc5d81278c9647bd92"
+      "sha256": "4adc30d409fe187b833a6685177755190f602d191f2fe30bc397e3c09c26a956"
     },
     "bloodChoices": {
       "label": "Twelve searches with alternatives and 1,536 launches",
@@ -35698,7 +35722,7 @@
     "bloodRegexTool": {
       "label": "Byte expressions and fixed strings",
       "path": "utilities/lgrep.kn",
-      "sha256": "7cf91cfafe31fab89fd39de12161276e87389e3b512a42431ca386c838d43c87"
+      "sha256": "00e5bd1a09b1cf75f3e3b330c886a4449d618a797b304bf1e579467579415d83"
     },
     "bloodRegexTests": {
       "label": "Search limits and reference cases",
@@ -36083,7 +36107,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "d6dc3ffacdc0c1d760c48fc97f859a0c57a51759271bf6cb78a1493d1e6e8ee6"
+      "sha256": "d0dba375ae6d02311f29af5654931be001bbe8d0766365ce887e033144ab5384"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
@@ -36148,7 +36172,7 @@
     "Search": {
       "label": "Fixed-string search model",
       "path": "proofs/Search.md",
-      "sha256": "8ccbb8b970e760297ca3714ba5698917cae0b27a59af8cc974856af456878440"
+      "sha256": "c595d84ce84bc95c24cd7dc1227526d254b6be07b7d9a7c2a4ef3560f8564564"
     },
     "SearchLean": {
       "label": "Lean source",

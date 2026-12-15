@@ -902,6 +902,10 @@ GUIDES = {
     "refs": ("Source study", "docs/references.md"),
     "bloodTools": ("Blood and Rust utility comparison", "docs/blood.md"),
     "bloodArchitecture": ("Blood and ZeroLang design review", "docs/blood-architecture.md"),
+    "codecABI": ("Native decoder buffer layouts and bounds", "native/task/codecs.md"),
+    "codecX86": ("Checked x86-64 decoding and XXH64", "native/task/codecs-x86_64.s"),
+    "codecArm": ("Checked AArch64 decoding and XXH64", "native/task/codecs-aarch64.s"),
+    "codecOps": ("Direct byte decoder operation tests", "tests/codec_ops.py"),
     "bloodZstandard": ("Six Zstandard searches and 768 launches", "bench/cli-zstandard.json"),
     "bloodZstandardTable": ("Zstandard comparisons with bgrep, ripgrep and the pipeline", "docs/blood-zstandard.csv"),
     "bloodZstandardRunner": ("Compressed workloads and commands", "evaluation/cli/zstandard.py"),
@@ -1326,6 +1330,7 @@ def related(group, key, row):
     if group == "comparators":
         if key == "Blood":
             return ["stats", "refs", "bloodTools", "bloodArchitecture", "bloodJoint", "bloodJointTable",
+                    "codecABI", "codecX86", "codecArm", "codecOps",
                     "bloodZstandard", "bloodZstandardTable", "bloodZstandardRunner", "bloodZstandardProof",
                     "bloodChoices", "bloodChoicesTable", "bloodChoicesRunner", "bloodChoicesProof",
                     "bloodRecursive", "bloodRecursiveTable", "bloodRecursiveRunner", "bloodRecursiveProof",

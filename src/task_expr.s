@@ -404,6 +404,11 @@ t_atom:
     je .Lta_id
     cmp r12,NUM
     je .Lta_num
+    cmp r12,T_ZSTDSEQ
+    jb 1f
+    cmp r12,T_HUFFREAD
+    jbe .Lta_builtin
+1:
     cmp r12,T_FINDRUN
     je .Lta_builtin
     cmp r12,T_DROPBEFORE
@@ -906,6 +911,12 @@ t_user:
 .equ TA_CLAIMPAIR,TB_CLAIMPAIR+1
 .equ TB_FINDRUN,62
 .equ TA_FINDRUN,TB_FINDRUN+1
+.equ TB_ZSTDSEQ,63
+.equ TA_ZSTDSEQ,TB_ZSTDSEQ+1
+.equ TB_XXHSTRIPES,64
+.equ TA_XXHSTRIPES,TB_XXHSTRIPES+1
+.equ TB_HUFFREAD,65
+.equ TA_HUFFREAD,TB_HUFFREAD+1
 t_compact_args: .asciz "rii"       # after out, at, work: src, start, length
 t_span_args: .asciz "ririi"         # after words: paths, size, source, start, length
 t_args:
@@ -969,6 +980,9 @@ t_args:
     .asciz "iriiw"                 # childdisk(fd,path,start,n,info)
     .asciz "ii"                    # claimpair(first,second)
     .asciz "riiri"                 # findrun(buf,start,n,bitmap,width)
+    .asciz "bcrr"                  # zstdseq(history,plan,input,literals)
+    .asciz "brii"                  # xxhstripes(state,input,start,n)
+    .asciz "brr"                   # huffread(out,input,table)
 .text
 t_builtin:
     save
@@ -1028,6 +1042,19 @@ t_try_builtin:
     call t_fs_init
 .Ltb_start:
     mov r12,[tok]
+    cmp r12,T_ZSTDSEQ
+    jb 1f
+    cmp r12,T_HUFFREAD
+    ja 1f
+    cmp qword ptr [wasm_target],0
+    je 2f
+    error "E09 byte decoders require a native target"
+2:  add qword ptr [stack_budget],128
+    cmp qword ptr [stack_budget],1048576
+    ja large
+    sub r12,T_ZSTDSEQ-TB_ZSTDSEQ
+    jmp .Ltb_signature
+1:
     cmp r12,T_FINDRUN
     jne 1f
     mov r12d,TB_FINDRUN
@@ -1264,7 +1291,31 @@ t_try_builtin:
     je 3f
     call t_lookup
     mov rbx,rax
-    # Keep the original storage index across the offset expression.
+    # Decoder buffers retain their allocation identity through every
+    # borrow. Sources may alias each other but never a mutable buffer.
+    cmp r12,TB_ZSTDSEQ
+    jb .Ltb_noncodec
+    cmp r12,TB_HUFFREAD
+    ja .Ltb_noncodec
+    cmp r14,2
+    jne 1f
+    push qword ptr [rbx+T_STORAGE]
+    jmp .Ltb_bytes
+1:  mov rax,[rbx+T_STORAGE]
+    cmp [rsp],rax
+    je .Ltb_codec_overlap
+    cmp r12,TB_ZSTDSEQ
+    jne .Ltb_bytes
+    cmp r14,4
+    jne 2f
+    push rax
+    jmp .Ltb_bytes
+2:  cmp [rsp+8],rax
+    je .Ltb_codec_overlap
+    jmp .Ltb_bytes
+.Ltb_codec_overlap:
+    error "E74 byte decoder requires distinct mutable buffers"
+.Ltb_noncodec:
     # Compare the original allocation even through reborrows. The
     # second buffer is read-only for parse64s and writable for radix64.
     cmp r12,31
@@ -1398,6 +1449,15 @@ t_try_builtin:
     je .Ltb_read
     jmp .Ltb_write
 .Ltb_end:
+    cmp r12,TB_ZSTDSEQ
+    jb 1f
+    cmp r12,TB_HUFFREAD
+    ja 1f
+    pop rax
+    cmp r12,TB_ZSTDSEQ
+    jne 1f
+    pop rax
+1:
     cmp r12,TB_JSON_SPANS
     jb .Ltb_find
     cmp r12,TB_JSON_COMPACT

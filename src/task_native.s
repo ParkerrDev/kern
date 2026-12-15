@@ -20,6 +20,9 @@ t_dispatch: .quad 0
 t_rfindbyte: .quad 0
 t_find_skip: .quad 0
 t_findrun: .quad 0
+t_zstdseq: .quad 0
+t_xxhstripes: .quad 0
+t_huffread: .quad 0
 t_json_spans: .quad 0
 t_json_compact: .quad 0
 t_countbyte: .quad 0
@@ -643,6 +646,12 @@ t_adapter:
 5:  pop rdi
     cmp edi,T_COPYROWS
     je .Ladapter_copyrows
+    cmp edi,TA_ZSTDSEQ
+    je .Ladapter_zstdseq
+    cmp edi,TA_XXHSTRIPES
+    je .Ladapter_xxhstripes
+    cmp edi,TA_HUFFREAD
+    je .Ladapter_huffread
     cmp edi,TA_FINDRUN
     je .Ladapter_findrun
     cmp edi,TA_DROPBEFORE
@@ -971,6 +980,9 @@ byte_helper findbyte,TFINDBYTE,.Ladapter_check,1
 byte_helper rfindbyte,TRFINDBYTE
 byte_helper find_skip,TFIND_SKIP
 byte_helper findrun,TFINDRUN,.Ladapter_check,3
+byte_helper zstdseq,TZSTDSEQ
+byte_helper xxhstripes,TXXHSTRIPES
+byte_helper huffread,THUFFREAD
 byte_helper json_spans,TJSON_SPANS
 byte_helper json_compact,TJSON_COMPACT
 byte_helper countbyte,TCOUNTBYTE,.Ladapter_check,2

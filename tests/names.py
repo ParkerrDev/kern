@@ -29,13 +29,17 @@ def record(action, value, word=""):
 def tokens():
     keywords = {word: i for i, word in enumerate(CORE, 259)}
     probes = {"a", "_", "Z", "A0", "_9", "a"*1024, "task", "borrow"}
-    for word in CORE + TASK:
+    extended = {"diskmeta": 407, "childdisk": 408, "claimpair": 409, "findrun": 410,
+                "zstdseq": 411, "xxhstripes": 412, "huffread": 413}
+    probes.update(("xstdseq", "ystdseq", "yxhstripes"))
+    for word in CORE + TASK + list(extended):
         probes.update([word, word.upper(), word + "1", word + "_", "_" + word])
         for i in range(len(word)):
             probes.add(word[:i+1])
             probes.add(word[:i] + "Z" + word[i+1:])
     for mode in (1, 2):
         if mode == 2:
+            keywords.update(extended)
             keywords.update({word: i for i, word in enumerate(TASK, 300)})
         for word in sorted(probes):
             yield record(mode, keywords.get(word, 256), word)

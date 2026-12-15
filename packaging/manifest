@@ -26,6 +26,8 @@ source native/net/output-x86_64.s
 source native/net/transport-aarch64.s
 source native/net/transport-x86_64.s
 source native/task/arm.s
+source native/task/codecs-aarch64.s
+source native/task/codecs-x86_64.s
 source native/task/files-x86_64.s
 source native/task/float-aarch64.s
 source native/task/float-x86_64.s

@@ -3,7 +3,7 @@ all: slop
 
 COMPILER_SOURCES := $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/float-x86_64.s native/task/workers-x86_64.s native/task/pool-x86_64.s native/task/io-x86_64.s native/task/fs-x86_64.s native/task/proc-x86_64.s native/task/files-x86_64.s native/task/json-x86_64.s native/aarch64/ops.inc
 
-COMPILER_SOURCES += src/wasm_ops.inc native/task/json-spans-x86_64.s native/task/json-compact-x86_64.s
+COMPILER_SOURCES += src/wasm_ops.inc native/task/codecs-x86_64.s native/task/json-spans-x86_64.s native/task/json-compact-x86_64.s
 
 # Build each tool once. The original names keep existing scripts and measurements runnable.
 slop kern &: $(COMPILER_SOURCES)
@@ -433,7 +433,7 @@ proof-controls:
 .PHONY: cross cross-test
 cross: slop-cross
 
-build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/task/json-spans-aarch64.s native/task/json-compact-aarch64.s native/task/float-aarch64.s native/task/workers-aarch64.s native/task/pool-aarch64.s native/task/io-aarch64.s native/task/fs-aarch64.s native/aarch64/ops.inc
+build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/task/codecs-aarch64.s native/task/json-spans-aarch64.s native/task/json-compact-aarch64.s native/task/float-aarch64.s native/task/workers-aarch64.s native/task/pool-aarch64.s native/task/io-aarch64.s native/task/fs-aarch64.s native/aarch64/ops.inc
 	mkdir -p build
 	clang --target=aarch64-linux-gnu -c $< -o build/arm-templates.o
 	LC_ALL=C readelf -rW build/arm-templates.o | grep -Fxq 'There are no relocations in this file.'
@@ -520,6 +520,7 @@ build/lgrep.arm: kern-cross utilities/lgrep.kn
 	./kern-cross build utilities/lgrep.kn --io --workers --target aarch64 --no-solver -o $@
 
 task-test: kern kern-cross
+	python3 -B tests/codec_ops.py
 	PYTHONPATH=. python3 -B tests/decimals.py
 	python3 tests/tasks.py
 	python3 -B tests/task_flow.py

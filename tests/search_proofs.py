@@ -13,7 +13,9 @@ from listing_proofs import ROOT, CONTRACT, digest, need, run
 from locate import crc
 
 PINS = {
-    "proofs/Zstandard.lean": "8038795f70e6e7c4ebba9d6ad211db9cbf9f7289dfdf05fc5d81278c9647bd92",
+    "proofs/Zstandard.lean": "4adc30d409fe187b833a6685177755190f602d191f2fe30bc397e3c09c26a956",
+    "native/task/codecs-x86_64.s": "c1b89a1331140cf3c4fa6c16cce1b8ff488f991353c6a1d25be421fd5d0ee54c",
+    "native/task/codecs-aarch64.s": "384f36d3f1c387ccb57ce551cfde8658f25420be641d6e6a474078fdca4438bc",
     "proofs/ChoiceSearch.lean": "ca28a5ced826ef38b3bf283b9376259ed1508e01b0fe61cc2ffe3f0b1672affb",
     "proofs/RecursiveSearch.lean": "e011c59d3378e245e96f3d0d0402f4b42a13dd747d3d7a9fcebaff496bf9f22b",
     "proofs/OrderedSearch.lean": "f0eddafad9eebdfb2a5ce4839923c314f99471b4eb27e213500137378c39d21c",
@@ -29,39 +31,39 @@ PINS = {
     "proofs/BlockSearch.lean": "67c23e87713c8a5d2ad2f5d6cda6a1fb1a3245ec3c853e8963d1299716a2cf7a",
     "proofs/SearchBridge.lean": "5839656c45f80c0edd811603f6802963677255e350296018efbd13d35be297a4",
     "proofs/Search.lean": "88cec3e3f4bb2bf80f9f6a6530ede4558f3fe114590d93a3334e773659c55137",
-    "utilities/lgrep.kn": "7cf91cfafe31fab89fd39de12161276e87389e3b512a42431ca386c838d43c87",
+    "utilities/lgrep.kn": "00e5bd1a09b1cf75f3e3b330c886a4449d618a797b304bf1e579467579415d83",
     "native/task/io-x86_64.s": "8e5ed104d4b82b5c64160de558bbc5b78cefa0178d585c9482b2b3e01ae5fa39",
     "native/task/io-aarch64.s": "8da9be29937e633fd372d4f24e14f3449e48fcb7d010f5fa6e7b68049a651d03",
 }
 ARTIFACTS = {
-    "x86_64": ("4465a4b2cc2441a53ebf388b636b9b2888b20c6e9c8fb70f9b44f533e4944218",
-               "1b272c52d29f8a6b261b0c6e809177abd34477295329687567de33dfbfcca293"),
-    "aarch64": ("18c459f9eb69449f8426b44a0631fa4f50669380e2105826c861c8c62cdfee1b",
-               "98b90b5d70c94254879830c635c3c83c047621e56601b4dbc72fc234d4cb7111"),
+    "x86_64": ("bea3450437ca8d2daac302283d616115a1f335e42261d1164c160f2d7f936bf5",
+               "8ec18aa9e7e7fe7afc8a73c702880e9c577ea61916b537112e919b1e10c585ea"),
+    "aarch64": ("d7a3f8600059a5cc90efd43041be8bcc049621c3da2643225cd22f3182d9c145",
+               "20b3ce64c06bb8f771bb38f831be9e168b57970802b2d5d525d2d596c5f212c1"),
 }
 MIRROR = {
-    "x86_64": ("52d6633305328d9b832de33d63c38827897dac35e7d1979a886087284fb04e70",
-               "808d57cd621fed242ff6a7aab7103a500a87011eb3e22f4e3da48382054cec77"),
-    "aarch64": ("24095ca39c71a0309f00f8dd4b8728de3f8f327f7f56071515134e2f316bbaa0",
-               "ea73690fbd6243d0eb25b49311ec22a579451b427feca6714adf78dfaec32bc6"),
+    "x86_64": ("e6a7d4fa7cedd38b41985556a73e6d6f619c9e9519d335f0f0a094472fc9b843",
+               "52cd018fd06f81488ebee27f9841ac8d03f9fffafb9483247a3ae2bbb057012e"),
+    "aarch64": ("a8af28d0a23a1c8bc5c54255e6a0dd9fc14f0b69974ef9fda19f91bbd716fc3f",
+               "305ed6f42e44de5c1f241a5dd3574dc7b89de28deb3b9c4042d2758205448b44"),
 }
 LEAF = {
-    "x86_64": ("d78e1057bae81a3fb41b661f85d33066407c3c6784ba839b889d399bee6deee9",
-               "6c12b3494ccd26adf9122a8eff5b22d10badfe519029c4e5c381e1b729f9b1d5"),
-    "aarch64": ("1f3355ab419c34cc2042136915519c5e4c6c2914f23df0a7ad7be3693af1704e",
-               "403984e358b0e6a0a2d3ce690cbbabc8a5095dac00cde8ec8e0e5bfe7768e6ef"),
+    "x86_64": ("01c8373d371ac7cd8f2f91a63f6d30f9dfe4de3c17060832d74955ada92e403c",
+               "24c2bee205acc982366df5220ce88b04d13d40b2e9a140f6df05cf72fe64bfac"),
+    "aarch64": ("2e1ebf092d54dfdaa6aeb862355010c0faab8f8859e65d1cf2f4b4e6f35eca71",
+               "bbaa31e1cc0611a3113cdbd1833f7e1fcb53f6cd5ebbf4655a9b436e41afbc59"),
 }
 HEAD = {
-    "x86_64": ("cfc47ee014c403d8dc1d25c1746c745502b15a6c7e71e2a3bfc92cf03cead766",
-               "a41fb547b1be0379b94c080ab46798fb25f5fce86ac76161d3cfab1e9291ed5b"),
-    "aarch64": ("31943633f987bddb292174f1e1a43099c9c6c82d88deb1703306e4d89f2db502",
-               "81d59516811c26107be724cb51790f33ab4efc6680bbf6e1ebb8c93d6e7a1ee0"),
+    "x86_64": ("ebbb74f68f10400d7fc47eff897bedcbe3e0166b739ac18c85ee17dd38ca3eca",
+               "2e536f09c0b2be455a15b6f6848db804e19cbbb3a8caba4a59a066d1990f3567"),
+    "aarch64": ("18bdb7f72422fd611eeee33af859537e1ee164796da54f89f6f6e34293af5f96",
+               "27dfb954e57a975bf8a4f8785927df7a6c086931314a00a358c4db76be002928"),
 }
 OPTIMIZED = {
-    "x86_64": ("efc212797b94b49ff5312454915fed647a9bab4500eea1a6863fc3dbdc35a35a",
-               "eefab80fc3177fba5d98d69b7040005fd0115efca10a65611392a02ddee4dbe4"),
-    "aarch64": ("218b12c06dc945e3a3408141967fb9822de07992387f65626bb0ba48db6f8a18",
-               "c9a3f0f4ab056e2ce81e0954bb3adabb69d5739128d49b22d7bdce00c8cc1f90"),
+    "x86_64": ("1c26cac86de715c1e3f8c5c13d0585f5f0f414e501a23376712382a9644ece7b",
+               "607e1a1f9456394e7bfc26998973f4f86733c6e78c698b0dd4a94a4cf01696ae"),
+    "aarch64": ("2b1cd756c475609b1cacddb8d953ce1ab7ff9c7013c8fcdee240d0015c3e87f7",
+               "815729ebeabf19151baac8d4648c898e5126d1ba9802de04f2da6859f737eadb"),
 }
 LAWS = {
     "LAW-007": "3da7839a6d4333a026df0fa1fa934a2ded42bf235805bd768067e9921b18074a",
@@ -72,30 +74,30 @@ LAWS = {
 # Half-open UTF-8 byte intervals. This mapping is a reviewed source
 # interpretation. A KMAP row names a machine interval, not a proof.
 SPANS = {
-    "normalize": (50371,51227,"code, valid"),
-    "prepare": (51443,51800,"prepare_ok"),
-    "contains": (51801,52492,"contains_ok, skip_run"),
-    "selected": (52493,52994,"selected"),
-    "show_prefix": (52995,53112,"nameBytes"),
-    "flush": (53113,53221,"flush_ok"),
-    "append_prefix": (53222,53418,"nameBytes"),
-    "append_number": (53485,53776,"decimal"),
-    "emit_count": (53777,54148,"frameBytes"),
-    "emit": (54149,54775,"batch_ok, frameBytes"),
-    "matched": (54776,55292,"pass_ok"),
-    "finish_record": (55293,55395,"pass_ok"),
-    "earliest": (57464,58107,"refresh_ok, earliest_row"),
-    "search_block": (58322,59723,"selected_lines, delimiters, last_boundary"),
-    "consume": (59724,60803,"consume_span"),
-    "plain": (60804,61040,"decode_ok, complete"),
-    "zPairs": (69131,69633,"Zstandard.pair_bits"),
-    "zMatch": (72800,73301,"Zstandard.repeat_prefix, Zstandard.next_prefix"),
-    "zSequences": (73302,75505,"Zstandard.short_match, Zstandard.short_literal"),
-    "zBlock": (79702,80765,"Zstandard.compact"),
-    "input": (88994,89894,"oneFile_ok"),
-    "search": (90678,90950,"files_ok"),
-    "part": (90951,91135,"OrderedSearch.local_ok"),
-    "main": (91136,92467,"refinement, OrderedSearch.refinement"),
+    "normalize": (50364,51220,"code, valid"),
+    "prepare": (51436,51793,"prepare_ok"),
+    "contains": (51794,52485,"contains_ok, skip_run"),
+    "selected": (52486,52987,"selected"),
+    "show_prefix": (52988,53105,"nameBytes"),
+    "flush": (53106,53214,"flush_ok"),
+    "append_prefix": (53215,53411,"nameBytes"),
+    "append_number": (53478,53769,"decimal"),
+    "emit_count": (53770,54141,"frameBytes"),
+    "emit": (54142,54768,"batch_ok, frameBytes"),
+    "matched": (54769,55285,"pass_ok"),
+    "finish_record": (55286,55388,"pass_ok"),
+    "earliest": (57457,58100,"refresh_ok, earliest_row"),
+    "search_block": (58315,59716,"selected_lines, delimiters, last_boundary"),
+    "consume": (59717,60796,"consume_span"),
+    "plain": (60797,61033,"decode_ok, complete"),
+    "zHuffman": (69328,70138,"Zstandard.lane_layout, Zstandard.prefix_read"),
+    "zSequences": (71139,72041,"Zstandard.state_address, Zstandard.forward_copy, Zstandard.word_source, Zstandard.short_match, Zstandard.short_literal"),
+    "zStripes": (72940,73301,"Zstandard.stripe_bounds"),
+    "zBlock": (75736,76799,"Zstandard.compact"),
+    "input": (85284,86184,"oneFile_ok"),
+    "search": (86968,87240,"files_ok"),
+    "part": (87241,87425,"OrderedSearch.local_ok"),
+    "main": (87426,88757,"refinement, OrderedSearch.refinement"),
 }
 
 BLOCK_INSPECT = b"""      input(operands[first]);
@@ -417,7 +419,7 @@ def kernel(work, lean, checker, equations):
     intro = ["import OrderedSearch", "import SearchBridge", "import BlockSearch", "open Search SearchBridge", "set_option maxRecDepth 4096",
              "set_option maxHeartbeats 3000000"]
     (work/"Observed.lean").write_text("\n".join(intro+equations)+"\n")
-    counts = {"Search":53, "SearchBridge":47, "BlockSearch":15, "Traversal":83, "RegexSearch":4, "RepeatedSearch":5, "Lookaround":5, "RecursiveSearch":6, "ChoiceSearch":5, "Zstandard":6, "OrderedSearch":7, "Observed":74}
+    counts = {"Search":53, "SearchBridge":47, "BlockSearch":15, "Traversal":83, "RegexSearch":4, "RepeatedSearch":5, "Lookaround":5, "RecursiveSearch":6, "ChoiceSearch":5, "Zstandard":9, "OrderedSearch":7, "Observed":74}
     results = {name: replay(work, lean, checker, name, count) for name, count in counts.items()}
     # Deliberately wrong answers for payload, presence, a prefix link
     # and order. Require the kernel computation to refute every one.

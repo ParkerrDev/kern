@@ -2,26 +2,27 @@ import Init
 
 namespace Zstandard
 
-/-- An overlapping match repeats the preceding distance bytes. For each
-    prefix doubling step, the new bytes agree with this periodic stream. -/
-theorem repeat_prefix (src out : Nat → UInt8) (distance used chunk : Nat)
-    (aligned : distance ∣ used) (fits : chunk ≤ used)
-    (prior : ∀ i, i < used → out i = src (i % distance))
-    (i : Nat) (inside : i < chunk) :
-    out i = src ((used + i) % distance) := by
-  rw [prior i (by omega), Nat.add_mod, Nat.mod_eq_zero_of_dvd aligned, Nat.zero_add, Nat.mod_mod]
+/-- The first d bytes are the initialized history. Each subsequent
+    byte copies the byte d positions earlier, including during overlap. -/
+theorem forward_copy (byte : Nat → UInt8) (d n : Nat) (positive : 0 < d)
+    (copy : ∀ i, i < n → byte (i+d) = byte i)
+    (i : Nat) (inside : i < n+d) : byte i = byte (i % d) := by
+  induction i using Nat.strongRecOn with
+  | ind i ih =>
+    by_cases h : i < d
+    · rw [Nat.mod_eq_of_lt h]
+    · have step := copy (i-d) (by omega)
+      rw [Nat.sub_add_cancel (by omega : d ≤ i)] at step
+      rw [Nat.mod_eq_sub_mod (by omega : d ≤ i), step]
+      exact ih (i-d) (by omega) (by omega)
 
-/-- A further doubling preserves the whole-period prefix. A partial
-    copy is allowed only when it completes the match. -/
-theorem next_prefix (distance used n : Nat) (aligned : distance ∣ used)
-    (positive : 0 < used) (more : used < n) :
-    let next := used + min used (n - used)
-    used < next ∧ next ≤ n ∧ (next = n ∨ distance ∣ next) := by
-  dsimp
-  by_cases h : n ≤ used + used
-  · exact ⟨by omega, by omega, Or.inl (by omega)⟩
-  · rw [Nat.min_eq_left (by omega)]
-    exact ⟨by omega, by omega, Or.inr (Nat.dvd_add aligned aligned)⟩
+/-- A full word can be copied forward when its last source byte
+    precedes the first destination byte. -/
+theorem word_source (pos distance n stop : Nat) (prior : distance ≤ pos)
+    (far : 8 ≤ distance) (fits : pos+n ≤ stop) (remaining : 8 ≤ n) :
+    pos - distance + 8 ≤ pos ∧ pos + 8 ≤ stop ∧
+    pos + 8 - distance = pos - distance + 8 := by
+  exact ⟨by omega, by omega, by omega⟩
 
 /-- With a distance of at least eight, the first eight-byte load ends
     before the match. The second ends within the now written prefix.
@@ -53,14 +54,33 @@ theorem compact (pos window hashed distance : Nat)
   dsimp
   cases full <;> exact ⟨by omega, by omega, by omega, by omega⟩
 
-/-- A pair lookup either fits both codes into twelve bits or
-    advances by exactly the first code. Both cases make progress. -/
-theorem pair_bits (a b : Nat) (first : 1 ≤ a) (second : 1 ≤ b) (depth : a ≤ 11) :
-    let used := if a + b ≤ 12 then a + b else a
-    1 ≤ used ∧ used ≤ 12 ∧ (used = a + b ↔ a + b ≤ 12) := by
+/-- The first three lanes have equal strides. The shared four-lane
+    loop leaves at most three symbols in each of the first three. -/
+theorem lane_layout (n : Nat) (enough : 6 ≤ n) :
+    let stride := (n+3)/4
+    let last := n - 3*stride
+    3*stride + last = n ∧ last ≤ stride ∧ stride - last ≤ 3 := by
   dsimp
-  split
-  · exact ⟨by omega, by omega, by simp_all⟩
-  · exact ⟨by omega, by omega, ⟨by omega, by omega⟩⟩
+  exact ⟨by omega, by omega, by omega⟩
+
+/-- Prefix lookup may read padding but its four-byte field stays
+    inside the source. The next bit cursor cannot wrap. -/
+theorem prefix_read (cap floor cursor depth width : Nat)
+    (guard : depth ≤ floor) (order : floor ≤ cursor)
+    (upper : cursor/8 + 4 ≤ cap) (valid : width ≤ depth) :
+    (cursor-depth)/8 + 4 ≤ cap ∧ width ≤ cursor := by
+  exact ⟨by omega, by omega⟩
+
+/-- A decoded state cannot reach outside the eight-byte row array. -/
+theorem state_address (i : Nat)
+    (ok : i < 512 ∨ (512 ≤ i ∧ i < 768) ∨ (1024 ≤ i ∧ i < 1536)) :
+    64 ≤ 64 + 8*i ∧ 64 + 8*i + 8 ≤ 12352 := by
+  exact ⟨by omega, by omega⟩
+
+/-- Every stripe reads exactly four complete eight-byte words. -/
+theorem stripe_bounds (start n cap j k : Nat) (fits : start + n ≤ cap)
+    (stripe : j < n/32) (lane : k < 4) :
+    start + 32*j + 8*k + 8 ≤ cap := by
+  omega
 
 end Zstandard

@@ -257,6 +257,7 @@ finish:
 .include "src/challenge.s"
 .include "src/fold.s"
 .include "src/parallel.s"
+.include "native/task/codecs-x86_64.s"
 .include "native/task/runtime.s"
 .include "src/task.s"
 .include "src/task_native.s"
