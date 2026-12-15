@@ -160,6 +160,23 @@ The `tree` fixture has 3,725 files. The `project` fixture mounts that same tree 
 
 These are local commands inspired by [bgrep](https://blood-lang.org/bgrep). lgrep uses `-r -H -j1` and the other tools use `--no-config --no-unicode --sort path -a -H -j1` with their default regex mode in place of `-E`. The [archive](../../bench/cli-recursive.json) includes exact commands, binary hashes, two warmups and 30 timed blocks of 48 launches. The [CSV](../../docs/blood-recursive.csv) names the output unit and reports simultaneous intervals across all 96 comparisons. The size check reproduced the earlier [lookaround executable](../../bench/cli-lookaround.json) with the same compiler.
 
+## Symbol names in 12 languages
+
+Use the [peer setup](#masked-byte-pairs) and [run_unicode_set](#multiple-unicode-patterns) function. The [reserved fixture](annotation_inputs.py) reads names and keywords from CLDR 46. Each search scans the whole file in order. The [original runner](annotations.py) pins the input, pattern files, output hashes and commands. The [retest](glyphs.py) retains those pins and changes the builds. The first run used the packed scanner. The retest used that same executable as its previous version.
+
+```sh
+mkdir -p build
+curl -fLsS https://www.unicode.org/Public/cldr/46/core.zip -o build/cldr-46.zip
+python3 -B -m unittest evaluation.cli.test_annotations evaluation.cli.test_catalog
+run_unicode_set annotations 5d19886434fa06d1d5a2ede5fae3583c00fe9c2c 8de9f6c31fbe49a3f384078b0888f4ee769144e6
+run_unicode_set glyphs accecc87d3bc6a9ce755b9ace20d1b087991ec66 5d19886434fa06d1d5a2ede5fae3583c00fe9c2c
+TMPDIR="$PWD/build/glyphs/tmp" nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.cli.catalog_probe \
+  --annotations --frozen "$PWD/build/glyphs/frozen" > build/glyphs/probe.json
+cmp build/glyphs/probe.json bench/cli-annotations-probe.json
+```
+
+The counters run separately from the timer. The [results](../../docs/blood-architecture.md#symbol-names-in-12-languages) give adjusted intervals for both runs, including unresolved comparisons.
+
 ## Combined Unicode retest
 
 Use the [catalog downloads](#character-and-locale-catalogs), peer setup and [run_unicode_set](#multiple-unicode-patterns) function below. The [joint runner](packed.py) checks 12 catalog searches and 22 project searches in one randomized schedule. All inputs were known. The compiler image, previous executable, timer and peers match the prior retests. The two SlopLang sources use the same build flags.

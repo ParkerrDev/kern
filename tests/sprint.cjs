@@ -44,6 +44,7 @@ const studies = {
   updates: /JSON update/,
   compound: /JSON query/,
   groups: /JSON query/,
+  glyphs: /Unicode pattern file/, annotations: /Unicode pattern file/,
   packed: /Unicode fixed strings/,
   lexicon: /Unicode pattern file/, catalog: /Unicode pattern file/, survey: /Unicode fixed strings/,
   indexed: /Unicode fixed strings/,
@@ -71,7 +72,7 @@ for (const key of choices) {
   const query = parts.join("-");
   const study = benchmarks[group];
   const names = ["SlopLang", "Blood"];
-  if (group === "objects" || ["packed", "catalog", "lexicon", "survey"].includes(group) || group === "indexed" || group === "wide" || group === "multiple" || group === "triples" || group === "streams" || group === "phrases" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
+  if (group === "objects" || ["glyphs", "annotations", "packed", "catalog", "lexicon", "survey"].includes(group) || group === "indexed" || group === "wide" || group === "multiple" || group === "triples" || group === "streams" || group === "phrases" || group === "runs" || group === "choices" || group === "zstandard" || group === "codec") names.push("Previous");
   if (["compound", "groups", "updates"].includes(group)) {
     names.push("jq");
     const tally = get("sprint-tally").textContent;
@@ -108,10 +109,10 @@ for (const key of choices) {
     assert.equal(tally.includes("without a match"), query === "exclude");
     assert.match(tally, /34 known searches/);
   }
-  if (group === "catalog" || group === "lexicon") {
+  if (["annotations", "glyphs", "catalog", "lexicon"].includes(group)) {
     const tally = get("sprint-tally").textContent;
     assert.ok(tally.includes(study.fixture[query].patterns.toLocaleString("en-US") + " patterns."));
-    assert.equal(tally.includes("First run on reserved inputs"), group === "catalog");
+    assert.equal(tally.includes("First run on reserved inputs"), group === "catalog" || group === "annotations");
     assert.equal(tally.includes("without a match"), query === "exclude");
   }
   if (group === "survey") {

@@ -15,17 +15,17 @@
   <script defer src="bank.js?v=263c2d27d069"></script>
   <link rel="icon" href="mark.svg?v=aa58a0476871">
   <link rel="stylesheet" href="site.css?v=70fc5317f9ad">
-  <script defer src="data.js?v=b396001fd5c2"></script>
+  <script defer src="data.js?v=e8c4baa3dc6a"></script>
   <script defer src="race-data.js"></script>
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
-  <script defer src="sprint.js?v=0dba84e5641d"></script>
+  <script defer src="sprint.js?v=d8d8badf26b1"></script>
   <link rel="stylesheet" href="sprint.css?v=2a4b4d7370f2">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=c3f050ff7dfd"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
-  <script defer src="workloads.js?v=35028acf3195"></script>
+  <script defer src="workloads.js?v=f74305f63102"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
   <script defer src="picker.js?v=a04380f55700"></script>
@@ -248,7 +248,9 @@ Input     Expected
                   <option value="lookup">Previous build, 92c0e3c</option>
                   <option value="previous">First 60 rounds, f68054e</option>
                   <option value="all">Earlier build, 30 rounds</option>
-                  <option value="packed">Unicode · all 34 searches</option>
+                  <option value="glyphs">Symbol names · retest</option>
+                  <option value="annotations">Symbol names · first run</option>
+                  <option value="packed">Unicode · 34 earlier searches</option>
                   <option value="lexicon">Unicode catalogs · retest</option>
                   <option value="catalog">Unicode catalogs · first run</option>
                   <option value="survey">Project searches · retest</option>
@@ -621,7 +623,43 @@ Input     Expected
                 <option value="focus-links">Find symbolic links</option>
                 <option value="focus-suffix">Find numbered Rust files</option>
               </optgroup>
-              <optgroup label="Unicode · all 34 searches">
+              <optgroup label="Symbol names · retest">
+                <option value="glyphs-ja">Japanese · 64 names</option>
+                <option value="glyphs-ko">Korean · 64 names</option>
+                <option value="glyphs-zh">Chinese · 64 names</option>
+                <option value="glyphs-hi">Hindi · 64 names</option>
+                <option value="glyphs-th">Thai · 64 names</option>
+                <option value="glyphs-ta">Tamil · 64 names</option>
+                <option value="glyphs-ka">Georgian · 64 names</option>
+                <option value="glyphs-el">Greek · 64 names</option>
+                <option value="glyphs-ar">Arabic · 64 names</option>
+                <option value="glyphs-ru">Russian · 64 names</option>
+                <option value="glyphs-fr">French · 64 names</option>
+                <option value="glyphs-en">English · 64 names</option>
+                <option value="glyphs-small">Japanese · 32 names</option>
+                <option value="glyphs-mixed">256 names across 12 languages</option>
+                <option value="glyphs-symbols">128 symbols</option>
+                <option value="glyphs-exclude">Exclude 64 names</option>
+              </optgroup>
+              <optgroup label="Symbol names · first run">
+                <option value="annotations-ja">Japanese · 64 names</option>
+                <option value="annotations-ko">Korean · 64 names</option>
+                <option value="annotations-zh">Chinese · 64 names</option>
+                <option value="annotations-hi">Hindi · 64 names</option>
+                <option value="annotations-th">Thai · 64 names</option>
+                <option value="annotations-ta">Tamil · 64 names</option>
+                <option value="annotations-ka">Georgian · 64 names</option>
+                <option value="annotations-el">Greek · 64 names</option>
+                <option value="annotations-ar">Arabic · 64 names</option>
+                <option value="annotations-ru">Russian · 64 names</option>
+                <option value="annotations-fr">French · 64 names</option>
+                <option value="annotations-en">English · 64 names</option>
+                <option value="annotations-small">Japanese · 32 names</option>
+                <option value="annotations-mixed">256 names across 12 languages</option>
+                <option value="annotations-symbols">128 symbols</option>
+                <option value="annotations-exclude">Exclude 64 names</option>
+              </optgroup>
+              <optgroup label="Unicode · 34 earlier searches">
                 <option value="packed-codes64">64 character codes</option>
                 <option value="packed-codes512">512 character codes</option>
                 <option value="packed-codes1024">1,024 character codes</option>

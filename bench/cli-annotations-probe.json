@@ -1,0 +1,258 @@
+{
+  "ja": {
+    "Previous": {
+      "probeHits": 17838,
+      "probeExact": 15279,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 8972,
+      "probeExact": 10029,
+      "probeLinks": 12059,
+      "probeFallback": 0,
+      "probeIndexed": 63
+    }
+  },
+  "ko": {
+    "Previous": {
+      "probeHits": 43820,
+      "probeExact": 19169,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 937,
+      "probeLinks": 9287,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "zh": {
+    "Previous": {
+      "probeHits": 26070,
+      "probeExact": 2544,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 404,
+      "probeLinks": 4292,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "hi": {
+    "Previous": {
+      "probeHits": 1575753,
+      "probeExact": 1538732,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 1354,
+      "probeLinks": 123494,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "th": {
+    "Previous": {
+      "probeHits": 825626,
+      "probeExact": 815666,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 925,
+      "probeLinks": 124067,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "ta": {
+    "Previous": {
+      "probeHits": 1590146,
+      "probeExact": 1577127,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 3647,
+      "probeLinks": 243740,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "ka": {
+    "Previous": {
+      "probeHits": 488445,
+      "probeExact": 472055,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 2600,
+      "probeLinks": 156655,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "el": {
+    "Previous": {
+      "probeHits": 38053,
+      "probeExact": 44455,
+      "probeLinks": 61987,
+      "probeFallback": 4,
+      "probeIndexed": 56
+    },
+    "SlopLang": {
+      "probeHits": 34835,
+      "probeExact": 39594,
+      "probeLinks": 70824,
+      "probeFallback": 2,
+      "probeIndexed": 56
+    }
+  },
+  "ar": {
+    "Previous": {
+      "probeHits": 0,
+      "probeExact": 16445,
+      "probeLinks": 22521,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 4798,
+      "probeLinks": 22521,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "ru": {
+    "Previous": {
+      "probeHits": 25657,
+      "probeExact": 43704,
+      "probeLinks": 64012,
+      "probeFallback": 4,
+      "probeIndexed": 61
+    },
+    "SlopLang": {
+      "probeHits": 23244,
+      "probeExact": 40689,
+      "probeLinks": 70668,
+      "probeFallback": 3,
+      "probeIndexed": 61
+    }
+  },
+  "fr": {
+    "Previous": {
+      "probeHits": 0,
+      "probeExact": 1889,
+      "probeLinks": 11674,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 1889,
+      "probeLinks": 11674,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "en": {
+    "Previous": {
+      "probeHits": 0,
+      "probeExact": 1275,
+      "probeLinks": 9830,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    },
+    "SlopLang": {
+      "probeHits": 0,
+      "probeExact": 1275,
+      "probeLinks": 9830,
+      "probeFallback": 0,
+      "probeIndexed": 64
+    }
+  },
+  "small": {
+    "Previous": {
+      "probeHits": 4311,
+      "probeExact": 2948,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 4311,
+      "probeExact": 2948,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    }
+  },
+  "mixed": {
+    "Previous": {
+      "probeHits": 1562145,
+      "probeExact": 1534823,
+      "probeLinks": 72213,
+      "probeFallback": 0,
+      "probeIndexed": 111
+    },
+    "SlopLang": {
+      "probeHits": 14509,
+      "probeExact": 32049,
+      "probeLinks": 292297,
+      "probeFallback": 0,
+      "probeIndexed": 253
+    }
+  },
+  "symbols": {
+    "Previous": {
+      "probeHits": 5278,
+      "probeExact": 5182,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 94,
+      "probeExact": 6910,
+      "probeLinks": 23559,
+      "probeFallback": 0,
+      "probeIndexed": 125
+    }
+  },
+  "exclude": {
+    "Previous": {
+      "probeHits": 557518,
+      "probeExact": 445491,
+      "probeLinks": 0,
+      "probeFallback": 0,
+      "probeIndexed": 0
+    },
+    "SlopLang": {
+      "probeHits": 6350,
+      "probeExact": 12827,
+      "probeLinks": 76947,
+      "probeFallback": 0,
+      "probeIndexed": 63
+    }
+  }
+}

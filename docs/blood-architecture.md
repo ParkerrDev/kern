@@ -2,6 +2,8 @@
 
 [All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[Symbol names in 12 languages](#symbol-names-in-12-languages) · [16 reserved searches](blood-annotations.csv) · [16 retests](blood-glyphs.csv)
+
 [Packed Unicode search index](#packed-unicode-search-index) · [34 known searches](https://slop-lang.org/?compare=Blood&rows=packed#compare) · [306 comparisons](blood-packed.csv)
 
 [Character and locale catalogs](#character-and-locale-catalogs) · [12 reserved searches](blood-catalog.csv) · [12 retests](blood-lexicon.csv) · [22 project searches](blood-survey.csv)
@@ -299,6 +301,45 @@ SlopLang finished first in **474 of 480** timed pairs against Blood and **479 of
 **Checks and cost.** An independent Python reference used explicit fixture membership tests and byte patterns. All 1,536 ordered outputs matched, including path prefixes and line numbers. The [test suite](../tests/lgrep.py) passed 653 checks on each of four builds. [Six Lean theorems](../proofs/RecursiveSearch.lean) cover priority, restoring parent rules and ordered filtering. The executable grew from 58,534 to 78,671 bytes with the same compiler and flags. The queue reserves 64 MiB of virtual space for paths. Peak RSS measures resident pages.
 
 **Scope.** This is a local comparison with [Blood bgrep 0.1.7](https://blood-lang.org/bgrep) and ripgrep 16 on warm Linux x86-64 files. AArch64 used emulation for correctness only. [Directory rules](tasks.md#recursive-search) cover a byte subset, with no global or ancestor Git configuration. The tree must stay stable between discovery and opening. Cold storage, Unicode and full compatibility with Git remain open. The other search studies below use explicit files.
+
+## Symbol names in 12 languages
+
+[First run](https://slop-lang.org/?compare=Blood&rows=annotations#compare) · [Retest](https://slop-lang.org/?compare=Blood&rows=glyphs#compare) · [Original intervals](blood-annotations.csv) · [Retest intervals](blood-glyphs.csv) · [Reproduce](../evaluation/cli/README.md#symbol-names-in-12-languages)
+
+The scanner that beat Blood on the [34 earlier searches](#packed-unicode-search-index) lost six of the next 16 on both elapsed and CPU time. All six used patterns with many non-ASCII characters. After a change to the index, SlopLang took less elapsed time, CPU time and peak resident memory than Blood on each of the 16 searches. The second run used the same inputs we had just tuned on.
+
+We [fixed the inputs, commands and expected output hashes](https://github.com/ParkerrDev/slop-lang/commit/7ad966000e009dd5994859c1018c6202d2c0b558) before the first run. Each process read 46,752 rows of [CLDR 46](https://www.unicode.org/Public/cldr/46/core.zip) symbol names and keywords, totaling 3,451,283 bytes. Each language supplied a file of 64 names. Four more searches used 32 Japanese names, 256 names across languages, 128 symbols and an inverted search excluding 64 names. A scalar trie and a separate substring scan agreed on the expected lines. All 4,096 launches across the two runs returned those lines in order.
+
+### Where the time went
+
+In Tamil the previous scanner made 1,577,127 calls to check complete matches. It could not use a shared filter for any of the 64 names. The [new scanner](https://github.com/ParkerrDev/slop-lang/commit/accecc87d3bc6a9ce755b9ace20d1b087991ec66) uses the final byte of one character and the first three bytes of the next. When all spellings fit in 15 slots, it indexes the combinations and checks the full pattern from the second character. A later byte can reject more candidates when spelling widths and the byte value are predictable. All 64 Tamil patterns qualified. The scanner made 3,647 full checks with the same work limit.
+
+Here are the six searches that lost to Blood in the first run. All four time columns are elapsed medians in milliseconds from the **retest**, so they compare programs running in the same rounds. The final column gives simultaneous 95% bounds for the paired SlopLang to Blood time ratio.
+
+| Search | Prior SlopLang | SlopLang | Blood | ripgrep | Ratio interval |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hindi | 318.061 | 6.646 | 14.093 | 11.204 | 0.465 to 0.499 |
+| Thai | 150.253 | 6.424 | 13.809 | 6.519 | 0.453 to 0.499 |
+| Tamil | 331.160 | 8.063 | 17.667 | 8.110 | 0.445 to 0.474 |
+| Georgian | 100.726 | 6.913 | 91.567 | 13.607 | 0.069 to 0.080 |
+| 256 names | 309.636 | 13.673 | 185.858 | 76.966 | 0.071 to 0.075 |
+| Inverted | 100.139 | 10.425 | 51.557 | 16.646 | 0.194 to 0.217 |
+
+### What the comparison supports
+
+Each run used one logical CPU per command, randomized order, two warmup rounds and 30 measured rounds. The paired bootstrap used 10,000 draws and a Bonferroni adjustment over 144 comparisons per run. Each of three peers contributes 16 searches times three measures. Bounds below one favor SlopLang. The two runs have separate adjustments.
+
+| Peer | First run, lower / unresolved / higher | Retest, lower / unresolved / higher |
+| --- | ---: | ---: |
+| Blood | 36 / 0 / 12 | 48 / 0 / 0 |
+| ripgrep | 28 / 4 / 16 | 44 / 4 / 0 |
+| Prior SlopLang in that run | 11 / 35 / 2 | 27 / 21 / 0 |
+
+SlopLang finished sooner than Blood in 479 of 480 measured pairs in the retest. Elapsed and CPU time against ripgrep remained unresolved for Tamil and Thai. Against the previous scanner, elapsed time was unresolved for English, French and the 32-name Japanese set. The executable grew from 145,043 to 149,579 bytes. Greek and Russian still needed scalar restarts.
+
+The [first run](../bench/cli-annotations.json) compared SlopLang revisions `5d19886` and `8de9f6c`. The [retest](../bench/cli-glyphs.json) compared `accecc8` and `5d19886`. Both scanners in the retest produced identical native binaries under either compiler image. The compiler change between runs affected WebAssembly. The timer, Blood and ripgrep binaries stayed identical. [Counters](../bench/cli-annotations-probe.json) came from separate untimed builds.
+
+Both runs recorded CPU and I/O pressure and increased throttle counters on one shared Linux x86-64 laptop. The 1,052 checks per target include emulated AArch64. [Lean checks](../proofs/Search.md#unicode-fixed-strings) cover filter properties under stated assumptions. Native Arm timing, new reserved inputs, independent review and the wider evaluation remain open.
 
 ## Packed Unicode search index
 

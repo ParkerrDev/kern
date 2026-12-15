@@ -37,6 +37,8 @@ from evaluation.cli.codec import export as codec_comparisons
 from evaluation.cli.zstandard import export as zstandard_comparisons
 from evaluation.cli.choices import export as choice_comparisons
 from evaluation.cli.recursive import export as recursive_comparisons
+from evaluation.cli.annotations import export as annotations_comparisons
+from evaluation.cli.glyphs import export as glyphs_comparisons
 from evaluation.cli.packed import export as packed_comparisons
 from evaluation.cli.lexicon import export as lexicon_comparisons
 from evaluation.cli.catalog import export as catalog_comparisons
@@ -579,6 +581,8 @@ def main():
     result["bloodZstandard"], zstandard_sheet = zstandard_comparisons()
     result["bloodChoices"], choice_sheet = choice_comparisons()
     result["bloodRecursive"], recursive_sheet = recursive_comparisons()
+    result["bloodAnnotations"], annotations_sheet = annotations_comparisons()
+    result["bloodGlyphs"], glyphs_sheet = glyphs_comparisons()
     result["bloodPacked"], packed_sheet = packed_comparisons()
     result["bloodLexicon"], lexicon_sheet = lexicon_comparisons()
     result["bloodCatalog"], catalog_sheet = catalog_comparisons()
@@ -628,6 +632,8 @@ def main():
                          (Path("docs/blood-zstandard.csv"), zstandard_sheet),
                          (Path("docs/blood-choices.csv"), choice_sheet),
                          (Path("docs/blood-recursive.csv"), recursive_sheet),
+                         (Path("docs/blood-annotations.csv"), annotations_sheet),
+                         (Path("docs/blood-glyphs.csv"), glyphs_sheet),
                          (Path("docs/blood-packed.csv"), packed_sheet),
                          (Path("docs/blood-lexicon.csv"), lexicon_sheet),
                          (Path("docs/blood-catalog.csv"), catalog_sheet),

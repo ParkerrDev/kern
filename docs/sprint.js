@@ -129,6 +129,8 @@
     changes["awk-" + key] = trial(rows, awk.detail[key], tool, "bawk", awkTitles[key]);
   }
   const searches = {
+    glyphs: slopData.bloodGlyphs,
+    annotations: slopData.bloodAnnotations,
     packed: slopData.bloodPacked,
     lexicon: slopData.bloodLexicon,
     catalog: slopData.bloodCatalog,
@@ -213,11 +215,13 @@
     const large = task.value.startsWith("scale-");
     const expression = task.value.startsWith("regex-");
     const run = task.value.startsWith("runs-");
+    const glyphs = task.value.startsWith("glyphs-") ? searches.glyphs.detail[task.value.slice("glyphs-".length)] : null;
+    const annotations = task.value.startsWith("annotations-") ? searches.annotations.detail[task.value.slice("annotations-".length)] : null;
     const packed = task.value.startsWith("packed-") ? searches.packed.detail[task.value.slice("packed-".length)] : null;
     const catalog = task.value.startsWith("catalog-") ? searches.catalog.detail[task.value.slice("catalog-".length)] : null;
     const lexicon = task.value.startsWith("lexicon-") ? searches.lexicon.detail[task.value.slice("lexicon-".length)] : null;
     const survey = task.value.startsWith("survey-") ? searches.survey.detail[task.value.slice("survey-".length)] : null;
-    const entry = lexicon || catalog;
+    const entry = glyphs || annotations || lexicon || catalog;
     const indexed = task.value.startsWith("indexed-") ? searches.indexed.detail[task.value.slice("indexed-".length)] : null;
     const wide = task.value.startsWith("wide-") ? searches.wide.detail[task.value.slice("wide-".length)] : null;
     const multiple = task.value.startsWith("multiple-") ? searches.multiple.detail[task.value.slice("multiple-".length)] : null;
@@ -255,7 +259,7 @@
         (packed.inverted ? "Return lines without a match." : "Return each matching line once.") :
       entry ?
       "Unicode pattern file. " + entry.patterns.toLocaleString("en-US") + " patterns. " +
-        (catalog ? "First run on reserved inputs. " : "Retested after tuning. ") +
+        (annotations || catalog ? "First run on reserved inputs. " : "Retested after tuning. ") +
         (entry.inverted ? "Return lines without a match." : "Return each matching line once.") :
       survey ?
       "Unicode fixed strings. " + survey.patterns.length + " patterns. Project search retested with the catalog scanner." :

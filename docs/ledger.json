@@ -32699,6 +32699,13 @@
           "bloodCatalogCounts",
           "bloodLexicon",
           "bloodLexiconTable",
+          "bloodAnnotations",
+          "bloodAnnotationsTable",
+          "bloodAnnotationsRunner",
+          "bloodGlyphs",
+          "bloodGlyphsTable",
+          "bloodGlyphsRunner",
+          "bloodGlyphsCounts",
           "bloodPacked",
           "bloodPackedTable",
           "bloodPackedRunner",
@@ -38803,7 +38810,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "2cf4a05fbd17d6d69e6589d6a6079573fd87b47516b681c53b7f1a12d245ee0f"
+      "sha256": "e5fe689f63502d37669b4265f9fc45c50bb0e238116f97f6ed5d1b5a0883aa94"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -38928,12 +38935,47 @@
     "bloodCatalogProbe": {
       "label": "Reproduce the catalog search counters",
       "path": "evaluation/cli/catalog_probe.py",
-      "sha256": "8758fe3057f3d2b07c13bcfc9eab29b811f51f998fa7c5764d367bcca74bf4c2"
+      "sha256": "310dea99d356b0498bf5bb91e435442108902c981ce09be8b156c6fe34150a9a"
     },
     "bloodCatalogCounts": {
       "label": "Out-of-band search costs on identical catalog queries",
       "path": "bench/cli-catalog-probe.json",
       "sha256": "b2eedeb654337ef73bcbeb5ab9005c005ab1db43f397ae405fa7a3657de8475a"
+    },
+    "bloodAnnotations": {
+      "label": "First run on 16 reserved searches of localized symbol names",
+      "path": "bench/cli-annotations.json",
+      "sha256": "ffe43f38c210d229b47e3179d3d7aaa9ba462425c1ea4d6771ef77351ceb5c37"
+    },
+    "bloodAnnotationsTable": {
+      "label": "Intervals for the first 144 comparisons",
+      "path": "docs/blood-annotations.csv",
+      "sha256": "e2b01df35e9d45aa858c30a05e1fa320c7f45d4fb9df6821f2d2d27697419916"
+    },
+    "bloodAnnotationsRunner": {
+      "label": "Run the reserved CLDR 46 searches",
+      "path": "evaluation/cli/annotations.py",
+      "sha256": "82fe2d7d1048f8f7a723a4c1a6732ddebef5751c768cfd254de2eab2215068fa"
+    },
+    "bloodGlyphs": {
+      "label": "Same 16 searches after changing the scanner",
+      "path": "bench/cli-glyphs.json",
+      "sha256": "b1692dbb409e1c94616c843f0f0da094c62cf96dafdb4879ee1fde2e01ce7d67"
+    },
+    "bloodGlyphsTable": {
+      "label": "Intervals for all 144 comparisons in the retest",
+      "path": "docs/blood-glyphs.csv",
+      "sha256": "d28a92cd6db09940cf2e95dbcab2d4d8d10657e20f60e46a1c916015f396eb85"
+    },
+    "bloodGlyphsRunner": {
+      "label": "Retest localized name and symbol searches",
+      "path": "evaluation/cli/glyphs.py",
+      "sha256": "803c35b722d220e744681a1aecb053f5ee0b0a0f582045a37252574203958e8b"
+    },
+    "bloodGlyphsCounts": {
+      "label": "Filter use and exact checks before and after tuning",
+      "path": "bench/cli-annotations-probe.json",
+      "sha256": "bc977cb666a270f65509fef6c9651b8b4fc230e114f4f6f42c82b7124ab4de7a"
     },
     "bloodPacked": {
       "label": "One paired run over 34 known Unicode searches",
@@ -39318,7 +39360,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "d4c2fee96437485f4f066975c4780435c60ccaf558912b1cbf7cd9c3e368da5a"
+      "sha256": "aca26a941f63509d37d3fdd09d14e239b80746ab6940a20a1a5517de7ce01621"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",
