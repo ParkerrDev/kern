@@ -172,6 +172,19 @@ def unicode_search(root):
         yield Case(f"unicode-invalid-{i}", (*args, invalid), status=2)
     for flag in ("-F", "-Ei", "-Pi"):
         yield Case("unicode-flag"+flag, ("--unicode", flag, "a"), status=2)
+    # The lead after the selected triple may follow many one-byte
+    # classes. Kelvin and long s can change byte width at any position.
+    for pos in (3, 4, 11, 31, 32, 33, 60):
+        pattern = "!@."+"a"*(pos-3)+"ks"+"d"*(72-pos)
+        variants = [pattern.replace("ks", text).encode() for text in ("Kſ", "Kſ", "KS", "ks")]
+        good = b"\n".join(variants)+b"\n"
+        wrong = good.replace(b"ddd", b"dddZ")
+        yield Case(f"unicode-width-guard-{pos}", (*args, pattern), (wrong+good)*25, good*25)
+    # The first three-byte hit fails its later guard. The following
+    # start overlaps that rejected hit and must still be considered.
+    overlap = b"aaaab"+b"q"*18+b"!\n"
+    lead = (b"aab"+b"q"*18+b"!\n")*512
+    yield Case("unicode-guard-overlap", (*args, "aaab"+"q"*18+"!"), lead+overlap*100, overlap*100)
     # Every key is frequent but the triple aab is rare. Include all
     # eight spellings and candidates overlapping a false start.
     pre = (b"a"*32+b"\n"+b"Ab"*16+b"\n")*40

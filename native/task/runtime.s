@@ -1362,6 +1362,38 @@ tx_wide_findbytes:
     mov r10,r11
     shr r10,1
     vpbroadcastb ymm1,[r8+r10]
+    # For three-byte patterns, skip four vectors at a time when no
+    # lane has both endpoints. Any candidate returns to the ordered
+    # three-byte checks at the start of this group.
+    cmp r11,3
+    jne 1f
+    cmp rcx,127
+    jb 1f
+    lea rcx,[rdx-128]
+.Lwf_four:
+    vpcmpeqb ymm3,ymm0,[rdi]
+    vpcmpeqb ymm4,ymm2,[rdi+2]
+    vpcmpeqb ymm5,ymm0,[rdi+32]
+    vpcmpeqb ymm6,ymm2,[rdi+34]
+    vpand ymm3,ymm3,ymm4
+    vpand ymm5,ymm5,ymm6
+    vpcmpeqb ymm4,ymm0,[rdi+64]
+    vpcmpeqb ymm6,ymm2,[rdi+66]
+    vpor ymm3,ymm3,ymm5
+    vpcmpeqb ymm5,ymm0,[rdi+96]
+    vpcmpeqb ymm7,ymm2,[rdi+98]
+    vpand ymm4,ymm4,ymm6
+    vpand ymm5,ymm5,ymm7
+    vpor ymm4,ymm4,ymm5
+    vpor ymm3,ymm3,ymm4
+    vpmovmskb eax,ymm3
+    test eax,eax
+    jnz 1f
+    add rdi,128
+    cmp rdi,rcx
+    jbe .Lwf_four
+    cmp rdi,r9
+    ja .Lwf_tail
 1:  vpcmpeqb ymm3,ymm0,[rdi]
     vpcmpeqb ymm4,ymm1,[rdi+r10]
     vpcmpeqb ymm5,ymm2,[rdi+r11-1]

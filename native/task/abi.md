@@ -818,6 +818,8 @@ Only a confirmed AVX2 decision reaches vector instructions wider than
   advance after a false candidate. The final partial window uses the
   scalar loop. No load crosses the end of either validated slice.
 
+For a three-byte needle, the AVX2 path first checks the outside bytes at 128 consecutive legal starts. Four groups of 32 lanes compare offsets zero and two. A zero combined mask rules out the whole group. Any set bit sends the original group start to the ordered 32-lane loop, which also checks the middle byte. With exactly 128 legal starts the last load ends at input byte 129, the last valid byte. Shorter tails use the existing 32-lane or scalar path. The extra scratch registers are `ymm6` and `ymm7`.
+
 [WideScan](../../proofs/WideScan.lean) models the step bounds, lane counts,
 filter and transition to a narrower window. The [protected-page checks](../../tests/wide_scan.py)
 compare the machine bytes in optimized tasks with the adapters under test.

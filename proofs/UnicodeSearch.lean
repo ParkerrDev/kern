@@ -36,6 +36,20 @@ theorem next_lead (fold lead : Nat → Nat) (accepted : Nat → Prop)
   obtain ⟨c, cs, r, hc, _⟩ := List.map_eq_cons_iff.mp h
   exact ⟨c, cs, r, complete c hc⟩
 
+/-- Every spelling of an intervening single-byte class has width one.
+    The next lead can be checked at the resulting byte offset. -/
+theorem guard_offset (encode : Nat → Codes) (pre tail : Codes) (x : Nat)
+    (fixed : ∀ y ∈ pre, (encode y).length = 1) :
+    ((pre ++ x :: tail).flatMap encode).drop pre.length = (x :: tail).flatMap encode := by
+  have len : (pre.flatMap encode).length = pre.length := by
+    induction pre with
+    | nil => rfl
+    | cons a as ih =>
+      have h := fixed a (by simp)
+      have t := ih (fun y mem => fixed y (List.mem_cons_of_mem _ mem))
+      simp [h, t, Nat.add_comm]
+  rw [List.flatMap_append, ← len, List.drop_left]
+
 /-- Preparing the entire failure table before scanning folded input
     agrees with substring membership on the resulting scalar keys. -/
 theorem folded_iff (fold : Nat → Nat) (pattern data : Codes) (s : Cache)

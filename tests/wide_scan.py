@@ -42,7 +42,7 @@ search:
 
 def check(work):
     replay_model(work, "WideScan", {
-        "propext, Quot.sound": "progress lane stripe remainder loads necessary short skip rebase",
+        "propext, Quot.sound": "progress lane stripe remainder loads necessary short skip rebase triple_bounds triple_clear",
     })
 
     def run(*args):

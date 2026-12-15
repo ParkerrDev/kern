@@ -71,6 +71,32 @@ static int searches(void) {
     return 0;
 }
 
+static int triples(void) {
+    Byte *a=input.data, *b=pattern.data;
+    int off=SIZE-3;
+    b[off]=1; b[off+1]=2; b[off+2]=3;
+    // Put the last valid load against the guard page. Check every
+    // first-hit position and both sides of the 128-start threshold.
+    for (int n=127; n<=265; n++) {
+        int start=SIZE-n;
+        for (int i=start;i<SIZE;i++) a[i]=0;
+        if (search(a,SIZE,start,n,b,SIZE,off,3,cache)!=SIZE) return 30;
+        for (int i=start;i<=SIZE-3;i++) {
+            a[i]=1; a[i+1]=2; a[i+2]=3;
+            if (search(a,SIZE,start,n,b,SIZE,off,3,cache)!=(Word)i) return 31;
+            a[i]=0; a[i+1]=0; a[i+2]=0;
+        }
+    }
+    // False endpoint pairs before two true hits in different lanes.
+    for (int i=0;i<511;i++) a[i]=0;
+    a[17]=a[139]=a[253]=a[409]=1;
+    a[19]=a[141]=a[255]=a[411]=3;
+    a[254]=a[410]=2;
+    if (search(a,SIZE,0,511,b,SIZE,off,3,cache)!=253) return 32;
+    if (search(a,SIZE,0,511,a,SIZE,409,3,cache)!=253) return 33;
+    return 0;
+}
+
 int check(void) {
     if (guard(&input) || guard(&pattern) || guard(&state)) return 1;
     Byte *a=input.data, *b=pattern.data;
@@ -93,5 +119,7 @@ int check(void) {
     int fail=counts();
     if (fail) return fail;
     fail=searches();
+    if (fail) return fail;
+    fail=triples();
     return fail ? fail : 100+choice;
 }

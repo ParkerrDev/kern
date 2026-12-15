@@ -2295,10 +2295,11 @@ task {
     return i+1;
   }
 
-  proc uTriple(n,cutoff) {
+  proc uTriple(n,cutoff,stride) {
     var pos=2;
     while pos<n {
-      let h=uBucket(codes[record[pos-2]],codes[record[pos-1]],codes[record[pos]]);
+      let at=pos*stride;
+      let h=uBucket(codes[record[at-2]],codes[record[at-1]],codes[record[at]]);
       uTrip[h]=uTrip[h]+1;
       pos=pos+1;
     }
@@ -2311,7 +2312,7 @@ task {
       let c=shr(fallback[i],24);
       let count=uAscii(a)*uAscii(b)*uAscii(c);
       if count!=0 {
-        let score=32*uTrip[uBucket(a,b,c)]+count*4;
+        let score=4*uTrip[uBucket(a,b,c)]+count*16;
         if score<best { best=score; at=i-2; }
       }
       i=uStep(i);
@@ -2321,13 +2322,16 @@ task {
     return 1;
   }
 
-  # Sample once. The last UTF-8 byte of each spelling gives a cheap
+  # Spread long-pattern samples over the first complete block. The
+  # last UTF-8 byte of each spelling gives a cheap
   # upper bound on its frequency in the sample. Ties favour fewer
   # spellings and then wider encodings. This only changes scan order.
   proc uChoose(limit) {
     var n=0;
+    var stride=1;
+    if ready[0]>16 && limit>=4096 { stride=limit/2048; }
     while n<limit && n<2048 {
-      let b=record[n];
+      let b=record[n*stride];
       uFreq[b]=uFreq[b]+1;
       n=n+1;
     }
@@ -2346,18 +2350,30 @@ task {
       if score<best { best=score; uAnchor=i; }
       i=uStep(i);
     }
-    if ready[0]>16 && best>=32 && uTriple(n,best)!=0 { return 0; }
-    var key=shr(fallback[uAnchor],24);
-    uSpell(key);
-    while key<len(uNext) && uNext[key]!=0 {
-      key=uNext[key];
+    # Also consider triples when the best single key is unique ASCII.
+    # A missing punctuation byte in the sample can be common later.
+    var next=uAnchor+1;
+    if ready[0]>16 && (best==3 || best>=32) && uTriple(n,best+32,stride)!=0 {
+      next=uAnchor+3;
+    } else {
+      var key=shr(fallback[uAnchor],24);
       uSpell(key);
+      while key<len(uNext) && uNext[key]!=0 {
+        key=uNext[key];
+        uSpell(key);
+      }
     }
-    # Any full match also needs a valid lead byte immediately after
-    # the anchor. Keep every spelling, even when byte widths differ.
-    if uAnchor+1<ready[0] {
+    # Skip only columns whose every spelling has width one.
+    # Guard 1 checks the byte immediately after the seed. Each skipped
+    # column increases that distance by exactly one byte.
+    if next<ready[0] {
+      var key=shr(fallback[next],24);
       uGuard=1;
-      key=shr(fallback[uAnchor+1],24);
+      while ready[0]>16 && next+1<ready[0] && uGuard<32 && uAscii(key)!=0 {
+        next=next+1;
+        uGuard=uGuard+1;
+        key=shr(fallback[next],24);
+      }
       uAccept[uLead(key)]=1;
       while key<len(uNext) && uNext[key]!=0 {
         key=uNext[key];
@@ -2376,8 +2392,10 @@ task {
       if width==1 { hit=findbyte(record,scan,limit-scan,branchBytes[base]); }
       else { hit=findbytes(record,scan,limit-scan,branchBytes,base,width); }
       if hit==limit || uGuard==0 { return hit; }
-      if hit+width<limit && uAccept[record[hit+width]]!=0 { return hit; }
-      scan=hit+width;
+      let check=hit+width+uGuard-1;
+      if check<limit && uAccept[record[check]]!=0 { return hit; }
+      # Triples can overlap. Advance by one after a rejected guard.
+      scan=hit+1;
     }
     return limit;
   }

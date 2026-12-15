@@ -68,4 +68,19 @@ theorem rebase (limit pos lane : Nat) (fits : pos+32 ≤ limit) (bit : lane < 32
     (limit-32)+16 = limit-16 ∧ pos+lane+1 ≤ limit := by
   constructor <;> omega
 
+/-- Four vectors of candidate starts can probe both outside bytes
+    without crossing the end of the validated input. -/
+theorem triple_bounds (n pos vec lane : Nat) (enough : pos + 130 ≤ n)
+    (v : vec < 4) (l : lane < 32) :
+    pos + 32 * vec + lane + 2 < n := by omega
+
+/-- A clear endpoint mask excludes all 128 starts. A nonempty mask
+    only requests a replay by the ordered three-byte comparison. -/
+theorem triple_clear {hay needle : Nat → UInt8} {pos : Nat}
+    (clear : ∀ i, i < 128 → ¬(hay (pos+i) = needle 0 ∧ hay (pos+i+2) = needle 2)) :
+    ∀ i, i < 128 → ¬occurs hay needle (pos+i) 3 := by
+  intro i bound hit
+  have h := necessary (by decide) hit
+  exact clear i bound ⟨h.1, h.2.2⟩
+
 end WideScan
