@@ -1,10 +1,10 @@
-[![SlopLang](docs/bank/share.png)](https://slop-lang.org/)
-
 # SlopLang
 
-SlopLang gives agents one language for data, programs, proofs and geometry. An agent can [turn a drawing into a solid](examples/synthesis/profile.kn), [evolve a function](synthesis) from its coordinates and prove the result before building native code.
+Give SlopLang a wing profile and a drag objective. The film follows the search through 512 proposals. The reported improvement comes from a model. You can also [turn a drawing into a solid](examples/synthesis/profile.kn), [evolve a function](synthesis) and check its behavior before building native code.
 
-[What SlopLang aims to replace](docs/direction.md) · [What runs today](#what-runs-today)
+[![SlopLang tests successive wing profiles against a drag objective](docs/demo.webp)](https://slop-lang.org/)
+
+[Watch the film](https://slop-lang.org/) · [What SlopLang aims to replace](docs/direction.md) · [What runs today](#what-runs-today)
 
 [Try a proof](https://slop-lang.org/#example) · [SlopLang for the web](docs/web.md) · [Language guide](docs/language.md) · [Agent skills](#agent-skills) · [Benchmarks](https://slop-lang.org/#compare)
 
