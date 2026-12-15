@@ -694,7 +694,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "all", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -836,6 +836,60 @@ class Pilot(unittest.TestCase):
                     {"revisions": {}}, {"flags": []}, {"fixture": {}}):
             with self.assertRaises(ValueError):
                 scans.checked({**study, **bad})
+
+    def test_sprint_options(self):
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        subprocess.run(["node", "tests/sprint.cjs"], check=True, timeout=20, text=True,
+                       input=json.dumps(page.options["sprint-task"]))
+
+    def test_blood_query_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import listing, paired, queries
+        study = json.loads(queries.ARCHIVE.read_bytes())
+        scores = queries.checked(study)
+        self.assertEqual(len(scores), 12)
+        self.assertEqual(scores, study["medians"])
+        self.assertEqual(sum(len(p) for b in study["samples"] for p in b.values()), 768)
+        self.assertEqual(study["commands"]["last"]["Blood"], ["/bjq", "-s", ".[-1].id"])
+        intervals = listing.intervals(study, tuple(queries.JOBS), queries.NAMES)
+        self.assertEqual(intervals, study["intervals"])
+        self.assertEqual(intervals["family_size"], 36)
+        self.assertTrue(all(cell["simultaneous95"][1] < 1 for cell in intervals["cells"].values()))
+        self.assertIn("cpu_throttle_counter_increased", study["observation"]["risks"])
+        self.assertIn("cpu_pressure_over_5pct", study["observation"]["risks"])
+        self.assertEqual(study["inputs"]["access"]["size"], 22705322)
+        self.assertEqual(study["inputs"]["sensor"]["rows"], 65536)
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        summary, sheet = queries.export()
+        self.assertEqual(summary, public["bloodQueries"])
+        self.assertEqual(sheet, Path("docs/blood-queries.csv").read_text())
+        self.assertEqual(len(list(csv.DictReader(sheet.splitlines()))), 36)
+        self.assertEqual(sum(d["sooner"] for d in summary["detail"].values()), 360)
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        options = [v for v in page.options["sprint-task"] if v.startswith("queries-")]
+        self.assertEqual(options, ["queries-" + k for k in scores])
+        for key, values in scores.items():
+            source = study["inputs"][queries.JOBS[key][0]]
+            row = summary["detail"][key]
+            self.assertEqual((row["rows"], row["bytes"]), (source["rows"], source["size"]))
+            for field, unit in zip(("wall", "cpu", "rss"), study["columns"], strict=True):
+                self.assertLess(values["SlopLang"][field], values["Blood"][field])
+                self.assertEqual(row[field], intervals["cells"][key + "/Blood/" + unit]["simultaneous95"])
+        samples = study["samples"]
+        reordered = [dict(reversed(list(samples[0].items()))), *samples[1:]]
+        for bad in ({"acceptance": "PASS"}, {"samples": samples[1:]}, {"samples": reordered},
+                    {"cpus": [22, 22]}, {"flags": []}, {"compiler": "unknown"}, {"revision": "other"},
+                    *({key: {}} for key in queries.PINS)):
+            with self.assertRaises(ValueError):
+                queries.checked({**study, **bad})
+        expected = dict(count=2, sha256=sha256(b"A\nB\n").hexdigest())
+        paired.verify(b"A\nB\n", "name", expected)
+        for bad in (b"B\nA\n", b"A\nA\n", b"A\nB", b"A\nB\nC\n"):
+            with self.assertRaises(ValueError):
+                paired.verify(bad, "name", expected)
 
     def test_blood_field_replay(self):
         sys.path.insert(0, ".")

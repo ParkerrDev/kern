@@ -2,6 +2,8 @@
 
 [SlopLang and Blood](blood-architecture.md) compares the five released tools and lists the remaining performance gaps. [Download the 72 results for all 24 commands](blood-joint.csv) or see the [60-round follow-up on three close searches](blood-tail.csv), the [original medians](blood.csv), the separate [six-command search replay](blood-search.csv) and [directory and disk results](blood-followups.csv).
 
+The [JSON Lines comparison](blood-architecture.md#twelve-json-queries-against-bjq) covers 12 queries on two generated datasets. SlopLang ljson finished sooner in all 360 measured pairs against Blood bjq. All [36 simultaneous intervals](blood-queries.csv) favored SlopLang across elapsed time, CPU time and peak resident memory. The shared host recorded CPU pressure and throttling. Full jq coverage remains open.
+
 The separate [field operation study](blood-architecture.md#ten-field-operations-against-bawk) compares one SlopLang utility with Blood bawk on three generated files from 57 MiB to 1.132 GB. SlopLang had lower medians and favorable adjusted intervals on [all 30 comparisons](blood-fields.csv). The [raw measurements](../bench/cli-fields.json) include host pressure warnings. These operations overlap earlier text tests.
 
 See the [20-program Levenshtein run](../evaluation/distance/README.md#full-field) and [command-line benchmarks](../evaluation/cli/README.md) for the inputs and scope of the homepage charts.

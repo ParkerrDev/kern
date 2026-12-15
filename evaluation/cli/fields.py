@@ -1,24 +1,13 @@
 """Single-CPU, full-output replay of the SlopLang field utility and Blood bawk."""
-import argparse
 from collections import Counter
-import csv
 from hashlib import sha256
-import io
-import json
-import os
 from pathlib import Path
 import re
-import subprocess
-import tempfile
 
-from evaluation.blood import published as search
-from evaluation.cli import compare, listing, measure, paths, scorecard
+from evaluation.cli.paired import NAMES as NAMES, Study, digest, verify as verify
 
 ARCHIVE = Path("bench/cli-fields.json")
-SOURCE = Path("utilities/lfields.kn")
-FLAGS = ["--io", "--opt", "--no-solver"]
 SIZES = {"table": 57 * 1024**2, "log": 220 * 1024**2, "large": 1132000000}
-NAMES = scorecard.PEERS
 # Both implementations receive their field numbers and predicates at launch.
 JOBS = {
     "sum": ("table", ["sum", "3"], "{s+=$3} END {print s+0}"),
@@ -106,23 +95,6 @@ def oracle(path, source):
     return {k: dict(count=records[k], sha256=h.hexdigest()) for k, h in hashes.items()}
 
 
-def verify(raw, key, expected):
-    if not raw.endswith(b"\n") or raw.count(b"\n") != expected["count"]:
-        raise ValueError((key, "wrong line count"))
-    if key == "count":
-        raw = b"\n".join(sorted(raw[:-1].split(b"\n"))) + b"\n"
-    if sha256(raw).hexdigest() != expected["sha256"]:
-        raise ValueError((key, "wrong output"))
-
-
-def digest(path):
-    result = sha256()
-    with path.open("rb") as file:
-        for part in iter(lambda: file.read(1024**2), b""):
-            result.update(part)
-    return result.hexdigest()
-
-
 def inputs(work):
     files = {}
     fixture = {}
@@ -135,28 +107,6 @@ def inputs(work):
         fixture.update(oracle(path, name))
         print(name, rows, "records checked", flush=True)
     return files, fixture
-
-
-def sandbox(tools, cpu):
-    box = ["taskset", "-c", str(cpu), "bwrap", *search.SANDBOX, "--setenv", "HOME", "/",
-           "--setenv", "PATH", "/usr/bin"]
-    for name, exe in tools.items():
-        box.extend(("--ro-bind", str(exe), "/" + name))
-    return [*box, "/measure"]
-
-
-def sample(box, root, pair, key, name, expected):
-    with (root / pair["stdin"]).open("rb") as stream:
-        trial = subprocess.run([*box, *pair[name]], stdin=stream, capture_output=True, timeout=60)
-    if trial.returncode:
-        raise ValueError((key, name, trial.returncode, trial.stderr[:200]))
-    verify(trial.stdout, key, expected)
-    wall, cpu, rss = trial.stderr.split()
-    return [float(wall), float(cpu), int(rss)]
-
-
-def fingerprint(value):
-    return sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
 # Freeze the design independently of the measurements. New commands or
@@ -172,106 +122,9 @@ PINS = {
 }
 
 
-def validate(data):
-    for key, expected in PINS.items():
-        if fingerprint(data[key]) != expected:
-            raise ValueError(f"changed field study {key}")
-    reference = json.loads(compare.REFERENCE.read_bytes())
-    if (data["revision"] != REVISION or data["acceptance"] != "NOT_RUN" or data["commands"] != commands()
-            or data["rounds"] != listing.ROUNDS or data["warmup"] != paths.WARMUP or data["flags"] != FLAGS
-            or data["seed"] != measure.SEED or tuple(data["columns"]) != listing.UNITS
-            or not re.fullmatch("[a-f0-9]{64}", data["compiler"])
-            or len(data["cpus"]) != 2 or len(set(data["cpus"])) != 2
-            or any(type(c) != int or c < 0 for c in data["cpus"])
-            or data["binaries"]["measure"][0] != reference["files"]["measure"]
-            or data["binaries"]["bawk"][0] != reference["tools"]["bawk"]):
-        raise ValueError("changed field study configuration")
-
-
-def checked(data):
-    validate(data)
-    return listing.check_blocks(data, tuple(JOBS), NAMES)
-
-
-def export():
-    data = json.loads(ARCHIVE.read_bytes())
-    scores = checked(data)
-    if data["medians"] != scores or data["intervals"]["family_size"] != len(JOBS) * len(listing.UNITS):
-        raise ValueError("changed field medians or comparison family")
-    detail = listing.public_rows(data, JOBS, "")
-    output = io.StringIO()
-    sheet = csv.writer(output, lineterminator="\n")
-    sheet.writerow(["workload", "input_bytes", "records", "metric", "rounds", "sloplang_median",
-                    "blood_median", "paired_geometric_ratio", "simultaneous_95_low", "simultaneous_95_high"])
-    for key, row in scores.items():
-        source = data["inputs"][JOBS[key][0]]
-        detail[key].update(rows=source["rows"], bytes=source["size"])
-        for field, unit in zip(("wall", "cpu", "rss"), listing.UNITS, strict=True):
-            cell = data["intervals"]["cells"][key + "/Blood/" + unit]
-            values = (row["SlopLang"][field], row["Blood"][field], cell["ratio"], *cell["simultaneous95"])
-            sheet.writerow([key, source["size"], source["rows"], unit, data["rounds"],
-                            *[format(x, ".12g") for x in values]])
-    return dict(scores=scores, detail=detail), output.getvalue()
-
-
-def build(work, frozen):
-    compiler = frozen / "slop"
-    source = frozen / SOURCE
-    tools = dict(measure=work / "measure", bawk=measure.TOOLS["bawk"], lfields=work / "lfields")
-    pins = {p: digest(p) for p in (compiler, source, listing.TIMER)}
-    subprocess.run(["cc", "-O2", listing.TIMER, "-o", tools["measure"]], check=True)
-    subprocess.run([compiler, "build", source, *FLAGS, "-o", tools["lfields"]], check=True)
-    pins.update({p: digest(p) for p in tools.values()})
-    # Debug symbols include the absolute checkout path. Record the complete
-    # executable but pin its loaded image across different build directories.
-    image = work / "compiler.bin"
-    subprocess.run(["objcopy", "-O", "binary", compiler, image], check=True)
-    info = dict(compiler=pins[compiler], compiler_image=digest(image),
-                sources=dict(timer=pins[listing.TIMER], lfields=pins[source]),
-                binaries={k: [pins[p], p.stat().st_size] for k, p in tools.items()})
-    return tools, pins, info
-
-
-def collect(work, frozen, progress):
-    cpus = sorted(os.sched_getaffinity(0))
-    if len(cpus) != 2:
-        raise ValueError("pin the replay to two logical CPUs")
-    tools, pins, info = build(work, frozen)
-    files, fixture = inputs(work)
-    data = dict(revision=REVISION, acceptance="NOT_RUN", rounds=listing.ROUNDS, warmup=paths.WARMUP,
-                seed=measure.SEED, cpus=cpus, columns=listing.UNITS, flags=FLAGS, nice=os.nice(0),
-                commands=commands(), fixture=fixture, inputs=files, samples=[], **info)
-    validate(data)
-    pins.update({work / k: v["sha256"] for k, v in files.items()})
-    box = sandbox(tools, cpus[0])
-    os.sched_setaffinity(0, {cpus[1]})
-    try:
-        for number, order in enumerate(listing.orders(tuple(JOBS), NAMES)):
-            block = {}
-            for key, names in order.items():
-                block[key] = {name: sample(box, work, data["commands"][key], key, name, fixture[key])
-                              for name in names}
-            data["samples"].append(block)
-            print(json.dumps(block, separators=(",", ":")), file=progress, flush=True)
-            print("Checked block", number + 1, flush=True)
-    finally:
-        os.sched_setaffinity(0, cpus)
-    if any(digest(p) != h for p, h in pins.items()):
-        raise ValueError("input or tool changed during measurement")
-    data["medians"] = checked(data)
-    data["intervals"] = listing.intervals(data, tuple(JOBS), NAMES)
-    return data
-
+study = Study(ARCHIVE, REVISION, PINS, "lfields", "bawk", JOBS, commands, inputs)
+checked = study.checked
+export = study.export
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--frozen", type=Path, required=True, help="source archive with the built compiler")
-    parser.add_argument("output", type=Path)
-    args = parser.parse_args()
-    if args.output.exists():
-        raise SystemExit("choose a fresh output path")
-    with tempfile.TemporaryDirectory(dir="build") as tmp, args.output.with_suffix(".jsonl").open("x") as log:
-        result = collect(Path(tmp), args.frozen.resolve(), log)
-    with args.output.open("x") as out:
-        json.dump(result, out, separators=(",", ":"))
-        out.write("\n")
+    study.run(__doc__)

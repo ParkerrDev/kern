@@ -4,6 +4,35 @@
 
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
 
+## Twelve JSON queries against bjq
+
+[Interactive comparison](https://slop-lang.org/?compare=Blood&rows=queries#compare) · [Medians and paired intervals](blood-queries.csv) · [All 768 launches](../bench/cli-queries.json) · [Reproduce](../evaluation/cli/README.md#json-queries-against-bjq)
+
+[SlopLang ljson](jsonlines.md) finished sooner than [Blood bjq 0.1.1](https://blood-lang.org/bjq) in all 360 measured pairs on one shared Linux x86-64 laptop. It also used less median CPU time and peak resident memory in each of the 12 cases. All 36 simultaneous 95% intervals favored SlopLang. The closest elapsed medians on the access log were for counting requests. Summing signed sensor readings gave the largest relative time saving.
+
+Cells show **SlopLang / Blood** medians. Lower is better.
+
+| Query | Input | Elapsed ms | CPU ms | Peak RSS KiB |
+| --- | --- | ---: | ---: | ---: |
+| Count requests | Access | 25.42 / 30.08 | 25.21 / 29.81 | 656 / 3,976 |
+| Count status ≥ 400 | Access | 27.60 / 33.75 | 27.35 / 33.43 | 550 / 4,026 |
+| First ID | Access | 25.44 / 30.20 | 25.19 / 29.91 | 554 / 3,996 |
+| Last ID | Access | 25.79 / 31.21 | 25.56 / 30.89 | 554 / 4,050 |
+| Sum durations | Access | 27.07 / 42.23 | 26.81 / 41.92 | 756 / 12,210 |
+| Read user names | Access | 31.18 / 38.26 | 29.57 / 36.16 | 556 / 4,038 |
+| Project error details | Access | 38.19 / 48.66 | 35.87 / 45.10 | 554 / 4,246 |
+| Count readings | Sensors | 3.61 / 4.53 | 3.51 / 4.41 | 762 / 3,952 |
+| Count temperatures ≥ 0 | Sensors | 4.67 / 6.38 | 4.55 / 6.27 | 762 / 4,144 |
+| First sequence number | Sensors | 3.65 / 4.60 | 3.50 / 4.45 | 760 / 3,978 |
+| Last sequence number | Sensors | 4.03 / 4.87 | 3.91 / 4.74 | 556 / 3,972 |
+| Sum temperatures | Sensors | 4.65 / 9.67 | 4.53 / 9.48 | 756 / 7,624 |
+
+The access log matches Blood’s published 150,000 records and 22,705,322 bytes. We generated the contents, varying key order, nesting, whitespace, missing names, UTF-8 and escapes. A second generator produced 65,536 signed readings in 2,358,473 bytes. Both tools read the same bytes. For the last ID, bjq used direct indexing with `.[-1].id`. Reversing the whole input would add work to Blood’s side.
+
+**How ljson works.** One executable accepts field paths at launch. The [native scanner](../native/task/json_spans.c) checks each complete batch, retaining offsets and lengths for selected fields. The [SlopLang program](../utilities/ljson.kn) decodes raw strings, reduces integers and writes selected tokens. Counting needs no value tree. Paths can change without recompiling. The [eight Lean theorems](../proofs/JsonSpans.lean) cover a model of replacement and bounds. Full parser and compiler correctness remain open.
+
+**Limits.** Both tools ran on the same logical CPU in shuffled order. Each output matched an independent Python reference. The host reported CPU pressure and throttling. Peak RSS measures resident pages, excluding untouched buffer space. The CLI reserves buffers for records up to 16 MiB. This replay covers a subset of jq and uses different hardware and input content from Blood’s published comparison. It leaves compact reserialization, general jq expressions, updates, grouping, large arrays, multicore performance and language-level comparisons open.
+
 ## Ten field operations against bawk
 
 [Interactive comparison](https://slop-lang.org/?compare=Blood&rows=fields#compare) · [Medians and paired intervals](blood-fields.csv) · [All 640 launches](../bench/cli-fields.json) · [Reproduce](../evaluation/cli/README.md#field-operations-against-bawk)
@@ -210,7 +239,7 @@ The [pinned repository](https://github.com/anomalyco/blood/tree/5a34411bb54248d8
 | [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Regular expressions, recursive ignore rules, native decompression, cold files and real traces. SlopLang uses a separate zstd process. |
 | [bfd 0.1.2](https://blood-lang.org/bfd) | Workers can take directory work from other workers. Complete path output and literal patterns have dedicated paths. | The full option matrix, skewed real trees, expensive output destinations and cold storage. |
 | [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Allocated blocks, sparse files, hard-link deduplication, mount boundaries, freshness and cross-platform totals. |
-| [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Arbitrary field order and escaping, missing fields, grouping, updates, slurping, large arrays and invalid inputs. |
+| [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | The JSON replay covers variable key order, escapes, missing names and five reductions. Compare grouping, updates, large arrays, general reserialization and error behavior next. |
 | [bawk 0.1.1](https://blood-lang.org/bawk) | A plan selected from compiled operations can use a vector literal filter, a lazy DFA or a general matcher. | Local replays include column selection, grouping, fixed masks and literal substitution. Match the original corpora, general expressions, quoted CSV, Unicode, sparse matches and longer records. |
 
 The upstream sites use several machines, tool versions and corpora. No upstream speedup enters the local scores.

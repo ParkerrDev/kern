@@ -20,12 +20,12 @@
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
-  <script defer src="sprint.js?v=c1a2acc850bd"></script>
+  <script defer src="sprint.js?v=98b1c4d406f6"></script>
   <link rel="stylesheet" href="sprint.css?v=c384d2ff9e96">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=38293d6622a6"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
-  <script defer src="workloads.js?v=d6bb310fed11"></script>
+  <script defer src="workloads.js?v=1e71a1461833"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
   <script defer src="picker.js?v=a04380f55700"></script>
@@ -242,6 +242,7 @@ Input     Expected
                 <select id="blood-rows">
                   <option value="summary">One per tool</option>
                   <option value="all">24 commands across five tools</option>
+                  <option value="queries">12 JSON queries vs bjq</option>
                   <option value="fields">10 field operations vs bawk</option>
                   <option value="focus">Three close file searches</option>
                   <option value="original">Original 24 comparisons</option>
@@ -556,6 +557,20 @@ Input     Expected
                 <option value="focus-jpg">Find JPEG files</option>
                 <option value="focus-links">Find symbolic links</option>
                 <option value="focus-suffix">Find numbered Rust files</option>
+              </optgroup>
+              <optgroup label="JSON queries vs bjq">
+                <option value="queries-length">22.7 MB · Count requests</option>
+                <option value="queries-errors">22.7 MB · Count HTTP errors</option>
+                <option value="queries-first">22.7 MB · First request ID</option>
+                <option value="queries-last">22.7 MB · Last request ID</option>
+                <option value="queries-sum">22.7 MB · Sum request times</option>
+                <option value="queries-name">22.7 MB · Read user names</option>
+                <option value="queries-select">22.7 MB · Select error details</option>
+                <option value="queries-samples">2.36 MB · Count readings</option>
+                <option value="queries-freeze">2.36 MB · Count readings at or above zero</option>
+                <option value="queries-begin">2.36 MB · First sequence number</option>
+                <option value="queries-end">2.36 MB · Last sequence number</option>
+                <option value="queries-total">2.36 MB · Sum temperatures</option>
               </optgroup>
               <optgroup label="Field operations vs bawk">
                 <option value="fields-sum">57 MiB · Sum column 3</option>

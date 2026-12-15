@@ -24,6 +24,8 @@
           wall[0] > 1 ? "The adjusted interval favors Blood." : "The adjusted interval leaves the lead uncertain.";
         const result = key === "apparent" ? "Both tools counted " + detail[key].bytes.toLocaleString("en-US") +
           " bytes. Blood also ranked entries." :
+          count === 1 && tool === "ljson" ? "Both tools returned the same " + what + " for " +
+            records.toLocaleString("en-US") + " records." :
           what === "sum" ? "Both tools returned the same sum for " + records.toLocaleString("en-US") + " rows." :
           key === "sum" ? "Both tools returned the same sum for a million rows." :
           key === "entries" ? "Both tools built the same object from 5,000 entries." :
@@ -77,6 +79,13 @@
   for (const [key, rows] of Object.entries(followup.scores)) {
     changes["focus-" + key] = trial(rows, followup.detail[key], "lfind", "bfd", titles[key]);
   }
+  const queries = slopData.bloodQueries;
+  const queryTitles = {length: "count", errors: "error count", first: "first ID", last: "last ID",
+    sum: "sum", name: "name results", select: "matching objects", samples: "count",
+    freeze: "count at or above zero", begin: "first sequence number", end: "last sequence number", total: "sum"};
+  for (const [key, rows] of Object.entries(queries.scores)) {
+    changes["queries-" + key] = trial(rows, queries.detail[key], "ljson", "bjq", queryTitles[key]);
+  }
   const fields = slopData.bloodFields;
   const fieldTitles = {sum: "sum", first: "first fields", count: "key counts", mask: "5xx responses",
     literal: "404 responses", project: "rows with three selected fields", replace: "rewritten rows",
@@ -129,7 +138,10 @@
     const {rows, labels, rounds, blood, summary} = changes[task.value];
     const {SlopLang: current, Previous: old} = rows;
     const field = task.value.startsWith("fields-");
-    get("sprint-tally").textContent = field ?
+    const query = task.value.startsWith("queries-");
+    get("sprint-tally").textContent = query ?
+      "One ljson executable handled 12 queries on generated access logs and sensor readings. Every output matched the reference." :
+      field ?
       "One lfields executable handled ten operations on generated tab-separated data. The test covers a subset of AWK." : tally;
     get("sprint-times").replaceChildren();
     lanes = [
@@ -140,7 +152,7 @@
     get("sprint-summary").textContent = old ?
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
-    get("sprint-note").textContent = (field ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
+    get("sprint-note").textContent = (field || query ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

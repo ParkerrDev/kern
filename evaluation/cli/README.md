@@ -37,6 +37,23 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## JSON queries against bjq
+
+Use the [Linux x86-64 Blood bjq 0.1.1 release](https://blood-lang.org/bjq) at `.research/blood/bjq-files/bjq`. The [reference](../../bench/cli.json) pins the binary. Use the same prerequisites as the field study. Select two allowed logical CPUs and fresh output paths.
+
+```sh
+mkdir -p build/queries/frozen
+git archive b3096c6ca02527209bbcc4b5fa253b7c5f1b8c9b Makefile src native utilities/ljson.kn | tar -xf - -C build/queries/frozen
+make -j1 -C build/queries/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/queries/run.host.json -- \
+  python3 -B -m evaluation.cli.queries --frozen build/queries/frozen build/queries/run.json
+python3 -B -m evaluation.observe report build/queries/run.host.json
+```
+
+The [fixture generator and oracle](queries.py) pin the commands, input bytes, expected output digests, compiled image, utility sources and executables. The first seven queries use a synthetic access log matching the published byte and row counts. Five more use short readings with negative and positive temperatures. We checked the twelve expected byte streams separately with jq 1.8.2 using the bjq arguments before measurement. The comparison uses a direct negative index to select the last record.
+
+The [paired runner](paired.py) uses the timer and sandbox described below. It checks full ordered stdout and exit status on every launch. Two warmup blocks precede 30 shuffled blocks. [Paired intervals](listing.py) use 10,000 bootstrap draws with Bonferroni correction across the 36 query and metric combinations. [Raw trials](../../bench/cli-queries.json) retain warmups and host warnings. See [the scope and results](../../docs/blood-architecture.md#twelve-json-queries-against-bjq).
+
 ## Field operations against bawk
 
 [Ten operations](../../docs/blood-architecture.md#ten-field-operations-against-bawk) compare [lfields](../../docs/fields.md) with the Linux x86-64 v3 Blood bawk 0.1.1 executable. Put the release binary in `.research/blood/bawk-files/bawk`. Its SHA-256 must match the pinned tool in [the reference](../../bench/cli.json). Use Linux x86-64 with GNU binutils, Make, a C compiler, Python 3.10 or newer, taskset and bubblewrap. Choose two allowed logical CPUs and a fresh output name. Reserve 2 GiB of local storage under `build`.
