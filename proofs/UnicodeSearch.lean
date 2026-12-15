@@ -68,4 +68,54 @@ theorem unpack (key link width : Nat) (proper : link < width)
       Nat.div_eq_of_lt small, Nat.mod_eq_of_lt small, Nat.add_zero]
   exact ⟨rfl, rfl⟩
 
+/-- Expanding a column writes the canonical byte into every prefix,
+    then duplicates those prefixes for the optional second spelling. -/
+def extend (prefixes : List Codes) (key : Nat) (other : Option Nat) : List Codes :=
+  let step := fun b => prefixes.map (fun xs => xs ++ [b])
+  match other with
+  | none => step key
+  | some b => step key ++ step b
+
+theorem extend_iff (prefixes : List Codes) (key : Nat) (other : Option Nat) (out : Codes) :
+    out ∈ extend prefixes key other ↔
+    ∃ xs ∈ prefixes, ∃ b, (b = key ∨ other = some b) ∧ xs ++ [b] = out := by
+  cases other with
+  | none => simp [extend]
+  | some alt =>
+    simp only [extend, List.mem_append, List.mem_map, Option.some.injEq]
+    constructor
+    · rintro (⟨xs, mem, eq⟩ | ⟨xs, mem, eq⟩)
+      · exact ⟨xs, mem, key, Or.inl rfl, eq⟩
+      · exact ⟨xs, mem, alt, Or.inr rfl, eq⟩
+    · rintro ⟨xs, mem, b, hb, eq⟩
+      rcases hb with rfl | rfl
+      · exact Or.inl ⟨xs, mem, eq⟩
+      · exact Or.inr ⟨xs, mem, eq⟩
+
+theorem extend_bound (prefixes : List Codes) (key : Nat) (other : Option Nat) :
+    (extend prefixes key other).length ≤ prefixes.length * 2 := by
+  cases other <;> simp [extend, Nat.mul_two]
+
+/-- A true match contains every required triple, with all three raw
+    bytes represented by their corresponding inverse classes. -/
+theorem triple_hit (fold : Nat → Nat) (pre post data : Codes) (a b c : Nat)
+    (hit : (pre ++ a :: b :: c :: post) <:+: data.map fold) :
+    ∃ x y z, [x,y,z] <:+: data ∧ fold x = a ∧ fold y = b ∧ fold z = c := by
+  obtain ⟨l,r,h⟩ := hit
+  have eq : data.map fold = (l ++ pre) ++ a :: b :: c :: (post ++ r) := by
+    rw [← h]
+    simp [List.append_assoc]
+  obtain ⟨left, rest, split, _, hr⟩ := List.map_eq_append_iff.mp eq
+  obtain ⟨x, xs, hx, ha, hxs⟩ := List.map_eq_cons_iff.mp hr
+  obtain ⟨y, ys, hy, hb, hys⟩ := List.map_eq_cons_iff.mp hxs
+  obtain ⟨z, zs, hz, hc, _⟩ := List.map_eq_cons_iff.mp hys
+  exact ⟨x, y, z, ⟨left, zs, by simp [split, hx, hy, hz]⟩, ha, hb, hc⟩
+
+/-- Paying for the next verification preserves the block budget.
+    The counter is shared across rows, including unsuccessful attempts. -/
+theorem debit (attempts width left limit : Nat)
+    (total : attempts * width + left = limit) (fits : width ≤ left) :
+    (attempts + 1) * width + (left - width) = limit := by
+  rw [Nat.add_mul, Nat.one_mul, Nat.add_assoc, Nat.add_sub_of_le fits, total]
+
 end UnicodeSearch

@@ -344,6 +344,8 @@ task {
   words uFreq[256];
   var uAnchor;
   var uGuard;
+  var uBudget;
+  words uTrip[4096];
   buf uAccept[256];
   var folding;
   var invert;
@@ -2158,8 +2160,7 @@ task {
     return c;
   }
 
-  # A single fixed pattern can skip directly to a required
-  # character. Keep one byte cursor per spelling, including the key.
+  # Keep a byte cursor for each spelling of the chosen character.
   proc uSpell(c) {
     let pos=32*uSeeds;
     var width=1;
@@ -2242,6 +2243,84 @@ task {
     return 240+c/262144;
   }
 
+  # Count folded ASCII triples in the same sample. Hash collisions
+  # can only affect which mandatory substring we use as a filter.
+  proc uBucket(a,b,c) {
+    return bit((a*131+b)*131+c,4095);
+  }
+
+  # Accept a key here only when its entire inverse class consists of
+  # one or two ASCII characters. A non-ASCII spelling needs uSpell.
+  proc uAscii(key) {
+    if key>=128 { return 0; }
+    let other=uNext[key];
+    if other==0 { return 1; }
+    if other<128 && uNext[other]==0 { return 2; }
+    return 0;
+  }
+
+  # Expand one column at a time. Each column doubles the number of
+  # prefixes at most, so all spellings fit in eight cursor slots.
+  proc uExpand(at) {
+    uAnchor=at;
+    uSeeds=1;
+    var j=0;
+    while j<3 {
+      let key=shr(fallback[at+j],24);
+      let other=uNext[key];
+      let count=uSeeds;
+      var i=0;
+      while i<count {
+        let pos=i*32;
+        branchBytes[pos+j]=key;
+        branchWidth[i]=3;
+        if other!=0 {
+          let dst=uSeeds*32;
+          copybytes(branchBytes,dst,branchBytes,pos,j);
+          branchBytes[dst+j]=other;
+          branchWidth[uSeeds]=3;
+          uSeeds=uSeeds+1;
+        }
+        i=i+1;
+      }
+      j=j+1;
+    }
+    return 0;
+  }
+
+  # Inspect both ends even on very long patterns. Skipping the middle
+  # only limits planning work. Verification covers the whole pattern.
+  proc uStep(i) {
+    if i==127 && ready[0]>256 { return ready[0]-128; }
+    return i+1;
+  }
+
+  proc uTriple(n,cutoff) {
+    var pos=2;
+    while pos<n {
+      let h=uBucket(codes[record[pos-2]],codes[record[pos-1]],codes[record[pos]]);
+      uTrip[h]=uTrip[h]+1;
+      pos=pos+1;
+    }
+    var best=cutoff;
+    var at=0;
+    var i=2;
+    while i<ready[0] {
+      let a=shr(fallback[i-2],24);
+      let b=shr(fallback[i-1],24);
+      let c=shr(fallback[i],24);
+      let count=uAscii(a)*uAscii(b)*uAscii(c);
+      if count!=0 {
+        let score=32*uTrip[uBucket(a,b,c)]+count*4;
+        if score<best { best=score; at=i-2; }
+      }
+      i=uStep(i);
+    }
+    if best==cutoff { return 0; }
+    uExpand(at);
+    return 1;
+  }
+
   # Sample once. The last UTF-8 byte of each spelling gives a cheap
   # upper bound on its frequency in the sample. Ties favour fewer
   # spellings and then wider encodings. This only changes scan order.
@@ -2254,7 +2333,7 @@ task {
     }
     var best=10000000;
     var i=0;
-    while i<ready[0] && (i==0 || ready[0]<=16) {
+    while i<ready[0] {
       var c=shr(fallback[i],24);
       var score=0;
       var more=1;
@@ -2265,8 +2344,9 @@ task {
         if c==0 { more=0; }
       }
       if score<best { best=score; uAnchor=i; }
-      i=i+1;
+      i=uStep(i);
     }
+    if ready[0]>16 && best>=32 && uTriple(n,best)!=0 { return 0; }
     var key=shr(fallback[uAnchor],24);
     uSpell(key);
     while key<len(uNext) && uNext[key]!=0 {
@@ -2275,7 +2355,7 @@ task {
     }
     # Any full match also needs a valid lead byte immediately after
     # the anchor. Keep every spelling, even when byte widths differ.
-    if ready[0]<=16 && uAnchor+1<ready[0] {
+    if uAnchor+1<ready[0] {
       uGuard=1;
       key=shr(fallback[uAnchor+1],24);
       uAccept[uLead(key)]=1;
@@ -2315,16 +2395,14 @@ task {
 
   # Return the first byte of the final matching scalar. It is in the
   # same LF record as the first one, even when their byte widths vary.
-  proc uFind(id,limit,skip) {
+  proc uFind(id,limit) {
     var pos=origin;
     var k=0;
     let base=starts[id];
     while pos<limit {
-      if skip!=0 && k==0 {
-        pos=uStart(pos,limit);
-        if pos==limit { return limit; }
-      }
-      let c=uFold(uRead(0,pos,limit));
+      var c=codes[record[pos]];
+      if record[pos]>=128 { c=uFold(uRead(0,pos,limit)); }
+      else { uEnd=pos+1; }
       k=uAdvance(base,k,c);
       if k==ready[id] { return pos; }
       pos=uEnd;
@@ -2332,7 +2410,7 @@ task {
     return limit;
   }
 
-  # At most 15 preceding scalars and at most three continuation bytes
+  # Move back by the prefix length with at most three continuation bytes
   # per scalar. Verify forward to reject invalid bytes and short rows.
   proc uExact(hit,limit) {
     var pos=hit;
@@ -2364,12 +2442,19 @@ task {
   }
 
   proc uBlock(limit) {
+    if ready[0]>limit-origin { return limit; }
     if uSeeds==0 { uChoose(limit); }
-    if ready[0]>16 { return uFind(0,limit,1); }
+    # Charge one pattern length per attempted verification. All rows
+    # in a block share the budget. On exhaustion run the linear matcher
+    # from the first unreported row, including any overlapping matches.
+    if origin==0 { uBudget=limit; }
     var pos=origin;
     while pos<limit {
       let hit=uStart(pos,limit);
-      if hit==limit || uExact(hit,limit)!=0 { return hit; }
+      if hit==limit { return hit; }
+      if uBudget<ready[0] { return uFind(0,limit); }
+      uBudget=uBudget-ready[0];
+      if uExact(hit,limit)!=0 { return hit; }
       pos=hit+1;
     }
     return limit;
@@ -2437,7 +2522,7 @@ task {
     let width=starts[id+1]-base;
     if width==0 { return 1; }
     if unicode!=0 {
-      if uFind(id,origin+size,0)<origin+size { return 1; }
+      if uFind(id,origin+size)<origin+size { return 1; }
       return 0;
     }
     if width>size { return 0; }

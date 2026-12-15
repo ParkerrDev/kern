@@ -172,7 +172,32 @@ def unicode_search(root):
         yield Case(f"unicode-invalid-{i}", (*args, invalid), status=2)
     for flag in ("-F", "-Ei", "-Pi"):
         yield Case("unicode-flag"+flag, ("--unicode", flag, "a"), status=2)
-    # Exercise the short-pattern filter, cached cursors, overlapping matches
+    # Every key is frequent but the triple aab is rare. Include all
+    # eight spellings and candidates overlapping a false start.
+    pre = (b"a"*32+b"\n"+b"Ab"*16+b"\n")*40
+    matches = b"".join(b"a"*31+bytes(triple)+b"\n" for triple in product(b"aA", b"aA", b"bB"))
+    yield Case("unicode-triples", (*args, "a"*33+"B"), pre+matches, matches)
+    repeated = b"ABab"*20+b"AABA\n"
+    yield Case("unicode-triple-overlap", (*args, "abab"*16+"aaba"), pre+repeated*90, repeated*90)
+    # All the x candidates below exhaust the verification allowance.
+    # Restart at the first unreported record, even after a prior hit.
+    word = b"A"*32+b"xXx"
+    miss = b"x"*12000
+    rows = [b"a"*2048, word, miss, miss+word, b"a"*31+b"xxx", word]
+    payload = b"\n".join(rows)+b"\n"
+    yield Case("unicode-budget", (*args, "-n", word), payload,
+               b"2:"+word+b"\n4:"+miss+word+b"\n6:"+word+b"\n")
+    yield Case("unicode-budget-count", (*args, "-c", word), payload, b"3\n")
+    yield Case("unicode-budget-gap", (*args, word), b"a"*2048+b"\n"+miss+b"\xff"+word, miss+b"\xff"+word+b"\n")
+    for length in (17, 255, 256, 257, 4096):
+        text = ("ſ"*(length-1)+"K\n").encode()
+        yield Case(f"unicode-long-{length}", (*args, "s"*(length-1)+"k"),
+                   b"S"*65534+text, b"S"*65534+text)
+    huge = b"a"*65535+"𐐀".encode()
+    put(root, b"utf8-long-pattern", huge+b"\n")
+    answer = b"A"*65535+"𐐨".encode()
+    yield Case("unicode-pattern-read", (*args, "-f", "utf8-long-pattern"), b"short\n"+answer, answer+b"\n")
+    # Exercise the filter, cached cursors, overlapping matches
     # and the long-pattern fallback with varying widths and invalid bytes.
     rng = random.Random(1729)
     alphabet = "KKkſSsßẞΣςσǅǆǄϴΘϑθ𐐀𐐨µμΜéÉaA☃\U0010ffff"
