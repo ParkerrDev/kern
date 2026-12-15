@@ -130,6 +130,41 @@ def scalar_keys(work,arch,runner,opt):
             require(bytes.fromhex(op) in image,("missing scalar form",op))
 
 
+def high_words(work,arch,runner,opt):
+    rng = random.Random(91027)
+    values = [LOW,LOW+1,-2**32-1,-2**32,-1,0,1,MASK,2**32,HIGH]
+    values += [rng.randrange(LOW,HIGH+1) for _ in range(54)]
+    # Compare signed and logical reads on the same frame value. The
+    # neighboring counts must retain their own shift semantics.
+    terms = [f"7-shr(x,{i})" for i in (31,32,33)] + [
+        "7+ushr(x,32)", "9*shr(x,32)", "9*ushr(x,32)", "shr(x,32)+ushr(x,32)"]
+    body = "".join(f"number(1,{term});byte(1,10);" for term in terms)
+    code = """task {buf a[512];
+      proc main(){
+        if read(0,a,0,512)!=512 {return 2;}
+        var i=0;
+        while i<512 {
+          let x=bitcast_i64(load64(a,i));
+          BODY
+          i=i+8;
+        }
+        return 0;
+      }
+    }""".replace("BODY",body)
+    expected = []
+    for x in values:
+        high = x >> 32
+        unsigned = high & MASK
+        expected.extend(7-(x >> i) for i in (31,32,33))
+        expected.extend((7+unsigned,9*high,9*unsigned,high+unsigned))
+    program = compile_task(work,arch,code,opt)
+    execute([program],runner,"".join(f"{x}\n" for x in expected).encode(),struct.pack("<64q",*values))
+    if opt and arch=="x86_64":
+        image = program.read_bytes()
+        for opcode in ("48 63 8d","8b 8d","48 c1 f9 1f","48 c1 f9 21"):
+            require(bytes.fromhex(opcode) in image,("high word encoding",opcode))
+
+
 def narrow_checks(work,arch,runner,opt):
     def task(body):
         return compile_task(work,arch,"""task {
@@ -148,7 +183,9 @@ def narrow_checks(work,arch,runner,opt):
                   "number(1,x-ushr(y,32));byte(1,10);number(1,bit(x,y));")],runner,
             f"0\n{HIGH-MASK}\n{HIGH-MASK}".encode())
     for op in ("number(1,load32(a,x+1));","number(1,load64(a,x+7));",
-               "number(1,x+shr(x,32));","number(1,get32(t,load32(a,5),mark()));",
+               "number(1,x+shr(x,32));","number(1,x+ushr(x,32));",
+               "let y=-1;number(1,x-shr(y,32));","number(1,x*ushr(x,32));",
+               "number(1,get32(t,load32(a,5),mark()));",
                "store32(a,x+1,mark());"):
         execute([task(op)],runner,None)
     # An invalid key is checked after fallback evaluation. A failed key
@@ -166,8 +203,9 @@ def test_direct(work):
             transitions(work,arch,runner,opt)
             scalar_keys(work,arch,runner,opt)
             narrow_checks(work,arch,runner,opt)
+            high_words(work,arch,runner,opt)
             shifts(work,arch,runner,opt)
-        print(arch,"both profiles passed map transitions, 16768 field results and 12 rejected shifts per profile")
+        print(arch,"both profiles passed map transitions, 448 high words, 16768 field results and 12 rejected shifts per profile")
 
 
 if __name__=="__main__":

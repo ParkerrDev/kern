@@ -17,6 +17,8 @@ static int full(Word n) {
     for (Byte *p=t; p<mem+PAGE; ++p) *p=0;
     t[-1]=73;
     if (count32(t,n)!=0 || get32(t,n,0)!=-2) return 2;
+    // A wide key must bypass every span, including with zero capacity.
+    if (get32(t,n,1UL<<32)!=-34 || get32(t,n,~0UL)!=-34) return 69;
     // All keys start at zero. Key zero lands last and stores a zero value.
     for (Word i=1; i<=n; ++i) {
         Word k=i==n ? 0 : i*n;
@@ -247,6 +249,10 @@ static int lanes(Byte *t, Word cap, Word home, Word zero, Word value) {
             Word live=j==cap ? zero<=i : j<=i && j!=zero;
             Word want=!live ? 0 : j==cap ? value : j&1 ? 0 : 0xffffffff;
             if (d[j*5]!=live) return 67;
+            // Check the scalar reader separately against the same oracle.
+            // Both halves of the pair can encounter a hit, tag or vacancy.
+            Word query=j==cap ? 0 : home+(j+1)*cap;
+            if (get32(t,cap,query)!=(live ? (long)want : -2L)) return 70;
             for (Word k=0; k<4; ++k)
                 if (d[5*j+1+k]!=(Byte)(want>>(8*k))) return 68;
         }

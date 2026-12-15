@@ -446,4 +446,76 @@ theorem narrowLoad (b : BitVec 32) :
   have lt := b.isLt
   omega
 
+/- On a zero key with a matching tag the reader resumes at the very
+   next slot. Otherwise two ordinary misses can share one back edge. -/
+def paired (p tag : Nat → Bool) : List Nat → Option Nat
+  | [] => none
+  | [i] => if p i then some i else none
+  | i::j::rest =>
+    if p i then some i
+    else if tag i then paired p tag (j::rest)
+    else if p j then some j else paired p tag rest
+
+theorem pairOrder (p tag : Nat → Bool) (xs : List Nat) :
+    paired p tag xs = xs.find? p := by
+  match xs with
+  | [] => rfl
+  | [i] => cases h : p i <;> simp [paired,h]
+  | i::j::rest =>
+    rw [paired,pairOrder p tag (j::rest),pairOrder p tag rest]
+    cases a : p i <;> cases b : p j <;> simp [a,b]
+
+theorem pairProbe (t : Table) (tag : Nat → Bool) :
+    let slots := List.range cap
+    (paired (stop t k) tag (slots.drop (k % cap))).or
+      (paired (stop t k) tag (slots.take (k % cap))) = probe cap t k := by
+  simp only [pairOrder,probe,route,List.find?_append]
+
+/- The second index fits a 32-bit register. A failed test consumes
+   exactly the final slot. Success permits one more load in this span. -/
+theorem pairBound (state : Span cap home pos limit used)
+    (fits : 16 + 8*cap ≤ 2^29) (live : pos < limit) :
+    let next := BitVec.ofNat 32 pos + 1
+    next.toNat = pos+1 ∧ (next.toNat < limit ↔ pos+2 ≤ limit) ∧
+    (limit ≤ next.toNat → pos+1 = limit) ∧ (next.toNat < limit → pos+1 < cap) := by
+  unfold Span at state
+  dsimp only
+  rw [BitVec.toNat_add,BitVec.toNat_ofNat,show (1 : BitVec 32).toNat = 1 by decide,
+      Nat.mod_eq_of_lt (show pos < 2^32 by omega),
+      Nat.mod_eq_of_lt (show pos+1 < 2^32 by omega)]
+  omega
+
+/- The high dword of a little-endian frame word starts four bytes later.
+   The arithmetic shift copies its sign bit, the logical shift copies zero. -/
+theorem highSigned (x : BitVec 64) :
+    (x.extractLsb' 32 32).signExtend 64 = x.sshiftRight 32 := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i bound
+  rw [BitVec.getLsbD_signExtend,BitVec.getLsbD_sshiftRight]
+  by_cases lo : i < 32
+  · simp [lo,bound,show 32+i < 64 by omega,show ¬64 ≤ i by omega]
+  · rw [ite_eq_right lo,ite_eq_right (show ¬32+i < 64 by omega)]
+    simp only [BitVec.msb_eq_getLsbD_last,BitVec.getLsbD_extractLsb',decide_eq_true bound,
+               decide_eq_false (show ¬64 ≤ i by omega)]
+    rfl
+
+theorem highUnsigned (x : BitVec 64) :
+    (x.extractLsb' 32 32).setWidth 64 = x >>> 32 := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i bound
+  rw [BitVec.getLsbD_setWidth,BitVec.getLsbD_extractLsb',BitVec.getLsbD_ushiftRight]
+  by_cases lo : i < 32
+  · simp [lo,bound]
+  · simp [lo,BitVec.getLsbD_of_ge x (32+i) (by omega)]
+
+/- In a little-endian frame, lo starts at the original address and hi
+   starts four bytes later. The displacement is signed in both loads. -/
+theorem highFrame (base : Int) (disp hi lo : BitVec 32) (ok : ¬ disp.saddOverflow 4) :
+    base+(disp+4).toInt = base+disp.toInt+4 ∧
+    (hi ++ lo).sshiftRight 32 = hi.signExtend 64 ∧
+    (hi ++ lo) >>> 32 = hi.setWidth 64 := by
+  rw [BitVec.toInt_add_of_not_saddOverflow ok, show (4 : BitVec 32).toInt = 4 by decide,
+      ← highSigned (hi ++ lo), ← highUnsigned (hi ++ lo), BitVec.extractLsb'_append_eq_left]
+  exact ⟨(Int.add_assoc _ _ _).symm,rfl,rfl⟩
+
 end DirectMap

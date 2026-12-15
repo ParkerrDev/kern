@@ -2699,9 +2699,22 @@ tx_wrap_sum64_end:
     je 5f
     test ecx,ecx
     jz 2f
+    # A second slot is eligible only within this span. Retain EAX
+    # at the current slot until that test succeeds. Either zero key
+    # takes the same tag check and advances just one position.
+    lea r9d,[rax+1]
+    cmp r9d,esi
+    jae .Lprobe_end\@
+    mov eax,r9d
+    mov ecx,[rdi+rax*8+16]
+    cmp ecx,edx
+    je 5f
+    test ecx,ecx
+    jz 2f
 4:  inc eax
     cmp eax,esi
     jb 1b
+.Lprobe_end\@:
     xor eax,eax
     mov esi,r8d
     xor r8d,r8d
@@ -2725,10 +2738,11 @@ tx_wrap_sum64_end:
 tx_get32:
     mov eax,edx
     cmp rax,rdx
-    jne 8f
+    jne .Lget32_range
     tx_probe32 -2
     ret
-8:  mov rax,-34
+.Lget32_range:
+    mov rax,-34
     ret
 tx_get32_end:
 

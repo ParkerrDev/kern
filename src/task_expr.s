@@ -192,6 +192,30 @@ t_prec:
     cmp dword ptr [r15],0x858b4850
     jne .Lte_swap
     mov edx,[r15+8]
+    # A shift by 32 reads just the high dword on little-endian x86.
+    # Extend into RCX according to the original shift. Keep the
+    # original load and shift if the adjusted displacement cannot fit.
+    mov eax,edx
+    and eax,0xffefffff
+    cmp eax,0x20e8c148
+    jne .Lte_frame_shift
+    mov eax,[r15+4]
+    add eax,4
+    jo .Lte_swap
+    test edx,0x100000
+    jz .Lte_high_unsigned
+    mov dword ptr [r15],0x8d6348     # movsxd rcx,[rbp+disp32]
+    mov [r15+3],eax
+    lea rcx,[r15+7]
+    jmp .Lte_high_done
+.Lte_high_unsigned:
+    mov word ptr [r15],0x8d8b        # mov ecx,[rbp+disp32]
+    mov [r15+2],eax
+    lea rcx,[r15+6]
+.Lte_high_done:
+    mov [code_end],rcx
+    jmp .Lte_paired
+.Lte_frame_shift:
     and edx,0xc0efffff
     cmp edx,0xe8c148
     jne .Lte_swap

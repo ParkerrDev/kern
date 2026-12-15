@@ -632,6 +632,15 @@ GUIDES = {
     "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
     "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
     "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
+    "mapPairs": ("How paired scalar probes affect collision chains", "evaluation/micro/map_pairs.md"),
+    "mapPairsCode": ("Compare paired probes and high-word loads", "evaluation/micro/map_pairs.py"),
+    "mapPairsReplay": ("Repeat the affected schedules and replay all four groups", "evaluation/micro/map_pair_results.py"),
+    "mapPairsMeter": ("Measure process memory with known page touches", "evaluation/micro/map_resources.py"),
+    "mapPairsResources": ("Memory controls and raw peak and page fault readings", "evaluation/micro/history/map_pairs/resources.json"),
+    "mapPairsTests": ("Check both prior versions, independent schedules and controls", "evaluation/micro/test_map_pairs.py"),
+    "mapPairsPrograms": ("Paired probe programs, host summaries and counts", "evaluation/micro/history/map_pairs/programs.json"),
+    "mapPairsTable": ("Per-schedule time ratios and instruction ranges", "evaluation/micro/history/map_pairs/comparisons.csv"),
+    "mapPairsSamples": ("All original and repeated timing samples", "evaluation/micro/history/map_pairs/samples.xz"),
     "mapScalar": ("Scalar map lookups, checked widths and collision costs", "evaluation/micro/map_scalar.md"),
     "mapScalarCode": ("Compare scalar probes and compiler changes separately", "evaluation/micro/map_scalar.py"),
     "mapScalarReplay": ("Replay scalar timings and user instruction counts", "evaluation/micro/map_scalar_results.py"),
@@ -1625,7 +1634,9 @@ def related(group, key, row):
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") == "hash_map_lookup":
-            return [*SUITES["BS-MICRO"], "mapScalar", "mapScalarCode", "mapScalarReplay",
+            return [*SUITES["BS-MICRO"], "mapPairs", "mapPairsCode", "mapPairsReplay",
+                    "mapPairsMeter", "mapPairsResources", "mapPairsTests", "mapPairsPrograms", "mapPairsTable", "mapPairsSamples",
+                    "mapScalar", "mapScalarCode", "mapScalarReplay",
                     "mapScalarChecks", "mapScalarPrograms", "mapScalarTable", "mapScalarSamples",
                     "mapSpans", "mapSpansCode", "mapSpansReader",
                     "mapSpansReplay", "mapSpansChecks", "mapSpansWriter", "mapSpansPrograms",
