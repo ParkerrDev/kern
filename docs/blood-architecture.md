@@ -4,6 +4,39 @@
 
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
 
+## Recursive search
+
+[Compare 16 commands](https://slop-lang.org/?compare=Blood&rows=recursive#compare) · [All 96 comparisons](blood-recursive.csv) · [1,536 launches](../bench/cli-recursive.json) · [Reproduce](../evaluation/cli/README.md#recursive-search)
+
+Each program started with one directory. The timer included walking it, applying ignore rules, sorting entries, searching files and writing output. On the project fixture, rules reduced 3,734 regular files to 1,606 visible paths. Listing those paths took 3.55 ms with lgrep, 4.38 ms with bgrep and 8.16 ms with ripgrep at the median.
+
+SlopLang finished first in **474 of 480** timed pairs against Blood and **479 of 480** against ripgrep. The simultaneous 95% intervals favored SlopLang on elapsed time, CPU time and peak RSS for all 16 commands against both tools. The smallest percentage lead over bgrep on median elapsed time came from the literal TODO search on the source tree. SlopLang lost three of those 30 pairs. The laptop recorded CPU pressure, an increase in the CPU throttle counter and GPU throttling.
+
+| Arguments after common lgrep flags | Output | SlopLang ms | Blood ms | ripgrep ms | Ahead of Blood |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `--files tree` | 3,623 paths | 6.12 | 8.70 | 13.49 | 30/30 |
+| `--files --hidden --no-ignore tree` | 3,725 paths | 6.33 | 8.67 | 8.69 | 30/30 |
+| `-F TODO tree` | 292 lines | 32.34 | 34.68 | 41.64 | 27/30 |
+| `-Fl unsafe tree` | 1,305 paths | 25.63 | 29.69 | 40.47 | 30/30 |
+| `-Fn 'pub struct ' tree` | 5,521 lines | 33.49 | 39.01 | 47.69 | 30/30 |
+| `-E 'fn [a-z_]+\(' tree` | 49,855 lines | 44.92 | 52.94 | 52.74 | 30/30 |
+| `-P '(\w+) == \1' tree` | 242 lines | 33.98 | 37.77 | 438.33 | 28/30 |
+| `-P '(?<=fn )\w+(?=\(&self\b)' tree` | 11,184 lines | 35.40 | 39.05 | 212.89 | 29/30 |
+| `--files project` | 1,606 paths | 3.55 | 4.38 | 8.16 | 30/30 |
+| `--files --hidden --no-ignore project` | 3,734 paths | 6.31 | 8.62 | 8.83 | 30/30 |
+| `-F TODO project` | 17 lines | 11.61 | 13.14 | 18.36 | 30/30 |
+| `-E 'fn [a-z_]+\(' project` | 20,194 lines | 15.58 | 18.52 | 22.38 | 30/30 |
+| `--files -g '*.rs' tree` | 3,076 paths | 6.47 | 8.85 | 13.98 | 30/30 |
+| `-g '**/mod.rs' -F TODO tree` | 8 lines | 9.45 | 11.60 | 17.21 | 30/30 |
+| `-g '*.rs' -g '!**/tests/**' -F TODO tree` | 274 lines | 26.56 | 29.92 | 36.25 | 30/30 |
+| `-g 'project/src/**/mod.rs' -F 'fn ' project` | 2,511 lines | 4.85 | 6.70 | 9.85 | 30/30 |
+
+**Why the order matters.** Sort each directory before descending and `a/x` appears before `a.rs`. Sorting complete paths would reverse those two. The [walker](../utilities/lgrep.kn) keeps a stack of directory entries and active rules. It discards a directory’s rules on exit and queues selected paths in visit order. Fixed strings, byte regexes, backreferences and lookaround share this queue. Parallel workers can process adjacent ranges. These timings use one worker and one logical CPU for all three tools.
+
+**Checks and cost.** An independent Python reference used explicit fixture membership tests and byte patterns. All 1,536 ordered outputs matched, including path prefixes and line numbers. The [test suite](../tests/lgrep.py) passed 653 checks on each of four builds. [Six Lean theorems](../proofs/RecursiveSearch.lean) cover priority, restoring parent rules and ordered filtering. The executable grew from 58,534 to 78,671 bytes with the same compiler and flags. The queue reserves 64 MiB of virtual space for paths. Peak RSS measures resident pages.
+
+**Scope.** This is a local comparison with [Blood bgrep 0.1.7](https://blood-lang.org/bgrep) and ripgrep 16 on warm Linux x86-64 files. AArch64 used emulation for correctness only. [Directory rules](tasks.md#recursive-search) cover a byte subset, with no global or ancestor Git configuration. The tree must stay stable between discovery and opening. Cold storage, Unicode and full compatibility with Git remain open. The other search studies below use explicit files.
+
 ## Lookahead and lookbehind
 
 [Compare twelve searches](https://slop-lang.org/?compare=Blood&rows=lookaround#compare) · [All 72 comparisons](blood-lookaround.csv) · [1,152 launches](../bench/cli-lookaround.json) · [Reproduce](../evaluation/cli/README.md#lookahead-and-lookbehind)
@@ -31,7 +64,7 @@ Median elapsed time in milliseconds on 3,725 warm source files. The last column 
 
 **How the matcher works.** The output contains complete lines. A positive check at the outer edge can sometimes consume the text it checks without changing which lines qualify. For other cases, [lgrep](tasks.md#lookaround) tests short conditions directly. It scans forward for general lookbehind and backward for lookahead, marking matching positions in a shared byte per gap. Nested checks run first. A transition that reads the marks depends on its position and stays out of the ordinary transition cache.
 
-**Checks and cost.** All 1,152 outputs matched the independent Python reference, including filenames and line order. The [test suite](../tests/lgrep.py) passed 603 checks on each of four builds. [Five Lean lemmas](../proofs/Lookaround.lean) cover edge checks, reversal and overlapping starts. The executable grew from 46,194 to 58,534 bytes with the same compiler and flags. General lookaround can use an extra byte per position in the longest record. Only Linux x86-64 was timed. AArch64 used emulation. The byte grammar permits eight stored tests and keeps backreferences separate. Unicode, general PCRE support, recursive ignore rules and cold files remain open.
+**Checks and cost.** All 1,152 outputs matched the independent Python reference, including filenames and line order. The [test suite](../tests/lgrep.py) passed 603 checks on each of four builds. [Five Lean lemmas](../proofs/Lookaround.lean) cover edge checks, reversal and overlapping starts. The executable grew from 46,194 to 58,534 bytes with the same compiler and flags. General lookaround can use an extra byte per position in the longest record. Only Linux x86-64 was timed. AArch64 used emulation. The byte grammar permits eight stored tests and keeps backreferences separate. The [recursive study](#recursive-search) covers local ignore files. Unicode, general PCRE support and cold files remain open.
 
 ## Searches for repeated text
 
@@ -83,7 +116,7 @@ Elapsed medians in milliseconds on 3,725 warm source files. The final column cou
 
 **Cost.** The same compiler and flags built both versions. The previous executable exactly matched the hash in the earlier regex study. The new executable grew from 38,126 to 39,530 bytes. The new build finished first in 240 of 240 paired trials against the old one and all 16 adjusted timing intervals favored it. All eight peak RSS comparisons with the earlier build were inconclusive.
 
-**Checks and limits.** Python independently selected every line, including the filename and output order, for all four executables. [Five Lean lemmas](../proofs/ByteRun.lean) model the bitmap and skip rules. [11,521 checks per build](../tests/find_skip.mjs) exercise the byte scanner. The complete [search suite](../tests/lgrep.py) passed 306 checks per build. Only Linux x86-64 was timed. AArch64 used emulation. These local patterns extend the [bgrep comparison](https://blood-lang.org/bgrep) with one logical CPU, explicit paths and byte semantics. Patterns without any required run or literal, Unicode, cold files and recursive ignore rules remain open.
+**Checks and limits.** Python independently selected every line, including the filename and output order, for all four executables. [Five Lean lemmas](../proofs/ByteRun.lean) model the bitmap and skip rules. [11,521 checks per build](../tests/find_skip.mjs) exercise the byte scanner. The complete [search suite](../tests/lgrep.py) passed 306 checks per build. Only Linux x86-64 was timed. AArch64 used emulation. These local patterns extend the [bgrep comparison](https://blood-lang.org/bgrep) with one logical CPU, explicit paths and byte semantics. Patterns without any required run or literal, Unicode, cold files and full Git filtering remain open.
 
 ## Eight regular expression searches
 
@@ -108,7 +141,7 @@ Medians show **SlopLang / bgrep 0.1.7 / ripgrep 16.0.0**. Each command used one 
 
 **Where time went.** A required literal lets [lgrep](../utilities/lgrep.kn) skip entire blocks of unrelated lines. After a failed match with no active alternatives, the matcher can jump to the next required prefix. Other expressions use a bounded Thompson machine with cached transitions. [Four Lean theorems](../proofs/RegexSearch.lean) cover the literal filter and reuse of correct cache entries under stated assumptions. The [tests](../tests/lgrep.py) cover 266 cases per build on native x86-64 and emulated AArch64, including cache exhaustion.
 
-**Scope.** We used a warm Linux x86-64 source tree with 73,000,241 bytes and 2,118,903 LF records. All three tools received the same explicit paths, byte semantics and full filename-prefixed output. This isolates search from directory traversal. The [separate run study](#searches-without-fixed-text) covers eight expressions without literal filters. Unicode, ignore rules and cold storage remain open. The published Blood command inspired the first query. These measurements use our own machine and input.
+**Scope.** We used a warm Linux x86-64 source tree with 73,000,241 bytes and 2,118,903 LF records. All three tools received the same explicit paths, byte semantics and full filename-prefixed output. This isolates search from directory traversal. The [separate run study](#searches-without-fixed-text) covers eight expressions without literal filters. Unicode, global Git rules and cold storage remain open. The published Blood command inspired the first query. These measurements use our own machine and input.
 
 ## Disk usage on 395,600 entries
 
@@ -455,7 +488,7 @@ The [pinned repository](https://github.com/anomalyco/blood/tree/5a34411bb54248d8
 
 | Tool and version tested | Public design | Coverage still missing here |
 | --- | --- | --- |
-| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode, combined backreferences and lookaround, expressions with no required literal or byte run, recursive ignore rules, native decompression, cold files and real traces. SlopLang uses a separate zstd process. |
+| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode, combined backreferences and lookaround, expressions with no required literal or byte run, full Git filtering, native decompression, cold files and real traces. SlopLang uses a separate zstd process. |
 | [bfd 0.1.2](https://blood-lang.org/bfd) | Workers can take directory work from other workers. Complete path output and literal patterns have dedicated paths. | The full option matrix, skewed real trees, expensive output destinations and cold storage. |
 | [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Per-directory attribution of shared files, the published large trees, cold storage, changing inputs and cross-platform totals. |
 | [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Local tests cover the five published commands plus sorting, replacements and reductions. Compare grouping, updates, larger arrays, number formatting and error behavior next. |

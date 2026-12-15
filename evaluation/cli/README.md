@@ -37,6 +37,25 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## Recursive search
+
+Use the [byte regex prerequisites](#byte-regular-expressions) with the same pinned tree and Linux tools. The [runner](recursive.py) verifies the tree, then passes a single directory to each tool. It requires a filesystem supporting symlinks and FIFOs. Pick two available logical CPUs and a new output location.
+
+```sh
+mkdir -p build/recursive/frozen
+git archive 42e563951013ac94e58e6c6fb13900cd22bc262f Makefile src native utilities/lgrep.kn | tar xf - -C build/recursive/frozen
+make -s -j1 -C build/recursive/frozen slop
+git show 7aa5c149433b5922dc8d9734a2905aef93a1b366:utilities/lgrep.kn >build/recursive/prior.kn
+build/recursive/frozen/slop build build/recursive/prior.kn --io --workers --opt --no-solver -o build/recursive/prior
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/recursive/run.host.json -- \
+  python3 -B -m evaluation.cli.recursive --frozen build/recursive/frozen build/recursive/run.json
+python3 -B -m evaluation.observe report build/recursive/run.host.json
+```
+
+The `tree` fixture has 3,725 files. The `project` fixture mounts that same tree read-only under `src` and adds nine files, including nested ignore rules. It also contains a Git marker, a file link, a directory loop and a FIFO. Inputs report total regular file bytes and records before filtering. A reference selects paths with independent predicates, sorts by component and computes the exact expected stream, including filenames and final LF. Every launch checks count, exit status and SHA-256.
+
+These are local commands inspired by [bgrep](https://blood-lang.org/bgrep). lgrep uses `-r -H -j1` and the other tools use `--no-config --no-unicode --sort path -a -H -j1` with their default regex mode in place of `-E`. The [archive](../../bench/cli-recursive.json) includes exact commands, binary hashes, two warmups and 30 timed blocks of 48 launches. The [CSV](../../docs/blood-recursive.csv) names the output unit and reports simultaneous intervals across all 96 comparisons. The size check reproduced the earlier [lookaround executable](../../bench/cli-lookaround.json) with the same compiler.
+
 ## Lookahead and lookbehind
 
 Use the [byte regex prerequisites](#byte-regular-expressions), including the pinned Linux builds and ordered paths. The local ripgrep reported PCRE2 10.45 with JIT support. Pick two available logical CPUs and a new output location.

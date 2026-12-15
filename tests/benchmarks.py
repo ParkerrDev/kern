@@ -695,7 +695,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "all", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -918,7 +918,7 @@ class Pilot(unittest.TestCase):
                               ("punct", b"!!!"), ("tail", b"END...!")):
                 paired.verify(b"t:" + line + b"\n", key, expected[key])
 
-    def check_pcre_replay(self, runner, group_name, data_key, counts, wins, clear):
+    def check_search_replay(self, runner, group_name, data_key, counts, wins, clear):
         from evaluation.cli import listing
         study = json.loads(runner.ARCHIVE.read_bytes())
         scores = runner.checked(study)
@@ -931,8 +931,16 @@ class Pilot(unittest.TestCase):
         self.assertEqual([study["fixture"][key]["count"] for key in scores], counts)
         for key, group in study["commands"].items():
             for name in runner.NAMES:
-                self.assertEqual(group[name][1], "-P")
-                self.assertEqual(group[name][-1], runner.JOBS[key][1])
+                if group_name == "recursive":
+                    self.assertEqual(group[name][-1], runner.JOBS[key][0])
+                    self.assertIn("-j1", group[name])
+                    if name == "SlopLang":
+                        self.assertEqual(group[name][1], "-r")
+                    else:
+                        self.assertEqual(group[name][3:5], ["--sort", "path"])
+                else:
+                    self.assertEqual(group[name][1], "-P")
+                    self.assertEqual(group[name][-1], runner.JOBS[key][1])
                 if name != "SlopLang":
                     self.assertIn("--no-unicode", group[name])
         intervals = listing.intervals(study, tuple(runner.JOBS), runner.NAMES)
@@ -951,8 +959,15 @@ class Pilot(unittest.TestCase):
         self.assertEqual(len(rows), 6 * len(counts))
         for row in rows:
             key = row["workload"]
-            self.assertEqual(row["pattern"], runner.JOBS[key][1])
-            self.assertEqual(int(row["matching_lines"]), study["fixture"][key]["count"])
+            if group_name == "recursive":
+                import shlex
+                root, args = runner.JOBS[key]
+                self.assertEqual(shlex.split(row["arguments"]), [*args, root])
+                self.assertEqual(row["output_unit"], "paths" if "--files" in args or "-Fl" in args else "matching lines")
+                self.assertEqual(int(row["output_count"]), study["fixture"][key]["count"])
+            else:
+                self.assertEqual(row["pattern"], runner.JOBS[key][1])
+                self.assertEqual(int(row["matching_lines"]), study["fixture"][key]["count"])
         page = Page()
         page.feed(Path("docs/index.html").read_text())
         options = [v for v in page.options["sprint-task"] if v.startswith(group_name + "-")]
@@ -964,11 +979,34 @@ class Pilot(unittest.TestCase):
             with self.assertRaises(ValueError):
                 runner.checked({**study, **bad})
 
+    def test_blood_recursive_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import recursive, paired
+        self.check_search_replay(recursive, "recursive", "bloodRecursive",
+                                 [3623, 3725, 292, 1305, 5521, 49855, 242, 11184, 1606, 3734, 17, 20194, 3076, 8, 274, 2511],
+                                 [474, 479], [48, 48])
+        with tempfile.TemporaryDirectory() as root:
+            files = ["tree/a.rs", "tree/a/z", "tree/tests/x.rs", "tree/.dot", "tree/vendor/mod.rs",
+                     "tree/core/src/num/mod.rs", "tree/n/README.md", "tree/n/hidden.md"]
+            for file in files:
+                path = Path(root)/file
+                path.parent.mkdir(exist_ok=True, parents=True)
+                path.write_bytes(b"x\nTODO pub struct A")
+            _, expected = recursive.inputs(Path(root), files)
+            paired.verify(b"project/demo/keep.skip\nproject/demo/plain\nproject/src/a/z\nproject/src/a.rs\n"
+                          b"project/src/core/src/num/mod.rs\nproject/src/n/README.md\n", "project", expected["project"])
+            paired.verify(b"tree/a.rs:TODO pub struct A\ntree/core/src/num/mod.rs:TODO pub struct A\n"
+                          b"tree/vendor/mod.rs:TODO pub struct A\n", "filter", expected["filter"])
+            self.assertEqual(expected["hidden"]["count"], 8)
+            self.assertEqual(expected["projectall"]["count"], 17)
+            self.assertEqual(expected["numbered"]["count"], 7)
+
     def test_blood_lookaround_replay(self):
         sys.path.insert(0, ".")
         self.addCleanup(sys.path.pop, 0)
         from evaluation.cli import lookaround, paired
-        self.check_pcre_replay(lookaround, "lookaround", "bloodLookaround",
+        self.check_search_replay(lookaround, "lookaround", "bloodLookaround",
                                [91827, 30407, 61481, 70097, 11184, 5631, 273, 267632, 41936, 2354, 36990, 49829],
                                [350, 360], [36, 36])
         with tempfile.TemporaryDirectory() as root:
@@ -982,7 +1020,7 @@ class Pilot(unittest.TestCase):
         sys.path.insert(0, ".")
         self.addCleanup(sys.path.pop, 0)
         from evaluation.cli import backrefs, paired
-        self.check_pcre_replay(backrefs, "backrefs", "bloodBackrefs",
+        self.check_search_replay(backrefs, "backrefs", "bloodBackrefs",
                                [242, 9084, 347, 7542, 10175, 65, 5092, 123], [240, 240], [24, 24])
         with tempfile.TemporaryDirectory() as root:
             (Path(root)/"t").write_bytes(b"xyzabc == abcdef\nxabc abc!\nx x\nx\tx1\n\x80x:x\nq == q")

@@ -84,7 +84,7 @@ assert.equal(get("pair-rss").textContent, "Resident memory");
 assert.equal(get("pair-pss").disabled, true);
 assert.equal(get("pair-sumrss").hidden, true);
 assert.equal(get("blood-csv").href, "blood-joint.csv");
-for (const group of ["regex", "runs", "backrefs", "lookaround"]) {
+for (const group of ["regex", "runs", "backrefs", "lookaround", "recursive"]) {
   get("blood-rows").value = group;
   get("blood-rows").handlers.change();
   const patterns = JSON.parse(fs.readFileSync("bench/cli-"+group+".json")).medians;
@@ -93,7 +93,7 @@ for (const group of ["regex", "runs", "backrefs", "lookaround"]) {
   for (const metric of ["wall", "cpu", "rss"]) {
     control.value = metric;
     control.handlers.change();
-    assert.equal(rows.length, group === "lookaround" ? 12 : 8);
+    assert.equal(rows.length, Object.keys(patterns).length);
     assert.match(get("pair-note").textContent, /3,725/);
     const digits = metric === "rss" ? 0 : 2;
     for (const [i, key] of Object.keys(patterns).entries()) {

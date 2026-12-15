@@ -30679,6 +30679,10 @@
           "bloodArchitecture",
           "bloodJoint",
           "bloodJointTable",
+          "bloodRecursive",
+          "bloodRecursiveTable",
+          "bloodRecursiveRunner",
+          "bloodRecursiveProof",
           "bloodLookaround",
           "bloodLookaroundTable",
           "bloodLookaroundRunner",
@@ -35101,7 +35105,27 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "e128f40055b8146b45cacf957bb237df949226e81a6f051cb8ad4f3d16e087ef"
+      "sha256": "457e390e9a0af49be0fabb1e9b0b73285d160e4f206a895e80e189ec262c2777"
+    },
+    "bloodRecursive": {
+      "label": "Sixteen recursive commands and 1,536 launches",
+      "path": "bench/cli-recursive.json",
+      "sha256": "33700bc054e4f7ed888e59ac3a964104adc9ec4836c67d439ffd71e0c5caa264"
+    },
+    "bloodRecursiveTable": {
+      "label": "Directory search against bgrep and ripgrep",
+      "path": "docs/blood-recursive.csv",
+      "sha256": "442ea3e15cb77fccaaf4d1566602ee6ec8eea33f9519a58ea28421013d39da68"
+    },
+    "bloodRecursiveRunner": {
+      "label": "Directory fixtures and reference commands",
+      "path": "evaluation/cli/recursive.py",
+      "sha256": "146352f94f0240ec29f504846027361ec6a2fd9a50221536959e82b9966f404c"
+    },
+    "bloodRecursiveProof": {
+      "label": "Rule priority and ordered filtering",
+      "path": "proofs/RecursiveSearch.lean",
+      "sha256": "e011c59d3378e245e96f3d0d0402f4b42a13dd747d3d7a9fcebaff496bf9f22b"
     },
     "bloodLookaround": {
       "label": "Twelve lookaround searches and 1,152 launches",
@@ -35221,7 +35245,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "680c8ea308c993aa1298289505df3d43974598c1e00840a14d411e2f9b8e64b7"
+      "sha256": "e58ab34a00cac5a8e3f670948645fea8b5742dffe862d6fb75019d67ffc128ec"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",

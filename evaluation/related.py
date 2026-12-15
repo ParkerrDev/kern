@@ -847,6 +847,10 @@ GUIDES = {
     "refs": ("Source study", "docs/references.md"),
     "bloodTools": ("Blood and Rust utility comparison", "docs/blood.md"),
     "bloodArchitecture": ("Blood and ZeroLang design review", "docs/blood-architecture.md"),
+    "bloodRecursive": ("Sixteen recursive commands and 1,536 launches", "bench/cli-recursive.json"),
+    "bloodRecursiveTable": ("Directory search against bgrep and ripgrep", "docs/blood-recursive.csv"),
+    "bloodRecursiveRunner": ("Directory fixtures and reference commands", "evaluation/cli/recursive.py"),
+    "bloodRecursiveProof": ("Rule priority and ordered filtering", "proofs/RecursiveSearch.lean"),
     "bloodLookaround": ("Twelve lookaround searches and 1,152 launches", "bench/cli-lookaround.json"),
     "bloodLookaroundTable": ("Lookaround against bgrep and ripgrep", "docs/blood-lookaround.csv"),
     "bloodLookaroundRunner": ("Lookaround patterns and reference commands", "evaluation/cli/lookaround.py"),
@@ -1243,6 +1247,7 @@ def related(group, key, row):
     if group == "comparators":
         if key == "Blood":
             return ["stats", "refs", "bloodTools", "bloodArchitecture", "bloodJoint", "bloodJointTable",
+                    "bloodRecursive", "bloodRecursiveTable", "bloodRecursiveRunner", "bloodRecursiveProof",
                     "bloodLookaround", "bloodLookaroundTable", "bloodLookaroundRunner", "bloodLookaroundProof",
                     "bloodBackrefs", "bloodBackrefsTable", "bloodBackrefsRunner", "bloodBackrefsProof",
                     "bloodRuns", "bloodRunsTable", "bloodRunsRunner", "bloodRunsProof", "bloodRunsTests",

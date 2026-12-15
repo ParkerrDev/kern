@@ -27,6 +27,7 @@ from evaluation.cli.awk import export as awk_comparisons
 from evaluation.cli.space import export as space_comparisons
 from evaluation.cli.scale import export as scale_comparisons
 from evaluation.cli.regex import export as regex_comparisons
+from evaluation.cli.recursive import export as recursive_comparisons
 from evaluation.cli.lookaround import export as lookaround_comparisons
 from evaluation.cli.backrefs import export as backref_comparisons
 from evaluation.cli.runs import export as run_comparisons
@@ -543,6 +544,7 @@ def main():
     result["bloodSpace"], space_sheet = space_comparisons()
     result["bloodScale"], scale_sheet = scale_comparisons()
     result["bloodRegex"], regex_sheet = regex_comparisons()
+    result["bloodRecursive"], recursive_sheet = recursive_comparisons()
     result["bloodLookaround"], lookaround_sheet = lookaround_comparisons()
     result["bloodBackrefs"], backref_sheet = backref_comparisons()
     result["bloodRuns"], run_sheet = run_comparisons()
@@ -570,6 +572,7 @@ def main():
                          (Path("docs/blood-space.csv"), space_sheet),
                          (Path("docs/blood-scale.csv"), scale_sheet),
                          (Path("docs/blood-regex.csv"), regex_sheet),
+                         (Path("docs/blood-recursive.csv"), recursive_sheet),
                          (Path("docs/blood-lookaround.csv"), lookaround_sheet),
                          (Path("docs/blood-backrefs.csv"), backref_sheet),
                          (Path("docs/blood-runs.csv"), run_sheet),
