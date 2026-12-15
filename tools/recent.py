@@ -9,6 +9,7 @@ from string import Template
 
 from evaluation.micro import byte_prefix, single_search, two_fields
 from forms import source, table
+from rune.rtl_nav.accents import batches as accent_batches, inventory
 from rune.rtl_nav.cases import batches as nav_batches, steps
 from rune.transport.replay import corpus
 
@@ -186,13 +187,17 @@ def rune():
     if [r["profile"] for r in profiles] != [17, 18] or any(
             (r["layouts"], r["transitions"]) != (layouts, keys) for r in profiles):
         raise ValueError("The hard break replay counts differ from the input corpus")
+    accents = dict(layouts=sum(1 for _ in inventory()), fields=0, transitions=0)
+    for batch in accent_batches():
+        accents["fields"] += len(batch)
+        accents["transitions"] += sum(steps(sequence) for _, sequence in batch)
     with Path("docs/todo-text.csv").open() as captions:
         programs = {r["spelling"]: r for r in csv.DictReader(captions) if r["scope"] == "program"}
     for arch in ("x86_64", "aarch64"):
         if len({r[f"{arch}_sha256"] for r in programs.values()}) != 1:
             raise ValueError(f"Caption spellings produced different {arch} modules")
     return dict(traces=len(traces), events=sum(len(events) for _, _, events, _ in traces),
-                paragraphs=profiles,
+                paragraphs=profiles, accents_per_profile=accents,
                 layouts_per_profile=layouts, transitions_per_profile=keys,
                 todo_o200k_base={name: int(r["o200k_base"]) for name, r in programs.items()})
 
@@ -293,6 +298,10 @@ def kern_tables(data):
     columns = "profile layouts lines carets hits selections traces transitions"
     yield "\n# Independent Rune replay per Linux target.\n"
     yield block("paragraphs", columns, (tuple(r[k] for k in columns.split()) for r in playback["paragraphs"]))
+    accents = playback["accents_per_profile"]
+    yield "\n# Latin accents per editor profile and Linux target. Layouts exclude the keyboard fields.\n"
+    yield block("accents", "layouts fields transitions",
+                [(accents["layouts"], accents["fields"], accents["transitions"])])
     geo = data["geometry"]
     yield "\n# Wing coefficient in billionths. Body area in square millimeters.\n"
     yield block("geometry", "proposals wing_genetic wing_random body_genetic body_random",
@@ -379,6 +388,8 @@ def render(data):
         byte_count=f'{web["bytes"]:,}', growth=web["bytes"] - web["previous_bytes"],
         traces=data["rune"]["traces"], events=f'{data["rune"]["events"]:,}',
         layouts=data["rune"]["layouts_per_profile"], keys=f'{data["rune"]["transitions_per_profile"]:,}',
+        accent_fields=data["rune"]["accents_per_profile"]["fields"],
+        accent_keys=f'{data["rune"]["accents_per_profile"]["transitions"]:,}',
         decimal=f'{data["rune"]["todo_o200k_base"]["decimal"]:,}',
         quoted=f'{data["rune"]["todo_o200k_base"]["quoted"]:,}',
         proposals=f'{geo["proposals"]:,}', wing=gain("wing_drag"), body=gain("body_area_m2"))

@@ -133,6 +133,12 @@ table paragraphs {
   18 ^ ^ ^ ^ ^ ^ ^
 }
 
+# Latin accents per editor profile and Linux target. Layouts exclude the keyboard fields.
+table accents {
+  layouts fields transitions
+  872 340 184140
+}
+
 # Wing coefficient in billionths. Body area in square millimeters.
 table geometry {
   proposals wing_genetic wing_random body_genetic body_random

@@ -943,6 +943,11 @@
         "transitions": 315534
       }
     ],
+    "accents_per_profile": {
+      "layouts": 872,
+      "fields": 340,
+      "transitions": 184140
+    },
     "layouts_per_profile": 441,
     "transitions_per_profile": 315534,
     "todo_o200k_base": {
