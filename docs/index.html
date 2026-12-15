@@ -1553,15 +1553,27 @@ Input     Expected
     <!-- recent:begin -->
     <section class="container split" id="recent" aria-labelledby="recent-title">
       <div>
-        <div class="label"><time datetime="2026-12-14">14 December 2026</time> · Local studies</div>
+        <div class="label"><time datetime="2026-12-15">15 December 2026</time> · Local studies</div>
         <h2 id="recent-title">Recent results.</h2>
-        <p>SlopLang now has register proofs for 22 instruction encodings. A new byte search helped 19 of 27 prepared cases. The full program timings remain inconclusive.</p>
+        <p>The WebAssembly compiler handles three adjacent readings in one pass. On x86-64, map writes take a shorter path until two keys need the same slot.</p>
         <p class="caption">These studies are exploratory. Follow the <a href="status.html">acceptance ledger</a> for milestone requirements.</p>
         <a class="textlink" href="examples/recent.kn" download="recent.pig">Get the results in SlopLang<svg class="i down"><use href="#arrow"/></svg></a>
-        <p class="caption"><a href="recent.json" download>Download JSON</a> for all peer medians and the timed module’s SHA-256.</p>
+        <p class="caption"><a href="recent.json" download>Download JSON</a> for outcome counts, frame times and module hashes.</p>
       </div>
       <div>
-        <details open id="checked-registers">
+        <details open id="rolling-sums">
+          <summary>WebAssembly rolling sums</summary>
+          <p>SlopLang now handles three adjacent readings in order. On the Triplets input it beat all nine alternatives in Node and Chromium with both 32-bit and 64-bit integers.</p>
+          <p>Across 256 cases, SlopLang led in 59, tied in 5 and lost in 2. The other 190 were uncertain. Zig won on two held-out 64-bit inputs, Broken in Node and Quartets in Chromium.</p>
+          <p class="caption">Unscored local results on one x86-64 host under CPU pressure and throttling. <a href="https://github.com/ParkerrDev/slop-lang/blob/master/bench/web/window-triples.md">Study and limitations</a> · <a href="https://github.com/ParkerrDev/slop-lang/blob/master/bench/web/history/window-triples/comparisons.csv">All 256 cases</a></p>
+        </details>
+        <details id="map-insertion">
+          <summary>Map insertion on x86-64</summary>
+          <p>Both SlopLang programs finished sooner than Clang, GCC and Rust on all 49 map inputs when timing the whole process. With the data already in memory, Clang was faster on 10 scalar inputs and 2 batch inputs. GCC won one scalar case.</p>
+          <p>Against the previous writer, prepared time improved on 19 scalar and 22 batch inputs. One scalar case and four batch cases slowed down. Each optimized program grew by 152 bytes.</p>
+          <p class="caption">Unscored local results under CPU pressure and throttling. <a href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/micro/map_writer.md">Method and regressions</a> · <a href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/micro/history/map_writer/comparisons.csv">All comparisons</a></p>
+        </details>
+        <details id="checked-registers">
           <summary>What can a checked instruction change?</summary>
           <p>All 11 operations on each CPU write the result to one register. Lean checked that the instruction leaves the other registers and data memory alone and advances to the next instruction. The proof assumes a normally executing CPU and inputs already in registers.</p>
           <p>Each mnemonic matched LLVM assembly. Each literal spelling produced the same module. Changing the destination of an addition would overwrite the second input. SlopLang rejected that change on both CPUs.</p>

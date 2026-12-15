@@ -1,5 +1,11 @@
 # Measurements
 
+[WebAssembly rolling sums](../bench/web/window-triples.md) compared SlopLang with Rust, Zig and seven C loops. SlopLang led in 59 of [256 cases](../bench/web/history/window-triples/comparisons.csv), tied in 5 and lost in 2. The other 190 were uncertain. Both losses came on held-out 64-bit inputs. Zig won Broken in Node and Quartets in Chromium. Among the 24 held-out cases there were 3 leads, 1 tie and 18 uncertain results alongside those losses.
+
+[Map insertion on x86-64](../evaluation/micro/map_writer.md) tested two SlopLang callers on 49 inputs. Both beat Clang, GCC and Rust on whole-process time for every map input. In [prepared runs](../evaluation/micro/history/map_writer/comparisons.csv), Clang beat the scalar caller 10 times and the batch caller twice. GCC beat the scalar caller once. Against the previous writer, the scalar caller improved on 19 inputs, slowed on 1 and was inconclusive on 29. The batch caller improved on 22 inputs, slowed on 4 and was inconclusive on 23. Each optimized executable grew by 152 bytes.
+
+Both studies are local and unscored. Both recorded CPU pressure and throttling. Independent replication remains open.
+
 [Checking only reachable branches](session.md#rechecking-calls-with-known-operations) reduced the median rebuild for the Rune Todo row count from 231.208 to 31.389 ms. The progress bar went from 203.623 to 18.383 ms and time to reject a stale click from 434.769 to 29.660 ms. The seven edit-distance results were inconclusive. Both SlopLang compilers used incremental sessions on a shared Linux laptop. [All 20 comparisons](dispatch.csv) · [Raw trials](../bench/dispatch.json) · [Method](../evaluation/builds/README.md#literal-calls)
 
 [Following proof dependencies](session.md#tracking-changed-definitions) cut the median rebuild after an edit to pair selection from 35.337 to 12.587 ms. In Rune Todo, editing the progress bar took 202.373 ms instead of 283.533 ms. The row count edit got slower, from 218.506 to 228.471 ms. The other seven changes were inconclusive. Both compilers used incremental sessions. [All 20 comparisons](dependencies.csv) · [Raw trials](../bench/dependencies.json) · [Method](../evaluation/builds/README.md#proof-dependencies)

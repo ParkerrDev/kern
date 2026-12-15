@@ -2613,6 +2613,15 @@ class Pilot(unittest.TestCase):
                          {"Original": 23, "First round": 56, "Third, fixed": 48, "Third, recursive": 49})
         self.assertEqual(results["scan"]["libc"], {"lower": 10, "inconclusive": 2, "higher": 0})
         self.assertEqual(results["compare"]["libc"], {"lower": 28, "inconclusive": 6, "higher": 2})
+        self.assertEqual(results["rolling_sums"], dict(lead=59, tie=5, uncertain=190, loss=2))
+        maps = results["map_insertion"]
+        for caller, faster, slower, clang, gcc in (("Slop", 19, 1, 10, 1), ("Batch", 22, 4, 2, 0)):
+            prepared = maps["prepared"][caller]
+            self.assertEqual(prepared["previous"], dict(faster=faster, open=49-faster-slower, slower=slower))
+            self.assertEqual(prepared["Clang"]["slower"], clang)
+            self.assertEqual(prepared["GCC"]["slower"], gcc)
+            for peer in ("Clang", "GCC", "Rust"):
+                self.assertEqual(maps["process"][caller][peer]["faster"], 49)
         self.assertEqual(results["geometry"]["proposals"], 10361)
         prefix = results["prefix"]
         self.assertEqual(prefix["prepared"]["peers"], dict(faster=47, open=6, slower=1))

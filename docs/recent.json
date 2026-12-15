@@ -950,6 +950,106 @@
       "quoted": 6403
     }
   },
+  "rolling_sums": {
+    "lead": 59,
+    "tie": 5,
+    "uncertain": 190,
+    "loss": 2
+  },
+  "map_insertion": {
+    "prepared": {
+      "Slop": {
+        "previous": {
+          "faster": 19,
+          "open": 29,
+          "slower": 1
+        },
+        "Clang": {
+          "faster": 37,
+          "open": 2,
+          "slower": 10
+        },
+        "GCC": {
+          "faster": 46,
+          "open": 2,
+          "slower": 1
+        },
+        "Rust": {
+          "faster": 49,
+          "open": 0,
+          "slower": 0
+        }
+      },
+      "Batch": {
+        "previous": {
+          "faster": 22,
+          "open": 23,
+          "slower": 4
+        },
+        "Clang": {
+          "faster": 45,
+          "open": 2,
+          "slower": 2
+        },
+        "GCC": {
+          "faster": 49,
+          "open": 0,
+          "slower": 0
+        },
+        "Rust": {
+          "faster": 49,
+          "open": 0,
+          "slower": 0
+        }
+      }
+    },
+    "process": {
+      "Slop": {
+        "previous": {
+          "faster": 16,
+          "open": 32,
+          "slower": 1
+        },
+        "Clang": {
+          "faster": 49,
+          "open": 0,
+          "slower": 0
+        },
+        "GCC": {
+          "faster": 49,
+          "open": 0,
+          "slower": 0
+        },
+        "Rust": {
+          "faster": 49,
+          "open": 0,
+          "slower": 0
+        }
+      },
+      "Batch": {
+        "previous": {
+          "faster": 18,
+          "open": 31,
+          "slower": 0
+        },
+        "Clang": {
+          "faster": 49,
+          "open": 0,
+          "slower": 0
+        },
+        "GCC": {
+          "faster": 49,
+          "open": 0,
+          "slower": 0
+        },
+        "Rust": {
+          "faster": 49,
+          "open": 0,
+          "slower": 0
+        }
+      }
+    }
+  },
   "adjacent": {
     "process": {
       "prior": {

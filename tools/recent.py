@@ -197,6 +197,49 @@ def rune():
                 todo_o200k_base={name: int(r["o200k_base"]) for name, r in programs.items()})
 
 
+def rolling_sums():
+    path = Path("bench/web/history/window-triples/comparisons.csv")
+    totals = dict(lead=0, tie=0, uncertain=0, loss=0)
+    cases = set()
+    for row in csv.DictReader(path.read_text().splitlines()):
+        key = row["width"], row["engine"], row["input"]
+        if key in cases:
+            raise ValueError(f"Repeated rolling sum case {key}")
+        cases.add(key)
+        totals[row["all_nine"]] += 1
+    if len(cases) != 256:
+        raise ValueError("Incomplete rolling sum comparison")
+    return totals
+
+
+def map_insertion():
+    # Exclude the fourteen non-map controls and the two duplicate builds.
+    controls = {f"{name}-{size}" for size in (4096, 65536) for name in
+                ("byte_compare", "byte_copy", "byte_scan", "checked_add_loop",
+                 "integer_parse", "modular_add_loop", "stable_sort")}
+    path = Path("evaluation/micro/history/map_writer/comparisons.csv")
+    rows = list(csv.DictReader(path.read_text().splitlines()))
+    cases = {row["case"] for row in rows} - controls
+    if len(cases) != 49:
+        raise ValueError("Expected 49 map inputs")
+    results = {}
+    for mode in ("prepared", "process"):
+        results[mode] = {}
+        for caller, prior in (("Slop", "Prior"), ("Batch", "Earlier")):
+            peers = results[mode][caller] = {}
+            for peer in (prior, "Clang", "GCC", "Rust"):
+                counts = dict(faster=0, open=0, slower=0)
+                remaining = cases.copy()
+                for row in rows:
+                    if (row["mode"], row["caller"], row["peer"]) == (mode, caller, peer) and row["case"] in cases:
+                        remaining.remove(row["case"])
+                        counts[row["time"]] += 1
+                if remaining:
+                    raise ValueError(f"Incomplete map inputs for {mode}/{caller}/{peer}")
+                peers["previous" if peer == prior else peer] = counts
+    return results
+
+
 def kern_tables(data):
     """Keep native tables numeric so the compiler can check the summary itself."""
     def block(name, columns, values):
@@ -206,6 +249,12 @@ def kern_tables(data):
     web, playback = data["renderer"], data["rune"]
     engines = ("node", "chromium", "firefox", "webkit")
     yield "# Local studies. Unscored. Run ./slop check docs/examples/recent.kn\n"
+    yield "# Rolling sums against the fastest of nine alternatives.\n"
+    yield block("rolling", "lead tie uncertain loss", [tuple(data["rolling_sums"].values())])
+    yield "# Prepared then process. Scalar then batch. Previous, Clang, GCC, Rust for each.\n"
+    yield block("inserts", "faster unclear slower",
+                (tuple(counts.values()) for callers in data["map_insertion"].values()
+                 for peers in callers.values() for counts in peers.values()))
     yield "# Original, first round, fixed third round, recursive third round.\n"
     yield block("searches", "transfer confirmation proved",
                 ((r["transfer"], r["confirmation"], sum(r.values())) for r in data["proofs"].values()))
@@ -251,6 +300,8 @@ def kern_tables(data):
                   for key, scale in (("wing_drag", 1e9), ("body_area_m2", 1e6))
                   for method in ("genetic", "random")))])
     yield """
+law rolling_total() = rolling_lead[0]+rolling_tie[0]+rolling_uncertain[0]+rolling_loss[0]==256
+law first_map_sample() = len(inserts)==16 && inserts_faster[0]+inserts_unclear[0]+inserts_slower[0]==49
 law coverage() = len(frames)==16 && len(searches)==4 && len(batches)==4
 law comparisons() = len(lookups)==8 && len(single)==6 && single_unclear[0]==27
 law first_round() = searches_proved[1]>searches_proved[0] && searches_proved[1]>searches_proved[3]
@@ -260,7 +311,7 @@ law captions() = rune_quoted[0]<rune_decimal[0]
 
 def outputs(scan_csv, compare_csv):
     data = dict(scored=False, proofs=proofs(), renderer=renderer(), lookups=list(lookups()),
-                geometry=geometry(), rune=rune(),
+                geometry=geometry(), rune=rune(), rolling_sums=rolling_sums(), map_insertion=map_insertion(),
                 **byte_studies(),
                 scan=batches(scan_csv), compare=batches(compare_csv))
     yield Path("docs/recent.json"), json.dumps(data, indent=2) + "\n"
@@ -316,6 +367,9 @@ def render(data):
         return f'{1 - geo[metric]["genetic"] / geo[metric]["random"]:.2%}'
 
     return Template(Path("tools/recent.html").read_text()).substitute(
+        **data["rolling_sums"],
+        scalar_wins=data["map_insertion"]["prepared"]["Slop"]["previous"]["faster"],
+        batch_wins=data["map_insertion"]["prepared"]["Batch"]["previous"]["faster"],
         chart="\n".join(chart), times="\n".join(times), comparisons="\n".join(comparisons),
         fields=timing_rows(data["adjacent"]), prefix=timing_rows(data["prefix"]),
         single=timing_rows(data["single"]), lookup_rows="\n".join(lookups_ms),

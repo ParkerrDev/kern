@@ -1,4 +1,29 @@
 # Local studies. Unscored. Run ./slop check docs/examples/recent.kn
+# Rolling sums against the fastest of nine alternatives.
+table rolling {
+  lead tie uncertain loss
+  59 5 190 2
+}
+# Prepared then process. Scalar then batch. Previous, Clang, GCC, Rust for each.
+table inserts {
+  faster unclear slower
+  19 29 1
+  37 2 10
+  46 2 1
+  49 0 0
+  22 23 4
+  45 2 2
+  49 0 0
+  ^ 0 0
+  16 32 1
+  49 0 0
+  ^ 0 0
+  ^ 0 0
+  18 31 0
+  49 0 0
+  ^ 0 0
+  ^ 0 0
+}
 # Original, first round, fixed third round, recursive third round.
 table searches {
   transfer confirmation proved
@@ -114,6 +139,8 @@ table geometry {
   10361 14330488 14348164 20511165 20973665
 }
 
+law rolling_total() = rolling_lead[0]+rolling_tie[0]+rolling_uncertain[0]+rolling_loss[0]==256
+law first_map_sample() = len(inserts)==16 && inserts_faster[0]+inserts_unclear[0]+inserts_slower[0]==49
 law coverage() = len(frames)==16 && len(searches)==4 && len(batches)==4
 law comparisons() = len(lookups)==8 && len(single)==6 && single_unclear[0]==27
 law first_round() = searches_proved[1]>searches_proved[0] && searches_proved[1]>searches_proved[3]
