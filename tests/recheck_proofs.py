@@ -24,7 +24,7 @@ GOALS = ["consistency", "refute", "refute", "refute", "refute",
          "challenge", "consistency", "refute", "refute", "challenge"]
 REVIEW = [
     ("src/bitwise.s", "", "", "0f019372d0d1f25bdc353bdcfa3f0838678fc59c0b24a5edf22e59f0e2e9d8f6"),
-    ("src/task_expr.s", "", "", "537e477fcf5e836e96903a6f25e209b97c2454f99fd04b5e3a57b30f0dfaef4e"),
+    ("src/task_expr.s", "", "", "dff063fc218531852c6b2e2fe8d7b3599a0b0097c8b1e5b7514265c35479ba80"),
     ("src/geometry.s", "", "", "0ac0679ae7575a67ab06efc73da3b36efbf7e76a6b8e1558d33478798ab6f6eb"),
     ("src/icons.s", "", "", "0aad8a1a5af2a1caa5ab1c8208605325572cbaa932fea672a18818669fd2255a"),
     ("src/mesh.s", "", "", "e5181ba452ef1669c9f92cecfad5e7b75ceaf96fee110e01b98a5b482cd7c1d3"),
@@ -37,7 +37,7 @@ REVIEW = [
     ("src/native.s", "", "", "944a57572960387f80a9d156d655cd4daeb7d914429056c8eb139a1930d2f9f1"),
     ("src/bindings.s", "", "", "d5c0eafdd5948ca9e6283049ed1aa268638d3b01c9a47fd2e620654b87cf0371"),
     ("src/lex.s", "", "", "43e88d25d3d38a5b2e5150ae411810daf673fd9582d0aaf96b86529576f1ae0b"),
-    ("src/task.s", "", "", "7c2b689d1d544ad33dc658065da7742a36340921a14063fa4f5bc26d7450caac"),
+    ("src/task.s", "", "", "89c041c3bb97dc2ffaaac52fb974c6398fc8b93f8a77835d2edcaf2febf8c518"),
     ("src/order.s", "", "", "989916ed90e6d4e2559286cf355a3057d03c403390313f532d5942d7e15b10a9"),
     ("src/verify.s", "", "", "8d5fbebb43773982a6d93e91c26cd1690da2083caed16db27c89d0228283fba5"),
     ("src/driver.s", "    # SMT inspection", "io_error:\n",

@@ -17,6 +17,21 @@ theorem immediate (n : Int) (lo : -128 ≤ n) (hi : n < 128) :
     (BitVec.ofInt 8 n).toInt = n :=
   BitVec.toInt_ofInt_eq_self (by decide) lo hi
 
+/- A task scalar occupies eight bytes in a mapping of at most 512 MiB.
+   Both x86 addressing forms sign-extend the encoded displacement. -/
+theorem globalSlot (base off size : Int) (lo : 0 ≤ off)
+    (fit : off + 8 ≤ size) (limit : size ≤ 2^29) :
+    let disp := if off < 128 then (BitVec.ofInt 8 off).toInt
+                else (BitVec.ofInt 32 off).toInt
+    base + disp = base + off ∧ base ≤ base + disp ∧
+    base + disp + 8 ≤ base + size := by
+  dsimp only
+  split
+  · rw [immediate _ (by omega) (by omega)]
+    omega
+  · rw [BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)]
+    omega
+
 /- Negative displacements are in bytes. Each short instruction encodes a
    signed word offset from its own address, including the lower endpoint. -/
 theorem branch19 (pc target delta : Int) (eq : target = pc + 4 * delta)

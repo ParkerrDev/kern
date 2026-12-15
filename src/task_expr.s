@@ -589,8 +589,7 @@ t_atom:
     jne 1f
     call t_access_read
     web task_global
-    call t_address
-    dual LOAD,0x48,0x8b,0x02
+    t_scalar_access LOAD,0x8b
     mov rax,[rbx+T_SORT]
     jmp .Lta_done
 1:  cmp r13,LET

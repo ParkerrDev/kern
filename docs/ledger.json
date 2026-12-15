@@ -32943,7 +32943,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "e74dbdc54c76d7cc0afb79baeeabc01c83a8ff584ba8cf8bc9b3d0d7affaa9bd"
+      "sha256": "5bb6db44061cd76fdb55b4c72fec4505f110ca60662757a800e847e45b2044b6"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -36060,6 +36060,46 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "scalarSlots": {
+      "label": "Direct scalar loads and stores on x86-64",
+      "path": "evaluation/micro/scalar_slots.md",
+      "sha256": "8686391c970cda79568572083f03db60f5cefdc43b245ae57a04e499b1797a8d"
+    },
+    "scalarSlotsCode": {
+      "label": "Compare optimized task globals and identical controls",
+      "path": "evaluation/micro/scalar_slots.py",
+      "sha256": "99d1f5ec36fdfc6ec99546166d9b4530ea2a23c07c12dc62ef6daa87b8acb543"
+    },
+    "scalarSlotsCounters": {
+      "label": "Measure build and process instructions on hardware",
+      "path": "evaluation/micro/slot_counts.py",
+      "sha256": "5f138de8c5f28dbc13fb256a07adc73d4ff393e0d4c94cb3ddc1d92800cec7bf"
+    },
+    "scalarSlotsInstructions": {
+      "label": "Retired user instructions across 1,800 observations",
+      "path": "evaluation/micro/history/scalar_slots/instructions.json",
+      "sha256": "06ffe8756d7f71d68a10e6c72360306f65a65046a1866455c8aac61c62703ba1"
+    },
+    "scalarSlotsTable": {
+      "label": "Apply the control checks to all comparisons",
+      "path": "evaluation/micro/slot_results.py",
+      "sha256": "b9165bb74fb12e7bdb49b855226fe8f1ebd6daed6271df0b1bed5a0734d69108"
+    },
+    "scalarSlotsPrograms": {
+      "label": "Binary sizes, instructions, paired estimates and host data",
+      "path": "evaluation/micro/history/scalar_slots/programs.json",
+      "sha256": "78627201d4e9260a010c921ade11d4fda8c0b7783c0560a995d47bf139599fa7"
+    },
+    "scalarSlotsComparisons": {
+      "label": "Every program comparison and control decision",
+      "path": "evaluation/micro/history/scalar_slots/comparisons.csv",
+      "sha256": "dbb2363f2b41d5e53635d4d763cf90a1968f05720eb26004cdf45d03760b81e9"
+    },
+    "scalarSlotsSamples": {
+      "label": "Timing samples for direct scalar accesses",
+      "path": "evaluation/micro/history/scalar_slots/samples.xz",
+      "sha256": "5745d810342d04647bfada52c7d0c12b521e78d1b36f9ad2c685c3f02ff955be"
+    },
     "scanLoops": {
       "label": "Do the slower searches affect record parsers?",
       "path": "evaluation/micro/scan_loops.md",
@@ -38448,12 +38488,12 @@
     "profileModel": {
       "label": "Optimization rules",
       "path": "proofs/Optimized.lean",
-      "sha256": "5d8d2a0a0b8c769235acb0b12b5cde0856ebb584866c91e9b85522f6c8dcc71f"
+      "sha256": "c577b8073d75cf9f412084c140b471b71793297944a17176cb6831f7072ef153"
     },
     "profileTests": {
       "label": "Profile differential checks",
       "path": "tests/optimized.py",
-      "sha256": "5713a623b0cf39b5afdbf75cc8edf550e9e28ca7a7f39733688a663410331deb"
+      "sha256": "c3c29725230984b6475b25d17adb9dfe4f40468856f1645d5d40f5caf348851a"
     },
     "profileBackend": {
       "label": "Optimized task backend",

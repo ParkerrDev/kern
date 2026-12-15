@@ -32,6 +32,55 @@ def options(work):
         require(result.returncode != 0 and not (work/"bad").exists(), result)
 
 
+def scalar_globals(work, arch):
+    # The task prefix takes eight bytes. The pad ends just before the
+    # last aligned disp8 and the first disp32. A call changes both.
+    src = """task {
+      var a;
+      buf gap[103];
+      var b;
+      var c;
+      proc update(x) { b=b+x; c=c-1; return b+c; }
+      proc main() {
+        a=41; b=-2; c=9;
+        gap[102]=123;
+        number(1,b+update(a));
+        number(1,b); number(1,c); number(1,gap[102]);
+        return 0;
+      }
+    }"""
+    plain,opt = compare(work,arch,src,b"45398123")
+    compare(work,arch,"task {var g; proc main(){g=9223372036854775807;"
+            "byte(1,97);g=g+1;return 0;}}",None,b"a")
+    if arch!="x86_64":
+        return
+    # Input alignment moves the scalar after the buffer to a new page.
+    aligned = """task {buf incoming[65536]; var marker:u64;
+      proc main(){
+        marker=18446744073709551615u;
+        number(1,read(0,incoming,0,1));
+        number(1,bitcast_i64(marker));
+        return 0;
+      }
+    }"""
+    before,after = compare(work,arch,aligned,b"0-1")
+    for op in (0x8b,0x89):
+        direct = bytes((0x49,op,0x87))+struct.pack("<I",4096+65536)
+        require(direct in after and direct not in before,(op,"aligned scalar"))
+    # Check the maximal offset without allocating the 512 MiB mapping.
+    large = """task {buf pad[536870896]; var x;
+                     proc main(){x=pad[0]; number(1,x);return 0;}}"""
+    last = compile_pair(work,arch,large,profiles=True)
+    for off in (8,120,128,536870904):
+        wide = struct.pack("<I",off)
+        before,after = (plain,opt) if off<256 else (last[0].read_bytes(),last[-1].read_bytes())
+        for op in (0x8b,0x89):
+            indirect = b"\x49\x8d\x97"+wide+bytes((0x48,op,0x02))
+            direct = bytes((0x49,op,0x47,off)) if off<128 else bytes((0x49,op,0x87))+wide
+            require(indirect in before and indirect not in after,(off,op,"indirect"))
+            require(direct in after and direct not in before,(off,op,"direct"))
+
+
 def immediates(work, arch):
     for n in (-129, -128, -1, 0, 1, 127, 128):
         body = f"number(1,x+{n}); number(1,x-{n}); number(1,x*{n}); if x<{n} {{byte(1,46);}}"
@@ -752,12 +801,12 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
         replay_model(work, "Optimized", {
-            "propext, Classical.choice, Quot.sound":"frameTag indexGuard",
+            "propext, Classical.choice, Quot.sound":"frameTag indexGuard globalSlot",
             "propext, Quot.sound":"deferredIndex immediate branch19 branch14 independent maskRemainder signedMask sliceSlot sliceConstant",
             "propext":"double pairedShift sliceArguments", "":"invert",
         })
         options(work)
         for arch, _ in TARGETS:
-            for test in (strided_orders, deferred_indices, paired_comparisons, slice_arguments, adapters, remainders, byte_stores, immediates, masked_shift, indices, encodings, registers, far):
+            for test in (scalar_globals, strided_orders, deferred_indices, paired_comparisons, slice_arguments, adapters, remainders, byte_stores, immediates, masked_shift, indices, encodings, registers, far):
                 test(work, arch)
                 print(arch, test.__name__, "passed")

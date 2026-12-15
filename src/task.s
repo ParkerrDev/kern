@@ -1042,6 +1042,32 @@ t_loop_block:
     mov dword ptr [t_repeat_search],1
 1:  ret
 
+# Task globals have a fixed offset in the mapping held in R15.
+# The 512 MiB storage check bounds every displacement. Only the
+# first 128 bytes can use the sign-extended byte form.
+.macro t_scalar_access kind,op
+    cmp qword ptr [t_opt],0
+    je .Lscalar_indirect\@
+    mov rax,[arm_target]
+    or rax,[wasm_target]
+    jnz .Lscalar_indirect\@
+    mov rax,[rbx+F_CODE]
+    cmp rax,127
+    ja .Lscalar_full\@
+    shl eax,24
+    or eax,0x470049+(\op<<8)       # RAX and [R15+disp8]
+    call imm32
+    jmp .Lscalar_done\@
+.Lscalar_full\@:
+    emit 0x49,\op,0x87             # RAX and [R15+disp32]
+    call imm32
+    jmp .Lscalar_done\@
+.Lscalar_indirect\@:
+    call t_address
+    dual \kind,0x48,\op,0x02
+.Lscalar_done\@:
+.endm
+
 t_statement:
     save
     call map_here
@@ -1239,8 +1265,7 @@ t_statement:
     cmp r13,T_GLOBAL
     jne 1f
     web task_set
-    call t_address
-    dual STORE,0x48,0x89,0x02
+    t_scalar_access STORE,0x89
     jmp .Lt_semi
 1:  mov rax,[rbx+F_CODE]
     mov [update_begin],r15
