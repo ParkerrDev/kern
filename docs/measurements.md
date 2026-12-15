@@ -1,5 +1,7 @@
 # Measurements
 
+[Checking only reachable branches](session.md#rechecking-calls-with-known-operations) reduced the median rebuild for the Rune Todo row count from 231.208 to 31.389 ms. The progress bar went from 203.623 to 18.383 ms and time to reject a stale click from 434.769 to 29.660 ms. The seven edit-distance results were inconclusive. Both SlopLang compilers used incremental sessions on a shared Linux laptop. [All 20 comparisons](dispatch.csv) · [Raw trials](../bench/dispatch.json) · [Method](../evaluation/builds/README.md#literal-calls)
+
 [Following proof dependencies](session.md#tracking-changed-definitions) cut the median rebuild after an edit to pair selection from 35.337 to 12.587 ms. In Rune Todo, editing the progress bar took 202.373 ms instead of 283.533 ms. The row count edit got slower, from 218.506 to 228.471 ms. The other seven changes were inconclusive. Both compilers used incremental sessions. [All 20 comparisons](dependencies.csv) · [Raw trials](../bench/dependencies.json) · [Method](../evaluation/builds/README.md#proof-dependencies)
 
 [Rebuilding after a proof edit](session.md#timing-the-edit) took 10.479 ms at the median with incremental checking and 34.000 ms with an ordinary session. Including startup and the first check, those medians were 43.807 ms and 67.344 ms. The [seven changes](incremental.csv) include an unchanged build and an early helper edit where neither mode had a clear lead. [Raw trials](../bench/incremental.json) · [Method](../evaluation/builds/README.md#incremental-proof-checks)

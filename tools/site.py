@@ -507,6 +507,7 @@ def main():
     orders, order_table = order_times()
     edits, edits_csv = incremental.export()
     rechecks, rechecks_csv = dependencies.export()
+    dispatch, dispatch_csv = dependencies.export(dependencies.DISPATCH)
     sessions, timings = proof_times()
     cpu, cpu_table = cpu_times()
     fields, field_table = distribution_times(decimals, "fields", {
@@ -532,7 +533,7 @@ def main():
     costs = matched.build_intervals(programs)["cells"]
     strict = {key: [round(v, 2) for v in (cell["ratio"], *cell["simultaneous95"])]
               for key, cell in costs.items()}
-    result = {"launchSizes": launch_sizes, "process": process_plots, "scale": scale_plots, "scaleSizes": scale_sizes, "orders": orders, "induction": induction, "sets": sets, "sequences": sequences, "sessions": sessions, "incremental": edits, "dependencies": rechecks,
+    result = {"launchSizes": launch_sizes, "process": process_plots, "scale": scale_plots, "scaleSizes": scale_sizes, "orders": orders, "induction": induction, "sets": sets, "sequences": sequences, "sessions": sessions, "incremental": edits, "dependencies": rechecks, "dispatch": dispatch,
               "checks": recorded_checks(), "wordChecks": recorded_words(), "metrics": metrics(), "matched": matched.summarize(programs),
               "strictBuilds": strict, "utilities": utilities,
               "cpuPrograms": footprint.chart(), "patternPrograms": footprint.chart("lex"),
@@ -626,6 +627,7 @@ def main():
                          (Path("docs/order-builds.csv"), order_table),
                          (Path("docs/incremental.csv"), edits_csv),
                          (Path("docs/dependencies.csv"), rechecks_csv),
+                         (Path("docs/dispatch.csv"), dispatch_csv),
                          (Path("docs/session-results.csv"), timings), (Path("docs/worker-limits.csv"), sweep)):
         if "--check" in sys.argv:
             if path.read_text() != output:

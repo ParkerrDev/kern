@@ -153,6 +153,55 @@ Reuse requires a trusted regular ELF solver at `.venv/bin/z3` beside the compile
 
 The loaded compiler, solver, dynamic libraries, OS and session memory must remain trusted throughout a session. Protect their installation and use a private output directory. A read lease cannot authenticate a solver or independently validate its mathematics. Restart the compiler after any trust change. A session offers no protection against privileged memory modification, coordinated faults affecting both copies, a dishonest solver or a compromised compiler.
 
+## Rechecking calls with known operations
+
+[Interactive comparison](https://slop-lang.org/#sessions) · [20 measurements with intervals](dispatch.csv) · [Raw trials](../bench/dispatch.json) · [Reproduce](../evaluation/builds/README.md#literal-calls)
+
+**The median rebuild after editing the row count fell from 231.208 to
+31.389 ms.** In the [earlier study](#tracking-changed-definitions),
+skipping 75 checks still left a slower rebuild. The [new compiler](../src/dispatch.s)
+also skips checks for operations that cannot reach the edited code.
+It left 26 queries for the row count edit and three for the progress bar.
+
+Both versions used incremental sessions. The first two time columns
+measure the second request through shutdown. Combined times include
+startup and the first check. Each time is a median of 30 trials in ms.
+The false law and stale click rows measure time to rejection.
+
+| Change | Reused before | Reused now | Prior ms | Now ms | Prior combined ms | Now combined ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| No edit | 30/30 | 30/30 | 0.804 | 0.802 | 35.669 | 35.636 |
+| Output buffer | 30/30 | 30/30 | 0.783 | 0.833 | 35.900 | 35.882 |
+| Tie rule | 28/30 | 28/30 | 10.986 | 10.953 | 45.738 | 45.941 |
+| Extra law | 30/32 | 30/32 | 11.993 | 11.435 | 47.117 | 46.732 |
+| Slot formula | 12/30 | 12/30 | 31.847 | 31.777 | 66.930 | 66.469 |
+| Pair selection | 20/30 | 20/30 | 11.800 | 12.039 | 47.035 | 46.739 |
+| False law | Rejected | Rejected | 20.813 | 20.118 | 54.909 | 55.339 |
+| Row count | 75/125 | 99/125 | 231.208 | 31.389 | 435.978 | 235.089 |
+| Progress bar | 90/125 | 122/125 | 203.623 | 18.383 | 407.088 | 221.040 |
+| Stale click | Rejected | Rejected | 434.769 | 29.660 | 635.226 | 233.573 |
+
+The simultaneous 95% intervals for the ratio of new to prior rebuild
+time were 0.132 to 0.138 for the row count, 0.087 to 0.092 for the
+progress bar and 0.067 to 0.070 for rejecting stale clicks. All three
+also improved with startup included. The seven distance comparisons
+were inconclusive in both phases. We selected this work after seeing
+the earlier regression. Both experiments used a shared Linux x86-64
+laptop. This run recorded CPU, memory and I/O pressure and CPU throttling.
+
+Including warmups, all 512 successful builds matched their expected bytes
+and outputs. The 128 rejections reported the expected errors and left
+existing output intact. Only the [interaction laws](../rune/todo/interaction.laws.kn)
+ran in timed Todo sessions. A separate run used the [full specification](../rune/todo/spec.kn),
+whose operation is symbolic. Both revisions reused 75 of 108 checks for
+rows and 90 for progress. Both rejected the stale click with E34.
+Standalone checks agreed. The extra reuse depends on a known operation.
+
+The compiler executable grew from 400,376 to 401,000 bytes. Uninitialized
+storage grew by eight bytes. The private index uses space inside an
+existing mapping and may touch extra pages. Resident memory remains
+unmeasured. The comparison covers two SlopLang revisions.
+
 ## Tracking changed definitions
 
 [Interactive comparison](https://slop-lang.org/#sessions) · [20 measurements with intervals](dependencies.csv) · [Raw trials](../bench/dependencies.json) · [Reproduce](../evaluation/builds/README.md#proof-dependencies)
@@ -194,7 +243,7 @@ Removing earlier queries can change how the solver handles later ones.
 A local replay using the solver directly also showed the slowdown.
 Keeping the declaration scopes or restarting the solver did not reliably
 help. These observations do not isolate the underlying solver decision.
-The current x86-64 compiler file grew by 280 bytes to 399,928 bytes.
+That x86-64 compiler file grew by 280 bytes to 399,928 bytes.
 Its uninitialized storage grew by 8,200 bytes, including the bit set.
 File and section sizes do not measure resident memory.
 

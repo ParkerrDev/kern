@@ -15,7 +15,7 @@
   <script defer src="bank.js?v=263c2d27d069"></script>
   <link rel="icon" href="mark.svg?v=aa58a0476871">
   <link rel="stylesheet" href="site.css?v=70fc5317f9ad">
-  <script defer src="data.js"></script>
+  <script defer src="data.js?v=d71499d8265b"></script>
   <script defer src="race-data.js"></script>
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
@@ -23,7 +23,7 @@
   <script defer src="sprint.js?v=e18d66fd171d"></script>
   <link rel="stylesheet" href="sprint.css?v=2a4b4d7370f2">
   <script defer src="player.js?v=875b832a8aa6"></script>
-  <script defer src="site.js?v=30e3b2259d6a"></script>
+  <script defer src="site.js?v=c3f050ff7dfd"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
   <script defer src="workloads.js?v=15e869001be5"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
@@ -1137,14 +1137,17 @@ Input     Expected
           <div>
             <div class="label">Proof reuse</div>
             <h2 id="sessions-title">Which proofs<br> run again?</h2>
-            <p id="session-dependencies">Changing the helper that assigns word pairs used to leave two of 30 checks reusable. SlopLang now follows calls between definitions and reuses 20. Skipping 75 checks in Todo still left a slower rebuild.</p>
+            <p id="session-dispatch">Counting rows and moving keyboard focus share one function in Rune Todo. When the row counter changes, SlopLang can tell that the keyboard checks still hold. It reuses 99 of 125 checks, up from 75.</p>
+            <p id="session-dependencies" hidden>Following calls between definitions let an earlier compiler reuse 20 of 30 checks after a change to pair selection. It previously reused two. In Todo, skipping 75 checks still left a slower rebuild.</p>
             <p id="session-intro" hidden>The first incremental compiler rechecked changed proof scopes. After a change to the output buffer, it reused all 30 solver checks. Changing the tie rule reused 28. Changing the pair selection function reused two.</p>
             <p id="session-legacy" hidden>Check a file, then build it unchanged. A session can reuse the solver answers. The last three programs run without a solver.</p>
             <label for="session-phase">Measure</label>
             <div class="selectbox">
               <select id="session-phase">
-                <option value="recheck">Rebuild with dependencies</option>
-                <option value="total">Check and rebuild with dependencies</option>
+                <option value="literal">Rebuild after edit</option>
+                <option value="startup">First check and rebuild</option>
+                <option value="recheck">Definitions · rebuild</option>
+                <option value="total">Definitions · check and rebuild</option>
                 <option value="edit">Earlier study · rebuild</option>
                 <option value="combined">Earlier study · check and rebuild</option>
                 <option value="pair">Check and build</option>
@@ -1159,7 +1162,8 @@ Input     Expected
             <div class="plot-head"><strong id="session-heading">Rebuild after edit</strong><span>Median time · ms</span></div>
             <div id="session-results" aria-live="polite" aria-labelledby="session-heading"></div>
             <p class="caption" id="session-note"></p>
-            <p class="caption" id="session-rechecks">Both versions use incremental sessions. Each row shows 30 paired trials on a shared Linux laptop. The last two measure time to reject an incorrect change. <a href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/builds/README.md#proof-dependencies">Method</a> · <a href="dependencies.csv" download>Download CSV</a></p>
+            <p class="caption" id="session-calls">Both versions use incremental sessions. Each row shows the median of 30 paired trials on one shared Linux laptop. Both compilers rejected the two incorrect edits. <a href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/builds/README.md#literal-calls">Method</a> · <a href="dispatch.csv" download>Download CSV</a></p>
+            <p class="caption" id="session-rechecks" hidden>Both versions use incremental sessions. Each row shows 30 paired trials on a shared Linux laptop. The last two measure time to reject an incorrect change. <a href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/builds/README.md#proof-dependencies">Method</a> · <a href="dependencies.csv" download>Download CSV</a></p>
             <p class="caption" id="session-edits" hidden>30 paired trials per change on a shared Linux laptop. The compiler rejected the false law in both modes. The other builds produced identical bytes in each pair. <a href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/builds/README.md#incremental-proof-checks">Method</a> · <a href="incremental.csv" download>Download CSV</a></p>
             <p class="caption" id="session-original" hidden>30 paired trials per program on Linux x86-64. The pairs produced identical bytes. The lfetch measurement ends at the module, before linking. <a href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/builds/README.md#compiler-sessions">Method</a> · <a href="session-results.csv" download>Download CSV</a></p>
           </div>

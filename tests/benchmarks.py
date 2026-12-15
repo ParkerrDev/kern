@@ -684,11 +684,19 @@ class Pilot(unittest.TestCase):
         sys.path.insert(0, ".")
         self.addCleanup(sys.path.pop, 0)
         from evaluation.builds import dependencies as study
-        result = json.loads(study.ARCHIVE.read_bytes())
+        for comparison, counts in (
+            (study.DEPENDENCIES, {"owner": (2,20), "row": (0,75), "progress": (18,90)}),
+            (study.DISPATCH, {"row": (75,99), "progress": (90,122)}),
+        ):
+            with self.subTest(study=comparison.archive):
+                self.check_proof_comparison(study, comparison, counts)
+
+    def check_proof_comparison(self, study, comparison, changes):
+        result = json.loads(comparison.archive.read_bytes())
         public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
-        rows, sheet = study.export()
-        self.assertEqual(rows, public["dependencies"])
-        self.assertEqual(sheet, Path("docs/dependencies.csv").read_text())
+        rows, sheet = study.export(comparison)
+        self.assertEqual(rows, public[comparison.archive.stem])
+        self.assertEqual(sheet, Path("docs", comparison.archive.stem+".csv").read_text())
         self.assertEqual(len(result["samples"]), 320)
         self.assertEqual(result["intervals"]["family_size"], 20)
         for name, path in (("view", study.VIEW), ("laws", study.LAWS)):
@@ -708,21 +716,22 @@ class Pilot(unittest.TestCase):
         for name, value in (("acceptance", "PASS"), ("prior", "other"), ("revision", "unverified"),
                             ("pins", {}), ("samples", result["samples"][:-1])):
             with self.assertRaises(ValueError):
-                study.compute({**result, name: value})
-        for key, counts in (("owner", (2,20)), ("row", (0,75)), ("progress", (18,90))):
+                study.compute({**result, name: value}, comparison)
+        for key, counts in changes.items():
             trial = next(x for x in result["samples"] if x["case"] == key)
             self.assertEqual((trial["baseline"]["reply"]["reused"], trial["candidate"]["reply"]["reused"]), counts)
             for bad in ({"reply": trial["baseline"]["reply"]}, {"artifact": "wrong"}, {"prime_ns": 0}):
                 with self.assertRaises(ValueError):
-                    study.validate(key, "candidate", {**trial["candidate"], **bad})
+                    study.validate(key, "candidate", {**trial["candidate"], **bad}, comparison)
 
     def test_session_plot(self):
         page = Page()
         page.feed(Path("docs/index.html").read_text())
         self.assertIn("session-results.csv", page.links)
         self.assertIn("dependencies.csv", page.links)
+        self.assertIn("dispatch.csv", page.links)
         self.assertEqual(page.options["session-phase"],
-                         ["recheck", "total", "edit", "combined", "pair", "check", "build"])
+                         ["literal", "startup", "recheck", "total", "edit", "combined", "pair", "check", "build"])
         pilot = json.loads(Path("evaluation/builds/session-pairs.json").read_bytes())
         data = Path("docs/data.js").read_text().removeprefix("const kernData = ").removesuffix(";\n")
         plot = json.loads(data)["sessions"]

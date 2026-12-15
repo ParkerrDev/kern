@@ -23,18 +23,21 @@ const methods = site.slice(site.indexOf("function drawSession()"), site.indexOf(
   site.slice(site.indexOf("function drawTimingPairs("), site.indexOf('$("compact-metric").addEventListener'));
 const context = { $, slopData, document: {createElement: node}, languages: {winner: a => Math.min(...a)} };
 vm.runInNewContext(methods, context);
-for (const phase of ["recheck", "total", "edit", "combined", "pair", "check", "build", "recheck"]) {
+for (const phase of ["literal", "startup", "recheck", "total", "edit", "combined", "pair", "check", "build", "literal"]) {
   $("session-phase").value = phase;
   context.drawSession();
   const editing = ["edit", "combined"].includes(phase);
   const projected = ["recheck", "total"].includes(phase);
+  const literal = ["literal", "startup"].includes(phase);
+  for (const id of ["session-dispatch", "session-calls"]) assert.equal($(id).hidden, !literal);
   for (const id of ["session-dependencies", "session-rechecks"]) assert.equal($(id).hidden, !projected);
   for (const id of ["session-edits", "session-intro"]) assert.equal($(id).hidden, !editing);
-  for (const id of ["session-original", "session-legacy"]) assert.equal($(id).hidden, editing || projected);
-  const expected = projected ? [0,1,2,3,4,5,7,8,6,9].map(i => slopData.dependencies[phase][i])
+  for (const id of ["session-original", "session-legacy"]) assert.equal($(id).hidden, editing || projected || literal);
+  const values = literal ? slopData.dispatch[phase === "literal" ? "recheck" : "total"] : slopData.dependencies[phase];
+  const expected = projected || literal ? [0,1,2,3,4,5,7,8,6,9].map(i => values[i])
     : (editing ? slopData.incremental : slopData.sessions)[phase];
   const [head, ...content] = $("session-results").children;
-  assert.equal(head.children[3].textContent, projected ? "Now" : editing ? "Scoped" : "Session");
+  assert.equal(head.children[3].textContent, projected || literal ? "Now" : editing ? "Scoped" : "Session");
   const rows = content.filter(el => el.className === "timing");
   assert.equal(rows.length, expected.length);
   rows.forEach((row, i) => {

@@ -136,6 +136,29 @@ The recorder captures the host CPU, affinity, governor snapshot and clock metada
 
 [Trace validation](verify.py) checks plan selection, order, process intervals, streams, file transitions, output agreement and repeated image identities. The digests detect accidental drift. A separately controlled signature or trusted copy is required to establish authenticity. The public runner and focused scripts have no withheld tests. The trace format is for developer use only.
 
+## Literal calls
+
+[Interactive results](https://slop-lang.org/#sessions) · [All intervals](../../docs/dispatch.csv) · [Raw pairs](../../bench/dispatch.json) · [Runner](dependencies.py) · [Selection rule](../../docs/session.md#calls-with-a-known-operation)
+
+The [parent](https://github.com/ParkerrDev/slop-lang/tree/77521952ff10e33c6a35d2a11bf7b497ac75359a)
+tracks whole definitions. The [next revision](https://github.com/ParkerrDev/slop-lang/tree/58a62399aef452bd7ef9f5804db0351715f84a56)
+can narrow a dependency when a direct call supplies a literal operation
+number. Both include the same WebAssembly session settings. This follow-up
+uses the ten edits, paired schedule, checks and analysis described
+[below](#proof-dependencies). Only the compiler identities and two expected
+reuse counts change. The previous slowdown motivated this experiment.
+It cannot establish performance on unseen workloads or against Blood.
+
+Use the shell block below with these substitutions. Keep the remaining
+arguments, including the pin to one CPU. Use a new directory for each run.
+
+| Setting | Value |
+| --- | --- |
+| Work directory | <code>build/proof-dispatch</code> |
+| Prior revision | <code>77521952ff10e33c6a35d2a11bf7b497ac75359a</code> |
+| Current revision | <code>58a62399aef452bd7ef9f5804db0351715f84a56</code> |
+| Runner | <code>python3 -B -m evaluation.builds.dependencies --dispatch</code> |
+
 ## Proof dependencies
 
 [Interactive results](https://slop-lang.org/#sessions) · [All intervals](../../docs/dependencies.csv) · [Raw pairs](../../bench/dependencies.json) · [Runner](dependencies.py)

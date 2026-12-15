@@ -1,6 +1,8 @@
 """Same incremental protocol, two compiler revisions, ten paired edits."""
 import argparse
 import csv
+from dataclasses import dataclass
+from functools import partial
 from io import StringIO
 import json
 import os
@@ -59,6 +61,26 @@ PROBES = [
 ]
 
 
+@dataclass(frozen=True)
+class Comparison:
+    archive: Path
+    prior: str
+    revision: str
+    pins: dict
+    reused: dict
+
+
+DEPENDENCIES = Comparison(ARCHIVE, PRIOR, REVISION, PINS, REUSED)
+DISPATCH = Comparison(
+    Path("bench/dispatch.json"),
+    "77521952ff10e33c6a35d2a11bf7b497ac75359a",
+    "58a62399aef452bd7ef9f5804db0351715f84a56",
+    dict(PINS, baseline="773b644080223486f758f18b8ad183a7d700866195eafcb999afcdd68b5557cd",
+         candidate="9c31fb874986c9e67f38a46347f78d018e0780375fbf732b5c395e30af4d1507"),
+    dict(baseline=REUSED["candidate"], candidate=dict(REUSED["candidate"], row=99, progress=122)),
+)
+
+
 def edited(key):
     _, old, new = TODO[key]
     src = VIEW.read_bytes()
@@ -66,13 +88,14 @@ def edited(key):
     return src.replace(old.encode(), new.encode())
 
 
-def fingerprint(tools):
+def fingerprint(tools, comparison):
+    pins = comparison.pins
     for mode, tool in tools.items():
         inputs = study.inputs(tool)
-        require(inputs.pop("compiler_image") == PINS[mode] and inputs == PINS["distance"],
+        require(inputs.pop("compiler_image") == pins[mode] and inputs == pins["distance"],
                 "wrong compiler, solver or distance inputs")
-    require(study.digest(VIEW.read_bytes()) == PINS["view"] and study.digest(LAWS.read_bytes()) == PINS["laws"]
-            and all(study.digest(edited(k)) == PINS[k] for k in TODO), "wrong Todo inputs")
+    require(study.digest(VIEW.read_bytes()) == pins["view"] and study.digest(LAWS.read_bytes()) == pins["laws"]
+            and all(study.digest(edited(k)) == pins[k] for k in TODO), "wrong Todo inputs")
     return {name: study.digest(tool.read_bytes()) for name, tool in tools.items()}
 
 
@@ -104,33 +127,34 @@ def todo(tool, work, key):
     return dict(reply=reply, artifact=artifact, prime_ns=prime, edit_ns=elapsed)
 
 
-def expected(key, mode):
+def expected(key, mode, comparison=DEPENDENCIES):
     if key in ("wrong", "stale"):
         return dict(status=1, proof="rejected", queries=0)
     count = 125 if key in TODO else study.expected(key, True)["queries"]
-    reused = REUSED[mode][key]
+    reused = comparison.reused[mode][key]
     proof = "miss" if not reused else "hit" if reused == count else "partial"
     return dict(status=0, proof=proof, queries=count, reused=reused)
 
 
-def validate(key, mode, trial):
-    require(trial["artifact"] == ARTIFACTS[key] and trial["reply"] == expected(key, mode),
+def validate(key, mode, trial, comparison=DEPENDENCIES):
+    require(trial["artifact"] == ARTIFACTS[key] and trial["reply"] == expected(key, mode, comparison),
             f"wrong result or reuse for {mode} {key}")
     for field in ("prime_ns", "edit_ns"):
         require(type(trial[field]) is int and trial[field]>0, "missing elapsed time")
 
 
-def compute(data):
-    require(data["prior"] == PRIOR and data["revision"] == REVISION and data["pins"] == PINS
+def compute(data, comparison=DEPENDENCIES):
+    require(data["prior"] == comparison.prior and data["revision"] == comparison.revision
+            and data["pins"] == comparison.pins
             and data["acceptance"] == "NOT_RUN" and data["seed"] == SEED
             and data["warmup"] == study.WARMUP and data["rounds"] == study.ROUNDS,
             "changed proof dependency experiment")
-    return study.paired(data, CASES, schedule(), validate)
+    return study.paired(data, CASES, schedule(), partial(validate, comparison=comparison))
 
 
-def export():
-    data = json.loads(ARCHIVE.read_bytes())
-    stats = compute(data)
+def export(comparison=DEPENDENCIES):
+    data = json.loads(comparison.archive.read_bytes())
+    stats = compute(data, comparison)
     require(stats == data["intervals"], "incorrect dependency intervals")
     rows = {"recheck": [], "total": []}
     out = StringIO()
@@ -139,7 +163,7 @@ def export():
                     "simultaneous95_low", "simultaneous95_high", "queries", "prior_reused",
                     "current_reused", "outcome"])
     for key, (label, _, _) in CASES.items():
-        before, after = (expected(key, mode) for mode in ("baseline", "candidate"))
+        before, after = (expected(key, mode, comparison) for mode in ("baseline", "candidate"))
         for phase in ("edit", "pair"):
             cell = stats["cells"][f"{key}/{phase}"]
             times = [cell[mode]["median"] for mode in ("baseline", "candidate")]
@@ -150,12 +174,13 @@ def export():
     return rows, out.getvalue()
 
 
-def collect(tools, dest):
+def collect(tools, dest, comparison=DEPENDENCIES):
     cpus = sorted(os.sched_getaffinity(0))
     require(len(cpus) == 1 and not dest.exists(), "pin to one CPU and choose a new path")
-    data = dict(prior=PRIOR, revision=REVISION, pins=PINS, acceptance="NOT_RUN", seed=SEED,
+    data = dict(prior=comparison.prior, revision=comparison.revision, pins=comparison.pins,
+                acceptance="NOT_RUN", seed=SEED,
                 warmup=study.WARMUP, rounds=study.ROUNDS, cpu=cpus[0], nice=os.nice(0),
-                compilers=fingerprint(tools), samples=[])
+                compilers=fingerprint(tools, comparison), samples=[])
     with tempfile.TemporaryDirectory(dir="build") as tmp:
         work = Path(tmp).resolve()
         for n, key, first in schedule():
@@ -163,12 +188,12 @@ def collect(tools, dest):
             for mode in (first, "candidate" if first == "baseline" else "baseline"):
                 tool = tools[mode]
                 sample[mode] = todo(tool, work, key) if key in TODO else study.invocation(tool, work, key, True)
-                validate(key, mode, sample[mode])
+                validate(key, mode, sample[mode], comparison)
             data["samples"].append(sample)
             if len(data["samples"]) % len(CASES) == 0:
                 print("Checked block", n+1, flush=True)
-    require(fingerprint(tools) == data["compilers"], "inputs changed")
-    data["intervals"] = compute(data)
+    require(fingerprint(tools, comparison) == data["compilers"], "inputs changed")
+    data["intervals"] = compute(data, comparison)
     with dest.open("x") as out:
         print(json.dumps(data, separators=(",", ":")), file=out)
 
@@ -178,5 +203,7 @@ if __name__ == "__main__":
     parser.add_argument("prior", type=Path)
     parser.add_argument("current", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--dispatch", action="store_true", help="compare literal calls with whole definitions")
     args = parser.parse_args()
-    collect(dict(baseline=args.prior.resolve(), candidate=args.current.resolve()), args.output)
+    collect(dict(baseline=args.prior.resolve(), candidate=args.current.resolve()), args.output,
+            DISPATCH if args.dispatch else DEPENDENCIES)

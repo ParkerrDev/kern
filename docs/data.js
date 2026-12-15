@@ -893,6 +893,112 @@ const kernData = {
       ]
     ]
   },
+  "dispatch": {
+    "recheck": [
+      [
+        "No edit",
+        0.804,
+        0.802
+      ],
+      [
+        "Output buffer",
+        0.783,
+        0.833
+      ],
+      [
+        "Tie rule",
+        10.986,
+        10.953
+      ],
+      [
+        "Extra law",
+        11.993,
+        11.435
+      ],
+      [
+        "Slot formula",
+        31.847,
+        31.777
+      ],
+      [
+        "Pair selection",
+        11.8,
+        12.039
+      ],
+      [
+        "False law",
+        20.813,
+        20.118
+      ],
+      [
+        "Row count",
+        231.208,
+        31.389
+      ],
+      [
+        "Progress bar",
+        203.623,
+        18.383
+      ],
+      [
+        "Stale click",
+        434.769,
+        29.66
+      ]
+    ],
+    "total": [
+      [
+        "No edit",
+        35.669,
+        35.636
+      ],
+      [
+        "Output buffer",
+        35.9,
+        35.882
+      ],
+      [
+        "Tie rule",
+        45.738,
+        45.941
+      ],
+      [
+        "Extra law",
+        47.117,
+        46.732
+      ],
+      [
+        "Slot formula",
+        66.93,
+        66.469
+      ],
+      [
+        "Pair selection",
+        47.035,
+        46.739
+      ],
+      [
+        "False law",
+        54.909,
+        55.339
+      ],
+      [
+        "Row count",
+        435.978,
+        235.089
+      ],
+      [
+        "Progress bar",
+        407.088,
+        221.04
+      ],
+      [
+        "Stale click",
+        635.226,
+        233.573
+      ]
+    ]
+  },
   "checks": [
     {
       "cap": 99,

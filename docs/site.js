@@ -479,21 +479,27 @@ function drawScale() {
 }
 
 function drawSession() {
-  const phase = $("session-phase").value || "recheck";
+  const phase = $("session-phase").value || "literal";
+  const literal = phase === "literal" || phase === "startup";
   const dependencies = phase === "recheck" || phase === "total";
   const editing = phase === "edit" || phase === "combined";
+  $("session-dispatch").hidden = !literal;
+  $("session-calls").hidden = !literal;
   $("session-intro").hidden = !editing;
   $("session-dependencies").hidden = !dependencies;
   $("session-rechecks").hidden = !dependencies;
-  $("session-legacy").hidden = editing || dependencies;
+  $("session-legacy").hidden = editing || dependencies || literal;
   $("session-edits").hidden = !editing;
-  $("session-original").hidden = editing || dependencies;
-  if (dependencies) {
-    const total = phase === "total";
+  $("session-original").hidden = editing || dependencies || literal;
+  if (dependencies || literal) {
+    const total = phase === "total" || phase === "startup";
     $("session-heading").textContent = total ? "First check and rebuild" : "Rebuild after edit";
-    $("session-note").textContent = total ? "Includes startup and the first check. Pair selection and the progress bar got faster. Row count got slower. The other seven changes were inconclusive." : "Pair selection and the progress bar got faster. Row count got slower despite 75 reused checks. The other seven changes were inconclusive.";
+    const summary = literal ? "Both Todo edits and the stale click rejection got faster. The seven edit-distance comparisons were inconclusive." :
+      "Pair selection and the progress bar got faster. Row count got slower despite 75 reused checks. The other seven changes were inconclusive.";
+    $("session-note").textContent = (total ? "Includes startup and the first check. " : "") + summary;
     const names = ["No edit", "Buffer", "Tie rule", "Add law", "Slot", "Pairs", "Law", "Rows", "Bar", "Click"];
-    const entries = slopData.dependencies[phase].map(([, a, b], i) => [names[i], a, b]);
+    const study = literal ? slopData.dispatch : slopData.dependencies;
+    const entries = study[total ? "total" : "recheck"].map(([, a, b], i) => [names[i], a, b]);
     const rows = [...entries.slice(0, 6), entries[7], entries[8], entries[6], entries[9]];
     drawTimingPairs($("session-results"), rows, "Prior", "Now",
       {0: "Edit distance", 6: "Rune Todo", 8: "Time to rejection"}, "Change");

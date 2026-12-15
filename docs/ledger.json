@@ -6925,7 +6925,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ]
       },
       {
@@ -7673,7 +7675,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7712,7 +7716,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7751,7 +7757,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7790,7 +7798,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7829,7 +7839,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7868,7 +7880,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7907,7 +7921,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7946,7 +7962,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -7985,7 +8003,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8024,7 +8044,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8063,7 +8085,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8102,7 +8126,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8141,7 +8167,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8180,7 +8208,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8220,6 +8250,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "switchRun",
           "switchTests"
         ],
@@ -8261,6 +8293,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "switchRun",
           "switchTests"
         ],
@@ -8301,7 +8335,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8340,7 +8376,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8379,7 +8417,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8418,7 +8458,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8457,7 +8499,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8496,7 +8540,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8535,7 +8581,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8574,7 +8622,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8613,7 +8663,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8652,7 +8704,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8691,7 +8745,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8730,7 +8786,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8769,7 +8827,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8808,7 +8868,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8848,6 +8910,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "switchRun",
           "switchTests"
         ],
@@ -8889,6 +8953,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "switchRun",
           "switchTests"
         ],
@@ -8929,7 +8995,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -8968,7 +9036,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9007,7 +9077,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9046,7 +9118,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9085,7 +9159,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9124,7 +9200,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9163,7 +9241,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9202,7 +9282,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9241,7 +9323,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9280,7 +9364,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9319,7 +9405,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9358,7 +9446,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9397,7 +9487,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9436,7 +9528,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9476,6 +9570,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "switchRun",
           "switchTests"
         ],
@@ -9517,6 +9613,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "switchRun",
           "switchTests"
         ],
@@ -9557,7 +9655,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9596,7 +9696,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9635,7 +9737,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9674,7 +9778,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9713,7 +9819,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9752,7 +9860,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9791,7 +9901,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9830,7 +9942,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -9870,6 +9984,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "budgetChange",
           "budgetClient",
           "budgetReplay",
@@ -9928,6 +10044,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "budgetChange",
           "budgetClient",
           "budgetReplay",
@@ -9986,6 +10104,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "depDriver",
           "depBefore",
           "depAfter",
@@ -10033,6 +10153,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "depDriver",
           "depBefore",
           "depAfter",
@@ -10079,7 +10201,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10118,7 +10242,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10158,6 +10284,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "switchRun",
           "switchTests"
         ],
@@ -10199,6 +10327,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "switchRun",
           "switchTests"
         ],
@@ -10239,7 +10369,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10279,6 +10411,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "tailModel",
           "tailTests",
           "registerChainModel",
@@ -10347,7 +10481,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10386,7 +10522,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10425,7 +10563,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10465,6 +10605,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "tailModel",
           "tailTests",
           "registerChainModel",
@@ -10533,7 +10675,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10572,7 +10716,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10611,7 +10757,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10651,6 +10799,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "tailModel",
           "tailTests",
           "registerChainModel",
@@ -10719,7 +10869,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10758,7 +10910,9 @@
           "editTable",
           "dependenciesStudy",
           "dependenciesRun",
-          "dependenciesTable"
+          "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable"
         ],
         "core": false,
         "fixture_digest": null,
@@ -10798,6 +10952,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "workspaceRun",
           "namesWorkspace",
           "edgesWorkspace",
@@ -10851,6 +11007,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "workspaceRun",
           "namesWorkspace",
           "edgesWorkspace",
@@ -10904,6 +11062,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "workspaceRun",
           "namesWorkspace",
           "edgesWorkspace",
@@ -10957,6 +11117,8 @@
           "dependenciesStudy",
           "dependenciesRun",
           "dependenciesTable",
+          "dispatchRun",
+          "dispatchTable",
           "workspaceRun",
           "namesWorkspace",
           "edgesWorkspace",
@@ -26154,7 +26316,9 @@
           "sessionChecker",
           "editProofs",
           "editModel",
-          "dependencies"
+          "dependencies",
+          "dispatchCheck",
+          "dispatchModel"
         ],
         "core": false,
         "fixture_digest": null,
@@ -26175,7 +26339,9 @@
           "sessionChecker",
           "editProofs",
           "editModel",
-          "dependencies"
+          "dependencies",
+          "dispatchCheck",
+          "dispatchModel"
         ],
         "core": false,
         "fixture_digest": null,
@@ -32031,7 +32197,9 @@
           "sessionChecker",
           "editProofs",
           "editModel",
-          "dependencies"
+          "dependencies",
+          "dispatchCheck",
+          "dispatchModel"
         ]
       },
       {
@@ -32049,7 +32217,9 @@
           "sessionChecker",
           "editProofs",
           "editModel",
-          "dependencies"
+          "dependencies",
+          "dispatchCheck",
+          "dispatchModel"
         ]
       },
       {
@@ -32656,7 +32826,7 @@
     "build": {
       "label": "Build plans and gaps",
       "path": "evaluation/builds/README.md",
-      "sha256": "4ecc5c059ac6d26f7899f20110c3ce3064eea481bb687b11cd521d522db72619"
+      "sha256": "a62541a3345a1fb5c32bcbabc3f903c79ce83ddce04908c718ab4e824abe820e"
     },
     "micro": {
       "label": "Kernel oracles",
@@ -37073,6 +37243,26 @@
       "path": "src/incremental.s",
       "sha256": "dcaa257ba157944c40a94cd86abee0d3c9f7ed5a1a0e55081b81f708f0631717"
     },
+    "dispatchCheck": {
+      "label": "Checking branches for a known operation",
+      "path": "src/dispatch.s",
+      "sha256": "8829bca62088f944ca62ed7879787de1cbbd9855da8fba174d069396c9fc71a0"
+    },
+    "dispatchModel": {
+      "label": "Proof reuse for calls with a known operation",
+      "path": "proofs/Dispatch.lean",
+      "sha256": "c99a986e291f0b6a9bf49e339705c7177404fb73e4189f2bcebaa26e373cd0dd"
+    },
+    "dispatchRun": {
+      "label": "Paired measurements for known operations",
+      "path": "bench/dispatch.json",
+      "sha256": "609bccca927f29c796a2cb1abb5179663ad527ffb391d5803f11dc13de698250"
+    },
+    "dispatchTable": {
+      "label": "Edit and combined times for known operations",
+      "path": "docs/dispatch.csv",
+      "sha256": "6487edb823cc0df5b0e05b69f1f908a680143d7275d3c09b85d0433c4a3e27d4"
+    },
     "dependencies": {
       "label": "Rechecking proofs that depend on changed definitions",
       "path": "proofs/Dependencies.lean",
@@ -37081,7 +37271,7 @@
     "dependenciesStudy": {
       "label": "Proof dependencies in distance and Todo",
       "path": "evaluation/builds/dependencies.py",
-      "sha256": "a57a3ac180bcd8e1e42604e93962f76cae90e27fabcc724820502aa76a201ab6"
+      "sha256": "64b6e25559b724fcdcb564896684c9f6ce399e7928af477e750a2c0a2fc6e48e"
     },
     "dependenciesRun": {
       "label": "Raw checks and rebuilds in both compilers",
@@ -37746,7 +37936,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "e2fab8d9f15084edd6a814a0300e8714a60201a86031a5061d232871b8d02482"
+      "sha256": "1262be1b2766dbc681b3b60abbf818f67e27d65156ae51167fc152775acd56b5"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
