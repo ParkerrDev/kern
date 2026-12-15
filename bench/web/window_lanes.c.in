@@ -1,0 +1,15 @@
+                if (stop > end) stop = end;
+                while (i + 64/width <= stop) {
+                    int bad = 1;
+                    for (unsigned j = 0; j < 64/width; j += 16/width) {
+                        v128_t x = wasm_v128_load(items+i+j);
+                        if (width == 4)
+                            bad &= wasm_i32x4_all_true(wasm_v128_and(x,wasm_i32x4_splat(-65536)));
+                        else
+                            bad &= wasm_i64x2_all_true(wasm_v128_and(x,wasm_i64x2_splat(-65536)));
+                    }
+                    if (!bad) break;
+                    __builtin_memset(items+i,255,64);
+                    i += 64/width;
+                }
+                if (i == stop) continue;

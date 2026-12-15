@@ -730,6 +730,12 @@ wf_window:
     call wf_save_tag
     wb 5
     call wf_extend
+    cmp qword ptr [w_simd],0
+    je 1f
+    call wf_high_mask
+    jnc 1f
+    call wf_vector_prefix
+1:
     wb 0x0b,0x0b,0x22
     lea eax,[r13+8]
     call w_byte
@@ -750,6 +756,106 @@ wf_window:
     call wf_limit
     wb 0x49,0x0d,0,0x0b,0x0b
     ret
+
+# Read the already matched unsigned upper-bound test. Only nonnegative
+# signed LEBs of at most nine bytes qualify. The mask rejects values
+# above the smallest all-ones bound covering the accepted range. When
+# the threshold is not a power of two this can miss some rejections.
+wf_high_mask:
+    lea rsi,[wf_code+3]            # local.get 3, i64.const, then its payload
+    cmp r12d,4
+    jne 1f
+    inc rsi                        # i64.extend_i32_s
+1:  lea rdx,[wf_code+r15-8]       # comparison opcode
+    sub rdx,rsi
+    jbe .Lwf_no_mask
+    cmp rdx,9
+    ja .Lwf_no_mask
+    test byte ptr [rsi+rdx-1],64
+    jnz .Lwf_no_mask
+    xor eax,eax
+2:  dec edx
+    movzx ecx,byte ptr [rsi+rdx]
+    and ecx,127
+    shl rax,7
+    or rax,rcx
+    test edx,edx
+    jnz 2b
+    cmp byte ptr [wf_code+r15-8],0x56
+    je 3f
+    sub rax,1                      # >= k accepts through k-1
+    jc .Lwf_no_mask
+3:  cmp r12d,4
+    jne 4f
+    cmp rax,0x7fffffff
+    ja .Lwf_no_mask
+4:  xor ecx,ecx
+    test rax,rax
+    jz 5f
+    bsr rcx,rax
+    inc ecx
+5:  mov rax,-1
+    shl rax,cl
+    stc
+    ret
+.Lwf_no_mask:
+    clc
+    ret
+
+# The proposed limit is on the stack. Clamp it before reading any
+# vectors. Stop on the first inconclusive block without consuming it.
+# Branch 4 leaves the inner loop, block, both retry choices and the
+# rejection test when the span ends exactly on a 64-byte boundary.
+wf_vector_prefix:
+    mov r14,rax
+    inc qword ptr [ws_vectors]
+    wb 0x20,2
+    call wf_limit
+    wb 0x20,2,0x49,0x1b,0x21
+    lea eax,[r13+8]
+    call w_byte
+    wb 2,0x40,3,0x40,0x20,1,0x41,0xc0,0,0x6a
+    call wf_limit
+    wb 0x4b,0x0d,1
+    xor ebx,ebx
+1:  wb 0x20,1,0xfd,0,0x44,1
+    mov eax,ebx
+    call w_byte
+    mov rax,r14
+    cmp r12d,4
+    jne 2f
+    wb 0x41
+    call w_signed
+    wb 0xfd,0x11,0xfd,0x4e,0xfd,0xa3,1
+    jmp 3f
+2:  call w_const
+    wb 0xfd,0x12,0xfd,0x4e,0xfd,0xc3,1
+3:  test ebx,ebx
+    jz 4f
+    wb 0x71
+4:  add ebx,16
+    cmp ebx,64
+    jb 1b
+    wb 0x45,0x0d,1
+5:  call w_cursor_store
+    call wf_rejection
+    wb 0xfd
+    mov eax,0x11                   # splat the original rejection result
+    cmp r12d,4
+    je 6f
+    inc eax
+6:  call w_byte
+    wb 0xfd,0x0b,0x44,1
+    sub ebx,16
+    mov eax,ebx
+    call w_byte
+    test ebx,ebx
+    jnz 5b
+    xor r14d,r14d
+    wb 0x20,1,0x41,0xc0,0,0x6a,0x22,1
+    call wf_limit
+    wb 0x49,0x0d,0,0x0c,4,0x0b,0x0b
+    jmp wf_limit
 
 # The original cursor local is free between the two conversions.
 # High half is the tagged next position, low half is the deadline.

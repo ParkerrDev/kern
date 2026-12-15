@@ -56,6 +56,9 @@ def compile_examples(work):
         elif name == "rolling":
             variants["-i32"] = tuple(method + ":i32" for method in methods)
             variants["-batch"] = variants["-i32"]
+            for ending in ("-opt", "-opt-simd"):
+                variants["-batch" + ending] = variants["-i32"]
+                variants["-batch-i64" + ending] = methods
         elif name == "colors":
             variants["-batch"] = ("rgba", "luma:i32", "mix:i32")
         else:
@@ -70,6 +73,8 @@ def compile_examples(work):
             batch = ["--batch"] if suffix.startswith("-batch") else []
             if "-preserve" in suffix:
                 batch.append("--preserve-input")
+            if "-opt" in suffix:
+                batch.append("--opt")
             if suffix.endswith("-simd"):
                 batch.append("--simd")
             subprocess.run([ROOT / "slop", "build", source, "--target", "wasm32",

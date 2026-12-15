@@ -3,6 +3,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+from itertools import product
 from pathlib import Path
 from urllib.parse import urlsplit
 from zipfile import ZipFile
@@ -447,19 +448,25 @@ def test_rolling(page, output):
 
 
 def test_window_rows(page, output):
-    for suffix in (":i32",""):
-        names = [flag for name in ("push","reset","recent") for flag in ("--export",name+suffix)]
+    for suffix,flags,split in product((":i32",""),([],["--simd"]),(False,True)):
+        names = [flag for name in ("push","recent","reset") for flag in ("--export",name+suffix)]
+        layout = ["--preserve-input"] if split else []
         subprocess.run(["./slop","build","docs/web/rolling.kn","--target","wasm32","--io",
-                        "--batch","--opt","--preserve-input",*names,"-o",output],check=True)
-        assert page.evaluate("""async ([bytes,narrow]) => {
+                        "--batch","--opt",*flags,*layout,*names,"-o",output],check=True)
+        if not split:
+            stem = "rolling-batch" + ("" if suffix else "-i64") + "-opt"
+            name = stem + ("-simd" if flags else "") + ".wasm"
+            with ZipFile(ROOT / "downloads/slop-web.zip") as sdk:
+                assert sdk.read("slop-web/"+name) == output.read_bytes()
+        assert page.evaluate("""async ([bytes,narrow,split]) => {
           const {loadSlopLibrary,supportsSlopTaskBatches} = await import('./slop.mjs')
           if (!supportsSlopTaskBatches()) return true
           const app = await loadSlopLibrary(new Uint8Array(bytes))
           const scalar = (await loadSlopLibrary(app.module)).instance.exports
           const method = (narrow ? app.bindMapI32 : app.bindMap)('push',1)
-          if (!method.preservesInput) return false
+          if (method.preservesInput!==split) return false
           const cast = narrow ? Number : BigInt
-          for (const n of [5,9,12,255,256,257,1023,1024,1025,1028,2049,2307,4095,4097,4099,8192,8195,131075]) {
+          for (const n of [5,9,12,255,256,257,1023,1024,1025,1028,2049,2307,4095,4097,4099,8192,8195,131075,131077]) {
             const block = method.prepareMap(n)
             for (let i=0;i<n;i++) {
               const p = i%2048
@@ -469,14 +476,16 @@ def test_window_rows(page, output):
                         n===4097 ? (i%21<11 ? 65536 : i) :
                         n===4099 ? (i%37<19 ? -1 : i) :
                         n===8195 ? (p===1539 ? 17 : p%2 ? 65536 : -1) :
+                        n===131077 ? (i%509===0 ? 123 : i%2 ? 65536 : -2147483648) :
                         p<4 ? -1 : p>1007 && p<1100 ? 65535 : i%4===1 ? 65536 : i%100
               block.input[i] = cast(x)
             }
             const before = block.input.slice()
             for (let pass=0;pass<2;pass++) {
+              if (!split && pass) block.input.set(before)
               const result = block.run()
               for (let i=0;i<n;i++) {
-                if (block.input[i]!==before[i] || result[i]!==scalar.push(before[i])) return false
+                if ((split && block.input[i]!==before[i]) || result[i]!==scalar.push(before[i])) return false
               }
               for (let i=0;i<64;i++) {
                 if (app.instance.exports.recent(cast(i))!==scalar.recent(cast(i))) return false
@@ -484,7 +493,7 @@ def test_window_rows(page, output):
             }
           }
           return true
-        }""",[list(output.read_bytes()),bool(suffix)])
+        }""",[list(output.read_bytes()),bool(suffix),split])
 
 
 def test_method_faults(page, output):

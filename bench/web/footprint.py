@@ -18,6 +18,8 @@ FILTERS = BYTE_FILTERS | {"filters-batch.wasm", "filters-batch-simd.wasm"}
 COLUMNS = {"columns-chunks.wasm", "columns-chunks-vector.wasm"}
 POINTS = {"points.wasm", "points-batch.wasm", "points-batch-simd.wasm",
           "points-batch-preserve.wasm", "points-batch-preserve-simd.wasm"}
+WINDOWS = {"rolling-batch-opt.wasm", "rolling-batch-opt-simd.wasm",
+           "rolling-batch-i64-opt.wasm", "rolling-batch-i64-opt-simd.wasm"}
 OLD_DIGEST = "1b3f265ca924ffb7e84f796cf0e347d98e0c16d4f16a7238c3ac359d5fb23e8d"
 
 
@@ -56,7 +58,7 @@ def verify():
     additions = {"normalize-chunks-vector.wasm", "colors.wasm", "rolling.wasm", "rolling-i32.wasm",
                  "colors-batch.wasm", "rolling-batch.wasm", "vectors.wasm", "vectors-batch.wasm",
                  "vectors-batch-simd.wasm", "ripples-simd.wasm", "ripples-relaxed.wasm"}
-    if old.keys() | additions | COLUMNS | FILTERS | POINTS != new.keys():
+    if old.keys() | additions | COLUMNS | FILTERS | POINTS | WINDOWS != new.keys():
         raise ValueError("Review the SDK module set")
     return old, new
 

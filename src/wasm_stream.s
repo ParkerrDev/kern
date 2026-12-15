@@ -617,11 +617,7 @@ ws_link:
     jb .Lws_next
     cmp qword ptr [ws_needed],0
     jne stream_policy
-    cmp qword ptr [w_simd],0
-    je 1f
-    cmp qword ptr [ws_vectors],0
-    je ws_no_vector
-1:  ret
+    ret
 
 # Private i64 globals start at zero. Every write contributes to the
 # unsigned maximum, including writes in later procedures and aliases.
@@ -932,7 +928,7 @@ ws_raw_body:
     jb stream_policy
     jmp ws_copy_checked
 ws_no_vector:
-    error "E08 task SIMD requires a vector byte operation, wrap_sum64 or an eligible floating-point batch"
+    error "E08 task SIMD requires a vector byte operation, wrap_sum64, an eligible floating-point batch or an optimized rolling window"
 ws_chunks_usage:
     error "E08 --chunks requires --target wasm32 --io --stream and proc chunk() or proc chunk(n) with buf input"
 
@@ -1197,6 +1193,12 @@ w_stream_finish:
 1:
 .Lws_code:
     call w_code
+    # Named task batches can emit vectors after helper linking.
+    cmp qword ptr [w_simd],0
+    je 1f
+    cmp qword ptr [ws_vectors],0
+    je ws_no_vector
+1:
     mov rax,[wl_next]
     cmp rax,[wl_stop]
     jne stream_policy

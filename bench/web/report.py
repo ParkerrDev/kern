@@ -67,10 +67,11 @@ import cursor_report
 import reject_report
 import transition_report
 import window_span_report
+import window_order_report
 from count_pair import PREVIOUS, previous_driver
 from count_control import CASES as SWAPS, SLOTS
 from files import LABELS, hashes as file_hashes
-from footprint import BASE, COLUMNS as COLUMN_MODULES, FILTERS as FILTER_MODULES, POINTS, verify as verify_sdk
+from footprint import BASE, COLUMNS as COLUMN_MODULES, FILTERS as FILTER_MODULES, POINTS, WINDOWS, verify as verify_sdk
 from paired import BEFORE, TASKS
 from transport import ENGINES, hashes
 
@@ -858,7 +859,7 @@ def footprint():
     compact = normalize_report.read(normalize_report.HISTORY + "footprint.json")["current"]["modules"]
     last = normalize_report.read(f"history/{normalize_report.COMPACT}/footprint.json")["current"]["modules"]
     pair = normalize_report.read(f"history/{normalize_report.PAIR}/footprint.json")["current"]["modules"]
-    require_keys(current, compact.keys() | COLUMN_MODULES | FILTER_MODULES | POINTS | {"rolling.wasm", "rolling-i32.wasm",
+    require_keys(current, compact.keys() | COLUMN_MODULES | FILTER_MODULES | POINTS | WINDOWS | {"rolling.wasm", "rolling-i32.wasm",
                                             "colors-batch.wasm", "rolling-batch.wasm",
                                             "vectors.wasm", "vectors-batch.wasm", "vectors-batch-simd.wasm",
                                             "ripples-simd.wasm", "ripples-relaxed.wasm"})
@@ -952,6 +953,7 @@ def render(rebuilt):
     reject_report.published()
     transition_report.published()
     window_span_report.published()
+    window_order_report.published()
     frame_buffer_report.published()
     kernels = read("samples.json")
     frames = read("frames.json")
@@ -1064,4 +1066,4 @@ if __name__ == "__main__":
           "144 median and mask probe rounds, 1280 filter comparison rounds and 192 expanded median rounds, "
           "384 triple input probe rounds, 1280 full filter rounds and 768 expanded triple rounds, "
           "352 channel probe rounds, 1280 full filter rounds and 256 expanded channel rounds, 1152 packed byte rounds, "
-          "1344 byte predicate rounds, 2112 byte shuffle rounds, 768 byte weight rounds, 1280 point rounds, 3616 wide float rounds (192 unscored, 96 diagnostic), 512 input reuse rounds, 1572 rolling rounds (612 unscored), 2432 conditional window rounds (512 unscored), 3840 byte cursor rounds (704 unscored), 4800 rejection rounds (768 unscored), 6656 transition rounds (1024 unscored), 12544 window span rounds (3904 unscored)")
+          "1344 byte predicate rounds, 2112 byte shuffle rounds, 768 byte weight rounds, 1280 point rounds, 3616 wide float rounds (192 unscored, 96 diagnostic), 512 input reuse rounds, 1572 rolling rounds (612 unscored), 2432 conditional window rounds (512 unscored), 3840 byte cursor rounds (704 unscored), 4800 rejection rounds (768 unscored), 6656 transition rounds (1024 unscored), 12544 window span rounds (3904 unscored), 7968 window order rounds (2208 unscored)")

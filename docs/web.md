@@ -386,7 +386,11 @@ When neither check settles a group, Slop decides each replacement individually. 
 
 For 2,048 rows after that boundary, two consecutive inconclusive tests suffice to continue to the next multiple of 2,048. Each such extension starts another 2,048-row interval. A fully accepted or rejected group breaks the sequence of misses. The second test must start before the interval ends. All spans stop before the final one to three rows, which use the original method. Each batch starts fresh.
 
-The compiler requires a complete match for the update and return, a low-bit mask and a cursor bound that holds for every writer. Both in-place and `--preserve-input` batches qualify. The i32 library is 778 bytes by default and 1,627 bytes with `--opt`. The [previous version](../bench/web/transitions.md) used 1,571 bytes with `--opt`. See the [fifteen input patterns](../bench/web/window-spans.md) for timings and limits. The downloadable SDK keeps the default loop.
+The compiler requires a complete match for the update and return, a low-bit mask and a cursor bound that holds for every writer. Both in-place and `--preserve-input` batches qualify. The i32 library is 778 bytes by default and 1,627 bytes with `--opt`. The [previous version](../bench/web/transitions.md) used 1,571 bytes with `--opt`. See the [fifteen input patterns](../bench/web/window-spans.md) for timings and limits. The downloadable SDK includes all three loops.
+
+Add `--simd` to the `--opt` command for a 1,793-byte i32 module. On entry to a long span, Slop checks 64 bytes at a time. Each lane must have a set bit above the highest bit of the largest accepted value. For example, 65536 and −2147483648 both fail the rolling sum's test, even though their AND is zero. Only after all lanes fail does Slop write the rejection results. If any lane might pass, Slop checks the remaining rows individually, starting at that block. The final partial block takes the same checked path.
+
+Load `rolling-batch-opt.wasm` and `rolling-batch-opt-simd.wasm` as the scalar and SIMD options to `loadSlopLibrary` after checking `supportsSlopTaskBatches()`. For BigInt use `rolling-batch-i64-opt.wasm` and `rolling-batch-i64-opt-simd.wasm`. See the [eighteen input patterns](../bench/web/window-order.md) for where these checks help or cost time.
 
 ## Run a library in a worker
 

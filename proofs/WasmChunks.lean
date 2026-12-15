@@ -465,6 +465,31 @@ theorem windowLookahead (pos stop base stride lane : Nat)
         (pos + 32) % stride = 0) := by
   rcases group with rfl | rfl <;> omega
 
+/- A set bit outside the low mask proves the original unsigned guard.
+   A zero intersection is inconclusive, including for a non-power-of-two
+   number of accepted values. The narrow ABI sign extends each lane. -/
+theorem windowVector64 (x k mask : BitVec 64) (low : mask &&& (mask + 1) = 0)
+    (bound : k ≤ mask) (high : x &&& ~~~mask ≠ 0) : k < x := by
+  bv_decide
+
+theorem windowVector32 (x k mask : BitVec 32) (low : mask &&& (mask + 1) = 0)
+    (bound : k ≤ mask) (high : x &&& ~~~mask ≠ 0) :
+    k.zeroExtend 64 < x.signExtend 64 := by
+  bv_decide
+
+/- Check the complete 64 bytes before loading any of the four vectors.
+   An inconclusive prefix leaves pos unchanged for the ordinary loop. -/
+theorem windowVectorBounds (pos stop base stride lane : Nat)
+    (size : base + stop < 2^31) (cursor : pos ≤ stop)
+    (group : stride = 16 ∨ stride = 32) (aligned : pos % stride = 0)
+    (part : lane < 4) :
+    pos + 64 < 2^32 ∧
+      (pos + 64 ≤ stop →
+        pos + 16 * lane + 16 ≤ stop ∧
+        base + pos + 16 * lane + 16 ≤ base + stop ∧
+        (pos + 64) % stride = 0) := by
+  rcases group with rfl | rfl <;> omega
+
 /- The OR and increment cannot wrap inside checked task memory. The
    clamped byte position stops after a positive number of whole groups.
    A group is 16 bytes for i32 or 32 for i64. -/

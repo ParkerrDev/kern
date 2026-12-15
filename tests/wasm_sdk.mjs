@@ -130,6 +130,25 @@ if (supportsSlopTaskBatches()) {
   assert.deepEqual([...readback.run()],[3,7,5])
   assert.deepEqual([...sums],[5,12,-1,15])
   assert.equal(bulk.bindI32('reset',0)(),0)
+  for (const wide of [false,true]) {
+    const Type = wide ? BigInt64Array : Int32Array
+    const cast = wide ? BigInt : Number
+    const stem = wide ? 'rolling-batch-i64-opt' : 'rolling-batch-opt'
+    const scalar = await read(stem+'.wasm')
+    const simd = await read(stem+'-simd.wasm')
+    const app = await loadSlopLibrary({scalar,simd})
+    const normal = await loadSlopLibrary(scalar)
+    const input = Type.from({length:131077},(_,i)=>cast(i%509 ? (i%2 ? -2147483648 : 65536) : i%65536))
+    const map = lib => (wide ? lib.bindMap : lib.bindMapI32)('push',1).map(input)
+    const sums = map(app)
+    assert.deepEqual(sums,map(normal))
+    let sum = 0
+    for (let i=0;i<input.length;i++) {
+      if (!(i%509)) sum += i%65536 - (i<64*509 ? 0 : (i-64*509)%65536)
+      assert.equal(sums[i],cast(i%509 ? -1 : sum))
+    }
+    assert.equal(app.instance.exports.recent(cast(0)),cast((input.length-1-(input.length-1)%509)%65536))
+  }
 }
 const palette = await createSlopLibraryWorker(packed.module)
 try {

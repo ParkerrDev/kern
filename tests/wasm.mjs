@@ -927,6 +927,13 @@ function guardedBatches() {
 
 function windowBatches() {
   if (!supportsKernTaskBatches()) return
+  for (const simd of supportsKernSIMD() ? [false,true] : [false]) {
+    windowCases(simd)
+  }
+  console.log('Conditional window updates, vector rejections, stale cells and cursor bounds passed')
+}
+
+function windowCases(simd) {
   for (const narrow of [true,false]) for (const split of [false,true]) {
     const Type = narrow ? Int32Array : BigInt64Array
     const cast = narrow ? Number : BigInt
@@ -934,6 +941,13 @@ function windowBatches() {
     const opts = ['--io','--batch','--opt',...exportsFor('at','pos',narrow?'feed:i32':'feed','value','clear')]
     const method = split ? 'map-out.feed' : 'map.feed'
     if (split) opts.push('--preserve-input')
+    if (simd && !split) {
+      const exports = exportsFor(narrow?'push:i32':'push',narrow?'recent:i32':'recent',narrow?'reset:i32':'reset')
+      reject('docs/web/rolling.kn','E08',[...target,'--io','--batch','--simd',...exports])
+    }
+    function rejectVector(file) {
+      reject(file,'E08',[...target,...opts,'--simd'])
+    }
     function buildWindow(size,{mask=size-1,guard='>=1001u',advance='i+1',extra='',reject=-7,fast=true}={}) {
       const file = program(`task {
         var sum;
@@ -952,7 +966,8 @@ function windowBatches() {
         proc clear(){${extra}sum=0;return 0;}
         proc main(){return 0;}
       }`)
-      const module = new WebAssembly.Module(compile(file,opts))
+      if (simd && !fast) rejectVector(file)
+      const module = new WebAssembly.Module(compile(file,simd && fast ? [...opts,'--simd'] : opts))
       if (process.env.KERN_WABT) {
         const wat = run('wasm2wat',[dir+'/test.wasm'])
         const id = wat.split('(export "'+method+'" (func ')[1].split(')')[0]
@@ -960,7 +975,10 @@ function windowBatches() {
         const selects = (fn.match(/\bselect\b/g)??[]).length
         if (!fast) assert.ok(selects<=1)
         else {
-          assert.equal(selects,10) // Two per row, a span choice and the clamped end.
+          assert.equal(selects,simd?11:10) // Vector reads need their own clamped end.
+          for (const op of ['v128.load 1','v128.store 1',narrow?'i32x4.all_true':'i64x2.all_true']) {
+            assert.equal(fn.split(op).length-1,simd?4:0,op)
+          }
           assert.equal(fn.split('i64.shr_u').length-1,narrow?3:2) // Includes the i32 lookahead.
           const accept = guard.startsWith('>=') ? 'i64.lt_u' : 'i64.le_u'
           assert.equal(fn.split(accept).length-1,4)
@@ -1065,6 +1083,54 @@ function windowBatches() {
       for (let j=0;j<64;j++) assert.equal(api.at(BigInt(j)),BigInt(j<5?j+1:0))
     }
 
+    // Check mask generation at zero, signed LEB boundaries and the top
+    // signed i32 input. A value just over the limit may still fit the mask.
+    if (simd) for (const k of [0,1,62,63,64,8191,8192,2147483647]) {
+      const guard = k===8191 ? '>=8192u' : '>'+k+'u'
+      const api = buildWindow(1,{guard})
+      const view = new Type(api.memory.buffer).fill(cast(-33))
+      const n = 515
+      const expected = view.slice()
+      let last = 0
+      for (let i=0;i<n;i++) {
+        const x = i%97===45 ? k : i%97===46 ? k+1 : i%2 ? bottom : top
+        view[i] = expected[i] = cast(x)
+      }
+      for (let i=0;i<n;i++) {
+        const x = Number(view[i])
+        expected[(split?n:0)+i] = cast(x<0 || x>k ? -7 : last=x)
+      }
+      api[method](n)
+      assert.deepEqual(view,expected)
+      assert.equal(api.value(),BigInt(last))
+      assert.equal(api.at(0n),BigInt(last))
+    }
+
+    // Disjoint high bits defeat the packed AND. A valid lane anywhere in
+    // the second vector block must stop rejection before any of its stores.
+    if (simd) for (const reject of [-64,-1,0,1,63]) {
+      const make = () => buildWindow(8,{reject,guard:reject<0?'>1000u':'>=1001u'})
+      const api = make(), scalar = make()
+      const lanes = 64/Type.BYTES_PER_ELEMENT
+      const edge = 16+2*lanes
+      for (const n of [edge-1,edge,edge+1,limit-1,limit]) {
+        for (let lane=-1;lane<lanes;lane++) {
+          const view = new Type(api.memory.buffer).fill(cast(-33))
+          for (let j=0;j<n;j++) view[j] = cast(j%2 ? bottom : 1024)
+          const start = n===limit ? n-lanes : edge-lanes
+          if (lane>=0) view[start+lane] = cast(1000-lane)
+          if (n===edge+1) view[n-1] = cast(1001)
+          const expected = view.slice()
+          for (let i=0;i<n;i++) expected[(split?n:0)+i] = scalar.feed(view[i])
+          api[method](n)
+          assert.deepEqual(view,expected)
+          assert.equal(api.pos(),scalar.pos())
+          assert.equal(api.value(),scalar.value())
+          for (let j=0n;j<8n;j++) assert.equal(api.at(j),scalar.at(j))
+        }
+      }
+    }
+
     // Exercise both halves of every packed load. One valid reading
     // anywhere in the lookahead has to stop the run before that group.
     for (const reject of [-64,-1,0,1,63]) {
@@ -1142,7 +1208,6 @@ function windowBatches() {
     assert.deepEqual(view,expected)
     assert.throws(()=>faulty.value(),WebAssembly.RuntimeError)
   }
-  console.log('Conditional window updates, stale cells, rejected groups and cursor bounds passed')
 }
 
 async function groupedBatches() {
