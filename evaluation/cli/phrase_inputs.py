@@ -38,13 +38,13 @@ NOISE = (
 )
 
 
-def commands():
+def commands(jobs=JOBS):
     args = ["-j1", "-Fi", "--"]
     flags = ["--no-config", "--color", "never", "-a", *args]
     return {k: dict(stdin=file, SlopLang=["/lgrep", "--unicode", *args, p],
                     Previous=["/previous", "--unicode", *args, p],
                     Blood=["/bgrep", *flags, p], ripgrep=["/rg", *flags, p])
-            for k, (file, p) in JOBS.items()}
+            for k, (file, p) in jobs.items()}
 
 
 def log_lines():
@@ -68,15 +68,15 @@ def source_lines():
                 yield line if line.endswith(b"\n") else line+b"\n"
 
 
-def inputs(root, source=True):
+def inputs(root, source=True, *, jobs=JOBS, extra=()):
     mapping = folding.reference()
-    hashes = {k: sha256() for k in JOBS}
-    counts = dict.fromkeys(JOBS, 0)
+    hashes = {k: sha256() for k in jobs}
+    counts = dict.fromkeys(jobs, 0)
     files = {}
-    for file, reader in (("log", log_lines), ("near", near_lines), ("source", source_lines)):
+    for file, reader in (("log", log_lines), ("near", near_lines), ("source", source_lines), *extra):
         if file == "source" and not source:
             continue
-        words = {k: word.translate(mapping) for k, (f, word) in JOBS.items() if f == file}
+        words = {k: word.translate(mapping) for k, (f, word) in jobs.items() if f == file}
         path = root/file
         rows = 0
         with path.open("wb") as output:
@@ -90,4 +90,4 @@ def inputs(root, source=True):
                         counts[k] += 1
         files[file] = dict(size=path.stat().st_size, rows=rows, sha256=paired.digest(path),
                            case_sha256=paired.digest(folding.DATA))
-    return files, {k: dict(count=counts[k], sha256=hashes[k].hexdigest()) for k in JOBS if JOBS[k][0] in files}
+    return files, {k: dict(count=counts[k], sha256=hashes[k].hexdigest()) for k in jobs if jobs[k][0] in files}
