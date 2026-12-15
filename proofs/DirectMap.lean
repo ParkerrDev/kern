@@ -662,4 +662,49 @@ theorem reserveEight (state : Span cap home pos limit used) (remaining : Nat)
   rw [Nat.mod_eq_of_lt (show remaining < 2^32 by omega)]
   omega
 
+/- A zero lookup uses its tag. For any other key, equality at a
+   predicted slot is sufficient. A miss makes no claim about absence. -/
+theorem nearHit (valid : Valid cap s f) (tag : s.tag = i+1) (k : Nat) :
+    let home := k % cap
+    let j := if k = 0 then i else if home = i then (home+1) % cap else home
+    j < cap ∧ (packed (s.t j) % 2^32 = k → some (packed (s.t j) / 2^32) = f k) := by
+  obtain ⟨bound,zero⟩ := taggedIndex valid tag
+  by_cases z : k = 0
+  · subst k
+    simpa using And.intro bound (fun (_ : packed (s.t i) % 2^32 = 0) => zero)
+  have positive : 0 < cap := by omega
+  let j := if k % cap = i then (k % cap+1) % cap else k % cap
+  simp only [z, ↓reduceIte]
+  change j < cap ∧ (packed (s.t j) % 2^32 = k → some (packed (s.t j) / 2^32) = f k)
+  constructor
+  · unfold j
+    split <;> exact Nat.mod_lt _ positive
+  intro eq
+  obtain ⟨m,loc,_,_,fits,_⟩ := valid
+  cases row : s.t j with
+  | none => simp [row,packed] at eq; omega
+  | some entry =>
+    obtain ⟨q,w⟩ := entry
+    obtain ⟨key,val⟩ := fits _ _ _ row
+    rw [row,(word key val).2.1] at eq
+    subst q
+    cases h : f k with
+    | none => exact False.elim (m.live j k w row h)
+    | some b =>
+      obtain ⟨r,found,live⟩ := m.hit k b h
+      have same := Option.some.inj ((loc j k w row).symm.trans found)
+      subst r
+      rw [Option.some.inj (row.symm.trans live)]
+      exact congrArg some (word (fits _ _ _ live).1 (fits _ _ _ live).2).2.2
+
+theorem shortSpan (state : Span cap home pos limit used) (fits : 16 + 8*cap ≤ 2^29) :
+    let last := BitVec.ofInt 32 ((limit : Int) - 8)
+    ((BitVec.ofNat 32 pos).toInt ≤ (last + BitVec.ofInt 32 4).toInt ↔ pos + 4 ≤ limit) := by
+  unfold Span at state
+  dsimp only
+  have p : BitVec.ofNat 32 pos = BitVec.ofInt 32 pos := by simp
+  rw [p, ← BitVec.ofInt_add]
+  repeat rw [BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)]
+  omega
+
 end DirectMap

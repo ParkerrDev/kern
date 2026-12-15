@@ -3051,6 +3051,37 @@ tx_get32s:
 .Lquery_collisions:
     add rdi,16
     pxor xmm3,xmm3
+    mov r10d,[rdi-12]
+    dec r10d
+    js .Lquery_displaced
+    # With a live zero tag, try the exact zero slot or skip it at home.
+    # On mismatch retry this query and the remaining rows with bounded probes.
+.Lquery_near_row:
+    mov r11,r13
+.Lquery_near:
+    mov edx,[rbx]
+    mov eax,edx
+    and eax,esi
+    cmp eax,r10d
+    jne 1f
+    inc eax
+    and eax,esi
+1:  test edx,edx
+    cmovz eax,r10d
+    mov rcx,[rdi+rax*8]
+    cmp ecx,edx
+    jne .Lquery_probe
+    shr rcx,32
+    mov byte ptr [rbp],1
+    mov [rbp+1],ecx
+    add rbx,4
+    add rbp,5
+    dec r11
+    jnz .Lquery_near
+    add rbx,r14
+    dec r12
+    jnz .Lquery_near_row
+    jmp .Lquery_done
 .Lquery_displaced:
     mov r11,r13
 .Lquery_probe:
@@ -3074,7 +3105,22 @@ tx_get32s:
     pshufd xmm2,xmm2,0
 .Lquery_check:
     cmp eax,r9d
+    jle .Lquery_scan
+    # r9d is capacity minus eight. Four complete slots still fit here
+    # when the index is at most capacity minus four.
+    lea ecx,[r9+4]
+    cmp eax,ecx
     jg .Lquery_tail
+    tx_candidates4 xmm0,xmm1,0
+    movmskps ecx,xmm0
+    test ecx,ecx
+    jnz .Lfour_candidate
+    add eax,4
+    jmp .Lquery_tail
+.Lfour_candidate:
+    bsf ecx,ecx
+    add eax,ecx
+    jmp .Lquery_slot
 .Lquery_scan:
     tx_candidates4 xmm0,xmm1,0
     tx_candidates4 xmm4,xmm5,32
@@ -3337,6 +3383,11 @@ tx_put32s:
     test r8d,r8d
     jz .Lrows_search
     inc eax
+    and eax,esi
+    cmp [rdi+rax*8],r8d
+    je 3b
+    # A nonzero match one past home proves replacement. Never insert here.
+    lea eax,[r8+1]
     and eax,esi
     cmp [rdi+rax*8],r8d
     je 3b

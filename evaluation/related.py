@@ -639,6 +639,12 @@ GUIDES = {
     "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
     "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
     "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
+    "mapNear": ("Map probes, regressions and controls", "evaluation/micro/map_near.md"),
+    "mapNearCode": ("Measure and replay predicted map probes", "evaluation/micro/map_near.py"),
+    "mapNearTests": ("Check map probe cases and verdicts", "evaluation/micro/test_map_near.py"),
+    "mapNearTable": ("All map probe comparisons", "evaluation/micro/history/map_near/comparisons.csv"),
+    "mapNearPrograms": ("Map probe programs, conditions and counters", "evaluation/micro/history/map_near/programs.json"),
+    "mapNearSamples": ("Raw map probe times", "evaluation/micro/history/map_near/samples.xz"),
     "mapWriter": ("Direct inserts and eight-slot searches with two map callers", "evaluation/micro/map_writer.md"),
     "mapWriterCode": ("Build both map writers and measure both callers", "evaluation/micro/map_writer.py"),
     "mapWriterPatch": ("Apply the measured writer change to the previous runtime", "evaluation/micro/history/map_writer/writer.patch"),
@@ -1675,7 +1681,8 @@ def related(group, key, row):
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") == "hash_map_lookup":
-            return [*SUITES["BS-MICRO"], "mapWriter", "mapWriterCode", "mapWriterReplay",
+            return [*SUITES["BS-MICRO"], "mapNear", "mapNearCode", "mapNearTests",
+                    "mapNearTable", "mapNearPrograms", "mapNearSamples", "mapWriter", "mapWriterCode", "mapWriterReplay",
                     "mapWriterTests", "mapWriterPatch", "mapWriterTable", "mapWriterPrograms", "mapWriterSamples",
                     "mapStride", "mapStrideCode", "mapStrideCounts",
                     "mapStrideReplay", "mapStrideBounded", "mapStrideTests", "mapStrideTable", "mapStridePrograms", "mapStrideSamples",

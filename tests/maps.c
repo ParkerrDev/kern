@@ -297,6 +297,39 @@ static int strided(Byte *t) {
     return 0;
 }
 
+// Zero occupies the last slot. Retry at every possible lane, including
+// after an unaligned row gap. The first nonmatching prediction is either
+// a displaced hit or a full-cycle miss. Both buffers end at guard pages.
+static int tagged_prefix(Byte *t) {
+    for (Byte *p=t; p<mem+PAGE; ++p) *p=0;
+    if (reset32(t,8,8)) return 80;
+    for (Word i=0; i<7; ++i)
+        if (put32(t,8,8*(i+1),99+i)) return 81;
+    if (put32(t,8,0,0)) return 82;
+    for (Word width=1; width<=9; ++width) {
+        Word stride=4*width+3, size=3*stride+4*width, bytes=20*width;
+        Byte *s=source+2*PAGE-size, *d=target+2*PAGE-bytes;
+        Word a[]={width,stride,4,0,size,(Word)s,0,bytes,(Word)d};
+        for (Word stop=0; stop<=4*width; ++stop) {
+            for (Word i=0; i<size; ++i) s[i]=0xda;
+            for (Word i=0; i<bytes; ++i) d[i]=0xdb;
+            for (Word i=0; i<4*width; ++i) {
+                Word k=i==stop ? (stop%2 ? 16 : 7) : (i%2 ? 8 : 0);
+                Byte *p=s+(i/width)*stride+4*(i%width);
+                for (Word j=0; j<4; ++j) p[j]=(Byte)(k>>(8*j));
+            }
+            if (get32s(t,a)!=(long)bytes) return 83;
+            for (Word i=0; i<4*width; ++i) {
+                Word v=i==stop ? (stop%2 ? 100 : 0) : (i%2 ? 99 : 0);
+                if (d[5*i]!=(i!=stop || stop%2)) return 84;
+                for (Word j=0; j<4; ++j)
+                    if (d[5*i+1+j]!=(Byte)(v>>(8*j))) return 85;
+            }
+        }
+    }
+    return 0;
+}
+
 static int queries(void) {
     if (protect(target,PAGE,0) || protect(target+2*PAGE,PAGE,0)) return 47;
     // Exercise both sides of every wrap. Tiny spans have no vector start.
@@ -309,6 +342,8 @@ static int queries(void) {
             if (i<cap && (r=lanes(t,cap,i,cap,0))) return r;
         }
     }
+    int check_prefix=tagged_prefix(mem+PAGE-16-8*8);
+    if (check_prefix) return check_prefix;
     int check_stride=strided(mem+PAGE-16-8*8);
     if (check_stride) return check_stride;
     for (Word pairs=1; pairs<=3; ++pairs) {

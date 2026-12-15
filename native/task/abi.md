@@ -367,6 +367,14 @@ at a vacant slot. On any collision the ordinary search retries the
 same row and handles the rest of the batch. Each store checks for
 the last row before the next load, including between unrolled lanes.
 
+For a displaced table with key zero, x86-64 `get32s` first tries the tagged
+slot for zero and the home slot for other keys. A nonzero query whose
+home is the tagged slot tries the next slot modulo capacity. Only an
+equal key completes a reply. On the first mismatch the ordinary search
+starts from home for that query and continues through the remaining rows.
+After the adjacent replacement check, `put32s` may also replace a matching
+nonzero key one slot past home. It still searches from home to insert.
+
 On a collision, x86-64 uses SSE2 to search eight slots per group for
 both `put32s` and `get32s`. Each group stays within the physical
 table and the remaining probe cycle. Insertion subtracts eight from the
@@ -376,9 +384,12 @@ Lookup starts with the home slot. After a mismatch it scans
 to the end of the table, then from slot zero up to the home slot.
 Each range ends at an exclusive index. Subtracting eight from that
 index gives the last legal start for a vector load. A signed comparison
-also handles a range ending below eight. Short tails use scalar probes.
+also handles a range ending below eight. When four to seven slots
+remain at the range check, lookup can compare four slots and use one
+sign bit per lane to select the first candidate for scalar rechecking.
+Smaller tails use scalar probes.
 
-For both searches, packing the comparison masks to 16 bits
+For eight-slot groups in both searches, packing the comparison masks to 16 bits
 leaves two adjacent sign bits per slot. The index of the lowest set bit
 divided by two selects the first candidate. If the tag identifies that
 slot as key zero, the scalar probe checks whether to continue. Otherwise
@@ -387,7 +398,8 @@ AArch64 uses the bounded scalar search for each query. The [guard tests](../../t
 The [map measurements](../../evaluation/micro/map_spans.md) separate
 lookup changes from an insertion experiment that slowed scalar programs.
 The [writer comparison](../../evaluation/micro/map_writer.md) covers the
-current insertion code with both scalar and batch queries.
+previous insertion code. The [probe comparison](../../evaluation/micro/map_near.md)
+covers the tagged prefix, short spans and predicted replacements.
 
 ## Checked slice return values
 
