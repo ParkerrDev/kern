@@ -1,0 +1,297 @@
+{
+  "baseline": "098ef52150c5edb3ebaea90f3a92ce05223faeff",
+  "versions": {
+    "clang": "clang version 23.1.5",
+    "clang++": "clang version 23.1.5",
+    "llvm-nm": "llvm-nm, compatible with GNU nm",
+    "wasm-ld": "LLD 23.1.5",
+    "wat2wasm": "1.0.42",
+    "wasm2wat": "1.0.42",
+    "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "asc": "Version 0.28.9",
+    "node": "v26.14.0",
+    "zig": "0.15.2",
+    "v8": "14.6.202.34-node.58"
+  },
+  "machine": "x86_64",
+  "sources": {
+    "docs/web/filters.kn": {
+      "bytes": 385,
+      "sha256": "15ba0cc5cbd58e8f533759e2d091e321bb70bfe09a9ca44e85343510bd5e9ea8"
+    },
+    "bench/web/bytes/driver.js": {
+      "bytes": 3343,
+      "sha256": "f2340e61af65794d08a7bae65a2d47c5357f70fefbab8fcddf5e9442562317d7"
+    },
+    "bench/web/bytes/filters.rs": {
+      "bytes": 1672,
+      "sha256": "1b5667925c0d4e1198e22b5845c554e955ff73af43fe2b5452450daa51013a49"
+    },
+    "bench/web/bytes/filters.zig": {
+      "bytes": 1028,
+      "sha256": "dadde0558ad16e00690387a90993556fbc4c12f06053ee17987fb7b379d40927"
+    },
+    "bench/web/bytes/filters.ts": {
+      "bytes": 1151,
+      "sha256": "47b3f38005b52f1254e3059fc3bd043d6af1c74f8043f7482a88c25924ad9f0f"
+    },
+    "bench/web/bytes/filters.c": {
+      "bytes": 3028,
+      "sha256": "f494527913743339a19d9317b0541287378a5d71bd217c1558c7229958484b17"
+    },
+    "bench/web/byte_build.py": {
+      "bytes": 3516,
+      "sha256": "0118f16e2936db327b82d38ce44f94040f87edc541673c94cd2ced5d9b3dbaad"
+    },
+    "bench/web/filter_build.py": {
+      "bytes": 5400,
+      "sha256": "e6f5f8e2552b03a6d56475e0b33cd3ded8922260fd0b488385d2ad0fa3175990"
+    },
+    "bench/web/pair_runs.py": {
+      "bytes": 3882,
+      "sha256": "f820741a864fed9513aac623c1c60569a8c1375a54fc23ba6427e730feb158db"
+    },
+    "bench/web/filter_runs.py": {
+      "bytes": 2722,
+      "sha256": "bacf9d06dfe58f67b70f2cbdf3b1d96a088c51709509f88acc707a4703258dcd"
+    },
+    "bench/web/bench.py": {
+      "bytes": 3339,
+      "sha256": "86bc6aa1ada272a48d1cbd264e785fb7d45ec60d19007fe7b83110ddf66ea042"
+    },
+    "bench/web/scan_build.py": {
+      "bytes": 5650,
+      "sha256": "a09af2f2274e1801cdc86d8c812993d7cbb03d4c37629eb9d757a0342a7df0bc"
+    },
+    "bench/web/vector_code.py": {
+      "bytes": 3969,
+      "sha256": "ebe792d222614b55e7cd4048d94658155d5a408886bfe22ab0fe1f93814ece8b"
+    },
+    "bench/web/records.py": {
+      "bytes": 8300,
+      "sha256": "d161b8e22e7f47b6728237d591c2a5269ba238b30a9a8d173cecf42c31024846"
+    },
+    "shuffle_probes.py": {
+      "bytes": 6318,
+      "sha256": "439622d67ba3b7cf3047d89e7a37f2681b530722c0eca63d892e66b92242ef26"
+    },
+    "shuffle_segments.py": {
+      "bytes": 2894,
+      "sha256": "097bd6402ad579cc07d0e02b58cc97b56b3c8adace979736e0fa3b3afa9c6df4"
+    },
+    "weight_probes.py": {
+      "bytes": 8285,
+      "sha256": "27b88941ae356bc52226e8d003c213e541d9b722c35153cdab5c6549bbe42d0d"
+    },
+    "weight_bias.py": {
+      "bytes": 2495,
+      "sha256": "e8fa92ac876c35e76e7a24754e58e8015544a3c2d7321fb2b16d058d597988e5"
+    }
+  },
+  "modules": {
+    "Slop": {
+      "bytes": 2526,
+      "sha256": "0988835e29697b61fd483c911fab1e69fc49032842d1fce0168f77d877b2bcf9",
+      "maps": {
+        "intensity": {
+          "index": 19,
+          "export": "map.intensity",
+          "wat": {
+            "bytes": 2133,
+            "sha256": "2d3d20534105195c93678212627786ccf0b9aa9eb123cfa1e175cd4b8a8cf750"
+          },
+          "vectors": 1,
+          "instructions": 1244,
+          "listing": "c128ffe4baca50bebe0c79cc9aba8050e55eff2f6c3c2dc9267d01b6700c8793"
+        }
+      }
+    },
+    "Overlap": {
+      "bytes": 2645,
+      "sha256": "34de8de4cccff74c2cb71099c19d0c8016ddbeec47559ed659ed1b42eb0aaa6a",
+      "maps": {
+        "intensity": {
+          "index": 19,
+          "export": "map.intensity",
+          "wat": {
+            "bytes": 3255,
+            "sha256": "9202f77905d4e24be502396e47f91dd4ab00ea24b07e1d8e774f04a23364ab84"
+          },
+          "vectors": 1,
+          "instructions": 1260,
+          "listing": "50fd8b56fbe18b80a0d633495f91544b33bf2b2458d677d058264fe81e77e5b2"
+        }
+      }
+    },
+    "Late": {
+      "bytes": 2635,
+      "sha256": "c35b87695f81d951b35fdbdebcf90be6edbf64dc37b35482ef5f5727e810afd2",
+      "maps": {
+        "intensity": {
+          "index": 19,
+          "export": "map.intensity",
+          "wat": {
+            "bytes": 3179,
+            "sha256": "dfaac329ecba495adea55497cb899746d35ddd244b25737fa9fbef600b79f68f"
+          },
+          "vectors": 1,
+          "instructions": 1196,
+          "listing": "3e4233f98d0e303059f39fc1c8cce4a8f61c74cb3ec458ccbaac8507ce1782e2"
+        }
+      }
+    },
+    "Shift": {
+      "bytes": 2663,
+      "sha256": "fa22cd9e72127ea547863b4b118be64b9e08796feaa85f1909958b13d5109271",
+      "maps": {
+        "intensity": {
+          "index": 19,
+          "export": "map.intensity",
+          "wat": {
+            "bytes": 3317,
+            "sha256": "d6f2cd45c8dd1175d3fc65db43b1dc6f28f7736082d0ca2c46c705b8d4735803"
+          },
+          "vectors": 1,
+          "instructions": 1356,
+          "listing": "f221d50d79931c454ccc268fc6c532bd55327f246476475aa2b52585a4b3fea7"
+        }
+      }
+    },
+    "Shift late": {
+      "bytes": 2653,
+      "sha256": "4c432fa9c756e0a94b8fa9818be615f00411d71d14bf98a68cdf21b26a48312f",
+      "maps": {
+        "intensity": {
+          "index": 19,
+          "export": "map.intensity",
+          "wat": {
+            "bytes": 3241,
+            "sha256": "efd55819733d78203964c3ad64490f7960e2670f820ced7da0b3876eaa929978"
+          },
+          "vectors": 1,
+          "instructions": 1292,
+          "listing": "aa39d3db763a36ad45a6256619c56c3bd792c342f8e4775364ccf1f3e060b932"
+        }
+      }
+    },
+    "Packed": {
+      "bytes": 2651,
+      "sha256": "4bc39882b6610f5e249400fefcd3e01bafe6167a1b53177d61bb090677879cb1",
+      "maps": {
+        "intensity": {
+          "index": 19,
+          "export": "map.intensity",
+          "wat": {
+            "bytes": 3211,
+            "sha256": "fb528ec8ac79ea3bde1aefdece0bff68c7c62e4bf0f57e762f4effbc4e44e04f"
+          },
+          "vectors": 1,
+          "instructions": 1260,
+          "listing": "bfbbb0081c613aa950ef2a6fe7d0dc7f67351b3e09864360a6f6552d7197b37b"
+        }
+      }
+    },
+    "Pack late": {
+      "bytes": 2641,
+      "sha256": "eb51b54b01e3da509719023647d934cca36e897409f628bde075d22dd1a41a8a",
+      "maps": {
+        "intensity": {
+          "index": 19,
+          "export": "map.intensity",
+          "wat": {
+            "bytes": 3135,
+            "sha256": "1508b84e0fc8e6d3e94dea4f1257b74209caf99abde4a750a0b32c2bb796b7dc"
+          },
+          "vectors": 1,
+          "instructions": 1452,
+          "listing": "6715ae18c38991478ce6153becce3b774ce901032c9cf759195f76e3b170e003"
+        }
+      }
+    },
+    "Align late": {
+      "bytes": 2681,
+      "sha256": "4993df8d3cbbc4e0f7fb3a8a3f9cfa6f8c99e377c1644ec25df773507775a8c8",
+      "maps": {
+        "intensity": {
+          "index": 19,
+          "export": "map.intensity",
+          "wat": {
+            "bytes": 3421,
+            "sha256": "4d158982834d1005ba9f6513391a1920ebc5212f39e189c8a16a111f22a01563"
+          },
+          "vectors": 1,
+          "instructions": 1260,
+          "listing": "09f81c213b5fbb94fab977d7accdafe95a26fbb6d2666f08af8022768011ec5d"
+        }
+      }
+    },
+    "C SIMD": {
+      "bytes": 2384,
+      "sha256": "ffee2c38c64ac0972a0ea42e3b5218cf4f0f116200cd9adf4ce1ecd75d29735b",
+      "maps": {
+        "intensity": {
+          "index": 5,
+          "export": "intensity",
+          "wat": {
+            "bytes": 3579,
+            "sha256": "676bd84a2abe2f3d94279d82f0abefbf81a7cc7ee1cd8203e031e55a4e0a0b12"
+          },
+          "vectors": 1,
+          "instructions": 2592,
+          "listing": "596d2b455fa25a68f3ad7a30f641591f550bb3ba488611122a5130aef5c9634d"
+        }
+      }
+    },
+    "Copy": {
+      "bytes": 2526,
+      "sha256": "0988835e29697b61fd483c911fab1e69fc49032842d1fce0168f77d877b2bcf9",
+      "maps": {
+        "intensity": {
+          "index": 19,
+          "export": "map.intensity",
+          "wat": {
+            "bytes": 2133,
+            "sha256": "2d3d20534105195c93678212627786ccf0b9aa9eb123cfa1e175cd4b8a8cf750"
+          },
+          "vectors": 1,
+          "instructions": 1244,
+          "listing": "c128ffe4baca50bebe0c79cc9aba8050e55eff2f6c3c2dc9267d01b6700c8793"
+        }
+      }
+    },
+    "C copy": {
+      "bytes": 2384,
+      "sha256": "ffee2c38c64ac0972a0ea42e3b5218cf4f0f116200cd9adf4ce1ecd75d29735b",
+      "maps": {
+        "intensity": {
+          "index": 5,
+          "export": "intensity",
+          "wat": {
+            "bytes": 3579,
+            "sha256": "676bd84a2abe2f3d94279d82f0abefbf81a7cc7ee1cd8203e031e55a4e0a0b12"
+          },
+          "vectors": 1,
+          "instructions": 2592,
+          "listing": "596d2b455fa25a68f3ad7a30f641591f550bb3ba488611122a5130aef5c9634d"
+        }
+      }
+    },
+    "Reset": {
+      "bytes": 2526,
+      "sha256": "0988835e29697b61fd483c911fab1e69fc49032842d1fce0168f77d877b2bcf9",
+      "maps": {
+        "intensity": {
+          "index": 19,
+          "export": "map.intensity",
+          "wat": {
+            "bytes": 2133,
+            "sha256": "2d3d20534105195c93678212627786ccf0b9aa9eb123cfa1e175cd4b8a8cf750"
+          },
+          "vectors": 1,
+          "instructions": 1244,
+          "listing": "c128ffe4baca50bebe0c79cc9aba8050e55eff2f6c3c2dc9267d01b6700c8793"
+        }
+      }
+    }
+  }
+}

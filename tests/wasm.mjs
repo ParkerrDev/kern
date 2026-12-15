@@ -2658,10 +2658,14 @@ async function byteMaps() {
     'fn internal(x) = inc(x)-1', 'fn fixed() = 253', 'fn signed(x) = max(x,-100)-1',
     'fn bound(x) = min(255,min(255,x)+1)', 'fn mix(x,y) = (clamp(x,0,255)+clamp(y,0,255))/2',
     'fn high(x,y,z) = bit(bor(x,y),z)',
+    'fn edge(x,y,z) = (clamp(x,0,255)+2*clamp(y,0,255)+254*clamp(z,0,255))/256',
+    'fn varied(x,y,z) = (5*clamp(z,0,255)+3*clamp(y,0,255)+4+8*clamp(x,0,255))/16',
+    'fn wider(x,y,z) = (4*clamp(x,0,255)+254*clamp(y,0,255)+254*clamp(z,0,255)+256)/512',
+    'fn overflow(x,y,z) = (clamp(x,0,255)+2*clamp(y,0,255)+254*clamp(z,0,255)+1)/256',
   ].join('\n'))
   const arities = {clip:1,lower:2,middle:3,ascending:3,choose:3,intensity:3,
-                   last:32,bound:1,mix:2,high:3}
-  const bytes = [...Object.keys(arities),'fixed','inc','down','wide','internal']
+                   last:32,bound:1,mix:2,high:3,edge:3,varied:3,wider:3}
+  const bytes = [...Object.keys(arities),'fixed','inc','down','wide','internal','overflow']
   const flags = ['--batch',...exportsFor(...bytes.map(n=>n+':u8'),'signed:i32','median64')]
   const scalar = await loadKernLibrary(compile(file,flags))
   const simd = await loadKernLibrary(compile(file,[...flags,'--simd']))
@@ -2675,7 +2679,16 @@ async function byteMaps() {
     assert.match(body('lower'),/i8x16.min_u/)
     assert.match(body('middle'),/i8x16.max_u/)
     assert.match(body('choose'),/v128.xor/)
-    assert.match(body('intensity'),/i32x4.dot_i16x8_s/)
+    for (const name of ['intensity','edge','varied']) {
+      const fn = body(name)
+      assert.equal(fn.match(/i32x4\.dot_i16x8_s/g)?.length,8,name)
+      assert.equal(fn.match(/i8x16\.swizzle/g)?.length,8,name)
+      assert.equal(fn.match(/i16x8\.narrow_i32x4_u/g)?.length,2,name)
+      assert.match(fn,/v128\.load offset=32 align=1/)
+      assert.match(fn,/i8x16\.narrow_i16x8_u/)
+    }
+    assert.equal(body('wider').match(/i32x4\.dot_i16x8_s/g)?.length,2)
+    assert.doesNotMatch(body('overflow'),/v128/)
     assert.match(body('last'),/v128.store32_lane/)
     for (const name of ['inc','down','wide']) assert.doesNotMatch(body(name),/v128/)
   }
@@ -2710,6 +2723,12 @@ async function byteMaps() {
     api.memory.grow(2)
     const all = new Uint8Array(api.memory.buffer)
     let state = 12345
+    all.fill(255,0,48)
+    api['map.edge'](16)
+    assert.deepEqual(all.slice(0,16),new Uint8Array(16).fill(255))
+    all.fill(255,0,48)
+    assert.throws(()=>api['map.overflow'](16),trap)
+    assert.deepEqual(all.slice(0,48),new Uint8Array(48).fill(255))
     const inputs = all.map(()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)>>>24))
     for (const [name,n] of Object.entries(arities)) {
       const run = api['map.'+name], limit = all.length/n

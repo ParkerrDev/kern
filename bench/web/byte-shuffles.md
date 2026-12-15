@@ -38,7 +38,7 @@ Every entry occupied every timing position once per schedule. The second order r
 
 ## Reproduce
 
-Use the revision that added this study and the [recorded compiler versions](history/byte-shuffles/compiled-builds.json). See the [browser prerequisites](README.md) and install the Rust wasm32-unknown-unknown target. The exact compiler and SDK identifiers below use SHA-256 with GNU Binutils 2.47.
+Use [098ef52](https://github.com/ParkerrDev/slop-lang/tree/098ef52150c5edb3ebaea90f3a92ce05223faeff) for the [archived SDK evidence](history/098ef52/footprint.json) and the [recorded compiler versions](history/byte-shuffles/compiled-builds.json). See the [browser prerequisites](README.md) and install the Rust wasm32-unknown-unknown target. The exact compiler and SDK identifiers below use SHA-256 with GNU Binutils 2.47.
 
 | Artifact | SHA-256 |
 | --- | --- |

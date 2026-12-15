@@ -464,6 +464,36 @@ theorem channelDots (a b c x y z k : Int)
   dsimp
   omega
 
+/- Each load covers four byte triples. In the last block select the
+   high twelve bytes, so the load stops exactly at the group end. -/
+theorem byteDotLoad (row field : Nat) (hr : row < 16) (hf : field < 3) :
+    let start := min (12 * (row / 4)) 32
+    let index := (if row / 4 = 3 then 4 else 0) + 3 * (row % 4) + field
+    start + 16 ≤ 48 ∧ index < 16 ∧ start + index = 3 * row + field := by
+  dsimp
+  split <;> omega
+
+/- The compiler bound permits packing the unbiased sums before the
+   halfword add. Neither saturation nor modular addition changes a lane.
+   The final byte bound is the one required for every SIMD byte map. -/
+theorem byteDotBias (a b c x y z bias shift : Nat)
+    (ha : a ≤ 255) (hb : b ≤ 255) (hc : c ≤ 255)
+    (limit : 255 * (x + y + z) + bias ≤ 65535)
+    (fits : (a*x + b*y + c*z + bias) >>> shift ≤ 255) :
+    let dot := a*x + b*y + c*z
+    let packed := (min 65535 dot + bias) % 65536
+    dot ≤ 65535 ∧ packed = dot + bias ∧
+    min 255 (packed >>> shift) = (dot + bias) >>> shift := by
+  have ax := Nat.mul_le_mul_right x ha
+  have by' := Nat.mul_le_mul_right y hb
+  have cz := Nat.mul_le_mul_right z hc
+  rw [Nat.mul_add, Nat.mul_add] at limit
+  have bound : a*x + b*y + c*z + bias < 65536 := by omega
+  have exactDot : a*x + b*y + c*z ≤ 65535 := by omega
+  dsimp
+  rw [Nat.min_eq_right exactDot, Nat.mod_eq_of_lt bound, Nat.min_eq_right fits]
+  exact ⟨exactDot, rfl, rfl⟩
+
 /- For four i32 triples, read column k starting at offsets 4*k and
    24+4*k. Taking the first and last word from each load recovers the
    column in row order. Both full loads are inside the checked group. -/

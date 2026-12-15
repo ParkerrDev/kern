@@ -10,7 +10,7 @@ class ShuffleTests(unittest.TestCase):
     def setUpClass(cls):
         cls.builds,cls.trials,_ = report.validate()
         cls.previous = report.old.prior.read(report.p.PREVIOUS/"builds.json")
-        cls.sdk = report.footprint.verify()[1]["filters-batch-u8-simd.wasm"]
+        cls.sdk = report.released_sdk()
 
     def test_published(self):
         report.published()

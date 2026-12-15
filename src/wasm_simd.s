@@ -1692,10 +1692,13 @@ wn_plan:
 wn_map:
     mov byte ptr [wn_lanes],4
     cmp r12d,1
-    jne .Lwn_open
+    jne .Lwn_words
     call wu_plan
-    jnc .Lwn_open
+    jnc .Lwn_words
     mov byte ptr [wn_lanes],16
+    jmp .Lwn_open
+.Lwn_words:
+    call wd_plan
 .Lwn_open:
     w_open
     wb 2,2,0x7f
@@ -1724,7 +1727,12 @@ wn_map:
     wb 0x20,0,0x41,16,0x49,0x0d,1
     call wu_group
     jmp .Lwn_advance
-1:  call wd_prepare
+1:  cmp byte ptr [wd_ready],2
+    jne 2f
+    mov byte ptr [wn_lanes],16
+    call wd_bytes
+    jmp .Lwn_advance
+2:  call wd_prepare
     wb 0x02,0x40,0x03,0x40
     wb 0x20,0,0x41,4,0x49,0x0d,1
     cmp byte ptr [wd_ready],0
@@ -1782,7 +1790,7 @@ wd_shift: .byte 0
 wd_count: .byte 0
 wd_ready: .byte 0
 .text
-wd_prepare:
+wd_plan:
     mov byte ptr [wd_ready],0
     cmp rbp,3
     jne .Lwd_skip
@@ -1804,9 +1812,41 @@ wd_prepare:
     mov rdx,[rdx+WG_LEFT]
 2:  call wd_sum
     jnc .Lwd_skip
+    mov byte ptr [wd_ready],1
+    cmp r12d,1
+    jne .Lwd_skip
+    cmp byte ptr [wd_shift],0
+    je .Lwd_skip
+    cmp byte ptr [wd_count],8
+    ja .Lwd_skip
+    # For nonnegative weights and bias, bounding the maximum also
+    # bounds each partial sum. wn_plan checked the shifted byte result.
+    mov rax,[wd_weights]
+    movabs rcx,0x8000800080008000
+    test rax,rcx
+    jnz .Lwd_skip
+    movzx eax,word ptr [wd_weights]
+    movzx ecx,word ptr [wd_weights+2]
+    add eax,ecx
+    movzx ecx,word ptr [wd_weights+4]
+    add eax,ecx
+    imul eax,eax,255
+    movzx ecx,word ptr [wd_weights+6]
+    add eax,ecx
+    cmp eax,65535
+    ja .Lwd_skip
+    mov byte ptr [wd_ready],2
+    # Locals 3 through 13, including the masks for the last load.
+    cmp qword ptr [wn_slots],11
+    jae .Lwd_skip
+    mov qword ptr [wn_slots],11
+    ret
+
+wd_prepare:
+    cmp byte ptr [wd_ready],0
+    je .Lwd_skip
     # The original expression needs at least four vector locals.
     # Seed, weight pairs and the packed inputs reuse its slots.
-    mov byte ptr [wd_ready],1
     cmp r12d,1
     jne 1f
     wb 0x41,1,0xfd,0x11,0x21,4  # final word survives the 12-byte load
@@ -1927,6 +1967,56 @@ wd_term:
     mov eax,[rdx+WG_LOCAL]
 .Lwd_column:
     cmp eax,3
+    ret
+
+# Sixteen triples occupy 48 bytes. Load at 0, 12, 24 and 32.
+# The last pair of masks selects bytes 4..15 instead of reading past
+# the group. Swizzle indices of 128 zero the high byte of each word.
+wd_bytes:
+    wb 0xfd,12,0,128,1,128,3,128,4,128,6,128,7,128,9,128,10,128,0x21,7
+    wb 0xfd,12,2,128,128,128,5,128,128,128,8,128,128,128,11,128,128,128,0x21,8
+    wb 0x41
+    movzx eax,word ptr [wd_weights+6]
+    call w_signed
+    wb 0xfd,0x10,0x21,9
+    wb 0x41
+    mov eax,dword ptr [wd_weights]
+    call w_signed
+    wb 0xfd,0x11,0x21,10
+    wb 0x41
+    movzx eax,word ptr [wd_weights+4]
+    call w_signed
+    wb 0xfd,0x11,0x21,11
+    wb 0xfd,12,4,128,5,128,7,128,8,128,10,128,11,128,13,128,14,128,0x21,12
+    wb 0xfd,12,6,128,128,128,9,128,128,128,12,128,128,128,15,128,128,128,0x21,13
+    wb 0x02,0x40,0x03,0x40
+    wb 0x20,0,0x41,16,0x49,0x0d,1
+    wb 0x20,2
+    .irp off,0,12,24,32
+        wb 0x20,1,0xfd,0,0,\off,0x22,6
+        .if \off == 32
+            wb 0x20,12
+        .else
+            wb 0x20,7
+        .endif
+        wb 0xfd,14,0x20,10,0xfd,0xba,1  # dot (a,b)
+        wb 0x20,6
+        .if \off == 32
+            wb 0x20,13
+        .else
+            wb 0x20,8
+        .endif
+        wb 0xfd,14,0x20,11,0xfd,0xba,1  # dot (c,0)
+        wb 0xfd,0xae,1
+        .if (\off == 12) || (\off == 32)
+            # Narrow eight sums, add the bias and shift in halfwords.
+            wb 0xfd,0x86,1,0x20,9,0xfd,0x8e,1,0x41
+            mov al,[wd_count]
+            call w_byte
+            wb 0xfd,0x8d,1
+        .endif
+    .endr
+    wb 0xfd,0x66,0xfd,0x0b,0,0
     ret
 
 # Three loads exactly cover four triples. First saturate to signed
