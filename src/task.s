@@ -139,6 +139,7 @@
 .equ T_HUFFREAD,413
 .equ T_DIRRECORD,414
 .equ T_SEARCHDIR,415
+.equ T_WORDSPANS,429
 .equ T_FINDPAIR,416
 .equ UWORD,2
 .equ F32,3
@@ -356,6 +357,7 @@ keywords:
     keyword WATCH,watch
     keyword T_WHILE,while
     keyword T_WORDS,words
+    keyword T_WORDSPANS,wordspans
     keyword T_WORKERS,workers
     keyword T_WRAP_ADD,wrap_add
     keyword T_WRAP_MUL,wrap_mul

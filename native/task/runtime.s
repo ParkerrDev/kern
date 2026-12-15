@@ -1012,6 +1012,111 @@ tx_rfindbyte:
     ret
 tx_rfindbyte_end:
 
+# wordspans(b,start,n,out,limit) records alternating absolute start
+# and exclusive end offsets. R9 is the number of offsets committed.
+tx_wordspans:
+    sub rsi,rdx
+    jb .Lwordspans_bad
+    cmp rcx,rsi
+    ja .Lwordspans_bad
+    shr r9,1
+    cmp r10,r9
+    ja .Lwordspans_bad
+    lea rsi,[rdx+rcx]
+    xor r9d,r9d
+    xor r11d,r11d
+    add r10d,r10d
+    jz .Lwordspans_done
+    cmp rcx,16
+    jb .Lwordspans_tail
+    mov eax,0x20202020
+    movd xmm2,eax
+    pshufd xmm2,xmm2,0
+    mov eax,0x09090909
+    movd xmm3,eax
+    pshufd xmm3,xmm3,0
+.Lwordspans_block:
+    movdqu xmm0,[rdi+rdx]
+    movdqa xmm1,xmm0
+    pcmpeqb xmm0,xmm2
+    pcmpeqb xmm1,xmm3
+    por xmm0,xmm1
+    pmovmskb eax,xmm0
+    xor eax,65535
+.Lwordspans_mask:
+    # A set bit denotes a word byte. A change from the preceding
+    # bit marks an edge. Only bit 15 carries into the next block.
+    lea ecx,[r11+rax*2]
+    xor ecx,eax
+    mov r11d,eax
+    shr r11d,15
+    and ecx,65535
+    jz .Lwordspans_next
+.Lwordspans_edge:
+    bsf eax,ecx
+    add rax,rdx
+    mov [r8+r9*8],rax
+    inc r9d
+    cmp r9d,r10d
+    je .Lwordspans_done
+    lea eax,[rcx-1]
+    and ecx,eax
+    jnz .Lwordspans_edge
+.Lwordspans_next:
+    add rdx,16
+    mov rcx,rsi
+    sub rcx,rdx
+    jb .Lwordspans_done
+    je .Lwordspans_close
+    cmp rcx,16
+    jae .Lwordspans_block
+    # All full blocks are consumed. Load the last 16 bytes of the slice
+    # and shift out the overlap. High zeros close any trailing word.
+    movdqu xmm0,[rdi+rsi-16]
+    movdqa xmm1,xmm0
+    pcmpeqb xmm0,xmm2
+    pcmpeqb xmm1,xmm3
+    por xmm0,xmm1
+    pmovmskb eax,xmm0
+    xor eax,65535
+    neg ecx
+    add ecx,16
+    shr eax,cl
+    jmp .Lwordspans_mask
+.Lwordspans_tail:
+    cmp rdx,rsi
+    jae .Lwordspans_close
+    movzx eax,byte ptr [rdi+rdx]
+    xor ecx,ecx
+    cmp al,9
+    je .Lwordspans_byte
+    cmp al,32
+    setne cl
+.Lwordspans_byte:
+    cmp r11d,ecx
+    je .Lwordspans_advance
+    mov r11d,ecx
+    mov [r8+r9*8],rdx
+    inc r9d
+    cmp r9d,r10d
+    je .Lwordspans_done
+.Lwordspans_advance:
+    inc rdx
+    jmp .Lwordspans_tail
+.Lwordspans_close:
+    test r11d,r11d
+    jz .Lwordspans_done
+    mov [r8+r9*8],rsi
+    inc r9d
+.Lwordspans_done:
+    mov eax,r9d
+    shr eax,1
+    ret
+.Lwordspans_bad:
+    mov rax,-1
+    ret
+tx_wordspans_end:
+
 # (base, capacity, start, count, byte, skip). Consume one set bit
 # per skipped match. The low bit left in the mask is the first hit.
 tx_find_skip:

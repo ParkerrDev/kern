@@ -375,6 +375,43 @@ op_TFIND_SKIP:
 5:  mov x0,#-1
     ret
 
+// Record the absolute offset of each change between spaces/tabs and
+// other bytes. An open span has one reserved slot for the final edge.
+op_TWORDSPANS:
+    subs x1,x1,x2
+    b.lo 9f
+    cmp x3,x1
+    b.hi 9f
+    cmp x6,x5,lsr #1
+    b.hi 9f
+    add x3,x2,x3
+    mov x7,#0
+    mov x8,#0
+    lsl x6,x6,#1
+    cbz x6,5f
+1:  cmp x2,x3
+    b.hs 4f
+    ldrb w9,[x0,x2]
+    cmp w9,#32
+    ccmp w9,#9,#4,ne
+    cset w9,ne
+    cmp w9,w8
+    b.eq 3f
+    mov w8,w9
+    str x2,[x4,x7,lsl #3]
+    add x7,x7,#1
+    cmp x7,x6
+    b.eq 5f
+3:  add x2,x2,#1
+    b 1b
+4:  cbz w8,5f
+    str x3,[x4,x7,lsl #3]
+    add x7,x7,#1
+5:  lsr x0,x7,#1
+    ret
+9:  mov x0,#-1
+    ret
+
 // A 32-byte bitset admits every possible input byte. Validate the
 // complete slice even when the empty run succeeds at the start.
 op_TFINDRUN:

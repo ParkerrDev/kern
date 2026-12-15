@@ -8,6 +8,8 @@ start at one. The same executable accepts every operation.
 printf 'blue,12,up\nred,-2,down\n' | build/lfields -d , -o : pick 3 1
 # up:blue
 # down:red
+printf '  west   ok\t12\n east\t ok  7' | build/lfields -w sum 3
+# 19
 printf 'blue,12\nred,-2\n' | build/lfields -d , sum 2
 # 10
 ```
@@ -29,8 +31,14 @@ printf 'blue,12\nred,-2\n' | build/lfields -d , sum 2
 | `blend 1 3 5 2000 8 GS` | For rows where column 8 equals `GS`, add the value of column 1 plus the larger of columns 3 and 5, divided by 2,000. |
 | `stats 5 6` | Read a header, then summarize a signed integer column and a byte string column. |
 
-Use `-d BYTE` and `-o BYTE` before the operation. Without `-o`, the
-output separator follows `-d`. Fields use literal byte boundaries.
+Choose one input rule before the operation. With `-d BYTE`, every occurrence
+of the delimiter starts a new field, including empty fields. With `-w` or
+`--whitespace`, runs of spaces and tabs separate nonempty words. Leading and
+trailing separators disappear and a blank record has zero words. Use
+`-o BYTE` to override the output separator, which defaults to one space
+with `-w` and the input delimiter otherwise. Whole-record filters preserve
+the original spacing. Substitution always works on the original bytes.
+
 Quotes, carriage returns and backslashes in the input are data. For projection, counting and matching, a missing column is empty.
 Numeric operations require each selected column. The sum requires each field to pass [parse64](tasks.md)
 and every running total to fit. Keys compare byte for byte, so `01`
@@ -71,3 +79,21 @@ with status 2. Earlier output may already have been written.
 [Source](../utilities/lfields.kn) and [differential tests](../tests/fields.py)
 cover the native build and emulated AArch64. Run `make fields-test`
 to exercise both, including inputs larger than the record buffer.
+
+## How whitespace scanning works
+
+The [wordspans operation](tasks.md) records pairs of byte offsets through
+the last requested field. Repeated or reversed columns share one scan.
+Frequency counting resumes from the preceding batch’s last end offset,
+so a record can contain more than 4,096 words.
+
+The x86-64 implementation classifies 16 bytes at a time with SSE2.
+A change from the preceding bit marks a word boundary. For a partial final
+block the scanner reloads the last 16 bytes and shifts away the overlap.
+Short slices and AArch64 use a byte loop.
+
+The [Lean model](../proofs/WordFields.lean) checks the edge mask, block
+composition, order, closing edge, output bound and overlap arithmetic.
+[Native tests](../tests/word_spans.py) compare both code paths with a byte
+regular expression. The proof covers the algorithm and its bounds. It
+does not certify the emitted machine code.

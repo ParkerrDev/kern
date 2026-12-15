@@ -33079,7 +33079,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "44158015a327bc64209edf96cc84437776548519065a3ef532b6fb83b746e9e4"
+      "sha256": "2d20c8b176b374f07efb8c87c17d50f5fe0a5b38d4ca88f93b7f644321b745f8"
     },
     "network": {
       "label": "Transfer client limits",
@@ -33409,7 +33409,7 @@
     "namesTests": {
       "label": "Visibility, capacity and cross-target name checks",
       "path": "tests/names.py",
-      "sha256": "2e7ab44ded15d06641bf5999217025d7533f9017429b10dd376de8760a694806"
+      "sha256": "8b6b45bdcb01d07b752028def1eaae824427af2891c04d1beb1d22dffb4b4893"
     },
     "namesAsm": {
       "label": "Scope and lexer test harness",
@@ -37289,7 +37289,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "5d3517702e7b9f5f7b9c968dea226234f42ea5a8d1ffadfdfad9bb9ae4c74582"
+      "sha256": "f1b802284cde8a66f1e0eb1520b2f0cfa967b06e9f424a4780a8bcd118268f1d"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -37299,7 +37299,7 @@
     "sliceArm": {
       "label": "AArch64 slice routines",
       "path": "native/task/arm.s",
-      "sha256": "655011a78500c31f274ab3112cd4157ceae37183cad6c3a73c8c9f9cfaa958be"
+      "sha256": "d2b88d7acecdc42af78707261b8f7aea401bde3db3b634b54bff3a794d6d13d2"
     },
     "microFold": {
       "label": "Earlier CPU operation receipts",
@@ -38614,7 +38614,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "5d3517702e7b9f5f7b9c968dea226234f42ea5a8d1ffadfdfad9bb9ae4c74582"
+      "sha256": "f1b802284cde8a66f1e0eb1520b2f0cfa967b06e9f424a4780a8bcd118268f1d"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -39734,7 +39734,7 @@
     "bloodAwkTests": {
       "label": "Field and numerical output checks",
       "path": "tests/fields.py",
-      "sha256": "ff6bda78c37508f1d3685c0b064d28601a14d34377d8995acc01bdd11ffaca9f"
+      "sha256": "dfcaee40f65edaff53e6eb43a3efb68189ff1a73239ee8ee42355393f5ddf57f"
     },
     "bloodAwkProof": {
       "label": "Bounds and exact sums for arithmetic progressions",
@@ -39869,7 +39869,7 @@
     "bloodFieldsTool": {
       "label": "Streaming column operations",
       "path": "utilities/lfields.kn",
-      "sha256": "81381828ff11bb46397e9c43299cdf5453d09a7187afd35f5f73f8c57a414a92"
+      "sha256": "c1ec0a4def018ef3b6f94ec95fc7bb14a792a056aabf0641eea9aec94baf3eeb"
     },
     "bloodFieldsProof": {
       "label": "Checked search across groups of matching bytes",

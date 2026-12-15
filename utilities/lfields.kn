@@ -1,4 +1,4 @@
-# Streaming operations on LF records with a single literal field delimiter.
+# Streaming operations on LF records with literal or whitespace delimiters.
 # Field numbers start at one. An absent field is empty.
 task {
   buf data[16777217];
@@ -10,13 +10,13 @@ task {
   var size;
   var width;
   var sep;
+  var whitespace;
   var joiner;
   var mode;
   words wanted[64];
   var fields;
   var last;
-  words starts[4096];
-  words ends[4096];
+  words spans[8192];
   var total;
   words buckets[32768];
   words cuts[16385];
@@ -49,7 +49,7 @@ task {
   var longNum;
 
   proc usage() {
-    fail("lfields [-d byte] [-o byte] pick|sum|count|eq|like|sub|pad|freq|sums|above|sumgt|mean|blend|stats");
+    fail("lfields [-d byte | -w] [-o byte] pick|sum|count|eq|like|sub|pad|freq|sums|above|sumgt|mean|blend|stats");
   }
 
   proc integer(at,n) {
@@ -84,15 +84,34 @@ task {
 
   proc column(i) {
     let k=nextInt(i);
-    if fields==len(wanted) || k<1 || k>len(starts) { usage(); }
+    if fields==len(wanted) || k<1 || k>len(spans)/2 { usage(); }
     wanted[fields]=k-1;
     if last<k { last=k; }
     fields=fields+1;
     return 0;
   }
 
+  proc operation(n) {
+    if is(option,n,"pick") { mode=1; }
+    if is(option,n,"sum") { mode=2; }
+    if is(option,n,"count") { mode=3; }
+    if is(option,n,"eq") { mode=4; }
+    if is(option,n,"like") { mode=5; }
+    if is(option,n,"sub") { mode=6; }
+    if is(option,n,"pad") { mode=7; }
+    if is(option,n,"freq") { mode=8; }
+    if is(option,n,"sums") { mode=9; }
+    if is(option,n,"above") { mode=10; }
+    if is(option,n,"sumgt") { mode=11; }
+    if is(option,n,"mean") { mode=12; }
+    if is(option,n,"blend") { mode=13; }
+    if is(option,n,"stats") { mode=14; }
+    if mode==0 { usage(); }
+    return 0;
+  }
+
   proc arguments() {
-    sep=9;
+    sep=-1;
     var output=-1;
     var i=1;
     while i<argc() && mode==0 {
@@ -103,24 +122,16 @@ task {
         if i==argc() || arg(i,option)!=1 || option[0]==10 { usage(); }
         if input { sep=option[0]; } else { output=option[0]; }
       } else {
-        if is(option,n,"pick") { mode=1; }
-        if is(option,n,"sum") { mode=2; }
-        if is(option,n,"count") { mode=3; }
-        if is(option,n,"eq") { mode=4; }
-        if is(option,n,"like") { mode=5; }
-        if is(option,n,"sub") { mode=6; }
-        if is(option,n,"pad") { mode=7; }
-        if is(option,n,"freq") { mode=8; }
-        if is(option,n,"sums") { mode=9; }
-        if is(option,n,"above") { mode=10; }
-        if is(option,n,"sumgt") { mode=11; }
-        if is(option,n,"mean") { mode=12; }
-        if is(option,n,"blend") { mode=13; }
-        if is(option,n,"stats") { mode=14; }
-        if mode==0 { usage(); }
+        if is(option,n,"-w") || is(option,n,"--whitespace") { whitespace=1; }
+        else { operation(n); }
       }
       i=i+1;
     }
+    if whitespace!=0 {
+      if sep>=0 { usage(); }
+      sep=32;
+    }
+    if sep<0 { sep=9; }
     joiner=sep;
     if output>=0 { joiner=output; }
     if mode==0 { usage(); }
@@ -456,7 +467,7 @@ task {
 
   proc colValue(i) {
     let k=wanted[i];
-    return integer(starts[k],ends[k]-starts[k]);
+    return integer(spans[2*k],spans[2*k+1]-spans[2*k]);
   }
 
   proc aggregate(start,end) {
@@ -472,7 +483,7 @@ task {
       var j=0;
       while j<fields {
         let k=wanted[j];
-        if fixed(starts[k],ends[k]-starts[k])<=limits[j] { return 0; }
+        if fixed(spans[2*k],spans[2*k+1]-spans[2*k])<=limits[j] { return 0; }
         j=j+1;
       }
       return append(start,end+1-start);
@@ -482,10 +493,10 @@ task {
       return 0;
     }
     let a=wanted[0];
-    if mode==12 { return tally(starts[a],ends[a]-starts[a],colValue(1)); }
+    if mode==12 { return tally(spans[2*a],spans[2*a+1]-spans[2*a],colValue(1)); }
     if mode==13 {
       let k=wanted[3];
-      if ends[k]-starts[k]==size && cmpbytes(data,starts[k],pattern,0,size)==0 {
+      if spans[2*k+1]-spans[2*k]==size && cmpbytes(data,spans[2*k],pattern,0,size)==0 {
         var best=colValue(1);
         let other=colValue(2);
         if other>best { best=other; }
@@ -494,7 +505,7 @@ task {
       return 0;
     }
     let b=wanted[1];
-    return observe(starts[a],ends[a]-starts[a],starts[b],ends[b]-starts[b]);
+    return observe(spans[2*a],spans[2*a+1]-spans[2*a],spans[2*b],spans[2*b+1]-spans[2*b]);
   }
 
   proc frequency(end) {
@@ -512,18 +523,7 @@ task {
     return 0;
   }
 
-  # A multi-field projection scans each needed boundary once, even when
-  # the request repeats a field or places the last field first.
-  proc project(start,end) {
-    var left=start;
-    var seen=0;
-    while seen<last && left<=end {
-      let right=findbyte(data,left,end-left,sep);
-      starts[seen]=left;
-      ends[seen]=right;
-      seen=seen+1;
-      left=right+1;
-    }
+  proc finishProjection(start,end,seen) {
     if mode>=9 {
       if seen<last { fail("lfields: missing column"); }
       return aggregate(start,end);
@@ -533,16 +533,31 @@ task {
       let k=wanted[i];
       if i>0 { emit(joiner); }
       var widthHere=0;
-      if k<seen { widthHere=ends[k]-starts[k]; }
+      if k<seen { widthHere=spans[2*k+1]-spans[2*k]; }
       if mode==7 {
         var spaces=width-widthHere;
         while spaces>0 { emit(32); spaces=spaces-1; }
       }
-      if k<seen { append(starts[k],widthHere); }
+      if k<seen { append(spans[2*k],widthHere); }
       i=i+1;
     }
     emit(10);
     return 0;
+  }
+
+  # A multi-field projection scans each needed boundary once, even when
+  # the request repeats a field or places the last field first.
+  proc project(start,end) {
+    var left=start;
+    var seen=0;
+    while seen<last && left<=end {
+      let right=findbyte(data,left,end-left,sep);
+      spans[2*seen]=left;
+      spans[2*seen+1]=right;
+      seen=seen+1;
+      left=right+1;
+    }
+    return finishProjection(start,end,seen);
   }
 
   # Neither pattern nor replacement contains LF. Searching the entire
@@ -650,18 +665,71 @@ task {
     return 0;
   }
 
-  proc consume(limit) {
-    if mode==2 { return accumulate(limit); }
-    if mode==6 { return substitute(limit); }
-    if mode==8 { return frequency(limit); }
-    if fields==2 {
-      if (mode==9 || mode==10) && wanted[0]<wanted[1] { return pairs(limit,wanted[0],wanted[1],mode); }
-      if (mode==11 || mode==12) && wanted[1]<wanted[0] { return pairs(limit,wanted[1],wanted[0],mode); }
+  proc wordFrequency(end) {
+    var row=0;
+    while row<end {
+      let stop=findbyte(data,row,end-row,10);
+      var p=row;
+      while p<stop {
+        let n=wordspans(data,p,stop-p,spans,len(spans)/2);
+        var i=0;
+        while i<n {
+          let left=spans[2*i];
+          tally(left,spans[2*i+1]-left,0);
+          i=i+1;
+        }
+        p=stop;
+        if n==len(spans)/2 { p=spans[2*n-1]; }
+      }
+      row=stop+1;
     }
-    if mode==1 && fields>=2 && sep==joiner {
-      var run=0;
-      while run<fields-1 && wanted[run]==run { run=run+1; }
-      if run==fields-1 && wanted[run]>=run { return prefixPick(limit,run,wanted[run]); }
+    return 0;
+  }
+
+  # Both sum forms scan only to the furthest operand. A conditional sum
+  # must validate the predicate before parsing the chosen addend.
+  proc wordSum(limit,op) {
+    let a=2*wanted[0];
+    let b=2*wanted[1];
+    var row=0;
+    var sum=total;
+    while row<limit {
+      let end=findbyte(data,row,limit-row,10);
+      if wordspans(data,row,end-row,spans,last)<last { fail("lfields: missing column"); }
+      var keepRow=1;
+      if op==11 {
+        let lo=spans[b];
+        try let test=parse64(data,lo,spans[b+1]-lo) else { fail("lfields: expected a signed integer"); }
+        if test<=scale { keepRow=0; }
+      }
+      if keepRow!=0 {
+        let left=spans[a];
+        try let x=parse64(data,left,spans[a+1]-left) else { fail("lfields: expected a signed integer"); }
+        sum=sum+x;
+      }
+      row=end+1;
+    }
+    total=sum;
+    return 0;
+  }
+
+  proc consume(limit) {
+    if mode==6 { return substitute(limit); }
+    if whitespace!=0 {
+      if mode==8 { return wordFrequency(limit); }
+      if mode==2 || mode==11 { return wordSum(limit,mode); }
+    } else {
+      if mode==2 { return accumulate(limit); }
+      if mode==8 { return frequency(limit); }
+      if fields==2 {
+        if (mode==9 || mode==10) && wanted[0]<wanted[1] { return pairs(limit,wanted[0],wanted[1],mode); }
+        if (mode==11 || mode==12) && wanted[1]<wanted[0] { return pairs(limit,wanted[1],wanted[0],mode); }
+      }
+      if mode==1 && fields>=2 && sep==joiner {
+        var run=0;
+        while run<fields-1 && wanted[run]==run { run=run+1; }
+        if run==fields-1 && wanted[run]>=run { return prefixPick(limit,run,wanted[run]); }
+      }
     }
     var row=0;
     while row<limit {
@@ -676,14 +744,25 @@ task {
         scan=hit+size;
       }
       let end=findbyte(data,scan,limit-scan,10);
-      if fields>1 || mode>=7 { project(row,end); } else {
+      if fields>1 || mode>=7 {
+        if whitespace!=0 { finishProjection(row,end,wordspans(data,row,end-row,spans,last)); }
+        else { project(row,end); }
+      } else {
         var left=row;
-        if last>1 {
-          let stop=findbyte(data,row,end-row,sep,last-2);
-          left=stop;
-          if stop<end { left=stop+1; }
+        var n=0;
+        if whitespace!=0 {
+          if wordspans(data,row,end-row,spans,last)==last {
+            left=spans[2*last-2];
+            n=spans[2*last-1]-left;
+          }
+        } else {
+          if last>1 {
+            let stop=findbyte(data,row,end-row,sep,last-2);
+            left=stop;
+            if stop<end { left=stop+1; }
+          }
+          n=findbyte(data,left,end-left,sep)-left;
         }
-        let n=findbyte(data,left,end-left,sep)-left;
         if mode==1 { append(left,n); emit(10); }
         if mode==3 { tally(left,n,0); }
         if mode>=4 && matches(left,n)!=0 { append(row,end+1-row); }

@@ -145,8 +145,48 @@ def summaries():
     yield ["sums", "1", "2"], b"0\t0\t"+b"x"*65531+b"\n9223372036854775807\t1\n1\t0", None
 
 
+def word_cases():
+    import re
+    # LF alone terminates records. NUL, CR, vertical tab and high bytes are data.
+    rng = random.Random(993)
+    lines = [b"", b"\t  ", b"a\vb \x00\r\tc", b"\xff", b"  one two \tthree\t"]
+    for n in range(257):
+        lines.append(bytes(rng.choices((0, 1, 9, 11, 13, 32, 32, 65, 127, 255), k=n)))
+    lines.append(b"last")
+    rows = [re.findall(rb"[^ \t]+", line) for line in lines]
+    raw = b"\n".join(lines)
+    yield ["--whitespace", "-o", ",", "pick", "7", "1", "7"], raw, b"".join(
+        b",".join(row[k] if len(row)>k else b"" for k in (6, 0, 6))+b"\n" for row in rows)
+    yield ["-w", "eq", "2", ""], raw, b"".join(
+        line+b"\n" for line, row in zip(lines, rows, strict=True) if len(row)<2)
+    yield ["-w", "like", "2", "5##"], b" \tq\t  503  \n5 5a3", b" \tq\t  503  \n"
+    yield ["-w", "eq", "2", "yes"], b"yes no\nno   yes\t\n yes  yes", b"no   yes\t\n yes  yes\n"
+    yield ["-w", "freq"], b"   \n"+b"x \t"*8193+b"y", b"x 8193\ny 1\n"
+    yield ["-w", "count", "1"], b"\n \t \n  x \t\nx", b" 2\nx 2\n"
+    yield ["-w", "pick", "4096"], b"a  \t"*4095+b"b", b"b\n"
+    yield ["-w", "pick", "2"], b"x"*65535+b" \tz", b"z\n"
+    yield ["-w", "pad", "3", "2", "3"], b" x  y", b"  y    \n"
+    yield ["-w", "sub", "  ", "X"], b"\t a  b", b"\t aXb\n"
+    yield ["-o", "|", "-w", "sums", "1", "2"], b"\t 1\t\t3 \n-1   5", b"0|8\n"
+    yield ["-w", "sum", "2"], b" a\t-9\nb \t \t 3  ", b"-6\n"
+    yield ["-w", "sumgt", "2", "1", "5"], b"3  bad\n 7\t  5", b"5\n"
+    yield ["-w", "above", "1", "1.5"], b" 1.4\t\n\t2   ", b"\t2   \n"
+    yield ["-w", "mean", "1", "2"], b" foo 5\n foo\t4", b"foo 4.5\n"
+    yield ["-w", "blend", "1", "2", "3", "2", "4", "ok"], b"1\t 3  5  ok", b"3\n"
+    yield ["-w", "stats", "1", "2"], b"\tval   id\n1   a\n 1  bb ", (
+        b"field sum min max min_length max_length mean stddev\n"
+        b"val 2 1 1 1 1 1 0\nid NA a bb 1 2 NA NA\n")
+    for args in (["-d", ",", "-w"], ["-w", "-d", " "]):
+        yield [*args, "pick", "1"], b"a b", None
+    for bad in (b"  ", b"\ta ", b"a 1\r", b"a x", b"a 9223372036854775807\nb 1"):
+        yield ["-w", "sum", "2"], bad, None
+    yield ["-w", "sumgt", "2", "1", "5"], b"3  ", None
+
+
 def large():
     raw = b"x" * LIMIT
+    yield ["-w", "pick", "1"], raw, raw + b"\n"
+    yield ["-w", "pick", "1"], raw + b"x", None
     yield ["pick", "1"], raw, raw + b"\n"
     yield ["eq", "1", "q"], raw + b"\nq", b"q\n"
     yield ["eq", "1", "q"], raw + b"z\n", None
@@ -218,7 +258,9 @@ if __name__ == "__main__":
     cli.add_argument("--large", action="store_true")
     args = cli.parse_args()
     command = (["qemu-aarch64-static"] if args.emulate else []) + [args.binary.resolve()]
-    count = check(command, cases()) + check(command, summaries())
+    count = check(command, cases()) + check(command, summaries()) + check(command, word_cases())
     if args.large:
+        import word_spans
+        word_spans.check(args.emulate)
         count += check(command, large()) + numeric(args.emulate)
     print(command[0], count, "streaming field checks passed")
