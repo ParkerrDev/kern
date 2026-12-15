@@ -2381,7 +2381,33 @@ async function libraries() {
   }
   console.log('Named exports matched',test.length**3,'color inputs and',names.length,'zero-argument functions')
 }
+function limitedWorker() {
+  const file = program('fn main(x,d)=if !(d==0 || d==-1) {x/d} else {7}')
+  compile(file, ['--no-solver'])
+  const input = `import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createKernLibraryWorker } from './docs/web/library.mjs'
+let worker
+process.once('worker', w => { worker = w })
+const app = await createKernLibraryWorker(readFileSync(process.argv[2]))
+try {
+  assert.equal(worker.resourceLimits.maxOldGenerationSizeMb, 256)
+  const divide = app.bind('main', 2)
+  assert.equal(await divide(-(1n << 63n), -1n), 7n)
+  assert.equal(await divide(10n, 0n), 7n)
+  assert.equal(await divide(10n, -2n), -5n)
+} finally { app.close() }
+`
+  for (const flags of [['--max-old-space-size=256', '--input-type=module'],
+                       ['--max_old_space_size=256', '--input-type', 'module']]) {
+    const p = spawnSync(process.execPath, [...flags, '-', dir + '/test.wasm'],
+      { input, encoding: 'utf8', timeout: 30000 })
+    assert.equal(p.status, 0, p.error?.message ?? p.stderr)
+  }
+}
+
 async function language() {
+  limitedWorker()
   const one = edges.map(x => [x])
   for (const name of ['array','packet','prices','rates','profile','totals','odd','clamp']) {
     await compare(`examples/${name}.kn`, one)

@@ -125,10 +125,17 @@ async function startLibraryWorker() {
     throw new Error('Kern requires module worker support')
   }
   const { Worker: NodeWorker } = await import('node:worker_threads')
-  // A file worker cannot inherit the input type of a stdin or eval program.
-  const execArgv = process.execArgv.filter((arg, i, args) =>
-    arg !== '--input-type' && !arg.startsWith('--input-type=') && args[i-1] !== '--input-type')
-  return new NodeWorker(url, { execArgv })
+  // File workers reject input type and V8 heap flags in execArgv.
+  // Carry the parent's explicit old-space cap through the worker API.
+  const resourceLimits = {}
+  const execArgv = process.execArgv.filter((arg, i, args) => {
+    if (arg === '--input-type' || arg.startsWith('--input-type=') || args[i-1] === '--input-type') return false
+    const heap = /^--max[-_]old[-_]space[-_]size=(\d+)$/.exec(arg)
+    if (!heap) return true
+    resourceLimits.maxOldGenerationSizeMb = Number(heap[1])
+    return false
+  })
+  return new NodeWorker(url, { execArgv, resourceLimits })
 }
 
 // One worker owns one library instance. Only the initial load is asynchronous

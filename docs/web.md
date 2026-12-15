@@ -402,6 +402,13 @@ Load `rolling-batch-opt.wasm` and `rolling-batch-opt-simd.wasm` as the scalar an
 
 `createSlopLibraryWorker` keeps one library instance in a browser module worker or a Node worker thread. Serve the worker and all SDK modules together. In Node, pass bytes from `readFile` or a compiled module. The same worker can run named pure functions and batches from a pure library, or stateful procedures from one task.
 
+For a Node process launched with `--max-old-space-size=256`, the
+[SDK](web/library.mjs) gives each library worker the same 256 MiB V8
+old-generation limit. This is a per-worker heap setting. WebAssembly
+linear memory, external buffers and total process memory can exceed it.
+The [worker test](../tests/wasm.mjs) checks the reported limit and calls
+a guarded division function from a module read through standard input.
+
 ```js
 import { createSlopLibraryWorker } from './slop.mjs'
 
