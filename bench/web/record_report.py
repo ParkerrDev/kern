@@ -21,7 +21,7 @@ def labels(mode):
     return (*NAMES, BASE) if mode == "literal" else tuple(n+" variable" for n in NAMES)
 
 
-def schedule(mode, reverse):
+def schedule(mode, reverse, *, names=None, rounds=ROUNDS):
     # Independent replay of the JS xorshift32 draws, including input creation
     # and the three warmups. Each pass uses a fresh runtime for every mode.
     seed = 0x257b19cf
@@ -36,12 +36,13 @@ def schedule(mode, reverse):
     for i in range(262144):
         if i % 11:
             draw()
-    names = labels(mode)
+    if names is None:
+        names = labels(mode)
     if reverse:
         names = names[::-1]
     block = [n + "/" + caller for n in names for caller in CALLERS]
     salts, orders = [], []
-    for i in range(-3, ROUNDS):
+    for i in range(-3, rounds):
         salt = draw() & 255
         order = block.copy()
         for j in range(len(order)-1, 0, -1):

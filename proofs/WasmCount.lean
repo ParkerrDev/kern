@@ -21,7 +21,7 @@ theorem noCarry (x : BitVec 8) :
 /- Round the remaining bytes down to 128-byte iterations. -/
 def chunk (left : Nat) := if left ≥ 8064 then 8064 else left / 128 * 128
 
-theorem bounds (left : Nat) (large : 256 ≤ left) :
+theorem bounds (left : Nat) (large : 128 ≤ left) :
     0 < chunk left ∧ chunk left ≤ left ∧ chunk left % 128 = 0 ∧
     chunk left / 128 ≤ 63 ∧ chunk left / 16 ≤ 504 ∧
     left - chunk left < left := by
@@ -35,6 +35,29 @@ theorem bulkEntry (n leading : Nat) (entered : 256 ≤ n)
     256 ≤ n - leading := by
   omega
 
+/- Between 128 and 255 bytes, eight full vectors leave at most 127
+   bytes. A bulk iteration can now also start with exactly 128 bytes. -/
+theorem eightVectors (start left group : Nat)
+    (enough : 128 ≤ left) (short : left < 256) (index : group < 8) :
+    start + 16 * group + 16 ≤ start + left ∧
+    start + 128 + (left - 128) = start + left ∧ left - 128 < 128 := by
+  omega
+
+theorem afterFour (left : Nat) (short : left < 128) :
+    (if 64 ≤ left then left - 64 else left) < 64 := by
+  split <;> omega
+
+/- Bits 5 and 4 select disjoint runs of two vectors and one vector.
+   The low four bits count precisely the bytes not yet visited. -/
+theorem finalVectors (left : BitVec 32) (short : left < 64) :
+    let pair := left &&& 32
+    let single := left &&& 16
+    let rest := left &&& 15
+    (pair = 0 ∨ pair = 32) ∧ (single = 0 ∨ single = 16) ∧
+    pair ≤ left ∧ pair + single ≤ left ∧ rest < 16 ∧
+    pair + single + rest = left := by
+  bv_decide
+
 /- The short path counts four adjacent vectors in a single iteration. -/
 theorem fourVectors (start left group : Nat) (enough : 64 ≤ left)
     (index : group < 4) :
@@ -44,7 +67,7 @@ theorem fourVectors (start left group : Nat) (enough : 64 ≤ left)
 
 /- Each iteration reads eight vectors. An accumulator receives two of
    them, so each pair receives at most 252 matching lanes per chunk. -/
-theorem loadBound (offset iteration lane left : Nat) (valid : 256 ≤ left)
+theorem loadBound (offset iteration lane left : Nat) (valid : 128 ≤ left)
     (inside : iteration < chunk left / 128) (index : lane < 8) :
     offset + iteration * 128 + lane * 16 + 16 ≤ offset + left := by
   have := bounds left valid

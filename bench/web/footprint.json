@@ -66,8 +66,8 @@
     }
   },
   "current": {
-    "bytes": 313523,
-    "sha256": "68e9ddee13d039ca41e4a09e540f3c7e25a107c22183f660001511c7cdfa32d0",
+    "bytes": 313585,
+    "sha256": "88e6e85f837106a213a32be1fff89a89ffc017a0a97cc06f18fa400110165a33",
     "modules": {
       "colors-batch.wasm": {
         "bytes": 586,
@@ -80,9 +80,9 @@
         "sha256": "c9bea83349b84a2633f0acb24cc1abc0006cf0da5bf1520b209880def5e90212"
       },
       "count-vector.wasm": {
-        "bytes": 1160,
-        "gzip": 676,
-        "sha256": "3334ffc971871483b168f27681114f85b4aab4cf25c5d9899a0887b657b55864"
+        "bytes": 1330,
+        "gzip": 704,
+        "sha256": "e2d3d3c69fe85e7e36f386d2caef701c6a2a0921c47a7a19592ca1f88be1620e"
       },
       "count.wasm": {
         "bytes": 875,
@@ -90,9 +90,9 @@
         "sha256": "28ea9d76837905558f119a60b885ed35b16b726d1f7d9a205e72ea5eb7d03b86"
       },
       "linecount-chunks-vector.wasm": {
-        "bytes": 1274,
-        "gzip": 749,
-        "sha256": "e3606967bef31ca5ae706d28168639d28bf3e18962109ba2a3a95634bd8f2ed2"
+        "bytes": 1444,
+        "gzip": 781,
+        "sha256": "77298b23dac5a54b93148c2c56e56a8b7622518768299c5d3dc7d7323f8403bd"
       },
       "linecount-chunks.wasm": {
         "bytes": 989,

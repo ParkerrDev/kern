@@ -36,8 +36,9 @@ def wide_count():
             local.get $ap v128.load offset={offset+16} align=1 local.get $needle i8x16.eq i8x16.sub
             local.set {acc}""")
     return """
-    ;; Test before entering a Wasm loop. Small slices skip the bulk path
-    ;; and its loop entry checks. Alignment leaves at least 497 bytes.
+    ;; Short slices skip both paths. For 128..255 bytes, one group
+    ;; of eight masks avoids setting up and reducing vector counters.
+    local.get $left i32.const 128 i32.ge_u if
     local.get $left i32.const 256 i32.ge_u if
     ;; Consume up to 15 bytes so the long loop starts on a 16-byte boundary.
     ;; The first load is wholly inside the slice. Mask off the unconsumed lanes.
@@ -65,66 +66,51 @@ def wide_count():
       i16x8.add i32x4.extadd_pairwise_i16x8_s
       local.get $total i32x4.add local.set $total
       local.get $left local.get $mask i32.sub local.tee $left
-      i32.const 256 i32.ge_u br_if 0
+      i32.const 128 i32.ge_u br_if 0
     end
     ;; Extract once per slice. Each partial sum fits under the input cap.
     local.get $total i32x4.extract_lane 0 local.get $total i32x4.extract_lane 1 i32.add
     local.get $total i32x4.extract_lane 2 local.get $total i32x4.extract_lane 3 i32.add
     i32.add local.get $hits i32.add local.set $hits
+    else
+      """ + masked_group(128) + """
+      local.get $ap i32.const 128 i32.add local.set $ap
+      local.get $left i32.const 128 i32.sub local.set $left
+    end
     end"""
 
 
-def count_blocks(vector):
-    # Keep the loop branch off the per-byte path. Every load stays in
-    # range, including the short tail at the end of a linear memory.
-    if vector:
-        init = "local.get $v i32.wrap_i64 i8x16.splat local.set $needle" + wide_count()
-        part = """local.get $ap v128.load offset={} align=1 local.get $needle
-                  i8x16.eq i8x16.bitmask i32.popcnt"""
-        width = 16
-    else:
-        # A low seven-bit byte plus 127 sets its top bit iff nonzero.
-        # No byte can carry. OR in the original high bit before inverting.
-        init = "local.get $v i64.const 0x0101010101010101 i64.mul local.set $key"
-        part = """local.get $ap i64.load offset={} align=1 local.get $key i64.xor local.tee $x
-                  i64.const 0x7f7f7f7f7f7f7f7f i64.and i64.const 0x7f7f7f7f7f7f7f7f i64.add
-                  local.get $x i64.or i64.const 0x8080808080808080 i64.and i64.popcnt i32.wrap_i64
-                  i32.const 8 i32.sub"""
-        width = 8
-    text = init
-    for lanes in ((4, 1) if vector else (2, 1)):
-        step = width * lanes
-        subtotal = "\n".join(part.format(width*i) + (" i32.add" if i else "") for i in range(lanes))
-        if vector and lanes == 4:
-            # If the last group consumed the entire tail, return before
-            # advancing the pointer or entering the single-vector loop.
-            text += f"""
-            local.get $left i32.const {step} i32.ge_u if
-              loop
-                local.get $hits {subtotal} i32.add local.set $hits
-                local.get $left i32.const {step} i32.sub local.tee $left i32.eqz if
-                  local.get $hits i64.extend_i32_u return
-                end
-                local.get $ap i32.const {step} i32.add local.set $ap
-                local.get $left i32.const {step} i32.ge_u br_if 0
-              end
-            end"""
-            continue
+def masked_group(step):
+    part = """local.get $ap v128.load offset={} align=1 local.get $needle
+              i8x16.eq i8x16.bitmask i32.popcnt"""
+    subtotal = "\n".join(part.format(i) + (" i32.add" if i else "") for i in range(0, step, 16))
+    return f"local.get $hits {subtotal} i32.add local.set $hits"
+
+
+def vector_blocks():
+    # Both paths leave fewer than 128 bytes. Handle at most one group
+    # of each size. A complete group of 64 can return immediately.
+    text = "local.get $v i32.wrap_i64 i8x16.splat local.set $needle" + wide_count()
+    text += f"""
+        local.get $left i32.const 64 i32.ge_u if
+          {masked_group(64)}
+          local.get $left i32.const 64 i32.sub local.tee $left i32.eqz if
+            local.get $hits i64.extend_i32_u return
+          end
+          local.get $ap i32.const 64 i32.add local.set $ap
+        end"""
+    # The remaining length is below 64. Bits 5 and 4 choose the last
+    # full vectors. Move only the cursor, then retain the low four bits.
+    for step in (32, 16):
         text += f"""
-          local.get $left i32.const {step} i32.ge_u if
-            loop
-              local.get $hits
-              {subtotal}
-              {'i32.add' if vector else 'i32.sub'} local.set $hits
-              local.get $ap i32.const {step} i32.add local.set $ap
-              local.get $left i32.const {step} i32.sub local.tee $left
-              i32.const {step} i32.ge_u br_if 0
-            end
+          local.get $left i32.const {step} i32.and if
+            {masked_group(step)}
+            local.get $ap i32.const {step} i32.add local.set $ap
           end"""
-    if vector:
-        # A final overlapping group is valid only when the original
-        # slice has a full vector. Keep only the still-unseen high lanes.
-        text += """
+    text += " local.get $left i32.const 15 i32.and local.set $left "
+    # A final overlapping group is valid only when the original
+    # slice has a full vector. Keep only the still-unseen high lanes.
+    return text + """
         local.get $n i64.const 16 i64.ge_u if
           local.get $left if
             local.get $ap local.get $left i32.add i32.const 16 i32.sub
@@ -134,6 +120,29 @@ def count_blocks(vector):
           end
           local.get $hits i64.extend_i32_u return
         end"""
+
+
+def count_blocks(vector):
+    if vector:
+        return vector_blocks()
+    # A low seven-bit byte plus 127 sets its top bit iff nonzero.
+    # No byte can carry. OR in the original high bit before inverting.
+    text = "local.get $v i64.const 0x0101010101010101 i64.mul local.set $key"
+    part = """local.get $ap i64.load offset={} align=1 local.get $key i64.xor local.tee $x
+              i64.const 0x7f7f7f7f7f7f7f7f i64.and i64.const 0x7f7f7f7f7f7f7f7f i64.add
+              local.get $x i64.or i64.const 0x8080808080808080 i64.and i64.popcnt i32.wrap_i64
+              i32.const 8 i32.sub"""
+    for step in (16, 8):
+        subtotal = "\n".join(part.format(i) + (" i32.add" if i else "") for i in range(0, step, 8))
+        text += f"""
+          local.get $left i32.const {step} i32.ge_u if
+            loop
+              local.get $hits {subtotal} i32.sub local.set $hits
+              local.get $ap i32.const {step} i32.add local.set $ap
+              local.get $left i32.const {step} i32.sub local.tee $left
+              i32.const {step} i32.ge_u br_if 0
+            end
+          end"""
     return text
 
 

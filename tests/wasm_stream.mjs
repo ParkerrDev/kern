@@ -459,7 +459,9 @@ async function countSlices() {
   const short = [0,32,64,96,128,160,192,224]
   const boundaries = [0,240,496,512,3952,3968,7920,7952]
   const widened = [8048,8064,8176,8304,16112,16128,24176,32240]
-  for (const bases of [short,boundaries,widened]) for (const pattern of patterns) {
+  // Exercise every possible remainder after a full 8064-byte chunk.
+  const reentry = short.map(n=>n+8064)
+  for (const bases of [short,boundaries,widened,reentry]) for (const pattern of patterns) {
     const packet = Buffer.from(Uint8Array.from({length:32768},(_,i)=>pattern(i)))
     bases.forEach((n,i)=>packet.writeBigInt64LE(BigInt(n),32704+i*8))
     const sums = new Uint32Array(packet.length+1)

@@ -1,0 +1,327 @@
+{
+  "current": {
+    "count-vector.wasm": {
+      "bytes": 1330,
+      "sha256": "e2d3d3c69fe85e7e36f386d2caef701c6a2a0921c47a7a19592ca1f88be1620e"
+    },
+    "linecount-chunks-vector.wasm": {
+      "bytes": 1444,
+      "sha256": "77298b23dac5a54b93148c2c56e56a8b7622518768299c5d3dc7d7323f8403bd"
+    }
+  },
+  "previous": {
+    "count-vector.wasm": {
+      "bytes": 1160,
+      "sha256": "3334ffc971871483b168f27681114f85b4aab4cf25c5d9899a0887b657b55864"
+    },
+    "linecount-chunks-vector.wasm": {
+      "bytes": 1274,
+      "sha256": "e3606967bef31ca5ae706d28168639d28bf3e18962109ba2a3a95634bd8f2ed2"
+    }
+  },
+  "modules": {
+    "Prior": {
+      "original": {
+        "bytes": 720,
+        "sha256": "57aa8975458982521dad442be285d78ba151128a57ba92b9eda4396d4f9de283"
+      },
+      "driver": {
+        "bytes": 800,
+        "sha256": "d8868c6ed5d7e5c60c1242f6b946bc73d14b17c7efff2194de1013dbaca07274"
+      },
+      "caller": 2
+    },
+    "C": {
+      "original": {
+        "bytes": 1037,
+        "sha256": "f95e069d30a96c469b99d3520106aa9eaf0de85aad05bc4ff3406c397b17fb7b"
+      },
+      "driver": {
+        "bytes": 1117,
+        "sha256": "25ce7466158e36608e50e382f8e96927eafcc1dc676f725ad6678d56514eb62c"
+      },
+      "caller": 2
+    },
+    "AssemblyScript": {
+      "original": {
+        "bytes": 175,
+        "sha256": "bf46f2892e4d70d109d537c8a5725534f68477f83c137be55cad62253540e3be"
+      },
+      "driver": {
+        "bytes": 256,
+        "sha256": "70d7cc7f8b36365f09a10b5654c27cb61e9f3936f1d9ad3ee6dec8bf37abddde"
+      },
+      "caller": 2
+    },
+    "Slop": {
+      "original": {
+        "bytes": 890,
+        "sha256": "62b8960b86df100cf562d0c7502a54b06d3531b1da63e30b5459482f1b16431e"
+      },
+      "driver": {
+        "bytes": 970,
+        "sha256": "a97afccee7e725e05794296dce9a39050b087bff10df573824db60d391955033"
+      },
+      "caller": 2
+    },
+    "C++": {
+      "original": {
+        "bytes": 1037,
+        "sha256": "f95e069d30a96c469b99d3520106aa9eaf0de85aad05bc4ff3406c397b17fb7b"
+      },
+      "driver": {
+        "bytes": 1117,
+        "sha256": "25ce7466158e36608e50e382f8e96927eafcc1dc676f725ad6678d56514eb62c"
+      },
+      "caller": 2
+    },
+    "Zig": {
+      "original": {
+        "bytes": 539,
+        "sha256": "a40993170f0ab69a2725f33b25cad77b47cad69fb206caee0ac8f356905746b3"
+      },
+      "driver": {
+        "bytes": 619,
+        "sha256": "97ab3463cc5707d8990e04b6aff84b1fd9fd3a9e201a5ea275952f55cfbaf549"
+      },
+      "caller": 2
+    },
+    "Rust": {
+      "original": {
+        "bytes": 344,
+        "sha256": "28bc73f0fbfe8760d80c8ddb4b6e5ea178338f03c908b9a56b6817c9dba94bed"
+      },
+      "driver": {
+        "bytes": 424,
+        "sha256": "3d384f13a89ea0c4f5f235f22da12de9dfa4064f94511e82ff0f965ed35026c6"
+      },
+      "caller": 2
+    },
+    "Copy": {
+      "original": {
+        "bytes": 890,
+        "sha256": "62b8960b86df100cf562d0c7502a54b06d3531b1da63e30b5459482f1b16431e"
+      },
+      "driver": {
+        "bytes": 970,
+        "sha256": "a97afccee7e725e05794296dce9a39050b087bff10df573824db60d391955033"
+      },
+      "caller": 2
+    }
+  },
+  "target": "Split",
+  "versions": {
+    "clang": "clang version 23.1.5",
+    "clang++": "clang version 23.1.5",
+    "llvm-nm": "llvm-nm, compatible with GNU nm",
+    "wasm-ld": "LLD 23.1.5",
+    "wat2wasm": "1.0.42",
+    "wasm2wat": "1.0.42",
+    "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "asc": "Version 0.28.9",
+    "node": "v26.14.0",
+    "zig": "0.15.2",
+    "v8": "14.6.202.34-node.58"
+  },
+  "machine": "x86_64",
+  "sources": {
+    "short_counts.py": {
+      "bytes": 8975,
+      "sha256": "3fb9b231261841fcc998611943d22973c6543bf4ef2d0212853e57a9a5837c44"
+    },
+    "test_short_counts.mjs": {
+      "bytes": 2271,
+      "sha256": "5851dfcb7d5f0f9bb9e23e469803141c5fa72cc4b03842a1102dd93658f4bb7f"
+    },
+    "field_runs.py": {
+      "bytes": 3468,
+      "sha256": "844f2e008cc6ffdb881b633bc44802ddead1f6744e449926fb8274480ca4fd7e"
+    },
+    "records.py": {
+      "bytes": 8300,
+      "sha256": "d161b8e22e7f47b6728237d591c2a5269ba238b30a9a8d173cecf42c31024846"
+    },
+    "records.js": {
+      "bytes": 4833,
+      "sha256": "1cbc48e899fe4987986c4939f49f1797d021544cb404c901a1a2b80bc35ad37c"
+    },
+    "records.wat": {
+      "bytes": 666,
+      "sha256": "488f511683e4353c52b468ea2baff7382d7a7b4d5b70cd86c6abe3983b9edd53"
+    },
+    "bench.py": {
+      "bytes": 3339,
+      "sha256": "86bc6aa1ada272a48d1cbd264e785fb7d45ec60d19007fe7b83110ddf66ea042"
+    },
+    "counter_memory.py": {
+      "bytes": 2475,
+      "sha256": "1ddd6f13ef15dc01a3f3e2657aa784407792c9c3b543f8608e918934a46c10ef"
+    },
+    "short_tail.py": {
+      "bytes": 1783,
+      "sha256": "e0d0338cf500633666814ddff8f6c816efef63cd261bb19fb0181b5d1675a54a"
+    },
+    "short_groups.py": {
+      "bytes": 2656,
+      "sha256": "3218987300520e34fd1dc1f302206fc512176e6f1a0834b0613f89cb75ac6a22"
+    },
+    "bench/web/records.py": {
+      "bytes": 8300,
+      "sha256": "d161b8e22e7f47b6728237d591c2a5269ba238b30a9a8d173cecf42c31024846"
+    },
+    "bench/web/records.js": {
+      "bytes": 4833,
+      "sha256": "1cbc48e899fe4987986c4939f49f1797d021544cb404c901a1a2b80bc35ad37c"
+    },
+    "bench/web/records.wat": {
+      "bytes": 666,
+      "sha256": "488f511683e4353c52b468ea2baff7382d7a7b4d5b70cd86c6abe3983b9edd53"
+    },
+    "bench/web/record.kn": {
+      "bytes": 360,
+      "sha256": "7c1c3d04d60643adae255959b88bd36397d7e585fd7eda672c1af8d8ddde288d"
+    },
+    "bench/web/count_matched.c": {
+      "bytes": 2690,
+      "sha256": "b467a801aba2a91b855be56aee0fb08b2dd85c79e3794aecea7b8feef195e52f"
+    },
+    "bench/web/count.ts": {
+      "bytes": 485,
+      "sha256": "6fa06fbc54d8b28ee9348fb04fad161b2f58621e9761430a98afeaf4d551ab16"
+    },
+    "bench/web/count.zig": {
+      "bytes": 571,
+      "sha256": "759c2ecbd93c625986ece3849f2d2687bababcfb5ffbe576a69930c69d745b1a"
+    },
+    "bench/web/bench.py": {
+      "bytes": 3339,
+      "sha256": "86bc6aa1ada272a48d1cbd264e785fb7d45ec60d19007fe7b83110ddf66ea042"
+    },
+    "bench/rust/src/lib.rs": {
+      "bytes": 1844,
+      "sha256": "42ebf82a7d1cfe6bf59339978b292208e7d46e729bdac2b00968693227f95646"
+    },
+    "bench/web/history/99c53c5/record.wat": {
+      "bytes": 11423,
+      "sha256": "23d29e5cf29f6b2438729464417c6586906539e3568f9942791e76a1f72678ad"
+    },
+    "bench/web/fields.py": {
+      "bytes": 5489,
+      "sha256": "ea442a4a60b79d7dcdb19d31de8fe33493912190cd9607188f09d1e430d3d940"
+    },
+    "bench/web/count.py": {
+      "bytes": 6645,
+      "sha256": "78227be6b84ed746a77bdb7989b9c66ca2be88c84a12539d4d8373a5f67bdacb"
+    },
+    "bench/web/count.kn": {
+      "bytes": 297,
+      "sha256": "cf2de698ac53a4ea090c5245aaf991336c35413893d9462a88b969537217e1b7"
+    },
+    "bench/web/count.js": {
+      "bytes": 6533,
+      "sha256": "b6b4c1dd42d786a59d02e4a0a6eef9d5fdfeb68be43d44548de0078389087ef2"
+    },
+    "bench/web/count_matched.py": {
+      "bytes": 2953,
+      "sha256": "e566acc0d7e4a32d9d63de67dffc81575732aecbae19a57a47873b4730f6a0c2"
+    },
+    "bench/web/count_edges.mjs": {
+      "bytes": 1523,
+      "sha256": "146f33bace78872deb14d742dc984a43f22d62af5e9815a4ac81c20f687c0753"
+    },
+    "bench/web/records_native.py": {
+      "bytes": 2170,
+      "sha256": "8e63024d2d8ce3839f939f87b1056fb1e4480d64053233326baaef350a6005cc"
+    }
+  },
+  "native": {
+    "Prior": {
+      "driver": {
+        "bytes": 800,
+        "sha256": "d8868c6ed5d7e5c60c1242f6b946bc73d14b17c7efff2194de1013dbaca07274"
+      },
+      "caller": 2,
+      "instruction_bytes": 264,
+      "comparisons": 0,
+      "masks": 0,
+      "popcounts": 0
+    },
+    "C": {
+      "driver": {
+        "bytes": 1117,
+        "sha256": "25ce7466158e36608e50e382f8e96927eafcc1dc676f725ad6678d56514eb62c"
+      },
+      "caller": 2,
+      "instruction_bytes": 256,
+      "comparisons": 0,
+      "masks": 0,
+      "popcounts": 0
+    },
+    "AssemblyScript": {
+      "driver": {
+        "bytes": 256,
+        "sha256": "70d7cc7f8b36365f09a10b5654c27cb61e9f3936f1d9ad3ee6dec8bf37abddde"
+      },
+      "caller": 2,
+      "instruction_bytes": 780,
+      "comparisons": 4,
+      "masks": 4,
+      "popcounts": 4
+    },
+    "Slop": {
+      "driver": {
+        "bytes": 970,
+        "sha256": "a97afccee7e725e05794296dce9a39050b087bff10df573824db60d391955033"
+      },
+      "caller": 2,
+      "instruction_bytes": 264,
+      "comparisons": 0,
+      "masks": 0,
+      "popcounts": 0
+    },
+    "C++": {
+      "driver": {
+        "bytes": 1117,
+        "sha256": "25ce7466158e36608e50e382f8e96927eafcc1dc676f725ad6678d56514eb62c"
+      },
+      "caller": 2,
+      "instruction_bytes": 256,
+      "comparisons": 0,
+      "masks": 0,
+      "popcounts": 0
+    },
+    "Zig": {
+      "driver": {
+        "bytes": 619,
+        "sha256": "97ab3463cc5707d8990e04b6aff84b1fd9fd3a9e201a5ea275952f55cfbaf549"
+      },
+      "caller": 2,
+      "instruction_bytes": 256,
+      "comparisons": 0,
+      "masks": 0,
+      "popcounts": 0
+    },
+    "Rust": {
+      "driver": {
+        "bytes": 424,
+        "sha256": "3d384f13a89ea0c4f5f235f22da12de9dfa4064f94511e82ff0f965ed35026c6"
+      },
+      "caller": 2,
+      "instruction_bytes": 256,
+      "comparisons": 0,
+      "masks": 0,
+      "popcounts": 0
+    },
+    "Copy": {
+      "driver": {
+        "bytes": 970,
+        "sha256": "a97afccee7e725e05794296dce9a39050b087bff10df573824db60d391955033"
+      },
+      "caller": 2,
+      "instruction_bytes": 264,
+      "comparisons": 0,
+      "masks": 0,
+      "popcounts": 0
+    }
+  }
+}
