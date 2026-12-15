@@ -109,6 +109,7 @@
     changes["awk-" + key] = trial(rows, awk.detail[key], tool, "bawk", awkTitles[key]);
   }
   const searches = {
+    zstandard: slopData.bloodZstandard,
     choices: slopData.bloodChoices,
     recursive: slopData.bloodRecursive,
     lookaround: slopData.bloodLookaround, backrefs: slopData.bloodBackrefs,
@@ -117,6 +118,7 @@
   for (const [group, search] of Object.entries(searches)) {
     for (const [key, rows] of Object.entries(search.scores)) {
       changes[group + "-" + key] = trial(rows, search.detail[key], "lgrep", "bgrep", search.detail[key].unit || "matching lines");
+      if (group === "zstandard") changes[group + "-" + key].labels[2] = "zstd + lgrep";
     }
   }
   const scale = slopData.bloodScale;
@@ -183,7 +185,10 @@
     const lookaround = task.value.startsWith("lookaround-");
     const recursive = task.value.startsWith("recursive-");
     const choices = task.value.startsWith("choices-");
-    get("sprint-tally").textContent = choices ?
+    const zstandard = task.value.startsWith("zstandard-");
+    get("sprint-tally").textContent = zstandard ?
+      "Zstandard search for fn followed by a space. The earlier lgrep used Bash and zstd. Both current tools decode frames directly." :
+      choices ?
       "Regex alternatives in " + searches.choices.detail[task.value.slice("choices-".length)].pattern +
       ". Both lgrep builds, bgrep and ripgrep matched Python on 3,725 files." :
       recursive ?
@@ -221,7 +226,7 @@
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
     get("sprint-note").textContent = (disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
-      field || query || object || category || expression || run || repeated || lookaround || recursive || choices ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
+      field || query || object || category || expression || run || repeated || lookaround || recursive || choices || zstandard ? "One CPU. " : task.value.startsWith("joint-") ? "24-command study. " :
       task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";

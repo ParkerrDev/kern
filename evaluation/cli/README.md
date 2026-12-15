@@ -37,6 +37,22 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## Zstandard search
+
+Use the [byte regex prerequisites](#byte-regular-expressions), the pinned source tree, Bash and zstd 1.6.0. Choose two available logical CPUs and a fresh output path. The first CPU runs the programs and the second supervises them.
+
+```sh
+mkdir -p build/zstandard/frozen
+git archive 97023f4ba4ec423d7383b7d1360d3fd739468bb8 Makefile src native utilities/lgrep.kn | tar xf - -C build/zstandard/frozen
+git show 2e2722e4a482abdafd43afe102f46e0ae761fc12:utilities/lgrep.kn >build/zstandard/frozen/previous.kn
+make -s -j1 -C build/zstandard/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/zstandard/run.host.json -- \
+  python3 -B -m evaluation.cli.zstandard --frozen build/zstandard/frozen build/zstandard/run.json
+python3 -B -m evaluation.observe report build/zstandard/run.host.json
+```
+
+The [runner](zstandard.py) reconstructs the earlier 40-file input, encodes the same records as one stream and splits a source sample two ways. It also covers repeated lines and Base64 records. Every file ends with LF so the Bash pipeline preserves line boundaries. Zstandard compression happens before timing. Python selects complete lines containing `fn` followed by a space from the original bytes. Each invocation must reproduce their ordered SHA-256 and count. The [archive](../../bench/cli-zstandard.json) records input and binary hashes, two warmups and 30 measured blocks of 24 commands. The [CSV](../../docs/blood-zstandard.csv) contains all 54 adjusted comparisons. For the pipeline, peak RSS reflects the largest individual process measured by `wait4`.
+
 ## Regular expression alternatives
 
 Follow the [byte regex prerequisites](#byte-regular-expressions) for the pinned source files, tool versions and permissions. Pick two available logical CPUs and a fresh output location. The runner pins the programs to the first CPU and runs the supervisor on the second.

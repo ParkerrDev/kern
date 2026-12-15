@@ -30763,6 +30763,10 @@
           "bloodArchitecture",
           "bloodJoint",
           "bloodJointTable",
+          "bloodZstandard",
+          "bloodZstandardTable",
+          "bloodZstandardRunner",
+          "bloodZstandardProof",
           "bloodChoices",
           "bloodChoicesTable",
           "bloodChoicesRunner",
@@ -35333,7 +35337,27 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "1c272fb9168afddf41ed318d6fe9d871c6bb60afbd8e44cb526d7004542091ab"
+      "sha256": "fb3191b8571211d52357d848524d2913aac541cc356c0292b1d42b0a1160ea1b"
+    },
+    "bloodZstandard": {
+      "label": "Six Zstandard searches and 768 launches",
+      "path": "bench/cli-zstandard.json",
+      "sha256": "e7f73348e3bdeeeb23cf435cee2056eb9846106f0ebe4359ce04550e4b25a364"
+    },
+    "bloodZstandardTable": {
+      "label": "Zstandard comparisons with bgrep, ripgrep and the pipeline",
+      "path": "docs/blood-zstandard.csv",
+      "sha256": "6a66b2f6ed2ce6200fd6ad1df8368e48a461e398942fb14387cdb9551ad13fe8"
+    },
+    "bloodZstandardRunner": {
+      "label": "Compressed workloads and commands",
+      "path": "evaluation/cli/zstandard.py",
+      "sha256": "9045e47b18046c2d26990506e05237a238d74cba51e42faa8e188fbe3363cd0b"
+    },
+    "bloodZstandardProof": {
+      "label": "Match copies, bit counts and history compaction",
+      "path": "proofs/Zstandard.lean",
+      "sha256": "8038795f70e6e7c4ebba9d6ad211db9cbf9f7289dfdf05fc5d81278c9647bd92"
     },
     "bloodChoices": {
       "label": "Twelve searches with alternatives and 1,536 launches",
@@ -35493,7 +35517,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "768fccc029ddd2970afe5428907bbf5ca10caccccedb8a2e7176f293dd308663"
+      "sha256": "ae2e5af9161715901b497e2f766081e610bf087603202bab645b088b0f8dd0c1"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",

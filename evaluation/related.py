@@ -875,6 +875,10 @@ GUIDES = {
     "refs": ("Source study", "docs/references.md"),
     "bloodTools": ("Blood and Rust utility comparison", "docs/blood.md"),
     "bloodArchitecture": ("Blood and ZeroLang design review", "docs/blood-architecture.md"),
+    "bloodZstandard": ("Six Zstandard searches and 768 launches", "bench/cli-zstandard.json"),
+    "bloodZstandardTable": ("Zstandard comparisons with bgrep, ripgrep and the pipeline", "docs/blood-zstandard.csv"),
+    "bloodZstandardRunner": ("Compressed workloads and commands", "evaluation/cli/zstandard.py"),
+    "bloodZstandardProof": ("Match copies, bit counts and history compaction", "proofs/Zstandard.lean"),
     "bloodChoices": ("Twelve searches with alternatives and 1,536 launches", "bench/cli-choices.json"),
     "bloodChoicesTable": ("Alternatives against bgrep, ripgrep and the previous lgrep", "docs/blood-choices.csv"),
     "bloodChoicesRunner": ("Alternation patterns and commands", "evaluation/cli/choices.py"),
@@ -1286,6 +1290,7 @@ def related(group, key, row):
     if group == "comparators":
         if key == "Blood":
             return ["stats", "refs", "bloodTools", "bloodArchitecture", "bloodJoint", "bloodJointTable",
+                    "bloodZstandard", "bloodZstandardTable", "bloodZstandardRunner", "bloodZstandardProof",
                     "bloodChoices", "bloodChoicesTable", "bloodChoicesRunner", "bloodChoicesProof",
                     "bloodRecursive", "bloodRecursiveTable", "bloodRecursiveRunner", "bloodRecursiveProof",
                     "bloodLookaround", "bloodLookaroundTable", "bloodLookaroundRunner", "bloodLookaroundProof",

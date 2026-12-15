@@ -695,7 +695,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "all", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -926,12 +926,27 @@ class Pilot(unittest.TestCase):
         self.assertEqual(list(scores), list(runner.JOBS))
         samples = study["samples"]
         self.assertEqual(sum(len(row) for block in samples for row in block.values()), 32 * len(runner.NAMES) * len(counts))
-        tree = study["inputs"]["tree"]
-        self.assertEqual((tree["files"], tree["size"], tree["rows"]), (3725, 73000241, 2118903))
+        if group_name == "zstandard":
+            self.assertEqual({k: v["files"] for k, v in study["inputs"].items()}, runner.FILES)
+            for left, right in (("numbered", "joined"), ("source", "shards")):
+                self.assertEqual(study["inputs"][left]["sha256"], study["inputs"][right]["sha256"])
+                self.assertEqual(study["fixture"][left], study["fixture"][right])
+        else:
+            tree = study["inputs"]["tree"]
+            self.assertEqual((tree["files"], tree["size"], tree["rows"]), (3725, 73000241, 2118903))
         self.assertEqual([study["fixture"][key]["count"] for key in scores], counts)
         for key, group in study["commands"].items():
             for name in runner.NAMES:
-                if group_name == "recursive":
+                if group_name == "zstandard":
+                    paths = [f"{j:02}.zst" for j in range(runner.FILES[key])]
+                    self.assertEqual(group[name][-len(paths):], paths)
+                    self.assertEqual(group[name][-len(paths)-1], "fn ")
+                    if name == "Previous":
+                        self.assertIn("pipefail", group[name])
+                    else:
+                        self.assertIn("-z", group[name])
+                        self.assertIn("-j1", group[name])
+                elif group_name == "recursive":
                     self.assertEqual(group[name][-1], runner.JOBS[key][0])
                     self.assertIn("-j1", group[name])
                     if name == "SlopLang":
@@ -986,6 +1001,18 @@ class Pilot(unittest.TestCase):
                     *({key: {}} for key in runner.PINS)):
             with self.assertRaises(ValueError):
                 runner.checked({**study, **bad})
+
+    def test_zstandard_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import choices, zstandard
+        self.check_search_replay(zstandard, "zstandard", "bloodZstandard",
+                                 [11960, 11960, 3037, 3037, 4096, 256],
+                                 [14, 117, 59], [6, 14, 9])
+        study = json.loads(zstandard.ARCHIVE.read_bytes())
+        previous = json.loads(choices.ARCHIVE.read_bytes())
+        self.assertEqual(study["binaries"]["previous"], previous["binaries"]["lgrep"])
+        self.assertEqual(study["sources"]["previous"], previous["sources"]["lgrep"])
 
     def test_blood_choices_replay(self):
         sys.path.insert(0, ".")

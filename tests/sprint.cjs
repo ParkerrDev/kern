@@ -33,7 +33,7 @@ vm.runInNewContext(files.map(name => fs.readFileSync("docs/" + name + ".js", "ut
 });
 
 const studies = {
-  choices: /Regex alternatives/, recursive: /Recursive search with/, lookaround: /Lookaround pattern/, backrefs: /Repeated text/, runs: /without fixed text/, regex: /3,725/, scale: /395,600/, space: /Two local trees/,
+  zstandard: /Zstandard search/, choices: /Regex alternatives/, recursive: /Recursive search with/, lookaround: /Lookaround pattern/, backrefs: /Repeated text/, runs: /without fixed text/, regex: /3,725/, scale: /395,600/, space: /Two local trees/,
   awk: /18 bawk/, objects: /Five published bjq/, queries: /12 queries/,
 };
 const benchmarks = Object.fromEntries(Object.keys(studies).map(group =>
@@ -49,7 +49,7 @@ for (const key of choices) {
   const query = parts.join("-");
   const study = benchmarks[group];
   const names = ["SlopLang", "Blood"];
-  if (group === "objects" || group === "runs" || group === "choices") names.push("Previous");
+  if (group === "objects" || group === "runs" || group === "choices" || group === "zstandard") names.push("Previous");
   assert.equal(rows.length, names.length);
   for (const [i, side] of names.entries()) {
     const value = rows[i].querySelector("strong span").textContent;
