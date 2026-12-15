@@ -45,12 +45,22 @@ theorem short_literal (n m : Nat) (positive : 1 ≤ n) (matchLen : 3 ≤ m)
 /-- Compaction retains all legal match sources, the unprocessed
     checksum tail, and enough space for one maximum-sized block. -/
 theorem compact (pos window hashed distance : Nat)
-    (limit : window ≤ 16777216) (full : 25165824 < pos + 131072)
+    (limit : window ≤ 16777216) (full : 25165824 < pos + 131072 ∨ 2 * window + 131072 < pos)
     (tail : pos ≤ hashed + 31) (legal : distance ≤ window) :
     let shift := pos - window - 32
     shift ≤ hashed ∧ shift ≤ pos - distance ∧
     pos - shift - distance + shift = pos - distance ∧ pos - shift + 131072 ≤ 25165824 := by
   dsimp
-  exact ⟨by omega, by omega, by omega, by omega⟩
+  cases full <;> exact ⟨by omega, by omega, by omega, by omega⟩
+
+/-- A pair lookup either fits both codes into twelve bits or
+    advances by exactly the first code. Both cases make progress. -/
+theorem pair_bits (a b : Nat) (first : 1 ≤ a) (second : 1 ≤ b) (depth : a ≤ 11) :
+    let used := if a + b ≤ 12 then a + b else a
+    1 ≤ used ∧ used ≤ 12 ∧ (used = a + b ↔ a + b ≤ 12) := by
+  dsimp
+  split
+  · exact ⟨by omega, by omega, by simp_all⟩
+  · exact ⟨by omega, by omega, ⟨by omega, by omega⟩⟩
 
 end Zstandard

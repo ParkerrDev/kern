@@ -72,6 +72,10 @@ task {
   buf zHuff[2048];
   buf zLength[2048];
   var zDepth;
+  var zPaired;
+  words zPair[4096];
+  buf zUsed[4096];
+  buf zBytes[4096];
 
   var recursive;
   var enumerate;
@@ -2505,6 +2509,7 @@ task {
     }
     if sum==0 || sum>=2048 { zBad(); }
     zDepth=zHigh(sum)+1;
+    zPaired=0;
     let remaining=shl(1,zDepth)-sum;
     if bit(remaining,remaining-1)!=0 { zBad(); }
     let last=zHigh(remaining)+1;
@@ -2539,6 +2544,32 @@ task {
     return 0;
   }
 
+  # Expand a large literal section to one or two codes per 12-bit
+  # prefix. A code that straddles the prefix waits for the next lookup.
+  proc zPairs() {
+    let depth=zDepth;
+    let mask=zMask[depth];
+    var i=0;
+    while i<4096 {
+      let a=shr(i,12-depth);
+      let first=zLength[a];
+      let b=bit(shr(shl(i,first),12-depth),mask);
+      let usedBits=first+zLength[b];
+      if usedBits<=12 {
+        zBytes[i]=2;
+        zPair[i]=zHuff[a]+256*zHuff[b];
+        zUsed[i]=usedBits;
+      } else {
+        zBytes[i]=1;
+        zPair[i]=zHuff[a];
+        zUsed[i]=first;
+      }
+      i=i+1;
+    }
+    zPaired=1;
+    return 0;
+  }
+
   proc zStream(end,base,n) {
     zReverse(zIn,end);
     zIn=end;
@@ -2547,6 +2578,18 @@ task {
     var at=zBit;
     var i=base;
     let limit=base+n;
+    if zPaired!=0 {
+      # Four bytes of padding allow a short store at the end. Only
+      # the first one or two bytes are consumed by this iteration.
+      while i+1<limit {
+        let bitBase=at-12;
+        let pair=bit(shr(load32(zData,shr(bitBase,3)),bit(bitBase,7)),4095);
+        store32(zLiterals,i,zPair[pair]);
+        at=at-zUsed[pair];
+        if at<zFloor { zBad(); }
+        i=i+zBytes[pair];
+      }
+    }
     while i<limit {
       # A shorter code fills all entries with its prefix. Low bits
       # before the stream are immaterial. Check actual consumption.
@@ -2566,6 +2609,7 @@ task {
     if end>zStop { zBad(); }
     if kind==2 { zTree(end); }
     if zDepth==0 { zBad(); }
+    if zCount>=32768 && zPaired==0 { zPairs(); }
     if format==0 { return zStream(end,0,zCount); }
     let part=(zCount+3)/4;
     if zIn+6>end || part*3>zCount || zCount<6 { zBad(); }
@@ -2870,7 +2914,9 @@ task {
     if n>zMax || kind==3 { zBad(); }
     # Compact only between blocks. Preserve every allowed offset and
     # at least the unprocessed tail of the checksum.
-    if zPos+zMax>len(zHistory) {
+    # On smaller windows reclaim space after another window of output.
+    # Leave a block of slack to avoid shifting on every short read.
+    if zPos+zMax>len(zHistory) || zPos>2*zWindow+131072 {
       let shift=zPos-zWindow-32;
       copybytes(zHistory,0,zHistory,shift,zPos-shift);
       zPos=zPos-shift;

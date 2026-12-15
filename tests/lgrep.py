@@ -60,6 +60,14 @@ def zstandard(root):
         "dfd3330075c41799dff8f6ccbb77786cb03f10137dfff81b9ee2c3519b3296ec5977ec5e0b9c971dbdad"
         "2af107f3e1")
     yield Case("zstd-entropy", decode, packed, text)
+    # One explicit weight and one inferred weight form a one-bit tree.
+    # Three streams end with a single lookup. The fourth has even length.
+    stream = b"\xaa"*1024 + b"\x02"
+    last = b"\x55"*1024 + b"\x01"
+    section = b"\x80\x10" + len(stream).to_bytes(2, "little")*3 + stream*3 + last
+    config = (14 + (32771<<4) + (len(section)<<22)).to_bytes(5, "little")
+    payload = config + section + b"\x00"
+    yield Case("zstd-pairs", decode, header+block(2, len(payload), payload), (b"\0\1"*4096+b"\0")*3+b"\0\1"*4096)
     skip = bytes.fromhex("5f2a4d18") + (131073).to_bytes(4, "little") + b"x"*131073
     joined = left + skip + right
     yield Case("zstd-decode", decode, joined, b"left\ncontent\nright")
