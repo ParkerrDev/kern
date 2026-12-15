@@ -2,6 +2,8 @@
 
 [All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[Unicode fixed strings](#unicode-fixed-strings) · [15 searches](https://slop-lang.org/?compare=Blood&rows=folding#compare) · [90 comparisons](blood-folding.csv) · [1,440 launches](../bench/cli-folding.json)
+
 [Repeated text with context checks](#repeated-text-with-context-checks) · [All 15 patterns](https://slop-lang.org/?compare=Blood&rows=guards#compare) · [90 comparisons](blood-guards.csv) · [1,440 launches](../bench/cli-guards.json)
 
 [Multiple JSON keys](#multiple-json-keys) · [Nine queries](https://slop-lang.org/?compare=Blood&rows=compound#compare) · [54 comparisons](blood-compound.csv) · [864 launches](../bench/cli-compound.json)
@@ -281,6 +283,40 @@ SlopLang finished first in **474 of 480** timed pairs against Blood and **479 of
 **Checks and cost.** An independent Python reference used explicit fixture membership tests and byte patterns. All 1,536 ordered outputs matched, including path prefixes and line numbers. The [test suite](../tests/lgrep.py) passed 653 checks on each of four builds. [Six Lean theorems](../proofs/RecursiveSearch.lean) cover priority, restoring parent rules and ordered filtering. The executable grew from 58,534 to 78,671 bytes with the same compiler and flags. The queue reserves 64 MiB of virtual space for paths. Peak RSS measures resident pages.
 
 **Scope.** This is a local comparison with [Blood bgrep 0.1.7](https://blood-lang.org/bgrep) and ripgrep 16 on warm Linux x86-64 files. AArch64 used emulation for correctness only. [Directory rules](tasks.md#recursive-search) cover a byte subset, with no global or ancestor Git configuration. The tree must stay stable between discovery and opening. Cold storage, Unicode and full compatibility with Git remain open. The other search studies below use explicit files.
+
+## Unicode fixed strings
+
+[Compare the searches](https://slop-lang.org/?compare=Blood&rows=folding#compare) · [All three metrics](blood-folding.csv) · [First run](../bench/cli-folding-before.json) · [Second run](../bench/cli-folding.json) · [Reproduce](../evaluation/cli/README.md#unicode-fixed-strings)
+
+SlopLang’s `lgrep` finished first in 447 of 450 timed pairs with Blood’s `bgrep` and 448 of 450 with ripgrep. It had lower median elapsed time, CPU time and peak RSS for each of the 15 searches against both programs. All 90 simultaneous 95% intervals for the paired ratios fell below one.
+
+Each program read the same 115,000 generated lines from standard input. The table gives median elapsed time in milliseconds over 30 measured rounds. The output comparison covers the original line bytes and order.
+
+| Pattern | Matching lines | SlopLang | Blood | ripgrep |
+| --- | ---: | ---: | ---: | ---: |
+| KELVIN | 249 | 3.172 | 4.038 | 5.444 |
+| Σίγμα | 253 | 2.317 | 6.224 | 5.292 |
+| Straße | 242 | 2.434 | 4.449 | 5.395 |
+| данные | 216 | 2.363 | 14.769 | 5.642 |
+| ÅNGSTRÖM | 281 | 2.629 | 3.495 | 5.514 |
+| µm | 237 | 3.886 | 6.355 | 4.421 |
+| 𐐀emo | 235 | 2.482 | 6.401 | 5.313 |
+| 東京 | 258 | 2.118 | 2.789 | 2.985 |
+| ẞ | 516 | 2.386 | 4.350 | 3.766 |
+| ſtatus | 11,287 | 4.276 | 5.570 | 6.920 |
+| Ä | 250 | 2.255 | 2.805 | 3.738 |
+| ΔΕΛΤΑ | 232 | 2.302 | 6.300 | 5.374 |
+| tábla | 238 | 2.376 | 2.823 | 5.315 |
+| élément | 242 | 2.506 | 2.761 | 5.368 |
+| Ωmega | 248 | 2.640 | 4.137 | 5.258 |
+
+### What changed after the first run
+
+The first build had 39 favorable comparisons with Blood, one loss on CPU time for `élément` and five inconclusive results. A frequent letter caused many failed checks. The second build also checks whether the next byte could start any spelling of the following letter. For `élément` the CPU medians in the second run were 2.372 ms for SlopLang and 2.640 ms for Blood. The search executable grew from 125,731 to 126,699 bytes.
+
+The [command](tasks.md#lgrep) uses [Unicode 16 simple folding](https://www.unicode.org/Public/16.0.0/ucd/CaseFolding.txt). For example, `ẞ` matches `ß` and stays distinct from `SS`. The second build passed 909 checks on Linux x86-64 and another 909 under AArch64 emulation. [Five theorems](../proofs/Search.md#unicode-fixed-strings) cover the filters and scalar search model. They assume correct decoding and complete spelling classes.
+
+**Limits.** Both runs used the same patterns and generated log. They guided tuning. The runs were separate, so timing changes across builds can include shifts in host load. Each program ran on one logical CPU of a shared laptop with warm input. Both runs recorded CPU pressure and an increase in the throttle counter. The second also recorded I/O pressure. The comparison covers short fixed strings. Longer patterns, real logs, Unicode regular expressions and other platforms need separate measurements.
 
 ## Repeated text with context checks
 
@@ -877,7 +913,7 @@ The [pinned repository](https://github.com/anomalyco/blood/tree/5a34411bb54248d8
 
 | Tool and version tested | Public design | Coverage still missing here |
 | --- | --- | --- |
-| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode, more than one repeated capture, assertions inside a repeated pair, expressions with no useful filter, full Git filtering, larger Zstandard windows, cold files and real traces. |
+| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode regexes, long case-insensitive strings, more than one repeated capture, assertions inside a repeated pair, expressions with no useful filter, full Git filtering, larger Zstandard windows, cold files and real traces. |
 | [bfd 0.1.2](https://blood-lang.org/bfd) | Workers can take directory work from other workers. Complete path output and literal patterns have dedicated paths. | The full option matrix, skewed real trees, expensive output destinations and cold storage. |
 | [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Per-directory attribution of shared files, the published large trees, cold storage, changing inputs and cross-platform totals. |
 | [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Local tests cover the five published commands, scalar and compound keys, ordering, deduplication, reductions and nine field updates. Compare larger arrays, number formatting and error behavior next. |

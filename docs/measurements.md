@@ -10,6 +10,8 @@
 
 [SlopLang and Blood](blood-architecture.md) compares the five released tools and lists the remaining performance gaps. [Download the earlier 72 results](blood-joint.csv) or see the [60-round follow-up on three close searches](blood-tail.csv), the [original medians](blood.csv), the separate [six-command search replay](blood-search.csv) and [directory and disk results](blood-followups.csv).
 
+[Unicode fixed strings](blood-architecture.md#unicode-fixed-strings) checked complete output for 15 patterns over 115,000 generated lines. The final run favored SlopLang on elapsed time, CPU time and peak RSS across all 45 comparisons with Blood and all 45 with ripgrep. These cases guided tuning. Both runs saw CPU pressure. [CSV](blood-folding.csv) · [First run](../bench/cli-folding-before.json) · [Final run](../bench/cli-folding.json)
+
 [Repeated text with context checks](blood-architecture.md#repeated-text-with-context-checks) ran 15 patterns over 3,725 files. SlopLang finished before Blood in **450 of 450** timed pairs and before ripgrep in **450 of 450**. All 1,440 launches matched Python. [Patterns, medians and intervals](blood-guards.csv) · [Raw observations](../bench/cli-guards.json)
 
 [The native decoder replay](blood-architecture.md#zstandard-search) used the same six Zstandard inputs. SlopLang had lower median elapsed time, CPU time and peak RSS than Blood and ripgrep on all six inputs. The simultaneous 95% intervals favored SlopLang in all 18 comparisons with each tool. It finished before Blood in 178 of 180 measured pairs and before ripgrep in 179 of 180. All 768 outputs matched Python. The laptop recorded CPU pressure and an increase in the CPU throttle counter. [Download the comparisons](blood-codec.csv).

@@ -44,6 +44,7 @@ const studies = {
   updates: /JSON update/,
   compound: /JSON query/,
   groups: /JSON query/,
+  folding: /Unicode search/,
   guards: /Repeated text with context checks/,
   codec: /Zstandard search/, zstandard: /Zstandard search/, choices: /Regex alternatives/, recursive: /Recursive search with/, lookaround: /Lookaround pattern/, backrefs: /Repeated text/, runs: /without fixed text/, regex: /3,725/, scale: /395,600/, space: /Two local trees/,
   awk: /18 bawk/, objects: /Five published bjq/, queries: /12 queries/,
@@ -88,7 +89,7 @@ for (const key of choices) {
     assert.equal(value, study.medians[query][side].wall.toFixed(2), key);
   }
   assert.match(get("sprint-tally").textContent, studies[group]);
-  if (group === "guards" || group === "backrefs" || group === "lookaround" || group === "recursive" || group === "choices") {
+  if (group === "folding" || group === "guards" || group === "backrefs" || group === "lookaround" || group === "recursive" || group === "choices") {
     assert.ok(get("sprint-tally").textContent.includes(study.commands[query].Blood.at(-1)));
   }
   assert.match(get("sprint-note").textContent, group === "utilities" ? /Two CPUs.*60 rounds/ : ["space", "scale"].includes(group) && query.endsWith("2") ?

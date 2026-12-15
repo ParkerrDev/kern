@@ -775,7 +775,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "utilities", "walk", "lookup", "previous", "all", "folding", "guards", "codec", "zstandard", "choices", "recursive", "lookaround", "backrefs", "runs", "regex", "scale", "space", "awk", "updates", "compound", "groups", "objects", "queries", "fields", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -1011,6 +1011,9 @@ class Pilot(unittest.TestCase):
             for left, right in (("numbered", "joined"), ("source", "shards")):
                 self.assertEqual(study["inputs"][left]["sha256"], study["inputs"][right]["sha256"])
                 self.assertEqual(study["fixture"][left], study["fixture"][right])
+        elif group_name == "folding":
+            self.assertEqual((study["inputs"]["log"]["size"], runner.ROWS), (9741794, 115000))
+            self.assertEqual(study["commands"], runner.commands())
         else:
             tree = study["inputs"]["tree"]
             self.assertEqual((tree["files"], tree["size"], tree["rows"]), (3725, 73000241, 2118903))
@@ -1026,6 +1029,11 @@ class Pilot(unittest.TestCase):
                     else:
                         self.assertIn("-z", group[name])
                         self.assertIn("-j1", group[name])
+                elif group_name == "folding":
+                    self.assertEqual(group[name][-1], runner.JOBS[key][1])
+                    self.assertIn("-Fi", group[name])
+                    self.assertEqual("--unicode" in group[name], name == "SlopLang")
+                    self.assertNotIn("--no-unicode", group[name])
                 elif group_name == "recursive":
                     self.assertEqual(group[name][-1], runner.JOBS[key][0])
                     self.assertIn("-j1", group[name])
@@ -1044,7 +1052,7 @@ class Pilot(unittest.TestCase):
                 else:
                     self.assertEqual(group[name][1], "-P")
                     self.assertEqual(group[name][-1], runner.JOBS[key][1])
-                if name in ("Blood", "ripgrep"):
+                if name in ("Blood", "ripgrep") and group_name != "folding":
                     self.assertIn("--no-unicode", group[name])
         intervals = listing.intervals(study, tuple(runner.JOBS), runner.NAMES)
         self.assertEqual(intervals, study["intervals"])
@@ -1153,6 +1161,29 @@ class Pilot(unittest.TestCase):
             self.assertEqual(expected["hidden"]["count"], 8)
             self.assertEqual(expected["projectall"]["count"], 17)
             self.assertEqual(expected["numbered"]["count"], 7)
+
+    def test_blood_folding_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import folding, listing
+        self.check_search_replay(folding, "folding", "bloodFolding",
+                                 [249, 253, 242, 216, 281, 237, 235, 258, 516, 11287, 250, 232, 238, 242, 248],
+                                 [447, 448], [45, 45])
+        data = json.loads(folding.ARCHIVE.read_bytes())
+        with tempfile.TemporaryDirectory() as tmp:
+            files, fixture = folding.inputs(Path(tmp))
+            self.assertEqual((files, fixture), (data["inputs"], data["fixture"]))
+        first = json.loads(folding.before.archive.read_bytes())
+        self.assertEqual(folding.before.checked(first), first["medians"])
+        self.assertEqual(listing.intervals(first, tuple(folding.JOBS), folding.NAMES), first["intervals"])
+        for key in ("commands", "inputs", "fixture", "seed", "compiler_image", "flags", "cpus", "nice"):
+            self.assertEqual(first[key], data[key])
+        for tool in ("measure", "bgrep", "rg"):
+            self.assertEqual(first["binaries"][tool], data["binaries"][tool])
+        self.assertNotEqual(first["binaries"]["lgrep"], data["binaries"]["lgrep"])
+        cells = first["intervals"]["cells"]
+        self.assertGreater(cells["element/Blood/cpu_ms"]["simultaneous95"][0], 1)
+        self.assertEqual(sum(c["simultaneous95"][1] < 1 for k, c in cells.items() if "/Blood/" in k), 39)
 
     def test_blood_guards_replay(self):
         sys.path.insert(0, ".")

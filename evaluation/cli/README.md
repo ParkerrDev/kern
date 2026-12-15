@@ -160,6 +160,22 @@ The `tree` fixture has 3,725 files. The `project` fixture mounts that same tree 
 
 These are local commands inspired by [bgrep](https://blood-lang.org/bgrep). lgrep uses `-r -H -j1` and the other tools use `--no-config --no-unicode --sort path -a -H -j1` with their default regex mode in place of `-E`. The [archive](../../bench/cli-recursive.json) includes exact commands, binary hashes, two warmups and 30 timed blocks of 48 launches. The [CSV](../../docs/blood-recursive.csv) names the output unit and reports simultaneous intervals across all 96 comparisons. The size check reproduced the earlier [lookaround executable](../../bench/cli-lookaround.json) with the same compiler.
 
+## Unicode fixed strings
+
+Use the Linux x86-64 tools from [Reproduction](#reproduction), including bgrep 0.1.7, ripgrep 16.0.0, bubblewrap and a C compiler. The [runner](folding.py) generates a 9,741,794-byte multilingual log on disk. It reads the [Unicode data](../../text/CaseFolding-16.0.0.txt) independently of the executable, applies the C and S mappings in Python and records the count and SHA-256 of all matching lines in order. Every launch must return the correct bytes and status. Select two available logical CPUs and a fresh output path.
+
+```sh
+mkdir -p build/folding/frozen build/folding/tmp
+export TMPDIR="$PWD/build/folding/tmp"
+git archive 66e00c1175d7bc0b5093a2234ea4a00c25ca4da9 Makefile src native utilities/lgrep.kn | tar xf - -C build/folding/frozen
+make -s -j1 -C build/folding/frozen slop
+nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/folding/run.host.json -- \
+  python3 -B -m evaluation.cli.folding --frozen build/folding/frozen build/folding/run.json
+python3 -B -m evaluation.observe report build/folding/run.host.json
+```
+
+The [first run](../../bench/cli-folding-before.json) used `dfa562bec12000911b1ede7cd1d4b1f87d3f1b79`. To replay it, substitute that revision, use fresh paths and replace `-m evaluation.cli.folding` with `-c 'from evaluation.cli.folding import before; before.run("Unicode search before lead filtering")'`. The [second run](../../bench/cli-folding.json) keeps the same input, reference, peer binaries, compiler image and order. Both runs use two warmups and 30 shuffled measured rounds per pattern. The [CSV](../../docs/blood-folding.csv) gives medians and paired geometric mean ratios with simultaneous 95% intervals across 90 comparisons in the second run. These are local development cases used for tuning. See [results and limitations](../../docs/blood-architecture.md#unicode-fixed-strings).
+
 ## Repeated text with context checks
 
 Follow the [byte regex prerequisites](#byte-regular-expressions) for the Linux tools, source tree and ordered file list. Choose two available CPU IDs on your host. The first runs each command and the other runs the collector. Select a new output directory for each replay.

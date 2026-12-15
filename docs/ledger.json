@@ -32629,6 +32629,11 @@
           "bloodRecursiveTable",
           "bloodRecursiveRunner",
           "bloodRecursiveProof",
+          "bloodFolding",
+          "bloodFoldingFirst",
+          "bloodFoldingTable",
+          "bloodFoldingRunner",
+          "unicodeSearchModel",
           "bloodGuards",
           "bloodGuardsTable",
           "bloodGuardsRunner",
@@ -38235,7 +38240,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "c62e3b00b8437341dfca8710a417a653bbfaaab0124725af7459e88c87aaa896"
+      "sha256": "c451c4a1dd6935b35c4cb12a822039e4896cbbdee7759393fd04c1fab96d65db"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -38331,6 +38336,31 @@
       "label": "Rule priority and ordered filtering",
       "path": "proofs/RecursiveSearch.lean",
       "sha256": "e011c59d3378e245e96f3d0d0402f4b42a13dd747d3d7a9fcebaff496bf9f22b"
+    },
+    "bloodFolding": {
+      "label": "Unicode search, 1,440 launches",
+      "path": "bench/cli-folding.json",
+      "sha256": "8a887b0140a9609b4b90259e6faad2e740e30747dfd125e98d2f471302443dec"
+    },
+    "bloodFoldingFirst": {
+      "label": "Unicode search before checking the next lead byte",
+      "path": "bench/cli-folding-before.json",
+      "sha256": "296d55d5120014ab8af2992c217887cd2b5bde8397de3739c20b77ec7a175733"
+    },
+    "bloodFoldingTable": {
+      "label": "Unicode search against bgrep and ripgrep",
+      "path": "docs/blood-folding.csv",
+      "sha256": "0a8e881344b6832571e510515c78d2b3f2ef35d407dfeed4545609db0a0ff3f5"
+    },
+    "bloodFoldingRunner": {
+      "label": "Unicode search patterns, multilingual log and reference",
+      "path": "evaluation/cli/folding.py",
+      "sha256": "12c7c93571ba24b067a5e4f5c7175ff787196627d8d10666544d9c3cd064b872"
+    },
+    "unicodeSearchModel": {
+      "label": "Unicode search filters and prefix lengths",
+      "path": "proofs/UnicodeSearch.lean",
+      "sha256": "5c84d2bb9a9880a96f0692ee1c0c366efd28378c3d12cd9e1ad45ef497c6dfa3"
     },
     "bloodGuards": {
       "label": "Fifteen repeated text patterns with context checks, 1,440 launches",
@@ -38465,7 +38495,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "b7ec44b60b4834990ca1b4a215bb6b78eae181b73b2adab45b5de3fd434c129d"
+      "sha256": "09db908d3803c75e88ebb9594dc425e7e94a765d42ec231a586e3c9e1aae46a7"
     },
     "bloodSpace": {
       "label": "Two disk trees and 768 launches",
