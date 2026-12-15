@@ -126,7 +126,7 @@ def protect(work,arch,runner,images):
             if name=="get32":
                 block = src[src.index(".macro tx_probe32"):src.index("tx_get32:")]+block
             if name in ("get32s","put32s"):
-                block = src[src.index(".macro tx_advance32"):src.index(".endm",src.index(".macro tx_advance32"))+5]+block
+                block = src[src.index(".macro tx_candidates4"):src.index(".endm",src.index(".macro tx_candidates4"))+5]+block
             (work/"block.s").write_text(".intel_syntax noprefix\n.text\n"+block)
             run("as","--64","block.s","-o","block.o")
             run("llvm-objcopy","-O","binary","-j",".text","block.o","block.bin")

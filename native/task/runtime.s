@@ -2729,68 +2729,16 @@ tx_default32:
 tx_default32_end:
 .purgem tx_probe32
 
-# Advance after a mismatch. Stop at the original slot on a full cycle.
-# Stay within both the physical end and this probe cycle. Insertion
-# rechecks its first candidate at slot. An eight-key lookup falls
-# through on a candidate so the caller can decode its result directly.
-.macro tx_advance32 key,home,left,bits,base,slot,full,group=4
-    .if (\group != 4) && (\group != 8)
-    .error "invalid map probe width"
-    .endif
-    inc eax
-    and eax,esi
-    cmp eax,\home
-    je \full
-    lea \left,[rsi+1]
-    cmovb \left,\home
-    sub \left,eax
-    cmp \left,\group
-    jb \slot
-    movd xmm2,\key
-    pshufd xmm2,xmm2,0
-    pxor xmm3,xmm3
-.Lprobe\@:
-    movdqu xmm0,[rdi+rax*8+\base]
-    movdqu xmm1,[rdi+rax*8+\base+16]
-    shufps xmm0,xmm1,0x88
-    movdqa xmm1,xmm0
-    pcmpeqd xmm0,xmm2
-    pcmpeqd xmm1,xmm3
-    por xmm0,xmm1
-    .if \group == 8
-    movdqu xmm4,[rdi+rax*8+\base+32]
-    movdqu xmm5,[rdi+rax*8+\base+48]
-    shufps xmm4,xmm5,0x88
-    movdqa xmm5,xmm4
-    pcmpeqd xmm4,xmm2
-    pcmpeqd xmm5,xmm3
-    por xmm4,xmm5
-    # Each 0 or -1 survives signed packing. Its two byte sign bits
-    # keep slot order, so divide the first set bit index by two.
-    packssdw xmm0,xmm4
-    pmovmskb \bits,xmm0
-    .else
-    movmskps \bits,xmm0
-    .endif
-    test \bits,\bits
-    jnz .Lcandidate\@
-    add eax,\group
-    sub \left,\group
-    cmp \left,\group
-    jae .Lprobe\@
-    and eax,esi
-    cmp eax,\home
-    jne \slot
-    jmp \full
-.Lcandidate\@:
-    bsf \bits,\bits
-    .if \group == 8
-    shr \bits,1
-    .endif
-    add eax,\bits
-    .if \group == 4
-    jmp \slot
-    .endif
+# Collect four low halves and mark matching keys and zero keys.
+# XMM2 holds copies of the key. XMM3 holds zero.
+.macro tx_candidates4 dst,tmp,off
+    movdqu \dst,[rdi+rax*8+\off]
+    movdqu \tmp,[rdi+rax*8+\off+16]
+    shufps \dst,\tmp,0x88
+    movdqa \tmp,\dst
+    pcmpeqd \dst,xmm2
+    pcmpeqd \tmp,xmm3
+    por \dst,\tmp
 .endm
 
 # get32s gets a pointer to nine task stack words in reverse argument
@@ -2848,7 +2796,7 @@ tx_get32s:
     jz .Lquery_empty
     dec esi
     cmp dword ptr [rdi+12],0
-    jne .Lquery_displaced
+    jne .Lquery_collisions
     # Outside a probe chain a zero key must live at home if present.
     # The only possible false match is key zero against an empty slot.
     # Replace the comparison word by 1 exactly for query=0, tag=0.
@@ -2964,6 +2912,9 @@ tx_get32s:
     jnz .Lquery_row
     jmp .Lquery_done
 
+.Lquery_collisions:
+    add rdi,16
+    pxor xmm3,xmm3
 .Lquery_displaced:
     mov r11,r13
 .Lquery_probe:
@@ -2971,38 +2922,59 @@ tx_get32s:
     mov eax,edx
     and eax,esi
     mov r8d,eax
-    # Keep the common path to a single load. On each collision
-    # advance at most to the start, even in a full table.
+    # R9D is the last possible start of an eight-slot group.
+    # Inspect [home,capacity) first, then [0,home) on wrap.
+    # A segment shorter than eight can have a negative limit.
+    lea r9d,[rsi-7]
 .Lquery_slot:
-    mov rcx,[rdi+rax*8+16]
+    mov rcx,[rdi+rax*8]
     test rcx,rcx
     jz .Lquery_tag
 .Lquery_match:
     cmp ecx,edx
     je .Lquery_hit
-    tx_advance32 edx,r8d,r9d,ecx,16,.Lquery_slot,.Lquery_miss,8
+    inc eax
+    movd xmm2,edx
+    pshufd xmm2,xmm2,0
+.Lquery_check:
+    cmp eax,r9d
+    jg .Lquery_tail
+.Lquery_scan:
+    tx_candidates4 xmm0,xmm1,0
+    tx_candidates4 xmm4,xmm5,32
+    # Each matching lane sets two adjacent bits in slot order.
+    packssdw xmm0,xmm4
+    pmovmskb ecx,xmm0
+    test ecx,ecx
+    jnz .Lquery_candidate
+    add eax,8
+    cmp eax,r9d
+    jle .Lquery_scan
+.Lquery_tail:
+    lea ecx,[r9+8]
+    cmp eax,ecx
+    jne .Lquery_slot
+    # At the physical end, only the prefix below home remains.
+    # Reaching home at the end of that prefix exhausts the cycle.
+    cmp ecx,r8d
+    je .Lquery_miss
+    xor eax,eax
+    lea r9d,[r8-8]
+    jmp .Lquery_check
+.Lquery_candidate:
+    bsf ecx,ecx
+    shr ecx,1
+    add eax,ecx
     # The lane either matched or had a zero key. Only a tagged zero
     # requires another probe decision. Every other zero is an empty
     # slot with zero payload, already the required value for a miss.
-    lea r9d,[rax+1]
-    cmp [rdi+4],r9d
+    lea ecx,[rax+1]
+    cmp [rdi-12],ecx
     je .Lquery_slot
-    mov rcx,[rdi+rax*8+16]
+    mov rcx,[rdi+rax*8]
     test ecx,ecx
     setnz byte ptr [rbp]
     shr rcx,32
-    jmp .Lquery_result
-.Lquery_tag:
-    lea r9d,[rax+1]
-    cmp [rdi+4],r9d
-    je .Lquery_match
-.Lquery_miss:
-    xor ecx,ecx
-    mov byte ptr [rbp],0
-    jmp .Lquery_result
-.Lquery_hit:
-    shr rcx,32
-    mov byte ptr [rbp],1
 .Lquery_result:
     mov [rbp+1],ecx
     add rbx,4
@@ -3013,6 +2985,20 @@ tx_get32s:
     dec r12
     jnz .Lquery_displaced
     jmp .Lquery_done
+.Lquery_tag:
+    lea ecx,[rax+1]
+    cmp [rdi-12],ecx
+    jne .Lquery_miss
+    xor ecx,ecx
+    jmp .Lquery_match
+.Lquery_miss:
+    xor ecx,ecx
+    mov byte ptr [rbp],0
+    jmp .Lquery_result
+.Lquery_hit:
+    shr rcx,32
+    mov byte ptr [rbp],1
+    jmp .Lquery_result
 .Lquery_empty:
     mov rdi,rbp
     mov rcx,r13
@@ -3174,7 +3160,37 @@ tx_put32s:
     jmp .Lrows_search
 4:  cmp [rdi+rax*8],r8d
     je 3b
-    tx_advance32 r8d,r11d,r12d,r13d,0,2b,.Lrows_full
+    inc eax
+    and eax,esi
+    cmp eax,r11d
+    je .Lrows_full
+    # Limit the run to the physical end or the original slot.
+    # Enter each scan only when four slots remain in that run.
+    lea r12d,[rsi+1]
+    cmovb r12d,r11d
+    sub r12d,eax
+    cmp r12d,4
+    jb 2b
+    movd xmm2,r8d
+    pshufd xmm2,xmm2,0
+    pxor xmm3,xmm3
+.Lrows_scan:
+    tx_candidates4 xmm0,xmm1,0
+    movmskps r13d,xmm0
+    test r13d,r13d
+    jnz .Lrows_candidate
+    add eax,4
+    sub r12d,4
+    cmp r12d,4
+    jae .Lrows_scan
+    and eax,esi
+    cmp eax,r11d
+    jne 2b
+    jmp .Lrows_full
+.Lrows_candidate:
+    bsf r13d,r13d
+    add eax,r13d
+    jmp 2b
 .Lrows_full:
     mov rax,-28
     jmp 6f
@@ -3191,7 +3207,7 @@ tx_put32s:
 9:  mov rax,-22
     ret
 tx_put32s_end:
-.purgem tx_advance32
+.purgem tx_candidates4
 
 # Inactive slots are always zero. Clear the old active range even when
 # shrinking so a later growth cannot restore an old key.

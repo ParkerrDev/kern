@@ -632,6 +632,15 @@ GUIDES = {
     "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
     "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
     "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
+    "mapSpans": ("How two linear spans change x86-64 map lookups", "evaluation/micro/map_spans.md"),
+    "mapSpansCode": ("Measure the writer experiment and probe order", "evaluation/micro/map_spans.py"),
+    "mapSpansReader": ("Remeasure with the original writer and a new reader", "evaluation/micro/map_reader.py"),
+    "mapSpansReplay": ("Replay map timings and check retired instruction counts", "evaluation/micro/map_span_results.py"),
+    "mapSpansChecks": ("Check map program identities, schedules and controls", "evaluation/micro/test_map_spans.py"),
+    "mapSpansWriter": ("Reproduce the rejected map writer", "evaluation/micro/history/map_spans/writer.patch"),
+    "mapSpansPrograms": ("Map programs, host conditions and instruction counts", "evaluation/micro/history/map_spans/programs.json"),
+    "mapSpansTable": ("Map timings, regressions and duplicate controls", "evaluation/micro/history/map_spans/comparisons.csv"),
+    "mapSpansSamples": ("Raw map timings for seven groups", "evaluation/micro/history/map_spans/samples.xz"),
     "mapPaths": ("Two experiments with batched map insertions and queries", "evaluation/micro/map_paths.md"),
     "mapPathsCode": ("Build and compare four x86-64 map runtimes", "evaluation/micro/map_paths.py"),
     "mapPathsResults": ("Replay paired timings and instruction counts", "evaluation/micro/map_path_results.py"),
@@ -1591,6 +1600,10 @@ def related(group, key, row):
             return [*SUITES["BS-BUILD"], "workspaceRun", "namesWorkspace", "edgesWorkspace", "orderWorkspace", "bitsWorkspace", "lexWorkspace", "radixWorkspace", "owedWorkspace", "lanesWorkspace", "probeWorkspace", "gatherWorkspace", "seekWorkspace", "workspaceJobs", "workspaceTests"]
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
+        if row["suite_id"] == "BS-MICRO" and params.get("operation") == "hash_map_lookup":
+            return [*SUITES["BS-MICRO"], "mapSpans", "mapSpansCode", "mapSpansReader",
+                    "mapSpansReplay", "mapSpansChecks", "mapSpansWriter", "mapSpansPrograms",
+                    "mapSpansTable", "mapSpansSamples", "mapPaths", "mapPathsTable"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") in ("byte_scan","byte_compare"):
             guides = [*SUITES["BS-MICRO"], "cachePrograms", "cacheReplay", "cacheSamples", "cacheReceipts",
                       "cacheFresh", "cacheOnce", "cacheRepeat", "cachePair", "fieldPrograms", "fieldReplay",

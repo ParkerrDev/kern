@@ -1,0 +1,17 @@
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -2733 +2733 @@
+-# XMM2 holds copies of the key. XMM3 holds zero.
++# XMM2 holds copies of the key. XMM3 stays zero throughout the batch.
+@@ -3122,0 +3123 @@
++    pxor xmm3,xmm3
+@@ -3168 +3169 @@
+-    # Enter each scan only when four slots remain in that run.
++    # Reserve a group of four before entering and after every miss.
+@@ -3172 +3173 @@
+-    cmp r12d,4
++    sub r12d,4
+@@ -3176 +3176,0 @@
+-    pxor xmm3,xmm3
+@@ -3184 +3183,0 @@
+-    cmp r12d,4

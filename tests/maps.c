@@ -228,8 +228,8 @@ static int prefix(Byte *t, Word pairs, Word pad) {
 
 // Grow a single chain through both halves of every eight-slot group.
 // Starting near the end also forces scalar wrap and full-cycle termination.
-static int lanes(Byte *t, Word home, Word zero, Word value) {
-    const Word cap=32, width=cap+2;
+static int lanes(Byte *t, Word cap, Word home, Word zero, Word value) {
+    const Word width=cap+2;
     Byte *s=source+2*PAGE-4*width, *d=target+2*PAGE-5*width;
     Word a[]={width,4*width,1,0,4*width,(Word)s,0,5*width,(Word)d};
     for (Byte *p=t; p<mem+PAGE; ++p) *p=0;
@@ -256,11 +256,15 @@ static int lanes(Byte *t, Word home, Word zero, Word value) {
 
 static int queries(void) {
     if (protect(target,PAGE,0) || protect(target+2*PAGE,PAGE,0)) return 47;
-    for (Word i=0; i<=32; ++i) {
-        Byte *t=mem+PAGE-16-8*32;
-        int r=lanes(t,0,i,0);
-        if (r || (r=lanes(t,0,i,0xffffffff))) return r;
-        if (i<32 && (r=lanes(t,i,32,0))) return r;
+    // Exercise both sides of every wrap. Tiny spans have no vector start.
+    // The tagged zero can be the last slot before a full-cycle miss.
+    for (Word cap=1; cap<=64; cap*=2) {
+        Byte *t=mem+PAGE-16-8*cap;
+        for (Word i=0; i<=cap; ++i) {
+            int r=lanes(t,cap,0,i,0);
+            if (r || (r=lanes(t,cap,0,i,0xffffffff))) return r;
+            if (i<cap && (r=lanes(t,cap,i,cap,0))) return r;
+        }
     }
     for (Word pairs=1; pairs<=3; ++pairs) {
         for (Word pad=0; pad<=3; ++pad) {

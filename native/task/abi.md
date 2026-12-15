@@ -346,13 +346,22 @@ On x86-64 the direct path compares slots at home and uses the zero tag to preven
 
 On a collision, x86-64 uses SSE2 to search four slots per group for
 `put32s` and eight for `get32s`. Each group stays within the physical
-table and the remaining probe cycle. Insertion checks the first equal
-or zero key again. For lookup, packing the comparison masks to 16 bits
+table and the remaining probe cycle. Insertion checks that four slots
+remain before each group and checks the first equal or zero
+key again. Lookup starts with the home slot. After a mismatch it scans
+to the end of the table, then from slot zero up to the home slot.
+Each range ends at an exclusive index. Subtracting eight from that
+index gives the last legal start for a vector load. A signed comparison
+also handles a range ending below eight. Short tails use scalar probes.
+
+For lookup, packing the comparison masks to 16 bits
 leaves two adjacent sign bits per slot. The index of the lowest set bit
 divided by two selects the first candidate. If the tag identifies that
 slot as key zero, the scalar probe checks whether to continue. Otherwise
 a nonzero key is a hit and a zero key is empty with zero payload.
 AArch64 uses the bounded scalar search for each query. The [guard tests](../../tests/maps.c) run the exact helper bodies against inaccessible pages. This is test coverage of trusted code.
+The [map measurements](../../evaluation/micro/map_spans.md) separate
+lookup changes from an insertion experiment that slowed scalar programs.
 
 ## Checked slice return values
 

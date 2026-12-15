@@ -321,4 +321,63 @@ theorem candidateReply (valid : Valid cap s f) (untagged : s.tag ≠ i+1)
       have none := (vacancy tags i).mp h
       simp [row] at none
     simp [live,row,encoded,(word key val).2.1,(word key val).2.2,nz]
+
+/- The displaced batch reader scans [home,cap) and then [0,home).
+   Used counts skipped slots. The end of each span is exclusive. -/
+def Span (cap home pos limit used : Nat) : Prop :=
+  home < cap ∧ pos ≤ limit ∧
+    ((limit = cap ∧ home + used = pos) ∨
+     (limit = home ∧ home + used = cap + pos))
+
+theorem spanHome (home : Nat) (valid : home < cap) : Span cap home home cap 0 := by
+  unfold Span
+  omega
+
+variable {home pos limit used : Nat}
+
+theorem spanAdvance (state : Span cap home pos limit used)
+    (width : Nat) (inside : pos + width ≤ limit) :
+    Span cap home (pos + width) limit (used + width) ∧ used + width ≤ cap := by
+  unfold Span at *
+  omega
+
+theorem spanIndex (state : Span cap home pos limit used) (j : Nat)
+    (inside : pos + j < limit) :
+    used + j < cap ∧ (home + (used + j)) % cap = pos + j := by
+  unfold Span at state
+  have lt : pos + j < cap := by omega
+  constructor
+  · omega
+  rcases state.2.2 with h | h
+  · rw [show home + (used + j) = pos + j by omega, Nat.mod_eq_of_lt lt]
+  · rw [show home + (used + j) = cap + (pos + j) by omega, Nat.add_mod_left,
+        Nat.mod_eq_of_lt lt]
+
+theorem spanEnd (state : Span cap home limit limit used) :
+    (limit = home ∧ used = cap) ∨
+    (limit ≠ home ∧ Span cap home 0 home used) := by
+  unfold Span at *
+  omega
+
+/- The signed register holds limit minus eight even for tiny spans.
+   Adding eight recovers the exclusive end, including after wrap. -/
+theorem spanLimit (state : Span cap home pos limit used) (fits : 16 + 8*cap ≤ 2^29) :
+    let last := BitVec.ofInt 32 ((limit : Int) - 8)
+    ((BitVec.ofNat 32 pos).toInt ≤ last.toInt ↔ pos + 8 ≤ limit) ∧
+    (last + BitVec.ofInt 32 8).toInt = limit := by
+  unfold Span at state
+  dsimp only
+  have p : BitVec.ofNat 32 pos = BitVec.ofInt 32 pos := by simp
+  rw [p, ← BitVec.ofInt_add, Int.sub_add_cancel]
+  repeat rw [BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)]
+  omega
+
+/- The writer checks for four remaining slots before each group.
+   A failed comparison leaves the remaining slots for scalar probes. -/
+theorem reserveFour (state : Span cap home pos limit used) (remaining : Nat)
+    (left : remaining = limit - pos) :
+    (4 ≤ remaining ↔ pos + 4 ≤ limit) ∧
+    (4 ≤ remaining → remaining - 4 = limit - (pos + 4)) := by
+  unfold Span at state
+  omega
 end DirectMap

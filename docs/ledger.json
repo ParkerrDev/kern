@@ -16886,7 +16886,18 @@
           "microPool",
           "microRebuild",
           "microSizes",
-          "microFootprint"
+          "microFootprint",
+          "mapSpans",
+          "mapSpansCode",
+          "mapSpansReader",
+          "mapSpansReplay",
+          "mapSpansChecks",
+          "mapSpansWriter",
+          "mapSpansPrograms",
+          "mapSpansTable",
+          "mapSpansSamples",
+          "mapPaths",
+          "mapPathsTable"
         ],
         "core": true,
         "fixture_digest": null,
@@ -17085,7 +17096,18 @@
           "microPool",
           "microRebuild",
           "microSizes",
-          "microFootprint"
+          "microFootprint",
+          "mapSpans",
+          "mapSpansCode",
+          "mapSpansReader",
+          "mapSpansReplay",
+          "mapSpansChecks",
+          "mapSpansWriter",
+          "mapSpansPrograms",
+          "mapSpansTable",
+          "mapSpansSamples",
+          "mapPaths",
+          "mapPathsTable"
         ],
         "core": true,
         "fixture_digest": null,
@@ -17284,7 +17306,18 @@
           "microPool",
           "microRebuild",
           "microSizes",
-          "microFootprint"
+          "microFootprint",
+          "mapSpans",
+          "mapSpansCode",
+          "mapSpansReader",
+          "mapSpansReplay",
+          "mapSpansChecks",
+          "mapSpansWriter",
+          "mapSpansPrograms",
+          "mapSpansTable",
+          "mapSpansSamples",
+          "mapPaths",
+          "mapPathsTable"
         ],
         "core": true,
         "fixture_digest": null,
@@ -32960,7 +32993,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "5bb6db44061cd76fdb55b4c72fec4505f110ca60662757a800e847e45b2044b6"
+      "sha256": "45d49f78c0ce53f4c1a2e9096f26cbd10a691d57b860793a8e91024eb990982d"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -33085,7 +33118,7 @@
     "directModel": {
       "label": "Displacement and direct lookup",
       "path": "proofs/DirectMap.lean",
-      "sha256": "6d278aa83222d0771ca0402359cd27d0644c47c6db7003fe3126a6b4ecd0aafa"
+      "sha256": "f0aa7190dde88eb316d3aa32953822d69885670f1bff6aa5d896278caf6fca58"
     },
     "directTests": {
       "label": "Map transitions, shifts and masks",
@@ -36077,6 +36110,51 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "mapSpans": {
+      "label": "How two linear spans change x86-64 map lookups",
+      "path": "evaluation/micro/map_spans.md",
+      "sha256": "f1c278de3e7ae3d127efabe236c3bd9511c83ed595ef50f9f2be9e437f6d446b"
+    },
+    "mapSpansCode": {
+      "label": "Measure the writer experiment and probe order",
+      "path": "evaluation/micro/map_spans.py",
+      "sha256": "8c5266591255c2b96c0c66dd766225cd6ee22f9c9819447530a55b432f297801"
+    },
+    "mapSpansReader": {
+      "label": "Remeasure with the original writer and a new reader",
+      "path": "evaluation/micro/map_reader.py",
+      "sha256": "3d0a4106bb2a3e30d71ff01c3dcbdf3ceacc1bdd92dcac5771cf4ee64eb93fc5"
+    },
+    "mapSpansReplay": {
+      "label": "Replay map timings and check retired instruction counts",
+      "path": "evaluation/micro/map_span_results.py",
+      "sha256": "5ac39b0fac1f9be9f59bd4d0d0093d82946b94bce4dd364c473a04b0853e0de4"
+    },
+    "mapSpansChecks": {
+      "label": "Check map program identities, schedules and controls",
+      "path": "evaluation/micro/test_map_spans.py",
+      "sha256": "9213c534e52a3a52e2d078e8dde108d11cd178e7b344193d9d4d0491ade07e9f"
+    },
+    "mapSpansWriter": {
+      "label": "Reproduce the rejected map writer",
+      "path": "evaluation/micro/history/map_spans/writer.patch",
+      "sha256": "5f00132a4129099c1b9af18458fdc80af33b420d10a19ad22bcb79cf43b8a9fb"
+    },
+    "mapSpansPrograms": {
+      "label": "Map programs, host conditions and instruction counts",
+      "path": "evaluation/micro/history/map_spans/programs.json",
+      "sha256": "7b86904a2acc96027abbd761146e672a86bf56a4d0c7e4b86787e6d3f73876aa"
+    },
+    "mapSpansTable": {
+      "label": "Map timings, regressions and duplicate controls",
+      "path": "evaluation/micro/history/map_spans/comparisons.csv",
+      "sha256": "35a4618680f9ceedd5858abbca51ee390396af4c3b5fef77a93878882eafee57"
+    },
+    "mapSpansSamples": {
+      "label": "Raw map timings for seven groups",
+      "path": "evaluation/micro/history/map_spans/samples.xz",
+      "sha256": "4b95241306f542f2b05bb143f54730b76cfeadbc96f9ca426ba4536cb0cf540f"
+    },
     "mapPaths": {
       "label": "Two experiments with batched map insertions and queries",
       "path": "evaluation/micro/map_paths.md",
@@ -36885,12 +36963,12 @@
     "mapTests": {
       "label": "Map operations and borrow checks",
       "path": "tests/maps.py",
-      "sha256": "d3f945927d6e260e1d21dd0ff628e53684828ef96b12e4df69a6242cab1b23a0"
+      "sha256": "3df772af57239ff29a5a3bebc3c8a7a72f87e332e7f39efd0357566f34e29380"
     },
     "mapGuard": {
       "label": "Protected map storage",
       "path": "tests/maps.c",
-      "sha256": "0a740cb97c8d7af9a614bae1202903af2e652e4848dbf4c57647c6f05ba3d6d3"
+      "sha256": "f06dc59ad9c3a0b3d65d238f6e3d2ccf953753a4464202a3843f9b8bddb917c7"
     },
     "mapExample": {
       "label": "Count 32-bit words",
@@ -36985,7 +37063,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "706f72242e696c67d108af772fb071811d1e7ccaa7a4be593d258bf6301f064c"
+      "sha256": "8eadebb010aba0a2c844414b53aa0545fde1b82432d8b55a1166c541945e1a5c"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -37030,7 +37108,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "f033e598fd205478626d5c52c5f744ba087ed8814acf8c60a02884f090aa8a0d"
+      "sha256": "e76a3cd9c5dd54a517cac2bd47f21545cabda0f665df78ff0515e41e30500cf3"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -38310,7 +38388,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "706f72242e696c67d108af772fb071811d1e7ccaa7a4be593d258bf6301f064c"
+      "sha256": "8eadebb010aba0a2c844414b53aa0545fde1b82432d8b55a1166c541945e1a5c"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
