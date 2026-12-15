@@ -371,7 +371,16 @@ compare_ranges:
 # Only the outer function expression can leave a pending scan. Its
 # next operator consumes the marked left operand. Nested expressions
 # run at greater depth and cannot overwrite these inputs.
+# The low bits distinguish an ordinary interval from a deferred scan.
+# The high bits exclude the two values that can trap signed division.
 .equ PENDING_REM,3
+.equ NO_ZERO,4
+.equ NO_MINUS_ONE,8
+.macro ordinary_range value, tmp
+    mov \tmp,[\value+KNOWN]
+    and \tmp,3
+    cmp \tmp,1
+.endm
 .bss
 rem_high: .quad 0
 rem_width: .quad 0
@@ -539,12 +548,32 @@ arithmetic:
     test rcx,rcx
     jg .Ldiv_safe
     test r11,r11
-    jns .Ldiv_proof
+    js .Lnegative_only
+    test byte ptr [r14+KNOWN],NO_ZERO
+    jz .Ldiv_proof
+    # An enclosing comparison can put a previously excluded zero at
+    # an endpoint. Remove it before selecting a signed range.
+    test rcx,rcx
+    jnz 1f
+    test r11,r11
+    jz .Ldiv_proof
+    mov ecx,1
+    jmp .Ldiv_safe
+1:  test r11,r11
+    jnz .Lsplit_divisor
+    mov r11,-1
+.Lnegative_only:
     # The entire divisor range is negative. Both / and % require a
     # representable quotient, even when only the remainder is used.
     cmp r11,-1
     jne .Ldiv_negative
-    cmp qword ptr [r12+KNOWN],0
+    test byte ptr [r14+KNOWN],NO_MINUS_ONE
+    jz 1f
+    cmp rcx,-1
+    je .Ldiv_proof
+    dec r11
+    jmp .Ldiv_negative
+1:  cmp qword ptr [r12+KNOWN],0
     je .Ldiv_proof
     mov rax,[r12+LO]
     neg rax
@@ -585,6 +614,51 @@ arithmetic:
     # Negative divisors reverse the two quotient bounds.
     xchg r8,r9
     jmp .Lrange
+# Both signs occur in the enclosing range, with zero excluded.
+# The possible negative divisors end at -1 or -2. Only -1 can trap.
+.Lsplit_divisor:
+    mov rsi,-1
+    test byte ptr [r14+KNOWN],NO_MINUS_ONE
+    jz 1f
+    dec rsi
+    jmp 2f
+1:  cmp qword ptr [r12+KNOWN],0
+    je .Ldiv_proof
+    mov rax,[r12+LO]
+    neg rax
+    jo .Ldiv_proof
+2:  call final_result
+    je .Lar_done
+    cmp qword ptr [r12+KNOWN],0
+    je .Lar_done
+    cmp ebp,37
+    je .Lsplit_remainder
+    # Division by 1 and the nearest negative divisor gives the
+    # outer hull. Further divisors move each result toward zero.
+    mov rax,[r12+HI]
+    cqo
+    idiv rsi
+    mov r8,[r12+LO]
+    cmp r8,rax
+    cmovg r8,rax
+    mov rax,[r12+LO]
+    cqo
+    idiv rsi
+    mov r9,[r12+HI]
+    cmp r9,rax
+    cmovl r9,rax
+    jmp .Lrange
+.Lsplit_remainder:
+    # Absolute divisor magnitudes cover 1 through the larger extreme.
+    # Compare |lo|-1 to hi-1 so the minimum signed word also fits.
+    mov rax,rcx
+    not rax
+    lea rdx,[r11-1]
+    cmp rax,rdx
+    cmovg r11,rcx
+    mov ecx,1
+    jmp .Lremainder_bounds
+
 .Lcheck_remainders:
     # If the quotient is constant, these same two corners bound
     # x - d*q even when the divisor varies.
@@ -861,7 +935,7 @@ atom:
     dual NEG,0x48,0xf7,0xd8
     cmp qword ptr [ghost],0
     jne 2f
-    cmp qword ptr [r14+KNOWN],1
+    ordinary_range r14,eax
     jne .Lneg_proof
     mov r15,[r14+LO]
     neg r15
@@ -872,7 +946,9 @@ atom:
     mov rcx,[r14+HI]
     neg rcx
     mov [rax+LO],rcx
-    mov qword ptr [rax+KNOWN],1
+    mov ecx,[r14+KNOWN]
+    and ecx,1+NO_ZERO
+    mov [rax+KNOWN],rcx
     done
 .Lneg_proof:
     cat rax,s_fits,r13,shut
@@ -888,9 +964,13 @@ atom:
     call is_bool
     web not
     dual NOT,0x48,0x83,0xf0,1
+    mov r12,rax
     mov r8,[rax]
     cat rax,s_not,r8,shut
     call boolean
+    xor r14d,r14d
+    mov ecx,33
+    call capture_operator
     done
 .Lblock:
     call block
@@ -1012,9 +1092,9 @@ atom:
     # A join may only carry bounds that cover both possible results.
     test rbx,rbx
     jnz 1f
-    cmp qword ptr [r13+KNOWN],1
+    ordinary_range r13,ecx
     jne 1f
-    cmp qword ptr [r14+KNOWN],1
+    ordinary_range r14,ecx
     jne 1f
     mov rcx,[r13+LO]
     cmp rcx,[r14+LO]
@@ -1024,8 +1104,31 @@ atom:
     cmp rcx,[r14+HI]
     cmovl rcx,[r14+HI]
     mov [rax+HI],rcx
-    mov qword ptr [rax+KNOWN],1
+    # Only exclusions shared by both arms survive a join.
+    mov rdi,r13
+    call divisor_facts
+    mov r8,rcx
+    mov rdi,r14
+    call divisor_facts
+    and rcx,r8
+    mov [rax+KNOWN],rcx
 1:  done
+
+# Include facts implied by the endpoints themselves. RDI is an
+# ordinary interval. RCX returns its tag plus its exclusions.
+divisor_facts:
+    mov rcx,[rdi+KNOWN]
+    cmp qword ptr [rdi+LO],0
+    jg 1f
+    je 2f
+    cmp qword ptr [rdi+HI],-1
+    jl 1f
+    jg 3f
+    or ecx,NO_ZERO
+    ret
+1:  or ecx,NO_ZERO
+2:  or ecx,NO_MINUS_ONE
+3:  ret
 
 .bss
 if_capture: .quad 0
@@ -1035,15 +1138,16 @@ if_capture: .quad 0
 # A full buffer cannot contain a later root, so that condition falls
 # back to the usual proof path. No names or source spans are matched.
 capture_predicate:
+    mov ecx,[r13]
+capture_operator:
     mov rdx,[if_capture]
     mov rsi,[rdx]
-    lea rcx,[rdx+GUARD_SIZE]
-    cmp rsi,rcx
+    lea rdi,[rdx+GUARD_SIZE]
+    cmp rsi,rdi
     jae 1f
     mov [rsi],rax
     mov [rsi+8],r12
     mov [rsi+16],r14
-    mov ecx,[r13]
     mov [rsi+24],ecx
     mov dword ptr [rsi+28],-1
     add qword ptr [rdx],32
@@ -1085,12 +1189,15 @@ guarded_parse:
     cmp r14,r15
     jbe .Lguard_body
     sub r14,32
-    cmp [r14+28],ebp
-    jne .Lguard_walk
+    mov ebp,[r14+28]
+    cmp ebp,-1
+    je .Lguard_walk
     mov dword ptr [r14+28],-1
     mov ecx,[r14+24]
     mov r8,[r14+8]
     mov r9,[r14+16]
+    cmp ecx,33
+    je .Lguard_not
     cmp ecx,K_AND
     je .Lguard_and
     cmp ecx,K_OR
@@ -1099,17 +1206,23 @@ guarded_parse:
     je .Lguard_walk
     cmp qword ptr [r8+SORT],0
     jne .Lguard_walk
-    cmp qword ptr [r8+KNOWN],1
+    ordinary_range r8,eax
     jne .Lguard_walk
-    cmp qword ptr [r9+KNOWN],1
+    ordinary_range r9,eax
     jne .Lguard_walk
     .irp operand,r8,r9
+        push [\operand+KNOWN]
         push [\operand+LO]
         push [\operand+HI]
         push \operand
     .endr
     mov edi,ebp
     call refine_guard
+    jmp .Lguard_walk
+.Lguard_not:
+    xor ebp,1
+    mov rax,r8
+    call mark_operand
     jmp .Lguard_walk
 .Lguard_or:
     test ebp,ebp
@@ -1143,9 +1256,11 @@ guarded_parse:
     mov [rax+LO],rcx
     mov rcx,[r12+HI]
     mov [rax+HI],rcx
-    mov qword ptr [rax+KNOWN],1
+    mov rcx,[r12+KNOWN]
+    mov [rax+KNOWN],rcx
 1:  pop [r12+HI]
     pop [r12+LO]
+    pop [r12+KNOWN]
     jmp .Lrestore_guard
 2:  done
 
@@ -1204,10 +1319,14 @@ refine_guard:
     mov [r9+LO],rcx
     mov [r8+HI],rdx
     mov [r9+HI],rdx
+    mov rcx,[r8+KNOWN]
+    or rcx,[r9+KNOWN]
+    mov [r8+KNOWN],rcx
+    mov [r9+KNOWN],rcx
     ret
 .Lexclude_guard:
-    # Removing an interior value would split the interval. Only an
-    # excluded singleton at an endpoint gives a tighter interval.
+    # Remember the two division exclusions even in the interior.
+    # Other singletons can narrow only an endpoint.
     mov rax,[r9+LO]
     cmp rax,[r9+HI]
     je 1f
@@ -1215,7 +1334,13 @@ refine_guard:
     mov rax,[r9+LO]
     cmp rax,[r9+HI]
     jne .Lguard_done
-1:  mov rcx,[r8+LO]
+1:  test rax,rax
+    jnz 3f
+    or byte ptr [r8+KNOWN],NO_ZERO
+3:  cmp rax,-1
+    jne 4f
+    or byte ptr [r8+KNOWN],NO_MINUS_ONE
+4:  mov rcx,[r8+LO]
     cmp rcx,[r8+HI]
     jge .Lguard_done
     cmp rcx,rax

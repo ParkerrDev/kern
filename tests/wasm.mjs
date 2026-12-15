@@ -2395,6 +2395,12 @@ async function language() {
       'fn main(x) = if x==-9223372036854775808 {0} else {-x}']) {
     await compare(source, one, ['--no-solver'])
   }
+  const divisors = [lo,-7n,-2n,-1n,0n,1n,2n,hi]
+  for (const op of ['/', '%']) {
+    await compare(`fn main(x,d)=if !(d==0 || d==-1) {x${op}d} else {7}`,
+        divisors.flatMap(x => divisors.map(d => [x,d])), ['--no-solver'])
+    await compare(`fn main(d)=10${op}(if d==0 {1} else {d})`, one, ['--no-solver'])
+  }
   await compare('examples/sum.kn', [[]])
   await compare('examples/shipment.kn', [0n,1n,2n].flatMap(a => [[a,0n],[a,1n]]))
   await compare('fn main(x) = x / 7', one)
@@ -2571,7 +2577,7 @@ async function boundaries() {
   await compare('fn main(x) = x/512', one, ['--no-solver'])
   await compare('fn main(x) = { let y=clamp(x,-100,100); y*y%32 }', one, ['--no-solver'])
   await compare('fn main(x) = { let y=clamp(x,-100,100); y*y/512 }', one, ['--no-solver'])
-  await compare('fn main(x) = int(x==0 || 100/x>=0)', one)
+  await compare('fn main(x) = int(x==0 || 100/x>=0)', one, ['--no-solver'])
   reject('fn main(x) = x*x','E30')
   reject('fn main(x) = x/-1','E30')
   reject('fn main(x) = x%-1','E30')

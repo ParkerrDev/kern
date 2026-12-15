@@ -58,6 +58,16 @@ def cases():
     yield "remainder", "fn main(x)=x % -7", one(lambda x: x+7*quotient(x))
     yield "short", "fn main(x)=if !(x==0 || 10/x==0) {10/x} else {0}", one(
         lambda x: 0 if not x else (10//abs(x)) * (1 if x > 0 else -1))
+    for name, op in (("split_quotient", "/"), ("split_remainder", "%")):
+        rows = []
+        for x in (LOW, LOW+1, -7, 0, 7, HIGH):
+            for d in (LOW, -7, -2, -1, 0, 1, 2, HIGH):
+                result = 7
+                if d not in (-1, 0):
+                    q = abs(x)//abs(d) * (-1 if (x < 0) != (d < 0) else 1)
+                    result = q if op == "/" else x-q*d
+                rows.extend(single([x, d], result))
+        yield name, f"fn main(x,d)=if !(d==0 || d==-1) {{x{op}d}} else {{7}}", rows
     yield "negate", f"fn main(x)=if x!={LOW} {{-x}} else {{{HIGH}}}", one(
         lambda x: -x if x != LOW else HIGH)
     yield "literals", f"fn main(x)=if x==0 {{{LOW}}} else {{{HIGH}}}", one(
@@ -85,7 +95,7 @@ def build():
             source = folder / f"{name}.kn"
             binary = folder / name
             opts = []
-            if name in ("guarded", "odd", "chain_div", "or_index"):
+            if name in ("guarded", "odd", "chain_div", "or_index", "short", "split_quotient", "split_remainder"):
                 opts = ["--no-solver"]
             if name == "parallel":
                 opts = ["--parallel"]

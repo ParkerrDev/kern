@@ -272,6 +272,24 @@ class Session(unittest.TestCase):
                     request(p, *args, error="E31")
                     self.assertEqual(self.output.read_bytes(), safe)
 
+    def test_incremental_excluded_divisors(self):
+        for target in ("x86_64", "aarch64", "wasm32"):
+            args = (*self.build, "--target", target)
+            with self.subTest(target=target), session(self.tool, self.work, "--incremental") as p:
+                for op in ("/", "%"):
+                    def edit(guard):
+                        self.src.write_text(f"fn main(x,d)=if {guard} {{x{op}d}} else {{0}}")
+                    edit("d!=0 && d!=-1")
+                    self.assertEqual(request(p, *args, "--no-solver"), "none")
+                    safe = self.output.read_bytes()
+                    for change, code in (("d!=-1", "E31"), ("d!=0", "E30"), ("d!=0 && d!=-2", "E30")):
+                        edit(change)
+                        request(p, *args, "--no-solver", error="E47")
+                        request(p, *args, error=code)
+                        self.assertEqual(self.output.read_bytes(), safe)
+                    edit("!(d==0 || d==-1)")
+                    self.assertEqual(request(p, *args, "--no-solver"), "none")
+
     def test_incremental_divisor_edits(self):
         # A one-byte range edit introduces a trap. A rejected build must
         # leave the preceding image intact, even after a solver-free check.

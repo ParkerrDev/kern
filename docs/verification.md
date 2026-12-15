@@ -39,7 +39,7 @@ The [expression checker](../src/expr.s) tracks the Boolean result of
 each comparison while parsing a condition. It follows only operands
 implied by the result of the entire condition. Ordered comparisons
 can narrow both inputs. Equality intersects the ranges. Inequality
-can exclude a single value at an endpoint. For instance,
+can exclude an endpoint, zero or minus one. For instance,
 `if x == -9223372036854775808 {0} else {-x}` rules out the one
 unrepresentable negation before reversing the bounds.
 
@@ -48,7 +48,7 @@ endpoints and restores them in reverse order. If the branch returns a
 binding, it keeps a separate copy of the local bounds. A subsequent
 operation must accommodate the results of **both** arms. A condition
 can record 32 comparisons and connectives. If the root is missing,
-the checker skips refinement. Unknown bounds, holes in a range and
+the checker skips refinement. Unknown bounds, other interior holes and
 unresolved arithmetic can still require the solver.
 
 ### Replaying the checks
@@ -107,7 +107,7 @@ use `fn main(x)=` followed by each expression below. Count `(check-sat)`
 in `./kern-cross smt case.kn --target x86_64`. Repeat for `aarch64`
 and `wasm32`. Counts were the same on each target.
 
-| [Expression](../tests/compiler.py) | Previous queries | Current queries |
+| [Expression](../tests/compiler.py) | Queries at 8278049 | Queries at 0e54a58 |
 | --- | ---: | ---: |
 | `int(x>0 && 10/x>1)` | 2 | 0 |
 | `int(x<=0 \|\| 10/x>1)` | 2 | 0 |
@@ -117,8 +117,8 @@ and `wasm32`. Counts were the same on each target.
 | `{let a=[2,4,8]; int(x<0 \|\| x>=3 \|\| a[x]==4)}` | 1 | 0 |
 | `int(x==0 \|\| 10/x>1)` | 2 | 2 |
 
-Excluding zero from the middle of a signed interval still needs a
-solver. All 21 outputs matched their earlier builds byte for byte.
+At 0e54a58 the last case still required a solver. The next section
+covers that case. All 21 outputs matched their earlier builds byte for byte.
 In the [chain test](../tests/targets.py), the x86-64 jump at `0xda`
 skips `idiv` at `0xf9`. The AArch64 false path at `0xec` skips `sdiv`
 at `0x114`. Execution checks used native x86-64, emulated AArch64 and
@@ -127,6 +127,71 @@ An outer expression can use another 1,032 bytes of parser stack for
 the 32-entry record. These local checks are unscored. They measure
 solver requests and leave build latency and independent safety
 evaluation open.
+
+### Divisors of either sign
+
+In `if d==0 {0} else {10/d}`, the else branch admits both positive
+and negative divisors. The [checker](../src/expr.s) now remembers
+that zero is absent even when it lies between the endpoints. A second
+fact tracks `-1`. For a full-width dividend, excluding zero alone still
+allows `-9223372036854775808 / -1`. Both division and remainder must
+reject that input because the quotient cannot fit.
+
+A Boolean negation reverses which outcome reaches the next expression.
+Returning from a branch restores the operand's previous facts. A join
+retains an exclusion only if both results rule that value out. For
+example, `10/(if d==0 {1} else {d})` needs no solver, while substituting
+`0` for `1` gives a real division error. Other interior holes and unknown
+bounds can still require proof.
+
+[Lean](../proofs/Kern.lean) checks the two signed quotient bounds,
+the safety of the endpoint divisions, the remainder range and the
+join rule. It assumes correct translation of guards into facts.
+The [endpoint replay](../tests/branch_ranges.py) enumerates both signs,
+with and without `-1`. Run `python3 tests/branch_ranges.py --divisors --solver`.
+All 128 safe endpoints ran without the solver. All 128 one-unit
+overflow edits failed with E30 and preserved the preceding executable.
+[Incremental edits](../tests/session.py) remove each exclusion separately
+on x86-64, AArch64 and Wasm. The [native tests](../tests/targets.py)
+and [Wasm tests](../tests/wasm.mjs) include both signed extremes.
+The host compiler grew by 401 bytes of text. Each saved operand now
+uses eight additional bytes of parser stack.
+
+#### Local build times
+
+The [runner](../evaluation/builds/divisor_guards.py) compared the checker
+with [0e54a58](https://github.com/ParkerrDev/slop-lang/commit/0e54a5820e6693122270acb6d041d842f41a3d3c).
+Each row gives median wall time in milliseconds over 30 pairs. Each edit
+changes the numerator. A fresh process includes startup and writing the
+executable. The incremental measurement starts at the request to an
+existing session and ends at its reply.
+
+| Expression | Fresh before | Fresh after | Incremental before | Incremental after |
+| --- | ---: | ---: | ---: | ---: |
+| `if d==0 {0} else {N/d}` | 17.542 | 1.635 | 16.945 | 0.297 |
+| `if d==0 {0} else {N%d}` | 17.870 | 1.657 | 17.351 | 0.296 |
+| `int(d==0 \|\| N/d>1)` | 17.514 | 1.616 | 16.492 | 0.293 |
+| `if d>0 {N/d} else {0}` | 1.466 | 1.462 | 0.310 | 0.317 |
+
+Each of the first three cases went from two solver queries to zero.
+The positive-only control already needed none. Its incremental median
+rose by 0.007 ms. Each version won 15 of 30 control pairs in each mode.
+All 240 measured pairs produced identical executables. The runner also
+checked results at divisors -3, 0 and 3.
+
+These are local, unscored results from one Linux x86-64 host with
+elevated I/O pressure. The compiler order was balanced and shuffled
+after one warmup pair per case and mode. These small programs do not
+measure cold dependency builds, cross-language speed or independent
+safety acceptance.
+
+See the [raw pairs](../evaluation/builds/history/divisor_guards/timings.csv)
+and [run details](../evaluation/builds/history/divisor_guards/run.json).
+Run `python3 -m unittest evaluation.builds.test_divisor_guards` to replay
+the table checks. To repeat the experiment, build `kern` at both revisions
+with `make -j1 kern`. From the newer tree, pin the process to one available
+CPU and run `python3 -m evaluation.builds.divisor_guards /path/to/previous/kern build/divisor-pairs.csv`
+with a new output path and the repository's Z3 installation.
 
 ## Exact output specifications
 

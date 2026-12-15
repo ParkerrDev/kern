@@ -1,0 +1,64 @@
+{
+  "checker_sha256": "ca4663366783ce148d0a204fd4acddc2244ba7659ff4388eb9e04b74534b9a46",
+  "cpu": "Intel Core i9-14900HX",
+  "csv_sha256": "2d0da80857199e54dbdf035ab370750bd8d2635c19c81c7787c48597280ca1e4",
+  "current_compiler_sha256": "52655e1b055d5c3847c45573ab420ef41cfbfb0040a2e91e6760708b49d36ae2",
+  "io_priority": "idle",
+  "io_some_avg10_percent": [
+    15.63,
+    13.9
+  ],
+  "logical_cpu": 26,
+  "measured_pairs_per_case": 30,
+  "nice": 18,
+  "previous_compiler_sha256": "6969a9da83098b8da52c56a55a9f07f4deaf1f8bd688d0b79b6c2806b0e57747",
+  "previous_revision": "0e54a5820e6693122270acb6d041d842f41a3d3c",
+  "runner_sha256": "6c616465e11ae7eeeb1e87737d03506a6976e4bd875f69a9e61085281b73f742",
+  "scored": false,
+  "seed": 10543,
+  "solver_sha256": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa",
+  "summary": {
+    "incremental/positive": {
+      "current_faster": 15,
+      "current_median_ns": 316907.0,
+      "previous_median_ns": 310135.0
+    },
+    "incremental/quotient": {
+      "current_faster": 30,
+      "current_median_ns": 297148.0,
+      "previous_median_ns": 16945207.5
+    },
+    "incremental/remainder": {
+      "current_faster": 30,
+      "current_median_ns": 296003.5,
+      "previous_median_ns": 17351327.0
+    },
+    "incremental/short": {
+      "current_faster": 30,
+      "current_median_ns": 292825.0,
+      "previous_median_ns": 16492357.0
+    },
+    "process/positive": {
+      "current_faster": 15,
+      "current_median_ns": 1462314.0,
+      "previous_median_ns": 1466114.5
+    },
+    "process/quotient": {
+      "current_faster": 30,
+      "current_median_ns": 1635123.5,
+      "previous_median_ns": 17541792.5
+    },
+    "process/remainder": {
+      "current_faster": 30,
+      "current_median_ns": 1656890.5,
+      "previous_median_ns": 17869520.5
+    },
+    "process/short": {
+      "current_faster": 30,
+      "current_median_ns": 1615881.5,
+      "previous_median_ns": 17513704.5
+    }
+  },
+  "system": "Linux x86-64",
+  "warmup_pairs_per_case": 1
+}

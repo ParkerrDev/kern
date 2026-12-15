@@ -193,6 +193,64 @@ private theorem quotientNonpos {x d : Int} (hx : x < 0) (hd : 0 < d) : x.tdiv d 
   have h := Int.tdiv_le_tdiv hd (Int.le_of_lt hx)
   simpa using h
 
+/- A guard excludes zero. The remaining negative divisors end at k,
+   either -1 or -2. The positive side starts at 1. -/
+theorem splitGuard (d : Int) (exclude : Bool) (nz : d ≠ 0)
+    (guard : exclude = true → d ≠ -1) :
+    let k : Int := if exclude then -2 else -1
+    k < 0 ∧ (d ≤ k ∨ 1 ≤ d) := by
+  cases exclude <;> simp_all <;> omega
+
+theorem splitJoin (x y trap : Int) (a : x ≠ trap) (b : y ≠ trap) (flag : Bool) :
+    (if flag then x else y) ≠ trap := by
+  split <;> assumption
+
+theorem splitQuotient {x d k : Int} (a : Interval x) (hk : k < 0)
+    (guard : d ≤ k ∨ 1 ≤ d) :
+    min a.lo (a.hi.tdiv k) ≤ x.tdiv d ∧ x.tdiv d ≤ max a.hi (a.lo.tdiv k) := by
+  have l := a.left
+  have r := a.right
+  have bounds := quotientRange a (d := -k) (by omega)
+  simp only [Int.tdiv_neg] at bounds
+  rcases guard with neg | pos
+  · have hd : 0 < -d := by omega
+    by_cases h : 0 ≤ x
+    · have sign := quotientNonneg h hd
+      have cmp := quotientAntitone h (u := -k) (v := -d) (by omega) (by omega)
+      simp only [Int.tdiv_neg] at sign cmp
+      omega
+    · have sign := quotientNonpos (by omega : x < 0) hd
+      have cmp := quotientMonotone (by omega : x < 0) (u := -k) (v := -d) (by omega) (by omega)
+      simp only [Int.tdiv_neg] at sign cmp
+      omega
+  · by_cases h : 0 ≤ x
+    · have := quotientNonneg h (by omega : 0 < d)
+      have := Int.tdiv_nonpos_of_nonneg_of_nonpos h (Int.le_of_lt hk)
+      omega
+    · have low := quotientNonneg (by omega : 0 ≤ -x) (by omega : 0 < d)
+      have high := quotientNonpos (by omega : x < 0) (by omega : 0 < -k)
+      rw [Int.neg_tdiv] at low
+      rw [Int.tdiv_neg] at high
+      omega
+
+theorem splitCornersFit {x k : Int} (a : Interval x) (lo : fits a.lo) (hi : fits a.hi)
+    (hk : k < 0) (guard : k ≠ -1 ∨ a.lo ≠ -9223372036854775808) :
+    fits (a.hi.tdiv k) ∧ fits (a.lo.tdiv k) := by
+  have := a.left
+  have := a.right
+  exact ⟨negativeQuotientFits hi hk (by unfold fits at lo; omega),
+         negativeQuotientFits lo hk guard⟩
+
+theorem splitRemainder {x d : Int} (a : Interval x) (b : Interval d) (nz : d ≠ 0) :
+    let m := max (-b.lo - 1) (b.hi - 1)
+    min 0 (max (-m) a.lo) ≤ x.tmod d ∧ x.tmod d ≤ max 0 (min m a.hi) := by
+  dsimp
+  by_cases h : 0 < d
+  · have := divisorRemainders a h b.right
+    omega
+  · have := negativeRemainders a (by omega : d < 0) b.left
+    omega
+
 /- When every pair has the same quotient q, x - d*q is increasing
    in x. Its extrema use opposite divisor endpoints according to q. -/
 theorem positiveSameQuotient {x d : Int} (a : Interval x) (b : Interval d) (hb : 0 < b.lo)

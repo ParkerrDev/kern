@@ -524,6 +524,70 @@ class Kern(unittest.TestCase):
                     self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
                     self.assertIn(code.encode(), run("./kern", "check", self.src, expected=1).stderr)
 
+    def test_divisor_exclusions(self):
+        for op in ("/", "%"):
+            def apply(x, d):
+                q = abs(x)//abs(d) * (-1 if (x < 0) != (d < 0) else 1)
+                return q if op == "/" else x-d*q
+            for guard in ("d!=0 && d!=-1", "0!=d && -1!=d", "!(d==0 || d==-1)",
+                          "!(!(d!=0) || !(d!=-1))"):
+                self.compile(f"fn main(x,d)=if {guard} {{x{op}d}} else {{7}}", "--no-solver")
+                self.assertNotIn(b"(check-sat)", run("./kern", "smt", self.src).stdout)
+                for x in (MIN, MIN+1, -7, 0, 7, MAX):
+                    for d in (MIN, -5, -2, -1, 0, 1, 2, MAX):
+                        self.result(7 if d in (-1, 0) else apply(x, d), x, d)
+            for expr in (
+                "if d!=0 {10@d} else {0}", "if 0==d {0} else {10@d}",
+                "if !(d==0 || 10@d==0) {10@d} else {0}",
+                "int(d==0 || 10@d>1)", "int(d!=0 && 10@d>1)",
+                "{let a=d; if a!=0 {10@d} else {0}}",
+                "if d!=0 {if d>=0 {10@d} else {10@d}} else {0}",
+                "if d!=0 {if d<=0 {10@d} else {10@d}} else {0}",
+                "10@(if d==0 {1} else {d})", "10@(if d<0 {-2} else {3})",
+                f"if d!=0 && d!={MIN} {{10@(-d)}} else {{0}}",
+                "if d!=-1 && d<0 {-9223372036854775808@d} else {0}",
+            ):
+                with self.subTest(expr=expr, op=op):
+                    self.compile("fn main(d)="+expr.replace("@", op), "--no-solver")
+            self.compile(f"fn main(x,d)=if d!=0 && x!={MIN} {{x{op}d}} else {{7}}", "--no-solver")
+
+    def test_split_divisor_extremes(self):
+        # With -1 excluded the largest quotient of MIN is 2^62.
+        extra = MAX-2**62
+        for op, offset, d in (("/", extra, -2), ("%", MAX, MIN)):
+            self.compile(f"fn main(d)=if d==0 || d==-1 {{0}} else {{{MIN}{op}d+{offset}}}", "--no-solver")
+            self.result(MAX, d)
+        self.compile(f"fn main(d)=if d==0 || d==-1 {{0}} else {{{MIN}%d-1}}", "--no-solver")
+        self.result(-1, MIN)
+        self.compile("fn main(x,d)=if x==d && d!=0 {10/x} else {0}", "--no-solver")
+        self.result(5, 2, 2)
+        self.result(0, 0, 0)
+
+    def test_divisor_exclusion_scope(self):
+        for op in ("/", "%"):
+            for code, bodies in (
+                (b"E31", ("if d!=0 {10@d} else {10@d}",
+                          "if d!=0 {10@d} else {0} + 10@d",
+                          "int(d!=0 && 10@d==1) + 10@d",
+                          "if !(d!=0) {10@d} else {0}",
+                          "10@(if d==0 {0} else {d})",
+                          "if d!=-1 {10@d} else {0}",
+                          "if d!=0 || x>0 {10@d} else {0}",
+                          "{let z=d; if z!=0 {10@x} else {0}}",
+                          "if d!=x {10@d} else {0}")),
+                (b"E30", ("if d!=0 {x@d} else {0}",
+                          "if d!=0 && d!=-2 {x@d} else {0}",
+                          "if d!=0 && d!=-1 {x@d} else {if d!=0 {x@d} else {0}}",
+                          "x@(if d==0 {1} else {d})",
+                          f"if d!=0 && d!=-1 && d!={MIN} {{x@(-d)}} else {{0}}")),
+            ):
+                for body in bodies:
+                    args = "x,d" if "x" in body else "d"
+                    self.src.write_text(f"fn main({args})="+body.replace("@", op))
+                    with self.subTest(body=body, op=op):
+                        self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+                        self.assertIn(code, run("./kern", "check", self.src, expected=1).stderr)
+
     def test_divisor_traps(self):
         for op in ("/", "%"):
             for divisor, error in (("y-255", b"E31"), ("y-128", b"E31"), ("y", b"E31"),
