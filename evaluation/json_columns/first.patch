@@ -1,0 +1,32 @@
+--- utilities/ljson.kn
++++ utilities/ljson.kn
+@@ -8 +7,0 @@
+-  buf unquote[128];
+@@ -278,4 +277 @@
+-    if u<128 {
+-      if mode>=21 { return decoded(u); }
+-      return emit(u);
+-    }
++    if u<128 { return decoded(u); }
+@@ -298,7 +294 @@
+-      let width=next-i;
+-      if width>0 {
+-        if width<=capacity-pos {
+-          copybytes(out,pos,data,i,width);
+-          pos+=width;
+-        } else { append(i,width); }
+-      }
++      append(i,next-i);
+@@ -317,2 +307,6 @@
+-        c=unquote[c];
+-        if mode>=21 { decoded(c); } else { emit(c); }
++        if c==98 { c=8; }
++        if c==102 { c=12; }
++        if c==110 { c=10; }
++        if c==114 { c=13; }
++        if c==116 { c=9; }
++        decoded(c);
+@@ -899,3 +892,0 @@
+-    # The scanner accepts these eight single-letter JSON escapes and u.
+-    unquote[34]=34; unquote[47]=47; unquote[92]=92;
+-    unquote[98]=8; unquote[102]=12; unquote[110]=10; unquote[114]=13; unquote[116]=9;

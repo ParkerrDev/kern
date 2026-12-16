@@ -5,6 +5,7 @@ task {
   buf saved[16777217];
   buf out[33554432];
   var capacity;
+  buf unquote[128];
   # A row uses one span per column and one for the whole value.
   # At most 15 of every 16 spans are keys, or 491535 of 524304.
   # The two halves of order alternate as merge source and destination.
@@ -38,7 +39,7 @@ task {
   var have;
 
   proc usage(){
-    fail("usage: ljson count [PATH MIN] | sum PATH | first PATH | last PATH | raw PATH | pick PATH MIN OUT... | compact | sorted | raw-sorted PATH | entries | group PATH... | order PATH... | unique PATH... | histogram PATH... | set/default/add/sub/mul PATH JSON | del PATH");
+    fail("usage: ljson count [PATH MIN] | sum PATH | first PATH | last PATH | raw PATH | pick PATH MIN OUT... | csv PATH... | tsv PATH... | compact | sorted | raw-sorted PATH | entries | group PATH... | order PATH... | unique PATH... | histogram PATH... | set/default/add/sub/mul PATH JSON | del PATH");
   }
 
   proc path(i){
@@ -189,6 +190,8 @@ task {
     if is(option,n,"sub") { mode=18; }
     if is(option,n,"mul") { mode=19; }
     if is(option,n,"del") { mode=20; }
+    if is(option,n,"csv") { mode=21; }
+    if is(option,n,"tsv") { mode=22; }
     if mode==0 { usage(); }
     if mode==7 || mode==8 || mode==10 {
       if argc()!=2 { usage(); }
@@ -206,7 +209,7 @@ task {
         i=i+1;
       }
       if mode==6 && i==argc() { usage(); }
-      if mode==6 || (mode>=11 && mode<=14) {
+      if mode==6 || (mode>=11 && mode<=14) || mode>=21 {
         while i<argc() { path(i); i=i+1; }
       }
     }
@@ -216,7 +219,7 @@ task {
     let end=put(data,0,"null");
     try let count=json(spans,keys,size,data,0,end) else { usage(); return 0; }
     if count!=fields { usage(); }
-    if mode>=15 { return setupEdit(); }
+    if mode>=15 && mode<=20 { return setupEdit(); }
     return 0;
   }
 
@@ -258,8 +261,24 @@ task {
     }
     return value;
   }
+  # The scanner has checked the string. A quote, backslash, tab, CR
+  # or LF inside it can only come from an escape, including a hex one.
+  proc decoded(c){
+    if mode==21 && c==34 { emit(34); }
+    if mode==22 {
+      if c==9 { emit(92); return emit(116); }
+      if c==10 { emit(92); return emit(110); }
+      if c==13 { emit(92); return emit(114); }
+      if c==92 { emit(92); }
+    }
+    return emit(c);
+  }
+
   proc scalar(u){
-    if u<128 { return emit(u); }
+    if u<128 {
+      if mode>=21 { return decoded(u); }
+      return emit(u);
+    }
     if u<2048 { emit(192+u/64); }
     else {
       if u<65536 { emit(224+u/4096); }
@@ -276,7 +295,13 @@ task {
     let end=at+n;
     while i<end {
       let next=findbyte(data,i,end-i,92);
-      append(i,next-i);
+      let width=next-i;
+      if width>0 {
+        if width<=capacity-pos {
+          copybytes(out,pos,data,i,width);
+          pos+=width;
+        } else { append(i,width); }
+      }
       if next==end { return 0; }
       var c=data[next+1];
       i=next+2;
@@ -289,15 +314,41 @@ task {
         }
         scalar(u);
       } else {
-        if c==98 { c=8; }
-        if c==102 { c=12; }
-        if c==110 { c=10; }
-        if c==114 { c=13; }
-        if c==116 { c=9; }
-        emit(c);
+        c=unquote[c];
+        if mode>=21 { decoded(c); } else { emit(c); }
       }
     }
     return 0;
+  }
+
+  proc columns(base){
+    # Reject a container before a large earlier field can flush this row.
+    let end=base+2*fields;
+    var i=base;
+    while i<end {
+      if spans[i+1]>0 {
+        let first=data[spans[i]];
+        if first==91 || first==123 { fail("ljson: expected scalar column"); }
+      }
+      i+=2;
+    }
+    i=base;
+    while i<end {
+      if i!=base {
+        if mode==21 { emit(44); } else { emit(9); }
+      }
+      let at=spans[i];
+      let n=spans[i+1];
+      if n>0 && data[at]!=110 {
+        if data[at]==34 {
+          if mode==21 { emit(34); }
+          string_bytes(at+1,n-2);
+          if mode==21 { emit(34); }
+        } else { append(at,n); }
+      }
+      i+=2;
+    }
+    return emit(10);
   }
 
   proc project(base){
@@ -507,7 +558,7 @@ task {
   }
 
   proc consume(limit){
-    if mode>=15 { return edits(limit); }
+    if mode>=15 && mode<=20 { return edits(limit); }
     if mode==10 {
       try let end=jsonwrite(saved,0,spans,data,0,limit,3) else { fail("ljson: invalid or oversized JSON"); }
       write(1,saved,0,end);
@@ -525,6 +576,11 @@ task {
     if rows==0 { return 0; }
     if fields==0 { total=total+rows; return 0; }
     if mode<=2 { return reduce(rows); }
+    if mode>=21 {
+      var row=0;
+      while row<rows { columns(row*2*fields); row+=1; }
+      return 0;
+    }
     if mode==3 || mode==4 {
       if mode==4 || have==0 {
         var j=0;
@@ -840,6 +896,9 @@ task {
   }
 
   proc main(){
+    # The scanner accepts these eight single-letter JSON escapes and u.
+    unquote[34]=34; unquote[47]=47; unquote[92]=92;
+    unquote[98]=8; unquote[102]=12; unquote[110]=10; unquote[114]=13; unquote[116]=9;
     capacity=131072;
     arguments();
     if mode>=11 && mode<=14 { return grouped(); }

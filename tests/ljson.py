@@ -171,7 +171,51 @@ def update_cases():
         yield args, data, None
 
 
+def column_cases():
+    from itertools import product
+
+    def cells(values, mode):
+        result = []
+        for item in values:
+            if item is None:
+                result.append(b'')
+            elif not isinstance(item, str):
+                result.append(compact(item))
+            elif mode == 'csv':
+                result.append(b'"'+item.encode().replace(b'"', b'""')+b'"')
+            else:
+                result.append(item.translate({9:r'\t', 10:r'\n', 13:r'\r', 92:r'\\'}).encode())
+        return (b',' if mode == 'csv' else b'\t').join(result)+b'\n'
+
+    alphabet = ['"', ',', '\t', '\n', '\r', '\\', 't', '\0', '🦀']
+    texts = [''.join(chars) for chars in product(alphabet, repeat=3)]
+    texts += [''.join(map(chr, range(128))), 'a\b\f/א東京💛', '', None, False, True, 2**63-1]
+    payload = b'\r\n'.join(json.dumps(dict(x=s), ensure_ascii=i%2==0).encode()
+                          for i, s in enumerate(texts))
+    for mode in ('csv', 'tsv'):
+        yield [mode, 'x', 'absent', '.x'], payload, b''.join(cells([s, None, s], mode) for s in texts)
+        yield [mode, 'a.b', 'id'], b'{"a":{"b":"x"},"id":true,"\\u0061":{}}', cells([None, True], mode)
+        yield [mode, '.'], b'', b''
+        yield [mode, '.'], b'null\nfalse\n-0\n1.25e-03\n18446744073709551616', (
+            b'\nfalse\n-0\n1.25e-03\n18446744073709551616\n')
+        # Escapes can introduce quotes, backslashes or delimiters after scanning.
+        encoded = b'"'+b''.join(b'\\u%04x' % i for i in range(128))+b'\\ud83e\\udd80"'
+        yield [mode, '.'], encoded, cells([''.join(map(chr, range(128)))+'🦀'], mode)
+        # Sixteen root paths, 32,768 complete records per full read.
+        yield [mode, *['.']*16], b'0\n'*32769, cells([0]*16, mode)*32769
+        for n in (65530, 65536, 131069, 131070, 131071, 131072, 262147):
+            s = 'v'*n+'\\\t"\r\n'
+            yield [mode, 's', 'y'], compact(dict(s=s, y=7)), cells([s, 7], mode)
+        for invalid in ([], [''], ['.']*17, ['a..b'], ['a\nb']):
+            yield [mode, *invalid], b'', None
+        for invalid in (b'{}', b'[]', b'"\\ud800"', b'"\xff"', b'1\n\n', b'1 trailing'):
+            yield [mode, '.'], invalid, None
+        yield [mode, 'x', 'y'], compact(dict(x='n'*150000, y=[])), None
+        yield [mode, 'x'], b'{"x":1,"skip":"\\udfff"}', None
+
+
 def tests():
+    yield from column_cases()
     yield from update_cases()
     yield from grouped_cases()
     yield from compound_cases()
@@ -252,6 +296,9 @@ def tests():
 if __name__=="__main__":
     if "--emulate" not in sys.argv:
         with tempfile.TemporaryDirectory() as tmp:
+            replay_model(Path(tmp), "JsonColumns", {
+                "propext, Quot.sound": "csv_round_trip tsv_round_trip csv_size tsv_size span_bound",
+            })
             replay_model(Path(tmp), "JsonUpdates", {
                 "propext": "delete_only suffix trim append_member",
                 "propext, Quot.sound": "splice delete_first delete_later",
@@ -267,7 +314,7 @@ if __name__=="__main__":
         trial=subprocess.run([*command,*args],input=payload,capture_output=True,timeout=24)
         if wanted is None:
             ok=trial.returncode==2 and bool(trial.stderr)
-            if args and args[0] in {"group", "order", "unique", "histogram"}:
+            if args and args[0] in {"group", "order", "unique", "histogram", "csv", "tsv"}:
                 ok = ok and not trial.stdout
         else:
             ok=trial.returncode==0 and trial.stdout==wanted and not trial.stderr

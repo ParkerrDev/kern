@@ -17,6 +17,8 @@ printf '%s\n' '{"status":200,"user":{"id":5}}' '{"user":{"id":7},"status":404}' 
 | `first id` or `last id` | JSON token in the first or last record |
 | `raw user.name` | One value per record, decoding JSON strings to their UTF-8 bytes |
 | `pick status 400 user.id path ms` | An object with keys `id`, `path` and `ms` for each qualifying record |
+| `csv user.id name status` | [Export selected scalars as CSV](#export-scalar-columns) |
+| `tsv user.id name status` | [Export selected scalars as TSV](#export-scalar-columns) |
 | `compact` | Re-encode each value without extra whitespace |
 | `sorted` | Compact each value and sort keys in every nested object |
 | `raw-sorted user` | Like `raw`, with compact, sorted output for objects and arrays |
@@ -38,10 +40,45 @@ this syntax.
 contain no double quotes, backslashes or ASCII control characters.
 The `pick`, `first` and `last` commands preserve the JSON token spelling.
 Both raw modes decode strings. Those may contain newlines or NUL bytes after decoding.
-Missing values print as `null`. A threshold ignores missing and null
+Missing values print as `null` in these modes. A threshold ignores missing and null
 values. Other comparisons and every summand require signed 64-bit integer
 tokens. On empty input, `first` and `last` print `null`, counts and sums
 print zero, and `entries` requires an array. The four grouping commands print `[]`. The other commands print nothing.
+
+## Export scalar columns
+
+Each command takes one to 16 paths. A column can repeat. Missing paths
+and null values produce empty cells. Booleans and numbers keep their
+JSON spelling, including negative zero, fractional zeros and exponents.
+A selected object or array fails before any bytes from that row are
+written. The command checks the entire input record for valid JSON,
+including fields outside the selection.
+
+```sh
+printf '%s\n' '{"user":{"id":7},"name":"Ada, Jr.","ok":true}' |
+  build/ljson csv user.id name ok missing
+# 7,"Ada, Jr.",true,
+```
+
+CSV strings always have double quotes. Each embedded double quote
+becomes two. Commas, carriage returns and line feeds stay inside the
+quoted field, so one output record may occupy several lines. TSV uses
+literal tabs between cells and no surrounding quotes. Inside strings
+it writes tab, LF, CR and backslash as `\t`, `\n`, `\r` and `\\`.
+Both modes end each record with LF. They preserve UTF-8 and decoded NUL
+bytes. TSV cannot distinguish an empty string from null or a missing
+path in the output.
+
+The [scanner](../native/task/json_spans.c) returns byte spans. A valid
+JSON string cannot contain an unescaped quote, backslash or ASCII control
+byte, so the writer can copy runs between escapes directly. The writer
+applies the same output rules to short escapes and Unicode escapes.
+The [Lean model](../proofs/JsonColumns.lean) proves recovery of the decoded
+string bytes up to the next delimiter, a twofold bound on the escaped
+body and the span bound for the 64 KiB input loop. It assumes validation
+and decoding. Run `make -j1 ljson-test` for the proofs and executable
+checks. See the [local comparison with Blood](../evaluation/json_columns/README.md)
+for the timings, output checks and remaining differences.
 
 ## Grouping and ordering
 
