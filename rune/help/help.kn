@@ -81,7 +81,8 @@ fn tip_valid(k, g, t, o, ax, ay, e, h, px, py, n, d, s): bool =
 fn tip_step(k, g, t, o, ax, ay, e, h, px, py, n, d, s, field) =
   if tip_valid(k, g, t, o, ax, ay, e, h, px, py, n, d, s) && 0 <= field <= 7 {
     let mk = clamp(tip_mid(k, g, t, o, ax, ay, e, h, px, py, n, d, s, 0), 0, 4);
-    let mt = clamp(tip_mid(k, g, t, o, ax, ay, e, h, px, py, n, d, s, 2), -1125899975562100736, 1125899975562100736);
+    # A warm deadline beyond the clock limit still includes every valid future frame.
+    let mt = clamp(tip_mid(k, g, t, o, ax, ay, e, h, px, py, n, d, s, 2), -1125899906842624, 1125899906842624);
     let mo = clamp(tip_mid(k, g, t, o, ax, ay, e, h, px, py, n, d, s, 3), 0, 68719476736);
     let nn = clamp(n, -1125899906842624, 1125899906842624);
     let due = e != 6 && mk == 2 && nn + 1 >= mt + mo;

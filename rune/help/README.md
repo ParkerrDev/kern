@@ -46,7 +46,10 @@ times microseconds. Invalid arguments return -2^62.
 Fields 0 to 5 are the new state (k, g, t, o, ax, ay), with unused fields 0.
 Field 6 is the time to wake for the next frame, or -1, and field 7 is 1 when
 the open tooltip closed and should fade out. Targets are positive host ids.
-Times lie within 2^50, delays within 2^36 and points within 2^40.
+Timestamps in the state and input lie within 2^50, delays within 2^36 and
+points within 2^40. If the skip delay extends past the last valid timestamp,
+the stored warm deadline stops at that timestamp. It still includes the final
+tick. Field 6 is a scheduling request and can fall beyond the clock range.
 
 When tooltip 1 is open and the pointer moves to nothing at 0.8 seconds with a
 0.3 second skip delay, the state becomes 1 (warm until 1,100,000) and field 7
@@ -70,6 +73,10 @@ leaving its fields empty, a dismissal hiding an open tooltip, a held-open
 or newly focused element opening at once, a suppressed tooltip staying
 suppressed while the pointer is away or its element keeps focus, a wait starting with its wake time, a zero delay opening
 at once, a warm state opening at once and the rest slop keeping a wait.
+
+The laws also bound the next state's timestamp and check the warm deadline.
+Both targets pass that state into a second frame at the final tick, with
+deadlines before, at and beyond it.
 
 The test then replays [reference.txt](reference.txt), which
 [replay.rs](replay.rs) prints by running Rune's own runtime as an example of

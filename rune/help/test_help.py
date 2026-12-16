@@ -125,11 +125,22 @@ def replay(program, scene):
     return frames, shown
 
 
+def check_deadline(program):
+    limit = 1 << 50
+    # Move off an open tooltip, then onto another at the last valid tick.
+    for now, skip in ((limit - 2, 1), (limit - 1, 1), (limit - 1, 2), (limit, 1 << 36)):
+        warm = step(program, (OPEN, 1, now, 0, 0, 0), (1, 0, (0, 0)), now, DELAY, skip)
+        assert warm == (1, 0, min(limit, now + skip), 0, 0, 0), (program.arch, warm)
+        after = step(program, warm, (2, 2, (0, 0)), limit, DELAY, skip)
+        assert after[0] == (OPEN if now + skip >= limit else 2), (program.arch, after)
+
+
 def main():
     runs = programs(HERE / "help.kn")
     all_scenes = scenes()
     for program in runs:
         program.check("invalid", [(case, BAD) for case in INVALID])
+        check_deadline(program)
         chosen = all_scenes if program.arch == "x86_64" else all_scenes[::8]
         with ThreadPoolExecutor(8) as pool:
             totals = list(pool.map(lambda s: replay(program, s), chosen))
