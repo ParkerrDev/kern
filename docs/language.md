@@ -1183,8 +1183,8 @@ charges, not elapsed times.
 
 The [checker](../src/order.s) now gives `max(c,c)` the number of `c`.
 It also recognizes one level of nesting, such as `max(max(c,d),c)`.
-It requires the same operation at both levels. Replacing the outer
-maximum with a minimum would change the answer when `d > c`.
+Here the result is `max(c,d)`. With opposite operations, the shared
+operand wins instead. For example, `min(max(c,d),c)` is always `c`.
 
 The [Lean model](../proofs/Order.lean) covers both extrema, a median with
 two equal operands, repeated Boolean conjunction or disjunction, and a
@@ -1210,6 +1210,26 @@ available next to it, then run the following in the current checkout.
 ```sh
 make -j1 kern-cross
 python3 evaluation/builds/selection_choices.py --repeated /path/to/previous/kern-cross
+```
+
+#### Mixed minimum and maximum
+
+The [absorption proof](../proofs/Order.lean) covers both positions of
+the shared operand at each level. The checker requires an exact match.
+For example, `min(max(c,d),e)` can be less than `e`. It also checks
+the inner operation before reading either operand. The rule does not
+regroup a longer chain such as `min(min(c,d),e)`.
+
+With [5516e98f](https://github.com/ParkerrDev/metal-lang/commit/5516e98fb0505c05a0d96ec6b6fb5c2247787876)
+as the baseline, a separate local replay covered all four positions
+across six guards with four to eight inputs. The checker proved 120 of
+120 valid laws locally, up from 48. Both versions left all 120 changed
+laws for a solver, and Z3 rejected every one. Solver scripts and binaries
+matched across 360 builds. The same three targets returned all 2,160
+expected values. These checks are unscored. They do not measure speed.
+
+```sh
+python3 evaluation/builds/selection_choices.py --absorption /path/to/5516e98f/kern-cross
 ```
 
 #### When calls differ after the first argument

@@ -1203,25 +1203,32 @@ o_bounds:
     cmp rax,offset o_max
     jne .Lo_match_commute
 .Lo_match_extrema:
-    # One level only. If the other operand already occurs in an
-    # extremum of the same kind, keep that extremum's representative.
-    .macro o_contains inner,other,keep
+    # For an operand of a nested min or max, matching extrema keep
+    # the inner result. Opposite extrema keep the shared operand.
+    .macro o_contains inner,other,keep,shared
         cmp \inner,offset o_code
         jb 2f
         cmp \inner,r13
         jae 2f
-        cmp [\inner+16],rax
+        mov rcx,[\inner+16]
+        cmp rcx,offset o_min
+        je 3f
+        cmp rcx,offset o_max
         jne 2f
-        .irp field,24,32
+3:      .irp field,24,32
             mov rcx,[\inner+\field]
             o_number rcx
             cmp rcx,\other
-            je \keep
+            je 4f
         .endr
+        jmp 2f
+4:      cmp [\inner+16],rax
+        je \keep
+        jmp \shared
 2:
     .endm
-    o_contains rdi,rsi,.Lo_match_first
-    o_contains rsi,rdi,.Lo_match_second
+    o_contains rdi,rsi,.Lo_match_first,.Lo_match_second
+    o_contains rsi,rdi,.Lo_match_second,.Lo_match_first
     jmp .Lo_match_commute
 .Lo_match_ne:
     mov eax,offset o_eq

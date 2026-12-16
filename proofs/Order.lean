@@ -518,6 +518,13 @@ theorem contains (x y : Int) :
     max x (max x y) = max x y ∧ max y (max x y) = max x y := by
   omega
 
+theorem absorption (x y : Int) :
+    min (max x y) x = x ∧ min (max x y) y = y ∧
+    min x (max x y) = x ∧ min y (max x y) = y ∧
+    max (min x y) x = x ∧ max (min x y) y = y ∧
+    max x (min x y) = x ∧ max y (min x y) = y := by
+  omega
+
 theorem sameBranch {α : Type} (test : Bool) (x : α) :
     (if test then x else x) = x := by
   cases test <;> rfl

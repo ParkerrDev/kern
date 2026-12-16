@@ -588,6 +588,18 @@ class Order(unittest.TestCase):
         self.compare(lhs + "if b<=a {median(max(d,c),e,max(c,d))}else{min(e,f)}")
         self.compare(lhs + "if b<=a {median(max(d,c),e,min(c,d))}else{min(e,f)}", "E34")
 
+    def test_absorption(self):
+        for outer, inner in (("min", "max"), ("max", "min")):
+            for x in ("c", "d", "e"):
+                lhs = f"law absorb(a,b,c,d,e,f)=(if a<b {{{x}}}else{{max(e,f)}})=="
+                pair = f"{inner}(c,d)"
+                for expr in (f"{outer}({pair},{x})", f"{outer}({x},{pair})"):
+                    self.compare(lhs + f"if a<b {{{expr}}}else{{max(e,f)}}",
+                                 "E34" if x == "e" else None)
+        lhs = "law absorb(a,b,c,d,e,f)=(if a<b {max(c,d)}else{min(e,f)})=="
+        self.compare(lhs + "if a<b {min(max(max(d,c),e),max(c,d))}else{min(e,f)}")
+        self.compare(lhs + "if a<b {min(median(c,d,e),max(c,d))}else{min(e,f)}", "E34")
+
     def test_guard_table_limit(self):
         args = ",".join(x+":int" for x in "abcdef")
         for count, repeated in ((62, False), (63, False), (63, True)):

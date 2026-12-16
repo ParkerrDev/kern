@@ -76,7 +76,20 @@ def repeated_program(n, mode, relation, mutate):
     low, high = fold("min", names[2:]), fold("max", names[2:])
     # Keep the law fixed. On a tail with distinct endpoints each
     # mutation changes the value on at least one side of the guard.
-    if mode == "same":
+    if mode.startswith("absorb"):
+        def nested(outer, inner, x, y):
+            shared = ("b" if y == "a" else "a") if mutate else x
+            pair = [shared, y]
+            if mode.endswith("right"):
+                pair.reverse()
+            args = [x, f"{inner}({','.join(pair)})"]
+            if "outer" in mode:
+                args.reverse()
+            return f"{outer}({','.join(args)})"
+
+        yes = nested("min", "max", low, "a")
+        no = nested("max", "min", high, "b")
+    elif mode == "same":
         x, y = ("a", "b") if mutate else (low, high)
         yes, no = f"max({low},{x})", f"min({high},{y})"
     elif mode == "nested":
@@ -133,7 +146,7 @@ def run(out, target, n, op, guard=None):
             raise ValueError((target, args, expected, got))
 
 
-def replay(previous, current, src, guards=False, repeated=False):
+def replay(previous, current, src, guards=False, repeated=False, absorption=False):
     old_hash = sha256(previous.read_bytes()).hexdigest()
     new_hash = sha256(current.read_bytes()).hexdigest()
     if old_hash == new_hash:
@@ -146,6 +159,9 @@ def replay(previous, current, src, guards=False, repeated=False):
     if repeated:
         generate = repeated_program
         modes = ("same", "nested", "median", "branches")
+    if absorption:
+        generate = repeated_program
+        modes = ("absorb-left", "absorb-right", "absorb-outer-left", "absorb-outer-right")
     for n in range(4, 9):
         for op in modes:
             for rel in GUARDS:
@@ -160,7 +176,7 @@ def replay(previous, current, src, guards=False, repeated=False):
                     after = build(current, src, target, LOCAL)
                     if before != after:
                         raise ValueError((n, op, rel, target, "script or image changed"))
-                    run(src.with_suffix(".out"), target, n, op, rel if guards or repeated else None)
+                    run(src.with_suffix(".out"), target, n, op, rel if generate is not program else None)
                     print(n, op, rel, target, sha256(after[1]).hexdigest(), flush=True)
     for key, value in sorted(counts.items()):
         print(*key, value)
@@ -171,7 +187,8 @@ if __name__ == "__main__":
     parser.add_argument("previous", type=Path, help="previous kern-cross binary")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--repeated", action="store_true", help="compare repeated operands")
+    group.add_argument("--absorption", action="store_true", help="compare mixed min and max")
     group.add_argument("--guards", action="store_true", help="compare equivalent conditions")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(dir=ROOT/"build") as tmp:
-        replay(args.previous.resolve(), ROOT/"kern-cross", Path(tmp)/"choice.metl", args.guards, args.repeated)
+        replay(args.previous.resolve(), ROOT/"kern-cross", Path(tmp)/"choice.metl", args.guards, args.repeated, args.absorption)
