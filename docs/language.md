@@ -1077,8 +1077,8 @@ per word. For a given threshold, the least literal at or above it gives
 the same literal bits. One additional case covers thresholds above all
 literals, including the signed maximum. The [Lean proof](../proofs/Order.lean)
 covers the input patterns, literal cases and equality argument for
-expressions built from inputs, signed literals, minima, maxima and
-medians. It assumes correct translation and execution. The
+expressions built from inputs, signed literals, minima, maxima, medians
+and the conditional choices below. It assumes correct translation and execution. The
 [tests](../tests/order.py) include 256 false laws, each designed to
 expose a missing pattern for eight inputs.
 
@@ -1092,12 +1092,52 @@ maximum of the remaining inputs. Z3 rejected all 15 variants with
 variants. Solver scripts and executable bytes matched for all 45 valid
 builds across x86-64, AArch64 and Wasm.
 
-A conditional can depend on information the bits discard. The checker
-leaves it to rank search or Z3. For example, the following law still
-passes locally but rose from 79,787 to 79,810 work units.
+#### When a threshold decides a branch
 
 ```metal
 law choice(a,b,c,d)=max(max(a,b),max(c,d))==if a<b {max(b,max(c,d))}else{max(a,max(c,d))}
+```
+
+At threshold 5, suppose `a = 2` and `b = 7`. Their bits are 0 and 1,
+so the checker knows that `a < b`. If both inputs are below 5, the bits
+cannot say which is larger. But both branches then reach 5 exactly
+when `max(c,d)` does. The checker can resolve that bit without deciding
+the condition. This example fell from 79,810 to 161 work units.
+
+The [assembly](../src/order.s) checks all differing branch bits in a
+word. For each such bit, the condition must directly compare integers
+on opposite sides of the threshold. The [proof](../proofs/Order.lean)
+covers all six comparisons and the case where both branches agree.
+The [tests](../tests/order.py) include false laws that would pass if
+the checker treated two values on the same side as equal.
+
+The [executable replay](../evaluation/builds/selection_choices.py)
+covers minima and maxima with four through eight inputs. Each program
+uses one of the six comparisons to choose the first pair's contribution.
+Run it with a `kern-cross` binary built at
+[6a092efc](https://github.com/ParkerrDev/metal-lang/commit/6a092efc1b8541e78fef718982bdb3a52ee6269a),
+Node and `qemu-aarch64-static`.
+
+```sh
+make -j1 kern-cross
+python3 evaluation/builds/selection_choices.py /path/to/previous/kern-cross
+```
+
+In a local, unscored replay, all 60 laws passed without Z3, up from 24.
+Switching the operation on the third and fourth inputs made all 60
+laws false. Both versions returned E47 locally and Z3 rejected the
+mutations. Solver scripts and executable bytes matched the previous
+solver builds for all 180 combinations of program and target.
+Six signed input sets per build gave 1,080 matching results across
+native x86-64, emulated AArch64 and Wasm in Node.
+
+If the branches differ and the threshold cannot decide the condition,
+rank search or Z3 still has to settle the law. The following example
+needed rank search and rose from 280,148 to 280,214 work units. These
+counts measure the internal budget, not elapsed time.
+
+```metal
+law flag(a,b,c,d)=(if max(a,c)<max(b,d) {0}else{1})==(if max(b,d)>max(a,c) {0}else{1})
 ```
 
 #### When calls differ after the first argument

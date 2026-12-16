@@ -370,12 +370,48 @@ theorem representative (cs : List Int) (t : Int) :
     have : ¬ t ≤ k := fun ht => h ⟨k, hk, ht⟩
     simp [cut, this]
 
+inductive Guard where
+  | lt | le | gt | ge | eq | ne
+  | other (test : (Nat → Int) → Bool)
+
+def Guard.eval (env : Nat → Int) (x y : Int) : Guard → Bool
+  | .lt => decide (x < y)
+  | .le => decide (x ≤ y)
+  | .gt => decide (x > y)
+  | .ge => decide (x ≥ y)
+  | .eq => decide (x = y)
+  | .ne => decide (x ≠ y)
+  | .other test => test env
+
+def Guard.direct : Guard → Prop
+  | .other _ => False
+  | _ => True
+
+def Guard.pick (x y : Bool) : Guard → Bool
+  | .lt | .le => y
+  | .gt | .ge => x
+  | .eq | .other _ => false
+  | .ne => true
+
+theorem blend (yes no guard : Bool) :
+    (no ^^ ((yes ^^ no) && guard)) = (if guard then yes else no) := by
+  cases yes <;> cases no <;> cases guard <;> decide
+
+/- Each differing pair of operand bits determines the comparison.
+   Matching bits say nothing about the order of distinct integers. -/
+theorem separated (g : Guard) (env : Nat → Int) {x y t : Int} {u v : Bool}
+    (hu : u = true ↔ t ≤ x) (hv : v = true ↔ t ≤ y) (direct : g.direct)
+    (apart : u ≠ v) : g.pick u v = g.eval env x y := by
+  cases u <;> cases v <;> cases g <;>
+    simp_all [Guard.direct, Guard.pick, Guard.eval] <;> omega
+
 inductive Expr (n : Nat) (cs : List Int) where
   | input (i : Fin n)
   | literal (k : Int) (mem : k ∈ cs)
   | lo (a b : Expr n cs)
   | hi (a b : Expr n cs)
   | mid (a b c : Expr n cs)
+  | branch (g : Guard) (a b yes no : Expr n cs)
 
 variable {n : Nat} {cs : List Int}
 
@@ -385,6 +421,8 @@ def eval (x : Nat → Int) : Expr n cs → Int
   | .lo a b => min (eval x a) (eval x b)
   | .hi a b => max (eval x a) (eval x b)
   | .mid a b c => median (eval x a) (eval x b) (eval x c)
+  | .branch g a b y z =>
+    if g.eval x (eval x a) (eval x b) then eval x y else eval x z
 
 def bit (r : Nat) (t : Option Int) : Expr n cs → Bool
   | .input i => r.testBit i
@@ -392,28 +430,54 @@ def bit (r : Nat) (t : Option Int) : Expr n cs → Bool
   | .lo a b => bit r t a && bit r t b
   | .hi a b => bit r t a || bit r t b
   | .mid a b c => (bit r t a && bit r t b) || ((bit r t a || bit r t b) && bit r t c)
+  | .branch g a b y z =>
+    if g.pick (bit r t a) (bit r t b) then bit r t y else bit r t z
+
+def approved (r : Nat) (t : Option Int) : Expr n cs → Prop
+  | .input _ | .literal .. => True
+  | .lo a b | .hi a b => approved r t a ∧ approved r t b
+  | .mid a b d => approved r t a ∧ approved r t b ∧ approved r t d
+  | .branch g a b y z =>
+    approved r t a ∧ approved r t b ∧ approved r t y ∧ approved r t z ∧
+      (bit r t y = bit r t z ∨ (g.direct ∧ bit r t a ≠ bit r t b))
 
 theorem commute (x : Nat → Int) (t : Int) (r : Nat) (c : Option Int)
     (args : ∀ i < n, r.testBit i = decide (t ≤ x i))
-    (lits : ∀ k ∈ cs, cut c k = decide (t ≤ k)) (e : Expr n cs) :
-    bit r c e = true ↔ t ≤ eval x e := by
+    (lits : ∀ k ∈ cs, cut c k = decide (t ≤ k)) (e : Expr n cs)
+    (ok : approved r c e) : bit r c e = true ↔ t ≤ eval x e := by
   induction e with
   | input i => simp [bit, eval, args i i.isLt]
   | literal k mem => simp [bit, eval, lits k mem]
   | lo a b ha hb | hi a b ha hb =>
-    simp only [bit, eval, Bool.and_eq_true, Bool.or_eq_true, ha, hb]
+    simp only [approved] at ok
+    simp only [bit, eval, Bool.and_eq_true, Bool.or_eq_true, ha ok.1, hb ok.2]
     omega
   | mid a b d ha hb hd =>
-    simp only [bit, eval, median, Bool.and_eq_true, Bool.or_eq_true, ha, hb, hd]
+    simp only [approved] at ok
+    simp only [bit, eval, median, Bool.and_eq_true, Bool.or_eq_true,
+      ha ok.1, hb ok.2.1, hd ok.2.2]
     omega
+  | branch g a b y z ha hb hy hz =>
+    simp only [approved] at ok
+    obtain ⟨pa, pb, py, pz, choice⟩ := ok
+    specialize hy py
+    specialize hz pz
+    simp only [bit, eval]
+    rcases choice with same | ⟨direct, apart⟩
+    · rw [same, ite_self]
+      split <;> simp_all
+    · rw [separated g x (ha pa) (hb pb) direct apart]
+      split <;> assumption
 
 theorem identity (a b : Expr n cs)
-    (same : ∀ r < 2^n, ∀ c, (c = none ∨ ∃ v ∈ cs, c = some v) → bit r c a = bit r c b)
+    (same : ∀ r < 2^n, ∀ c, (c = none ∨ ∃ v ∈ cs, c = some v) →
+      approved r c a ∧ approved r c b ∧ bit r c a = bit r c b)
     (x : Nat → Int) : eval x a = eval x b := by
   have agree (t : Int) : t ≤ eval x a ↔ t ≤ eval x b := by
     obtain ⟨r, hr, args⟩ := assignment n (fun i => decide (t ≤ x i))
     obtain ⟨c, hc, lits⟩ := representative cs t
-    rw [← commute x t r c args lits a, ← commute x t r c args lits b, same r hr c hc]
+    obtain ⟨ha, hb, eq⟩ := same r hr c hc
+    rw [← commute x t r c args lits a ha, ← commute x t r c args lits b hb, eq]
   exact Int.le_antisymm ((agree _).mp (Int.le_refl _)) ((agree _).mpr (Int.le_refl _))
 
 end Threshold

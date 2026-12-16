@@ -477,7 +477,7 @@ class Order(unittest.TestCase):
         self.compare(prefix + body)
         self.compare(prefix + "max(max(a,max(f,c)),max(d,max(e,b)))")
         self.compare(prefix + body.replace("max(a,b)", "min(a,b)"), "E34")
-        self.compare(prefix + f"if a<b {{main({args})}}else{{main({args})}}", incomplete=True)
+        self.compare(prefix + f"if a<b {{main({args})}}else{{main({args})}}")
         for n in range(4, 9):
             names = "abcdefgh"[:n]
             params = ",".join(x+":int" for x in names)
@@ -498,6 +498,47 @@ class Order(unittest.TestCase):
         for op, limit in (("max", LO), ("min", HI)):
             self.compare(f"law outside(a:int,b:int,c:int,d:int)=min(min(a,b),min(c,d))"
                          f"=={op}(min(min(a,b),min(c,d)),{limit})", "E34")
+
+    def test_threshold_choices(self):
+        args = "a,b,c,d,e,f,g,h"
+        tail = "max(max(c,d),max(max(e,f),max(g,h)))"
+        prefix = f"fn main({args})=max(max(a,b),{tail})\nlaw pick({args})=main({args})=="
+        for op in ("<", "<=", ">", ">=", "==", "!="):
+            yes, no = ("b", "a") if op in ("<", "<=") else ("a", "b")
+            if op in ("==", "!="):
+                # At equality the two inputs are interchangeable.
+                if op == "==":
+                    yes, no = "a", "max(a,b)"
+                else:
+                    yes, no = "max(a,b)", "a"
+            expr = f"if a{op}b {{max({yes},{tail})}}else{{max({no},{tail})}}"
+            self.compare(prefix + expr)
+            self.compare(prefix + expr.replace("max(g,h)", "min(g,h)"), "E34")
+        self.compare(prefix + f"if a<b && c<d {{main({args})}}else{{main({args})}}")
+        # The last two inputs change between words, not within a word.
+        self.compare(prefix + "max(max(max(a,b),max(c,d)),"
+                     "max(max(e,f),if g<h {h}else{g}))")
+        self.compare(prefix + "max(max(max(a,b),max(c,d)),"
+                     "max(max(e,f),if g<h {g}else{h}))", "E34")
+        nested = f"if a<b {{if b<{tail} {{{tail}}}else{{b}}}}else{{max(a,{tail})}}"
+        self.compare(prefix + nested)
+        self.compare(f"law pick({args})=min(min(a,b),{tail})=="
+                     f"if min(a,b)>{tail} {{{tail}}}else{{min(a,b)}}")
+
+    def test_threshold_unknown_guards(self):
+        # Distinct values can both be below a cut. Collapsing the guard
+        # to a comparison of its bits would certify these false identities.
+        for op in ("<", ">", "!=", "<=", ">=", "=="):
+            base = "max(a,b)"
+            other = "max(max(a,b),max(c,d))"
+            yes, no = (other, base) if op in ("<", ">", "!=") else (base, other)
+            self.compare(f"law bad(a,b,c,d)={base}==if a{op}b {{{yes}}}else{{{no}}}", "E34")
+        self.compare("law bad(a,b,c,d)=a==if (a<b)==(c<d) {a}else{b}", "E34")
+        self.compare("law bad(a,b,c,d)=a==if a<b && c<d {a}else{b}", "E34")
+        # The two sides agree, but separate threshold evaluation cannot
+        # decide the condition on every lane. Preserve rank fallback.
+        self.compare("law opaque(a,b,c,d,e,f)=if a<b {max(c,d)}else{min(e,f)}"
+                     "==if b>a {max(c,d)}else{min(e,f)}", incomplete=True)
 
     def test_threshold_lanes(self):
         # For each assignment, build two functions which disagree only

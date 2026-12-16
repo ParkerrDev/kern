@@ -1034,8 +1034,8 @@ o_bounds:
     mov rcx,[r13+16]
     cmp rcx,offset o_assert
     je .Lo_cut_next
-    # Only these integer operations commute with every threshold.
-    # In particular, do not evaluate a conditional from Boolean ranks.
+    cmp rcx,offset o_select
+    je .Lo_cut_choice
     cmp rcx,offset o_min
     je 1f
     cmp rcx,offset o_max
@@ -1067,6 +1067,58 @@ o_bounds:
 .Lo_cut_next:
     add r13,O_SIZE
     jmp .Lo_cut_eval
+.Lo_cut_choice:
+    # A guard matters only where the two branches differ at this cut.
+    mov rsi,[r13+32]
+    mov rdi,[r13+40]
+    mov rax,[rdi]
+    mov rdx,[rsi]
+    xor rdx,rax
+    jz .Lo_cut_store
+    mov rdi,[r13+24]
+    cmp rdi,offset o_code
+    jb .Lo_unknown
+    cmp rdi,r13
+    jae .Lo_unknown
+    mov r15,[rdi+16]
+    cmp r15,offset o_lt
+    je .Lo_cut_guard
+    cmp r15,offset o_le
+    je .Lo_cut_guard
+    cmp r15,offset o_gt
+    je .Lo_cut_guard
+    cmp r15,offset o_ge
+    je .Lo_cut_guard
+    cmp r15,offset o_eq
+    je .Lo_cut_guard
+    cmp r15,offset o_ne
+    jne .Lo_unknown
+.Lo_cut_guard:
+    mov rsi,[rdi+24]
+    mov rcx,[rdi+32]
+    cmp qword ptr [rsi+8],0          # equality also accepts Booleans
+    jne .Lo_unknown
+    mov rsi,[rsi]
+    mov rcx,[rcx]
+    mov rdi,rsi
+    xor rdi,rcx
+    not rdi
+    test rdi,rdx
+    jnz .Lo_unknown                 # same side need not mean equal
+    # On every differing lane the guard operands straddle the cut.
+    # Less and less-or-equal select yes where the right operand is high.
+    cmp r15,offset o_eq
+    je .Lo_cut_store
+    cmp r15,offset o_ne
+    je .Lo_cut_yes
+    cmp r15,offset o_lt
+    je 1f
+    cmp r15,offset o_le
+    cmovne rcx,rsi
+1:  and rdx,rcx
+.Lo_cut_yes:
+    xor rax,rdx
+    jmp .Lo_cut_store
 .Lo_cut_compare:
     mov rdi,[rbp+24]
     mov rsi,[rbp+32]
