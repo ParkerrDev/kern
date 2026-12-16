@@ -140,6 +140,7 @@
 .equ T_DIRRECORD,414
 .equ T_SEARCHDIR,415
 .equ T_WORDSPANS,429
+.equ T_CRCBYTES,430
 .equ T_FINDPAIR,416
 .equ UWORD,2
 .equ F32,3
@@ -214,6 +215,7 @@ keywords:
     keyword T_COPYROWS,copyrows
     keyword T_COUNT32,count32
     keyword T_COUNTBYTE,countbyte
+    keyword T_CRCBYTES,crcbytes
     keyword T_CREATE,create
     .byte 0
 .Lkeys_d:

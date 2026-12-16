@@ -289,10 +289,8 @@ task {
   var zDepth;
   buf zBook[4160];
 
-  var gReady;
   var gShift;
-  var gHash:u64;
-  words gCRC:u64[2048];
+  var gHash;
   words gFast[1024];
   words gCount[32];
   words gBase[32];
@@ -4360,34 +4358,10 @@ task {
     return 0;
   }
 
-  proc gInit() {
-    if gReady!=0 { return 0; }
-    var i=0;
-    while i<256 {
-      var v=u64(i);
-      var j=0;
-      while j<8 {
-        if bit(v,1u)!=0u { v=bxor(shr(v,1),3988292384u); }
-        else { v=shr(v,1); }
-        j+=1;
-      }
-      gCRC[i]=v;
-      i+=1;
-    }
-    while i<2048 {
-      let v=gCRC[i-256];
-      gCRC[i]=bxor(shr(v,8),gCRC[i64(bit(v,255u))]);
-      i+=1;
-    }
-    gReady=1;
-    return 0;
-  }
-
   proc gHeaderStep(fd) {
     if zIn==zEnd { gNeed(fd,1); }
-    let c=zData[zIn];
+    gHash=crcbytes(zData,zIn,1,gHash);
     zIn+=1;
-    gHash=bxor(shr(gHash,8),gCRC[i64(bit(bxor(gHash,u64(c)),255u))]);
     return 0;
   }
 
@@ -4403,7 +4377,7 @@ task {
   }
 
   proc gHeader(fd) {
-    gHash=4294967295u;
+    gHash=0;
     if gHeaderByte(fd)!=31 || gHeaderByte(fd)!=139 || gHeaderByte(fd)!=8 { gBad(); }
     let flags=gHeaderByte(fd);
     if flags>=32 { gBad(); }
@@ -4418,10 +4392,10 @@ task {
     if bit(flags,16)!=0 { while gHeaderByte(fd)!=0 {} }
     if bit(flags,2)!=0 {
       gNeed(fd,2);
-      if bit(load32(zData,zIn),65535)!=i64(bit(bxor(gHash,4294967295u),65535u)) { gBad(); }
+      if bit(load32(zData,zIn),65535)!=bit(gHash,65535) { gBad(); }
       zIn+=2;
     }
-    gHash=4294967295u;
+    gHash=0;
     gShift=0;
     zStart=0;
     zPos=0;
@@ -4432,24 +4406,7 @@ task {
   # Hash only new bytes. After a flush, offsets below zStart hold the
   # retained suffix for distance references and are never output again.
   proc gCommit() {
-    var i=zStart;
-    var crc=gHash;
-    # Eight lookup tables fold one pair of little-endian words.
-    while i+8<=zPos {
-      let next=load32(zHistory,i+4);
-      let c=bxor(gCRC[768+bit(next,255)],gCRC[512+bit(shr(next,8),255)]);
-      let d=bxor(gCRC[256+bit(shr(next,16),255)],gCRC[shr(next,24)]);
-      let key=i64(bxor(crc,u64(load32(zHistory,i))));
-      let a=bxor(gCRC[1792+bit(key,255)],gCRC[1536+bit(shr(key,8),255)]);
-      let b=bxor(gCRC[1280+bit(shr(key,16),255)],gCRC[1024+shr(key,24)]);
-      crc=bxor(bxor(a,b),bxor(c,d));
-      i+=8;
-    }
-    while i<zPos {
-      crc=bxor(shr(crc,8),gCRC[i64(bit(bxor(crc,u64(zHistory[i])),255u))]);
-      i+=1;
-    }
-    gHash=crc;
+    gHash=crcbytes(zHistory,zStart,zPos-zStart,gHash);
     zTotal=bit(zTotal+zPos-zStart,4294967295);
     return 0;
   }
@@ -4709,7 +4666,7 @@ task {
     if gShift!=0 { zIn+=1; }
     gNeed(fd,8);
     gCommit();
-    if load32(zData,zIn)!=i64(bxor(gHash,4294967295u)) { fail("lgrep: gzip checksum mismatch"); }
+    if load32(zData,zIn)!=gHash { fail("lgrep: gzip checksum mismatch"); }
     if load32(zData,zIn+4)!=zTotal { fail("lgrep: gzip size mismatch"); }
     zIn+=8;
     return zOutput();
@@ -4730,7 +4687,6 @@ task {
     zEOF=0;
     let gzip=zHave(fd,2)!=0 && zData[zIn]==31 && zData[zIn+1]==139;
     if gzip && decodeOnly!=1 && zName()==0 {
-      gInit();
       while zHave(fd,1)!=0 { gMember(fd); }
     } else {
       if decodeOnly==2 || gName()!=0 { fail("lgrep: expected a gzip member"); }

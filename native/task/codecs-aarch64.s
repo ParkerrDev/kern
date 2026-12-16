@@ -323,6 +323,69 @@ op_THUFFREAD:
     mov w0,#1
     ret
 
+// crcbytes(input,start,n,prior). Base ARMv8-A with four software
+// tables, so a CPU without the optional CRC extension also works.
+op_TCRCBYTES:
+    subs x1,x1,x2
+    b.lo .Lcrc_bad
+    cmp x3,x1
+    b.hi .Lcrc_bad
+    lsr x5,x4,#32
+    cbnz x5,.Lcrc_bad
+    add x1,x0,x2
+    mvn w0,w4
+    adr x4,.Lcrc_table
+    cmp x3,#4
+    b.lo .Lcrc_tail
+    add x5,x4,#1024
+    add x6,x4,#2048
+    add x7,x4,#3072
+.Lcrc_word:
+    ldr w8,[x1],#4
+    eor w8,w8,w0
+    and w9,w8,#255
+    ubfx w10,w8,#8,#8
+    ubfx w11,w8,#16,#8
+    lsr w12,w8,#24
+    ldr w9,[x7,w9,uxtw #2]
+    ldr w10,[x6,w10,uxtw #2]
+    ldr w11,[x5,w11,uxtw #2]
+    ldr w12,[x4,w12,uxtw #2]
+    eor w9,w9,w10
+    eor w11,w11,w12
+    eor w0,w9,w11
+    sub x3,x3,#4
+    cmp x3,#4
+    b.hs .Lcrc_word
+.Lcrc_tail:
+    cbz x3,.Lcrc_return
+.Lcrc_byte:
+    ldrb w8,[x1],#1
+    eor w8,w8,w0
+    and w8,w8,#255
+    ldr w8,[x4,w8,uxtw #2]
+    eor w0,w8,w0,lsr #8
+    subs x3,x3,#1
+    b.ne .Lcrc_byte
+.Lcrc_return:
+    mvn w0,w0
+    ret
+.Lcrc_bad:
+    mov x0,#-1
+    ret
+.Lcrc_table:
+    .irp steps,8,16,24,32
+        .set .Lcrc_i,0
+        .rept 256
+            .set .Lcrc_t,.Lcrc_i
+            .rept \steps
+                .set .Lcrc_t,(.Lcrc_t >> 1) ^ ((0 - (.Lcrc_t & 1)) & 0xedb88320)
+            .endr
+            .long .Lcrc_t
+            .set .Lcrc_i,.Lcrc_i+1
+        .endr
+    .endr
+
 // Linux dirent64. Return width + 65536 * non-dot name length.
 op_TDIRRECORD:
     cmp x3,x1

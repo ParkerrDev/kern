@@ -528,6 +528,7 @@ build/lgrep.arm: kern-cross utilities/lgrep.kn
 
 task-test: kern kern-cross
 	python3 -B tests/codec_ops.py
+	python3 -B tests/crcbytes.py
 	python3 -B tests/dirrecord.py
 	PYTHONPATH=. python3 -B tests/decimals.py
 	python3 tests/tasks.py

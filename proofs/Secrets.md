@@ -146,7 +146,7 @@ reduced those modules to 40,870 and 63,916 bytes, respectively. The
 against the same adapter identities. Build the compilers and controls with
 `make metal metal-cross build/kern-leaf build/kern-head`.
 
-Each target exercises 289 provider controls and 34 compiler rejections. Four check that network tasks reject both `workers` and `ordered`, with and without the worker flag.
+Each target exercises 289 provider controls and 42 compiler rejections. Four check that network tasks reject both `workers` and `ordered`, with and without the worker flag.
 The extra rejection cases cover unsigned and floating casts, bit decoding, decimal buffers, masks, wrapping arithmetic,
 and the buffer, offset and value positions of 64-bit accesses.
 The host reads synthetic input from an anonymous memory file or a deliberately

@@ -20,6 +20,7 @@ t_dispatch: .quad 0
 t_rfindbyte: .quad 0
 t_find_skip: .quad 0
 t_wordspans: .quad 0
+t_crcbytes: .quad 0
 t_findrun: .quad 0
 t_zstdseq: .quad 0
 t_xxhstripes: .quad 0
@@ -681,6 +682,8 @@ t_adapter:
     je .Ladapter_findpair
     cmp edi,TA_WORDSPANS
     je .Ladapter_wordspans
+    cmp edi,TA_CRCBYTES
+    je .Ladapter_crcbytes
     cmp edi,TA_FINDRUN
     je .Ladapter_findrun
     cmp edi,TA_DROPBEFORE
@@ -1009,6 +1012,7 @@ byte_helper findbyte,TFINDBYTE,.Ladapter_check,1
 byte_helper rfindbyte,TRFINDBYTE
 byte_helper find_skip,TFIND_SKIP
 byte_helper wordspans,TWORDSPANS
+byte_helper crcbytes,TCRCBYTES
 byte_helper findrun,TFINDRUN,.Ladapter_check,3
 byte_helper zstdseq,TZSTDSEQ
 byte_helper xxhstripes,TXXHSTRIPES

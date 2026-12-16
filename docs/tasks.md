@@ -472,6 +472,7 @@ Use these operations on untyped byte buffers, including read-only borrows. Each 
 | Expression | Result | Rule |
 | --- | --- | --- |
 | `cmpbytes(a,i,b,j,n)` | `i64` | Compare the two `n`-byte slices in unsigned byte order. Return -1, 0 or 1. The first differing byte decides. The slices may overlap. |
+| `crcbytes(b,i,n,prior)` | `i64` | Compute the [IEEE CRC-32](../native/task/codecs.md#crcbytesinput-start-n-prior) of `n` bytes. Use 0 for the first slice and the previous result for each following slice. Linux native targets only. |
 | `sum64(b,i,n)` | `i64` | Read signed little-endian words, starting from a zero total. Stop at the first signed overflow. |
 | `wrap_sum64(b,i,n)` | `u64` | Add unsigned little-endian words modulo 2^64. |
 
@@ -1016,7 +1017,7 @@ build/lgrep --decode-gzip < archive.gz > archive
 
 With `-z` or `--search-zip`, lgrep detects gzip by its two magic bytes. A filename ending in `.gz` or `.gzip` requires gzip input. Use `--decode-gzip` alone to decode stdin byte for byte without a search or a line limit. The [Metal reader](../utilities/lgrep.kn) streams [gzip members](https://www.rfc-editor.org/rfc/rfc1952.html) and [DEFLATE blocks](https://www.rfc-editor.org/rfc/rfc1951.html) without a helper process. Stored, fixed and dynamic blocks share the existing compressed input and history buffers. Each member starts with fresh history. A search record can cross member boundaries.
 
-The reader checks optional header CRCs, data CRC32 and uncompressed size modulo 2^32. Header names and comments are discarded. A malformed member, trailing bytes outside a member or a search record over 16 MiB gives status 2. Check the status even if earlier bytes or a filename have already appeared. The checksum provides no authentication. Output size and total work can far exceed input size. See the [proof limits](../proofs/Search.md#gzip) and [local comparison with Blood](../evaluation/gzip_search/README.md).
+The reader uses `crcbytes` to check optional header CRCs and the data CRC32. It also checks the uncompressed size modulo 2^32. Header names and comments are discarded. A malformed member, trailing bytes outside a member or a search record over 16 MiB gives status 2. Check the status even if earlier bytes or a filename have already appeared. The checksum provides no authentication. Output size and total work can far exceed input size. See the [proof limits](../proofs/Search.md#gzip) and [local CRC comparison with Blood](../evaluation/gzip_search/CRC.md).
 
 ### Alternatives
 

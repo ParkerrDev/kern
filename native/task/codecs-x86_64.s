@@ -469,6 +469,116 @@ tx_huffread:
     jmp .Lhu_done
 tx_huffread_end:
 
+# crcbytes(input,start,n,prior). The prior and returned checksum use
+# the post-complement convention of CRC-32/ISO-HDLC, including empty input.
+# Low and high halves contribute T^k and T^(k-64) respectively, where
+# T is one reflected polynomial step. Each product fits in 95 bits.
+.macro crc_fold lane,other
+    movdqa xmm4,\lane
+    pclmulqdq \lane,xmm5,0
+    pclmulqdq xmm4,xmm5,17
+    pxor \lane,\other
+    pxor \lane,xmm4
+.endm
+
+tx_crcbytes:
+    sub rsi,rdx
+    jb .Lcrc_bad
+    cmp rcx,rsi
+    ja .Lcrc_bad
+    mov eax,r8d
+    cmp rax,r8
+    jne .Lcrc_bad
+    not eax
+    add rdi,rdx
+    mov r9,rcx
+    lea r10,[rip+.Lcrc_table]
+    cmp r9,128
+    jb .Lcrc_tail
+    mov r11,rbx
+    mov eax,1
+    cpuid
+    mov rbx,r11
+    mov eax,r8d
+    not eax
+    test ecx,2
+    jz .Lcrc_tail
+
+    # Seed the low word once. Four independent lanes fold 64 bytes
+    # per iteration. Data and constants may be unaligned.
+    movd xmm4,eax
+    movdqu xmm0,[rdi]
+    movdqu xmm1,[rdi+16]
+    movdqu xmm2,[rdi+32]
+    movdqu xmm3,[rdi+48]
+    pxor xmm0,xmm4
+    movdqu xmm5,[rip+.Lcrc_512]
+    add rdi,64
+    sub r9,64
+.Lcrc_batch:
+    .irp i,0,1,2,3
+        movdqu xmm6,[rdi+16*\i]
+        crc_fold xmm\i,xmm6
+    .endr
+    add rdi,64
+    sub r9,64
+    cmp r9,64
+    jae .Lcrc_batch
+
+    movdqu xmm5,[rip+.Lcrc_128]
+    crc_fold xmm0,xmm1
+    crc_fold xmm0,xmm2
+    crc_fold xmm0,xmm3
+    # Finish the folded vector with the same scalar transition used
+    # for the suffix and for machines without carryless multiply.
+    movq rax,xmm0
+    psrldq xmm0,8
+    mov ecx,2
+.Lcrc_half:
+    .rept 8
+        movzx edx,al
+        shr rax,8
+        mov edx,[r10+rdx*4]
+        xor rax,rdx
+    .endr
+    dec ecx
+    jz .Lcrc_tail
+    movq rdx,xmm0
+    xor rax,rdx
+    jmp .Lcrc_half
+.Lcrc_tail:
+    test r9,r9
+    jz .Lcrc_return
+.Lcrc_byte:
+    xor al,[rdi]
+    movzx edx,al
+    shr eax,8
+    xor eax,[r10+rdx*4]
+    inc rdi
+    dec r9
+    jnz .Lcrc_byte
+.Lcrc_return:
+    not eax
+    ret
+.Lcrc_bad:
+    mov rax,-1
+    ret
+.Lcrc_512:
+    .quad 0x8f352d95,0x1d9513d7
+.Lcrc_128:
+    .quad 0xae689191,0xccaa009e
+.Lcrc_table:
+    .set .Lcrc_i,0
+    .rept 256
+        .set .Lcrc_t,.Lcrc_i
+        .rept 8
+            .set .Lcrc_t,(.Lcrc_t >> 1) ^ ((0 - (.Lcrc_t & 1)) & 0xedb88320)
+        .endr
+        .long .Lcrc_t
+        .set .Lcrc_i,.Lcrc_i+1
+    .endr
+tx_crcbytes_end:
+
 # Validate one Linux dirent64 inside the returned byte count. Return
 # width + 65536 * name length. Dot entries use a zero name length.
 tx_dirrecord:

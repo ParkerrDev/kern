@@ -32,6 +32,7 @@ def tokens():
     extended = {"diskmeta": 407, "childdisk": 408, "claimpair": 409, "findrun": 410,
                 "zstdseq": 411, "xxhstripes": 412, "huffread": 413, "dirrecord": 414, "searchdir": 415, "findpair": 416}
     extended["wordspans"] = 429
+    extended["crcbytes"] = 430
     probes.update(("xstdseq", "ystdseq", "yxhstripes"))
     for word in CORE + TASK + list(extended):
         probes.update([word, word.upper(), word + "1", word + "_", "_" + word])

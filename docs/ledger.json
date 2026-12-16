@@ -33805,7 +33805,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "5c0b6e9ea739f1a5ffd6009e6986abac4d3f50fd72735dcc436948666389f872"
+      "sha256": "2169f382e0972adeab3f335e9d1425a6bc0c9632a4195d8cd76990ffca329e1d"
     },
     "network": {
       "label": "Transfer client limits",
@@ -34195,7 +34195,7 @@
     "namesTests": {
       "label": "Visibility, capacity and cross-target name checks",
       "path": "tests/names.py",
-      "sha256": "8b6b45bdcb01d07b752028def1eaae824427af2891c04d1beb1d22dffb4b4893"
+      "sha256": "7fb828c677c529593ef96b856fb945a7c5ec9dd88404a7fca92799da6fc2775a"
     },
     "namesAsm": {
       "label": "Scope and lexer test harness",
@@ -40365,17 +40365,17 @@
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
       "path": "native/task/codecs.md",
-      "sha256": "451926b987c50099f05fa3869a582c94f13471eb3a6a19ee6a415b82024a158c"
+      "sha256": "540827001973bb3fa6ff38c14c651bf384db04ffe7f3de87ca3768be8574b7a1"
     },
     "codecX86": {
       "label": "Checked x86-64 decoding and XXH64",
       "path": "native/task/codecs-x86_64.s",
-      "sha256": "a252ef32e86c03fe29ef47a71904d940691d629e47b18c76b9f8c3d35646d565"
+      "sha256": "57d9db6efee195e5cf75ec8fcd3b8ac46988cbd9be76892e373dbfd07066f123"
     },
     "codecArm": {
       "label": "Checked AArch64 decoding and XXH64",
       "path": "native/task/codecs-aarch64.s",
-      "sha256": "1edb87f2fa57883323c2ff4cd855b67c5cd871798086aabff8017aaf2e6f6dc6"
+      "sha256": "d44baaf22d42030e385e8b8ca4f26605e4269c755146f2bbb836346ab98215f1"
     },
     "codecOps": {
       "label": "Direct byte decoder operation tests",
@@ -40875,7 +40875,7 @@
     "bloodRegexTool": {
       "label": "Byte expressions and fixed strings",
       "path": "utilities/lgrep.kn",
-      "sha256": "2804749f3930ae6481d34bd5381c0edb08a81fc3e1051c4fbfd585deec0353b3"
+      "sha256": "948c54b4a46c8262e5c42d7568529a4353c530893f0a577f1f44ec88dd0c25fc"
     },
     "bloodRegexTests": {
       "label": "Search limits and reference cases",
@@ -41545,7 +41545,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "8ad92241a7ce364779ad6b05cd06b7d3249f042ff5e4e80aaa6f76a7db5a08f4"
+      "sha256": "8b2723ebd4680430d9be3a5acf5ec69e2df9e46bc9b893fb1ef8dd748c2cb02f"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
@@ -41610,7 +41610,7 @@
     "Search": {
       "label": "Fixed-string search model",
       "path": "proofs/Search.md",
-      "sha256": "fbb690efa4caf117868c730079e339cffca2a02ba455f04b2a510f17a3a965db"
+      "sha256": "e8f505c7f43ed52001b3826e2d5bc35a38a56a8ae18d9a3990f2d7a5a08db756"
     },
     "SearchLean": {
       "label": "Lean source",
@@ -41670,7 +41670,7 @@
     "Secrets": {
       "label": "Opaque bearer credentials",
       "path": "proofs/Secrets.md",
-      "sha256": "5b40edaa608a7801e88425972c06ce98fe7456a54e863e452bf142e4baa8d6c5"
+      "sha256": "e555020b4891bc89cc0aa75cc18f82278ffb95e24908548b2d46ef9e78afa5f1"
     },
     "SecretsLean": {
       "label": "Lean source",
