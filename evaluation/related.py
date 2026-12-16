@@ -639,6 +639,12 @@ GUIDES = {
     "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
     "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
     "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
+    "mapDistance": ("Distance to the zero tag in batch lookups", "evaluation/micro/map_distance.md"),
+    "mapDistanceCode": ("Measure and replay tag distances", "evaluation/micro/map_distance.py"),
+    "mapDistanceTests": ("Verify tag distances and measurements", "evaluation/micro/test_map_distance.py"),
+    "mapDistanceTable": ("Tag distance comparisons", "evaluation/micro/history/map_distance/comparisons.csv"),
+    "mapDistancePrograms": ("Tag distance programs and host conditions", "evaluation/micro/history/map_distance/programs.json"),
+    "mapDistanceSamples": ("Tag distance timing samples", "evaluation/micro/history/map_distance/samples.xz"),
     "mapWrap": ("Map probes across the zero tag", "evaluation/micro/map_wrap.md"),
     "mapWrapCode": ("Measure and replay wrapped probes", "evaluation/micro/map_wrap.py"),
     "mapWrapTests": ("Verify wrapped probes and measurements", "evaluation/micro/test_map_wrap.py"),
@@ -1726,7 +1732,9 @@ def related(group, key, row):
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") == "hash_map_lookup":
-            return [*SUITES["BS-MICRO"], "mapWrap", "mapWrapCode", "mapWrapTests",
+            return [*SUITES["BS-MICRO"], "mapDistance", "mapDistanceCode", "mapDistanceTests",
+                    "mapDistanceTable", "mapDistancePrograms", "mapDistanceSamples",
+                    "mapWrap", "mapWrapCode", "mapWrapTests",
                     "mapWrapTable", "mapWrapPrograms", "mapWrapSamples",
                     "mapTag", "mapTagCode", "mapTagTests",
                     "mapTagTable", "mapTagPrograms", "mapTagSamples", "storeOffset", "storeOffsetCode", "storeOffsetTests",

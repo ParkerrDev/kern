@@ -17253,6 +17253,12 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapDistance",
+          "mapDistanceCode",
+          "mapDistanceTests",
+          "mapDistanceTable",
+          "mapDistancePrograms",
+          "mapDistanceSamples",
           "mapWrap",
           "mapWrapCode",
           "mapWrapTests",
@@ -17534,6 +17540,12 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapDistance",
+          "mapDistanceCode",
+          "mapDistanceTests",
+          "mapDistanceTable",
+          "mapDistancePrograms",
+          "mapDistanceSamples",
           "mapWrap",
           "mapWrapCode",
           "mapWrapTests",
@@ -17815,6 +17827,12 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapDistance",
+          "mapDistanceCode",
+          "mapDistanceTests",
+          "mapDistanceTable",
+          "mapDistancePrograms",
+          "mapDistanceSamples",
           "mapWrap",
           "mapWrapCode",
           "mapWrapTests",
@@ -33613,7 +33631,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "1c2c4484ec9b4180e6c3386ffd785a94bf0d148a23f6e06576c89486a66ec9cc"
+      "sha256": "b9e39a6808923aa998e8bf4ea88264023e7ca73785bc22d5266c59080c1bfca7"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -36765,6 +36783,36 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "mapDistance": {
+      "label": "Distance to the zero tag in batch lookups",
+      "path": "evaluation/micro/map_distance.md",
+      "sha256": "ec35932f37145f774d0beb9455fd7a552b07a4058bc0ba73bc25995eb854ecf9"
+    },
+    "mapDistanceCode": {
+      "label": "Measure and replay tag distances",
+      "path": "evaluation/micro/map_distance.py",
+      "sha256": "5db4acbf995ab44cfd3878b38209f2165c3e6d37c54f0eaedf992fdf749b35a7"
+    },
+    "mapDistanceTests": {
+      "label": "Verify tag distances and measurements",
+      "path": "evaluation/micro/test_map_distance.py",
+      "sha256": "c717065d905631c3cda18fa755f4aa9efbaf8e656622c1e242b3357fbf7f7df6"
+    },
+    "mapDistanceTable": {
+      "label": "Tag distance comparisons",
+      "path": "evaluation/micro/history/map_distance/comparisons.csv",
+      "sha256": "52269d4644aed1ae335496fed28aa14c8fdeb10f432c8d3a05cd5c8f5c50ea27"
+    },
+    "mapDistancePrograms": {
+      "label": "Tag distance programs and host conditions",
+      "path": "evaluation/micro/history/map_distance/programs.json",
+      "sha256": "224f2670e7228df529359024ded2b190d463218d37e090719037ed7e771b539a"
+    },
+    "mapDistanceSamples": {
+      "label": "Tag distance timing samples",
+      "path": "evaluation/micro/history/map_distance/samples.xz",
+      "sha256": "a9d6b66168bfc64649b36dab84562089d09cf79abfabc7bee7e0182584fc1413"
+    },
     "mapWrap": {
       "label": "Map probes across the zero tag",
       "path": "evaluation/micro/map_wrap.md",
@@ -37978,7 +38026,7 @@
     "mapGuard": {
       "label": "Protected map storage",
       "path": "tests/maps.c",
-      "sha256": "9e18c49ce149b9e1e7b06875fc49d451a48cacd6524c5eb26a44affd156dd860"
+      "sha256": "9ba5e20811e80c4b06814552e6c23af905a59495c0ec7771a4b75d5a96f3c722"
     },
     "mapExample": {
       "label": "Count 32-bit words",
@@ -38073,7 +38121,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "ebd416f11b4b0301174f5b5bf290987298348c0b1338b8566bd3ffb3cf295f49"
+      "sha256": "51511603307be8cc07457cec37ba4af83ff028d7d82b0990c70f28ee9311d4f6"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -39398,7 +39446,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "ebd416f11b4b0301174f5b5bf290987298348c0b1338b8566bd3ffb3cf295f49"
+      "sha256": "51511603307be8cc07457cec37ba4af83ff028d7d82b0990c70f28ee9311d4f6"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

@@ -394,9 +394,18 @@ same row and handles the rest of the batch. Each store checks for
 the last row before the next load, including between unrolled lanes.
 
 For a displaced table with key zero, x86-64 `get32s` reads zero directly
-from the tagged slot. For a nonzero key it tries up to three slots from
-home, skipping the tag and wrapping at capacity. A match returns the
-value and a vacant slot returns a miss. After three occupied mismatches
+from the tagged slot. For a nonzero key it tries two slots from
+home, skipping the tag with a cached, wrapped successor. A match returns
+the value and a vacancy returns a miss. After two occupied mismatches,
+a table of at least eight slots permits a third check when the masked
+distance from home to the tag is at most two. Those first three physical
+slots then contain exactly the two mismatches and the tag. The next two
+indices are distinct and untagged, even on wrap. At distance two, a
+vacant third slot ends the search. Otherwise, if the slot beyond the
+fourth is vacant, the reader selects between the third and fourth with
+a conditional move. Occupancy beyond the pair only triggers fallback.
+The [distance study](../../evaluation/micro/map_distance.md)
+covers the cutoff. When this shortcut cannot finish a query,
 the ordinary search retries that query from home and handles all
 remaining queries. On entering this search, R10D is free to cache the
 end of the current scalar tail.

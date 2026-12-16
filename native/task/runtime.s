@@ -3117,8 +3117,10 @@ tx_get32s:
     mov r10d,[rdi-12]
     dec r10d
     js .Lquery_displaced
+    lea r9d,[r10+1]
+    and r9d,esi
     # With a live zero tag, try the exact zero slot or skip it at home.
-    # After three occupied mismatches retry from home with bounded probes.
+    # Cache the masked successor for either of the first two probes.
 .Lquery_near_row:
     mov r11,r13
 .Lquery_near:
@@ -3126,10 +3128,8 @@ tx_get32s:
     mov eax,edx
     and eax,esi
     cmp eax,r10d
-    jne 1f
-    inc eax
-    and eax,esi
-1:  test edx,edx
+    cmove eax,r9d
+    test edx,edx
     cmovz eax,r10d
     mov rcx,[rdi+rax*8]
     cmp ecx,edx
@@ -3147,25 +3147,18 @@ tx_get32s:
     dec r12
     jnz .Lquery_near_row
     jmp .Lquery_done
-    # Both later probes advance past a known mismatch. A tagged zero
-    # cannot match the nonzero key. Mask both increments at wrap.
-    .macro tx_next_nonzero
-    inc eax
-    and eax,esi
-    cmp eax,r10d
-    jne 1f
-    inc eax
-    and eax,esi
-1:  mov rcx,[rdi+rax*8]
-    cmp ecx,edx
-    je .Lquery_found
-    .endm
 .Lquery_neighbor:
     # A mismatching query cannot be zero. Skip the tagged slot before
     # interpreting a zero low word as a vacancy, including on wrap.
     test ecx,ecx
     jz .Lquery_vacant
-    tx_next_nonzero
+    inc eax
+    and eax,esi
+    cmp eax,r10d
+    cmove eax,r9d
+    mov rcx,[rdi+rax*8]
+    cmp ecx,edx
+    je .Lquery_found
     test ecx,ecx
     jnz .Lquery_third
 .Lquery_vacant:
@@ -3301,13 +3294,58 @@ tx_get32s:
 .Lquery_bad:
     mov rax,-22
     ret
-    # Keep the infrequent third probe outside the general scan loop.
+    # Two eligible keys mismatched. If the tag lies at masked distance
+    # 0, 1 or 2 from home, the prefix contains exactly those keys and
+    # the tag. Slots at offsets 3 and 4 are then untagged and distinct
+    # for capacity >= 8. Otherwise restart the bounded search at home.
 .Lquery_third:
-    tx_next_nonzero
+    cmp esi,7
+    jb .Lquery_probe
+    mov ecx,r10d
+    sub ecx,edx
+    and ecx,esi
+    cmp ecx,2
+    ja .Lquery_probe
+    # When the first two probes precede the tag, examine the pair
+    # after it. For an earlier tag use a single extra probe.
+    jne .Lquery_short
+    lea eax,[rdx+3]
+    and eax,esi
+    mov ecx,[rdi+rax*8]
+    test ecx,ecx
+    je .Lquery_vacant
+    # Occupancy beyond the pair only selects the general search.
+    # It cannot establish whether either member matches.
+    lea ecx,[rax+2]
+    and ecx,esi
+    cmp dword ptr [rdi+rcx*8],0
+    jne .Lquery_probe
+    mov r8,[rdi+rax*8]
+    inc eax
+    and eax,esi
+    mov rcx,[rdi+rax*8]
+    cmp r8d,edx
+    cmove rcx,r8
+    # The selected slot must match or be vacant. A vacant slot
+    # supplies both a clear presence byte and a zero high word.
+    mov r8d,ecx
+    test ecx,ecx
+    cmovz r8d,edx
+    cmp r8d,edx
+    jne .Lquery_probe
+    test ecx,ecx
+    setne byte ptr [rbp]
+    shr rcx,32
+    jmp .Lquery_emit
+.Lquery_short:
+    lea eax,[rdx+3]
+    and eax,esi
+    mov rcx,[rdi+rax*8]
+    cmp ecx,edx
+    je .Lquery_found
     test ecx,ecx
     jnz .Lquery_probe
     jmp .Lquery_vacant
-    .purgem tx_next_nonzero
 tx_get32s_end:
 
 tx_count32:

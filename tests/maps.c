@@ -363,6 +363,31 @@ static int tagged_prefix(Byte *t) {
     return 0;
 }
 
+// Put the live zero tag at each distance from home. Check both ends
+// of the short search, a vacant slot and the retry on a fifth key.
+static int tag_distance(Byte *t) {
+    Byte *s=source+2*PAGE-8, *d=target+2*PAGE-10;
+    Word a[]={2,8,1,0,8,(Word)s,0,10,(Word)d};
+    for (Word distance=0; distance<8; ++distance) {
+        Word home=(8-distance)%8;
+        if (reset32(t,8,8) || put32(t,8,0,0)) return 92;
+        for (Word n=1; n<=5; ++n) {
+            Word key=home+8*n;
+            if (put32(t,8,key,n)) return 93;
+            for (Word j=1; j<=n+1; ++j) {
+                Word q=home+8*j;
+                little(s,q | (key<<32));
+                if (get32s(t,a)!=10) return 94;
+                if (d[0]!=(j<=n) || d[1]!=(j<=n ? j : 0) ||
+                    d[5]!=1 || d[6]!=n) return 95;
+                for (Word i=2; i<5; ++i)
+                    if (d[i] || d[i+5]) return 96;
+            }
+        }
+    }
+    return 0;
+}
+
 static int queries(void) {
     if (protect(target,PAGE,0) || protect(target+2*PAGE,PAGE,0)) return 47;
     // Exercise both sides of every wrap. Tiny spans have no vector start.
@@ -377,6 +402,8 @@ static int queries(void) {
     }
     int check_prefix=tagged_prefix(mem+PAGE-16-8*8);
     if (check_prefix) return check_prefix;
+    int check_distance=tag_distance(mem+PAGE-16-8*8);
+    if (check_distance) return check_distance;
     int check_stride=strided(mem+PAGE-16-8*8);
     if (check_stride) return check_stride;
     for (Word pairs=1; pairs<=3; ++pairs) {

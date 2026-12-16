@@ -1,0 +1,67 @@
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -3119,0 +3120,2 @@
++    lea r9d,[r10+1]
++    and r9d,esi
+@@ -3121 +3123 @@
+-    # After three occupied mismatches retry from home with bounded probes.
++    # Cache the masked successor for either of the first two probes.
+@@ -3129,4 +3131,2 @@
+-    jne 1f
+-    inc eax
+-    and eax,esi
+-1:  test edx,edx
++    cmove eax,r9d
++    test edx,edx
+@@ -3150,13 +3149,0 @@
+-    # Both later probes advance past a known mismatch. A tagged zero
+-    # cannot match the nonzero key. Mask both increments at wrap.
+-    .macro tx_next_nonzero
+-    inc eax
+-    and eax,esi
+-    cmp eax,r10d
+-    jne 1f
+-    inc eax
+-    and eax,esi
+-1:  mov rcx,[rdi+rax*8]
+-    cmp ecx,edx
+-    je .Lquery_found
+-    .endm
+@@ -3168 +3155,7 @@
+-    tx_next_nonzero
++    inc eax
++    and eax,esi
++    cmp eax,r10d
++    cmove eax,r9d
++    mov rcx,[rdi+rax*8]
++    cmp ecx,edx
++    je .Lquery_found
+@@ -3304 +3297,4 @@
+-    # Keep the infrequent third probe outside the general scan loop.
++    # Two eligible keys mismatched. If the tag lies at masked distance
++    # 0, 1 or 2 from home, the prefix contains exactly those keys and
++    # the tag. Slots at offsets 3 and 4 are then untagged and distinct
++    # for capacity >= 8. Otherwise restart the bounded search at home.
+@@ -3306 +3302,19 @@
+-    tx_next_nonzero
++    cmp esi,7
++    jb .Lquery_probe
++    mov ecx,r10d
++    sub ecx,edx
++    and ecx,esi
++    cmp ecx,2
++    ja .Lquery_probe
++    lea eax,[rdx+3]
++    and eax,esi
++    mov rcx,[rdi+rax*8]
++    cmp ecx,edx
++    je .Lquery_found
++    test ecx,ecx
++    jz .Lquery_vacant
++    inc eax
++    and eax,esi
++    mov rcx,[rdi+rax*8]
++    cmp ecx,edx
++    je .Lquery_found
+@@ -3310 +3323,0 @@
+-    .purgem tx_next_nonzero
