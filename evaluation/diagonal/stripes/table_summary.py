@@ -1,4 +1,5 @@
 """Summarize the balanced batches separately from the original field schedule."""
+import argparse
 import json
 from statistics import median
 
@@ -22,8 +23,11 @@ def compare(data, group, size, peer):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--study", choices=("tables", "shifts"), default="tables")
+    study = parser.parse_args().study
     for session in (1, 2):
-        data = json.loads((HERE / f"tables{session}.json").read_text())
+        data = json.loads((HERE / f"{study}{session}.json").read_text())
         print(session, "bytes build_ms startup_us single_us batch_us/input large_us/input")
         for name, item in data["programs"]["edit"].items():
             print(name, item["bytes"], *(round(median(times(data, "edit", phase, name))/SCALE[phase], 5)

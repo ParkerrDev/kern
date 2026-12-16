@@ -23,13 +23,22 @@ class Tables(unittest.TestCase):
                 self.assertEqual(len(text)//2 > 64, group == "long")
 
     def test_sessions(self):
-        prior = json.loads((HERE / "registers1.json").read_text())
-        identity = {}
-        for session, pin in enumerate((
+        self.study("tables", "registers", 37, (
             "3f5a91f13063e5b80dae099711a9db01f9dab0e57ccab461e7b9adbfdffa6e26",
             "63c7b8c7efcc3a107d48570469df711c66a3148194ab0711ac7ca7c3ff707182",
-        ), 1):
-            path = HERE / f"tables{session}.json"
+        ))
+
+    def test_shifts(self):
+        self.study("shifts", "tables", 20, (
+            "43e488378f2da57a2c65059e4d0c34db7b058a24aae34600633cb64e371c0882",
+            "fe8da65ad8c0ee65111102c27bab0407a2938c99b84608e33cfb77c001b1cef7",
+        ))
+
+    def study(self, stem, baseline, saved, pins):
+        prior = json.loads((HERE / f"{baseline}1.json").read_text())
+        identity = {}
+        for session, pin in enumerate(pins, 1):
+            path = HERE / f"{stem}{session}.json"
             self.assertEqual(digest(path), pin)
             data = json.loads(path.read_text())
             self.assertEqual(data["session"], session)
@@ -42,7 +51,7 @@ class Tables(unittest.TestCase):
             items = data["programs"]["edit"]
             old = prior["programs"]["edit"]
             self.assertEqual(items["prior.kn"], old["fast.kn"])
-            self.assertEqual(items["fast.kn"]["bytes"], items["prior.kn"]["bytes"]-37)
+            self.assertEqual(items["fast.kn"]["bytes"], items["prior.kn"]["bytes"]-saved)
             for name in FILL_NAMES.values():
                 self.assertEqual(items[name]["source"], old[name]["source"])
                 self.assertEqual(items[name]["tokens"], old[name]["tokens"])
@@ -61,7 +70,13 @@ class Tables(unittest.TestCase):
                                          {tool: BLOCKS//4 for tool in FILL_NAMES.values()})
 
     def test_image(self):
-        data = json.loads((HERE / "tables1.json").read_text())
+        self.image("tables")
+
+    def test_shift_image(self):
+        self.image("shifts")
+
+    def image(self, stem):
+        data = json.loads((HERE / f"{stem}1.json").read_text())
         if digest(Path("metal")) != data["metal"]:
             self.skipTest("requires the measured compiler")
         with tempfile.TemporaryDirectory(dir="build") as tmp:

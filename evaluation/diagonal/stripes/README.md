@@ -264,3 +264,58 @@ for session in 1 2; do
         --prior "$PRIOR" --session "$session" "build/tables$session.json"
 done
 ```
+
+## Checking a promoted shift count once
+
+The optimized x86-64 compiler now moves a promoted count directly
+into RCX when the entire right operand is one local read. The successful
+unsigned check proves the unchanged count is below 64. A second logical
+right shift can reuse that fact, as can a subscript into at least 64
+elements. A narrower subscript still needs its own check. The existing
+index rules discard facts on writes and control-flow joins. The
+[arithmetic proof](../../../proofs/ShiftLoops.lean) assumes an unchanged
+local. The [compiler tests](../../../tests/shift_registers.py) exercise
+the register encodings, map stability, invalidation and trap order.
+
+In the two-stripe loop this removes two push/pop pairs, two moves and
+one guard per cell. The executable shrank from 2,064 to 2,044 bytes.
+The sources stayed fixed at 453 tokens for Metal, 454 for C and 374
+for Go. The shorter shared C program still costs only 281 tokens.
+
+[Session one](shifts1.json) and [session two](shifts2.json) repeat
+the byte-table schedule against fe6e6325. Each cell lists the two
+session medians. Ratios use paired elapsed times over 48 balanced
+blocks per session. Values below one favor the new compiler.
+
+| Set | Inputs | Metal µs/input | vs prior | vs GCC | vs Go |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Field | 256 | 0.822 / 0.864 | 1.002 / 0.988 | 0.629 / 0.622 | 0.336 / 0.328 |
+| Fresh | 256 | 0.803 / 0.809 | 0.999 / 1.003 | 0.620 / 0.615 | 0.323 / 0.324 |
+| Long | 256 | 1.428 / 1.472 | 0.999 / 0.984 | 0.779 / 0.780 | 0.476 / 0.464 |
+| Field | 4,096 | 0.283 / 0.292 | 0.993 / 1.005 | 0.987 / 0.999 | 0.714 / 0.712 |
+| Fresh | 4,096 | 0.256 / 0.258 | 0.998 / 0.986 | 0.973 / 0.976 | 0.686 / 0.687 |
+| Long | 4,096 | 0.894 / 0.911 | 0.990 / 0.995 | 1.097 / 1.091 | 0.905 / 0.900 |
+
+Every 17th to 32nd ordered ratio range against the prior compiler
+included one. The size reduction is clear. A runtime gain remains
+uncertain. At 4,096 long inputs Metal beat prior Metal in 57 of 96
+pairs, GCC in 3 and Go in 91. The ranges against GCC were 1.083 to
+1.107 and 1.070 to 1.103. The long-input loss remains open.
+
+The separate initial schedule gave Metal build medians of 0.249 /
+0.290 ms, empty launches of 157 / 152 µs and single-input launches of
+154 / 161 µs. Both sessions recorded CPU pressure and throttling.
+The second also recorded GPU throttling and memory and I/O pressure.
+These local measurements cover one program without independent scoring.
+
+Set PRIOR to the fe6e6325 compiler and use the same environment as above.
+
+```sh
+python3 tests/shift_registers.py
+python3 -m unittest evaluation.diagonal.stripes.test_tables
+python3 -m evaluation.diagonal.stripes.table_summary --study shifts
+for session in 1 2; do
+    nice -n 15 python3 -m evaluation.diagonal.stripes.tables --cpu 10 \
+        --prior "$PRIOR" --session "$session" "build/shifts$session.json"
+done
+```

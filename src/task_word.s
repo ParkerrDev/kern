@@ -756,16 +756,24 @@ t_word_direct:
     jne .Lword_slow
     mov eax,[r14]
     shr eax,8
-    mov esi,offset mirror_read
-1:  mov ecx,[rsi]
-    and ecx,0xffffff
-    cmp ecx,eax
+    xor ecx,ecx
+1:  lea esi,[rcx+rcx*2]
+    mov edi,[mirror_read+rsi]
+    and edi,0xffffff
+    cmp edi,eax
     je 2f
-    add esi,3
-    cmp esi,offset mirror_write
+    inc ecx
+    cmp ecx,(mirror_write-mirror_read)/3
     jb 1b
     jmp .Lword_slow
-2:  mov [r14+2],dl
+2:
+.ifdef TASK_SHIFT
+    cmp r12,T_SHR
+    je .Lword_count
+    cmp r12,T_USHR
+    je .Lword_count
+.endif
+    mov [r14+2],dl
 .Lword_drop_push:
     mov rcx,[code_end]
     sub rcx,r14
@@ -846,7 +854,30 @@ t_finish_deferred:
 1:  call append_code
     pop r15
     jmp .Lword_return
+.ifdef TASK_SHIFT
+# The complete count is a promoted local. Redirect its MOV to RCX,
+# leaving RAX and the source stack budget intact. The successful
+# unsigned check establishes the same bound as indexing 64 elements.
+.Lword_count:
+    or eax,0x10000
+    mov [r14],eax
+    sub qword ptr [code_end],1
+    mov rax,[t_bounds+rcx*8]
+    dec rax
+    cmp rax,64
+    jb .Lword_shr
+    mov qword ptr [t_bounds+rcx*8],64
+    jmp .Lword_check_count
+.endif
 .Lword_right:
+.ifdef TASK_SHIFT
+    lea rax,[r14+4]
+    cmp rax,[code_end]
+    jne 1f
+    cmp qword ptr [t_opt],0
+    jne .Lword_reg
+1:
+.endif
     lea rax,[r14+8]
     cmp rax,[code_end]
     jne .Lword_slow
@@ -876,8 +907,10 @@ t_finish_deferred:
     jc 2f
 1:
 .endif
+.Lword_check_count:
     emit 0x48,0x83,0xf9,64,0x0f,0x83
     call t_reject
+.Lword_shr:
 2:  emit 0x48,0xd3,0xe8
     jmp .Lword_fast
 

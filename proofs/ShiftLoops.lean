@@ -38,6 +38,18 @@ theorem shiftPower (sign : BitVec 64) (k n : Nat) :
     (sign <<< k) <<< n = sign <<< (n+k) := by
   rw [Nat.add_comm n k, BitVec.shiftLeft_add]
 
+/- A checked index with bound at most 64 fits the hardware shift.
+   Conversely, a checked shift suffices for a table of at least 64
+   elements. Both facts refer to the same unchanged local. -/
+theorem countBound (n : Int) (fits : -(2^63) ≤ n ∧ n < 2^63)
+    (cap : Nat) (small : cap ≤ 64) (ok : n % 2^64 < cap) :
+    0 ≤ n ∧ n < 64 ∧ n % 64 = n ∧ ∀ size : Nat, 64 ≤ size → n < size := by
+  have h : 0 ≤ n ∧ n < 64 := by omega
+  rw [Int.emod_eq_of_lt h.1 h.2]
+  refine ⟨h.1, h.2, rfl, ?_⟩
+  intro size bound
+  omega
+
 /- The entry checks for the versioned loop do not touch storage.
    An unsuccessful check dispatches to the original scalar loop. -/
 theorem counter (start stop cap : Int) (a : -(2^63) ≤ start ∧ start < 2^63)

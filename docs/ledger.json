@@ -40050,12 +40050,12 @@
     "streamModel": {
       "label": "Shift and loop arithmetic",
       "path": "proofs/ShiftLoops.lean",
-      "sha256": "9b00be700ca35c909006ecce2b9602307c9b908bb52aaafa7d3ae13e1f476044"
+      "sha256": "b74b9cce153d69a85d72b444f954386b7f04feb43e035867159faf46fefd640f"
     },
     "streamTests": {
       "label": "Checked shift and table tests",
       "path": "tests/shift_registers.py",
-      "sha256": "1b017cb21d591cad388128be5b20f4e2cd4d5909aa420e450faa11026efe6d3e"
+      "sha256": "536572b48569be5d74faebe66f964e2dd749359389afb179d032c50059b26767"
     },
     "streamBackend": {
       "label": "Loop versioning",
@@ -40135,7 +40135,7 @@
     "literalMaskSource": {
       "label": "Native word instructions and mask selection",
       "path": "src/task_word.s",
-      "sha256": "a8eb973eae123a14331107871ebcd3cc9a8b712fc639ebe6deb21e3d6ce2c2c9"
+      "sha256": "604d5c793cfcb33568dbf61f8b7bdf30043c91eab7310e24a883cebb08976bb3"
     },
     "literalMaskSizes": {
       "label": "Rebuild and audit the six utility binaries",

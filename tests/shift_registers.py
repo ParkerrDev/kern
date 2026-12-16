@@ -125,6 +125,55 @@ def bits(work, arch):
             require(now.count(COUNT) == old.count(COUNT)+1, "missing parameter guard")
 
 
+def counts(work, arch):
+    guard = bytes.fromhex("4883f9400f83")
+    for slot, reg in enumerate((8,9,10,11,7,6,3,12,13,14)):
+        variables = "".join(f"var v{i}={'k' if i==slot else i};" for i in range(10))
+        checks = "".join(f"if v{i}!={i} {{return 1u;}}" for i in range(10) if i!=slot)
+        src = f"""task {{proc f(k):u64{{{variables}
+            while k>=0 {{
+                let x=bor(shr(1u,v{slot}),ushr({MASK}u,v{slot}));
+                {checks} return x;
+            }}return 0u;}}
+            proc main(){{number(1,f(0));number(1,f(1));number(1,f(63));return 0;}}}}"""
+        now, old = compare(work, arch, src, f"{MASK}{MASK>>1}1".encode())
+        if arch == "x86_64":
+            move = bytes([0x4c if reg>=8 else 0x48, 0x89, 0xc1+8*(reg%8)])
+            require(now.count(move+guard)==1 and now.count(move+bytes.fromhex("48d3e8"))==1
+                    and old.count(guard)==2, ("count",slot))
+        else:
+            require(now==old, "changed Arm shift")
+    # A successful shift may justify a later access to 64 elements,
+    # but a wider table cannot justify a shift. Keep each effect in order.
+    for k, body in [
+        (63, "a[i]=shr(1u,i);i+=1;"),
+        (63, "a[i]=shr(1u,i);if i==63 {i=64;}"),
+        (64, "if i<64 {a[i]=shr(1u,i);}"),
+        (64, "if i<64 && shr(1u,i)==1u {return 0u;}"),
+        (64, "a[i]=1u;"),
+        (64, "a[0]=a[i];"),
+        *[(n, "") for n in (LOW,-1,1<<32,HIGH)],
+    ]:
+        src = f"""task {{words a:u64[65];
+            proc mark(){{byte(1,46);return 0;}}
+            proc f(k):u64{{var i=k;while k!=0 {{{body}
+                mark();return shr(1u,i);}}return a[0];}}
+            proc main(){{number(1,f({k}));return 0;}}}}"""
+        compare(work,arch,src,None,b".")
+
+
+def lifetime(work, arch):
+    for body in (
+        "while i<65 {a[0]=shr(1u,i);mark();i=i+1;}",
+        "while i<65 {let x=shr(1u,i);mark();i=64;return shr(x,i);}",
+        "while i<65 {let x=shr(1u,i);mark();return bor(x,a[i]);}",
+    ):
+        src = f"""task {{words a:u64[63];proc mark(){{byte(1,46);return 0;}}
+            proc f(k):u64{{var i=k;{body}return a[0];}}
+            proc main(){{number(1,f(63));return 0;}}}}"""
+        compare(work,arch,src,None,b".")
+
+
 def exclusions(work, arch):
     # Extra control flow, different counts, non-unit steps and a second
     # index must keep all their original checks in their original order.
@@ -160,7 +209,7 @@ def exclusions(work, arch):
 
 def run(work):
     for arch,_ in TARGETS:
-        for test in (powers, promoted, lookup, bits, exclusions):
+        for test in (powers, promoted, lookup, bits, counts, lifetime, exclusions):
             test(work, arch)
             print(arch,test.__name__,"passed",flush=True)
 
@@ -170,7 +219,7 @@ if __name__ == "__main__":
         work = Path(directory)
         replay_model(work, "ShiftLoops", {
             "propext, Classical.choice, Quot.sound":
-                "magnitude positive negative unsigned effectiveCount counter step table",
+                "magnitude positive negative unsigned effectiveCount counter step table countBound",
             "propext, Quot.sound": "shiftPower address version",
         })
         run(work)
