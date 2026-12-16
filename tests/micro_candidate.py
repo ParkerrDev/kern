@@ -111,7 +111,7 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
             "header preserve sequence one_slot correct unpack mask fields presence untouchedPair threshold replacement "
             "candidate candidateReply spanHome spanAdvance spanEnd spanLimit reserveFour "
             "taggedIndex zeroLookup tagSign scalarStop pairBound highSigned highFrame "
-            "pairStride splitHome sameReply writerTag writerDelta writerCommit reserveEight nearHit shortSpan scalarGroup clearPair highArithmetic taggedReplace neighborReply scalarCandidate tagPair repeatColumn repeatStep"),
+            "pairStride splitHome sameReply writerTag writerDelta writerCommit reserveEight nearHit shortSpan scalarGroup clearPair highArithmetic taggedReplace neighborReply scalarCandidate tagPair repeatColumn repeatStep compactWindow compactReply compactOffset"),
     })
     replay_model(Path(tmp), "Decimal", {
         "propext": "append pad",

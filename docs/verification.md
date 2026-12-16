@@ -742,6 +742,15 @@ justifies [selecting the payload or fallback](../evaluation/micro/map_resolve.md
 using the key comparison alone. Tests also
 check signed 64-bit fallbacks and unsigned payloads at the last slot.
 
+For [small batch maps](../evaluation/micro/map_compact.md), `compactWindow`
+shows that a prefix of the circular route has distinct in-range indices.
+Given distinct live indices, `compactReply` proves that matching the
+header count suffices for the copied entries to answer every key.
+`compactOffset` bounds the payload or miss load given the selected
+lane. The model assumes correct lane selection. Guarded tests cover
+both sides of the entry and row cutoffs, missing zero, zero payloads,
+gaps, wraparound, repeated prefixes and incomplete copies.
+
 `highSigned` and `highUnsigned` identify a 64-bit shift right by 32 with
 sign extension or zero extension of the high word. `highFrame` combines
 these identities with the signed displacement check. For a complete frame

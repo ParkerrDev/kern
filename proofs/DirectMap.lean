@@ -919,4 +919,73 @@ theorem repeatStep {len start rows stride out stop j : Nat}
   rw [Nat.add_mul, Nat.one_mul]
   omega
 
+
+/- A short circular window contains distinct slots. The copy can stop
+   early when it has accumulated the entire live count. -/
+theorem compactWindow (cap start n : Nat) :
+    ((route cap start).take n).Nodup ∧
+    ∀ i ∈ (route cap start).take n, i < cap := by
+  have perm := cycle_all cap start
+  constructor
+  · exact (perm.nodup_iff.mpr List.nodup_range).take
+  intro i h
+  exact List.mem_range.mp (perm.mem_iff.mp (List.mem_of_mem_take h))
+
+private theorem liveLength (t : Table) (n : Nat) :
+    ((List.range n).filter fun j => (t j).isSome).length = Map32.used t n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [List.range_succ,List.filter_append,List.length_append,ih,Map32.used]
+    cases h : t n <;> simp [h]
+
+/- No live entry can lie outside the copied lanes. Otherwise adding
+   its index would exceed the number of live indices in the table. -/
+theorem compactReply (valid : Valid cap s f) {slots : List Nat}
+    (distinct : slots.Nodup) (inside : ∀ j ∈ slots, j < cap ∧ s.t j ≠ none)
+    (complete : slots.length = s.size) (k v : Nat) :
+    (∃ j ∈ slots, s.t j = some (k,v)) ↔ f k = some v := by
+  obtain ⟨model,loc,_,_,_,count⟩ := valid
+  constructor
+  · rintro ⟨j,_,row⟩
+    cases h : f k with
+    | none => exact False.elim (model.live j k v row h)
+    | some b =>
+      obtain ⟨r,found,live⟩ := model.hit k b h
+      have same := Option.some.inj ((loc j k v row).symm.trans found)
+      subst r
+      rw [row] at live
+      cases live
+      rfl
+  intro hit
+  obtain ⟨j,found,live⟩ := model.hit k v hit
+  refine ⟨j,?_,live⟩
+  by_cases mem : j ∈ slots
+  · exact mem
+  have extra := List.nodup_cons.mpr ⟨mem,distinct⟩
+  have sub : j :: slots ⊆ (List.range cap).filter (fun i => (s.t i).isSome) := by
+    intro i h
+    rw [List.mem_filter,List.mem_range]
+    rcases List.mem_cons.mp h with rfl | h
+    · exact ⟨probe_bound found,by simp [live]⟩
+    obtain ⟨bound,present⟩ := inside i h
+    exact ⟨bound,Option.isSome_iff_ne_none.mpr present⟩
+  have bad := extra.length_le_of_subset sub
+  rw [List.length_cons,liveLength,complete,count] at bad
+  omega
+
+/- PACKSSDW produces two bits per matching key. The first set bit
+   names a live payload or the extra zero word for a miss. -/
+theorem compactOffset (lanes : Nat) (size : lanes ≤ 8)
+    (matchAt : Option Nat) (active : ∀ j, matchAt = some j → j < lanes) :
+    let bit := matchAt.elim 16 (fun j => 2*j)
+    let offset := 32 + 2*bit
+    offset + 4 ≤ 72 ∧ (offset = 64 ↔ matchAt = none) ∧
+    ∀ j, matchAt = some j → offset = 32 + 4*j := by
+  cases matchAt with
+  | none => simp
+  | some j =>
+    have bound := active j rfl
+    simp
+    omega
 end DirectMap

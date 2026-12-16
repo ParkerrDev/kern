@@ -396,7 +396,24 @@ at a vacant slot. On any collision the ordinary search retries the
 same row and handles the rest of the batch. Each store checks for
 the last row before the next load, including between unrolled lanes.
 
-For a displaced table with key zero, x86-64 `get32s` reads zero directly
+For a displaced table with up to eight entries and at least sixteen
+input rows, x86-64 `get32s` first tries a [compact copy](../../evaluation/micro/map_compact.md).
+It reads at most sixteen distinct slots, starting at zero for tables
+of up to sixteen slots. Larger tables start seven slots before the
+zero tag, or seven before the first query home if zero is absent.
+Only live entries enter the copy. A count below the header count
+discards the copy before any output write.
+
+The copy uses 72 temporary stack bytes for eight keys, eight payloads
+and a zero miss word. Two SSE2 comparisons produce two mask bits per
+key after packing. Masking off unused lanes prevents a false hit on
+zero. The first set bit, including a sentinel at bit 16, selects the
+payload. If two initial rows of width two agree, each identical pair
+in that prefix reuses the first ten reply bytes. A change resumes
+vector lookup at the current row.
+
+Without a complete copy, x86-64 `get32s` on a displaced table with
+key zero reads zero directly
 from the tagged slot. For a nonzero key it tries two slots from
 home, skipping the tag with a cached, wrapped successor. A match returns
 the value and a vacancy returns a miss. After two occupied mismatches,

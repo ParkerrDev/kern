@@ -478,6 +478,51 @@ static int defaults(void) {
 }
 #endif
 
+// Enumerate threshold cases against a simple array of unique keys.
+// Keep the last table slot, input word and output byte against guards.
+static int compact_rows(void) {
+    for (Word cap=2; cap<=64; cap*=2) for (Word n=2; n<=9 && n<=cap; ++n)
+    for (Word mode=0; mode<6; ++mode) {
+        Byte *t=mem+PAGE-16-8*cap;
+        for (Byte *p=t; p<mem+PAGE; ++p) *p=0;
+        if (reset32(t,cap,cap)) return 118;
+        Word k[9],v[9];
+        for (Word i=0; i<n; ++i) {
+            k[i]=(mode==0 ? 1 : cap-1)+i*cap;
+            if ((mode==1 && i==0) || (mode>=2 && mode<=4 && i==1)) k[i]=0;
+            if (mode>=4 && i==n-1 && n>3) k[i]=cap*16+cap/2;
+            v[i]=i%3==0 ? 0 : i%3==1 ? 0xffffffff : 0x12345678;
+            if (put32(t,cap,k[i],v[i])) return 119;
+        }
+        for (Word rows=15; rows<=17; ++rows) for (Word width=1; width<=4; ++width)
+        for (Word prefix=0; prefix<=rows; ++prefix) {
+            Word stride=4*width+prefix%4, len=(rows-1)*stride+4*width, bytes=5*width*rows;
+            Byte *s=source+2*PAGE-len, *d=target+2*PAGE-bytes;
+            Word a[]={width,stride,rows,0,len,(Word)s,0,bytes,(Word)d};
+            for (Word j=0; j<len; ++j) s[j]=0xbf;
+            for (Word j=0; j<bytes; ++j) d[j]=0xad;
+            Byte answer[5*4*17];
+            for (Word r=0; r<rows; ++r) for (Word c=0; c<width; ++c) {
+                Word index=(r<prefix ? c : r*width+c)%(n+2);
+                Word q=index<n ? k[index] : index==n ? 0 : 0xffffffff;
+                if (r<prefix && mode==3) q=0;
+                Word present=0,value=0;
+                for (Word j=0; j<n; ++j)
+                    if (k[j]==q) {present=1;value=v[j];}
+                Byte *expected=answer+5*(r*width+c);
+                expected[0]=present;
+                for (Word j=0; j<4; ++j) {
+                    s[r*stride+4*c+j]=(Byte)(q>>(8*j));
+                    expected[1+j]=(Byte)(value>>(8*j));
+                }
+            }
+            if (get32s(t,a)!=(long)bytes) return 120;
+            for (Word j=0; j<bytes; ++j) if (d[j]!=answer[j]) return 121;
+        }
+    }
+    return 0;
+}
+
 static int queries(void) {
 #ifdef __x86_64__
     int fallback=defaults();
@@ -486,6 +531,8 @@ static int queries(void) {
     if (fallback) return fallback;
 #endif
     if (protect(target,PAGE,0) || protect(target+2*PAGE,PAGE,0)) return 47;
+    int compact=compact_rows();
+    if (compact) return compact;
     // Exercise both sides of every wrap. Tiny spans have no vector start.
     // The tagged zero can be the last slot before a full-cycle miss.
     for (Word cap=1; cap<=64; cap*=2) {

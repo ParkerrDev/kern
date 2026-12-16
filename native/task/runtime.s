@@ -3154,8 +3154,8 @@ tx_get32s:
     pxor xmm3,xmm3
     mov r10d,[rdi-12]
     dec r10d
-    jns .Lquery_setup
-    jmp .Lquery_displaced
+    mov eax,[rdi-8]
+    jmp .Ltiny
 .Lquery_near_row:
     mov r11,r13
 .Lquery_near:
@@ -3474,6 +3474,125 @@ tx_get32s:
     mov r13,r12
     xor r12d,r12d
     jmp .Lquery_near
+
+    # Amortize a bounded copy over a long batch. EAX is the number of
+    # live entries. The immutable map has at most one slot per key.
+.Ltiny:
+    cmp eax,8
+    ja .Ltiny_fallback
+    cmp r12,16
+    jb .Ltiny_fallback
+    # Eight keys, eight payloads and a zero payload for a miss.
+    mov r11d,eax
+    sub rsp,72
+    movdqu [rsp],xmm3
+    movdqu [rsp+16],xmm3
+    mov dword ptr [rsp+64],0
+    xor r8d,r8d
+    xor eax,eax
+    mov r9d,esi
+    # Visit min(capacity,16) distinct slots. Small tables start at
+    # zero. Otherwise center on the zero tag or first query home.
+    cmp r9d,15
+    jbe .Ltiny_copy
+    mov r9d,15
+    mov eax,[rbx]
+    test r10d,r10d
+    cmovns eax,r10d
+    sub eax,7
+    and eax,esi
+.Ltiny_copy:
+    mov rcx,[rdi+rax*8]
+    test ecx,ecx
+    jnz .Ltiny_insert
+    cmp eax,r10d
+    jne .Ltiny_skip
+    # Each copied slot is live and distinct. Reaching the header
+    # count certifies completeness even with gaps or wraparound.
+.Ltiny_insert:
+    mov [rsp+r8*4],ecx
+    shr rcx,32
+    mov [rsp+r8*4+32],ecx
+    inc r8d
+    cmp r8d,r11d
+    je .Ltiny_ready
+.Ltiny_skip:
+    inc eax
+    and eax,esi
+    dec r9d
+    jns .Ltiny_copy
+    add rsp,72
+    # No output or source progress until the whole set was found.
+.Ltiny_fallback:
+    test r10d,r10d
+    jns .Lquery_setup
+    jmp .Lquery_displaced
+    # Each live lane owns two mask bits. Exclude the zero padding
+    # even when searching for zero in a map without a tag.
+.Ltiny_ready:
+    lea ecx,[r8+r8]
+    mov edx,1
+    shl edx,cl
+    dec edx
+    movdqu xmm4,[rsp]
+    movdqu xmm5,[rsp+16]
+    # Save the row count only for a repeated initial pair. Compute
+    # one row, copy identical replies, then resume at the first change.
+    xor r9d,r9d
+    cmp r13,2
+    jne .Ltiny_row
+    mov r8,[rbx]
+    cmp r8,[rbx+r14+8]
+    jne .Ltiny_row
+    mov r11d,2
+    mov r9,r12
+    mov r12d,1
+    jmp .Ltiny_key
+.Ltiny_save:
+    lea r12,[r9-1]
+    xor r9d,r9d
+    movq xmm1,[rbp-10]
+    movzx ecx,word ptr [rbp-2]
+.Ltiny_burst:
+    cmp r8,[rbx]
+    jne .Ltiny_row
+    movq [rbp],xmm1
+    mov [rbp+8],cx
+    lea rbx,[rbx+r14+8]
+    add rbp,10
+    dec r12
+    jnz .Ltiny_burst
+    jmp .Ltiny_done
+.Ltiny_row:
+    mov r11,r13
+.Ltiny_key:
+    movd xmm0,[rbx]
+    pshufd xmm0,xmm0,0
+    movdqa xmm1,xmm0
+    pcmpeqd xmm0,xmm4
+    pcmpeqd xmm1,xmm5
+    packssdw xmm0,xmm1
+    pmovmskb eax,xmm0
+    and eax,edx
+    setnz byte ptr [rbp]
+    # Bit 16 selects the zero payload at offset 64. A matching
+    # lane i selects offset 32 + 2*(2*i). BSF always has a set bit.
+    or eax,65536
+    bsf eax,eax
+    mov ecx,[rsp+rax*2+32]
+    mov [rbp+1],ecx
+    add rbx,4
+    add rbp,5
+    dec r11
+    jnz .Ltiny_key
+    add rbx,r14
+    dec r12
+    jnz .Ltiny_row
+    test r9,r9
+    jnz .Ltiny_save
+.Ltiny_done:
+    add rsp,72
+    jmp .Lquery_done
 tx_get32s_end:
 
 tx_count32:

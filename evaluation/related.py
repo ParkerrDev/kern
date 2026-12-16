@@ -644,6 +644,12 @@ GUIDES = {
     "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
     "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
     "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
+    "mapCompact": ("Small batch maps in two vectors", "evaluation/micro/map_compact.md"),
+    "mapCompactCode": ("Measure and replay compact map queries", "evaluation/micro/map_compact.py"),
+    "mapCompactTests": ("Verify the compact map comparison", "evaluation/micro/test_map_compact.py"),
+    "mapCompactTable": ("Compact map comparisons", "evaluation/micro/history/map_compact/comparisons.csv"),
+    "mapCompactPrograms": ("Compact map programs and host conditions", "evaluation/micro/history/map_compact/programs.json"),
+    "mapCompactSamples": ("Compact map timing samples", "evaluation/micro/history/map_compact/samples.xz"),
     "mapRegister": ("Rejected scalar map key register experiment", "evaluation/micro/map_register.md"),
     "mapRegisterCode": ("Rebuild and replay scalar key transfers", "evaluation/micro/map_register.py"),
     "mapRegisterPatch": ("Rejected key register change and regression tests", "evaluation/micro/history/map_register/experiment.patch"),
@@ -1779,7 +1785,9 @@ def related(group, key, row):
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") == "hash_map_lookup":
-            return [*SUITES["BS-MICRO"], "mapRegister", "mapRegisterCode", "mapRegisterPatch", "mapRegisterTests",
+            return [*SUITES["BS-MICRO"], "mapCompact", "mapCompactCode", "mapCompactTests",
+                    "mapCompactTable", "mapCompactPrograms", "mapCompactSamples",
+                    "mapRegister", "mapRegisterCode", "mapRegisterPatch", "mapRegisterTests",
                     "mapRegisterTable", "mapRegisterPrograms", "mapRegisterSamples",
                     "mapResolve", "mapResolveCode", "mapResolveHistory",
                     "mapResolveTests", "mapResolveTable", "mapResolvePrograms", "mapResolveSamples",
