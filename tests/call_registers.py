@@ -15,10 +15,10 @@ TARGETS = (("x86_64", []), ("aarch64", ["qemu-aarch64-static"]))
 
 def replay(work):
     groups = {
-        "propext": "restore untouched nested delayed rejected count",
-        "propext, Quot.sound": "distinct bitTest",
+        "propext": "restore untouched nested delayed rejected count ioSuccess",
+        "propext, Quot.sound": "distinct bitTest entryStack",
         "propext, Classical.choice, Quot.sound": "homes safeStep",
-        "": "wider",
+        "": "wider ioTrap",
     }
     replay_model(work, "CallRegisters", groups)
 
@@ -187,11 +187,61 @@ def shifts(work,arch):
         compare(work,arch,src,None)
 
 
+
+def argument_loops(work, arch):
+    from loop_registers import TRAP
+
+    for width in (1, 5, 6, 7, 10, 14):
+        decl = "".join(f"var x{i}={i+2};" for i in range(width))
+        update = "".join(f"x{i}+=v;" for i in range(width))
+        total = "+".join(f"x{i}" for i in range(width))
+        src = f"""task {{
+          buf b[16];
+          proc step(n) {{return n+1;}}
+          proc main() {{
+            var pos=1; {decl}
+            while pos<argc() {{
+              var j=0;
+              while j<pos {{j+=1;}}
+              let v=step(arg(pos,b));
+              say(v+argc()); say("x"); say(42u);
+              {update}
+              pos+=1;
+            }}
+            number(1,{total}); byte(1,10);
+            return 0;
+          }}
+        }}"""
+        images = compile_pair(work, arch, src, profiles=True)
+        code = images[-1].read_bytes()
+        for load in (False, True):
+            pattern = transfers(arch, min(6, width+3), load)
+            require(pattern in code, (arch, width, load))
+            require(transfers(arch, 7, load) not in code, "entry stack register borrowed")
+        base = sum(range(2, width+2))
+        for args in ([], ["a", "bb", "", "c"*16], ["x", "c"*17]):
+            output = b""
+            value = base
+            for arg in args:
+                if len(arg) > 16:
+                    want = (2, output, TRAP)
+                    break
+                v = len(arg)+1
+                output += f"{v+len(args)+1}\nx\n42\n".encode()
+                value += v*width
+            else:
+                want = (0, output+f"{value}\n".encode(), b"")
+            for image in images:
+                proc = subprocess.run([*dict(TARGETS)[arch], image, *args],
+                                      capture_output=True, timeout=10)
+                require((proc.returncode, proc.stdout, proc.stderr) == want, (image, want, proc))
+
+
 if __name__=="__main__":
     with tempfile.TemporaryDirectory(dir=ROOT/"build") as tmp:
         work = Path(tmp).resolve()
         replay(work)
         for target,_ in TARGETS:
-            for case in (calls,effects,increments,shifts):
+            for case in (calls,effects,increments,shifts,argument_loops):
                 case(work, target)
                 print(target,case.__name__,"passed")

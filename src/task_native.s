@@ -617,6 +617,36 @@ t_put:
 t_io_call:
     xor edx,edx
 t_adapter:
+.ifndef HEAD_TEST
+    cmp qword ptr [t_mirrors],0
+    je .Lplain_io
+    cmp edi,1
+    jbe .Lspill_io
+    cmp edi,T_NUMBER-T_ARGC
+    je .Lspill_io
+    cmp edi,T_BYTE-T_ARGC
+    je .Lspill_io
+    cmp edi,TA_UNSIGNED_NUMBER
+    je .Lspill_io
+    cmp edi,T_WRITE-T_ARGC
+    jne .Lplain_io
+.Lspill_io:
+    push rdi
+    push rsi
+    push rdx
+    xor esi,esi
+    call t_transfer
+    pop rdx
+    pop rsi
+    pop rdi
+    push [t_mirrors]
+    mov qword ptr [t_mirrors],0
+    call .Lplain_io
+    pop [t_mirrors]
+    mov esi,1
+    jmp t_transfer
+.Lplain_io:
+.endif
     # AArch64 and Wasm already have compact checked moves.
     cmp edi,T_COPYROWS
     jne 1f

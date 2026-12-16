@@ -67,4 +67,26 @@ theorem bitTest (v n : Word) (valid : n.toNat < 64) :
   | zero => split <;> simp_all
   | succ i => split <;> simp [BitVec.getLsbD_ushiftRight]
 
+/- The argv path uses the first six slots only. Successful calls may
+   replace every volatile register. A trapping adapter has no successor.
+   The entry stack uses slot nine in the extended x86 bank. -/
+def afterIO (slots : Nat) (before frame scratch : Bank) (result : Option Word) :=
+  result.map fun value =>
+    (value, transfer (min slots 6) (transfer (min slots 6) before frame) scratch)
+
+theorem ioSuccess (slots i : Nat) (before frame scratch : Bank) (value : Word)
+    (live : i < slots) (bank : i < 6) :
+    (afterIO slots before frame scratch (some value)).map (fun p => (p.1, p.2 i)) =
+      some (value, before i) := by
+  have h : i < min slots 6 := Nat.lt_min.mpr ⟨live, bank⟩
+  simp [afterIO, transfer, h]
+
+theorem ioTrap (slots : Nat) (before frame scratch : Bank) :
+    afterIO slots before frame scratch none = none := rfl
+
+theorem entryStack (slots : Nat) (before frame scratch : Bank) :
+    transfer (min slots 6) (transfer (min slots 6) before frame) scratch 9 = scratch 9 := by
+  apply untouched
+  omega
+
 end CallRegisters

@@ -98,6 +98,24 @@ t_classify:
     mov rax,[tok]
     test eax,eax
     jz 8f
+.ifndef HEAD_TEST
+.ifndef ARGUMENT_SCALAR_FILL
+    # A descending frame loop can become a checked REP store. Record
+    # a possible countdown (while ID > ...) without consuming tokens.
+    btr r13d,4
+    jnc .Lhead_id
+    cmp eax,62
+    jne .Lhead_id
+    or r13d,32
+.Lhead_id:
+    cmp r14,T_WHILE
+    jne .Lhead_done
+    cmp eax,ID
+    jne .Lhead_done
+    or r13d,16
+.Lhead_done:
+.endif
+.endif
 .ifndef MIRROR_FRAME
     cmp eax,ID
     jne .Lnot_name
@@ -110,7 +128,14 @@ t_classify:
 .endif
     cmp eax,T_WHILE
     jne 2f
-    mov r13d,1
+    # Bit zero records a loop. Bit one records another loop in a block.
+    test r13d,1
+    jz .Lfirst_while
+    cmp ebx,1
+    jbe .Lfirst_while
+    or r13d,2
+.Lfirst_while:
+    or r13d,1
     jmp 1b
 2:  cmp eax,LET
     je 6f
@@ -146,9 +171,27 @@ t_classify:
 6:
 .endif
 .ifndef HEAD_TEST
-    # Only adapters with a matching transfer in t_builtin qualify.
+    # Only adapters with matching transfers qualify.
     cmp qword ptr [t_opt],0
     je 6f
+    cmp eax,T_ARGC
+    je .Luse_argv
+    cmp eax,T_ARG
+    jne .Ltry_line
+.Luse_argv:
+    or r13d,4
+    jmp 1b
+.Ltry_line:
+    cmp eax,T_NUMBER
+    je .Luse_line
+    cmp eax,T_BYTE
+    je .Luse_line
+    cmp eax,T_SAY
+    jne .Lother_io
+.Luse_line:
+    or r13d,8
+    jmp 1b
+.Lother_io:
     cmp eax,T_READ
     je 1b
     cmp eax,T_COUNTBYTE
@@ -175,8 +218,24 @@ t_classify:
     jne 1b
     dec ebx
     jnz 1b
-    test r13d,r13d
+    test r13d,1
     jz 8f
+    test r13d,12
+    jz .Lbanks
+    # Require argv and a second loop below the outermost block.
+    # R13 and R14 must stay available for the original entry stack.
+    test r13d,32
+    jz .Largument_bank
+    cmp qword ptr [arm_target],0
+    je 8f
+.Largument_bank:
+    and r13d,6
+    cmp r13d,6
+    jne 8f
+    mov r13d,1
+    jmp 6f
+.Lbanks:
+    mov r13d,1
 .ifndef BASE_LOOPS
     cmp r15d,6
     jbe 6f

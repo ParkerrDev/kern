@@ -33805,7 +33805,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "e94f5855fbfe7829bc0e73bb84dc6d9bbf61000a1f307d5fd19654ebd41eab2a"
+      "sha256": "ec28e2960fc930b1dde85ca3532e730704aa840a3cf07f913f53882132a8da75"
     },
     "network": {
       "label": "Transfer client limits",
@@ -40300,12 +40300,12 @@
     "callModel": {
       "label": "Saving caller registers and checking indices",
       "path": "proofs/CallRegisters.lean",
-      "sha256": "1c2f3eec400d4069aa9288bbf81ac5da260e2b4ee53851175bd9c097ea49e0cc"
+      "sha256": "b1457d156b95fdd4a9335c8e64ddc6b96745e137acb51960ab86a7980100a25d"
     },
     "callTests": {
       "label": "Call, index and bit extraction tests",
       "path": "tests/call_registers.py",
-      "sha256": "c49c252ababb4d7a378e1dcc79d3663f4920eb7708a00b9dde6c3617ab62ac50"
+      "sha256": "5000b1c1cbeda161cecf528c7d17c9950ffeb8a92e07d1fd499af4a27eac8721"
     },
     "boundsRun": {
       "label": "88 public bounds cases per target",
