@@ -2440,6 +2440,11 @@ async function language() {
   const gap = 'fn main(x,y,z)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); let c=clamp(z,-100,100); '
   await compare(gap + 'if a<b<c {'+lo+'/(a-c)} else {0}}',
                 [[-1n,0n,1n],[lo,0n,hi],[1n,0n,1n],[0n,0n,0n]], ['--no-solver'])
+  await compare(gap + 'if a==b && b!=c {100/(a-c-0)} else {0}}',
+                [[-1n,-1n,1n],[hi,hi,lo],[1n,0n,1n],[0n,0n,0n]], ['--no-solver'])
+  await compare('fn main(x)={let a=clamp(x,-10,10); if a!=1 && a!=0 {'+lo+'/(a-1)} else {0}}',
+                [[lo],[-1n],[0n],[1n],[2n],[hi]], ['--no-solver'])
+  reject(gap + 'if a<=b && b!=c {100/(a-c)} else {0}}', 'E31')
   reject(gap + 'if a!=b && b!=c {100/(a-c)} else {0}}', 'E31')
   reject(gap + 'if a<b<=c {'+lo+'/(a-c)} else {0}}', 'E30')
   reject('fn main(x,y)=if x>y {x-y} else {0}', 'E30')

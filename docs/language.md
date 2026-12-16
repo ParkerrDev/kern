@@ -387,6 +387,69 @@ make -j1 kern-cross
 python3 -m evaluation.builds.chain_gaps ./baseline-cross
 ```
 
+#### Exclusions through equality and constant offsets
+
+The checker can use `a==b && b!=c` to prove that `a-c` is nonzero.
+It can also establish equality to the first operand by following weak
+order in both directions. A single weak comparison is insufficient.
+For example, `a<=b && b!=c` still allows 0, 1, 0.
+
+Adding or subtracting a constant translates the exclusions for -1, 0
+and 1. When `a!=1`, both `a-1` and `a+(-1)` exclude zero. A minimum
+signed dividend also requires excluding -1, so the guard below excludes
+0 as well. For `k-a`, the checker reverses the signs before adding `k`.
+Only exclusions that land in the three tracked values survive. Larger
+offsets still use interval bounds. The [checker](../src/expr.s) checks
+arithmetic overflow before applying these rules.
+
+```slop
+fn main(x)={
+  let a=clamp(x,-100,100);
+  if a!=1 && a!=0 {-9223372036854775808/(a+(-1))} else {0}
+}
+```
+
+[Lean](../proofs/Kern.lean) proves the integer identities. The assembly
+table and traversal remain trusted. The [compiler tests](../tests/compiler.py)
+enumerate all eight masks, offsets from -3 to 3, both operand orders,
+addition and subtraction, and three division contexts. The [native](../tests/targets.py)
+and [Wasm](../tests/wasm.mjs) suites check guarded execution without a solver.
+
+#### Local builds with translated exclusions
+
+The [runner](../evaluation/builds/exclusions.py) compared
+[dfb9490](https://github.com/ParkerrDev/slop-lang/commit/dfb9490948321231e7e87ad1f626aa9bf6ea48f2)
+with this change. Each cell shows median milliseconds for the two revisions
+across 30 paired builds, after one warmup pair. Within
+each pair the compilers saw the same edit. Order was randomized and balanced.
+
+| Guard | Divisor | Fresh process (ms) | Incremental (ms) |
+| --- | --- | ---: | ---: |
+| `a!=c` | `a-c-0` | 20.737 to 1.664 | 19.228 to 0.282 |
+| `a!=1` | `a+(-1)` | 18.449 to 1.599 | 17.244 to 0.310 |
+| `a==b && b!=c` | `a-c` | 21.514 to 1.614 | 20.431 to 0.292 |
+| `a!=1` | `a-1` | 1.485 to 1.483 | 0.244 to 0.248 |
+| `a!=c` | `a-c` | 1.529 to 1.517 | 0.295 to 0.269 |
+
+For the first three rows, incremental queries fell from two to zero
+and every measured pair was faster. The last two rows already made zero
+queries. The incremental median for `a-1` rose by about 4 microseconds.
+All 300 pairs produced identical executable bytes. Compiler text grew
+by 306 bytes. These local, unscored runs used warm filesystem caches on
+one logical CPU of a shared x86-64 laptop. They establish neither cold-cache
+performance nor a speedup over another language.
+
+See the [timings](../evaluation/builds/history/exclusions/timings.csv),
+[run details](../evaluation/builds/history/exclusions/run.json) and
+[evidence tests](../evaluation/builds/test_exclusions.py). To replay,
+build the linked compiler as `./baseline`, run `make -j1 kern` and
+`make solver`, then choose an available CPU and a fresh output path.
+
+```sh
+taskset -c 26 python3 -m evaluation.builds.exclusions ./baseline build/exclusions.csv
+python3 -m unittest evaluation.builds.test_exclusions
+```
+
 ## Integer record layouts
 
 Use a layout to give names and types to fields of a binary record. The compiler computes byte offsets, total size and alignment. These properties are integer constants in functions, laws and tasks.

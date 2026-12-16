@@ -1,0 +1,101 @@
+{
+  "cpu": "Intel(R) Core(TM) i9-14900HX",
+  "cpu_some_avg10_percent": [
+    3.41,
+    4.65
+  ],
+  "csv_sha256": "e55cacdc3c4d03e9773210a9efd655cd56878fa2468337d872ce134303dcd019",
+  "current_compiler_sha256": "8bb399d4d16486dc316f8f0e25852910bc419e44b8cbd1e9c062993c1e4fe064",
+  "io_priority": "idle",
+  "io_some_avg10_percent": [
+    3.32,
+    5.46
+  ],
+  "logical_cpu": 26,
+  "nice": 18,
+  "previous_compiler_sha256": "49ed29547e864677aef1bb48f579d959f9329520948d963440686121d12b50de",
+  "previous_revision": "dfb9490948321231e7e87ad1f626aa9bf6ea48f2",
+  "runner_sha256": "0b9c590fdef08a73974bb3071773ae44772d3309fc9b0bc6fd873ce5d9d5b19c",
+  "scored": false,
+  "session_runner_sha256": "6c616465e11ae7eeeb1e87737d03506a6976e4bd875f69a9e61085281b73f742",
+  "solver_sha256": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa",
+  "summary": [
+    [
+      "process",
+      "identity",
+      20736527.5,
+      1663744.0,
+      30
+    ],
+    [
+      "process",
+      "subtract",
+      1484795.0,
+      1483324.5,
+      16
+    ],
+    [
+      "process",
+      "offset",
+      18448573.5,
+      1598803.5,
+      30
+    ],
+    [
+      "process",
+      "equality",
+      21514029.0,
+      1613881.5,
+      30
+    ],
+    [
+      "process",
+      "control",
+      1528972.5,
+      1516836.5,
+      16
+    ],
+    [
+      "incremental",
+      "identity",
+      19228114.5,
+      281701.0,
+      30
+    ],
+    [
+      "incremental",
+      "subtract",
+      243839.5,
+      248039.0,
+      17
+    ],
+    [
+      "incremental",
+      "offset",
+      17243577.0,
+      310007.0,
+      30
+    ],
+    [
+      "incremental",
+      "equality",
+      20431295.0,
+      292475.0,
+      30
+    ],
+    [
+      "incremental",
+      "control",
+      295320.0,
+      269035.0,
+      15
+    ]
+  ],
+  "summary_columns": [
+    "mode",
+    "case",
+    "previous_median_ns",
+    "current_median_ns",
+    "current_faster_pairs"
+  ]
+}

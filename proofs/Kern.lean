@@ -28,6 +28,14 @@ theorem subRange {x y : Int} (a : Interval x) (b : Interval y)
   unfold fits at *
   omega
 
+theorem translateExclusion {x v : Int} (k : Int) (h : x ≠ v) :
+    x + k ≠ v + k ∧ k + x ≠ v + k ∧ x - k ≠ v - k ∧ k - x ≠ k - v := by
+  omega
+
+theorem distinctThroughEquality {a b c d : Int}
+    (ab : a ≤ b) (ba : b ≤ a) (bc : b ≠ c) (cd : c = d) : a ≠ d := by
+  omega
+
 /- A strict comparison adds one to the gap. Equality and weak order add zero. -/
 theorem extendGap {x y z d step : Int} (xy : d ≤ y - x) (yz : step ≤ z - y) :
     d + step ≤ z - x := by omega

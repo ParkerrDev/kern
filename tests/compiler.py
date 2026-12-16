@@ -696,6 +696,50 @@ class Kern(unittest.TestCase):
                 self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
                 self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
 
+    def test_translated_exclusions(self):
+        for mask in range(8):
+            excluded = [v for i, v in enumerate((0, -1, 1)) if mask & (1 << i)]
+            guard = " && ".join(f"a!={v}" for v in excluded) or "a>=-5"
+            values = [v for v in range(-5, 6) if v not in excluded]
+            start = "fn main(x)={let a=clamp(x,-5,5); if " + guard
+            for k in range(-3, 4):
+                for expr, divisors in [
+                    (f"a+({k})", {a+k for a in values}),
+                    (f"({k})+a", {k+a for a in values}),
+                    (f"a-({k})", {a-k for a in values}),
+                    (f"({k})-a", {k-a for a in values}),
+                ]:
+                    for n, sign in ((100, 1), (MIN, 1), (MIN, -1)):
+                        unsafe = 0 in divisors or (n == MIN and -sign in divisors)
+                        divisor = f"({expr})" if sign == 1 else f"(-({expr}))"
+                        text = start + f" {{{n}/{divisor}}} else {{0}}}}"
+                        self.src.write_text(text)
+                        p = run("./kern", "check", self.src, "--no-solver", expected=int(unsafe))
+                        if unsafe:
+                            self.assertIn(b"E47", p.stderr, text)
+
+    def test_distinct_through_equality(self):
+        start = ("fn main(x,y,z)={let a=clamp(x,-10,10); let b=clamp(y,-10,10); "
+                 "let c=clamp(z,-10,10); ")
+        for cond in ("a==b && b!=c", "c!=b && b==a", "a<=b && b<=a && b!=c"):
+            self.compile(start + f"if {cond} {{100/(a-c-0)}} else {{0}}}}", "--no-solver")
+            self.result(-50, -1, -1, 1)
+            self.result(0, 1, 1, 1)
+        self.compile(start + f"if a<=c && b==a && b!=c {{{MIN}/(a-c-1)}} else {{0}}}}",
+                     "--no-solver")
+        self.result(2**62, 0, 0, 1)
+        for expr, code in [
+            ("if a<=b && b!=c {100/(a-c)} else {0}", b"E31"),
+            ("if a==b || b!=c {100/(a-c)} else {0}", b"E31"),
+            ("if a==b && b!=c {0} else {100/(a-c)}", b"E31"),
+            ("if a==b && b!=c {100/(a-c-1)} else {0}", b"E31"),
+            (f"if a==b && b!=c {{{MIN}/(a-c-0)}} else {{0}}", b"E30"),
+            ("let t=if a==b && b!=c {a-c} else {0}; t/(a-c)", b"E31"),
+        ]:
+            self.src.write_text(start + expr + "}")
+            self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+            self.assertIn(code, run("./kern", "check", self.src, expected=1).stderr)
+
     def test_transitive_differences(self):
         start = ("fn main(x,y,z)={let a=clamp(x,-3,3); let b=clamp(y,-3,3); "
                  "let c=clamp(z,-3,3); ")

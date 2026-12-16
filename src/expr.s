@@ -387,6 +387,14 @@ product_units:
     .byte 0,NO_MINUS_ONE,NO_ONE,NO_UNITS
     .byte 0,NO_ONE,NO_MINUS_ONE,NO_UNITS
     .byte NO_UNITS,NO_UNITS,NO_UNITS,NO_UNITS
+# Rows are shifts -2 through 2, columns the input mask divided by four.
+# Keep an excluded value v only when v + shift is still in {-1,0,1}.
+translated_bits:
+    .byte 0,0,0,0,8,8,8,8
+    .byte 0,8,0,8,4,12,4,12
+    .byte 0,4,8,12,16,20,24,28
+    .byte 0,16,4,20,0,16,4,20
+    .byte 0,0,16,16,0,0,16,16
 .popsection
 .macro ordinary_range value, tmp
     mov \tmp,[\value+KNOWN]
@@ -518,7 +526,7 @@ arithmetic:
     mov [rbx+HI],r9
     lea eax,[rax*4+1]
     mov [rbx+KNOWN],rax
-    jmp .Lar_done
+    jmp .Ltranslate
 .Lcontradiction:
     # An unreachable arm can imply incompatible bounds. Do not store
     # an inverted interval or force a new obligation for a safe hull.
@@ -650,6 +658,50 @@ arithmetic:
     mov [rbx+LO],r8
     mov [rbx+HI],r9
     mov qword ptr [rbx+KNOWN],1
+    cmp ebp,43
+    je .Ltranslate
+    cmp ebp,45
+    jne .Lar_done
+.Ltranslate:
+    # Translate exclusions only after checking both arithmetic endpoints.
+    # For c-x, reflect the unit bits before adding c.
+    cmp r8,1
+    jg .Lar_done
+    cmp r9,-1
+    jl .Lar_done
+    mov rdi,r12
+    mov rdx,[r14+LO]
+    cmp rdx,[r14+HI]
+    jne .Lleft_constant
+    cmp ebp,45
+    jne .Lshift
+    neg rdx
+    jmp .Lshift
+.Lleft_constant:
+    mov rdi,r14
+    mov rdx,[r12+LO]
+    cmp rdx,[r12+HI]
+    jne .Lar_done
+.Lshift:
+    add rdx,2
+    cmp rdx,4
+    ja .Lar_done
+    mov eax,[rdi+KNOWN]
+    and eax,NO_ZERO+NO_UNITS
+    jz .Lar_done
+    cmp ebp,45
+    jne 1f
+    cmp rdi,r14
+    jne 1f
+    mov ecx,eax
+    and ecx,NO_UNITS
+    jz 1f
+    cmp ecx,NO_UNITS
+    je 1f
+    xor eax,NO_UNITS
+1:  shr eax,2
+    mov al,[translated_bits+rdx*8+rax]
+    or [rbx+KNOWN],al
     jmp .Lar_done
 .Ldiv:
     # Proof-only expressions use mathematical integers. Never apply
@@ -1480,9 +1532,10 @@ difference_signs:
 .Lsigns_done:
     ret
 
-# The upper half of an ordinary interval tag is reserved for this
+# Unused bytes of an ordinary interval tag are reserved for this
 # nonrecursive walk. Each direction stores one plus a proven gap, or
 # zero if unseen. No parser calls occur until every mark is cleared.
+.equ DISTINCT_FROM_ORIGIN,KNOWN+3
 .equ ABOVE,KNOWN+4
 .equ BELOW,KNOWN+6
 .macro extend_gap from,to,field
@@ -1495,6 +1548,25 @@ difference_signs:
     mov [\to+\field],ax
     mov r10d,1
 .Lskip_gap\@:
+.endm
+
+# A disequality transfers only from an operand equal to the origin
+# (both bounds reached). Equality copies an existing exclusion.
+.macro mark_distinct from,to,equal
+    cmp byte ptr [\to+DISTINCT_FROM_ORIGIN],0
+    jne .Lskip_distinct\@
+.if \equal
+    cmp byte ptr [\from+DISTINCT_FROM_ORIGIN],0
+    je .Lskip_distinct\@
+.else
+    cmp word ptr [\from+ABOVE],0
+    je .Lskip_distinct\@
+    cmp word ptr [\from+BELOW],0
+    je .Lskip_distinct\@
+.endif
+    mov byte ptr [\to+DISTINCT_FROM_ORIGIN],1
+    mov r10d,1
+.Lskip_distinct\@:
 .endm
 
 # R12 is the origin. Propagate lower bounds on node-origin (ABOVE)
@@ -1511,10 +1583,14 @@ chain_gaps:
 .Lgap_edge:
     sub r11,24
     mov ebx,[relations+r11+16]
-    cmp ebx,5                     # disequality has no direction
-    je .Lgap_next
     mov rdi,[relations+r11]
     mov rsi,[relations+r11+8]
+    cmp ebx,5
+    jne .Lordered_edge
+    mark_distinct rdi,rsi,0
+    mark_distinct rsi,rdi,0
+    jmp .Lgap_next
+.Lordered_edge:
     xor edx,edx
     cmp ebx,1
     sete dl
@@ -1524,6 +1600,8 @@ chain_gaps:
     jne .Lgap_next
     extend_gap rsi,rdi,ABOVE
     extend_gap rdi,rsi,BELOW
+    mark_distinct rdi,rsi,1
+    mark_distinct rsi,rdi,1
 .Lgap_next:
     test r11,r11
     jnz .Lgap_edge
@@ -1534,12 +1612,17 @@ chain_gaps:
 .Lgap_read:
     movzx eax,word ptr [r14+ABOVE]
     movzx edx,word ptr [r14+BELOW]
-    mov dword ptr [r12+ABOVE],0
+    cmp byte ptr [r14+DISTINCT_FROM_ORIGIN],0
+    je 3f
+    and ecx,5
+3:  mov dword ptr [r12+ABOVE],0
     mov r11,[relation_bytes]
 .Lgap_clear:
     sub r11,24
     mov rdi,[relations+r11]
     mov rsi,[relations+r11+8]
+    mov byte ptr [rdi+DISTINCT_FROM_ORIGIN],0
+    mov byte ptr [rsi+DISTINCT_FROM_ORIGIN],0
     mov dword ptr [rdi+ABOVE],0
     mov dword ptr [rsi+ABOVE],0
     test r11,r11
