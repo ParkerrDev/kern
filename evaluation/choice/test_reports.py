@@ -55,6 +55,15 @@ class Reports(unittest.TestCase):
         self.assertEqual(changes, dict(balanced=6, edit=13, lis=6, maxsum=6,
                                        nonadjacent=6, rise=6, window=6))
 
+    def test_zero_mask(self):
+        programs = self.check("zero", CONTROLS)
+        prior = json.loads(Path(__file__).with_name("entry1.json").read_text())
+        for task, record in programs.items():
+            self.assertEqual(record["prior"], prior["programs"][task]["metal"])
+        changes = {t: p["prior"]["bytes"] - p["metal"]["bytes"]
+                   for t, p in programs.items() if p["prior"] != p["metal"]}
+        self.assertEqual(changes, dict(collatz=17, luhn=17))
+
     def test_byte_counts(self):
         self.check("counts", COUNT_CONTROLS)
 

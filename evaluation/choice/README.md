@@ -335,3 +335,55 @@ python3 -m evaluation.choice.summary evaluation/choice/entry1.json evaluation/ch
 nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 1 build/entry1.json
 nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 2 build/entry2.json
 ```
+
+## Testing a power-of-two remainder for zero
+
+For signed x86-64 task expressions such as `x % 8 != 0`, the optimized
+compiler can test the low bits directly. This works for either sign of
+the dividend and either sign of a literal divisor with magnitude 2^k,
+1 through 31 for k. A tag records the end offset of the complete
+18-byte bias, mask and correction sequence. Only an immediate equality
+or inequality comparison against zero at that offset consumes the tag.
+The dividend executes exactly once. Other comparisons retain the signed
+remainder. Zero and minus one divisors keep their traps.
+
+The [zeroMask theorem](../../proofs/LiteralRemainder.lean) relates
+truncating remainder to the low 32 bits for both signs. The [tests](../../tests/literal_remainder.py)
+cover 6,400 comparisons per profile including k = 32 as a fallback,
+nonzero literals, negative residues, nested expressions and the signed
+limits. They also check that an earlier output survives a failing
+dividend or divisor.
+
+Only Collatz and Luhn changed across the 48 frozen sources. Both lost
+17 bytes. The compiler grew 56 bytes. Ratios below are median within-block
+new/prior wall times with launch and I/O. Each session has 12 measured
+blocks per task and size, 384 timed launches plus 32 warmups. Pairs and
+palindromes are unchanged controls. The raw files retain every block.
+
+| Task | 256 inputs | Faster blocks | 4,096 inputs | Faster blocks |
+| --- | ---: | ---: | ---: | ---: |
+| collatz | 0.903 / 0.900 | 11 / 11 | 0.767 / 0.771 | 12 / 12 |
+| luhn | 0.974 / 1.007 | 8 / 5 | 0.977 / 0.953 | 8 / 9 |
+| pairs | 0.996 / 0.982 | 8 / 8 | 0.998 / 1.010 | 6 / 5 |
+| palindromes | 1.000 / 0.978 | 6 / 7 | 1.005 / 0.985 | 6 / 6 |
+
+For Collatz at 4,096 inputs the third through tenth ordered ratios
+spanned 0.744 to 0.779 and 0.756 to 0.800. Metal took 0.268 and 0.199
+µs per input against GCC at 0.240 and 0.178 and Pomarlang at 0.294
+and 0.219. Luhn took 0.228 and 0.198 against GCC at 0.218 and 0.199
+and Pomarlang at 0.247 and 0.213. The smaller Luhn results are mixed.
+Both sessions recorded CPU pressure and throttling, with I/O pressure
+in the second. These two tasks give limited evidence about runtime.
+Build time, standalone startup and Go were not measured. Source costs
+are unchanged.
+
+Build the prior compiler at 8bdc7171 and set PRIOR to its absolute path.
+
+```sh
+make metal build/kern-frame
+PYTHONPATH=. python3 tests/literal_remainder.py
+python3 -m unittest evaluation.choice.test_reports
+python3 -m evaluation.choice.summary evaluation/choice/zero1.json evaluation/choice/zero2.json
+nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 1 build/zero1.json
+nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 2 build/zero2.json
+```

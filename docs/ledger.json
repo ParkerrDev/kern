@@ -40285,7 +40285,7 @@
     "power": {
       "label": "Division by constant powers of two",
       "path": "src/task_power.s",
-      "sha256": "299f019ce04afed667e5f66eb9af2594fb66ba749221bb98384fd45e54b3d348"
+      "sha256": "9dfc6feadd1f7ec3a67959e21417e8e009c9bbc8e23065c7a49e14a9fd9664d8"
     },
     "divisionRun": {
       "label": "104 public division cases per target",

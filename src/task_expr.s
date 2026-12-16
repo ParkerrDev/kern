@@ -1,6 +1,7 @@
 # Internal adapter chosen after validating all cmpbytes arguments.
 .equ TB_CMP_SHARED,0x10000
 .equ TA_CMP_SHARED,TB_CMP_SHARED+1
+.equ T_POWER_REM,23               # signed x86 remainder with a positive imm32 mask
 .equ T_WASM_NONNEG,21             # sign bit clear, no narrower bound implied
 .equ T_FITS32,20                  # whole value in [0,2^32)
 .equ T_WASM_U32,T_FITS32
@@ -135,7 +136,10 @@ t_prec:
 6:  call t_power_div
     test eax,eax
     jz 7f
-    mov qword ptr [rsp],0
+    cmp eax,T_POWER_REM
+    je 8f
+    xor eax,eax
+8:  mov [rsp],rax
     xor ebx,ebx
     jmp .Lte_more
 7:  mov rax,r12
@@ -524,7 +528,28 @@ t_prec:
 .Lte_immediate:
     cmp qword ptr [t_opt],0
     je 1f
-    movsx eax,byte ptr [r15+4]
+    cmp r9d,T_POWER_REM
+    jne 2f
+    cmp r14d,3
+    jne 2f
+    cmp dword ptr [r15+4],0
+    jne 2f
+    # The signed remainder is zero exactly when the low k bits
+    # vanish. Keep the dividend and replace its complete bias,
+    # mask and correction with TEST. Only equality observes ZF.
+    mov rdx,r9
+    shr rdx,32
+    add rdx,offset image
+    cmp rdx,r15
+    jne 2f
+    mov eax,[r15-7]
+    lea rdi,[r15-18]
+    mov byte ptr [rdi],0xa9
+    mov [rdi+1],eax
+    add rdi,5
+    mov [code_end],rdi
+    jmp .Lte_setcc
+2:  movsx eax,byte ptr [r15+4]
     cmp eax,[r15+4]
     je t_opt_small
 1:  mov eax,[r15+4]

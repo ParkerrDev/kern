@@ -111,7 +111,15 @@ t_power_div:
 2:  test r12,r12
     jnz .Lpower_done
     emit 0x48,0x29,0xd0            # sub rax,rdx
-    jmp .Lpower_done
+    cmp r14d,31
+    ja .Lpower_done
+    # Only this 18-byte sequence ends in a mask followed by SUB.
+    # Return its end offset with the tag to bind it to this operand.
+    mov rax,[code_end]
+    sub rax,offset image
+    shl rax,32
+    or rax,T_POWER_REM
+    done
 .Lpower_arm:
     test r12,r12
     jnz 3f

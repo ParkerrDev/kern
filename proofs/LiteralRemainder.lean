@@ -137,4 +137,23 @@ theorem product {x d : Int} (hd : 0 < d)
   rw [Int.neg_tdiv, Int.mul_neg] at this
   omega
 
+-- Equality with zero only needs the low k bits, even for negative
+-- dividends or divisors. TEST reads the low 32 bits of the dividend.
+theorem zeroMask (x d : Int) (k : Nat) (small : k ≤ 31)
+    (power : d = 2^k ∨ d = -(2^k)) :
+    x.tmod d = 0 ↔ ((x % 2^32).toNat &&& (2^k-1)) = 0 := by
+  have divides : (2:Int)^k ∣ 2^32 := by
+    refine ⟨2^(32-k), ?_⟩
+    rw [← Int.pow_add, show k + (32-k) = 32 by omega]
+  have masked : ((x % 2^32).toNat % 2^k : Nat) = 0 ↔ x % 2^k = 0 := by
+    rw [← Int.ofNat_inj, Int.natCast_emod,
+        Int.toNat_of_nonneg (Int.emod_nonneg x (by decide : (2:Int)^32 ≠ 0)),
+        Int.natCast_pow]
+    exact (congrArg (· = (0:Int)) (Int.emod_emod_of_dvd x divides)).to_iff
+  rw [Nat.and_two_pow_sub_one_eq_mod, masked, ← Int.dvd_iff_tmod_eq_zero,
+      ← Int.dvd_iff_emod_eq_zero]
+  rcases power with rfl | rfl
+  · rfl
+  · exact Int.neg_dvd
+
 end LiteralRemainder

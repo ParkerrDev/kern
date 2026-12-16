@@ -2,9 +2,10 @@
 from pathlib import Path
 import random
 import tempfile
+import subprocess
 
 from call_registers import replay_model
-from loop_registers import HIGH, LOW, compile_pair, execute, require
+from loop_registers import HIGH, LOW, TRAP, compile_pair, execute, require
 from evaluation.conformance.arithmetic import div
 
 
@@ -38,10 +39,51 @@ def compare(work, d, rng):
     return 2*len(inputs)
 
 
+def zero_tests(work, rng):
+    count = 0
+    for k in range(1, 33):
+        for d in (1 << k, -(1 << k)):
+            values = [LOW, LOW+1, HIGH, -1, 0, 1, -d-1, -d, -d+1, d-1, d, d+1]
+            values.extend(rng.randint(LOW, HIGH) for _ in range(8))
+            calls = "".join(f"part({x});" for x in values)
+            source = f"""task {{
+              proc part(x) {{
+                if x%{d} == 0 {{ byte(1,65); }}
+                if (x%{d}) != 0 {{ byte(1,66); }}
+                if x%{d} < 0 {{ byte(1,67); }}
+                if x%{d} == 1 {{ byte(1,68); }}
+                if (x%{d})+1 == 0 {{ byte(1,69); }}
+                return 0;
+              }}
+              proc main() {{ {calls} return 0; }}
+            }}"""
+            residues = [div(x, d)[1] for x in values]
+            expected = "".join(("A" if r == 0 else "B") + "C"*(r < 0) +
+                               "D"*(r == 1) + "E"*(r == -1) for r in residues)
+            images = compile_pair(work, "x86_64", source, profiles=True)
+            execute(images, [], expected.encode())
+            pattern = b"\xa9" + ((1 << k)-1).to_bytes(4, "little")
+            for index, image in enumerate(images):
+                hits = sum(image.read_bytes().count(pattern + op) for op in (b"\x0f\x84", b"\x0f\x85"))
+                require(hits == (2 if index == 2 and k <= 31 else 0), (k, d, index, hits))
+            count += 5*len(values)
+    print(count, "signed power comparisons per profile")
+    for expr in ("(x+1)%2", "x%0", "(-9223372036854775808)%-1"):
+        source = f"""task {{ proc main() {{
+          let x={HIGH}; byte(1,65);
+          if {expr} == 0 {{ byte(1,66); }}
+          return x-x;
+        }} }}"""
+        for exe in compile_pair(work, "x86_64", source, profiles=True):
+            result = subprocess.run([exe], capture_output=True, timeout=5)
+            require((result.returncode, result.stdout, result.stderr) == (2, b"A", TRAP), expr)
+
+
 def main(work):
     replay_model(work, "LiteralRemainder", {
-        "propext, Classical.choice, Quot.sound": "multiplier bracket quotient_eq remainder attempt_eq corrected product",
+        "propext, Classical.choice, Quot.sound": "multiplier bracket quotient_eq remainder attempt_eq corrected product zeroMask",
     })
+    zero_tests(work, random.Random(812))
     rng = random.Random(3452)
     divisors = {2**k+i for k in range(2, 32) for i in (-2, -1, 0, 1, 2)}
     divisors.update(rng.randrange(3, 2**31) for _ in range(32))
