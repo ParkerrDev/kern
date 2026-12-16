@@ -1,6 +1,6 @@
 # Fresh inputs for 48 command-line programs
 
-[Design](design.md) · [Program costs](programs.csv) · [Task comparisons](pairs.csv) · [Mean and median costs](costs.csv) · [Family analysis](summary.csv) · [Direct register comparisons](direct.md) · [Checked arithmetic updates](updates.md) · [Checked byte accumulation](accumulate.md)
+[Design](design.md) · [Program costs](programs.csv) · [Task comparisons](pairs.csv) · [Mean and median costs](costs.csv) · [Family analysis](summary.csv) · [Direct register comparisons](direct.md) · [Checked arithmetic updates](updates.md) · [Checked byte accumulation](accumulate.md) · [CSV field counting](csv/README.md)
 
 ## Results
 
