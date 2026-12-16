@@ -11,6 +11,7 @@ from statistics import median
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from evaluation.quorum import run as quorum
+from evaluation.matched.report import publish as publish_matched
 
 BASE = Path("evaluation/leaderboard")
 SITE = Path("docs")
@@ -317,6 +318,7 @@ def main(check):
             raise SystemExit("Refresh with python3 evaluation/leaderboard/publish.py")
     else:
         path.write_text(out)
+    publish_matched(check)
     print(f"{len(suites)} comparisons, {sum(len(s['rows']) for s in suites)} values")
 
 

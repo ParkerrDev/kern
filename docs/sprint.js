@@ -81,7 +81,7 @@
     }
     const wins = Object.values(scores).filter(row => row["Metal"].wall < row.Blood.wall).length;
     const clear = Object.values(detail).filter(row => row.wall[1] < 1).length;
-    return "Metal had lower median elapsed time on " + wins + " of 24 commands. " +
+    return "Metal had lower median elapsed time on " + wins + " of " + Object.keys(scores).length + " commands. " +
       "Adjusted 95% intervals supported a lead on " + clear + ".";
   }
   const latestTally = registerStudy("utilities", metalData.bloodUtilities);

@@ -1176,3 +1176,7 @@ footer .brand img { border-radius: 5px }
 @media (forced-colors: active) {
   .records strong, .records small { color: LinkText }
 }
+
+#matched {padding-block:52px;border-top:1px solid var(--line)}
+#matched p {max-width:74ch;margin:12px 0}
+#matched .bench-links {margin-top:22px}

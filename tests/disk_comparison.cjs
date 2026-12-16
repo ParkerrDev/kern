@@ -45,7 +45,7 @@ const context = {
 };
 const load = name => fs.readFileSync("docs/" + name + ".js", "utf8");
 const measures = load("site").match(/const measures = .*?\n};/s)[0];
-const code = ["languages", "data", "race-data", "field", "measurements", "workloads"].map(load).join("\n");
+const code = ["languages", "data", "race-data", "field", "matched-data", "measurements", "workloads"].map(load).join("\n");
 vm.runInNewContext(measures + "\n" + code +
   '\nfunction tokenScores() { return metalData.tokenizers[$("encoding").value] || metalData.metrics; }', context);
 
@@ -190,3 +190,11 @@ get("peer").value = "Zero";
 get("peer").handlers.change();
 assert.equal(get("blood-options").hidden, true);
 assert.equal(location.searchParams.has("rows"), false);
+for (const name of ["TypeScript", "Kotlin", "C#", "PHP", "Lean"]) {
+  get("peer").value = name;
+  get("peer").handlers.change();
+  assert.equal(location.searchParams.get("compare"), name);
+  const links = rows.slice(0,3).map(row => row.children[0].children[0]);
+  assert.deepEqual(links.map(link => link.textContent), ["Matched elapsed", "Matched CPU", "Matched peak RSS"]);
+  assert.ok(links.every(link => link.href === "leaderboard.html?focus=" + encodeURIComponent(name) + "#matched"));
+}

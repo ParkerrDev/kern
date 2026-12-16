@@ -6,7 +6,7 @@ const languages = (() => {
     Zed: "zed.png", Kova: "kova.png", Pomarlang: "pomarlang.svg",
     C: "c.svg", "C++": "cplusplus.svg", Rust: "rust.svg", Swift: "swift.svg", Zig: "zig.svg",
     Go: "go.svg", Python: "python.svg", Ruby: "ruby.svg", Lua: "lua.svg", PHP: "php.svg",
-    JavaScript: "javascript.svg", Node: "nodejs.svg", Deno: "denojs.svg", Bun: "bun.svg",
+    JavaScript: "javascript.svg", TypeScript: "typescript.svg", Kotlin: "kotlin.svg", Node: "nodejs.svg", Deno: "denojs.svg", Bun: "bun.svg",
     Haskell: "haskell.svg", HolyC: "holyc.png", D: "d.ico", Elixir: "elixir.svg", R: "r.svg",
     Cobalt: "co.png", Julia: "julia.svg", Dart: "dart.svg", Rails: "rails.svg", Mojo: "mojo.ico",
     Java: "java.svg", "C#": "csharp.svg", Crystal: "crystal.svg", Fortran: "fortran.svg",

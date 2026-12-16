@@ -1,0 +1,85 @@
+"""Generate benchmark headlines from the same data as the interactive views."""
+
+from datetime import datetime
+import json
+
+from .catalog import SITE
+
+
+def replace_between(page, start, end, content):
+    left, rest = page.split(start)
+    _, right = rest.split(end)
+    return left + start + content + end + right
+
+
+def read_script(file):
+    return json.JSONDecoder().raw_decode((SITE / file).read_text().split(" = ", 1)[1])[
+        0
+    ]
+
+
+def records(page):
+    race = read_script("race-data.js")["field"]
+    times = [c["large"]["ms"] for c in race["cases"].values()]
+    metal = race["cases"]["kern"]["large"]["ms"]
+    rank = 1 + sum(t < metal for t in times)
+    position = "Fastest" if rank == 1 and times.count(metal) == 1 else f"Rank {rank}"
+    word_count = race["large"]["pairs"]
+    data = read_script("data.js")
+    scores = data["bloodUtilities"]["scores"].values()
+    wins = sum(row["SlopLang"]["wall"] < row["Blood"]["wall"] for row in scores)
+    numbers = [
+        (
+            f"{metal:.2f}",
+            "ms",
+            f"{position} of {len(times)} on {word_count:,} word pairs",
+        ),
+        (data["metrics"]["Kern"]["bytes"], "bytes", "Linux x86-64 clamp program"),
+        (wins, f"/ {len(scores)}", "CLI tasks with lower median time"),
+    ]
+    before, middle = page.split('<div class="records">')
+    region, after = middle.split("</div>", 1)
+    rows = region.split("<strong>")
+    for i, (score, unit, label) in enumerate(numbers, 1):
+        rows[i] = (
+            f"{score} <small>{unit}</small></strong>\n          <em>{label}</em>"
+            + rows[i].split("</em>")[1]
+        )
+    return before + '<div class="records">' + "<strong>".join(rows) + "</div>" + after
+
+
+def headline(path, page, data):
+    count = len(data["overall"])
+    tasks = len(data["tasks"])
+    families = len(data["families"])
+    latest = next(iter(data["history"].values()))
+    date = datetime.fromisoformat(latest["finished"]).date().isoformat()
+    tag = "h1" if path.name == "leaderboard.html" else "h2"
+    title = f"{tasks} programs. {count} languages."
+    note = f"{families} families, one algorithm per program. Each fresh process handles {data['batch']} inputs."
+    summary = f'<{tag} id="matched-title">{title}</{tag}><p>{note}</p>'
+    proof = f"{data['measured']:,} timed launches · Two sessions · One Linux CPU · {date} UTC"
+    if tag == "h2":
+        page = records(page)
+        test = data["tests"]["Metal"]
+        low, high = test["interval"]
+        outcome = {
+            "lower": "Metal took less time than C",
+            "higher": "Metal took more time than C",
+            "uncertain": "The difference from C was inconclusive",
+        }[test["direction"]]
+        summary += f"<p>{outcome} across the selected families. The median Metal-to-C time ratio was {test['ratio']:.3f}×, with a simultaneous 95% interval of {low:.3f}× to {high:.3f}×.</p>"
+    conditions = {
+        "cpu_pressure_over_5pct": "CPU pressure",
+        "io_pressure_over_5pct": "I/O pressure",
+        "cpu_throttle_counter_increased": "CPU throttling",
+        "gpu_throttle_observed": "GPU throttling",
+    }
+    flags = ", ".join(
+        conditions.get(key, key.replace("_", " ")) for key in data["host"]["risks"]
+    )
+    note = f" Observed {flags}." if flags else ""
+    summary += f'<p class="small caption">{proof}. Local study, unscored.{note}</p>'
+    return replace_between(
+        page, "<!-- matched:begin -->", "<!-- matched:end -->", summary
+    )

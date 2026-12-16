@@ -107,7 +107,7 @@ const workloadGroups = (() => {
   if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "words", "columns", "thresholds", "queries", "updates", "compound", "groups", "objects", "awk", "space", "subtrees", "branches", "settled", "ranked", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(metalRace.field.cases);
-  const names = new Set([...Object.keys(metalData.metrics), ...field.map(row => row.name), "Blood"]);
+  const names = new Set([...Object.keys(metalData.metrics), ...Object.keys(matchedData.overall), ...field.map(row => row.name), "Blood"]);
   names.delete("Metal");
   names.delete("Strict");
   const labels = {Zero: "ZeroLang", ObjC: "Objective-C", "ASM x86-64": "Assembly (x86-64)"};
@@ -139,6 +139,7 @@ const workloadGroups = (() => {
   ];
   const covered = {
     All: names,
+    "Matched programs": new Set(Object.keys(matchedData.overall)),
     Tokens: new Set(Object.keys(metalData.metrics)),
     Clamp: new Set([...Object.keys(metalData.metrics).filter(name => Number.isFinite(metalData.metrics[name].process)),
       ...Object.keys(metalData.matched.clamp)]),
@@ -218,6 +219,15 @@ const workloadGroups = (() => {
     body.replaceChildren();
     languages.label(document.getElementById("metallang-title"), "Metal");
     languages.label(document.getElementById("peer-title"), name, labels[name] || name);
+    const sample = matchedData.overall[name];
+    if (sample) {
+      const link = "leaderboard.html?focus=" + encodeURIComponent(name) + "#matched";
+      for (const [i, label] of ["Matched elapsed", "Matched CPU", "Matched peak RSS"].entries()) {
+        add(label, link, matchedData.overall.Metal[i], sample[i], i === 2 ? " KiB" : " ms", i === 2 ? 1 : 3);
+      }
+      notes.push("Matched rows show typical costs across " + Object.keys(matchedData.families).length +
+        " families, including launch. Open a row for the comparison with C and its uncertainty.");
+    }
     if (name === "Zero") notes.push("Historical compiler results. The clamp test used ZeroLang 0.3.4 with its tiny profile and imported the projection before each build. ZeroLang 0.10 takes machine code directly and needs a separate comparison.");
     if (covered.Proofs.has(name)) {
       for (const [key, file, label] of proofs) {

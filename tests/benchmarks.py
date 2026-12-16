@@ -284,6 +284,10 @@ class Pilot(unittest.TestCase):
         subprocess.run([sys.executable, "-m", "evaluation.field.report", "--check"], check=True)
         subprocess.run([sys.executable, "-m", "unittest", "evaluation.field.test_field"], check=True)
 
+    def test_matched_study(self):
+        subprocess.run([sys.executable, "-m", "evaluation.matched.tokens", "--check"], check=True)
+        subprocess.run([sys.executable, "-m", "unittest", "evaluation.matched.test_report"], check=True)
+
     def test_driver_tokens(self):
         subprocess.run([sys.executable, "-m", "evaluation.leaderboard.compact", "--check"], check=True)
         with Path("docs/driver-tokens.csv").open() as table:

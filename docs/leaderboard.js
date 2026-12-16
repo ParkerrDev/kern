@@ -4,11 +4,12 @@
   const $ = id => document.getElementById(id);
   const url = new URL(location.href);
   const query = url.searchParams;
+  window.addEventListener("matchedchange", () => { url.search = location.search; });
   const {editions, revision} = languageData;
   const run = Object.hasOwn(editions, query.get("run")) ? query.get("run") : "latest";
   const edition = editions[run];
   const {sample, repeat} = languages.present(edition || languageData);
-  const studies = languageData.catalog;
+  const studies = languageData.catalog.concat(matchedStudies);
   const catalog = languages.present(edition ?
     [...edition.core, ...studies.filter(s => s.area !== "Core suite")] : studies);
   const {rank, collect, frontier, paired, keys, byTask} = indexMath;
@@ -64,7 +65,7 @@
     if (img) return img.outerHTML;
     return `<span class="mono-logo" aria-hidden="true">${safe(name.slice(0,2))}</span>`;
   }
-  const label = n => `<span class="language">${logo(n)}${safe(n)}</span>`;
+  const label = n => `<span class="language">${logo(n)}${safe(n==="Zero"?"ZeroLang":n)}</span>`;
   const datestr = new Date(sample.date+"T12:00:00Z").toLocaleDateString("en-US",
     {month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
   const measured = sample.runs.filter(r=>r[0]>=0).length;
@@ -153,7 +154,7 @@
     const matching = field.filter(r=>(r.name+" "+runtime[r.name]+" "+r.info.version).toLowerCase().includes(input));
     const hits = new Map();
     if (input) catalog.forEach((study,id)=>{
-      const match=study.rows.find(([n])=>n.toLowerCase().includes(input));
+      const match=study.rows.find(([n])=>(n==="Zero"?"ZeroLang":n).toLowerCase().includes(input));
       if (match && !hits.has(study.area)) hits.set(study.area,[match[0],id]);
     });
     const more=$("more-hits");
@@ -516,7 +517,9 @@
       const [lang,version]=name.split(" · ");
       const place=field.findIndex(r=>r[1]===n)+1;
       const needle=$("filter").value.trim().toLowerCase();
-      const hit=needle && name.toLowerCase().includes(needle);
+      const target = query.get("entry");
+      const hit = target ? languages.language(name) === languages.language(target) :
+        needle && (name==="Zero"?"ZeroLang":name).toLowerCase().includes(needle);
       return `<li class="${hit?"hit":""}"><span>${place}</span><span>${label(lang)}${version?`<small>${safe(version)}</small>`:""}</span>
         <div class="track"><i style="width:${min/n*100}%"></i></div>
         <b>${fmt(n, n<10?3:2)} ${study.unit}</b><span>${n===min?"1×":fmt(n/min,2)+"×"}</span></li>`;
@@ -525,10 +528,11 @@
       <a class="btn" href="${study.file}">Source ${icon("external")}</a></div>
       <ol>${field.slice(0,8).map(bar).join("")}</ol>`+
       (field.length>8 ? `<details><summary>Show ${field.length-8} more results</summary><ol>${field.slice(8).map(bar).join("")}</ol></details>`:"");
+    if ($("study").querySelector("details li.hit")) $("study").querySelector("details").open=true;
     $("study-note").textContent=study.note+" Bar length is the lowest cost divided by the row’s cost. The last column shows the cost multiple.";
     setParam("suite",area,"Core suite");setParam("task",task,tasks[0]);setParam("metric",metric,metrics[0]);sync();
   }
-  $("catalog-size").textContent=`${fmt(catalog.reduce((s,c)=>s+c.rows.length,0))} values in ${catalog.length} comparisons across ${areas.length} study groups. Each ranking stands on its own.`;
+  $("catalog-size").textContent=`${fmt(catalog.reduce((s,c)=>s+c.rows.length,0))} values in ${fmt(catalog.length)} comparisons across ${areas.length} study groups. Each ranking stands on its own.`;
 
   const pitfalls = [
     ["Choose only favorable tasks","All core entries face the same tasks. The five tasks themselves reflect the publisher’s choices. Compare a different suite before generalizing.","https://www.spec.org/cpu2017/Docs/runrules.html","SPEC run rules"],

@@ -4,7 +4,7 @@ The website serves these files locally. The navigation uses the white [GitHub In
 
 ## Benchmark marks
 
-* Crystal, C#, Fortran, Java, Nim, OCaml, Perl and V also use [Devicon](https://github.com/devicons/devicon/tree/master/icons) under its [MIT license](devicon-license.txt).
+* Crystal, C#, Fortran, Java, TypeScript, Kotlin, Nim, OCaml, Perl and V also use [Devicon](https://github.com/devicons/devicon/tree/master/icons) under its [MIT license](devicon-license.txt).
 * The [Codon](https://docs.exaloop.io/img/favicon.png) and [Chez Scheme](https://cisco.github.io/ChezScheme/favicon.ico) marks come from their project sites. The [Lisp logo by Jooja](https://commons.wikimedia.org/wiki/File:Lisp_logo.svg) is used unchanged under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 * The SVGs for C, Rust, Zig, Swift, JavaScript, Deno, Bun, Node.js, PHP, Python, Ruby, Lua, Haskell, Elixir, R, Julia and Dart come from the [Devicon project](https://github.com/devicons/devicon/tree/master/icons). The Go wordmark and plain Objective-C and Rails SVGs come from the same project. See the [MIT license](devicon-license.txt).
 * The [C++ logo](https://github.com/isocpp/logos/blob/master/cpp_logo.svg) is a trademark of the [Standard C++ Foundation](https://isocpp.org/home/terms-of-use).

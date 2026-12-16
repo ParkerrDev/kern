@@ -11,15 +11,19 @@
   <meta name="description" content="Rank programming language implementations on shared workloads. Change the weights, inspect individual runs and compare independent benchmark suites.">
   <link rel="icon" href="index-mark.svg?v=f9ec76a495a2">
   <link rel="stylesheet" href="leaderboard.css?v=c996207c02fa">
-  <script defer src="languages.js?v=9b9c3266353b"></script>
-  <script defer src="index-math.js"></script>
+  <script defer src="languages.js?v=f38c52795eba"></script>
+  <link rel="stylesheet" href="matched.css?v=678d21b925ce">
+  <script defer src="matched-data.js?v=89fd5bf524ed"></script>
+  <script defer src="matched-utilities.js?v=12af9fd5208a"></script>
+  <script defer src="matched.js?v=430c6ea3b2da"></script>
+  <script defer src="index-math.js?v=d410e185058e"></script>
   <script defer src="leaderboard-data.js?v=5e5b6d2a4730"></script>
-  <script defer src="leaderboard.js?v=f51371bb8097"></script>
+  <script defer src="leaderboard.js?v=19312ff1e6bb"></script>
   <link rel="stylesheet" href="finish.css?v=3e6575430da6">
   <script defer src="finish.js?v=c5ec498d81c2"></script>
 </head>
 <body>
-<a href="#programs" class="skip">Skip to program averages</a>
+<a href="#matched" class="skip">Skip to results</a>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
   <symbol id="link" viewBox="0 0 24 24"><path d="m14 10-4 4m1-8 2-2a5 5 0 0 1 7 7l-3 3a5 5 0 0 1-7 0m3 4-2 2a5 5 0 0 1-7-7l3-3a5 5 0 0 1 7 0"/></symbol>
@@ -33,22 +37,54 @@
 </svg>
 <header>
   <div class="wrap mast">
-    <a href="#ranking" class="brand"><img src="index-mark.svg?v=f9ec76a495a2" width="34" height="34" alt="">Language Index</a>
+    <a href="#matched" class="brand"><img src="index-mark.svg?v=f9ec76a495a2" width="34" height="34" alt="">Language Index</a>
     <nav aria-label="Sections">
-      <a href="#programs" aria-current="location">Programs</a><a href="#ranking">Index</a><a href="#compare">Compare</a>
-      <a href="#benchmarks">Explorer</a><a href="#method">Method</a>
+      <a href="#matched" aria-current="location">Results</a><a href="#match-method">Method</a><a href="#directory">Languages</a><a href="#programs">Archive</a>
+      <a href="#benchmarks">Explorer</a>
     </nav>
     <div class="project"><a href="./"><img src="mark.svg?v=183f61e9228e" alt="" width="20" height="20">Metal</a>
-      <a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/leaderboard" aria-label="Source on GitHub"><img src="logos/github.svg" alt="" width="21" height="21"></a>
+      <a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/matched" aria-label="Source on GitHub"><img src="logos/github.svg" alt="" width="21" height="21"></a>
     </div>
   </div>
 </header>
 <main class="wrap">
   <noscript>Enable JavaScript for interactive rankings or <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/leaderboard/results.json">read the five-job trials</a> or <a href="program-means.csv">download the program averages</a>.</noscript>
+  <section id="matched" aria-labelledby="matched-title">
+    <div class="split match-intro">
+      <div><!-- matched:begin --><h1 id="matched-title">96 programs. 19 languages.</h1><p>24 families, one algorithm per program. Each fresh process handles 160 inputs.</p><p class="small caption">14,592 timed launches · Two sessions · One Linux CPU · 2026-12-16 UTC. Local study, unscored. Observed CPU pressure, CPU throttling, GPU throttling, I/O pressure.</p><!-- matched:end --></div>
+      <a class="btn primary" href="matched.csv" download><svg><use href="#download"/></svg>Download CSV</a>
+    </div>
+    <div id="match-controls">
+      <label>Measure<select id="match-measure"><option>Elapsed time</option><option>CPU time</option><option>Peak memory</option><option>Source · o200k_base</option><option>Source · cl100k_base</option><option>Source · p50k_base</option></select></label>
+      <label>Family<select id="match-family"></select></label>
+      <label>Program<select id="match-program"></select></label>
+      <label>Highlight<select id="match-language"></select></label>
+    </div>
+    <p id="match-caption" aria-live="polite"></p>
+    <div class="gridbox"><table id="match-table" aria-describedby="match-caption"><thead></thead><tbody></tbody></table></div>
+    <p id="match-note"></p>
+    <details id="match-method"><summary>How we tested the differences</summary><div id="match-evidence"></div></details>
+    <div class="program-links">
+      <a id="match-raw" download>Raw trials</a><a href="matched-source.csv" download>Whole-file tokens</a><a href="matched-sources.zip" download>All benchmark sources</a>
+      <a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/matched">Reproduce the study</a>
+      <a href="#directory">Language coverage ↓</a>
+    </div>
+  </section>
+  <section id="directory" aria-labelledby="directory-title">
+    <h2 id="directory-title">Language coverage</h2>
+    <p id="language-counts"></p>
+    <div class="language-search">
+      <input type="search" aria-label="Search languages" id="language-search" placeholder="Find a language">
+      <select id="language-status" aria-label="Filter by coverage"><option>All languages</option><option>Matched</option><option>Other studies only</option><option>Unmeasured</option></select>
+    </div>
+    <div id="language-choices" aria-label="Languages" role="group"></div>
+    <div id="language-links" aria-live="polite"></div>
+    <p class="small">Includes the named entries in the <a href="https://survey.stackoverflow.co/2026/technology/data">2026 Stack Overflow survey</a>, project comparators and other languages. Tools, proof checkers and earlier studies have their own results. They contribute no votes to the matched study.</p>
+  </section>
   <section id="programs" aria-labelledby="program-title">
     <div class="intro split">
       <div>
-        <h1 id="program-title">48 programs. Six languages.</h1>
+        <h2 id="program-title">Original 48-program study</h2>
         <p>Two sessions on one Linux machine. Six tasks per family. Each task counts once.</p>
       </div>
       <a class="btn primary" href="program-means.csv" download><svg><use href="#download"/></svg>Download averages</a>
@@ -85,9 +121,9 @@
   <section id="ranking">
     <div class="intro split">
       <div>
-        <h2>Five-job index.</h2>
+        <h2>Five-job archive</h2>
         <p id="subtitle">Five jobs in one program per language on Linux x86-64.</p>
-        <p class="small">This earlier study scores one program per language. The <a href="#programs">48-program averages</a> use a separate sample.</p>
+        <p class="small">This earlier study scores one program per language. Implementations may use different algorithms. The <a href="#programs">48-program averages</a> use a separate sample.</p>
       </div>
       <div class="actions">
         <button id="share" class="btn"><svg><use href="#link"/></svg><span>Share</span></button>
@@ -150,6 +186,7 @@
   <section id="method">
     <h2>How the rankings work</h2>
     <p>The separate 4,096-input follow-up used the same executables and 12 measured batches per session. It tests how the results change as each launch handles more work. The original batch size was 256.</p>
+    <p>The <a href="#match-method">matched study</a> uses one algorithm per task and reports uncertainty across families. The remaining notes cover the earlier studies.</p>
     <p>The <a href="#programs">program study</a> measures 48 matched tasks in six languages. Each session has six timed builds and 24 process measurements per mode per program. We average the two session medians, then give every program equal weight. The paired ratio averages log cost ratios before converting back to a multiple. The <a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/field">study protocol</a> explains input selection, shared code and uncertainty. The following scoring rules apply only to the five-job index.</p>
     <p>The Metal project wrote the core suite and competes in it. The results describe these programs on this hardware. They have no independent replication yet.</p>
     <div id="method-facts"></div>

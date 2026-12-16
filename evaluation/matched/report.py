@@ -1,0 +1,213 @@
+"""Validate every archived session and refresh both sites from the latest finish."""
+
+import argparse
+import csv
+from datetime import datetime, timezone
+from functools import cache
+import gzip
+import io
+import json
+from pathlib import Path
+import re
+import zipfile
+
+from .tokens import ENCODINGS, extend
+from .analysis import fold, FAMILIES, METRICS
+from .build import files, plan, sha, LANGS
+from .catalog import directory, SITE, utilities, historical
+from .pages import headline
+from .run import ENV, FIELDS, TASKS, BLOCKS, protocol, schedule
+
+RUNS = SITE / "matched-runs"
+ASSET = re.compile(
+    r'((?:href|src)="((?:\.\./)?[\w./-]+\.(?:js|css|svg))\?v=)[0-9a-f]{12}"'
+)
+
+
+@cache
+def specification():
+    return protocol(), {name: plan(name) for name in LANGS}
+
+
+def require(ok, what):
+    if not ok:
+        raise ValueError(f"invalid matched archive: {what}")
+
+
+def validate(data):
+    manifest, plans = specification()
+    require(data["protocol"] == manifest and data["env"] == ENV, "protocol")
+    require(set(data["entries"]) == set(plans), "implementation set")
+    for name, spec in plans.items():
+        info = data["entries"][name]
+        require(all(info[k] == v for k, v in spec.items()), name)
+        require(
+            info["version"]
+            and all(
+                re.fullmatch("[a-f0-9]{64}", info[k]) for k in ("artifact", "tool")
+            ),
+            name,
+        )
+    require(re.fullmatch("[a-f0-9]{40}", data["revision"]), "revision")
+    require(data["host"]["samples"] > 0 and data["model"] and data["cpu"] >= 0, "host")
+    start, finish = (datetime.fromisoformat(data[k]) for k in ("started", "finished"))
+    require(
+        start.tzinfo == finish.tzinfo == timezone.utc and finish > start, "UTC window"
+    )
+    rows = iter(data["rows"])
+    for session, task, block, order, _, wanted in schedule():
+        digest = sha(wanted)
+        for lang in order:
+            row = next(rows, [])
+            require(
+                len(row) == len(FIELDS) and row[:4] == [session, task, block, lang],
+                (session, task, block, lang),
+            )
+            require(row[-1] == digest, "output digest")
+            require(
+                all(type(v) is int and v >= 0 for v in row[4:-1]) and row[4] > 0,
+                "meter",
+            )
+    require(next(rows, None) is None, "extra trial")
+    return finish.strftime("%Y%m%dT%H%M%S%fZ.json.gz")
+
+
+def read(raw):
+    data = json.loads(gzip.decompress(raw))
+    return validate(data), data
+
+
+def latest(paths):
+    found = {}
+    selected = None
+    for path in paths:
+        raw = path.read_bytes()
+        name, data = read(raw)
+        require(path.name == name and name not in found, "archive filename")
+        found[name] = dict(
+            finished=data["finished"], revision=data["revision"], sha256=sha(raw)
+        )
+        if selected is None or name > selected[0]:
+            selected = name, data
+    require(selected, "empty history")
+    name, data = selected
+    return data, {k: found[k] for k in sorted(found, reverse=True)}
+
+
+def source_bundle():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as archive:
+        for lang, ext in LANGS.items():
+            for path, text in files(lang).items():
+                info = zipfile.ZipInfo(f"{ext}/{path}")
+                info.create_system = 3
+                archive.writestr(info, text)
+    return buf.getvalue()
+
+
+def csv_bytes(tasks):
+    buf = io.StringIO()
+    out = csv.writer(buf, lineterminator="\n")
+    out.writerow(["family", "task", "language", *METRICS, *ENCODINGS])
+    for task, field in tasks.items():
+        for name, cost in field.items():
+            out.writerow([TASKS[task], task, name, *cost])
+    return buf.getvalue().encode()
+
+
+def js(name, data):
+    text = json.dumps(data, separators=(",", ":"), allow_nan=False)
+    return f"const {name} = {text};\n".encode()
+
+
+def rounded(obj):
+    if isinstance(obj, dict):
+        return {k: rounded(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [rounded(v) for v in obj]
+    if isinstance(obj, float):
+        return float(f"{obj:.10g}")
+    return obj
+
+
+def outputs():
+    data, history = latest(RUNS.glob("*.json.gz"))
+    table = fold(data["rows"])
+    extend(table)
+    tools = utilities()
+    archive = historical()
+    groups = directory(LANGS, tools, archive)
+    n = len(TASKS)
+    count = 2 * BLOCKS * n * len(LANGS)
+    batch = len(next(schedule())[4]) - 1
+    payload = dict(
+        **rounded(table),
+        groups=groups,
+        encodings=ENCODINGS,
+        programs=FAMILIES,
+        history=history,
+        measured=count,
+        batch=batch,
+        launches=len(data["rows"]),
+        cpu=data["cpu"],
+        model=data["model"],
+        versions={n: info["version"] for n, info in data["entries"].items()},
+        host=data["host"],
+    )
+    yield SITE / "matched-data.js", js("matchedData", payload)
+    yield (
+        SITE / "matched-utilities.js",
+        js("matchedUtilities", tools) + js("matchedArchive", archive),
+    )
+    yield SITE / "matched.csv", csv_bytes(table["tasks"])
+    totals = io.StringIO()
+    out = csv.writer(totals, lineterminator="\n")
+    out.writerow(["language", *ENCODINGS])
+    out.writerows([lang, *values] for lang, values in table["complete"].items())
+    yield SITE / "matched-source.csv", totals.getvalue().encode()
+    yield SITE / "matched-sources.zip", source_bundle()
+    for page in sorted(SITE.rglob("*.html")):
+
+        def stamp(match):
+            content = (page.parent / match[2]).read_bytes()
+            return match[1] + sha(content)[:12] + '"'
+
+        html = page.read_text()
+        if page in (SITE / "index.html", SITE / "leaderboard.html"):
+            html = headline(page, html, payload)
+        if ASSET.search(html):
+            html = ASSET.sub(stamp, html)
+            yield page, html.encode()
+
+
+def publish(check):
+    for path, raw in outputs():
+        if path.exists() and path.read_bytes() == raw:
+            continue
+        if check:
+            raise SystemExit(f"Stale {path}. Run make site.")
+        path.write_bytes(raw)
+        print("refreshed", path)
+
+
+def main():
+    cli = argparse.ArgumentParser()
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true")
+    mode.add_argument("--import-run", type=Path)
+    opt = cli.parse_args()
+    if opt.import_run:
+        raw = opt.import_run.read_bytes()
+        name, _ = read(raw)
+        RUNS.mkdir(exist_ok=True)
+        path = RUNS / name
+        if path.exists():
+            require(path.read_bytes() == raw, "conflicting run")
+        else:
+            with path.open("xb") as f:
+                f.write(raw)
+    publish(opt.check)
+
+
+if __name__ == "__main__":
+    main()

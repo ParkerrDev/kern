@@ -1,4 +1,6 @@
-# Language Index
+# Language Index five-job archive
+
+The [matched study](../matched/README.md) supplies the current comparison on both sites. This directory retains the earlier scores and builds the explorer.
 
 [Open the leaderboard](https://metal-lang.org/leaderboard) · [First run](results.json) · [Repeat](repeat.json) · [Scoring code](../../docs/index-math.js) · [Experiment](run.py) · [Compiler architecture notes](architecture.md)
 

@@ -142,3 +142,5 @@ for(const s of catalog) {
   }
 }
 console.log("Checked trials, index, resampling, frontier and",seen.size,"comparisons");
+
+require("./matched.cjs");
