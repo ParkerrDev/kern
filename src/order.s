@@ -1192,7 +1192,38 @@ o_bounds:
     cmp rax,offset o_le
     je .Lo_match_le
     cmp rax,offset o_ne
+    je .Lo_match_ne
+    cmp rax,offset o_eq
+    je .Lo_match_commute
+    # Only min, max, and, or remain. Equality is not idempotent.
+    cmp rdi,rsi
+    je .Lo_match_first
+    cmp rax,offset o_min
+    je .Lo_match_extrema
+    cmp rax,offset o_max
     jne .Lo_match_commute
+.Lo_match_extrema:
+    # One level only. If the other operand already occurs in an
+    # extremum of the same kind, keep that extremum's representative.
+    .macro o_contains inner,other,keep
+        cmp \inner,offset o_code
+        jb 2f
+        cmp \inner,r13
+        jae 2f
+        cmp [\inner+16],rax
+        jne 2f
+        .irp field,24,32
+            mov rcx,[\inner+\field]
+            o_number rcx
+            cmp rcx,\other
+            je \keep
+        .endr
+2:
+    .endm
+    o_contains rdi,rsi,.Lo_match_first
+    o_contains rsi,rdi,.Lo_match_second
+    jmp .Lo_match_commute
+.Lo_match_ne:
     mov eax,offset o_eq
     inc r15d
 .Lo_match_commute:
@@ -1215,8 +1246,22 @@ o_bounds:
     o_number rsi
     mov rdx,[r13+40]
     o_number rdx
+    # Matching last operands determine either a selection or a median.
+    cmp rsi,rdx
+    je .Lo_match_second
     cmp rax,offset o_select
+    je .Lo_match_select
+    cmp rdi,rsi
+    je .Lo_match_first
+    cmp rdi,rdx
     jne .Lo_lookup
+.Lo_match_first:
+    mov [r13],rdi
+    jmp .Lo_match_next
+.Lo_match_second:
+    mov [r13],rsi
+    jmp .Lo_match_next
+.Lo_match_select:
     test rdi,rdi
     jns .Lo_lookup
     neg rdi

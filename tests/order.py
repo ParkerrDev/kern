@@ -537,9 +537,8 @@ class Order(unittest.TestCase):
         self.compare("law bad(a,b,c,d)=a==if a<b && c<d {a}else{b}", "E34")
         self.compare("law opaque(a,b,c,d,e,f)=if a<b {max(c,d)}else{min(e,f)}"
                      "==if b>a {max(c,d)}else{min(e,f)}")
-        # Repeated extrema are equivalent but need a different proof.
         self.compare("law opaque(a,b,c,d,e,f)=if a<b {max(c,d)}else{min(e,f)}"
-                     "==if b>a {max(max(c,d),c)}else{min(e,f)}", incomplete=True)
+                     "==if b>a {max(max(c,d),c)}else{min(e,f)}")
 
     def test_matching_guards(self):
         for op, reverse, opposite in (("<", ">", ">="), (">", "<", "<="),
@@ -561,19 +560,50 @@ class Order(unittest.TestCase):
         self.compare("law tie(a,b,c,d,e,f)=(if a<b {max(c,d)}else{min(e,f)})"
                      "==(if b>=a {max(c,d)}else{min(e,f)})", "E34")
 
+    def test_repeated_operands(self):
+        prefix = "law same(a,b,c,d,e,f)=(if a<b {c}else{max(d,max(e,f))})=="
+        for yes in ("max(c,c)", "min(c,c)", "median(c,c,d)", "median(c,d,c)",
+                    "median(d,c,c)", "if d<a {c}else{c}"):
+            self.compare(prefix + f"if b>a {{{yes}}}else{{max(max(f,e),d)}}")
+        for yes in ("max(c,d)", "min(d,c)", "median(c,d,d)", "median(d,c,d)",
+                    "median(d,d,c)", "if d<a {c}else{d}"):
+            self.compare(prefix + f"if b>a {{{yes}}}else{{max(max(f,e),d)}}", "E34")
+        for op in ("min", "max"):
+            expr = f"{op}(c,d)"
+            lhs = f"law same(a,b,c,d,e,f)=(if a<b {{{expr}}}else{{max(e,f)}})=="
+            for x in ("c", "d", "e"):
+                for y in (f"{op}({expr},{x})", f"{op}({x},{expr})"):
+                    self.compare(lhs + f"if a<b {{{y}}}else{{max(e,f)}}",
+                                 "E34" if x == "e" else None)
+            other = "max" if op == "min" else "min"
+            self.compare(lhs + f"if a<b {{{other}({expr},c)}}else{{max(e,f)}}", "E34")
+        # Reuse the signed Boolean number, including when it is negated.
+        lhs = "law same(a,b,c,d,e,f)=(if a>=b {max(c,d)}else{min(e,f)})=="
+        for op in ("&&", "||"):
+            self.compare(lhs + f"if a>=b {op} !(a<b) {{max(c,d)}}else{{min(e,f)}}")
+            self.compare(lhs + f"if a>=b {op} a<b {{max(c,d)}}else{{min(e,f)}}", "E34")
+        for op in ("==", "!="):
+            self.compare(lhs + f"if (a>=b){op}(a>=b) {{max(c,d)}}else{{min(e,f)}}", "E34")
+        # Distinct raw nodes can have the same representative.
+        self.compare(lhs + "if b<=a {median(max(d,c),e,max(c,d))}else{min(e,f)}")
+        self.compare(lhs + "if b<=a {median(max(d,c),e,min(c,d))}else{min(e,f)}", "E34")
+
     def test_guard_table_limit(self):
         args = ",".join(x+":int" for x in "abcdef")
-        for count in (62, 63):
-            # One comparison, count distinct extrema, one conditional.
+        for count, repeated in ((62, False), (63, False), (63, True)):
+            # Alternating operands keep all extrema distinct. Repeating
+            # the same operand needs only one key per branch.
             left, right = "c", "e"
             for i in range(count):
                 if i % 2:
-                    left = f"max(d,{left})"
+                    x = "d" if repeated or i % 4 == 1 else "a"
+                    left = f"max({x},{left})"
                 else:
-                    right = f"min(f,{right})"
+                    x = "f" if repeated or i % 4 == 0 else "b"
+                    right = f"min({x},{right})"
             src = (f"law big({args})=(if a<b {{{left}}}else{{{right}}})"
                    f"==(if b>a {{{left}}}else{{{right}}})")
-            self.compare(src, incomplete=count == 63)
+            self.compare(src, incomplete=count == 63 and not repeated)
             self.compare(src.replace("b>a", "b>=a"), "E34")
 
     def test_threshold_lanes(self):

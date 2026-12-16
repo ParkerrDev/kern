@@ -1174,10 +1174,43 @@ law flag(a,b,c,d)=(if max(a,c)<max(b,d) {0}else{1})==(if max(b,d)>max(a,c) {0}el
 law repeated(a,b,c,d)=(if a<b {c}else{d})==(if a<b {max(c,c)}else{d})
 ```
 
-Checked separately, `flag` fell from 280,214 to 236 units. The table
-does not reduce `max(c,c)` to `c`, so `repeated` still needed rank
+At [d0c0bc49](https://github.com/ParkerrDev/metal-lang/commit/d0c0bc497190b312bce33f964bc160f68a6f2d50),
+`flag` fell from 280,214 to 236 units, but `repeated` still needed rank
 search and rose from 65,930 to 65,979 units. These are internal work
-charges, not elapsed times. Larger unmatched expressions may need Z3.
+charges, not elapsed times.
+
+#### Repeated operands
+
+The [checker](../src/order.s) now gives `max(c,c)` the number of `c`.
+It also recognizes one level of nesting, such as `max(max(c,d),c)`.
+It requires the same operation at both levels. Replacing the outer
+maximum with a minimum would change the answer when `d > c`.
+
+The [Lean model](../proofs/Order.lean) covers both extrema, a median with
+two equal operands, repeated Boolean conjunction or disjunction, and a
+conditional with equal branches. Comparisons have separate rules.
+The [tests](../tests/order.py) check negation, changed operands and the
+64-entry table limit. Larger unmatched expressions can still require Z3.
+
+In a local, unscored comparison with
+[90032a6c](https://github.com/ParkerrDev/metal-lang/commit/90032a6c51b43cf8cffd2e21cc77f3c5d9cd5cb3),
+`repeated` took 132 units, down from 65,979. The native compiler grew
+by 24 bytes and the cross compiler by 32 bytes in this build.
+The [replay](../evaluation/builds/selection_choices.py) covers four
+rewrites, six comparisons and four through eight inputs. The local checker
+proved all 120 valid laws, up from 48. Both versions returned E47 on all
+120 mutations without a solver. Z3 rejected all 120. Solver scripts and
+executable bytes matched for 360 builds. All 2,160 results matched the
+independent calculation on x86-64 Linux, emulated Arm64 Linux and Wasm
+in Node.
+
+Build the previous cross compiler at the linked revision with its solver
+available next to it, then run the following in the current checkout.
+
+```sh
+make -j1 kern-cross
+python3 evaluation/builds/selection_choices.py --repeated /path/to/previous/kern-cross
+```
 
 #### When calls differ after the first argument
 

@@ -505,6 +505,23 @@ theorem commute (x y : Int) (a b : Bool) :
     (a && b) = (b && a) ∧ (a || b) = (b || a) := by
   cases a <;> cases b <;> simp [eq_comm] <;> omega
 
+theorem repeated (x y : Int) (b : Bool) :
+    min x x = x ∧ max x x = x ∧ (b && b) = b ∧ (b || b) = b ∧
+    median x x y = x ∧ median x y x = x ∧ median y x x = x := by
+  unfold median
+  cases b <;> simp <;> omega
+
+theorem contains (x y : Int) :
+    min (min x y) x = min x y ∧ min (min x y) y = min x y ∧
+    min x (min x y) = min x y ∧ min y (min x y) = min x y ∧
+    max (max x y) x = max x y ∧ max (max x y) y = max x y ∧
+    max x (max x y) = max x y ∧ max y (max x y) = max x y := by
+  omega
+
+theorem sameBranch {α : Type} (test : Bool) (x : α) :
+    (if test then x else x) = x := by
+  cases test <;> rfl
+
 theorem swap {α : Type} (test negated : Bool) (yes no : α) :
     (if test ^^ negated then yes else no) =
     (if test then (if negated then no else yes) else (if negated then yes else no)) := by

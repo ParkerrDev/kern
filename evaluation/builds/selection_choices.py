@@ -70,6 +70,30 @@ def guard_program(n, mode, relation, mutate):
             f"law same({args})=main({args})==({rule})\n")
 
 
+def repeated_program(n, mode, relation, mutate):
+    names = "abcdefgh"[:n]
+    args = ",".join(names)
+    low, high = fold("min", names[2:]), fold("max", names[2:])
+    # Keep the law fixed. On a tail with distinct endpoints each
+    # mutation changes the value on at least one side of the guard.
+    if mode == "same":
+        x, y = ("a", "b") if mutate else (low, high)
+        yes, no = f"max({low},{x})", f"min({high},{y})"
+    elif mode == "nested":
+        x, y = ("a", "b") if mutate else (names[-1], names[-1])
+        yes, no = f"min({x},{low})", f"max({high},{y})"
+    elif mode == "median":
+        x, y = (high, low) if mutate else (low, high)
+        yes, no = f"median({low},{high},{x})", f"median({y},{high},{low})"
+    else:
+        x, y = (high, low) if mutate else (low, high)
+        yes, no = f"if c<d {{{low}}}else{{{x}}}", f"if c<d {{{high}}}else{{{y}}}"
+    body = f"if a{relation}b {{{yes}}}else{{{no}}}"
+    rule = f"if a{relation}b {{{low}}}else{{{high}}}"
+    return (f"fn main({args})={body}\n"
+            f"law same({args})=main({args})==({rule})\n")
+
+
 def check(tool, src, local, mutated):
     flags = LOCAL if local else ()
     p = subprocess.run([tool, "check", src, *flags], cwd=ROOT, capture_output=True, timeout=15)
@@ -109,7 +133,7 @@ def run(out, target, n, op, guard=None):
             raise ValueError((target, args, expected, got))
 
 
-def replay(previous, current, src, guards=False):
+def replay(previous, current, src, guards=False, repeated=False):
     old_hash = sha256(previous.read_bytes()).hexdigest()
     new_hash = sha256(current.read_bytes()).hexdigest()
     if old_hash == new_hash:
@@ -119,6 +143,9 @@ def replay(previous, current, src, guards=False):
     counts = Counter()
     generate = guard_program if guards else program
     modes = ("reverse", "opposite") if guards else ("min", "max")
+    if repeated:
+        generate = repeated_program
+        modes = ("same", "nested", "median", "branches")
     for n in range(4, 9):
         for op in modes:
             for rel in GUARDS:
@@ -133,7 +160,7 @@ def replay(previous, current, src, guards=False):
                     after = build(current, src, target, LOCAL)
                     if before != after:
                         raise ValueError((n, op, rel, target, "script or image changed"))
-                    run(src.with_suffix(".out"), target, n, op, rel if guards else None)
+                    run(src.with_suffix(".out"), target, n, op, rel if guards or repeated else None)
                     print(n, op, rel, target, sha256(after[1]).hexdigest(), flush=True)
     for key, value in sorted(counts.items()):
         print(*key, value)
@@ -142,7 +169,9 @@ def replay(previous, current, src, guards=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("previous", type=Path, help="previous kern-cross binary")
-    parser.add_argument("--guards", action="store_true", help="compare equivalent conditions")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--repeated", action="store_true", help="compare repeated operands")
+    group.add_argument("--guards", action="store_true", help="compare equivalent conditions")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(dir=ROOT/"build") as tmp:
-        replay(args.previous.resolve(), ROOT/"kern-cross", Path(tmp)/"choice.metl", args.guards)
+        replay(args.previous.resolve(), ROOT/"kern-cross", Path(tmp)/"choice.metl", args.guards, args.repeated)
