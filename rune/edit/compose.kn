@@ -1,0 +1,107 @@
+  # Compose ordinary text on top of history.kn and budget.kn.
+  # The marked bytes are outside the document and its undo log.
+  proc ime_discard() {
+    var i=0;
+    while i<ime_size { ime_mark[i]=0; i+=1; }
+    ime_size=0;
+    ime_start=-1;
+    ime_end=-1;
+    return 0;
+  }
+
+  proc ime_boundary(size,pos) {
+    if pos>=size { return size; }
+    var p=pos;
+    while p>0 && bit(edit_clip[p],192)==128 { p-=1; }
+    return p;
+  }
+
+  proc ime_replace(m,a,b) {
+    if m>len(ime_mark) || a < -1 || b < -1 || (a<0)!=(b<0) { return -1; }
+    let left=ime_boundary(m,a);
+    let right=ime_boundary(m,b);
+    ime_discard();
+    if m>0 {
+      copybytes(ime_mark,0,edit_clip,0,m);
+      ime_size=m;
+      ime_start=left;
+      ime_end=right;
+      if left>right { ime_start=right; ime_end=left; }
+    }
+    return 0;
+  }
+
+  # Finish uses the same input path as commit. Restore the caller's
+  # bytes on both outcomes, including a history allocation failure.
+  proc ime_swap() {
+    var i=0;
+    while i<ime_size {
+      let x=ime_mark[i];
+      ime_mark[i]=edit_clip[i];
+      edit_clip[i]=x;
+      i+=1;
+    }
+    return 0;
+  }
+
+  proc ime_write(n,m,count,single,limit,unit,version) {
+    if m>len(edit_clean) { return -1; }
+    # An empty sanitized commit never deletes the current selection.
+    if m==0 || (single==1 && paste_clean(m,1)==0) { history_count=count; return n; }
+    return history_budget(3,n,m,count,single,0,0,limit,unit,1,version);
+  }
+
+  # Events 0..6 follow rune/ime/step.kn. Undo and redo cancel first.
+  # Open and clear bind the preedit and history to one document.
+  proc history_ime(event,n,m,count,a,b,single,readonly,secure,limit,unit,version) {
+    ime_effect=0;
+    if secure==1 { ime_discard(); history_clear(); return -1; }
+    if secure!=0 || event<0 || event>10 || m<0 || m>len(edit_clip) { return -1; }
+    if event>=2 && m!=0 { return -1; }
+    if readonly<0 || readonly>1 || single<0 || single>1 { return -1; }
+    if limit<0 || unit<0 || unit>1 || (version!=17 && version!=18) { return -1; }
+    if event==10 { ime_discard(); return history_clear(); }
+    if event==9 {
+      if history_open(n,count,0)<0 { return -1; }
+      ime_discard();
+      return n;
+    }
+    if readonly==1 && event!=6 { return -1; }
+    if history_current(n)==0 {
+      if history_count==0 { ime_discard(); }
+      return -1;
+    }
+    if history_ranges(n,count)==0 { return -1; }
+    if event<=1 && utf8(edit_clip,0,m)!=m { return -1; }
+    if event==0 {
+      if ime_replace(m,a,b)<0 { return -1; }
+    }
+    if event==1 || (event==5 && ime_size>0) {
+      var size=m;
+      if event==5 { size=ime_size; ime_swap(); }
+      let total=ime_write(n,size,count,single,limit,unit,version);
+      if event==5 { ime_swap(); }
+      if total<0 { return -1; }
+      ime_discard();
+      ime_effect=1;
+      if event==5 { ime_effect=2; }
+      return total;
+    }
+    if event==2 && ime_size==0 {
+      if a<0 || b<0 { return -1; }
+      history_break();
+      edit_ranges[0]=paste_floor(n,a);
+      edit_ranges[1]=paste_floor(n,b);
+      history_count=1;
+      ime_effect=3;
+      return n;
+    }
+    if event==6 { ime_discard(); }
+    if event>=7 {
+      if ime_size==0 { return history_move(event-7,n,0,0); }
+      history_break();
+      ime_discard();
+    }
+    history_count=count;
+    return n;
+  }

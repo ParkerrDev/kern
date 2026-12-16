@@ -223,7 +223,7 @@ The upstream references cover [plain-text history](https://github.com/anomalyco/
 [restoration](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/history/edit.rs#L278-L303)
 and [multi-caret examples](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/multi_caret_tests.rs#L37-L131).
 The packed byte budget differs from Rune's allocation accounting. Rich
-attributes, visual line deletion, explicit groups, composition cancellation,
+attributes, visual line deletion, explicit groups,
 display transforms and persistent history remain open.
 
 ## Input length limits
@@ -311,8 +311,118 @@ without applying the current limit.
 See Rune's [prefix and shared limit rules](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/budget.rs#L155-L312),
 [multi-caret edits](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/multi_caret/edit.rs#L61-L145)
 and [selection examples](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/budget_tests.rs#L210-L305).
-This operation covers plain replacements. IME composition, rich
-attributes, pill boundaries and secure input remain open.
+This operation covers plain replacements. For preedit and commit use
+[input method composition](#input-method-composition). Rich attributes,
+pill boundaries and secure input remain open.
+
+## Input method composition
+
+An input method can show several characters while the user is still
+choosing a conversion. With `ab` in a three-scalar field, the full
+preedit `かな` stays visible outside the document. Finishing inserts
+only `か`. The example writes the preedit followed by the final document,
+`かなabか`.
+
+```metal
+include "rune/grapheme/properties.kn"
+task {
+  buf edit_text[64];
+  buf edit_result[64];
+  buf edit_clip[64];
+  buf edit_clean[64];
+  words edit_ranges[2];
+  words edit_work[3];
+  words edit_stops[5];
+  buf history_shadow[64];
+  buf history_data[256];
+  buf gb_text[64];
+  buf ime_mark[64];
+  var ime_size;
+  var ime_start;
+  var ime_end;
+  var ime_effect;
+  include "rune/edit/history.kn"
+  include "rune/grapheme/boundary.kn"
+  include "rune/edit/budget.kn"
+  include "rune/edit/compose.kn"
+
+  proc main() {
+    edit_text[0]=97;
+    edit_text[1]=98;
+    edit_ranges[0]=2;
+    edit_ranges[1]=2;
+    if history_ime(9,2,0,1,-1,-1,0,0,0,3,0,17)!=2 { return 1; }
+    # The input method marks two Japanese characters, U+304B and U+306A.
+    edit_clip[0]=227;
+    edit_clip[1]=129;
+    edit_clip[2]=139;
+    edit_clip[3]=227;
+    edit_clip[4]=129;
+    edit_clip[5]=170;
+    if history_ime(0,2,6,1,5,1,0,0,0,3,0,17)!=2 { return 2; }
+    if ime_size!=6 || ime_start!=0 || ime_end!=3 { return 3; }
+    write(1,ime_mark,0,ime_size);
+    if history_ime(5,2,0,1,-1,-1,0,0,0,3,0,17)!=5 { return 4; }
+    if ime_size!=0 || ime_effect!=2 || history_depth!=1 { return 5; }
+    write(1,edit_text,0,history_size);
+    return 0;
+  }
+}
+```
+
+Use [compose.kn](compose.kn) after the bounded editor. Call
+`history_ime(event,n,m,count,a,b,single,readonly,secure,limit,unit,version)`.
+Supply the current document length `n` in bytes, the selection count,
+and the same flags, units and Unicode version as for
+[bounded typing](#input-length-limits). The limit always applies to
+commits. For an effectively unlimited field, use the byte capacity of
+`edit_text` as the limit. Every Unicode scalar and UTF-16 unit needs at
+least one UTF-8 byte.
+
+For events 0 and 1 put `m` incoming UTF-8 bytes in `edit_clip`.
+For all other events pass `m=0`. Use `a,b` for byte offsets, or
+`-1,-1` when unused. Success returns the new document length in bytes,
+including when nothing fits. Read `history_count` before the next call.
+
+| Event | Behavior |
+| --- | --- |
+| 9 | Open the document and reset the preedit and history. Call this first. |
+| 0 | Replace the preedit. Empty input clears it. Floor both cursor offsets to scalar boundaries, clamp to the end and put them in ascending order. |
+| 1 | Commit the incoming text in place of the preedit, even if the two differ. |
+| 2 | When idle, select the document range from `a` to `b`, clamping each endpoint and dropping other carets. During composition, ignore this event. |
+| 3, 4 | Enable or disable notifications leave the composition intact. |
+| 5 | Commit the current preedit once. An idle finish does nothing. |
+| 6 | Cancel without editing the document. |
+| 7, 8 | Undo or redo. With an active preedit, only cancel it and close the typing run. Repeat the command to move the history stack. |
+| 10 | Wipe the preedit, shadow and history. Close the document and return zero. |
+
+The library owns `ime_mark`, `ime_size`, `ime_start`, `ime_end` and
+`ime_effect`. Read all four status variables in the task. Metal rejects
+unused bindings. Read the first `ime_size` bytes for display. A missing
+cursor has both endpoints at `-1`. The [event effects](../ime/step.kn)
+are 0 for none, 1 for incoming commit, 2 for finishing a preedit and
+3 for selecting a range. These are notifications of work already handled.
+An effect alone does not imply a text change.
+
+Reserve space for the complete preedit in `ime_mark` and `edit_clip`.
+Commit uses the same cleaning, grapheme limits and shared history as
+typing. An empty cleaned commit preserves selections. Finishing borrows
+`edit_clip` and restores it before returning. A rejected insertion ends
+composition, while a storage failure returns `-1` with the marked input
+available for retry. Invalid settings and malformed UTF-8 also return
+`-1`. Read-only fields allow open, cancel and clear. Setting `secure=1`
+clears history and preedit and returns `-1`. The host owns live text,
+input and scratch. This library does not implement secure fields.
+
+Use these events for open, clear, undo and redo when composing. Finish
+or cancel before other document edits. A stale document detected by the
+history shadow drops both history and preedit. See Rune's
+[composition events](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/ime.rs#L213-L272),
+[commit rules](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/input.rs#L467-L509)
+and [undo behavior](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/history/edit.rs#L277-L302).
+The host still handles platform events, clauses and display mapping.
+Rich formatting, automatic substitutions and native input-method
+integration remain open.
 
 ## Backspace and Delete
 
@@ -456,6 +566,39 @@ These checks cover logical key behavior on Linux and Wasm. They do
 not exercise the native macOS or Windows event systems.
 
 ## Checks
+
+Run `python3 -B -m rune.edit.test_compose --wasm` to check the example,
+a mixed typing and Backspace run, and 25,572 operations per build.
+The [test](test_compose.py) covers 18,464 local operations with two log sizes and 7,108 events
+compared with [pinned Rune](../inventory.py) using Unicode 17. Each
+paired snapshot records document bytes, preedit bytes and cursor,
+directed selections and both stack depths. The replay checks the
+snapshot digest offline. It also checks Metal's effects, packed history
+sizes, restored input buffer and cleared preedit tails separately.
+
+To compare with a fresh upstream run, set `rune` to a clean Rune checkout
+at `6310d14246e7dc3955f74990ef5604388c18e086` and `out` to an absolute
+scratch directory. From the Metal root, build the [test adapter](compose_probe.rs)
+with the same Rust toolchain as the library.
+
+```sh
+mkdir -p "$out"
+cargo +1.99.1 build --locked -j1 --manifest-path "$rune/Cargo.toml" \
+  --target-dir "$out" -p rune-edit --lib
+rustc +1.99.1 --edition=2024 -L "dependency=$out/debug/deps" \
+  --extern "rune_edit=$out/debug/librune_edit.rlib" \
+  rune/edit/compose_probe.rs -o "$out/compose_probe"
+python3 -B -m rune.edit.test_compose --wasm --oracle "$out/compose_probe"
+```
+
+Run `lean -j1 -DwarningAsError=true proofs/EditCompose.lean` to check the
+[composition model](../../proofs/EditCompose.lean). Given a transactional
+writer, finishing an active composition consumes the preedit on
+success and preserves it on failure. The model also checks cancellation
+before history movement, selection during composition, the temporary
+buffer exchange and flooring to the last valid boundary. The proofs
+assume correct byte classification and history operations. The executable
+checks exercise those assumptions.
 
 Run `python3 -B -m rune.edit.test_budget --wasm` to check the example,
 integration with Backspace, short scratch space, the
