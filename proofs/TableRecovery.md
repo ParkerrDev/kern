@@ -47,8 +47,8 @@ and a non-return at that number divided by each of 17, 257 and 65,537.
 The Euclidean algorithm shows that the greatest common divisor of two
 return times is itself a return time. Each of those three prime factors
 must therefore divide every return time. Their product is 286,331,153,
-larger than the 90,211,424 bits permitted by the reader. The proof needs
-only this lower bound.
+larger than the 90,211,424 bits the recovery search accepts. The proof
+needs only this lower bound.
 
 ## Trust boundary
 

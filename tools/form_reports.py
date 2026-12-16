@@ -7,7 +7,7 @@ from pathlib import Path
 from statistics import median
 
 DIGESTS = {
-    "table-recovery.json": "fedddd9b6d34ef6bfbb7d61775f5d61b91511c268fa0c08e41645b0c5d949ba3",
+    "table-recovery.json": "17d9c1f4ecd3f6e45490481209fe61c42dd7e0a7dbbae474324266b6766ab11b",
     "query-tokens.csv": "46365e6a97ddbf1909bf8d0aa4694cca4fdc7097381340f9d5c09bcabf8170e4",
     "icon-optimized.csv": "c2fa23c86bab557631f7d4d3ca0aac83e893aa97adfa60d159f300f704936293",
     "table-storage.csv": "0c5242f23aabb24cac4cd55c66d1a10cb7b622587c69cdcfd95f4534ecb2527b",

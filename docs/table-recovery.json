@@ -6,18 +6,18 @@
   "trust": "The independent original digest, expected bytes and query answer, host, reader, injector and recorder survive. Only the stored record changes.",
   "deadline_ns": 1000000000,
   "manifest_sha256": "cd2841039fc8a09d6d29a26e92180304c757063a7b35dba7377f667f8ec52398",
-  "trials_sha256": "04a1310dd8db4c446f604626cb0ba99cbf22cca6664e8586d47db3ac154ce652",
+  "trials_sha256": "4bfd6de5ccc610e0c2e15b244bfee46dcbad5cdd7fec52af80991d81c7ff9109",
   "source_sha256": {
-    "forms/storage.py": "6febee42fcca46e33c2c3a25fad9a7a24650c47890d3fad2a531e5c59f852de2",
-    "forms/recovery.py": "f28cf17d0f0d8d7f950f0cbc16f48d13a015206c38b72ab967c35ea69d44331e",
+    "forms/storage.py": "b257959fb83d754bfb743927b18a90c65bea2315fa890ebf51e886a00325746a",
+    "forms/recovery.py": "faff4d56b92070f880d983beabb9fc5e7a24cda6b885ad641994b69975cf6cbf",
     "forms/query.py": "cb24da315b1137165dcfe21aaf6b9ae03781554c6efca543e586f0baeaff0709",
-    "forms/table.py": "7197c9a489e85ea8b4de12daee56bbfe390444ebe933c05d74118e9d84543523",
+    "forms/table.py": "90d0b2c5d1bcf94d6bcc18e31cc77eb640e4520f7083de6cbb15f475f3e7cf77",
     "bench/recovery/run.py": "dd72ef6b1d39f0c0efbda0127517659f12ae2f1826da90d51df0f621afc1cbec"
   },
   "process": {
-    "elapsed_ns": 3051461347,
-    "cpu_time_ns": 3042971420,
-    "peak_resident_bytes": 25808896,
+    "elapsed_ns": 3355898640,
+    "cpu_time_ns": 3326954825,
+    "peak_resident_bytes": 26296320,
     "python": "3.14.10",
     "kernel": "7.3.6-17-omarchy",
     "executable_sha256": "2f02aa4f93265e0ad19d8ffaaef9703d515921c14474a451b8e2d83c583ca233"
@@ -49,46 +49,46 @@
       },
       "ns": {
         "query": {
-          "min": 14203,
-          "median": 15465,
-          "p95": 18076,
-          "max": 54270
+          "min": 16344,
+          "median": 17748,
+          "p95": 22843,
+          "max": 78994
         },
         "verified_query": {
-          "min": 20344,
-          "median": 21806,
-          "p95": 25181,
-          "max": 82139
+          "min": 22712,
+          "median": 24518,
+          "p95": 30236,
+          "max": 1785471
         },
         "paired_overhead": {
-          "min": -6035,
-          "median": 6278,
-          "p95": 9768,
-          "max": 27869
+          "min": -13400,
+          "median": 6764,
+          "p95": 11975,
+          "max": 1767120
         },
         "detect": {
-          "min": 1873,
-          "median": 2272.0,
-          "p95": 2698,
-          "max": 8729
+          "min": 2064,
+          "median": 2706.0,
+          "p95": 3299,
+          "max": 132227
         },
         "repair": {
-          "min": 6551,
-          "median": 7326.5,
-          "p95": 7832,
-          "max": 831863
+          "min": 7353,
+          "median": 8660.0,
+          "p95": 9989,
+          "max": 897294
         },
         "repair_then_query": {
-          "min": 20728,
-          "median": 22426.5,
-          "p95": 23571,
-          "max": 856751
+          "min": 24785,
+          "median": 26659.5,
+          "p95": 30110,
+          "max": 928102
         },
         "refuse_pair": {
-          "min": 1270,
-          "median": 1549.0,
-          "p95": 1825,
-          "max": 21423
+          "min": 1321,
+          "median": 1814.0,
+          "p95": 2210,
+          "max": 332827
         }
       }
     },
@@ -103,46 +103,46 @@
       },
       "ns": {
         "query": {
-          "min": 30961,
-          "median": 32714,
-          "p95": 35537,
-          "max": 70071
+          "min": 32660,
+          "median": 36172,
+          "p95": 40338,
+          "max": 71761
         },
         "verified_query": {
-          "min": 41025,
-          "median": 44015,
-          "p95": 46729,
-          "max": 58129
+          "min": 45002,
+          "median": 49006,
+          "p95": 56622,
+          "max": 86512
         },
         "paired_overhead": {
-          "min": -11942,
-          "median": 11088,
-          "p95": 14218,
-          "max": 18116
+          "min": -7167,
+          "median": 12506,
+          "p95": 18038,
+          "max": 50569
         },
         "detect": {
-          "min": 2386,
-          "median": 2909.0,
-          "p95": 3465,
-          "max": 24161
+          "min": 2565,
+          "median": 3686.0,
+          "p95": 4238,
+          "max": 340557
         },
         "repair": {
-          "min": 11268,
-          "median": 12259.5,
-          "p95": 13066,
-          "max": 23451
+          "min": 13539,
+          "median": 15004.5,
+          "p95": 16646,
+          "max": 22762
         },
         "repair_then_query": {
-          "min": 38912,
-          "median": 41396.0,
-          "p95": 44105,
-          "max": 56142
+          "min": 49487,
+          "median": 52562.0,
+          "p95": 58617,
+          "max": 96902
         },
         "refuse_pair": {
-          "min": 1238,
-          "median": 1569.0,
-          "p95": 1863,
-          "max": 24916
+          "min": 1286,
+          "median": 1929.0,
+          "p95": 2240,
+          "max": 128164
         }
       }
     },
@@ -157,46 +157,46 @@
       },
       "ns": {
         "query": {
-          "min": 36161,
-          "median": 37857,
-          "p95": 41207,
-          "max": 75410
+          "min": 38414,
+          "median": 40226,
+          "p95": 46432,
+          "max": 82808
         },
         "verified_query": {
-          "min": 47955,
-          "median": 50746,
-          "p95": 55813,
-          "max": 65416
+          "min": 50327,
+          "median": 53527,
+          "p95": 58382,
+          "max": 129636
         },
         "paired_overhead": {
-          "min": -9994,
-          "median": 12938,
-          "p95": 16516,
-          "max": 19297
+          "min": -8852,
+          "median": 13050,
+          "p95": 17374,
+          "max": 81049
         },
         "detect": {
-          "min": 2430,
-          "median": 3182.0,
-          "p95": 4088,
-          "max": 55209
+          "min": 2807,
+          "median": 3858.0,
+          "p95": 5624,
+          "max": 38823
         },
         "repair": {
-          "min": 13396,
-          "median": 14354.0,
-          "p95": 15210,
-          "max": 19114
+          "min": 12436,
+          "median": 14078.0,
+          "p95": 19668,
+          "max": 33683
         },
         "repair_then_query": {
-          "min": 48324,
-          "median": 51626.5,
-          "p95": 54728,
-          "max": 67841
+          "min": 46444,
+          "median": 53082.5,
+          "p95": 67224,
+          "max": 107797
         },
         "refuse_pair": {
-          "min": 1157,
-          "median": 1637.0,
-          "p95": 2103,
-          "max": 22366
+          "min": 1350,
+          "median": 1971.0,
+          "p95": 2685,
+          "max": 62468
         }
       }
     },
@@ -210,40 +210,40 @@
       },
       "ns": {
         "query": {
-          "min": 16280,
-          "median": 17765,
-          "p95": 18964,
-          "max": 47950
+          "min": 16666,
+          "median": 18469,
+          "p95": 20209,
+          "max": 56350
         },
         "verified_query": {
-          "min": 27576,
-          "median": 30139,
-          "p95": 32446,
-          "max": 44526
+          "min": 29269,
+          "median": 31053,
+          "p95": 34753,
+          "max": 47786
         },
         "paired_overhead": {
-          "min": -3424,
-          "median": 12374,
-          "p95": 14072,
-          "max": 22536
+          "min": -8564,
+          "median": 12766,
+          "p95": 14687,
+          "max": 22238
         },
         "detect": {
-          "min": 3803,
-          "median": 5860.0,
-          "p95": 6643,
-          "max": 30681
+          "min": 4137,
+          "median": 6097.0,
+          "p95": 7149,
+          "max": 306172
         },
         "repair": {
-          "min": 13168,
-          "median": 17604.0,
-          "p95": 19310,
-          "max": 172932
+          "min": 13269,
+          "median": 18125.0,
+          "p95": 21042,
+          "max": 343351
         },
         "repair_then_query": {
-          "min": 28482,
-          "median": 38560.0,
-          "p95": 41779,
-          "max": 217902
+          "min": 30248,
+          "median": 40051.0,
+          "p95": 46406,
+          "max": 381267
         }
       }
     }

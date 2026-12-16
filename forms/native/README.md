@@ -70,8 +70,10 @@ Tables share a 160 MiB byte arena and a pool of 6291456 decoded cells.
 The static reservation also covers 64 tables, 1024 columns, up to 2097152
 dictionary entries per column, 262144 logged operations and 2097152 logged
 cells. Replay allocates a new set of columns for each changed table.
-The native limits apply independently of the Python frontend's row and
-expanded text limits. Compare results within their common domain.
+The Python [storage](../storage.md#limits-and-checks) reader accepts the
+same shapes for one table: 64 columns, 6291456 cells and a 160 MiB file.
+Natively, one text or bytes column also holds at most 2097152 values, and
+every loaded table shares the pools above.
 
 For table `t`, use `tab_rows[t]`, `tab_first[t]` and `tab_width[t]`.
 Column `k` has its name at `col_name[k]` with byte length `col_name_n[k]`.

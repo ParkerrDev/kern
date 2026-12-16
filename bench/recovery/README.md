@@ -9,10 +9,10 @@ incorrect success.
 
 | File | Bytes | One bit restored | Two bits refused | Median repair | Extra check on a clean query |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Three integers | 17 | 136 | 9,180 | 7.3 µs | 6.3 µs |
-| Sales by region | 46 | 368 | 67,528 | 12.3 µs | 11.1 µs |
-| Unicode and nulls | 33 | 264 | 34,716 | 14.4 µs | 12.9 µs |
-| One page | 4,096 | 32,768 | Outside scope | 17.6 µs | 12.4 µs |
+| Three integers | 17 | 136 | 9,180 | 8.7 µs | 6.8 µs |
+| Sales by region | 46 | 368 | 67,528 | 15.0 µs | 12.5 µs |
+| Unicode and nulls | 33 | 264 | 34,716 | 14.1 µs | 13.1 µs |
+| One page | 4,096 | 32,768 | Outside scope | 18.1 µs | 12.8 µs |
 
 [Plot the timings](https://parkerrdev.github.io/metal-lang/?material=recovery#forms)
 or inspect the [summary](../../docs/table-recovery.json) and
@@ -69,15 +69,15 @@ comparisons. The first repair builds the lookup tables. The raw timings
 retain that cost. The summary includes minima, medians, nearest-rank 95th
 percentiles and maxima.
 
-The measured process took 3.05 s and peaked at 25,808,896 resident bytes
+The measured process took 3.36 s and peaked at 26,296,320 resident bytes
 (Linux VmHWM, including Python and the recorder). This rerun follows the
-addition of binary and floating-point columns to the reader. The original
-four files and expected outcomes are unchanged. They do not exercise the
-new column types. All outcome counts matched the prior run.
-The host observer recorded CPU pressure and an increase in the throttle
-counter over six samples. It used about 3.8% of one core. Energy and
-whole-machine power were unavailable. Treat the times as local observations
-under variable load.
+change that lets storage hold tables larger than their text forms. The
+four files and expected outcomes are unchanged, and all outcome counts
+matched the prior run. The host observer recorded IO pressure and an
+increase in the throttle counter over six samples, with the CPU package
+at 94 to 97 °C. It used about 3.2% of one core. Energy and whole-machine
+power were unavailable. Treat the times as local observations under
+variable load.
 
 Use CPython 3.11 or later on x86-64 Linux. The first command checks the
 published enumeration and recomputes the timing summaries from the CSV.

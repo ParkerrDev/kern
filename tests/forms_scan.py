@@ -59,14 +59,20 @@ class ScanTests(TestCase):
     def test_reference_cost_in_unselected_column(self):
         # One header, 64 nulls, 64 text cells with two quotes and 64
         # separators. Escaping control bytes costs six bytes apiece.
+        # Storage and queries hold both tables. Only one has a text form.
         prefix = b"KTB1\2\x40\1x\0\1y\2\x80\x80\x08"
-        for c, message in ((b"a", None), (b"\1", "expanded table")):
+        for c, fits in ((b"a", True), (b"\1", False)):
             blob = seal(prefix + c * 65536 + b"\1" * 63)
-            if message:
-                with self.assertRaisesRegex(ValueError, message):
-                    query.evaluate_stored("data count()", blob)
+            self.assertEqual(query.evaluate_stored("data count()", blob).rows, ((64,),))
+            self.assertEqual(query.evaluate_stored("data x", blob).rows, ((None,),) * 64)
+            self.assertIs(storage.decode(blob).fits_text, fits)
+            if fits:
+                self.assertEqual(table.parse(table.encode(storage.decode(blob))), storage.decode(blob))
             else:
-                self.assertEqual(query.evaluate_stored("data count()", blob).rows, ((64,),))
+                # Each line costs a null and an escaped literal of 65536 controls.
+                line = 2 + (table.MAX_BYTES - 3) // (2 + 3 + 6 * 65536)
+                with self.assertRaisesRegex(ValueError, f"^line {line} column y expanded table"):
+                    table.encode(storage.decode(blob))
 
     def test_escape_boundary(self):
         # With one column and one row the header and separator cost two.
@@ -77,14 +83,15 @@ class ScanTests(TestCase):
             blob = storage.encode(value)
             for bound in (limit, limit - 1):
                 with self.subTest(cell=cell, bound=bound), patch.object(table, "MAX_BYTES", bound):
-                    if bound == limit:
-                        self.assertEqual(table.Table(("x",), ((cell,),)), value)
-                        self.assertEqual(storage.decode(blob), value)
-                    else:
-                        with self.assertRaises(ValueError):
-                            table.Table(("x",), ((cell,),))
-                        with self.assertRaises(ValueError):
-                            storage.decode(blob)
+                    # Constructed and stored tables agree on the text form.
+                    for read in (table.Table(("x",), ((cell,),)), storage.decode(blob)):
+                        self.assertEqual(read, value)
+                        self.assertIs(read.fits_text, bound == limit)
+                        if bound == limit:
+                            self.assertLessEqual(len(table.encode(read).encode()), bound)
+                        else:
+                            with self.assertRaisesRegex(ValueError, "expanded table"):
+                                table.encode(read)
 
     def test_text_dictionary_boundary(self):
         rows = tuple((f"entry-{i}" * 20,) for i in range(130))

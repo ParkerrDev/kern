@@ -57,8 +57,11 @@ The source and existing destinations stay untouched. A sudden power loss can
 interrupt publication. This command offers no crash durability guarantee.
 
 For in-memory use, `forms.recovery.recover(blob, digest)` returns `(data, bit)`
-or raises `ValueError`. See the [proof](../proofs/TableRecovery.md) and
-[measurements](../bench/recovery) for the exact limits.
+or raises `ValueError`. The search covers files of up to 11,276,428 bytes
+(`forms.recovery.MAX_FILE`), the size the proof covers. A larger file is
+checked when intact but never repaired. See the
+[proof](../proofs/TableRecovery.md) and [measurements](../bench/recovery)
+for the exact limits.
 
 ## Python API
 
@@ -174,18 +177,23 @@ until the log is compacted.
 
 ## Limits and checks
 
-The file size is bounded by `MAX_FILE` (11,276,428 bytes). The reader checks
-the checksum before parsing the schema. It enforces the [table limits](table.md)
-before allocating columns, charges every reference against an 8 MiB text
-budget and checks the expanded table including escaping and separators.
-A signed integer needs at most 20 decimal bytes. Each text scalar uses
-one or more UTF-8 bytes and at most six bytes after escaping. The reader
-can therefore accept a table when the header, 21 bytes per cell and six
-times the total text bytes fit. The allowance per cell covers a separator
-and either the digits, the null marker or a pair of quotes. When this
-estimate exceeds the limit, the reader counts exact literal sizes.
+Storage has the native reader's limits for one table: 64 columns,
+6,291,456 cells and a file of at most `MAX_FILE` (167,772,160 bytes).
+A stored table can therefore have more rows than the
+[text forms](table.md) allow. The reader checks the size and the checksum
+before parsing the schema and the dimensions before allocating columns.
 It rejects unknown versions and tags, duplicate names, invalid bitmaps,
 overlong integers, malformed UTF-8, repeated literals and trailing bytes.
+The encoder refuses a table whose file would exceed `MAX_FILE`.
+
+The decoder sets `fits_text` when the text forms can hold the table,
+counting the bytes of every text and bytes cell, repeats included.
+A signed integer needs at most 20 decimal bytes. Each text scalar uses
+one or more UTF-8 bytes and at most six bytes after escaping. The table
+therefore fits when the header, 21 bytes per cell and six times the
+total text bytes fit in 8 MiB. The allowance per cell covers a separator
+and either the digits, the null marker or a pair of quotes. When this
+estimate exceeds the limit, the decoder counts exact literal sizes.
 
 The [query reader](query.md#query-a-stored-table) validates every column.
 It can skip unpacking unneeded fixed-width integers and expanding
@@ -199,4 +207,8 @@ for packed differences and expanded size. The Python reader remains trusted.
 Run `python3 -B -m unittest discover -s tests -p 'forms_*.py'` for wire
 fixtures, round trips, corruption tests and malformed files with recomputed
 checksums. The [fixtures](../tests/forms_storage.py) include all 12 examples
-from the [table benchmark](../bench/form_tables.py).
+from the [table benchmark](../bench/form_tables.py), tables past the text
+limits and headers at the stored limits.
+`PYTHONPATH=. python3 -B tests/forms_native.py` compares the native reader,
+replay and encoder with this codec, including tables of 65,537 rows and
+350,005 cells.

@@ -4,25 +4,15 @@ from itertools import accumulate, repeat
 from struct import pack, unpack
 from typing import NamedTuple
 
-from .table import (
-    MAX_BYTES,
-    MAX_CELLS,
-    MAX_COLUMNS,
-    MAX_ROWS,
-    NAME,
-    Table,
-    _check_expansion,
-    _expansion_fits,
-)
+from .table import MAX_COLUMNS, MAX_STORED_CELLS, NAME, Table, _fits_text
 
 MAGIC = b"KTB1"
 PLAIN, TEXT, FIXED, DELTA, RUNS, BYTES, REAL = range(1, 8)
 NULLABLE = 0x80
 MIN_I64, MAX_I64 = -(1 << 63), (1 << 63) - 1
 SMALL = tuple((n >> 1) ^ -(n & 1) for n in range(128))
-# Header and checksum, column metadata, at most ten varint bytes per
-# cell plus its presence bit, and the unescaped bytes of text literals.
-MAX_FILE = 12 + 66 * MAX_COLUMNS + 11 * MAX_CELLS + MAX_BYTES
+# The native reader's arena holds one table file of up to 160 MiB.
+MAX_FILE = 160 << 20
 
 
 def _put(buffer, number):
@@ -114,6 +104,8 @@ def encode(table: Table) -> bytes:
         else:
             output[position] |= BYTES if kind == "BYTES" else TEXT
             _text(output, values)
+    if len(output) + 4 > MAX_FILE:
+        raise ValueError(f"table file exceeds {MAX_FILE} bytes")
     output.extend(crc32(output).to_bytes(4, "little"))
     return bytes(output)
 
@@ -122,7 +114,9 @@ class _Reader:
     def __init__(self, body):
         self.body = body
         self.pos = 0
-        self.text_left = MAX_BYTES
+        # Text and bytes in every cell, repeats included, for the text
+        # form estimate. Columns omitted from a query count too.
+        self.text_units = 0
 
     def take(self, count):
         start = self.pos
@@ -156,7 +150,7 @@ class _Reader:
 
     def text(self, count, keep, raw=False):
         entries, literals, values = [], set(), []
-        body, pos, left = self.body, self.pos, self.text_left
+        body, pos, units = self.body, self.pos, self.text_units
         end = len(body)
         for _ in range(count):
             if pos >= end:
@@ -175,8 +169,6 @@ class _Reader:
                 value, size = entries[index]
             else:
                 size = index
-                if size > left:
-                    raise ValueError("expanded text exceeds table limit")
                 if size > end - pos:
                     raise ValueError("truncated column data")
                 value = body[pos:pos + size].tobytes() if raw else str(body[pos:pos + size], "utf-8")
@@ -185,13 +177,10 @@ class _Reader:
                     raise ValueError("duplicate literal or NUL in text")
                 literals.add(value)
                 entries.append((value, size))
-            # Charge references even in columns omitted from a query.
-            left -= size
-            if left < 0:
-                raise ValueError("expanded text exceeds table limit")
+            units += size
             if keep:
                 values.append(value)
-        self.pos, self.text_left = pos, left
+        self.pos, self.text_units = pos, units
         return values if keep else None
 
     def signed(self):
@@ -298,6 +287,7 @@ class _Scan(NamedTuple):
     types: tuple
     values: tuple
     height: int
+    text_units: int
 
     @property
     def rows(self):
@@ -320,16 +310,14 @@ def _scan(data: bytes, needed=None) -> _Scan:
     if reader.take(4) != MAGIC:
         raise ValueError("unsupported table version")
     width, height = reader.byte(), reader.unsigned()
-    if not (1 <= width <= MAX_COLUMNS and height <= MAX_ROWS and width * height <= MAX_CELLS):
+    if not (1 <= width <= MAX_COLUMNS and width * height <= MAX_STORED_CELLS):
         raise ValueError("invalid table dimensions")
     names, columns, types, values = set(), [], [], []
-    header = width - 1
     for _ in range(width):
         name = reader.take(reader.byte()).tobytes().decode("ascii")
         if not NAME.fullmatch(name) or name in names:
             raise ValueError("invalid or duplicate column name")
         names.add(name)
-        header += len(name)
         keep = needed is None or name in needed
         kind, cells = reader.column(height, keep)
         if keep:
@@ -338,23 +326,19 @@ def _scan(data: bytes, needed=None) -> _Scan:
             values.append(cells)
     if reader.pos != len(body):
         raise ValueError("trailing table data")
-    result = _Scan(tuple(columns), tuple(types), tuple(values), height)
-    # Each UTF-8 scalar costs at least one byte. Charge all columns, even
-    # when a query needs only a few. Near the limit count exact literals.
-    if not _expansion_fits(header, width * height, MAX_BYTES - reader.text_left):
-        if len(columns) < width:
-            return _scan(data)
-        _check_expansion(header, result.columns, result.rows)
-    return result
+    return _Scan(tuple(columns), tuple(types), tuple(values), height, reader.text_units)
 
 
 def decode(data: bytes) -> Table:
     scan = _scan(data)
     # The wire reader already validated names, dimensions, homogeneous
-    # types, i64 bounds, Unicode, nullability and expanded size. Freeze
-    # its rows here. No caller can supply an unchecked table or schema.
+    # types, i64 bounds, Unicode and nullability. Freeze its rows here
+    # and note whether the text forms can hold them. No caller can
+    # supply an unchecked table or schema.
+    rows = tuple(scan.rows)
     result = object.__new__(Table)
     object.__setattr__(result, "columns", scan.columns)
     object.__setattr__(result, "types", scan.types)
-    object.__setattr__(result, "rows", tuple(scan.rows))
+    object.__setattr__(result, "rows", rows)
+    object.__setattr__(result, "fits_text", _fits_text(scan.columns, rows, scan.text_units))
     return result

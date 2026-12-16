@@ -38725,7 +38725,7 @@
     "tableRepair": {
       "label": "Stored table fault trials",
       "path": "bench/recovery/README.md",
-      "sha256": "06969144605cf3b620436ccb1609e122a54552aa648a6714c8570f9c355530c3"
+      "sha256": "092b24c0538efe8c518831a74a7c6d6c25b028177f8218f5db8b26bb2fdfad58"
     },
     "tableRepairModel": {
       "label": "KTB1 correction and detection proof",

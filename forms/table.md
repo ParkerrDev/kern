@@ -69,9 +69,16 @@ no text form, so `encode`, `to_json` and `to_csv` refuse bytes columns.
 when doing so saves characters. A shorter spelling can still cost the
 same number of tokens.
 
-The limits are 64 columns, 65,536 rows and 262,144 cells in total. Both
-the input and its canonical spelling with all carets expanded must fit in
-8 MiB. Diagnostic line numbers count the header as line 1.
+The text forms allow 64 columns, 65,536 rows and 262,144 cells in total.
+Both the input and its canonical spelling with all carets expanded must
+fit in 8 MiB. Diagnostic line numbers count the header as line 1.
+
+A `Table` built in Python, read from [storage](storage.md) or replayed
+from a [log](log.md) can be larger. It holds up to 64 columns and
+6,291,456 cells (`MAX_STORED_CELLS`), the most the native reader keeps
+for one table. `table.fits_text` says whether the text forms can hold it.
+`encode`, `to_json` and `to_csv` refuse a table that does not fit and
+name the limit or the first line past it. `to_sqlite` accepts it.
 
 ## Export
 

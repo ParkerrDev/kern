@@ -119,10 +119,10 @@ python3 -B -m forms query build/sales.ktb 'data ?region=north sum(qty)' --format
 The command calls `forms.query.evaluate_stored(body, data)` with the
 expression and the complete file bytes. It checks the whole file, including
 unused columns, before returning a result. It keeps the columns used by
-predicates, grouping keys, projections and aggregates. If the expanded size
-estimate exceeds the limit, it reads the complete table again to count
-exact bytes. A checksum, invalid UTF-8 or integer error in an unused column
-still rejects the query.
+predicates, grouping keys, projections and aggregates. A checksum, invalid
+UTF-8 or integer error in an unused column still rejects the query. The
+file has the [storage limits](storage.md#limits-and-checks), so it can hold
+more rows than the text forms.
 
 Aggregates keep a running value per group and output field. A plain
 `data count()` can return the validated row count without building rows.
@@ -133,8 +133,8 @@ peak Python allocations with reading all rows first.
 ## Limits and checks
 
 Each query body can use up to 8,192 UTF-8 bytes and 16 filters. The native compiler counts whitespace between the braces. Results
-follow the table limits, including unique column names of up to 64
-characters. A column can appear only once in the sort order. The reader
+are tables with unique column names of up to 64 characters. Printing one
+as text, JSON or CSV applies the [text limits](table.md). A column can appear only once in the sort order. The reader
 has no SQL passthrough, joins, writes or arbitrary expressions.
 
 Call `forms.query.evaluate(body, tables)` with a dictionary of named

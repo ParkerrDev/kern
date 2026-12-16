@@ -9,6 +9,9 @@ from typing import NamedTuple
 
 from . import storage
 
+# TableRecovery.lean proves that a single-bit search is unique in files
+# up to this size. Larger stored files can be verified but not repaired.
+MAX_FILE = 11276428
 _POLY = 0xedb88320
 _HIGH = 1 << 31
 _BLOCK = 4096
@@ -67,6 +70,8 @@ def recover(data: bytes, expected_sha256: str) -> Recovery:
     syndrome = storage._syndrome(data)
     bit = None
     if syndrome:
+        if len(data) > MAX_FILE:
+            raise ValueError(f"single-bit repair covers files up to {MAX_FILE} bytes")
         bit = _locate(syndrome, len(data) * 8)
         candidate = bytearray(data)
         candidate[bit // 8] ^= 1 << (bit % 8)

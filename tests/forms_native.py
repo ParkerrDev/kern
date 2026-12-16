@@ -121,6 +121,12 @@ def encoding(work):
         base = Table(columns, tuple(row(i) for i in range(rng.randrange(40))))
         check(base, [Put("items", 1, row(-3)), Delete("items", (1,)), Put("items", 1, row(0))])
     check(Table(("id",), ((1,),)), [Delete("items", (1,))])
+    # Past the text forms' row and cell limits both readers still agree.
+    for count, width in ((65537, 2), (70001, 5)):
+        rows = tuple((i, f"r{i % 97}", None if i % 5 else b"\0", i * 3 - 7, -0.5)[:width] for i in range(count))
+        check(Table(("id", "label", "raw", "number", "value")[:width], rows),
+              [Put("items", 1, rows[3][:1] + rows[4][1:]), Delete("items", (count - 1,)),
+               Put("items", 1, (count + 5,) + rows[0][1:])])
 
 
 def lookup(work):

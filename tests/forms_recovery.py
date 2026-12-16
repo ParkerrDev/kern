@@ -72,20 +72,29 @@ class Recovery(unittest.TestCase):
                 recovery.recover(damaged, digest)
 
     def test_full_search_limit(self):
-        self.assertEqual(storage.MAX_FILE, 11276428)  # Bound in TableRecovery.lean
-        n = storage.MAX_FILE * 8
-        body = bytes(storage.MAX_FILE - 4)
+        self.assertEqual(recovery.MAX_FILE, 11276428)  # Bound in TableRecovery.lean
+        self.assertGreater(storage.MAX_FILE, recovery.MAX_FILE)
+        n = recovery.MAX_FILE * 8
+        body = bytes(recovery.MAX_FILE - 4)
         syndrome = crc32(body) ^ crc32(b"\1" + body[1:])
         self.assertEqual(recovery._locate(syndrome, n), 0)
         with self.assertRaises(ValueError):
             recovery._locate(syndrome, n-1)
+
+    def test_larger_files_verify_without_repair(self):
+        data = storage.encode(table.Table(("x",), (("a" * recovery.MAX_FILE,),)))
+        self.assertGreater(len(data), recovery.MAX_FILE)
+        digest = sha256(data).hexdigest()
+        self.assertEqual(recovery.recover(data, digest), (data, None))
+        with self.assertRaisesRegex(ValueError, "single-bit repair covers"):
+            recovery.recover(flip(data, 8 * 20), digest)
 
     def test_fail_closed(self):
         for digest in (None, b"", "", "0" * 63, "0" * 65, "x" * 64, DIGEST + "\n", "0" * 64):
             with self.assertRaisesRegex(ValueError, "SHA-256"):
                 recovery.recover(ORIGINAL, digest)
         for bad in (None, b"", ORIGINAL[:12], ORIGINAL[:-1], ORIGINAL + b"x",
-                    bytearray(ORIGINAL), bytes(storage.MAX_FILE + 1),
+                    bytearray(ORIGINAL), bytes(storage.MAX_FILE + 1), bytes(recovery.MAX_FILE + 1),
                     flip(flip(ORIGINAL, 0), 1), flip(flip(ORIGINAL, 7), 8)):
             with self.assertRaises(ValueError):
                 recovery.recover(bad, DIGEST)

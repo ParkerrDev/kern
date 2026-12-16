@@ -5,15 +5,27 @@ from contextlib import closing
 from random import Random
 from struct import pack, unpack
 
+from unittest.mock import patch
+
 from bench.form_tables import datasets
+from forms import storage
+from forms.log import Delete, Put, apply
 from forms.storage import MAX_FILE, decode, encode
-from forms.query import evaluate
-from forms.table import MAX_BYTES, MAX_ROWS, Table, parse, to_csv, to_json, to_sqlite
+from forms.query import evaluate, evaluate_stored
+from forms.table import MAX_BYTES, MAX_CELLS, MAX_ROWS, MAX_STORED_CELLS, Table, parse, to_csv, to_json, to_sqlite
 from forms.table import encode as encode_text
 
 
 def seal(body):
     return body + crc32(body).to_bytes(4, "little")
+
+
+def varint(number):
+    out = bytearray()
+    while number >= 128:
+        out.append(128 | (number & 127))
+        number >>= 7
+    return bytes(out + bytes([number]))
 
 
 class TableStorage(unittest.TestCase):
@@ -109,8 +121,8 @@ class TableStorage(unittest.TestCase):
             "wrong version": b"KTB2\1\1\1x\0",
             "no columns": b"KTB1\0\0\1x\0",
             "too wide": b"KTB1A\0\1x\0",
-            "too tall": b"KTB1\1\x81\x80\4\1x\0",
-            "too many cells": b"KTB1\5\x80\x80\4\1x\0",
+            "too tall": b"KTB1\1" + varint(MAX_STORED_CELLS + 1) + b"\1x\0",
+            "too many cells": b"KTB1\5" + varint(MAX_STORED_CELLS // 5 + 1) + b"\1x\0",
             "bad name": b"KTB1\1\0\1X\0",
             "repeated name": b"KTB1\2\1\1x\0\1x\0",
             "empty typed column": b"KTB1\1\0\1x\1",
@@ -168,19 +180,77 @@ class TableStorage(unittest.TestCase):
             evaluate("t sum(real)", {"t": table})
 
     def test_expansion_limits(self):
-        # One 65536-byte literal and 128 references expand past 8 MiB.
-        body = b"KTB1\1\x81\1\1x\2\x80\x80\x08" + b"x" * 65536 + b"\1" * 128
-        with self.assertRaisesRegex(ValueError, "expanded text"):
-            decode(seal(body))
-        # Escaping control characters can exceed the table limit before raw text does.
-        body = b"KTB1\1\x40\1x\2\x80\x80\x08" + b"\1" * 65536 + b"\1" * 63
-        with self.assertRaisesRegex(ValueError, "expanded table"):
-            decode(seal(body))
+        # Storage holds these tables. Their text forms would exceed 8 MiB:
+        # one 65536-byte literal and 128 references, then 64 control
+        # characters that escaping makes six times longer than raw text.
+        # With a one-byte header the first line past the limit is the
+        # first whose cells, each a separator and its literal, pass it.
+        for body, cell in ((b"KTB1\1\x81\1\1x\2\x80\x80\x08" + b"x" * 65536 + b"\1" * 128, 1 + 65536),
+                           (b"KTB1\1\x40\1x\2\x80\x80\x08" + b"\1" * 65536 + b"\1" * 63, 3 + 6 * 65536)):
+            table = decode(seal(body))
+            self.assertFalse(table.fits_text)
+            self.assertEqual(decode(encode(table)), table)
+            line = 2 + (MAX_BYTES - 1) // cell
+            for form in (encode_text, to_json, to_csv):
+                with self.subTest(form=form.__name__), \
+                        self.assertRaisesRegex(ValueError, f"^line {line} column x expanded table"):
+                    form(table)
         with self.assertRaisesRegex(ValueError, "size"):
             decode(bytes(MAX_FILE + 1))
         # The maximum expanded table can still fit as one text cell.
         table = Table(("x",), (("a" * (MAX_BYTES - 2),),))
+        self.assertTrue(table.fits_text)
         self.assertEqual(decode(encode(table)), table)
+        self.assertTrue(decode(encode(table)).fits_text)
+        self.assertEqual(parse(encode_text(table)), table)
+
+    def test_beyond_text_rows(self):
+        # Storage, queries and replay go past the text forms' row limit.
+        big = Table(("id", "label"), tuple((i, "x") for i in range(MAX_ROWS + 1)))
+        self.assertFalse(big.fits_text)
+        data = encode(big)
+        back = decode(data)
+        self.assertEqual(back, big)
+        self.assertFalse(back.fits_text)
+        self.assertEqual(evaluate_stored("data ?id>65534 label count()", data).rows, (("x", 2),))
+        for form in (encode_text, to_json, to_csv):
+            with self.subTest(form=form.__name__), self.assertRaisesRegex(ValueError, "exceeds 65536 rows"):
+                form(back)
+        with closing(to_sqlite(back)) as db:
+            self.assertEqual(db.execute("SELECT count(*), max(id) FROM data").fetchone(), (MAX_ROWS + 1, MAX_ROWS))
+        changed = apply({"t": back}, [[Put("t", 1, (MAX_ROWS + 1, "y")), Delete("t", (0,))]], {"t": 1})["t"]
+        self.assertEqual((len(changed.rows), changed.rows[0], changed.rows[-1]), (MAX_ROWS + 1, (1, "x"), (MAX_ROWS + 1, "y")))
+        self.assertEqual(decode(encode(changed)), changed)
+        # Back within the limits the same rows have a text form again.
+        small = Table(big.columns, big.rows[:MAX_ROWS])
+        self.assertTrue(small.fits_text)
+        self.assertEqual(parse(encode_text(small)), small)
+        # The cell limit is the text form's, not the row limit alone.
+        wide = Table(("a", "b", "c", "d", "e"), ((None,) * 5,) * (MAX_CELLS // 5 + 1))
+        self.assertFalse(wide.fits_text)
+        self.assertTrue(decode(encode(wide)) == wide and not decode(encode(wide)).fits_text)
+
+    def test_stored_limits(self):
+        # A header can claim the most cells the native reader holds.
+        for width in (1, 2, 64):
+            height = MAX_STORED_CELLS // width
+            body = b"KTB1" + bytes([width]) + varint(height)
+            body += b"".join(bytes([len(f"c{i}")]) + f"c{i}".encode() + b"\0" for i in range(width))
+            with self.subTest(width=width):
+                self.assertEqual(evaluate_stored("data count()", seal(body)).rows, ((height,),))
+            over = b"KTB1" + bytes([width]) + varint(height + 1) + body[5 + len(varint(height)):]
+            with self.subTest(width=width), self.assertRaisesRegex(ValueError, "dimensions"):
+                decode(seal(over))
+        with self.assertRaisesRegex(ValueError, f"exceeds {MAX_STORED_CELLS} cells"):
+            Table(("x",), ((None,),) * (MAX_STORED_CELLS + 1))
+        self.assertEqual(len(Table(("x",), ((None,),) * MAX_STORED_CELLS).rows), MAX_STORED_CELLS)
+        # Encoding refuses a file past MAX_FILE.
+        table = Table(("x",), (("a" * 100,),))
+        size = len(encode(table))
+        with patch.object(storage, "MAX_FILE", size):
+            self.assertEqual(decode(encode(table)), table)
+        with patch.object(storage, "MAX_FILE", size - 1), self.assertRaisesRegex(ValueError, "file exceeds"):
+            encode(table)
 
     def test_api_types(self):
         with self.assertRaises(ValueError):

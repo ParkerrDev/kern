@@ -5,10 +5,14 @@ import sqlite3
 from dataclasses import dataclass, field
 
 Cell = int | str | bytes | float | None
+# Limits of the text forms: table text, JSON and CSV.
 MAX_BYTES = 8 << 20
 MAX_ROWS = 65536
 MAX_COLUMNS = 64
 MAX_CELLS = 1 << 18
+# A table in memory or in KTB1 storage may be larger than its text forms,
+# up to the cells the native reader holds for one table.
+MAX_STORED_CELLS = 6291456
 NAME = re.compile(r"[a-z][a-z0-9_]{0,63}")
 WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_.-]*")
 NUMBER = re.compile(r"0|-?[1-9][0-9]*")
@@ -17,15 +21,23 @@ BARE = re.compile(r"[^ \t]+")
 STRING = json.JSONDecoder()
 
 
-def _shape(columns, height):
+def _names(columns):
     if not 1 <= len(columns) <= MAX_COLUMNS:
         raise ValueError(f"expected 1 to {MAX_COLUMNS} columns")
     if any(type(name) is not str or not NAME.fullmatch(name) for name in columns):
         raise ValueError("expected lowercase column names of at most 64 characters")
     if len(set(columns)) != len(columns):
         raise ValueError("duplicate column name")
+
+
+def _text_shape(columns, height):
     if height > MAX_ROWS or height * len(columns) > MAX_CELLS:
         raise ValueError(f"table exceeds {MAX_ROWS} rows or {MAX_CELLS} cells")
+
+
+def _shape(columns, height):
+    _names(columns)
+    _text_shape(columns, height)
 
 
 def _literal(value):
@@ -61,17 +73,44 @@ def _check_expansion(header, columns, rows):
                 raise ValueError(f"line {line} column {name} expanded table exceeds {MAX_BYTES} bytes")
 
 
+def _fits_text(columns, rows, text_units):
+    # Whether the text forms can hold a table with valid names. text_units
+    # counts either scalars or UTF-8 bytes of text and bytes of bytes cells.
+    height = len(rows)
+    if height > MAX_ROWS or height * len(columns) > MAX_CELLS:
+        return False
+    header = len(" ".join(columns))
+    if _expansion_fits(header, len(columns) * height, text_units):
+        return True
+    try:
+        _check_expansion(header, columns, rows)
+    except ValueError:
+        return False
+    return True
+
+
+def _text_form(table):
+    if not table.fits_text:
+        # Measure exactly to name the limit and the first line past it.
+        _text_shape(table.columns, len(table.rows))
+        _check_expansion(len(" ".join(table.columns)), table.columns, table.rows)
+
+
 @dataclass(frozen=True, slots=True)
 class Table:
     columns: tuple[str, ...]
     rows: tuple[tuple[Cell, ...], ...]
     types: tuple[str, ...] = field(init=False)
+    # Whether table text, JSON and CSV can hold every row.
+    fits_text: bool = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
         if type(self.columns) is not tuple or type(self.rows) is not tuple:
             raise ValueError("columns and rows must be tuples")
-        _shape(self.columns, len(self.rows))
+        _names(self.columns)
         width = len(self.columns)
+        if len(self.rows) * width > MAX_STORED_CELLS:
+            raise ValueError(f"table exceeds {MAX_STORED_CELLS} cells")
         kinds = ["ANY"] * width
         text_units = 0
         for line, row in enumerate(self.rows, 2):
@@ -86,8 +125,6 @@ class Table:
                     kind = "INTEGER"
                 elif type(value) is str:
                     text_units += len(value)
-                    if text_units > MAX_BYTES:
-                        raise ValueError(f"line {line} column {self.columns[i]} expanded table exceeds {MAX_BYTES} bytes")
                     if "\0" in value:
                         raise ValueError(f"line {line} column {self.columns[i]} contains NUL")
                     if not value.isascii():
@@ -100,8 +137,6 @@ class Table:
                     kind = "TEXT"
                 elif type(value) is bytes:
                     text_units += len(value)
-                    if text_units > MAX_BYTES:
-                        raise ValueError(f"line {line} column {self.columns[i]} expanded table exceeds {MAX_BYTES} bytes")
                     kind = "BYTES"
                 elif type(value) is float:
                     kind = "REAL"
@@ -113,10 +148,8 @@ class Table:
                 elif kinds[i] != kind:
                     where = f"line {line} column {self.columns[i]}"
                     raise ValueError(f"{where} expected {kinds[i]}, got {kind}")
-        header = len(" ".join(self.columns))
-        if not _expansion_fits(header, width * len(self.rows), text_units):
-            _check_expansion(header, self.columns, self.rows)
         object.__setattr__(self, "types", tuple(kinds))
+        object.__setattr__(self, "fits_text", _fits_text(self.columns, self.rows, text_units))
 
 
 def _row(line, number, columns, previous):
@@ -168,10 +201,13 @@ def parse(body: str) -> Table:
     rows = []
     for number, line in enumerate(lines[1:], 2):
         rows.append(_row(line, number, columns, rows[-1] if rows else None))
-    return Table(columns, tuple(rows))
+    result = Table(columns, tuple(rows))
+    _text_form(result)
+    return result
 
 
 def encode(table: Table) -> str:
+    _text_form(table)
     lines = [" ".join(table.columns)]
     previous = None
     for row in table.rows:
@@ -187,6 +223,7 @@ def encode(table: Table) -> str:
 def _text_only(table, form):
     if "BYTES" in table.types:
         raise ValueError(f"bytes columns have no {form} form")
+    _text_form(table)
 
 
 def to_json(table: Table) -> str:
