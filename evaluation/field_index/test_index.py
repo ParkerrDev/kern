@@ -5,7 +5,8 @@ import json
 import math
 import unittest
 
-from evaluation.field_index.run import (BASE, BAWK, CASES, FLAGS, HERE, OLD, ROUNDS, WARM,
+from evaluation.field_index.run import (BASE, BAWK, CASES, FLAGS, GROWING, GROWING_SOURCE,
+                                        HERE, OLD, ROUNDS, WARM,
                                         commands, fixture, report, rows, schedule, signature)
 
 
@@ -13,6 +14,7 @@ class GroupEvidence(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.sessions = [json.loads((HERE/f"run{i}.json").read_text()) for i in (1, 2)]
+        cls.compact = [json.loads((HERE/f"compact{i}.json").read_text()) for i in (1, 2)]
 
     def test_pins(self):
         for i, digest in enumerate((
@@ -46,15 +48,16 @@ class GroupEvidence(unittest.TestCase):
             oracle = b"".join(k+b"\t%d\n" % (sums[k]//v if op == "mean" else v)
                               for k, v in counts.items())
             self.assertEqual(expected, oracle)
-            for session in self.sessions:
+            for session in self.sessions+self.compact:
                 self.assertEqual(signature(data), session["pins"][key])
                 self.assertEqual(signature(oracle), session["outputs"][key])
 
     def test_balance(self):
-        for data in self.sessions:
+        for data in self.sessions+self.compact:
             self.assertEqual((data["rounds"], data["warmup"]), (ROUNDS, WARM))
             positions = Counter()
-            for i, (trial, scheduled) in enumerate(zip(data["trials"], schedule(data["seed"]), strict=True)):
+            plan = schedule(data["seed"], compact=data["base"] == GROWING)
+            for i, (trial, scheduled) in enumerate(zip(data["trials"], plan, strict=True)):
                 key, order, *samples = trial
                 self.assertEqual((key, order), scheduled)
                 self.assertCountEqual(order, data["commands"][key])
@@ -106,3 +109,62 @@ class GroupEvidence(unittest.TestCase):
         self.assertEqual(Counter(r[2] for r in shared if r[-1] < 1), {"cpu_ms": 6, "wall_ms": 4})
         self.assertTrue(all(r[-2] <= 1 <= r[-1] for r in results
                             if r[1].endswith("-128") and r[3] == "old"))
+
+    def test_compact_pins(self):
+        reference = self.sessions[0]["pins"]
+        for i, digest in enumerate((
+            "08d7e80f0f2bafe71217fb07c846b15d11e9bdb330bcea46ce10a3e8b8b9e81f",
+            "97caaad24c0930bae5a56a3b532e000cfd6742cef2a8aadadf67045088221abe",
+        ), 1):
+            self.assertEqual(signature((HERE/f"compact{i}.json").read_bytes())[1], digest)
+            data = self.compact[i-1]
+            self.assertIs(data["scored"], False)
+            self.assertEqual((data["base"], data["seed"], data["flags"]), (GROWING, 2612260+i, FLAGS))
+            pins = data["pins"]
+            self.assertEqual(pins, self.compact[0]["pins"])
+            # Compiler debug paths vary by checkout. The emitted control
+            # program below must match the previous measured executable.
+            for key in ("timer", "meter", "blood", *CASES):
+                self.assertEqual(pins[key], reference[key])
+            self.assertEqual(pins["previous"], reference["source"])
+            self.assertEqual(pins["previous"][1], GROWING_SOURCE)
+            self.assertEqual(pins["old"], reference["metal"])
+            self.assertEqual(pins["metal"][0]-pins["old"][0], 208)
+            self.assertEqual(data["commands"], {k: commands(*v, compact=True) for k, v in CASES.items()})
+            self.assertEqual(data["outputs"], self.sessions[0]["outputs"])
+
+    def test_compact_report(self):
+        out = StringIO()
+        report(out, compact=True)
+        self.assertEqual(out.getvalue(), (HERE/"compact.csv").read_text())
+        results = [r for session in self.compact for r in rows(session)]
+        self.assertEqual(len(results), 108)
+        self.assertLess(len(results)*2*sum(math.comb(ROUNDS, k) for k in range(5))/2**ROUNDS, .00643)
+        blood = [r for r in results if r[3] == "blood"]
+        self.assertEqual(len(blood), 54)
+        self.assertTrue(all(r[4] < r[5] and r[-1] < 1 for r in blood))
+        self.assertEqual(sum(r[6] for r in blood if r[2] == "wall_ms"), 536)
+        old = [r for r in results if r[3] == "old"]
+        for r in old:
+            key, metric = r[1:3]
+            if metric == "peak_kib" and not key.endswith("-128"):
+                self.assertLess(r[-1], 1)
+                if key.endswith("-65536"):
+                    self.assertEqual(r[5]-r[4], 1440)
+                else:
+                    self.assertTrue(200 <= r[5]-r[4] <= 444)
+            elif key in ("count-65536", "freq-65536"):
+                self.assertLess(r[-1], 1)
+            else:
+                self.assertTrue(r[-2] <= 1 <= r[-1])
+            if key.endswith("-128") and metric == "wall_ms":
+                self.assertGreater(r[4], r[5])
+        text = (HERE/"compact.md").read_text()
+        for key, (op, n) in CASES.items():
+            cells = [op, f"{n:,}"]
+            for metric in ("peak_kib", "wall_ms"):
+                sample = [r for r in old if r[1:3] == (key, metric)]
+                for i in (4, 5):
+                    spec = ",.0f" if metric == "peak_kib" else ".2f"
+                    cells.append(" / ".join(format(r[i], spec) for r in sample))
+            self.assertIn("| "+" | ".join(cells)+" |", text)

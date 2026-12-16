@@ -1,6 +1,9 @@
 # Grouping more than 16,384 keys
 
-[Metal lfields](../../utilities/lfields.kn) now accepts up to 131,072 distinct
+The [compact index follow-up](compact.md) compares the replacement with
+the growing index measured here.
+
+[Metal lfields](https://github.com/ParkerrDev/metal-lang/blob/ce9b060538eb8c75b3e480bafa45032d305182c4/utilities/lfields.kn) accepts up to 131,072 distinct
 keys within the existing 8 MiB payload budget. With 16,385 lines from
 `key0` through `key16384`, the [old utility](https://github.com/ParkerrDev/metal-lang/blob/d41fe9b3d365cf9c4257fcaa3380b062a012ec73/utilities/lfields.kn)
 exited 2 on `count 1`. Blood bawk 0.1.1 and the new utility returned
@@ -67,7 +70,7 @@ Timing drift can violate independence. Both sessions recorded CPU,
 memory and I/O pressure and increased throttling counters. The same host
 and inputs served for the pilot. All results are local and unscored.
 
-[Ten Lean theorems](../../proofs/FieldIndex.lean) cover the arithmetic of
+[Ten Lean theorems](https://github.com/ParkerrDev/metal-lang/blob/ce9b060538eb8c75b3e480bafa45032d305182c4/proofs/FieldIndex.lean) cover the arithmetic of
 table growth, entry encoding, addressing and probing. They show that
 a linear probe can reach any given vacancy and that filling a vacancy
 preserves earlier probe paths. Existence of a vacancy from the actual
@@ -77,7 +80,7 @@ remain outside this model.
 ## Reproduce
 
 Use the compiler at [d41fe9b3](https://github.com/ParkerrDev/metal-lang/commit/d41fe9b3d365cf9c4257fcaa3380b062a012ec73)
-with this revision of the utility. Install bubblewrap, a C compiler and
+with the utility at `ce9b0605`. Install bubblewrap, a C compiler and
 the [pinned Linux x86-64-v3 bawk](../cli/README.md) under
 `.research/blood/bawk-files/bawk`. The runner checks its SHA-256.
 The sessions used Python 3.14.10 on one i9-14900HX core at nice 15.

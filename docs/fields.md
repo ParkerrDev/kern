@@ -82,25 +82,30 @@ to exercise both, including inputs larger than the record buffer.
 
 ## Grouping by key
 
-`count`, `freq` and `mean` share a growing index. Each entry holds an
-18-bit hash and a one-based key number. Zero means vacant. A hash match
-still requires equal lengths and equal bytes. The key numbers preserve
-first-seen order. The index starts at 1,024 slots. When a new key would
-take it past half full, the utility moves just the index entries to a
-fresh table twice as large. Repeated keys still work at either limit.
+Each of `count`, `freq` and `mean` uses one 1 MiB index. It starts with
+1,024 active slots. Each four-byte slot holds a 14-bit tag and an 18-bit
+one-based key number. Zero means vacant. A tag match still requires equal
+lengths and equal bytes. The key numbers preserve first-seen order.
 
-The [Lean model](../proofs/FieldIndex.lean) checks entry decoding, table
-bounds, linear probing and how insertion preserves earlier probe paths.
-The [tests](../tests/fields.py) exercise collisions at the last slot,
-repeated keys at capacity and both limits independently.
+When a new key would take the index past half full, the utility clears
+the active slots and doubles the active range. The new half is still zero.
+Each key's starting offset holds its full 18-bit hash above the low 24
+bits. Rebuilding uses those hashes without copying keys, counts or sums.
+Repeated keys still work at either limit.
 
-In [two local comparisons](../evaluation/field_index/README.md), all three
-operations handled 65,536 distinct keys. The old executable stopped at
-16,384. At that earlier limit, peak memory rose by 204 to 240 KiB over
-the old build. At 128 keys, median elapsed time rose for `mean` and
-`freq` in both sessions. The intervals included parity. Metal had lower
-median elapsed time, CPU time and peak memory than Blood bawk on all
-nine workloads in both sessions. The runs were unscored.
+The [Lean model](../proofs/FieldIndex.lean) proves that each key remains
+reachable after rebuilding the model table, including when hashes tie.
+The [executable checks](../tests/fields.py) cover wraparound collisions,
+different hashes sharing a tag, repeated keys at capacity and the empty
+key at exactly 8 MiB.
+
+In [two local sessions](../evaluation/field_index/compact.md) the compact
+index reduced median peak RSS by 200 to 444 KiB at 16,384 keys compared
+with the [previous growing index](../evaluation/field_index/README.md).
+At 65,536 keys it saved 1,440 KiB on each operation. At 128 keys all
+elapsed medians rose slightly and the intervals included parity. Metal
+had lower median elapsed time, CPU time and peak RSS than Blood bawk on
+all nine workloads in both sessions. The runs were unscored.
 
 ## Thresholds in argument order
 

@@ -41065,7 +41065,7 @@
     "bloodAwkTests": {
       "label": "Field and numerical output checks",
       "path": "tests/fields.py",
-      "sha256": "d952cffdcf571009764a2041400987ff88916b0b0c51116ac22cba858a453c13"
+      "sha256": "94313d972363c734cb74a4abfab072468522c61a89054e0503f80c96543f4f2b"
     },
     "bloodAwkProof": {
       "label": "Bounds and exact sums for arithmetic progressions",
@@ -41275,7 +41275,7 @@
     "bloodFieldsTool": {
       "label": "Streaming column operations",
       "path": "utilities/lfields.kn",
-      "sha256": "c35252c7bd6f848273a74f67e72e7dd24e134e09f47481f2f7ee4529a46c2157"
+      "sha256": "bb3767955364e8b424e8f481c46d4ae9002b8395409f5b3931138972a9002e22"
     },
     "bloodFieldsProof": {
       "label": "Checked search across groups of matching bytes",

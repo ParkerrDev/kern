@@ -18,10 +18,13 @@ task {
   var last;
   words spans[8192];
   var total;
-  # Successive zeroed tables of 1024, 2048, ... 262144 slots.
-  words buckets[523264];
+  # At most 262144 four-byte slots. Each holds a 14-bit tag and
+  # an 18-bit one-based key id. The zero entry marks a vacancy.
+  buf buckets[1048576];
   var capacity;
   var drop;
+  # A key start carries the full 18-bit hash above its byte offset.
+  # The final cut holds only the end offset until the next insertion.
   words cuts[131073];
   words counts[131072];
   buf names[8388608];
@@ -346,23 +349,23 @@ task {
     return 0;
   }
 
-  # Each nonzero entry holds an 18-bit hash above a one-based key id.
-  # A new table starts just past the old one. Growing only moves entries,
-  # leaving the key bytes, counts, sums and first-seen order untouched.
+  # Clear only the old half. The new half has never been written.
+  # Rebuild in first-seen order without reading the key bytes again.
   proc grow() {
-    let base=capacity-1024;
-    var i=base;
-    let next=base+capacity;
-    capacity=capacity*2;
-    drop=drop-1;
-    while i<next {
-      let entry=buckets[i];
-      if entry!=0 {
-        var slot=shr(entry,18+drop);
-        while buckets[next+slot]!=0 { slot=bit(slot+1,capacity-1); }
-        buckets[next+slot]=entry;
-      }
-      i=i+1;
+    var i=0;
+    while i<capacity*4 {
+      store64(buckets,i,0u);
+      i+=8;
+    }
+    capacity*=2;
+    drop-=1;
+    i=0;
+    while i<distinct {
+      let hash=shr(cuts[i],24);
+      var slot=shr(hash,drop);
+      while load32(buckets,4*slot)!=0 { slot=bit(slot+1,capacity-1); }
+      i+=1;
+      store32(buckets,4*slot,shl(bit(hash,16383),18)+i);
     }
     return 0;
   }
@@ -391,45 +394,45 @@ task {
       }
     }
     let hash=i64(shr(h,46));
-    var base=capacity-1024;
+    let tag=bit(hash,16383);
     var slot=shr(hash,drop);
-    var entry=buckets[base+slot];
+    var entry=load32(buckets,4*slot);
     while entry!=0 {
-      if shr(entry,18)==hash {
+      if shr(entry,18)==tag {
         let key=bit(entry,262143)-1;
-        let at=cuts[key];
-        if cuts[key+1]-at==n && cmpbytes(names,at,data,start,n)==0 {
+        let at=bit(cuts[key],16777215);
+        if bit(cuts[key+1],16777215)-at==n && cmpbytes(names,at,data,start,n)==0 {
           counts[key]=counts[key]+1;
           if mode==12 { sums[key]=sums[key]+amount; }
           return 0;
         }
       }
       slot=bit(slot+1,capacity-1);
-      entry=buckets[base+slot];
+      entry=load32(buckets,4*slot);
     }
     if distinct==len(counts) { fail("lfields: too many keys"); }
     let used=cuts[distinct];
     if n>len(names)-used { fail("lfields: key bytes exceed 8 MiB"); }
     if distinct*2==capacity {
       grow();
-      base=capacity-1024;
       slot=shr(hash,drop);
-      while buckets[base+slot]!=0 { slot=bit(slot+1,capacity-1); }
+      while load32(buckets,4*slot)!=0 { slot=bit(slot+1,capacity-1); }
     }
     copybytes(names,used,data,start,n);
     counts[distinct]=1;
     if mode==12 { sums[distinct]=amount; }
+    cuts[distinct]=shl(hash,24)+used;
     distinct=distinct+1;
     cuts[distinct]=used+n;
-    buckets[base+slot]=shl(hash,18)+distinct;
+    store32(buckets,4*slot,shl(tag,18)+distinct);
     return 0;
   }
 
   proc groups() {
     var i=0;
     while i<distinct {
-      let begin=cuts[i];
-      let n=cuts[i+1]-begin;
+      let begin=bit(cuts[i],16777215);
+      let n=bit(cuts[i+1],16777215)-begin;
       if n+22>len(out)-pos { flush(); }
       if n+22>len(out) { write(1,names,begin,n); }
       else {

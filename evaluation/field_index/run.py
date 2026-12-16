@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[2]
 HERE = ROOT/"evaluation/field_index"
 BASE = "d41fe9b3d365cf9c4257fcaa3380b062a012ec73"
 OLD = "8a1ca9b611cf510110f8f759ae272603881abf4f2b5f1614f9c4d76b4e7fa25b"
+GROWING = "ce9b060538eb8c75b3e480bafa45032d305182c4"
+GROWING_SOURCE = "c35252c7bd6f848273a74f67e72e7dd24e134e09f47481f2f7ee4529a46c2157"
 BAWK = "35e31cca4edb795b48c98275f274681673013db97c426f2593e52c6bea98beeb"
 FLAGS = ["--io", "--opt", "--no-solver"]
 WARM, ROUNDS = 2, 30
@@ -34,10 +36,10 @@ def signature(data):
     return [len(data), sha256(data).hexdigest()]
 
 
-def commands(op, n):
+def commands(op, n, compact=False):
     args, script = JOBS[op]
     tools = dict(metal=["/metal", *args], blood=["/blood", "-F", "\t", "-v", "OFS=\t", script])
-    if n <= 16384:
+    if compact or n <= 16384:
         tools["old"] = ["/old", *args]
     return tools
 
@@ -65,11 +67,11 @@ def fixture(op, n):
     return data, expected
 
 
-def schedule(seed):
+def schedule(seed, compact=False):
     rng = Random(seed)
     plans = {}
     for key, case in CASES.items():
-        names = list(commands(*case))
+        names = list(commands(*case, compact=compact))
         size = len(names)
         plans[key] = [rng.sample(names, size) for _ in range(WARM)]
         for _ in range(ROUNDS//size):
@@ -81,8 +83,9 @@ def schedule(seed):
             yield key, plans[key][row]
 
 
-def trial(work, seed, old, blood, pilot=False):
-    if sha256(old.read_bytes()).hexdigest() != OLD or sha256(blood.read_bytes()).hexdigest() != BAWK:
+def trial(work, seed, old, blood, pilot=False, compact=False):
+    base, digest = (GROWING, GROWING_SOURCE) if compact else (BASE, OLD)
+    if sha256(old.read_bytes()).hexdigest() != digest or sha256(blood.read_bytes()).hexdigest() != BAWK:
         raise ValueError("unexpected old source or bawk")
     cpu, = os.sched_getaffinity(0)
     tools = dict(meter=work/"meter", blood=blood.resolve())
@@ -103,9 +106,9 @@ def trial(work, seed, old, blood, pilot=False):
         files[key] = work/key
         files[key].write_bytes(data)
     pins = {k: signature(p.read_bytes()) for k, p in files.items()}
-    cmds = {k: commands(*case) for k, case in CASES.items()}
+    cmds = {k: commands(*case, compact=compact) for k, case in CASES.items()}
     trials = []
-    for key, order in schedule(seed):
+    for key, order in schedule(seed, compact):
         row = [key, order]
         for name in order:
             with files[key].open("rb") as stream:
@@ -124,7 +127,7 @@ def trial(work, seed, old, blood, pilot=False):
                 break
     if pins != {k: signature(p.read_bytes()) for k, p in files.items()}:
         raise ValueError("files changed")
-    return dict(scored=False, base=BASE, cpu=cpu, nice=os.nice(0), python=platform.python_version(),
+    return dict(scored=False, base=base, cpu=cpu, nice=os.nice(0), python=platform.python_version(),
                 seed=seed, rounds=ROUNDS, warmup=WARM, flags=FLAGS, pins=pins, commands=cmds,
                 outputs={k: signature(v) for k, v in expected.items()},
                 columns=["wall_ms", "cpu_ms", "peak_kib"], trials=trials)
@@ -146,26 +149,30 @@ def rows(session):
                        sum(r < 1 for r in ratios), median(ratios), ratios[4], ratios[-5])
 
 
-def report(out):
+def report(out, compact=False):
+    prefix = "compact" if compact else "run"
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(["seed", "case", "metric", "peer", "metal_median", "peer_median",
                      "metal_lower", "paired_median_ratio", "low", "high"])
     for i in (1, 2):
-        writer.writerows(rows(json.loads((HERE/f"run{i}.json").read_text())))
+        writer.writerows(rows(json.loads((HERE/f"{prefix}{i}.json").read_text())))
 
 
 if __name__ == "__main__":
-    if not sys.argv[1:]:
-        report(sys.stdout)
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--compact", action="store_true", help="compare with the growing index")
+    parser.add_argument("--seed", type=int)
+    parser.add_argument("--old", type=Path)
+    parser.add_argument("--bawk", type=Path, default=ROOT/".research/blood/bawk-files/bawk")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    if args.output is None and args.old is None and args.seed is None:
+        report(sys.stdout, args.compact)
+    elif args.output is None or args.old is None or args.seed is None:
+        parser.error("fresh timings require --output, --old and --seed together")
     else:
-        parser = ArgumentParser(description=__doc__)
-        parser.add_argument("--seed", type=int, required=True)
-        parser.add_argument("--old", type=Path, required=True)
-        parser.add_argument("--bawk", type=Path, default=ROOT/".research/blood/bawk-files/bawk")
-        parser.add_argument("--output", type=Path, required=True)
-        args = parser.parse_args()
         with TemporaryDirectory() as directory:
-            session = trial(Path(directory), args.seed, args.old, args.bawk)
+            session = trial(Path(directory), args.seed, args.old, args.bawk, compact=args.compact)
         with args.output.open("x") as out:
             json.dump(session, out, separators=(",", ":"))
             out.write("\n")

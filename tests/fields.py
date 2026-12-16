@@ -283,6 +283,16 @@ def group_limits():
         name = word.to_bytes(8, "little")
         if b"\t" not in name and b"\n" not in name:
             keys.append(name)
+    # A different hash with the same 14-bit tag starts inside the
+    # wrapped chain at slot 63. Each growth changes its home slot.
+    assert len(keys) > 65
+    for tail in range(128):
+        word = ((((2**14-1) << 46) + tail) * inverse % 2**64) ^ 8
+        name = word.to_bytes(8, "little")
+        if b"\t" not in name and b"\n" not in name:
+            keys.append(name)
+    chain = b"\n".join(keys)
+    yield ["count", "1"], chain+b"\n"+chain, b"".join(k+b"\t2\n" for k in keys)
     keys.extend(b"k%d" % i for i in range(131072-len(keys)))
     raw = b"\n".join(keys)
     back = b"\n".join(reversed(keys))
@@ -301,6 +311,14 @@ def group_limits():
     full = b"x" * (8 * 1024 * 1024)
     yield ["count", "1"], full+b"\n\n"+full, full+b"\t2\n\t1\n"
     yield ["count", "1"], full+b"\nx", None
+    # At exactly 8 MiB the empty key triggers growth. Its start needs
+    # the top offset bit and must still match a later row.
+    before = [b"%05d" % i for i in range(511)]
+    before.append(full[5*511:])
+    payload = b"\n".join(before)+b"\n\n\n00000"
+    expected = b"00000\t2\n"+b"".join(k+b"\t1\n" for k in before[1:])+b"\t2\n"
+    yield ["count", "1"], payload, expected
+    yield ["count", "1"], payload+b"\nx", None
 
 
 def large():
@@ -361,8 +379,10 @@ def numeric(emulate):
             from call_registers import replay_model
             replay_model(Path(work), "FieldIndex", {
                 "propext": "insert preserve",
-                "propext, Quot.sound": "grow relocate home reaches",
-                "propext, Classical.choice, Quot.sound": "layout occupancy unpack advance",
+                "propext, Quot.sound": "grow relocate home reaches vacancy scan",
+                "propext, Classical.choice, Quot.sound": (
+                    "layout occupancy unpack advance slotBytes clearPair packed unpackCut "
+                    "addSlot rehash compactRehash"),
             })
         exe = Path(work)/"numeric"
         command = ["qemu-aarch64-static", exe] if emulate else [exe]
