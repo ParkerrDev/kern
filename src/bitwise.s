@@ -234,6 +234,7 @@ o_guard_rows: .skip O_STRIDE*O_DIFFS
 .equ o_guard_joint,o_guard_rows+O_STRIDE
 o_links: .skip 4*(1<<O_DIFFS)
 .equ O_EQUAL,5
+.equ O_SIGNED,6
 .popsection
 o_word_check:
     sub [o_work],r11
@@ -277,6 +278,10 @@ o_word_check:
     je .Lw_slot
     cmp edx,offset o_fits
     je .Lw_fits
+    .irp op,lt,le,gt,ge
+        cmp edx,offset o_\op
+        je .Ls_start
+    .endr
     cmp edx,offset o_eq
     je .Lw_eq
     cmp edx,offset o_ne
@@ -476,6 +481,8 @@ o_word_check:
     add r13,O_SIZE
     jmp .Lw_eval
 .Lw_result:
+    cmp ebp,O_SIGNED
+    je .Ls_capture
     mov edi,offset o_true
     cmp ebp,O_REQUIRE
     je .Lw_pick
@@ -763,6 +770,319 @@ o_word_check:
     cmp ebp,O_REQUIRE
     je .Lw_replay
     mov ebp,O_REPLAY
+    jmp .Lw_replay
+
+# Comparisons on signed words. Normalize the asserted query, including
+# the negated conclusion, to a conjunction of bitwise equalities and at
+# most six relations. Each relation is a difference, > or >=. For order,
+# only the first differing bit matters, with reversed order at bit 63.
+# Each state records the relations already decided in our favor.
+.equ O_LOSS,O_STRIDE
+.equ O_PARENT,O_LOSS+O_STRIDE*O_DIFFS
+.equ O_PARENT_STEP,2*(1<<O_DIFFS)
+.equ O_SCRATCH,O_PARENT+64*O_PARENT_STEP
+.pushsection .bss
+.balign 8
+o_left: .skip 8*O_DIFFS
+o_right: .skip 8*O_DIFFS
+o_strict: .quad 0
+o_diff_only: .quad 0
+o_consistency: .quad 0
+o_conflict: .quad 0
+.popsection
+.Ls_start:
+    cmp qword ptr [o_first_word],0
+    je o_fallback
+    sub [o_work],r11
+    jc o_fallback
+    mov [o_consistency],rbp
+    mov qword ptr [o_strict],0
+    mov qword ptr [o_diff_only],0
+    mov qword ptr [o_guard_count],0
+    mov qword ptr [o_conflict],0
+    xor r8d,r8d
+    mov r13d,offset o_code
+    mov r12,r14
+.Ls_scan:
+    cmp r13,r12
+    je .Ls_ready
+    mov rdx,[r13+16]
+    mov ecx,offset .Lw_and
+    cmp edx,offset o_band
+    je .Ls_slot
+    mov ecx,offset .Lw_or
+    cmp edx,offset o_bor
+    je .Ls_slot
+    mov ecx,offset .Lw_xor
+    cmp edx,offset o_bxor
+    je .Ls_slot
+    mov ecx,offset .Lw_not
+    cmp edx,offset o_bnot
+    je .Ls_slot
+    # Keep original typed evaluators for whole-word replay. Never reuse
+    # the third argument of a conditional or another unsupported operator.
+    mov ecx,offset .Lw_advance
+    .irp op,eq,ne,lt,le,gt,ge,not,and,implies,fits
+        cmp edx,offset o_\op
+        je .Ls_slot
+    .endr
+    cmp edx,offset o_assert
+    jne o_fallback
+    mov rdi,[r13+24]
+    xor esi,esi
+    mov r10d,64
+    call .Ls_need
+    mov ecx,offset .Lw_advance
+.Ls_slot:
+    mov [r13+40],rcx
+    add r13,O_SIZE
+    jmp .Ls_scan
+.Ls_ready:
+    # Stack areas hold the admissible rows, losing bits and back links.
+    # Restore RSP before a normal return. Fallback restores o_stack.
+    sub rsp,O_SCRATCH
+    mov ebp,O_SIGNED
+    jmp .Lw_bounds
+
+# Require the Boolean in RDI (negated when ESI=1). Only conjunctions
+# and negated implications split. Charge repeated uses of a shared term.
+.Ls_need:
+    sub qword ptr [o_work],1
+    jc o_fallback
+    dec r10d
+    jz o_fallback
+    cmp edi,offset o_true
+    je .Ls_constant
+    cmp edi,offset o_false
+    je .Ls_constant
+    cmp edi,offset o_code
+    jb o_fallback
+    mov rdx,[rdi+16]
+    mov rax,[rdi+24]
+    cmp edx,offset o_fits
+    je .Ls_fits
+    cmp edx,offset o_not
+    jne 1f
+    xor esi,1
+    mov rdi,rax
+    jmp .Ls_need
+1:  mov rcx,[rdi+32]
+    test esi,esi
+    jnz 1f
+    cmp edx,offset o_and
+    je .Ls_pair
+    jmp .Ls_atom
+1:  cmp edx,offset o_implies
+    jne .Ls_atom
+.Ls_pair:
+    push rcx
+    push rsi
+    push r10
+    mov rdi,rax
+    xor esi,esi
+    call .Ls_need
+    pop r10
+    pop rsi
+    pop rdi
+    jmp .Ls_need
+.Ls_constant:
+    xor esi,[rdi]
+    jz .Ls_conflict
+    ret
+.Ls_fits:
+    # Checked again by .Lw_bounds after collecting every asserted fact.
+    test esi,esi
+    jnz .Ls_conflict
+    sub rax,offset o_inputs
+    cmp rax,16*O_ARGS
+    jae 1f
+    shr eax,4
+    bts r8d,eax
+1:  ret
+.Ls_conflict:
+    mov qword ptr [o_conflict],1
+    ret
+
+.Ls_atom:
+    cmp edx,offset o_eq
+    je .Ls_equality
+    cmp edx,offset o_ne
+    jne .Ls_order
+    xor esi,1
+.Ls_equality:
+    cmp qword ptr [rax+8],0
+    jne o_fallback
+    test esi,esi
+    jnz .Ls_distinct
+    mov qword ptr [rdi+40],offset .Ls_match
+    ret
+.Ls_distinct:
+    mov rdi,[o_guard_count]
+    cmp edi,O_DIFFS
+    jae o_fallback
+    bts [o_diff_only],rdi
+    mov esi,1
+    jmp .Ls_strict
+.Ls_order:
+    # Negation swaps the operands and toggles strictness.
+    cmp edx,offset o_lt
+    je 1f
+    cmp edx,offset o_le
+    je 1f
+    cmp edx,offset o_gt
+    je 2f
+    cmp edx,offset o_ge
+    jne o_fallback
+    jmp 2f
+1:  xchg rax,rcx
+2:  test esi,esi
+    jz 3f
+    xchg rax,rcx
+3:  cmp edx,offset o_lt
+    je 4f
+    cmp edx,offset o_gt
+    jne 5f
+4:  xor esi,1
+5:  mov rdi,[o_guard_count]
+    cmp edi,O_DIFFS
+    jae o_fallback
+.Ls_strict:
+    test esi,esi
+    jz 1f
+    bts [o_strict],rdi
+1:  mov [o_left+rdi*8],rax
+    mov [o_right+rdi*8],rcx
+    inc qword ptr [o_guard_count]
+    ret
+
+.Ls_match:
+    xor rax,[rsi]
+    not rax
+    and r10,rax
+    jmp .Lw_advance
+.Ls_capture:
+    cmp qword ptr [o_conflict],0
+    jne .Ls_none
+    mov [rsp+r9*8],r10
+    lea rdi,[r9*8]
+    xor ecx,ecx
+.Ls_masks:
+    cmp ecx,[o_guard_count]
+    jae .Ls_next
+    mov rax,[o_left+rcx*8]
+    mov rdx,[o_right+rcx*8]
+    mov rax,[rax]
+    mov rdx,[rdx]
+    xor rdx,rax
+    btc rax,63
+    bt [o_diff_only],rcx
+    jnc 1f
+    mov rax,-1
+1:  and rax,rdx
+    xor rdx,rax
+    mov [o_guard_rows+rdi],rax
+    mov [rsp+O_LOSS+rdi],rdx
+    add edi,O_STRIDE
+    inc ecx
+    jmp .Ls_masks
+.Ls_next:
+    test r9d,r9d
+    jnz .Lw_trial
+    # Charge for all rows, states and relation masks at all positions.
+    mov ecx,[o_guard_count]
+    mov eax,1
+    shl eax,cl
+    add eax,ecx
+    shl eax,6
+    mov ecx,ebx
+    shl eax,cl
+    sub [o_work],rax
+    jc .Lw_refuse
+    mov r13d,1
+    shl r13d,cl
+    mov edx,1
+    mov ecx,63
+.Ls_position:
+    imul r12d,ecx,O_PARENT_STEP
+    lea r12,[rsp+O_PARENT+r12]
+    mov r8,rdx
+    xor edx,edx
+    mov r9d,r13d
+.Ls_row:
+    dec r9d
+    bt [rsp+r9*8],rcx
+    jnc .Ls_more
+    xor r10d,r10d
+    xor edi,edi
+    mov esi,[o_guard_count]
+    imul esi,esi,O_STRIDE
+    lea esi,[rsi+r9*8]
+    lea eax,[r9*8]
+1:  cmp esi,eax
+    je .Ls_sources
+    sub esi,O_STRIDE
+    bt [o_guard_rows+rsi],rcx
+    adc r10d,r10d
+    bt [rsp+O_LOSS+rsi],rcx
+    adc edi,edi
+    jmp 1b
+.Ls_sources:
+    mov rsi,r8
+.Ls_extend:
+    bsf rax,rsi
+    btr rsi,rax
+    # An adverse difference kills a tie, never a decided comparison.
+    mov ebp,eax
+    not ebp
+    test ebp,edi
+    jnz .Ls_again
+    mov ebp,eax
+    or ebp,r10d
+    bts rdx,rbp
+    jc .Ls_again
+    mov [r12+rbp*2],al
+    mov [r12+rbp*2+1],r9b
+.Ls_again:
+    test rsi,rsi
+    jnz .Ls_extend
+.Ls_more:
+    test r9d,r9d
+    jnz .Ls_row
+    test rdx,rdx
+    jz .Ls_none
+    dec ecx
+    jns .Ls_position
+    # Non-strict comparisons may finish tied. Every strict relation
+    # needs an actual differing bit, even when all signs agree.
+.Ls_accept:
+    bsf rax,rdx
+    btr rdx,rax
+    mov ecx,eax
+    and ecx,[o_strict]
+    cmp ecx,[o_strict]
+    je .Ls_witness
+    test rdx,rdx
+    jnz .Ls_accept
+.Ls_none:
+    cmp qword ptr [o_consistency],O_REQUIRE
+    je .Lw_refuse
+    add rsp,O_SCRATCH
+    jmp .Lw_proved
+.Ls_witness:
+    xor edx,edx
+    lea rsi,[rsp+O_PARENT]
+1:  movzx r9d,byte ptr [rsi+rax*2+1]
+    movzx eax,byte ptr [rsi+rax*2]
+    call .Lw_write
+    add rsi,O_PARENT_STEP
+    inc edx
+    cmp edx,64
+    jb 1b
+    add rsp,O_SCRATCH
+    mov ebp,O_REPLAY
+    cmp qword ptr [o_consistency],O_REQUIRE
+    jne .Lw_replay
+    mov ebp,O_REQUIRE
     jmp .Lw_replay
 
 # Render the concrete inputs in the usual model syntax. The local

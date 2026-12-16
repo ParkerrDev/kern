@@ -154,9 +154,29 @@ GNU `size` showed 76 more bytes of text and 6,480 more bytes of
 zero-initialized storage in the cross compiler. These are local,
 unscored results. No timing comparison was run.
 
+## Signed comparisons
+
+Clearing a bit can make a signed number larger. For example, clearing the sign bit of −1 gives 9223372036854775807. For a nonnegative input, clearing bits can only decrease the value or leave it unchanged. Run `./metal check examples/word-order.kn` for [three examples](../examples/word-order.kn).
+
+```metal
+law mask(x,y) req x>=0 && y>=0 = bit(x,y)<=x
+law reverse(x,y) req x<y = bnot(x)>bnot(y)
+never tied(x,y) req bit(x,y)>x = bit(x,y)==x
+```
+
+The [assembly checker](../src/bitwise.s) searches for inputs satisfying the premises and the negated claim. It checks the sign bit first, where 0 beats 1. At every lower position 1 beats 0. A comparison stays tied until the first difference. After that, no lower bit can change the result. Equality filters the available input rows at each position. A required difference can succeed in either direction.
+
+Each state records which comparisons have already won. A row that loses a still tied comparison is discarded. For every reachable state at the next position the checker saves one predecessor and its input row. After 64 positions, only weak comparisons may still be tied. Tracing the saved rows back gives a candidate, which must pass every original assertion on whole signed words. The checker also requires a concrete witness for each premise consistency query. It sends impossible requirements to the solver.
+
+[Lean](../proofs/WordWitness.lean) checks that toggling the sign bit gives the same order on unsigned values and that the state recurrence accepts exactly when a sequence of allowed rows satisfies every comparison. The proof assumes the supplied rows and win and loss masks. Translation from source, assembly and reconstruction of witnesses remain outside it.
+
+The supported fragment has bounded inputs, bitwise expressions and conjunctions of comparisons. At most six signed comparisons and required differences can be active together, counting the negated claim. With `n` inputs and `k` such relations, the search charges `64 × 2^n × (2^k + k)` units against the same 4,000,000 unit budget. The checker reserves 22,528 stack bytes for masks and predecessors. GNU `size` reports 1,246 additional text bytes and 128 additional zero-initialized bytes in the cross compiler. Unbounded inputs, disjunctions, unsupported expressions and exhausted searches can still require the solver.
+
+On [the preceding revision](https://github.com/ParkerrDev/metal-lang/commit/be09be336d55b7a8ef7a5701095a5a75331eaa00), all 1,920 signed cases per target reached the substitute solver. The new compiler proved 757 locally and returned 476 E34 and 687 E35 counterexamples per target. To reproduce, use the forwarding script above with revision `be09be33`. Import `chain` from `itertools` and replace `guarded_equalities` in the import with `signed_positions, signed_chains, signed_mixed`. Iterate over `chain(signed_positions(), signed_chains(), signed_mixed())`.
+
 ## Independent checks
 
-The [differential test](../tests/word_models.py) generates 2,240 laws and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Metal's SMT output. Metal agreed on both CPU targets.
+The [differential test](../tests/word_models.py) generates 4,160 claims and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Metal's SMT output. Metal agreed on both CPU targets.
 
 | Claims | Valid | False | Counterexamples replayed across both targets |
 | --- | ---: | ---: | ---: |
@@ -166,12 +186,17 @@ The [differential test](../tests/word_models.py) generates 2,240 laws and a sepa
 | Nested XOR in both premise orders | 128 | 128 | 256 |
 | Equalities with one or two inequalities in the premises | 192 | 320 | 640 |
 | Three to six inequalities with fixed or movable witnesses | 448 | 448 | 896 |
+| Signed order at every possible first difference | 256 | 256 | 512 |
+| Strict and weak comparison chains | 416 | 608 | 1,216 |
+| Mixed signed comparisons and bitwise expressions | 85 | 299 | 598 |
 
-The second group covers every bit including the sign bit. Each pair forces two words to differ at exactly one position. A mask that keeps that position preserves the difference after XOR. A mask that drops it produces equal results. The last four groups rotate the masks through all 64 positions, including the sign bit. The test fixed the inputs of the independent queries to all 2,516 reported counterexamples across x86-64 and AArch64. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are local, unscored development checks. Run `make -j1 metal cross build/kernfmt`, then `python3 -B tests/word_models.py` and `python3 -B tests/word_proofs.py`. No new timing comparison was run.
+The second group covers every bit including the sign bit. Each pair forces two words to differ at exactly one position. A mask that keeps that position preserves the difference after XOR. A mask that drops it produces equal results. Groups three through six rotate the masks through all 64 positions, including the sign bit. The test fixed the inputs of the independent queries to all 4,842 reported counterexamples across x86-64 and AArch64. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are local, unscored development checks. Run `make -j1 metal cross build/kernfmt`, then `python3 -B tests/word_models.py` and `python3 -B tests/word_proofs.py`. No new timing comparison was run.
 
 A separate truth table uses positions 0, 31 and 63. It enumerates all eight projected values of `x` for each of 343 nonempty mask triples in `bit(x,a)!=0 && bit(x,b)!=b` implying `bit(x,c)==0`. On each target the checker proved 24, returned 298 inputs that refuted the conclusion and forwarded 21 inconsistent cases byte for byte. This oracle uses neither SMT nor the compiler to determine the answers.
 
 A second truth table excludes every subset of three to six of those eight projected values and requires the sign bit to be zero. Across 392 cases per target it found 112 valid claims, 264 counterexamples and 16 empty sets of inputs. The checker agreed and forwarded the 16 inconsistent scripts unchanged.
+
+A third truth table compares two signed inputs restricted to the same three positions. It checks 64 pairs for each of 216 combinations of comparison operators. On each target it confirmed 20 proofs and 190 returned counterexamples. The six remaining combinations had inconsistent premises and reached the solver byte for byte.
 
 The same test separates the laws in `distinct.kn` from the function. Portable XOR, a checked mnemonic and checked instruction bytes produced identical executables within each target. Applying the sign-bit mask to 42 returned −9223372036854775766 on native x86-64 and emulated AArch64. Substituting the allowed OR instruction violated the first law on both targets. The test rechecked that each reported mask was nonzero and left the input unchanged under OR.
 

@@ -1321,6 +1321,8 @@ When the inequalities can use different positions, each position may use a diffe
 
 The [three faulty copies](word-checks.md#three-faulty-copies) example checks a majority vote when every copy has changed. More than six required differences, unsupported scripts and budget exhaustion fall back to the original solver script, which may time out with E38. Use `--order --no-solver` to require local checking. The faster `--no-solver` path alone skips the proof transcript and reports E47 for outstanding queries.
 
+For [signed word comparisons](word-checks.md#signed-comparisons), Metal checks the sign bit first and then the remaining bits from high to low. For example, `law mask(x,y) req x>=0 && y>=0 = bit(x,y)<=x` holds because masking can only clear bits of a nonnegative input. A signed comparison and a required difference each count toward the same limit of six. Run `./metal check examples/word-order.kn` for [examples](../examples/word-order.kn).
+
 ### Natural induction
 
 A `nat` block contains equations over unbounded natural numbers. The compiler checks them directly in both compiler profiles. Run `./metal check examples/induction.kn --no-solver` to check the [addition proofs](../examples/induction.kn).

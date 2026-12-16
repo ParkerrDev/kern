@@ -1,6 +1,7 @@
 """Compare default proofs and their counterexamples with native bit-vector queries."""
 import itertools
 import json
+import operator
 import random
 import re
 import shutil
@@ -211,6 +212,87 @@ def many_guards():
                     source = f"{kind} test(x,y,z) req {premise} = {goal.code}{op}{rhs.code}\n"
                     query = f"(assert ({refute} {goal.bv} {rhs.bv}))\n"
                     yield source, req + query, error
+
+
+RELATIONS = {"<": "bvslt", "<=": "bvsle", ">": "bvsgt", ">=": "bvsge",
+             "==": "=", "!=": "distinct"}
+
+
+def signed_case(guards, goal, never):
+    def code(atom):
+        a, op, b = atom
+        return a.code + op + b.code
+
+    def bv(atom):
+        a, op, b = atom
+        return f"({RELATIONS[op]} {a.bv} {b.bv})"
+
+    kind, error = ("never", "E35") if never else ("law", "E34")
+    req = " && ".join(map(code, guards))
+    query = "".join(f"(assert {bv(g)})\n" for g in guards)
+    opposite = bv(goal) if never else f"(not {bv(goal)})"
+    source = f"{kind} test(x,y,z) req {req} = {code(goal)}\n"
+    return source, query + f"(assert {opposite})\n", error
+
+
+def signed_positions():
+    # The highest differing bit determines order. All lower bits oppose
+    # it. Above it, z changes both operands without changing their order.
+    x, y, z = [Term(k, k) for k in NAMES]
+    for i in range(64):
+        bit = 1 << i if i < 63 else -LIMIT
+        low = (1 << i) - 1
+        mask = bit | low
+        high = literal(~mask)
+        shared = term("bit", z, high)
+        lhs, rhs = term("bxor", x, shared), term("bxor", y, shared)
+        guards = [(term("bit", x, high), "==", term("bit", y, high)),
+                  (term("bit", x, literal(mask)), "==", literal(bit)),
+                  (term("bit", y, literal(mask)), "==", literal(low))]
+        for op in ("<", "<=", ">", ">="):
+            for never in (False, True):
+                yield signed_case(guards, (lhs, op, rhs), never)
+
+
+def signed_chains():
+    x, y, z = [Term(k, k) for k in NAMES]
+    for i in range(64):
+        bit = literal(1 << i if i < 63 else -LIMIT)
+        a = term("bxor", x, bit)
+        b = term("bor", y, bit)
+        c = term("bxor", z, bit)
+        for left, right in itertools.product(("<", "<="), repeat=2):
+            guards = [(a, left, b), (b, right, c)]
+            for op in ("<", "<=", "==", "!="):
+                yield signed_case(guards, (a, op, c), (i % 2) == 1)
+
+
+def signed_mixed():
+    # Select guards that hold at a known triple. Results still come from
+    # independent 64-bit solver queries, including the re-bound witnesses.
+    rng = random.Random(72915)
+    for i in range(384):
+        def value():
+            return rng.choice([-LIMIT, -1, 0, 1, LIMIT-1, rng.randrange(-LIMIT, LIMIT)])
+
+        pool = [(Term(k, k), value()) for k in NAMES]
+        for _ in range(5):
+            v = value()
+            pool.append((literal(v), v))
+        for _ in range(8):
+            (a, u), (b, v) = rng.sample(pool, 2)
+            op = rng.choice(("bit", "bor", "bxor"))
+            pool.append((term(op, a, b), {"bit": u & v, "bor": u | v, "bxor": u ^ v}[op]))
+        # Include all three inputs even when the random terms omit one.
+        guards = [(term("bit", a, literal(0)), "==", literal(0)) for a, _ in pool[:3]]
+        for _ in range(1+i%5):
+            (a, u), (b, v) = rng.sample(pool, 2)
+            ops = ["<", "<=", "!="] if u < v else [">", ">=", "!="] if u > v else ["==", "<=", ">="]
+            guards.append((a, rng.choice(ops), b))
+        (a, _), (b, _) = rng.sample(pool, 2)
+        # Keep the comparison in the transcript even for literal operands.
+        a = term("bxor", a, literal(0))
+        yield signed_case(guards, (a, rng.choice(("<", "<=", ">", ">=")), b), i % 2 == 0)
 
 
 def solve(queries):
@@ -538,6 +620,82 @@ class WordModels(unittest.TestCase):
             model = parse_model(event["model"])
             self.assertNotEqual(model["m"], 0)
             self.assertEqual(model["x"] | model["m"], model["x"])
+
+    def test_signed_positions(self):
+        self.compare(list(signed_positions()))
+
+    def test_signed_chains(self):
+        self.compare(list(signed_chains()))
+
+    def test_signed_mixed(self):
+        self.compare(list(signed_mixed()))
+
+    def test_signed_sparse(self):
+        # All 64 pairs, including the sign bit and two wide gaps.
+        ops = dict(zip(RELATIONS, (operator.lt, operator.le, operator.gt, operator.ge,
+                                   operator.eq, operator.ne), strict=True))
+        mask = -LIMIT | (1 << 31) | 1
+        words = [a | b | c for a, b, c in itertools.product((-LIMIT, 0), (0, 1 << 31), (0, 1))]
+        counts = Counter()
+        for p, q, r in itertools.product(ops, repeat=3):
+            source = (f"law sparse(x,y) req bit(x,{mask})==x && bit(y,{mask})==y && "
+                      f"x{p}y && y{q}bxor(x,{mask}) = bit(x,1){r}bit(y,1)")
+            pairs = [(x, y) for x in words for y in words if ops[p](x, y) and ops[q](y, x ^ mask)]
+            bad = [(x, y) for x, y in pairs if not ops[r](x & 1, y & 1)]
+            counts["empty" if not pairs else "refuted" if bad else "proved"] += 1
+            for cpu in PORTS:
+                if not pairs:
+                    self.fallback(source, "--target", cpu)
+                    continue
+                event = self.check(source, "--target", cpu, status=int(bool(bad)))
+                if bad:
+                    self.assertEqual(event["code"], "E34")
+                    model = parse_model(event["model"])
+                    self.assertIn((model["x"], model["y"]), bad)
+                else:
+                    self.assertTrue(event["success"])
+        self.assertEqual(counts, {"refuted": 190, "proved": 20, "empty": 6})
+        print("signed sparse", dict(counts))
+
+    def test_signed_budget(self):
+        chain = ("law chain{}(a,b,c,d,e,f,g,h) req bxor(a,g)<b && b<=c && c<d && "
+                 "d<=e && e<=bxor(f,h) = bxor(a,g)<bxor(f,h)\n")
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            two = chain.format(1) + chain.format(2)
+            self.check(two, *flags)
+            self.fallback(two + chain.format(3), *flags)
+            # All eight input bits must be set at the sign position.
+            source = ("law full(a,b,c,d,e,f,g,h) req a==b && b==c && c==d && d==e && "
+                      "e==f && f==g && g==h && bit(a,h)<0 = a>=0")
+            event = self.check(source, *flags, status=1)
+            self.assertEqual(event["code"], "E34")
+            values = parse_model(event["model"])
+            self.assertEqual(set(values), set("abcdefgh"))
+            self.assertEqual(len(set(values.values())), 1)
+            self.assertLess(values["a"], 0)
+
+    def test_signed_boundaries(self):
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            self.check((EX / "word-order.kn").read_text(), *flags)
+            for source in (
+                "law mask(x,y) req x>=0 && y>=0 = bit(x,y)<=x",
+                "law flip(x,y) req x<y = bnot(x)>bnot(y)",
+                "never equal(x,y) req bit(x,1)!=0 && x==y = bxor(x,y)<0",
+                "law same(x,y) req bit(x,y)<=x && bit(x,y)>=x = bit(x,y)==x",
+                "law endpoints(x) req bxor(x,0)>=-9223372036854775808 = bnot(x)<=9223372036854775807",
+            ):
+                self.check(source, *flags, *LOCAL)
+                self.check(source, *flags)
+            for source in (
+                "law impossible(x) req bit(x,1)>1 = x!=x",
+                "law outside(x:int) req bit(x,1)>=0 = x<=9223372036854775807",
+                "law wider(x) req bit(x,1)>0 = x+1>x",
+                "law branch(x) req bit(x,1)>0 || x<0 = x!=0",
+                "law seven(x) req bit(x,1)>=0 && x>=0 && x>=0 && x>=0 && x>=0 && x>=0 = x>=0",
+            ):
+                self.fallback(source, *flags)
 
     def test_signed_models(self):
         for value in (-LIMIT, -1, 0, 1, 165, LIMIT-1):

@@ -376,6 +376,86 @@ theorem pick_bits (old fresh seen eligible goal : Word) :
   rw [BitVec.xor_comm old fresh]
   exact (selection fresh old m).symm
 
+/- Toggling the sign position converts signed order to natural order.
+   Lower positions are unchanged. -/
+private theorem biased (x : Word) :
+    ((x ^^^ 0x8000000000000000#64).toNat : Int) = x.toInt + 2^63 := by
+  have mask : 0x8000000000000000#64 = BitVec.cons true (0#63) := by decide
+  rw [mask, ← BitVec.cons_msb_setWidth (w := 63) x, BitVec.cons_xor_cons,
+    BitVec.toInt_eq_msb_cond, BitVec.msb_cons, BitVec.toNat_cons', BitVec.toNat_cons']
+  cases x.msb <;> simp [Nat.shiftLeft_eq] <;> omega
+
+theorem signed_order (x y : Word) :
+    x.toInt > y.toInt ↔
+      (x ^^^ 0x8000000000000000#64).toNat > (y ^^^ 0x8000000000000000#64).toNat := by
+  have := biased x
+  have := biased y
+  omega
+
+/- Each position offers one pair of masks per admissible input row.
+   The first mask wins, the second loses. A tied position has neither
+   bit. Lists run from the sign position down to bit zero. -/
+abbrev Move (k : Nat) := BitVec k × BitVec k
+variable {k : Nat}
+
+def inOrder (i : Fin k) (strict : BitVec k) : List (Move k) → Prop
+  | [] => strict[i] = false
+  | (win, lose) :: tail =>
+    lose[i] = false ∧ (win[i] = true ∨ inOrder i strict tail)
+
+def possible (strict settled : BitVec k) : List (List (Move k)) → Prop
+  | [] => strict &&& ~~~settled = 0
+  | rows :: tail => ∃ step ∈ rows, step.2 &&& ~~~settled = 0 ∧
+      possible strict (settled ||| step.1) tail
+
+private theorem covered (a b : BitVec k) :
+    a &&& ~~~b = 0 ↔ ∀ i : Fin k, b[i] = true ∨ a[i] = false := by
+  constructor
+  · intro h i
+    have bit := congrArg (fun x : BitVec k => x[i]) h
+    simp at bit
+    cases ha : a[i] <;> cases hb : b[i] <;> simp_all
+  · intro h
+    apply BitVec.eq_of_getElem_eq
+    intro i hi
+    specialize h ⟨i, hi⟩
+    simp
+    grind
+
+inductive ChoicePath : List (Move k) → List (List (Move k)) → Prop where
+  | nil : ChoicePath [] []
+  | cons {step rows path tail} : step ∈ rows → ChoicePath path tail →
+      ChoicePath (step :: path) (rows :: tail)
+
+theorem ordered_path (strict settled : BitVec k) (positions : List (List (Move k))) :
+    possible strict settled positions ↔
+      ∃ path, ChoicePath path positions ∧
+        ∀ i : Fin k, settled[i] = true ∨ inOrder i strict path := by
+  induction positions generalizing settled with
+  | nil =>
+    rw [possible, covered]
+    constructor
+    · exact fun h => ⟨[], .nil, h⟩
+    · rintro ⟨_, valid, h⟩
+      cases valid
+      exact h
+  | cons rows tail ih =>
+    simp only [possible, covered, ih]
+    constructor
+    · rintro ⟨⟨win, lose⟩, ok, losses, path, valid, holds⟩
+      refine ⟨(win, lose) :: path, .cons ok valid, ?_⟩
+      intro i
+      specialize losses i
+      specialize holds i
+      simp [inOrder] at holds ⊢
+      grind
+    · rintro ⟨path, valid, holds⟩
+      cases valid with
+      | @cons step _ path _ ok rest =>
+        obtain ⟨win, lose⟩ := step
+        refine ⟨(win, lose), ok, ?_, path, rest, ?_⟩ <;> intro i <;>
+          specialize holds i <;> simp [inOrder] at holds ⊢ <;> grind
+
 end Kern.WordProof
 
 #print axioms Kern.WordProof.feasible
@@ -387,3 +467,5 @@ end Kern.WordProof
 #print axioms Kern.WordProof.error_mask
 #print axioms Kern.WordProof.overlap
 #print axioms Kern.WordProof.bitmap_cover
+#print axioms Kern.WordProof.signed_order
+#print axioms Kern.WordProof.ordered_path
