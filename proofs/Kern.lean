@@ -28,6 +28,39 @@ theorem subRange {x y : Int} (a : Interval x) (b : Interval y)
   unfold fits at *
   omega
 
+/- A comparison can remove a sign from the difference. The other
+   endpoint must still be checked against the machine limits. -/
+theorem differenceRange {x y : Int} (a : Interval x) (b : Interval y)
+    (neg zero pos : Bool) (hn : x < y → neg) (hz : x = y → zero) (hp : y < x → pos) :
+    (if neg then a.lo - b.hi else if zero then 0 else 1) ≤ x - y ∧
+    x - y ≤ (if pos then a.hi - b.lo else if zero then 0 else -1) ∧
+    (zero = false → x - y ≠ 0) := by
+  have := a.left
+  have := a.right
+  have := b.left
+  have := b.right
+  have n : neg ≠ true → y ≤ x := fun h => Int.le_of_not_gt (fun hxy => h (hn hxy))
+  have p : pos ≠ true → x ≤ y := fun h => Int.le_of_not_gt (fun hyx => h (hp hyx))
+  have z : zero ≠ true → x ≠ y := fun h hxy => h (hz hxy)
+  refine ⟨?_, ?_, ?_⟩
+  · split
+    · omega
+    · have := n (by assumption)
+      split
+      · omega
+      · have := z (by assumption)
+        omega
+  · split
+    · omega
+    · have := p (by assumption)
+      split
+      · omega
+      · have := z (by assumption)
+        omega
+  · intro h
+    have := z (by simp [h])
+    omega
+
 theorem mulRange {x y : Int} (a : Interval x) (b : Interval y)
     (ax : 0 ≤ a.lo) (by' : 0 ≤ b.lo) (hi : fits (a.hi * b.hi)) : fits (x * y) := by
   have hx := Int.le_trans ax a.left

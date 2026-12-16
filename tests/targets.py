@@ -55,6 +55,10 @@ def cases():
                        "if a!=0 && b!=0 && a!=-1 && b!=1 {-9223372036854775808/(-(a*b))} else {0}}"), [
         ([str(a), str(b)], 0, f"{signed_unit(a, b)}\n")
         for a in (-100, -2, -1, 0, 1, 100) for b in (-100, -1, 0, 1, 3, 100)]
+    yield "diff_div", ("fn main(x,y)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); "
+                       "if a!=b {100/(a-b)} else {0}}"), [
+        ([str(a), str(b)], 0, f"{(100//abs(a-b)) * (-1 if a < b else 1) if a != b else 0}\n")
+        for a in (-100, -2, -1, 0, 1, 100) for b in (-100, -1, 0, 1, 3, 100)]
     yield "chain_div", "fn main(x)=int(0<x<10/x)", one(lambda x: int(0 < x < 10//x))
     yield "or_index", "fn main(x)={let a=[2,4,8]; int(x<0 || x>=3 || a[x]==4)}", one(
         lambda x: int(x < 0 or x >= 3 or x == 1))
@@ -111,7 +115,7 @@ def build():
             binary = folder / name
             opts = []
             if name in ("guarded", "odd", "chain_div", "or_index", "short", "same_value",
-                        "square_div", "product_div", "unit_div", "split_quotient", "split_remainder"):
+                        "square_div", "product_div", "unit_div", "diff_div", "split_quotient", "split_remainder"):
                 opts = ["--no-solver"]
             if name == "parallel":
                 opts = ["--parallel"]
@@ -141,6 +145,7 @@ def build():
         source = Path(tmp) / "negative.kn"
         for text, options, diag in [
             ("fn main(x)=x+1", [], "E30"),
+            ("fn main(x,y)=if x>y {x-y} else {0}", [], "E30"),
             ("fn main(x)={let a=clamp(x,-5,5); 100/(a*a)}", [], "E31"),
             ("fn main(x,y)={let a=clamp(x,-5,5); let b=clamp(y,-5,5); "
              "if a!=0 && b!=0 {-9223372036854775808/(a*b)} else {0}}", [], "E30"),

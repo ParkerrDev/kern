@@ -2434,6 +2434,10 @@ async function language() {
     reject(product + 'if a!=0 {100'+op+'(a*b)} else {0}}', 'E31')
     reject(product + 'if a!=0 && b!=0 {'+lo+op+'(a*b)} else {0}}', 'E30')
   }
+  await compare(product + 'if a!=b {100/(a-b)} else {0}}',
+                edges.flatMap(x => edges.map(y => [x,y])), ['--no-solver'])
+  reject(product + 'if a!=b {0} else {100/(a-b)}}', 'E31')
+  reject('fn main(x,y)=if x>y {x-y} else {0}', 'E30')
   await compare('fn main(x,y)=clamp(x,-5,5)-clamp(y,-5,5)', [[2n,3n],[-2n,3n]])
   await compare('fn main(x,y)=if y>0 {x/y} else {0}', [[10n,2n],[7n,0n],[lo,1n]])
   await compare('fn main(x,y)=if y>0 {x%y} else {0}', [[11n,3n],[7n,0n],[lo,1n]])

@@ -466,6 +466,48 @@ arithmetic:
     jmp .Lrange
 1:  cmp ebp,45
     jne 2f
+    cmp qword ptr [relation_bytes],0
+    je .Lplain_difference
+    # Disjoint intervals already supply a tighter sign bound.
+    cmp r8,[r14+HI]
+    jg .Lplain_difference
+    cmp r9,[r14+LO]
+    jl .Lplain_difference
+    ordinary_range r12,eax
+    jne .Lplain_difference
+    ordinary_range r14,eax
+    jne .Lplain_difference
+    call difference_signs
+    cmp ecx,2
+    je .Lsame_value
+    cmp ecx,7
+    je .Lplain_difference
+    test ecx,ecx
+    jz .Lplain_difference
+    # A missing sign replaces only that side of the interval.
+    # Check the other endpoint for signed overflow before using it.
+    xor edx,edx
+    test cl,2
+    setz dl
+    test cl,1
+    jz 4f
+    sub r8,[r14+HI]
+    jo .Lbound
+    jmp 5f
+4:  mov r8,rdx
+5:  test cl,4
+    jz 6f
+    sub r9,[r14+LO]
+    jo .Lbound
+    jmp 7f
+6:  mov r9,rdx
+    neg r9
+7:  mov [rbx+LO],r8
+    mov [rbx+HI],r9
+    lea eax,[rdx*4+1]
+    mov [rbx+KNOWN],rax
+    jmp .Lar_done
+.Lplain_difference:
     sub r8,[r14+HI]
     jo .Lbound
     sub r9,[r14+LO]
@@ -1269,6 +1311,7 @@ guarded_parse:
     mov rbp,rdi
     mov r15,rdx
     mov r14,[rbx]
+    push [relation_bytes]
     mov rbx,rsp
     mov [r14-4],ebp
 .Lguard_walk:
@@ -1348,7 +1391,77 @@ guarded_parse:
     pop [r12+LO]
     pop [r12+KNOWN]
     jmp .Lrestore_guard
-2:  done
+2:  pop [relation_bytes]
+    done
+
+# Each live comparison restricts the sign of left minus right.
+# Mask bits 1, 2 and 4 mean negative, zero and positive respectively.
+# A full table drops new facts and leaves the interval/SMT path intact.
+.equ REL_LIMIT,32*24
+.bss
+relation_bytes: .quad 0
+relations: .skip REL_LIMIT
+.text
+remember_relation:
+    mov r11,[relation_bytes]
+    cmp r11,REL_LIMIT
+    jae 1f
+    mov [relations+r11],r8
+    mov [relations+r11+8],r9
+    mov [relations+r11+16],r10
+    add qword ptr [relation_bytes],24
+1:  ret
+
+# Descriptor identity also covers aliases. Distinct descriptors may
+# match only when both have the same singleton interval.
+same_operand:
+    cmp rdi,rsi
+    je 1f
+    mov rax,[rdi+LO]
+    cmp rax,[rdi+HI]
+    jne 1f
+    cmp rax,[rsi+LO]
+    jne 1f
+    cmp rax,[rsi+HI]
+1:  ret
+
+# Intersect applicable facts, reversing the sign for swapped operands.
+difference_signs:
+    mov ecx,7
+    mov r11,[relation_bytes]
+.Lnext_relation:
+    sub r11,24
+    jb .Lsigns_done
+    mov rdi,r12
+    mov rsi,[relations+r11]
+    call same_operand
+    jne .Lreverse_relation
+    mov rdi,r14
+    mov rsi,[relations+r11+8]
+    call same_operand
+    jne .Lreverse_relation
+    and ecx,[relations+r11+16]
+    jmp .Lnext_relation
+.Lreverse_relation:
+    mov rdi,r14
+    mov rsi,[relations+r11]
+    call same_operand
+    jne .Lnext_relation
+    mov rdi,r12
+    mov rsi,[relations+r11+8]
+    call same_operand
+    jne .Lnext_relation
+    mov eax,[relations+r11+16]
+    # Only < and <= are directional after normalization.
+    cmp al,2
+    je 1f
+    cmp al,5
+    je 1f
+    xor al,5
+1:  and ecx,eax
+    jmp .Lnext_relation
+.Lsigns_done:
+    ret
 
 refine_guard:
     cmp ecx,K_EQ
@@ -1372,7 +1485,11 @@ refine_guard:
     jnz 3f
     xchg r8,r9
     xor eax,1
-3:  mov rdx,[r9+HI]
+3:  mov r10d,3
+    sub r10d,eax
+    sub r10d,eax
+    call remember_relation
+    mov rdx,[r9+HI]
     sub rdx,rax
     jo .Lguard_done
     cmp rdx,[r8+LO]
@@ -1393,6 +1510,8 @@ refine_guard:
 .Lequal_guard:
     test edi,edi
     jz .Lexclude_guard
+    mov r10d,2
+    call remember_relation
     mov rcx,[r8+LO]
     cmp rcx,[r9+LO]
     cmovl rcx,[r9+LO]
@@ -1411,6 +1530,8 @@ refine_guard:
     mov [r9+KNOWN],rcx
     ret
 .Lexclude_guard:
+    mov r10d,5
+    call remember_relation
     # Preserve exclusions for zero and both units even in the interior.
     # Other singletons can narrow only an endpoint.
     mov rax,[r9+LO]

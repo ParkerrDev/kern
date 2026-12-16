@@ -277,6 +277,72 @@ The table counts direct products only. Separate checks cover negation, branch
 joins, chained products and removed guards. Compiler text grew by 82 bytes.
 These results cover the stated finite domain and do not measure build time.
 
+### Differences inside a guard
+
+```slop
+fn main(x,y)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); if a!=b {100/(a-b)} else {0}}
+```
+
+The clamp bounds the difference to `[-200,200]`. The comparison excludes
+zero from that range inside the true branch. Either fact alone is
+insufficient. With unrestricted arguments, `x>y` makes `x-y` positive
+but cannot prevent overflow when `x` is the maximum integer and `y` is -1.
+For the minimum signed dividend, `a!=b` still permits a difference of -1.
+
+The [checker](../src/expr.s) intersects possible signs from up to 32 active
+comparisons. It handles either operand order, aliases and equal singleton
+values such as two uses of 7. Comparisons beyond this limit fall back to
+ordinary interval reasoning and, if necessary, the solver. Leaving a branch
+or short-circuit operand restores the previous comparisons.
+
+[Lean](../proofs/Kern.lean) proves the difference bounds given the sign
+facts. The assembly code that derives and scopes those facts remains
+trusted. The [compiler tests](../tests/compiler.py) exercise all six
+comparisons, both arms and both operand orders, missing guards, overflow
+and the table limit. The [native](../tests/targets.py) and
+[Wasm](../tests/wasm.mjs) tests run guarded division with the solver disabled.
+
+#### Local build times for guarded differences
+
+The [runner](../evaluation/builds/difference_guards.py) compared
+[914eb97](https://github.com/ParkerrDev/slop-lang/commit/914eb974aaf73acfec677fe533f98467f8a5c0a6)
+with the new checker. Medians below are milliseconds. Each row has 30
+pairs after one warmup pair. The compiler order was randomized and balanced.
+Each edit changed a literal. The programs divide by `a-b` when `a!=b`,
+take a remainder by `b-a` when `a<b`, or divide by `a-7` when `a!=7`.
+The control divides by `a` when `a!=0`.
+
+| Mode | Case | Before | After | Faster pairs |
+| --- | --- | ---: | ---: | ---: |
+| Fresh process | Distinct | 19.424 | 1.539 | 30/30 |
+| Fresh process | Ordered | 16.893 | 1.518 | 30/30 |
+| Fresh process | Literal | 16.512 | 1.484 | 30/30 |
+| Fresh process | Control | 1.425 | 1.439 | 11/30 |
+| Incremental | Distinct | 18.076 | 0.270 | 30/30 |
+| Incremental | Ordered | 18.051 | 0.312 | 30/30 |
+| Incremental | Literal | 17.151 | 0.288 | 30/30 |
+| Incremental | Control | 0.249 | 0.261 | 13/30 |
+
+Incremental replies went from two solver requests to zero for each changed
+difference. Both compilers made zero requests on the control, which had
+slower medians in both modes. Every pair produced identical executable bytes.
+The compiler added 403 bytes of text and 776 bytes of static zero-initialized
+storage.
+
+These are local, unscored measurements on one logical CPU of a shared
+Linux x86-64 laptop with warm filesystem caches and CPU and I/O pressure.
+They do not establish cold-cache performance or a general speedup.
+See the [samples](../evaluation/builds/history/difference_guards/timings.csv),
+[run details](../evaluation/builds/history/difference_guards/run.json)
+and [evidence tests](../evaluation/builds/test_difference_guards.py).
+To replay, place the previous compiler at `./baseline`, run `make -j1 kern`
+and `make solver`, then choose an available CPU and a new output path.
+
+```sh
+taskset -c 26 python3 -m evaluation.builds.difference_guards ./baseline build/differences.csv
+python3 -m unittest evaluation.builds.test_difference_guards
+```
+
 ## Integer record layouts
 
 Use a layout to give names and types to fields of a binary record. The compiler computes byte offsets, total size and alignment. These properties are integer constants in functions, laws and tasks.

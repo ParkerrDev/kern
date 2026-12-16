@@ -696,6 +696,72 @@ class Kern(unittest.TestCase):
                 self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
                 self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
 
+    def test_difference_signs(self):
+        start = "fn main(x,y)={let a=clamp(x,-3,3); let b=clamp(y,-3,3); "
+        for op, signs in (("==", {0}), ("!=", {-1,1}), ("<", {-1}), (">", {1}),
+                          ("<=", {-1,0}), (">=", {0,1})):
+            for arm in (True, False):
+                allowed = signs if arm else {-1,0,1}-signs
+                for diff, direction in (("a-b", 1), ("b-a", -1)):
+                    possible = {n*direction for n in allowed}
+                    def branch(body):
+                        yes, no = (body, "0") if arm else ("0", body)
+                        return start + f"if a{op}b {{{yes}}} else {{{no}}}}}"
+                    for body, safe in [(f"42/({diff})", 0 not in possible),
+                                       (f"({diff})+{MAX}", 1 not in possible),
+                                       (f"({diff})+({MIN})", -1 not in possible)]:
+                        self.src.write_text(branch(body))
+                        p = run("./kern", "check", self.src, "--no-solver", expected=int(not safe))
+                        if not safe:
+                            self.assertIn(b"E47", p.stderr)
+                    self.compile(branch(diff), "--no-solver")
+                    for x, y in ((-3, 1), (0, 0), (3, -1)):
+                        sign = (x > y) - (x < y)
+                        self.result((x-y)*direction if sign in allowed else 0, x, y)
+
+    def test_difference_capacity(self):
+        start = "fn main(x,y)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); "
+        for n in (31, 32, 33):
+            text = (start + "if a!=99 {"*n + "if a!=b {100/(a-b)} else {0}"
+                    + "} else {0}"*n + "}")
+            self.src.write_text(text)
+            if n >= 32:
+                self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+            else:
+                run("./kern", "check", self.src, "--no-solver")
+            self.compile(text)
+            self.result(50, 3, 1)
+            self.result(0, 3, 3)
+
+    def test_difference_scope(self):
+        start = "fn main(x,y)={let a=clamp(x,-10,10); let b=clamp(y,-10,10); "
+        safe = [
+            "fn main(x,y)=if x==y {x-y} else {0}",
+            "fn main(x,y)=if x!=y {0} else {y-x}",
+            start + "let c=a; if a!=b {10/(b-c)} else {0}}",
+            start + "int(a==b || 10/(a-b)>0)}",
+            start + "int(a!=b && 10/(a-b)>0)}",
+            start + "if a<=b && a!=b {10/(b-a)+1} else {0}}",
+            start + "if a<b {if b>0 {10/(a-b)} else {0}} else {0}}",
+            "fn main(x)={let a=clamp(x,-100,100); if 7!=a {10/(a-7)} else {0}}",
+        ]
+        for text in safe:
+            self.compile(text, "--no-solver")
+        for text, code in [
+            (start + "if a!=b {1} else {10/(a-b)}}", b"E31"),
+            (start + "if a!=b || a==0 {10/(a-b)} else {0}}", b"E31"),
+            (start + "int(a==b && 10/(a-b)>0)}", b"E31"),
+            (start + "let t=if a!=b {1} else {2}; t/(a-b)}", b"E31"),
+            (start + "if a!=7 {b/(a-6)} else {0}}", b"E31"),
+            (start + "if a!=b {10/(a-clamp(b,0,1))} else {0}}", b"E31"),
+            (start + f"if a!=b {{{MIN}/(a-b)}} else {{0}}}}", b"E30"),
+            ("fn main(x,y)=if x>y {x-y} else {0}", b"E30"),
+            ("fn main(x,y)=if x<y {x-y} else {0}", b"E30"),
+        ]:
+            self.src.write_text(text)
+            self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+            self.assertIn(code, run("./kern", "check", self.src, expected=1).stderr)
+
     def test_product_divisors(self):
         def unsafe(text, code):
             self.src.write_text(text)

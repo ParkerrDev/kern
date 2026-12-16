@@ -1,0 +1,67 @@
+{
+  "cpu": "Intel Core i9-14900HX",
+  "cpu_some_avg10_percent": [
+    4.26,
+    3.36
+  ],
+  "csv_sha256": "382f4d17997b2b52b9174d844f58766082c52ae5d5acff55d2384875d210c1bb",
+  "current_compiler_sha256": "41b2a2c1963d54c33e645dc4afea9f22263593754834511bec8b970b4d8fc43a",
+  "io_priority": "idle",
+  "io_some_avg10_percent": [
+    2.02,
+    3.59
+  ],
+  "logical_cpu": 26,
+  "measured_pairs_per_case": 30,
+  "nice": 18,
+  "previous_compiler_sha256": "1b1b13e6cba64969867b30deb8d589141dfdd47fac7059b42393f38e2aca9723",
+  "previous_revision": "914eb974aaf73acfec677fe533f98467f8a5c0a6",
+  "runner_sha256": "2eeb86be4cd37b2fa8767c0ec200379164a1cc1858932ec3bf8aa95c627d219b",
+  "scored": false,
+  "seed": 91497,
+  "session_runner_sha256": "6c616465e11ae7eeeb1e87737d03506a6976e4bd875f69a9e61085281b73f742",
+  "solver_sha256": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa",
+  "summary": {
+    "incremental/control": {
+      "current_faster": 13,
+      "current_median_ns": 260740.5,
+      "previous_median_ns": 248706.0
+    },
+    "incremental/distinct": {
+      "current_faster": 30,
+      "current_median_ns": 269920.0,
+      "previous_median_ns": 18075828.5
+    },
+    "incremental/literal": {
+      "current_faster": 30,
+      "current_median_ns": 288018.0,
+      "previous_median_ns": 17151341.5
+    },
+    "incremental/ordered": {
+      "current_faster": 30,
+      "current_median_ns": 311617.5,
+      "previous_median_ns": 18051237.5
+    },
+    "process/control": {
+      "current_faster": 11,
+      "current_median_ns": 1438559.0,
+      "previous_median_ns": 1424707.0
+    },
+    "process/distinct": {
+      "current_faster": 30,
+      "current_median_ns": 1539044.0,
+      "previous_median_ns": 19424179.0
+    },
+    "process/literal": {
+      "current_faster": 30,
+      "current_median_ns": 1484059.0,
+      "previous_median_ns": 16511897.0
+    },
+    "process/ordered": {
+      "current_faster": 30,
+      "current_median_ns": 1517507.0,
+      "previous_median_ns": 16893373.0
+    }
+  },
+  "warmup_pairs_per_case": 1
+}
