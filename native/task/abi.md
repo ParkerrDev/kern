@@ -23,7 +23,7 @@ change the behavior of later calls.
 Use signed 64-bit scalar arguments and results. A base is a raw address.
 Treat other integer registers and condition flags as volatile. The nine table entries
 leave floating-point and vector registers alone. The optimized compiler
-can emit a separate argument scanner using `xmm0` on x86-64 or `v0` and
+can emit a separate argument scanner using `xmm0` and `xmm1` on x86-64 or `v0` and
 `v1` on AArch64. Those registers are volatile across that call.
 The scanner can read up to 15 bytes beyond the first zero within the same
 readable 4 KiB region. It copies only the bytes before the terminator. On ARM use a 16-byte aligned

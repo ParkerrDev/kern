@@ -1896,7 +1896,7 @@ tx_digits:
     ret
 tx_digits_end:
 
-# Optimized arg(i,b). The aligned scan can touch the rest of the
+# Optimized arg(i,b). A probe can touch the rest of the
 # terminating block on the same mapped page. Only the first zero
 # contributes to the length. No store occurs until it fits.
 tx_argscan:
@@ -1910,30 +1910,28 @@ tx_argscan:
     mov r9,[r14+rdi*8+8]
     xor eax,eax
     lea rdi,[rdx-16]
-1:  lea r8,[r9+rax]
-    test r8b,15
-    jz 2f
-    cmp byte ptr [r8],0
-    je 5f
-    cmp rax,rdx
-    jae 9f
-    inc rax
-    jmp 1b
-2:  pxor xmm0,xmm0
-3:  cmp rax,rdi
+    pxor xmm0,xmm0
+1:  cmp rax,rdi
     jg 4f
-    pcmpeqb xmm0,[r9+rax]
-    pmovmskb ecx,xmm0
+    # Stay within the current readable page. Near its end, step
+    # by bytes until the terminator or the start of the next page.
+    lea ecx,[r9+rax]
+    and ecx,4095
+    cmp ecx,4080
+    ja 4f
+    movdqu xmm1,[r9+rax]
+    pcmpeqb xmm1,xmm0
+    pmovmskb ecx,xmm1
     test ecx,ecx
     jnz 6f
     add rax,16
-    jmp 3b
+    jmp 1b
 4:  cmp byte ptr [r9+rax],0
     je 5f
     cmp rax,rdx
     jae 9f
     inc rax
-    jmp 4b
+    jmp 1b
 6:  bsf ecx,ecx
     add rax,rcx
 5:  mov rdi,rsi

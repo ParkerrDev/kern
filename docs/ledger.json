@@ -33805,7 +33805,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "f0d2c1d7a5a8f18b2477e47a35e2d2d56cc5f172398fed0350cb2f8cc3f2fe55"
+      "sha256": "b0d6ad4ad80cfa380cf98c40fa89fd37f808ddda085b1c2bee3c23628760f632"
     },
     "network": {
       "label": "Transfer client limits",
@@ -38600,7 +38600,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "820517c0f99bbbe992a7ad8d99d1e8eb2333ecdeff88b212859af9e688c80893"
+      "sha256": "552c26b6ee92a24ba5adb0d3732bffe686ef2db4ab2e0bf1cf46af7665dca356"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -39910,7 +39910,7 @@
     "scanModel": {
       "label": "Argument scan and copy proofs",
       "path": "proofs/ArgScan.lean",
-      "sha256": "be4aa414d94054618e0f5cb8a6a2b0132ac65a8342c53c2a47300ec3ca41ed70"
+      "sha256": "54f4946817265ef5913a54493802ffff1a23954628413964b855fdbc529131a9"
     },
     "scanTests": {
       "label": "Argument scanner replay",
@@ -39925,7 +39925,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "820517c0f99bbbe992a7ad8d99d1e8eb2333ecdeff88b212859af9e688c80893"
+      "sha256": "552c26b6ee92a24ba5adb0d3732bffe686ef2db4ab2e0bf1cf46af7665dca356"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
