@@ -7,7 +7,7 @@ deletes. A reader replays the log over the stored tables. A crash can
 interrupt only the last append, and the reader recognizes and drops it. A
 transaction is either fully applied or not applied at all.
 
-[Native task helpers](native/README.md) read tables, replay logs and frame transactions in Slop.
+[Native task helpers](native/README.md) read tables, replay logs and frame transactions in Metal Lang.
 
 ## Python API
 
@@ -25,7 +25,7 @@ assert apply({"notes": notes}, log.transactions, {"notes": 1})["notes"].rows == 
 the byte length `valid` that they span and whether a torn tail follows.
 It raises `ValueError` for a damaged log. `apply` takes the number of key
 columns for each table and returns new tables. This Python code is the
-reference for native readers and is outside Slop's proof boundary.
+reference for native readers and is outside Metal Lang's proof boundary.
 
 ## File layout
 

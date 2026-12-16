@@ -1,12 +1,12 @@
 # Returning the same RGBA buffer to a worker
 
-A 960 × 400 RGBA frame occupies 1,536,000 bytes. With [Slop's worker API](../../docs/web.md#reuse-an-rgba-buffer-across-worker-calls), an application can give a worker the previous frame's buffer to overwrite. The worker still copies the result from Wasm memory. It avoids allocating a fresh output buffer on each call.
+A 960 × 400 RGBA frame occupies 1,536,000 bytes. With [Metal Lang's worker API](../../docs/web.md#reuse-an-rgba-buffer-across-worker-calls), an application can give a worker the previous frame's buffer to overwrite. The worker still copies the result from Wasm memory. It avoids allocating a fresh output buffer on each call.
 
 Across two runs the new method reduced median frame time by **30.3% to 30.9% in Chromium**, **49.3% to 51.6% in Firefox** and **20.8% to 23.1% in WebKit** relative to the existing worker byte method. It was faster in 130 of 132 paired blocks. The prepared main-thread frame was faster than the reused worker buffer in 131 of 132 blocks. A worker leaves the main thread available during computation. We did not measure responsiveness or presentation latency.
 
 ## Median milliseconds per frame
 
-The [driver](frame_buffers.py) loads the same portable SIMD binary and bindings from the Slop archive for every route. The [first](history/frame-buffers/first.json) and [repeat](history/frame-buffers/repeat.json) records contain the identities of those files, the generated driver hash, host conditions, engine versions, construction and execution orders, verification counts and all samples.
+The [driver](frame_buffers.py) loads the same portable SIMD binary and bindings from the Metal Lang archive for every route. The [first](history/frame-buffers/first.json) and [repeat](history/frame-buffers/repeat.json) records contain the identities of those files, the generated driver hash, host conditions, engine versions, construction and execution orders, verification counts and all samples.
 
 - Main keeps a prepared view and one ImageData on the main thread.
 - Fresh uses `worker.render`, then displays the independently owned bytes with `putImageData`. Copy runs the identical method in a separate worker.

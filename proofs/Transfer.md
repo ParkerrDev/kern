@@ -4,18 +4,18 @@
 
 ## Replay
 
-Run from the repository root on Linux x86-64. The standalone proof needs Lean 4.34.0 and its Init library. The public controls also need the matching leanchecker, Python 3, the Slop build prerequisites, GNU binutils, prlimit, glibc and OpenSSL development libraries. They use loopback only.
+Run from the repository root on Linux x86-64. The standalone proof needs Lean 4.34.0 and its Init library. The public controls also need the matching leanchecker, Python 3, the Metal Lang build prerequisites, GNU binutils, prlimit, glibc and OpenSSL development libraries. They use loopback only.
 
 ```sh
 lean -j1 -t0 -DwarningAsError=true proofs/Transfer.lean
-make slop
+make metallang
 python3 -B tests/transfer.py
 ```
 
 For both targets, supply an AArch64 sysroot containing lib/ld-linux-aarch64.so.1 and lib/aarch64-linux-gnu with glibc, OpenSSL 3 and their dependencies. This also needs Clang, LLD and qemu-aarch64-static. The AArch64 executions are emulated.
 
 ```sh
-make slop slop-cross
+make metallang metallang-cross
 python3 -B tests/transfer.py --arm-root .research/arm64/usr --out build/transfer-controls
 ```
 
@@ -41,7 +41,7 @@ The model starts with one permission, zero followed redirects and zero issued re
 
 ## Source connection and assumptions
 
-[tests/transfer.py](../tests/transfer.py) checks the SHA-256 of all of [lfetch.kn](../utilities/lfetch.kn), including the helper signatures, postconditions, negative laws, task entry point and transitive Slop callees. Any edit requires a fresh control-flow review. Six fragments are extracted with byte spans, rejecting unknown characters. Lean checks the following equations by reduction.
+[tests/transfer.py](../tests/transfer.py) checks the SHA-256 of all of [lfetch.kn](../utilities/lfetch.kn), including the helper signatures, postconditions, negative laws, task entry point and transitive Metal Lang callees. Any edit requires a fresh control-flow review. Six fragments are extracted with byte spans, rejecting unknown characters. Lean checks the following equations by reduction.
 
 | Fragment | Connection |
 | --- | --- |
@@ -60,8 +60,8 @@ The surrounding review connects these fragments to the model as follows.
 
 The source-to-transition correspondence outside the two helper expressions still relies on the reviewed control flow, the extraction script, correct parsing, framing and faithful task execution. The theorem assumes the decoded slice list accounts for the complete response if completion is reported. It assumes a sink writes at most the requested bytes, reports full success only after the complete slice, and never silently duplicates bytes on retries. Headers, control messages, TLS records and upload bytes are outside the body count. These proofs do not establish HTTP framing correctness, deadlines, memory limits, publication atomicity, compiler correctness or a machine-byte theorem.
 
-The trusted base includes Lean's kernel, Init, propext and Quot.sound. The script separately replays both modules with leanchecker and rejects other reported axioms. Slop checking and solver diagnostics are regression controls. The Lean proofs consume no solver answer. Execution also trusts the assemblers, linkers, Slop compilers, network adapters, OS, dynamic loader, libraries and hardware or emulator. The receipt records local checker and tool digests, assembly inputs, loaded library paths and digests, exact executable hashes and the embedded task image. The library list describes the local loader resolution, excluding kernel mappings and possible late provider loading.
+The trusted base includes Lean's kernel, Init, propext and Quot.sound. The script separately replays both modules with leanchecker and rejects other reported axioms. Metal Lang checking and solver diagnostics are regression controls. The Lean proofs consume no solver answer. Execution also trusts the assemblers, linkers, Metal Lang compilers, network adapters, OS, dynamic loader, libraries and hardware or emulator. The receipt records local checker and tool digests, assembly inputs, loaded library paths and digests, exact executable hashes and the embedded task image. The library list describes the local loader resolution, excluding kernel mappings and possible late provider loading.
 
 ## Public controls
 
-The harness rejects 17 source mutations and five invalid proof examples. Four helper mutations and five writeback mutations must also trigger the expected Slop diagnostics. The executable helper matrix covers 98 signed boundary cases per target, including both integer extrema. A fresh client runs 31 loopback cases per target. They check zero, exact and excess lengths, very large declarations, a chunk spanning the 65536-byte buffer, premature EOF, unsupported compression, file and atomic delivery, short writes forced by a two-byte file limit, redirect drains, zero, exact and excess chains, and two-node and self cycles up to the configured maximum. The listener records each request and checks for unexpected connections. Neither these controls nor the proof modules change acceptance status or establish native AArch64 performance.
+The harness rejects 17 source mutations and five invalid proof examples. Four helper mutations and five writeback mutations must also trigger the expected Metal Lang diagnostics. The executable helper matrix covers 98 signed boundary cases per target, including both integer extrema. A fresh client runs 31 loopback cases per target. They check zero, exact and excess lengths, very large declarations, a chunk spanning the 65536-byte buffer, premature EOF, unsupported compression, file and atomic delivery, short writes forced by a two-byte file limit, redirect drains, zero, exact and excess chains, and two-node and self cycles up to the configured maximum. The listener records each request and checks for unexpected connections. Neither these controls nor the proof modules change acceptance status or establish native AArch64 performance.

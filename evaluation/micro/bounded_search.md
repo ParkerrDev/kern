@@ -1,8 +1,8 @@
 # How much work can a short sequence of searches do?
 
-Slop took **15.5% to 18.6% less prepared time** than prior Slop on two, three or four 8 KiB fields with a first match at offset 2,048. The improvement held for both schedules of each program. Across all 30 cases, 16 prepared measurements improved over prior Slop and 14 stayed open. None of the 30 full-process comparisons with prior Slop resolved.
+Metal Lang took **15.5% to 18.6% less prepared time** than prior Metal Lang on two, three or four 8 KiB fields with a first match at offset 2,048. The improvement held for both schedules of each program. Across all 30 cases, 16 prepared measurements improved over prior Metal Lang and 14 stayed open. None of the 30 full-process comparisons with prior Metal Lang resolved.
 
-The isolated helper results were less favorable. Slop lost 146 of 159 comparisons with libc in the first run. Of those, 129 losses persisted in both repeats. Four early matches took longer than prior Slop in the first run. Two of those slowdowns repeated twice. All measurements are local development evidence on one Linux x86-64 machine. Acceptance and independent replication remain open.
+The isolated helper results were less favorable. Metal Lang lost 146 of 159 comparisons with libc in the first run. Of those, 129 losses persisted in both repeats. Four early matches took longer than prior Metal Lang in the first run. Two of those slowdowns repeated twice. All measurements are local development evidence on one Linux x86-64 machine. Acceptance and independent replication remain open.
 
 ## The change
 
@@ -20,17 +20,17 @@ The [ABI](../../native/task/abi.md#forward-byte-search) describes the 8,192-byte
 
 ## What the programs did
 
-The [generator](bounded_search.py) builds a program for each fixed count in each language. The first input byte must equal that count. Each program returns a 64-bit offset per field, or its width on a miss. All programs drop the separate byte comparison operation so the static count includes only the field searches. Slop spells out the calls. C and Rust iterate over the validated fixed count. The independent oracle also covers malformed counts, uneven payloads, empty fields and byte values 0 and 255.
+The [generator](bounded_search.py) builds a program for each fixed count in each language. The first input byte must equal that count. Each program returns a 64-bit offset per field, or its width on a miss. All programs drop the separate byte comparison operation so the static count includes only the field searches. Metal Lang spells out the calls. C and Rust iterate over the validated fixed count. The independent oracle also covers malformed counts, uneven payloads, empty fields and byte values 0 and 255.
 
-In the four-field process binaries, GCC 16.2.1 called `memchr` in a loop at 0x1325. Clang 23.1.5 issued four calls at 0x1532, 0x155d, 0x1580 and 0x15a3. Rust 1.99.0 unrolled its outer loop and used scalar byte comparisons at 0x19243, 0x19293, 0x192f4 and 0x19355. Slop compared the remaining length at 0x1f2c. In the [instruction traces](history/bounded_search/trace.json), every process retained its startup CPUID. Of the 30 inputs, 24 previously needed three more CPUIDs and XGETBV. Six still did. Of the 18 inputs that skipped detection, 16 improved in prepared time.
+In the four-field process binaries, GCC 16.2.1 called `memchr` in a loop at 0x1325. Clang 23.1.5 issued four calls at 0x1532, 0x155d, 0x1580 and 0x15a3. Rust 1.99.0 unrolled its outer loop and used scalar byte comparisons at 0x19243, 0x19293, 0x192f4 and 0x19355. Metal Lang compared the remaining length at 0x1f2c. In the [instruction traces](history/bounded_search/trace.json), every process retained its startup CPUID. Of the 30 inputs, 24 previously needed three more CPUIDs and XGETBV. Six still did. Of the 18 inputs that skipped detection, 16 improved in prepared time.
 
-The measurement base was [4e293a6](https://github.com/ParkerrDev/slop-lang/commit/4e293a6be7824ebff53fe5351edc910d06ccb376). The candidate added this compiler change. Both versions were also rebuilt on [1500da4](https://github.com/ParkerrDev/slop-lang/commit/1500da46b43e51952c128026ec7e3df85bdffa2e). All 12 measured Slop executables and their traces matched the original receipts. Historical data keys use `Kern` for Slop. The [trace checker](bounded_trace.py) verifies that only the operand and final checksum changed from the baseline in each pair.
+The measurement base was [4e293a6](https://github.com/ParkerrDev/metal-lang/commit/4e293a6be7824ebff53fe5351edc910d06ccb376). The candidate added this compiler change. Both versions were also rebuilt on [1500da4](https://github.com/ParkerrDev/metal-lang/commit/1500da46b43e51952c128026ec7e3df85bdffa2e). All 12 measured Metal Lang executables and their traces matched the original receipts. Historical data keys use `Kern` for Metal Lang. The [trace checker](bounded_trace.py) verifies that only the operand and final checksum changed from the baseline in each pair.
 
 Both compiler text sections grew by 35 bytes on the measurement base. The 1,005-byte helper stayed the same size. Process binaries for two, three and four fields stayed at 10,748, 10,984 and 11,080 bytes. Prepared binaries stayed at 11,054, 11,290 and 11,386 bytes. The [loop check](repeated_search.py) built 12 variable-loop images for two through 2,048 iterations. Every image was unchanged. Compile time and memory costs remain unmeasured.
 
 ## Program measurements
 
-The [program archive](history/bounded_search/programs.json) includes the input and tool digests, complete measurements and host observations. Each cell counts faster / unresolved / slower for Slop.
+The [program archive](history/bounded_search/programs.json) includes the input and tool digests, complete measurements and host observations. Each cell counts faster / unresolved / slower for Metal Lang.
 
 | Peer | Process | Prepared |
 | --- | ---: | ---: |
@@ -39,7 +39,7 @@ The [program archive](history/bounded_search/programs.json) includes the input a
 | Clang | 30 / 0 / 0 | 27 / 3 / 0 |
 | Rust | 30 / 0 / 0 | 30 / 0 / 0 |
 
-The table below gives prepared time divided by prior Slop time. Lower is faster. Brackets show simultaneous 95% intervals within each count and schedule. The last row for each count tests a complete miss at the largest eligible SSE2 field width.
+The table below gives prepared time divided by prior Metal Lang time. Lower is faster. Brackets show simultaneous 95% intervals within each count and schedule. The last row for each count tests a complete miss at the largest eligible SSE2 field width.
 
 | Fields | Bytes per field | First hit | Schedule one | Schedule two |
 | ---: | ---: | ---: | ---: | ---: |
@@ -54,9 +54,9 @@ The [runner](two_fields.py) launched 147,000 processes across three counts, two 
 
 ## Helper costs
 
-The [first helper run](history/bounded_search/helpers.csv) compared code extracted from the measured programs. Each sequence uses fresh Slop dispatch state on warm data. Libc reuses its resolved implementation. The [harness](prefix_batches.c) checks every answer and includes those checks, indirect calls and loop overhead in the timer. Every helper search in a sequence uses the same warm field. Whole programs use separate fields.
+The [first helper run](history/bounded_search/helpers.csv) compared code extracted from the measured programs. Each sequence uses fresh Metal Lang dispatch state on warm data. Libc reuses its resolved implementation. The [harness](prefix_batches.c) checks every answer and includes those checks, indirect calls and loop overhead in the timer. Every helper search in a sequence uses the same warm field. Whole programs use separate fields.
 
-There were 77 gains, 78 open comparisons and four losses against prior Slop. All 60 conditions with a first hit or miss at or beyond 2,048 and a field width from 8,192 through the new limit improved. For two 8 KiB fields matching at 2,048, the geometric mean across placements and programs was 7.5% of prior Slop time, still 1.44 times libc time. Libc won 146 conditions and 13 stayed open.
+There were 77 gains, 78 open comparisons and four losses against prior Metal Lang. All 60 conditions with a first hit or miss at or beyond 2,048 and a field width from 8,192 through the new limit improved. For two 8 KiB fields matching at 2,048, the geometric mean across placements and programs was 7.5% of prior Metal Lang time, still 1.44 times libc time. Libc won 146 conditions and 13 stayed open.
 
 The [helper study](bounded_helpers.py) keeps the original code offsets within pages and swaps the helper positions. Both programs run both placements plus an identical-code control. Each schedule has six warmup blocks and 60 measured blocks. Each of six target orders occurs ten times. The analysis uses 112,000 paired bootstrap draws with simultaneous intervals across both peers and all 53 inputs for each count and placement. Both images and placements must agree. A resolved identical-code difference forces an open result.
 
@@ -71,7 +71,7 @@ The [order check](bounded_order.py) ran the same probes with the [original shuff
 | Grouped widths | 73 / 82 / 4 | 0 / 16 / 143 |
 | Agreement in all three | 64 / 93 / 2 | 0 / 30 / 129 |
 
-Of the 60 longer searches in the newly covered range, 57 improved in all three runs. Two losses also repeated in all three. The table includes every condition that lost against prior Slop in any run. Each percentage is the increase in time from the geometric mean of four time ratios. An open cell means the timing controls or intervals did not resolve a direction.
+Of the 60 longer searches in the newly covered range, 57 improved in all three runs. Two losses also repeated in all three. The table includes every condition that lost against prior Metal Lang in any run. Each percentage is the increase in time from the geometric mean of four time ratios. An open cell means the timing controls or intervals did not resolve a direction.
 
 | Fields | Width | First hit | First run | Same shuffle | Grouped widths |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -91,9 +91,9 @@ The [observations](history/bounded_search/order.json) for the [repeat samples](h
 
 The [follow-up](bounded_edges.py) reused the 30 original binaries. It covered every field count, width and first hit that lost in any helper run. For each count, it tested the largest width below the cutoff, the cutoff itself and 131,072 bytes, each with a match at 128 and 2,048. These 18 conditions were chosen after the helper runs. They form a separate diagnostic set.
 
-All seven helper losses **remained open** against prior Slop in both program modes. The repeated two-field loss at 65,537 bytes had prepared time ratios of 0.982 [0.928, 1.033] and 1.002 [0.950, 1.075]. The repeated four-field loss at 32,769 bytes had ratios of 1.003 [0.951, 1.081] and 1.005 [0.929, 1.071]. These intervals still allow small slowdowns. The helper operated on the same warm field repeatedly. Programs read distinct fields and used a fixed packet offset of 37.
+All seven helper losses **remained open** against prior Metal Lang in both program modes. The repeated two-field loss at 65,537 bytes had prepared time ratios of 0.982 [0.928, 1.033] and 1.002 [0.950, 1.075]. The repeated four-field loss at 32,769 bytes had ratios of 1.003 [0.951, 1.081] and 1.005 [0.929, 1.071]. These intervals still allow small slowdowns. The helper operated on the same warm field repeatedly. Programs read distinct fields and used a fixed packet offset of 37.
 
-Only three prepared comparisons resolved against prior Slop. In each case the first match was at 2,048 and the field width was one byte below the cutoff. Both schedules showed 12.4% to 15.7% less time.
+Only three prepared comparisons resolved against prior Metal Lang. In each case the first match was at 2,048 and the field width was one byte below the cutoff. Both schedules showed 12.4% to 15.7% less time.
 
 | Fields | Width | Schedule one | Schedule two |
 | ---: | ---: | ---: | ---: |
@@ -101,7 +101,7 @@ Only three prepared comparisons resolved against prior Slop. In each case the fi
 | 3 | 43,690 | 0.857 [0.823, 0.894] | 0.876 [0.826, 0.958] |
 | 4 | 32,768 | 0.852 [0.811, 0.892] | 0.846 [0.804, 0.895] |
 
-The [results](history/bounded_search/edges/programs.json) include QEMU execution counts for each process helper and a digest of counts by instruction offset. All 12 cases at or above the cutoff had matching digests across versions. In the three gains, Slop executed more helper instructions but skipped three CPUID instructions. For four fields that was 2,496 instructions compared with 1,519 previously. Instruction counts alone cannot predict the cost of CPU detection.
+The [results](history/bounded_search/edges/programs.json) include QEMU execution counts for each process helper and a digest of counts by instruction offset. All 12 cases at or above the cutoff had matching digests across versions. In the three gains, Metal Lang executed more helper instructions but skipped three CPUID instructions. For four fields that was 2,496 instructions compared with 1,519 previously. Instruction counts alone cannot predict the cost of CPU detection.
 
 | Peer | Process | Prepared |
 | --- | ---: | ---: |

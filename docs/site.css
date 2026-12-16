@@ -16,9 +16,9 @@
   --ink: #101012;
   --soft: #48484e;
   --line: #dedee2;
-  --accent: #b40747;
-  --accent-hover: #8f0037;
-  --accent-wash: #ffedf2;
+  --accent: #ae3806;
+  --accent-hover: #882c04;
+  --accent-wash: #fff0e9;
   --border: #ceced3;
   --dots: #e4e4e7;
   --muted: #626269;
@@ -40,9 +40,9 @@
     --ink: #f7f7f8;
     --soft: #bcbcc3;
     --line: #28282c;
-    --accent: #ff668c;
-    --accent-hover: #ff92ac;
-    --accent-wash: #2c111b;
+    --accent: #ff8350;
+    --accent-hover: #ffa179;
+    --accent-wash: #301b11;
     --border: #37373c;
     --dots: #39393e;
     --muted: #a1a1aa;
@@ -872,8 +872,8 @@ a.eyebrow:hover { color: var(--accent) }
   --ink: #fafafa;
   --soft: #bcbcc3;
   --line: #29292d;
-  --accent: #ff527c;
-  --accent-wash: #281019;
+  --accent: #ff692f;
+  --accent-wash: #2b160d;
   color: var(--ink);
   background: var(--bg);
 }
@@ -892,7 +892,7 @@ a.eyebrow:hover { color: var(--accent) }
 }
 .build-label span { color: var(--soft); padding-left: 14px; border-left: 1px solid #45454a }
 .build-label:hover span { color: var(--ink) }
-.wordmark { display: block; width: 100%; height: auto; margin: 16px 0 0 -1.4% }
+.wordmark { display: block; width: 100%; height: auto; margin: 20px 0 0 -.4% }
 .intro h1 {
   font-size: clamp(27px, 3.2vw, 46px); font-weight: 585; line-height: 1.07;
   letter-spacing: -.055em; margin: .62em 0 0; max-width: 13em;
@@ -921,7 +921,7 @@ a.eyebrow:hover { color: var(--accent) }
   padding: 10px 1.2em; border-radius: 7px;
 }
 #feed .i { stroke-width: 2.2 }
-#feed:hover { background: #ff7798 }
+#feed:hover { background: #ff8959 }
 #feed[aria-disabled=true] { cursor: wait }
 #watch time { font: 13px var(--mono); color: var(--soft) }
 #watch:hover { color: var(--accent) }

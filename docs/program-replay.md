@@ -46,11 +46,11 @@ The general [spring laws](../rune/motion/spring.laws.kn) allow intermediate targ
 On x86-64 Linux with the [build dependencies](../README.md), run the following in a fresh output directory.
 
 ```sh
-make slop cross
+make metallang cross
 python3 -B -c 'from pathlib import Path; from rune.hello.build import compose; compose(Path("build"))'
 for cpu in x86_64 aarch64
 do
-  ./slop-cross build build/lights.kn --target "$cpu" --spec rune/hello/spec.kn \
+  ./metallang-cross build build/lights.kn --target "$cpu" --spec rune/hello/spec.kn \
     --module -o "build/lights-$cpu.kpm"
   python3 -B -m native.desktop.build build/lights.kn --target "$cpu-linux" \
     --spec rune/hello/spec.kn --program-proof -o "build/lights-$cpu"
@@ -74,7 +74,7 @@ Run the [Todo checker](../tools/todo_replay.py) with the same tools as Lights. T
 python3 -B -m tools.todo_replay --queries build/todo-queries
 ```
 
-Both CPU modules match the [recorded runs](todo-replay.json). The checker follows all 14 functions, including the five constant animation tables. It checks safety, agreement with the [21-operation specification](../rune/todo/spec.kn) and uniqueness of the result for every signed input tuple. It then checks five separate [Slop claims](../rune/todo/interaction.laws.kn).
+Both CPU modules match the [recorded runs](todo-replay.json). The checker follows all 14 functions, including the five constant animation tables. It checks safety, agreement with the [21-operation specification](../rune/todo/spec.kn) and uniqueness of the result for every signed input tuple. It then checks five separate [Metal Lang claims](../rune/todo/interaction.laws.kn).
 
 | Claim | What the native calls establish |
 | --- | --- |
@@ -86,7 +86,7 @@ Both CPU modules match the [recorded runs](todo-replay.json). The checker follow
 
 The [report](proofs/Todo.json) lists ten queries per CPU. The two `domain-` queries must return `sat`, showing that each explicit precondition admits inputs. The other eight must return `unsat`. Each asks for a failure. The uniqueness query assumes the actual result meets the specification, a fact proved separately first.
 
-[TodoFocus.lean](../proofs/TodoFocus.lean) proves the exact period and reachability for the one-step navigation equation. It also uses the [list model](../proofs/Todo.lean) to show that after any number of later edits, neither a current row nor a footer can supply a deleted key. The correspondence between these mathematical models and the Slop laws requires review. The host must preserve the snapshot across field reads and supply the right keys. Drawing, operating system focus and event delivery remain outside the proof.
+[TodoFocus.lean](../proofs/TodoFocus.lean) proves the exact period and reachability for the one-step navigation equation. It also uses the [list model](../proofs/Todo.lean) to show that after any number of later edits, neither a current row nor a footer can supply a deleted key. The correspondence between these mathematical models and the Metal Lang laws requires review. The host must preserve the snapshot across field reads and supply the right keys. Drawing, operating system focus and event delivery remain outside the proof.
 
 ### The model inside the stateful Todo app
 
@@ -195,7 +195,7 @@ A second comparison starts with the unmodified [Rune application](https://github
 
 A third comparison [captures every frame](../rune/todo/pixels/animation.py) of checking, unchecking and changing timing modes. Short taps interrupt the press animation. The [24 sequences](../rune/todo/pixels/animation.json) include both scales and both modes. Per Linux CPU, 1,613 of 1,632 frames matched exactly. On the remaining 19 frames, 52 of the 352,512,000 pixels across the run differed by one level in an 8-bit channel. Lean checks that the fixed-point spring updates stay in range when a control reverses.
 
-A fourth comparison covers [16 sequences of row edits](../rune/todo/pixels/README.md#adding-and-removing-rows). Slop [animates the list and its clip](../rune/todo/pixels/flow.kn), [composites each fading row](../rune/todo/pixels/layers.kn) and [integrates the font outlines](../rune/todo/pixels/outline.kn) while the text moves. On each Linux CPU, 524 of 1,088 frames matched exactly. Of 235,008,000 pixels, 11,631 differed by one color level. Both CPUs produced identical bytes. Lean checks the arithmetic for the curve tables, winding buffer and saved background strip.
+A fourth comparison covers [16 sequences of row edits](../rune/todo/pixels/README.md#adding-and-removing-rows). Metal Lang [animates the list and its clip](../rune/todo/pixels/flow.kn), [composites each fading row](../rune/todo/pixels/layers.kn) and [integrates the font outlines](../rune/todo/pixels/outline.kn) while the text moves. On each Linux CPU, 524 of 1,088 frames matched exactly. Of 235,008,000 pixels, 11,631 differed by one color level. Both CPUs produced identical bytes. Lean checks the arithmetic for the curve tables, winding buffer and saved background strip.
 
 The [moving-row input test](../rune/todo/pixels/README.md#clicking-a-moving-row) checks the interactive control under a pointer for 41 ticks after an edit. Both Linux builds matched Rune at all 2,833,920 sampled positions. The [original application](../rune/todo/pixels/interaction.py) also received 92 stationary clicks and 48 drags during motion. Both builds matched the resulting row keys, check marks and timing mode in all 140 cases. Lean checks the seven-row search bound and separation of hit regions under ordered shifts. The native input proof for the default kits does not cover this optional routing code.
 
@@ -277,7 +277,7 @@ The [app tests](../rune/todo/test_app.py) execute 40 calls from those activation
 Use `--laws` with `--program-proof` on the desktop builder or with the standalone program checker. Both require an exact `--spec`. The builder compiles against the specification first, then the independent reader checks the optional laws against the emitted entry point before installing the executable. The compiler itself takes the two files in separate invocations.
 
 ```sh
-./slop-cross check rune/todo/view.kn --strict --laws rune/todo/interaction.laws.kn --target x86_64
+./metallang-cross check rune/todo/view.kn --strict --laws rune/todo/interaction.laws.kn --target x86_64
 python3 -B -m native.desktop.build rune/todo/view.kn --target x86_64-linux \
   --spec rune/todo/spec.kn --program-proof --laws rune/todo/interaction.laws.kn \
   -o build/todo-console

@@ -1,4 +1,0 @@
-interface:
-  display_name: "Support My Hardware in Slop"
-  short_description: "Bring Slop to a new CPU, OS or accelerator"
-  default_prompt: "Use $slop-support-my-hardware to implement and test support for this target in Slop."

@@ -1,6 +1,6 @@
 # Where the cached vector loop stops
 
-**Slop keeps the four-vector loop shipped in [8a276e7](radii.md).** Its portable renderer was slower than a three-vector prototype in five of eight pooled comparisons. Only one of those eight comparisons favored the prototype over both identical controls in all four orders. At 960 × 400 in Firefox, the prototype took longer in 22 blocks, tied in seven and won seven.
+**Metal Lang keeps the four-vector loop shipped in [8a276e7](radii.md).** Its portable renderer was slower than a three-vector prototype in five of eight pooled comparisons. Only one of those eight comparisons favored the prototype over both identical controls in all four orders. At 960 × 400 in Firefox, the prototype took longer in 22 blocks, tied in seven and won seven.
 
 ## Why move a subtraction
 

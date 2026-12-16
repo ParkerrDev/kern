@@ -7,7 +7,7 @@
 Use Linux x86-64, Lean 4.34.0 (commit `293d5d0c0c3f3dded4688b3ccd6a33939ac5102b`), the bundled `leanchecker`, Z3, the cross-build tools and `qemu-aarch64-static`. The environment must let the executable create and wait for a child.
 
 ```sh
-make slop slop-cross solver
+make metallang metallang-cross solver
 lean -j1 -t0 -DwarningAsError=true proofs/Parallel.lean
 python3 -B tests/parallel_proofs.py --out build/parallel-replay
 ```

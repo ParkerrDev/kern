@@ -1,5 +1,7 @@
 .venv/
 /build/
+/metallang
+/metallang-cross
 /slop
 /slop-cross
 /kern

@@ -1,6 +1,6 @@
 # Independent halfword sums in the renderer
 
-For a 960 × 400 frame the portable Slop renderer took 0.097 to 0.124 ms on this host. That is 10.0% to 12.9% less than [8ada99d](history/8ada99d/ripples-simd.wat) in the same trials. The optimization also helps [AssemblyScript](loops.ts). With the same change it led the new renderer on Firefox at 960 × 400 and 2,400 × 160 and on WebKit at 960 × 400.
+For a 960 × 400 frame the portable Metal Lang renderer took 0.097 to 0.124 ms on this host. That is 10.0% to 12.9% less than [8ada99d](history/8ada99d/ripples-simd.wat) in the same trials. The optimization also helps [AssemblyScript](loops.ts). With the same change it led the new renderer on Firefox at 960 × 400 and 2,400 × 160 and on WebKit at 960 × 400.
 
 On WebKit at 2,400 × 160 the prototype led the original AssemblyScript in 21 of 22 pairs and tied once. Its 0.07222 ms pooled median was below the matched AssemblyScript median of 0.07500 ms, but an identical copy also took 0.07500 ms. The reverse order tied the matched peer. The gap is too small for a reliable performance claim.
 

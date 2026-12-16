@@ -1,14 +1,14 @@
 # Shortening the prefetch distance without changing the loop layout
 
-**On the 981-byte records at a 1,024-byte stride, Slop took 22.8% and 24.6% less time between markers than the 24-stride build.** It beat GCC C, Clang C and Rust on this input in both schedules. The ratios for complete processes against prior Slop were 0.9909 and 0.9877. Both intervals included one.
+**On the 981-byte records at a 1,024-byte stride, Metal Lang took 22.8% and 24.6% less time between markers than the 24-stride build.** It beat GCC C, Clang C and Rust on this input in both schedules. The ratios for complete processes against prior Metal Lang were 0.9909 and 0.9877. Both intervals included one.
 
-The result extends to new layouts at the same stride. Of the 216 timed inputs, 13 improved against prior Slop between markers, 203 remained unresolved and none clearly regressed. All 13 gains were at stride 1,024. We kept the shorter distance for those gains. The 16-stride build still lost to Clang C on three inputs. Process times beat the three external programs on all 216 inputs and stayed unresolved against prior Slop throughout. These are development results on one laptop.
+The result extends to new layouts at the same stride. Of the 216 timed inputs, 13 improved against prior Metal Lang between markers, 203 remained unresolved and none clearly regressed. All 13 gains were at stride 1,024. We kept the shorter distance for those gains. The 16-stride build still lost to Clang C on three inputs. Process times beat the three external programs on all 216 inputs and stayed unresolved against prior Metal Lang throughout. These are development results on one laptop.
 
 ## What changed
 
 The [previous study](prefix_hints.md) found a slowdown between markers at a 1,024-byte stride. Keeping that stride in short exploratory runs reproduced the problem with other record widths. We tried different hint instructions and distances, including a version that shortened the lead only for multiples of 1,024. We selected a fixed 16-stride lead for the full comparison. The new version has no additional branch, alignment test or stride-specific behavior.
 
-The two Slop executables each occupy 14,346 bytes. The [patch](history/lookahead.patch) changes one immediate at file offset 0x2870. The instruction at 0x286d multiplies the stride in R13 by 16 instead of 24. The only other differing bytes are in the trailing checksum. At 0x2887 the loop checks the last permitted start before executing the same four `prefetchnta` instructions. It still hints both endpoints of the first 24 bytes on each side, then uses the same [word selection](selected_word.md) and fallback.
+The two Metal Lang executables each occupy 14,346 bytes. The [patch](history/lookahead.patch) changes one immediate at file offset 0x2870. The instruction at 0x286d multiplies the stride in R13 by 16 instead of 24. The only other differing bytes are in the trailing checksum. At 0x2887 the loop checks the last permitted start before executing the same four `prefetchnta` instructions. It still hints both endpoints of the first 24 bytes on each side, then uses the same [word selection](selected_word.md) and fallback.
 
 On the measurement CPU, Linux reports 64 sets of 12 ways and 64-byte lines in the first-level data cache. A 1,024-byte step advances by 16 lines. Considering line numbers modulo 64, a fixed endpoint visits four residues before repeating. The two input buffers are 1 MiB apart and have the same residues. A shorter lead reduces the number of future records between the hint and the load. This pattern motivates testing neighboring strides. It does not establish where the processor placed a prefetched line, whether the request completed or the cause of a timing difference.
 
@@ -16,7 +16,7 @@ The [C and Rust programs](window_comparisons.py) use the same libraries and code
 
 ## Original regression
 
-Each entry gives the geometric mean of paired Slop-to-peer time ratios and the adjusted interval for that schedule. The earlier regression compared 24 strides with an older two-hint loop. This experiment directly compares 16 and 24 strides with four hints. It cannot combine the estimates from separate experiments into a measured comparison with the older loop.
+Each entry gives the geometric mean of paired Metal Lang-to-peer time ratios and the adjusted interval for that schedule. The earlier regression compared 24 strides with an older two-hint loop. This experiment directly compares 16 and 24 strides with four hints. It cannot combine the estimates from separate experiments into a measured comparison with the older loop.
 
 | Clock | Peer | Schedule 1 | Schedule 2 | Result |
 | --- | --- | ---: | ---: | --- |
@@ -31,7 +31,7 @@ Each entry gives the geometric mean of paired Slop-to-peer time ratios and the a
 
 ## Between the markers
 
-Read the counts in order as **faster / unresolved / slower** for Slop against the named peer. A joint win requires a win over all three external programs. A single external win counts as a joint loss. Other joint comparisons stay unresolved. The median columns give each input and schedule equal weight.
+Read the counts in order as **faster / unresolved / slower** for Metal Lang against the named peer. A joint win requires a win over all three external programs. A single external win counts as a joint loss. Other joint comparisons stay unresolved. The median columns give each input and schedule equal weight.
 
 | Inputs | Prior Slop | GCC C | Clang C | Rust | Joint | Median vs prior |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -41,7 +41,7 @@ Read the counts in order as **faster / unresolved / slower** for Slop against th
 | Around 1,024 | 12 / 36 / 0 | 39 / 9 / 0 | 31 / 15 / 2 | 38 / 10 / 0 | 29 / 17 / 2 | 0.9893 |
 | Around 2,048 | 0 / 48 / 0 | 47 / 1 / 0 | 40 / 8 / 0 | 37 / 11 / 0 | 35 / 13 / 0 | 0.9970 |
 
-The [fixed protocol](lookahead.md) specifies the two new groups. Each row below includes 12 layouts from four widths and three starting positions. The three starts place Slop's initial 24 bytes within a line, over the boundary only for the third word, or over the boundary for the first load. At strides 16 bytes either side of the center, the placement rotates after that first record.
+The [fixed protocol](lookahead.md) specifies the two new groups. Each row below includes 12 layouts from four widths and three starting positions. The three starts place Metal Lang's initial 24 bytes within a line, over the boundary only for the third word, or over the boundary for the first load. At strides 16 bytes either side of the center, the placement rotates after that first record.
 
 | Stride | Prior Slop | GCC C | Clang C | Rust | Joint | Median vs prior |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -54,9 +54,9 @@ The [fixed protocol](lookahead.md) specifies the two new groups. Each row below 
 | 2,064 | 0 / 12 / 0 | 12 / 0 / 0 | 12 / 0 / 0 | 12 / 0 / 0 | 12 / 0 / 0 | 0.9942 |
 | 2,112 | 0 / 12 / 0 | 12 / 0 / 0 | 12 / 0 / 0 | 11 / 1 / 0 | 11 / 1 / 0 | 0.9981 |
 
-All 12 new layouts at stride 1,024 improved between markers. The median ratio against prior Slop was 0.8060, or 19.4% less time. None of the 36 layouts at 1,008, 1,040 or 1,088 had a clear change against prior Slop. At stride 1,088, Clang beat Slop on the 701-byte and 989-byte records at start 27. For that start, the Clang buffers put bytes 0 through 31 in one line. Slop's third word extends into the next line.
+All 12 new layouts at stride 1,024 improved between markers. The median ratio against prior Metal Lang was 0.8060, or 19.4% less time. None of the 36 layouts at 1,008, 1,040 or 1,088 had a clear change against prior Metal Lang. At stride 1,088, Clang beat Metal Lang on the 701-byte and 989-byte records at start 27. For that start, the Clang buffers put bytes 0 through 31 in one line. Metal Lang's third word extends into the next line.
 
-The 48 layouts around 2,048 show no clear change against prior Slop. Each has 384 records, compared with 960 in the first group. The results give no basis for assuming that every power-of-two stride benefits. The counts at the center of the second group also show the gap between beating each peer occasionally and beating all three together. None of the 12 inputs at 2,048 cleared the joint criterion between markers.
+The 48 layouts around 2,048 show no clear change against prior Metal Lang. Each has 384 records, compared with 960 in the first group. The results give no basis for assuming that every power-of-two stride benefits. The counts at the center of the second group also show the gap between beating each peer occasionally and beating all three together. None of the 12 inputs at 2,048 cleared the joint criterion between markers.
 
 ## Complete processes
 
@@ -80,7 +80,7 @@ These durations cover launch through exit on the same observations. The marker c
 
 ## Which cases reached this instruction
 
-The [trace check](lookahead_trace.py) ran both Slop executables on all 400 earlier record inputs and all 96 additional inputs under QEMU. It checked the replies and markers, the multiplier bytes, cursor, guard operands and instruction sequence through the first demand load. The [recorded counts](history/lookahead/traces.json) use one hint group for the four hints on a future record. A null row means the compact guard did not run.
+The [trace check](lookahead_trace.py) ran both Metal Lang executables on all 400 earlier record inputs and all 96 additional inputs under QEMU. It checked the replies and markers, the multiplier bytes, cursor, guard operands and instruction sequence through the first demand load. The [recorded counts](history/lookahead/traces.json) use one hint group for the four hints on a future record. A null row means the compact guard did not run.
 
 Both builds reached this loop on the same 120 earlier cases and all 96 new ones. They compared 272,267 records in the loop apiece after the initial samples. The earlier build issued 267,083 hint groups and the new build issued 268,811. A shorter lead means eight fewer records at the end of each batch skip the hints. That adds 6,912 hint instructions over one pass through the timed inputs. The remaining 280 earlier inputs did not reach the compact loop. Their replies were checked and they contribute no timings.
 
@@ -113,7 +113,7 @@ For each peer, counts give **lower / identical / higher / mixed**. A direction r
 | Done | Clang C | 216 / 0 / 0 / 0 | 216 / 0 / 0 / 0 | 216 / 0 / 0 / 0 |
 | Done | Rust | 216 / 0 / 0 / 0 | 216 / 0 / 0 / 0 | 216 / 0 / 0 / 0 |
 
-The two Slop builds had the same aggregate median at both markers. The differences within an input and schedule ranged from 4 KiB less to 8 KiB more for the new build. There is no consistent memory gain against prior Slop. Across the external programs, the smallest median differences at done favored Slop by 1,612 KiB of RSS, 67 KiB of PSS and 64 KiB of private memory. Those are separate minima. We did not use the launcher's high-water mark because it can include memory inherited from the parent.
+The two Metal Lang builds had the same aggregate median at both markers. The differences within an input and schedule ranged from 4 KiB less to 8 KiB more for the new build. There is no consistent memory gain against prior Metal Lang. Across the external programs, the smallest median differences at done favored Metal Lang by 1,612 KiB of RSS, 67 KiB of PSS and 64 KiB of private memory. Those are separate minima. We did not use the launcher's high-water mark because it can include memory inherited from the parent.
 
 ## Measurement limits
 
@@ -136,7 +136,7 @@ python3 -B -m evaluation.micro.lookahead_tables
 python3 -B -m evaluation.micro.lookahead_memory
 ```
 
-For a new measurement, set `CPU` to an available logical CPU and leave another available for observation. Use Linux x86-64 with GCC, Clang, Rust, the Slop build tools and the [recorded build versions](history/lookahead/stride.json). The runner requires matching executable hashes for this exact comparison. The instruction check needs `qemu-x86_64-static` with instruction logging.
+For a new measurement, set `CPU` to an available logical CPU and leave another available for observation. Use Linux x86-64 with GCC, Clang, Rust, the Metal Lang build tools and the [recorded build versions](history/lookahead/stride.json). The runner requires matching executable hashes for this exact comparison. The instruction check needs `qemu-x86_64-static` with instruction logging.
 
 ```sh
 set -eu

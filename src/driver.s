@@ -19,7 +19,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "slop [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64|wasm32 [--export NAME]... [--batch [--preserve-input]] [--simd|--relaxed-simd]] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module|--stream [--chunks]] [-o PATH]\nslop [--json] audit EXECUTABLE\nslop session [--incremental]\nslop synth search|profile|evolve|learn|refine|solve|improve|laws|design|shape|mesh|benchmark|encode|decode|replay ...\n"
+str usage, "metallang [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64|wasm32 [--export NAME]... [--batch [--preserve-input]] [--simd|--relaxed-simd]] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module|--stream [--chunks]] [-o PATH]\nmetallang [--json] audit EXECUTABLE\nmetallang session [--incremental]\nmetallang synth search|profile|evolve|learn|refine|solve|improve|laws|design|shape|mesh|benchmark|encode|decode|replay ...\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -353,7 +353,7 @@ _start:
     mov qword ptr [arm_target],1
     jmp .Lopt
 .else
-    error "E63 aarch64 requires make cross and ./slop-cross"
+    error "E63 aarch64 requires make cross and ./metallang-cross"
 .endif
 .Lnot_target:
     mov rdi,r14

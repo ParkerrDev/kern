@@ -1,20 +1,20 @@
 # Where the first comparison falls within a cache line
 
-Adjusted Slop beat both versions of GCC C, Clang C and Rust on **all 200 inputs from launch through exit**. Against original Slop every one of those 200 primary comparisons remained unresolved. The median ratio was 0.9999. The data do not show an end-to-end improvement from moving the operands.
+Adjusted Metal Lang beat both versions of GCC C, Clang C and Rust on **all 200 inputs from launch through exit**. Against original Metal Lang every one of those 200 primary comparisons remained unresolved. The median ratio was 0.9999. The data do not show an end-to-end improvement from moving the operands.
 
-Between markers, adjusted Slop improved on original Slop for **80 inputs**. The remaining 120 were unresolved. It beat all six external programs on 157 inputs, with 43 unresolved and no measured losses under the protocol. This includes wins over both Clang C programs on all six previous losses. On those six inputs the measured marker ratios against original Slop range from 0.680 to 0.781.
+Between markers, adjusted Metal Lang improved on original Metal Lang for **80 inputs**. The remaining 120 were unresolved. It beat all six external programs on 157 inputs, with 43 unresolved and no measured losses under the protocol. This includes wins over both Clang C programs on all six previous losses. On those six inputs the measured marker ratios against original Metal Lang range from 0.680 to 0.781.
 
-The original and adjusted Slop executables occupy 14,410 and 14,506 bytes respectively. The extra placement logic and padding cost space. The evidence supports a source-level option for repeated comparisons, with no demonstrated end-to-end gain here.
+The original and adjusted Metal Lang executables occupy 14,410 and 14,506 bytes respectively. The extra placement logic and padding cost space. The evidence supports a source-level option for repeated comparisons, with no demonstrated end-to-end gain here.
 
 ## What changed
 
-In the [previous measurements](split_results.md#all-slower-results), six rows favored Clang C between the preparation and completion markers. The original x86-64 Slop loop compares 16 bytes, selects the relevant eight-byte word and compares the swapped words. When the first difference is in the third word, a start at byte 41 or 48 of a line needs bytes from another line. Both Clang operands started 16 bytes earlier within their lines. GCC C, Clang C and Rust call `memcmp` on these inputs. Library dispatch and other code differences can also affect the times.
+In the [previous measurements](split_results.md#all-slower-results), six rows favored Clang C between the preparation and completion markers. The original x86-64 Metal Lang loop compares 16 bytes, selects the relevant eight-byte word and compares the swapped words. When the first difference is in the third word, a start at byte 41 or 48 of a line needs bytes from another line. Both Clang operands started 16 bytes earlier within their lines. GCC C, Clang C and Rust call `memcmp` on these inputs. Library dispatch and other code differences can also affect the times.
 
 The [source change](window_padding.py) chooses where to put each operand during the existing full copy. At logical starts 25 and 32 the adjusted operands begin their first comparison at bytes 9 and 0. Every adjusted program keeps the original window's position modulo 16. All eight programs still read the whole packet, copy both inputs, compare every requested pair in order and return one sign per pair. The wire limits stay fixed. This result applies to the [pinned variants](window_padding.md) only. It does not change the compiler or the default location of arbitrary user buffers.
 
 ## How to read the results
 
-The [protocol](window_padding.md) and [runner](padding_runs.py) were published in `57b776e` before timing. All counts are **faster / open / slower** for the numerator. A joint win requires beating both versions of every external program. A loss to any one counts as a joint loss. Other results remain open, including ties. Comparisons with original Slop are separate. Names without “Original” refer to the adjusted source.
+The [protocol](window_padding.md) and [runner](padding_runs.py) were published in `57b776e` before timing. All counts are **faster / open / slower** for the numerator. A joint win requires beating both versions of every external program. A loss to any one counts as a joint loss. Other results remain open, including ties. Comparisons with original Metal Lang are separate. Names without “Original” refer to the adjusted source.
 
 Each of the 200 inputs ran under two orders of 240 measured blocks after five warmup blocks per schedule. Every block launched all eight programs once. The order balances positions, ordered neighbors within each block and which program runs first in a pair. All 784,000 launches passed the reply and marker checks. The 768,000 measured launches contribute to both clocks.
 
@@ -139,7 +139,7 @@ No slower comparisons cleared the rule.
 
 ## Operand positions and sizes
 
-[QEMU traces](history/window_padding/traces.json) cover the six earlier losses and all 64 fresh starts. The [checker](padding_trace.py) reads both addresses at every compact loop entry after Slop's initial 32 comparisons, or at every external call to `memcmp`. It checks instruction bytes, widths or cursors, increments, comparison counts, expected offsets and replies. The counts describe where the first 24 bytes lie. They do not count hardware misses or identify which internal library loads ran.
+[QEMU traces](history/window_padding/traces.json) cover the six earlier losses and all 64 fresh starts. The [checker](padding_trace.py) reads both addresses at every compact loop entry after Metal Lang's initial 32 comparisons, or at every external call to `memcmp`. It checks instruction bytes, widths or cursors, increments, comparison counts, expected offsets and replies. The counts describe where the first 24 bytes lie. They do not count hardware misses or identify which internal library loads ran.
 
 | Program | Executable bytes | Traced pairs | First 24 bytes cross a line |
 | --- | ---: | ---: | ---: |
@@ -204,7 +204,7 @@ lean -j1 -DwarningAsError=true -o build/WindowPadding.olean -R proofs proofs/Win
 LEAN_PATH=build "$(lean --print-prefix)/bin/leanchecker" -v WindowPadding
 ```
 
-To rerun on Linux x86-64, use a fresh directory on disk, the [recorded toolchains](history/window_padding/small.json), the offline Cargo dependencies and QEMU user mode with instruction logging. Set `CPU` to a permitted timing CPU and leave an additional CPU for observation. Use the protocol tree throughout collection and export. Slop's debug build records its directory, so the compiler file hash can vary by path. All eight measured executable hashes must still match.
+To rerun on Linux x86-64, use a fresh directory on disk, the [recorded toolchains](history/window_padding/small.json), the offline Cargo dependencies and QEMU user mode with instruction logging. Set `CPU` to a permitted timing CPU and leave an additional CPU for observation. Use the protocol tree throughout collection and export. Metal Lang's debug build records its directory, so the compiler file hash can vary by path. All eight measured executable hashes must still match.
 
 ```sh
 set -eu

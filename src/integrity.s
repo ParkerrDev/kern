@@ -87,4 +87,4 @@ audit_image:
     call say
     jmp success
 bad_image:
-    error "E48 malformed or damaged Slop executable"
+    error "E48 malformed or damaged Metal Lang executable"

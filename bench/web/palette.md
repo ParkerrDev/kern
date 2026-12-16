@@ -2,9 +2,9 @@
 
 **The new compiler reduced median frame time for both SDK renderers in all eight engine and size combinations.** For 960 × 400, the relaxed build took 29.0% less time in Node, 29.6% less in Chromium, 30.0% less in Firefox and 13.0% less in WebKit. The portable build saved 13.1% to 25.7%. For 2,400 × 160, the relaxed build saved 7.4% to 18.2% and the portable build saved 7.4% to 16.7%.
 
-AssemblyScript also benefited from the transformation. At 960 × 400 the new Slop relaxed build took 2.3% longer than the matched AssemblyScript shift in Node, 1.4% longer in Chromium and 2.6% longer in WebKit. Firefox tied at the median, with ten faster, fifteen equal and nineteen slower blocks for Slop. For the wider frame Slop had the lower relaxed median in Node, Chromium and WebKit and tied on Firefox. The WebKit lead was similar to the difference between identical copies, with seventeen paired wins and seventeen losses against AssemblyScript.
+AssemblyScript also benefited from the transformation. At 960 × 400 the new Metal Lang relaxed build took 2.3% longer than the matched AssemblyScript shift in Node, 1.4% longer in Chromium and 2.6% longer in WebKit. Firefox tied at the median, with ten faster, fifteen equal and nineteen slower blocks for Metal Lang. For the wider frame Metal Lang had the lower relaxed median in Node, Chromium and WebKit and tied on Firefox. The WebKit lead was similar to the difference between identical copies, with seventeen paired wins and seventeen losses against AssemblyScript.
 
-The portable comparison differs. On the smaller width Slop led on WebKit, tied on Firefox and trailed on Node and Chromium. The experimental rounded multiply still gave the lowest WebKit median at both widths. AssemblyScript had the lower Q15 median at 960 × 400 and Slop had the lower one at 2,400 × 160. These comparisons cover two languages on a single host.
+The portable comparison differs. On the smaller width Metal Lang led on WebKit, tied on Firefox and trailed on Node and Chromium. The experimental rounded multiply still gave the lowest WebKit median at both widths. AssemblyScript had the lower Q15 median at 960 × 400 and Metal Lang had the lower one at 2,400 × 160. These comparisons cover two languages on a single host.
 
 ## How the clamp supplies the color offset
 
@@ -47,7 +47,7 @@ The new constant setup costs 20 Wasm bytes and the five color sites save 25. Eac
 | Stack Q15 | 2664 | 6660 | 9336 |
 | AS all | 2234 | 4308 | 7312 |
 
-[Instruction sizes](history/palette/tiers.json) cover the entire module with one function for AssemblyScript and three for Slop, including the scalar and batch entries. Machine code was captured separately from the timing runs.
+[Instruction sizes](history/palette/tiers.json) cover the entire module with one function for AssemblyScript and three for Metal Lang, including the scalar and batch entries. Machine code was captured separately from the timing runs.
 
 ## Median milliseconds per frame
 

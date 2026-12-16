@@ -1,6 +1,6 @@
 "use strict";
 const $ = name => document.getElementById(name);
-const repository = "https://github.com/ParkerrDev/slop-lang/blob/master/";
+const repository = "https://github.com/ParkerrDev/metal-lang/blob/master/";
 
 function node(tag, cls, text) {
   const el = document.createElement(tag);
@@ -45,8 +45,8 @@ function entry(row, report) {
   return details;
 }
 
-// SlopLang's mixed table reader accepts bare words, quoted text and ~ for missing cells.
-function slopTable(group, rows, report) {
+// Metal Lang's mixed table reader accepts bare words, quoted text and ~ for missing cells.
+function metalTable(group, rows, report) {
   const lines = ["table " + group + " {", "  id status label scope progress remaining evidence"];
   function cell(value) {
     if (value == null) return "~";
@@ -74,8 +74,8 @@ function populate(report) {
     download.hidden = !active.length;
     if (active.length) {
       const group = $("group").value;
-      const file = new Blob([slopTable(group, active, report)], {type: "text/plain;charset=utf-8"});
-      download.download = group + ".pig";
+      const file = new Blob([metalTable(group, active, report)], {type: "text/plain;charset=utf-8"});
+      download.download = group + ".mlang";
       download.href = URL.createObjectURL(file);
     }
     $("entries").replaceChildren(...active.map(r => entry(r, report)));

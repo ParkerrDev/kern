@@ -1,6 +1,6 @@
 # Two signed 64-bit medians per iteration
 
-The three losses in the [original filter study](named-simd.md) were all 64-bit medians. The new Slop loop led the original peers in Node, Chromium and Firefox. WebKit remained uncertain. After giving C the same three-comparison algorithm, the comparison with the fastest peer was **uncertain on all four engines**. The results cover this input distribution and this host.
+The three losses in the [original filter study](named-simd.md) were all 64-bit medians. The new Metal Lang loop led the original peers in Node, Chromium and Firefox. WebKit remained uncertain. After giving C the same three-comparison algorithm, the comparison with the fastest peer was **uncertain on all four engines**. The results cover this input distribution and this host.
 
 Against the previous compiler, the four schedules on each engine showed 23.8% to 25.7% less time on Node, 23.1% to 24.3% less on Chromium and 35.7% to 42.9% less on Firefox. The WebKit gaps sometimes matched the difference between identical binaries. The SIMD filter module grew by 38 bytes, from 2,654 to 2,692. The other 26 SDK modules stayed byte-identical.
 
@@ -20,11 +20,11 @@ The [probes](pair_probes.py) edit just the named map in c8d9b23’s output. The 
 - ZeroRank and ShuffleRank combine the load and selection changes. ShuffleShared keeps the older min/max network with a shared test. ShuffleTwice duplicates the complete ShuffleRank iteration before handling leftover pairs. The extra unrolled loop cost 339 bytes over ShuffleRank and showed no consistent advantage.
 - The compiler output must match ShuffleRank byte for byte. On the unrelated `choose64` mask filter, the shuffle variant slowed WebKit in the forward order. The compiler leaves that loop alone. The unusually long Firefox mask blocks included a 16 ms reset-only median in the forward order.
 
-For Node, the [optimized listings](history/median-pairs/code.json) show three contiguous loads, two `vpblendw` and one `vpalignr` per pair in the Slop loop. The old loop used three `vmovddup` and `vpinsrq` pairs. Each old pair used four signed comparisons. The new pair uses three. V8 produced three copies of the original iteration and four copies of the new one. That explains why both complete listings contain twelve `vpcmpgtq` instructions. Node’s generated code does not establish what the other engines executed.
+For Node, the [optimized listings](history/median-pairs/code.json) show three contiguous loads, two `vpblendw` and one `vpalignr` per pair in the Metal Lang loop. The old loop used three `vmovddup` and `vpinsrq` pairs. Each old pair used four signed comparisons. The new pair uses three. V8 produced three copies of the original iteration and four copies of the new one. That explains why both complete listings contain twelve `vpcmpgtq` instructions. Node’s generated code does not establish what the other engines executed.
 
 ## Comparison protocol
 
-The [full runs](pair_build.py) include the same six peer binaries as the earlier study. The expanded runs include two [additional C loops](pair_rank.c) using the same formula, one with individual lanes and one with the same shuffles. The C versions receive valid pointers and lengths. Slop retains its extent check. The comparison excludes invalid inputs, instantiation, memory growth, SDK calls and workers.
+The [full runs](pair_build.py) include the same six peer binaries as the earlier study. The expanded runs include two [additional C loops](pair_rank.c) using the same formula, one with individual lanes and one with the same shuffles. The C versions receive valid pointers and lengths. Metal Lang retains its extent check. The comparison excludes invalid inputs, instantiation, memory growth, SDK calls and workers.
 
 The [driver](pair_runs.py) reuses the [original harness](filters.js) with an explicit memory base per module. Data, row count, guard words, two warmup blocks and result validation are identical. Each entry appears once in each timed position and once next to every other entry in each direction. Reversing the schedule also reverses creation, case and engine order. Both full runs include all eight filters. Both expanded runs measure only `median64`. The tables below retain all observations in the medians. The JSON files also retain every individual timing for the seven unchanged loops.
 
@@ -41,7 +41,7 @@ python3 bench/web/pair_report.py
 python3 bench/web/report.py
 ```
 
-For a rebuild, use [b6633f2](https://github.com/ParkerrDev/slop-lang/tree/b6633f2) and the [compiler versions](history/median-pairs/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md). Run in a clean checkout with a disk-backed `TMPDIR`. The scripts save compiler assembly where available, Wasm, WAT and optimized Node code under `compiled`.
+For a rebuild, use [b6633f2](https://github.com/ParkerrDev/metal-lang/tree/b6633f2) and the [compiler versions](history/median-pairs/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md). Run in a clean checkout with a disk-backed `TMPDIR`. The scripts save compiler assembly where available, Wasm, WAT and optimized Node code under `compiled`.
 
 ```sh
 out=build/web-bench/median-pairs
@@ -56,7 +56,7 @@ python3 bench/web/pair_build.py
 python3 bench/web/pair_report.py --rebuilt
 ```
 
-With GNU Binutils 2.47 and `objcopy --strip-debug`, the prior compiler hashed to `7185ccf5b9f206e16212dce81ec6bba4ab67b327b8a7fcb251a4fc501b43fd01`. The timed compiler used c8d9b23 with this Wasm change and hashed to `1f93d0622a25cb0877a9e10b3a580c109facf4aba03aa32ab9a3196ed6d1057a`. The Slop help text hashed to `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a`. The SDK SHA-256 was `5ae9cecd9268634265654b2298afe9467cbf0f6ca6eb9c810e58f24bea8cd3cc`.
+With GNU Binutils 2.47 and `objcopy --strip-debug`, the prior compiler hashed to `7185ccf5b9f206e16212dce81ec6bba4ab67b327b8a7fcb251a4fc501b43fd01`. The timed compiler used c8d9b23 with this Wasm change and hashed to `1f93d0622a25cb0877a9e10b3a580c109facf4aba03aa32ab9a3196ed6d1057a`. The Metal Lang help text hashed to `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a`. The SDK SHA-256 was `5ae9cecd9268634265654b2298afe9467cbf0f6ca6eb9c810e58f24bea8cd3cc`.
 
 To collect independent timings choose an available CPU, leaving a second CPU available for observation. Start with fresh trial folders. The host monitor refuses to overwrite existing logs. Keep process traces private.
 

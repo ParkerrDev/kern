@@ -1,8 +1,8 @@
 # Weighted sums of clamped channels
 
-In the [previous study](word-triples.md), Slop lost the Chromium `intensity` comparison to a C loop with overlapping loads. The new Slop loop led that same group in every Chromium schedule. For 32 passes over 131,075 rows, Slop took 3.30 to 3.40 ms and C overlap took 4.05 to 4.30 ms. Slop also led both new dot-product implementations compiled by Clang on Chromium.
+In the [previous study](word-triples.md), Metal Lang lost the Chromium `intensity` comparison to a C loop with overlapping loads. The new Metal Lang loop led that same group in every Chromium schedule. For 32 passes over 131,075 rows, Metal Lang took 3.30 to 3.40 ms and C overlap took 4.05 to 4.30 ms. Metal Lang also led both new dot-product implementations compiled by Clang on Chromium.
 
-The difference got smaller when we moved the constants outside the compiled C loops by hand. Slop’s medians were lower in all four Chromium schedules, but one gap matched the difference between two identical Slop binaries. **Against the full group, Slop led on Node. Chromium, Firefox and WebKit were uncertain.** In both reverse WebKit schedules Slop took 4 ms while the fastest peer took 3 ms. The identical Slop copy took 3 ms.
+The difference got smaller when we moved the constants outside the compiled C loops by hand. Metal Lang’s medians were lower in all four Chromium schedules, but one gap matched the difference between two identical Metal Lang binaries. **Against the full group, Metal Lang led on Node. Chromium, Firefox and WebKit were uncertain.** In both reverse WebKit schedules Metal Lang took 4 ms while the fastest peer took 3 ms. The identical Metal Lang copy took 3 ms.
 
 Against c4d505b, intensity time fell 31.4% to 33.1% on Node, 32.0% to 34.9% on Chromium and 33.3% to 40.0% on Firefox. The WebKit medians fell too, but differences between identical programs were large enough to leave that result uncertain. These are local observations for this filter and distribution.
 
@@ -26,11 +26,11 @@ The [second probes](channel_weights.py) move each dot variant’s constants into
 
 The [compiled comparisons](channel_build.py) retain the previous C, C++, Rust, Zig and AssemblyScript binaries, including the two [C load layouts](triple_rows.c). The [new C source](channel_dots.c) gives Clang both ways of adding the bias. C dot moved and C add moved are additional WAT edits to Clang’s binaries. The script checks a byte-exact round trip before moving the three or four constants. It leaves Clang’s addresses, loop, arithmetic and remainder handling intact.
 
-The [Node listings](history/channel-dots/code.json) show two `vpackssdw`, one `vpackuswb`, two `vpshufb` and two `vpmaddwd` instructions per four rows for both Slop and C dot moved. Both optimized functions contain four copies of that group. V8 still materializes the two shuffle masks in each copy. Slop’s optimized function grew by 420 bytes in each of the separate Node and Chromium diagnostics.
+The [Node listings](history/channel-dots/code.json) show two `vpackssdw`, one `vpackuswb`, two `vpshufb` and two `vpmaddwd` instructions per four rows for both Metal Lang and C dot moved. Both optimized functions contain four copies of that group. V8 still materializes the two shuffle masks in each copy. Metal Lang’s optimized function grew by 420 bytes in each of the separate Node and Chromium diagnostics.
 
 ## Protocol and limits
 
-The [driver](pair_runs.py) and [harness](filters.js) use the same signed extremes, seed, guard words and warmups as before. Slop checks its memory extent and C receives valid pointers and counts. Each entry occupies each position once and precedes each other entry once. Reversing the schedule also reverses creation, engine and case order. Each trial ran twice in both orders. The full runs cover all eight filters. The other runs measure intensity alone.
+The [driver](pair_runs.py) and [harness](filters.js) use the same signed extremes, seed, guard words and warmups as before. Metal Lang checks its memory extent and C receives valid pointers and counts. Each entry occupies each position once and precedes each other entry once. Reversing the schedule also reverses creation, engine and case order. Each trial ran twice in both orders. The full runs cover all eight filters. The other runs measure intensity alone.
 
 All 20,800 timings across 1,888 rounds are retained, including copy-only controls. Input resets are included with no subtraction. The measurements exclude instantiation, memory growth, SDK calls and workers. Every run recorded CPU pressure and an increase in a throttle counter. Some runs recorded I/O pressure. Timer resolution and variation between identical binaries limit the conclusions.
 
@@ -45,7 +45,7 @@ python3 bench/web/channel_report.py
 python3 bench/web/report.py
 ```
 
-For a rebuild, use [33fa048](https://github.com/ParkerrDev/slop-lang/tree/33fa048), the [recorded toolchain](history/channel-dots/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md) with system Chromium. Run from a clean checkout with a disk-backed `TMPDIR`. Build files, assembly, Wasm, WAT and Node disassembly go under `compiled` and `variants`. Chromium can buffer the final lines of its output. The separate size check compiles a named padding module afterwards and discards that section.
+For a rebuild, use [33fa048](https://github.com/ParkerrDev/metal-lang/tree/33fa048), the [recorded toolchain](history/channel-dots/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md) with system Chromium. Run from a clean checkout with a disk-backed `TMPDIR`. Build files, assembly, Wasm, WAT and Node disassembly go under `compiled` and `variants`. Chromium can buffer the final lines of its output. The separate size check compiles a named padding module afterwards and discards that section.
 
 ```sh
 out=build/web-bench/channel-dots
@@ -60,7 +60,7 @@ python3 bench/web/channel_chromium.py
 python3 bench/web/channel_report.py --rebuilt
 ```
 
-With GNU Binutils 2.47 and `objcopy --strip-debug`, c4d505b hashed to `50c02d814edf92c7799a47e1162edcab06865472b9284112d44cdddd7c5419c1`. The timed compiler used 4c83209 plus the change to `src/wasm_simd.s` and hashed to `38267e19eca5dbbbc6ad4b1a83c1fcb8e18066de737b62138c6939f02924d0ea`. The build on 921d1c5 matched that hash. The Slop help text hashed to `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a`. The SDK SHA-256 was `7e5d23fc9218ceaeea152c4788e8b4660310ef31b7bd007713ad33440a161733`.
+With GNU Binutils 2.47 and `objcopy --strip-debug`, c4d505b hashed to `50c02d814edf92c7799a47e1162edcab06865472b9284112d44cdddd7c5419c1`. The timed compiler used 4c83209 plus the change to `src/wasm_simd.s` and hashed to `38267e19eca5dbbbc6ad4b1a83c1fcb8e18066de737b62138c6939f02924d0ea`. The build on 921d1c5 matched that hash. The Metal Lang help text hashed to `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a`. The SDK SHA-256 was `7e5d23fc9218ceaeea152c4788e8b4660310ef31b7bd007713ad33440a161733`.
 
 For independent timings, choose an available CPU and leave a second available for observation. Use new trial folders. The host monitor refuses to overwrite its logs. Keep the private process traces local.
 

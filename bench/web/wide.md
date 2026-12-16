@@ -1,8 +1,8 @@
 # Wider floating-point batches
 
-Slop now loads wide rows a block at a time. For 32 f32 fields on Node, a batch took 30.1% to 33.1% less time than with [748a3dd](https://github.com/ParkerrDev/slop-lang/tree/748a3dda79a98fd225e9b2f69ca88dc6d1a610ac). Across eight functions and four engines the new compiler led its predecessor in 14 comparisons. The other 18 were uncertain. The eight-function module grew from 7,903 to 10,175 bytes. Node's optimized batch functions shrank from 12,184 to 8,920 bytes in total.
+Metal Lang now loads wide rows a block at a time. For 32 f32 fields on Node, a batch took 30.1% to 33.1% less time than with [748a3dd](https://github.com/ParkerrDev/metal-lang/tree/748a3dda79a98fd225e9b2f69ca88dc6d1a610ac). Across eight functions and four engines the new compiler led its predecessor in 14 comparisons. The other 18 were uncertain. The eight-function module grew from 7,903 to 10,175 bytes. Node's optimized batch functions shrank from 12,184 to 8,920 bytes in total.
 
-Against the fastest of six peers, Slop led once, tied four times and left 27 comparisons uncertain. The lead was on Chromium for five f32 fields. No loss met the same threshold. Individual schedules did show slowdowns, including a 40% increase over the previous compiler on Firefox for eight f32 fields. These results apply to one machine and one formula. They do not establish a general ranking.
+Against the fastest of six peers, Metal Lang led once, tied four times and left 27 comparisons uncertain. The lead was on Chromium for five f32 fields. No loss met the same threshold. Individual schedules did show slowdowns, including a 40% increase over the previous compiler on Firefox for eight f32 fields. These results apply to one machine and one formula. They do not establish a general ranking.
 
 ## What changed
 
@@ -29,19 +29,19 @@ A rebuild checks the text and optimized listings of all 56 compiler maps against
 
 ## Peer code and machine instructions
 
-[Peer generation](point_sources.py) uses the same compiler flags as the [point study](points.md). Clang compiles scalar C and C++ with SIMD enabled and contraction disabled. They give identical modules. C SIMD, Zig and AssemblyScript explicitly shuffle fields. Rust uses checked slices. The other languages receive valid input at byte 131,072 of memory 0, with a slice length for Rust. Slop checks memory 1 starting at byte zero. Their interfaces and checks differ.
+[Peer generation](point_sources.py) uses the same compiler flags as the [point study](points.md). Clang compiles scalar C and C++ with SIMD enabled and contraction disabled. They give identical modules. C SIMD, Zig and AssemblyScript explicitly shuffle fields. Rust uses checked slices. The other languages receive valid input at byte 131,072 of memory 0, with a slice length for Rust. Metal Lang checks memory 1 starting at byte zero. Their interfaces and checks differ.
 
-For 32 f32 fields the C SIMD assembly and AssemblyScript Wasm both use block loads and shuffles. In the [optimized Node listings](history/wide/compiled-code.json.gz), the earlier Slop map contains 96 `vpinsrd` instructions. The new map has none and uses 64 packed unpack instructions. AssemblyScript uses 32 `vshufps` and 33 packed unpack instructions. All three contain 32 `vmulps`, 31 `vaddps` and one `vsqrtps`. AssemblyScript's optimized function is smaller at 1,688 bytes against Slop's 1,904. These are static x86-64 counts from forced TurboFan compilation. We did not capture the machine code used in browser timing.
+For 32 f32 fields the C SIMD assembly and AssemblyScript Wasm both use block loads and shuffles. In the [optimized Node listings](history/wide/compiled-code.json.gz), the earlier Metal Lang map contains 96 `vpinsrd` instructions. The new map has none and uses 64 packed unpack instructions. AssemblyScript uses 32 `vshufps` and 33 packed unpack instructions. All three contain 32 `vmulps`, 31 `vaddps` and one `vsqrtps`. AssemblyScript's optimized function is smaller at 1,688 bytes against Metal Lang's 1,904. These are static x86-64 counts from forced TurboFan compilation. We did not capture the machine code used in browser timing.
 
 ## What the comparison measures
 
 The [driver](points/driver.js) reserves space for 256 bytes per row in this study. Each timed pass copies the input and a 16-byte guard, then calls raw Wasm. Reset measures the copy alone. Times exclude compilation, memory growth, binding and worker transfers. The JavaScript reference rounds each f32 operation, with both signs of zero, subnormals, overflow, infinities and NaNs with payloads in the inputs. After two warmup batches and every sample the driver checks the output, untouched suffix and guard byte for byte.
 
-Two trials each use forward and reverse schedules. Creation, engines, cases and measurement order reverse together. Every entry occupies every timing position once per schedule. The fastest peer is selected separately in each schedule. A lead or loss requires the same direction in all four schedules and a gap larger than the largest difference between identical controls in each. The controls are copies of Slop, Prior and C SIMD, plus C and C++. The Node search uses only Prior and its copy as controls. Four equal medians count as a tie. All other outcomes are uncertain. The ranges are descriptive. CPU pressure, throttling, I/O pressure, a monitoring gap and coarse timers limit precision.
+Two trials each use forward and reverse schedules. Creation, engines, cases and measurement order reverse together. Every entry occupies every timing position once per schedule. The fastest peer is selected separately in each schedule. A lead or loss requires the same direction in all four schedules and a gap larger than the largest difference between identical controls in each. The controls are copies of Metal Lang, Prior and C SIMD, plus C and C++. The Node search uses only Prior and its copy as controls. Four equal medians count as a tie. All other outcomes are uncertain. The ranges are descriptive. CPU pressure, throttling, I/O pressure, a monitoring gap and coarse timers limit precision.
 
 The initial comparison used 96 passes over 8,195 rows. In the [second run](history/wide/second.json), Firefox reported five zero-duration arithmetic samples for `len5f32` in reverse order. The strict timing check failed. We retained the raw readings and excluded that function's entire 96-pass comparison across all engines. The [repeat](wide_repeat.py) uses 768 passes, the same modules and the same row count. Every scored arithmetic sample was positive. Some copy-only times were zero. The archive has 3,328 scored rounds, 192 excluded rounds and 96 diagnostic rounds.
 
-Chromium's five-field f32 gap was unusually large. Slop took 11.80 to 11.95 ms and the fastest peer, AssemblyScript, took 42.65 to 42.95 ms. The lead persisted with [eager optimization requested](wide_chromium.py) and in a separate [address check](wide_offset.py) that moved every peer's input 64 bytes later. Against Prior the address check was uncertain. The cause of the gap remains open. The diagnostic schedules are separate from the score.
+Chromium's five-field f32 gap was unusually large. Metal Lang took 11.80 to 11.95 ms and the fastest peer, AssemblyScript, took 42.65 to 42.95 ms. The lead persisted with [eager optimization requested](wide_chromium.py) and in a separate [address check](wide_offset.py) that moved every peer's input 64 bytes later. Against Prior the address check was uncertain. The cause of the gap remains open. The diagnostic schedules are separate from the score.
 
 ## Reproduce
 
@@ -52,8 +52,8 @@ Use the revision that introduced this report with the [recorded tools](history/w
 | Prior compiler | `5197227281af9551787b99b2a8c87245673c8acdcdc5aaf7c90b0fb05b4a17bc` |
 | First measured compiler | `7f208f3b9aa146b7ea77be5379831d59ea963224a72f98dd1552a82ecec4ed32` |
 | Integrated compiler | `c2bbacae9276624e2be6fb0c57ecd74ae9a6b4203548221d9ebcda2a41e90581` |
-| Slop help text | `b8bbbc46d34cdbedad8b3cbba3f8a5c02584f5b4efd855cf19fc972ffdbf6023` |
-| Slop Web SDK | `9462ccd5cacdf59e1e31122f3f71898304c8e02a5fba8f16e4b795723d76808c` |
+| Metal Lang help text | `b8bbbc46d34cdbedad8b3cbba3f8a5c02584f5b4efd855cf19fc972ffdbf6023` |
+| Metal Lang Web SDK | `9462ccd5cacdf59e1e31122f3f71898304c8e02a5fba8f16e4b795723d76808c` |
 
 ```sh
 python3 bench/web/wide_report.py

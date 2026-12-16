@@ -2,7 +2,7 @@
 
 The [previous renderer](repeated.md) computed four identical vertical terms in every vector. Its output also provided a way to test copy sizes. On the 8 × 48,000 strip, 46,976 rows come from memory copies. The 8 × 1,024 frame has exactly the same number of computed rows and no copies. The 160 × 2,400 case gives each vertical term more pixels to serve.
 
-The scalar calculation beat both instances of the previous renderer in every order on the short frame in all four engines. On the long strip it won 30 of 36 paired blocks in WebKit and lost 28 of 36 in Node. Slop adopted the [scalar calculation](broadcast.md) for eligible expressions. The short frame also shows a cost to that choice. Just removing the vertical clamp ran faster than the scalar calculation in Node and Chromium.
+The scalar calculation beat both instances of the previous renderer in every order on the short frame in all four engines. On the long strip it won 30 of 36 paired blocks in WebKit and lost 28 of 36 in Node. Metal Lang adopted the [scalar calculation](broadcast.md) for eligible expressions. The short frame also shows a cost to that choice. Just removing the vertical clamp ran faster than the scalar calculation in Node and Chromium.
 
 ## What changed
 

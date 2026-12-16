@@ -10,7 +10,7 @@ from statistics import median
 
 BASE = Path("evaluation/leaderboard")
 SITE = Path("docs")
-SOURCE = "https://github.com/ParkerrDev/slop-lang/blob/master/"
+SOURCE = "https://github.com/ParkerrDev/metal-lang/blob/master/"
 PLB = "https://github.com/attractivechaos/plb2/blob/1181b3b83fea52ee85a66548845f8bf92e33fb67/README.md#table"
 RAW = BASE/"results.json"
 TASKS = ["Startup", "Recurrence", "Euclid", "Prime sieve", "Byte stream"]

@@ -96,7 +96,7 @@ record:
     mov [r8+Q_PREFIX],r9
     ret
 
-str memname, "slop"
+str memname, "metallang"
 makefd:
     mov eax,319
     mov edi,offset memname

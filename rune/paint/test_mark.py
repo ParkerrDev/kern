@@ -1,4 +1,4 @@
-"""Replay the Slop website scenes on both Linux targets and optionally against Rune."""
+"""Replay the Metal Lang website scenes on both Linux targets and optionally against Rune."""
 
 import argparse
 import json
@@ -30,7 +30,7 @@ def test_mark(reference=None):
             build(unit(), arch, binary)
             commands[arch] = [*runner, binary]
         for name, frame in artwork():
-            base = ROOT / "docs" / ("slop-" + name)
+            base = ROOT / "docs" / ("metallang-" + name)
             packet = pack(frame)
             if packet != base.with_suffix(".krs").read_bytes():
                 raise AssertionError((name, "published scene changed"))

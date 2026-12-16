@@ -5,7 +5,7 @@
     if (["slop-lang.org", "www.slop-lang.org"].includes(location.hostname)) {
       const mirror = source.cloneNode();
       const local = new URL(source.src);
-      mirror.src = "https://parkerrdev.github.io/slop-lang" + local.pathname + local.search;
+      mirror.src = "https://parkerrdev.github.io/metal-lang" + local.pathname + local.search;
       video.prepend(mirror);
     }
     video.preload = "metadata";
@@ -36,13 +36,13 @@
         return instance.exports.main;
       })).then(result => { rounds = result }, () => { pending = null });
     }
-    if (!atlas.src && motion.matches) atlas.src = "bank/toss.webp?v=8ec59f7f3224";
+    if (!atlas.src && motion.matches) atlas.src = "bank/toss.webp?v=25713aecc259";
     return pending;
   }
 
   async function animate(breaks) {
     const target = new Image();
-    target.src = breaks ? "bank/splat.webp?v=195ffb05af18" : "bank/fixed.webp?v=5b5837053b9b";
+    target.src = breaks ? "bank/splat.webp?v=e42e3584ae2b" : "bank/fixed.webp?v=15a995808d74";
     const ctx = surface.getContext("2d");
     if (motion.matches && ctx) {
       await Promise.race([atlas.decode().catch(() => {}), new Promise(done => setTimeout(done, 450))]);
@@ -69,7 +69,7 @@
     await target.decode().catch(() => {});
     if (target.naturalWidth) {
       pig.src = target.src;
-      pig.alt = breaks ? "Shattered porcelain and a splash of pink slop" : "The repaired piggy bank with a plus one coin";
+      pig.alt = breaks ? "Shattered titanium and a splash of molten metal" : "The repaired piggy bank with a plus one coin";
     }
     if (target.naturalWidth || surface.hidden) {
       surface.hidden = true;
@@ -112,7 +112,7 @@
       feed.firstElementChild.textContent = breaks ? "Fix the pig" : "Reset demo";
       receipt.textContent = breaks
         ? "It returned −1. A distance can’t be negative. The function just copied its input."
-        : "SlopLang added a test for −1, changed the code and proved the fix. Now −1 gives 1.";
+        : "Metal Lang added a test for −1, changed the code and proved the fix. Now −1 gives 1.";
     } catch {
       receipt.textContent = "Couldn’t run the WebAssembly demo. Open the proof trace below to see both rounds.";
     } finally {
@@ -129,7 +129,7 @@
     event.preventDefault();
     const dialog = document.createElement("dialog");
     dialog.className = "film";
-    dialog.setAttribute("aria-label", "SlopLang film");
+    dialog.setAttribute("aria-label", "Metal Lang film");
     const close = document.createElement("button");
     close.textContent = "Close ×";
     close.onclick = () => dialog.close();
@@ -137,11 +137,11 @@
     dialog.onclose = () => { video.pause(); dialog.remove(); watch.focus() };
     const source = document.createElement("source");
     source.type = "video/mp4";
-    source.src = new URL("film.mp4?v=d45ea7790fd2", watch.href).href;
+    source.src = new URL("film.mp4?v=201ed0b53d0f", watch.href).href;
     video.append(source);
     prepareFilm(video);
     video.playsInline = video.controls = true;
-    video.setAttribute("aria-label", "SlopLang in 2 minutes and 15 seconds. Benchmarks, code changes and wing design. Music and on-screen text.");
+    video.setAttribute("aria-label", "Metal Lang in 2 minutes and 15 seconds. Benchmarks, code changes and wing design. Music and on-screen text.");
     const chapters = document.createElement("a");
     chapters.href = watch.href;
     chapters.textContent = "Chapters and data";

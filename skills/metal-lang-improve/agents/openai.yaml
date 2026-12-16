@@ -1,0 +1,4 @@
+interface:
+  display_name: "Improve Metal Lang"
+  short_description: "Turn project bottlenecks into upstream fixes"
+  default_prompt: "Use $metal-lang-improve to reproduce a project limitation, test a Metal Lang fix and prepare an upstream contribution."

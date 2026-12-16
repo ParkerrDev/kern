@@ -40,9 +40,9 @@ for arch in d.MACHINE:
     d.require(not expected, "incomplete archive")
     d.require(files.pop("SHA256SUMS") == d.checksums(files), "internal hashes")
     d.validate(files, arch)
-    bundle = f"slop-linux-{arch}.tar.gz"
-    bundles[bundle] = d.slop_archive(arch, files)
-    d.require((downloads / bundle).read_bytes() == bundles[bundle], "Slop distribution differs")
+    bundle = f"metallang-linux-{arch}.tar.gz"
+    bundles[bundle] = d.metallang_archive(arch, files)
+    d.require((downloads / bundle).read_bytes() == bundles[bundle], "Metal Lang distribution differs")
     d.check_debugger(record["debugger"][arch], arch)
     bearer = json.loads(files["receipts/bearer.json"])
     d.require(bearer == record["native"][arch]["bearer"], "bearer")
@@ -65,5 +65,5 @@ for arch in d.MACHINE:
             continue
         raise ValueError("changed binary accepted")
 d.require((downloads / "SHA256SUMS").read_bytes() == d.checksums(archives), "external hashes")
-d.require((downloads / "slop-linux.sha256").read_bytes() == d.checksums(bundles), "Slop hashes")
+d.require((downloads / "metallang-linux.sha256").read_bytes() == d.checksums(bundles), "Metal Lang hashes")
 print("Two development archives, eight native images and three unscored conformance logs checked.")

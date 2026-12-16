@@ -16,14 +16,14 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
-REPORT = SKILLS / "slop-improve/scripts/report.py"
-SYNTH = SKILLS / "slop-synthesize/scripts/run.py"
+REPORT = SKILLS / "metal-lang-improve/scripts/report.py"
+SYNTH = SKILLS / "metal-lang-synthesize/scripts/run.py"
 BASE = "1" * 40
 FIX = "2" * 40
 ISSUE = ["--key", "example-check", "--title", "example check", "--revision", BASE]
 PR = [*ISSUE, "--head", "contributor:fix/check", "--tested", FIX]
-REPO = "repos/ParkerrDev/slop-lang"
-URL = "https://github.com/ParkerrDev/slop-lang/issues/7"
+REPO = "repos/ParkerrDev/metal-lang"
+URL = "https://github.com/ParkerrDev/metal-lang/issues/7"
 
 
 class Examples(unittest.TestCase):
@@ -31,7 +31,7 @@ class Examples(unittest.TestCase):
         readme = (ROOT / "README.md").read_text()
         site = (ROOT / "docs/index.html").read_text()
         guide = (SKILLS / "README.md").read_text()
-        guide_url = "https://raw.githubusercontent.com/ParkerrDev/slop-lang/master/skills/README.md"
+        guide_url = "https://raw.githubusercontent.com/ParkerrDev/metal-lang/master/skills/README.md"
         for tag, name, required in (("div", "agent-prompt", guide_url),
                                     ("code", "commands", "python3 skills/install.py")):
             block = re.search(fr'<{tag} id="{name}">(.*?)</{tag}>', site, re.S)
@@ -50,24 +50,32 @@ class Examples(unittest.TestCase):
             subprocess.run([sys.executable, SKILLS/"install.py"], check=True, capture_output=True,
                            env={**os.environ, "CODEX_HOME": home})
             installed = Path(home) / "skills"
-            names = {"slop-write", "slop-synthesize", "slop-port",
-                     "slop-support-my-hardware", "slop-improve"}
+            names = {"metal-lang-write", "metal-lang-synthesize", "metal-lang-port",
+                     "metal-lang-support-my-hardware", "metal-lang-improve"}
             self.assertEqual({path.name for path in installed.iterdir()}, names)
             for name in names:
                 self.assertEqual((installed/name/"SKILL.md").read_bytes(), (SKILLS/name/"SKILL.md").read_bytes())
-            self.assertEqual((installed/"slop-synthesize/scripts/run.py").read_bytes(), SYNTH.read_bytes())
+            self.assertEqual((installed/"metal-lang-synthesize/scripts/run.py").read_bytes(), SYNTH.read_bytes())
 
     def test_product_skill_includes_improvement(self):
-        for skill in ("slop-write", "slop-synthesize", "slop-port", "slop-support-my-hardware"):
+        for skill in ("metal-lang-write", "metal-lang-synthesize", "metal-lang-port", "metal-lang-support-my-hardware"):
             with self.subTest(skill=skill), tempfile.TemporaryDirectory() as dest:
                 subprocess.run([sys.executable, SKILLS/"install.py", "--dest", dest, skill],
                                check=True, capture_output=True)
-                self.assertEqual({p.name for p in Path(dest).iterdir()}, {skill, "slop-improve"})
-                self.assertIn("../slop-improve/SKILL.md", (Path(dest)/skill/"SKILL.md").read_text())
-                self.assertEqual((Path(dest)/"slop-improve/scripts/report.py").read_bytes(), REPORT.read_bytes())
+                self.assertEqual({p.name for p in Path(dest).iterdir()}, {skill, "metal-lang-improve"})
+                self.assertIn("../metal-lang-improve/SKILL.md", (Path(dest)/skill/"SKILL.md").read_text())
+                self.assertEqual((Path(dest)/"metal-lang-improve/scripts/report.py").read_bytes(), REPORT.read_bytes())
+
+    def test_legacy_install_names(self):
+        for name in ("kern-write", "slop-write"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as dest:
+                subprocess.run([sys.executable, SKILLS/"install.py", "--dest", dest, name],
+                               check=True, capture_output=True)
+                self.assertEqual({p.name for p in Path(dest).iterdir()},
+                                 {"metal-lang-write", "metal-lang-improve"})
 
     def test_agent_feedback(self):
-        script = SKILLS / "slop-improve/scripts/feedback.py"
+        script = SKILLS / "metal-lang-improve/scripts/feedback.py"
         def invoke(text):
             return subprocess.run([sys.executable, script], input=text, capture_output=True, text=True)
         example = dict(level="error", code="E30", line=7, model="local model", path="local path")
@@ -107,7 +115,7 @@ class Synthesis(unittest.TestCase):
     def test_shortlist(self):
         with tempfile.TemporaryDirectory() as temp:
             cwd = Path(temp)
-            (cwd / "slop").symlink_to(ROOT / "slop")
+            (cwd / "metallang").symlink_to(ROOT / "metallang")
             (cwd / ".venv").symlink_to(ROOT / ".venv")
             bad = cwd / "bad.kn"
             bad.write_text("fn main(x) = clamp(x,0,99)\n")
@@ -127,7 +135,7 @@ class Synthesis(unittest.TestCase):
     def test_shape(self):
         with tempfile.TemporaryDirectory() as temp:
             cwd = Path(temp)
-            for name in ("slop", "slop-cross", "synthesis", ".venv"):
+            for name in ("metallang", "metallang-cross", "synthesis", ".venv"):
                 (cwd / name).symlink_to(ROOT / name)
             job = self.invoke(cwd, "shape", ROOT / "examples/synthesis/geometry/wing.kn",
                               "--budget", "8", "--brief")
@@ -138,7 +146,7 @@ class Synthesis(unittest.TestCase):
     def test_background(self):
         with tempfile.TemporaryDirectory() as temp:
             cwd = Path(temp)
-            compiler = cwd / "slop"
+            compiler = cwd / "metallang"
             compiler.write_text('#!/bin/sh\nexec sleep 20\n')
             compiler.chmod(0o700)
             args = ("solve", "example.kn", "--budget", "4")
@@ -188,12 +196,12 @@ class Reports(unittest.TestCase):
         self.assertEqual(self.calls[1][0], [REPO + "/issues?state=all&per_page=100", "--paginate", "--slurp"])
         cmd, body = self.calls[-1]
         self.assertEqual(cmd, [REPO + "/issues", "--method", "POST", "--input", "-"])
-        self.assertIn("slop-finding:example-check", json.loads(body)["body"])
+        self.assertIn("metallang-finding:example-check", json.loads(body)["body"])
 
     def test_existing_issue_or_pr_on_later_page(self):
         for match in ({"title": "Example Check", "body": None},
                       {"title": "previous", "body": "<!-- kern-finding:example-check -->"},
-                      {"title": "renamed", "body": "<!-- slop-finding:example-check -->", "pull_request": {}}):
+                      {"title": "renamed", "body": "<!-- metallang-finding:example-check -->", "pull_request": {}}):
             item = dict(match, html_url=URL, state="closed")
             output = self.invoke([*ISSUE, "--publish"], [{"sha": BASE}, [[], [item]]])
             self.assertIn(URL, output)
@@ -203,7 +211,7 @@ class Reports(unittest.TestCase):
         item = {"title": "example check", "number": 7, "state": "open"}
         self.invoke([*PR, "--publish"], [{"sha": BASE}, {"commit": {"sha": FIX}},
                                         [[item]], {"html_url": URL.replace("issues", "pull")}])
-        self.assertEqual(self.calls[1][0], ["repos/contributor/slop-lang/branches/fix/check"])
+        self.assertEqual(self.calls[1][0], ["repos/contributor/metal-lang/branches/fix/check"])
         cmd, body = self.calls[-1]
         self.assertEqual(cmd, [REPO + "/pulls", "--method", "POST", "--input", "-"])
         data = json.loads(body)

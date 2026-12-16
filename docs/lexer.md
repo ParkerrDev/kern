@@ -24,7 +24,7 @@ checks the token and the lexer cursor. Widening the two-byte read to four
 bytes in a local test build tripped the guard.
 
 The [paired builds](../bench/keyword-builds.csv) compare this change with
-[3ccb0a5](https://github.com/ParkerrDev/slop-lang/commit/3ccb0a580fbf8f173cddee2353b2b379dd09510f)
+[3ccb0a5](https://github.com/ParkerrDev/metal-lang/commit/3ccb0a580fbf8f173cddee2353b2b379dd09510f)
 using the [same procedure](#measurement-method) as the byte classification
 study below. The compiler text grew by 16 bytes. All 180 pairs produced
 identical output bytes and used fewer user instructions. Time improved in
@@ -41,7 +41,7 @@ identical output bytes and used fewer user instructions. Time improved in
 
 ### Replay after the map runtime change
 
-The [new baseline](https://github.com/ParkerrDev/slop-lang/commit/163ec2dc435a22b10837abd2a9f63afbf05f8363)
+The [new baseline](https://github.com/ParkerrDev/metal-lang/commit/163ec2dc435a22b10837abd2a9f63afbf05f8363)
 includes a different map probe. Both compilers in the [second run](../bench/keyword-map-builds.csv)
 include that runtime. Each pair again produced identical output and used fewer
 instructions with the new lookup. Elapsed time fell in 116 of 180 pairs.
@@ -88,7 +88,7 @@ user-mode counters with Linux perf. The network case builds the lfetch module
 before host linking.
 
 The [first set of raw pairs and digests](../bench/lexer-builds.csv) compares byte classification and short copies against
-[473043b](https://github.com/ParkerrDev/slop-lang/commit/473043b174fbb21e56dd5f2ae25f9ab393db9b9d).
+[473043b](https://github.com/ParkerrDev/metal-lang/commit/473043b174fbb21e56dd5f2ae25f9ab393db9b9d).
 These local studies do not establish a general wall-time improvement, cold-cache speed,
 incremental performance or a lead against another compiler.
 

@@ -1,0 +1,27 @@
+# Piggy bank. Signed field in thousandths of a scene unit.
+fn sq(x) req -10000<=x<=10000 = x*x
+fn oval(x,y,z) req -6500<=x<=6500 && -6500<=y<=6500 && -6500<=z<=6500 =
+    (sq(x)+sq(y)+sq(z)-1000000)/1600
+
+fn main(ix,iy,iz) = {
+    let x = clamp(ix,-2200,2200);
+    let y = clamp(iy,-2200,2200);
+    let z = clamp(iz,-2200,2200);
+    let side = max(x,-x);
+    let body = oval(x*100/145,y*100/165,z*100/132);
+    let foot = oval((side-795)*24/10,(max(y,-y)-845)*24/10,(z+1050)*16/10);
+    let leg = max(foot,-1500-z);
+    let snout = oval(x*10/7,clamp((y+1580)*24/10,-6500,6500),z*2);
+    let nose = max(snout, -1940-y);
+    let hole = (sq(clamp((side-243)*4,-10000,10000))+sq(clamp(z*3,-10000,10000))-280000)/4000;
+    let face = max(min(nose,body),-max(hole,y+1645));
+    let height = clamp(z-855,0,955);
+    let span = 520-height*42/100;
+    let earx = side-685-height*44/100;
+    let eary = y+570-height*15/100;
+    let shell = (sq(earx)+sq(clamp(eary*2,-10000,10000))-sq(span))/700;
+    let bowl = (sq(earx)+sq(clamp((eary+213)*2,-10000,10000))-sq(span*76/100))/610;
+    let ear = max(max(max(shell,-bowl),800-z),z-1760);
+    let slot = max(max(side-530,max(y,-y)-83),840-z);
+    max(min(min(leg,face),ear),-slot)
+}

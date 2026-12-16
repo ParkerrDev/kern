@@ -38,7 +38,7 @@ python3 -B -m rune.rtl_nav.test_hard \
   --rust17 "$HIT17" "$VISUAL17" --rust18 "$HIT18" "$VISUAL18"
 ```
 
-Rune receives the original UTF-8 and emergency wrap setting. Only Slop
+Rune receives the original UTF-8 and emergency wrap setting. Only Metal Lang
 needs flag 4. The comparison maps the synthetic space in an empty Rune
 field to byte zero, keeps its metrics and checks both selection orders.
 In particular a line separator between Arabic letters can highlight
@@ -145,7 +145,7 @@ For an affinity-aware neighbor without changing the editor, call
 ## Stream
 
 Build from the repository root with
-`./slop-cross build rune/rtl_nav/nav.kn --include rune --target x86_64 --io -o "$DIR/nav"`.
+`./metallang-cross build rune/rtl_nav/nav.kn --include rune --target x86_64 --io -o "$DIR/nav"`.
 All fields are four little-endian bytes. Send the [face bank](../rtl/README.md)
 once, then up to 256 requests. Each request contains size in bytes,
 direction, version, pixels, width, wrap-anywhere bit and trace count
@@ -167,7 +167,7 @@ layouts and complete traces can already be visible.
 ## Checks
 
 Use the [reviewed fonts](../rtl/README.md) and set `RUNE_ROOT` to
-the Rune sources containing Inter. From the Slop root,
+the Rune sources containing Inter. From the Metal Lang root,
 `python3 -B -m rune.rtl_nav.test_nav` compares both frozen profiles
 on x86-64 and emulated ARM64. For a fresh comparison build
 [the visual probe](../visual/README.md#checks) at each revision.

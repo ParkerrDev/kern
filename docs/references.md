@@ -1,20 +1,20 @@
 # Implementation references
 
-These sources informed the design. The LLVM repository supplies Clang for both C and C++. Slop builds independently of every project listed here.
+These sources informed the design. The LLVM repository supplies Clang for both C and C++. Metal Lang builds independently of every project listed here.
 
 | Source studied | Revision | Design connection |
 | --- | --- | --- |
-| [Rust](https://github.com/rust-lang/rust/blob/8f1368f4836a330b160b483dbf2ee8dcc82e7786/library/core/src/num/int_macros.rs) | `8f1368f4836a` | Checked addition and explicit failure. Slop proves range obligations before publication. |
-| [C and C++ via Clang](https://github.com/llvm/llvm-project/blob/3d120df24235dc94a60571db8905b414fdbb0196/clang/lib/CodeGen/CGExprScalar.cpp) | `3d120df24235` | `EmitOverflowCheckedBinOp` selects signed or unsigned overflow intrinsics. Slop emits its own guards. |
+| [Rust](https://github.com/rust-lang/rust/blob/8f1368f4836a330b160b483dbf2ee8dcc82e7786/library/core/src/num/int_macros.rs) | `8f1368f4836a` | Checked addition and explicit failure. Metal Lang proves range obligations before publication. |
+| [C and C++ via Clang](https://github.com/llvm/llvm-project/blob/3d120df24235dc94a60571db8905b414fdbb0196/clang/lib/CodeGen/CGExprScalar.cpp) | `3d120df24235` | `EmitOverflowCheckedBinOp` selects signed or unsigned overflow intrinsics. Metal Lang emits its own guards. |
 | [C and C++ via GCC](https://gcc.gnu.org/git/?p=gcc.git;a=blob;f=gcc/internal-fn.cc;hb=1a7d04ec5e304b89a05cb324f8596b47538a06e8) | `1a7d04ec5e30` | `expand_addsub_overflow` distinguishes operand modes and a separate error path. |
-| [Zig](https://codeberg.org/ziglang/zig/src/commit/acc94da02774b5e79670d8123a6dce3cd262476e/doc/langref/addWithOverflow_builtin.zig) | `acc94da02774` | Explicit overflow feedback. Slop uses status codes for runtime fault classes and keeps overflow rejection at build time. |
+| [Zig](https://codeberg.org/ziglang/zig/src/commit/acc94da02774b5e79670d8123a6dce3cd262476e/doc/langref/addWithOverflow_builtin.zig) | `acc94da02774` | Explicit overflow feedback. Metal Lang uses status codes for runtime fault classes and keeps overflow rejection at build time. |
 | [Mojo](https://github.com/modular/modular/blob/83397341b85f8cdef2a9770f47b7a42aeb239a2b/Mojo/docs/site/manual/interop/safety.mdx) | `83397341b85f` | Interop safety and limits of signature checks. Raw calls remain outside proof contexts. |
-| [Bend](https://github.com/bendlang/bend/blob/7b935ffd1cffe595afd281d78acb24c4d77b9496/demos/app_win_is_bug_2d/PROOF.bend) | `7b935ffd1cff` | Separation of program, laws and proof. Slop challenges the independent specification as well as the implementation. |
-| [Lean](https://github.com/leanprover/lean4/blob/1382035de9691d28d2811becb1fe5542b28411bc/src/Init/Data/Fin/OverflowAware.lean) | `1382035de969` | An overflow-aware operation and separate lemmas for success and failure. Slop records agreement, disagreement and common faults separately. |
-| [Go](https://github.com/golang/go/blob/8b66a5f5102d116d51deb9fcf0619e908ec192ac/src/hash/crc32/crc32.go) | `8b66a5f5102d` | Castagnoli polynomial and reversed representation. Slop shares one assembly macro across writer, startup and audit. |
-| [Zero](https://github.com/vercel-labs/zerolang/blob/7e1a64d27cc37671df31c6370890bce86f5135e1/conformance/native/pass/direct-checksum-helpers.0) | `7e1a64d27cc3` | Explicit checksum conformance cases and negative tests. Slop tests bit damage independently from signing. |
+| [Bend](https://github.com/bendlang/bend/blob/7b935ffd1cffe595afd281d78acb24c4d77b9496/demos/app_win_is_bug_2d/PROOF.bend) | `7b935ffd1cff` | Separation of program, laws and proof. Metal Lang challenges the independent specification as well as the implementation. |
+| [Lean](https://github.com/leanprover/lean4/blob/1382035de9691d28d2811becb1fe5542b28411bc/src/Init/Data/Fin/OverflowAware.lean) | `1382035de969` | An overflow-aware operation and separate lemmas for success and failure. Metal Lang records agreement, disagreement and common faults separately. |
+| [Go](https://github.com/golang/go/blob/8b66a5f5102d116d51deb9fcf0619e908ec192ac/src/hash/crc32/crc32.go) | `8b66a5f5102d` | Castagnoli polynomial and reversed representation. Metal Lang shares one assembly macro across writer, startup and audit. |
+| [Zero](https://github.com/vercel-labs/zerolang/blob/7e1a64d27cc37671df31c6370890bce86f5135e1/conformance/native/pass/direct-checksum-helpers.0) | `7e1a64d27cc3` | Explicit checksum conformance cases and negative tests. Metal Lang tests bit damage independently from signing. |
 | [CPython](https://github.com/python/cpython/blob/a9b5de416677952acc3539808c727c40569fd02c/Lib/statistics.py) | `a9b5de416677` | Median as an order statistic. Three inputs need only integer comparisons, without summation or averaging. |
-| [HolyC community mirror](https://github.com/cia-foundation/TempleOS/blob/c26482bb6ad3f80106d28504ec5db3c6a360732c/Compiler/Asm.HC) | `c26482bb6ad3` | TempleOS assembler operand parsing. Slop limits supported textual instructions and identifies arbitrary bytes explicitly. |
+| [HolyC community mirror](https://github.com/cia-foundation/TempleOS/blob/c26482bb6ad3f80106d28504ec5db3c6a360732c/Compiler/Asm.HC) | `c26482bb6ad3` | TempleOS assembler operand parsing. Metal Lang limits supported textual instructions and identifies arbitrary bytes explicitly. |
 
 The [official TempleOS archive](https://templeos.org/Downloads/TempleOS.ISO) matched the supplied receipt at 17,350,656 bytes with SHA-256 `5d0fc944e5d89c155c0fc17c148646715bc1db6fa5750c0b913772cfec19ba26`. The ISO was read as data only. The source link above is a separate mirror. Equivalence to the archive's compressed compiler files remains unverified.
 

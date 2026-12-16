@@ -1,0 +1,4 @@
+interface:
+  display_name: "Synthesize with Metal Lang"
+  short_description: "Find and check solutions with Metal Lang in the background"
+  default_prompt: "Use $metal-lang-synthesize to search for a solution to a small, testable part of my project while you continue working. Verify the result before using it."

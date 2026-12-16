@@ -5,7 +5,7 @@ umask 077
 export LC_ALL=C
 
 fail() {
-    printf 'slop package: %s\n' "$*" >&2
+    printf 'metallang package: %s\n' "$*" >&2
     exit 1
 }
 
@@ -14,7 +14,7 @@ case "$action" in verify|install|fetch|lock) ;; *) fail 'invalid action' ;; esac
 test "$(uname -sm)" = 'Linux x86_64' || fail 'requires a Linux x86-64 build host'
 case "$SOLVER" in ''|0|1) ;; *) fail 'SOLVER must be 0 or 1' ;; esac
 if test -z "$CACHE"; then CACHE=$PWD/build/package-cache; fi
-if test -z "$PREFIX"; then PREFIX=$HOME/.local/slop; fi
+if test -z "$PREFIX"; then PREFIX=$HOME/.local/metallang; fi
 
 temp=$(mktemp -d)
 stage=
@@ -34,7 +34,7 @@ lock=packaging/kern.lock
 # unlisted assembly inputs, duplicate lines and symlinked sources.
 check_manifest() {
     awk '
-    $1=="package" && NF==3 && $2=="slop-lang" && $3~/^[0-9]+[.][0-9]+[.][0-9]+$/ {pkg++; next}
+    $1=="package" && NF==3 && $2=="metal-lang" && $3~/^[0-9]+[.][0-9]+[.][0-9]+$/ {pkg++; next}
     $0=="host linux-x86_64" {host++; next}
     $0=="target linux-x86_64" {x86++; next}
     $0=="target wasm32" {wasm++; next}
@@ -206,24 +206,26 @@ if test -e "$PREFIX"; then
 fi
 parent=$(dirname -- "$PREFIX")
 mkdir -p -- "$parent"
-stage=$(mktemp -d "$parent/.slop.XXXXXXXX")
-mkdir -p "$stage/bin" "$stage/share/slop"
+stage=$(mktemp -d "$parent/.metallang.XXXXXXXX")
+mkdir -p "$stage/bin" "$stage/share/metallang"
 
-build slop slop-cross build/slopfmt build/slop-locate
+build metallang metallang-cross build/metallangfmt build/metallang-locate
 # Verify the complete input set once more before publishing. Installed
 # binaries omit assembler debug paths containing the temporary directory.
 (cd "$tree" && sha256sum --strict --check --status "$temp/kern.lock") ||
     fail 'source or generated input changed during build'
-for file in slop slop-cross build/slopfmt build/slop-locate; do
+for file in metallang metallang-cross build/metallangfmt build/metallang-locate; do
     dest=$stage/bin/$(basename "$file")
     objcopy --strip-debug "$tree/$file" "$dest"
     chmod 0755 "$dest"
 done
 # Use hard links for the former tool names so every executable is in the receipt.
-for tool in slop slop-cross slopfmt slop-locate; do
-    ln "$stage/bin/$tool" "$stage/bin/kern${tool#slop}"
+for tool in metallang metallang-cross metallangfmt metallang-locate; do
+    ln "$stage/bin/$tool" "$stage/bin/kern${tool#metallang}"
+    ln "$stage/bin/$tool" "$stage/bin/slop${tool#metallang}"
 done
-ln -s slop "$stage/share/kern"
+ln -s metallang "$stage/share/kern"
+ln -s metallang "$stage/share/slop"
 install -D -m 0555 "$tree/synthesis/cli.py" "$stage/bin/synthesis/cli.py"
 while IFS= read -r file; do
     case "$file" in
@@ -231,7 +233,7 @@ while IFS= read -r file; do
         synthesis/*) install -m 0444 "$tree/$file" "$stage/bin/synthesis/" ;;
     esac
 done < "$temp/files"
-share=$stage/share/slop
+share=$stage/share/metallang
 install -m 0444 "$tree/$manifest" "$temp/kern.lock" "$temp/kern.lock.sha256" "$temp/tools" "$share"
 if test "$SOLVER" = 1; then
     install -D -m 0755 "$temp/z3" "$stage/bin/.venv/bin/z3"
@@ -242,9 +244,9 @@ fi
     cd "$stage"
     find bin share -type f -print0 > "$temp/artifacts"
     sort -z "$temp/artifacts" > "$temp/inventory"
-    xargs -0 sha256sum -- < "$temp/inventory" > share/slop/artifacts.sha256
-    sha256sum --check --strict --status share/slop/artifacts.sha256
+    xargs -0 sha256sum -- < "$temp/inventory" > share/metallang/artifacts.sha256
+    sha256sum --check --strict --status share/metallang/artifacts.sha256
 )
 mv -T -- "$stage" "$PREFIX"
 stage=
-printf 'Installed Slop under %s\n' "$PREFIX"
+printf 'Installed Metal Lang under %s\n' "$PREFIX"

@@ -1,12 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 687 131" role="img" aria-label="SlopLang">
-<g fill="#fafafa" transform="translate(28,3) skewX(-12)" fill-rule="evenodd">
-<path transform="translate(0)" d="M94 33H61Q61 20 47 21Q36 21 36 28Q36 33 54 36Q94 41 94 68Q94 102 48 102Q0 102 0 65H34Q34 79 49 79Q61 79 61 72Q61 66 42 63Q3 58 3 31Q3 -2 48 -2Q94 -2 94 33Z"/>
-<path transform="translate(97)" d="M0 0H32V100H0Z"/>
-<path fill="#ff527c" transform="translate(132)" d="M0 62C0 37 18 22 48 22C78 22 96 37 96 62C96 87 78 102 48 102C18 102 0 87 0 62Z M26 61C26 40 41 40 41 61C41 82 26 82 26 61Z M55 61C55 40 70 40 70 61C70 82 55 82 55 61Z"/>
-<path transform="translate(231)" d="M0 24H31V34Q39 22 55 22C97 22 99 102 55 102Q39 102 32 92V124H0Z M31 62C31 84 54 84 54 62C54 40 31 40 31 62Z"/>
-<path transform="translate(320)" d="M0 0H34V72H75V100H0Z"/>
-<path transform="translate(397)" d="M3 51Q5 22 46 22Q83 22 83 50V100H53V91Q45 102 26 102Q0 102 0 80Q0 59 33 56Q52 54 52 49Q52 42 44 42Q35 42 35 51Z M52 68Q29 70 32 79Q33 84 40 83Q53 82 52 68Z"/>
-<path transform="translate(485)" d="M0 24H31V35Q40 22 58 22Q84 22 84 52V100H52V58Q52 47 43 47Q32 47 32 62V100H0Z"/>
-<path transform="translate(572)" d="M55 24H86V91Q86 127 41 127Q5 127 3 101H35Q38 107 44 107Q55 107 55 94V86Q49 96 33 96C-11 96 -10 22 32 22Q48 22 55 33Z M32 59C32 80 56 80 56 59C56 38 32 38 32 59Z"/>
-</g>
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 108" role="img" aria-label="Metal Lang">
+  <defs>
+    <linearGradient id="alloy" x2="0" y2="100%">
+      <stop stop-color="#fff"/>
+      <stop offset=".44" stop-color="#e8ebf1"/>
+      <stop offset=".49" stop-color="#cdd2dc"/>
+      <stop offset=".51" stop-color="#b9c0cb"/>
+      <stop offset="1" stop-color="#f7f8fc"/>
+    </linearGradient>
+    <path id="a" d="M0 100 30 0H72L102 100H72L68 83H34L30 100ZM40 61H62L51 20Z"/>
+    <path id="l" d="M0 0H30V75H75V100H0Z"/>
+  </defs>
+  <g transform="translate(16 4) skewX(-8)" fill="url(#alloy)" fill-rule="evenodd">
+    <path d="M0 100V0H43L58 58 74 0H116V100H87V38L70 100H46L29 38V100Z"/>
+    <path transform="translate(125)" d="M0 0H80V24H30V38H75V61H30V76H81V100H0Z"/>
+    <path transform="translate(211)" d="M0 0H92V25H61V100H31V25H0Z"/>
+    <use xlink:href="#a" x="285"/>
+    <use xlink:href="#l" x="391"/>
+    <use xlink:href="#l" x="500"/>
+    <use xlink:href="#a" x="579"/>
+    <path transform="translate(685)" d="M0 100V0H31L66 54V0H94V100H65L28 44V100Z"/>
+    <path transform="translate(786)" d="M95 34H65Q63 22 49 22Q30 22 30 50Q30 78 50 78Q64 78 67 65H48V44H96V100H77L74 90Q64 102 44 102Q0 102 0 51Q0 -2 50 -2Q91 -2 95 34Z"/>
+  </g>
 </svg>

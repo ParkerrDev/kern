@@ -1,10 +1,10 @@
-# Rendering Todo in Slop
+# Rendering Todo in Metal Lang
 
 The optional renderer takes the [Todo task](../app) from a click to an opaque frame. The first task updates the rows and emits drawing commands. The second reads those commands and paints a 360 by 240 or 720 by 480 surface. The platform still owns the window, clock, input events and final display.
 
 ## Build a desktop kit
 
-From the Slop root on x86-64 Linux, use the [Todo prerequisites](../app/README.md#build-and-run) plus `llvm-ar`. Choose a fresh output directory.
+From the Metal Lang root on x86-64 Linux, use the [Todo prerequisites](../app/README.md#build-and-run) plus `llvm-ar`. Choose a fresh output directory.
 
 ```sh
 make -j1 solver cross
@@ -14,7 +14,7 @@ python3 -B replay.py
 ./todo
 ```
 
-Use `--target aarch64-macos`, for example, to stage just one kit. Each target includes two standalone Slop sources, two stream modules, a manifest, the host and a display-free replay. Run the replay on the matching target. The Linux and macOS kits link locally with GTK 4 development files or Xcode command line tools. The Windows kit includes the unsigned Todo.exe. Replay checks both embedded modules and exercises four initial frames, four frames from an interrupted press and two frames during row edits before any window is opened.
+Use `--target aarch64-macos`, for example, to stage just one kit. Each target includes two standalone Metal Lang sources, two stream modules, a manifest, the host and a display-free replay. Run the replay on the matching target. The Linux and macOS kits link locally with GTK 4 development files or Xcode command line tools. The Windows kit includes the unsigned Todo.exe. Replay checks both embedded modules and exercises four initial frames, four frames from an interrupted press and two frames during row edits before any window is opened.
 
 To build just the renderer from the repository root, run `python3 -B -m rune.todo.pixels.build --target x86_64-linux -o build/paint-todo`. Feed one packet on standard input. Standard output is a single top-down BGRA8 frame with opaque alpha and no image header.
 
@@ -57,11 +57,11 @@ The [event task](flow.kn) retains the deleted row’s serial and completion stat
 
 The [renderer](layers.kn) paints a fading card and its children together before applying opacity. The saved background fits in 73 scanlines of 624 pixels. A row with moving text uses the [Inter outlines](curves.json) exported by [Rune’s text system](oracle/glyphs.rs). The 98 shapes include the Add label held at 96% of its normal size. They contain 1,869 monotone quadratic pieces. Horizontal edges contribute no signed area.
 
-Rune uses the [Windfoil box filter](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-render/src/shaders/outline.wgsl) for moving glyphs. The [Slop implementation](outline.kn) clips each edge to a pixel and measures the signed area under it. The integral of x dy along a quadratic has a cubic integrand, so Simpson’s rule integrates the interior segment exactly in real arithmetic. Binary32 evaluation and 8-bit blending can still differ from the GPU. The winding buffer holds one glyph, at most 26 by 28 samples.
+Rune uses the [Windfoil box filter](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-render/src/shaders/outline.wgsl) for moving glyphs. The [Metal Lang implementation](outline.kn) clips each edge to a pixel and measures the signed area under it. The integral of x dy along a quadratic has a cubic integrand, so Simpson’s rule integrates the interior segment exactly in real arithmetic. Binary32 evaluation and 8-bit blending can still differ from the GPU. The winding buffer holds one glyph, at most 26 by 28 samples.
 
 ## Check the results
 
-The [test suite](test_pixels.py) uses Clang, LLVM, GTK 4, QEMU user mode, Python, Unicorn, Pillow and BLAKE3. Run it after building Slop and the solver. The ordinary tests use the recorded [reference hashes](frames.json). They do not require the Rune checkout.
+The [test suite](test_pixels.py) uses Clang, LLVM, GTK 4, QEMU user mode, Python, Unicorn, Pillow and BLAKE3. Run it after building Metal Lang and the solver. The ordinary tests use the recorded [reference hashes](frames.json). They do not require the Rune checkout.
 
 ```sh
 uv run --no-project --with unicorn==2.1.4 --with pillow==13.0.0 --with blake3==1.0.8 \
@@ -71,7 +71,7 @@ lean -j1 -DwarningAsError=true proofs/TodoPixels.lean
 
 ### Direct application comparison
 
-[Capture](snapshots.py) runs the unmodified upstream Todo binary. It sends the same taps as the [state tests](../reference.py) and saves the final `--snap` result after settling. The [88 SHA-256 hashes](snapshots.json) cover 22 cases, two motion modes and two scales. Each digest covers every byte of decoded RGBA, independent of PNG compression. No reference image is taken from a Slop display list.
+[Capture](snapshots.py) runs the unmodified upstream Todo binary. It sends the same taps as the [state tests](../reference.py) and saves the final `--snap` result after settling. The [88 SHA-256 hashes](snapshots.json) cover 22 cases, two motion modes and two scales. Each digest covers every byte of decoded RGBA, independent of PNG compression. No reference image is taken from a Metal Lang display list.
 
 Each Linux target ran the same inputs through its own compiled event and renderer tasks. Both x86-64 and QEMU Arm64 matched **19,008,000 pixels per CPU**. These are settled frames from one Linux font and GPU configuration. Capture without `--cpu-boot`. That instrumentation can change how Rune fills glyph masks, even in the GPU snapshot. In this run, enabling it moved three or four pixels by one byte level in affected frames.
 

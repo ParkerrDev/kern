@@ -258,7 +258,7 @@ def images(*, slop=False):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--slop", action="store_true", help="use the current Slop mark")
+    cli.add_argument("--metallang", "--slop", dest="slop", action="store_true", help="use the original benchmark icon")
     style = cli.add_mutually_exclusive_group()
     style.add_argument("--transforms", action="store_true")
     style.add_argument("--blur", action="store_true")

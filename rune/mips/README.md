@@ -1,12 +1,12 @@
 # Choose an image size for Paint
 
-A 1,024 pixel texture drawn 32 pixels wide can lose thin lines when the renderer samples a handful of original pixels. Slop builds smaller images in linear light, called mip levels, and picks a level for the draw. The [reduction](halve.kn), [selection](stream.kn) and [Paint sampler](../paint/image.kn) run in Slop. Python builds the programs and places the requested levels in a single RGBA atlas.
+A 1,024 pixel texture drawn 32 pixels wide can lose thin lines when the renderer samples a handful of original pixels. Metal Lang builds smaller images in linear light, called mip levels, and picks a level for the draw. The [reduction](halve.kn), [selection](stream.kn) and [Paint sampler](../paint/image.kn) run in Metal Lang. Python builds the programs and places the requested levels in a single RGBA atlas.
 
 ## Replay the download
 
 The [offline archive](../../docs/downloads/mips.zip) includes six compact executables and one shared copy of the input images, source and expected hashes. Check the [SHA-256 digest](../../docs/downloads/mips.sha256), extract the ZIP and run `python3 -B replay.py` from its root with Python 3.10 or later. On Windows use `python -B replay.py`. Use native Python for your processor. The script selects the matching executable and checks every file needed for the replay. Unix extraction must preserve the executable bit.
 
-The [native workflow](https://github.com/ParkerrDev/slop-lang/actions/runs/49254656239) ran on x86-64 and ARM64 Linux, macOS and Windows. Each [receipt](../../docs/mip-replay.json) covers 179,349 pixels across all complete chains, 198 single-level requests and 13 invalid streams. These runs check the reducer. The combined Paint scene tests ran on x86-64 Linux and emulated ARM64 Linux.
+The [native workflow](https://github.com/ParkerrDev/metal-lang/actions/runs/49254656239) ran on x86-64 and ARM64 Linux, macOS and Windows. Each [receipt](../../docs/mip-replay.json) covers 179,349 pixels across all complete chains, 198 single-level requests and 13 invalid streams. These runs check the reducer. The combined Paint scene tests ran on x86-64 Linux and emulated ARM64 Linux.
 
 To reconstruct the archive from the workflow's extracted `mip-kits` artifact, run `python3 -B -m rune.mips.download mip-kits docs/mip-replay.json build/mips.zip`. Run `python3 -B tests/mip_replay.py` to verify the published files offline.
 
@@ -62,6 +62,6 @@ python3 -B -m rune.mips.check_full
 
 The [reference](reference.json) contains hashes from [Rune at 6310d14246e7](https://github.com/anomalyco/rune/tree/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-image/src). Reproduce it with a clean checkout at `.research/rune`, the recorded Rust toolchain and cached Cargo dependencies. Run `python3 -B -m rune.mips.capture --check` on Linux. The [adapter](oracle.rs) calls Rune inside a temporary workspace. It records all 88 levels and 198 selections for 18 sources, including 1 by 257 and 257 by 257 inputs. Other math libraries can round transfer functions differently.
 
-The [Slop laws](test_mip_laws.py) check extracted integer expressions. [Lean](../../proofs/MipChain.lean) checks a model of chain lengths, disjoint addresses, sampling bounds and 16-bit arithmetic. The full-size test streams all 357,913,940 pixel bytes through a separate striped case. Floating-point equivalence, compiler correctness and the complete rendering pipeline remain outside these proofs.
+The [Metal Lang laws](test_mip_laws.py) check extracted integer expressions. [Lean](../../proofs/MipChain.lean) checks a model of chain lengths, disjoint addresses, sampling bounds and 16-bit arithmetic. The full-size test streams all 357,913,940 pixel bytes through a separate striped case. Floating-point equivalence, compiler correctness and the complete rendering pipeline remain outside these proofs.
 
 To build the six compact desktop kits, install the [native stream tools](../../native/stream) and run `python3 -B -m rune.mips.kits`. Copy the matching directory under `build/mip-kits` to each host. Run `python3 -B replay.py` there with Python 3.10 or later. The [workflow](../../.github/workflows/mips.yml) performs the same check on both CPUs for Linux, macOS and Windows.

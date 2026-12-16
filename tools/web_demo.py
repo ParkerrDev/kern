@@ -1,4 +1,4 @@
-"""Bundle the reviewed SlopLang web example for use without an HTTP server."""
+"""Bundle the reviewed Metal Lang web example for use without an HTTP server."""
 import base64
 from pathlib import Path
 import re
@@ -6,7 +6,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "docs/web"
-OUT = ROOT / "build/slop-web.html"
+OUT = ROOT / "build/metallang-web.html"
 
 
 def data(file, mime):
@@ -28,8 +28,8 @@ def bundle():
     page = page.replace("@font-face", f"/* {license_text} */\n@font-face")
     for path in ("../mark.svg", "../logos/github.svg"):
         page = page.replace(f'"{path}"', f'"{data(WEB / path, "image/svg+xml")}"')
-    page = page.replace('href="../"', 'href="https://slop-lang.org/"')
-    page = page.replace('href="../downloads/', 'href="https://slop-lang.org/downloads/')
+    page = page.replace('href="../"', 'href="https://parkerrdev.github.io/metal-lang/"')
+    page = page.replace('href="../downloads/', 'href="https://parkerrdev.github.io/metal-lang/downloads/')
     for name, mime in (("ripples.kn", "text/plain"),
                        ("ripples.wasm", "application/wasm"), ("ripples-simd.wasm", "application/wasm")):
         link = f'href="{name}" download'
@@ -38,7 +38,7 @@ def bundle():
         page = page.replace(link, f'href="{data(WEB / name, mime)}" download="{name}"')
 
     bindings = (WEB / "kern.mjs").read_text()
-    demo = (WEB / "demo.mjs").read_text().removeprefix("import { loadSlop } from './slop.mjs'")
+    demo = (WEB / "demo.mjs").read_text().removeprefix("import { loadMetalLang } from './metallang.mjs'")
     for name in ("ripples.wasm", "ripples-simd.wasm"):
         binary = (WEB / name).read_bytes()
         url = f"new URL('{name}', import.meta.url)"
@@ -47,7 +47,7 @@ def bundle():
         # The loader selects one of the two embedded download URLs before fetching.
         source = f"""document.querySelector('a[download="{name}"]').href"""
         demo = demo.replace(url, source)
-    script = f'<script type="module">{bindings}\nconst loadSlop = loadKern;\n{demo}</script>'
+    script = f'<script type="module">{bindings}\nconst loadMetalLang = loadKern;\n{demo}</script>'
     return page.replace('<script type="module" src="demo.mjs"></script>', script)
 
 

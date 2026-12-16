@@ -1,6 +1,6 @@
 # Binary table comparisons
 
-Each [adapter](binary.py) writes one [Slop table](../../forms/table.md) to a
+Each [adapter](binary.py) writes one [Metal Lang table](../../forms/table.md) to a
 complete file in memory. The reader gets only those bytes. A round trip must
 preserve names, column order, row order, types and values. Count every byte,
 including headers, sync markers, dictionaries, metadata, indexes and padding.
@@ -44,10 +44,10 @@ includes the work of moving between the library's native objects and Python
 tuples. It cannot establish query performance or the cost of accessing just
 one column.
 
-Slop infers each column's type from its first non-null value. The Arrow
+Metal Lang infers each column's type from its first non-null value. The Arrow
 writers use nullable signed 64-bit integers for columns with no values and
 for integer columns. They use UTF-8 strings for text. An empty or entirely
-null column becomes `ANY` again when read into Slop. Avro uses a null field
+null column becomes `ANY` again when read into Metal Lang. Avro uses a null field
 for such columns and unions for those with both null and non-null values.
 A fixed 16-byte sync marker makes Avro benchmark files repeatable.
 
@@ -59,12 +59,12 @@ especially for Pickle. No adapter serves as an import path for user files.
 ## Size and decode measurements
 
 The [storage benchmark](../table_storage.py) compares those nine settings
-with Slop text, [KTB1](../../forms/storage.md) and a KTB1 file compressed as
+with Metal Lang text, [KTB1](../../forms/storage.md) and a KTB1 file compressed as
 one Zstandard frame. Only the benchmark adds that outer frame. The forms
 command reads ordinary KTB1.
 
 Across 19 tables, KTB1 produced seven of the smallest files. KTB1 with
-Zstandard produced eight more. Slop text won three and ORC with Zstandard
+Zstandard produced eight more. Metal Lang text won three and ORC with Zstandard
 won one. Pickle had the lowest median decode time on 15 tables.
 KTB1 led on indices, dense integers, sensor readings and random signed
 integers. For sensor readings, the KTB1 medians with and without Zstandard
@@ -111,7 +111,7 @@ PYTHONHASHSEED=0 nice -n 12 taskset -c 8 build/binary-venv/bin/python -B -m benc
 ## Reader comparison
 
 The [paired benchmark](../table_reader.py) reads the same bytes in one
-process with the [original reader](https://github.com/ParkerrDev/slop-lang/tree/dd98abb29abcf831d55ceec0543a6d2db925126e/forms)
+process with the [original reader](https://github.com/ParkerrDev/metal-lang/tree/dd98abb29abcf831d55ceec0543a6d2db925126e/forms)
 and the current reader. It checks the original files against pinned hashes
 before importing them. Each reader gets an untimed correctness check and
 a separate memory run. Ten timing rounds alternate forward and reverse
@@ -158,7 +158,7 @@ can use the validated row count. Each path checks the whole file.
 | Smallest and largest integers | 2.37 ms | 1.92 ms | 1,108,348 | 183,437 |
 | Count parts by region | 4.69 ms | 4.24 ms | 804,180 | 637,784 |
 | Build size by program | 120.34 µs | 123.07 µs | 19,084 | 12,609 |
-| Slop tokens by category | 691.10 µs | 681.94 µs | 100,817 | 60,478 |
+| Metal Lang tokens by category | 691.10 µs | 681.94 µs | 100,817 | 60,478 |
 | Maximum in the last 1,536 rows | 19.68 ms | 13.44 ms | 17,497,587 | 5,470,295 |
 | Count all 65,536 rows | 8.88 ms | 0.28 ms | 17,497,587 | 3,827 |
 
@@ -174,7 +174,7 @@ query, with the output still live. They exclude the input bytes already in
 memory, allocations outside the tracer and other process overhead.
 The benchmark measures neither disk I/O nor peak resident memory. These
 are development examples on one host. They cannot establish independent
-performance targets for Slop or compare database engines.
+performance targets for Metal Lang or compare database engines.
 
 Use a checkout with the baseline commit available. The first command
 checks the readers and mutations. The second replaces the paired CSV.

@@ -1,8 +1,8 @@
 # Comparing 24-byte prefixes with one equality mask
 
-**Slop took less time than Slop 4e96a44 on 58 of 304 record comparisons.** The other 246 remain unresolved. Both regressions from the [rejected experiment](locality.md) now favor this revision. They took 11.0% to 17.7% less time than the released compiler across the two schedules. The prepared comparison program grew from 13,990 to 14,190 bytes.
+**Metal Lang took less time than Metal Lang 4e96a44 on 58 of 304 record comparisons.** The other 246 remain unresolved. Both regressions from the [rejected experiment](locality.md) now favor this revision. They took 11.0% to 17.7% less time than the released compiler across the two schedules. The prepared comparison program grew from 13,990 to 14,190 bytes.
 
-Slop beat the GCC C, Clang C and Rust programs together on 227 inputs. At least one beat Slop on 19. The other 58 inputs have at least one open comparison and no established loss. The 19 include a loss to Clang on `769-runs` and 18 losses among the 64 matched layouts.
+Metal Lang beat the GCC C, Clang C and Rust programs together on 227 inputs. At least one beat Metal Lang on 19. The other 58 inputs have at least one open comparison and no established loss. The 19 include a loss to Clang on `769-runs` and 18 losses among the 64 matched layouts.
 
 These inputs guided development. The machine was shared, with CPU pressure and rising throttle counters in every capture. A result for these programs on this laptop cannot establish a language ranking. Independent replication and acceptance remain open.
 
@@ -10,7 +10,7 @@ These inputs guided development. The machine was shared, with CPU pressure and r
 
 In the [C and Rust sources](window_comparisons.py), both C builds compare each record with `memcmp` and Rust compares strided slices. GCC, Clang and Rust call `memcmp` at offsets 0x13e8, 0x154b and 0x19f4f respectively. The three programs match the binaries in the [earlier layout experiment](locality.md). On this host glibc selected `__memcmp_avx2_movbe` at 0x176160. Its first two loads at 0x17616e and 0x176172 form one mask for 32 bytes. A single test at 0x17617c can send any difference in those bytes straight to the result.
 
-The [rejected Slop patch](history/locality/measured.patch) checked the first byte, compared 16 bytes and branched again before checking the next eight. That worked well for predictable differences at offsets 0 and 16. With random differences across 24 bytes, the second decision depended on which side of byte 16 the difference fell. The rejected version lost to at least one external program on all 16 such layouts. It also gave up on wide prefixes if fewer than eight early differences separated two matching prefixes. That happened in both regressions against prior Slop.
+The [rejected Metal Lang patch](history/locality/measured.patch) checked the first byte, compared 16 bytes and branched again before checking the next eight. That worked well for predictable differences at offsets 0 and 16. With random differences across 24 bytes, the second decision depended on which side of byte 16 the difference fell. The rejected version lost to at least one external program on all 16 such layouts. It also gave up on wide prefixes if fewer than eight early differences separated two matching prefixes. That happened in both regressions against prior Metal Lang.
 
 ## What the revised loop does
 
@@ -29,7 +29,7 @@ Translated QEMU blocks matched the program bytes for the 64 matched layouts and 
 
 ## Results
 
-Each cell counts **faster / open / slower** results for the candidate, labeled Slop below. Open means the two schedules, intervals and launch orders did not establish a direction. The 32 field controls use identical binaries for the two Slop builds.
+Each cell counts **faster / open / slower** results for the candidate, labeled Metal Lang below. Open means the two schedules, intervals and launch orders did not establish a direction. The 32 field controls use identical binaries for the two Metal Lang builds.
 
 | Inputs | Prior Slop | GCC C | Clang C | Rust |
 | --- | ---: | ---: | ---: | ---: |
@@ -45,21 +45,21 @@ Each cell counts **faster / open / slower** results for the candidate, labeled S
 | Fields, prepared | 0 / 16 / 0 | 16 / 0 / 0 | 16 / 0 / 0 | 13 / 3 / 0 |
 | All cases | 58 / 278 / 0 | 283 / 44 / 9 | 277 / 43 / 16 | 286 / 49 / 1 |
 
-Of the 240 inputs from the [original comparison](spread.md), Slop was faster than prior Slop on 27 and unresolved on 213. It beat all three external programs on 212, lost to Clang on one and left 27 open.
+Of the 240 inputs from the [original comparison](spread.md), Metal Lang was faster than prior Metal Lang on 27 and unresolved on 213. It beat all three external programs on 212, lost to Clang on one and left 27 open.
 
-Across all 304 inputs, 18 of the [rejected patch's 37 external losses](locality.md) persisted. Thirteen became unresolved and six now favor Slop against all three programs. All 19 that left the loss column improved in a paired comparison against the released compiler. Eight earlier wins also reopened and one unresolved comparison became a loss. The two experiments used the same release control. They did not time the two candidates against each other, so the changes in verdicts cannot measure a speedup between them.
+Across all 304 inputs, 18 of the [rejected patch's 37 external losses](locality.md) persisted. Thirteen became unresolved and six now favor Metal Lang against all three programs. All 19 that left the loss column improved in a paired comparison against the released compiler. Eight earlier wins also reopened and one unresolved comparison became a loss. The two experiments used the same release control. They did not time the two candidates against each other, so the changes in verdicts cannot measure a speedup between them.
 
 ### What happened at width 769
 
 The [original comparison](spread.md) lost three cases to Clang at this width. They share an 832-byte stride and start at offset 87.
 
-* **One equal record in 23.** Slop took 26.2% and 26.8% less time than its prior build, and 11.5% and 12.7% less than Clang.
-* **One late difference in 33.** Slop took 27.0% and 26.9% less time than its prior build, and 12.3% and 10.9% less than Clang.
-* **Differences alternating between offsets zero and 16.** Slop took 25.7% and 26.0% less time than its prior build. Both intervals against Clang include one. The comparison with Clang remains open.
+* **One equal record in 23.** Metal Lang took 26.2% and 26.8% less time than its prior build, and 11.5% and 12.7% less than Clang.
+* **One late difference in 33.** Metal Lang took 27.0% and 26.9% less time than its prior build, and 12.3% and 10.9% less than Clang.
+* **Differences alternating between offsets zero and 16.** Metal Lang took 25.7% and 26.0% less time than its prior build. Both intervals against Clang include one. The comparison with Clang remains open.
 
-In a fourth case, `769-runs`, Slop took 6.6% and 8.9% more time than Clang. Against prior Slop the estimates also went in the wrong direction, by 3.7% and 5.0%. The first interval against prior Slop includes one, so that comparison remains open.
+In a fourth case, `769-runs`, Metal Lang took 6.6% and 8.9% more time than Clang. Against prior Metal Lang the estimates also went in the wrong direction, by 3.7% and 5.0%. The first interval against prior Metal Lang includes one, so that comparison remains open.
 
-This [input](switch_records.py) alternates groups of 57 early and 57 late differences. The first late difference used a single retry. The very next record also had a late difference. At that point Slop left the inline scan permanently, even though early differences would return. A QEMU execution trace of the measured image counted 1,202 ordinary iterations out of 1,260. At width 768 the full scan remained available and the same pattern never entered that loop. These two widths differ in layout as well as control flow. The trace identifies the fallback and does not quantify its cost.
+This [input](switch_records.py) alternates groups of 57 early and 57 late differences. The first late difference used a single retry. The very next record also had a late difference. At that point Metal Lang left the inline scan permanently, even though early differences would return. A QEMU execution trace of the measured image counted 1,202 ordinary iterations out of 1,260. At width 768 the full scan remained available and the same pattern never entered that loop. These two widths differ in layout as well as control flow. The trace identifies the fallback and does not quantify its cost.
 
 ### Matching record sequences at different starting offsets
 
@@ -88,15 +88,15 @@ The [generator](offset_records.py) repeats all 64 layouts from the [rejected exp
 | 1024 spaced | 4 / 0 / 0 | 4 / 0 / 0 | 3 / 1 / 0 | 4 / 0 / 0 |
 | 1024 quiet | 0 / 4 / 0 | 0 / 4 / 0 | 0 / 4 / 0 | 0 / 4 / 0 |
 
-Across the 64 layouts Slop beat all three external programs on 15. At least one was faster than Slop on 18. The other 31 remain open. Against the previous Slop, 31 improved, 33 remain open and none regressed.
+Across the 64 layouts Metal Lang beat all three external programs on 15. At least one was faster than Metal Lang on 18. The other 31 remain open. Against the previous Metal Lang, 31 improved, 33 remain open and none regressed.
 
-* **Seven early differences.** The two earlier regressions both improved. With 865-byte records at offset 0 the candidate took 16.3% and 17.7% less time than the released compiler. With 1024-byte records at offset 51 it took 11.8% and 11.0% less. The first remains open against Clang, the second against GCC. The candidate improved against the previous Slop in all eight wide layouts here and all eight with a gap of eight.
-* **Packed differences.** The candidate improved in 15 of 16 cases against prior Slop. Their point estimates span 9.4% to 36.9% less time. All four remaining external losses on this pattern were against Clang at offset 29. Slop's buffers start at 16 modulo 64, so the loaded bytes span positions 45 through 68 across a cache line. Clang's buffers begin at 0 modulo 64, placing the first 32 bytes at positions 29 through 60. This difference is consistent with an alignment cost. The binaries also differ in instructions, and the study cannot assign causality.
-* **Remaining losses.** Nine layouts with a gap of seven and five with a gap of eight lost to at least one external program. Thirteen of these 14 use widths 211 or 723, where a matching prefix still leads to a full scan. All 16 mostly equal cases remain open against prior Slop.
+* **Seven early differences.** The two earlier regressions both improved. With 865-byte records at offset 0 the candidate took 16.3% and 17.7% less time than the released compiler. With 1024-byte records at offset 51 it took 11.8% and 11.0% less. The first remains open against Clang, the second against GCC. The candidate improved against the previous Metal Lang in all eight wide layouts here and all eight with a gap of eight.
+* **Packed differences.** The candidate improved in 15 of 16 cases against prior Metal Lang. Their point estimates span 9.4% to 36.9% less time. All four remaining external losses on this pattern were against Clang at offset 29. Metal Lang's buffers start at 16 modulo 64, so the loaded bytes span positions 45 through 68 across a cache line. Clang's buffers begin at 0 modulo 64, placing the first 32 bytes at positions 29 through 60. This difference is consistent with an alignment cost. The binaries also differ in instructions, and the study cannot assign causality.
+* **Remaining losses.** Nine layouts with a gap of seven and five with a gap of eight lost to at least one external program. Thirteen of these 14 use widths 211 or 723, where a matching prefix still leads to a full scan. All 16 mostly equal cases remain open against prior Metal Lang.
 
 ### Time ratios
 
-Each cell gives the geometric mean of Slop time divided by control time and the simultaneous interval for that schedule. Values below one favor Slop. This table contains the three earlier losses to Clang, both previous regressions, selected examples and every established loss in this experiment. Decisions use unrounded values.
+Each cell gives the geometric mean of Metal Lang time divided by control time and the simultaneous interval for that schedule. Values below one favor Metal Lang. This table contains the three earlier losses to Clang, both previous regressions, selected examples and every established loss in this experiment. Decisions use unrounded values.
 
 | Study | Input | Control | Schedule 1 | Schedule 2 |
 | --- | --- | --- | --- | --- |
@@ -181,11 +181,11 @@ Each cell gives the geometric mean of Slop time divided by control time and the 
 | Stripped native compiler | 242,680 | 242,680 |
 | Stripped cross-compiler | 277,008 | 277,200 |
 
-The comparison program grew by 200 bytes. The stripped cross-compiler grew by 192 bytes. The stripped native compiler remained the same file size despite 200 additional bytes in the text measurement. The prepared GCC C, Clang C and Rust comparison programs were 16,712, 16,736 and 526,920 bytes. File sizes exclude shared libraries. These three link libc dynamically. Slop has no dynamic section. Compiler sizes use GNU `size` and `objcopy --strip-all` on the study builds. The integrated compiler reproduced all three timed Slop programs byte for byte. Compilation speed, peak memory and energy remain unmeasured here.
+The comparison program grew by 200 bytes. The stripped cross-compiler grew by 192 bytes. The stripped native compiler remained the same file size despite 200 additional bytes in the text measurement. The prepared GCC C, Clang C and Rust comparison programs were 16,712, 16,736 and 526,920 bytes. File sizes exclude shared libraries. These three link libc dynamically. Metal Lang has no dynamic section. Compiler sizes use GNU `size` and `objcopy --strip-all` on the study builds. The integrated compiler reproduced all three timed Metal Lang programs byte for byte. Compilation speed, peak memory and energy remain unmeasured here.
 
 ## Measurement conditions
 
-* Both schedules include 48 [moving windows](argument_windows.py), 16 [batches](argument_records.py), 32 [uneven widths](pair_edges.py), 32 [earlier distributions](group_records.py), 48 [wider inputs](range_records.py), 64 [changing positions](switch_records.py), 64 [matched offsets](offset_records.py) and 16 [field inputs](four_fields.py) in two modes. The archived labels `Kern` and `Prior` denote Slop with the patch and Slop 4e96a44. The external controls use GCC 16.2.1, Clang 23.1.5 and Rust 1.99.0. [Tests](test_pairs.py) verify continuity of executables, inputs and replies. An independent byte loop checks the positions, order bytes and untouched gaps. Tests also compare the two sequences and replies across each set of four offsets. [Field probes](field_checks.py) add 128 requests per executable and mode.
+* Both schedules include 48 [moving windows](argument_windows.py), 16 [batches](argument_records.py), 32 [uneven widths](pair_edges.py), 32 [earlier distributions](group_records.py), 48 [wider inputs](range_records.py), 64 [changing positions](switch_records.py), 64 [matched offsets](offset_records.py) and 16 [field inputs](four_fields.py) in two modes. The archived labels `Kern` and `Prior` denote Metal Lang with the patch and Metal Lang 4e96a44. The external controls use GCC 16.2.1, Clang 23.1.5 and Rust 1.99.0. [Tests](test_pairs.py) verify continuity of executables, inputs and replies. An independent byte loop checks the positions, order bytes and untouched gaps. Tests also compare the two sequences and replies across each set of four offsets. [Field probes](field_checks.py) add 128 requests per executable and mode.
 * The [timer](measure.py) checked all 806,400 measured replies and 16,800 warmups. Each case used two schedules of five warmup blocks and 240 measured blocks. Each permutation of the five programs occurs twice after warmup. Prepared timing starts after input loading and includes synchronization. Whole-program timing includes startup, I/O and exit.
 * The [estimator](two_fields.py) takes the outer limits of two simultaneous 95% bootstrap intervals. One resamples individual blocks, the other groups of six. Both intervals and both launch-order medians must agree on a direction in both schedules. The correction covers cases and peers within one study and schedule. It does not cover selection across studies, versions or pilots.
 * The Core i9-14900HX ran on AC in the performance profile. Timed processes ran at low priority on CPU 10. The observer ran on CPU 6 alongside correctness work during part of the study. Across [1,102 sensor readings](history/short_masks/hosts.json) in 16 captures, per-capture medians ranged from 8.9% to 23.1% for system CPU use, 93 to 95 °C for package temperature and 39.5% to 45.0% for RAM use. CPU 10 had 100% median utilization in every capture. The busier SSD ranged from 0.4% to 9.3% active. The other SSD and discrete GPU had zero median activity.

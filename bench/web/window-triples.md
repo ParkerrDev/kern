@@ -1,10 +1,10 @@
 # Three adjacent readings in a rolling sum
 
-Slop led all nine other implementations on Triplets in Node and Chromium at both widths. On i64 Dense it led in Node and was uncertain in Chromium. These are the inputs behind the three losses in the [previous study](window-pairs.md).
+Metal Lang led all nine other implementations on Triplets in Node and Chromium at both widths. On i64 Dense it led in Node and was uncertain in Chromium. These are the inputs behind the three losses in the [previous study](window-pairs.md).
 
-Slop recorded 59 leads, 5 ties, 190 uncertain results and 2 losses in [256 cases](#results). Against d229168 it had 15 leads, 12 ties, 229 uncertain results and no clear losses. Both field losses came on inputs held out of development. Of the 24 held-out cases, 3 were leads, 1 was a tie and 18 were uncertain.
+Metal Lang recorded 59 leads, 5 ties, 190 uncertain results and 2 losses in [256 cases](#results). Against d229168 it had 15 leads, 12 ties, 229 uncertain results and no clear losses. Both field losses came on inputs held out of development. Of the 24 held-out cases, 3 were leads, 1 was a tie and 18 were uncertain.
 
-| Triplets | Slop in ms | d229168 in ms | Time saved |
+| Triplets | Metal Lang in ms | d229168 in ms | Time saved |
 | --- | --- | --- | --- |
 | Node i32 | 0.686 to 0.804 | 1.362 to 1.540 | 47.8% to 49.8% |
 | Node i64 | 1.194 to 1.486 | 1.769 to 1.880 | 20.1% to 35.8% |
@@ -13,11 +13,11 @@ Slop recorded 59 leads, 5 ties, 190 uncertain results and 2 losses in [256 cases
 
 Ranges cover four medians in the group with d229168. Percentages compare unrounded times in matching schedules. Spray still needs attention. In this same group, i64 Chromium took 7.3% to 17.5% longer than d229168 on Spray. The duplicate gap left that comparison uncertain.
 
-Zig won both cases where Slop lost. For i64 Broken in Node, Zig took 1.491 to 1.506 ms and Slop took 1.616 to 1.685. For i64 Quartets in Chromium, Zig took 1.500 to 1.600 ms and Slop took 1.800 to 1.900. The [CSV](history/window-triples/comparisons.csv) includes each peer's verdict and the range of margins against the field.
+Zig won both cases where Metal Lang lost. For i64 Broken in Node, Zig took 1.491 to 1.506 ms and Metal Lang took 1.616 to 1.685. For i64 Quartets in Chromium, Zig took 1.500 to 1.600 ms and Metal Lang took 1.800 to 1.900. The [CSV](history/window-triples/comparisons.csv) includes each peer's verdict and the range of margins against the field.
 
 ## Why the scan stopped
 
-[Slop at d229168](window-pairs.md) sent an eight-row block to individual checks as soon as three readings passed the guard. On Triplets, that happened 10,151 times with exactly three matches. Zig beat Slop in i64 Chromium, and C and Zig traded the lead in i64 Node. Dense had a different problem. The scan ran straight through, yet Slop lost in i64 Chromium.
+[Metal Lang at d229168](window-pairs.md) sent an eight-row block to individual checks as soon as three readings passed the guard. On Triplets, that happened 10,151 times with exactly three matches. Zig beat Metal Lang in i64 Chromium, and C and Zig traded the lead in i64 Node. Dense had a different problem. The scan ran straight through, yet Metal Lang lost in i64 Chromium.
 
 The [Zig loop](carry.zig.in) and [C loop](carry.c.in) each inline a conditional update. In their i64 Wasm assembly, `i64.gt_u` and `br_if` skip that update when a reading exceeds 65,535 as an unsigned integer. The instructions start at 0x172 and 0x173 in the Zig binary and 0x169 and 0x16a in C. Both optimized V8 loops compare against 0xffff and branch before accessing a private cell. The [Rust loop](carry.rs.in) uses the same guard in its optimized code. Its batch takes 320 instruction bytes in i64 V8 against 504 for Zig and 516 for C.
 
@@ -25,13 +25,13 @@ The [Zig loop](carry.zig.in) and [C loop](carry.c.in) each inline a conditional 
 
 The [compiler](../../src/wasm_batch.s) keeps the one and two reading paths for exact low-bit bounds. For more matches it counts trailing zeros and shifts the eight-bit validity mask right by that count. Only seven, binary 111, qualifies. The first valid row must then be in positions zero through five. All other groups of three or more leave the block untouched for individual checks.
 
-The three private updates run in order. If a window has only one cell, the second update must subtract the first replacement and the third must subtract the second. The first two output addresses and results stay on the Wasm stack. After loading the third input, Slop fills the block with rejection words and installs the three results in reverse order. A split buffer offsets only the public writes.
+The three private updates run in order. If a window has only one cell, the second update must subtract the first replacement and the third must subtract the second. The first two output addresses and results stay on the Wasm stack. After loading the third input, Metal Lang fills the block with rejection words and installs the three results in reverse order. A split buffer offsets only the public writes.
 
 For i64 inputs the compiler tests an exact bound by shifting away the accepted bits and comparing against zero. Each lane of the comparison contains all zeros or all ones. A shuffle takes the low 32 bits from each of four flags. The [optimized V8 listing](history/window-triples/code.json.gz) shows `vshufps` at offsets 0x280 and 0x2ab followed by `vmovmskps`. This halves the number of mask extractions. At 0x41d V8 compares the shifted mask with seven. For i32 the compiler keeps the two original mask extractions. Both changes require `--opt --simd`. Rounded bounds keep their existing rejection check.
 
 The two modules grew from 1,978 to 2,191 bytes and from 2,035 to 2,498 bytes respectively. The V8 batch functions grew from 3,128 to 3,384 and from 2,824 to 3,016 instruction bytes. The [WebKit listings](history/window-triples/webkit.json.gz) come from separate captures. A single capture cannot establish what code ran in every timed instance.
 
-Two independent builds matched all 64 module hashes and V8 listings. Of 44 WebKit listings, 41 matched exactly. In the open i64 C triples listing, the two inputs to an AND exchanged places at offsets 0x2d4 and 0x2d7. Both i64 Slop layouts had two vector load displacements that moved together. The [replay check](window_triples_report.py) reports these cases and checks the instruction offsets, registers, alignment and 16-byte spacing. It cannot verify the contents of the relocated addresses. Other differences fail the replay.
+Two independent builds matched all 64 module hashes and V8 listings. Of 44 WebKit listings, 41 matched exactly. In the open i64 C triples listing, the two inputs to an AND exchanged places at offsets 0x2d4 and 0x2d7. Both i64 Metal Lang layouts had two vector load displacements that moved together. The [replay check](window_triples_report.py) reports these cases and checks the instruction offsets, registers, alignment and 16-byte spacing. It cannot verify the contents of the relocated addresses. Other differences fail the replay.
 
 ## Choosing the two implementations
 
@@ -53,22 +53,22 @@ The [driver](window_triples_runs.py) keeps the previous 29 inputs. Three pattern
 
 Each timed call processes 2,097,155 readings in place. Reset, input preparation and verification are outside the timer. Every call, including two warmups per instance, checks all output words, a 16-byte guard and the last 64 readings. The scored runs contain 20,480 rounds and 81,920 timed calls. The experiments add 3,136 rounds and 12,544 calls.
 
-Each runtime creates Slop, two comparators and a duplicate Slop instance. The five groups pair C with Zig, d229168 with Rust, C recent with C lanes, C resume with C sparse and C pairs with [C triples](window_triples.c.in). Each instance occupies every timing position once. Reverse runs reverse creation, input, engine and timing order. The reserved layout holds eight extra one-page memories and reverses width and group order.
+Each runtime creates Metal Lang, two comparators and a duplicate Metal Lang instance. The five groups pair C with Zig, d229168 with Rust, C recent with C lanes, C resume with C sparse and C pairs with [C triples](window_triples.c.in). Each instance occupies every timing position once. Reverse runs reverse creation, input, engine and timing order. The reserved layout holds eight extra one-page memories and reverses width and group order.
 
-For each schedule we subtract the local Slop median from each peer median. The field uses the smallest of those margins. The noise check takes the largest absolute gap between the two Slop medians within any group. A lead or loss requires all four margins to agree in direction and exceed their respective gaps, including after rounding medians and gaps to half a nanosecond. Four exact ties give a tie. Any zero sample in any group makes the result uncertain. The remaining inconclusive cases are also uncertain. The earlier study used two groups of six and six samples per instance. Its totals are not directly comparable.
+For each schedule we subtract the local Metal Lang median from each peer median. The field uses the smallest of those margins. The noise check takes the largest absolute gap between the two Metal Lang medians within any group. A lead or loss requires all four margins to agree in direction and exceed their respective gaps, including after rounding medians and gaps to half a nanosecond. Four exact ties give a tie. Any zero sample in any group makes the result uncertain. The remaining inconclusive cases are also uncertain. The earlier study used two groups of six and six samples per instance. Its totals are not directly comparable.
 
 These are local measurements on one x86-64 host at low priority on CPU 27. Every scored group recorded CPU pressure and increases in the throttling counter. Seventeen also recorded I/O pressure. There were 2,151 zero samples in 58 scored cases and 218 in the experiments. The first attempts at i32 languages and updates in the open layout were interrupted before writing complete records. We kept completed groups and repeated those two groups in full. The duplicate check supplies no confidence interval. There was no isolated acceptance run. Other workloads, machines, languages, startup costs and energy use remain untested here.
 
 ## Reproduce
 
-The [build record](history/window-triples/builds.json) and [manifest](history/window-triples/SHA256SUMS) pin the compiler tools, sources, program hashes and measurements. The timed build used ea630a6 with this revision's `src/wasm_batch.s`. The [integrated build at e4d0538](https://github.com/ParkerrDev/slop-lang/commit/e4d0538a32fb1ac170eddc41c3fc1eb7ec9753d4) emitted the same timed binaries.
+The [build record](history/window-triples/builds.json) and [manifest](history/window-triples/SHA256SUMS) pin the compiler tools, sources, program hashes and measurements. The timed build used ea630a6 with this revision's `src/wasm_batch.s`. The [integrated build at e4d0538](https://github.com/ParkerrDev/metal-lang/commit/e4d0538a32fb1ac170eddc41c3fc1eb7ec9753d4) emitted the same timed binaries.
 
 | Artifact | SHA-256 |
 | --- | --- |
 | Stripped timed compiler | `e2bef599656ad9debfabee616ed4f162fb264b6e0c00d594b2573cd6bbc546aa` |
 | Stripped integrated compiler | `33fe80a2c1c2dfe5d27266f2aa2383a7df01f8dd1619c0242d8a6ca364f9d37c` |
-| Slop help | `e276f190f0ab4614986912206413f54bf885564b13111de5d7bbe364a567f225` |
-| [Web SDK](../../docs/downloads/slop-web.zip) | `9a0d63e5996183eba2b59c8f56987ebc1fcbd2bad5f8e61b553576073b9ee99f` |
+| Metal Lang help | `e276f190f0ab4614986912206413f54bf885564b13111de5d7bbe364a567f225` |
+| [Web SDK](https://github.com/ParkerrDev/metal-lang/blob/e4d0538/docs/downloads/slop-web.zip) | `9a0d63e5996183eba2b59c8f56987ebc1fcbd2bad5f8e61b553576073b9ee99f` |
 
 Use the [benchmark setup](README.md) and scripts at this revision, with the Rust wasm32 target and all three browser engines. The first two commands replay the archive. The rest rebuild the programs and compare the listings and path counts.
 

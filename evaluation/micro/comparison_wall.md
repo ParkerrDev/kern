@@ -1,6 +1,6 @@
 # How much of the process ran between the markers?
 
-**Slop finished sooner than GCC C, Clang C and Rust on all 304 original comparison inputs when timed from process launch through exit.** Between the markers, Slop beat all three on 204 of those inputs. Clang won four and 96 remained unresolved. The [comparison loop change](selected_word.md) showed no clear gain or loss over prior Slop on total process time.
+**Metal Lang finished sooner than GCC C, Clang C and Rust on all 304 original comparison inputs when timed from process launch through exit.** Between the markers, Metal Lang beat all three on 204 of those inputs. Clang won four and 96 remained unresolved. The [comparison loop change](selected_word.md) showed no clear gain or loss over prior Metal Lang on total process time.
 
 These are two readings of the same executions. This analysis uses a second clock interval recorded by the original harness. We chose to examine it after seeing the first results. This is exploratory evidence on one shared x86-64 laptop. It cannot settle performance in a long-running application or stand in for independent tests.
 
@@ -8,13 +8,13 @@ These are two readings of the same executions. This analysis uses a second clock
 
 The [launcher](measure.py) sets up the input, output and error files before starting the process clock. It then spawns the program, exchanges markers if requested and waits for the child to exit. The clock includes loading, startup, input, preparation, synchronization, work, output and shutdown. It excludes the parent's fixture setup and subsequent reply check. The files are memory-backed. These times say little about physical disk performance.
 
-For prepared programs the parent starts a second clock after the child signals readiness. It sends a start byte and waits for the done byte. That interval includes synchronization and work. It ends before the child writes the reply. The [program generator](window_comparisons.py) gives the programs matching requests and expected replies. The comparison loop runs in static Slop executables and dynamically linked C and Rust executables, with different storage and startup costs. These readings cannot isolate a particular library, page fault or instruction as the cause.
+For prepared programs the parent starts a second clock after the child signals readiness. It sends a start byte and waits for the done byte. That interval includes synchronization and work. It ends before the child writes the reply. The [program generator](window_comparisons.py) gives the programs matching requests and expected replies. The comparison loop runs in static Metal Lang executables and dynamically linked C and Rust executables, with different storage and startup costs. These readings cannot isolate a particular library, page fault or instruction as the cause.
 
-For example, each input in the [64-offset experiment](line_sweep.md) has about 2 MiB of operands and 1,632 records. The interval between markers accounted for a median of 1.39% of Slop's process time. Comparing the records more quickly can make little difference to the total when each request starts a new process.
+For example, each input in the [64-offset experiment](line_sweep.md) has about 2 MiB of operands and 1,632 records. The interval between markers accounted for a median of 1.39% of Metal Lang's process time. Comparing the records more quickly can make little difference to the total when each request starts a new process.
 
 ## Process times
 
-Cells count **faster / open / slower** for Slop. Joint means faster than all three external programs, unresolved with none faster than Slop, or slower than at least one. The previous Slop build is a separate reference. The original 304 excludes the field controls, repeated batches and 64-offset experiment.
+Cells count **faster / open / slower** for Metal Lang. Joint means faster than all three external programs, unresolved with none faster than Metal Lang, or slower than at least one. The previous Metal Lang build is a separate reference. The original 304 excludes the field controls, repeated batches and 64-offset experiment.
 
 | Inputs | Prior Slop | GCC C | Clang C | Rust | Joint |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -32,7 +32,7 @@ Cells count **faster / open / slower** for Slop. Joint means faster than all thr
 | Fields with markers | 0 / 16 / 0 | 16 / 0 / 0 | 16 / 0 / 0 | 16 / 0 / 0 | 16 / 0 / 0 |
 | Fields without markers | 0 / 16 / 0 | 16 / 0 / 0 | 16 / 0 / 0 | 16 / 0 / 0 | 16 / 0 / 0 |
 
-Each ratio below divides Slop time by reference time. The first three numeric columns describe 608 point estimates per peer, one for each original input and schedule. The last column gives the largest upper endpoint of their simultaneous intervals. The median gives each case and schedule equal weight.
+Each ratio below divides Metal Lang time by reference time. The first three numeric columns describe 608 point estimates per peer, one for each original input and schedule. The last column gives the largest upper endpoint of their simultaneous intervals. The median gives each case and schedule equal weight.
 
 | Reference | Smallest | Median | Largest | Highest upper limit |
 | --- | ---: | ---: | ---: | ---: |
@@ -52,7 +52,7 @@ The following counts require a win over all three external programs within the s
 | Repeated groups | 30 | 0 | 2 | 0 |
 | Repeated positions | 45 | 0 | 19 | 0 |
 
-At width 211 and offset 29, Slop took about 20% more time than Clang between markers and about 20% less for the process. On that input the revised loop beat prior Slop between markers. Both process intervals against prior Slop include one. At width 557 and offset 50, Rust also won between markers and lost on process time. Values in brackets give the simultaneous intervals.
+At width 211 and offset 29, Metal Lang took about 20% more time than Clang between markers and about 20% less for the process. On that input the revised loop beat prior Metal Lang between markers. Both process intervals against prior Metal Lang include one. At width 557 and offset 50, Rust also won between markers and lost on process time. Values in brackets give the simultaneous intervals.
 
 | Input | Reference | Interval timed | Schedule 1 | Schedule 2 |
 | --- | --- | --- | ---: | ---: |
@@ -85,7 +85,7 @@ For each child, divide its time between markers by its total time. Take the medi
 
 The [replay](comparison_wall.py) checks the original launch orders, reply hashes, raw samples and durations. It requires the inner clock to fit inside the outer clock. Both clocks must measure the same execution. It reuses the [paired estimator](two_fields.py) with the original blocks and seeds. Both schedules must agree, including the two launch-order medians per schedule and the outer limits of the simultaneous 95% intervals from resampling single blocks and groups of six. Each adjustment covers the comparisons within one study, schedule and timing boundary. It does not account for choosing a second boundary after the experiment.
 
-All 496 cases, repeats and controls used five warmups and 240 measured blocks per schedule. Each block ran five programs. The 16 field controls without markers reproduce the exact original estimates. The [source archives](selected_word.md#evidence-and-replay) include the two studies that crossed power profile changes and their repeats. We kept both. The [host summaries](history/selected_word/hosts.json) record CPU pressure and rising throttle counters in all 22 captures. Program labels `Kern` and `Prior` refer to Slop with the selected word change and Slop 2e2722e respectively. No compiler, fixture, executable or timing sample changed for this analysis.
+All 496 cases, repeats and controls used five warmups and 240 measured blocks per schedule. Each block ran five programs. The 16 field controls without markers reproduce the exact original estimates. The [source archives](selected_word.md#evidence-and-replay) include the two studies that crossed power profile changes and their repeats. We kept both. The [host summaries](history/selected_word/hosts.json) record CPU pressure and rising throttle counters in all 22 captures. Program labels `Kern` and `Prior` refer to Metal Lang with the selected word change and Metal Lang 2e2722e respectively. No compiler, fixture, executable or timing sample changed for this analysis.
 
 The [compressed results](history/comparison_wall.json.xz) retain the report digests, per-input intervals, verdicts and marker shares. In the results, `prepared` and `process` identify the executable mode. Both use the process clock. Run from the repository root with Python and NumPy. The first command prints the tables. The second recomputes the results from the original compressed trials. The [tests](test_comparison_wall.py) reject malformed durations, altered replies and schedule changes.
 

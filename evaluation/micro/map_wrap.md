@@ -4,15 +4,15 @@ On the two wraparound cases that previously lost to both C builds, the new x86-6
 
 ## The two paths
 
-The [C implementation](kernels.c) stores presence separately from the key in a 12-byte slot. In the Clang process image the lookup checks presence at 0x1e35, increments the index at 0x1e45 and masks it at 0x1e48. Slop stores a key and value in eight bytes. A separate index identifies the slot holding key zero, even if its value is also zero. Treating that slot as vacant can hide later keys.
+The [C implementation](kernels.c) stores presence separately from the key in a 12-byte slot. In the Clang process image the lookup checks presence at 0x1e35, increments the index at 0x1e45 and masks it at 0x1e48. Metal Lang stores a key and value in eight bytes. A separate index identifies the slot holding key zero, even if its value is also zero. Treating that slot as vacant can hide later keys.
 
-Both Slop callers use [bulk writes](../../native/task/runtime.s). When the predicted slot one past home is the zero tag, the new x86-64 writer tries its successor. In the batch process image the tag check at 0xce0 precedes a masked increment. Only an exact nonzero key match at 0xce8 allows replacement. A miss returns to the normal search from home, preserving insertion order and the prefix committed before a full-table error.
+Both Metal Lang callers use [bulk writes](../../native/task/runtime.s). When the predicted slot one past home is the zero tag, the new x86-64 writer tries its successor. In the batch process image the tag check at 0xce0 precedes a masked increment. Only an exact nonzero key match at 0xce8 allows replacement. A miss returns to the normal search from home, preserving insertion order and the prefix committed before a full-table error.
 
 For batch queries on displaced maps with a live tag, two occupied mismatches used to send the rest of the batch to the general search. The branch at 0x1109 now tries a third slot at 0x1290. It skips the zero tag, wraps the index at capacity and tests for a match or vacancy. Another occupied mismatch retries the current query from home. The [scalar caller](kernels.kn) keeps its existing reader. The [proofs](../../proofs/DirectMap.lean) cover matching replacements and prefixes of occupied mismatches on the probe route. [Guarded tests](../../tests/maps.c) check actual code and buffer boundaries.
 
 ## Results
 
-Cells count lower / unresolved / higher readings for Slop. Prior and Earlier refer to the scalar and batch callers at `2246b50`. Other covers 14 inputs outside the map operation. The [full table](history/map_wrap/comparisons.csv) retains both schedules, controls and counter ranges.
+Cells count lower / unresolved / higher readings for Metal Lang. Prior and Earlier refer to the scalar and batch callers at `2246b50`. Other covers 14 inputs outside the map operation. The [full table](history/map_wrap/comparisons.csv) retains both schedules, controls and counter ranges.
 
 | Inputs | Slop caller | Against | Prepared time | Process time | Instructions | Peak RSS | Minor faults |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -33,7 +33,7 @@ Cells count lower / unresolved / higher readings for Slop. Prior and Earlier ref
 | Other | Batch | GCC | 14 / 0 / 0 | 14 / 0 / 0 | 14 / 0 / 0 | 0 / 14 / 0 | 14 / 0 / 0 |
 | Other | Batch | Rust | 10 / 4 / 0 | 14 / 0 / 0 | 14 / 0 / 0 | 0 / 14 / 0 | 14 / 0 / 0 |
 
-Compared with the previous batch program, prepared time fell on third-hit, third-empty, third-last, wrap-tag, wrap-far and zero-deep. Five of those gains also resolved for whole processes. Zero-deep remained open there. Case `2` took 15% to 16% longer during prepared work and 9% to 10% longer for whole processes. Against Clang, zero-update and wrap-tag remained open in prepared work. Against GCC, third-empty remained open and third-retry lost. Edge-five and edge-nine remained open against the preceding Slop build.
+Compared with the previous batch program, prepared time fell on third-hit, third-empty, third-last, wrap-tag, wrap-far and zero-deep. Five of those gains also resolved for whole processes. Zero-deep remained open there. Case `2` took 15% to 16% longer during prepared work and 9% to 10% longer for whole processes. Against Clang, zero-update and wrap-tag remained open in prepared work. Against GCC, third-empty remained open and third-retry lost. Edge-five and edge-nine remained open against the preceding Metal Lang build.
 
 Scalar prepared time fell about 14% on both wrap cases and rose about 4% on zero-deep. Only the gains resolved for whole processes. Clang still won 19 prepared scalar cases, including both wraps. Neither caller showed a clear time change on unrelated inputs against the previous build.
 
@@ -76,7 +76,7 @@ The scalar program used more instructions on 68 map inputs and the batch program
 
 ## Method
 
-The [collector](map_wrap.py) rebuilds both compilers from `2246b50`, changing only the native task runtime for the candidate. It checks the previous Slop images and all peer images against the [tag study](history/map_tag/programs.json). Slop uses `--io --no-solver --target x86_64 --opt`, Clang and GCC compile C17 at `-O3`, and Rust uses the locked release profile. Representations and allocation strategies differ.
+The [collector](map_wrap.py) rebuilds both compilers from `2246b50`, changing only the native task runtime for the candidate. It checks the previous Metal Lang images and all peer images against the [tag study](history/map_tag/programs.json). Metal Lang uses `--io --no-solver --target x86_64 --opt`, Clang and GCC compile C17 at `-O3`, and Rust uses the locked release profile. Representations and allocation strategies differ.
 
 Seven exploratory rounds are excluded. Trying home directly after a zero replacement hurt tag-break. Inlining the third probe hurt edge-five. The selected version keeps that probe outside the general search loop. The earlier edge-five and edge-nine regressions against `b4e052a` remain separate from this comparison.
 

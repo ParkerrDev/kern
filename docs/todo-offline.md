@@ -1,4 +1,4 @@
-# Verify Todo without a Slop compiler
+# Verify Todo without a Metal Lang compiler
 
 The archive contains six application kits, six reference kits, the native code checkers, 278 solver queries and the Lean sources. The checksums detect changes against the enclosed list. They are unsigned. Use a trusted copy of the archive.
 
@@ -13,7 +13,7 @@ diff -r queries replay
 python3 -B -m tools.todo_replay
 ```
 
-The commands read the native programs as data. They run without a network connection, a window or the Slop compiler. The first replay compares the generated reports with the recorded results, including the module and query hashes. The last command checks the reference kits and 59 Lean theorems. The reference kits are under `docs/downloads/todo`.
+The commands read the native programs as data. They run without a network connection, a window or the Metal Lang compiler. The first replay compares the generated reports with the recorded results, including the module and query hashes. The last command checks the reference kits and 59 Lean theorems. The reference kits are under `docs/downloads/todo`.
 
 ## What to inspect
 

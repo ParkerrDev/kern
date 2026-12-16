@@ -6,13 +6,13 @@
   const task = get("sprint-task");
   const replay = get("sprint-replay");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const baseline = slopData.blood;
-  const studies = slopData.bloodFollowups;
+  const baseline = metalData.blood;
+  const studies = metalData.bloodFollowups;
   function listing(key, label, what) {
-    return trial(studies["listing-" + key], slopData.bloodListing["listing-" + key], "lfind", label, what);
+    return trial(studies["listing-" + key], metalData.bloodListing["listing-" + key], "lfind", label, what);
   }
   function search(key, what) {
-    const {scores, detail} = slopData.bloodSearch;
+    const {scores, detail} = metalData.bloodSearch;
     const tool = key === "files" ? "lfind" : key === "compressed" ? "zstd + lgrep" : "lgrep";
     return trial(scores[key], detail[key], tool, "bgrep", what);
   }
@@ -20,7 +20,7 @@
     return {
       rows, rounds, labels: [tool, label, "Earlier build"],
       summary: () => {
-        const lead = wall[1] < 1 ? "The adjusted interval favors SlopLang." :
+        const lead = wall[1] < 1 ? "The adjusted interval favors Metal Lang." :
           wall[0] > 1 ? "The adjusted interval favors Blood." : "The adjusted interval leaves the lead uncertain.";
         const result = key === "apparent" ? "Both tools counted " + bytes.toLocaleString("en-US") +
           (tool === "ldu" ? " bytes and printed the same path." : " bytes. Blood also ranked entries.") :
@@ -34,7 +34,7 @@
             records.toLocaleString("en-US") + " records." :
           what === "sum" ? "Both tools returned the same sum for " + records.toLocaleString("en-US") + " rows." :
           (rows.ripgrep || rows.jq ? "All tools returned " : "Both tools returned ") + count.toLocaleString("en-US") + " " + what + ".";
-        return result + " SlopLang finished before Blood in " + sooner + " of " + rounds + " rounds. " + lead;
+        return result + " Metal Lang finished before Blood in " + sooner + " of " + rounds + " rounds. " + lead;
       },
     };
   }
@@ -79,43 +79,43 @@
       const {tool, peer} = detail[key];
       changes[group + "-" + key] = trial(rows, detail[key], tool, peer, titles[key], key);
     }
-    const wins = Object.values(scores).filter(row => row.SlopLang.wall < row.Blood.wall).length;
+    const wins = Object.values(scores).filter(row => row["Metal Lang"].wall < row.Blood.wall).length;
     const clear = Object.values(detail).filter(row => row.wall[1] < 1).length;
-    return "SlopLang had lower median elapsed time on " + wins + " of 24 commands. " +
+    return "Metal Lang had lower median elapsed time on " + wins + " of 24 commands. " +
       "Adjusted 95% intervals supported a lead on " + clear + ".";
   }
-  const latestTally = registerStudy("utilities", slopData.bloodUtilities);
-  const earlierTally = registerStudy("joint", slopData.bloodJoint);
-  const followup = slopData.bloodTail;
+  const latestTally = registerStudy("utilities", metalData.bloodUtilities);
+  const earlierTally = registerStudy("joint", metalData.bloodJoint);
+  const followup = metalData.bloodTail;
   for (const [key, rows] of Object.entries(followup.scores)) {
     changes["focus-" + key] = trial(rows, followup.detail[key], "lfind", "bfd", titles[key]);
   }
-  const updates = slopData.bloodUpdates;
+  const updates = metalData.bloodUpdates;
   for (const [key, rows] of Object.entries(updates.scores)) {
     changes["updates-" + key] = trial(rows, updates.detail[key], "ljson", "bjq", "updated records");
   }
   const groupedQueries = {};
-  for (const [prefix, study] of [["groups", slopData.bloodGroups], ["compound", slopData.bloodCompound]]) {
+  for (const [prefix, study] of [["groups", metalData.bloodGroups], ["compound", metalData.bloodCompound]]) {
     for (const [key, rows] of Object.entries(study.scores)) {
       const id = prefix + "-" + key;
       groupedQueries[id] = study.detail[key];
       changes[id] = trial(rows, study.detail[key], "ljson", "bjq", "array");
     }
   }
-  const objects = slopData.bloodObjects;
+  const objects = metalData.bloodObjects;
   const objectTitles = {name: "name results", ordered: "name results", select: "matching objects",
     compact: "compact records", entries: "object", sorted: "sorted records", repeat: "object"};
   for (const [key, rows] of Object.entries(objects.scores)) {
     changes["objects-" + key] = trial(rows, objects.detail[key], "ljson", "bjq", objectTitles[key]);
   }
-  const queries = slopData.bloodQueries;
+  const queries = metalData.bloodQueries;
   const queryTitles = {length: "count", errors: "error count", first: "first ID", last: "last ID",
     sum: "sum", name: "name results", select: "matching objects", samples: "count",
     freeze: "count at or above zero", begin: "first sequence number", end: "last sequence number", total: "sum"};
   for (const [key, rows] of Object.entries(queries.scores)) {
     changes["queries-" + key] = trial(rows, queries.detail[key], "ljson", "bjq", queryTitles[key]);
   }
-  const words = slopData.bloodWords;
+  const words = metalData.bloodWords;
   const wordTitles = {first: "first words", project: "projected rows", bytes: "sum",
     status: "5xx responses", filter: "warnings", errors: "sum", count: "host counts",
     missing: "rows without a fourth word", ragged: "projected rows", late: "sum",
@@ -123,14 +123,14 @@
   for (const [key, rows] of Object.entries(words.scores)) {
     changes["words-" + key] = trial(rows, words.detail[key], "lfields", "bawk", wordTitles[key]);
   }
-  const fields = slopData.bloodFields;
+  const fields = metalData.bloodFields;
   const fieldTitles = {sum: "sum", first: "first fields", count: "key counts", mask: "5xx responses",
     literal: "404 responses", project: "rows with three selected fields", replace: "rewritten rows",
     errors: "warning records", times: "sum", large: "sum"};
   for (const [key, rows] of Object.entries(fields.scores)) {
     changes["fields-" + key] = trial(rows, fields.detail[key], "lfields", "bawk", fieldTitles[key]);
   }
-  const awk = slopData.bloodAwk;
+  const awk = metalData.bloodAwk;
   const awkTitles = {...fieldTitles, printf: "formatted rows", freq: "word counts", csv: "sum",
     sum2: "pair of sums", filter: "matching records", select: "projected rows", groupby: "group means",
     complex: "weighted sum", stat: "summary lines", loop: "sum of ten million terms", mandel: "image rows"};
@@ -139,26 +139,26 @@
     changes["awk-" + key] = trial(rows, awk.detail[key], tool, "bawk", awkTitles[key]);
   }
   const searches = {
-    glyphs: slopData.bloodGlyphs,
-    annotations: slopData.bloodAnnotations,
-    packed: slopData.bloodPacked,
-    lexicon: slopData.bloodLexicon,
-    catalog: slopData.bloodCatalog,
-    survey: slopData.bloodSurvey,
-    indexed: slopData.bloodIndexed,
-    wide: slopData.bloodWide,
-    multiple: slopData.bloodMultiple,
-    triples: slopData.bloodTriples,
-    streams: slopData.bloodStreams,
-    phrases: slopData.bloodPhrases,
-    folding: slopData.bloodFolding,
-    guards: slopData.bloodGuards,
-    codec: slopData.bloodCodec,
-    zstandard: slopData.bloodZstandard,
-    choices: slopData.bloodChoices,
-    recursive: slopData.bloodRecursive,
-    lookaround: slopData.bloodLookaround, backrefs: slopData.bloodBackrefs,
-    runs: slopData.bloodRuns, regex: slopData.bloodRegex,
+    glyphs: metalData.bloodGlyphs,
+    annotations: metalData.bloodAnnotations,
+    packed: metalData.bloodPacked,
+    lexicon: metalData.bloodLexicon,
+    catalog: metalData.bloodCatalog,
+    survey: metalData.bloodSurvey,
+    indexed: metalData.bloodIndexed,
+    wide: metalData.bloodWide,
+    multiple: metalData.bloodMultiple,
+    triples: metalData.bloodTriples,
+    streams: metalData.bloodStreams,
+    phrases: metalData.bloodPhrases,
+    folding: metalData.bloodFolding,
+    guards: metalData.bloodGuards,
+    codec: metalData.bloodCodec,
+    zstandard: metalData.bloodZstandard,
+    choices: metalData.bloodChoices,
+    recursive: metalData.bloodRecursive,
+    lookaround: metalData.bloodLookaround, backrefs: metalData.bloodBackrefs,
+    runs: metalData.bloodRuns, regex: metalData.bloodRegex,
   };
   for (const [group, search] of Object.entries(searches)) {
     for (const [key, rows] of Object.entries(search.scores)) {
@@ -166,12 +166,12 @@
       if (group === "zstandard") changes[group + "-" + key].labels[2] = "zstd + lgrep";
     }
   }
-  for (const [group, reports] of [["subtrees", slopData.bloodSubtrees], ["branches", slopData.bloodBranches]]) {
+  for (const [group, reports] of [["subtrees", metalData.bloodSubtrees], ["branches", metalData.bloodBranches]]) {
     for (const [key, rows] of Object.entries(reports.scores)) {
       changes[group + "-" + key] = trial(rows, reports.detail[key], "ldu", "bdu", "directory rows", "subtrees");
     }
   }
-  const rankings = {ranked: slopData.bloodRanked, settled: slopData.bloodSettled};
+  const rankings = {ranked: metalData.bloodRanked, settled: metalData.bloodSettled};
   for (const [group, ranking] of Object.entries(rankings)) {
     for (const [key, rows] of Object.entries(ranking.scores)) {
       const run = trial(rows, ranking.detail[key], "ldu", "bdu", "ranked entries", "ranked");
@@ -180,11 +180,11 @@
       changes[group + "-" + key] = run;
     }
   }
-  const scale = slopData.bloodScale;
+  const scale = metalData.bloodScale;
   for (const [key, rows] of Object.entries(scale.scores)) {
     changes["scale-" + key] = trial(rows, scale.detail[key], "ldu", "bdu", "disk total");
   }
-  const space = slopData.bloodSpace;
+  const space = metalData.bloodSpace;
   for (const [key, rows] of Object.entries(space.scores)) {
     changes["space-" + key] = trial(rows, space.detail[key], "ldu", "bdu", "disk total");
   }
@@ -228,7 +228,7 @@
 
   function select(animate) {
     const {rows, labels, rounds, blood, summary} = changes[task.value];
-    const {SlopLang: current, Previous: old} = rows;
+    const {"Metal Lang": current, Previous: old} = rows;
     const whitespace = task.value.startsWith("words-");
     const field = task.value.startsWith("fields-");
     const query = task.value.startsWith("queries-");
@@ -329,10 +329,10 @@
       expression ?
       "Eight byte regex searches over 3,725 source files. Python and ripgrep agreed on every matching line and its position in the output." :
       transfer ?
-      "Ranked JSON reports. SlopLang workers sent " + transfer.SlopLang.toLocaleString("en-US") +
+      "Ranked JSON reports. Metal Lang workers sent " + transfer["Metal Lang"].toLocaleString("en-US") +
       " bytes to the parent. The earlier build sent " + transfer.Previous.toLocaleString("en-US") + " bytes for the same output." :
       ranking && old ?
-      "Ranked JSON reports. With one worker, both SlopLang builds run in the parent and send no worker records." :
+      "Ranked JSON reports. With one worker, both Metal Lang builds run in the parent and send no worker records." :
       ranking ?
       "Ranked JSON reports. Each tool lists the largest files, directories and both together. Equal sizes can give different names at the cutoff." :
       directoryReport ?
@@ -344,7 +344,7 @@
       category ?
       "Local versions of 18 bawk workloads. The field tool and two numerical programs matched GNU awk. Blood’s original inputs remain unavailable." :
       object ?
-      "Five published bjq commands and two extra cases. Both SlopLang builds use the same program. The new writer collects repeated fields once." :
+      "Five published bjq commands and two extra cases. Both Metal Lang builds use the same program. The new writer collects repeated fields once." :
       query ?
       "One ljson executable handled 12 queries on generated access logs and sensor readings. Every output matched the reference." :
       whitespace ?
@@ -353,16 +353,16 @@
       "One lfields executable handled ten operations on generated tab-separated data. The test covers a subset of AWK." : earlierTally;
     get("sprint-times").replaceChildren();
     lanes = [
-      lane("SlopLang", labels[0], "current", current.wall),
+      lane("Metal Lang", labels[0], "current", current.wall),
       lane("Blood", labels[1], "blood", rows[blood || "Blood"].wall),
     ];
-    if (old) lanes.push(lane("SlopLang", labels[2], "previous", old.wall));
+    if (old) lanes.push(lane("Metal Lang", labels[2], "previous", old.wall));
     if (rows.ripgrep) lanes.push(lane("Rust", "ripgrep", "rust", rows.ripgrep.wall));
     if (rows.jq) lanes.push(lane("C", "jq", "c", rows.jq.wall));
     get("sprint-summary").textContent = old ?
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
-    get("sprint-note").textContent = (utilities ? "Two CPUs, build " + slopData.bloodRevision + ". " : disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
+    get("sprint-note").textContent = (utilities ? "Two CPUs, build " + metalData.bloodRevision + ". " : disk || large ? (task.value.endsWith("2") ? "Two CPUs. " : "One CPU. ") :
       ranking ? (ranking.cpus === 2 ? "Two CPUs. " : "One CPU. ") :
       parallelReport ? "Two CPUs. " :
       directoryReport || whitespace || field || query || updated || grouped || object || category || expression || run || packed || entry || survey || indexed || wide || multiple || triples || streams || phrases || folding || guards || repeated || lookaround || recursive || choices || zstandard || codec ? "One CPU. " : task.value.startsWith("joint-") ? "Earlier 24-command study. " :

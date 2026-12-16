@@ -1,26 +1,26 @@
-# SlopLang for the web
+# Metal Lang for the web
 
-[Run the live demo](https://slop-lang.org/web/) · [SlopLang source](web/ripples.kn) · [JavaScript bindings](web/slop.mjs) · [Measurements](../bench/web)
+[Run the live demo](https://parkerrdev.github.io/metal-lang/web/) · [Metal Lang source](web/ripples.kn) · [JavaScript bindings](web/metallang.mjs) · [Measurements](../bench/web)
 
-Compile checked SlopLang functions, [stateful procedures](#keep-state-between-events) or [a byte stream task](#process-a-byte-stream) to standalone WebAssembly. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
+Compile checked Metal Lang functions, [stateful procedures](#keep-state-between-events) or [a byte stream task](#process-a-byte-stream) to standalone WebAssembly. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
 
-Import the public API from `slop.mjs`. Keep all the SDK’s `.mjs` files in the same directory. Older imports from `kern.mjs`, `library.mjs` and `chunks.mjs` still work. Both APIs share the same implementation and Wasm formats.
+Import the public API from `metallang.mjs`. Keep all the SDK’s `.mjs` files in the same directory. Older imports from `slop.mjs`, `kern.mjs`, `library.mjs` and `chunks.mjs` still work. The APIs share the same implementation and Wasm formats.
 
 ## Try the portable SDK
 
-[Download the SDK](downloads/slop-web.zip) · [SHA-256](downloads/slop-web.sha256)
+[Download the SDK](downloads/metallang-web.zip) · [SHA-256](downloads/metallang-web.sha256)
 
-Extract the archive and open `slop-web.html` to run the shader offline. The demo runs the same embedded module you can save from its download link. It loads the SIMD version when available and otherwise loads the scalar version. The SDK includes JavaScript and TypeScript bindings, original SlopLang sources, 29 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `metallang-web.html` to run the shader offline. The demo runs the same embedded module you can save from its download link. It loads the SIMD version when available and otherwise loads the scalar version. The SDK includes JavaScript and TypeScript bindings, original Metal Lang sources, 29 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
-To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/slop-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
+To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/metallang-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
 ## Ship a function
 
 Run from the repository root. The first example needs GNU Make and binutils. The compiler’s integer order checker can discharge this specification locally.
 
 ```sh
-make slop
-./slop build bench/clamp.kn --target wasm32 \
+make metallang
+./metallang build bench/clamp.kn --target wasm32 \
   --spec examples/specs/clamp.kn --order --no-solver -o build/cap.wasm
 ```
 
@@ -31,15 +31,15 @@ const { instance } = await WebAssembly.instantiateStreaming(fetch('./cap.wasm'))
 console.log(instance.exports.main(145n)) // 100n
 ```
 
-Use [the Wasm MIME type](https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface/instantiateStreaming_static) `application/wasm`. For automatic fallback on a static host with another content type, copy [slop.mjs](web/slop.mjs) next to the page.
+Use [the Wasm MIME type](https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface/instantiateStreaming_static) `application/wasm`. For automatic fallback on a static host with another content type, copy [metallang.mjs](web/metallang.mjs) next to the page.
 
 ```js
-import { loadSlop } from './slop.mjs'
-const cap = await loadSlop('./cap.wasm')
+import { loadMetalLang } from './metallang.mjs'
+const cap = await loadMetalLang('./cap.wasm')
 console.log(cap.run(-7)) // 0n
 ```
 
-In Node, pass `await readFile('build/cap.wasm')` from `node:fs/promises` to `loadSlop`. It also accepts a Response, a compiled WebAssembly.Module, a typed array or an ArrayBuffer. Supply modules you trust. For TypeScript, keep [slop.d.mts](web/slop.d.mts) beside the JavaScript file.
+In Node, pass `await readFile('build/cap.wasm')` from `node:fs/promises` to `loadMetalLang`. It also accepts a Response, a compiled WebAssembly.Module, a typed array or an ArrayBuffer. Supply modules you trust. For TypeScript, keep [metallang.d.mts](web/metallang.d.mts) beside the JavaScript file.
 
 Raw `main` takes 0 to 32 signed 64-bit arguments and returns a signed 64-bit result. JavaScript uses BigInt at this boundary. The wrapper checks arity and rejects out-of-range BigInts, fractions and unsafe Numbers before calling Wasm. Direct calls follow JavaScript’s Wasm conversions, including wrapping. A helper with an input precondition stays private.
 
@@ -48,16 +48,16 @@ Raw `main` takes 0 to 32 signed 64-bit arguments and returns a signed 64-bit res
 Use one `--export NAME` per public function. The [color library](web/colors.kn) packs canvas pixels, estimates luma and blends two channels. It shares a private helper that clamps signed inputs to bytes. This example needs the solver.
 
 ```sh
-./slop build docs/web/colors.kn --target wasm32 \
+./metallang build docs/web/colors.kn --target wasm32 \
   --export rgba --export luma --export mix -o build/colors.wasm
 ```
 
 Serve `colors.wasm` alongside the SDK modules. Bind a function once with its expected argument count. TypeScript uses the count to check calls via [library.d.mts](web/library.d.mts).
 
 ```js
-import { loadSlopLibrary } from './slop.mjs'
+import { loadMetalLangLibrary } from './metallang.mjs'
 
-const colors = await loadSlopLibrary('./colors.wasm')
+const colors = await loadMetalLangLibrary('./colors.wasm')
 const rgba = colors.bind('rgba', 4)
 const mix = colors.bind('mix', 3)
 const luma = colors.bind('luma', 3)
@@ -66,9 +66,9 @@ console.log(rgba(24, green, 255, 255)) // 0xffff8018n in little-endian RGBA orde
 console.log(luma(255, 0, 0)) // 77n
 ```
 
-The wrapper checks the name and arity at bind time and each argument at call time. The same module works in Node with `await readFile('build/colors.wasm')`. For direct BigInt calls use `colors.instance.exports.mix(0n, 255n, 128n)`. Supply trusted SlopLang modules. The wrapper cannot verify arbitrary Wasm signatures.
+The wrapper checks the name and arity at bind time and each argument at call time. The same module works in Node with `await readFile('build/colors.wasm')`. For direct BigInt calls use `colors.instance.exports.mix(0n, 255n, 128n)`. Supply trusted Metal Lang modules. The wrapper cannot verify arbitrary Wasm signatures.
 
-- A pure library can omit `main`. If present, `main` is always public. `--batch` maps [each named export](#batch-a-named-export). `main` drives rendering and `createSlopWorker`. Use [a library worker](#run-a-library-in-a-worker) for named exports. The names `main`, `memory`, `map` and `render` are reserved.
+- A pure library can omit `main`. If present, `main` is always public. `--batch` maps [each named export](#batch-a-named-export). `main` drives rendering and `createMetalLangWorker`. Use [a library worker](#run-a-library-in-a-worker) for named exports. The names `main`, `memory`, `map` and `render` are reserved.
 - Both `check` and `build` require unrestricted i64 parameters and an i64 result for each named `fn`. Helpers with `req`, refined parameters or other types remain private. Unknown and duplicate names fail before publication.
 - Use contracts, inline laws or `--laws` to check a library. The `--spec` and `--strict` checks target only `main` and cannot be combined with `--export`.
 
@@ -77,14 +77,14 @@ The wrapper checks the name and arity at bind time and each argument at call tim
 Use `--export NAME:i32` when all arguments and the result fit in a signed 32-bit integer. This works for both pure functions and stateful procedures. The exported name stays `NAME`. You can mix widths on different names in one module. Each name can appear only once.
 
 ```sh
-./slop build docs/web/rolling.kn --target wasm32 --io \
+./metallang build docs/web/rolling.kn --target wasm32 --io \
   --export push:i32 --export recent:i32 --export reset:i32 -o build/rolling-i32.wasm
 ```
 
 ```js
-import { loadSlopLibrary } from './slop.mjs'
+import { loadMetalLangLibrary } from './metallang.mjs'
 
-const meter = await loadSlopLibrary('./rolling-i32.wasm')
+const meter = await loadMetalLangLibrary('./rolling-i32.wasm')
 const push = meter.bindI32('push', 1)
 console.log(push(8), push(11), meter.bindI32('recent', 1)(1)) // 8 19 8
 ```
@@ -98,21 +98,21 @@ The compiler sign-extends inputs to i64. All internal calls, arithmetic and safe
 The [vector example](web/vectors.kn) evaluates `sqrt(x*x + y*y)` at two precisions. Use `--export NAME:f32` or `--export NAME:f64` with `--io`. The suffix must match every parameter and the result of that procedure. Separate exports in one library can use different types.
 
 ```sh
-./slop build docs/web/vectors.kn --target wasm32 --io \
+./metallang build docs/web/vectors.kn --target wasm32 --io \
   --export length32:f32 --export length64:f64 -o build/vectors.wasm
-./slop build docs/web/vectors.kn --target wasm32 --io --batch \
+./metallang build docs/web/vectors.kn --target wasm32 --io --batch \
   --export length32:f32 --export length64:f64 -o build/vectors-batch.wasm
-./slop build docs/web/vectors.kn --target wasm32 --io --batch --simd \
+./metallang build docs/web/vectors.kn --target wasm32 --io --batch --simd \
   --export length32:f32 --export length64:f64 -o build/vectors-batch-simd.wasm
 ```
 
 In a browser, put the SDK files together and use the following module. In Node, pass bytes from `readFile` for each URL.
 
 ```js
-import { loadSlopLibrary, supportsSlopTaskBatches } from './slop.mjs'
+import { loadMetalLangLibrary, supportsMetalLangTaskBatches } from './metallang.mjs'
 
-const bulk = supportsSlopTaskBatches()
-const vectors = await loadSlopLibrary(bulk ? {
+const bulk = supportsMetalLangTaskBatches()
+const vectors = await loadMetalLangLibrary(bulk ? {
   scalar: './vectors-batch.wasm',
   simd: './vectors-batch-simd.wasm',
 } : './vectors.wasm')
@@ -143,10 +143,10 @@ With `--batch --simd`, an eligible expression with one to 32 parameters runs on 
 The [points library](web/points.kn) adds `xyz32`, `xyz64`, `xyzw32` and `xyzw64`. The suffix selects the precision. The four-coordinate functions include the fourth value in the length. The SDK includes `points.wasm` for scalar calls, plus two batch builds. This example computes a length for each group of three numbers.
 
 ```js
-import { loadSlopLibrary, supportsSlopTaskBatches } from './slop.mjs'
+import { loadMetalLangLibrary, supportsMetalLangTaskBatches } from './metallang.mjs'
 
-const bulk = supportsSlopTaskBatches()
-const points = await loadSlopLibrary(bulk ? {
+const bulk = supportsMetalLangTaskBatches()
+const points = await loadMetalLangLibrary(bulk ? {
   scalar: './points-batch.wasm',
   simd: './points-batch-simd.wasm',
 } : './points.wasm')
@@ -161,39 +161,39 @@ console.log(sizes) // Float32Array [7, 3, 5, 4]
 To rebuild the SIMD version, run the following command from the repository root.
 
 ```sh
-./slop build docs/web/points.kn --target wasm32 --io --batch --simd \
+./metallang build docs/web/points.kn --target wasm32 --io --batch --simd \
   --export xyz32:f32 --export xyzw32:f32 --export xyz64:f64 --export xyzw64:f64 \
   -o build/points-batch-simd.wasm
 ```
 
-For three or four f32 fields, Slop loads complete 16-byte vectors and shuffles their lanes into columns. Three or four f64 fields use individual lane loads. Slop preserves the original expression order and canonicalizes NaN results. The [point measurements](../bench/web/points.md) found consistent improvements for the f32 examples. The f64 results were uncertain.
+For three or four f32 fields, Metal Lang loads complete 16-byte vectors and shuffles their lanes into columns. Three or four f64 fields use individual lane loads. Metal Lang preserves the original expression order and canonicalizes NaN results. The [point measurements](../bench/web/points.md) found consistent improvements for the f32 examples. The f64 results were uncertain.
 
 ### Process wider rows
 
-For five to 32 fields, keep the same row order and pass the number of rows to the batch method. Slop reads four adjacent f32 fields from each of four rows, or two adjacent f64 fields from each of two rows. It loads each block when the expression first needs one of its fields and reuses those columns for later reads. A partial block uses individual lane loads. No padding is required.
+For five to 32 fields, keep the same row order and pass the number of rows to the batch method. Metal Lang reads four adjacent f32 fields from each of four rows, or two adjacent f64 fields from each of two rows. It loads each block when the expression first needs one of its fields and reuses those columns for later reads. A partial block uses individual lane loads. No padding is required.
 
 For example, a six-field f32 batch reads the first four fields as a block and gathers the last two separately. In a batch of nine rows, two groups run with SIMD and the last row runs through the scalar function. See the [wide row measurements](../bench/web/wide.md) for the speed and code size tradeoff.
 
 ## Keep state between events
 
-The [rolling sum](web/rolling.kn) keeps the last 64 samples in a private ring. Open `slop-rolling.html` from the SDK and move the slider. Each input event updates the sum, and the chart reads back the history. The page works offline.
+The [rolling sum](web/rolling.kn) keeps the last 64 samples in a private ring. Open `metallang-rolling.html` from the SDK and move the slider. Each input event updates the sum, and the chart reads back the history. The page works offline.
 
 ```sh
-./slop build docs/web/rolling.kn --target wasm32 --io \
+./metallang build docs/web/rolling.kn --target wasm32 --io \
   --export push --export recent --export reset -o build/rolling.wasm
 ```
 
 Use the same loader for a stateful task. A compiled module is reusable. Each instance gets fresh state.
 
 ```js
-import { loadSlopLibrary } from './slop.mjs'
+import { loadMetalLangLibrary } from './metallang.mjs'
 
-const meter = await loadSlopLibrary('./rolling.wasm')
+const meter = await loadMetalLangLibrary('./rolling.wasm')
 const push = meter.bind('push', 1)
 const recent = meter.bind('recent', 1)
 const reset = meter.bind('reset', 0)
 console.log(push(8), push(11), recent(1)) // 8n 19n 8n
-const second = await loadSlopLibrary(meter.module)
+const second = await loadMetalLangLibrary(meter.module)
 console.log(second.bind('recent', 1)(0)) // 0n
 reset()
 ```
@@ -206,7 +206,7 @@ reset()
 - A trap during a method closes every entry point, including a user-defined reset. Instantiate the module again to recover. A caught task error or a normal return, including a negative result, permits the next call. The SDK rejects invalid argument counts and values before entering Wasm. The default exports take and return BigInts when called directly.
 - A synchronous call runs on the calling thread. Use a worker for expensive or potentially unbounded work. [Compare one call per event with buffering many events](../bench/web#rolling-sum).
 
-A short method with no callers inside SlopLang can use a [direct entry](../src/wasm_leaf.s). The compiler checks that all possible faults pass through explicit guards and that nothing can call back into the instance. The method reads the seal on entry and closes it on the shared failure path. Arithmetic and result width checks that can still fail use the same path. Methods with loops, calls or potentially trapping division keep the ordinary protection that closes the instance before running the body and reopens it after success. See the [measurements for both interfaces](../bench/web#direct-task-entries).
+A short method with no callers inside Metal Lang can use a [direct entry](../src/wasm_leaf.s). The compiler checks that all possible faults pass through explicit guards and that nothing can call back into the instance. The method reads the seal on entry and closes it on the shared failure path. Arithmetic and result width checks that can still fail use the same path. Methods with loops, calls or potentially trapping division keep the ordinary protection that closes the instance before running the body and reopens it after success. See the [measurements for both interfaces](../bench/web#direct-task-entries).
 
 The [Lean model](../proofs/WasmSigned.lean) proves that a direct Number entry produces the same result and private state as a full-width method followed by a checked conversion, or closes the instance on the same fault. This includes early returns of signed constants encoded in one byte. The proof assumes complete guards and correct instruction decoding. The [differential check](../bench/web/check_ranges.mjs) tests the compiler and the [browser tests](../tests/wasm_browser.py) retry every method after a fault.
 
@@ -214,7 +214,7 @@ The compiler can prove bounds for private scalar variables in the first four sto
 
 The rolling sum also rejects readings outside 0 through 65535 before updating the window. When a runtime check is needed for signed addition or subtraction with a proven nonnegative right operand, the compiler checks whether the result moved in the wrong direction. A sum below the original value or a difference above it still traps. The linker checks all writers of a private word array, including writes through aliases. If it cannot prove the sign, it keeps the general overflow test. See the [arithmetic proofs](../proofs/WasmSigned.lean) and [paired measurements](../bench/web#signed-overflow-comparisons).
 
-In Wasm tasks, Slop can also prove that either operand of a signed addition is nonnegative. For example, in `ushr(x,11) + salt` the logical shift clears the sign bit. The sum traps if it wraps below `salt`. In `width + bit(ushr(x,4),mask)` the mask cannot set that bit, so the sum is checked against `width`. A direct `load32` or `countbyte` result also has a clear sign bit. A shift by zero provides no such guarantee. The [row measurements](../bench/web/sums.md) show the effect on the complete loop.
+In Wasm tasks, Metal Lang can also prove that either operand of a signed addition is nonnegative. For example, in `ushr(x,11) + salt` the logical shift clears the sign bit. The sum traps if it wraps below `salt`. In `width + bit(ushr(x,4),mask)` the mask cannot set that bit, so the sum is checked against `width`. A direct `load32` or `countbyte` result also has a clear sign bit. A shift by zero provides no such guarantee. The [row measurements](../bench/web/sums.md) show the effect on the complete loop.
 
 A replacement such as `total = total - values[cursor] + x` followed by `values[cursor] = x` preserves the difference between the total and the sum of the cells. The [compiler](../src/wasm_balance.s) uses that fact even if a reset leaves old samples in the array. With 64 cells holding at most 65535 each, the sum is at most 4,194,240. After zeroing the total, its difference from the sum lies between −4,194,240 and zero. Removing one reading and inserting its replacement therefore keep the intermediate and final totals within signed 32-bit range.
 
@@ -225,23 +225,23 @@ The optimization requires an exact match for both statements, the same proven in
 Add `--batch` to a library build. Each requested function or procedure gets a loop that preserves the results and state changes of calling the checked entry once per row, in order. The SDK includes both examples.
 
 ```sh
-./slop build docs/web/colors.kn --target wasm32 --batch \
+./metallang build docs/web/colors.kn --target wasm32 --batch \
   --export rgba --export luma:i32 --export mix:i32 -o build/colors-batch.wasm
-./slop build docs/web/rolling.kn --target wasm32 --io --batch \
+./metallang build docs/web/rolling.kn --target wasm32 --io --batch \
   --export push:i32 --export recent:i32 --export reset:i32 -o build/rolling-batch.wasm
 ```
 
 ```js
-import { loadSlopLibrary, supportsSlopTaskBatches } from './slop.mjs'
+import { loadMetalLangLibrary, supportsMetalLangTaskBatches } from './metallang.mjs'
 
-const colors = await loadSlopLibrary('./colors-batch.wasm')
+const colors = await loadMetalLangLibrary('./colors-batch.wasm')
 const luma = colors.bindMapI32('luma', 3)
 const shades = luma.map(Int32Array.of(255, 0, 0, 0, 0, 255)) // 77, 29
 const rgba = colors.bindMap('rgba', 4)
 const pixel = rgba.map(BigInt64Array.of(24n, 128n, 255n, 255n)) // 0xffff8018n
 
-const bulk = supportsSlopTaskBatches()
-const meter = await loadSlopLibrary(bulk ? './rolling-batch.wasm' : './rolling-i32.wasm')
+const bulk = supportsMetalLangTaskBatches()
+const meter = await loadMetalLangLibrary(bulk ? './rolling-batch.wasm' : './rolling-i32.wasm')
 const input = Int32Array.of(5, 7, -1, 3)
 const push = meter.bindI32('push', 1)
 const sums = bulk ? meter.bindMapI32('push', 1).map(input) : input.map(x => push(x))
@@ -274,9 +274,9 @@ This path requires a guarded, call-free method of at most 192 encoded bytes with
 Add `--preserve-input` to `--batch` to keep the input rows intact across calls. For example, an application can update just the points that moved before measuring the next frame. Both point builds below ship in the SDK.
 
 ```js
-import { loadSlopLibrary } from './slop.mjs'
+import { loadMetalLangLibrary } from './metallang.mjs'
 
-const points = await loadSlopLibrary({
+const points = await loadMetalLangLibrary({
   scalar: './points-batch-preserve.wasm',
   simd: './points-batch-preserve-simd.wasm',
 })
@@ -302,9 +302,9 @@ See the [copy and execution measurements](../bench/web/refill.md) for repeated c
 Use `--export NAME:u8` for whole numbers from 0 through 255. The SDK includes scalar and SIMD versions of six filters in `filters.kn`. One RGB row takes three bytes. The result takes one.
 
 ```js
-import { loadSlopLibrary } from './slop.mjs'
+import { loadMetalLangLibrary } from './metallang.mjs'
 
-const bytes = await loadSlopLibrary({
+const bytes = await loadMetalLangLibrary({
   scalar: './filters-batch-u8.wasm',
   simd: './filters-batch-u8-simd.wasm',
 })
@@ -319,7 +319,7 @@ console.log(bytes.bindU8('clip', 1)(255)) // 100
 Use `gray.mapInto(rgb, output)` to reuse a destination or `gray.prepareMap(count)` for in-place processing. The prepared output overwrites the first `count` bytes. On a library worker, `bindMapU8` supports `map` and `mapTransferred`. The latter detaches the complete input buffer on send.
 
 ```sh
-./slop build docs/web/filters.kn --target wasm32 --batch --simd --no-solver \
+./metallang build docs/web/filters.kn --target wasm32 --batch --simd --no-solver \
   --export clip:u8 --export lower:u8 --export middle:u8 --export ascending:u8 \
   --export choose:u8 --export intensity:u8 -o build/filters-batch-u8-simd.wasm
 ```
@@ -328,18 +328,18 @@ Remove `--simd` and change the output to `filters-batch-u8.wasm` for the scalar 
 
 The suffix changes the public interface. Pure functions and task procedures still take unrestricted i64 parameters and return i64. Calls inside the module use those original types. Direct scalar exports take and return Wasm i32 values. JavaScript converts raw arguments to i32 before Wasm can check them. Use the SDK to catch values like `2 ** 32`. A trap in a task call seals the instance. A rejected SDK argument leaves the instance usable.
 
-With SIMD enabled, byte extrema, bitwise operations and comparisons on up to three fields can process 16 rows per group. For example, `ascending` checks two adjacent pairs per row and writes 1 or 0. Comparisons preserve unsigned order across 127 and 128. Keep three-field rows interleaved. Slop separates their [three byte columns](../bench/web/byte-shuffles.md) inside the loop.
+With SIMD enabled, byte extrema, bitwise operations and comparisons on up to three fields can process 16 rows per group. For example, `ascending` checks two adjacent pairs per row and writes 1 or 0. Comparisons preserve unsigned order across 127 and 128. Keep three-field rows interleaved. Metal Lang separates their [three byte columns](../bench/web/byte-shuffles.md) inside the loop.
 
-For [weighted RGB sums](../bench/web/byte-weights.md) such as `intensity`, Slop can process 16 pixels at a time. The three weights and optional bias must be nonnegative, the sum including bias must fit in 16 unsigned bits, and the right shift must be at most eight places. Other eligible expressions use four 32-bit lanes. The compiler requires a proof that the result fits one byte. Unproven results and leftover rows use the checked scalar call. Batch maps check capacity before writing. A later scalar trap can leave an already written prefix in scratch memory.
+For [weighted RGB sums](../bench/web/byte-weights.md) such as `intensity`, Metal Lang can process 16 pixels at a time. The three weights and optional bias must be nonnegative, the sum including bias must fit in 16 unsigned bits, and the right shift must be at most eight places. Other eligible expressions use four 32-bit lanes. The compiler requires a proof that the result fits one byte. Unproven results and leftover rows use the checked scalar call. Batch maps check capacity before writing. A later scalar trap can leave an already written prefix in scratch memory.
 
 ### Filter signed integers in batches
 
 Load one module with eight named filters. Each row of `middle` holds three signed 32-bit integers. The five rows below use one vector group and one scalar call on a SIMD engine.
 
 ```js
-import { loadSlopLibrary } from './slop.mjs'
+import { loadMetalLangLibrary } from './metallang.mjs'
 
-const filters = await loadSlopLibrary({
+const filters = await loadMetalLangLibrary({
   scalar: './filters-batch.wasm',
   simd: './filters-batch-simd.wasm',
 })
@@ -351,7 +351,7 @@ console.log(middle.map(rows)) // Int32Array [5, 8, 0, 49, 5]
 Use `bindMap('median64', 3)` with a `BigInt64Array` for 64-bit inputs. To rebuild the SIMD library, run the following command. Omit `--simd` and change the output name to build the scalar version.
 
 ```sh
-./slop build docs/web/filters.kn --target wasm32 --batch --simd --no-solver \
+./metallang build docs/web/filters.kn --target wasm32 --batch --simd --no-solver \
   --export clip:i32 --export lower:i32 --export middle:i32 --export ascending:i32 \
   --export choose:i32 --export intensity:i32 --export median64 --export choose64 \
   -o build/filters-batch-simd.wasm
@@ -363,7 +363,7 @@ The compiler groups four `:i32` rows or two i64 rows. It reads each group before
 
 For three `:i32` arguments, the named SIMD loop reads four rows at a time. It normally takes the first and last words of two overlapping vector loads per column. The reads stay inside the 48 bytes of the group, even at the end of memory. No padding is required. See the [layout comparison](../bench/web/word-triples.md).
 
-The `intensity` example in [filters.kn](web/filters.kn) clamps three signed inputs to bytes, multiplies them by weights, adds a rounding bias and divides by a power of two. Slop can combine the products into two SIMD dot products. Each of the three fields must appear once, clamped to 0 through 255. The weights and optional bias must be signed 16-bit constants. You can change the coefficients or reorder the fields. The compiler still checks the output range and uses scalar calls for the last one to three rows. See the [weighted filter measurements](../bench/web/channel-dots.md).
+The `intensity` example in [filters.kn](web/filters.kn) clamps three signed inputs to bytes, multiplies them by weights, adds a rounding bias and divides by a power of two. Metal Lang can combine the products into two SIMD dot products. Each of the three fields must appear once, clamped to 0 through 255. The weights and optional bias must be signed 16-bit constants. You can change the coefficients or reorder the fields. The compiler still checks the output range and uses scalar calls for the last one to three rows. See the [weighted filter measurements](../bench/web/channel-dots.md).
 
 For a signed 64-bit median of three arguments, the SIMD loop makes three pairwise comparisons and selects one input. The same optimization applies to `fn main(a,b,c) = median(a,b,c)` and the explicit min/max expression in `filters.kn`. It handles repeated values and both signed limits. See the [four-engine comparison](../bench/web/median-pairs.md) for the tradeoffs.
 
@@ -372,35 +372,35 @@ For a signed 64-bit median of three arguments, the SIMD loop makes three pairwis
 For a large batch of single-argument calls, try `--opt` and compare it with the default on your target engine.
 
 ```sh
-./slop build docs/web/rolling.kn --target wasm32 --io --batch --opt \
+./metallang build docs/web/rolling.kn --target wasm32 --io --batch --opt \
   --export push:i32 --export recent:i32 --export reset:i32 -o build/grouped.wasm
 ```
 
 In a named task batch, `--opt` repeats an eligible row body four times before checking the loop bound. It requires the private scalar optimization above, one argument and a translated row body of at most 128 bytes. Other methods retain their ordinary loops. Rows run in order, including a final group of one to three rows. A trap still leaves only the completed prefix in scratch space and closes the task.
 
-When a short method starts by rejecting inputs above an unsigned limit, Slop can check four readings together. For example, `if bitcast_u64(x) > 65535u { return -1; }` accepts all four if their bitwise OR fits the limit. Slop still runs the updates in order. If the test fails, the general loop checks each input separately. Three consecutive failed groups keep the individual checks for the rest of that call. This applies to i32 and i64 methods with at most 64 translated bytes and a leading `>` or `>=` comparison against a constant.
+When a short method starts by rejecting inputs above an unsigned limit, Metal Lang can check four readings together. For example, `if bitcast_u64(x) > 65535u { return -1; }` accepts all four if their bitwise OR fits the limit. Metal Lang still runs the updates in order. If the test fails, the general loop checks each input separately. Three consecutive failed groups keep the individual checks for the rest of that call. This applies to i32 and i64 methods with at most 64 translated bytes and a leading `>` or `>=` comparison against a constant.
 
-For a checked [rolling sum](web/rolling.kn), Slop saves the four inputs. If their OR passes, it calculates four byte offsets from the starting cursor and updates the cells in order. A one-cell window still sees the preceding write. If even their bitwise AND exceeds the limit, the whole group is rejected without changing the window. Slop then checks 32 bytes at a time while enough complete groups remain. If the AND of all readings in those bytes proves that every reading fails, it writes four pairs of i32 results or four i64 results. Otherwise it retries at the same position with the ordinary four-reading checks.
+For a checked [rolling sum](web/rolling.kn), Metal Lang saves the four inputs. If their OR passes, it calculates four byte offsets from the starting cursor and updates the cells in order. A one-cell window still sees the preceding write. If even their bitwise AND exceeds the limit, the whole group is rejected without changing the window. Metal Lang then checks 32 bytes at a time while enough complete groups remain. If the AND of all readings in those bytes proves that every reading fails, it writes four pairs of i32 results or four i64 results. Otherwise it retries at the same position with the ordinary four-reading checks.
 
-When neither check settles a group, Slop decides each replacement individually. A rejected reading leaves the cell, cursor and sum unchanged. After four rows Slop tests another group. If the next test is inconclusive too, it checks individual rows up to the next multiple of 16. A third inconclusive test extends that work to the next multiple of 256.
+When neither check settles a group, Metal Lang decides each replacement individually. A rejected reading leaves the cell, cursor and sum unchanged. After four rows Metal Lang tests another group. If the next test is inconclusive too, it checks individual rows up to the next multiple of 16. A third inconclusive test extends that work to the next multiple of 256.
 
 For 2,048 rows after that boundary, two consecutive inconclusive tests suffice to continue to the next multiple of 2,048. Each such extension starts another 2,048-row interval. A fully accepted or rejected group breaks the sequence of misses. The second test must start before the interval ends. All spans stop before the final one to three rows, which use the original method. Each batch starts fresh.
 
 The compiler requires a complete match for the update and return, a low-bit mask and a cursor bound that holds for every writer. Both in-place and `--preserve-input` batches qualify. The i32 library is 778 bytes by default and 1,627 bytes with `--opt`. The [previous version](../bench/web/transitions.md) used 1,571 bytes with `--opt`. See the [fifteen input patterns](../bench/web/window-spans.md) for timings and limits. The downloadable SDK includes all three loops.
 
-Add `--simd` to the `--opt` command for a 2,191-byte i32 module. For an exact mask such as the range 0 through 65,535, Slop checks eight readings together. A bit in the mask records each accepted position. Slop can process one match, two matches at any distance or three adjacent matches without leaving the scan. All other nonempty masks send the untouched block to individual checks.
+Add `--simd` to the `--opt` command for a 2,191-byte i32 module. For an exact mask such as the range 0 through 65,535, Metal Lang checks eight readings together. A bit in the mask records each accepted position. Metal Lang can process one match, two matches at any distance or three adjacent matches without leaving the scan. All other nonempty masks send the untouched block to individual checks.
 
-Slop updates the window in input order. It saves earlier results and reads the last accepted input before filling the block with rejection values. It then writes each result to its position. This works even if all three readings replace the same private cell.
+Metal Lang updates the window in input order. It saves earlier results and reads the last accepted input before filling the block with rejection values. It then writes each result to its position. This works even if all three readings replace the same private cell.
 
 The scan skips empty blocks until the first match. From there to the planned stop, it can handle an empty block by writing back the same private cell, advancing the cursor by zero and returning rejection values. Past the stop it skips empty blocks again. The last one to three readings still use the scalar method.
 
-For an upper bound of 1,000, the smallest covering mask extends to 1,023. Slop uses the earlier 32-byte rejection test for these inexact bounds and checks possible matches individually.
+For an upper bound of 1,000, the smallest covering mask extends to 1,023. Metal Lang uses the earlier 32-byte rejection test for these inexact bounds and checks possible matches individually.
 
-Load `rolling-batch-opt.wasm` and `rolling-batch-opt-simd.wasm` as the scalar and SIMD options to `loadSlopLibrary` after checking `supportsSlopTaskBatches()`. For BigInt use `rolling-batch-i64-opt.wasm` and `rolling-batch-i64-opt-simd.wasm`. See [the previous scan](../bench/web/window-pairs.md) and [the comparison with three adjacent readings](../bench/web/window-triples.md).
+Load `rolling-batch-opt.wasm` and `rolling-batch-opt-simd.wasm` as the scalar and SIMD options to `loadMetalLangLibrary` after checking `supportsMetalLangTaskBatches()`. For BigInt use `rolling-batch-i64-opt.wasm` and `rolling-batch-i64-opt-simd.wasm`. See [the previous scan](../bench/web/window-pairs.md) and [the comparison with three adjacent readings](../bench/web/window-triples.md).
 
 ## Run a library in a worker
 
-`createSlopLibraryWorker` keeps one library instance in a browser module worker or a Node worker thread. Serve the worker and all SDK modules together. In Node, pass bytes from `readFile` or a compiled module. The same worker can run named pure functions and batches from a pure library, or stateful procedures from one task.
+`createMetalLangLibraryWorker` keeps one library instance in a browser module worker or a Node worker thread. Serve the worker and all SDK modules together. In Node, pass bytes from `readFile` or a compiled module. The same worker can run named pure functions and batches from a pure library, or stateful procedures from one task.
 
 For a Node process launched with `--max-old-space-size=256`, the
 [SDK](web/library.mjs) gives each library worker the same 256 MiB V8
@@ -410,9 +410,9 @@ The [worker test](../tests/wasm.mjs) checks the reported limit and calls
 a guarded division function from a module read through standard input.
 
 ```js
-import { createSlopLibraryWorker } from './slop.mjs'
+import { createMetalLangLibraryWorker } from './metallang.mjs'
 
-const job = await createSlopLibraryWorker('./rolling-batch.wasm')
+const job = await createMetalLangLibraryWorker('./rolling-batch.wasm')
 try {
   const push = job.bindMapI32('push', 1)
   const recent = job.bindI32('recent', 1)
@@ -440,12 +440,12 @@ See the [worker measurements](../bench/web#worker-round-trips) for the cost of k
 ## Process many rows
 
 ```sh
-./slop build bench/median.kn --target wasm32 --batch \
+./metallang build bench/median.kn --target wasm32 --batch \
   --spec examples/specs/median.kn --order --no-solver -o build/median.wasm
 ```
 
 ```js
-const median = await loadSlop('./median.wasm')
+const median = await loadMetalLang('./median.wasm')
 const rows = BigInt64Array.of(8n, 2n, 5n, 9n, 0n, -3n)
 console.log(median.map(rows)) // BigInt64Array [5n, 0n]
 ```
@@ -465,7 +465,7 @@ The output overwrites the input prefix. All batches and frames on one instance s
 ## Use two lanes at a time
 
 ```sh
-./slop build bench/median.kn --target wasm32 --batch --simd -o build/median2.wasm
+./metallang build bench/median.kn --target wasm32 --batch --simd -o build/median2.wasm
 ```
 
 In a SIMD-capable engine the same `map` API now processes two rows at a time using 128-bit vectors. One remaining row uses the scalar function. Empty batches return immediately. `main` still computes one result. [Frame rendering](#render-a-canvas) can process four pixels at a time.
@@ -474,27 +474,27 @@ The SIMD compiler accepts straight-line kernels with at least one parameter. It 
 
 Signed division and remainder by positive literal powers of two work in both scalar and SIMD builds. The compiler adds a bias for negative inputs to preserve rounding toward zero. For example, `-33 / 32` and `-33 % 32` both evaluate to `-1`. [Lean proofs](../proofs/WasmSigned.lean) cover the signed arithmetic and a scalar optimization for clamping to a positive constant with lower bound zero. [See the machine code and tradeoffs](../bench/web/codegen.md).
 
-Build a scalar and a vector version with the same interface. `loadSlop`, `compileSlop` and `createSlopWorker` check engine support before fetching one file. A malformed or unavailable file still raises an error. Use `supportsSlopSIMD()` to query the capability directly.
+Build a scalar and a vector version with the same interface. `loadMetalLang`, `compileMetalLang` and `createMetalLangWorker` check engine support before fetching one file. A malformed or unavailable file still raises an error. Use `supportsMetalLangSIMD()` to query the capability directly.
 
 ```js
-const selected = await loadSlop({ scalar: './median.wasm', simd: './median2.wasm' })
+const selected = await loadMetalLang({ scalar: './median.wasm', simd: './median2.wasm' })
 ```
 
 ### Opt into relaxed SIMD
 
-The SDK includes a third ripple renderer. Supply all three files to let the loader choose the relaxed build where supported. Keep the scalar and portable SIMD fallbacks. Use `supportsSlopRelaxedSIMD()` to test for the instruction. A selected module that fails to load still raises an error.
+The SDK includes a third ripple renderer. Supply all three files to let the loader choose the relaxed build where supported. Keep the scalar and portable SIMD fallbacks. Use `supportsMetalLangRelaxedSIMD()` to test for the instruction. A selected module that fails to load still raises an error.
 
 ```js
-import { loadSlop } from './slop.mjs'
+import { loadMetalLang } from './metallang.mjs'
 
-const shader = await loadSlop({
+const shader = await loadMetalLang({
   scalar: './ripples.wasm',
   simd: './ripples-simd.wasm',
   relaxed: './ripples-relaxed.wasm'
 })
 ```
 
-To rebuild it, run `./slop build docs/web/ripples.kn --target wasm32 --batch --relaxed-simd -o build/ripples-relaxed.wasm`. This flag includes SIMD. The compiler uses relaxed swizzles only where it can preserve exact pixel values. The [timing study](../bench/web/swizzle.md) found a slowdown on WebKit, so the demo keeps portable SIMD.
+To rebuild it, run `./metallang build docs/web/ripples.kn --target wasm32 --batch --relaxed-simd -o build/ripples-relaxed.wasm`. This flag includes SIMD. The compiler uses relaxed swizzles only where it can preserve exact pixel values. The [timing study](../bench/web/swizzle.md) found a slowdown on WebKit, so the demo keeps portable SIMD.
 
 ## Render a canvas
 
@@ -503,12 +503,12 @@ make solver
 make wasm
 ```
 
-To open the demo offline, run `python3 tools/web_demo.py` and open `build/slop-web.html`. The file embeds both Wasm modules and works without a server.
+To open the demo offline, run `python3 tools/web_demo.py` and open `build/metallang-web.html`. The file embeds both Wasm modules and works without a server.
 
-The build target compiles [ripples.kn](web/ripples.kn) into `build/ripples.wasm` and `build/ripples-simd.wasm`. The postcondition requires an opaque 32-bit pixel. The interactive example supplies the center and phase as extra arguments. The host owns the DOM, animation clock and input events. SlopLang computes the pixels.
+The build target compiles [ripples.kn](web/ripples.kn) into `build/ripples.wasm` and `build/ripples-simd.wasm`. The postcondition requires an opaque 32-bit pixel. The interactive example supplies the center and phase as extra arguments. The host owns the DOM, animation clock and input events. Metal Lang computes the pixels.
 
 ```js
-const kernel = await loadSlop({
+const kernel = await loadMetalLang({
   scalar: './ripples.wasm',
   simd: './ripples-simd.wasm'
 })
@@ -522,9 +522,9 @@ A pure `--batch --simd` build can pack four consecutive pixels into one 16-byte 
 
 If every part of a pixel expression becomes constant after some column, the compiler can fill the rest of each row with the last computed color. For example, `min(x,1023)` stops changing at column 1,023. A second use of the raw `x` can prevent this optimization. For a variable limit such as `min(x,b)`, the compiler checks both the upper bound of `b` and the column where `b` itself stops changing.
 
-Slop computes groups of four through the first constant pixel. If any pixels remain, the [fill loop](../bench/web/suffix.md) repeats the last lane of that group. It writes eight pixels at a time with two vector stores, then writes up to seven single pixels. At width 1,027 with `min(x,1023)`, the final three pixels use the known color. Each store stays inside the row and writes its pixels once.
+Metal Lang computes groups of four through the first constant pixel. If any pixels remain, the [fill loop](../bench/web/suffix.md) repeats the last lane of that group. It writes eight pixels at a time with two vector stores, then writes up to seven single pixels. At width 1,027 with `min(x,1023)`, the final three pixels use the known color. Each store stays inside the row and writes its pixels once.
 
-Slop checks the row coordinate separately. If every column has the same color in all rows from some point onward, the renderer can [reuse completed rows](../bench/web/repeated.md). For example, a shader using only `min(y,1023)` for its vertical coordinate computes through row 1,023, including any scalar tail. A frame 2,400 rows tall then needs 1,376 copies of that row. Each `memory.copy` can use all the matching rows already written. The first call copies one row, the second copies two and the last copies only the remaining rows. The original capacity check still covers all 2,400 rows. Widths below four and uniforms outside the signed 32-bit range keep the scalar path.
+Metal Lang checks the row coordinate separately. If every column has the same color in all rows from some point onward, the renderer can [reuse completed rows](../bench/web/repeated.md). For example, a shader using only `min(y,1023)` for its vertical coordinate computes through row 1,023, including any scalar tail. A frame 2,400 rows tall then needs 1,376 copies of that row. Each `memory.copy` can use all the matching rows already written. The first call copies one row, the second copies two and the last copies only the remaining rows. The original capacity check still covers all 2,400 rows. Widths below four and uniforms outside the signed 32-bit range keep the scalar path.
 
 When a pixel formula repeats work on the same column across many rows, the compiler can save one or two vectors per group in the last one or two rows it computes directly. The cache needs at least eight computed rows and one complete vector. Its 128 KiB limit counts only saved columns. That permits up to 16,384 computed pixels per row for two vectors or 32,768 for one. Repeated colors and scalar tails consume no cache space. The distance between two saved rows still equals the full output stride. Ordinary cached expressions compute the final rows directly.
 
@@ -532,11 +532,11 @@ The [ripple shader](web/ripples.kn) reuses both horizontal squared distances. Fo
 
 The [paired SIMD pass](../src/wasm_lanes.s) can combine two periodic heights of the form `max(0,r-min(v,period-v))` when each index comes from a masked shift or a cached quotient. The period must be the same power of two from 2 through 32,768. Each shift and its index width must fit together in 16 bits. The radii and weights can differ. Each must fit in a positive signed halfword.
 
-All four pixels in a vector share the same row. When only the paired lookup needs those row values, Slop can [compute them once](../bench/web/broadcast.md) with scalar 32-bit operations. It packs the results in a single word and broadcasts it to the four lanes. The compiler checks that the computed rows stay within the lower bound of a vertical clamp before dropping it. A varying bound, a separate use of the row in the final color or an unsupported operation can keep the vector calculation.
+All four pixels in a vector share the same row. When only the paired lookup needs those row values, Metal Lang can [compute them once](../bench/web/broadcast.md) with scalar 32-bit operations. It packs the results in a single word and broadcasts it to the four lanes. The compiler checks that the computed rows stay within the lower bound of a vertical clamp before dropping it. A varying bound, a separate use of the row in the final color or an unsupported operation can keep the vector calculation.
 
 One saved word carries both column terms. The two halfwords wrap independently on addition. Portable SIMD uses a signed right shift to measure position relative to the nearest peak. For a period of 32, indices 15, 16 and 31 become 15, −16 and −1. The absolute values are the distances 15, 16 and 1. An unsigned saturating subtraction computes each height. A signed dot product then combines the two heights with their weights.
 
-With `--relaxed-simd`, Slop can instead use a single 16-byte table for both peaks when the period is at most 32 and the radii are equal, at most eight and at most half the period. Otherwise it uses the same arithmetic as portable SIMD. See the [comparison](../bench/web/radii.md) and [arithmetic proofs](../proofs/WasmDivision.lean).
+With `--relaxed-simd`, Metal Lang can instead use a single 16-byte table for both peaks when the period is at most 32 and the radii are equal, at most eight and at most half the period. Otherwise it uses the same arithmetic as portable SIMD. See the [comparison](../bench/web/radii.md) and [arithmetic proofs](../proofs/WasmDivision.lean).
 
 The ripple demo saves at most 1,024 columns (4 KiB), even at a width of 48,000. On the final row, each group reads its saved values immediately before replacing them with pixels. Short expressions process four vectors per iteration, then one at a time until fewer than four pixels remain. The [row bounds](../proofs/WasmChunks.lean) cover both steps. Unmatched expressions keep the existing arithmetic.
 
@@ -569,9 +569,9 @@ draw(620, 205, 0)
 For a sequence of same-sized frames, pass a complete `Uint8ClampedArray` to `renderTransferred`. The worker copies pixels from Wasm memory into that buffer and transfers it back. Always use the returned view for the next call.
 
 ```js
-import { createSlopWorker } from './slop.mjs'
+import { createMetalLangWorker } from './metallang.mjs'
 
-const worker = await createSlopWorker({ scalar: './ripples.wasm', simd: './ripples-simd.wasm' })
+const worker = await createMetalLangWorker({ scalar: './ripples.wasm', simd: './ripples-simd.wasm' })
 const width = 960, height = 400
 let pixels = new Uint8ClampedArray(width * height * 4)
 try {
@@ -591,9 +591,9 @@ The call checks dimensions, uniform values and length before sending. A view int
 A worker can render into a 2D `OffscreenCanvas` and transfer an `ImageBitmap` to the caller. This requires support for `transferToImageBitmap` inside a worker. The returned bitmap belongs to the caller. Close it after drawing, or transfer ownership to a bitmap renderer. Reuse the worker across frames.
 
 ```js
-import { createSlopWorker } from './slop.mjs'
+import { createMetalLangWorker } from './metallang.mjs'
 
-const worker = await createSlopWorker(kernel.module)
+const worker = await createMetalLangWorker(kernel.module)
 try {
   const bitmap = await worker.renderBitmap(canvas.width, canvas.height, 620, 205, 0)
   try {
@@ -610,14 +610,14 @@ The worker keeps one prepared frame and canvas for the most recent size. An unsu
 
 ## Move work off the main thread
 
-Keep [worker.mjs](web/worker.mjs) beside [slop.mjs](web/slop.mjs). Share a compiled module across workers. Each instance has separate memory. Calls return promises. The worker transfers independent output buffers back to the caller.
+Keep [worker.mjs](web/worker.mjs) beside [metallang.mjs](web/metallang.mjs). Share a compiled module across workers. Each instance has separate memory. Calls return promises. The worker transfers independent output buffers back to the caller.
 
-`createSlopWorker` runs a pure `main` in a module worker. With a batch build, `await worker.map(rows)` keeps your input. Use `await worker.mapTransferred(rows)` to give the worker a whole `BigInt64Array` buffer. The call checks row width, count and buffer coverage before sending. A successful send detaches all your views even if the computation later traps. A unary worker reuses the transferred input for the result. The worker still copies rows through Wasm memory.
+`createMetalLangWorker` runs a pure `main` in a module worker. With a batch build, `await worker.map(rows)` keeps your input. Use `await worker.mapTransferred(rows)` to give the worker a whole `BigInt64Array` buffer. The call checks row width, count and buffer coverage before sending. A successful send detaches all your views even if the computation later traps. A unary worker reuses the transferred input for the result. The worker still copies rows through Wasm memory.
 
 ```js
-import { compileSlop, createSlopWorker } from './slop.mjs'
-const module = await compileSlop({ scalar: './ripples.wasm', simd: './ripples-simd.wasm' })
-const worker = await createSlopWorker(module)
+import { compileMetalLang, createMetalLangWorker } from './metallang.mjs'
+const module = await compileMetalLang({ scalar: './ripples.wasm', simd: './ripples-simd.wasm' })
+const worker = await createMetalLangWorker(module)
 try {
   const rgba = await worker.render(960, 400, 620, 205, 0)
   console.log(rgba.byteLength) // 1536000
@@ -628,13 +628,13 @@ try {
 
 ## Process a byte stream
 
-To run a complete example offline, run `python3 tools/web_paint.py` and open `build/slop-paint.html`. Pick one of five scenes or open a local Rune Paint packet. A worker computes the image, including geometry, transforms, Gaussian blur, texture sampling and backdrop filters. The page can save a PNG and download the actual Wasm binary. The elapsed time covers one worker round trip after compilation.
+To run a complete example offline, run `python3 tools/web_paint.py` and open `build/metallang-paint.html`. Pick one of five scenes or open a local Rune Paint packet. A worker computes the image, including geometry, transforms, Gaussian blur, texture sampling and backdrop filters. The page can save a PNG and download the actual Wasm binary. The elapsed time covers one worker round trip after compilation.
 
-For a smaller memory budget, run `python3 tools/web_paint.py --compact` and open `build/slop-paint-compact.html`. The compact module reserves 15,836,304 bytes before input and output, compared with 195,536,016 in the full build. This is the WebAssembly input offset. The host and browser need additional memory. The [compact limits](../rune/paint#smaller-devices) apply to uploaded scenes. The [browser tests](../tests/wasm_paint.py) check both pages against the five bundled reference images and the five [SlopLang site scenes](../rune/paint/test_mark.py) in Chromium, Firefox and WebKit on Linux. To try one, open [slop-paint.krs](slop-paint.krs) in either page and compare it with [the published image](slop-paint.png).
+For a smaller memory budget, run `python3 tools/web_paint.py --compact` and open `build/metallang-paint-compact.html`. The compact module reserves 15,836,304 bytes before input and output, compared with 195,536,016 in the full build. This is the WebAssembly input offset. The host and browser need additional memory. The [compact limits](../rune/paint#smaller-devices) apply to uploaded scenes. The [browser tests](../tests/wasm_paint.py) check both pages against the five bundled reference images and the five [Metal Lang site scenes](../rune/paint/test_mark.py) in Chromium, Firefox and WebKit on Linux. To try one, open [metallang-paint.krs](metallang-paint.krs) in either page and compare it with [the published image](metallang-paint.png).
 
-Use the same task source as a native stream program. SlopLang checks types, buffers and ownership before emitting Wasm. For example, save this as `copy.kn`.
+Use the same task source as a native stream program. Metal Lang checks types, buffers and ownership before emitting Wasm. For example, save this as `copy.kn`.
 
-```slop
+```metallang
 task {
   buf buffer[4096];
   proc main() {
@@ -650,40 +650,40 @@ task {
 ```
 
 ```sh
-./slop check copy.kn --target wasm32 --io --stream
-./slop build copy.kn --target wasm32 --io --stream -o build/copy.wasm
+./metallang check copy.kn --target wasm32 --io --stream
+./metallang build copy.kn --target wasm32 --io --stream -o build/copy.wasm
 ```
 
 Serve `copy.wasm` with both JavaScript files. The SDK compiles once and creates an isolated instance for every input. Give each operation a tight output limit. The host owns files, network access and the user interface.
 
 ```js
-import { createSlopStreamWorker } from './slop.mjs'
-const worker = await createSlopStreamWorker('./copy.wasm')
+import { createMetalLangStreamWorker } from './metallang.mjs'
+const worker = await createMetalLangStreamWorker('./copy.wasm')
 try {
   const input = new TextEncoder().encode('hello')
   const { output, status, fault } = await worker.run(input, input.length)
-  if (status) throw Error(fault ? 'SlopLang trapped' : `Task exited with ${status}`)
+  if (status) throw Error(fault ? 'Metal Lang trapped' : `Task exited with ${status}`)
   console.log(new TextDecoder().decode(output)) // hello
 } finally {
   worker.close()
 }
 ```
 
-For synchronous execution, call `const task = await loadSlopStream(source)`, then `task.run(input, outputLimit)`. In Node the source can be the bytes from `readFile`. The SDK accepts a Uint8Array input and defaults to 64 MiB of output space. Each region has a 512 MiB ceiling. A task status from 1 to 255 or a trap discards the output. A trap returns status 2 with `fault: true`. Invalid host arguments, compilation, allocation and transport failures raise exceptions. A size limit cannot bound computation time. Use a worker and `close()` to cancel outstanding work.
+For synchronous execution, call `const task = await loadMetalLangStream(source)`, then `task.run(input, outputLimit)`. In Node the source can be the bytes from `readFile`. The SDK accepts a Uint8Array input and defaults to 64 MiB of output space. Each region has a 512 MiB ceiling. A task status from 1 to 255 or a trap discards the output. A trap returns status 2 with `fault: true`. Invalid host arguments, compilation, allocation and transport failures raise exceptions. A size limit cannot bound computation time. Use a worker and `close()` to cancel outstanding work.
 
 ### Read a file or response
 
 Compile the [newline counter](../bench/web/count.kn) or take both variants from the SDK. The task loops over 64 KiB reads and returns an eight-byte word.
 
 ```sh
-./slop build bench/web/count.kn --target wasm32 --io --stream -o build/count.wasm
-./slop build bench/web/count.kn --target wasm32 --io --stream --simd -o build/count-vector.wasm
+./metallang build bench/web/count.kn --target wasm32 --io --stream -o build/count.wasm
+./metallang build bench/web/count.kn --target wasm32 --io --stream --simd -o build/count-vector.wasm
 ```
 
 ```js
-import { createSlopStreamWorker } from './slop.mjs'
+import { createMetalLangStreamWorker } from './metallang.mjs'
 
-const counter = await createSlopStreamWorker({
+const counter = await createMetalLangStreamWorker({
   scalar: './count.wasm', simd: './count-vector.wasm',
 })
 const limits = { inputLimit: 32 * 1024 * 1024, outputLimit: 8 }
@@ -706,7 +706,7 @@ Choose the input path based on who owns the data.
 | File or Blob | `worker.runStream(file, limits)` | The worker reads the file directly when supported. If the worker cannot read the cloned file, the caller sends chunks instead. |
 | Fetch response | `worker.runStream(response.body, { ...limits, signal })` | Check `response.ok` and `response.body` first. The SDK waits for the worker to accept each chunk before reading another. |
 
-`loadSlopStream` also provides `runStream` in browsers and Node. For an input producer that already yields bytes, call `const writer = task.begin(limits)`, then `writer.write(chunk)` for each chunk. Call `writer.finish()` once to get the result or `writer.abort()` to discard the input. Each write copies the selected bytes immediately. A failed write closes the writer.
+`loadMetalLangStream` also provides `runStream` in browsers and Node. For an input producer that already yields bytes, call `const writer = task.begin(limits)`, then `writer.write(chunk)` for each chunk. Call `writer.finish()` once to get the result or `writer.abort()` to discard the input. Each write copies the selected bytes immediately. A failed write closes the writer.
 
 **Execution starts at end of input.** The SDK collects bytes in private Wasm memory. This avoids building an extra full JavaScript array, but the complete input must fit in memory. The input limit is cumulative and defaults to 512 MiB. Set a smaller limit when possible. Passing an AbortSignal keeps file reads on the caller side and cancels pending input. Use `worker.close()` to terminate running code. The [browser measurements](../bench/web#browser-input-time-in-milliseconds) separate file reads from moving bytes already in memory.
 
@@ -715,17 +715,17 @@ Choose the input path based on who owns the data.
 Use `--chunks` for large files and for tasks that need to produce output before the input ends. A single Wasm instance holds task state until the last step. The SDK waits for each downstream write before submitting the next step. Each new file gets a fresh instance.
 
 ```sh
-./slop build examples/linecount.kn --target wasm32 --io --stream --chunks --simd -o build/linecount-chunks-vector.wasm
-./slop build examples/normalize.kn --target wasm32 --io --stream --chunks -o build/normalize-chunks.wasm
-./slop build examples/normalize.kn --target wasm32 --io --stream --chunks --simd -o build/normalize-chunks-vector.wasm
+./metallang build examples/linecount.kn --target wasm32 --io --stream --chunks --simd -o build/linecount-chunks-vector.wasm
+./metallang build examples/normalize.kn --target wasm32 --io --stream --chunks -o build/normalize-chunks.wasm
+./metallang build examples/normalize.kn --target wasm32 --io --stream --chunks --simd -o build/normalize-chunks-vector.wasm
 ```
 
-The [line ending converter](../examples/normalize.kn) turns CRLF into LF and preserves bare CR. Its direct input buffer and output region use [192 KiB of Wasm memory](../bench/web/README.md#streaming-line-endings) at the sizes below. The converter holds a final CR until the next chunk or end of input. A chunk can produce one extra byte when the previous chunk ended in a carriage return. Keep `chunks.mjs`, `chunk-worker.mjs` and `slop.mjs` together.
+The [line ending converter](../examples/normalize.kn) turns CRLF into LF and preserves bare CR. Its direct input buffer and output region use [192 KiB of Wasm memory](../bench/web/README.md#streaming-line-endings) at the sizes below. The converter holds a final CR until the next chunk or end of input. A chunk can produce one extra byte when the previous chunk ended in a carriage return. Keep `chunks.mjs`, `chunk-worker.mjs` and `metallang.mjs` together.
 
 ```js
-import { createSlopChunkWorker } from './slop.mjs'
+import { createMetalLangChunkWorker } from './metallang.mjs'
 
-const worker = await createSlopChunkWorker({
+const worker = await createMetalLangChunkWorker({
   scalar: './normalize-chunks.wasm',
   simd: './normalize-chunks-vector.wasm',
 })
@@ -758,23 +758,23 @@ The report counts successful input and output bytes, calls including the last st
 
 Both procedures return an i64 status. Zero means success. Status 1 through 255 ends the session. Task variables and buffers persist, while procedure locals start fresh. The host calls `proc main()` once at end of input to flush pending state. A native executable starts at `main`, so the examples also call `chunk` from `main` to handle native stdin.
 
-On the calling thread, `loadSlopChunks(source)` provides the same `pipe` method and a manual interface. Call `const session = task.open(options)` with the per-step limits, `session.push(nonemptyBytes)` for each part and `session.finish()` once. Each result contains `status`, `fault` and an owned `output`. `session.chunkSize` reflects the declared buffer capacity. A failed push closes the session. `session.abort()` discards it.
+On the calling thread, `loadMetalLangChunks(source)` provides the same `pipe` method and a manual interface. Call `const session = task.open(options)` with the per-step limits, `session.push(nonemptyBytes)` for each part and `session.finish()` once. Each result contains `status`, `fault` and an owned `output`. `session.chunkSize` reflects the declared buffer capacity. A failed push closes the session. `session.abort()` discards it.
 
 For counters and validators, `session.consume(bytes)` skips creating a result object and an empty byte array on each successful step with no output. Only that case returns `null`. Output, nonzero status and faults still return a full result. Both local and worker pipes use this path. Keep checking `finish()` even if every step returned `null`.
 
 ```js
-import { loadSlopChunks } from './slop.mjs'
+import { loadMetalLangChunks } from './metallang.mjs'
 
-const task = await loadSlopChunks('./linecount-chunks-vector.wasm')
+const task = await loadMetalLangChunks('./linecount-chunks-vector.wasm')
 const session = task.open({ outputLimit: 8 })
 const text = new TextEncoder()
 for (const bytes of [text.encode('one\n'), text.encode('two\n')]) {
   const result = session.consume(bytes)
-  if (result?.status) throw Error('SlopLang step failed')
+  if (result?.status) throw Error('Metal Lang step failed')
   if (result?.output.length) throw Error('Unexpected early count')
 }
 const last = session.finish()
-if (last.status) throw Error('SlopLang finish failed')
+if (last.status) throw Error('Metal Lang finish failed')
 if (last.output.length !== 8) throw Error('Missing count')
 console.log(new DataView(last.output.buffer, last.output.byteOffset, 8).getBigUint64(0, true)) // 2n
 ```
@@ -790,13 +790,13 @@ A row can span many chunks. The task keeps the running count and a flag for unfi
 Compile [the UTF-8 validator](../examples/utf8.kn) directly. It preserves incomplete code points between 64 KiB reads. The caller can test the exit status. The SDK discards the printed offset on failure, so tasks returning diagnostic bytes should encode the result in a successful reply.
 
 ```sh
-./slop build examples/utf8.kn --target wasm32 --io --stream -o build/text.wasm
-./slop build examples/utf8.kn --target wasm32 --io --stream --simd -o build/text-vector.wasm
+./metallang build examples/utf8.kn --target wasm32 --io --stream -o build/text.wasm
+./metallang build examples/utf8.kn --target wasm32 --io --stream --simd -o build/text-vector.wasm
 ```
 
 ```js
-import { loadSlopStream } from './slop.mjs'
-const text = await loadSlopStream({ scalar: './text.wasm', simd: './text-vector.wasm' })
+import { loadMetalLangStream } from './metallang.mjs'
+const text = await loadMetalLangStream({ scalar: './text.wasm', simd: './text-vector.wasm' })
 const good = text.run(new TextEncoder().encode('Δ'), 32)
 const bad = text.run(Uint8Array.of(0xc0, 0xaf), 32)
 console.log(good.status, bad.status) // 0 1
@@ -829,15 +829,15 @@ For a fixed field, `countbyte(data,start,64,key)` with `--simd` compiles to four
 
 Inside a loop, `countbyte(data,start,size,key)` with `--simd` can also inline a variable field. The compiler looks for single local reads of both `size` and `key` with local indices below 128, and a declared buffer of at least 16 bytes. It evaluates `start` once. The whole slice and key must be valid before reading. For short fields, a directly initialized `let key=bit(x,255);` proves that the key is a byte. A bound such as `let start=bit(i,15);` also proves the start fits when the buffer has at least 270 bytes, enough for a 255-byte field at offset 15. Mutable locals keep their runtime checks. An empty field reads nothing. A one-byte field uses a scalar load.
 
-For 2 through 15 bytes, Slop takes two equal reads from opposite ends and compares both in one vector. For a ten-byte field it reads bytes 0 through 7 and 2 through 9. It drops the six repeated comparison bits, so each byte contributes once. Both reads stay in the field. For 16 through 255 bytes, Slop counts [consecutive full vectors](../bench/web/vector-scans.md) from the original start. If any bytes remain, a final 16-byte load ends at the field boundary and a shift discards lanes already counted. See the [packed comparison](../bench/web/spans.md) for the size cost and slower cases.
+For 2 through 15 bytes, Metal Lang takes two equal reads from opposite ends and compares both in one vector. For a ten-byte field it reads bytes 0 through 7 and 2 through 9. It drops the six repeated comparison bits, so each byte contributes once. Both reads stay in the field. For 16 through 255 bytes, Metal Lang counts [consecutive full vectors](../bench/web/vector-scans.md) from the original start. If any bytes remain, a final 16-byte load ends at the field boundary and a shift discards lanes already counted. See the [packed comparison](../bench/web/spans.md) for the size cost and slower cases.
 
-The [inline counter](../bench/web/inline-blocks.md) uses one unsigned 64-bit range test to select fields from 16 through 255 bytes. For example, a 175-byte field needs ten full loads and one final load covering the last 16 bytes. Slop discards the first lane of that final load. When the buffer holds fewer than 256 bytes, or a directly initialized length such as `let size=bit(width,63);` limits every field to fewer than 256 bytes, Slop omits the long path and any full vectors beyond the bound. A length that exceeds the buffer still traps. With the 63-byte mask, Slop needs at most three full vectors and a final load for the remainder.
+The [inline counter](../bench/web/inline-blocks.md) uses one unsigned 64-bit range test to select fields from 16 through 255 bytes. For example, a 175-byte field needs ten full loads and one final load covering the last 16 bytes. Metal Lang discards the first lane of that final load. When the buffer holds fewer than 256 bytes, or a directly initialized length such as `let size=bit(width,63);` limits every field to fewer than 256 bytes, Metal Lang omits the long path and any full vectors beyond the bound. A length that exceeds the buffer still traps. With the 63-byte mask, Metal Lang needs at most three full vectors and a final load for the remainder.
 
 If both the short and long paths are present, the checked 16 to 255 byte path has a [shortcut for complete vectors](../bench/web/vector-exits.md). Lengths of 16, 32, 48 and 64 bytes finish after one to four loads. A field can start at any byte. The shortcut adds code to the caller and some other lengths take longer.
 
-At 256 bytes and above, Slop can [put the checked bulk loop in the caller](../bench/web/reduction.md) when just one site in the module needs it. The caller must have at most 112 parameters and locals combined, including compiler temporaries. The loop needs 16 additional locals. It resets both running totals for each field. If several sites need the bulk loop or the caller has too many locals, they use a separate helper. A general count elsewhere in the module keeps the shared helper valid at all lengths.
+At 256 bytes and above, Metal Lang can [put the checked bulk loop in the caller](../bench/web/reduction.md) when just one site in the module needs it. The caller must have at most 112 parameters and locals combined, including compiler temporaries. The loop needs 16 additional locals. It resets both running totals for each field. If several sites need the bulk loop or the caller has too many locals, they use a separate helper. A general count elsewhere in the module keeps the shared helper valid at all lengths.
 
-For `load32`, `load64`, `store32` and `store64`, a local index times a positive literal can use [one unsigned comparison](../bench/web/bounds.md) to check the product and the entire word. Slop checks the 64-bit index before forming the 32-bit address. Stores qualify when the value is a literal, a local read or a complete inline count with three local operands. Other stores preserve the original order of arithmetic checks, value evaluation and destination checks.
+For `load32`, `load64`, `store32` and `store64`, a local index times a positive literal can use [one unsigned comparison](../bench/web/bounds.md) to check the product and the entire word. Metal Lang checks the 64-bit index before forming the 32-bit address. Stores qualify when the value is a literal, a local read or a complete inline count with three local operands. Other stores preserve the original order of arithmetic checks, value evaluation and destination checks.
 
 A `store32` of a direct `countbyte` or `load32` result still checks the destination. Its input already fits an unsigned 32-bit word. A count cannot exceed its buffer capacity, and `load32` zero extends. Arithmetic on the result restores the value check. For example, adding one to a loaded 4,294,967,295 and storing it with `store32` traps.
 
@@ -845,7 +845,7 @@ The general SIMD `countbyte` helper handles [short fields](../bench/web/fields.m
 
 At 256 bytes the general counter switches to a bulk loop. For inputs of at least 512 bytes it first counts enough bytes to align that loop. Each 128-byte step updates four byte vectors. After at most 63 steps (8,064 bytes), the counter combines the vectors in pairs, widens to 16 bits and adds the pairs. Four 32-bit counts accumulate across groups and combine once per slice. The bulk loop leaves fewer than 128 bytes for the short path.
 
-For the loop form, Slop can use a [smaller checked counter](../bench/web/long-count.md) when only the long branches call it. Those branches now pass lengths of at least 256. This counter uses a 128-byte loop, scans up to seven remaining vectors and loads a final vector only for a partial group. It waits until 2,048 bytes to align the loop. For example, an unaligned 512-byte field takes four full steps. Aligning first would leave three steps and a long tail. If any call in the module can send a shorter field to the helper, all callers share the general version. Either version checks the full 64-bit slice and key before loading.
+For the loop form, Metal Lang can use a [smaller checked counter](../bench/web/long-count.md) when only the long branches call it. Those branches now pass lengths of at least 256. This counter uses a 128-byte loop, scans up to seven remaining vectors and loads a final vector only for a partial group. It waits until 2,048 bytes to align the loop. For example, an unaligned 512-byte field takes four full steps. Aligning first would leave three steps and a long tail. If any call in the module can send a shorter field to the helper, all callers share the general version. Either version checks the full 64-bit slice and key before loading.
 
 Run `make wasm-proofs` with Lean to check signed and bounded division, clamping and [byte count arithmetic](../proofs/WasmCount.lean). The latter covers the zero-byte marker, carry bound, alignment, prefix and suffix bounds and masks, packed lane selection, store widths, entry into the long counter, SIMD chunk sizes, modular lane counts, widening and final count range. The correspondence between the model and the emitted instructions still requires testing.
 
@@ -880,7 +880,7 @@ The [compiler](../src/wasm_stream.s) can forward a final `write(1,input,start,co
 | Export | Input and output |
 | --- | --- |
 | `main(...i64) → i64` | Same checked function as a scalar build. |
-| `memory` | Little-endian scratch space from byte zero. No SlopLang tables, private arrays or call frames are stored here. |
+| `memory` | Little-endian scratch space from byte zero. No Metal Lang tables, private arrays or call frames are stored here. |
 | `map(count: i32)` | Read `count` interleaved rows, each containing one i64 per parameter. Write `count` consecutive i64 results in place from byte zero. Reserve `8 × count × max(1, arity)` bytes. |
 | `map.NAME(count: i32)` | Same packing as `map`. Reserve `width × count × max(1, arity)` bytes at offset 0. Width is 4 for `NAME:i32` or `NAME:f32` and 8 for `NAME:f64` or the default i64. Each row produces one result of that width. |
 | `render(width: i32, height: i32, ...i64)` | Available for a pure `main` with two or more parameters. Write the low 32 bits of each `main(x,y,...uniforms)` result in row order as red, green, blue, alpha. The renderer may use space within the frame for temporary values. Reserve `4 × width × height` bytes. |
@@ -896,7 +896,7 @@ when it reads the same slot. The [Lean proof](../proofs/WasmSigned.lean)
 covers the arithmetic identities. The [execution tests](../tests/wasm.mjs)
 check emitted bytes, signed boundaries, distinct inputs and rejected programs.
 
-Local, unscored module sizes compared with [8329b57](https://github.com/ParkerrDev/slop-lang/commit/8329b57aaabf0ff02b8565f64efd4645b34ef032)
+Local, unscored module sizes compared with [8329b57](https://github.com/ParkerrDev/metal-lang/commit/8329b57aaabf0ff02b8565f64efd4645b34ef032)
 follow. Save each line as `case.kn` and run
 `./kern build case.kn --target wasm32 --no-solver -o case.wasm` and
 `wc -c case.wasm` with each compiler.
@@ -914,7 +914,7 @@ compiler text grew by 62 bytes. Execution speed and compile time remain unmeasur
 
 ## Scope and verification
 
-The [binary emitter](../src/wasm.s) shares SlopLang’s parser, ownership checks, arithmetic checks, laws, specs, assumptions and solver policy. It emits [Wasm instructions](https://webassembly.github.io/spec/core/binary/instructions.html) directly. Rejected builds preserve the old file. Specify `--target wasm32` when generating an assumption policy so a native policy cannot stand in for a Wasm one.
+The [binary emitter](../src/wasm.s) shares Metal Lang’s parser, ownership checks, arithmetic checks, laws, specs, assumptions and solver policy. It emits [Wasm instructions](https://webassembly.github.io/spec/core/binary/instructions.html) directly. Rejected builds preserve the old file. Specify `--target wasm32` when generating an assumption policy so a native policy cannot stand in for a Wasm one.
 
 The [stack scheduler](../src/wasm_stack.s) removes unnecessary temporaries in short straight-line functions. Calls, control flow, monitors and potentially trapping operations retain their original order. For division by a positive literal, the compiler can replace division with multiplication and a logical shift when the input bounds prove the product fits and the quotient is exact. Run `lean proofs/WasmDivision.lean` to check [the arithmetic rule](../proofs/WasmDivision.lean) and the example for division by 768. This proof assumes the compiler supplies correct bounds and emits the stated operations.
 

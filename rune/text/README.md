@@ -5,7 +5,7 @@ stored and displayed text. The four literal bytes `\x00` in `a\x00b` can
 appear as `NUL` in `aNULb`. A click at display byte 2 lands at model byte 1,
 while a click at display byte 3 lands at model byte 5.
 
-```slop
+```metallang
 fn main(position) = display_offset(6, 1, 5, 3, position, 4)
 ```
 
@@ -40,7 +40,7 @@ character can remain inside it. UTF-16 conversion, grapheme segmentation,
 shaping, bidirectional layout and multi-span lookup are outside this function.
 
 Run `python3 -B rune/text/test_text.py` from the repository root with
-`slop-cross`, Z3 and `qemu-aarch64-static`. The test appends [main.kn](main.kn),
+`metallang-cross`, Z3 and `qemu-aarch64-static`. The test appends [main.kn](main.kn),
 checks six [strict laws](offsets.laws.kn) and runs 284 checks per architecture.
 The vectors cover Rune's [concealed and replacement offsets](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/display_map/tests.rs#L46-L116)
 and [nearest and directional stepping](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/display_map/tests.rs#L308-L375).

@@ -2,7 +2,7 @@
 
 The [assembly host](host.md) uses the CUDA Driver API from x86-64 assembly. There are two device programs. [add-sm89.s](add-sm89.s) describes a complete ELF64 cubin in machine words. [kernels.ptx](kernels.ptx) uses the virtual assembly language for the other workloads. Its [launch contract](kernels.md) covers reduction, prefix scan, tiled matrix multiplication and the cumulative-change application. They use a single ordered stream.
 
-These are low-level programs. All their instructions, pointer arithmetic, launch parameters and synchronization remain trusted. The pure Slop checker does not analyze this code. A kernel may access memory throughout its device context. Never supply arbitrary images to the host or test untrusted kernels on a shared device.
+These are low-level programs. All their instructions, pointer arithmetic, launch parameters and synchronization remain trusted. The pure Metal Lang checker does not analyze this code. A kernel may access memory throughout its device context. Never supply arbitrary images to the host or test untrusted kernels on a shared device.
 
 ## Reproduce
 
@@ -22,13 +22,13 @@ The native entry `vector_add(a,b,out,n)` has a 28-byte parameter block starting 
 
 The kernel uses R0 through R11, P0 and UR4:UR5. It has no calls, stack frame, shared-memory block, atomics or barriers between threads. The first six instructions compute i and exit when i is outside [0,n). The three wide multiplies address word i in each array. The two loads feed an integer add after the scoreboard waits. Each remaining lane writes one word and exits. The final self-branch and NOP padding are unreachable under those control-flow assumptions. The driver supplies the constant bank and memory descriptor. The host must detect launch and synchronization errors before consuming output.
 
-The instruction encoding, scheduling bits and cubin ABI were derived from local inspection of SM89 tool output. The image fixes its own register assignment, instruction order, scheduling, argument metadata, symbol table and ELF headers. GNU as emits the selected words in a data section and objcopy extracts the resulting image. The producer note identifies Slop. The literal image embeds no PTX or compiler-generated device instructions.
+The instruction encoding, scheduling bits and cubin ABI were derived from local inspection of SM89 tool output. The image fixes its own register assignment, instruction order, scheduling, argument metadata, symbol table and ELF headers. GNU as emits the selected words in a data section and objcopy extracts the resulting image. The producer note identifies Metal Lang. The literal image embeds no PTX or compiler-generated device instructions.
 
 ## What the evidence covers
 
 The [literal image](../../evaluation/evidence/sm89/direct.cubin) and its [listing](../../evaluation/evidence/sm89/direct.sass) are bound by SHA-256 in the public checks. The checks also compare disassembly against the image and reject changes to either. [NVIDIA binary utilities](https://docs.nvidia.com/cuda/cuda-binary-utilities/index.html) decode the data. On execution, the host echoes the module bytes it supplied to [cuModuleLoadData](https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__MODULE.html). The driver, runtime loading, internal instruction bytes, firmware and hardware remain trusted.
 
-The [initial preflight](../../evaluation/evidence/sm89/attempt.json) stopped while the device was occupied. When it became available, the driver [rejected the original image](../../evaluation/evidence/sm89/initial/invalid-image.json). The corrected image adds a producer note with the Slop identifier and links the CUDA information note to it. The executable section is byte-identical to the [earlier version](../../evaluation/evidence/sm89/initial/add-sm89.s).
+The [initial preflight](../../evaluation/evidence/sm89/attempt.json) stopped while the device was occupied. When it became available, the driver [rejected the original image](../../evaluation/evidence/sm89/initial/invalid-image.json). The corrected image adds a producer note with the Metal Lang identifier and links the CUDA information note to it. The executable section is byte-identical to the [earlier version](../../evaluation/evidence/sm89/initial/add-sm89.s).
 
 In the [next run](../../evaluation/evidence/sm89/receipt.json), the physical RTX 4060 Laptop GPU matched the independent CPU oracle on 16 public outputs. This includes 4,099 sums from the literal kernel with a partial last block. The [comparator](../../evaluation/evidence/gpu-comparator.json) ran separately on the 15 ordinary numerical cases. These controls supply no timing comparison, signed hardware freeze, complete driver trace or independent reproduction. Check the retained files with `python3 evaluation/gpu/receipts.py`.
 
@@ -37,8 +37,8 @@ The [first-use JIT control](jit.md) separately exercises the driver compiler. Th
 ## Check a declared access plan
 
 ```sh
-make slop
-./slop build native/gpu/guard.kn --io -o build/guard
+make metallang
+./metallang build native/gpu/guard.kn --io -o build/guard
 python3 evaluation/gpu/guard.py build/guard
 ```
 

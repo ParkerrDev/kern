@@ -4,9 +4,9 @@
 
 ## Startup integrity checks
 
-The [launch study](startup.py) compares the [CRC32C release](https://github.com/ParkerrDev/slop-lang/commit/ee83945) on x86-64 with the [preceding compiler](history/tails-development.json). The [old source patch](history/tails-source.patch) and [old package lock](history/tails-kern.lock) preserve the previous compiler. The 64 utility build observations and eight cross-target transitions use the same application images as before. Each [fresh comparison](../evidence/startup/profile-tools.json) records which target ran under emulation.
+The [launch study](startup.py) compares the [CRC32C release](https://github.com/ParkerrDev/metal-lang/commit/ee83945) on x86-64 with the [preceding compiler](history/tails-development.json). The [old source patch](history/tails-source.patch) and [old package lock](history/tails-kern.lock) preserve the previous compiler. The 64 utility build observations and eight cross-target transitions use the same application images as before. Each [fresh comparison](../evidence/startup/profile-tools.json) records which target ran under emulation.
 
-The [source snapshot](history/startup-source.json.gz) contains the 56 UTF-8 assembly and include files under `src/`, `native/task/` and `native/aarch64/` in that release's [package lock](https://github.com/ParkerrDev/slop-lang/blob/ee83945/packaging/kern.lock). It is a compressed JSON object keyed by relative path. Check the compressed digest before decoding. The historical reverse patches start from that tree. Each patch still has to reproduce the corresponding locked sources.
+The [source snapshot](history/startup-source.json.gz) contains the 56 UTF-8 assembly and include files under `src/`, `native/task/` and `native/aarch64/` in that release's [package lock](https://github.com/ParkerrDev/metal-lang/blob/ee83945/packaging/kern.lock). It is a compressed JSON object keyed by relative path. Check the compressed digest before decoding. The historical reverse patches start from that tree. Each patch still has to reproduce the corresponding locked sources.
 
 The [chart replay](replay.py) places those inputs and the build harness in a temporary directory. A separate interpreter validates the original 80 plans and rebuilds the project descriptions for both scale reports. It never substitutes this snapshot for the live inputs when collecting a new build. Run `python3 -B -m unittest evaluation.builds.test_replay` to check corruption detection and rejection of changed bootstrap inputs.
 
@@ -28,18 +28,18 @@ The original cross-compilers embedded the absolute build directory in their debu
 
 ## Collect on the matching revision
 
-The commands below operate on the current source tree. Run them on [the measured revision](https://github.com/ParkerrDev/slop-lang/commit/d350e55). A changed compiler requires a separate plan review and a fresh study. The live runner rejects a stale inventory.
+The commands below operate on the current source tree. Run them on [the measured revision](https://github.com/ParkerrDev/metal-lang/commit/d350e55). A changed compiler requires a separate plan review and a fresh study. The live runner rejects a stale inventory.
 
 ```sh
 python3 -B -m evaluation.builds
 python3 -B -m evaluation.builds --show --case BS-BUILD-0051
 python3 -B -m evaluation.builds --inventory | cmp - evaluation/builds/plans.json
 python3 -B -m evaluation.builds --verify evaluation/builds/development.json
-make slop
+make metallang
 python3 -B -m unittest discover -s evaluation/builds -v
 
 work=$(mktemp -d)
-python3 -B -m evaluation.builds --run --trials 2 --compiler ./slop > "$work/trace.json"
+python3 -B -m evaluation.builds --run --trials 2 --compiler ./metallang > "$work/trace.json"
 python3 -B -m evaluation.builds --verify "$work/trace.json"
 ```
 
@@ -53,7 +53,7 @@ A trial starts with a new private source tree, HOME, temporary directory, cache 
 
 | Catalog state | Preparation | Observed transition |
 | --- | --- | --- |
-| `cold_deps` | Copy only the pinned compiler, runtime, application and test sources. | Assemble and link Slop, check and build the application, audit and validate it. |
+| `cold_deps` | Copy only the pinned compiler, runtime, application and test sources. | Assemble and link Metal Lang, check and build the application, audit and validate it. |
 | `clean_app` | Copy declared inputs and prepare dependency objects only. Reject an existing application artifact. | Check, compile, link where needed and validate the new executable. |
 | `no_change` | Build and validate a prior runnable artifact. Retain it and its inputs. | Invoke check and build again without any edit. Require identical bytes in the resulting tree. |
 | `local_edit` | Build and validate a prior runnable artifact. | Replace one expression in one procedure and rebuild. Require the selected source and executable to change. Validate against the same oracle. |
@@ -67,7 +67,7 @@ To run a single source-only control, use `python3 -B -m evaluation.builds --run 
 
 [The four edits](__init__.py) commute a bounded addition in `lgrep.normalize`, reverse a comparison and its operands in `lls.before`, reorder two pure equality tests in `lfind.step` and commute a bounded addition in `lfetch.lower`. Each anchor must occur exactly once in the selected body. The expected complete edited source digest is pinned. A distinct executable is a check on this backend and these edits. An optimizer can legitimately emit identical bytes.
 
-The three nonnetwork tasks use `--io --no-solver` and the embedded runtime. The search and traversal builds also pass `--workers`. The network build uses `--io --net`. Slop checks the pure helpers `charge` and `next_hop` and their associated laws. The isolated tree includes the exact Z3 executable pinned by the package. The compiler’s internal solver calls and any fallback remain untraced. Application checking and compilation include their solver work. No separate discovery or checking timer is available inside Slop.
+The three nonnetwork tasks use `--io --no-solver` and the embedded runtime. The search and traversal builds also pass `--workers`. The network build uses `--io --net`. Metal Lang checks the pure helpers `charge` and `next_hop` and their associated laws. The isolated tree includes the exact Z3 executable pinned by the package. The compiler’s internal solver calls and any fallback remain untraced. Application checking and compilation include their solver work. No separate discovery or checking timer is available inside Metal Lang.
 
 The network transport and output adapters are preassembled per trial. The host must be assembled again after generation because it embeds the new KTM1 module. GNU ld links the application against the system providers, recording its direct input list with `-t`. This captures file identities for the objects, link inputs and declared loader. Dynamic loading, transitive host libraries and the compiler's own construction remain separate trust boundaries.
 
@@ -77,7 +77,7 @@ The network transport and output adapters are preassembled per trial. The host m
 
 At each stage the runner checks and builds the full client. It extracts the exact pure prefix before the network task, checks the `kern assumptions` manifest and compares the `kern smt` output byte for byte against [the frozen obligations](lfetch.smt2) plus the one expected insertion after the edit. It then runs `.venv/bin/z3 -smt2 build/helpers.smt2` in the isolated tree. The trace must contain eight unsatisfiable queries before the edit and nine afterward. Each stage must also pass all 90 focused HTTP checks. The build interval includes the extra proof commands.
 
-The [tests](test_builds.py) reject stale transcripts, modified solver responses and a false claim that excludes exact exhaustion of the budget. The separate replay uses the same pinned solver as Slop. Its scope is the pure prefix. The network implementation, solver and compiler still need independent assurance.
+The [tests](test_builds.py) reject stale transcripts, modified solver responses and a false claim that excludes exact exhaustion of the budget. The separate replay uses the same pinned solver as Metal Lang. Its scope is the pure prefix. The network implementation, solver and compiler still need independent assurance.
 
 ### Changing a contract
 
@@ -107,7 +107,7 @@ python3 -B -m unittest evaluation.builds.test_contract_edit
 
 ### Changing a dependency
 
-The [dependency runner](dependency.py) exercises BS-BUILD-0059 and BS-BUILD-0060 in separate private trees. It builds and checks `lfetch` with the [original startup checksum](../../src/crc.inc), then replaces that single include with a [four-bit lookup implementation](fixtures/crc-nibble.inc). The compiler and release sources stay unchanged. The assembler dependency file must name exactly the host source, the Slop module and this include. After the edit, the runner removes the dependent host object, dependency file and executable. It reruns the application check, compiler, assembler, linker and HTTP oracle. It requires the same module, support objects and external link inputs, plus new pinned host and executable bytes.
+The [dependency runner](dependency.py) exercises BS-BUILD-0059 and BS-BUILD-0060 in separate private trees. It builds and checks `lfetch` with the [original startup checksum](../../src/crc.inc), then replaces that single include with a [four-bit lookup implementation](fixtures/crc-nibble.inc). The compiler and release sources stay unchanged. The assembler dependency file must name exactly the host source, the Metal Lang module and this include. After the edit, the runner removes the dependent host object, dependency file and executable. It reruns the application check, compiler, assembler, linker and HTTP oracle. It requires the same module, support objects and external link inputs, plus new pinned host and executable bytes.
 
 The [Lean proof](fixtures/CRC.lean) establishes equality for every initial state and byte and lifts it to all byte sequences with CRC-32C initialization and final complement. It models the recurrences. The [native checks](test_dependency.py) compare the lookup constants to that model and run both assembled routines against the reference on every zero-, one- and two-byte string, a standard check string and a 65,792-byte input.
 
@@ -121,7 +121,7 @@ python3 -B -m evaluation.builds.dependency --out build/local-dependency.json
 
 ## Validation and traces
 
-The runner checks the emitted ELF target, independently checks CRC-32C on Slop output and requires exactly one copy of the network module in the linked file. The three standalone executables also undergo `kern audit`. The runner uses the existing focused scripts with their own expected outputs and negative cases. They run in isolated Python processes without importing the implementation. Both the priming and observed executable must have the expected receipt, hash and check count.
+The runner checks the emitted ELF target, independently checks CRC-32C on Metal Lang output and requires exactly one copy of the network module in the linked file. The three standalone executables also undergo `kern audit`. The runner uses the existing focused scripts with their own expected outputs and negative cases. They run in isolated Python processes without importing the implementation. Both the priming and observed executable must have the expected receipt, hash and check count.
 
 | Script | Checks per executable |
 | --- | ---: |
@@ -138,10 +138,10 @@ The recorder captures the host CPU, affinity, governor snapshot and clock metada
 
 ## Literal calls
 
-[Interactive results](https://slop-lang.org/#sessions) · [All intervals](../../docs/dispatch.csv) · [Raw pairs](../../bench/dispatch.json) · [Runner](dependencies.py) · [Selection rule](../../docs/session.md#calls-with-a-known-operation)
+[Interactive results](https://parkerrdev.github.io/metal-lang/#sessions) · [All intervals](../../docs/dispatch.csv) · [Raw pairs](../../bench/dispatch.json) · [Runner](dependencies.py) · [Selection rule](../../docs/session.md#calls-with-a-known-operation)
 
-The [parent](https://github.com/ParkerrDev/slop-lang/tree/77521952ff10e33c6a35d2a11bf7b497ac75359a)
-tracks whole definitions. The [next revision](https://github.com/ParkerrDev/slop-lang/tree/58a62399aef452bd7ef9f5804db0351715f84a56)
+The [parent](https://github.com/ParkerrDev/metal-lang/tree/77521952ff10e33c6a35d2a11bf7b497ac75359a)
+tracks whole definitions. The [next revision](https://github.com/ParkerrDev/metal-lang/tree/58a62399aef452bd7ef9f5804db0351715f84a56)
 can narrow a dependency when a direct call supplies a literal operation
 number. Both include the same WebAssembly session settings. This follow-up
 uses the ten edits, paired schedule, checks and analysis described
@@ -161,12 +161,12 @@ arguments, including the pin to one CPU. Use a new directory for each run.
 
 ## Proof dependencies
 
-[Interactive results](https://slop-lang.org/#sessions) · [All intervals](../../docs/dependencies.csv) · [Raw pairs](../../bench/dependencies.json) · [Runner](dependencies.py)
+[Interactive results](https://parkerrdev.github.io/metal-lang/#sessions) · [All intervals](../../docs/dependencies.csv) · [Raw pairs](../../bench/dependencies.json) · [Runner](dependencies.py)
 
-Both compilers use `slop session --incremental`. The [earlier
-compiler](https://github.com/ParkerrDev/slop-lang/tree/26b4c3bb34f51360ffc66ff38560a6b98b7685a4)
+Both compilers use `metallang session --incremental`. The [earlier
+compiler](https://github.com/ParkerrDev/metal-lang/tree/26b4c3bb34f51360ffc66ff38560a6b98b7685a4)
 discards the rest of the proof batch after a global definition changes.
-The [next compiler](https://github.com/ParkerrDev/slop-lang/tree/6d22436bf5be1ac4b8ba0dc0740cf2218342c15b)
+The [next compiler](https://github.com/ParkerrDev/metal-lang/tree/6d22436bf5be1ac4b8ba0dc0740cf2218342c15b)
 follows generated symbols through preconditions, function bodies,
 postconditions and derived facts. See [the reuse rule](../../docs/session.md#which-proofs-survive-an-edit)
 and [the checked model](../../proofs/Dependencies.lean).
@@ -305,7 +305,7 @@ The [full CLI run](../evidence/tails/profile-tools.json) used separate private d
 | lfind | 37,820 | 36,865 | 55,116 | 47,088 |
 | lfetch | 66,344 | 62,248 | 80,936 | 74,360 |
 
-Sizes are whole ELF files. The `lfetch` totals include the host and embedded module. Shared libraries are separate. Run `python3 -B -m evaluation.profile_tools` on x86-64 after building Slop. For both architectures, also build `slop-cross` and supply `--sysroot PATH` pointing to a Debian arm64 root with the dynamic loader, glibc and OpenSSL 3. Cross execution uses Clang, LLD and `qemu-aarch64-static`.
+Sizes are whole ELF files. The `lfetch` totals include the host and embedded module. Shared libraries are separate. Run `python3 -B -m evaluation.profile_tools` on x86-64 after building Metal Lang. For both architectures, also build `metallang-cross` and supply `--sysroot PATH` pointing to a Debian arm64 root with the dynamic loader, glibc and OpenSSL 3. Cross execution uses Clang, LLD and `qemu-aarch64-static`.
 
 The [tail call compiler](../../docs/verification.md#tail-calls) changed six bootstrap plans. The other 74 plans and all 16 utility images stayed identical. Run `python3 -B -m evaluation.builds.prior_compiler --names build/before-tails` to rebuild the name index compiler. Its [plans](history/names-plans.json), [builds](history/names-development.json), [workspace](history/names-workspace.json), [target switches](history/names-target-switch.json), [contract changes](history/names-contract-change.json) and [dependency changes](history/names-dependency-update.json) are archived.
 
@@ -345,7 +345,7 @@ The [earlier two-profile trace](history/optimized-development.json) and [plan](h
 
 ## Switching targets
 
-The [switch runner](target_switch.py) exercises the eight `target_switch` plans for lgrep, lls, lfind and lfetch in both profiles. It starts on x86-64, switches to AArch64 in the same output directory, then switches back. Each stage uses `slop-cross` to check and build the same source at the same output path. The previous program and source map remain in place until the next build. Each lfetch link gets a fresh host build directory and a copy of the new module.
+The [switch runner](target_switch.py) exercises the eight `target_switch` plans for lgrep, lls, lfind and lfetch in both profiles. It starts on x86-64, switches to AArch64 in the same output directory, then switches back. Each stage uses `metallang-cross` to check and build the same source at the same output path. The previous program and source map remain in place until the next build. Each lfetch link gets a fresh host build directory and a copy of the new module.
 
 Only the source, requested profile and test specification carry over. The runner rechecks the program, rebuilds the module and map, links as required and repeats the original behavior checks. It reuses no proof or test verdict. Each target must reproduce the corresponding [clean build](../evidence/scan/profile-tools.json), including the executable, module, map and oracle results. The [locator](../../native/locate/README.md) must accept the current map and reject its predecessor at the predecessor's own first valid offset. On the return trip both x86-64 artifacts must match the initial build exactly.
 
@@ -378,22 +378,22 @@ The cap limits build commands. It does not bound threads inside the compiler or 
 
 ## Deep dependency builds
 
-The [scale driver](scale.py) binds the public dependency graphs of BS-BUILD-0066, BS-BUILD-0070 and BS-BUILD-0074 to generated Slop, Rust and C sources. Node zero returns its conditional result. Node i passes its result to node i minus one. A seeded permutation assigns each key from 0 through n minus one exactly once. The oracle for canonical signed i64 argument x is `-1-x` inside that interval and x elsewhere. It is independent of the permutation. The [current driver](chains.py) builds all three sizes with Slop, Rust, GCC and Clang. It also builds the first two sizes with the prior compiler and preserves its 100,000-function rejection as a diagnostic. The [earlier study](../../bench/scale-builds.json) compared the name index compiler with its own predecessor. Use `python3 -B -m evaluation.builds.scale_verify` to replay those archived timings.
+The [scale driver](scale.py) binds the public dependency graphs of BS-BUILD-0066, BS-BUILD-0070 and BS-BUILD-0074 to generated Metal Lang, Rust and C sources. Node zero returns its conditional result. Node i passes its result to node i minus one. A seeded permutation assigns each key from 0 through n minus one exactly once. The oracle for canonical signed i64 argument x is `-1-x` inside that interval and x elsewhere. It is independent of the permutation. The [current driver](chains.py) builds all three sizes with Metal Lang, Rust, GCC and Clang. It also builds the first two sizes with the prior compiler and preserves its 100,000-function rejection as a diagnostic. The [earlier study](../../bench/scale-builds.json) compared the name index compiler with its own predecessor. Use `python3 -B -m evaluation.builds.scale_verify` to replay those archived timings.
 
-Every chain build must pass CLI checks at the signed extrema, negative one, n and three active keys. Each engine must reproduce its entire first binary in every trial. The [exhaustive oracle](chain_oracle.py) checks every key on one captured binary per engine and size. For the largest Slop binary it first audits the ELF, embeds the original bytes unchanged in a batch driver, calls the native entry function directly and checks each signed result. This avoids repeating a whole-file startup checksum 100,000 times. All other exhaustive runs use the CLI. The [validator](chain_verify.py) matches the independent checks to the exact artifacts, reconstructs the schedule and recomputes the simultaneous intervals.
+Every chain build must pass CLI checks at the signed extrema, negative one, n and three active keys. Each engine must reproduce its entire first binary in every trial. The [exhaustive oracle](chain_oracle.py) checks every key on one captured binary per engine and size. For the largest Metal Lang binary it first audits the ELF, embeds the original bytes unchanged in a batch driver, calls the native entry function directly and checks each signed result. This avoids repeating a whole-file startup checksum 100,000 times. All other exhaustive runs use the CLI. The [validator](chain_verify.py) matches the independent checks to the exact artifacts, reconstructs the schedule and recomputes the simultaneous intervals.
 
 For the four applications the comparison uses only the compile phase of the existing clean build command and the pinned clean artifact for each profile. The full network build, dependency and behavioral checks remain separate. See [measurements](../../docs/measurements.md#build-scaling) for profiles, timer boundaries and limitations.
 
 Replay the [current trial](../../bench/chain-builds.json) or collect into a new private directory on Linux x86-64 with GCC, Clang, Rust, pinned Z3, GNU build tools and `qemu-aarch64-static`. The collector pins each compiler invocation to the same logical CPU and sets a 256 MiB process stack and `RUST_MIN_STACK=536870912` for all children. The latter controls Rust's worker stack.
 
 ```sh
-make slop slop-cross names-test tail-test
+make metallang metallang-cross names-test tail-test
 python3 -B -m evaluation.builds.chain_verify
 python3 -B -m unittest evaluation.builds.test_scale evaluation.builds.test_chains
 cargo build --offline --locked --release --manifest-path bench/rust/Cargo.toml
 work=$(mktemp -d)
 python3 -B -m evaluation.builds.chains "$work/run"
-for engine in Slop Previous Rust GCC Clang
+for engine in Metal Lang Previous Rust GCC Clang
 do
     python3 -B -m evaluation.builds.chain_oracle "$work/run" "$engine"
 done

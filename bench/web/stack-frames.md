@@ -2,9 +2,9 @@
 
 The compiler removed **76 bytes** from each ripple renderer. The portable build went from 2,719 to 2,643 bytes and the optional relaxed build from 2,724 to 2,648. The same [pixel function](../../docs/web/ripples.kn) builds both versions. The SDK and demo keep portable SIMD as the default vector path. The smaller modules compress less well. At gzip level 9, the portable file grew from 1,284 to 1,297 bytes and the relaxed file grew from 1,284 to 1,298.
 
-**Frame times did not improve consistently.** Across both sizes and all four engines, each SDK median was within 1.3% of its previous version. At 960 × 400 the AssemblyScript portable control led the new portable renderer on every engine. Against the corresponding relaxed shift, Slop took 3.2% longer on Node, 1.9% longer on Chromium and 1.0% longer on WebKit. Firefox tied at the median but favored AssemblyScript in 22 blocks and Slop in nine, with thirteen ties.
+**Frame times did not improve consistently.** Across both sizes and all four engines, each SDK median was within 1.3% of its previous version. At 960 × 400 the AssemblyScript portable control led the new portable renderer on every engine. Against the corresponding relaxed shift, Metal Lang took 3.2% longer on Node, 1.9% longer on Chromium and 1.0% longer on WebKit. Firefox tied at the median but favored AssemblyScript in 22 blocks and Metal Lang in nine, with thirteen ties.
 
-At 2,400 × 160, Slop’s relaxed shift had a lower median than AS shift on Node and Chromium, tied on WebKit and took 5.0% longer on Firefox. On Firefox, Slop also took 5.0% longer than its own identical copy. WebKit still favored the experimental multiply. AS all beat the new relaxed shift in all 44 scene blocks and 40 of the 44 wide blocks.
+At 2,400 × 160, Metal Lang’s relaxed shift had a lower median than AS shift on Node and Chromium, tied on WebKit and took 5.0% longer on Firefox. On Firefox, Metal Lang also took 5.0% longer than its own identical copy. WebKit still favored the experimental multiply. AS all beat the new relaxed shift in all 44 scene blocks and 40 of the 44 wide blocks.
 
 ## What the compiler changes
 
@@ -22,7 +22,7 @@ The [differential tests](../../tests/wasm.mjs) compare both vector modes with sc
 
 ## Machine code
 
-V8’s baseline compiler, Liftoff, generated **160 fewer instruction bytes** for each new Slop module. In the first relaxed group the dot, minimum, product and sum now stay in `xmm0` through the store. The old listing used four result registers. The optimized V8 loop still uses `vpmaddwd`, `vpminsd`, `vpmulld` and `vpaddd`. The minimum takes its operands in the opposite order. The optimized module sizes stayed the same. WebKit’s optimized shift path still builds the count with `vmovq` before `vpsraw`. AS all uses `vpmulhrsw` there. These captures describe generated code, without isolating the cost of an instruction.
+V8’s baseline compiler, Liftoff, generated **160 fewer instruction bytes** for each new Metal Lang module. In the first relaxed group the dot, minimum, product and sum now stay in `xmm0` through the store. The old listing used four result registers. The optimized V8 loop still uses `vpmaddwd`, `vpminsd`, `vpmulld` and `vpaddd`. The minimum takes its operands in the opposite order. The optimized module sizes stayed the same. WebKit’s optimized shift path still builds the count with `vmovq` before `vpsraw`. AS all uses `vpmulhrsw` there. These captures describe generated code, without isolating the cost of an instruction.
 
 | Build | Wasm bytes | V8 Liftoff bytes | V8 TurboFan bytes |
 | --- | ---: | ---: | ---: |
@@ -36,7 +36,7 @@ V8’s baseline compiler, Liftoff, generated **160 fewer instruction bytes** for
 | Local | 2740 | 6820 | 9336 |
 | AS all | 2234 | 4308 | 7312 |
 
-[V8 instruction sizes](history/stack-frames/tiers.json) cover all functions. Slop includes scalar and batch exports alongside the frame entry. AssemblyScript has one function. Machine code was captured separately from timing on x86-64. REA inspected the rebuilt modules using WABT 1.0.42. The Stack and AS portable artifact IDs were `ev_431273966afa972165f58b918b5fc5e248356aad8368388dad9f895852d52682` and `ev_9bca0f214a73a13be99fd6eefcf1c8b89a38d6eca3c370ac866e2e7dfd1f2ae1`.
+[V8 instruction sizes](history/stack-frames/tiers.json) cover all functions. Metal Lang includes scalar and batch exports alongside the frame entry. AssemblyScript has one function. Machine code was captured separately from timing on x86-64. REA inspected the rebuilt modules using WABT 1.0.42. The Stack and AS portable artifact IDs were `ev_431273966afa972165f58b918b5fc5e248356aad8368388dad9f895852d52682` and `ev_9bca0f214a73a13be99fd6eefcf1c8b89a38d6eca3c370ac866e2e7dfd1f2ae1`.
 
 ## Median milliseconds per frame
 

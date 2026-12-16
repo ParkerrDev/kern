@@ -3,7 +3,7 @@
 `json`, `jsonmap` and `jsonwrite` move JSON text in and out of record
 buffers. The routines are written in freestanding C in [json.c](json.c) and
 compiled by [json.py](json.py) into [json-x86_64.s](json-x86_64.s), which is
-what the compiler build uses. Building Slop needs no C compiler. The record
+what the compiler build uses. Building Metal Lang needs no C compiler. The record
 forms require x86-64. AArch64 rejects them with E09. See also the
 [span forms](#span-forms) available on both targets.
 

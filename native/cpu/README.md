@@ -1,6 +1,6 @@
 # CPU controls
 
-Each file is a complete Linux assembly program with its own entry point, raw modular addition, bounded byte scan and bounded byte copy. These are native reference implementations for the [public assembly fixtures](../../evaluation/micro/README.md). The programs use no interpreter, dynamic loader, C runtime or external utility at run time. The existing Slop source compiler still targets x86-64. These programs have a separate assembly build path.
+Each file is a complete Linux assembly program with its own entry point, raw modular addition, bounded byte scan and bounded byte copy. These are native reference implementations for the [public assembly fixtures](../../evaluation/micro/README.md). The programs use no interpreter, dynamic loader, C runtime or external utility at run time. The existing Metal Lang source compiler still targets x86-64. These programs have a separate assembly build path.
 
 Run `python3 tests/native.py` from the repository root on native x86-64 or AArch64 Linux with Clang's assembler, GNU ld and readelf. For supplemental tests on an x86-64 host with LLD and QEMU user mode, use `python3 tests/native.py --target aarch64 --emulate`. The [manual workflow](../../.github/workflows/cpu-controls.yml) runs the native checks on two Linux runner architectures. No timing from this workflow qualifies for an H1 or H2 gate.
 
@@ -24,7 +24,7 @@ The test binds each function's symbol address to a unique executable segment, ex
 
 ## Native replay
 
-[Workflow 49005071284](https://github.com/ParkerrDev/slop-lang/actions/runs/49005071284) executed revision `0830f32c93ad068f6f34e60b42e2404a69453851` on both Linux architectures. Both [receipts](../../evaluation/evidence/cpu-49005071284) retain the complete six leaf regions and the per-vector output digests. Each target processed 76 vectors, including invalid requests handled by the adapter. The complete executables and disassembly were uploaded to the run with 14-day retention.
+[Workflow 49005071284](https://github.com/ParkerrDev/metal-lang/actions/runs/49005071284) executed revision `0830f32c93ad068f6f34e60b42e2404a69453851` on both Linux architectures. Both [receipts](../../evaluation/evidence/cpu-49005071284) retain the complete six leaf regions and the per-vector output digests. Each target processed 76 vectors, including invalid requests handled by the adapter. The complete executables and disassembly were uploaded to the run with 14-day retention.
 
 Run `python3 tests/machine.py` to reproduce the [restricted Lean model](../../proofs/Native.lean) on the saved regions. To recheck extraction as well, download the run's artifacts into a new directory and supply it via `--artifacts DIR`. The checker compares both ELF hashes and address mappings before extracting. It never runs the downloaded executables.
 

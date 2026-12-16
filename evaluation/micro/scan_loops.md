@@ -2,13 +2,13 @@
 
 Two [helper slowdowns](scan_restart.md#new-regressions) fit the original programs. **Both program comparisons remain unresolved.** The third would need 16 MiB of records in a 1 MiB input buffer. Its full program effect is still unmeasured. All three helper regressions stand.
 
-The [study](scan_loops.py) compares [5f07f5c](https://github.com/ParkerrDev/slop-lang/commit/5f07f5c6b346025d3f628af1f6fe07b5e6d5119a) with [4b3aa82](https://github.com/ParkerrDev/slop-lang/commit/4b3aa826827cf93eb09b6ce02e2da79b6b79cf75). It rebuilt the ten variable-count binaries from the [previous study](history/scan_restart/programs.json) byte for byte. The [record parsers](scan_records.py) read a count, then search separate adjacent records. The isolated helper repeated a search on the same warm record. Historical data keys use `Kern` for Slop.
+The [study](scan_loops.py) compares [5f07f5c](https://github.com/ParkerrDev/metal-lang/commit/5f07f5c6b346025d3f628af1f6fe07b5e6d5119a) with [4b3aa82](https://github.com/ParkerrDev/metal-lang/commit/4b3aa826827cf93eb09b6ce02e2da79b6b79cf75). It rebuilt the ten variable-count binaries from the [previous study](history/scan_restart/programs.json) byte for byte. The [record parsers](scan_records.py) read a count, then search separate adjacent records. The isolated helper repeated a search on the same warm record. Historical data keys use `Kern` for Metal Lang.
 
 ## At the two matching widths
 
 With 128 records and a first hit at byte 191, the new helper executed 13,612 instructions in each parser trace, up from 13,548. Neither version ran feature detection inside the helper. The traces used QEMU with CPU model `max`. The timings used native binaries.
 
-Each ratio divides prepared time by prior Slop time. Brackets give simultaneous 95% intervals within each schedule. Both schedules allow effects as large as the helper slowdowns at the two matching widths.
+Each ratio divides prepared time by prior Metal Lang time. Brackets give simultaneous 95% intervals within each schedule. Both schedules allow effects as large as the helper slowdowns at the two matching widths.
 
 | Records | Width | First hit | First schedule | Second schedule |
 | ---: | ---: | ---: | ---: | ---: |
@@ -23,7 +23,7 @@ The last two rows vary count and width separately. With a 13-byte offset, one co
 
 For 256 and 4,096 bytes the study covers hits at 127, 128, 191 and 192, plus misses. Two 311-byte layouts vary the matching positions within the third group or mix early hits, late hits and misses. The other two inputs cover the buffer limits. The [results](history/scan_loops/programs.json) include every input, program hash, interval and trace count.
 
-Each cell counts faster / unresolved / slower comparisons for Slop. Prepared time includes the start and completion signals around the work.
+Each cell counts faster / unresolved / slower comparisons for Metal Lang. Prepared time includes the start and completion signals around the work.
 
 | Peer | Launch through exit | Prepared work |
 | --- | ---: | ---: |
@@ -32,7 +32,7 @@ Each cell counts faster / unresolved / slower comparisons for Slop. Prepared tim
 | Clang | 14 / 0 / 0 | 7 / 7 / 0 |
 | Rust | 14 / 0 / 0 | 13 / 1 / 0 |
 
-The [timer](measure.py) checked answers and exits for 68,600 launches plus 34,300 prepared controls. The controls used three identical copies of Slop and two identical copies of prior Slop. All 28 comparisons between identical builds of the new version stayed open. Both comparisons with the previous version stayed open on every control input.
+The [timer](measure.py) checked answers and exits for 68,600 launches plus 34,300 prepared controls. The controls used three identical copies of Metal Lang and two identical copies of prior Metal Lang. All 28 comparisons between identical builds of the new version stayed open. Both comparisons with the previous version stayed open on every control input.
 
 Each set ran two schedules with five warmup blocks and 240 timed blocks per input and mode. Each of the 120 program orders ran twice in timed blocks per schedule. The [analysis](two_fields.py) resamples both single blocks and groups of six. It keeps the wider interval, adjusted for all case and peer combinations within a schedule. A direction requires agreement across both schedules and both order-specific medians.
 

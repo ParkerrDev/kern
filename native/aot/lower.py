@@ -1,7 +1,7 @@
-"""Lower a validated SlopLang stream task to ordered, checked Clang input.
+"""Lower a validated Metal Lang stream task to ordered, checked Clang input.
 
 Only scalar tasks with statically sized arrays and byte stream I/O are
-accepted. The regular SlopLang compiler checks types, scope and the stream
+accepted. The regular Metal Lang compiler checks types, scope and the stream
 contract first. Unhandled syntax fails the build instead of copying source
 tokens into the intermediate program.
 """
@@ -113,6 +113,7 @@ class Lower:
         self.emit('typedef struct { State state; Buffers buffers; } Arena;')
         self.emit('_Static_assert(sizeof(Arena)<=536870912, "arena limit");')
         self.emit('const unsigned slop_storage = sizeof(Arena);')
+        self.emit('const unsigned metallang_storage = sizeof(Arena);')
         while self.accept('proc'):
             self.procedure()
         self.take('}')

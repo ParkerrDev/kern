@@ -1,6 +1,6 @@
 # Control a cached animation
 
-Seek to a time or frame, step in either direction, pause, resume, change speed or stop looping. One [Slop session](../../native/stream#persistent-sessions) holds each view's state. Two views can share the same [decoded cache](../playback) and show different frames.
+Seek to a time or frame, step in either direction, pause, resume, change speed or stop looping. One [Metal Lang session](../../native/stream#persistent-sessions) holds each view's state. Two views can share the same [decoded cache](../playback) and show different frames.
 
 ## Try it
 
@@ -58,7 +58,7 @@ The [record](reference.json) identifies source files and test inputs by SHA-256.
 | `pending-wrap` 0, 1 and 4 | A backward step reports frame 0 while loading, resolves to frame 2 on attachment and paints frame 2 first. |
 | `pending-sum` 2 and 3 | Three large steps report frame 3 before attachment. The accumulated displacement selects frame 1 once the length is known. |
 
-The port uses an [integer pair](pending.kn) for queued signed 128-bit steps, [binary64 anchors](clock.kn) for both clocks and a [binary32 rate](control.kn). The adapter and reference hashes are test inputs only. The new packet format and process boundary are Slop implementation choices.
+The port uses an [integer pair](pending.kn) for queued signed 128-bit steps, [binary64 anchors](clock.kn) for both clocks and a [binary32 rate](control.kn). The adapter and reference hashes are test inputs only. The new packet format and process boundary are Metal Lang implementation choices.
 
 ## Check the results
 
@@ -78,7 +78,7 @@ RUSTUP_TOOLCHAIN=1.99.1 python3 -B -m rune.transport.capture --check --upstream 
 
 All six builds matched 7,629 snapshots from 83 sequences twice, with different request boundaries. The sequences include the 62 animation timelines, signed step extremes, paused and resumed clocks, delays before attachment and a 4,096-event run. Linux x86-64 ran locally. Arm64 Linux ran under QEMU. Unicorn exercised the four linked macOS and Windows stream entries with persistent task storage. Each handled 609 transactions across the two passes. These last four checks exclude the host pipe loop and OS startup. Native replay on five systems remains open.
 
-On both Linux targets, two views shared cache storage while the first stepped through 12 GIF frames and the second stayed at frame zero. Slop Paint reproduced every reference frame. Separate tests cover 65,536 frame ends in one message, invalid events, split input, short reads and output failures. The [Lean model](../../proofs/Transport.lean) checks 11 properties of integer step arithmetic and time budgets in exact ticks. It does not establish floating-point equivalence, compiler correctness, or correspondence between the model and the running code.
+On both Linux targets, two views shared cache storage while the first stepped through 12 GIF frames and the second stayed at frame zero. Metal Lang Paint reproduced every reference frame. Separate tests cover 65,536 frame ends in one message, invalid events, split input, short reads and output failures. The [Lean model](../../proofs/Transport.lean) checks 11 properties of integer step arithmetic and time budgets in exact ticks. It does not establish floating-point equivalence, compiler correctness, or correspondence between the model and the running code.
 
 The controller requires all frames to fit in the eager cache. It exposes prefetch decisions without scheduling background decoding. Streaming eviction, source wake notifications, shared atlas scheduling and native event-loop integration remain open.
 

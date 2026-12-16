@@ -31,7 +31,7 @@ class Persistence(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             mesh = Path(tmp) / "panel.obj"
             mesh.write_bytes(command("export", EXAMPLE, "panel", "obj"))
-            for spelling in ("slop", "kern"):
+            for spelling in ("metallang", "slop", "kern"):
                 self.assertEqual(command("import-obj", mesh, "--format", spelling),
                                  command("import-obj", mesh))
 
@@ -40,7 +40,7 @@ class Persistence(unittest.TestCase):
             file = Path(tmp) / "sales.ktb"
             file.write_bytes(command("export", EXAMPLE, "sales", "ktb"))
             self.assertEqual(command("query", file), command("export", EXAMPLE, "sales", "kern"))
-            for spelling in ("slop", "kern"):
+            for spelling in ("metallang", "slop", "kern"):
                 self.assertEqual(command("query", file, "--format", spelling), command("query", file))
             result = command("query", file, "data ?region=north sum(qty)", "--format", "ktb")
             self.assertEqual(result, command("export", EXAMPLE, "total", "ktb"))

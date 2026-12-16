@@ -1,12 +1,12 @@
-# A private CPU feature byte for Slop
+# A private CPU feature byte for Metal Lang
 
-A standalone x86-64 task without workers has only one writer to its CPU feature byte. Slop can update that byte with a store. On one laptop this helped 125 of 636 helper conditions with a fresh decision for each operation sequence. **All 48 program comparisons with prior Slop were inconclusive.** The measurements cover public development inputs. The scored results remain open.
+A standalone x86-64 task without workers has only one writer to its CPU feature byte. Metal Lang can update that byte with a store. On one laptop this helped 125 of 636 helper conditions with a fresh decision for each operation sequence. **All 48 program comparisons with prior Metal Lang were inconclusive.** The measurements cover public development inputs. The scored results remain open.
 
 ## What the machine runs
 
 The [C source](kernels.c) calls memchr and memcmp. The prepared GCC binary calls memchr at 0x156e and Clang at 0x154a. The local glibc 2.44 memchr resolved to __memchr_avx2 at offset 0x175ec0 in libc. Its loop at 0x175fc0 compares four 32-byte vectors, combines the masks with three OR instructions and tests one mask per 128 bytes. It can reuse a CPU decision across calls. The [Rust iterator](../../bench/rust/src/bin/micro.rs) compiled to a scalar byte loop for the search.
 
-The [Slop helpers](../../native/task/runtime.s) initially use SSE2 and share a feature byte. The [previous optimization](single_search.md) already delayed detection through 128 KiB for eligible single searches. A miss in the first 128 bytes could still execute a locked write even if the caller never needed AVX2.
+The [Metal Lang helpers](../../native/task/runtime.s) initially use SSE2 and share a feature byte. The [previous optimization](single_search.md) already delayed detection through 128 KiB for eligible single searches. A miss in the first 128 bytes could still execute a locked write even if the caller never needed AVX2.
 
 The [compiler](../../src/task_native.s) now specializes both helpers in standalone optimized x86-64 tasks without workers. It replaces each of three conditional updates with a two-byte NOP and a plain store, keeping the addressing byte. It replaces each of two final exchanges with a store to the same address. The old exchanged value was dead. The feature tests, checked ranges and thresholds are unchanged. Workers and network modules retain the synchronized instructions. Streams reject these operations. The [ABI](../../native/task/abi.md#forward-byte-search) and [verification notes](../../docs/verification.md#checked-slices) cover the assumptions.
 
@@ -14,7 +14,7 @@ Both measured programs changed in 14 instruction bytes and their CRC-32C seal. T
 
 ## Results
 
-Each [program](private_cache.py) ran 12 inputs for each of byte search and byte comparison. Process times include startup, I/O and exit. Prepared times include synchronization after input preparation. These [program intervals](private_cache.json) combine two schedules. The historical image key `Kern` denotes Slop and `Prior` denotes the compiler from `c41664f`. The candidate used the same native sources as that version with the cache change, built after the site update at `35ec7f3`.
+Each [program](private_cache.py) ran 12 inputs for each of byte search and byte comparison. Process times include startup, I/O and exit. Prepared times include synchronization after input preparation. These [program intervals](private_cache.json) combine two schedules. The historical image key `Kern` denotes Metal Lang and `Prior` denotes the compiler from `c41664f`. The candidate used the same native sources as that version with the cache change, built after the site update at `35ec7f3`.
 
 | Workload | Faster | Open | Slower |
 | --- | ---: | ---: | ---: |
@@ -25,7 +25,7 @@ Each [program](private_cache.py) ran 12 inputs for each of byte search and byte 
 | Prepared against Clang C | 23 | 1 | 0 |
 | Prepared against Rust | 15 | 9 | 0 |
 
-The [helper runner](prefix_batches.py) compared extracted instructions against prior Slop and bounds-checked libc. The [timer](prefix_batches.c) checks every answer. Each operation sequence uses a search (`s`), comparison (`c`), both orders (`cs`, `sc`), two comparisons followed by a search and another comparison (`ccsc`), or a search without cache storage (`null`). The 106 length and position pairs emphasize transition points. A first position equal to the length means a miss or equal inputs.
+The [helper runner](prefix_batches.py) compared extracted instructions against prior Metal Lang and bounds-checked libc. The [timer](prefix_batches.c) checks every answer. Each operation sequence uses a search (`s`), comparison (`c`), both orders (`cs`, `sc`), two comparisons followed by a search and another comparison (`ccsc`), or a search without cache storage (`null`). The 106 length and position pairs emphasize transition points. A first position equal to the length means a miss or equal inputs.
 
 | Helper conditions | Faster than prior Slop | Open | Slower | Faster than libc | Open | Slower |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -36,7 +36,7 @@ The [helper runner](prefix_batches.py) compared extracted instructions against p
 
 The reset run times 4 to 64 independent dispatch states on the same warm inputs. Each target pays for the reset inside the timed region. This isolates the early updates without repeating the clock calls. It does not model starting a new process. The single-sequence run includes ten cases where duplicate code showed a timing difference. Those cases remain open. All identical controls in the other runs were inconclusive.
 
-With a fresh decision, a 256-byte search that hit at 128 took 74.2% of prior Slop time and 119.5% of libc time. The ratios are geometric means across four placements. A large deficit remains when several calls exhaust the two deferrals. At length 4,096 with the first difference and match at 128, the reset `ccsc` sequence took 39.99 times libc time. Its search can pay for CPU detection after the two comparisons.
+With a fresh decision, a 256-byte search that hit at 128 took 74.2% of prior Metal Lang time and 119.5% of libc time. The ratios are geometric means across four placements. A large deficit remains when several calls exhaust the two deferrals. At length 4,096 with the first difference and match at 128, the reset `ccsc` sequence took 39.99 times libc time. Its search can pay for CPU detection after the two comparisons.
 
 An earlier screen tried [checking two SSE2 groups together](history/private_cache/paired.patch). A repeat with the reset protocol produced the rejected row above. It added 136 bytes and made some early matches slower. A 131,073-byte search without storage that hit at 217 took 17.0% longer. This implementation is outside the shipped compiler.
 

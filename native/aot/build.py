@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile a checked SlopLang stream to a relocatable Linux ELF object."""
+"""Compile a checked Metal Lang stream to a relocatable Linux ELF object."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -15,16 +15,17 @@ def build(source, cpu, output):
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         folder = Path(tmp)
         # Check and lower the very same bytes, including when the editor saves.
-        snapshot = folder / 'input.pig'
+        snapshot = folder / 'input.mlang'
         snapshot.write_bytes(source.read_bytes())
-        subprocess.run([HERE.parents[1]/'slop-cross','build',snapshot,'--io',
+        subprocess.run([HERE.parents[1]/'metallang-cross','build',snapshot,'--io',
                         '--stream','--target',cpu,'--no-solver','-o',folder/'ref.ksm'],
                        check=True)
         code = (HERE/'runtime.h').read_text() + '\n' + Lower(snapshot.read_text(), 8 if wide else 4).program()
         obj = folder / 'task.o'
         subprocess.run(['clang','--target='+cpu+'-linux-gnu','-x','c','-std=c11',
                         *(['-mavx2','-Dslop_run=slop_run_avx2',
-                           '-Dslop_storage=slop_storage_avx2'] if wide else []),
+                           '-Dslop_storage=slop_storage_avx2',
+                           '-Dmetallang_storage=metallang_storage_avx2'] if wide else []),
                         '-mllvm','-inline-threshold=1400','-Wno-error=pass-failed',
                         '-O3','-ffp-contract=off','-fno-math-errno','-fPIC',
                         '-ffreestanding','-fvisibility=hidden','-Werror',

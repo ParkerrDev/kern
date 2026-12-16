@@ -1,6 +1,6 @@
-# Slop improving Slop
+# Metal Lang improving Metal Lang
 
-Slop can propose a program, ask the existing compiler to disprove it, repair it with the counterexample and compare verified alternatives. A separate experiment applies the same process to the search engine and a compiler decision. Ordinary builds never start a search or install a winner.
+Metal Lang can propose a program, ask the existing compiler to disprove it, repair it with the counterexample and compare verified alternatives. A separate experiment applies the same process to the search engine and a compiler decision. Ordinary builds never start a search or install a winner.
 
 [Try the commands](../../synthesis/objectives.md) · [Read the measurements](evidence/summary.kn) · [Replay the checks](#replay)
 
@@ -8,7 +8,7 @@ Slop can propose a program, ask the existing compiler to disprove it, repair it 
 
 The [distance rule](../../examples/synthesis/distance.spec.kn) fixes the answer for every pair of signed 64-bit inputs. Each objective tried 32 distinct sources, including the incumbent and an intentionally wrong operator. The wrong program failed with E34. Thirty-one passed. Each selected result ran against six reserved examples on x86-64 and emulated AArch64.
 
-| Complete Slop source | o200k_base | x86-64 bytes | AArch64 bytes |
+| Complete Metal Lang source | o200k_base | x86-64 bytes | AArch64 bytes |
 | --- | ---: | ---: | ---: |
 | [Original two-instruction genome](../../examples/synthesis/seed.kn) | 102 | 825 | 1,028 |
 | [Smallest combined binaries](evidence/bytes/winner.kn) | 46 | 736 | 888 |
@@ -16,11 +16,11 @@ The [distance rule](../../examples/synthesis/distance.spec.kn) fixes the answer 
 
 Counts include the final newline and full ELF startup code. Sharing the difference in a binding saved executable bytes. Repeating the subtraction saved tokens. The [40 paired native batches](evidence/benchmark/run.kn) each included one million calls with answer checks. Median batch times were 6.744 ms for the incumbent and 5.961 ms for the size winner. These figures include the harness and process startup.
 
-A second route [solved the rule directly](evidence/solve/run.kn) after three counterexamples. Slop [proved symmetry, zero on the diagonal and nonnegativity](evidence/laws/laws.kn) and retained three false conjectures in the [trial ledger](evidence/laws/run.kn). The [genetic repair example](evidence/refine/run.kn) learned absolute value in two rounds of 16 attempts. Its first candidate had zero training error and failed the exact rule on -1.
+A second route [solved the rule directly](evidence/solve/run.kn) after three counterexamples. Metal Lang [proved symmetry, zero on the diagonal and nonnegativity](evidence/laws/laws.kn) and retained three false conjectures in the [trial ledger](evidence/laws/run.kn). The [genetic repair example](evidence/refine/run.kn) learned absolute value in two rounds of 16 attempts. Its first candidate had zero training error and failed the exact rule on -1.
 
 ## Did search get better?
 
-[The outer search](tune.py) evaluated 15 choices of tournament pressure, immigration, crossover, repeated mutation and initialization on six functions with eight seeds. Slop selected the highest exact count and broke ties with effort. An unsuccessful trial paid the full attempt budget. Selection consumed 1,080,000 proposals. The [frozen result](evidence/tuning/policy.kn) adds a short deterministic sweep of single instructions and changes sampling frequencies.
+[The outer search](tune.py) evaluated 15 choices of tournament pressure, immigration, crossover, repeated mutation and initialization on six functions with eight seeds. Metal Lang selected the highest exact count and broke ties with effort. An unsuccessful trial paid the full attempt budget. Selection consumed 1,080,000 proposals. The [frozen result](evidence/tuning/policy.kn) adds a short deterministic sweep of single instructions and changes sampling frequencies.
 
 The following 192 tests used eight different functions and seeds 901 through 924. Each method spent 1,500 attempts per test. An independent scalar evaluator had to agree with every training and reserved row. This is finite test coverage. These functions are small integer tasks with related operators.
 
@@ -40,7 +40,7 @@ The tuned policy gained 46 cases and lost 26. It regressed on clipped difference
 
 ## Optimizing the engine
 
-[The specializer](../../synthesis/policy.py) combines four optional changes. A Slop program packs operand counts from the encoding declaration. Another transformation caches initial column offsets, another exits completed opcode branches early and the last specializes the row evaluator to absolute loss. An incompatible metric must fail before search. Policy files contain six integers giving flags, parent draw, immigration interval, crossover draw, repeated mutation draw and initialization. The policy affects the checkpoint fingerprint.
+[The specializer](../../synthesis/policy.py) combines four optional changes. A Metal Lang program packs operand counts from the encoding declaration. Another transformation caches initial column offsets, another exits completed opcode branches early and the last specializes the row evaluator to absolute loss. An incompatible metric must fail before search. Policy files contain six integers giving flags, parent draw, immigration interval, crossover draw, repeated mutation draw and initialization. The policy affects the checkpoint fingerprint.
 
 [The experiment](engine.py) checked all 65,536 instruction words and compared complete search archives at all eight input widths on both CPU backends for all 16 combinations. Every pair had to agree. Earlier exploratory runs with only the first three changes showed no dependable speed benefit. An initial size-constrained timing run retained the incumbent. The final experiment included the absolute-loss specialization and evaluated a separate held-out workload.
 
@@ -71,7 +71,7 @@ The [experimental selection pass](select.kn) decides which comparisons can use a
 Use the prerequisites in [Program by objective](../../synthesis/objectives.md), a C compiler and `tiktoken==0.14.0` in the checkout virtual environment. Choose an allowed CPU on the measurement host. The checked-in sample was collected from revision `f51bd8f`. The audit and evidence files were added afterward. Compiler hashes can differ when debug sections contain a different build path.
 
 ```sh
-make slop slop-cross solver
+make metallang metallang-cross solver
 uv pip install --python .venv/bin/python tiktoken==0.14.0
 make synth-test
 python3 -B -m evaluation.selfhost.audit
@@ -81,4 +81,4 @@ python3 -B -m evaluation.observe report build/study.host.json
 python3 -B -m evaluation.selfhost.audit build/study
 ```
 
-The [audit](audit.py) replays winner certificates and laws, checks coverage and budgets for every policy trial, reconstructs the recorded decision, recomputes timing intervals and runs [Slop laws over the summary](audit.kn). A deliberately corrupted token result must fail. The audit tests these particular recorded claims. A change in winners, task outcomes or measurements warrants a new review. A full replay regenerates the trials, executables and intermediate sources. No formal evaluation scores or release permissions follow from these development measurements.
+The [audit](audit.py) replays winner certificates and laws, checks coverage and budgets for every policy trial, reconstructs the recorded decision, recomputes timing intervals and runs [Metal Lang laws over the summary](audit.kn). A deliberately corrupted token result must fail. The audit tests these particular recorded claims. A change in winners, task outcomes or measurements warrants a new review. A full replay regenerates the trials, executables and intermediate sources. No formal evaluation scores or release permissions follow from these development measurements.

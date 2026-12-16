@@ -1,12 +1,12 @@
 # KTB1 binary tables
 
-Use KTB1 to store a [Slop table](table.md) or [query result](query.md) and
+Use KTB1 to store a [Metal Lang table](table.md) or [query result](query.md) and
 read it back with the same names, column order, row order, types and values.
 It distinguishes null from empty text and preserves every signed 64-bit
 integer. Text keeps its exact Unicode code points. The binary format also carries byte strings and binary64 values.
 The text syntax accepts integers, text and nulls. Both reject booleans.
 
-[Native task helpers](native/README.md) read tables, replay logs and frame transactions in Slop.
+[Native task helpers](native/README.md) read tables, replay logs and frame transactions in Metal Lang.
 
 ## Store and query
 
@@ -77,7 +77,7 @@ This experimental Python codec consumes one complete table at a time. The
 decoder takes immutable bytes and raises `ValueError` for an invalid file.
 When reading a stream, read at most `MAX_FILE + 1` bytes so an oversized
 file fails before the caller buffers it in full. The codec is outside
-Slop's proof boundary.
+Metal Lang's proof boundary.
 
 ## File layout
 

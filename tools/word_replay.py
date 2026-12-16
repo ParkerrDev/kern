@@ -1,4 +1,4 @@
-"""Independently check KPM1 word functions against a separate SlopLang specification."""
+"""Independently check KPM1 word functions against a separate Metal Lang specification."""
 import argparse
 import hashlib
 import json

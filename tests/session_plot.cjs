@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const site = fs.readFileSync("docs/site.js", "utf8");
 const page = fs.readFileSync("docs/index.html", "utf8");
-const slopData = JSON.parse(fs.readFileSync("docs/data.js", "utf8").slice("const kernData = ".length).trim().slice(0, -1));
+const metalData = JSON.parse(fs.readFileSync("docs/data.js", "utf8").slice("const kernData = ".length).trim().slice(0, -1));
 const nodes = {};
 function node() {
   return {
@@ -21,7 +21,7 @@ function $(id) {
 }
 const methods = site.slice(site.indexOf("function drawSession()"), site.indexOf("function drawOrder()")) +
   site.slice(site.indexOf("function drawTimingPairs("), site.indexOf('$("compact-metric").addEventListener'));
-const context = { $, slopData, document: {createElement: node}, languages: {winner: a => Math.min(...a)} };
+const context = { $, metalData, document: {createElement: node}, languages: {winner: a => Math.min(...a)} };
 vm.runInNewContext(methods, context);
 for (const phase of ["literal", "startup", "recheck", "total", "edit", "combined", "pair", "check", "build", "literal"]) {
   $("session-phase").value = phase;
@@ -33,9 +33,9 @@ for (const phase of ["literal", "startup", "recheck", "total", "edit", "combined
   for (const id of ["session-dependencies", "session-rechecks"]) assert.equal($(id).hidden, !projected);
   for (const id of ["session-edits", "session-intro"]) assert.equal($(id).hidden, !editing);
   for (const id of ["session-original", "session-legacy"]) assert.equal($(id).hidden, editing || projected || literal);
-  const values = literal ? slopData.dispatch[phase === "literal" ? "recheck" : "total"] : slopData.dependencies[phase];
+  const values = literal ? metalData.dispatch[phase === "literal" ? "recheck" : "total"] : metalData.dependencies[phase];
   const expected = projected || literal ? [0,1,2,3,4,5,7,8,6,9].map(i => values[i])
-    : (editing ? slopData.incremental : slopData.sessions)[phase];
+    : (editing ? metalData.incremental : metalData.sessions)[phase];
   const [head, ...content] = $("session-results").children;
   assert.equal(head.children[3].textContent, projected || literal ? "Now" : editing ? "Scoped" : "Session");
   const rows = content.filter(el => el.className === "timing");

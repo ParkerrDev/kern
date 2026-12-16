@@ -7,7 +7,7 @@ with the frame itself as the exact layout size. The caller supplies device
 pixels after display scaling. Fractional frames, animated snapping, decoding
 and rendering remain with the host.
 
-```slop
+```metallang
 fn main(field) = image_axis(0, 100, 100, 100, 300, 1, field)
 ```
 
@@ -52,7 +52,7 @@ and keeps the largest scaled product at or below 2^48.
 ## Checks
 
 Run `python3 -B rune/image/test_image.py` from the repository root with
-`slop-cross`, Z3 and `qemu-aarch64-static` available. The test adds
+`metallang-cross`, Z3 and `qemu-aarch64-static` available. The test adds
 [main.kn](main.kn), checks the [external laws](image.laws.kn) in strict
 mode and runs the resulting x86-64 and AArch64 binaries. It checks
 [Rune's placement examples](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-image/src/place_tests.rs#L11-L189),

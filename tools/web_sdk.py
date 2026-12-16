@@ -34,9 +34,9 @@ def compile_examples(work):
     files = {"ripples.kn": (ROOT / "docs/web/ripples.kn").read_bytes(),
              "ripples.wasm": (BUILD / "ripples.wasm").read_bytes(),
              "ripples-simd.wasm": (BUILD / "ripples-simd.wasm").read_bytes(),
-             "slop-web.html": web_demo.bundle().encode()}
+             "metallang-web.html": web_demo.bundle().encode()}
     relaxed = work / "ripples-relaxed.wasm"
-    subprocess.run([ROOT / "slop", "build", "docs/web/ripples.kn", "--target", "wasm32",
+    subprocess.run([ROOT / "metallang", "build", "docs/web/ripples.kn", "--target", "wasm32",
                     "--batch", "--relaxed-simd", "-o", relaxed], cwd=ROOT, check=True, timeout=30)
     files[relaxed.name] = relaxed.read_bytes()
     for name, methods in (("colors", ("rgba", "luma", "mix")), ("rolling", ("push", "recent", "reset")),
@@ -77,12 +77,12 @@ def compile_examples(work):
                 batch.append("--opt")
             if suffix.endswith("-simd"):
                 batch.append("--simd")
-            subprocess.run([ROOT / "slop", "build", source, "--target", "wasm32",
+            subprocess.run([ROOT / "metallang", "build", source, "--target", "wasm32",
                             *flags, *batch, *exports, "-o", library], cwd=ROOT, check=True, timeout=30)
             files[library.name] = library.read_bytes()
     template = (ROOT / "tools/web_rolling.html").read_text()
     binary = base64.b64encode(files["rolling-i32.wasm"]).decode()
-    files["slop-rolling.html"] = template.replace("ROLLING_WASM", binary).encode()
+    files["metallang-rolling.html"] = template.replace("ROLLING_WASM", binary).encode()
     for name, source in (("count", (ROOT / "bench/web/count.kn").read_bytes()),
                          ("utf8", (ROOT / "examples/utf8.kn").read_bytes()),
                          ("columns", (ROOT / "docs/web/columns.kn").read_bytes()),
@@ -107,18 +107,18 @@ def compile_examples(work):
                 flags.append("--chunks")
             if suffix.endswith("-vector"):
                 flags.append("--simd")
-            subprocess.run([ROOT / "slop", "build", src, *flags, "-o", binary],
+            subprocess.run([ROOT / "metallang", "build", src, *flags, "-o", binary],
                            cwd=ROOT, check=True, timeout=30)
             files[binary.name] = binary.read_bytes()
         if name.startswith("paint"):
             page = web_paint.bundle(compact=name == "paint-compact", binary=binary)
-            files["slop-" + name + ".html"] = page.encode()
+            files["metallang-" + name + ".html"] = page.encode()
     return files
 
 
 def package(work):
     files = compile_examples(work)
-    for item in ("slop.mjs", "slop.d.mts", "kern.mjs", "worker.mjs", "kern.d.mts", "library.mjs", "library.d.mts",
+    for item in ("metallang.mjs", "metallang.d.mts", "slop.mjs", "slop.d.mts", "kern.mjs", "worker.mjs", "kern.d.mts", "library.mjs", "library.d.mts",
                  "library-worker.mjs",
                  "chunks.mjs", "chunk-worker.mjs", "chunks.d.mts"):
         files[item] = (ROOT / "docs/web" / item).read_bytes()
@@ -131,16 +131,16 @@ def package(work):
     files["SHA256SUMS"] = "".join(
         f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(files.items())
     ).encode()
-    archive = work / "slop-web.zip"
+    archive = work / "metallang-web.zip"
     with ZipFile(archive, "w") as package_file:
         for name, data in sorted(files.items()):
-            entry = ZipInfo("slop-web/" + name)
+            entry = ZipInfo("metallang-web/" + name)
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             package_file.writestr(entry, data, compress_type=ZIP_DEFLATED, compresslevel=9)
     with ZipFile(archive) as package_file:
         package_file.extractall(work / "verify")
-    subprocess.run(["node", "check.mjs"], cwd=work / "verify/slop-web", check=True, timeout=90)
+    subprocess.run(["node", "check.mjs"], cwd=work / "verify/metallang-web", check=True, timeout=90)
     return archive.replace(BUILD / archive.name)
 
 

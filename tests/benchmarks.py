@@ -70,7 +70,7 @@ class Pilot(unittest.TestCase):
         page = Page()
         page.feed(Path("docs/index.html").read_text())
         self.assertTrue({"word-laws", "word-replay", "word-mask", "word-result"} <= page.ids)
-        self.assertIn("https://github.com/ParkerrDev/slop-lang/blob/master/docs/word-replay.md", page.links)
+        self.assertIn("https://github.com/ParkerrDev/metal-lang/blob/master/docs/word-replay.md", page.links)
         data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
         self.assertEqual(data["wordChecks"], [
             {"mask": str(m), "value": str(42 ^ m), "code": None if m else "E35"}
@@ -2592,21 +2592,27 @@ class Pilot(unittest.TestCase):
         self.assertIn("| 7 then 12 | 7 | 7 |", report)
         self.assertIn("| 12 then 7 | 12 | 7 |", report)
 
+    def test_source_aliases(self):
+        for folder in (Path("examples"), Path("docs/bank")):
+            for source in folder.glob("*.mlang"):
+                old = source.with_suffix(".kn" if source.name == "pig.mlang" else ".pig")
+                self.assertEqual(source.read_bytes(), old.read_bytes(), source)
+
     def test_launch_examples(self):
         version = Path("packaging/manifest").read_text().splitlines()[0].split()[2]
         home = Path("docs/index.html").read_text()
         self.assertIn(f'v{version} <span>In development</span>', home)
-        self.assertIn(f'SlopLang v{version}', Path("docs/bank/index.html").read_text())
+        self.assertIn(f'Metal Lang v{version}', Path("docs/bank/index.html").read_text())
         for name in ("pig", "cart", "search", "measurements", "recent"):
-            self.assertIn(f'download="{name}.pig"', home)
+            self.assertIn(f'download="{name}.mlang"', home)
         subprocess.run(["node", "--check", "docs/sprint.js"], check=True, timeout=10)
         cases = {"clamp": [(-7, 0), (42, 42), (145, 100)],
                  "abs": [(-1, 1), (0, 0), (-1000000, 1000000), (1000001, 0)]}
         with tempfile.TemporaryDirectory() as folder:
             for name, samples in cases.items():
                 binary = Path(folder) / name
-                flags = ["--no-solver"] if name == "clamp" else ["--spec", "examples/abs.spec.pig"]
-                subprocess.run(["./slop", "build", f"examples/{name}.pig", *flags, "-o", binary],
+                flags = ["--no-solver"] if name == "clamp" else ["--spec", "examples/abs.spec.mlang"]
+                subprocess.run(["./metallang", "build", f"examples/{name}.mlang", *flags, "-o", binary],
                                check=True, timeout=10)
                 for value, expected in samples:
                     result = subprocess.check_output([binary, str(value)], timeout=5)
@@ -2754,16 +2760,18 @@ class Pilot(unittest.TestCase):
                 self.assertEqual(row[name], f"{value:.4f}")
             self.assertEqual(row["Kern SIMD vs fastest peer"], case["result"])
 
-    def test_slop_pages(self):
+    def test_metal_lang_pages(self):
         for name in ("index.html", "web/index.html", "status.html", "leaderboard.html"):
             html = Path("docs", name).read_text()
             self.assertNotIn("ParkerrDev/kern", html)
-            self.assertIn(">SlopLang</a>", html)
+            self.assertIn(">Metal Lang</a>", html)
+            self.assertNotIn("SlopLang", html)
+            self.assertNotIn("ParkerrDev/slop-lang", html)
             self.assertNotRegex(html, r">[^<]*\bKern\b")
-        for asset in ("slop.svg", "die.svg", "mark.svg"):
+        for asset in ("metallang.svg", "die.svg", "mark.svg"):
             self.assertNotIn("kern", Path("docs", asset).read_text().lower())
-        self.assertIn("loadSlop", Path("docs/web/index.html").read_text())
-        self.assertIn("./slop check", Path("docs/index.html").read_text())
+        self.assertIn("loadMetalLang", Path("docs/web/index.html").read_text())
+        self.assertIn("./metallang check", Path("docs/index.html").read_text())
 
     def test_page_assets(self):
         # Keep the shared theme, artwork and scripts in sync across cached pages.
@@ -2803,8 +2811,8 @@ class Pilot(unittest.TestCase):
     def test_page(self):
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        repo = "https://github.com/ParkerrDev/slop-lang"
-        raw = "https://raw.githubusercontent.com/ParkerrDev/slop-lang/master/"
+        repo = "https://github.com/ParkerrDev/metal-lang"
+        raw = "https://raw.githubusercontent.com/ParkerrDev/metal-lang/master/"
         for link in page.links:
             if link.startswith("#"):
                 self.assertIn(link[1:], page.ids)

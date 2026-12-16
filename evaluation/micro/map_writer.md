@@ -1,8 +1,8 @@
 # Map insertion on x86-64
 
-The new Slop writer reduced prepared time on **19 of 49 scalar inputs and 22 of 49 batch inputs** against the previous writer. Scalar input 64 took 10% to 11% less time. The scalar program regressed on edge-eight in both modes. Batch prepared time regressed on 5, chain, late-even and late-odd. Both callers used more instructions on 11 map inputs and all 14 controls.
+The new Metal Lang writer reduced prepared time on **19 of 49 scalar inputs and 22 of 49 batch inputs** against the previous writer. Scalar input 64 took 10% to 11% less time. The scalar program regressed on edge-eight in both modes. Batch prepared time regressed on 5, chain, late-even and late-odd. Both callers used more instructions on 11 map inputs and all 14 controls.
 
-Both callers finished sooner than Clang, GCC and Rust on every whole-process map comparison here. Prepared time tells a different story. Clang beat scalar Slop on ten inputs including zero1 and zero32. GCC beat it on changed. Clang also beat the batch program on tag-first and tag-last, two new inputs that force collisions with key zero.
+Both callers finished sooner than Clang, GCC and Rust on every whole-process map comparison here. Prepared time tells a different story. Clang beat scalar Metal Lang on ten inputs including zero1 and zero32. GCC beat it on changed. Clang also beat the batch program on tag-first and tag-last, two new inputs that force collisions with key zero.
 
 ## What changed
 
@@ -10,7 +10,7 @@ The [scalar task](kernels.kn) and [batch task](bulk.kn) insert every row with `p
 
 The [C program](kernels.c) stores two 32-bit fields and a presence byte in each 12-byte slot. In the Clang process image, 0x1daf checks presence, 0x1dc0 compares the key and 0x1dc5 and 0x1dc8 advance and mask the index. GCC multiplies the index by 12 at 0x164c, checks presence at 0x1653 and stores the pair and flag at 0x1661 and 0x1665. The [Rust source](../../bench/rust/src/bin/micro.rs) bounds each search by table length. Its executable checks the option tag at 0x19c24, compares the key at 0x19c2b and decrements the probe budget at 0x19c38. The tag and pair stores are at 0x19c46 and 0x19c4c.
 
-Slop uses eight-byte slots. The header stores the position of key zero plus one, or zero when that key is absent. Until the first displacement this tag can only be zero or one. The old insertion loop tested for displacement at 0xc4e after each nonfinal row. The [new writer](../../native/task/runtime.s) tests on entry at 0xc13 and negates the decremented tag at 0xc1c. This gives the smallest key that can match by its low word alone. The distinction matters because an empty slot and a stored pair of zeros have identical bytes.
+Metal Lang uses eight-byte slots. The header stores the position of key zero plus one, or zero when that key is absent. Until the first displacement this tag can only be zero or one. The old insertion loop tested for displacement at 0xc4e after each nonfinal row. The [new writer](../../native/task/runtime.s) tests on entry at 0xc13 and negates the decremented tag at 0xc1c. This gives the smallest key that can match by its low word alone. The distinction matters because an empty slot and a stored pair of zeros have identical bytes.
 
 In the scalar process image the first lane compares the keys at 0xc2b and checks the threshold at 0xc30. A new zero sets the tag and increments the count. A different key can be written directly only to a vacant slot. The store at 0xc35 precedes the next load at 0xc46, so later rows can replace earlier ones. The second lane can reuse the first lane's store for an insertion. Both stores check for the end before another read.
 
@@ -20,7 +20,7 @@ Two exploratory versions promoted scalar locals to registers across map operatio
 
 ## Results
 
-Each entry counts lower / unresolved / higher readings for the new Slop program. Slop denotes scalar queries and Batch denotes batch queries. Prior and Earlier are their respective previous builds. Other covers 14 inputs across seven operations. The [complete table](history/map_writer/comparisons.csv) includes duplicate controls, timing intervals, instruction ranges and memory verdicts.
+Each entry counts lower / unresolved / higher readings for the new Metal Lang program. Metal Lang denotes scalar queries and Batch denotes batch queries. Prior and Earlier are their respective previous builds. Other covers 14 inputs across seven operations. The [complete table](history/map_writer/comparisons.csv) includes duplicate controls, timing intervals, instruction ranges and memory verdicts.
 
 | Inputs | Slop caller | Against | Prepared time | Process time | Instructions | Peak RSS | Minor faults |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -86,7 +86,7 @@ All 552 [reply checks](test_map_writer.py) passed, covering both sources, both p
 
 ## Timing and controls
 
-The study builds both cross compilers from `9026d35`, applying the [writer patch](history/map_writer/writer.patch) only to the candidate. This isolates the writer from later changes such as word spans. Slop uses `--io --no-solver --target x86_64 --opt`. Clang 23.1.5 and GCC 16.2.1 compile C17 at `-O3`. Rust 1.99.0 uses the locked release profile. Table representation, initialization, allocation and code position differ. Adding writer code moves later parts of the Slop programs. Timing cannot isolate the effects of layout.
+The study builds both cross compilers from `9026d35`, applying the [writer patch](history/map_writer/writer.patch) only to the candidate. This isolates the writer from later changes such as word spans. Metal Lang uses `--io --no-solver --target x86_64 --opt`. Clang 23.1.5 and GCC 16.2.1 compile C17 at `-O3`. Rust 1.99.0 uses the locked release profile. Table representation, initialization, allocation and code position differ. Adding writer code moves later parts of the Metal Lang programs. Timing cannot isolate the effects of layout.
 
 After 12 exploratory comparisons on 26 inputs, the programs were fixed for all schedules. Pilot times are excluded. Prepared time includes synchronization, table construction, queries and reply construction. Process time includes launch, I/O and exit. Each launch must return complete expected output, empty diagnostics and success.
 
@@ -114,7 +114,7 @@ Use the revision introducing this study. Replay needs Python and NumPy. Native o
 export OPENBLAS_NUM_THREADS=1 CARGO_BUILD_JOBS=1
 python3 -m evaluation.micro.writer_results
 python3 -m unittest evaluation.micro.test_map_writer
-make -j1 slop-cross
+make -j1 metallang-cross
 python3 -m evaluation.micro.test_map_writer
 ```
 

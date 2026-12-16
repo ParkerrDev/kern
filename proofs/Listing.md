@@ -1,20 +1,20 @@
 # Directory membership and order
 
-[Listing.lean](Listing.lean) proves properties of a finite directory observation. The [binding test](../tests/listing_proofs.py) also checks concrete output from [lls](../utilities/lls.kn) against executable Lean definitions. LAW-011 and LAW-012 remain `NOT_RUN`. The full mapping from arbitrary Slop executions to the model is open.
+[Listing.lean](Listing.lean) proves properties of a finite directory observation. The [binding test](../tests/listing_proofs.py) also checks concrete output from [lls](../utilities/lls.kn) against executable Lean definitions. LAW-011 and LAW-012 remain `NOT_RUN`. The full mapping from arbitrary Metal Lang executions to the model is open.
 
 ## Reproduce
 
 Use Linux x86-64 with Lean 4.34.0 (commit `293d5d0c0c3f3dded4688b3ccd6a33939ac5102b`), its bundled `leanchecker`, the cross-build tools and `qemu-aarch64-static`. From the repository root run the following commands.
 
 ```sh
-make slop slop-cross
+make metallang metallang-cross
 lean -j1 -t0 -DwarningAsError=true proofs/Listing.lean
 python3 -B tests/listing_proofs.py --out build/listing-replay
 ```
 
 Use a new directory or omit `--out` for a temporary run. Supply `--contract /path/to/formal_laws.md` to require the original v0.1 file. By default the runner checks the extracted package when present. Otherwise it reports `contract_available=false` with the expected SHA-256 values only. A changed contract or a changed utility source stops the run.
 
-The output directory contains both Lean modules, their replay logs, rejected assertions, Slop sources, four native images and `evidence.json`. The receipt binds the source, compiler, proof, executable, fixtures, expected and observed streams, flags, dependency files and tools by SHA-256. It assumes a trusted checkout and collision resistance. It provides no signature or independently controlled evaluation. The test directory contains raw Linux filenames including a newline and invalid UTF-8.
+The output directory contains both Lean modules, their replay logs, rejected assertions, Metal Lang sources, four native images and `evidence.json`. The receipt binds the source, compiler, proof, executable, fixtures, expected and observed streams, flags, dependency files and tools by SHA-256. It assumes a trusted checkout and collision resistance. It provides no signature or independently controlled evaluation. The test directory contains raw Linux filenames including a newline and invalid UTF-8.
 
 ## LAW-011
 

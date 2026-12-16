@@ -1,19 +1,19 @@
 # Foundations, LAW-001 through LAW-006
 
-[The executable Slop example](foundations.kn), [the Lean definitions](Foundations.lean)
+[The executable Metal Lang example](foundations.kn), [the Lean definitions](Foundations.lean)
 and [the replay controls](../tests/foundations.py) exercise six public v0.1
 specifications. All six acceptance statuses remain `NOT_RUN`. The concurrency
 model has no corresponding safe parallel task implementation yet.
 
 ## Reproduce
 
-Run these commands from the project root. Build the existing Slop compilers
+Run these commands from the project root. Build the existing Metal Lang compilers
 first. The replay used Lean 4.34.0 with its bundled leanchecker, the local Z3
 binary, an x86-64 Linux host and QEMU user mode for AArch64.
 
 ```sh
 lean -j1 -t0 proofs/Foundations.lean
-./slop check proofs/foundations.kn
+./metallang check proofs/foundations.kn
 python3 -B tests/foundations.py --out build/foundations-replay
 ```
 
@@ -50,7 +50,7 @@ build/foundations-replay/x86_64 2 1 11
 build/foundations-replay/x86_64 3 255 1
 ```
 
-These print 9223372036854775806, -1, 23 and -1 respectively. Slop runs
+These print 9223372036854775806, -1, 23 and -1 respectively. Metal Lang runs
 six additional external laws in strict mode against the public dispatcher.
 The harness requires an exact sequence of satisfiability and refutation
 results. Some queries must be satisfiable to establish nonempty domains
@@ -62,19 +62,19 @@ their independent soundness.
 
 | Law | Checked facts | Remaining connection |
 | --- | --- | --- |
-| LAW-001 | `law001` proves successor inequality for all Lean naturals with no axioms. Slop checks `successor_differs` and `successor_fixed` over unbounded nonnegative mathematical integers. | The interpretation of Slop nat as nonnegative SMT Int and its translation are trusted. Recursive calls, admissions and false laws have rejection controls. |
-| LAW-002 | `law002` proves the exact floor midpoint and each intermediate bound for arbitrary positive width. `law002_reversed` proves rejection of reversed endpoints in the reference. | The Slop path uses nonnegative i64 operands through 2^63 minus one. The dispatcher checks ordering before calling midpoint. |
-| LAW-003 | `makeIndex` constructs an index tied to a list. `law003_create`, `law003_failure`, `law003_empty` and `law003_access` prove both result directions, zero-length exclusion and exact access. Slop verifies the integer constructor and a reader for arbitrary four-element contents. | Slop returns an integer, then checks it in its own access context. The Lean dependent type is stronger. The full compiler and all sequence operations remain outside this argument. |
-| LAW-004 | `law004` proves overflow equivalence and the exact success value for every unsigned width. `law004_encoding` relates the result to the -1 encoding. The subtraction test uses b at most top. | The Slop helper handles 8 and 63 bits through the example CLI. There is one pure build profile. No separate debug versus optimized check or universal lowering theorem follows. |
-| LAW-005 | `law005` derives allocation, generation, live owner, actor, bounds, alignment, exact initialized read or exact write update for successful word accesses. The move, release and reuse theorems exclude stale authority even at a recycled address. | The model assumes authentic permits, fresh generations, correctly mapped storage, mathematical addresses and eight-byte aligned slots. It has no temporary loans, foreign accesses or resource exhaustion. Slop controls cover initialized immutable arrays, moves and raw boundary rejection. General runtime soundness remains open. |
-| LAW-006 | `law006` orders each conflicting pair of overlapping word accesses under a common phase policy. A slot has one exclusive owner or is shared read-only. Each actor has unique sequence numbers inside each phase. A completion barrier separates phases. | The model assumes barrier semantics and excludes all atomics and external actors. Slop rejects unsupported mutation, spawn and atomic forms. This cannot satisfy SAF-011 or demonstrate synchronization on a real concurrent runtime. |
+| LAW-001 | `law001` proves successor inequality for all Lean naturals with no axioms. Metal Lang checks `successor_differs` and `successor_fixed` over unbounded nonnegative mathematical integers. | The interpretation of Metal Lang nat as nonnegative SMT Int and its translation are trusted. Recursive calls, admissions and false laws have rejection controls. |
+| LAW-002 | `law002` proves the exact floor midpoint and each intermediate bound for arbitrary positive width. `law002_reversed` proves rejection of reversed endpoints in the reference. | The Metal Lang path uses nonnegative i64 operands through 2^63 minus one. The dispatcher checks ordering before calling midpoint. |
+| LAW-003 | `makeIndex` constructs an index tied to a list. `law003_create`, `law003_failure`, `law003_empty` and `law003_access` prove both result directions, zero-length exclusion and exact access. Metal Lang verifies the integer constructor and a reader for arbitrary four-element contents. | Metal Lang returns an integer, then checks it in its own access context. The Lean dependent type is stronger. The full compiler and all sequence operations remain outside this argument. |
+| LAW-004 | `law004` proves overflow equivalence and the exact success value for every unsigned width. `law004_encoding` relates the result to the -1 encoding. The subtraction test uses b at most top. | The Metal Lang helper handles 8 and 63 bits through the example CLI. There is one pure build profile. No separate debug versus optimized check or universal lowering theorem follows. |
+| LAW-005 | `law005` derives allocation, generation, live owner, actor, bounds, alignment, exact initialized read or exact write update for successful word accesses. The move, release and reuse theorems exclude stale authority even at a recycled address. | The model assumes authentic permits, fresh generations, correctly mapped storage, mathematical addresses and eight-byte aligned slots. It has no temporary loans, foreign accesses or resource exhaustion. Metal Lang controls cover initialized immutable arrays, moves and raw boundary rejection. General runtime soundness remains open. |
+| LAW-006 | `law006` orders each conflicting pair of overlapping word accesses under a common phase policy. A slot has one exclusive owner or is shared read-only. Each actor has unique sequence numbers inside each phase. A completion barrier separates phases. | The model assumes barrier semantics and excludes all atomics and external actors. Metal Lang rejects unsupported mutation, spawn and atomic forms. This cannot satisfy SAF-011 or demonstrate synchronization on a real concurrent runtime. |
 
 Lean imports Init and prints the axiom dependencies of all 15 named
 theorems. They use at most propositional extensionality and quotient
 soundness. The replay rejects other axiom dependencies and runs the bundled
 kernel checker on the two compiled proof modules. The four negative model
 controls reject a stale dependent index, two unauthorized writes and an
-uninitialized read. These checks are separate from rejection by Slop.
+uninitialized read. These checks are separate from rejection by Metal Lang.
 
 ## Binding the two arithmetic bodies
 

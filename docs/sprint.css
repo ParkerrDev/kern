@@ -40,7 +40,7 @@
 .sprint-track i::after { content: ""; display: block; height: 100%; width: var(--elapsed); background: currentColor }
 .sprint-track span {
   position: absolute; left: var(--elapsed); transform: translateX(-50%); bottom: 1px;
-  width: 94px; aspect-ratio: 4/3; background: url(bank/trot.webp?v=03c95f113cb9) no-repeat; background-size: 600% 400%;
+  width: 94px; aspect-ratio: 4/3; background: url(bank/trot.webp?v=3e3c6031d819) no-repeat; background-size: 600% 400%;
 }
 :is(.sprint-blood, .sprint-rust, .sprint-c) .sprint-track span { width: 43px; aspect-ratio: 1; bottom: 13px }
 .sprint-blood .sprint-track span { background: url(logos/blood.svg) no-repeat center/cover }

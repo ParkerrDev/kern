@@ -6,18 +6,18 @@ For example, a GET receiving Content-Length 3 and the bytes `abcTail` yields `ab
 
 ## Replay
 
-Use Linux x86-64, Lean 4.34.0 with the matching leanchecker, Python 3 with SSL support, GNU binutils, glibc, OpenSSL development libraries and CLI, and the Slop build prerequisites including Z3. The tests bind only to IPv4 and IPv6 loopback. The TLS test creates a disposable self-signed certificate for 127.0.0.1, loads its temporary key into the server, unlinks the key and supplies the certificate as a local client trust root.
+Use Linux x86-64, Lean 4.34.0 with the matching leanchecker, Python 3 with SSL support, GNU binutils, glibc, OpenSSL development libraries and CLI, and the Metal Lang build prerequisites including Z3. The tests bind only to IPv4 and IPv6 loopback. The TLS test creates a disposable self-signed certificate for 127.0.0.1, loads its temporary key into the server, unlinks the key and supplies the certificate as a local client trust root.
 
 ```sh
 lean -j1 -t0 -DwarningAsError=true proofs/Framing.lean
-make slop
+make metallang
 python3 -B tests/framing_proofs.py
 ```
 
 To exercise both targets, add Clang, LLD, qemu-aarch64-static and an AArch64 sysroot with lib/ld-linux-aarch64.so.1 and lib/aarch64-linux-gnu containing glibc, OpenSSL 3 and their dependencies.
 
 ```sh
-make slop slop-cross
+make metallang metallang-cross
 python3 -B tests/framing_proofs.py --arm-root .research/arm64/usr --out build/framing-controls
 ```
 
@@ -55,6 +55,6 @@ The source review connects the unextracted code paths as follows.
 
 * response_head and response_field supply the sections and declarations. read_line, scalar, extensions and field_section supply lexical checks. consume, chunk_end and chunks operate on the unread portion of wire and later reads. The correspondence assumes these routines maintain byte order and cursor accounting across fragments.
 * resolve compares the saved and current scheme, effective port and address tag. It compares normalized host lengths and bytes or all eight address words. A relative reference retains the origin. The only custom-header construction loop in build_request runs below fields. After arguments finish, no redirect adds fields. The request adapter must transmit only the constructed prefix.
-* The observed client must use the reviewed control flow. The proof does not mechanically verify the whole task parser, URL normalization, source extraction, assembler, linker, Slop compiler, foreign adapters, OS, TLS provider, loader, late-loaded dependencies, hardware or emulator. SHA-256 pins rely on collision resistance. Independent review is still necessary for any updated source or evidence pin.
+* The observed client must use the reviewed control flow. The proof does not mechanically verify the whole task parser, URL normalization, source extraction, assembler, linker, Metal Lang compiler, foreign adapters, OS, TLS provider, loader, late-loaded dependencies, hardware or emulator. SHA-256 pins rely on collision resistance. Independent review is still necessary for any updated source or evidence pin.
 
 The 36 byte examples and 11 additional parser cases include identical response headers for HEAD, GET and POST, method rewrites, interim responses, truncation, numeric overflow, chunk separators and trailers, body-forbidden responses, a payload spanning the receive buffer and writes fragmented one byte at a time. TCP may coalesce writes. Thirteen routing controls include port-only, host-only and same-port scheme changes, return to the original origin, repeated custom fields, POST redirects, IPv6 spelling, normalized explicit ports, downgrade, userinfo and proxy rejection before connecting. AArch64 runs use emulation. These public controls leave both acceptance statuses unchanged.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Write Metal Lang"
+  short_description: "Write and verify a Metal Lang program"
+  default_prompt: "Use $metal-lang-write to implement this behavior in Metal Lang and check it against an independent specification."

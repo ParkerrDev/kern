@@ -1,14 +1,14 @@
 # Checking four readings together
 
-[Slop’s rolling sum](../../docs/web/rolling.kn) keeps the last 64 valid readings. Rejected values return `-1` and leave the window alone. With `--opt`, Node spent 13.8% to 14.7% less time on the i32 boundary fixture than it did with [58a6239](https://github.com/ParkerrDev/slop-lang/tree/58a62399aef452bd7ef9f5804db0351715f84a56). The i64 reduction was 17.1% to 18.5%. These ranges cover four schedule medians per width on one machine.
+[Metal Lang’s rolling sum](../../docs/web/rolling.kn) keeps the last 64 valid readings. Rejected values return `-1` and leave the window alone. With `--opt`, Node spent 13.8% to 14.7% less time on the i32 boundary fixture than it did with [58a6239](https://github.com/ParkerrDev/metal-lang/tree/58a62399aef452bd7ef9f5804db0351715f84a56). The i64 reduction was 17.1% to 18.5%. These ranges cover four schedule medians per width on one machine.
 
-Slop led the fastest of five peers in 11 of 24 cases. The other 13 were uncertain. On WebKit with scattered rejections, Slop took 7 ms and the fastest peer took 6 ms in all four schedules at both widths. The identical C and C++ binaries differed by up to 2 ms, enough to obscure that gap. On Firefox one i64 control sample registered zero. The comparisons below keep that sample and mark the case uncertain.
+Metal Lang led the fastest of five peers in 11 of 24 cases. The other 13 were uncertain. On WebKit with scattered rejections, Metal Lang took 7 ms and the fastest peer took 6 ms in all four schedules at both widths. The identical C and C++ binaries differed by up to 2 ms, enough to obscure that gap. On Firefox one i64 control sample registered zero. The comparisons below keep that sample and mark the case uncertain.
 
 ## What the compiler does
 
 The [previous loop](README.md#four-rows-per-loop) checks the input range separately for each row. The [new loop](../../src/wasm_batch.s) first reads four words from the checked input region and takes their bitwise OR. If the OR is at most 65,535, each reading satisfies the same bound. The four updates still run in order. Each load and store uses an offset from one cursor.
 
-The optimization also works for other unsigned upper bounds. A failed check says little about individual readings. For example, 512 and 511 both fit a limit of 1,000 even though their OR is 1,023. Slop runs the full checked loop for that group. Three consecutive failed group checks switch the rest of that call to the original loop. The next call starts fresh. The final one to three rows always keep their guards.
+The optimization also works for other unsigned upper bounds. A failed check says little about individual readings. For example, 512 and 511 both fit a limit of 1,000 even though their OR is 1,023. Metal Lang runs the full checked loop for that group. Three consecutive failed group checks switch the rest of that call to the original loop. The next call starts fresh. The final one to three rows always keep their guards.
 
 The [Lean model](../../proofs/WasmChunks.lean) checks the unsigned bound for i64 and signed extensions of i32, plus the addresses and stopping points. [Execution tests](../../tests/wasm.mjs) cover strict and inclusive guards, unrelated conditions, exact-page buffers, separate output and traps in every position. The extra paths cost 328 Wasm bytes for i32 and 315 for i64. The downloadable SDK still uses the smaller default loop.
 
@@ -20,13 +20,13 @@ The [next probes](rolling_blocks.py) keep individual checks until the next 16- o
 
 ## What was timed
 
-The [builder](rolling_runs.py) uses the same [source loops](carry.py) as the earlier comparison. C, C++, Rust, Zig and AssemblyScript, both Default builds and both Prior builds match their [historical binaries](unroll-forward.json) byte for byte. The inputs are signed 32- or 64-bit words. Slop keeps its internal 64-bit arithmetic. The i32 peers can safely use narrower state because even a full window sums to at most 4,194,240.
+The [builder](rolling_runs.py) uses the same [source loops](carry.py) as the earlier comparison. C, C++, Rust, Zig and AssemblyScript, both Default builds and both Prior builds match their [historical binaries](unroll-forward.json) byte for byte. The inputs are signed 32- or 64-bit words. Metal Lang keeps its internal 64-bit arithmetic. The i32 peers can safely use narrower state because even a full window sums to at most 4,194,240.
 
-In the C and Zig assembly the loop tests each reading and writes the cursor and total to memory on acceptance. Rust also checks the cursor against the window length. In [Node’s optimized code](history/rolling/code.json.gz), the Slop i64 loop uses three OR instructions and one comparison against 65,535 before the four updates. The checked path uses a conditional move to choose its stopping point. The rebuild keeps the compiler assembly, decoded Wasm, binary disassembly and full V8 output in each width directory.
+In the C and Zig assembly the loop tests each reading and writes the cursor and total to memory on acceptance. Rust also checks the cursor against the window length. In [Node’s optimized code](history/rolling/code.json.gz), the Metal Lang i64 loop uses three OR instructions and one comparison against 65,535 before the four updates. The checked path uses a conditional move to choose its stopping point. The rebuild keeps the compiler assembly, decoded Wasm, binary disassembly and full V8 output in each width directory.
 
 The [timer](rolling.js) measures one prepared, in-place call on 2,097,155 readings, including a three-row tail. Initialization, copying and verification are outside the timer. Every warmup and sample checks all result words, the following 16 bytes and the 64 most recent readings. The valid input uses random low halfwords. The edges fixture repeats signed extremes, -1, 65,536, zero and 65,535 every 97 rows and rejects 86,484 readings. The scattered fixture rejects 524,688 readings selected by the high two random bits.
 
-Each schedule warms each instance twice. Every program appears once in each timed position. Reversing the schedule also reverses engine, fixture and creation order. The second run switches the order of the widths. For each schedule, compare Slop with Prior, Default and the fastest peer separately. Mark a nonzero gap uncertain when it is no larger than the largest gap between duplicates of Slop, Prior or C. A lead, tie or loss must agree in all four schedules. A zero sample makes the whole case uncertain. This rule describes repeatability on this host under load. It gives no confidence interval or guarantee on other machines, input distributions, copy costs or worker calls.
+Each schedule warms each instance twice. Every program appears once in each timed position. Reversing the schedule also reverses engine, fixture and creation order. The second run switches the order of the widths. For each schedule, compare Metal Lang with Prior, Default and the fastest peer separately. Mark a nonzero gap uncertain when it is no larger than the largest gap between duplicates of Metal Lang, Prior or C. A lead, tie or loss must agree in all four schedules. A zero sample makes the whole case uncertain. This rule describes repeatability on this host under load. It gives no confidence interval or guarantee on other machines, input distributions, copy costs or worker calls.
 
 The archive includes the initial single-order Node [i32](history/rolling/i32-pilot.json) and [i64](history/rolling/i64-pilot.json) checks with 1,048,579 readings. These have no host observations and are unscored. The 1,572 retained rounds comprise 36 pilot rounds, 576 exploratory rounds and 960 scored rounds.
 
@@ -36,9 +36,9 @@ Use the revision introducing this report with the [recorded compiler versions](h
 
 | Artifact | SHA-256 |
 | --- | --- |
-| Slop compiler after GNU Binutils 2.47 `objcopy --strip-debug` | `35250ad766099a6c538c25803df267f35b950e99aaf2ee721e725202945c9142` |
-| Slop help text | `e276f190f0ab4614986912206413f54bf885564b13111de5d7bbe364a567f225` |
-| Slop Web SDK | `26935154516135ba2d5ad578bb3deb145e1fc6d1dd79a7ab13c1f7b05dbde7ab` |
+| Metal Lang compiler after GNU Binutils 2.47 `objcopy --strip-debug` | `35250ad766099a6c538c25803df267f35b950e99aaf2ee721e725202945c9142` |
+| Metal Lang help text | `e276f190f0ab4614986912206413f54bf885564b13111de5d7bbe364a567f225` |
+| Metal Lang Web SDK | `26935154516135ba2d5ad578bb3deb145e1fc6d1dd79a7ab13c1f7b05dbde7ab` |
 
 ```sh
 python3 bench/web/rolling_report.py

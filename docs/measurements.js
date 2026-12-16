@@ -1,4 +1,4 @@
 "use strict";
 
-const slopData = languages.present(kernData);
-const slopRace = languages.present(raceData);
+const metalData = languages.present(kernData);
+const metalRace = languages.present(raceData);

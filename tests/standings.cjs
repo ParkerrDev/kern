@@ -7,8 +7,8 @@ const vm = require("node:vm");
 const docs = path.resolve(__dirname, "../docs");
 const code = ["languages", "data", "race-data", "measurements", "standings"]
   .map(name => fs.readFileSync(path.join(docs, name + ".js"), "utf8")).join("\n");
-const {languages, slopData, slopRace, standings} = vm.runInNewContext(
-  code + "\n;({languages, slopData, slopRace, standings})"
+const {languages, metalData, metalRace, standings} = vm.runInNewContext(
+  code + "\n;({languages, metalData, metalRace, standings})"
 );
 assert.equal(languages.winner([null, 8, 3]), 3);
 assert.equal(languages.winner([3, 3, 8]), null);
@@ -16,15 +16,17 @@ assert.equal(languages.winner([null, 8]), null);
 assert.equal(languages.winner([3.002, 3.001]), 3.001);
 assert.equal(languages.language("Rust -j1"), "Rust");
 assert.equal(languages.language("Bun Compiled"), "JavaScript");
-assert.equal(languages.language("Strict"), "SlopLang");
+assert.equal(languages.language("Strict"), "Metal Lang");
+assert.equal(languages.language("Metal Lang SIMD"), "Metal Lang");
+assert.equal(languages.language("Metal"), "Metal");
 const archived = {Kern: 12, name: "Prior Kern", kernel: "Kernel", key: "rowKern"};
 const display = languages.present(archived);
-assert.equal(display.SlopLang, 12);
-assert.equal(display.name, "Prior SlopLang");
+assert.equal(display["Metal Lang"], 12);
+assert.equal(display.name, "Prior Metal Lang");
 assert.equal(display.kernel, "Kernel");
 assert.equal(display.key, "rowKern");
 assert.equal(archived.Kern, 12);
-assert.equal(slopRace.cases.kern.name, "SlopLang");
+assert.equal(metalRace.cases.kern.name, "Metal Lang");
 assert.equal(languages.language("GCC"), "C");
 
 const race = require("../docs/race.js");
@@ -37,18 +39,18 @@ assert.equal(languages.mark("Ruby on Rails"), "Rails");
 assert.equal(languages.mark("ZeroLang"), "Zero");
 for (const name of ["Zero", "ZeroLang", "Zero-lang", "zerolang"])
   assert.equal(languages.peerName(new URLSearchParams({compare: name})), "Zero");
-assert.equal(languages.present("Slop and SlopLang"), "SlopLang and SlopLang");
+assert.equal(languages.present("Slop and SlopLang"), "Metal Lang and Metal Lang");
 const comparators = JSON.parse(fs.readFileSync(path.join(docs, "ledger.json"))).groups.comparators;
 for (const {id} of comparators) assert.ok(languages.marks[languages.mark(id)], id);
-const cpp = race.rows(slopRace.field, "large", "ms").find(row => row.key === "cpp");
+const cpp = race.rows(metalRace.field, "large", "ms").find(row => row.key === "cpp");
 assert.equal(cpp.icon, languages.marks["C++"]);
 assert.notEqual(cpp.icon, languages.marks.C);
 assert.equal(languages.mark(cpp.name), "C++");
 
-const contests = standings.collect(slopData, slopRace);
+const contests = standings.collect(metalData, metalRace);
 const board = standings.rank(contests);
-const measured = new Set([...Object.keys(slopData.metrics), "Blood",
-  ...Object.values(slopRace.field.cases).map(v => v.name)].map(languages.language));
+const measured = new Set([...Object.keys(metalData.metrics), "Blood",
+  ...Object.values(metalRace.field.cases).map(v => v.name)].map(languages.language));
 assert.deepEqual(new Set(board.map(row => row.name)), measured);
 assert.deepEqual(new Set(contests.map(c => c.objective)), new Set(Object.keys(standings.objectives)));
 assert.ok(contests.length > 500);
@@ -66,12 +68,12 @@ for (const {field} of contests) {
     assert.ok(languages.marks[languages.mark(name)], name);
   }
 }
-for (const dataset of [slopRace, ...Object.values(slopRace).filter(d => d.cases)])
+for (const dataset of [metalRace, ...Object.values(metalRace).filter(d => d.cases)])
   for (const {name} of Object.values(dataset.cases)) assert.ok(languages.marks[languages.mark(name)], name);
 for (const icon of Object.values(languages.marks)) {
   const file = typeof icon === "number" ? path.join(docs, "race-icons.png") : path.join(docs, "logos", icon.split("?")[0]);
   assert.ok(fs.statSync(file).size > 0);
-  if (icon === languages.marks.SlopLang) {
+  if (icon === languages.marks["Metal Lang"]) {
     const digest = require("node:crypto").createHash("sha256").update(fs.readFileSync(file)).digest("hex");
     assert.equal(icon, "../mark.svg?v=" + digest.slice(0, 12));
   }
@@ -79,10 +81,10 @@ for (const icon of Object.values(languages.marks)) {
 
 // Two C implementations share one vote. Missing peers do not collect losses.
 const sample = [
-  {objective: "build", family: "a", field: [["SlopLang", 2], ["GCC", 1], ["Clang", 3], ["Rust", 2]]},
-  {objective: "time", family: "a", field: [["SlopLang", 4], ["C", 5]]},
-  {objective: "time", family: "a", field: [["SlopLang", 4], ["C", 5]]},
-  {objective: "time", family: "b", field: [["SlopLang", 6], ["C", 5]]}
+  {objective: "build", family: "a", field: [["Metal Lang", 2], ["GCC", 1], ["Clang", 3], ["Rust", 2]]},
+  {objective: "time", family: "a", field: [["Metal Lang", 4], ["C", 5]]},
+  {objective: "time", family: "a", field: [["Metal Lang", 4], ["C", 5]]},
+  {objective: "time", family: "b", field: [["Metal Lang", 6], ["C", 5]]}
 ];
 const tied = standings.rank(sample);
 assert.ok(tied.every(row => row.score === 50 && row.rank === 1));
@@ -97,7 +99,7 @@ assert.equal(points.length, 4);
 assert.equal(points.filter(point => !point.better.length).length, 3);
 assert.equal(points[3].better.length, 3);
 assert.equal(points[1].beaten, 1);
-const field = Object.values(slopRace.field.cases).map(({name, large}) => ({name, x: large.ms, y: large.rss}));
+const field = Object.values(metalRace.field.cases).map(({name, large}) => ({name, x: large.ms, y: large.rss}));
 const frontier = standings.pareto(field).filter(p => !p.better.length);
-assert.deepEqual(new Set(frontier.map(row => row.name)), new Set(["SlopLang", "Mk scalar"]));
+assert.deepEqual(new Set(frontier.map(row => row.name)), new Set(["Metal Lang", "Mk scalar"]));
 console.log("Checked language marks, unique wins, coverage, weights, ties and Pareto dominance.");

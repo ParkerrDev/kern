@@ -1,6 +1,6 @@
 # Fixed-string search reference
 
-[Search.lean](Search.lean) relates an executable Lean search algorithm to a declarative definition of record selection. It is a public reference for LAW-007 through LAW-010. The four Slop acceptance results remain `NOT_RUN`. A proof connecting this model to the shipped Slop source and output path is still required.
+[Search.lean](Search.lean) relates an executable Lean search algorithm to a declarative definition of record selection. It is a public reference for LAW-007 through LAW-010. The four Metal Lang acceptance results remain `NOT_RUN`. A proof connecting this model to the shipped Metal Lang source and output path is still required.
 
 ## Reproduce
 
@@ -27,7 +27,7 @@ The checker should print `replaying Search`. Every named theorem should report n
 
 ## Replay against the utility
 
-Build the native and cross compilers and all four controls with `make slop slop-cross build/kern-frame build/kern-mirror build/kern-leaf build/kern-head`. On x86-64 Linux with Lean, leanchecker and qemu-aarch64-static, run `python3 -B tests/search_proofs.py --out build/search-replay` using a new output directory. Run `make utility-proofs` to include these checks alongside the other utility models.
+Build the native and cross compilers and all four controls with `make metallang metallang-cross build/kern-frame build/kern-mirror build/kern-leaf build/kern-head`. On x86-64 Linux with Lean, leanchecker and qemu-aarch64-static, run `python3 -B tests/search_proofs.py --out build/search-replay` using a new output directory. Run `make utility-proofs` to include these checks alongside the other utility models.
 
 [SearchBridge.lean](SearchBridge.lean) models lazy failure links and proves that its search result agrees with the reference matcher. It proves that skipping bytes at state zero preserves the cache and result, that consuming a run without LF preserves the unfinished record, and that batching frames preserves the byte stream. The model also covers decimal conversion, projection and exit status on valid inputs within the count bound.
 

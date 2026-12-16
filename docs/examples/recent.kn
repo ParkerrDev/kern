@@ -1,4 +1,4 @@
-# Local studies. Unscored. Run ./slop check docs/examples/recent.kn
+# Local studies. Unscored. Run ./metallang check docs/examples/recent.kn
 # Rolling sums against the fastest of nine alternatives.
 table rolling {
   lead tie uncertain loss
@@ -68,7 +68,7 @@ table lookups {
   ^ 3 77778 80556 ^ ^
 }
 
-# Find vs glibc, find vs previous SlopLang, compare vs glibc, compare vs previous SlopLang.
+# Find vs glibc, find vs previous Metal Lang, compare vs glibc, compare vs previous Metal Lang.
 table batches {
   lower unclear higher
   10 2 0
@@ -77,8 +77,8 @@ table batches {
   3 28 5
 }
 
-# Process and prepared work vs prior SlopLang then GCC, Clang and Rust together.
-# Last two rows isolate helpers vs prior SlopLang then bounds-checked libc.
+# Process and prepared work vs prior Metal Lang then GCC, Clang and Rust together.
+# Last two rows isolate helpers vs prior Metal Lang then bounds-checked libc.
 table adjacent {
   faster unclear slower
   0 7 0

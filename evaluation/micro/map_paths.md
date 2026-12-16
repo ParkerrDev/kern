@@ -4,9 +4,9 @@ The combined x86-64 changes reduced prepared time on **5 of 15 inputs** relative
 
 ## Why test another program?
 
-The [scalar program](kernels.kn) issued two checked lookups per record and constructed each reply in the task. On a [64 KiB input](scalar_slots.md#hardware-counts) it executed more instructions than GCC and Clang. The [batch program](bulk.kn) passes all the records to `put32s` and `get32s`. This changes the Slop source. The scalar result stands.
+The [scalar program](kernels.kn) issued two checked lookups per record and constructed each reply in the task. On a [64 KiB input](scalar_slots.md#hardware-counts) it executed more instructions than GCC and Clang. The [batch program](bulk.kn) passes all the records to `put32s` and `get32s`. This changes the Metal Lang source. The scalar result stands.
 
-Clang's [C source](kernels.c) checks a separate presence byte and probes on a collision. Its x86-64 image tests presence at 0x1daf on insertion and at 0x1e53 and 0x1e81 for the two queries. The first result goes to the output at 0x1e63 and 0x1e6a. Slop packs each key and value into one eight-byte slot. A separate tag distinguishes a stored zero key with value zero from an empty slot.
+Clang's [C source](kernels.c) checks a separate presence byte and probes on a collision. Its x86-64 image tests presence at 0x1daf on insertion and at 0x1e53 and 0x1e81 for the two queries. The first result goes to the output at 0x1e63 and 0x1e6a. Metal Lang packs each key and value into one eight-byte slot. A separate tag distinguishes a stored zero key with value zero from an empty slot.
 
 The [insertion patch](history/map_paths/rows.patch) handles empty slots and replacements at the initial index until the first collision. At that point the original loop retries the same row, preserving the order of replacements and the successful prefix when the table fills.
 
@@ -14,7 +14,7 @@ The [query patch](history/map_paths/pairs.patch) uses the row stride as the loop
 
 ## Timing the changes
 
-Four Slop runtimes compiled the same batch source. In the [data](history/map_paths/programs.json), `Bulk` is the baseline, `Rows` changes insertion, `Pairs` changes queries, and `Kern` combines them. `Same` is a byte-identical copy of the combined executable. The process images were 12,742, 12,802, 12,750 and 12,810 bytes respectively. Each prepared image added 299 bytes.
+Four Metal Lang runtimes compiled the same batch source. In the [data](history/map_paths/programs.json), `Bulk` is the baseline, `Rows` changes insertion, `Pairs` changes queries, and `Kern` combines them. `Same` is a byte-identical copy of the combined executable. The process images were 12,742, 12,802, 12,750 and 12,810 bytes respectively. Each prepared image added 299 bytes.
 
 The table shows all five resolved prepared comparisons with the batch baseline. Each entry gives the geometric mean of the paired time ratios and its interval. Lower values favor the combined runtime.
 
@@ -42,7 +42,7 @@ For each peer, the counts give faster / unresolved / slower timings, and lower /
 | Clang | 15 / 0 / 0 | 15 / 0 / 0 | 14 / 1 / 0 |
 | Rust | 15 / 0 / 0 | 15 / 0 / 0 | 14 / 1 / 0 |
 
-On the 64 KiB input the combination retired 188,310 to 188,311 instructions. Unchanged batch Slop retired 233,296 to 233,297, Clang 287,364 to 287,392 and scalar Slop 667,229 to 667,230. Prepared ratios against Clang were 0.649 [0.632, 0.665] and 0.648 [0.621, 0.676]. Against unchanged batch Slop they were 0.982 [0.959, 1.013] and 0.969 [0.941, 0.999]. The first interval includes one. The timing advantage over Clang cannot be attributed to these patches alone.
+On the 64 KiB input the combination retired 188,310 to 188,311 instructions. Unchanged batch Metal Lang retired 233,296 to 233,297, Clang 287,364 to 287,392 and scalar Metal Lang 667,229 to 667,230. Prepared ratios against Clang were 0.649 [0.632, 0.665] and 0.648 [0.621, 0.676]. Against unchanged batch Metal Lang they were 0.982 [0.959, 1.013] and 0.969 [0.941, 0.999]. The first interval includes one. The timing advantage over Clang cannot be attributed to these patches alone.
 
 Linux perf counted retired user instructions over the whole process, including startup. Each of nine executables ran four times per input in alternating forward and reverse order. The [counter check](slot_counts.py) requires one active event with full reported running time. The decision compares the observed ranges without a significance test. On the all-hit input the combination retired 2,896,863 to 2,896,864 instructions and its identical copy retired 2,896,862 each time. All count comparisons for that input remain open. On the long chain and the unaligned input, even the lowest combined count exceeded the highest unchanged batch count by 55 and 56 instructions respectively.
 
@@ -50,7 +50,7 @@ Linux perf counted retired user instructions over the whole process, including s
 
 The [runner](map_paths.py) uses the [13 earlier batch inputs](bulk.md) and the 4 KiB and 64 KiB map inputs from the scalar study. Every program inserts all records in order, answers both queries per row in order and emits the full reply. A hit with a zero value remains distinct from a miss. Each timed trial checked the exit, empty error stream and complete oracle answer.
 
-One group compared the four Slop runtimes and the duplicate. A second compared the combined batch program with scalar Slop, Clang, GCC and Rust. The four comparison programs matched the scalar study images byte for byte in both modes. All 147,000 timed launches remain in the [archive](history/map_paths/samples.xz). Each group used two schedules with reversed file assignments and equal-length executable names. Each schedule ran five warmup blocks and 240 measured blocks, with all 120 program orders used twice per input and mode. Prepared timing includes synchronization, insertion, lookup and reply construction. Whole-process timing includes startup, input and output.
+One group compared the four Metal Lang runtimes and the duplicate. A second compared the combined batch program with scalar Metal Lang, Clang, GCC and Rust. The four comparison programs matched the scalar study images byte for byte in both modes. All 147,000 timed launches remain in the [archive](history/map_paths/samples.xz). Each group used two schedules with reversed file assignments and equal-length executable names. Each schedule ran five warmup blocks and 240 measured blocks, with all 120 program orders used twice per input and mode. Prepared timing includes synchronization, insertion, lookup and reply construction. Whole-process timing includes startup, input and output.
 
 The [estimator](two_fields.py) resamples single blocks and groups of six. It keeps the wider simultaneous 95% interval across 120 comparisons per group and schedule. Both intervals and both order-specific medians in each schedule must agree on direction. The [analysis](map_path_results.py) would leave a comparison unresolved if identical programs differed for that input and mode. All 30 duplicate timing comparisons stayed unresolved. The [full table](history/map_paths/comparisons.csv) includes all 240 comparisons, including controls.
 

@@ -5,7 +5,7 @@ In Rune's example, `aaa bbb` measures 52 pixels and the target is 70.
 Balanced mode adds 18 pixels to the gap. Strict mode adds 2.4 pixels and
 leaves 15.6 pixels unfilled.
 
-```slop
+```metallang
 fn main() = fit_line(520, 700, 1, 24, 10, 0, 1, 0)
 ```
 
@@ -43,7 +43,7 @@ for a supplied line. Break selection, optical measurement, costs and
 emergency search remain open. Integer budgets and exact comparisons can
 differ from Rune's floating point values near thresholds.
 
-Run `python3 -B rune/justify/test_justify.py` after building `slop-cross`
+Run `python3 -B rune/justify/test_justify.py` after building `metallang-cross`
 and installing Z3 and QEMU. The [tests](test_justify.py) replay line
 outputs from the pinned [Rune fixtures](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-justify/src/tests.rs#L231-L309),
 exercise limits and compare with rational arithmetic on both CPU targets.

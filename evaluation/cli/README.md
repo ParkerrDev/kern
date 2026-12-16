@@ -2,13 +2,13 @@
 
 [Results](../../docs/cli.csv) · [New samples](../../bench/cli.json) · [Earlier samples](../../bench/blood-lanes.jsonl) · [Runner](measure.py)
 
-The five groups follow the workload categories on the [reference homepage](https://blood-lang.org/). All results on the Slop site come from the same Intel Core i9-14900HX Linux laptop. These are local adaptations with different inputs, tool versions and concurrency. They measure programs, including startup and output. They do not rank the languages as a whole.
+The five groups follow the workload categories on the [reference homepage](https://blood-lang.org/). All results on the Metal Lang site come from the same Intel Core i9-14900HX Linux laptop. These are local adaptations with different inputs, tool versions and concurrency. They measure programs, including startup and output. They do not rank the languages as a whole.
 
 | Group | Implementations | Input and checks |
 | --- | --- | --- |
-| Search | lgrep, ripgrep, bgrep | 3,725 files from the pinned Rust source tree. An explicit list for text search, lfind for listing. The compressed case uses 40 generated Zstandard files and includes the external zstd pipeline for Slop. Binary size excludes that dependency. |
+| Search | lgrep, ripgrep, bgrep | 3,725 files from the pinned Rust source tree. An explicit list for text search, lfind for listing. The compressed case uses 40 generated Zstandard files and includes the external zstd pipeline for Metal Lang. Binary size excludes that dependency. |
 | Find files | lfind, fd, bfd | 395,600 entries including hidden paths, links and empty JPEG files. Default excludes hidden paths. The digit suffix uses an equivalent glob in lfind. Sort and normalize paths before comparing. |
-| Disk usage | usage.kn, bdu, GNU du, gdu, dust, diskus, dua | Sum the apparent sizes of 3,725 regular files on an independent copy of the source tree. No hard links. Subtract directory metadata from dust and dua outside the timed region. This measures logical bytes. Allocated disk blocks are unavailable in Slop's task API. Memory is the median of Linux wait4 peak RSS readings. |
+| Disk usage | usage.kn, bdu, GNU du, gdu, dust, diskus, dua | Sum the apparent sizes of 3,725 regular files on an independent copy of the source tree. No hard links. Subtract directory metadata from dust and dua outside the timed region. This measures logical bytes. Allocated disk blocks are unavailable in Metal Lang's task API. Memory is the median of Linux wait4 peak RSS readings. |
 | JSON | records.kn, jq, bjq | 235,000 generated log objects (21,839,530 bytes). Extract names with and without sorted keys, filter status codes of at least 400 and project three fields, or compact the stream. The final test converts 5,000 distinct key/value entries to one object. |
 | Text | records.kn, mawk, bawk | One million numeric CSV rows (11,615,312 bytes). Sum column three, print column one, count by key, select three-digit 5xx codes or select 404. Sort key counts for comparison. |
 
@@ -18,7 +18,7 @@ The [record program](records.kn) assumes the exact input schema and bounded size
 
 The search rows except compression, plus JPEG and link discovery, use the [30-round archive](../../docs/blood.md#cached-byte-search). The other rows use one warmup and seven measured rounds per program in seeded shuffled order. Each case uses the same inputs for all programs. The runner checks the complete normalized output after every invocation, rejects mismatches and records the median elapsed time in the CSV. A shared laptop can vary between studies.
 
-1. Run `make slop` and prepare the tree and big fixtures with [the search runner](../blood/published.py). Put the checksum-verified Linux x86-64 tools in `.research/blood/NAME-files/NAME` for bgrep 0.1.7, bfd 0.1.2 and bdu, bjq, bawk 0.1.1.
+1. Run `make metallang` and prepare the tree and big fixtures with [the search runner](../blood/published.py). Put the checksum-verified Linux x86-64 tools in `.research/blood/NAME-files/NAME` for bgrep 0.1.7, bfd 0.1.2 and bdu, bjq, bawk 0.1.1.
 2. Place gdu 6.0.0, dust 1.2.8, diskus 0.9.0, dua 3.1.1 and mawk 1.3.4.20250131 under `.research/cli/usr/bin`. Use GNU du, jq, rg, fd, zstd, Bash, a C compiler and bubblewrap on Linux. Check binary hashes in the samples.
 3. Run `python3 -m evaluation.cli.measure --smoke` to test output agreement in build/cli. Run without the flag to refresh bench/cli.json. Run `make site` to generate the chart data and tables and `make site-check` to validate them.
 
@@ -29,19 +29,19 @@ The search rows except compression, plus JPEG and link discovery, use the [30-ro
 Build the compiler and run the [independent output checks](test_stream.py) with Python 3.10 or newer. For the paired measurement, install the pinned bjq, bawk and mawk binaries in the paths above and use the recorded jq version with bubblewrap and a C compiler. The comparison needs only the text and JSON tools. It regenerates the three inputs in a temporary directory. Choose an available CPU and a fresh path.
 
 ```sh
-make slop
+make metallang
 python3 -m unittest evaluation.cli.test_stream
 nice -n 15 python3 -m evaluation.cli.compare --cpu 2 --rounds 31 build/records.json
 python3 -m evaluation.observe report build/records.json.host.json
 ```
 
-[The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
+[The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Metal Lang tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Metal Lang is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
 ## Type-restricted size queries
 
-[2,976 launches](../../bench/cli-typed.json) · [72 comparisons](../../docs/blood-typed.csv) · [All 24 commands](https://slop-lang.org/?compare=Blood&rows=utilities#compare)
+[2,976 launches](../../bench/cli-typed.json) · [72 comparisons](../../docs/blood-typed.csv) · [All 24 commands](https://parkerrdev.github.io/metal-lang/?compare=Blood&rows=utilities#compare)
 
-The [runner](typed.py) repeats the full [directory lookup study](#deferred-directory-lookups). The new walker can skip measuring a directory when a required type excludes it. This replay also includes the [updated byte-copy routine](../micro/copy_tiles.md). The other four utility sources stayed the same, but all five SlopLang executables changed. The commands, timer, reference outputs, input hashes and Blood binaries remain pinned. Each study uses its own 72-comparison adjustment. It does not adjust across iterations of development.
+The [runner](typed.py) repeats the full [directory lookup study](#deferred-directory-lookups). The new walker can skip measuring a directory when a required type excludes it. This replay also includes the [updated byte-copy routine](../micro/copy_tiles.md). The other four utility sources stayed the same, but all five Metal Lang executables changed. The commands, timer, reference outputs, input hashes and Blood binaries remain pinned. Each study uses its own 72-comparison adjustment. It does not adjust across iterations of development.
 
 ```sh
 mkdir -p build/typed/{frozen,tmp}
@@ -55,7 +55,7 @@ python3 -B -m evaluation.observe report build/typed/run.host.json
 
 ## Deferred directory lookups
 
-[All observations](../../bench/cli-lookup.json) · [72 estimates](../../docs/blood-lookup.csv) · [Directory lookup build](https://slop-lang.org/?compare=Blood&rows=lookup#compare)
+[All observations](../../bench/cli-lookup.json) · [72 estimates](../../docs/blood-lookup.csv) · [Directory lookup build](https://parkerrdev.github.io/metal-lang/?compare=Blood&rows=lookup#compare)
 
 Use the [same setup](#five-utilities-on-one-revision), including two available logical CPUs. The [replay](lookup.py) inherits the command lines, randomization, sample count and input checks. Only the lfind program and its source changed among the timed programs. Use a new output folder for every run.
 
@@ -71,7 +71,7 @@ python3 -B -m evaluation.observe report build/lookup/run.host.json
 
 The website and CSV average the middle two values to report each median. The distribution summaries inside the raw intervals use nearest ranks. The intervals themselves estimate paired geometric means.
 
-For each build the runner pairs SlopLang and Blood inside each measured block. The two builds ran at different times. Compare their raw medians descriptively. Do not treat them as paired observations of a code change. The two all-paths commands use identical SlopLang arguments and different bfd flags. Both remain in the adjustment across 72 comparisons. The directory view selects the seven bfd commands from that family. The separate source listing uses lfind against bgrep.
+For each build the runner pairs Metal Lang and Blood inside each measured block. The two builds ran at different times. Compare their raw medians descriptively. Do not treat them as paired observations of a code change. The two all-paths commands use identical Metal Lang arguments and different bfd flags. Both remain in the adjustment across 72 comparisons. The directory view selects the seven bfd commands from that family. The separate source listing uses lfind against bgrep.
 
 ## Five utilities on one revision
 
@@ -91,7 +91,7 @@ The [command definitions](utilities.py) pin the five source files, generated exe
 
 lfields takes a comma as input delimiter and a space as output delimiter. ljson takes paths, predicates and output modes on the command line. lgrep decodes each of the same 40 Zstandard files directly. lfind supplies the path-only listing as well as the directory queries. Both disk tools receive `-s -j 2 -b tree`. Their full output must be the exact byte total, a tab, the path and a newline. This replaces the older comparison with a ranked JSON report. All other Blood commands are unchanged.
 
-Two warmups and 60 measured blocks give 2,976 launches. Each block shuffles all 24 tasks and the two peers within each task. The checks run after timing and before the next launch. Directory results and grouped counts use multisets. The search, text and JSON checks use the [same output rules](#one-build-across-all-24-commands). Peak RSS refers to the largest process. Per-command medians and adjusted intervals are recomputed from the archived observations by `make -j1 site-check`. The CSV excludes warmups and gives paired SlopLang / Blood ratios. A simultaneous interval containing one is inconclusive. This local comparison has no acceptance score.
+Two warmups and 60 measured blocks give 2,976 launches. Each block shuffles all 24 tasks and the two peers within each task. The checks run after timing and before the next launch. Directory results and grouped counts use multisets. The search, text and JSON checks use the [same output rules](#one-build-across-all-24-commands). Peak RSS refers to the largest process. Per-command medians and adjusted intervals are recomputed from the archived observations by `make -j1 site-check`. The CSV excludes warmups and gives paired Metal Lang / Blood ratios. A simultaneous interval containing one is inconclusive. This local comparison has no acceptance score.
 
 ## Native decoder replay
 
@@ -179,7 +179,7 @@ The counters run separately from the timer. The [results](../../docs/blood-archi
 
 ## Combined Unicode retest
 
-Use the [catalog downloads](#character-and-locale-catalogs), peer setup and [run_unicode_set](#multiple-unicode-patterns) function below. The [joint runner](packed.py) checks 12 catalog searches and 22 project searches in one randomized schedule. All inputs were known. The compiler image, previous executable, timer and peers match the prior retests. The two SlopLang sources use the same build flags.
+Use the [catalog downloads](#character-and-locale-catalogs), peer setup and [run_unicode_set](#multiple-unicode-patterns) function below. The [joint runner](packed.py) checks 12 catalog searches and 22 project searches in one randomized schedule. All inputs were known. The compiler image, previous executable, timer and peers match the prior retests. The two Metal Lang sources use the same build flags.
 
 ```sh
 run_unicode_set packed 5d19886434fa06d1d5a2ede5fae3583c00fe9c2c 8de9f6c31fbe49a3f384078b0888f4ee769144e6
@@ -188,7 +188,7 @@ TMPDIR="$PWD/build/packed/tmp" nice -n 18 ionice -c3 taskset -c 22,23 python3 -B
 cmp build/packed/probe.json bench/cli-packed-probe.json
 ```
 
-The separate diagnostic run covers the project queries. It checks the transition at 40 indexed patterns, the last bucket, inverted output and two scalar restarts before recording the counters. The timing binaries contain no probes. The [archive](../../bench/cli-packed.json) preserves the standard bootstrap output and a supplemental set with 61,200 draws. That gives five ranks per tail at the 306-comparison correction. The [CSV](../../docs/blood-packed.csv) and [website](https://slop-lang.org/?compare=Blood&rows=packed#compare) use the supplemental intervals. See the [results and limits](../../docs/blood-architecture.md#packed-unicode-search-index).
+The separate diagnostic run covers the project queries. It checks the transition at 40 indexed patterns, the last bucket, inverted output and two scalar restarts before recording the counters. The timing binaries contain no probes. The [archive](../../bench/cli-packed.json) preserves the standard bootstrap output and a supplemental set with 61,200 draws. That gives five ranks per tail at the 306-comparison correction. The [CSV](../../docs/blood-packed.csv) and [website](https://parkerrdev.github.io/metal-lang/?compare=Blood&rows=packed#compare) use the supplemental intervals. See the [results and limits](../../docs/blood-architecture.md#packed-unicode-search-index).
 
 ## Character and locale catalogs
 
@@ -206,7 +206,7 @@ python3 -B -m unittest evaluation.cli.test_catalog
 run_unicode_set catalog 668494225437773bab8303cba496bef9dc2b179e c226b8b1df921b6153423724146712524db15f69
 ```
 
-The [first run](../../bench/cli-catalog.json) kept all 12 searches reserved. The [retest](../../bench/cli-lexicon.json) repeats those inputs after tuning. A separate [regression check](../../bench/cli-survey.json) runs the same executables on 22 earlier project and inventory searches. Both retests rebuild the previous utility from the same source as the first catalog candidate. The compiler changed between studies. Compare both SlopLang versions within the retest to isolate the scanner change.
+The [first run](../../bench/cli-catalog.json) kept all 12 searches reserved. The [retest](../../bench/cli-lexicon.json) repeats those inputs after tuning. A separate [regression check](../../bench/cli-survey.json) runs the same executables on 22 earlier project and inventory searches. Both retests rebuild the previous utility from the same source as the first catalog candidate. The compiler changed between studies. Compare both Metal Lang versions within the retest to isolate the scanner change.
 
 ```sh
 run_unicode_set lexicon 8de9f6c31fbe49a3f384078b0888f4ee769144e6 668494225437773bab8303cba496bef9dc2b179e
@@ -353,7 +353,7 @@ python3 -B -m evaluation.observe report build/guards/run.host.json
 
 The [15 local queries](guards.py) combine one backreference with lookahead or lookbehind. All three programs use byte matching, one worker and the same 3,725 paths. [Python](regex.py) independently selects each LF record, prefixes its filename and hashes the complete ordered output. The [runner](paired.py) checks the full hash, line count and exit code on every launch. It also checks the compiler image, executable, source, fixture and command hashes.
 
-The [archive](../../bench/cli-guards.json) includes two warmups followed by 30 measured blocks. Each block shuffles the 15 patterns and the order of the three tools per pattern. The [CSV](../../docs/blood-guards.csv) reports medians and paired geometric mean ratios with simultaneous 95% intervals across all 90 comparisons. Values below one favor SlopLang. This study measures the three released or frozen programs on warm files. It does not establish general regex support or performance on unseen patterns.
+The [archive](../../bench/cli-guards.json) includes two warmups followed by 30 measured blocks. Each block shuffles the 15 patterns and the order of the three tools per pattern. The [CSV](../../docs/blood-guards.csv) reports medians and paired geometric mean ratios with simultaneous 95% intervals across all 90 comparisons. Values below one favor Metal Lang. This study measures the three released or frozen programs on warm files. It does not establish general regex support or performance on unseen patterns.
 
 ## Lookahead and lookbehind
 
@@ -465,11 +465,11 @@ python3 -B -m evaluation.observe report build/branches/run.host.json
 
 To check the current ldu on both targets, build `build/ldu` and `build/ldu.arm` and run `python3 -B tests/ldu.py --scale build/bench-blood/big`. This also checks every worker count from one to sixteen on a separate uneven tree. The Arm checks require QEMU.
 
-The [sampler](group_memory.py) passes stdout directly to the outer runner so reports larger than a pipe can drain during measurement. It observes the four large reports first, requiring at least ten samples with the whole group present per launch. SlopLang has a parent and two child processes. Blood uses threads in one process. The six shorter reports have no whole-group measurements. The timer then runs all ten reports without sampling. Both phases use two warmups and 30 measured pairs with shuffled order. The [results](../../docs/blood-architecture.md#parallel-directory-reports) separate the eight memory comparisons from the 30 timing and largest-process comparisons.
+The [sampler](group_memory.py) passes stdout directly to the outer runner so reports larger than a pipe can drain during measurement. It observes the four large reports first, requiring at least ten samples with the whole group present per launch. Metal Lang has a parent and two child processes. Blood uses threads in one process. The six shorter reports have no whole-group measurements. The timer then runs all ten reports without sampling. Both phases use two warmups and 30 measured pairs with shuffled order. The [results](../../docs/blood-architecture.md#parallel-directory-reports) separate the eight memory comparisons from the 30 timing and largest-process comparisons.
 
 ## Ranked reports with local totals
 
-Use the [directory report prerequisites](#directory-reports-against-bdu), an unused output path and two available logical CPUs. Both SlopLang sources build with the same compiler. The [runner](settled.py) checks the original [ranked commands and input fingerprints](ranked_inputs.py), including both byte counts and all three ranked lists for every launch.
+Use the [directory report prerequisites](#directory-reports-against-bdu), an unused output path and two available logical CPUs. Both Metal Lang sources build with the same compiler. The [runner](settled.py) checks the original [ranked commands and input fingerprints](ranked_inputs.py), including both byte counts and all three ranked lists for every launch.
 
 ```sh
 mkdir -p build/settled/frozen build/settled/tmp
@@ -485,11 +485,11 @@ python3 -B -m evaluation.observe report build/settled/run.host.json
 
 Two additional builds report the number of bytes received from the workers in place of the internal scan time. They run once per parallel command outside the timer. Their full reports must agree after removing this one field. The count includes the framing sent through the pipes and excludes the final JSON. Worker boundaries and transfer sizes can vary with filesystem enumeration order.
 
-The memory phase samples only the current build and Blood on the four long reports, with two warmups and 30 measured rounds. The timing phase includes the previous build for every report, with two warmups and 60 measured rounds. Within a round, both workload and program order are shuffled. SlopLang uses the same tie rule and output limits in both builds. The [results](../../docs/blood-architecture.md#ranking-with-local-totals) include all commands, including the serial controls. The CSV carries a baseline and a round count on every row.
+The memory phase samples only the current build and Blood on the four long reports, with two warmups and 30 measured rounds. The timing phase includes the previous build for every report, with two warmups and 60 measured rounds. Within a round, both workload and program order are shuffled. Metal Lang uses the same tie rule and output limits in both builds. The [results](../../docs/blood-architecture.md#ranking-with-local-totals) include all commands, including the serial controls. The CSV carries a baseline and a round count on every row.
 
 ## Ranked JSON reports against bdu
 
-Use the [directory report prerequisites](#directory-reports-against-bdu) and two logical CPUs. The [twelve commands](ranked_inputs.py) were fixed in [c5dd8df](https://github.com/ParkerrDev/slop-lang/commit/c5dd8df) before implementing JSON output. The two programs receive the same arguments and read-only tree. One pair leaves worker selection automatic on two CPUs. The others request one or two workers on the same number of CPUs.
+Use the [directory report prerequisites](#directory-reports-against-bdu) and two logical CPUs. The [twelve commands](ranked_inputs.py) were fixed in [c5dd8df](https://github.com/ParkerrDev/metal-lang/commit/c5dd8df) before implementing JSON output. The two programs receive the same arguments and read-only tree. One pair leaves worker selection automatic on two CPUs. The others request one or two workers on the same number of CPUs.
 
 ```sh
 mkdir -p build/ranked/frozen build/ranked/tmp
@@ -504,7 +504,7 @@ python3 -B -m evaluation.observe report build/ranked/run.host.json
 
 The [runner](ranked.py) checks three ordered lists of sizes, the eligible path and metadata for each row, exact summary counts and both byte totals. It rejects duplicate keys and repeated paths within a list. Equal sizes may select different paths. The original checker allowed a missing clock reading expressed as JSON null. The measured builds both supply an integer, so the runner now requires a nonnegative integer. External timing includes JSON output. Parsing and comparing it happen afterwards.
 
-Each phase shuffles pairs in two warmup rounds and 30 retained rounds. The memory phase covers the four large reports, requiring observations of one process in serial mode and the parent plus both children in parallel mode for SlopLang. Blood uses one process. The timing phase runs every pair without the sampler. Read the [results and limitations](../../docs/blood-architecture.md#ranked-json-reports) before comparing ratios across trees.
+Each phase shuffles pairs in two warmup rounds and 30 retained rounds. The memory phase covers the four large reports, requiring observations of one process in serial mode and the parent plus both children in parallel mode for Metal Lang. Blood uses one process. The timing phase runs every pair without the sampler. Read the [results and limitations](../../docs/blood-architecture.md#ranked-json-reports) before comparing ratios across trees.
 
 ## Whole-group memory on a large tree
 
@@ -521,7 +521,7 @@ nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o b
 python3 -B -m evaluation.observe report build/scale/run.host.json
 ```
 
-In each phase, two warmups precede 30 shuffled blocks with identical arguments and CPU affinity within each pair. Each output must match the Python walk and GNU du byte for byte. The [memory sampler](group_memory.py) first launches fresh commands and sums each process's RSS and PSS. Threads share an address space and count once. The parent and each SlopLang worker count separately. The sampler waits for the child to switch from the interpreter to the expected executable. It checks device and inode for every executable and keeps scans only if the process list agrees before and after the reads. Per launch, the [archive](../../bench/cli-scale.json) records the two maximum sums, counts by group size and the number of missed scans. Every launch needs at least ten scans with the full group present. The sampler pauses 3 ms between scans. Reading several processes takes time, so samples can miss peaks and do not represent an atomic view.
+In each phase, two warmups precede 30 shuffled blocks with identical arguments and CPU affinity within each pair. Each output must match the Python walk and GNU du byte for byte. The [memory sampler](group_memory.py) first launches fresh commands and sums each process's RSS and PSS. Threads share an address space and count once. The parent and each Metal Lang worker count separately. The sampler waits for the child to switch from the interpreter to the expected executable. It checks device and inode for every executable and keeps scans only if the process list agrees before and after the reads. Per launch, the [archive](../../bench/cli-scale.json) records the two maximum sums, counts by group size and the number of missed scans. Every launch needs at least ten scans with the full group present. The sampler pauses 3 ms between scans. Reading several processes takes time, so samples can miss peaks and do not represent an atomic view.
 
 The second phase uses the normal command timer with no memory sampler. Its `peak_kib` comes from wait4 and covers the largest process. The [CSV](../../docs/blood-scale.csv) distinguishes that value from `sampled_group_rss_kib` and `sampled_group_pss_kib`. Input bytes are apparent bytes and record counts include the root. Each phase has its own 95% simultaneous intervals with 10,000 paired bootstrap draws and Bonferroni tails, across 12 timer comparisons and eight group memory comparisons respectively. Rebuild all estimates and test the selectors with `make site-check`.
 
@@ -559,11 +559,11 @@ The first six operations and literal replacement reuse the original [field progr
 
 The numerical tables adapt [frawk’s workflows](https://github.com/ezrosent/frawk/blob/master/info/performance.md). Two-column sums use fields 2 and 5. The filter uses columns 4 and 16 and the projection uses 1, 2 and 8. Grouping averages field 2 by field 6 across data rows. A conditional weighted sum uses fields 1, 3 and 5 when field 8 equals GS. Statistics use a header, a numeric column and a string column. We chose generated integers for aggregates and fixed decimal fractions for the filter. The [loop](https://github.com/benhoyt/goawk/blob/master/testdata/tt.x2_sum_loop) and [Mandelbrot](https://github.com/benhoyt/goawk/blob/master/testdata/tt.x1_mandelbrot) follow GoAWK’s ten-million-term sum and 600 by 300 grid. The plot uses a single palette string and prints all cells. No input file is needed for either computation.
 
-The same [lfields](../../docs/fields.md) serves 16 commands. Two separately compiled SlopLang examples handle the computations. Blood receives AWK source on the command line. Timings include program startup, AWK parsing, input and output. They exclude ahead-of-time compilation, input generation and checking. GNU awk computes each reference in the C locale. Only the three unordered histograms and grouped results are sorted before hashing. The [paired runner](paired.py) checks output counts and SHA-256 digests on every launch. It runs two warmups and 30 measured rounds, shuffling command and executable order in each round. The child uses one CPU and the harness another. [Adjusted intervals](../../docs/blood-awk.csv) cover all 54 comparisons. Seven workloads overlap the prior study and must not be counted twice. Repeated measurements on the same generated data do not establish performance on unseen inputs.
+The same [lfields](../../docs/fields.md) serves 16 commands. Two separately compiled Metal Lang examples handle the computations. Blood receives AWK source on the command line. Timings include program startup, AWK parsing, input and output. They exclude ahead-of-time compilation, input generation and checking. GNU awk computes each reference in the C locale. Only the three unordered histograms and grouped results are sorted before hashing. The [paired runner](paired.py) checks output counts and SHA-256 digests on every launch. It runs two warmups and 30 measured rounds, shuffling command and executable order in each round. The child uses one CPU and the harness another. [Adjusted intervals](../../docs/blood-awk.csv) cover all 54 comparisons. Seven workloads overlap the prior study and must not be counted twice. Repeated measurements on the same generated data do not establish performance on unseen inputs.
 
 ## JSON field updates
 
-Use the [JSON query prerequisites](#json-queries-against-bjq) for bjq 0.1.1, Linux x86-64, the sandbox and the C timer. Install jq 1.8.2 on the executable search path. The replay checks both peer executables, the SlopLang image, data and expected output hashes. Pick two available logical CPUs. One runs the timed programs sequentially and the other runs the collector. Use a new output location.
+Use the [JSON query prerequisites](#json-queries-against-bjq) for bjq 0.1.1, Linux x86-64, the sandbox and the C timer. Install jq 1.8.2 on the executable search path. The replay checks both peer executables, the Metal Lang image, data and expected output hashes. Pick two available logical CPUs. One runs the timed programs sequentially and the other runs the collector. Use a new output location.
 
 ```sh
 mkdir -p build/updates/frozen build/updates/tmp
@@ -577,7 +577,7 @@ python3 -B -m evaluation.observe report build/updates/run.host.json
 
 The [runner](updates.py) recreates the [access and sensor fixtures](queries.py) and adds 8,193 records with optional nested metadata, empty arrays, escaped strings and nulls. Python decodes each record, changes the selected field and hashes the compact UTF-8 output including the final LF. The three programs get identical files on standard input. Both jq implementations get the same expressions. Each [ljson command](../../docs/jsonlines.md#update-one-field-per-record) selects a single path. Every launch must produce exactly the expected number of lines and the same output digest.
 
-The [archive](../../bench/cli-updates.json) contains two warmup blocks and 30 timed blocks with shuffled query and tool order. The [CSV](../../docs/blood-updates.csv) gives the expressions, medians and adjusted intervals for elapsed time, CPU time and peak RSS. The family contains 54 paired comparisons. A ratio below one favors SlopLang. These generated workloads cover a subset of jq semantics.
+The [archive](../../bench/cli-updates.json) contains two warmup blocks and 30 timed blocks with shuffled query and tool order. The [CSV](../../docs/blood-updates.csv) gives the expressions, medians and adjusted intervals for elapsed time, CPU time and peak RSS. The family contains 54 paired comparisons. A ratio below one favors Metal Lang. These generated workloads cover a subset of jq semantics.
 
 ## Multiple JSON keys
 
@@ -597,13 +597,13 @@ python3 -B -m evaluation.observe report build/compound/run.host.json
 
 The access log and sensor file use the [single-key generators](groups.py). A separate generator writes 8,193 records with missing members, nulls, booleans, signed integers, quoted controls and Unicode strings. Some ties differ in their original encoding. The Python reference compares tuples of typed scalar ranks, keeps equal rows in input order and serializes every result. All three commands must return exactly that array and one final line feed. The timer stops before hashing.
 
-We tried both an array and a comma-separated stream of fields as the key for each peer. Both produced the expected output. We chose one spelling per tool before the timed run using total elapsed time across the nine pilot queries. For example, bjq uses `group_by([.status,.method])` and jq uses `group_by(.status,.method)`. The archive includes the separate pilot samples under `pilot`. Each tool ran once per query with arrays, then once with streams. The CSV records both expressions and the SlopLang arguments. A pilot can favor the tested workloads. These choices do not establish the fastest spelling on other data.
+We tried both an array and a comma-separated stream of fields as the key for each peer. Both produced the expected output. We chose one spelling per tool before the timed run using total elapsed time across the nine pilot queries. For example, bjq uses `group_by([.status,.method])` and jq uses `group_by(.status,.method)`. The archive includes the separate pilot samples under `pilot`. Each tool ran once per query with arrays, then once with streams. The CSV records both expressions and the Metal Lang arguments. A pilot can favor the tested workloads. These choices do not establish the fastest spelling on other data.
 
-The runner interleaves the three tools and nine queries in a seeded order. Each block has 27 launches. Exclude two warmup blocks from the medians and intervals. For each metric compare SlopLang to each peer over the remaining 30 paired rounds. The intervals use paired resampling and adjust over 54 comparisons. Peak RSS is the maximum resident size reported for the timed process. The files are warm and the laptop is shared. This run measures command execution, excluding build time and the cost of writing the programs.
+The runner interleaves the three tools and nine queries in a seeded order. Each block has 27 launches. Exclude two warmup blocks from the medians and intervals. For each metric compare Metal Lang to each peer over the remaining 30 paired rounds. The intervals use paired resampling and adjust over 54 comparisons. Peak RSS is the maximum resident size reported for the timed process. The files are warm and the laptop is shared. This run measures command execution, excluding build time and the cost of writing the programs.
 
 ## JSON grouping and ordering
 
-Use the [JSON query prerequisites](#json-queries-against-bjq) for bjq 0.1.1, Linux x86-64, the sandbox and the C timer. Install jq 1.8.2 on the executable search path. The replay checks both peer executables, the SlopLang image, data and expected output hashes. Pick two available logical CPUs. One runs the timed programs sequentially and the other runs the collector. Use a new output location.
+Use the [JSON query prerequisites](#json-queries-against-bjq) for bjq 0.1.1, Linux x86-64, the sandbox and the C timer. Install jq 1.8.2 on the executable search path. The replay checks both peer executables, the Metal Lang image, data and expected output hashes. Pick two available logical CPUs. One runs the timed programs sequentially and the other runs the collector. Use a new output location.
 
 ```sh
 mkdir -p build/groups/frozen build/groups/tmp
@@ -615,9 +615,9 @@ nice -n 18 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.observe run -o b
 python3 -B -m evaluation.observe report build/groups/run.host.json
 ```
 
-The [runner](groups.py) reproduces the [access and sensor fixtures](queries.py) and adds 8,193 mixed records. Equal decoded strings repeat with different escape spellings. The Python oracle gives booleans and integers separate ranks. It uses a stable sort, builds complete results and hashes compact UTF-8 output including the final LF. Each program reads the same bytes from standard input. The two jq implementations receive identical expressions and flags. SlopLang exposes four commands with a restricted scalar key grammar.
+The [runner](groups.py) reproduces the [access and sensor fixtures](queries.py) and adds 8,193 mixed records. Equal decoded strings repeat with different escape spellings. The Python oracle gives booleans and integers separate ranks. It uses a stable sort, builds complete results and hashes compact UTF-8 output including the final LF. Each program reads the same bytes from standard input. The two jq implementations receive identical expressions and flags. Metal Lang exposes four commands with a restricted scalar key grammar.
 
-Each of two warmup and 30 measured blocks shuffles query order and tool order within each query. The [archive](../../bench/cli-groups.json) has 864 launches. The [CSV](../../docs/blood-groups.csv) gives the exact expressions and output sizes in elements. Paired geometric mean ratios use one simultaneous 95% adjustment across nine queries, two peers and three metrics. Ratios below one favor SlopLang. Timing on warm generated inputs cannot establish performance on arbitrary jq expressions.
+Each of two warmup and 30 measured blocks shuffles query order and tool order within each query. The [archive](../../bench/cli-groups.json) has 864 launches. The [CSV](../../docs/blood-groups.csv) gives the exact expressions and output sizes in elements. Paired geometric mean ratios use one simultaneous 95% adjustment across nine queries, two peers and three metrics. Ratios below one favor Metal Lang. Timing on warm generated inputs cannot establish performance on arbitrary jq expressions.
 
 ## Published bjq commands
 
@@ -668,7 +668,7 @@ The [paired runner](paired.py) uses the timer and sandbox described below. It ch
 Use the [field prerequisites](#field-operations-against-bawk), GNU awk
 as `gawk` and a fresh disk-backed directory. Pick two allowed logical
 CPUs. Run from the revision containing the [study](thresholds.py).
-The first CPU runs the measured tool. Both SlopLang executables use
+The first CPU runs the measured tool. Both Metal Lang executables use
 the same compiler. The prior executable must match the recorded
 candidate from the [earlier comparison](#two-column-operations).
 
@@ -698,7 +698,7 @@ See the [archive](../../bench/cli-thresholds.json) and
 
 Use the [field prerequisites](#field-operations-against-bawk) and GNU awk as `gawk`.
 Run from this study's checkout. Choose two allowed CPUs, a fresh directory
-and disk-backed scratch space. All three SlopLang programs use the same
+and disk-backed scratch space. All three Metal Lang programs use the same
 compiler. The [runner](field_pairs.py) reconstructs `Scan` by putting the
 previous decimal parser in the new utility. It checks the source and
 executable hashes for that intermediate build too.
@@ -731,7 +731,7 @@ Run `python3 -m evaluation.cli.word_blocks` from the repository root to
 replay both schedules and compare every row with the published CSV.
 The [archive](../../bench/cli-word-blocks.json) identifies each binary
 by SHA-256 and size. It includes the input and output digests and every
-measured and warmup sample. Pair denotes the revised lfields. SlopLang
+measured and warmup sample. Pair denotes the revised lfields. Metal Lang
 denotes its predecessor.
 
 To collect a fresh local run, use the release of bawk 0.1.1 for
@@ -794,7 +794,7 @@ The [runner](fields.py) generates one table and two logs. The table has 1,049,85
 
 Python computes a reference independently. Every launch must match its line count and SHA-256 digest. Counts by key compare sorted rows, retaining duplicates. Other outputs must match in order. Validation and fixture setup run outside the timer. Both programs inherit the same input file and write to a pipe. The [timer](../distance/measure.c) measures fork through exit, user plus system CPU time and process peak RSS. The lower CPU number runs each measured command. The other drains the pipe and checks its output. The cache is warm.
 
-Two warmup blocks precede 30 measured blocks. Both query order and tool order shuffle with seed 14521. The [paired analysis](listing.py) resamples complete pairs 10,000 times and applies Bonferroni tails across 30 comparisons. A ratio below one favors SlopLang. Intervals apply to the paired geometric ratio. The displayed medians are descriptive. The [archive](../../bench/cli-fields.json) retains flags, commands, executable hashes, input and expected output digests, raw samples, intervals and the host audit summary. Debug paths vary, so the runner checks the compiler's loaded image as well as recording the full executable digest.
+Two warmup blocks precede 30 measured blocks. Both query order and tool order shuffle with seed 14521. The [paired analysis](listing.py) resamples complete pairs 10,000 times and applies Bonferroni tails across 30 comparisons. A ratio below one favors Metal Lang. Intervals apply to the paired geometric ratio. The displayed medians are descriptive. The [archive](../../bench/cli-fields.json) retains flags, commands, executable hashes, input and expected output digests, raw samples, intervals and the host audit summary. Debug paths vary, so the runner checks the compiler's loaded image as well as recording the full executable digest.
 
 ## One build across all 24 commands
 
@@ -813,7 +813,7 @@ python3 -B -m evaluation.observe report build/joint/run.host.json
 
 The runner compiles four programs and pins the timed executable bytes. Compiler debug information depends on the directory. The compiler hash records the local build. The runner pins the generated files, command lines, timer, peer releases, Bash and zstd, and rechecks input and tool hashes after timing. A copy of the source tree prevents the directory fixture's hard links from inflating apparent byte totals. The `@files` argument expands to the sorted list of all 3,725 file operands.
 
-Every program must return the expected records before its sample counts. Independent Python checks derive names and matches from file contents, path sets from directory entries, totals from file metadata and text and JSON results from the input rows. Directory order and the order of key counts are unspecified. Text search also checks SlopLang operand order. The earlier output digests are an additional check.
+Every program must return the expected records before its sample counts. Independent Python checks derive names and matches from file contents, path sets from directory entries, totals from file metadata and text and JSON results from the input rows. Directory order and the order of key counts are unspecified. Text search also checks Metal Lang operand order. The earlier output digests are an additional check.
 
 The JSONL progress file includes every completed block, even warmups. Only a complete JSON report has passed all checks. Keep its observer report alongside it. The public archive includes the observer report digest, sample count, risks and gaps. Run `make -j1 site-check` to recompute all 72 paired intervals from the archived samples and compare the published results.
 
@@ -837,7 +837,7 @@ The previous source is byte-identical to the walker in the full 24-command study
 
 ## Replay the Blood comparison
 
-The 24-row table uses the walker at [d58a380](https://github.com/ParkerrDev/slop-lang/tree/d58a380f01cdaf95fd1e0ba6371df8e68c798146). A separate [30-round study](../../docs/blood-architecture.md#follow-up-on-numbered-rust-files) measures the fixed-width pattern change. Both studies use the original normalized output hashes. A fresh run with a newer compiler may produce different executables.
+The 24-row table uses the walker at [d58a380](https://github.com/ParkerrDev/metal-lang/tree/d58a380f01cdaf95fd1e0ba6371df8e68c798146). A separate [30-round study](../../docs/blood-architecture.md#follow-up-on-numbered-rust-files) measures the fixed-width pattern change. Both studies use the original normalized output hashes. A fresh run with a newer compiler may produce different executables.
 
 [Architecture and remaining losses](../../docs/blood-architecture.md) · [24 command variants](../../docs/blood.csv) · [Record samples](../../bench/cli-records.json) · [File samples](../../bench/cli-paths.json)
 
@@ -846,7 +846,7 @@ The December 14 comparison uses the same inputs and expected output digests as t
 On Linux, prepare the pinned tree with the [search runner](../blood/published.py) and install the tools described above. Use two available logical CPUs for the file comparison. The streaming run reserves one of them for measured programs. The example uses CPUs 22 and 23, the two efficiency cores used here. Run the commands sequentially in a new output directory.
 
 ```sh
-make -j1 slop
+make -j1 metallang
 mkdir -p build/blood-replay
 python3 -B -m unittest evaluation.cli.test_stream
 nice -n 18 ionice -c 3 taskset -c 22,23 python3 -B -m evaluation.cli.compare \
@@ -856,11 +856,11 @@ nice -n 18 ionice -c 3 taskset -c 22,23 python3 -B -m evaluation.observe run \
     -o build/blood-replay/paths.host.json -- python3 -B -m evaluation.cli.paths build/blood-replay/paths.json
 ```
 
-The [file runner](paths.py) uses two warmup blocks and nine measured blocks. In each block it shuffles the workloads and the implementations within each workload with a fixed seed. Search and traversal permit two workers per tool. The disk programs use their own defaults under the same affinity. The compressed case includes the external zstd pipeline for SlopLang. The timed child starts inside bubblewrap. No process tracing, fixture setup, sorting or digest calculation enters its measured duration. The observer samples host conditions separately.
+The [file runner](paths.py) uses two warmup blocks and nine measured blocks. In each block it shuffles the workloads and the implementations within each workload with a fixed seed. Search and traversal permit two workers per tool. The disk programs use their own defaults under the same affinity. The compressed case includes the external zstd pipeline for Metal Lang. The timed child starts inside bubblewrap. No process tracing, fixture setup, sorting or digest calculation enters its measured duration. The observer samples host conditions separately.
 
 The same timer reports elapsed milliseconds, user plus system CPU milliseconds and Linux wait4 peak RSS in KiB, in that order. Peak RSS can reflect the largest individual worker. It does not establish total resident memory across the process tree. We observed CPU pressure, throttling and I/O pressure. These warm samples do not qualify for acceptance. CPU time and wall time can give different rankings.
 
-The [scorecard](scorecard.py) omits both warmup blocks, checks the expected output digests and recomputes each median. The streaming export checks all 90 paired comparisons before removing local paths and private trace details. Its intervals use the unrounded retained samples. SlopLang in the table is Stream in that export. The file runner also builds the previous walker with the same compiler for the empty-file control. Its source digest matches the [prior version](https://github.com/ParkerrDev/slop-lang/blob/78561c0/utilities/lfind.kn). The [initial file run](../../bench/cli-paths-initial.json) preceded the substring optimization and is kept separately. The two all-path commands have different Blood flags and identical sorted output. They are separate variants of one task.
+The [scorecard](scorecard.py) omits both warmup blocks, checks the expected output digests and recomputes each median. The streaming export checks all 90 paired comparisons before removing local paths and private trace details. Its intervals use the unrounded retained samples. Metal Lang in the table is Stream in that export. The file runner also builds the previous walker with the same compiler for the empty-file control. Its source digest matches the [prior version](https://github.com/ParkerrDev/metal-lang/blob/78561c0/utilities/lfind.kn). The [initial file run](../../bench/cli-paths-initial.json) preceded the substring optimization and is kept separately. The two all-path commands have different Blood flags and identical sorted output. They are separate variants of one task.
 
 ### Fixed-width pattern follow-up
 
@@ -885,7 +885,7 @@ The comparison shuffles the three commands within each of two warmup rounds and 
 The [two-worker walker](usage.kn) uses the same apparent-file-byte rule as the serial program. Prepare the pinned tree and bdu above. Use a separate copy for this test because the large search fixture contains hard links. If `build/cli/tree` already exists the runner validates it in place. Run the following commands from the repository root, using two available logical CPUs.
 
 ```sh
-make -j1 slop
+make -j1 metallang
 mkdir -p build/blood-replay
 python3 -B - <<'PY'
 import shutil
@@ -898,7 +898,7 @@ taskset -c 22,23 python3 -B -m evaluation.observe run -o build/blood-replay/disk
     python3 -B -m evaluation.cli.disk build/blood-replay/disk.json
 ```
 
-Both SlopLang programs use the same compiler with `--io --opt`. Only the new one requires `--workers`. Supply the original `usage.kn` from revision `6578959` with `--previous` when Git history is unavailable. The runner checks the serial source digest, bdu and timer, independently sums file lengths, verifies every output and rechecks inputs after timing. It retains two warmup rounds and 60 measured rounds. It reports ordinary medians and geometric means of paired ratios with 10,000 bootstrap draws and simultaneous intervals across five peers and three measures. Include the host observation when interpreting results. Process traces stay local.
+Both Metal Lang programs use the same compiler with `--io --opt`. Only the new one requires `--workers`. Supply the original `usage.kn` from revision `6578959` with `--previous` when Git history is unavailable. The runner checks the serial source digest, bdu and timer, independently sums file lengths, verifies every output and rechecks inputs after timing. It retains two warmup rounds and 60 measured rounds. It reports ordinary medians and geometric means of paired ratios with 10,000 bootstrap draws and simultaneous intervals across five peers and three measures. Include the host observation when interpreting results. Process traces stay local.
 
 ### Six search commands
 
@@ -917,9 +917,9 @@ taskset -c 22,23 python3 -B -m evaluation.observe run -o build/search-replay/run
     --previous build/search-replay/old/slop --sources build/search-replay/new/utilities build/search-replay/run.json
 ```
 
-The runner pins the timed executable bytes and lengths, compiler input programs, timer, bgrep, zstd and corpus. The compiler hashes record the local builds, which carry their build directory in debug metadata. The `@files` placeholder expands to all 3,725 paths sorted by byte value. Four commands search that explicit list. Enumeration gets the tree root. The compressed case pipes zstd into lgrep and charges both processes and the shell to SlopLang.
+The runner pins the timed executable bytes and lengths, compiler input programs, timer, bgrep, zstd and corpus. The compiler hashes record the local builds, which carry their build directory in debug metadata. The `@files` placeholder expands to all 3,725 paths sorted by byte value. Four commands search that explicit list. Enumeration gets the tree root. The compressed case pipes zstd into lgrep and charges both processes and the shell to Metal Lang.
 
-A separate Python scan reconstructs the text matches, counts, names and compressed results. It compares all records with multiplicity and checks the exact SlopLang text output order as well. Each shuffled round runs each of the three programs once per command. The first two rounds warm the filesystem. The remaining 30 contribute to the reported medians and simultaneous intervals. Keep the observer report with each run. Public results include its digest, sample count, risks and gaps.
+A separate Python scan reconstructs the text matches, counts, names and compressed results. It compares all records with multiplicity and checks the exact Metal Lang text output order as well. Each shuffled round runs each of the three programs once per command. The first two rounds warm the filesystem. The remaining 30 contribute to the reported medians and simultaneous intervals. Keep the observer report with each run. Public results include its digest, sample count, risks and gaps.
 
 ### Seven directory queries
 
@@ -935,6 +935,6 @@ taskset -c 22,23 python3 -B -m evaluation.observe run -o build/listing-replay/re
   python3 -B -m evaluation.cli.listing --compiler build/listing-replay/compiler/slop build/listing-replay/results.json
 ```
 
-Substitute two available logical CPUs. The runner checks out the two source files in a temporary directory and builds both with the same compiler and `--io --workers --opt`. The [coordinated walker](https://github.com/ParkerrDev/slop-lang/tree/f044f8636b2a8f31c23ab22080b9005939283065) runs beside the [earlier walker](https://github.com/ParkerrDev/slop-lang/tree/54e79ac1f1fe88df0f4ea6020956e98c7aa47482). To replay the earlier study, build the compiler from `54e79ac`, pass `--first` and choose fresh output paths. That pair uses `54e79ac` and `00ab5ee`. For shallow checkouts, supply the corresponding files with `--source` and `--previous`. The runner records the compiler digest and requires identical sources, timed executable hashes and lengths, timer, expected counts and sorted path hashes. The compiler itself carries the build directory in its debug information. The measured compiler was built before a concurrent WebAssembly change was incorporated. A clean build of `f044f86` reproduced both measured Linux binaries byte for byte. It checks every result against an independent scan of the tree. Checking removes an optional leading `./` and terminal directory slash and sorts the records. Repeated records count separately.
+Substitute two available logical CPUs. The runner checks out the two source files in a temporary directory and builds both with the same compiler and `--io --workers --opt`. The [coordinated walker](https://github.com/ParkerrDev/metal-lang/tree/f044f8636b2a8f31c23ab22080b9005939283065) runs beside the [earlier walker](https://github.com/ParkerrDev/metal-lang/tree/54e79ac1f1fe88df0f4ea6020956e98c7aa47482). To replay the earlier study, build the compiler from `54e79ac`, pass `--first` and choose fresh output paths. That pair uses `54e79ac` and `00ab5ee`. For shallow checkouts, supply the corresponding files with `--source` and `--previous`. The runner records the compiler digest and requires identical sources, timed executable hashes and lengths, timer, expected counts and sorted path hashes. The compiler itself carries the build directory in its debug information. The measured compiler was built before a concurrent WebAssembly change was incorporated. A clean build of `f044f86` reproduced both measured Linux binaries byte for byte. It checks every result against an independent scan of the tree. Checking removes an optional leading `./` and terminal directory slash and sorts the records. Repeated records count separately.
 
-Each round shuffles the seven queries, then the three commands per query. Two warmups precede 30 measured rounds. The timer covers launch through exit with stdout piped. Checking follows each launch outside the timed interval. The two all-path rows have different Blood flags, identical SlopLang commands and independent samples. Keep the host report with the results. The published copy adds the revision, the host report digest, sample count, risks and gaps. Private process traces stay local.
+Each round shuffles the seven queries, then the three commands per query. Two warmups precede 30 measured rounds. The timer covers launch through exit with stdout piped. Checking follows each launch outside the timed interval. The two all-path rows have different Blood flags, identical Metal Lang commands and independent samples. Keep the host report with the results. The published copy adds the revision, the host report digest, sample count, risks and gaps. Private process traces stay local.

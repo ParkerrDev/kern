@@ -31,7 +31,7 @@ premise_empty:
 premise_forbidden:
     error "E99 axiom use requires an axiom body or the assuming clause of a law or never"
 premise_policy:
-    error "E99 review with slop assumptions and supply --policy FILE"
+    error "E99 review with metallang assumptions and supply --policy FILE"
 
 # Contextual words preserve identifiers in all ordinary expressions.
 premise_declaration:

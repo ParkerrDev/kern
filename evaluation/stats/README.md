@@ -32,7 +32,7 @@ These intervals are estimates. The simultaneous procedure requires advance regis
 
 ## Agent observations
 
-Plans specify `target` of `M1-AGENT` or `M1-ATTACK`, `models` as two distinct pinned version IDs, `languages` as an array containing `Slop` and optionally `Rust`, and `familiarity` as `cold` or `familiarized`. Each language key in the observations maps to exactly 200 runs. The module checks the task and seed inventory from the contract.
+Plans specify `target` of `M1-AGENT` or `M1-ATTACK`, `models` as two distinct pinned version IDs, `languages` as an array containing `Metal Lang` and optionally `Rust`, and `familiarity` as `cold` or `familiarized`. Each language key in the observations maps to exactly 200 runs. The module checks the task and seed inventory from the contract.
 
 Each run records the following fields.
 

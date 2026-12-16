@@ -1,36 +1,36 @@
 # Counting up to 255 bytes in the caller
 
-Slop now counts variable fields up to 255 bytes inside eligible loops. On Node at exactly 128 bytes, a batch of 1,048,576 fields fell from 7.731 to 5.606 ms against bac82b8. The repeat fell from 7.373 to 5.431 ms. At 256 bytes the same change **increased** the median from 7.605 to 9.718 ms and from 7.750 to 10.090 ms. This is a tradeoff at the new call boundary.
+Metal Lang now counts variable fields up to 255 bytes inside eligible loops. On Node at exactly 128 bytes, a batch of 1,048,576 fields fell from 7.731 to 5.606 ms against bac82b8. The repeat fell from 7.373 to 5.431 ms. At 256 bytes the same change **increased** the median from 7.605 to 9.718 ms and from 7.750 to 10.090 ms. This is a tradeoff at the new call boundary.
 
-For widths confined to 128 through 255, Slop beat bac82b8 in 11 of 12 cases. The geometric mean of the time ratios was 0.7820 in the first run and 0.7918 in the repeat. At 256 bytes and above the ratios were 1.0581 and 1.0603. Below 128 they were 1.0260 and 1.0183. The 12 repeatable regressions against bac82b8 include six short cases on Node and six longer cases on Node and Chromium.
+For widths confined to 128 through 255, Metal Lang beat bac82b8 in 11 of 12 cases. The geometric mean of the time ratios was 0.7820 in the first run and 0.7918 in the repeat. At 256 bytes and above the ratios were 1.0581 and 1.0603. Below 128 they were 1.0260 and 1.0183. The 12 repeatable regressions against bac82b8 include six short cases on Node and six longer cases on Node and Chromium.
 
 The workload mix changes the conclusion. Across the 72 cases from the [previous study](long-count.md), the geometric mean time ratios were 1.0063 and 1.0042. Seven leads and 12 losses against bac82b8 passed the checks below. The four new workloads cover lengths from 112 to 143, exactly 192, 240 to 271 and 0 to 255. They contributed 11 more leads and no repeatable losses. Across all 88 cases the ratios were 0.9770 and 0.9771.
 
-Against the fastest of C, C++, Rust, AssemblyScript and Zig, Slop led in 55 cases and trailed in three. The other 30 were tied or uncertain. AssemblyScript won at 16 bytes on Firefox, at 2 ms against Slop's 3 ms in both runs. C or C++ led at 256 to 383 and 512 to 639 on WebKit. The two C drivers have identical bytes.
+Against the fastest of C, C++, Rust, AssemblyScript and Zig, Metal Lang led in 55 cases and trailed in three. The other 30 were tied or uncertain. AssemblyScript won at 16 bytes on Firefox, at 2 ms against Metal Lang's 3 ms in both runs. C or C++ led at 256 to 383 and 512 to 639 on WebKit. The two C drivers have identical bytes.
 
 The [first run](history/inline-blocks/compiled/runs.json) and [repeat](history/inline-blocks/repeat/runs.json) both recorded CPU throttling and CPU and I/O pressure. The first also recorded memory pressure. These measurements describe one busy machine. The host monitor did not run acceptance tests.
 
-## How Slop selects the counter
+## How Metal Lang selects the counter
 
 The [previous study](long-count.md) found three losses against peers at exactly 128 bytes and a fourth for lengths from 128 to 255. That was the point where the [source loop](scan_rows.kn) first called its separate byte counter. The helper checked the slice and key, set up four vector accumulators and reduced them even for one group of 128 bytes.
 
 The [new emitter](../../src/wasm_stream.s) keeps the count in the caller up to 255 bytes. This applies to variable lengths in a loop when both the length and key are simple local reads and the declared buffer supports full vectors. The compiler still evaluates the start expression once. A general call, such as a count outside the loop, can still use the full helper. Literal lengths keep their existing rules.
 
-Slop interprets `n - 16` as an unsigned 64-bit word. A result below 240 means the field contains 16 through 255 bytes. Otherwise the emitter tests whether `n` itself is at least 256 in unsigned order. Those calls go to the checked helper. The remaining fields are shorter than 16 bytes. A negative length looks large in unsigned order and traps before any load.
+Metal Lang interprets `n - 16` as an unsigned 64-bit word. A result below 240 means the field contains 16 through 255 bytes. Otherwise the emitter tests whether `n` itself is at least 256 in unsigned order. Those calls go to the checked helper. The remaining fields are shorter than 16 bytes. A negative length looks large in unsigned order and traps before any load.
 
-For a 128-byte field, the first load always fits after validation. Slop loads seven more vectors as the tests for 32, 48 and so on through 128 pass. The test for 144 stops the sequence. At 255 bytes, fifteen full loads count bytes 0 through 239. One last load covers bytes 239 through 254. Shifting the comparison mask right by one bit drops byte 239.
+For a 128-byte field, the first load always fits after validation. Metal Lang loads seven more vectors as the tests for 32, 48 and so on through 128 pass. The test for 144 stops the sequence. At 255 bytes, fifteen full loads count bytes 0 through 239. One last load covers bytes 239 through 254. Shifting the comparison mask right by one bit drops byte 239.
 
-When either the length mask or the buffer bounds every valid call below 256, Slop can omit the call and prune any unreachable loads. A length above capacity still traps. For the dynamic path, a proven maximum start of 15 now needs at least 270 bytes of capacity to skip the start check on the vector branch. A buffer of 269 bytes needs the check. The separate tiny branch needs room for at most 15 bytes.
+When either the length mask or the buffer bounds every valid call below 256, Metal Lang can omit the call and prune any unreachable loads. A length above capacity still traps. For the dynamic path, a proven maximum start of 15 now needs at least 270 bytes of capacity to skip the start check on the vector branch. A buffer of 269 bytes needs the check. The separate tiny branch needs room for at most 15 bytes.
 
 The [Lean model](../../proofs/WasmCount.lean) covers unsigned dispatch, capacity and mask bounds, the number of reachable vectors, narrowing, suffix overlap and the maximum count. The model does not establish correspondence to the emitted bytes. The [compiler tests](../../tests/wasm_fixed.mjs) cover the actual bytes, including a nested search that computes the start, starts and lengths with high bits set, invalid keys and both sides of each capacity check.
 
 ## Inspecting the same programs
 
-The [diagnostic](block_diagnostics.py) checks the four non-code sections and the three function bodies in each Slop driver. The helper is unchanged at 456 bytes. The wrapper is unchanged at 17 bytes. The caller grew from 585 to 802 bytes. The full stream program grew from 1,554 to 1,771 bytes and the driver from 1,146 to 1,363.
+The [diagnostic](block_diagnostics.py) checks the four non-code sections and the three function bodies in each Metal Lang driver. The helper is unchanged at 456 bytes. The wrapper is unchanged at 17 bytes. The caller grew from 585 to 802 bytes. The full stream program grew from 1,554 to 1,771 bytes and the driver from 1,146 to 1,363.
 
 The [AssemblyScript caller](scan_rows.ts) uses a [16-byte loop](count.ts). Its optimized Node code contains four byte comparisons, four mask extractions and four population counts. The [Zig loop](count.zig) becomes two full vectors per iteration with another possible vector. Its Node caller has 13 byte comparisons and nine mask extractions. The [C and C++ callers](scan_rows.c) call a [separate function](count_matched.c) with four masks per 64-byte step from 64 through 255. Clang's assembly and the Wasm use `i8x16.eq`, `i8x16.bitmask` and `i32.popcnt` there. Node uses `vpcmpeqb`, `vpmovmskb` and `popcntl`. The [Rust version](scan_rows.rs) passes checked slices to a widening counter. Its optimized caller uses no mask extractions.
 
-The [machine-code archive](history/inline-blocks/compiled/diagnostics.json) retains the normalized optimized callers for all six distinct drivers. Each process starts with 16 batches of either 64 bytes, 128 bytes or 256 to 383 bytes. At 64 bytes Slop's optimized caller grew from 1,024 to 1,344 instruction bytes and from 11 to 19 population counts. The peer caller listings were identical across these three warmups for each peer.
+The [machine-code archive](history/inline-blocks/compiled/diagnostics.json) retains the normalized optimized callers for all six distinct drivers. Each process starts with 16 batches of either 64 bytes, 128 bytes or 256 to 383 bytes. At 64 bytes Metal Lang's optimized caller grew from 1,024 to 1,344 instruction bytes and from 11 to 19 population counts. The peer caller listings were identical across these three warmups for each peer.
 
 At 128 bytes, Node inlined the helper into the old caller. The new caller handled the entire field itself and Node left the uncalled helper separate. At 256 to 383 bytes Node inlined the helper into both callers, producing 2,616 and 2,920 instruction bytes respectively. The inlined versions each contain 32 byte subtractions. Those instructions belong to the bulk loop in the helper.
 
@@ -50,21 +50,21 @@ Each probe table reports the geometric mean of 24 ratios of pooled median time t
 
 ## Measurements
 
-The [build](block_runs.py) checks the five peer programs and both forms of bac82b8 against the [previous manifest](history/long-count/compiled/builds.json). The [current manifest](history/inline-blocks/compiled/builds.json) records the tool versions and SHA-256 hashes. The common adapter keeps each compiled row loop and removes unrelated stream I/O. Slop's helper call is relocated. The trial requires the generated driver to match Outside exactly. The repeat checks the hashes of the first run's eight drivers before using them.
+The [build](block_runs.py) checks the five peer programs and both forms of bac82b8 against the [previous manifest](history/long-count/compiled/builds.json). The [current manifest](history/inline-blocks/compiled/builds.json) records the tool versions and SHA-256 hashes. The common adapter keeps each compiled row loop and removes unrelated stream I/O. Metal Lang's helper call is relocated. The trial requires the generated driver to match Outside exactly. The repeat checks the hashes of the first run's eight drivers before using them.
 
-The [harness](scan_rows.js) times one batch of 1,048,576 resident fields, including row arithmetic, counting and output stores. Every batch uses all 16 starting offsets and all 256 keys. The raw label `aligned` means 64 bytes at all offsets. Each length in a range occurs equally often. The new 0 to 255 workload shares one index bit between the length and the key, so a single batch does not cover their full Cartesian product. The harness checks every output against an independent histogram and verifies that input bytes stay unchanged. These checks and output resets are outside the timer. Slop checks the arithmetic, key and slice. Rust uses checked slices. Other peers use raw memory. No startup or I/O times enter these tables.
+The [harness](scan_rows.js) times one batch of 1,048,576 resident fields, including row arithmetic, counting and output stores. Every batch uses all 16 starting offsets and all 256 keys. The raw label `aligned` means 64 bytes at all offsets. Each length in a range occurs equally often. The new 0 to 255 workload shares one index bit between the length and the key, so a single batch does not cover their full Cartesian product. The harness checks every output against an independent histogram and verifies that input bytes stay unchanged. These checks and output resets are outside the timer. Metal Lang checks the arithmetic, key and slice. Rust uses checked slices. Other peers use raw memory. No startup or I/O times enter these tables.
 
 Each of the three experiments has seven timed rounds per schedule. Each of the two compiled comparisons has 13, for a total of 4,576 compiled rounds. Each workload gets three warmups. All instances receive the same salt within each round. The second schedule reverses engine, workload and instance creation order. The seeded shuffle operates on the reversed list. We ran these comparisons on logical CPU 26 on one Intel Core i9-14900HX with Linux 7.3.6-17-omarchy and Python 3.14.10, nice level 18 and idle I/O priority.
 
-The tables show median milliseconds per batch, pooled across both schedules unless stated otherwise. Lower is faster. **Both orders** compares Slop to the fastest peer separately in each schedule. **Paired** counts faster, equal and slower rounds against the first peer with the lowest pooled median. **Copy gap** is the larger of the absolute differences between the medians of Slop and Copy and of C and C++. Each pair uses identical driver bytes. **Within gap** flags margins no larger than that difference. Duplicate instances can share optimized code. These checks describe the samples and do not provide confidence intervals.
+The tables show median milliseconds per batch, pooled across both schedules unless stated otherwise. Lower is faster. **Both orders** compares Metal Lang to the fastest peer separately in each schedule. **Paired** counts faster, equal and slower rounds against the first peer with the lowest pooled median. **Copy gap** is the larger of the absolute differences between the medians of Metal Lang and Copy and of C and C++. Each pair uses identical driver bytes. **Within gap** flags margins no larger than that difference. Duplicate instances can share optimized code. These checks describe the samples and do not provide confidence intervals.
 
 ### Isolating the first workload
 
 The [Node control](block_warmup.py) uses a fresh process per treatment and four pairs of processes. Within a pair we change only the initial workload. Each process first handles 16 batches at 128 bytes or at 256 to 383. Then it runs the same five measured workloads with the same warmups, salts, instance order and shuffles as its partner. The first workload appears as `intro` in the raw data. We retain those samples and exclude them from the comparison of the five workloads.
 
-We use each schedule twice and balance which treatment goes first. Each process includes Slop, bac82b8 and separate copies of both. The table shows the median of four process medians per treatment and how many pairs favored starting with 128 bytes. The largest copy gap is for that build and workload across the eight processes. The control tests the effect of the initial workload. JIT compilation, CPU state and other order effects can all contribute.
+We use each schedule twice and balance which treatment goes first. Each process includes Metal Lang, bac82b8 and separate copies of both. The table shows the median of four process medians per treatment and how many pairs favored starting with 128 bytes. The largest copy gap is for that build and workload across the eight processes. The control tests the effect of the initial workload. JIT compilation, CPU state and other order effects can all contribute.
 
-At 256 bytes, the new Slop code took 10.295 ms after a 128-byte start and 9.462 ms after a 256 to 383 start. All four pairs favored the larger starting workload. That also happened for the ranges 256 to 383 and 384 to 511. The earlier compiler took 7.864 and 8.023 ms at 256. Warming the helper first reduced the new compiler's disadvantage there, but a gap remained. At 128 bytes, all four pairs favored starting with 128 for both compilers.
+At 256 bytes, the new Metal Lang code took 10.295 ms after a 128-byte start and 9.462 ms after a 256 to 383 start. All four pairs favored the larger starting workload. That also happened for the ranges 256 to 383 and 384 to 511. The earlier compiler took 7.864 and 8.023 ms at 256. Warming the helper first reduced the new compiler's disadvantage there, but a gap remained. At 128 bytes, all four pairs favored starting with 128 for both compilers.
 
 ## Reproduce
 
@@ -89,13 +89,13 @@ The timing run began on 64e73a5 plus the emitter change. The compiler with the i
 | --- | --- |
 | bac82b8 compiler without debug sections | `0e4c7adc76461d4dc0613e5e8ee2d9c9edc987757ee0bcda72a7f16ff86e06ad` |
 | Combined compiler without debug sections | `ae72f5f8e372661a2d895adcdeea371651652e132c9451f79be0b344a0aaa2c2` |
-| Slop CLI help including its final newline | `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a` |
+| Metal Lang CLI help including its final newline | `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a` |
 
 ```sh
 objcopy --strip-debug "$out/bac82b8" "$out/prior-stripped"
-objcopy --strip-debug slop "$out/slop-stripped"
-./slop --help >"$out/cli.txt" 2>&1 || test $? = 1
-sha256sum "$out/prior-stripped" "$out/slop-stripped" "$out/cli.txt"
+objcopy --strip-debug metallang "$out/metallang-stripped"
+./metallang --help >"$out/cli.txt" 2>&1 || test $? = 1
+sha256sum "$out/prior-stripped" "$out/metallang-stripped" "$out/cli.txt"
 ```
 
 To compare the binaries, probes and diagnostics with the archive without retiming, use the matching tools and hardware.

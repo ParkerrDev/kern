@@ -1,4 +1,4 @@
-"""Black-box checks for the freestanding x86-64 Slop formatter."""
+"""Black-box checks for the freestanding x86-64 Metal Lang formatter."""
 from itertools import product
 import os
 from pathlib import Path
@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-FMT = ROOT / "build/slopfmt"
+FMT = ROOT / "build/metallangfmt"
 MAX_SOURCE = 8 << 20
 
 # An independent lexer for comparing all token boundaries, including
@@ -74,7 +74,7 @@ class Formatter(unittest.TestCase):
         self.assertIn(b"sq(x: f32): f32",answer)
         for path in (self.src,self.canonical):
             out = Path(str(path)+".out")
-            command(ROOT/"slop","build",path,"--io","-o",out)
+            command(ROOT/"metallang","build",path,"--io","-o",out)
             self.assertEqual(command(out).stdout,b"-9")
 
     def test_unsigned_literals_and_annotations(self):
@@ -85,7 +85,7 @@ class Formatter(unittest.TestCase):
         self.assertIn(b"f(x: u64): u64", answer)
         for path in (self.src,self.canonical):
             executable = Path(str(path)+".out")
-            command(ROOT/"slop","build",path,"--io","-o",executable)
+            command(ROOT/"metallang","build",path,"--io","-o",executable)
             self.assertEqual(command(executable).stdout,b"18446744073709551614")
 
     def test_pure(self):
@@ -231,14 +231,14 @@ fn main() = match (K.X) {
             for path in programs:
                 if path.stem in ("induction", "sequences", "sets"):
                     for p in (path, self.folder / path.name):
-                        command(ROOT / "slop", "check", p, "--no-solver")
-                        command(ROOT / "slop-cross", "check", p, "--no-solver", "--target", "aarch64")
+                        command(ROOT / "metallang", "check", p, "--no-solver")
+                        command(ROOT / "metallang-cross", "check", p, "--no-solver", "--target", "aarch64")
                     continue
                 if path.stem == "math":
                     answers = []
                     for p in (path, self.folder / path.name):
-                        command(ROOT / "slop", "check", p)
-                        answers.append(command(ROOT / "slop", "smt", p).stdout)
+                        command(ROOT / "metallang", "check", p)
+                        answers.append(command(ROOT / "metallang", "smt", p).stdout)
                     self.assertEqual(*answers)
                     continue
                 for target in ("x86_64", "aarch64"):
@@ -270,7 +270,7 @@ fn main() = match (K.X) {
                             self.compare_bytes(path, target, flags, law)
 
     def compare_bytes(self, path, target, flags, law):
-        compiler = ROOT / ("slop" if target == "x86_64" else "slop-cross")
+        compiler = ROOT / ("metallang" if target == "x86_64" else "metallang-cross")
         output = self.folder / "binary"
         binaries = []
         for source in (path, self.folder / path.name):

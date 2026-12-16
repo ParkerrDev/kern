@@ -1,6 +1,6 @@
 # The same ripple calculation in six languages
 
-**Slop had the lowest median in 23 of 32 comparisons with the five other compiler outputs, tied in five and trailed in four.** Including a hand-edited AssemblyScript loop as a sixth peer changed the result to 15 leads, four ties and 13 losses. Only 13 of the 32 comparisons with compiler output gave the same result in all four orders. These measurements cover one shader on one Linux x86-64 system under load.
+**Metal Lang had the lowest median in 23 of 32 comparisons with the five other compiler outputs, tied in five and trailed in four.** Including a hand-edited AssemblyScript loop as a sixth peer changed the result to 15 leads, four ties and 13 losses. Only 13 of the 32 comparisons with compiler output gave the same result in all four orders. These measurements cover one shader on one Linux x86-64 system under load.
 
 | SIMD | Peer | Slop faster | Equal | Slop slower |
 | --- | --- | ---: | ---: | ---: |
@@ -20,22 +20,22 @@ Each row covers four engines and four frame sizes. A lower median takes the lead
 | portable | 7 | 6 |
 | relaxed | 6 | 4 |
 
-The first count shows how often all four orders agreed with the pooled source comparison on whether Slop was faster, tied or slower. Each order gets its own fastest source peer. The last column counts cases where the absolute difference between Slop and the fastest source peer was at most the difference between two instances of the same Slop binary. These are checks on sensitivity to order and placement. Neither gives a confidence interval.
+The first count shows how often all four orders agreed with the pooled source comparison on whether Metal Lang was faster, tied or slower. Each order gets its own fastest source peer. The last column counts cases where the absolute difference between Metal Lang and the fastest source peer was at most the difference between two instances of the same Metal Lang binary. These are checks on sensitivity to order and placement. Neither gives a confidence interval.
 
-At 960 × 400, Slop's relaxed renderer took 41.9% less time than the fastest source peer on Node and 39.3% less on Chromium. It finished ahead of each source peer in all 44 paired blocks on both engines. The hand-edited AssemblyScript loop, however, ran faster than Slop in 31 Node blocks and 31 Chromium blocks.
+At 960 × 400, Metal Lang's relaxed renderer took 41.9% less time than the fastest source peer on Node and 39.3% less on Chromium. It finished ahead of each source peer in all 44 paired blocks on both engines. The hand-edited AssemblyScript loop, however, ran faster than Metal Lang in 31 Node blocks and 31 Chromium blocks.
 
-Pooling can reverse a result. On WebKit at 960 × 400, Slop's relaxed median was 126.39 microseconds. Rust and AssemblyScript tied at 127.78. In every individual order at least one source peer was faster than Slop. The other instance of Slop took 130.56 microseconds at the pooled median.
+Pooling can reverse a result. On WebKit at 960 × 400, Metal Lang's relaxed median was 126.39 microseconds. Rust and AssemblyScript tied at 127.78. In every individual order at least one source peer was faster than Metal Lang. The other instance of Metal Lang took 130.56 microseconds at the pooled median.
 
-Three of the four losses to compiler output came on the panorama. On WebKit, both Slop builds took 46.67 microseconds against a best peer time of 45.00. On Firefox, relaxed Slop took 45.00 and Rust took 43.33. The fourth loss came on the odd width in WebKit, where relaxed Slop took 98.61 against AssemblyScript's 97.22. In the Firefox panorama and the WebKit odd frame, the Slop copy matched the winning peer.
+Three of the four losses to compiler output came on the panorama. On WebKit, both Metal Lang builds took 46.67 microseconds against a best peer time of 45.00. On Firefox, relaxed Metal Lang took 45.00 and Rust took 43.33. The fourth loss came on the odd width in WebKit, where relaxed Metal Lang took 98.61 against AssemblyScript's 97.22. In the Firefox panorama and the WebKit odd frame, the Metal Lang copy matched the winning peer.
 
 ## What ran
 
-The [builder](six.py) applies the [same exact color arithmetic](palette.md#how-the-clamp-supplies-the-color-offset) to the existing [C and C++](loops.c), [Rust](../rust/examples/loops.rs), [Zig](loops.zig) and [AssemblyScript](loops.ts) loops. The [Slop shader](../../docs/web/ripples.kn) stays scalar in source. All six languages use independent halfword sums and two signed dot products per cached group of four pixels. Each renderer uses the last output row for temporary column values. No implementation retains a computed frame between calls.
+The [builder](six.py) applies the [same exact color arithmetic](palette.md#how-the-clamp-supplies-the-color-offset) to the existing [C and C++](loops.c), [Rust](../rust/examples/loops.rs), [Zig](loops.zig) and [AssemblyScript](loops.ts) loops. The [Metal Lang shader](../../docs/web/ripples.kn) stays scalar in source. All six languages use independent halfword sums and two signed dot products per cached group of four pixels. Each renderer uses the last output row for temporary column values. No implementation retains a computed frame between calls.
 
 - **Portable** uses an unsigned shift by eleven and a standard byte lookup.
 - **Relaxed** uses a signed shift and a relaxed byte lookup. Negative indices have their high bit set. Both permitted results give the same color for this table.
 - **Hoisted** reuses the hand-edited AssemblyScript build for the corresponding mode. The source column uses compiler output directly. The experiment excludes the earlier Q15 probes, which had the lowest WebKit medians in the [two-language trial](palette.md).
-- **Copy** instantiates the Slop module a second time. C and C++ also generated byte-identical Wasm in each mode. Both timings remain visible.
+- **Copy** instantiates the Metal Lang module a second time. C and C++ also generated byte-identical Wasm in each mode. Both timings remain visible.
 
 All 16 entries run in the same [resident-memory driver](pixels.js). Each engine sees four schedules crossing forward and reverse module creation with both directions of a seeded shuffle. Each schedule has three warmups followed by eleven measured blocks. Inputs change between blocks. The driver verifies all pixels against an independent scalar calculation after every block and checks the rest of the output for writes. Separate cases exercise the tails, small frames and extreme uniform values. Timing covers the frame call and computation. It excludes compilation, checking and display.
 
@@ -46,7 +46,7 @@ All 16 entries run in the same [resident-memory driver](pixels.js). Each engine 
 | wide | 2,400 × 160 | 360 | [wide.json](history/six/wide.json) |
 | panorama | 48,000 × 8 | 600 | [panorama.json](history/six/panorama.json) |
 
-Widths over 1,024 use a repeated color at the right of every row. That fill dominates the panorama. Each time below is the median of 44 blocks, in milliseconds per frame. The paired tables count blocks with Slop faster, equal and slower than each column.
+Widths over 1,024 use a repeated color at the right of every row. That fill dominates the panorama. Each time below is the median of 44 blocks, in milliseconds per frame. The paired tables count blocks with Metal Lang faster, equal and slower than each column.
 
 ## Portable SIMD
 
@@ -134,13 +134,13 @@ Widths over 1,024 use a repeated color at the right of every row. That fill domi
 
 ## Where the constants went
 
-The four vectors needed by the cached loop are the table, first dot weights, cap with offset and second dot weights. Slop and Hoisted set them outside the row loop. In the Wasm from Clang, Rust and Zig the first group inside the loop sets locals that the next groups can reuse. AssemblyScript emits all four constants at each of the five lookup sites. Rust separates the final row from the others and has ten sites. Inspection covers the compiler assembly where available, decoded Wasm and byte disassembly in both modes.
+The four vectors needed by the cached loop are the table, first dot weights, cap with offset and second dot weights. Metal Lang and Hoisted set them outside the row loop. In the Wasm from Clang, Rust and Zig the first group inside the loop sets locals that the next groups can reuse. AssemblyScript emits all four constants at each of the five lookup sites. Rust separates the final row from the others and has ten sites. Inspection covers the compiler assembly where available, decoded Wasm and byte disassembly in both modes.
 
-In the x86-64 V8 TurboFan listings, the relaxed Slop and Hoisted loops go directly from `vpshufb` to `vpmaddwd`, `vpminsw` and a second `vpmaddwd`. The first group in the Clang, Rust and Zig loops also constructs vector constants with `movq`, `vmovq` and `vpunpcklqdq`. The AssemblyScript compiler output repeats that work for the dot weights. The portable listings use `vpaddusb` before `vpshufb` to handle out-of-range indices.
+In the x86-64 V8 TurboFan listings, the relaxed Metal Lang and Hoisted loops go directly from `vpshufb` to `vpmaddwd`, `vpminsw` and a second `vpmaddwd`. The first group in the Clang, Rust and Zig loops also constructs vector constants with `movq`, `vmovq` and `vpunpcklqdq`. The AssemblyScript compiler output repeats that work for the dot weights. The portable listings use `vpaddusb` before `vpshufb` to handle out-of-range indices.
 
 WebKit's optimizing compiler keeps the dot weights in registers in the examined AssemblyScript loop. Its relaxed shift uses a count in a vector register, where V8 uses an immediate. These listings do not isolate the cost of any instruction. REA checked all 14 builds against the module hashes in the trial files.
 
-[Instruction sizes](history/six/tiers.json) cover the entire module. Slop includes its scalar and batch entries. V8 code was compiled separately from the timing trial.
+[Instruction sizes](history/six/tiers.json) cover the entire module. Metal Lang includes its scalar and batch entries. V8 code was compiled separately from the timing trial.
 
 | Build | Wasm bytes | V8 Liftoff bytes | V8 TurboFan bytes |
 | --- | ---: | ---: | ---: |
@@ -165,7 +165,7 @@ These exploratory runs used CPU 27, Node v26.14.0, Chromium 159.0.8154.58, Firef
 
 ## Reproduce
 
-Use the [web toolchain](README.md#reproduce) from this revision. This run used Clang and LLD 23.1.5, Rust 1.99.0, Zig 0.15.2, AssemblyScript 0.28.9 and WABT 1.0.42. Two earlier Slop SDKs reproduce the hand-edited controls. Choose an available CPU and a fresh trial directory on disk. Leave a separate CPU available for observation.
+Use the [web toolchain](README.md#reproduce) from this revision. This run used Clang and LLD 23.1.5, Rust 1.99.0, Zig 0.15.2, AssemblyScript 0.28.9 and WABT 1.0.42. Two earlier Metal Lang SDKs reproduce the hand-edited controls. Choose an available CPU and a fresh trial directory on disk. Leave a separate CPU available for observation.
 
 ```sh
 make -j1 slop wasm

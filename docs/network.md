@@ -1,4 +1,4 @@
-# HTTP transfers in Slop
+# HTTP transfers in Metal Lang
 
 Build on x86-64 Linux with GNU binutils, Make, glibc 2.34 or newer and OpenSSL development libraries. The checked budget and redirect helpers require Z3. Run the public transport tests with Python 3 and an OpenSSL CLI supporting explicit certificate dates. All test endpoints use loopback.
 
@@ -48,7 +48,7 @@ The checked call `try net(operation,buffer,a,b) else { return errno(); }` requir
 
 For a cross build use `make build/lfetch.arm ARM_LIB=/path/to/aarch64-linux-gnu/lib` with Clang, LLD, AArch64 glibc and OpenSSL 3. The [native workflow](../.github/workflows/targets.yml) instead links the compiled ARM module on Linux ARM64. See the [fixture guide](../evaluation/fixtures/README.md) for the limits of public checks.
 
-[Run 49011557069](https://github.com/ParkerrDev/slop-lang/actions/runs/49011557069) compared TLS 1.2 and 1.3 negotiation reports with local servers on both native architectures. [Receipts](../evaluation/evidence/tls-49011557069) include the four utility hashes, provider dependencies and observed negotiation fields. The servers used temporary test certificates. No independent acceptance or post-quantum result follows.
+[Run 49011557069](https://github.com/ParkerrDev/metal-lang/actions/runs/49011557069) compared TLS 1.2 and 1.3 negotiation reports with local servers on both native architectures. [Receipts](../evaluation/evidence/tls-49011557069) include the four utility hashes, provider dependencies and observed negotiation fields. The servers used temporary test certificates. No independent acceptance or post-quantum result follows.
 
 ## Bearer input
 
@@ -56,6 +56,6 @@ The [transfer program](../utilities/lfetch.kn) can read one bearer token from a 
 
 The origin must be HTTPS. After verifying its identity, the host reads to EOF with a maximum of 1,024 token bytes and one optional LF. The token must satisfy the [RFC 6750 bearer grammar](https://www.rfc-editor.org/rfc/rfc6750.html#section-2.1). Empty input, embedded newlines, non-ASCII bytes and malformed padding fail before request transmission. Padding is permitted only at the end. The client rejects extra `-H` headers and `@FILE` or `@-` uploads in this mode to keep the credential input separate. Ordinary literal bodies remain available.
 
-Only the initial request receives the bearer. Even a redirect to the same origin cannot reuse it. Slop constructs the request prefix and line endings. The host requires an unused first authenticated stream, an exact field prefix and no earlier header terminator. It sends the prefix and private token before returning to Slop. Sending can still fail partway through.
+Only the initial request receives the bearer. Even a redirect to the same origin cannot reuse it. Metal Lang constructs the request prefix and line endings. The host requires an unused first authenticated stream, an exact field prefix and no earlier header terminator. It sends the prefix and private token before returning to Metal Lang. Sending can still fail partway through.
 
-The ordinary `-H` path treats its argument as public bytes. A process argument is already exposed before Slop parses it. Keep actual credentials out of arguments, uploaded bodies and URLs. Read the [secret boundary](tasks.md#opaque-bearer-input) before relying on any of these checks.
+The ordinary `-H` path treats its argument as public bytes. A process argument is already exposed before Metal Lang parses it. Keep actual credentials out of arguments, uploaded bodies and URLs. Read the [secret boundary](tasks.md#opaque-bearer-input) before relying on any of these checks.

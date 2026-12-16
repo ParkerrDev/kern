@@ -2,7 +2,7 @@
 
 The new scalar lookup was faster on **all four previous regressions** against both older builds, in both timing modes. In a separate rerun, prepared time on chains of 63 to 65 keys dropped by 34% to 35% against `8f92d68` and by 27% to 28% against `54d1de9`. Random keys took about 8% and 7% less prepared time respectively.
 
-Across 62 map inputs, prepared time improved on 30, remained unresolved on 29 and regressed on three against `8f92d68`. Slop finished ahead of Clang, GCC and Rust on every whole-process map input. Clang still won 14 prepared comparisons and GCC won four. The programs grew, and Slop used more instructions than Clang on 42 map inputs. These are local results.
+Across 62 map inputs, prepared time improved on 30, remained unresolved on 29 and regressed on three against `8f92d68`. Metal Lang finished ahead of Clang, GCC and Rust on every whole-process map input. Clang still won 14 prepared comparisons and GCC won four. The programs grew, and Metal Lang used more instructions than Clang on 42 map inputs. These are local results.
 
 ## Why the previous build slowed down
 
@@ -10,7 +10,7 @@ The [previous study](map_near.md) found that adding a 12-byte replacement check 
 
 The skipped check alone did little for chains of 63 and 65. Removing its bytes helped, while adding space after the writer hurt. Those exploratory observations suggest sensitivity to code placement. They cannot identify a specific hardware cause. The published change keeps the replacement check and reduces the work of searching a long chain.
 
-The [C program](kernels.c) checks each occupied slot and key in order. In the Clang process image the comparisons at 0x1e35 and 0x1e40 precede the increment and mask at 0x1e45 and 0x1e48. Clang uses a separate presence byte in each 12-byte slot. Slop stores a pair of 32-bit fields in eight bytes, which lets two unaligned SSE2 loads cover four consecutive slots. It keeps the position of key zero in the header.
+The [C program](kernels.c) checks each occupied slot and key in order. In the Clang process image the comparisons at 0x1e35 and 0x1e40 precede the increment and mask at 0x1e45 and 0x1e48. Clang uses a separate presence byte in each 12-byte slot. Metal Lang stores a pair of 32-bit fields in eight bytes, which lets two unaligned SSE2 loads cover four consecutive slots. It keeps the position of key zero in the header.
 
 The [scalar caller](kernels.kn) inserts the same rows and looks up both keys in each row. For displaced nonzero keys the old loop checked two individual slots per iteration. In the new process image, the first lookup checks up to three slots individually at 0xe63, 0xe7d and 0xe97. If four complete slots remain, the vector loop at 0xebf compares their keys against both the query and zero. The mask at 0xedf has one bit per candidate. A zero mask advances by four. Otherwise the bit scan at 0xf08 picks the first candidate for a scalar check. A tagged zero can require more probes. Neither vector load crosses the physical end or the original position after wrap.
 
@@ -39,7 +39,7 @@ The [focused rerun](quad_history.py) uses a separate pair of schedules for all f
 
 ## Full comparison
 
-Each cell counts lower / unresolved / higher readings for Slop. Other covers 14 inputs across seven unrelated operations. The [complete table](history/map_quads/comparisons.csv) includes every interval, duplicate comparison, instruction range and memory verdict.
+Each cell counts lower / unresolved / higher readings for Metal Lang. Other covers 14 inputs across seven unrelated operations. The [complete table](history/map_quads/comparisons.csv) includes every interval, duplicate comparison, instruction range and memory verdict.
 
 | Inputs | Slop caller | Against | Prepared time | Process time | Instructions | Peak RSS | Minor faults |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -60,13 +60,13 @@ Clang won prepared comparisons on changed, both short edges, late-even, late-odd
 
 The process image grew from 12,578 to 12,850 bytes and the prepared image from 12,877 to 13,149 bytes. Cross compiler text grew by 272 bytes. Both optimized batch task images were unchanged. Each inlined default lookup now contains a larger loop. Even unrelated inputs in the scalar executable pay for the additional bytes in the startup checksum.
 
-Input 64 fell from 69.33 million to 39.99 million user instructions. Clang used 69.75 million. On random keys Slop fell from 11.88 million to 11.77 million, while Clang used 5.48 million. Edge-four increased from 13.19 million to 13.37 million. The minimum count increased by exactly 102 on each unrelated input. The startup loop processes eight bytes in three instructions, consistent with 34 additional iterations. Building the scalar process took 368,377 to 368,378 instructions, up by 102. This does not establish a compile time change.
+Input 64 fell from 69.33 million to 39.99 million user instructions. Clang used 69.75 million. On random keys Metal Lang fell from 11.88 million to 11.77 million, while Clang used 5.48 million. Edge-four increased from 13.19 million to 13.37 million. The minimum count increased by exactly 102 on each unrelated input. The startup loop processes eight bytes in three instructions, consistent with 34 additional iterations. Building the scalar process took 368,377 to 368,378 instructions, up by 102. This does not establish a compile time change.
 
 The [Lean model](../../proofs/DirectMap.lean) checks the signed vector bound, index advance, bit order and retry position. The [guard harness](../../tests/maps.py) compares helper bytes with both emitted profiles. It tests the called path and the optimized inline path at inaccessible page boundaries, including negative and wide fallback values, full tables, wrap and stored pairs of zeros. The proofs cover the model. The assembly remains trusted.
 
 ## Measurement
 
-The [collector](map_quads.py) builds both compilers from `8f92d68`, replacing only the candidate runtime. It checks the prior and all six C and Rust images against the [previous manifest](history/map_near/programs.json). Slop uses `--io --no-solver --target x86_64 --opt`, Clang and GCC compile C17 at `-O3`, and Rust uses the locked release profile. The signed division changes in `dd20a26` landed during measurement. The integrated compiler emitted the same two scalar programs. Compiler counts refer to the isolated build.
+The [collector](map_quads.py) builds both compilers from `8f92d68`, replacing only the candidate runtime. It checks the prior and all six C and Rust images against the [previous manifest](history/map_near/programs.json). Metal Lang uses `--io --no-solver --target x86_64 --opt`, Clang and GCC compile C17 at `-O3`, and Rust uses the locked release profile. The signed division changes in `dd20a26` landed during measurement. The integrated compiler emitted the same two scalar programs. Compiler counts refer to the isolated build.
 
 Five exploratory rounds covered 30 inputs each, including the layout experiment and 12 search variants. None of their times enter the estimates. The main comparison keeps all 68 previous inputs and adds eight held-out chain lengths of 10, 11, 12, 14, 18, 19, 62 and 66. The [generator](map_spans.py) shuffles 65,536 keys, constructs queries and checks its dictionary answer against the oracle. Prepared time includes synchronization, insertion, lookup and reply construction. Whole-process time includes launch, I/O and exit. Every invocation must return the expected bytes, no diagnostics and success.
 
@@ -89,7 +89,7 @@ export OPENBLAS_NUM_THREADS=1 CARGO_BUILD_JOBS=1
 python3 -m evaluation.micro.map_quads replay
 python3 -m evaluation.micro.quad_history
 python3 -m unittest evaluation.micro.test_map_quads
-make -j1 slop-cross
+make -j1 metallang-cross
 python3 -m evaluation.micro.test_map_quads
 ```
 
@@ -109,5 +109,5 @@ For fresh timings choose one logical CPU `cpu` with another available for host s
 ```sh
 python3 -m evaluation.micro.map_quads collect --work "$fresh" --prior "$prior" --cpu "$cpu"
 python3 -m evaluation.micro.map_quads export --work "$fresh" --archive "$out" --cpu "$cpu"
-python3 -m evaluation.micro.quad_history --work "$fresh" --archive "$out" --previous "$earlier/slop-cross" --cpu "$cpu"
+python3 -m evaluation.micro.quad_history --work "$fresh" --archive "$out" --previous "$earlier/metallang-cross" --cpu "$cpu"
 ```

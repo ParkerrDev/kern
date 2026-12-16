@@ -46,7 +46,7 @@ grapheme clusters are intact.
 ## Stream
 
 Build from the repository root with
-`./slop-cross build rune/linebreak/linebreak.kn --include rune --io --target x86_64 -o linebreak`.
+`./metallang-cross build rune/linebreak/linebreak.kn --include rune --io --target x86_64 -o linebreak`.
 All integers are little-endian signed 32-bit words.
 
 1. Send `size, count, width, anywhere`, then exactly `size` UTF-8 bytes.

@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const contests = standings.collect(slopData, slopRace);
+  const contests = standings.collect(metalData, metalRace);
   const goals = Object.entries(standings.objectives);
   const objective = $("objective");
   for (const [key, title] of goals) objective.add(new Option(title, key));
@@ -70,23 +70,23 @@
     plots.push({field: standings.pareto(data), x: axes[x], y: axes[y]});
   }
   for (const [key, words] of [["large", 88], ["small", 72]]) {
-    const rows = Object.values(slopRace.field.cases).map(row => [row.name, row[key]]);
+    const rows = Object.values(metalRace.field.cases).map(row => [row.name, row[key]]);
     add(words + " words", rows, "ms", "rss");
     add(words + " words", rows, "cpu", "rss");
   }
-  const clamp = Object.entries(slopData.metrics).map(([name, v]) => [name === "Strict" ? "SlopLang strict" : name, v]);
+  const clamp = Object.entries(metalData.metrics).map(([name, v]) => [name === "Strict" ? "Metal Lang strict" : name, v]);
   for (const [key, label] of [["clamp", "Clamp"], ["median", "Median"], ["between", "Interval membership"], ["original", "Original clamp"]]) {
-    const rows = key === "original" ? clamp : Object.entries(slopData.matched[key])
-      .map(([name, v]) => [name === "Strict" ? "SlopLang strict" : name, v]);
+    const rows = key === "original" ? clamp : Object.entries(metalData.matched[key])
+      .map(([name, v]) => [name === "Strict" ? "Metal Lang strict" : name, v]);
     add(label, rows, "process", "rss");
     add(label, rows, "build", "process");
     add(label, rows, "build", "bytes");
   }
-  const programs = Object.values(slopRace.oriented.cases).map(v => [v.name, {...v, ...v.large}]);
+  const programs = Object.values(metalRace.oriented.cases).map(v => [v.name, {...v, ...v.large}]);
   add("Pair direction", programs, "ms", "tokens");
   add("Pair direction", programs, "build", "bytes");
   for (const [key, label] of [["induction", "Addition"], ["sequences", "List length"], ["sets", "Set union"]]) {
-    const rows = slopData[key].results.map(([name, proof, tokens, cpu, rss]) => [name, {proof, tokens, cpu, rss}]);
+    const rows = metalData[key].results.map(([name, proof, tokens, cpu, rss]) => [name, {proof, tokens, cpu, rss}]);
     add(label, rows, "proof", "tokens");
     add(label, rows, "proof", "rss");
   }
@@ -97,7 +97,7 @@
     apparent: "Disk usage", name: "Read names", sorted: "Sort names", project: "Filter JSON", compact: "Compact JSON",
     entries: "From entries", sum: "Column sum", first: "First field", count: "Count by key", regex: "Match 5xx", status404: "Match 404"
   };
-  for (const [key, tools] of Object.entries({...slopData.utilities, ...slopData.cli})) {
+  for (const [key, tools] of Object.entries({...metalData.utilities, ...metalData.cli})) {
     const rows = Object.entries(tools).map(([name, v]) => [name, {...v, ms: v.wall}]);
     add(cli[key], rows, "ms", "rss");
     add(cli[key], rows, "ms", "cpu");
@@ -172,7 +172,7 @@
     const rows = view.field.slice().sort((a, b) => a.x - b.x || a.y - b.y);
     point.replaceChildren(...rows.map(row => new Option(row.name, row.name)));
     point.value = rows.find(row => row.name === last)?.name ??
-      rows.find(row => row.name === "SlopLang")?.name ?? rows[0].name;
+      rows.find(row => row.name === "Metal Lang")?.name ?? rows[0].name;
     plot.replaceChildren();
     const x = axis("x", view.x);
     const y = axis("y", view.y);

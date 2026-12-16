@@ -1,24 +1,24 @@
 # Checking rolling sums with SIMD
 
-On Rotate, an input held out of tuning, the SIMD rolling sum took 79.6% to 81.8% less time than scalar `--opt` on i32 in Node and 49.8% to 52.4% less on i64. Rotate contains only invalid readings. When one valid reading arrived every 509 rows, Slop took 3.287 to 3.403 ms on i32 in the Node peer runs. Zig took 1.161 to 1.239 ms.
+On Rotate, an input held out of tuning, the SIMD rolling sum took 79.6% to 81.8% less time than scalar `--opt` on i32 in Node and 49.8% to 52.4% less on i64. Rotate contains only invalid readings. When one valid reading arrived every 509 rows, Metal Lang took 3.287 to 3.403 ms on i32 in the Node peer runs. Zig took 1.161 to 1.239 ms.
 
-Against the fastest of four peers, SIMD Slop led in 41 of 144 cases, tied in three and lost in seven. The other 93 were uncertain. Every loss was on the second held-out input, Gaps. Against scalar Slop there were 14 leads, two ties and 128 uncertain results. Differences from the new SIMD C version on Rotate were inconclusive in both Node and Chromium. The new option costs 166 bytes at either width and is off by default.
+Against the fastest of four peers, SIMD Metal Lang led in 41 of 144 cases, tied in three and lost in seven. The other 93 were uncertain. Every loss was on the second held-out input, Gaps. Against scalar Metal Lang there were 14 leads, two ties and 128 uncertain results. Differences from the new SIMD C version on Rotate were inconclusive in both Node and Chromium. The new option costs 166 bytes at either width and is off by default.
 
 ## Why change the memory order
 
-[Short](transitions.md) repeats 11 invalid readings and 10 valid ones. In the [previous study](window-spans.md), Slop took 4 ms on i64 Short in WebKit. At least one C version took 2 to 3 ms. Duplicate copies of the same program sometimes differed by 1 ms.
+[Short](transitions.md) repeats 11 invalid readings and 10 valid ones. In the [previous study](window-spans.md), Metal Lang took 4 ms on i64 Short in WebKit. At least one C version took 2 to 3 ms. Duplicate copies of the same program sometimes differed by 1 ms.
 
-We ran a [smaller group](window_order.py) with the same programs in the same order, first on their own, then twice with eight one-page Wasm memories already allocated, then on their own again. All four runs also tested the reverse order. On Short, C recent took 2 to 2.5 ms without the extra allocations and 4 ms with them. Slop took 3 ms without and 3 to 4 ms with them. A comparison based on one creation order could miss that difference.
+We ran a [smaller group](window_order.py) with the same programs in the same order, first on their own, then twice with eight one-page Wasm memories already allocated, then on their own again. All four runs also tested the reverse order. On Short, C recent took 2 to 2.5 ms without the extra allocations and 4 ms with them. Metal Lang took 3 ms without and 3 to 4 ms with them. A comparison based on one creation order could miss that difference.
 
-We captured WebKit's optimizing compiler output separately with one module at a time. The normalized i64 batch for C recent grew from 309 to 687 disassembly lines. In the first listing, the load from address 0x4000 uses the memory base directly. With eight live memories, WebKit first compares the ending address 0x4007 with a limit in r15 and branches if it is out of bounds. The SIMD Slop loop grew from 585 to 683 lines. These captures show that the generated code depends on allocation conditions. They cannot identify the exact code or timing cost of each live instance in the multi-program measurements.
+We captured WebKit's optimizing compiler output separately with one module at a time. The normalized i64 batch for C recent grew from 309 to 687 disassembly lines. In the first listing, the load from address 0x4000 uses the memory base directly. With eight live memories, WebKit first compares the ending address 0x4007 with a limit in r15 and branches if it is out of bounds. The SIMD Metal Lang loop grew from 585 to 683 lines. These captures show that the generated code depends on allocation conditions. They cannot identify the exact code or timing cost of each live instance in the multi-program measurements.
 
-## Which readings can Slop skip
+## Which readings can Metal Lang skip
 
 The [rolling sum](../../docs/web/rolling.kn) accepts 0 through 65,535. Invalid readings return −1 without changing the sum, the insertion position or any of the 64 stored readings. With `--opt`, a bitwise AND larger than 65,535 proves every reading in the group is invalid. In a group containing both 65,536 and −2,147,483,648 the AND can be zero, even if every reading is invalid.
 
 With `--opt --simd`, the [compiler](../../src/wasm_batch.s) checks for a rejected prefix once it has chosen a long span for individual checks. It first limits the span to complete groups in the checked buffer. On each 64-byte step it masks off the low bits and tests all the lanes of four vectors. Only if every lane has a high bit set does it write four vectors of the original rejection value. One inconclusive lane sends the entire block and the rest of the span through the existing individual checks. The last one to three readings still use the scalar method.
 
-For a general unsigned guard, Slop rounds the largest accepted value up to a mask of low ones. With a maximum of 1,000 the mask is 1,023. A value of 1,001 needs the original check, while 1,024 can be rejected immediately. [Lean](../../proofs/WasmChunks.lean) checks the rejection implication for both widths, including sign extension from i32, and the 64-byte access bounds. These lemmas assume a suitable mask and the checked region. [Node tests](../../tests/wasm.mjs) also exercise the emitted code, split buffers, signed constants, partial blocks, stale cells, trap behavior and a valid reading in each lane.
+For a general unsigned guard, Metal Lang rounds the largest accepted value up to a mask of low ones. With a maximum of 1,000 the mask is 1,023. A value of 1,001 needs the original check, while 1,024 can be rejected immediately. [Lean](../../proofs/WasmChunks.lean) checks the rejection implication for both widths, including sign extension from i32, and the 64-byte access bounds. These lemmas assume a suitable mask and the checked region. [Node tests](../../tests/wasm.mjs) also exercise the emitted code, split buffers, signed constants, partial blocks, stale cells, trap behavior and a valid reading in each lane.
 
 ## What the probes changed
 
@@ -37,11 +37,11 @@ The compiler emits the instructions of More. The i64 files match byte for byte. 
 
 ## What the competing code does
 
-The [C](carry.c.in) and [Zig](carry.zig.in) loops call the same checked update for each input. In WebKit's optimized i64 C loop an indexed load from the first memory is followed by one unsigned comparison with 65,535. The successful path updates the cursor modulo 64. Slop keeps private state separate from the public batch buffer. The [inspection script](window_order_code.py) checks that every vector access uses memory 1. The WebKit code includes explicit bounds checks for that buffer.
+The [C](carry.c.in) and [Zig](carry.zig.in) loops call the same checked update for each input. In WebKit's optimized i64 C loop an indexed load from the first memory is followed by one unsigned comparison with 65,535. The successful path updates the cursor modulo 64. Metal Lang keeps private state separate from the public batch buffer. The [inspection script](window_order_code.py) checks that every vector access uses memory 1. The WebKit code includes explicit bounds checks for that buffer.
 
-C recent uses the [same span decisions](window_span.c.in) as scalar Slop. For C lanes we added the [same 64-byte test](window_lanes.c.in) using Clang's SIMD intrinsics and a constant-size memset. In the Wasm disassembly Clang tests offset 48 first and can leave after a single inconclusive vector. It emits eight 64-bit stores for the 64-byte fill. Slop combines all four test results and emits four vector stores. In the optimized i64 V8 loop each masked value goes through `vpcmpeqq` and `vptest`. The source-level comparison includes these code generation differences.
+C recent uses the [same span decisions](window_span.c.in) as scalar Metal Lang. For C lanes we added the [same 64-byte test](window_lanes.c.in) using Clang's SIMD intrinsics and a constant-size memset. In the Wasm disassembly Clang tests offset 48 first and can leave after a single inconclusive vector. It emits eight 64-bit stores for the 64-byte fill. Metal Lang combines all four test results and emits four vector stores. In the optimized i64 V8 loop each masked value goes through `vpcmpeqq` and `vptest`. The source-level comparison includes these code generation differences.
 
-Zig beat Slop in seven of the eight Gaps cases. Its loop uses a simple branch. Its [update](events.zig) compiles to an unsigned greater-than comparison and `br_if` around the window update. In the i64 V8 listing the loop has four copies of the comparison followed by `ja`. On Gaps, 2,093,034 rows take the rejection branch. Slop and C lanes both stop scanning the rejected prefix on a valid reading, then check individual rows for the rest of the span. This work persists even when almost every following reading is invalid.
+Zig beat Metal Lang in seven of the eight Gaps cases. Its loop uses a simple branch. Its [update](events.zig) compiles to an unsigned greater-than comparison and `br_if` around the window update. In the i64 V8 listing the loop has four copies of the comparison followed by `ja`. On Gaps, 2,093,034 rows take the rejection branch. Metal Lang and C lanes both stop scanning the rejected prefix on a valid reading, then check individual rows for the rest of the span. This work persists even when almost every following reading is invalid.
 
 ## How to read the results
 
@@ -51,8 +51,8 @@ Each sample times one prepared in-place batch on signed i32 or i64 words. Reset,
 
 Each comparison uses a fresh runtime and two separate groups.
 
-- The compiler group has two copies each of scalar Slop and SIMD Slop.
-- The peer group has two copies of SIMD Slop plus C, Zig, C recent and C lanes. The fastest peer is the minimum median of these four programs in that schedule. This smaller comparison does not cover all languages in the earlier work.
+- The compiler group has two copies each of scalar Metal Lang and SIMD Metal Lang.
+- The peer group has two copies of SIMD Metal Lang plus C, Zig, C recent and C lanes. The fastest peer is the minimum median of these four programs in that schedule. This smaller comparison does not cover all languages in the earlier work.
 
 Both groups create eight Wasm memories. Each runs with zero and eight additional live memories. The reserved runs reverse the order of widths and groups. For each layout, reversing creation order also reverses the order of engines, patterns and timing rounds. Balanced rotations give every instance each timing position once. Medians use four or six samples per instance. Compare programs within the same group.
 
@@ -64,15 +64,15 @@ The first browser byte comparison requested `push, reset, recent` while the SDK 
 
 ## Reproduce
 
-Use the commit introducing this report. The [archive](history/window-order/SHA256SUMS) includes [module hashes and versions](history/window-order/builds.json), [normalized V8 listings](history/window-order/code.json.gz), [normalized WebKit listings](history/window-order/webkit.json.gz), observer times and the complete sample files linked below. The compiler used for timing was built from [fdaab02](https://github.com/ParkerrDev/slop-lang/commit/fdaab0276b2a0fd24ee1d77350164a6297dab691) with this commit's two Wasm assembly files. The four optimized rolling libraries in the Slop SDK match their timed modules.
+Use the commit introducing this report. The [archive](history/window-order/SHA256SUMS) includes [module hashes and versions](history/window-order/builds.json), [normalized V8 listings](history/window-order/code.json.gz), [normalized WebKit listings](history/window-order/webkit.json.gz), observer times and the complete sample files linked below. The compiler used for timing was built from [fdaab02](https://github.com/ParkerrDev/metal-lang/commit/fdaab0276b2a0fd24ee1d77350164a6297dab691) with this commit's two Wasm assembly files. The four optimized rolling libraries in the Metal Lang SDK match their timed modules.
 
 | Artifact | SHA-256 |
 | --- | --- |
 | Scalar compiler at 261e0cf, stripped | `46b9840da90e20e4ed37223c9f38c0b2a63589826a697ef9900baa6b9244cce4` |
 | Timed compiler, stripped | `9a7c6df49eb42a027e6fa4a5cbaff99ef9156549c8398f190573cebb7d06d47d` |
 | Integrated compiler, stripped | `9a7c6df49eb42a027e6fa4a5cbaff99ef9156549c8398f190573cebb7d06d47d` |
-| Slop help text | `e276f190f0ab4614986912206413f54bf885564b13111de5d7bbe364a567f225` |
-| Slop Web SDK | `d8f8f623b1e67b13c3aca66dad7d80bd68fb51999ac68b74f3d850b0f84acea3` |
+| Metal Lang help text | `e276f190f0ab4614986912206413f54bf885564b13111de5d7bbe364a567f225` |
+| Metal Lang Web SDK | `d8f8f623b1e67b13c3aca66dad7d80bd68fb51999ac68b74f3d850b0f84acea3` |
 
 Replay the tables and [independent checks](test_window_order.py) with Python. To rebuild, use the versions in the manifest, including the wasm32 Rust target and Playwright WebKit, with the [web benchmark tools](README.md) on the path.
 

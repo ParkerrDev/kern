@@ -1,26 +1,26 @@
 # Updating one valid reading in a SIMD block
 
-On Salt, where about one reading in 64 is valid, Slop took 70.7% to 73.0% less time on i32 and 42.7% to 50.1% less on i64 in Node than at 4cceb52. In the previous study Zig won all four Salt cases in Node and Chromium. Slop now leads all six peers on Salt at both widths in Node and on i32 in Chromium. The i64 Chromium result is [uncertain after checking timestamp precision](#precision-check).
+On Salt, where about one reading in 64 is valid, Metal Lang took 70.7% to 73.0% less time on i32 and 42.7% to 50.1% less on i64 in Node than at 4cceb52. In the previous study Zig won all four Salt cases in Node and Chromium. Metal Lang now leads all six peers on Salt at both widths in Node and on i32 in Chromium. The i64 Chromium result is [uncertain after checking timestamp precision](#precision-check).
 
-Across 26 inputs, two widths and four engines, Slop led the field in 65 cases, tied in five and lost in three. The other 135 were uncertain. Compared with the previous Slop compiler, there were 22 leads, four ties, 182 uncertain cases and no confirmed losses. Most comparisons with the previous version remain unresolved.
+Across 26 inputs, two widths and four engines, Metal Lang led the field in 65 cases, tied in five and lost in three. The other 135 were uncertain. Compared with the previous Metal Lang compiler, there were 22 leads, four ties, 182 uncertain cases and no confirmed losses. Most comparisons with the previous version remain unresolved.
 
-All three losses came on Spray, a new input held out of tuning with about one valid reading in 16. Zig won both widths in Node and i32 in Chromium. In the i64 Node group Slop took 2.512 to 2.629 ms and Zig took 2.279 to 2.376 ms. Zig's margin in the same schedule ranged from 0.196 to 0.285 ms. On the two other new inputs, Rare and Twins, Slop led all six peers at both widths in Node and Chromium.
+All three losses came on Spray, a new input held out of tuning with about one valid reading in 16. Zig won both widths in Node and i32 in Chromium. In the i64 Node group Metal Lang took 2.512 to 2.629 ms and Zig took 2.279 to 2.376 ms. Zig's margin in the same schedule ranged from 0.196 to 0.285 ms. On the two other new inputs, Rare and Twins, Metal Lang led all six peers at both widths in Node and Chromium.
 
 ## What changed on Salt
 
-In the [previous study](window-resume.md), Zig beat Slop on Salt in Node and Chromium at both widths. Salt contains 32,688 valid readings among 2,097,155. Each invalid reading has one high bit set. The [rolling sum](../../docs/web/rolling.kn) accepts 0 to 65,535. Invalid readings return −1 and leave the cursor, total and all 64 saved readings unchanged.
+In the [previous study](window-resume.md), Zig beat Metal Lang on Salt in Node and Chromium at both widths. Salt contains 32,688 valid readings among 2,097,155. Each invalid reading has one high bit set. The [rolling sum](../../docs/web/rolling.kn) accepts 0 to 65,535. Invalid readings return −1 and leave the cursor, total and all 64 saved readings unchanged.
 
 Zig's [loop](carry.zig.in) calls [push](events.zig) on every row. In the generated i32 assembly, `i32.le_u` followed by `br_if` jumps to the update for values at most 65,535. The same test appears at offsets 0x167 and 0x168 of the Wasm disassembly. In [V8's optimized code](history/window-sparse/code.json.gz), `cmpl` followed by `jna` jumps to the update. The other path writes −1 without loading a private cell.
 
-The Slop loop at [4cceb52](https://github.com/ParkerrDev/slop-lang/commit/4cceb52b966c9c0e7d43db27cd9ef6dc4596e088) could skip a run of fully rejected 32-byte blocks. If the first block had a possible match, Slop could check up to 2,048 readings individually. The individual loop loads and stores a private cell even when the guard fails. On i32 Salt this happened on a path that handled 1,619,624 readings.
+The Metal Lang loop at [4cceb52](https://github.com/ParkerrDev/metal-lang/commit/4cceb52b966c9c0e7d43db27cd9ef6dc4596e088) could skip a run of fully rejected 32-byte blocks. If the first block had a possible match, Metal Lang could check up to 2,048 readings individually. The individual loop loads and stores a private cell even when the guard fails. On i32 Salt this happened on a path that handled 1,619,624 readings.
 
-The [new compiler](../../src/wasm_batch.s) keeps the short inner loop that fills blocks with −1 when every lane fails. If the combined test finds a match, an outer loop checks both vectors separately. Each vector produces a mask with one bit per valid reading. Slop shifts the second mask above the first and combines them.
+The [new compiler](../../src/wasm_batch.s) keeps the short inner loop that fills blocks with −1 when every lane fails. If the combined test finds a match, an outer loop checks both vectors separately. Each vector produces a mask with one bit per valid reading. Metal Lang shifts the second mask above the first and combines them.
 
-- With one set bit, the number of trailing zeros identifies the valid reading. Slop saves that reading before filling the output with rejection values, updates the window once and replaces the output at that position. The scan then continues.
-- With two set bits, Slop checks the block in order and tries the group tests again. No store to that block occurs before the individual loop.
-- With more set bits, Slop uses the previous fallback. A scan that made progress gets a short retry. Otherwise the proposed individual span stays in effect.
+- With one set bit, the number of trailing zeros identifies the valid reading. Metal Lang saves that reading before filling the output with rejection values, updates the window once and replaces the output at that position. The scan then continues.
+- With two set bits, Metal Lang checks the block in order and tries the group tests again. No store to that block occurs before the individual loop.
+- With more set bits, Metal Lang uses the previous fallback. A scan that made progress gets a short retry. Otherwise the proposed individual span stays in effect.
 
-The direct update requires an exact mask. A bound of 1,000 rounds up to 1,023 for the rejection test. A reading of 1,001 can pass that test and still be invalid. Slop keeps the previous individual checks for these bounds. The new loop requires `--opt --simd`. The default and scalar optimized rolling modules are unchanged.
+The direct update requires an exact mask. A bound of 1,000 rounds up to 1,023 for the rejection test. A reading of 1,001 can pass that test and still be invalid. Metal Lang keeps the previous individual checks for these bounds. The new loop requires `--opt --simd`. The default and scalar optimized rolling modules are unchanged.
 
 ## How often the new path ran
 
@@ -44,9 +44,9 @@ We selected Outer to keep the short skip loop on long rejected stretches and avo
 
 ## Machine code and size
 
-The [matching C loop](window_sparse.c.in) adds the same test to the [C span logic](window_span.c.in). It uses the two vector masks, population count and trailing-zero count. Clang extracts four scalar lanes on i64 while Slop keeps the comparisons in vector registers. In the optimized x86-64 V8 listings, both programs use `vmovmskps` on i32 and `vmovmskpd` on i64. Both use `popcntl` and `tzcntl`. Slop's Wasm repeats `i32.popcnt` for the two-hit decision. V8 emits one count.
+The [matching C loop](window_sparse.c.in) adds the same test to the [C span logic](window_span.c.in). It uses the two vector masks, population count and trailing-zero count. Clang extracts four scalar lanes on i64 while Metal Lang keeps the comparisons in vector registers. In the optimized x86-64 V8 listings, both programs use `vmovmskps` on i32 and `vmovmskpd` on i64. Both use `popcntl` and `tzcntl`. Metal Lang's Wasm repeats `i32.popcnt` for the two-hit decision. V8 emits one count.
 
-The two Slop modules grew by 170 bytes on i32 and 182 on i64. The optimized V8 batch grew from 2,708 to 3,100 instruction bytes on i32 and from 2,720 to 3,004 on i64. The [WebKit listings](history/window-sparse/webkit.json.gz) come from separate captures of one module at a time, with zero or eight extra live memories. These captures cannot identify the exact code of every instance during timing.
+The two Metal Lang modules grew by 170 bytes on i32 and 182 on i64. The optimized V8 batch grew from 2,708 to 3,100 instruction bytes on i32 and from 2,720 to 3,004 on i64. The [WebKit listings](history/window-sparse/webkit.json.gz) come from separate captures of one module at a time, with zero or eight extra live memories. These captures cannot identify the exact code of every instance during timing.
 
 ## How to compare the results
 
@@ -60,16 +60,16 @@ The [driver](window_sparse_runs.py) keeps all 23 previous patterns and adds thre
 
 A sample times one prepared in-place batch. Startup, allocation, reset, copying and checks stay outside the timer. The driver checks every output, a 16-byte guard and all 64 saved values after every call, including two warmups per instance. The last three rows exercise the scalar tail. The scored runs contain 9,984 rounds and 59,904 calls. The diagnostic runs contain 960 rounds and 3,840 calls.
 
-Two groups run in separate runtimes with six instances and nine Wasm memories each. Slop B is a second copy of Slop. Prior is 4cceb52.
+Two groups run in separate runtimes with six instances and nine Wasm memories each. Metal Lang B is a second copy of Metal Lang. Prior is 4cceb52.
 
 | Group | Programs in forward creation order |
 | --- | --- |
-| Loops | Slop, Prior, Zig, C recent, C lanes, Slop B |
-| Vectors | Slop, Prior, C, C resume, C sparse, Slop B |
+| Loops | Metal Lang, Prior, Zig, C recent, C lanes, Metal Lang B |
+| Vectors | Metal Lang, Prior, C, C resume, C sparse, Metal Lang B |
 
 Each group runs with zero or eight extra one-page memories. The reserved runs reverse the order of widths and groups. Each layout runs in both directions, reversing creation order, engine order, input order and timing rounds. Six balanced rotations give each instance every timing position once.
 
-Each peer's margin is its median minus Slop's median in the same group. A negative margin favors that peer. The field comparison uses the smallest margin across peers for each schedule. Absolute times from different runtimes are never subtracted. The gap is the larger absolute difference between Slop and Slop B medians across both groups. Leads and losses require the same direction beyond the gap in all four schedules. Exact ties in all four give a tie. For Prior, the verdict must also agree across both groups. Any zero-duration sample in either group, conflicting direction or insufficient separation gives an uncertain result.
+Each peer's margin is its median minus Metal Lang's median in the same group. A negative margin favors that peer. The field comparison uses the smallest margin across peers for each schedule. Absolute times from different runtimes are never subtracted. The gap is the larger absolute difference between Metal Lang and Metal Lang B medians across both groups. Leads and losses require the same direction beyond the gap in all four schedules. Exact ties in all four give a tie. For Prior, the verdict must also agree across both groups. Any zero-duration sample in either group, conflicting direction or insufficient separation gives an uncertain result.
 
 The first pass counted a lead on i64 Salt in Chromium. In the reserved forward run the margin was 0.15000000596 ms and the gap was 0.14999999106 ms. They differ by less than 0.015 ns. We added a precision check after seeing this result. Every lead and loss must survive rounding medians and gaps to the nearest half nanosecond. A median of six integer nanosecond durations can fall between two nanoseconds. This check removes decisions that depend on tiny timestamp remainders. It cannot promote an uncertain result to a lead or loss. Both the original decisions that changed and the reported decisions appear below.
 
@@ -77,15 +77,15 @@ The first pass counted a lead on i64 Salt in Chromium. In the reserved forward r
 
 ## Reproduce the comparison
 
-The [manifest](history/window-sparse/SHA256SUMS) covers the [build record](history/window-sparse/builds.json), timing records, path counts and optimized listings. The timed compiler was 4cceb52 with this revision's `src/wasm_batch.s`. The integrated compiler includes intervening master changes. Both emit the same two timed binaries, which also match the [Slop SDK](../../docs/downloads/slop-web.zip).
+The [manifest](history/window-sparse/SHA256SUMS) covers the [build record](history/window-sparse/builds.json), timing records, path counts and optimized listings. The timed compiler was 4cceb52 with this revision's `src/wasm_batch.s`. The integrated compiler includes intervening master changes. Both emit the same two timed binaries, which also match the [Metal Lang SDK](../../docs/downloads/metallang-web.zip).
 
 | Artifact | SHA-256 |
 | --- | --- |
 | Compiler at 4cceb52, stripped of debug information | `912413d0e403e72852ba43a06d7f902cfaf63a4d70b2b92557560824b6eb08d3` |
 | Timed compiler, stripped of debug information | `5ddd6b80ce4b9c686ff52fb27bf3186d5b13c48e9a578e79f29159bbb814d8a0` |
 | Integrated compiler, stripped of debug information | `05b0923884ef1ecf5ee6d06af2f181eb1c5eb9a89f8e45b370c0d6ac69f7a1d1` |
-| Slop help text | `e276f190f0ab4614986912206413f54bf885564b13111de5d7bbe364a567f225` |
-| Slop Web SDK | `fd1d2296ece6730d382dcc9f6ff8944a8e0054849ea3b6eed7db3a9bd1cf05b8` |
+| Metal Lang help text | `e276f190f0ab4614986912206413f54bf885564b13111de5d7bbe364a567f225` |
+| Metal Lang Web SDK | `fd1d2296ece6730d382dcc9f6ff8944a8e0054849ea3b6eed7db3a9bd1cf05b8` |
 
 Run the commands from the repository root at this revision. To rebuild, use the versions in the build record and the [web benchmark setup](README.md), including Playwright WebKit and the Rust wasm32 target.
 

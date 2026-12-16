@@ -1,8 +1,8 @@
 # Text
 
-Slop text is UTF-8 bytes in task storage. A task keeps text in a byte `buf` and names one piece of it with a start offset and a byte length. Command-line arguments, file and stream input, decoded string fields and table text cells all use this form, so one set of byte operations works on every source.
+Metal Lang text is UTF-8 bytes in task storage. A task keeps text in a byte `buf` and names one piece of it with a start offset and a byte length. Command-line arguments, file and stream input, decoded string fields and table text cells all use this form, so one set of byte operations works on every source.
 
-```slop
+```metallang
 task {
   buf line[4096];
   proc main() {
@@ -39,7 +39,7 @@ Validate once where bytes enter the program. Afterwards a slice that starts and 
 A read can end inside a character. When `utf8` stops within three bytes of the end of the data read so far, those bytes may be the start of a character that the next read completes. Move them to the front of the buffer and read again. At the end of input any bytes still held are an error. The [stream checker](../examples/utf8.kn) prints the offset of the first bad byte this way and accepts arbitrary read sizes.
 
 ```sh
-./slop build examples/utf8.kn --io -o build/utf8
+./metallang build examples/utf8.kn --io -o build/utf8
 printf 'ab\355\240\200' | build/utf8
 ```
 
@@ -74,7 +74,7 @@ Both kinds of table are sorted, so a binary search finds a code point in at most
 
 ```sh
 cat text/case.kn text/case_check.kn > build/case.kn
-./slop build build/case.kn --io -o build/case
+./metallang build build/case.kn --io -o build/case
 build/case | head -3
 ```
 
@@ -99,7 +99,7 @@ These are the definitions Rust's `char` methods of the same names use. Cased and
 ```sh
 cat text/props/numeric.kn > build/numeric.kn
 echo 'fn main(c) = if is_numeric(c) { 1 } else { 0 }' >> build/numeric.kn
-./slop build build/numeric.kn -o build/numeric
+./metallang build build/numeric.kn -o build/numeric
 build/numeric 1633
 ```
 

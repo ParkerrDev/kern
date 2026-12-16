@@ -1,6 +1,6 @@
 # Desktop executables
 
-Build on x86-64 Linux. The same SlopLang [program](../../examples/sensors.kn)
+Build on x86-64 Linux. The same Metal Lang [program](../../examples/sensors.kn)
 and [exact specification](../../examples/specs/median.kn) can produce six
 console executables. Each takes three signed decimal arguments and prints
 the median. The compiler and solver run on the build machine.
@@ -75,7 +75,7 @@ libraries. They measure neither memory use nor speed.
 
 ## Rebuild the native replay
 
-The [recorded run](https://github.com/ParkerrDev/slop-lang/actions/runs/49236151560)
+The [recorded run](https://github.com/ParkerrDev/metal-lang/actions/runs/49236151560)
 used Clang and LLD 18.1.3. It ran 105 cases on each of six native targets.
 While the artifact is available, run the following from the repository root
 with the recorded sources, the solver and the cross compiler.
@@ -93,8 +93,8 @@ and the six case files against the [receipts](../../docs/desktop-replay.json).
 It regenerates the expected cases from the sources and specifications.
 On a local rebuild with Clang and LLD 23.1.5, all 14 Linux images matched
 byte for byte. Windows and macOS host executables differed across builds.
-All 28 contained exactly one copy of the corresponding rebuilt SlopLang module.
-The replay used checked instructions for the voter and portable SlopLang for
+All 28 contained exactly one copy of the corresponding rebuilt Metal Lang module.
+The replay used checked instructions for the voter and portable Metal Lang for
 the selector. The rebuild also checks the [portable voter](../../examples/vote-bits.kn)
 and the selector written entirely with checked bytes for
 [x86-64](../../examples/ports/mask-x86_64.kn) and [ARM64](../../examples/ports/mask-aarch64.kn).
@@ -105,7 +105,7 @@ callers. The [Lean certificate](../../docs/proofs/Desktop.lean) covers the
 
 ## What the proof covers
 
-The [driver](build.py) uses `slop-cross build --spec`. On Windows and
+The [driver](build.py) uses `metallang-cross build --spec`. On Windows and
 macOS it adds `--module`, audits the result and links a C argument parser
 and an [assembly bridge](bridge.S). The [checker](../../tools/desktop_bridge.py)
 requires a single copy of the module in executable code. It checks the

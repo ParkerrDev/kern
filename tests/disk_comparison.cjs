@@ -37,7 +37,7 @@ get("#workloads").tBodies = [new Element()];
 get("pair-task").value = "clamp";
 get("pair-task").selectedOptions = [{text: "Clamp"}];
 get("encoding").value = "o200k_base";
-const location = new URL("https://slop-lang.org/?compare=Blood&rows=scale&measure=pss#compare");
+const location = new URL("https://parkerrdev.github.io/metal-lang/?compare=Blood&rows=scale&measure=pss#compare");
 const context = {
   document: {getElementById: get, querySelector: get, querySelectorAll: () => [], createElement: () => new Element()},
   location, Option: Element, $: get, URLSearchParams, URL,
@@ -47,7 +47,7 @@ const load = name => fs.readFileSync("docs/" + name + ".js", "utf8");
 const measures = load("site").match(/const measures = .*?\n};/s)[0];
 const code = ["languages", "data", "race-data", "measurements", "workloads"].map(load).join("\n");
 vm.runInNewContext(measures + "\n" + code +
-  '\nfunction tokenScores() { return slopData.tokenizers[$("encoding").value] || slopData.metrics; }', context);
+  '\nfunction tokenScores() { return metalData.tokenizers[$("encoding").value] || metalData.metrics; }', context);
 
 const rows = get("#paired tbody").children;
 const control = get("pair-measure");

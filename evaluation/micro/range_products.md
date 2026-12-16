@@ -1,6 +1,6 @@
 # Building products of remainders
 
-SlopLang can postpone a remainder scan through a multiplier that
+Metal Lang can postpone a remainder scan through a multiplier that
 varies at run time. For example, consider this function.
 
 ```text
@@ -9,7 +9,7 @@ fn main(d)=1000000000000%clamp(d,1,1000000)*clamp(d,-11,27)-4
 
 The remainder is between zero and 999,999. The product and subtraction
 fit even if the compiler treats the multiplier and divisor as
-independent. The [previous compiler](https://github.com/ParkerrDev/slop-lang/blob/f45b38f3277a8b454cdc9f0994360131d775642b/src/expr.s)
+independent. The [previous compiler](https://github.com/ParkerrDev/metal-lang/blob/f45b38f3277a8b454cdc9f0994360131d775642b/src/expr.s)
 looked for a tighter bound before subtracting four. The
 [revised checker](../../src/expr.s) can use the coarse bound through
 the subtraction. The [verification notes](../../docs/verification.md)

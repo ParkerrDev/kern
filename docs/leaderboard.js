@@ -12,10 +12,10 @@
   const names = rows.map(r=>r.name);
   const url = new URL(location.href);
   const query = url.searchParams;
-  const blob = "https://github.com/ParkerrDev/slop-lang/blob/master/";
+  const blob = "https://github.com/ParkerrDev/metal-lang/blob/master/";
   const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
   const safe = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
-  const runtime = {C:"GCC", "C++":"G++", Java:"OpenJDK", JavaScript:"Node.js", SlopLang:"Native", Rust:"rustc",
+  const runtime = {C:"GCC", "C++":"G++", Java:"OpenJDK", JavaScript:"Node.js", "Metal Lang":"Native", Rust:"rustc",
     Go:"Go", Python:"CPython", Swift:"Swift", Lua:"Lua", Ruby:"CRuby"};
   function logo(name) {
     const img = languages.icon(name);
@@ -134,7 +134,7 @@
       const version = r.info.version.match(/\d+\.\d+(\.\d+)?/)?.[0] || "";
       return `<tr data-name="${r.name}"><td>${places.get(r.name)}</td>
       <td><button class="name" aria-expanded="${expanded===r.name}">${logo(r.name)}<span>${r.name}
-      <small>${runtime[r.name]} ${r.name==="SlopLang"?r.info.version.slice(0,7):version}</small></span></button></td>
+      <small>${runtime[r.name]} ${r.name==="Metal Lang"?r.info.version.slice(0,7):version}</small></span></button></td>
       ${columns.map(k=>`<td class="${best[k].get(r.name)===1?"best":""} ${k===sortKey?"active":""}">${
         k==="score"?`<div class="score"><div><i style="width:${r.score}%"></i></div>${value(k,r.score)}</div>`:value(k,r[k])}</td>`).join("")}
       <td class="range">${span(r.name)}</td><td>${icon("down")}</td></tr>`+(r.name===expanded?details(r):"");
@@ -420,7 +420,7 @@
   $("all-data").onclick=()=>csv("benchmark-explorer.csv",[
     ["study","workload","metric","implementation","value","unit","source","scope"],
     ...catalog.flatMap(s=>s.rows.map(([name,n])=>[s.area,s.task,s.metric,name,n,s.unit,
-      new URL(s.file,"https://slop-lang.org/").href,s.note]))
+      new URL(s.file,"https://parkerrdev.github.io/metal-lang/").href,s.note]))
   ]);
   let notice;
   $("share").onclick=async()=>{

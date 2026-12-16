@@ -1,23 +1,24 @@
 .PHONY: all solver clean
-all: slop
+all: metallang
 
 COMPILER_SOURCES := $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/float-x86_64.s native/task/workers-x86_64.s native/task/pool-x86_64.s native/task/io-x86_64.s native/task/fs-x86_64.s native/task/proc-x86_64.s native/task/files-x86_64.s native/task/json-x86_64.s native/aarch64/ops.inc
 
 COMPILER_SOURCES += src/wasm_ops.inc native/task/codecs-x86_64.s native/task/json-spans-x86_64.s native/task/json-compact-x86_64.s
 
 # Build each tool once. The original names keep existing scripts and measurements runnable.
-slop kern &: $(COMPILER_SOURCES)
+metallang slop kern &: $(COMPILER_SOURCES)
 	mkdir -p build
 	as --64 -g src/kern.s -o build/kern.o
-	ld -z noexecstack build/kern.o -o slop
-	ln -f slop kern
+	ld -z noexecstack build/kern.o -o metallang
+	ln -f metallang slop
+	ln -f metallang kern
 
 solver:
 	uv venv --allow-existing .venv
 	uv pip install z3-solver==5.5.0.0
 
 clean:
-	rm -rf build slop slop-cross kern kern-cross
+	rm -rf build metallang metallang-cross slop slop-cross kern kern-cross
 
 .PHONY: wasm wasm-test wasm-browser wasm-bench wasm-paint
 wasm: kern
@@ -32,7 +33,7 @@ wasm-test: kern
 	node tests/find_skip.mjs wasm
 	node tests/wasm_dropbefore.mjs
 	node tests/wasm_chunks.mjs
-	@if test -n "$${SLOP_WABT:-$$KERN_WABT}"; then python3 tools/wasm_ops.py --check; fi
+	@if test -n "$${METALLANG_WABT:-$${SLOP_WABT:-$$KERN_WABT}}"; then python3 tools/wasm_ops.py --check; fi
 
 wasm-paint: kern
 	python3 -B -m rune.paint.build --target wasm32 -o build/paint.wasm
@@ -41,7 +42,7 @@ wasm-paint: kern
 wasm-browser: wasm-test
 	python3 tests/wasm_browser.py
 	python3 tests/wasm_paint.py
-	python3 bench/web/paint.py --rounds 1 --engines $$(echo "$${SLOP_WEB_ENGINES:-$${KERN_WEB_ENGINES:-chromium}}" | tr ',' ' ')
+	python3 bench/web/paint.py --rounds 1 --engines $$(echo "$${METALLANG_WEB_ENGINES:-$${SLOP_WEB_ENGINES:-$${KERN_WEB_ENGINES:-chromium}}}" | tr ',' ' ')
 
 wasm-bench: wasm-test
 	python3 bench/web/bench.py
@@ -431,7 +432,7 @@ proof-controls:
 	python3 -m evaluation.proof_tasks --all > build/proof-controls.jsonl
 
 .PHONY: cross cross-test
-cross: slop-cross
+cross: metallang-cross
 
 build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/task/codecs-aarch64.s native/task/json-spans-aarch64.s native/task/json-compact-aarch64.s native/task/float-aarch64.s native/task/workers-aarch64.s native/task/pool-aarch64.s native/task/io-aarch64.s native/task/fs-aarch64.s native/task/proc-aarch64.s native/aarch64/ops.inc
 	mkdir -p build
@@ -439,10 +440,11 @@ build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/tas
 	LC_ALL=C readelf -rW build/arm-templates.o | grep -Fxq 'There are no relocations in this file.'
 	objcopy -I elf64-little -O binary --only-section=.text build/arm-templates.o $@
 
-slop-cross kern-cross &: $(COMPILER_SOURCES) build/arm-templates.bin
+metallang-cross slop-cross kern-cross &: $(COMPILER_SOURCES) build/arm-templates.bin
 	as --64 -g --defsym ENABLE_ARM=1 src/kern.s -o build/cross.o
-	ld -z noexecstack build/cross.o -o slop-cross
-	ln -f slop-cross kern-cross
+	ld -z noexecstack build/cross.o -o metallang-cross
+	ln -f metallang-cross slop-cross
+	ln -f metallang-cross kern-cross
 
 # Replay the same compiler with one optimization disabled.
 build/kern-stream: private PROFILE := FIXED_STREAM
@@ -562,12 +564,12 @@ grep-catalog: build/lgrep
 .PHONY: ljson ljson-test
 ljson: build/ljson
 
-build/ljson: slop utilities/ljson.kn
+build/ljson: metallang utilities/ljson.kn
 	mkdir -p build
-	./slop build utilities/ljson.kn --io --opt --no-solver -o $@
+	./metallang build utilities/ljson.kn --io --opt --no-solver -o $@
 
-build/ljson.arm: slop-cross utilities/ljson.kn
-	./slop-cross build utilities/ljson.kn --io --opt --no-solver --target aarch64 -o $@
+build/ljson.arm: metallang-cross utilities/ljson.kn
+	./metallang-cross build utilities/ljson.kn --io --opt --no-solver --target aarch64 -o $@
 
 ljson-test: build/ljson build/ljson.arm
 	python3 -B tests/ljson.py build/ljson
@@ -576,11 +578,11 @@ ljson-test: build/ljson build/ljson.arm
 .PHONY: lfields fields-test
 lfields: build/lfields
 
-build/lfields: slop utilities/lfields.kn
-	./slop build utilities/lfields.kn --io --opt --no-solver -o $@
+build/lfields: metallang utilities/lfields.kn
+	./metallang build utilities/lfields.kn --io --opt --no-solver -o $@
 
-build/lfields.arm: slop-cross utilities/lfields.kn
-	./slop-cross build utilities/lfields.kn --io --opt --no-solver --target aarch64 -o $@
+build/lfields.arm: metallang-cross utilities/lfields.kn
+	./metallang-cross build utilities/lfields.kn --io --opt --no-solver --target aarch64 -o $@
 
 fields-test: build/lfields build/lfields.arm
 	python3 -B tests/fields.py build/lfields --large
@@ -592,11 +594,11 @@ utilities: build/lgrep build/lfields build/ljson build/lls build/lfind build/ldu
 .PHONY: ldu ldu-test
 ldu: build/ldu
 
-build/ldu: utilities/ldu.pig slop
-	./slop build $< --io --workers --opt --no-solver -o $@
+build/ldu: utilities/ldu.pig metallang
+	./metallang build $< --io --workers --opt --no-solver -o $@
 
-build/ldu.arm: utilities/ldu.pig slop-cross
-	./slop-cross build $< --io --workers --opt --no-solver --target aarch64 -o $@
+build/ldu.arm: utilities/ldu.pig metallang-cross
+	./metallang-cross build $< --io --workers --opt --no-solver --target aarch64 -o $@
 
 ldu-test: build/ldu build/ldu.arm
 	python3 -B tests/ldu.py
@@ -672,13 +674,14 @@ cli-test: utilities
 	python3 tests/deadlines.py build/lfetch
 
 .PHONY: fmt format-test agent-controls foundations
-fmt: build/slopfmt
+fmt: build/metallangfmt
 
-build/slopfmt build/kernfmt &: native/fmt/fmt.s
+build/metallangfmt build/slopfmt build/kernfmt &: native/fmt/fmt.s
 	mkdir -p build
 	as --64 $< -o build/fmt.o
-	ld -z noexecstack build/fmt.o -o build/slopfmt
-	ln -f build/slopfmt build/kernfmt
+	ld -z noexecstack build/fmt.o -o build/metallangfmt
+	ln -f build/metallangfmt build/slopfmt
+	ln -f build/metallangfmt build/kernfmt
 
 format-test: build/kernfmt kern kern-cross
 	python3 tests/format.py
@@ -690,11 +693,12 @@ agent-controls:
 foundations: kern kern-cross
 	python3 -B tests/foundations.py
 
-build/slop-locate build/kern-locate &: native/locate/locate.s src/crc.inc
+build/metallang-locate build/slop-locate build/kern-locate &: native/locate/locate.s src/crc.inc
 	mkdir -p build
 	as --64 $< -o build/locate.o
-	ld -z noexecstack build/locate.o -o build/slop-locate
-	ln -f build/slop-locate build/kern-locate
+	ld -z noexecstack build/locate.o -o build/metallang-locate
+	ln -f build/metallang-locate build/slop-locate
+	ln -f build/metallang-locate build/kern-locate
 
 .PHONY: debug-test debugger-test utility-proofs
 debug-test: kern kern-cross build/kern-locate
@@ -717,7 +721,7 @@ utility-proofs: kern kern-cross build/kern-frame build/kern-mirror build/kern-le
 
 # Optional optimizing backend for statically linked stream tasks.
 .PHONY: stream-object stream-object-test
-stream-object: slop-cross
+stream-object: metallang-cross
 	python3 -B native/aot/build.py "$(SOURCE)" --target "$(TARGET)" -o "$(OUTPUT)"
-stream-object-test: slop-cross
+stream-object-test: metallang-cross
 	python3 -B tests/stream_object.py

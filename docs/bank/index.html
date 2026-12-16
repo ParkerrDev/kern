@@ -6,12 +6,12 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#060607">
-  <title>SlopLang in 2:15 · Benchmarks, proofs and a wing design</title>
-  <meta name="description" content="Compare 20 programs on 3,828 word pairs. Read the code SlopLang repaired and download the wing it designed.">
-  <meta property="og:image" content="https://slop-lang.org/bank/share.png?v=6dbc9adb3865">
+  <title>Metal Lang in 2:15 · Benchmarks, proofs and a wing design</title>
+  <meta name="description" content="Compare 20 programs on 3,828 word pairs. Read the code Metal Lang repaired and download the wing it designed.">
+  <meta property="og:image" content="https://parkerrdev.github.io/metal-lang/bank/share.png?v=9c1369ea6860">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="../mark.svg?v=f6df5739bdef">
-  <link rel="stylesheet" href="../site.css?v=cd1182eb22ed">
+  <link rel="icon" href="../mark.svg?v=d5f260c0b4d6">
+  <link rel="stylesheet" href="../site.css?v=fb84ee0de05b">
   <style>
     main { width: min(92vw, 96svh, 1080px); margin: 0 auto 64px }
     .mast, .row, .sources { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap }
@@ -41,22 +41,22 @@
 <body>
   <main>
     <div class="mast">
-      <a class="brand" href="../"><img src="../mark.svg?v=f6df5739bdef" width="30" height="30" alt="">SlopLang</a>
+      <a class="brand" href="../"><img src="../mark.svg?v=d5f260c0b4d6" width="30" height="30" alt="">Metal Lang</a>
       <span>v0.1.0 · 2:15</span>
-      <a href="film.mp4?v=d45ea7790fd2" download="SlopLang-v0.1.0.mp4">Download film</a>
+      <a href="film.mp4?v=201ed0b53d0f" download="Metal-Lang-v0.1.0.mp4">Download film</a>
     </div>
-    <video controls playsinline width="1080" height="810" preload="none" poster="cover.webp?v=a0dd179f07e6" aria-label="SlopLang film with music and on-screen text. A text version follows.">
-      <source src="film.mp4?v=d45ea7790fd2" type="video/mp4">
+    <video controls playsinline width="1080" height="810" preload="none" poster="cover.webp?v=b562120346d7" aria-label="Metal Lang film with music and on-screen text. A text version follows.">
+      <source src="film.mp4?v=201ed0b53d0f" type="video/mp4">
     </video>
     <h1>Benchmarks, proofs and a wing design</h1>
     <nav aria-label="Film chapters and sources">
       <div class="row">
         <a href="#t=4"><time datetime="PT4S">0:04</time>Levenshtein distance</a>
-        <div class="sources"><a href="../#distance">Race</a><a href="pairdist.pig" download>Code</a><a href="../levenshtein-field.csv" download>Times</a></div>
+        <div class="sources"><a href="../#distance">Race</a><a href="pairdist.mlang" download>Code</a><a href="../levenshtein-field.csv" download>Times</a></div>
       </div>
       <div class="row">
         <a href="#t=30"><time datetime="PT30S">0:30</time>Three programs in 38 tokens</a>
-        <div class="sources"><a href="https://github.com/ParkerrDev/slop-lang/tree/master/bench/compact">Programs</a><a href="../tokenizers.csv" download>24 submissions</a></div>
+        <div class="sources"><a href="https://github.com/ParkerrDev/metal-lang/tree/master/bench/compact">Programs</a><a href="../tokenizers.csv" download>24 submissions</a></div>
       </div>
       <div class="row">
         <a href="#t=43"><time datetime="PT43S">0:43</time>Build time, startup and memory</a>
@@ -68,15 +68,15 @@
       </div>
       <div class="row">
         <a href="#t=65"><time datetime="PT65S">1:05</time>The bug two tests missed</a>
-        <div class="sources"><a href="../#bank">Try −1</a><a href="https://github.com/ParkerrDev/slop-lang/blob/master/docs/bank/README.md">Proof</a><a href="round0.kn" download="round0.pig">Before</a><a href="round1.kn" download="round1.pig">After</a></div>
+        <div class="sources"><a href="../#bank">Try −1</a><a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/bank/README.md">Proof</a><a href="round0.kn" download="round0.mlang">Before</a><a href="round1.kn" download="round1.mlang">After</a></div>
       </div>
       <div class="row">
-        <a href="#t=86"><time datetime="PT86S">1:26</time>How SlopLang tunes its search</a>
+        <a href="#t=86"><time datetime="PT86S">1:26</time>How Metal Lang tunes its search</a>
         <div class="sources"><a href="../#improve">Experiment</a></div>
       </div>
       <div class="row">
         <a href="#t=92"><time datetime="PT92S">1:32</time>Checking a budget and breaking ties</a>
-        <div class="sources"><a href="cart.pig" download>Cart code</a><a href="../#determinism">Tie example</a></div>
+        <div class="sources"><a href="cart.mlang" download>Cart code</a><a href="../#determinism">Tie example</a></div>
       </div>
       <div class="row">
         <a href="#t=103"><time datetime="PT103S">1:43</time>Native builds and Vetro</a>
@@ -84,35 +84,35 @@
       </div>
       <div class="row">
         <a href="#t=112"><time datetime="PT112S">1:52</time>Designing a wing</a>
-        <div class="sources"><a href="wing-search.pig" download>Inputs</a><a href="wing-run.pig" download>Trials</a><a href="wing.pig" download>Result</a><a href="wing.obj" download>Mesh</a></div>
+        <div class="sources"><a href="wing-search.mlang" download>Inputs</a><a href="wing-run.mlang" download>Trials</a><a href="wing.mlang" download>Result</a><a href="wing.obj" download>Mesh</a></div>
       </div>
       <div class="row">
         <a href="#t=126"><time datetime="PT126S">2:06</time>Building the pig in 3D</a>
-        <div class="sources"><a href="pig.kn" download="pig.pig">pig.pig</a></div>
+        <div class="sources"><a href="pig.mlang" download>pig.mlang</a></div>
       </div>
     </nav>
     <details>
       <summary>Read the film</summary>
-      <p><time>0:00</time> What if we built a language for AI agents? A coin marked −1 drops into a ceramic piggy bank. The pig bursts. SlopLang v0.1.0 is in development.</p>
+      <p><time>0:00</time> One layer above assembly. Built for agents. A coin marked −1 drops into a titanium piggy bank. The pig bursts. Metal Lang v0.1.0 is in development.</p>
       <p><time>0:04</time> It takes three edits to turn kitten into sitting. Replace k with s, replace e with i, then add g. Levenshtein distance counts the fewest single-letter edits needed.</p>
-      <p><time>0:09</time> The answer stays the same if you swap the words. The amount of work can change. One block holds 64 bytes. With a 65-byte pattern and 64 bytes of text, the program updates two blocks 64 times. Swap them and it updates one block 65 times. SlopLang checks a rule that rejects the more expensive direction. C, C++ and Rust use the same shortcut here.</p>
-      <p><time>0:15</time> Twenty programs agreed on all 3,828 pairs in a list of 88 words. The chart shows median elapsed milliseconds on a logarithmic scale. Algorithms vary. On one Linux laptop, SlopLang had the lowest median at 9.923 ms, followed by Rust at 10.349, C++ at 11.955 and C at 12.175.</p>
-      <p><time>0:24</time> Each dot represents one of three launches. SlopLang and Rust overlapped. On the shorter list of 72 words their medians were 2.604 and 2.617 ms. These are small samples.</p>
-      <p><time>0:30</time> Clamp a percentage, find the middle value and check whether one number lies between two others. Each SlopLang program fits on a line. The three programs totaled 38 source tokens, the fewest among 24 submissions. Julia used 39. The count uses the o200k_base tokenizer and excludes prompts and retries. Each submission faced 112 tests.</p>
-      <p><time>0:43</time> The original Linux build of the percentage program produced a 514-byte executable. Compiler settings varied. A separate study generated 100,000 functions. Each checks one key and calls the next. Median builds took 0.088 seconds for SlopLang, 5.011 for Clang, 8.164 for Rust and 23.457 for GCC. SlopLang skipped its solver. C and Rust used optimization level zero.</p>
-      <p><time>0:54</time> Across the 11 programs in the language index, SlopLang had the lowest startup time and peak memory at 0.174 ms and 960 KiB. It placed third on the combined score. C led across seven measures overall.</p>
-      <p><time>1:00</time> SlopLang, Rust and Blood tools searched the same 3,725 files. SlopLang recorded the lowest median elapsed time on the four searches shown. Each tool used its default number of workers. The tools used different amounts of CPU time.</p>
+      <p><time>0:09</time> The answer stays the same if you swap the words. The amount of work can change. One block holds 64 bytes. With a 65-byte pattern and 64 bytes of text, the program updates two blocks 64 times. Swap them and it updates one block 65 times. Metal Lang checks a rule that rejects the more expensive direction. C, C++ and Rust use the same shortcut here.</p>
+      <p><time>0:15</time> Twenty programs agreed on all 3,828 pairs in a list of 88 words. The chart shows median elapsed milliseconds on a logarithmic scale. Algorithms vary. On one Linux laptop, Metal Lang had the lowest median at 9.923 ms, followed by Rust at 10.349, C++ at 11.955 and C at 12.175.</p>
+      <p><time>0:24</time> Each dot represents one of three launches. Metal Lang and Rust overlapped. On the shorter list of 72 words their medians were 2.604 and 2.617 ms. These are small samples.</p>
+      <p><time>0:30</time> Clamp a percentage, find the middle value and check whether one number lies between two others. Each Metal Lang program fits on a line. The three programs totaled 38 source tokens, the fewest among 24 submissions. Julia used 39. The count uses the o200k_base tokenizer and excludes prompts and retries. Each submission faced 112 tests.</p>
+      <p><time>0:43</time> The original Linux build of the percentage program produced a 514-byte executable. Compiler settings varied. A separate study generated 100,000 functions. Each checks one key and calls the next. Median builds took 0.088 seconds for Metal Lang, 5.011 for Clang, 8.164 for Rust and 23.457 for GCC. Metal Lang skipped its solver. C and Rust used optimization level zero.</p>
+      <p><time>0:54</time> Across the 11 programs in the language index, Metal Lang had the lowest startup time and peak memory at 0.174 ms and 960 KiB. It placed third on the combined score. C led across seven measures overall.</p>
+      <p><time>1:00</time> Metal Lang, Rust and Blood tools searched the same 3,725 files. Metal Lang recorded the lowest median elapsed time on the four searches shown. Each tool used its default number of workers. The tools used different amounts of CPU time.</p>
       <p><time>1:05</time> I asked for a program that returns the distance from zero. It returned its input. That worked for 2 and 5. A proof attempt found −1. The program returned −1 when the right answer was 1.</p>
-      <p><time>1:10</time> SlopLang added −1 as a test and replaced the line that returned the input with code that takes the larger of x and −x. The proof covers every integer input. The rule asks for absolute value from −1,000,000 to 1,000,000 inclusive and zero elsewhere.</p>
-      <p><time>1:21</time> The film compares checking addition, list length and set union in SlopLang, Bend and Lean. The times include startup. The checkers give different guarantees. SlopLang times exclude the optional second check in Lean.</p>
-      <p><time>1:26</time> SlopLang tried 15 search settings. Eight new problems got 24 runs each at the same budget. The new settings gained 46 passes and lost 26, moving the total from 99 to 119 out of 192. Each green square means the program passed the examples. Those runs did not require a proof.</p>
+      <p><time>1:10</time> Metal Lang added −1 as a test and replaced the line that returned the input with code that takes the larger of x and −x. The proof covers every integer input. The rule asks for absolute value from −1,000,000 to 1,000,000 inclusive and zero elsewhere.</p>
+      <p><time>1:21</time> The film compares checking addition, list length and set union in Metal Lang, Bend and Lean. The times include startup. The checkers give different guarantees. Metal Lang times exclude the optional second check in Lean.</p>
+      <p><time>1:26</time> Metal Lang tried 15 search settings. Eight new problems got 24 runs each at the same budget. The new settings gained 46 passes and lost 26, moving the total from 99 to 119 out of 192. Each green square means the program passed the examples. Those runs did not require a proof.</p>
       <p><time>1:32</time> Three items in a cart cost $12, $20 and $15. The query totals $47. Lower the limit from $50 to $40 and the compiler rejects the program before it runs. Next, two jobs tie. A change that picks the lower job ID makes job 7 win in either order.</p>
-      <p><time>1:43</time> The same percentage rule builds for Linux, macOS and Windows on x86-64 and ARM64. I use SlopLang in Vetro to limit the blur on the shadows of glass windows.</p>
-      <p><time>1:52</time> I fixed the wingspan at 12 m and the area at 18 m². SlopLang varied the width of the wing along its span. The search made 512 proposals and tried 474 distinct designs. The green line follows the best score so far. An independent calculation on the meshes at the same lift coefficient gave 0.015292405 for the rectangular wing and 0.014330701 for the chosen wing. That is 6.29% less induced drag in this model. There was no flight test.</p>
-      <p><time>2:06</time> A SlopLang function describes the pig. Sampling it at 9,393,931 points in WebAssembly gave the 3D surface. Blender rendered the ceramic pieces. They come back together and a coin marked 1 drops in. Run the benchmarks at slop-lang.org.</p>
+      <p><time>1:43</time> The same percentage rule builds for Linux, macOS and Windows on x86-64 and ARM64. I use Metal Lang in Vetro to limit the blur on the shadows of glass windows.</p>
+      <p><time>1:52</time> I fixed the wingspan at 12 m and the area at 18 m². Metal Lang varied the width of the wing along its span. The search made 512 proposals and tried 474 distinct designs. The green line follows the best score so far. An independent calculation on the meshes at the same lift coefficient gave 0.015292405 for the rectangular wing and 0.014330701 for the chosen wing. That is 6.29% less induced drag in this model. There was no flight test.</p>
+      <p><time>2:06</time> A Metal Lang function describes the pig. Sampling it at 9,393,931 points in WebAssembly gave the 3D surface. Blender rendered the metal pieces. They come back together and a coin marked 1 drops in. Run the benchmarks at github.com/ParkerrDev/metal-lang.</p>
     </details>
   </main>
-  <script src="../bank.js?v=7795ca7b0a7d"></script>
+  <script src="../bank.js?v=0aaf2c6dada1"></script>
   <script>
     const film = document.querySelector("video");
     function seek(hash, play) {

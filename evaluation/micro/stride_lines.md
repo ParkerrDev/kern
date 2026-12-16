@@ -14,7 +14,7 @@ The number of records is the largest multiple of 192 fitting complete strides at
 
 ## Fixed programs
 
-Start from Slop `1e39d92`. The [candidate change](history/stride_lines.patch) touches only the x86-64 comparison loop. Slop 1e39d92 hints the start of each operand 16 strides ahead. The candidate issues `prefetchnta` for bytes 0 and 23 on both sides 24 strides ahead. The guard excludes a future record past the last permitted start. The hint need not fetch anything. The actual loads, selection and comparison stay the same.
+Start from Metal Lang `1e39d92`. The [candidate change](history/stride_lines.patch) touches only the x86-64 comparison loop. Metal Lang 1e39d92 hints the start of each operand 16 strides ahead. The candidate issues `prefetchnta` for bytes 0 and 23 on both sides 24 strides ahead. The guard excludes a future record past the last permitted start. The hint need not fetch anything. The actual loads, selection and comparison stay the same.
 
 | Prepared program | SHA-256 |
 | --- | --- |
@@ -30,4 +30,4 @@ Use the five prepared executables from the [window study](argument_windows.py) w
 
 The primary clock runs between the ready and done markers, including the start handshake. Also report time from process launch through exit on the same runs. The two seeds are 68051639 and 24137987. Each schedule has five warmups and 240 measured blocks per input. Each of the 120 launch orders occurs twice after warmup. Check status and every reply, retain the host observations and report both schedules even if conditions change.
 
-Use the [paired estimator](two_fields.py) unchanged. For each schedule and clock, take the envelope of the simultaneous 95% bootstrap intervals from single blocks and consecutive groups of six. Adjust across all 128 case and peer comparisons within that schedule and clock. Faster requires both upper limits and the two order-specific median ratios in each schedule below one. Slower requires the corresponding lower limits and medians above one. Leave other comparisons unresolved. A joint win needs all three external programs to lose. Any external win counts as a joint loss. Report prior Slop separately, including regressions.
+Use the [paired estimator](two_fields.py) unchanged. For each schedule and clock, take the envelope of the simultaneous 95% bootstrap intervals from single blocks and consecutive groups of six. Adjust across all 128 case and peer comparisons within that schedule and clock. Faster requires both upper limits and the two order-specific median ratios in each schedule below one. Slower requires the corresponding lower limits and medians above one. Leave other comparisons unresolved. A joint win needs all three external programs to lose. Any external win counts as a joint loss. Report prior Metal Lang separately, including regressions.

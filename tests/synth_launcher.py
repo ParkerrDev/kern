@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as temp:
     python.write_text('#!/bin/sh\nprintf "%s" "$1" > "$MARKER"\nexec "$PY" "$@"\n')
     python.chmod(0o755)
     env = dict(os.environ, PATH=temp, MARKER=str(marker), PY=sys.executable)
-    cmd = [root / "slop", "synth", "design", "--help"]
+    cmd = [root / "metallang", "synth", "design", "--help"]
     subprocess.run(cmd, env=env, check=True, stdout=subprocess.PIPE)
     assert marker.read_text() == "-IB"
     python.unlink()

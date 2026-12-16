@@ -4,31 +4,31 @@
         <h2 id="recent-title">Recent results.</h2>
         <p>The WebAssembly compiler handles three adjacent readings in one pass. On x86-64, map writes take a shorter path until two keys need the same slot.</p>
         <p class="caption">These studies are exploratory. Follow the <a href="status.html">acceptance ledger</a> for milestone requirements.</p>
-        <a class="textlink" href="examples/recent.kn" download="recent.pig">Get the results in SlopLang<svg class="i down"><use href="#arrow"/></svg></a>
+        <a class="textlink" href="examples/recent.kn" download="recent.mlang">Get the results in Metal Lang<svg class="i down"><use href="#arrow"/></svg></a>
         <p class="caption"><a href="recent.json" download>Download JSON</a> for outcome counts, frame times and module hashes.</p>
       </div>
       <div>
         <details open id="rolling-sums">
           <summary>WebAssembly rolling sums</summary>
-          <p>SlopLang now handles three adjacent readings in order. On the Triplets input it beat all nine alternatives in Node and Chromium with both 32-bit and 64-bit integers.</p>
-          <p>Across 256 cases, SlopLang led in $lead, tied in $tie and lost in $loss. The other $uncertain were uncertain. Zig won on two held-out 64-bit inputs, Broken in Node and Quartets in Chromium.</p>
-          <p class="caption">Unscored local results on one x86-64 host under CPU pressure and throttling. <a href="https://github.com/ParkerrDev/slop-lang/blob/master/bench/web/window-triples.md">Study and limitations</a> · <a href="https://github.com/ParkerrDev/slop-lang/blob/master/bench/web/history/window-triples/comparisons.csv">All 256 cases</a></p>
+          <p>Metal Lang now handles three adjacent readings in order. On the Triplets input it beat all nine alternatives in Node and Chromium with both 32-bit and 64-bit integers.</p>
+          <p>Across 256 cases, Metal Lang led in $lead, tied in $tie and lost in $loss. The other $uncertain were uncertain. Zig won on two held-out 64-bit inputs, Broken in Node and Quartets in Chromium.</p>
+          <p class="caption">Unscored local results on one x86-64 host under CPU pressure and throttling. <a href="https://github.com/ParkerrDev/metal-lang/blob/master/bench/web/window-triples.md">Study and limitations</a> · <a href="https://github.com/ParkerrDev/metal-lang/blob/master/bench/web/history/window-triples/comparisons.csv">All 256 cases</a></p>
         </details>
         <details id="map-insertion">
           <summary>Map insertion on x86-64</summary>
-          <p>Both SlopLang programs finished sooner than Clang, GCC and Rust on all 49 map inputs when timing the whole process. With the data already in memory, Clang was faster on 10 scalar inputs and 2 batch inputs. GCC won one scalar case.</p>
+          <p>Both Metal Lang programs finished sooner than Clang, GCC and Rust on all 49 map inputs when timing the whole process. With the data already in memory, Clang was faster on 10 scalar inputs and 2 batch inputs. GCC won one scalar case.</p>
           <p>Against the previous writer, prepared time improved on $scalar_wins scalar and $batch_wins batch inputs. One scalar case and four batch cases slowed down. Each optimized program grew by 152 bytes.</p>
-          <p class="caption">Unscored local results under CPU pressure and throttling. <a href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/micro/map_writer.md">Method and regressions</a> · <a href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/micro/history/map_writer/comparisons.csv">All comparisons</a></p>
+          <p class="caption">Unscored local results under CPU pressure and throttling. <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/micro/map_writer.md">Method and regressions</a> · <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/micro/history/map_writer/comparisons.csv">All comparisons</a></p>
         </details>
         <details id="checked-registers">
           <summary>What can a checked instruction change?</summary>
           <p>All 11 operations on each CPU write the result to one register. Lean checked that the instruction leaves the other registers and data memory alone and advances to the next instruction. The proof assumes a normally executing CPU and inputs already in registers.</p>
-          <p>Each mnemonic matched LLVM assembly. Each literal spelling produced the same module. Changing the destination of an addition would overwrite the second input. SlopLang rejected that change on both CPUs.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/blob/master/docs/word-replay.md#register-and-memory-effects">Replay the proofs and six controls<svg class="i"><use href="#external"/></svg></a>
+          <p>Each mnemonic matched LLVM assembly. Each literal spelling produced the same module. Changing the destination of an addition would overwrite the second input. Metal Lang rejected that change on both CPUs.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/word-replay.md#register-and-memory-effects">Replay the proofs and six controls<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="single-search">
           <summary>One byte search per program</summary>
-          <p>When the program searches only once, SlopLang can delay checking which CPU features are available. The prepared test keeps the process alive. The program test includes startup.</p>
+          <p>When the program searches only once, Metal Lang can delay checking which CPU features are available. The prepared test keeps the process alive. The program test includes startup.</p>
           <table>
             <caption>Build c41664f · Linux x86-64</caption>
             <thead><tr><th scope="col">Test</th><th scope="col">Faster</th><th scope="col">Unclear</th><th scope="col">Slower</th></tr></thead>
@@ -37,7 +37,7 @@ $single
             </tbody>
           </table>
           <p>The comparison with C and Rust covers GCC, Clang and Rust across 27 inputs. In the separate helper test, libc won 591 of 705 comparisons. Host pressure and throttling limit these local results.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/micro/single_search.md">See inputs, repeated searches and controls<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/micro/single_search.md">See inputs, repeated searches and controls<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="ripple-lookups">
           <summary>Which lookup works best in each browser?</summary>
@@ -49,9 +49,9 @@ $single
 $lookup_rows
             </tbody>
           </table>
-          <p>The first three columns of times are SlopLang builds. AS Q15 is the matched AssemblyScript prototype. It won 30 of 44 WebKit batches. Timings cover rendering into memory on one Linux laptop with CPU and I/O pressure.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/blob/master/bench/web/q15.md">Compare both sizes and all 44 batches<svg class="i"><use href="#external"/></svg></a>
-          <p class="caption"><a href="https://github.com/ParkerrDev/slop-lang/blob/master/bench/web/swizzle.md">Separate relaxed SIMD study</a> · <a href="https://github.com/ParkerrDev/slop-lang/blob/master/docs/web.md#opt-into-relaxed-simd">Choose a build for your device</a></p>
+          <p>The first three columns of times are Metal Lang builds. AS Q15 is the matched AssemblyScript prototype. It won 30 of 44 WebKit batches. Timings cover rendering into memory on one Linux laptop with CPU and I/O pressure.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/blob/master/bench/web/q15.md">Compare both sizes and all 44 batches<svg class="i"><use href="#external"/></svg></a>
+          <p class="caption"><a href="https://github.com/ParkerrDev/metal-lang/blob/master/bench/web/swizzle.md">Separate relaxed SIMD study</a> · <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/web.md#opt-into-relaxed-simd">Choose a build for your device</a></p>
         </details>
         <details id="proof-search">
           <summary>How often did the search find a proof?</summary>
@@ -60,33 +60,33 @@ $lookup_rows
 $chart
           </ul>
           <p>The third round needed fewer attempts in training. The first rule still won on the two test sets, even when the third round chose its own mutation order. Training cost more attempts than the first rule saved.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/tree/master/evaluation/recursive">Inspect the proofs and training costs<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/recursive">Inspect the proofs and training costs<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="web-frames">
           <summary>WebAssembly frame times</summary>
-          <p>Build $build processes up to 16 pixels at a time and reuses the last row for scratch space. The demo grew by $growth bytes to $byte_count. Across four sizes and four runtimes, SlopLang’s median was lower than the fastest peer in $lower cases, tied in $tied and higher in $higher.</p>
+          <p>Build $build processes up to 16 pixels at a time and reuses the last row for scratch space. The demo grew by $growth bytes to $byte_count. Across four sizes and four runtimes, Metal Lang’s median was lower than the fastest peer in $lower cases, tied in $tied and higher in $higher.</p>
           <table>
             <caption>960 × 400 · Median milliseconds per frame</caption>
-            <thead><tr><th scope="col">Runtime</th><th scope="col">SlopLang</th><th scope="col">Peer</th><th scope="col">Fastest peer</th></tr></thead>
+            <thead><tr><th scope="col">Runtime</th><th scope="col">Metal Lang</th><th scope="col">Peer</th><th scope="col">Fastest peer</th></tr></thead>
             <tbody>
 $times
             </tbody>
           </table>
-          <p>SlopLang led on Node and Chromium and tied on Firefox at all four sizes. WebKit tied at three sizes. At 2,400 × 160, AssemblyScript took 0.0750 ms per frame and SlopLang took 0.0833 ms. <a href="https://github.com/ParkerrDev/slop-lang/blob/master/bench/web/loop-bounds.md">Two changes to the loop condition</a> failed to beat both controls.</p>
-          <p>Each median covers 22 batches in two orders. Each peer had four builds. The test timed rendering into memory and excluded display time. On Chromium the demo took 0.8% longer than in <a href="https://github.com/ParkerrDev/slop-lang/tree/master/bench/web#paired-lane-results">build 15bc956</a>. At 48,000 × 8, the Chromium lead switched between Rust and SlopLang when the order changed. The host reported CPU and I/O pressure and throttling.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/tree/master/bench/web#four-vector-results">All sizes, peer builds and timing variation<svg class="i"><use href="#external"/></svg></a>
+          <p>Metal Lang led on Node and Chromium and tied on Firefox at all four sizes. WebKit tied at three sizes. At 2,400 × 160, AssemblyScript took 0.0750 ms per frame and Metal Lang took 0.0833 ms. <a href="https://github.com/ParkerrDev/metal-lang/blob/master/bench/web/loop-bounds.md">Two changes to the loop condition</a> failed to beat both controls.</p>
+          <p>Each median covers 22 batches in two orders. Each peer had four builds. The test timed rendering into memory and excluded display time. On Chromium the demo took 0.8% longer than in <a href="https://github.com/ParkerrDev/metal-lang/tree/master/bench/web#paired-lane-results">build 15bc956</a>. At 48,000 × 8, the Chromium lead switched between Rust and Metal Lang when the order changed. The host reported CPU and I/O pressure and throttling.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/tree/master/bench/web#four-vector-results">All sizes, peer builds and timing variation<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="canvas-delivery">
           <summary>Drawing a frame in the browser</summary>
-          <p>The canvas study timed drawing and a final pixel readback. Firefox tied the fastest peer. AssemblyScript led in WebKit. In Chromium, SlopLang’s pooled median was 0.4% higher than Rust’s, but SlopLang had a lower median in each order. A second copy of the same SlopLang build beat Rust on the pooled median.</p>
+          <p>The canvas study timed drawing and a final pixel readback. Firefox tied the fastest peer. AssemblyScript led in WebKit. In Chromium, Metal Lang’s pooled median was 0.4% higher than Rust’s, but Metal Lang had a lower median in each order. A second copy of the same Metal Lang build beat Rust on the pooled median.</p>
           <p>In a separate WebKit test, enabling frequent reads cut the median time to return a bitmap from 48.5 ms to 1.0 ms. Sending bytes still took less time in the full rerun.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/tree/master/bench/web#canvas-frame-delivery">See both orders and the controls<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/tree/master/bench/web#canvas-frame-delivery">See both orders and the controls<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="long-search">
           <summary>Searching up to 2,048 bytes</summary>
           <p>Build 78bc198 beat Rust on the 8 KiB input whose first match fell at byte 128. Across 16 long searches against three peer builds, the prepared program was faster in 33 comparisons. The other 15 were inconclusive.</p>
           <p>In 3,466 separate helper tests against the prior build, 367 improved and 120 regressed. The largest confirmed slowdown was 4.82%. The host reported pressure and throttling.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/micro/search_window.md">Compare the rerun and the longer searches<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/micro/search_window.md">Compare the rerun and the longer searches<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="byte-prefix">
           <summary>Earlier search of the first 128 bytes</summary>
@@ -99,8 +99,8 @@ $prefix
             </tbody>
           </table>
           <p>The program tests cover nine positions and sizes per operation with GCC, Clang and Rust. The separate helper tests vary the call sequence. The host reported CPU pressure and throttling.</p>
-          <p>Repeating the two-field study gave $rerun faster prepared results out of 21 against C and Rust. All seven prepared comparisons with the prior SlopLang build were inconclusive.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/micro/byte_prefix.md">Inspect the intervals and slower cases<svg class="i"><use href="#external"/></svg></a>
+          <p>Repeating the two-field study gave $rerun faster prepared results out of 21 against C and Rust. All seven prepared comparisons with the prior Metal Lang build were inconclusive.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/micro/byte_prefix.md">Inspect the intervals and slower cases<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="adjacent-fields">
           <summary>Earlier two-field comparison</summary>
@@ -112,34 +112,34 @@ $prefix
 $fields
             </tbody>
           </table>
-          <p>Seven widths ran against C compiled with GCC and Clang, Rust and prior SlopLang. Whole programs include startup. Prepared runs include pipe synchronization. The separate helper tests stress the switch between paths, with bounds checks on both sides. The host reported CPU pressure and throttling.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/micro/two_fields.md">How we timed 34,300 launches and the helpers<svg class="i"><use href="#external"/></svg></a>
+          <p>Seven widths ran against C compiled with GCC and Clang, Rust and prior Metal Lang. Whole programs include startup. Prepared runs include pipe synchronization. The separate helper tests stress the switch between paths, with bounds checks on both sides. The host reported CPU pressure and throttling.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/micro/two_fields.md">How we timed 34,300 launches and the helpers<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="byte-batches">
           <summary>Native byte search and comparison</summary>
           <p>These earlier Linux x86-64 tests vary buffer size and where the first match or difference occurs. Each count represents one case.</p>
           <table>
-            <caption>SlopLang time relative to the named baseline</caption>
+            <caption>Metal Lang time relative to the named baseline</caption>
             <thead><tr><th scope="col">Task</th><th scope="col">Lower</th><th scope="col">Unclear</th><th scope="col">Higher</th></tr></thead>
             <tbody>
 $comparisons
             </tbody>
           </table>
           <p>Unclear means the simultaneous 95% interval for the time ratio includes one. Download the intervals for <a href="scan-batches.csv" download>search</a> or <a href="compare-batches.csv" download>comparison</a>.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/micro/candidate.md#repeated-byte-comparison">Read the method and regressions<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/micro/candidate.md#repeated-byte-comparison">Read the method and regressions<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="rune-checks">
           <summary>Rune playback, text and keyboard input</summary>
           <p>Playback matched $events reference snapshots across $traces sequences with two ways of splitting requests. Linux ran on x86-64 and emulated Arm64. On macOS and Windows, emulation covered the linked code and excluded operating system startup and pipes.</p>
-          <p>Rune exposed a selection highlight on the wrong side of an Arabic line break. After the fix, both Linux builds matched Rune on $layouts layouts and $keys key transitions per editor profile, including empty paragraphs. <a href="https://github.com/ParkerrDev/slop-lang/tree/master/rune/rtl_nav#hard-paragraph-breaks">Repeat the text checks</a>.</p>
-          <p>With Latin accents enabled, the cursor moves over <code>é</code> in one step even when the file stores the <code>e</code> and its accent separately. Both Linux builds matched the saved Rune results for $accent_keys key presses across $accent_fields fields per editor profile. Stacked accents still need a fallback. <a href="https://github.com/ParkerrDev/slop-lang/tree/master/rune/rtl_nav#latin-accents">Replay the accent checks</a>.</p>
+          <p>Rune exposed a selection highlight on the wrong side of an Arabic line break. After the fix, both Linux builds matched Rune on $layouts layouts and $keys key transitions per editor profile, including empty paragraphs. <a href="https://github.com/ParkerrDev/metal-lang/tree/master/rune/rtl_nav#hard-paragraph-breaks">Repeat the text checks</a>.</p>
+          <p>With Latin accents enabled, the cursor moves over <code>é</code> in one step even when the file stores the <code>e</code> and its accent separately. Both Linux builds matched the saved Rune results for $accent_keys key presses across $accent_fields fields per editor profile. Stacked accents still need a fallback. <a href="https://github.com/ParkerrDev/metal-lang/tree/master/rune/rtl_nav#latin-accents">Replay the accent checks</a>.</p>
           <p>Quoting Todo captions cut the full example from $decimal to $quoted tokens with o200k_base. Both spellings produced identical bytes on each CPU. <a href="todo-text.csv" download>Compare three tokenizers</a>.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/tree/master/rune/transport">Replay the animation checks<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/tree/master/rune/transport">Replay the animation checks<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="geometry-search">
           <summary>Geometry search</summary>
-          <p>Across $proposals proposals, SlopLang tested wings, bodies and frames. With five paired seeds and 512 proposals per search, genetic search lowered median modeled wing drag by $wing and body surface area by $body against random search. The frame search checked all 121 choices.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/blob/master/synthesis/geometry.md#measured-study">See the models and their limits<svg class="i"><use href="#external"/></svg></a>
+          <p>Across $proposals proposals, Metal Lang tested wings, bodies and frames. With five paired seeds and 512 proposals per search, genetic search lowered median modeled wing drag by $wing and body surface area by $body against random search. The frame search checked all 121 choices.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/blob/master/synthesis/geometry.md#measured-study">See the models and their limits<svg class="i"><use href="#external"/></svg></a>
         </details>
       </div>
     </section>

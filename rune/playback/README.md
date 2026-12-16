@@ -1,6 +1,6 @@
 # Reuse animated frames in Paint
 
-A single Slop program reads a GIF, animated PNG or lossless WebP. It scans the timeline, marks the frames needed by all requested times, then decodes the image sequence once in order. It stores each marked frame once, along with every smaller mip level. Request times can repeat or run backwards.
+A single Metal Lang program reads a GIF, animated PNG or lossless WebP. It scans the timeline, marks the frames needed by all requested times, then decodes the image sequence once in order. It stores each marked frame once, along with every smaller mip level. Request times can repeat or run backwards.
 
 ## Try four draws
 

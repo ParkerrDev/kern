@@ -1,31 +1,31 @@
-# Packed byte maps in Slop
+# Packed byte maps in Metal Lang
 
 Send one byte per channel and read one byte per result with [`bindMapU8`](../../docs/web.md#filter-packed-bytes). The same six functions in [filters.kn](../../docs/web/filters.kn) can also accept signed 32-bit values. This study starts with bytes. The [earlier channel study](channel-dots.md) includes out-of-range signed inputs, so its timings answer a different question.
 
-Slop SIMD led scalar Slop on 23 of 24 engine and filter pairs. The remaining pair, WebKit on `ascending`, was uncertain. Against the fastest peer Slop led only on Node for `choose`. All four losses came from `ascending`. Five pairs tied at the recorded timer resolution and 14 were uncertain.
+Metal Lang SIMD led scalar Metal Lang on 23 of 24 engine and filter pairs. The remaining pair, WebKit on `ascending`, was uncertain. Against the fastest peer Metal Lang led only on Node for `choose`. All four losses came from `ascending`. Five pairs tied at the recorded timer resolution and 14 were uncertain.
 
 ## Where the rows go
 
-The losing expression checks whether three adjacent channels are in nondecreasing order. Slop gathers four rows into i32 lanes and compresses four results. The [C SIMD loop](bytes/filters.c) loads three 16-byte vectors and separates the channels with six shuffles. Two `i8x16.le_u` comparisons and bitwise operations produce 16 zeroes or ones. Both loops read the same 48 bytes per 16 rows.
+The losing expression checks whether three adjacent channels are in nondecreasing order. Metal Lang gathers four rows into i32 lanes and compresses four results. The [C SIMD loop](bytes/filters.c) loads three 16-byte vectors and separates the channels with six shuffles. Two `i8x16.le_u` comparisons and bitwise operations produce 16 zeroes or ones. Both loops read the same 48 bytes per 16 rows.
 
-The [Node listings](history/byte-maps/code.json) show nine `vpinsrd` instructions in the Slop map and signed dword comparisons. C SIMD uses byte shuffles, `vpminub` and `vpcmpeqb`. Its larger body still finished sooner in every schedule. On `lower`, Rust and Slop both reached packed byte minima and similar unpacking instructions. The timing data do not separate them reliably. The optimized listings describe one Node build on x86-64. We did not collect browser machine code.
+The [Node listings](history/byte-maps/code.json) show nine `vpinsrd` instructions in the Metal Lang map and signed dword comparisons. C SIMD uses byte shuffles, `vpminub` and `vpcmpeqb`. Its larger body still finished sooner in every schedule. On `lower`, Rust and Metal Lang both reached packed byte minima and similar unpacking instructions. The timing data do not separate them reliably. The optimized listings describe one Node build on x86-64. We did not collect browser machine code.
 
 ## What was timed
 
 - The [driver](bytes/driver.js) calls raw Wasm exports. Every sample runs 32 passes over 131,075 rows. Every pass copies the input to the module and compacts the result in place. Reset measures just the copy. No time is subtracted. Compilation, allocation, SDK binding, worker transfers and display are outside the measurement.
 - Each method gets the same deterministic byte stream with extra edge values. After both warmups and each timed sample the driver checks every output byte, the remaining input and a 16-byte guard against a JavaScript reference. The last three rows exercise scalar tails. The compiler tests also end batches exactly at the memory limit.
-- Slop uses both packaged byte libraries. [C and C++](bytes/filters.c) compile the same source at `-O3` with SIMD enabled. The explicit C build adds intrinsics. [Rust](bytes/filters.rs) uses checked slices, [Zig](bytes/filters.zig) uses ReleaseFast and [AssemblyScript](bytes/filters.ts) uses optimized byte loads and stores. Peer calls get valid extents and a 128 KiB offset past their static data. Slop checks capacity from byte zero. Runtime checks differ across implementations.
-- The C and C++ binaries differ. Three independent instances of identical binaries provide controls, one copy each for Slop SIMD, Slop scalar and explicit C SIMD. A balanced order gives every entry each timing position once. The opposite order reverses creation, engines, cases and schedule. Two fresh runs give four medians per entry and pair.
+- Metal Lang uses both packaged byte libraries. [C and C++](bytes/filters.c) compile the same source at `-O3` with SIMD enabled. The explicit C build adds intrinsics. [Rust](bytes/filters.rs) uses checked slices, [Zig](bytes/filters.zig) uses ReleaseFast and [AssemblyScript](bytes/filters.ts) uses optimized byte loads and stores. Peer calls get valid extents and a 128 KiB offset past their static data. Metal Lang checks capacity from byte zero. Runtime checks differ across implementations.
+- The C and C++ binaries differ. Three independent instances of identical binaries provide controls, one copy each for Metal Lang SIMD, Metal Lang scalar and explicit C SIMD. A balanced order gives every entry each timing position once. The opposite order reverses creation, engines, cases and schedule. Two fresh runs give four medians per entry and pair.
 - In each schedule a lead or loss must exceed the largest absolute difference between any original and its control. The peer comparison uses the fastest peer median in that schedule. A lead, loss or exact tie must recur in all four schedules. All other outcomes are uncertain. This rule is a local consistency check. It gives no confidence interval. Host pressure, clock granularity and scheduling can obscure small differences.
 
 ## Reproduce the comparison
 
-Use [02fe899](https://github.com/ParkerrDev/slop-lang/tree/02fe899), the [recorded toolchain and source hashes](history/byte-maps/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md). The measured build used GNU Binutils 2.47. The compiler with debug information stripped hashed to `fadf6e1b5a9cf1f8113c5b6091df231e6bac720cc45ce065264941323ae303a1`. The captured Slop help text hashed to `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a`. The [SDK at 02fe899](https://github.com/ParkerrDev/slop-lang/blob/02fe899/docs/downloads/slop-web.zip) hashed to `689268c158e9b22dc1a9a92770424a7d74cfcbe9be526630f4491ec388ba03eb`. All three use SHA-256.
+Use [02fe899](https://github.com/ParkerrDev/metal-lang/tree/02fe899), the [recorded toolchain and source hashes](history/byte-maps/builds.json), the Rust wasm32-unknown-unknown target and the [browser setup](README.md). The measured build used GNU Binutils 2.47. The compiler with debug information stripped hashed to `fadf6e1b5a9cf1f8113c5b6091df231e6bac720cc45ce065264941323ae303a1`. The captured Metal Lang help text hashed to `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a`. The [SDK at 02fe899](https://github.com/ParkerrDev/metal-lang/blob/02fe899/docs/downloads/metallang-web.zip) hashed to `689268c158e9b22dc1a9a92770424a7d74cfcbe9be526630f4491ec388ba03eb`. All three use SHA-256.
 
 ```sh
 python3 bench/web/byte_report.py
 python3 bench/web/test_byte_runs.py
-make -j1 slop
+make -j1 metallang
 python3 bench/web/byte_build.py
 python3 bench/web/byte_report.py --rebuilt
 ```

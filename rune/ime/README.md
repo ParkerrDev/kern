@@ -53,5 +53,5 @@ mapping, document windows and platform integration. The tests replay
 [cursor](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/ime_tests.rs#L166-L205),
 [commit](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/tests.rs#L418-L432)
 and [secure field](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/secret_tests.rs#L167-L171)
-cases. Run `python3 -B rune/ime/test_ime.py` with `slop-cross`, Z3 and
+cases. Run `python3 -B rune/ime/test_ime.py` with `metallang-cross`, Z3 and
 `qemu-aarch64-static` to check both CPUs and four deliberately wrong implementations.

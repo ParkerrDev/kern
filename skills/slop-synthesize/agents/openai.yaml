@@ -1,4 +1,0 @@
-interface:
-  display_name: "Synthesize with Slop"
-  short_description: "Find and check solutions with Slop in the background"
-  default_prompt: "Use $slop-synthesize to search for a solution to a small, testable part of my project while you continue working. Verify the result before using it."

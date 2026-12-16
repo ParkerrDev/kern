@@ -1,12 +1,12 @@
 # Compiler sessions
 
-Use `slop session` when an editor or build tool checks a file before building it. Slop can reuse the last successful batch of solver answers within that process. It still reads the current files, checks the policy, elaborates the program, computes all obligations and generates the requested image again. Standalone commands and release signing continue to verify from scratch.
+Use `metallang session` when an editor or build tool checks a file before building it. Metal Lang can reuse the last successful batch of solver answers within that process. It still reads the current files, checks the policy, elaborates the program, computes all obligations and generates the requested image again. Standalone commands and release signing continue to verify from scratch.
 
 For edits to an existing program, try the [incremental mode](#rechecking-edited-definitions).
 
 ## Try it
 
-Run `make slop solver` from the repository root. This Python client sends the two commands through a private pipe and checks both replies before using the executable.
+Run `make metallang solver` from the repository root. This Python client sends the two commands through a private pipe and checks both replies before using the executable.
 
 ```python
 import json
@@ -21,7 +21,7 @@ def frame(*args):
 
 source = "examples/sum.kn"
 requests = frame("check", source) + frame("build", source, "-o", "build/sum")
-result = subprocess.run(["./slop", "session"], input=requests,
+result = subprocess.run(["./metallang", "session"], input=requests,
                         stdout=subprocess.PIPE, check=True, timeout=15)
 replies = [json.loads(line) for line in result.stdout.splitlines()]
 if len(replies) != 2 or any(row["status"] != 0 for row in replies):
@@ -33,7 +33,7 @@ With the local solver and Linux file leases available, the result is `['miss', '
 
 ## Protocol
 
-Each frame begins with a four-byte little-endian unsigned payload size from 1 to 65,536. The payload contains 2 to 64 NUL-terminated argument strings, including `check` or `build` and the source path. There is no executable name, shell quoting or command expansion. Paths are relative to the session working directory unless absolute. The compiler consumes one frame at a time, forks a fresh worker for it and disconnects that worker from the request pipe. `slop-cross session` accepts `--target aarch64`.
+Each frame begins with a four-byte little-endian unsigned payload size from 1 to 65,536. The payload contains 2 to 64 NUL-terminated argument strings, including `check` or `build` and the source path. There is no executable name, shell quoting or command expansion. Paths are relative to the session working directory unless absolute. The compiler consumes one frame at a time, forks a fresh worker for it and disconnects that worker from the request pipe. `metallang-cross session` accepts `--target aarch64`.
 
 Read one JSON object per line from stdout. Status 0 means that request succeeded. Status 1 rejects it and clears the cached proof. A worker error can include a JSON diagnostic on stderr. Drain stderr concurrently or inherit it. A nonzero supervisor exit, missing line or invalid frame makes outstanding requests unusable. EOF between frames closes the session. Require both a successful request and a complete response before using an output file. An existing file can survive a failed build.
 
@@ -49,7 +49,7 @@ The `queries` count reports the current batch size on success. Rejections report
 
 ## Rechecking edited definitions
 
-Run `slop session --incremental` to reuse checks across edits. Send the
+Run `metallang session --incremental` to reuse checks across edits. Send the
 same frames as an ordinary session. Every success reports `queries` for
 the whole request and `reused` for the solver queries it skipped. For
 example, an edit to the tie rule in the [distance program](../evaluation/distance/oriented.kn)
@@ -66,7 +66,7 @@ law to `j>i`. The third builds the edited source. `partial` means that
 the solver checked the remaining queries during this request. A hit in
 this mode means all the **solver obligations** matched. Source bytes and
 line numbers can differ. A failure has the same response as an ordinary
-session and clears the retained batch. Use the original `slop session`
+session and clears the retained batch. Use the original `metallang session`
 when any source edit must trigger a new solver invocation.
 
 ### Which proofs survive an edit
@@ -143,7 +143,7 @@ faults and exercise both direct and indirect changes to requirements.
 
 The [assembly supervisor](../src/session.s) owns one anonymous slot. Only a completed verification can populate it. A failed worker or failed publication invalidates it before the next request. There is no network endpoint, disk cache, import command or trusted client success flag.
 
-Slop compares both complete source snapshots, including a separate laws file, policy presence, target, strict mode, effect permissions (including `--spawn` and `--files`), solver mode (including `--order`), task profile (including `--opt`), query count, exact SMT script and each query's diagnostic, line number, expected polarity and script position. The current policy, when present, must match the newly computed manifest before lookup. Switching between native targets, scalar WebAssembly, `--batch` and `--batch --simd` invalidates reuse even if the solver queries are identical. Comment edits also invalidate reuse. Paths can change without changing the proof. The output destination, map request and choice between checking and building have no role in the proof. Each request still checks the current output paths. Only the solver step can be skipped.
+Metal Lang compares both complete source snapshots, including a separate laws file, policy presence, target, strict mode, effect permissions (including `--spawn` and `--files`), solver mode (including `--order`), task profile (including `--opt`), query count, exact SMT script and each query's diagnostic, line number, expected polarity and script position. The current policy, when present, must match the newly computed manifest before lookup. Switching between native targets, scalar WebAssembly, `--batch` and `--batch --simd` invalidates reuse even if the solver queries are identical. Comment edits also invalidate reuse. Paths can change without changing the proof. The output destination, map request and choice between checking and building have no role in the proof. Each request still checks the current output paths. Only the solver step can be skipped.
 
 The current key must match two byte copies and a length with its complement. A discrepancy forces a fresh check. Each of two slots and the private scratch mapping reserves 49 MiB plus 176 bytes for a key. The bound covers two 8 MiB files with lengths, a 32 MiB script, 32,768 query records and framing. Pages are committed on demand. The copies are one logical entry. Memory is private to a session and its compiler workers. The supervisor can retain source text and proof data, including bytes left beyond a shorter replacement. Use one trusted client and one trust domain per session. End it before changing projects or dependencies.
 
@@ -155,7 +155,7 @@ The loaded compiler, solver, dynamic libraries, OS and session memory must remai
 
 ## Rechecking calls with known operations
 
-[Interactive comparison](https://slop-lang.org/#sessions) · [20 measurements with intervals](dispatch.csv) · [Raw trials](../bench/dispatch.json) · [Reproduce](../evaluation/builds/README.md#literal-calls)
+[Interactive comparison](https://parkerrdev.github.io/metal-lang/#sessions) · [20 measurements with intervals](dispatch.csv) · [Raw trials](../bench/dispatch.json) · [Reproduce](../evaluation/builds/README.md#literal-calls)
 
 **The median rebuild after editing the row count fell from 231.208 to
 31.389 ms.** In the [earlier study](#tracking-changed-definitions),
@@ -200,11 +200,11 @@ Standalone checks agreed. The extra reuse depends on a known operation.
 The compiler executable grew from 400,376 to 401,000 bytes. Uninitialized
 storage grew by eight bytes. The private index uses space inside an
 existing mapping and may touch extra pages. Resident memory remains
-unmeasured. The comparison covers two SlopLang revisions.
+unmeasured. The comparison covers two Metal Lang revisions.
 
 ## Tracking changed definitions
 
-[Interactive comparison](https://slop-lang.org/#sessions) · [20 measurements with intervals](dependencies.csv) · [Raw trials](../bench/dependencies.json) · [Reproduce](../evaluation/builds/README.md#proof-dependencies)
+[Interactive comparison](https://parkerrdev.github.io/metal-lang/#sessions) · [20 measurements with intervals](dependencies.csv) · [Raw trials](../bench/dependencies.json) · [Reproduce](../evaluation/builds/README.md#proof-dependencies)
 
 Changing which worker owns a word pair took **12.587 ms to rebuild, down
 from 35.337 ms**. The [original incremental compiler](#timing-the-edit)
@@ -260,9 +260,9 @@ independent comparisons with Blood open.
 
 ## Timing the edit
 
-This earlier study compares two modes of [one compiler](https://github.com/ParkerrDev/slop-lang/tree/bd17bd710b7bc779943cc5cfe82690eb9ceff1c3). It predates dependency tracking.
+This earlier study compares two modes of [one compiler](https://github.com/ParkerrDev/metal-lang/tree/bd17bd710b7bc779943cc5cfe82690eb9ceff1c3). It predates dependency tracking.
 
-[Interactive comparison](https://slop-lang.org/#sessions) · [14 measurements](incremental.csv) · [All trials](../bench/incremental.json) · [Reproduce](../evaluation/builds/README.md#incremental-proof-checks)
+[Interactive comparison](https://parkerrdev.github.io/metal-lang/#sessions) · [14 measurements](incremental.csv) · [All trials](../bench/incremental.json) · [Reproduce](../evaluation/builds/README.md#incremental-proof-checks)
 
 **Changing the output buffer brought median rebuild time from 34.185 ms to
 0.919 ms.** The executable changed. All 30 solver checks still matched.

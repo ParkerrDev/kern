@@ -64,7 +64,7 @@ jobs:
         if: runner.os == 'Windows'
         working-directory: ${{ matrix.target }}
         run: python -B replay.py
-      - name: Test the stateful Slop task on the native platform
+      - name: Test the stateful Metal Lang task on the native platform
         if: runner.os != 'Windows'
         working-directory: task/${{ matrix.target }}
         run: python3 -B replay.py

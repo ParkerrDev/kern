@@ -17,9 +17,9 @@ def run(*cmd):
 
 
 def link(folder):
-    source = folder/'case.pig'
+    source = folder/'case.mlang'
     module = folder/'module.ksm'
-    run('./slop-cross','build',source,'--stream','--io','--target',TARGET,'--no-solver','-o',module)
+    run('./metallang-cross','build',source,'--stream','--io','--target',TARGET,'--no-solver','-o',module)
     data = module.read_bytes()
     _, _, size, entry = struct.unpack_from('<4I',data)
     run('cc','-fPIC','-shared',f'-DKERN_STORAGE={size}',f'-DKERN_BYTES={len(data)}',
@@ -28,13 +28,13 @@ def link(folder):
     options = []
     if TARGET == 'x86_64':
         run(sys.executable,'-B',AOT/'build.py',source,'--target','x86_64-avx2','-o',folder/'wide.o')
-        options = ['-DSLOP_AVX2',folder/'wide.o']
+        options = ['-DMETALLANG_AVX2',folder/'wide.o']
     # Link a visible test shim. Shipped task symbols are hidden.
     (folder/'test.c').write_text("""
-extern const unsigned slop_storage;
-extern int slop_stream(void *);
-unsigned size(void) { return slop_storage; }
-int invoke(void *p) { return slop_stream(p); }
+extern const unsigned metallang_storage;
+extern int metallang_stream(void *);
+unsigned size(void) { return metallang_storage; }
+int invoke(void *p) { return metallang_stream(p); }
 """)
     run('cc','-O3','-fPIC','-shared',AOT/'guard.c',folder/'base.o',*options,
         folder/'test.c','-lm','-o',folder/'fast.so')
@@ -86,7 +86,7 @@ PROGRAM = """task {
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
-        (folder/'case.pig').write_text(PROGRAM)
+        (folder/'case.mlang').write_text(PROGRAM)
         reference, fast = link(folder)
         cases = [(1,0,512),(1,0,512),(8,0,512),(8,1,512),(2,4,512)]
         cases += [(6,v,512) for v in (0,1,0x80000000,0xff800000,0x7fa12345)]

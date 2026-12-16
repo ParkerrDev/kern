@@ -1,8 +1,8 @@
 # Copying completed rows in a Wasm frame
 
-**Slop cut median frame time by 22.8% to 34.5% at 160 × 2,400 and by 80.2% to 85.2% at 8 × 48,000** against its previous SDK. At those two sizes it led in 575 of 576 paired blocks across four engines and two SIMD modes. A single repeated row at 374 × 1,025 gave mixed results. Neither landscape case had a consistent outcome against the previous SDK across all four schedules.
+**Metal Lang cut median frame time by 22.8% to 34.5% at 160 × 2,400 and by 80.2% to 85.2% at 8 × 48,000** against its previous SDK. At those two sizes it led in 575 of 576 paired blocks across four engines and two SIMD modes. A single repeated row at 374 × 1,025 gave mixed results. Neither landscape case had a consistent outcome against the previous SDK across all four schedules.
 
-The other compilers also benefit from copying rows. On the narrowest frame, Rust led Slop in Node and Chromium in both modes. Across all 40 comparisons Slop led the fastest of five other compiler outputs 22 times, tied eight times and trailed ten times. Including a hand-edited AssemblyScript control gave eight leads, eight ties and 24 losses.
+The other compilers also benefit from copying rows. On the narrowest frame, Rust led Metal Lang in Node and Chromium in both modes. Across all 40 comparisons Metal Lang led the fastest of five other compiler outputs 22 times, tied eight times and trailed ten times. Including a hand-edited AssemblyScript control gave eight leads, eight ties and 24 losses.
 
 ## What changes in the compiler
 
@@ -20,7 +20,7 @@ The [tests](../../tests/wasm.mjs) compare both varying and repeated rows with sc
 
 ## Against the previous SDK
 
-The two controls use the exact portable and relaxed modules from [8a276e7](radii.md). No copies covers Scene and Wide. Copies covers First, Tall and Strip. Stable counts cases where the outcome against the prior build was the same in all four orders. Within copy spread counts gaps no larger than the difference between two instances of the current Slop bytes.
+The two controls use the exact portable and relaxed modules from [8a276e7](radii.md). No copies covers Scene and Wide. Copies covers First, Tall and Strip. Stable counts cases where the outcome against the prior build was the same in all four orders. Within copy spread counts gaps no larger than the difference between two instances of the current Metal Lang bytes.
 
 | Frames | SIMD | Faster | Equal | Slower | Stable | Within copy spread |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -37,7 +37,7 @@ At 2,400 × 160, the two Chromium portable medians differed by less than 0.001%.
 
 ## Against other compilers
 
-The [builder](repeated.py) adds the same height limit and doubling copies to the prior C, C++, Rust, Zig and AssemblyScript sources. Each checks the full output size first. Rust uses checked lengths and two disjoint slices. The Slop shader source is unchanged. Only Hoisted AS starts from hand-edited Wasm. Its original portable and relaxed hashes must match the previous study before the new copy loop is added.
+The [builder](repeated.py) adds the same height limit and doubling copies to the prior C, C++, Rust, Zig and AssemblyScript sources. Each checks the full output size first. Rust uses checked lengths and two disjoint slices. The Metal Lang shader source is unchanged. Only Hoisted AS starts from hand-edited Wasm. Its original portable and relaxed hashes must match the previous study before the new copy loop is added.
 
 Fastest source takes the lowest median of the five compiler outputs. The combined row includes the hand-edited AssemblyScript control. Each row covers five sizes on four engines. Equal means the unrounded medians matched.
 
@@ -57,13 +57,13 @@ Fastest source takes the lowest median of the five compiler outputs. The combine
 
 The consistency and copy spread counts here use the fastest source result. They measure sensitivity to the order and to duplicate instances. They are not confidence intervals.
 
-On Tall, the new portable renderer led the five matched source builds in Node and Chromium. Firefox tied the fastest. WebKit took 79.17 microseconds against 75.00 for C++. AssemblyScript led relaxed Slop on WebKit. With Hoisted AS included, Slop had no outright lead on Tall in either mode.
+On Tall, the new portable renderer led the five matched source builds in Node and Chromium. Firefox tied the fastest. WebKit took 79.17 microseconds against 75.00 for C++. AssemblyScript led relaxed Metal Lang on WebKit. With Hoisted AS included, Metal Lang had no outright lead on Tall in either mode.
 
-On Strip, Rust beat portable Slop in 30 of 36 Node blocks and 23 Chromium blocks. Firefox tied the fastest source result in each mode. In WebKit, Rust led portable Slop and Zig led relaxed Slop. C and C++ produced identical Wasm within each mode. Both sets of independent timings appear below.
+On Strip, Rust beat portable Metal Lang in 30 of 36 Node blocks and 23 Chromium blocks. Firefox tied the fastest source result in each mode. In WebKit, Rust led portable Metal Lang and Zig led relaxed Metal Lang. C and C++ produced identical Wasm within each mode. Both sets of independent timings appear below.
 
 ## Portable SIMD
 
-Times are median milliseconds per frame. Negative changes are faster. Paired counts faster, equal and slower blocks for Slop against the previous SDK in the first table and against the named column in the third.
+Times are median milliseconds per frame. Negative changes are faster. Paired counts faster, equal and slower blocks for Metal Lang against the previous SDK in the first table and against the named column in the third.
 
 | Frame | Engine | Prior | Slop | Time change | Paired | Stable | Within copy spread |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -207,7 +207,7 @@ Times are median milliseconds per frame. Negative changes are faster. Paired cou
 
 ## Machine code and size
 
-Both Slop modules grew by 96 Wasm bytes and 456 optimized V8 bytes. Portable SIMD still uses the signed distance calculation. Relaxed SIMD retains its exact byte lookup. Both have one bulk copy site after the two rendering paths. The C, C++ and Zig compiler assembly also shows `memory.copy`. Rust has separate copy sites for short tails. The [code sizes](history/repeated/tiers.json) include the instruction regions of all defined functions.
+Both Metal Lang modules grew by 96 Wasm bytes and 456 optimized V8 bytes. Portable SIMD still uses the signed distance calculation. Relaxed SIMD retains its exact byte lookup. Both have one bulk copy site after the two rendering paths. The C, C++ and Zig compiler assembly also shows `memory.copy`. Rust has separate copy sites for short tails. The [code sizes](history/repeated/tiers.json) include the instruction regions of all defined functions.
 
 | Build | Wasm bytes | V8 Liftoff bytes | V8 TurboFan bytes |
 | --- | ---: | ---: | ---: |
@@ -228,7 +228,7 @@ Both Slop modules grew by 96 Wasm bytes and 456 optimized V8 bytes. Portable SIM
 | Prior portable | 2570 | 6544 | 8864 |
 | Prior relaxed | 2583 | 6576 | 8880 |
 
-The V8 TurboFan x86-64 dumps show an indirect call and a result check in the new Slop and AssemblyScript copy loops. WebKit's optimized dump includes a C call and short-copy loads and stores associated with the same Wasm opcode. These separate captures describe generated code. They do not measure how often each implementation enters a particular engine path.
+The V8 TurboFan x86-64 dumps show an indirect call and a result check in the new Metal Lang and AssemblyScript copy loops. WebKit's optimized dump includes a C call and short-copy loads and stores associated with the same Wasm opcode. These separate captures describe generated code. They do not measure how often each implementation enters a particular engine path.
 
 ## How to reproduce
 

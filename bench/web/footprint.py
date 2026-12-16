@@ -11,7 +11,8 @@ from zipfile import ZipFile
 from build import OUT, SRC, run
 
 BASE = "a1c4c40"
-ARCHIVE = Path("docs/downloads/slop-web.zip")
+# The published measurements refer to this SDK, including the original color modules.
+ARCHIVE = SRC / "history/b394616/slop-web.zip"
 RECORD = SRC / "footprint.json"
 BYTE_FILTERS = {"filters-batch-u8.wasm", "filters-batch-u8-simd.wasm"}
 FILTERS = BYTE_FILTERS | {"filters-batch.wasm", "filters-batch-simd.wasm"}
@@ -24,7 +25,7 @@ OLD_DIGEST = "1b3f265ca924ffb7e84f796cf0e347d98e0c16d4f16a7238c3ac359d5fb23e8d"
 
 
 def sdk_prefix(archive):
-    roots = [root for root in ("slop-web/", "kern-web/") if root+"SHA256SUMS" in archive.namelist()]
+    roots = [root for root in ("metallang-web/", "slop-web/", "kern-web/") if root+"SHA256SUMS" in archive.namelist()]
     if len(roots) != 1:
         raise ValueError("Expected a single SDK directory")
     return roots[0]
