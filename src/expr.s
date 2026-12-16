@@ -467,9 +467,19 @@ arithmetic:
     jo .Lbound
     imul r9,r9
     jo .Lbound
+    # On either side of zero the nearer endpoint is the minimum.
+    cmp qword ptr [r12+LO],0
+    jg .Lrange
+    cmp qword ptr [r12+HI],0
+    jl .Lnegative_square
     cmp r9,r8
     cmovl r9,r8
     xor r8d,r8d
+    test byte ptr [r12+KNOWN],NO_ZERO
+    setnz r8b
+    jmp .Lrange
+.Lnegative_square:
+    xchg r8,r9
     jmp .Lrange
 3:  # The diagonal corners suffice for two nonnegative intervals.
     mov r10,r8
@@ -479,7 +489,7 @@ arithmetic:
     imul r9,[r14+HI]
     jo .Lbound
     test r10,r10
-    jns .Lrange
+    jns .Lproduct_range
     # With signed factors either cross product can be an extremum.
     # Keep every product in i64 or defer the whole expression to SMT.
     mov r10,r8
@@ -498,6 +508,27 @@ arithmetic:
         cmp r9,\corner
         cmovl r9,\corner
     .endr
+.Lproduct_range:
+    # A product can need exclusions at either endpoint as well.
+    # Leave deferred remainder coefficients to the usual refinement.
+    test r8,r8
+    jg .Lrange
+    cmp r9,-1
+    jl .Lrange
+    cmp qword ptr [r12+KNOWN],PENDING_REM
+    je .Lrange
+    # A zero product needs a zero factor. A product of -1 needs one
+    # factor equal to -1. Retain only facts true of both operands.
+    mov rdi,r12
+    call divisor_facts
+    mov r10,rcx
+    mov rdi,r14
+    call divisor_facts
+    and rcx,r10
+    mov [rbx+KNOWN],rcx
+    mov [rbx+LO],r8
+    mov [rbx+HI],r9
+    jmp .Lar_done
 .Lrange:
     # Preserve tight intervals for later operators, even when this
     # operation is safe using just the sign and divisor bound.

@@ -64,6 +64,61 @@ theorem signedProduct {x y lo hi : Int} (a : Interval x) (b : Interval y)
   · rw [Int.mul_comm b.hi x]
     exact fixedProduct a b.hi lh hh
 
+private theorem squareMono {x y : Int} (hx : 0 ≤ x) (h : x ≤ y) : x*x ≤ y*y :=
+  Int.le_trans (Int.mul_le_mul_of_nonneg_right h hx)
+    (Int.mul_le_mul_of_nonneg_left h (Int.le_trans hx h))
+
+/- If the interval includes zero, an explicit exclusion gives a lower
+   bound of one. Otherwise the nearest endpoint supplies the lower bound. -/
+theorem squareRange {x : Int} (a : Interval x) (nz : Bool) (guard : nz → x ≠ 0) :
+    (if 0 < a.lo then a.lo*a.lo else if a.hi < 0 then a.hi*a.hi
+     else if nz then 1 else 0) ≤ x*x ∧
+    x*x ≤ max (a.lo*a.lo) (a.hi*a.hi) := by
+  have l := a.left
+  have h := a.right
+  have neg : ∀ u v : Int, u ≤ v → v ≤ 0 → v*v ≤ u*u := by
+    intro u v uv hv
+    have t := squareMono (x := -v) (y := -u) (by omega) (by omega)
+    simpa only [Int.neg_mul_neg] using t
+  constructor
+  · split
+    · exact squareMono (by omega) l
+    split
+    · exact neg x a.hi h (by omega)
+    have nonneg : 0 ≤ x*x := by
+      by_cases hx : 0 ≤ x
+      · exact Int.mul_nonneg hx hx
+      · exact Int.mul_nonneg_of_nonpos_of_nonpos (by omega) (by omega)
+    split
+    · have ne := guard (by assumption)
+      have : x*x ≠ 0 := fun eq => (Int.mul_eq_zero.mp eq).elim ne ne
+      omega
+    · exact nonneg
+  · by_cases hx : 0 ≤ x
+    · exact Int.le_trans (squareMono hx h) (Int.le_max_right _ _)
+    · exact Int.le_trans (neg a.lo x l (by omega)) (Int.le_max_left _ _)
+
+theorem productExclusions (x y : Int) :
+    (x ≠ 0 → y ≠ 0 → x*y ≠ 0) ∧ (x ≠ -1 → y ≠ -1 → x*y ≠ -1) := by
+  constructor
+  · exact fun a b eq => (Int.mul_eq_zero.mp eq).elim a b
+  intro a b
+  by_cases hx : 0 ≤ x
+  · by_cases hy : 0 ≤ y
+    · have := Int.mul_nonneg hx hy
+      omega
+    by_cases hz : x = 0
+    · simp [hz]
+    have := Int.mul_le_mul_of_nonpos_right (show 1 ≤ x by omega) (show y ≤ 0 by omega)
+    rw [Int.one_mul] at this
+    omega
+  · by_cases hy : 0 < y
+    · have := Int.mul_le_mul_of_nonpos_left (show x ≤ 0 by omega) (show 1 ≤ y by omega)
+      rw [Int.mul_one] at this
+      omega
+    have := Int.mul_nonneg_of_nonpos_of_nonpos (show x ≤ 0 by omega) (show y ≤ 0 by omega)
+    omega
+
 private theorem quotientNonneg {x d : Int} (hx : 0 ≤ x) (pos : 0 < d) :
     0 ≤ x.tdiv d ∧ x.tdiv d ≤ x :=
   ⟨Int.tdiv_nonneg hx (Int.le_of_lt pos), Int.tdiv_le_self d hx⟩

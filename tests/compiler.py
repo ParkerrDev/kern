@@ -635,6 +635,78 @@ class Kern(unittest.TestCase):
             self.src.write_text(f"fn main({args})="+body)
             self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
 
+    def test_small_product_domain(self):
+        # Exhaust all interval pairs inside [-2,2]. Decide both traps
+        # directly on the remaining integers, independently of the checker.
+        spans = [(lo, hi) for lo in range(-2, 3) for hi in range(lo, 3)]
+        for left in spans:
+            for right in spans:
+                a, b = left
+                c, d = right
+                for excluded in ((), (0,), (-1,), (0, -1)):
+                    products = {x*y for x in range(a, b+1) for y in range(c, d+1)
+                                if x not in excluded and y not in excluded}
+                    if not products:
+                        continue
+                    body = f"{MIN}/(p*q)"
+                    if excluded:
+                        guard = " && ".join(f"{v}!={n}" for v in "pq" for n in excluded)
+                        body = f"if {guard} {{{body}}} else {{0}}"
+                    text = (f"fn main(x,y)={{let p=clamp(x,{a},{b}); "
+                            f"let q=clamp(y,{c},{d}); {body}}}")
+                    self.src.write_text(text)
+                    # A safe product can still require SMT if the interval
+                    # includes -1 but its factors cannot actually produce it.
+                    result = subprocess.run(["./kern", "check", self.src, "--no-solver"],
+                                            capture_output=True, timeout=10)
+                    if result.returncode == 0:
+                        self.assertTrue(products.isdisjoint({0, -1}), text)
+                    else:
+                        self.assertEqual(result.returncode, 1, text)
+                        self.assertIn(b"E47", result.stderr, text)
+                        self.assertNotEqual(excluded, (0, -1), text)
+
+    def test_product_divisors(self):
+        def unsafe(text, code):
+            self.src.write_text(text)
+            self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+            self.assertIn(code, run("./kern", "check", self.src, expected=1).stderr)
+
+        for low, high in ((-100, -5), (5, 100)):
+            start = f"fn main(x)={{let a=clamp(x,{low},{high}); let b=a; "
+            for op in ("/", "%"):
+                self.compile(start + f"100{op}(a*b-24)}}", "--no-solver")
+                for x in (MIN, -100, -5, 0, 5, 100, MAX):
+                    d = min(max(x, low), high)**2 - 24
+                    self.result(100//d if op == "/" else 100%d, x)
+                unsafe(start + f"100{op}(a*b-25)}}", b"E31")
+
+        square = "fn main(x)={let a=clamp(x,-3037000499,3037000499); if a!=0 {100/(a*a)} else {0}}"
+        self.compile(square, "--no-solver")
+        for x in (MIN, -3037000499, -2, -1, 0, 1, 2, 3037000499, MAX):
+            self.result(100//(x*x) if x else 0, x)
+        unsafe(square.replace("a!=0", "a!=1"), b"E31")
+        unsafe(square.replace("3037000499", "3037000500"), b"E30")
+
+        start = "fn main(x,y)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); "
+        guards = ["a!=0", "b!=0", "a!= -1", "b!= -1"]
+        for op in ("/", "%"):
+            def guarded(conditions):
+                return start + "if " + " && ".join(conditions) + f" {{{MIN}{op}(a*b)}} else {{0}}}}"
+            self.compile(guarded(guards), "--no-solver")
+            for a in (-100, -2, -1, 0, 1, 3):
+                for b in (-3, -1, 0, 1, 2, 100):
+                    result = 0
+                    if a not in (0, -1) and b not in (0, -1):
+                        d = a*b
+                        q = abs(MIN)//abs(d) * (-1 if d > 0 else 1)
+                        result = q if op == "/" else MIN-q*d
+                    self.result(result, a, b)
+            for i in range(4):
+                unsafe(guarded(guards[:i]+guards[i+1:]), b"E31" if i < 2 else b"E30")
+        unsafe(start + "let p=if a!=0 && b!=0 {a*b} else {0}; 100/p}", b"E31")
+        unsafe(start + "let p=if a!=0 && b!=0 {a*b} else {1}; p/(a*b)}", b"E31")
+
     def test_divisor_traps(self):
         for op in ("/", "%"):
             for divisor, error in (("y-255", b"E31"), ("y-128", b"E31"), ("y", b"E31"),

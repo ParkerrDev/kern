@@ -196,6 +196,54 @@ never lost(x) = 0 <= x <= 100 && main(x) != x
 
 Both `clamp` and `int` are available in pure functions, contracts and laws. Earlier declarations of the same name take precedence.
 
+### Dividing by a square or product
+
+A square of a nonzero integer is at least one. This example needs no
+external solver. The clamp keeps the square within signed 64-bit range
+and the guard excludes division by zero.
+
+```slop
+fn main(x)={let a=clamp(x,-3037000499,3037000499); if a!=0 {100/(a*a)} else {0}}
+```
+
+When the range lies on one side of zero, the [checker](../src/expr.s)
+uses the square of the endpoint nearest zero as the lower bound. Both
+uses must refer to the same value. For example, either of these functions
+has a divisor of at least one.
+
+```slop
+fn negative(x)={let a=clamp(x,-100,-5); 100/(a*a-24)}
+fn positive(x)={let a=clamp(x,5,100); 100/(a*a-24)}
+```
+
+Distinct factors can also establish a safe divisor. Both must be nonzero.
+For the minimum signed dividend, the checker must also rule out a product
+of minus one, including for remainder. Excluding minus one from both
+factors suffices. The [Lean proofs](../proofs/Kern.lean) cover these
+integer implications. The parser still has to track aliases and guard
+scope correctly.
+
+```slop
+fn product(x,y)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); if a!=0 && b!=0 {100/(a*b)} else {0}}
+fn minimum(x,y)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); if a!=0 && b!=0 && a!= -1 && b!= -1 {-9223372036854775808/(a*b)} else {0}}
+```
+
+The [compiler tests](../tests/compiler.py) remove individual guards, change
+24 to 25 and widen the square limit by one. They check for zero divisors
+and signed overflow. A separate test enumerates interval pairs within
+`[-2,2]` under four sets of guard conditions. Of 761 reachable cases,
+480 admit a product of zero or minus one. The checker defers every one of
+those cases when dividing the minimum signed integer. See also the [native](../tests/targets.py) and
+[Wasm](../tests/wasm.mjs) execution checks.
+
+For a local, unscored replay, save each function separately as `case.kn`,
+renaming it to `main`. Run `make -j1 kern-cross` and count `(check-sat)` in
+`./kern-cross smt case.kn --target x86_64`. Repeat for `aarch64` and `wasm32`.
+Each case on each target went from two requests at
+[1b9f4d4](https://github.com/ParkerrDev/slop-lang/commit/1b9f4d4f2bdfb4c94336857ed95563e3dda92320)
+to zero. All 15 emitted files matched the earlier builds byte for byte.
+Host compiler text grew by 99 bytes. These counts do not measure build time.
+
 ## Integer record layouts
 
 Use a layout to give names and types to fields of a binary record. The compiler computes byte offsets, total size and alignment. These properties are integer constants in functions, laws and tasks.

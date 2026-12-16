@@ -2422,6 +2422,15 @@ async function language() {
     await compare(alias('x'+op+'y'), one, ['--no-solver'])
     if (op !== '-') reject('fn main(x)=x'+op+'x', 'E31')
   }
+  await compare('fn main(x)={let a=clamp(x,-3037000499,3037000499); if a!=0 {100/(a*a)} else {0}}',
+                one, ['--no-solver'])
+  const product = 'fn main(x,y)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); '
+  for (const op of ['/', '%']) {
+    await compare(product + 'if a!=0 && b!=0 && a!= -1 && b!= -1 {'+lo+op+'(a*b)} else {0}}',
+                  edges.flatMap(x => edges.map(y => [x,y])), ['--no-solver'])
+    reject(product + 'if a!=0 {100'+op+'(a*b)} else {0}}', 'E31')
+    reject(product + 'if a!=0 && b!=0 {'+lo+op+'(a*b)} else {0}}', 'E30')
+  }
   await compare('fn main(x,y)=clamp(x,-5,5)-clamp(y,-5,5)', [[2n,3n],[-2n,3n]])
   await compare('fn main(x,y)=if y>0 {x/y} else {0}', [[10n,2n],[7n,0n],[lo,1n]])
   await compare('fn main(x,y)=if y>0 {x%y} else {0}', [[11n,3n],[7n,0n],[lo,1n]])

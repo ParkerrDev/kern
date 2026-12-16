@@ -41,6 +41,12 @@ def cases():
     yield "guarded", "fn main(x)=if x<0 || x>=4 {0} else {let a=[1,4,9,16]; a[x]}", one(
         lambda x: (x+1)**2 if 0 <= x < 4 else 0)
     yield "same_value", "fn main(x)={let y=x; if x!=0 {x/y+y%x} else {x-y}}", one(lambda x: int(x != 0))
+    yield "square_div", "fn main(x)={let a=clamp(x,-3037000499,3037000499); if a!=0 {100/(a*a)} else {0}}", one(
+        lambda x: 100//(x*x) if x else 0)
+    yield "product_div", ("fn main(x,y)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); "
+                          "if a!=0 && b!=0 {100/(a*b)} else {0}}"), [
+        ([str(a), str(b)], 0, f"{(100//abs(a*b)) * (-1 if a*b < 0 else 1) if a*b else 0}\n")
+        for a in (-100, -2, -1, 0, 1, 100) for b in (-100, -1, 0, 1, 3, 100)]
     yield "chain_div", "fn main(x)=int(0<x<10/x)", one(lambda x: int(0 < x < 10//x))
     yield "or_index", "fn main(x)={let a=[2,4,8]; int(x<0 || x>=3 || a[x]==4)}", one(
         lambda x: int(x < 0 or x >= 3 or x == 1))
@@ -96,7 +102,8 @@ def build():
             source = folder / f"{name}.kn"
             binary = folder / name
             opts = []
-            if name in ("guarded", "odd", "chain_div", "or_index", "short", "same_value", "split_quotient", "split_remainder"):
+            if name in ("guarded", "odd", "chain_div", "or_index", "short", "same_value",
+                        "square_div", "product_div", "split_quotient", "split_remainder"):
                 opts = ["--no-solver"]
             if name == "parallel":
                 opts = ["--parallel"]
@@ -126,6 +133,9 @@ def build():
         source = Path(tmp) / "negative.kn"
         for text, options, diag in [
             ("fn main(x)=x+1", [], "E30"),
+            ("fn main(x)={let a=clamp(x,-5,5); 100/(a*a)}", [], "E31"),
+            ("fn main(x,y)={let a=clamp(x,-5,5); let b=clamp(y,-5,5); "
+             "if a!=0 && b!=0 {-9223372036854775808/(a*b)} else {0}}", [], "E30"),
             ("fn main(x)={let a=[0];a[x]}", [], "E20"),
             ('raw fn main()=asm(0) "inc rax"', ["--raw"], "E60"),
             ('raw fn main()=bytes(0) "90"', ["--raw"], "E64"),
