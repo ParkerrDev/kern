@@ -436,6 +436,194 @@ t_order_store:
     mov [order_ready],r15
     ret
 
+# Recognize a complete backwards word shift after ordinary checked
+# lowering. Match both reads, both failure targets and the entire body.
+# No call, other write, join or index update can intervene. Only the four
+# extended index mirrors use this spelling. Other shapes stay scalar.
+.pushsection .rodata
+# Reference and replacement offsets are relative to their own starts.
+.macro shift_field name,base,back=0
+    .set shift_\name,.-.Lshift_\base-\back
+.endm
+.macro shift_read
+    mov rax,r8
+    sub rax,1
+    .byte 0x0f,0x80
+    .long 0
+    .byte 0x48,0x3d
+    .long 0
+    .byte 0x0f,0x83
+    .long 0
+    mov rax,[r15+rax*8+0x10000]
+.endm
+.Lshift_reference:
+    mov rax,r8
+    cmp rax,0
+    setg al
+    movzx eax,al
+    test rax,rax
+    .byte 0x0f,0x84
+    .long .Lshift_join-.-4
+    shift_field first,reference
+    shift_read
+    cmp rax,r8
+    shift_field value,reference,1
+    setg al
+    movzx eax,al
+.Lshift_join:
+    test rax,rax
+    .byte 0x0f,0x84
+    .long 0
+.Lshift_body:
+    shift_read
+    shift_field dest,reference
+    cmp r8,0x10000
+    .byte 0x0f,0x83
+    .long 0
+    mov [r15+r8*8+0x10000],rax
+    shift_field update,reference
+    dec r8
+.Lshift_limit:
+    shift_field size,reference
+    .set shift_body,.Lshift_body-.Lshift_reference
+    .set shift_copy,shift_body-shift_first
+.purgem shift_read
+
+# Positive j implies j-1 cannot overflow. The first source check proves
+# j <= count, and every taken back edge decreases j while keeping it
+# positive. RAX holds the compared word until the destination check.
+.Lshift_fast:
+    test r8,r8
+    jle .Lshift_exit
+    cmp r8,0x10000
+    .byte 0x0f,0x87
+    .long 0
+    shift_field read,fast
+    mov rax,[r15+r8*8+0x10000]
+    cmp rax,r8
+    jle .Lshift_exit
+    shift_field store,fast
+    cmp r8,0x10000
+    .byte 0x0f,0x83
+    .long 0
+    mov [r15+r8*8+0x10000],rax
+    shift_field step,fast
+    dec r8
+    jnz .Lshift_fast+shift_read
+.Lshift_exit:
+    shift_field end,fast
+.purgem shift_field
+.popsection
+
+t_shift_loop:
+    lea rax,[r13+shift_size]
+    cmp rax,[code_end]
+    jne .Lord_skip
+    lea rax,[r13+shift_body-4]
+    cmp rax,r14
+    jne .Lord_skip
+    cmp qword ptr [t_mirrors],0
+    je .Lord_skip
+    mov rax,[arm_target]
+    or rax,[wasm_target]
+    jnz .Lord_skip
+    cmp qword ptr [t_opt],0
+    je .Lord_skip
+    # Instantiate the reference from the two register fields, extents,
+    # displacements and known trap address. Compare all bytes before use.
+    # ModRM.reg selects R8 through R11, ModRM.rm must be RAX.
+    movzx r8d,byte ptr [r13+2]
+    sub r8d,0xc0
+    test r8d,~0x18
+    jnz .Lord_skip
+    mov r9d,r8d
+    shr r9d,3
+    movzx edx,byte ptr [r13+shift_value]
+    and edx,0x38
+    mov r10,[t_error]
+    sub r10,r13
+    sub rsp,shift_size
+    mov rdi,rsp
+    mov esi,offset .Lshift_reference
+    mov ecx,shift_size
+    rep movsb
+    .irp pos,2,shift_first+2,shift_body+2,shift_dest+16
+        or [rsp+\pos],r8b
+    .endr
+    or [rsp+shift_value],dl
+    or [rsp+shift_dest+2],r9b
+    or [rsp+shift_update+2],r9b
+    .irp pos,shift_first+13,shift_first+25,shift_body+13,shift_body+25,shift_dest+13
+        lea eax,[r10-(\pos)]
+        mov [rsp+\pos-4],eax
+    .endr
+    .irp pos,shift_first+15,shift_first+29
+        mov eax,[r13+\pos]
+        mov [rsp+\pos],eax
+        mov [rsp+\pos+shift_copy],eax
+    .endr
+    .irp pos,shift_dest+3,shift_dest+17
+        mov eax,[r13+\pos]
+        mov [rsp+\pos],eax
+    .endr
+    mov rsi,rsp
+    mov rdi,r13
+    mov ecx,shift_size
+    repe cmpsb
+    lea rsp,[rsp+shift_size]
+    jne .Lord_skip
+
+    mov r11d,[r13+shift_first+15]
+    mov ebx,[r13+shift_first+29]
+    sub ebx,8
+    jo .Lord_skip
+    mov esi,offset .Lshift_fast
+    mov rdi,r13
+    mov ecx,shift_end
+    rep movsb
+    mov [code_end],rdi
+    or [r13+2],r8b
+    or [r13+2],r9b
+    or [r13+7],r9b
+    mov [r13+8],r11d
+    lea eax,[r10-shift_read]
+    mov [r13+14],eax
+    or [r13+shift_read+3],r8b
+    mov [r13+shift_read+4],ebx
+    or [r13+shift_read+10],dl
+    or [r13+shift_store+2],r9b
+    mov eax,[r13+shift_dest+3]
+    mov [r13+shift_store+3],eax
+    lea eax,[r10-shift_store-13]
+    mov [r13+shift_store+9],eax
+    or [r13+shift_store+16],r8b
+    mov eax,[r13+shift_dest+17]
+    mov [r13+shift_store+17],eax
+    or [r13+shift_step+2],r9b
+
+    # Preserve statement locations on the shortened store and decrement.
+    mov rdi,[map_base]
+    test rdi,rdi
+    jz 3f
+    mov rcx,[rdi+40]
+    shl rcx,4
+    mov rax,r13
+    sub rax,offset image
+1:  test rcx,rcx
+    jz 3f
+    mov rdx,[rdi+rcx+32]
+    sub rdx,rax
+    cmp rdx,shift_update
+    jne 2f
+    sub qword ptr [rdi+rcx+32],shift_update-shift_step
+    sub rcx,16
+    jmp 1b
+2:  cmp rdx,shift_body
+    jne 3f
+    sub qword ptr [rdi+rcx+32],shift_body-shift_store
+3:  mov eax,1
+    ret
+
 .macro order_opcode addr,opcode
     mov eax,[\addr]
     and eax,0xffffff
@@ -462,6 +650,8 @@ t_order_store:
 
 # R13 starts the complete signed <= guard. R14 points at its exit.
 t_order_loop:
+    cmp qword ptr [order_ready],0
+    je t_shift_loop
     lea rdx,[r14+4]
     cmp rdx,[order_ready]
     jne .Lord_skip

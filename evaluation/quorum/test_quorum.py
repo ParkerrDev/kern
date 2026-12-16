@@ -62,3 +62,63 @@ class Quorum(unittest.TestCase):
                 result = subprocess.run([exe], input=data[:-1], capture_output=True, timeout=10)
                 self.assertEqual(result.returncode, 1)
                 self.assertEqual(result.stdout, expected[:-8192])
+
+    def test_shift_edge(self):
+        # Separate source and destination extents. The comparison can
+        # succeed at the last source slot while the store is out of range.
+        program = """task {
+  words a[4];
+  words b[4];
+  proc shift(k) {
+    var j = k;
+    let x = 1;
+    while j > 0 && a[j-1] > x {
+      b[j] = a[j-1];
+      j = j-1;
+    }
+    return j;
+  }
+  proc main() {
+    a[0]=2; a[1]=3; a[2]=4; a[3]=5;
+    number(1,shift(3)); number(1,b[1]); number(1,b[2]); number(1,b[3]);
+    return 0;
+  }
+}"""
+        with tempfile.TemporaryDirectory(dir="build") as temp:
+            path = Path(temp) / "shift.metl"
+            exe = path.with_suffix("")
+
+            def check(source, answer, folded=True):
+                path.write_text(source)
+                outcomes = []
+                for flags in ([], ["--opt"]):
+                    subprocess.run(["./kern", "build", path, "--io", *flags, "--map", "-o", exe],
+                                   check=True, timeout=10)
+                    result = subprocess.run([exe], capture_output=True, timeout=5)
+                    outcomes.append((result.returncode, result.stdout, result.stderr))
+                self.assertEqual(*outcomes)
+                self.assertEqual(outcomes[0][:2], (2, b"") if answer is None else (0, answer))
+                code = exe.read_bytes()
+                rows = struct.iter_unpack("<QQ", path.with_suffix(".kmap").read_bytes()[48:-8])
+                lines = {line: offset for offset, line in rows}
+                guard = lines[7]
+                self.assertEqual(code[guard+3:guard+5] == bytes.fromhex("7e 34"), folded)
+                if folded:
+                    self.assertEqual((lines[8], lines[9], lines[11]), (guard+31, guard+52, guard+57))
+                    self.assertEqual(code[guard+18:guard+21], bytes.fromhex("4b 8b 84"))
+                    self.assertEqual(code[guard+44:guard+47], bytes.fromhex("4b 89 84"))
+
+            check(program, b"0234")
+            check(program.replace("shift(3)", "shift(0)"), b"0000")
+            check(program.replace("shift(3)", "shift(-9223372036854775808)"), b"-9223372036854775808000")
+            check(program.replace("shift(3)", "shift(9223372036854775807)"), None)
+            check(program.replace("shift(3)", "shift(4)"), None)
+            check(program.replace("shift(3)", "shift(4)").replace("x = 1", "x = 5"), b"4000")
+            check(program.replace("b[4]", "b[3]"), None)
+            check(program.replace("b[j] = a", "b[j] = b"), b"0000", False)
+            check(program.replace("b[j] = a[j-1]", "b[j] = a[j]"), b"0345", False)
+            check(program.replace("b[j] =", "a[j-1]=0; b[j] ="), b"0000", False)
+            check(program.replace("b[j] =", "if j == 2 {a[1]=9;} b[j] ="), b"0294", False)
+            check(program.replace("b[j] =", "j=j-1; b[j] ="), None, False)
+            call = program.replace("  proc shift", "  proc reset() {a[1]=8; return 0;} proc shift")
+            check(call.replace("b[j] =", "reset(); b[j] ="), b"0284", False)

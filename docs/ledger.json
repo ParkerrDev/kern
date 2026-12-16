@@ -38705,7 +38705,7 @@
     "distance": {
       "label": "Levenshtein regression",
       "path": "evaluation/distance/README.md",
-      "sha256": "540f8a450c621e406a1d38b70bced0237882531aacc9444c3fdc2ef073b41d60"
+      "sha256": "b95e4b0ee1d01828a06a3ef929f55882f38c32c80df07cad0e5e38a14c7417f0"
     },
     "distanceBuilds": {
       "label": "Exploratory warm builds of 15 programs",
@@ -40280,7 +40280,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "78d73d27550fd426db1aaa32fecb9b31c5c6d0518a59edbb702b057a4ad57b25"
+      "sha256": "a6b9b0c0152dad934753bd168446f1289bcc2cb180fc5655f6735fe369e25cd0"
     },
     "power": {
       "label": "Division by constant powers of two",
