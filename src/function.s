@@ -14,6 +14,11 @@
 .equ F_SIG,64
 .equ F_ENS,72
 .equ F_ABSTRACT,80
+# After export, a non-entry function reuses three released term slots.
+# Store the values, never pointers into the recycled declaration heap.
+.equ F_RESULT_TAG,F_ARGS
+.equ F_RESULT_LO,F_SIG
+.equ F_RESULT_HI,F_ENS
 .equ F_NARROW,88
 .equ F_FACTS,96
 .equ F_NAMES,104
@@ -121,6 +126,23 @@ release_terms:
     mov qword ptr [rbx+F_NAMES],0
     mov qword ptr [rbx+F_SIG],0
     mov qword ptr [rbx+F_ENS],0
+    # R14 is the completed body for ordinary functions only. Never
+    # publish an abstract fold, raw return or pending remainder scan.
+    cmp qword ptr [rbx+F_KIND],FN
+    jne .Lreleased
+    mov rax,[rbx+F_RAW]
+    or rax,[rbx+F_RET]
+    or rax,[rbx+F_ABSTRACT]
+    jnz .Lreleased
+    ordinary_range r14,eax
+    jne .Lreleased
+    mov rax,[r14+KNOWN]
+    mov [rbx+F_RESULT_TAG],rax
+    mov rax,[r14+LO]
+    mov [rbx+F_RESULT_LO],rax
+    mov rax,[r14+HI]
+    mov [rbx+F_RESULT_HI],rax
+.Lreleased:
     cmp qword ptr [rbx+F_REQ],offset s_true
     je 1f
     mov qword ptr [rbx+F_REQ],offset empty
@@ -855,6 +877,18 @@ invoke_fn:
     mov [last_value],rax
     mov rcx,[code_end]
     mov [last_end],rcx
+    # Only checked runtime calls reach this point. Preconditions have
+    # already been discharged. Main keeps its original signature slots.
+    cmp rbx,[entry]
+    je 1f
+    mov rcx,[rbx+F_RESULT_TAG]
+    test rcx,rcx
+    jz 1f
+    mov [rax+KNOWN],rcx
+    mov rcx,[rbx+F_RESULT_LO]
+    mov [rax+LO],rcx
+    mov rcx,[rbx+F_RESULT_HI]
+    mov [rax+HI],rcx
 1:  done
 arity:
     error "E23 argument count mismatch"

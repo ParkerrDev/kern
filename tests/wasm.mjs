@@ -2437,6 +2437,10 @@ async function language() {
   await compare(product + 'if a!=b {100/(a-b)} else {0}}',
                 edges.flatMap(x => edges.map(y => [x,y])), ['--no-solver'])
   reject(product + 'if a!=b {0} else {100/(a-b)}}', 'E31')
+  await compare('fn byte(x)=clamp(x,0,255) fn pack(x,y)=byte(x)+256*byte(y) ' +
+                'fn main(x,y)=65536*pack(x,y)+pack(y,x)',
+                [[lo,hi],[hi,lo],[255n,255n],[0n,0n]], ['--no-solver'])
+  reject('fn f(x)=x/2 fn main(x)=f(x)*3', 'E30')
   const gap = 'fn main(x,y,z)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); let c=clamp(z,-100,100); '
   await compare(gap + 'if a<b<c {'+lo+'/(a-c)} else {0}}',
                 [[-1n,0n,1n],[lo,0n,hi],[1n,0n,1n],[0n,0n,0n]], ['--no-solver'])

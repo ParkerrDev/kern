@@ -67,6 +67,9 @@ def cases():
                          "let c=clamp(z,-100,100); if a==b && b!=c {100/(a-c-0)} else {0}}"), [
         ([str(a), str(b), str(c)], 0, f"{int(100/(a-c)) if a == b and b != c else 0}\n")
         for a in (-100, -1, 0, 1, 100) for b in (-1, 0, 1) for c in (-100, -1, 0, 1, 100)]
+    yield "call_bounds", ("fn byte(x)=clamp(x,0,255) fn pack(x,y)=byte(x)+256*byte(y) "
+                          "fn main(x)=65536*pack(x,255)+pack(255,x)"), one(
+        lambda x: 0xff0000ff + 0x10100*max(0, min(255, x)))
     yield "chain_div", "fn main(x)=int(0<x<10/x)", one(lambda x: int(0 < x < 10//x))
     yield "or_index", "fn main(x)={let a=[2,4,8]; int(x<0 || x>=3 || a[x]==4)}", one(
         lambda x: int(x < 0 or x >= 3 or x == 1))
@@ -124,7 +127,7 @@ def build():
             opts = []
             if name in ("guarded", "odd", "chain_div", "or_index", "short", "same_value",
                         "square_div", "product_div", "unit_div", "diff_div", "chain_gap",
-                        "translated", "split_quotient", "split_remainder"):
+                        "translated", "call_bounds", "split_quotient", "split_remainder"):
                 opts = ["--no-solver"]
             if name == "parallel":
                 opts = ["--parallel"]

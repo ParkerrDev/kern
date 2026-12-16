@@ -696,6 +696,37 @@ class Kern(unittest.TestCase):
                 self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
                 self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
 
+    def test_call_ranges(self):
+        self.compile("fn byte(x)=clamp(x,0,255) fn pack(x,y)=byte(x)+256*byte(y) "
+                     "fn main(x,y)=65536*pack(x,y)+pack(y,x)", "--no-solver")
+        self.result(0x00ffff00, MAX, MIN)
+        self.result(0xffffffff, 255, 256)
+        self.compile("fn nz(x)=if x==0 {1} else {x} fn main(y)=100/nz(y)", "--no-solver")
+        self.result(100, 0)
+        self.result(-50, -2)
+        for expr, use, expected in [
+            ("x/2", "f(x)*2", MIN),
+            ("x%10", "f(x)*100", -800),
+            ("if x<0 {-2} else {1}", f"{MIN}/f(x)", 2**62),
+            ("51684%clamp(x,16972,17484)", "f(x)+1", 51684%16972+1),
+        ]:
+            self.compile(f"fn f(x)={expr} fn main(x)={use}", "--no-solver")
+            self.result(expected, MIN)
+        for text, code in [
+            ("fn f(x)=x fn main(y)=f(y)+1", b"E30"),
+            ("fn f(x)=clamp(x,0,3) fn main(x)={let a=[1,2,3]; a[f(x)]}", b"E20"),
+            ("fn f(x)=if x==0 {0} else {x} fn main(y)=100/f(y)", b"E31"),
+            (f"fn f(x)=if x<0 {{-1}} else {{1}} fn main(y)={MIN}/f(y)", b"E30"),
+            ("fn f(x:u8)=x fn main(y)=f(y)+1", b"E32"),
+            ("fn f(x) req x>0=clamp(x,1,3) fn main(y)=100/f(y)", b"E32"),
+            ("fn f(x) ens out<0=clamp(x,0,5) fn main(y)=f(y)+1", b"E33"),
+            ("fn f(x)=x/2 fn main(x)=f(x)*3", b"E30"),
+            ("fn f(x)=x%10 fn main(x)=100/f(x)", b"E31"),
+        ]:
+            self.src.write_text(text)
+            self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+            self.assertIn(code, run("./kern", "check", self.src, expected=1).stderr)
+
     def test_translated_exclusions(self):
         for mask in range(8):
             excluded = [v for i, v in enumerate((0, -1, 1)) if mask & (1 << i)]

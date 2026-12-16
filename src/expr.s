@@ -428,6 +428,15 @@ final_result:
     test al,al
 1:  ret
 
+# A helper can have callers even when its result ends the expression.
+# Only the entry function skips the final quotient and remainder bounds.
+entry_result:
+    mov rax,[current]
+    cmp rax,[entry]
+    jne 1f
+    jmp final_result
+1:  ret
+
 # Only these operators can use a pending left operand.
 rem_consumer:
     mov rax,[tok]
@@ -764,9 +773,8 @@ arithmetic:
 .Ldiv_negative:
     xchg rcx,r11
 .Ldiv_safe:
-    # A completed outer function body exports the exact symbolic term,
-    # not its local interval. Both division traps are already excluded.
-    call final_result
+    # Both division traps are already excluded.
+    call entry_result
     je .Lar_done
 .Ldiv_used:
     # RCX is closest to zero, R11 furthest. Keep their original signs
@@ -810,7 +818,7 @@ arithmetic:
     mov rax,[r12+LO]
     neg rax
     jo .Ldiv_proof
-2:  call final_result
+2:  call entry_result
     je .Lar_done
     cmp qword ptr [r12+KNOWN],0
     je .Lar_done
@@ -874,6 +882,10 @@ arithmetic:
     mov rsi,[r12+LO]
     neg rsi
 .Lresidue_span:
+    # A final helper result gets the constant-cost hull. No caller can
+    # consume this declaration's deferred scan state.
+    call final_result
+    je .Lclip_remainder
     # RSI and RCX are unsigned magnitudes, including 2^63.
     test rcx,rcx
     jns 1f

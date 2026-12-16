@@ -196,6 +196,79 @@ never lost(x) = 0 <= x <= 100 && main(x) != x
 
 Both `clamp` and `int` are available in pure functions, contracts and laws. Earlier declarations of the same name take precedence.
 
+### Integer bounds across function calls
+
+```slop
+fn byte(x) = clamp(x,0,255)
+fn pack(x,y) = byte(x)+256*byte(y)
+fn main(x,y) = 65536*pack(x,y)+pack(y,x)
+```
+
+This program builds with `--no-solver`. Each call to `byte` yields a value
+in 0 through 255. Both calls to `pack` therefore fit in 16 unsigned bits,
+and the largest result of `main` is 4,294,967,295.
+
+The [compiler](../src/function.s) copies the bounds and exclusions for
+-1, 0 and 1 from a checked integer body before reclaiming its storage.
+Callers use the same bounds for every valid argument after checking the
+input contract. A helper returning a [quotient or remainder](../src/expr.s)
+can also supply bounds. A final remainder can use a wider interval to
+avoid scanning possible divisors.
+
+This rule excludes `main`, raw returns, abstract folds and proof-only
+calls. It does not infer bounds from an unchecked postcondition or
+specialize them to individual arguments. The [compiler tests](../tests/compiler.py)
+cover invalid input and output contracts and both division traps.
+The [session tests](../tests/session.py) widen a helper's range through
+an intermediate call. An invalid array access must fail on all three
+targets without replacing the previous executable.
+
+#### Local replay of seven programs
+
+Against [2f76e45](https://github.com/ParkerrDev/slop-lang/commit/2f76e456ccf3c884fc2793963b950c531efeabbc),
+the [replay](../evaluation/builds/call_ranges.py) found 23 fewer overflow
+queries and ten fewer index queries. The rest of each solver transcript
+matched byte for byte. The first six programs were selected because their
+query counts changed. Clamp was an unchanged control.
+
+| Program | Queries before and after | Median check time in ms before and after | Faster pairs |
+| --- | ---: | ---: | ---: |
+| [Colors](web/colors.kn) | 27 to 10 | 45.720 to 32.988 | 20/20 |
+| [Packing](../examples/synthesis/design/packing.kn) | 10 to 6 | 15.964 to 16.076 | 15/20 |
+| [Panel](../examples/synthesis/design/panel.kn) | 12 to 9 | 16.986 to 14.978 | 18/20 |
+| [Profile](../examples/synthesis/profile.kn) | 7 to 5 | 15.772 to 15.256 | 16/20 |
+| [Specialization](../evaluation/selfhost/evidence/specialization/objective.kn) | 6 to 1 | 15.494 to 15.080 | 16/20 |
+| [Training](../evaluation/selfhost/evidence/tuning/training.kn) | 3 to 1 | 14.073 to 14.201 | 13/20 |
+| [Clamp](../examples/clamp.kn) | 3 to 3 | 13.944 to 14.000 | 13/20 |
+
+Packing, training and clamp had slower medians. The last column counts
+individual pairs and can favor a different revision than the two medians.
+The [timer](../evaluation/builds/time_call_ranges.py) launched a fresh
+`check` process including solver startup, with one warmup pair per source
+and balanced randomized order. Filesystem caches were warm. These local,
+unscored observations on one logical CPU of a shared Linux x86-64 laptop
+do not establish a general speedup. See the [samples](../evaluation/builds/history/call_ranges/timings.csv),
+[host and hashes](../evaluation/builds/history/call_ranges/run.json)
+and [evidence tests](../evaluation/builds/test_call_ranges.py).
+
+Compiler text grew by 131 bytes. Six replayed Wasm modules were identical.
+In the [Web SDK](downloads/slop-web.zip), the color library shrank from
+211 to 202 bytes and its batch version from 586 to 577. The nonnegative
+luma sum lets the [Wasm backend](../src/wasm.s) divide by 256 with a shift.
+The [color checks](../evaluation/builds/call_colors.mjs) compare both scalar
+versions with integer formulas on 1,000 input triples. The [Wasm suite](../tests/wasm.mjs)
+also exercises batch output.
+
+Build `kern` at the linked revision and save it as `./baseline`. With the
+current compiler and solver installed, choose an available CPU and a fresh
+CSV path.
+
+```sh
+python3 -m evaluation.builds.call_ranges ./baseline
+taskset -c 26 python3 -m evaluation.builds.time_call_ranges build/calls.csv --previous ./baseline
+python3 -m unittest evaluation.builds.test_call_ranges
+```
+
 ### Dividing by a square or product
 
 A square of a nonzero integer is at least one. This example needs no
