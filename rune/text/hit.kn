@@ -1,0 +1,39 @@
+  # The caller owns UTF-8 in ar and sorted disjoint pairs of little-endian
+  # byte offsets in hit_ranges. Zero means no hit, including a split scalar.
+  proc text_edge(s,n,at) {
+    if s<0 || n<0 || s>len(ar)-n || at<0 || at>n { return 0; }
+    if at<n && ar[s+at]>=128 && ar[s+at]<192 { return 0; }
+    return 1;
+  }
+
+  # Pango reports a byte offset followed by a count of Unicode scalars.
+  # Stop at the end even when the count extends past the final character.
+  proc text_caret(s,n,at,trailing) {
+    if trailing<0 || text_edge(s,n,at)==0 { return 0; }
+    var p=at;
+    var left=trailing;
+    while left>0 && p<n {
+      let c=ar[s+p];
+      p=p+hit_width(c);
+      left=left-1;
+    }
+    return p+1;
+  }
+
+  # Find the last start at or before the glyph. With an odd width the
+  # halves overlap by one entry, so both can use the same next width.
+  # The final bounds check also rejects gaps and points before row zero.
+  proc text_span(count,at) {
+    if count<1 || count>len(hit_ranges)/8 || at<0 { return 0; }
+    var low=0;
+    var width=count;
+    while width>1 {
+      let half=width/2;
+      let mid=low+half;
+      low=low+half*hit_upper(load32(hit_ranges,8*mid),at);
+      width=width-half;
+    }
+    if load32(hit_ranges,8*low+4)<=at { return 0; }
+    if load32(hit_ranges,8*low)>at { return 0; }
+    return low+1;
+  }

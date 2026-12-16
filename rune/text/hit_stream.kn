@@ -1,0 +1,12 @@
+  # Standalone stream equivalents of the two pure hit rules.
+  proc hit_width(c) {
+    if c < 192 { return 1; }
+    if c < 224 { return 2; }
+    if c < 240 { return 3; }
+    return 4;
+  }
+
+  proc hit_upper(start, at) {
+    if start <= at { return 1; }
+    return 0;
+  }

@@ -1,0 +1,13 @@
+law ascii(c) req 0 <= c <= 127 = main(c, 0, -1) == 1
+law short_scalar(c) req 194 <= c <= 223 = main(c, 0, -1) == 2
+law medium_scalar(c) req 224 <= c <= 239 = main(c, 0, -1) == 3
+law long_scalar(c) req 240 <= c <= 244 = main(c, 0, -1) == 4
+
+# Both choices keep the next search within the current window.
+law shrinks(width, start, at) req 2 <= width <= 32768 = {
+  let half = width / 2;
+  let step = half * main(-1, start, at);
+  let next = width - half;
+  0 < next < width && 0 <= step && step + next <= width &&
+  (start <= at && step == half || start > at && step == 0)
+}

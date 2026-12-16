@@ -46,3 +46,41 @@ The vectors cover Rune's [concealed and replacement offsets](https://github.com/
 and [nearest and directional stepping](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/display_map/tests.rs#L308-L375).
 The harness also chains individual calls for separated hidden markers and
 touching replacements. The laws cover one normalized span per call.
+
+## Hits in displayed text
+
+Include `hit_rules.kn` before the task and `hit.kn` after the task buffers.
+The caller supplies validated UTF-8 in `ar` and a `hit_ranges` byte buffer.
+Positions are relative to the displayed run, including any inline padding.
+
+* `text_edge(s,n,at)` checks whether the offset lies on a scalar boundary
+  in the run starting at `s` with length `n`. The end is a valid caret.
+* `text_caret(s,n,at,trailing)` advances by the number of scalars reported
+  by a shaping engine. It returns one plus the byte offset, clamped at
+  the end, or zero for an invalid starting boundary or negative count.
+* `text_span(count,at)` finds a glyph's link. Store sorted, nonempty,
+  disjoint ranges as pairs of little-endian u32 values. Each end is
+  exclusive. Check the glyph boundary with `text_edge` first. The search
+  returns a one-based ordinal or zero in a gap.
+
+Run `python3 -B -m rune.text.test_hit` from the repository root. The strict
+laws check UTF-8 leading widths and the shrinking interval at each search
+step. The executable tests cover gaps, split scalars, oversize counts and
+the full index on both targets. Layout, clipping and glyph selection are
+the caller's responsibility.
+
+[TextHit.lean](../../proofs/TextHit.lean) proves that the search preserves
+any matching interval, returns its ordinal and returns zero exactly in
+gaps. The proof assumes valid ranges and exact integer loads. Run
+`lean -j1 -DwarningAsError=true proofs/TextHit.lean` to check the model.
+The [executable replay](test_hit.py) compares 286,698 replies per build
+with independent byte offsets and interval lookups. It includes touching
+ranges and endpoints on either side of the high bit of a 32-bit word.
+
+For Wasm, include [hit_stream.kn](hit_stream.kn) inside the task before
+[hit.kn](hit.kn) in place of the two file-level functions. Wasm streams
+require standalone procedures. Run `python3 -B -m rune.text.test_hit --wasm`
+to compare the same replies in Node through the Metal SDK, alongside the
+direct and optimized builds on x86-64 Linux and emulated Arm64 Linux.
+The strict laws apply to the pure functions. The stream procedures use
+the same executable tests and have no separate formal proof.

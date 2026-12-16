@@ -1,0 +1,5 @@
+# Inputs to hit_width are leading bytes of validated UTF-8.
+fn hit_width(c) = 1 + int(c >= 192) + int(c >= 224) + int(c >= 240)
+
+# Select the upper half when its first interval starts at or before the hit.
+fn hit_upper(start, at) = int(start <= at)
