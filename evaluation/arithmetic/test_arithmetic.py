@@ -113,8 +113,22 @@ class Arithmetic(unittest.TestCase):
                         self.assertCountEqual([p for row in cycle for p in pairwise(row)],
                                               permutations(builds, 2))
 
+    def test_historical_fields(self):
+        from unittest.mock import patch
+        from . import histograms as h
+
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            if digest(h.PROGRAMS["fields"][0]) == h.FIELDS_SHA:
+                self.assertEqual(h.measured_fields(work), h.PROGRAMS["fields"][0])
+                return
+            with patch.object(h.subprocess, "check_output", return_value=b"wrong revision"):
+                with self.assertRaisesRegex(ValueError, "historical lfields"):
+                    h.measured_fields(work)
+            self.assertFalse((work / "lfields.kn").exists())
+
     def test_histograms(self):
-        from .histograms import LABELS, PROGRAMS, SIZES, fixture, schedule, sha
+        from .histograms import FIELDS_SHA, LABELS, PROGRAMS, SIZES, fixture, schedule, sha
         first = report(1, "counts")
         for session in (1, 2):
             data = report(session, "counts")
@@ -127,7 +141,7 @@ class Arithmetic(unittest.TestCase):
             self.assertEqual(set(data["programs"]), set(PROGRAMS))
             for name, (src, _) in PROGRAMS.items():
                 record = data["programs"][name]
-                self.assertEqual(record["source"], digest(src))
+                self.assertEqual(record["source"], FIELDS_SHA if name == "fields" else digest(src))
                 self.assertLess(record["metal"]["bytes"], record["prior"]["bytes"])
             self.assertEqual(len(data["runs"]), 156)
             self.assertEqual([tuple(r[:4]) for r in data["runs"]], list(schedule(session)))

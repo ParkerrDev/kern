@@ -13,6 +13,8 @@ from evaluation.field.run import TIMER, digest, sha
 from evaluation.observe import Capture, write_report
 from .check import HERE
 
+FIELDS_REV = "5197164549c3cca31bbb14a01600968ad44dc3b0"
+FIELDS_SHA = "8a1ca9b611cf510110f8f759ae272603881abf4f2b5f1614f9c4d76b4e7fa25b"
 PROGRAMS = {"records": (Path("evaluation/cli/records.kn"), ["2"]),
             "stream": (Path("evaluation/cli/stream.kn"), ["2"]),
             "fields": (Path("utilities/lfields.kn"), ["count", "1"])}
@@ -56,6 +58,18 @@ def measure(timer, cmd, path, expected):
     return [stop-start, user+system, rss, minor, major, switches]
 
 
+def measured_fields(work):
+    src = PROGRAMS["fields"][0]
+    if digest(src) == FIELDS_SHA:
+        return src
+    data = subprocess.check_output(["git", "show", f"{FIELDS_REV}:{src}"], timeout=30)
+    if sha(data) != FIELDS_SHA:
+        raise ValueError("historical lfields source differs")
+    target = work / src.name
+    target.write_bytes(data)
+    return target
+
+
 def collect(work, session, cpu, prior, capture):
     os.sched_setaffinity(0, {cpu})
     timer = work / "meter"
@@ -63,6 +77,8 @@ def collect(work, session, cpu, prior, capture):
     compilers = {"prior": prior, "metal": Path("metal").resolve()}
     programs, inputs, files, rows = {}, {}, {}, []
     for task, (src, _) in PROGRAMS.items():
+        if task == "fields":
+            src = measured_fields(work)
         programs[task] = {"source": digest(src)}
         for label, compiler in compilers.items():
             exe = work / (task+label)

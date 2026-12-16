@@ -318,3 +318,8 @@ for session in 1 2; do
   nice -n 15 python3 -m evaluation.arithmetic.histograms --prior build/prior --cpu 10 --session "$session" "build/counts$session.json"
 done
 ```
+
+The histogram runs use the lfields source from 51971645. If the working
+copy differs, the runner reads that revision from local Git history into
+its temporary directory and verifies its SHA-256 before compiling. A
+shallow checkout needs that revision to repeat the measurements.
