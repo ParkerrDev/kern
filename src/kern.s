@@ -175,6 +175,7 @@ str nl, "\n"
 str space, " "
 str empty, ""
 fail:
+    call include_locate
     cmp qword ptr [json_mode],0
     jne json_fail
     push rdi

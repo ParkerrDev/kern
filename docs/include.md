@@ -59,10 +59,22 @@ option just like a standalone command.
   The expanded program forms one unit. Ordinary declaration order, scope,
   duplicate checks, task permissions and proof obligations apply across
   boundaries. There are no implicit exports or duplicate suppression.
-  Diagnostics and source maps refer to the entry name and expanded lines.
-  Map digests, assumption snapshots and session proof keys use the
-  expanded bytes. A change to a nested body or comment reaches the cache
-  comparison even when it does not affect proof obligations.
+  Source maps and `symbols` rows refer to the entry name and expanded
+  lines and offsets. Map digests, assumption snapshots and session proof
+  keys use the expanded bytes. A change to a nested body or comment
+  reaches the cache comparison even when it does not affect proof
+  obligations.
+
+## Diagnostics
+
+An error names the file and line where its text was written. For an
+included file the path joins the `--include` directory and the include
+path, such as `lib/deep/two.kn`. Proof failures, unused names and errors
+found while expanding (a bad directive, a missing file or a cycle)
+follow the same rule. As in a single file, an error found at the end of
+a declaration points at the next token, which can sit in the file after
+an include. A separate laws or specification file keeps its own name and
+lines.
 
 Run `PYTHONPATH=. python3 -B tests/include.py` after building the compiler
 and installing the local solver. The tests include a changed dependency

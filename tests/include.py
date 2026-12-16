@@ -85,7 +85,62 @@ def check(tool, work):
     assert subprocess.check_output([work / "task"]) == b"42"
 
 
+def locations(tool, work):
+    """Diagnostics name the file and line where the text was written."""
+    lib = work / "lib"
+    (lib / "deep").mkdir(parents=True)
+    files = {
+        "lib/one.kn": "# one\nfn one(x)=x\n",
+        "lib/deep/two.kn": '# two\ninclude "one.kn"\nfn two(x)=one(x)\n\nfn bad(x)=y+1\n',
+        "lib/tail.kn": "fn tail(x)=x",
+        "lib/sum.kn": "# sum\n\nfn add1(x)=x+1\n",
+        "lib/odd.kn": 'fn odd(x)=x\n  include "one.kn" # note\n',
+        "lib/loop.kn": '\n\ninclude "loop.kn"\n',
+        "lib/gone.kn": 'fn gone(x)=x\ninclude "nothere.kn"\n',
+        "lib/body.kn": "proc show(x) {\n  number(1,x);\n  return missing_name;\n}\n",
+    }
+    for name, text in files.items():
+        (work / name).write_text(text)
+
+    def located(*args, root="lib"):
+        result = subprocess.run([tool, "--json", *args, "--include", root], cwd=work,
+                                capture_output=True, timeout=10)
+        row = json.loads(result.stderr.splitlines()[0])
+        return result.returncode, row["code"], row["path"], row["line"]
+
+    def program(text):
+        (work / "p.kn").write_text(text)
+
+    program('include "deep/two.kn"\nfn main(x)=two(x)\n')
+    assert located("check", "p.kn") == (1, "E17", "lib/deep/two.kn", 5)
+    program('include "tail.kn"\ninclude "one.kn"\n\n\nfn main(x)=z\n')
+    assert located("check", "p.kn") == (1, "E17", "p.kn", 5)
+    assert located("check", "p.kn", root="lib/") == (1, "E17", "p.kn", 5)
+    program('# first\ninclude "sum.kn"\nfn main(x)=add1(x)\n')
+    assert located("check", "p.kn", "--no-solver") == (1, "E47", "lib/sum.kn", 3)
+    if (ROOT / ".venv" / "bin" / "z3").exists():
+        assert located("check", "p.kn") == (1, "E30", "lib/sum.kn", 3)
+    program('include "tail.kn"\ninclude "odd.kn"\nfn main(x)=tail(x)\n')
+    assert located("check", "p.kn") == (1, "E02", "lib/odd.kn", 2)
+    program('include "tail.kn"\ninclude "loop.kn"\n')
+    assert located("check", "p.kn") == (1, "E02", "lib/loop.kn", 3)
+    program('\ninclude "gone.kn"\n')
+    assert located("check", "p.kn") == (1, "E06", "lib/gone.kn", 2)
+    assert located("check", "p.kn", root="nowhere") == (1, "E06", "p.kn", 1)
+    program('task {\n  var seen;\n  include "body.kn"\n  proc main() { seen=1; return show(seen); }\n}\n')
+    assert located("check", "p.kn", "--io") == (1, "E17", "lib/body.kn", 3)
+    program('include "one.kn"\nfn main(x)=one(x)\n')
+    (work / "law.kn").write_text("\nlaw same(x)=main(x)==q\n")
+    assert located("check", "p.kn", "--laws", "law.kn") == (1, "E17", "law.kn", 2)
+    program('include "deep/two.kn"\nfn main(x)=two(x)\n')
+    text = subprocess.run([tool, "check", "p.kn", "--include", "lib"], cwd=work,
+                          capture_output=True, timeout=10)
+    assert text.stderr == b"lib/deep/two.kn:5: E17 unknown name or forward call\n", text
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         check(ROOT / "kern", Path(tmp))
-    print("source inclusion: lookup, cycles, task procedures, proof and session checks passed")
+    with tempfile.TemporaryDirectory() as tmp:
+        locations(ROOT / "kern", Path(tmp))
+    print("source inclusion: lookup, cycles, task procedures, proof, session and location checks passed")
