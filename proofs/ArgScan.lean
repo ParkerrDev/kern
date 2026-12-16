@@ -105,6 +105,30 @@ theorem untouched {s : Bytes} {n : Nat} (h : First s n) (dst : Bytes)
   · rw [success h dst addr cap fits, copy, ite_eq_right (by omega : ¬i < n)]
   · rw [failure h dst addr cap (by omega)]
 
+/- The input to parse64 in arg.i64. An oversized argument never reaches
+   the parser. A successful copy exposes exactly the bytes before the
+   terminator, even if the destination previously held a longer number.
+   This models the input slice, not decimal conversion or machine code. -/
+def field (s dst : Bytes) (addr cap : Nat) : Option (List Nat) :=
+  match scan s addr cap (cap+1) 0 with
+  | none => none
+  | some n => some (List.ofFn fun i : Fin n => publish s dst addr cap i.val)
+
+theorem field_exact {s : Bytes} {n : Nat} (h : First s n) (dst : Bytes)
+    (addr cap : Nat) :
+    field s dst addr cap =
+      if n ≤ cap then some (List.ofFn fun i : Fin n => s i.val) else none := by
+  unfold field
+  rw [correct h]
+  by_cases fits : n ≤ cap
+  · rw [ite_eq_left fits, ite_eq_left fits, success h dst addr cap fits]
+    change some (List.ofFn fun i : Fin n => copy s dst n i.val) = _
+    apply congrArg some
+    apply congrArg List.ofFn
+    funext i
+    exact ite_eq_left i.isLt
+  · rw [ite_eq_right fits, ite_eq_right fits]
+
 /- The x86 instruction selects the same doubled address with an
    omitted displacement, except for the reserved base encoding. -/
 def address (base value : Nat) (disp : Bool) : Option Nat :=

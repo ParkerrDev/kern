@@ -33805,7 +33805,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "40f61dc88df7a5b0c314310557e7a3a12b668739036cb64858059eca1a0afecc"
+      "sha256": "f0d2c1d7a5a8f18b2477e47a35e2d2d56cc5f172398fed0350cb2f8cc3f2fe55"
     },
     "network": {
       "label": "Transfer client limits",
@@ -39910,12 +39910,12 @@
     "scanModel": {
       "label": "Argument scan and copy proofs",
       "path": "proofs/ArgScan.lean",
-      "sha256": "63b6e8c82807601bbad0abc21473a766247e8b633a2dae01101c8a2c0807bbaa"
+      "sha256": "be4aa414d94054618e0f5cb8a6a2b0132ac65a8342c53c2a47300ec3ca41ed70"
     },
     "scanTests": {
       "label": "Argument scanner replay",
       "path": "tests/arg_scan.py",
-      "sha256": "afe24b19cc11063c3bbec895d86c1ce76c72153492e26b2871dfec9b466dcc2d"
+      "sha256": "07db73afbb6ada738ec9b1a6c1d68b1255ed62f75b9d9adb804127cbca9ae9fc"
     },
     "scanGuard": {
       "label": "Guarded argument buffers",

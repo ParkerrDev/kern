@@ -169,7 +169,7 @@ if __name__ == "__main__":
         replay_model(directory, "ArgScan", {
             "propext, Quot.sound": "hit miss page",
             "propext, Classical.choice, Quot.sound":
-                "bounds suffix correct success failure untouched compact",
+                "bounds suffix correct success failure untouched field_exact compact",
         })
         encoding(directory)
         for target, command in TARGETS:

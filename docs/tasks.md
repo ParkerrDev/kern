@@ -81,11 +81,10 @@ task {
     var total = 0;
     var i = 1;
     while i < argc() {
-      total += parse64(data, 0, arg(i, data));
+      total += arg.i64(data, i);
       i += 1;
     }
-    number(1, total);
-    say("");
+    say(total);
     return 0;
   }
 }
@@ -278,7 +277,7 @@ A [pending update](#required-updates) still needs a reachable write in the same 
 * `findpair(b,start,n,gap,left,right,mask)` on native targets finds the first absolute position `i` where both `i` and `i+gap` lie in the slice, `bit(b[i],mask)==bit(left,mask)` and `bit(b[i+gap],mask)==bit(right,mask)`. The result on a miss is `start+n`. The distance must be nonnegative. Zero tests both conditions on one byte. A distance at least `n` always misses. The byte values and mask must be in 0 to 255, even on an empty slice. The operation checks the whole range before reading. Use 255 for exact equality. A mask of 223 ignores the ASCII case bit but also merges some punctuation, so verify candidates before accepting them as text.
 * `findbytes(b,start,n,p,offset,width)` returns the first absolute offset where all `width` bytes of the pattern slice fit and match. A miss returns `start+n`. An empty pattern returns `start`. Both ranges are checked even when the pattern is empty or longer than the input. Repeated nearly matching candidates can take work proportional to `n * width`.
 * `copybytes(dst,offset,src,start,n);` validates both ranges before writing. Overlapping ranges behave as if the source bytes were saved first. All these operations require declared byte buffers. Offsets and lengths must be nonnegative. An empty range may start at the capacity. A range violation stops the task.
-* `open(b,n)` opens a path read-only. `read(fd,b,start,n)` returns the actual byte count, possibly short. `write(fd,b,start,n);` requires full progress. Use `close(fd);` for owned files. `number(fd,x);` and `byte(fd,x);` print decimal digits and a single byte. `say("text");` prints a line. `fail("text");` reports a diagnostic and exits 2.
+* `open(b,n)` opens a path read-only. `read(fd,b,start,n)` returns the actual byte count, possibly short. `write(fd,b,start,n);` requires full progress. Use `close(fd);` for owned files. `number(fd,x);` and `byte(fd,x);` print decimal digits and a single byte. `say(x);` writes a line to stdout. `warn(x);` writes a line to stderr. `fail(x);` does the same and exits 2. Each accepts a string literal or a signed or unsigned integer expression. For an integer, `say(x);` evaluates `x` once and writes decimal digits followed by a newline, just like `number(1,x); byte(1,10);`. The two writes can fail separately.
 * I/O checks include ranges, errors, interrupted reads and writes, short writes and broken output pipes. Unhandled failures stop with a stderr diagnostic and exit 2. Already written bytes may be visible. The [Linux adapters](../native/task/abi.md), memory mapping and compiler are trusted. The process has access to inherited descriptors and readable files. Descriptors are integers with no static ownership or lifetime proof. Worker processes have separate writable memory. I/O remains unsandboxed and has no confidentiality guarantee.
 
 ## Byte search
@@ -327,6 +326,8 @@ try radix64(ordered_events, 0, events, 0, 3, 2) else {
 The [native routine](../native/task/abi.md#stable-record-sorting) uses at most 1 KiB of histogram storage and allocates no heap memory. See the [proof and test coverage](verification.md#stable-record-sorting).
 
 ## Decimal fields
+
+`arg.i64(data, i)` copies argument `i` into a writable byte buffer and parses the entire argument as a signed decimal integer. It means `parse64(data, 0, arg(i, data))`. The buffer comes first, as in `parse64`. The compiler evaluates the index once. The [argument model](../proofs/ArgScan.lean) shows why bytes left over from a longer argument stay outside the parsed field. A missing or oversized argument stops the task before parsing. A malformed or out-of-range number stops it after the copy. For recoverable errors, use `try` on each operation separately as shown below.
 
 `parse64(data, start, n)` reads one signed decimal integer from exactly `n` bytes, starting at byte offset `start`. The input may be an untyped byte buffer or a shared borrow. The offset and count are `i64` expressions evaluated once, in order. The operation leaves the bytes unchanged.
 

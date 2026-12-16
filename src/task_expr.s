@@ -1018,6 +1018,7 @@ t_user:
 # Only explicit read operands may accept a shared borrow.
 .section .rodata
 # Adapter slot 8 is reserved for ignorepipe during task startup.
+.equ TB_PARSE64,30
 .equ TB_DROPBEFORE,52
 .equ TA_DROPBEFORE,TB_DROPBEFORE+1
 .equ TB_CHILDMETA,53
@@ -1336,7 +1337,7 @@ t_try_builtin:
     jmp 7f
 1:  cmp r12,T_PARSE64
     jne 2f
-    mov r12d,30
+    mov r12d,TB_PARSE64
     jmp 7f
 2:
     cmp r12,T_CMPBYTES
@@ -1407,7 +1408,11 @@ t_try_builtin:
     dec rcx
     jmp 1b
 3:  call next
-    want 40
+    cmp r12,T_ARG-T_ARGC
+    jne 1f
+    cmp qword ptr [tok],46
+    je .Ltb_decimal_arg
+1:  want 40
     # Keep the start local to this argument list across nested calls.
     push [code_end]
     xor r14d,r14d
@@ -1444,7 +1449,7 @@ t_try_builtin:
     mov r12d,24                    # putnum(buf,i,u64)
     jmp 9f
 7:
-    mov r12d,22                    # number(fd,u64) selects adapter 23
+    mov r12d,TB_UNSIGNED_NUMBER
 9:  call push_result
     jmp .Ltb_loop
 8:  cmp r15d,105
@@ -1724,6 +1729,38 @@ t_try_builtin:
 1:  cmp r12,8
     sete al
     done
+
+# arg.i64(b,i) expands to parse64(b,0,arg(i,b)). The normal arg
+# dispatch has checked the target and marked the entry stack in use.
+.Ltb_decimal_arg:
+    test ebp,ebp
+    jnz task_handler              # recover the two failures separately
+    call next
+    want T_I64
+    want 40
+    call t_lookup
+    mov rbx,rax
+    cmp qword ptr [rbx+T_KIND],T_BUF
+    jne task_buffer
+    call t_access_read
+    call t_buf_args
+    xor eax,eax
+    call t_immediate_arg
+    want 44
+    push [code_end]
+    call t_int
+    pop rdi
+    call t_opt_argument
+    want 41
+    call t_access_write
+    call t_buf_args
+    mov edi,T_ARG-T_ARGC
+    mov esi,3
+    call t_io_call
+    call push_result
+    mov r12d,TB_PARSE64
+    mov r14d,4
+    jmp .Ltb_adapter
 
 # Map storage cannot escape through a scalar or a byte adapter. Check the
 # effect before evaluating either scalar, then emit the hidden address.

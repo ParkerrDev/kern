@@ -35,6 +35,96 @@ class TaskFlow(TaskCase):
         result = subprocess.run([*prefix, self.dest, *args], capture_output=True, timeout=10)
         self.assertEqual((result.returncode, result.stdout, result.stderr), (status, b"", stderr))
 
+    def test_integer_lines(self):
+        source = """task {
+          var calls;
+          proc step(){calls+=1; return calls;}
+          proc main(){
+            say(-9223372036854775808);
+            say(18446744073709551615u);
+            while calls<3 {say(step());}
+            warn(calls+1);
+            warn(18446744073709551615u);
+            if argc()>1 {fail(-7);} else {fail(8u);}
+          }
+        }"""
+        control = source
+        for name, fd, expr in (("say", 1, "-9223372036854775808"),
+                               ("say", 1, "18446744073709551615u"),
+                               ("say", 1, "step()"), ("warn", 2, "calls+1"),
+                               ("warn", 2, "18446744073709551615u")):
+            control = control.replace(f"{name}({expr});", f"number({fd},{expr}); byte({fd},10);")
+        stdout = b"-9223372036854775808\n18446744073709551615\n1\n2\n3\n"
+        stderr = b"4\n18446744073709551615\n"
+        for arch, flags in product(TARGETS, ((), ("--opt",))):
+            with self.subTest(arch=arch, flags=flags):
+                self.build(control, arch, flags=flags)
+                image = self.dest.read_bytes()
+                self.build(source, arch, flags=flags)
+                self.assertTrue(image == self.dest.read_bytes())
+                prefix = ["qemu-aarch64-static"] if arch == "aarch64" else []
+                for args, last in (([], b"8\n"), (["x"], b"-7\n")):
+                    run = subprocess.run([*prefix, self.dest, *args], capture_output=True, timeout=10)
+                    self.assertEqual((run.returncode, run.stdout, run.stderr), (2, stdout, stderr + last))
+
+    def test_integer_line_errors(self):
+        for arch, flags in product(TARGETS, ((), ("--opt",))):
+            for body, code in (("say(true);", "E10"), ("warn(f32(1));", "E10"),
+                               ("fail(f64(1));", "E10"), ("say(1,2);", "E02"),
+                               ("let x; say(x);", "E73"), ("fail(1);", "E77")):
+                with self.subTest(arch=arch, flags=flags, body=body):
+                    self.build("task {proc main(){" + body + "return 0;}}", arch, code, flags)
+            for stmt in ("say", "warn", "fail"):
+                body = stmt + "(9223372036854775807+1);"
+                if stmt != "fail":
+                    body += "return 0;"
+                self.build("task {proc main(){byte(1,65);" + body + "}}", arch, flags=flags)
+                self.execute(arch, b"A", status=2)
+
+    def test_decimal_argument(self):
+        source = """task {
+          buf b[20];
+          proc index(){byte(1,35); return 1;}
+          proc main(){
+            borrow var dst=b {
+              say(arg.i64(dst,index()));
+              byte(1,dst[0]);
+            }
+            return 0;
+          }
+        }"""
+        control = source.replace("arg.i64(dst,index())", "parse64(dst,0,arg(index(),dst))")
+        for arch, flags in product(TARGETS, ((), ("--opt",))):
+            with self.subTest(arch=arch, flags=flags):
+                self.build(control, arch, flags=flags)
+                image = self.dest.read_bytes()
+                self.build(source, arch, flags=flags)
+                self.assertTrue(image == self.dest.read_bytes())
+                for arg in ("-9223372036854775808", "9223372036854775807", "-0", "00017"):
+                    self.execute(arch, f"#{int(arg)}\n{arg[0]}".encode(), [arg])
+                for args in ([], [""], ["+2"], [" 1"], ["2x"], ["-9223372036854775809"],
+                             ["9223372036854775808"], ["0"*20], ["0"*21]):
+                    self.execute(arch, b"#", args, status=2)
+                nested = "task {buf b[8]; proc main(){say(arg.i64(b,arg.i64(b,1))); return 0;}}"
+                self.build(nested, arch, flags=flags)
+                self.execute(arch, b"-31\n", ["2", "-31"])
+                self.execute(arch, b"4\n", ["0002", "4"])
+
+    def test_decimal_argument_access(self):
+        for arch in TARGETS:
+            for body, code in (("borrow r=b {say(arg.i64(r,1));}", "E97"),
+                               ("borrow r=b {say(arg.i64(b,1)+r[0]);}", "E96"),
+                               ("borrow r=b {say(readarg()+r[0]);}", "E98"),
+                               ("say(arg.i64(b,1u));", "E10"),
+                               ("say(arg.i64(b,false));", "E10"),
+                               ("say(arg.i64(b,1,2));", "E02"),
+                               ("try let x=arg.i64(b,1) else {return 2;} say(x);", "E78")):
+                proc = "proc readarg(){return arg.i64(b,1);}" if "readarg()" in body else ""
+                source = "task {buf b[20];" + proc + "proc main(){" + body + "return 0;}}"
+                with self.subTest(arch=arch, body=body):
+                    self.build(source, arch, code)
+            self.build("task {words w[1]; proc main(){return arg.i64(w,1);}}", arch, "E74")
+
     def test_join_and_borrow(self):
         for arch in TARGETS:
             for flags in ((), ("--opt",)):

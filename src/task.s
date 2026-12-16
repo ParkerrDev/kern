@@ -1081,6 +1081,22 @@ t_loop_block:
 .Lscalar_done\@:
 .endm
 
+# The adapter table adds the startup ignorepipe slot after byte.
+.equ TB_UNSIGNED_NUMBER,22
+.equ TA_UNSIGNED_NUMBER,TB_UNSIGNED_NUMBER+1
+
+# Match the immediate argument lowering for explicit calls.
+t_immediate_arg:
+.ifndef HEAD_TEST
+    call t_int_shape               # fd, LF and offset zero all fit i32
+.else
+    xor r8d,r8d
+.endif
+    push [code_end]
+    call literal
+    pop rdi
+    jmp t_opt_argument
+
 t_statement:
     save
     call map_here
@@ -1358,6 +1374,8 @@ t_statement:
     cmp r12,T_SAY
     setne al
     inc eax
+    cmp qword ptr [tok],STRING
+    jne .Lt_integer_line
     call literal
     call push_result
     mov edi,1
@@ -1372,6 +1390,29 @@ t_statement:
     mov edi,4
     mov esi,5
     call t_io_call
+    jmp .Lt_line_end
+.Lt_integer_line:
+    mov r14,rax
+    call t_immediate_arg
+    call t_expr
+    mov r13d,T_NUMBER-T_ARGC
+    test rax,rax
+    jz 1f
+    cmp rax,UWORD
+    jne need_int
+    mov r13d,TA_UNSIGNED_NUMBER
+1:  call push_result
+    mov edi,r13d
+    mov esi,2
+    call t_io_call
+    mov rax,r14
+    call t_immediate_arg
+    mov eax,10
+    call t_immediate_arg
+    mov edi,T_BYTE-T_ARGC
+    mov esi,2
+    call t_io_call
+.Lt_line_end:
     want 41
     cmp r12,T_FAIL
     jne .Lt_semi

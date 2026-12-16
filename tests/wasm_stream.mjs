@@ -181,11 +181,12 @@ async function io() {
   for (const flag of ['--batch','--simd','--opt','--net','--parallel','--raw','--workers','--spawn','--files']) {
     reject(copy,[flag])
   }
-  for (const stmt of ['say("oops");','close(0);']) {
+  for (const stmt of ['say("oops");','say(1);','warn(2u);','fail(3);','close(0);']) {
     reject(`task { proc main(){ ${stmt} return 0; } }`)
   }
   reject('task {proc main(){fail("x");}}')
   reject('task {proc main(){return argc();}}')
+  reject('task {buf b[8]; proc main(){return arg.i64(b,1);}}')
   reject('fn inc(x)=x task {proc main(){return inc(1);}}')
   reject('task {buf b[1]; proc main(){borrow x=b {b[0]=1; return x[0];}}}')
   reject('task {var v; proc main(){let x into v=1; return x;}}')
