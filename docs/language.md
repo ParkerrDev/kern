@@ -1313,13 +1313,40 @@ The second command checks [x86-64](../examples/raw.kn) and [AArch64](../examples
 
 `--strict` requires an entry point and a separate laws file. It rejects
 `--raw`. Each external law must pass for the program, then admit a
-counterexample when the direct calls to `main` in its final proposition
-use an arbitrary total i64-valued function. Repeated inputs still give
-the same result. Requirements and helper definitions retain their
-original meanings. The second check rejects tautologies such as
-`main(x)==main(x)` and conditions that cannot constrain the output.
+counterexample under a different implementation of `main`. The
+[checker](../src/challenge.s) chooses one total i64-valued function
+for every direct call in the requirement and conclusion. Repeated inputs
+give the same result. Both the program and its replacement must meet the
+requirement at the same law inputs. Only the replacement may violate the
+conclusion. For `never`, the conclusion is the negation of the body.
+
+For `fn main(x)=x`, these laws both hold. Only the second constrains
+what the function returns once the requirement holds.
+
+```metal
+law repeated(x) req main(x)>0 = main(x)>0
+law stronger(x) req main(x)>0 = main(x)==x
+```
+
+The first law gets `E52`. A replacement returning zero would violate
+the requirement too. For the second law, consider input 1 and a
+replacement returning 2. Both answers are positive, but only the
+original equals the input. Check the laws separately to see both results.
+
+The [sign tests](../tests/order.py) combine the six comparisons with zero
+in all 36 premise and conclusion pairs for the identity program. A local,
+unscored replay found 12 implications that the
+[previous compiler](https://github.com/ParkerrDev/metal-lang/commit/8363e7da0ea6e716fe0ec784b9a5e5f908e9f009)
+accepted and strict mode now rejects with `E52`. Both compilers rejected
+the other 24 as false with `E34`. The [Lean model](../proofs/LawCoverage.lean)
+shows why a premise that forces the conclusion leaves no possible
+counterexample. The proof covers the logical rule. The [session
+tests](../tests/session.py) check edits to an external requirement.
+
 Keep standalone mathematical lemmas in the program file. The release
 signing target uses strict mode.
+
+#### Independent reference helpers
 
 A reference helper used by a strict external law must be independent
 of `main`. Consider this program and a separate law file.
@@ -1346,8 +1373,7 @@ The check follows calls through both `fn` and `def`, including contracts
 and unreachable branches. It applies to helpers used in external
 requirements as well as conclusions. An unused wrapper can stay in the
 program. A helper that supplies a value to `main` can still be used
-independently in a law. Direct calls to `main` in requirements retain
-their original meaning. Ordinary `--laws` checks allow dependent helpers.
+independently in a law. Ordinary `--laws` checks allow dependent helpers.
 
 In a local, unscored [call graph test](../tests/resilience.py), every
 function returned its argument. The previous compiler accepted all 33
@@ -1357,7 +1383,7 @@ determines reachability. [Session tests](../tests/session.py) introduce
 and remove a dependency while keeping the law file unchanged. These
 checks cover circular references. Broader specification quality remains open.
 
-This sensitivity test only asks whether the proposition rules out some behavior. For example, a single check of `main(0)` still permits arbitrary behavior at other inputs. Review specifications for coverage. The checker transforms direct calls in the generated proposition, so this is not whole-program mutation analysis.
+This sensitivity test only asks whether the proposition rules out some behavior. For example, a single check of `main(0)` still permits arbitrary behavior at other inputs. Review specifications for coverage. The checker transforms direct calls in the generated requirement and conclusion. Whole-program mutation analysis remains separate.
 
 ## Resilient expressions
 

@@ -36,8 +36,8 @@ declare_alternative:
 
 # Work on a copy of a generated Boolean term. Only rewrite full identifier
 # tokens, never a longer function name or a parameter containing Fv_main.
-challenge:
-    save
+# Private to challenge. Return the copy in r12 and match count in r13.
+rewrite_main:
     cat r12,rax
     mov rbx,r12
     xor r13d,r13d
@@ -67,9 +67,26 @@ challenge:
     inc r13
 4:  inc rbx
     jmp 1b
-5:  test r13,r13
+5:  ret
+
+challenge:
+    save
+    call rewrite_main
+    test r13,r13
     jz 6f
-    smt reject_,s_true,space,r12,end3,test_sat
+    mov r14,r12
+    # The original premise stays asserted for the actual program. A
+    # replacement must also satisfy it at the same inputs. Otherwise
+    # repeating the premise as the conclusion would pass strict mode.
+    mov rax,[current]
+    cmp qword ptr [rax+F_NARROW],PARAM_SOLVER
+    jne 1f
+    mov rax,[rax+F_REQ]
+    call rewrite_main
+    test r13,r13
+    jnz 2f
+1:  mov r12d,offset s_true
+2:  smt reject_,r12,space,r14,end3,test_sat
     mov edi,offset challenge_msg
     mov ecx,1
     call record

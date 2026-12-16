@@ -66,3 +66,37 @@ end Kern.LawCoverage
 #print axioms Kern.LawCoverage.exact_iff
 #print axioms Kern.LawCoverage.alternate
 #print axioms Kern.LawCoverage.different_programs
+
+/- A strict law can call the same program on several arguments. The law's
+   variables and the input type of main need not coincide. -/
+namespace Kern.LawCoverage.Strict
+
+variable {Args Vars : Type}
+variable (requires holds : (Args → Int) → Vars → Prop)
+
+def Challenge (program : Args → Int) : Prop :=
+  ∃ x replacement, (∀ a, Fits (replacement a)) ∧
+    requires program x ∧ requires replacement x ∧ ¬ holds replacement x
+
+theorem forced_by_premise (program : Args → Int)
+    (forced : ∀ f x, (∀ a, Fits (f a)) → requires f x → holds f x) :
+    ¬ Challenge requires holds program := by
+  rintro ⟨x, f, fits, _, active, fails⟩
+  exact fails (forced f x fits active)
+
+theorem different_on_some_call (program : Args → Int)
+    (checked : ∀ x, requires program x → holds program x)
+    (witness : Challenge requires holds program) :
+    ∃ x f, requires program x ∧ requires f x ∧ holds program x ∧
+      ¬ holds f x ∧ ∃ a, program a ≠ f a := by
+  obtain ⟨x, f, _, active, eligible, fails⟩ := witness
+  refine ⟨x, f, active, eligible, checked x active, fails, ?_⟩
+  apply Classical.byContradiction
+  intro same
+  have eq : program = f := funext fun a => Classical.byContradiction fun h => same ⟨a, h⟩
+  exact fails (eq ▸ checked x active)
+
+end Kern.LawCoverage.Strict
+
+#print axioms Kern.LawCoverage.Strict.forced_by_premise
+#print axioms Kern.LawCoverage.Strict.different_on_some_call

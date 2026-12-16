@@ -33743,7 +33743,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "fc02dbee6c318d389c3ed18955dd2f0a7a2067cabc9d196645e13330b6339b1d"
+      "sha256": "51a8d5d82124867f94d50a78d0c4172e6189dd5a43bea221c42401bc6b2a571d"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -34358,7 +34358,7 @@
     "orderTests": {
       "label": "Comparison proofs and rejection tests",
       "path": "tests/order.py",
-      "sha256": "9dd1ca0f133d30168f5aaffd63f04ab76f923a7e2630f24a26e797b3d52e7c02"
+      "sha256": "0a94c8f3f6d78b6cc40834adfc95e551cd239718f18c5a84870e817d5f507151"
     },
     "orderDriver": {
       "label": "Strict build comparison",
@@ -39528,7 +39528,7 @@
     "sessionTests": {
       "label": "Solver activity and cache fault tests",
       "path": "tests/session.py",
-      "sha256": "df19db83f2afdb46da3bc5f0a62908468901bdf66c481a18b58779efd44a2a99"
+      "sha256": "e071e14e33c82c3e6958c04b529a93942d46ba1ce2bb367dee5f000a816a1442"
     },
     "sessionRun": {
       "label": "48 public cache cases per target",

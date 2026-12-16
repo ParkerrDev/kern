@@ -122,6 +122,34 @@ class Order(unittest.TestCase):
         self.compare("fn main(x)=x", "E34", laws="law wrong(x)=main(x)>0")
         self.compare("fn main(x)=x", "E34", laws="law ok(x)=main(x)==x\nlaw wrong(x)=main(x)>x")
 
+    def test_strict_premise_challenges(self):
+        for claim in (
+            "law repeat(x) req main(x)>0 = main(x)>0",
+            "never weaker(x) req main(x)>0 = main(x)<0",
+            "law nested(x) req main(main(x))==x = x==main(main(x))",
+            "law chain(x) req 0<main(x)<10 = main(x)<=10",
+            "law mixed(x) req x>0 && main(x)==x = main(x)>0",
+        ):
+            self.compare("fn main(x)=x", "E52", laws=claim)
+        self.compare("fn main()=1", "E52", laws="law repeated() req main()==1 = main()!=0")
+        self.compare("fn main(x)=x", laws="law stronger(x) req main(x)>0 = main(x)==x")
+        self.compare("fn main(x)=x", laws="law paired(x,y) req main(x)<main(y) = main(x)==x")
+        self.compare("fn main(x)=x", "E37", laws="law impossible(x) req main(x)<x = main(x)==x")
+
+    def test_strict_sign_implications(self):
+        # Comparisons against zero partition every signed word by sign.
+        # Identity reaches every class. A true implication is therefore
+        # already forced by the premise, for every possible replacement.
+        signs = {"<": {-1}, "<=": {-1, 0}, "==": {0}, "!=": {-1, 1},
+                 ">=": {0, 1}, ">": {1}}
+        self.src.write_text("fn main(x)=x")
+        for left, right in product(signs, repeat=2):
+            self.laws.write_text(f"law sign(x) req main(x){left}0 = main(x){right}0")
+            result = invoke(ROOT/"kern", "check", self.src, "--strict", "--laws", self.laws)
+            expected = b"E52" if signs[left] <= signs[right] else b"E34"
+            self.assertEqual(result[0], 1, (left, right))
+            self.assertIn(expected, result[2], (left, right))
+
     def test_scopes_and_substitution(self):
         self.compare("fn pick(x,y)=if x>y {x} else {y}\n"
                      "fn picker(y,x)=pick(x,pick(y,x))\n"

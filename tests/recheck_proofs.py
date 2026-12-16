@@ -60,7 +60,7 @@ REVIEW = [
     ("src/sequences.s", "", "", "ca186238a95b4531f2fb535ac0f8797b95a7d58296c92d6764786b9ee7715d1d"),
     ("src/symbols.s", "", "", "a0dd681826807f0b4c2d72478f98cabe9afc8ea96a4164e74b618eceb73f1599"),
     ("src/kern.s", "", "", "3e4e2efaf331ca9b9475a5d0aaa2a1e5c18fa4cde1f5d46ba1a12068dc65b50b"),
-    ("src/challenge.s", "", "", "4e263ae938bdf44e517443cca4d12d76b237b49d31f5d6f7fd1a22dfe59c86aa"),
+    ("src/challenge.s", "", "", "fbdc8277531a088c588ffdf1f94a672f87e4033dd6a906c8f92d83733210774b"),
     ("packaging/package.sh", "check_lock() {", "check_tools() {",
      "ec6bb0607c1c1b842c0ea4cbe244d101ef83831d8bdfa85b6a79df556bec8277"),
 ]

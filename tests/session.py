@@ -157,6 +157,22 @@ class Session(unittest.TestCase):
             request(p, *args, "--strict", error="E52")
             self.assertEqual(request(p, *self.check), "none")
 
+    def test_strict_premise_edits(self):
+        self.src.write_text("fn main(x)=x")
+        for target in ("x86_64", "aarch64", "wasm32"):
+            args = (*self.build, "--strict", "--laws", self.laws.name, "--target", target)
+            with self.subTest(target=target), session(self.tool, self.work, "--incremental") as p:
+                self.laws.write_text("law positive(x) req x>0 = main(x)>0")
+                request(p, *args)
+                image = self.output.read_bytes()
+                for premise in ("main(x)>0", "main(x)>=1", "x>0 && main(x)==x"):
+                    self.laws.write_text(f"law positive(x) req {premise} = main(x)>0")
+                    request(p, *args, error="E52")
+                    self.assertEqual(self.output.read_bytes(), image)
+                    self.laws.write_text("law positive(x) req main(x)>0 = main(x)==x")
+                    request(p, *args)
+                    self.assertEqual(self.output.read_bytes(), image)
+
     def test_strict_helper_edits(self):
         safe = "fn main(x)=x fn middle(x)=x def reference(x)=middle(x)"
         self.laws.write_text("law same(x)=main(x)==reference(x)")
