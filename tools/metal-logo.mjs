@@ -149,3 +149,8 @@ const {w,h,pixels,map} = render(4);
 const raster = ['-size', w+'x'+h, '-depth', '8'];
 execFileSync('magick',[...raster,'rgba:-','-resize','2640x','-quality','92','docs/metal.webp'],{input:pixels});
 execFileSync('magick',[...raster,'rgb:-','-sample','1760x','-define','webp:lossless=true','docs/reflection.webp'],{input:map});
+// Match the canvas's two-pixel density without making phones transfer the master.
+for (const width of [440, 768, 1100, 1760]) {
+  execFileSync('magick', [...raster, 'rgba:-', '-resize', width+'x', '-quality', '85',
+    'docs/metal-'+width+'.webp'], {input:pixels});
+}

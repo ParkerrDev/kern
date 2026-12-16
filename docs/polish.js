@@ -24,13 +24,13 @@
     relief = new Image();
     relief.src = new URL("reflection.webp?v=fd7afbbdd8f4", base);
     const url = new URL("effects/silver.wasm?v=0999b60555a9", base);
-    const [module] = await Promise.all([loadKernLibrary(url), face.decode(), relief.decode()]);
+    const [module] = await Promise.all([loadKernLibrary(url), relief.decode()]);
     shader = module;
     light = module.bindI32("light", 4);
   }
 
   function render(x, y) {
-    if (!shader || !motion.matches || !width) return;
+    if (!shader || !motion.matches || !width || !face.complete || !face.naturalWidth) return;
     if (width !== canvas.width || !frame) {
       canvas.width = width;
       canvas.height = Math.round(width * face.naturalHeight / face.naturalWidth);
@@ -52,15 +52,22 @@
   }
 
   let latest;
+  function refresh() {
+    if (!latest || failed) return;
+    try { render(latest.x, latest.y); } catch { fallback(); }
+  }
+  // Keep the old frame while the browser switches to a different image size.
+  face.addEventListener("load", () => {
+    frame = null;
+    refresh();
+  });
   logo.addEventListener("metal-light", event => {
     if (failed || !motion.matches) return;
     latest = event.detail;
     width = Math.min(1760, Math.round(latest.width * Math.min(2, Math.max(1.5, devicePixelRatio))));
     if (!pending) {
-      pending = load().then(() => render(latest.x, latest.y)).catch(fallback);
-    } else if (shader) {
-      try { render(latest.x, latest.y); } catch { fallback(); }
-    }
+      pending = load().then(refresh).catch(fallback);
+    } else refresh();
   });
   motion.addEventListener("change", () => { if (!motion.matches) canvas.remove(); });
 })();

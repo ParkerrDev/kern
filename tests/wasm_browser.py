@@ -963,6 +963,15 @@ def test_wordmark(browser):
           parseFloat(document.querySelector('.press').style.getPropertyValue('--glint')) > 75""")
         if batches:
             assert page.evaluate(frame) != before
+            # Resize across sources while the old frame is visible, then resize back.
+            for width in (390, 1120):
+                page.set_viewport_size({"width": width, "height": 800})
+                page.wait_for_function("""() => {
+                  const img = document.querySelector('.ingot img')
+                  const canvas = document.querySelector('.ingot canvas')
+                  return img.complete && img.naturalWidth && canvas?.height &&
+                    canvas.width === Math.round(img.getBoundingClientRect().width * 1.5)
+                }""")
         page.evaluate("scrollTo(0, 175)")
         page.wait_for_function("""() =>
           parseFloat(document.querySelector('.press').style.getPropertyValue('--glint')) < 60""")

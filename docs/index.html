@@ -12,6 +12,9 @@
   <meta property="og:description" content="One layer above assembly. A systems language for AI agents.">
   <meta property="og:image" content="https://metal-lang.org/bank/share.png?v=54e12ccb7369">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" as="image" imagesrcset="metal-440.webp?v=a51a228071a9 440w, metal-768.webp?v=35ac9ecb34b6 768w, metal-1100.webp?v=586e8585a5fc 1100w, metal-1760.webp?v=f1ddd2271be9 1760w, metal.webp?v=9ab113df5648 2640w"
+        imagesizes="(max-width: 760px) 91vw, (max-width: 1140px) 78vw, (max-width: 1367px) 68vw, 930px" fetchpriority="high">
+  <link rel="preload" as="font" href="fonts/inter-latin.woff2" type="font/woff2" crossorigin>
   <script defer src="bank.js?v=df8dc110ce10"></script>
   <link rel="icon" href="mark.svg?v=183f61e9228e">
   <link rel="stylesheet" href="site.css?v=7c2f0d179afb">
@@ -23,7 +26,7 @@
   <script defer src="sprint.js?v=b1a8ab17adeb"></script>
   <link rel="stylesheet" href="sprint.css?v=8dbc3032fd4f">
   <script defer src="player.js?v=150b494fe865"></script>
-  <script defer src="polish.js?v=2724b859b3a8"></script>
+  <script defer src="polish.js?v=cc86cbb3d069"></script>
   <script defer src="site.js?v=7ff789ee2415"></script>
   <script defer src="examples.js?v=6dcec3277fe1"></script>
   <script defer src="workloads.js?v=13045ed553e7"></script>
@@ -80,7 +83,10 @@
       <div class="press">
         <div class="horizon" aria-hidden="true"></div>
         <div class="ingot">
-          <img src="metal.webp?v=9ab113df5648" alt="Metal" width="2640" height="654" fetchpriority="high">
+          <img src="metal.webp?v=9ab113df5648"
+               srcset="metal-440.webp?v=a51a228071a9 440w, metal-768.webp?v=35ac9ecb34b6 768w, metal-1100.webp?v=586e8585a5fc 1100w, metal-1760.webp?v=f1ddd2271be9 1760w, metal.webp?v=9ab113df5648 2640w"
+               sizes="(max-width: 760px) 91vw, (max-width: 1140px) 78vw, (max-width: 1367px) 68vw, 930px"
+               alt="Metal" width="2640" height="654" fetchpriority="high">
           <i class="flare"></i><i class="flare"></i><i class="flare"></i>
           <a class="reflection-note" href="web/index.html#header">
             Reflections written in Metal
@@ -280,7 +286,7 @@
         <summary>Browse all languages and runtimes</summary>
         <div class="categories" id="coverage-filters" role="group" aria-label="Filter comparisons by benchmark"></div>
         <div id="coverage-peers"></div>
-        <p class="caption">Select a program to compare it with Metal. Cobalt uses the compiled language and HolyC uses the Linux port. <span class="inline-project"><img class="lang-logo" src="logos/rails.svg" alt="">Ruby on Rails</span> would need a web workload.</p>
+        <p class="caption">Select a program to compare it with Metal. Cobalt uses the compiled language and HolyC uses the Linux port. <span class="inline-project"><img class="lang-logo" src="logos/rails.svg" loading="lazy" alt="">Ruby on Rails</span> would need a web workload.</p>
       </details>
     </div>
 
@@ -546,7 +552,7 @@ make metal &amp;&amp;
             <thead>
               <tr><th scope="col">Agent edit</th>
                 <th scope="col"><img class="lang-logo" src="mark.svg?v=183f61e9228e" width="18" height="18" alt="">Metal</th>
-                <th scope="col"><img class="lang-logo" data-mark="Rust" src="logos/rust.svg" width="18" height="18" alt="">Rust</th></tr>
+                <th scope="col"><img class="lang-logo" data-mark="Rust" src="logos/rust.svg" loading="lazy" width="18" height="18" alt="">Rust</th></tr>
             </thead>
             <tbody>
               <tr data-checks="Built Built Blocked Blocked"><th scope="row">Add past the limit</th><td>Blocked</td><td>Built</td></tr>
@@ -2023,7 +2029,7 @@ make metal &amp;&amp;
               <button type="button" id="frame-before" aria-controls="frame">Frame 36</button>
               <button type="button" id="frame-rest" aria-controls="frame">Frame 37</button>
             </div>
-            <img id="todo-preview" src="todo.png" width="360" height="240" alt="Todo on Linux with the first of three tasks checked and a one-third progress bar" hidden>
+            <img id="todo-preview" src="todo.png" loading="lazy" width="360" height="240" alt="Todo on Linux with the first of three tasks checked and a one-third progress bar" hidden>
             <p id="port-description"></p>
             <a id="motion-proof" class="textlink" href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/program-replay.md">Why 37 frames?<svg class="i"><use href="#external"/></svg></a>
             <a id="focus-proof" class="textlink" href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/program-replay.md#todo-focus-and-selection" hidden>How Tab reaches every control<svg class="i"><use href="#external"/></svg></a>
@@ -2052,7 +2058,7 @@ make metal &amp;&amp;
       <div class="details">
         <details open>
           <summary>What has been proved?</summary>
-          <p><span class="inline-project"><img class="lang-logo" src="logos/lean.png" alt="">Lean</span> checks arithmetic rules and array bounds, then reads the emitted clamp instructions to prove their result under a restricted decoder. <span class="inline-project"><img class="lang-logo" src="logos/bend.png" alt="">Bend</span> checks a model of array ownership. The full compiler and operating system are still trusted.</p>
+          <p><span class="inline-project"><img class="lang-logo" src="logos/lean.png" loading="lazy" alt="">Lean</span> checks arithmetic rules and array bounds, then reads the emitted clamp instructions to prove their result under a restricted decoder. <span class="inline-project"><img class="lang-logo" src="logos/bend.png" loading="lazy" alt="">Bend</span> checks a model of array ownership. The full compiler and operating system are still trusted.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/verification.md">Proofs and assumptions<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="word-replay">

@@ -1,0 +1,11 @@
+{
+  "name": "metal-legacy-redirect",
+  "main": "redirect.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "slop-lang.org/*", "zone_name": "slop-lang.org" },
+    { "pattern": "www.slop-lang.org/*", "zone_name": "slop-lang.org" }
+  ]
+}

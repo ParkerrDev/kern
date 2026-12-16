@@ -2773,6 +2773,20 @@ class Pilot(unittest.TestCase):
         self.assertIn("loadMetal", Path("docs/web/demo.mjs").read_text())
         self.assertIn("./metal check", Path("docs/index.html").read_text())
 
+    def test_wordmark_preload(self):
+        page = Path("docs/index.html").read_text()
+        widths = (440, 768, 1100, 1760, 2640)
+        files = [f"metal-{w}.webp" for w in widths[:-1]] + ["metal.webp"]
+        variants = []
+        for file, width in zip(files, widths):
+            data = Path("docs", file).read_bytes()
+            variants.append(f"{file}?v={sha256(data).hexdigest()[:12]} {width}w")
+        sources = ", ".join(variants)
+        self.assertIn(f' imagesrcset="{sources}"', page)
+        self.assertIn(f' srcset="{sources}"', page)
+        sizes = re.search(r' imagesizes="([^"]+)"', page)[1]
+        self.assertIn(f' sizes="{sizes}"', page)
+
     def test_page_assets(self):
         # Keep the shared theme, artwork and scripts in sync across cached pages.
         pages = {
