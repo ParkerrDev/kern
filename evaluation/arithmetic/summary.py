@@ -27,11 +27,14 @@ def compare(data, task, phase, first, second):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fill", action="store_true", help="compare compilers on identical programs")
+    group = parser.add_mutually_exclusive_group()
+    for study in ("fill", "update", "paired"):
+        group.add_argument("--"+study, dest="study", action="store_const", const=study,
+                           help=f"show the {study} compiler comparison")
     args = parser.parse_args()
-    names = FILL_NAMES.values() if args.fill else NAMES
+    names = FILL_NAMES.values() if args.study else NAMES
     for session in (1, 2):
-        data = report(session, "fill" if args.fill else "run")
+        data = report(session, args.study or "run")
         for task in TASKS:
             print(task, session, "tokens bytes build_ms startup_us single_us batch_us/input large_us/input")
             for name in names:

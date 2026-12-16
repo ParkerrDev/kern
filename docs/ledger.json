@@ -40280,7 +40280,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "a759d94f668a8c7cbfc99d95f0ab3a618df9f4a66e18609ed97d5a6790cfecaf"
+      "sha256": "a54a0ed12d777e7a690027a6546279b93b8b40ad937c57c9f08987194c2ce91f"
     },
     "power": {
       "label": "Division by constant powers of two",

@@ -1,10 +1,11 @@
 """Check narrow byte arithmetic, relocated bounds exits and outer traps."""
 import operator
+import subprocess
 from pathlib import Path
 import tempfile
 
 from call_registers import replay_model
-from loop_registers import HIGH, LOW, compile_pair, execute, require
+from loop_registers import HIGH, LOW, TRAP, compile_pair, execute, require
 
 
 def program(expr, index=0, pad=0):
@@ -36,10 +37,71 @@ def check(work, expr, expected, **args):
     return images[-1].read_bytes()
 
 
+
+def frames(work):
+    """Exercise the complete frame shapes, including statement exits."""
+    template = """task {
+      words a[3];
+      words b[3];
+      buf data[3];
+      proc main() {
+        var i=INDEX;
+        var j=2;
+        a[1]=VALUE;
+        b[1]=9;
+        data[1]=255;
+        if data[1]!=255 || b[1]!=9 { return 1; }
+        byte(1,65);
+        BODY
+        say(a[1]);
+        say(a[j]);
+        return 0;
+      }
+    }"""
+    store = bytes.fromhex("49898cc7")
+    word = bytes.fromhex("498b8ccf")
+    byte = bytes.fromhex("410fb68c0f")
+
+    def run(body, expected, marker=None, value=17, index=1):
+        source = template.replace("INDEX", str(index)).replace("VALUE", str(value)).replace("BODY", body)
+        images = compile_pair(work, "x86_64", source, profiles=True)
+        for image in images:
+            raw = image.read_bytes()
+            if marker:
+                require((marker in raw) == (image == images[-1]), (image, body))
+            else:
+                require(store not in raw, ("unexpected update", body))
+            result = subprocess.run([image], capture_output=True, timeout=5)
+            want = (2, b"A", TRAP) if expected is None else (0, b"A"+expected, b"")
+            require((result.returncode, result.stdout, result.stderr) == want, (image, body, result))
+
+    for op, fn in (("+", operator.add), ("-", operator.sub)):
+        for k in (1, 7, 127):
+            run(f"a[i]=a[i]{op}{k};", f"{fn(17,k)}\n0\n".encode(), store)
+        run(f"a[i]=a[i]{op}1;", None, store, HIGH if op == "+" else LOW)
+    for index in (-1, 3, HIGH, LOW):
+        run("a[i]=a[i]+1;", None, store, index=index)
+        run("say(42-a[i]);", None, word, index=index)
+        run("say(42-(data[i]-53));", None, byte, index=index)
+    for body, expected in (("a[j]=a[i]+1;", b"17\n18\n"), ("a[i]=b[i]+1;", b"10\n0\n"),
+                           ("a[i]=a[i]*2;", b"34\n0\n"), ("a[i]=a[i]+128;", b"145\n0\n"),
+                           ("a[i]=a[i]+j;", b"19\n0\n"), ("data[i]=data[i]+1;", None)):
+        run(body, expected)
+    for expr, result, marker in (("100-a[i]", 83, word), ("100/a[i]", 5, word),
+                                 ("100%a[i]", 15, word), ("100*data[i]", 25500, byte),
+                                 ("100-(data[i]-53)", -102, byte), ("100+(data[i]+127)", 482, byte)):
+        run(f"say({expr});", f"{result}\n17\n0\n".encode(), marker)
+    run(f"say({HIGH}+a[i]);", None, word)
+    run(f"say({LOW}-(data[i]-53));", None, byte)
+    run("say(5/(data[i]-1));", b"0\n17\n0\n", byte)
+
+
 def main(work):
     replay_model(work, "ByteOffset", {
-        "": "paired", "propext, Classical.choice, Quot.sound": "narrow relocate",
+        "": "paired framePair", "Quot.sound": "reuse", "propext, Quot.sound": "frameOffset",
+        "propext, Classical.choice, Quot.sound": "narrow relocate",
     })
+    frames(work)
     for pad in range(6):
         for symbol, op in (("+", operator.add), ("-", operator.sub), ("*", operator.mul)):
             for c in (-129, -128, -1, 0, 1, 127, 128):

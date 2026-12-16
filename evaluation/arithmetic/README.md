@@ -209,3 +209,112 @@ for session in 1 2; do
   nice -n 15 python3 -m evaluation.arithmetic.run --prior build/prior --cpu 10 --session "$session" "build/fill$session.json"
 done
 ```
+
+## Reusing the checked histogram index
+
+Balanced still performed two bounds checks in `count[s] = count[s] + 1`.
+Two optimized x86-64 changes were tested against d213c6a3 on the same
+programs and schedule as the bulk fill comparison.
+
+1. The [word update](../../src/task_repeat.s) keeps the checked index
+   in RAX. It loads the value into RCX, adds or subtracts a signed
+   immediate and takes the existing overflow branch before storing.
+   The compiler checks the complete right operand, including the frame
+   slot, array base, extent, width and both error destinations. A
+   different index, intervening call or byte store cannot use this form.
+2. The [operand change](../../src/task_expr.s) keeps the left operand
+   in RAX while reading a word or byte through a frame slot in RCX.
+   Removing the push pays for the extra byte of the RCX comparison,
+   leaving the bounds branch at the same offset. A byte may also have
+   one signed imm8 addition or subtraction. No word arithmetic is
+   moved ahead of its check.
+
+The [Lean model](../../proofs/ByteOffset.lean) covers check reuse with
+distinct bounds and overflow exits, the stack and operand result, and
+the unchanged branch position. It assumes a stable frame slot and
+ordinary array reads. [Executable checks](../../tests/byte_offset.py)
+verify the selected instructions and compare output, traps and maps
+with two controls. They do not formally verify the recognizers.
+
+### Balanced and Coins
+
+The update alone reduced Balanced from 1,576 to 1,559 bytes. Its
+4,096-input median paired ratios to prior Metal were 1.014 and 0.991.
+The second change was selected after seeing that result. Together
+they produced 1,551 bytes. At file offset 0x3c7 the guard dominates
+the load at 0x3d3 and store at 0x3e5. The byte and word reads at
+0x408 and 0x43d use RCX. Full source tokens stayed at 150 for Metal,
+152 for C and 111 for Go. Coins stayed byte-identical at 1,801 bytes.
+
+The table gives session medians with both changes. Each row includes
+eight measured builds, twelve empty launches, 24 single launches and
+twelve launches at each batch size per session.
+
+| Task | Compiler | Build ms | Empty µs | Single µs | 256 µs/input | 4,096 µs/input |
+|---|---|---:|---:|---:|---:|---:|
+| Balanced | Prior | 0.2373 / 0.2141 | 133.7 / 133.7 | 138.0 / 134.5 | 0.6977 / 0.7157 | 0.2009 / 0.2006 |
+| Balanced | Metal | 0.2181 / 0.2218 | 137.4 / 131.7 | 139.0 / 134.1 | 0.7003 / 0.6939 | 0.1824 / 0.1777 |
+| Balanced | GCC | 24.9522 / 23.8001 | 266.5 / 255.3 | 264.4 / 260.4 | 1.1818 / 1.1527 | 0.1854 / 0.1848 |
+| Balanced | Go | 80.7405 / 81.6127 | 467.2 / 469.3 | 497.4 / 466.8 | 2.1431 / 1.9653 | 0.2606 / 0.2500 |
+| Coins | Prior | 0.2271 / 0.2250 | 136.3 / 135.9 | 135.0 / 134.7 | 0.6853 / 0.6234 | 0.1414 / 0.1246 |
+| Coins | Metal | 0.2201 / 0.2079 | 134.6 / 135.0 | 134.9 / 135.6 | 0.6702 / 0.6130 | 0.1357 / 0.1271 |
+| Coins | GCC | 23.5858 / 23.0690 | 261.3 / 265.1 | 261.0 / 262.6 | 1.2274 / 1.1101 | 0.1688 / 0.1541 |
+| Coins | Go | 83.2682 / 79.7619 | 476.1 / 517.0 | 476.1 / 466.4 | 2.3190 / 1.9268 | 0.2507 / 0.2277 |
+
+Balanced took less time than prior Metal in 22 of 24 large batches.
+Paired ratios were 0.912 and 0.890. At 256 inputs they were 1.034
+and 0.974. At 4,096 inputs it beat Go in all 24 pairs, but beat GCC
+in only 15. Median ratios to GCC were 0.991 and 0.946, with second
+through eleventh observations of 0.935 to 1.083 and 0.915 to 1.012.
+This leaves the GCC comparison unresolved. These sessions do not
+establish a build or startup gain over prior Metal.
+
+### Three additional command-line programs
+
+Two separate sessions compared the prior and combined compilers on
+the same numeric histograms. Records reads the entire CSV file,
+stream processes CSV in chunks, and lfields counts the first TSV
+field. Each row holds a seeded random key from 0 to 999 and two
+constant fields. Both builds received the same file on standard
+input. Every output byte had to match the expected key counts in
+the command's own order. The controls used the same Metal source.
+No other language was measured in this part.
+
+| Program | Bytes saved | 4,096 rows, new / prior | 262,144 rows, new / prior | Lower in 24 large pairs |
+|---|---:|---:|---:|---:|
+| records | 16 | 1.001 / 0.999 | 0.978 / 0.984 | 15 |
+| stream | 16 | 0.992 / 1.033 | 1.008 / 1.008 | 9 |
+| lfields | 32 | 1.007 / 0.990 | 0.982 / 0.999 | 16 |
+
+For each size and program one warmup pair preceded twelve measured
+pairs. Order reversed within each two-block cycle. The second through
+eleventh ratios spanned one in every session and size, including
+stream where both large medians regressed. These commands show a
+size reduction without a reliable runtime gain.
+
+All six sessions recorded throttling. The second session of each
+arithmetic comparison and both command sessions recorded CPU
+pressure. The command sessions had only three host observations each.
+All comparisons are exploratory on one host and have no acceptance score.
+
+### Replay the index changes
+
+Use the same tool versions and host setup as the fill study. Save the
+compiler from d213c6a3 as build/prior. To reproduce the update-only
+control, build that revision with only src/task_repeat.s from this
+change. For the combined compiler use both changed assembly files.
+The gzip release b92d5c2b did not change the compiler or timed inputs.
+Use fresh paths and keep the detailed host reports private.
+
+```sh
+make metal build/kern-frame
+PYTHONPATH=. python3 tests/byte_offset.py
+python3 -m unittest evaluation.arithmetic.test_arithmetic
+python3 -m evaluation.arithmetic.summary --update
+python3 -m evaluation.arithmetic.summary --paired
+python3 -m evaluation.arithmetic.histograms
+for session in 1 2; do
+  nice -n 15 python3 -m evaluation.arithmetic.run --prior build/prior --cpu 10 --session "$session" "build/paired$session.json"
+  nice -n 15 python3 -m evaluation.arithmetic.histograms --prior build/prior --cpu 10 --session "$session" "build/counts$session.json"
+done
+```

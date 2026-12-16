@@ -315,7 +315,7 @@ t_prec:
     cmp qword ptr [t_opt],0
     je .Lte_swap
     cmp qword ptr [t_mirrors],0
-    je .Lte_swap
+    je .Lte_frame_index
     lea rcx,[r15+27]
     cmp rcx,[code_end]
     jne .Lte_swap
@@ -365,6 +365,54 @@ t_prec:
     or byte ptr [r15+25],1
     mov ecx,26
     jmp .Lte_drop_push
+.Lte_frame_index:
+    # A complete checked read through an unpromoted frame index. Reuse
+    # the push byte for the longer CMP RCX,imm32 so the original failure
+    # edge stays in place. RAX now holds the left operand throughout.
+    mov rcx,[code_end]
+    sub rcx,r15
+    cmp rcx,28
+    je 1f
+    cmp rcx,29
+    je 1f
+    cmp rcx,33
+    jne .Lte_swap
+1:  cmp dword ptr [r15],0x858b4850
+    jne .Lte_swap
+    cmp word ptr [r15+8],0x3d48
+    jne .Lte_swap
+    cmp word ptr [r15+14],0x830f
+    jne .Lte_swap
+    movsxd rax,dword ptr [r15+16]
+    lea rax,[r15+rax+20]
+    cmp rax,[t_error]
+    jne .Lte_swap
+    cmp ecx,28
+    jne 2f
+    cmp dword ptr [r15+20],0xc7848b49
+    jne .Lte_swap
+    mov word ptr [r15+22],0xcf8c
+    jmp 4f
+2:  cmp dword ptr [r15+20],0x84b60f41
+    jne .Lte_swap
+    cmp byte ptr [r15+24],7
+    jne .Lte_swap
+    cmp ecx,29
+    je 3f
+    cmp word ptr [r15+29],0x8348
+    jne .Lte_swap
+    cmp byte ptr [r15+31],0xc0
+    je 5f
+    cmp byte ptr [r15+31],0xe8
+    jne .Lte_swap
+5:  or byte ptr [r15+31],1
+3:  mov word ptr [r15+23],0x0f8c
+4:  mov eax,[r15+4]
+    mov dword ptr [r15],0x8d8b48
+    mov [r15+3],eax
+    mov byte ptr [r15+7],0x48
+    mov word ptr [r15+8],0xf981
+    jmp .Lte_paired
 .Lte_short_byte:
     # A complete push and zero-extending indexed byte read. Only the
     # checked, direct-register index path emits this form. Load ECX

@@ -70,12 +70,17 @@ class Arithmetic(unittest.TestCase):
             self.assertEqual([(*r[:4], r[-1]) for r in data["runs"]], expected)
             self.assertTrue(all(len(r) == 11 and r[4] > 0 for r in data["runs"]))
 
-    def test_fill(self):
+    def test_compilers(self):
+        for study, base, saved in (("fill", "run", 22), ("update", "fill", 17), ("paired", "fill", 25)):
+            with self.subTest(study=study):
+                self.check_compilers(study, base, saved)
+
+    def check_compilers(self, study, base, saved):
         from .run import FILL_NAMES, FILL_PHASES
-        first = report(1, "fill")
+        first = report(1, study)
         for session in (1, 2):
-            original = report(session)
-            data = report(session, "fill")
+            original = report(session, base)
+            data = report(session, study)
             self.assertEqual(data["session"], session)
             self.assertEqual(data["host_observation"]["acceptance"], "NOT_RUN")
             self.assertEqual(data["prior"], original["metal"])
@@ -97,7 +102,7 @@ class Arithmetic(unittest.TestCase):
                 if task == "coins":
                     self.assertEqual(builds["prior.kn"], builds["fast.kn"])
                 else:
-                    self.assertEqual(builds["prior.kn"]["bytes"] - builds["fast.kn"]["bytes"], 22)
+                    self.assertEqual(builds["prior.kn"]["bytes"] - builds["fast.kn"]["bytes"], saved)
                 for phase, count in FILL_PHASES.items():
                     names = [label for t, ph, k, label, _ in expected
                              if (t, ph) == (task, phase) and k >= 0]
@@ -107,3 +112,33 @@ class Arithmetic(unittest.TestCase):
                             self.assertCountEqual(pos, builds)
                         self.assertCountEqual([p for row in cycle for p in pairwise(row)],
                                               permutations(builds, 2))
+
+    def test_histograms(self):
+        from .histograms import LABELS, PROGRAMS, SIZES, fixture, schedule, sha
+        first = report(1, "counts")
+        for session in (1, 2):
+            data = report(session, "counts")
+            paired = report(session, "paired")
+            self.assertEqual(data["session"], session)
+            self.assertEqual(data["host_observation"]["acceptance"], "NOT_RUN")
+            self.assertEqual(data["compilers"], {name: paired[name] for name in LABELS})
+            for key in ("programs", "timer", "cpu", "nice"):
+                self.assertEqual(data[key], first[key])
+            self.assertEqual(set(data["programs"]), set(PROGRAMS))
+            for name, (src, _) in PROGRAMS.items():
+                record = data["programs"][name]
+                self.assertEqual(record["source"], digest(src))
+                self.assertLess(record["metal"]["bytes"], record["prior"]["bytes"])
+            self.assertEqual(len(data["runs"]), 156)
+            self.assertEqual([tuple(r[:4]) for r in data["runs"]], list(schedule(session)))
+            self.assertTrue(all(len(r) == 10 and r[4] > 0 for r in data["runs"]))
+            for size in SIZES:
+                for fmt, (raw, expected) in fixture(session, size).items():
+                    self.assertEqual(data["inputs"][fmt+str(size)], dict(input=sha(raw), output=sha(expected)))
+                    self.assertEqual(len(raw.splitlines()), size)
+                    counts = {int(k): int(v) for k, v in (line.split() for line in expected.splitlines())}
+                    self.assertEqual(sum(counts.values()), size)
+                for task in PROGRAMS:
+                    order = [name for n, k, t, name, *_ in data["runs"] if (n, t) == (size, task) and k >= 0]
+                    self.assertCountEqual(order[::2], list(LABELS)*6)
+                    self.assertCountEqual(order[1::2], list(LABELS)*6)

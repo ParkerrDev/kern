@@ -405,11 +405,63 @@ order_space:  .long 0
 order_bias:   .byte 0
 .text
 
+# A deferred frame index and an entire RHS of the form words[i] +/- k.
+# Require the same slot, capacity, base, scale and both original trap
+# targets. No call, aliasing write or second operand can intervene.
+t_word_update:
+    bt r14,32
+    jnc t_put
+    cmp qword ptr [rbx+T_KIND],T_WORDS
+    jne t_put
+    lea rax,[r15+37]
+    cmp rax,[code_end]
+    jne t_put
+    mov eax,[r15]
+    and eax,0xffffff
+    cmp eax,0x858b48                # mov rax,[rbp+disp32]
+    jne t_put
+    cmp [r15+3],r14d
+    jne t_put
+    cmp word ptr [r15+7],0x3d48     # cmp rax,capacity
+    jne t_put
+    mov eax,[rbx+F_COUNT]
+    cmp [r15+9],eax
+    jne t_put
+    cmp word ptr [r15+13],0x830f    # jae error
+    jne t_put
+    movsxd rax,dword ptr [r15+15]
+    lea rax,[r15+rax+19]
+    cmp rax,[t_error]
+    jne t_put
+    cmp dword ptr [r15+19],0xc7848b49
+    jne t_put
+    mov eax,[rbx+F_CODE]
+    cmp [r15+23],eax
+    jne t_put
+    cmp word ptr [r15+27],0x8348
+    jne t_put
+    cmp byte ptr [r15+29],0xc0    # add rax,imm8
+    je 1f
+    cmp byte ptr [r15+29],0xe8    # sub rax,imm8
+    jne t_put
+1:  cmp word ptr [r15+31],0x800f  # jo error
+    jne t_put
+    movsxd rcx,dword ptr [r15+33]
+    lea rcx,[r15+rcx+37]
+    cmp rcx,[t_error]
+    jne t_put
+    # Keep the checked index in RAX. Read and update RCX so overflow
+    # still fails before memory changes. The statement consumes the value.
+    or byte ptr [r15+21],8         # mov rcx,[r15+rax*8+disp32]
+    or byte ptr [r15+29],1
+    emit 0x49,0x89,0x8c,0xc7       # mov [r15+rax*8+disp32],rcx
+    jmp imm32
+
 # The deferred frame read emitted no bytes. R15 must start the entire
 # shared comparison, with only a byte-safe literal added to its result.
 t_order_store:
     cmp r8,T_CMP_BYTE
-    jne t_put
+    jne t_word_update
     cmp r15,[order_args]
     jne t_put
     cmp qword ptr [rbx+T_KIND],T_BUF
