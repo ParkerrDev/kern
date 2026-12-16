@@ -228,6 +228,9 @@ t_prec:
     jmp .Lte_swap
 .ifndef MIRROR_FRAME
 .Lte_indexed:
+    lea rcx,[r15+14]
+    cmp rcx,[code_end]
+    je .Lte_offset_reg
     # A whole frame read followed by a literal right shift can use RCX.
     # Only bounded literal arithmetic below may drop its overflow edge.
     lea rcx,[r15+12]
@@ -306,6 +309,63 @@ t_prec:
     or byte ptr [r15+10],1
     mov ecx,11
     jmp .Lte_drop_push
+# A checked index stays within [0, 2^29). The complete saved RHS
+# here is one promoted local plus or minus a signed byte.
+.Lte_offset_reg:
+    # Require the original JO to the task trap. Subtracting -128
+    # would require a positive displacement outside signed disp8.
+    cmp qword ptr [t_opt],0
+    je .Lte_swap
+    cmp qword ptr [t_mirrors],0
+    je .Lte_swap
+    cmp byte ptr [r15],0x50
+    jne .Lte_swap
+    cmp word ptr [r15+8],0x800f
+    jne .Lte_swap
+    movsxd rdx,dword ptr [r15+10]
+    add rdx,rcx
+    cmp rdx,[t_error]
+    jne .Lte_swap
+    mov eax,[r15+4]
+    and eax,0xffffff
+    mov dl,[r15+7]
+    cmp eax,0xc08348
+    je 1f
+    cmp eax,0xe88348
+    jne .Lte_swap
+    neg dl
+    jo .Lte_swap
+1:  mov eax,[r15]
+    shr eax,8
+    xor ecx,ecx
+2:  lea esi,[rcx+rcx*2]
+    mov edi,[mirror_read+rsi]
+    and edi,0xffffff
+    cmp eax,edi
+    je 3f
+    inc ecx
+    cmp ecx,(mirror_write-mirror_read)/3
+    jb 2b
+    jmp .Lte_swap
+3:  cmp qword ptr [t_bounds+rcx*8],0
+    je .Lte_swap
+    and al,4
+    shr al,2
+    or al,0x48
+    mov [r15],al
+    mov byte ptr [r15+1],0x8d
+    mov al,[mirror_rm+rcx]
+    or al,0x48
+    mov [r15+2],al
+    lea rdi,[r15+3]
+    cmp al,0x4c
+    jne 4f
+    mov byte ptr [rdi],0x24
+    inc rdi
+4:  mov [rdi],dl
+    inc rdi
+    mov [code_end],rdi
+    jmp .Lte_paired
 .Lte_index_byte:
     add rax,2
     cmp rax,[code_end]

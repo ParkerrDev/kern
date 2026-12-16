@@ -37,6 +37,39 @@ def task(lhs, op, rhs, pad=0, body="v = EXPR;", x=3, v=4):
 
 
 class ExtendedIndex(unittest.TestCase):
+    def test_live_offsets(self):
+        from loop_registers import compile_pair, execute
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for slot, reg in enumerate(REGISTERS, 1):
+                with self.subTest(slot=slot):
+                    source = self.source(slot, 16, "b[j]=3; w[16]=b[j]*(j-127)+2*(j+127);")
+                    images = compile_pair(Path(tmp), "x86_64", source, True)
+                    execute(images, [], b"-44\n")
+                    prefix = bytes([0x48+reg//8, 0x8d, 0x48+reg%8])
+                    if reg == 12:
+                        prefix += b"\x24"
+                    for offset in (-127, 127):
+                        code = prefix + bytes([offset % 256])
+                        self.assertEqual([p.read_bytes().count(code) for p in images], [0, 0, 1])
+
+    def test_offset_guards(self):
+        from loop_registers import HIGH, LOW, compile_pair, execute
+
+        for body, expected in (
+            ("w[j]=2; w[16]=w[j]/(j-16);", None),
+            (f"w[j]=2; w[16]={HIGH}+(j-15);", None),
+            (f"w[j]=2; j={HIGH}; w[16]=2/(j+1);", None),
+            (f"w[j]=2; if j>0 {{j={LOW};}} w[16]=2/(j-1);", None),
+            ("w[j]=2; w[16]=w[j]*(j-(-128));", b"288\n"),
+            ("w[j]=2; if w[j]<(j-1) {w[16]=9;}", b"9\n"),
+            ("w[j]=2; w[16]=w[j]-(j+127);", b"-141\n"),
+        ):
+            for arch, runner in (("x86_64", []), ("aarch64", ["qemu-aarch64-static"])):
+                with self.subTest(body=body, arch=arch), tempfile.TemporaryDirectory() as tmp:
+                    images = compile_pair(Path(tmp), arch, self.source(1, 16, body), True)
+                    execute(images, runner, expected)
+
     def source(self, slot, index, body):
         pad = "".join(f"var k{i}=0;" for i in range(slot-1))
         suffix = "".join(f"+k{i}" for i in range(slot-1))
@@ -281,7 +314,7 @@ class CheckedChoice(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             replay_model(Path(folder), "CheckedChoice", {
                 "propext": "reuse",
-                "propext, Classical.choice, Quot.sound": "lower upper offsetGuard pairGuard guardedRead checkedRead pairRead entryBound indexSource widerRead compareFields",
+                "propext, Classical.choice, Quot.sound": "lower upper offsetGuard pairGuard guardedRead checkedRead pairRead entryBound indexSource widerRead compareFields liveOffset",
                 "propext, Quot.sound": "indexEncoding",
             })
 

@@ -146,4 +146,10 @@ theorem compareFields (src dst : Nat) (hs : src < 16) (hd : dst < 16) :
   dsimp
   omega
 
+-- A still-live bound makes the signed offset exact before the outer operation.
+theorem liveOffset (i k : Int) (n : Nat) (guard : 0 ≤ i ∧ i < (n:Int))
+    (limit : n ≤ 2^29) (offset : -128 ≤ k ∧ k ≤ 127) :
+    -(2^63) ≤ i+k ∧ i+k < 2^63 := by
+  omega
+
 end CheckedChoice

@@ -1,5 +1,7 @@
 # Smoothing with one running total
 
+See the [checked offset study](offset.md) for later compiler measurements on the same helper.
+
 The [shared helper](shared.kn) costs 153 tokens against 155 for
 [matched C](shared.c) and 138 for [Go](shared.go). It also fits the
 [original C budget](../../field/programs/smoothing/main.c) of 155.
