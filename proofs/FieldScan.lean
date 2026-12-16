@@ -27,6 +27,27 @@ theorem scalar (key : UInt8) (xs : List UInt8) (pos k : Nat) :
     · cases k <;> simp [search, hits, eq, ih, h]
     · simp [search, hits, eq, ih, h]
 
+/- The two eight-byte comparisons overlap. Move the high byte of the
+   comparison mask down by 16-n positions. The repeated bits now name
+   the same input offsets, so OR keeps each hit exactly once. -/
+theorem overlap (n front back : Nat) (hit : Nat → Bool) (width : 8 ≤ n ∧ n < 16)
+    (first : ∀ i, front.testBit i = (decide (i < 8) && hit i))
+    (last : ∀ i, back.testBit i = (decide (i < 8) && hit (n-8+i))) (i : Nat) :
+    (front ||| (((back <<< 8) <<< n) >>> 16)).testBit i = (decide (i < n) && hit i) := by
+  simp only [Nat.testBit_or, Nat.testBit_shiftRight, Nat.testBit_shiftLeft, first, last]
+  by_cases h : i < n
+  · by_cases k : 16+i-n ≥ 8
+    · have same : n-8+(16+i-n-8) = i := by omega
+      simp [same, h, k, show 16+i ≥ n by omega, show 16+i-n-8 < 8 by omega]
+    · simp [k, h, show i < 8 by omega]
+  · simp [h, show ¬ i < 8 by omega, show ¬ 16+i-n-8 < 8 by omega]
+
+theorem overlapWidth (n back : Nat) (width : n < 16) (byte : back < 256) :
+    ((back <<< 8) <<< n) < 2^32 := by
+  rw [Nat.shiftLeft_eq, Nat.shiftLeft_eq]
+  have bound := Nat.pow_le_pow_right (show 0 < 2 by decide) (show n ≤ 15 by omega)
+  exact Nat.lt_of_le_of_lt (Nat.mul_le_mul (show back*2^8 ≤ 255*256 by omega) bound) (by decide)
+
 theorem split (key : UInt8) (xs ys : List UInt8) (pos : Nat) :
     hits key pos (xs ++ ys) =
     hits key pos xs ++ hits key (pos + xs.length) ys := by

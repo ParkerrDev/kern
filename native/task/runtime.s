@@ -1173,9 +1173,14 @@ tx_find_skip:
     cmp r9,rcx
     jae 8f
     mov rax,rdx
+    # skip < count proves that the scalar path has a byte to read.
+    cmp rcx,8
+    jb 5f
+    imul edx,r8d,0x01010101
+    movd xmm0,edx
+    pshufd xmm0,xmm0,0
     cmp rcx,16
-    jb 4f
-    tx_splat xmm0,r8d
+    jb .Lskip_short
 1:  movdqu xmm1,[rdi+rax]
     pcmpeqb xmm1,xmm0
     pmovmskb edx,xmm1
@@ -1191,7 +1196,7 @@ tx_find_skip:
     sub rcx,16
     cmp rcx,16
     jae 1b
-4:  test rcx,rcx
+    test rcx,rcx
     jz 8f
 5:  cmp [rdi+rax],r8b
     jne 6f
@@ -1206,6 +1211,31 @@ tx_find_skip:
     add rax,rdx
 8:  ret
 9:  mov rax,-1
+    ret
+.Lskip_short:
+    # Two in-bounds eight-byte windows cover 8..15 bytes.
+    movq xmm1,[rdi+rax]
+    lea rsi,[rax+rcx]
+    movhps xmm1,[rdi+rsi-8]
+    pcmpeqb xmm1,xmm0
+    pmovmskb edx,xmm1
+    # Align the second mask at bit count-8 before taking the union.
+    # A duplicated hit must consume only one skip.
+    movzx r8d,dl
+    and edx,0xff00
+    shl edx,cl
+    shr edx,16
+    or edx,r8d
+    jz .Lskip_none
+.Lskip_pick:
+    test r9,r9
+    jz 7b
+    dec r9
+    lea ecx,[rdx-1]
+    and edx,ecx
+    jnz .Lskip_pick
+.Lskip_none:
+    mov rax,rsi
     ret
 tx_find_skip_end:
 

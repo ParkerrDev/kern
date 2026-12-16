@@ -24,6 +24,7 @@ PROGRAM = """task {
       number(1,parse64(a,0,1));
       number(1,parse64s(a,0,b,0,0,10));
       number(1,findbyte(a,0,0,1));
+      number(1,findbyte(a,0,0,1,1));
       radix64(b,0,a,0,8,4);
     }
     store64(a,1,18446744073709551541u);
@@ -85,6 +86,8 @@ sort_words:
     jmp block6
 scan_impl:
     jmp block5
+skip_impl:
+    jmp block9
 sad_impl:
     mov r10,[rsp+8]
     call block7
@@ -145,6 +148,8 @@ sort_words:
     b block6
 scan_impl:
     b block5
+skip_impl:
+    b block9
 sad_impl:
     mov x16,x30
     bl block7
@@ -184,13 +189,13 @@ def search_limit(raw,old,new):
 
 def protected(work,arch,runner,images,single=False,private=False,short=False):
     arm = arch=="aarch64"
-    names = ("cmpbytes","sum64","wrap_sum64","parse64","parse64s","findbyte","radix64","sadbytes","copybytes")
+    names = ("cmpbytes","sum64","wrap_sum64","parse64","parse64s","findbyte","radix64","sadbytes","copybytes","find_skip")
     if arm:
         blocks = template_blocks(work,["T"+name.upper() for name in names])
     else:
         code = (ROOT/"native/task/runtime.s").read_text()
     clang = ["clang","--target="+arch+"-linux-gnu","-c"]
-    entry = ".text\n.global _start, protect, compare_impl, checked, modular, decimal, fields, scan_impl, sort_words, sad_impl, copy_impl\n"+ENTRY[arch]
+    entry = ".text\n.global _start, protect, compare_impl, checked, modular, decimal, fields, scan_impl, skip_impl, sort_words, sad_impl, copy_impl\n"+ENTRY[arch]
 
     def run(*args):
         subprocess.run(args,cwd=work,timeout=30,check=True)
@@ -202,7 +207,7 @@ def protected(work,arch,runner,images,single=False,private=False,short=False):
         else:
             block = code.split("tx_"+name+":")[1].split("tx_"+name+"_end:")[0]
             header = ".intel_syntax noprefix\n"
-            if name in ("findbyte","cmpbytes","wrap_sum64"):
+            if name in ("findbyte","cmpbytes","wrap_sum64","find_skip"):
                 header += code[code.index(".macro tx_byte_range"):code.index("tx_findbyte:")]
             if name in ("sum64","wrap_sum64","copybytes"):
                 macro = ".macro copy_spans" if name == "copybytes" else ".macro tx_word_slice"
@@ -599,7 +604,7 @@ def test_slices(work):
         "propext, Classical.choice, Quot.sound": "bitmap",
     })
     replay_model(work, "FieldScan", {
-        "propext, Quot.sound": "scalar split discard found limit miss earlier later operands requiredColumns orderedTests",
+        "propext, Quot.sound": "scalar overlap overlapWidth split discard found limit miss earlier later operands requiredColumns orderedTests",
         "propext, Classical.choice, Quot.sound": "bounds compactBound",
     })
     wide_checks(work)

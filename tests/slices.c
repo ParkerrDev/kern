@@ -144,6 +144,30 @@ static int sums(int n, int slack) {
 }
 
 // Place both signs and every digit width against each edge of a page.
+// Enumerate every match pattern, including both copies of an overlap.
+// The first page ends at edge on right-edge runs. Use a nonzero start
+// there to distinguish absolute offsets from offsets within the slice.
+extern Word skip_impl(Byte *, Word, Word, Word, Word, Word);
+static int short_skips(Byte *edge, int right) {
+    for (Word n=0; n<=15; ++n) {
+        Word off=right ? PAGE-n : 0;
+        Byte *base=right ? edge-PAGE : edge;
+        for (Word mask=0; mask<(1UL<<n); ++mask) {
+            Byte key=(Byte)(mask ^ (mask>>8));
+            Word hits[16], count=0;
+            for (Word i=0; i<n; ++i) {
+                int match=(mask>>i)&1;
+                base[off+i]=match ? key : (Byte)(key^255);
+                if (match) hits[count++]=off+i;
+            }
+            hits[count]=off+n;
+            for (Word k=0; k<=count; ++k)
+                if (skip_impl(base,off+n,off,n,key,k)!=hits[k]) return 171;
+        }
+    }
+    return 0;
+}
+
 static int decimals(Byte *edge, int right) {
     for (int sign=0; sign<2; ++sign) {
         Word value = 0;
@@ -1063,6 +1087,8 @@ int check(void) {
 #endif
     int result = wide_sums();
     if (result) return result;
+    result = short_skips(x,1);
+    if (result) return result;
     result = decimals(x,1);
     if (result) return result;
     result = searches(x,1);
@@ -1080,6 +1106,8 @@ int check(void) {
     result = searches(x,0);
     if (result) return result;
     result = streams(x,y,0);
+    if (result) return result;
+    result = short_skips(x,0);
     if (result) return result;
     return decimals(x,0);
 }

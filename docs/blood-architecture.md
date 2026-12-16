@@ -2,6 +2,8 @@
 
 [All 24 commands](https://parkerrdev.github.io/metal-lang/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[Short separator searches](fields.md#short-separator-searches) · [28 commands against bawk and the previous runtime](../bench/cli-short-skip.csv)
+
 [Short decimal fields](fields.md#short-decimal-fields) · [28 commands with two compilers and bawk](../bench/cli-short-digits.csv)
 
 [Threshold filters](#threshold-filters) · [28 commands against bawk](https://parkerrdev.github.io/metal-lang/?compare=Blood&rows=thresholds#compare) · [168 comparisons](blood-thresholds.csv)

@@ -694,6 +694,54 @@ correction over 28 commands, three metrics and two baselines.
 See the [archive](../../bench/cli-thresholds.json) and
 [results](../../docs/blood-architecture.md#threshold-filters).
 
+## Short separator searches
+
+Use the [field prerequisites](#field-operations-against-bawk), GNU awk,
+two available logical CPUs and a fresh disk-backed directory. From the
+study revision, rebuild the [baseline](https://github.com/ParkerrDev/metal-lang/commit/4daffc583e4547066e4800ecded8004d7edc742a)
+twice, replacing just the x86-64 skip helper for the candidate.
+
+```sh
+f=build/short-skip
+base=4daffc583e4547066e4800ecded8004d7edc742a
+mkdir -p "$f"
+git archive "$base" Makefile src native utilities/lfields.kn | tar -xf - -C "$f"
+make -j1 -C "$f" metallang
+cp "$f/metallang" "$f/previous"
+python3 - "$f/native/task/runtime.s" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+def split(s):
+    start = s.index("tx_find_skip:")
+    end = s.index("tx_find_skip_end:", start)
+    return s[:start], s[start:end], s[end:]
+prefix, _, suffix = split(p.read_text())
+_, helper, _ = split(Path("native/task/runtime.s").read_text())
+p.write_text(prefix + helper + suffix)
+PY
+make -j1 -C "$f" metallang
+nice -n 18 ionice -c3 taskset -c 26,27 python3 -B -m evaluation.cli.short_skip --frozen "$f" "$f/run.json"
+python3 -B -m unittest evaluation.cli.test_short_skip
+```
+
+For the first run, repeat the setup in a fresh directory. Before the
+second build, apply the [archived difference](history/short-skip-first.patch)
+with `patch -d "$f" -p1 < evaluation/cli/history/short-skip-first.patch`.
+Replace `-m evaluation.cli.short_skip` with
+`-c 'from evaluation.cli.short_skip import first; first.run("First separator study")'`.
+The [earlier archive](../../bench/cli-short-skip-first.json) and
+[CSV](../../bench/cli-short-skip-first.csv) keep that study separate.
+
+The [driver](short_skip.py) pins the compiler images and binaries before
+timing. The first CPU runs one program at a time. The second checks the
+output. The study reuses the [threshold design](#threshold-filters) and
+its historical column names. The [test](test_short_skip.py) compares
+the setup with the [decimal study](#short-decimal-fields) and reconstructs
+the [CSV](../../bench/cli-short-skip.csv) and intervals from the
+[archive](../../bench/cli-short-skip.json). See the
+[results and limits](../../docs/fields.md#short-separator-searches).
+
 ## Short decimal fields
 
 Use the [field prerequisites](#field-operations-against-bawk) and GNU awk.

@@ -87,7 +87,7 @@ for (const stride of [1,2,7,16,33,157]) {
   const data=Buffer.alloc(size)
   for (let at=32;at<size;at+=stride) data[at]=255
   for (let start=32;start<48;start++) {
-    for (const n of [0,1,7,15,16,17,31,32,33,64,65,size-start]) {
+    for (const n of [0,1,7,8,9,10,11,12,13,14,15,16,17,31,32,33,64,65,size-start]) {
       for (const skip of [0,1,2,7,15,16,17,Math.max(0,n-1),n,2**32,high]) {
         query(data,start,n,255,skip)
       }

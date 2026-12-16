@@ -105,6 +105,73 @@ conversion error. It bounds the length of the combined list.
 [Executable tests](../tests/fields.py) check the in-place updates and
 decimal parser on both targets. See the [timings](blood-architecture.md#threshold-filters).
 
+## Short separator searches
+
+The `above 1 45 4 4` filter checks the first column before converting
+the fourth. It must still establish that the fourth column exists on
+every row. In the [decimal study](#short-decimal-fields), elapsed time
+against Blood was inconclusive. With the new search, median elapsed
+time for 393,216 rows was **14.01 ms**. The previous runtime took
+16.94 ms and Blood bawk 0.1.1 took 18.74 ms in the same blocks.
+
+| Measure for this filter | Metal | Previous runtime | Blood | Paired ratio to Blood, simultaneous 95% interval |
+| --- | ---: | ---: | ---: | ---: |
+| Elapsed, ms | 14.01 | 16.94 | 18.74 | 0.773 [0.737, 0.933] |
+| CPU, ms | 12.80 | 15.92 | 18.27 | 0.729 [0.714, 0.744] |
+| Peak RSS, KiB | 756 | 756 | 3,384 | 0.195 [0.174, 0.220] |
+
+### Counting a separator once
+
+For a 10-byte slice, the x86-64 [skip helper](../native/task/runtime.s)
+reads bytes 0 through 7 and 2 through 9. A separator at offset 5 appears
+in both comparisons. Shifting the second mask to begin at bit 2 and
+taking the bitwise union leaves one bit at position 5. Clearing one set
+bit per skipped separator then finds the requested field. Both reads
+stay inside the slice. This path covers lengths 8 through 15. Shorter
+slices use the scalar loop, and longer ones use full 16-byte blocks
+and a scalar tail. The four-argument first-match search is unchanged.
+
+The [Lean model](../proofs/FieldScan.lean) proves the mask identity and
+that the shift fits in 32 bits, assuming the two comparisons produced
+the correct masks. The [guard-page tests](../tests/slices.c) exercise
+every match pattern for lengths 0 through 15 at both boundaries. They
+check every hit and the first miss. The [test driver](../tests/slices.py)
+checks that the helper bytes occur in the compiled programs.
+[Packet tests](../tests/find_skip.mjs) compare native and Wasm output
+with a bytewise oracle.
+
+### Results across 28 commands
+
+Both runs used the [same utility source](../utilities/lfields.kn) and
+the same [previous compiler](https://github.com/ParkerrDev/metal-lang/commit/4daffc583e4547066e4800ecded8004d7edc742a).
+Each compared three programs on five generated files. In each run all
+84 adjusted intervals favored Metal over Blood across elapsed time,
+CPU time and peak RSS. Against the previous runtime, the final build
+improved elapsed time on seven commands and CPU time on eight.
+The other 69 comparisons were inconclusive. Twelve elapsed medians,
+16 CPU medians and 12 peak memory medians rose.
+
+The [first version](../bench/cli-short-skip-first.csv) increased the
+executable from 41,712 to 41,792 bytes. Both two-column conditional
+sums took more elapsed and CPU time than the previous runtime. The
+dense conditional sum took more elapsed time too. The [final version](../bench/cli-short-skip.csv)
+sends slices below eight bytes directly to the scalar loop and shares
+the repeated-byte setup across vector paths. It occupies 41,776 bytes.
+Those five comparisons were inconclusive in the second run. For example,
+the two-column sum testing the second field used 10.698 ms of CPU versus
+10.667 ms previously. The two candidates ran in separate studies, so
+these results cannot isolate the effect of the second change.
+
+These local, unscored runs used a shared Linux x86-64 machine with
+other jobs active. Pilots used the same inputs. Each study checked
+2,688 outputs, including two warmup blocks and 30 measured blocks.
+Each used 10,000 paired bootstrap draws and Bonferroni correction over
+168 comparisons. The adjustment applies within each study. General AWK,
+native AArch64 speed and independent replication remain open.
+See the [first](../bench/cli-short-skip-first.json) and
+[final](../bench/cli-short-skip.json) samples and
+[reproduction instructions](../evaluation/cli/README.md#short-separator-searches).
+
 ## Short decimal fields
 
 The x86-64 [runtime](../native/task/runtime.s) now reads one to seven

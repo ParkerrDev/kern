@@ -38248,12 +38248,12 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "ce8a2b96b98a0950673c4987e4cbaec561f572152e8adf103ab17c8a533ed11b"
+      "sha256": "7d95e2ff694e0279b521f756e497d19001cfcba2d4b77be043c55667af056ee6"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "d0a65dacad14a7ae4e020dbb9cda921f9283c532d51b21379b72f7c96e937e1d"
+      "sha256": "dd6e4c8dd5feab3f1008852fb862d939ca7bacb93aa914ada25ac1239081be2f"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -38273,7 +38273,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "7850123750a2be7fb10bb9da20b79dd800e7c0987a750816fa25c66113b6419b"
+      "sha256": "8cc41adbae0ed7742bcc23a112b7a077e1ede9b4bc78b40ab0db33f151b6e18a"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -39598,7 +39598,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "7850123750a2be7fb10bb9da20b79dd800e7c0987a750816fa25c66113b6419b"
+      "sha256": "8cc41adbae0ed7742bcc23a112b7a077e1ede9b4bc78b40ab0db33f151b6e18a"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -40033,7 +40033,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "efcb7402645d408f9de101b86f4bd3a8700ae2604a6860dab3aa7e08fb54e149"
+      "sha256": "cb960ea6ed52967454aba4d3ae530d59e2a5398b421fc7a8e9a109fc33c1be65"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -40528,7 +40528,7 @@
     "bloodRunsTests": {
       "label": "Byte runs on both CPU targets and WebAssembly",
       "path": "tests/find_skip.mjs",
-      "sha256": "31267c5ab50eec80a6e5e28d6c2a81c9cf7a0a072a6df8ed519778c2077ac94d"
+      "sha256": "b13e669000db86a9a43e8c69c9668517a190dc2589b2a9408e7e20ba6545aa20"
     },
     "bloodRegex": {
       "label": "Eight regular expressions and 768 launches",
@@ -40953,7 +40953,7 @@
     "bloodFieldsProof": {
       "label": "Checked search across groups of matching bytes",
       "path": "proofs/FieldScan.lean",
-      "sha256": "dbcadd46247d73e0736e3ea816a33eb1f2b53cc7b79dead589e2c877fd6ac8b3"
+      "sha256": "35255974a4b79d7fc20e96ee8d3755a2888b7879c0f07aed30b26f463af6ebc7"
     },
     "bloodTyped": {
       "label": "Five utilities after skipping unused directory sizes, 60 rounds",
