@@ -398,14 +398,14 @@ from the tagged slot. For a nonzero key it tries two slots from
 home, skipping the tag with a cached, wrapped successor. A match returns
 the value and a vacancy returns a miss. After two occupied mismatches,
 a table of at least eight slots permits a third check when the masked
-distance from home to the tag is at most two. Those first three physical
-slots then contain exactly the two mismatches and the tag. The next two
-indices are distinct and untagged, even on wrap. At distance two, a
-vacant third slot ends the search. Otherwise, if the slot beyond the
-fourth is vacant, the reader selects between the third and fourth with
-a conditional move. Occupancy beyond the pair only triggers fallback.
-The [distance study](../../evaluation/micro/map_distance.md)
-covers the cutoff. When this shortcut cannot finish a query,
+distance from home to the tag is at most three. At distance zero or
+one, offset three is the next eligible slot. At distance two or three,
+the tag occupies one of those two offsets. The reader checks the other
+one first. A vacancy stops the search. Otherwise a conditional move
+selects that slot on a match and offset four on a mismatch. A hit or
+vacancy at the selected slot finishes the query. Both offsets are
+untagged and distinct even across wrap. The [tagged pair study](../../evaluation/micro/map_tag_pair.md)
+covers both orders. When this shortcut cannot finish a query,
 the ordinary search retries that query from home and handles all
 remaining queries. On entering this search, R10D is free to cache the
 end of the current scalar tail.

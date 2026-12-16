@@ -3295,38 +3295,32 @@ tx_get32s:
 .Lquery_bad:
     mov rax,-22
     ret
-    # Two eligible keys mismatched. If the tag lies at masked distance
-    # 0, 1 or 2 from home, the prefix contains exactly those keys and
-    # the tag. Slots at offsets 3 and 4 are then untagged and distinct
-    # for capacity >= 8. Otherwise restart the bounded search at home.
+    # Two eligible keys mismatched. With at least eight slots, the
+    # first five offsets remain distinct across wrap. For tag distances
+    # zero or one, the next eligible slot is at offset three.
 .Lquery_third:
     cmp esi,7
     jb .Lquery_probe
     mov ecx,r10d
     sub ecx,edx
     and ecx,esi
-    cmp ecx,2
-    ja .Lquery_probe
-    # When the first two probes precede the tag, examine the pair
-    # after it. For an earlier tag use a single extra probe.
-    jne .Lquery_short
     lea eax,[rdx+3]
-    and eax,esi
-    mov ecx,[rdi+rax*8]
-    test ecx,ecx
-    je .Lquery_vacant
-    # Occupancy beyond the pair only selects the general search.
-    # It cannot establish whether either member matches.
-    lea ecx,[rax+2]
-    and ecx,esi
-    cmp dword ptr [rdi+rcx*8],0
-    jne .Lquery_probe
-    mov r8,[rdi+rax*8]
-    inc eax
+    cmp ecx,2
+    ja .Lquery_later
+    jb .Lquery_short
+    # At distances two and three the tag consumes one of those
+    # offsets. Probe the other first, then offset four. Both are
+    # untagged. Never look past a vacancy in the first slot.
+.Lquery_pair_start:
     and eax,esi
     mov rcx,[rdi+rax*8]
-    cmp r8d,edx
-    cmove rcx,r8
+    test ecx,ecx
+    je .Lquery_vacant
+    lea eax,[rdx+4]
+    and eax,esi
+    mov r8,[rdi+rax*8]
+    cmp ecx,edx
+    cmovne rcx,r8
     # The selected slot must match or be vacant. A vacant slot
     # supplies both a clear presence byte and a zero high word.
     mov r8d,ecx
@@ -3339,7 +3333,6 @@ tx_get32s:
     shr rcx,32
     jmp .Lquery_emit
 .Lquery_short:
-    lea eax,[rdx+3]
     and eax,esi
     mov rcx,[rdi+rax*8]
     cmp ecx,edx
@@ -3364,6 +3357,12 @@ tx_get32s:
     # EAX is zero, and the entire group is exhausted.
     mov al,8
     jmp .Lquery_check
+    # A tag at distance three leaves offset two available.
+.Lquery_later:
+    cmp ecx,3
+    ja .Lquery_probe
+    dec eax
+    jmp .Lquery_pair_start
 tx_get32s_end:
 
 tx_count32:

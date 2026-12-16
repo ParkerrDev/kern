@@ -842,4 +842,30 @@ theorem neighborReply (valid : Valid cap s f) (nz : k ≠ 0)
     | false => rfl
     | true => exact False.elim (((candidate valid tag).mpr h).elim mismatch.1 mismatch.2)
 
+/- The zero tag consumes one of offsets two and three. The other
+   offset precedes four, and all three stay distinct across wrap. -/
+theorem tagPair (home distance : Nat) (large : 8 ≤ cap) (inside : home < cap)
+    (near : distance = 2 ∨ distance = 3) :
+    let idx := fun j => (home + j) % cap
+    let third := 2 + (if distance < 3 then 1 else 0)
+    third = 3 - (distance - 2) ∧
+    [2,3,4].filter (· != distance) = [third,4] ∧
+    idx third ≠ idx distance ∧ idx 4 ≠ idx distance ∧ idx third ≠ idx 4 := by
+  have wrap (j : Nat) (h : j ≤ 4) :
+      (home + j) % cap = if home + j < cap then home + j else home + j - cap := by
+    split
+    · exact Nat.mod_eq_of_lt (by omega)
+    · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+  rcases near with rfl | rfl
+  · refine ⟨rfl, rfl, ?_⟩
+    change (home + 3) % cap ≠ (home + 2) % cap ∧
+      (home + 4) % cap ≠ (home + 2) % cap ∧ (home + 3) % cap ≠ (home + 4) % cap
+    rw [wrap 2 (by decide), wrap 3 (by decide), wrap 4 (by decide)]
+    repeat' first | split | omega
+  · refine ⟨rfl, rfl, ?_⟩
+    change (home + 2) % cap ≠ (home + 3) % cap ∧
+      (home + 4) % cap ≠ (home + 3) % cap ∧ (home + 2) % cap ≠ (home + 4) % cap
+    rw [wrap 2 (by decide), wrap 3 (by decide), wrap 4 (by decide)]
+    repeat' first | split | omega
+
 end DirectMap

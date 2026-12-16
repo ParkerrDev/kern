@@ -385,6 +385,26 @@ static int tag_distance(Byte *t) {
             }
         }
     }
+    // Move the tag through every slot. Exercise both orders of the
+    // tag and third probe, with vacancies, full cycles and extreme values.
+    for (Word tag=0; tag<8; ++tag) {
+        for (Word distance=2; distance<=3; ++distance) {
+            Word home=(tag+8-distance)%8;
+            if (reset32(t,8,8)) return 97;
+            for (Word j=1; j<=tag; ++j)
+                if (put32(t,8,8*j,j)) return 98;
+            if (put32(t,8,0,0xffffffff)) return 99;
+            for (Word n=0; n<=7-tag; ++n) {
+                if (n && put32(t,8,home+8*(8+n),n%2 ? 0 : 0xffffffff)) return 100;
+                for (Word j=1; j<=n+1; ++j) {
+                    little(s,home+8*(8+j));
+                    if (get32s(t,a)!=10 || d[0]!=(j<=n) || d[5]!=1) return 101;
+                    for (Word i=1; i<=4; ++i)
+                        if (d[i]!=(j<=n && j%2==0 ? 255 : 0) || d[i+5]!=255) return 102;
+                }
+            }
+        }
+    }
     return 0;
 }
 

@@ -639,6 +639,12 @@ GUIDES = {
     "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
     "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
     "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
+    "mapTagPair": ("Lookup pairs around the zero tag", "evaluation/micro/map_tag_pair.md"),
+    "mapTagPairCode": ("Measure and replay tagged pairs", "evaluation/micro/map_tag_pair.py"),
+    "mapTagPairTests": ("Verify tagged pairs and measurements", "evaluation/micro/test_map_tag_pair.py"),
+    "mapTagPairTable": ("Tagged pair comparisons", "evaluation/micro/history/map_tag_pair/comparisons.csv"),
+    "mapTagPairPrograms": ("Tagged pair programs and host conditions", "evaluation/micro/history/map_tag_pair/programs.json"),
+    "mapTagPairSamples": ("Tagged pair timing samples", "evaluation/micro/history/map_tag_pair/samples.xz"),
     "mapLanes": ("Reusing wrapped lookup masks", "evaluation/micro/map_lanes.md"),
     "mapLanesCode": ("Measure and replay wrapped lanes", "evaluation/micro/map_lanes.py"),
     "mapLanesTests": ("Verify wrapped lanes and measurements", "evaluation/micro/test_map_lanes.py"),
@@ -1738,7 +1744,9 @@ def related(group, key, row):
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") == "hash_map_lookup":
-            return [*SUITES["BS-MICRO"], "mapLanes", "mapLanesCode", "mapLanesTests",
+            return [*SUITES["BS-MICRO"], "mapTagPair", "mapTagPairCode", "mapTagPairTests",
+                    "mapTagPairTable", "mapTagPairPrograms", "mapTagPairSamples",
+                    "mapLanes", "mapLanesCode", "mapLanesTests",
                     "mapLanesTable", "mapLanesPrograms", "mapLanesSamples",
                     "mapDistance", "mapDistanceCode", "mapDistanceTests",
                     "mapDistanceTable", "mapDistancePrograms", "mapDistanceSamples",
