@@ -122,3 +122,33 @@ nice -n 15 python3 -m evaluation.quorum.paired --operands --cpu 10 --prior "$pri
 nice -n 15 python3 -m evaluation.quorum.paired --operands --cpu 10 --prior "$prior/metal" --reverse build/repeat.json
 nice -n 15 python3 -m evaluation.quorum.instructions --cpu 10 --prior "$prior/metal" build/counts.json
 ```
+
+## One bounds check for adjacent fields
+
+The next [x86-64 optimization](../../src/task_word.s) recognizes a whole list of two to 32 `load32` arguments. Every field must read the same buffer through the same frame slot, starting at the base and advancing by four bytes. The compiler checks the entire instruction sequence and all failure targets. Any intervening effect, different source or gap keeps the individual checks.
+
+For a buffer of size `n` and last byte offset `k`, an unsigned comparison against `n-3-k` rejects negative bases and leaves four bytes for the last field. If the buffer cannot fit the group even at zero, the compiler retains the original path. Loads still run in argument order, zero-extend each word and use the same argument stack budget. The [proof](../../proofs/WordArguments.lean) covers the range equivalence, representable offsets and address equality. The [tests](test_word_arguments.py) cover emitted code, unaligned inputs, high bits, short buffers, extreme indices, effects and fallback cases. The machine code matcher itself is outside the proof.
+
+[First run](fields.json) and [reverse run](fields-repeat.json) use the same direct-selection source, same nine inputs and same six orders per input repeated three times as the previous study. All 984 launches matched the oracle. User instruction medians come from [27 separate executions](field-counts.json).
+
+| Direct selection | Bytes | First wall time | Reverse wall time | Median user instructions |
+| --- | ---: | ---: | ---: | ---: |
+| Metal before | 1,901 | 0.781 ms | 0.701 ms | 11,276,446 |
+| Metal after | 1,763 | 0.744 ms | 0.663 ms | 9,703,563 |
+| Pomarlang | 11,544 | 0.823 ms | 0.734 ms | 4,157,140 |
+
+Within blocks, median time fell by 5.0% and 5.5% from the prior Metal build, with 132 and 122 faster pairs out of 162. Against Pomarlang the reductions were 9.7% and 9.4%, with 160 and 152 faster pairs. Both runs recorded CPU pressure and rising throttle counters. Compare within each session. Pomarlang still retired fewer instructions. The Metal compiler's text grew by 329 bytes as measured by GNU size. Build latency was not measured.
+
+Use this revision and the toolchains above. The earlier executable must match the previous study's digest.
+
+```sh
+prior=$(mktemp -d)
+git archive 5516e98f src native Makefile | tar -C "$prior" -xf -
+make -j1 -C "$prior" metal
+make -j1 metal metal-cross
+lean -j1 -DwarningAsError=true proofs/WordArguments.lean
+python3 -m unittest evaluation.quorum.test_quorum evaluation.quorum.test_operands evaluation.quorum.test_word_arguments
+nice -n 15 python3 -m evaluation.quorum.paired --operands --baseline operands --cpu 10 --prior "$prior/metal" build/fields.json
+nice -n 15 python3 -m evaluation.quorum.paired --operands --baseline operands --cpu 10 --prior "$prior/metal" --reverse build/fields-repeat.json
+nice -n 15 python3 -m evaluation.quorum.instructions --fields --cpu 10 --prior "$prior/metal" build/field-counts.json
+```

@@ -936,3 +936,88 @@ t_bit_test:
     emit 0x0f,0x92,0xc0
     jmp .Lword_fast
 .endif
+
+# R15 starts the entire argument list, R12 holds the checked arity.
+# A frame base followed by adjacent +4 byte offsets needs one unsigned
+# range check. Require exactly the ordinary load32 lowering for every
+# argument, including the same buffer, frame slot and failure target.
+# There is no intervening call, store, user branch or observable effect.
+t_word_arguments:
+    cmp r12,2
+    jb .Largs_keep
+    cmp r12,32                     # last displacement must fit imm8
+    ja .Largs_keep
+    cmp qword ptr [t_opt],0
+    je .Largs_keep
+    mov rax,[arm_target]
+    or rax,[wasm_target]
+    jnz .Largs_keep
+    mov rcx,r12
+    shl ecx,5                      # 28 bytes, then 32 per additional word
+    lea rax,[r15+rcx-4]
+    cmp rax,[code_end]
+    jne .Largs_keep
+    cmp word ptr [r15],0x8b48
+    jne .Largs_keep
+    cmp byte ptr [r15+2],0x85
+    jne .Largs_keep
+    mov r8d,[r15+9]                # exclusive limit for one load
+    lea r9,[r12*4-4]
+    cmp r8d,r9d
+    jbe .Largs_keep
+    mov r10d,[r15+23]              # buffer displacement
+    mov eax,r10d
+    add eax,r9d
+    jo .Largs_keep
+    lea rsi,[r15+7]
+    xor ecx,ecx
+    jmp 2f
+1:  mov rax,[rsi]
+    xor rax,[r15]
+    shl rax,8                      # compare all seven frame-read bytes
+    jnz .Largs_keep
+    mov eax,[rsi+7]
+    and eax,0xffffff
+    cmp eax,0xc08348               # add rax,imm8
+    jne .Largs_keep
+    cmp [rsi+10],cl
+    jne .Largs_keep
+    add rsi,11
+2:  cmp word ptr [rsi],0x3d48      # cmp rax,imm32
+    jne .Largs_keep
+    cmp [rsi+2],r8d
+    jne .Largs_keep
+    cmp word ptr [rsi+6],0x830f    # jae task failure
+    jne .Largs_keep
+    movsxd rax,dword ptr [rsi+8]
+    lea rax,[rsi+rax+12]
+    cmp rax,[t_error]
+    jne .Largs_keep
+    cmp dword ptr [rsi+12],0x07848b41
+    jne .Largs_keep
+    cmp [rsi+16],r10d
+    jne .Largs_keep
+    cmp byte ptr [rsi+20],0x50
+    jne .Largs_keep
+    add rsi,21
+    add ecx,4
+    cmp ecx,r9d
+    jbe 1b
+
+    # The original first check now proves all offsets are nonnegative,
+    # representable and in range. Keep the original argument stack order
+    # and charge. ECX zero-extends, leaving the base in RAX throughout.
+    sub r8d,r9d
+    mov [r15+9],r8d
+    lea rdi,[r15+19]
+    mov rcx,r12
+3:  mov dword ptr [rdi],0x078c8b41 # mov ecx,[r15+rax+disp32]
+    mov [rdi+4],r10d
+    mov byte ptr [rdi+8],0x51      # push rcx
+    add r10d,4
+    add rdi,9
+    dec ecx
+    jnz 3b
+    mov [code_end],rdi
+.Largs_keep:
+    ret

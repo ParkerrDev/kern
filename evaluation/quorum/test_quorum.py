@@ -152,13 +152,19 @@ class Quorum(unittest.TestCase):
                 self.assertCountEqual(neighbours, list(itertools.permutations(paired.CASES, 2)) * 2)
 
     def test_operand_runs(self):
-        original = report("paired")
-        candidate = report("operands")["programs"]
+        self.check_selection("paired", "operands", "instructions")
+
+    def test_field_runs(self):
+        self.check_selection("operands", "fields", "field-counts")
+
+    def check_selection(self, previous, study, counters):
+        original = report(previous)
+        candidate = report(study)["programs"]
         self.assertEqual(candidate["baseline"], original["programs"]["middle"])
         self.assertEqual(candidate["peer"], original["programs"]["peer"])
         self.assertEqual(candidate["middle"]["source"], candidate["baseline"]["source"])
         self.assertNotEqual(candidate["middle"]["artifact"], candidate["baseline"]["artifact"])
-        for reverse, name in enumerate(("operands", "operands-repeat")):
+        for reverse, name in enumerate((study, study + "-repeat")):
             data = report(name)
             self.assertEqual(data["reverse"], bool(reverse))
             self.assertEqual(data["inputs"], original["inputs"])
@@ -172,7 +178,7 @@ class Quorum(unittest.TestCase):
                 cases = [c for block, seed, c, *_ in data["runs"] if block >= 0 and seed == fixture["seed"]]
                 orders = [tuple(cases[i:i+3]) for i in range(0, len(cases), 3)]
                 self.assertCountEqual(orders, list(itertools.permutations(candidate)) * 3)
-        counts = report("instructions")
+        counts = report(counters)
         self.assertEqual(counts["programs"], candidate)
         self.assertEqual(counts["event"], "cpu_core/instructions/u")
         self.assertCountEqual([(seed, case) for seed, case, _ in counts["runs"]],

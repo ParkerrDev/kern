@@ -31,7 +31,7 @@ def schedule(reverse, operands=False):
             yield block, SEED + block % 9, case
 
 
-def prepare(work, prior, operands):
+def prepare(work, prior, operands, baseline="paired"):
     reference = json.loads((HERE / "results.json").read_text())
     programs = {}
     subprocess.run(["cc", "-O2", TIMER, "-o", work / "timer"], check=True, timeout=30)
@@ -49,7 +49,7 @@ def prepare(work, prior, operands):
         programs[case] = dict(source=sha(source.read_bytes()), artifact=sha(exe.read_bytes()),
                               bytes=exe.stat().st_size)
     if operands:
-        previous = json.loads((HERE / "paired.json").read_text())["programs"]
+        previous = json.loads((HERE / f"{baseline}.json").read_text())["programs"]
         expected = {"baseline": previous["middle"]["artifact"], "peer": previous["peer"]["artifact"]}
     else:
         expected = {"prior": reference["artifacts"]["metal"], "pomar": reference["artifacts"]["pomar"]}
@@ -70,9 +70,9 @@ def prepare(work, prior, operands):
     return programs
 
 
-def measure(work, prior, cpu, reverse, capture, operands=False):
+def measure(work, prior, cpu, reverse, capture, operands=False, baseline="paired"):
     os.sched_setaffinity(0, {cpu})
-    programs = prepare(work, prior, operands)
+    programs = prepare(work, prior, operands, baseline)
     inputs, answers = [], {}
     for seed in range(SEED, SEED + 9):
         data, answers[seed] = fixture(seed)
@@ -122,12 +122,17 @@ if __name__ == "__main__":
     parser.add_argument("--cpu", type=int, required=True)
     parser.add_argument("--prior", type=Path, required=True)
     parser.add_argument("--operands", action="store_true", help="compare only direct selection")
+    parser.add_argument("--baseline", choices=("paired", "operands"), default="paired",
+                        help="direct selection report that pins the earlier executable")
     parser.add_argument("--reverse", action="store_true")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
+    if not args.operands and args.baseline != "paired":
+        parser.error("--baseline requires --operands")
     host = args.output.with_suffix(".host.json")
     with tempfile.TemporaryDirectory(dir="build") as temp, Capture(host, exclude=[args.cpu]) as capture:
-        result = measure(Path(temp), args.prior.resolve(), args.cpu, args.reverse, capture, args.operands)
+        result = measure(Path(temp), args.prior.resolve(), args.cpu, args.reverse, capture,
+                         args.operands, args.baseline)
     info = capture.report
     result["host_observation"] = dict(sha256=sha(host.read_bytes()), samples=info["samples"],
                                       risks=info["risks"], gaps=info["gaps"], review=info["review"],

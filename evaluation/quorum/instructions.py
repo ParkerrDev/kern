@@ -10,10 +10,11 @@ from evaluation.observe import write_report
 from .paired import HERE, SEED, fixture, prepare
 
 
-def collect(work, cpu, prior, event):
+def collect(work, cpu, prior, event, fields=False):
     os.sched_setaffinity(0, {cpu})
-    reference = json.loads((HERE / "operands.json").read_text())
-    programs = prepare(work, prior, True)
+    filename = "fields.json" if fields else "operands.json"
+    reference = json.loads((HERE / filename).read_text())
+    programs = prepare(work, prior, True, "operands" if fields else "paired")
     if programs != reference["programs"]:
         raise ValueError("selection artifacts differ from timed binaries")
     rows = []
@@ -38,9 +39,10 @@ def collect(work, cpu, prior, event):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cpu", type=int, required=True)
+    parser.add_argument("--fields", action="store_true", help="use the adjacent field study")
     parser.add_argument("--event", default="cpu_core/instructions/u")
     parser.add_argument("--prior", type=Path, required=True)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(dir="build") as temp:
-        write_report(args.output, collect(Path(temp), args.cpu, args.prior.resolve(), args.event))
+        write_report(args.output, collect(Path(temp), args.cpu, args.prior.resolve(), args.event, args.fields))

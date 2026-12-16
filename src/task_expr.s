@@ -941,6 +941,7 @@ t_read_source:
 t_user:
     save
     want 40
+    mov r15,[code_end]
     xor r12d,r12d
     cmp qword ptr [tok],41
     je 2f
@@ -965,6 +966,7 @@ t_user:
 2:  cmp r12,[rbx+F_COUNT]
     jne arity
     want 41
+    call t_word_arguments
     call t_proc_call
     done
 

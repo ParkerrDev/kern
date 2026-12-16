@@ -40135,7 +40135,7 @@
     "literalMaskSource": {
       "label": "Native word instructions and mask selection",
       "path": "src/task_word.s",
-      "sha256": "27e20bb9ad5646aa4841b8c8a2fd7e46921971146ea8769b513c524dc345ff38"
+      "sha256": "a8eb973eae123a14331107871ebcd3cc9a8b712fc639ebe6deb21e3d6ce2c2c9"
     },
     "literalMaskSizes": {
       "label": "Rebuild and audit the six utility binaries",
