@@ -71,7 +71,7 @@ LF ends a record. The last record may omit LF. Every output record
 ends in LF. Arguments cannot contain LF and a substitution needs a
 nonempty search string. The stream may exceed memory. Limits are
 16 MiB per input record excluding LF, 64 selected columns numbered
-1 through 4,096, 16,384 distinct keys and 8 MiB of distinct key bytes.
+1 through 4,096, 131,072 distinct keys and 8 MiB of distinct key bytes.
 Padded fields accept a minimum width from 1 to 65,536.
 Invalid requests, malformed numbers, overflow and limit failures exit
 with status 2. Earlier output may already have been written.
@@ -79,6 +79,28 @@ with status 2. Earlier output may already have been written.
 [Source](../utilities/lfields.kn) and [differential tests](../tests/fields.py)
 cover the native build and emulated AArch64. Run `make fields-test`
 to exercise both, including inputs larger than the record buffer.
+
+## Grouping by key
+
+`count`, `freq` and `mean` share a growing index. Each entry holds an
+18-bit hash and a one-based key number. Zero means vacant. A hash match
+still requires equal lengths and equal bytes. The key numbers preserve
+first-seen order. The index starts at 1,024 slots. When a new key would
+take it past half full, the utility moves just the index entries to a
+fresh table twice as large. Repeated keys still work at either limit.
+
+The [Lean model](../proofs/FieldIndex.lean) checks entry decoding, table
+bounds, linear probing and how insertion preserves earlier probe paths.
+The [tests](../tests/fields.py) exercise collisions at the last slot,
+repeated keys at capacity and both limits independently.
+
+In [two local comparisons](../evaluation/field_index/README.md), all three
+operations handled 65,536 distinct keys. The old executable stopped at
+16,384. At that earlier limit, peak memory rose by 204 to 240 KiB over
+the old build. At 128 keys, median elapsed time rose for `mean` and
+`freq` in both sessions. The intervals included parity. Metal had lower
+median elapsed time, CPU time and peak memory than Blood bawk on all
+nine workloads in both sessions. The runs were unscored.
 
 ## Thresholds in argument order
 

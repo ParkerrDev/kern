@@ -273,6 +273,36 @@ def word_cases():
     yield ["-w", "sumgt", "2", "1", "5"], b"3  ", None
 
 
+def group_limits():
+    # Force distinct eight-byte keys to share the final slot at every size.
+    # Their probe chain wraps past zero, including after a rebuild.
+    inverse = pow(11400714819323198485, -1, 2**64)
+    keys = []
+    for tail in range(128):
+        word = ((((2**18-1) << 46) + tail) * inverse % 2**64) ^ 8
+        name = word.to_bytes(8, "little")
+        if b"\t" not in name and b"\n" not in name:
+            keys.append(name)
+    keys.extend(b"k%d" % i for i in range(131072-len(keys)))
+    raw = b"\n".join(keys)
+    back = b"\n".join(reversed(keys))
+    # Both sides of the previous ceiling, then a repeat at full occupancy.
+    first = [b"k%d" % i for i in range(16385)]
+    yield ["count", "1"], b"\n".join(first), b"".join(k+b"\t1\n" for k in first)
+    yield ["count", "1"], raw+b"\n"+back, b"".join(k+b"\t2\n" for k in keys)
+    yield ["count", "1"], raw+b"\nextra", None
+    yield ["freq"], raw+b"\t\t"+back, b"".join(k+b"\t2\n" for k in keys)
+    yield ["freq"], raw+b"\textra", None
+    values = b"".join(k+b"\t-3\n" for k in keys)
+    yield ["mean", "1", "2"], values+b"".join(k+b"\t6\n" for k in reversed(keys)), (
+        b"".join(k+b"\t1.5\n" for k in keys))
+    yield ["mean", "1", "2"], values+b"extra\t3", None
+    yield ["mean", "1", "2"], values+keys[0]+b"\t-9223372036854775806", None
+    full = b"x" * (8 * 1024 * 1024)
+    yield ["count", "1"], full+b"\n\n"+full, full+b"\t2\n\t1\n"
+    yield ["count", "1"], full+b"\nx", None
+
+
 def large():
     raw = b"x" * LIMIT
     yield ["-w", "pick", "1"], raw, raw + b"\n"
@@ -282,7 +312,7 @@ def large():
     yield ["eq", "1", "q"], raw + b"z\n", None
     yield ["sub", "y", "q"], raw + b"z", None
     yield ["sum", "2"], (b"x" * 4094 + b"\t1\n") * 9000, b"9000\n"
-    yield ["count", "1"], b"".join(f"k{i}\n".encode() for i in range(16385)), None
+    yield from group_limits()
     yield ["count", "1"], b"k" * (8 * 1024 * 1024 + 1), None
 
 
@@ -327,6 +357,13 @@ def numeric(emulate):
     compiler = Path("slop-cross" if emulate else "slop").resolve()
     opts = ["--target", "aarch64"] if emulate else []
     with tempfile.TemporaryDirectory(dir="build") as work:
+        if not emulate:
+            from call_registers import replay_model
+            replay_model(Path(work), "FieldIndex", {
+                "propext": "insert preserve",
+                "propext, Quot.sound": "grow relocate home reaches",
+                "propext, Classical.choice, Quot.sound": "layout occupancy unpack advance",
+            })
         exe = Path(work)/"numeric"
         command = ["qemu-aarch64-static", exe] if emulate else [exe]
         fixtures = {"progression": [([], b"", b"99999990000000\n")],

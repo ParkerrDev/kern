@@ -18,16 +18,19 @@ task {
   var last;
   words spans[8192];
   var total;
-  words buckets[32768];
-  words cuts[16385];
-  words counts[16384];
+  # Successive zeroed tables of 1024, 2048, ... 262144 slots.
+  words buckets[523264];
+  var capacity;
+  var drop;
+  words cuts[131073];
+  words counts[131072];
   buf names[8388608];
   var distinct;
 
   words totals[64];
   words limits[64];
   words decimalScale[10];
-  words sums[16384];
+  words sums[131072];
   var scale;
   var lines;
   var average:f64;
@@ -343,6 +346,27 @@ task {
     return 0;
   }
 
+  # Each nonzero entry holds an 18-bit hash above a one-based key id.
+  # A new table starts just past the old one. Growing only moves entries,
+  # leaving the key bytes, counts, sums and first-seen order untouched.
+  proc grow() {
+    let base=capacity-1024;
+    var i=base;
+    let next=base+capacity;
+    capacity=capacity*2;
+    drop=drop-1;
+    while i<next {
+      let entry=buckets[i];
+      if entry!=0 {
+        var slot=shr(entry,18+drop);
+        while buckets[next+slot]!=0 { slot=bit(slot+1,capacity-1); }
+        buckets[next+slot]=entry;
+      }
+      i=i+1;
+    }
+    return 0;
+  }
+
   # Open addressing at up to half occupancy. Compare complete keys even
   # after a hash hit. Dense ids preserve the order of first appearance.
   proc tally(start,n,amount) {
@@ -366,26 +390,38 @@ task {
         j=j+1;
       }
     }
-    var slot=i64(shr(h,49));
-    while buckets[slot]!=0 {
-      let key=buckets[slot]-1;
-      let at=cuts[key];
-      if cuts[key+1]-at==n && cmpbytes(names,at,data,start,n)==0 {
-        counts[key]=counts[key]+1;
-        if mode==12 { sums[key]=sums[key]+amount; }
-        return 0;
+    let hash=i64(shr(h,46));
+    var base=capacity-1024;
+    var slot=shr(hash,drop);
+    var entry=buckets[base+slot];
+    while entry!=0 {
+      if shr(entry,18)==hash {
+        let key=bit(entry,262143)-1;
+        let at=cuts[key];
+        if cuts[key+1]-at==n && cmpbytes(names,at,data,start,n)==0 {
+          counts[key]=counts[key]+1;
+          if mode==12 { sums[key]=sums[key]+amount; }
+          return 0;
+        }
       }
-      slot=bit(slot+1,32767);
+      slot=bit(slot+1,capacity-1);
+      entry=buckets[base+slot];
     }
     if distinct==len(counts) { fail("lfields: too many keys"); }
     let used=cuts[distinct];
     if n>len(names)-used { fail("lfields: key bytes exceed 8 MiB"); }
+    if distinct*2==capacity {
+      grow();
+      base=capacity-1024;
+      slot=shr(hash,drop);
+      while buckets[base+slot]!=0 { slot=bit(slot+1,capacity-1); }
+    }
     copybytes(names,used,data,start,n);
     counts[distinct]=1;
     if mode==12 { sums[distinct]=amount; }
     distinct=distinct+1;
     cuts[distinct]=used+n;
-    buckets[slot]=distinct;
+    buckets[base+slot]=shl(hash,18)+distinct;
     return 0;
   }
 
@@ -889,6 +925,8 @@ task {
 
   proc main() {
     arguments();
+    capacity=1024;
+    drop=8;
     var n=0;
     while true {
       var room=len(data)-n;
