@@ -117,6 +117,80 @@ A nonempty quoted run contributes one integer per source byte. For example, `lis
 
 Both CPU backends check bounds again before indexed loads. The compiler emits each dynamically read list once in the read-only image, and emits no table for proof-only reads. The [Lean model](../proofs/Lists.lean) checks lookup by repeated stores, the unsigned guard, word boundaries and address arithmetic. It assumes correct parsing, instruction semantics and a readable image. Run `make list-test` to replay it alongside executable tests.
 
+#### Bounds for values read from a list
+
+```slop
+list v { 0 -2 3 0 }
+fn main(i) = -9223372036854775808 / v[clamp(i,1,2)]
+```
+
+This builds with `--no-solver`. The two reachable divisors are -2 and 3.
+Their interval includes zero and -1, but neither appears in those rows.
+Widen the index to include row 3 and division by zero becomes possible.
+Replace 3 with -1 and the quotient overflows.
+
+The [compiler](../src/lists.s) checks the index before deriving any facts
+about the value. For an immutable list, table column or generated coordinate
+list it scans the closed interval of possible indices, recording the signed
+minimum and maximum and whether -1, 0 or 1 are absent. If only the solver
+can prove the index, it uses the entire nonempty column. It does not use
+this rule for task reads or proof-only expressions. Runtime guards remain
+in place.
+
+Each list keeps its last two scanned ranges. A new declaration resets
+both keys, including on an incremental edit. [Lean](../proofs/Lists.lean)
+proves coverage for every row in a scanned slice and uniqueness of the
+range keys. The assembly that selects the slice and stores the entries
+remains trusted. [List tests](../tests/lists.py) exercise negative values,
+signed limits and eviction. [Session tests](../tests/session.py) replace
+a safe row with zero or -1 on each target and check that the last valid
+image survives rejection.
+
+#### Checking programs that read columns
+
+The [replay](../evaluation/builds/column_ranges.py) compares
+[106b32e](https://github.com/ParkerrDev/slop-lang/commit/106b32ef8a848ea22c772d9d444167e3c8edba96)
+with this change. Each of the first three sources lost one overflow
+query. All other solver text matched. For a separate image comparison,
+the runner added a `main` calling each source's existing function.
+All nine images matched byte for byte across x86-64, AArch64 and Wasm.
+The first two programs also built with the solver disabled. The profile
+still needed four queries.
+
+| Source or access pattern | Queries before and after | Median check time in ms before and after | Faster pairs |
+| --- | ---: | ---: | ---: |
+| [Specialization](../evaluation/selfhost/evidence/specialization/objective.kn) | 1 to 0 | 15.122 to 1.597 | 30/30 |
+| [Training](../evaluation/selfhost/evidence/tuning/training.kn) | 1 to 0 | 13.041 to 1.615 | 30/30 |
+| [Profile](../examples/synthesis/profile.kn) | 5 to 4 | 14.739 to 13.188 | 30/30 |
+| Full column | 0 to 0 | 2.746 to 2.778 | 15/30 |
+| Full and partial | 0 to 0 | 2.739 to 2.779 | 17/30 |
+| Two partial ranges | 0 to 0 | 2.745 to 2.688 | 23/30 |
+| Three partial ranges | 0 to 0 | 2.973 to 3.315 | 3/30 |
+
+The last four sources each read a 256-word list in 1,000 functions.
+Cycling through three partial ranges evicts the next range on every
+read. This case was slower in 27 pairs. The full-column and mixed cases
+also had slightly higher medians. Compiler text grew by 253 bytes with
+no increase in static storage.
+
+These are local, unscored fresh-process checks with warm filesystem
+caches. Each case has one warmup pair and 30 measured pairs in balanced
+random order on one logical CPU. The host recorded CPU and I/O pressure.
+The programs were selected for the affected queries and cache patterns.
+They do not establish cold build times or performance against other languages.
+
+See the [samples](../evaluation/builds/history/column_ranges/timings.csv),
+[run details and image hashes](../evaluation/builds/history/column_ranges/run.json)
+and [evidence tests](../evaluation/builds/test_column_ranges.py).
+Save `kern-cross` from the linked revision as `./baseline-cross`. With
+the solver installed, choose an available CPU and a new CSV path.
+
+```sh
+make -j1 kern-cross
+taskset -c 26 python3 -m evaluation.builds.column_ranges build/columns.csv --previous ./baseline-cross
+python3 -m unittest evaluation.builds.test_column_ranges
+```
+
 ### Native integer tables
 
 ```slop
@@ -259,9 +333,10 @@ The [color checks](../evaluation/builds/call_colors.mjs) compare both scalar
 versions with integer formulas on 1,000 input triples. The [Wasm suite](../tests/wasm.mjs)
 also exercises batch output.
 
-Build `kern` at the linked revision and save it as `./baseline`. With the
-current compiler and solver installed, choose an available CPU and a fresh
-CSV path.
+Build `kern` at the linked revision and save it as `./baseline`. Run this
+historical replay at [719c300](https://github.com/ParkerrDev/slop-lang/commit/719c300011242e3ff477b480e0f90afcc866018b)
+with the solver installed. Later column bounds change the expected queries.
+Choose an available CPU and a fresh CSV path.
 
 ```sh
 python3 -m evaluation.builds.call_ranges ./baseline

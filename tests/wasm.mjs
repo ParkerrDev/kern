@@ -2441,6 +2441,9 @@ async function language() {
                 'fn main(x,y)=65536*pack(x,y)+pack(y,x)',
                 [[lo,hi],[hi,lo],[255n,255n],[0n,0n]], ['--no-solver'])
   reject('fn f(x)=x/2 fn main(x)=f(x)*3', 'E30')
+  await compare('list v{0 -2 3 0} fn main(i)=-9223372036854775808/v[clamp(i,1,2)]',
+                [[lo],[0n],[1n],[2n],[hi]], ['--no-solver'])
+  reject('list v{0 -2 3 0} fn main(i)=100/v[clamp(i,1,3)]', 'E31')
   const gap = 'fn main(x,y,z)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); let c=clamp(z,-100,100); '
   await compare(gap + 'if a<b<c {'+lo+'/(a-c)} else {0}}',
                 [[-1n,0n,1n],[lo,0n,hi],[1n,0n,1n],[0n,0n,0n]], ['--no-solver'])

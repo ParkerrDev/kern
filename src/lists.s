@@ -16,7 +16,14 @@ list_terms: .skip 508*8
 used_lists: .quad 0
 .equ LIST_LINK,F_NAMES
 .equ LIST_FIXUP,F_CODE
+# LIST_READ owns two triples of otherwise unused function fields.
+# Each stores a 32-bit slice key, a 32-bit tag and two signed words.
+.equ LIST_RECENT,F_ARGS           # F_ARGS, F_SIG, F_ENS
+.equ LIST_PRIOR,F_NAT            # F_NAT, F_LEFT, F_RIGHT
 .text
+.pushsection .rodata
+list_keep: .byte 255-NO_MINUS_ONE,255-NO_ZERO,255-NO_ONE
+.popsection
 list_declaration:
     save
     cmp qword ptr [laws_only],0
@@ -93,6 +100,8 @@ begin_list:
     call declaration_room
     mov [rbx],r13
     mov qword ptr [rbx+F_KIND],LIST_READ
+    mov dword ptr [rbx+LIST_RECENT],0
+    mov dword ptr [rbx+LIST_PRIOR],0
     mov rdi,r13
     prepare_name f_root,rbx,F_INDEX
     ret
@@ -308,11 +317,87 @@ list_load:
 1:  cat rax,select_,list_smt,r13,space,r9,shut
 2:  call integer
     test ebp,ebp
-    jz 1f
+    jnz .Llist_constant
+    # check_index has already proved the read. Never use a value
+    # bound to justify its own index, or inspect an empty projection.
+    cmp qword ptr [ghost],0
+    jne .Llist_done
+    test rbx,rbx
+    jz .Llist_done
+    xor ecx,ecx
+    lea rdx,[rbx-1]
+    ordinary_range r14,esi
+    jne .Llist_span
+    mov r8,[r14+LO]
+    mov r9,[r14+HI]
+    cmp r8,r9
+    ja .Llist_span
+    cmp r9,rbx
+    jae .Llist_span
+    mov rcx,r8
+    mov rdx,r9
+.Llist_span:
+    # The high endpoint plus one is nonzero and fits in 16 bits.
+    # Keep the two most recently scanned ranges. Hits do not rotate.
+    lea r10d,[rdx+1]
+    shl r10d,16
+    or r10d,ecx
+    lea r11,[r15+LIST_RECENT]
+    cmp [r11],r10d
+    je .Llist_hit
+    lea r11,[r15+LIST_PRIOR]
+    cmp [r11],r10d
+    jne .Llist_scan
+.Llist_hit:
+    mov esi,[r11+4]
+    mov r8,[r11+8]
+    mov r9,[r11+16]
+    jmp .Llist_bounds
+.Llist_scan:
+    # Scan the closed interval of possible rows. A solver-only index
+    # uses the full column. Each immutable list holds at most 508 words.
+    mov r8,[r15+F_TYPES+rcx*8]
+    mov r9,r8
+    mov esi,1+NO_ZERO+NO_UNITS
+.Llist_word:
+    mov rdi,[r15+F_TYPES+rcx*8]
+    cmp rdi,r8
+    cmovl r8,rdi
+    cmp rdi,r9
+    cmovg r9,rdi
+    # Unsigned v+1 is in 0..2 exactly for -1, 0 and 1.
+    inc rdi
+    cmp rdi,2
+    ja .Llist_next
+    and sil,[list_keep+rdi]
+.Llist_next:
+    inc rcx
+    cmp rcx,rdx
+    jbe .Llist_word
+    # A miss leaves R11 pointing at the older entry. An unused entry
+    # has a zero key and cannot match a nonempty range.
+    lea rdi,[r15+LIST_RECENT]
+    mov rdx,[rdi]
+    mov [r11],rdx
+    mov rdx,[rdi+8]
+    mov [r11+8],rdx
+    mov rdx,[rdi+16]
+    mov [r11+16],rdx
+    mov r11,rdi
+    mov [r11],r10d
+    mov [r11+4],esi
+    mov [r11+8],r8
+    mov [r11+16],r9
+.Llist_bounds:
+    mov [rax+KNOWN],rsi
+    mov [rax+LO],r8
+    mov [rax+HI],r9
+    jmp .Llist_done
+.Llist_constant:
     mov [rax+KNOWN],rbp
     mov [rax+LO],r12
     mov [rax+HI],r12
-1:
+.Llist_done:
     done
 
 # Append each dynamically indexed table once, after executable bodies

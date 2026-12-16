@@ -1,0 +1,90 @@
+{
+  "cpu": "Intel(R) Core(TM) i9-14900HX",
+  "cpu_some_avg10_percent": [
+    3.99,
+    4.72
+  ],
+  "current_compiler_sha256": "aed41d6cb4fd1b8f1bdd636acb6c7dc315d5c90fbc3e319d5659fc3d63ec03b7",
+  "files": {
+    "evaluation/builds/call_ranges.py": "a481e616671632b5f3b39af31e2e4b0f61fb47ce688c21dd8fd935e1355eb21a",
+    "evaluation/builds/column_ranges.py": "d54547ee8f906003f599b8f29cef6c6e7aba32c30fc6d9cf469a93cf0ee47b27",
+    "evaluation/builds/history/column_ranges/timings.csv": "3375d13a16b936c7f60e49dceb621497d6d917f50f476227194debdd55ff3d4d"
+  },
+  "images": {
+    "objective_aarch64": "43546532e1b915826a87750c4de05e8a9abe87fb6ec2523bf136ff9be9008a25",
+    "objective_wasm32": "963237e65c803993f6f7294242f4325a3956773d5080ef6963c94a565e60c133",
+    "objective_x86_64": "23758e71f0ebac69eb3bdd2eb61592a3d1f37b7919b06710af22dc7db15abe71",
+    "profile_aarch64": "0445e1ec9fec19a36dab09ec55e4bd95858e5dc5dcdfcb5f031b6c83817a07fb",
+    "profile_wasm32": "38c4d488fa41ddf181127115a0532baef13630ee5aeb92e7d9db8342a45bc432",
+    "profile_x86_64": "ad3b3d3737d72dcc2deb352a9cda2b18af114e993885c1a5bbf73f0459ec327f",
+    "training_aarch64": "25cb01cb7f11aa5164b3049ab55bf71179cfb1007e73b6e08d5e131ba164cbb3",
+    "training_wasm32": "5f646a205b23e33b01297cbc5131edb1444bd79787d4a2ae9171b43eebe4b1ea",
+    "training_x86_64": "f23d0a445dfd01822e94917f3421bd4c14348c7d9f405ac02e53be38fd8b2ce4"
+  },
+  "io_priority": "idle",
+  "io_some_avg10_percent": [
+    11.29,
+    10.33
+  ],
+  "logical_cpu": 26,
+  "nice": 18,
+  "previous_compiler_sha256": "a71325b0e0c910ff4b64cc55aede5854213b72a327f07a4c421d9a8b3d14216d",
+  "previous_revision": "106b32ef8a848ea22c772d9d444167e3c8edba96",
+  "scored": false,
+  "solver_sha256": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa",
+  "sources": {
+    "evaluation/selfhost/evidence/specialization/objective.kn": "19d79d033368dff4baa95babbd2cb31b8875d45d5c648c4ebb5911873aa15092",
+    "evaluation/selfhost/evidence/tuning/training.kn": "48017ba83f7f1367677caf79fd030b25f02cd485457e112553cfcfc72bc26733",
+    "examples/synthesis/profile.kn": "dcdeae225534a93b33d7c456c7c5207ae4ef64e2c61a148fa9954c7e22f4ae2d"
+  },
+  "summary": [
+    [
+      "objective",
+      15121534.5,
+      1597427.5,
+      30
+    ],
+    [
+      "training",
+      13040958.5,
+      1615029.5,
+      30
+    ],
+    [
+      "profile",
+      14739124.0,
+      13188039.0,
+      30
+    ],
+    [
+      "full",
+      2746057.0,
+      2778177.5,
+      15
+    ],
+    [
+      "alternating",
+      2739140.0,
+      2779408.5,
+      17
+    ],
+    [
+      "partial",
+      2744886.0,
+      2687853.5,
+      23
+    ],
+    [
+      "eviction",
+      2973235.0,
+      3315342.5,
+      3
+    ]
+  ],
+  "summary_columns": [
+    "case",
+    "previous_median_ns",
+    "current_median_ns",
+    "current_faster_pairs"
+  ]
+}

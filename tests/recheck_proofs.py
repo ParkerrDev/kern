@@ -31,7 +31,7 @@ REVIEW = [
     ("src/paths.s", "", "", "0a2ac1e75b7956862fdee01e6c55d0f6f133f6a2d0bfa34cbc94a0ddaed6e423"),
     ("src/queries.s", "", "", "3783b05e8f43db86b0bc9322a6d96bfc88556c02b79e7a22694e938045382175"),
     ("src/tables.s", "", "", "72ddd9f0b0fee3af6f70d6117e72412d531f3fd1e2bb450c3a217fa9f95829f8"),
-    ("src/lists.s", "", "", "5fc77ba9f59ce4fc6a9ef676f32872ac254aca395d057db4f9e427996d7a3bbf"),
+    ("src/lists.s", "", "", "1666f6ccec3fcea52636948f838f667867eab272deaaf88881b0e24c4433b034"),
     ("src/expr.s", "", "", "ddbc7999e57e8c4102f3eb944eef1c39c0170724f37f5618b5ece0a72a847a95"),
     ("src/arm.s", "", "", "7b69fbabd1be0070c934d193e40328bd045310bee0113f3ba4f589437c4426dd"),
     ("src/native.s", "", "", "71de6a724d9b5da8b07f2d37c6946ed0401967fb9d6618129b9ce9671dbe7afc"),

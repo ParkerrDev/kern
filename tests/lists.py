@@ -91,6 +91,62 @@ class Lists(unittest.TestCase):
             self.build("list v{4} fn main()={let v=[7,8]; v[1]+v(0)+len(v)+v_count()}", cpu)
             self.verify(cpu, [], 15)
 
+    def test_dynamic_bounds(self):
+        # Both the strict subrange and the full column are read twice.
+        source = (f"list v{{0 -2 3 0}} fn whole(i)=v[clamp(i,0,3)] "
+                  f"fn div(i)={LOW}/v(clamp(i,1,2)) "
+                  "fn main(i)=if i<0 {whole(i)+v[clamp(i,0,3)]} "
+                  f"else {{if i<2 {{div(i)}} else {{{LOW}/v[clamp(i,1,2)]}}}}")
+        for cpu in CPUS:
+            self.build(source, cpu, "--no-solver")
+            for i, answer in [(-1, 0), (0, 2**62), (1, 2**62), (2, -(2**63//3)), (HIGH, -(2**63//3))]:
+                self.verify(cpu, [i], answer)
+            self.build("list at{2 0 1} list v{9 8 7} fn main(i)=v[at[clamp(i,0,2)]]+1",
+                       cpu, "--no-solver")
+            for i, answer in enumerate([8, 10, 9]):
+                self.verify(cpu, [i], answer)
+        for text, code in [
+            (source.replace("-2 3", "-2 -1"), "E30"),
+            (source.replace("-2 3", "0 3"), "E31"),
+            (source.replace("clamp(i,1,2)]", "clamp(i,2,3)]"), "E31"),
+            (source.replace("clamp(i,0,3)]", "clamp(i,0,4)]"), "E20"),
+            (f"list v{{{LOW} {HIGH}}} fn main(i)=v[clamp(i,0,1)]+1", "E30"),
+            (f"list v{{{LOW} {HIGH}}} fn main(i)=-v[clamp(i,0,1)]", "E30"),
+            ("list v{2 3} fn main(i)=100/v[i]", "E20"),
+        ]:
+            self.src.write_text(text)
+            run("./kern", "check", self.src, "--no-solver", error="E47")
+            run("./kern", "check", self.src, error=code)
+
+    def test_cached_columns(self):
+        prior = ("list v{0 -2 3 -1 0} list w{7 0 5 2 6} "
+                 "fn first(i)=v[clamp(i,1,2)] fn second(i)=v[clamp(i,1,3)] ")
+        for expr, code in [
+            ("100/v[clamp(i,1,2)]", None),
+            (f"{LOW}/v[clamp(i,1,3)]", "E30"),
+            ("100/v[clamp(i,0,2)]", "E31"),
+            ("100/v[clamp(i,1,4)]", "E31"),
+            ("100/w[clamp(i,1,2)]", "E31"),
+        ]:
+            self.src.write_text(prior + "fn main(i)=" + expr)
+            run("./kern", "check", self.src, "--no-solver", error="E47" if code else None)
+            run("./kern", "check", self.src, error=code)
+        # Revisit an evicted range after scanning two other slices.
+        self.src.write_text(prior + "fn third(i)=v[clamp(i,2,3)] "
+                            f"fn main(i)={LOW}/v[clamp(i,1,2)]")
+        run("./kern", "check", self.src, "--no-solver")
+
+    def test_slice_exclusions(self):
+        values = [0, LOW, -2, 3, 1, HIGH, -1, 7, -8]
+        prefix = "list v{" + " ".join(map(str, values)) + "} fn main(i)="
+        for lo in range(len(values)):
+            for hi in range(lo+1, len(values)):
+                part = values[lo:hi+1]
+                for n in (100, LOW):
+                    self.src.write_text(prefix + f"{n}/v[clamp(i,{lo},{hi})]")
+                    unsafe = 0 in part or (n == LOW and -1 in part)
+                    run("./kern", "check", self.src, "--no-solver", error="E47" if unsafe else None)
+
     def test_quoted_bytes(self):
         text = 'list s{"é #}" 0 // }\n "a\\" 34 -2}'
         values = [*"é #}".encode(), 0, 97, 92, 34, -2]

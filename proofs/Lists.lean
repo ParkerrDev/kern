@@ -74,4 +74,58 @@ theorem armRelative (pc table : Nat) (ahead : pc ≤ table)
   dsimp
   omega
 
+/- Each row in a nonempty scanned slice extends the signed hull and
+   intersects the three exclusions with the values absent from that row. -/
+structure Bounds where
+  lo : Int
+  hi : Int
+  absent : Int → Prop
+
+def extend (b : Bounds) (v : Int) : Bounds :=
+  ⟨min b.lo v, max b.hi v, fun k => b.absent k ∧ k ≠ v⟩
+
+def covers (b : Bounds) (x : Int) : Prop :=
+  b.lo ≤ x ∧ x ≤ b.hi ∧ ¬b.absent x
+
+theorem keepRow {b : Bounds} {x : Int} (v : Int) (h : covers b x) :
+    covers (extend b v) x := by
+  unfold covers at *
+  simp only [extend]
+  exact ⟨by omega, by omega, fun h' => h.2.2 h'.1⟩
+
+theorem addRow (b : Bounds) (v : Int) : covers (extend b v) v := by
+  simp only [covers, extend]
+  exact ⟨by omega, by omega, fun h => h.2 rfl⟩
+
+theorem scanRows (xs : List Int) (b : Bounds) (x : Int)
+    (h : covers b x ∨ x ∈ xs) : covers (xs.foldl extend b) x := by
+  induction xs generalizing b with
+  | nil => simpa using h
+  | cons v vs ih =>
+    apply ih
+    rcases h with old | mem
+    · exact Or.inl (keepRow v old)
+    · rcases List.mem_cons.mp mem with rfl | tail
+      · exact Or.inl (addRow b _)
+      · exact Or.inr tail
+
+theorem sliceLookup (v : Int) (vs : List Int) (i : Nat) (h : i < (v :: vs).length) :
+    covers ((v :: vs).foldl extend ⟨v, v, fun k => k = -1 ∨ k = 0 ∨ k = 1⟩)
+      ((v :: vs)[i]) :=
+  scanRows _ _ _ (Or.inr (List.getElem_mem h))
+
+/- An empty cache entry uses zero. Both closed endpoints are below
+   508 even for a maximum-size triangle index column. -/
+def sliceKey (lo hi : Nat) := (hi + 1) * 65536 + lo
+
+theorem sliceKeyFits (lo hi : Nat) (h : lo ≤ hi) (size : hi < 508) :
+    0 < sliceKey lo hi ∧ sliceKey lo hi < 2^32 := by
+  unfold sliceKey
+  omega
+
+theorem sliceKeyUnique {lo hi x y : Nat} (small : lo < 508) (other : x < 508)
+    (same : sliceKey lo hi = sliceKey x y) : lo = x ∧ hi = y := by
+  unfold sliceKey at same
+  omega
+
 end StaticList
