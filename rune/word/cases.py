@@ -44,10 +44,10 @@ def corpus(path):
             yield from positions("".join(chr(int(c, 16)) for c in codes), 0)
 
 
-def capture(exe, rows):
+def capture(exe, rows, platform="linux"):
     request = pack("<I", len(rows)) + b"".join(
         pack("<4i", len(data), anchor, at, full)+data for data, anchor, at, full in rows)
-    out = run([exe], input=request, capture_output=True, check=True, timeout=90).stdout
+    out = run([exe, platform], input=request, capture_output=True, check=True, timeout=90).stdout
     if len(out) != sum(16+96*r[3] for r in rows):
         raise ValueError("short Rune capture")
     return out
@@ -104,17 +104,36 @@ FROZEN = {
 }
 
 
-def groups(version, dictionary, folder):
-    yield list(samples()), FROZEN[version][0]
+# KeyPlatform order in field/key.kn. The Windows and Linux captures
+# are identical for these chords and are replayed independently.
+PLATFORMS = ("linux", "mac", "windows")
+MAC = {
+    17: ("de183e1344949ea273a08d8f205a867622b33871a4b6eeea391b62c2d1d96528",
+         "4fb59b9194894b0ca251cca1c3c5473c52a3e5a09de19232181874b738307c7f",
+         "44bce66c1fe50f967ae1e05bcaba96541f5f7f744e52b9e127f3ba23d92769bf",
+         "f4cb1176a494f8d38cfa90780e67c7da77cd692656643f98734ef9a178f6444b"),
+    18: ("30f42a8c3c3c30f47389cef9db78d8f8f849f4a6980a72dc20e7129914bc5b42",
+         "4fb59b9194894b0ca251cca1c3c5473c52a3e5a09de19232181874b738307c7f",
+         "7a53557312437b6f13b35fea861d258b90e650afe9d91dc99bc91322e57eb6a8",
+         "af9eaf3901051972fee44550c2a1aaa93e747928ed1a7f1de4421ae6229b22ba"),
+}
+
+
+def groups(version, dictionary, folder, platform="linux"):
+    if platform not in PLATFORMS:
+        raise ValueError(platform)
+    digests = (MAC if platform == "mac" else FROZEN)[version]
+    yield list(samples()), digests[0]
     if dictionary:
-        yield list(samples(True)), FROZEN[version][1]
-        yield list(mixed()), FROZEN[version][3]
+        yield list(samples(True)), digests[1]
+        yield list(mixed()), digests[3]
         if folder:
-            yield list(extra(folder,version)), FROZEN[version][2]
+            yield list(extra(folder,version)), digests[2]
 
 
 def verify_rust(exe, version, folder=None):
-    for rows, digest in groups(version, True, folder):
-        data = capture(exe, rows)
-        if sha256(data).hexdigest() != digest:
-            raise ValueError(f"Rune word capture changed for {version}, {len(rows)} rows")
+    for platform in PLATFORMS:
+        for rows, digest in groups(version, True, folder, platform):
+            data = capture(exe, rows, platform)
+            if sha256(data).hexdigest() != digest:
+                raise ValueError(f"Rune word capture changed for {platform}, {version}, {len(rows)} rows")

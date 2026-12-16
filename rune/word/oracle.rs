@@ -1,4 +1,4 @@
-//! Compare logical word targets, SelectWord and eight Linux control chords.
+//! Compare logical word targets, `SelectWord` and eight platform word chords.
 #![forbid(unsafe_code)]
 use rune_edit::{
     EditCmd, Key, KeyEvent, KeyPlatform, Mods, TextEdit, next_word_in_on, prev_word_in,
@@ -19,18 +19,26 @@ fn emit(out: &mut impl Write, fields: &[usize]) -> io::Result<()> {
     Ok(())
 }
 
-fn actions(text: &str, anchor: usize, focus: usize, out: &mut impl Write) -> io::Result<()> {
+fn actions(
+    text: &str,
+    anchor: usize,
+    focus: usize,
+    platform: KeyPlatform,
+    out: &mut impl Write,
+) -> io::Result<()> {
     for shift in [false, true] {
         for key in [Key::Left, Key::Right, Key::Backspace, Key::Delete] {
             let mut field = TextEdit::new(text);
             field.set_selection(anchor, focus);
+            let option = platform == KeyPlatform::Mac;
             let mods = Mods {
-                cmd: true,
-                ctrl: true,
+                cmd: !option,
+                ctrl: !option,
+                alt: option,
                 shift,
                 ..Mods::default()
             };
-            let _effect = field.key_in_on(&KeyEvent { key, mods }, None, KeyPlatform::Linux);
+            let _effect = field.key_in_on(&KeyEvent { key, mods }, None, platform);
             let removed = text
                 .len()
                 .checked_sub(field.text.len())
@@ -50,14 +58,30 @@ fn actions(text: &str, anchor: usize, focus: usize, out: &mut impl Write) -> io:
     Ok(())
 }
 
+fn platform() -> io::Result<KeyPlatform> {
+    let mut args = std::env::args_os().skip(1);
+    let name = args.next();
+    if args.next().is_some() {
+        return Err(io::ErrorKind::InvalidInput.into());
+    }
+    match name {
+        None => Ok(KeyPlatform::Linux),
+        Some(arg) if arg == "linux" => Ok(KeyPlatform::Linux),
+        Some(arg) if arg == "mac" => Ok(KeyPlatform::Mac),
+        Some(arg) if arg == "windows" => Ok(KeyPlatform::Windows),
+        _ => Err(io::ErrorKind::InvalidInput.into()),
+    }
+}
+
 fn main() -> io::Result<()> {
+    let platform = platform()?;
     let mut input = io::stdin().lock();
     let mut out = io::BufWriter::new(io::stdout().lock());
     let count = word(&mut input)?;
-    if count > 131072 {
+    if count > 131_072 {
         return Err(io::ErrorKind::InvalidInput.into());
     }
-    let mut data = [0; 65536];
+    let mut data = vec![0; 65_536].into_boxed_slice();
     for _ in 0..count {
         let size = word(&mut input)?;
         let anchor = word(&mut input)?;
@@ -76,13 +100,13 @@ fn main() -> io::Result<()> {
             &mut out,
             &[
                 prev_word_in(text, focus, &[]),
-                next_word_in_on(text, focus, &[], KeyPlatform::Linux),
+                next_word_in_on(text, focus, &[], platform),
                 field.anchor,
                 field.focus,
             ],
         )?;
         if full == 1 {
-            actions(text, anchor, focus, &mut out)?;
+            actions(text, anchor, focus, platform, &mut out)?;
         }
     }
     out.flush()

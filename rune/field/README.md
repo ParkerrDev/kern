@@ -82,7 +82,8 @@ last visual line without changing the selection.
 
 ### Word stops
 
-For plain Linux fields, [word stops](../word) scan the UTF-8 bytes and
+For plain fields, [word stops](../word#platform-keys) apply Linux,
+Windows or macOS conventions. They scan the UTF-8 bytes and
 return both movement targets and the independent Select Word range. The
 following steps also support hosts that supply their own runs and pills.
 

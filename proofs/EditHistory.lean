@@ -183,6 +183,56 @@ theorem word_cursor (stops : List Nat) (p q : Nat) (ordered : p ≤ q) :
     · simp [remaining, h, Nat.le_trans h ordered, ih]
     · simp [remaining, h]
 
+/- Option+Right scans (exclusive byte stop, run kind) pairs. Kinds
+   0 and 1 are words and punctuation. Spaces and breaks are skipped
+   even when their stop is ahead of the current caret. -/
+def optionRuns (pos : Nat) : Pairs → Pairs
+  | [] => []
+  | r :: rest =>
+    if r.1 ≤ pos ∨ 2 ≤ r.2 then optionRuns pos rest else r :: rest
+
+theorem option_cursor (runs : Pairs) (p q : Nat) (ordered : p ≤ q) :
+    optionRuns q (optionRuns p runs) = optionRuns q runs := by
+  induction runs with
+  | nil => rfl
+  | cons r rest ih =>
+    by_cases h : r.1 ≤ p ∨ 2 ≤ r.2
+    · have later : r.1 ≤ q ∨ 2 ≤ r.2 := by omega
+      simp [optionRuns, h, later, ih]
+    · simp [optionRuns, h]
+
+theorem option_first (runs : Pairs) (pos : Nat) :
+    ∃ skipped, runs = skipped ++ optionRuns pos runs ∧
+      (∀ r ∈ skipped, r.1 ≤ pos ∨ 2 ≤ r.2) ∧
+      (∀ r tail, optionRuns pos runs = r :: tail → pos < r.1 ∧ r.2 ≤ 1) := by
+  induction runs with
+  | nil => exact ⟨[], by simp [optionRuns]⟩
+  | cons r rest ih =>
+    by_cases h : r.1 ≤ pos ∨ 2 ≤ r.2
+    · obtain ⟨pre, eq, skip, first⟩ := ih
+      refine ⟨r :: pre, ?_, ?_, ?_⟩
+      · simp only [optionRuns, h, ↓reduceIte, List.cons_append, ← eq]
+      · intro x hx
+        rcases List.mem_cons.mp hx with rfl | m
+        · exact h
+        · exact skip x m
+      · simpa only [optionRuns, h, ↓reduceIte] using first
+    · refine ⟨[], by simp [optionRuns, h], by simp, ?_⟩
+      intro x tail eq
+      simp [optionRuns, h] at eq
+      obtain ⟨rfl, rfl⟩ := eq
+      omega
+
+theorem option_bounds (runs : Pairs) (pos size : Nat) (before : pos < size)
+    (inside : ∀ r ∈ runs, r.1 ≤ size) :
+    let target := ((optionRuns pos runs).headD (size, 0)).1
+    pos < target ∧ target ≤ size := by
+  obtain ⟨pre, eq, _, first⟩ := option_first runs pos
+  cases h : optionRuns pos runs with
+  | nil => exact ⟨before, Nat.le_refl _⟩
+  | cons r tail =>
+    exact ⟨(first r tail h).1, inside r (by rw [eq, h]; simp)⟩
+
 /- Each entry in breaks is the byte index of an LF. The current line
    owns the LF at its right edge, so advance only on a strict inequality. -/
 def lineCursor (pos start : Nat) : List Nat → Nat × List Nat

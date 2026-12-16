@@ -7,7 +7,7 @@ from subprocess import run
 from tempfile import TemporaryDirectory
 
 from rune.harness import ROOT, TARGETS, programs
-from rune.word.cases import groups, verify_rust
+from rune.word.cases import PLATFORMS, groups, verify_rust
 
 HERE = Path(__file__).resolve().parent
 VOCAB = "84ef9fb340c9a245b32243c87ebdd4da6060efc5e3a400ff5caf21386688d8eb"
@@ -27,14 +27,14 @@ def output(cmd, raw):
     return result.stdout
 
 
-def replay(cmd, words, folder):
+def replay(cmd, words, folder, platform):
     count = chords = 0
     for version in (17,18):
-        for index, (rows, digest) in enumerate(groups(version, bool(words), folder)):
+        for index, (rows, digest) in enumerate(groups(version, bool(words), folder, platform)):
             raw = header(words if index else b"")
             raw += b"".join(request(data,a,b,version,m) for data,a,b,m in rows)
-            actual = output(cmd,raw)
-            assert sha256(actual).hexdigest() == digest, (version,len(rows),sha256(actual).hexdigest())
+            actual = output([*cmd, platform],raw)
+            assert sha256(actual).hexdigest() == digest, (platform,version,len(rows),sha256(actual).hexdigest())
             count += len(rows)
             chords += 8*sum(row[3] for row in rows)
     return count, chords
@@ -61,6 +61,14 @@ def boundaries(cmd):
     assert unpack("<28i",data) == (0,4,0,3, 2,2,0, 6,6,0, 2,2,4, 2,2,4,
                                     6,0,0, 6,4,0, 2,2,4, 2,2,4)
 
+    mac = [*cmd, "mac"]
+    data = output(mac,header()+request(b"one two",2,2,18,1))
+    assert unpack("<28i",data) == (0,3,0,3, 0,0,0, 3,3,0, 0,0,2, 2,2,1,
+                                    2,0,0, 2,3,0, 0,0,2, 2,2,1)
+    for text,at,stop in [(b"x  y",1,4), (b"a \r\n b",1,6), (b" \n ... test",0,6),
+                         (b"\n"*65536,0,65536)]:
+        assert unpack("<4i",output(mac,header()+request(text,at,at)))[1] == stop
+
 
 def negatives(cmd):
     bad = [b"", pack("<i",-1),pack("<i",8388609),pack("<i",2)+b"x"]
@@ -74,7 +82,23 @@ def negatives(cmd):
     for i,raw in enumerate(bad):
         result = run(cmd,input=raw,capture_output=True,timeout=10)
         assert result.returncode == 2 and not result.stdout and result.stderr, (i,result)
-    return len(bad)
+    invalid = [("unknown",), ("",), ("mac","windows")]
+    for args in invalid:
+        result = run([*cmd,*args],input=header()+request(b"a"),capture_output=True,timeout=10)
+        assert result.returncode == 2 and not result.stdout and result.stderr, (args,result)
+    return len(bad)+len(invalid)
+
+
+def example(tmp,arch,runner):
+    code = (HERE/"README.md").read_text().split("```metal\n",1)[1].split("```",1)[0]
+    linux = code.replace("word/motion_on.kn","word/motion.kn").replace("wd_seek_on(n,0,18,1)","wd_seek(n,0,18)")
+    src = Path(tmp)/"example.kn"
+    exe = Path(tmp)/"example"
+    for source,expected in [(code,b"one"), (linux,b"one ")]:
+        src.write_text(source)
+        run([ROOT/"kern-cross","build",src,"--target",arch,"--include",ROOT/"rune",
+             "--io","-o",exe],check=True,timeout=30)
+        assert output([*runner,exe],b"one two") == expected
 
 
 def mutations(tmp,arch):
@@ -112,14 +136,16 @@ def main():
     run([ROOT/"kern-cross","check",HERE/"data.kn"],check=True,timeout=30)
     with TemporaryDirectory() as tmp:
         for arch,runner in TARGETS:
+            example(tmp,arch,runner)
             mutations(tmp,arch)
             exe = Path(tmp)/arch
             run([ROOT/"kern-cross","build",HERE/"word.kn","--target",arch,
                  "--include",ROOT/"rune","--io","-o",exe],check=True,timeout=60)
             cmd = [*runner,exe]
-            count,chords = replay(cmd,words,args.corpus)
+            results = [replay(cmd,words,args.corpus,p) for p in PLATFORMS]
+            count,chords = map(sum,zip(*results))
             boundaries(cmd)
-            print(arch,count,"word positions,",chords,"chords, 10 controls,",
+            print(arch,count,"word positions,",chords,"chords, 15 controls,",
                   negatives(cmd),"rejections",flush=True)
 
 

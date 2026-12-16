@@ -305,11 +305,12 @@ task {
     edit_ranges[2]=8;
     edit_ranges[3]=8;
     if history_open(n,2,0)!=15 { return 2; }
-    if history_word(n,2,1,18,0,0)!=7 { return 3; }
-    if history_line(7,2,1,0,0)!=1 { return 4; }
-    if history_move(0,1,0,0)!=7 { return 5; }
+    let left=history_word(n,2,1,18,0,0);
+    if left<0 { return 3; }
+    if history_line(left,2,1,0,0)!=1 { return 4; }
+    if history_move(0,1,0,0)!=left { return 5; }
     edit_clip[0]=35;
-    if history_edit(3,7,1,2,0,0,0)!=9 { return 6; }
+    if history_edit(3,left,1,2,0,0,0)!=left+2 { return 6; }
     write(1,edit_text,0,history_size);
     return 0;
   }
@@ -324,6 +325,16 @@ the word. A colon splits it. The scanner segments the field once per
 command and advances a shared cursor through the sorted carets.
 Backward searches may revisit earlier runs. Sorting the ranges can
 take quadratic time in the number of carets.
+
+To select the platform, include [word_on.kn](word_on.kn) in place of
+`rune/edit/word.kn` and call `history_word_on` with one more argument.
+Pass 0 for Linux, 1 for macOS or 2 for Windows. Other values return
+`-1` before any edit. In the example above,
+`history_word_on(n,2,1,18,0,0,1)` applies Option+Delete. Both spaces
+survive, so the example prints `# 123` and `# 456`. The macOS forward
+scan skips leading spaces and line breaks, then stops at the end of
+the next word or punctuation run. Windows follows Linux for these keys.
+See [the three key conventions](../word/README.md#platform-keys).
 
 Call `wd_try_index(0)` for an empty dictionary. To support text that
 needs a [dictionary](../word/README.md#limits-and-dictionary), load its
@@ -350,16 +361,18 @@ A following grapheme deletion or typing at matching carets may join it.
 A no-op preserves the current run and redo. Success returns the new byte
 length. Failure returns `-1` under the same conditions as Backspace.
 The [upstream commands](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/multi_caret/edit.rs#L146-L224)
-also support display transforms and visual line ends. Those and macOS
-word conventions remain open here.
+also support display transforms and visual line ends. Those remain open.
+These checks cover logical key behavior on Linux and Wasm. They do
+not exercise the native macOS or Windows event systems.
 
 ## Checks
 
 Run `python3 -B -m rune.edit.test_run_erase --wasm` to check the word and
-line example, 34,640 word positions and 47,521 editor operations per
+line example, 103,920 word position cases and 101,645 editor operations per
 build. With the [optional lexicon and ICU corpus](../word/README.md),
-pass `--lexicon PATH --corpus FOLDER`. The full replay checks 77,652
-positions and 60,625 operations per build. The [test](test_run_erase.py)
+pass `--lexicon PATH --corpus FOLDER`. The full replay checks 232,956
+position cases and 140,957 operations per build across three key
+conventions. The [test](test_run_erase.py)
 requires the scalar adapter to reproduce the [frozen Rune word captures](../word/cases.py)
 before comparing previous and next stops. The multi-caret checks use
 a Python snapshot stack and reverse-order string splices. They cover
@@ -369,9 +382,12 @@ parity remains open.
 
 The [Lean model](../../proofs/EditHistory.lean) checks that continuing a
 word or line scan at the next ordered caret gives the same cursor as
-starting over. It also bounds forward stops and checks when deleting to
-a hard line end consumes the LF. These lemmas assume valid run positions
-and line delimiters. Segmentation and generated code are tested separately.
+starting over. For Option+Right it checks that the scanner skips only
+runs ending at or before the caret and whitespace or line breaks, then
+takes the first eligible run if one exists. It also bounds forward
+stops and checks when deleting to a hard line end consumes the LF.
+These lemmas assume valid run positions and line delimiters. Segmentation
+and generated code are tested separately.
 
 Run `python3 -B -m rune.edit.test_history --wasm` to replay both history
 examples and 10,277 operations per build on the five configurations below.

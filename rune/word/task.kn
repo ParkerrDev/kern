@@ -1,4 +1,4 @@
-  # Plain Linux word movement for stream tasks. Tasks cannot call the
+  # Plain word movement for stream tasks. Tasks cannot call the
   # scalar helpers in rules.kn and field/word.kn.
   include "rune/word/lookup.kn"
   include "rune/word/decode.kn"
@@ -12,6 +12,16 @@
   }
 
   include "rune/word/runs.kn"
+
+  # Option+Right ignores spaces and line breaks, even beyond the caret.
+  # Keep this cursor only for forward searches on the same platform.
+  proc wd_advance(cursor,runs,pos,mac_forward) {
+    var i=cursor;
+    while i<runs && (wd_runs[i].stop<=pos || (mac_forward==1 && wd_runs[i].kind>=2)) {
+      i+=1;
+    }
+    return i;
+  }
 
   # The cursor is the first run with stop > focus, or runs at EOF.
   proc wd_previous(cursor,runs,focus) {
@@ -31,8 +41,9 @@
     return 0;
   }
 
-  proc wd_following(cursor,runs,n) {
+  proc wd_following(cursor,runs,n,mac_forward) {
     if cursor==runs { return n; }
+    if mac_forward==1 { return wd_runs[cursor].stop; }
     # After a word or punctuation include the following spaces only
     # when more word or punctuation content follows on the same line.
     if wd_runs[cursor].kind<=1 && cursor+2<runs &&

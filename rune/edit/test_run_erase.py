@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from rune.edit.test_erase import Erase, compile_driver, driver
 from rune.edit.test_multi import normalize, reference
 from rune.harness import ROOT, TARGETS
-from rune.word.cases import COMPLEX, PLAIN, groups
+from rune.word.cases import COMPLEX, PLAIN, PLATFORMS, groups
 from rune.word.test_word import VOCAB, header, output, request
 
 PREAMBLE = """
@@ -33,6 +33,8 @@ INIT = """
     wd_lexicon[0]=255;
     if wd_try_index(2)!=-2 || wd_words[0].offset!=0 { return 13; }
     if wd_try_index(-1)!=-1 || wd_try_index(len(wd_lexicon)+1)!=-1 { return 14; }
+    if read(0,size_word,0,1)!=1 { return 1; }
+    let platform=size_word[0];
     var at=0;
     while at<4 {
       let got=read(0,size_word,at,4-at);
@@ -53,6 +55,8 @@ PROBE = PREAMBLE + "task {" + VOCABULARY + """
   buf row[12];
   include "rune/word/task.kn"
 """ + INIT + """
+    var mac=0;
+    if platform==1 { mac=1; }
     while 1==1 {
       var read_n=0;
       while read_n<12 {
@@ -75,10 +79,10 @@ PROBE = PREAMBLE + "task {" + VOCABULARY + """
       let n=wd_unpack(size,version);
       let runs=wd_scan(n,version);
       if runs<0 { return 9; }
-      var cursor=0;
-      while cursor<runs && wd_runs[cursor].stop<=pos { cursor+=1; }
+      let cursor=wd_advance(0,runs,pos,0);
+      let next=wd_advance(cursor,runs,pos,mac);
       store32(row,0,wd_previous(cursor,runs,pos));
-      store32(row,4,wd_following(cursor,runs,size));
+      store32(row,4,wd_following(next,runs,size,mac));
       write(1,row,0,8);
     }
     return 0;
@@ -99,24 +103,24 @@ def combined():
     assert src.count(history) == src.count(dispatch) == src.count("  proc main() {") == 1
     src = src.replace(history, include).replace("  proc main() {", INIT)
     return PREAMBLE + src.replace(dispatch, """if op>=14 { status=history_line(n,count,op-14,readonly,secure); }
-      else { if op>=12 { status=history_word(n,count,op-12,single,readonly,secure); }
+      else { if op>=12 {
+        if platform==0 { status=history_word(n,count,op-12,single,readonly,secure); }
+        else { status=history_word_on(n,count,op-12,single,readonly,secure,platform); }
+      }
       else { """+dispatch+" } }")
 
 
-def captures(tmp, lexicon, corpus):
+def captures(exe, lexicon, corpus, platform):
     # The scalar word adapter must reproduce entire upstream responses
     # (including selection and chord fields) before we use its two stops.
-    exe = tmp/"scalar"
-    run([ROOT/"kern-cross", "build", ROOT/"rune/word/word.kn", "--include", ROOT/"rune",
-         "--io", "-o", exe], check=True, timeout=60)
     stops = {}
     samples = []
     for version in (17, 18):
-        for group, (rows, digest) in enumerate(groups(version, bool(lexicon), corpus)):
+        for group, (rows, digest) in enumerate(groups(version, bool(lexicon), corpus, platform)):
             prefix = header(lexicon if group else b"")
             raw = prefix + b"".join(request(text, a, p, version, full) for text, a, p, full in rows)
-            reply = output([exe], raw)
-            assert sha256(reply).hexdigest() == digest, (version, group)
+            reply = output([exe, platform], raw)
+            assert sha256(reply).hexdigest() == digest, (platform, version, group)
             probe, expected = bytearray(prefix), bytearray()
             at = 0
             for text, _, pos, full in rows:
@@ -249,6 +253,18 @@ def transactions(stops):
     return e
 
 
+def invalid_platform():
+    e = RunErase(192)
+    e.send(4, document="one two", selection=[(0, 0)])
+    e.send(3, b"X")
+    e.send(5)
+    e.send(13, b"keep", single=18, reject=True)
+    e.send(12, b"keep", selection=[(7, 0)], single=17, reject=True)
+    e.send(6)
+    assert e.text == "Xone two"
+    return e
+
+
 def main():
     if not __debug__:
         raise SystemExit("checks require assertions")
@@ -264,12 +280,23 @@ def main():
         cli.error("--corpus requires --lexicon")
     with TemporaryDirectory() as folder:
         tmp = Path(folder)
-        stops, samples = captures(tmp, lexicon, args.corpus)
-        histories = [(b"", examples(stops, PLAIN, (12, 13))),
-                     (b"", examples(stops, (*PLAIN, *COMPLEX, "\n\n", "x\n\n🙂\n"), (14, 15))),
-                     (b"", transactions(stops))]
-        if lexicon:
-            histories.append((lexicon, examples(stops, COMPLEX, (12, 13))))
+        exe = tmp/"scalar"
+        run([ROOT/"kern-cross", "build", ROOT/"rune/word/word.kn", "--include", ROOT/"rune",
+             "--io", "-o", exe], check=True, timeout=60)
+        samples, histories = [], []
+        for code, platform in enumerate(PLATFORMS):
+            stops, probes = captures(exe, lexicon, args.corpus, platform)
+            tag = bytes([code])
+            samples.extend((tag+raw, expected) for raw, expected in probes)
+            histories.append((tag+header(), examples(stops, PLAIN, (12, 13))))
+            if lexicon:
+                histories.append((tag+header(lexicon), examples(stops, COMPLEX, (12, 13))))
+            if code == 0:
+                lines = (*PLAIN, *COMPLEX, "\n\n", "x\n\n🙂\n")
+                histories.append((tag+header(), examples(stops, lines, (14, 15))))
+                histories.append((tag+header(), transactions(stops)))
+        for invalid in (3, 255):
+            histories.append((bytes([invalid])+header(), invalid_platform()))
         probe = tmp/"probe.kn"
         probe.write_text(PROBE)
         src = tmp/"editor.kn"
@@ -277,18 +304,23 @@ def main():
         section = Path(__file__).with_name("README.md").read_text().split("## Delete words and hard lines", 1)[1]
         example = tmp/"example.kn"
         example.write_text(section.split("```metal\n", 1)[1].split("```", 1)[0])
+        mac = tmp/"option.kn"
+        mac.write_text(example.read_text().replace("edit/word.kn", "edit/word_on.kn")
+                       .replace("history_word(n,2,1,18,0,0)", "history_word_on(n,2,1,18,0,0,1)"))
         targets = [(a, p, f) for a, p in TARGETS for f in ([], ["--opt"])]
         if args.wasm:
             targets.append(("wasm32", (), ["--stream"]))
         for arch, prefix, flags in targets:
             cmd = compile_driver(example, arch, prefix, flags, 9)
             assert output(cmd, b"one 123\ntwo 456") == b"#123\n#456"
+            cmd = compile_driver(mac, arch, prefix, flags, 11)
+            assert output(cmd, b"one 123\ntwo 456") == b"# 123\n# 456"
             cmd = compile_driver(probe, arch, prefix, flags, max(len(r) for _, r in samples))
             for raw, expected in samples:
                 assert output(cmd, raw) == expected, (arch, flags)
             cmd = compile_driver(src, arch, prefix, flags, max(len(e.requests) for _, e in histories))
-            for words, e in histories:
-                out = run(cmd, cwd=ROOT, input=header(words)+e.requests,
+            for start, e in histories:
+                out = run(cmd, cwd=ROOT, input=start+e.requests,
                           stdout=PIPE, check=True, timeout=90).stdout
                 e.verify(out, arch, flags)
             print(arch, *flags, sum(len(r)//8 for _, r in samples), "word positions,",

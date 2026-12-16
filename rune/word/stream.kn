@@ -1,10 +1,11 @@
-  proc wd_chord(size,anchor,focus,i) {
+  proc wd_chord(size,anchor,focus,i,platform) {
     var key = i%4;
     if key >= 2 { key = key+4; }
-    let mods = 10+i/4;
-    let action = field_key(key,0,mods,0,0);
-    let unit = field_key(key,0,mods,0,1);
-    let extend = field_key(key,0,mods,0,2);
+    var mods = 10+i/4;
+    if platform==1 { mods=4+i/4; }
+    let action = field_key(key,0,mods,platform,0);
+    let unit = field_key(key,0,mods,platform,1);
+    let extend = field_key(key,0,mods,platform,2);
     var dest = wd_stops[0].previous;
     if key%2 == 1 { dest = wd_stops[0].following; }
     if action == 1 && (unit == 2 || unit == 3) {
@@ -41,7 +42,19 @@
     return 1;
   }
 
+  proc wd_platform() {
+    if argc()==1 { return 0; }
+    if argc()==2 {
+      let n=arg(1,wd_text);
+      if is(wd_text,n,"linux") { return 0; }
+      if is(wd_text,n,"mac") { return 1; }
+      if is(wd_text,n,"windows") { return 2; }
+    }
+    fail("expected linux, mac or windows");
+  }
+
   proc main() {
+    let platform=wd_platform();
     var pos = 0;
     while pos < 4 {
       let got = read(0,wd_request,pos,4-pos);
@@ -65,12 +78,16 @@
       let focus = wd_request[0].focus;
       let full = wd_request[0].full;
       if full < 0 || full > 1 { fail("invalid word mode"); }
-      if wd_seek(size,focus,wd_request[0].version) < 0 { fail("word dictionary required"); }
+      let version=wd_request[0].version;
+      var status=0;
+      if platform==0 { status=wd_seek(size,focus,version); }
+      else { status=wd_seek_on(size,focus,version,platform); }
+      if status<0 { fail("word dictionary required"); }
       write(1,wd_stops,0,WordRange.size);
       if full == 1 {
         var i = 0;
         while i < 8 {
-          wd_chord(size,anchor,focus,i);
+          wd_chord(size,anchor,focus,i,platform);
           i = i+1;
         }
         write(1,wd_result,0,8*WordEdit.size);
