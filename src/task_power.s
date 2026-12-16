@@ -45,9 +45,11 @@ t_power_div:
     sar rax,32
     cmp rax,-1
     je .Lpower_skip
-    # Signed i64 remainder by a positive 2^k-1, 2 <= k <= 31.
     cmp rax,3
     jl 4f
+    cmp dword ptr [r13],47
+    je .Lpower_positive
+    # Signed i64 remainder by a positive 2^k-1, 2 <= k <= 31.
     lea rcx,[rax+1]
     test rcx,rax
     jnz .Lpower_positive
@@ -230,14 +232,17 @@ mask_remainder .Lrare,1
     xor eax,eax
     ret
 
-# Signed remainder by a positive non-power literal. Require the
+# Signed division by a positive non-power literal. Require the
 # complete saved push and literal before replacing either.
 .Lpower_positive:
+    cmp dword ptr [r13],47
+    je 1f
+    cmp dword ptr [r13],37
+    jne .Lpower_regular
+1:
     lea rcx,[rax-1]
     test rcx,rax
     jz .Lpower_regular
-    cmp dword ptr [r13],37
-    jne .Lpower_regular
     test r12,r12
     jnz .Lpower_regular
     cmp qword ptr [t_opt],0
@@ -252,6 +257,8 @@ mask_remainder .Lrare,1
     cmp [r15+4],eax
     jne .Lpower_regular
     mov [code_end],r15
+    cmp dword ptr [r13],47
+    je .Lpositive_reciprocal
     # A sum of two local values often combines residues. The shape
     # chooses the implementation only. Both handle all signed inputs.
     cmp word ptr [rsp+10],43
@@ -297,9 +304,17 @@ mask_remainder .Lrare,1
     shr rax,32
     call imm32
     mov esi,offset .Lpositive_start
-    mov ecx,.Lpositive_end-.Lpositive_start
+    mov ecx,.Lpositive_quotient-.Lpositive_start
     call append_code
-    mov [rdi+.Lpositive_shift-.Lpositive_end-1],r12b
+    mov [rdi+.Lpositive_shift-.Lpositive_quotient-1],r12b
+    cmp dword ptr [r13],47
+    jne 1f
+    emit 0x48,0x89,0xd0            # mov rax,rdx
+    mov eax,1
+    done
+1:  mov esi,offset .Lpositive_quotient
+    mov ecx,.Lpositive_end-.Lpositive_quotient
+    call append_code
     mov [rdi+.Lpositive_mult-.Lpositive_end-4],ebx
     mov eax,1
     done
@@ -315,6 +330,7 @@ mask_remainder .Lrare,1
     mov rax,rcx
     shr rax,63
     add rdx,rax
+.Lpositive_quotient:
     imul rdx,rdx,65536
 .Lpositive_mult:
     mov rax,rcx

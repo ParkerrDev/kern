@@ -1,4 +1,4 @@
-"""Replay the signed remainder model and exercise both x86 literal paths."""
+"""Replay signed quotient and remainder models and exercise x86 literal paths."""
 from pathlib import Path
 import random
 import tempfile
@@ -21,6 +21,8 @@ def compare(work, d, rng):
         var a=n; var b=0; var i=0;
         while i<1 {{
           let r=(a+b)%{d};
+          say(a/{d});
+          say((a+b)/{d});
           number(1,r); byte(1,10);
           number(1,a%{d}); byte(1,10);
           i+=1;
@@ -29,14 +31,38 @@ def compare(work, d, rng):
       }}
       proc main() {{ {calls} return 0; }}
     }}"""
-    expected = "".join(f"{div(x,d)[1]}\n"*2 for x in inputs).encode()
+    expected = "".join(f"{div(x,d)[0]}\n"*2 + f"{div(x,d)[1]}\n"*2 for x in inputs).encode()
     images = compile_pair(work, "x86_64", source, profiles=True)
     execute(images, [], expected)
     code = images[-1].read_bytes()
-    for pattern in ("4829ca480f42d04839ca", "48f7ea4801ca48c1fa"):
-        applies = 3 <= d < 2**31 and d & (d-1) and d & (d+1)
-        require((bytes.fromhex(pattern) in code) == bool(applies), (d, pattern))
-    return 2*len(inputs)
+    reciprocal = 3 <= d < 2**31 and bool(d & (d-1))
+    remainder = reciprocal and bool(d & (d+1))
+    patterns = {"4829ca480f42d04839ca": int(remainder),
+                "48f7ea4801ca48c1fa": int(remainder) + 2*int(reciprocal)}
+    for pattern, count in patterns.items():
+        require(code.count(bytes.fromhex(pattern)) == count, (d, pattern))
+    quotient = bytes.fromhex("48c1e83f4801c24889d0")
+    for i, image in enumerate(images):
+        applies = i == 2 and reciprocal
+        require(image.read_bytes().count(quotient) == (2 if applies else 0), (d, i))
+    return 4*len(inputs)
+
+
+def exclusions(work):
+    source = """task {
+      proc divisor() { byte(1,65); return 6; }
+      proc part(x,d,u:u64) {
+        say(x/divisor());
+        say(x/d);
+        say(x/2147483649);
+        say(u/6u);
+        return 0;
+      }
+      proc main() { part(-43,6,18446744073709551615u); return 0; }
+    }"""
+    images = compile_pair(work, "x86_64", source, profiles=True)
+    execute(images, [], b"A-7\n-7\n0\n3074457345618258602\n")
+    require(bytes.fromhex("48c1e83f4801c24889d0") not in images[-1].read_bytes(), "divisor shape")
 
 
 def zero_tests(work, rng):
@@ -83,13 +109,14 @@ def main(work):
     replay_model(work, "LiteralRemainder", {
         "propext, Classical.choice, Quot.sound": "multiplier bracket quotient_eq remainder attempt_eq corrected product zeroMask",
     })
+    exclusions(work)
     zero_tests(work, random.Random(812))
     rng = random.Random(3452)
     divisors = {2**k+i for k in range(2, 32) for i in (-2, -1, 0, 1, 2)}
     divisors.update(rng.randrange(3, 2**31) for _ in range(32))
-    divisors.update((-10, 10, 1000003))
-    print(sum(compare(work, d, rng) for d in sorted(divisors)), "literal remainder results")
-    for term in ("(x+1)%10", "x%0", "(0-x-1)%-1"):
+    divisors.update((-10, 3, 6, 7, 10, 1000003))
+    print(sum(compare(work, d, rng) for d in sorted(divisors)), "literal division and remainder results")
+    for term in ("(x+1)/6", "x/0", "(0-x-1)/-1", "(x+1)%10", "x%0", "(0-x-1)%-1"):
         source = f"task {{ proc f(x) {{ return {term}; }} proc main() {{ f({HIGH}); return 0; }} }}"
         execute(compile_pair(work, "x86_64", source, profiles=True), [], None)
 
