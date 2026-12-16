@@ -53,3 +53,5 @@ field blocks 0 through 11 for each size and one excluded warmup at
 block -1. Every six blocks balance position and ordered neighbours.
 All replies are checked. Reports include hashes and per-launch counters.
 Keep host observations and process traces private.
+
+[Equal-run follow-up](runs) compares two ways of counting all substrings within each maximal run before expanding.

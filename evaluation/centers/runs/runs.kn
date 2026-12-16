@@ -1,0 +1,36 @@
+task {
+  buf data[256];
+  var total;
+
+  proc solve(n) {
+    var v = 0;
+    var i = 0;
+    while i < n {
+      let c = data[i];
+      var r = i + 1;
+      while r < n && data[r] == c {
+        r += 1;
+      }
+      let width = r - i;
+      v += width * (width + 1) / 2;
+      var l = i - 1;
+      i = r;
+      while l >= 0 && r < n && data[l] == data[r] {
+        v += 1;
+        l -= 1;
+        r += 1;
+      }
+    }
+    return v;
+  }
+
+  proc main() {
+    var pos = 1;
+    while pos < argc() {
+      total += solve(arg(pos, data));
+      pos += 1;
+    }
+    say(total);
+    return 0;
+  }
+}
