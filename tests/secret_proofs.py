@@ -38,7 +38,7 @@ PINS = {
     "src/order.s": "236964c63706a64c04c597b272073c5007a32507aa065f903b7f2df11cd165f7",
     "src/kern.s": "3e4e2efaf331ca9b9475a5d0aaa2a1e5c18fa4cde1f5d46ba1a12068dc65b50b",
     "src/symbols.s": "a0dd681826807f0b4c2d72478f98cabe9afc8ea96a4164e74b618eceb73f1599",
-    "src/function.s": "387d29227f16281191eea1d59fbf454d4a1d07a13db47b2662b522c5cf02308b",
+    "src/function.s": "cc68b8e3a63b08eb2d0c9fdac34a6fc26a8b209c89a827b9d1de5f4e504ad76d",
     "src/naturals.s": "e3a44f08f6facc6194fa71a547bb14ae596fcbd6f78140cbe346f8ff964bf115",
     "src/induction.s": "3feb466e01bd434a49109b2c2527c35b83dd6bee85dd442fc38c440afcc843e8",
     "src/include.s": "38c965cf5d4f3374745d1020fdcdc7e595a883f5bbc2c48ff2ae7cce6649c012",

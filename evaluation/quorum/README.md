@@ -95,3 +95,30 @@ python3 -m unittest evaluation.quorum.test_quorum
 nice -n 15 python3 -m evaluation.quorum.paired --cpu 10 --prior "$prior/metal" build/first.json
 nice -n 15 python3 -m evaluation.quorum.paired --cpu 10 --prior "$prior/metal" --reverse build/second.json
 ```
+
+## Keeping selection operands in registers
+
+The [next compiler change](../../src/function.s) targets a cost shared by optimized x86-64 tasks that call pure functions. For a minimum or maximum with a short frame read on the right, the read goes straight into RCX. For a compound operand, the compiler pops the left value directly into RCX. Both orders select the same signed value. A median with two short frame reads can use RCX and RDX directly because [reversing its inputs preserves the result](../../proofs/Order.lean). The compiler still checks each expression and charges the original stack budget. The [differential tests](test_operands.py) include ties, signed endpoints, nested calls, frame offsets beyond one byte and a rejected clamp.
+
+The direct-selection source stayed fixed. The [two](operands.json) [runs](operands-repeat.json) used all six program orders three times per input after two warmup blocks. All 984 timed and warmup launches matched the oracle. Each row below reports medians across 162 retained launches per session. The [instruction pass](instructions.json) ran separately, once per program and input.
+
+| Direct selection | Bytes | First wall time | Reverse wall time | Median user instructions |
+| --- | ---: | ---: | ---: | ---: |
+| Metal before | 2,029 | 0.795 ms | 0.793 ms | 14,422,207 |
+| Metal after | 1,901 | 0.695 ms | 0.692 ms | 11,276,446 |
+| Pomarlang | 11,544 | 0.744 ms | 0.718 ms | 4,157,141 |
+
+Metal reduced median paired time by 12.3% and 13.3% against the previous compiler. Against Pomarlang it used 5.3% and 4.4% less time, winning 130 and 126 of 162 pairs, respectively. Pomarlang still retired fewer than half as many instructions. Both sessions recorded CPU and I/O pressure and higher throttle counters. These runs share a host and nine inputs. Neither the timing lead nor the memory measurements establish a general advantage. The insertion comparison above remains a loss to Pomarlang.
+
+Use the compiler from this study's revision. The [runner](paired.py) verifies both earlier binary hashes. [Counting instructions](instructions.py) also requires access to the Linux user instruction event on the selected core.
+
+```sh
+prior=$(mktemp -d)
+git archive ac33c04a src native Makefile | tar -C "$prior" -xf -
+make -j1 -C "$prior" metal
+make -j1 metal metal-cross
+python3 -m unittest evaluation.quorum.test_quorum evaluation.quorum.test_operands
+nice -n 15 python3 -m evaluation.quorum.paired --operands --cpu 10 --prior "$prior/metal" build/operands.json
+nice -n 15 python3 -m evaluation.quorum.paired --operands --cpu 10 --prior "$prior/metal" --reverse build/repeat.json
+nice -n 15 python3 -m evaluation.quorum.instructions --cpu 10 --prior "$prior/metal" build/counts.json
+```

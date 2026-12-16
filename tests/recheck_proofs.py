@@ -52,7 +52,7 @@ REVIEW = [
     ("src/dispatch.s", "", "", "8829bca62088f944ca62ed7879787de1cbbd9855da8fba174d069396c9fc71a0"),
     ("src/session.s", "", "", "ba09d977fc9467955cda67fb20131bca53aae3c8a4c62d08da630ab018808528"),
     ("src/assumptions.s", "", "", "7f83c045ea427aa9335e4d0afc41643493de19cc2402fa0ff46571fd2de51cff"),
-    ("src/function.s", "", "", "387d29227f16281191eea1d59fbf454d4a1d07a13db47b2662b522c5cf02308b"),
+    ("src/function.s", "", "", "cc68b8e3a63b08eb2d0c9fdac34a6fc26a8b209c89a827b9d1de5f4e504ad76d"),
     ("src/include.s", "", "", "38c965cf5d4f3374745d1020fdcdc7e595a883f5bbc2c48ff2ae7cce6649c012"),
     ("src/driver.s", "", "", "cfeba281b6177f5ca6890d71e00442b4044d926bccf296a16483abcfe7987ad5"),
     ("src/naturals.s", "", "", "e3a44f08f6facc6194fa71a547bb14ae596fcbd6f78140cbe346f8ff964bf115"),

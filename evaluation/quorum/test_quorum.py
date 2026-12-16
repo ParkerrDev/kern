@@ -150,3 +150,31 @@ class Quorum(unittest.TestCase):
                     self.assertCountEqual(column, paired.CASES * 2)
                 neighbours = [pair for block in blocks for pair in itertools.pairwise(block)]
                 self.assertCountEqual(neighbours, list(itertools.permutations(paired.CASES, 2)) * 2)
+
+    def test_operand_runs(self):
+        original = report("paired")
+        candidate = report("operands")["programs"]
+        self.assertEqual(candidate["baseline"], original["programs"]["middle"])
+        self.assertEqual(candidate["peer"], original["programs"]["peer"])
+        self.assertEqual(candidate["middle"]["source"], candidate["baseline"]["source"])
+        self.assertNotEqual(candidate["middle"]["artifact"], candidate["baseline"]["artifact"])
+        for reverse, name in enumerate(("operands", "operands-repeat")):
+            data = report(name)
+            self.assertEqual(data["reverse"], bool(reverse))
+            self.assertEqual(data["inputs"], original["inputs"])
+            self.assertEqual(data["timer"], original["timer"])
+            self.assertEqual(data["programs"], candidate)
+            self.assertEqual(data["host_observation"]["acceptance"], "NOT_RUN")
+            self.assertEqual([tuple(r[:3]) for r in data["runs"]], list(paired.schedule(reverse, True)))
+            self.assertTrue(all(len(r) == 6 and all(math.isfinite(v) and v > 0 for v in r[3:])
+                                for r in data["runs"]))
+            for fixture in data["inputs"]:
+                cases = [c for block, seed, c, *_ in data["runs"] if block >= 0 and seed == fixture["seed"]]
+                orders = [tuple(cases[i:i+3]) for i in range(0, len(cases), 3)]
+                self.assertCountEqual(orders, list(itertools.permutations(candidate)) * 3)
+        counts = report("instructions")
+        self.assertEqual(counts["programs"], candidate)
+        self.assertEqual(counts["event"], "cpu_core/instructions/u")
+        self.assertCountEqual([(seed, case) for seed, case, _ in counts["runs"]],
+                              [(r["seed"], case) for r in original["inputs"] for case in candidate])
+        self.assertTrue(all(type(n) is int and n > 0 for _, _, n in counts["runs"]))

@@ -1299,6 +1299,7 @@ clamp_expr:
     mov r14,r13
     call extrema_result
     mov r12,rax
+    mov r15,[code_end]
     call push_result
     want 44
     call expr
@@ -1337,6 +1338,7 @@ extrema_args:
     call expr
     call is_int
     mov r12,rax
+    mov r15,[code_end]
     call push_result
     want 44
     call expr
@@ -1346,7 +1348,7 @@ extrema_args:
 
 extrema_result:
     web extrema
-    dual EXTREMA,0x48,0x89,0xc1,0x58,0x48,0x39,0xc8
+    call extrema_pair
     test ebx,ebx
     jnz 1f
     dual MIN,0x48,0x0f,0x4f,0xc1
@@ -1392,6 +1394,43 @@ selection_facts:
     and rcx,r8
     ret
 
+# A saved accumulator and one complete frame read. Require a signed
+# disp8 before redirecting the read. The conservative stack charge stays.
+.macro selection_slot pos,miss
+    cmp dword ptr [r15+\pos],0x858b4850
+    jne \miss
+    movsx eax,byte ptr [r15+\pos+4]
+    cmp eax,[r15+\pos+4]
+    jne \miss
+.endm
+
+# Optimized x86 task helpers only. R15 starts the complete push and
+# right operand. A lone frame read can target RCX directly. For a
+# compound operand, pop the left value into RCX instead. Both extrema
+# are symmetric, including at equal values and the signed endpoints.
+extrema_pair:
+    cmp qword ptr [t_opt],0
+    je 3f
+    mov rax,[arm_target]
+    or rax,[wasm_target]
+    or rax,[ghost]
+    jnz 3f
+    lea rax,[r15+8]
+    cmp rax,[code_end]
+    jne 2f
+    selection_slot 0,2f
+    shl eax,24
+    or eax,0x4d8b48                 # mov rcx,[rbp+disp8]
+    mov [r15],eax
+    lea rax,[r15+4]
+    mov [code_end],rax
+    jmp 1f
+2:  emit 0x59                       # pop rcx
+1:  emit 0x48,0x39,0xc8
+    ret
+3:  dual EXTREMA,0x48,0x89,0xc1,0x58,0x48,0x39,0xc8
+    ret
+
 str median_name, "v_median"
 str median_term, "(k_median "
 # Clamp rdx between the lesser and greater of rax and rcx. The same
@@ -1416,17 +1455,50 @@ median_word_end:
     mov [rbx+\field],rax
 .endm
 
+# A three-argument median has the same opportunity twice. With two
+# complete frame reads the first value stays in RAX. Supply the other
+# two in RCX and RDX. Keep both original pushes charged to the budget.
+median_inputs:
+    cmp qword ptr [t_opt],0
+    je 1f
+    mov rax,[wasm_target]
+    or rax,[ghost]
+    jnz 1f
+    lea rax,[r15+16]
+    cmp rax,[code_end]
+    jne 1f
+    selection_slot 0,1f
+    selection_slot 8,1f
+    shl eax,24
+    or eax,0x558b48
+    movzx edx,byte ptr [r15+4]
+    shl edx,24
+    or edx,0x4d8b48
+    mov [r15],edx
+    mov [r15+4],eax
+    lea rax,[r15+8]
+    mov [code_end],rax
+    ret
+1:  emit 0x59,0x5a
+    ret
+
+.purgem selection_slot
 median_expr:
     want 40
     call expr
     call is_int
     mov r12,rax
+    mov r15,[code_end]
     call push_result
     want 44
     call expr
     call is_int
     mov r13,rax
-    call push_result
+    lea rax,[r15+8]
+    cmp rax,[code_end]
+    je 3f
+    xor r15d,r15d                  # second argument had another shape
+3:  call push_result
     want 44
     call expr
     call is_int
@@ -1435,8 +1507,8 @@ median_expr:
     cmp qword ptr [arm_target],0
     jne 1f
     web median
-    # Runtime arguments are in reverse order. Median is symmetric.
-    emit 0x59,0x5a
+    # Either register order works because median is symmetric.
+    call median_inputs
     mov esi,offset median_word
     mov ecx,median_word_end-median_word
     call append_code
