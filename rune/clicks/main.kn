@@ -1,0 +1,3 @@
+fn main(o, a, b, c, d, e, f, g, h, i, j) =
+  if o == 0 { click_count(a, b, c, d, e, f, g, h, i, j) } else {
+  if o == 1 { click_moved(a, b, c, d, e) } else { -2 } }

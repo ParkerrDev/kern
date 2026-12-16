@@ -1,0 +1,41 @@
+# Rune counts a run of presses on one element the way AppKit's clickCount does.
+# Lengths are 1/64 point and times are microseconds. Invalid arguments return -1.
+
+# Whether b lies within Rune's mouse click slop of a: 4 points on each axis.
+fn click_near(ax, ay, bx, by): bool =
+  if true {
+    let x0 = clamp(ax, -1099511627776, 1099511627776);
+    let y0 = clamp(ay, -1099511627776, 1099511627776);
+    let x1 = clamp(bx, -1099511627776, 1099511627776);
+    let y1 = clamp(by, -1099511627776, 1099511627776);
+    -256 <= x1 - x0 <= 256 && -256 <= y1 - y0 <= 256
+  } else { false }
+
+fn click_point(x, y): bool =
+  -1099511627776 <= x <= 1099511627776 && -1099511627776 <= y <= 1099511627776
+
+fn click_time(t): bool = -1125899906842624 <= t <= 1125899906842624
+
+# The count of a primary press on target at now and (x, y), after a run of count presses
+# whose last was on was at time at and point (ax, ay). Targets are positive host ids;
+# 0 is a press that reached no element, which ends the run. A run continues on the same
+# target within interval of its last press and within the slop of its point. Counts stop
+# at 2^20.
+fn click_count(count, was, at, ax, ay, target, now, x, y, interval) =
+  if 0 <= count <= 1048576 && 0 <= was <= 2147483647 && 0 <= target <= 2147483647 &&
+     click_time(at) && click_time(now) && click_point(ax, ay) && click_point(x, y) &&
+     50000 <= interval <= 5000000 {
+    let t0 = clamp(at, -1125899906842624, 1125899906842624);
+    let t1 = clamp(now, -1125899906842624, 1125899906842624);
+    if target == 0 { 0 } else {
+      if count > 0 && was == target && t1 - t0 <= interval && click_near(ax, ay, x, y) {
+        min(count + 1, 1048576)
+      } else { 1 } }
+  } else { -1 }
+
+# Whether a held press that went down at (ox, oy) has dragged: moved is 1 once any
+# point while held left the slop, and stays 1. Releasing a press that dragged ends the run.
+fn click_moved(ox, oy, moved, x, y) =
+  if 0 <= moved <= 1 && click_point(ox, oy) && click_point(x, y) {
+    if moved == 1 || !click_near(ox, oy, x, y) { 1 } else { 0 }
+  } else { -1 }

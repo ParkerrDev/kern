@@ -66,6 +66,7 @@ Each row is a piece of an upstream library. The tests exercise external laws and
 | [Easing](easing) | CSS cubic-bezier and steps timing and tween layers, replayed against 3,000 curves, 1,500 steps and 240 animated scenes |
 | [Focus](focus) | Tab and Shift+Tab order, roving groups, wrapping and host exits |
 | [Routing](routing) | Press cancellation, pointer capture and gesture queues |
+| [Click runs](clicks) | Double and triple click counts and the drag that ends a run, replayed against 4,458 presses through the upstream runtime |
 | [Controls](controls) | Switch, toggle, checkbox and button activation |
 | [Accessibility](a11y) | Properties of resolved controls |
 | [Scale](scale) | Translation policies and two-edge pixel snapping in fixed point |
