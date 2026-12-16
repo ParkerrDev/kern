@@ -34,7 +34,25 @@
 .equ K_OR,288
 .equ U_NUM,289
 .section .rodata
-pairs: .ascii "==!=<=>=&&||"
+# Index with an unsigned byte. Zero is ordinary punctuation, 128 and 129
+# continue a name, and 3 through 8 select a possible two-byte operator.
+lex_class:
+    .fill 33,1,0
+    .byte 4                         # !
+    .fill 38-(.-lex_class),1,0
+    .byte 7                         # &
+    .fill 48-(.-lex_class),1,0
+    .fill 10,1,129                   # 0..9
+    .fill 60-(.-lex_class),1,0
+    .byte 5,3,6                     # < = >
+    .fill 65-(.-lex_class),1,0
+    .fill 26,1,128                   # A..Z
+    .fill 95-(.-lex_class),1,0
+    .byte 128,0                      # _ and grave accent
+    .fill 26,1,128                   # a..z
+    .byte 0,8                       # { |
+    .fill 256-(.-lex_class),1,0
+lex_second: .ascii "====&|"
 .bss
 cursor: .quad 0
 tok: .quad 0
@@ -88,27 +106,20 @@ next:
     mov r9,r8
     cmp al,34
     je .Lstring
-    mov dl,al
-    or dl,32
-    sub dl,97
-    cmp dl,25
-    jbe .Lident
-    cmp al,95
+    movzx ecx,byte ptr [lex_class+rax]
+    test ecx,ecx
+    jz .Lsingle
+    cmp ecx,128
     je .Lident
-    sub al,48
-    cmp al,9
-    jbe .Lnumber
-    mov ecx,0
-1:  mov ax,[r8]
-    cmp ax,[pairs+rcx*2]
-    je 2f
-    inc ecx
-    cmp ecx,6
-    jb 1b
-    movzx eax,byte ptr [r8]
+    ja .Lnumber
+    mov dl,[r8+1]
+    cmp dl,[lex_second+rcx-3]
+    je .Lpair
+.Lsingle:
     inc r8
     jmp .Lsave
-2:  lea eax,[rcx+K_EQ]
+.Lpair:
+    lea eax,[rcx+K_EQ-3]
     add r8,2
     jmp .Lsave
 .Lnumber:
@@ -138,17 +149,9 @@ next:
 .Lident:
     mov ecx,ID
 1:  inc r8
-    mov al,[r8]
-    cmp al,95
-    je 1b
-    mov dl,al
-    or dl,32
-    sub dl,97
-    cmp dl,25
-    jbe 1b
-    sub al,48
-    cmp al,9
-    jbe 1b
+    movzx eax,byte ptr [r8]
+    cmp byte ptr [lex_class+rax],0
+    js 1b
 .Lstore:
     mov rdi,[heap]
     cmp qword ptr [symbols_base],0
@@ -178,7 +181,32 @@ next:
     mov r10d,ecx
     mov rcx,rax
     mov rsi,r9
+    # Exact short copies. Overlap inside the lexeme is intentional.
+    # An empty string needs only its terminator.
+    test ecx,ecx
+    jz .Lterminate
+    cmp ecx,8
+    ja .Lcopy_long
+    cmp ecx,4
+    jb .Lcopy_short
+    mov eax,[rsi]
+    mov edx,[rsi+rcx-4]
+    mov [rdi],eax
+    mov [rdi+rcx-4],edx
+    jmp .Lcopied
+.Lcopy_short:
+    mov al,[rsi]
+    mov [rdi],al
+    cmp ecx,2
+    jb .Lcopied
+    mov ax,[rsi+rcx-2]
+    mov [rdi+rcx-2],ax
+.Lcopied:
+    add rdi,rcx
+    jmp .Lterminate
+.Lcopy_long:
     rep movsb
+.Lterminate:
     mov byte ptr [rdi],0
     inc rdi
     mov [heap],rdi

@@ -35,6 +35,22 @@ class Kern(unittest.TestCase):
     def result(self, expected, *xs):
         self.assertEqual(run(self.bin, *map(str, xs)).stdout, f"{expected}\n".encode())
 
+    def test_lexeme_boundaries(self):
+        for length in (*range(1, 11), 1023, 1024):
+            name = ("Z_a0B9cD7" * 114)[:length]
+            number = "0123456789"[:min(length, 10)]
+            self.compile(f"fn main({name})=if {name}=={number} {{1}} else {{0}}")
+            self.result(1, int(number))
+            self.result(0, int(number) + 1)
+        self.src.write_text("fn main(" + "z"*1025 + ")=0")
+        self.assertIn(b"E01", run("./kern", "check", self.src, expected=1).stderr)
+        self.compile("fn main(x)=if x<=3&&x!=2||x>=7 {1} else {0}//end")
+        for x in range(9):
+            self.result(int((x <= 3 and x != 2) or x >= 7), x)
+        for op in ("!", "&", "|", "===", "!==", "<==", ">==", "&&&", "|||"):
+            self.src.write_text(f"fn main(x)=if x{op}0 {{1}} else {{0}}")
+            run("./kern", "check", self.src, expected=1)
+
     def test_rejections(self):
         cases = [
             ("fn main(x) = x+1", "E30"),

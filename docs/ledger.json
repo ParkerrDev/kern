@@ -33575,7 +33575,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "c4a3c58c376aa074367b9a57fd5aed9359330ce88c212a9c638b16554643041c"
+      "sha256": "5bdb947be0db6b674ff0241d165983a7b6040ec5c33dd0d292abc1248bfc0d61"
     },
     "task": {
       "label": "Task and I/O rules",

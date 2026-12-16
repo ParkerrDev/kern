@@ -36,7 +36,7 @@ REVIEW = [
     ("src/arm.s", "", "", "7b69fbabd1be0070c934d193e40328bd045310bee0113f3ba4f589437c4426dd"),
     ("src/native.s", "", "", "71de6a724d9b5da8b07f2d37c6946ed0401967fb9d6618129b9ce9671dbe7afc"),
     ("src/bindings.s", "", "", "d5c0eafdd5948ca9e6283049ed1aa268638d3b01c9a47fd2e620654b87cf0371"),
-    ("src/lex.s", "", "", "43e88d25d3d38a5b2e5150ae411810daf673fd9582d0aaf96b86529576f1ae0b"),
+    ("src/lex.s", "", "", "0abb1789c2165e90708e035cae6efc716c39c69af6f8719c5427625ef7d8c452"),
     ("src/task.s", "", "", "b51daed9ed502e28c967d6536085dfd1e5e8addb4310b30cad9006bc82de67b3"),
     ("src/order.s", "", "", "989916ed90e6d4e2559286cf355a3057d03c403390313f532d5942d7e15b10a9"),
     ("src/verify.s", "", "", "8d5fbebb43773982a6d93e91c26cd1690da2083caed16db27c89d0228283fba5"),

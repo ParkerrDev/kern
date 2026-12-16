@@ -44,6 +44,10 @@ Use [compiler sessions](session.md) for repeated checks and builds from one trus
 
 ## Name lookup
 
+Names start with an ASCII letter or underscore and can contain digits after
+the first byte. A name may occupy up to 1,024 bytes. See the [lexer checks
+and build measurements](lexer.md) for boundary tests and the cost of scanning.
+
 Functions, definitions, axioms and laws share a table with natural number and sequence declarations. Each name becomes visible after its body has been checked. A function can call earlier functions. A call to itself or a later declaration gives E17. Inductive proofs have their own rules for recursion.
 
 Parameters and local bindings stay visible until their scope ends. An inner binding cannot hide a live one (E15). Sibling branches may reuse the same spelling. Task helpers and local variables use a separate table. Task keywords such as `read` remain available as names in pure functions.
