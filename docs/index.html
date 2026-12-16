@@ -1674,6 +1674,7 @@ make metal &amp;&amp;
           <summary>Skipping unused columns</summary>
           <p>The first version took 9.48 ms to filter 12,288 rows. Blood’s bawk took 6.56 ms. Counting separators 128 bytes at a time brought Metal’s median to 5.79 and 6.07 ms in two more runs. Blood took 6.41 and 6.49 ms.</p>
           <p>Across 12 commands in both runs, 24 of 24 elapsed-time intervals favored Metal over Blood. Against the previous Metal build, 22 favored the new build and two were inconclusive. The executable grew by 1,456 bytes. Peak memory rose from 552 to 764 KiB on one projection in the first of those runs.</p>
+          <p>On emulated Arm64, finding column 257 took 419 instructions, down from 7,271. A first-byte hit rose from 17 to 31. <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/arm_skip/README.md">See all 25 searches and the limits of instruction counts</a>.</p>
           <p class="caption">All 4,224 launches matched the expected output. Local, unscored Linux x86-64 results under pressure and throttling. Native Arm64 timing remains open. <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/fields.md#sparse-columns">Commands, losses and results</a> · <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/cli/README.md#sparse-columns">Reproduce the runs</a></p>
         </details>
         <details id="json-escapes">

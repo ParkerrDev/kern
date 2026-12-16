@@ -5,6 +5,11 @@ table sparse {
   11 0 1
   24 0 0
 }
+# Arm64 guest instruction counts. Column 257 and a first-byte hit.
+table skips {
+  fewer same more old_column new_column old_first new_first
+  19 2 4 7271 419 17 31
+}
 # JSON elapsed time. Paired runs vs Blood, then interval outcomes vs previous Metal.
 table decode {
   pairs faster_blood faster_prior slower_prior comparisons
@@ -167,6 +172,7 @@ table geometry {
   10361 14330488 14348164 20511165 20973665
 }
 
+law skip_total() = skips_fewer[0]+skips_same[0]+skips_more[0]==25
 law sparse_total() = sparse_faster[0]+sparse_unclear[0]+sparse_slower[0]==12 &&
   sparse_faster[1]+sparse_unclear[1]+sparse_slower[1]==24
 law rolling_total() = rolling_lead[0]+rolling_tie[0]+rolling_uncertain[0]+rolling_loss[0]==256

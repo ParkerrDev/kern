@@ -113,6 +113,115 @@ theorem group (key : UInt8) (xs ys : List UInt8) (pos k : Nat)
     · exact found key xs ys pos k (by assumption)
     · exact discard key xs ys pos k (by omega)
 
+/- The Arm path combines four equality vectors modulo 256. Each
+   comparison contributes 255 or 0. Negating each lane recovers its
+   exact count before the horizontal sum. -/
+def flag (key x : UInt8) : BitVec 8 := if x = key then 255 else 0
+
+theorem armLane (key a b c d : UInt8) :
+    (-(flag key a + flag key b + (flag key c + flag key d))).toNat =
+      [a,b,c,d].count key := by
+  by_cases ha : a = key <;> by_cases hb : b = key <;>
+    by_cases hc : c = key <;> by_cases hd : d = key <;>
+    simp [flag, ha, hb, hc, hd]
+
+theorem armPair (key a b : UInt8) :
+    (BitVec.extractLsb' 4 8 (flag key b ++ flag key a) &&& 17#8).toNat =
+      (if a = key then 1 else 0) + (if b = key then 16 else 0) := by
+  by_cases ha : a = key <;> by_cases hb : b = key <;>
+    simp only [flag, ha, hb, ite_true, ite_false] <;> decide
+
+def packed (key : UInt8) : List UInt8 → Nat
+  | [] => 0
+  | x :: xs => 16 * packed key xs + (if x = key then 1 else 0)
+
+theorem fitsMask (key : UInt8) (xs : List UInt8) :
+    packed key xs < 16^xs.length := by
+  induction xs with
+  | nil => simp [packed]
+  | cons x xs ih =>
+    rw [packed, List.length_cons, Nat.pow_succ]
+    split <;> omega
+
+def clear (m : Nat) := m &&& (m-1)
+
+theorem clearNibble (m b : Nat) (bit : b ≤ 1) :
+    clear (16*m+b) = 16*(if b = 0 then clear m else m) := by
+  have div : clear (16*m+b) / 16 = m &&& ((16*m+b-1)/16) := by
+    unfold clear
+    rw [show 16 = 2^4 by decide, Nat.and_div_two_pow]
+    congr 1
+    omega
+  have low : clear (16*m+b) % 16 = 0 := by
+    unfold clear
+    rw [show 16 = 2^4 by decide, Nat.and_mod_two_pow]
+    by_cases h : b = 0
+    · rw [show (2^4*m+b)%2^4 = 0 by omega, Nat.zero_and]
+    · rw [show (2^4*m+b-1)%2^4 = 0 by omega, Nat.and_zero]
+  split
+  · rw [show (16*m+b-1)/16 = m-1 by omega] at div
+    unfold clear at *
+    omega
+  · rw [show (16*m+b-1)/16 = m by omega, Nat.and_self] at div
+    omega
+
+def pop : Nat → Nat → Nat
+  | 0, m => m
+  | k+1, m => pop k (clear m)
+
+theorem popGap (k m : Nat) : pop k (16*m) = 16*pop k m := by
+  induction k generalizing m with
+  | zero => rfl
+  | succ k ih =>
+    have h : clear (16*m) = 16*clear m := clearNibble m 0 (by decide)
+    rw [pop, h, ih, pop]
+
+/- The winning mask has exactly four zero bits per preceding byte,
+   then a set bit. Dividing its trailing-zero count by four therefore
+   returns the scalar offset. -/
+theorem armRank (key : UInt8) (xs : List UInt8) (k : Nat) (inside : k < xs.count key) :
+    ∃ high, pop k (packed key xs) = (16*high+1)*16^(search key 0 k xs) := by
+  induction xs generalizing k with
+  | nil => simp at inside
+  | cons x xs ih =>
+    have offset (j : Nat) : search key 1 j xs = search key 0 j xs + 1 := by
+      have aux (pos : Nat) (ys : List UInt8) (n : Nat) :
+          search key (pos+1) n ys = search key pos n ys + 1 := by
+        induction ys generalizing pos n with
+        | nil => rfl
+        | cons y ys step =>
+          by_cases eq : y = key <;> cases n <;> simp [search, eq, step]
+      exact aux 0 xs j
+    by_cases eq : x = key
+    · subst x
+      cases k with
+      | zero => exact ⟨packed key xs, by simp [packed, search, pop]⟩
+      | succ k =>
+        obtain ⟨h, e⟩ := ih k (by simpa using inside)
+        refine ⟨h, ?_⟩
+        simp [packed, pop, clearNibble, popGap, search, offset, e, Nat.pow_succ]
+        ac_rfl
+    · obtain ⟨h, e⟩ := ih k (by simpa [eq] using inside)
+      refine ⟨h, ?_⟩
+      simp [packed, eq, popGap, search, offset, e, Nat.pow_succ]
+      ac_rfl
+
+theorem armGroup (key : UInt8) (xs ys : List UInt8) (pos k : Nat)
+    (rows : List (List UInt8)) (transpose : rows.flatten.Perm xs)
+    (width : xs.length = 64 ∨ xs.length = 16)
+    (n : Nat) (total : n = (rows.map fun lane => lane.count key).sum % 256) :
+    n = xs.count key ∧ search key pos k (xs ++ ys) =
+      if k < n then search key pos k xs else search key (pos+xs.length) (k-n) ys := by
+  have count : n = (hits key pos xs).length := by
+    rw [total, lanes, transpose.count_eq, ← tally key xs pos, Nat.mod_eq_of_lt]
+    have := limit key xs pos
+    omega
+  refine ⟨count.trans (tally key xs pos), ?_⟩
+  rw [count]
+  split
+  · exact found key xs ys pos k (by assumption)
+  · exact discard key xs ys pos k (by omega)
+
 theorem miss (key : UInt8) (xs : List UInt8) (pos k : Nat) (many : xs.length ≤ k) :
     search key pos k xs = pos+xs.length := by
   rw [scalar, List.getElem?_eq_none (Nat.le_trans (limit key xs pos) many)]

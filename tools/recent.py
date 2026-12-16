@@ -190,6 +190,19 @@ def rune_events():
     return dict(scenes_per_suite=visible["scene"], reports=visible["e"], tooltip_frames=help_text["f"])
 
 
+def arm_columns():
+    with Path("evaluation/arm_skip/counts.csv").open() as stream:
+        rows = list(csv.DictReader(stream))
+    counts = {r["case"]: [int(r["previous_instructions"]), int(r["current_instructions"])]
+              for r in rows}
+    if len(counts) != len(rows) or len(rows) != 25 or min(map(min, counts.values())) <= 0:
+        raise ValueError("Expected 25 distinct Arm64 skip traces")
+    return dict(fewer=sum(b < a for a, b in counts.values()),
+                same=sum(b == a for a, b in counts.values()),
+                more=sum(b > a for a, b in counts.values()),
+                column=counts["column-257"], first=counts["near"])
+
+
 def field_scans():
     totals = {}
     for label, study, archives in (
@@ -310,6 +323,10 @@ def kern_tables(data):
     yield "# Elapsed time vs Blood. First scan, then both sessions with group counts.\n"
     yield block("sparse", "faster unclear slower",
                 [tuple(data["field_scans"][key]["wall"]["Blood"].values()) for key in ("first", "grouped")])
+    arm = data["arm_columns"]
+    yield "# Arm64 guest instruction counts. Column 257 and a first-byte hit.\n"
+    yield block("skips", "fewer same more old_column new_column old_first new_first",
+                [(arm["fewer"], arm["same"], arm["more"], *arm["column"], *arm["first"])])
     decode = data["json_decode"]
     yield "# JSON elapsed time. Paired runs vs Blood, then interval outcomes vs previous Metal.\n"
     yield block("decode", "pairs faster_blood faster_prior slower_prior comparisons",
@@ -378,6 +395,7 @@ def kern_tables(data):
                   for key, scale in (("wing_drag", 1e9), ("body_area_m2", 1e6))
                   for method in ("genetic", "random")))])
     yield """
+law skip_total() = skips_fewer[0]+skips_same[0]+skips_more[0]==25
 law sparse_total() = sparse_faster[0]+sparse_unclear[0]+sparse_slower[0]==12 &&
   sparse_faster[1]+sparse_unclear[1]+sparse_slower[1]==24
 law rolling_total() = rolling_lead[0]+rolling_tie[0]+rolling_uncertain[0]+rolling_loss[0]==256
@@ -392,6 +410,7 @@ law captions() = rune_quoted[0]<rune_decimal[0]
 def outputs(scan_csv, compare_csv):
     data = dict(scored=False, proofs=proofs(), renderer=renderer(), lookups=list(lookups()),
                 geometry=geometry(), rune=rune(), json_decode=json_decode(), field_scans=field_scans(),
+                arm_columns=arm_columns(),
                 rolling_sums=rolling_sums(), map_insertion=map_insertion(),
                 **byte_studies(),
                 scan=batches(scan_csv), compare=batches(compare_csv))
@@ -449,6 +468,8 @@ def render(data):
 
     return Template(Path("tools/recent.html").read_text()).substitute(
         **data["rolling_sums"],
+        **{f"arm_{name}_{side}": f"{value:,}" for name in ("column", "first")
+           for side, value in zip(("old", "new"), data["arm_columns"][name], strict=True)},
         field_wins=data["field_scans"]["grouped"]["wall"]["Blood"]["faster"],
         field_prior=data["field_scans"]["grouped"]["wall"]["Previous"]["faster"],
         field_launches=f'{sum(v["launches"] for v in data["field_scans"].values()):,}',

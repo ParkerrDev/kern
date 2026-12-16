@@ -96,6 +96,20 @@ for (const stride of [1,2,7,16,33,157]) {
     }
   }
 }
+// Irregular masks across the 16, 64 and 128 byte boundaries. Each
+// rank must select the corresponding byte even at unaligned offsets.
+for (let start=32;start<48;start++) {
+  let state=7463+start
+  const key=13*start&255
+  const data=Buffer.alloc(size,key)
+  for (let i=start;i<size;i++) {
+    state=(Math.imul(1664525,state)+1013904223)>>>0
+    if (state>>>31) data[i]^=255
+  }
+  for (const n of [63,64,65,79,80,81,127,128,129]) {
+    for (let skip=0;skip<=n;skip++) query(data,start,n,key,skip)
+  }
+}
 query(Buffer.alloc(size),size,0,0,0)
 
 function native() {

@@ -2692,6 +2692,8 @@ class Pilot(unittest.TestCase):
         self.assertEqual(results["scan"]["libc"], {"lower": 10, "inconclusive": 2, "higher": 0})
         self.assertEqual(results["compare"]["libc"], {"lower": 28, "inconclusive": 6, "higher": 2})
         self.assertEqual(results["rolling_sums"], dict(lead=59, tie=5, uncertain=190, loss=2))
+        self.assertEqual(results["arm_columns"], dict(fewer=19, same=2, more=4,
+                         column=[7271, 419], first=[17, 31]))
         scans = results["field_scans"]
         self.assertEqual([scans[k]["launches"] for k in ("first", "grouped")], [1152, 3072])
         self.assertEqual(scans["first"]["wall"]["Blood"], dict(faster=11, unclear=0, slower=1))

@@ -360,6 +360,77 @@ op_TFIND_SKIP:
     add x6,x2,x3
     cmp x5,x3
     b.hs 3f
+    cmp x3,#16
+    b.lo 1f
+    dup v0.16b,w4
+    add x8,x0,x2
+    cmp x3,#64
+    ccmp x5,#16,#0,hs
+    b.lo .Lrank_mask
+// Four comparisons produce zero or -1 per byte. Negate the lane
+// totals before the horizontal sum. No group has more than 64 hits.
+.Lrank_group:
+    ldp q1,q2,[x8]
+    ldp q3,q4,[x8,#32]
+    cmeq v1.16b,v1.16b,v0.16b
+    cmeq v2.16b,v2.16b,v0.16b
+    cmeq v3.16b,v3.16b,v0.16b
+    cmeq v4.16b,v4.16b,v0.16b
+    add v1.16b,v1.16b,v2.16b
+    add v3.16b,v3.16b,v4.16b
+    add v1.16b,v1.16b,v3.16b
+    neg v1.16b,v1.16b
+    addv b1,v1.16b
+    umov w7,v1.b[0]
+    cmp x5,x7
+    b.lo .Lrank_mask
+    sub x5,x5,x7
+    add x8,x8,#64
+    sub x3,x3,#64
+    cmp x3,#64
+    ccmp x5,#16,#0,hs
+    b.hs .Lrank_group
+    cmp x3,#16
+    b.lo .Lrank_tail
+.Lrank_mask:
+    ldr q1,[x8]
+    cmeq v1.16b,v1.16b,v0.16b
+    // A positive skip can discard a full vector without packing it.
+    cbz x5,.Lrank_pack
+    neg v2.16b,v1.16b
+    addv b2,v2.16b
+    umov w7,v2.b[0]
+    cmp x5,x7
+    b.lo .Lrank_pack
+    sub x5,x5,x7
+.Lrank_next:
+    add x8,x8,#16
+    sub x3,x3,#16
+    cmp x3,#16
+    b.hs .Lrank_mask
+.Lrank_tail:
+    cbz x3,3f
+    sub x2,x8,x0
+    b 1f
+.Lrank_pack:
+    shrn v1.8b,v1.8h,#4
+    fmov x7,d1
+    ands x7,x7,#0x1111111111111111
+    b.eq .Lrank_next
+// SHRN places one nibble per byte. Keep just its low bit. A positive
+// skip here is strictly less than the hit count, so a bit must remain.
+    cbz x5,.Lrank_hit
+.Lrank_pop:
+    sub x9,x7,#1
+    and x7,x7,x9
+    subs x5,x5,#1
+    b.ne .Lrank_pop
+.Lrank_hit:
+    rbit x7,x7
+    clz x7,x7
+    add x8,x8,x7,lsr #2
+    sub x0,x8,x0
+    ret
 1:  ldrb w7,[x0,x2]
     cmp w7,w4
     b.ne 2f

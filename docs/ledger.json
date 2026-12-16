@@ -38575,12 +38575,12 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "0f768b7561f812a4efea44799054212db4790e732152bd423c9bd48ca0639366"
+      "sha256": "1d48d52a563ecd5bf00a6534ab768a9316ed1a6b1c2ee57745f2a37e7f6b936a"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "cb1538e204ad3cc3b2812debd1134c70a1559caa40b2be752af7739087dbad73"
+      "sha256": "be71eedc1752eb055a25188b7e2bf6d4e53210dff56110c9c8341644b60c86b4"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -38610,7 +38610,7 @@
     "sliceArm": {
       "label": "AArch64 slice routines",
       "path": "native/task/arm.s",
-      "sha256": "d2b88d7acecdc42af78707261b8f7aea401bde3db3b634b54bff3a794d6d13d2"
+      "sha256": "f6d1f07ac1258f7b600364687b149a2e05409795dde8bab80a343d586fe04eea"
     },
     "microFold": {
       "label": "Earlier CPU operation receipts",
@@ -40855,7 +40855,7 @@
     "bloodRunsTests": {
       "label": "Byte runs on both CPU targets and WebAssembly",
       "path": "tests/find_skip.mjs",
-      "sha256": "b13e669000db86a9a43e8c69c9668517a190dc2589b2a9408e7e20ba6545aa20"
+      "sha256": "5d46c6bddfe9a058d3edeaf1070d0d7d5b4647789b2022981fcdcad59e338ace"
     },
     "bloodRegex": {
       "label": "Eight regular expressions and 768 launches",
@@ -41280,7 +41280,7 @@
     "bloodFieldsProof": {
       "label": "Checked search across groups of matching bytes",
       "path": "proofs/FieldScan.lean",
-      "sha256": "423b2ef2f39518fe0436e50dd271e6bcb4e0cd58cae4b27fc6234f24f08d4351"
+      "sha256": "f6d598c7f9e2bb4da9457349839c29ea0ab90e2cac696f3f80275a8af21585b1"
     },
     "bloodTyped": {
       "label": "Five utilities after skipping unused directory sizes, 60 rounds",

@@ -1009,6 +1009,19 @@
       }
     }
   },
+  "arm_columns": {
+    "fewer": 19,
+    "same": 2,
+    "more": 4,
+    "column": [
+      7271,
+      419
+    ],
+    "first": [
+      17,
+      31
+    ]
+  },
   "rolling_sums": {
     "lead": 59,
     "tie": 5,

@@ -143,18 +143,18 @@ static int sums(int n, int slack) {
     return 0;
 }
 
-// Place both signs and every digit width against each edge of a page.
-// Enumerate every match pattern, including both copies of an overlap.
+// Enumerate every match pattern through a full 16-byte mask, including
+// the overlapping loads used for shorter spans on x86-64.
 // The first page ends at edge on right-edge runs. Use a nonzero start
 // there to distinguish absolute offsets from offsets within the slice.
 extern Word skip_impl(Byte *, Word, Word, Word, Word, Word);
 static int short_skips(Byte *edge, int right) {
-    for (Word n=0; n<=15; ++n) {
+    for (Word n=0; n<=16; ++n) {
         Word off=right ? PAGE-n : 0;
         Byte *base=right ? edge-PAGE : edge;
         for (Word mask=0; mask<(1UL<<n); ++mask) {
             Byte key=(Byte)(mask ^ (mask>>8));
-            Word hits[16], count=0;
+            Word hits[17], count=0;
             for (Word i=0; i<n; ++i) {
                 int match=(mask>>i)&1;
                 base[off+i]=match ? key : (Byte)(key^255);
@@ -171,7 +171,8 @@ static int short_skips(Byte *edge, int right) {
 // Compare every rank with recorded positions at both guard pages.
 // Include all 128 hits, empty groups, partial tails and uneven lanes.
 static int group_skips(Byte *edge, int right) {
-    static const Word lengths[]={127,128,129,135,143,144,159,255,256,257,
+    static const Word lengths[]={17,31,32,33,63,64,65,79,80,81,95,96,97,
+                                 127,128,129,135,143,144,159,255,256,257,
                                  383,384,385,511,512,513};
     static const Word steps[]={0,1,2,3,7,8,9,16,17};
     for (Word j=0; j<sizeof lengths/sizeof *lengths; ++j) {

@@ -166,6 +166,37 @@ a split across reads and column 4,096. Run `make -j1 fields-test` for
 `make -j1 metal cross`, then `PYTHONPATH=. python3 -B tests/slices.py`
 for the helper checks and search proofs.
 
+### Arm64 column search
+
+The [Arm64 runtime](../native/task/arm.s) counts four 16-byte vectors
+when at least 64 bytes remain and the caller wants to skip at least
+16 matches. Equality produces bytes of all ones or all zeros. Adding
+the four masks and negating each byte gives a count from zero to four
+per lane. The sum fits in one byte even if every position matches.
+
+A group with more hits than the remaining skip contains the requested
+match. The helper examines 16 bytes at a time from the start of that
+group. With a positive skip it can discard a whole vector by its count.
+To select a position it packs each matching byte into a four-bit
+field, keeps the low bit of each field and clears the lowest set bit
+once per skip. The number of trailing zeros divided by four gives the
+byte offset. A tail shorter than 16 bytes uses the scalar loop.
+
+The [Lean model](../proofs/FieldScan.lean) checks the byte sums, mask
+packing, repeated bit clearing, position and group selection. It assumes
+the loads and lane order are correct. [Protected-page tests](../tests/slices.c)
+check all 65,536 match patterns for a 16-byte vector against both
+boundaries and test groups up to 513 bytes. [Packet tests](../tests/find_skip.mjs)
+compare 36,927 valid and invalid searches per build with a byte loop
+on x86-64, emulated Arm64 and scalar and SIMD WebAssembly.
+
+Across [25 traced searches](../evaluation/arm_skip/counts.csv), the
+new helper executed fewer guest instructions in 19, more in four and
+the same number in two. Finding column 257 took 419 instructions,
+down from 7,271. A first-byte hit rose from 17 to 31. The Arm64
+executable grew by 236 bytes. [Reproduce the traces](../evaluation/arm_skip/README.md).
+These local counts are unscored. Native timings remain open.
+
 ### Results for 12 commands
 
 The [first run](../bench/cli-sparse-fields.csv) paired the column plan
