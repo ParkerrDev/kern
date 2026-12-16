@@ -303,12 +303,68 @@ t_prec:
     mov ecx,11
     jmp .Lte_drop_push
 .Lte_index_byte:
+    add rax,2
+    cmp rax,[code_end]
+    je .Lte_short_byte
+    # Match a complete checked register-indexed read
+    # followed by a single signed addition or subtraction of an imm8.
+    cmp qword ptr [t_opt],0
+    je .Lte_swap
+    cmp qword ptr [t_mirrors],0
+    je .Lte_swap
+    lea rcx,[r15+27]
+    cmp rcx,[code_end]
+    jne .Lte_swap
+    cmp byte ptr [r15],0x50
+    jne .Lte_swap
+    mov eax,[r15+23]
+    and eax,0xffffff
+    cmp eax,0xc08348
+    je 1f
+    cmp eax,0xe88348
+    jne .Lte_swap
+1:  mov eax,[r15+1]
+    and eax,0xf8fffe
+    cmp eax,0xf88148
+    jne .Lte_swap
+    cmp word ptr [r15+8],0x830f
+    jne .Lte_swap
+    movsxd rax,dword ptr [r15+10]
+    lea rax,[r15+rax+14]
+    cmp rax,[t_error]
+    jne .Lte_swap
+    mov eax,[r15+14]
+    and eax,0xfffffffd
+    cmp eax,0x84b60f41
+    jne .Lte_swap
+    mov al,[r15+18]
+    mov dl,[r15+14]
+    mov ah,al
+    and ah,0xc7
+    cmp ah,7
+    jne .Lte_swap
+    call t_index_source
+    jc .Lte_swap
+    # The comparison and load must name the same live index.
+    movzx eax,byte ptr [r15+18]
+    shr eax,3
+    or al,0xf8
+    cmp al,[r15+3]
+    jne .Lte_swap
+    shr dl,1
+    xor dl,[r15+1]
+    test dl,1
+    jne .Lte_swap
+    # Relocate the existing trap and redirect both operations to RCX.
+    inc dword ptr [r15+10]
+    or byte ptr [r15+17],8
+    or byte ptr [r15+25],1
+    mov ecx,26
+    jmp .Lte_drop_push
+.Lte_short_byte:
     # A complete push and zero-extending indexed byte read. Only the
     # checked, direct-register index path emits this form. Load ECX
     # instead, retaining the full left operand in RAX and all checks.
-    add rax,2
-    cmp rax,[code_end]
-    jne .Lte_swap
     cmp qword ptr [t_mirrors],0
     je .Lte_swap
     mov eax,[r15]

@@ -26,6 +26,16 @@ class Reports(unittest.TestCase):
                 self.assertLess(current["bytes"], prior["bytes"])
         self.assertEqual(changed, {"decode", "fibonacci", "luhn", "modpower", "reverse"})
 
+    def test_byte_offsets(self):
+        programs = self.check("byteoffset", CONTROLS)
+        prior = json.loads(Path(__file__).with_name("remainder1.json").read_text())
+        for task, record in programs.items():
+            self.assertEqual(record["prior"], prior["programs"][task]["metal"])
+        changes = {t: p["prior"]["bytes"] - p["metal"]["bytes"]
+                   for t, p in programs.items() if p["prior"] != p["metal"]}
+        self.assertEqual(changes, dict(balanced=11, clock_time=12, equilibrium=17,
+                                       luhn=6, maxsum=11, window=17))
+
     def test_byte_counts(self):
         self.check("counts", COUNT_CONTROLS)
 

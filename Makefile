@@ -416,6 +416,7 @@ machine-proof: kern kern-cross build/kern-scalar build/kern-vector build/kern-st
 	python3 -B tests/call_registers.py
 	PYTHONPATH=. python3 -B tests/rotation.py
 	PYTHONPATH=. python3 -B tests/literal_remainder.py
+	PYTHONPATH=. python3 -B tests/byte_offset.py
 	PYTHONPATH=. python3 -B tests/optimized.py
 	PYTHONPATH=. python3 -B tests/arg_scan.py
 	PYTHONPATH=. python3 -B tests/shift_registers.py

@@ -127,13 +127,18 @@ t_opt_small:
 1:  cmp dword ptr [r13],43
     jne 2f
     or eax,0xc08348
-    jmp .Lte_checked
+    jmp .Lsmall_checked
 2:  cmp dword ptr [r13],45
     jne 3f
     or eax,0xe88348
-    jmp .Lte_checked
+    jmp .Lsmall_checked
 3:  or eax,0xc06b48
-    jmp .Lte_checked
+.Lsmall_checked:
+    # A byte times a signed imm8, or their sum or difference, fits i64.
+    cmp r9,13
+    jne .Lte_checked
+    call imm32
+    jmp .Lte_more
 
 # AArch64 can combine a right register read with the operation itself.
 # Match the complete push and one MOV from a live register bank. The left

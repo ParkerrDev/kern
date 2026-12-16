@@ -33805,7 +33805,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "89a9e2d6631840d314d56a4296d07dcfa2976482e1f2e1de6b72394ed8c3116b"
+      "sha256": "1909cded1c8530ddcf7d6a880b1de6bd88a1a2a7a74fa2d5cc38b4bdc1cead8d"
     },
     "network": {
       "label": "Transfer client limits",
@@ -40170,7 +40170,7 @@
     "profileBackend": {
       "label": "Optimized task backend",
       "path": "src/task_opt.s",
-      "sha256": "f6007eafe57b96b5e157f274e750caaad062fe6f9708489dd89adad48894ca8f"
+      "sha256": "11d66708f6ae6fb3fda982cf44f87f67e37c017623ac274470b6060c86f1a121"
     },
     "profileRun": {
       "label": "Task cases for both profiles",

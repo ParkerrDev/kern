@@ -162,3 +162,58 @@ python3 -m evaluation.choice.summary evaluation/choice/remainder1.json evaluatio
 nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 1 build/remainder1.json
 nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 2 build/remainder2.json
 ```
+
+## Byte arithmetic
+
+The optimized x86-64 compiler omits the overflow branch when the left
+operand is a byte and the right is a signed 8-bit literal in a sum,
+difference or product. The largest product magnitude is 32,640.
+For a checked register-indexed byte plus or minus such a literal on
+the right of another operation, it can preserve the left value in RAX
+and compute the right value in RCX. The bounds branch moves one byte
+earlier. Its displacement increases by one to keep the same target.
+
+The [proof](../../proofs/ByteOffset.lean) covers the arithmetic,
+relocation and operand failures under the model's assumptions.
+[Tests](../../tests/byte_offset.py) check the machine code, maps, outer
+overflow and invalid indices. A broader pilot also rewrote unmodified
+byte operands. That interfered with the vector comparison loop in
+pairs. The released matcher requires the literal operation. The pairs
+and palindromes controls have identical binaries before and after.
+
+All 48 prior binaries match the preceding remainder study. Six
+executables shrank by a total of 74 bytes. The compiler grew by 48
+bytes. Each timing cell gives two sessions of median paired ratios
+against c1872819, using 12 blocks per size per session.
+
+| Task | Bytes saved | 256 inputs | 4,096 inputs |
+| --- | ---: | ---: | ---: |
+| balanced | 11 | 0.946 / 0.927 | 0.887 / 0.890 |
+| clock_time | 12 | 0.974 / 1.000 | 0.999 / 0.996 |
+| equilibrium | 17 | 1.065 / 0.990 | 0.964 / 0.993 |
+| luhn | 6 | 1.034 / 0.983 | 0.983 / 1.004 |
+| maxsum | 11 | 1.010 / 1.004 | 0.989 / 1.009 |
+| window | 17 | 0.966 / 1.001 | 0.966 / 0.961 |
+| pairs | 0 | 0.995 / 0.982 | 0.994 / 0.995 |
+| palindromes | 0 | 1.022 / 0.993 | 1.005 / 1.000 |
+
+At 4,096 inputs, balanced improved in all 24 blocks. It still took
+0.743 and 0.859 µs per input versus 0.438 and 0.496 for GCC and
+0.625 and 0.715 for Pomarlang. Window improved in 22 of 24 large
+blocks but still lost to GCC. The short maxsum runs were slightly
+slower in both sessions. CPU pressure and throttling affected both
+sessions, with I/O pressure in the first. These selected tasks and
+controls give 768 measured launches and 64 warmups per session.
+Sources were unchanged. The study measures neither Go nor build
+time, standalone startup or token cost.
+
+Set PRIOR to the compiler at c1872819 and run
+
+```sh
+make metal build/kern-frame
+PYTHONPATH=. python3 tests/byte_offset.py
+python3 -m unittest evaluation.choice.test_reports
+python3 -m evaluation.choice.summary evaluation/choice/byteoffset1.json evaluation/choice/byteoffset2.json
+nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 1 build/byteoffset1.json
+nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 2 build/byteoffset2.json
+```

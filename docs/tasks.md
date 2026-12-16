@@ -1290,6 +1290,8 @@ For other positive signed literals below 2^31 that are not powers of two, the x8
 
 The [arithmetic model](../proofs/LiteralRemainder.lean) proves the two identities and intermediate bounds. [Differential tests](../tests/literal_remainder.py) check the emitted code against integer arithmetic, including both signed limits. See the [five affected programs](../evaluation/choice/README.md#signed-literal-remainders) for timings and sizes.
 
+A byte read yields 0 through 255. Adding, subtracting or multiplying by a signed 8-bit literal always fits in a signed word. The optimized x86-64 emitter can omit that one overflow check. When a checked indexed byte plus or minus such a literal is the right operand, it can keep the left value in a register. It preserves the bounds check, its error target and the enclosing operation's checks. See the [bounds proof](../proofs/ByteOffset.lean), [differential tests](../tests/byte_offset.py) and [timings](../evaluation/choice/README.md#byte-arithmetic).
+
 ### Argument scanning
 
 Use `try let n=arg(1,text) else { return errno(); }` to handle a missing or oversized argument. Inside it `errno()` gives 22 for an invalid index or 7 for an argument larger than the buffer. The destination stays unchanged. An empty argument succeeds, as does an exact fit. Only the success path binds `n`, the number of bytes copied without the terminator. See the [complete task](../examples/argument.kn). Plain `arg` still stops the task on failure.
