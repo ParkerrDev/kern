@@ -1,5 +1,7 @@
 # Measurements
 
+[Reusing the quotient](../evaluation/residues/factors.md) saved one x86-64 division on each successful factor test. Across 40 inputs per program, the inner loops executed 133 divisions instead of 220 for totient and 148 instead of 242 for distinct prime factors. The compiler gained 410 text bytes and the suite shrank by 136 bytes. These local QEMU counts are unscored. The earlier totient elapsed-time loss to C and ZeroLang remains open.
+
 [Adding two table entries](../evaluation/residues/indexed.md) reduced median paired CPU time for integer partitions by 32.7% at 160 inputs and 27.0% at 1,280. On the larger batch Metal still used 1.51 times as much CPU as C and took 1.6% longer than Go. Both sizes used less CPU than ZeroLang and Blood’s bawk. These are local, unscored observations on a shared Linux x86-64 machine under pressure and throttling. The [original leaderboard inputs](matched.csv) are unchanged.
 
 [Decoding JSON escapes](../evaluation/json_columns/decode.md) compared Metal’s ljson with Blood’s bjq and the previous Metal build across 29 commands. Metal finished sooner than Blood in 1,731 of 1,740 timed pairs. Against the previous build, [30 of 58 elapsed-time intervals](../evaluation/json_columns/decode.csv) favored the change and 28 were inconclusive. Base64 near the scan thresholds took 3.4% and 2.5% longer by paired median. The executable grew from 66,822 to 68,382 bytes.

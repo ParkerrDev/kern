@@ -15,7 +15,7 @@ from evaluation.conformance.arithmetic import div
 def replay(work):
     replay_model(work, "Rotation", {
         "": "signedStep",
-        "propext": "rotate sumJoin fillOrder",
+        "propext": "rotate sumJoin fillOrder reuseStep reuseLoop",
         "propext, Quot.sound": (
             "operand fillBounds remainderState stripEven stripOdd trailingNeg stripRight "
             "gcdPiece tableLane tableBlock nextResidue sumBound"
@@ -453,11 +453,170 @@ def fills(work, arch):
             require(len(set(outputs)) == 1, ("changed fallback", after))
 
 
+def factor_mutations(work):
+    # Probe the actual matcher after lowering one known loop. Only the
+    # four bytes of the exit hole remain unpatched. Restore each flipped
+    # bit before trying the next, then require the untouched fast path.
+    folder = work/"factor"
+    (folder/"src").mkdir(parents=True)
+    original = (ROOT/"src/task_repeat.s").read_text()
+    hook = "t_order_loop:\n"
+    require(original.count(hook) == 1, "missing factor probe")
+    probe = """
+    lea rax,[r13+66]
+    cmp rax,r14
+    jne .Lbad_probe
+    add rax,64
+    cmp rax,[code_end]
+    jne .Lbad_probe
+    push r12
+    xor r12d,r12d
+.Lmutate:
+    btc qword ptr [r13],r12
+    call t_quotient_loop
+    test eax,eax
+    jnz .Lbad_probe
+    btc qword ptr [r13],r12
+    inc r12d
+    cmp r12d,66*8
+    jne 1f
+    add r12d,4*8
+1:  cmp r12d,130*8
+    jb .Lmutate
+    pop r12
+    jmp .Ltested
+.Lbad_probe:
+    mov eax,60
+    mov edi,111
+    syscall
+.Ltested:
+"""
+    (folder/"src/task_repeat.s").write_text(original.replace(hook, hook+probe))
+    (folder/"probe.kn").write_text("""task {
+      proc strip(x,y) {
+        var a=x; var b=y;
+        while a%b==0 {
+          a=a/b;
+        }
+        return a;
+      }
+      proc main() { say(strip(12,2)); return 0; }
+    }""")
+    for command in (["as", "--64", "-I", ROOT, ROOT/"src/kern.s", "-o", "probe.o"],
+                    ["ld", "-z", "noexecstack", "probe.o", "-o", "instrument"]):
+        subprocess.run(command, cwd=folder, check=True, timeout=10)
+    for tool, out in ((ROOT/"kern", "control"), (folder/"instrument", "tested")):
+        subprocess.run([tool, "build", "probe.kn", "--io", "--opt", "--map", "-o", out],
+                       cwd=folder, check=True, timeout=10)
+    for suffix in ("", ".kmap"):
+        require((folder/("tested"+suffix)).read_bytes() == (folder/("control"+suffix)).read_bytes(),
+                "factor probe changed output")
+    require((folder/"tested").read_bytes().count(bytes.fromhex("4885d27505")) == 1,
+            "missing factor optimization")
+    execute([folder/"tested"], [], b"3\n")
+    print("1008 single-bit factor loop mutations rejected")
+
+
+def factor_loops(work, arch):
+    runner = dict(TARGETS)[arch]
+    prefix = bytes.fromhex("4885d27505")
+    procs, calls = [], []
+    for i in range(10):
+        for j in range(10):
+            if i == j:
+                continue
+            name = f"p{i}{j}"
+            decl = "".join(f"var v{k}={'x' if k == i else 'y' if k == j else 0};"
+                           for k in range(10))
+            live = "".join(f"+v{k}" for k in range(10) if k not in (i, j))
+            procs.append(f"""proc {name}(x,y) {{
+              {decl}
+              while v{i}%v{j}==0 {{
+                v{i}=v{i}/v{j};
+              }}
+              if v{j}!=y {{ return 42; }}
+              return v{i}{live};
+            }}""")
+            calls.append(f"say({name}(-360,-3));")
+    source = "task {\n"+"\n".join(procs)+"\nproc main(){\n"+"".join(calls)+"return 0; }}\n"
+    images = compile_pair(work, arch, source, profiles=True)
+    execute(images, runner, b"-40\n"*90)
+    for index, image in enumerate(images):
+        count = 90 if arch == "x86_64" and index == 2 else 0
+        code = image.read_bytes()
+        require(code.count(prefix) == count, ("factor loops", arch, index, code.count(prefix)))
+        if count:
+            rows = list(struct.iter_unpack("<QQ", image.with_suffix(".kmap").read_bytes()[48:-8]))
+            lines = source.splitlines()
+            bodies = [(a, b) for a, b in rows if "=v" in lines[b-1]]
+            require(len(bodies) == count, ("factor map count", len(bodies)))
+            for pos, line in bodies:
+                require(code[pos-5:pos] == prefix and code[pos+3:pos+5] == b"\xeb\xbd",
+                        ("factor map", line, pos))
+
+    template = """task {
+      proc strip(x,y) {
+        var a=x; var b=y;
+        while a%b==0 { a=a/b; }
+        return a;
+      }
+      proc main() { CALLS return 0; }
+    }"""
+    pairs = [(LOW, 2), (LOW, LOW), (LOW, -2), (HIGH, HIGH), (LOW+1, -3),
+             (2**32-1, 3), (2**32, 2), (2**32+1, -2), (3**39, -3)]
+    pairs.extend(product((-72, -21, -1, 1, 21, 72), (-7, -4, -2, 2, 4, 7)))
+    calls = "".join(f"say(strip({x},{d}));" for x, d in pairs)
+    expected = []
+    for x, d in pairs:
+        while x % d == 0:
+            x //= d
+        expected.append(f"{x}\n")
+    images = compile_pair(work, arch, template.replace("CALLS", calls), profiles=True)
+    execute(images, runner, "".join(expected).encode())
+    for x, d in [(LOW, -1), (0, 0), (1, 0)]:
+        text = template.replace("CALLS", f"byte(1,65); say(strip({x},{d}));")
+        for image in compile_pair(work, arch, text, profiles=True):
+            p = subprocess.run([*runner, image], capture_output=True, timeout=10)
+            require((p.returncode, p.stdout, p.stderr) == (2, b"A", TRAP), (x, d, p))
+    # With aliased operands, zero traps in the guard. Nonzero inputs
+    # would continue at one indefinitely, so do not run them here.
+    alias = template.replace("a%b", "a%a").replace("a=a/b", "a=a/a")
+    alias = alias.replace("return a;", "return a+b;").replace("CALLS", "say(strip(0,2));")
+    images = compile_pair(work, arch, alias, profiles=True)
+    require((prefix in images[-1].read_bytes()) == (arch == "x86_64"), "aliased factor")
+    execute(images, runner, None)
+    for x, guard, body, expected in [
+        (12, "a%b!=0", "a=a/b;", b"12\n"),
+        (2, "a%b==0", "a=b/a;", b"1\n"),
+        (12, "a%b==0", "a=a/3;", b"1\n"),
+        (12, "a%b==0", "b=a/b; b=b+1;", b"12\n"),
+        (12, "a%b==0", "a=a/b; byte(1,65);", b"AA3\n"),
+        (12, "a%b==0", "a=a/b; b=b+1;", b"2\n"),
+    ]:
+        text = template.replace("CALLS", f"say(strip({x},2));")
+        text = text.replace("a%b==0", guard).replace("a=a/b;", body)
+        images = compile_pair(work, arch, text, profiles=True)
+        require(prefix not in images[-1].read_bytes(), (guard, body))
+        execute(images, runner, expected)
+    # Same instruction widths but a different dividend, divisor or
+    # target. Changing only the target would make the loop infinite.
+    for body, expected in [("a=a/c;", b"1\n"), ("a=c/b;", b"1\n"), ("c=a/b;", b"11\n")]:
+        x = 11 if body.startswith("c=") else 12
+        text = template.replace("CALLS", f"say(strip({x},2));")
+        text = text.replace("var b=y;", "var b=y; var c=3;").replace("a=a/b;", body)
+        text = text.replace("return a;", "return a+c-3;")
+        images = compile_pair(work, arch, text, profiles=True)
+        require(prefix not in images[-1].read_bytes(), body)
+        execute(images, runner, expected)
+    print(arch, "90 register pairs,", len(pairs), "signed cases, 4 traps and 9 controls")
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         replay(work)
+        factor_mutations(work)
         for arch,_ in TARGETS:
-            for test in (powers, self_updates, neighbors, loops, remainders, periodic, edges, operands, fills):
+            for test in (factor_loops, powers, self_updates, neighbors, loops, remainders, periodic, edges, operands, fills):
                 test(work, arch)
                 print(arch, test.__name__, "passed")

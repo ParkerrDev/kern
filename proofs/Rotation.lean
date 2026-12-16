@@ -455,4 +455,56 @@ theorem fillBounds (n cap k : Nat) (first : n < cap) (step : k < n) :
     1+k < cap ∧ 8*(1+k)+7 < 8*cap ∧ n-n = 0 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
 
+/- The native signed divide checks the two invalid inputs before
+   exposing either result. Model a trap separately from exhaustion of
+   fuel, so a zero dividend or a unit divisor need not terminate. -/
+def checkedPair (x d : Int) : Option (Int × Int) :=
+  if d = 0 ∨ (x = -(2^63) ∧ d = -1) then none
+  else some (x.tdiv d, x.tmod d)
+
+inductive FactorStep where
+  | trap
+  | exit (x : Int)
+  | update (q : Int)
+
+def separate (x d : Int) : FactorStep :=
+  match (checkedPair x d).map Prod.snd with
+  | none => .trap
+  | some r =>
+    if r ≠ 0 then .exit x
+    else match (checkedPair x d).map Prod.fst with
+      | none => .trap
+      | some q => .update q
+
+def reused (x d : Int) : FactorStep :=
+  match checkedPair x d with
+  | none => .trap
+  | some (q, r) => if r = 0 then .update q else .exit x
+
+theorem reuseStep (x d : Int) : reused x d = separate x d := by
+  unfold separate reused
+  cases checkedPair x d with
+  | none => rfl
+  | some pair =>
+    obtain ⟨q,r⟩ := pair
+    by_cases h : r = 0 <;> simp [h]
+
+/- Read the divisor from the current state. Distinct registers use a
+   constant function and an aliased dividend and divisor use identity. -/
+def factors (test : Int → Int → FactorStep) (d : Int → Int) : Nat → Int → Option (Option Int)
+  | 0, _ => none
+  | n+1, x =>
+    match test x (d x) with
+    | .trap => some none
+    | .exit y => some (some y)
+    | .update q => factors test d n q
+
+theorem reuseLoop (d : Int → Int) (fuel : Nat) (x : Int) :
+    factors reused d fuel x = factors separate d fuel x := by
+  induction fuel generalizing x with
+  | zero => rfl
+  | succ n ih =>
+    rw [factors, factors, reuseStep]
+    cases separate x (d x) <;> simp [ih]
+
 end Rotation

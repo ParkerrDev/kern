@@ -2100,6 +2100,7 @@ make metal &amp;&amp;
       <div class="details">
         <details open>
           <summary>What has been proved?</summary>
+          <p>Dividing 45 by 3 gives 15 with remainder zero. A factor loop can use both answers from one x86-64 instruction. Lean checked a model of this change, including when division must fail. In a local trace, the totient loop ran 133 divisions instead of 220. <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/residues/factors.md">See the tests and proof limits</a></p>
           <p><span class="inline-project"><img class="lang-logo" src="logos/lean.png" loading="lazy" alt="">Lean</span> checks arithmetic rules and array bounds, then reads the emitted clamp instructions to prove their result under a restricted decoder. <span class="inline-project"><img class="lang-logo" src="logos/bend.png" loading="lazy" alt="">Bend</span> checks a model of array ownership. The full compiler and operating system are still trusted.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/verification.md">Proofs and assumptions<svg class="i"><use href="#external"/></svg></a>
         </details>

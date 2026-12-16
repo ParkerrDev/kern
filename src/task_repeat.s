@@ -810,8 +810,108 @@ t_descending_fill:
     mov eax,1
     ret
 
+# while a % b == 0 { a = a / b; }. The checked divide leaves the
+# quotient in RAX and the remainder in RDX on all three success paths.
+# Keep the first divide intact, including zero and MIN / -1 failures.
+.equ quotient_size,15+(.Ldivide_end-.Ldivide_start)+4
+t_quotient_loop:
+    lea rax,[r13+quotient_size+9]
+    cmp rax,r14
+    jne .Lord_skip
+    lea rax,[r14+quotient_size+7]
+    cmp rax,[code_end]
+    jne .Lord_skip
+    mov rax,[arm_target]
+    or rax,[wasm_target]
+    jnz .Lord_skip
+    cmp qword ptr [t_opt],0
+    je .Lord_skip
+    cmp qword ptr [t_mirrors],0
+    je .Lord_skip
+    # MOV rax,rdx; CMP rax,0; JNE exit. R14 is its displacement.
+    mov rax,0x0f00f88348d08948
+    cmp [r14-9],rax
+    jne .Lord_skip
+    cmp byte ptr [r14-1],0x85
+    jne .Lord_skip
+    save
+    # Both sequences start with identical operands. A is read and
+    # written in the same register. B is a scalar read into RCX.
+    mov rax,[r13]
+    cmp rax,[r14+4]
+    jne .Lquotient_skip
+    mov edx,[r14+quotient_size+3]
+    shr edx,8
+    mov r12d,-1
+    call t_mirror_pair
+    cmp ecx,30
+    je .Lquotient_skip
+    mov ebx,edx
+    mov eax,[r13+3]
+    xor eax,0x10000
+    xor ecx,ecx
+1:  mov edx,[mirror_read+rcx]
+    xor edx,eax
+    test edx,0xffffff
+    jz 2f
+    add ecx,3
+    cmp ecx,30
+    jb 1b
+.Lquotient_skip:
+    xor eax,eax
+    done
+2:  mov rsi,r13
+3:  cmp dword ptr [rsi+6],0x0fc98548
+    jne .Lquotient_skip
+    cmp byte ptr [rsi+10],0x84
+    jne .Lquotient_skip
+    movsxd rax,dword ptr [rsi+11]
+    lea rax,[rax+rsi+15]
+    cmp rax,[t_error]
+    jne .Lquotient_skip
+    lea rdi,[rsi+15]
+    mov esi,offset .Ldivide_start
+    mov ecx,.Ldivide_end-.Ldivide_start
+    repe cmpsb
+    jne .Lquotient_skip
+    movsxd rax,dword ptr [rdi]
+    lea rax,[rax+rdi+4]
+    cmp rax,[t_error]
+    jne .Lquotient_skip
+    lea rsi,[r14+4]
+    cmp rdi,r14
+    jb 3b
+
+    # TEST rdx,rdx; JNE exit; MOV a,rax; JMP guard.
+    lea rdi,[r14-9]
+    mov dword ptr [rdi],0x75d28548
+    mov byte ptr [rdi+4],5
+    mov [rdi+5],ebx
+    mov byte ptr [rdi+8],0xeb
+    mov byte ptr [rdi+9],-(quotient_size+10)
+    lea rax,[rdi+10]
+    mov [code_end],rax
+    # The only body instruction starts eight bytes earlier. A same-line
+    # body has no separate map row. The guard and both traps stay put.
+    mov rsi,[map_base]
+    test rsi,rsi
+    jz 4f
+    mov rcx,[rsi+40]
+    shl rcx,4
+    jz 4f
+    lea rax,[r14+4]
+    sub rax,offset image
+    cmp [rsi+rcx+32],rax
+    jne 4f
+    sub qword ptr [rsi+rcx+32],8
+4:  mov eax,1
+    done
+
 # R13 starts the complete signed <= guard. R14 points at its exit.
 t_order_loop:
+    call t_quotient_loop
+    test eax,eax
+    jnz .Lrows_applied
     call t_descending_fill
     test eax,eax
     jnz .Lrows_applied
