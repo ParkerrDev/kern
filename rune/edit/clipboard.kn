@@ -1,0 +1,172 @@
+  # All offsets count bytes. The input has already passed utf8.
+  proc paste_floor(n,at) {
+    var p=at;
+    if p>=n { return n; }
+    while p>0 && edit_text[p]>=128 && edit_text[p]<192 { p-=1; }
+    return p;
+  }
+
+  # Single-line fields discard four separators. Multiline fields fold
+  # CRLF into LF and preserve a lone CR, including at the very end.
+  proc paste_clean(n,single) {
+    var i=0;
+    var used=0;
+    while i<n {
+      let c=edit_clip[i];
+      var skip=0;
+      if single==1 {
+        if c==13 || c==10 { skip=1; }
+        if c==226 && i+2<n && edit_clip[i+1]==128 {
+          let tail=edit_clip[i+2];
+          if tail==168 || tail==169 { skip=3; }
+        }
+      } else {
+        if c==13 && i+1<n && edit_clip[i+1]==10 { skip=1; }
+      }
+      if skip==0 {
+        edit_clean[used]=c;
+        used+=1;
+        i+=1;
+      } else { i+=skip; }
+    }
+    return used;
+  }
+
+  # Sort normalized (start, end, original index) triples. An already
+  # ordered selection list takes one comparison per additional range.
+  proc paste_sort(n,count) {
+    var i=0;
+    while i<count {
+      let a=edit_ranges[2*i];
+      let b=edit_ranges[2*i+1];
+      if a<0 || b<0 { return -1; }
+      var lo=paste_floor(n,a);
+      var hi=paste_floor(n,b);
+      if lo>hi { let temp=lo; lo=hi; hi=temp; }
+      var j=3*i;
+      while j>0 && (edit_work[j-3]>lo || (edit_work[j-3]==lo && edit_work[j-2]>hi)) {
+        edit_work[j]=edit_work[j-3];
+        edit_work[j+1]=edit_work[j-2];
+        edit_work[j+2]=edit_work[j-1];
+        j-=3;
+      }
+      edit_work[j]=lo;
+      edit_work[j+1]=hi;
+      edit_work[j+2]=i;
+      i+=1;
+    }
+    return 0;
+  }
+
+  # A collapsed caret touching either edge joins the range. Keep two
+  # touching nonempty selections separate so each can receive a line.
+  proc paste_merge(count) {
+    var j=0;
+    var i=3;
+    while i<3*count {
+      let lo=edit_work[i];
+      let hi=edit_work[i+1];
+      let id=edit_work[i+2];
+      let right=edit_work[j+1];
+      if lo<right || (lo==right && (lo==hi || edit_work[j]==right)) {
+        if hi>right { edit_work[j+1]=hi; }
+        if id==0 { edit_work[j+2]=0; }
+      } else {
+        j+=3;
+        edit_work[j]=lo;
+        edit_work[j+1]=hi;
+        edit_work[j+2]=id;
+      }
+      i+=3;
+    }
+    return j/3+1;
+  }
+
+  proc edit_prepare(n,count) {
+    if n<0 || n>len(edit_text) { return -1; }
+    if count<1 || count>len(edit_ranges)/2 || count>len(edit_work)/3 { return -1; }
+    if utf8(edit_text,0,n)!=n || paste_sort(n,count)<0 { return -1; }
+    return paste_merge(count);
+  }
+
+  # Stage all fallible checks before publishing any result bytes or stops.
+  proc edit_apply(n,size,groups) {
+    if groups+3>len(edit_stops) { return -1; }
+    let split=countbyte(edit_clean,0,size,10)+1==groups;
+    var total=n;
+    var k=0;
+    while k<3*groups {
+      total-=edit_work[k+1]-edit_work[k];
+      k+=3;
+    }
+    if split { total+=size-(groups-1); } else { total+=size*groups; }
+    if total>len(edit_result) { return -1; }
+
+    var src=0;
+    var dst=0;
+    var start=0;
+    var stops=0;
+    var i=0;
+    while i<3*groups {
+      let gap=edit_work[i]-src;
+      copybytes(edit_result,dst,edit_text,src,gap);
+      dst+=gap;
+      src=edit_work[i+1];
+      var stop=size;
+      if split { stop=findbyte(edit_clean,start,size-start,10); }
+      copybytes(edit_result,dst,edit_clean,start,stop-start);
+      dst+=stop-start;
+      if split { start=stop+1; }
+      if stops==0 || edit_stops[stops+2]!=dst {
+        edit_stops[stops+3]=dst;
+        stops+=1;
+      }
+      if edit_work[i+2]==0 { edit_stops[2]=stops-1; }
+      i+=3;
+    }
+    copybytes(edit_result,dst,edit_text,src,n-src);
+    edit_stops[0]=total;
+    edit_stops[1]=stops;
+    return total;
+  }
+
+  # 0 pastes, 1 copies and 2 cuts. Check permissions before reading text.
+  proc edit_clipboard(op,n,m,count,single,readonly,secure) {
+    if op<0 || op>2 || secure!=0 || readonly<0 || readonly>1 || single<0 || single>1 { return -1; }
+    if readonly==1 && op!=1 { return -1; }
+    let groups=edit_prepare(n,count);
+    if groups<0 { return -1; }
+    if op==0 {
+      if m<0 || m>len(edit_clip) || m>len(edit_clean) { return -1; }
+      if utf8(edit_clip,0,m)!=m { return -1; }
+      return edit_apply(n,paste_clean(m,single),groups);
+    }
+
+    # Copy returns the clipboard length. Cut also publishes the new document.
+    var size=0;
+    var k=0;
+    while k<3*groups {
+      let width=edit_work[k+1]-edit_work[k];
+      if width>0 && size>0 { size+=1; }
+      size+=width;
+      k+=3;
+    }
+    if size>len(edit_clip) { return -1; }
+    if op==2 && edit_apply(n,0,groups)<0 { return -1; }
+    var dst=0;
+    var i=0;
+    while i<3*groups {
+      let start=edit_work[i];
+      let width=edit_work[i+1]-start;
+      if width>0 {
+        if dst>0 {
+          edit_clip[dst]=10;
+          dst+=1;
+        }
+        copybytes(edit_clip,dst,edit_text,start,width);
+        dst+=width;
+      }
+      i+=3;
+    }
+    return size;
+  }
