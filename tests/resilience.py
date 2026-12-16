@@ -161,6 +161,76 @@ class Resilience(unittest.TestCase):
         p = run("./kern", "check", "examples/sum.kn", *flags, expected=1)
         self.assertIn(b"E34", p.stderr)
 
+    def test_strict_reference_independence(self):
+        flags = ("--strict", "--laws", self.bin)
+        self.bin.write_text("law expected(x)=main(x)==reference(x)")
+        for body in ("x", "max(x,0)", "min(x,99)"):
+            self.src.write_text(f"fn main(x)={body} fn alias(x)=main(x) def reference(x)=alias(x)")
+            run("./kern", "check", self.src, "--laws", self.bin)
+            for action in ("check", "smt"):
+                p = run("./kern", action, self.src, *flags, expected=1)
+                self.assertIn(b"E52 strict law helper depends on main", p.stderr)
+        for helper, claim in [
+            ("fn alias(x)=main(x)", "never diff(x)=main(x)!=alias(x)"),
+            ("def alias(x)=main(x)", "law guard(x) req alias(x)>0 = main(x)>0"),
+            ("fn alias(x)=if false {main(x)} else {x}", "law same(x)=main(x)==alias(x)"),
+            ("fn alias(x) req main(x)==x=x", "law same(x)=main(x)==alias(x)"),
+            ("fn alias(x) ens out==main(x)=x", "law same(x)=main(x)==alias(x)"),
+        ]:
+            self.src.write_text("fn main(x)=x " + helper)
+            self.bin.write_text(claim)
+            run("./kern", "check", self.src, "--laws", self.bin)
+            p = run("./kern", "check", self.src, *flags, "--order", "--no-solver", expected=1)
+            self.assertIn(b"E52 strict law helper depends on main", p.stderr)
+        self.src.write_text("fn main()=7 def alias()=main()")
+        self.bin.write_text("law same()=main()==alias()")
+        self.assertIn(b"E52", run("./kern", "check", self.src, *flags, expected=1).stderr)
+
+    def test_strict_helper_graph(self):
+        # Every function returns its argument. Walk from each external
+        # reference back to main independently of the compiler's flags.
+        rng = Random(314159)
+        graph = {"base": (), "main": ("base",)}
+        source = ["fn base(x)=x", "fn main(x)=base(x)"]
+        for n in range(32):
+            name = f"node{n}"
+            pool = list(graph) if n % 3 else ["base", *(f"node{k}" for k in range(0, n, 3))]
+            left, right = rng.choices(pool, k=2)
+            graph[name] = (left, right)
+            source.append(f"fn {name}(x)=if x<0 {{{left}(x)}} else {{{right}(x)}}")
+        self.src.write_text("\n".join(source))
+        rejected = 0
+        for name in graph:
+            if name == "main":
+                continue
+            seen, todo = set(), [name]
+            while todo:
+                item = todo.pop()
+                if item not in seen:
+                    seen.add(item)
+                    todo.extend(graph[item])
+            self.bin.write_text(f"law same(x)=main(x)=={name}(x)")
+            dependent = "main" in seen
+            result = run("./kern", "check", self.src, "--strict", "--laws", self.bin,
+                         expected=int(dependent))
+            if dependent:
+                self.assertIn(b"E52 strict law helper depends on main", result.stderr)
+                rejected += 1
+        self.assertGreater(rejected, 8)
+        self.assertLess(rejected, len(graph)-8)
+
+    def test_strict_independent_helpers(self):
+        self.src.write_text("fn main_alt(x)=x fn main(x)=main_alt(x) fn copy(x)=main(x) "
+                            "def reference(x)=main_alt(x) law local(x)=copy(x)==x")
+        self.bin.write_text("law independent(x)=main(x)==reference(x) "
+                            "never decreasing(x,y) req x<y = main(x)>main(y)")
+        flags = ("--strict", "--laws", self.bin)
+        run("./kern", "check", self.src, *flags)
+        self.bin.write_text("law wrong(x)=main(x)>reference(x)")
+        self.assertIn(b"E34", run("./kern", "check", self.src, *flags, expected=1).stderr)
+        self.bin.write_text("spec(x)=out==x")
+        run("./kern", "check", self.src, "--spec", self.bin)
+
     def test_functional_mutations(self):
         # All these wrong implementations are safe and use every parameter.
         variants = [

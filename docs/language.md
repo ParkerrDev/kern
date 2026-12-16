@@ -1311,7 +1311,51 @@ The second command checks [x86-64](../examples/raw.kn) and [AArch64](../examples
 ./metal check examples/sensors.kn --strict --laws examples/sensors.laws.kn
 ```
 
-`--strict` requires an entry point and a separate laws file. It rejects `--raw`. Each external law must pass for the program, then admit a counterexample when the direct calls to `main` in its final proposition use an arbitrary total i64-valued function. Repeated inputs still give the same result. Requirements and helper definitions retain their original meanings. The second check rejects tautologies such as `main(x)==main(x)`, conditions that cannot constrain the output, and propositions that reference `main` only through a helper. The diagnostic is E52. Keep standalone mathematical lemmas in the program file. The release signing target uses strict mode.
+`--strict` requires an entry point and a separate laws file. It rejects
+`--raw`. Each external law must pass for the program, then admit a
+counterexample when the direct calls to `main` in its final proposition
+use an arbitrary total i64-valued function. Repeated inputs still give
+the same result. Requirements and helper definitions retain their
+original meanings. The second check rejects tautologies such as
+`main(x)==main(x)` and conditions that cannot constrain the output.
+Keep standalone mathematical lemmas in the program file. The release
+signing target uses strict mode.
+
+A reference helper used by a strict external law must be independent
+of `main`. Consider this program and a separate law file.
+
+```metal
+fn main(x) = min(x,99)
+fn alias(x) = main(x)
+def reference(x) = alias(x)
+```
+
+```metal
+law expected(x) = main(x)==reference(x)
+```
+
+This law compares the program with itself. The [previous checker](https://github.com/ParkerrDev/metal-lang/commit/961d3b6e0c1904131c6049565eb7528e3a7c2c08)
+accepted it because replacing the direct call left the call through
+`reference` unchanged. The [call checker](../src/function.s) now reports
+`E52`. To check a cap of 100, write `law expected(x)=main(x)==min(x,100)`
+with the built-in `min`. That law exposes the wrong answer at 100.
+Use [an external specification](#exact-output-specifications) when the reference
+also needs its own namespace.
+
+The check follows calls through both `fn` and `def`, including contracts
+and unreachable branches. It applies to helpers used in external
+requirements as well as conclusions. An unused wrapper can stay in the
+program. A helper that supplies a value to `main` can still be used
+independently in a law. Direct calls to `main` in requirements retain
+their original meaning. Ordinary `--laws` checks allow dependent helpers.
+
+In a local, unscored [call graph test](../tests/resilience.py), every
+function returned its argument. The previous compiler accepted all 33
+reference choices. The revised compiler rejected all 15 that reached
+`main` and accepted all 18 independent choices. A separate graph walk
+determines reachability. [Session tests](../tests/session.py) introduce
+and remove a dependency while keeping the law file unchanged. These
+checks cover circular references. Broader specification quality remains open.
 
 This sensitivity test only asks whether the proposition rules out some behavior. For example, a single check of `main(0)` still permits arbitrary behavior at other inputs. Review specifications for coverage. The checker transforms direct calls in the generated proposition, so this is not whole-program mutation analysis.
 

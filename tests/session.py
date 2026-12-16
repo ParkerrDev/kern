@@ -157,6 +157,25 @@ class Session(unittest.TestCase):
             request(p, *args, "--strict", error="E52")
             self.assertEqual(request(p, *self.check), "none")
 
+    def test_strict_helper_edits(self):
+        safe = "fn main(x)=x fn middle(x)=x def reference(x)=middle(x)"
+        self.laws.write_text("law same(x)=main(x)==reference(x)")
+        for target in ("x86_64", "aarch64", "wasm32"):
+            args = (*self.build, "--laws", self.laws.name, "--target", target)
+            for mode in ((), ("--incremental",)):
+                with self.subTest(target=target, mode=mode), session(self.tool, self.work, *mode) as p:
+                    self.src.write_text(safe)
+                    request(p, *args, "--strict")
+                    image = self.output.read_bytes()
+                    self.src.write_text(safe.replace("middle(x)=x", "middle(x)=main(x)"))
+                    request(p, *args, "--strict", error="E52")
+                    self.assertEqual(self.output.read_bytes(), image)
+                    request(p, *args)
+                    request(p, *args, "--strict", error="E52")
+                    self.src.write_text(safe)
+                    request(p, *args, "--strict")
+                    self.assertEqual(self.output.read_bytes(), image)
+
     def test_wasm_exports_checked_again_on_proof_hit(self):
         self.src.write_text("fn one(x) = x fn two(x) = x fn narrow(x:u8) = x law same(x) = one(x) == x")
         args = (*self.build, "--target", "wasm32", "--export")

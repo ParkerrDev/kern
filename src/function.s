@@ -27,6 +27,8 @@
 .equ F_AXIOM,112
 .equ F_DIRECT,120
 .equ F_CLOSURE,128
+# Named assumptions and strict external laws are mutually exclusive.
+.equ F_USES_MAIN,F_CLOSURE
 .equ F_NAT,136
 .equ F_LEFT,144
 .equ F_RIGHT,152
@@ -699,6 +701,21 @@ jump_return:
     call arm_branch
     jmp imm32
 
+# Strict challenges replace direct main calls but keep helper definitions
+# fixed. A helper that reaches main cannot serve as an independent reference.
+# Earlier declarations already include their transitive dependencies.
+strict_call:
+    cmp rbx,[entry]
+    je 1f
+    cmp qword ptr [rbx+F_USES_MAIN],0
+    je 2f
+    cmp qword ptr [laws_only],0
+    jne 3f
+1:  mov rcx,[current]
+    mov qword ptr [rcx+F_USES_MAIN],1
+2:  ret
+3:  error "E52 strict law helper depends on main, call main directly"
+
 invoke_fn:
     save
     call find_function
@@ -754,7 +771,10 @@ invoke_fn:
 4:
     cmp qword ptr [ghost],0
     je ghost_error
-1:  cmp qword ptr [rbx+F_RAW],0
+1:  cmp qword ptr [strict_mode],1
+    jne 5f
+    call strict_call
+5:  cmp qword ptr [rbx+F_RAW],0
     je 2f
     cmp qword ptr [raw_fn],0
     je raw_error
