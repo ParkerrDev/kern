@@ -842,6 +842,25 @@ theorem neighborReply (valid : Valid cap s f) (nz : k ≠ 0)
     | false => rfl
     | true => exact False.elim (((candidate valid tag).mpr h).elim mismatch.1 mismatch.2)
 
+/- The scalar reader can select the payload or any 64-bit fallback
+   directly after the same untagged candidate as the batch reader. -/
+theorem scalarCandidate (valid : Valid cap s f) (nz : k ≠ 0)
+    (untagged : s.tag ≠ i+1) (reached : slot cap s k = some i)
+    (finish : packed (s.t i) % 2^32 = k ∨ packed (s.t i) % 2^32 = 0)
+    (fallback : BitVec 64) :
+    let w := packed (s.t i)
+    (if w % 2^32 = k then BitVec.ofNat 64 (w / 2^32) else fallback) =
+      ((f k).map (BitVec.ofNat 64)).getD fallback := by
+  have result := candidateReply valid untagged reached
+  dsimp only at result ⊢
+  cases reply : f k <;> rw [reply] at result <;> simp only [encoded] at result
+  · have miss : packed (s.t i) % 2^32 ≠ k := by split at result <;> omega
+    simp [miss]
+  · have hit : packed (s.t i) % 2^32 = k := by split at result <;> omega
+    simp [hit]
+    congr 1
+    split at result <;> omega
+
 /- The zero tag consumes one of offsets two and three. The other
    offset precedes four, and all three stay distinct across wrap. -/
 theorem tagPair (home distance : Nat) (large : 8 ≤ cap) (inside : home < cap)

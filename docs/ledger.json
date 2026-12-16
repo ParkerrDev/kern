@@ -17283,6 +17283,14 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapResolve",
+          "mapResolveCode",
+          "mapResolveHistory",
+          "mapResolveTests",
+          "mapResolveTable",
+          "mapResolvePrograms",
+          "mapResolveSamples",
+          "mapResolveRegression",
           "mapProbe",
           "mapProbeCode",
           "mapProbeBuild",
@@ -17596,6 +17604,14 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapResolve",
+          "mapResolveCode",
+          "mapResolveHistory",
+          "mapResolveTests",
+          "mapResolveTable",
+          "mapResolvePrograms",
+          "mapResolveSamples",
+          "mapResolveRegression",
           "mapProbe",
           "mapProbeCode",
           "mapProbeBuild",
@@ -17909,6 +17925,14 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapResolve",
+          "mapResolveCode",
+          "mapResolveHistory",
+          "mapResolveTests",
+          "mapResolveTable",
+          "mapResolvePrograms",
+          "mapResolveSamples",
+          "mapResolveRegression",
           "mapProbe",
           "mapProbeCode",
           "mapProbeBuild",
@@ -33739,7 +33763,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "b3f28db1d5d71c99c1efa0516a4f5dc856c29ffc8c981b5081515b8233713539"
+      "sha256": "fcf3a9ba17f27b978d141a8f8dfeb4464cbb0008a00761364607a408205fbbc1"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -33864,7 +33888,7 @@
     "directModel": {
       "label": "Displacement and direct lookup",
       "path": "proofs/DirectMap.lean",
-      "sha256": "cd048a3cba2dc94c7946917cec0e84ebadd9987318aa8aec54dda9e7b23e0e40"
+      "sha256": "1b535a4f25029ab5b6d791e85833b57bd3913896276cfe2eff294e745056cba0"
     },
     "directTests": {
       "label": "Map transitions, shifts and masks",
@@ -36916,6 +36940,46 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "mapResolve": {
+      "label": "Resolve scalar map candidates directly",
+      "path": "evaluation/micro/map_resolve.md",
+      "sha256": "82a0f98f5862c9043621c5873239495ef02a0ed692f53dacc21b01ec841d2998"
+    },
+    "mapResolveCode": {
+      "label": "Measure and replay scalar candidate resolution",
+      "path": "evaluation/micro/map_resolve.py",
+      "sha256": "b686aa6e08d77ee6c01cc12ed357ab3d79380b491805f15acc8f3963ec582bb3"
+    },
+    "mapResolveHistory": {
+      "label": "Compare both previous scalar baselines",
+      "path": "evaluation/micro/resolve_history.py",
+      "sha256": "4a47632b6249040f34c28c1686ed604cd3322931b319a66ac8756e3e7500615c"
+    },
+    "mapResolveTests": {
+      "label": "Verify scalar candidate resolution and measurements",
+      "path": "evaluation/micro/test_map_resolve.py",
+      "sha256": "7b5b65c53d4fdf77bd148f2d380f05547062f99989f667b0335e689762b4b1d4"
+    },
+    "mapResolveTable": {
+      "label": "Scalar candidate comparisons",
+      "path": "evaluation/micro/history/map_resolve/comparisons.csv",
+      "sha256": "a7c5c13e41572ea47fefe8a6ebc9314889b3b4e729e601ab152ae16a60fe774d"
+    },
+    "mapResolvePrograms": {
+      "label": "Scalar candidate programs and host conditions",
+      "path": "evaluation/micro/history/map_resolve/programs.json",
+      "sha256": "30b257dc01251abdaf46d308404311700e64b52685b5981a155c1317ccb4747c"
+    },
+    "mapResolveSamples": {
+      "label": "Scalar candidate timing samples",
+      "path": "evaluation/micro/history/map_resolve/samples.xz",
+      "sha256": "18fd884b097b0b2540ebb03f755c75fc2702542e65e7237cd5c88f640c682797"
+    },
+    "mapResolveRegression": {
+      "label": "Direct checks of four prior regressions",
+      "path": "evaluation/micro/history/map_resolve/regression.xz",
+      "sha256": "18ef28068bede95bbb9fe936a70250650b4ad7a315785d1f35bae964183bf3ed"
+    },
     "mapProbe": {
       "label": "Two scalar probes before a map scan",
       "path": "evaluation/micro/map_probe.md",
@@ -38289,7 +38353,7 @@
     "mapGuard": {
       "label": "Protected map storage",
       "path": "tests/maps.c",
-      "sha256": "cb4a3374e245675e6818a79b71ec12982c7cfe75058dda26481f8d24c6b6feb4"
+      "sha256": "1100c0ef15266de7b993eda0eae8483f5004e515b895ace5a3f388ca92289ee0"
     },
     "mapExample": {
       "label": "Count 32-bit words",
@@ -38384,7 +38448,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "efb81888aa07519259304b3f953ecf653f02ee98bfc5727261d731d7ca205650"
+      "sha256": "b6dae173bdcfbdbf0062bb9e24e9a182115e1d9e402bc037c8f47ce09243a91d"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -38429,7 +38493,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "bcbfa6387e5dc5bde61b30658dde76854bab323f9870e8f9badda9691d3b2dea"
+      "sha256": "af771255fddc9f21cc4b2f993015435ac3288a09ee1f55c6bc01f65b870e8b9c"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -39709,7 +39773,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "efb81888aa07519259304b3f953ecf653f02ee98bfc5727261d731d7ca205650"
+      "sha256": "b6dae173bdcfbdbf0062bb9e24e9a182115e1d9e402bc037c8f47ce09243a91d"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

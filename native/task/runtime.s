@@ -2877,24 +2877,10 @@ tx_wrap_sum64_end:
     lea eax,[rsi-1]
     and eax,edx
     cmp dword ptr [rdi+12],0
-    jne 7f
-    # The inline fallback already lives in R10. Compare first so the
-    # payload load can overwrite the index without changing flags.
-    .ifc \miss,r10
-    cmp [rdi+rax*8+16],edx
-    mov eax,[rdi+rax*8+20]
-    cmovne rax,r10
-    .else
-    # Both slot reads use the original index. MOV preserves the comparison.
-    mov r9d,[rdi+rax*8+20]
-    cmp [rdi+rax*8+16],edx
-    mov rax,\miss
-    cmove rax,r9
-    .endif
-    jmp 6f
+    je 16f
     # Probe [home,capacity), then [0,home). Keep short chains scalar.
     # ESI is the current end and R8D is the end after wrapping.
-7:  mov r8d,eax
+    mov r8d,eax
 1:  mov ecx,[rdi+rax*8+16]
     cmp ecx,edx
     je 5f
@@ -2931,18 +2917,34 @@ tx_wrap_sum64_end:
     test esi,esi
     jnz 1b
     jmp 3f
-    # One sign bit per lane. Retry the first equal or zero low word
-    # with the scalar tag check, including a stored pair of zeros.
+    # The first candidate either matches or has a zero key. Only
+    # a tagged zero requires another probe for this nonzero query.
 0:  bsf ecx,ecx
     add eax,ecx
-    jmp 1b
-3:  mov rax,\miss
+    lea r9d,[rax+1]
+    cmp [rdi+4],r9d
+    je 4b
+    # The inline fallback already lives in R10. Compare first so the
+    # payload load can overwrite the index without changing flags.
+16:
+    .ifc \miss,r10
+    cmp [rdi+rax*8+16],edx
+    mov eax,[rdi+rax*8+20]
+    cmovne rax,r10
+    .else
+    # Both slot reads use the original index. MOV preserves the comparison.
+    mov r9d,[rdi+rax*8+20]
+    cmp [rdi+rax*8+16],edx
+    mov rax,\miss
+    cmove rax,r9
+    .endif
     jmp 6f
     # A different key skips the tagged slot, even with a zero payload.
 2:  lea r9d,[rax+1]
     cmp [rdi+4],r9d
     je 4b
-    jmp 3b
+3:  mov rax,\miss
+    jmp 6f
     # The tag is zero for absence or one plus a live index below 2^26.
     # Decrementing it sets the sign bit only for absence.
 9:  mov eax,[rdi+4]

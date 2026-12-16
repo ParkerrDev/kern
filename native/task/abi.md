@@ -341,8 +341,10 @@ exclusive end. When at least four slots remain, two unaligned loads
 read four complete entries. A signed comparison with the end minus
 four handles tiny tables and short ranges after wrap. The mask has
 one bit per equal or zero key, in slot order. Skip four positions
-only for an empty mask. Otherwise resume scalar checks at the first
-candidate, which may be a tagged zero. The called and inlined probes
+only for an empty mask. Check the first candidate against the zero tag.
+A tagged zero resumes probing. Any other candidate is a hit or a vacancy,
+so the [scalar reader](../../evaluation/micro/map_resolve.md) can select
+the same payload or fallback as an undisplaced lookup. The called and inlined probes
 use volatile XMM0 through XMM3 and preserve R10. See the
 [four-slot scan](../../evaluation/micro/map_quads.md) and the
 [two-probe comparison](../../evaluation/micro/map_probe.md).

@@ -736,7 +736,10 @@ tables. The [scalar comparison](../evaluation/micro/map_quads.md)
 records both timing modes and a rerun of the earlier regressions.
 The [two-probe study](../evaluation/micro/map_probe.md) moves the four-slot
 scan one slot earlier. After the first increment, `pairBound` justifies
-wrapping directly when the index reaches the exclusive end. Tests also
+wrapping directly when the index reaches the exclusive end.
+For an untagged candidate reached by the probe, `scalarCandidate`
+justifies [selecting the payload or fallback](../evaluation/micro/map_resolve.md)
+using the key comparison alone. Tests also
 check signed 64-bit fallbacks and unsigned payloads at the last slot.
 
 `highSigned` and `highUnsigned` identify a 64-bit shift right by 32 with

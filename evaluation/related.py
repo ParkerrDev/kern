@@ -644,6 +644,14 @@ GUIDES = {
     "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
     "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
     "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
+    "mapResolve": ("Resolve scalar map candidates directly", "evaluation/micro/map_resolve.md"),
+    "mapResolveCode": ("Measure and replay scalar candidate resolution", "evaluation/micro/map_resolve.py"),
+    "mapResolveHistory": ("Compare both previous scalar baselines", "evaluation/micro/resolve_history.py"),
+    "mapResolveTests": ("Verify scalar candidate resolution and measurements", "evaluation/micro/test_map_resolve.py"),
+    "mapResolveTable": ("Scalar candidate comparisons", "evaluation/micro/history/map_resolve/comparisons.csv"),
+    "mapResolvePrograms": ("Scalar candidate programs and host conditions", "evaluation/micro/history/map_resolve/programs.json"),
+    "mapResolveSamples": ("Scalar candidate timing samples", "evaluation/micro/history/map_resolve/samples.xz"),
+    "mapResolveRegression": ("Direct checks of four prior regressions", "evaluation/micro/history/map_resolve/regression.xz"),
     "mapProbe": ("Two scalar probes before a map scan", "evaluation/micro/map_probe.md"),
     "mapProbeCode": ("Measure and replay scalar probes", "evaluation/micro/map_probe.py"),
     "mapProbeBuild": ("Reconstruct the measured scalar probe", "evaluation/micro/map_probe_build.py"),
@@ -1764,7 +1772,9 @@ def related(group, key, row):
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") == "hash_map_lookup":
-            return [*SUITES["BS-MICRO"], "mapProbe", "mapProbeCode", "mapProbeBuild", "mapProbeTests",
+            return [*SUITES["BS-MICRO"], "mapResolve", "mapResolveCode", "mapResolveHistory",
+                    "mapResolveTests", "mapResolveTable", "mapResolvePrograms", "mapResolveSamples",
+                    "mapResolveRegression", "mapProbe", "mapProbeCode", "mapProbeBuild", "mapProbeTests",
                     "mapProbeTable", "mapProbePrograms", "mapProbeSamples",
                     "mapColumn", "mapColumnCode", "mapColumnBuild", "mapColumnTests",
                     "mapColumnTable", "mapColumnPrograms", "mapColumnSamples",

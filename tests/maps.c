@@ -442,6 +442,24 @@ static int repeated_column(Byte *t) {
 // A key comparison selects between a zero-extended payload and the full
 // 64-bit fallback. Exercise the final slot immediately before the guard.
 #ifdef __x86_64__
+static int selected_lane(Byte *t) {
+    const long fallback=(-0x7fffffffffffffffL-1);
+    // With home at 10 the four-slot scan ends exactly at the guard.
+    // With home at 14 the first two comparisons force a wrapped scan.
+    for (Word home=10; home<=14; home+=4) {
+        for (Byte *p=t; p<mem+PAGE; ++p) *p=0;
+        if (reset32(t,16,16)) return 114;
+        for (Word n=0; n<=9; ++n) {
+            Word key=home+16*n;
+            if (default32(t,16,key,fallback)!=fallback) return 115;
+            Word value=n&1 ? 0 : 0xffffffff;
+            if (put32(t,16,key,value)) return 116;
+            if (default32(t,16,key,fallback)!=(long)value) return 117;
+        }
+    }
+    return 0;
+}
+
 static int defaults(void) {
     const long misses[]={-1L,0,0x7fffffffffffffffL,(-0x7fffffffffffffffL-1)};
     for (Word cap=1; cap<=64; cap*=2) {
@@ -463,6 +481,8 @@ static int defaults(void) {
 static int queries(void) {
 #ifdef __x86_64__
     int fallback=defaults();
+    if (fallback) return fallback;
+    fallback=selected_lane(mem+PAGE-16-8*16);
     if (fallback) return fallback;
 #endif
     if (protect(target,PAGE,0) || protect(target+2*PAGE,PAGE,0)) return 47;
