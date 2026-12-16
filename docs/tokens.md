@@ -1,4 +1,6 @@
-# Source token pilot
+# Source token studies
+
+## Three small programs
 
 This is a comparison of three small submissions per language. It has no model usage logs, independent adjudication or withheld tests. It cannot satisfy AGT-013, M1-AGENT or X-TOKENS.
 
@@ -68,6 +70,31 @@ Both commands save JSON and Markdown tables in `build/`. The runner lists missin
 * We used [Cobalt 0.7.1](https://github.com/cobalt-language/cobalt-lang/releases/tag/0.7.1) with LLVM 16.0.6. The two longer programs include a decimal printer. HolyC used [hcc 0.0.17-beta](https://github.com/Jamesbarford/holyc-lang/tree/150c0e4d4059d6433c833c528728f84608ff3d03) with libtos on Linux. These names refer only to those implementations.
 * D used DMD 2.114.0. Haskell used GHC 9.6.7 with dynamic linking. Mojo used version 1.2.0.
 * The other scripts used Dart 3.14.1, Elixir 1.20.4 with Erlang/OTP 29, Julia 1.13.5 and R 4.6.2. R clamps a floating-point value. Every integer in the output interval is exactly representable, and large inputs map to an endpoint.
+
+## Five jobs in one program
+
+[Compare all 15 submissions](https://metal-lang.org/leaderboard?suite=Driver+tokens#benchmarks) · [Counts and file digests](driver-tokens.csv) · [Compact Metal](../evaluation/leaderboard/compact.kn) · [Timed Metal](../evaluation/leaderboard/candidate.kn) · [C](../evaluation/leaderboard/program.c) · [Go](../evaluation/leaderboard/program.go)
+
+The project sets C as the token ceiling for equivalent work. We counted each complete source file once, including whitespace and error handling. One program handles startup, a recurrence, greatest common divisors, a prime sieve and a byte stream. The table compares two Metal submissions with the published C and Go entries. The CSV also includes every other index entry, including Pomarlang, Kova and Zed.
+
+| Tokenizer | Compact Metal | Timed Metal | C | Go |
+| --- | ---: | ---: | ---: | ---: |
+| o200k_base | 325 | 512 | 368 | 347 |
+| cl100k_base | 327 | 511 | 368 | 348 |
+| p50k_base | 413 | 626 | 414 | 465 |
+
+The compact program used 43 fewer tokens than C on o200k_base and just one fewer on p50k_base. Formatting matters. Removing leading spaces and tabs from every line leaves compact Metal below C on all three tokenizers. Go uses 354 tokens on p50k_base under that rule, below Metal’s 373. The formatting check only recounts text. The original files are the ones we ran.
+
+The compact program parses the two decimal arguments directly, shares a counter between jobs and marks multiples through the square root before counting unmarked bytes. It reads the entire stream into one buffer with a leading seed byte. The main buffer grows from 333,337 to 1,048,577 bytes. Only the 512-token program supplies the published index times, memory and score. The compact entry has no timing or peak memory result here.
+
+All five jobs matched the [recorded answers](../evaluation/leaderboard/results.json) for each of nine seeds. The compact program also exited with status 1 and no output on every short stream at 0, 1, 32,767, 32,768 and 1,048,575 bytes. These checks cover the benchmark inputs. They cannot establish token cost for an agent completing a task with specifications, retries, diagnostics and tools. The project goal stays open. The independent X-TOKENS contract retains its original criteria.
+
+Run from the repository root with the [measured compiler](../evaluation/leaderboard/README.md#repeat-the-experiment) or the current compiler. The [checker](../evaluation/leaderboard/compact.py) verifies all archived source digests, recomputes the answers and token counts, builds the compact program and tests its output.
+
+```sh
+make kern
+uv run --no-project --with tiktoken==0.14.0 python -m evaluation.leaderboard.compact --check
+```
 
 ## One portable program and two native ports
 

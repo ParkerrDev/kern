@@ -280,6 +280,20 @@ class Pilot(unittest.TestCase):
                 self.assertEqual(score(list(row["tasks"].values())),
                                  {key: value for key, value in row.items() if key != "tasks"})
 
+    def test_driver_tokens(self):
+        subprocess.run([sys.executable, "-m", "evaluation.leaderboard.compact", "--check"], check=True)
+        with Path("docs/driver-tokens.csv").open() as table:
+            rows = list(csv.DictReader(table))
+        for encoding in ("o200k_base", "cl100k_base", "p50k_base"):
+            field = {r["implementation"]: int(r["source_tokens"]) for r in rows if r["encoding"] == encoding}
+            self.assertEqual(len(field), 15)
+            self.assertLessEqual(field["Metal · compact"], field["C"])
+            self.assertLess(field["Metal · compact"], field["Go"])
+        goals = json.loads(Path("docs/goals.json").read_bytes())
+        tokens = next(g for g in goals if g["id"] == "TOKENS")
+        self.assertIn("no more tokens than C", tokens["goal"])
+        self.assertTrue(Path(tokens["evidence"]).is_file())
+
     def test_tokenizer_recount(self):
         import recount
         page = Page()

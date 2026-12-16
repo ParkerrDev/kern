@@ -1,0 +1,42 @@
+task {
+  buf data[1048577];
+  buf opt[1];
+  proc main() {
+    let mode=parse64(opt,0,arg(1,opt));
+    let seed=parse64(opt,0,arg(2,opt));
+    var sum=seed; var i=1;
+    if mode==1 {
+      while i<=3000000 { sum=sum*48271%2147483647; i=i+1; }
+    }
+    if mode==2 {
+      sum=0;
+      while i<=150000 {
+        var a=360360; var b=i+seed;
+        while b!=0 { let r=a%b; a=b; b=r; }
+        sum=sum+a; i=i+1;
+      }
+    }
+    if mode==3 {
+      let n=1000000+seed; var p=2;
+      while p*p<=n {
+        if data[p]==0 {
+          var j=p*p;
+          while j<=n { data[j]=1; j=j+p; }
+        }
+        p=p+1;
+      }
+      sum=countbyte(data,2,n-1,0);
+    }
+    if mode==4 {
+      data[0]=seed;
+      while i<len(data) {
+        let n=read(0,data,i,len(data)-i);
+        if n<=0 { return 1; }
+        i=i+n;
+      }
+      sum=sadbytes(data,0,data,1,i-1);
+    }
+    number(1,sum); byte(1,10);
+    return 0;
+  }
+}

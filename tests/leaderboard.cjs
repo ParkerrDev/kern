@@ -48,6 +48,15 @@ for (const name of ["Kova", "Pomarlang"]) {
   assert.ok(rows.some(r => r.name === name));
   assert.match(sample.entries[name].version, /0[.]1[.]0/);
 }
+const drivers = catalog.filter(s => s.area === "Driver tokens");
+assert.equal(drivers.length, 6);
+const original = drivers.find(s => s.task === "o200k_base" && s.metric === "Source length");
+const measured = Object.fromEntries(original.rows);
+assert.equal(measured["Metal · compact"], 325);
+for (const [name, entry] of Object.entries(sample.entries)) {
+  assert.equal(measured[name === "Kern" ? "Metal · timed" : name], entry.tokens);
+}
+assert.ok(drivers.every(s => s.rows.length === 15 && s.file === "driver-tokens.csv"));
 const quorum = catalog.filter(s => s.area === "Raft quorum");
 assert.equal(quorum.length, 6);
 for (const study of quorum) {

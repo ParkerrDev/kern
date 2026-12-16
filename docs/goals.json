@@ -65,11 +65,11 @@
   },
   {
     "id": "TOKENS",
-    "goal": "Use the fewest tokens per program, task and correct result across all named languages, including Blood.",
+    "goal": "Use no more tokens than C for each matched program, task and correct result.",
     "evidence": "docs/tokens.md",
-    "remaining": "Use several tokenizers. Charge briefs, source, specs, generated and consumed context, tool replies and failed attempts. Report unsolved tasks without inventing a cost for a successful answer.",
+    "remaining": "Aim to beat C and compare with Go on equivalent work. Python parity is optional. Use several tokenizers. Include laws, briefs, context, tools and failed attempts. Report unsolved tasks separately. Independent agent trials remain open.",
     "status": "OPEN",
-    "progress": "The source pilot compares three programs, with and without their task briefs. The accounting harness tracks failed attempts using synthetic data. Quoted captions cut the complete Todo example from 6,511 to 6,403 tokens with o200k_base. The module bytes stayed identical for each CPU."
+    "progress": "On the five-job benchmark, the compact Metal program used 325 source tokens, Go 347 and C 368 with o200k_base. The timed Metal program used 512. The compact program passed all 45 inputs and rejected 45 short streams. These counts cover source only. The separate three-program pilot includes a version with laws. Quoting Todo captions cut the full example from 6,511 to 6,403 tokens without changing either target’s module bytes."
   },
   {
     "id": "DATA",

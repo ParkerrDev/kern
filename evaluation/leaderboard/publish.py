@@ -117,6 +117,12 @@ def catalog(data, directory, *, core_only=False):
     if core_only:
         return results
 
+    columns("Driver tokens", "driver-tokens.csv", lambda r: (r["encoding"], r["implementation"]),
+            [tokens, ("unindented_tokens", "Without indentation", "tokens")],
+            "One file per entry covers all five jobs. Compact Metal passed the same 45 inputs with a "
+            "larger buffer. Only the timed version counts toward the index. The formatting check strips "
+            "leading spaces and tabs per line. Neither measure includes agent retries or tool calls.")
+
     costs = {key: (metric, unit) for key, metric, unit in (wall, cpu, peak)}
     for task, file in (("First run", "results.json"), ("Repeat", "repeat.json")):
         path = quorum.HERE / file

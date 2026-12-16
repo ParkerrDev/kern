@@ -18,6 +18,8 @@ The table shows selected entries. The time, memory and token columns show the fi
 
 Pomarlang, Kova and Zed use the same sieve that skips multiples of two and three and the same 32 KiB stream blocks as optimized Metal. Their source calls the language's standard operations. Metal uses its byte-difference primitive, and the compiler can recognize and specialize the recurrence and GCD loops. These results describe these implementations on short, structured jobs. See the [C controls](#give-c-the-same-optimizations) for alternative algorithms.
 
+The [compact Metal driver](compact.kn) uses 325 source tokens against C’s 368 and Go’s 347 on o200k_base. It uses a larger buffer. See [the separate source comparison](../../docs/tokens.md#five-jobs-in-one-program) for all three tokenizers and the formatting check. The index still uses the timed driver.
+
 The [seven-voter quorum study](../quorum) calls the Kova Raft library and compares it with three direct implementations. Pomarlang led that study. It and the [22-program word race](../distance#full-field) are outside the index score.
 
 Both 14-language runs recorded CPU pressure and an increase in the throttle count. The first also recorded I/O pressure. Monitoring had partial process and GPU coverage, with no wall power meter or independent replication. No acceptance test ran.
