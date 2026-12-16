@@ -56,6 +56,7 @@ class Loops(unittest.TestCase):
         from subprocess import check_output, run
         from evaluation.renewal.cases import fresh
         from .loops import pool
+        from evaluation.diagonal.shared.cost import load as edit_run
 
         data = load(1)
         with tempfile.TemporaryDirectory(dir="build") as tmp:
@@ -71,7 +72,12 @@ class Loops(unittest.TestCase):
                     run(cmd, check=True, timeout=15)
                     image = digest(exe)
                     if target == "x86_64":
-                        self.assertEqual(image, records["metal"][2])
+                        expected = records["metal"][2]
+                        if task == "column":
+                            study = edit_run(1, "steps")["images"]
+                            self.assertEqual(study["prior-metal"][1], expected)
+                            expected = study["metal"][1]
+                        self.assertEqual(image, expected)
                     run([*cmd, "--map"], check=True, timeout=15)
                     self.assertEqual(image, digest(exe))
                     for batch, total in (([], 0), (args, sum(ys)), (args[::-1], sum(ys))):

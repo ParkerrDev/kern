@@ -672,6 +672,9 @@ t_fold_update:
     lea rax,[r14+19]
     cmp rax,[code_end]
     je .Ltry_flip
+    lea rax,[r14+24]
+    cmp rax,[code_end]
+    je .Lframe_step
 .Lafter_flip:
 .endif
     mov rax,[update_shape]
@@ -705,6 +708,57 @@ t_fold_update:
     call t_select_step
     jmp .Lwrite_update
 .ifndef MIRROR_FRAME
+# A spilled signed source can still feed the flag-preserving step.
+# Match the whole condition and body, including the same disp32 load,
+# the destination on both sides and the absolute overflow exit.
+.Lframe_step:
+    cmp qword ptr [t_opt],0
+    je .Lafter_flip
+    cmp qword ptr [arm_target],0
+    jne .Lafter_flip
+    test rbp,rbp
+    jz .Lafter_flip
+    lea rsi,[r14-12]
+    cmp rsi,[choice_start]
+    jne .Lafter_flip
+    cmp word ptr [rsi],0x8b48
+    jne .Lafter_flip
+    cmp byte ptr [rsi+2],0x85
+    jne .Lafter_flip
+    mov rax,[rsi]
+    xor rax,[r14+4]
+    shl rax,8
+    jnz .Lafter_flip
+    lea rdx,[rbx+rbx*2]
+    mov eax,[mirror_read+rdx]
+    mov ah,0x39                   # cmp rax,rN
+    xor eax,[r14-5]
+    test eax,0xffffff
+    jnz .Lafter_flip
+    mov eax,[r14+20]
+    shr eax,8
+    xor eax,[mirror_write+rdx]
+    test eax,0xffffff
+    jnz .Lafter_flip
+    cmp word ptr [r14+15],0x800f
+    jne .Lafter_flip
+    movsxd rax,dword ptr [r14+17]
+    lea rax,[r14+rax+21]
+    cmp rax,[t_error]
+    jne .Lafter_flip
+    xor r13d,r13d
+    cmp word ptr [r14-2],0x8d0f   # jge skips source + 1
+    jne 1f
+    cmp dword ptr [r14+11],0x01c08348
+    jne .Lafter_flip
+    jmp 2f
+1:  cmp word ptr [r14-2],0x8e0f   # jle skips source - 1
+    jne .Lafter_flip
+    cmp dword ptr [r14+11],0x01e88348
+    jne .Lafter_flip
+    inc r13d
+2:  call t_select_step
+    jmp .Lwrite_update
 # A single checked x = -x. Require the exact read, NEG, overflow
 # exit and write to the same promoted register. A false condition
 # must leave even INT64_MIN unchanged without raising an error.

@@ -237,11 +237,67 @@ def guarded_updates(work):
             execute(images, runner, None if expected is None else f"{expected}\n".encode())
 
 
+def frame_steps(work):
+    def program(dst, guard, body, calls):
+        decl = "".join(f"var v{i}={'y' if i == dst else i};" for i in range(10))
+        keep = "".join(f"if v{i}!={i} {{return 41;}}" for i in range(10) if i != dst)
+        runs = "".join(f"say(f({a},{b}));" for a, b in calls)
+        return f"""task {{
+          proc f(x,y) {{
+            {decl}
+            var saved=x;
+            var other=y;
+            var i=0;
+            while i<1 {{
+              if {guard} {{
+                {body}
+              }}
+              {keep}
+              if saved!=x {{return 42;}}
+              if other!=y {{return 43;}}
+              i+=1;
+            }}
+            return v{dst};
+          }}
+          proc main() {{ {runs} return 0; }}
+        }}"""
+
+    edges = (LOW, LOW+1, -1, 0, 1, HIGH-1, HIGH)
+    cases = list(product(edges, repeat=2))
+    for dst, down in product(range(6), (False, True)):
+        op, sign = (">", "-") if down else ("<", "+")
+        source = program(dst, f"saved{op}v{dst}", f"v{dst}=saved{sign}1;", cases)
+        images = compile_pair(work, "x86_64", source, profiles=True)
+        values = [max(x-1, y) if down else min(x+1, y) for x, y in cases]
+        execute(images, [], "".join(f"{v}\n" for v in values).encode())
+        move = step("x86_64", 10, dst, down)
+        data = images[-1].read_bytes()
+        require(data.count(move) == 1, (dst, down, "frame step"))
+        rows = struct.iter_unpack("<QQ", images[-1].with_suffix(".kmap").read_bytes()[48:-8])
+        line = next(i for i, s in enumerate(source.splitlines(), 1) if f"v{dst}=saved" in s)
+        require((data.index(move), line) in rows, (dst, down, "source row"))
+
+    for guard, body, x, y, expected in (
+        ("saved<=v0", "v0=saved+1;", HIGH, HIGH, None),
+        ("saved>=v0", "v0=saved-1;", LOW, LOW, None),
+        ("saved<v0", "v0=saved-1;", LOW, 0, None),
+        ("saved>v0", "v0=saved+1;", HIGH, 0, None),
+        ("saved<v0", "v0=other+1;", 0, HIGH, None),
+        ("saved<v1", "v0=saved+1;", 0, -7, 1),
+        ("saved<v0", "v0=saved+2;", HIGH-1, HIGH, None),
+        ("saved<v0", "v0=saved+1; v0+=1;", 2, 8, 4),
+        ("saved<v0 && other<0", "v0=saved+1;", 2, 8, 8),
+    ):
+        images = compile_pair(work, "x86_64", program(0, guard, body, [(x, y)]), profiles=True)
+        execute(images, [], None if expected is None else f"{expected}\n".encode())
+
+
 def main():
     with tempfile.TemporaryDirectory(dir=ROOT/"build") as tmp:
         work = Path(tmp).resolve()
         replay(work)
         guarded_updates(work)
+        frame_steps(work)
         for arch, runner in [("x86_64", []), ("aarch64", ["qemu-aarch64-static"])]:
             tests = 0
             for source, answer, code, description in programs(arch):

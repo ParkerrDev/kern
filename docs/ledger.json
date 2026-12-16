@@ -38700,7 +38700,7 @@
     "loopTest": {
       "label": "Differential backend tests",
       "path": "tests/loop_registers.py",
-      "sha256": "1a354813e2a2c162f2cdd2801ef31c3e269b28f6caaa343e8edc1cc3ad4d9cd9"
+      "sha256": "70c7ba55698319b612b4a7be43186ece9916cbe53ba31730c57bd7e2b617de24"
     },
     "distance": {
       "label": "Levenshtein regression",

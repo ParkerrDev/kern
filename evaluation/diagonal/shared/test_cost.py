@@ -7,7 +7,7 @@ import unittest
 
 from evaluation.field.run import digest
 from ..stripes.tables import BLOCKS, SETS, SIZES
-from .cost import HERE, SLOTS, SOURCES, cases, load, order, prepare
+from .cost import HERE, SLOTS, SOURCES, STEPS, cases, load, order, prepare
 
 
 class Costs(unittest.TestCase):
@@ -18,10 +18,20 @@ class Costs(unittest.TestCase):
     def test_slots(self):
         pins = ("5538321d72148ec618008d4851f9d950d5469fc6a582a7e0ff8b8040ea19339e", "7b70f475b47571b5567dffc1546d5dbdadab4fcbca1f5a67ebb76da08a233d8e")
         self.check_archives("slots", SLOTS, pins)
+
+    def test_steps(self):
+        pins = ("a719797e2210dd00f9354e4d3f7c5cd1c195e8e880c0c4a3136c5f226dfdbe9e", "30a83c6dd94b83afdf9ceb75a7ef98be2174d140d96b3140acc3d440a5ac82c5")
+        self.check_archives("steps", STEPS, pins)
+        prior = load(1, "slots")
+        for session in (1, 2):
+            data = load(session, "steps")
+            self.assertEqual(data["prior"], prior["compiler"])
+            for name in SLOTS:
+                before = "prior-"+name if name in ("half", "metal") else name
+                self.assertEqual(data["images"][before], prior["images"][name])
         with tempfile.TemporaryDirectory(dir="build") as tmp:
             folder = Path(tmp)
-            data = load(1, "slots")
-            self.assertEqual(prepare(folder, SLOTS), data["images"])
+            self.assertEqual(prepare(folder, SLOTS), {k: data["images"][k] for k in SLOTS})
             self.assertEqual(digest(folder/"timer"), data["timer"])
 
     def check_archives(self, prefix, sources, pins):
@@ -55,23 +65,22 @@ class Costs(unittest.TestCase):
                         self.assertEqual(len(counts), 6)
                         self.assertGreater(counts[0], 0)
                         self.assertTrue(all(type(x) is int and x >= 0 for x in counts))
-                for i in range(6):
+                for i in range(len(sources)):
                     self.assertEqual(Counter(list(r)[i] for r in blocks),
-                                     {name: BLOCKS//6 for name in sources})
+                                     {name: BLOCKS//len(sources) for name in sources})
                 self.assertEqual(Counter(p for r in blocks for p in pairwise(r)),
-                                 {p: BLOCKS//6 for p in permutations(sources, 2)})
+                                 {p: BLOCKS//len(sources) for p in permutations(sources, 2)})
 
     def test_builds(self):
         with tempfile.TemporaryDirectory(dir="build") as tmp:
             folder = Path(tmp)
             data = load(1)
             images = prepare(folder)
-            # Only the inline Metal loop changed after argument promotion.
-            # Keep checking the recorded compiler against its original pin.
-            if digest(Path("metal")) != data["compiler"] and images["metal"] != data["images"]["metal"]:
-                self.assertEqual(images["metal"][1:], [
-                    "50415d71ffccb94f18941b9dc46625e2d9ea87300630d59b34649215810adaf2", 1709])
+            # The archived inline image predates argument promotion and frame steps.
+            # Check the same source and the current exact image against the new run.
+            if digest(Path("metal")) != data["compiler"]:
                 self.assertEqual(images["metal"][0], data["images"]["metal"][0])
+                self.assertEqual(images["metal"], load(1, "steps")["images"]["metal"])
                 del images["metal"], data["images"]["metal"]
             self.assertEqual(images, data["images"])
             self.assertEqual(digest(folder/"timer"), data["timer"])

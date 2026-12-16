@@ -3,6 +3,7 @@ import argparse
 import gzip
 import json
 import os
+import random
 from pathlib import Path
 import shutil
 import subprocess
@@ -30,7 +31,19 @@ SLOTS = {
 }
 
 
-def prepare(folder, sources=SOURCES):
+STEPS = {**SLOTS, "prior-half": SLOTS["half"], "prior-metal": SLOTS["metal"]}
+
+
+def build(name, src, exe, prior):
+    cmd = command(src, exe)
+    if name.startswith("prior-"):
+        if not prior or src.suffix != ".kn":
+            raise ValueError(name)
+        cmd[0] = prior
+    return cmd
+
+
+def prepare(folder, sources=SOURCES, prior=None):
     subprocess.run(["gcc", "-O2", TIMER, "-o", folder/"timer"], check=True)
     images = {}
     args, ys = zip(*samples("field"), strict=True)
@@ -38,7 +51,7 @@ def prepare(folder, sources=SOURCES):
         exe = folder/name
         src = folder/path.name
         shutil.copyfile(path, src)
-        subprocess.run(command(src, exe), check=True, timeout=60)
+        subprocess.run(build(name, src, exe, prior), check=True, timeout=60)
         validate(exe, args, sum(ys))
         images[name] = [digest(path), digest(exe), exe.stat().st_size]
     return images
@@ -55,13 +68,17 @@ def cases(session):
 
 
 def order(session, key, k, sources=SOURCES):
+    if len(sources) == 8:
+        rng = random.Random(f"frame-step/{session}/{key}/{k//8}")
+        names = rng.sample(tuple(sources), 8)
+        return [names[(k+i) % 8] for i in (0, 1, 7, 2, 6, 3, 5, 4)]
     return schedule(session, key, k, tuple(sources), "inline-edit")
 
 
-def run(folder, session, cpu, output, sources=SOURCES):
+def run(folder, session, cpu, output, sources=SOURCES, prior=None):
     allowed = os.sched_getaffinity(0)
     os.sched_setaffinity(0, {cpu})
-    images = prepare(folder, sources)
+    images = prepare(folder, sources, prior)
     os.sched_setaffinity(0, allowed)
     timer = folder/"timer"
     rows = {}
@@ -76,7 +93,7 @@ def run(folder, session, cpu, output, sources=SOURCES):
                         shutil.copyfile(sources[name], src)
                         exe = Path(tmp)/"program"
                         with cap.trial(key, name, k):
-                            counts, _ = measure(timer, command(src, exe))
+                            counts, _ = measure(timer, build(name, src, exe, prior))
                         validate(exe, args, total)
                         if digest(exe) != images[name][1]:
                             raise ValueError(("image", name, k))
@@ -90,6 +107,8 @@ def run(folder, session, cpu, output, sources=SOURCES):
                 rows.setdefault(key, []).append(block)
     report = dict(session=session, cpu=cpu, compiler=digest(Path("metal")),
                   images=images, timer=digest(timer), rows=rows)
+    if prior:
+        report["prior"] = digest(prior)
     with new_file(output) as stream:
         stream.write(gzip.compress(json.dumps(report).encode(), mtime=0))
 
@@ -109,22 +128,33 @@ if __name__ == "__main__":
     parser.add_argument("--session", type=int, choices=(1, 2))
     parser.add_argument("--cpu", type=int)
     parser.add_argument("output", nargs="?", type=Path)
-    parser.add_argument("--slots", action="store_true", help="compare compact source layouts")
+    parser.add_argument("--prior", type=Path, help="previous compiler for recording steps")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--steps", action="store_true", help="compare guarded frame steps")
+    mode.add_argument("--slots", action="store_true", help="compare compact source layouts")
     opts = parser.parse_args()
-    sources = SLOTS if opts.slots else SOURCES
+    if opts.prior and not opts.steps:
+        parser.error("--prior requires --steps")
+    sources = STEPS if opts.steps else SLOTS if opts.slots else SOURCES
+    prefix = "steps" if opts.steps else "slots" if opts.slots else "cost"
     if opts.output is None:
         for session in (1, 2):
-            data = wall(load(session, "slots" if opts.slots else "cost"))
+            data = wall(load(session, prefix))
             pairs = (("metal", ("gcc", "go", "delta")), ("delta", ("stripe-c", "stripe-go")))
-            if opts.slots:
+            if opts.steps:
+                pairs = tuple((name, ("prior-"+name, "slots", "gcc", "go", "stripe-c"))
+                              for name in ("half", "metal"))
+            elif opts.slots:
                 pairs = (("slots", tuple(name for name in sources if name != "slots")),)
             for key in sorted(data):
                 for name, peers in pairs:
                     for peer in peers:
                         print(session, key, name, peer,
                               *(round(x, 5) for x in ratios(data, key, name, peer)))
+    elif opts.steps and not opts.prior:
+        parser.error("--steps recording requires --prior")
     elif opts.cpu is None or opts.session is None:
         parser.error("recording requires --cpu and --session")
     else:
         with tempfile.TemporaryDirectory(dir="build") as tmp:
-            run(Path(tmp), opts.session, opts.cpu, opts.output, sources)
+            run(Path(tmp), opts.session, opts.cpu, opts.output, sources, opts.prior)
