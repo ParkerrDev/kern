@@ -9,20 +9,21 @@
   <meta name="description" content="Metal is an experimental programming language for AI agents. Compare 20 programs on word pairs, try a proof and explore the code behind a wing design.">
   <meta property="og:title" content="Metal">
   <meta property="og:description" content="One layer above assembly. A systems language for AI agents.">
-  <meta property="og:image" content="https://parkerrdev.github.io/metal-lang/bank/share.png?v=986730d80f56">
+  <meta property="og:image" content="https://parkerrdev.github.io/metal-lang/bank/share.png?v=54e12ccb7369">
   <meta name="twitter:card" content="summary_large_image">
-  <script defer src="bank.js?v=088d6f1a0e27"></script>
-  <link rel="icon" href="mark.svg?v=f9162e8fbe48">
-  <link rel="stylesheet" href="site.css?v=706915082254">
+  <script defer src="bank.js?v=9d82a9d757c7"></script>
+  <link rel="icon" href="mark.svg?v=183f61e9228e">
+  <link rel="stylesheet" href="site.css?v=ee23477a3362">
   <script defer src="data.js?v=bdec0a7617bf"></script>
   <script defer src="race-data.js"></script>
   <script defer src="race.js?v=817b4f87b0da"></script>
-  <script defer src="languages.js?v=735e8019f911"></script>
+  <script defer src="languages.js?v=acc753313c3d"></script>
   <script defer src="measurements.js"></script>
   <script defer src="sprint.js?v=b1a8ab17adeb"></script>
-  <link rel="stylesheet" href="sprint.css?v=a841c668d465">
+  <link rel="stylesheet" href="sprint.css?v=0a79dbdb2407">
   <script defer src="player.js?v=150b494fe865"></script>
-  <script defer src="site.js?v=c3d5c2243bf0"></script>
+  <script defer src="polish.js?v=83e2873ff715"></script>
+  <script defer src="site.js?v=7ff789ee2415"></script>
   <script defer src="examples.js?v=6dcec3277fe1"></script>
   <script defer src="workloads.js?v=13045ed553e7"></script>
   <script defer src="standings.js?v=4beecdcc68c2"></script>
@@ -41,7 +42,7 @@
     <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
   </svg>
   <header class="container">
-    <a class="brand" href="#top"><img src="mark.svg?v=f9162e8fbe48" alt="" width="28" height="28">Metal</a>
+    <a class="brand" href="#top"><img src="mark.svg?v=183f61e9228e" alt="" width="28" height="28">Metal</a>
     <a class="build-label" href="status.html">v0.1.0 <span>In development</span></a>
     <nav aria-label="Main" id="navigation">
       <a href="#example">Language</a>
@@ -76,7 +77,7 @@
       <div class="press">
         <div class="horizon" aria-hidden="true"></div>
         <div class="ingot">
-          <img src="metal.webp?v=3ba3194aa30e" alt="Metal" width="2640" height="654" fetchpriority="high">
+          <img src="metal.webp?v=9ab113df5648" alt="Metal" width="2640" height="654" fetchpriority="high">
           <i class="flare"></i><i class="flare"></i><i class="flare"></i>
         </div>
       </div>
@@ -422,7 +423,7 @@ make metal &amp;&amp;
       <div>
         <div class="panel" id="cart-example">
           <div class="bar">
-            <div class="file"><img src="mark.svg?v=f9162e8fbe48" width="18" height="18" alt="">cart.mlang</div>
+            <div class="file"><img src="mark.svg?v=183f61e9228e" width="18" height="18" alt="">cart.mlang</div>
             <div class="switch" role="group" aria-label="Cart budget">
               <button data-budget="40" aria-pressed="false">$40</button>
               <button data-budget="50" aria-pressed="true">$50</button>
@@ -458,7 +459,7 @@ make metal &amp;&amp;
         <div>
           <div class="panel search-panel">
             <div class="bar">
-              <div class="file"><img src="mark.svg?v=f9162e8fbe48" width="18" height="18" alt="">Search results</div>
+              <div class="file"><img src="mark.svg?v=183f61e9228e" width="18" height="18" alt="">Search results</div>
               <div class="switch" id="search-modes" role="group" aria-label="Search settings" hidden>
                 <button data-search="before" aria-pressed="false">Before</button>
                 <button data-search="after" aria-pressed="true">After</button>
@@ -537,7 +538,7 @@ make metal &amp;&amp;
           <table aria-label="Which edits stopped the build?">
             <thead>
               <tr><th scope="col">Agent edit</th>
-                <th scope="col"><img class="lang-logo" src="mark.svg?v=f9162e8fbe48" width="18" height="18" alt="">Metal</th>
+                <th scope="col"><img class="lang-logo" src="mark.svg?v=183f61e9228e" width="18" height="18" alt="">Metal</th>
                 <th scope="col"><img class="lang-logo" data-mark="Rust" src="logos/rust.svg" width="18" height="18" alt="">Rust</th></tr>
             </thead>
             <tbody>
@@ -1999,7 +2000,7 @@ make metal &amp;&amp;
       </div>
       <div>
         <div class="panel" id="desktop-panel">
-          <div class="bar"><div class="file"><img src="mark.svg?v=f9162e8fbe48" width="18" height="18" alt=""><span id="port-name">Lights app</span></div><span>File size in bytes</span></div>
+          <div class="bar"><div class="file"><img src="mark.svg?v=183f61e9228e" width="18" height="18" alt=""><span id="port-name">Lights app</span></div><span>File size in bytes</span></div>
           <table aria-label="Executable sizes by operating system and CPU">
             <thead><tr><th scope="col">Target</th><th scope="col">x86-64</th><th scope="col">ARM64</th></tr></thead>
             <tbody id="port-results" aria-live="polite"></tbody>
@@ -2104,7 +2105,7 @@ never fixed(x)=
     </div>
   </main>
   <footer class="container">
-    <a class="brand" href="#top"><img src="mark.svg?v=f9162e8fbe48" alt="" width="28" height="28">Metal</a>
+    <a class="brand" href="#top"><img src="mark.svg?v=183f61e9228e" alt="" width="28" height="28">Metal</a>
     <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/tasks.md">CLI tools</a>
     <a href="https://github.com/ParkerrDev/metal-lang/tree/master/src">Compiler</a>
     <a href="web/index.html">Web</a>

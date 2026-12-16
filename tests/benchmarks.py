@@ -2778,7 +2778,7 @@ class Pilot(unittest.TestCase):
         pages = {
             "index.html": ("site.css", "mark.svg", "examples.js", "race.js", "languages.js",
                            "player.js", "site.js", "data.js", "workloads.js", "standings.js", "charts.js", "search.js",
-                           "bank.js", "sprint.css", "sprint.js", "picker.js", "metal.webp"),
+                           "bank.js", "sprint.css", "sprint.js", "picker.js", "metal.webp", "polish.js"),
             "bank/index.html": ("../site.css", "../bank.js", "../mark.svg"),
             "status.html": ("site.css", "status.css", "mark.svg", "languages.js", "status.js"),
             "web/index.html": ("../site.css", "web.css", "../mark.svg"),
@@ -2797,6 +2797,8 @@ class Pilot(unittest.TestCase):
                 else:
                     self.assertEqual(links, [expected], name)
 
+        relief = sha256(Path("docs/reflection.webp").read_bytes()).hexdigest()[:12]
+        self.assertIn(f"reflection.webp?v={relief}", Path("docs/polish.js").read_text())
         logo = sha256(Path("docs/mark.svg").read_bytes()).hexdigest()[:12]
         self.assertIn(f"mark.svg?v={logo}", Path("docs/sprint.css").read_text())
         for source, assets in {

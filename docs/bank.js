@@ -33,11 +33,11 @@
     dialog.onclose = () => { video.pause(); dialog.remove(); watch.focus() };
     const source = document.createElement("source");
     source.type = "video/mp4";
-    source.src = new URL("film.mp4?v=64f5c2f20bca", watch.href).href;
+    source.src = new URL("film.mp4?v=50ba74235734", watch.href).href;
     video.append(source);
     prepareFilm(video);
     video.playsInline = video.controls = true;
-    video.setAttribute("aria-label", "Metal in 2 minutes and 15 seconds. Benchmarks, code changes and wing design. Music and on-screen text.");
+    video.setAttribute("aria-label", "Metal in 2 minutes and 15 seconds. Benchmarks, code changes and wing design. Instrumental heavy metal and on-screen text.");
     const chapters = document.createElement("a");
     chapters.href = watch.href;
     chapters.textContent = "Chapters and data";

@@ -867,7 +867,7 @@ a.eyebrow:hover { color: var(--accent) }
   background: #000; color: #fff; max-height: none;
 }
 .film::backdrop { background: #000e }
-.film video { display: block; width: 100%; aspect-ratio: 4 / 3 }
+.film video { background: #000; display: block; width: 100%; aspect-ratio: 4 / 3 }
 .film button { position: absolute; right: 0; top: -46px; height: 44px; padding: 0 2px }
 html:has(.film[open]) { overflow: hidden }
 
@@ -913,6 +913,7 @@ header .github img { filter: brightness(0) invert(1) }
 .build-label:hover { color: white }
 .stage {
   --glint: 68%;
+  --lift: 44%;
   position: relative; overflow: hidden; isolation: isolate; text-align: center;
   background: radial-gradient(ellipse 70% 48% at 50% 20%,#151a21 0,#090c10 50%,#040506 96%);
 }
@@ -929,7 +930,7 @@ header .github img { filter: brightness(0) invert(1) }
 }
 .horizon::before {
   content: ""; inset: -130px -10vw;
-  background: radial-gradient(ellipse 66% 12% at 50% 50%, #dce9ff55, transparent 76%),
+  background: radial-gradient(ellipse 66% 12% at calc(35% + var(--glint) * .3) 50%, #dce9ff55, transparent 76%),
     radial-gradient(ellipse 71% 48% at 50% 50%, #96abc542, transparent 78%);
 }
 .horizon::after {
@@ -942,8 +943,9 @@ header .github img { filter: brightness(0) invert(1) }
 .ingot::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   mask: url(wordmark.svg?v=a54d3037a514) center / contain no-repeat; mix-blend-mode: screen;
-  background: linear-gradient(115deg, transparent 41%,#e1edff24 45%, #e7f0ff8a 49%,#fff2 51%,transparent 54%);
-  background-size: 260% 100%; background-position: calc(100% - var(--glint)) 50%;
+  background: radial-gradient(ellipse 24% 100% at var(--glint) var(--lift),#edffff5c,transparent),
+    linear-gradient(113deg,transparent 45%,#edf5ff82 49%,transparent 52%);
+  background-size: 100% 100%, 200% 100%; background-position: center, calc(100% - var(--glint)) 50%;
 }
 .flare {
   position: absolute; width: 12%; aspect-ratio: 1; top: 0; left: 23.8%; transform: translate(-50%,-50%);
@@ -1005,11 +1007,9 @@ header .github img { filter: brightness(0) invert(1) }
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ingot::after { transition: background-position .48s ease-out; animation: shine 1.5s cubic-bezier(.17,.55,.28,1) }
-  @keyframes shine { from { background-position: 120% center } to { background-position: calc(100% - var(--glint)) center } }
-  .flare { animation: catch-light 2s both }
-  .flare:nth-of-type(2) { animation-delay: .42s }
-  @keyframes catch-light { 0% { opacity: 0 } 42% { opacity: 1 } 100% { opacity: .72 } }
+  .ingot canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+  .ingot:has(canvas) img { opacity: 0 }
+  .ingot:has(canvas)::after { display: none }
   .records .i, .pitch .actions a, #run-abs, #copy-code { transition: transform .2s,border-color .2s,background-position .38s }
 }
 @media (max-width: 1140px) {
@@ -1189,7 +1189,7 @@ footer .brand img { border-radius: 5px }
 }
 @media (prefers-reduced-motion: reduce) {
   #navigation a::after { transition: none }
-  .ingot::after { display: none }
+  .ingot::after, .ingot canvas { display: none }
 }
 @media (forced-colors: active) {
   .records strong, .records small { color: LinkText }

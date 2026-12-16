@@ -940,13 +940,6 @@ document.addEventListener("focusin", event => {
   if (!event.target.closest("header")) closeMenu();
 });
 
-const stage = document.querySelector(".stage");
-const motionAllowed = matchMedia("(prefers-reduced-motion: no-preference) and (pointer: fine)");
-stage.addEventListener("pointermove", event => {
-  if (motionAllowed.matches) stage.style.setProperty("--glint", event.clientX / stage.clientWidth * 100 + "%");
-});
-stage.addEventListener("pointerleave", () => stage.style.removeProperty("--glint"));
-
 // Replay the actual saved functions. A failed fetch never counts as a result.
 const runAbs = $("run-abs");
 let candidate = 0;

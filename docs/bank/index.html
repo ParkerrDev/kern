@@ -8,10 +8,10 @@
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090a0d">
   <title>Metal in 2:15 · Benchmarks, proofs and a wing design</title>
   <meta name="description" content="Compare 20 programs on 3,828 word pairs. Read the code Metal repaired and download the wing it designed.">
-  <meta property="og:image" content="https://parkerrdev.github.io/metal-lang/bank/share.png?v=986730d80f56">
+  <meta property="og:image" content="https://parkerrdev.github.io/metal-lang/bank/share.png?v=54e12ccb7369">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="../mark.svg?v=f9162e8fbe48">
-  <link rel="stylesheet" href="../site.css?v=706915082254">
+  <link rel="icon" href="../mark.svg?v=183f61e9228e">
+  <link rel="stylesheet" href="../site.css?v=ee23477a3362">
   <style>
     main { width: min(92vw, 96svh, 1080px); margin: 0 auto 64px }
     .mast, .row, .sources { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap }
@@ -19,12 +19,12 @@
     .mast { padding: 16px 0; font-size: 14px }
     .mast > span { font: 14px var(--mono); color: var(--soft) }
     .cinema main { width: min(90vw, 1000px) }
-    .cinema .mast { margin-inline: -5vw; padding-inline: 5vw; box-shadow: 0 0 0 100vmax #050607; clip-path: inset(0 -100vmax); margin-bottom: 30px }
+    .screen { background: #000; padding-bottom: 28px; box-shadow: 0 0 0 100vmax #000; clip-path: inset(0 -100vmax) }
+    .cinema .mast { background: #000; margin-bottom: 12px }
     .cinema h1 { margin: 48px 0 12px }
     .cinema .row { padding-block: 21px }
     .cinema .row:has(a[aria-current]) { background: linear-gradient(90deg,transparent,var(--inset),transparent) }
-    .cinema video { max-height: 76svh; border-radius: 2px; background: #050607; box-shadow: 0 0 0 1px #484e58, 0 12px 40px #0002 }
-    video { display: block; background: #10181e; width: 100%; height: auto; border-radius: 6px }
+    video { display: block; background: #000; width: 100%; height: auto; max-height: 76svh }
     h1 { margin: 32px 0 16px; font-size: clamp(31px, 4vw, 48px); font-weight: 670; letter-spacing: -.046em; line-height: 1.08 }
     main nav { display: block; font-size: 16px; color: var(--ink) }
     main nav a { min-height: 30px }
@@ -46,14 +46,16 @@
 </head>
 <body class="cinema">
   <main>
-    <div class="mast">
-      <a class="brand" href="../"><img src="../mark.svg?v=f9162e8fbe48" width="30" height="30" alt="">Metal</a>
-      <span>v0.1.0 · 2:15</span>
-      <a href="film.mp4?v=64f5c2f20bca" download="Metal-v0.1.0.mp4">Download film</a>
+    <div class="screen">
+      <div class="mast">
+        <a class="brand" href="../"><img src="../mark.svg?v=183f61e9228e" width="30" height="30" alt="">Metal</a>
+        <span>v0.1.0 · 2:15</span>
+        <a href="film.mp4?v=50ba74235734" download="Metal-v0.1.0.mp4">Download film</a>
+      </div>
+      <video controls playsinline width="1080" height="810" preload="none" poster="cover.webp?v=e8adb668f125" aria-label="Metal film with instrumental heavy metal and on-screen text. A text version follows.">
+        <source src="film.mp4?v=50ba74235734" type="video/mp4">
+      </video>
     </div>
-    <video controls playsinline width="1080" height="810" preload="none" poster="cover.webp?v=355f7d8012c2" aria-label="Metal film with music and on-screen text. A text version follows.">
-      <source src="film.mp4?v=64f5c2f20bca" type="video/mp4">
-    </video>
     <h1>Inside Metal.</h1>
     <p>Jump to a chapter or download the code behind it.</p>
     <nav aria-label="Film chapters and sources">
@@ -119,7 +121,7 @@
       <p><time>2:06</time> Build the distance program from its source. Run it on kitten and sitting. The program prints 3. Run the benchmarks at github.com/ParkerrDev/metal-lang.</p>
     </details>
   </main>
-  <script src="../bank.js?v=088d6f1a0e27"></script>
+  <script src="../bank.js?v=9d82a9d757c7"></script>
   <script>
     const film = document.querySelector("video");
     const chapters = [...document.querySelectorAll(".row > a")];

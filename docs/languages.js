@@ -2,7 +2,7 @@
 
 const languages = (() => {
   const marks = {
-    "Metal": "../mark.svg?v=f9162e8fbe48", Blood: "blood.svg", Bend: "bend.png", Lean: "lean.png", Zero: "zero.ico",
+    "Metal": "../mark.svg?v=183f61e9228e", Blood: "blood.svg", Bend: "bend.png", Lean: "lean.png", Zero: "zero.ico",
     C: "c.svg", "C++": "cplusplus.svg", Rust: "rust.svg", Swift: "swift.svg", Zig: "zig.svg",
     Go: "go.svg", Python: "python.svg", Ruby: "ruby.svg", Lua: "lua.svg", PHP: "php.svg",
     JavaScript: "javascript.svg", Node: "nodejs.svg", Deno: "denojs.svg", Bun: "bun.svg",
