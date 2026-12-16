@@ -14,10 +14,12 @@ from ..stripes.check import samples, check
 
 HERE = Path(__file__).parent
 FORMS = (
-    ("kn", "build/metalfmt", 226, "var total;", "say(total);", "say(prev + n - m);"),
-    ("c", "clang-format", 226, "long total = 0;", 'printf("%ld\\n", total);',
+    ("inline.kn", "build/metalfmt", 226, "var total;", "say(total);", "say(prev + n - m);"),
+    ("half.kn", "build/metalfmt", 224, "var total;", "say(total);", "say(prev + n - i);"),
+    ("slots.kn", "build/metalfmt", 224, "var total;", "say(total);", "say(prev + n - i);"),
+    ("inline.c", "clang-format", 226, "long total = 0;", 'printf("%ld\\n", total);',
      'printf("%ld\\n", prev + n - m);'),
-    ("go", "gofmt", 186, "total := 0", "fmt.Println(total)", "fmt.Println(prev + n - m)"),
+    ("inline.go", "gofmt", 186, "total := 0", "fmt.Println(total)", "fmt.Println(prev + n - m)"),
 )
 
 
@@ -54,6 +56,9 @@ class Inline(unittest.TestCase):
                 "propext, Quot.sound": "cell",
                 "propext, Classical.choice, Quot.sound": "written finish",
             })
+            replay_model(Path(tmp), "EditSlots", {
+                "propext, Classical.choice, Quot.sound": "argumentGuard advance exit",
+            })
 
     def test_programs(self):
         rows = inputs()
@@ -61,12 +66,13 @@ class Inline(unittest.TestCase):
         enc = tiktoken.get_encoding("o200k_base")
         with tempfile.TemporaryDirectory(dir="build") as tmp:
             exe = Path(tmp) / "run"
-            for ext, fmt, tokens, init, output, emit in FORMS:
-                src = HERE / ("inline." + ext)
+            for name, fmt, tokens, init, output, emit in FORMS:
+                src = HERE / name
                 text = src.read_text()
                 self.assertEqual(subprocess.check_output([fmt, src]), src.read_bytes())
                 self.assertEqual(len(enc.encode(text)), tokens)
-                update = "total += prev + n - m" + ("" if ext == "go" else ";")
+                end = "m" if src.stem == "inline" else "i"
+                update = f"total += prev + n - {end}" + ("" if src.suffix == ".go" else ";")
                 for part in (init, output, update):
                     self.assertEqual(text.count(part), 1)
                 variant = text.replace(init, "").replace(output, "").replace(update, emit)
@@ -76,7 +82,7 @@ class Inline(unittest.TestCase):
                     for cmd, runner in builds(path, exe):
                         with self.subTest(cmd=cmd, individual=individual):
                             subprocess.run(cmd, check=True, timeout=60)
-                            if ext == "kn":
+                            if src.suffix == ".kn":
                                 before = exe.read_bytes()
                                 subprocess.run([*cmd, "--map"], check=True, timeout=30)
                                 self.assertEqual(exe.read_bytes(), before)

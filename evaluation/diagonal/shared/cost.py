@@ -24,11 +24,17 @@ SOURCES = {
 }
 
 
-def prepare(folder):
+SLOTS = {
+    "slots": HERE / "slots.kn", "half": HERE / "half.kn",
+    **{name: SOURCES[name] for name in ("metal", "gcc", "go", "stripe-c")},
+}
+
+
+def prepare(folder, sources=SOURCES):
     subprocess.run(["gcc", "-O2", TIMER, "-o", folder/"timer"], check=True)
     images = {}
     args, ys = zip(*samples("field"), strict=True)
-    for name, path in SOURCES.items():
+    for name, path in sources.items():
         exe = folder/name
         src = folder/path.name
         shutil.copyfile(path, src)
@@ -48,14 +54,14 @@ def cases(session):
             yield group + str(size), k, (args, total)
 
 
-def order(session, key, k):
-    return schedule(session, key, k, tuple(SOURCES), "inline-edit")
+def order(session, key, k, sources=SOURCES):
+    return schedule(session, key, k, tuple(sources), "inline-edit")
 
 
-def run(folder, session, cpu, output):
+def run(folder, session, cpu, output, sources=SOURCES):
     allowed = os.sched_getaffinity(0)
     os.sched_setaffinity(0, {cpu})
-    images = prepare(folder)
+    images = prepare(folder, sources)
     os.sched_setaffinity(0, allowed)
     timer = folder/"timer"
     rows = {}
@@ -63,11 +69,11 @@ def run(folder, session, cpu, output):
         os.sched_setaffinity(0, {cpu})
         for key, k, (args, total) in cases(session):
             block = {}
-            for name in order(session, key, k):
+            for name in order(session, key, k, sources):
                 if key == "build":
                     with tempfile.TemporaryDirectory(dir=folder) as tmp:
-                        src = Path(tmp)/SOURCES[name].name
-                        shutil.copyfile(SOURCES[name], src)
+                        src = Path(tmp)/sources[name].name
+                        shutil.copyfile(sources[name], src)
                         exe = Path(tmp)/"program"
                         with cap.trial(key, name, k):
                             counts, _ = measure(timer, command(src, exe))
@@ -88,8 +94,8 @@ def run(folder, session, cpu, output):
         stream.write(gzip.compress(json.dumps(report).encode(), mtime=0))
 
 
-def load(session):
-    with gzip.open(HERE / f"cost{session}.json.gz", "rt") as stream:
+def load(session, prefix="cost"):
+    with gzip.open(HERE / f"{prefix}{session}.json.gz", "rt") as stream:
         return json.load(stream)
 
 
@@ -103,13 +109,17 @@ if __name__ == "__main__":
     parser.add_argument("--session", type=int, choices=(1, 2))
     parser.add_argument("--cpu", type=int)
     parser.add_argument("output", nargs="?", type=Path)
+    parser.add_argument("--slots", action="store_true", help="compare compact source layouts")
     opts = parser.parse_args()
+    sources = SLOTS if opts.slots else SOURCES
     if opts.output is None:
         for session in (1, 2):
-            data = wall(load(session))
+            data = wall(load(session, "slots" if opts.slots else "cost"))
+            pairs = (("metal", ("gcc", "go", "delta")), ("delta", ("stripe-c", "stripe-go")))
+            if opts.slots:
+                pairs = (("slots", tuple(name for name in sources if name != "slots")),)
             for key in sorted(data):
-                for name, peers in (("metal", ("gcc", "go", "delta")),
-                                    ("delta", ("stripe-c", "stripe-go"))):
+                for name, peers in pairs:
                     for peer in peers:
                         print(session, key, name, peer,
                               *(round(x, 5) for x in ratios(data, key, name, peer)))
@@ -117,4 +127,4 @@ if __name__ == "__main__":
         parser.error("recording requires --cpu and --session")
     else:
         with tempfile.TemporaryDirectory(dir="build") as tmp:
-            run(Path(tmp), opts.session, opts.cpu, opts.output)
+            run(Path(tmp), opts.session, opts.cpu, opts.output, sources)
