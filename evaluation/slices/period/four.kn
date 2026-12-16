@@ -1,0 +1,31 @@
+task {
+  buf data[256];
+
+  proc solve(size) {
+    var i = 1;
+    while i < size {
+      if size - i >= 4 {
+        i = findbytes(data, i, size - i, data, 0, 4);
+        if i == size {
+          i -= 3;
+        }
+      }
+      if cmpbytes(data, 0, data, i, size - i) == 0 {
+        return i;
+      }
+      i += 1;
+    }
+    return size;
+  }
+
+  proc main() {
+    var total = 0;
+    var pos = 1;
+    while pos < argc() {
+      total += solve(arg(pos, data));
+      pos += 1;
+    }
+    say(total);
+    return 0;
+  }
+}

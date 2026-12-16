@@ -1,0 +1,28 @@
+task {
+  buf data[256];
+
+  proc solve(size) {
+    let half = size / 2;
+    var best = 0;
+    var i = 0;
+    while i + best < half {
+      if findbytes(data, half, size - half, data, i, best + 1) < size {
+        best += 1;
+      } else {
+        i += 1;
+      }
+    }
+    return best;
+  }
+
+  proc main() {
+    var total = 0;
+    var pos = 1;
+    while pos < argc() {
+      total += solve(arg(pos, data));
+      pos += 1;
+    }
+    say(total);
+    return 0;
+  }
+}
