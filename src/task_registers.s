@@ -641,20 +641,8 @@ t_fold_update:
     call t_select_step
     jmp .Lwrite_update
 .Lcount_update:
-    call t_count_step
-.Lwrite_update:
-    mov rax,[update_slot]
-    call t_local_write
-    mov qword ptr [update_begin],0
-    done
-.Lkeep_if:
-    mov rdi,r14
-    call patch
-    done
-
 # Preserve evaluation of the entire condition. Add or subtract its
 # canonical Boolean value, retaining the checked overflow edge.
-t_count_step:
     cmp qword ptr [arm_target],0
     jne 3f
     lea rax,[r14-2]
@@ -662,6 +650,24 @@ t_count_step:
     lea rsi,[rbp+20]
     mov ecx,6
     call append_code               # setcc al and movzx eax,al
+.ifndef MIRROR_FRAME
+    cmp qword ptr [t_opt],0
+    je 5f
+    # Only the promoted destination changes. Failure exits the task,
+    # so no successor observes a wrapped value. Its bound was cleared
+    # at the join before this fold. Keep the checked branch adjacent.
+    lea rsi,[rbx+rbx*2+mirror_write]
+    mov ecx,3
+    call append_code
+    mov byte ptr [rdi-2],0x01      # add rN,rax
+    test r13,r13
+    jz 2f
+    mov byte ptr [rdi-2],0x29      # sub rN,rax
+2:  emit 0x0f,0x80
+    call t_reject
+    jmp .Lcount_written
+5:
+.endif
     test r13,r13
     jz 1f
     emit 0x48,0xf7,0xd8            # negate 0 or 1
@@ -670,7 +676,8 @@ t_count_step:
     call append_code
     mov byte ptr [rdi-2],0x01      # add rax,rN
     emit 0x0f,0x80
-    jmp t_reject
+    call t_reject
+    jmp .Lwrite_update
 3:  lea rax,[r14-8]
     mov [code_end],rax
     lea eax,[rbx+9]
@@ -682,7 +689,17 @@ t_count_step:
 4:  call imm32
     mov eax,0x54000047             # b.vc .+8
     call imm32
-    jmp t_reject
+    call t_reject
+.Lwrite_update:
+    mov rax,[update_slot]
+    call t_local_write
+.Lcount_written:
+    mov qword ptr [update_begin],0
+    done
+.Lkeep_if:
+    mov rdi,r14
+    call patch
+    done
 
 # A signed comparison chooses either the single-step candidate or the
 # prior destination. LEA preserves flags. CSEL reads the original Boolean.

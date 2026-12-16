@@ -38695,12 +38695,12 @@
     "loopModel": {
       "label": "Register updates and checked arithmetic",
       "path": "proofs/LoopRegisters.lean",
-      "sha256": "f2ce17165c554ed47516ec9e9d79cc6fdaea93eb37dfcf83555bdff368f2d916"
+      "sha256": "fd8343c5073461853d695468b8511407379ac589af040babf8aeb79b0be84e94"
     },
     "loopTest": {
       "label": "Differential backend tests",
       "path": "tests/loop_registers.py",
-      "sha256": "fbfd69aa777c1dfd0c72780d6b5623022c3ead2975a60655461701f266e082cc"
+      "sha256": "5ed8a8b831d877bebf106c540ddbfa4d90e99d85279f700fb5c7575c3d75790a"
     },
     "distance": {
       "label": "Levenshtein regression",
@@ -40095,7 +40095,7 @@
     "vectorBackend": {
       "label": "Checked SIMD loops",
       "path": "src/task_vector.s",
-      "sha256": "51f5b760e996f1f9b96050b3caa2d24ee05bfe3453b597ca562d32914e8b595e"
+      "sha256": "aec8bee176371a2cd4b9238c7e7bffe630a18d8e220a504ee6cff703bdd71a38"
     },
     "vectorRun": {
       "label": "Profile checks with SIMD enabled",

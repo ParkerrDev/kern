@@ -106,4 +106,21 @@ theorem writeThrough (f r : Nat → Word) (h : agrees f r) (slot : Nat) (v : Wor
     simp [hi, write]
   · split <;> simp [write, eq, h i hi]
 
+-- A checked failure has no successor. On success expose every signed
+-- register, including the untouched slots, after the in-place update.
+def commit (r : Nat → Word) (dst : Nat) (z : Int) : Nat → Int :=
+  fun i => if i = dst then z else (r i).toInt
+
+theorem directCount (r : Nat → Word) (dst : Nat) (down take : Bool) :
+    let d : Word := if take then 1 else 0
+    (if down then sub (r dst) d else add (r dst) d).map (commit r dst) =
+      if take then
+        (checked (if down then (r dst).toInt - 1 else (r dst).toInt + 1)).map (commit r dst)
+      else some (fun i => (r i).toInt) := by
+  have unchanged : commit r dst (r dst).toInt = fun i => (r i).toInt := by
+    funext i
+    by_cases h : i = dst <;> simp [commit, h]
+  cases down <;> simp only [Bool.false_eq_true, ite_false, ite_true, countUp, countDown] <;>
+    cases take <;> simp [unchanged]
+
 end LoopRegisters

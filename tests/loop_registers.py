@@ -26,7 +26,7 @@ def replay(work):
     source = (ROOT/"proofs/LoopRegisters.lean").read_text()
     names = re.findall(r"^theorem (\w+)", source, re.M)
     require(names == ["checkedAdd", "checkedSub", "fits", "countUp", "countDown",
-                      "negatedCount", "lower", "upper", "writeThrough"], names)
+                      "negatedCount", "lower", "upper", "writeThrough", "directCount"], names)
     audit = "".join(f"#print axioms LoopRegisters.{name}\n" for name in names)
     (work/"LoopRegisters.lean").write_text(source + audit)
     opts = dict(cwd=work, env=dict(os.environ, LEAN_PATH=str(work)), text=True, timeout=60)
@@ -153,7 +153,7 @@ def special_cases(work, arch, runner):
           }}
           proc main() {{ number(1,f()); return 0; }}
         }}\n"""
-        pair = compile_pair(work, arch, source)
+        pair = compile_pair(work, arch, source, profiles=True)
         execute(pair, runner, None if expected is None else str(expected).encode())
     for effect in ("x=shl(x,1);", "byte(1,x);", "try close(x) else { return 9; }", "x=f(x);"):
         helper = "proc f(n) { return n+1; }" if "f(" in effect else ""
@@ -177,7 +177,15 @@ def main():
         for arch, runner in [("x86_64", []), ("aarch64", ["qemu-aarch64-static"])]:
             tests = 0
             for source, answer, code, description in programs(arch):
-                pair = compile_pair(work, arch, source)
+                i, j, down = description
+                direct = arch == "x86_64" and i == j
+                pair = compile_pair(work, arch, source, profiles=direct)
+                if direct:
+                    reg = REG[j]
+                    operation = bytes([0x49 if reg >= 8 else 0x48, 0x29 if down else 1,
+                                       0xc0 + reg%8, 0x0f, 0x80])
+                    image = pair[-1].read_bytes()
+                    require(b"\x0f\xb6\xc0" + operation in image, (description, operation.hex()))
                 require(code in pair[0].read_bytes() and code not in pair[1].read_bytes(),
                         (arch, description, code.hex()))
                 execute(pair, runner, answer)

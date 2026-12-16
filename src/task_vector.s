@@ -1757,15 +1757,14 @@ t_select_rows:
 .Lbc_predicate:
     setl al
     movzx eax,al
-    add rax,r8
+    add r8,rax
     .byte 0x0f,0x80
     .long 0
-    mov r8,rax
     inc r10
     .byte 0x0f,0x80
     .long 0
 .Lbc_end:
-    .if .Lbc_end-.Lbc_scalar != 79
+    .if .Lbc_end-.Lbc_scalar != 76
         .error "byte count scalar layout changed"
     .endif
 .Lbc_loop:
@@ -1880,13 +1879,13 @@ t_byte_count:
     bc_field 23,rbp
     .purgem bc_field
     mov al,[rsp]
-    mov [rsp+70],al
+    mov [rsp+67],al
     mov al,[mirror_rm+rbx]
     or al,0xc0
-    mov [rsp+72],al
+    mov [rsp+69],al
     mov rax,[t_error]
     sub rax,r12
-    .irp edge,13,36,67,79
+    .irp edge,13,36,67,76
         lea ecx,[rax-\edge]
         mov [rsp+\edge-4],ecx
     .endr
@@ -1896,7 +1895,7 @@ t_byte_count:
     cmp r13,rbp
     je 2f
     lea rdx,[r13+r13*2]
-    mov eax,[mirror_read+rdx]
+    mov eax,[mirror_write+rdx]
     mov ah,1
     xor eax,[r12+58]
     test eax,0xffffff
@@ -1905,15 +1904,11 @@ t_byte_count:
     cmp r13,6
     jb 1b
     jmp .Lbc_no
-3:  mov eax,[mirror_read+rdx]
+3:  mov eax,[mirror_write+rdx]
     mov ah,1
     mov [rsp+58],ax
     shr eax,16
     mov [rsp+60],al
-    mov eax,[mirror_write+rdx]
-    mov [rsp+67],ax
-    shr eax,16
-    mov [rsp+69],al
     # Only signed comparisons of the two zero-extended bytes qualify.
     mov al,[r12+.Lbc_predicate-.Lbc_scalar+1]
     mov [rsp+.Lbc_predicate-.Lbc_scalar+1],al

@@ -101,6 +101,7 @@ class ByteCount(unittest.TestCase):
         self.compare(program("<", initial=MAX), bytes(513), MAX)
         self.compare(program("<").replace("j + 1", "j + 2"), data, 128, False)
         self.compare(program("<").replace("v + 1", "v + 2"), data, 510, False)
+        self.compare(program("<").replace("v + 1", "v - 1"), data, -255, False)
         self.compare(program("<").replace("b[i]", "b[j]"), data, 255, False)
         self.compare(program("<").replace("j < i", "j <= i"), data, 256, False)
 
