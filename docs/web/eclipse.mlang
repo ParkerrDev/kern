@@ -1,0 +1,22 @@
+# The pointer moves the star behind a dark disc. Distances are squared pixels.
+fn main(x,y,cx,cy,t) = {
+  let u = clamp(x,0,959)-480;
+  let v = clamp(y,0,399)-200;
+  let dx = u - (clamp(cx,0,959)-480)/3;
+  let dy = v - (clamp(cy,0,399)-200)/2;
+  let disc = u*u+v*v-17689;
+  let sun = dx*dx+dy*dy;
+  let spin = clamp(t,0,1023);
+  let noise = ((u+512)*53687+(v+512)*31573)%65521;
+  let star = if noise*noise%977 == 0 { 55+noise%128 } else { 0 };
+  let ray = (dx*dy/19+spin+4096)%32;
+  let halo = 4200000/(sun+13000) + 32000/(max(0,sun-15876)+180);
+  let limb = 100000/(max(0,disc)+600);
+  let light = if disc < 0 { 0 } else {
+    halo+limb+star+ray*12000/(sun+16000)
+  };
+  let gold = min(255,light);
+  let honey = min(255,light*light/360);
+  let pearl = min(255,light*light/880);
+  4278190080 + gold + 256*honey + 65536*pearl
+}

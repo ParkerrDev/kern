@@ -1,0 +1,29 @@
+# Parabolic half waves create a continuous elevation field.
+fn wave(n) = {
+  let i = clamp(n,0,32767)%512;
+  let j = i%256;
+  let h = j*(256-j)/128;
+  if i < 256 { h } else { -h }
+}
+
+fn main(x,y,cx,cy,t) = {
+  let u = clamp(x,0,959);
+  let v = clamp(y,0,399);
+  let dx = u-clamp(cx,0,959);
+  let dy = v-clamp(cy,0,399);
+  let clock = clamp(t,0,1023);
+  let peak = 3700000/(dx*dx+dy*dy+12000);
+  let a = wave(u+v+clock+128);
+  let b = wave(1024+2*v+a/2-u/2);
+  let c = wave(1024+3*u/2+b+v/2);
+  let d = wave(512+u*3-v+a+b/2);
+  let h = 1024+a+b+c/2+d/4+peak;
+  let k = h%40;
+  let pen = max(0,5-min(k,40-k));
+  let ink = if h/40%5 == 0 { 34 } else { 20 };
+  let depth = clamp((h-720)/5,0,140);
+  let green = min(255,10+pen*ink+depth);
+  let blue = min(255,16+18*pen+depth/2);
+  let red = min(255,2+pen*ink/2+depth/7);
+  4278190080+red+256*green+65536*blue
+}

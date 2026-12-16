@@ -1,6 +1,6 @@
 # Metal for the web
 
-[Run the live demo](https://metal-lang.org/web/) · [Metal source](web/ripples.kn) · [JavaScript bindings](web/metal.mjs) · [Measurements](../bench/web)
+[Try the six examples](https://metal-lang.org/web/) · [Metal source](web/) · [JavaScript bindings](web/metal.mjs) · [Measurements](../bench/web)
 
 Compile checked Metal functions, [stateful procedures](#keep-state-between-events) or [a byte stream task](#process-a-byte-stream) to standalone WebAssembly. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
 
@@ -10,7 +10,9 @@ Import the public API from `metal.mjs`. Keep all the SDK’s `.mjs` files in the
 
 [Download the SDK](downloads/metal-web.zip) · [SHA-256](downloads/metal-web.sha256)
 
-Extract the archive and open `metal-web.html` to run the shader offline. The demo runs the same embedded module you can save from its download link. It loads the SIMD version when available and otherwise loads the scalar version. The SDK includes JavaScript and TypeScript bindings, original Metal sources, 29 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `metal-web.html` to run all six examples offline. Each preview is a frame from the Metal program. Pick a preview, then move the pointer, tap or use arrow keys on the canvas. The Metal tab shows the running program and the JavaScript tab shows how to call it. The SDK includes the sources, compiled modules, textures and JavaScript and TypeScript bindings. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+
+The [header](https://metal-lang.org/web/#header) uses the homepage [lighting](effects/silver.mlang) and [motion](effects/motion.mlang) programs. It falls back to `silver-scalar.wasm` on browsers without WebAssembly multi-memory. [Ripples](web/ripples.kn) selects SIMD when available. [Eclipse](web/eclipse.mlang), [Contours](web/contours.mlang), [Prism](web/prism.mlang) and [Halftone](web/halftone.mlang) each compile with the same command as Ripples. For example, run `./metal build docs/web/prism.mlang --target wasm32 --batch -o docs/web/prism.wasm`.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/metal-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
@@ -537,7 +539,7 @@ make solver
 make wasm
 ```
 
-To open the demo offline, run `python3 tools/web_demo.py` and open `build/metal-web.html`. The file embeds both Wasm modules and works without a server.
+To open the demo offline, run `python3 tools/web_demo.py` and open `build/metal-web.html`. The gallery embeds both ripple modules, the other five examples and their source. It works without a server.
 
 The build target compiles [ripples.kn](web/ripples.kn) into `build/ripples.wasm` and `build/ripples-simd.wasm`. The postcondition requires an opaque 32-bit pixel. The interactive example supplies the center and phase as extra arguments. The host owns the DOM, animation clock and input events. Metal computes the pixels.
 

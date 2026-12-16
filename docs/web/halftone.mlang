@@ -1,0 +1,17 @@
+# A staggered screen of dots. Each radius samples a moving field at the cell center.
+fn main(x,y,cx,cy,t) = {
+  let v = clamp(y,0,399);
+  let u = clamp(x,0,959)+v/12%2*7;
+  let i = u%14-7;
+  let j = v%12-6;
+  let dx = u-i-clamp(cx,0,959);
+  let dy = v-j-clamp(cy,0,399);
+  let clock = clamp(t,0,1023);
+  let d = dx*dx+dy*dy;
+  let phase = (d/512+1024-clock)%128;
+  let radius = min(phase,128-phase)*230000/(d+135000);
+  let dot = clamp(4*(radius-i*i-j*j)+80,0,255);
+  let strength = min(255,dot*max(0,radius+8)/48);
+  let ice = min(255,strength*strength/220);
+  4278190080+ice*3/4+256*ice+65536*strength
+}

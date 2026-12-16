@@ -931,6 +931,19 @@ header .github img { filter: brightness(0) invert(1) }
 }
 .ingot { width: min(68vw,930px); position: relative; margin: 0 auto; filter: drop-shadow(0 16px 15px #000b) }
 .ingot img { display: block; width: 100%; height: auto; user-select: none }
+.reflection-note {
+  position: absolute; right: 17%; bottom: calc(100% + clamp(16px, 2vw, 30px));
+  display: flex; align-items: center; gap: 8px; padding-block: 8px;
+  font: 12px/1.4 var(--mono); color: #adb5c0; letter-spacing: -.02em; white-space: nowrap;
+}
+.reflection-note svg {
+  width: clamp(32px, 3.5vw, 46px); align-self: center; transform: translateY(45%);
+  fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+}
+.reflection-note:is(:hover, :focus-visible) { color: #fff; text-decoration: underline; text-underline-offset: 4px }
+@media (max-width: 480px) {
+  .reflection-note { font-size: 11px }
+}
 .ingot::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   mask: url(wordmark.svg?v=a54d3037a514) center / contain no-repeat; mix-blend-mode: screen;

@@ -2770,7 +2770,7 @@ class Pilot(unittest.TestCase):
             self.assertNotRegex(html, r">[^<]*\bKern\b")
         for asset in ("metallang.svg", "die.svg", "mark.svg"):
             self.assertNotIn("kern", Path("docs", asset).read_text().lower())
-        self.assertIn("loadMetal", Path("docs/web/index.html").read_text())
+        self.assertIn("loadMetal", Path("docs/web/demo.mjs").read_text())
         self.assertIn("./metal check", Path("docs/index.html").read_text())
 
     def test_page_assets(self):
@@ -2781,7 +2781,7 @@ class Pilot(unittest.TestCase):
                            "bank.js", "sprint.css", "sprint.js", "picker.js", "metal.webp", "polish.js"),
             "bank/index.html": ("../site.css", "../bank.js", "../mark.svg"),
             "status.html": ("site.css", "status.css", "mark.svg", "languages.js", "status.js"),
-            "web/index.html": ("../site.css", "web.css", "../mark.svg"),
+            "web/index.html": ("../site.css", "web.css", "demo.mjs", "../mark.svg"),
             "leaderboard.html": ("leaderboard.css", "mark.svg", "languages.js", "leaderboard.js"),
         }
         for name, assets in pages.items():
@@ -2833,6 +2833,8 @@ class Pilot(unittest.TestCase):
                 self.assertIn(anchor, page.ids)
                 with Path("docs/cli.csv").open() as stream:
                     self.assertIn(name, {r["implementation"] for r in csv.DictReader(stream)})
+            elif link == "web/index.html#header":
+                self.assertIn('href="#header"', Path("docs/web/index.html").read_text())
             elif link == home:
                 self.assertIn(f'<link rel="canonical" href="{home}">', Path("docs/index.html").read_text())
             elif link.startswith(raw):

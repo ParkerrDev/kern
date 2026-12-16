@@ -1,0 +1,23 @@
+# Three displaced ribbons of light. The pointer changes their bend and separation.
+fn ribbon(n) = {
+  let d = clamp(n,0,32767)%256;
+  let r = min(d,256-d);
+  let line = 820/(r+5);
+  min(255,line+max(0,110-r*15)+max(0,46-r)*2)
+}
+
+fn main(x,y,cx,cy,t) = {
+  let u = clamp(x,0,959)-480;
+  let v = clamp(y,0,399)-200;
+  let a = clamp(cx,0,959)-480;
+  let b = clamp(cy,0,399)-200;
+  let clock = clamp(t,0,1023);
+  let curve = u*u*(u-a)/245760-u/4;
+  let bend = (u+b)*(v+b)/384;
+  let line = 8192+v+curve+bend+clock;
+  let spread = (u-a)/6;
+  let red = ribbon(line+spread);
+  let green = ribbon(line);
+  let blue = ribbon(line-spread);
+  4278190080+red+256*green+65536*blue
+}

@@ -1,6 +1,6 @@
 # Metal for the web
 
-Open **metallang-paint.html** to render a scene, open **metallang-paint-compact.html** for a smaller memory budget or try the interactive shader in **metal-web.html**. These files work offline.
+Open **metallang-paint.html** to render a scene, open **metallang-paint-compact.html** for a smaller memory budget or open **metal-web.html** to try Ripples, Header, Eclipse, Contours, Prism and Halftone. Select a preview to run the program and inspect its Metal source. Move the pointer, tap or use the arrow keys on the canvas. These files work offline.
 
 Run `node check.mjs` to check the packaged programs. The examples include source and compiled WebAssembly. Each module imports nothing. The compiler is a separate Linux tool.
 

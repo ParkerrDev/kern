@@ -709,6 +709,33 @@ def test_vector(page):
         }""", list(relaxed))
 
 
+def check_gallery(page):
+    canvas = page.locator("#screen")
+    page.wait_for_function("document.querySelectorAll('.examples img').length === 6")
+    links = page.locator(".examples a")
+    assert links.count() == 6
+    for name in ("header", "eclipse", "contours", "prism", "halftone", "ripples"):
+        page.locator(f'.examples a[href="#{name}"]').click()
+        page.wait_for_selector(f'.examples a[href="#{name}"][aria-current]')
+        source = {"header": "effects/silver.mlang", "ripples": "web/ripples.kn"}.get(name, f"web/{name}.mlang")
+        page.wait_for_function("""s => document.querySelector('#source').textContent === s &&
+          document.querySelector('output').textContent.includes('ms compute')""",
+                               arg=(ROOT / source).read_text())
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert page.locator("#play").is_hidden() == (name == "header")
+        before = canvas.evaluate("c => c.toDataURL()")
+        canvas.press("ArrowLeft")
+        page.wait_for_function("data => document.querySelector('#screen').toDataURL() !== data", arg=before)
+        page.locator('[data-code="js"]').click()
+        assert "loadMetal" in page.locator("#source").text_content()
+        page.locator('[data-code="metal"]').click()
+        assert page.locator("#source").text_content() == (ROOT / source).read_text()
+    page.locator("#play").click()
+    page.wait_for_selector("#play[data-playing]")
+    page.locator("#play").click()
+    assert page.locator("#play").get_attribute("aria-label") == "Play animation"
+
+
 def test_offline_shader(browser):
     names = ("ripples.wasm", "ripples-simd.wasm")
     with ZipFile(ROOT / "downloads/metal-web.zip") as sdk:
@@ -748,7 +775,9 @@ def check_offline_shader(browser, file, binaries, selected):
           return home?.href === 'https://metal-lang.org/' &&
             sdk?.href === 'https://metal-lang.org/downloads/metal-web.zip' &&
             document.documentElement.scrollWidth <= innerWidth && links.length === 2 &&
-            requests.length === 1 && requests[0] === links.find(a => a.download === name).href
+            requests.every(url => url.startsWith('data:')) &&
+            requests.filter(url => links.some(a => a.href === url)).length === 1 &&
+            requests.includes(links.find(a => a.download === name).href)
         }""", selected)
         # Both theme declarations and styles must survive offline bundling.
         backgrounds = set()
@@ -787,6 +816,8 @@ def check_offline_shader(browser, file, binaries, selected):
           const pixels = canvas.getContext('2d').getImageData(0,0,width,height).data
           return pixels.every((v,i) => v === expected[i])
         }""", list(binaries["ripples.wasm"]))
+        check_gallery(page)
+        assert not failed, failed
     finally:
         page.close()
 
@@ -990,6 +1021,7 @@ def test_view(browser, width):
              values[1] === BigInt(view.getUint32(3840,true)) &&
              kernel.run(1,0,4,5,6) === values[0]
     }""")
+    check_gallery(page)
     test_vector(page)
     test_frame_delivery(page)
     test_frame_transfer(page)

@@ -7,11 +7,12 @@
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6f8">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
   <link rel="canonical" href="https://metal-lang.org/web/">
-  <title>Metal for the web</title>
+  <title>Metal in your browser</title>
+  <meta name="description" content="Explore six interactive Metal programs compiled to WebAssembly, from the homepage reflections to light, waves and terrain. Read the source and download each example.">
   <link rel="icon" href="../mark.svg?v=183f61e9228e">
-  <link rel="stylesheet" href="../site.css?v=f48b6fe1671b">
-  <link rel="stylesheet" href="web.css?v=bc543d4ae248">
-  <script type="module" src="demo.mjs?v=7a6cc26cfab6"></script>
+  <link rel="stylesheet" href="../site.css?v=7c2f0d179afb">
+  <link rel="stylesheet" href="web.css?v=c01583db782e">
+  <script type="module" src="demo.mjs?v=39c4742e6433"></script>
   <link rel="stylesheet" href="../finish.css?v=3e6575430da6">
   <script defer src="../finish.js?v=4b5129a0fa2f"></script>
 </head>
@@ -28,33 +29,48 @@
       <div>
         <div class="label">WebAssembly</div>
         <h1>Metal in <span>your browser.</span></h1>
-        <p>Move the light. Metal computes every pixel in one call per frame.</p>
       </div>
-      <a href="ripples.wasm" download>Download scalar .wasm <span aria-hidden="true">↓</span></a>
+      <a href="../downloads/metal-web.zip" download>Download Web SDK <span aria-hidden="true">↓</span></a>
     </div>
-    <figure>
-      <canvas width="960" height="400" tabindex="0" aria-label="Two sets of ripples. Move the pointer, tap or use arrow keys to move the brighter wave."></canvas>
-      <figcaption>
-        <span id="hint" role="status">Loading WebAssembly…</span>
-        <span class="readout"><span>960 × 400</span><output aria-live="off"></output></span>
-      </figcaption>
-    </figure>
-    <section aria-labelledby="code-title">
-      <div class="bar">
-        <h2 id="code-title">Run it in your app</h2>
-        <a href="ripples-simd.wasm" download>ripples-simd.wasm ↓</a>
-        <a href="ripples.kn" download="ripples.mlang">ripples.mlang ↓</a>
-        <a href="../downloads/metal-web.zip" download>Web SDK ↓</a>
+    <div class="gallery">
+      <figure>
+        <div class="viewport">
+          <div class="horizon" aria-hidden="true"></div>
+          <canvas id="screen" width="960" height="400" tabindex="0" aria-describedby="hint" aria-label="Interactive Metal example. Move the pointer, tap or use arrow keys."></canvas>
+          <div class="glints" aria-hidden="true">
+            <i class="flare"></i><i class="flare"></i><i class="flare"></i>
+          </div>
+        </div>
+        <figcaption>
+          <button id="play" type="button" aria-label="Pause animation" hidden>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path id="pause-icon" d="M3 2h3v12H3zm7 0h3v12h-3z"/><path id="play-icon" d="M3 1l11 7L3 15z"/></svg>
+          </button>
+          <span id="hint" role="status">Loading WebAssembly…</span>
+          <output aria-live="off"></output>
+        </figcaption>
+      </figure>
+      <nav class="examples" aria-label="Examples">
+        <a href="#ripples">Ripples</a>
+        <a href="#header">Header</a>
+        <a href="#eclipse">Eclipse</a>
+        <a href="#contours">Contours</a>
+        <a href="#prism">Prism</a>
+        <a href="#halftone">Halftone</a>
+      </nav>
+    </div>
+    <section aria-label="Example code">
+      <div class="code-bar">
+        <div class="switch" role="group" aria-label="Code">
+          <button type="button" aria-pressed="true" data-code="metal">Metal</button>
+          <button type="button" aria-pressed="false" data-code="js">JavaScript</button>
+        </div>
+        <div id="downloads"></div>
+        <button id="copy" type="button" aria-live="polite">Copy code</button>
       </div>
-      <pre><code><em>import</em> { loadMetal } <em>from</em> './metal.mjs'
-<em>const</em> kernel = <em>await</em> loadMetal({
-  scalar: './ripples.wasm',
-  simd: './ripples-simd.wasm'
-})
-<em>const</em> pixels = kernel.render(960, 400, 620, 200, 0)
-context.putImageData(<em>new</em> ImageData(pixels, 960, 400), 0, 0)</code></pre>
-      <p>Pass a 2D canvas context as <code>context</code>. The last three arguments set the wave’s center and phase.</p>
+      <pre tabindex="0" aria-label="Source code"><code id="source"></code></pre>
+      <p id="instructions"></p>
     </section>
+    <noscript>Enable JavaScript to run the examples, or download the Web SDK above to read the Metal source.</noscript>
   </main>
 </body>
 </html>

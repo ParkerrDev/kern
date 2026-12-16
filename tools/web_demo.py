@@ -1,5 +1,6 @@
 """Bundle the reviewed Metal web example for use without an HTTP server."""
 import base64
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -7,6 +8,8 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "docs/web"
 OUT = ROOT / "build/metal-web.html"
+SHADERS = ("eclipse", "contours", "prism", "halftone")
+TEXTURES = ("metal.webp", "reflection.webp")
 
 
 def data(file, mime):
@@ -32,28 +35,35 @@ def bundle():
         page = page.replace(f'"{path}"', f'"{data(WEB / path, "image/svg+xml")}"')
     page = page.replace('href="../"', 'href="https://metal-lang.org/"')
     page = page.replace('href="../downloads/', 'href="https://metal-lang.org/downloads/')
-    for name, mime in (("ripples.kn", "text/plain"),
-                       ("ripples.wasm", "application/wasm"), ("ripples-simd.wasm", "application/wasm")):
-        link = f'href="{name}" download'
-        filename = name
-        if name == "ripples.kn":
-            filename = "ripples.mlang"
-            link += f'="{filename}"'
-        if page.count(link + ">") != 1:
-            raise ValueError(f"Expected one download link for {name}")
-        page = page.replace(link, f'href="{data(WEB / name, mime)}" download="{filename}"')
-
-    bindings = (WEB / "kern.mjs").read_text()
-    demo = (WEB / "demo.mjs").read_text().removeprefix("import { loadMetal } from './metal.mjs'")
+    assets = ["ripples.kn", "ripples.wasm", "ripples-simd.wasm", "silver-scalar.wasm"]
+    assets.extend(f"{name}.{ext}" for name in SHADERS for ext in ("mlang", "wasm"))
+    assets.extend(f"../effects/{name}.{ext}" for name in ("silver", "motion") for ext in ("mlang", "wasm"))
+    assets.extend("../" + name for name in TEXTURES)
+    types = {".wasm": "application/wasm", ".webp": "image/webp"}
+    embedded = {path: data(WEB / path, types.get(Path(path).suffix, "text/plain")) for path in assets}
     for name in ("ripples.wasm", "ripples-simd.wasm"):
-        binary = (WEB / name).read_bytes()
-        url = f"new URL('{name}', import.meta.url)"
-        if binary != (ROOT / "build" / name).read_bytes() or demo.count(url) != 1:
+        if (WEB / name).read_bytes() != (ROOT / "build" / name).read_bytes():
             raise ValueError(f"Review the demo and compiler output for {name}")
-        # The loader selects one of the two embedded download URLs before fetching.
-        source = f"""document.querySelector('a[download="{name}"]').href"""
-        demo = demo.replace(url, source)
-    script = f'<script type="module">{bindings}\nconst loadMetal = loadKern;\n{demo}</script>'
+
+    # Keep the library's private helpers separate from the core module's scope.
+    core = (WEB / "kern.mjs").read_text()
+    library = (WEB / "library.mjs").read_text()
+    demo = (WEB / "demo.mjs").read_text()
+    if not (library.startswith("import { compileKern, createKernMap, workerRows } from './kern.mjs'")
+            and demo.startswith("import { loadMetal, loadMetalLibrary, supportsMetalTaskBatches } from './metal.mjs'")
+            and demo.count("const embedded = {}") == 1):
+        raise ValueError("Review the offline bindings and asset map")
+    library = re.sub(r"^export ", "", library.partition("\n")[2], flags=re.MULTILINE)
+    demo = demo.partition("\n")[2].replace("const embedded = {}", "const embedded = " + json.dumps(embedded))
+    script = f"""<script type="module">
+{core}
+const loadMetal = loadKern
+const {{ loadMetalLibrary, supportsMetalTaskBatches }} = (() => {{
+{library}
+return {{ loadMetalLibrary: loadKernLibrary, supportsMetalTaskBatches: supportsKernTaskBatches }}
+}})()
+{demo}
+</script>"""
     page = page.replace('<script type="module" src="demo.mjs"></script>', script)
     # An inline classic script ignores defer. Run after the controls exist.
     finish = (ROOT / "docs/finish.js").read_text()
