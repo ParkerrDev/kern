@@ -1,4 +1,4 @@
-# How far ahead should Metal Lang prefetch?
+# How far ahead should Metal prefetch?
 
 The [previous experiment](prefix_hints.md) found a regression on 981-byte records spaced 1,024 bytes apart. Short exploratory runs varied width, stride, position, hint instruction and lookahead. We selected 16 strides for a full comparison against 24. The new [compiler change](history/lookahead.patch) changes the multiplier in one x86-64 instruction. Both versions keep the same loop layout, bounds check and four hints for bytes 0 and 23. No stride or benchmark receives special handling.
 
@@ -6,7 +6,7 @@ This protocol fixes the new cases, seeds, builds and estimator before timing the
 
 ## Builds
 
-Use Metal Lang `52b1895` for both builds, applying the patch only to the candidate. Use the same [generated comparison sources](window_comparisons.py) as the previous study. The [runner](lookahead.py) checks these five prepared executable SHA-256 digests before timing.
+Use Metal `52b1895` for both builds, applying the patch only to the candidate. Use the same [generated comparison sources](window_comparisons.py) as the previous study. The [runner](lookahead.py) checks these five prepared executable SHA-256 digests before timing.
 
 | Program | SHA-256 |
 | --- | --- |
@@ -28,7 +28,7 @@ Use every existing input that entered the compact loop in the local instruction 
 | near | 48 | Strides 1,008, 1,024, 1,040 and 1,088 | 73040831, 98565059 |
 | far | 48 | Strides 2,032, 2,048, 2,064 and 2,112 | 30343547, 12346549 |
 
-Each new group crosses four record widths (151, 437, 701 and 989), three starts (5, 27 and 41) and four strides. The starts place the first Metal Lang prefix wholly within one 64-byte line, across two lines only if it needs the third word, or across two lines on the first load. Steps 16 bytes either side of the center rotate that placement. The center and the stride 64 bytes above it keep it fixed.
+Each new group crosses four record widths (151, 437, 701 and 989), three starts (5, 27 and 41) and four strides. The starts place the first Metal prefix wholly within one 64-byte line, across two lines only if it needs the third word, or across two lines on the first load. Steps 16 bytes either side of the center rotate that placement. The center and the stride 64 bytes above it keep it fixed.
 
 Hold the ordered record pairs and replies constant for each width within a group. There are 960 pairs per near case and 384 per far case. In each of four interleaved groups all 24 first mismatch positions and both signs occur equally often. The next byte favors the other side. The [tests](test_lookahead.py) decode the packets and compute every reply. Packet sizes and the memory footprint vary across strides. Estimate ratios within each input.
 

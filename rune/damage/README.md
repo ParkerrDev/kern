@@ -7,7 +7,7 @@ and [copy omission rule](https://github.com/anomalyco/rune/blob/6310d14246e7dc39
 The host still chooses which shifts are safe, allocates the textures, issues
 copies and repaints dirty pixels.
 
-```metallang
+```metal
 fn main(field) = scroll_strip(64, 48, 0, 8, 0, 0, 64, 40, 0, field)
 ```
 

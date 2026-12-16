@@ -12,7 +12,7 @@
     ["WebAssembly demo", "web/index.html"], ["Language guide", document.getElementById("guide").href]
   ];
   for (const link of document.querySelectorAll("#coverage-peers a")) {
-    links.push(["Metal Lang vs " + link.textContent, link.href]);
+    links.push(["Metal vs " + link.textContent, link.href]);
   }
   for (const title of document.querySelectorAll("section[id] h2, details[id] > summary")) {
     const section = title.closest("section[id], details[id]");

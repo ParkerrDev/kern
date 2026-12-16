@@ -7,12 +7,12 @@
 .equ MAP_LIMIT, 56 + 16 * ROW_LIMIT
 
 .section .rodata
-usage:     .asciz "usage: metallang-locate SOURCE MAP ARTIFACT OFFSET\n"
-invalid:   .asciz "metallang-locate: expected a decimal or hexadecimal file offset\n"
-unmapped:  .asciz "metallang-locate: offset has no source line\n"
-io_error:  .asciz "metallang-locate: cannot read a bounded regular file\n"
-bad_map:   .asciz "metallang-locate: invalid or damaged source map\n"
-bad_input: .asciz "metallang-locate: source or artifact is invalid or stale\n"
+usage:     .asciz "usage: metal-locate SOURCE MAP ARTIFACT OFFSET\n"
+invalid:   .asciz "metal-locate: expected a decimal or hexadecimal file offset\n"
+unmapped:  .asciz "metal-locate: offset has no source line\n"
+io_error:  .asciz "metal-locate: cannot read a bounded regular file\n"
+bad_map:   .asciz "metal-locate: invalid or damaged source map\n"
+bad_input: .asciz "metal-locate: source or artifact is invalid or stale\n"
 .balign 8
 ignore_pipe: .quad 1,0,0,0
 

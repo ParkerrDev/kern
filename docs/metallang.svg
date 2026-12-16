@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
-  <title id="title">Metal Lang</title>
+  <title id="title">Metal</title>
   <desc id="desc">The clamp function leaves values from 0 to 100 unchanged. The graph levels off at 100. Input 145 gives 100.</desc>
   <defs>
     <clipPath id="frame"><rect width="1200" height="360" rx="24"/></clipPath>

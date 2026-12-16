@@ -18,7 +18,7 @@ From the repository root with the compiler and Z3 installed, run
 
 ```sh
 cat rune/focus/tab.kn rune/focus/main.kn > build/focus.kn
-./metallang build build/focus.kn --strict --laws rune/focus/tab.laws.kn -o build/focus
+./metal build build/focus.kn --strict --laws rune/focus/tab.laws.kn -o build/focus
 ./build/focus 0 0 0 0
 ./build/focus 0 0 1 0
 ./build/focus 0 1 0 1

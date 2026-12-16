@@ -2,13 +2,13 @@
 
 On WebKit, the optimized [rolling sum](../../docs/web/rolling.kn) used **25.0% to 38.5% less time with i32** and **28.6% to 42.9% less with i64** on scattered rejections than [2932f27](rolling.md). Each range compares four pairs of medians on the same inputs. On Node, valid i32 readings took **3.3% to 7.9% longer**. This is the only clear loss to 2932f27 in this run. Valid i64 medians also rose in Node, but the control spread leaves that difference uncertain.
 
-The five original peers rarely beat Metal Lang in this test. Adding [two C implementations](window.c.in) changes the result significantly. Metal Lang led the original peers in 23 of 40 cases and the expanded field in five. The single conditional C loop beat Metal Lang on scattered errors in Node and Chromium at both widths. The grouped C version won the i32 burst case in Node. Metal Lang also lost the i64 invalid case in WebKit. No single implementation won everywhere.
+The five original peers rarely beat Metal in this test. Adding [two C implementations](window.c.in) changes the result significantly. Metal led the original peers in 23 of 40 cases and the expanded field in five. The single conditional C loop beat Metal on scattered errors in Node and Chromium at both widths. The grouped C version won the i32 burst case in Node. Metal also lost the i64 invalid case in WebKit. No single implementation won everywhere.
 
 ## A replacement that can leave the window alone
 
-The earlier [group check](rolling.md) takes the bitwise OR of four readings. If the OR is within the unsigned input limit, all four can be added. For eligible windows, Metal Lang now tries a second test when the first fails. If the bitwise AND also exceeds the limit, all four must be rejected. The loop writes the method’s rejection result four times and leaves the state alone.
+The earlier [group check](rolling.md) takes the bitwise OR of four readings. If the OR is within the unsigned input limit, all four can be added. For eligible windows, Metal now tries a second test when the first fails. If the bitwise AND also exceeds the limit, all four must be rejected. The loop writes the method’s rejection result four times and leaves the state alone.
 
-For groups the tests cannot settle, Metal Lang checks each reading in turn. After three such groups without an intervening all-valid check, it switches to conditional replacements. The new loop chooses between the incoming value and the old word. On rejection the difference is zero, the cursor advances by zero and the output is the original rejection constant. The selection lasts at most until the next multiple of 256 rows. One to three leftover rows keep the original method body.
+For groups the tests cannot settle, Metal checks each reading in turn. After three such groups without an intervening all-valid check, it switches to conditional replacements. The new loop chooses between the incoming value and the old word. On rejection the difference is zero, the cursor advances by zero and the output is the original rejection constant. The selection lasts at most until the next multiple of 256 rows. One to three leftover rows keep the original method body.
 
 [The compiler](../../src/wasm_batch.s) first requires an exact match for the checked replacement, including the load and store offsets, the cursor update, the result and the absence of further effects. It checks the bound from all possible writers before reading a private word on a rejected row. It also requires a mask of consecutive low bits. An uncertain index, a second effect or a different update keeps the original checks. [Lean](../../proofs/WasmChunks.lean) covers the AND bound, the masked cursor, the replacement and the retry boundary. [Execution tests](../../tests/wasm.mjs) include partial resets with stale words, a cursor that can be out of bounds, trapping prefixes, both output layouts and several window sizes. The [browser test](../../tests/wasm_browser.py) calls each prepared batch twice and compares it with scalar calls.
 
@@ -20,15 +20,15 @@ The [first probes](window_probes.py) replace the previous four checked steps in 
 
 The [next probes](window_variants.py) defer conditional updates until the third inconclusive group. Sticky stays in that path to the end. Retry resumes group checks every 256 rows. Fill adds the AND test and uses a short loop for the first two inconclusive groups. Burst expands the short loop into four steps. The compiler follows Fill. It avoids Sticky’s long slowdown after a short burst of bad inputs and uses less code than Burst. The compiler also retains the exact original comparison and extension when deriving each acceptance bit.
 
-The [C variants](window.c.in) append a new batch method to the same scalar methods used previously. C select applies conditional replacements throughout. C groups uses the OR, AND, conditional updates and retries. They keep the same count check, reject the same inputs and preserve the same window. C and C++ refer to the unmodified control loops. All original peers and the prior Metal Lang binaries match the earlier [build records](history/rolling/builds.json).
+The [C variants](window.c.in) append a new batch method to the same scalar methods used previously. C select applies conditional replacements throughout. C groups uses the OR, AND, conditional updates and retries. They keep the same count check, reject the same inputs and preserve the same window. C and C++ refer to the unmodified control loops. All original peers and the prior Metal binaries match the earlier [build records](history/rolling/builds.json).
 
-The original Clang assembly and the [WebKit listings](history/window/webkit.json.gz) both have a per-reading branch in the C control. The optimizing WebKit tier emits two conditional moves in C select and eight in each four-row implementation. The Metal Lang code also accesses a second memory for public data, with extra address and bounds instructions. The [V8 listings](history/window/code.json.gz) show 596 optimized instruction bytes for the C select i32 batch and 2,052 for Metal Lang, including its alternate paths. The measurements do not isolate the effect of code size or memory layout.
+The original Clang assembly and the [WebKit listings](history/window/webkit.json.gz) both have a per-reading branch in the C control. The optimizing WebKit tier emits two conditional moves in C select and eight in each four-row implementation. The Metal code also accesses a second memory for public data, with extra address and bounds instructions. The [V8 listings](history/window/code.json.gz) show 596 optimized instruction bytes for the C select i32 batch and 2,052 for Metal, including its alternate paths. The measurements do not isolate the effect of code size or memory layout.
 
 ## Measurement and scoring
 
 The [driver](rolling.js) times one prepared in-place call over 2,097,155 signed words. It resets state and fills memory before starting the timer. It checks every output, a 16-byte guard and the most recent 64 readings after each call. The [fixture extension](window_variants.py) adds two cases to the original three. Valid has no rejections. Edges has 86,484 rejections in clusters every 97 rows. Scattered has 524,688 selected from the high bits of a seeded generator. Burst rejects the first 12 readings and accepts the rest. Invalid rejects every reading.
 
-Each program runs twice to warm up. A balanced schedule places each program in each position once. The reverse schedule also reverses instance creation, fixture order and engine order. The second full run reverses the width order. For each schedule compare Metal Lang’s median with Prior and the fastest peer in each field. A nonzero gap must exceed the largest difference between duplicate instances of Metal Lang, Prior, grouped C and the identical C and C++ modules. All four schedules must agree for a lead, tie or loss. A zero sample makes the whole case uncertain. All seven zero samples are retained.
+Each program runs twice to warm up. A balanced schedule places each program in each position once. The reverse schedule also reverses instance creation, fixture order and engine order. The second full run reverses the width order. For each schedule compare Metal’s median with Prior and the fastest peer in each field. A nonzero gap must exceed the largest difference between duplicate instances of Metal, Prior, grouped C and the identical C and C++ modules. All four schedules must agree for a lead, tie or loss. A zero sample makes the whole case uncertain. All seven zero samples are retained.
 
 The archive contains 27,136 timings in 2,432 rounds. Of these, 512 exploratory rounds tested code changes. Only the 1,920 final rounds count toward the scores. The second probes ran on Node and WebKit. The final runs used all four engines. The monitor recorded CPU and I/O pressure, throttling and some memory pressure. This evidence comes from one loaded x86-64 machine. The scores say nothing about other hosts, other rejection distributions, SDK copy times or worker delivery.
 
@@ -38,9 +38,9 @@ Replay with Python from the revision introducing this report. The [manifest](his
 
 | Artifact | SHA-256 |
 | --- | --- |
-| Metal Lang compiler after GNU Binutils 2.47 `objcopy --strip-debug` | `d6290ef42abf2297afdcfa3eb233f5d2d2df4f92980bf470245c7d4160f61dad` |
-| Metal Lang help text | `e276f190f0ab4614986912206413f54bf885564b13111de5d7bbe364a567f225` |
-| Metal Lang Web SDK | `26935154516135ba2d5ad578bb3deb145e1fc6d1dd79a7ab13c1f7b05dbde7ab` |
+| Metal compiler after GNU Binutils 2.47 `objcopy --strip-debug` | `d6290ef42abf2297afdcfa3eb233f5d2d2df4f92980bf470245c7d4160f61dad` |
+| Metal help text | `e276f190f0ab4614986912206413f54bf885564b13111de5d7bbe364a567f225` |
+| Metal Web SDK | `26935154516135ba2d5ad578bb3deb145e1fc6d1dd79a7ab13c1f7b05dbde7ab` |
 
 ```sh
 python3 bench/web/window_report.py
@@ -63,7 +63,7 @@ python3 bench/web/window_report.py --rebuilt
 The rolling builder supplies the original peer binaries. The window builder records the new modules, WABT disassembly, compiler assembly for the new C peers and optimized Node code. Capture WebKit separately with concurrent compilation disabled. The [listing reader](window_listing.py) keeps the optimized function, makes branch targets relative and replaces process-local pointers with labels. Diagnostic calls contribute no timings.
 
 ```sh
-python3 bench/web/window_webkit.py build/web-bench/window Prior Metal Lang C Zig 'C select' 'C groups'
+python3 bench/web/window_webkit.py build/web-bench/window Prior Metal C Zig 'C select' 'C groups'
 python3 bench/web/window_report.py --rebuilt --webkit
 ```
 

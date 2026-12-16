@@ -105,7 +105,7 @@ fi
         self.assertTrue((prefix / "share/slop").samefile(prefix / "share/metallang"))
         self.assertTrue((prefix / "share/kern").samefile(prefix / "share/metallang"))
         for tool in ("metallang", "metallang-cross", "metallangfmt", "metallang-locate"):
-            for legacy in ("kern", "slop"):
+            for legacy in ("metal", "kern", "slop"):
                 self.assertTrue((prefix / "bin" / tool).samefile(prefix / "bin" / tool.replace("metallang", legacy)))
         self.invoke("sha256sum", "--strict", "--check", name, cwd=prefix)
         lines = (prefix / name).read_text().splitlines()
@@ -165,7 +165,7 @@ fi
             usage = subprocess.run([tool / compiler, "--help"], cwd=self.base, env=self.env,
                                    capture_output=True, timeout=5)
             lines = (usage.stdout + usage.stderr).splitlines()
-            self.assertTrue(lines and all(line.startswith(b"metallang ") for line in lines), lines)
+            self.assertTrue(lines and all(line.startswith(b"metal ") for line in lines), lines)
             binary = self.base / arch
             self.invoke(tool / compiler, "build", source, "--no-solver", "--target", arch,
                         "--map", "-o", binary)

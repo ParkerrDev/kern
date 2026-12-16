@@ -33668,27 +33668,27 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "347a9c5db2663533280344619b23b85816b4fc7224f0e40eef4d5f05d1b0fd61"
+      "sha256": "693613c001f71ae1c999dedfda88815b91044412320b2c2761d3368867a1280c"
     },
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "cec942df598f24c3377cb456a5e358fab746d412de94e69eadba72f0b8946726"
+      "sha256": "c3f39621af897ebcc31bfe607637f66539d6ce22536b6ee7c81a958680765dac"
     },
     "network": {
       "label": "Transfer client limits",
       "path": "docs/network.md",
-      "sha256": "99a39c9889cd4ea0a648da7aacb006e93c6e4c896e43102022416b4cc4464fa5"
+      "sha256": "1ea9235cfa7aa040b4cb7601055478bb70ed0a3786d43d3eb91be12e40e26036"
     },
     "security": {
       "label": "Threat model",
       "path": "docs/security.md",
-      "sha256": "e9aa792b931f7aaefcf4c76e93eeb18454c69f100e2f51de11ea5d55d6ed4e52"
+      "sha256": "d8a994337312a65307c01e79a8d4790f56e89f7193527941c1a9913219741bc3"
     },
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "951d4d5fda670699397eb9b48260d8bc43db5a0121bc1461898f3e0817c43562"
+      "sha256": "013a82ff8c626c8691ac3ddfb0b0eff111c0028b03b7328d38b8b5321ac9b28a"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -33703,7 +33703,7 @@
     "artifact": {
       "label": "Package and offline installation",
       "path": "packaging/README.md",
-      "sha256": "a142a87e8a41ab83dd9ab6454666cd3fdd2704c592853b8dd84ec8aad9753910"
+      "sha256": "155fe0d7d5015924aa561f651ec68e6a5f05c06bb83df34de176228c1bdccbd0"
     },
     "records": {
       "label": "Record checks",
@@ -33713,17 +33713,17 @@
     "stats": {
       "label": "Statistical procedure",
       "path": "evaluation/stats/README.md",
-      "sha256": "cb6d2f7c91150b374eb9c4626854466146b9902694eb2dcf3c252d85c23a57a3"
+      "sha256": "33472e58bff2767a976de7935e0094b1a17dc46d7f27ea1a16e79b8b3d001897"
     },
     "models": {
       "label": "24 additional proof exercises",
       "path": "evaluation/proof_tasks/README.md",
-      "sha256": "61359d0d013cbc99f2cd26fc9f23e5de0348e001736d8a03d45dd62c7833445b"
+      "sha256": "0944673ee2ed3397e2679540aa0bad8d8401e84cc64faf6d11e3dc2ddc4f663d"
     },
     "conform": {
       "label": "Conformance generator",
       "path": "evaluation/conformance/README.md",
-      "sha256": "e3e29a9d3fb64ed8220868998e0f16c5e929ce20e1ffa39e78533e1c67260fad"
+      "sha256": "b6ca8fd8eab5154a86bc7b5a0bc8ff7be24c5b3a19befcb7075b925fa99a1bb0"
     },
     "workspaceRun": {
       "label": "Four utilities under four worker limits",
@@ -33753,7 +33753,7 @@
     "build": {
       "label": "Build plans and gaps",
       "path": "evaluation/builds/README.md",
-      "sha256": "33cd347f5fdf463b22c6fde2d277f2a8074f14fcb505305fa7d5de11c221d931"
+      "sha256": "4b5ea2a94ad097f4135f6a046865f757365aca61dd710d98739bca1903d0f19f"
     },
     "micro": {
       "label": "Kernel oracles",
@@ -33903,7 +33903,7 @@
     "checksumStudy": {
       "label": "Instructions and time for sealing and startup",
       "path": "evaluation/micro/checksum.md",
-      "sha256": "90fb6abf3a8affd71445aafdb25a43dbb09cebcab41a852e3a0477ddd7014a85"
+      "sha256": "0aae46abbcf44da04a6851fb538726cb2501e9ff953379416cb824715ee3ae48"
     },
     "checksumModel": {
       "label": "Word and byte bounds for the checksum loop",
@@ -34933,12 +34933,12 @@
     "windowPadResults": {
       "label": "Measured effects of placing the first comparison within a line",
       "path": "evaluation/micro/window_padding_results.md",
-      "sha256": "a86a47c4048742ba19d5922865017bcf631080f9613b705042f5b05dcf988b8a"
+      "sha256": "7d8bf4c8d1ef968938d84c94cf2c7d079762cff377bfa28d8853cac119d5b482"
     },
     "windowPadProtocol": {
       "label": "Window placement controls and decision rule",
       "path": "evaluation/micro/window_padding.md",
-      "sha256": "3fce775165b80c03cddd6af52d279e0128673dd13207350e57aef4cdc059f899"
+      "sha256": "4420433e4ba06ac8699bbf5574a52a4c41e9be780935a41abeb5d768facba0a4"
     },
     "windowPadSources": {
       "label": "Original and adjusted programs for four toolchains",
@@ -35108,12 +35108,12 @@
     "splitHintResults": {
       "label": "When the third word crosses a cache line",
       "path": "evaluation/micro/split_results.md",
-      "sha256": "ac7ebb93794241361f77a30ae2b8a851e13aa39601399e6776c01f8842382c8c"
+      "sha256": "fbad129f0e6a1f641d11b4eb1e15f71c61dec0cda866e13e235703167e3fce08"
     },
     "splitHintPlan": {
       "label": "Split prefix protocol and decision rule",
       "path": "evaluation/micro/split_hints.md",
-      "sha256": "da24e04612f83e0ef861ce7aa40a0b811039a72a50111771cda454cd6998a3c5"
+      "sha256": "9885edc39f994feac9c037306a35a9aa6d2c079730285c8221d0f40c74987f56"
     },
     "splitHintPatch": {
       "label": "Measured change to x86-64 comparison hints",
@@ -35248,7 +35248,7 @@
     "lookaheadResults": {
       "label": "Sixteen or 24 strides ahead on x86-64",
       "path": "evaluation/micro/lookahead_results.md",
-      "sha256": "2817924f779abf33be051847a3944817ea8c83576c1df3d8a872fe467fb72946"
+      "sha256": "7efd1adf21404f1dba753adb23aa9f423ccb59d0bb68d9474481ab4673a59495"
     },
     "lookaheadReplay": {
       "label": "Replay both clocks for the two prefetch distances",
@@ -35271,14 +35271,14 @@
       "sha256": "7a27cae5af04c7e6d0b6e11eb143da79d9e3757d859b8489b59fa289abaac40f"
     },
     "inputPageReport": {
-      "label": "Metal Lang page alignment, timings and costs",
+      "label": "Metal page alignment, timings and costs",
       "path": "evaluation/micro/input_results.md",
-      "sha256": "35b62eedd0e8540b4ce3081305a84fda47337a379631e7eaab60591f8554b05e"
+      "sha256": "a544637ace24d57bacf73c2e1a773e04fe582985c7fb85ec2d8d5af9ea98205f"
     },
     "inputPagePlan": {
       "label": "Eight operations and sixteen earlier decisions",
       "path": "evaluation/micro/input_pages.md",
-      "sha256": "5b2c9ae85d83063957d14e1909601376a801a164822460dc71b62c65fba2ceab"
+      "sha256": "f9d1e06b046613cbcfc85e32ae000e716ad1d1a43550cada0e4233a83d21e3fa"
     },
     "inputPageInputs": {
       "label": "Workloads, compilers and executable pins",
@@ -35453,7 +35453,7 @@
     "lookaheadPlan": {
       "label": "Fixed layouts and decision rule for the two prefetch distances",
       "path": "evaluation/micro/lookahead.md",
-      "sha256": "11b50a1cfe1f0f1d2283b7efca80e5f7ec34b3b6ecec515d6ff0b16489dd4ed0"
+      "sha256": "3147802837dd35c7f79cbb21a8093ff5c9f0482f2a8d9f09188b64b034bf3e49"
     },
     "lookaheadPrograms": {
       "label": "Build and time the five ordered comparison programs",
@@ -35473,7 +35473,7 @@
     "prefixHints": {
       "label": "Hints for both ends of a comparison prefix on x86-64",
       "path": "evaluation/micro/prefix_hints.md",
-      "sha256": "161bab66eb419fb5e35b41b0db75c29f8b6dd8e955dfde9bd357d06643b2a1cf"
+      "sha256": "4d4c3aa466afe64c3454f5843f117c4a42d79c3009e9bac5782ff709c30ca8cd"
     },
     "prefixTables": {
       "label": "Recreate the line placement and regression tables",
@@ -35603,7 +35603,7 @@
     "copyTiles": {
       "label": "Disjoint copies in 16 KiB blocks on x86-64",
       "path": "evaluation/micro/copy_tiles.md",
-      "sha256": "e1fc9c4d192e765c8b7530412a119113dfb57469915cbaa2c7d60b204a361fd0"
+      "sha256": "741971f28bf55f2be2e25384d0a914b876a3e41a406eab1ba2bd4ea4242a6ab0"
     },
     "copyTileTables": {
       "label": "Recreate the process, marker and regression tables",
@@ -35733,7 +35733,7 @@
     "comparisonWall": {
       "label": "Total process time and the cost between markers",
       "path": "evaluation/micro/comparison_wall.md",
-      "sha256": "e3514f42fe7894277ec508debdc988f8f214b2675f139e5bdac99889c9713e98"
+      "sha256": "caf7e8cd06f187690c9c0510d5cd96b9b1917dca8e0913236110acad7560ab0f"
     },
     "comparisonWallChecks": {
       "label": "Timing boundary and paired comparison tests",
@@ -35753,7 +35753,7 @@
     "wordDecision": {
       "label": "Selecting one word after a 16-byte comparison",
       "path": "evaluation/micro/selected_word.md",
-      "sha256": "e89fd3e02d76d757ae66b9172b9e27b935571956c214de047be631b077edd7aa"
+      "sha256": "32e3216e9ebc18efb2539d2d8ad2826845e9dec78581315cd77848c6487c06e7"
     },
     "wordDecisionTables": {
       "label": "Recompute comparison counts, changes and losses",
@@ -35766,7 +35766,7 @@
       "sha256": "d9ac228e07beed2b64f7630df7502087e3ea5cd84b197844eba9a94e08896093"
     },
     "wordDecisionCounts": {
-      "label": "Two Metal Lang builds, word addresses and instruction counts on 88 inputs",
+      "label": "Two Metal builds, word addresses and instruction counts on 88 inputs",
       "path": "evaluation/micro/history/selected_word/loads.json",
       "sha256": "06b7a95dca86a6b7598588c60ef96d97513ca52d31c7d9597e49b9abb1abb8ca"
     },
@@ -35888,7 +35888,7 @@
     "suffixRetryCalls": {
       "label": "Resuming byte comparisons after an equal prefix",
       "path": "evaluation/micro/suffix_retry.md",
-      "sha256": "d11caaa43e099914841e27e729568b022f72a55aabfb8960814f760ff4496c6d"
+      "sha256": "972341d813289885dfabfbba07e339426a5a917e987d4d707cbc33512ba46459"
     },
     "suffixRetryWidths": {
       "label": "Suffix retries, 48 earlier widths and positions",
@@ -35988,7 +35988,7 @@
     "suffixMemory": {
       "label": "Memory before and after byte comparisons",
       "path": "evaluation/micro/marker_memory.md",
-      "sha256": "3398fa27ef129f120239b335835b8fcb030ac6fc1505535c7b85355e7bfcf0bc"
+      "sha256": "d80e0ee0972b66daf3faa3601f88c998a201352d763ef0425e41779fefa472b7"
     },
     "suffixSampler": {
       "label": "Measuring memory at both comparison markers",
@@ -36028,7 +36028,7 @@
     "shortMasksCalls": {
       "label": "Combining byte comparison masks and retrying wide records",
       "path": "evaluation/micro/short_masks.md",
-      "sha256": "771aac8446cb7c8afe453f6885154ebcfd2620ecc1ca508dde446dbf63b2088d"
+      "sha256": "1cdfe7887429969e8f73c64075fe553ed1f18416baa4e2f0821dd8d35dcf8c13"
     },
     "shortMasksWidths": {
       "label": "Combined masks, 48 earlier widths and positions",
@@ -36118,7 +36118,7 @@
     "localityCalls": {
       "label": "Rejected byte comparison prefixes and record lookahead",
       "path": "evaluation/micro/locality.md",
-      "sha256": "2b977b93ef2e7250a94644c09bd40d604cbb418ccc5bdbab83757a8ba4f671d1"
+      "sha256": "9d49bbc4dfd59b313bc04e379e5c9be31625d2247de158d797a7dba645ff8a97"
     },
     "localityWidths": {
       "label": "Comparison prefixes, 48 earlier widths and positions",
@@ -36218,7 +36218,7 @@
     "spreadCalls": {
       "label": "Choosing comparison scans by mismatch position",
       "path": "evaluation/micro/spread.md",
-      "sha256": "5aa214766e2f33a8d7a101b65e864e612cec9e9ddddf6b3e73b5f0086d2afbc3"
+      "sha256": "b27f9d9697bc965d598e919e002feb4b866fda60d8d5d1cd2de64e1cfa671ba5"
     },
     "spreadWidths": {
       "label": "Mismatch spread, 48 earlier widths and positions",
@@ -36298,7 +36298,7 @@
     "switchCalls": {
       "label": "Rejected comparison loop through 768 bytes",
       "path": "evaluation/micro/switches.md",
-      "sha256": "fd2818c891c71dfb166595c4eb114c418cafb902d05b4599397c950c01884c41"
+      "sha256": "db22ba4efe6a03b71b1846c5ddb2df230d60ec63ab68ed4d0b235697794bcccc"
     },
     "switchCases": {
       "label": "Repeated changes in the first difference",
@@ -36388,7 +36388,7 @@
     "rangeCalls": {
       "label": "Comparison loops through 512 bytes",
       "path": "evaluation/micro/ranges.md",
-      "sha256": "08a59a7015b37b7725099e29d0e2cb9e186c0ab202d0250e9321514d52a039d9"
+      "sha256": "28ae60af7934ec1b95030f1666c7cff7446dd68dd7bbad73e603e760d1dfdb8d"
     },
     "rangeCases": {
       "label": "Different positions and changes within a batch",
@@ -36463,7 +36463,7 @@
     "adaptiveCalls": {
       "label": "Adaptive x86-64 byte comparisons",
       "path": "evaluation/micro/groups.md",
-      "sha256": "bafe3dffa3d6de5422af58f54495d715834b8cbb21696f4976f3a1b3c4bab77a"
+      "sha256": "050a6d900a6cc88c2895e58371fce12a6cb32d6e414221537d1419f8b5ec3d4d"
     },
     "adaptiveCases": {
       "label": "Additional record distributions and widths",
@@ -36583,7 +36583,7 @@
     "stridedCalls": {
       "label": "Checked loops for strided byte comparisons",
       "path": "evaluation/micro/strided.md",
-      "sha256": "ff20810b4028f48f5103250548e35ef614c185a11ba51fe477e9fc3690395663"
+      "sha256": "f362387e2a5660955fe9525e11d67ba900c636a024d5bdc5af8216970267add5"
     },
     "stridedPatch": {
       "label": "Strided comparisons, measured source changes",
@@ -36633,7 +36633,7 @@
     "bytePairCalls": {
       "label": "Short x86 comparisons and checked byte stores",
       "path": "evaluation/micro/pairs.md",
-      "sha256": "3dd3a269a7798f80822988066a41167f2195ceb074060bb817eb7e51e9664856"
+      "sha256": "1661e26b80319204b19d6d68eaeaeaf6bc1216861f1a422a4c1734c3a944c646"
     },
     "bytePairEdges": {
       "label": "Uneven records with fixed and varying differences",
@@ -36731,9 +36731,9 @@
       "sha256": "09ed3f05c2a27be4a89040d95c5289d248062086b32685f2e3ae53d01feb2d58"
     },
     "sliceArgCalls": {
-      "label": "Direct x86-64 arguments for Metal Lang slice operations",
+      "label": "Direct x86-64 arguments for Metal slice operations",
       "path": "evaluation/micro/arguments.md",
-      "sha256": "a880cc3e3db545b1ed0caa5149328e46c6f6ceafd856d15d2cac8baed0e9e9e5"
+      "sha256": "52ddcd602ec2081d1fd52256c6cdfb195921de83f6adc5b1fab562cda90b27cd"
     },
     "sliceArgWindows": {
       "label": "Comparison windows and all 16 offsets",
@@ -36781,9 +36781,9 @@
       "sha256": "950b4a6c895d703fefafc4a69ba04673188208ae29b74e3e49197930fcdb577e"
     },
     "triplePrefix": {
-      "label": "When Metal Lang checks three more groups before CPU detection",
+      "label": "When Metal checks three more groups before CPU detection",
       "path": "evaluation/micro/triple.md",
-      "sha256": "35e08849a19da9b1a4aa9257ba0f5e1455044788e70e649da2a68f64865ae7f2"
+      "sha256": "2b64793a45338b3fab7b1b85a2c6c3ccf1a96df1a95ce3f27a0d35e3d5b81eb5"
     },
     "tripleReplay": {
       "label": "Recompute both comparison layouts",
@@ -36843,7 +36843,7 @@
     "mapColumn": {
       "label": "Repeated columns in map lookups",
       "path": "evaluation/micro/map_column.md",
-      "sha256": "9b2e7814295ff8afc6a52813768811a0dd67986f4d3d0e1aa10acdc154f90d3c"
+      "sha256": "d3dc94d12aaffea2f1e9214e0caebb9710e44c7c073f407baffaf669a40b4582"
     },
     "mapColumnCode": {
       "label": "Measure and replay repeated columns",
@@ -36878,7 +36878,7 @@
     "mapTagPair": {
       "label": "Lookup pairs around the zero tag",
       "path": "evaluation/micro/map_tag_pair.md",
-      "sha256": "42194b4f54d37221d4a7a0bf7aad9e0757502c581cbae725626e905657d908f0"
+      "sha256": "5dc2207a7824cf5eb9deff65629c26f86b25ebdf004fd2515f6b9eef1c0f4eec"
     },
     "mapTagPairCode": {
       "label": "Measure and replay tagged pairs",
@@ -36908,7 +36908,7 @@
     "mapLanes": {
       "label": "Reusing wrapped lookup masks",
       "path": "evaluation/micro/map_lanes.md",
-      "sha256": "682ccdeb11dd45ba6868103f8ae73aa501dfdd977201fe1430490620763840b2"
+      "sha256": "cf5c1d65431270ead946f5a75c42b77f2c89fccbb90e6a66728489e8e2dabfab"
     },
     "mapLanesCode": {
       "label": "Measure and replay wrapped lanes",
@@ -36938,7 +36938,7 @@
     "mapDistance": {
       "label": "Distance to the zero tag in batch lookups",
       "path": "evaluation/micro/map_distance.md",
-      "sha256": "0d74fd2a32e5e956e0e3f37d7ac33b1409b5eccfadb9438a295352412b6c69b6"
+      "sha256": "6358f1e9f4e7827a067553b047bfb13116147fb4da5a56c485f76eb6109c2f4b"
     },
     "mapDistanceCode": {
       "label": "Measure and replay tag distances",
@@ -36968,7 +36968,7 @@
     "mapWrap": {
       "label": "Map probes across the zero tag",
       "path": "evaluation/micro/map_wrap.md",
-      "sha256": "ce2982a17e5162fc9b5d116f3f9a70bc4ee19739722ffa71f80a3fd95a83d968"
+      "sha256": "98c8b9ada01147ed1abd017f097320910c512645674436f4688b9b23236adc2e"
     },
     "mapWrapCode": {
       "label": "Measure and replay wrapped probes",
@@ -36998,7 +36998,7 @@
     "mapTag": {
       "label": "Zero-key updates and nearby map probes",
       "path": "evaluation/micro/map_tag.md",
-      "sha256": "20791c02e2046674a0dc93ff6d63d37d438c09f678b37b0c80a8fe20a0fd4db8"
+      "sha256": "27e044676912776a1efe25b2d2a03a6769dda5e9d2657b40f23671bc45fe1afb"
     },
     "mapTagCode": {
       "label": "Measure and replay tagged maps",
@@ -37028,7 +37028,7 @@
     "storeOffset": {
       "label": "Checked offsets for narrow stores",
       "path": "evaluation/micro/store_offset.md",
-      "sha256": "c27d5bca788d52a69998b35e63d4fe27388b33c386779f46ab39e32b1ac4ae7b"
+      "sha256": "1c4198b82720598e061c56740a1f3feda18db4d0c77542b7d8e464fb0b8d45cd"
     },
     "storeOffsetCode": {
       "label": "Measure and replay narrow stores",
@@ -37058,7 +37058,7 @@
     "highMath": {
       "label": "High-word arithmetic on x86-64",
       "path": "evaluation/micro/high_math.md",
-      "sha256": "6f35c0aa2a74710a1cf5b521980ef492b6bdd617ea23e8b6b340b5e8f8005c0b"
+      "sha256": "3e4db4c006abd16d9fba197ddb4346c5ca2e2b7a4ae5acd237c08aa2f4511b28"
     },
     "highMathCode": {
       "label": "Measure and replay high-word arithmetic",
@@ -37088,7 +37088,7 @@
     "mapQuads": {
       "label": "Scalar map probes and four-slot scans",
       "path": "evaluation/micro/map_quads.md",
-      "sha256": "e4b1f27ba885f5acd4c65741cfd372f4cba1775cadb8a6fba01fbba83a2bf4dd"
+      "sha256": "07fd1f789d823e1a0bb58a31ad7ec7dec65553bae4014cb58a64d616b8117af6"
     },
     "mapQuadsCode": {
       "label": "Measure and replay scalar probes",
@@ -37128,7 +37128,7 @@
     "mapNear": {
       "label": "Map probes, regressions and controls",
       "path": "evaluation/micro/map_near.md",
-      "sha256": "cbaebcafad33b64c10441285de5d4b7987b908e0b1f510dc1544f743119cd60a"
+      "sha256": "d0f273946673b828c6ba4a2be4c2d2fe96db3885cffd6be15d953888b960067d"
     },
     "mapNearCode": {
       "label": "Measure and replay predicted map probes",
@@ -37158,7 +37158,7 @@
     "mapWriter": {
       "label": "Direct inserts and eight-slot searches with two map callers",
       "path": "evaluation/micro/map_writer.md",
-      "sha256": "71120930326f42ae35cd6529b0a9e80aea6db60d035ccc6f5b4778695acbd390"
+      "sha256": "2b82fcdc65891b58e498ad44dc4905fb88d804f4be0fc71ea869d58570c47f5b"
     },
     "mapWriterCode": {
       "label": "Build both map writers and measure both callers",
@@ -37198,7 +37198,7 @@
     "mapStride": {
       "label": "Strided batch lookups and repeated query pairs",
       "path": "evaluation/micro/map_stride.md",
-      "sha256": "c7f7d9e0d6493b46bb6fbcea471ae8e07e025019d5a2d214242adc91976d1ea0"
+      "sha256": "b4f3311e34d4ea444574bdd72388eabb31e68426baca046e128f44093b18f744"
     },
     "mapStrideCode": {
       "label": "Compare prior, flat, scalar and strided readers",
@@ -37243,7 +37243,7 @@
     "mapPairs": {
       "label": "How paired scalar probes affect collision chains",
       "path": "evaluation/micro/map_pairs.md",
-      "sha256": "4427f4c0e63531e213eebfa6c11f337bb8284c320aef199cf689bca88e53aa15"
+      "sha256": "ad4b5941b5f14a6971b6c3abf3beea3a247e6fbcc5823044f38e5b3aed06260d"
     },
     "mapPairsCode": {
       "label": "Compare paired probes and high-word loads",
@@ -37288,7 +37288,7 @@
     "mapScalar": {
       "label": "Scalar map lookups, checked widths and collision costs",
       "path": "evaluation/micro/map_scalar.md",
-      "sha256": "10a1c684dde831461e1aa5e29b4e8091029d0879a040c51528eaca4fbc064c2e"
+      "sha256": "b4773b869c6f38d7610aff135e655fa738188fb484414f27d6d371aabfc5a1e0"
     },
     "mapScalarCode": {
       "label": "Compare scalar probes and compiler changes separately",
@@ -37323,7 +37323,7 @@
     "mapSpans": {
       "label": "How two linear spans change x86-64 map lookups",
       "path": "evaluation/micro/map_spans.md",
-      "sha256": "c0f0a840640a140b7aff1f9368a7b7e9937d07e745954ef6bf84054bde46ceb1"
+      "sha256": "fd3335602d0c4e83b81c0c54d82643f76c86e366399460d0b00c2230758de370"
     },
     "mapSpansCode": {
       "label": "Measure the writer experiment and probe order",
@@ -37368,7 +37368,7 @@
     "mapPaths": {
       "label": "Two experiments with batched map insertions and queries",
       "path": "evaluation/micro/map_paths.md",
-      "sha256": "723187a1f3da765ad7de1a113d73f638a2e34a06c0482a0e17c23527dcf5f622"
+      "sha256": "fcaf640bdcd5dab7eabecc9fd431eb85f203936b046706956611b7436ff43ece"
     },
     "mapPathsCode": {
       "label": "Build and compare four x86-64 map runtimes",
@@ -37408,7 +37408,7 @@
     "scalarSlots": {
       "label": "Direct scalar loads and stores on x86-64",
       "path": "evaluation/micro/scalar_slots.md",
-      "sha256": "2db02d29335c254637eeb640da6aee4a023bfb422bf2c3facb68f9dd1b25bf3b"
+      "sha256": "4f3113a54ef1e8e702df9d1bc5da174c46336517d44e2df49eb567ead3ce0b85"
     },
     "scalarSlotsCode": {
       "label": "Compare optimized task globals and identical controls",
@@ -37448,7 +37448,7 @@
     "scanLoops": {
       "label": "Do the slower searches affect record parsers?",
       "path": "evaluation/micro/scan_loops.md",
-      "sha256": "edffa6b54fd1fe168fcf09e9e8b9cfc7ace8f760f98979ece9f510d615a6d542"
+      "sha256": "6ee5f798b391093da2597df3778d7cd87bd59393cdd57a311d76f976e478dd96"
     },
     "scanLoopsCode": {
       "label": "Compare adjacent records and identical parsers",
@@ -37468,7 +37468,7 @@
     "scanRestart": {
       "label": "Search results around the third group",
       "path": "evaluation/micro/scan_restart.md",
-      "sha256": "7ff9a9c4d201cfbe21f5e0e40bc67fa64538fb82daf631730868bb049669c982"
+      "sha256": "570ca24da4c975960b2b406b10e2a42ce2e6b1210997420956d693fe59461807"
     },
     "scanRestartCode": {
       "label": "Byte search programs and instruction counts",
@@ -37506,9 +37506,9 @@
       "sha256": "125a7db632e47183d036efc1355c5ae9a4603548e5aebc3adfffa9966053d18d"
     },
     "boundedSearch": {
-      "label": "When two to four Metal Lang searches defer CPU detection",
+      "label": "When two to four Metal searches defer CPU detection",
       "path": "evaluation/micro/bounded_search.md",
-      "sha256": "76a1eee00252794faa0420ac5974d1638934940f71e183ba79fa569df91e1de4"
+      "sha256": "76096490b321775ee95f589c684f747be477356bae6cf598b228b744a04bbba6"
     },
     "boundedPrograms": {
       "label": "Fixed record programs and measurement protocol",
@@ -37596,9 +37596,9 @@
       "sha256": "3f0c0ddf87311b582c3bbe5024d71ce35a91b67d797956574cea31a7bee1cfcb"
     },
     "thirdGroup": {
-      "label": "Metal Lang byte search after four qualifying fields",
+      "label": "Metal byte search after four qualifying fields",
       "path": "evaluation/micro/third_group.md",
-      "sha256": "a534f2afa646ce8f5d4c4bf4c06d54be9317b6706c9e5294c5e0575ac22d3121"
+      "sha256": "792ca44e93cf7ed66bdf6b1e8583d09f597b8d26085dfadf87efde2e4148fa59"
     },
     "thirdGroupRunner": {
       "label": "Mixed record inputs and replay",
@@ -37646,9 +37646,9 @@
       "sha256": "620e9bae47905e3385e32c45ebf1c99aef44e3845b16a16e1ba28094413118b0"
     },
     "scanDispatch": {
-      "label": "Repeated Metal Lang byte searches and the fifth-call cost",
+      "label": "Repeated Metal byte searches and the fifth-call cost",
       "path": "evaluation/micro/scan_dispatch.md",
-      "sha256": "5b2af9623da616fbe5e6f32e1a5a08b33723ef8b058e4208418bd99b7313ede8"
+      "sha256": "67e07aa322bed6a418d339737435f158c646ddf505a36684634654fed4839881"
     },
     "scanInputs": {
       "label": "Variable record count search programs",
@@ -37731,9 +37731,9 @@
       "sha256": "46767567e0ac011901805912cf6391a8da6ff1cf71a2e7fc87db8214716304d7"
     },
     "retainedMasks": {
-      "label": "Metal Lang byte comparisons and searches with retained masks",
+      "label": "Metal byte comparisons and searches with retained masks",
       "path": "evaluation/micro/retained.md",
-      "sha256": "6eaeef45c9e1f1ed43ef4f6a65a95cb19b0b511c512dfc91bb559b560281dd11"
+      "sha256": "34d4993fc831775675fd0a0c6e2d4a18a4981f83029ac70e3d19b21e911945cf"
     },
     "maskFields": {
       "label": "Four-field timings with retained masks",
@@ -37821,9 +37821,9 @@
       "sha256": "0099efe065e847ca7490d15f4531263c96a161c8c8b03ba64fb191cf4eec31b1"
     },
     "fourFields": {
-      "label": "Metal Lang on three field comparisons and one search",
+      "label": "Metal on three field comparisons and one search",
       "path": "evaluation/micro/four_fields.md",
-      "sha256": "dfac922f1df4e3d3c4c20f12dd40ca8de6409f60c1f3b3c22ad3f40c12a6b45f"
+      "sha256": "2a4db8ea4b0999736262a5b879d1c7855d36044f6d66da85b17419f91eddd0c7"
     },
     "fieldPrograms": {
       "label": "Four-field program intervals",
@@ -37863,10 +37863,10 @@
     "privateCache": {
       "label": "Private feature byte for search and comparison",
       "path": "evaluation/micro/private_cache.md",
-      "sha256": "c814a15b48b0f62c2acce2fc3a8580bc4fb395d09405e44ea4ba546824253561"
+      "sha256": "7995dc910c3c32c67d43e6f825cfa2558b6fa08d88cec5b3eb6cf6184c3f7907"
     },
     "cachePrograms": {
-      "label": "Metal Lang, prior Metal Lang, C and Rust intervals",
+      "label": "Metal, prior Metal, C and Rust intervals",
       "path": "evaluation/micro/private_cache.json",
       "sha256": "40018d51cb24d3aaed0dc3a54be00a2c9d40ca5d09c6c125df71ff4ecc12f216"
     },
@@ -37906,12 +37906,12 @@
       "sha256": "6780932ebb4d26819d64f7c9142e8f227ec04a8eaf77e59845b768dbc4e68a06"
     },
     "singleSearch": {
-      "label": "One byte search per Metal Lang process",
+      "label": "One byte search per Metal process",
       "path": "evaluation/micro/single_search.md",
-      "sha256": "44ab7abafc5d027a680b43cd074559069768810e06f0b56d64c43d2a057c6ec3"
+      "sha256": "c56b0c8379c7fe710eba7affdb0ff56c465217102b78d711e94a1e74f60c67b9"
     },
     "singleTimes": {
-      "label": "Single search intervals against prior Metal Lang, C and Rust",
+      "label": "Single search intervals against prior Metal, C and Rust",
       "path": "evaluation/micro/single_search.json",
       "sha256": "28d625239505d80cd88b80c4d60891e17db0d42464a3cf311602585bdb0f4d5c"
     },
@@ -37921,7 +37921,7 @@
       "sha256": "fc44b49b33d0dcefdd812f85154c91bef799c9b05ec433877bae9b731686a1ee"
     },
     "singleHelpers": {
-      "label": "Single search intervals against prior Metal Lang and libc",
+      "label": "Single search intervals against prior Metal and libc",
       "path": "evaluation/micro/single_batches.csv",
       "sha256": "187d377e634d4850ca736fd2a454d531b01db03cc357b5a8cdec75b88e3c34e8"
     },
@@ -38388,7 +38388,7 @@
     "pq": {
       "label": "Provider and vector controls",
       "path": "evaluation/pq/README.md",
-      "sha256": "a13557ee8d646b772494e9dabccaa4b1f2a32ebf17a2afdf6df89384e75725fc"
+      "sha256": "6439393a2ca1bb8aeef71bfaa72e75da8872a89dba416994fa85e1327bfadabf"
     },
     "fault": {
       "label": "Finite fault campaigns",
@@ -38458,7 +38458,7 @@
     "wordReport": {
       "label": "Bitwise proof checks and timing limits",
       "path": "docs/word-checks.md",
-      "sha256": "86c87461bd6020da93eff5e188e928927408361885e72a4ba4ae478224c0df93"
+      "sha256": "085c70e691a2ce80e92b4cbb2aa0767528b4988a6a27703b1d1602ae3bc13711"
     },
     "wordTrials": {
       "label": "Fresh proof checks with verdicts",
@@ -38513,7 +38513,7 @@
     "desktopBuilder": {
       "label": "Console release checks",
       "path": "native/desktop/build.py",
-      "sha256": "92cac18a1e76bfc7cb720bf67d8e7bd7815858dc394770ee8eb38e975148f7c5"
+      "sha256": "c91daaa1f7ac9a2b1d322d41a507050d10bda98ff6144236abc92ea2938d08a4"
     },
     "desktopReplay": {
       "label": "Offline desktop replay",
@@ -38598,7 +38598,7 @@
     "programGuide": {
       "label": "Native program checks and application proofs",
       "path": "docs/program-replay.md",
-      "sha256": "9d41a251f796580443ebab9298638ce44e8a73d5e1e528ca0281fd049dce9c83"
+      "sha256": "ae37ad659edc22d388b0868b15f02e144a022822060bb82d31ce74800cc6ddb0"
     },
     "desktopKits": {
       "label": "Shared application archive checks",
@@ -38698,7 +38698,7 @@
     "todoOffline": {
       "label": "Offline Todo replay instructions",
       "path": "docs/todo-offline.md",
-      "sha256": "74c2bd34f95c2dd7c5ad14a14904445b093425513ea5593eb5d6faa2ac4bbf63"
+      "sha256": "2649ef298bad8b85c835bc9b399a3e891ffcf8b5c90420995b438190a7a9d8b5"
     },
     "todoUpdate": {
       "label": "Navigation, hit tests and input routing",
@@ -38728,7 +38728,7 @@
     "todoPixels": {
       "label": "Build and check the optional Todo renderer",
       "path": "rune/todo/pixels/README.md",
-      "sha256": "0197600453007c6566d6a78855ff3758826d22bcbeb446fb9e47592562403f8c"
+      "sha256": "3cd040c48724ed92dfb3b0506fd1da230eba86b4d6bfacfb8f3d705dc06d2047"
     },
     "windowPaint": {
       "label": "Todo window color and coverage rules",
@@ -38938,7 +38938,7 @@
     "streamGuide": {
       "label": "Checking a compiled stream bridge",
       "path": "native/stream/README.md",
-      "sha256": "5bfe42b8b13530053d542914d99bfdf3008a4171b0a71a4e5f0b2f9b16f46c85"
+      "sha256": "56f2027115f601f573eb6310614245598ff650d23f728a0bbb6bb7d7dda5e3f5"
     },
     "channelModel": {
       "label": "Stream extents, errors and memory updates",
@@ -39103,7 +39103,7 @@
     "moduleCheck": {
       "label": "Independent word module checker",
       "path": "tools/word_replay.py",
-      "sha256": "be954fe9e969a2058c04f8d95cab0f17c6fc537c81857092448b120efe1e565b"
+      "sha256": "58808b783613d4dcca3483db72faed01a00a07916037d2ade185cefe7e0c0af0"
     },
     "moduleCases": {
       "label": "Word module acceptance and rejection tests",
@@ -39113,7 +39113,7 @@
     "moduleReport": {
       "label": "Word module replay and assumptions",
       "path": "docs/word-replay.md",
-      "sha256": "1612dea6c2626924ed93b5b26f23f044dea9ab38ff0939b95fda10c133d428a6"
+      "sha256": "8fbed74e2e716b8637d6462d35bcf4d98d6dbb4c6d8a649fb3197deff31f3698"
     },
     "moduleMask": {
       "label": "Selector certificate on both CPUs",
@@ -39138,12 +39138,12 @@
     "cpu": {
       "label": "CPU byte contracts",
       "path": "native/cpu/README.md",
-      "sha256": "62ddb75c4c7b8ca9ad240aba13cbe44d464a111e87fa5d45f67dbb885aae4a01"
+      "sha256": "1f3f39405b1c63d7248b936f24cc233c21568247c236fd009484d30f10f0289f"
     },
     "gpuControls": {
       "label": "Physical GPU controls",
       "path": "native/gpu/README.md",
-      "sha256": "e2b28ca352329b16c0e6b938eeec85c6b4654b4d9622c3fdbcbc84a116096b02"
+      "sha256": "703f5f7cd8451caf5fadf10261a4eef6b3d22a50ff18f8c93959ed0da11dd08c"
     },
     "sm89": {
       "label": "SM89 observations",
@@ -39153,17 +39153,17 @@
     "fuzz": {
       "label": "Robustness harness",
       "path": "evaluation/fuzz/README.md",
-      "sha256": "89801a90d677f56731a422fe7bfd3699ff05f8e3171b9c52f48932782dd2696b"
+      "sha256": "5cc4c2a5a3ac242bcb9d8bcd89162f008570b5c19fa0d64d7f87dccbe5ffb9f0"
     },
     "dev": {
       "label": "Development workflows",
       "path": "evaluation/dev/README.md",
-      "sha256": "b6f82e73597140f8dde3ed0561cd20dc2252f6f4da8c6d664d674d39c610d0fb"
+      "sha256": "70867df6f045bf1458b3ead5a54ef559b6299ca32b4a3ddd81e39ff1fe418716"
     },
     "numeric": {
       "label": "Numerical experiments",
       "path": "evaluation/numeric/README.md",
-      "sha256": "21e61d7eb64579e736722b9271c011ec37dedb24f7e3e9f6a2436e478616d08c"
+      "sha256": "d73aa70afda3b629202abbff47d0eff733ab14de717b9597e626dbd1385cf53f"
     },
     "unsigned": {
       "label": "Unsigned arithmetic and bounds",
@@ -39368,7 +39368,7 @@
     "axiomChecker": {
       "label": "Assumption scope and policy checks",
       "path": "src/assumptions.s",
-      "sha256": "89c50ac31614992c43e3d1e54c658ea3ea7ff87aedfbd3d03dba498430d6a88f"
+      "sha256": "7f83c045ea427aa9335e4d0afc41643493de19cc2402fa0ff46571fd2de51cff"
     },
     "axiomModel": {
       "label": "Dependency closure and conditional laws",
@@ -39793,7 +39793,7 @@
     "literalMaskReport": {
       "label": "Constant mask encodings, executable sizes and rebuild times",
       "path": "evaluation/micro/literal_masks.md",
-      "sha256": "9f9a4f8e4ed8630b686c0c572236e8f730c0838f62036a234981689f6bb67781"
+      "sha256": "8fb6eab19b55c7724fe8124ab311fa887271c8326d9509b6313e0a1bd1743af4"
     },
     "literalMaskModel": {
       "label": "Constant mask equivalence on 64-bit words",
@@ -39853,7 +39853,7 @@
     "rangeProducts": {
       "label": "Signed remainder products in warm builds",
       "path": "evaluation/micro/range_products.md",
-      "sha256": "7ca6717834af170e9d134662d83e1ae8b12373a70200fd6ebdc62b452125dca7"
+      "sha256": "42be5cbee5593881b066b19f9a37746b5b767d74c28bb2a35497bef2a6d98eba"
     },
     "rangeProductSamples": {
       "label": "924 builds of 14 signed programs",
@@ -40023,17 +40023,17 @@
     "refs": {
       "label": "Source study",
       "path": "docs/references.md",
-      "sha256": "2c253f181980e4cea244a123676c552df1bb3d40b4478a2039e3af8b434486e4"
+      "sha256": "d395abf0a12ed940732153a31d7f47ecd1014937a79877fcaa0d1bfcb26b5b06"
     },
     "bloodTools": {
       "label": "Blood and Rust utility comparison",
       "path": "docs/blood.md",
-      "sha256": "6847c917f6fa174cb6a880071d3de8a8391eb6982b92e3405fbfa245a2eae87e"
+      "sha256": "cf52a99142f036ad6e15bae7cab3c7e1471a20206858909ba6d78145859aa4d6"
     },
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "9f4e4aa48e509fa89f1a5e06e1cd880fd42141d85c0f79e77efb143a02ecd123"
+      "sha256": "efcb7402645d408f9de101b86f4bd3a8700ae2604a6860dab3aa7e08fb54e149"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -40241,7 +40241,7 @@
       "sha256": "996dff232b8a9b726bd4b47c610a62a925aaad4e600f94d7568ae1af158593e3"
     },
     "bloodSurveyTable": {
-      "label": "Regression intervals against bgrep, ripgrep and prior Metal Lang",
+      "label": "Regression intervals against bgrep, ripgrep and prior Metal",
       "path": "docs/blood-survey.csv",
       "sha256": "4c1a74c9007a190dc700af1924491cedba71594f4d374db4bcfe7565fffe259b"
     },
@@ -40591,7 +40591,7 @@
       "sha256": "31174c36a798db16781057017a586219425b563f39d2f1683810b60496c8e24e"
     },
     "bloodSettledTable": {
-      "label": "Ranked reports with two Metal Lang builds and Blood",
+      "label": "Ranked reports with two Metal builds and Blood",
       "path": "docs/blood-settled.csv",
       "sha256": "bff5a87ba8c5c60d2e46034fa7319ebc1775f7bac998e46eda51605c585b9d5a"
     },
@@ -41263,7 +41263,7 @@
     "Foundations": {
       "label": "Initialization, arithmetic and bounds",
       "path": "proofs/Foundations.md",
-      "sha256": "3df28858a79fd0286e66667ff3b1a7c28f356d3cf0244ca0f9030851d06f0778"
+      "sha256": "f8d42e88a2da481e820aafce244721eee30961fb7ddc7f8a81a5bc5265f36d8a"
     },
     "FoundationsLean": {
       "label": "Lean source",
@@ -41273,7 +41273,7 @@
     "Parallel": {
       "label": "Disjoint access in paired calls",
       "path": "proofs/Parallel.md",
-      "sha256": "88e2caadde0b762a7af8b9922642af897c2af00a6df1ee2520e577225e51bbc0"
+      "sha256": "f70f078e03177db7af290ca363a6dc8078e2f2f2cb9b64cce0ce37913ef501aa"
     },
     "ParallelLean": {
       "label": "Lean source",
@@ -41283,7 +41283,7 @@
     "Search": {
       "label": "Fixed-string search model",
       "path": "proofs/Search.md",
-      "sha256": "3495615a1f8e10a868f7db938d6c98f853cdeffac7d68e1ecad5b08cc17457a5"
+      "sha256": "a8b5581b4754f02435ec4120e7cce3c5101f55cb08fbd4d4f3df424e200f71f3"
     },
     "SearchLean": {
       "label": "Lean source",
@@ -41293,7 +41293,7 @@
     "Listing": {
       "label": "Directory selection and ordering",
       "path": "proofs/Listing.md",
-      "sha256": "77b83c6772b5b12b1f1323df89f5e60c8262e2bb8e17ec99b41072cce422c57c"
+      "sha256": "29fb2d37907e21236f9aba49d147404f21a9ad02b47b41c20030de92c987d0f4"
     },
     "ListingLean": {
       "label": "Lean source",
@@ -41303,7 +41303,7 @@
     "Traversal": {
       "label": "Traversal and symlinks",
       "path": "proofs/Traversal.md",
-      "sha256": "71011f5ede72d9be68ad9126703f3bc61f8bb559011804c70dc8f901b1f2e51c"
+      "sha256": "6437ec4e32b41c2f882c1d029b4dac89cc2d37445833ccba470db4266dad30a5"
     },
     "TraversalLean": {
       "label": "Lean source",
@@ -41313,7 +41313,7 @@
     "Framing": {
       "label": "HTTP framing and credential routing",
       "path": "proofs/Framing.md",
-      "sha256": "d2724967dc0a8b6af5f7cebe24b7cdc5ed56a668f16614cb1333ba94b9b72d85"
+      "sha256": "09ad0e8d4565c0b20cc74a862d3fe266e969a774e1e17ba3c062740ec1614ff8"
     },
     "FramingLean": {
       "label": "Lean source",
@@ -41323,7 +41323,7 @@
     "Transfer": {
       "label": "Body and redirect bounds",
       "path": "proofs/Transfer.md",
-      "sha256": "b30724202ba5c4deeb33a9d1c52ad71ff1ae65e81fccca51b9d181742b14716b"
+      "sha256": "c9b81bebe72d3fb77ed2b512bd4e7ca420d381b7691941aac2a687d9702a1957"
     },
     "TransferLean": {
       "label": "Lean source",
@@ -41333,7 +41333,7 @@
     "Recheck": {
       "label": "Fresh verifier transcripts",
       "path": "proofs/Recheck.md",
-      "sha256": "61c6793fd42f12696342959f53a3904ee98e1291bfdcaf65740a47cbbc4c34e4"
+      "sha256": "ad4866494032e9578ffc44591518d0aeb68acd4bdb55a6c959de37c86d0d506d"
     },
     "RecheckLean": {
       "label": "Lean source",
@@ -41343,7 +41343,7 @@
     "Secrets": {
       "label": "Opaque bearer credentials",
       "path": "proofs/Secrets.md",
-      "sha256": "8fe6176535ca5ae09fac6fb76e8b73b393c49c0da1abb2234e04f80e20b21ff9"
+      "sha256": "5b40edaa608a7801e88425972c06ce98fe7456a54e863e452bf142e4baa8d6c5"
     },
     "SecretsLean": {
       "label": "Lean source",
@@ -41353,7 +41353,7 @@
     "Recovery": {
       "label": "Record and word recovery",
       "path": "proofs/Recovery.md",
-      "sha256": "ca34f739d1123b8596824dbddbce4b68235bd705662d978d83890065ffd27cb5"
+      "sha256": "1adb918864a3d4be921b7e60b9aa2946f54a404eb2cb75129857e5c58a01d5ef"
     },
     "RecoveryLean": {
       "label": "Lean source",

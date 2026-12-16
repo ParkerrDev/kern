@@ -1,6 +1,6 @@
 # APNG scanlines and compositing
 
-[filter.kn](filter.kn) takes one inflated, noninterlaced RGBA8 frame at a time. Include the fragment inside a Metal Lang task after declaring `var screen_w`, `var screen_h`, `buf canvas[16777216]` and `buf inflated[16779264]`. Begin with a transparent canvas and process frames in file order through the selected frame.
+[filter.kn](filter.kn) takes one inflated, noninterlaced RGBA8 frame at a time. Include the fragment inside a Metal task after declaring `var screen_w`, `var screen_h`, `buf canvas[16777216]` and `buf inflated[16779264]`. Begin with a transparent canvas and process frames in file order through the selected frame.
 
 ```kn
 if apng_draw(n, x, y, w, h, blend, dispose, remaining) != 0 { return 64; }

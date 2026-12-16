@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rune Paint · Metal Lang</title>
+<title>Rune Paint · Metal</title>
 <style>
   * { box-sizing: border-box }
   body { margin: 0; color: #f2f5ee; background: #0c0e0c; font: 15px/1.45 system-ui, sans-serif }
@@ -37,7 +37,7 @@
 </style>
 <main>
   <header>
-    <img alt="" width="28" height="28" src="data:image/svg+xml;base64,{{mark}}">Metal Lang
+    <img alt="" width="28" height="28" src="data:image/svg+xml;base64,{{mark}}">Metal
     <a id="wasm" download="{{name}}.wasm">Download Wasm</a>
   </header>
   <h1>Rune Paint</h1>
@@ -108,7 +108,7 @@ async function show(key, upload) {
     const result = await task.run(bytes, w * h * 4)
     const ms = performance.now() - begin
     if (id !== serial) return
-    if (result.status || result.output.length !== w * h * 4) throw Error('Metal Lang rejected this scene.')
+    if (result.status || result.output.length !== w * h * 4) throw Error('Metal rejected this scene.')
     canvas.width = w
     canvas.height = h
     context.putImageData(new ImageData(new Uint8ClampedArray(result.output.buffer), w, h), 0, 0)

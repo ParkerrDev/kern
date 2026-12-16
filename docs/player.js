@@ -16,7 +16,7 @@
     const track = document.createElement("span");
     const runner = document.createElement("i");
     const wins = row.value === winner;
-    const neutral = languages.language(row.name) === "Metal Lang" ? "#a6afa9" : row.color;
+    const neutral = languages.language(row.name) === "Metal" ? "#a6afa9" : row.color;
     item.style.setProperty("--runner", wins ? "var(--win)" : neutral);
     item.classList.toggle("winner", wins);
     name.textContent = row.name;

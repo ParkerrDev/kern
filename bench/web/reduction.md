@@ -1,28 +1,28 @@
 # Counting long fields in the caller
 
-Metal Lang now puts a checked SIMD counter for fields of 256 bytes or more directly into an eligible loop. On Node at 256 bytes, a batch of 1,048,576 fields went from 9.915 to 8.090 ms against 1bcd636. The repeat went from 10.120 to 7.783 ms. On the same engine at 32 bytes the new version took **9.4% and 16.0% longer**.
+Metal now puts a checked SIMD counter for fields of 256 bytes or more directly into an eligible loop. On Node at 256 bytes, a batch of 1,048,576 fields went from 9.915 to 8.090 ms against 1bcd636. The repeat went from 10.120 to 7.783 ms. On the same engine at 32 bytes the new version took **9.4% and 16.0% longer**.
 
 Across 24 cases at 256 bytes and above, the geometric mean of the new time divided by the old time was 0.9101 in the first run and 0.9170 in the repeat. Nine leads and no losses passed the checks for order and duplicate builds. Below 128 bytes the ratios were 1.0272 and 1.0121. All seven repeatable regressions against 1bcd636 were on Node or Chromium at widths below 256.
 
-The 24 cases used to select the change improved more than the full suite. Their time ratios were 0.9188 and 0.9275. The other 64 cases took slightly longer in aggregate, with ratios of 1.0132 and 1.0044. Across all 88 cases the ratios were 0.9865 and 0.9828. Metal Lang beat 1bcd636 in 16 cases and trailed in seven. The other 65 were tied or uncertain.
+The 24 cases used to select the change improved more than the full suite. Their time ratios were 0.9188 and 0.9275. The other 64 cases took slightly longer in aggregate, with ratios of 1.0132 and 1.0044. Across all 88 cases the ratios were 0.9865 and 0.9828. Metal beat 1bcd636 in 16 cases and trailed in seven. The other 65 were tied or uncertain.
 
-Against the fastest of C, C++, Rust, AssemblyScript and Zig, Metal Lang led in **65 cases**, trailed in **four** and had **19 tied or uncertain results**. AssemblyScript led at 16 and 32 bytes on Node and 16 bytes on Firefox. C and C++ led at 512 to 639 bytes on WebKit. Both runs tied C and C++ at 12 ms for 256 to 383 bytes on WebKit.
+Against the fastest of C, C++, Rust, AssemblyScript and Zig, Metal led in **65 cases**, trailed in **four** and had **19 tied or uncertain results**. AssemblyScript led at 16 and 32 bytes on Node and 16 bytes on Firefox. C and C++ led at 512 to 639 bytes on WebKit. Both runs tied C and C++ at 12 ms for 256 to 383 bytes on WebKit.
 
 The [first run](history/reduction/compiled/runs.json) and [repeat](history/reduction/repeat/runs.json) both recorded throttling and CPU and I/O pressure. These are local observations. The monitor did not run host acceptance tests.
 
 ## Why change where the loop runs?
 
-In the [previous comparison](inline-blocks.md), Metal Lang handled lengths from 16 through 255 in the caller. On Node the optimized code depended on which length it saw first. At 128 bytes the caller never reached the long counter. Node left that counter separate even after the workload changed. When the first fields were 256 to 383 bytes, Node inlined the counter. The 256-byte regression against bac82b8 was visible in both orders.
+In the [previous comparison](inline-blocks.md), Metal handled lengths from 16 through 255 in the caller. On Node the optimized code depended on which length it saw first. At 128 bytes the caller never reached the long counter. Node left that counter separate even after the workload changed. When the first fields were 256 to 383 bytes, Node inlined the counter. The 256-byte regression against bac82b8 was visible in both orders.
 
 The [row loop](scan_rows.kn) has a single call site for that helper. In this case the [linker](../../src/wasm_stream.s) can put the loop into the caller and omit the helper from the module. The full stream program grows from 1,771 to 1,795 bytes. Removing the unrelated stream I/O leaves a driver that grows from 1,363 to 1,378 bytes. Its 1,285-byte caller replaces an 802-byte caller and a 456-byte helper. The 17-byte wrapper stays identical. The type and function sections shrink when the call disappears.
 
-Metal Lang makes this decision after seeing every procedure. The caller must have at most 112 combined parameters and locals, counting compiler temporaries. The loop needs 16 fresh slots, so its last local index is at most 127. If several sites need a long counter, or the caller is too large, Metal Lang keeps one separate counter. If any site needs a general count, all calls use the general helper. Earlier fixed and short inline cases still apply.
+Metal makes this decision after seeing every procedure. The caller must have at most 112 combined parameters and locals, counting compiler temporaries. The loop needs 16 fresh slots, so its last local index is at most 127. If several sites need a long counter, or the caller is too large, Metal keeps one separate counter. If any site needs a general count, all calls use the general helper. Earlier fixed and short inline cases still apply.
 
-The [generator](../../tools/wasm_ops.py) assembles the same named locals at positions 0 and 112. It checks that only the one-byte local operands change and records their offsets. During linking Metal Lang copies the five operands into fresh locals in reverse stack order and clears the scalar and vector totals on **every** visit. A regular function call gets fresh zeroes automatically. A loop inside the caller must provide them itself. All 64-bit start, length and key checks still precede the first load.
+The [generator](../../tools/wasm_ops.py) assembles the same named locals at positions 0 and 112. It checks that only the one-byte local operands change and records their offsets. During linking Metal copies the five operands into fresh locals in reverse stack order and clears the scalar and vector totals on **every** visit. A regular function call gets fresh zeroes automatically. A loop inside the caller must provide them itself. All 64-bit start, length and key checks still precede the first load.
 
 ### Summing four lanes
 
-After at most 63 steps of 128 bytes each, the specialized counter widens its byte counts. As before, it accumulates four 32-bit counts across chunks. To sum them at the end, Metal Lang now reads the vector as two 64-bit words. If the counts are `a, b, c, d`, adding those words gives `(a + c) + (b + d) * 2^32`. A shift right by 32 gives `b + d`. Adding it to the packed sum and taking the low 32 bits gives the full vector count.
+After at most 63 steps of 128 bytes each, the specialized counter widens its byte counts. As before, it accumulates four 32-bit counts across chunks. To sum them at the end, Metal now reads the vector as two 64-bit words. If the counts are `a, b, c, d`, adding those words gives `(a + c) + (b + d) * 2^32`. A shift right by 32 gives `b + d`. Adding it to the packed sum and taking the low 32 bits gives the full vector count.
 
 The four counts and any alignment prefix together cannot exceed 512 MiB, so no carry crosses between the two sums. [Lean](../../proofs/WasmCount.lean) checks this arithmetic and the new local index bound. These proofs assume the model's count and capacity limits. They do not prove that the compiler emits the intended bytes.
 
@@ -38,31 +38,31 @@ Each experiment uses six workloads, two schedules, four engines, seven measured 
 2. [Loop controls](reduce_steps.py). Step64 and Step32 count down in smaller steps, with chunk limits of 4,032 and 4,064 bytes. Down counts down in 128-byte steps. Range combines two continuation tests and Stop exits on a short remainder first. All use Product's final sum. Step32 shrank the driver to 1,276 bytes but lost in 20 cases.
 3. [Call placement](reduce_inline.py). Inline embeds the previous helper. The other variants embed the named reductions. Plain Inline reduced the geometric mean time ratio to 0.9376. InWords reached 0.9213. InBoth, InProduct and InDirect reached 0.9124, 0.9164 and 0.9189. We selected **InWords** to keep the full 8,064-byte chunk and avoid extra reductions on long inputs. The timed fields stop at 1,151 bytes, so these samples cannot resolve that tradeoff on large inputs. The tests above check correctness there.
 
-The [compiled comparison](reduce_runs.py) requires the emitted Metal Lang driver to match InWords byte for byte. Both the original programs and their resident drivers for the five peers and Prior must match the [previous manifest](history/inline-blocks/compiled/builds.json). The repeat checks every driver hash before timing the same binaries again.
+The [compiled comparison](reduce_runs.py) requires the emitted Metal driver to match InWords byte for byte. Both the original programs and their resident drivers for the five peers and Prior must match the [previous manifest](history/inline-blocks/compiled/builds.json). The repeat checks every driver hash before timing the same binaries again.
 
 ## What the engines ran
 
-The [AssemblyScript row function](scan_rows.ts) uses [a 16-byte loop](count.ts). Its Wasm takes a comparison mask and population count for each full vector. The optimized Node caller contains four copies of that sequence, using `vpcmpeqb`, `vpmovmskb` and `popcntl`. At 16 bytes this small loop competes with Metal Lang's longer chain of length tests.
+The [AssemblyScript row function](scan_rows.ts) uses [a 16-byte loop](count.ts). Its Wasm takes a comparison mask and population count for each full vector. The optimized Node caller contains four copies of that sequence, using `vpcmpeqb`, `vpmovmskb` and `popcntl`. At 16 bytes this small loop competes with Metal's longer chain of length tests.
 
 The [C and C++ code](count_matched.c) aligns fields of at least 512 bytes before counting complete 128-byte groups. It combines matching bytes in pairs, then handles complete groups of 64 and 16 with masks. Clang's Wasm assembly and the disassembled binary both contain `i8x16.eq` and `i8x16.sub` in the bulk loop. This work happens in a callee. A short optimized caller alone cannot tell us how much work a peer does.
 
-For Metal Lang, the [Node diagnostic](reduce_diagnostics.py) records the optimized caller after 16 batches at each of three starting lengths. It also performs 16 more batches at the opposite starting length in separate switch tests. The [archive](history/reduction/compiled/diagnostics.json) contains normalized listings, body sizes and the resulting caller hashes. The [build manifest](history/reduction/compiled/builds.json) identifies each original module and timed driver.
+For Metal, the [Node diagnostic](reduce_diagnostics.py) records the optimized caller after 16 batches at each of three starting lengths. It also performs 16 more batches at the opposite starting length in separate switch tests. The [archive](history/reduction/compiled/diagnostics.json) contains normalized listings, body sizes and the resulting caller hashes. The [build manifest](history/reduction/compiled/builds.json) identifies each original module and timed driver.
 
-On Node, all three Metal Lang warmups produced the same 2,968 instruction bytes after normalization. The code contains 32 byte subtractions, two `vpextrq` instructions and a right shift by 32 for the packed sum. The prior caller had 1,344 bytes after a 64- or 128-byte start and 2,920 after a 256 to 383 byte start. Switching lengths preserved the initial optimized listing for each build. Node's separate inlining trace reports no callee for the new caller. These observations cover Node on x86-64. We did not capture optimized browser machine code.
+On Node, all three Metal warmups produced the same 2,968 instruction bytes after normalization. The code contains 32 byte subtractions, two `vpextrq` instructions and a right shift by 32 for the packed sum. The prior caller had 1,344 bytes after a 64- or 128-byte start and 2,920 after a 256 to 383 byte start. Switching lengths preserved the initial optimized listing for each build. Node's separate inlining trace reports no callee for the new caller. These observations cover Node on x86-64. We did not capture optimized browser machine code.
 
 The [paired warmup test](reduce_warmup.py) ran eight separate Node processes. Each pair held the binaries, measured workloads, salts and shuffle order constant. One process began with 16 batches at 128 bytes. The other began with 16 batches at 256 to 383. We balanced which went first and used each schedule twice. The table gives medians of four process medians per treatment, with identical copies of both builds. It excludes the initial batches, which remain in the raw samples as `intro`.
 
-At 256 bytes, 1bcd636 took 10.183 ms after the short start and 8.909 ms after the long one. All four pairs favored the long start. Metal Lang took 7.795 and 7.810 ms, with two pairs favoring each start. At 256 to 383 bytes both builds took about 10.4 ms after the long start. The advantage was concentrated in the short start. CPU conditions and other order effects may also affect these timings.
+At 256 bytes, 1bcd636 took 10.183 ms after the short start and 8.909 ms after the long one. All four pairs favored the long start. Metal took 7.795 and 7.810 ms, with two pairs favoring each start. At 256 to 383 bytes both builds took about 10.4 ms after the long start. The advantage was concentrated in the short start. CPU conditions and other order effects may also affect these timings.
 
 ## Measurement limits
 
-The [harness](scan_rows.js) times the entire row loop over 1,048,576 fields in resident memory. It includes row arithmetic and output stores. Startup, I/O, output resets, reference histogram checks and the input integrity check are outside the timer. All engines run the same batches. The Metal Lang driver retains checked arithmetic and byte ranges. Rust uses checked slices. The other peers use raw memory. C and C++ have identical drivers.
+The [harness](scan_rows.js) times the entire row loop over 1,048,576 fields in resident memory. It includes row arithmetic and output stores. Startup, I/O, output resets, reference histogram checks and the input integrity check are outside the timer. All engines run the same batches. The Metal driver retains checked arithmetic and byte ranges. Rust uses checked slices. The other peers use raw memory. C and C++ have identical drivers.
 
 One batch uses all 16 offsets and all 256 keys. Within each range the lengths occur equally often. The raw label `aligned` means 64 bytes at all offsets. The workload covering 0 to 255 bytes shares a bit between length and key. A single batch there does not cover every combination.
 
 Each workload gets three warmups and the same salt across implementations within a round. The reversed schedule reverses engine, workload and instance creation order. The seeded shuffle then operates on that reversed list. Two compiled runs of 13 timed rounds per workload and order give 4,576 rounds. The three exploratory experiments add 1,008 rounds. All ran on logical CPU 26 of one Intel Core i9-14900HX, Linux 7.3.6-17-omarchy, at nice level 18 with idle I/O priority.
 
-Times are median milliseconds per batch. **Both orders** compares Metal Lang with the fastest peer separately in each schedule. **Paired** counts faster, equal and slower rounds against the first peer with the lowest pooled median. **Copy gap** is the larger absolute difference between pooled medians of Metal Lang and Copy or of C and C++. **Within gap** includes margins no larger than this difference. Equal medians may reflect timer resolution. Identical instances can share compiled code. These checks do not provide confidence intervals.
+Times are median milliseconds per batch. **Both orders** compares Metal with the fastest peer separately in each schedule. **Paired** counts faster, equal and slower rounds against the first peer with the lowest pooled median. **Copy gap** is the larger absolute difference between pooled medians of Metal and Copy or of C and C++. **Within gap** includes margins no larger than this difference. Equal medians may reflect timer resolution. Identical instances can share compiled code. These checks do not provide confidence intervals.
 
 ## Reproduce
 
@@ -86,14 +86,14 @@ objcopy --strip-debug slop "$out/slop-stripped"
 sha256sum "$out/prior-stripped" "$out/slop-stripped" "$out/cli.txt"
 ```
 
-GNU Binutils 2.47 includes the build path in debug information. The following hashes exclude those sections. Timing began on 85ce9b3 plus the counter change. The combined build through 42e5639 reproduced the driver manifest, including the same peer and Metal Lang binaries.
+GNU Binutils 2.47 includes the build path in debug information. The following hashes exclude those sections. Timing began on 85ce9b3 plus the counter change. The combined build through 42e5639 reproduced the driver manifest, including the same peer and Metal binaries.
 
 | Input | SHA-256 |
 | --- | --- |
 | 1bcd636 compiler | `ae72f5f8e372661a2d895adcdeea371651652e132c9451f79be0b344a0aaa2c2` |
 | Timed compiler | `01c61d51888b709cd80b200a3fb3ef83bf482a4db60ca07ff196d6509da693b2` |
 | Combined compiler | `01c61d51888b709cd80b200a3fb3ef83bf482a4db60ca07ff196d6509da693b2` |
-| Metal Lang CLI help including its final newline | `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a` |
+| Metal CLI help including its final newline | `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a` |
 
 Rebuild the drivers and optimized code without retiming on a matching host.
 

@@ -1,8 +1,8 @@
-# Metal Lang tasks
+# Metal tasks
 
 Use a task for command-line programs that work with byte streams. A task ends a compilation unit. The compiler requires explicit I/O authority and rejects raw instructions, separate laws files, SMT export and strict releases for this form. It checks any pure helpers before publishing the task. The task body has structural and dynamic checks. Its control flow and effects still require independent verification.
 
-```metallang
+```metal
 task {
   buf data[65536];
   proc main() {
@@ -16,11 +16,11 @@ task {
 }
 ```
 
-Save this as `copy.kn`. Run `./metallang build copy.kn --io -o build/copy` and pipe input into the resulting executable. For ARM Linux use `./metallang-cross` and add `--target aarch64`. Use `check` in place of `build` without an output path to check the source.
+Save this as `copy.kn`. Run `./metal build copy.kn --io -o build/copy` and pipe input into the resulting executable. For ARM Linux use `./metal-cross` and add `--target aarch64`. Use `check` in place of `build` without an output path to check the source.
 
 ## Checked functions inside a task program
 
-```metallang
+```metal
 fn spend(left,n) ens out==-1 || (out>=0 && out+n==left) =
   if n<0 || n>left { -1 } else { left-n }
 
@@ -39,7 +39,7 @@ task {
 }
 ```
 
-Save this as `budget.kn`. Use `make solver`, then `./metallang build budget.kn --io -o build/budget`. Running `printf abc | build/budget` prints 4. Eight bytes in a single read exceed this budget. This example performs one read and makes no claim about the rest of the stream.
+Save this as `budget.kn`. Use `make solver`, then `./metal build budget.kn --io -o build/budget`. Running `printf abc | build/budget` prints 4. Eight bytes in a single read exceed this budget. This example performs one read and makes no claim about the rest of the stream.
 
 Place pure functions, mathematical definitions and laws before the task. Earlier functions cannot refer to the later task. Callable helpers can take unrestricted i64 or enum parameters and return an integer, Boolean or enum. The compiler checks each argument against the declared parameter type. A helper with a narrower integer input or an explicit precondition stays private to the pure code. Call it from a checked function that proves its arguments meet the requirement. A task cannot call it directly. The bridge rejects raw code, a second main and ghost values as runtime data. Each helper must be used by the task, directly or through other helpers. A call in a law alone does not count. Proof obligations from the pure prefix go through the same solver path as a standalone pure program. Disabling the solver rejects unresolved obligations. The stack budget covers the combined program. The compiler emits the checked function body once and calls it using the same stack ABI as a procedure.
 
@@ -49,7 +49,7 @@ The [transfer client](../utilities/lfetch.kn) uses this form twice. `charge` ret
 
 ### Read immutable data
 
-```metallang
+```metal
 list prices{8 12 14}
 task {
   proc main() {
@@ -72,7 +72,7 @@ Task names take precedence. A task can read the same immutable list as a pure he
 
 Use `let value into target = expression;` when forgetting to write a result back would be a bug. In this [runnable example](../examples/writeback.kn), the first debit succeeds. The second would overdraw the balance, so it returns without changing it.
 
-```metallang
+```metal
 task {
   var remaining;
 
@@ -95,7 +95,7 @@ task {
 }
 ```
 
-Run `./metallang build examples/writeback.kn --io -o build/debit` and then `build/debit`. It prints `016` for success, refusal and six remaining units.
+Run `./metal build examples/writeback.kn --io -o build/debit` and then `build/debit`. It prints `016` for success, refusal and six remaining units.
 
 * Choose a mutable local or global scalar of the same type. Its reservation starts before the initializer and lasts through the end of the block. Reading the old value is allowed. A caller cannot lend the target for writing or call a procedure that may write it, even indirectly.
 * Write exactly `target = value;` once in the declaring block. A guarded store, duplicate, recomputation or store in a nested loop fails. In a loop the obligation starts afresh on each iteration.
@@ -114,7 +114,7 @@ In [lfetch](../utilities/lfetch.kn), `charge` checks the arithmetic and `let res
 
 ## Record buffers
 
-```metallang
+```metal
 layout Reading { channel: u16, delta: i32, sequence: u64 }
 task {
   buf log: Reading[2];
@@ -142,7 +142,7 @@ This writes the second 16-byte record. The first four bytes are `01 02 00 00`. T
 
 Tasks support both signed `i64` and unsigned `u64`. Add a lowercase `u` to a decimal literal to select the unsigned range, 0 through 18446744073709551615. An out-of-range literal fails at compile time. Local declarations infer their type. Parameters, procedure results, global variables and word arrays default to `i64`. Declare an unsigned array with `words name:u64[count];`.
 
-```metallang
+```metal
 task {
   buf packet[9];
   words values:u64[2];
@@ -174,7 +174,7 @@ The [numerical workload](../evaluation/numeric/numeric.kn) exercises the complet
 
 Tasks have two floating-point types, `f32` (binary32) and `f64` (binary64). This program prints `1036831949`, the decimal representation of the binary32 encoding nearest to one tenth.
 
-```metallang
+```metal
 task {
   buf out[32];
   proc tenth(x:f32):f32 { return x/f32(10); }
@@ -202,7 +202,7 @@ See the [public numerical cases](../evaluation/numeric/README.md#0009-to-0014-fl
 
 Every path through a procedure must return a value of the declared type or stop the process with `fail`. The same rule applies to the error block of a `try`. In this example both paths return. A third return after the `if` would be unreachable.
 
-```metallang
+```metal
 task {
   proc main() {
     if argc()>1 { return 7; } else { return 3; }
@@ -210,7 +210,7 @@ task {
 }
 ```
 
-Metal Lang reports E77 at the first unreachable statement, even inside a borrow. It reports E72 when a procedure can reach its closing brace and E78 when an error handler can fall through. A successful `try` still continues. A `while` can run zero times and an `if` without an `else` can skip its body. Metal Lang checks the structure of the code without evaluating conditions or following calls into other procedures.
+Metal reports E77 at the first unreachable statement, even inside a borrow. It reports E72 when a procedure can reach its closing brace and E78 when an error handler can fall through. A successful `try` still continues. A `while` can run zero times and an `if` without an `else` can skip its body. Metal checks the structure of the code without evaluating conditions or following calls into other procedures.
 
 A [pending update](#required-updates) still needs a reachable write in the same block. An early return must account for pending values with `without`. In a native command-line task, `fail` ends the process with status 2. It cannot substitute for a missing write. Stream modules reject `fail` and use return values to report errors to the host. See the [control flow model and tests](verification.md#procedure-exits).
 
@@ -269,7 +269,7 @@ The compiler reserves one private byte after the task globals for that choice. O
 
 The [priority example](../examples/radix.kn) uses a two-byte priority. Events A, B and C have priorities 2, 1 and 2. The result is `[BAC]` because A arrived before C.
 
-```metallang
+```metal
 try radix64(ordered_events, 0, events, 0, 3, 2) else {
   return errno();
 }
@@ -288,7 +288,7 @@ The [native routine](../native/task/abi.md#stable-record-sorting) uses at most 1
 
 A field contains an optional ASCII minus sign followed by 1 through 19 ASCII digits. Leading zeros count toward the limit. Both `0` and `-0` give zero. The entire field must match. Whitespace, plus signs, underscores, trailing newlines and embedded zero bytes are invalid. Use `findbyte` to locate a delimiter and exclude it from the slice.
 
-```metallang
+```metal
 task {
   buf text[20];
   proc main() {
@@ -315,7 +315,7 @@ Syntax is checked before the signed range. Without a handler the task stops on m
 
 `parse64s(dst, at, src, start, n, sep)` parses a sequence of signed fields from `n` bytes at `start`. Each field ends with the byte `sep`, including the last field. For example, with `sep = 10`, the five bytes `7\n-4\n` produce two little-endian words. At offset 3 the operation returns 19. The empty stream returns the starting offset.
 
-```metallang
+```metal
 try let end = parse64s(values, 0, data, 0, used, 10) else {
   return errno();
 }
@@ -339,7 +339,7 @@ An invalid source range or destination offset stops the task even with a handler
 The [complete example](../examples/sumtext.kn) reads at most 65,536 bytes. The shortest legal line needs two bytes, so four times the input size always holds the resulting words.
 
 ```sh
-./metallang build examples/sumtext.kn --io -o build/sumtext
+./metal build examples/sumtext.kn --io -o build/sumtext
 printf '50\n-8\n' | build/sumtext
 ```
 
@@ -350,8 +350,8 @@ Use `bitcast_u64(i)` to preserve the 64 bits of an `i64` as an unsigned word, an
 The [argument packer](../examples/pack64.kn) checks up to 8,192 fields before writing any output. It encodes each signed value as a little-endian word for the [checked sum](../examples/sum64.kn). This pipeline prints `42`.
 
 ```sh
-./metallang build examples/pack64.kn --io -o build/pack64
-./metallang build examples/sum64.kn --io -o build/sum64
+./metal build examples/pack64.kn --io -o build/pack64
+./metal build examples/sum64.kn --io -o build/sum64
 build/pack64 -8 12 38 | build/sum64
 ```
 
@@ -359,7 +359,7 @@ build/pack64 -8 12 38 | build/sum64
 
 Use `map32` when both keys and values fit in an unsigned 32-bit word. A map starts empty. Its declared capacity must be a positive power of two. The [word counter](../examples/count32.kn) uses a map and a separate array to print keys in first-seen order.
 
-```metallang
+```metal
 task {
   map32 visits[256];
   proc main() {
@@ -402,7 +402,7 @@ Use `try put32s(index, data, 4, rows, 8) else { return errno(); }` to distinguis
 
 For a batch of queries, each row starts at `start + i * stride` and contains `width` consecutive unsigned little-endian four-byte keys. A stream of individual keys uses stride 4 and width 1. Two keys after a four-byte header in each 12-byte record use start 4, stride 12 and width 2.
 
-```metallang
+```metal
 try let end = get32s(index, out, 0, data, 4, rows, 12, 2) else { return errno(); }
 write(1, out, 0, end);
 ```
@@ -414,7 +414,7 @@ Both offsets may reach their respective capacities for an empty batch. Rows must
 A [shared borrow](#borrowing-task-storage) permits length, count and lookup. Use an exclusive `borrow var` to insert or reset through an alias. These rules also cover calls that access the original map.
 
 ```sh
-./metallang build examples/count32.kn --io -o build/count32
+./metal build examples/count32.kn --io -o build/count32
 printf '\000\000\000\000\377\377\377\377\000\000\000\000' | build/count32
 ```
 
@@ -434,7 +434,7 @@ For example, comparing the byte sequences `[127, 255]` and `[128, 0]` returns -1
 
 For both sums, `n` must be a multiple of eight. The starting offset may be unaligned. Both return zero for an empty slice. Only the signed sum accepts a handler. `errno()` is 75 on overflow. Malformed ranges and partial words still stop the task.
 
-```metallang
+```metal
 task {
   buf data[17];
   proc main() {
@@ -455,7 +455,7 @@ This prints 75 and exits with status 3. The same bytes passed to `wrap_sum64(dat
 The [binary sum utility](../examples/sum64.kn) reads up to 8,192 words from standard input. Omit `wrap` for checked signed addition. These two commands print -1 and 18446744073709551615 respectively.
 
 ```sh
-./metallang build examples/sum64.kn --io --no-solver --opt -o build/sum64
+./metal build examples/sum64.kn --io --no-solver --opt -o build/sum64
 printf '\377\377\377\377\377\377\377\377' | build/sum64
 printf '\377\377\377\377\377\377\377\377' | build/sum64 wrap
 ```
@@ -466,7 +466,7 @@ The [CPU comparison](../evaluation/micro/candidate.md) uses all three operations
 
 Use `borrow name = source { ... }` to share a buffer, words array, map or global variable for reading. Add `var` to obtain exclusive access. The alias lasts to the end of its block. All writes affect the original storage immediately.
 
-```metallang
+```metal
 task {
   buf line[64];
 
@@ -502,8 +502,8 @@ Only task storage can be borrowed. A local scalar, parameter or procedure gives 
 The compiler emits no instructions to acquire or release a borrow. Block boundaries can still affect optimization. See the [model and its limits](verification.md), [public alias cases](../evaluation/conformance/README.md#borrowing) and [ASCII lowercase example](../examples/borrows.kn).
 
 ```sh
-./metallang build examples/borrows.kn --io -o build/lower
-build/lower "Metal Lang 123"
+./metal build examples/borrows.kn --io -o build/lower
+build/lower "Metal 123"
 make borrow-test
 ```
 
@@ -512,12 +512,12 @@ make borrow-test
 A task can run a bounded group of Linux processes. Build the [example](../examples/workers.kn) with explicit authority for both I/O and workers.
 
 ```sh
-./metallang build examples/workers.kn --io --workers -o build/workers
+./metal build examples/workers.kn --io --workers -o build/workers
 build/workers
 make worker-test
 ```
 
-```metallang
+```metal
 task {
   buf row[2];
   proc job(i,n) {
@@ -565,7 +565,7 @@ An exact fit succeeds, even if later jobs write nothing. If no job starts,
 the result is `-1` and the buffer is unchanged. The parent never forwards
 captured bytes to its own standard output.
 
-```metallang
+```metal
 task {
   buf result[8];
   proc pair(i,n) { byte(1,65+i); byte(1,48+n); return 0; }
@@ -591,7 +591,7 @@ runtime supplies the correct bytes and join results.
 
 Use `sumjobs(limit,job)` when each job returns a nonnegative i64 count. This example computes the sum of the integers from 1 through 100. It works even when only one worker starts.
 
-```metallang
+```metal
 task {
   proc subtotal(i,n) {
     var k=i+1;
@@ -623,7 +623,7 @@ one arrives first, so give equal keys the same contribution. For example,
 the following task prints 1000 even though every worker encounters
 the same keys.
 
-```metallang
+```metal
 task {
   proc job(i,n) {
     var j=0;
@@ -662,11 +662,11 @@ Keep the runtime's internal descriptors open. Mixing ordinary writes, other proc
 
 For example, the [record writer](../examples/pool.kn) handles each record locally if the pool cannot take it. After producing its share, every worker drains available packets.
 
-```metallang
+```metal
 if offer(record,67)==0 { emit(); }
 ```
 
-```metallang
+```metal
 var n=poll(record);
 while n>0 {
   if n!=67 { return 1; }
@@ -683,7 +683,7 @@ The [slot model](../proofs/Pool.lean) proves that, for modeled executions starti
 
 A task can start programs and talk to them through pipes. Build with `--io --spawn`. The flag is required for `spawn`, `reap` and `kill`, and an unused or repeated flag fails with E09, as does combining it with `--net`. `waitfds`, `monotonic` and `getenv` need only `--io`. All six require `try` and an [error handler](#procedure-exits). `kill` takes no binding.
 
-```metallang
+```metal
 task {
   buf spec[64];
   buf data[4096];
@@ -723,7 +723,7 @@ In a command-line task, `try write(fd, data, start, n) else { return errno(); }`
 The [deadline runner](../examples/spawn.kn) reads a spec from stdin, relays both output streams as they arrive and kills the child's group when time runs out.
 
 ```sh
-./metallang build examples/spawn.kn --io --spawn -o build/spawn
+./metal build examples/spawn.kn --io --spawn -o build/spawn
 printf '/bin/sh\0-c\0echo out; sleep 9\0' | build/spawn 128 500
 ```
 
@@ -733,7 +733,7 @@ It prints `out`, then reports `timeout` and status 265 on stderr. See the [adapt
 
 A task can create, change and remove files. Build with `--io --files`. The flag is required for `create`, `resize`, `rename`, `unlink` and `mkdir`, and an unused or repeated flag fails with E09, as does combining it with `--net`. `seek`, `sync` and `lock` work on descriptors and need only `--io`. All eight require `try` and an [error handler](#procedure-exits). `create` and `seek` bind a result. The others take no binding.
 
-```metallang
+```metal
 task {
   buf name[8];
   buf data[4096];
@@ -765,7 +765,7 @@ This appends one read of standard input to `notes`, creating it with mode 0600 (
 Paths cannot be empty, contain NUL or exceed 4,095 bytes. Every descriptor is close-on-exec. To replace a file so that a crash leaves either the old or the new contents, write a temporary file in the same directory, sync and close it, rename it over the target and sync the directory. The [save example](../examples/save.kn) does exactly that.
 
 ```sh
-./metallang build examples/save.kn --io --files -o build/save
+./metal build examples/save.kn --io --files -o build/save
 printf 'new text\n' | build/save doc
 ```
 
@@ -847,7 +847,7 @@ follow the same rules as field selection. Ignore partial output on failure.
 
 JSON enters and leaves a task as [record buffers](#record-buffers). `json` decodes a line of JSON into records, `jsonmap` decodes the members of an object into records, and `jsonwrite` encodes one record as compact JSON. They need no flag, and like the process operations they are checked operations that take the `try` form with a binding.
 
-```metallang
+```metal
 layout Text { start: i64, length: i64 }
 layout Event { kind: Text, tokens: u64, present: u64 }
 task {
@@ -888,7 +888,7 @@ Decoding follows RFC 8259 as `serde_json` does, including its limit of 127 neste
 For JSON Lines, find each line feed with `findbyte` and decode the slice before it. The [JSON Lines filter](../examples/jsonl.kn) keeps the events of one kind from a stream of any length:
 
 ```sh
-./metallang build examples/jsonl.kn --io -o build/jsonl
+./metal build examples/jsonl.kn --io -o build/jsonl
 printf '{"kind":"usage","tokens":12,"id":7}\n{"kind":"text"}\n' | build/jsonl
 ```
 
@@ -1225,8 +1225,8 @@ and compare both paths with a separate walk on both Linux targets.
 Use `--opt` once with `--io` to select the optional task backend. A build without the flag uses the default backend. The flag grants no additional permissions. Network and worker tasks still need their respective options.
 
 ```sh
-./metallang build utilities/lfind.kn --io --workers --opt -o build/lfind-opt
-./metallang audit build/lfind-opt
+./metal build utilities/lfind.kn --io --workers --opt -o build/lfind-opt
+./metal audit build/lfind-opt
 ```
 
 The [backend](../src/task_opt.s) writes some results straight to their final registers. It uses short immediates on x86-64, encodes nearby error branches directly on AArch64 and uses shorter frame accesses on both. A wrapping double may share a register with the following word operation. If an indexed operand still needs the previous value of that register, the compiler keeps a temporary.
@@ -1253,7 +1253,7 @@ The [adapter tests](../tests/arg_scan.py) extract the actual instruction sequenc
 
 ### Checked shifts and loop versioning
 
-With `--opt`, Metal Lang can keep loop locals in registers across `shl` on both targets. A variable left shift checks the count and reverses a shifted copy to detect overflow. On x86-64 the copy uses RDX so the sixth promoted local in RSI survives. The AArch64 sequence uses X0 through X3.
+With `--opt`, Metal can keep loop locals in registers across `shl` on both targets. A variable left shift checks the count and reverses a shifted copy to detect overflow. On x86-64 the copy uses RDX so the sixth promoted local in RSI survives. The AArch64 sequence uses X0 through X3.
 
 For a literal power of two with magnitude 2^k, the count n is evaluated once and compared as an unsigned word against the exclusive limit `width - k`. The width is 63 for positive signed values and 64 for unsigned or negative values. This admits the signed minimum. For example, `shl(-2,62)` succeeds and `shl(2,62)` traps. The effective count n + k is formed only after the check.
 
@@ -1267,7 +1267,7 @@ The [Lean model](../proofs/ShiftLoops.lean) covers the shift limits, access boun
 
 With `--opt`, a counted loop can process four adjacent words per step using SSE2 on x86-64 or NEON on AArch64. For example, this task initializes two arrays and computes a signed difference.
 
-```metallang
+```metal
 task {
   words x:u64[29];
   words y:u64[18];
@@ -1324,7 +1324,7 @@ retains a residue below twice the modulus. The compiler chooses the smaller
 of the stride multiplier and its modular negative. Taking an even number
 of strides cancels a possible sign change.
 
-Before committing the state and counter, Metal Lang checks all 31 adjacent
+Before committing the state and counter, Metal checks all 31 adjacent
 transitions in the last block using 256 bytes of charged stack space.
 A failed check restarts the original loop. The scalar loop handles the
 remaining zero to 63 iterations and every ineligible input. The
@@ -1362,7 +1362,7 @@ The product of the three lookups is the GCD for one input. For example,
 
 Each AVX2 iteration contributes two products to each of eight 32-bit
 sums. A product is at most 127 cubed. After at most 512 iterations,
-each sum is still below 2^31. Metal Lang widens those sums to 64 bits before
+each sum is still below 2^31. Metal widens those sums to 64 bits before
 starting the next batch.
 
 The counter must be nonnegative and the last index at most 2^31 minus 1.
@@ -1375,15 +1375,15 @@ addition fails, execution resumes with the original state. See the
 
 ## Native loop lowering
 
-In a task procedure with a loop, up to ten locals can live in registers. Parameters stay in the frame. Worker launch, error handling and most I/O disable promotion for the procedure. Under `--opt`, plain `read`, `countbyte` and `sadbytes` can keep loop variables in registers. The caller saves them after all arguments have been evaluated and restores them after success. For x86-64 network tasks and after a procedure reads process arguments, Metal Lang keeps the second bank free for the host context. A checked left shift also disables promotion in the default profile. Direct procedure calls and pure helper calls can keep their surrounding loops in registers. Procedures with six or fewer declarations need only the first six registers.
+In a task procedure with a loop, up to ten locals can live in registers. Parameters stay in the frame. Worker launch, error handling and most I/O disable promotion for the procedure. Under `--opt`, plain `read`, `countbyte` and `sadbytes` can keep loop variables in registers. The caller saves them after all arguments have been evaluated and restores them after success. For x86-64 network tasks and after a procedure reads process arguments, Metal keeps the second bank free for the host context. A checked left shift also disables promotion in the default profile. Direct procedure calls and pure helper calls can keep their surrounding loops in registers. Procedures with six or fewer declarations need only the first six registers.
 
 For a loop such as `while i<n { i=i+1; }`, the compiler can place the test after the body. An initial jump to the test still skips the body when the condition starts false. Each subsequent iteration uses one conditional branch. This requires a comparison of a local in the first six registers with another such local, a small signed constant or a parameter. A condition with a call or short-circuit operator keeps its original evaluation path. The debugger retains the source row for loop entry.
 
-Both targets can load an indexed word directly into the second operand register. Metal Lang keeps the first bounds check, even if it moves the load, and checks bit 63 for a conversion from `u64` to `i64`. The left operand executes first. If the read or conversion fails, the consuming arithmetic operation never runs.
+Both targets can load an indexed word directly into the second operand register. Metal keeps the first bounds check, even if it moves the load, and checks bit 63 for a conversion from `u64` to `i64`. The left operand executes first. If the read or conversion fails, the consuming arithmetic operation never runs.
 
-For division by a constant power of two, an unsigned quotient uses a shift and the remainder uses the low bits. Signed division rounds toward zero. For example, `-77/8` evaluates to `-9` and `-77%8` to `-5`. For a negative dividend, Metal Lang adds the divisor's magnitude minus one before shifting and subtracts that adjustment from the masked remainder. A negative divisor reverses the quotient's sign. Zero and signed `-1` retain the ordinary division checks, including the overflow check on remainder. See the [arithmetic and control flow model](../proofs/Rotation.lean) and [backend tests](../tests/rotation.py).
+For division by a constant power of two, an unsigned quotient uses a shift and the remainder uses the low bits. Signed division rounds toward zero. For example, `-77/8` evaluates to `-9` and `-77%8` to `-5`. For a negative dividend, Metal adds the divisor's magnitude minus one before shifting and subtracts that adjustment from the masked remainder. A negative divisor reverses the quotient's sign. Zero and signed `-1` retain the ordinary division checks, including the overflow check on remainder. See the [arithmetic and control flow model](../proofs/Rotation.lean) and [backend tests](../tests/rotation.py).
 
-For a direct call, Metal Lang evaluates the arguments first, including any nested calls. The caller saves the allocated register slots in its private frame immediately before calling and reloads them before discarding the arguments. The callee can overwrite the entire register bank. The result travels in a separate register. The first ten slots already have frame space, so the save area adds no bytes to the stack budget. See the [caller model](../proofs/CallRegisters.lean) and [instruction tests](../tests/call_registers.py).
+For a direct call, Metal evaluates the arguments first, including any nested calls. The caller saves the allocated register slots in its private frame immediately before calling and reloads them before discarding the arguments. The callee can overwrite the entire register bank. The result travels in a separate register. The first ten slots already have frame space, so the save area adds no bytes to the stack budget. See the [caller model](../proofs/CallRegisters.lean) and [instruction tests](../tests/call_registers.py).
 
 The compiler scans tokens before emitting code and records the last identifier position in each of 256 hash buckets. A collision can delay reuse. After the first ten slots, a declaration can take an older slot once its initializer has finished, the scanner has passed the older name's last position and the new block is at the same or a shallower depth. This keeps an inner loop from overwriting an outer value needed on the next iteration. If no register qualifies, the local stays in the frame. The compiler still charges each local to the stack budget.
 

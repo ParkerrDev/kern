@@ -1,4 +1,4 @@
-"""Preview a curated Metal Lang report, or submit it once through GitHub CLI."""
+"""Preview a curated Metal report, or submit it once through GitHub CLI."""
 
 import argparse
 import json
@@ -32,8 +32,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--title", required=True)
     parser.add_argument("--key", required=True, help="stable slug for this finding")
-    parser.add_argument("--revision", required=True, help="full public Metal Lang master SHA tested")
-    parser.add_argument("--head", help="OWNER:BRANCH of a pushed Metal Lang fix")
+    parser.add_argument("--revision", required=True, help="full public Metal master SHA tested")
+    parser.add_argument("--head", help="OWNER:BRANCH of a pushed Metal fix")
     parser.add_argument("--tested", help="full tested commit SHA for --head")
     parser.add_argument("--publish", action="store_true", help="submit an authorized public report")
     args = parser.parse_args()
@@ -41,7 +41,7 @@ def main():
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{2,79}", args.key):
         parser.error("use a short lowercase finding key")
     if not re.fullmatch(SHA, args.revision):
-        parser.error("expected a full public Metal Lang commit SHA")
+        parser.error("expected a full public Metal commit SHA")
     if not args.title.strip() or len(args.title) > 150 or not args.title.isprintable():
         parser.error("use a one-line title of at most 150 characters")
     body = sys.stdin.read().strip()
@@ -50,7 +50,7 @@ def main():
     marker = f"<!-- metallang-finding:{args.key} -->"
     payload = {
         "title": args.title.strip(),
-        "body": f"{body}\n\nMetalLang revision `{args.revision}`\n\n{marker}",
+        "body": f"{body}\n\nMetal revision `{args.revision}`\n\n{marker}",
     }
     endpoint = f"{REPO}/issues"
     if args.head is not None or args.tested is not None:
@@ -69,7 +69,7 @@ def main():
         return
 
     if github(f"{REPO}/commits/master")["sha"] != args.revision:
-        sys.exit("Metal Lang master moved. Recheck the finding against its new revision.")
+        sys.exit("Metal master moved. Recheck the finding against its new revision.")
     if args.head and github(f"repos/{owner}/metal-lang/branches/{branch}")["commit"]["sha"] != args.tested:
         sys.exit("The remote branch differs from the tested commit. No report sent.")
 

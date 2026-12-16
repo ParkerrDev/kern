@@ -1,4 +1,4 @@
 interface:
-  display_name: "Support My Hardware in Metal Lang"
-  short_description: "Bring Metal Lang to a new CPU, OS or accelerator"
-  default_prompt: "Use $metal-lang-support-my-hardware to implement and test support for this target in Metal Lang."
+  display_name: "Support My Hardware in Metal"
+  short_description: "Bring Metal to a new CPU, OS or accelerator"
+  default_prompt: "Use $metal-lang-support-my-hardware to implement and test support for this target in Metal."

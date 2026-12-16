@@ -1,10 +1,10 @@
 # When only the third word needs another cache line
 
-Metal Lang spent less time between markers than its previous build on **13 of 280 inputs**. The remaining 267 were unresolved. All 13 gains occurred on the 52 inputs where the new probe ran. The median ratio over all inputs and schedules was 0.9982. Against GCC C, Clang C and Rust together, Metal Lang won 173, left 101 unresolved and lost six, all to Clang. From launch through exit Metal Lang beat all three on every packet. No process time difference against prior Metal Lang cleared the decision rule.
+Metal spent less time between markers than its previous build on **13 of 280 inputs**. The remaining 267 were unresolved. All 13 gains occurred on the 52 inputs where the new probe ran. The median ratio over all inputs and schedules was 0.9982. Against GCC C, Clang C and Rust together, Metal won 173, left 101 unresolved and lost six, all to Clang. From launch through exit Metal beat all three on every packet. No process time difference against prior Metal cleared the decision rule.
 
 ## What changed
 
-The [window implementations](window_comparisons.py) compare the same packet in order and return one byte per pair. The disassembly shows calls to `memcmp` in the measured binaries at 0x13e8 in GCC C, 0x154b in Clang C and 0x19f4f in Rust. The three executable hashes and libc match the [earlier disassembly](suffix_retry.md#what-the-binaries-do). The AVX2 routine on this host can decide the order from the first 32 bytes. Clang places both buffers on a 64-byte boundary. Metal Lang starts each buffer 16 bytes into a line. On the [211-byte case](input_results.md), start 29 puts Clang's first 32 bytes at positions 29 through 60. Metal Lang's first 16 bytes are at 45 through 60. Its next eight span two lines.
+The [window implementations](window_comparisons.py) compare the same packet in order and return one byte per pair. The disassembly shows calls to `memcmp` in the measured binaries at 0x13e8 in GCC C, 0x154b in Clang C and 0x19f4f in Rust. The three executable hashes and libc match the [earlier disassembly](suffix_retry.md#what-the-binaries-do). The AVX2 routine on this host can decide the order from the first 32 bytes. Clang places both buffers on a 64-byte boundary. Metal starts each buffer 16 bytes into a line. On the [211-byte case](input_results.md), start 29 puts Clang's first 32 bytes at positions 29 through 60. Metal's first 16 bytes are at 45 through 60. Its next eight span two lines.
 
 The [x86-64 patch](history/split_hints.patch) keeps the first pair of prefetch hints 16 records ahead. It changes the second pair only when the first 16 bytes fit, byte 23 crosses the line, both buffers have matching line offsets, the stride preserves the alignment and the sample saw a mismatch in the first 16 bytes. All of the existing compact loop conditions still apply. At file offset 0x2917 two SSE2 loads compare the first 16 bytes five records ahead. On a mismatch the conditional move at 0x292f selects byte zero of that future record for the hint. On a match it selects byte 23. No result uses those loaded bytes. Other layouts still request byte 23 at distance 16.
 
@@ -12,7 +12,7 @@ The [protocol](split_hints.md) describes the pilots behind the five-record dista
 
 ## Three earlier losses to Clang
 
-The [last distance study](lookahead_results.md) reported three losses between markers. These are fresh ratios on those same packets. Each row gives Metal Lang time divided by reference time with simultaneous intervals. Smaller favors Metal Lang. “Open” includes conflicting schedules.
+The [last distance study](lookahead_results.md) reported three losses between markers. These are fresh ratios on those same packets. Each row gives Metal time divided by reference time with simultaneous intervals. Smaller favors Metal. “Open” includes conflicting schedules.
 
 | Earlier loss | Reference | Schedule 1 | Schedule 2 | Result |
 | --- | --- | ---: | ---: | --- |
@@ -23,7 +23,7 @@ The [last distance study](lookahead_results.md) reported three losses between ma
 | 989-step-1088-27 | Prior Slop | 0.9692 [0.9215, 1.0201] | 0.9388 [0.8842, 0.9975] | open |
 | 989-step-1088-27 | Clang C | 1.0870 [1.0068, 1.1543] | 0.8981 [0.8279, 0.9611] | open |
 
-On the 701-byte and 989-byte inputs the two schedules favor opposite programs. On 211 bytes one favors Metal Lang and one is inconclusive. None clears the rule against Clang. Across the 216 repeated inputs the joint count went from 123 wins, 90 unresolved and three losses to 119 wins, 97 unresolved and zero losses. Six earlier wins became unresolved and two earlier unresolved results became wins. These are separate studies with different schedules and system load. Use the paired comparison with prior Metal Lang within the new run to assess the patch.
+On the 701-byte and 989-byte inputs the two schedules favor opposite programs. On 211 bytes one favors Metal and one is inconclusive. None clears the rule against Clang. Across the 216 repeated inputs the joint count went from 123 wins, 90 unresolved and three losses to 119 wins, 97 unresolved and zero losses. Six earlier wins became unresolved and two earlier unresolved results became wins. These are separate studies with different schedules and system load. Use the paired comparison with prior Metal within the new run to assess the patch.
 
 ## Between the markers
 
@@ -46,7 +46,7 @@ Counts are **faster / unresolved / slower** against the named program. A joint w
 
 ## Inputs reserved for the guard
 
-The last 64 layouts vary the frequency of first differences in bytes 16 through 23. Each row includes two starts and four widths. Starts 25 and 32 put Metal Lang at either endpoint of the allowed range. Starts 24 and 33 sit just outside it. When all differences occur in the third word the sample keeps the probe off at every start.
+The last 64 layouts vary the frequency of first differences in bytes 16 through 23. Each row includes two starts and four widths. Starts 25 and 32 put Metal at either endpoint of the allowed range. Starts 24 and 33 sit just outside it. When all differences occur in the third word the sample keeps the probe off at every start.
 
 | Differences in third word | Starts | Probe cases | Prior Slop | Median vs prior |
 | --- | --- | ---: | ---: | ---: |
@@ -59,7 +59,7 @@ The last 64 layouts vary the frequency of first differences in bytes 16 through 
 | All | 24 and 33 | 0 | 0 / 8 / 0 | 0.9981 |
 | All | 25 and 32 | 0 | 0 / 8 / 0 | 1.0057 |
 
-On the 153-byte records at start 25 with no differences in the third word, the two ratios were 0.683 and 0.682 against prior Metal Lang. Ten of the 32 new short inputs improved. Four of the six losses to Clang occurred when the guard disabled the probe because every mismatch came in the third word. The other two were 283-byte records with two thirds in the third word. All 32 new long cases beat the three external programs. None resolved against prior Metal Lang.
+On the 153-byte records at start 25 with no differences in the third word, the two ratios were 0.683 and 0.682 against prior Metal. Ten of the 32 new short inputs improved. Four of the six losses to Clang occurred when the guard disabled the probe because every mismatch came in the third word. The other two were 283-byte records with two thirds in the third word. All 32 new long cases beat the three external programs. None resolved against prior Metal.
 
 ## Launch through exit
 
@@ -80,7 +80,7 @@ These intervals use the same runs. The process clock includes input, startup, ou
 | New, probe off | 0 / 40 / 0 | 40 / 0 / 0 | 40 / 0 / 0 | 40 / 0 / 0 | 40 / 0 / 0 | 1.0000 |
 | All inputs | 0 / 280 / 0 | 280 / 0 / 0 | 280 / 0 / 0 | 280 / 0 / 0 | 280 / 0 / 0 | 0.9999 |
 
-Both Metal Lang builds already performed the input work with [page-aligned storage](input_results.md). The process median ratio of 0.9999 gives no evidence that this patch improved the whole task. The five executable files measured 14,410 bytes for Metal Lang, 14,346 for prior Metal Lang, 16,712 for GCC C, 16,736 for Clang C and 526,920 for Rust. File sizes include different runtime and linking choices.
+Both Metal builds already performed the input work with [page-aligned storage](input_results.md). The process median ratio of 0.9999 gives no evidence that this patch improved the whole task. The five executable files measured 14,410 bytes for Metal, 14,346 for prior Metal, 16,712 for GCC C, 16,736 for Clang C and 526,920 for Rust. File sizes include different runtime and linking choices.
 
 ## All slower results
 
@@ -95,7 +95,7 @@ Both Metal Lang builds already performed the input work with [page-aligned stora
 
 ## Correctness and instruction coverage
 
-[Instruction traces](history/split_hints/traces.json) covered 446,987 pairs of second hints per executable on all 280 packets. Metal Lang used the extra two loads on 95,871 visits across 52 inputs. It selected byte zero 63,821 times and byte 23 on the remaining 32,050 probes. For each active visit this costs two additional 16-byte loads. The last 16 comparisons never used those loads. Both executables returned the expected bytes and markers on every packet.
+[Instruction traces](history/split_hints/traces.json) covered 446,987 pairs of second hints per executable on all 280 packets. Metal used the extra two loads on 95,871 visits across 52 inputs. It selected byte zero 63,821 times and byte 23 on the remaining 32,050 probes. For each active visit this costs two additional 16-byte loads. The last 16 comparisons never used those loads. Both executables returned the expected bytes and markers on every packet.
 
 The [trace checker](split_trace.py) verifies the executable hashes and instruction bytes, then checks the cursor, operands, displacement and loop bound at the second hint on every visit. It compares the lane choices with the packet bytes. This checks addresses. QEMU cannot show whether a native prefetch filled a cache line, saved a miss or reduced energy use.
 
@@ -109,7 +109,7 @@ The [separate cost run](split_costs.py) rebuilt the same source with each compil
 | --- | ---: | ---: | --- |
 | Slop / prior Slop | 0.9951 [0.9879, 1.0024] | 0.9960 [0.9767, 1.0190] | open |
 
-Both intervals include parity. The two median build times for Metal Lang were 1.331 ms and 1.310 ms. The prior compiler took 1.330 ms and 1.314 ms. Both cost schedules reported CPU pressure and rising throttle counters.
+Both intervals include parity. The two median build times for Metal were 1.331 ms and 1.310 ms. The prior compiler took 1.330 ms and 1.314 ms. Both cost schedules reported CPU pressure and rising throttle counters.
 
 The [memory snapshots](history/split_hints/costs.xz) cover 14,000 additional runs of the five programs. The first table gives medians in KiB across inputs and schedules after taking five samples per program and input in each schedule. RSS counts resident pages. PSS apportions shared pages. Private includes private clean and dirty pages.
 
@@ -121,7 +121,7 @@ The [memory snapshots](history/split_hints/costs.xz) cover 14,000 additional run
 | Clang C | 5,552 | 5,556 | 4,008 | 4,012 | 4,004 | 4,008 |
 | Rust | 6,268 | 6,268 | 4,377 | 4,377 | 4,372 | 4,372 |
 
-Counts below are **lower / equal / higher / mixed** for Metal Lang. Lower or higher requires agreement between the two schedules. Equal requires exact equality of the per-input medians in both.
+Counts below are **lower / equal / higher / mixed** for Metal. Lower or higher requires agreement between the two schedules. Equal requires exact equality of the per-input medians in both.
 
 | Marker | Reference | RSS | PSS | Private |
 | --- | --- | ---: | ---: | ---: |
@@ -134,7 +134,7 @@ Counts below are **lower / equal / higher / mixed** for Metal Lang. Lower or hig
 | Done | Clang C | 280 / 0 / 0 / 0 | 280 / 0 / 0 / 0 | 280 / 0 / 0 / 0 |
 | Done | Rust | 280 / 0 / 0 / 0 | 280 / 0 / 0 / 0 | 280 / 0 / 0 / 0 |
 
-Metal Lang used fewer resident, proportional and private KiB than all three external programs on every input in both schedules. The overall medians matched prior Metal Lang. Per input, 12 resident medians were higher in both schedules and 12 were lower in both. Per-schedule differences ranged from 4 KiB less to 8 KiB more. The two snapshots do not bound peak memory.
+Metal used fewer resident, proportional and private KiB than all three external programs on every input in both schedules. The overall medians matched prior Metal. Per input, 12 resident medians were higher in both schedules and 12 were lower in both. Per-schedule differences ranged from 4 KiB less to 8 KiB more. The two snapshots do not bound peak memory.
 
 ## Measurement limits
 
@@ -156,7 +156,7 @@ python3 -B -m evaluation.micro.split_tables
 python3 -B -m unittest evaluation.micro.test_split_hints evaluation.micro.test_split_results
 ```
 
-For a fresh measurement use Linux x86-64, the [recorded compilers and libc](history/split_hints/early.json) and QEMU user mode with instruction logging. Choose an available logical CPU in `CPU` and leave a second CPU for observation. The [runner](split_hints.py) checks each executable before measurement. The archive retains the original `Kern` data key for Metal Lang and `Prior` for the preceding build.
+For a fresh measurement use Linux x86-64, the [recorded compilers and libc](history/split_hints/early.json) and QEMU user mode with instruction logging. Choose an available logical CPU in `CPU` and leave a second CPU for observation. The [runner](split_hints.py) checks each executable before measurement. The archive retains the original `Kern` data key for Metal and `Prior` for the preceding build.
 
 ```sh
 set -eu

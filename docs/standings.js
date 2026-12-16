@@ -68,16 +68,16 @@ const standings = (() => {
         const [, peer] = key.split("/");
         if (peer === "Previous") continue;
         for (const [task, baseline, kern] of rows)
-          add("Operations", study + "/" + key + "/" + task, "time", "us", [[peer, baseline], ["Metal Lang", kern]]);
+          add("Operations", study + "/" + key + "/" + task, "time", "us", [[peer, baseline], ["Metal", kern]]);
       }
     }
     for (const profile of ["cpuPrograms", "patternPrograms"]) {
-      const rows = data[profile].filter(([name]) => name !== "Previous Metal Lang");
+      const rows = data[profile].filter(([name]) => name !== "Previous Metal");
       add("Operations", profile, "bytes", "B", rows.map(([name, , bytes]) => [name, bytes]));
       if (profile === "cpuPrograms")
         add("Operations", profile, "tokens", "tokens", rows.map(([name, tokens]) => [name, tokens]));
     }
-    const current = rows => rows.filter(([name]) => !["Prior Metal Lang", "Previous"].includes(name));
+    const current = rows => rows.filter(([name]) => !["Prior Metal", "Previous"].includes(name));
     for (const task of Object.keys(data.launchSizes)) {
       add("Scale", task, "build", "ms", current(data.scale[task]));
       add("Scale", task, "time", "ms", current(data.process.ms[task]));
@@ -86,7 +86,7 @@ const standings = (() => {
     }
     for (const [state, {rows, rust}] of entries(data.orders)) {
       const [, z3, order] = rows.find(([name]) => name === "Full clamp");
-      add("Programs", "Full clamp/" + state, "build", "ms", [["Metal Lang Z3", z3], ["Metal Lang order", order], ["Rust", rust]]);
+      add("Programs", "Full clamp/" + state, "build", "ms", [["Metal Z3", z3], ["Metal order", order], ["Rust", rust]]);
     }
     return contests;
   }

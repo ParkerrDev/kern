@@ -1,6 +1,6 @@
 # Collision probes on x86-64
 
-On tag-first and tag-last, the batch program took **56% and 43% less prepared time than Clang**. Both had previously lost. Batch Metal Lang finished ahead of Clang on 50 of 54 prepared map inputs. Clang won edge-four, tag-break, tag-displaced and tag-mix. Both Metal Lang callers finished ahead of all three peers on every whole-process map input here.
+On tag-first and tag-last, the batch program took **56% and 43% less prepared time than Clang**. Both had previously lost. Batch Metal finished ahead of Clang on 50 of 54 prepared map inputs. Clang won edge-four, tag-break, tag-displaced and tag-mix. Both Metal callers finished ahead of all three peers on every whole-process map input here.
 
 Against the previous compiler, batch prepared time fell on nine inputs and was unresolved on 45. Scalar prepared time improved on five inputs and regressed on four. Both programs grew and used more instructions on most inputs. These are local observations.
 
@@ -10,7 +10,7 @@ Both [scalar](kernels.kn) and [batch](bulk.kn) programs insert every row with `p
 
 The [previous comparison](map_writer.md) found Clang ahead of the batch program on tag-first and tag-last. Both alternate lookups of zero and a nonzero key with the same home slot. The [C source](kernels.c) stores a presence flag in each 12-byte slot. In the Clang process executable the load at 0x1e22 fetches both queries. The probe checks presence at 0x1e35, compares keys at 0x1e40 and increments and masks the index at 0x1e45 and 0x1e48. It can distinguish an empty slot from a pair of zeros directly.
 
-Metal Lang already has the information it needs in the header of its eight-byte-slot table. A positive tag is one plus the position of the zero key. In a displaced table the [new reader](../../native/task/runtime.s) loads that tag at file offset 0x1086 in the batch process image. Zero selects its exact slot at 0x10a3. A nonzero key starts at home, skipping the tagged slot if necessary. An equal low word proves a hit. At the first mismatch the ordinary bounded search retries that query from home and finishes the batch, preserving stride and output position. This avoids entering the vector search repeatedly for short predictable probes.
+Metal already has the information it needs in the header of its eight-byte-slot table. A positive tag is one plus the position of the zero key. In a displaced table the [new reader](../../native/task/runtime.s) loads that tag at file offset 0x1086 in the batch process image. Zero selects its exact slot at 0x10a3. A nonzero key starts at home, skipping the tagged slot if necessary. An equal low word proves a hit. At the first mismatch the ordinary bounded search retries that query from home and finishes the batch, preserving stride and output position. This avoids entering the vector search repeatedly for short predictable probes.
 
 Two other changes address short chains. At the range check, four to seven available slots permit a four-lane comparison. The mask at 0x1134 gives one bit per slot and the first candidate receives the scalar checks. After a failed adjacent replacement check the writer tries one slot past home at 0xcd4. Only a nonzero equal key permits replacement there. All insertions still search from home.
 
@@ -86,7 +86,7 @@ The [collector](map_near.py) reuses 49 map inputs and 14 other inputs. Five new 
 
 ## Method and costs
 
-Both compilers start from `1aecb00`. Only the candidate runtime file changes. The [manifest](history/map_near/programs.json) pins the sources, tools and images. Both prior process images match the [checksum experiment](history/checksum.json). The six peer images match the [writer study](history/map_writer/programs.json). Metal Lang uses `--io --no-solver --target x86_64 --opt`. Clang and GCC compile C17 at `-O3`. Rust uses the locked release profile. Layout, initialization and allocation differ among languages.
+Both compilers start from `1aecb00`. Only the candidate runtime file changes. The [manifest](history/map_near/programs.json) pins the sources, tools and images. Both prior process images match the [checksum experiment](history/checksum.json). The six peer images match the [writer study](history/map_writer/programs.json). Metal uses `--io --no-solver --target x86_64 --opt`. Clang and GCC compile C17 at `-O3`. Rust uses the locked release profile. Layout, initialization and allocation differ among languages.
 
 Prepared timing includes synchronization and reply construction. Whole-process timing includes launch, I/O and exit. Every run requires correct output, empty diagnostics and success. Each caller runs against its prior build, an identical copy and Clang in one group, then against an identical copy, GCC and Rust in another. Each group uses two seeded schedules with equal-length executable names and reversed assignments. Each input and mode gets five warmups followed by all 24 orders twice per schedule. The [raw samples](history/map_near/samples.xz) cover 230,656 launches including 21,760 warmups. The collector retains its historical candidate label `Kern`.
 

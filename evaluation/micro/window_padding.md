@@ -1,14 +1,14 @@
 # Place the start of a window within a cache line
 
-Six [losses to Clang C](split_results.md#all-slower-results) share an alignment. Metal Lang starts its two buffers 16 bytes into a 64-byte line. Starting a record at index 25 or 32 puts its third word in the next line. Clang's original buffers begin on a line boundary. The [original loop](window_comparisons.py) applies the same index to both.
+Six [losses to Clang C](split_results.md#all-slower-results) share an alignment. Metal starts its two buffers 16 bytes into a 64-byte line. Starting a record at index 25 or 32 puts its third word in the next line. Clang's original buffers begin on a line boundary. The [original loop](window_comparisons.py) applies the same index to both.
 
 ## What to compare
 
-The [source variants](window_padding.py) reserve up to 64 extra bytes per operand. Choose a multiple of 16 before the existing input copies so the first active window starts at the requested offset modulo 16 within a 64-byte line. For an operand at byte 16, Metal Lang uses `48-bit(start,48)`. A start of 1 still produces an unaligned load. All programs copy the entire original operands once, including bytes before the first active window. The two operands remain separate. The legal input lengths and wire format are unchanged.
+The [source variants](window_padding.py) reserve up to 64 extra bytes per operand. Choose a multiple of 16 before the existing input copies so the first active window starts at the requested offset modulo 16 within a 64-byte line. For an operand at byte 16, Metal uses `48-bit(start,48)`. A start of 1 still produces an unaligned load. All programs copy the entire original operands once, including bytes before the first active window. The two operands remain separate. The legal input lengths and wire format are unchanged.
 
-On this build the Metal Lang buffers start at byte 16. C requests 64-byte storage alignment. Rust accounts for the actual allocation address using `align_offset`. For strides divisible by 64 every window starts in the first 16 positions. Other strides rotate through the line. Verify the emitted addresses separately.
+On this build the Metal buffers start at byte 16. C requests 64-byte storage alignment. Rust accounts for the actual allocation address using `align_offset`. For strides divisible by 64 every window starts in the first 16 positions. Other strides rotate through the line. Verify the emitted addresses separately.
 
-This is a source placement experiment. Keep the compiler fixed at `d9ff6b2` for both Metal Lang programs. Build all four original programs plus all four adjusted programs. Keep the [original executable pins](split_hints.py) and the existing compiler flags. Compare the padded Metal Lang implementation against its original, each original external program and each padded external program. Also report the before and after change for each external toolchain. A joint win requires beating all six external programs. A loss to any of them counts as a joint loss. Everything else stays unresolved.
+This is a source placement experiment. Keep the compiler fixed at `d9ff6b2` for both Metal programs. Build all four original programs plus all four adjusted programs. Keep the [original executable pins](split_hints.py) and the existing compiler flags. Compare the padded Metal implementation against its original, each original external program and each padded external program. Also report the before and after change for each external toolchain. A joint win requires beating all six external programs. A loss to any of them counts as a joint loss. Everything else stays unresolved.
 
 ## Controls
 

@@ -1,34 +1,34 @@
-# Writing Metal Lang
+# Writing Metal
 
-Save new Metal Lang programs and rules as `.mlang`. Existing `.pig` and `.kn` files work with the same commands. The compiler reads the source regardless of its extension.
+Save new Metal programs and rules as `.mlang`. The compiler reads the source regardless of its extension.
 
 To try the [function from the film](../examples/abs.mlang), run these commands from a built checkout with the solver installed. The [rule](../examples/abs.spec.mlang) defines the expected result independently.
 
 ```sh
-./metallang check examples/abs.mlang --spec examples/abs.spec.mlang
-./metallang build examples/abs.mlang -o build/abs
+./metal check examples/abs.mlang --spec examples/abs.spec.mlang
+./metal build examples/abs.mlang -o build/abs
 ./build/abs -1
 ```
 
 ## Commands
 
-For programs with command-line arguments, files and byte streams, see [Metal Lang tasks](tasks.md). A task build uses `metallang build FILE --io`. Add `--workers` for [bounded process groups](tasks.md#worker-groups) with optional [work sharing](tasks.md#sharing-work) or `--net` for a network task. These two options are mutually exclusive. The following rules describe pure programs.
+For programs with command-line arguments, files and byte streams, see [Metal tasks](tasks.md). A task build uses `metal build FILE --io`. Add `--workers` for [bounded process groups](tasks.md#worker-groups) with optional [work sharing](tasks.md#sharing-work) or `--net` for a network task. These two options are mutually exclusive. The following rules describe pure programs.
 
 ```text
-metallang check FILE [--laws FILE [--strict] | --spec FILE] [--order] [--no-solver] [--raw|--parallel]
-metallang build FILE [--laws FILE [--strict] | --spec FILE] [--order] [--no-solver] [--raw|--parallel] [-o PATH]
-metallang build FILE --target wasm32 [--batch [--simd]] [-o PATH]
-metallang build FILE --target wasm32 --io --stream [-o PATH]
-metallang build FILE --spec FILE --module [--order] [--no-solver] [-o PATH]
-metallang smt FILE [--laws FILE [--strict] | --spec FILE] [--raw|--parallel]
-metallang assumptions FILE [--target x86_64|aarch64|wasm32]
-metallang check|symbols|smt|build FILE --policy FILE [--target x86_64|aarch64|wasm32]
-metallang session [--incremental]
-metallang audit EXECUTABLE
-metallang synth search|encode|decode|replay ...
+metal check FILE [--laws FILE [--strict] | --spec FILE] [--order] [--no-solver] [--raw|--parallel]
+metal build FILE [--laws FILE [--strict] | --spec FILE] [--order] [--no-solver] [--raw|--parallel] [-o PATH]
+metal build FILE --target wasm32 [--batch [--simd]] [-o PATH]
+metal build FILE --target wasm32 --io --stream [-o PATH]
+metal build FILE --spec FILE --module [--order] [--no-solver] [-o PATH]
+metal smt FILE [--laws FILE [--strict] | --spec FILE] [--raw|--parallel]
+metal assumptions FILE [--target x86_64|aarch64|wasm32]
+metal check|symbols|smt|build FILE --policy FILE [--target x86_64|aarch64|wasm32]
+metal session [--incremental]
+metal audit EXECUTABLE
+metal synth search|encode|decode|replay ...
 ```
 
-[Synthesis](../synthesis) searches a bounded subset of pure Metal Lang using 16-bit instruction tokens. The emitted source builds with the standard compiler. Provide a separate specification to check correctness beyond the supplied rows. The [graph synthesis frontend](../synthesis/evolution.md) accepts sketches with typed holes and emits complete Metal Lang expressions.
+[Synthesis](../synthesis) searches a bounded subset of pure Metal using 16-bit instruction tokens. The emitted source builds with the standard compiler. Provide a separate specification to check correctness beyond the supplied rows. The [graph synthesis frontend](../synthesis/evolution.md) accepts sketches with typed holes and emits complete Metal expressions.
 
 `check` accepts a library or a file of mathematical declarations. `build` also requires an entry point. The default destination is `a.out`. An existing executable stays in place if verification fails. `smt` prints the generated SMT-LIB for inspection without running the solver or certifying the program. The output includes symbolic obligations and law queries. Locally discharged arithmetic bounds need no queries.
 
@@ -38,7 +38,7 @@ Use [`--target wasm32`](web.md) for the browser or Node. Add `--batch` to run ro
 
 Use `--target x86_64` (the default) or `--target aarch64` with the [cross-compiler](../native/aarch64/README.md). It emits code directly for either Linux target.
 
-Use `--module` with an exact spec to emit a pure native function for a host application. The output is a KPM1 file with a checked entry offset, stack bound and CRC32C. Run `metallang audit` on the module before linking. Modules exclude raw code, tasks, parallel execution, source maps and sessions. The [desktop builder](../native/desktop) supplies command-line hosts for Windows and macOS. The [Rune example](../rune) calls the same interface from GTK.
+Use `--module` with an exact spec to emit a pure native function for a host application. The output is a KPM1 file with a checked entry offset, stack bound and CRC32C. Run `metal audit` on the module before linking. Modules exclude raw code, tasks, parallel execution, source maps and sessions. The [desktop builder](../native/desktop) supplies command-line hosts for Windows and macOS. The [Rune example](../rune) calls the same interface from GTK.
 
 Use [compiler sessions](session.md) for repeated checks and builds from one trusted client. Use [incremental sessions](session.md#rechecking-edited-definitions) to recheck changed proof scopes. The default commands stay independent and never read previous proof results.
 
@@ -54,7 +54,7 @@ Parameters and local bindings stay visible until their scope ends. An inner bind
 
 The compiler accepts up to 131,072 entries in the declaration table and 4,096 simultaneously live entries in each binding table. The 8 MiB source limit per file, identifier length of 1,024 bytes and other [storage limits](security.md) still apply. E01 reports exhausted capacity. Each declaration consumes its header and actual parameter types in a shared 32 MiB table. Wide signatures can fill the table before the count limit.
 
-A pure function can return another function's result directly. When the target needs at most as many argument slots, Metal Lang evaluates all arguments from left to right, reuses the incoming slots and jumps to the target after restoring the frame. The [stack check](verification.md#tail-calls) still counts any nested calls that computed those arguments. Recursion remains disallowed.
+A pure function can return another function's result directly. When the target needs at most as many argument slots, Metal evaluates all arguments from left to right, reuses the incoming slots and jumps to the target after restoring the frame. The [stack check](verification.md#tail-calls) still counts any nested calls that computed those arguments. Recursion remains disallowed.
 
 On x86-64 a pure function such as `fn cap(x)=if x>100 {100} else {x}` can pass its result straight to the next function in a register. The compiler can combine consecutive calls without changing how an agent writes the function, its preconditions or its laws. See [register calls](verification.md#register-calls).
 
@@ -62,7 +62,7 @@ On x86-64 a pure function such as `fn cap(x)=if x>100 {100} else {x}` can pass i
 
 Declare a function before its callers. Parameters and results default to signed 64-bit integers. A function returns its last expression. There are no implicit Boolean conversions, missing branches or discarded expression statements.
 
-```metallang
+```metal
 fn positive(x):bool = x > 0
 fn main(x) = {
   let ok = positive(x);
@@ -86,30 +86,30 @@ Use `i64`, `bool` or a declared enum for explicit runtime return types. The oper
 
 An executable accepts one signed decimal per parameter of `main`, from zero to 32 parameters. Each must be an unrestricted i64. The result must also be i64. An invalid argument list, invalid digit or range error exits with status 64. Success writes a decimal and newline to standard output.
 
-In pure expressions, `bit(x,y)` computes bitwise AND, `bor(x,y)` OR, `bxor(x,y)` XOR and `bnot(x)` the complement. Each takes signed 64-bit words and returns the signed interpretation of the 64 result bits. For example, `bnot(0)` is `-1`. Even in a law, Metal Lang must establish that each operand fits i64 before converting it to bits. A previously declared function with one of these names takes precedence. See [bitwise laws](#bitwise-laws) and [native instructions](#native-instructions).
+In pure expressions, `bit(x,y)` computes bitwise AND, `bor(x,y)` OR, `bxor(x,y)` XOR and `bnot(x)` the complement. Each takes signed 64-bit words and returns the signed interpretation of the 64 result bits. For example, `bnot(0)` is `-1`. Even in a law, Metal must establish that each operand fits i64 before converting it to bits. A previously declared function with one of these names takes precedence. See [bitwise laws](#bitwise-laws) and [native instructions](#native-instructions).
 
 ### Chained comparisons
 
 In pure functions, contracts and laws, write `lo <= x < hi` to check a half-open interval. Each operand runs once, from left to right. A false comparison skips every remaining operand. Each later operand must be safe when the earlier comparisons hold.
 
-```metallang
+```metal
 fn main(x) = int(0 < x <= 10/x)
 law small(x) = (main(x)==1) == (1 <= x <= 3)
 ```
 
 The first comparison protects the division. Changing it to `0 <= x` admits zero and produces E31. You can mix `<`, `<=`, `>` and `>=`. Equality applies to the resulting Boolean. Parentheses around a comparison end the chain. Each additional link consumes a level of the expression nesting limit. Task expressions still use explicit conjunctions.
 
-Use `int(predicate)` to turn a Boolean into an integer. False gives 0 and true gives 1. The predicate runs once. Metal Lang checks the same conditional term as `if predicate { 1 } else { 0 }` and reuses the Boolean's existing machine word. Passing an integer to `int` is a type error.
+Use `int(predicate)` to turn a Boolean into an integer. False gives 0 and true gives 1. The predicate runs once. Metal checks the same conditional term as `if predicate { 1 } else { 0 }` and reuses the Boolean's existing machine word. Passing an integer to `int` is a type error.
 
 ### Native lists
 
-```metallang
+```metal
 list prices{8 12 14}
 fn main(i) = if 0<=i<len(prices) {prices[i]} else {-1}
 never outside(i) = (i<0 || i>=len(prices)) && main(i)!=-1
 ```
 
-Build the [example](../examples/prices.kn) against its [independent specification](../examples/specs/prices.kn) with `./metallang build examples/prices.kn --spec examples/specs/prices.kn --order --no-solver -o build/prices`. Calling `build/prices 1` prints `12`. Remove the guard and the compiler rejects the read with E20. The proof must cover every index that can reach the read, including negative inputs.
+Build the [example](../examples/prices.kn) against its [independent specification](../examples/specs/prices.kn) with `./metal build examples/prices.kn --spec examples/specs/prices.kn --order --no-solver -o build/prices`. Calling `build/prices 1` prints `12`. Remove the guard and the compiler rejects the read with E20. The proof must cover every index that can reach the read, including negative inputs.
 
 Declare lists before use. [Tasks](tasks.md#read-immutable-data) can read them with runtime bounds checks. Separate decimal words with whitespace. Zero is written `0`. Keep a minus sign next to its digits. The compiler reserves `prices` and `prices_count` as function names. The forms reader uses the equivalent calls `prices(i)` and `prices_count()`. Local bindings take precedence for brackets and `len`. Lists cannot be moved into variables or modified. They are separate from mathematical sequences.
 
@@ -119,7 +119,7 @@ Both CPU backends check bounds again before indexed loads. The compiler emits ea
 
 #### Bounds for values read from a list
 
-```metallang
+```metal
 list v { 0 -2 3 0 }
 fn main(i) = -9223372036854775808 / v[clamp(i,1,2)]
 ```
@@ -262,7 +262,7 @@ python3 -m unittest evaluation.builds.test_list_blocks
 
 ### Native integer tables
 
-```metallang
+```metal
 table rates {
   district fee
   1 8
@@ -281,7 +281,7 @@ The [table](../examples/rates.kn) and [list](../examples/prices.kn) examples sat
 
 ### Native integer queries
 
-```metallang
+```metal
 query totals { rates district sum(fee) -sum_fee }
 query first { totals ?district=1 sum_fee }
 law total() = first_sum_fee[0] == 20
@@ -293,9 +293,9 @@ See the [query syntax and verified example](../forms/query.md) for filters, proj
 
 ### Native geometry
 
-Write an outline once. The compiler can extrude it into triangles, trace it as an offline drawing path and query the resulting coordinates. These declarations work in pure Metal Lang programs.
+Write an outline once. The compiler can extrude it into triangles, trace it as an offline drawing path and query the resulting coordinates. These declarations work in pure Metal programs.
 
-```metallang
+```metal
 icon outline { fP0 0 8 0 8 3 5 3 5 6 0 6 }
 solid panel { extrude outline 4 }
 path trace { follow outline 600 }
@@ -308,8 +308,8 @@ law mesh() = panel_faces()==20 && panel_vertices()==2*outline_points()
 Run the [complete example](../examples/profile.kn) against a [separate specification](../examples/specs/profile.kn). Index 2 returns 8. Changing both rightmost x coordinates to 7 preserves the mesh counts and violates the specification.
 
 ```sh
-make metallang
-./metallang build examples/profile.kn --spec examples/specs/profile.kn --order --no-solver -o build/profile
+make metal
+./metal build examples/profile.kn --spec examples/specs/profile.kn --order --no-solver -o build/profile
 build/profile 2
 ```
 
@@ -329,7 +329,7 @@ The compiler checks the emitted triangles before it exposes the arrays. [Export 
 
 ### Checked bounds
 
-```metallang
+```metal
 fn main(x) = clamp(x,0,100)
 law bounded(x) = 0 <= main(x) <= 100
 never lost(x) = 0 <= x <= 100 && main(x) != x
@@ -341,7 +341,7 @@ Both `clamp` and `int` are available in pure functions, contracts and laws. Earl
 
 ### Integer bounds across function calls
 
-```metallang
+```metal
 fn byte(x) = clamp(x,0,255)
 fn pack(x,y) = byte(x)+256*byte(y)
 fn main(x,y) = 65536*pack(x,y)+pack(y,x)
@@ -395,7 +395,7 @@ do not establish a general speedup. See the [samples](../evaluation/builds/histo
 and [evidence tests](../evaluation/builds/test_call_ranges.py).
 
 Compiler text grew by 131 bytes. Six replayed Wasm modules were identical.
-In the [Web SDK](downloads/metallang-web.zip), the color library shrank from
+In the [Web SDK](downloads/metal-web.zip), the color library shrank from
 211 to 202 bytes and its batch version from 586 to 577. The nonnegative
 luma sum lets the [Wasm backend](../src/wasm.s) divide by 256 with a shift.
 The [color checks](../evaluation/builds/call_colors.mjs) compare both scalar
@@ -419,7 +419,7 @@ After checking that the start and length are nonnegative and the start
 fits in the buffer, compare the length with the remaining capacity.
 Adding first could overflow before the comparison.
 
-```metallang
+```metal
 fn main(cap,start,n)=if start<0 || n<0 || start>cap {-1} else {
   if n>cap-start {-1} else {start+n}
 }
@@ -458,7 +458,7 @@ A square of a nonzero integer is at least one. This example needs no
 external solver. The clamp keeps the square within signed 64-bit range
 and the guard excludes division by zero.
 
-```metallang
+```metal
 fn main(x)={let a=clamp(x,-3037000499,3037000499); if a!=0 {100/(a*a)} else {0}}
 ```
 
@@ -467,7 +467,7 @@ uses the square of the endpoint nearest zero as the lower bound. Both
 uses must refer to the same value. For example, either of these functions
 has a divisor of at least one.
 
-```metallang
+```metal
 fn negative(x)={let a=clamp(x,-100,-5); 100/(a*a-24)}
 fn positive(x)={let a=clamp(x,5,100); 100/(a*a-24)}
 ```
@@ -479,7 +479,7 @@ factors suffices. The [Lean proofs](../proofs/Kern.lean) cover these
 integer implications. The parser still has to track aliases and guard
 scope correctly.
 
-```metallang
+```metal
 fn product(x,y)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); if a!=0 && b!=0 {100/(a*b)} else {0}}
 fn minimum(x,y)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); if a!=0 && b!=0 && a!= -1 && b!= -1 {-9223372036854775808/(a*b)} else {0}}
 ```
@@ -504,7 +504,7 @@ A product of 1 requires `(1,1)` or `(-1,-1)`. This matters when negating a
 divisor. Here the guards exclude both ways to make `a*b` equal 1, so
 `-(a*b)` cannot be -1.
 
-```metallang
+```metal
 fn main(x,y)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); if a!=0 && b!=0 && a!=-1 && b!=1 {-9223372036854775808/(-(a*b))} else {0}}
 ```
 
@@ -535,7 +535,7 @@ These results cover the stated finite domain and do not measure build time.
 
 ### Differences inside a guard
 
-```metallang
+```metal
 fn main(x,y)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); if a!=b {100/(a-b)} else {0}}
 ```
 
@@ -604,7 +604,7 @@ python3 -m unittest evaluation.builds.test_difference_guards
 Two strict integer comparisons exclude both zero and -1 from `a-c`.
 That makes the following division safe even at the minimum signed dividend.
 
-```metallang
+```metal
 fn main(x,y,z)={
   let a=clamp(x,-100,100);
   let b=clamp(y,-100,100);
@@ -658,7 +658,7 @@ Only exclusions that land in the three tracked values survive. Larger
 offsets still use interval bounds. The [checker](../src/expr.s) checks
 arithmetic overflow before applying these rules.
 
-```metallang
+```metal
 fn main(x)={
   let a=clamp(x,-100,100);
   if a!=1 && a!=0 {-9223372036854775808/(a+(-1))} else {0}
@@ -710,7 +710,7 @@ python3 -m unittest evaluation.builds.test_exclusions
 
 Use a layout to give names and types to fields of a binary record. The compiler computes byte offsets, total size and alignment. These properties are integer constants in functions, laws and tasks.
 
-```metallang
+```metal
 layout Stamp { source: u16, tick: u64 }
 layout Sample { stamp: Stamp, delta: i32 }
 
@@ -735,7 +735,7 @@ Declare a layout before using it. Names must be distinct from enums, built-in ty
 
 ## Enums and exhaustive matches
 
-```metallang
+```metal
 enum Result { Missing, Found, Invalid }
 
 fn status(r: Result) = match r {
@@ -748,7 +748,7 @@ law success(r: Result) = (status(r) == 0) == (r == Result.Found)
 fn main() = status(Result.Invalid)
 ```
 
-Add `Cancelled` to the declaration. Metal Lang refuses to build and reports `E87 match is missing case Cancelled`. Adding `Cancelled: 3` to the match restores the proof. Each declared case must appear exactly once, even in an unreachable expression. There is no wildcard. Repeating a case gives `E86`. An unknown variant or a pattern from another type gives `E84`.
+Add `Cancelled` to the declaration. Metal refuses to build and reports `E87 match is missing case Cancelled`. Adding `Cancelled: 3` to the match restores the proof. Each declared case must appear exactly once, even in an unreachable expression. There is no wildcard. Repeating a case gives `E86`. An unknown variant or a pattern from another type gives `E84`.
 
 The subject runs once. Only the selected expression runs. All arms must produce the same scalar type. Inside a match, `Found` and `Result.Found` name the same pattern. In ordinary expressions use the qualified constructor. A Boolean subject takes the two patterns `true` and `false`. For example, `match x == 0 { true: 0, false: 10/x }` proves the divisor is nonzero on the division path.
 
@@ -757,7 +757,7 @@ Declare each enum before use. Types occupy their own namespace. An enum has 1 to
 The [shipment example](../examples/shipment.kn) matches a phase and an event. Its [separate laws](../examples/shipment.laws.kn) check the visible effect of packing, dispatching and cancelling. With the proof solver installed, run
 
 ```sh
-./metallang build examples/shipment.kn --strict --laws examples/shipment.laws.kn -o build/shipment
+./metal build examples/shipment.kn --strict --laws examples/shipment.laws.kn -o build/shipment
 build/shipment 1 0
 build/shipment 1 1
 ```
@@ -766,7 +766,7 @@ The first shipment departs and prints `2`. Cancelling the second one prints `3`.
 
 ## Proofs
 
-```metallang
+```metal
 def square(x:int) = x*x
 law difference(a:int,b:int) = square(a)-square(b) == (a-b)*(a+b)
 never negative(x:int) = square(x) < 0
@@ -774,7 +774,7 @@ never negative(x:int) = square(x) < 0
 
 A `def` is a mathematical abbreviation. It has no runtime entry point. `law` asks for universal truth and `never` asks for impossibility. A parameter without a type still ranges over i64, even in a law. Write `:int` for unbounded reasoning. A law cannot serve as an unchecked assumption.
 
-```metallang
+```metal
 fn increment(x) req x < 9223372036854775807 ens out == x+1 = {
   prove x+1 > x;
   x+1
@@ -787,13 +787,13 @@ fn increment(x) req x < 9223372036854775807 ens out == x+1 = {
 
 Use a separate `--spec FILE` when every input should have one correct answer. For example, a program that stops at 99 satisfies a range of 0 through 100. The [clamp specification](../examples/specs/clamp.kn) requires it to return 100 on input 100.
 
-```metallang
+```metal
 spec(x) = out == clamp(x,0,100)
 ```
 
 ```sh
-./metallang --json check bench/compact/clamp.kn --spec examples/specs/clamp.kn
-./metallang build examples/sensors.kn --spec examples/specs/median.kn --order --no-solver -o build/middle
+./metal --json check bench/compact/clamp.kn --spec examples/specs/clamp.kn
+./metal build examples/sensors.kn --spec examples/specs/median.kn --order --no-solver -o build/middle
 ./build/middle 11 7 9
 ```
 
@@ -801,29 +801,29 @@ The second specification pins the median between **each** pair of readings. The 
 
 Write one Boolean `spec` with the same number of unrestricted i64 inputs as `main`. Names are local and arguments match by position. Use the implicit i64 `out` for a candidate result. All inputs and `out` must be used. A specification can use built-ins, mathematical arithmetic and local bindings. It cannot import names from the implementation, call `main`, assume axioms or narrow inputs with `req`. Keep the specification under separate review. A precise requirement can still describe the wrong behavior.
 
-Metal Lang proves that the result fits, satisfies the relation (E34 on failure) and is the only signed word satisfying it (E69 if another answer works). A failed solver query reports a model. On E34, `v_out` is the forbidden result. On E69, it is a different permitted result. Use `--json` to read these diagnostics. A timeout or an unresolved proof cannot publish an executable.
+Metal proves that the result fits, satisfies the relation (E34 on failure) and is the only signed word satisfying it (E69 if another answer works). A failed solver query reports a model. On E34, `v_out` is the forbidden result. On E69, it is a different permitted result. Use `--json` to read these diagnostics. A timeout or an unresolved proof cannot publish an executable.
 
 Use `--strict --laws` for properties such as monotonicity that relate multiple calls. [Law coverage](law-coverage.md) can help inspect existing laws. `--spec` implies strict checking and replaces the external laws option. It excludes tasks and unchecked raw code. Both [checked CPU ports](../examples/ports) and the [portable implementation](../examples/odd.kn) satisfy the [same arithmetic specification](../examples/specs/odd.kn). See [what this proves](verification.md#exact-output-specifications).
 
 ### Integer order proofs
 
-For pure programs, use the optional order checker to avoid launching an external solver for small comparison proofs. The same flags work with `metallang-cross`.
+For pure programs, use the optional order checker to avoid launching an external solver for small comparison proofs. The same flags work with `metal-cross`.
 
 ```sh
-./metallang check examples/clamp.kn --laws examples/laws.kn --strict --order --no-solver
-./metallang build examples/clamp.kn --laws examples/laws.kn --strict --order -o build/clamp
-./metallang smt examples/clamp.kn --laws examples/laws.kn --strict > build/clamp.smt2
+./metal check examples/clamp.kn --laws examples/laws.kn --strict --order --no-solver
+./metal build examples/clamp.kn --laws examples/laws.kn --strict --order -o build/clamp
+./metal smt examples/clamp.kn --laws examples/laws.kn --strict > build/clamp.smt2
 ```
 
 The first command requires every obligation to be settled locally. The second allows fallback to Z3. The third writes the full script for independent replay. Only `--order` enables the integer rank search. The [bitwise checker](#bitwise-laws) also runs on ordinary standalone checks.
 
 The [checker](../src/order.s) reads the compiler's own script. It supports integer inputs, signed i64 literals, comparisons, Boolean combinations, conditional expressions, min, max, median and calls with integer arguments. It folds sums, differences and products of concrete signed literals if every intermediate result fits in i64. Symbolic arithmetic and overflow require fallback. With `n` symbolic inputs, the checker spaces the literals, including both signed limits, at multiples of `2^n`. For each new input it halves the spacing and tries a position below the smallest rank, a tie at each earlier rank and a position immediately above each earlier rank. This covers every order and preserves the selected branches, even for unbounded `:int` inputs beyond i64. The [Lean proof](../proofs/Order.lean) also bounds every generated rank below 6,400.
 
-A trial with an input strictly between consecutive integer literals cannot represent an actual counterexample. Metal Lang drops it after checking both bounds. Wider gaps can still make a proof inconclusive. For example, the rank search allows two distinct inputs strictly between 0 and 2.
+A trial with an input strictly between consecutive integer literals cannot represent an actual counterexample. Metal drops it after checking both bounds. Wider gaps can still make a proof inconclusive. For example, the rank search allows two distinct inputs strictly between 0 and 2.
 
 Lists of up to 22 words use a chain of equality tests in the proof script. A list of 23 words would need more than 24 literals just to name its indices and the signed limits. Larger lists use SMT arrays. Even small lists can need the external solver when distinct values, indices and other constants exceed the budget.
 
-To prove existence, Metal Lang uses actual signed values, including literals and their representable neighbors. For strict law challenges it tries a single consistent replacement for all calls at a time, either a constant or a function returning 1 when the first argument is zero and 0 otherwise. A failed witness search is inconclusive.
+To prove existence, Metal uses actual signed values, including literals and their representable neighbors. For strict law challenges it tries a single consistent replacement for all calls at a time, either a constant or a function returning 1 when the first argument is zero and 0 otherwise. A failed witness search is inconclusive.
 
 An unsupported operation, unsuccessful check or exhausted budget sends the entire original script to the ordinary proof path. With `--no-solver` an unresolved script gets E47. Without that flag, a concrete word counterexample can be reported directly. An inconclusive check falls back to Z3. Limits include a 64 KiB script, eight input slots, 24 distinct literals including the signed endpoints, 2,048 live instructions, 16,384 parsed terms and four million units of evaluation work. Sessions, task programs, raw code, symbol extraction and assumption policies keep their usual proof paths.
 
@@ -831,19 +831,19 @@ Run `make order-test` for the boundary cases, executable comparisons and Lean mo
 
 ### Bitwise laws
 
-Ordinary `metallang check` and `metallang build` try a local proof for supported word equations. For example, XOR with the same mask twice restores the original value. A mask of 1 must change the value on the first application.
+Ordinary `metal check` and `metal build` try a local proof for supported word equations. For example, XOR with the same mask twice restores the original value. A mask of 1 must change the value on the first application.
 
-```metallang
+```metal
 fn main(x,p)=bxor(x,p)
 law undo(x,p)=main(main(x,p),p)==x
 never fixed(x)=main(x,1)==x
 ```
 
-Run `./metallang check examples/toggle.kn`. Change the 1 in the last line to 0 and the compiler reports E35. It gives a concrete counterexample with `x = 0`. See the [recorded checks](word-checks.md) and [interactive example](https://parkerrdev.github.io/metal-lang/#word-laws).
+Run `./metal check examples/toggle.kn`. Change the 1 in the last line to 0 and the compiler reports E35. It gives a concrete counterexample with `x = 0`. See the [recorded checks](word-checks.md) and [interactive example](https://parkerrdev.github.io/metal-lang/#word-laws).
 
 What if the mask can be any nonzero word? In [distinct.kn](../examples/distinct.kn), `req m!=0` requires at least one set bit somewhere in the mask. That bit changes in the output. The next law says two different inputs stay different when both use the same mask.
 
-```metallang
+```metal
 fn main(x,m)=bxor(x,m)
 never fixed(x,m) req m!=0 = main(x,m)==x
 law inject(x,y,m) req x!=y = main(x,m)!=main(y,m)
@@ -851,7 +851,7 @@ law inject(x,y,m) req x!=y = main(x,m)!=main(y,m)
 
 This [function](../examples/vote-bits.kn) reads three copies of a word. At each bit, the two matching copies determine the result.
 
-```metallang
+```metal
 fn main(a,b,c) = bor(bit(a,b),bit(c,bxor(a,b)))
 law disjoint(x,p,q,r) req bit(p,q)==0 && bit(p,r)==0 && bit(q,r)==0 =
     main(bxor(x,p),bxor(x,q),bxor(x,r))==x
@@ -860,9 +860,9 @@ law disjoint(x,p,q,r) req bit(p,q)==0 && bit(p,r)==0 && bit(q,r)==0 =
 For example, 43, 40 and 46 differ from 42 in three separate positions. The result is 42. If two copies share the same error, their vote wins. The [laws](../examples/vote-bits.laws.kn) also check that limit.
 
 ```sh
-make metallang cross
-./metallang check examples/vote-bits.kn --strict --laws examples/vote-bits.laws.kn
-./metallang-cross build examples/ports/vote-bits-x86_64.kn --order --no-solver --spec examples/specs/vote-bits.kn -o build/repaired
+make metal cross
+./metal check examples/vote-bits.kn --strict --laws examples/vote-bits.laws.kn
+./metal-cross build examples/ports/vote-bits-x86_64.kn --order --no-solver --spec examples/specs/vote-bits.kn -o build/repaired
 ./build/repaired 43 40 46
 ```
 
@@ -874,9 +874,9 @@ Multiple inequalities in the premises, unsupported scripts and budget exhaustion
 
 ### Natural induction
 
-A `nat` block contains equations over unbounded natural numbers. The compiler checks them directly in both compiler profiles. Run `./metallang check examples/induction.kn --no-solver` to check the [addition proofs](../examples/induction.kn).
+A `nat` block contains equations over unbounded natural numbers. The compiler checks them directly in both compiler profiles. Run `./metal check examples/induction.kn --no-solver` to check the [addition proofs](../examples/induction.kn).
 
-```metallang
+```metal
 nat {
   rec plus(x,y) = y | succ(prev)
   law right_zero(x) = plus(x,0) == x by x
@@ -888,7 +888,7 @@ nat {
 
 * `rec` recurses on the first argument. Before the vertical bar is the result at zero. After the bar, the first parameter denotes the predecessor and `prev` denotes the result for that predecessor with all other arguments unchanged. So `plus(0,y)` is `y` and `plus(succ(x),y)` is `succ(plus(x,y))`.
 * `def` names a nonrecursive term. Terms may use the parameters, literals from 0 through 255, `succ(t)` and calls to earlier natural definitions. The literal limit concerns spelling only. A variable has no fixed bit width. Names cannot shadow earlier declarations. Every parameter must contribute to the declaration.
-* `law` universally quantifies the parameters. With no `by`, the two sides must reduce to identical terms. With `by x`, Metal Lang checks zero and then a successor using the law at the predecessor. All other parameters stay fixed.
+* `law` universally quantifies the parameters. With no `by`, the two sides must reduce to identical terms. With `by x`, Metal checks zero and then a successor using the law at the predecessor. All other parameters stay fixed.
 * `using` applies earlier proved equations from left to right at the exact arguments listed. For a proof by induction, occurrences of the induction variable in these arguments refer to zero in the base case and the predecessor in the step. In the last law above, `right_zero(y)` handles the base case and `right_step(y,x)` handles the step.
 
 Changing the right side of `right_zero` to `succ(x)` fails at zero (E55). Changing it to `0` passes at zero and fails on the successor (E56). E54 means that direct reduction failed. E53 means a resource limit was reached. A failed reduction can leave a true equation unresolved.
@@ -899,21 +899,21 @@ The block can precede a function or task and contributes no executable bytes. Na
 
 ### List induction
 
-A `seq` block proves equations about finite lists. Try `./metallang check examples/sequences.kn --no-solver` with the [complete example](../examples/sequences.kn).
+A `seq` block proves equations about finite lists. Try `./metal check examples/sequences.kn --no-solver` with the [complete example](../examples/sequences.kn).
 
-```metallang
+```metal
 seq {
   rec map(xs:[A],f:A>B) = nil(B) | cons(f(head),prev)
   law map_length(xs:[A],f:A>B) = len(map(xs,f)) == len(xs) by xs
 }
 ```
 
-Each uppercase letter from `A` to `Z` stands for an arbitrary element type. Use `[A]` for a list of those elements, `A>B` for an arbitrary total function from `A` to `B`, and `nat` for a natural number. Write a type on every parameter. Metal Lang infers the result from the first expression. Type letters keep their identity across declarations. Passing a `[B]` to a parameter declared `[A]` fails with E57.
+Each uppercase letter from `A` to `Z` stands for an arbitrary element type. Use `[A]` for a list of those elements, `A>B` for an arbitrary total function from `A` to `B`, and `nat` for a natural number. Write a type on every parameter. Metal infers the result from the first expression. Type letters keep their identity across declarations. Passing a `[B]` to a parameter declared `[A]` fails with E57.
 
 * `nil(A)` constructs the empty list of type `[A]`. `cons(x,xs)` adds one element at the front. `len` gives zero on the empty list and the successor of the tail length on a nonempty list. The value of `f(x)` stays symbolic.
 * Use `def` for a nonrecursive expression. A `rec` definition splits on its first parameter, which must be a list. Left of the bar, that parameter is empty. Right of the bar, `head` denotes the first element, the parameter denotes the remaining list and `prev` is the answer for that tail with all other parameters unchanged. Both branches must have the same type. Definitions can use earlier `nat` and `seq` declarations. A `nat` block can only use natural declarations.
-* Without `by`, a law must reduce to identical terms. With `by xs`, Metal Lang first checks the empty case. Then it assumes the equation on an arbitrary tail and checks the equation for that tail with a fresh element prepended. The induction variable can be any list parameter used in the equation. E58 rejects recursion or induction on another type.
-* A `using` clause supplies earlier laws at explicit arguments. In the step, Metal Lang installs the tail equation before processing these instances in order. A hint mentioning `head` applies only in that step. For example, `rev_last(rev(xs),head)` moves the final element to the front when proving that reversing twice restores the list. A hint cannot introduce a new assumption or hide an unused parameter.
+* Without `by`, a law must reduce to identical terms. With `by xs`, Metal first checks the empty case. Then it assumes the equation on an arbitrary tail and checks the equation for that tail with a fresh element prepended. The induction variable can be any list parameter used in the equation. E58 rejects recursion or induction on another type.
+* A `using` clause supplies earlier laws at explicit arguments. In the step, Metal installs the tail equation before processing these instances in order. A hint mentioning `head` applies only in that step. For example, `rev_last(rev(xs),head)` moves the final element to the front when proving that reversing twice restores the list. A hint cannot introduce a new assumption or hide an unused parameter.
 
 Change the right side of `map_length` to `1` and the empty case fails with E55. Change it to `0` and the nonempty case fails with E56. E54 reports an unresolved direct equality. E53 reports exhaustion of the [shared natural and list budgets](#natural-induction).
 
@@ -923,7 +923,7 @@ List proofs have no runtime representation. They cannot justify a machine operat
 
 A `seq` block can compare two lists or walk a list and a natural number together. The [set example](../examples/sets.kn) treats a finite list of Booleans as a set of positions, starting at zero. Missing bits read as false.
 
-```metallang
+```metal
 seq {
   zip union(xs:[bool],ys:[bool]) = ys | cons(head,xs) | cons(head || peer,prev)
   zip member(xs:[bool],i:nat) = false | head | prev
@@ -946,7 +946,7 @@ All branches return the same sort. Extra arguments remain fixed. Only the last b
 
 Use `bool`, `[bool]` and `nil(bool)` for Booleans, lists and the empty bit list. Function types such as `A>bool` are allowed. The operators `!`, `&&` and `||` bind in that order, strongest first. Both operands are checked. The checker simplifies constants, repeated operands and double negation. Parentheses group a term. More involved identities may need case analysis.
 
-```metallang
+```metal
 seq {
   law complement(p:bool,q:bool) = !(p || q) == !p && !q cases p,q
 }
@@ -971,15 +971,15 @@ law bounded(x) = clamp(x) >= 0 && clamp(x) <= 9
 An `axiom` names a Boolean hypothesis with typed parameters. Each predicate must be satisfiable somewhere in its parameter domain. Only a later axiom body or the `assuming` clause of a `law` or `never` may reference it. Choose either `req` or `assuming` for the clause. The latter must reference at least one axiom. The checker requires the entire premise to be satisfiable and checks the conclusion for every input satisfying that premise. An unused hypothesis cannot authorize a later claim or a runtime operation.
 
 ```sh
-./metallang assumptions examples/digit.kn > build/digit.review.json
+./metal assumptions examples/digit.kn > build/digit.review.json
 python3 -m json.tool build/digit.review.json
 ```
 
 Inspect the source and dependency lists. After approval, keep the original file under separate control. For this local example, use that file directly.
 
 ```sh
-./metallang check examples/digit.kn --policy build/digit.review.json
-./metallang build examples/digit.kn --policy build/digit.review.json -o build/digit
+./metal check examples/digit.kn --policy build/digit.review.json
+./metal build examples/digit.kn --policy build/digit.review.json -o build/digit
 ./build/digit 12
 ```
 
@@ -989,16 +989,16 @@ The checker accepts up to 64 such declarations in one pure file. These declarati
 
 ## Iteration
 
-```metallang
+```metal
 fn sum(n:u8) ens 2*out == n*(n+1) =
   fold i in n, s=0 inv 2*s == i*(i+1) { s+i+1 }
 ```
 
-A fold occupies the whole function body. The count is evaluated once and must be nonnegative. The index runs from zero to the count exclusive. The body returns the next accumulator. Metal Lang checks the initial state, one arbitrary iteration including overflow, and the exit postcondition. At calls the verifier uses the proven postcondition for the fold result. Give it enough information to support later obligations. There is no unbounded loop or recursion.
+A fold occupies the whole function body. The count is evaluated once and must be nonnegative. The index runs from zero to the count exclusive. The body returns the next accumulator. Metal checks the initial state, one arbitrary iteration including overflow, and the exit postcondition. At calls the verifier uses the proven postcondition for the fold result. Give it enough information to support later obligations. There is no unbounded loop or recursion.
 
 ## Arrays
 
-```metallang
+```metal
 fn main(n) = {
   let a = [1,4,9,16];
   let b = a;
@@ -1011,7 +1011,7 @@ fn main(n) = {
 ## Parallel predicates
 
 ```sh
-./metallang build examples/parallel.kn --parallel -o build/parallel
+./metal build examples/parallel.kn --parallel -o build/parallel
 build/parallel 0 99
 build/parallel 0 100
 ```
@@ -1040,13 +1040,13 @@ Use a normal expression when the same code should run on both targets. An agent 
 | `bxor(x,y)` | `xor rax, rcx` | `48 31 c8` | `eor x0, x0, x1` | `00 00 01 ca` |
 | `bnot(x)` | `not rax` | `48 f7 d0` | `mvn x0, x0` | `e0 03 20 aa` |
 
-```metallang
+```metal
 fn step(x:i32) = asm.checked(x) "inc rax"
 fn main(x) = if -2147483648 <= x <= 2147483647 { step(x) } else { 0 }
 law next(x:i32) = main(x)==x+1
 ```
 
-Metal Lang evaluates each input once, from left to right. The second input goes in `rcx` or `x1`. For example, `asm.checked(x,y) "xor rax, rcx"` and `bytes.checked(x,y) "48 31 c8"` both implement `bxor(x,y)` on x86-64. See the [x86-64](../examples/ports/vote-bits-x86_64.kn) and [ARM64](../examples/ports/vote-bits-aarch64.kn) voters. Supplying the wrong number of inputs gives E23.
+Metal evaluates each input once, from left to right. The second input goes in `rcx` or `x1`. For example, `asm.checked(x,y) "xor rax, rcx"` and `bytes.checked(x,y) "48 31 c8"` both implement `bxor(x,y)` on x86-64. See the [x86-64](../examples/ports/vote-bits-x86_64.kn) and [ARM64](../examples/ports/vote-bits-aarch64.kn) voters. Supplying the wrong number of inputs gives E23.
 
 For a two-input arithmetic example, the [x86-64](../examples/ports/predict-x86_64.kn) and [AArch64](../examples/ports/predict-aarch64.kn) predictors compute `x+(x-y)*2`. Each clamps its inputs before subtracting. The [independent specification](../examples/specs/predict.kn) uses `3*x-2*y`. Both ports and the [portable expression](../examples/predict.kn) produce identical module bytes for a given CPU. [Replay the proof](word-replay.md#two-register-arithmetic) to check each intermediate result.
 
@@ -1059,29 +1059,29 @@ For acyclic integer programs with calls and local arrays, the desktop builder ac
 The desktop builder accepts `--word-proof` for a straight-line bitwise function or a supported signed arithmetic function with local slots, forward branches, `median`, `keep`, `keep[4]` and `watch`. A rule can also give several `lo <= out <= hi` constraints joined by `&&`. Their intersection must select exactly one signed word for every input. The builder requires [independent Lean replay](word-replay.md) of a native module against an exact word specification before publishing the executable. Checked assembly and checked literal bytes can produce the same proof. Unsupported instructions or specifications stop this build.
 
 ```sh
-make metallang cross
-./metallang build examples/ports/odd-x86_64.kn --strict --laws examples/odd.laws.kn -o build/odd
-./metallang-cross build examples/ports/odd-aarch64.kn --target aarch64 --strict --laws examples/odd.laws.kn -o build/odd-arm
+make metal cross
+./metal build examples/ports/odd-x86_64.kn --strict --laws examples/odd.laws.kn -o build/odd
+./metal-cross build examples/ports/odd-aarch64.kn --target aarch64 --strict --laws examples/odd.laws.kn -o build/odd-arm
 ./build/odd 21
 ```
 
 ### Unrestricted raw functions
 
-```metallang
+```metal
 raw fn twice(x) = asm(x) "add rax, rax"
 raw fn main(x) = bytes(twice(x)) "48 ff c0"
 ```
 
-Build this example with `./metallang build examples/raw.kn --raw -o build/raw`. Input and result use RAX. Preserve RBP, RSP, the stack, memory and control flow if the remaining generated code is to work. No checker enforces that promise. Raw functions return i64 and cannot appear in proofs or safe calls. Every caller must also be raw.
+Build this example with `./metal build examples/raw.kn --raw -o build/raw`. Input and result use RAX. Preserve RBP, RSP, the stack, memory and control flow if the remaining generated code is to work. No checker enforces that promise. Raw functions return i64 and cannot appear in proofs or safe calls. Every caller must also be raw.
 
 `asm` accepts one exact target-specific spelling from the instruction table in [native.s](../src/native.s). `bytes` accepts arbitrary pairs of hexadecimal digits separated by optional spaces. There is no assembler subprocess, relocation processing or CPU feature check. Running such a program grants the inserted instructions the process's full authority.
 
 ### Checking two native ports
 
-The [portable version](../examples/odd.kn) computes twice the input plus one with signed 64-bit wraparound. Metal Lang normally rejects arithmetic that might overflow. The code makes the wrap explicit by shifting the input into the safe interval before doubling. The [external laws](../examples/odd.laws.kn) cover the lower, middle and upper ranges and rule out every even result.
+The [portable version](../examples/odd.kn) computes twice the input plus one with signed 64-bit wraparound. Metal normally rejects arithmetic that might overflow. The code makes the wrap explicit by shifting the input into the safe interval before doubling. The [external laws](../examples/odd.laws.kn) cover the lower, middle and upper ranges and rule out every even result.
 
 ```sh
-./metallang check examples/odd.kn --strict --laws examples/odd.laws.kn
+./metal check examples/odd.kn --strict --laws examples/odd.laws.kn
 make raw-ports-test
 ```
 
@@ -1090,7 +1090,7 @@ The second command checks [x86-64](../examples/raw.kn) and [AArch64](../examples
 ## Strict external laws
 
 ```sh
-./metallang check examples/sensors.kn --strict --laws examples/sensors.laws.kn
+./metal check examples/sensors.kn --strict --laws examples/sensors.laws.kn
 ```
 
 `--strict` requires an entry point and a separate laws file. It rejects `--raw`. Each external law must pass for the program, then admit a counterexample when the direct calls to `main` in its final proposition use an arbitrary total i64-valued function. Repeated inputs still give the same result. Requirements and helper definitions retain their original meanings. The second check rejects tautologies such as `main(x)==main(x)`, conditions that cannot constrain the output, and propositions that reference `main` only through a helper. The diagnostic is E52. Keep standalone mathematical lemmas in the program file. The release signing target uses strict mode.
@@ -1103,27 +1103,27 @@ This sensitivity test only asks whether the proposition rules out some behavior.
 
 Use `keep name = expression;` for a triplicated integer, Boolean or enum local. Each read requires two copies to agree. Use `keep[4] name = expression;` to require agreement from three of four copies. Both forms evaluate the initializer once, repair a single damaged copy on read and exit with status 66 if too few words match. With two damaged copies, only the four-copy form guarantees refusal even if the two wrong words match. Other copy counts are rejected. See the [protected local example](../examples/protected.kn).
 
-`watch condition;` is an assertion that must both pass verification and execute at runtime. The [fault model](resilience.md) covers costs, exit codes and limitations. `metallang audit` checks a compiled executable's integrity without running it.
+`watch condition;` is an assertion that must both pass verification and execute at runtime. The [fault model](resilience.md) covers costs, exit codes and limitations. `metal audit` checks a compiled executable's integrity without running it.
 
 ## Diagnostics and offsets
 
-Use `./metallang --json check file.kn` for newline-delimited JSON on standard error. Put the flag before the command to include invocation errors. A failed check returns a nonzero status and an error object with `code`, `path`, `line`, `message` and an optional solver `model` (null when absent). The path maps bytes to code points 0 through 255. In Python, use `path.encode("latin1")` to recover the original Linux path, even for invalid UTF-8. A successful check emits an info object. A successful build is silent unless raw instructions trigger W01. SMT output stays on standard output.
+Use `./metal --json check file.kn` for newline-delimited JSON on standard error. Put the flag before the command to include invocation errors. A failed check returns a nonzero status and an error object with `code`, `path`, `line`, `message` and an optional solver `model` (null when absent). The path maps bytes to code points 0 through 255. In Python, use `path.encode("latin1")` to recover the original Linux path, even for invalid UTF-8. A successful check emits an info object. A successful build is silent unless raw instructions trigger W01. SMT output stays on standard output.
 
 ```sh
-make build/metallang-locate
-./metallang --json build bench/clamp.kn --no-solver --map -o build/clamp
-build/metallang-locate bench/clamp.kn build/clamp.kmap build/clamp 0xb0
+make build/metal-locate
+./metal --json build bench/clamp.kn --no-solver --map -o build/clamp
+build/metal-locate bench/clamp.kn build/clamp.kmap build/clamp 0xb0
 ```
 
-The [locator](../native/locate) resolves a decimal or hexadecimal file offset. Subtract the image load bias from a program counter for a direct Metal Lang ELF. For a network module use an offset from the embedded KTM1 image and pass the original module file. Rows correspond to function declarations for pure code, and procedure declarations and statement starts for tasks. They include inlined helper and literal bytes within those spans. They carry no variable locations or exact subexpression positions. The startup code and trailer have no source line.
+The [locator](../native/locate) resolves a decimal or hexadecimal file offset. Subtract the image load bias from a program counter for a direct Metal ELF. For a network module use an offset from the embedded KTM1 image and pass the original module file. Rows correspond to function declarations for pure code, and procedure declarations and statement starts for tasks. They include inlined helper and literal bytes within those spans. They carry no variable locations or exact subexpression positions. The startup code and trailer have no source line.
 
 The sidecar binds the program source and artifact with CRC-32C. Use signed manifests for provenance and for dependencies such as a separate laws file. Publication uses separate renames, with the map first. A failed or interrupted build can leave an unusable map. Require build success and a matching map before debugging.
 
 ### Definitions and types
 
 ```sh
-./metallang symbols examples/clamp.kn --laws examples/laws.kn
-./metallang-cross symbols utilities/lfetch.kn --target aarch64 --io --net
+./metal symbols examples/clamp.kn --laws examples/laws.kn
+./metal-cross symbols utilities/lfetch.kn --target aarch64 --io --net
 ```
 
 The compiler checks the complete unit before writing newline-delimited JSON definitions to stdout. It reports diagnostics on stderr in the same format as `--json check`. Discard the result on any nonzero exit, including a stream error. Each invocation starts fresh. Use the same source, compiler, target, law files and authority flags as the build.

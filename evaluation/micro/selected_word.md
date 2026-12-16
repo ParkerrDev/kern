@@ -1,18 +1,18 @@
 # Selecting one word after a 16-byte comparison
 
-**On 211-byte records at offset 29, Metal Lang took 14.4% and 15.8% less time than the previous build. Clang still finished first.** The revised x86-64 loop reads the third eight-byte word only when the first two match. The prepared comparison program grew by 40 bytes.
+**On 211-byte records at offset 29, Metal took 14.4% and 15.8% less time than the previous build. Clang still finished first.** The revised x86-64 loop reads the third eight-byte word only when the first two match. The prepared comparison program grew by 40 bytes.
 
-On the original 304 inputs, Metal Lang beat the three external programs together on 204. Clang beat Metal Lang on four. The remaining 96 have at least one unresolved comparison. The [previous study](suffix_retry.md) reported 245 joint wins. Of those, 43 reopened. Two open inputs became wins. One loss became unresolved. Different verdicts across experiments cannot establish a speed change.
+On the original 304 inputs, Metal beat the three external programs together on 204. Clang beat Metal on four. The remaining 96 have at least one unresolved comparison. The [previous study](suffix_retry.md) reported 245 joint wins. Of those, 43 reopened. Two open inputs became wins. One loss became unresolved. Different verdicts across experiments cannot establish a speed change.
 
-The direct comparison against Metal Lang 2e2722e found three faster inputs, 301 open and none slower. Two gains came from a batch where the power profile changed mid-run. The repeats and the [separately planned test at all offsets](line_sweep.md) appear below. These local results leave independent evaluation and acceptance open.
+The direct comparison against Metal 2e2722e found three faster inputs, 301 open and none slower. Two gains came from a batch where the power profile changed mid-run. The repeats and the [separately planned test at all offsets](line_sweep.md) appear below. These local results leave independent evaluation and acceptance open.
 
 ## Where the time went
 
 The [program sources](window_comparisons.py) compare the same pairs in order. GCC and Clang compile the C loop into calls to `memcmp` at 0x13e8 and 0x154b. Rust walks pairs of strided windows. Its call at 0x19f4f uses the relocation at 0x5f070. All three executables and the host libc match the [earlier disassembly](suffix_retry.md#what-the-binaries-do). The selected `__memcmp_avx2_movbe` implementation can decide these early differences from the first 32 bytes.
 
-Why did Clang win on all four packed cases at offset 29? Clang places its input buffers at 0x6040c0 and 0x7040c0. Its 32-byte check reads positions 29 through 60 within a 64-byte line. The Metal Lang buffers start 16 bytes into a line. The previous build always examined positions 45 through 68, crossing into the next line. A stride divisible by 64 repeats that placement on every record. Clang and Metal Lang also execute different instructions, so this comparison alone cannot isolate an alignment cost.
+Why did Clang win on all four packed cases at offset 29? Clang places its input buffers at 0x6040c0 and 0x7040c0. Its 32-byte check reads positions 29 through 60 within a 64-byte line. The Metal buffers start 16 bytes into a line. The previous build always examined positions 45 through 68, crossing into the next line. A stride divisible by 64 repeats that placement on every record. Clang and Metal also execute different instructions, so this comparison alone cannot isolate an alignment cost.
 
-Moving both Metal Lang buffers 48 bytes in an exploratory trial helped all four cases at offset 29. For width 211, the ratio of median times to the unmodified program was 0.596 at offset 29 and 1.502 at offset 51. Padding shifted the problem to other inputs. An unrolled version took 14,378 bytes and needed another end check. These short pilots guided selection. They have no weight in the result counts.
+Moving both Metal buffers 48 bytes in an exploratory trial helped all four cases at offset 29. For width 211, the ratio of median times to the unmodified program was 0.596 at offset 29 and 1.502 at offset 51. Padding shifted the problem to other inputs. An unrolled version took 14,378 bytes and needed another end check. These short pilots guided selection. They have no weight in the result counts.
 
 ### How the new loop decides
 
@@ -26,7 +26,7 @@ The [calling convention](../../native/task/abi.md) preserves ordered writes even
 
 ### Which loads actually ran
 
-The [trace replay](word_reads.py) checks [88 inputs](history/selected_word/loads.json) on both Metal Lang builds using QEMU 11.1.4 with the max CPU model. It checks the reply and markers, reads the registers at the previous byte load (0x287e) or the new word load (0x287b), and compares the address and cursor to the first mismatch in the original input. A second trace uses one instruction per translation block with chaining disabled. It checks the translated bytes against the executable and counts instructions within the compact loop. The first 32 records are outside these counts.
+The [trace replay](word_reads.py) checks [88 inputs](history/selected_word/loads.json) on both Metal builds using QEMU 11.1.4 with the max CPU model. It checks the reply and markers, reads the registers at the previous byte load (0x287e) or the new word load (0x287b), and compares the address and cursor to the first mismatch in the original input. A second trace uses one instruction per translation block with chaining disabled. It checks the translated bytes against the executable and counts instructions within the compact loop. The first 32 records are outside these counts.
 
 | Inputs | Decisions per build | Instructions before | Instructions after | Crossings before | Crossings after |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -39,7 +39,7 @@ The first two rows are subsets of the third. The fourth is separate. A crossing 
 
 ## Results on the original inputs
 
-Each cell counts **faster / open / slower** for the candidate. A joint win requires beating GCC C, Clang C and Rust. A joint loss needs just one of them to win. The transition table compares the original 304 with the preceding study. The additional rows show the effect of replacing both affected batches with their repeats. The field controls are separate. Both Metal Lang builds produced identical field executables.
+Each cell counts **faster / open / slower** for the candidate. A joint win requires beating GCC C, Clang C and Rust. A joint loss needs just one of them to win. The transition table compares the original 304 with the preceding study. The additional rows show the effect of replacing both affected batches with their repeats. The field controls are separate. Both Metal builds produced identical field executables.
 
 | Inputs | Prior Slop | GCC C | Clang C | Rust | Joint |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -63,17 +63,17 @@ Each cell counts **faster / open / slower** for the candidate. A joint win requi
 | Open | 2 | 52 | 0 |
 | Slower | 0 | 1 | 4 |
 
-Both schedules favored the candidate on all 16 packed layouts against prior Metal Lang, by 0.8% to 15.8% in the point estimates. Only `211-packed-29` cleared both intervals and both order checks. At offset 29, Clang still took the lead at all four widths. At width 1024 and offset zero, `1024-near-0` moved from a loss to open. Its estimates still put Metal Lang 5.7% and 8.5% behind Clang. The interval change gives no evidence of a fix there.
+Both schedules favored the candidate on all 16 packed layouts against prior Metal, by 0.8% to 15.8% in the point estimates. Only `211-packed-29` cleared both intervals and both order checks. At offset 29, Clang still took the lead at all four widths. At width 1024 and offset zero, `1024-near-0` moved from a loss to open. Its estimates still put Metal 5.7% and 8.5% behind Clang. The interval change gives no evidence of a fix there.
 
-Of the 301 open comparisons against prior Metal Lang, 71 had higher time estimates in both schedules, 94 had lower estimates in both and 136 had mixed directions. For example, `769-equal` took an estimated 4.7% and 4.8% longer. Its lower interval limits were 0.9994 and 0.9912. The repeat also gave higher estimates, by 3.4% and 2.1%, with both intervals including one.
+Of the 301 open comparisons against prior Metal, 71 had higher time estimates in both schedules, 94 had lower estimates in both and 136 had mixed directions. For example, `769-equal` took an estimated 4.7% and 4.8% longer. Its lower interval limits were 0.9994 and 0.9912. The repeat also gave higher estimates, by 3.4% and 2.1%, with both intervals including one.
 
 ### Repeats after profile changes
 
 The first schedule for changes of position (seed 23550713) began in power saver. The profile, platform and CPU policy changed at reading 7. The second schedule for earlier distributions (seed 83587273) recorded those changes at readings 5 and 8. We repeated each affected study once, with the same seeds and binaries. We kept the first results and report both schedules of both repeats. The repeats share fixtures and launch orders with the originals.
 
-The repeated changes of position ran under the performance profile throughout. The 235-byte alternating case took 11.1% less time than prior Metal Lang in each repeated schedule. It also improved in both original schedules. The 129-byte gain reopened, with one repeated interval reaching 1.0066. The 407- and 552-byte alternating cases cleared the rule only in the repeat.
+The repeated changes of position ran under the performance profile throughout. The 235-byte alternating case took 11.1% less time than prior Metal in each repeated schedule. It also improved in both original schedules. The 129-byte gain reopened, with one repeated interval reaching 1.0066. The 407- and 552-byte alternating cases cleared the rule only in the repeat.
 
-The repeated earlier distributions also stayed in the performance profile. All 32 remained unresolved against prior Metal Lang. Joint wins in this batch rose from 22 to 30 without any change of executable. Replacing both affected batches would give 213 joint wins instead of 204. This sensitivity is a reason to keep the first results visible.
+The repeated earlier distributions also stayed in the performance profile. All 32 remained unresolved against prior Metal. Joint wins in this batch rose from 22 to 30 without any change of executable. Replacing both affected batches would give 213 joint wins instead of 204. This sensitivity is a reason to keep the first results visible.
 
 ## All offsets at width 557
 
@@ -87,15 +87,15 @@ The repeated earlier distributions also stayed in the performance profile. All 3
 | Rust | 30 | 20 | 14 | 0.9300 | 0.9171 |
 | Joint | 13 | 35 | 16 | | |
 
-The last two columns are geometric means over the 64 point estimates, giving each starting position equal weight. Values below one favor Metal Lang. These are descriptive summaries for one width and stride. The developers selected the algorithm and the test.
+The last two columns are geometric means over the 64 point estimates, giving each starting position equal weight. Values below one favor Metal. These are descriptive summaries for one width and stride. The developers selected the algorithm and the test.
 
-All eight clear gains over prior Metal Lang occur at offsets 25 through 32. These start at positions 41 through 48 within Metal Lang's cache line. Reading 24 bytes crosses the line there. Reading 16 fits. Point estimates fell by 12.8% to 18.6% at those starts. Across all 64, the geometric means fell by 3.3% and 3.2%. Four open cases had higher time estimates in both schedules, at offsets 14, 50, 55 and 59. At 50 they rose by 3.3% and 2.3%.
+All eight clear gains over prior Metal occur at offsets 25 through 32. These start at positions 41 through 48 within Metal's cache line. Reading 24 bytes crosses the line there. Reading 16 fits. Point estimates fell by 12.8% to 18.6% at those starts. Across all 64, the geometric means fell by 3.3% and 3.2%. Four open cases had higher time estimates in both schedules, at offsets 14, 50, 55 and 59. At 50 they rose by 3.3% and 2.3%.
 
-Only 13 offsets beat all three external programs. Clang won at 25 and 31 despite the improvement against prior Metal Lang. Rust won at 0, 5, 7, 8, 13, 14, 16, 48, 49, 50, 55, 57, 59 and 61. Its point estimates were lower than Metal Lang's in both schedules at 33 offsets. The geometric mean conceals this split. Rust requests 16-byte alignment for each allocation. We did not record the runtime addresses of those allocations in the timed processes.
+Only 13 offsets beat all three external programs. Clang won at 25 and 31 despite the improvement against prior Metal. Rust won at 0, 5, 7, 8, 13, 14, 16, 48, 49, 50, 55, 57, 59 and 61. Its point estimates were lower than Metal's in both schedules at 33 offsets. The geometric mean conceals this split. Rust requests 16-byte alignment for each allocation. We did not record the runtime addresses of those allocations in the timed processes.
 
 ### Changes and losses
 
-The [table script](word_summary.py) lists every established change against prior Metal Lang and every loss to any peer, including repeats and the separate offset test. Each entry gives candidate time divided by reference time and the simultaneous interval. Decisions use unrounded values.
+The [table script](word_summary.py) lists every established change against prior Metal and every loss to any peer, including repeats and the separate offset test. Each entry gives candidate time divided by reference time and the simultaneous interval. Decisions use unrounded values.
 
 | Study | Input | Reference | Schedule 1 | Schedule 2 |
 | --- | --- | --- | --- | --- |
@@ -136,7 +136,7 @@ The [table script](word_summary.py) lists every established change against prior
 
 ## Measurement limits
 
-The [continuity tests](test_pairs.py) check the earlier input and reply hashes, measurement modules, tool versions, libc and external programs. The earlier candidate becomes the current release control. The historical labels `Kern` and `Prior` identify the new build and Metal Lang 2e2722e. GCC 16.2.1 and Clang 23.1.5 compile the same C source. Rust uses version 1.99.0.
+The [continuity tests](test_pairs.py) check the earlier input and reply hashes, measurement modules, tool versions, libc and external programs. The earlier candidate becomes the current release control. The historical labels `Kern` and `Prior` identify the new build and Metal 2e2722e. GCC 16.2.1 and Clang 23.1.5 compile the same C source. Rust uses version 1.99.0.
 
 The [harness](measure.py) checked 1,190,400 measured replies and 24,800 warmups for 304 original inputs, 32 field controls, 96 repeats and 64 new offsets. Each case had two schedules of five warmup blocks and 240 measured blocks. All five programs ran in every block. Each of the 120 launch orders occurred twice after warmup. Prepared timing starts after loading the input and includes synchronization. Process timing includes startup, I/O and exit. The [field checks](field_checks.py) also compare mixed inputs.
 
@@ -154,7 +154,7 @@ The [estimator](two_fields.py) takes the geometric mean of paired time ratios. I
 | Stripped native compiler | 247,960 | 248,000 |
 | Stripped cross-compiler | 283,640 | 283,640 |
 
-GNU `size` and `objcopy --strip-all` measured the study builds. Both compiler text sections grew by 68 bytes. The GCC, Clang and Rust comparison programs were 16,712, 16,736 and 526,920 bytes, excluding dynamic libraries. Metal Lang has no dynamic section. [Earlier memory readings](marker_memory.md) cover different builds. The timing run leaves compilation time, peak memory and energy cost open.
+GNU `size` and `objcopy --strip-all` measured the study builds. Both compiler text sections grew by 68 bytes. The GCC, Clang and Rust comparison programs were 16,712, 16,736 and 526,920 bytes, excluding dynamic libraries. Metal has no dynamic section. [Earlier memory readings](marker_memory.md) cover different builds. The timing run leaves compilation time, peak memory and energy cost open.
 
 ### Host conditions
 

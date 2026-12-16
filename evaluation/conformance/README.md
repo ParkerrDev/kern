@@ -9,7 +9,7 @@ All recipes, seeds and observations here are public. This harness has no accepta
 Use Python 3.10 or newer on Linux from the repository root. The harness uses the standard library. Build the compiler and install its solver before collecting observations. The session cases require a trusted local ELF solver under `.venv/bin/z3` and a Linux filesystem and user permitted to acquire a read lease. A fresh solver fallback does not satisfy a cache hit. The offline secret controls use GNU as and ld on x86-64. AArch64 export and direct emulated builds need Clang's AArch64 assembler and LLD with the `aarch64elf` target. The lookup accepts `clang` and `ld.lld` or their versioned names, including `clang-18` and `ld.lld-18` on Ubuntu 24.04. No ARM sysroot is needed. Native replay requires only Python, the same sources and the trusted bundle.
 
 ```sh
-make metallang metallang-cross solver
+make metal metal-cross solver
 python3 -B -m unittest discover -s evaluation/conformance
 python3 -B -m evaluation.conformance inventory
 python3 -B -m evaluation.conformance emit --family ownership
@@ -61,7 +61,7 @@ The [SIMD revision](../evidence/vector.json) repeated both profiles. On each arc
 The [reader](../profiles.py) regenerates each recipe, verifies the command, diagnostic or executable identity, and checks the recorded result against the public oracle. Worker outputs keep their lane ordering rules. For synthetic opaque input, the runner compares the streams as it executes. The log withholds those streams. Its verifier can check only the recorded lengths, redaction, command and return status for those executions.
 
 ```sh
-make metallang metallang-cross
+make metal metal-cross
 python3 -B -m evaluation.profiles --collect build/task-profiles > build/task-profiles.json
 python3 -B -m evaluation.profiles --verify evaluation/evidence | cmp - evaluation/evidence/profiles.json
 python3 -B -m evaluation.profiles --verify evaluation/evidence/scan | cmp - evaluation/evidence/scan.json
@@ -106,7 +106,7 @@ Supply a new collection directory. The archived logs cover [x86-64 fast](../evid
 
 BS-CONFORM-0007 uses [52 public pairs](arithmetic.py). The 32 new pairs pass a run-time value to a procedure with a literal divisor. The independent integer oracle computes the magnitude of the quotient, applies its sign and reconstructs the remainder by subtraction. The cases include both extremes of signed and unsigned words, negative divisors and inexact divisions. Faulting partners must reject zero or minimum signed integer divided by negative one before printing. The [extractor](../division_evidence.py) verifies the complete log and checks all 104 division cases, including 134 invocations and ten compile-time rejections per target.
 
-[These results](../evidence/division.json) cover native x86-64 and emulated AArch64. Each full run matched 1,230 cases. Of the preceding 1,166 fixtures, 118 produced different executable bytes per target. The separate export also passed all 785 executable cases under emulation. To extract them from the complete public logs, run `python3 -m evaluation.division_evidence HOST_LOG ARM_LOG`. For the separate test of every representable power of two, build `make metallang metallang-cross build/kern-frame build/kern-head` and run `PYTHONPATH=. python3 -B tests/rotation.py`.
+[These results](../evidence/division.json) cover native x86-64 and emulated AArch64. Each full run matched 1,230 cases. Of the preceding 1,166 fixtures, 118 produced different executable bytes per target. The separate export also passed all 785 executable cases under emulation. To extract them from the complete public logs, run `python3 -m evaluation.division_evidence HOST_LOG ARM_LOG`. For the separate test of every representable power of two, build `make metal metal-cross build/kern-frame build/kern-head` and run `PYTHONPATH=. python3 -B tests/rotation.py`.
 
 ### Integer record layout
 
@@ -174,7 +174,7 @@ BS-CONFORM-0023 covers the [one-use bearer capability](../../docs/tasks.md#opaqu
 
 The compiler emits network task modules. The runner embeds each one in the unmodified production network host with [x86-64](offline-x86_64.s) or [AArch64](offline-aarch64.s) test-only definitions. Signal setup and idle cleanup are inert. Reaching a transport, file output adapter or timer exits 125. The host itself runs the initial authorization check. No socket, accepted credential or real TLS connection is involved. The receipt links the exact compiled module bytes to their position in the final executable.
 
-The harness supplies synthetic streams of length 0, 1, 1,024 and 1,025. Denial precedes reading them. This checks output behavior at the denied boundary. Valid TLS release and token parsing need the separate [bearer tests](../../tests/bearer.py). Metal Lang has no general container reflection, default debug formatter, sanctioned redacted view or general secret serialization API. The tests cover the supported representation and output paths only. They do not prove full information flow, memory erasure, side-channel protection or LAW-021 and LAW-022.
+The harness supplies synthetic streams of length 0, 1, 1,024 and 1,025. Denial precedes reading them. This checks output behavior at the denied boundary. Valid TLS release and token parsing need the separate [bearer tests](../../tests/bearer.py). Metal has no general container reflection, default debug formatter, sanctioned redacted view or general secret serialization API. The tests cover the supported representation and output paths only. They do not prove full information flow, memory erasure, side-channel protection or LAW-021 and LAW-022.
 
 ## Observations
 

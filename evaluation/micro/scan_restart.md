@@ -1,18 +1,18 @@
 # What changes at byte 128?
 
-Metal Lang's x86-64 search helper took **21.9% less time** on four 32,769-byte fields with a first match at 128. This was one of two [repeatable slowdowns](bounded_search.md#does-input-order-change-the-result) in the last study. The other, two 65,537-byte fields, remains unresolved. Neither change resolved at the program level. All 52 program cases remained open against prior Metal Lang in both timing modes.
+Metal's x86-64 search helper took **21.9% less time** on four 32,769-byte fields with a first match at 128. This was one of two [repeatable slowdowns](bounded_search.md#does-input-order-change-the-result) in the last study. The other, two 65,537-byte fields, remains unresolved. Neither change resolved at the program level. All 52 program cases remained open against prior Metal in both timing modes.
 
-The new helper improved 89 of 608 conditions, lost three and left 516 unresolved against prior Metal Lang. All three losses were in runs of 128 calls. The helper still lost 252 comparisons with libc. The cases emphasize boundaries and previous losses. Their proportions do not estimate application speed.
+The new helper improved 89 of 608 conditions, lost three and left 516 unresolved against prior Metal. All three losses were in runs of 128 calls. The helper still lost 252 comparisons with libc. The cases emphasize boundaries and previous losses. Their proportions do not estimate application speed.
 
 ## Why check another group?
 
 The four-field C program built with GCC 16.2.1 calls `memchr` in a loop at file offset 0x1325. Clang 23.1.5 calls it at 0x1532, 0x155d, 0x1580 and 0x15a3. The host resolved `memchr` to glibc's AVX2 implementation at 0x175ec0. It tests vectors individually before combining four 32-byte comparisons per iteration at 0x175fc0. The Rust 1.99.0 program checked bytes at 0x19243, 0x19293, 0x192f4 and 0x19355. These offsets identify the measured process binaries. The [generator](bounded_search.py) produces the fixed-count sources and the [record generator](scan_records.py) builds the variable loop.
 
-Metal Lang must work on an SSE2 machine before it knows whether it can use AVX2. After 128 misses, the old helper chose a scan length, aligned the cursor, combined four 16-byte masks and then inspected the individual masks on a hit. A long field could take a different branch from a short one even when both matches were at 128.
+Metal must work on an SSE2 machine before it knows whether it can use AVX2. After 128 misses, the old helper chose a scan length, aligned the cursor, combined four 16-byte masks and then inspected the individual masks on a hit. A long field could take a different branch from a short one even when both matches were at 128.
 
 The [new helper](../../native/task/runtime.s) reuses the four ordered mask checks for bytes 128 through 191. It advances the pending counter at the same point as before. On a miss it selects a full scan or the 2 KiB window with conditional moves. In the latter case, 29 aligned groups bring it to the same first unchecked byte as the previous 30. A cached vector choice, a partial probe and the fifth qualifying search retain their own paths. The [ABI](../../native/task/abi.md#forward-byte-search) describes each case.
 
-The [compiler](../../src/task_native.s) adjusts the remaining-length comparison to account for 192 checked bytes. The absolute thresholds stay fixed. Multiplying the validated key by 0x01010101 and shuffling the word saves three bytes. This keeps both versions of the helper at 1,005 bytes. All eight Metal Lang executables retained their sizes. No compile-time, energy or memory gain was measured.
+The [compiler](../../src/task_native.s) adjusts the remaining-length comparison to account for 192 checked bytes. The absolute thresholds stay fixed. Multiplying the validated key by 0x01010101 and shuffling the word saves three bytes. This keeps both versions of the helper at 1,005 bytes. All eight Metal executables retained their sizes. No compile-time, energy or memory gain was measured.
 
 [Lean](../../proofs/ByteScan.lean) checks the broadcast arithmetic, the aligned restart at 192, the bounds on the two possible ends and the window length. The model assumes a valid slice and a correct dispatch state. [Guard tests](../../tests/slices.c) exercise all 256 keys, both ends of protected mappings, all four pending counts below twelve and competing matches. The [test driver](../../tests/slices.py) checks the emitted bytes and execution on native x86-64 and emulated CPU profiles.
 
@@ -29,9 +29,9 @@ The [program results](history/scan_restart/programs.json) include instruction co
 | 8,192 | 2,048 | 2,496 | 2,560 |
 | 32,768 | Miss | 35,112 | 35,176 |
 
-The program study includes 36 fixed-count cases and 16 variable loops. The fixed set rechecks all 18 conditions from the previous follow-up. The others test earlier hits, the transition past 191 and long misses. The prior Metal Lang and competitor binaries all matched the corresponding [fixed](history/bounded_search/programs.json) or [loop](history/third_group/programs.json) records. The baseline was [4b3aa82](https://github.com/ParkerrDev/metal-lang/commit/4b3aa826827cf93eb09b6ce02e2da79b6b79cf75). The candidate changed the native search and its length operand. Historical data keys use `Kern` for Metal Lang.
+The program study includes 36 fixed-count cases and 16 variable loops. The fixed set rechecks all 18 conditions from the previous follow-up. The others test earlier hits, the transition past 191 and long misses. The prior Metal and competitor binaries all matched the corresponding [fixed](history/bounded_search/programs.json) or [loop](history/third_group/programs.json) records. The baseline was [4b3aa82](https://github.com/ParkerrDev/metal-lang/commit/4b3aa826827cf93eb09b6ce02e2da79b6b79cf75). The candidate changed the native search and its length operand. Historical data keys use `Kern` for Metal.
 
-Each cell counts faster / unresolved / slower for Metal Lang.
+Each cell counts faster / unresolved / slower for Metal.
 
 | Peer | Launch through exit | Prepared work |
 | --- | ---: | ---: |
@@ -40,11 +40,11 @@ Each cell counts faster / unresolved / slower for Metal Lang.
 | Clang | 52 / 0 / 0 | 44 / 8 / 0 |
 | Rust | 52 / 0 / 0 | 38 / 14 / 0 |
 
-At 32,769 bytes and a first match at 128, prepared time divided by prior Metal Lang time was 0.982 [0.915, 1.037] and 1.007 [0.949, 1.083] for the two four-field schedules. The intervals allow either direction. Prepared time includes start and completion signals around the work.
+At 32,769 bytes and a first match at 128, prepared time divided by prior Metal time was 0.982 [0.915, 1.037] and 1.007 [0.949, 1.083] for the two four-field schedules. The intervals allow either direction. Prepared time includes start and completion signals around the work.
 
 ## Helper outcomes
 
-The [isolated runs](history/scan_restart/helpers.csv) used the code from both measured Metal Lang images, with each helper at its original offset within a page. The [harness](prefix_batches.c) checks every reply. Each sequence starts with a fresh Metal Lang feature byte and repeatedly searches one warm field. Libc reuses its resolved implementation. The measured time includes indirect calls, iteration and checks. A program reads separate fields.
+The [isolated runs](history/scan_restart/helpers.csv) used the code from both measured Metal images, with each helper at its original offset within a page. The [harness](prefix_batches.c) checks every reply. Each sequence starts with a fresh Metal feature byte and repeatedly searches one warm field. Libc reuses its resolved implementation. The measured time includes indirect calls, iteration and checks. A program reads separate fields.
 
 | Input set | Against prior Slop | Against libc | Identical-code differences |
 | --- | ---: | ---: | ---: |
@@ -52,11 +52,11 @@ The [isolated runs](history/scan_restart/helpers.csv) used the code from both me
 | Additional fixed inputs | 43 / 197 / 0 | 23 / 184 / 33 | 81 |
 | Loops | 38 / 168 / 3 | 31 / 89 / 89 | 20 |
 
-Identical code produced a resolved timing difference in 111 cases. Every such comparison stays open against both peers. This limits what can be concluded about small changes. At offsets 128 through 191, 81 of 213 conditions improved, 129 stayed open and three slowed against prior Metal Lang. At the same offsets, 23 lost to libc and the other 190 stayed open.
+Identical code produced a resolved timing difference in 111 cases. Every such comparison stays open against both peers. This limits what can be concluded about small changes. At offsets 128 through 191, 81 of 213 conditions improved, 129 stayed open and three slowed against prior Metal. At the same offsets, 23 lost to libc and the other 190 stayed open.
 
 ### Previously slower inputs
 
-The seven rows include all earlier fixed-field losses. The point estimate is the geometric mean of four ratios of Metal Lang time to prior Metal Lang time. The range spans the simultaneous intervals from two code placements and two programs. The two-field result at 65,537 bytes stays open because the identical-code interval was 0.906 to 0.998.
+The seven rows include all earlier fixed-field losses. The point estimate is the geometric mean of four ratios of Metal time to prior Metal time. The range spans the simultaneous intervals from two code placements and two programs. The two-field result at 65,537 bytes stays open because the identical-code interval was 0.906 to 0.998.
 
 | Fields | Width | First hit | Ratio | Interval range | Result |
 | ---: | ---: | ---: | ---: | ---: | --- |
@@ -82,7 +82,7 @@ All three losses used the variable-loop helper with 128 searches. After four qua
 
 The [program study](scan_restart.py) used two schedules per set, with five warmup blocks and 240 timed blocks. Each of the 120 orders of the five programs occurred twice per input and schedule. The [timer](measure.py) checked responses and exits across 254,800 launches including warmups. The [analysis](two_fields.py) resamples both individual blocks and groups of six. It keeps the wider 95% interval across the two methods, adjusted for all case and peer combinations in each set and schedule. Both schedules and both order-specific medians must agree.
 
-The [helper study](restart_helpers.py) used six warmup blocks and 60 timed blocks. Each of the six orders of three implementations occurred ten times per input. The two Metal Lang positions were swapped, then filled with identical candidate code for a control. [Paired intervals](copy_intervals.py) use 112,000 bootstrap draws, adjusted for both peers and every condition within each batch label, image and placement. A direction requires agreement across both placements and both programs, with no resolved difference on the identical control.
+The [helper study](restart_helpers.py) used six warmup blocks and 60 timed blocks. Each of the six orders of three implementations occurred ten times per input. The two Metal positions were swapped, then filled with identical candidate code for a control. [Paired intervals](copy_intervals.py) use 112,000 bootstrap draws, adjusted for both peers and every condition within each batch label, image and placement. A direction requires agreement across both placements and both programs, with no resolved difference on the identical control.
 
 All measurements ran at low priority on logical CPU 10 of one Intel Core i9-14900HX on AC in performance mode. All eight program captures and all 24 helper captures recorded rising throttle counts. All program captures and three helper captures flagged CPU pressure. Two helper captures flagged I/O pressure. Median system CPU activity ranged from 4.3% to 8.1% in the program runs and 7.7% to 17.4% in the helper runs. The [helper records](history/scan_restart/helpers.json) include numeric readings, digests and sampling gaps. Process and GPU visibility were partial. Brief activity can escape sampling. These are local development measurements. Independent evaluation remains open.
 

@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#060607">
-  <title>Metal Lang for the web</title>
-  <link rel="icon" href="../mark.svg?v=d5f260c0b4d6">
-  <link rel="stylesheet" href="../site.css?v=fb84ee0de05b">
-  <link rel="stylesheet" href="web.css?v=159ed7d6ad43">
-  <script type="module" src="demo.mjs"></script>
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6f8">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090a0d">
+  <title>Metal for the web</title>
+  <link rel="icon" href="../mark.svg?v=f9162e8fbe48">
+  <link rel="stylesheet" href="../site.css?v=706915082254">
+  <link rel="stylesheet" href="web.css?v=5c841f03d7cb">
+  <script type="module" src="demo.mjs?v=7a6cc26cfab6"></script>
 </head>
 <body>
   <header class="container">
-    <a class="brand" href="../"><img src="../mark.svg?v=d5f260c0b4d6" alt="" width="32" height="32">Metal Lang</a>
+    <a class="brand" href="../"><img src="../mark.svg?v=f9162e8fbe48" alt="" width="32" height="32">Metal</a>
     <nav aria-label="WebAssembly">
       <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/web.md">Web guide</a>
       <a class="github" href="https://github.com/ParkerrDev/metal-lang/tree/master/docs/web"><img width="18" height="18" src="../logos/github.svg" alt="">Source</a>
@@ -23,8 +23,9 @@
   <main class="container">
     <div class="headline">
       <div>
-        <h1>Metal Lang for the <span>web.</span></h1>
-        <p>One call per frame. Metal Lang computes every pixel in WebAssembly.</p>
+        <div class="label">WebAssembly</div>
+        <h1>Metal in <span>your browser.</span></h1>
+        <p>Move the light. Metal computes every pixel in one call per frame.</p>
       </div>
       <a href="ripples.wasm" download>Download scalar .wasm <span aria-hidden="true">↓</span></a>
     </div>
@@ -40,10 +41,10 @@
         <h2 id="code-title">Run it in your app</h2>
         <a href="ripples-simd.wasm" download>ripples-simd.wasm ↓</a>
         <a href="ripples.kn" download="ripples.mlang">ripples.mlang ↓</a>
-        <a href="../downloads/metallang-web.zip" download>Web SDK ↓</a>
+        <a href="../downloads/metal-web.zip" download>Web SDK ↓</a>
       </div>
-      <pre><code><em>import</em> { loadMetalLang } <em>from</em> './metallang.mjs'
-<em>const</em> kernel = <em>await</em> loadMetalLang({
+      <pre><code><em>import</em> { loadMetal } <em>from</em> './metal.mjs'
+<em>const</em> kernel = <em>await</em> loadMetal({
   scalar: './ripples.wasm',
   simd: './ripples-simd.wasm'
 })

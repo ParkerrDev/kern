@@ -6,7 +6,7 @@ one named table and emits its rows as a single KTL1 record, without the
 magic. An empty result emits nothing. From the checkout root:
 
 ```sh
-./metallang build forms/native/rows.kn --include . --io -o build/rows
+./metal build forms/native/rows.kn --include . --io -o build/rows
 python3 -B -c 'from forms.storage import encode
 from forms.table import Table
 import sys
@@ -39,7 +39,7 @@ To encode a table after reading or replaying it, include
 [pack.kn](pack.kn) and [encode.kn](encode.kn) after the reader. Omit
 pack.kn if using write.kn, which already includes it.
 
-```metallang
+```metal
 task {
   include "forms/native/storage.kn"
   include "forms/native/pack.kn"

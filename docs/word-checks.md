@@ -1,8 +1,8 @@
 # Bitwise proofs on the ordinary check path
 
-[Try the masks](https://parkerrdev.github.io/metal-lang/#word-laws) or run `./metallang check examples/toggle.kn`.
+[Try the masks](https://parkerrdev.github.io/metal-lang/#word-laws) or run `./metal check examples/toggle.kn`.
 
-```metallang
+```metal
 fn main(x,p)=bxor(x,p)
 law undo(x,p)=main(main(x,p),p)==x
 never fixed(x)=main(x,1)==x
@@ -14,15 +14,15 @@ XOR cancels when applied twice with the same mask. With mask 1 the low bit alway
 
 [The driver](../src/driver.s) tries [word equations](../src/bitwise.s) on standalone pure programs that use bitwise operations. Each output bit depends on the same bit of each input. One assignment to those input bits checks all 64 positions in parallel. Eight input slots give at most 256 assignments per pass. Constants keep their original bit patterns.
 
-A single position where equality is impossible can prove that two words must differ. Conversely, different positions may need different input assignments. Consider `bit(x,15)==5 && bit(x,240)==160`. The low byte must be 165. Metal Lang assembles a candidate from the bits of admissible assignments, then evaluates all the original assertions again on whole signed words. A failure of a bitwise approximation alone cannot justify a counterexample. A strict challenge still requires one consistent alternative implementation.
+A single position where equality is impossible can prove that two words must differ. Conversely, different positions may need different input assignments. Consider `bit(x,15)==5 && bit(x,240)==160`. The low byte must be 165. Metal assembles a candidate from the bits of admissible assignments, then evaluates all the original assertions again on whole signed words. A failure of a bitwise approximation alone cannot justify a counterexample. A strict challenge still requires one consistent alternative implementation.
 
-Run `./metallang check examples/distinct.kn` to check [three laws](../examples/distinct.kn) with a single inequality in the premises. In the first, a nonzero mask must change its input. Try to make the output equal the input. This forces the mask to zero at every position. There is no position left to satisfy `m!=0`. In contrast, if only the low eight bits of the output have to match, a mask of 256 works.
+Run `./metal check examples/distinct.kn` to check [three laws](../examples/distinct.kn) with a single inequality in the premises. In the first, a nonzero mask must change its input. Try to make the output equal the input. This forces the mask to zero at every position. There is no position left to satisfy `m!=0`. In contrast, if only the low eight bits of the output have to match, a mask of 256 works.
 
-[Lean](../proofs/WordWitness.lean) checks the feasibility and inequality rules on top of [the word model](../proofs/WordProof.lean). The argument assumes 64-bit inputs and only decomposes supported conjunctions. It does not establish correctness of the assembly verifier. Metal Lang requires evidence that each symbolic input fits before using the word rule. Unsupported formulas and exhausted budgets keep the original solver path. Multiple inequalities in the premises, symbolic arithmetic or a mixed script may still require Z3. The [language reference](language.md#bitwise-laws) describes the flags.
+[Lean](../proofs/WordWitness.lean) checks the feasibility and inequality rules on top of [the word model](../proofs/WordProof.lean). The argument assumes 64-bit inputs and only decomposes supported conjunctions. It does not establish correctness of the assembly verifier. Metal requires evidence that each symbolic input fits before using the word rule. Unsupported formulas and exhausted budgets keep the original solver path. Multiple inequalities in the premises, symbolic arithmetic or a mixed script may still require Z3. The [language reference](language.md#bitwise-laws) describes the flags.
 
 ## Independent checks
 
-The [differential test](../tests/word_models.py) generates 320 laws and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Metal Lang's SMT output. Metal Lang agreed on both CPU targets.
+The [differential test](../tests/word_models.py) generates 320 laws and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Metal's SMT output. Metal agreed on both CPU targets.
 
 | Claims | Valid | False | Counterexamples replayed across both targets |
 | --- | ---: | ---: | ---: |
@@ -61,13 +61,13 @@ The [100 raw observations](../bench/word-checks.json) retain elapsed nanoseconds
 On x86-64 Linux with the [build dependencies](../README.md), prepare a separate checkout of the baseline. Run the driver from the new checkout so both compilers see the same files. Pick an available CPU if 10 is unavailable.
 
 ```sh
-make metallang cross solver
+make metal cross solver
 make raw-ports-test
 git clone https://github.com/ParkerrDev/metal-lang.git build/baseline
 git -C build/baseline checkout --detach b9d703c8137767f57f607119a39fa44b8f2cffe1
 make -C build/baseline slop solver
 python3 -B -m evaluation.observe run --cpu 10 -o build/words.host.json -- \
-  python3 -B -m bench.word_checks build/baseline/kern ./metallang build/words.json
+  python3 -B -m bench.word_checks build/baseline/kern ./metal build/words.json
 python3 -B -m evaluation.observe report build/words.host.json
 ```
 

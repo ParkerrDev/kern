@@ -1,6 +1,6 @@
 # Computing distances around a period
 
-**The new portable Metal Lang renderer took less time in four comparisons with the previous SDK, tied in three and took longer in one.** Both Node and Chromium medians fell at both sizes. WebKit took 1.32% longer at 960 × 400. Compared with the fastest of five other compilers using the same distance calculation, Metal Lang led in six cases, tied in one and trailed in one. Including a hand-edited AssemblyScript control gave three leads, one tie and four losses.
+**The new portable Metal renderer took less time in four comparisons with the previous SDK, tied in three and took longer in one.** Both Node and Chromium medians fell at both sizes. WebKit took 1.32% longer at 960 × 400. Compared with the fastest of five other compilers using the same distance calculation, Metal led in six cases, tied in one and trailed in one. Including a hand-edited AssemblyScript control gave three leads, one tie and four losses.
 
 ## What the compiler can combine
 
@@ -8,7 +8,7 @@ The [paired renderer](../../src/wasm_lanes.s) combines two periodic functions. E
 
 The previous [portable loop](suffix.md) rotated both indices by the shared radius and looked up the heights in a single 16-byte table. That required matching radii from one to eight and a period of at least twice the radius. It supported periods up to 256.
 
-Metal Lang can now use **different radii from 1 through 32,767** and a common power-of-two period from 2 through 32,768. The number of index bits plus the input shift still has to fit in 16 bits for each term. The compiler still checks independent use of the two terms, their weights and the range of every intermediate used in the transformation.
+Metal can now use **different radii from 1 through 32,767** and a common power-of-two period from 2 through 32,768. The number of index bits plus the input shift still has to fit in 16 bits for each term. The compiler still checks independent use of the two terms, their weights and the range of every intermediate used in the transformation.
 
 For a period of 32, each index occupies the top five bits of a halfword. An arithmetic shift right by eleven treats the upper half of the period as negative. The absolute value is the distance to the nearest peak. Subtracting it from the radius with unsigned saturation gives the height.
 
@@ -43,11 +43,11 @@ Fastest source uses the lowest pooled median among C, C++, Rust, Zig and Assembl
 | distance | 5 | 3 |
 | lookup | 4 | 4 |
 
-The first column of counts compares each pooled result against compiler outputs with each order's separate outcome. The second counts cases where the gap to the fastest compiler output was no larger than the spread between two instances of the same Metal Lang binary. Neither count is a confidence interval.
+The first column of counts compares each pooled result against compiler outputs with each order's separate outcome. The second counts cases where the gap to the fastest compiler output was no larger than the spread between two instances of the same Metal binary. Neither count is a confidence interval.
 
-At 960 × 400, Metal Lang beat all five compiler outputs in all 44 Node blocks. Hoisted AS beat Metal Lang in 38. On Chromium, Hoisted AS also won 38 blocks. The WebKit lead over AssemblyScript was 1.39 microseconds, as small as the gap between the two Metal Lang instances after rounding. The Firefox median tied AssemblyScript.
+At 960 × 400, Metal beat all five compiler outputs in all 44 Node blocks. Hoisted AS beat Metal in 38. On Chromium, Hoisted AS also won 38 blocks. The WebKit lead over AssemblyScript was 1.39 microseconds, as small as the gap between the two Metal instances after rounding. The Firefox median tied AssemblyScript.
 
-At 2,400 × 160 in WebKit, AssemblyScript led Metal Lang by 2.78 microseconds and won 29 of 44 paired blocks. The slower Metal Lang copy took 72.22 microseconds against 69.44 for Metal Lang and 66.67 for AssemblyScript. On Node, Metal Lang beat Hoisted AS in 31 blocks but trailed it by 0.12 microseconds at the median.
+At 2,400 × 160 in WebKit, AssemblyScript led Metal by 2.78 microseconds and won 29 of 44 paired blocks. The slower Metal copy took 72.22 microseconds against 69.44 for Metal and 66.67 for AssemblyScript. On Node, Metal beat Hoisted AS in 31 blocks but trailed it by 0.12 microseconds at the median.
 
 ## Time change within each implementation
 
@@ -77,11 +77,11 @@ Each cell below counts faster, equal and slower paired blocks for distance again
 | wide | firefox | 11/13/20 | 6/9/29 | 8/11/25 | 12/10/22 | 8/13/23 | 16/18/10 | 8/10/26 |
 | wide | webkit | 8/16/20 | 23/3/18 | 26/2/16 | 22/0/22 | 21/1/22 | 21/2/21 | 18/4/22 |
 
-The same arithmetic had different costs across implementations. On Node, AssemblyScript's median fell by 21.66% on Scene and 17.30% on Wide. The hand-edited version saved 0.89% and 1.98%. On Firefox, both Metal Lang medians tied the previous SDK, although the new version lost more paired blocks than it won at each size.
+The same arithmetic had different costs across implementations. On Node, AssemblyScript's median fell by 21.66% on Scene and 17.30% on Wide. The hand-edited version saved 0.89% and 1.98%. On Firefox, both Metal medians tied the previous SDK, although the new version lost more paired blocks than it won at each size.
 
 ## Portable frame times
 
-Times are median milliseconds per frame. Copy is a second instance of Metal Lang in the same mode. In each paired table, counts are faster, equal and slower blocks for Metal Lang against that column.
+Times are median milliseconds per frame. Copy is a second instance of Metal in the same mode. In each paired table, counts are faster, equal and slower blocks for Metal against that column.
 
 ### Signed distance
 
@@ -133,7 +133,7 @@ Times are median milliseconds per frame. Copy is a second instance of Metal Lang
 
 ## Relaxed controls
 
-The first pair of counts compares relaxed Metal Lang with relaxed Hoisted AS. The last compares portable Metal Lang using distance with relaxed Metal Lang.
+The first pair of counts compares relaxed Metal with relaxed Hoisted AS. The last compares portable Metal using distance with relaxed Metal.
 
 | Frame | Engine | Slop relaxed | Hoisted relaxed | Slop vs hoisted | Distance vs Slop relaxed |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -148,7 +148,7 @@ The first pair of counts compares relaxed Metal Lang with relaxed Hoisted AS. Th
 
 ## What ran
 
-The [builder](radii.py) starts from the [six-language sources](six.py). For the new versions it removes the two column rotations and replaces the unsigned shift and table lookup with an arithmetic shift, absolute value and unsigned saturating subtraction. Both versions keep the same two dot products. Only Hoisted AS uses a hand-edited AssemblyScript module. Its change keeps the radii outside the hot loop, just as the previous version hoisted the lookup table. The Metal Lang input stays scalar. C and C++ produce byte-identical modules for each method and both timings are retained.
+The [builder](radii.py) starts from the [six-language sources](six.py). For the new versions it removes the two column rotations and replaces the unsigned shift and table lookup with an arithmetic shift, absolute value and unsigned saturating subtraction. Both versions keep the same two dot products. Only Hoisted AS uses a hand-edited AssemblyScript module. Its change keeps the radii outside the hot loop, just as the previous version hoisted the lookup table. The Metal input stays scalar. C and C++ produce byte-identical modules for each method and both timings are retained.
 
 All lookup versions and the relaxed controls must match the corresponding hashes from the [compiled suffix study](history/suffix/scene.json). Each [raw file](history/radii) includes tool versions, module and source hashes, runtime versions, module creation order, execution order, verification counts and block times.
 
@@ -161,7 +161,7 @@ Both runs used CPU 27 on the same Linux x86-64 host, Node v26.14.0, Chromium 159
 
 ## Machine code
 
-In the optimized V8 x86-64 capture, the old portable Metal Lang loop used a logical shift, a constant address, `vpaddusb` with a memory operand and `vpshufb` to implement the standard byte lookup. The new loop uses `vpsraw`, `vpabsw` and `vpsubusw`. The two signed dot products and the minimum remain. WebKit also emitted `vpabsw` and `vpsubusw`. In V8, Metal Lang and Hoisted AS keep vector constants in registers across groups. The compiler-produced AssemblyScript loop still materializes weights inside the loop.
+In the optimized V8 x86-64 capture, the old portable Metal loop used a logical shift, a constant address, `vpaddusb` with a memory operand and `vpshufb` to implement the standard byte lookup. The new loop uses `vpsraw`, `vpabsw` and `vpsubusw`. The two signed dot products and the minimum remain. WebKit also emitted `vpabsw` and `vpsubusw`. In V8, Metal and Hoisted AS keep vector constants in registers across groups. The compiler-produced AssemblyScript loop still materializes weights inside the loop.
 
 | Build | Wasm bytes | V8 Liftoff bytes | V8 TurboFan bytes |
 | --- | ---: | ---: | ---: |
@@ -182,7 +182,7 @@ In the optimized V8 x86-64 capture, the old portable Metal Lang loop used a logi
 | Slop relaxed | 2583 | 6576 | 8880 |
 | Hoisted relaxed | 2175 | 4140 | 6936 |
 
-[Code sizes](history/radii/tiers.json) cover the instruction regions of all defined functions. Capture runs separately from timing. Metal Lang saved eight Wasm bytes, nine gzip bytes, 96 V8 baseline bytes and 208 optimized bytes on the portable path.
+[Code sizes](history/radii/tiers.json) cover the instruction regions of all defined functions. Capture runs separately from timing. Metal saved eight Wasm bytes, nine gzip bytes, 96 V8 baseline bytes and 208 optimized bytes on the portable path.
 
 ## Reproduce
 

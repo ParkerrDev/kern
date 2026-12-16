@@ -97,10 +97,10 @@ def archive(arch, files, *, project="kern"):
     return compress(tar.getvalue())
 
 
-def metallang_archive(arch, files):
+def metal_archive(arch, files):
     # Retain all binary images and original receipts, including the source revision.
     note = files["README.txt"].replace(b"ParkerrDev/kern/", b"ParkerrDev/metal-lang/")
-    return archive(arch, {**files, "README.txt": b"Metal Lang\n\n" + note}, project="metallang")
+    return archive(arch, {**files, "README.txt": b"Metal\n\n" + note}, project="metal")
 
 
 def package(root, out):
@@ -138,14 +138,14 @@ def package(root, out):
             f"Sources and limitations at https://github.com/ParkerrDev/kern/tree/{REV}\n"
         ).encode()
         downloads[f"kern-linux-{arch}.tar.gz"] = archive(arch, files)
-        bundles[f"metallang-linux-{arch}.tar.gz"] = metallang_archive(arch, files)
+        bundles[f"metal-linux-{arch}.tar.gz"] = metal_archive(arch, files)
         record["native"][arch] = {t: json.loads(files[f"receipts/{t}.json"]) for t in (*TOOLS, "bearer")}
         debug = json.loads((log / "gdb.json").read_bytes())
         check_debugger(debug, arch)
         record["debugger"][arch] = debug
     record["archives_sha256"] = {name: sha(data) for name, data in downloads.items()}
     downloads["SHA256SUMS"] = checksums(downloads)
-    downloads["metallang-linux.sha256"] = checksums(bundles)
+    downloads["metal-linux.sha256"] = checksums(bundles)
     downloads.update(bundles)
     evidence = out / "evaluation/evidence" / ("conformance-" + RUN)
     dest = out / "docs/downloads"

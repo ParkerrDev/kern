@@ -1,16 +1,16 @@
 # Resuming comparisons after an equal prefix
 
-**Metal Lang took less time than Metal Lang 85ce9b3 on 29 of 304 x86-64 comparison inputs.** The other 275 results remain unresolved. The prepared program grew by 52 bytes.
+**Metal took less time than Metal 85ce9b3 on 29 of 304 x86-64 comparison inputs.** The other 275 results remain unresolved. The prepared program grew by 52 bytes.
 
-Metal Lang beat all three external programs on 245 inputs. At least one beat Metal Lang on 5. The other 54 have no established loss and at least one open comparison. These are development inputs on one shared laptop. CPU pressure and rising throttle counters affected both schedules. Independent replication and acceptance remain open.
+Metal beat all three external programs on 245 inputs. At least one beat Metal on 5. The other 54 have no established loss and at least one open comparison. These are development inputs on one shared laptop. CPU pressure and rising throttle counters affected both schedules. Independent replication and acceptance remain open.
 
-The [previous study](short_masks.md) found 19 inputs where an external program won. Twelve now favor Metal Lang against all three programs. Two remain open. Five still favor Clang. All 14 that left the loss column improved in a paired comparison against 85ce9b3. Across the rest of the suite, 8 earlier wins reopened and 14 open inputs became wins. A change in external verdict between studies alone cannot establish a speedup.
+The [previous study](short_masks.md) found 19 inputs where an external program won. Twelve now favor Metal against all three programs. Two remain open. Five still favor Clang. All 14 that left the loss column improved in a paired comparison against 85ce9b3. Across the rest of the suite, 8 earlier wins reopened and 14 open inputs became wins. A change in external verdict between studies alone cannot establish a speedup.
 
 ## What the binaries do
 
 The [source generator](window_comparisons.py) gives each program the same width, stride, offset and records. Both C builds loop over `memcmp`. Rust zips two sequences of slice windows, steps by the stride and compares each pair. The measured GCC and Clang binaries call `memcmp` at 0x13e8 and 0x154b. The Rust binary calls it through the relocation at 0x5f070 from 0x19f4f. The three binaries match the [previous study](short_masks.md). The host's libc selected `__memcmp_avx2_movbe` at 0x176160. After checking 32 bytes at 0x17616e and 0x176172 it can return on the first nonzero incremented mask. Every new record gets that early check.
 
-Metal Lang 85ce9b3 could lose this advantage after one matching 64-byte prefix. For widths up to 768, a single late difference could send multiple records through full reverse scans. A few equal records could leave the rest of a batch on the general helper. At larger widths a second matching prefix in close succession also ended the inline loop, even if both records differed later.
+Metal 85ce9b3 could lose this advantage after one matching 64-byte prefix. For widths up to 768, a single late difference could send multiple records through full reverse scans. A few equal records could leave the rest of a batch on the general helper. At larger widths a second matching prefix in close succession also ended the inline loop, even if both records differed later.
 
 The [measured patch](history/suffix_retry/measured.patch) changes how the [x86-64 loop](../../src/task_repeat.s) handles these matches. The first 32 samples, 24-byte comparison, guarded lookahead and AVX2 checks remain the same.
 
@@ -21,7 +21,7 @@ The [measured patch](history/suffix_retry/measured.patch) changes how the [x86-6
 
 ### Which paths ran
 
-The [trace replay](suffix_trace.py) checks the [execution counts](history/suffix_retry/trace.json) for both measured Metal Lang programs on 64 changing-position inputs and 64 matched layouts. QEMU 11.1.4 used its max CPU model and disabled translation block chaining. Each translated block must match the executable bytes. Every run checks the reply, both markers and the accounting for all outputs. These runs are separate from the native timings.
+The [trace replay](suffix_trace.py) checks the [execution counts](history/suffix_retry/trace.json) for both measured Metal programs on 64 changing-position inputs and 64 matched layouts. QEMU 11.1.4 used its max CPU model and disabled translation block chaining. Each translated block must match the executable bytes. Every run checks the reply, both markers and the accounting for all outputs. These runs are separate from the native timings.
 
 | Input | Records | Ordinary loop before / after | Reverse groups before / after | Single reverse retries after | Helper retries before / after |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -40,9 +40,9 @@ For `211-near-0`, the previous build left the inline loop after 25 post-sample a
 
 ### Where alignment matters
 
-Each family of [matched layouts](offset_records.py) uses identical records at four starting offsets. The stride is a multiple of 64. For each Metal Lang build, the recorded path counts were identical across all four starts within each family. The counts cannot explain the four losses to Clang on packed differences at offset 29.
+Each family of [matched layouts](offset_records.py) uses identical records at four starting offsets. The stride is a multiple of 64. For each Metal build, the recorded path counts were identical across all four starts within each family. The counts cannot explain the four losses to Clang on packed differences at offset 29.
 
-The host reports 64-byte cache lines. In Clang's image the buffers start at 0x6040c0 and 0x7040c0. Its first 32-byte comparison covers positions 29 through 60 in a line. GCC places its buffers at 0x384090 and 0x284090, both 16 bytes into a line. Metal Lang also starts 16 bytes in. Its 24-byte check spans positions 45 through 68 across two lines per input. This is consistent with an alignment penalty. The instructions differ too, so the timing comparison cannot isolate the cause.
+The host reports 64-byte cache lines. In Clang's image the buffers start at 0x6040c0 and 0x7040c0. Its first 32-byte comparison covers positions 29 through 60 in a line. GCC places its buffers at 0x384090 and 0x284090, both 16 bytes into a line. Metal also starts 16 bytes in. Its 24-byte check spans positions 45 through 68 across two lines per input. This is consistent with an alignment penalty. The instructions differ too, so the timing comparison cannot isolate the cause.
 
 ### Pilots and controls
 
@@ -52,7 +52,7 @@ The [trace tests](test_pairs.py) reject altered translated bytes, a jump to an u
 
 ## Results
 
-Each cell counts **faster / open / slower** for the candidate. An open comparison leaves the direction uncertain. Both Metal Lang builds produced byte-identical field controls.
+Each cell counts **faster / open / slower** for the candidate. An open comparison leaves the direction uncertain. Both Metal builds produced byte-identical field controls.
 
 | Inputs | Prior Slop | GCC C | Clang C | Rust |
 | --- | ---: | ---: | ---: | ---: |
@@ -68,13 +68,13 @@ Each cell counts **faster / open / slower** for the candidate. An open compariso
 | Fields, prepared | 0 / 16 / 0 | 16 / 0 / 0 | 16 / 0 / 0 | 15 / 1 / 0 |
 | All cases | 29 / 307 / 0 | 304 / 32 / 0 | 291 / 40 / 5 | 294 / 42 / 0 |
 
-* **Seven or eight early differences between matches.** All 16 matched layouts at widths 211 and 723 improved against prior Metal Lang. Time estimates fell by 20.8% to 36.9% across the two schedules. Fifteen beat all external controls. At 723 bytes, offset zero, with seven early differences, the comparison against Clang remains open.
-* **Alternating runs at width 769.** Time fell by 7.5% and 9.6% against prior Metal Lang. The first interval against Clang still includes one. The same width with one equal record in 23 took an estimated 2.8% and 2.3% more time than prior Metal Lang. Both of those intervals include one.
-* **Remaining losses.** The four packed cases at offset 29 took 11.6% to 43.9% more time than Clang. A fifth loss at width 1024 and offset zero took 5.2% and 9.3% more time. All five remain open against prior Metal Lang.
+* **Seven or eight early differences between matches.** All 16 matched layouts at widths 211 and 723 improved against prior Metal. Time estimates fell by 20.8% to 36.9% across the two schedules. Fifteen beat all external controls. At 723 bytes, offset zero, with seven early differences, the comparison against Clang remains open.
+* **Alternating runs at width 769.** Time fell by 7.5% and 9.6% against prior Metal. The first interval against Clang still includes one. The same width with one equal record in 23 took an estimated 2.8% and 2.3% more time than prior Metal. Both of those intervals include one.
+* **Remaining losses.** The four packed cases at offset 29 took 11.6% to 43.9% more time than Clang. A fifth loss at width 1024 and offset zero took 5.2% and 9.3% more time. All five remain open against prior Metal.
 
 ### Time ratios
 
-Each cell gives the candidate time divided by the control time and the simultaneous interval. Values below one favor Metal Lang. The table includes every change established against the previous build, every remaining loss and selected open comparisons. Decisions use unrounded values.
+Each cell gives the candidate time divided by the control time and the simultaneous interval. Values below one favor Metal. The table includes every change established against the previous build, every remaining loss and selected open comparisons. Decisions use unrounded values.
 
 | Study | Input | Control | Schedule 1 | Schedule 2 |
 | --- | --- | --- | --- | --- |
@@ -124,7 +124,7 @@ Each cell gives the candidate time divided by the control time and the simultane
 
 ## What the timings establish
 
-The [test suite](test_pairs.py) checks that each input, expected reply, measurement module and external executable matches the [preceding experiment](short_masks.md). The old Metal Lang executable becomes the new release control. The historical data labels `Kern` and `Prior` denote the candidate and Metal Lang 85ce9b3. GCC 16.2.1 and Clang 23.1.5 compile the same C source. Rust uses version 1.99.0. These are results for particular programs on one shared computer.
+The [test suite](test_pairs.py) checks that each input, expected reply, measurement module and external executable matches the [preceding experiment](short_masks.md). The old Metal executable becomes the new release control. The historical data labels `Kern` and `Prior` denote the candidate and Metal 85ce9b3. GCC 16.2.1 and Clang 23.1.5 compile the same C source. Rust uses version 1.99.0. These are results for particular programs on one shared computer.
 
 The [harness](measure.py) checked 806,400 measured replies and 16,800 warmups. Each case used two schedules with five warmup blocks followed by 240 measured blocks. Each block runs all five programs. Every permutation occurs twice after warmup. Prepared times start after loading inputs and include synchronization. Whole-program times include startup, I/O and exit. The field controls use [additional correctness probes](field_checks.py).
 
@@ -142,7 +142,7 @@ The [estimator](two_fields.py) computes the geometric mean of paired time ratios
 | Stripped native compiler | 247,656 | 247,712 |
 | Stripped cross-compiler | 283,640 | 283,640 |
 
-The comparison program grew by 52 bytes. Both compiler text sizes increased by 56 bytes. The stripped cross-compiler stayed the same size. GNU `size` and `objcopy --strip-all` measured the study builds. The GCC, Clang and Rust comparison programs occupy 16,712, 16,736 and 526,920 bytes. Those sizes exclude dynamically linked libraries. Metal Lang has no dynamic section. These measurements do not settle compilation time, memory use or energy cost. A [separate memory study](marker_memory.md) sampled each program after preparation and after the comparison, before it sent its reply.
+The comparison program grew by 52 bytes. Both compiler text sizes increased by 56 bytes. The stripped cross-compiler stayed the same size. GNU `size` and `objcopy --strip-all` measured the study builds. The GCC, Clang and Rust comparison programs occupy 16,712, 16,736 and 526,920 bytes. Those sizes exclude dynamically linked libraries. Metal has no dynamic section. These measurements do not settle compilation time, memory use or energy cost. A [separate memory study](marker_memory.md) sampled each program after preparation and after the comparison, before it sent its reply.
 
 ### System load
 

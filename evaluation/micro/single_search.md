@@ -1,6 +1,6 @@
 # A single byte search can skip CPU detection
 
-On one x86-64 laptop the optimized Metal Lang program finished 19 of 27 prepared searches faster than the previous compiler's program. The individual runs measured 7.3% to 17.5% less time on those inputs. The other eight results were inconclusive. **All 27 whole-process comparisons with prior Metal Lang remained inconclusive.** These are development measurements outside the scored suite.
+On one x86-64 laptop the optimized Metal program finished 19 of 27 prepared searches faster than the previous compiler's program. The individual runs measured 7.3% to 17.5% less time on those inputs. The other eight results were inconclusive. **All 27 whole-process comparisons with prior Metal remained inconclusive.** These are development measurements outside the scored suite.
 
 ## When the compiler can help
 
@@ -18,7 +18,7 @@ The measurements used the compiler changes on top of `f5abde5`. Rebuilding the c
 
 ## Program results
 
-The [paired results](single_search.json) compare the candidate with the Metal Lang compiler from `f5abde5`, two C builds and Rust. The measurement tools retain the historical image key `Kern` for Metal Lang and `Prior` for the control. Positions start at zero. Lower ratios favor the candidate. Each interval is simultaneous across inputs and peers in its run.
+The [paired results](single_search.json) compare the candidate with the Metal compiler from `f5abde5`, two C builds and Rust. The measurement tools retain the historical image key `Kern` for Metal and `Prior` for the control. Positions start at zero. Lower ratios favor the candidate. Each interval is simultaneous across inputs and peers in its run.
 
 | Prepared miss | Run 1 time ratio to prior Slop | Run 2 time ratio to prior Slop |
 | ---: | ---: | ---: |
@@ -45,7 +45,7 @@ The [follow-up](single_controls.json) used fresh lengths, offsets and keys. All 
 
 The first experiment used a 4 KiB search prefix for all long searches, including repeated ones. The [4,806 conditions](wider_prefix.csv) had 683 gains, 3,954 open results and 169 regressions against `78bc198`. The largest confirmed slowdown was 5.19% for 16 searches in 131,072 bytes at offset 2,971. Batches of 3, 4 and 16 searches accounted for 145 regressions. Those batches can pay for both extra SSE2 work and later detection. Libc won 3,471 conditions. This version was rejected.
 
-The [repeat check](repeated_search.py) compiles tasks with 2, 3, 4, 16, 128 and 2,048 calls. Both modes emitted byte-identical programs with prior and current Metal Lang in all 12 comparisons. Seven inputs per build included the worst case above, for 168 checked executions. That demonstrates unchanged code for these programs. It does not establish equal time for arbitrary tasks.
+The [repeat check](repeated_search.py) compiles tasks with 2, 3, 4, 16, 128 and 2,048 calls. Both modes emitted byte-identical programs with prior and current Metal in all 12 comparisons. Seven inputs per build included the worst case above, for 168 checked executions. That demonstrates unchanged code for these programs. It does not establish equal time for arbitrary tasks.
 
 The [single-search helper results](single_batches.csv) use the actual specialized helper and restrict the workload to one search. The grid covers 13 lengths, including both sides of the 128 KiB boundary. Each input runs a single fresh search, a search without storage, a comparison followed by a search, the reverse order, and a search between two preceding comparisons and one following comparison.
 
@@ -54,7 +54,7 @@ The [single-search helper results](single_batches.csv) use the actual specialize
 | Prior Slop | 331 | 374 | 0 |
 | Bounds-checked libc | 3 | 111 | 591 |
 
-For an 8,192-byte miss a fresh search took 10.3% of the previous Metal Lang time but 140.1% of libc time. At 131,073 bytes and a hit at 2,081, a fresh search still took 18.57 times libc time. These ratios use the geometric mean of four code placements. Startup costs and input handling help explain why program and isolated helper comparisons can point in different directions.
+For an 8,192-byte miss a fresh search took 10.3% of the previous Metal time but 140.1% of libc time. At 131,073 bytes and a hit at 2,081, a fresh search still took 18.57 times libc time. These ratios use the geometric mean of four code placements. Startup costs and input handling help explain why program and isolated helper comparisons can point in different directions.
 
 ## Method and limits
 

@@ -1,12 +1,12 @@
 # Reading large inputs on a page boundary
 
-**Metal Lang finished sooner than prior Metal Lang on 21 of 56 inputs. The other 35 remain unresolved.** The whole-process clock favored Metal Lang over GCC C, Clang C and Rust on all 56. The clock between markers recorded 47 joint wins, eight unresolved cases and one Clang win. Those counts apply to this host and the five pinned programs.
+**Metal finished sooner than prior Metal on 21 of 56 inputs. The other 35 remain unresolved.** The whole-process clock favored Metal over GCC C, Clang C and Rust on all 56. The clock between markers recorded 47 joint wins, eight unresolved cases and one Clang win. Those counts apply to this host and the five pinned programs.
 
 The [protocol](input_pages.md) fixed the 40 new inputs before timing them. The other 16 are all the earlier between-marker improvements and losses in the [lookahead experiment](lookahead_results.md). They are selected controls. They cannot estimate how often a new program will improve.
 
 ## Where the time changed
 
-The first clock runs from launch through exit, including file input, operand setup, handshakes and output. Each cell counts **faster / unresolved / slower** for Metal Lang. Joint requires a win against all three external builds. The last column is the median Metal Lang time divided by prior Metal Lang time across inputs and schedules. The last two rows summarize separate groups.
+The first clock runs from launch through exit, including file input, operand setup, handshakes and output. Each cell counts **faster / unresolved / slower** for Metal. Joint requires a win against all three external builds. The last column is the median Metal time divided by prior Metal time across inputs and schedules. The last two rows summarize separate groups.
 
 | Inputs | Prior Slop | GCC C | Clang C | Rust | Joint | Median vs prior |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -28,14 +28,14 @@ The five clear improvements among the new inputs span five operations. Each entr
 | integer_parse | 1,048,576 | 0.9801 [0.9623, 0.9982] | 0.9785 [0.9600, 0.9962] |
 | modular_add_loop | 1,048,576 | 0.9540 [0.9350, 0.9731] | 0.9597 [0.9400, 0.9796] |
 
-The second clock begins after the read and the two setup copies. It includes the start handshake and ends at the done marker. No change against prior Metal Lang cleared the decision rule on this clock.
+The second clock begins after the read and the two setup copies. It includes the start handshake and ends at the done marker. No change against prior Metal cleared the decision rule on this clock.
 
 | Inputs | Prior Slop | GCC C | Clang C | Rust | Joint | Median vs prior |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Earlier decisions | 0 / 16 / 0 | 16 / 0 / 0 | 13 / 2 / 1 | 16 / 0 / 0 | 13 / 2 / 1 | 0.9894 |
 | Eight operations | 0 / 40 / 0 | 39 / 1 / 0 | 39 / 1 / 0 | 35 / 5 / 0 | 34 / 6 / 0 | 0.9999 |
 
-The following table lists every loss on either clock. At offset 29 the first 16 bytes fit in one line in the Metal Lang program. The third word crosses into a second line. Clang calls the host `memcmp` with both 32-byte prefixes inside a single line. Moving the input leaves these operand addresses unchanged. The two earlier Clang wins at stride 1,088 remain unresolved here.
+The following table lists every loss on either clock. At offset 29 the first 16 bytes fit in one line in the Metal program. The third word crosses into a second line. Clang calls the host `memcmp` with both 32-byte prefixes inside a single line. Moving the input leaves these operand addresses unchanged. The two earlier Clang wins at stride 1,088 remain unresolved here.
 
 | Clock | Study | Input | Reference | Schedule 1 | Schedule 2 |
 | --- | --- | --- | --- | ---: | ---: |
@@ -43,7 +43,7 @@ The following table lists every loss on either clock. At offset 29 the first 16 
 
 ## Machine code and input location
 
-The [layout check](input_layout.py) compares both 14,346-byte executable images. Adding 4,080 to 29 little-endian fields accounts for every difference before the final CRC. Five fields address the packet. The others address later globals, private dispatch storage and the total mapping size. Metal Lang requests 9,441,433 bytes instead of 9,437,353, one extra virtual page after rounding. The compare loop bytes match exactly.
+The [layout check](input_layout.py) compares both 14,346-byte executable images. Adding 4,080 to 29 little-endian fields accounts for every difference before the final CRC. Five fields address the packet. The others address later globals, private dispatch storage and the total mapping size. Metal requests 9,441,433 bytes instead of 9,437,353, one extra virtual page after rounding. The compare loop bytes match exactly.
 
 The [read adapter](../../native/task/io-x86_64.s) validates the slice, adds the requested offset and passes that address to the kernel. The [C implementations](kernels.c) read into static packet storage. [Rust](../../bench/rust/src/bin/micro.rs) reserves a vector and uses the standard input reader. A separate [QEMU trace](history/input_pages/layout.json) on the 2,096,746-byte request for the remaining loss recorded the first destination addresses modulo 4,096. Every program returned the same bytes.
 
@@ -63,7 +63,7 @@ The optimized x86-64 compiler considers one ordinary byte buffer of at least 65,
 
 The [first patch](history/input_pages.patch) called the lexer for every token up to the read. That compiler produced the timed executable. The [shorter scan](history/input_seek.patch) checks source bytes for candidate reads and uses the same lexer for comments, strings and the call. Both builds produced the same executable on every rebuild of this task.
 
-This follow-up compares the prior compiler (Prior), the full token scan (Full) and the integrated scan (Seek). Time includes launching the compiler, writing the executable and waiting for exit. Each schedule runs all six orders once for warmup and 40 times for measurement. The same interval and order rules apply across three compiler comparisons. The integrated scan reduced the cost of the full scan. Its first schedule still took longer than prior Metal Lang. The second schedule did not establish a difference.
+This follow-up compares the prior compiler (Prior), the full token scan (Full) and the integrated scan (Seek). Time includes launching the compiler, writing the executable and waiting for exit. Each schedule runs all six orders once for warmup and 40 times for measurement. The same interval and order rules apply across three compiler comparisons. The integrated scan reduced the cost of the full scan. Its first schedule still took longer than prior Metal. The second schedule did not establish a difference.
 
 | Compilers | Schedule 1 | Schedule 2 | Decision |
 | --- | ---: | ---: | --- |
@@ -96,7 +96,7 @@ Each cell counts **lower / same / higher / mixed** sample medians in both schedu
 | Done | Clang C | 56 / 0 / 0 / 0 | 56 / 0 / 0 / 0 | 56 / 0 / 0 / 0 |
 | Done | Rust | 56 / 0 / 0 / 0 | 55 / 0 / 1 / 0 | 55 / 0 / 1 / 0 |
 
-Metal Lang used one more resident page than prior Metal Lang in both schedules on five inputs at ready and six at done. The six were the 437-byte records at stride 1,024 and starts 5 and 27, the 1 MiB checked sum, the 64 KiB hash lookup, the 256 KiB modular sum and the 4 KiB sort. The sort differed only at done. At done the 1 MiB hash lookup used more proportional and private memory than Rust.
+Metal used one more resident page than prior Metal in both schedules on five inputs at ready and six at done. The six were the 437-byte records at stride 1,024 and starts 5 and 27, the 1 MiB checked sum, the 64 KiB hash lookup, the 256 KiB modular sum and the 4 KiB sort. The sort differed only at done. At done the 1 MiB hash lookup used more proportional and private memory than Rust.
 
 ## Measurement limits and replay
 

@@ -34,7 +34,7 @@ def compile_examples(work):
     files = {"ripples.kn": (ROOT / "docs/web/ripples.kn").read_bytes(),
              "ripples.wasm": (BUILD / "ripples.wasm").read_bytes(),
              "ripples-simd.wasm": (BUILD / "ripples-simd.wasm").read_bytes(),
-             "metallang-web.html": web_demo.bundle().encode()}
+             "metal-web.html": web_demo.bundle().encode()}
     relaxed = work / "ripples-relaxed.wasm"
     subprocess.run([ROOT / "metallang", "build", "docs/web/ripples.kn", "--target", "wasm32",
                     "--batch", "--relaxed-simd", "-o", relaxed], cwd=ROOT, check=True, timeout=30)
@@ -118,7 +118,7 @@ def compile_examples(work):
 
 def package(work):
     files = compile_examples(work)
-    for item in ("metallang.mjs", "metallang.d.mts", "slop.mjs", "slop.d.mts", "kern.mjs", "worker.mjs", "kern.d.mts", "library.mjs", "library.d.mts",
+    for item in ("metal.mjs", "metal.d.mts", "metallang.mjs", "metallang.d.mts", "slop.mjs", "slop.d.mts", "kern.mjs", "worker.mjs", "kern.d.mts", "library.mjs", "library.d.mts",
                  "library-worker.mjs",
                  "chunks.mjs", "chunk-worker.mjs", "chunks.d.mts"):
         files[item] = (ROOT / "docs/web" / item).read_bytes()
@@ -131,16 +131,16 @@ def package(work):
     files["SHA256SUMS"] = "".join(
         f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(files.items())
     ).encode()
-    archive = work / "metallang-web.zip"
+    archive = work / "metal-web.zip"
     with ZipFile(archive, "w") as package_file:
         for name, data in sorted(files.items()):
-            entry = ZipInfo("metallang-web/" + name)
+            entry = ZipInfo("metal-web/" + name)
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             package_file.writestr(entry, data, compress_type=ZIP_DEFLATED, compresslevel=9)
     with ZipFile(archive) as package_file:
         package_file.extractall(work / "verify")
-    subprocess.run(["node", "check.mjs"], cwd=work / "verify/metallang-web", check=True, timeout=90)
+    subprocess.run(["node", "check.mjs"], cwd=work / "verify/metal-web", check=True, timeout=90)
     return archive.replace(BUILD / archive.name)
 
 

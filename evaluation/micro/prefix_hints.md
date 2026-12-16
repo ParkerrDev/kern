@@ -1,20 +1,20 @@
 # Prefetching both ends of a comparison prefix
 
-**On all 15 offsets where the first 16-byte load spanned two cache lines, Metal Lang beat the previous build and all three external programs between markers.** The median ratio to prior Metal Lang was 0.7951, or 20.5% less time. Rust still won eight other offsets. These are 557-byte records at a stride of 640 bytes on one x86-64 laptop.
+**On all 15 offsets where the first 16-byte load spanned two cache lines, Metal beat the previous build and all three external programs between markers.** The median ratio to prior Metal was 0.7951, or 20.5% less time. Rust still won eight other offsets. These are 557-byte records at a stride of 640 bytes on one x86-64 laptop.
 
-The 32 new stride cases exposed a regression. Metal Lang took 13.9% and 14.4% more time than its previous build on 981-byte records at stride 1,024. The other 31 cases produced 26 gains and five unresolved results. We kept the change for the repeated gains across different layouts, with the regression still open.
+The 32 new stride cases exposed a regression. Metal took 13.9% and 14.4% more time than its previous build on 981-byte records at stride 1,024. The other 31 cases produced 26 gains and five unresolved results. We kept the change for the repeated gains across different layouts, with the regression still open.
 
-On the original 304 inputs, 14 improved against prior Metal Lang between markers, 290 stayed unresolved and none clearly regressed. On that clock Metal Lang beat all three external programs on 217 inputs and lost nine. Timed from launch through exit, it beat all three on every original input. All 432 process comparisons against prior Metal Lang, including the field controls, stayed unresolved. The process wins over other languages predate this optimization on the original inputs.
+On the original 304 inputs, 14 improved against prior Metal between markers, 290 stayed unresolved and none clearly regressed. On that clock Metal beat all three external programs on 217 inputs and lost nine. Timed from launch through exit, it beat all three on every original input. All 432 process comparisons against prior Metal, including the field controls, stayed unresolved. The process wins over other languages predate this optimization on the original inputs.
 
 ## What the five programs do
 
 The [C source](window_comparisons.py) calls `memcmp` on each pair. The calls are at 0x13e8 in the GCC executable and 0x154b in Clang. Rust compares pairs of strided windows with `cmp`. Its executable calls through the `memcmp` relocation at 0x19f4f. Those three programs and the host libc match the [previous disassembly](suffix_retry.md#what-the-binaries-do). On this machine the AVX2 routine can decide an early mismatch from the first 32 bytes.
 
-For ordered comparisons of 128 to 1,024 bytes, Metal Lang samples the first 32 results as it produces them. A long batch of early differences can select the [compact loop](../../native/task/abi.md). It checks the first 16 bytes of each record with SSE2 and [selects one eight-byte word](selected_word.md). An equal word sends the current pair to the general helper. A decisive result advances the pointers after the comparison. The record order, loads, stores and fallback are unchanged.
+For ordered comparisons of 128 to 1,024 bytes, Metal samples the first 32 results as it produces them. A long batch of early differences can select the [compact loop](../../native/task/abi.md). It checks the first 16 bytes of each record with SSE2 and [selects one eight-byte word](selected_word.md). An equal word sends the current pair to the general helper. A decisive result advances the pointers after the comparison. The record order, loads, stores and fallback are unchanged.
 
 The [previous study](copy_tiles.md) found six regressions between the markers in a sweep of 64 starting positions. All six placed the first 16 bytes across a line boundary. An exploratory run with padding after the older copy routine left a gap even with the later instructions at matching addresses. Further short runs tried different hint instructions, distances and endpoints. Those runs informed the choice of candidate. They cannot estimate the effect of any one change. We fixed the [patch, five program hashes and 32 new stride cases](stride_lines.md) in commit `921d1c5` before timing those new cases. The original comparisons and offset sweep reuse layouts seen in development.
 
-Both Metal Lang executables check the lookahead bound at file offset 0x2887. Metal Lang 1e39d92 issues two `prefetcht0` hints 16 strides ahead. The new code issues four `prefetchnta` hints at 0x288c, 0x2891, 0x2896 and 0x289c for bytes 0 and 23 of each operand 24 strides ahead. The first demand load moved from 0x2896 to 0x28a2. The prepared program grew 12 bytes, from 14,334 to 14,346. Both field controls use identical executables across the two Metal Lang builds.
+Both Metal executables check the lookahead bound at file offset 0x2887. Metal 1e39d92 issues two `prefetcht0` hints 16 strides ahead. The new code issues four `prefetchnta` hints at 0x288c, 0x2891, 0x2896 and 0x289c for bytes 0 and 23 of each operand 24 strides ahead. The first demand load moved from 0x2896 to 0x28a2. The prepared program grew 12 bytes, from 14,334 to 14,346. Both field controls use identical executables across the two Metal builds.
 
 ## What the trace establishes
 
@@ -33,7 +33,7 @@ A separate check built 480 cases with strides shorter than the record width. The
 
 ## Between the markers
 
-The primary clock includes the start handshake. Counts in each cell give **faster / unresolved / slower** for Metal Lang against the named build. Joint means Metal Lang beat all three external builds, at least one stayed unresolved with no loss, or at least one beat Metal Lang. Ratios divide Metal Lang time by the reference time. Each median gives equal weight to each input and schedule.
+The primary clock includes the start handshake. Counts in each cell give **faster / unresolved / slower** for Metal against the named build. Joint means Metal beat all three external builds, at least one stayed unresolved with no loss, or at least one beat Metal. Ratios divide Metal time by the reference time. Each median gives equal weight to each input and schedule.
 
 | Inputs | Prior Slop | GCC C | Clang C | Rust | Joint | Median vs prior |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -51,7 +51,7 @@ The primary clock includes the start handshake. Counts in each cell give **faste
 
 ## Complete processes
 
-This clock includes launch, input handling and exit on the same trials. Fields without markers have only this clock. The field controls compare the same Metal Lang bytes under two different launch labels.
+This clock includes launch, input handling and exit on the same trials. Fields without markers have only this clock. The field controls compare the same Metal bytes under two different launch labels.
 
 | Inputs | Prior Slop | GCC C | Clang C | Rust | Joint | Median vs prior |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -79,7 +79,7 @@ Across the 304 original inputs the range below covers all 608 process estimates 
 
 ## Which layouts changed
 
-For the [offset sweep](line_sweep.md), each Metal Lang buffer begins 16 bytes into a 64-byte line. The stride is 640. Input offsets 0 through 24 and 48 through 63 keep the prefix in one line. At offsets 25 through 32, the third word could need the next line. At 33 through 47, the first 16 bytes already span two lines.
+For the [offset sweep](line_sweep.md), each Metal buffer begins 16 bytes into a 64-byte line. The stride is 640. Input offsets 0 through 24 and 48 through 63 keep the prefix in one line. At offsets 25 through 32, the third word could need the next line. At 33 through 47, the first 16 bytes already span two lines.
 
 In the [stride experiment](stride_lines.md), each width has the same sequence of signed answers and mismatch positions at all four strides. Residue 0 keeps the same placement. Residue 32 alternates between two positions and 16 or 48 cycles through four. The record spacing also changes packet length. Compare the two builds within each layout. Comparing raw times across layouts cannot isolate the cost of a line crossing.
 
@@ -100,13 +100,13 @@ In the [stride experiment](stride_lines.md), each width has the same sequence of
 | Process, stride mod 64 = 32 | 0 / 8 / 0 | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 | 0.9956 |
 | Process, stride mod 64 = 48 | 0 / 8 / 0 | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 | 0.9963 |
 
-Of the 64 offsets, 20 improved over prior Metal Lang between markers. The other 44 stayed unresolved. In addition to the 15 first-load crossings, five of the eight positions where only the third word could need the next line improved. All 41 single-line positions stayed unresolved against prior Metal Lang.
+Of the 64 offsets, 20 improved over prior Metal between markers. The other 44 stayed unresolved. In addition to the 15 first-load crossings, five of the eight positions where only the third word could need the next line improved. All 41 single-line positions stayed unresolved against prior Metal.
 
-At width 981, the first record starts at offset 34. With a fixed stride of 1,024 the first load crosses a line on every record. Both schedules showed a slowdown against prior Metal Lang. The same ordered records at strides 1,040, 1,056 and 1,072 all improved. The one regression means that a split first load is insufficient to predict a gain. Testing more record widths on either side of a power-of-two stride would help separate spacing from position.
+At width 981, the first record starts at offset 34. With a fixed stride of 1,024 the first load crosses a line on every record. Both schedules showed a slowdown against prior Metal. The same ordered records at strides 1,040, 1,056 and 1,072 all improved. The one regression means that a split first load is insufficient to predict a gain. Testing more record widths on either side of a power-of-two stride would help separate spacing from position.
 
 ### The six earlier regressions
 
-These inputs lost to the build before the [copy change](copy_tiles.md). The estimates below compare the hint change directly to Metal Lang **with** that copy change, 1e39d92. This is a new comparison. It cannot establish a recovery relative to the older executable. Each schedule shows its ratio and adjusted interval.
+These inputs lost to the build before the [copy change](copy_tiles.md). The estimates below compare the hint change directly to Metal **with** that copy change, 1e39d92. This is a new comparison. It cannot establish a recovery relative to the older executable. Each schedule shows its ratio and adjusted interval.
 
 | Earlier regression | Clock | Schedule 1 | Schedule 2 | Verdict vs prior Slop |
 | --- | --- | ---: | ---: | --- |
@@ -125,7 +125,7 @@ These inputs lost to the build before the [copy change](copy_tiles.md). The esti
 
 ### Where Clang still wins
 
-At offset 29 the measured Clang buffers start on a line boundary, so the first 32 bytes occupy positions 29 through 60. Metal Lang's prefix occupies positions 45 through 68. A mismatch in the third word requires the next line. All four packed inputs at that offset lost to Clang between markers. At width 211 Metal Lang took 6.7% and 6.3% less time than prior Metal Lang, yet 18.0% and 13.9% more time than Clang. The same two schedules gave process ratios of 0.7921 and 0.7794 against Clang. At width 1,024 the gains over prior Metal Lang were 8.7% and 10.3%. The two remaining widths were unresolved against prior Metal Lang. Several things differ between the Clang and Metal Lang loops, so the addresses alone cannot explain those results.
+At offset 29 the measured Clang buffers start on a line boundary, so the first 32 bytes occupy positions 29 through 60. Metal's prefix occupies positions 45 through 68. A mismatch in the third word requires the next line. All four packed inputs at that offset lost to Clang between markers. At width 211 Metal took 6.7% and 6.3% less time than prior Metal, yet 18.0% and 13.9% more time than Clang. The same two schedules gave process ratios of 0.7921 and 0.7794 against Clang. At width 1,024 the gains over prior Metal were 8.7% and 10.3%. The two remaining widths were unresolved against prior Metal. Several things differ between the Clang and Metal loops, so the addresses alone cannot explain those results.
 
 ## Individual losses
 
@@ -173,7 +173,7 @@ python3 -B -m evaluation.micro.copy_tiles --prefix-hints --replay
 python3 -B -m evaluation.micro.hint_summary
 ```
 
-To collect new observations on Linux x86-64, set `CPU` to an available logical CPU. Leave another CPU available for the observer. The build needs the Metal Lang tools, GCC, Clang, Rust and the dependencies of the [window study](window_comparisons.py). The trace check also needs `qemu-x86_64-static` with single-instruction translation and instruction logging. Keep the [program hashes](stride_lines.md#fixed-programs), [input and compiler identities](history/prefix_hints/windows.json) and [archive digests](history/prefix_hints/receipts.json) with the results. A different toolchain can produce a different executable.
+To collect new observations on Linux x86-64, set `CPU` to an available logical CPU. Leave another CPU available for the observer. The build needs the Metal tools, GCC, Clang, Rust and the dependencies of the [window study](window_comparisons.py). The trace check also needs `qemu-x86_64-static` with single-instruction translation and instruction logging. Keep the [program hashes](stride_lines.md#fixed-programs), [input and compiler identities](history/prefix_hints/windows.json) and [archive digests](history/prefix_hints/receipts.json) with the results. A different toolchain can produce a different executable.
 
 ```sh
 set -eu

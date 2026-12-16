@@ -74,10 +74,10 @@
     add(words + " words", rows, "ms", "rss");
     add(words + " words", rows, "cpu", "rss");
   }
-  const clamp = Object.entries(metalData.metrics).map(([name, v]) => [name === "Strict" ? "Metal Lang strict" : name, v]);
+  const clamp = Object.entries(metalData.metrics).map(([name, v]) => [name === "Strict" ? "Metal strict" : name, v]);
   for (const [key, label] of [["clamp", "Clamp"], ["median", "Median"], ["between", "Interval membership"], ["original", "Original clamp"]]) {
     const rows = key === "original" ? clamp : Object.entries(metalData.matched[key])
-      .map(([name, v]) => [name === "Strict" ? "Metal Lang strict" : name, v]);
+      .map(([name, v]) => [name === "Strict" ? "Metal strict" : name, v]);
     add(label, rows, "process", "rss");
     add(label, rows, "build", "process");
     add(label, rows, "build", "bytes");
@@ -172,7 +172,7 @@
     const rows = view.field.slice().sort((a, b) => a.x - b.x || a.y - b.y);
     point.replaceChildren(...rows.map(row => new Option(row.name, row.name)));
     point.value = rows.find(row => row.name === last)?.name ??
-      rows.find(row => row.name === "Metal Lang")?.name ?? rows[0].name;
+      rows.find(row => row.name === "Metal")?.name ?? rows[0].name;
     plot.replaceChildren();
     const x = axis("x", view.x);
     const y = axis("y", view.y);

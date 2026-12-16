@@ -45,7 +45,7 @@ function entry(row, report) {
   return details;
 }
 
-// Metal Lang's mixed table reader accepts bare words, quoted text and ~ for missing cells.
+// Metal's mixed table reader accepts bare words, quoted text and ~ for missing cells.
 function metalTable(group, rows, report) {
   const lines = ["table " + group + " {", "  id status label scope progress remaining evidence"];
   function cell(value) {

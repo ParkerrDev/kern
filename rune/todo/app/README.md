@@ -1,6 +1,6 @@
-# Todo in a Metal Lang task
+# Todo in a Metal task
 
-A click enters Metal Lang as four integers. [State](state.kn) applies the edit to a keyed list, [drawing](draw.kn) prepares a frame and [events](events.kn) writes the reply. GTK, AppKit and Win32 own the window, input devices and clock. By default they also lay out text and paint. The [optional pixel renderer](../pixels) moves both steps into a second Metal Lang task. Each window has a separate task allocation.
+A click enters Metal as four integers. [State](state.kn) applies the edit to a keyed list, [drawing](draw.kn) prepares a frame and [events](events.kn) writes the reply. GTK, AppKit and Win32 own the window, input devices and clock. By default they also lay out text and paint. The [optional pixel renderer](../pixels) moves both steps into a second Metal task. Each window has a separate task allocation.
 
 ## Build and run
 

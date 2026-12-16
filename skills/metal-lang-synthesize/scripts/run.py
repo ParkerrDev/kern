@@ -1,4 +1,4 @@
-"""Run a bounded Metal Lang search from a trusted Linux checkout."""
+"""Run a bounded Metal search from a trusted Linux checkout."""
 import argparse
 import json
 import os
@@ -85,7 +85,7 @@ def main():
     if not 1 <= args.seconds <= 3600:
         parser.error("use a time limit of 1 to 3600 seconds")
     if not os.access("./metallang", os.X_OK):
-        parser.error("run from the Metal Lang checkout after make metallang")
+        parser.error("run from the Metal checkout after make metallang")
     if args.mode == "check":
         if len(args.inputs) < 2:
             parser.error("check needs SPEC CANDIDATE...")

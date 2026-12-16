@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile a checked Metal Lang stream to a relocatable Linux ELF object."""
+"""Compile a checked Metal stream to a relocatable Linux ELF object."""
 import argparse
 from pathlib import Path
 import subprocess

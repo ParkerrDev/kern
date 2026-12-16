@@ -1,26 +1,26 @@
 # Sixteen byte comparisons at a time
 
-Metal Lang took about half as long on Node and Chromium to check whether each triple was in ascending order. The new loop also led [02fe899](byte-maps.md) in Firefox and WebKit, where coarse timers make the exact gains less certain. The Wasm module grew 34 bytes.
+Metal took about half as long on Node and Chromium to check whether each triple was in ascending order. The new loop also led [02fe899](byte-maps.md) in Firefox and WebKit, where coarse timers make the exact gains less certain. The Wasm module grew 34 bytes.
 
-All four earlier losses were on `ascending`. The new comparison with the fastest peer tied on WebKit and remained uncertain on the other three engines. Across all six filters, Metal Lang SIMD led scalar Metal Lang on all 24 engine and filter pairs. Against the fastest peer it led only on Node for `choose`, tied twice and left 21 pairs unresolved. Both runs recorded CPU pressure and throttling. The first also recorded I/O pressure.
+All four earlier losses were on `ascending`. The new comparison with the fastest peer tied on WebKit and remained uncertain on the other three engines. Across all six filters, Metal SIMD led scalar Metal on all 24 engine and filter pairs. Against the fastest peer it led only on Node for `choose`, tied twice and left 21 pairs unresolved. Both runs recorded CPU pressure and throttling. The first also recorded I/O pressure.
 
 ## How the compiler handles comparisons
 
-Metal Lang proved that each input was in the range 0 through 255. The earlier compiler still gathered four ordered triples into 32-bit lanes. The [explicit C loop](bytes/filters.c) kept the bytes packed. Metal Lang now uses 16 lanes for comparison graphs when the bounds of every live value permit it. For values above 127, signed byte comparisons would reverse the order relative to smaller values. Metal Lang uses unsigned comparisons and turns the final mask into 1 or 0 only when the program asks for a number.
+Metal proved that each input was in the range 0 through 255. The earlier compiler still gathered four ordered triples into 32-bit lanes. The [explicit C loop](bytes/filters.c) kept the bytes packed. Metal now uses 16 lanes for comparison graphs when the bounds of every live value permit it. For values above 127, signed byte comparisons would reverse the order relative to smaller values. Metal uses unsigned comparisons and turns the final mask into 1 or 0 only when the program asks for a number.
 
 The [source](../../docs/web/filters.kn) for `ascending` is unchanged. Its Wasm loop reads 48 bytes and writes 16 results. The capacity check runs first. The final incomplete group uses checked scalar calls. Arithmetic outside the byte range can still use the four-lane path when the result fits. Unproved results keep their scalar guard.
 
-The [Node code listings](history/byte-predicates/code.json) show the cost in space. The map grew from 1,044 to 2,980 instruction bytes. The explicit C map takes 3,084. The earlier Metal Lang map has nine `vpinsrd` instructions. Both 16-lane maps use `vpminub` and `vpcmpeqb` with 48 static `vpshufb` instructions each in the optimized function. These are counts in one x86-64 Node build. We did not capture browser machine code.
+The [Node code listings](history/byte-predicates/code.json) show the cost in space. The map grew from 1,044 to 2,980 instruction bytes. The explicit C map takes 3,084. The earlier Metal map has nine `vpinsrd` instructions. Both 16-lane maps use `vpminub` and `vpcmpeqb` with 48 static `vpshufb` instructions each in the optimized function. These are counts in one x86-64 Node build. We did not capture browser machine code.
 
 The [compiler tests](../../tests/wasm.mjs) cover all 65,536 pairs for each comparison operator, conjunction, disjunction, partial groups and narrowing faults. [Lean](../../proofs/WasmChunks.lean) checks order after zero extension and mask normalization. These proofs cover the value identities. Independent tests check emitted modules.
 
 ## Reading the timings
 
-We repeated the [byte study](byte-maps.md) with two more entries in every round. Prior runs the SIMD module built from 02fe899. Prior copy runs another instance of that binary. The verifier requires identical peer binaries, identical optimized listings for the five other Metal Lang maps and a changed Wasm body and Node listing for `ascending`. A change in rank on another filter measures variation between runs.
+We repeated the [byte study](byte-maps.md) with two more entries in every round. Prior runs the SIMD module built from 02fe899. Prior copy runs another instance of that binary. The verifier requires identical peer binaries, identical optimized listings for the five other Metal maps and a changed Wasm body and Node listing for `ascending`. A change in rank on another filter measures variation between runs.
 
 The [driver](bytes/driver.js) times 32 passes over 131,075 rows per sample. Each pass includes the input copy. Reset measures that copy alone. Compilation, allocation, workers and SDK calls are outside the interval. After each warmup and sample, the driver compares the entire result, uncompacted input and a 16-byte guard with a JavaScript model.
 
-Each of 14 entries appears once in each position per schedule. We reversed creation, engine, filter and timing order and ran both directions twice. A lead or loss must repeat in all four schedules and exceed the largest median gap between identical programs in each. The controls cover new and previous Metal Lang SIMD, scalar Metal Lang and explicit C SIMD. For the peer column we use the fastest peer in each schedule. Four equal medians count as a tie at the recorded resolution. Other results are uncertain. The ranges below describe the four comparisons with 02fe899 in the same schedules. They are not confidence intervals.
+Each of 14 entries appears once in each position per schedule. We reversed creation, engine, filter and timing order and ran both directions twice. A lead or loss must repeat in all four schedules and exceed the largest median gap between identical programs in each. The controls cover new and previous Metal SIMD, scalar Metal and explicit C SIMD. For the peer column we use the fastest peer in each schedule. Four equal medians count as a tie at the recorded resolution. Other results are uncertain. The ranges below describe the four comparisons with 02fe899 in the same schedules. They are not confidence intervals.
 
 ## Reproduce
 
@@ -31,8 +31,8 @@ Use [0ff9a8c](https://github.com/ParkerrDev/metal-lang/tree/0ff9a8c), the [recor
 | 02fe899 compiler without debug information | `fadf6e1b5a9cf1f8113c5b6091df231e6bac720cc45ce065264941323ae303a1` |
 | Measured compiler without debug information | `fd30935ae64cb8953c61aadb0d3696be279ab372ad7738324bfe6758f6c3abc1` |
 | Published compiler without debug information, including 52b1895 | `e8f74dba5d350fbfba5a175403eb3aa49c93127a99c622a01d76d07197409ed2` |
-| Metal Lang CLI help | `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a` |
-| Metal Lang Web SDK | `d590d8e74219e7108f5847699f93e4a17c4ddc783ed7abc5c33d977689682b05` |
+| Metal CLI help | `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a` |
+| Metal Web SDK | `d590d8e74219e7108f5847699f93e4a17c4ddc783ed7abc5c33d977689682b05` |
 
 ```sh
 python3 bench/web/predicate_report.py

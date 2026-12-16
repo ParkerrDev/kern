@@ -1,6 +1,6 @@
-# The pig passed every test
+# Two tests missed a negative input
 
-Both of them. The examples were [2 and 5](initial.kn), so the first candidate could return its input. The [rule](spec.kn) asks for the absolute value between −1,000,000 and 1,000,000 inclusive, and zero outside that range.
+The first program passed both tests. The examples were [2 and 5](initial.kn), so the first candidate could return its input. The [rule](spec.kn) asks for the absolute value between −1,000,000 and 1,000,000 inclusive, and zero outside that range.
 
 | Round | Candidate inside the range | Example count | Prover result |
 | --- | --- | ---: | --- |
@@ -14,27 +14,25 @@ The search turned the counterexample into the third example. It tried 16 candida
 The [short version of the repaired function](../../examples/abs.mlang) and [its rule](../../examples/abs.spec.mlang) use the new `.mlang` extension. The recorded search files keep their original names.
 
 ```sh
-./metallang check examples/abs.mlang --spec examples/abs.spec.mlang
-./metallang build examples/abs.mlang -o build/abs
+./metal check examples/abs.mlang --spec examples/abs.spec.mlang
+./metal build examples/abs.mlang -o build/abs
 ./build/abs -1
 ```
 
 ## Reproduce the search
 
-From the repository root after building Metal Lang, run the following command with a fresh output directory.
+From the repository root after building Metal, run the following command with a fresh output directory.
 
 ```sh
-./metallang synth refine examples/synthesis/design/abs.kn \
+./metal synth refine examples/synthesis/design/abs.kn \
   --spec examples/synthesis/design/abs.spec.kn \
   --policy examples/synthesis/design/tuned.kn \
-  --budget 64 -o /tmp/pig-proof
+  --budget 64 -o /tmp/metal-proof
 ```
 
-## From code to ceramic
+## Try the counterexample
 
-The homepage runs the two saved functions in WebAssembly. Feed the bank −1 and the first function returns −1. [The motion function](scatter.kn) turns that negative answer into the displacement that breaks the bank. Choose **Fix the pig** to run the repaired function with the same input. The bank comes back together and the coin shows the result, +1. The browser replays a search and proof that ran ahead of time.
-
-[The shape](pig.mlang) is a signed field. A sample inside the pig returns a negative number. Sampling the WebAssembly function on a 211 × 211 × 211 grid gave the surface for the body, legs, ears, snout and slot. Marching cubes extracted the mesh. A separate Blender Cycles scene adds the jewelry, eyes, tail, metal pieces, coins and splash. The homepage and film use the same mesh and black titanium finish. The proof applies to the specified function.
+The [live example](https://parkerrdev.github.io/metal-lang/#bank) executes both saved candidates in WebAssembly. Run the first one with −1, then run the repair on the same input. The search and proof ran ahead of time.
 
 ## Reproduce the wing search
 
@@ -42,7 +40,7 @@ The [film](https://parkerrdev.github.io/metal-lang/bank/#t=112) uses a 12 m span
 
 ```sh
 make kern kern-cross
-./metallang synth shape docs/bank/wing-search.mlang --seed 17 --budget 512 --brief \
+./metal synth shape docs/bank/wing-search.mlang --seed 17 --budget 512 --brief \
   --confirm evaluation/geometry/verify_wing.py -o /tmp/metallang-wing
 cmp /tmp/metallang-wing/winner.obj docs/bank/wing.obj
 python3 evaluation/geometry/verify_wing.py docs/bank/rectangle.obj
@@ -55,12 +53,12 @@ At a lift coefficient of 0.6, the [rectangle](rectangle.obj) scored 15,292,405 a
 
 ## Check the benchmark inputs
 
-The film uses the [recorded results at the time of editing](https://github.com/ParkerrDev/metal-lang/tree/c52dbd725488abeed0644326c9c4d7228fe3299f/docs). Some tables use the earlier names Kern for Metal Lang and Zero for ZeroLang. Compare the [distance program](pairdist.mlang) with the [measurement method](../../evaluation/distance/README.md) and the [individual timings](../../bench/distance-field.json). Run the two examples from the repository root.
+The film uses the [recorded results at the time of editing](https://github.com/ParkerrDev/metal-lang/tree/c52dbd725488abeed0644326c9c4d7228fe3299f/docs). Some tables use the earlier names Kern for Metal and Zero for ZeroLang. Compare the [distance program](pairdist.mlang) with the [measurement method](../../evaluation/distance/README.md) and the [individual timings](../../bench/distance-field.json). Run the two examples from the repository root.
 
 ```sh
-./metallang check docs/bank/cart.mlang
-./metallang check docs/bank/pairdist.mlang --io
-./metallang build docs/bank/pairdist.mlang --io -o build/pairdist
+./metal check docs/bank/cart.mlang
+./metal check docs/bank/pairdist.mlang --io
+./metal build docs/bank/pairdist.mlang --io -o build/pairdist
 ./build/pairdist kitten sitting
 ```
 

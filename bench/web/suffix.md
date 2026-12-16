@@ -1,21 +1,21 @@
 # Filling the end of a constant row
 
-**Metal Lang's SIMD ripple modules each shrank by 60 bytes. Compared with the previous SDK, median frame time fell in 16 cases, tied in six and rose in 18.** The change helps most on short repeats in Node and Chromium and on a 48,000-pixel row in Firefox. It also removes an overlapping store. The results do not show a general speedup.
+**Metal's SIMD ripple modules each shrank by 60 bytes. Compared with the previous SDK, median frame time fell in 16 cases, tied in six and rose in 18.** The change helps most on short repeats in Node and Chromium and on a 48,000-pixel row in Firefox. It also removes an overlapping store. The results do not show a general speedup.
 
-## Compared with the previous Metal Lang SDK
+## Compared with the previous Metal SDK
 
 | SIMD | Faster | Equal | Slower | Stable | Within copy spread |
 | --- | --- | ---: | ---: | ---: | ---: |
 | portable | 10 | 1 | 9 | 5 | 5 |
 | relaxed | 6 | 5 | 9 | 6 | 10 |
 
-Each row covers five frame sizes on four engines. Prior is the Metal Lang SDK at `902f5e6`. Stable counts cases where all four orders give the same outcome as the pooled median. The last column counts cases where the gap between the medians is no larger than the gap between two instances of the new Metal Lang binary. These checks show sensitivity to order and instance placement. They do not give confidence intervals.
+Each row covers five frame sizes on four engines. Prior is the Metal SDK at `902f5e6`. Stable counts cases where all four orders give the same outcome as the pooled median. The last column counts cases where the gap between the medians is no larger than the gap between two instances of the new Metal binary. These checks show sensitivity to order and instance placement. They do not give confidence intervals.
 
 The [probe](fills.md) and this run agree on the 1,027-pixel frame in Node and Chromium. The compiled relaxed loop reduced median time by 11.6% and 11.3% respectively, with 23 and 27 wins in 28 paired blocks. Firefox tied at the median despite 21 faster blocks. In WebKit the probe's 6.3% reduction reversed to a 3.4% increase. A second instance of the same new module in WebKit ran faster than both at the median.
 
-The 1,535-pixel frame leaves 511 repeated pixels in each row. The new loop's last seven pixels take single-lane stores. Portable Metal Lang was slower on all four engines. Node took 1.4% longer and lost every paired block. Firefox took 6.7% longer, although the identical Metal Lang copy tied the previous SDK. Relaxed Metal Lang lost on Node and WebKit, tied in Firefox and led by 0.4% in Chromium.
+The 1,535-pixel frame leaves 511 repeated pixels in each row. The new loop's last seven pixels take single-lane stores. Portable Metal was slower on all four engines. Node took 1.4% longer and lost every paired block. Firefox took 6.7% longer, although the identical Metal copy tied the previous SDK. Relaxed Metal lost on Node and WebKit, tied in Firefox and led by 0.4% in Chromium.
 
-The 960-pixel frame never enters the fill loop, yet the portable Firefox median fell 5.6%. The second Metal Lang instance tied the old binary. Code placement, timer resolution and system load can matter even where the executed algorithm is unchanged.
+The 960-pixel frame never enters the fill loop, yet the portable Firefox median fell 5.6%. The second Metal instance tied the old binary. Code placement, timer resolution and system load can matter even where the executed algorithm is unchanged.
 
 At width 2,400 both Node medians rose by about 1%. WebKit also took longer in both modes. The relaxed Firefox median fell 8.3%, with 12 faster blocks, 11 ties and five slower blocks. The host sampler recorded a gap during this size.
 
@@ -39,9 +39,9 @@ On the panorama, both Firefox medians fell 9.5%, to 39.58 microseconds. WebKit's
 
 Fastest source takes the lowest median among C, C++, Rust, Zig and AssemblyScript for the same SIMD mode. Hoisted AS is a separate hand-edited AssemblyScript module with invariant operands moved out of the loop. The combined comparison includes it as an additional peer. Each order gets its own fastest source peer for the stability check. Ties use the stored samples before rounding.
 
-Metal Lang led the best compiler-produced peer in 27 of 40 cases, tied in seven and trailed in six. Only 18 of the 40 outcomes held across all four orders. Including the hand-edited implementation changed the count to 13 leads, eight ties and 19 losses. Five of the six losses against compiler output were in WebKit. The sixth was portable SIMD at width 1,535 in Firefox. The extra Metal Lang instance tied the best source peer in three of those six losses.
+Metal led the best compiler-produced peer in 27 of 40 cases, tied in seven and trailed in six. Only 18 of the 40 outcomes held across all four orders. Including the hand-edited implementation changed the count to 13 leads, eight ties and 19 losses. Five of the six losses against compiler output were in WebKit. The sixth was portable SIMD at width 1,535 in Firefox. The extra Metal instance tied the best source peer in three of those six losses.
 
-The distinction matters even on a frame without a repeated suffix. At 960 × 400 on Node, both Metal Lang modes beat each of the five compiler outputs in all 28 blocks. Hoisted AS beat portable Metal Lang in 27 of those blocks and relaxed Metal Lang in 26. Changing the suffix alone leaves this gap open.
+The distinction matters even on a frame without a repeated suffix. At 960 × 400 on Node, both Metal modes beat each of the five compiler outputs in all 28 blocks. Hoisted AS beat portable Metal in 27 of those blocks and relaxed Metal in 26. Changing the suffix alone leaves this gap open.
 
 ## What changed
 
@@ -49,7 +49,7 @@ In the [ripple shader](../../docs/web/ripples.kn), horizontal position stops cha
 
 The new loop writes two adjacent 16-byte vectors while eight pixels fit, then writes one 32-bit lane per remaining pixel. A three-pixel suffix needs three stores and no scalar calls. The [Lean proofs](../../proofs/WasmChunks.lean) show how the groups and remainder cover exactly the suffix and why the 32-byte lookahead cannot wrap within the checked memory limit. They cover the arithmetic. The [executable tests](../../tests/wasm.mjs) also compare actual pixels and unused memory, including full pages, every remainder and the fallback for wide uniforms.
 
-The relaxed compiler output is byte-identical to the **Two** probe. TurboFan on this host uses two adjacent `vmovdqu` stores in the repeated loop and `vmovss` for a single lane. The broadcast still goes through `vpextrd`, `vmovd` and `vpshufd`. The Zig relaxed build uses one `vpshufd` for the same broadcast. The [shuffle probe](fills.md) tests that difference separately. WebKit's optimized code for both Metal Lang modes extracts lane zero with `vpextrd` and writes it with `movl`. Those instruction sequences alone do not explain the timing differences.
+The relaxed compiler output is byte-identical to the **Two** probe. TurboFan on this host uses two adjacent `vmovdqu` stores in the repeated loop and `vmovss` for a single lane. The broadcast still goes through `vpextrd`, `vmovd` and `vpshufd`. The Zig relaxed build uses one `vpshufd` for the same broadcast. The [shuffle probe](fills.md) tests that difference separately. WebKit's optimized code for both Metal modes extracts lane zero with `vpextrd` and writes it with `movl`. Those instruction sequences alone do not explain the timing differences.
 
 | Renderer | Wasm bytes | V8 Liftoff bytes | V8 TurboFan bytes |
 | --- | ---: | ---: | ---: |
@@ -74,7 +74,7 @@ The [code captures](history/suffix/tiers.json) count instruction bytes across al
 
 ## Method and raw data
 
-The [builder](suffix.py) checks every peer hash against the [previous six-language study](six.md) and rebuilds Metal Lang from the same scalar shader. The five compiler-produced peers and Hoisted use the same two-dot arithmetic as before. C and C++ have identical module bytes in each mode. The two Metal Lang copies use their respective current binaries. All 18 entries share the [driver](pixels.js), including the previous Metal Lang pair.
+The [builder](suffix.py) checks every peer hash against the [previous six-language study](six.md) and rebuilds Metal from the same scalar shader. The five compiler-produced peers and Hoisted use the same two-dot arithmetic as before. C and C++ have identical module bytes in each mode. The two Metal copies use their respective current binaries. All 18 entries share the [driver](pixels.js), including the previous Metal pair.
 
 | Frame | Dimensions | Pixels after column 1,023 per row | Calls per block | Observations |
 | --- | ---: | ---: | ---: | --- |
@@ -92,7 +92,7 @@ The first process exited with signal 15 during the odd frame after completing ed
 
 ## Portable SIMD
 
-Times are pooled medians in milliseconds per frame across 28 blocks. Time change is relative to Prior. Negative means faster. Each paired count gives faster, equal and slower blocks for Metal Lang against that column.
+Times are pooled medians in milliseconds per frame across 28 blocks. Time change is relative to Prior. Negative means faster. Each paired count gives faster, equal and slower blocks for Metal against that column.
 
 ### Previous SDK
 

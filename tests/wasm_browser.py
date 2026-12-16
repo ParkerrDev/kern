@@ -157,14 +157,14 @@ def test_chunks(page, output):
 
 
 def test_columns(page):
-    with ZipFile(ROOT / "downloads/metallang-web.zip") as sdk:
-        binaries = [list(sdk.read(f"metallang-web/columns-chunks{suffix}.wasm")) for suffix in ("","-vector")]
+    with ZipFile(ROOT / "downloads/metal-web.zip") as sdk:
+        binaries = [list(sdk.read(f"metal-web/columns-chunks{suffix}.wasm")) for suffix in ("","-vector")]
     assert page.evaluate(r"""async binaries => {
-      const {loadMetalLangChunks,createMetalLangChunkWorker} = await import('./metallang.mjs')
+      const {loadMetalChunks,createMetalChunkWorker} = await import('./metal.mjs')
       const input = new File(['\t'.repeat(65536), 'a\t\r\n\n', '\t'.repeat(256), '\nb\t'], 'rows.tsv')
       for (const binary of binaries) {
-        const task = await loadMetalLangChunks(new Uint8Array(binary))
-        const worker = await createMetalLangChunkWorker(task.module)
+        const task = await loadMetalChunks(new Uint8Array(binary))
+        const worker = await createMetalChunkWorker(task.module)
         try {
           for (const app of [task,worker]) {
             const parts = []
@@ -204,13 +204,13 @@ def test_library(page, output):
 
 
 def test_byte_filters(page):
-    with ZipFile(ROOT / "downloads/metallang-web.zip") as sdk:
-        binaries = [list(sdk.read(f"metallang-web/filters-batch-u8{suffix}.wasm")) for suffix in ("", "-simd")]
+    with ZipFile(ROOT / "downloads/metal-web.zip") as sdk:
+        binaries = [list(sdk.read(f"metal-web/filters-batch-u8{suffix}.wasm")) for suffix in ("", "-simd")]
     assert page.evaluate("""async programs => {
-      const {loadMetalLangLibrary,createMetalLangLibraryWorker} = await import('./metallang.mjs')
+      const {loadMetalLibrary,createMetalLibraryWorker} = await import('./metal.mjs')
       for (const program of programs) {
-        const lib = await loadMetalLangLibrary(new Uint8Array(program))
-        const worker = await createMetalLangLibraryWorker(lib.module)
+        const lib = await loadMetalLibrary(new Uint8Array(program))
+        const worker = await createMetalLibraryWorker(lib.module)
         try {
           const rows = 65539
           const rgb = Uint8Array.from({length:rows*3},(_,i)=>(i*149+(i>>6))&255)
@@ -228,12 +228,12 @@ def test_byte_filters(page):
 
 
 def test_filters(page):
-    with ZipFile(ROOT / "downloads/metallang-web.zip") as sdk:
-        binaries = [list(sdk.read(f"metallang-web/filters-batch{suffix}.wasm")) for suffix in ("", "-simd")]
+    with ZipFile(ROOT / "downloads/metal-web.zip") as sdk:
+        binaries = [list(sdk.read(f"metal-web/filters-batch{suffix}.wasm")) for suffix in ("", "-simd")]
     assert page.evaluate("""async programs => {
-      const {loadMetalLangLibrary} = await import('./metallang.mjs')
+      const {loadMetalLibrary} = await import('./metal.mjs')
       for (const program of programs) {
-        const lib = await loadMetalLangLibrary(new Uint8Array(program))
+        const lib = await loadMetalLibrary(new Uint8Array(program))
         const rows = 65539
         const rgb = new Int32Array(rows*3)
         for (let i=0;i<rgb.length;i++) rgb[i] = (i*139%1021)-511
@@ -252,8 +252,8 @@ def test_filters(page):
 
 
 def test_float_library(page):
-    with ZipFile(ROOT / "downloads/metallang-web.zip") as sdk:
-        programs = [list(sdk.read(f"metallang-web/vectors{name}.wasm")) for name in ("", "-batch", "-batch-simd")]
+    with ZipFile(ROOT / "downloads/metal-web.zip") as sdk:
+        programs = [list(sdk.read(f"metal-web/vectors{name}.wasm")) for name in ("", "-batch", "-batch-simd")]
     assert page.evaluate("""async ([scalar,batch,simd]) => {
       const {loadKernLibrary,createKernLibraryWorker,supportsKernTaskBatches} = await import('./library.mjs')
       const bulk = supportsKernTaskBatches()
@@ -281,17 +281,17 @@ def test_float_library(page):
 
 
 def test_points(page):
-    with ZipFile(ROOT / "downloads/metallang-web.zip") as sdk:
-        programs = [list(sdk.read(f"metallang-web/points{name}.wasm"))
+    with ZipFile(ROOT / "downloads/metal-web.zip") as sdk:
+        programs = [list(sdk.read(f"metal-web/points{name}.wasm"))
                     for name in ("", "-batch", "-batch-simd", "-batch-preserve", "-batch-preserve-simd")]
     assert page.evaluate("""async ([scalar,batch,simd,saved,savedSIMD]) => {
-      const {loadMetalLangLibrary,createMetalLangLibraryWorker,supportsMetalLangTaskBatches} = await import('./metallang.mjs')
-      const lib = await loadMetalLangLibrary(new Uint8Array(scalar))
+      const {loadMetalLibrary,createMetalLibraryWorker,supportsMetalTaskBatches} = await import('./metal.mjs')
+      const lib = await loadMetalLibrary(new Uint8Array(scalar))
       if (lib.bindF32('xyz32',3)(2,3,6)!==7 || lib.bindF64('xyzw64',4)(1,2,2,4)!==5) return false
-      if (!supportsMetalLangTaskBatches()) return !WebAssembly.validate(new Uint8Array(batch))
+      if (!supportsMetalTaskBatches()) return !WebAssembly.validate(new Uint8Array(batch))
       for (const bytes of [batch,simd,saved,savedSIMD]) {
-        const points = await loadMetalLangLibrary(new Uint8Array(bytes))
-        const job = await createMetalLangLibraryWorker(points.module)
+        const points = await loadMetalLibrary(new Uint8Array(bytes))
+        const job = await createMetalLibraryWorker(points.module)
         try {
           for (const [width,Type] of [[32,Float32Array],[64,Float64Array]]) {
             for (const row of [[2,3,6],[1,2,2,4]]) {
@@ -321,8 +321,8 @@ def test_points(page):
 
 
 def test_batches(page):
-    with ZipFile(ROOT / "downloads/metallang-web.zip") as sdk:
-        programs = [list(sdk.read(f"metallang-web/{name}-batch.wasm")) for name in ("colors", "rolling")]
+    with ZipFile(ROOT / "downloads/metal-web.zip") as sdk:
+        programs = [list(sdk.read(f"metal-web/{name}-batch.wasm")) for name in ("colors", "rolling")]
     assert page.evaluate("""async ([colors,rolling]) => {
       const {loadKernLibrary,supportsKernTaskBatches} = await import('./library.mjs')
       const lib = await loadKernLibrary(new Uint8Array(colors))
@@ -398,10 +398,10 @@ def test_batches(page):
 def test_rolling(page, output):
     subprocess.run(["./kern", "build", "docs/web/rolling.kn", "--target", "wasm32", "--io",
                     "--export", "push", "--export", "recent", "--export", "reset", "-o", output], check=True)
-    with ZipFile(ROOT / "downloads/metallang-web.zip") as sdk:
-        assert output.read_bytes() == sdk.read("metallang-web/rolling.wasm")
-        example = sdk.read("metallang-web/metallang-rolling.html").decode()
-        narrow = sdk.read("metallang-web/rolling-i32.wasm")
+    with ZipFile(ROOT / "downloads/metal-web.zip") as sdk:
+        assert output.read_bytes() == sdk.read("metal-web/rolling.wasm")
+        example = sdk.read("metal-web/metallang-rolling.html").decode()
+        narrow = sdk.read("metal-web/rolling-i32.wasm")
     assert page.evaluate("""async bytes => {
       const {loadKernLibrary} = await import('./library.mjs')
       const a = await loadKernLibrary(new Uint8Array(bytes))
@@ -456,13 +456,13 @@ def test_window_rows(page, output):
         if not split:
             stem = "rolling-batch" + ("" if suffix else "-i64") + "-opt"
             name = stem + ("-simd" if flags else "") + ".wasm"
-            with ZipFile(ROOT / "downloads/metallang-web.zip") as sdk:
-                assert sdk.read("metallang-web/"+name) == output.read_bytes()
+            with ZipFile(ROOT / "downloads/metal-web.zip") as sdk:
+                assert sdk.read("metal-web/"+name) == output.read_bytes()
         assert page.evaluate("""async ([bytes,narrow,split]) => {
-          const {loadMetalLangLibrary,supportsMetalLangTaskBatches} = await import('./metallang.mjs')
-          if (!supportsMetalLangTaskBatches()) return true
-          const app = await loadMetalLangLibrary(new Uint8Array(bytes))
-          const scalar = (await loadMetalLangLibrary(app.module)).instance.exports
+          const {loadMetalLibrary,supportsMetalTaskBatches} = await import('./metal.mjs')
+          if (!supportsMetalTaskBatches()) return true
+          const app = await loadMetalLibrary(new Uint8Array(bytes))
+          const scalar = (await loadMetalLibrary(app.module)).instance.exports
           const method = (narrow ? app.bindMapI32 : app.bindMap)('push',1)
           if (method.preservesInput!==split) return false
           const cast = narrow ? Number : BigInt
@@ -677,19 +677,19 @@ def test_vector(page):
         subprocess.run(["./kern", "build", "docs/web/ripples.kn", "--target", "wasm32",
                         "--batch", "--simd", "-o", output], check=True)
         assert output.read_bytes() == (ROOT / "web/ripples-simd.wasm").read_bytes()
-        with ZipFile(ROOT / "downloads/metallang-web.zip") as sdk:
-            relaxed = sdk.read("metallang-web/ripples-relaxed.wasm")
+        with ZipFile(ROOT / "downloads/metal-web.zip") as sdk:
+            relaxed = sdk.read("metal-web/ripples-relaxed.wasm")
         subprocess.run(["./kern", "build", "docs/web/ripples.kn", "--target", "wasm32",
                         "--batch", "--relaxed-simd", "-o", output], check=True)
         assert output.read_bytes() == relaxed
         assert page.evaluate("""async bytes => {
-          const {loadMetalLang, supportsMetalLangSIMD, supportsMetalLangRelaxedSIMD, createMetalLangWorker} = await import('./metallang.mjs')
-          const shader = await loadMetalLang({scalar: './ripples.wasm', simd: './ripples-simd.wasm'})
-          const scalar = await loadMetalLang('./ripples.wasm')
+          const {loadMetal, supportsMetalSIMD, supportsMetalRelaxedSIMD, createMetalWorker} = await import('./metal.mjs')
+          const shader = await loadMetal({scalar: './ripples.wasm', simd: './ripples-simd.wasm'})
+          const scalar = await loadMetal('./ripples.wasm')
           const sources = {scalar:'./ripples.wasm',simd:'./ripples-simd.wasm',relaxed:new Uint8Array(bytes)}
           const supported = WebAssembly.validate(sources.relaxed)
-          if (supportsMetalLangRelaxedSIMD() !== supported) return false
-          const worker = await createMetalLangWorker(sources)
+          if (supportsMetalRelaxedSIMD() !== supported) return false
+          const worker = await createMetalWorker(sources)
           try {
             for (const [w,h] of [[4,7],[4,8],[957,43],[958,43],[959,43],[960,43],[1027,8],[1028,8],[1041,7],[2048,8],[2049,8],[16384,8],[16385,8],[32768,8],[32769,8],[48000,8]]) {
               const args = [w,h,384,123,513]
@@ -704,20 +704,20 @@ def test_vector(page):
           for (let i = 0; i < batch.input.length; i++) batch.input[i] = BigInt(i * 31 % 1024)
           const expected = batch.input.slice()
           const out = batch.run()
-          return supportsMetalLangSIMD() && out.buffer === batch.input.buffer &&
+          return supportsMetalSIMD() && out.buffer === batch.input.buffer &&
             out.every((v,i) => v === shader.run(...expected.subarray(i*5, i*5+5)))
         }""", list(relaxed))
 
 
 def test_offline_shader(browser):
     names = ("ripples.wasm", "ripples-simd.wasm")
-    with ZipFile(ROOT / "downloads/metallang-web.zip") as sdk:
-        demo = sdk.read("metallang-web/metallang-web.html")
-        binaries = {name:sdk.read("metallang-web/" + name) for name in names}
+    with ZipFile(ROOT / "downloads/metal-web.zip") as sdk:
+        demo = sdk.read("metal-web/metal-web.html")
+        binaries = {name:sdk.read("metal-web/" + name) for name in names}
     for name, raw in binaries.items():
         assert raw == (ROOT / "web" / name).read_bytes()
     with tempfile.TemporaryDirectory() as folder:
-        file = Path(folder).resolve() / "metallang-web.html"
+        file = Path(folder).resolve() / "metal-web.html"
         file.write_bytes(demo)
         for name in names:
             check_offline_shader(browser, file, binaries, name)
@@ -741,9 +741,9 @@ def check_offline_shader(browser, file, binaries, selected):
         assert page.evaluate("""name => {
           const links = [...document.querySelectorAll('a[download][href^="data:application/wasm"]')]
           const home = document.querySelector('a.brand')
-          const sdk = document.querySelector('a[download][href$="/metallang-web.zip"]')
+          const sdk = document.querySelector('a[download][href$="/metal-web.zip"]')
           return home?.href === 'https://parkerrdev.github.io/metal-lang/' &&
-            sdk?.href === 'https://parkerrdev.github.io/metal-lang/downloads/metallang-web.zip' &&
+            sdk?.href === 'https://parkerrdev.github.io/metal-lang/downloads/metal-web.zip' &&
             document.documentElement.scrollWidth <= innerWidth && links.length === 2 &&
             requests.length === 1 && requests[0] === links.find(a => a.download === name).href
         }""", selected)
@@ -785,9 +785,9 @@ def check_offline_shader(browser, file, binaries, selected):
 
 def test_frame_transfer(page):
     assert page.evaluate("""async () => {
-      const {createMetalLangWorker, loadMetalLang} = await import('./metallang.mjs')
-      const scalar = await loadMetalLang('./ripples.wasm')
-      const worker = await createMetalLangWorker({scalar:'./ripples.wasm',simd:'./ripples-simd.wasm'})
+      const {createMetalWorker, loadMetal} = await import('./metal.mjs')
+      const scalar = await loadMetal('./ripples.wasm')
+      const worker = await createMetalWorker({scalar:'./ripples.wasm',simd:'./ripples-simd.wasm'})
       const args = [1, 10, (1n<<63n)-1n]
       const size = 31*9*4
       const keep = new Uint8ClampedArray(size).fill(17)

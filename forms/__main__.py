@@ -1,4 +1,4 @@
-"""Use Python 3.11 or later to build or export Metal Lang sources with forms."""
+"""Use Python 3.11 or later to build or export Metal sources with forms."""
 import argparse
 import json
 import subprocess

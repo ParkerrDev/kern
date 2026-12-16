@@ -1,16 +1,16 @@
 # Icons
 
-Use the same coordinates in the drawing, its Metal Lang laws and a [3D extrusion](solid.md).
+Use the same coordinates in the drawing, its Metal laws and a [3D extrusion](solid.md).
 This triangle has vertices (6, 3), (21, 12) and (6, 21).
 
-```metallang
+```metal
 icon play {fP6 3 21 12 6 21}
 fn main() = play_y(2)-play_y(0)
 law height() = main()==18
 ```
 
 Save the example as `play.kn`. From the project root, run
-`./metallang check play.kn` to check the law and
+`./metal check play.kn` to check the law and
 `python3 -B -m forms export play.kn play svg` to get an SVG.
 Choosing `metallang` as the export format gives the packed body
 `f!P060321120621`. The Python API also accepts both forms.
@@ -24,7 +24,7 @@ assert play.polygon == ((6, 3), (21, 12), (6, 21))
 assert icon.from_svg(icon.svg(play)) == play
 ```
 
-Metal Lang accepts packed and spaced drawings up to 64 KiB. A single closed
+Metal accepts packed and spaced drawings up to 64 KiB. A single closed
 straight outline exposes up to 256 points for [queries](query.md), paths
 and laws. A repeated closing point is omitted. Other drawings expose
 canvas dimensions and a shape count. SVG conversion uses the Python API.

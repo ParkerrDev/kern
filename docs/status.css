@@ -39,3 +39,22 @@ select, input {
 @media (prefers-color-scheme: dark) {
   [data-status="BLOCKED"] { color: #ffbc74 }
 }
+
+header nav { margin-left: auto }
+.status-heading { padding-bottom: var(--gap) }
+.status-heading h1 { max-width: none; margin-inline: 0; font-weight: 640; letter-spacing: -.062em }
+.status-heading h1 span { color: var(--muted) }
+.updates { margin: 0; display: grid; padding-block: 36px; column-gap: 5%; grid-template-columns: 28% 1fr }
+.updates .label { grid-row: span 3; font-size: 13px }
+.updates p { margin-top: 0 }
+.updates .downloads { grid-column: 2 }
+.filters input,.filters select { border-radius: 4px; box-shadow: inset 0 1px #ffffff15 }
+#entries summary:hover { background: var(--inset) }
+#entries details[open] .title { font-weight: 640 }
+#entries summary::after { text-align: right }
+@media (max-width: 800px) {
+  .updates { display: block }
+  .updates .label { margin-bottom: 20px }
+  header.container { gap: 10px }
+  .status-heading { padding-bottom: 26px }
+}

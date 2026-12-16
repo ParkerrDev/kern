@@ -4,7 +4,7 @@
 entry point or mutable state. For Rune's Lights switch, pass the same
 on/off value used to draw the switch.
 
-```metallang
+```metal
 fn main(on) = a11y(0, on, 0, 0, 0)
 ```
 

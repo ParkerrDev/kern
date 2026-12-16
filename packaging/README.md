@@ -1,4 +1,4 @@
-# Offline Metal Lang toolchain
+# Offline Metal toolchain
 
 Run from the repository root on Linux x86-64. Choose a new or empty absolute prefix owned by your account. The default is `$HOME/.local/metallang`. Use the canonical path without symlinks. The installer never merges an existing toolchain.
 
@@ -10,18 +10,18 @@ make -f packaging/Makefile install PREFIX="$prefix"
 
 work=$(mktemp -d)
 printf 'fn main(x) = x\n' > "$work/id.kn"
-"$prefix/bin/metallangfmt" --check "$work/id.kn"
-"$prefix/bin/metallang" build "$work/id.kn" --no-solver --map -o "$work/id"
+"$prefix/bin/metalfmt" --check "$work/id.kn"
+"$prefix/bin/metal" build "$work/id.kn" --no-solver --map -o "$work/id"
 "$work/id" -42
-"$prefix/bin/metallang-locate" "$work/id.kn" "$work/id.kmap" "$work/id" 0xb0
-"$prefix/bin/metallang" build "$work/id.kn" --no-solver --target wasm32 -o "$work/id.wasm"
-"$prefix/bin/metallang-cross" build "$work/id.kn" --no-solver --target aarch64 -o "$work/id.arm"
+"$prefix/bin/metal-locate" "$work/id.kn" "$work/id.kmap" "$work/id" 0xb0
+"$prefix/bin/metal" build "$work/id.kn" --no-solver --target wasm32 -o "$work/id.wasm"
+"$prefix/bin/metal-cross" build "$work/id.kn" --no-solver --target aarch64 -o "$work/id.arm"
 readelf -h "$work/id.arm"
 ```
 
 The x86-64 executable prints `-42`. The locator prints the source location and line. Check that the second executable reports AArch64. The same compiler can also emit [WebAssembly modules](../docs/web.md) without a cross linker. Both compiler binaries run on x86-64. Native AArch64 installation and execution need their own trials. This package contains neither a GPU extension nor a network linker or TLS provider. It covers the assembly toolchain and its embedded task runtime. The separate network adapter sources are included in the source lock.
 
-The package also installs [program synthesis](../synthesis) under `bin/synthesis`. Only `metallang synth` uses the Python driver. Its `/usr/bin/env -S python3 -IB` launcher requires Python 3.10 or newer on `PATH`. The flags enable isolated mode and suppress bytecode writes. For search, install the solver profile below so generated arithmetic can discharge its proof obligations. The search engine and the selected program compile to native code.
+The package also installs [program synthesis](../synthesis) under `bin/synthesis`. Only `metal synth` uses the Python driver. Its `/usr/bin/env -S python3 -IB` launcher requires Python 3.10 or newer on `PATH`. The flags enable isolated mode and suppress bytecode writes. For search, install the solver profile below so generated arithmetic can discharge its proof obligations. The search engine and the selected program compile to native code.
 
 ## Optional solver
 
@@ -40,7 +40,7 @@ make -f packaging/Makefile verify SOLVER=1 CACHE="$cache"
 make -f packaging/Makefile install SOLVER=1 CACHE="$cache" PREFIX="$prefix"
 (cd "$prefix" && sha256sum --strict --check share/metallang/artifacts.sha256)
 work=$(mktemp -d)
-"$prefix/bin/metallang" build examples/clamp.kn --strict --laws examples/laws.kn -o "$work/clamp"
+"$prefix/bin/metal" build examples/clamp.kn --strict --laws examples/laws.kn -o "$work/clamp"
 "$work/clamp" 101
 ```
 
@@ -62,7 +62,7 @@ make -f packaging/Makefile verify LOCK_SHA256="$LOCK_SHA256"
 
 Pass that same value to `install` and `fetch`. The ordinary build never refreshes a lock. The recipes, host tools, filesystem and OS are trusted. Use a private checkout and trusted absolute tool search paths.
 
-The installer copies declared inputs to a private clean tree, hashes the copies, assembles the AArch64 template, requires a relocation-free object and checks the exact extracted bytes before embedding them. It uses the repository targets `metallang`, `metallang-cross`, `build/metallangfmt` and `build/metallang-locate`. It checks the inputs again after building, strips assembler debug paths, hashes installed files and publishes the staged directory with a single rename. A stale build in the original checkout cannot satisfy a dependency. Installed metadata under `share/kern` records the manifest, lock, checksum, selected tool versions and executable hashes, and a receipt for the installed files. Copy the receipt to separate trusted storage for later tamper checks.
+The installer copies declared inputs to a private clean tree, hashes the copies, assembles the AArch64 template, requires a relocation-free object and checks the exact extracted bytes before embedding them. It uses the repository targets `metallang`, `metallang-cross`, `build/metalfmt` and `build/metal-locate`. It checks the inputs again after building, strips assembler debug paths, hashes installed files and publishes the staged directory with a single rename. A stale build in the original checkout cannot satisfy a dependency. Installed metadata under `share/kern` records the manifest, lock, checksum, selected tool versions and executable hashes, and a receipt for the installed files. Copy the receipt to separate trusted storage for later tamper checks.
 
 The manifest sets minimum versions for GNU Make, GNU binutils, Clang with the AArch64 assembler, and GNU coreutils. Use a POSIX shell, GNU findutils, diffutils, awk, grep, sed and standard Linux utilities. The optional solver needs a compatible glibc system and unzip. Fetch needs curl and a trusted HTTPS certificate store. Host tool hashes are recorded at installation. These prerequisites and their transitive libraries remain outside the source lock.
 

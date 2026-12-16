@@ -3,16 +3,16 @@
 const workloadGroups = (() => {
   const groups = {
     search: {
-      columns: ["Metal Lang", "Rust", "Blood"],
+      columns: ["Metal", "Rust", "Blood"],
       intro: "Search 3,725 source files or scan 40 compressed files.",
-      note: "Metal Lang uses lgrep with zstd for compressed input and lfind for file listing. The other tools are ripgrep and bgrep. Binary sizes cover the search tools only.",
+      note: "Metal uses lgrep with zstd for compressed input and lfind for file listing. The other tools are ripgrep and bgrep. Binary sizes cover the search tools only.",
       rows: [["literal", "Find “fn ”"], ["matching", "Matching files"], ["lines", "Count lines"],
         ["files", "List files"], ["compressed", "Search .zst files"], ["literal", "Binary size", "bytes"]]
     },
     find: {
-      columns: ["Metal Lang", "Rust", "Blood"],
+      columns: ["Metal", "Rust", "Blood"],
       intro: "Find paths across 395,600 files, directories and links.",
-      note: "lfind, fd and bfd returned the same paths after sorting. Metal Lang uses a filename pattern for the numbered Rust files.",
+      note: "lfind, fd and bfd returned the same paths after sorting. Metal uses a filename pattern for the numbered Rust files.",
       rows: [["default", "Visible paths"], ["unrestricted", "All paths"], ["jpg", "JPEG files"],
         ["links", "Symbolic links"], ["suffix", "Digit before .rs"], ["empty", "Empty files"]]
     },
@@ -20,20 +20,20 @@ const workloadGroups = (() => {
       columns: ["Program", "Time", "Peak memory"],
       intro: "Add up the sizes of 3,725 files in a directory tree.",
       note: "Apparent file size, excluding directory metadata. Each program reported the same total after normalization. Memory is the median peak per run.",
-      programs: {"Metal Lang": "Metal Lang", Blood: "Blood · bdu", C: "C · GNU du", Go: "Go · gdu",
+      programs: {"Metal": "Metal", Blood: "Blood · bdu", C: "C · GNU du", Go: "Go · gdu",
         dust: "Rust · dust", diskus: "Rust · diskus", dua: "Rust · dua"}
     },
     json: {
-      columns: ["Metal Lang", "C", "Blood"],
+      columns: ["Metal", "C", "Blood"],
       intro: "Work with data from other tools. Read 235,000 JSON records or build an object from 5,000 entries.",
-      note: "Metal Lang reads a fixed field order with unescaped strings. jq and bjq are general query tools. Sorting keys leaves a single name unchanged.",
+      note: "Metal reads a fixed field order with unescaped strings. jq and bjq are general query tools. Sorting keys leaves a single name unchanged.",
       rows: [["name", "Read names"], ["sorted", "Names with -S"], ["project", "Filter and select"],
         ["compact", "Compact JSON"], ["entries", "From entries"]]
     },
     text: {
-      columns: ["Metal Lang", "C", "Blood"],
+      columns: ["Metal", "C", "Blood"],
       intro: "Process one million rows of comma-separated numbers.",
-      note: "Metal Lang uses a program written for these three columns. mawk and bawk interpret the equivalent expressions.",
+      note: "Metal uses a program written for these three columns. mawk and bawk interpret the equivalent expressions.",
       rows: [["sum", "Sum a column"], ["first", "Print first field"], ["count", "Count by key"],
         ["regex", "Match 5xx"], ["status404", "Match 404"]]
     }
@@ -108,7 +108,7 @@ const workloadGroups = (() => {
   const body = document.querySelector("#paired tbody");
   const field = Object.values(metalRace.field.cases);
   const names = new Set([...Object.keys(metalData.metrics), ...field.map(row => row.name), "Blood"]);
-  names.delete("Metal Lang");
+  names.delete("Metal");
   names.delete("Strict");
   const labels = {Zero: "ZeroLang", ObjC: "Objective-C", "ASM x86-64": "Assembly (x86-64)"};
   for (const name of [...names].sort((a, b) => a.localeCompare(b))) {
@@ -127,7 +127,7 @@ const workloadGroups = (() => {
     if (!names.has(name)) continue;
     const button = document.createElement("button");
     button.value = name;
-    button.setAttribute("aria-label", "Compare Metal Lang with " + (labels[name] || name));
+    button.setAttribute("aria-label", "Compare Metal with " + (labels[name] || name));
     languages.label(button, name, labels[name] || name);
     button.onclick = () => choose(name);
     shortcuts.append(button);
@@ -187,7 +187,7 @@ const workloadGroups = (() => {
     link.textContent = label;
     if (interval) {
       const [lo, hi] = interval;
-      link.title = "Metal Lang / Blood, adjusted 95% interval " + lo.toFixed(3) + " to " + hi.toFixed(3);
+      link.title = "Metal / Blood, adjusted 95% interval " + lo.toFixed(3) + " to " + hi.toFixed(3);
       if (lo <= 1 && hi >= 1) {
         link.textContent += " †";
         link.setAttribute("aria-label", label + ", inconclusive");
@@ -216,15 +216,15 @@ const workloadGroups = (() => {
     const impl = field.find(row => row.name === name);
     const notes = [];
     body.replaceChildren();
-    languages.label(document.getElementById("metallang-title"), "Metal Lang");
+    languages.label(document.getElementById("metallang-title"), "Metal");
     languages.label(document.getElementById("peer-title"), name, labels[name] || name);
     if (name === "Zero") notes.push("Historical compiler results. The clamp test used ZeroLang 0.3.4 with its tiny profile and imported the projection before each build. ZeroLang 0.10 takes machine code directly and needs a separate comparison.");
     if (covered.Proofs.has(name)) {
       for (const [key, file, label] of proofs) {
         const times = new Map(metalData[key].results);
-        add(label + " proof", "proof-" + file + ".csv", times.get("Metal Lang"), times.get(name), " ms", 3);
+        add(label + " proof", "proof-" + file + ".csv", times.get("Metal"), times.get(name), " ms", 3);
       }
-      notes.push("Proof times include tool startup and exclude the separate Lean replay of Metal Lang’s proofs. The checkers provide different guarantees.");
+      notes.push("Proof times include tool startup and exclude the separate Lean replay of Metal’s proofs. The checkers provide different guarantees.");
     }
     if (scores) {
       for (const [key, label] of [["program", "Tokens / program"], ["task", "Tokens / task"],
@@ -237,11 +237,11 @@ const workloadGroups = (() => {
           unit ? "measurements.md#original-clamp-benchmark-pilot" : "tokens.md";
         const title = recent ? label.replace("Clamp", program.selectedOptions[0].text) : label;
         add(title, "https://github.com/ParkerrDev/metal-lang/blob/master/docs/" + guide,
-          data["Metal Lang"][key], data[name][key], unit, digits);
+          data["Metal"][key], data[name][key], unit, digits);
       }
       if (hasRun) {
         add(program.selectedOptions[0].text + " tokens", "https://github.com/ParkerrDev/metal-lang/blob/master/docs/tokens.md",
-          counts["Metal Lang"][program.value], scores[program.value], "", 0);
+          counts["Metal"][program.value], scores[program.value], "", 0);
         notes.push("Memory is sampled at the first output write.");
         if (name === "C") notes.push("C uses GCC. See More benchmarks for Clang.");
         if (name === "ASM x86-64") notes.push("Assembly calls libc for input and output.");
@@ -540,7 +540,7 @@ const workloadGroups = (() => {
       ["single_state", "Control · status=ok"],
       ["single_phrase", "Control · Vienna closure"],
       ["single_target", "Control · AArch64"],
-      ["tools", "Run 2 · Metal Lang utilities"],
+      ["tools", "Run 2 · Metal utilities"],
       ["editor", "Run 2 · Editor terms"],
       ["control", "Run 2 · Control flow"],
       ["places", "Run 2 · Place names and Kelvin"],
@@ -820,10 +820,10 @@ const workloadGroups = (() => {
       const unit = memory ? " KiB" : " ms";
       const digits = groupMemory ? 1 : memory ? 0 : 2;
       const interval = study ? study.detail[key][metric] : null;
-      add(label, file, task["Metal Lang"][metric], task[variant][metric], unit, digits, interval);
+      add(label, file, task["Metal"][metric], task[variant][metric], unit, digits, interval);
       const single = task[name + " -j1"];
-      if (key === "literal" && single && task["Metal Lang -j1"]) {
-        add("Literal search, 1 worker", file, task["Metal Lang -j1"][metric], single[metric], unit, digits);
+      if (key === "literal" && single && task["Metal -j1"]) {
+        add("Literal search, 1 worker", file, task["Metal -j1"][metric], single[metric], unit, digits);
         notes.push("The first search uses each tool’s defaults. The second limits both to one worker.");
       }
     }
@@ -831,38 +831,38 @@ const workloadGroups = (() => {
       if (search) {
         const {scores, detail} = metalData.bloodSearch;
         const items = Object.keys(scores);
-        const lower = items.filter(key => scores[key]["Metal Lang"][metric] < scores[key].Blood[metric]).length;
+        const lower = items.filter(key => scores[key]["Metal"][metric] < scores[key].Blood[metric]).length;
         const clear = items.filter(key => detail[key][metric][1] < 1).length;
-        notes.push("Metal Lang had the lower median in " + lower + " of six search commands over 30 rounds. " +
-          "The adjusted 95% intervals favored Metal Lang in " + clear + " of six for this metric. " +
+        notes.push("Metal had the lower median in " + lower + " of six search commands over 30 rounds. " +
+          "The adjusted 95% intervals favored Metal in " + clear + " of six for this metric. " +
           "Both tools used the same 3,725 source files. The compressed case used 40 separate files. " +
-          "Metal Lang ran zstd in the timed pipeline. Blood handled decompression internally.");
+          "Metal ran zstd in the timed pipeline. Blood handled decompression internally.");
       } else if (followups) {
         const queries = Object.keys(metalData.bloodListing);
         const lower = queries.filter(key => {
           const row = metalData.bloodFollowups[key];
-          return row["Metal Lang"][metric] < row.Blood[metric];
+          return row["Metal"][metric] < row.Blood[metric];
         }).length;
         const clear = queries.filter(key => metalData.bloodListing[key][metric][1] < 1).length;
-        notes.push("Metal Lang had the lower median in " + lower + " of the seven file queries over 30 rounds. " +
-          "After adjusting for 42 comparisons, the 95% intervals favored Metal Lang in " + clear +
+        notes.push("Metal had the lower median in " + lower + " of the seven file queries over 30 rounds. " +
+          "After adjusting for 42 comparisons, the 95% intervals favored Metal in " + clear +
           " of seven for this metric. Both all-path commands return the same paths. The earlier .rs study is separate.");
-        notes.push("Disk usage used 60 rounds on 3,725 regular files. The same Metal Lang result appears beside four Blood settings. Only Blood’s JSON mode also ranks entries. All three studies ran on a shared Linux laptop.");
+        notes.push("Disk usage used 60 rounds on 3,725 regular files. The same Metal result appears beside four Blood settings. Only Blood’s JSON mode also ranks entries. All three studies ran on a shared Linux laptop.");
       } else if (study) {
         const {scores, detail} = study;
         const keys = walk ? rows.map(([key]) => key) :
           Object.keys(scores).filter(key => !groupMemory || detail[key][metric]);
-        const lower = keys.filter(k => scores[k]["Metal Lang"][metric] < scores[k].Blood[metric]).length;
+        const lower = keys.filter(k => scores[k]["Metal"][metric] < scores[k].Blood[metric]).length;
         const clear = keys.filter(k => detail[k][metric][1] < 1).length;
         const uncertain = keys.filter(k => detail[k][metric][0] <= 1 && detail[k][metric][1] >= 1);
-        notes.push("Metal Lang had the lower median in " + lower + " of " + keys.length +
-          " commands. The adjusted 95% intervals favored Metal Lang in " + clear + " for this metric.");
+        notes.push("Metal had the lower median in " + lower + " of " + keys.length +
+          " commands. The adjusted 95% intervals favored Metal in " + clear + " for this metric.");
         if (rows.some(([key]) => uncertain.includes(key))) notes.push("† The paired result is inconclusive.");
         if (walk) notes.push("lfind and bfd searched the same 395,600 entries over 60 rounds. " +
           "Both all-path commands return the same names. The CSV includes all 72 comparisons used for the adjustment.");
         else if (previous || lookup || utilities) notes.push("Build " +
           (previous ? "f68054e" : lookup ? "92c0e3c" : metalData.bloodRevision) + ". " +
-          "Five Metal Lang utilities ran 24 commands over 60 rounds on two logical CPUs. " +
+          "Five Metal utilities ran 24 commands over 60 rounds on two logical CPUs. " +
           "Both sides decoded Zstandard internally and printed the same disk summary. " +
           "Two commands list the same paths. The shared Linux laptop recorded CPU pressure and throttling.");
         else if (focus) notes.push("These three searches had uncertain elapsed times in the earlier 24-command study. " +
@@ -881,26 +881,26 @@ const workloadGroups = (() => {
           "Each tool searched 46,752 CLDR 46 annotation rows in 12 languages and returned the same lines in order. " +
           "One CPU, 30 paired rounds. Intervals cover 144 comparisons per run. The laptop recorded CPU pressure.");
         else if (packed) notes.push("34 known Unicode searches, including 12 catalog and 22 project queries. " +
-          "One CPU, 30 paired rounds and 61,200 supplemental draws. Intervals cover all 306 comparisons with Blood, ripgrep and the prior Metal Lang build. " +
-          "Both Metal Lang versions used the same compiler. The laptop recorded CPU and I/O pressure.");
+          "One CPU, 30 paired rounds and 61,200 supplemental draws. Intervals cover all 306 comparisons with Blood, ripgrep and the prior Metal build. " +
+          "Both Metal versions used the same compiler. The laptop recorded CPU and I/O pressure.");
         else if (lexicon || catalog) notes.push((catalog ? "First run on 12 reserved searches. " : "Retest after tuning on these 12 searches. ") +
           "All four tools read the same pattern files and returned the same lines in order. " +
           "Unicode 16 character data and CLDR 46 names in 18 locales. One CPU, 30 measured rounds.");
         else if (survey) notes.push("22 earlier searches with 16 to 256 Unicode patterns, repeated with the new catalog scanner. " +
-          "The CSV includes ripgrep and the previous Metal Lang source built with the same compiler. One CPU, 30 rounds.");
+          "The CSV includes ripgrep and the previous Metal source built with the same compiler. One CPU, 30 rounds.");
         else if (indexed) notes.push("22 searches with 16 to 256 Unicode patterns. The first run exposed slow searches for action words and stock codes. " +
           "This run repeats all 22 after tuning. All four tools returned the same lines in order. " +
-          "One CPU, 30 rounds on a shared Linux laptop. The CSV includes ripgrep and the previous Metal Lang build.");
+          "One CPU, 30 rounds on a shared Linux laptop. The CSV includes ripgrep and the previous Metal build.");
         else if (wide) notes.push("Each search uses 16 to 256 Unicode patterns. The last five searches were reserved before timing. " +
           "All tools returned the same lines in order. One CPU, 30 rounds on a shared Linux laptop. " +
-          "The CSV includes every pattern, ripgrep and the previous Metal Lang build.");
+          "The CSV includes every pattern, ripgrep and the previous Metal build.");
         else if (multiple) notes.push("18 searches use two to sixteen patterns. Four controls use one. Each matching line appears once. " +
           "Six sets first appeared in run 2. All were known by this third run. One CPU, 30 rounds on a shared Linux laptop. " +
-          "The CSV includes the patterns, ripgrep and the previous Metal Lang build.");
-        else if (triples) notes.push("Metal Lang checks three adjacent bytes before comparing the full pattern. " +
+          "The CSV includes the patterns, ripgrep and the previous Metal build.");
+        else if (triples) notes.push("Metal checks three adjacent bytes before comparing the full pattern. " +
           "Six searches were reserved before timing. The other 22 were measured earlier. One CPU, 30 rounds on a shared Linux laptop. " +
           "Intervals use a supplemental 50,400 draws. The standard 10,000 cannot resolve 252 comparisons. The CSV also includes ripgrep and the previous lgrep.");
-        else if (streams) notes.push("Six searches over 245,208 lines of Metal Lang project files were reserved before timing. " +
+        else if (streams) notes.push("Six searches over 245,208 lines of Metal project files were reserved before timing. " +
           "The other 16 guided tuning on logs, repeated text and 3,725 Rust files. All four tools returned identical lines in order. " +
           "One CPU, 30 rounds on a shared Linux laptop. The CSV includes ripgrep and the previous lgrep.");
         else if (phrases) notes.push("Case-insensitive searches cover 90,000 log lines, 12,288 lines with repeated text and a stream from 3,725 Rust files. " +
@@ -927,7 +927,7 @@ const workloadGroups = (() => {
           "The four reports on 77,601 directories ran long enough to sample all processes. Each pair ran 30 times in a separate memory test." :
           "Both tools ranked files, directories and the two together over 60 rounds. Workers finished totals locally where no shared file could change them. " +
           "Size means apparent bytes. On disk means allocated bytes. Defaults ran on two CPUs. " +
-          "The linked tree has 77,601 directories. The CSV also compares the previous Metal Lang build.");
+          "The linked tree has 77,601 directories. The CSV also compares the previous Metal build.");
         else if (ranked) notes.push("Both tools ranked files, directories and the two together over 30 paired rounds. " +
           "Size means apparent bytes. On disk means allocated bytes. The default worker settings shared two CPUs. " +
           (groupMemory ? "Only the four reports on 77,601 directories ran long enough for whole-group sampling. " :
@@ -948,11 +948,11 @@ const workloadGroups = (() => {
           "Both trees stay on one device. The -x flag checks that boundary. " +
           "The shared laptop recorded CPU pressure. Peak RSS covers the largest process only.");
         else if (awk) notes.push("These are local versions of Blood’s 18 workload categories. " +
-          "Sixteen use lfields on generated data around 57 MiB. Two use standalone Metal Lang programs. " +
+          "Sixteen use lfields on generated data around 57 MiB. Two use standalone Metal programs. " +
           "Every output matched GNU awk. One logical CPU, 30 rounds on a shared laptop under load. " +
           "Seven operations overlap the earlier field study. Blood’s original inputs remain unavailable.");
         else if (updates) notes.push("Every edit produced one record per input. Python checked all 864 outputs on generated data, including 150,000 access log entries. " +
-          "Metal Lang accepts a field path and one operation. Blood and jq accept general expressions. " +
+          "Metal accepts a field path and one operation. Blood and jq accept general expressions. " +
           "The tools ran on one CPU for 30 rounds on a shared laptop under load. The CSV includes jq and the exact expressions.");
         else if (compound) notes.push("Two or three fields decide the order. Ties keep the original row order. " +
           "The inputs contain 150,000 requests, 65,536 readings and 8,193 mixed records. " +
@@ -976,11 +976,11 @@ const workloadGroups = (() => {
         else if (fields) notes.push("lfields and bawk read the same generated tab-separated records on one logical CPU. " +
           "Each of 30 rounds checked the complete output. These ten operations cover part of AWK. Blood’s own benchmark uses different inputs.");
         else notes.push("One build, 30 rounds on a shared Linux laptop. Two commands list the same paths. " +
-          "Metal Lang uses fixed text and JSON formats and an external zstd decoder. Blood reports extra disk details.");
+          "Metal uses fixed text and JSON formats and an external zstd decoder. Blood reports extra disk details.");
       } else if (original) {
         const cases = Object.values(metalData.blood);
-        const lower = cases.filter(row => row["Metal Lang"][metric] < row.Blood[metric]).length;
-        notes.push("In the original study Metal Lang had the lower median in " + lower + " of " + cases.length + " comparisons, including two ways to list all paths. The text and JSON programs use fixed formats. Local runs used 30 rounds for records and 9 for file tools. Close results can change with load.");
+        const lower = cases.filter(row => row["Metal"][metric] < row.Blood[metric]).length;
+        notes.push("In the original study Metal had the lower median in " + lower + " of " + cases.length + " comparisons, including two ways to list all paths. The text and JSON programs use fixed formats. Local runs used 30 rounds for records and 9 for file tools. Close results can change with load.");
       } else notes.push("One task per shared command-line group. See Everyday tasks for tool differences.");
       if (metric === "cpu") notes.push("CPU time adds user and system time across workers.");
       if (groupMemory) {

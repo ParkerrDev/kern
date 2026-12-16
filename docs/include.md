@@ -1,15 +1,15 @@
-# Sharing Metal Lang source
+# Sharing Metal source
 
 Give the compiler a directory with `--include DIR`. In the program, put
 `include "path.kn"` on its own line wherever the included text belongs.
 For example, with these three files in the same directory:
 
-```metallang
+```metal
 # scale.kn
 fn scale(x)=max(0,x)
 ```
 
-```metallang
+```metal
 # print.kn
 proc show(x) {
   number(1,scale(x));
@@ -18,7 +18,7 @@ proc show(x) {
 }
 ```
 
-```metallang
+```metal
 # run.kn
 include "scale.kn"
 task {
@@ -28,7 +28,7 @@ task {
 ```
 
 ```sh
-metallang build run.kn --include . --io -o run
+metal build run.kn --include . --io -o run
 ./run
 ```
 

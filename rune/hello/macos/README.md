@@ -1,7 +1,7 @@
 # Lights for macOS
 
 The [AppKit host](host.m) draws the same 320 by 200 point scene as the Linux
-window. Metal Lang owns the switch, rounded hit test, accessibility state and spring.
+window. Metal owns the switch, rounded hit test, accessibility state and spring.
 AppKit supplies the event loop, font, drawing and accessibility APIs. It reads
 the system Reduce Motion setting on each transition.
 

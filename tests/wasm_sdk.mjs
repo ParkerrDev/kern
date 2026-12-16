@@ -2,15 +2,20 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
-import { loadMetalLang, loadMetalLangStream, supportsMetalLangSIMD } from './metallang.mjs'
-import { createMetalLangLibraryWorker, loadMetalLangLibrary, supportsMetalLangTaskBatches } from './metallang.mjs'
-import { loadMetalLangChunks } from './metallang.mjs'
+import { loadMetal, loadMetalStream, supportsMetalSIMD } from './metal.mjs'
+import { createMetalLibraryWorker, loadMetalLibrary, supportsMetalTaskBatches } from './metal.mjs'
+import { loadMetalChunks } from './metal.mjs'
 
-import * as bindings from './metallang.mjs'
+import * as bindings from './metal.mjs'
+import * as previous from './metallang.mjs'
 import * as legacy from './slop.mjs'
 
 for (const [name, value] of Object.entries(legacy)) {
-  assert.equal(bindings[name.replace('Slop', 'MetalLang')], value, name)
+  assert.equal(bindings[name.replace('Slop', 'Metal')], value, name)
+}
+
+for (const [name, value] of Object.entries(previous)) {
+  assert.equal(bindings[name.replace('MetalLang', 'Metal')], value, name)
 }
 
 const read = name => readFile(new URL(name, import.meta.url))
@@ -21,14 +26,14 @@ for (const line of manifest) {
   assert.equal(hash(await read(name)), sha, name)
 }
 async function load(name, stream = true) {
-  const program = await (stream ? loadMetalLangStream : loadMetalLang)(await read(name + '.wasm'))
+  const program = await (stream ? loadMetalStream : loadMetal)(await read(name + '.wasm'))
   assert.deepEqual(WebAssembly.Module.imports(program.module), [])
   return program
 }
 
 for (const suffix of ['', '-simd']) {
-  if (suffix && !supportsMetalLangSIMD()) continue
-  const bytes = await loadMetalLangLibrary(await read('filters-batch-u8'+suffix+'.wasm'))
+  if (suffix && !supportsMetalSIMD()) continue
+  const bytes = await loadMetalLibrary(await read('filters-batch-u8'+suffix+'.wasm'))
   const clip = bytes.bindU8('clip',1)
   assert.equal(clip(255),100)
   for (const x of [-1,256,2.5,2n]) assert.throws(()=>clip(x), RangeError)
@@ -37,7 +42,7 @@ for (const suffix of ['', '-simd']) {
   const rows = Uint8Array.from({length:51},(_,i)=>(i*127)&255)
   const ref = Uint8Array.from({length:17},(_,i)=>rows.slice(i*3,i*3+3).sort()[1])
   assert.deepEqual(middle.map(rows),ref)
-  const worker = await createMetalLangLibraryWorker(bytes.module)
+  const worker = await createMetalLibraryWorker(bytes.module)
   try {
     assert.equal(await worker.bindU8('intensity',3)(255,0,0),77)
     assert.deepEqual(await worker.bindMapU8('middle',3).mapTransferred(rows),ref)
@@ -45,14 +50,14 @@ for (const suffix of ['', '-simd']) {
   } finally { worker.close() }
 }
 
-const filters = await loadMetalLangLibrary({scalar:await read('filters-batch.wasm'),
+const filters = await loadMetalLibrary({scalar:await read('filters-batch.wasm'),
                                        simd:await read('filters-batch-simd.wasm')})
 const limits = filters.bindMapI32('clip',1).prepareMap(5)
 limits.input.set([-2147483648,5,101,-1,2147483647])
 assert.deepEqual([...limits.run()],[0,5,100,0,100])
 const triplets = BigInt64Array.of(1n,4n,3n,7n,-7n,0n,1n<<49n,1n<<50n,-6n)
 assert.deepEqual([...filters.bindMap('median64',3).map(triplets)],[3n,0n,1n<<49n])
-const operator = await createMetalLangLibraryWorker(filters.module)
+const operator = await createMetalLibraryWorker(filters.module)
 try {
   const rows = Int32Array.of(5,6,3,8,9,-1,0,-1,1,55,23,49,4,5,6)
   const middle = await operator.bindMapI32('middle',3).mapTransferred(rows)
@@ -60,14 +65,14 @@ try {
   assert.deepEqual([...middle],[5,8,0,49,5])
 } finally { operator.close() }
 
-const points = await loadMetalLangLibrary(await read('points.wasm'))
+const points = await loadMetalLibrary(await read('points.wasm'))
 assert.equal(points.bindF32('xyz32',3)(2,3,6),7)
 assert.equal(points.bindF64('xyzw64',4)(1,2,2,4),5)
-if (supportsMetalLangTaskBatches()) {
+if (supportsMetalTaskBatches()) {
   for (const suffix of ['', '-simd', '-preserve', '-preserve-simd']) {
-    if (suffix.endsWith('-simd') && !supportsMetalLangSIMD()) continue
-    const lib = await loadMetalLangLibrary(await read('points-batch'+suffix+'.wasm'))
-    const job = await createMetalLangLibraryWorker(lib.module)
+    if (suffix.endsWith('-simd') && !supportsMetalSIMD()) continue
+    const lib = await loadMetalLibrary(await read('points-batch'+suffix+'.wasm'))
+    const job = await createMetalLibraryWorker(lib.module)
     try {
       for (const [width,Type] of [[32,Float32Array],[64,Float64Array]]) {
         for (const row of [[2,3,6],[1,2,2,4]]) {
@@ -92,15 +97,15 @@ if (supportsMetalLangTaskBatches()) {
   }
 }
 
-const vectors = await loadMetalLangLibrary(await read('vectors.wasm'))
+const vectors = await loadMetalLibrary(await read('vectors.wasm'))
 assert.equal(vectors.bindF32('length32',2)(3,4),5)
 assert.equal(vectors.bindF64('length64',2)(5,12),13)
 assert.throws(()=>vectors.bindI32('length32',2), TypeError)
-if (supportsMetalLangTaskBatches()) {
-  const coords = await loadMetalLangLibrary({ scalar: await read('vectors-batch.wasm'),
+if (supportsMetalTaskBatches()) {
+  const coords = await loadMetalLibrary({ scalar: await read('vectors-batch.wasm'),
                                          simd: await read('vectors-batch-simd.wasm') })
   assert.deepEqual(coords.bindMapF64('length64',2).map(Float64Array.of(3,4,5,12)),Float64Array.of(5,13))
-  const job = await createMetalLangLibraryWorker(coords.module)
+  const job = await createMetalLibraryWorker(coords.module)
   try {
     const points = Float32Array.of(3,4,8,15)
     const results = await job.bindMapF32('length32',2).mapTransferred(points)
@@ -109,7 +114,7 @@ if (supportsMetalLangTaskBatches()) {
   } finally { job.close() }
 }
 
-const colors = await loadMetalLangLibrary(await read('colors.wasm'))
+const colors = await loadMetalLibrary(await read('colors.wasm'))
 assert.deepEqual(WebAssembly.Module.imports(colors.module), [])
 assert.deepEqual(Object.keys(colors.instance.exports), ['rgba','luma','mix'])
 assert.equal(colors.bind('rgba',4)(24,128,255,255), 0xffff8018n)
@@ -117,7 +122,7 @@ assert.equal(colors.bind('luma',3)(255,0,0), 77n)
 assert.equal(colors.bind('mix',3)(0,255,128), 128n)
 assert.throws(() => colors.bind('channel',1), TypeError)
 
-const packed = await loadMetalLangLibrary(await read('colors-batch.wasm'))
+const packed = await loadMetalLibrary(await read('colors-batch.wasm'))
 assert.deepEqual(WebAssembly.Module.imports(packed.module), [])
 assert.deepEqual([...packed.bindMapI32('luma',3).map(Int32Array.of(255,0,0,0,0,255))],[77,29])
 assert.deepEqual([...packed.bindMap('rgba',4).map(BigInt64Array.of(24n,128n,255n,255n))],[0xffff8018n])
@@ -128,8 +133,8 @@ assert.ok(luma.map(rgb).every(x=>x===100))
 const shades = rgb.subarray(1,50004)
 assert.equal(luma.mapInto(rgb,shades),shades)
 assert.ok(shades.every(x=>x===100))
-if (supportsMetalLangTaskBatches()) {
-  const bulk = await loadMetalLangLibrary(await read('rolling-batch.wasm'))
+if (supportsMetalTaskBatches()) {
+  const bulk = await loadMetalLibrary(await read('rolling-batch.wasm'))
   assert.deepEqual(WebAssembly.Module.imports(bulk.module), [])
   const sums = bulk.bindMapI32('push',1).map(Int32Array.of(5,7,-1,3))
   const readback = bulk.bindMapI32('recent',1).prepareMap(3)
@@ -143,8 +148,8 @@ if (supportsMetalLangTaskBatches()) {
     const stem = wide ? 'rolling-batch-i64-opt' : 'rolling-batch-opt'
     const scalar = await read(stem+'.wasm')
     const simd = await read(stem+'-simd.wasm')
-    const app = await loadMetalLangLibrary({scalar,simd})
-    const normal = await loadMetalLangLibrary(scalar)
+    const app = await loadMetalLibrary({scalar,simd})
+    const normal = await loadMetalLibrary(scalar)
     const input = Type.from({length:131077},(_,i)=>cast(i%509 ? (i%2 ? -2147483648 : 65536) : i%65536))
     const map = lib => (wide ? lib.bindMap : lib.bindMapI32)('push',1).map(input)
     const sums = map(app)
@@ -185,7 +190,7 @@ if (supportsMetalLangTaskBatches()) {
     }
   }
 }
-const palette = await createMetalLangLibraryWorker(packed.module)
+const palette = await createMetalLibraryWorker(packed.module)
 try {
   assert.throws(()=>palette.bindI32('rgba',4),TypeError)
   assert.throws(()=>palette.bindMap('rgba',3),TypeError)
@@ -213,8 +218,8 @@ try {
 } finally {
   palette.close()
 }
-if (supportsMetalLangTaskBatches()) {
-  const meter = await createMetalLangLibraryWorker(await read('rolling-batch.wasm'))
+if (supportsMetalTaskBatches()) {
+  const meter = await createMetalLibraryWorker(await read('rolling-batch.wasm'))
   try {
     const push = meter.bindMapI32('push',1), reset = meter.bindMapI32('reset',0)
     const input = Int32Array.of(2,3,4)
@@ -230,7 +235,7 @@ if (supportsMetalLangTaskBatches()) {
     meter.close()
   }
 }
-const rolling = await loadMetalLangLibrary(await read('rolling.wasm'))
+const rolling = await loadMetalLibrary(await read('rolling.wasm'))
 assert.deepEqual(WebAssembly.Module.imports(rolling.module), [])
 assert.deepEqual(Object.keys(rolling.instance.exports), ['push','recent','reset'])
 const push = rolling.bind('push',1)
@@ -238,10 +243,10 @@ for (let i=0;i<64;i++) assert.equal(push(10), BigInt(i+1)*10n)
 assert.equal(push(-1), -1n)
 assert.equal(push(3), 633n)
 assert.equal(rolling.bind('recent',1)(0), 3n)
-assert.equal((await loadMetalLangLibrary(rolling.module)).bind('recent',1)(0), 0n)
+assert.equal((await loadMetalLibrary(rolling.module)).bind('recent',1)(0), 0n)
 assert.equal(rolling.bind('reset',0)(), 0n)
 assert.equal(push(1), 1n)
-const scalarWorker = await createMetalLangLibraryWorker(rolling.module)
+const scalarWorker = await createMetalLibraryWorker(rolling.module)
 try {
   assert.throws(()=>scalarWorker.bindMap('push',1),TypeError)
   const accept = scalarWorker.bind('push',1)
@@ -251,8 +256,8 @@ try {
 } finally {
   scalarWorker.close()
 }
-await assert.rejects(createMetalLangLibraryWorker(await read('count.wasm')),TypeError)
-const numbers = await loadMetalLangLibrary(await read('rolling-i32.wasm'))
+await assert.rejects(createMetalLibraryWorker(await read('count.wasm')),TypeError)
+const numbers = await loadMetalLibrary(await read('rolling-i32.wasm'))
 const send = numbers.bindI32('push',1)
 assert.equal(send(4),4)
 assert.throws(()=>send(2**32),RangeError)
@@ -300,7 +305,7 @@ function checkColumns(task) {
 }
 
 const data = new TextEncoder().encode('one\ntwo\n')
-for (const suffix of (supportsMetalLangSIMD() ? ['', '-vector'] : [''])) {
+for (const suffix of (supportsMetalSIMD() ? ['', '-vector'] : [''])) {
   const counter = await load('count' + suffix)
   const result = counter.run(data, 8)
   assert.equal(result.status, 0)
@@ -317,16 +322,16 @@ for (const suffix of (supportsMetalLangSIMD() ? ['', '-vector'] : [''])) {
   const utf8 = await load('utf8' + suffix)
   assert.equal(utf8.run(data, 16).status, 0)
   assert.equal(utf8.run(Uint8Array.of(0xff), 16).status, 1)
-  checkColumns(await loadMetalLangChunks(await read('columns-chunks' + suffix + '.wasm')))
-  const lines = await loadMetalLangChunks(await read('linecount-chunks' + suffix + '.wasm'))
+  checkColumns(await loadMetalChunks(await read('columns-chunks' + suffix + '.wasm')))
+  const lines = await loadMetalChunks(await read('linecount-chunks' + suffix + '.wasm'))
   const session = lines.open({outputLimit:8})
   assert.equal(session.consume(data.subarray(0,4)),null)
   assert.equal(session.push(data.subarray(4)).status,0)
   assert.deepEqual(session.finish(),result)
-  const text = await loadMetalLangChunks(await read('utf8-chunks' + suffix + '.wasm'))
+  const text = await loadMetalChunks(await read('utf8-chunks' + suffix + '.wasm'))
   const input = new Blob(['aØ水🌐'])
   assert.equal((await text.pipe(input,new WritableStream(),{chunkSize:1,outputLimit:16})).status,0)
-  const normalize = await loadMetalLangChunks(await read('normalize-chunks'+suffix+'.wasm'))
+  const normalize = await loadMetalChunks(await read('normalize-chunks'+suffix+'.wasm'))
   const pieces = []
   const sink = new WritableStream({write(bytes) {pieces.push(bytes)}})
   const stats = await normalize.pipe(new Blob(['a\r\nb\r']),sink,{chunkSize:1,outputLimit:2})
@@ -355,8 +360,8 @@ const view = shader.render(32, 16, 10, 8, 0)
 assert.equal(view.length, 2048)
 assert.equal(view[3], 255)
 const sources = {scalar:await read('ripples.wasm'), simd:await read('ripples-simd.wasm')}
-const selected = await loadMetalLang(sources)
-const preferred = await loadMetalLang({...sources, relaxed:await read('ripples-relaxed.wasm')})
+const selected = await loadMetal(sources)
+const preferred = await loadMetal({...sources, relaxed:await read('ripples-relaxed.wasm')})
 for (const [width,height] of [[1,113],[4,7],[4,8],[15,8],[16,8],[23,9],[30,8],[33,113],[1026,113],[1028,113],[1041,113],[959,113],[2048,8],[2049,8],[16384,8],[16385,8],[32771,8],[48000,8]]) {
   const args = [width,height,17,213,1023]
   const expected = shader.render(...args)
@@ -368,4 +373,4 @@ for (const [width,height] of [[1,113],[4,7],[4,8],[15,8],[16,8],[23,9],[30,8],[3
   assert.deepEqual(prepared.run(55,21,9),shader.render(width,height,55,21,9))
 }
 console.log('Verified', manifest.length, 'files, filters, color, rolling, point and vector libraries, both paint profiles, shader and streaming examples.')
-if (!supportsMetalLangSIMD()) console.log('SIMD unavailable in this engine. Vector examples skipped.')
+if (!supportsMetalSIMD()) console.log('SIMD unavailable in this engine. Vector examples skipped.')

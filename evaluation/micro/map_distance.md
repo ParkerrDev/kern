@@ -4,7 +4,7 @@ Against the batch program at `163ec2d`, prepared time fell by 12% to 13% on two-
 
 ## Why the search changed
 
-The [previous study](map_wrap.md) found that advancing through key zero helped wrapped clusters but slowed case `2`. The [C loop](kernels.c) tests presence separately and masks each increment. Metal Lang uses eight-byte slots and stores the index of zero in the header. The previous [batch reader](../../native/task/runtime.s) branched around that index and could keep trying a third slot for the rest of the batch. In case `2`, each cluster has two keys. Random misses kept the third probe active even in clusters far from the tag.
+The [previous study](map_wrap.md) found that advancing through key zero helped wrapped clusters but slowed case `2`. The [C loop](kernels.c) tests presence separately and masks each increment. Metal uses eight-byte slots and stores the index of zero in the header. The previous [batch reader](../../native/task/runtime.s) branched around that index and could keep trying a third slot for the rest of the batch. In case `2`, each cluster has two keys. Random misses kept the third probe active even in clusters far from the tag.
 
 The new reader caches the wrapped successor of zero in R9D and selects it with conditional moves at both initial probes. Two occupied mismatches usually return control to the general scan. The exception requires at least eight slots and a tag at masked distance zero, one or two from home. Then the two mismatches and the tag fill the first three positions. The next two positions are distinct and untagged.
 
@@ -12,7 +12,7 @@ For distances zero and one the reader checks one more slot. At distance two it s
 
 ## Results
 
-Cells show lower / unresolved / higher readings for the new batch program. Earlier is the previous Metal Lang batch image. The [comparison table](history/map_distance/comparisons.csv) includes all controls and intervals.
+Cells show lower / unresolved / higher readings for the new batch program. Earlier is the previous Metal batch image. The [comparison table](history/map_distance/comparisons.csv) includes all controls and intervals.
 
 | Inputs | Slop caller | Against | Prepared time | Process time | Instructions | Peak RSS | Minor faults |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -25,7 +25,7 @@ Cells show lower / unresolved / higher readings for the new batch program. Earli
 | Other | Batch | GCC | 14 / 0 / 0 | 14 / 0 / 0 | 14 / 0 / 0 | 0 / 14 / 0 | 14 / 0 / 0 |
 | Other | Batch | Rust | 12 / 2 / 0 | 14 / 0 / 0 | 14 / 0 / 0 | 0 / 14 / 0 | 14 / 0 / 0 |
 
-Against Clang, prepared work lost on distance-3 and gap-occupied. Distance-2, four-miss, third-empty, third-hit, wrap-far and wrap-tag remained open. Distance-3 was the only open case against GCC. All 78 process comparisons favored Metal Lang against each of the three peers on this host. No separate timing claim applies to the byte-identical scalar programs.
+Against Clang, prepared work lost on distance-3 and gap-occupied. Distance-2, four-miss, third-empty, third-hit, wrap-far and wrap-tag remained open. Distance-3 was the only open case against GCC. All 78 process comparisons favored Metal against each of the three peers on this host. No separate timing claim applies to the byte-identical scalar programs.
 
 The batch process image grew from 13,142 to 13,246 bytes and the prepared image from 13,441 to 13,545. Cross compiler text grew by 105 bytes. Both layout and control flow changed. Peak memory differences against Earlier remained unresolved. Below are prepared time ratios and intervals, with values below one favoring the candidate.
 
@@ -64,7 +64,7 @@ An [earlier implementation](history/map_distance/rejected/runtime.patch) tried f
 
 The [collector](map_distance.py) retains all 70 prior map inputs. Four more place a live zero at distances zero through three from a five-key cluster's home and delay the fifth hit or miss until the final rows. Four-live and four-miss mix searches across four keys with the fourth present or absent. Gap-occupied puts an unrelated key beyond the vacancy. Long-run extends the cluster to 17 nonzero keys. A dictionary and the operation oracle must agree. Separate native checks compare 98 replies per caller, profile and architecture, including six boundary inputs.
 
-The collector rebuilds both compilers from `163ec2d`, substituting only the candidate runtime. It checks prior, scalar, peer and duplicate hashes. It times only batch calls. One group compares Metal Lang, an identical copy, Earlier and Clang. The other compares Metal Lang, its copy, GCC and Rust. Both groups use two fresh seeded schedules with reversed executable assignment. Each input and mode has five warmups and all 24 orders twice per schedule. Prepared time includes synchronization, insertion, lookup and reply construction. Process time adds launch, I/O and exit. Raw samples retain the historical candidate label Kern.
+The collector rebuilds both compilers from `163ec2d`, substituting only the candidate runtime. It checks prior, scalar, peer and duplicate hashes. It times only batch calls. One group compares Metal, an identical copy, Earlier and Clang. The other compares Metal, its copy, GCC and Rust. Both groups use two fresh seeded schedules with reversed executable assignment. Each input and mode has five warmups and all 24 orders twice per schedule. Prepared time includes synchronization, insertion, lookup and reply construction. Process time adds launch, I/O and exit. Raw samples retain the historical candidate label Kern.
 
 All 156,032 launches including 14,720 warmups passed output checks. A separate audit checked all orders and 2,208 paired geometric means. The [estimator](bounded_replay.py) takes the wider endpoints from individual blocks and groups of six consecutive blocks, with 1,324,800 draws per scheme for simultaneous 95% intervals across 552 comparisons per schedule. Both schedules and all order medians must agree. All 368 duplicate comparisons stayed unresolved. There is no correction across groups, pilots or revisions.
 

@@ -26,3 +26,23 @@ section p { font-size: 15px }
   h2 { flex: 1 0 100% }
   pre { font-size: 13px; padding: 16px }
 }
+
+header nav { margin-left: auto }
+.headline { margin-bottom: clamp(32px, 5vw, 60px); align-items: end }
+.headline h1 { font-weight: 640; letter-spacing: -.064em; margin-top: 16px }
+.headline h1 span { color: var(--muted) }
+.headline > a, .bar a:first-of-type {
+  color: var(--ink); border-bottom: 1px solid var(--border); padding-block: 8px;
+}
+figure, pre { border-radius: 4px; background: var(--paper) }
+figure { border: 1px solid #454a52; box-shadow: 0 16px 30px #0001 }
+figcaption { color: #c6cad0; background: linear-gradient(#171a1f,#0d0f12); border-color: #40454e }
+output { color: #fff; font-variant-numeric: tabular-nums }
+.bar { flex-wrap: wrap }
+@media (max-width: 720px) {
+  .headline { align-items: start }
+  .headline h1 { font-size: clamp(38px,9vw,58px) }
+  .readout { justify-content: space-between; width: 100% }
+  header.container { gap: 12px }
+  .github img { display: block }
+}

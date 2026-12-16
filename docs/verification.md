@@ -6,7 +6,7 @@ The compiler starts at [driver.s](../src/driver.s). [lex.s](../src/lex.s) scans 
 
 1. The compiler can certify addition, subtraction and multiplication from operand ranges. For example, `fn product(x:i32,y:i32) = x*y` passes `check` with `--no-solver`. For two signed ranges the compiler checks all four endpoint products for i64 overflow and carries their minimum and maximum into the next operation. Nonnegative ranges need only two products. A square of the same value uses zero as a safe lower bound. If an endpoint overflows, the compiler asks for a proof under the current path conditions. The [signed product theorem](../proofs/Kern.lean) covers the interval rule. The [compiler tests](../tests/compiler.py) exercise overflow at each corner and both limits of the next operation. Simple ordering claims can be discharged from disjoint ranges.
 
-   Metal Lang can also check division and remainder when the divisor stays on one side of zero. For example, `fn f(x,y:u8) = x/(y+2)+1` has a signed i64 dividend and a divisor from 2 through 257. The quotient stays between `-2^62` and `2^62 - 1`, so the addition passes without a solver. For `x/(y-256)`, the divisor can reach -1. If `x` can also equal the minimum i64, the compiler asks for a proof that the pair cannot occur. This check applies to remainder too.
+   Metal can also check division and remainder when the divisor stays on one side of zero. For example, `fn f(x,y:u8) = x/(y+2)+1` has a signed i64 dividend and a divisor from 2 through 257. The quotient stays between `-2^62` and `2^62 - 1`, so the addition passes without a solver. For `x/(y-256)`, the divisor can reach -1. If `x` can also equal the minimum i64, the compiler asks for a proof that the pair cannot occur. This check applies to remainder too.
 
    The [compiler](../src/expr.s) selects two corners of the input ranges, divides toward zero and reverses the quotient bounds for negative divisors. If both quotients agree, the two remainders bound every possible result because `x - d*q` is linear for that fixed quotient. Otherwise the remainder lies between zero and the dividend, with magnitude below the largest divisor magnitude. For dividend ranges on one side of zero, the compiler groups divisor magnitudes that give the same quotient at the largest dividend magnitude. It can check an entire group at once. For example, the largest remainder of 51,684 divided by any integer from 16,972 through 17,484 is 17,226, reached at 17,229.
 
@@ -23,7 +23,7 @@ The compiler starts at [driver.s](../src/driver.s). [lex.s](../src/lex.s) scans 
 4. [verify.s](../src/verify.s) submits all outstanding queries to one solver process through anonymous memory files. It reads to EOF, rejects embedded NUL bytes and responses of 1 MiB or more, checks complete verdicts and requires exact exhaustion. A counterexample triggers a replay to print a model. Unknown answers, timeouts, malformed responses and solver failure block publication. The three-second solver timeout applies per query.
 5. Successful builds publish through a temporary file. The unverified `smt` inspection command cannot publish an executable.
 
-The symbolic model uses unbounded integers and explicit range obligations before each machine operation that might overflow. It models truncating signed division, including the unrepresentable quotient case for remainder. A mathematical `def` and a straight-line function expand to logical definitions. A fold uses an abstract function constrained at each direct call by its proven postcondition. Wrappers retain these facts under the original branch guards. An incomplete summary can leave a true downstream property unprovable. Solver output is trusted, with no proof-certificate checker in Metal Lang.
+The symbolic model uses unbounded integers and explicit range obligations before each machine operation that might overflow. It models truncating signed division, including the unrepresentable quotient case for remainder. A mathematical `def` and a straight-line function expand to logical definitions. A fold uses an abstract function constrained at each direct call by its proven postcondition. Wrappers retain these facts under the original branch guards. An incomplete summary can leave a true downstream property unprovable. Solver output is trusted, with no proof-certificate checker in Metal.
 
 [Pattern matching](../src/match.s) tracks each enum by declaration identity. The solver sees an integer constrained to the declared range for each enum parameter. A match adds the selected tag equality to the enclosing path while checking an arm. The symbolic result uses a chain of conditional expressions. Native code compares the result register without re-evaluating the subject. Both paths omit the last comparison after the compiler has checked coverage and uniqueness. A task uses the same coverage check and native dispatch, with no logical model for its effects.
 
@@ -227,7 +227,7 @@ Run `make spec-test`. The [tests](../tests/spec.py) compare executable bytes wit
 
 ## Two native ports
 
-[RawPorts.lean](../proofs/RawPorts.lean) reads the function bodies from two freshly built ELF files. Its decoder accepts a pair of unary register operations inside fixed frames with an exact call displacement. Each port must decode to a doubling followed by an increment. The theorem covers every signed 64-bit input, including both endpoints. It proves that the modeled result is odd, fits in a signed word and agrees with the three mathematical cases in the [Metal Lang specification](../examples/odd.laws.kn). Metal Lang checks those laws independently on the [portable implementation](../examples/odd.kn).
+[RawPorts.lean](../proofs/RawPorts.lean) reads the function bodies from two freshly built ELF files. Its decoder accepts a pair of unary register operations inside fixed frames with an exact call displacement. Each port must decode to a doubling followed by an increment. The theorem covers every signed 64-bit input, including both endpoints. It proves that the modeled result is odd, fits in a signed word and agrees with the three mathematical cases in the [Metal specification](../examples/odd.laws.kn). Metal checks those laws independently on the [portable implementation](../examples/odd.kn).
 
 The two proof systems use separate statements of the same formula. The proof assumes the meaning of each register operation, argument loading, frame setup, calls and returns. It excludes the loader, startup code and I/O. It establishes no general memory guarantee for raw functions. Unknown instruction encodings and changes to the expected call or frame bytes fail this check.
 
@@ -251,7 +251,7 @@ The [two-input predictor](word-replay.md#two-register-arithmetic) uses checked s
 
 The [program checker](program-replay.md) decodes both native Lights modules, follows calls from the entry point and checks all nine switch fields against a separate rule. Z3 checks the integer queries. [Lights.lean](../proofs/Lights.lean) proves that after any valid event history, 37 consecutive idle updates are sufficient for exact rest. A full move still has nonzero velocity at update 36. Lean checks the recurrence separately from the decoder and solver.
 
-The [Todo replay](program-replay.md#todo-focus-and-selection) checks all 21 entry operations and five Metal Lang laws on both native modules in the six application kits. The laws compose several calls, including the scroll offset, row position and hit test for a focused slot. Lean proves the exact Tab cycle for a fixed list and excludes reuse of deleted keys in the list model. The host must apply edits from a consistent snapshot.
+The [Todo replay](program-replay.md#todo-focus-and-selection) checks all 21 entry operations and five Metal laws on both native modules in the six application kits. The laws compose several calls, including the scroll offset, row position and hit test for a focused slot. Lean proves the exact Tab cycle for a fixed list and excludes reuse of deleted keys in the list model. The host must apply edits from a consistent snapshot.
 
 ### Protected reads and sensor errors
 
@@ -293,7 +293,7 @@ Let `own` include both saved words, the local frame and all temporary pushes. Le
 
 ### Register calls
 
-A pure x86-64 function with one argument can take its input in `rax` and return its result in the same register. Metal Lang recognizes the complete native body of an identity or a conditional replacement using a signed comparison, a 32-bit threshold and a 32-bit replacement. It also recognizes those expressions passed directly to a previous register function. Locals requiring a frame, raw bodies, programs using `--io` and AArch64 keep their existing conventions. The launcher and module host continue to place the input to `main` above its return address. Internal callers skip that load. The compiler keeps the original stack estimate even when the optimized code uses less.
+A pure x86-64 function with one argument can take its input in `rax` and return its result in the same register. Metal recognizes the complete native body of an identity or a conditional replacement using a signed comparison, a 32-bit threshold and a 32-bit replacement. It also recognizes those expressions passed directly to a previous register function. Locals requiring a frame, raw bodies, programs using `--io` and AArch64 keep their existing conventions. The launcher and module host continue to place the input to `main` above its return address. Internal callers skip that load. The compiler keeps the original stack estimate even when the optimized code uses less.
 
 For a chain of adjacent declarations that each call the previous one, the compiler can place comparisons in execution order. It does this after 32 selectors or on reaching `main`. Earlier declarations cannot call a later function, and all calls within the reordered region are known transfers to the immediate predecessor. The compiler keeps one address per function for later calls. It also rebuilds the source map and resolves symbol offsets after placement. A later definition can call `main` but cannot put the launcher's argument load inside a group.
 
@@ -301,7 +301,7 @@ For a chain of adjacent declarations that each call the previous one, the compil
 
 ## Declaration storage
 
-Metal Lang keeps the global names, types and proof metadata that later declarations need. After exporting solver definitions and recording editor locations it reuses local expression storage. The entry signature stays live for the strict external challenge. The standalone `--no-solver` path can omit serialization when nothing will read the transcript. Unresolved queries still fail with E47. The `smt` command, order checker and private sessions retain the transcript.
+Metal keeps the global names, types and proof metadata that later declarations need. After exporting solver definitions and recording editor locations it reuses local expression storage. The entry signature stays live for the strict external challenge. The standalone `--no-solver` path can omit serialization when nothing will read the transcript. Unresolved queries still fail with E47. The `smt` command, order checker and private sessions retain the transcript.
 
 ## Name lookup
 
@@ -313,7 +313,7 @@ The [assembly index](../src/bindings.s) branches at the first differing bit betw
 
 The [natural parser](../src/naturals.s) and [equality checker](../src/induction.s) check [natural equations](language.md#natural-induction) before solver dispatch. The rules use zero, successor, universal instantiation, congruence, reflexivity, symmetry, transitivity and induction on one natural number. There are no user axioms, foreign calls or unrestricted recursion inside this fragment. The only recursive result available to a step comes from the immediate predecessor. Other definitions and proof hints must already have been checked.
 
-Each case starts with new symbolic parameters and no local rewrites. Metal Lang instantiates the listed lemmas in order. For a step it then derives one local rewrite from the induction hypothesis. It evaluates both sides with the same substitution. A recursive call reduces only when its first argument has a known constructor. At a term the newest matching ground equation rewrites once. A hash only chooses where to search. Operation, arity and every child must match before the checker treats two terms as identical. This procedure is intentionally incomplete.
+Each case starts with new symbolic parameters and no local rewrites. Metal instantiates the listed lemmas in order. For a step it then derives one local rewrite from the induction hypothesis. It evaluates both sides with the same substitution. A recursive call reduces only when its first argument has a known constructor. At a term the newest matching ground equation rewrites once. A hash only chooses where to search. Operation, arity and every child must match before the checker treats two terms as identical. This procedure is intentionally incomplete.
 
 The [tests](../tests/induction.py) cover substitution, wrong arguments, recursive cycles, arithmetic mutations, resource exhaustion, session isolation and erasure on both targets. A separate [translator](../evaluation/proof_tasks/naturals.py) reads the source again and reconstructs Lean proofs of the addition equations. A [bridge](../evaluation/proof_tasks/AdditionBridge.lean.inc) equates the recursive definitions and applies the translated proofs to the exact public statements. Lean rechecks that module and the axiom reports. This gives a second check of those theorems. The parser, assembly checker and erasure implementation still require a general correctness proof. A session's proof field reports SMT cache activity only. Natural equations are checked on every request.
 
@@ -416,7 +416,7 @@ The model assumes correct name resolution, effect summaries and projection from 
 The [pure program](../examples/slice_bounds.kn) computes a signed end position or -1. Its [six independent claims](../examples/slice_bounds.laws.kn) include acceptance of empty and full ranges, completeness for all valid inputs and impossibility of accepting a negative offset or length. Run both the build and the differential checks from the repository root.
 
 ```sh
-./metallang build examples/slice_bounds.kn --strict --laws examples/slice_bounds.laws.kn -o build/bounds
+./metal build examples/slice_bounds.kn --strict --laws examples/slice_bounds.laws.kn -o build/bounds
 make micro-test
 ```
 
@@ -500,7 +500,7 @@ the procedure summary. Workers, streams and network modules keep
 the normal threshold. This analysis is conservative. The Lean
 model does not prove that the parser computes the summary correctly.
 
-In a standalone optimized x86-64 task without workers, Metal Lang can use
+In a standalone optimized x86-64 task without workers, Metal can use
 a plain store for each change to the feature byte. Given an unchanged
 byte since the read, `exclusive_store` proves that both conditional
 updates match the result of compare-and-exchange and preserve the
@@ -511,7 +511,7 @@ mode. The [cache study](../evaluation/micro/private_cache.md)
 records both the benefits and the limits of this change.
 
 For a standalone task with at most four searches and comparisons
-combined, Metal Lang omits both pending counter updates. The feature byte
+combined, Metal omits both pending counter updates. The feature byte
 stays zero until a long call records a decision. The compiler adds
 the callee's bound at every call site. An eligible loop back edge or
 a sum above four disables this change for the task. `dispatch_budget`
@@ -786,14 +786,14 @@ The [differential suite](../tests/decimal_fields.py) compares 79,004 fields per 
 
 [Stream tests](../tests/field_streams.py) compare the entire output allocation with a regular expression and Python integers for 11,306 inputs per profile and target. They include all separator bytes, unaligned destinations, mixed lengths, malformed tails and insufficient capacity. The [guard-page harness](../tests/slices.c) exercises the exact helper bytes embedded in both compiler profiles.
 
-Run `make micro-test` to check the [theorem and axiom inventory](../tests/micro_candidate.py), replay all eleven modules in the Lean kernel and test the [Metal Lang operations](../evaluation/micro/candidate.md) on both targets. AArch64 uses QEMU.
+Run `make micro-test` to check the [theorem and axiom inventory](../tests/micro_candidate.py), replay all eleven modules in the Lean kernel and test the [Metal operations](../evaluation/micro/candidate.md) on both targets. AArch64 uses QEMU.
 
 ## Inspect a result
 
 ```sh
-./metallang smt examples/sum.kn > build/sum.smt2
+./metal smt examples/sum.kn > build/sum.smt2
 .venv/bin/z3 -in < build/sum.smt2
-./metallang build examples/sum.kn -o build/sum
+./metal build examples/sum.kn -o build/sum
 readelf -l build/sum
 objdump -D -b binary -mi386:x86-64 -Mintel --start-address=176 build/sum
 ./build/sum

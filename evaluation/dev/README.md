@@ -47,7 +47,7 @@ The runner requires a fresh network namespace with only the loopback interface. 
 | BS-TOOL cases | Local control | Remaining evidence |
 | --- | --- | --- |
 | 0001 and 0002 | Three new source trees and empty install prefixes. Verify each installed file, run the strict clamp example and build all utilities offline. | Separate native AArch64 install and clean-room dependency accounting |
-| 0003 | Ten literal Metal Lang blocks from README and docs. Six check-only library or law queries and 34 program outcomes across both targets, with the x86-64 raw snippet restricted to its own ISA. | Full inventory of public APIs and supported constructs |
+| 0003 | Ten literal Metal blocks from README and docs. Six check-only library or law queries and 34 program outcomes across both targets, with the x86-64 raw snippet restricted to its own ISA. | Full inventory of public APIs and supported constructs |
 | 0004 and 0011 | One [formatter suite](../../tests/format.py) exercises eight groups, including a second formatting pass, token and comment retention and target byte comparisons. | Native AArch64 tooling and broader semantic equivalence |
 | 0005 and 0006 | Seven faulty sources per target, checked against the expected cause line, error code, path, process status and empty stdout. Four [editor tests](../../tests/editor.py) inspect declaration positions, types, scopes and failures. | Full diagnostic spans, reference resolution, independent repairs and calibrated query distributions |
 | 0007 through 0009 | One [GDB session](../../tests/debugger.py) per target covers a mapped stop, a caller, argument 21, local 42 and exit 42. The three observations share one session per target. | Native ARM debugger evidence and wider coverage |

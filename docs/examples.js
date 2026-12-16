@@ -66,7 +66,7 @@
     "Minimum product", "Sign of a sum", "Maximum difference", "Sum of squares"
   ];
 
-  // Accept just the fixed integer schema from the downloadable Metal Lang program.
+  // Accept just the fixed integer schema from the downloadable Metal program.
   function trials(text) {
     const body = /table trials \{\s*task seed before after\n([^}]+)\}/.exec(text);
     if (!body) return null;

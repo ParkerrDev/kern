@@ -1,4 +1,4 @@
-"""Black-box checks for the freestanding x86-64 Metal Lang formatter."""
+"""Black-box checks for the freestanding x86-64 Metal formatter."""
 from itertools import product
 import os
 from pathlib import Path

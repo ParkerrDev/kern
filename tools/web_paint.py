@@ -1,4 +1,4 @@
-"""Build an offline Rune Paint page from Metal Lang source and local scene packets."""
+"""Build an offline Rune Paint page from Metal source and local scene packets."""
 
 import argparse
 import base64
@@ -51,7 +51,7 @@ def bundle(compact=False, *, binary=None):
         "notice": (
             "Compact mode accepts up to 1,024 × 1,024 pixels, 512 × 512 atlases and 4,096 records."
             if compact
-            else "Metal Lang renders every pixel in a WebAssembly worker."
+            else "Metal renders every pixel in a WebAssembly worker."
         ),
         "packets": json.dumps(packets),
     }

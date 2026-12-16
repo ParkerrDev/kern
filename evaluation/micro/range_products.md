@@ -1,6 +1,6 @@
 # Building products of remainders
 
-Metal Lang can postpone a remainder scan through a multiplier that
+Metal can postpone a remainder scan through a multiplier that
 varies at run time. For example, consider this function.
 
 ```text

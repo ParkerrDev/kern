@@ -43,7 +43,7 @@ Expected RGBA bytes, in draw order, are `ff0000ff 0000ffff 00ff00ff ff0000ff`. A
 | `--pages` | 10 | 2,048 | 41,943,040 | 59,768,956 |
 | `--pages --compact` | 4 | 512 | 4,194,304 | 5,308,492 |
 
-These are storage and admission limits. Resident memory depends on the host and the other renderer buffers. The full page count and byte budget follow [Rune’s desktop retention limits](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-image/src/atlas.rs#L28-L40). Paint applies them to one frame. Compact uses a separate, smaller Metal Lang profile. Cross-frame residency, eviction, animated updates, compressed images and GPU uploads remain open.
+These are storage and admission limits. Resident memory depends on the host and the other renderer buffers. The full page count and byte budget follow [Rune’s desktop retention limits](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-image/src/atlas.rs#L28-L40). Paint applies them to one frame. Compact uses a separate, smaller Metal profile. Cross-frame residency, eviction, animated updates, compressed images and GPU uploads remain open.
 
 ## Prepare named textures
 
@@ -66,12 +66,12 @@ lean -j1 -DwarningAsError=true proofs/ImagePages.lean
 
 The [reference scenes](page_cases.py) combine independently calculated pixels and existing Rune captures. They cover 133,057 pixels per clip mode. Separate checks fill each profile’s last page and last byte, reject invalid selectors and slots and check the full renderer against earlier scene formats.
 
-[Strict Metal Lang laws](test_page_laws.py) check extracted expressions for admission, payload end and four tap addresses under integral selector and wrapped coordinate assumptions. The [Lean model](../../proofs/ImagePages.lean) proves storage disjointness, addresses and packet bounds. Neither proves the complete decoder, floating-point math or layer scheduling.
+[Strict Metal laws](test_page_laws.py) check extracted expressions for admission, payload end and four tap addresses under integral selector and wrapped coordinate assumptions. The [Lean model](../../proofs/ImagePages.lean) proves storage disjointness, addresses and packet bounds. Neither proves the complete decoder, floating-point math or layer scheduling.
 
 With the [native stream build tools](../../native/stream), run `python3 -B -m rune.paint.page_kits` to build both profiles twice per platform. Copy the entire `build/paint-pages` directory to a matching desktop and run `python3 -B page_replay.py` inside it with Python 3.10 or newer. On Windows use `python -B page_replay.py`.
 
 ## Linux memory comparison
 
-The Linux directories include `paint-direct` and `paint-small-direct`. These execute the same Metal Lang sources with direct reads from stdin. The other two programs use the portable stream wrapper, which reads the entire packet into a separate input buffer first. Use the direct version to avoid keeping two copies of large textures. Metal Lang still validates every packet before writing the frame. The wrapper checks its own packet length limit and the embedded module checksum as well.
+The Linux directories include `paint-direct` and `paint-small-direct`. These execute the same Metal sources with direct reads from stdin. The other two programs use the portable stream wrapper, which reads the entire packet into a separate input buffer first. Use the direct version to avoid keeping two copies of large textures. Metal still validates every packet before writing the frame. The wrapper checks its own packet length limit and the embedded module checksum as well.
 
 Run `python3 -B -m rune.paint.measure_pages build/paint-pages` on x86-64 Linux to compare the four executables. Each process reads its packet from a temporary file. Once the first write blocks on a full pipe, the runner reads the renderer’s RSS from `/proc/PID/smaps_rollup`, drains the pipe and checks the returned pixel. Seven samples per program alternate order. The full-size test supplies 40 MiB across three pages and draws the final pixel of the last page. This measures residency at output for that workload. It excludes peak memory, file cache, the invoking process and rendering time.

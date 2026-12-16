@@ -1,10 +1,10 @@
 # High-word arithmetic on x86-64
 
-Metal Lang now uses a high-word load and one immediate instruction for a bounded sum or product. On 62 scalar map inputs, eight prepared runs and one whole-process run were faster than the previous compiler's output. The remaining comparisons were unresolved. Clang still won 14 prepared cases and GCC won two.
+Metal now uses a high-word load and one immediate instruction for a bounded sum or product. On 62 scalar map inputs, eight prepared runs and one whole-process run were faster than the previous compiler's output. The remaining comparisons were unresolved. Clang still won 14 prepared cases and GCC won two.
 
 ## From source to instructions
 
-The [scalar map task](kernels.kn) looks up two keys per row. A hit holds a zero-extended value and a miss holds the signed value −4294967296. The expression `1+shr(a,32)` therefore gives 1 for a hit and 0 for a miss. The [C program](kernels.c) already has a presence byte to copy. In the Clang process executable the store at 0x1e63 writes the flag and the store at 0x1e6a writes the value. Metal Lang previously used a literal move, a sign-extending high-word load, a checked addition and a conditional overflow branch for each flag.
+The [scalar map task](kernels.kn) looks up two keys per row. A hit holds a zero-extended value and a miss holds the signed value −4294967296. The expression `1+shr(a,32)` therefore gives 1 for a hit and 0 for a miss. The [C program](kernels.c) already has a presence byte to copy. In the Clang process executable the store at 0x1e63 writes the flag and the store at 0x1e6a writes the value. Metal previously used a literal move, a sign-extending high-word load, a checked addition and a conditional overflow branch for each flag.
 
 The [compiler](../../src/task_expr.s) now keeps the [original operand tag](../../src/task_registers.s) when combining expressions. A signed 32-bit constant on the left and a complete frame read shifted right by 32 on the right allow a shorter sequence. The shift can be arithmetic or logical. The check covers the complete saved right operand and the corresponding literal encoding. A different expression, operator or shift count keeps its normal lowering.
 
@@ -14,7 +14,7 @@ For a product, the same rule uses IMUL with a signed immediate. The [Lean model]
 
 ## Results
 
-Each cell counts lower / unresolved / higher readings for Metal Lang. Prior is the previous Metal Lang compiler. Other covers seven unrelated operations. The [complete CSV](history/high_math/comparisons.csv) includes all timing intervals, duplicate controls and process counter ranges.
+Each cell counts lower / unresolved / higher readings for Metal. Prior is the previous Metal compiler. Other covers seven unrelated operations. The [complete CSV](history/high_math/comparisons.csv) includes all timing intervals, duplicate controls and process counter ranges.
 
 | Inputs | Slop caller | Against | Prepared time | Process time | Instructions | Peak RSS | Minor faults |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -39,7 +39,7 @@ User instructions fell on 61 map inputs. The duplicate ranges on sparse did not 
 
 ## Method
 
-The [collector](high_math.py) starts from `b2a90b5` and replaces only `src/task_expr.s` and `src/task_registers.s`. It pins the [programs and tools](history/high_math/programs.json). Both previous scalar images and all six peer images match the [previous comparison](history/map_quads/programs.json). Metal Lang uses `--io --no-solver --target x86_64 --opt`. Clang and GCC compile C17 at `-O3`. Rust uses its locked release profile. The peers differ in representation and allocation. Integration on `9531f44` and `51be72b` reproduced both optimized Metal Lang task images byte for byte. Compiler sizes and build counters describe the isolated change on `b2a90b5`.
+The [collector](high_math.py) starts from `b2a90b5` and replaces only `src/task_expr.s` and `src/task_registers.s`. It pins the [programs and tools](history/high_math/programs.json). Both previous scalar images and all six peer images match the [previous comparison](history/map_quads/programs.json). Metal uses `--io --no-solver --target x86_64 --opt`. Clang and GCC compile C17 at `-O3`. Rust uses its locked release profile. The peers differ in representation and allocation. Integration on `9531f44` and `51be72b` reproduced both optimized Metal task images byte for byte. Compiler sizes and build counters describe the isolated change on `b2a90b5`.
 
 One exploratory round on 34 inputs informed the change. Its samples are excluded. The comparison keeps all 62 map inputs and 14 controls. Prepared time includes synchronization, insertion, lookups and reply construction. Process time also includes launch, I/O and exit. Every launch must produce the expected bytes with empty diagnostics and success.
 

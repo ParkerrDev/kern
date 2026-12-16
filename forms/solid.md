@@ -1,11 +1,11 @@
 # Integer solids
 
-Metal Lang builds one closed solid by moving a
+Metal builds one closed solid by moving a
 planar outline along a straight line. A solid can share its outline with
 an [icon](icon.md). The [compiler](../src/mesh.s) and [reference reader](solid.py) use the
 same vertex and triangle order.
 
-```metallang
+```metal
 icon outline {M0 0H8V3H5V6H0Z}
 solid step {extrude outline 4}
 fn main() = step_faces()
@@ -84,7 +84,7 @@ functions, tasks and laws.
 A `wedge 1 1 1` encloses exactly half a cubic unit. The largest cube
 encloses 8,000,000,000,000,000,000 cubic units. Its doubled volume
 exceeds the signed 64-bit range, so check the two parts separately in
-Metal Lang. The Python reader returns the exact fraction as `Solid.volume`.
+Metal. The Python reader returns the exact fraction as `Solid.volume`.
 
 Before publishing the arrays, the [compiler](../src/mesh.s) checks the
 ring translation, every index, opposite cap orientations, wall triangles
@@ -99,8 +99,8 @@ then prints the actual vertices and triangles as Wavefront OBJ. From the
 repository root, run the following commands on x86-64 Linux.
 
 ```sh
-make metallang
-./metallang build examples/mesh.kn --io -o build/mesh
+make metal
+./metal build examples/mesh.kn --io -o build/mesh
 ./build/mesh > build/panel.obj
 python3 -B -m forms import-obj build/panel.obj
 python3 -B -m forms import-obj build/panel.obj --format json --certificate build/Panel.lean
@@ -124,7 +124,7 @@ export can use different diagonals or indices.
 
 ## What the certificate proves
 
-The optional proof requires Metal Lang's exact vertex and face order. Lean
+The optional proof requires Metal's exact vertex and face order. Lean
 takes the first half of the decoded vertices as the lower ring and
 recovers the cuts from the lower cap indices. It checks the upper ring,
 the paired caps, both triangles on each wall, the coordinate and index

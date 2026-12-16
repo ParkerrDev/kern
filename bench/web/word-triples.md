@@ -1,8 +1,8 @@
 # Reading four rows of three signed words
 
-Metal Lang now uses overlapping SIMD loads for named batch filters with three signed 32-bit inputs. The change cut time in all four revised filters on Node and Chromium. Against [b6633f2](median-pairs.md), the geometric mean time fell 24.3% on Node and 20.6% on Chromium. It rose 2.4% on Firefox and fell 29.3% on WebKit. Both of the latter engines had large differences between identical programs. Only the Firefox tie on `choose` was consistent there under the rule below.
+Metal now uses overlapping SIMD loads for named batch filters with three signed 32-bit inputs. The change cut time in all four revised filters on Node and Chromium. Against [b6633f2](median-pairs.md), the geometric mean time fell 24.3% on Node and 20.6% on Chromium. It rose 2.4% on Firefox and fell 29.3% on WebKit. Both of the latter engines had large differences between identical programs. Only the Firefox tie on `choose` was consistent there under the rule below.
 
-Metal Lang led the original peers in eight of the 16 revised cases. The other eight were uncertain. With two more C implementations, Metal Lang led on Node for `ascending` and `choose`, tied on Firefox for `ascending` and **lost on Chromium for `intensity`**. The other twelve were uncertain. The comparison covers this host, input distribution and set of programs.
+Metal led the original peers in eight of the 16 revised cases. The other eight were uncertain. With two more C implementations, Metal led on Node for `ascending` and `choose`, tied on Firefox for `ascending` and **lost on Chromium for `intensity`**. The other twelve were uncertain. The comparison covers this host, input distribution and set of programs.
 
 ## Reading a column
 
@@ -20,11 +20,11 @@ The [probe generator](triple_probes.py) requires a byte-exact WAT round trip of 
 
 In the [optimized Node listings](history/word-triples/code.json), the old `middle` loop used nine `vpinsrd` instructions for four rows. The new loop reads with six `vmovdqu` and combines them with three `vshufps` per group. V8 generated four copies of the new iteration. The complete function grew from 836 to 1,100 machine code bytes.
 
-For `intensity` the expanded Chromium runs took 5.00 to 5.20 ms for Metal Lang and 4.20 to 4.40 ms for C overlap. Both use the same shuffle masks. In the optimized Node listings Clang's version interleaves loads and arithmetic and uses repeated vector constants. Metal Lang gathers the columns first and splats scalar constants. The listings do not tell us which instructions Chromium ran or explain the time gap on their own.
+For `intensity` the expanded Chromium runs took 5.00 to 5.20 ms for Metal and 4.20 to 4.40 ms for C overlap. Both use the same shuffle masks. In the optimized Node listings Clang's version interleaves loads and arithmetic and uses repeated vector constants. Metal gathers the columns first and splats scalar constants. The listings do not tell us which instructions Chromium ran or explain the time gap on their own.
 
 ## Comparison protocol
 
-The [full runs](triple_build.py) include the same six peer binaries as the [median study](median-pairs.md), covering C, C++, Rust, Zig and AssemblyScript. C and C++ produced identical bytes. The expanded runs add [C transpose and C overlap](triple_rows.c) using the arithmetic and scalar tails of the original [C SIMD implementation](filters.c). C receives a valid pointer and count. Metal Lang keeps its extent check. This experiment measures calls over existing memory, excluding compilation, instantiation, memory growth, SDK calls and workers.
+The [full runs](triple_build.py) include the same six peer binaries as the [median study](median-pairs.md), covering C, C++, Rust, Zig and AssemblyScript. C and C++ produced identical bytes. The expanded runs add [C transpose and C overlap](triple_rows.c) using the arithmetic and scalar tails of the original [C SIMD implementation](filters.c). C receives a valid pointer and count. Metal keeps its extent check. This experiment measures calls over existing memory, excluding compilation, instantiation, memory growth, SDK calls and workers.
 
 The [driver](pair_runs.py) uses the [same harness](filters.js), seed, signed extremes and guard words for every program. Each entry runs twice for warmup, occupies each timed position once and precedes each other entry once per schedule. The reverse order also reverses module creation, filters and engines. Each comparison ran twice in both orders. The records retain all 24,320 timings across 2,432 rounds, including resets and the four unchanged filters. No reset time was subtracted.
 
@@ -56,7 +56,7 @@ python3 bench/web/triple_build.py
 python3 bench/web/triple_report.py --rebuilt
 ```
 
-With GNU Binutils 2.47 and `objcopy --strip-debug`, b6633f2 hashed to `1f93d0622a25cb0877a9e10b3a580c109facf4aba03aa32ab9a3196ed6d1057a`. The timed compiler used b6633f2 and this change to `src/wasm_simd.s`. It hashed to `0fc8494c3f18245851124b5eb8f4f9882c9a7d477e661bda6bfb6e99b3d8acda`. The combined build on 1e39d92 hashed to `50c02d814edf92c7799a47e1162edcab06865472b9284112d44cdddd7c5419c1` and reproduced the recorded modules and Node listings. Metal Lang help text hashed to `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a`. The SDK SHA-256 was `83e1572d04de2536bbee971cef251e24e96140e011114b8b1a8e7a2816cfc459`.
+With GNU Binutils 2.47 and `objcopy --strip-debug`, b6633f2 hashed to `1f93d0622a25cb0877a9e10b3a580c109facf4aba03aa32ab9a3196ed6d1057a`. The timed compiler used b6633f2 and this change to `src/wasm_simd.s`. It hashed to `0fc8494c3f18245851124b5eb8f4f9882c9a7d477e661bda6bfb6e99b3d8acda`. The combined build on 1e39d92 hashed to `50c02d814edf92c7799a47e1162edcab06865472b9284112d44cdddd7c5419c1` and reproduced the recorded modules and Node listings. Metal help text hashed to `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a`. The SDK SHA-256 was `83e1572d04de2536bbee971cef251e24e96140e011114b8b1a8e7a2816cfc459`.
 
 To collect new timings, choose an available CPU and leave another available for monitoring. Use fresh trial folders. The monitor refuses to overwrite a previous capture. Keep the process traces private.
 

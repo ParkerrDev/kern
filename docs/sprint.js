@@ -20,7 +20,7 @@
     return {
       rows, rounds, labels: [tool, label, "Earlier build"],
       summary: () => {
-        const lead = wall[1] < 1 ? "The adjusted interval favors Metal Lang." :
+        const lead = wall[1] < 1 ? "The adjusted interval favors Metal." :
           wall[0] > 1 ? "The adjusted interval favors Blood." : "The adjusted interval leaves the lead uncertain.";
         const result = key === "apparent" ? "Both tools counted " + bytes.toLocaleString("en-US") +
           (tool === "ldu" ? " bytes and printed the same path." : " bytes. Blood also ranked entries.") :
@@ -34,7 +34,7 @@
             records.toLocaleString("en-US") + " records." :
           what === "sum" ? "Both tools returned the same sum for " + records.toLocaleString("en-US") + " rows." :
           (rows.ripgrep || rows.jq ? "All tools returned " : "Both tools returned ") + count.toLocaleString("en-US") + " " + what + ".";
-        return result + " Metal Lang finished before Blood in " + sooner + " of " + rounds + " rounds. " + lead;
+        return result + " Metal finished before Blood in " + sooner + " of " + rounds + " rounds. " + lead;
       },
     };
   }
@@ -79,9 +79,9 @@
       const {tool, peer} = detail[key];
       changes[group + "-" + key] = trial(rows, detail[key], tool, peer, titles[key], key);
     }
-    const wins = Object.values(scores).filter(row => row["Metal Lang"].wall < row.Blood.wall).length;
+    const wins = Object.values(scores).filter(row => row["Metal"].wall < row.Blood.wall).length;
     const clear = Object.values(detail).filter(row => row.wall[1] < 1).length;
-    return "Metal Lang had lower median elapsed time on " + wins + " of 24 commands. " +
+    return "Metal had lower median elapsed time on " + wins + " of 24 commands. " +
       "Adjusted 95% intervals supported a lead on " + clear + ".";
   }
   const latestTally = registerStudy("utilities", metalData.bloodUtilities);
@@ -200,9 +200,8 @@
     li.querySelector("b").textContent = name;
     li.querySelector("small").textContent = label;
     const number = li.querySelector("strong span");
-    const runner = li.querySelector(".sprint-track span");
     get("sprint-times").append(li);
-    return {li, ms, runner, number};
+    return {li, ms, number};
   }
 
   function play(animate) {
@@ -211,14 +210,10 @@
     const start = performance.now();
     function tick(now) {
       const progress = !animate || motion.matches ? 1 : Math.min(1, Math.max(0, (now - start) / 2450));
-      for (const {li, ms, runner, number} of lanes) {
+      for (const {li, ms, number} of lanes) {
         const elapsed = Math.min(progress * slowest, ms);
         li.style.setProperty("--elapsed", (100 * elapsed / slowest) + "%");
         number.textContent = elapsed.toFixed(2);
-        if (li.className === "sprint-current" || li.className === "sprint-previous") {
-          const pose = elapsed < ms ? Math.floor(progress * 120) % 24 : 0;
-          runner.style.backgroundPosition = (pose % 6 * 20) + "% " + (Math.floor(pose / 6) * 100 / 3) + "%";
-        }
       }
       if (progress < 1) frame = requestAnimationFrame(tick);
     }
@@ -228,7 +223,7 @@
 
   function select(animate) {
     const {rows, labels, rounds, blood, summary} = changes[task.value];
-    const {"Metal Lang": current, Previous: old} = rows;
+    const {"Metal": current, Previous: old} = rows;
     const whitespace = task.value.startsWith("words-");
     const field = task.value.startsWith("fields-");
     const query = task.value.startsWith("queries-");
@@ -329,10 +324,10 @@
       expression ?
       "Eight byte regex searches over 3,725 source files. Python and ripgrep agreed on every matching line and its position in the output." :
       transfer ?
-      "Ranked JSON reports. Metal Lang workers sent " + transfer["Metal Lang"].toLocaleString("en-US") +
+      "Ranked JSON reports. Metal workers sent " + transfer["Metal"].toLocaleString("en-US") +
       " bytes to the parent. The earlier build sent " + transfer.Previous.toLocaleString("en-US") + " bytes for the same output." :
       ranking && old ?
-      "Ranked JSON reports. With one worker, both Metal Lang builds run in the parent and send no worker records." :
+      "Ranked JSON reports. With one worker, both Metal builds run in the parent and send no worker records." :
       ranking ?
       "Ranked JSON reports. Each tool lists the largest files, directories and both together. Equal sizes can give different names at the cutoff." :
       directoryReport ?
@@ -344,7 +339,7 @@
       category ?
       "Local versions of 18 bawk workloads. The field tool and two numerical programs matched GNU awk. Blood’s original inputs remain unavailable." :
       object ?
-      "Five published bjq commands and two extra cases. Both Metal Lang builds use the same program. The new writer collects repeated fields once." :
+      "Five published bjq commands and two extra cases. Both Metal builds use the same program. The new writer collects repeated fields once." :
       query ?
       "One ljson executable handled 12 queries on generated access logs and sensor readings. Every output matched the reference." :
       whitespace ?
@@ -353,10 +348,10 @@
       "One lfields executable handled ten operations on generated tab-separated data. The test covers a subset of AWK." : earlierTally;
     get("sprint-times").replaceChildren();
     lanes = [
-      lane("Metal Lang", labels[0], "current", current.wall),
+      lane("Metal", labels[0], "current", current.wall),
       lane("Blood", labels[1], "blood", rows[blood || "Blood"].wall),
     ];
-    if (old) lanes.push(lane("Metal Lang", labels[2], "previous", old.wall));
+    if (old) lanes.push(lane("Metal", labels[2], "previous", old.wall));
     if (rows.ripgrep) lanes.push(lane("Rust", "ripgrep", "rust", rows.ripgrep.wall));
     if (rows.jq) lanes.push(lane("C", "jq", "c", rows.jq.wall));
     get("sprint-summary").textContent = old ?

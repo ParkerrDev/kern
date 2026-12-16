@@ -25,7 +25,7 @@ OLD_DIGEST = "1b3f265ca924ffb7e84f796cf0e347d98e0c16d4f16a7238c3ac359d5fb23e8d"
 
 
 def sdk_prefix(archive):
-    roots = [root for root in ("metallang-web/", "slop-web/", "kern-web/") if root+"SHA256SUMS" in archive.namelist()]
+    roots = [root for root in ("metal-web/", "metallang-web/", "slop-web/", "kern-web/") if root+"SHA256SUMS" in archive.namelist()]
     if len(roots) != 1:
         raise ValueError("Expected a single SDK directory")
     return roots[0]

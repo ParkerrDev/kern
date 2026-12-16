@@ -1,10 +1,10 @@
-# What Metal Lang learned to synthesize
+# What Metal learned to synthesize
 
 On eight new integer functions, the learned strategy produced a proved program in **63 of 96 searches**. The original engine succeeded in 9. The two methods used the same upper limit of 256 proposals per search. The learned strategy solved seven functions at least once, missed one entirely and took longer in aggregate. [Try the commands and typed sketches](../../synthesis/evolution.md).
 
 ## How the comparison works
 
-The [training set](../../examples/synthesis/evolve/development) contains five tasks. Metal Lang tried eight strategies on each task with seeds 581 through 583. A [Metal Lang selector and an independent implementation](../../synthesis/learn.py) ranked them by proved outcomes, then attempts with failures charged the full limit, then graph size and strategy number. Four strategies proved all 15 cases. Policy 5 used 1,235 attempts, the fewest among those four. The [120 training runs](evidence/training.kn) together cost 19,443 proposals and 5.441 seconds.
+The [training set](../../examples/synthesis/evolve/development) contains five tasks. Metal tried eight strategies on each task with seeds 581 through 583. A [Metal selector and an independent implementation](../../synthesis/learn.py) ranked them by proved outcomes, then attempts with failures charged the full limit, then graph size and strategy number. Four strategies proved all 15 cases. Policy 5 used 1,235 attempts, the fewest among those four. The [120 training runs](evidence/training.kn) together cost 19,443 proposals and 5.441 seconds.
 
 The [experiment](accept.py) froze the policy before running the transfer functions. It checked the policy bytes before every run and fingerprinted the compiler, search code, experiment and development inputs. Each task used 12 new seeds, 7201 through 7212. Order within each task and seed was randomized. KGP1 always consumes the full budget. Both graph strategies stop at the first proof by default. Equal caps allow different amounts of work. A graph edit and a KGP1 edit can also have different costs.
 
@@ -65,7 +65,7 @@ All transfer tasks have at least two inputs, so the one-input affine shortcut ne
 
 ## When a proof changes the search
 
-In development, policy 1 on `product_plus` at seed 582 produced a perfect sample fit at attempt 149. Metal Lang refuted it on (1,000,000, 1,000,000, -1,000,000). Clamping the product too early returned zero. The external rule required 1,000,000. The engine added that row, rescored 26 archive cells, reused one subgraph obligation and passed the full proof on attempt 150. [The regression test](../../tests/evolution.py) also rejects conflicting hole types, false laws, altered fragments, ambiguous specifications and held-out data leaks.
+In development, policy 1 on `product_plus` at seed 582 produced a perfect sample fit at attempt 149. Metal refuted it on (1,000,000, 1,000,000, -1,000,000). Clamping the product too early returned zero. The external rule required 1,000,000. The engine added that row, rescored 26 archive cells, reused one subgraph obligation and passed the full proof on attempt 150. [The regression test](../../tests/evolution.py) also rejects conflicting hole types, false laws, altered fragments, ambiguous specifications and held-out data leaks.
 
 The [earlier campaign](evidence/first.kn) used different functions and seeds 6101 through 6112. It yielded 75 proofs for the frozen policy versus 9 and 10 for the controls. All 12 attempts at `(x-y)*z` failed under an overly narrow operand constraint. The [revised range analysis](../../synthesis/graph.py) bounds the product interval and generates a checked law for the evaluator. Replaying seed 6101 then proved it on proposal 131. This informed development, so the headline comparison uses fresh functions and seeds.
 
@@ -76,7 +76,7 @@ After scoring, supplying a [negation sketch](../../examples/synthesis/evolve/neg
 Use a Linux x86-64 checkout with Python 3.11 or later, the solver and `qemu-aarch64-static`. Use new output paths.
 
 ```sh
-make metallang metallang-cross solver
+make metal metal-cross solver
 make synth-test
 make -f packaging/Makefile test
 python3 -B -m evaluation.breeding.accept --fresh -o build/transfer
@@ -90,7 +90,7 @@ To check only the aggregate inequalities in the saved results, append [the audit
 
 ```sh
 cat evaluation/breeding/evidence/transfer.kn evaluation/breeding/audit.kn > build/verified-transfer.kn
-./metallang build build/verified-transfer.kn -o build/verified-transfer
+./metal build build/verified-transfer.kn -o build/verified-transfer
 build/verified-transfer
 ```
 

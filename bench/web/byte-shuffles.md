@@ -1,14 +1,14 @@
 # Three byte columns with one shared shuffle order
 
-Metal Lang now separates 16 interleaved rows with a single repeated byte order and joins the resulting runs. On Node and Chromium, `middle`, `ascending` and `choose` took 58% to 64% less time than [0ff9a8c](byte-predicates.md) across four schedules. The [SDK](../../docs/web.md#filter-packed-bytes) interface is unchanged. Its byte SIMD module grew from 2,406 to 2,526 bytes.
+Metal now separates 16 interleaved rows with a single repeated byte order and joins the resulting runs. On Node and Chromium, `middle`, `ascending` and `choose` took 58% to 64% less time than [0ff9a8c](byte-predicates.md) across four schedules. The [SDK](../../docs/web.md#filter-packed-bytes) interface is unchanged. Its byte SIMD module grew from 2,406 to 2,526 bytes.
 
-Metal Lang led the original peer group on all six Node and Chromium pairs. When we applied the same layouts to the C SIMD Wasm, only Node on `choose` kept a clear lead. The other 11 expanded comparisons were uncertain.
+Metal led the original peer group on all six Node and Chromium pairs. When we applied the same layouts to the C SIMD Wasm, only Node on `choose` kept a clear lead. The other 11 expanded comparisons were uncertain.
 
 Firefox and WebKit did not show a consistent advantage over the previous release. In one WebKit schedule `choose` took 12.5% longer, while another measured 20% less time. The timers on both engines rounded many samples to whole milliseconds. Every run flagged CPU pressure and throttling. Some also flagged I/O pressure.
 
 ## Separating three columns
 
-A sixteen-row group contains 48 bytes. Metal Lang reads three complete vectors before writing any results. The [previous loop](byte-predicates.md) built each column with two shuffles. The [C SIMD source](bytes/filters.c) uses the same six shuffles. In the optimized Node listings for `ascending`, each function contains 48 `vpshufb` instructions and 48 `vpinsrq` instructions. Many of those insertions build constants within the loop.
+A sixteen-row group contains 48 bytes. Metal reads three complete vectors before writing any results. The [previous loop](byte-predicates.md) built each column with two shuffles. The [C SIMD source](bytes/filters.c) uses the same six shuffles. In the optimized Node listings for `ascending`, each function contains 48 `vpshufb` instructions and 48 `vpinsrq` instructions. Many of those insertions build constants within the loop.
 
 The new loop keeps two masks in locals. The first marks the last five bytes of each vector. The second reads byte `(3*i) % 16` at position `i`. All three loads use that same order. Because each 16-byte load starts one field later than the preceding load, the resulting runs already contain consecutive rows of one column.
 
@@ -26,15 +26,15 @@ The new Node listing for `ascending` has 12 `vpshufb`, two `vpinsrq`, eight `vpb
 
 ## Experiments and controls
 
-The [first search](shuffle_probes.py) compared seven layouts with the released Metal Lang library and explicit C SIMD. Blend selects bytes by position modulo three. Or masks the three vectors and combines their disjoint parts. Gather selects each contribution with a swizzle that zeroes other positions. Pre means the masks move outside the loop. The swizzle variants also keep the final order in a local. Gather pre helped Node but lost ground in Firefox.
+The [first search](shuffle_probes.py) compared seven layouts with the released Metal library and explicit C SIMD. Blend selects bytes by position modulo three. Or masks the three vectors and combines their disjoint parts. Gather selects each contribution with a swizzle that zeroes other positions. Pre means the masks move outside the loop. The swizzle variants also keep the final order in a local. Gather pre helped Node but lost ground in Firefox.
 
-The [second search](shuffle_segments.py) kept two candidates, added Or swizzle and tested four ways to join contiguous segments. Segments lanes uses two-source byte shuffles for the last five bytes. Segments pre keeps the final-run mask outside the loop. Segments swizzle also keeps the common input order outside the loop. We chose the lowest geometric mean time ratio in this second search after examining the runs. Its margin over Or swizzle was small. The selection is exploratory and the difference may reflect timing variation. The exploratory variants came from disassembled Wasm and ran through raw exports. The compiler comparison below uses packaged Metal Lang binaries and fresh samples.
+The [second search](shuffle_segments.py) kept two candidates, added Or swizzle and tested four ways to join contiguous segments. Segments lanes uses two-source byte shuffles for the last five bytes. Segments pre keeps the final-run mask outside the loop. Segments swizzle also keeps the common input order outside the loop. We chose the lowest geometric mean time ratio in this second search after examining the runs. Its margin over Or swizzle was small. The selection is exploratory and the difference may reflect timing variation. The exploratory variants came from disassembled Wasm and ran through raw exports. The compiler comparison below uses packaged Metal binaries and fresh samples.
 
 The [compiler comparison](shuffle_build.py) runs the same six-function libraries on the three affected filters. Prior is the SIMD module from 0ff9a8c. The original peers are C, C++, explicit C SIMD, Rust, Zig and AssemblyScript from the [byte study](byte-maps.md). The expanded set adds four hand-edited versions of Clang’s explicit SIMD module. C segments and C residues use the two leading layouts. C gather and C blend use preloaded masks. These are Wasm edits after compilation. The script preserves the original load addresses, filter operations, store, loop control and scalar tail. It leaves all other functions unchanged.
 
-Each [trial](bytes/driver.js) resets the same 131,075 input rows before every pass and compacts the result in place. After warmups and every sample it checks the output, untouched input suffix and 16 guard bytes against a JavaScript model. Timings include the reset and exclude compilation, allocation, worker transfers and display. Peer calls receive valid lengths. Metal Lang retains its extent checks. The first search used 64 passes per sample. Later runs used 128 to reduce the effect of coarse timers.
+Each [trial](bytes/driver.js) resets the same 131,075 input rows before every pass and compacts the result in place. After warmups and every sample it checks the output, untouched input suffix and 16 guard bytes against a JavaScript model. Timings include the reset and exclude compilation, allocation, worker transfers and display. Peer calls receive valid lengths. Metal retains its extent checks. The first search used 64 passes per sample. Later runs used 128 to reduce the effect of coarse timers.
 
-Every entry occupied every timing position once per schedule. The second order reversed creation, engines, filters and timing order. We ran both orders twice. Each control is an independent instance of a byte-identical module. The final controls cover Metal Lang, scalar Metal Lang, C SIMD, Prior, C segments and C residues. A lead or loss must exceed the largest absolute gap between control medians in each schedule and have the same direction in all four. Each peer column uses its fastest entry in that schedule. Four equal medians are a tie at the recorded resolution. Other outcomes are uncertain. The reported ranges are observed changes across schedules.
+Every entry occupied every timing position once per schedule. The second order reversed creation, engines, filters and timing order. We ran both orders twice. Each control is an independent instance of a byte-identical module. The final controls cover Metal, scalar Metal, C SIMD, Prior, C segments and C residues. A lead or loss must exceed the largest absolute gap between control medians in each schedule and have the same direction in all four. Each peer column uses its fastest entry in that schedule. Four equal medians are a tie at the recorded resolution. Other outcomes are uncertain. The reported ranges are observed changes across schedules.
 
 ## Reproduce
 
@@ -44,8 +44,8 @@ Use [098ef52](https://github.com/ParkerrDev/metal-lang/tree/098ef52150c5edb3ebae
 | --- | --- |
 | Compiler for 0ff9a8c without debug information | `e8f74dba5d350fbfba5a175403eb3aa49c93127a99c622a01d76d07197409ed2` |
 | Measured compiler without debug information | `5626b4874fa58849471c1be4679196e2ebdab5fc36cfc6c141e4e641cce5f081` |
-| Metal Lang help text | `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a` |
-| Metal Lang Web SDK | `45112dec78d7a10beed72919ca4ea57eb402725981fb7397e73f2f2fc18ccfc4` |
+| Metal help text | `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a` |
+| Metal Web SDK | `45112dec78d7a10beed72919ca4ea57eb402725981fb7397e73f2f2fc18ccfc4` |
 
 ```sh
 python3 bench/web/shuffle_report.py

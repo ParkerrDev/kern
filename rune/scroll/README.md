@@ -5,7 +5,7 @@ A 600-point viewport with a keyboard covering its bottom half can show 300
 points. To reveal a row spanning 400 to 440, scroll by 140 points. Centering
 it instead takes 270 points.
 
-```metallang
+```metal
 fn main(mode, offset) =
   scroll_reveal(mode, offset, 400, 40, 1200, 600, 0, 0, 300, 0)
 ```

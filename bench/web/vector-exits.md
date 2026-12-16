@@ -1,15 +1,15 @@
 # Short vector exits and delayed alignment
 
-Metal Lang now recognizes complete fields of one to four vectors in a checked `countbyte` loop. Its specialized long counter waits until 2,048 bytes to align the input. Across 30 workloads on Node, Chromium, Firefox and WebKit, the geometric mean time fell **2.1% and 2.2%** against [c9733e0](reduction.md). Metal Lang improved in 21 cases and regressed in six after checking both orders and the duplicate binaries. The other 93 results were tied or uncertain.
+Metal now recognizes complete fields of one to four vectors in a checked `countbyte` loop. Its specialized long counter waits until 2,048 bytes to align the input. Across 30 workloads on Node, Chromium, Firefox and WebKit, the geometric mean time fell **2.1% and 2.2%** against [c9733e0](reduction.md). Metal improved in 21 cases and regressed in six after checking both orders and the duplicate binaries. The other 93 results were tied or uncertain.
 
-Against the fastest of C, C++, Rust, AssemblyScript and Zig, Metal Lang led in **95 of 120 cases** with no repeatable loss. There were **25 ties or uncertain results**. Two WebKit blocks had changes in host power settings. Excluding WebKit entirely leaves 74 leads and 16 unresolved results in 90 cases. Time fell 2.6% and 2.9% against c9733e0 on those three engines. Requiring the extra WebKit run to agree leaves **93 leads and 27 unresolved cases** overall. These findings cover one loop on one machine.
+Against the fastest of C, C++, Rust, AssemblyScript and Zig, Metal led in **95 of 120 cases** with no repeatable loss. There were **25 ties or uncertain results**. Two WebKit blocks had changes in host power settings. Excluding WebKit entirely leaves 74 leads and 16 unresolved results in 90 cases. Time fell 2.6% and 2.9% against c9733e0 on those three engines. Requiring the extra WebKit run to agree leaves **93 leads and 27 unresolved cases** overall. These findings cover one loop on one machine.
 
 ## What changed in the four previous losses?
 
-- **Node, 16 bytes.** Metal Lang took 2.392 and 2.429 ms per batch. AssemblyScript took 2.615 and 2.730. The lead held in both orders of both runs.
-- **Node, 32 bytes.** Metal Lang’s two pooled medians were faster, but its second margin of 0.190 ms was smaller than the 0.226 ms gap between duplicate drivers. The peer result remains uncertain.
+- **Node, 16 bytes.** Metal took 2.392 and 2.429 ms per batch. AssemblyScript took 2.615 and 2.730. The lead held in both orders of both runs.
+- **Node, 32 bytes.** Metal’s two pooled medians were faster, but its second margin of 0.190 ms was smaller than the 0.226 ms gap between duplicate drivers. The peer result remains uncertain.
 - **Firefox, 16 bytes.** AssemblyScript won the first comparison, 2 ms to 3. The repeat tied at 2 ms. The one-millisecond timer steps leave little resolution at this scale.
-- **WebKit, 512 to 639 bytes.** Metal Lang took 15.5 and 16 ms versus 17 and 18 for C and C++. The extra WebKit run measured 15 ms for Metal Lang, 19 for c9733e0 and 17 for C and C++.
+- **WebKit, 512 to 639 bytes.** Metal took 15.5 and 16 ms versus 17 and 18 for C and C++. The extra WebKit run measured 15 ms for Metal, 19 for c9733e0 and 17 for C and C++.
 
 The old 88 cases took 1.6% and 1.9% less time against c9733e0. The 32 new ones took 3.6% and 3.1% less. The probes included 52 of the final 120 cases. The other 68 took 1.5% and 0.7% less in the pooled comparison, but ran slightly slower in the normal order of both runs.
 
@@ -17,17 +17,17 @@ The old 88 cases took 1.6% and 1.9% less time against c9733e0. The 32 new ones t
 
 ## Why check for whole vectors?
 
-In the [previous comparison](reduction.md), AssemblyScript led at 16 and 32 bytes in Node and at 16 bytes in Firefox. Its [row loop](scan_rows.ts) calls a [counter](count.ts) that takes a mask and a population count for each complete vector. The Wasm uses 32-bit offsets. Node optimized the loop into four copies of the comparison sequence in a 760-byte caller. Metal Lang used the same vector operations, but a 16-byte result still went through a check for a second vector and a suffix test.
+In the [previous comparison](reduction.md), AssemblyScript led at 16 and 32 bytes in Node and at 16 bytes in Firefox. Its [row loop](scan_rows.ts) calls a [counter](count.ts) that takes a mask and a population count for each complete vector. The Wasm uses 32-bit offsets. Node optimized the loop into four copies of the comparison sequence in a 760-byte caller. Metal used the same vector operations, but a 16-byte result still went through a check for a second vector and a suffix test.
 
-The [Metal Lang compiler](../../src/wasm_stream.s) checks the length, start and byte value before the first load. Where a loop can take either the short or long path, the short vector arm now tests `((length - 16) & ~48) == 0` on the original 64-bit length. That clears just bits 4 and 5 of the difference. The only accepted lengths are 16, 32, 48 and 64. Each vector contributes a 16-bit match mask. Its population count adds to a running total. After one, two or three vectors, an equality branch can return that total. The fourth vector always finishes the field.
+The [Metal compiler](../../src/wasm_stream.s) checks the length, start and byte value before the first load. Where a loop can take either the short or long path, the short vector arm now tests `((length - 16) & ~48) == 0` on the original 64-bit length. That clears just bits 4 and 5 of the difference. The only accepted lengths are 16, 32, 48 and 64. Each vector contributes a 16-bit match mask. Its population count adds to a running total. After one, two or three vectors, an equality branch can return that total. The fourth vector always finishes the field.
 
-All other lengths keep the previous paths. If a length mask or a small buffer rules out a long count, Metal Lang still emits just the bounded short code. The [Lean proofs](../../proofs/WasmCount.lean) check the selector, each load bound and the lack of a remainder. They model the arithmetic. The [compiler tests](../../tests/wasm_fixed.mjs) check the emitted instructions, results and traps, including high bits that would disappear in a 32-bit length test.
+All other lengths keep the previous paths. If a length mask or a small buffer rules out a long count, Metal still emits just the bounded short code. The [Lean proofs](../../proofs/WasmCount.lean) check the selector, each load bound and the lack of a remainder. They model the arithmetic. The [compiler tests](../../tests/wasm_fixed.mjs) check the emitted instructions, results and traps, including high bits that would disappear in a 32-bit length test.
 
 ## Why wait to align?
 
 The other earlier loss was to C and C++ on WebKit at 512 to 639 bytes. Clang compiled the [same C source](count_matched.c) in both languages. Its Wasm assembly and binary test for 512 before aligning. The counter handles leftover groups of 64 and 16 with masks. In Node, the 352-byte row caller calls a separate 2,968-byte function. That function contains a compare against 512, 24 packed byte subtractions and 27 population counts. The [diagnostic record](history/vector-exits/compiled/diagnostics.json) includes its normalized instructions alongside the callers.
 
-Metal Lang’s [specialized counter](../../tools/wasm_ops.py) uses a different tail. Consider a 512-byte field starting one byte past a 16-byte boundary. Counting 15 bytes up front leaves 497 bytes. After three 128-byte steps, that leaves seven complete vectors and a one-byte suffix. Four unaligned steps would cover the entire field. Metal Lang now waits until 2,048 bytes before counting a prefix. At that point even a 15-byte prefix leaves at least 15 complete steps. The general helper retains its 512-byte threshold.
+Metal’s [specialized counter](../../tools/wasm_ops.py) uses a different tail. Consider a 512-byte field starting one byte past a 16-byte boundary. Counting 15 bytes up front leaves 497 bytes. After three 128-byte steps, that leaves seven complete vectors and a one-byte suffix. Four unaligned steps would cover the entire field. Metal now waits until 2,048 bytes before counting a prefix. At that point even a 15-byte prefix leaves at least 15 complete steps. The general helper retains its 512-byte threshold.
 
 In the optimized Node caller, one 64-bit `testq` selects the new short cases using the existing difference from 16. The long path compares the checked length with `0x800`. The caller grew from 2,968 to 3,096 instruction bytes. The timed Wasm driver grew from 1,378 to 1,488 bytes. Of the 25 Wasm modules in the offline SDK, only `columns-chunks-vector.wasm` changed, from 2,240 to 2,350 bytes.
 
@@ -38,7 +38,7 @@ Each probe kept the original row body apart from the count changes. It used an i
 1. [Early exits](exit_probes.py) branch past the suffix on an exact vector boundary. One, Pair, Four, Eight and Every add checks after the first 1, 2, 4, 8 or all 15 possible vectors. Narrow checks two with 32-bit lengths after the bounds check. Pair had seven gains and twelve losses.
 2. [Whole vectors](exit_bands.py) tries a separate test before the range dispatch. Single handles 16. Separate and Reverse test 16 and 32 in opposite orders. Band2, Band4 and Band8 recognize the first two, four or eight vector lengths with one mask. These early probes rely on this source’s bounds for start and key. Band4 had eight gains and seven losses.
 3. [Alignment](exit_align.py) tries 384, 640, 768, 1,024 and 2,048 bytes against the existing 512. Off omits the prefix. Off won 21 cases but lost seven. Twice, at 2,048, won 14, lost none and had the lowest time ratio in this group.
-4. [Combined changes](exit_groups.py) keeps the later threshold. Early adds one exit. Outside and Inside test four vector widths before or after the range dispatch. LowBits recognizes 16, 32 and 48 without subtracting 16, and Wrap uses 32-bit tests inside the checked range. Inside had the lowest time ratio, 0.9524, with 13 gains and five losses. The [compiled comparison](exit_runs.py) requires Metal Lang to match Inside byte for byte.
+4. [Combined changes](exit_groups.py) keeps the later threshold. Early adds one exit. Outside and Inside test four vector widths before or after the range dispatch. LowBits recognizes 16, 32 and 48 without subtracting 16, and Wrap uses 32-bit tests inside the checked range. Inside had the lowest time ratio, 0.9524, with 13 gains and five losses. The [compiled comparison](exit_runs.py) requires Metal to match Inside byte for byte.
 
 The [driver test](test_spans.mjs) checked 60,337,536 results on 28 distinct drivers against a scalar count at all 16 offsets. This includes every short match pattern below 16 bytes, every length through 645, alignment thresholds, chunk boundaries, all-match data and an input ending at capacity. The [direct export checks](exit_diagnostics.py) also run six modules per engine, including mixed uses of the general helper.
 
@@ -48,7 +48,7 @@ The [harness](scan_rows.js) times 1,048,576 rows in resident memory. Each [row](
 
 All workloads use 16 start offsets and 256 keys. The raw label `aligned` means 64 bytes at all offsets. The 0 to 255 byte workload shares one bit between length and key. The new stepped workloads use the same mask arithmetic with strides of 16. For each schedule the harness shuffles the drivers with the same seed, runs three warmups and takes 13 measured rounds. The second schedule reverses engine, workload and creation order. The repeat reloads the same driver bytes. The original Wasm and the timed drivers for Prior and the five peers must match the [previous manifest](history/reduction/compiled/builds.json).
 
-Times are median milliseconds per batch. For a lead or loss, each schedule and the pooled timings must agree in both runs. In each run the pooled difference must exceed the larger gap between identical drivers, Metal Lang versus Copy or C versus C++. The fastest peer can change by schedule. The paired column compares each round with the peer having the lowest pooled median. The column labeled **Both orders** checks agreement within a run. The [Node warmup control](exit_warmup.py) holds the measured order fixed in four pairs of fresh processes. Only the introductory workload changes within a pair.
+Times are median milliseconds per batch. For a lead or loss, each schedule and the pooled timings must agree in both runs. In each run the pooled difference must exceed the larger gap between identical drivers, Metal versus Copy or C versus C++. The fastest peer can change by schedule. The paired column compares each round with the peer having the lowest pooled median. The column labeled **Both orders** checks agreement within a run. The [Node warmup control](exit_warmup.py) holds the measured order fixed in four pairs of fresh processes. Only the introductory workload changes within a pair.
 
 These are observations on one x86-64 Linux host with other work running. The sample tables include host pressure and throttle flags. Browser timers sometimes round short batches to whole milliseconds. Duplicate gaps do not establish statistical significance. No host acceptance test ran. Other processors, browser releases, larger working sets and other language implementations remain untested here.
 
@@ -80,8 +80,8 @@ To rebuild the drivers on a matching host, set `TMPDIR` to a directory on disk. 
 | c9733e0 compiler | `01c61d51888b709cd80b200a3fb3ef83bf482a4db60ca07ff196d6509da693b2` |
 | Timed compiler | `90b71cd3160c2914e5a5ca01902762fe1f572f08153e2812693c9b1c8b7f1a92` |
 | Combined compiler | `5101a822772ca2a95230b5a20baa0e70e9038b7b0dcb9756cbcb4918d0028210` |
-| Metal Lang CLI help with final newline | `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a` |
-| Metal Lang Web SDK | `2b3418892d8e3f44d741c420f6f657028286ceddfb73ead319b119135ec625a5` |
+| Metal CLI help with final newline | `f6cc76e96728310844e8d3772b243d874c9c897ebbb99d74f9d0832d44b0d34a` |
+| Metal Web SDK | `2b3418892d8e3f44d741c420f6f657028286ceddfb73ead319b119135ec625a5` |
 
 ```sh
 out="$PWD/build/web-bench/vector-exits"

@@ -1,11 +1,11 @@
-# Metal Lang on AArch64 Linux
+# Metal on AArch64 Linux
 
-The compiler runs on Linux x86-64 and emits little-endian AArch64 Linux executables. Both targets share the parser, type rules, bounds checks and proof obligations. The ARM emitter uses [assembly templates](templates.s) and [an assembly encoder](../../src/arm.s) for instructions that depend on the source. Clang's integrated assembler and GNU binutils prepare those templates once when building the compiler. Compiling a Metal Lang program needs no target assembler, linker or LLVM runtime. The default compiler build still needs only GNU Make and binutils.
+The compiler runs on Linux x86-64 and emits little-endian AArch64 Linux executables. Both targets share the parser, type rules, bounds checks and proof obligations. The ARM emitter uses [assembly templates](templates.s) and [an assembly encoder](../../src/arm.s) for instructions that depend on the source. Clang's integrated assembler and GNU binutils prepare those templates once when building the compiler. Compiling a Metal program needs no target assembler, linker or LLVM runtime. The default compiler build still needs only GNU Make and binutils.
 
 ```sh
 make cross
-./metallang-cross build bench/clamp.kn --no-solver --target aarch64 -o build/clamp-arm
-./metallang-cross audit build/clamp-arm
+./metal-cross build bench/clamp.kn --no-solver --target aarch64 -o build/clamp-arm
+./metal-cross audit build/clamp-arm
 ```
 
 Copy the ELF to an AArch64 Linux host and run it with a signed decimal argument. For example, `./clamp-arm 145` prints `100`. To exercise both targets locally on x86-64, install the solver and `qemu-aarch64-static`, then run `make cross-test`. This is an emulated check of ARM functionality. The [native workflow](../../.github/workflows/targets.yml) builds both sets once, validates their hashes and executes the ARM images on a separate ARM Linux runner. Its receipts are public controls with no timing or M1 credit.

@@ -1,8 +1,8 @@
 # Updating two valid readings in one SIMD block
 
-With `--opt --simd`, Metal Lang can now apply two accepted readings in an eight-row block while preserving the order of the rolling sum. On Spray, Metal Lang led all seven other implementations in the three cases where it previously lost to Zig. On the same machine, Metal Lang also lost ground on regularly spaced readings and groups of three.
+With `--opt --simd`, Metal can now apply two accepted readings in an eight-row block while preserving the order of the rolling sum. On Spray, Metal led all seven other implementations in the three cases where it previously lost to Zig. On the same machine, Metal also lost ground on regularly spaced readings and groups of three.
 
-| Spray | Metal Lang in ms | Metal Lang at 173575b in ms | Zig in ms | Time saved against 173575b |
+| Spray | Metal in ms | Metal at 173575b in ms | Zig in ms | Time saved against 173575b |
 | --- | --- | --- | --- | --- |
 | Node i32 | 1.556 to 1.627 | 2.325 to 2.443 | 2.068 to 2.139 | 32.4% to 33.9% |
 | Chromium i32 | 1.650 to 1.700 | 2.400 | 2.100 to 2.150 | 29.2% to 31.3% |
@@ -10,29 +10,29 @@ With `--opt --simd`, Metal Lang can now apply two accepted readings in an eight-
 
 Ranges cover four medians for each implementation in the same group. Percentages compare matched schedules using unrounded times.
 
-Over [232 cases](#results), Metal Lang recorded 63 leads, 8 ties, 158 uncertain results and 3 losses against the fastest of six C implementations and Zig in each schedule. Of the 24 cases held out during development, 5 were leads, 1 was a tie, 16 were uncertain and 2 were losses. The [CSV](history/window-pairs/comparisons.csv) also has results against each implementation separately.
+Over [232 cases](#results), Metal recorded 63 leads, 8 ties, 158 uncertain results and 3 losses against the fastest of six C implementations and Zig in each schedule. Of the 24 cases held out during development, 5 were leads, 1 was a tie, 16 were uncertain and 2 were losses. The [CSV](history/window-pairs/comparisons.csv) also has results against each implementation separately.
 
-All three losses were i64. Zig beat Metal Lang on Dense and Triplets in Chromium. On Triplets in Node, Zig had the largest advantage in three schedules and C in the other. In the reverse run with no extra memories, Zig's 0.057 ms advantage fell inside the 0.113 ms gap between duplicate Metal Lang runs. C's 0.187 ms advantage exceeded that gap. This gives a loss against the field and an uncertain result against Zig alone.
+All three losses were i64. Zig beat Metal on Dense and Triplets in Chromium. On Triplets in Node, Zig had the largest advantage in three schedules and C in the other. In the reverse run with no extra memories, Zig's 0.057 ms advantage fell inside the 0.113 ms gap between duplicate Metal runs. C's 0.187 ms advantage exceeded that gap. This gives a loss against the field and an uncertain result against Zig alone.
 
-Against the previous Metal Lang compiler there were 13 leads, 10 ties, 202 uncertain results and 7 losses. Node regressed on i32 Intervals, Switch and Gaps and i64 Valid and Dense. Chromium regressed on i64 Dense and Triplets. The largest relative slowdown was on i64 Dense in Node, where the new code took 22% to 40% longer. Dense has one accepted reading every 61 rows. The previous scan handled 34,379 single matches directly, with no exits for a pair. Valid never entered the vector scan, so its timing difference cannot be attributed to doing more work inside the scan.
+Against the previous Metal compiler there were 13 leads, 10 ties, 202 uncertain results and 7 losses. Node regressed on i32 Intervals, Switch and Gaps and i64 Valid and Dense. Chromium regressed on i64 Dense and Triplets. The largest relative slowdown was on i64 Dense in Node, where the new code took 22% to 40% longer. Dense has one accepted reading every 61 rows. The previous scan handled 34,379 single matches directly, with no exits for a pair. Valid never entered the vector scan, so its timing difference cannot be attributed to doing more work inside the scan.
 
 ## Why the scan stopped
 
-[Metal Lang at 173575b](window-sparse.md) lost three comparisons on Spray. Zig won both widths in Node and i32 in Chromium. On this input 131,095 of 2,097,155 readings pass the guard. Valid readings fall at irregular positions. The [rolling sum](../../docs/web/rolling.kn) saves the latest 64 accepted values. A rejected reading returns −1 without changing that history.
+[Metal at 173575b](window-sparse.md) lost three comparisons on Spray. Zig won both widths in Node and i32 in Chromium. On this input 131,095 of 2,097,155 readings pass the guard. Valid readings fall at irregular positions. The [rolling sum](../../docs/web/rolling.kn) saves the latest 64 accepted values. A rejected reading returns −1 without changing that history.
 
 Zig's [source](carry.zig.in) calls [push](events.zig) for each reading. The compiler inlines the update. The i32 Wasm assembly compares against 65,535 with `i32.le_u`, then branches to the update. The binary has these operations at offsets 0x167 and 0x168. At offsets 0x172 and 0x173 the i64 version branches past the update with `i64.gt_u` and `br_if`. In both [optimized V8 loops](history/window-pairs/code.json.gz) the rejected path needs no access to a saved reading.
 
-The previous Metal Lang loop could update a single valid reading in a 32-byte block. At two matches it left the scan, processed the block individually and retried. It took this exit 16,995 times on i32 Spray and 10,540 times on i64 Spray. Each individual check can load and store a private cell even when the guard rejects the row.
+The previous Metal loop could update a single valid reading in a 32-byte block. At two matches it left the scan, processed the block individually and retried. It took this exit 16,995 times on i32 Spray and 10,540 times on i64 Spray. Each individual check can load and store a private cell even when the guard rejects the row.
 
 ## How the two updates work
 
-The [new compiler](../../src/wasm_batch.s) uses eight readings per block at both widths. This requires `--opt --simd` and an exact unsigned bound such as 0 through 65,535. For a bound of 1,000, the high-bit test covers values up to 1,023. Metal Lang keeps the 32-byte rejection test and checks possible matches individually in that case. The default and scalar optimized rolling modules are unchanged.
+The [new compiler](../../src/wasm_batch.s) uses eight readings per block at both widths. This requires `--opt --simd` and an exact unsigned bound such as 0 through 65,535. For a bound of 1,000, the high-bit test covers values up to 1,023. Metal keeps the 32-byte rejection test and checks possible matches individually in that case. The default and scalar optimized rolling modules are unchanged.
 
-Metal Lang combines two i32 or four i64 vector masks into one byte of bits in input order. With more than two bits set, it leaves the entire block untouched for the individual loop. Otherwise the count of trailing zeros identifies the first valid row. When there are two, 31 minus the count of leading zeros in the 32-bit mask identifies the second.
+Metal combines two i32 or four i64 vector masks into one byte of bits in input order. With more than two bits set, it leaves the entire block untouched for the individual loop. Otherwise the count of trailing zeros identifies the first valid row. When there are two, 31 minus the count of leading zeros in the 32-bit mask identifies the second.
 
-Both private updates run in input order. In a one-cell window the second update must subtract the reading just stored by the first. Metal Lang keeps the first output address and result on the Wasm stack. It saves the second input before writing rejection values over the block. It writes the second result, then the first. The two output positions are distinct. A separate output buffer starts one checked input length later.
+Both private updates run in input order. In a one-cell window the second update must subtract the reading just stored by the first. Metal keeps the first output address and result on the Wasm stack. It saves the second input before writing rejection values over the block. It writes the second result, then the first. The two output positions are distinct. A separate output buffer starts one checked input length later.
 
-An empty block normally needs only the rejection stores. After the first match, the loop handles empty blocks differently up to the original planned stop. When the mask is zero, `i32.ctz` returns 32. Masking that count with seven gives row zero, inside the block. Metal Lang selects the old private value, adds zero to the total, keeps the same cursor and selects the rejection result. Past the stop, it skips empty blocks again. The last byte before the stop is odd, so the saved marker cannot equal the aligned cursor when choosing a retry.
+An empty block normally needs only the rejection stores. After the first match, the loop handles empty blocks differently up to the original planned stop. When the mask is zero, `i32.ctz` returns 32. Masking that count with seven gives row zero, inside the block. Metal selects the old private value, adds zero to the total, keeps the same cursor and selects the rejection result. Past the stop, it skips empty blocks again. The last byte before the stop is odd, so the saved marker cannot equal the aligned cursor when choosing a retry.
 
 In the i64 V8 listing, `popcntl` at 0x31f counts the matches. The first index uses `tzcntl` and `andl`. Three conditional moves choose the replacement word, returned value and cursor increment. The code checks the saved count again before finding the last index with `lzcntl`. The [matching C implementation](window_pairs.c.in) uses the same eight-row rule. Its optimized V8 code also uses one instruction each for the population count and the two index operations.
 
@@ -74,16 +74,16 @@ The [driver](window_pairs_runs.py) keeps all 26 patterns from the previous compa
 
 A timed call processes 2,097,155 readings in place. Startup, allocation, reset, copying and verification are outside the timer. The driver checks every output, a 16-byte guard and the last 64 values after every call, including two warmups per instance. The scored runs contain 11,136 rounds and 66,816 calls. The diagnostic runs contain 2,912 rounds and 11,648 calls.
 
-Each group runs in a separate runtime. Prior is Metal Lang at 173575b. Metal Lang B is a second instance of the current module. C pairs replaces Prior in the vectors group so each peer appears once and each group still has six instances.
+Each group runs in a separate runtime. Prior is Metal at 173575b. Metal B is a second instance of the current module. C pairs replaces Prior in the vectors group so each peer appears once and each group still has six instances.
 
 | Group | Forward creation order | Module memories |
 | --- | --- | --- |
-| Loops | Metal Lang, Prior, Zig, C recent, C lanes, Metal Lang B | 9 |
-| Vectors | Metal Lang, C, C resume, C sparse, C pairs, Metal Lang B | 8 |
+| Loops | Metal, Prior, Zig, C recent, C lanes, Metal B | 9 |
+| Vectors | Metal, C, C resume, C sparse, C pairs, Metal B | 8 |
 
 Open uses no extra memories. Reserved keeps eight extra one-page memories alive and reverses the order of widths and groups. Each layout runs in both directions, reversing creation order, input order, engine order and timing rounds. The six rotations put each instance in every timing position once.
 
-Each peer's margin is its median minus Metal Lang's median in the same group. The field uses the smallest margin across peers in each schedule. A negative margin favors the peer. Within each group we measure the absolute gap between the two Metal Lang medians. We use the larger of the two gaps. All subtractions use times from the same runtime. The comparison with Prior uses its group and the same gap as the field.
+Each peer's margin is its median minus Metal's median in the same group. The field uses the smallest margin across peers in each schedule. A negative margin favors the peer. Within each group we measure the absolute gap between the two Metal medians. We use the larger of the two gaps. All subtractions use times from the same runtime. The comparison with Prior uses its group and the same gap as the field.
 
 All four schedules must agree beyond the gap for a lead or loss. This must still hold after rounding medians and gaps to the nearest half nanosecond, following the [previous precision check](window-sparse.md#precision-check). Four exact ties give a tie. A zero-duration sample anywhere in either group, inconsistent direction or insufficient separation gives an uncertain result.
 
@@ -93,15 +93,15 @@ These are local observations from one x86-64 host. The timed jobs ran at low pri
 
 ## Reproduce the comparison
 
-The [manifest](history/window-pairs/SHA256SUMS) covers the [build record](history/window-pairs/builds.json), raw measurements, observer times, execution counts and optimized listings. The timed compiler was [ceafe46](https://github.com/ParkerrDev/metal-lang/commit/ceafe464708a49b56b9c77c1be84d88de32498e8) with this revision's `src/wasm_batch.s`. The compiler built on [9026d35](https://github.com/ParkerrDev/metal-lang/commit/9026d35da605c5167adb79854f00f2356f087fa1) with the same change emits the same two timed modules. They also match the [Metal Lang SDK](../../docs/downloads/metallang-web.zip).
+The [manifest](history/window-pairs/SHA256SUMS) covers the [build record](history/window-pairs/builds.json), raw measurements, observer times, execution counts and optimized listings. The timed compiler was [ceafe46](https://github.com/ParkerrDev/metal-lang/commit/ceafe464708a49b56b9c77c1be84d88de32498e8) with this revision's `src/wasm_batch.s`. The compiler built on [9026d35](https://github.com/ParkerrDev/metal-lang/commit/9026d35da605c5167adb79854f00f2356f087fa1) with the same change emits the same two timed modules. They also match the [Metal SDK](../../docs/downloads/metal-web.zip).
 
 | Artifact | SHA-256 |
 | --- | --- |
 | Compiler at 173575b, stripped of debug information | `05b0923884ef1ecf5ee6d06af2f181eb1c5eb9a89f8e45b370c0d6ac69f7a1d1` |
 | Timed compiler, stripped of debug information | `35b730d4505432ae5c0c92555056298f38cfe30caad01ff9a5e22ac0c3dcf021` |
 | Integrated compiler, stripped of debug information | `2abbff99c8c9a7a968ca82217ddbe9ace8dc6e96380b35eede2a37d26d44dfe2` |
-| Metal Lang help text | `e276f190f0ab4614986912206413f54bf885564b13111de5d7bbe364a567f225` |
-| Metal Lang Web SDK | `32967cd309757948f6ebc859b8995280db02e1d5685394ebe7874427ca3cc970` |
+| Metal help text | `e276f190f0ab4614986912206413f54bf885564b13111de5d7bbe364a567f225` |
+| Metal Web SDK | `32967cd309757948f6ebc859b8995280db02e1d5685394ebe7874427ca3cc970` |
 
 Run the commands from the repository root at this revision. Use the versions in the build record and the [web benchmark setup](README.md), including Playwright WebKit and the Rust wasm32 target.
 

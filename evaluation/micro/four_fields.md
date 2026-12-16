@@ -1,6 +1,6 @@
 # Four fields and one CPU feature decision
 
-On one Linux x86-64 laptop Metal Lang took 14.8% and 16.7% less time than prior Metal Lang to process four prepared 4,096-byte fields with the first difference or hit at byte 128. The whole-program intervals crossed parity on both schedules. This local experiment carries no acceptance score.
+On one Linux x86-64 laptop Metal took 14.8% and 16.7% less time than prior Metal to process four prepared 4,096-byte fields with the first difference or hit at byte 128. The whole-program intervals crossed parity on both schedules. This local experiment carries no acceptance score.
 
 ## Why four calls mattered
 
@@ -8,7 +8,7 @@ The [program](four_fields.py) compares two fields separately, searches a third a
 
 GCC 16.2.1 and Clang 23.1.5 emitted three `memcmp` calls and one `memchr`. In the process binaries the calls appeared at offsets 0x1313, 0x132d, 0x1345 and 0x1365 for GCC and 0x1587, 0x159b, 0x15b1 and 0x15cf for Clang. Rust 1.99.0 called `memcmp` through the same relocation three times and compared individual bytes at 0x1923e in the search loop. The host's glibc 2.44 selected AVX2 implementations. Both use `vpcmpeqb` and `vpmovmskb` on 32-byte lanes. A process can reuse that choice.
 
-With a fresh feature byte the first two comparisons in prior Metal Lang advanced the count from zero to three to six. After 128 misses the search paid for three CPUID instructions and XGETBV. The fourth call reused the decision. The [earlier experiment](private_cache.md) reset the byte before each sequence on warm data. Its 39.99 times libc result applied to that helper sequence.
+With a fresh feature byte the first two comparisons in prior Metal advanced the count from zero to three to six. After 128 misses the search paid for three CPUID instructions and XGETBV. The fourth call reused the decision. The [earlier experiment](private_cache.md) reset the byte before each sequence on warm data. Its 39.99 times libc result applied to that helper sequence.
 
 For a standalone optimized task without workers, streams or a network host, the [compiler](../../src/task_native.s) now replaces the two pending updates with five-byte NOPs when at most four searches and comparisons can execute. It retains detection for large inputs and still records partial and final decisions. On the 4 KiB case a QEMU trace showed no helper probe. Both programs still executed their startup CPUID. Only the two instruction slots and the seal changed. The process images stayed at 12,668 bytes and the prepared images at 12,974. GNU size reported 150 more text bytes for the cross compiler on the measurement base. Compile time and memory use remain unscored.
 
@@ -16,7 +16,7 @@ The [parser](../../src/task.s) counts both operations through earlier procedures
 
 ## Program timings
 
-The [program results](history/four_fields/programs.json) cover 16 inputs in each mode. Metal Lang uses the historical image key `Kern`. Prior Metal Lang was built from `47bad2e`. The candidate used that version plus the native changes here. Rebuilding with the intervening WebAssembly changes produced the same two timed executables.
+The [program results](history/four_fields/programs.json) cover 16 inputs in each mode. Metal uses the historical image key `Kern`. Prior Metal was built from `47bad2e`. The candidate used that version plus the native changes here. Rebuilding with the intervening WebAssembly changes produced the same two timed executables.
 
 | Measurement | Peer | Slop faster | Open | Slop slower |
 | --- | --- | ---: | ---: | ---: |
@@ -30,7 +30,7 @@ Prepared time includes synchronization after the buffers have been loaded. Whole
 
 ## Extracted helper timings
 
-Each row compares a policy against prior Metal Lang and bounds-checked libc separately. The [probe builder](field_batches.py) checks the complete helper bytes and their page offsets. The [timer](prefix_batches.c) checks every return value. In the CSV files `c` means comparison and `s` means search. A position equal to the length indicates equal data or an absent byte.
+Each row compares a policy against prior Metal and bounds-checked libc separately. The [probe builder](field_batches.py) checks the complete helper bytes and their page offsets. The [timer](prefix_batches.c) checks every return value. In the CSV files `c` means comparison and `s` means search. A position equal to the length indicates equal data or an absent byte.
 
 | Policy and timer | Faster than prior | Open | Slower | Faster than libc | Open | Slower |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -38,7 +38,7 @@ Each row compares a policy against prior Metal Lang and bounds-checked libc sepa
 | [Time a single sequence](history/four_fields/once.csv) | 280 | 374 | 0 | 15 | 414 | 225 |
 | [Rejected counter limit with resets](history/four_fields/hold.csv) | 21 | 306 | 0 | 31 | 62 | 234 |
 
-The reset timer includes 4 to 12 independent decisions per target on the same warm data. Each target pays for the reset. With 4,096-byte fields and first answers at 128 the `ccsc` sequence took 3.01% of prior Metal Lang time and 125.45% of libc time. Timing just one sequence gave 6.23% and 109.39% respectively. The latter comparison to libc remained open. The single-sequence run also tested two, three and four comparisons without a search. Four equal 131,071-byte comparisons took 2.39% longer than prior Metal Lang on average. The interval ran from 2.56% faster to 5.54% slower.
+The reset timer includes 4 to 12 independent decisions per target on the same warm data. Each target pays for the reset. With 4,096-byte fields and first answers at 128 the `ccsc` sequence took 3.01% of prior Metal time and 125.45% of libc time. Timing just one sequence gave 6.23% and 109.39% respectively. The latter comparison to libc remained open. The single-sequence run also tested two, three and four comparisons without a search. Four equal 131,071-byte comparisons took 2.39% longer than prior Metal on average. The interval ran from 2.56% faster to 5.54% slower.
 
 The rejected variant wrote three on every deferral. A second comparison of at least 8,192 bytes still triggered detection. On the 8,192-byte `ccsc` sequence with answers at 128 it took 42.33 times libc time. The shipped policy took 1.28 times libc time under the reset protocol.
 

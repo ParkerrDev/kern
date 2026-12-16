@@ -1,8 +1,8 @@
 # Exact lookups with relaxed SIMD
 
-For the 960 × 400 ripple scene, the optional Metal Lang build reduced median frame time by 12.9% on Node, 13.0% on Chromium and 14.7% on Firefox. **WebKit took 7.1% longer.** The [SDK](../../docs/web.md#opt-into-relaxed-simd) keeps portable SIMD as the default. An application can supply the relaxed file after testing its target devices.
+For the 960 × 400 ripple scene, the optional Metal build reduced median frame time by 12.9% on Node, 13.0% on Chromium and 14.7% on Firefox. **WebKit took 7.1% longer.** The [SDK](../../docs/web.md#opt-into-relaxed-simd) keeps portable SIMD as the default. An application can supply the relaxed file after testing its target devices.
 
-Against the matched AssemblyScript build, Metal Lang's relaxed variant had four lower medians, three ties and one higher median. On Firefox the scene medians tied, but Metal Lang lost 17 of 44 paired blocks and won eight. On WebKit it lost 32 scene blocks and won two. On the wider frame its WebKit median tied the matched build and both identical copies. These results cover two compilers on one Linux x86-64 host.
+Against the matched AssemblyScript build, Metal's relaxed variant had four lower medians, three ties and one higher median. On Firefox the scene medians tied, but Metal lost 17 of 44 paired blocks and won eight. On WebKit it lost 32 scene blocks and won two. On the wider frame its WebKit median tied the matched build and both identical copies. These results cover two compilers on one Linux x86-64 host.
 
 ## Why the lookup is exact
 
@@ -12,15 +12,15 @@ For a period of 32, an arithmetic right shift by 11 keeps indices 0 through 15 a
 
 ## What the engines emitted
 
-The [builder](swizzle.py) adapts the [AssemblyScript loop](loops.ts) in the same way as the Metal Lang compiler. It checks the entire decoded module in each language. Only the shifts and swizzles change at five sites. WABT shows the first pair at 0x63b and 0x63e in Metal Lang and 0x2ae and 0x2b1 in AssemblyScript. REA 6.9.0 identified the two relaxed modules as `ev_30ce62a171be57a221c6c08d7fbe26216fc13d9ecf07b3a653f30fc8d9108843` and `ev_933b6634582311c782217723396eb5543466bd517ed5fb2d13c8d189ff3f6093` respectively.
+The [builder](swizzle.py) adapts the [AssemblyScript loop](loops.ts) in the same way as the Metal compiler. It checks the entire decoded module in each language. Only the shifts and swizzles change at five sites. WABT shows the first pair at 0x63b and 0x63e in Metal and 0x2ae and 0x2b1 in AssemblyScript. REA 6.9.0 identified the two relaxed modules as `ev_30ce62a171be57a221c6c08d7fbe26216fc13d9ecf07b3a653f30fc8d9108843` and `ev_933b6634582311c782217723396eb5543466bd517ed5fb2d13c8d189ff3f6093` respectively.
 
 In separate x86-64 captures, V8 and WebKit both removed the saturating byte add (`vpaddusb`) before `vpshufb`. The relaxed loop uses `vpaddw`, `vpsraw`, `vpshufb` and `vpmaddwd`. WebKit still sets up the shift count in a vector register. V8 uses an immediate and materializes the AssemblyScript weights inside the observed loop. These differences alone cannot explain WebKit's regression. Firefox machine code was not captured.
 
-The change added five Wasm bytes per module, taking Metal Lang to 2,724 and AssemblyScript to 2,520. The optimized V8 instruction regions fell from 9,468 to 9,340 bytes and from 6,908 to 6,844 bytes respectively. Metal Lang also exports scalar and batch entry points.
+The change added five Wasm bytes per module, taking Metal to 2,724 and AssemblyScript to 2,520. The optimized V8 instruction regions fell from 9,468 to 9,340 bytes and from 6,908 to 6,844 bytes respectively. Metal also exports scalar and batch entry points.
 
 ## Median milliseconds per frame
 
-Halfwords and Relaxed are Metal Lang builds. AS marks the corresponding AssemblyScript build. Each copy instantiates its language's relaxed bytes again. The last five columns count faster, equal and slower blocks. The first three comparisons cover all 44 blocks per cell. The last two split Relaxed versus AS relaxed by forward or reversed module creation order, 22 blocks each.
+Halfwords and Relaxed are Metal builds. AS marks the corresponding AssemblyScript build. Each copy instantiates its language's relaxed bytes again. The last five columns count faster, equal and slower blocks. The first three comparisons cover all 44 blocks per cell. The last two split Relaxed versus AS relaxed by forward or reversed module creation order, 22 blocks each.
 
 | Frame | Engine | Halfwords | AS halfwords | Relaxed | AS relaxed | AS copy | Copy | Relaxed vs Halfwords | Relaxed vs AS relaxed | Halfwords vs AS halfwords | Forward creation | Reversed creation |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -49,4 +49,4 @@ python3 bench/web/swizzle.py --cpu 27 --output build/swizzle-trial
 python3 bench/web/swizzle_report.py --input build/swizzle-trial
 ```
 
-The first check rebuilds the four binaries and compares them with the timed digests. The original command-line strings predate the Metal Lang rename. The checker pins that driver hash for the archived runs only. Fresh runs check the current sources. Generated AssemblyScript, Wasm text, instruction offsets and optimized code go under `build/web-bench/swizzle`.
+The first check rebuilds the four binaries and compares them with the timed digests. The original command-line strings predate the Metal rename. The checker pins that driver hash for the archived runs only. Fresh runs check the current sources. Generated AssemblyScript, Wasm text, instruction offsets and optimized code go under `build/web-bench/swizzle`.

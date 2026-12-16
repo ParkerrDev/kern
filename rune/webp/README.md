@@ -1,6 +1,6 @@
 # Lossless WebP
 
-Metal Lang decodes still VP8L files and animations whose frames all use VP8L. The [entropy decoder](entropy.kn) reads literal pixels, color cache entries and overlapping copies. It can switch prefix codes between tiles. The [transform stage](transform.kn) reverses prediction, color correlation, green subtraction and palette indexing. The program takes bytes over standard input and emits straight-alpha RGBA8 without a codec library.
+Metal decodes still VP8L files and animations whose frames all use VP8L. The [entropy decoder](entropy.kn) reads literal pixels, color cache entries and overlapping copies. It can switch prefix codes between tiles. The [transform stage](transform.kn) reverses prediction, color correlation, green subtraction and palette indexing. The program takes bytes over standard input and emits straight-alpha RGBA8 without a codec library.
 
 ## Try a frame
 
@@ -35,7 +35,7 @@ python3 -B tests/animation_proofs.py
 python3 -B -m rune.animated.kits
 ```
 
-The [Metal Lang laws](blend.laws.kn) check the destination weight expression taken from the compositor for all pairs of byte alphas. The check requires rounding to the nearest integer and a resulting opacity between the larger input alpha and 255. The test also requires the checker to reject four changed formulas.
+The [Metal laws](blend.laws.kn) check the destination weight expression taken from the compositor for all pairs of byte alphas. The check requires rounding to the nearest integer and a resulting opacity between the larger input alpha and 255. The test also requires the checker to reject four changed formulas.
 
 The Linux tests use x86-64 and `qemu-aarch64-static`. The desktop kits contain the decoder, Python replay and cases. From the matching target directory run `python3 -B replay_webp.py` or `python -B replay_webp.py` on Windows.
 

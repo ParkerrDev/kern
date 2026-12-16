@@ -4,7 +4,7 @@
 exercise BS-GPU-0018, the first-use JIT development case. This is a single
 fresh-process observation with scoring disabled. A successful run covers
 one vector addition using a module compiled from the complete
-[Metal Lang PTX source](kernels.ptx). Only the physical run can establish that
+[Metal PTX source](kernels.ptx). Only the physical run can establish that
 the driver produced a usable module and the submitted image gave the
 expected output.
 

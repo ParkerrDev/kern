@@ -1,4 +1,4 @@
 interface:
-  display_name: "Port to Metal Lang"
-  short_description: "Port software to Metal Lang and check behavior"
-  default_prompt: "Use $metal-lang-port to move one part of this project to Metal Lang and test it against the original."
+  display_name: "Port to Metal"
+  short_description: "Port software to Metal and check behavior"
+  default_prompt: "Use $metal-lang-port to move one part of this project to Metal and test it against the original."

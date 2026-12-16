@@ -1,14 +1,14 @@
 # Pass simple slice arguments in registers
 
-On one x86-64 laptop, a Metal Lang program that compared 65,536 equal 16-byte records took 15.4% and 15.3% less time than [the previous compiler's output](https://github.com/ParkerrDev/metal-lang/commit/00ab5ee9848df2f39ccaa03012e55b1d923cfeec). The two GCC comparisons still took less time. The Metal Lang program shrank by 160 bytes.
+On one x86-64 laptop, a Metal program that compared 65,536 equal 16-byte records took 15.4% and 15.3% less time than [the previous compiler's output](https://github.com/ParkerrDev/metal-lang/commit/00ab5ee9848df2f39ccaa03012e55b1d923cfeec). The two GCC comparisons still took less time. The Metal program shrank by 160 bytes.
 
-Across the three studies, 9 of 96 comparisons with previous Metal Lang were faster, 87 were inconclusive and none met the threshold for slower. The results depend on the workload. They leave independent evaluation and acceptance open.
+Across the three studies, 9 of 96 comparisons with previous Metal were faster, 87 were inconclusive and none met the threshold for slower. The results depend on the workload. They leave independent evaluation and acceptance open.
 
 ## What changed in the machine code
 
 The [window programs](window_comparisons.py) compare two byte slices at each position and return a byte for each ordering. The GCC 16.2.1 and Clang 23.1.5 C sources call `memcmp`. Rust 1.99.0 uses slice ordering. The prepared binaries call the same libc routine at 0x13e8, 0x154b and 0x19f4f. GCC keeps the current position in RBX and passes addresses and length in registers.
 
-Prior Metal Lang emits 66 bytes from file offset 0x1c05 through 0x1c46 to prepare seven arguments. It pushes the two bases, both capacities, both offsets and the length. It immediately pops them into RDI, RSI, RDX, RCX, R8, R9 and R10 in reverse stack order. The [new lowering](../../src/task_opt.s) takes 37 bytes at 0x1bb7 for this call. The first few instructions load the left base, its capacity and the position.
+Prior Metal emits 66 bytes from file offset 0x1c05 through 0x1c46 to prepare seven arguments. It pushes the two bases, both capacities, both offsets and the length. It immediately pops them into RDI, RSI, RDX, RCX, R8, R9 and R10 in reverse stack order. The [new lowering](../../src/task_opt.s) takes 37 bytes at 0x1bb7 for this call. The first few instructions load the left base, its capacity and the position.
 
 ```asm
 lea rdi,[r15+0x10]
@@ -36,7 +36,7 @@ The compiler text totals from GNU `size` grew by 450 and 458 bytes respectively.
 
 ## Timings
 
-Counts read **faster / open / slower** for Metal Lang relative to the column heading. An open result can reflect uncertainty or disagreement between schedules or orders.
+Counts read **faster / open / slower** for Metal relative to the column heading. An open result can reflect uncertainty or disagreement between schedules or orders.
 
 | Inputs | Prior Slop | GCC C | Clang C | Rust |
 | --- | ---: | ---: | ---: | ---: |
@@ -48,11 +48,11 @@ Counts read **faster / open / slower** for Metal Lang relative to the column hea
 
 A development pilot tried four versions on 40 requests, including all 32 original windows. It varied the width of frame offsets and whether to copy a repeated offset from another register. Both versions with short offsets produced 12,894-byte programs. The selected version loads each offset independently and needs no check for repeated slots. The pilot informed that choice. Its timings are excluded from the reported trials, and the original windows were already familiar during development.
 
-The [window study](argument_windows.py) keeps the previous 32 requests. It adds 2,048 windows of 8,192 bytes at stride 256, first difference 244, for each starting offset from 0 to 15. The [field study](four_fields.py) checks three comparisons and one search. Its [additional checks](field_checks.py) cover 128 mixed inputs per executable and mode. Prior Metal Lang and all three external control binaries match the previous study byte for byte.
+The [window study](argument_windows.py) keeps the previous 32 requests. It adds 2,048 windows of 8,192 bytes at stride 256, first difference 244, for each starting offset from 0 to 15. The [field study](four_fields.py) checks three comparisons and one search. Its [additional checks](field_checks.py) cover 128 mixed inputs per executable and mode. Prior Metal and all three external control binaries match the previous study byte for byte.
 
 After the first two studies, the [longer batches](argument_records.py) reused those exact window executables. Six record widths from 8 through 256 bytes use two 1 MiB inputs with a stride of at least 16. One request compares equal records. Another changes one random byte in roughly three quarters of them. Four more requests revisit the 8,192-byte windows near earlier losses. These follow-ups are exploratory. Each batch visits distinct positions in one pass.
 
-A ratio below one favors Metal Lang. Brackets show the simultaneous interval within each schedule. Window parameters are width, stride, first differing byte and count. All listed windows start at offset 13.
+A ratio below one favors Metal. Brackets show the simultaneous interval within each schedule. Window parameters are width, stride, first differing byte and count. All listed windows start at offset 13.
 
 | Prepared input | Control | Schedule 1 | Schedule 2 |
 | --- | --- | --- | --- |
@@ -67,11 +67,11 @@ A ratio below one favors Metal Lang. Brackets show the simultaneous interval wit
 | 16 bytes, equal | GCC | 1.241 [1.212, 1.270] | 1.276 [1.247, 1.305] |
 | 32 bytes, mixed | Rust | 1.408 [1.379, 1.435] | 1.410 [1.388, 1.433] |
 
-In the longer batches both C programs still won on equal 8, 16, 32 and 64-byte records and all six mixed widths. Metal Lang lost to all three external programs on mixed 32-byte records. The 3,968-window results at byte 244 do not settle the shorter requests.
+In the longer batches both C programs still won on equal 8, 16, 32 and 64-byte records and all six mixed widths. Metal lost to all three external programs on mixed 32-byte records. The 3,968-window results at byte 244 do not settle the shorter requests.
 
 ## Measurement limits and replay
 
-Every request starts a fresh process. Whole-program time includes launch, I/O and exit. Prepared time begins after loading the request and includes synchronization and computation. The [harness](measure.py) verifies every reply, including the order of every window. The historical key `Kern` identifies the Metal Lang candidate. The sample archives include warmups.
+Every request starts a fresh process. Whole-program time includes launch, I/O and exit. Prepared time begins after loading the request and includes synchronization and computation. The [harness](measure.py) verifies every reply, including the order of every window. The historical key `Kern` identifies the Metal candidate. The sample archives include warmups.
 
 [Paired analysis](two_fields.py) uses two schedules per study, each with five warmups and 240 measured blocks per input. Each of the 120 possible orders occurs twice after warmup. Geometric mean time ratios use the outer limits of simultaneous 95% bootstrap intervals from resampling individual blocks and groups of six. Both schedules and both launch-order medians must agree. The correction covers inputs, modes and peers within each study and schedule. It does not cover pilot choices, later studies or other machines.
 

@@ -8,7 +8,7 @@ class Element {
   children = [];
   nodes = new Map();
   handlers = {};
-  style = {setProperty() {}};
+  style = {setProperty(key, value) { this[key] = value; }};
   querySelector(key) {
     if (!this.nodes.has(key)) this.nodes.set(key, new Element());
     return this.nodes.get(key);
@@ -184,10 +184,11 @@ const initial = nextFrame;
 assert.equal(typeof initial, "function");
 initial(start + 500);
 const actors = get("sprint-times").children;
-assert.ok(actors[0].querySelector(".sprint-track span").style.backgroundPosition);
-for (const lane of actors.slice(1)) {
-  assert.equal(lane.querySelector(".sprint-track span").style.backgroundPosition, undefined);
+for (const lane of actors) {
+  const distance = parseFloat(lane.style["--elapsed"]);
+  assert.ok(distance > 0 && distance <= 100);
 }
+assert.ok(actors.some(lane => parseFloat(lane.style["--elapsed"]) < 100));
 task.value = "guards-call";
 task.handlers.change();
 assert.notEqual(initial, nextFrame);

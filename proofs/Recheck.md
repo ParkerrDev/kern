@@ -2,7 +2,7 @@
 
 This guide covers ordinary compiler invocations. An explicit [compiler session](../docs/session.md) can reuse a checked batch. Its [separate proof](Session.lean) uses the complete transcript theorem below and its [tests](../tests/session.py) replay the session branch in both binaries.
 
-[Recheck.lean](Recheck.lean) models the acceptance path for one invocation of the [Metal Lang compiler](../src/driver.s). [The replay](../tests/recheck_proofs.py) builds the locked compiler from source, checks two verifier byte regions, records the live proof requests and exercises stale-input and damaged-reply controls.
+[Recheck.lean](Recheck.lean) models the acceptance path for one invocation of the [Metal compiler](../src/driver.s). [The replay](../tests/recheck_proofs.py) builds the locked compiler from source, checks two verifier byte regions, records the live proof requests and exercises stale-input and damaged-reply controls.
 
 A failed build can leave an old executable on disk. **Require the current build to succeed** before running or distributing the file. A previous exit status, a matching digest, a CRC audit or a valid signature on the old binary does not establish a new statement.
 
@@ -40,7 +40,7 @@ The relation checks protocol and binding integrity. A malicious provider could r
 
 `prior_irrelevant` establishes equality of current outcomes for any prior installation, prior receipt or other untrusted bytes. `failed_recheck` allows the old file to remain while the new result is absent. `law020` quantifies over every projection of the context. A change to any field or nested dependency selected by such a projection makes the old receipt impossible as a current result. Successful reruns of identical inputs can have identical byte values. The live protocol controls also observe a new request on those reruns.
 
-The package lock is a conservative source inventory. It includes compiler and runtime inputs, build recipes, the manifest and a generated AArch64 image digest. It does not include the user's program and contracts. The harness binds those separately for each run. Metal Lang's exercised pure subset has local helper contracts and a separate laws file. There is no general imported proof cache. The model assumes the declared closure includes every relevant dependency. It cannot discover an omitted dependency or authenticate the checkout, system tools, OS or their transitive libraries.
+The package lock is a conservative source inventory. It includes compiler and runtime inputs, build recipes, the manifest and a generated AArch64 image digest. It does not include the user's program and contracts. The harness binds those separately for each run. Metal's exercised pure subset has local helper contracts and a separate laws file. There is no general imported proof cache. The model assumes the declared closure includes every relevant dependency. It cannot discover an omitted dependency or authenticate the checkout, system tools, OS or their transitive libraries.
 
 ## Checked binding and controls
 

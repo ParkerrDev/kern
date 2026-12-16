@@ -107,9 +107,9 @@ function showRatios(choice, sweep, visible) {
     }
     body.append(tr);
   }
-  $("ratio-note").textContent = (sweep ? "Metal Lang -j16" : "Metal Lang with the default worker limit") +
+  $("ratio-note").textContent = (sweep ? "Metal -j16" : "Metal with the default worker limit") +
     " time divided by each baseline in the same round. Ratios are geometric means. " +
-    "A simultaneous interval below 1 favors Metal Lang. An interval crossing 1 is inconclusive.";
+    "A simultaneous interval below 1 favors Metal. An interval crossing 1 is inconclusive.";
 }
 
 function intervalEnd(value) {
@@ -158,28 +158,28 @@ function showWalks(rows) {
 }
 
 function showComparison(choice) {
-  const peer = choice === "compare-Previous" ? "previous Metal Lang" : "glibc memcmp";
+  const peer = choice === "compare-Previous" ? "previous Metal" : "glibc memcmp";
   const position = $("compare-position");
   const rows = metalData.comparisons[choice + "/" + position.value];
   $("time-ratios").hidden = $("utility-options").hidden = $("bench-intro").hidden = true;
   $("utility-intro").hidden = false;
   $("utility-intro").textContent = "Each batch compares two warm buffers many times. The addresses vary independently between rounds. Each call checks both ranges and returns the order of the first unequal bytes.";
-  $("plot-title").textContent = "Metal Lang / " + peer + " · " + position.selectedOptions[0].textContent;
-  $("method").textContent = "Left of center favors Metal Lang. Right favors " + peer + ". A line that touches the center leaves the difference unresolved. Timings include the call and result check.";
+  $("plot-title").textContent = "Metal / " + peer + " · " + position.selectedOptions[0].textContent;
+  $("method").textContent = "Left of center favors Metal. Right favors " + peer + ". A line that touches the center leaves the difference unresolved. Timings include the call and result check.";
   $("method-link").href = "https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/micro/candidate.md#repeated-byte-comparison";
-  $("scope").textContent = "Median nanoseconds per call, " + peer + " → Metal Lang. Dots show geometric mean ratios across 30 paired blocks on shared Linux x86-64. All 72 simultaneous 95% intervals use the same log scale centered on 1×.";
+  $("scope").textContent = "Median nanoseconds per call, " + peer + " → Metal. Dots show geometric mean ratios across 30 paired blocks on shared Linux x86-64. All 72 simultaneous 95% intervals use the same log scale centered on 1×.";
   plotWalks(rows, $("bars"), metalData.comparisons, "ns");
 }
 
 function showScans(choice) {
-  const peer = choice === "scan-Previous" ? "previous Metal Lang" : "glibc memchr";
+  const peer = choice === "scan-Previous" ? "previous Metal" : "glibc memchr";
   $("time-ratios").hidden = $("utility-options").hidden = $("bench-intro").hidden = true;
   $("utility-intro").hidden = false;
   $("utility-intro").textContent = "Each batch starts with an empty feature cache. Long searches fill it on demand. Repeated calls use the same warm buffer. The first match is at byte four (early), at the last byte, or absent. The starting alignment varies by round.";
-  $("plot-title").textContent = "Byte search · Metal Lang / " + peer;
-  $("method").textContent = "Each dot shows Metal Lang time divided by " + peer + " time. Left of center favors Metal Lang. A simultaneous 95% interval crossing the center leaves the result open.";
+  $("plot-title").textContent = "Byte search · Metal / " + peer;
+  $("method").textContent = "Each dot shows Metal time divided by " + peer + " time. Left of center favors Metal. A simultaneous 95% interval crossing the center leaves the result open.";
   $("method-link").href = "https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/micro/candidate.md#repeated-byte-search";
-  $("scope").textContent = "Median nanoseconds per call, " + peer + " → Metal Lang. Each call includes a bounds check and result check. Ratios use geometric means over 30 paired blocks on shared Linux x86-64. Both charts share a log scale centered at 1×.";
+  $("scope").textContent = "Median nanoseconds per call, " + peer + " → Metal. Each call includes a bounds check and result check. Ratios use geometric means over 30 paired blocks on shared Linux x86-64. Both charts share a log scale centered at 1×.";
   plotWalks(metalData.scans[choice], $("bars"), metalData.scans, "ns");
 }
 
@@ -191,7 +191,7 @@ function cpuPrograms(pattern) {
   const format = new Intl.NumberFormat("en-US");
   const programs = pattern ? metalData.patternPrograms : metalData.cpuPrograms;
   for (const [name, tokens, bytes, formatted] of programs) {
-    if (name === "Metal Lang") $("cpu-formatted").textContent = format.format(formatted);
+    if (name === "Metal") $("cpu-formatted").textContent = format.format(formatted);
     const row = document.createElement("tr");
     for (const value of [name, format.format(tokens), format.format(bytes)]) {
       const cell = document.createElement("td");
@@ -237,15 +237,15 @@ function showCPU(choice) {
   $("utility-intro").textContent = choice === "cpu-prepared"
     ? "Timing starts after the program has read and checked its inputs. It includes dispatch, the operation, reply construction and timing signals. The signals can dominate short runs."
     : "Timing starts at launch and ends at process exit. Each program reads one request, checks the inputs, performs the operation and writes the reply.";
-  $("plot-title").replaceChildren(languages.icon("Metal Lang"), "Metal Lang / ", languages.icon(peer.value),
+  $("plot-title").replaceChildren(languages.icon("Metal"), "Metal / ", languages.icon(peer.value),
     name + " · " + size.selectedOptions[0].textContent);
-  $("method").textContent = "Dots show Metal Lang time divided by " + name + " time. Left of center favors Metal Lang. Each line shows a simultaneous 95% interval. If it touches the center, the result is inconclusive.";
+  $("method").textContent = "Dots show Metal time divided by " + name + " time. Left of center favors Metal. Each line shows a simultaneous 95% interval. If it touches the center, the result is inconclusive.";
   $("method-link").href = "https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/micro/candidate.md#" +
     (input ? input.anchor : "paired-cpu-comparison");
   if (input) $("utility-intro").textContent += " " + input.detail +
     " This study used the earlier compiler pair. Program sizes below match those builds.";
-  $("scope").textContent = (peer.value === "Previous" ? "Previous Metal Lang used the same source with the earlier byte comparison routine. " : "") +
-    "Median microseconds, " + name + " → Metal Lang. Ratios use geometric means from 30 paired blocks on a shared Linux x86-64 host. " +
+  $("scope").textContent = (peer.value === "Previous" ? "Previous Metal used the same source with the earlier byte comparison routine. " : "") +
+    "Median microseconds, " + name + " → Metal. Ratios use geometric means from 30 paired blocks on a shared Linux x86-64 host. " +
     (input ? input.scope : "All 192 comparisons") + " share a log scale centered at 1×. Public inputs only.";
   plotWalks(rows, $("bars"), family, "µs");
 }
@@ -273,7 +273,7 @@ function showMetric() {
   if (["induction", "sets", "sequences"].includes(choice)) {
     $("time-ratios").hidden = $("utility-options").hidden = $("bench-intro").hidden = true;
     $("utility-intro").hidden = false;
-    $("utility-intro").textContent = "Metal Lang, Lean and Bend each check a set of laws about the same operation.";
+    $("utility-intro").textContent = "Metal, Lean and Bend each check a set of laws about the same operation.";
     const rows = metalData[choice].results.map(([name, ms]) => [name, ms]).sort((a,b) => a[1]-b[1]);
     $("plot-title").textContent = $("metric").selectedOptions[0].textContent;
     $("method").textContent = "Time to start the tool and check the example. The tools provide different guarantees.";
@@ -309,7 +309,7 @@ function showMetric() {
   const max = Math.max(...rows.map(([, scores]) => scores[metric]));
   $("method").textContent = description;
   if (runs && metric === "build")
-    $("method").textContent = "Median of 31 fresh output builds, including compiler startup and linking. Dependencies and caches were prepared. Metal Lang strict checks a separate law.";
+    $("method").textContent = "Median of 31 fresh output builds, including compiler startup and linking. Dependencies and caches were prepared. Metal strict checks a separate law.";
   if (runs && metric === "process")
     $("method").textContent = "Median of 31 launches through exit, including input parsing and output. These short runs mainly measure process startup.";
   const limitGuide = ["files", "paths", "jpg", "links"].includes(choice) ? "worker-limits" : "search-worker-limits";
@@ -324,10 +324,10 @@ function showMetric() {
     const memory = metric === "pss" || metric === "rss";
     const group = ["paths", "jpg", "links"].includes(choice);
     const mode = sweep ? "Earlier builds, 30 rounds. The default limit is 16." :
-      choice === "files" ? "Both Metal Lang builds use --opt. This tree uses at most eight workers by default." :
-      "Both Metal Lang builds use --opt. The default worker limit is 16.";
+      choice === "files" ? "Both Metal builds use --opt. This tree uses at most eight workers by default." :
+      "Both Metal builds use --opt. The default worker limit is 16.";
     const capture = memory ? " Five extra runs per tool. Samples can miss short peaks." : "";
-    const missing = memory && tools["Metal Lang"][metric] === null ? " Metal Lang omitted because sampling missed its workers." : "";
+    const missing = memory && tools["Metal"][metric] === null ? " Metal omitted because sampling missed its workers." : "";
     $("scope").textContent = (group ? "395,600 entries" : "3,725 files") +
       " · Shared Linux x86-64 host. " + mode + capture + missing;
     return;
@@ -335,7 +335,7 @@ function showMetric() {
   if (runs) {
     const [ratio, low, high] = metalData.strictBuilds[task.value + "/Rust"];
     const timing = metric === "build" ? "On this program, rustc took " + ratio.toFixed(1) +
-      "× as long as Metal Lang strict to build. Paired geometric mean, simultaneous 95% interval " +
+      "× as long as Metal strict to build. Paired geometric mean, simultaneous 95% interval " +
       low.toFixed(1) + "× to " + high.toFixed(1) + "×. " : "";
     $("scope").textContent = timing + "One shared Linux x86-64 laptop. C uses GCC. Clang builds the same C source. Assembly uses libc. " +
       (metric === "rss" ? "Seven separate reads at output." :
@@ -406,7 +406,7 @@ function drawBars(list, rows, max, display, highlight = true) {
     const track = document.createElement("span");
     const bar = document.createElement("i");
     const value = document.createElement("span");
-    const text = name === "Strict" ? "Metal Lang strict" : name.replace(" -fno-inline", " -O2¹");
+    const text = name === "Strict" ? "Metal strict" : name.replace(" -fno-inline", " -O2¹");
     languages.label(label, name, text);
     if (name.endsWith(" -fno-inline")) {
       label.title = name.replace(" -fno-inline", " -O2 -fno-inline");
@@ -435,7 +435,7 @@ function drawScale() {
   const speed = ["ms", "kib", "build_ms"].includes(metric);
   const files = (speed || metric === "bytes" ? metalData.launchSizes : metalData.scaleSizes)[choice];
   const rows = metric === "bytes"
-    ? Object.entries(files).map(([name, size]) => [name === "Previous" ? "Prior Metal Lang" : name, size])
+    ? Object.entries(files).map(([name, size]) => [name === "Previous" ? "Prior Metal" : name, size])
         .sort((a, b) => a[1] - b[1])
     : speed ? metalData.process[metric][choice] : metalData.scale[choice];
   $("scale-heading").textContent = $("scale-case").selectedOptions?.[0]?.textContent || "100,000 functions";
@@ -446,7 +446,7 @@ function drawScale() {
   sizes.replaceChildren();
   for (const [name] of rows) {
     const key = chain ? choice : name + "/" + choice;
-    const tool = chain ? (name === "Prior Metal Lang" ? "Previous" : name) : "Metal Lang";
+    const tool = chain ? (name === "Prior Metal" ? "Previous" : name) : "Metal";
     const bytes = (chain ? files : metalData.scaleSizes[key])[tool];
     const tr = document.createElement("tr");
     for (const text of [name, name === "lfetch" ? "KTM" : "ELF", bytes.toLocaleString("en-US")]) {
@@ -462,10 +462,10 @@ function drawScale() {
       ? n => n.toLocaleString("en-US") : n => n.toFixed(3);
     drawBars($("scale-bars"), rows, Math.max(...rows.map(row => row[1])), display);
     const notes = {
-      build_ms: "30 fresh builds per version. Prior Metal Lang transferred arguments on the stack. Both versions checked the same source, and we verified every output byte.",
+      build_ms: "30 fresh builds per version. Prior Metal transferred arguments on the stack. Both versions checked the same source, and we verified every output byte.",
       build: "These earlier builds used unoptimized C and Rust. We checked every key." +
-        (choice === "BS-BUILD-0074" ? " Prior Metal Lang rejected this file. Clang warned about stack use even with a higher limit." : ""),
-      ms: "Median of 30 launches through exit. Both Metal Lang versions check the full executable at startup.",
+        (choice === "BS-BUILD-0074" ? " Prior Metal rejected this file. Clang warned about stack use even with a higher limit." : ""),
+      ms: "Median of 30 launches through exit. Both Metal versions check the full executable at startup.",
       kib: "Median peak resident memory over 30 launches, measured with Linux wait4.",
       bytes: "File sizes exclude shared libraries. The programs use different runtimes and linkage."
     };
@@ -474,7 +474,7 @@ function drawScale() {
     $("scale-note").textContent = notes[metric] + (["ms", "kib", "bytes"].includes(metric) ? flags + missing : "");
   } else {
     drawTimingPairs($("scale-results"), rows, "Prior", "Now", {}, "Tool");
-    $("scale-note").textContent = "Both Metal Lang compilers wrote identical bytes. The lfetch time ends when the network module is ready, before linking.";
+    $("scale-note").textContent = "Both Metal compilers wrote identical bytes. The lfetch time ends when the network module is ready, before linking.";
   }
 }
 
@@ -551,7 +551,7 @@ function drawCompact() {
   drawTimingPairs($("compact-results"), rows, "Long", "Short", {}, "Program", unit);
 }
 
-function drawTimingPairs(plot, rows, first, second, groups = {}, label = "Metal Lang", unit = "ms") {
+function drawTimingPairs(plot, rows, first, second, groups = {}, label = "Metal", unit = "ms") {
   const limit = Math.max(...rows.flatMap(row => row.slice(1)));
   const element = (tag, text = "") => {
     const node = document.createElement(tag);
@@ -738,7 +738,7 @@ function drawStorage() {
   const wins = name => all.filter(({scores}) =>
     scores[name][1] === languages.winner(Object.values(scores).map(values => values[1]))).length;
   $("form-note").textContent = metric === 0 ?
-    "KTB1 stores Metal Lang tables by column. File sizes include headers. The zstd and deflate rows add compression." :
+    "KTB1 stores Metal tables by column. File sizes include headers. The zstd and deflate rows add compression." :
     `KTB1 led on ${wins("KTB1")} of ${all.length} tables and Pickle on ${wins("Pickle")}. In a separate ten-round comparison on this table, the original KTB1 reader took ${readTime(paired[0])} and the updated reader took ${readTime(paired[1])} (medians).`;
   drawBars($("form-bars"), ranked, ranked.at(-1)[1], metric ? readTime : value => value.toLocaleString("en-US"));
 }
@@ -757,14 +757,14 @@ function drawIntegerQuery() {
   $("query-brief").hidden = !selected;
   if (selected) {
     $("query-brief").textContent = selected.brief;
-    $("query-source").textContent = selected.source["Metal Lang named"] + "\n\n" + selected.source.SQLite;
+    $("query-source").textContent = selected.source["Metal named"] + "\n\n" + selected.source.SQLite;
   }
-  const differences = samples.map(({scores}) => scores["Metal Lang named"][index] - scores.SQLite[index]);
+  const differences = samples.map(({scores}) => scores["Metal named"][index] - scores.SQLite[index]);
   const shorter = differences.filter(n => n < 0).length;
   const equal = differences.filter(n => n === 0).length;
   $("form-note").textContent = selected ?
     "Both queries receive the same table. SQLite uses rowid where the task requires a stable order." :
-    `Named Metal Lang queries used fewer tokens on ${shorter} tasks, tied on ${equal} and used more on ${samples.length - shorter - equal}. Select a task to see both queries.`;
+    `Named Metal queries used fewer tokens on ${shorter} tasks, tied on ${equal} and used more on ${samples.length - shorter - equal}. Select a task to see both queries.`;
   drawBars($("form-bars"), rows, rows.at(-1)[1], value => value.toLocaleString("en-US"));
 }
 
@@ -789,8 +789,8 @@ function drawForms() {
     return drawStorage();
   }
   $("forms-title").textContent = {
-    table: "How compact is Metal Lang data?",
-    icon: "Draw icons in Metal Lang.",
+    table: "How compact is Metal data?",
+    icon: "Draw icons in Metal.",
     solid: "Turn outlines into 3D shapes.",
     path: "Draw a path from an outline."
   }[kind] || "How many tokens?";
@@ -814,12 +814,12 @@ function drawForms() {
       "Choose an icon to see its source.";
   }
   drawBars($("form-bars"), rows, rows[rows.length - 1][1], value => value.toLocaleString("en-US"));
-  const wins = all.filter(s => s["Metal Lang"][encoding] < s.CSV?.[encoding]).length;
-  const ties = all.filter(s => s["Metal Lang"][encoding] === s.CSV?.[encoding]).length;
+  const wins = all.filter(s => s["Metal"][encoding] < s.CSV?.[encoding]).length;
+  const ties = all.filter(s => s["Metal"][encoding] === s.CSV?.[encoding]).length;
   $("form-note").textContent = {
-    table: `Against CSV, Metal Lang bodies used fewer tokens on ${wins} tables, tied on ${ties} and used more on ${all.length - wins - ties}. CSV gets column types separately. JSON rows stores the header once.`,
+    table: `Against CSV, Metal bodies used fewer tokens on ${wins} tables, tied on ${ties} and used more on ${all.length - wins - ties}. CSV gets column types separately. JSON rows stores the header once.`,
     icon: "All 32 icons matched pixel for pixel at six widths in librsvg. SVGO made the SVG files smaller in bytes, but the total token count rose on all three tokenizers.",
-    solid: "Metal Lang describes a construction. OBJ lists the finished vertices and triangles. We checked the resulting meshes. An editable model and a triangle list support different operations.",
+    solid: "Metal describes a construction. OBJ lists the finished vertices and triangles. We checked the resulting meshes. An editable model and a triangle list support different operations.",
     path: "Both formats describe the same ordered moves, positions, modes and feed changes. The G-code omits unchanged axes. These drawing traces run offline."
   }[kind];
 }
@@ -852,7 +852,7 @@ function pickForm() {
       "data min(b) max(b)": "Smallest and largest integers",
       "data region count() -count": "Count parts by region",
       "data program sum(bytes) -sum_bytes": "Build size by program",
-      "data ?format=Metal Lang kind sum(o200k_base)": "Metal Lang tokens by category",
+      "data ?format=Metal kind sum(o200k_base)": "Metal tokens by category",
       "data ?id>=64000 max(a)": "Maximum in the last 1,536 rows",
       "data count()": "Count all rows"
     };
@@ -910,3 +910,77 @@ $("form-encoding").addEventListener("change", event => {
 const material = new URLSearchParams(location.search).get("material");
 if ([...$("form-kind").options].some(option => option.value === material)) $("form-kind").value = material;
 pickForm();
+
+// The homepage doubles as a directory. A shared URL should reveal its full path.
+for (const link of document.querySelectorAll(".records [data-metric]")) {
+  link.addEventListener("click", () => {
+    $("metric").value = link.dataset.metric;
+    $("metric").dispatchEvent(new Event("change"));
+  });
+}
+
+const menu = $("menu");
+menu.hidden = false;
+function closeMenu() { menu.setAttribute("aria-expanded", "false"); }
+menu.addEventListener("click", () => {
+  const open = menu.getAttribute("aria-expanded") !== "true";
+  menu.setAttribute("aria-expanded", open);
+  if (open) $("navigation").querySelector("a").focus();
+});
+document.addEventListener("click", event => {
+  if (!menu.contains(event.target)) closeMenu();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+    closeMenu();
+    menu.focus();
+  }
+});
+document.addEventListener("focusin", event => {
+  if (!event.target.closest("header")) closeMenu();
+});
+
+const stage = document.querySelector(".stage");
+const motionAllowed = matchMedia("(prefers-reduced-motion: no-preference) and (pointer: fine)");
+stage.addEventListener("pointermove", event => {
+  if (motionAllowed.matches) stage.style.setProperty("--glint", event.clientX / stage.clientWidth * 100 + "%");
+});
+stage.addEventListener("pointerleave", () => stage.style.removeProperty("--glint"));
+
+// Replay the actual saved functions. A failed fetch never counts as a result.
+const runAbs = $("run-abs");
+let candidate = 0;
+runAbs.hidden = false;
+runAbs.addEventListener("click", async () => {
+  if (candidate === 2) {
+    candidate = 0;
+    $("trial-result").textContent = "?";
+    $("trial-result").classList.remove("failed");
+    $("verdict").textContent = "First candidate";
+    $("candidate").href = "bank/round0.kn";
+    $("candidate").download = "round0.mlang";
+    runAbs.textContent = "Run −1";
+    return;
+  }
+  runAbs.disabled = true;
+  const name = "round" + candidate;
+  try {
+    const response = await fetch("bank/" + name + ".wasm");
+    if (!response.ok) throw new Error(name);
+    const {instance} = await WebAssembly.instantiate(await response.arrayBuffer());
+    const result = instance.exports.main(-1n);
+    const pass = result === 1n;
+    $("candidate").href = "bank/" + name + ".kn";
+    $("candidate").download = name + ".mlang";
+    $("trial-result").textContent = String(result).replace("-", "−");
+    $("trial-result").classList.toggle("failed", !pass);
+    $("verdict").textContent = pass ? "Passed with max(x, −x)" : "Failed with x";
+    candidate += 1;
+    runAbs.textContent = candidate === 1 ? "Run repair" : "Reset";
+  } catch {
+    $("verdict").textContent = "Couldn’t load the program.";
+    runAbs.textContent = "Retry";
+  } finally {
+    runAbs.disabled = false;
+  }
+});

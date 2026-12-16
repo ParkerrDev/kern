@@ -1,4 +1,4 @@
-"""Build a verified pure Metal Lang program for a desktop target from Linux."""
+"""Build a verified pure Metal program for a desktop target from Linux."""
 import argparse
 import struct
 import subprocess

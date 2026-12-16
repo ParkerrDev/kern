@@ -4,7 +4,7 @@ On pair-vacant, the x86-64 batch reader took 17% to 19% less prepared time than 
 
 ## Two lookups per row
 
-The [C baseline](kernels.c) reads two keys together, then probes for each. In the prepared Clang image the key comparison at 0x1ef0 leads to another slot on mismatch. The [previous Metal Lang reader](map_tag_pair.md) also probed every key when collisions displaced entries. Repeating even a short search for the same key in every row can dominate the work.
+The [C baseline](kernels.c) reads two keys together, then probes for each. In the prepared Clang image the key comparison at 0x1ef0 leads to another slot on mismatch. The [previous Metal reader](map_tag_pair.md) also probed every key when collisions displaced entries. Repeating even a short search for the same key in every row can dominate the work.
 
 The new [x86-64 reader](../../native/task/runtime.s) checks for two keys per row, at least two rows, a displaced map and a live zero key. It compares the first two rows' second keys at 0x13f2. If they match, it computes both replies to the first row using the normal short search. No input can overlap the destination. All rows query the same immutable map.
 
@@ -16,7 +16,7 @@ The [Lean model](../../proofs/DirectMap.lean) proves the byte overlap identity, 
 
 Cells count lower / unresolved / higher readings. Earlier is the batch executable at `9325f1b`. Other comprises 14 controls outside map lookup. The [full table](history/map_column/comparisons.csv) retains both schedules and all duplicate comparisons.
 
-| Inputs | Metal Lang caller | Against | Prepared time | Process time | Instructions | Peak RSS | Minor faults |
+| Inputs | Metal caller | Against | Prepared time | Process time | Instructions | Peak RSS | Minor faults |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Map | Batch | Earlier | 9 / 81 / 0 | 3 / 87 / 0 | 10 / 1 / 79 | 0 / 90 / 0 | 0 / 89 / 1 |
 | Map | Batch | Clang | 86 / 4 / 0 | 88 / 2 / 0 | 72 / 0 / 18 | 0 / 90 / 0 | 90 / 0 / 0 |
@@ -72,7 +72,7 @@ The [collector](map_column.py) retains 86 map inputs and adds four. Repeat-hole 
 
 Exploratory runs informed the selection and are excluded from the table. Always fetching two slots increased prepared time on tag-first by about 20% in a 24-block pilot. Another version slowed tag-displaced when both keys repeated. A prototype also changed an unrelated direct lookup and failed the zero1 reply check. The direct path was restored before measurement. Prior exposure to these inputs limits generalization.
 
-The collector rebuilds both compilers from `9325f1b`, substituting only the candidate runtime. It checks prior, scalar, peer and duplicate hashes. It times only batch calls. One group compares Metal Lang, an identical copy, Earlier and Clang. The other compares Metal Lang, its copy, GCC and Rust. Both groups use two fresh seeded schedules with reversed executable assignment. Each input and mode has five warmups and all 24 orders twice per schedule. Prepared time includes synchronization, insertion, lookup and reply construction. Process time adds launch, I/O and exit. Raw samples retain the historical candidate label Kern.
+The collector rebuilds both compilers from `9325f1b`, substituting only the candidate runtime. It checks prior, scalar, peer and duplicate hashes. It times only batch calls. One group compares Metal, an identical copy, Earlier and Clang. The other compares Metal, its copy, GCC and Rust. Both groups use two fresh seeded schedules with reversed executable assignment. Each input and mode has five warmups and all 24 orders twice per schedule. Prepared time includes synchronization, insertion, lookup and reply construction. Process time adds launch, I/O and exit. Raw samples retain the historical candidate label Kern.
 
 All 176,384 launches including 16,640 warmups passed output checks. A separate audit checked all orders and 2,496 paired geometric means. The [estimator](bounded_replay.py) takes the wider endpoints from individual blocks and groups of six consecutive blocks, with 1,497,600 draws per scheme for simultaneous 95% intervals across 624 comparisons per schedule. Both schedules and all order medians must agree. All 416 duplicate comparisons stayed unresolved. There is no correction across groups, pilots or revisions.
 

@@ -4,7 +4,7 @@ The optimized x86-64 scalar program used fewer user instructions on all 62 map i
 
 ## From source to instructions
 
-The [C program](kernels.c) copies a presence byte and a four-byte value per lookup. Clang writes the value at 0x1e6a in the process executable. The [scalar Metal Lang program](kernels.kn) writes two values at offsets `out+1` and `out+6` when either lookup hits. The previous code loaded each offset base into RAX, added the constant, branched on signed overflow and copied RAX to RCX. After loading the low word of the value, it checked the buffer bound separately.
+The [C program](kernels.c) copies a presence byte and a four-byte value per lookup. Clang writes the value at 0x1e6a in the process executable. The [scalar Metal program](kernels.kn) writes two values at offsets `out+1` and `out+6` when either lookup hits. The previous code loaded each offset base into RAX, added the constant, branched on signed overflow and copied RAX to RCX. After loading the low word of the value, it checked the buffer bound separately.
 
 The [compiler](../../src/task_word.s) now computes the offset in RCX. In the optimized process image the additions are at file offsets 0x10c0 and 0x1125. Each is followed by a four-byte frame read into EAX and a comparison against 4,194,301, the first invalid offset for a four-byte store in a 4 MiB buffer. The byte store between them still checks signed overflow at 0x10ea. Two moves and two overflow branches disappear per written pair. Layout also changes, so a timing difference cannot be attributed solely to the instruction count.
 
@@ -12,7 +12,7 @@ The rule requires an entire frame load plus a nonnegative signed byte and a bran
 
 ## Results
 
-Cells count lower / unresolved / higher readings for Metal Lang. Prior is the previous Metal Lang compiler. Other covers seven unrelated operations. The [full table](history/store_offset/comparisons.csv) retains both schedules, the duplicate controls and the process counter ranges.
+Cells count lower / unresolved / higher readings for Metal. Prior is the previous Metal compiler. Other covers seven unrelated operations. The [full table](history/store_offset/comparisons.csv) retains both schedules, the duplicate controls and the process counter ranges.
 
 | Inputs | Slop caller | Against | Prepared time | Process time | Instructions | Peak RSS | Minor faults |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -25,7 +25,7 @@ Cells count lower / unresolved / higher readings for Metal Lang. Prior is the pr
 | Other | Slop | GCC | 12 / 2 / 0 | 14 / 0 / 0 | 14 / 0 / 0 | 0 / 14 / 0 | 14 / 0 / 0 |
 | Other | Slop | Rust | 12 / 2 / 0 | 14 / 0 / 0 | 14 / 0 / 0 | 0 / 14 / 0 | 14 / 0 / 0 |
 
-On edge-four the paired ratios against Prior were 0.964 [0.933, 0.995] and 0.970 [0.942, 0.999]. Clang still won that input, with Metal Lang taking 1.131 and 1.126 times its prepared time. On tag-break the Metal Lang ratios against Prior were 0.981 [0.951, 1.014] and 0.961 [0.931, 0.991]. The first interval includes one, so the comparison stays open. Metal Lang took about 1.43 times Clang's prepared time there.
+On edge-four the paired ratios against Prior were 0.964 [0.933, 0.995] and 0.970 [0.942, 0.999]. Clang still won that input, with Metal taking 1.131 and 1.126 times its prepared time. On tag-break the Metal ratios against Prior were 0.981 [0.951, 1.014] and 0.961 [0.931, 0.991]. The first interval includes one, so the comparison stays open. Metal took about 1.43 times Clang's prepared time there.
 
 Clang also led on changed, edge-five, repeat, tag-displaced, tag-first, tag-last, tag-mix, vary, zero1 and zero32. Input 2, late-even and late-odd stayed open. GCC won tag-mix during prepared work, with changed, repeat, tag-break, tag-displaced and tag-last open. Whole-process time against GCC stayed open on input 2. The earlier study's losses that now remain open cannot be counted as wins.
 
@@ -33,13 +33,13 @@ Clang also led on changed, edge-five, repeat, tag-displaced, tag-first, tag-last
 
 Each scalar program shrank by 20 bytes. The process image went from 12,826 to 12,806 bytes and the prepared image from 13,125 to 13,105 bytes. Cross compiler text grew by 76 bytes. Both optimized batch images matched the previous study. In each mode the scalar images matched Prior on unoptimized x86-64 and both AArch64 profiles.
 
-On tag-break the minimum user instruction count fell from 7,730,683 to 7,468,525. Clang used 4,304,327. On random keys Metal Lang fell from 11.51 million to 11.25 million, still over twice Clang's 5.48 million. The minimum fell by 18 on misses and on each unrelated input. Those cases include startup work, and a pair of misses skips both stores.
+On tag-break the minimum user instruction count fell from 7,730,683 to 7,468,525. Clang used 4,304,327. On random keys Metal fell from 11.51 million to 11.25 million, still over twice Clang's 5.48 million. The minimum fell by 18 on misses and on each unrelated input. Those cases include startup work, and a pair of misses skips both stores.
 
 Building the prepared program cost 393,879 to 393,881 user instructions, up from 393,870 to 393,871. Building the process program took 368,314 to 368,315, down from 368,326 to 368,328. These small changes in opposite directions do not establish a compile time advantage.
 
 ## Method
 
-The [collector](store_offset.py) changes only `src/task_word.s` on `a2d1b4a`. Both Prior images and all six peer images match the [high-word study](history/high_math/programs.json). [Program hashes and tool versions](history/store_offset/programs.json) cover the same task sources and build flags. Metal Lang uses `--io --no-solver --target x86_64 --opt`. Clang and GCC compile C17 at `-O3`. Rust uses the locked release profile. The peers differ in representation and allocation. Integration on `f45b38f` reproduced the optimized Metal Lang programs byte for byte. Compiler costs refer to the isolated change on `a2d1b4a`.
+The [collector](store_offset.py) changes only `src/task_word.s` on `a2d1b4a`. Both Prior images and all six peer images match the [high-word study](history/high_math/programs.json). [Program hashes and tool versions](history/store_offset/programs.json) cover the same task sources and build flags. Metal uses `--io --no-solver --target x86_64 --opt`. Clang and GCC compile C17 at `-O3`. Rust uses the locked release profile. The peers differ in representation and allocation. Integration on `f45b38f` reproduced the optimized Metal programs byte for byte. Compiler costs refer to the isolated change on `a2d1b4a`.
 
 One exploratory round on 34 inputs informed the change. Its samples are excluded. The comparison keeps all 62 map inputs and 14 controls. Prepared time includes synchronization, insertion, lookups and reply construction. Process time also includes launch, I/O and exit. Every launch must produce the expected bytes with empty diagnostics and success.
 

@@ -1,6 +1,6 @@
 # Reuse SSE2 masks for byte comparison and search
 
-On one x86-64 laptop the selected layout reduced time by 11.7% for an isolated 4,096-byte comparison with the first difference at byte 128 and a fresh feature decision. It still took 15.5% longer than bounds-checked libc. All 48 program comparisons with prior Metal Lang remained open. The measured Metal Lang executables grew by 88 to 92 bytes.
+On one x86-64 laptop the selected layout reduced time by 11.7% for an isolated 4,096-byte comparison with the first difference at byte 128 and a fresh feature decision. It still took 15.5% longer than bounds-checked libc. All 48 program comparisons with prior Metal remained open. The measured Metal executables grew by 88 to 92 bytes.
 
 ## What the other programs do
 
@@ -8,7 +8,7 @@ The [moving window programs](window_comparisons.py) return the ordering of every
 
 The host's glibc 2.44 selected AVX2. In the comparison at 0x176160, four 32-byte equality vectors feed three `vpand` instructions at 0x17621b through 0x176223. Search uses `vpor` at 0x175fd4 through 0x175fdc. The instructions have separate destinations, leaving masks available to locate the first decisive byte. The installed library and tool hashes are in the [program records](history/retained/fields.json). Offsets are specific to these binaries.
 
-Metal Lang has to work before AVX2 support is known. Its SSE2 instructions overwrite an operand. Earlier versions combined four 16-byte masks and then read a decisive group again. The [runtime](../../native/task/runtime.s) now keeps A, A & B, C and A & B & C & D for comparison. When B matters, all bits of A are one. When D matters, A through C are all ones. Search uses OR and earlier masks of zero. Both paths resolve the first decisive vector from registers. Comparison reads just the two differing bytes again for their order.
+Metal has to work before AVX2 support is known. Its SSE2 instructions overwrite an operand. Earlier versions combined four 16-byte masks and then read a decisive group again. The [runtime](../../native/task/runtime.s) now keeps A, A & B, C and A & B & C & D for comparison. When B matters, all bits of A are one. When D matters, A through C are all ones. Search uses OR and earlier masks of zero. Both paths resolve the first decisive vector from registers. Comparison reads just the two differing bytes again for their order.
 
 For lengths of at least 256, a second equal 64-byte prefix also lets the ordinary narrow loop advance a group. The 4 KiB probe window for long inputs still starts earlier. Comparison keeps the initial feature byte across the prefix. Shared counter changes still use conditional atomic updates. The [ABI](../../native/task/abi.md) describes the transitions.
 
@@ -16,7 +16,7 @@ For lengths of at least 256, a second equal 64-byte prefix also lets the ordinar
 
 ## Two layouts
 
-Prior Metal Lang is `a17590c`. The candidates use `56dce30` plus this runtime change. The historical image key `Kern` denotes Metal Lang. The first layout places the mismatch handler immediately before the fourth-vector case and falls through to it. The [shifted layout](history/retained/shifted.patch) moves the handler after the error return and jumps back for that case. Both layouts were measured against the same peers in separate runs. Counts do not establish a direct difference between layouts.
+Prior Metal is `a17590c`. The candidates use `56dce30` plus this runtime change. The historical image key `Kern` denotes Metal. The first layout places the mismatch handler immediately before the fourth-vector case and falls through to it. The [shifted layout](history/retained/shifted.patch) moves the handler after the error return and jumps back for that case. Both layouts were measured against the same peers in separate runs. Counts do not establish a direct difference between layouts.
 
 The [smaller search](history/retained/shared.patch) shares mask extraction with a prefix path. Its helper results appear below. Helper lengths come from the exact byte strings matched inside both field executables. File sizes include alignment, so their changes can differ from the sum of the two helper changes.
 
@@ -36,7 +36,7 @@ The [field study](four_fields.md) returns three comparison signs and a search po
 
 Whole-program time covers launch, I/O and exit. Prepared time starts after input loading and includes synchronization. Both use the same packets and checked outputs across the five implementations. Each of two schedules has five warmups and 240 measured blocks per input, with each order occurring twice after warmup. The [analysis](two_fields.py) takes the outer bounds of simultaneous 95% bootstrap intervals over inputs, modes and peers within each study and schedule, using single blocks and groups of six. Both schedules and both order medians must agree. Open includes imprecise comparisons.
 
-Each cell counts **faster / open / slower** for Metal Lang against the named peer. Each study has 16 inputs per mode.
+Each cell counts **faster / open / slower** for Metal against the named peer. Each study has 16 inputs per mode.
 
 | Task | Peer | First | Shifted, selected |
 | --- | --- | ---: | ---: |
@@ -50,7 +50,7 @@ Each cell counts **faster / open / slower** for Metal Lang against the named pee
 | Windows, prepared | Clang C | 5 / 5 / 6 | 5 / 7 / 4 |
 | Windows, prepared | Rust | 5 / 7 / 4 | 3 / 10 / 3 |
 
-The shifted layout's prepared four-field ratios at width 4,096 and position 128 were 0.992 [0.934, 1.054] and 1.016 [0.958, 1.097] against prior Metal Lang. Both layouts lost to all three external peers for 8,192, 65,536 and 131,071-byte windows at stride 512 and position 207. Against GCC on the 8,192-byte case the shifted ratios were 1.176 [1.126, 1.239] and 1.213 [1.135, 1.294]. A comparison loop can trigger feature detection after repeated equal prefixes.
+The shifted layout's prepared four-field ratios at width 4,096 and position 128 were 0.992 [0.934, 1.054] and 1.016 [0.958, 1.097] against prior Metal. Both layouts lost to all three external peers for 8,192, 65,536 and 131,071-byte windows at stride 512 and position 207. Against GCC on the 8,192-byte case the shifted ratios were 1.176 [1.126, 1.239] and 1.213 [1.135, 1.294]. A comparison loop can trigger feature detection after repeated equal prefixes.
 
 [First fields](history/retained/fields.json) · [First windows](history/retained/windows.json) · [Shifted fields](history/retained/shifted/fields.json) · [Shifted windows](history/retained/shifted/windows.json)
 
@@ -76,9 +76,9 @@ Each input has six warmups and 60 measured blocks per placement, balancing the s
 | [First, shared](history/retained/shared.csv) | 68 / 250 / 0 | 42 / 80 / 196 | 1 |
 | [Shifted, shared](history/retained/shifted/shared.csv) | 64 / 251 / 3 | 46 / 74 / 198 | 0 |
 
-At 4,096 bytes and position 128, the selected comparison took 0.883 times prior Metal Lang time [0.772, 0.934]. The mixed sequence took 0.914 [0.859, 0.976] and search was open at 0.993 [0.937, 1.069]. Against libc those ratios were 1.155, 1.237 and 1.131. With four mixed sequences sharing state the selected layout took 9.16 times libc time [8.07, 9.93]. This is the case where later calls can pay for feature detection.
+At 4,096 bytes and position 128, the selected comparison took 0.883 times prior Metal time [0.772, 0.934]. The mixed sequence took 0.914 [0.859, 0.976] and search was open at 0.993 [0.937, 1.069]. Against libc those ratios were 1.155, 1.237 and 1.131. With four mixed sequences sharing state the selected layout took 9.16 times libc time [8.07, 9.93]. This is the case where later calls can pay for feature detection.
 
-The first layout regressed on comparisons at length 8,192 and position 8,191, with ratio 1.040 [1.008, 1.068], and at length 20,133 and position 10,066, with ratio 1.056 [1.018, 1.081]. The shifted results were 1.022 [0.979, 1.103] and 1.029 [0.984, 1.089]. Both point estimates still favor prior Metal Lang. We selected the shifted layout because it retained gains on early answers without a resolved loss against prior Metal Lang. Its prepared field image was four bytes smaller than the first layout. The smaller search showed three regressions in its second run, including comparisons at the end of 8,192 bytes, so we kept the separate search resolver. The shared rows use a separate run of the same code in both studies, which illustrates the variation between runs.
+The first layout regressed on comparisons at length 8,192 and position 8,191, with ratio 1.040 [1.008, 1.068], and at length 20,133 and position 10,066, with ratio 1.056 [1.018, 1.081]. The shifted results were 1.022 [0.979, 1.103] and 1.029 [0.984, 1.089]. Both point estimates still favor prior Metal. We selected the shifted layout because it retained gains on early answers without a resolved loss against prior Metal. Its prepared field image was four bytes smaller than the first layout. The smaller search showed three regressions in its second run, including comparisons at the end of 8,192 bytes, so we kept the separate search resolver. The shared rows use a separate run of the same code in both studies, which illustrates the variation between runs.
 
 ## Limits and replay
 

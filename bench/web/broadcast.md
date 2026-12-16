@@ -1,12 +1,12 @@
 # One row calculation for four SIMD lanes
 
-**Metal Lang reduced median time by 3.4% to 14.3% on the 160 × 2,400 frame** against the previous SDK. On that frame the new build led the fastest of five other compiler outputs in seven of eight comparisons and tied once. A hand-edited AssemblyScript module still won four of those eight comparisons.
+**Metal reduced median time by 3.4% to 14.3% on the 160 × 2,400 frame** against the previous SDK. On that frame the new build led the fastest of five other compiler outputs in seven of eight comparisons and tied once. A hand-edited AssemblyScript module still won four of those eight comparisons.
 
-Across all six sizes, four engines and two SIMD modes, Metal Lang led the fastest source build 27 times, tied nine times and trailed 12 times. Including the hand-edited module changes the counts to 11 leads, 13 ties and 24 losses. These are local results for one shader on a machine under load.
+Across all six sizes, four engines and two SIMD modes, Metal led the fastest source build 27 times, tied nine times and trailed 12 times. Including the hand-edited module changes the counts to 11 leads, 13 ties and 24 losses. These are local results for one shader on a machine under load.
 
 ## What changed
 
-In the [ripple shader](../../docs/web/ripples.kn), four horizontally adjacent pixels have different x coordinates but the same y coordinate. Previously each row started by filling a vector with y. Metal Lang evaluated two vertical squares and a reciprocal multiplication in all four lanes. It then packed two halfwords together. Every lane held the same result.
+In the [ripple shader](../../docs/web/ripples.kn), four horizontally adjacent pixels have different x coordinates but the same y coordinate. Previously each row started by filling a vector with y. Metal evaluated two vertical squares and a reciprocal multiplication in all four lanes. It then packed two halfwords together. Every lane held the same result.
 
 The [compiler](../../src/wasm_lanes.s) can now evaluate these expressions with scalar i32 operations, pack the word and broadcast it once. The cached loop still adds two halfwords per pixel and uses the same SIMD intensity and color operations. The [probe](tiles.md) also tried limiting the size of the copies used for repeated rows. Those changes remain experimental.
 
@@ -18,7 +18,7 @@ The [Lean model](../../proofs/WasmChunks.lean) proves that lane-wise binary oper
 
 ## Against the previous SDK
 
-The controls use the unmodified portable and relaxed binaries from [bd3e111](repeated.md). Each cell compares the medians from 36 measured blocks. Stable means that all four orders separately gave the same outcome as the pooled median. Within copy spread means the absolute gap was no larger than the difference between two instances of the new Metal Lang bytes.
+The controls use the unmodified portable and relaxed binaries from [bd3e111](repeated.md). Each cell compares the medians from 36 measured blocks. Stable means that all four orders separately gave the same outcome as the pooled median. Within copy spread means the absolute gap was no larger than the difference between two instances of the new Metal bytes.
 
 | Frames | SIMD | Faster | Equal | Slower | Stable | Within copy spread |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -39,13 +39,13 @@ The controls use the unmodified portable and relaxed binaries from [bd3e111](rep
 
 The new build was faster in 28 comparisons, tied in 14 and slower in six. Only 21 of the 48 outcomes held in all four orders. In 22 cases the gap was within the spread between identical instances.
 
-On the 8 × 1,024 frame Metal Lang won 260 of 288 paired blocks against the prior SDK. The longest strip has just as many computed rows but spends much of its time copying output. In relaxed mode on Node the new module won 29 of 36 paired blocks there, yet its pooled median was 1.0% slower. The gap was smaller than the difference between two instances of the same bytes.
+On the 8 × 1,024 frame Metal won 260 of 288 paired blocks against the prior SDK. The longest strip has just as many computed rows but spends much of its time copying output. In relaxed mode on Node the new module won 29 of 36 paired blocks there, yet its pooled median was 1.0% slower. The gap was smaller than the difference between two instances of the same bytes.
 
 On the wide frame the relaxed Node build was 0.9% slower and lost 32 of 36 blocks. That regression held in all four orders. The portable WebKit median rose 2.9%, within the copy spread. At 960 × 400, the Node and Chromium medians fell by 1.1% to 1.5% in both modes. Firefox and WebKit tied their respective controls.
 
 ## Against the other compilers
 
-The [builder](broadcast.py) recompiles the [same sources](repeated.py) for C, C++, Rust, Zig and AssemblyScript. Every peer must reproduce its prior Wasm hash. Hoisted AS uses a hand-edited AssemblyScript module and has its own row. C and C++ have identical bytes in each mode and remain separate instances. The fastest source compares Metal Lang with the lowest median among the five peer compiler outputs.
+The [builder](broadcast.py) recompiles the [same sources](repeated.py) for C, C++, Rust, Zig and AssemblyScript. Every peer must reproduce its prior Wasm hash. Hoisted AS uses a hand-edited AssemblyScript module and has its own row. C and C++ have identical bytes in each mode and remain separate instances. The fastest source compares Metal with the lowest median among the five peer compiler outputs.
 
 | SIMD | Peer | Slop faster | Equal | Slop slower |
 | --- | --- | ---: | ---: | ---: |
@@ -61,11 +61,11 @@ The [builder](broadcast.py) recompiles the [same sources](repeated.py) for C, C+
 | portable | 12 | 7 |
 | relaxed | 14 | 7 |
 
-At 8 × 1,024 Rust was faster in portable mode in Node and Chromium. Relaxed Metal Lang led Rust in Node and trailed it in Chromium. Zig led in Firefox's relaxed mode. WebKit favored Metal Lang in both. On the 374 × 1,025 frame Metal Lang failed to beat the fastest implementation including Hoisted AS in any of the eight comparisons, with one tie and seven losses.
+At 8 × 1,024 Rust was faster in portable mode in Node and Chromium. Relaxed Metal led Rust in Node and trailed it in Chromium. Zig led in Firefox's relaxed mode. WebKit favored Metal in both. On the 374 × 1,025 frame Metal failed to beat the fastest implementation including Hoisted AS in any of the eight comparisons, with one tie and seven losses.
 
 ## Portable SIMD
 
-Time is in milliseconds per frame. Paired counts always give the number of blocks in which Metal Lang was faster, equal or slower, in that order. The comparison uses the full precision of each observation before rounding for display.
+Time is in milliseconds per frame. Paired counts always give the number of blocks in which Metal was faster, equal or slower, in that order. The comparison uses the full precision of each observation before rounding for display.
 
 | Frame | Engine | Prior | Slop | Time change | Paired | Stable | Within copy spread |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -241,9 +241,9 @@ Time is in milliseconds per frame. Paired counts always give the number of block
 
 ## Generated code
 
-The portable Rust source calculates the vertical terms separately from its cache. Its Wasm compiler assembly and V8 optimized code show scalar squares and two broadcasts in the row loop. In Metal Lang's previous cached loop V8 used a signed vector minimum and three `vpmulld` instructions. In the new code it uses three `imull` instructions, combines the halves with `orl` and broadcasts the result with `vmovd` and `vpshufd`. WebKit also lowered the reciprocal multiply to a scalar multiply by 2,731. The new Metal Lang loop still moves the frame center and phase from vector registers to integer registers on each row in the V8 capture. The [probe](tiles.md) extracted them outside the loop.
+The portable Rust source calculates the vertical terms separately from its cache. Its Wasm compiler assembly and V8 optimized code show scalar squares and two broadcasts in the row loop. In Metal's previous cached loop V8 used a signed vector minimum and three `vpmulld` instructions. In the new code it uses three `imull` instructions, combines the halves with `orl` and broadcasts the result with `vmovd` and `vpshufd`. WebKit also lowered the reciprocal multiply to a scalar multiply by 2,731. The new Metal loop still moves the frame center and phase from vector registers to integer registers on each row in the V8 capture. The [probe](tiles.md) extracted them outside the loop.
 
-Both Metal Lang modules shrank by 49 Wasm bytes. Compressed sizes rose. Portable grew from 1,354 to 1,394 bytes with gzip and relaxed grew from 1,364 to 1,408. The SDK zip, including the updated guide and offline demo, grew from 313,313 to 313,523 bytes. V8's optimized functions shrank by 340 bytes in portable mode and 388 in relaxed mode. The [size captures](history/broadcast/tiers.json) cover defined functions in runs separate from timing. Optimized byte counts include cold paths and cannot establish why a particular run was faster.
+Both Metal modules shrank by 49 Wasm bytes. Compressed sizes rose. Portable grew from 1,354 to 1,394 bytes with gzip and relaxed grew from 1,364 to 1,408. The SDK zip, including the updated guide and offline demo, grew from 313,313 to 313,523 bytes. V8's optimized functions shrank by 340 bytes in portable mode and 388 in relaxed mode. The [size captures](history/broadcast/tiers.json) cover defined functions in runs separate from timing. Optimized byte counts include cold paths and cannot establish why a particular run was faster.
 
 | Build | Wasm bytes | V8 Liftoff bytes | V8 TurboFan bytes |
 | --- | ---: | ---: | ---: |
@@ -298,7 +298,7 @@ python3 bench/web/broadcast_report.py --input build/broadcast-trial
 
 ### Initial observations for Wide and First
 
-The timing driver records source hashes after each frame size. Three parameter names in an assembler macro changed during the original run, after compilation. The [initial Wide](history/broadcast/initial/wide.json) and [initial First](history/broadcast/initial/first.json) files recorded that intermediate source. All 18 Wasm hashes stayed identical. The two source versions also produced byte-identical Metal Lang and cross-compiler executables locally.
+The timing driver records source hashes after each frame size. Three parameter names in an assembler macro changed during the original run, after compilation. The [initial Wide](history/broadcast/initial/wide.json) and [initial First](history/broadcast/initial/first.json) files recorded that intermediate source. All 18 Wasm hashes stayed identical. The two source versions also produced byte-identical Metal and cross-compiler executables locally.
 
 The main tables use new runs of both sizes after restoring the original spelling, so all six records have the same source hashes. The 288 original blocks remain separate. These are their median milliseconds per frame. The [checker](broadcast_report.py) verifies both sets, including the recorded source difference.
 
@@ -357,5 +357,5 @@ cp bench/web/history/broadcast/initial/parameters.diff "$study/"
 An attempt to test the local limit with [25 nested XOR operations](row-limit.kn) returned `E38 solver returned unknown or malformed evidence` under concurrent load. An isolated replay succeeded and the resulting module passed `wasm-validate`. The failure was intermittent. This input was never a timed competitor. The automated boundary tests use additions to reach 24 and 25 intermediates without relying on that solver result.
 
 ```sh
-./metallang build bench/web/row-limit.kn --target wasm32 --batch -o build/row-limit.wasm
+./metal build bench/web/row-limit.kn --target wasm32 --batch -o build/row-limit.wasm
 ```

@@ -4,7 +4,7 @@
 same input for every field you need, then commit the next state once.
 The caller routes clicks and focused key events and renders the result.
 
-```metallang
+```metal
 fn main(checked, disabled, event) = control(0, checked, disabled, 0, event, 2)
 ```
 

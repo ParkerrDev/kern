@@ -1,10 +1,10 @@
-# Shorter x86-64 masks in optimized Metal Lang tasks
+# Shorter x86-64 masks in optimized Metal tasks
 
 Five of six utility binaries shrank when built with `--opt`. The sixth stayed the same size. None of the six paired compiler timings established a speed change. These are local size and build measurements. Application runtime remains unmeasured for this compiler change.
 
 ## From the placement expression to machine code
 
-The [window placement experiment](window_padding_results.md) uses `bit(start,48)`. With the input already in RAX, Metal Lang used six bytes, `48 25 30 00 00 00`. GCC 16.2.1 and Clang 23.1.5 both encoded the mask in three bytes, `83 e0 30`, when compiling the equivalent C expression at `-O3`. Both compilers also used zero-extending moves for 255 and 65535. This inspection compares individual instructions. Argument registers and the surrounding code differ.
+The [window placement experiment](window_padding_results.md) uses `bit(start,48)`. With the input already in RAX, Metal used six bytes, `48 25 30 00 00 00`. GCC 16.2.1 and Clang 23.1.5 both encoded the mask in three bytes, `83 e0 30`, when compiling the equivalent C expression at `-O3`. Both compilers also used zero-extending moves for 255 and 65535. This inspection compares individual instructions. Argument registers and the surrounding code differ.
 
 A write to EAX clears the high half of RAX. This preserves the result when the original mask clears those bits. An immediate byte in an AND instruction is sign extended. An 8-bit encoding of 128 would keep unwanted bits. The [emitter](../../src/task_word.s) requires the complete saved-left and literal-right sequence after type checking. It preserves the existing single-bit test path and only changes optimized x86-64 tasks.
 
@@ -32,7 +32,7 @@ The [size comparison](mask_sizes.py) compiled each utility with both compilers, 
 | lfind | 47,064 | 47,064 | 0 |
 | ldu | 14,320 | 14,316 | -4 |
 
-Instruction savings do not guarantee file savings. In the padded Metal Lang program the shorter instruction left the file at 14,506 bytes. All 200 packets from the placement run returned the same replies before and after the compiler change. The original program without the placement change remained byte-identical. The published timings still refer to the original pinned binaries.
+Instruction savings do not guarantee file savings. In the padded Metal program the shorter instruction left the file at 14,506 bytes. All 200 packets from the placement run returned the same replies before and after the compiler change. The original program without the placement change remained byte-identical. The published timings still refer to the original pinned binaries.
 
 The compiler grew from 406,104 to 406,136 bytes in the same directory. The `.text` section grew from 218,718 to 218,850 bytes. Debug paths affect file size. These compiler costs are separate from application sizes.
 

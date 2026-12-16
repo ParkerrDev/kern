@@ -51,7 +51,7 @@ def table(scores):
     rows = []
     for name, row in sorted(scores.items(), key=lambda item: item[1]["program"]):
         path = next(iter(row["tasks"]["median"]["files"]))
-        label = "Metal Lang" if name == "Kern" else name
+        label = "Metal" if name == "Kern" else name
         cells = [f"[{label}](../{path})"]
         cells.extend(str(row["tasks"][task]["source"]) for task in BRIEFS)
         cells.extend(cost(row[key]) for key in ("program", "task", "result"))

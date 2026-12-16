@@ -1,0 +1,47 @@
+export {
+  supportsKernSIMD as supportsMetalSIMD,
+  supportsKernRelaxedSIMD as supportsMetalRelaxedSIMD,
+  compileKern as compileMetal,
+  loadKern as loadMetal,
+  createKernWorker as createMetalWorker,
+  loadKernStream as loadMetalStream,
+  createKernStreamWorker as createMetalStreamWorker
+} from './kern.mjs'
+export type {
+  KernWord as MetalWord,
+  KernInput as MetalInput,
+  KernSource as MetalSource,
+  KernBatch as MetalBatch,
+  KernFrame as MetalFrame,
+  KernKernel as MetalKernel,
+  KernWorker as MetalWorker,
+  KernStreamResult as MetalStreamResult,
+  KernLimits as MetalLimits,
+  KernReadOptions as MetalReadOptions,
+  KernInputWriter as MetalInputWriter,
+  KernStream as MetalStream,
+  KernStreamWorker as MetalStreamWorker
+} from './kern.mjs'
+export {
+  supportsKernTaskBatches as supportsMetalTaskBatches,
+  loadKernLibrary as loadMetalLibrary,
+  createKernLibraryWorker as createMetalLibraryWorker
+} from './library.mjs'
+export type {
+  KernMap as MetalMap,
+  KernLibrary as MetalLibrary,
+  KernWorkerMap as MetalWorkerMap,
+  KernLibraryWorker as MetalLibraryWorker
+} from './library.mjs'
+export {
+  loadKernChunks as loadMetalChunks,
+  createKernChunkWorker as createMetalChunkWorker
+} from './chunks.mjs'
+export type {
+  KernChunkOptions as MetalChunkOptions,
+  KernPipeOptions as MetalPipeOptions,
+  KernChunkSession as MetalChunkSession,
+  KernPipeResult as MetalPipeResult,
+  KernChunks as MetalChunks,
+  KernChunkWorker as MetalChunkWorker
+} from './chunks.mjs'

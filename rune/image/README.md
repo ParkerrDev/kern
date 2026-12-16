@@ -7,7 +7,7 @@ with the frame itself as the exact layout size. The caller supplies device
 pixels after display scaling. Fractional frames, animated snapping, decoding
 and rendering remain with the host.
 
-```metallang
+```metal
 fn main(field) = image_axis(0, 100, 100, 100, 300, 1, field)
 ```
 

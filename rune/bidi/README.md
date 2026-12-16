@@ -42,7 +42,7 @@ procedure files after the scanner's dependencies.
 For example, to get the first cluster on the left of a nonempty,
 unwrapped paragraph after copying its bytes, use this inside the task.
 
-```metallang
+```metal
   bd_analyze(size,0,17);
   bd_lines[0].stop = size;
   bd_order(1);

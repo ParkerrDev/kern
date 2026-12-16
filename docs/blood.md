@@ -1,18 +1,18 @@
 # File search and directory traversal
 
-For the latest results, see [Metal Lang and Blood](blood-architecture.md). For the five workload groups and their inputs, see the [command-line benchmarks](../evaluation/cli/README.md). This archive covers the earlier search and traversal studies.
+For the latest results, see [Metal and Blood](blood-architecture.md). For the five workload groups and their inputs, see the [command-line benchmarks](../evaluation/cli/README.md). This archive covers the earlier search and traversal studies.
 
 Exploratory only. Local runs on 2026-12-12 and 2026-12-13 on a shared Intel Core i9-14900HX laptop, x86-64 Linux 7.3.6, 30 logical CPUs, with other user workloads active. These runs do not qualify for M1 or an acceptance claim. [Earlier raw observations](../bench/blood.jsonl) and [driver](../evaluation/blood/published.py) are included.
 
 ## Cached byte search
 
-The table reports paired timing ratios. Values below one indicate less elapsed time for Metal Lang. An interval that includes one leaves the difference unresolved.
+The table reports paired timing ratios. Values below one indicate less elapsed time for Metal. An interval that includes one leaves the difference unresolved.
 
 [Raw samples](../bench/blood-lanes.jsonl) · [Paired intervals](../bench/blood-lanes-intervals.json) · [Time, memory and size](utility-results.csv) · [Validator](../evaluation/blood/workers.py)
 
-Each cell divides Metal Lang elapsed time by the baseline. The 95% intervals cover all 56 comparisons simultaneously. The three programs use different concurrency strategies. Each workload includes three warmups and 30 measured blocks with the same inputs and peer executables as the [previous trial](#byte-search).
+Each cell divides Metal elapsed time by the baseline. The 95% intervals cover all 56 comparisons simultaneously. The three programs use different concurrency strategies. Each workload includes three warmups and 30 measured blocks with the same inputs and peer executables as the [previous trial](#byte-search).
 
-| Workload | Blood | Rust | Metal Lang `-j1` |
+| Workload | Blood | Rust | Metal `-j1` |
 | --- | ---: | ---: | ---: |
 | Literal | 0.572 [0.534, 0.610] | 0.843 [0.796, 0.913] | 0.621 [0.574, 0.663] |
 | Filenames | 0.351 [0.315, 0.382] | 0.456 [0.422, 0.494] | 0.413 [0.377, 0.449] |
@@ -38,13 +38,13 @@ Elapsed and CPU times are medians. CPU time includes all workers. The memory col
 
 ## Byte search
 
-With the [updated scanner](tasks.md#byte-search), all eight elapsed-time intervals favored Metal Lang over Blood. Against Rust, three favored Metal Lang (filenames, counts and file listing). The other five included equality. All eight intervals favored Metal Lang's default worker limit over its single-worker run. The tools use different concurrency strategies and total CPU time differs from elapsed time.
+With the [updated scanner](tasks.md#byte-search), all eight elapsed-time intervals favored Metal over Blood. Against Rust, three favored Metal (filenames, counts and file listing). The other five included equality. All eight intervals favored Metal's default worker limit over its single-worker run. The tools use different concurrency strategies and total CPU time differs from elapsed time.
 
 [Raw samples](../bench/blood-seek.jsonl) · [Paired intervals](../bench/blood-seek-intervals.json) · [Time, memory and size](../bench/blood-seek-table.csv) · [Validator](../evaluation/blood/workers.py)
 
-Each cell divides Metal Lang elapsed time by the baseline in the column heading. Intervals use the same simultaneous 95% procedure over all 56 comparisons as the [earlier run](#work-sharing). Each of the eight cases has three warmups and 30 shuffled blocks with all six configurations. Every one of the 1,440 measured launches matched the required output. The corpus, seed, commands and comparator binaries matched the earlier run. The new x86-64 compiler added 364 bytes each to `lgrep` and `lfind`. Comparisons across separate runs cannot isolate the effect of that change.
+Each cell divides Metal elapsed time by the baseline in the column heading. Intervals use the same simultaneous 95% procedure over all 56 comparisons as the [earlier run](#work-sharing). Each of the eight cases has three warmups and 30 shuffled blocks with all six configurations. Every one of the 1,440 measured launches matched the required output. The corpus, seed, commands and comparator binaries matched the earlier run. The new x86-64 compiler added 364 bytes each to `lgrep` and `lfind`. Comparisons across separate runs cannot isolate the effect of that change.
 
-| Workload | Blood | Rust | Metal Lang `-j1` |
+| Workload | Blood | Rust | Metal `-j1` |
 | --- | ---: | ---: | ---: |
 | Literal | 0.581 [0.485, 0.682] | 1.022 [0.891, 1.177] | 0.688 [0.589, 0.799] |
 | Filenames | 0.316 [0.285, 0.351] | 0.412 [0.350, 0.476] | 0.397 [0.340, 0.456] |
@@ -66,23 +66,23 @@ Each cell divides Metal Lang elapsed time by the baseline in the column heading.
 | JPEG paths | 78.28 | 330.38 | 1003.12 | 329.04 | 1,148 | 136 |
 | Symlinks | 71.07 | 340.65 | 890.72 | 338.84 | 1,131 | 128 |
 
-Elapsed and CPU times are medians. CPU time includes the workers. Proportional set size (PSS) is the largest observed sum from five extra process-tree runs. Sampling can miss brief peaks. If the sampler saw only the launcher for parallel Metal Lang, the table says unobserved. Memory sampling missed one complete launch of the count workload in the [first attempt](../bench/blood-seek-missed.jsonl). The validator rejects that record. Both tables above use the full rerun.
+Elapsed and CPU times are medians. CPU time includes the workers. Proportional set size (PSS) is the largest observed sum from five extra process-tree runs. Sampling can miss brief peaks. If the sampler saw only the launcher for parallel Metal, the table says unobserved. Memory sampling missed one complete launch of the count workload in the [first attempt](../bench/blood-seek-missed.jsonl). The validator rejects that record. Both tables above use the full rerun.
 
 ## Work sharing
 
-Listing 3,725 files took Metal Lang a median 4.30 ms, Blood 4.39 ms and Rust 7.54 ms. Metal Lang used 34.8% less elapsed time than Rust across the paired runs. The interval against Blood spans 31.9% less time to 17.8% more, so the lead remains unresolved. The [direct comparison](#comparing-work-sharing) found a 23.1% reduction in elapsed time against the previous Metal Lang walker on this tree.
+Listing 3,725 files took Metal a median 4.30 ms, Blood 4.39 ms and Rust 7.54 ms. Metal used 34.8% less elapsed time than Rust across the paired runs. The interval against Blood spans 31.9% less time to 17.8% more, so the lead remains unresolved. The [direct comparison](#comparing-work-sharing) found a 23.1% reduction in elapsed time against the previous Metal walker on this tree.
 
-Metal Lang finished all four searches sooner than Blood. The intervals against Rust favored Metal Lang for filenames, counts and file listing. All other comparisons against these tools include equality. Metal Lang's default worker setting reduced elapsed time on seven workloads compared with a single worker. The literal search was inconclusive. All eight used more median CPU time and more sampled memory at the default setting.
+Metal finished all four searches sooner than Blood. The intervals against Rust favored Metal for filenames, counts and file listing. All other comparisons against these tools include equality. Metal's default worker setting reduced elapsed time on seven workloads compared with a single worker. The literal search was inconclusive. All eight used more median CPU time and more sampled memory at the default setting.
 
-Metal Lang ran `lgrep` and `lfind`, Blood ran `bgrep` and `bfd`, and Rust ran ripgrep and `fd`. For the file list, Blood and Rust used their search tools with `--files`. The four searches used the library tree. The last three walks used a separate 395,600-entry tree.
+Metal ran `lgrep` and `lfind`, Blood ran `bgrep` and `bfd`, and Rust ran ripgrep and `fd`. For the file list, Blood and Rust used their search tools with `--files`. The four searches used the library tree. The last three walks used a separate 395,600-entry tree.
 
 On small roots the [walker](../utilities/lfind.kn) starts up to eight workers. When one finds a directory with more siblings to visit, it can [pass the subtree](tasks.md#sharing-work) to another process. A full pool leaves the work local. Broad trees still use direct partitions with up to 16 workers. The optimized x86-64 walker grew from 32,747 to 36,217 bytes. The 20,780-byte search executable is unchanged.
 
-The [complete run](../bench/blood-pool.jsonl) includes 1,440 timed launches. Each of eight workloads ran with six configurations, three warmups and 30 shuffled blocks using seed 371429. All configurations matched the expected exit status, record count and normalized output. The ordered and serial Metal Lang searches produced identical byte streams. Listing also matched the [independent path inventory](../bench/blood-workers-files.txt.gz), including multiplicities.
+The [complete run](../bench/blood-pool.jsonl) includes 1,440 timed launches. Each of eight workloads ran with six configurations, three warmups and 30 shuffled blocks using seed 371429. All configurations matched the expected exit status, record count and normalized output. The ordered and serial Metal searches produced identical byte streams. Listing also matched the [independent path inventory](../bench/blood-workers-files.txt.gz), including multiplicities.
 
-Each ratio is the geometric mean of paired elapsed times, Metal Lang divided by the column heading. Below 1 means less time for Metal Lang. The [simultaneous 95% intervals](../bench/blood-pool-intervals.json) use 10,000 paired bootstrap draws and Bonferroni correction across 56 comparisons. Intervals containing 1 leave the comparison unresolved.
+Each ratio is the geometric mean of paired elapsed times, Metal divided by the column heading. Below 1 means less time for Metal. The [simultaneous 95% intervals](../bench/blood-pool-intervals.json) use 10,000 paired bootstrap draws and Bonferroni correction across 56 comparisons. Intervals containing 1 leave the comparison unresolved.
 
-| Workload | Blood | Rust | Metal Lang `-j1` |
+| Workload | Blood | Rust | Metal `-j1` |
 | --- | ---: | ---: | ---: |
 | Literal | 0.546 [0.340, 0.883] | 1.262 [0.723, 2.238] | 0.789 [0.532, 1.325] |
 | Filenames | 0.306 [0.260, 0.338] | 0.430 [0.395, 0.474] | 0.378 [0.325, 0.428] |
@@ -106,11 +106,11 @@ Each ratio is the geometric mean of paired elapsed times, Metal Lang divided by 
 
 Times are medians. CPU time includes child processes. The memory columns show the largest sampled process tree PSS from five additional launches per configuration. Proportional set size divides shared pages among processes. Short peaks can be missed. The [full table](../bench/blood-pool-table.csv) includes Blood and Rust, sampled RSS and executable sizes.
 
-The [first run](../bench/blood-pool-missed.jsonl) missed the fifth memory observation for Metal Lang file listing. The [second run](../bench/blood-pool-interrupted.jsonl) stopped during the sixth workload. The [replay tests](../evaluation/blood/test_sharing.py) require rejection of both attempts. All estimates above come from one subsequent complete run with the same plan and binaries.
+The [first run](../bench/blood-pool-missed.jsonl) missed the fifth memory observation for Metal file listing. The [second run](../bench/blood-pool-interrupted.jsonl) stopped during the sixth workload. The [replay tests](../evaluation/blood/test_sharing.py) require rejection of both attempts. All estimates above come from one subsequent complete run with the same plan and binaries.
 
 ### Repeat with checked slices
 
-The [repeat](../bench/blood-slices.jsonl) used a new compiler and the same six utility binaries, corpus, scope and seed. All 1,440 timed launches matched the reference. The [56 simultaneous intervals](../bench/blood-slices-intervals.json) again favored Metal Lang over Blood on all four searches and over Rust on filenames, counts and listing. Two more intervals favored Metal Lang over Blood in this run, for JPEG paths and symlinks. Both had included equality in the earlier run. The binaries were identical, so these changes show how the result can vary on this shared machine. The main chart retains the original run.
+The [repeat](../bench/blood-slices.jsonl) used a new compiler and the same six utility binaries, corpus, scope and seed. All 1,440 timed launches matched the reference. The [56 simultaneous intervals](../bench/blood-slices-intervals.json) again favored Metal over Blood on all four searches and over Rust on filenames, counts and listing. Two more intervals favored Metal over Blood in this run, for JPEG paths and symlinks. Both had included equality in the earlier run. The binaries were identical, so these changes show how the result can vary on this shared machine. The main chart retains the original run.
 
 An [interrupted attempt](../bench/blood-slices-interrupted.jsonl) ended during the sixth workload with exit status 143. The [validator tests](../evaluation/blood/test_workers.py) reject the incomplete record and check the full repeat independently. No measurements were combined.
 
@@ -142,7 +142,7 @@ python3 -B -m evaluation.blood.sharing
 make blood-test
 ```
 
-For fresh trials, prepare the [utility fixtures](#reproduction) and build Metal Lang first. Use new output paths. The [stream parser build](../evaluation/evidence/fields/profile-tools.json), [decimal field build](../evaluation/evidence/decimal/profile-tools.json) and [bounded map build](../evaluation/evidence/maps/profile-tools.json) reproduced all 16 tool images across profiles and targets. The [map update](../evaluation/evidence/gather/profile-tools.json) reproduced the same 16 images as the [byte search build](../evaluation/evidence/seek/profile-tools.json). The [direct lookup compiler](../evaluation/evidence/probe/profile-tools.json) also reproduced all 16 images. The [writeback compiler](../evaluation/evidence/owed/profile-tools.json) reproduced all 16 cached search images. The [packed sort compiler](../evaluation/evidence/radix/profile-tools.json) also reproduced all 16. The [byte comparison compiler](../evaluation/evidence/lex/profile-tools.json) also reproduced all 16. The [overlapping comparison build](../evaluation/evidence/edges/profile-tools.json) preserved all 16 utility images. The [name index build](../evaluation/evidence/names/profile-tools.json) reproduced all 16 again. The [tail call build](../evaluation/evidence/tails/profile-tools.json) preserved those images. Use `--tails` for new runs, `--lanes` for the recorded cached search trial and `--seek` for the earlier scanner. The archived `--pool` report checks the [previous compiler files](../evaluation/builds/prior_compiler.py). The separate walker comparison reconstructs the older compiler in a temporary directory before compiling either walker.
+For fresh trials, prepare the [utility fixtures](#reproduction) and build Metal first. Use new output paths. The [stream parser build](../evaluation/evidence/fields/profile-tools.json), [decimal field build](../evaluation/evidence/decimal/profile-tools.json) and [bounded map build](../evaluation/evidence/maps/profile-tools.json) reproduced all 16 tool images across profiles and targets. The [map update](../evaluation/evidence/gather/profile-tools.json) reproduced the same 16 images as the [byte search build](../evaluation/evidence/seek/profile-tools.json). The [direct lookup compiler](../evaluation/evidence/probe/profile-tools.json) also reproduced all 16 images. The [writeback compiler](../evaluation/evidence/owed/profile-tools.json) reproduced all 16 cached search images. The [packed sort compiler](../evaluation/evidence/radix/profile-tools.json) also reproduced all 16. The [byte comparison compiler](../evaluation/evidence/lex/profile-tools.json) also reproduced all 16. The [overlapping comparison build](../evaluation/evidence/edges/profile-tools.json) preserved all 16 utility images. The [name index build](../evaluation/evidence/names/profile-tools.json) reproduced all 16 again. The [tail call build](../evaluation/evidence/tails/profile-tools.json) preserved those images. Use `--tails` for new runs, `--lanes` for the recorded cached search trial and `--seek` for the earlier scanner. The archived `--pool` report checks the [previous compiler files](../evaluation/builds/prior_compiler.py). The separate walker comparison reconstructs the older compiler in a temporary directory before compiling either walker.
 
 ```sh
 python3 -B -m evaluation.blood.pool --collect build/utility-trial.jsonl
@@ -152,15 +152,15 @@ python3 -B -m evaluation.blood.sharing --out build/traversal-trial.json
 
 ## Subtree scheduling
 
-Metal Lang finished the four searches sooner than Blood. Blood listed the 3,725 files faster. Metal Lang took 20.3% longer, with a simultaneous interval from 10.7% to 30.1% longer. Against Rust the intervals favored Metal Lang for filenames, counts, three terms and file listing. The other comparisons with each competitor include equality. All eight workloads finished sooner at Metal Lang's default limit than with a single worker. Every one also used more median CPU time.
+Metal finished the four searches sooner than Blood. Blood listed the 3,725 files faster. Metal took 20.3% longer, with a simultaneous interval from 10.7% to 30.1% longer. Against Rust the intervals favored Metal for filenames, counts, three terms and file listing. The other comparisons with each competitor include equality. All eight workloads finished sooner at Metal's default limit than with a single worker. Every one also used more median CPU time.
 
 The [subtree walker](../evaluation/blood/archive/frontier/lfind.kn) can split the contents of small directories among workers. On this tree, 1,311 files sit under a single top-level entry. The [previous walker](../evaluation/blood/archive/lfind-root.kn) assigned that entire entry to one worker. See the [direct comparison](#comparing-the-two-walkers) to isolate the change. The optimized x86-64 walker grew from 29,976 to 32,747 bytes. The compiler and search executable are unchanged.
 
-The [full run](../bench/blood-frontier.jsonl) includes 1,440 timed launches on a shared host. Each workload had three warmups and 30 shuffled rounds with seed 371429. Every tool matched the reference exit status, record count and normalized output digest. Ordered and serial Metal Lang search output matched byte for byte. The [file listing check](../evaluation/blood/test_workers.py) also uses a separate inventory.
+The [full run](../bench/blood-frontier.jsonl) includes 1,440 timed launches on a shared host. Each workload had three warmups and 30 shuffled rounds with seed 371429. Every tool matched the reference exit status, record count and normalized output digest. Ordered and serial Metal search output matched byte for byte. The [file listing check](../evaluation/blood/test_workers.py) also uses a separate inventory.
 
-Ratios are geometric means of paired elapsed times, Metal Lang divided by the named program. Below 1 favors Metal Lang. The simultaneous 95% intervals use 10,000 paired bootstrap draws and a Bonferroni correction over [56 comparisons](../bench/blood-frontier-intervals.json). These are tool comparisons for this machine and workload. No acceptance scores follow from them.
+Ratios are geometric means of paired elapsed times, Metal divided by the named program. Below 1 favors Metal. The simultaneous 95% intervals use 10,000 paired bootstrap draws and a Bonferroni correction over [56 comparisons](../bench/blood-frontier-intervals.json). These are tool comparisons for this machine and workload. No acceptance scores follow from them.
 
-| Workload | Blood | Rust | Metal Lang `-j1` |
+| Workload | Blood | Rust | Metal `-j1` |
 | --- | ---: | ---: | ---: |
 | Literal | 0.607 [0.521, 0.800] | 0.991 [0.878, 1.140] | 0.683 [0.578, 0.946] |
 | Filenames | 0.295 [0.256, 0.330] | 0.446 [0.415, 0.480] | 0.396 [0.338, 0.475] |
@@ -205,17 +205,17 @@ A forced repeated directory identity exposed an extra diagnostic in the [first b
 
 ## Argument scanning
 
-Metal Lang finished sooner than Blood in seven of the eight workloads. Listing files took 41% longer than Blood. The intervals against Rust favor Metal Lang for filenames, counts, three terms and listing files. The other four comparisons with Rust include equality. Using the default worker limit reduced elapsed time on all eight workloads compared with a single Metal Lang worker. It also raised the median CPU cost in every case. The memory sampler saw only the parent during Metal Lang file listing, so the table leaves that parallel memory result unobserved.
+Metal finished sooner than Blood in seven of the eight workloads. Listing files took 41% longer than Blood. The intervals against Rust favor Metal for filenames, counts, three terms and listing files. The other four comparisons with Rust include equality. Using the default worker limit reduced elapsed time on all eight workloads compared with a single Metal worker. It also raised the median CPU cost in every case. The memory sampler saw only the parent during Metal file listing, so the table leaves that parallel memory result unobserved.
 
 The [listing check](../evaluation/blood/test_workers.py) reconstructs the expected output from the [pinned file list](../bench/blood-workers-files.txt.gz). The 3,725 files fall under 27 top-level entries. An even split across 16 workers would give each at most 233 files. The [walker used in that run](../evaluation/blood/archive/lfind-root.kn) keeps each top-level entry together, so one worker gets at least the 1,311 files under `vendor`. These counts describe an imbalance in assigned files. They do not measure time per worker or establish why Blood finished sooner.
 
-These [Metal Lang builds](../evaluation/builds/README.md#application-checks) use `--opt`. The scanner increased the size of lgrep to 20,780 bytes and lfind to 29,976 bytes. The default limit is 16 workers. The `-j1` runs request one worker. Each row compares complete programs on this machine. The workloads and the tool implementations differ too much to attribute an elapsed time difference to a language or compiler change alone.
+These [Metal builds](../evaluation/builds/README.md#application-checks) use `--opt`. The scanner increased the size of lgrep to 20,780 bytes and lfind to 29,976 bytes. The default limit is 16 workers. The `-j1` runs request one worker. Each row compares complete programs on this machine. The workloads and the tool implementations differ too much to attribute an elapsed time difference to a language or compiler change alone.
 
-The [complete repeat](../bench/blood-scan.jsonl) covered 1,440 timed launches. Three warmups preceded 30 shuffled rounds per workload with seed 371429. All commands matched the original exit status, record count and normalized digest. Ordered and serial Metal Lang search output matched byte for byte. The [first attempt](../bench/blood-scan-missed.jsonl) missed one Metal Lang memory sample while listing files. The verifier rejected the full attempt. No samples carry over to this table.
+The [complete repeat](../bench/blood-scan.jsonl) covered 1,440 timed launches. Three warmups preceded 30 shuffled rounds per workload with seed 371429. All commands matched the original exit status, record count and normalized digest. Ordered and serial Metal search output matched byte for byte. The [first attempt](../bench/blood-scan-missed.jsonl) missed one Metal memory sample while listing files. The verifier rejected the full attempt. No samples carry over to this table.
 
-Each ratio divides Metal Lang's elapsed time by the named program's time in the same round. Lower values favor Metal Lang. The geometric means have simultaneous 95% intervals over [56 comparisons](../bench/blood-scan-intervals.json) from 10,000 paired bootstrap draws with a Bonferroni correction.
+Each ratio divides Metal's elapsed time by the named program's time in the same round. Lower values favor Metal. The geometric means have simultaneous 95% intervals over [56 comparisons](../bench/blood-scan-intervals.json) from 10,000 paired bootstrap draws with a Bonferroni correction.
 
-| Workload | Blood | Rust | Metal Lang `-j1` |
+| Workload | Blood | Rust | Metal `-j1` |
 | --- | ---: | ---: | ---: |
 | Literal | 0.545 [0.507, 0.592] | 1.003 [0.884, 1.113] | 0.653 [0.608, 0.697] |
 | Filenames | 0.319 [0.290, 0.337] | 0.455 [0.422, 0.503] | 0.407 [0.369, 0.458] |
@@ -241,15 +241,15 @@ Elapsed and CPU times are medians. CPU time includes worker time. Five extra run
 
 ## Optimized profile
 
-Metal Lang finished sooner than Blood on seven of the eight workloads. Listing files was the exception. Metal Lang took 21% longer than Blood there. Against Rust, the intervals favor Metal Lang for filename search, counts and file listing. The other five Rust intervals include one.
+Metal finished sooner than Blood on seven of the eight workloads. Listing files was the exception. Metal took 21% longer than Blood there. Against Rust, the intervals favor Metal for filename search, counts and file listing. The other five Rust intervals include one.
 
-The first complete run favored Rust on literal search. The repeat did not separate the two on that workload. The first run was also inconclusive for all paths and symlinks against Blood. These differences matter on a shared host. Both runs favor Metal Lang over Blood for literal search, filenames, counts, three terms and JPEG paths, and both favor Blood for file listing.
+The first complete run favored Rust on literal search. The repeat did not separate the two on that workload. The first run was also inconclusive for all paths and symlinks against Blood. These differences matter on a shared host. Both runs favor Metal over Blood for literal search, filenames, counts, three terms and JPEG paths, and both favor Blood for file listing.
 
-Both Metal Lang configurations use [`--opt`](tasks.md#optimized-profile). The worker limit defaults to 16. The `-j1` configuration runs serially. The lgrep executable shrank from 21,224 to 20,636 bytes and lfind from 30,714 to 29,836 bytes. The [application checks](../evaluation/builds/README.md#application-checks) also cover lls and lfetch on both targets. These trials compare the tools. They cannot isolate the effect of the compiler flag on elapsed time.
+Both Metal configurations use [`--opt`](tasks.md#optimized-profile). The worker limit defaults to 16. The `-j1` configuration runs serially. The lgrep executable shrank from 21,224 to 20,636 bytes and lfind from 30,714 to 29,836 bytes. The [application checks](../evaluation/builds/README.md#application-checks) also cover lls and lfetch on both targets. These trials compare the tools. They cannot isolate the effect of the compiler flag on elapsed time.
 
-The [runner](../evaluation/blood/optimized.py) checked all [1,440 timed launches](../bench/blood-optimized.jsonl) against the original record counts, normalized digests and exit status. Both Metal Lang search configurations also matched byte for byte. Three warmups preceded 30 shuffled rounds (seed 371429). Each ratio divides Metal Lang elapsed time at the default worker limit by the baseline in the same round. The table shows geometric means with simultaneous 95% intervals for [56 comparisons](../bench/blood-optimized-intervals.json), using 10,000 paired bootstrap draws with a Bonferroni correction.
+The [runner](../evaluation/blood/optimized.py) checked all [1,440 timed launches](../bench/blood-optimized.jsonl) against the original record counts, normalized digests and exit status. Both Metal search configurations also matched byte for byte. Three warmups preceded 30 shuffled rounds (seed 371429). Each ratio divides Metal elapsed time at the default worker limit by the baseline in the same round. The table shows geometric means with simultaneous 95% intervals for [56 comparisons](../bench/blood-optimized-intervals.json), using 10,000 paired bootstrap draws with a Bonferroni correction.
 
-| Workload | Blood | Rust | Metal Lang `-j1` |
+| Workload | Blood | Rust | Metal `-j1` |
 | --- | ---: | ---: | ---: |
 | Literal | 0.547 [0.452, 0.645] | 1.089 [0.912, 1.343] | 0.643 [0.545, 0.764] |
 | Filenames | 0.310 [0.255, 0.369] | 0.484 [0.424, 0.584] | 0.419 [0.373, 0.485] |
@@ -273,17 +273,17 @@ The [runner](../evaluation/blood/optimized.py) checked all [1,440 timed launches
 
 Elapsed time and CPU time are medians. CPU time includes joined workers. Five extra launches per configuration sampled the process tree. Proportional set size (PSS) apportions shared pages among processes. The table reports the largest sampled sum. If the sampler captured only the parent of a parallel run, its memory result is unobserved. The [full table](../bench/blood-optimized-table.csv) includes competing tools, resident memory and sizes.
 
-The [first complete run](../bench/blood-optimized-initial.jsonl) and [its intervals](../bench/blood-optimized-initial-intervals.json) used the compiler before a session capacity correction. Its utility executables match this run byte for byte. The sampler missed a Metal Lang file listing in the [first corrected run](../bench/blood-optimized-missed.jsonl). The verifier rejected that entire run. This table uses the subsequent complete repeat. Three interrupted collection attempts also contribute no samples.
+The [first complete run](../bench/blood-optimized-initial.jsonl) and [its intervals](../bench/blood-optimized-initial-intervals.json) used the compiler before a session capacity correction. Its utility executables match this run byte for byte. The sampler missed a Metal file listing in the [first corrected run](../bench/blood-optimized-missed.jsonl). The verifier rejected that entire run. This table uses the subsequent complete repeat. Three interrupted collection attempts also contribute no samples.
 
 ## Loop rotation
 
-Metal Lang finished sooner than Blood on filename search, counts, three terms, JPEG paths and symlinks. Blood finished sooner when listing the smaller tree. Against Rust, the simultaneous intervals favor Metal Lang for filename search, file listing and JPEG paths. The other intervals include one. The upper bound on JPEG paths against Rust is close to one. Several search intervals are wide on this shared host.
+Metal finished sooner than Blood on filename search, counts, three terms, JPEG paths and symlinks. Blood finished sooner when listing the smaller tree. Against Rust, the simultaneous intervals favor Metal for filename search, file listing and JPEG paths. The other intervals include one. The upper bound on JPEG paths against Rust is close to one. Several search intervals are wide on this shared host.
 
-The three large walks used 20% to 22% of serial Metal Lang's elapsed time and about 2.3 to 2.5 times its CPU time. The [new compiler](tasks.md#native-loop-lowering) reduced lgrep from 21,244 to 21,224 bytes and lfind from 30,806 to 30,714 bytes. Comparisons across different runs cannot isolate the effect of these compiler changes on elapsed time.
+The three large walks used 20% to 22% of serial Metal's elapsed time and about 2.3 to 2.5 times its CPU time. The [new compiler](tasks.md#native-loop-lowering) reduced lgrep from 21,244 to 21,224 bytes and lfind from 30,806 to 30,714 bytes. Comparisons across different runs cannot isolate the effect of these compiler changes on elapsed time.
 
-The [driver](../evaluation/blood/ordered.py) checked all [1,440 timed launches](../bench/blood-rotation.jsonl) against the original record counts, normalized digests and exit status. Default and serial Metal Lang search results also matched byte for byte. Three warmups preceded 30 shuffled rounds (seed 371429). Each ratio divides default Metal Lang elapsed time by the baseline in the same round. Brackets give simultaneous 95% intervals across [56 comparisons](../bench/blood-rotation-intervals.json), using geometric means, 10,000 paired bootstrap draws and a Bonferroni correction.
+The [driver](../evaluation/blood/ordered.py) checked all [1,440 timed launches](../bench/blood-rotation.jsonl) against the original record counts, normalized digests and exit status. Default and serial Metal search results also matched byte for byte. Three warmups preceded 30 shuffled rounds (seed 371429). Each ratio divides default Metal elapsed time by the baseline in the same round. Brackets give simultaneous 95% intervals across [56 comparisons](../bench/blood-rotation-intervals.json), using geometric means, 10,000 paired bootstrap draws and a Bonferroni correction.
 
-| Workload | Blood | Rust | Metal Lang `-j1` |
+| Workload | Blood | Rust | Metal `-j1` |
 | --- | ---: | ---: | ---: |
 | Literal | 0.666 [0.356, 1.178] | 1.402 [0.709, 2.672] | 0.830 [0.493, 1.431] |
 | Filenames | 0.333 [0.255, 0.417] | 0.447 [0.376, 0.514] | 0.382 [0.307, 0.459] |
@@ -305,17 +305,17 @@ The [driver](../evaluation/blood/ordered.py) checked all [1,440 timed launches](
 | JPEG paths | 70.57 | 364.23 | 892.94 | 362.37 | 1,063 | 120 |
 | Symlinks | 73.69 | 401.35 | 904.20 | 399.17 | 1,059 | 112 |
 
-Elapsed and CPU times are medians. CPU time includes joined workers. Five extra launches per configuration sampled the process tree. Proportional set size (PSS) apportions shared pages among processes. The table gives the largest observed sum. For filename search and file listing only the parent was captured on the default Metal Lang runs. Worker memory remains unknown. See the [complete table](../bench/blood-rotation-table.csv) for the competing tools, resident memory and sizes.
+Elapsed and CPU times are medians. CPU time includes joined workers. Five extra launches per configuration sampled the process tree. Proportional set size (PSS) apportions shared pages among processes. The table gives the largest observed sum. For filename search and file listing only the parent was captured on the default Metal runs. Worker memory remains unknown. See the [complete table](../bench/blood-rotation-table.csv) for the competing tools, resident memory and sizes.
 
 ## Registers across calls
 
-On the [preceding compiler](tasks.md#native-loop-lowering), Metal Lang finished before Blood on all four searches and three large walks. Blood listed files on the smaller tree faster. Against Rust, Metal Lang led on filename search, counts and the four walks. Neither literal nor three-term search separated from Rust at the simultaneous 95% level.
+On the [preceding compiler](tasks.md#native-loop-lowering), Metal finished before Blood on all four searches and three large walks. Blood listed files on the smaller tree faster. Against Rust, Metal led on filename search, counts and the four walks. Neither literal nor three-term search separated from Rust at the simultaneous 95% level.
 
-The three large walks took 21% to 23% of serial Metal Lang's elapsed time and used about 2.8 to 3.0 times its CPU time. The default lgrep and lfind executables occupy 21,244 and 30,806 bytes. Timing across separate runs on this shared machine cannot isolate the effect of the compiler changes.
+The three large walks took 21% to 23% of serial Metal's elapsed time and used about 2.8 to 3.0 times its CPU time. The default lgrep and lfind executables occupy 21,244 and 30,806 bytes. Timing across separate runs on this shared machine cannot isolate the effect of the compiler changes.
 
-The [driver](../evaluation/blood/ordered.py) checked all [1,440 timed launches](../bench/blood-calls.jsonl) against the original record counts, normalized digests and exit status. Default and serial Metal Lang search results also matched byte for byte. Three warmups preceded 30 shuffled rounds (seed 371429). Each ratio divides default Metal Lang elapsed time by the baseline in the same round. Brackets give simultaneous 95% intervals across [56 comparisons](../bench/blood-calls-intervals.json), using geometric means, 10,000 paired bootstrap draws and a Bonferroni correction.
+The [driver](../evaluation/blood/ordered.py) checked all [1,440 timed launches](../bench/blood-calls.jsonl) against the original record counts, normalized digests and exit status. Default and serial Metal search results also matched byte for byte. Three warmups preceded 30 shuffled rounds (seed 371429). Each ratio divides default Metal elapsed time by the baseline in the same round. Brackets give simultaneous 95% intervals across [56 comparisons](../bench/blood-calls-intervals.json), using geometric means, 10,000 paired bootstrap draws and a Bonferroni correction.
 
-| Workload | Blood | Rust | Metal Lang `-j1` |
+| Workload | Blood | Rust | Metal `-j1` |
 | --- | ---: | ---: | ---: |
 | Literal | 0.600 [0.543, 0.670] | 0.932 [0.861, 1.049] | 0.685 [0.623, 0.772] |
 | Filenames | 0.346 [0.313, 0.379] | 0.481 [0.451, 0.515] | 0.433 [0.409, 0.456] |
@@ -337,21 +337,21 @@ The [driver](../evaluation/blood/ordered.py) checked all [1,440 timed launches](
 | JPEG paths | 55.69 | 241.07 | 707.89 | 239.90 | 998 | 124 |
 | Symlinks | 53.85 | 237.53 | 670.82 | 236.59 | 995 | 116 |
 
-Elapsed and CPU times are medians. CPU time includes joined workers. Five extra launches per configuration sampled the process tree. Proportional set size (PSS) apportions shared pages among processes. The table gives the largest observed sum. For filename search and file listing only the parent was captured on the default Metal Lang runs. Worker memory remains unknown. See the [complete table](../bench/blood-calls-table.csv) for the competing tools, resident memory and sizes.
+Elapsed and CPU times are medians. CPU time includes joined workers. Five extra launches per configuration sampled the process tree. Proportional set size (PSS) apportions shared pages among processes. The table gives the largest observed sum. For filename search and file listing only the parent was captured on the default Metal runs. Worker memory remains unknown. See the [complete table](../bench/blood-calls-table.csv) for the competing tools, resident memory and sizes.
 
 The [first run](../bench/blood-calls-missed.jsonl) missed every snapshot on one file-listing launch. The validator rejected the run and the full experiment was repeated. The tables use only the complete repeat.
 
 ## Register reuse
 
-Metal Lang finished the four searches and three large directory walks before Blood. Blood listed the smaller tree faster. Against Rust, Metal Lang finished sooner on all four walks and the filename search. Rust finished sooner on literal search. The counts and three-term comparisons were inconclusive. On the full walk, using workers brought the median wait down from 284 ms to 60 ms while raising CPU time from 280 ms to 801 ms.
+Metal finished the four searches and three large directory walks before Blood. Blood listed the smaller tree faster. Against Rust, Metal finished sooner on all four walks and the filename search. Rust finished sooner on literal search. The counts and three-term comparisons were inconclusive. On the full walk, using workers brought the median wait down from 284 ms to 60 ms while raising CPU time from 280 ms to 801 ms.
 
-Search times varied on this shared machine. In the rejected first attempt, the medians for literal and three-term search favored Metal Lang over Rust. In the complete repeat both medians favored Rust. These local timings do not establish a stable ordering across hosts.
+Search times varied on this shared machine. In the rejected first attempt, the medians for literal and three-term search favored Metal over Rust. In the complete repeat both medians favored Rust. These local timings do not establish a stable ordering across hosts.
 
-On the [earlier compiler](tasks.md#native-loop-lowering), lgrep occupies 21,356 bytes and lfind 31,038 bytes on x86-64. The [driver](../evaluation/blood/ordered.py) checked all 1,440 [measured launches](../bench/blood-registers.jsonl) against the original output counts, normalized digests and exit status. Both Metal Lang search configurations also matched serial output byte for byte. This comparison includes the ordered relay fix. Runs on different occasions cannot isolate its cost or the effect of the compiler change.
+On the [earlier compiler](tasks.md#native-loop-lowering), lgrep occupies 21,356 bytes and lfind 31,038 bytes on x86-64. The [driver](../evaluation/blood/ordered.py) checked all 1,440 [measured launches](../bench/blood-registers.jsonl) against the original output counts, normalized digests and exit status. Both Metal search configurations also matched serial output byte for byte. This comparison includes the ordered relay fix. Runs on different occasions cannot isolate its cost or the effect of the compiler change.
 
-The entries below divide default Metal Lang elapsed time by each baseline's time in the same round. A ratio below one favors Metal Lang. Brackets give simultaneous 95% intervals across [56 comparisons](../bench/blood-registers-intervals.json). The experiment used seed 371429, three warmups and 30 shuffled rounds. The analysis uses geometric means, 10,000 paired bootstrap draws and Bonferroni correction. An interval containing one leaves the direction unresolved.
+The entries below divide default Metal elapsed time by each baseline's time in the same round. A ratio below one favors Metal. Brackets give simultaneous 95% intervals across [56 comparisons](../bench/blood-registers-intervals.json). The experiment used seed 371429, three warmups and 30 shuffled rounds. The analysis uses geometric means, 10,000 paired bootstrap draws and Bonferroni correction. An interval containing one leaves the direction unresolved.
 
-| Workload | Blood | Rust | Metal Lang `-j1` |
+| Workload | Blood | Rust | Metal `-j1` |
 | --- | ---: | ---: | ---: |
 | Literal | 0.641 [0.581, 0.709] | 1.298 [1.088, 1.515] | 0.777 [0.679, 0.876] |
 | Filenames | 0.528 [0.372, 0.810] | 0.586 [0.398, 0.942] | 0.557 [0.398, 0.876] |
@@ -373,17 +373,17 @@ The entries below divide default Metal Lang elapsed time by each baseline's time
 | JPEG paths | 58.41 | 261.70 | 761.03 | 260.58 | 1,059 | 124 |
 | Symlinks | 56.53 | 251.86 | 714.15 | 250.79 | 995 | 112 |
 
-Elapsed and CPU times are medians. CPU time includes joined workers. Five extra launches per configuration supplied process tree snapshots. Proportional memory (PSS) divides shared pages across processes. The [current comparison](utility-results.csv) also gives resident memory (RSS), which counts each mapping. Both use the largest observed sum. Sampling can miss peaks and excludes kernel pipe memory. Where only a launcher was seen for parallel Metal Lang, the memory cells are empty. The site's separate [worker limit results](worker-limits.csv) use the earlier builds below.
+Elapsed and CPU times are medians. CPU time includes joined workers. Five extra launches per configuration supplied process tree snapshots. Proportional memory (PSS) divides shared pages across processes. The [current comparison](utility-results.csv) also gives resident memory (RSS), which counts each mapping. Both use the largest observed sum. Sampling can miss peaks and excludes kernel pipe memory. Where only a launcher was seen for parallel Metal, the memory cells are empty. The site's separate [worker limit results](worker-limits.csv) use the earlier builds below.
 
-The [archived table](../bench/blood-registers-table.csv) retains the original tool measurements. The [first attempt](../bench/blood-registers-missed.jsonl) missed an entire snapshot run for the short file listing. A [second attempt](../bench/blood-registers-interrupted.jsonl) stopped with status 143 after six workloads. The validator rejects both. The table uses only the complete repeat with the same inputs, plan and binaries. On the short listing the sampler saw the Metal Lang parent on all five launches but missed its workers, so the table omits that memory comparison.
+The [archived table](../bench/blood-registers-table.csv) retains the original tool measurements. The [first attempt](../bench/blood-registers-missed.jsonl) missed an entire snapshot run for the short file listing. A [second attempt](../bench/blood-registers-interrupted.jsonl) stopped with status 143 after six workloads. The validator rejects both. The table uses only the complete repeat with the same inputs, plan and binaries. On the short listing the sampler saw the Metal parent on all five launches but missed its workers, so the table omits that memory comparison.
 
 ## Ordered search
 
-On 3,725 explicit file operands, the new [lgrep](tasks.md#lgrep) took 35% to 61% less elapsed time than the same executable with `-j1`. It used more CPU time and memory. It finished all four searches before Blood's bgrep and three before Rust's ripgrep. The literal search against ripgrep was inconclusive. On the smaller tree Blood listed files faster. Metal Lang's unchanged lfind finished the three larger walks before both default peers.
+On 3,725 explicit file operands, the new [lgrep](tasks.md#lgrep) took 35% to 61% less elapsed time than the same executable with `-j1`. It used more CPU time and memory. It finished all four searches before Blood's bgrep and three before Rust's ripgrep. The literal search against ripgrep was inconclusive. On the smaller tree Blood listed files faster. Metal's unchanged lfind finished the three larger walks before both default peers.
 
-Each entry is the geometric mean of elapsed time ratios within matched rounds, default Metal Lang divided by the named program. Ratios below one favor Metal Lang. Brackets show simultaneous 95% bootstrap intervals across [56 comparisons](../bench/blood-ordered-intervals.json), with 10,000 draws and Bonferroni correction. An interval containing one leaves the direction unresolved. The [earlier table](../bench/blood-ordered-table.csv) gives individual medians, which can produce a different ratio.
+Each entry is the geometric mean of elapsed time ratios within matched rounds, default Metal divided by the named program. Ratios below one favor Metal. Brackets show simultaneous 95% bootstrap intervals across [56 comparisons](../bench/blood-ordered-intervals.json), with 10,000 draws and Bonferroni correction. An interval containing one leaves the direction unresolved. The [earlier table](../bench/blood-ordered-table.csv) gives individual medians, which can produce a different ratio.
 
-| Workload | Blood | Rust | Metal Lang `-j1` |
+| Workload | Blood | Rust | Metal `-j1` |
 | --- | ---: | ---: | ---: |
 | Literal | 0.611 [0.560, 0.664] | 1.020 [0.951, 1.088] | 0.645 [0.591, 0.698] |
 | Filenames | 0.366 [0.327, 0.406] | 0.469 [0.421, 0.519] | 0.393 [0.337, 0.455] |
@@ -401,9 +401,9 @@ Each entry is the geometric mean of elapsed time ratios within matched rounds, d
 | Counts | 9.99 | 22.40 | 38.93 | 22.06 | 1,767 | 352 |
 | Three terms | 12.14 | 26.99 | 45.53 | 26.61 | 1,943 | 364 |
 
-The [driver](../evaluation/blood/ordered.py) ran six configurations for each of eight workloads, with three warmups and 30 shuffled rounds using seed 371429. All [1,440 timed launches](../bench/blood-ordered.jsonl) matched the expected status, record counts and normalized digests. Both Metal Lang search modes also matched the earlier serial stream byte for byte, including operand order. Walks permit reordering. The x86-64 executables measure 21,389 bytes for lgrep and 31,066 bytes for lfind. These inputs were available during development.
+The [driver](../evaluation/blood/ordered.py) ran six configurations for each of eight workloads, with three warmups and 30 shuffled rounds using seed 371429. All [1,440 timed launches](../bench/blood-ordered.jsonl) matched the expected status, record counts and normalized digests. Both Metal search modes also matched the earlier serial stream byte for byte, including operand order. Walks permit reordering. The x86-64 executables measure 21,389 bytes for lgrep and 31,066 bytes for lfind. These inputs were available during development.
 
-Elapsed time includes launch, output through a pipe and exit. CPU time includes joined workers. Five additional launches per configuration sample the process tree. The largest observed sum of proportional memory (PSS) apportions shared pages. Resident memory (RSS) counts them in each process. Sequential snapshots can miss peaks and exclude kernel pipe storage. The default Metal Lang file listing finished too quickly to observe a worker, so those memory cells are blank.
+Elapsed time includes launch, output through a pipe and exit. CPU time includes joined workers. Five additional launches per configuration sample the process tree. The largest observed sum of proportional memory (PSS) apportions shared pages. Resident memory (RSS) counts them in each process. Sequential snapshots can miss peaks and exclude kernel pipe storage. The default Metal file listing finished too quickly to observe a worker, so those memory cells are blank.
 
 ### Search worker limits
 
@@ -445,13 +445,13 @@ python3 -B -m evaluation.blood.sharing --out build/walker-pairs.json
 
 ## Worker comparison
 
-The [completed repeat](../bench/blood-workers.jsonl) compares eight workloads on the same host. Four searches pass 3,725 files to each tool. The file-listing case walks the same tree. The final three walks visit a separate fixture with 395,600 entries. Metal Lang uses lgrep for search and lfind for walks. Blood uses bgrep and bfd, Rust uses ripgrep and fd. The file-listing case uses bgrep and ripgrep with `--files`.
+The [completed repeat](../bench/blood-workers.jsonl) compares eight workloads on the same host. Four searches pass 3,725 files to each tool. The file-listing case walks the same tree. The final three walks visit a separate fixture with 395,600 entries. Metal uses lgrep for search and lfind for walks. Blood uses bgrep and bfd, Rust uses ripgrep and fd. The file-listing case uses bgrep and ripgrep with `--files`.
 
-On this run the default lfind took about 77% less elapsed time than the same executable with `-j1` across the three large walks. It consumed about 2.9 times the CPU time. It finished those walks before the default Blood and Rust tools. Blood listed the smaller tree faster and its single-worker JPEG and symlink filters beat serial Metal Lang. Default ripgrep was faster on literal matches, counts and three terms.
+On this run the default lfind took about 77% less elapsed time than the same executable with `-j1` across the three large walks. It consumed about 2.9 times the CPU time. It finished those walks before the default Blood and Rust tools. Blood listed the smaller tree faster and its single-worker JPEG and symlink filters beat serial Metal. Default ripgrep was faster on literal matches, counts and three terms.
 
-Each cell gives the geometric mean of paired elapsed times, Metal Lang divided by the column tool. Values below one favor Metal Lang. The brackets give simultaneous 95% intervals across [all 44 comparisons](../bench/blood-workers-intervals.json), including the single-worker peers. An interval containing one is inconclusive. The [earlier table](../bench/blood-workers-table.csv) reports per-tool medians separately.
+Each cell gives the geometric mean of paired elapsed times, Metal divided by the column tool. Values below one favor Metal. The brackets give simultaneous 95% intervals across [all 44 comparisons](../bench/blood-workers-intervals.json), including the single-worker peers. An interval containing one is inconclusive. The [earlier table](../bench/blood-workers-table.csv) reports per-tool medians separately.
 
-| Workload | Blood | Rust | Metal Lang `-j1` |
+| Workload | Blood | Rust | Metal `-j1` |
 | --- | ---: | ---: | ---: |
 | Literal | 0.903 [0.812, 0.992] | 1.373 [1.264, 1.509] | single thread |
 | Filenames | 0.817 [0.730, 0.927] | 1.109 [0.999, 1.224] | single thread |
@@ -474,7 +474,7 @@ Three warmup blocks precede 30 measured blocks per workload, with order shuffled
 
 Five extra untimed launches per tool and workload sample Linux smaps_rollup for the parent and its direct worker processes. The largest observed sum of proportional memory (PSS) apportions shared pages. The resident sum (RSS) counts shared pages in each process. These samples can miss peaks, and the process reads are sequential. The default file-listing run had no sample with a child present, so its memory fields are blank. The older VmHWM field measures only the launcher.
 
-An [earlier attempt](../bench/blood-workers-interrupted.jsonl) produced all rows but the shell exited with status 143. Its [diagnostic intervals](../bench/blood-workers-interrupted-intervals.json) put Metal Lang versus Rust on all paths at 1.011 [0.956, 1.071]. The repeat used the same plan, completed successfully and is the only run in that table. The variation on this shared host limits conclusions about the lead over other tools.
+An [earlier attempt](../bench/blood-workers-interrupted.jsonl) produced all rows but the shell exited with status 143. Its [diagnostic intervals](../bench/blood-workers-interrupted-intervals.json) put Metal versus Rust on all paths at 1.011 [0.956, 1.071]. The repeat used the same plan, completed successfully and is the only run in that table. The variation on this shared host limits conclusions about the lead over other tools.
 
 Run the [offline checks](../evaluation/blood/workers.py) with `make blood-test`. They reconstruct the commands using the [file list](../bench/blood-workers-files.txt.gz), check every block against the original output reference and regenerate both sets of intervals. These measurements use the [previous serial search](../evaluation/blood/archive/groups/lgrep.kn) and its original compiler. To replay the archived results, run the following command.
 
@@ -501,7 +501,7 @@ python3 -B -m evaluation.blood.widths | cmp - bench/blood-widths-intervals.json
 
 ## Extended loop registers
 
-The [serial rerun](../bench/blood-scalars.jsonl) uses seed 179211, three warmups and 30 measured blocks. The new loop code changed lfind to 28,645 bytes. The lgrep executable still measures 16,388 bytes. All 1,200 measured processes matched the expected normalized output and exit status. These [simultaneous 95% intervals](../bench/blood-scalars-intervals.json) cover all 32 comparisons. Ratios below one mean Metal Lang took less time within the same blocks.
+The [serial rerun](../bench/blood-scalars.jsonl) uses seed 179211, three warmups and 30 measured blocks. The new loop code changed lfind to 28,645 bytes. The lgrep executable still measures 16,388 bytes. All 1,200 measured processes matched the expected normalized output and exit status. These [simultaneous 95% intervals](../bench/blood-scalars-intervals.json) cover all 32 comparisons. Ratios below one mean Metal took less time within the same blocks.
 
 | Case | Blood | Blood `-j1` | Rust | Rust `-j1` |
 | --- | ---: | ---: | ---: | ---: |
@@ -514,7 +514,7 @@ The [serial rerun](../bench/blood-scalars.jsonl) uses seed 179211, three warmups
 | `-e jpg` | 3.437 [3.328, 3.568] | 1.141 [1.114, 1.176] | 3.904 [3.794, 4.030] | 0.714 [0.698, 0.735] |
 | `-t l` | 3.377 [3.248, 3.500] | 1.127 [1.098, 1.157] | 3.690 [3.565, 3.810] | 0.719 [0.707, 0.732] |
 
-On this run Metal Lang used less wall time than single-threaded Rust tools across all eight rows. Both default-thread tools were faster on all three large directory walks. Even with a single thread, Blood was faster on JPEG and symlink filters. For matching filenames and counting lines, the comparison with default-thread Blood favored Metal Lang. Changes in host load prevent attributing differences between runs to a compiler change.
+On this run Metal used less wall time than single-threaded Rust tools across all eight rows. Both default-thread tools were faster on all three large directory walks. Even with a single thread, Blood was faster on JPEG and symlink filters. For matching filenames and counting lines, the comparison with default-thread Blood favored Metal. Changes in host load prevent attributing differences between runs to a compiler change.
 
 ```sh
 make build/lgrep build/lfind
@@ -524,7 +524,7 @@ python3 -m evaluation.blood.uncertainty build/blood-scalars.jsonl > build/blood-
 
 ## Loop register build
 
-A [30-block rerun](../bench/blood-loops.jsonl) used the same corpus, three warmups and seed 137919. The optimized x86-64 executables measure 16,388 bytes for lgrep and 28,657 for lfind. All 1,200 timed processes matched the expected normalized output and exit status. The [intervals](../bench/blood-loops-intervals.json) use the same analysis as the earlier repeat. Each cell gives the geometric mean of Metal Lang time divided by competitor time and a simultaneous 95% interval across all 32 comparisons. Values below one favor Metal Lang.
+A [30-block rerun](../bench/blood-loops.jsonl) used the same corpus, three warmups and seed 137919. The optimized x86-64 executables measure 16,388 bytes for lgrep and 28,657 for lfind. All 1,200 timed processes matched the expected normalized output and exit status. The [intervals](../bench/blood-loops-intervals.json) use the same analysis as the earlier repeat. Each cell gives the geometric mean of Metal time divided by competitor time and a simultaneous 95% interval across all 32 comparisons. Values below one favor Metal.
 
 | Case | Blood | Blood `-j1` | Rust | Rust `-j1` |
 | --- | ---: | ---: | ---: | ---: |
@@ -537,7 +537,7 @@ A [30-block rerun](../bench/blood-loops.jsonl) used the same corpus, three warmu
 | `-e jpg` | 3.065 [2.950, 3.182] | 1.119 [1.077, 1.169] | 3.410 [3.304, 3.503] | 0.692 [0.676, 0.708] |
 | `-t l` | 3.228 [3.098, 3.361] | 1.125 [1.095, 1.165] | 3.642 [3.487, 3.815] | 0.715 [0.695, 0.737] |
 
-Directory traversal remains a clear gap against both default-thread tools. Single-threaded Blood remained faster on the all-paths, JPEG and symlink rows. This comparison ran the new Metal Lang executables against other tools. It cannot isolate the effect of the code generator across different sessions.
+Directory traversal remains a clear gap against both default-thread tools. Single-threaded Blood remained faster on the all-paths, JPEG and symlink rows. This comparison ran the new Metal executables against other tools. It cannot isolate the effect of the code generator across different sessions.
 
 ```sh
 make build/lgrep build/lfind
@@ -547,7 +547,7 @@ python3 -m evaluation.blood.uncertainty build/blood-loops.jsonl > build/blood-lo
 
 ## Earlier frame build
 
-In the 40-block repeat, Metal Lang's time intervals were lower on all eight rows against single-threaded ripgrep and fd. Against single-threaded Blood, the intervals favored Metal Lang on literal output, matching filenames and file listing. They favored Blood on JPEG filtering and symlink selection. Counting, three-pattern search and listing all paths were inconclusive. Default-thread Blood was faster on all four traversal rows. Metal Lang used less sampled resident memory and shipped smaller executables in this comparison.
+In the 40-block repeat, Metal's time intervals were lower on all eight rows against single-threaded ripgrep and fd. Against single-threaded Blood, the intervals favored Metal on literal output, matching filenames and file listing. They favored Blood on JPEG filtering and symlink selection. Counting, three-pattern search and listing all paths were inconclusive. Default-thread Blood was faster on all four traversal rows. Metal used less sampled resident memory and shipped smaller executables in this comparison.
 
 Host load changed substantially between rows and between runs. The first 15-block run and the repeat disagree on some rankings. Compare tools within the same blocks. The absolute times here do not predict performance on an isolated host.
 
@@ -559,8 +559,8 @@ Blood does not name its trees, so the corpus is pinned here instead. `tree` is t
 
 | Tool | Version | Bytes |
 | --- | --- | ---: |
-| Metal Lang lgrep | 0.1.0 | 16,520 |
-| Metal Lang lfind | 0.1.0 | 28,729 |
+| Metal lgrep | 0.1.0 | 16,520 |
+| Metal lfind | 0.1.0 | 28,729 |
 | Blood bgrep | 0.1.7, x86-64-v3 | 3,116,040 |
 | Blood bfd | 0.1.2, x86-64-v3 | 1,743,888 |
 | ripgrep | 16.0.0 | 4,268,912 |
@@ -568,7 +568,7 @@ Blood does not name its trees, so the corpus is pinned here instead. `tree` is t
 
 ## Median wall time, ms
 
-| Row | Metal Lang | Blood | Blood `-j1` | Rust | Rust `-j1` | Ratio | Lower blocks |
+| Row | Metal | Blood | Blood `-j1` | Rust | Rust `-j1` | Ratio | Lower blocks |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | literal `fn ` | 87.18 | 80.30 | 96.10 | 87.15 | 124 | 0.91 | 11/15 |
 | `-l fn` | 28.58 | 39.65 | 34.25 | 32.22 | 79.66 | 0.83 | 11/15 |
@@ -579,7 +579,7 @@ Blood does not name its trees, so the corpus is pinned here instead. `tree` is t
 | `-e jpg` | 609 | 114 | 487 | 103 | 774 | 1.25 | 5/15 |
 | `-t l` | 375 | 95.79 | 326 | 81.51 | 462 | 1.15 | 4/15 |
 
-The ratio divides Metal Lang's median by Blood's single-threaded median. The last column counts blocks where Metal Lang took less time than single-threaded Blood. The unmarked Blood and Rust columns use their default thread counts. The first four rows search `tree`, `--files` lists it, and the last three traverse `big`.
+The ratio divides Metal's median by Blood's single-threaded median. The last column counts blocks where Metal took less time than single-threaded Blood. The unmarked Blood and Rust columns use their default thread counts. The first four rows search `tree`, `--files` lists it, and the last three traverse `big`.
 
 These are the original 15 blocks for the frame build. The separate repeat below keeps every configuration and uses geometric mean time ratios within paired blocks.
 
@@ -589,7 +589,7 @@ Relative to single-threaded Blood, the repeat estimates about 22% less time for 
 
 A separate [repeat run](../bench/blood-repeat.jsonl) used 40 randomized blocks after three warmups. It kept all eight rows and four competitor configurations, for 1,600 timed executions. The [analysis](../evaluation/blood/uncertainty.py) checks the recorded block order, exits and normalized outputs against the original fixture results, then runs the [paired timing procedure](../evaluation/stats/timings.py). The [full report](../bench/blood-intervals.json) includes pointwise and simultaneous intervals.
 
-Each entry gives the geometric mean of paired Metal Lang time divided by competitor time, followed by the simultaneous 95% interval. A ratio below 1 favors Metal Lang. The 10,000 resamples use Bonferroni tails across all 32 comparisons. The rows below use fresh observations and a different statistic from the median table above. These are exploratory estimates on a shared laptop. The procedure assumes independent blocks, which this run cannot guarantee.
+Each entry gives the geometric mean of paired Metal time divided by competitor time, followed by the simultaneous 95% interval. A ratio below 1 favors Metal. The 10,000 resamples use Bonferroni tails across all 32 comparisons. The rows below use fresh observations and a different statistic from the median table above. These are exploratory estimates on a shared laptop. The procedure assumes independent blocks, which this run cannot guarantee.
 
 | Workload | Blood | Blood `-j1` | Rust | Rust `-j1` |
 | --- | ---: | ---: | ---: | ---: |
@@ -604,7 +604,7 @@ Each entry gives the geometric mean of paired Metal Lang time divided by competi
 
 ## Peak resident memory, KiB
 
-| Row | Metal Lang | Blood | Blood `-j1` | Rust | Rust `-j1` |
+| Row | Metal | Blood | Blood `-j1` | Rust | Rust `-j1` |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | literal `fn ` | 110256 | 110256 | 110256 | 14304 | 7984 |
 | `-l fn` | 348 | 6320 | 6184 | 25604 | 8112 |
@@ -615,7 +615,7 @@ Each entry gives the geometric mean of paired Metal Lang time divided by competi
 | `-e jpg` | 120 | 16664 | 3968 | 31308 | 10016 |
 | `-t l` | 108 | 15704 | 3872 | 25828 | 9132 |
 
-These are sampled post-exec `VmHWM` values, the largest of five extra runs. Metal Lang's tools are static and map no shared libraries.
+These are sampled post-exec `VmHWM` values, the largest of five extra runs. Metal's tools are static and map no shared libraries.
 
 ## Directory traversal
 
@@ -647,7 +647,7 @@ The [earlier five-way run](../bench/blood-bulk.jsonl) used the per-row matcher. 
 
 ## Earlier changes
 
-After the [first comparison](../bench/blood-original.jsonl), the compiler shortened common x86-64 instructions. Then Metal Lang gained [checked byte operations](tasks.md), which let lgrep scan a read in place and both tools batch output. Both builds below predate block search.
+After the [first comparison](../bench/blood-original.jsonl), the compiler shortened common x86-64 instructions. Then Metal gained [checked byte operations](tasks.md), which let lgrep scan a read in place and both tools batch output. Both builds below predate block search.
 
 The [paired measurements](../bench/task-bulk.json) isolate the second change. Each pair uses the same explicit arguments, host and fixture. The launcher and child share CPU 4, so draining the pipe competes with writing it. These timings are comparable within each pair only. The harness checked the exact stdout hash and successful exit on every run. It read Linux `syscw` during a separate warmup, then timed six pairs, alternating which binary ran first.
 
@@ -686,9 +686,9 @@ make blood-repeat
 make blood-test
 ```
 
-The two measurement targets write fresh five-way results to `build/blood.jsonl` and `build/blood-repeat.jsonl`. The repeat also writes intervals under `build`. Use the [ordered search commands](#ordered-search) for six-way comparisons with a serial Metal Lang control. The driver refuses a corpus or a Blood binary whose SHA-256 differs from its pinned value.
+The two measurement targets write fresh five-way results to `build/blood.jsonl` and `build/blood-repeat.jsonl`. The repeat also writes intervals under `build`. Use the [ordered search commands](#ordered-search) for six-way comparisons with a serial Metal control. The driver refuses a corpus or a Blood binary whose SHA-256 differs from its pinned value.
 
-For a paired comparison, save both previous Metal Lang binaries in a directory such as `build/previous` before rebuilding. The [paired driver](../evaluation/blood/paired.py) takes that directory and an available logical CPU. The earlier binaries used for the recorded pairs are identified by hash in the receipt.
+For a paired comparison, save both previous Metal binaries in a directory such as `build/previous` before rebuilding. The [paired driver](../evaluation/blood/paired.py) takes that directory and an available logical CPU. The earlier binaries used for the recorded pairs are identified by hash in the receipt.
 
 ```sh
 python3 -m evaluation.blood.paired build/previous --cpu 4 --pairs 10 > build/pairs.json

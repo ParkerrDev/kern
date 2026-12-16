@@ -1,6 +1,6 @@
-# Metal Lang goals
+# Metal goals
 
-Metal Lang aims to be the perfect programming language for agents. People set the desired behavior and review the evidence. Agents should be able to express most work in as few tokens as a Python program, reach assembly-level performance where it matters and get stronger guarantees than Rust. Assembly and literal bytes are optional. The same independently specified behavior should hold on every supported CPU.
+Metal aims to be the perfect programming language for agents. People set the desired behavior and review the evidence. Agents should be able to express most work in as few tokens as a Python program, reach assembly-level performance where it matters and get stronger guarantees than Rust. Assembly and literal bytes are optional. The same independently specified behavior should hold on every supported CPU.
 
 ## First priority
 
@@ -8,7 +8,7 @@ Beat Blood on every matched benchmark. [The comparison](docs/blood-architecture.
 
 ## Inspect the open work
 
-The [latest local studies](https://parkerrdev.github.io/metal-lang/#recent) link each result to its evidence. Check the [summary tables](docs/examples/recent.kn) with `./metallang check docs/examples/recent.kn`. The [JSON report](docs/recent.json) includes every peer median. Run `make -j1 site-check` to compare the published figures with the recorded trials.
+The [latest local studies](https://parkerrdev.github.io/metal-lang/#recent) link each result to its evidence. Check the [summary tables](docs/examples/recent.kn) with `./metal check docs/examples/recent.kn`. The [JSON report](docs/recent.json) includes every peer median. Run `make -j1 site-check` to compare the published figures with the recorded trials.
 
 ```sh
 ./goal

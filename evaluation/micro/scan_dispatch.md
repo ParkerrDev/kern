@@ -1,8 +1,8 @@
-# When Metal Lang pays for CPU detection during byte search
+# When Metal pays for CPU detection during byte search
 
-Searching four 4,096-byte records with the first match at byte 128 took **13.8% to 16.2% less time** than prior Metal Lang inside the prepared operation. This held across two schedules, each run twice. Complete launch times against prior Metal Lang remained unresolved. The fifth qualifying search still pays for feature detection, and some longer helper batches slowed down.
+Searching four 4,096-byte records with the first match at byte 128 took **13.8% to 16.2% less time** than prior Metal inside the prepared operation. This held across two schedules, each run twice. Complete launch times against prior Metal remained unresolved. The fifth qualifying search still pays for feature detection, and some longer helper batches slowed down.
 
-This is a local x86-64 experiment. It does not update the acceptance scores. Historical data keys call Metal Lang `Kern`. The baseline is [f18a932](https://github.com/ParkerrDev/metal-lang/commit/f18a932e60916eba76e9451cdd0e38318934a410). The measured candidate adds the [runtime change](../../native/task/runtime.s) to that compiler. Before publishing, both versions were also rebuilt on [f9a723f](https://github.com/ParkerrDev/metal-lang/commit/f9a723f830f79bb86b01aa2f4408a4f5b8ca0984) with the later WebAssembly changes. All measured Metal Lang process and prepared images matched byte for byte. The receipts retain the original compiler hashes.
+This is a local x86-64 experiment. It does not update the acceptance scores. Historical data keys call Metal `Kern`. The baseline is [f18a932](https://github.com/ParkerrDev/metal-lang/commit/f18a932e60916eba76e9451cdd0e38318934a410). The measured candidate adds the [runtime change](../../native/task/runtime.s) to that compiler. Before publishing, both versions were also rebuilt on [f9a723f](https://github.com/ParkerrDev/metal-lang/commit/f9a723f830f79bb86b01aa2f4408a4f5b8ca0984) with the later WebAssembly changes. All measured Metal process and prepared images matched byte for byte. The receipts retain the original compiler hashes.
 
 ## What the binaries did
 
@@ -10,8 +10,8 @@ The [record programs](scan_records.py) scan a variable number of equal-width fie
 
 * GCC 16.2.1 and Clang 23.1.5 call `memchr` at 0x1501 and 0x160b respectively in the process images. On this glibc 2.44 build the selected routine starts at 0x175ec0 in libc. It broadcasts the key and compares 32-byte lanes with `vpcmpeqb`, extracting masks with `vpmovmskb`. The [glibc selection code](https://codebrowser.dev/glibc/glibc/sysdeps/x86_64/multiarch/ifunc-evex.h.html) and [AVX2 assembly](https://codebrowser.dev/glibc/glibc/sysdeps/x86_64/multiarch/memchr-avx2.S.html) illustrate how that decision can be reused. The offsets come from local disassembly.
 * Rust 1.99.0 uses iterator position. Its loop compares one byte at 0x1940a, increments the pointer by one and branches back at 0x19417.
-* Prior Metal Lang checks the feature byte after an initial 64-byte miss for lengths of at least 256. Pending decisions screen another 64 bytes. A byte of six after two qualifying searches took the branch at 0x2865. The next search paid for three CPUID instructions and XGETBV even for a match at 128.
-* Metal Lang now checks four separately at 0x2823 and tests for twelve at 0x2828. A value of four still completes a partial comparison probe. Pending counts 0, 3, 6 and 9 can advance by three. Comparisons still request detection from six onward. On long searches a miss in the aligned prefix of about 2 KiB still triggers detection immediately. The [ABI](../../native/task/abi.md#forward-byte-search) covers shared writers, missing storage and statically bounded tasks.
+* Prior Metal checks the feature byte after an initial 64-byte miss for lengths of at least 256. Pending decisions screen another 64 bytes. A byte of six after two qualifying searches took the branch at 0x2865. The next search paid for three CPUID instructions and XGETBV even for a match at 128.
+* Metal now checks four separately at 0x2823 and tests for twelve at 0x2828. A value of four still completes a partial comparison probe. Pending counts 0, 3, 6 and 9 can advance by three. Comparisons still request detection from six onward. On long searches a miss in the aligned prefix of about 2 KiB still triggers detection immediately. The [ABI](../../native/task/abi.md#forward-byte-search) covers shared writers, missing storage and statically bounded tasks.
 
 Moving the hit handling next to its callers and letting the long miss fall through to detection shortened the jumps. The helper shrank from 1,051 to 1,035 bytes at the same file offset, 0x24d1. Process images shrank from 12,976 to 12,960 bytes and prepared images from 13,282 to 13,266. GNU size reported 16 fewer text bytes in each compiler. Compile speed and memory improvements remain unverified.
 
@@ -19,7 +19,7 @@ The [execution traces](history/scan_dispatch/trace.json) record file offsets for
 
 ## Program results
 
-Each row counts faster, unresolved and slower results for Metal Lang over 16 inputs. A result counts as faster or slower only if the [first run](history/scan_dispatch/initial/programs.json) and the [repeat](history/scan_dispatch/programs.json) agree. An unresolved result does not establish equal speed.
+Each row counts faster, unresolved and slower results for Metal over 16 inputs. A result counts as faster or slower only if the [first run](history/scan_dispatch/initial/programs.json) and the [repeat](history/scan_dispatch/programs.json) agree. An unresolved result does not establish equal speed.
 
 | Peer | Complete process | Prepared operation |
 | --- | ---: | ---: |
@@ -28,13 +28,13 @@ Each row counts faster, unresolved and slower results for Metal Lang over 16 inp
 | Clang | 16 / 0 / 0 | 11 / 5 / 0 |
 | Rust | 16 / 0 / 0 | 12 / 4 / 0 |
 
-Five 4,096-byte records with hits at 128 exposed a cost against Rust. That prepared case was open in the first run. In the repeat Metal Lang took 9.1% and 8.2% longer, with both intervals above parity. This was the only change among the 128 program classifications.
+Five 4,096-byte records with hits at 128 exposed a cost against Rust. That prepared case was open in the first run. In the repeat Metal took 9.1% and 8.2% longer, with both intervals above parity. This was the only change among the 128 program classifications.
 
 After the first run Clippy flagged a redundant identity mapping in Rust. The repeat uses the same safe fallback as the base microbenchmark, `unwrap_or(width)`. The [source patch](history/scan_dispatch/initial/source.patch) restores the exact first generator. The Rust ELF hashes changed. GNU objcopy extracted byte-identical `.text` sections for each mode across runs. Every other program, helper probe and schedule matched between runs. Both runs are kept because host conditions changed.
 
 The [timer](measure.py) measures spawn through exit or the parent handshake around work after input preparation. The handshake can dominate short operations. Allocation, copying and startup differ across implementations. The results apply to these programs. They do not rank language runtimes or isolate search throughput.
 
-The [paired runner](two_fields.py) launched 78,400 processes per run across two seeds, two timing modes, 16 inputs and five programs. After five warmup blocks, each of 240 blocks included all inputs. Every order of the five programs occurred twice per input. Every exit status, output length and digest was checked. Each seed uses geometric mean time ratios and simultaneous 95% bootstrap intervals across 128 comparisons, taking the outer bounds from individual blocks and groups of six. Both intervals and both order-specific medians on each seed must agree. For four 4 KiB records matching at 128 the prepared ratios to prior Metal Lang were 0.862 [0.819, 0.948] and 0.861 [0.822, 0.916] initially. The repeat gave 0.843 [0.802, 0.908] and 0.838 [0.800, 0.880].
+The [paired runner](two_fields.py) launched 78,400 processes per run across two seeds, two timing modes, 16 inputs and five programs. After five warmup blocks, each of 240 blocks included all inputs. Every order of the five programs occurred twice per input. Every exit status, output length and digest was checked. Each seed uses geometric mean time ratios and simultaneous 95% bootstrap intervals across 128 comparisons, taking the outer bounds from individual blocks and groups of six. Both intervals and both order-specific medians on each seed must agree. For four 4 KiB records matching at 128 the prepared ratios to prior Metal were 0.862 [0.819, 0.948] and 0.861 [0.822, 0.916] initially. The repeat gave 0.843 [0.802, 0.908] and 0.838 [0.800, 0.880].
 
 ## Helper results and regressions
 
@@ -51,9 +51,9 @@ Counts below use faster / open / slower. Agreement requires both runs to resolve
 | All 300, repeat | 70 / 220 / 10 | 10 / 91 / 199 |
 | All 300, agreement | 69 / 227 / 4 | 9 / 100 / 191 |
 
-For four calls at 4,096 bytes and hit 128, helper time ranged from 4.80% to 5.16% of prior Metal Lang across runs, placements and images. It still took 1.15 to 1.27 times libc time. At five calls it took 18.94 to 20.30 times libc time. Deferred detection helps when a task finishes before the probe. Repeating more narrow scans before a later probe costs time.
+For four calls at 4,096 bytes and hit 128, helper time ranged from 4.80% to 5.16% of prior Metal across runs, placements and images. It still took 1.15 to 1.27 times libc time. At five calls it took 18.94 to 20.30 times libc time. Deferred detection helps when a task finishes before the probe. Repeating more narrow scans before a later probe costs time.
 
-Every resolved regression against prior Metal Lang appears below. Percentages give the geometric mean increase across four image and placement combinations for that run. An open cell means the timing failed to resolve. In the mixed rows, C means comparison and S means search. Each sequence repeats four times. The CSV files include individual estimates, outer bounds and identical-code controls.
+Every resolved regression against prior Metal appears below. Percentages give the geometric mean increase across four image and placement combinations for that run. An open cell means the timing failed to resolve. In the mixed rows, C means comparison and S means search. Each sequence repeats four times. The CSV files include individual estimates, outer bounds and identical-code controls.
 
 | Operations | Bytes | First match or miss | Initial | Repeat |
 | --- | ---: | ---: | ---: | ---: |

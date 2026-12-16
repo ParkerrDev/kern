@@ -5,7 +5,7 @@ stored and displayed text. The four literal bytes `\x00` in `a\x00b` can
 appear as `NUL` in `aNULb`. A click at display byte 2 lands at model byte 1,
 while a click at display byte 3 lands at model byte 5.
 
-```metallang
+```metal
 fn main(position) = display_offset(6, 1, 5, 3, position, 4)
 ```
 

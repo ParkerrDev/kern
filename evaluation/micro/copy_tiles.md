@@ -1,14 +1,14 @@
 # Copying disjoint inputs in 16 KiB blocks
 
-**The median ratio of Metal Lang process time to prior Metal Lang was 0.9758 on 304 inputs, a 2.4% reduction.** The new build finished sooner on 233 cases, with 71 unresolved and no clear process losses. Metal Lang beat GCC C, Clang C and Rust on process time for all 304. The [previous build](comparison_wall.md) also beat all three on this measure.
+**The median ratio of Metal process time to prior Metal was 0.9758 on 304 inputs, a 2.4% reduction.** The new build finished sooner on 233 cases, with 71 unresolved and no clear process losses. Metal beat GCC C, Clang C and Rust on process time for all 304. The [previous build](comparison_wall.md) also beat all three on this measure.
 
-We kept the change for the reduction in complete process time and first-copy costs. It comes with tradeoffs. Between markers, the new build beat prior Metal Lang twice and lost three times on the original cases. It lost another six times on the separate 64-offset sweep, where 63 process comparisons improved. These results do not imply faster comparisons in a long-running process.
+We kept the change for the reduction in complete process time and first-copy costs. It comes with tradeoffs. Between markers, the new build beat prior Metal twice and lost three times on the original cases. It lost another six times on the separate 64-offset sweep, where 63 process comparisons improved. These results do not imply faster comparisons in a long-running process.
 
 ## What changed in the executable
 
 In the [previous comparison](comparison_wall.md), most time elapsed outside the markers. All five programs first copy the two inputs. The [generated C](window_comparisons.py) calls `memcpy`. The measured GCC program calls it at 0x129d and 0x12c5, Clang at 0x1347 and 0x135e. The Rust executable calls through the `memcpy` import at 0x19dea and 0x19e18. On this host, `memcpy` and `memmove` resolved to the same glibc routine, `__memcpy_avx_unaligned_erms` at library offset 0x1768c0. Its code includes vector loads, threshold checks, `rep movsb` and a streaming path. Disassembly alone cannot tell us which path won a given trial.
 
-Metal Lang uses its own [checked helper](../../native/task/runtime.s). The [measured change](history/copy_tiles/measured.patch) applies when both ranges are valid, they do not overlap, the count is at least 65,536 and a private hint records a different destination. Before, the helper wrote one byte every 4 KiB from the end, then copied the entire range forward. The new loop copies a suffix of at most 16 KiB at a time. Each block makes those early stores and immediately copies forward before moving to the preceding block. This shortens the gap between the early stores and the copy. A repeated destination still uses one forward copy. No new CPU feature is required.
+Metal uses its own [checked helper](../../native/task/runtime.s). The [measured change](history/copy_tiles/measured.patch) applies when both ranges are valid, they do not overlap, the count is at least 65,536 and a private hint records a different destination. Before, the helper wrote one byte every 4 KiB from the end, then copied the entire range forward. The new loop copies a suffix of at most 16 KiB at a time. Each block makes those early stores and immediately copies forward before moving to the preceding block. This shortens the gap between the early stores and the copy. A repeated destination still uses one forward copy. No new CPU feature is required.
 
 Both helpers start at file offset 0x13e5. In the new helper the block limit is at relative offset 0x316, the early stores begin at 0x330 and the string move is at 0x343. The helper grew from 1,333 to 1,382 bytes. The prepared comparison executable grew from 14,282 to 14,334 bytes. The word selection at 0x2873 moved to 0x28a4 with identical bytes through the comparison and decision. Code placement and the initial cache state can both affect the timed loop. This experiment does not isolate their effects.
 
@@ -18,9 +18,9 @@ The [model](../../proofs/ByteCopy.lean) proves that these stores and block moves
 
 ## Complete processes
 
-We chose process time as the primary measurement for this experiment because both input copies precede the first marker. The [launcher](measure.py) starts the clock immediately before spawning each child and stops after waiting for it to exit. This includes startup, input from memory-backed files, preparation, synchronization, work, output and shutdown. Parent fixture preparation and reply checks fall outside. The Metal Lang executables are static. The C and Rust executables load shared libraries. We cannot attribute their entire time difference to copying.
+We chose process time as the primary measurement for this experiment because both input copies precede the first marker. The [launcher](measure.py) starts the clock immediately before spawning each child and stops after waiting for it to exit. This includes startup, input from memory-backed files, preparation, synchronization, work, output and shutdown. Parent fixture preparation and reply checks fall outside. The Metal executables are static. The C and Rust executables load shared libraries. We cannot attribute their entire time difference to copying.
 
-The three counts in each cell are faster / unresolved / slower. Joint means faster than GCC C, Clang C and Rust together. A single clear loss counts as slower. Prior Metal Lang is the paired control for the compiler change. Ratios divide candidate time by reference time. The median gives every case and schedule equal weight.
+The three counts in each cell are faster / unresolved / slower. Joint means faster than GCC C, Clang C and Rust together. A single clear loss counts as slower. Prior Metal is the paired control for the compiler change. Ratios divide candidate time by reference time. The median gives every case and schedule equal weight.
 
 | Inputs | Prior Slop | GCC C | Clang C | Rust | Joint | Median vs prior |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -87,7 +87,7 @@ Both schedules must show a loss under the rule below. The brackets give the simu
 
 ## Checked copies in isolation
 
-The median of the paired estimates fell 4.9% on discarded memory and 6.9% on resident memory relative to prior Metal Lang. It fell 10.2% on the second copy. The fourth copy showed no clear gains. One aligned 1 MiB case was slower, with ratios of 1.0130 [1.0041, 1.0227] and 1.0132 [1.0021, 1.0271]. Both builds take the same repeated-destination path. We cannot separate the effect of the earlier calls from code layout and noise.
+The median of the paired estimates fell 4.9% on discarded memory and 6.9% on resident memory relative to prior Metal. It fell 10.2% on the second copy. The fourth copy showed no clear gains. One aligned 1 MiB case was slower, with ratios of 1.0130 [1.0041, 1.0227] and 1.0132 [1.0021, 1.0271]. Both builds take the same repeated-destination path. We cannot separate the effect of the earlier calls from code layout and noise.
 
 | Destination | Reference | Faster | Open | Slower | Median ratio | Range |
 | --- | --- | ---: | ---: | ---: | ---: | --- |

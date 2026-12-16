@@ -1,25 +1,25 @@
 # Moving constant vectors outside the ripple loop
 
-**AssemblyScript's improved shift loop led Metal Lang's relaxed SIMD renderer at 960 × 400 on all four engines.** Metal Lang took 1.0% longer on Node, 3.0% longer on Chromium, 3.4% longer on Firefox and 2.3% longer on WebKit. At 2,400 × 160 Metal Lang had the lower median on Node, Chromium and WebKit and tied on Firefox. These comparisons use the same shift and lookup in each language.
+**AssemblyScript's improved shift loop led Metal's relaxed SIMD renderer at 960 × 400 on all four engines.** Metal took 1.0% longer on Node, 3.0% longer on Chromium, 3.4% longer on Firefox and 2.3% longer on WebKit. At 2,400 × 160 Metal had the lower median on Node, Chromium and WebKit and tied on Firefox. These comparisons use the same shift and lookup in each language.
 
-The largest change came from moving five repeated constants in the AssemblyScript Wasm. Against the unchanged AssemblyScript relaxed loop, the new scene median fell by 66.1% in Node and 34.0% in Chromium. Firefox and WebKit medians tied. The altered module is a hand-edited control. It sets a stronger comparison target for Metal Lang than the compiler output alone.
+The largest change came from moving five repeated constants in the AssemblyScript Wasm. Against the unchanged AssemblyScript relaxed loop, the new scene median fell by 66.1% in Node and 34.0% in Chromium. Firefox and WebKit medians tied. The altered module is a hand-edited control. It sets a stronger comparison target for Metal than the compiler output alone.
 
-Moving Metal Lang's Q15 multiplier saved 2.1% on Node and 3.0% on Chromium for the scene. Firefox tied and WebKit took 2.9% longer. The original relaxed shift was still faster on the first three engines. WebKit favored the multiply, but AssemblyScript's best multiply prototype had a lower scene median than either Metal Lang multiply. The SDK retains the portable and relaxed shift builds.
+Moving Metal's Q15 multiplier saved 2.1% on Node and 3.0% on Chromium for the scene. Firefox tied and WebKit took 2.9% longer. The original relaxed shift was still faster on the first three engines. WebKit favored the multiply, but AssemblyScript's best multiply prototype had a lower scene median than either Metal multiply. The SDK retains the portable and relaxed shift builds.
 
 ## How to read the builds
 
-[Metal Lang](../../docs/web/ripples.kn) and the [AssemblyScript loop](loops.ts) compute identical 32-bit colors. Halfwords is the portable Metal Lang renderer. Relaxed uses a signed shift before a relaxed byte lookup. Q15 uses the experimental [rounded multiply](q15.md) instead. The AS prefix marks the same calculations in AssemblyScript.
+[Metal](../../docs/web/ripples.kn) and the [AssemblyScript loop](loops.ts) compute identical 32-bit colors. Halfwords is the portable Metal renderer. Relaxed uses a signed shift before a relaxed byte lookup. Q15 uses the experimental [rounded multiply](q15.md) instead. The AS prefix marks the same calculations in AssemblyScript.
 
 The [builder](hoist.py) reproduces and checks the six earlier digests before changing any Wasm. It appends vector locals and moves only constant expressions. All five reads of each moved value now refer to the same local. The original row guard, cache addresses, handling of tails and the clamp remain in place.
 
 - Local and AS local set the Q15 multiplier once before filling the column cache. The previous Q15 builds create it at each use.
-- AS all moves the multiplier, lookup table, dot weights, intensity cap, color scale and color offset. Metal Lang already sets the last five before entering the row loop.
+- AS all moves the multiplier, lookup table, dot weights, intensity cap, color scale and color offset. Metal already sets the last five before entering the row loop.
 - AS shift moves those five constants in the AssemblyScript relaxed shift loop. The shift count remains an immediate in Wasm.
 - Copy and AS copy instantiate Local and AS all again. The four patched binaries are experimental controls. The table distinguishes them from the releases and the earlier prototypes.
 
 ## What changed in the machine code
 
-In a separate optimized x86-64 capture, V8 had used `vmovd` and `vpbroadcastw` inside Metal Lang's four-vector loop to set up the multiplier. Local holds it in a vector register. Both Local and AS all now go directly from `vpaddw` to `vpmulhrsw`, `vpshufb` and `vpmaddwd`. AS local still constructs the dot weights inside the loop. AS shift uses `vpsraw` with an immediate and has no weight setup between the shuffle and dot product. WebKit already kept the multiplier in a register before this change. Its shift loop still constructs a count vector. These captures do not establish the cost of any instruction in isolation.
+In a separate optimized x86-64 capture, V8 had used `vmovd` and `vpbroadcastw` inside Metal's four-vector loop to set up the multiplier. Local holds it in a vector register. Both Local and AS all now go directly from `vpaddw` to `vpmulhrsw`, `vpshufb` and `vpmaddwd`. AS local still constructs the dot weights inside the loop. AS shift uses `vpsraw` with an immediate and has no weight setup between the shuffle and dot product. WebKit already kept the multiplier in a register before this change. Its shift loop still constructs a count vector. These captures do not establish the cost of any instruction in isolation.
 
 | Build | Wasm bytes | V8 optimized bytes |
 | --- | ---: | ---: |
@@ -31,7 +31,7 @@ In a separate optimized x86-64 capture, V8 had used `vmovd` and `vpbroadcastw` i
 | AS relaxed | 2520 | 6844 |
 | AS shift | 2220 | 7192 |
 
-Wasm and optimized sizes cover the whole module. Metal Lang also provides scalar and batch entry points. REA 6.9.0 inspected the four changed modules. The Local and AS shift artifact IDs were `ev_b3f68c3973e20700c8f380a1c6bc24a5279310b4ed34ad0c60d06129a0176aa7` and `ev_93a52ae31a1005083fc49d7676175844690f7d9626ac27da50c68602062aa9eb`. The [scene](history/hoist/scene.json) and [wide](history/hoist/wide.json) records include SHA-256 digests for every timed binary.
+Wasm and optimized sizes cover the whole module. Metal also provides scalar and batch entry points. REA 6.9.0 inspected the four changed modules. The Local and AS shift artifact IDs were `ev_b3f68c3973e20700c8f380a1c6bc24a5279310b4ed34ad0c60d06129a0176aa7` and `ev_93a52ae31a1005083fc49d7676175844690f7d9626ac27da50c68602062aa9eb`. The [scene](history/hoist/scene.json) and [wide](history/hoist/wide.json) records include SHA-256 digests for every timed binary.
 
 ## Median milliseconds per frame
 
@@ -50,7 +50,7 @@ The scene uses 960 × 400 pixels and wide uses 2,400 × 160 with a repeated suff
 
 ## Paired blocks
 
-Counts give faster, equal and slower blocks for the first build in each heading. Each engine and size has 44 pairs. Even when medians tie, results may differ within blocks. Metal Lang's relaxed shift beat AS shift nine times on Firefox at the wider size, tied thirteen times and lost twenty-two times.
+Counts give faster, equal and slower blocks for the first build in each heading. Each engine and size has 44 pairs. Even when medians tie, results may differ within blocks. Metal's relaxed shift beat AS shift nine times on Firefox at the wider size, tied thirteen times and lost twenty-two times.
 
 | Frame | Engine | Local vs Q15 | Local vs AS local | Local vs AS all | Local vs Copy | AS all vs AS q15 | AS all vs AS copy | AS shift vs AS relaxed | Relaxed vs AS shift | Halfwords vs AS halfwords |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

@@ -5,7 +5,7 @@ In Rune's example, `aaa bbb` measures 52 pixels and the target is 70.
 Balanced mode adds 18 pixels to the gap. Strict mode adds 2.4 pixels and
 leaves 15.6 pixels unfilled.
 
-```metallang
+```metal
 fn main() = fit_line(520, 700, 1, 24, 10, 0, 1, 0)
 ```
 

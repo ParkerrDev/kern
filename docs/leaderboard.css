@@ -367,3 +367,39 @@ td.range{font-size:13px;color:var(--soft)}
   .project a+a img,.lang-logo[data-mark=Rust]{filter:brightness(0) invert(1)}
   .tabs button[aria-pressed=true],.menu{background:var(--pale)}
 }
+
+/* Keep the index colors independent of the language being ranked. */
+:root {
+  --ink:#111318; --label:#49515d; --soft:#555e6c; --line:#d6dae0; --pale:#f5f6f8;
+  --blue:#255195; --hover:#153972; --track:#e9ecef; --tint:#ecf1f9;
+}
+@media (prefers-color-scheme:dark) {
+  :root {
+    --paper:#090a0d; --ink:#f6f7fa; --label:#c1c7d0; --soft:#adb4c0; --line:#2f3239;
+    --pale:#15181e; --track:#272a31; --blue:#9ec2ff; --hover:#c5daff; --tint:#192435;
+  }
+}
+header {background:linear-gradient(#101216,#060709);color:white;border-color:#2a2d33}
+.mast {--blue:#fff; --label:#bec2cb; --line:#484d57}
+.project a+a img {filter:brightness(0) invert(1)}
+.mast nav [aria-current]:after {background:linear-gradient(90deg,#87909e,white,#8995a5)}
+#ranking {padding-top:clamp(32px,4vw,62px)}
+.intro h1 {font-size:clamp(34px,4.6vw,62px);letter-spacing:-.063em;line-height:1.06;font-weight:650}
+#subtitle {margin-top:20px}
+.chart,.gridbox,#settings,.btn,.menu,.picker>button,.search,.tabs,.tabs button {border-radius:4px}
+#charts {gap:0;border-block:1px solid var(--line);margin-block:38px}
+.chart {background:var(--pale);border:0;box-shadow:none;border-radius:0}
+.chart+.chart {border-left:1px solid var(--line)}
+.chart .bar>div,.score i,.track i {
+  border-radius:1px;
+  background-image:linear-gradient(104deg,#fff1 20%,#ffffff42 46%,transparent 60%,#0001 100%);
+}
+#export,.tabs button[aria-pressed=true] {
+  background:linear-gradient(115deg,#b9c2d0,#fafbfd 35%,#c6ced9 58%,#f2f4f7);
+  color:#101216;border-color:#b8bec6;box-shadow:inset 0 1px #fff,inset 0 -1px #87919f;
+}
+#export:hover {filter:brightness(1.07)}
+@media(max-width:760px) {
+  #charts {margin-block:26px}
+  .chart+.chart {border:0;border-top:1px solid var(--line)}
+}

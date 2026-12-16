@@ -1,4 +1,4 @@
-"""Replay the Metal Lang website scenes on both Linux targets and optionally against Rune."""
+"""Replay the Metal website scenes on both Linux targets and optionally against Rune."""
 
 import argparse
 import json

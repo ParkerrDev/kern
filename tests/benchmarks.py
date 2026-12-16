@@ -2595,15 +2595,15 @@ class Pilot(unittest.TestCase):
     def test_source_aliases(self):
         for folder in (Path("examples"), Path("docs/bank")):
             for source in folder.glob("*.mlang"):
-                old = source.with_suffix(".kn" if source.name == "pig.mlang" else ".pig")
+                old = source.with_suffix(".pig")
                 self.assertEqual(source.read_bytes(), old.read_bytes(), source)
 
     def test_launch_examples(self):
         version = Path("packaging/manifest").read_text().splitlines()[0].split()[2]
         home = Path("docs/index.html").read_text()
         self.assertIn(f'v{version} <span>In development</span>', home)
-        self.assertIn(f'Metal Lang v{version}', Path("docs/bank/index.html").read_text())
-        for name in ("pig", "cart", "search", "measurements", "recent"):
+        self.assertIn(f'Metal v{version}', Path("docs/bank/index.html").read_text())
+        for name in ("round0", "cart", "search", "measurements", "recent"):
             self.assertIn(f'download="{name}.mlang"', home)
         subprocess.run(["node", "--check", "docs/sprint.js"], check=True, timeout=10)
         cases = {"clamp": [(-7, 0), (42, 42), (145, 100)],
@@ -2764,21 +2764,21 @@ class Pilot(unittest.TestCase):
         for name in ("index.html", "web/index.html", "status.html", "leaderboard.html"):
             html = Path("docs", name).read_text()
             self.assertNotIn("ParkerrDev/kern", html)
-            self.assertIn(">Metal Lang</a>", html)
+            self.assertIn(">Metal</a>", html)
             self.assertNotIn("SlopLang", html)
             self.assertNotIn("ParkerrDev/slop-lang", html)
             self.assertNotRegex(html, r">[^<]*\bKern\b")
         for asset in ("metallang.svg", "die.svg", "mark.svg"):
             self.assertNotIn("kern", Path("docs", asset).read_text().lower())
-        self.assertIn("loadMetalLang", Path("docs/web/index.html").read_text())
-        self.assertIn("./metallang check", Path("docs/index.html").read_text())
+        self.assertIn("loadMetal", Path("docs/web/index.html").read_text())
+        self.assertIn("./metal check", Path("docs/index.html").read_text())
 
     def test_page_assets(self):
         # Keep the shared theme, artwork and scripts in sync across cached pages.
         pages = {
             "index.html": ("site.css", "mark.svg", "examples.js", "race.js", "languages.js",
                            "player.js", "site.js", "data.js", "workloads.js", "standings.js", "charts.js", "search.js",
-                           "bank.js", "sprint.css", "sprint.js", "picker.js", "wordmark.svg", "bank/bank.webp"),
+                           "bank.js", "sprint.css", "sprint.js", "picker.js", "metal.webp"),
             "bank/index.html": ("../site.css", "../bank.js", "../mark.svg"),
             "status.html": ("site.css", "status.css", "mark.svg", "languages.js", "status.js"),
             "web/index.html": ("../site.css", "web.css", "../mark.svg"),
@@ -2797,9 +2797,9 @@ class Pilot(unittest.TestCase):
                 else:
                     self.assertEqual(links, [expected], name)
 
+        logo = sha256(Path("docs/mark.svg").read_bytes()).hexdigest()[:12]
+        self.assertIn(f"mark.svg?v={logo}", Path("docs/sprint.css").read_text())
         for source, assets in {
-            "bank.js": ("splat.webp", "fixed.webp", "toss.webp"),
-            "sprint.css": ("trot.webp",),
             "index.html": ("share.png",),
             "bank/index.html": ("share.png",),
         }.items():

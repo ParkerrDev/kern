@@ -4,7 +4,7 @@ Select the two occurrences of `foo` in `foo bar foo`, with the second
 selection primary and reversed. Replacing both with `🙂` produces
 `🙂 bar 🙂`. The primary caret lands at byte 13 and the secondary at 4.
 
-```metallang
+```metal
 fn main(field) = edit_pair(11,11,8,0,3,4,field)
 ```
 

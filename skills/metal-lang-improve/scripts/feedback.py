@@ -1,4 +1,4 @@
-"""Reduce a Metal Lang JSON diagnostic stream to one local repair step. No network or files."""
+"""Reduce a Metal JSON diagnostic stream to one local repair step. No network or files."""
 import json
 import sys
 
@@ -27,7 +27,7 @@ def feedback(stream):
         elif row.get("level") == "info" and row.get("success") is True:
             successes += 1
         else:
-            raise ValueError("expected Metal Lang check diagnostics")
+            raise ValueError("expected Metal check diagnostics")
     if not (errors or warnings or successes):
         raise ValueError("empty check output")
     result = dict(errors=errors, warnings=warnings, success_messages=successes)

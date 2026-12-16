@@ -1,15 +1,16 @@
 .PHONY: all solver clean
-all: metallang
+all: metal
 
 COMPILER_SOURCES := $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/float-x86_64.s native/task/workers-x86_64.s native/task/pool-x86_64.s native/task/io-x86_64.s native/task/fs-x86_64.s native/task/proc-x86_64.s native/task/files-x86_64.s native/task/json-x86_64.s native/aarch64/ops.inc
 
 COMPILER_SOURCES += src/wasm_ops.inc native/task/codecs-x86_64.s native/task/json-spans-x86_64.s native/task/json-compact-x86_64.s
 
 # Build each tool once. The original names keep existing scripts and measurements runnable.
-metallang slop kern &: $(COMPILER_SOURCES)
+metal metallang slop kern &: $(COMPILER_SOURCES)
 	mkdir -p build
 	as --64 -g src/kern.s -o build/kern.o
-	ld -z noexecstack build/kern.o -o metallang
+	ld -z noexecstack build/kern.o -o metal
+	ln -f metal metallang
 	ln -f metallang slop
 	ln -f metallang kern
 
@@ -18,7 +19,7 @@ solver:
 	uv pip install z3-solver==5.5.0.0
 
 clean:
-	rm -rf build metallang metallang-cross slop slop-cross kern kern-cross
+	rm -rf build metal metal-cross metallang metallang-cross slop slop-cross kern kern-cross
 
 .PHONY: wasm wasm-test wasm-browser wasm-bench wasm-paint
 wasm: kern
@@ -432,7 +433,7 @@ proof-controls:
 	python3 -m evaluation.proof_tasks --all > build/proof-controls.jsonl
 
 .PHONY: cross cross-test
-cross: metallang-cross
+cross: metal-cross
 
 build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/task/codecs-aarch64.s native/task/json-spans-aarch64.s native/task/json-compact-aarch64.s native/task/float-aarch64.s native/task/workers-aarch64.s native/task/pool-aarch64.s native/task/io-aarch64.s native/task/fs-aarch64.s native/task/proc-aarch64.s native/aarch64/ops.inc
 	mkdir -p build
@@ -440,9 +441,10 @@ build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/tas
 	LC_ALL=C readelf -rW build/arm-templates.o | grep -Fxq 'There are no relocations in this file.'
 	objcopy -I elf64-little -O binary --only-section=.text build/arm-templates.o $@
 
-metallang-cross slop-cross kern-cross &: $(COMPILER_SOURCES) build/arm-templates.bin
+metal-cross metallang-cross slop-cross kern-cross &: $(COMPILER_SOURCES) build/arm-templates.bin
 	as --64 -g --defsym ENABLE_ARM=1 src/kern.s -o build/cross.o
-	ld -z noexecstack build/cross.o -o metallang-cross
+	ld -z noexecstack build/cross.o -o metal-cross
+	ln -f metal-cross metallang-cross
 	ln -f metallang-cross slop-cross
 	ln -f metallang-cross kern-cross
 
@@ -674,12 +676,13 @@ cli-test: utilities
 	python3 tests/deadlines.py build/lfetch
 
 .PHONY: fmt format-test agent-controls foundations
-fmt: build/metallangfmt
+fmt: build/metalfmt
 
-build/metallangfmt build/slopfmt build/kernfmt &: native/fmt/fmt.s
+build/metalfmt build/metallangfmt build/slopfmt build/kernfmt &: native/fmt/fmt.s
 	mkdir -p build
 	as --64 $< -o build/fmt.o
-	ld -z noexecstack build/fmt.o -o build/metallangfmt
+	ld -z noexecstack build/fmt.o -o build/metalfmt
+	ln -f build/metalfmt build/metallangfmt
 	ln -f build/metallangfmt build/slopfmt
 	ln -f build/metallangfmt build/kernfmt
 
@@ -693,10 +696,11 @@ agent-controls:
 foundations: kern kern-cross
 	python3 -B tests/foundations.py
 
-build/metallang-locate build/slop-locate build/kern-locate &: native/locate/locate.s src/crc.inc
+build/metal-locate build/metallang-locate build/slop-locate build/kern-locate &: native/locate/locate.s src/crc.inc
 	mkdir -p build
 	as --64 $< -o build/locate.o
-	ld -z noexecstack build/locate.o -o build/metallang-locate
+	ld -z noexecstack build/locate.o -o build/metal-locate
+	ln -f build/metal-locate build/metallang-locate
 	ln -f build/metallang-locate build/slop-locate
 	ln -f build/metallang-locate build/kern-locate
 

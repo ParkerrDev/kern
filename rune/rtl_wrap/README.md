@@ -109,7 +109,7 @@ instructions](../rtl/README.md). Validate their hashes in the host.
 For the example above, with the font bank loaded and the 14 original
 bytes in `gb_text`, the following calls resolve both sides of the wrap.
 
-```metallang
+```metal
   let status = rw_prepare(14,0,18,16,40,0);
   if status != 0 { return status; }
   bh_caret(5,1,f32(1));
@@ -133,7 +133,7 @@ U+2029 and the selection starts at the opposite edge, x about 16.881.
 
 ## Stream and fallback
 
-Build with `./metallang-cross build rune/rtl_wrap/wrap.kn --include rune --io --target x86_64 -o "$DIR/wrap"`
+Build with `./metal-cross build rune/rtl_wrap/wrap.kn --include rune --io --target x86_64 -o "$DIR/wrap"`
 in a disposable directory specified by `DIR`. All record fields are
 four little-endian bytes. Pixel fields in results use binary32 bits.
 Send the face count 2 followed by each byte count and its font bytes
@@ -198,7 +198,7 @@ PYTHONPATH=. python3 -B -m rune.rtl_wrap.test_wrap \
 The probe measures Rune layouts, visual cluster origins, glyphs and
 line metrics independently, then queries TextFlow, visual_step and
 range_boxes. [cases.py](cases.py) repacks the Rust records and sends
-only fonts, text, options and questions to Metal Lang. Exact checks include
+only fonts, text, options and questions to Metal. Exact checks include
 signed zero, both wrap affinities, mixed runs, empty rows, overflowing
 spaces, hits outside rows and both selection directions.
 

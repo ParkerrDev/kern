@@ -6,7 +6,7 @@ On 66 scalar and 66 batch map inputs, six scalar cases and nine batch cases impr
 
 Both [scalar](kernels.kn) and [batch](bulk.kn) programs insert all key and value pairs with `put32s`. Scalar code calls `get32` twice per row. Batch code calls `get32s` on both query columns. Each reply uses one byte for presence followed by a four-byte little-endian value. Timing includes insertion and lookup. The batch results therefore measure the combined writer and reader changes.
 
-The [C program](kernels.c) keeps a separate presence flag in each 12-byte slot. In the Clang process image the loop at 0x1e35 checks presence, compares the key at 0x1e40 and wraps the next index at 0x1e48. Metal Lang uses eight-byte slots. Key zero with value zero has the same bits as an empty slot, so the table header records one plus the position of key zero or zero if absent.
+The [C program](kernels.c) keeps a separate presence flag in each 12-byte slot. In the Clang process image the loop at 0x1e35 checks presence, compares the key at 0x1e40 and wraps the next index at 0x1e48. Metal uses eight-byte slots. Key zero with value zero has the same bits as an empty slot, so the table header records one plus the position of key zero or zero if absent.
 
 The [x86-64 writer](../../native/task/runtime.s) used to search from home on every zero key in the collision loop. A zero key can be at the other end of a long cluster. After committing a row, the writer now uses the cached index directly when the next key is zero and the tag is live. In the batch process image, the move at file offset 0xce2 and sign test lead back to the store at 0xcb1. This replaces only a known key. First insertions still search from home and commit in order.
 
@@ -16,7 +16,7 @@ In a displaced map with a live tag, the batch reader formerly abandoned nearby p
 
 ## Results
 
-Cells count lower / unresolved / higher readings for Metal Lang. Prior and Earlier are the previous scalar and batch programs respectively. Other covers seven unrelated operations. The [comparison table](history/map_tag/comparisons.csv) includes intervals, duplicate outcomes and counter ranges.
+Cells count lower / unresolved / higher readings for Metal. Prior and Earlier are the previous scalar and batch programs respectively. Other covers seven unrelated operations. The [comparison table](history/map_tag/comparisons.csv) includes intervals, duplicate outcomes and counter ranges.
 
 | Inputs | Slop caller | Against | Prepared time | Process time | Instructions | Peak RSS | Minor faults |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -72,7 +72,7 @@ Many inputs paid a small instruction cost. For example the unrelated 4 KiB byte 
 
 ## Method
 
-The [collector](map_tag.py) starts at `b4e052a` and changes only `native/task/runtime.s`. The [program and host records](history/map_tag/programs.json) pin both baseline programs in both modes to the [scalar](history/store_offset/programs.json) and [batch](history/map_near/programs.json) archives. All six peer binaries match both studies. Metal Lang uses `--io --no-solver --target x86_64 --opt`, Clang and GCC compile C17 at `-O3`, and Rust uses the locked release profile. The peers differ in representation and allocation. Integration on `3391f16` and `8278049` reproduced all four optimized Metal Lang programs byte for byte. Compiler counts refer to the isolated change on `b4e052a`.
+The [collector](map_tag.py) starts at `b4e052a` and changes only `native/task/runtime.s`. The [program and host records](history/map_tag/programs.json) pin both baseline programs in both modes to the [scalar](history/store_offset/programs.json) and [batch](history/map_near/programs.json) archives. All six peer binaries match both studies. Metal uses `--io --no-solver --target x86_64 --opt`, Clang and GCC compile C17 at `-O3`, and Rust uses the locked release profile. The peers differ in representation and allocation. Integration on `3391f16` and `8278049` reproduced all four optimized Metal programs byte for byte. Compiler counts refer to the isolated change on `b4e052a`.
 
 Four exploratory rounds informed the choice of implementation. Starting at home instead of trying adjacent replacements slowed several collision cases. Removing the four-slot comparison hurt edge-five. Pilot samples are excluded. The study retains 62 previous map cases, 14 controls and four additional map inputs chosen before the full run. The new wrap cases begin a cluster at the last slot with zero at slot zero. The update cases displace zero behind one or nine keys and alternate its payload between zero and random words.
 

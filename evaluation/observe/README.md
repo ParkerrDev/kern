@@ -1,11 +1,11 @@
-# Measure a Metal Lang run
+# Measure a Metal run
 
 Use this when a test gets faster, the system is busy, or a compiler change takes more repair attempts than expected. The result binds every trial to a local timeline. **Every observation stays at `NOT_RUN` for independent acceptance.** Read [the acceptance ledger](../README.md) separately.
 
 From a Linux checkout with Python 3.11 or newer, choose a new output path per run.
 
 ```sh
-make metallang
+make metal
 python3 -m evaluation.observe self -o build/self.json
 python3 -m evaluation.observe report build/self.json
 python3 -m evaluation.observe report build/self.json --processes 15
@@ -19,7 +19,7 @@ The general wrapper passes the command's output through and returns its exit sta
 
 ## What was timed
 
-`self` needs a C compiler. It tests the current `./metallang` on the public clamp fixture. Two warmup blocks precede 31 measured blocks by default. Increase `--rounds` to cover more of the host timeline. Each block shuffles the following operations.
+`self` needs a C compiler. It tests the current `./metal` on the public clamp fixture. Two warmup blocks precede 31 measured blocks by default. Increase `--rounds` to cover more of the host timeline. Each block shuffles the following operations.
 
 - Launch `/usr/bin/true` as a control. Loader costs differ between programs. Never subtract it from another time.
 - Check the program alone and with its independent exact specification, then build a native image. Check the image digest and eight boundary outputs.
@@ -43,8 +43,8 @@ python3 -m evaluation.leaderboard.stream --cpu 10 -o build/stream.json
 ```
 
 1. Pin the compiler binary, program sources, flags, workloads and expected results before timing. Check that failures are counted. Both sides must do equivalent work. Review allocation, parsing, algorithms, overflow behavior, libraries, threads and output. Use the exact referenced source and respect its license.
-2. `compare` checks the source and timer hashes, complete trials, matching conditions receipt and each timed job. It reports ratios of medians. At 30 or more blocks it also uses [paired log ratios](../stats/timings.py) with 10,000 bootstrap draws and simultaneous intervals across the 15 task and cost combinations for the selected peer. A ratio below one favors Metal Lang. A range spanning one leaves the direction uncertain. Selecting additional peers expands the family beyond this correction. Reused inputs and time trends can break the independence assumption.
-3. Inspect the raw workload before changing the compiler. [The stream experiment](../leaderboard/stream.py) compares the shipped [Metal Lang branch](../leaderboard/program.kn), a temporary signed mask and [C's absolute difference](../leaderboard/program.c). Each difference fits in -255 through 255. The mask selects the negative differences. The runner verifies random, constant, alternating and ramp inputs against a separate sum, shuffles all three variants within 31 retained blocks and reports all eight contrasts together. A random-input win can coexist with predictable-input regressions. None of the experimental variants replaces public scores.
+2. `compare` checks the source and timer hashes, complete trials, matching conditions receipt and each timed job. It reports ratios of medians. At 30 or more blocks it also uses [paired log ratios](../stats/timings.py) with 10,000 bootstrap draws and simultaneous intervals across the 15 task and cost combinations for the selected peer. A ratio below one favors Metal. A range spanning one leaves the direction uncertain. Selecting additional peers expands the family beyond this correction. Reused inputs and time trends can break the independence assumption.
+3. Inspect the raw workload before changing the compiler. [The stream experiment](../leaderboard/stream.py) compares the shipped [Metal branch](../leaderboard/program.kn), a temporary signed mask and [C's absolute difference](../leaderboard/program.c). Each difference fits in -255 through 255. The mask selects the negative differences. The runner verifies random, constant, alternating and ramp inputs against a separate sum, shuffles all three variants within 31 retained blocks and reports all eight contrasts together. A random-input win can coexist with predictable-input regressions. None of the experimental variants replaces public scores.
 4. Treat rankings as hypotheses. Retain all slow trials. Re-run the same experiment under a different order, on a quiet machine and with independent builds. Never promote an isolated result to a language-wide win.
 
 ## Read the load report

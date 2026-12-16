@@ -2,11 +2,11 @@
 
 ## Compile an integer query
 
-Metal Lang can evaluate a query while compiling a pure program. This example
+Metal can evaluate a query while compiling a pure program. This example
 drops the refund, groups five sales by district and sorts the three
 totals. The second total is 12.
 
-```metallang
+```metal
 table sales {
   district fee
   2 3
@@ -25,8 +25,8 @@ Build [the program](../examples/totals.kn) with a
 8, 12 and 14 at indices 0, 1 and 2, and -1 everywhere else.
 
 ```sh
-make metallang
-./metallang build examples/totals.kn --spec examples/specs/prices.kn --order --no-solver -o build/totals
+make metal
+./metal build examples/totals.kn --spec examples/specs/prices.kn --order --no-solver -o build/totals
 build/totals 1
 ```
 
@@ -56,7 +56,7 @@ The forms reader evaluates a query against one earlier table, query or coordinat
 Here, filtering out quantities below two leaves three sales. Grouping
 them by region puts north first with a total of ten.
 
-```metallang
+```metal
 table sales {
   id region qty
   1 north 3
@@ -77,7 +77,7 @@ north 10 2
 west 5 1
 ```
 
-The example law checks the resulting Metal Lang program. The Python query
+The example law checks the resulting Metal program. The Python query
 reader runs before compilation and remains trusted.
 
 ## Read a query from left to right
@@ -148,7 +148,7 @@ integer columns. One task asks for the sum and count per department,
 ordered by total quantity. Equal totals keep their first appearance
 order. SQLite uses the earliest row number to break ties.
 
-```metallang
+```metal
 query q{t dept sum(qty) count() -sum_qty}
 ```
 
@@ -156,13 +156,13 @@ query q{t dept sum(qty) count() -sum_qty}
 select dept,sum(qty),count(*) from t group by dept order by 2 desc,min(rowid)
 ```
 
-| Tokenizer | Metal Lang body | Metal Lang named | SQLite | Brief and Metal Lang named | Brief and SQLite |
+| Tokenizer | Metal body | Metal named | SQLite | Brief and Metal named | Brief and SQLite |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | o200k_base | 104 | 141 | 165 | 522 | 546 |
 | cl100k_base | 104 | 139 | 165 | 520 | 546 |
 | p50k_base | 131 | 170 | 197 | 574 | 601 |
 
-Each total adds ten separately encoded queries. Metal Lang named includes
+Each total adds ten separately encoded queries. Metal named includes
 `query q{…}`. SQLite uses the SELECT alone. The last two columns
 add the separately encoded task brief to each query. On all three
 tokenizers the named form used fewer tokens on seven tasks, tied on

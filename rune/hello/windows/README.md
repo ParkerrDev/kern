@@ -1,6 +1,6 @@
 # Lights on Windows
 
-Metal Lang handles the switch state, hit testing, accessibility state and spring.
+Metal handles the switch state, hit testing, accessibility state and spring.
 The [Win32 host](host.c) draws the caption and [switch](raster.h), passes input
 to the checked scene and exposes a native checkbox named Lights. Windows scales
 the 320 by 200 point scene at higher display settings.
@@ -49,7 +49,7 @@ machine and GUI subsystem. It emulates each entry point with only the command
 line and process exit calls available. It also checks for rejection of an extra
 argument and a one-bit change in the embedded module.
 
-The proof covers [the Metal Lang scene](../spec.kn). The bridge, Win32 calls, message
+The proof covers [the Metal scene](../spec.kn). The bridge, Win32 calls, message
 handling and rasterizer remain trusted code. Native window testing is separate.
 On Windows, check that dragging out before release cancels a click, dragging back
 in re-arms it, holding Space never repeats and Narrator reports the changed

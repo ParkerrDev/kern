@@ -120,7 +120,7 @@ accessible memory.
 We built [lfields](../utilities/lfields.kn) from the same source using
 this runtime and the [previous compiler](https://github.com/ParkerrDev/metal-lang/commit/0bc74042a62dfa6d08173fdf29bb64a5128779f2).
 The executable grew from 41,684 to 41,712 bytes. The timed builds
-preceded the [Metal Lang rename](https://github.com/ParkerrDev/metal-lang/commit/7385019fb7a3dbbb299c0272e67dbde94cc2312d).
+preceded the [Metal rename](https://github.com/ParkerrDev/metal-lang/commit/7385019fb7a3dbbb299c0272e67dbde94cc2312d).
 Both rebuilt executables matched their timed counterparts byte for byte. We also ran Blood bawk
 0.1.1 on all 28 [threshold commands](../evaluation/cli/thresholds.py).
 The table counts comparisons where the simultaneous 95% interval for

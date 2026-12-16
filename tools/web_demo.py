@@ -1,4 +1,4 @@
-"""Bundle the reviewed Metal Lang web example for use without an HTTP server."""
+"""Bundle the reviewed Metal web example for use without an HTTP server."""
 import base64
 from pathlib import Path
 import re
@@ -6,7 +6,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "docs/web"
-OUT = ROOT / "build/metallang-web.html"
+OUT = ROOT / "build/metal-web.html"
 
 
 def data(file, mime):
@@ -38,7 +38,7 @@ def bundle():
         page = page.replace(link, f'href="{data(WEB / name, mime)}" download="{name}"')
 
     bindings = (WEB / "kern.mjs").read_text()
-    demo = (WEB / "demo.mjs").read_text().removeprefix("import { loadMetalLang } from './metallang.mjs'")
+    demo = (WEB / "demo.mjs").read_text().removeprefix("import { loadMetal } from './metal.mjs'")
     for name in ("ripples.wasm", "ripples-simd.wasm"):
         binary = (WEB / name).read_bytes()
         url = f"new URL('{name}', import.meta.url)"
@@ -47,7 +47,7 @@ def bundle():
         # The loader selects one of the two embedded download URLs before fetching.
         source = f"""document.querySelector('a[download="{name}"]').href"""
         demo = demo.replace(url, source)
-    script = f'<script type="module">{bindings}\nconst loadMetalLang = loadKern;\n{demo}</script>'
+    script = f'<script type="module">{bindings}\nconst loadMetal = loadKern;\n{demo}</script>'
     return page.replace('<script type="module" src="demo.mjs"></script>', script)
 
 

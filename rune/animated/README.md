@@ -1,6 +1,6 @@
 # Play an animated image
 
-Metal Lang reads frame delays from GIF, animated WebP and APNG files. Ask for any number of sample times in one request, up to 65,536. Each answer contains a zero-based frame index and the next change in seconds from the start. The GIF program also decodes a selected frame to straight-alpha RGBA8. Both programs run without a codec library.
+Metal reads frame delays from GIF, animated WebP and APNG files. Ask for any number of sample times in one request, up to 65,536. Each answer contains a zero-based frame index and the next change in seconds from the start. The GIF program also decodes a selected frame to straight-alpha RGBA8. Both programs run without a codec library.
 
 For repeated draws, use the [playback cache](../playback). It decodes GIF, APNG and lossless WebP frames in one forward pass and keeps each selected frame with its mip levels for Paint.
 
@@ -15,7 +15,7 @@ python3 -B -m rune.animated rune/animated/fixtures/three.webp \
   --timing build/timing --plays 1 --at 0 0.1 0.111 1.5
 ```
 
-At 0.1 seconds Metal Lang selects frame 1. At 0.111 it selects frame 2. At 1.5 it holds frame 2 and returns `null` for the next change. A delay of 10 ms or less lasts 100 ms, following [Rune's timing rule](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-image/src/animated/scan.rs). Negative times start at zero. The caller supplies the total number of plays. Zero, the default, repeats indefinitely. The task does not extract loop counts from the file.
+At 0.1 seconds Metal selects frame 1. At 0.111 it selects frame 2. At 1.5 it holds frame 2 and returns `null` for the next change. A delay of 10 ms or less lasts 100 ms, following [Rune's timing rule](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-image/src/animated/scan.rs). Negative times start at zero. The caller supplies the total number of plays. Zero, the default, repeats indefinitely. The task does not extract loop counts from the file.
 
 ## Decode a GIF
 
@@ -63,6 +63,6 @@ python3 -B -m rune.animated.gif_capture --check --image path/to/libimage-HASH.rl
 
 Extract [animated.zip](https://parkerrdev.github.io/metal-lang/downloads/animated.zip) and run `python3 -B replay.py` from the extracted directory. Use `python -B replay.py` on Windows. On Unix, if your extractor removed executable permissions, run `chmod +x */gif */timing` first. The replay selects programs for the host CPU and operating system. It requires Python 3.10 or newer and works offline.
 
-[Each native run](../../docs/animated-replay.json) matched 2,080 samples across 159 timelines, 18 GIF draws including six final holds and 37 rejections. The [workflow](https://github.com/ParkerrDev/metal-lang/actions/runs/49264744961) tested x86-64 and ARM64 on Linux, macOS and Windows. The [archive checksum](https://parkerrdev.github.io/metal-lang/downloads/animated.sha256) covers the programs, their Metal Lang sources, the inputs and the replay scripts.
+[Each native run](../../docs/animated-replay.json) matched 2,080 samples across 159 timelines, 18 GIF draws including six final holds and 37 rejections. The [workflow](https://github.com/ParkerrDev/metal-lang/actions/runs/49264744961) tested x86-64 and ARM64 on Linux, macOS and Windows. The [archive checksum](https://parkerrdev.github.io/metal-lang/downloads/animated.sha256) covers the programs, their Metal sources, the inputs and the replay scripts.
 
 To rebuild the archive from the extracted workflow artifact, run `python3 -B -m rune.animated.download animated-kits docs/animated-replay.json build/animated.zip`. Run `python3 -B -m unittest rune.animated.test_download` to check the published files in a checkout.

@@ -1,6 +1,6 @@
 # CPU controls
 
-Each file is a complete Linux assembly program with its own entry point, raw modular addition, bounded byte scan and bounded byte copy. These are native reference implementations for the [public assembly fixtures](../../evaluation/micro/README.md). The programs use no interpreter, dynamic loader, C runtime or external utility at run time. The existing Metal Lang source compiler still targets x86-64. These programs have a separate assembly build path.
+Each file is a complete Linux assembly program with its own entry point, raw modular addition, bounded byte scan and bounded byte copy. These are native reference implementations for the [public assembly fixtures](../../evaluation/micro/README.md). The programs use no interpreter, dynamic loader, C runtime or external utility at run time. The existing Metal source compiler still targets x86-64. These programs have a separate assembly build path.
 
 Run `python3 tests/native.py` from the repository root on native x86-64 or AArch64 Linux with Clang's assembler, GNU ld and readelf. For supplemental tests on an x86-64 host with LLD and QEMU user mode, use `python3 tests/native.py --target aarch64 --emulate`. The [manual workflow](../../.github/workflows/cpu-controls.yml) runs the native checks on two Linux runner architectures. No timing from this workflow qualifies for an H1 or H2 gate.
 

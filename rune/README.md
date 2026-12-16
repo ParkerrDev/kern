@@ -1,8 +1,8 @@
-# Rune in Metal Lang
+# Rune in Metal
 
 This is a partial rewrite of [Rune](https://github.com/anomalyco/rune/tree/6310d14246e7dc3955f74990ef5604388c18e086).
 The first working application is the [Lights example](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/examples/hello/src/main.rs).
-Metal Lang handles layout, hit testing, activation, accessibility state and spring motion. The [GTK 4](hello/host.c), [AppKit](hello/macos) and [Win32](hello/windows) hosts schedule frames, handle input, draw the scene and expose the switch to the OS.
+Metal handles layout, hit testing, activation, accessibility state and spring motion. The [GTK 4](hello/host.c), [AppKit](hello/macos) and [Win32](hello/windows) hosts schedule frames, handle input, draw the scene and expose the switch to the OS.
 
 [Todo](todo) adds a scrolling list, row identity through edits, keyboard navigation and two animation modes. Run `make solver todo` and `./build/rune-todo` on x86-64 Linux, or [download a kit](https://parkerrdev.github.io/metal-lang/?program=todo#ports). The [six native builds](../docs/todo-replay.json) each replayed 44 scenarios from the upstream application.
 
@@ -48,9 +48,9 @@ Copy the matching directory from `build/lights` to the target computer. Choose `
 | [macOS](hello/macos) with Xcode command line tools | `python3 -B replay.py` | `open Lights.app` |
 | [Windows](hello/windows) with Python 3 | `python -B replay.py` | `.\Lights.exe` |
 
-The [builder](hello/kits.py) checks that all three systems get identical Metal Lang module bytes per CPU. Linux and macOS link against their own SDKs. Windows receives a complete executable. The [replay](hello/replay.py) checks the machine and embedded module digest, then runs the application's [scene self-test](hello/selftest.h). The digest detects a mismatch with the supplied kit. It cannot authenticate a download.
+The [builder](hello/kits.py) checks that all three systems get identical Metal module bytes per CPU. Linux and macOS link against their own SDKs. Windows receives a complete executable. The [replay](hello/replay.py) checks the machine and embedded module digest, then runs the application's [scene self-test](hello/selftest.h). The digest detects a mismatch with the supplied kit. It cannot authenticate a download.
 
-All six host applications [passed the native replay](https://github.com/ParkerrDev/metal-lang/actions/runs/49228235579). The [receipts](../docs/lights-replay.json) record the exact revision, CPU, module hash and executable size. The [native workflow](../.github/workflows/lights.yml) runs without a display. It exercises the linked scene, including neighboring edge positions, keyboard and accessibility activation, 66 ticks, reduced motion and invalid state. Testing window input, graphics and assistive technology requires a separate interactive run on each system. The proof covers the Metal Lang function. The platform adapters and [shared transition code](hello/scene.h) are trusted.
+All six host applications [passed the native replay](https://github.com/ParkerrDev/metal-lang/actions/runs/49228235579). The [receipts](../docs/lights-replay.json) record the exact revision, CPU, module hash and executable size. The [native workflow](../.github/workflows/lights.yml) runs without a display. It exercises the linked scene, including neighboring edge positions, keyboard and accessibility activation, 66 ticks, reduced motion and invalid state. Testing window input, graphics and assistive technology requires a separate interactive run on each system. The proof covers the Metal function. The platform adapters and [shared transition code](hello/scene.h) are trusted.
 
 To reproduce the published ZIPs, run `python3 -B tools/lights_downloads.py build/lights --check` with the kits from the recorded workflow. The build used Ubuntu 24.04 and LLVM 18. Other toolchains may produce different object files and executables.
 
@@ -58,7 +58,7 @@ To reproduce the published ZIPs, run `python3 -B tools/lights_downloads.py build
 
 Each row is a piece of an upstream library. The tests exercise external laws and compare results with separately computed answers or fixtures.
 
-| Source in Metal Lang | What it computes |
+| Source in Metal | What it computes |
 | --- | --- |
 | [Layout](layout/layout.kn) | Centering and placement of a measured pair |
 | [Flex](flex) | Two children with grow and shrink weights, limits and aspect transfer |
@@ -69,7 +69,7 @@ Each row is a piece of an upstream library. The tests exercise external laws and
 | [Accessibility](a11y) | Properties of resolved controls |
 | [Scale](scale) | Translation policies and two-edge pixel snapping in fixed point |
 | [Color](color) | Hex color parsing and premultiplied linear-light interpolation |
-| [Paint](paint) | [Replay the Metal Lang mark](paint#replay-the-metallang-mark). The CPU renderer draws clip masks, text from an atlas, gradients, strokes, shadows, [RGBA images](paint#rgba-images), [backdrop filters](paint#backdrop-filters), [Gaussian blur](paint#gaussian-layer-blur) and [transformed layers](paint#transformed-layers). All six [native desktop runs](../docs/paint-replay.json) matched 149 Rune frames plus 15 blur scenes, 28 image scenes and 17 backdrop scenes with independently calculated pixels. Separate x86-64 Linux and emulated ARM64 Linux tests covered 256 generated frames and 256 transformed versions. |
+| [Paint](paint) | [Replay the Metal mark](paint#replay-the-metallang-mark). The CPU renderer draws clip masks, text from an atlas, gradients, strokes, shadows, [RGBA images](paint#rgba-images), [backdrop filters](paint#backdrop-filters), [Gaussian blur](paint#gaussian-layer-blur) and [transformed layers](paint#transformed-layers). All six [native desktop runs](../docs/paint-replay.json) matched 149 Rune frames plus 15 blur scenes, 28 image scenes and 17 backdrop scenes with independently calculated pixels. Separate x86-64 Linux and emulated ARM64 Linux tests covered 256 generated frames and 256 transformed versions. |
 | [Damage](damage) | Scroll copy regions and dirty coverage |
 | [Image](image) | Whole-pixel placement at rest |
 | [Image reduction](mips) | Generate linear-light mip levels, select one for each draw and pack the selected levels into [multiple pages](paint/pages.md). The [six native runs](../docs/mip-replay.json) matched 88 levels and 198 selections each. |

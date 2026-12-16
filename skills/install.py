@@ -1,4 +1,4 @@
-"""Install a Metal Lang skill together with the upstream improvement workflow."""
+"""Install a Metal skill together with the upstream improvement workflow."""
 import argparse
 import os
 from pathlib import Path

@@ -7,7 +7,7 @@
 Use a Linux x86-64 host with Lean 4.34.0 (commit `293d5d0c0c3f3dded4688b3ccd6a33939ac5102b`), its bundled `leanchecker`, the cross-build tools and `qemu-aarch64-static`.
 
 ```sh
-make metallang metallang-cross
+make metal metal-cross
 lean -j1 -t0 -DwarningAsError=true proofs/Traversal.lean
 python3 -B tests/traversal_proofs.py --out build/traversal-replay
 ```

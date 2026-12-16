@@ -14,5 +14,5 @@ fn main(x,y,cx,cy,t) ens 4278190080 <= out <= 4294967295 = {
   let i = max(0,4-min(p,32-p));
   let j = max(0,4-min(q,32-q));
   let glow = min(8,2*i+j);
-  4278979851+glow*859671
+  4279109895+glow*1973532
 }

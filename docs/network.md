@@ -1,4 +1,4 @@
-# HTTP transfers in Metal Lang
+# HTTP transfers in Metal
 
 Build on x86-64 Linux with GNU binutils, Make, glibc 2.34 or newer and OpenSSL development libraries. The checked budget and redirect helpers require Z3. Run the public transport tests with Python 3 and an OpenSSL CLI supporting explicit certificate dates. All test endpoints use loopback.
 
@@ -56,6 +56,6 @@ The [transfer program](../utilities/lfetch.kn) can read one bearer token from a 
 
 The origin must be HTTPS. After verifying its identity, the host reads to EOF with a maximum of 1,024 token bytes and one optional LF. The token must satisfy the [RFC 6750 bearer grammar](https://www.rfc-editor.org/rfc/rfc6750.html#section-2.1). Empty input, embedded newlines, non-ASCII bytes and malformed padding fail before request transmission. Padding is permitted only at the end. The client rejects extra `-H` headers and `@FILE` or `@-` uploads in this mode to keep the credential input separate. Ordinary literal bodies remain available.
 
-Only the initial request receives the bearer. Even a redirect to the same origin cannot reuse it. Metal Lang constructs the request prefix and line endings. The host requires an unused first authenticated stream, an exact field prefix and no earlier header terminator. It sends the prefix and private token before returning to Metal Lang. Sending can still fail partway through.
+Only the initial request receives the bearer. Even a redirect to the same origin cannot reuse it. Metal constructs the request prefix and line endings. The host requires an unused first authenticated stream, an exact field prefix and no earlier header terminator. It sends the prefix and private token before returning to Metal. Sending can still fail partway through.
 
-The ordinary `-H` path treats its argument as public bytes. A process argument is already exposed before Metal Lang parses it. Keep actual credentials out of arguments, uploaded bodies and URLs. Read the [secret boundary](tasks.md#opaque-bearer-input) before relying on any of these checks.
+The ordinary `-H` path treats its argument as public bytes. A process argument is already exposed before Metal parses it. Keep actual credentials out of arguments, uploaded bodies and URLs. Read the [secret boundary](tasks.md#opaque-bearer-input) before relying on any of these checks.

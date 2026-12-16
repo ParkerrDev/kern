@@ -23,12 +23,12 @@
 .equ TASK,274
 
 .section .rodata
-usage:      .asciz "Usage: metallangfmt [--check] FILE\n"
-read_error: .asciz "metallangfmt: cannot read file\n"
-out_error:  .asciz "metallangfmt: write failed\n"
-size_error: .asciz "metallangfmt: input or formatted output exceeds 8 MiB\n"
-lex_error:  .asciz "metallangfmt: invalid byte, string or token length\n"
-pair_error: .asciz "metallangfmt: unbalanced delimiters\n"
+usage:      .asciz "Usage: metalfmt [--check] FILE\n"
+read_error: .asciz "metalfmt: cannot read file\n"
+out_error:  .asciz "metalfmt: write failed\n"
+size_error: .asciz "metalfmt: input or formatted output exceeds 8 MiB\n"
+lex_error:  .asciz "metalfmt: invalid byte, string or token length\n"
+pair_error: .asciz "metalfmt: unbalanced delimiters\n"
 check_flag: .asciz "--check"
 .balign 8
 ignore_pipe: .quad 1,0,0,0

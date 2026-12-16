@@ -1,6 +1,6 @@
 # External post-quantum provider checks
 
-This directory exercises OpenSSL outside Metal Lang. The compiler and runtime do not link these evaluation tools. The [catalog](../catalog/benchmark_suites.json) contains 25 BS-PQ cases. The harness covers provider behavior in cases 0001 through 0018 and an isolated signing workflow in 0025. Each receipt explicitly leaves M1 scoring closed.
+This directory exercises OpenSSL outside Metal. The compiler and runtime do not link these evaluation tools. The [catalog](../catalog/benchmark_suites.json) contains 25 BS-PQ cases. The harness covers provider behavior in cases 0001 through 0018 and an isolated signing workflow in 0025. Each receipt explicitly leaves M1 scoring closed.
 
 ## Reproduce
 
@@ -8,7 +8,7 @@ Use little-endian Linux, Python 3.11 or later, GNU C++17, OpenSSL 4.1.1 headers 
 
 ```sh
 make
-./metallang build bench/clamp.kn --no-solver -o build/pq-example
+./metal build bench/clamp.kn --no-solver -o build/pq-example
 python3 evaluation/pq/check.py --fetch --artifact build/pq-example
 python3 evaluation/pq/check.py --vectors --artifact build/pq-example
 python3 evaluation/pq/test_pq.py

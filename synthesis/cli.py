@@ -1,5 +1,5 @@
 #!/usr/bin/env -S python3 -IB
-"""Filesystem and compiler driver. Dispatch Metal Lang synthesis and checked graph experiments."""
+"""Filesystem and compiler driver. Dispatch Metal synthesis and checked graph experiments."""
 
 import argparse
 from hashlib import sha256
@@ -308,7 +308,7 @@ def search(args, work):
         run(KERN, "check", publish / data_file, "--no-solver")
     if accepted:
         tokens = kn.vector("kgp1", [program.inputs, *program.tokens])
-        require(token_source(tokens.encode()) == program, "Metal Lang list round trip failed")
+        require(token_source(tokens.encode()) == program, "Metal list round trip failed")
         (publish / "tokens.kn").write_text(tokens)
         source.rename(publish / "winner.kn")
         binary.rename(publish / "winner")
@@ -326,14 +326,14 @@ def convert(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="metallang synth", description="Synthesize programs, experiments and 3D shapes.")
+    parser = argparse.ArgumentParser(prog="metal synth", description="Synthesize programs, experiments and 3D shapes.")
     commands = parser.add_subparsers(dest="command", required=True)
     evolve = commands.add_parser("search", help="fit examples, then check the compiled winner")
-    evolve.add_argument("train", type=Path, help="Metal Lang table or sample function")
+    evolve.add_argument("train", type=Path, help="Metal table or sample function")
     evolve.add_argument("-o", "--output", type=Path, required=True, help="new run directory")
-    evolve.add_argument("--policy", type=Path, help="optional Metal Lang engine and sampling settings")
+    evolve.add_argument("--policy", type=Path, help="optional Metal engine and sampling settings")
     evolve.add_argument("--holdout", type=Path, help="independent rows for final replay")
-    evolve.add_argument("--spec", type=Path, help="require an independent Metal Lang proof")
+    evolve.add_argument("--spec", type=Path, help="require an independent Metal proof")
     evolve.add_argument("--budget", type=int, default=10000, help="cumulative attempts including seeds")
     evolve.add_argument("--seed", type=int, default=1)
     evolve.add_argument("--length", type=int, default=12, help="maximum tokens, 1 to 24")
@@ -341,14 +341,14 @@ def main():
     evolve.add_argument("--approximate", action="store_true", help="permit mismatched rows")
     objective = evolve.add_mutually_exclusive_group()
     objective.add_argument("--metric", choices=METRICS[:-1], default="absolute")
-    objective.add_argument("--loss", type=Path, help="pure Metal Lang fn loss(predicted,expected)")
+    objective.add_argument("--loss", type=Path, help="pure Metal fn loss(predicted,expected)")
     start = evolve.add_mutually_exclusive_group()
     start.add_argument("--resume", type=Path, help="checkpoint.kn from an earlier budget")
     start.add_argument("--start", type=Path, help="score this KGP1 seed after the identity")
     replay = commands.add_parser("replay", help="evaluate five-field floating point programs")
-    replay.add_argument("file", type=Path, help="Metal Lang profile, gene table and inputs")
-    for name, help_text in (("encode", "encode canonical source as a Metal Lang list"),
-                            ("decode", "turn a token list into standalone Metal Lang source")):
+    replay.add_argument("file", type=Path, help="Metal profile, gene table and inputs")
+    for name, help_text in (("encode", "encode canonical source as a Metal list"),
+                            ("decode", "turn a token list into standalone Metal source")):
         command = commands.add_parser(name, help=help_text)
         command.add_argument("file", type=Path)
         if name == "encode":
@@ -419,4 +419,4 @@ if __name__ == "__main__":
         sys.exit(main())
     except (ValueError, KeyError, TypeError, OverflowError, OSError, RecursionError,
             subprocess.TimeoutExpired) as error:
-        sys.exit(f"metallang synth: {error}")
+        sys.exit(f"metal synth: {error}")

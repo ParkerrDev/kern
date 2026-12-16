@@ -19,12 +19,12 @@ copies a district with `^` and selects a fee by row. From the repository root
 run the following commands on x86-64 Linux with GNU binutils.
 
 ```sh
-make metallang
-./metallang build examples/rates.kn --spec examples/specs/prices.kn --order --no-solver -o build/rates
+make metal
+./metal build examples/rates.kn --spec examples/specs/prices.kn --order --no-solver -o build/rates
 build/rates 1
 ```
 
-The result is 12. Metal Lang rejects unguarded lookups. See the [language rules](../docs/language.md#native-integer-tables)
+The result is 12. Metal rejects unguarded lookups. See the [language rules](../docs/language.md#native-integer-tables)
 for the names and bounds. The [native tests](../tests/native_tables.py)
 check all 741 cells in the four numeric tables from the [token study](../docs/form-tokens.csv)
 on Linux x86-64 and emulated ARM64. The eight remaining examples contain text or nulls.
@@ -83,7 +83,7 @@ the input and its canonical spelling with all carets expanded must fit in
   numbers.
 * `to_csv(table)` emits a header and CRLF-terminated records. Null is an
   unquoted empty field. Empty text is a quoted empty field. CSV readers
-  can collapse those values or skip blank lines. Use the Metal Lang body to
+  can collapse those values or skip blank lines. Use the Metal body to
   preserve types and nulls across readers.
 
 Run `python3 -B -m unittest discover -s tests -p forms_table.py` to check

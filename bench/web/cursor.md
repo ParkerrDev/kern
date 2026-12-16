@@ -1,14 +1,14 @@
 # Byte offsets for a rolling sum
 
-On Node and Chromium, Metal Lang’s [rolling sum](../../docs/web/rolling.kn) took **25.4% to 29.5% less time** on scattered rejections than [ada4f07](window.md). In all four engine and width combinations, Metal Lang also beat the fastest peer. The saving against that peer ranged from 5.5% to 18.2% across 16 pairs of schedule medians. The fastest competitor was either C select or the new C bytes loop.
+On Node and Chromium, Metal’s [rolling sum](../../docs/web/rolling.kn) took **25.4% to 29.5% less time** on scattered rejections than [ada4f07](window.md). In all four engine and width combinations, Metal also beat the fastest peer. The saving against that peer ranged from 5.5% to 18.2% across 16 pairs of schedule medians. The fastest competitor was either C select or the new C bytes loop.
 
 Valid i32 readings took 5.0% to 7.9% less time on Node than they did with ada4f07. All four medians were below [2932f27](rolling.md) as well, though the difference from that older compiler was within control variation in at least one schedule. Clustered errors cost 5.3% to 6.9% more time on Node i64 than with ada4f07.
 
-Against all peers Metal Lang recorded **11 leads, seven ties, 36 uncertain cases and two losses**. On Node i32, clustered errors took 8.0% to 11.5% longer than C groups. On WebKit i32 with every reading rejected, Metal Lang took 2.5 to 3 ms against 1 to 2 ms for the fastest peer. WebKit i64 was slower in all four schedules on that same input, but control variation makes it uncertain.
+Against all peers Metal recorded **11 leads, seven ties, 36 uncertain cases and two losses**. On Node i32, clustered errors took 8.0% to 11.5% longer than C groups. On WebKit i32 with every reading rejected, Metal took 2.5 to 3 ms against 1 to 2 ms for the fastest peer. WebKit i64 was slower in all four schedules on that same input, but control variation makes it uncertain.
 
 ## How the loop works
 
-Metal Lang’s [rolling sum](../../docs/web/rolling.kn) keeps the last 64 accepted readings. The [batch compiler](../../src/wasm_batch.s) checks four at once when built with `--opt`. It keeps those inputs in locals. If their OR is at most 65,535, each one fits. The four cell positions depend only on the initial cursor and the window mask. Loads and stores still alternate, so a small window can use the same cell twice in one group. If the AND exceeds the limit, all four readings must be rejected.
+Metal’s [rolling sum](../../docs/web/rolling.kn) keeps the last 64 accepted readings. The [batch compiler](../../src/wasm_batch.s) checks four at once when built with `--opt`. It keeps those inputs in locals. If their OR is at most 65,535, each one fits. The four cell positions depend only on the initial cursor and the window mask. Loads and stores still alternate, so a small window can use the same cell twice in one group. If the AND exceeds the limit, all four readings must be rejected.
 
 For any remaining group, the first inconclusive check runs four conditional updates. The second runs to the next multiple of 16 readings. The third runs to the next multiple of 1,024. The longer span and a successful OR both reset the count. A rejected group leaves the count alone. All paths stop at the end of the last complete group and run the original method on the tail.
 
@@ -24,9 +24,9 @@ The [next probes](cursor_variants.py) change Both’s conditional path. Slot car
 
 The original Burst input rejects all 12 leading readings. The AND test settles all three groups, so this fixture cannot measure recovery after a mixed burst. [Two more inputs](cursor_retry.py) test isolated mixed bursts and occasional errors. In the first Node i32 schedule, Long took 2.262 ms on mixed bursts and Prior took 2.170 ms. Quick and Steady try a short span of 16 or 64 rows after the third inconclusive group. Twice and Early try 64 or 16 after the second. The next inconclusive check starts a long span if no OR has passed. Early took 1.889 ms on mixed bursts but 1.993 ms on clustered errors against Prior’s 1.937 ms. The compiler follows Early and also uses the saved inputs for the AND.
 
-The [new C implementation](cursor.c.in) gives Clang the same positions, scaled byte cursor and retry policy. It uses the original C scalar methods and private word size. The older [C select and C groups](window.c.in) are still in the field. Grouped is Metal Lang at [2932f27](rolling.md). Prior is [ada4f07](window.md). Both older Metal Lang modules and all previous peers match the earlier binaries and V8 listings at each width.
+The [new C implementation](cursor.c.in) gives Clang the same positions, scaled byte cursor and retry policy. It uses the original C scalar methods and private word size. The older [C select and C groups](window.c.in) are still in the field. Grouped is Metal at [2932f27](rolling.md). Prior is [ada4f07](window.md). Both older Metal modules and all previous peers match the earlier binaries and V8 listings at each width.
 
-In the [optimized V8 listings](history/cursor/code.json.gz), Prior materializes two booleans per row in the conditional path, first for the unsigned rejection and then for its inverse. Metal Lang uses a single `setna` and a scaled address calculation for the cursor. V8 emits four `set` instructions across the new i32 batch, down from eight. The instruction bytes drop from 2,052 to 1,548. For C bytes, Clang uses another selection for the increment. V8 emits 15 conditional moves in that function and nine in Metal Lang’s. The [WebKit listings](history/cursor/webkit.json.gz) also show 15 conditional moves in C bytes and nine in Metal Lang at each width. Metal Lang uses a second memory for public data and eight-byte private cells even for i32. The timings do not isolate these differences.
+In the [optimized V8 listings](history/cursor/code.json.gz), Prior materializes two booleans per row in the conditional path, first for the unsigned rejection and then for its inverse. Metal uses a single `setna` and a scaled address calculation for the cursor. V8 emits four `set` instructions across the new i32 batch, down from eight. The instruction bytes drop from 2,052 to 1,548. For C bytes, Clang uses another selection for the increment. V8 emits 15 conditional moves in that function and nine in Metal’s. The [WebKit listings](history/cursor/webkit.json.gz) also show 15 conditional moves in C bytes and nine in Metal at each width. Metal uses a second memory for public data and eight-byte private cells even for i32. The timings do not isolate these differences.
 
 ## Measurement and scoring
 
@@ -34,7 +34,7 @@ Each timing covers one prepared, in-place call over 2,097,155 signed words. The 
 
 The first five inputs repeat the previous study. Valid has no errors. Edges clusters 86,484 rejections. Scattered rejects 524,688 readings. Burst rejects only the first 12. Invalid rejects every reading. Pulse rejects rows 0, 4 and 8 in each 2,048-row interval, including row 0 of the final partial interval, for 3,073 rejections. Sparse rejects 131,095 readings when the top four bits of the seeded generator are zero. An [independent implementation](test_cursor_runs.py) checks the new reference hashes.
 
-Each program occupies each timing position once per schedule. Reversing the schedule also reverses instance creation, input order and engine order. The second run reverses the width order. For a lead or loss, the gap between Metal Lang’s median and the best competing median must exceed the largest absolute difference between duplicate instances of Metal Lang, Prior, C select and the identical C and C++ modules. A tie requires equal medians. All four schedules must agree. A zero sample anywhere makes that case uncertain.
+Each program occupies each timing position once per schedule. Reversing the schedule also reverses instance creation, input order and engine order. The second run reverses the width order. For a lead or loss, the gap between Metal’s median and the best competing median must exceed the largest absolute difference between duplicate instances of Metal, Prior, C select and the identical C and C++ modules. A tie requires equal medians. All four schedules must agree. A zero sample anywhere makes that case uncertain.
 
 The archive holds 49,536 samples in 3,840 rounds. The 704 exploratory rounds have no weight in the scores. The two final runs supply the other 3,136 rounds. Firefox recorded 23 zeros, affecting valid i32 and both invalid cases. The monitor flagged CPU and I/O pressure and increased throttle counters. Some exploratory runs also saw memory pressure. These measurements cover one loaded x86-64 host. Other processors, error patterns and end-to-end applications remain untested.
 
@@ -48,8 +48,8 @@ The [native mask change](https://github.com/ParkerrDev/metal-lang/commit/5337e2d
 | --- | --- |
 | Compiler used to build timed modules, stripped | `79946a14d5f66bde905eddacbe15ce7cdc641fcf996eb05046f6ab582469396d` |
 | Compiler after integrating 5337e2d, stripped | `fb51462b2363203ac7fb15ae21cd868f5a35a82ee913c2faf48b1f17e9e49d88` |
-| Metal Lang help text | `e276f190f0ab4614986912206413f54bf885564b13111de5d7bbe364a567f225` |
-| Metal Lang Web SDK | `26935154516135ba2d5ad578bb3deb145e1fc6d1dd79a7ab13c1f7b05dbde7ab` |
+| Metal help text | `e276f190f0ab4614986912206413f54bf885564b13111de5d7bbe364a567f225` |
+| Metal Web SDK | `26935154516135ba2d5ad578bb3deb145e1fc6d1dd79a7ab13c1f7b05dbde7ab` |
 
 ```sh
 python3 bench/web/cursor_report.py
@@ -70,10 +70,10 @@ python3 bench/web/cursor_runs.py
 python3 bench/web/cursor_report.py --rebuilt
 ```
 
-The rolling and window builders supply the previous competitors. The cursor builder compiles the extra C strategy, probes and Metal Lang programs. It saves WABT disassembly, Clang assembly for the new peer and optimized Node listings. Capture WebKit in a separate run with concurrent compilation disabled. The [reader](window_listing.py) records relative branch targets and replaces process-local pointers with labels.
+The rolling and window builders supply the previous competitors. The cursor builder compiles the extra C strategy, probes and Metal programs. It saves WABT disassembly, Clang assembly for the new peer and optimized Node listings. Capture WebKit in a separate run with concurrent compilation disabled. The [reader](window_listing.py) records relative branch targets and replaces process-local pointers with labels.
 
 ```sh
-python3 bench/web/window_webkit.py build/web-bench/cursor Prior Metal Lang C Zig 'C select' 'C groups' 'C bytes'
+python3 bench/web/window_webkit.py build/web-bench/cursor Prior Metal C Zig 'C select' 'C groups' 'C bytes'
 python3 bench/web/cursor_report.py --rebuilt --webkit
 ```
 

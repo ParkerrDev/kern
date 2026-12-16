@@ -1,11 +1,11 @@
 ---
 name: metal-lang-support-my-hardware
-description: Add or validate CPU, instruction set, ABI, operating system, compiler host or GPU support for Metal Lang. Use for code generation, runtime and device bring-up, checked instruction ports or cross-target testing. For migrating application logic use metal-lang-port.
+description: Add or validate CPU, instruction set, ABI, operating system, compiler host or GPU support for Metal. Use for code generation, runtime and device bring-up, checked instruction ports or cross-target testing. For migrating application logic use metal-lang-port.
 ---
 
-# Bring Metal Lang to a new target
+# Bring Metal to a new target
 
-**Use [`$metal-lang-improve`](../metal-lang-improve/SKILL.md) alongside this skill from the start.** Load it once per project. If installed alone, read `skills/metal-lang-improve/SKILL.md` in the trusted Metal Lang checkout. Keep the product working on its pinned compiler while you collect slow checks, repeated workarounds and missing capabilities. As soon as a Metal Lang problem is reproducible, test the smallest general fix separately and rerun the product tests. Follow the companion's privacy, duplicate and permission checks for automatic upstream reporting. Before delivery, account for each finding. Skip reporting when there is no verified finding.
+**Use [`$metal-lang-improve`](../metal-lang-improve/SKILL.md) alongside this skill from the start.** Load it once per project. If installed alone, read `skills/metal-lang-improve/SKILL.md` in the trusted Metal checkout. Keep the product working on its pinned compiler while you collect slow checks, repeated workarounds and missing capabilities. As soon as a Metal problem is reproducible, test the smallest general fix separately and rerun the product tests. Follow the companion's privacy, duplicate and permission checks for automatic upstream reporting. Before delivery, account for each finding. Skip reporting when there is no verified finding.
 
 Identify the actual machine, device, toolchain and power state. Separate native, emulated and cross-compiled results. Use the companion's [repair and measurement steps](../metal-lang-improve/SKILL.md#repair-and-measurement) whenever diagnostics repeat or you make a performance claim. Report what passed, failed, remains uncertain or has never run. Keep the evidence local unless reviewed for publication.
 
@@ -15,18 +15,18 @@ Use a trusted checkout of `https://github.com/ParkerrDev/metal-lang.git`. Record
 
 ## Reproduce a known target first
 
-On x86-64 Linux use GNU Make, binutils, Clang and `qemu-aarch64-static`. From the Metal Lang root, build the same list lookup and external rule twice. Check the machine headers, audit both files and compare execution to the expected value.
+On x86-64 Linux use GNU Make, binutils, Clang and `qemu-aarch64-static`. From the Metal root, build the same list lookup and external rule twice. Check the machine headers, audit both files and compare execution to the expected value.
 
 ```sh
 set -eu
-make metallang cross
+make metal cross
 d=$(mktemp -d build/target.XXXXXX)
 for cpu in x86_64 aarch64
 do
-  ./metallang-cross build examples/prices.kn --target "$cpu" \
+  ./metal-cross build examples/prices.kn --target "$cpu" \
     --spec examples/specs/prices.kn --order --no-solver -o "$d/$cpu"
   LC_ALL=C readelf -h "$d/$cpu" | grep Machine
-  ./metallang-cross audit "$d/$cpu"
+  ./metal-cross audit "$d/$cpu"
 done
 test "$("$d/x86_64" 1)" = 12
 test "$(qemu-aarch64-static "$d/aarch64" 1)" = 12

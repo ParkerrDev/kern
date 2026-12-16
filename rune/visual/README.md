@@ -40,7 +40,7 @@ query. Omit the packet declarations and stream drivers.
    extension bit from `field_key`. Read `vl_caret[0]` after the call.
    For example this extends the selection down one line.
 
-```metallang
+```metal
   vl_set(anchor,focus,side,goal);
   vl_move(11,1,17);
   let at = vl_caret[0].focus;

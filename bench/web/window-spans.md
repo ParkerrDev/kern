@@ -1,26 +1,26 @@
 # Rolling sums after a burst of errors
 
-Metal Lang with `--opt` spent 7.7% to 13.7% less time than [1500da4](transitions.md) in Node on Islands, where a short burst of errors gives way to clean readings. On Switch, where the burst gives way to alternating runs of rejected and valid readings, it spent 5.0% to 13.4% less time. Those ranges cover both word widths and all four schedules. The default SDK loop is unchanged.
+Metal with `--opt` spent 7.7% to 13.7% less time than [1500da4](transitions.md) in Node on Islands, where a short burst of errors gives way to clean readings. On Switch, where the burst gives way to alternating runs of rejected and valid readings, it spent 5.0% to 13.4% less time. Those ranges cover both word widths and all four schedules. The default SDK loop is unchanged.
 
-Across 15 patterns, two word widths and four engines, Metal Lang led the fastest of twelve peers 31 times and tied seven times. **82 comparisons were uncertain.** No loss cleared the control gap in all four schedules. All 31 leads came from Node and Chromium. Against 1500da4 itself, Metal Lang led ten times, tied 19 times and had 91 uncertain comparisons.
+Across 15 patterns, two word widths and four engines, Metal led the fastest of twelve peers 31 times and tied seven times. **82 comparisons were uncertain.** No loss cleared the control gap in all four schedules. All 31 leads came from Node and Chromium. Against 1500da4 itself, Metal led ten times, tied 19 times and had 91 uncertain comparisons.
 
-On Irregular, Metal Lang took 2.7% to 12.0% less time than 1500da4 in i64 Node. Metal Lang beat Zig in three schedules, then took 3.218 ms against Zig’s 3.151 ms. The last gap was smaller than the 0.249 ms difference between two copies of Metal Lang. On Short in i64 WebKit, Metal Lang took 4 ms in every schedule while the fastest peer took 2 to 3 ms. In two schedules the 1 ms deficit equaled the largest control gap, leaving the comparison uncertain.
+On Irregular, Metal took 2.7% to 12.0% less time than 1500da4 in i64 Node. Metal beat Zig in three schedules, then took 3.218 ms against Zig’s 3.151 ms. The last gap was smaller than the 0.249 ms difference between two copies of Metal. On Short in i64 WebKit, Metal took 4 ms in every schedule while the fastest peer took 2 to 3 ms. In two schedules the 1 ms deficit equaled the largest control gap, leaving the comparison uncertain.
 
-On Drift, the input held out of tuning, Metal Lang took 0.2% to 4.0% longer than 1500da4 in all eight Node schedules across the two widths. Neither slowdown consistently exceeded the gaps between identical modules. Metal Lang still beat the fastest peer on Drift at both widths in Node and Chromium.
+On Drift, the input held out of tuning, Metal took 0.2% to 4.0% longer than 1500da4 in all eight Node schedules across the two widths. Neither slowdown consistently exceeded the gaps between identical modules. Metal still beat the fastest peer on Drift at both widths in Node and Chromium.
 
 ## When to test a group again
 
-The [rolling sum](../../docs/web/rolling.kn) keeps the last 64 accepted readings. It accepts values from 0 to 65,535. An invalid reading returns −1 and leaves the window unchanged. Metal Lang can often classify four consecutive readings with two operations. If their bitwise OR fits, all four are valid. If their AND exceeds 65,535, all four are invalid. An inconclusive test requires individual checks. Retrying the group test too often costs time on scattered errors. Waiting too long costs time when a short burst ends.
+The [rolling sum](../../docs/web/rolling.kn) keeps the last 64 accepted readings. It accepts values from 0 to 65,535. An invalid reading returns −1 and leaves the window unchanged. Metal can often classify four consecutive readings with two operations. If their bitwise OR fits, all four are valid. If their AND exceeds 65,535, all four are invalid. An inconclusive test requires individual checks. Retrying the group test too often costs time on scattered errors. Waiting too long costs time when a short burst ends.
 
 The [previous compiler](transitions.md), called Prior below, retried after four individual checks. A second consecutive inconclusive test led to individual checks through the next multiple of 16 rows. A third led to the next multiple of 1,024. On Irregular, i64 Node trailed Zig in all four schedules of the previous study, though the comparison was uncertain.
 
-The [new compiler](../../src/wasm_batch.s) usually retries sooner. On the third miss, it checks readings individually until the next multiple of 256 rows. For 2,048 rows after that boundary the loop treats a pair of consecutive misses as evidence of another noisy stretch. If the second group starts strictly before the deadline, Metal Lang continues to the next multiple of 2,048. Each extension starts a new deadline. A fully accepted or rejected group breaks a sequence of misses without changing the deadline.
+The [new compiler](../../src/wasm_batch.s) usually retries sooner. On the third miss, it checks readings individually until the next multiple of 256 rows. For 2,048 rows after that boundary the loop treats a pair of consecutive misses as evidence of another noisy stretch. If the second group starts strictly before the deadline, Metal continues to the next multiple of 2,048. Each extension starts a new deadline. A fully accepted or rejected group breaks a sequence of misses without changing the deadline.
 
 For example, misses at rows 0, 4 and 16 bring the next group test to row 256. A pair at 2,296 and 2,300 sends the loop to 4,096. A pair at 2,300 and 2,304 instead sends it to 2,320 because the second group starts at the deadline. The loop clamps every span to the end of the complete groups. The original method processes any remaining one to three readings.
 
 The [instrumented loops](#which-paths-ran) show the tradeoff. On Islands the count of individual checks fell from 524,288 to 131,072. On Switch it fell from 557,684 to 392,820. On Drift it rose from 1,220,784 to 1,430,284. On Irregular the count rose from 757,768 to 1,884,448. That left fewer groups for the OR and AND tests. Short and Intervals kept their previous counts.
 
-The running cursor uses a byte offset. Its old slot number is unnecessary until the loop exits, so Metal Lang reuses that 64-bit local. The upper half records the next byte position plus one or two, according to the number of misses. The lower half holds the deadline in bytes. Group starts are at least 16 bytes apart. Advancing past a mark therefore breaks the sequence with no extra writes on the two paths for uniform groups. Metal Lang resets both fields on entry and restores the final slot number before the tail.
+The running cursor uses a byte offset. Its old slot number is unnecessary until the loop exits, so Metal reuses that 64-bit local. The upper half records the next byte position plus one or two, according to the number of misses. The lower half holds the deadline in bytes. Group starts are at least 16 bytes apart. Advancing past a mark therefore breaks the sequence with no extra writes on the two paths for uniform groups. Metal resets both fields on entry and restores the final slot number before the tail.
 
 The [Lean model](../../proofs/WasmChunks.lean) checks the packed fields, tag comparisons, deadline arithmetic and bounds. [Node tests](../../tests/wasm.mjs) exercise both word widths and both buffer layouts, including calls starting with a nonzero cursor. [Browser tests](../../tests/wasm_browser.py) compare the batch with scalar calls in a separate instance. The compiler still requires the same guarded window and checks the same buffer bounds.
 
@@ -36,13 +36,13 @@ These examples use the first i32 Node schedule of each experiment. They explain 
 * [Bands](window_span_bands.py) exposed that cost. Bridge took 2.497 ms against 1.708 ms for Prior. Quick, Return, Repeat and Extend lowered the threshold to two misses after a recent burst. Repeat used a 2,048-row boundary for extensions and took 1.698 ms.
 * [Low, High, Bare and Split](window_span_tags.py) delayed the deadline comparison until the second miss. This also makes the second group decide what happens at the deadline. On Short, High took 2.020 ms against 2.096 ms for Repeat and 1.985 ms for Prior. On Sparse, High took 2.501 ms against 2.712 ms for Prior. Bare was faster than High on Irregular and Bands.
 
-We chose High for both widths. It keeps the deadline in the lower half of the local, uses the smallest module of the four final probes and keeps the input position and memory in the same registers as Prior in i32 V8. The i64 compiler output matches High byte for byte. WABT moves a custom section in the i32 probe. Its size, decoded instructions and optimized V8 listing match Metal Lang.
+We chose High for both widths. It keeps the deadline in the lower half of the local, uses the smallest module of the four final probes and keeps the input position and memory in the same registers as Prior in i32 V8. The i64 compiler output matches High byte for byte. WABT moves a custom section in the i32 probe. Its size, decoded instructions and optimized V8 listing match Metal.
 
 ## What the compilers emitted
 
-[Zig](carry.zig.in) calls [push](events.zig) for each reading. Zig inlines the check in its i64 Wasm assembly. The Wasm branches around the state update for an out-of-range reading. V8 repeats that comparison in the optimized loop. Metal Lang tests a group first and reloads the four readings for conditional updates when classification fails. The optimized batch in V8 occupies 500 and 504 instruction bytes for Zig, 2,000 at both widths for Prior and 2,128 and 2,064 for Metal Lang.
+[Zig](carry.zig.in) calls [push](events.zig) for each reading. Zig inlines the check in its i64 Wasm assembly. The Wasm branches around the state update for an out-of-range reading. V8 repeats that comparison in the optimized loop. Metal tests a group first and reloads the four readings for conditional updates when classification fails. The optimized batch in V8 occupies 500 and 504 instruction bytes for Zig, 2,000 at both widths for Prior and 2,128 and 2,064 for Metal.
 
-We gave Clang the [same retry rule](window_span.c.in) at `-O3`. The [builder](window_span_runs.py) inserts it into the earlier C loop. C recent uses separate positions in rows, one memory and private cells the width of the input. Metal Lang uses two memories and eight-byte private cells. The V8 batch for C recent occupies 2,124 and 2,268 instruction bytes. The eleven earlier peers match their archived Wasm binaries and V8 listings.
+We gave Clang the [same retry rule](window_span.c.in) at `-O3`. The [builder](window_span_runs.py) inserts it into the earlier C loop. C recent uses separate positions in rows, one memory and private cells the width of the input. Metal uses two memories and eight-byte private cells. The V8 batch for C recent occupies 2,124 and 2,268 instruction bytes. The eleven earlier peers match their archived Wasm binaries and V8 listings.
 
 In the [optimized Node listings](history/window-spans/code.json.gz), the separate i32 local in Recent changes the input register from `r11` to `r12` and the memory register from `r12` to `r15`. In High, V8 shifts the upper half of the saved value down to read the mark. A conditional move selects the boundary mask, `0x1fff` or `0x3ff` for i32 and `0x3fff` or `0x7ff` for i64. The [WebKit listings](history/window-spans/webkit.json.gz) cover eleven programs at each width. These measurements cannot isolate the cost of individual instructions.
 
@@ -61,7 +61,7 @@ The [first eleven inputs](transitions.md) include Irregular, which alternates re
 
 We held Drift out of all seven experiments. The [independent tests](test_window_span_runs.py) reconstruct the inputs, counts and output hashes. All programs occupy each timing position once per schedule. Reversing the schedule reverses instance creation, inputs and engines. The second run reverses width order.
 
-A lead or loss must clear the largest absolute median gap between copies of Metal Lang, Prior, C tagged, C recent or the byte-identical C and C++ programs in each schedule. We compare against the fastest peer in that schedule. A tie requires equal medians. All four schedules must agree. Any zero sample makes the comparison uncertain.
+A lead or loss must clear the largest absolute median gap between copies of Metal, Prior, C tagged, C recent or the byte-identical C and C++ programs in each schedule. We compare against the fastest peer in that schedule. A tie requires equal medians. All four schedules must agree. Any zero sample makes the comparison uncertain.
 
 Of 12,544 rounds with 186,752 timings, 8,640 rounds count toward the scores. The other 3,904 include [704 preliminary rounds](history/window-spans/setup/SHA256SUMS) recorded before renaming two scripts to avoid a filename collision with an older study. The replay checks those original source fingerprints and modules separately. The tables use the seven experiments under their final filenames and the four scored schedules.
 
@@ -75,15 +75,15 @@ Both forward WebKit schedules took much longer overall than the corresponding re
 
 Use the commit introducing this report. Python can replay the [archived schedules](history/window-spans/SHA256SUMS), check both sets of optimized listings and regenerate the tables. A rebuild also needs the [recorded tool versions](history/window-spans/builds.json), Rust’s wasm32-unknown-unknown target and the [browser prerequisites](README.md).
 
-For the timed build, we applied this report’s `src/wasm_batch.s` to [f684568](https://github.com/ParkerrDev/metal-lang/commit/f684568be705fae763ca971c18eb5d3ee9c3ca1b). We used GNU Binutils 2.47 `objcopy --strip-debug` for compiler hashes. After integrating [df0035b](https://github.com/ParkerrDev/metal-lang/commit/df0035be44b45a9e2532e5cecaa7e790b2681de2), we verified that the Metal Lang help text, the two default modules and the two optimized modules matched the timing build byte for byte.
+For the timed build, we applied this report’s `src/wasm_batch.s` to [f684568](https://github.com/ParkerrDev/metal-lang/commit/f684568be705fae763ca971c18eb5d3ee9c3ca1b). We used GNU Binutils 2.47 `objcopy --strip-debug` for compiler hashes. After integrating [df0035b](https://github.com/ParkerrDev/metal-lang/commit/df0035be44b45a9e2532e5cecaa7e790b2681de2), we verified that the Metal help text, the two default modules and the two optimized modules matched the timing build byte for byte.
 
 | Artifact | SHA-256 |
 | --- | --- |
 | Prior compiler, stripped | `5ce69aa6ca6c03934c3c555ab8e0b81da3e69ffce992560c2e5509d429df1f46` |
 | Compiler used to build timed modules, stripped | `4581a763d9d4646140122f9926e627cb50265511873219dca86cffba335967a3` |
 | Integrated compiler, stripped | `46b9840da90e20e4ed37223c9f38c0b2a63589826a697ef9900baa6b9244cce4` |
-| Metal Lang help text | `e276f190f0ab4614986912206413f54bf885564b13111de5d7bbe364a567f225` |
-| Metal Lang Web SDK | `26935154516135ba2d5ad578bb3deb145e1fc6d1dd79a7ab13c1f7b05dbde7ab` |
+| Metal help text | `e276f190f0ab4614986912206413f54bf885564b13111de5d7bbe364a567f225` |
+| Metal Web SDK | `26935154516135ba2d5ad578bb3deb145e1fc6d1dd79a7ab13c1f7b05dbde7ab` |
 
 ```sh
 python3 bench/web/window_span_report.py
@@ -117,10 +117,10 @@ python3 bench/web/window_span_runs.py
 python3 bench/web/window_span_report.py --rebuilt
 ```
 
-The first five builders provide the earlier comparison modules. The last emits the probes, Metal Lang and C recent, including Clang assembly, WABT disassembly and V8 listings. Capture WebKit separately with concurrent compilation disabled. The [reader](window_listing.py) labels process-local pointers and records relative branch targets. The [check](transition_report.py) recognizes the two previously recorded operand orders for C reset by full listing hash.
+The first five builders provide the earlier comparison modules. The last emits the probes, Metal and C recent, including Clang assembly, WABT disassembly and V8 listings. Capture WebKit separately with concurrent compilation disabled. The [reader](window_listing.py) labels process-local pointers and records relative branch targets. The [check](transition_report.py) recognizes the two previously recorded operand orders for C reset by full listing hash.
 
 ```sh
-python3 bench/web/window_webkit.py build/web-bench/window-spans Prior Metal Lang C Zig 'C select' 'C groups' 'C bytes' 'C runs' 'C reset' 'C tagged' 'C recent'
+python3 bench/web/window_webkit.py build/web-bench/window-spans Prior Metal C Zig 'C select' 'C groups' 'C bytes' 'C runs' 'C reset' 'C tagged' 'C recent'
 python3 bench/web/window_span_report.py --rebuilt --webkit
 ```
 

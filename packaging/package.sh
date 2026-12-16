@@ -5,7 +5,7 @@ umask 077
 export LC_ALL=C
 
 fail() {
-    printf 'metallang package: %s\n' "$*" >&2
+    printf 'metal package: %s\n' "$*" >&2
     exit 1
 }
 
@@ -221,6 +221,7 @@ for file in metallang metallang-cross build/metallangfmt build/metallang-locate;
 done
 # Use hard links for the former tool names so every executable is in the receipt.
 for tool in metallang metallang-cross metallangfmt metallang-locate; do
+    ln "$stage/bin/$tool" "$stage/bin/metal${tool#metallang}"
     ln "$stage/bin/$tool" "$stage/bin/kern${tool#metallang}"
     ln "$stage/bin/$tool" "$stage/bin/slop${tool#metallang}"
 done
@@ -249,4 +250,4 @@ fi
 )
 mv -T -- "$stage" "$PREFIX"
 stage=
-printf 'Installed Metal Lang under %s\n' "$PREFIX"
+printf 'Installed Metal under %s\n' "$PREFIX"

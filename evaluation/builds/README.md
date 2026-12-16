@@ -35,11 +35,11 @@ python3 -B -m evaluation.builds
 python3 -B -m evaluation.builds --show --case BS-BUILD-0051
 python3 -B -m evaluation.builds --inventory | cmp - evaluation/builds/plans.json
 python3 -B -m evaluation.builds --verify evaluation/builds/development.json
-make metallang
+make metal
 python3 -B -m unittest discover -s evaluation/builds -v
 
 work=$(mktemp -d)
-python3 -B -m evaluation.builds --run --trials 2 --compiler ./metallang > "$work/trace.json"
+python3 -B -m evaluation.builds --run --trials 2 --compiler ./metal > "$work/trace.json"
 python3 -B -m evaluation.builds --verify "$work/trace.json"
 ```
 
@@ -53,7 +53,7 @@ A trial starts with a new private source tree, HOME, temporary directory, cache 
 
 | Catalog state | Preparation | Observed transition |
 | --- | --- | --- |
-| `cold_deps` | Copy only the pinned compiler, runtime, application and test sources. | Assemble and link Metal Lang, check and build the application, audit and validate it. |
+| `cold_deps` | Copy only the pinned compiler, runtime, application and test sources. | Assemble and link Metal, check and build the application, audit and validate it. |
 | `clean_app` | Copy declared inputs and prepare dependency objects only. Reject an existing application artifact. | Check, compile, link where needed and validate the new executable. |
 | `no_change` | Build and validate a prior runnable artifact. Retain it and its inputs. | Invoke check and build again without any edit. Require identical bytes in the resulting tree. |
 | `local_edit` | Build and validate a prior runnable artifact. | Replace one expression in one procedure and rebuild. Require the selected source and executable to change. Validate against the same oracle. |
@@ -67,7 +67,7 @@ To run a single source-only control, use `python3 -B -m evaluation.builds --run 
 
 [The four edits](__init__.py) commute a bounded addition in `lgrep.normalize`, reverse a comparison and its operands in `lls.before`, reorder two pure equality tests in `lfind.step` and commute a bounded addition in `lfetch.lower`. Each anchor must occur exactly once in the selected body. The expected complete edited source digest is pinned. A distinct executable is a check on this backend and these edits. An optimizer can legitimately emit identical bytes.
 
-The three nonnetwork tasks use `--io --no-solver` and the embedded runtime. The search and traversal builds also pass `--workers`. The network build uses `--io --net`. Metal Lang checks the pure helpers `charge` and `next_hop` and their associated laws. The isolated tree includes the exact Z3 executable pinned by the package. The compiler’s internal solver calls and any fallback remain untraced. Application checking and compilation include their solver work. No separate discovery or checking timer is available inside Metal Lang.
+The three nonnetwork tasks use `--io --no-solver` and the embedded runtime. The search and traversal builds also pass `--workers`. The network build uses `--io --net`. Metal checks the pure helpers `charge` and `next_hop` and their associated laws. The isolated tree includes the exact Z3 executable pinned by the package. The compiler’s internal solver calls and any fallback remain untraced. Application checking and compilation include their solver work. No separate discovery or checking timer is available inside Metal.
 
 The network transport and output adapters are preassembled per trial. The host must be assembled again after generation because it embeds the new KTM1 module. GNU ld links the application against the system providers, recording its direct input list with `-t`. This captures file identities for the objects, link inputs and declared loader. Dynamic loading, transitive host libraries and the compiler's own construction remain separate trust boundaries.
 
@@ -77,7 +77,7 @@ The network transport and output adapters are preassembled per trial. The host m
 
 At each stage the runner checks and builds the full client. It extracts the exact pure prefix before the network task, checks the `kern assumptions` manifest and compares the `kern smt` output byte for byte against [the frozen obligations](lfetch.smt2) plus the one expected insertion after the edit. It then runs `.venv/bin/z3 -smt2 build/helpers.smt2` in the isolated tree. The trace must contain eight unsatisfiable queries before the edit and nine afterward. Each stage must also pass all 90 focused HTTP checks. The build interval includes the extra proof commands.
 
-The [tests](test_builds.py) reject stale transcripts, modified solver responses and a false claim that excludes exact exhaustion of the budget. The separate replay uses the same pinned solver as Metal Lang. Its scope is the pure prefix. The network implementation, solver and compiler still need independent assurance.
+The [tests](test_builds.py) reject stale transcripts, modified solver responses and a false claim that excludes exact exhaustion of the budget. The separate replay uses the same pinned solver as Metal. Its scope is the pure prefix. The network implementation, solver and compiler still need independent assurance.
 
 ### Changing a contract
 
@@ -107,7 +107,7 @@ python3 -B -m unittest evaluation.builds.test_contract_edit
 
 ### Changing a dependency
 
-The [dependency runner](dependency.py) exercises BS-BUILD-0059 and BS-BUILD-0060 in separate private trees. It builds and checks `lfetch` with the [original startup checksum](../../src/crc.inc), then replaces that single include with a [four-bit lookup implementation](fixtures/crc-nibble.inc). The compiler and release sources stay unchanged. The assembler dependency file must name exactly the host source, the Metal Lang module and this include. After the edit, the runner removes the dependent host object, dependency file and executable. It reruns the application check, compiler, assembler, linker and HTTP oracle. It requires the same module, support objects and external link inputs, plus new pinned host and executable bytes.
+The [dependency runner](dependency.py) exercises BS-BUILD-0059 and BS-BUILD-0060 in separate private trees. It builds and checks `lfetch` with the [original startup checksum](../../src/crc.inc), then replaces that single include with a [four-bit lookup implementation](fixtures/crc-nibble.inc). The compiler and release sources stay unchanged. The assembler dependency file must name exactly the host source, the Metal module and this include. After the edit, the runner removes the dependent host object, dependency file and executable. It reruns the application check, compiler, assembler, linker and HTTP oracle. It requires the same module, support objects and external link inputs, plus new pinned host and executable bytes.
 
 The [Lean proof](fixtures/CRC.lean) establishes equality for every initial state and byte and lifts it to all byte sequences with CRC-32C initialization and final complement. It models the recurrences. The [native checks](test_dependency.py) compare the lookup constants to that model and run both assembled routines against the reference on every zero-, one- and two-byte string, a standard check string and a 65,792-byte input.
 
@@ -121,7 +121,7 @@ python3 -B -m evaluation.builds.dependency --out build/local-dependency.json
 
 ## Validation and traces
 
-The runner checks the emitted ELF target, independently checks CRC-32C on Metal Lang output and requires exactly one copy of the network module in the linked file. The three standalone executables also undergo `kern audit`. The runner uses the existing focused scripts with their own expected outputs and negative cases. They run in isolated Python processes without importing the implementation. Both the priming and observed executable must have the expected receipt, hash and check count.
+The runner checks the emitted ELF target, independently checks CRC-32C on Metal output and requires exactly one copy of the network module in the linked file. The three standalone executables also undergo `kern audit`. The runner uses the existing focused scripts with their own expected outputs and negative cases. They run in isolated Python processes without importing the implementation. Both the priming and observed executable must have the expected receipt, hash and check count.
 
 | Script | Checks per executable |
 | --- | ---: |
@@ -305,7 +305,7 @@ The [full CLI run](../evidence/tails/profile-tools.json) used separate private d
 | lfind | 37,820 | 36,865 | 55,116 | 47,088 |
 | lfetch | 66,344 | 62,248 | 80,936 | 74,360 |
 
-Sizes are whole ELF files. The `lfetch` totals include the host and embedded module. Shared libraries are separate. Run `python3 -B -m evaluation.profile_tools` on x86-64 after building Metal Lang. For both architectures, also build `metallang-cross` and supply `--sysroot PATH` pointing to a Debian arm64 root with the dynamic loader, glibc and OpenSSL 3. Cross execution uses Clang, LLD and `qemu-aarch64-static`.
+Sizes are whole ELF files. The `lfetch` totals include the host and embedded module. Shared libraries are separate. Run `python3 -B -m evaluation.profile_tools` on x86-64 after building Metal. For both architectures, also build `metallang-cross` and supply `--sysroot PATH` pointing to a Debian arm64 root with the dynamic loader, glibc and OpenSSL 3. Cross execution uses Clang, LLD and `qemu-aarch64-static`.
 
 The [tail call compiler](../../docs/verification.md#tail-calls) changed six bootstrap plans. The other 74 plans and all 16 utility images stayed identical. Run `python3 -B -m evaluation.builds.prior_compiler --names build/before-tails` to rebuild the name index compiler. Its [plans](history/names-plans.json), [builds](history/names-development.json), [workspace](history/names-workspace.json), [target switches](history/names-target-switch.json), [contract changes](history/names-contract-change.json) and [dependency changes](history/names-dependency-update.json) are archived.
 
@@ -378,22 +378,22 @@ The cap limits build commands. It does not bound threads inside the compiler or 
 
 ## Deep dependency builds
 
-The [scale driver](scale.py) binds the public dependency graphs of BS-BUILD-0066, BS-BUILD-0070 and BS-BUILD-0074 to generated Metal Lang, Rust and C sources. Node zero returns its conditional result. Node i passes its result to node i minus one. A seeded permutation assigns each key from 0 through n minus one exactly once. The oracle for canonical signed i64 argument x is `-1-x` inside that interval and x elsewhere. It is independent of the permutation. The [current driver](chains.py) builds all three sizes with Metal Lang, Rust, GCC and Clang. It also builds the first two sizes with the prior compiler and preserves its 100,000-function rejection as a diagnostic. The [earlier study](../../bench/scale-builds.json) compared the name index compiler with its own predecessor. Use `python3 -B -m evaluation.builds.scale_verify` to replay those archived timings.
+The [scale driver](scale.py) binds the public dependency graphs of BS-BUILD-0066, BS-BUILD-0070 and BS-BUILD-0074 to generated Metal, Rust and C sources. Node zero returns its conditional result. Node i passes its result to node i minus one. A seeded permutation assigns each key from 0 through n minus one exactly once. The oracle for canonical signed i64 argument x is `-1-x` inside that interval and x elsewhere. It is independent of the permutation. The [current driver](chains.py) builds all three sizes with Metal, Rust, GCC and Clang. It also builds the first two sizes with the prior compiler and preserves its 100,000-function rejection as a diagnostic. The [earlier study](../../bench/scale-builds.json) compared the name index compiler with its own predecessor. Use `python3 -B -m evaluation.builds.scale_verify` to replay those archived timings.
 
-Every chain build must pass CLI checks at the signed extrema, negative one, n and three active keys. Each engine must reproduce its entire first binary in every trial. The [exhaustive oracle](chain_oracle.py) checks every key on one captured binary per engine and size. For the largest Metal Lang binary it first audits the ELF, embeds the original bytes unchanged in a batch driver, calls the native entry function directly and checks each signed result. This avoids repeating a whole-file startup checksum 100,000 times. All other exhaustive runs use the CLI. The [validator](chain_verify.py) matches the independent checks to the exact artifacts, reconstructs the schedule and recomputes the simultaneous intervals.
+Every chain build must pass CLI checks at the signed extrema, negative one, n and three active keys. Each engine must reproduce its entire first binary in every trial. The [exhaustive oracle](chain_oracle.py) checks every key on one captured binary per engine and size. For the largest Metal binary it first audits the ELF, embeds the original bytes unchanged in a batch driver, calls the native entry function directly and checks each signed result. This avoids repeating a whole-file startup checksum 100,000 times. All other exhaustive runs use the CLI. The [validator](chain_verify.py) matches the independent checks to the exact artifacts, reconstructs the schedule and recomputes the simultaneous intervals.
 
 For the four applications the comparison uses only the compile phase of the existing clean build command and the pinned clean artifact for each profile. The full network build, dependency and behavioral checks remain separate. See [measurements](../../docs/measurements.md#build-scaling) for profiles, timer boundaries and limitations.
 
 Replay the [current trial](../../bench/chain-builds.json) or collect into a new private directory on Linux x86-64 with GCC, Clang, Rust, pinned Z3, GNU build tools and `qemu-aarch64-static`. The collector pins each compiler invocation to the same logical CPU and sets a 256 MiB process stack and `RUST_MIN_STACK=536870912` for all children. The latter controls Rust's worker stack.
 
 ```sh
-make metallang metallang-cross names-test tail-test
+make metal metal-cross names-test tail-test
 python3 -B -m evaluation.builds.chain_verify
 python3 -B -m unittest evaluation.builds.test_scale evaluation.builds.test_chains
 cargo build --offline --locked --release --manifest-path bench/rust/Cargo.toml
 work=$(mktemp -d)
 python3 -B -m evaluation.builds.chains "$work/run"
-for engine in Metal Lang Previous Rust GCC Clang
+for engine in Metal Previous Rust GCC Clang
 do
     python3 -B -m evaluation.builds.chain_oracle "$work/run" "$engine"
 done

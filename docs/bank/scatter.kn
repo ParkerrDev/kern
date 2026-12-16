@@ -1,8 +1,0 @@
-# A negative result breaks the bank. Fixed-point time in milliseconds.
-fn main(answer,tick,velocity,accel) = {
-  let t = clamp(tick,0,1000);
-  let v = clamp(velocity,-200000,200000);
-  let a = clamp(accel,-200000,200000);
-  if answer<0 { (2*v*t*1000+a*t*t)/2000000 } else { 0 }
-}
-law fixed(t,v,a) = main(1,t,v,a)==0
