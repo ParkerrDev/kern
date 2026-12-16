@@ -63,6 +63,7 @@ Each row is a piece of an upstream library. The tests exercise external laws and
 | [Layout](layout/layout.kn) | Centering and placement of a measured pair |
 | [Flex](flex) | Two children with grow and shrink weights, limits and aspect transfer |
 | [Motion](motion/spring.kn) | One step of a critically damped spring with bounded rounding |
+| [Easing](easing) | CSS cubic-bezier and steps timing and tween layers, replayed against 3,000 curves, 1,500 steps and 240 animated scenes |
 | [Focus](focus) | Tab and Shift+Tab order, roving groups, wrapping and host exits |
 | [Routing](routing) | Press cancellation, pointer capture and gesture queues |
 | [Controls](controls) | Switch, toggle, checkbox and button activation |

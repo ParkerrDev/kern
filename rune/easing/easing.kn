@@ -1,0 +1,299 @@
+# Progress, handles, eased values and slopes are integers where 2^30 is 1.0.
+# Positions are any integer length, velocities that length per second and
+# times microseconds. Invalid requests give -2^62.
+
+# Rounds 0 <= v < 2^60 to 24 significant bits, ties to even. For an
+# integer multiple of 2^-k this is the value an f32 holds, if every f32 step
+# above it is a whole unit.
+fn ease_f32(n) =
+  if true {
+    let v = clamp(n, 0, 1152921504606846975);
+    if v < 16777216 { v } else {
+    let w0 = v / 16777216;
+    let k1 = if w0 >= 4294967296 { 4294967296 } else { 1 };
+    let w1 = w0 / k1;
+    let k2 = if w1 >= 65536 { 65536 } else { 1 };
+    let w2 = w1 / k2;
+    let k3 = if w2 >= 256 { 256 } else { 1 };
+    let w3 = w2 / k3;
+    let k4 = if w3 >= 16 { 16 } else { 1 };
+    let w4 = w3 / k4;
+    let k5 = if w4 >= 4 { 4 } else { 1 };
+    let w5 = w4 / k5;
+    let k6 = if w5 >= 2 { 2 } else { 1 };
+    let u1 = min(2 * k1 * k2, 68719476736);
+    let unit = min(u1 * k3 * k4 * k5 * k6, 68719476736);
+    let q = v / unit;
+    let r = v % unit;
+    v - r + unit * int(2 * r > unit || (2 * r == unit && q % 2 == 1)) }
+  } else { 0 }
+
+fn ease_f32s(n) =
+  if true {
+    let v = clamp(n, -1152921504606846975, 1152921504606846975);
+    if v >= 0 { ease_f32(v) } else { 0 - ease_f32(0 - v) }
+  } else { 0 }
+
+# The unit cubic's x at t, with x handles a1 and a2.
+fn ease_x(h1, h2, s) =
+  if true {
+    let a1 = clamp(h1, 0, 1073741824);
+    let a2 = clamp(h2, 0, 1073741824);
+    let t = clamp(s, 0, 1073741824);
+    let u = 1073741824 - t;
+    let tt = t * t / 1073741824;
+    let uu = u * u / 1073741824;
+    let w1 = 3 * (uu * t / 1073741824);
+    let w2 = 3 * (tt * u / 1073741824);
+    (w1 * a1 + w2 * a2) / 1073741824 + tt * t / 1073741824
+  } else { 0 }
+
+# The unit cubic's y at t, with y handles b1 and b2 within 4.0.
+fn ease_y(h1, h2, s) =
+  if true {
+    let b1 = clamp(h1, -4294967296, 4294967296);
+    let b2 = clamp(h2, -4294967296, 4294967296);
+    let t = clamp(s, 0, 1073741824);
+    let u = 1073741824 - t;
+    let tt = t * t / 1073741824;
+    let uu = u * u / 1073741824;
+    let w1 = 3 * (uu * t / 1073741824);
+    let w2 = 3 * (tt * u / 1073741824);
+    (w1 * (b1 / 4) + w2 * (b2 / 4)) / 268435456 +
+      (w1 * (b1 % 4) + w2 * (b2 % 4)) / 1073741824 + tt * t / 1073741824
+  } else { 0 }
+
+fn ease_bit(a1, a2, x, t, step) =
+  if true {
+    let next = clamp(t, 0, 1073741824) + clamp(step, 0, 536870912);
+    if ease_x(a1, a2, next) <= x { min(next, 1073741824) } else { clamp(t, 0, 1073741824) }
+  } else { 0 }
+
+# The largest t whose x stays at or below x, one bit at a time.
+fn ease_solve(a1, a2, x) =
+  if true {
+    let t29 = ease_bit(a1, a2, x, 0, 536870912);
+    let t28 = ease_bit(a1, a2, x, t29, 268435456);
+    let t27 = ease_bit(a1, a2, x, t28, 134217728);
+    let t26 = ease_bit(a1, a2, x, t27, 67108864);
+    let t25 = ease_bit(a1, a2, x, t26, 33554432);
+    let t24 = ease_bit(a1, a2, x, t25, 16777216);
+    let t23 = ease_bit(a1, a2, x, t24, 8388608);
+    let t22 = ease_bit(a1, a2, x, t23, 4194304);
+    let t21 = ease_bit(a1, a2, x, t22, 2097152);
+    let t20 = ease_bit(a1, a2, x, t21, 1048576);
+    let t19 = ease_bit(a1, a2, x, t20, 524288);
+    let t18 = ease_bit(a1, a2, x, t19, 262144);
+    let t17 = ease_bit(a1, a2, x, t18, 131072);
+    let t16 = ease_bit(a1, a2, x, t17, 65536);
+    let t15 = ease_bit(a1, a2, x, t16, 32768);
+    let t14 = ease_bit(a1, a2, x, t15, 16384);
+    let t13 = ease_bit(a1, a2, x, t14, 8192);
+    let t12 = ease_bit(a1, a2, x, t13, 4096);
+    let t11 = ease_bit(a1, a2, x, t12, 2048);
+    let t10 = ease_bit(a1, a2, x, t11, 1024);
+    let t9 = ease_bit(a1, a2, x, t10, 512);
+    let t8 = ease_bit(a1, a2, x, t9, 256);
+    let t7 = ease_bit(a1, a2, x, t8, 128);
+    let t6 = ease_bit(a1, a2, x, t7, 64);
+    let t5 = ease_bit(a1, a2, x, t6, 32);
+    let t4 = ease_bit(a1, a2, x, t5, 16);
+    let t3 = ease_bit(a1, a2, x, t4, 8);
+    let t2 = ease_bit(a1, a2, x, t3, 4);
+    let t1 = ease_bit(a1, a2, x, t2, 2);
+    ease_bit(a1, a2, x, t1, 1)
+  } else { 0 }
+
+# dy/dx where dx and dy are x'(t)/3 and y'(t)/12 in units of 2^-60.
+# A dx under 1e-6 as an f32 gives a slope of 1000 with dy's sign, or 0.
+fn ease_ratio(sx, sy) =
+  if true {
+    let dx = clamp(sx, -4611686018427387904, 4611686018427387904);
+    let dy = clamp(sy, -8070450532247928832, 8070450532247928832);
+    if -384307167232 < dx && dx < 384307167232 {
+      if dy == 0 { 0 } else { if dy > 0 { 1073741824000 } else { -1073741824000 } }
+    } else {
+    let d = max((if dx < 0 { 0 - dx } else { dx }) / 1073741824, 357);
+    let n = (if dx < 0 { 0 - dy } else { dy }) / 1073741824;
+    let q = n / d;
+    let r = n % d;
+    let f1 = r * 65536 / d;
+    let r2 = r * 65536 % d;
+    clamp(q, -268435456, 268435456) * 4294967296 + f1 * 65536 + r2 * 65536 / d }
+  } else { 0 }
+
+# dy/dx for dx and dy in units of 2^-50, as Rune's f32 slope rule reads
+# them: a dx under f32 1e-6 gives 1000 with dy's sign, or 0 when dy is 0.
+fn ease_quot(sx, sy) =
+  if true {
+    let dx = clamp(sx, -4503599627370496, 4503599627370496);
+    let dy = clamp(sy, -36028797018963968, 36028797018963968);
+    if -1125899904 < dx && dx < 1125899904 {
+      if dy == 0 { 0 } else { if dy > 0 { 1073741824000 } else { -1073741824000 } }
+    } else {
+    let d = max(if dx < 0 { 0 - dx } else { dx }, 1125899904);
+    let n = if dx < 0 { 0 - dy } else { dy };
+    let q = clamp(n / d, -268435456, 268435456);
+    let r = n % d;
+    let f1 = r * 1024 / d;
+    let r1 = r * 1024 % d;
+    let f2 = r1 * 1024 / d;
+    let r2 = r1 * 1024 % d;
+    ((q * 1024 + f1) * 1024 + f2) * 1024 + r2 * 1024 / d }
+  } else { 0 }
+
+# The slope at t = 0 or t = 1 from Rune's f32 polynomial coefficients,
+# computed exactly in units of 2^-50. side 0 is t = 0 and 1 is t = 1.
+fn ease_edge(h1, k1, h2, k2, side) =
+  if true {
+    let x1 = clamp(h1, 0, 1073741824) * 1048576;
+    let x2 = clamp(h2, 0, 1073741824) * 1048576;
+    let y1 = clamp(k1, -4294967296, 4294967296) * 1048576;
+    let y2 = clamp(k2, -4294967296, 4294967296) * 1048576;
+    let cx = ease_f32s(3 * x1);
+    let bx = ease_f32s(ease_f32s(3 * ease_f32s(x2 - x1)) - cx);
+    let ax = ease_f32s(ease_f32s(1125899906842624 - cx) - bx);
+    let cy = ease_f32s(3 * y1);
+    let by = ease_f32s(ease_f32s(3 * ease_f32s(y2 - y1)) - cy);
+    let ay = ease_f32s(ease_f32s(1125899906842624 - cy) - by);
+    if side == 0 { ease_quot(cx, cy) } else {
+      ease_quot(ease_f32s(ease_f32s(ease_f32s(3 * ax) + 2 * bx) + cx),
+                ease_f32s(ease_f32s(ease_f32s(3 * ay) + 2 * by) + cy)) }
+  } else { 0 }
+
+# y and dy/dx of the unit cubic at an interior t.
+fn ease_inner(h1, k1, h2, k2, s, field) =
+  if field == 0 { ease_y(k1, k2, s) } else {
+    let a1 = clamp(h1, 0, 1073741824);
+    let a2 = clamp(h2, 0, 1073741824);
+    let b1 = clamp(k1, -4294967296, 4294967296);
+    let b2 = clamp(k2, -4294967296, 4294967296);
+    let t = clamp(s, 0, 1073741824);
+    let u = 1073741824 - t;
+    let tt = t * t / 1073741824;
+    let uu = u * u / 1073741824;
+    let ut = (u * t + 1073741823) / 1073741824;
+    let dx = uu * a1 + 2 * ut * (a2 - a1) + tt * (1073741824 - a2);
+    let dy = uu * (b1 / 4) + 2 * ut * ((b2 - b1) / 4) + tt * ((1073741824 - b2) / 4);
+    ease_ratio(dx, dy)
+  }
+
+# CSS cubic-bezier(x1, y1, x2, y2) at progress x, as Rune solves it.
+# Every input is first rounded to an f32. x1 and x2 clamp to [0, 1]. Like
+# Rune, t = x when x(x) is within 1e-7 of x; otherwise t solves x(t) = x.
+# Fields: 0 eased progress, 1 slope dy/dx.
+fn ease_cubic(x1, y1, x2, y2, x, field) =
+  if -1099511627776 <= x1 <= 1099511627776 && -1099511627776 <= x2 <= 1099511627776 &&
+     -4294967296 <= y1 <= 4294967296 && -4294967296 <= y2 <= 4294967296 &&
+     -1099511627776 <= x <= 1099511627776 && 0 <= field <= 1 {
+    let a1 = clamp(ease_f32s(x1), 0, 1073741824);
+    let a2 = clamp(ease_f32s(x2), 0, 1073741824);
+    let b1 = clamp(ease_f32s(y1), -4294967296, 4294967296);
+    let b2 = clamp(ease_f32s(y2), -4294967296, 4294967296);
+    let p = if x <= 0 { 0 } else { if x >= 1073741824 { 1073741824 } else {
+      clamp(ease_f32(x), 0, 1073741824) } };
+    clamp(if p == 0 {
+      if field == 0 { 0 } else { ease_edge(a1, b1, a2, b2, 0) }
+    } else {
+      if p == 1073741824 {
+        if field == 0 { 1073741824 } else { ease_edge(a1, b1, a2, b2, 1) }
+      } else {
+        let near = ease_x(a1, a2, p) - p;
+        let t = if -108 < near && near < 108 { p } else { ease_solve(a1, a2, p) };
+        ease_inner(a1, b1, a2, b2, t, field) }
+    }, -2305843009213693952, 2305843009213693952)
+  } else { -4611686018427387904 }
+
+# CSS steps(n, position) at progress x. Positions 0 to 3 are jump-start,
+# jump-end, jump-none and jump-both. n = 0 counts as 1. The eased progress
+# is field 0 over field 1.
+fn ease_steps(x, n, pos, field) =
+  if -1099511627776 <= x <= 1099511627776 && 0 <= n <= 65535 && 0 <= pos <= 3 &&
+     0 <= field <= 1 {
+    let p = if x >= 1073741824 { 1073741824 } else { ease_f32s(x) };
+    let start = pos == 0 || pos == 3;
+    let count = max(n, 1);
+    let jumps = if pos <= 1 { count } else { if pos == 3 { count + 1 } else { max(count - 1, 1) } };
+    let step = if p <= 0 { 0 } else { ease_f32(min(p, 1073741824) * count) / 1073741824 };
+    let num = if p >= 1073741824 { 1 } else {
+      if p <= 0 && !start { 0 } else { min(step + int(start), jumps) } };
+    let den = if p >= 1073741824 || (p <= 0 && !start) { 1 } else { jumps };
+    if field == 0 { num } else { den }
+  } else { -4611686018427387904 }
+
+# n / 1000000 rounded to an integer, ties to even, for 0 <= n < 2^58.
+fn ease_million(n) =
+  if true {
+    let v = clamp(n, 0, 288230376151711743);
+    let q = v / 1000000;
+    let r = v % 1000000;
+    q + int(r > 500000 || (r == 500000 && q % 2 == 1))
+  } else { 0 }
+
+# The progress a Rune tween of d microseconds reaches at its end: the f32
+# product of the f32 duration in seconds and its f32 reciprocal, at most 1.
+fn ease_end(n) =
+  if true {
+    let d = clamp(n, 1000, 16777216);
+    let e = if d >= 16000000 { 4 } else { if d >= 8000000 { 3 } else { if d >= 4000000 { 2 } else {
+      if d >= 2000000 { 1 } else { if d >= 1000000 { 0 } else { if d >= 500000 { -1 } else {
+      if d >= 250000 { -2 } else { if d >= 125000 { -3 } else { if d >= 62500 { -4 } else {
+      if d >= 31250 { -5 } else { if d >= 15625 { -6 } else { if d >= 7813 { -7 } else {
+      if d >= 3907 { -8 } else { if d >= 1954 { -9 } else { -10 } } } } } } } } } } } } } };
+    let scale = if e == 4 { 524288 } else { if e == 3 { 1048576 } else { if e == 2 { 2097152 } else {
+      if e == 1 { 4194304 } else { if e == 0 { 8388608 } else { if e == -1 { 16777216 } else {
+      if e == -2 { 33554432 } else { if e == -3 { 67108864 } else { if e == -4 { 134217728 } else {
+      if e == -5 { 268435456 } else { if e == -6 { 536870912 } else { if e == -7 { 1073741824 } else {
+      if e == -8 { 2147483648 } else { if e == -9 { 4294967296 } else { 8589934592 } } } } } } } } } } } } } };
+    let m = clamp(ease_million(d * scale), 8388608, 16777216);
+    let q = 140737488355328 / m;
+    let r = 140737488355328 % m;
+    let flip = q + int(2 * r > m || (2 * r == m && q % 2 == 1));
+    min(ease_f32(m * flip) / 131072, 1073741824)
+  } else { 0 }
+
+fn ease_valid(kind, p1, p2, p3, p4):bool =
+  kind == 0 ||
+  (kind == 1 && -1099511627776 <= p1 <= 1099511627776 && -4294967296 <= p2 <= 4294967296 &&
+   -1099511627776 <= p3 <= 1099511627776 && -4294967296 <= p4 <= 4294967296) ||
+  (kind == 2 && 0 <= p1 <= 65535 && 0 <= p2 <= 3)
+
+# One Rune tween layer, elapsed microseconds after it started from offset
+# and velocity: offset * (1 - y) + velocity * g, where y eases u = elapsed /
+# duration and g = elapsed * (1 - u)^2 seconds. Kinds: 0 linear, 1
+# cubic-bezier(p1, p2, p3, p4), 2 steps(p1, position p2). Offsets stay
+# within 2^24 and velocities within 2^36 per second. A duration is 0 (at
+# rest) or 1000 to 2^24 microseconds. At the end u is what Rune's f32
+# arithmetic reaches, which for some durations stays just under 1.0.
+# Fields: 0 offset, 1 velocity.
+fn ease_tween(kind, p1, p2, p3, p4, offset, velocity, duration, elapsed, field) =
+  if ease_valid(kind, p1, p2, p3, p4) && -16777216 <= offset <= 16777216 &&
+     -68719476736 <= velocity <= 68719476736 && (duration == 0 || 1000 <= duration <= 16777216) &&
+     -1099511627776 <= elapsed <= 1099511627776 && 0 <= field <= 1 {
+    if duration == 0 || (offset == 0 && velocity == 0) { 0 } else {
+      let d = clamp(duration, 1000, 16777216);
+      let e = clamp(elapsed, 0, d);
+      let u = clamp(if e >= d { ease_end(d) } else { e * 1073741824 / d }, 0, 1073741824);
+      let num = if kind == 2 { clamp(ease_steps(u, p1, p2, 0), 0, 65536) } else { 0 };
+      let den = if kind == 2 { clamp(ease_steps(u, p1, p2, 1), 1, 65536) } else { 1 };
+      let y = if kind == 0 { u } else {
+        if kind == 1 { clamp(ease_cubic(p1, p2, p3, p4, u, 0), -4294967296, 4294967296) } else { 0 } };
+      let s = if kind == 0 { 1073741824 } else {
+        if kind == 1 { clamp(ease_cubic(p1, p2, p3, p4, u, 1), -36028797018963968, 36028797018963968) } else { 0 } };
+      let a = clamp(offset, -16777216, 16777216);
+      let v = clamp(velocity, -68719476736, 68719476736);
+      let vh = v / 1048576;
+      let vl = v % 1048576;
+      let w = 1073741824 - u;
+      if field == 0 {
+        let rest = if kind == 2 { a * (den - num) * 65536 / den } else { a * (1073741824 - y) / 16384 };
+        let g = e * (w * w / 1073741824) / 16384;
+        let total = rest + vh * g / 625 * 16384 / 25 + vl * g / 1000000;
+        if total >= 0 { (total + 32768) / 65536 } else { 0 - (32767 - total) / 65536 }
+      } else {
+        let pull = a * (s / 16777216) + a * (s % 16777216) / 16777216;
+        let dg = w * (1073741824 - 3 * u) / 1073741824;
+        vh * dg / 1024 + vl * dg / 1073741824 - (pull / d * 15625 + pull % d * 15625 / d)
+      }
+    }
+  } else { -4611686018427387904 }

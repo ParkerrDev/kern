@@ -1,0 +1,6 @@
+fn main(o, a, b, c, d, e, f, g, h, i, j) =
+  if o == 0 { ease_cubic(a, b, c, d, e, f) } else {
+  if o == 1 { ease_steps(a, b, c, d) } else {
+  if o == 2 { ease_tween(a, b, c, d, e, f, g, h, i, j) } else {
+  if o == 3 && -1152921504606846975 <= a <= 1152921504606846975 { ease_f32s(a) } else {
+    -4611686018427387904 } } } }
