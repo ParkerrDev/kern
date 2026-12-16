@@ -1,19 +1,21 @@
   # Sorted unique NUL-terminated UTF-8 words, indexed once at startup.
-  proc wd_index(size) {
-    if size < 0 || size > len(wd_lexicon) { fail("word dictionary size"); }
-    if utf8(wd_lexicon,0,size) != size { fail("word dictionary utf8"); }
+  # A rejected replacement invalidates all prior offsets.
+  proc wd_try_index(size) {
+    wd_words[0].offset = 0;
+    if size < 0 || size > len(wd_lexicon) { return -1; }
+    if utf8(wd_lexicon,0,size) != size { return -2; }
     var count = 0;
     var i = 0;
     while i < size {
-      if count >= 524288 { fail("word dictionary capacity"); }
+      if count >= 524288 { return -3; }
       let start = i;
       while i < size && wd_lexicon[i] != 0 { i = i+1; }
-      if i == size || i == start || i-start > 256 { fail("word dictionary entry"); }
+      if i == size || i == start || i-start > 256 { return -4; }
       if count > 0 {
         let prev = wd_offsets[count-1].offset;
         var j = 0;
         while j < i-start && wd_lexicon[prev+j] == wd_lexicon[start+j] { j = j+1; }
-        if wd_lexicon[prev+j] >= wd_lexicon[start+j] { fail("word dictionary order"); }
+        if wd_lexicon[prev+j] >= wd_lexicon[start+j] { return -5; }
       }
       wd_offsets[count].offset = start;
       count = count+1;

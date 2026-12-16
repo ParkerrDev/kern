@@ -1,0 +1,43 @@
+  # Plain Linux word movement for stream tasks. Tasks cannot call the
+  # scalar helpers in rules.kn and field/word.kn.
+  include "rune/word/lookup.kn"
+  include "rune/word/decode.kn"
+  include "rune/word/dictionary.kn"
+
+  proc wd_split(c,left,right) {
+    if c==58 || c==65043 || c==65109 || c==65306 { return 1; }
+    if left==3 && right==3 { return 0; }
+    if c==46 || c==8228 || c==65106 || c==65294 { return 1; }
+    return 0;
+  }
+
+  include "rune/word/runs.kn"
+
+  # The cursor is the first run with stop > focus, or runs at EOF.
+  proc wd_previous(cursor,runs,focus) {
+    var i=cursor;
+    if i==runs || wd_runs[i].start>=focus { i-=1; }
+    var pos=focus;
+    while i>=0 && pos>0 {
+      var start=wd_runs[i].start;
+      if start<pos {
+        let kind=wd_runs[i].kind;
+        if kind==3 && start>0 && wd_text[start-1]==13 { start-=1; }
+        if kind<=1 || (kind==2 && start>0 && wd_text[start-1]==10) { return start; }
+        pos=start;
+      }
+      i-=1;
+    }
+    return 0;
+  }
+
+  proc wd_following(cursor,runs,n) {
+    if cursor==runs { return n; }
+    # After a word or punctuation include the following spaces only
+    # when more word or punctuation content follows on the same line.
+    if wd_runs[cursor].kind<=1 && cursor+2<runs &&
+       wd_runs[cursor+1].kind==2 && wd_runs[cursor+2].kind<=1 {
+      return wd_runs[cursor+1].stop;
+    }
+    return wd_runs[cursor].stop;
+  }

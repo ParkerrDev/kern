@@ -13,6 +13,7 @@ task {
   include "word/decode.kn"
   include "word/select.kn"
   include "word/dictionary.kn"
+  include "word/native.kn"
   include "word/runs.kn"
   include "word/motion.kn"
   include "word/stream.kn"

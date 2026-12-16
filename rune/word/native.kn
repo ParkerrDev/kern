@@ -1,0 +1,23 @@
+  proc wd_boundary(size,at) {
+    if at < 0 || at > size { fail("word offset outside text"); }
+    if at < size && wd_text[at] >= 128 && wd_text[at] < 192 { fail("word offset inside scalar"); }
+    return 0;
+  }
+
+  proc wd_decode(size,focus,version) {
+    if size < 0 || size > len(wd_text) { fail("invalid word size"); }
+    if version != 17 && version != 18 { fail("unknown word selection version"); }
+    if utf8(wd_text,0,size) != size { fail("invalid word utf8"); }
+    wd_boundary(size,focus);
+    return wd_unpack(size,version);
+  }
+
+  proc wd_index(size) {
+    let status=wd_try_index(size);
+    if status==-1 { fail("word dictionary size"); }
+    if status==-2 { fail("word dictionary utf8"); }
+    if status==-3 { fail("word dictionary capacity"); }
+    if status==-4 { fail("word dictionary entry"); }
+    if status==-5 { fail("word dictionary order"); }
+    return 0;
+  }

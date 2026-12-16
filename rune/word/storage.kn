@@ -1,9 +1,2 @@
-  buf wd_text[65536];
-  buf wd_chars: WordChar[65537];
-  buf wd_runs: WordRun[65536];
+  include "word/buffers.kn"
   buf wd_stops: WordRange[1];
-  buf wd_lexicon[8388608];
-  buf wd_offsets: WordIndex[524288];
-  buf wd_words: WordIndex[1];
-  buf wd_edges[65536];
-  buf wd_cursor: WordIndex[1];

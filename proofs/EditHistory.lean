@@ -167,4 +167,74 @@ theorem erase_length (a b c d size : Nat) (ordered : a ≤ c) (touch : c ≤ b)
     size - (max b d - a) = size - (b-a) - (d-c - (min b d - c)) := by
   omega
 
+/- Past a run's exclusive stop, no later caret in document order can
+   need that run as its current run. The array remains available for
+   the backward search. -/
+def remaining (pos : Nat) : List Nat → List Nat
+  | [] => []
+  | x :: xs => if x ≤ pos then remaining pos xs else x :: xs
+
+theorem word_cursor (stops : List Nat) (p q : Nat) (ordered : p ≤ q) :
+    remaining q (remaining p stops) = remaining q stops := by
+  induction stops with
+  | nil => rfl
+  | cons x xs ih =>
+    by_cases h : x ≤ p
+    · simp [remaining, h, Nat.le_trans h ordered, ih]
+    · simp [remaining, h]
+
+/- Each entry in breaks is the byte index of an LF. The current line
+   owns the LF at its right edge, so advance only on a strict inequality. -/
+def lineCursor (pos start : Nat) : List Nat → Nat × List Nat
+  | [] => (start, [])
+  | i :: rest =>
+    if i < pos then lineCursor pos (i+1) rest else (start, i :: rest)
+
+theorem line_cursor (breaks : List Nat) (p q start : Nat) (ordered : p ≤ q) :
+    let saved := lineCursor p start breaks
+    lineCursor q saved.1 saved.2 = lineCursor q start breaks := by
+  induction breaks generalizing start with
+  | nil => rfl
+  | cons i rest ih =>
+    by_cases h : i < p
+    · simp [lineCursor, h, Nat.lt_of_lt_of_le h ordered, ih]
+    · simp [lineCursor, h]
+
+theorem line_bounds (breaks : List Nat) (pos start size : Nat)
+    (left : start ≤ pos) (right : pos ≤ size) (inside : ∀ b ∈ breaks, b < size) :
+    let saved := lineCursor pos start breaks
+    saved.1 ≤ pos ∧ pos ≤ saved.2.headD size ∧ saved.2.headD size ≤ size := by
+  induction breaks generalizing start with
+  | nil => exact ⟨left, right, Nat.le_refl _⟩
+  | cons i rest ih =>
+    by_cases h : i < pos
+    · simp only [lineCursor, h, ↓reduceIte]
+      exact ih (i+1) h (fun b m => inside b (List.mem_cons_of_mem i m))
+    · simp only [lineCursor, h, ↓reduceIte, List.headD_cons]
+      have bound := inside i (by simp)
+      omega
+
+def forwardEdge (pos edge size : Nat) :=
+  if pos = edge ∧ edge < size then edge+1 else edge
+
+theorem line_erase (pos edge size : Nat) (a : pos ≤ edge) (b : edge ≤ size) :
+    let stop := forwardEdge pos edge size
+    pos ≤ stop ∧ stop ≤ size ∧
+    (covers (eraseRange pos pos stop) edge ↔ pos = edge ∧ edge < size) := by
+  simp only [forwardEdge, covers, eraseRange, ↓reduceIte]
+  split <;> omega
+
+/- For ordinary unmasked text, the second forward step can pass a space
+   run only if another word or punctuation run follows on this line. -/
+def wordStop (kind next following stop after : Nat) :=
+  if kind ≤ 1 ∧ next = 2 ∧ following ≤ 1 then after else stop
+
+theorem word_forward (pos stop after size kind next following : Nat)
+    (a : pos < stop) (b : stop ≤ after) (c : after ≤ size) :
+    let target := wordStop kind next following stop after
+    pos < target ∧ target ≤ size ∧
+    (target > stop ↔ kind ≤ 1 ∧ next = 2 ∧ following ≤ 1 ∧ after > stop) := by
+  unfold wordStop
+  split <;> omega
+
 end EditHistory

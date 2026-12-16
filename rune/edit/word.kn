@@ -1,0 +1,35 @@
+  # A word command expands only collapsed carets. Decode and segment
+  # the original text once, then advance through the runs in byte order.
+  proc history_word(n,count,forward,version,readonly,secure) {
+    if readonly!=0 || secure!=0 || forward<0 || forward>1 { return -1; }
+    if version!=17 && version!=18 { return -1; }
+    if history_current(n)==0 || history_ranges(n,count)==0 { return -1; }
+    let groups=edit_prepare(n,count);
+    if groups<0 { return -1; }
+    var runs=-1;
+    var cursor=0;
+    var k=0;
+    var changed=0;
+    while k<3*groups {
+      var lo=edit_work[k];
+      var hi=edit_work[k+1];
+      let id=edit_work[k+2];
+      if lo==hi && ((forward==0 && lo>0) || (forward==1 && hi<n)) {
+        if runs<0 {
+          if n>len(wd_text) { return -1; }
+          copybytes(wd_text,0,edit_text,0,n);
+          let chars=wd_unpack(n,version);
+          runs=wd_scan(chars,version);
+          if runs<0 { return -1; }
+        }
+        while cursor<runs && wd_runs[cursor].stop<=lo { cursor+=1; }
+        if forward==0 { lo=wd_previous(cursor,runs,lo); }
+        else { hi=wd_following(cursor,runs,n); }
+      }
+      if lo!=hi { changed=1; }
+      paste_place(k,lo,hi,id);
+      k+=3;
+    }
+    if changed==0 { history_count=count; return n; }
+    return history_apply(5,n,count,groups,0,0);
+  }

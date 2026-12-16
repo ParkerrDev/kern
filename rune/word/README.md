@@ -6,6 +6,12 @@ both operations. [word.kn](word.kn) is a runnable Linux field adapter.
 It combines the existing [field](../field) decisions with two native UTF-8
 scans. The field API remains available independently.
 
+For multi-caret Ctrl+Backspace or Ctrl+Delete on Linux and Wasm, use
+[the history adapter](../edit/README.md#delete-words-and-hard-lines).
+Its [stream helpers](task.kn) share this scanner and dictionary. They
+return movement boundaries for the editor. Select Word and the complete
+key adapter below remain separate.
+
 ## Calling from a task
 
 Follow the includes in [word.kn](word.kn), leaving out the request, result

@@ -221,7 +221,7 @@ The upstream references cover [plain-text history](https://github.com/anomalyco/
 [restoration](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/history/edit.rs#L278-L303)
 and [multi-caret examples](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/multi_caret_tests.rs#L37-L131).
 The packed byte budget differs from Rune's allocation accounting. Rich
-attributes, word and line deletion, explicit groups, composition cancellation,
+attributes, visual line deletion, explicit groups, composition cancellation,
 display transforms and persistent history remain open.
 
 ## Backspace and Delete
@@ -267,7 +267,111 @@ Scanning a prefix independently for each Backspace can take time
 proportional to the number of carets times the document length. Insertion
 sorting can take quadratic time in the number of carets.
 
+## Delete words and hard lines
+
+Place one caret at the start of each line in `one 123` and `two 456`.
+Ctrl+Delete removes the two words and their following spaces. Deleting
+to the line ends then leaves only the LF. One undo restores the numbers.
+Typing `#` produces `#123` and `#456`. Supply the 15 input bytes with
+`printf 'one 123\ntwo 456'` on standard input.
+
+```metal
+include "rune/word/data.kn"
+include "rune/word/layout.kn"
+task {
+  buf edit_text[64];
+  buf edit_clip[64];
+  buf edit_clean[64];
+  buf edit_result[64];
+  words edit_ranges[4];
+  words edit_work[6];
+  words edit_stops[5];
+  buf history_shadow[64];
+  buf history_data[1024];
+  include "rune/word/buffers.kn"
+  include "rune/edit/history.kn"
+  include "rune/word/task.kn"
+  include "rune/edit/word.kn"
+  include "rune/edit/line.kn"
+
+  proc main() {
+    if wd_try_index(0)<0 { return 1; }
+    var n=0;
+    while n<15 {
+      let got=read(0,edit_text,n,15-n);
+      if got==0 { return 1; }
+      n+=got;
+    }
+    edit_ranges[2]=8;
+    edit_ranges[3]=8;
+    if history_open(n,2,0)!=15 { return 2; }
+    if history_word(n,2,1,18,0,0)!=7 { return 3; }
+    if history_line(7,2,1,0,0)!=1 { return 4; }
+    if history_move(0,1,0,0)!=7 { return 5; }
+    edit_clip[0]=35;
+    if history_edit(3,7,1,2,0,0,0)!=9 { return 6; }
+    write(1,edit_text,0,history_size);
+    return 0;
+  }
+}
+```
+
+Use [history_word](word.kn) with arguments
+`n,count,forward,version,readonly,secure`. Pass 0 for Ctrl+Backspace
+and 1 for Ctrl+Delete. The [word scanner](../word/task.kn) uses Linux
+word stops under version 17 or 18. A period inside a decimal stays in
+the word. A colon splits it. The scanner segments the field once per
+command and advances a shared cursor through the sorted carets.
+Backward searches may revisit earlier runs. Sorting the ranges can
+take quadratic time in the number of carets.
+
+Call `wd_try_index(0)` for an empty dictionary. To support text that
+needs a [dictionary](../word/README.md#limits-and-dictionary), load its
+verified bytes into `wd_lexicon` and pass the length instead. A rejected
+index returns a negative result and disables any previous dictionary.
+The stock buffers reserve 8 MiB for dictionary bytes, 2 MiB for their
+offsets and about 2.4 MiB for text, character and run data. Motion needs
+the whole document to fit in 65,536 UTF-8 bytes. Missing dictionary data
+for a required script rejects the command. An explicit selection can
+still be erased without computing a word stop.
+
+Use [history_line](line.kn) with `n,count,forward,readonly,secure`.
+Pass 0 to erase back to the byte after the last LF or 1 to erase up
+to the next LF. At an LF the forward command consumes it. At a line
+start the backward command leaves the previous LF alone. This follows
+Rune's [hard line edges](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/input.rs#L12-L18).
+A CR is ordinary text. Line deletion needs only `history.kn` and
+`line.kn`, with no word or grapheme tables.
+
+Both commands delete nonempty selections exactly. They merge expanded
+ranges before editing and leave the clipboard alone. A change always
+starts a [new undo step](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/history.rs#L484-L498).
+A following grapheme deletion or typing at matching carets may join it.
+A no-op preserves the current run and redo. Success returns the new byte
+length. Failure returns `-1` under the same conditions as Backspace.
+The [upstream commands](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/multi_caret/edit.rs#L146-L224)
+also support display transforms and visual line ends. Those and macOS
+word conventions remain open here.
+
 ## Checks
+
+Run `python3 -B -m rune.edit.test_run_erase --wasm` to check the word and
+line example, 34,640 word positions and 47,521 editor operations per
+build. With the [optional lexicon and ICU corpus](../word/README.md),
+pass `--lexicon PATH --corpus FOLDER`. The full replay checks 77,652
+positions and 60,625 operations per build. The [test](test_run_erase.py)
+requires the scalar adapter to reproduce the [frozen Rune word captures](../word/cases.py)
+before comparing previous and next stops. The multi-caret checks use
+a Python snapshot stack and reverse-order string splices. They cover
+overlapping edits, clipboard preservation, new undo steps, subsequent
+typing, redo, missing dictionaries and rejected requests. Full upstream editor
+parity remains open.
+
+The [Lean model](../../proofs/EditHistory.lean) checks that continuing a
+word or line scan at the next ordered caret gives the same cursor as
+starting over. It also bounds forward stops and checks when deleting to
+a hard line end consumes the LF. These lemmas assume valid run positions
+and line delimiters. Segmentation and generated code are tested separately.
 
 Run `python3 -B -m rune.edit.test_history --wasm` to replay both history
 examples and 10,277 operations per build on the five configurations below.

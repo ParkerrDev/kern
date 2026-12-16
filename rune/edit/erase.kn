@@ -27,7 +27,5 @@
       k+=3;
     }
     if changed==0 { history_count=count; return n; }
-    let merged=paste_merge(groups);
-    let total=edit_replace(n,0,merged,0);
-    return history_publish(4,n,count,merged,total);
+    return history_apply(4,n,count,groups,0,0);
   }

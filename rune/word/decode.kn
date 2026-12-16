@@ -16,17 +16,8 @@
     return (b%8)*262144+(wd_text[i+1]%64)*4096+(wd_text[i+2]%64)*64+wd_text[i+3]%64;
   }
 
-  proc wd_boundary(size,at) {
-    if at < 0 || at > size { fail("word offset outside text"); }
-    if at < size && wd_text[at] >= 128 && wd_text[at] < 192 { fail("word offset inside scalar"); }
-    return 0;
-  }
-
-  proc wd_decode(size,focus,version) {
-    if size < 0 || size > len(wd_text) { fail("invalid word size"); }
-    if version != 17 && version != 18 { fail("unknown word selection version"); }
-    if utf8(wd_text,0,size) != size { fail("invalid word utf8"); }
-    wd_boundary(size,focus);
+  # Both callers validate size, UTF-8 and version before decoding.
+  proc wd_unpack(size,version) {
     var i = 0;
     var n = 0;
     while i < size {
