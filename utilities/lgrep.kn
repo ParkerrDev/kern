@@ -289,6 +289,17 @@ task {
   var zDepth;
   buf zBook[4160];
 
+  var gReady;
+  var gShift;
+  var gHash:u64;
+  words gCRC:u64[2048];
+  words gFast[1024];
+  words gCount[32];
+  words gBase[32];
+  words gNext[16];
+  words gSymbol[320];
+  buf gWidth[320];
+
   var recursive;
   var enumerate;
   var hidden;
@@ -863,8 +874,8 @@ task {
           say("Usage: lgrep [-jN] [-FEPxincqvlHhr0z] [-g GLOB] [-e PATTERN] [-f FILE] [--] [PATTERN] [FILE...]");
           say("Search LF records for fixed bytes (-F, default) or byte regexes (-E). Use - for stdin.");
           say("-x or --line-regexp requires a match of the entire record, excluding LF.");
-          say("-z or --search-zip reads Zstandard and plain data. Window limit 16 MiB. No dictionaries.");
-          say("lgrep --decode-zstd decodes standard input to standard output without searching.");
+          say("-z or --search-zip reads gzip, Zstandard and plain data. Window limit 16 MiB. No dictionaries.");
+          say("lgrep --decode-gzip or --decode-zstd decodes stdin to stdout without searching.");
           say("-r searches regular files in directory order. --files lists them without a pattern.");
           say("--hidden includes dot names. --no-ignore disables .gitignore, .ignore and .rgignore.");
           say("--no-ignore-vcs skips Git rules. --no-require-git also reads them outside repositories.");
@@ -882,7 +893,7 @@ task {
           say("Exit 0 for a selection, 1 for none, 2 for an error.");
           return 1;
         }
-        if is(item,n,"--version") { say("lgrep 0.7.0"); return 1; }
+        if is(item,n,"--version") { say("lgrep 0.8.0"); return 1; }
         if is(item,n,"--glob") {
           i=i+1;
           if i>=argc() { fail("lgrep: missing glob"); }
@@ -4337,29 +4348,410 @@ task {
     return 0;
   }
 
+  # Gzip and Zstandard reuse the input, history and record buffers.
+  # A member gets a fresh 32 KiB window. Never carry its dictionary
+  # into the next member, even when a line spans both.
+  proc gBad() {
+    fail("lgrep: malformed gzip data");
+  }
+
+  proc gNeed(fd,n) {
+    if zHave(fd,n)==0 { fail("lgrep: truncated gzip data"); }
+    return 0;
+  }
+
+  proc gInit() {
+    if gReady!=0 { return 0; }
+    var i=0;
+    while i<256 {
+      var v=u64(i);
+      var j=0;
+      while j<8 {
+        if bit(v,1u)!=0u { v=bxor(shr(v,1),3988292384u); }
+        else { v=shr(v,1); }
+        j+=1;
+      }
+      gCRC[i]=v;
+      i+=1;
+    }
+    while i<2048 {
+      let v=gCRC[i-256];
+      gCRC[i]=bxor(shr(v,8),gCRC[i64(bit(v,255u))]);
+      i+=1;
+    }
+    gReady=1;
+    return 0;
+  }
+
+  proc gHeaderStep(fd) {
+    if zIn==zEnd { gNeed(fd,1); }
+    let c=zData[zIn];
+    zIn+=1;
+    gHash=bxor(shr(gHash,8),gCRC[i64(bit(bxor(gHash,u64(c)),255u))]);
+    return 0;
+  }
+
+  proc gHeaderByte(fd) {
+    gHeaderStep(fd);
+    return zData[zIn-1];
+  }
+
+  proc gSkipHeader(fd,n) {
+    var i=0;
+    while i<n { gHeaderStep(fd); i+=1; }
+    return 0;
+  }
+
+  proc gHeader(fd) {
+    gHash=4294967295u;
+    if gHeaderByte(fd)!=31 || gHeaderByte(fd)!=139 || gHeaderByte(fd)!=8 { gBad(); }
+    let flags=gHeaderByte(fd);
+    if flags>=32 { gBad(); }
+    gSkipHeader(fd,6);
+    if bit(flags,4)!=0 {
+      let low=gHeaderByte(fd);
+      let length=low+256*gHeaderByte(fd);
+      gSkipHeader(fd,length);
+    }
+    # Discard names and comments. No header string becomes a path.
+    if bit(flags,8)!=0 { while gHeaderByte(fd)!=0 {} }
+    if bit(flags,16)!=0 { while gHeaderByte(fd)!=0 {} }
+    if bit(flags,2)!=0 {
+      gNeed(fd,2);
+      if bit(load32(zData,zIn),65535)!=i64(bit(bxor(gHash,4294967295u),65535u)) { gBad(); }
+      zIn+=2;
+    }
+    gHash=4294967295u;
+    gShift=0;
+    zStart=0;
+    zPos=0;
+    zTotal=0;
+    return 0;
+  }
+
+  # Hash only new bytes. After a flush, offsets below zStart hold the
+  # retained suffix for distance references and are never output again.
+  proc gCommit() {
+    var i=zStart;
+    var crc=gHash;
+    # Eight lookup tables fold one pair of little-endian words.
+    while i+8<=zPos {
+      let next=load32(zHistory,i+4);
+      let c=bxor(gCRC[768+bit(next,255)],gCRC[512+bit(shr(next,8),255)]);
+      let d=bxor(gCRC[256+bit(shr(next,16),255)],gCRC[shr(next,24)]);
+      let key=i64(bxor(crc,u64(load32(zHistory,i))));
+      let a=bxor(gCRC[1792+bit(key,255)],gCRC[1536+bit(shr(key,8),255)]);
+      let b=bxor(gCRC[1280+bit(shr(key,16),255)],gCRC[1024+shr(key,24)]);
+      crc=bxor(bxor(a,b),bxor(c,d));
+      i+=8;
+    }
+    while i<zPos {
+      crc=bxor(shr(crc,8),gCRC[i64(bit(bxor(crc,u64(zHistory[i])),255u))]);
+      i+=1;
+    }
+    gHash=crc;
+    zTotal=bit(zTotal+zPos-zStart,4294967295);
+    return 0;
+  }
+
+  proc gFlush() {
+    gCommit();
+    zOutput();
+    copybytes(zHistory,0,zHistory,zPos-32768,32768);
+    zStart=32768;
+    zPos=32768;
+    return 0;
+  }
+
+  proc gBits(fd,width) {
+    let next=gShift+width;
+    gNeed(fd,(next+7)/8);
+    let v=bit(shr(load32(zData,zIn),gShift),zMask[width]);
+    zIn+=next/8;
+    gShift=bit(next,7);
+    return v;
+  }
+
+  # Canonical tables follow the APNG decoder. A nine-bit prefix names
+  # a packed (symbol,width) or zero for the long-code path. Prefixes
+  # arrive least significant bit first in the input word.
+  proc gTree(slot,start,alphabet,lengthTree) {
+    var i=1;
+    while i<=15 { gCount[slot+i]=0; i+=1; }
+    i=0;
+    while i<alphabet {
+      let width=gWidth[start+i];
+      if width!=0 { gCount[slot+width]=gCount[slot+width]+1; }
+      i+=1;
+    }
+    var free=1;
+    var end=start;
+    i=1;
+    while i<=15 {
+      free=2*free-gCount[slot+i];
+      if free<0 { gBad(); }
+      gBase[slot+i]=end;
+      gNext[i]=end;
+      end+=gCount[slot+i];
+      i+=1;
+    }
+    if free!=0 {
+      if lengthTree!=0 { gBad(); }
+      if end==start { if slot==0 { gBad(); } }
+      else { if end!=start+1 || gCount[slot+1]!=1 { gBad(); } }
+    }
+    i=0;
+    while i<alphabet {
+      let width=gWidth[start+i];
+      if width!=0 {
+        gSymbol[gNext[width]]=i;
+        gNext[width]=gNext[width]+1;
+      }
+      i+=1;
+    }
+    let tableStart=slot*32;
+    i=0;
+    while i<512 { gFast[tableStart+i]=0; i+=1; }
+    var width=1;
+    var code=0;
+    while width<=9 {
+      let stop=gBase[slot+width]+gCount[slot+width];
+      i=gBase[slot+width];
+      while i<stop {
+        let entry=gSymbol[i]*16+width;
+        var at=code;
+        while at<512 {
+          gFast[tableStart+at]=entry;
+          at+=shl(1,width);
+        }
+        # Carry from the high end of this reversed code.
+        var carry=shl(1,width-1);
+        while carry>0 && bit(code,carry)!=0 { code-=carry; carry=shr(carry,1); }
+        code+=carry;
+        i+=1;
+      }
+      width+=1;
+    }
+    return 0;
+  }
+
+  proc gSlow(slot,bits) {
+    var code=0;
+    var width=1;
+    while width<=15 {
+      code=2*code+bit(shr(bits,width-1),1);
+      let n=gCount[slot+width];
+      if code<n { return gSymbol[gBase[slot+width]+code]*16+width; }
+      code-=n;
+      width+=1;
+    }
+    gBad();
+    return 0;
+  }
+
+  proc gFixed() {
+    var i=0;
+    while i<144 { gWidth[i]=8; i+=1; }
+    while i<256 { gWidth[i]=9; i+=1; }
+    while i<280 { gWidth[i]=7; i+=1; }
+    while i<288 { gWidth[i]=8; i+=1; }
+    while i<320 { gWidth[i]=5; i+=1; }
+    gTree(0,0,288,0);
+    return gTree(16,288,32,0);
+  }
+
+  proc gOrder(i) {
+    if i<3 { return 16+i; }
+    if i==3 { return 0; }
+    if bit(i,1)!=0 { return 8-(i-3)/2; }
+    return 8+(i-4)/2;
+  }
+
+  proc gDynamic(fd) {
+    let literals=257+gBits(fd,5);
+    let distances=1+gBits(fd,5);
+    let widthCodes=4+gBits(fd,4);
+    if literals>286 { gBad(); }
+    var i=0;
+    while i<19 {
+      var width=0;
+      if i<widthCodes { width=gBits(fd,3); }
+      gWidth[gOrder(i)]=width;
+      i+=1;
+    }
+    gTree(0,0,19,1);
+    i=0;
+    let alphabet=literals+distances;
+    while i<alphabet {
+      # A code-length code uses at most seven bits.
+      gNeed(fd,2);
+      let entry=gFast[bit(shr(load32(zData,zIn),gShift),511)];
+      if entry==0 { gBad(); }
+      let next=gShift+bit(entry,15);
+      zIn+=next/8;
+      gShift=bit(next,7);
+      let symbol=shr(entry,4);
+      if symbol<16 { gWidth[i]=symbol; i+=1; }
+      else {
+        var width=0;
+        var extra=3;
+        var repeatMin=3;
+        if symbol==16 {
+          if i==0 { gBad(); }
+          width=gWidth[i-1];
+          extra=2;
+        }
+        if symbol==18 { repeatMin=11; extra=7; }
+        let stop=i+repeatMin+gBits(fd,extra);
+        if stop>alphabet { gBad(); }
+        while i<stop { gWidth[i]=width; i+=1; }
+      }
+    }
+    if gWidth[256]==0 { gBad(); }
+    gTree(0,0,literals,0);
+    return gTree(16,literals,distances,0);
+  }
+
+  # Even the longest length/distance pair consumes at most 48 bits.
+  # Seven available bytes cover those bits from any starting shift.
+  # Every complete member has another eight bytes for its trailer.
+  proc gCodes(fd) {
+    var cursor=zPos;
+    var pos=zIn*8+gShift;
+    while 1==1 {
+      if pos/8+7>zEnd {
+        zIn=pos/8;
+        gNeed(fd,7);
+        pos=zIn*8+bit(pos,7);
+      }
+      if cursor>=131072 { zPos=cursor; gFlush(); cursor=zPos; }
+      let prefixBits=shr(load32(zData,pos/8),bit(pos,7));
+      var entry=gFast[bit(prefixBits,511)];
+      if entry==0 { entry=gSlow(0,prefixBits); }
+      let symbol=shr(entry,4);
+      let usedBits=bit(entry,15);
+      pos+=usedBits;
+      if symbol<256 {
+        zHistory[cursor]=symbol;
+        cursor+=1;
+      } else {
+        if symbol==256 {
+          zIn=pos/8;
+          gShift=bit(pos,7);
+          zPos=cursor;
+          return 0;
+        }
+        var width=symbol-254;
+        if symbol>264 {
+          if symbol>285 { gBad(); }
+          if symbol==285 { width=258; }
+          else {
+            let extra=1+(symbol-265)/4;
+            let low=bit(shr(prefixBits,usedBits),zMask[extra]);
+            width=3+shl(4+bit(symbol-265,3),extra)+low;
+            pos+=extra;
+          }
+        }
+        let bits=shr(load32(zData,pos/8),bit(pos,7));
+        var dist=gFast[512+bit(bits,511)];
+        if dist==0 { dist=gSlow(16,bits); }
+        let code=shr(dist,4);
+        if code>29 { gBad(); }
+        pos+=bit(dist,15);
+        var distance=code+1;
+        if code>=4 {
+          let extra=code/2-1;
+          let low=bit(shr(load32(zData,pos/8),bit(pos,7)),zMask[extra]);
+          distance=1+shl(2+bit(code,1),extra)+low;
+          pos+=extra;
+        }
+        if distance>cursor { gBad(); }
+        # Extend from the original source as each chunk makes more
+        # repeated bytes available. A single memmove would read ahead.
+        let source=cursor-distance;
+        let end=cursor+width;
+        while cursor<end {
+          var copyCount=end-cursor;
+          if copyCount>cursor-source { copyCount=cursor-source; }
+          copybytes(zHistory,cursor,zHistory,source,copyCount);
+          cursor+=copyCount;
+        }
+      }
+    }
+    return 0;
+  }
+
+  proc gMember(fd) {
+    gHeader(fd);
+    var final=0;
+    var staticTree=0;
+    while final==0 {
+      final=gBits(fd,1);
+      let kind=gBits(fd,2);
+      if kind==3 { gBad(); }
+      if kind==0 {
+        if gShift!=0 { zIn+=1; gShift=0; }
+        let n=gBits(fd,16);
+        if n+gBits(fd,16)!=65535 { gBad(); }
+        gNeed(fd,n);
+        if zPos>=131072 { gFlush(); }
+        copybytes(zHistory,zPos,zData,zIn,n);
+        zPos+=n;
+        zIn+=n;
+      } else {
+        if kind==1 {
+          if staticTree==0 { gFixed(); }
+          staticTree=1;
+        } else { gDynamic(fd); staticTree=0; }
+        gCodes(fd);
+      }
+    }
+    if gShift!=0 { zIn+=1; }
+    gNeed(fd,8);
+    gCommit();
+    if load32(zData,zIn)!=i64(bxor(gHash,4294967295u)) { fail("lgrep: gzip checksum mismatch"); }
+    if load32(zData,zIn+4)!=zTotal { fail("lgrep: gzip size mismatch"); }
+    zIn+=8;
+    return zOutput();
+  }
+
+  proc gName() {
+    let n=name_size;
+    if n>=3 && item[n-3]==46 && item[n-2]==103 && item[n-1]==122 { return 1; }
+    if n>=5 && item[n-5]==46 && item[n-4]==103 && item[n-3]==122 && item[n-2]==105 && item[n-1]==112 { return 1; }
+    return 0;
+  }
+
   proc scan(fd) {
     origin=0;
     if compressed==0 { return plain(fd); }
     zIn=8;
     zEnd=8;
     zEOF=0;
-    if zHave(fd,4)==0 || zMagic(load32(zData,zIn))==0 {
-      if decodeOnly!=0 || zName()!=0 { fail("lgrep: expected a Zstandard frame"); }
-      while zIn<zEnd {
-        var n=zEnd-zIn;
-        if n>65536 { n=65536; }
-        copybytes(record,size,zData,zIn,n);
-        if consume(n)!=0 { return 0; }
-        zIn=zIn+n;
+    let gzip=zHave(fd,2)!=0 && zData[zIn]==31 && zData[zIn+1]==139;
+    if gzip && decodeOnly!=1 && zName()==0 {
+      gInit();
+      while zHave(fd,1)!=0 { gMember(fd); }
+    } else {
+      if decodeOnly==2 || gName()!=0 { fail("lgrep: expected a gzip member"); }
+      if zHave(fd,4)==0 || zMagic(load32(zData,zIn))==0 {
+        if decodeOnly!=0 || zName()!=0 { fail("lgrep: expected a Zstandard frame"); }
+        while zIn<zEnd {
+          var n=zEnd-zIn;
+          if n>65536 { n=65536; }
+          copybytes(record,size,zData,zIn,n);
+          if consume(n)!=0 { return 0; }
+          zIn=zIn+n;
+        }
+        return plain(fd);
       }
-      return plain(fd);
-    }
-    # Consecutive frames contribute to one byte stream. Reset codec
-    # state per frame, but retain the partial line and line number.
-    while zHave(fd,1)!=0 {
-      let kind=zMagic(zField(fd,4));
-      if kind==0 { zBad(); }
-      if kind==1 { zFrame(fd); } else { zSkip(fd); }
+      # Consecutive frames contribute to one byte stream. Reset codec
+      # state per frame, but retain the partial line and line number.
+      while zHave(fd,1)!=0 {
+        let kind=zMagic(zField(fd,4));
+        if kind==0 { zBad(); }
+        if kind==1 { zFrame(fd); } else { zSkip(fd); }
+      }
     }
     if hits!=0 && (quiet!=0 || listing!=0) { return 0; }
     if size>0 { finish_record(); }
@@ -4672,9 +5064,10 @@ task {
   }
 
   proc main() {
-    if argc()==2 && is(item,arg(1,item),"--decode-zstd") {
+    if argc()==2 && (is(item,arg(1,item),"--decode-zstd") || is(item,arg(1,item),"--decode-gzip")) {
       compressed=1;
       decodeOnly=1;
+      if is(item,arg(1,item),"--decode-gzip") { decodeOnly=2; }
       zInit();
       return scan(0);
     }

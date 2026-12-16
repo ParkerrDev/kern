@@ -2,6 +2,7 @@
 import argparse
 from dataclasses import dataclass, replace
 import fcntl
+import gzip
 from hashlib import sha256
 from itertools import product
 import json
@@ -11,11 +12,13 @@ import platform
 import random
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import termios
 import time
+import zlib
 
 
 MAX = 16 * 1024 * 1024
@@ -34,6 +37,93 @@ class Case:
 def put(directory, filename, data):
     with open(os.path.join(os.fsencode(directory), filename), "wb") as stream:
         stream.write(data)
+
+
+def gzip_streams(root):
+    decode = ("--decode-gzip",)
+
+    def bits(*fields):
+        # Transmission order, including canonical Huffman codes.
+        stream = "".join(fields)
+        return int(stream[::-1], 2).to_bytes((len(stream)+7)//8, "little")
+
+    def member(raw, payload=None, *, level=6, strategy=0, comment=None):
+        header = b"\x1f\x8b\x08" + bytes([31 if comment is not None else 0]) + bytes(6)
+        if comment is not None:
+            header += b"\x03\x00abc../name\0" + comment + b"\0"
+            header += struct.pack("<H", zlib.crc32(header) & 65535)
+        if payload is None:
+            codec = zlib.compressobj(level, zlib.DEFLATED, -15, 8, strategy)
+            payload = codec.compress(raw) + codec.flush()
+        return header + payload + struct.pack("<II", zlib.crc32(raw), len(raw))
+
+    def valid(name, raw, *args, **kwargs):
+        packet = member(raw, *args, **kwargs)
+        if gzip.decompress(packet) != raw:
+            raise AssertionError(name)
+        return Case("gzip-"+name, decode, packet, raw)
+
+    yield valid("empty", b"")
+    yield valid("stored", random.Random(497).randbytes(400000), level=0)
+    yield valid("mixed", random.Random(492).randbytes(290000) + b"abc"*180000, level=1)
+    yield valid("options", b"ok\n", comment=b"c"*270000)
+    raw = b"".join(f"item {i*i%97} ok\n".encode() for i in range(65000))
+    for strategy in (0, zlib.Z_FIXED, zlib.Z_HUFFMAN_ONLY, zlib.Z_RLE):
+        yield valid(f"strategy-{strategy}", raw, level=9, strategy=strategy)
+    history = bytes(range(256))*128
+    stored = struct.pack("<BHH", 0, 32768, 32767) + history
+    match = bits("110", "0000001", "11101", "1"*13, "0000000")
+    yield valid("full-window", history*4 + history[:3], stored*4 + match)
+    yield valid("overlap", bytes(259), bits("110", "00110000", "11000101", "00000", "0000000"))
+    singleton = "0"*10 + "0111" + "000"*3 + "100" + "000"*13 + "100" + "0"*256 + "100"
+    yield valid("singleton", b"", bits("101", singleton))
+    yield valid("tree-switch", b"", bits("010", "0000000", "001", singleton, "110", "0000000"))
+    first = member(b"left\ncon", comment=b"comment")
+    last = member(b"tent\nright")
+    joined = first + member(b"") + last
+    yield Case("gzip-members", decode, joined, b"left\ncontent\nright")
+    yield Case("gzip-fragments", ("-zn", "content"), joined, b"2:content\n", channel="fragmented")
+    yield Case("gzip-regex", ("--search-zip", "-E", "r.ght$"), joined, b"right\n")
+    yield Case("gzip-count", ("-zc", "ok"), member(raw), b"65000\n")
+    yield Case("gzip-record-limit", ("-zc", "x"), member(b"x"*(MAX+1)), status=2)
+    yield Case("gzip-boundary", ("-zn", "bc"), member(b"a"*131071+b"bc\n"), b"1:"+b"a"*131071+b"bc\n")
+    yield Case("gzip-plain", decode, b"plain", status=2)
+    yield Case("gzip-wrong-mode", ("--decode-zstd",), first, status=2)
+    for cut in range(len(first)):
+        yield Case(f"gzip-cut-{cut}", decode, first[:cut], status=2)
+    for offset in (0, 1, 2, 3, 10, 12, 31, 32, -8, -1):
+        corrupt = bytearray(first)
+        corrupt[offset] ^= 128
+        yield Case(f"gzip-damage-{offset}", decode, bytes(corrupt), status=2)
+    for i, payload in enumerate([
+            b"\x01\x00\x00\xff\x00", b"\x07",  # stored complement, reserved type
+            bits("110", "11000110", "0000000"),  # reserved length
+            bits("110", "0000001", "11110", "0000000"),  # reserved distance
+            bits("110", "0000001", "00000", "0000000"),  # no history
+            bits("101", "11111", "00000", "0000"),  # HLIT over 286
+            bits("101", "0"*14, "100"*4),  # oversubscribed lengths
+            bits("101", "0"*14, "010"*2, "0"*6),  # incomplete lengths
+            bits("101", "0"*14, "100100000000", "0"),  # repeat first
+            bits("101", "0"*14, "000100100000", "11111111"*2)]):  # repeat overrun
+        yield Case(f"gzip-invalid-{i}", decode, member(b"", payload), status=2)
+    missing = member(b"nnn", bits("110", "0000001", "00000", "0000000"))
+    yield Case("gzip-history-reset", decode, first+missing, b"left\ncon", status=2)
+    yield Case("gzip-junk", decode, first+b"x", b"left\ncon", status=2)
+    corrupt = last[:-8] + bytes(4) + last[-4:]
+    for flag in ("-zq", "-zl"):
+        yield Case("gzip-checksum"+flag, (flag, "left"), first+corrupt,
+                   b"(standard input)\n" if flag == "-zl" else b"", status=2)
+    directory = root / "gzipped"
+    directory.mkdir()
+    put(directory, b"a.gz", joined)
+    put(directory, b"b", joined)
+    put(directory, b"c", b"content\n")
+    put(directory, b"d.zst", bytes.fromhex("28b52ffd2008410000")+b"content\n")
+    yield Case("gzip-tree", ("-rz", "-j2", "content", "gzipped"),
+               stdout=b"".join(b"gzipped/"+name+b":content\n" for name in (b"a.gz", b"b", b"c", b"d.zst")))
+    for name in ("bad.gz", "bad.gzip", "bad.zst"):
+        put(directory, name.encode(), joined if name.endswith(".zst") else b"plain")
+        yield Case("gzip-suffix-"+name, ("-z", "plain", "gzipped/"+name), status=2)
 
 
 def zstandard(root):
@@ -1102,7 +1192,7 @@ def main():
         root = Path(tmp)
         groups = [basic, whole_lines, unicode_search, files, projections, errors, ordered_files]
         if args.full:
-            groups.extend([expressions, backreferences, lookarounds, alternatives, recursive, limits, zstandard])
+            groups.extend([expressions, backreferences, lookarounds, alternatives, recursive, limits, zstandard, gzip_streams])
         for group in groups:
             for case in group(root):
                 count += 1

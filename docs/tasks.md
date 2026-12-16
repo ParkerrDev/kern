@@ -1001,11 +1001,22 @@ build/lgrep -rz -j2 'warning' logs
 build/lgrep --decode-zstd < archive.zst > archive
 ```
 
-With `-z` or `--search-zip`, lgrep reads Zstandard frames directly, including from stdin. It detects the frame magic regardless of filename. A file named `.zst` or `.zstd` (or ending with either suffix) must start with a frame. Other input without recognized magic is searched as plain bytes. This option handles Zstandard only. Use `--decode-zstd` alone to require framed input on stdin and write the original bytes unchanged, including a missing final newline.
+With `-z` or `--search-zip`, lgrep reads Zstandard frames directly, including from stdin. It detects the frame magic regardless of filename. A file named `.zst` or `.zstd` (or ending with either suffix) must start with a frame. The same option recognizes [gzip](#gzip). Other input without recognized magic or a required suffix is searched as plain bytes. Use `--decode-zstd` alone to require framed input on stdin and write the original bytes unchanged, including a missing final newline.
 
 The decoder joins successive frames within a file, ignores skippable frames and keeps lines intact across blocks and frames. Each file starts a fresh line count. A declared window over 16 MiB, a nonzero dictionary ID, malformed framing, a size mismatch or a failed checksum gives status 2. The 16 MiB line limit applies to search only. Each active decoder reserves 24 MiB of history inside the task mapping and reuses it across files. For smaller windows the decoder reclaims history after about two windows and one block. This limits the pages touched on a large file. For a four-stream Huffman section each stream keeps a separate bit cursor. The [native byte decoders](../native/task/codecs.md) check the bit ranges and output bounds, copy matches and update the checksum.
 
 Validation continues to the end of a compressed file even when `-q` or `-l` finds an early match. A quiet search can still skip later files. Output streams as blocks arrive. Earlier output can precede an error, so check the exit status before using a result. The optional checksum detects accidental changes and provides no authentication. See [format and proof coverage](../proofs/Search.md#zstandard).
+
+### Gzip
+
+```sh
+build/lgrep -zFn 'fn ' code.gz
+build/lgrep --decode-gzip < archive.gz > archive
+```
+
+With `-z` or `--search-zip`, lgrep detects gzip by its two magic bytes. A filename ending in `.gz` or `.gzip` requires gzip input. Use `--decode-gzip` alone to decode stdin byte for byte without a search or a line limit. The [Metal reader](../utilities/lgrep.kn) streams [gzip members](https://www.rfc-editor.org/rfc/rfc1952.html) and [DEFLATE blocks](https://www.rfc-editor.org/rfc/rfc1951.html) without a helper process. Stored, fixed and dynamic blocks share the existing compressed input and history buffers. Each member starts with fresh history. A search record can cross member boundaries.
+
+The reader checks optional header CRCs, data CRC32 and uncompressed size modulo 2^32. Header names and comments are discarded. A malformed member, trailing bytes outside a member or a search record over 16 MiB gives status 2. Check the status even if earlier bytes or a filename have already appeared. The checksum provides no authentication. Output size and total work can far exceed input size. See the [proof limits](../proofs/Search.md#gzip) and [local comparison with Blood](../evaluation/gzip_search/README.md).
 
 ### Alternatives
 
