@@ -420,9 +420,91 @@ history shadow drops both history and preedit. See Rune's
 [composition events](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/ime.rs#L213-L272),
 [commit rules](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/input.rs#L467-L509)
 and [undo behavior](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/history/edit.rs#L277-L302).
-The host still handles platform events, clauses and display mapping.
-Rich formatting, automatic substitutions and native input-method
-integration remain open.
+The host supplies platform events and clauses. Rich formatting,
+automatic substitutions and native input methods remain open.
+
+## Display pending input
+
+If the user selects the middle letter of `axb` and starts composing
+`日本`, the display reads `a日本b`. The document still reads `axb`.
+A highlight over the whole document now covers display bytes 0 to 1
+and 7 to 8. It leaves the pending characters for the input method
+to underline. Cancelling restores the original view without an undo step.
+
+Use the [composition example](#input-method-composition) with two additions
+before the history include and one after the composition include.
+
+```metal
+  buf ime_view[128];
+  include "rune/edit/view_storage.kn"
+  include "rune/edit/history.kn"
+  include "rune/grapheme/boundary.kn"
+  include "rune/edit/budget.kn"
+  include "rune/edit/compose.kn"
+  include "rune/edit/display.kn"
+```
+
+Replace the example's main procedure with this one. It writes
+`a日本b` followed by `axb`.
+
+```metal
+  proc main() {
+    let n=3;
+    edit_text[0]=97; edit_text[1]=120; edit_text[2]=98;
+    edit_ranges[0]=2;
+    edit_ranges[1]=1;
+    if history_ime(9,n,0,1,-1,-1,0,0,0,3,0,17)!=3 { return 1; }
+    let m=6;
+    edit_clip[0]=230; edit_clip[1]=151; edit_clip[2]=165;
+    edit_clip[3]=230; edit_clip[4]=156; edit_clip[5]=172;
+    if history_ime(0,n,m,1,5,1,0,0,0,3,0,17)!=3 { return 2; }
+    if ime_display(n,0)!=8 || ime_effect!=0 { return 3; }
+    if view_cursor!=1 || view_focus!=4 { return 4; }
+    if view_offset(4,4)!=2 || view_range(0,n)!=2 { return 5; }
+    if view_pieces[1]!=1 || view_pieces[2]!=7 { return 6; }
+    write(1,ime_view,0,view_size);
+    if history_ime(6,n,0,1,-1,-1,0,0,0,3,0,17)!=3 { return 7; }
+    if ime_display(n,0)!=3 || history_depth!=0 { return 8; }
+    write(1,ime_view,0,view_size);
+    return view_reset(0);
+  }
+```
+
+Call [ime_display(n,secure)](display.kn) after an event or selection
+change. Supply the current document size in bytes and zero for an
+ordinary field. Only the primary selection is replaced, even when a
+later commit may affect several carets. The result is the number of
+UTF-8 bytes in `ime_view`, or `-1` on failure. Give this buffer room for
+the document plus the longest preedit to accommodate every insertion.
+A short buffer invalidates the view without changing the pending text,
+document or history. A stale document drops history and preedit. A
+secure request (`secure=1`) clears both and refuses to draw. Secure
+masking is outside this API.
+
+The [snapshot](view_storage.kn) is independent of subsequent edits.
+Rebuild before using it for another frame. `view_left` and `view_stop`
+delimit the pending text, and `view_cursor` and `view_focus` delimit its
+ordered cursor range in display bytes. Missing ranges use `-1` for both
+endpoints. Refreshing clears the unused tail of the previous frame.
+Call `view_reset(0)` to wipe the view on close or before changing fields.
+Only the display writer uses a nonzero argument. The host remains
+responsible for its other buffers and copies.
+
+- `view_offset(position,mode)` clamps a byte position to the source
+  length. Modes 0 and 1 map document to display, choosing the leading
+  or trailing edge. Modes 2 and 3 map back with the same biases. Mode
+  4 chooses the nearer document edge, breaking ties toward the end.
+  Mode 5 steps backward. Byte mapping alone can land inside a scalar.
+- `view_range(start,stop)` maps a half-open document decoration. It
+  floors endpoints to scalar boundaries and returns zero, one or two
+  display ranges in successive pairs of `view_pieces`. Empty or reversed
+  input returns zero. Unused words are `-1`. Query errors, negative
+  offsets and an absent snapshot return `-1`.
+
+These rules cover [ordinary displayed text](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/display.rs#L466-L484),
+[span splitting](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/display.rs#L34-L68)
+and [byte offsets](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/display_map/offsets.rs#L12-L99).
+Other replacement spans, concealment, shaping and drawing are separate.
 
 ## Backspace and Delete
 
@@ -590,6 +672,36 @@ rustc +1.99.1 --edition=2024 -L "dependency=$out/debug/deps" \
   rune/edit/compose_probe.rs -o "$out/compose_probe"
 python3 -B -m rune.edit.test_compose --wasm --oracle "$out/compose_probe"
 ```
+
+Run `python3 -B -m rune.edit.test_display --wasm` for the
+[display example](#display-pending-input) and 43,967 snapshots per
+build. The [display test](test_display.py) checks all visible bytes,
+the cleared tail, cursor and marked ranges, six position queries,
+decoration fragments and the editor state after each request. It
+includes short buffers, cancellation, stale text and secure refusal.
+The native builds run with and without optimization on Linux x86-64
+and emulated AArch64. The fifth build runs the Wasm stream in Node.
+Four x86-64 negative controls change the midpoint bias, highlight end,
+tail wipe and insertion bias. Each must fail at the expected frame.
+
+Use the same adapter with
+`python3 -B -m rune.edit.test_display --wasm --oracle "$out/compose_probe"`
+to compare 16,283 snapshots against live Rune. The first 7,108 follow
+the composition events above. The other 9,175 cover both selection
+directions, all scalar cuts in `a日🦀b`, three preedits and every ordered
+pair of range endpoints from 0 through 10, including reversed ranges.
+The offline digest covers the displayed bytes, marked and cursor
+ranges, five public position queries and split ranges. The backward
+step is private in Rune and uses the scalar reference here.
+
+Run `lean -j1 -DwarningAsError=true proofs/EditDisplay.lean` to check
+[the display model](../../proofs/EditDisplay.lean). It covers extraction
+of the marked bytes, storage bounds, round trips outside the splice,
+insertion bias, nearest-edge selection and the lengths of visible
+decoration fragments. Clipping assumes a monotone scalar floor and
+valid cuts. The proofs use propositional extensionality, quotient
+soundness and classical choice. The executable comparisons check UTF-8
+handling and generated code separately.
 
 Run `lean -j1 -DwarningAsError=true proofs/EditCompose.lean` to check the
 [composition model](../../proofs/EditCompose.lean). Given a transactional

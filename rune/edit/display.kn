@@ -1,0 +1,115 @@
+  # Internal. Only preserve bytes about to be overwritten by a new frame.
+  proc view_reset(retained) {
+    var i=retained;
+    while i<view_size { ime_view[i]=0; i+=1; }
+    view_ready=0;
+    view_size=0;
+    view_model=0;
+    view_left=-1;
+    view_right=-1;
+    view_stop=-1;
+    view_cursor=-1;
+    view_focus=-1;
+    i=0;
+    while i<4 { view_pieces[i]=-1; i+=1; }
+    return 0;
+  }
+
+  proc view_fail() {
+    view_reset(0);
+    return -1;
+  }
+
+  proc ime_display(n,secure) {
+    if secure==1 { ime_discard(); history_clear(); return view_fail(); }
+    if secure!=0 { return view_fail(); }
+    if history_current(n)==0 {
+      if history_count==0 { ime_discard(); }
+      return view_fail();
+    }
+    if history_ranges(n,history_count)==0 { return view_fail(); }
+    var a=0;
+    var b=0;
+    if ime_size>0 {
+      a=edit_ranges[0];
+      b=edit_ranges[1];
+      if b<a { a=edit_ranges[1]; b=edit_ranges[0]; }
+    }
+    let size=a+ime_size+(n-b);
+    if size>len(ime_view) { return view_fail(); }
+    view_reset(size);
+    if ime_size>0 {
+      copybytes(ime_view,0,edit_text,0,a);
+      copybytes(ime_view,a,ime_mark,0,ime_size);
+      view_left=a;
+      view_right=b;
+      view_stop=a+ime_size;
+      if ime_start>=0 { view_cursor=a+ime_start; view_focus=a+ime_end; }
+    }
+    copybytes(ime_view,a+ime_size,edit_text,b,n-b);
+    view_size=size;
+    view_model=n;
+    view_ready=1;
+    return size;
+  }
+
+  # The stream backend accepts only task procedures. Use the same
+  # edge biases as text/offsets.kn for the ordinary preedit splice.
+  proc view_offset(pos,mode) {
+    if view_ready==0 || pos<0 || mode<0 || mode>5 { return -1; }
+    var p=pos;
+    var edge=view_stop;
+    var dest=view_right;
+    var size=view_size;
+    if mode<=1 {
+      edge=view_right;
+      dest=view_stop;
+      size=view_model;
+    }
+    if p>size { p=size; }
+    if view_left<0 || p<view_left { return p; }
+    if p>edge { return dest+(p-edge); }
+    if p==view_left && p<edge { return p; }
+    if p==edge && edge>view_left { return dest; }
+    if mode==1 || mode==3 { return dest; }
+    if mode==4 && p-view_left>=edge-p { return dest; }
+    return view_left;
+  }
+
+  # Floor only on retained text. Both cuts are scalar boundaries, so
+  # clipping before flooring needs no access to the hidden model bytes.
+  proc view_floor(pos) {
+    if pos>=view_size { return view_size; }
+    var p=pos;
+    while p>0 && bit(ime_view[p],192)==128 { p-=1; }
+    return p;
+  }
+
+  proc view_range(start,stop) {
+    var i=0;
+    while i<4 { view_pieces[i]=-1; i+=1; }
+    if view_ready==0 || start<0 || stop<0 { return -1; }
+    if start>=stop || start>=view_model { return 0; }
+    var end=stop;
+    if end>view_model { end=view_model; }
+    var count=0;
+    if view_left<0 || start<view_left {
+      var limit=end;
+      if view_left>=0 && limit>view_left { limit=view_left; }
+      let a=view_floor(start);
+      let b=view_floor(limit);
+      if a<b { view_pieces[0]=a; view_pieces[1]=b; count=1; }
+    }
+    if view_left>=0 && end>view_right {
+      var first=start;
+      if first<view_right { first=view_right; }
+      let a=view_floor(view_stop+(first-view_right));
+      let b=view_floor(view_stop+(end-view_right));
+      if a<b {
+        view_pieces[2*count]=a;
+        view_pieces[2*count+1]=b;
+        count+=1;
+      }
+    }
+    return count;
+  }

@@ -124,7 +124,49 @@ fn snapshot(edit: &TextEdit, out: &mut impl Write) -> io::Result<()> {
     Ok(())
 }
 
+fn display(edit: &TextEdit, input: &mut impl Read, out: &mut impl Write) -> io::Result<()> {
+    let pos = word(input)?;
+    let start = word(input)?;
+    let end = word(input)?;
+    let (shown, marked) = edit.display();
+    let absent = 65535;
+    let (left, stop) = marked.unwrap_or((absent, absent));
+    let mut cursor = (absent, absent);
+    if let Some((_, Some((a, b)))) = edit.preedit() {
+        cursor = (
+            left.checked_add(a).ok_or(ErrorKind::InvalidData)?,
+            left.checked_add(b).ok_or(ErrorKind::InvalidData)?,
+        );
+    }
+    let map = edit.display_map_cow();
+    for value in [
+        shown.len(),
+        left,
+        stop,
+        cursor.0,
+        cursor.1,
+        map.model_to_display(pos),
+        map.model_to_display_end(pos),
+        map.display_to_model_start(pos),
+        map.display_to_model(pos),
+        map.display_to_model_nearest(pos),
+    ] {
+        emit(out, value)?;
+    }
+    let pieces = edit.map_range_to_display(start, end);
+    if pieces.len() > 2 {
+        return Err(ErrorKind::InvalidData.into());
+    }
+    emit(out, pieces.len())?;
+    for (a, b) in pieces.into_iter().take(2) {
+        out.write_all(&a.to_le_bytes())?;
+        out.write_all(&b.to_le_bytes())?;
+    }
+    out.write_all(shown.as_bytes())
+}
+
 fn main() -> io::Result<()> {
+    let views = std::env::args_os().nth(1).is_some_and(|s| s == "display");
     let mut input = io::stdin().lock();
     let mut out = io::BufWriter::new(io::stdout().lock());
     let mut edit = TextEdit::new("");
@@ -134,7 +176,11 @@ fn main() -> io::Result<()> {
     }
     for _ in 0..count {
         step(&mut edit, &mut input)?;
-        snapshot(&edit, &mut out)?;
+        if views {
+            display(&edit, &mut input, &mut out)?;
+        } else {
+            snapshot(&edit, &mut out)?;
+        }
     }
     out.flush()
 }

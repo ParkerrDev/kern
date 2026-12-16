@@ -1,0 +1,11 @@
+  # One ordinary field. All offsets belong to this snapshot, including
+  # the two pieces of a decoration split by the marked input.
+  var view_ready;
+  var view_size;
+  var view_model;
+  var view_left;
+  var view_right;
+  var view_stop;
+  var view_cursor;
+  var view_focus;
+  words view_pieces[4];
