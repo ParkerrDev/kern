@@ -468,45 +468,62 @@ arithmetic:
     jne 2f
     cmp qword ptr [relation_bytes],0
     je .Lplain_difference
-    # Disjoint intervals already supply a tighter sign bound.
-    cmp r8,[r14+HI]
-    jg .Lplain_difference
-    cmp r9,[r14+LO]
-    jl .Lplain_difference
     ordinary_range r12,eax
     jne .Lplain_difference
     ordinary_range r14,eax
     jne .Lplain_difference
     call difference_signs
+    xor edx,edx
+    cmp qword ptr [relation_bytes],48
+    jb .Lhave_signs
+    call chain_gaps
+.Lhave_signs:
     cmp ecx,2
     je .Lsame_value
     cmp ecx,7
     je .Lplain_difference
     test ecx,ecx
     jz .Lplain_difference
-    # A missing sign replaces only that side of the interval.
-    # Check the other endpoint for signed overflow before using it.
-    xor edx,edx
+    # Intersect the proven gap with any tighter interval endpoint.
+    # A missing sign can discharge overflow only on its own side.
+    xor eax,eax
     test cl,2
-    setz dl
+    setz al
+    cmp edx,eax
+    cmovb edx,eax
     test cl,1
     jz 4f
     sub r8,[r14+HI]
     jo .Lbound
     jmp 5f
-4:  mov r8,rdx
+4:  sub r8,[r14+HI]
+    jo 8f
+    cmp r8,rdx
+    jge 5f
+8:  mov r8,rdx
 5:  test cl,4
     jz 6f
     sub r9,[r14+LO]
     jo .Lbound
     jmp 7f
-6:  mov r9,rdx
-    neg r9
-7:  mov [rbx+LO],r8
+6:  neg rdx
+    sub r9,[r14+LO]
+    jo 9f
+    cmp r9,rdx
+    jle 7f
+9:  mov r9,rdx
+7:  cmp r8,r9
+    jg .Lcontradiction
+    mov [rbx+LO],r8
     mov [rbx+HI],r9
-    lea eax,[rdx*4+1]
+    lea eax,[rax*4+1]
     mov [rbx+KNOWN],rax
     jmp .Lar_done
+.Lcontradiction:
+    # An unreachable arm can imply incompatible bounds. Do not store
+    # an inverted interval or force a new obligation for a safe hull.
+    mov r8,[r12+LO]
+    mov r9,[r12+HI]
 .Lplain_difference:
     sub r8,[r14+HI]
     jo .Lbound
@@ -1461,6 +1478,88 @@ difference_signs:
 1:  and ecx,eax
     jmp .Lnext_relation
 .Lsigns_done:
+    ret
+
+# The upper half of an ordinary interval tag is reserved for this
+# nonrecursive walk. Each direction stores one plus a proven gap, or
+# zero if unseen. No parser calls occur until every mark is cleared.
+.equ ABOVE,KNOWN+4
+.equ BELOW,KNOWN+6
+.macro extend_gap from,to,field
+    movzx eax,word ptr [\from+\field]
+    test eax,eax
+    jz .Lskip_gap\@
+    add eax,edx
+    cmp [\to+\field],ax
+    jae .Lskip_gap\@
+    mov [\to+\field],ax
+    mov r10d,1
+.Lskip_gap\@:
+.endm
+
+# R12 is the origin. Propagate lower bounds on node-origin (ABOVE)
+# and origin-node (BELOW). Even a contradictory cycle can add at most
+# 32 strict edges per pass for 32 passes, well within a 16-bit mark.
+chain_gaps:
+    push rbx
+    push rbp
+    mov ebp,REL_LIMIT/24
+    mov dword ptr [r12+ABOVE],0x10001
+.Lgap_pass:
+    xor r10d,r10d
+    mov r11,[relation_bytes]
+.Lgap_edge:
+    sub r11,24
+    mov ebx,[relations+r11+16]
+    cmp ebx,5                     # disequality has no direction
+    je .Lgap_next
+    mov rdi,[relations+r11]
+    mov rsi,[relations+r11+8]
+    xor edx,edx
+    cmp ebx,1
+    sete dl
+    extend_gap rdi,rsi,ABOVE
+    extend_gap rsi,rdi,BELOW
+    cmp ebx,2                     # equality also holds in reverse
+    jne .Lgap_next
+    extend_gap rsi,rdi,ABOVE
+    extend_gap rdi,rsi,BELOW
+.Lgap_next:
+    test r11,r11
+    jnz .Lgap_edge
+    test r10d,r10d
+    jz .Lgap_read
+    dec ebp
+    jnz .Lgap_pass
+.Lgap_read:
+    movzx eax,word ptr [r14+ABOVE]
+    movzx edx,word ptr [r14+BELOW]
+    mov dword ptr [r12+ABOVE],0
+    mov r11,[relation_bytes]
+.Lgap_clear:
+    sub r11,24
+    mov rdi,[relations+r11]
+    mov rsi,[relations+r11+8]
+    mov dword ptr [rdi+ABOVE],0
+    mov dword ptr [rsi+ABOVE],0
+    test r11,r11
+    jnz .Lgap_clear
+    pop rbp
+    pop rbx
+    test eax,eax
+    jz 1f
+    and ecx,3
+    dec eax
+    jz 1f
+    and ecx,1
+1:  test edx,edx
+    jz 2f
+    and ecx,6
+    dec edx
+    jz 2f
+    and ecx,4
+2:  cmp edx,eax
+    cmovb edx,eax
     ret
 
 refine_guard:

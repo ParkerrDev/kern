@@ -696,6 +696,62 @@ class Kern(unittest.TestCase):
                 self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
                 self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
 
+    def test_transitive_differences(self):
+        start = ("fn main(x,y,z)={let a=clamp(x,-3,3); let b=clamp(y,-3,3); "
+                 "let c=clamp(z,-3,3); ")
+        ops = {"<": {-1}, "<=": {-1,0}, "==": {0}, ">=": {0,1}, ">": {1}}
+        values = range(-3, 4)
+        for left, ls in ops.items():
+            for right, rs in ops.items():
+                diffs = {a-c for a in values for b in values for c in values
+                         if (a>b)-(a<b) in ls and (b>c)-(b<c) in rs}
+                for expr, direction in (("a-c", 1), ("c-a", -1)):
+                    for numerator in (100, MIN):
+                        bad = {0, -direction} if numerator == MIN else {0}
+                        unsafe = not diffs.isdisjoint(bad)
+                        text = start + f"if a{left}b && b{right}c {{{numerator}/({expr})}} else {{0}}}}"
+                        self.src.write_text(text)
+                        p = subprocess.run(["./kern", "check", self.src, "--no-solver"],
+                                           capture_output=True, timeout=10)
+                        self.assertEqual(p.returncode, int(unsafe), (text, diffs, p.stderr))
+                        if unsafe:
+                            self.assertIn(b"E47", p.stderr)
+
+    def test_long_gap(self):
+        names = "abcdef"
+        start = "fn main(" + ",".join(names) + ")={"
+        start += "".join(f"let v{i}=clamp({n},-100,100); " for i,n in enumerate(names))
+        text = start + "if v0<v1<v2<v3<v4<v5 {100/(v5-v0-4)} else {0}}"
+        self.compile(text, "--no-solver")
+        self.result(100, 0, 1, 2, 3, 4, 5)
+        self.src.write_text(text.replace("v2<v3", "v2<=v3"))
+        self.assertIn(b"E31", run("./kern", "check", self.src, expected=1).stderr)
+
+    def test_chain_gaps(self):
+        start = ("fn main(x,y,z)={let a=clamp(x,-10,10); let b=clamp(y,-10,10); "
+                 "let c=clamp(z,-10,10); ")
+        for condition in ("a<b<c", "c>b>a", "b<c && a<b", "!(a>=b || b>=c)"):
+            self.compile(start + f"if {condition} {{{MIN}/(a-c)}} else {{0}}}}", "--no-solver")
+            self.result(2**62, -1, 0, 1)
+            self.result(0, 1, 0, 1)
+        self.compile(start + "let t=b; if b<c {if a<=t {100/(c-a)} else {0}} else {0}}",
+                     "--no-solver")
+        self.result(50, -1, 0, 1)
+        self.compile(start + "if a<=b && b<=a && a==c {a-c} else {0}}", "--no-solver")
+        self.result(0, 1, 1, 1)
+        for text, code in [
+            (start + "if a!=b && b!=c {100/(a-c)} else {0}}", b"E31"),
+            (start + "if a<b || b<c {100/(c-a)} else {0}}", b"E31"),
+            (start + "if a<b<c {0} else {100/(a-c)}}", b"E31"),
+            (start + f"if a<b<=c {{{MIN}/(a-c)}} else {{0}}}}", b"E30"),
+            (start + "let t=if a<b<c {1} else {2}; t/(c-a)}", b"E31"),
+            ("fn main(a,b,c)=if a<b<c {c-a} else {0}", b"E30"),
+            ("fn main(a,b,c)=if a<b<c {a-c} else {0}", b"E30"),
+        ]:
+            self.src.write_text(text)
+            self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+            self.assertIn(code, run("./kern", "check", self.src, expected=1).stderr)
+
     def test_difference_signs(self):
         start = "fn main(x,y)={let a=clamp(x,-3,3); let b=clamp(y,-3,3); "
         for op, signs in (("==", {0}), ("!=", {-1,1}), ("<", {-1}), (">", {1}),

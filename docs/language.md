@@ -343,6 +343,50 @@ taskset -c 26 python3 -m evaluation.builds.difference_guards ./baseline build/di
 python3 -m unittest evaluation.builds.test_difference_guards
 ```
 
+#### Gaps across comparison chains
+
+Two strict integer comparisons exclude both zero and -1 from `a-c`.
+That makes the following division safe even at the minimum signed dividend.
+
+```slop
+fn main(x,y,z)={
+  let a=clamp(x,-100,100);
+  let b=clamp(y,-100,100);
+  let c=clamp(z,-100,100);
+  if a<b<c {-9223372036854775808/(a-c)} else {0}
+}
+```
+
+With `a<b<=c`, the values 0, 1, 1 give a divisor of -1 and the quotient
+overflows. With `a!=b && b!=c`, the values 0, 1, 0 give a divisor of zero.
+The [compiler tests](../tests/compiler.py) check both failures and compare
+two-link guards against enumeration on integers from -3 through 3.
+
+The [checker](../src/expr.s) follows shared operands and aliases in the
+active comparison table. Each strict step adds one to the minimum gap.
+Weak order adds zero. Equality works in either direction. Disequality
+alone supplies no direction. The walk stops when no bound changes or
+after 32 passes over at most 32 comparisons. It keeps tighter interval
+bounds and still checks the opposite endpoint for subtraction overflow.
+[Lean](../proofs/Kern.lean) proves gap addition and intersection with
+interval bounds. It does not verify the assembly walk or branch handling.
+
+In a local, unscored [replay](../evaluation/builds/chain_gaps.py) against
+[30b20ce](https://github.com/ParkerrDev/slop-lang/commit/30b20ce3c153b9d4720b476f8c5b56f00168e466),
+each of five programs emitted two SMT queries before this change and
+zero afterward on x86-64, AArch64 and Wasm. All 15 outputs matched byte
+for byte with the new solver disabled. The native compiler text grew
+by 352 bytes (270,042 to 270,394). Query counts do not measure build
+latency or speed relative to other languages.
+
+Build `kern-cross` at the linked revision and save it as `baseline-cross`
+beside the current compiler, then run the following commands.
+
+```sh
+make -j1 kern-cross
+python3 -m evaluation.builds.chain_gaps ./baseline-cross
+```
+
 ## Integer record layouts
 
 Use a layout to give names and types to fields of a binary record. The compiler computes byte offsets, total size and alignment. These properties are integer constants in functions, laws and tasks.

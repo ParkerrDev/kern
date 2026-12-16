@@ -28,6 +28,17 @@ theorem subRange {x y : Int} (a : Interval x) (b : Interval y)
   unfold fits at *
   omega
 
+/- A strict comparison adds one to the gap. Equality and weak order add zero. -/
+theorem extendGap {x y z d step : Int} (xy : d ≤ y - x) (yz : step ≤ z - y) :
+    d + step ≤ z - x := by omega
+
+theorem gapBounds {x z d : Int} (a : Interval x) (b : Interval z) (gap : d ≤ z - x) :
+    max d (b.lo - a.hi) ≤ z - x ∧ x - z ≤ min (-d) (a.hi - b.lo) ∧
+    (2 ≤ d → x - z ≠ 0 ∧ x - z ≠ -1) := by
+  have := a.right
+  have := b.left
+  omega
+
 /- A comparison can remove a sign from the difference. The other
    endpoint must still be checked against the machine limits. -/
 theorem differenceRange {x y : Int} (a : Interval x) (b : Interval y)
