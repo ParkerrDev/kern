@@ -366,6 +366,31 @@ The [session tests](../tests/session.py) widen a helper's range through
 an intermediate call. An invalid array access must fail on all three
 targets without replacing the previous executable.
 
+#### Checking arguments locally
+
+```metal
+fn pair(a:u8,b:i32) = a+b
+fn main(x,y) = pair(bit(x,255),clamp(y,-2147483648,2147483647))
+```
+
+This builds with `--no-solver`. The mask leaves the low byte of `x` and
+the clamp keeps `y` within the signed 32-bit limits. Change 255 to 511
+and the checker needs the solver. A normal check rejects the call with
+`E32` because the first argument can now be 256.
+
+The [call checker](../src/function.s) uses this shortcut only when it
+can prove every narrow argument fits. An unknown bound, an explicit
+`req` or a proof-only call keeps the full input predicate. The
+[boundary tests](../tests/compiler.py) cover 81 pairs of inputs.
+[Incremental tests](../tests/session.py) change the argument, parameter
+type and contract on x86-64, AArch64 and Wasm.
+
+In a local unscored replay of [sum](../examples/sum.kn) against
+[f19c1aa](https://github.com/ParkerrDev/metal-lang/commit/f19c1aa684224343ec5c412c256a65b302710b56),
+`sum(100)` no longer needed a solver query for its byte argument.
+The other five queries remained unchanged. The fold and its result
+still need the solver.
+
 #### Local replay of seven programs
 
 Against [2f76e45](https://github.com/ParkerrDev/metal-lang/commit/2f76e456ccf3c884fc2793963b950c531efeabbc),

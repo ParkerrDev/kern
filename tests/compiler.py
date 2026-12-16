@@ -696,6 +696,38 @@ class Kern(unittest.TestCase):
                 self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
                 self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
 
+    def test_call_domain_boundaries(self):
+        values = (-2147483649, -2147483648, -1, 0, 1, 255, 256, 2147483647, 2147483648)
+        for a in values:
+            for b in values:
+                self.src.write_text(f"fn pair(a:u8,b:i32)=a+b fn main()=pair({a},{b})")
+                transcript = run("./kern", "smt", self.src).stdout
+                valid = 0 <= a <= 255 and -2147483648 <= b <= 2147483647
+                self.assertEqual(transcript.count(b"(check-sat)"), int(not valid), (a, b))
+                if not valid:
+                    self.assertIn(b"(Pv_pair ", transcript)
+
+    def test_call_argument_domains(self):
+        pair = "fn pair(a:u8,b:i32)=a+b "
+        self.compile(pair + "fn main(x,y)=pair(bit(x,255),clamp(y,-2147483648,2147483647))",
+                     "--no-solver")
+        self.result(-2147483648, 0, MIN)
+        self.result(2147483902, -1, MAX)
+        byte = "fn byte(x:u8)=x "
+        self.compile(byte + pair + "fn main(x)=pair(byte(clamp(x,0,255)),byte(255))",
+                     "--no-solver")
+        self.result(255, MIN)
+        self.result(510, MAX)
+        for args in ("-1,0", "256,0", "0,-2147483649", "0,2147483648",
+                     "x,byte(0)", "byte(0),x", "x%256,0", "bit(x,511),0"):
+            param = "x" if "x" in args else ""
+            self.src.write_text(byte + pair + f"fn main({param})=pair({args})")
+            self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+            self.assertIn(b"E32", run("./kern", "check", self.src, expected=1).stderr)
+        self.src.write_text(byte + "law identity(x:u8)=byte(x)==x")
+        self.assertIn(b"(Pv_byte v_x)", run("./kern", "smt", self.src).stdout)
+        run("./kern", "check", self.src)
+
     def test_call_ranges(self):
         self.compile("fn byte(x)=clamp(x,0,255) fn pack(x,y)=byte(x)+256*byte(y) "
                      "fn main(x,y)=65536*pack(x,y)+pack(y,x)", "--no-solver")

@@ -20,6 +20,8 @@
 .equ F_RESULT_LO,F_SIG
 .equ F_RESULT_HI,F_ENS
 .equ F_NARROW,88
+.equ PARAM_RANGES,1
+.equ PARAM_SOLVER,2
 .equ F_FACTS,96
 .equ F_NAMES,104
 .equ F_AXIOM,112
@@ -319,17 +321,17 @@ parameters:
     call enum_domain
     jmp .Ldomain
 .Lnat:
-    mov qword ptr [rbx+F_NARROW],1
+    mov qword ptr [rbx+F_NARROW],PARAM_SOLVER
     cat rax,nat_,r12,shut
     jmp .Ldomain
 .Lu8:
-    mov qword ptr [rbx+F_NARROW],1
+    mov qword ptr [rbx+F_NARROW],PARAM_RANGES
     mov qword ptr [r14+LO],0
     mov qword ptr [r14+HI],255
     cat rax,range8,r12,hi8,r12,end8
     jmp .Ldomain
 .Li32:
-    mov qword ptr [rbx+F_NARROW],1
+    mov qword ptr [rbx+F_NARROW],PARAM_RANGES
     mov qword ptr [r14+LO],-2147483648
     mov qword ptr [r14+HI],2147483647
     cat rax,range32,r12,hi8,r12,end32
@@ -758,7 +760,8 @@ invoke_fn:
     je raw_error
     cmp qword ptr [ghost],0
     jne raw_error
-2:  mov r12,offset empty
+2:  mov rbp,[rbx+F_NARROW]
+    mov r12,offset empty
     xor r13d,r13d
     call next
     cmp qword ptr [tok],41
@@ -771,6 +774,31 @@ invoke_fn:
     call parameter_sort
     cmp [rax+SORT],rdx
     jne type_error
+    # A failed bound on any argument keeps the whole predicate, including
+    # earlier arguments. Recursive calls save their own accumulator.
+    cmp ebp,PARAM_RANGES
+    jne .Larg_term
+    cmp r8,3
+    jb .Larg_term
+    ordinary_range rax,ecx
+    jne .Larg_solver
+    cmp r8,4
+    je .Larg_i32
+    cmp r8,3
+    jne .Larg_solver
+    cmp qword ptr [rax+LO],0
+    jl .Larg_solver
+    cmp qword ptr [rax+HI],255
+    jle .Larg_term
+    jmp .Larg_solver
+.Larg_i32:
+    cmp qword ptr [rax+LO],-2147483648
+    jl .Larg_solver
+    cmp qword ptr [rax+HI],2147483647
+    jle .Larg_term
+.Larg_solver:
+    mov ebp,PARAM_SOLVER
+.Larg_term:
     mov r8,[rax]
     cat r12,r12,space,r8
     call push_result
@@ -791,7 +819,11 @@ invoke_fn:
     # Checked runtime integers already fit i64. Mathematical arguments may not.
     cmp qword ptr [ghost],0
     jne 1f
-    cmp qword ptr [rbx+F_NARROW],0
+    test ebp,ebp
+    jz .Lnative_call
+    cmp ebp,PARAM_RANGES
+    jne 1f
+    cmp qword ptr [raw_fn],0
     je .Lnative_call
 1:  test r13,r13
     jz 2f
@@ -974,7 +1006,7 @@ declaration:
 .Lread_req:
     cmp qword ptr [raw_fn],0
     jne raw_error
-    mov qword ptr [rbx+F_NARROW],1
+    mov qword ptr [rbx+F_NARROW],PARAM_SOLVER
     call next
     cmp r12,FN
     jne .Lmath_req
