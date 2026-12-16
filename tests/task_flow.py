@@ -81,6 +81,71 @@ class TaskFlow(TaskCase):
                 self.build("task {proc main(){byte(1,65);" + body + "}}", arch, flags=flags)
                 self.execute(arch, b"A", status=2)
 
+    def test_prefix_slices(self):
+        source = """task {
+          buf a[8]; buf b[8];
+          proc mark(x){number(1,x); return x;}
+          proc main(){
+            let prefix=put(a,0,"abcabd");
+            b[0]=120;
+            borrow row=a {
+              say(cmpbytes.prefix(row,mark(3),mark(3)));
+              say(sadbytes.prefix(row,mark(3),mark(3)));
+              say(findbytes.prefix(row,mark(1),mark(5),mark(2)));
+              say(findbytes.prefix(row,1,prefix-1,3));
+              say(cmpbytes.prefix(row,sadbytes.prefix(b,0,1),prefix));
+              say(findbytes.prefix(row,findbytes.prefix(b,1,6,1),1,0));
+              say(cmpbytes.prefix(row,8,0));
+              say(sadbytes.prefix(row,8,0));
+            }
+            return 0;
+          }
+        }"""
+        control = source
+        for short, full in (
+            ("cmpbytes.prefix(row,mark(3),", "cmpbytes(row,mark(3),row,0,"),
+            ("sadbytes.prefix(row,mark(3),", "sadbytes(row,mark(3),row,0,"),
+            ("findbytes.prefix(row,mark(1),mark(5),", "findbytes(row,mark(1),mark(5),row,0,"),
+            ("findbytes.prefix(row,1,prefix-1,", "findbytes(row,1,prefix-1,row,0,"),
+            ("cmpbytes.prefix(row,sadbytes.prefix(b,0,1),", "cmpbytes(row,sadbytes(b,0,b,0,1),row,0,"),
+            ("findbytes.prefix(row,findbytes.prefix(b,1,6,1),1,", "findbytes(row,findbytes(b,1,6,b,0,1),1,row,0,"),
+            ("cmpbytes.prefix(row,8,", "cmpbytes(row,8,row,0,"),
+            ("sadbytes.prefix(row,8,", "sadbytes(row,8,row,0,"),
+        ):
+            control = control.replace(short, full)
+        self.assertNotIn(".prefix", control)
+        for arch, flags in product(TARGETS, ((), ("--opt",))):
+            with self.subTest(arch=arch, flags=flags):
+                self.build(control, arch, flags=flags)
+                image = self.dest.read_bytes()
+                self.build(source, arch, flags=flags)
+                self.assertTrue(image == self.dest.read_bytes())
+                self.execute(arch, b"331\n331\n1523\n6\n0\n7\n0\n0\n")
+
+    def test_prefix_failures(self):
+        def task(body):
+            return "task {buf b[8];proc main(){" + body + "return 0;}}"
+
+        for arch, flags in product(TARGETS, ((), ("--opt",))):
+            for expr in ("cmpbytes.prefix(b,9,0)", "cmpbytes.prefix(b,1,8)",
+                         "sadbytes.prefix(b,0,-1)", "sadbytes.prefix(b,1,9223372036854775807)",
+                         "findbytes.prefix(b,-1,0,0)", "findbytes.prefix(b,8,0,9)",
+                         "findbytes.prefix(b,2,7,0)", "findbytes.prefix(b,1,0,-1)"):
+                with self.subTest(arch=arch, expr=expr, flags=flags):
+                    self.build(task(f"say({expr});"), arch, flags=flags)
+                    self.execute(arch, b"", status=2)
+            for body, code in (
+                ("borrow var x=b {say(cmpbytes.prefix(b,0,1)+x[0]);}", "E96"),
+                ("say(sadbytes.prefix(b,false,1));", "E10"),
+                ("say(findbytes.prefix(b,1,0,1u));", "E10"),
+                ("say(cmpbytes.prefix(b,0,0,1));", "E02"),
+                ("say(findbytes.prefix(b,0,1));", "E02"),
+                ("say(findbytes.prefixes(b,0,1,1));", "E71"),
+                ("say(countbyte.prefix(b,0,1,0));", "E71"),
+            ):
+                with self.subTest(arch=arch, body=body, flags=flags):
+                    self.build(task(body), arch, code, flags)
+
     def test_decimal_argument(self):
         source = """task {
           buf b[20];

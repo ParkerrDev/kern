@@ -19,7 +19,7 @@ from desktop_abi import (
     TOP,
     caller,
 )
-from stream import build, link
+from native.stream import build, link
 from unicorn import x86_const
 
 SCRATCH = 5 << 32

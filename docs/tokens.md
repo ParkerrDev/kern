@@ -1,8 +1,35 @@
 # Source token studies
 
+## Checked prefix operations
+
+The [four-byte searches](../evaluation/slices/prefix.md) use the start
+of the same buffer as the pattern. Each program saves eight o200k_base
+tokens from [two shorter calls](tasks.md#comparing-with-a-prefix). The
+short calls and their full expansions produce identical executables.
+Inlining the loop and changing how arguments are accumulated account
+for the rest of the source savings.
+
+| Complete program | Earlier Metal | Metal | Original C | Original Go |
+| --- | ---: | ---: | ---: | ---: |
+| [Shortest period](../evaluation/slices/period/prefix.kn) | 169 | 149 | 149 | 120 |
+| [Longest border](../evaluation/slices/border/prefix.kn) | 172 | 151 | 156 | 126 |
+
+Both fit the original C counts on all three tokenizers. The original
+Go scans are shorter on o200k_base and cl100k_base. At 4,096 inputs the
+new period program took 3.9% and 5.4% longer than the earlier Metal
+version by paired median in two sessions. The middle ten of twelve
+paired ratios spanned parity in each. These local results cover source
+and execution. Full task and correct-result costs remain open.
+
 ## 48 matched programs
 
-The [larger study](../evaluation/field) reverses the result for the single compact program below. With o200k_base, Metal averaged **186.3 tokens**, C **166.5** and Go **137.2**. Metal exceeded C on every complete program. The C ceiling remains open.
+The [original study](../evaluation/field) counted complete command-line programs. With o200k_base, Metal averaged **186.3 tokens**, C **166.5** and Go **137.2**. Metal exceeded C on every complete program.
+
+A [later study](../evaluation/renewal) used revised programs and fresh
+inputs. Metal averaged 152.8, C 161.9 and Go 131.8. Metal used fewer
+tokens than matched C on each task across all three tokenizers. Go
+was shorter on all 48 with o200k_base. Sixteen tasks changed algorithm.
+The leaderboard retains the original study.
 
 Each file includes argument handling, storage, the algorithm and output. The Metal programs share two versions of the same command-line loop. A [separate change to that loop](../evaluation/field/control.py) saved 11 tokens per file with identical formatting rules and unchanged solvers. It put one program below C and two level with C. The timed programs keep the original loop.
 

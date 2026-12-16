@@ -69,7 +69,7 @@
     "evidence": "docs/tokens.md",
     "remaining": "Aim to beat C and compare with Go on equivalent work. Python parity is optional. Use several tokenizers. Include laws, briefs, context, tools and failed attempts. Report unsolved tasks separately. Independent agent trials remain open.",
     "status": "OPEN",
-    "progress": "Across 48 complete programs Metal averaged 186.3 source tokens, C 166.5 and Go 137.2 on o200k_base. Metal exceeded C on all 48. A separate CLI change cut the average to 175.3. On the five-job benchmark, the compact Metal program used 325 source tokens, Go 347 and C 368 with o200k_base. The timed Metal program used 512. The compact program passed all 45 inputs and rejected 45 short streams. These counts cover source only. The separate three-program pilot includes a version with laws. Quoting Todo captions cut the full example from 6,511 to 6,403 tokens without changing either target’s module bytes."
+    "progress": "On the original 48 programs Metal averaged 186.3 o200k_base tokens, C 166.5 and Go 137.2. Metal exceeded C on all 48. In a separate study of revised programs Metal averaged 152.8, C 161.9 and Go 131.8. All 48 were shorter than C and longer than Go. The four-byte period and border searches now use 149 and 151 tokens against original C counts of 149 and 156. On the five-job benchmark, the compact Metal program used 325 source tokens, Go 347 and C 368 with o200k_base. The timed Metal program used 512. The compact program passed all 45 inputs and rejected 45 short streams. These counts cover source only. The separate three-program pilot includes a version with laws. Quoting Todo captions cut the full example from 6,511 to 6,403 tokens without changing either target’s module bytes."
   },
   {
     "id": "DATA",

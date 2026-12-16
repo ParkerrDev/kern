@@ -508,6 +508,39 @@ async function countSlices() {
   console.log('98304 slice counts matched independent prefix sums')
 }
 
+async function prefixSlices() {
+  const source = `task {
+    buf a[256];
+    proc main(){
+      let n=read(0,a,0,len(a));
+      number(1,cmpbytes.prefix(a,1,n-1));byte(1,10);
+      number(1,sadbytes.prefix(a,1,n-1));byte(1,10);
+      number(1,findbytes.prefix(a,1,n-1,4));byte(1,10);
+      return 0;
+    }
+  }`
+  const full = source.replaceAll('bytes.prefix(a,1,n-1)', 'bytes(a,1,a,0,n-1)')
+    .replace('findbytes.prefix(a,1,n-1,4)', 'findbytes(a,1,n-1,a,0,4)')
+  assert.ok(!full.includes('.prefix'))
+  for (const flags of [[], ['--simd']]) {
+    await build(full,flags)
+    const image = readFileSync(binary)
+    const task = await build(source,flags)
+    assert.deepEqual(readFileSync(binary),image)
+    for (let n=1; n<=256; n++) {
+      const data=Buffer.alloc(n)
+      for (let j=0; j<n; j++) data[j]=(j%(n%13+1)*197+n)&255
+      const left=data.subarray(1), right=data.subarray(0,n-1)
+      let sad=0
+      for (let j=0; j<n-1; j++) sad+=Math.abs(left[j]-right[j])
+      const at=n<5 ? -1 : data.indexOf(data.subarray(0,4),1)
+      const answer=[Math.sign(left.compare(right)),sad,at<0 ? n : at].join('\n')+'\n'
+      assert.deepEqual(task.run(data,128),{status:0,fault:false,output:encode(answer)})
+      comparisons++
+    }
+  }
+}
+
 async function scans() {
   const code = `task {
     buf data[8192];
@@ -550,6 +583,7 @@ async function scans() {
   }
   await compareRuns(code,rows,true)
   for (const expr of ['findbyte(b,8,0,256)','rfindbyte(b,-1,1,0)','countbyte(b,0,0,-1)',
+      'findbytes.prefix(b,8,0,9)','cmpbytes.prefix(b,2,7)','sadbytes.prefix(b,0,-1)',
       'findbytes(b,1,0,b,9,0)','cmpbytes(b,1,b,2,7)','sadbytes(b,0,b,0,-1)',
       'utf8(b,8,1)','sum64(b,1,8)','wrap_sum64(b,0,7)','parse64(b,8,1)','putnum(b,7,-1)']) {
     const bad=await build(`task {buf b[8];proc main(){number(1,${expr});return 0;}}`)
@@ -613,6 +647,7 @@ try {
   await storage()
   await floats()
   await scans()
+  await prefixSlices()
   await countSlices()
   await textOps()
   await meshes()

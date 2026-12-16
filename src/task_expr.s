@@ -1261,6 +1261,11 @@ t_user:
 .equ TA_FINDPAIR,TB_FINDPAIR+1
 t_compact_args: .asciz "rii"       # after out, at, work: src, start, length
 t_span_args: .asciz "ririi"         # after words: paths, size, source, start, length
+# P reuses the first read-only buffer with offset zero. Only the
+# explicit .prefix spelling selects these signatures.
+t_prefix_name: .asciz "v_prefix"
+t_prefix_pair: .asciz "riPi"
+t_prefix_find: .asciz "riiPi"
 t_args:
     .asciz ""
     .asciz "ib"
@@ -1618,10 +1623,25 @@ t_try_builtin:
     dec rcx
     jmp 1b
 3:  call next
-    cmp r12,T_ARG-T_ARGC
-    jne 1f
     cmp qword ptr [tok],46
+    jne 1f
+    cmp r12,T_ARG-T_ARGC
     je .Ltb_decimal_arg
+    mov r13d,offset t_prefix_pair
+    cmp r12,27                    # cmpbytes
+    je .Ltb_prefix
+    cmp r12,33                    # sadbytes
+    je .Ltb_prefix
+    cmp r12,T_FINDBYTES-T_COPYBYTES+15
+    jne task_syntax
+    mov r13d,offset t_prefix_find
+.Ltb_prefix:
+    call next
+    call name
+    mov rdi,rax
+    mov esi,offset t_prefix_name
+    call streq
+    jne task_syntax
 1:  want 40
     # Keep the start local to this argument list across nested calls.
     push [code_end]
@@ -1630,6 +1650,8 @@ t_try_builtin:
     movzx r15d,byte ptr [r13]
     test r15d,r15d
     jz .Ltb_end
+    cmp r15d,'P'
+    je .Ltb_repeat
     test r14,r14
     jz 1f
     want 44
@@ -1831,6 +1853,17 @@ t_try_builtin:
     cmp r15d,'u'
     je .Ltb_read
     jmp .Ltb_write
+# As for arg.i64, RBX retains the binding across scalar expressions,
+# including nested calls. Emit the same checked read and zero offset
+# as the full form, without consuming the next source operand.
+.Ltb_repeat:
+    call t_access_read
+    call t_buf_args
+    xor eax,eax
+    call t_immediate_arg
+    add r14,3
+    inc r13
+    jmp .Ltb_loop
 .Ltb_end:
     cmp r12,TB_ZSTDSEQ
     jb 1f

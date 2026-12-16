@@ -306,6 +306,26 @@ The forward scan starts with one 16-byte block when it fits. It skips a group on
 
 The compiler reserves one private byte after the task globals for that choice. On x86-64, `findbyte` and `cmpbytes` share this byte. A task using either operation reserves it once. If the globals occupy the full 512 MiB, it repeats the feature check. A final vector group may overlap bytes already checked. All reads remain inside the requested slice. The result and error rules are identical on both architectures and in both profiles.
 
+### Comparing with a prefix
+
+Use `.prefix` when the second slice starts at byte zero of the same
+buffer. For example, `cmpbytes.prefix(b, 3, 2)` returns zero if bytes
+3 and 4 match bytes 0 and 1. The first slice is the left operand, so
+the result is positive when its first unequal byte is larger.
+
+| Short form | Equivalent call |
+| --- | --- |
+| `cmpbytes.prefix(b,i,n)` | `cmpbytes(b,i,b,0,n)` |
+| `sadbytes.prefix(b,i,n)` | `sadbytes(b,i,b,0,n)` |
+| `findbytes.prefix(b,i,n,w)` | `findbytes(b,i,n,b,0,w)` |
+
+Each explicit expression runs once in source order. Both slices must
+fit the buffer, even when the search length is zero. They can overlap
+and both use shared read access. The normal borrow, effect and integer
+checks still apply. The name `prefix` remains available for bindings.
+The [period and border examples](../evaluation/slices/prefix.md) use
+the search to skip impossible matches, then compare the full overlap.
+
 ## Stable record sorting
 
 `radix64(dst, at, work, start, count, width);` sorts `count` consecutive eight-byte records from `work` into `dst`. The first `width` bytes of each record form an unsigned little-endian key. Keys increase from smallest to largest. Ties keep their input order. The remaining bytes move with the key.

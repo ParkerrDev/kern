@@ -36,6 +36,10 @@ boundary lengths and additional byte strings through length 256.
 Both targets also rejected 257-byte arguments. The high-byte tests use
 one Latin-1 code point per byte to keep the reference offsets identical.
 
+The [prefix forms](prefix.md) revisit the four-byte period and border
+programs with shorter source, fresh controls and the earlier losses
+retained below.
+
 ## Source and image cost
 
 Tokens use o200k_base on complete formatted files. They exclude the
