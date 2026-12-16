@@ -3526,7 +3526,7 @@ tx_get32s:
 .Ltiny_fallback:
     test r10d,r10d
     jns .Lquery_setup
-    jmp .Lquery_displaced
+    jmp .Lfront_begin
     # Each live lane owns two mask bits. Exclude the zero padding
     # even when searching for zero in a map without a tag.
 .Ltiny_ready:
@@ -3593,6 +3593,57 @@ tx_get32s:
 .Ltiny_done:
     add rsp,72
     jmp .Lquery_done
+
+    # Without a zero key, a zero low word is always an empty slot.
+    # Start at home and widen once per batch if four lanes miss.
+    # A short physical tail or an unresolved eight-lane window hands
+    # the current key and all later keys to the full wrapping probe.
+    # Only a completed reply advances the cursors and column count.
+.Lfront_begin:
+    mov r11,r13
+    .macro tx_front lanes, retry
+    lea r9d,[rsi-(\lanes-1)]
+.Lfront_next\@:
+    mov eax,[rbx]
+    movd xmm2,eax
+    and eax,esi
+    cmp eax,r9d
+    jg .Lquery_probe
+    pshufd xmm2,xmm2,0
+    tx_candidates4 xmm0,xmm1,0
+    .if \lanes == 4
+    movmskps ecx,xmm0
+    .else
+    tx_candidates4 xmm4,xmm5,32
+    packssdw xmm0,xmm4
+    pmovmskb ecx,xmm0
+    .endif
+    bsf ecx,ecx
+    jz \retry
+    .if \lanes == 8
+    shr ecx,1
+    .endif
+    add eax,ecx
+    # The first candidate is either the requested key or an empty
+    # slot, whose value half is also zero.
+    cmp dword ptr [rdi+rax*8],1
+    setae byte ptr [rbp]
+    mov ecx,[rdi+rax*8+4]
+    mov [rbp+1],ecx
+    add rbx,4
+    add rbp,5
+    dec r11
+    jnz .Lfront_next\@
+    add rbx,r14
+    dec r12
+    mov r11,r13
+    jnz .Lfront_next\@
+    jmp .Lquery_done
+    .endm
+    tx_front 4,.Lfront_widen
+.Lfront_widen:
+    tx_front 8,.Lquery_probe
+    .purgem tx_front
 tx_get32s_end:
 
 tx_count32:

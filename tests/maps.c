@@ -523,6 +523,50 @@ static int compact_rows(void) {
     return 0;
 }
 
+// Force the first four-lane miss in each column, then test a hit,
+// vacancy, short tail or full eight-lane miss at a guard page.
+static int front_rows(void) {
+    Word cap=32,rows=19;
+    Byte *t=mem+PAGE-16-8*cap;
+    for (Word n=3; n<=8; ++n) {
+        for (Byte *p=t; p<mem+PAGE; ++p) *p=0;
+        if (reset32(t,cap,cap)) return 122;
+        Word k[12],v[12];
+        for (Word j=0; j<12; ++j) {
+            k[j]=j<n ? cap-8+j*cap : j;
+            v[j]=j%2 ? 0 : 0xffffffff;
+            if (put32(t,cap,k[j],v[j])) return 123;
+        }
+        for (Word width=1; width<=4; ++width)
+        for (Word pivot=0; pivot<width; ++pivot) {
+            Word stride=width*4+3,len=(rows-1)*stride+width*4,bytes=rows*width*5;
+            Byte *s=source+2*PAGE-len,*d=target+2*PAGE-bytes;
+            Word a[]={width,stride,rows,0,len,(Word)s,0,bytes,(Word)d};
+            for (Word j=0; j<len; ++j) s[j]=0xbf;
+            for (Word j=0; j<bytes; ++j) d[j]=0xad;
+            Byte answer[5*4*19];
+            for (Word j=0; j<width*rows; ++j) {
+                Word q=k[j%3];
+                if (j==width*3+pivot) q=cap-8+4*cap;
+                if (j==width*6+pivot) q=cap-8+9*cap;
+                if (j==width*8+pivot) q=cap-1;
+                if (j>=width*10) q=j%3 ? k[j%12] : 0;
+                Word value=0,present=0;
+                for (Word h=0; h<12; ++h)
+                    if (q==k[h]) {present=1;value=v[h];}
+                answer[5*j]=present;
+                for (Word b=0; b<4; ++b) {
+                    s[j/width*stride+j%width*4+b]=(Byte)(q>>(8*b));
+                    answer[5*j+1+b]=(Byte)(value>>(8*b));
+                }
+            }
+            if (get32s(t,a)!=(long)bytes) return 124;
+            for (Word j=0; j<bytes; ++j) if (d[j]!=answer[j]) return 125;
+        }
+    }
+    return 0;
+}
+
 static int queries(void) {
 #ifdef __x86_64__
     int fallback=defaults();
@@ -531,6 +575,8 @@ static int queries(void) {
     if (fallback) return fallback;
 #endif
     if (protect(target,PAGE,0) || protect(target+2*PAGE,PAGE,0)) return 47;
+    int front=front_rows();
+    if (front) return front;
     int compact=compact_rows();
     if (compact) return compact;
     // Exercise both sides of every wrap. Tiny spans have no vector start.

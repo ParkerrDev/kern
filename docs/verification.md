@@ -742,6 +742,12 @@ justifies [selecting the payload or fallback](../evaluation/micro/map_resolve.md
 using the key comparison alone. Tests also
 check signed 64-bit fallbacks and unsigned payloads at the last slot.
 
+For [widening batch probes](../evaluation/micro/map_front.md), `frontReply`
+proves the five-byte reply given the first equal or vacant slot on an
+untagged route. This includes zero queries and values. The proof assumes
+the selected lane and route prefix. Guarded native cases check the
+vector loads, bit masks and cursor positions across both retries.
+
 For [small batch maps](../evaluation/micro/map_compact.md), `compactWindow`
 shows that a prefix of the circular route has distinct in-range indices.
 Given distinct live indices, `compactReply` proves that matching the

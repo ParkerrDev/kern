@@ -920,6 +920,31 @@ theorem repeatStep {len start rows stride out stop j : Nat}
   omega
 
 
+/- In a table without a zero key, the first equal or empty lane
+   answers even a query for zero. The unsigned comparison with one
+   gives the presence byte. This covers either width of the window. -/
+theorem frontReply (valid : Valid cap s f) (absent : s.tag = 0)
+    (before after : List Nat) (path : route cap k = before ++ i::after)
+    (skip : ∀ j ∈ before, packed (s.t j) % 2^32 ≠ k ∧ packed (s.t j) % 2^32 ≠ 0)
+    (finish : packed (s.t i) % 2^32 = k ∨ packed (s.t i) % 2^32 = 0) :
+    let w := packed (s.t i)
+    (if 1 ≤ w % 2^32 then 1 else 0) + 256*(w / 2^32) = encoded (f k) := by
+  have free : ∀ j : Nat, s.tag ≠ j+1 := by intro j; omega
+  have reached : slot cap s k = some i := by
+    unfold slot
+    rw [same_route valid.2.2.1 valid.2.2.2.2.1]
+    apply List.find?_eq_some_iff_append.mpr
+    refine ⟨(candidate valid (free i)).mp finish,before,after,path,?_⟩
+    intro j hj
+    obtain ⟨different,live⟩ := skip j hj
+    cases h : stop s.t k j with
+    | false => rfl
+    | true => exact False.elim (((candidate valid (free j)).mpr h).elim different live)
+  have result := candidateReply valid (free i) reached
+  dsimp only at result ⊢
+  rw [← result]
+  split <;> split <;> omega
+
 /- A short circular window contains distinct slots. The copy can stop
    early when it has accumulated the entire live count. -/
 theorem compactWindow (cap start n : Nat) :

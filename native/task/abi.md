@@ -412,6 +412,13 @@ payload. If two initial rows of width two agree, each identical pair
 in that prefix reuses the first ten reply bytes. A change resumes
 vector lookup at the current row.
 
+When a displaced table has no zero key and the copy is unavailable,
+the [batch reader](../../evaluation/micro/map_front.md) searches four
+slots from home. It widens to eight on the first empty candidate mask.
+An empty eight-slot mask or too few contiguous slots at either width
+restarts the current key in the wrapping reader. Neither transition
+consumes a key. The chosen width persists across row boundaries.
+
 Without a complete copy, x86-64 `get32s` on a displaced table with
 key zero reads zero directly
 from the tagged slot. For a nonzero key it tries two slots from
