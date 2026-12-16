@@ -2115,6 +2115,7 @@ never fixed(x)=
           <p role="status" id="word-result">42 becomes 43. The result changes for every signed 64-bit input.</p>
           <p class="caption">Four recorded compiler checks. <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/word-checks.md">Proofs and timings</a> · <a href="https://github.com/ParkerrDev/metal-lang/blob/master/examples/toggle.kn">Source</a></p>
           <p>Can two odd numbers be bitwise complements? Both end in 1, so flipping every bit of one cannot give the other. The same low bits explain why their XOR is even. Metal checked 512 related claims locally on each target, proving 192 and finding 320 counterexamples. <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/word-checks.md#guarded-equalities">See the laws and unscored tests</a>.</p>
+          <p>Can a vote recover 42 from three wrong copies? The values 43, 40 and 46 each differ from 42 in a different bit. The majority at every bit still gives 42. Metal checks the rule for all disjoint error masks and finds a counterexample if two can overlap. <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/word-checks.md#three-faulty-copies">Run the three fault checks</a>.</p>
         </details>
         <details>
           <summary>Can a task skip a required update?</summary>

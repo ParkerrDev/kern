@@ -30,7 +30,7 @@ The [assembly checker](../src/bitwise.s) first selects a row for each position, 
 
 The [previous compiler](https://github.com/ParkerrDev/metal-lang/commit/fae513e1) needed an external solver for this law. A second regression involved `bit(x,3)!=0 && bit(bxor(x,y),5)!=5`. Reversing the premises changed whether Metal needed the solver. The checker now recognizes that the signed result of the nested XOR fits in 64 bits regardless of the first condition. It still requires bounds on both inputs.
 
-[Lean](../proofs/WordWitness.lean) checks the feasibility and inequality rules on top of [the word model](../proofs/WordProof.lean). The argument assumes 64-bit inputs and only decomposes supported conjunctions. It does not establish correctness of the assembly verifier. Metal requires evidence that each symbolic input fits before using the word rule. Unsupported formulas and exhausted budgets keep the original solver path. Three or more inequalities in the premises, symbolic arithmetic or a mixed script may still require Z3. The [language reference](language.md#bitwise-laws) describes the flags.
+[Lean](../proofs/WordWitness.lean) checks the feasibility and inequality rules on top of [the word model](../proofs/WordProof.lean). The argument assumes 64-bit inputs and only decomposes supported conjunctions. It does not establish correctness of the assembly verifier. Metal requires evidence that each symbolic input fits before using the word rule. Unsupported formulas and exhausted budgets keep the original solver path. More than six required differences, symbolic arithmetic or a mixed script may still require Z3. The [language reference](language.md#bitwise-laws) describes the flags.
 
 ## Guarded equalities
 
@@ -40,13 +40,13 @@ law pair(x,y) req bit(x,1)!=0 && bit(y,1)!=0 = bit(bxor(x,y),1)==0
 
 The XOR of two odd numbers is even. To disprove this law, both low bits must be 1 and those same bits must differ. No assignment does that. Change only the first mask to 3 and the checker reports E34. For example, −2 and −1 satisfy both premises and their XOR is 1.
 
-A counterexample needs up to three differences, one for each inequality in the premises and one for the failed equality. The [checker](../src/bitwise.s) tracks eight possible subsets of those differences. For each bit it extends only subsets reachable **before** that bit. Otherwise it could combine incompatible assignments to the same position. A missing second inequality is always satisfied. Every position needs at least one assignment consistent with the equalities.
+Refuting this equality requires three differences, one for each inequality in the premises and one for the failed equality. The [checker](../src/bitwise.s) tracks eight possible subsets of those differences. For each bit it extends only subsets reachable **before** that bit. Otherwise it could combine incompatible assignments to the same position. With only one inequality the search needs just four subsets. Every position needs at least one assignment consistent with the equalities.
 
 When all three differences are reachable, the checker follows at most three links to reconstruct the inputs and replays the original assertions. If the full set remains unreachable after 64 positions, the equality holds. The [Lean theorem `cover`](../proofs/WordWitness.lean) proves this criterion for any permutation of the positions in the word model. It leaves the assembly, transcript parser and work accounting outside the proof.
 
-On each target the [previous compiler](https://github.com/ParkerrDev/metal-lang/commit/1946db9efa186609e89edb2e2a86e62c0aa11119) forwarded 256 of 512 new cases to the solver, including all 192 valid laws and 64 false ones. The current checker proved 192 and reported 320 counterexamples locally. The cross compiler grew by 344 bytes of text and 2,080 bytes of zero-initialized storage. No timing claim follows from these counts.
+On each target the [previous compiler](https://github.com/ParkerrDev/metal-lang/commit/1946db9efa186609e89edb2e2a86e62c0aa11119) forwarded 256 of 512 new cases to the solver, including all 192 valid laws and 64 false ones. The [first guarded equality checker](https://github.com/ParkerrDev/metal-lang/commit/288c97454707289b386fa370388a60385d81d6c0) proved 192 and reported 320 counterexamples locally. The cross compiler grew by 344 bytes of text and 2,080 bytes of zero-initialized storage. No timing claim follows from these counts.
 
-The search charges up to 64 × 8 × 256 units to the shared budget per equality. In the [budget test](../tests/word_models.py), 20 eight-input laws fit and 32 sent the complete script to the solver. Unsupported arithmetic and missing word bounds also retain the solver path.
+With two premise inequalities the search charges up to 64 × 8 × 256 units to the shared budget per equality. In the [budget test](../tests/word_models.py), 20 eight-input laws fit and 32 sent the complete script to the solver. Unsupported arithmetic and missing word bounds also retain the solver path.
 
 <details>
 <summary>Reproduce the forwarding counts on Linux</summary>
@@ -88,9 +88,75 @@ PY
 
 </details>
 
+## Three faulty copies
+
+A majority vote can recover a word even when all three copies are wrong.
+Suppose the original value is 42. Flipping masks 1, 2 and 4 produces 43,
+40 and 46. No bit changed twice, so the majority at each position still
+gives 42. The [three fault laws](../examples/vote-faults.laws.kn) require
+each mask to be nonzero. The first also requires disjoint masks.
+
+```metal
+law repair(x,p,q,r) req p!=0 && q!=0 && r!=0 && bit(p,q)==0 && bit(p,r)==0 && bit(q,r)==0 =
+    main(bxor(x,p),bxor(x,q),bxor(x,r))==x
+```
+
+The other laws check that an overlap between `q` and `r` prevents recovery
+and that the remaining error mask is exactly the majority of the three
+masks. Run the [portable vote](../examples/vote-bits.kn) on x86-64 Linux.
+
+```sh
+make -j1 cross
+./metal-cross build examples/vote-bits.kn --laws examples/vote-faults.laws.kn --strict --order --no-solver -o build/vote
+build/vote 43 40 46
+sed 's/ && bit(q,r)==0//' examples/vote-faults.laws.kn > build/weak.kn
+./metal-cross --json check examples/vote-bits.kn --laws build/weak.kn
+```
+
+Dropping just the last condition produced E34 with `x=3`, `p=1` and
+`q=r=-2`. The three copies are 2, −3 and −3. The vote returns −3.
+The [test](../tests/word_models.py) runs the reported counterexample
+through the actual binaries on x86-64 and under AArch64 emulation.
+Within each target the portable and [checked](../examples/ports/vote-bits-aarch64.kn)
+sources produced identical binaries.
+
+### How the search works
+
+A single 64-bit word tracks every subset of up to six differences.
+With five inequalities and a failed equality, bit 63 represents all six
+differences together. Each position reads a snapshot of the preceding
+sets. An eligible assignment can add several differences at once.
+The checker records a link only when a set first appears and follows
+at most six links to reconstruct a witness. It replays the full query
+before accepting a requirement or reporting a counterexample.
+
+The [Lean theorem `bitmap_cover`](../proofs/WordWitness.lean) connects
+the final bit to existence of whole words satisfying the required
+differences and equalities. It assumes a permutation of the 64 positions
+and tests availability of a row at each one. The proof covers the
+mathematical bitmap update. The parser, assembly, witness links and
+budget accounting remain outside the proof.
+
+For `k` differences and `n` inputs, a bitmap search charges
+`64 × 2^k × 2^n` units before starting. The largest charge is 1,048,576
+units against a shared budget of 4,000,000. Other checking also consumes
+that budget. The [boundary tests](../tests/word_models.py) exercise six
+separate positions, all eight inputs, a seventh difference, an exhausted
+budget and inconsistent premises. An impossible requirement still goes
+to the solver.
+
+The [previous compiler](https://github.com/ParkerrDev/metal-lang/commit/8b3839fb2f3b72c23afcdf29d69564f18f962d69)
+forwarded all 896 new claims per CPU target. The new checker proved 448
+and reported 224 E34 and 224 E35 failures locally per target. To reproduce
+these counts, use the forwarding script above with revision `8b3839fb`
+and replace both occurrences of `guarded_equalities` with `many_guards`.
+GNU `size` showed 76 more bytes of text and 6,480 more bytes of
+zero-initialized storage in the cross compiler. These are local,
+unscored results. No timing comparison was run.
+
 ## Independent checks
 
-The [differential test](../tests/word_models.py) generates 1,344 laws and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Metal's SMT output. Metal agreed on both CPU targets.
+The [differential test](../tests/word_models.py) generates 2,240 laws and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Metal's SMT output. Metal agreed on both CPU targets.
 
 | Claims | Valid | False | Counterexamples replayed across both targets |
 | --- | ---: | ---: | ---: |
@@ -99,10 +165,13 @@ The [differential test](../tests/word_models.py) generates 1,344 laws and a sepa
 | Two inequalities with shared or separate positions | 64 | 192 | 384 |
 | Nested XOR in both premise orders | 128 | 128 | 256 |
 | Equalities with one or two inequalities in the premises | 192 | 320 | 640 |
+| Three to six inequalities with fixed or movable witnesses | 448 | 448 | 896 |
 
-The second group covers every bit including the sign bit. Each pair forces two words to differ at exactly one position. A mask that keeps that position preserves the difference after XOR. A mask that drops it produces equal results. The last three groups rotate the masks through all 64 positions, including the sign bit. The test fixed the inputs of the independent queries to all 1,620 reported counterexamples across x86-64 and AArch64. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are local, unscored development checks. Run `make -j1 metal cross build/kernfmt`, then `python3 -B tests/word_models.py` and `python3 -B tests/word_proofs.py`. No new timing comparison was run.
+The second group covers every bit including the sign bit. Each pair forces two words to differ at exactly one position. A mask that keeps that position preserves the difference after XOR. A mask that drops it produces equal results. The last four groups rotate the masks through all 64 positions, including the sign bit. The test fixed the inputs of the independent queries to all 2,516 reported counterexamples across x86-64 and AArch64. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are local, unscored development checks. Run `make -j1 metal cross build/kernfmt`, then `python3 -B tests/word_models.py` and `python3 -B tests/word_proofs.py`. No new timing comparison was run.
 
 A separate truth table uses positions 0, 31 and 63. It enumerates all eight projected values of `x` for each of 343 nonempty mask triples in `bit(x,a)!=0 && bit(x,b)!=b` implying `bit(x,c)==0`. On each target the checker proved 24, returned 298 inputs that refuted the conclusion and forwarded 21 inconsistent cases byte for byte. This oracle uses neither SMT nor the compiler to determine the answers.
+
+A second truth table excludes every subset of three to six of those eight projected values and requires the sign bit to be zero. Across 392 cases per target it found 112 valid claims, 264 counterexamples and 16 empty sets of inputs. The checker agreed and forwarded the 16 inconsistent scripts unchanged.
 
 The same test separates the laws in `distinct.kn` from the function. Portable XOR, a checked mnemonic and checked instruction bytes produced identical executables within each target. Applying the sign-bit mask to 42 returned −9223372036854775766 on native x86-64 and emulated AArch64. Substituting the allowed OR instruction violated the first law on both targets. The test rechecked that each reported mask was nonzero and left the input unchanged under OR.
 

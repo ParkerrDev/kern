@@ -181,6 +181,38 @@ def guarded_equalities():
             yield source, "\n".join(query)+"\n", error
 
 
+def many_guards():
+    # Three forced bits in x, y and z collide at the same position.
+    # Let one of the three move to another bit. Additional guards must
+    # be witnessed at separate positions including, in turn, bit 63.
+    x, y, z = [Term(key, key) for key in NAMES]
+    for i in range(64):
+        bits = [1 << ((i+j) % 64) for j in range(5)]
+        a, b, *others = [v if v < LIMIT else -LIMIT for v in bits]
+
+        def masked(value, mask):
+            return term("bit", value, literal(mask))
+
+        goal = masked(term("bit", x, term("bit", y, z)), a)
+        for count in range(3, 7):
+            for flexible in (False, True):
+                guards = [masked(x, a | b if flexible else a), masked(y, a), masked(z, a)]
+                guards.extend(masked(x, bit) for bit in others[:count-3])
+                if i % 2:
+                    guards.reverse()
+                premise = " && ".join(f"!({g.code}==0)" if (i+j) % 3 else f"{g.code}!=0"
+                                      for j, g in enumerate(guards))
+                req = "".join(f"(assert (distinct {g.bv} (_ bv0 64)))\n" for g in guards)
+                for equality in ((False, True) if count < 6 else (False,)):
+                    kind, error = ("law", "E34") if (i+count) % 2 else ("never", "E35")
+                    op = "==" if equality == (kind == "law") else "!="
+                    rhs = literal(a if equality else 0)
+                    refute = "distinct" if equality else "="
+                    source = f"{kind} test(x,y,z) req {premise} = {goal.code}{op}{rhs.code}\n"
+                    query = f"(assert ({refute} {goal.bv} {rhs.bv}))\n"
+                    yield source, req + query, error
+
+
 def solve(queries):
     # Deliberately bypass Kern's Int / BitVec encoding and its parser.
     script = "(set-logic QF_BV)\n"
@@ -266,6 +298,102 @@ class WordModels(unittest.TestCase):
             self.assertTrue(all(model[k] == model["a"] for k in "bcdefg"))
             self.assertEqual(model["a"] & model["h"] & 1, 1)
             self.assertLess(model["a"], 0)
+
+    def test_many_guards(self):
+        results = self.compare(list(many_guards()))
+        expected = (["unsat", "unsat", "sat", "sat"]*3 + ["unsat", "sat"])*64
+        self.assertEqual(results, expected)
+
+    def test_vote_faults(self):
+        laws = EX / "vote-faults.laws.kn"
+        weak = self.work / "weak-vote.kn"
+        weak.write_text(laws.read_text().replace(" && bit(q,r)==0", ""))
+        for cpu, prefix in PORTS.items():
+            images = []
+            for path in (EX / "vote-bits.kn", EX / f"ports/vote-bits-{cpu}.kn"):
+                source = path.read_text()
+                flags = ("--target", cpu, "--laws")
+                self.check(source, *flags, laws)
+                output = self.work / "vote"
+                invoke(self.work, self.cross, "build", self.src, *flags, laws, *LOCAL, "--strict",
+                       "-o", output)
+                images.append(output.read_bytes())
+                event = self.check(source, *flags, weak, status=1)
+                self.assertEqual((event["code"], event["path"], event["line"]), ("E34", str(weak), 2))
+                vals = parse_model(event["model"])
+                self.assertEqual(set(vals), set("xpqr"))
+                x, p, q, r = (vals[k] for k in "xpqr")
+                self.assertTrue(p and q and r and q & r)
+                self.assertEqual((p & q, p & r), (0, 0))
+                args = [str(x ^ v) for v in (p, q, r)]
+                actual = int(invoke(self.work, *prefix, output, *args).stdout)
+                self.assertEqual(actual, x ^ (q & r))
+                self.assertNotEqual(actual, x)
+            self.assertEqual(images[0], images[1])
+
+    def test_cover_limits(self):
+        three = "law three(x,y,z) req bit(x,1)!=0 && bit(y,2)!=0 && z!=0 = bxor(x,y)!=0"
+        # Six independent positions force six links. The high half of
+        # the reachable set must survive until the last position.
+        masks = [1, 2, 4, 8, 16, -LIMIT]
+        parts = [f"bit(a,{m})!=0" for m in masks]
+        six = " && ".join(parts)
+        chain = "a==b && b==c && c==d && d==e && e==f && f==g && g==h"
+        law = f"law six{{}}(a,b,c,d,e,f,g,h) req {chain} && {six} = bit(h,1)!=0\n"
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            event = self.check(three, *flags, status=1)
+            self.assertEqual(event["code"], "E34")
+            model = parse_model(event["model"])
+            self.assertEqual(model["x"], model["y"])
+            self.assertNotEqual(model["z"], 0)
+            self.assertEqual(model["x"] & 3, 3)
+            self.check(law.format(0), *flags, *LOCAL)
+            bad = law.format(1).replace("bit(h,1)", "bit(h,32)")
+            event = self.check(bad, *flags, status=1)
+            self.assertEqual(event["code"], "E34")
+            model = parse_model(event["model"])
+            self.assertEqual(set(model), set("abcdefgh"))
+            self.assertEqual(len(set(model.values())), 1)
+            self.assertEqual(model["a"] & (-LIMIT | 63), -LIMIT | 31)
+            # Seven differences, over budget, and inconsistent guards
+            # must all preserve the complete original solver transcript.
+            self.fallback(f"law seven(a) req {six} && a!=0 = bit(a,1)!=0", *flags)
+            self.fallback(f"law seven(a) req {six} = bit(a,1)==0", *flags)
+            self.fallback("".join(law.format(i) for i in range(2)), *flags)
+            self.fallback("law empty(x,y) req bit(x,1)!=0 && bit(y,1)!=0 && "
+                          "bit(bxor(x,y),1)!=0 = x==y", *flags)
+
+    def test_excluded_projections(self):
+        # Every subset of three to six forbidden values of a three-bit
+        # projection. The sign bit is part of the mask. One extra bit
+        # constraint fixes it to zero, so some requirements are empty.
+        low = [0, 1, 1 << 31, (1 << 31) | 1]
+        values = low + [x - LIMIT for x in low]
+        mask = values[-1]
+        expr = f"bit(x,{mask})"
+        outcomes = Counter()
+        for n in range(3, 7):
+            for excluded in itertools.combinations(values, n):
+                req = " && ".join(f"{expr}!={v}" for v in excluded)
+                allowed = set(low).difference(excluded)
+                prefix = f"law select(x) req bit(x,{-LIMIT})==0 && ({req}) = {expr}"
+                for op in (["!="] if n == 6 else ["!=", "=="]):
+                    bad = allowed & {0} if op == "!=" else allowed - {0}
+                    outcomes["empty" if not allowed else "false" if bad else "valid"] += 1
+                    for cpu in PORTS:
+                        source = prefix + op + "0"
+                        if not allowed:
+                            self.fallback(source, "--target", cpu)
+                        elif bad:
+                            event = self.check(source, "--target", cpu, status=1)
+                            self.assertEqual(event["code"], "E34")
+                            model = parse_model(event["model"])
+                            self.assertEqual(set(model), {"x"})
+                            self.assertIn(model["x"] & mask, bad)
+                        else:
+                            self.assertTrue(self.check(source, "--target", cpu)["success"])
+        self.assertEqual(outcomes, {"valid": 112, "false": 264, "empty": 16})
 
     def test_guarded_truth_table(self):
         # No solver or compiler encoding in the oracle. Every other
@@ -450,7 +578,6 @@ class WordModels(unittest.TestCase):
             "law impossible(x) req bit(x,1)==0 && bit(x,1)!=0 = bxor(x,x)==0",
             "law outside(x,y:int) req bit(x,3)!=0 && bit(bxor(x,y),5)!=5 = bit(x,3)!=0",
             "law overflow(x,y) req bit(x,3)!=0 && bit(y+1,5)!=5 = bit(x,3)!=0",
-            "law three(x,y,z) req bit(x,1)!=0 && bit(y,2)!=0 && z!=0 = bxor(x,y)!=0",
             "law empty(x) req bit(x,1)!=0 && bit(x,1)!=1 = bxor(x,0)==x",
             "law correct(x)=bxor(x,0)==x law later(x)=x<5",
             "law many(a,b,c,d,e,f,g,h,i) req b==c && d==e && f==g && g==h = bxor(a,i)==bxor(i,a)",

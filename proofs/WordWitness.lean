@@ -148,23 +148,25 @@ theorem paired (a : Fact n) (x y u v : Term n) :
       exact hi.2.1
     simpa [pick, h, g] using (Classical.choose_spec (allBits t)).2
 
-/- A counterexample to a guarded equality must exhibit up to three
-   whole-word differences. Each position can contribute at most one
+/- The differences can include a failed equality as well as any finite
+   list of premise inequalities. Each position can contribute at most one
    row. A transition unions all its differences with the previous
    state, or leaves the state alone. -/
-abbrev Differences (n : Nat) := Fin 3 → Term n × Term n
-abbrev Covered := Fin 3 → Prop
+variable {k : Nat}
 
-def marks (a : Fact n) (d : Differences n) (i : Fin 64) (q : Nat) : Covered :=
+abbrev Differences (n k : Nat) := Fin k → Term n × Term n
+abbrev Covered (k : Nat) := Fin k → Prop
+
+def marks (a : Fact n) (d : Differences n k) (i : Fin 64) (q : Nat) : Covered k :=
   fun j => witnessAt a (d j).1 (d j).2 i q
 
-def reaches (a : Fact n) (d : Differences n) : List (Fin 64) → Covered → Prop
+def reaches (a : Fact n) (d : Differences n k) : List (Fin 64) → Covered k → Prop
   | [], s => ∀ j, ¬ s j
   | i :: rest, s => reaches a d rest s ∨
       ∃ t q, reaches a d rest t ∧ q < 2^n ∧ atBit (row n q) i.val a ∧
         ∀ j, s j ↔ t j ∨ marks a d i q j
 
-private theorem accumulate (e : Env n) (a : Fact n) (d : Differences n) (ok : holds e a)
+private theorem accumulate (e : Env n) (a : Fact n) (d : Differences n k) (ok : holds e a)
     (is : List (Fin 64)) :
     reaches a d is (fun j => ∃ i ∈ is, marks a d i (counter e i.val) j) := by
   induction is with
@@ -178,9 +180,9 @@ private theorem accumulate (e : Env n) (a : Fact n) (d : Differences n) (ok : ho
 
 /- The choices from earlier positions remain valid because no position
    occurs twice. Skipped positions keep an arbitrary admissible row. -/
-private theorem reconstruct (a : Fact n) (d : Differences n)
+private theorem reconstruct (a : Fact n) (d : Differences n k)
     (available : ∀ i : Fin 64, ∃ q < 2^n, atBit (row n q) i.val a)
-    (is : List (Fin 64)) (unique : is.Nodup) (s : Covered) (reach : reaches a d is s) :
+    (is : List (Fin 64)) (unique : is.Nodup) (s : Covered k) (reach : reaches a d is s) :
     ∃ pick : Fin 64 → Nat, (∀ i, atBit (row n (pick i)) i.val a) ∧
       ∀ j, s j → ∃ i ∈ is, marks a d i (pick i) j := by
   induction is generalizing s with
@@ -210,7 +212,7 @@ private theorem reconstruct (a : Fact n) (d : Differences n)
           exact ⟨k,List.mem_cons_of_mem _ hk,by simpa [ne] using mark⟩
         · exact ⟨i,by simp,by simpa using here⟩
 
-theorem cover (a : Fact n) (d : Differences n) (order : List (Fin 64))
+theorem cover (a : Fact n) (d : Differences n k) (order : List (Fin 64))
     (unique : order.Nodup) (full : ∀ i, i ∈ order) :
     (∃ e : Env n, holds e a ∧ ∀ j, eval e (d j).1 ≠ eval e (d j).2) ↔
       (∀ i : Fin 64, ∃ q < 2^n, atBit (row n q) i.val a) ∧
@@ -236,6 +238,134 @@ theorem cover (a : Fact n) (d : Differences n) (order : List (Fin 64))
       obtain ⟨i,_,h⟩ := found j trivial
       exact realize pick a _ _ i h
 
+/- A word holds the reachable subsets for up to six differences. Each
+   bit index is itself a mask. Read the previous word while forming
+   the new one, so a position never contributes two different rows. -/
+private def unpack (s : BitVec k) : Covered k := fun j => s.getLsbD j.val
+
+private noncomputable def pack (s : Covered k) : BitVec k := by
+  classical
+  exact (BitVec.ofBoolListLE (List.ofFn fun j => decide (s j))).setWidth k
+
+private theorem pack_test (s : Covered k) (j : Fin k) :
+    unpack (pack s) j ↔ s j := by
+  classical
+  unfold unpack pack
+  rw [BitVec.getLsbD_setWidth, digit (fun t => decide (s t)) j]
+  simp
+
+private theorem union_test (s t : BitVec k) (m : Covered k) :
+    (t ||| pack m) = s ↔ ∀ j, unpack s j ↔ unpack t j ∨ m j := by
+  have bit (j : Fin k) : unpack (t ||| pack m) j ↔ unpack t j ∨ m j := by
+    rw [← pack_test m j]
+    simp [unpack]
+  constructor
+  · rintro rfl
+    exact bit
+  · intro h
+    apply BitVec.eq_of_getLsbD_eq
+    intro i hi
+    exact Bool.eq_iff_iff.mpr ((bit ⟨i,hi⟩).trans (h ⟨i,hi⟩).symm)
+
+private def insert (w : Word) (s : BitVec k) := w ||| (1#64 <<< s.toNat)
+
+private theorem inserted (hk : k ≤ 6) (w : Word) (s t : BitVec k) :
+    (insert w t).getLsbD s.toNat ↔ w.getLsbD s.toNat ∨ t = s := by
+  have bound : s.toNat < 64 := Nat.lt_of_lt_of_le s.isLt (Nat.pow_le_pow_right (by decide) hk)
+  have same : t = s ↔ t.toNat = s.toNat := ⟨congrArg BitVec.toNat, BitVec.eq_of_toNat_eq⟩
+  simp only [insert, BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_one,
+    Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true,
+    decide_eq_true_eq, decide_eq_false_iff_not, same]
+  apply or_congr_right
+  omega
+
+private theorem inserted_all (hk : k ≤ 6) (w : Word) (s : BitVec k) (xs : List (BitVec k)) :
+    (xs.foldl insert w).getLsbD s.toNat ↔ w.getLsbD s.toNat ∨ s ∈ xs := by
+  induction xs generalizing w with
+  | nil => simp
+  | cons x xs ih =>
+    rw [List.foldl_cons, ih, inserted hk, List.mem_cons, eq_comm (a := x), or_assoc]
+
+private noncomputable def successors (a : Fact n) (d : Differences n k) (i : Fin 64)
+    (before : Word) : List (BitVec k) := by
+  classical
+  exact (List.finRange (2^k)).flatMap fun f =>
+    let t := BitVec.ofFin f
+    ((List.range (2^n)).filter fun q =>
+      decide (before.getLsbD t.toNat ∧ atBit (row n q) i.val a)).map fun q =>
+        t ||| pack (marks a d i q)
+
+noncomputable def bitmap (a : Fact n) (d : Differences n k) : List (Fin 64) → Word
+  | [] => 1#64
+  | i :: is =>
+    let before := bitmap a d is
+    (successors a d i before).foldl insert before
+
+private theorem bitmap_test (hk : k ≤ 6) (a : Fact n) (d : Differences n k)
+    (is : List (Fin 64)) (s : BitVec k) :
+    (bitmap a d is).getLsbD s.toNat ↔ reaches a d is (unpack s) := by
+  induction is generalizing s with
+  | nil =>
+    rw [bitmap, reaches]
+    simp only [BitVec.getLsbD_one, decide_eq_true (by decide : 0 < 64), Bool.true_and,
+      decide_eq_true_eq]
+    constructor
+    · intro h
+      have z : s = 0#k := BitVec.eq_of_toNat_eq h
+      simp [z, unpack]
+    · intro h
+      have z : s = 0#k := by
+        apply BitVec.eq_of_getLsbD_eq
+        intro j hj
+        simpa [unpack] using h ⟨j,hj⟩
+      simp [z]
+  | cons i is ih =>
+    rw [bitmap, inserted_all hk, ih, reaches]
+    simp only [successors, List.mem_flatMap, List.mem_finRange, true_and, List.mem_map,
+      List.mem_filter, List.mem_range, decide_eq_true_eq, ih, union_test]
+    apply or_congr_right
+    constructor
+    · rintro ⟨f,q,⟨bound,prev,ok⟩,step⟩
+      exact ⟨_,q,prev,bound,ok,step⟩
+    · rintro ⟨t,q,prev,bound,ok,step⟩
+      have inverse : unpack (pack t) = t := funext fun j => propext (pack_test t j)
+      refine ⟨(pack t).toFin,q,?_⟩
+      simpa only [BitVec.ofFin_toFin, inverse] using And.intro (And.intro bound (And.intro prev ok)) step
+
+theorem bitmap_cover (hk : k ≤ 6) (a : Fact n) (d : Differences n k)
+    (order : List (Fin 64)) (unique : order.Nodup) (full : ∀ i, i ∈ order) :
+    (∃ e : Env n, holds e a ∧ ∀ j, eval e (d j).1 ≠ eval e (d j).2) ↔
+      (∀ i : Fin 64, ∃ q < 2^n, atBit (row n q) i.val a) ∧
+      (bitmap a d order).getLsbD (2^k - 1) := by
+  have top : unpack (BitVec.allOnes k) = fun _ => True := by
+    funext j
+    simp [unpack, j.isLt]
+  rw [cover a d order unique full, ← BitVec.toNat_allOnes, bitmap_test hk, top]
+
+/- The residual error after voting is exactly the majority of the
+   error masks. This also describes simultaneous overlapping faults. -/
+theorem error_mask (x p q r : Word) :
+    eval (inputs (x ^^^ p) (x ^^^ q) (x ^^^ r)) vote ^^^ x = eval (inputs p q r) vote := by
+  rw [majority, majority]
+  apply BitVec.eq_of_getLsbD_eq
+  intro i _
+  simp only [BitVec.getLsbD_and, BitVec.getLsbD_or, BitVec.getLsbD_xor]
+  cases x.getLsbD i <;> cases p.getLsbD i <;>
+    cases q.getLsbD i <;> cases r.getLsbD i <;> rfl
+
+theorem overlap (x p q r : Word) (qr : q &&& r ≠ 0#64) :
+    eval (inputs (x ^^^ p) (x ^^^ q) (x ^^^ r)) vote ≠ x := by
+  intro intact
+  apply qr
+  have h := error_mask x p q r
+  rw [intact, BitVec.xor_self, majority] at h
+  apply BitVec.eq_of_getLsbD_eq
+  intro i _
+  have zero := congrArg (fun v : Word => v.getLsbD i) h
+  simp only [BitVec.getLsbD_and, BitVec.getLsbD_or, BitVec.getLsbD_zero] at *
+  cases hp : p.getLsbD i <;> cases hq : q.getLsbD i <;> cases hr : r.getLsbD i <;>
+    first | rfl | simp [hp,hq,hr] at zero
+
 /- The native implementation replaces the same set of positions in
    every input. The mask selects new bits where a row is admissible and
    either no previous row was found or this row falsifies the goal. -/
@@ -254,3 +384,6 @@ end Kern.WordProof
 #print axioms Kern.WordProof.paired
 #print axioms Kern.WordProof.pick_bits
 #print axioms Kern.WordProof.cover
+#print axioms Kern.WordProof.error_mask
+#print axioms Kern.WordProof.overlap
+#print axioms Kern.WordProof.bitmap_cover

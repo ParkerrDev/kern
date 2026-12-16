@@ -99,8 +99,11 @@ class WordProof(unittest.TestCase):
         env = dict(os.environ, LEAN_PATH=str(self.work))
         evidence = invoke(ROOT, *lean, "-o", self.work / "WordWitness.olean",
                           "proofs/WordWitness.lean", env=env)
-        for name in ("feasible", "separate", "guarded", "paired", "pick_bits", "cover"):
+        for name in ("feasible", "separate", "guarded", "paired", "pick_bits", "cover", "bitmap_cover"):
             expected = f"'Kern.WordProof.{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"
+            self.assertIn(expected.encode(), evidence.stdout)
+        for name in ("error_mask", "overlap"):
+            expected = f"'Kern.WordProof.{name}' depends on axioms: [propext, Quot.sound]"
             self.assertIn(expected.encode(), evidence.stdout)
         checker = Path(shutil.which("lean")).resolve().with_name("leanchecker")
         replay = invoke(self.work, checker, "-v", "WordWitness", env=env)

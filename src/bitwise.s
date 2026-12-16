@@ -219,19 +219,20 @@ word_result:
 # project to true at every bit whenever it holds on whole words. A
 # goal must hold if all its projections are true. Each slot tracks
 # guaranteed input bounds in bits 8..15. Bit 63 marks a formula that
-# needs special handling as a premise. Up to two asserted inequalities
-# each need a difference somewhere, possibly at the same position.
+# needs special handling as a premise. A 64-bit set can represent
+# every subset of six required differences.
 .pushsection .bss
 .balign 8
-o_guard_bits: .quad 0
-o_guard_first: .quad 0
-o_guard_second: .quad 0
+.equ O_DIFFS,6
+.equ O_STRIDE,8*(1<<O_ARGS)
+o_pending: .skip 8*(O_DIFFS-1)
+o_guard_count: .quad 0
+o_guard_slots: .skip 8*O_DIFFS
+o_guard_bits: .skip 8*O_DIFFS
 o_guard_seen: .quad 0
-o_guard_other: .quad 0
-o_guard_rows: .skip 8*(1<<O_ARGS)
-o_guard_joint: .skip 8*(1<<O_ARGS)
-o_fail_rows: .skip 8*(1<<O_ARGS)
-o_links: .skip 8*4
+o_guard_rows: .skip O_STRIDE*O_DIFFS
+.equ o_guard_joint,o_guard_rows+O_STRIDE
+o_links: .skip 4*(1<<O_DIFFS)
 .equ O_EQUAL,5
 .popsection
 o_word_check:
@@ -251,9 +252,7 @@ o_word_check:
     jne o_fallback
 .Lw_start:
     mov qword ptr [o_guard_bits],-1
-    mov qword ptr [o_guard_other],-1
-    mov qword ptr [o_guard_first],0
-    mov qword ptr [o_guard_second],0
+    mov qword ptr [o_guard_count],0
     mov qword ptr [o_guard_seen],0
     xor r8d,r8d
     mov r13d,offset o_code
@@ -293,8 +292,8 @@ o_word_check:
     or r8b,[rdi+1]
     cmp qword ptr [rdi],0
     jge .Lw_assert
-    # Walk only marked conjunction branches. A fork already needs
-    # both guard slots, so at most one right branch can be pending.
+    # Each pending right branch needs at least one more difference.
+    # Preserve the left-to-right order even for nested conjunctions.
     xor r9d,r9d
 .Lw_seek:
     cmp rdi,offset o_code
@@ -307,9 +306,10 @@ o_word_check:
     jge 1f
     cmp qword ptr [rsi],0
     jge .Lw_seek
-    test r9,r9
-    jnz o_fallback
-    mov r9,rsi
+    cmp r9d,O_DIFFS-1
+    jae o_fallback
+    mov [o_pending+r9*8],rsi
+    inc r9d
     jmp .Lw_seek
 1:  mov rdi,rsi
     jmp .Lw_seek
@@ -323,20 +323,18 @@ o_word_check:
     cmp qword ptr [rsi+16],offset o_eq
     jne o_fallback
     mov ecx,offset .Lw_guard_not
-1:  mov [rdi+40],rcx
-    cmp qword ptr [o_guard_first],0
-    jne 2f
-    mov [o_guard_first],rdi
-    jmp 3f
-2:  cmp qword ptr [o_guard_second],0
-    jne o_fallback
-    cmp [o_guard_first],rdi
+1:  mov rdx,[o_guard_count]
+    cmp edx,O_DIFFS
+    jae o_fallback
+    cmp [rdi+40],rcx
     je o_fallback
-    mov [o_guard_second],rdi
-3:  test r9,r9
+    mov [rdi+40],rcx
+    mov [o_guard_slots+rdx*8],rdi
+    inc qword ptr [o_guard_count]
+    test r9d,r9d
     jz .Lw_assert
-    mov rdi,r9
-    xor r9d,r9d
+    dec r9d
+    mov rdi,[o_pending+r9*8]
     jmp .Lw_seek
 .Lw_assert:
     mov ecx,offset .Lw_premise
@@ -464,11 +462,12 @@ o_word_check:
 .Lw_guard_not:
     not rax
 .Lw_record:
-    cmp [o_guard_first],r13
-    jne 1f
-    mov [o_guard_bits],rax
-    jmp .Lw_all
-1:  mov [o_guard_other],rax
+    mov ecx,[o_guard_count]
+1:  sub ecx,1
+    jc .Lw_refuse
+    cmp [o_guard_slots+rcx*8],r13
+    jne 1b
+    mov [o_guard_bits+rcx*8],rax
 .Lw_all:
     mov rax,-1
 .Lw_store:
@@ -543,6 +542,8 @@ o_word_check:
     mov rdx,[rdi]
     cmp ebp,O_REPLAY
     je .Lw_choose
+    cmp qword ptr [o_guard_count],2
+    ja .Lw_masks
     # Consistency and the opposite of a disequality both require a
     # complete equality assignment. Prefer a differing guard bit over
     # an arbitrary assignment wherever it is eligible.
@@ -550,9 +551,9 @@ o_word_check:
     mov rax,rdx
     and rax,r10
     or [o_guard_seen],rax
-    cmp qword ptr [o_guard_second],0
-    je 6f
-    mov rax,[o_guard_other]
+    cmp qword ptr [o_guard_count],2
+    jb 6f
+    mov rax,[o_guard_bits+8]
     and rax,r10
     mov [o_guard_rows+r9*8],rax
     and rax,rdx
@@ -588,11 +589,13 @@ o_word_check:
     je .Lw_cover
     cmp ebp,O_REPLAY
     je .Lw_replay
+    cmp qword ptr [o_guard_count],2
+    ja .Lw_cover
     mov rax,[o_guard_seen]
     test rax,rax
     jz .Lw_impossible
-    cmp qword ptr [o_guard_second],0
-    je .Lw_ready
+    cmp qword ptr [o_guard_count],2
+    jb .Lw_ready
     # The current assignment satisfies the first guard at every
     # possible position. If only one exists, replacing that position
     # must preserve both differences in the very same input row.
@@ -655,70 +658,88 @@ o_word_check:
 5:  mov r13d,offset o_code
     jmp .Lo_eval
 
-# Refuting an equality needs a differing goal bit in addition to the
-# premise witnesses. The three masks for each row already exclude
-# ineligible positions. A missing second guard is true everywhere.
+# Refuting an equality requires one extra difference. For a
+# consistency check or the opposite of a disequality only the guards
+# need witnesses. Mask out positions that violate the equalities.
 .Lw_equality:
-    cmp qword ptr [o_guard_first],0
+    cmp qword ptr [o_guard_count],0
     je .Lw_pick
+    cmp qword ptr [o_guard_count],O_DIFFS
+    jae .Lw_refuse
     mov ebp,O_EQUAL
-    mov rax,[o_guard_bits]
-    and rax,r10
-    mov [o_guard_rows+r9*8],rax
-    mov rax,[o_guard_other]
-    and rax,r10
-    mov [o_guard_joint+r9*8],rax
     mov rdx,[rdi]
+.Lw_masks:
+    lea rsi,[o_guard_rows+r9*8]
+    xor ecx,ecx
+1:  mov rax,[o_guard_bits+rcx*8]
+    and rax,r10
+    mov [rsi],rax
+    add rsi,O_STRIDE
+    inc ecx
+    cmp ecx,[o_guard_count]
+    jb 1b
+    cmp ebp,O_EQUAL
+    jne .Lw_choose
     mov rax,rdx
     not rax
     and rax,r10
-    mov [o_fail_rows+r9*8],rax
+    mov [rsi],rax
     jmp .Lw_choose
 
-# Bit s of EDX means a choice of rows has covered the differences
-# in s (first guard, second guard, failed equality). Start at the
-# empty set. At each position extend only sets from the preceding position.
-# Two incompatible rows at the same bit must never combine.
+# Bit s of RDX means some choice of rows covers the subset s.
+# Extend only sets from the preceding position. Two incompatible
+# rows at the same bit must never combine. Charge for every subset,
+# position and row before starting, even if a witness appears early.
 .Lw_cover:
     mov ecx,ebx
     mov r13d,1
     shl r13d,cl
+    mov ecx,[o_guard_count]
+    cmp ebp,O_EQUAL
+    jne 1f
+    inc ecx
+1:  mov r12d,1
+    shl r12d,cl
     mov eax,r13d
-    shl eax,9                       # 64 positions, at most 8 sets per row
+    shl eax,6
+    shl eax,cl
     sub [o_work],rax
     jc .Lw_refuse
+    dec r12d
     mov edx,1
     xor ecx,ecx
 .Lw_position:
-    mov r8d,edx
+    mov r8,rdx
     mov r9d,r13d
 .Lw_row:
     dec r9d
+    lea rsi,[o_guard_rows+r9*8]
+    mov eax,r12d
     xor r10d,r10d
-    bt [o_guard_rows+r9*8],rcx
+1:  bt [rsi],rcx
     adc r10d,r10d
-    bt [o_guard_joint+r9*8],rcx
-    adc r10d,r10d
-    bt [o_fail_rows+r9*8],rcx
-    adc r10d,r10d
+    add rsi,O_STRIDE
+    shr eax,1
+    jnz 1b
+    test r10d,r10d
     jz .Lw_next_row
-    mov edi,r8d
+    mov rdi,r8
 .Lw_extend:
-    bsf esi,edi
-    btr edi,esi
+    bsf rsi,rdi
+    btr rdi,rsi
     mov eax,esi
     or eax,r10d
-    bts edx,eax
+    bts rdx,rax
     jc .Lw_next_set
     # A new set strictly extends its parent. Its first witness is
     # enough, since future positions do not depend on earlier rows.
     mov [o_links+rax*4],sil
     mov [o_links+rax*4+1],cl
     mov [o_links+rax*4+2],r9b
-    cmp eax,7
+    cmp eax,r12d
     je .Lw_recover
 .Lw_next_set:
-    test edi,edi
+    test rdi,rdi
     jnz .Lw_extend
 .Lw_next_row:
     test r9d,r9d
@@ -726,9 +747,12 @@ o_word_check:
     inc ecx
     cmp ecx,64
     jb .Lw_position
+    # An impossible requirement must not prove a law by vacuity.
+    cmp ebp,O_REQUIRE
+    je .Lw_refuse
     jmp .Lw_proved
 .Lw_recover:
-    # At most three links, each at a distinct position. Leave the
+    # At most six links, each at a distinct position. Leave the
     # original admissible choices in all other positions.
     movzx edx,byte ptr [o_links+rax*4+1]
     movzx r9d,byte ptr [o_links+rax*4+2]
@@ -736,6 +760,8 @@ o_word_check:
     call .Lw_write
     test eax,eax
     jnz .Lw_recover
+    cmp ebp,O_REQUIRE
+    je .Lw_replay
     mov ebp,O_REPLAY
     jmp .Lw_replay
 

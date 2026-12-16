@@ -1,0 +1,8 @@
+law repair(x,p,q,r) req p!=0 && q!=0 && r!=0 && bit(p,q)==0 && bit(p,r)==0 && bit(q,r)==0 =
+    main(bxor(x,p),bxor(x,q),bxor(x,r))==x
+
+never intact(x,p,q,r) req p!=0 && q!=0 && r!=0 && bit(q,r)!=0 =
+    main(bxor(x,p),bxor(x,q),bxor(x,r))==x
+
+law error_mask(x,p,q,r) req p!=0 && q!=0 && r!=0 =
+    bxor(main(bxor(x,p),bxor(x,q),bxor(x,r)),x)==main(p,q,r)
