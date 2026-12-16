@@ -104,6 +104,24 @@ build/numeric 1633
 
 This prints `1`: U+0661 is the Arabic-Indic digit one. The [test](../tests/text.py) runs every code point through each function on both targets. It checks the count of members, compares `is_numeric` with Python's categories and checks that every letter Python knows has the matching property. Regenerate the files with [`text/props.py`](../text/props.py) from the Unicode data files.
 
+## Binary64 as text
+
+[`text/float.kn`](../text/float.kn) writes a binary64 as the shortest decimal that reads back to the same bits and, when several decimals of that length do, the one closest to it, with ties to an even last digit. It is a task fragment: [include](include.md) it inside a task, after the task's own globals and before its procedures. `sf_text(bits)` takes the `to_bits` of the value, writes the text into the fragment's buffer `sf_out` and returns its length. The notation is the one `serde_json` 1.0.157 writes: fixed when the power of ten of the leading digit is from -5 to 15, with `.0` after a whole number, as in `100.0`, `0.1` and `0.00001`, and otherwise the digits with a point after the first, `e`, a sign and the exponent, as in `1e+16`, `1e-6` and `1.7976931348623157e+308`. Zero is `0.0` or `-0.0`. `sf_digits(bits)` gives the digits alone for another notation: `sf_dig[0, sf_n)` holds them and the value is 0.d1d2... times 10 to the `sf_k`.
+
+```metal
+task {
+  include "text/float.kn"
+  proc main() {
+    let n = sf_text(to_bits(0.1f64 + 0.2f64));
+    write(1, sf_out, 0, n);
+    byte(1, 10);
+    return 0;
+  }
+}
+```
+
+This prints `0.30000000000000004`. The digits come from Burger and Dybvig's free-format algorithm on exact integers of up to 1,280 bits, so no step rounds; a value takes at most about 60,000 limb operations, most for the smallest and largest exponents. Infinities and NaN have no text and must be handled before the call. The [test](../tests/float_text.py) writes every binary exponent at its ends, the neighbours of powers of ten and 50,000 random values on both targets, compares each with Python's `repr` in the same notation and reads each back to its bits.
+
 ## Speed
 
 The helper on each target skips blocks of 16 ASCII bytes: SSE2 on x86-64 and NEON on AArch64. A byte at or above 0x80 sends that block through the sequence checks one character at a time. See the [ABI notes](../native/task/abi.md#utf-8-prefixes) and the [tests](../tests/text.py), which compare every one and two byte string, a grid of three and four byte strings and 20,000 random strings with Python's strict decoder on both targets.

@@ -542,6 +542,10 @@ task-test: kern kern-cross
 text-test: kern kern-cross
 	python3 -B tests/text.py
 
+.PHONY: float-text-test
+float-text-test: kern kern-cross
+	python3 -B tests/float_text.py
+
 .PHONY: proc-test
 proc-test: kern kern-cross
 	python3 -B tests/task_proc.py

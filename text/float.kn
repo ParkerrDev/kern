@@ -1,0 +1,318 @@
+  # Binary64 as text: a task fragment. Include it inside a task, after the
+  # task's own globals and before its procedures.
+  #
+  # sf_text(bits) writes the binary64 with these bits into sf_out, as the
+  # shortest decimal that reads back to it and, when several have that
+  # length, the one closest to it, in the notation serde_json 1.0.157
+  # writes. It returns the length. sf_digits(bits) gives the digits alone
+  # in sf_dig[0, sf_n), with the value 0.d1d2... times 10 to the sf_k.
+  # Five numbers of 40 32-bit limbs hold the exact state: r, s, m+, m-
+  # and a sum, so no step rounds.
+  words sf_b:u64[200];
+  buf sf_dig[24];
+  buf sf_out[32];
+  var sf_n;
+  var sf_k;
+
+  proc sf_zero(a) {
+    var i = 0;
+    while i < 40 {
+      sf_b[a * 40 + i] = 0u;
+      i = i + 1;
+    }
+    return 0;
+  }
+
+  proc sf_set(a, v:u64) {
+    sf_zero(a);
+    sf_b[a * 40] = bit(v, 4294967295u);
+    sf_b[a * 40 + 1] = shr(v, 32);
+    return 0;
+  }
+
+  # a times 2 to the n, for n from 0 to 1100.
+  proc sf_shl(a, n) {
+    let q = n / 32;
+    let b = n % 32;
+    var i = 39;
+    while i >= 0 {
+      var v = 0u;
+      if i - q >= 0 {
+        let lo = sf_b[a * 40 + i - q];
+        v = shl(bit(lo, shr(4294967295u, b)), b);
+        if b > 0 && i - q - 1 >= 0 {
+          v = bor(v, shr(sf_b[a * 40 + i - q - 1], 32 - b));
+        }
+      }
+      sf_b[a * 40 + i] = v;
+      i = i - 1;
+    }
+    return 0;
+  }
+
+  # a times m, for m below 2 to the 32.
+  proc sf_mul(a, m:u64) {
+    var carry = 0u;
+    var i = 0;
+    while i < 40 {
+      let p = sf_b[a * 40 + i] * m + carry;
+      sf_b[a * 40 + i] = bit(p, 4294967295u);
+      carry = shr(p, 32);
+      i = i + 1;
+    }
+    return 0;
+  }
+
+  # d = a + b, d distinct from both.
+  proc sf_add(d, a, b) {
+    var carry = 0u;
+    var i = 0;
+    while i < 40 {
+      let p = sf_b[a * 40 + i] + sf_b[b * 40 + i] + carry;
+      sf_b[d * 40 + i] = bit(p, 4294967295u);
+      carry = shr(p, 32);
+      i = i + 1;
+    }
+    return 0;
+  }
+
+  # a minus b, for a at least b.
+  proc sf_sub(a, b) {
+    var borrow = 0u;
+    var i = 0;
+    while i < 40 {
+      let x = sf_b[a * 40 + i];
+      let y = sf_b[b * 40 + i] + borrow;
+      if x >= y {
+        sf_b[a * 40 + i] = x - y;
+        borrow = 0u;
+      } else {
+        sf_b[a * 40 + i] = x + 4294967296u - y;
+        borrow = 1u;
+      }
+      i = i + 1;
+    }
+    return 0;
+  }
+
+  # -1, 0 or 1 as a is below, equal to or above b.
+  proc sf_cmp(a, b) {
+    var i = 39;
+    while i >= 0 {
+      let x = sf_b[a * 40 + i];
+      let y = sf_b[b * 40 + i];
+      if x < y { return -1; }
+      if x > y { return 1; }
+      i = i - 1;
+    }
+    return 0;
+  }
+
+  # The high end's test: r + m+ reaches s, inclusive when `even`.
+  proc sf_high(even) {
+    sf_add(4, 0, 2);
+    let c = sf_cmp(4, 1);
+    if c > 0 || (c == 0 && even == 1) { return 1; }
+    return 0;
+  }
+
+  # r, m+ and m- times ten.
+  proc sf_tens() {
+    sf_mul(0, 10u);
+    sf_mul(2, 10u);
+    sf_mul(3, 10u);
+    return 0;
+  }
+
+  # One more unit in the last digit, carrying through nines.
+  proc sf_round_up() {
+    var i = sf_n - 1;
+    var going = 1;
+    while going == 1 && i >= 0 {
+      if sf_dig[i] == 57 {
+        sf_dig[i] = 48;
+        i = i - 1;
+      } else {
+        sf_dig[i] = sf_dig[i] + 1;
+        going = 0;
+      }
+    }
+    if going == 1 {
+      sf_dig[0] = 49;
+      sf_k = sf_k + 1;
+    }
+    return 0;
+  }
+
+  # The digits of a finite, nonzero binary64 into sf_dig[0, sf_n), with
+  # the value 0.d1d2... times 10 to the sf_k: Burger and Dybvig's
+  # free-format algorithm on exact integers, ending on the closer digit
+  # and on the even one at a tie.
+  proc sf_digits(bits:u64) {
+    let be = i64(bit(shr(bits, 52), 2047u));
+    let frac = bit(bits, 4503599627370495u);
+    var m = frac;
+    var e = -1074;
+    if be > 0 {
+      m = bor(frac, 4503599627370496u);
+      e = be - 1075;
+    }
+    var even = 0;
+    if bit(m, 1u) == 0u { even = 1; }
+    var closer = 0;
+    if m == 4503599627370496u && be > 1 { closer = 1; }
+    var nbits = 0;
+    var mm = m;
+    while mm > 0u && nbits < 64 {
+      mm = shr(mm, 1);
+      nbits = nbits + 1;
+    }
+    sf_set(0, m);
+    if e >= 0 {
+      if closer == 1 {
+        sf_shl(0, e + 2);
+        sf_set(1, 4u);
+        sf_set(2, 1u);
+        sf_shl(2, e + 1);
+      } else {
+        sf_shl(0, e + 1);
+        sf_set(1, 2u);
+        sf_set(2, 1u);
+        sf_shl(2, e);
+      }
+      sf_set(3, 1u);
+      sf_shl(3, e);
+    } else {
+      sf_set(1, 1u);
+      if closer == 1 {
+        sf_shl(0, 2);
+        sf_shl(1, 2 - e);
+        sf_set(2, 2u);
+      } else {
+        sf_shl(0, 1);
+        sf_shl(1, 1 - e);
+        sf_set(2, 1u);
+      }
+      sf_set(3, 1u);
+    }
+    # ceil(E log10 2) with E the exponent of the leading bit: never above
+    # the true exponent, and at most one below it.
+    let big = e + nbits - 1;
+    var est = 0;
+    if big > 0 { est = big * 78913 / 262144 + 1; }
+    if big < 0 { est = 0 - (0 - big) * 78913 / 262144; }
+    var i = 0;
+    if est >= 0 {
+      while i < est {
+        sf_mul(1, 10u);
+        i = i + 1;
+      }
+    } else {
+      while i < 0 - est {
+        sf_tens();
+        i = i + 1;
+      }
+    }
+    if sf_high(even) == 1 {
+      sf_k = est + 1;
+    } else {
+      sf_tens();
+      sf_k = est;
+    }
+    sf_n = 0;
+    var done = 0;
+    while done == 0 && sf_n < 20 {
+      var d = 0;
+      while d < 10 && sf_cmp(0, 1) >= 0 {
+        sf_sub(0, 1);
+        d = d + 1;
+      }
+      let c1 = sf_cmp(0, 3);
+      var low = 0;
+      if c1 < 0 || (c1 == 0 && even == 1) { low = 1; }
+      let high = sf_high(even);
+      sf_dig[sf_n] = 48 + d;
+      sf_n = sf_n + 1;
+      if low == 0 && high == 0 {
+        sf_tens();
+      } else {
+        done = 1;
+        if low == 0 && high == 1 { sf_round_up(); }
+        if low == 1 && high == 1 {
+          # Twice the remainder against s: the closer of d and d + 1.
+          sf_add(4, 0, 0);
+          let c2 = sf_cmp(4, 1);
+          if c2 > 0 || (c2 == 0 && d % 2 == 1) { sf_round_up(); }
+        }
+      }
+    }
+    while sf_n > 1 && sf_dig[sf_n - 1] == 48 { sf_n = sf_n - 1; }
+    return sf_n;
+  }
+
+  # The binary64 with these bits as serde_json 1.0.157 writes it: fixed
+  # notation when the leading digit's power of ten is from -5 to 15, with
+  # ".0" after a whole number, and otherwise d.ddd, "e", the sign and the
+  # exponent's digits. Its length.
+  proc sf_text(bits:u64) {
+    var p = 0;
+    if shr(bits, 63) == 1u {
+      sf_out[p] = 45;
+      p = p + 1;
+    }
+    if bit(bits, 9223372036854775807u) == 0u {
+      sf_out[p] = 48;
+      sf_out[p + 1] = 46;
+      sf_out[p + 2] = 48;
+      return p + 3;
+    }
+    let n = sf_digits(bits);
+    let x = sf_k - 1;
+    if x >= -5 && x <= 15 {
+      if n - 1 <= x {
+        copybytes(sf_out, p, sf_dig, 0, n);
+        p = p + n;
+        var z = n;
+        while z <= x {
+          sf_out[p] = 48;
+          p = p + 1;
+          z = z + 1;
+        }
+        sf_out[p] = 46;
+        sf_out[p + 1] = 48;
+        return p + 2;
+      }
+      if x >= 0 {
+        copybytes(sf_out, p, sf_dig, 0, x + 1);
+        sf_out[p + x + 1] = 46;
+        copybytes(sf_out, p + x + 2, sf_dig, x + 1, n - x - 1);
+        return p + n + 1;
+      }
+      sf_out[p] = 48;
+      sf_out[p + 1] = 46;
+      p = p + 2;
+      var z2 = 0;
+      while z2 < 0 - x - 1 {
+        sf_out[p] = 48;
+        p = p + 1;
+        z2 = z2 + 1;
+      }
+      copybytes(sf_out, p, sf_dig, 0, n);
+      return p + n;
+    }
+    sf_out[p] = sf_dig[0];
+    p = p + 1;
+    if n > 1 {
+      sf_out[p] = 46;
+      copybytes(sf_out, p + 1, sf_dig, 1, n - 1);
+      p = p + n;
+    }
+    sf_out[p] = 101;
+    sf_out[p + 1] = 43;
+    var ax = x;
+    if x < 0 {
+      sf_out[p + 1] = 45;
+      ax = 0 - x;
+    }
+    return putnum(sf_out, p + 2, ax);
+  }
