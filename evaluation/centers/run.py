@@ -19,9 +19,9 @@ TASK = "palindromes"
 NAMES = [name + "." + ext for name in ("centers", "steps") for ext in ("kn", "c", "go")]
 
 
-def schedule(session, size, block):
-    rng = random.Random(f"centers/{session}/{size}/{block//6}")
-    names = rng.sample(NAMES, 6)
+def schedule(session, size, block, names=NAMES, study="centers"):
+    rng = random.Random(f"{study}/{session}/{size}/{block//6}")
+    names = rng.sample(names, 6)
     return [names[(block+i) % 6] for i in (0, 1, 5, 2, 4, 3)]
 
 
@@ -36,12 +36,12 @@ def controls():
         yield [text], answer(TASK, text)
 
 
-def prepare(work):
+def prepare(work, here, names, checks):
     enc = tiktoken.get_encoding("o200k_base")
     programs = {}
-    checks = list(controls())
-    for name in NAMES:
-        path = HERE / name
+    checks = list(checks)
+    for name in names:
+        path = here / name
         exe = work / name
         cmd = {".kn": ["./metal", "build", path, "--io", "--opt", "-o", exe],
                ".c": ["gcc", "-O3", path, "-o", exe],
@@ -54,18 +54,18 @@ def prepare(work):
     return programs
 
 
-def collect(work, session, cpu, capture):
+def collect(work, session, cpu, capture, here, names, target, checks, order):
     os.sched_setaffinity(0, {cpu})
     timer = work / "meter"
     subprocess.run(["gcc", "-O2", TIMER, "-o", timer], check=True, timeout=30)
-    programs = prepare(work)
+    programs = prepare(work, here, names, checks)
     rows = []
     for task, block, _, args, y in jobs(session):
-        if task != TASK:
+        if task != target:
             continue
         for data, value in (example(task, "Batch", block, session), (args, y)):
             size = len(data)
-            for name in schedule(session, size, block):
+            for name in order(session, size, block):
                 with capture.trial(str(size), name, block):
                     counters, out = measure(timer, [work / name, *data])
                     if out != f"{value}\n".encode():
@@ -79,8 +79,8 @@ def collect(work, session, cpu, capture):
                          "minor_faults", "major_faults", "involuntary_switches", "reply"], runs=rows)
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+def run(description, here, names, target, checks, order):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--cpu", type=int, required=True)
     parser.add_argument("--session", type=int, choices=(1, 2), required=True)
     parser.add_argument("output", type=Path)
@@ -88,8 +88,12 @@ if __name__ == "__main__":
     os.environ.update(GOMAXPROCS="1", GOFLAGS="-p=1")
     host = args.output.with_suffix(".host.json")
     with tempfile.TemporaryDirectory(dir="build") as temp, Capture(host, exclude=[args.cpu]) as capture:
-        report = collect(Path(temp), args.session, args.cpu, capture)
+        report = collect(Path(temp), args.session, args.cpu, capture, here, names, target, checks, order)
     info = capture.report
     report["host_observation"] = dict(sha256=digest(host), samples=info["samples"], risks=info["risks"],
                                       gaps=info["gaps"], review=info["review"], acceptance="NOT_RUN")
     write_report(args.output, report)
+
+
+if __name__ == "__main__":
+    run(__doc__, HERE, NAMES, TASK, controls(), schedule)
