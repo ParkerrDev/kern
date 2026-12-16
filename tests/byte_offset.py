@@ -96,11 +96,71 @@ def frames(work):
     run("say(5/(data[i]-1));", b"0\n17\n0\n", byte)
 
 
+def tables(work):
+    # All indices, both word types of the source language, plus a loan.
+    for capacity in (255, 256, 257):
+        for unsigned in (False, True):
+            sort, val = (":u64", "u64(i)") if unsigned else ("", "i")
+            source = f"""task {{
+              buf data[258]; words w{sort}[{capacity}];
+              proc main() {{
+                if read(0,data,0,256)!=256 {{ return 1; }}
+                var i=0;
+                borrow view=data {{
+                  while i<256 {{
+                    w[view[i]]={val};
+                    say(w[view[i]]);
+                    say(w[255-i]);
+                    i+=1;
+                  }}
+                }}
+                return 0;
+              }}
+            }}"""
+            images = compile_pair(work, "x86_64", source, profiles=True)
+            # A reversed permutation catches accidentally using i itself.
+            packet = bytes(reversed(range(256)))
+            for exe in images:
+                p = subprocess.run([exe], input=packet, capture_output=True, timeout=5)
+                expected = (2, b"", TRAP) if capacity < 256 else (
+                    0, b"".join(f"{i}\n".encode() for i in range(256) for _ in range(2)), b"")
+                require((p.returncode, p.stdout, p.stderr) == expected, (exe, capacity, unsigned))
+                data = exe.read_bytes()
+                full = exe == images[-1] and capacity >= 256
+                tail = capacity.to_bytes(4, "little") + b"\x0f\x83"
+                # The independent 255-i read always retains its guard.
+                require(data.count(b"\x48\x3d"+tail) == 2-int(full), (capacity, unsigned, exe))
+                require(data.count(b"\x48\x81\xf9"+tail) == 1-int(full), (capacity, unsigned, exe))
+    for body, status, output in (
+        ("w[data[0]]=effect(); say(w[255]); say(w[0]);", 0, b"A37\n0\n"),
+        ("w[data[1]]=effect();", 2, b""),
+        ("w[data[0]+1]=effect();", 2, b"A"),
+        ("w[-data[0]]=effect();", 2, b"A"),
+        ("w[data[0]]=effect()+9223372036854775807;", 2, b"A"),
+        ("say(w[data[0]+1]);", 2, b""),
+        ("say(w[data[0]*2]);", 2, b""),
+        ("say(w[-data[0]]);", 2, b""),
+        ("say(w[data[1]]);", 2, b""),
+        ("w[data[0]]=w[data[0]]+7; say(w[255]);", 0, b"7\n"),
+    ):
+        helper = "proc effect() { byte(1,65); data[0]=0; return 37; }" if "effect()" in body else ""
+        source = f"""task {{
+          buf data[1]; words w[256];
+          {helper}
+          proc main() {{ data[0]=255; {body} return w[1]; }}
+        }}"""
+        for exe in compile_pair(work, "x86_64", source, profiles=True):
+            p = subprocess.run([exe], capture_output=True, timeout=5)
+            expected = status, output, TRAP if status else b""
+            require((p.returncode, p.stdout, p.stderr) == expected, (body, exe, p))
+
+
 def main(work):
     replay_model(work, "ByteOffset", {
-        "": "paired framePair", "Quot.sound": "reuse", "propext, Quot.sound": "frameOffset",
+        "": "paired framePair", "Quot.sound": "reuse", "propext, Quot.sound": "frameOffset savedByte byteLookup",
         "propext, Classical.choice, Quot.sound": "narrow relocate",
     })
+    tables(work)
     frames(work)
     for pad in range(6):
         for symbol, op in (("+", operator.add), ("-", operator.sub), ("*", operator.mul)):

@@ -527,11 +527,13 @@ t_get:
     mov rax,[rbx+F_COUNT]
     cmp qword ptr [arm_target],0
     jne 1f
+    call t_byte_table
+    jc 3f
     emit 0x48,0x3d
     call imm32
     emit 0x0f,0x83
     call t_reject
-    mov rax,[rbx+F_CODE]
+3:  mov rax,[rbx+F_CODE]
     cmp qword ptr [rbx+T_KIND],T_BUF
     jne 2f
     emit 0x41,0x0f,0xb6,0x84,0x07   # movzx eax,byte ptr [r15+rax+disp32]
@@ -550,8 +552,14 @@ t_get:
     ret
 3:  arm INDEX
     ret
+.equ T_SAVED_BYTE_BIT,33
 t_put:
     web task_put
+    bt r14,T_SAVED_BYTE_BIT
+    jnc 5f
+    emit 0x59                     # restore the saved byte index
+    jmp .Lput_word
+5:
     # Reload a deferred frame index directly into RCX. Keep the
     # check below after all effects of the right-hand side.
     test r14,r14
@@ -576,7 +584,7 @@ t_put:
     emit 0x0f,0x83
     call t_reject
     cmp qword ptr [rbx+T_KIND],T_BUF
-    jne 2f
+    jne .Lput_word
     # Only the value check becomes redundant. The destination
     # index check above and all operand effects remain in order.
     cmp r8,T_CMP_BYTE
@@ -585,7 +593,8 @@ t_put:
     call t_reject
 3:  emit 0x41,0x88,0x84,0x0f        # mov [r15+rcx+disp32],al
     jmp 4f
-2:  emit 0x49,0x89,0x84,0xcf        # mov [r15+rcx*8+disp32],rax
+.Lput_word:
+    emit 0x49,0x89,0x84,0xcf        # mov [r15+rcx*8+disp32],rax
 4:  mov rax,[rbx+F_CODE]
     jmp imm32
 1:  call t_address

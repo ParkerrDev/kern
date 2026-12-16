@@ -182,3 +182,85 @@ for session in 1 2; do
         --prior "$PRIOR" --session "$session" "build/registers$session.json"
 done
 ```
+
+## Byte indices into word tables
+
+Every successful byte read returns 0 through 255. On optimized x86-64,
+a word table of at least 256 elements can use that result as an index
+without a second bounds check. The [index classifier](../../../src/task_index.s)
+requires a whole byte read. Arithmetic on the byte, a smaller table,
+or a byte destination keeps its guards. A broader pilot also removed
+checks on byte-to-byte lookups. Case-insensitive lgrep slowed in both
+pilot sessions, so the published change preserves its image and map.
+
+The [native emitter](../../../src/task_native.s) saves the byte before
+evaluating a store's right operand. A call may change the byte source.
+The later write still uses the original value. The inner check, call
+effects and early failures remain in order. The [proof](../../../proofs/ByteOffset.lean)
+models an optional byte, an effect trace and a possibly failing right
+operand. The [tests](../../../tests/byte_offset.py) check the instructions,
+both integer types, loans, all 256 byte values, three table lengths,
+aliasing, transformed indices and trap order.
+
+The compiler grew 112 bytes. The stripe executable shrank from 2,101 to
+2,064 bytes. Two reads and one store now access the mask at offsets
+0x372, 0x430 and 0x39b. Both compiler versions used the same source as
+above. The 453 tokens still exceed shared C's 281 and beat stripe C's
+454 by one. The two optimized builds of each of 48 original, 48 compact
+and 48 renewed field sources were byte-identical. This optimization
+applies to the separate stripe program.
+
+### One stripe and two
+
+The [runner](tables.py) compares 447b0b48 with this change, GCC and
+Go. It first repeats the register study's five field phases without
+the unrelated driver jobs. It then interleaves six additional batches
+using three sets of 40 distinct arguments each. Field and fresh use
+the original and renewal fixtures. Both require at most one stripe.
+Long uses four alphabets and ten lengths from 130 through 256 bytes.
+Every long argument needs two stripes. Each measured block balances
+the fixture counts to within one and shuffles their order. Within
+each set and size every entry runs in every position twelve times.
+Discard the warmup block, leaving 48 measured pairs per comparison
+per session. The table covers only those additional batches.
+
+Each cell gives the first / second session median. Time includes launch
+in microseconds per input. Ratios use paired elapsed times and favor
+the current compiler below one.
+
+| Set | Inputs | Current time | Current / prior | Current / GCC | Current / Go |
+|---|---:|---:|---:|---:|---:|
+| Field | 256 | 0.829 / 0.824 | 0.991 / 0.993 | 0.633 / 0.625 | 0.341 / 0.328 |
+| Fresh | 256 | 0.801 / 0.803 | 0.992 / 0.995 | 0.623 / 0.621 | 0.327 / 0.326 |
+| Long | 256 | 1.444 / 1.447 | 0.987 / 0.984 | 0.774 / 0.778 | 0.471 / 0.464 |
+| Field | 4,096 | 0.283 / 0.290 | 0.974 / 0.983 | 0.988 / 0.992 | 0.718 / 0.711 |
+| Fresh | 4,096 | 0.254 / 0.264 | 0.981 / 0.986 | 0.980 / 0.992 | 0.691 / 0.697 |
+| Long | 4,096 | 0.899 / 0.900 | 0.985 / 1.007 | 1.096 / 1.095 | 0.913 / 0.920 |
+
+At 4,096 inputs the new compiler beat prior Metal in 66, 60 and 52
+of 96 pairs respectively. Against GCC it won 53, 57 and 4. On the
+field set the 17th through 32nd ordered ratios to GCC were 0.964 to
+1.013 and 0.970 to 1.017. On long inputs they were 1.078 to 1.104
+and 1.077 to 1.122. The shorter sets do not establish a consistent
+Metal lead over GCC. GCC led clearly on the long inputs. These are
+descriptive ranges for repeated launches of one program. Both sessions
+recorded CPU pressure and throttling. The first also recorded GPU
+throttling. No independent acceptance run was performed.
+
+The initial five-phase runs recorded current Metal build medians of
+0.256 / 0.274 ms, empty launches of 143 / 140 microseconds and
+single-input launches of 139 / 138 microseconds. Keep these separate
+from the sustained results. [Session one](tables1.json) and
+[session two](tables2.json) include every reply, counter and image
+hash. Use the same build setup as above, with PRIOR pointing to a
+447b0b48 compiler.
+
+```sh
+python3 tests/byte_offset.py
+python3 -m unittest evaluation.diagonal.stripes.test_tables
+python3 -m evaluation.diagonal.stripes.table_summary
+for session in 1 2; do
+    nice -n 15 python3 -m evaluation.diagonal.stripes.tables --cpu 10 \
+        --prior "$PRIOR" --session "$session" "build/tables$session.json"
+done
+```

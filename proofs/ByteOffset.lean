@@ -75,4 +75,36 @@ theorem framePair (left i cap : Int) (load : Int → Int) (stack : List Int) :
     (if 0 ≤ i ∧ i < cap then some (some left, load i, stack) else none) := by
   split <;> rfl
 
+-- A byte subscript is evaluated once. The result of an effectful right
+-- operand includes its trace and either a word or an early failure.
+-- A later mutation of the byte source cannot change the saved index.
+def tableStore (index : Option (Fin 256)) (limit : Nat)
+    (rhs : Fin 256 → List Int × Option Int) (guard : Bool) :
+    List Int × Option (Nat × Int) :=
+  match index with
+  | none => ([], none)
+  | some byte =>
+    let (trace, value) := rhs byte
+    (trace, value.bind fun v =>
+      if guard && decide (limit ≤ byte.val) then none else some (byte.val, v))
+
+theorem savedByte (index : Option (Fin 256)) (limit : Nat)
+    (rhs : Fin 256 → List Int × Option Int) (full : 256 ≤ limit) :
+    tableStore index limit rhs true = tableStore index limit rhs false := by
+  cases index with
+  | none => rfl
+  | some b =>
+    have below : ¬ limit ≤ b.val := by omega
+    simp [tableStore, below]
+
+theorem byteLookup (index : Option (Fin 256)) (limit : Nat) (load : Nat → Int)
+    (full : 256 ≤ limit) :
+    index.bind (fun b => if b.val < limit then some (load b.val) else none) =
+      index.map (fun b => load b.val) := by
+  cases index with
+  | none => rfl
+  | some b =>
+    have below : b.val < limit := by omega
+    simp [below]
+
 end ByteOffset

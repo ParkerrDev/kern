@@ -13,15 +13,46 @@ t_clear_bounds:
     .endr
     ret
 
+# Shape 13 is a complete zero-extended byte read. Its own guard and
+# any index effects have already run. Only a full word table can use
+# this path. Keep byte-to-byte lookup loops in their original layout.
+# Carry means the outer word access is safe for every possible byte.
+t_byte_table:
+    cmp r8,13
+    jne 1f
+    cmp qword ptr [t_opt],0
+    je 1f
+    cmp qword ptr [wasm_target],0
+    jne 1f
+    cmp qword ptr [arm_target],0
+    jne 1f
+    cmp qword ptr [rbx+T_KIND],T_WORDS
+    jne 1f
+    cmp qword ptr [rbx+F_COUNT],256
+    jb 1f
+    stc
+    ret
+1:  clc
+    ret
+
 # R14 is the beginning of the index expression and R8 its shape.
-# Require exactly one register read. R14 returns a one-based slot.
+# A direct register read returns a one-based slot. Computed byte
+# indices keep the existing stack copy and mark it with a separate tag.
 # A negative slot still needs a guard at the actual access. In particular
 # do not publish a store's bound or trap until its RHS has completed.
 t_checked_store:
+    call t_byte_table
+    jnc 1f
+    # Preserve the actual byte across the RHS, even if an alias changes
+    # its source. Bit 33 is distinct from the deferred frame tag (32).
+    xor r14d,r14d
+    bts r14,T_SAVED_BYTE_BIT
+    jmp push_result
+1:
     # A complete RBP-relative scalar read has no effects. A task
     # expression cannot update its caller's frame, so reload the index
     # after evaluating the value. Preserve the signed disp32 bits and
-    # a positive tag distinct from zero and the six signed mirror slots.
+    # a positive tag distinct from zero, byte indices and mirror slots.
     cmp qword ptr [t_opt],0
     je 1f
     mov rax,[t_mirrors]
