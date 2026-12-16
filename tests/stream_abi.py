@@ -48,6 +48,12 @@ PROBE = """task {
     if op == 19 { try let n=read(0,data,53,2) else {return errno();} return n; }
     if op == 20 { try let n=read(1,data,0,1) else {return errno();} return n; }
     if op == 21 { try let n=read(1,data,53,2) else {return errno();} return n; }
+    if op == 22 { return 10 + bit(findbytes.prefix(data,54,0,55),1); }
+    if op == 23 { return 10 + bit(cmpbytes.prefix(data,54,1),1); }
+    if op == 24 { return 10 + bit(sadbytes.prefix(data,0,-1),1); }
+    if op == 25 { return 10 + bit(findbytes(data,53,2,data,0,0),1); }
+    if op == 26 { return 10 + bit(cmpbytes(data,0,data,53,2),1); }
+    if op == 27 { return 10 + bit(sadbytes(data,0,data,-1,0),1); }
     return 64;
   }
 
@@ -209,7 +215,7 @@ class StreamABI(unittest.TestCase):
                     status,
                     cursors,
                 )
-        for op in range(1, 22):
+        for op in range(1, 28):
             with self.subTest(op=op):
                 status = {
                     11: 255,
@@ -229,6 +235,83 @@ class StreamABI(unittest.TestCase):
                 self.invoke(
                     cpu, system, bytes(damaged), storage, b"\0data", 16, 0, b"", 65
                 )
+
+    def test_prefix_slices(self):
+        task = """task {
+          buf a[64];
+          buf out[10];
+          proc main() {
+            let n=read(0,a,0,len(a));
+            out[0]=findbytes.prefix(a,1,n-1,4);
+            out[1]=cmpbytes.prefix(a,1,n-1)+1;
+            store64(out,2,bitcast_u64(sadbytes.prefix(a,1,n-1)));
+            write(1,out,0,10);
+            return 0;
+          }
+        }"""
+        for cpu in CPUS:
+            with tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp)
+                src = work / "prefix.kn"
+                full = task.replace("bytes.prefix(a,1,n-1)", "bytes(a,1,a,0,n-1)")
+                full = full.replace("findbytes.prefix(a,1,n-1,4)", "findbytes(a,1,n-1,a,0,4)")
+                self.assertNotIn(".prefix", full)
+                src.write_text(full)
+                expected = build.module(work, src, cpu)
+                src.write_text(task)
+                module, storage, entry = build.module(work, src, cpu)
+                self.assertTrue((module, storage, entry) == expected)
+                for system in ("linux", "macos", "windows"):
+                    with self.subTest(cpu=cpu, system=system):
+                        code, _ = linked(work, cpu, system, module, storage, entry)
+                        # Empty input supplies an invalid length, even for
+                        # a pattern wider than the search range.
+                        self.invoke(cpu, system, code, storage, b"", 10, 0, b"", 2)
+                        for data in (b"x", b"abc", b"abcabca", b"aaaaa",
+                                     b"\xff\0"*32, bytes(range(64)), b"abcd"*16):
+                            n = len(data)
+                            left, right = data[1:], data[:-1]
+                            hit = data.find(data[:4], 1) if n >= 5 else -1
+                            order = 2 if left > right else int(left == right)
+                            sad = sum(abs(x-y) for x, y in zip(left, right, strict=True))
+                            reply = struct.pack("<BBQ", n if hit < 0 else hit, order, sad)
+                            self.invoke(cpu, system, code, storage, data, 10, n, reply, 0)
+
+    def test_distinct_slices(self):
+        # Each read fills its own buffer to the end. A successful search
+        # returns the absolute offset in left, including the three-byte gap.
+        task = """task {
+          buf left[35];
+          buf right[36];
+          buf out[10];
+          proc main() {
+            if read(0,left,3,32)!=32 {return 1;}
+            if read(0,right,4,32)!=32 {return 1;}
+            out[0]=findbytes(left,3,32,right,4,4);
+            out[1]=cmpbytes(left,3,right,4,32)+1;
+            store64(out,2,bitcast_u64(sadbytes(left,3,right,4,32)));
+            write(1,out,0,10);
+            return 0;
+          }
+        }"""
+        a = bytes(range(32))
+        cases = (a, a[::-1], a[-4:]+a[:-4], a[1:]+b"\0", bytes(32),
+                 b"\xff"*32, a[:-1]+b"\0", a[:-1]+b"\xff")
+        for cpu in CPUS:
+            with tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp)
+                src = work / "distinct.kn"
+                src.write_text(task)
+                module, storage, entry = build.module(work, src, cpu)
+                for system in ("linux", "macos", "windows"):
+                    code, _ = linked(work, cpu, system, module, storage, entry)
+                    for b in cases:
+                        with self.subTest(cpu=cpu, system=system, right=b):
+                            hit = a.find(b[:4])
+                            order = (a > b) - (a < b) + 1
+                            sad = sum(abs(x-y) for x, y in zip(a, b, strict=True))
+                            reply = struct.pack("<BBQ", 35 if hit < 0 else hit+3, order, sad)
+                            self.invoke(cpu, system, code, storage, a+b, 10, 64, reply, 0)
 
     def test_bridges(self):
         for cpu in CPUS:

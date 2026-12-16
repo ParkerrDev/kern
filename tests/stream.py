@@ -73,6 +73,9 @@ class Streams(unittest.TestCase):
             'task {proc main(){fail("x");}}',
             'task {proc main(){warn("x");return 0;}}',
             "task {proc main(){return argc();}}",
+            "task {buf a[8];proc main(){return cmpbytes.prefix(a,argc(),1);}}",
+            "task {buf a[8];proc main(){return sadbytes.prefix(a,0,open(a,1));}}",
+            "task {buf a[8];proc main(){return findbytes.prefix(a,0,8,arg(1,a));}}",
             "task {proc main(){close(0);return 0;}}",
             "task {proc main(){number(1,4);return 0;}}",
             "task {buf b[1];proc main(){return open(b,1);}}",
@@ -229,6 +232,43 @@ class Streams(unittest.TestCase):
                     self.assertEqual(
                         (result.returncode, result.stdout), (status, output)
                     )
+
+    def test_long_prefixes(self):
+        # The x86 comparison can share a private dispatch byte across
+        # calls. Exercise cold, repeated and late mismatches in one task.
+        self.src.write_text("""task {
+          buf a[8193];
+          buf out[24];
+          proc main() {
+            let n=read(0,a,0,len(a));
+            var i=0;
+            while i<8 {
+              store64(out,0,bitcast_u64(findbytes.prefix(a,1,n-1,4)));
+              store64(out,8,bitcast_u64(cmpbytes.prefix(a,1,n-1)));
+              store64(out,16,bitcast_u64(sadbytes.prefix(a,1,n-1)));
+              write(1,out,0,24);
+              i+=1;
+            }
+            return 0;
+          }
+        }""")
+        sizes = [1, 2, 4, 5, 16, 17, 32, 33, 34, 64, 65, 128, 129, 130,
+                 256, 257, 384, 385, 4096, 4097, 8192, 8193]
+        for cpu in build.CPUS:
+            build.build(self.src, self.out, cpu+"-linux", input_limit=8193, output_limit=192)
+            cmd = [self.out] if cpu == "x86_64" else ["qemu-aarch64-static", self.out]
+            for n in sizes:
+                for data in (b"x"*n, b"x"*(n-1)+b"y", b"x"*(n-1)+b"\x00",
+                             bytes(i%251 for i in range(n))):
+                    with self.subTest(cpu=cpu, n=n, tail=data[-1]):
+                        hit = data.find(data[:4], 1) if n >= 5 else -1
+                        left, right = data[1:], data[:-1]
+                        order = (left > right) - (left < right)
+                        sad = sum(abs(x-y) for x, y in zip(left, right, strict=True))
+                        record = struct.pack("<qqq", n if hit < 0 else hit, order, sad)
+                        result = run(*cmd, data=data)
+                        self.assertEqual((result.returncode, result.stdout, result.stderr),
+                                         (0, record*8, b""))
 
     def test_binary_pipes(self):
         payload = bytes(range(256)) * 513

@@ -39265,7 +39265,7 @@
     "streamGuide": {
       "label": "Checking a compiled stream bridge",
       "path": "native/stream/README.md",
-      "sha256": "56f2027115f601f573eb6310614245598ff650d23f728a0bbb6bb7d7dda5e3f5"
+      "sha256": "af5d3a7c6eaa9b9be798e19e99cec867e278d42d4d84cec27f7d0e0effa25262"
     },
     "channelModel": {
       "label": "Stream extents, errors and memory updates",

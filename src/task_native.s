@@ -727,6 +727,14 @@ t_adapter:
     je .Ladapter_findrun
     cmp edi,TA_DROPBEFORE
     je .Ladapter_dropbefore
+    # Read-only slice adapters check both buffers and need no host
+    # services. They share the same implementation with native streams.
+    cmp edi,20
+    je .Ladapter_findbytes
+    cmp edi,28
+    je .Ladapter_cmpbytes
+    cmp edi,34
+    je .Ladapter_sadbytes
     cmp qword ptr [stream_mode],0
     je .Ladapter_regular
     cmp edi,16
@@ -789,8 +797,6 @@ t_adapter:
     je .Ladapter_signed_output
 1:
 .endif
-    cmp edi,28
-    je .Ladapter_cmpbytes
     cmp edi,29
     je .Ladapter_sum64
     cmp edi,30
@@ -801,8 +807,6 @@ t_adapter:
     je .Ladapter_parse64s
     cmp edi,33
     je .Ladapter_radix64
-    cmp edi,34
-    je .Ladapter_sadbytes
     cmp edi,35
     je .Ladapter_utf8
     cmp edi,26
@@ -827,8 +831,6 @@ t_adapter:
     je .Ladapter_rfindbyte
     cmp edi,19
     je .Ladapter_countbyte
-    cmp edi,20
-    je .Ladapter_findbytes
     # dirmeta and childdir extend the filesystem table at indices 4 and 5.
     cmp edi,21
     jb 1f

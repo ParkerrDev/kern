@@ -28,7 +28,37 @@ A read on descriptor 0 can return fewer bytes than requested. At EOF it returns 
 
 Returning zero publishes the buffered bytes. Status 1 through 255 discards the output. A checked task fault, invalid return status, excessive input or host I/O error returns 2. A module checksum mismatch returns 65. An OS error during the final write can leave a prefix on the destination. Task execution time is unbounded.
 
-Native streams accept procedures, task storage, immutable data, arithmetic, `copybytes`, `read`, `write` and [checked pure helpers](../../docs/tasks.md). They exclude `keep`, `watch`, argument and file access, formatted output, signal handling, networking, worker pools, raw instructions and optimized task lowering. Verification of [pure desktop modules](../desktop) remains a separate path.
+Native streams accept procedures, task storage, immutable data, arithmetic, `copybytes`, [checked byte comparisons and searches](#checked-byte-slices), `read`, `write` and [checked pure helpers](../../docs/tasks.md). They exclude `keep`, `watch`, argument and file access, formatted output, signal handling, networking, worker pools, raw instructions and optimized task lowering. Verification of [pure desktop modules](../desktop) remains a separate path.
+
+## Checked byte slices
+
+Native stream tasks can call `findbytes`, `cmpbytes` and `sadbytes` with
+two buffers or with the [same buffer's prefix](../../docs/tasks.md#comparing-with-a-prefix).
+For example, after reading at least one byte,
+`cmpbytes.prefix(data,1,n-1)` compares every byte after the first with
+its predecessor, in order. The first difference determines the sign.
+`sadbytes.prefix(data,1,n-1)` sums all the absolute differences instead.
+
+The [compiler](../../src/task_native.s) uses the same read-only slice
+helpers as a standalone task. Both ranges are checked against declared
+capacities. Use the actual length returned by `read` to keep the
+operation inside the input. A bad range stops execution with status 2.
+These calls require no additional host services.
+
+The [linked tests](../../tests/stream_abi.py) compare full and short
+modules byte for byte and run the assembled entry points in Unicorn
+for Linux, macOS and Windows on x86-64 and AArch64. On each of the six
+targets, seven valid inputs produced the expected search offset, order
+and sum. An empty input made the length negative. It and six other
+invalid slices returned status 2. The checks also cover preserved
+registers, stack restoration, cursor movement and untouched memory
+around the buffers.
+
+The [Linux host tests](../../tests/stream.py) send 88 inputs per CPU,
+including late mismatches and lengths through 8,193 bytes. Each input
+repeats the operations eight times. x86-64 ran natively and AArch64
+ran under QEMU. These local checks are unscored. The macOS and Windows
+tests emulate the linked instructions and do not exercise the host OS.
 
 ## Persistent sessions
 
