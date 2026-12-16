@@ -1,0 +1,19 @@
+{
+  "name": "metal-lang",
+  "displayName": "Metal Lang",
+  "description": "Syntax highlighting for Metal programs, tasks, specifications and laws.",
+  "version": "0.1.0",
+  "publisher": "ParkerrDev",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/ParkerrDev/metal-lang.git", "directory": "editors/metal-lang" },
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [
+      { "id": "metal-lang", "aliases": ["Metal Lang", "metl"], "extensions": [".metl"] }
+    ],
+    "grammars": [
+      { "language": "metal-lang", "scopeName": "source.metal-lang", "path": "./syntaxes/metal-lang.tmLanguage.json" }
+    ]
+  }
+}

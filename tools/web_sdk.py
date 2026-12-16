@@ -36,7 +36,7 @@ def compile_examples(work):
              "ripples-simd.wasm": (BUILD / "ripples-simd.wasm").read_bytes(),
              "metal-web.html": web_demo.bundle().encode()}
     for name in web_demo.SHADERS:
-        source = ROOT / "docs/web" / (name + ".mlang")
+        source = ROOT / "docs/web" / (name + ".metl")
         binary = work / (name + ".wasm")
         subprocess.run([ROOT / "metal", "build", source, "--target", "wasm32", "--batch",
                         "-o", binary], cwd=ROOT, check=True, timeout=30)
@@ -47,11 +47,13 @@ def compile_examples(work):
     for name in web_demo.TEXTURES:
         files[name] = (ROOT / "docs" / name).read_bytes()
     for name, methods in (("motion", ("position", "aim", "ease", "sparkle")),
+                          ("header", ("project", "pixel")),
+                          ("header-scalar", ("project", "pixel")),
                           ("silver", ("light", "shade")),
                           ("silver-scalar", ("light", "shade"))):
-        source = ROOT / "docs/effects" / (name.removesuffix("-scalar") + ".mlang")
+        source = ROOT / "docs/effects" / (name.removesuffix("-scalar") + ".metl")
         binary = work / (name + ".wasm")
-        flags = ["--batch", "--preserve-input"] if name == "silver" else []
+        flags = ["--batch", "--preserve-input"] if name in ("silver", "header") else []
         exports = [arg for method in methods for arg in ("--export", method + ":i32")]
         subprocess.run([ROOT / "metal", "build", source, "--target", "wasm32", "--io",
                         *flags, *exports, "-o", binary], cwd=ROOT, check=True, timeout=30)
@@ -144,7 +146,7 @@ def compile_examples(work):
 def package(work):
     files = compile_examples(work)
     for item in ("metal.mjs", "metal.d.mts", "metallang.mjs", "metallang.d.mts", "slop.mjs", "slop.d.mts", "kern.mjs", "worker.mjs", "kern.d.mts", "library.mjs", "library.d.mts",
-                 "library-worker.mjs",
+                 "library-worker.mjs", "header.mjs",
                  "chunks.mjs", "chunk-worker.mjs", "chunks.d.mts"):
         files[item] = (ROOT / "docs/web" / item).read_bytes()
     files["README.md"] = (ROOT / "tools/web_sdk.md").read_bytes()

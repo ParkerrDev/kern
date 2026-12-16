@@ -1,11 +1,11 @@
 ---
 name: metal-lang-write
-description: Write, check, debug or prove a program in Metal (.mlang, .pig or .kn), including exact output specs, laws, checked arithmetic, data tables and I/O tasks. Use metal-lang-port for migrating existing software and metal-lang-improve for compiler changes.
+description: Write, check, debug or prove a program in Metal (.metl, .pig or .kn), including exact output specs, laws, checked arithmetic, data tables and I/O tasks. Use metal-lang-port for migrating existing software and metal-lang-improve for compiler changes.
 ---
 
 # Write a Metal program
 
-Use `.mlang` for new programs and rules. Keep the existing filenames in projects that use `.kn` or `.pig`.
+Use `.metl` for new programs and rules. Keep the existing filenames in projects that use `.mlang`, `.kn` or `.pig`.
 
 **Use [`$metal-lang-improve`](../metal-lang-improve/SKILL.md) alongside this skill from the start.** Load it once per project. If installed alone, read `skills/metal-lang-improve/SKILL.md` in the trusted Metal checkout. Keep the product working on its pinned compiler while you collect slow checks, repeated workarounds and missing capabilities. As soon as a Metal problem is reproducible, test the smallest general fix separately and rerun the product tests. Follow the companion's privacy, duplicate and permission checks for automatic upstream reporting. Before delivery, account for each finding. Skip reporting when there is no verified finding.
 

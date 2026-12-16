@@ -1,6 +1,6 @@
 ---
 name: metal-lang-port
-description: Migrate an existing program, library, service or UI to Metal (.mlang or legacy .kn) while preserving observable behavior. Use for rewrites such as Rune, mixed-language boundaries, differential tests and rollout. For a new compiler target use metal-lang-support-my-hardware.
+description: Migrate an existing program, library, service or UI to Metal (.metl or legacy .kn) while preserving observable behavior. Use for rewrites such as Rune, mixed-language boundaries, differential tests and rollout. For a new compiler target use metal-lang-support-my-hardware.
 ---
 
 # Port software to Metal

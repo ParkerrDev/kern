@@ -1420,7 +1420,7 @@ stream tasks. Build on x86-64 Linux with Python 3, Clang 21 and the normal
 cross toolchain. It is available from the source tree.
 
 ```sh
-make stream-object SOURCE=example.mlang TARGET=x86_64 OUTPUT=example.o
+make stream-object SOURCE=example.metl TARGET=x86_64 OUTPUT=example.o
 cc -O3 -fPIC -c native/aot/guard.c -o guard.o
 make stream-object-test
 ```

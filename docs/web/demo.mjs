@@ -1,4 +1,5 @@
 import { loadMetal, loadMetalLibrary, supportsMetalTaskBatches } from './metal.mjs'
+import { loadHeader } from './header.mjs?v=1482d9a63bcf'
 
 // The SDK replaces this table with local data URLs for the offline gallery.
 const embedded = {}
@@ -21,7 +22,7 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const links = [...document.querySelectorAll('.examples a')]
 const examples = {
   ripples:  [620, 205, 'Move the second wave and watch the rings intersect.'],
-  header:   [620, 180, 'Move the light across the homepage logo.'],
+  header:   [620, 180, 'Tilt the 3D logo and move the light across its bevels.'],
   eclipse:  [549, 175, 'Move the sun behind the moon.'],
   contours: [512, 215, 'Drag a peak through the contour lines.'],
   prism:    [584, 136, 'Bend the light and separate its colors.'],
@@ -35,54 +36,23 @@ function surface(w, h) {
   return c.getContext('2d')
 }
 
-async function texture(path, w, h) {
-  const image = new Image()
-  image.src = asset(path)
-  await image.decode()
-  const ctx = surface(w, h)
-  ctx.drawImage(image, 0, 0, w, h)
-  return ctx.getImageData(0, 0, w, h)
-}
-
-// Older engines can call the same Metal procedure one pixel at a time.
-function scalarFilter(module, face, relief) {
-  const shade = module.instance.exports.shade
-  const w = face.width
-  const a = new Int32Array(face.data.buffer)
-  const b = new Int32Array(relief.data.buffer)
-  const pixels = new Uint8ClampedArray(face.data.length)
-  const out = new Int32Array(pixels.buffer)
-  return { run() {
-    for (let i = 0; i < out.length; i++) out[i] = shade(i % w, Math.floor(i / w), a[i], b[i])
-    return pixels
-  } }
-}
-
 async function header() {
   const w = 880, h = 218
-  const batch = supportsMetalTaskBatches()
-  const binary = batch ? '../effects/silver.wasm' : 'silver-scalar.wasm'
-  const [metal, face, relief, motion] = await Promise.all([
-    loadMetalLibrary(asset(binary)),
-    texture('../metal.webp', w, h),
-    texture('../reflection.webp', w, h),
+  const [setup, motion] = await Promise.all([
+    loadHeader(loadMetalLibrary, supportsMetalTaskBatches(), name => asset('../effects/' + name)),
     loadMetalLibrary(asset('../effects/motion.wasm'))
   ])
-  const light = metal.bindI32('light', 4)
   const { position, aim, sparkle } = motion.instance.exports
-  const filter = batch ? metal.prepareImageFilter('shade', face, relief) : scalarFilter(metal, face, relief)
-  let image
+  const frame = setup(w, h)
   return (x, y, phase, live) => {
     const u = position(x - (width-w)/2, w)
     const v = position(y - (height-h)/2, h)
     const shine = aim(u, 0, 0)
-    light(w, h, shine, aim(v, 0, 1))
     if (live) {
       viewport.style.setProperty('--glint', shine / 100 + '%')
       glints.forEach((star, i) => { star.style.opacity = sparkle(shine, [2380, 7650, 6700][i]) / 1000 })
     }
-    const pixels = filter.run()
-    return image ??= new ImageData(pixels, w, h)
+    return frame(shine, aim(v, 0, 1))
   }
 }
 
@@ -211,32 +181,19 @@ function download(path, file = path.split('/').pop()) {
 }
 
 function jsExample(name) {
-  if (name === 'header') return `import { loadMetalLibrary } from './metal.mjs'
+  if (name === 'header') return `import { loadMetalLibrary, supportsMetalTaskBatches } from './metal.mjs'
+import { loadHeader } from './header.mjs'
 
 const canvas = document.querySelector('canvas')
 const width = canvas.width = 880
 const height = canvas.height = 218
 const context = canvas.getContext('2d')
-
-async function texture(path) {
-  const image = new Image()
-  image.src = path
-  await image.decode()
-  context.clearRect(0, 0, width, height)
-  context.drawImage(image, 0, 0, width, height)
-  return context.getImageData(0, 0, width, height)
-}
-
-const face = await texture('./metal.webp')
-const relief = await texture('./reflection.webp')
-const metal = await loadMetalLibrary('./silver.wasm')
-const light = metal.bindI32('light', 4)
-const frame = metal.prepareImageFilter('shade', face, relief)
+const setup = await loadHeader(loadMetalLibrary, supportsMetalTaskBatches(), name => './' + name)
+const frame = setup(width, height)
 function draw(x, y) {
-  light(width, height, x, y)
-  context.putImageData(new ImageData(frame.run(), width, height), 0, 0)
+  context.putImageData(frame(x, y), 0, 0)
 }
-draw(6500, 4200)
+draw(6650, 4468)
 canvas.onpointermove = event => draw(
   Math.round(10000 * event.offsetX / canvas.clientWidth),
   Math.round(10000 * event.offsetY / canvas.clientHeight)
@@ -277,16 +234,15 @@ function showCode() {
 }
 
 async function exampleCode(name) {
-  const path = name === 'header' ? '../effects/silver.mlang' : name === 'ripples' ? 'ripples.kn' : name + '.mlang'
+  const path = name === 'header' ? '../effects/header.metl' : name === 'ripples' ? 'ripples.kn' : name + '.metl'
   downloads.replaceChildren()
-  download(path, name === 'ripples' ? 'ripples.mlang' : undefined)
+  download(path, name === 'ripples' ? 'ripples.metl' : undefined)
   if (name === 'header') {
-    download('../effects/silver.wasm')
-    if (!supportsMetalTaskBatches()) download('silver-scalar.wasm')
-    download('../effects/motion.mlang')
+    download('../effects/header.wasm')
+    download('../effects/header-scalar.wasm')
+    download('header.mjs')
+    download('../effects/motion.metl')
     download('../effects/motion.wasm')
-    download('../metal.webp')
-    download('../reflection.webp')
   } else {
     download(name + '.wasm')
     if (name === 'ripples') download('ripples-simd.wasm')

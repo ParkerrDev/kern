@@ -12,7 +12,7 @@ Import the public API from `metal.mjs`. Keep all the SDK’s `.mjs` files in the
 
 Extract the archive and open `metal-web.html` to run all six examples offline. Each preview is a frame from the Metal program. Pick a preview, then move the pointer, tap or use arrow keys on the canvas. The Metal tab shows the running program and the JavaScript tab shows how to call it. The SDK includes the sources, compiled modules, textures and JavaScript and TypeScript bindings. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
-The [header](https://metal-lang.org/web/#header) uses the homepage [lighting](effects/silver.mlang) and [motion](effects/motion.mlang) programs. It falls back to `silver-scalar.wasm` on browsers without WebAssembly multi-memory. [Ripples](web/ripples.kn) selects SIMD when available. [Eclipse](web/eclipse.mlang), [Contours](web/contours.mlang), [Prism](web/prism.mlang) and [Halftone](web/halftone.mlang) each compile with the same command as Ripples. For example, run `./metal build docs/web/prism.mlang --target wasm32 --batch -o docs/web/prism.wasm`.
+The [header](https://metal-lang.org/web/#header) uses the homepage [3D renderer](effects/header.metl) and [motion](effects/motion.metl) programs. It falls back to `header-scalar.wasm` on browsers without WebAssembly multi-memory. [Ripples](web/ripples.kn) selects SIMD when available. [Eclipse](web/eclipse.metl), [Contours](web/contours.metl), [Prism](web/prism.metl) and [Halftone](web/halftone.metl) each compile with the same command as Ripples. For example, run `./metal build docs/web/prism.metl --target wasm32 --batch -o docs/web/prism.wasm`.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/metal-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
@@ -498,14 +498,28 @@ const shader = await loadMetal({
 
 To rebuild it, run `./metal build docs/web/ripples.kn --target wasm32 --batch --relaxed-simd -o build/ripples-relaxed.wasm`. This flag includes SIMD. The compiler uses relaxed swizzles only where it can preserve exact pixel values. The [timing study](../bench/web/swizzle.md) found a slowdown on WebKit, so the demo keeps portable SIMD.
 
-## Filter a canvas image
+## Render the 3D logo
 
-The [Metal homepage](https://metal-lang.org/) uses two Metal programs. [Motion](effects/motion.mlang) follows the pointer and scroll position. [Silver](effects/silver.mlang) shades the wordmark using a second image that stores the bevel direction and gloss. The browser only decodes the textures, sends input events and presents the resulting pixels.
+[Header](effects/header.metl) defines the five letters as six closed outlines, including the hole in the A. It extrudes the sides, builds seven rings of triangles and rotates the mesh. A depth buffer selects the visible surface at each pixel. The shader uses the bevel normals and the position of a moving light to compute the reflection. [Motion](effects/motion.metl) tracks the pointer and scroll position. The [browser](web/header.mjs) sends those coordinates to the model and draws the RGBA buffer on a canvas.
+
+Rebuild both paths from the same source. The batch version keeps an array of pixel indices between frames. The scalar version calls `pixel` once per index. The last command uses Node and ImageMagick to save the initial frame at four sizes for the homepage and reduced motion.
 
 ```sh
-./metal build docs/effects/motion.mlang --target wasm32 --io \
+./metal build docs/effects/motion.metl --target wasm32 --io \
   --export position:i32 --export aim:i32 --export ease:i32 --export sparkle:i32 -o docs/effects/motion.wasm
-./metal build docs/effects/silver.mlang --target wasm32 --io --batch --preserve-input \
+./metal build docs/effects/header.metl --target wasm32 --io --batch --preserve-input \
+  --export project:i32 --export pixel:i32 -o docs/effects/header.wasm
+./metal build docs/effects/header.metl --target wasm32 --io \
+  --export project:i32 --export pixel:i32 -o docs/effects/header-scalar.wasm
+node tools/header_poster.mjs
+```
+
+## Filter a canvas image
+
+The separate [Silver](effects/silver.metl) example shades an existing image. A second image stores the bevel direction and gloss.
+
+```sh
+./metal build docs/effects/silver.metl --target wasm32 --io --batch --preserve-input \
   --export light:i32 --export shade:i32 -o docs/effects/silver.wasm
 ```
 

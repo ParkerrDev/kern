@@ -883,7 +883,7 @@ runAbs.addEventListener("click", async () => {
     $("trial-result").classList.remove("failed");
     $("verdict").textContent = "First candidate";
     $("candidate").href = "bank/round0.kn";
-    $("candidate").download = "round0.mlang";
+    $("candidate").download = "round0.metl";
     runAbs.textContent = "Run −1";
     return;
   }
@@ -896,7 +896,7 @@ runAbs.addEventListener("click", async () => {
     const result = instance.exports.main(-1n);
     const pass = result === 1n;
     $("candidate").href = "bank/" + name + ".kn";
-    $("candidate").download = name + ".mlang";
+    $("candidate").download = name + ".metl";
     $("trial-result").textContent = String(result).replace("-", "−");
     $("trial-result").classList.toggle("failed", !pass);
     $("verdict").textContent = pass ? "Passed with max(x, −x)" : "Failed with x";

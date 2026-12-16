@@ -35,11 +35,10 @@ def bundle():
         page = page.replace(f'"{path}"', f'"{data(WEB / path, "image/svg+xml")}"')
     page = page.replace('href="../"', 'href="https://metal-lang.org/"')
     page = page.replace('href="../downloads/', 'href="https://metal-lang.org/downloads/')
-    assets = ["ripples.kn", "ripples.wasm", "ripples-simd.wasm", "silver-scalar.wasm"]
-    assets.extend(f"{name}.{ext}" for name in SHADERS for ext in ("mlang", "wasm"))
-    assets.extend(f"../effects/{name}.{ext}" for name in ("silver", "motion") for ext in ("mlang", "wasm"))
-    assets.extend("../" + name for name in TEXTURES)
-    types = {".wasm": "application/wasm", ".webp": "image/webp"}
+    assets = ["ripples.kn", "ripples.wasm", "ripples-simd.wasm", "header.mjs", "../effects/header-scalar.wasm"]
+    assets.extend(f"{name}.{ext}" for name in SHADERS for ext in ("metl", "wasm"))
+    assets.extend(f"../effects/{name}.{ext}" for name in ("header", "motion") for ext in ("metl", "wasm"))
+    types = {".wasm": "application/wasm", ".mjs": "text/javascript"}
     embedded = {path: data(WEB / path, types.get(Path(path).suffix, "text/plain")) for path in assets}
     for name in ("ripples.wasm", "ripples-simd.wasm"):
         if (WEB / name).read_bytes() != (ROOT / "build" / name).read_bytes():
@@ -48,7 +47,9 @@ def bundle():
     # Keep the library's private helpers separate from the core module's scope.
     core = (WEB / "kern.mjs").read_text()
     library = (WEB / "library.mjs").read_text()
+    header = (WEB / "header.mjs").read_text()
     demo = (WEB / "demo.mjs").read_text()
+    demo = re.sub(r"^import { loadHeader } from './header.mjs[?]v=[0-9a-f]{12}'\n", "", demo, flags=re.MULTILINE)
     if not (library.startswith("import { compileKern, createKernMap, workerRows } from './kern.mjs'")
             and demo.startswith("import { loadMetal, loadMetalLibrary, supportsMetalTaskBatches } from './metal.mjs'")
             and demo.count("const embedded = {}") == 1):
@@ -62,6 +63,7 @@ const {{ loadMetalLibrary, supportsMetalTaskBatches }} = (() => {{
 {library}
 return {{ loadMetalLibrary: loadKernLibrary, supportsMetalTaskBatches: supportsKernTaskBatches }}
 }})()
+{header}
 {demo}
 </script>"""
     page = page.replace('<script type="module" src="demo.mjs"></script>', script)

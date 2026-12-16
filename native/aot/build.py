@@ -15,7 +15,7 @@ def build(source, cpu, output):
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         folder = Path(tmp)
         # Check and lower the very same bytes, including when the editor saves.
-        snapshot = folder / 'input.mlang'
+        snapshot = folder / 'input.metl'
         snapshot.write_bytes(source.read_bytes())
         subprocess.run([HERE.parents[1]/'metallang-cross','build',snapshot,'--io',
                         '--stream','--target',cpu,'--no-solver','-o',folder/'ref.ksm'],

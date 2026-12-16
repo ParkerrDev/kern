@@ -75,7 +75,7 @@ function populate(report) {
     if (active.length) {
       const group = $("group").value;
       const file = new Blob([metalTable(group, active, report)], {type: "text/plain;charset=utf-8"});
-      download.download = group + ".mlang";
+      download.download = group + ".metl";
       download.href = URL.createObjectURL(file);
     }
     $("entries").replaceChildren(...active.map(r => entry(r, report)));

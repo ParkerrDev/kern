@@ -17,7 +17,7 @@ def run(*cmd):
 
 
 def link(folder):
-    source = folder/'case.mlang'
+    source = folder/'case.metl'
     module = folder/'module.ksm'
     run('./metallang-cross','build',source,'--stream','--io','--target',TARGET,'--no-solver','-o',module)
     data = module.read_bytes()
@@ -86,7 +86,7 @@ PROGRAM = """task {
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
-        (folder/'case.mlang').write_text(PROGRAM)
+        (folder/'case.metl').write_text(PROGRAM)
         reference, fast = link(folder)
         cases = [(1,0,512),(1,0,512),(8,0,512),(8,1,512),(2,4,512)]
         cases += [(6,v,512) for v in (0,1,0x80000000,0xff800000,0x7fa12345)]

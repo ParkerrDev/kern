@@ -1,12 +1,12 @@
 # Writing Metal
 
-Save new Metal programs and rules as `.mlang`. The compiler reads the source regardless of its extension.
+Save new Metal programs and rules as `.metl`. The compiler also reads existing `.mlang`, `.pig` and `.kn` files without a rename. Install the [VS Code grammar](../editors/metal-lang/) for syntax highlighting.
 
-To try the [function from the film](../examples/abs.mlang), run these commands from a built checkout with the solver installed. The [rule](../examples/abs.spec.mlang) defines the expected result independently.
+To try the [function from the film](../examples/abs.metl), run these commands from a built checkout with the solver installed. The [rule](../examples/abs.spec.metl) defines the expected result independently.
 
 ```sh
-./metal check examples/abs.mlang --spec examples/abs.spec.mlang
-./metal build examples/abs.mlang -o build/abs
+./metal check examples/abs.metl --spec examples/abs.spec.metl
+./metal build examples/abs.metl -o build/abs
 ./build/abs -1
 ```
 

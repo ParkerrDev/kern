@@ -2594,7 +2594,9 @@ class Pilot(unittest.TestCase):
 
     def test_source_aliases(self):
         for folder in (Path("examples"), Path("docs/bank")):
-            for source in folder.glob("*.mlang"):
+            for source in folder.glob("*.metl"):
+                if folder == Path("examples"):
+                    self.assertEqual(source.read_bytes(), source.with_suffix(".mlang").read_bytes())
                 old = source.with_suffix(".pig")
                 self.assertEqual(source.read_bytes(), old.read_bytes(), source)
 
@@ -2604,15 +2606,15 @@ class Pilot(unittest.TestCase):
         self.assertIn(f'v{version} <span>In development</span>', home)
         self.assertIn(f'Metal v{version}', Path("docs/bank/index.html").read_text())
         for name in ("round0", "cart", "search", "measurements", "recent"):
-            self.assertIn(f'download="{name}.mlang"', home)
+            self.assertIn(f'download="{name}.metl"', home)
         subprocess.run(["node", "--check", "docs/sprint.js"], check=True, timeout=10)
         cases = {"clamp": [(-7, 0), (42, 42), (145, 100)],
                  "abs": [(-1, 1), (0, 0), (-1000000, 1000000), (1000001, 0)]}
         with tempfile.TemporaryDirectory() as folder:
             for name, samples in cases.items():
                 binary = Path(folder) / name
-                flags = ["--no-solver"] if name == "clamp" else ["--spec", "examples/abs.spec.mlang"]
-                subprocess.run(["./metallang", "build", f"examples/{name}.mlang", *flags, "-o", binary],
+                flags = ["--no-solver"] if name == "clamp" else ["--spec", "examples/abs.spec.metl"]
+                subprocess.run(["./metallang", "build", f"examples/{name}.metl", *flags, "-o", binary],
                                check=True, timeout=10)
                 for value, expected in samples:
                     result = subprocess.check_output([binary, str(value)], timeout=5)
@@ -2775,8 +2777,8 @@ class Pilot(unittest.TestCase):
 
     def test_wordmark_preload(self):
         page = Path("docs/index.html").read_text()
-        widths = (440, 768, 1100, 1760, 2640)
-        files = [f"metal-{w}.webp" for w in widths[:-1]] + ["metal.webp"]
+        widths = (440, 768, 1100, 1760)
+        files = [f"metal-{w}.webp" for w in widths]
         variants = []
         for file, width in zip(files, widths):
             data = Path("docs", file).read_bytes()
@@ -2792,7 +2794,7 @@ class Pilot(unittest.TestCase):
         pages = {
             "index.html": ("site.css", "mark.svg", "examples.js", "race.js", "languages.js",
                            "field.js", "player.js", "launch.js", "site.js", "data.js", "workloads.js", "standings.js", "charts.js", "search.js",
-                           "bank.js", "sprint.css", "sprint.js", "picker.js", "metal.webp", "polish.js"),
+                           "bank.js", "sprint.css", "sprint.js", "picker.js", "metal-1760.webp", "polish.js", "measurements.js"),
             "bank/index.html": ("../site.css", "../bank.js", "../mark.svg"),
             "status.html": ("site.css", "status.css", "mark.svg", "languages.js", "status.js"),
             "web/index.html": ("../site.css", "web.css", "demo.mjs", "../mark.svg"),
@@ -2813,7 +2815,7 @@ class Pilot(unittest.TestCase):
                     self.assertEqual(links, [expected], name)
 
         for script, resources in {
-            "polish.js": ("reflection.webp", "effects/silver.wasm", "web/library.mjs"),
+            "polish.js": ("effects/header.wasm", "effects/header-scalar.wasm", "web/library.mjs", "web/header.mjs"),
             "finish.js": ("effects/motion.wasm",),
         }.items():
             code = Path("docs", script).read_text()

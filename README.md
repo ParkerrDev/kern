@@ -45,7 +45,7 @@ Read the linked SKILL.md files for metal-lang-improve and any skills the task ne
 
 ## Build and run
 
-**Metal v0.1.0 is in development.** Save new programs as `.mlang`. [Watch the benchmark runs](https://parkerrdev.github.io/metal-lang/#benchmarks) or [try the function from the film](examples/abs.mlang).
+**Metal v0.1.0 is in development.** Save new programs as `.metl`. [Get syntax highlighting for VS Code](editors/metal-lang/). [Watch the benchmark runs](https://parkerrdev.github.io/metal-lang/#benchmarks) or [try the function from the film](examples/abs.metl).
 
 Use `metal`, `metal-cross`, `metalfmt` and `metal-locate`. Previous command names remain available for existing projects.
 
@@ -56,12 +56,12 @@ git clone --depth 1 https://github.com/ParkerrDev/metal-lang.git &&
 cd metal-lang &&
 python3 skills/install.py &&
 make metal &&
-./metal check examples/clamp.mlang --no-solver &&
-./metal build examples/clamp.mlang --no-solver -o build/clamp &&
+./metal check examples/clamp.metl --no-solver &&
+./metal build examples/clamp.metl --no-solver -o build/clamp &&
 ./build/clamp 145
 ```
 
-The [clamp program](examples/clamp.mlang) prints `100` for `145` and `0` for `-7`. It leaves values between 0 and 100 unchanged.
+The [clamp program](examples/clamp.metl) prints `100` for `145` and `0` for `-7`. It leaves values between 0 and 100 unchanged.
 
 ## What if the cap is 99?
 

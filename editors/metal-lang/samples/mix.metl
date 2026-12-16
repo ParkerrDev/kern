@@ -1,0 +1,12 @@
+# Blend two byte values using an opacity from 0 to 255.
+fn channel(n) ens 0 <= out <= 255 = clamp(n, 0, 255)
+
+fn main(base, ink, opacity) ens 0 <= out <= 255 = {
+  let alpha = channel(opacity);
+  let background = channel(base) * (255 - alpha);
+  let foreground = channel(ink) * alpha;
+  (background + foreground + 127) / 255
+}
+
+law transparent(base:u8, ink:u8) = main(base, ink, 0) == base
+law opaque(base:u8, ink:u8) = main(base, ink, 255) == ink

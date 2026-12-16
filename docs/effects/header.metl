@@ -1,0 +1,298 @@
+# The five letters have six closed contours. The counter in A winds backwards.
+# World coordinates use 1/1024 units. Screen coordinates use 1/256 pixels.
+task {
+  words px[64]; words py[64]; words next[64];
+  words nx[64]; words ny[64]; words mx[64]; words my[64];
+  words sx[128]; words sy[128]; words sz[128];
+  words hits[64]; words levels[64];
+  words u[512]; words v[512];
+  words samples[8192]; words wave[1024];
+  words gleam[1024]; words shadow[1024]; words rim[1024];
+  words cols[1760]; words rows[436];
+  buf depth[3069440];
+  var vertices; var start; var crossings;
+  var w; var h; var yaw; var pitch; var cy; var cp;
+  var lamp; var lift;
+
+  proc point(x,y) {
+    px[vertices] = (x-396)*1024-y*1024/5;
+    py[vertices] = (y-108)*1024;
+    next[vertices] = vertices+1;
+    vertices = vertices+1;
+    return 0;
+  }
+  proc closePath() {
+    next[vertices-1] = start;
+    start = vertices;
+    return 0;
+  }
+  proc outline() {
+    # M
+    point(0,0); point(60,0); point(99,69); point(141,0); point(193,0); point(193,153);
+    point(146,160); point(146,73); point(97,146); point(48,72); point(48,189); point(0,216);
+    closePath();
+    # E
+    point(203,0); point(357,0); point(336,36); point(250,36); point(250,57); point(321,57);
+    point(303,90); point(250,90); point(250,112); point(333,108); point(313,143); point(203,152);
+    closePath();
+    # T
+    point(366,0); point(557,0); point(537,36); point(472,36);
+    point(472,141); point(422,141); point(422,36); point(346,36);
+    closePath();
+    # A
+    point(566,0); point(628,0); point(698,153); point(646,148);
+    point(633,118); point(554,115); point(541,142); point(486,141);
+    closePath();
+    point(571,83); point(618,84); point(597,34);
+    closePath();
+    # L
+    point(648,0); point(700,0); point(758,123); point(846,142); point(875,216); point(717,155);
+    closePath();
+    return 0;
+  }
+
+  proc root(n) {
+    var r = n;
+    var t = (n+1)/2;
+    while t < r { r = t; t = (t+n/t)/2; }
+    return r;
+  }
+  proc normals() {
+    var i = 0;
+    while i < vertices {
+      let j = next[i];
+      let dx = px[j]-px[i];
+      let dy = py[j]-py[i];
+      let length = root(dx*dx+dy*dy);
+      nx[i] = -dy*1024/length;
+      ny[i] = dx*1024/length;
+      i = i+1;
+    }
+    # Intersect the inset planes on either side of each corner.
+    i = 0;
+    while i < vertices {
+      let j = next[i];
+      let d = 1048576+nx[i]*nx[j]+ny[i]*ny[j];
+      mx[j] = (nx[i]+nx[j])*1048576/d;
+      my[j] = (ny[i]+ny[j])*1048576/d;
+      i = i+1;
+    }
+    return 0;
+  }
+
+  # Rotate first around X, then around Y. Keep model-space depth for the
+  # visibility test because all parallel eye rays have a positive z component.
+  proc ring(base,inset,z) {
+    var i = 0;
+    while i < vertices {
+      let x = px[i]+mx[i]*inset/1024;
+      let y = py[i]+my[i]*inset/1024;
+      let rz = (y*pitch+z*cp)/1024;
+      let rx = (x*cy+rz*yaw)/1024;
+      let ry = (y*cp-z*pitch)/1024;
+      sx[base+i] = (440*1024+rx)*w/(880*4);
+      sy[base+i] = (106*1024+ry)*h/(218*4);
+      sz[base+i] = 32768+z;
+      i = i+1;
+    }
+    return 0;
+  }
+
+  proc cut(a,b,y) {
+    let ay = sy[a];
+    let by = sy[b];
+    if (ay <= y) == (by <= y) { return 0; }
+    let x = sx[a]+(sx[b]-sx[a])*(y-ay)/(by-ay);
+    let z = sz[a]+(sz[b]-sz[a])*(y-ay)/(by-ay);
+    var i = crossings;
+    while i > 0 && hits[i-1] > x {
+      hits[i] = hits[i-1];
+      levels[i] = levels[i-1];
+      i = i-1;
+    }
+    hits[i] = x;
+    levels[i] = z;
+    crossings = crossings+1;
+    return 0;
+  }
+
+  # Each depth entry also contains the index of the visible facet.
+  proc spans(y,facet) {
+    var p = 0;
+    while p+1 < crossings {
+      let left = hits[p];
+      let right = hits[p+1];
+      var x = (left+127)/256;
+      var end = (right+127)/256;
+      if x < 0 { x = 0; }
+      if end > w { end = w; }
+      if x < end && right > left {
+        let slope = (levels[p+1]-levels[p])*262144/(right-left);
+        var z = levels[p]*1024+slope*(x*256+128-left)/256;
+        var k = (y*w+x)*4;
+        let stop = (y*w+end)*4;
+        while k < stop {
+          let sample = bit(z,67107840)+facet;
+          if sample > load32(depth,k) { store32(depth,k,sample); }
+          z = z+slope;
+          k = k+4;
+        }
+      }
+      p = p+2;
+    }
+    return 0;
+  }
+
+  proc triangle(a,b,c,facet) {
+    var lo = sy[a];
+    var hi = sy[a];
+    if sy[b] < lo { lo = sy[b]; }
+    if sy[c] < lo { lo = sy[c]; }
+    if sy[b] > hi { hi = sy[b]; }
+    if sy[c] > hi { hi = sy[c]; }
+    var y = (lo+127)/256;
+    if y < 0 { y = 0; }
+    while y < h && y*256+128 < hi {
+      let row = y*256+128;
+      crossings = 0;
+      cut(a,b,row); cut(b,c,row); cut(c,a,row);
+      spans(y,facet);
+      y = y+1;
+    }
+    return 0;
+  }
+
+  proc bevel(a,b,layer,inset,z,slope) {
+    ring(b,inset,z);
+    var i = 0;
+    while i < vertices {
+      let j = next[i];
+      let facet = layer*64+i;
+      u[facet] = nx[i]*slope/3072;
+      v[facet] = (nx[i]*48-ny[i]*138)*slope/102400;
+      triangle(a+i,a+j,b+i,facet);
+      triangle(b+i,a+j,b+j,facet);
+      i = i+1;
+    }
+    return 0;
+  }
+
+  # Pair crossings on the coplanar front, including the hole in A.
+  proc cap(base) {
+    var y = 0;
+    while y < h {
+      crossings = 0;
+      var i = 0;
+      while i < vertices {
+        cut(base+i,base+next[i],y*256+128);
+        i = i+1;
+      }
+      spans(y,1);
+      y = y+1;
+    }
+    return 0;
+  }
+
+  proc project(width,height,x,y) {
+    if width < 1 || width > 1760 || height < 1 || height > 436 { return 0; }
+    if x < 0 || x > 10000 || y < 0 || y > 11000 { return 0; }
+    w = width;
+    h = height;
+    yaw = (x-5000)*28/1000;
+    pitch = 285+(y-5000)*17/1000;
+    cy = root(1048576-yaw*yaw);
+    cp = root(1048576-pitch*pitch);
+    lamp = x*1024/10000;
+    lift = y*1024/10000;
+    var i = 0;
+    while i < w*h*4 { store32(depth,i,0); i = i+4; }
+    i = 0;
+    while i < w { cols[i] = i*1024/w; i = i+1; }
+    i = 0;
+    while i < h { rows[i] = i*1491/h; i = i+1; }
+    ring(0,0,-24576);
+    bevel(0,64,1,0,-6656,1720);
+    bevel(64,0,2,880,-4860,1630);
+    bevel(0,64,3,1510,-4680,1000);
+    bevel(64,0,4,2210,-3920,840);
+    bevel(0,64,5,6580,-590,630);
+    bevel(64,0,6,7270,-760,-240);
+    bevel(0,64,7,8100,0,340);
+    cap(64);
+    return vertices;
+  }
+
+  proc band(a,b,lo,hi) {
+    var i = a;
+    while i < b {
+      samples[i+4096] = lo+(hi-lo)*(i-a)/(b-a);
+      i = i+1;
+    }
+    return 0;
+  }
+
+  proc pixel(index) {
+    if index < 0 || index >= w*h { return 0; }
+    let hit = load32(depth,index*4);
+    if hit == 0 { return 0; }
+    let facet = bit(hit,1023);
+    let layer = shr(facet,6);
+    let x = cols[index%w];
+    let y = rows[index/w];
+    let q = x+u[facet]+yaw/2;
+    let bend = wave[bit(2*x+y/8,1023)]/2 + wave[bit(4*x-y/4,1023)]/4 + wave[bit(y+x,1023)]/3;
+    let t = y+bend+v[facet]+pitch-318;
+    let stripe = bit(q*7+t/2,1023);
+    let edge = bit(3*q+t/6,1023);
+    let reflected = samples[bit(t+4096,8191)]+rim[edge];
+    var l = reflected*shadow[stripe]/256+gleam[stripe];
+    let dx = q-lamp+t/19;
+    let dy = t-lift-dx*3/4;
+    l = l+37000/(dx*dx+500)+46000/(dy*dy+850);
+    l = l+bit(x*71+y*157+bit(x*y,1023),15)-8;
+    if layer == 1 { l = 15+l/4+bit(shr(hit,19),15); }
+    if layer == 2 { l = 209+l/5; }
+    if layer == 3 || layer == 6 { l = 10+l/8; }
+    if layer == 7 { l = 147+l/2; }
+    if l > 255 { l = 255; }
+    if l < 4 { l = 4; }
+    let steel = l*(255-l)/1300;
+    return -16777216+l-steel+256*(l-steel/4)+65536*(l+steel);
+  }
+
+  proc main() {
+    outline();
+    normals();
+    var i = 0;
+    while i < 1024 {
+      let j = i%512;
+      var k = j*(512-j)/640;
+      if i >= 512 { k = -k; }
+      wave[i] = k;
+      let offset = i-512;
+      let d = offset*offset;
+      rim[i] = d*d/1660000000;
+      shadow[i] = 256-680000/(d+12500);
+      var peak = i;
+      if peak > 512 { peak = 1024-peak; }
+      gleam[i] = 312000/(peak*peak+6400);
+      i = i+1;
+    }
+    # A mirrored studio of cold white strips separated by black flags.
+    band(-4096,-1700,15,135); band(-1700,-1470,135,246);
+    band(-1470,-1130,246,6); band(-1130,-920,6,247);
+    band(-920,-600,247,8); band(-600,-380,8,235);
+    band(-380,-180,235,28); band(-180,25,28,246);
+    band(25,86,246,252); band(86,251,252,85);
+    band(251,310,85,137); band(310,450,137,245);
+    band(450,488,245,255); band(488,505,255,8);
+    band(505,558,8,3); band(558,604,3,33);
+    band(604,736,33,132); band(736,835,132,215);
+    band(835,851,215,251); band(851,950,251,14);
+    band(950,1190,14,7); band(1190,1250,7,254);
+    band(1250,1410,254,38); band(1410,1680,38,188);
+    band(1680,1740,188,242); band(1740,1950,242,18);
+    band(1950,4096,18,32);
+    return 0;
+  }
+}

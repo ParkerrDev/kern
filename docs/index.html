@@ -12,7 +12,7 @@
   <meta property="og:description" content="One layer above assembly. A systems language for AI agents.">
   <meta property="og:image" content="https://metal-lang.org/bank/share.png?v=54e12ccb7369">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preload" as="image" imagesrcset="metal-440.webp?v=a51a228071a9 440w, metal-768.webp?v=35ac9ecb34b6 768w, metal-1100.webp?v=586e8585a5fc 1100w, metal-1760.webp?v=f1ddd2271be9 1760w, metal.webp?v=9ab113df5648 2640w"
+  <link rel="preload" as="image" imagesrcset="metal-440.webp?v=4fc8d54a4d6d 440w, metal-768.webp?v=8864302f8b29 768w, metal-1100.webp?v=2ab77dccef48 1100w, metal-1760.webp?v=f8e8ed620352 1760w"
         imagesizes="(max-width: 760px) 91vw, (max-width: 1140px) 78vw, (max-width: 1367px) 68vw, 930px" fetchpriority="high">
   <link rel="preload" as="font" href="fonts/inter-latin.woff2" type="font/woff2" crossorigin>
   <script defer src="bank.js?v=df8dc110ce10"></script>
@@ -24,12 +24,12 @@
   <link rel="stylesheet" href="sprint.css?v=8dbc3032fd4f">
   <script defer src="field.js?v=eeb4384a9148"></script>
   <script defer src="player.js?v=150b494fe865"></script>
-  <script defer src="polish.js?v=cc86cbb3d069"></script>
+  <script defer src="polish.js?v=dd771cb38c1f"></script>
   <template id="study-scripts">
     <script src="data.js?v=bdec0a7617bf"></script>
-    <script src="measurements.js"></script>
+    <script src="measurements.js?v=a1f04612004b"></script>
     <script src="sprint.js?v=b1a8ab17adeb"></script>
-    <script src="site.js?v=7ff44a06ec2d"></script>
+    <script src="site.js?v=7226424493aa"></script>
     <script src="examples.js?v=6dcec3277fe1"></script>
     <script src="workloads.js?v=13045ed553e7"></script>
     <script src="standings.js?v=4beecdcc68c2"></script>
@@ -39,7 +39,7 @@
   <script defer src="launch.js?v=a1a4d08ae946"></script>
   <script defer src="search.js?v=8374917875bd"></script>
   <link rel="stylesheet" href="finish.css?v=3e6575430da6">
-  <script defer src="finish.js?v=4b5129a0fa2f"></script>
+  <script defer src="finish.js?v=da60aff58736"></script>
 </head>
 <body id="top">
   <a class="skip" href="#content">Skip to content</a>
@@ -87,13 +87,13 @@
       <div class="press">
         <div class="horizon" aria-hidden="true"></div>
         <div class="ingot">
-          <img src="metal.webp?v=9ab113df5648"
-               srcset="metal-440.webp?v=a51a228071a9 440w, metal-768.webp?v=35ac9ecb34b6 768w, metal-1100.webp?v=586e8585a5fc 1100w, metal-1760.webp?v=f1ddd2271be9 1760w, metal.webp?v=9ab113df5648 2640w"
+          <img src="metal-1760.webp?v=f8e8ed620352"
+               srcset="metal-440.webp?v=4fc8d54a4d6d 440w, metal-768.webp?v=8864302f8b29 768w, metal-1100.webp?v=2ab77dccef48 1100w, metal-1760.webp?v=f8e8ed620352 1760w"
                sizes="(max-width: 760px) 91vw, (max-width: 1140px) 78vw, (max-width: 1367px) 68vw, 930px"
-               alt="Metal" width="2640" height="654" fetchpriority="high">
+               alt="Metal" width="1760" height="436" fetchpriority="high">
           <i class="flare"></i><i class="flare"></i><i class="flare"></i>
           <a class="reflection-note" href="web/index.html#header">
-            Reflections written in Metal
+            3D logo rendered in Metal
             <svg viewBox="0 0 46 30" aria-hidden="true"><path d="M1 2Q32 1 43 27m-10-4 10 4 1-11"/></svg>
           </a>
         </div>
@@ -297,7 +297,7 @@
     <section id="example" class="container">
         <div class="label">Interactive proof</div>
         <h2>How much can one line prove?</h2>
-        <p>Change the upper limit in <code>clamp.mlang</code>, then pick a rule. A program can pass one proof and still be wrong.</p>
+        <p>Change the upper limit in <code>clamp.metl</code>, then pick a rule. A program can pass one proof and still be wrong.</p>
         <div class="files">
           <div class="panel">
             <div class="window"><span>intent.md</span>Your instructions</div>
@@ -316,7 +316,7 @@ Input     Expected
   145     100</code></pre>
           </div>
           <div class="panel" id="demo">
-            <div class="window"><span>clamp.mlang</span>Written by your agent</div>
+            <div class="window"><span>clamp.metl</span>Written by your agent</div>
             <div class="source">
               <pre><code id="program"><em>fn</em> main(x) = clamp(x,0,<strong>100</strong>)</code></pre>
               <div class="limit">
@@ -353,7 +353,7 @@ Input     Expected
         <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/bank/README.md">Inspect the proof<svg class="i"><use href="#external"/></svg></a>
       </div>
       <div class="panel">
-        <div class="window"><span>abs.mlang</span><a id="candidate" href="bank/round0.kn" download="round0.mlang">Source ↓</a></div>
+        <div class="window"><span>abs.metl</span><a id="candidate" href="bank/round0.kn" download="round0.metl">Source ↓</a></div>
         <div class="trial">
           <p>Input <span>Expected</span><span>Returned</span></p>
           <p>2 <span>2</span><b>2</b></p>
@@ -379,7 +379,8 @@ Input     Expected
           <a href="https://github.com/ParkerrDev/metal-lang/blob/master/skills/metal-lang-improve/SKILL.md">Improve Metal<code>$metal-lang-improve</code></a>
         </div>
         <details>
-          <summary>Proof tools and Linux downloads</summary>
+          <summary>Editor, proof tools and Linux downloads</summary>
+          <p>Save new programs as <code>.metl</code>. <a href="downloads/metal-lang.vsix" download>Download the VS Code extension</a> and choose Install from VSIX in the command palette.</p>
           <p><a href="https://github.com/ParkerrDev/metal-lang/#what-if-the-cap-is-99">Install the proof tools</a> and use <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/language.md#diagnostics-and-offsets">the failing input</a> to help your agent fix a mistake.</p>
           <p>Download the four command-line tools as an unsigned experimental build for <a href="downloads/metal-linux-x86_64.tar.gz" download>x86-64</a> or <a href="downloads/metal-linux-aarch64.tar.gz" download>ARM64</a>. Check the <a href="downloads/metal-linux.sha256">SHA-256 hashes</a> and <a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/evidence/conformance-49016310363">native test results</a>.</p>
         </details>
@@ -392,7 +393,7 @@ Input     Expected
           </div>
           <button id="copy-code" aria-live="polite"><svg class="i" aria-hidden="true"><use href="#copy"/></svg><span>Copy</span></button>
         </div>
-        <div id="agent-prompt">Use Metal for this task. Read <code>skills/README.md</code> in the project's Metal checkout. If it's missing, fetch the guide here.
+        <div id="agent-prompt">Use Metal for this task. Save new programs as <code>.metl</code>. Read <code>skills/README.md</code> in the project's Metal checkout. If it's missing, fetch the guide here.
 
 <a href="https://raw.githubusercontent.com/ParkerrDev/metal-lang/master/skills/README.md">https://raw.githubusercontent.com/<wbr>ParkerrDev/metal-lang/<wbr>master/<wbr>skills/README.md</a>
 
@@ -403,8 +404,8 @@ Read the linked <code>SKILL.md</code> files for <code>metal-lang-improve</code> 
 cd metal-lang &amp;&amp;
 python3 skills/install.py &amp;&amp;
 make metal &amp;&amp;
-./metal check examples/clamp.mlang --no-solver &amp;&amp;
-./metal build examples/clamp.mlang --no-solver -o build/clamp &amp;&amp;
+./metal check examples/clamp.metl --no-solver &amp;&amp;
+./metal build examples/clamp.metl --no-solver -o build/clamp &amp;&amp;
 ./build/clamp 145</code></pre>
         </div>
         <div id="feedback" role="status"></div>
@@ -440,7 +441,7 @@ make metal &amp;&amp;
       <div>
         <div class="panel" id="cart-example">
           <div class="bar">
-            <div class="file"><img src="mark.svg?v=183f61e9228e" width="18" height="18" alt="">cart.mlang</div>
+            <div class="file"><img src="mark.svg?v=183f61e9228e" width="18" height="18" alt="">cart.metl</div>
             <div class="switch" role="group" aria-label="Cart budget">
               <button data-budget="40" aria-pressed="false">$40</button>
               <button data-budget="50" aria-pressed="true">$50</button>
@@ -460,7 +461,7 @@ make metal &amp;&amp;
             <div><strong id="budget-title">Within budget</strong><div id="budget-detail">$47 total. You have $3 left.</div></div>
           </div>
         </div>
-        <p class="caption">Two recorded compiler checks. <a href="examples/cart.kn" id="cart-download" download="cart.mlang">Download cart.mlang</a></p>
+        <p class="caption">Two recorded compiler checks. <a href="examples/cart.kn" id="cart-download" download="cart.metl">Download cart.metl</a></p>
       </div>
     </section>
 
@@ -471,7 +472,7 @@ make metal &amp;&amp;
           <h2 id="improve-title">Metal can improve itself.</h2>
           <p>Give Metal examples of what a program should do. Metal writes a few versions, tests them and combines parts of the best ones to try again.</p>
           <p>We asked Metal to pick the settings that make this search work best. On eight new tasks, it found a solution in <strong>119 of 192 runs</strong>, up from 99 with the same number of attempts. A <a class="status-link" href="#recent">separate study</a> tested how often Metal could prove its answers.</p>
-          <a class="textlink" href="examples/search.kn" download="search.mlang">Get the results in Metal<svg class="i down"><use href="#arrow"/></svg></a>
+          <a class="textlink" href="examples/search.kn" download="search.metl">Get the results in Metal<svg class="i down"><use href="#arrow"/></svg></a>
         </div>
         <div>
           <div class="panel search-panel">
@@ -529,7 +530,7 @@ make metal &amp;&amp;
         <summary>How we measured tokens, size and speed</summary>
         <p>We counted complete source files with o200k_base. Prompts and retries cost extra. The size comparison includes startup code in both Linux executables. We ran the programs on x86-64 and emulated ARM64.</p>
         <p>The speed test compared 40 pairs of runs on an Intel Core i9-14900HX. Each run tried 60,000 programs using absolute error as its score. The median time saving per pair was 9.6%. The machine reported CPU pressure and throttling. This test measures that search workload only.</p>
-        <a class="textlink" href="examples/measurements.kn" download="measurements.mlang">Download the measurements<svg class="i down"><use href="#arrow"/></svg></a>
+        <a class="textlink" href="examples/measurements.kn" download="measurements.metl">Download the measurements<svg class="i down"><use href="#arrow"/></svg></a>
       </details>
     </section>
 
@@ -1664,7 +1665,7 @@ make metal &amp;&amp;
         <h2 id="recent-title">Recent results.</h2>
         <p>The WebAssembly compiler handles three adjacent readings in one pass. On x86-64, map writes take a shorter path until two keys need the same slot.</p>
         <p class="caption">These studies are exploratory. Follow the <a href="status.html">acceptance ledger</a> for milestone requirements.</p>
-        <a class="textlink" href="examples/recent.kn" download="recent.mlang">Get the results in Metal<svg class="i down"><use href="#arrow"/></svg></a>
+        <a class="textlink" href="examples/recent.kn" download="recent.metl">Get the results in Metal<svg class="i down"><use href="#arrow"/></svg></a>
         <p class="caption"><a href="recent.json" download>Download JSON</a> for outcome counts, frame times and module hashes.</p>
       </div>
       <div>

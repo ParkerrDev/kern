@@ -6,9 +6,27 @@ Run `node check.mjs` to check the packaged programs. The examples include source
 
 Import the public API from `metal.mjs`. Keep all the SDK’s `.mjs` files in the same directory. Older imports from `slop.mjs`, `kern.mjs`, `library.mjs` and `chunks.mjs` still work. The APIs share the same implementation and Wasm formats.
 
+## Render the Metal header
+
+Open Header in the gallery and move the pointer. The 3D model, depth buffer and shader live in `header.metl`. The homepage uses `motion.metl` to track the pointer and scroll position. [Build both modules](https://github.com/ParkerrDev/metal-lang/blob/master/docs/web.md#render-the-3d-logo) or use the included binaries.
+
+```js
+import { loadMetalLibrary, supportsMetalTaskBatches } from './metal.mjs'
+import { loadHeader } from './header.mjs'
+
+const setup = await loadHeader(loadMetalLibrary, supportsMetalTaskBatches(), name => './' + name)
+const frame = setup(880, 218)
+const canvas = document.querySelector('canvas')
+canvas.width = 880
+canvas.height = 218
+canvas.getContext('2d').putImageData(frame(6650, 4468), 0, 0)
+```
+
+Call `frame(x, y)` with coordinates from 0 to 10000. Each call overwrites the previous frame. For a new size, replace the frame function with another call to `setup`. The maximum frame is 1760 by 436.
+
 ## Relight a texture
 
-The homepage uses `motion.mlang` and `silver.mlang`. Load `silver.wasm` with `loadMetalLibrary` on a browser with `supportsMetalTaskBatches()`. Pass two equally sized RGBA8 ImageData objects to `library.prepareImageFilter("shade", surface, relief)`. The relief image holds horizontal and vertical offsets centered on 128 in red and green, with gloss in blue. Call `library.bindI32("light", 4)` once and use that function to set the width, height and light position before each `frame.run()`. See the [image filter example](https://github.com/ParkerrDev/metal-lang/blob/master/docs/web.md#filter-a-canvas-image) for the full code and memory limits.
+For the separate `silver.metl` example, load `silver.wasm` with `loadMetalLibrary` on a browser with `supportsMetalTaskBatches()`. Pass two equally sized RGBA8 ImageData objects to `library.prepareImageFilter("shade", surface, relief)`. The relief image holds horizontal and vertical offsets centered on 128 in red and green, with gloss in blue. Call `library.bindI32("light", 4)` once and use that function to set the width, height and light position before each `frame.run()`. See the [image filter example](https://github.com/ParkerrDev/metal-lang/blob/master/docs/web.md#filter-a-canvas-image) for the full code and memory limits.
 
 ## Call several functions from one module
 

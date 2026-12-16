@@ -1,0 +1,38 @@
+{
+  "name": "Metal Lang",
+  "scopeName": "source.metal-lang",
+  "fileTypes": ["metl"],
+  "patterns": [
+    { "name": "comment.line.number-sign.metal-lang", "match": "#.*$" },
+    { "name": "comment.line.double-slash.metal-lang", "match": "//.*$" },
+    {
+      "name": "string.quoted.double.metal-lang",
+      "begin": "\"", "end": "\"|$",
+      "patterns": [{ "name": "constant.character.escape.metal-lang", "match": "\\\\." }]
+    },
+    {
+      "match": "\\b(fn|proc|law|never|axiom|def)\\s+([A-Za-z_][A-Za-z_0-9]*)",
+      "captures": {
+        "1": { "name": "storage.type.function.metal-lang" },
+        "2": { "name": "entity.name.function.metal-lang" }
+      }
+    },
+    {
+      "match": "\\b(enum|layout)\\s+([A-Za-z_][A-Za-z_0-9]*)",
+      "captures": {
+        "1": { "name": "storage.type.metal-lang" },
+        "2": { "name": "entity.name.type.metal-lang" }
+      }
+    },
+    { "name": "keyword.control.metal-lang", "match": "\\b(if|else|while|fold|in|return|try|match)\\b" },
+    { "name": "keyword.other.contract.metal-lang", "match": "\\b(spec|ens|req|prove|law|never|inv)\\b" },
+    { "name": "storage.type.metal-lang", "match": "\\b(task|buf|words|list|let|var|borrow|keep|table|map32|raw|secret)\\b" },
+    { "name": "support.type.primitive.metal-lang", "match": "\\b(bool|int|nat|[iu](?:8|16|32|64)|f(?:32|64))\\b" },
+    { "name": "constant.language.metal-lang", "match": "\\b(true|false|out)\\b" },
+    { "name": "constant.numeric.metal-lang", "match": "\\b(?:0[xX][a-fA-F0-9]+|[0-9]+)u?\\b" },
+    { "name": "support.function.metal-lang", "match": "\\b(clamp|min|max|bit|bor|bxor|bnot|shl|shr|len|read|write|byte|number|putnum|sqrt|to_bits|from_bits|bitcast_[iu]64|(?:load|store)(?:16|32|64)|countbyte|findbyte)(?=\\s*\\()" },
+    { "name": "variable.function.metal-lang", "match": "\\b[A-Za-z_][A-Za-z_0-9]*(?=\\s*\\()" },
+    { "name": "keyword.operator.metal-lang", "match": "==|!=|<=|>=|&&|\\|\\||[-+*/%!=<>]" },
+    { "name": "punctuation.separator.metal-lang", "match": "[,;:]" }
+  ]
+}

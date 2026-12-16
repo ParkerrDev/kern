@@ -49,6 +49,39 @@ for (const [initial, target] of [[0,10000], [10000,0], [999,1000]]) {
   assert.equal(x,target)
 }
 
+// Both builds must tilt the mesh, preserve the counter of the A and agree
+// on every pixel when the same depth buffer is reused at a different size.
+const single = await loadMetalLibrary(await read('header-scalar.wasm'))
+const { project, pixel } = single.instance.exports
+assert.equal(project(1761, 436, 0, 0), 0)
+assert.equal(project(1760, 437, 0, 0), 0)
+assert.equal(project(880, 218, -1, 0), 0)
+const batchHeader = supportsMetalTaskBatches() && await loadMetalLibrary(await read('header.wasm'))
+for (const [width, height] of [[880, 218], [440, 109]]) {
+  const count = width * height
+  const block = batchHeader && batchHeader.bindMapI32('pixel', 1).prepareMap(count)
+  if (block) for (let i = 0; i < count; i++) block.input[i] = i
+  const areas = new Set()
+  for (const [x, y] of [[6650, 4468], [0, 0], [10000, 11000]]) {
+    assert.equal(project(width, height, x, y), 49)
+    assert.equal(pixel(-1), 0)
+    assert.equal(pixel(count), 0)
+    const pixels = Int32Array.from({ length: count }, (_, i) => pixel(i))
+    const area = pixels.reduce((n, value) => n + (value !== 0), 0)
+    assert.ok(area > count * 0.4 && area < count * 0.5)
+    areas.add(area)
+    if (width === 880 && x === 6650) {
+      assert.equal(pixel(67 * width + 625), 0)
+      assert.notEqual(pixel(100 * width + 615), 0)
+    }
+    if (block) {
+      assert.equal(batchHeader.instance.exports.project(width, height, x, y), 49)
+      assert.deepEqual(block.run(), pixels)
+    }
+  }
+  assert.equal(areas.size, 3)
+}
+
 if (supportsMetalTaskBatches()) {
   const silver = await loadMetalLibrary(await read('silver.wasm'))
   const light = silver.bindI32('light',4)

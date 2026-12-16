@@ -7,7 +7,7 @@
   const stars = logo?.querySelectorAll(".flare");
   const controls = ".pitch .actions a, .btn.primary, .headline > a, #run-abs, #copy-code, #sprint-replay, .mast a[download]";
   let engine, loading, visible = false, pointer, frame, last;
-  let x = 3800, y = 4200, lastWidth;
+  let x = 6650, y = 4468, lastWidth;
   const lit = new Map();
 
   function schedule() {

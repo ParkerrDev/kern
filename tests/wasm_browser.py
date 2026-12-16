@@ -717,7 +717,7 @@ def check_gallery(page):
     for name in ("header", "eclipse", "contours", "prism", "halftone", "ripples"):
         page.locator(f'.examples a[href="#{name}"]').click()
         page.wait_for_selector(f'.examples a[href="#{name}"][aria-current]')
-        source = {"header": "effects/silver.mlang", "ripples": "web/ripples.kn"}.get(name, f"web/{name}.mlang")
+        source = {"header": "effects/header.metl", "ripples": "web/ripples.kn"}.get(name, f"web/{name}.metl")
         page.wait_for_function("""s => document.querySelector('#source').textContent === s &&
           document.querySelector('output').textContent.includes('ms compute')""",
                                arg=(ROOT / source).read_text())
@@ -798,8 +798,8 @@ def check_offline_shader(browser, file, binaries, selected):
         assert saved.value.suggested_filename == selected
         assert saved.value.path().read_bytes() == binaries[selected]
         with page.expect_download() as source:
-            page.locator('a[download="ripples.mlang"]').click()
-        assert source.value.suggested_filename == "ripples.mlang"
+            page.locator('a[download="ripples.metl"]').click()
+        assert source.value.suggested_filename == "ripples.metl"
         assert source.value.path().read_bytes() == (ROOT / "web/ripples.kn").read_bytes()
         assert not failed, failed
         # Reduced motion freezes the initial phase. Check every displayed pixel
@@ -950,28 +950,22 @@ def test_wordmark(browser):
           const x = document.querySelector('.press').style.getPropertyValue('--glint')
           return parseFloat(x) < 30
         }""")
-        batches = page.evaluate("""async () => {
-          const sdk = await import('/web/metal.mjs')
-          return sdk.supportsMetalTaskBatches()
-        }""")
         frame = "() => document.querySelector('.ingot canvas').toDataURL()"
-        if batches:
-            page.wait_for_selector(".ingot canvas")
-            before = page.evaluate(frame)
+        page.wait_for_selector(".ingot canvas")
+        before = page.evaluate(frame)
         page.mouse.move(845, 200)
         page.wait_for_function("""() =>
           parseFloat(document.querySelector('.press').style.getPropertyValue('--glint')) > 75""")
-        if batches:
-            assert page.evaluate(frame) != before
-            # Resize across sources while the old frame is visible, then resize back.
-            for width in (390, 1120):
-                page.set_viewport_size({"width": width, "height": 800})
-                page.wait_for_function("""() => {
-                  const img = document.querySelector('.ingot img')
-                  const canvas = document.querySelector('.ingot canvas')
-                  return img.complete && img.naturalWidth && canvas?.height &&
-                    canvas.width === Math.round(img.getBoundingClientRect().width * 1.5)
-                }""")
+        assert page.evaluate(frame) != before
+        # Resize across sources while the old frame is visible, then resize back.
+        for width in (390, 1120):
+            page.set_viewport_size({"width": width, "height": 800})
+            page.wait_for_function("""() => {
+              const img = document.querySelector('.ingot img')
+              const canvas = document.querySelector('.ingot canvas')
+              return img.complete && img.naturalWidth && canvas?.height &&
+                canvas.width === Math.max(880, Math.round(img.getBoundingClientRect().width * 1.5))
+            }""")
         page.evaluate("scrollTo(0, 175)")
         page.wait_for_function("""() =>
           parseFloat(document.querySelector('.press').style.getPropertyValue('--glint')) < 60""")
