@@ -1,5 +1,8 @@
 # Counting palindromes around equal runs
 
+The [loop guard comparison](cache.md) tests four variants down to
+155 tokens. Guard order changed register use and large-batch time.
+
 The [158-token follow-up](start.md) saves five tokens and compares
 eight programs on two input pools. The large-batch C lead remains.
 

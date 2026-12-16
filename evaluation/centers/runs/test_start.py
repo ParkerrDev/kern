@@ -36,16 +36,25 @@ class Start(unittest.TestCase):
                 "propext, Classical.choice, Quot.sound": "length guard pair same",
             })
 
+    def test_cache_proof(self):
+        sys.path.insert(0, str(HERE.parents[2] / "tests"))
+        try:
+            from call_registers import replay_model
+        finally:
+            sys.path.pop(0)
+        with tempfile.TemporaryDirectory() as tmp:
+            replay_model(Path(tmp), "RunEnd", {"propext, Quot.sound": "outer run outward"})
+
     def test_outputs(self):
         inputs = rows()
         self.assertEqual(len(inputs), 2901)
         with tempfile.TemporaryDirectory(dir="build") as tmp:
             exe = Path(tmp)/"program"
             single = Path(tmp)/"each.kn"
-            for stem in ("start", "divide", "advance"):
+            for stem in ("start", "divide", "advance", "cache", "reload", "cache_gt", "reload_gt"):
                 src = HERE/(stem+".kn")
                 self.assertEqual(subprocess.check_output(["build/metalfmt", src]), src.read_bytes())
-                pos, v = ("p", "v") if stem == "start" else ("pos", "total")
+                pos, v = ("p", "v") if stem not in ("advance", "divide") else ("pos", "total")
                 text = src.read_text().replace(f"    say({v});", "")
                 single.write_text(text.replace(f"{pos} += 1;", f"say({v}); {v} = 0; {pos} += 1;"))
                 for cc, target, runner in (("./metal", "x86_64", []),
@@ -65,41 +74,50 @@ class Start(unittest.TestCase):
                                                        check=True, timeout=20)
                                 self.assertEqual(reply.stderr, b"")
                                 self.assertEqual(reply.stdout, "".join(f"{y}\n" for y in expected).encode())
-                        bad = subprocess.run([*runner, exe, "ok", "x"*257], capture_output=True, timeout=20)
-                        self.assertEqual((bad.returncode, bad.stdout), (2, b""))
-                        self.assertIn(b"task failed", bad.stderr)
+                        for n in (257, 258):
+                            bad = subprocess.run([*runner, exe, "ok", "x"*n], capture_output=True, timeout=20)
+                            self.assertEqual((bad.returncode, bad.stdout), (2, b""))
+                            self.assertIn(b"task failed", bad.stderr)
 
     def test_schedule(self):
+        from .start import CACHE, NAMES
+
+        for names in (NAMES, CACHE):
+            self.check_schedule(names)
+
+    def check_schedule(self, names):
         from collections import Counter, defaultdict
         from itertools import pairwise, permutations
-        from .start import NAMES, PHASES, trials
+        from .start import PHASES, trials
 
         for session in (1, 2):
             groups = defaultdict(list)
-            for key, k, order, args, _ in trials(session):
+            for key, k, order, args, _ in trials(session, names):
                 self.assertEqual(len(args), 0 if key == "empty" else
                                  1 if key in ("build", "single") else int(key[5:]))
-                self.assertCountEqual(order, NAMES)
+                self.assertCountEqual(order, names)
                 if k >= 0:
                     groups[key].append(order)
             self.assertEqual({key: len(v) for key, v in groups.items()}, PHASES)
             for orders in groups.values():
                 count = len(orders)//8
                 for positions in zip(*orders, strict=True):
-                    self.assertEqual(Counter(positions), {name: count for name in NAMES})
+                    self.assertEqual(Counter(positions), {name: count for name in names})
                 self.assertEqual(Counter(p for row in orders for p in pairwise(row)),
-                                 {p: count for p in permutations(NAMES, 2)})
+                                 {p: count for p in permutations(names, 2)})
 
     def test_budgets(self):
         import tiktoken
-        from .start import NAMES, source
+        from .start import CACHE, NAMES, source
 
         enc = tiktoken.get_encoding("o200k_base")
-        costs = {name: len(enc.encode(source(name).read_text())) for name in NAMES}
-        self.assertEqual(costs, {"start.kn": 158, "short.kn": 163, "divide.kn": 154,
+        costs = {name: len(enc.encode(source(name).read_text())) for name in set(NAMES+CACHE)}
+        self.assertEqual(costs, {"cache.kn": 160, "cache_gt.kn": 160,
+                                 "reload.kn": 155, "reload_gt.kn": 155,
+                                 "start.kn": 158, "short.kn": 163, "divide.kn": 154,
                                  "advance.kn": 160, "short.c": 170, "short.go": 136,
                                  "centers.c": 160, "centers.go": 125})
-        for name in ("start.kn", "divide.kn", "advance.kn"):
+        for name in ("start.kn", "divide.kn", "advance.kn", *CACHE[:4]):
             self.assertLessEqual(costs[name], min(costs["short.c"], costs["centers.c"]))
 
     def test_peer_answers(self):
@@ -135,22 +153,36 @@ class Start(unittest.TestCase):
                         self.assertEqual(result.stderr, b"")
 
     def test_reports(self):
-        from .start import NAMES, builds, digest, load, trials
+        from .start import NAMES
 
         pins = (
             "2203953e589965a9a024c84820fa4ad78634eb21c706ede86ceb887fbf08d888",
             "d42e2871d773c1e188547a40d39212a6a1d73f40140c6f03b896ee61d82d3fa9",
         )
-        first = load(1)
+        self.check_reports("start", NAMES, pins)
+
+    def test_cache_reports(self):
+        from .start import CACHE
+
+        pins = (
+            "a6f0a64c59bebe7ed92a8eb7697936b71a9d8504cb7444f7bb6835bc0d4ea3d0",
+            "18fea3df3566ac936fe88bb1b687165ba1bbb9e793889f915839c1e1ec51faa6",
+        )
+        self.check_reports("cache", CACHE, pins)
+
+    def check_reports(self, prefix, names, pins):
+        from .start import builds, digest, load, trials
+
+        first = load(1, prefix)
         for session, pin in enumerate(pins, 1):
-            self.assertEqual(digest(HERE/f"start{session}.json.gz"), pin)
-            data = load(session)
+            self.assertEqual(digest(HERE/f"{prefix}{session}.json.gz"), pin)
+            data = load(session, prefix)
             self.assertEqual(data["session"], session)
             self.assertEqual(data["host"]["acceptance"], "NOT_RUN")
             for key in ("images", "timer", "compiler", "cpu"):
                 self.assertEqual(data[key], first[key])
-            self.assertEqual(set(data["images"]), set(NAMES))
-            for row, item in zip(data["rows"], trials(session), strict=True):
+            self.assertEqual(set(data["images"]), set(names))
+            for row, item in zip(data["rows"], trials(session, names), strict=True):
                 key, k, order, args, y = item
                 self.assertEqual(row[:3], [key, k, y])
                 self.assertEqual(list(row[3]), order)
@@ -159,4 +191,4 @@ class Start(unittest.TestCase):
                     self.assertGreater(counters[0], 0)
                     self.assertTrue(all(type(x) is int and x >= 0 for x in counters))
         with tempfile.TemporaryDirectory(dir="build") as tmp:
-            self.assertEqual(builds(Path(tmp)), first["images"])
+            self.assertEqual(builds(Path(tmp), names), first["images"])

@@ -1,0 +1,28 @@
+task {
+  buf a[257];
+  var v;
+
+  proc main() {
+    var p = 1;
+    while p < argc() {
+      a[arg(p, a)] = 0;
+      var i = 0;
+      while a[i] != 0 {
+        var l = i;
+        while a[l] == a[i] {
+          i += 1;
+          v += i - l;
+        }
+        var r = i;
+        while l > 0 && a[l - 1] == a[r] {
+          v += 1;
+          l -= 1;
+          r += 1;
+        }
+      }
+      p += 1;
+    }
+    say(v);
+    return 0;
+  }
+}
