@@ -268,4 +268,76 @@ theorem committed (s : Region) (m : Memory) (calls : List Request) :
   have bound := (boundedRun s ⟨m, 0⟩ writes (Nat.zero_le _)).2
   exact ⟨ite_eq_left ⟨rfl, bound⟩, bound⟩
 
+/- In chunk mode the host fills a bounded block with short reads. An
+   incomplete final block is dispatched before the zero-length EOF. -/
+theorem fillBlock (cap used got : Nat) (room : used < cap) (bound : cap ≤ 536870912)
+    (shortRead : got ≤ cap - used) :
+    used + got ≤ cap ∧ used + got < 2^32 ∧
+    (got > 0 → cap - (used + got) < cap - used) ∧
+    (used + got = 0 ↔ used = 0 ∧ got = 0) := by omega
+
+theorem directRead (q : Request) (s : Region)
+    (ok : valid q s 0) (op : q.op = .read) (whole : q.count = s.size) :
+    amount q s 0 = some s.size ∧ amount q s s.size = some 0 := by
+  have last : valid q s s.size := by
+    unfold valid at *
+    obtain ⟨a,b,c,d,e,f,g,_⟩ := ok
+    exact ⟨a,b,c,d,e,f,g,Nat.le_refl _⟩
+  simp [readResult q s _ ok op, whole, atEOF q s last op]
+
+/- A step reports its status and cursors. 'wrote' is the increase of
+   the output cursor, which is monotone by boundedRun. Model the final
+   main call separately, so empty input still checks the EOF result. -/
+structure Step where
+  size : Nat
+  consumed : Nat
+  status : Nat
+  wrote : Nat
+
+def complete (s : Step) : Prop := s.status = 0 ∧ s.consumed = s.size
+instance (s : Step) : Decidable (complete s) := by unfold complete; infer_instance
+
+def transaction (cap : Nat) (eof : Step) : Nat → List Step → Option Nat
+  | used, [] =>
+    if eof.size = 0 ∧ complete eof ∧ used + eof.wrote ≤ cap
+    then some (used + eof.wrote) else none
+  | used, s :: rest =>
+    if s.size > 0 ∧ complete s ∧ used + s.wrote ≤ cap
+    then transaction cap eof (used + s.wrote) rest else none
+
+theorem publication (cap used total : Nat) (steps : List Step) (eof : Step) :
+    transaction cap eof used steps = some total ↔
+      (∀ s ∈ steps, s.size > 0 ∧ complete s) ∧ eof.size = 0 ∧ complete eof ∧
+      total = used + (steps.map Step.wrote).sum + eof.wrote ∧ total ≤ cap := by
+  induction steps generalizing used with
+  | nil =>
+    simp only [transaction, List.map_nil, List.sum_nil, Nat.add_zero, List.not_mem_nil,
+      false_implies, implies_true, true_and]
+    split <;> simp_all <;> omega
+  | cons s rest ih =>
+    simp only [transaction, List.map_cons, List.sum_cons, List.forall_mem_cons]
+    split
+    · rename_i good
+      rw [ih]
+      constructor
+      · rintro ⟨a,b,c,d,e⟩
+        exact ⟨⟨⟨good.1, good.2.1⟩, a⟩, b, c, by omega, e⟩
+      · rintro ⟨a,b,c,d,e⟩
+        exact ⟨a.2, b, c, by omega, e⟩
+    · rename_i bad
+      simp only [reduceCtorEq, false_iff]
+      rintro ⟨⟨⟨hs, hc⟩, _⟩, _, _, h, t⟩
+      exact bad ⟨hs, hc, by omega⟩
+
+theorem discard (cap used : Nat) (steps : List Step) (eof : Step)
+    (failed : ¬complete eof ∨ ∃ s ∈ steps, ¬complete s) :
+    transaction cap eof used steps = none := by
+  cases h : transaction cap eof used steps with
+  | none => rfl
+  | some n =>
+    have ok := (publication _ _ _ _ _).mp h
+    rcases failed with bad | ⟨s, mem, bad⟩
+    · exact False.elim (bad ok.2.2.1)
+    · exact False.elim (bad (ok.1 s mem).2)
+
 end KernStream

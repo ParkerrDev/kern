@@ -33805,7 +33805,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "e8f46e7a530a1c6153d000b47fe55dd898e6a545cf6ebb8013657a0c1b514d55"
+      "sha256": "8c96a7fb4de9dc129262e938cb3a6694bdf1784615841e092bb95ddc6918b4e2"
     },
     "network": {
       "label": "Transfer client limits",
@@ -39265,12 +39265,12 @@
     "streamGuide": {
       "label": "Checking a compiled stream bridge",
       "path": "native/stream/README.md",
-      "sha256": "a8cb69f9b6699caad185cfcd1243678912d18ff00fede0efdbba9f78f25b2a41"
+      "sha256": "ce98cc781c049fc3011b1c20949b2d223d7ae6e323eff990fa20be017602df06"
     },
     "channelModel": {
       "label": "Stream extents, errors and memory updates",
       "path": "proofs/Stream.lean",
-      "sha256": "5346321f50963814f33509f55e5039da04502031fdf4af8f9d1b627d74be50af"
+      "sha256": "285f70091999aa2c3d3e7dd7db46bdb6d2085b93c398e195fb29c6895b6608b0"
     },
     "streamLoops": {
       "label": "Native copy loops on disjoint ranges",
@@ -39930,7 +39930,7 @@
     "scanArm": {
       "label": "Native AArch64 task helpers",
       "path": "native/aarch64/templates.s",
-      "sha256": "3a6f6523b157659da24cafdd9f39752ff10879643ae0ae4c8fc136ec167e77f4"
+      "sha256": "c3110020a9c684ba4426f96cbe8d65e45fe06824894470d81061c57a218c8963"
     },
     "seqExample": {
       "label": "Reverse, map and append in Kern",

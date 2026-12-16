@@ -972,7 +972,7 @@ ws_raw_body:
 ws_no_vector:
     error "E08 task SIMD requires a vector byte operation, wrap_sum64, an eligible floating-point batch or an optimized rolling window"
 ws_chunks_usage:
-    error "E08 --chunks requires --target wasm32 --io --stream and proc chunk() or proc chunk(n) with buf input"
+    error "E08 --chunks requires an explicit --target, --io --stream and proc chunk() or proc chunk(n) with buf input"
 
 # The optional i32 after the error slot blocks calls after a fault.
 # The general path sets it on entry and clears it on success.

@@ -812,7 +812,7 @@ The report counts successful input and output bytes, calls including the last st
 | `proc chunk()` | Use `read` until it returns zero for the current chunk. Success with unread input traps. | [UTF-8 validation](../examples/utf8.kn) |
 | `proc chunk(n)` | Declare `buf input[N]`. The host fills its first `n` bytes directly. Bytes beyond `n` may retain previous contents. `read` sees EOF. | [Line count](../examples/linecount.kn) |
 
-Both procedures return an i64 status. Zero means success. Status 1 through 255 ends the session. Task variables and buffers persist, while procedure locals start fresh. The host calls `proc main()` once at end of input to flush pending state. A native executable starts at `main`, so the examples also call `chunk` from `main` to handle native stdin.
+Both procedures return an i64 status. Zero means success. Status 1 through 255 ends the session. Task variables and buffers persist, while procedure locals start fresh. The host calls `proc main()` once at end of input to flush pending state. The [native chunk host](../native/stream#chunked-input) accepts the same two entry forms and buffers the entire output until success. Ordinary native executables start at `main`, so the examples also call `chunk` from `main` to handle standard input.
 
 On the calling thread, `loadMetalChunks(source)` provides the same `pipe` method and a manual interface. Call `const session = task.open(options)` with the per-step limits, `session.push(nonemptyBytes)` for each part and `session.finish()` once. Each result contains `status`, `fault` and an owned `output`. `session.chunkSize` reflects the declared buffer capacity. A failed push closes the session. `session.abort()` discards it.
 

@@ -98,12 +98,24 @@ Add `--simd` when building for a host with SIMD support.
 | `W C 2` | `-w count 2` |
 | `W E 3 WARN` | `-w eq 3 WARN` |
 | `W L 4 5##` | `-w like 4 5##` |
+| `R 3 apiweb` | `sub api web` |
 
-All eight operations accept either separator mode. The filters `E` and
+All nine operations accept either separator mode. The filters `E` and
 `L` compare a whole field and preserve the original row spacing. After
 the column and a tab, the rest of the header is the pattern (0 to 4,096
 bytes). `E` compares literal bytes. In `L`, `#` matches one ASCII digit
 and `?` matches any one byte. A missing field compares as empty.
+
+`R` replaces nonoverlapping literal occurrences in each original record,
+from left to right. After the length and a tab, put the search bytes
+immediately followed by the replacement. The length counts the search
+bytes only (1 to 4,096). The replacement may contain 0 to 4,096 bytes.
+Both may include tabs and zero bytes. Neither may include LF.
+
+```sh
+printf 'R\t3\tapiweb\n/api/v1/api' | build/fields
+# /web/v1/web
+```
 
 The header requires LF. The last data record may omit it. Field numbers
 start at one and stop at 4,096. A request can name up to 64 columns,
@@ -118,26 +130,45 @@ The processor holds one incomplete record between 64 KiB reads. A record
 may contain up to 16 MiB before LF. Grouping allows 131,072 distinct
 keys and 8 MiB of key bytes. Its table and the record buffer reserve
 about 29 MiB of task storage even for a small request. The
-[host](../native/stream) buffers the entire request and response
-separately. The default native input limit includes the header. Increase
-`--input-limit` to accommodate a maximum-size record. An invalid request,
-overflow or exhausted capacity returns status 2 and publishes no output.
-The replay uses a 48 MiB input limit (`--input-limit 50331648`) and
-a 32 MiB output limit. The longest whitespace table is 33,807,098 bytes.
+[default host](../native/stream) buffers the request and response
+separately. The input limit includes the header. The buffered replay
+uses a 48 MiB input limit and a 32 MiB output limit.
+
+For larger tables use [chunked input](../native/stream#chunked-input).
+The program keeps incomplete lines, including a split header, until
+the next read. At EOF it processes a final record without LF.
+
+```sh
+python3 -B -m native.stream.build utilities/stream_fields.kn --target x86_64-linux --chunks --input-limit 1048576 -o build/blocks
+printf 'S\t2\nx\t12\ny\t-4' | build/blocks
+# 8
+```
+
+The native host returns 2 without publishing bytes on an invalid
+request, overflow or exhausted capacity. The [Wasm replay](../tests/stream_blocks.mjs)
+also holds output until success. A regular [Wasm pipe](web.md#choose-the-chunk-entry)
+can publish earlier steps before a later step fails.
 
 ### Checking the results
 
-The [runner](../tests/stream_fields.py) regenerated 12 tables, verified
-their SHA-256 digests and ran the pinned Blood bawk commands. All four
-builds matched all 47 archived results, covering 12 [sparse queries](../bench/cli-sparse-fields.json),
+The [runner](../tests/stream_fields.py) regenerated 15 tables, verified
+their SHA-256 digests and ran the pinned Blood bawk commands. Chunked
+input matched 57 archived results on Linux x86-64, AArch64 under QEMU
+and scalar and SIMD Wasm in Node. These include all ten [original field
+jobs](../bench/cli-fields.json). The largest sums column six across
+12,890,265 records in 1,132,000,000 bytes. Blocks were at most 1 MiB.
+These ten jobs used a 64 MiB total output limit.
+
+Both buffered and chunked builds matched the other 47 results across 12 [sparse queries](../bench/cli-sparse-fields.json),
 20 [two-column queries](../bench/cli-field-pairs.json) and 15
 [whitespace queries](../bench/cli-words.json). The [whitespace fixtures](../evaluation/cli/word_inputs.py)
 also check Python against GNU awk. The archives allow unordered mean and
 count results. The runner checks the groups first, then requires Metal
 to emit them in first appearance order.
 
-Each build passed 281 cases including 103 errors on Linux x86-64,
-AArch64 under QEMU and scalar and SIMD Wasm in Node.
+Each of the eight builds passed 311 cases including 112 errors.
+The runner also splits headers and records with block sizes of 1, 3,
+17 and 127 bytes on x86-64 and both Wasm profiles.
 [Linked entry points](../tests/stream_abi.py) passed ten valid requests
 and four errors per CPU and OS in Unicorn for Linux, macOS and Windows.
 Native macOS and Windows runs remain open. The [Lean model](../proofs/StreamFields.lean)
@@ -146,23 +177,25 @@ decimal magnitude, slot insertion bounds and clearing a tracked table.
 It assumes correct byte searches, copies and host transfers. It does
 not prove the parser, hashing, rounding or machine code.
 
-Supporting both separators and three more operations costs 69,656
-additional bytes of native task storage on each CPU compared with
-[the five-operation version](https://github.com/ParkerrDev/metal-lang/blob/0b91d12b/utilities/stream_fields.kn).
-The scalar Wasm module grew from 13,091 to 14,544 bytes. The SIMD module
-grew from 13,836 to 15,415 bytes.
+Compared with [the previous processor](https://github.com/ParkerrDev/metal-lang/blob/434dcaea/utilities/stream_fields.kn),
+replacement and chunk state add 4,112 bytes of native task storage.
+The current x86-64 module is 23,307 bytes buffered and 23,327 bytes
+chunked. On AArch64 those sizes are 31,384 and 31,404 bytes. Each
+native block pays another module checksum check.
 
 These are local, unscored correctness checks. The header and buffered
 host change the work at launch. The CLI timing results do not apply
 to this program. To repeat the checks, install Lean 4.34.0, Node, WABT,
-QEMU and the [native build tools](../native/stream). The optional last
-command needs GNU awk, bubblewrap and the exact Linux x86-64 bawk binary
-pinned in all three studies. Put temporary files on a disk with space for the inputs.
+QEMU and the [native build tools](../native/stream). The two replay commands
+need GNU awk, bubblewrap and the exact Linux x86-64 bawk binary pinned
+in all four studies. Set `TMPDIR` to a directory on disk with at least
+2 GiB free. The final command runs the original ten jobs separately.
 
 ```sh
 make -j1 stream-test
 python3 -B tests/stream_fields.py
-python3 -B tests/stream_fields.py --blood /path/to/bawk
+python3 -B tests/stream_fields.py --chunks --blood /path/to/bawk
+python3 -B tests/stream_fields.py --large --blood /path/to/bawk
 ```
 
 ## Streaming limits

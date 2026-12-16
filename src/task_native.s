@@ -68,9 +68,63 @@ stream_init:
     dual SFAULT,0x41,0xff,0x67,8
     ret
 
+# Both entries run under the same floating point wrapper and fault
+# continuation. The host sends nonempty chunks, then a single EOF.
+stream_chunk_entry:
+    cmp qword ptr [ws_chunk_index],0
+    je ws_chunks_usage
+    mov rax,[t_main]
+    mov rdx,[code_end]
+    mov [t_main],rdx
+    dual SSTEP,0x49,0x83,0x7f,40,0,0x0f,0x84    # cmp [r15+40],0 / je main
+    call t_relative
+    mov rax,[ws_chunk_index]
+    cmp qword ptr [ws_direct_cap],0
+    je t_jump
+
+    # chunk(n) uses the bridge read with the declared input extent.
+    # Check the complete transfer before passing n on the private stack.
+    add qword ptr [stack_budget],16
+    cmp qword ptr [stack_budget],1048576
+    ja large
+    mov rax,[ws_direct_base]
+    cmp qword ptr [arm_target],0
+    jne 1f
+    emit 0x49,0x8d,0xb7                         # lea rsi,[r15+input]
+    call imm32
+    emit 0xba                                   # mov edx,capacity
+    mov rax,[ws_direct_cap]
+    call imm32
+    emit 0x31,0xff,0x31,0xc9,0x4d,0x8b,0x47,40  # fd=offset=0, r8=length
+    jmp 2f
+1:  mov ecx,0xd2800001
+    call arm_immediate
+    mov rax,[ws_direct_cap]
+    mov ecx,0xd2800002
+    call arm_immediate
+    arm SREADARG
+2:  dual SREAD,0x41,0xff,0x57,16
+    # Reject a read error independently of the host length word.
+    dual TOK,0x48,0x85,0xc0,0x0f,0x88
+    call t_long_reject
+    dual SREADSIZE,0x49,0x3b,0x47,40,0x0f,0x85  # cmp rax,[r15+40] / jne fault
+    call t_long_reject
+    dual PUSH,0x50
+    mov rax,[ws_chunk_index]
+    call t_direct_call
+    dual SRETURN,0x59,0xc3                     # discard argument and return
+    ret
+
 stream_finish:
     mov dword ptr [image],0x314d534b
-    mov eax,62
+    cmp qword ptr [w_chunks],0
+    je 2f
+    mov dword ptr [image],0x3143534b
+    # Include the direct input capacity in the checksum. Zero means
+    # the procedure consumes the input through ordinary checked reads.
+    mov rax,[ws_direct_cap]
+    call imm32
+2:  mov eax,62
     cmp qword ptr [arm_target],0
     je 1f
     mov eax,183
@@ -339,7 +393,10 @@ t_specialize_cache:
 
 task_finish:
     call t_specialize_cache
-    call t_float_entry
+    cmp qword ptr [w_chunks],0
+    je 1f
+    call stream_chunk_entry
+1:  call t_float_entry
     cmp qword ptr [stream_mode],0
     jne stream_finish
     cmp qword ptr [allow_net],0
@@ -433,7 +490,10 @@ t_hole:
 t_prologue:
     cmp qword ptr [wasm_target],0
     jne wasm_begin
-    dual ENTER,0x55,0x48,0x89,0xe5,0x48,0x81,0xec
+    cmp qword ptr [w_chunks],0
+    je 2f
+    call stream_bind_chunk
+2:  dual ENTER,0x55,0x48,0x89,0xe5,0x48,0x81,0xec
     call t_hole
     cmp qword ptr [arm_target],0
     je 1f

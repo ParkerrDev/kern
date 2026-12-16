@@ -31,9 +31,22 @@ audit_image:
     sub rcx,offset image
     cmp rcx,41
     jb bad_image
-    cmp dword ptr [image],0x314d534b
+    cmp dword ptr [image],0x3143534b
+    jne 1f
+    # KSC1 adds a capacity word before the trailer, outside the code.
+    mov eax,[image+12]
+    lea rdx,[rcx-12]
+    cmp rax,rdx
+    jae bad_image
+    mov eax,[image+rcx-12]
+    add rax,80
+    mov edx,[image+8]
+    cmp rax,rdx
+    ja bad_image
+    jmp 2f
+1:  cmp dword ptr [image],0x314d534b
     jne .Laudit_pure
-    cmp dword ptr [image+8],80
+2:  cmp dword ptr [image+8],80
     jb bad_image
     cmp dword ptr [image+8],536870912
     ja bad_image

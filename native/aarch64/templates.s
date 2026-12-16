@@ -71,6 +71,25 @@ op_MEDIAN:
     cmp x0,x3
     csel x0,x0,x3,ge
 
+// Chunked stream entry. Zero length calls main. The compiler inserts
+// branches to main and the fault continuation after the two tests.
+op_SSTEP:
+    ldr x4,[x26,#40]
+    cbnz x4,.+8
+op_SREADARG:
+    str x30,[x28,#-8]!
+    mov x0,#0
+    add x1,x26,x1
+    mov x3,#0
+op_SREADSIZE:
+    ldr x4,[x26,#40]
+    cmp x0,x4
+    b.eq .+8
+op_SRETURN:
+    ldr x30,[x28,#8]
+    add x28,x28,#16
+    ret
+
 // Keep SP aligned. x28 is Kern's private word stack, x29 the frame base.
 // The compiler inserts MOVZ x2, #words between ENTER and FRAME.
 op_ENTER:

@@ -140,7 +140,39 @@ static int run(void) {
     }
 }
 #else
-static int run(void) {
+#ifdef KERN_CHUNKS
+_Static_assert(KERN_INPUT > 0, "missing chunk buffer");
+
+/* Complete short reads before dispatch, so pipe fragmentation cannot
+   change chunk boundaries. Carry output forward until EOF commits it. */
+static int process(void) {
+    task.streams.input = input;
+    task.streams.output = output;
+    task.streams.capacity = KERN_OUTPUT;
+    int eof = 0;
+    for (;;) {
+        unsigned length = 0;
+        while (!eof && length < KERN_INPUT) {
+            long n = transfer(0, input + length, KERN_INPUT - length);
+            if (n < 0)
+                return 2;
+            if (n == 0)
+                eof = 1;
+            length += (unsigned)n;
+        }
+        task.streams.length = length;
+        task.streams.consumed = 0;
+        int status = kern_stream(&task);
+        if (status)
+            return status;
+        if (task.streams.consumed != length || task.streams.produced > KERN_OUTPUT)
+            return 2;
+        if (length == 0)
+            return 0;
+    }
+}
+#else
+static int process(void) {
     /* Reading one extra byte distinguishes an exact fit from truncation. */
     unsigned length = 0;
     while (length < sizeof(input)) {
@@ -158,7 +190,12 @@ static int run(void) {
     task.streams.length = length;
     task.streams.output = output;
     task.streams.capacity = KERN_OUTPUT;
-    int status = kern_stream(&task);
+    return kern_stream(&task);
+}
+#endif
+
+static int run(void) {
+    int status = process();
     if (status)
         return status;
     Word size = task.streams.produced;

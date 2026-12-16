@@ -45,6 +45,8 @@ Place pure functions, mathematical definitions and laws before the task. Earlier
 
 The same rules apply to [native stream tasks](../native/stream). Their pure functions also exclude `keep` and `watch`. WebAssembly streams do not accept pure function imports. The [Todo app](../rune/todo/app) uses a pure model to validate edits before its task updates the rows.
 
+For input larger than one buffer, use [native chunks](../native/stream#chunked-input) or [Wasm chunks](web.md#choose-the-chunk-entry). The same task can supply `proc chunk()` for checked reads or `proc chunk(n)` for a filled `buf input`. Both hosts call `main` once at EOF. The native host defers the whole response until success. Wasm pipes can publish each successful step.
+
 The [transfer client](../utilities/lfetch.kn) uses this form twice. `charge` returns the remaining byte count or a negative sentinel before the sink call. `next_hop` returns the incremented redirect count or a negative sentinel before a redirect. Laws constrain those calculations. The caller still has to interpret the sentinel and apply the correct limits on every path.
 
 ### Read immutable data

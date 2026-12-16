@@ -1,5 +1,5 @@
 # The first line selects P (pick), S (sums), A (above), G (sumgt),
-# M (mean), C (count), E (eq) or L (like). Header arguments use tabs.
+# M (mean), C (count), E (eq), L (like) or R (sub). Arguments use tabs.
 # Prefix the header with W and a tab to split data at space and tab runs.
 task {
   buf data[16777217];
@@ -14,6 +14,7 @@ task {
   words sums[131072];
   var distinct;
   var mode;
+  var pending;
   var fields;
   words wanted[64];
   words values[64];
@@ -24,6 +25,8 @@ task {
   var available;
   buf pattern[4096];
   var patternSize;
+  buf replacement[4096];
+  var replacementSize;
 
   # Compare signed fixed-point values as exact billionths.
   proc fixed(at, end) {
@@ -71,6 +74,25 @@ task {
       p = 4;
     }
     mode = data[p - 2];
+    if mode == 82 {
+      # R, original length, then original and replacement joined together.
+      # Length framing permits tabs and zero bytes in both strings.
+      let edge = findbyte(data, p, end - p, 9);
+      if edge == end {
+        return 2;
+      }
+      patternSize = parse64(data, p, edge - p);
+      if patternSize < 1 || patternSize > len(pattern) || patternSize > end - edge - 1 {
+        return 2;
+      }
+      replacementSize = end - edge - 1 - patternSize;
+      if replacementSize > len(replacement) {
+        return 2;
+      }
+      copybytes(pattern, 0, data, edge + 1, patternSize);
+      copybytes(replacement, 0, data, edge + 1 + patternSize, replacementSize);
+      return 0;
+    }
     fields = countbyte(data, p - 1, end - p + 1, 9);
     if mode == 69 || mode == 76 {
       # The pattern is the rest of the header, possibly empty.
@@ -396,13 +418,13 @@ task {
     return 0;
   }
 
-  proc groups() {
+  proc groupsFor(op) {
     var i = 0;
     while i < distinct {
       write(1, names, cuts[i], cuts[i + 1] - cuts[i]);
       pos = 0;
       emit(delimiter);
-      if mode == 67 {
+      if op == 67 {
         putInt(counts[i]);
       } else {
         real(f64(sums[i]) / f64(counts[i]));
@@ -417,7 +439,26 @@ task {
     return 0;
   }
 
+  proc substitute(row, end) {
+    var p = row;
+    while end - p >= patternSize {
+      let hit = findbytes(data, p, end - p, pattern, 0, patternSize);
+      if hit == end {
+        write(1, data, p, end + 1 - p);
+        return 0;
+      }
+      write(1, data, p, hit - p);
+      write(1, replacement, 0, replacementSize);
+      p = hit + patternSize;
+    }
+    write(1, data, p, end + 1 - p);
+    return 0;
+  }
+
   proc record(row, end) {
+    if mode == 82 {
+      return substitute(row, end);
+    }
     # A false condition can skip conversion, never a missing column.
     if delimiter == 32 {
       available = wordspans(data, row, end - row, spans, highest);
@@ -492,10 +533,10 @@ task {
     return 0;
   }
 
-  proc main() {
-    mode = 0;
-    invalid = 0;
-    var n = 0;
+  # A short read can end a chunk in the middle of any record, including
+  # the header. Only main receives final EOF and closes the last record.
+  proc chunk() {
+    var n = pending;
     while n < len(data) {
       var room = len(data) - n;
       if room > 65536 {
@@ -503,28 +544,7 @@ task {
       }
       let got = read(0, data, n, room);
       if got == 0 {
-        if mode == 0 {
-          return 2;
-        }
-        if n > 0 {
-          data[n] = 10;
-          record(0, n);
-        }
-        if mode == 77 || mode == 67 {
-          return groups();
-        }
-        if mode == 71 {
-          fields = 1;
-        }
-        if mode == 83 || mode == 71 {
-          var i = 0;
-          while i < fields {
-            let size = putnum(out, 0, values[i]);
-            write(1, out, 0, size);
-            separator(i);
-            i += 1;
-          }
-        }
+        pending = n;
         return 0;
       }
       let last = rfindbyte(data, n, got, 10);
@@ -538,5 +558,37 @@ task {
       }
     }
     return 2;
+  }
+
+  proc main() {
+    chunk();
+    if mode == 0 {
+      return 2;
+    }
+    if pending > 0 {
+      data[pending] = 10;
+      record(0, pending);
+    }
+    let op = mode;
+    # A successful session may immediately read an unrelated header.
+    mode = 0;
+    pending = 0;
+    invalid = 0;
+    if op == 77 || op == 67 {
+      return groupsFor(op);
+    }
+    if op == 71 {
+      fields = 1;
+    }
+    if op == 83 || op == 71 {
+      var i = 0;
+      while i < fields {
+        let size = putnum(out, 0, values[i]);
+        write(1, out, 0, size);
+        separator(i);
+        i += 1;
+      }
+    }
+    return 0;
   }
 }

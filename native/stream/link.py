@@ -8,13 +8,16 @@ WINDOWS = {"x86_64": ("i386:x86-64", "x64"), "aarch64": ("arm64", "arm64")}
 
 
 def build(
-    work, cpu, system, obj, exe, storage, input_limit, output_limit, *, session=False
+    work, cpu, system, obj, exe, storage, input_limit, output_limit, *, session=False, chunks=False
 ):
     if cpu not in WINDOWS or system not in ("linux", "macos", "windows"):
         raise ValueError("unsupported stream target")
     for n, minimum in ((storage, 80), (input_limit, 0), (output_limit, 0)):
         if type(n) is not int or not minimum <= n <= 512 << 20:
             raise ValueError("invalid stream capacity")
+
+    if chunks and (session or not input_limit):
+        raise ValueError("chunks need a positive input limit without session framing")
 
     arch = "arm64" if cpu == "aarch64" else cpu
     triple = {
@@ -36,6 +39,7 @@ def build(
             "-Wextra",
             "-Werror",
             *(["-DKERN_SESSION"] if session else []),
+            *(["-DKERN_CHUNKS"] if chunks else []),
             f"-DKERN_STORAGE={storage}",
             f"-DKERN_INPUT={input_limit}",
             f"-DKERN_OUTPUT={output_limit}",

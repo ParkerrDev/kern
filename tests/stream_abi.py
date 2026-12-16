@@ -91,10 +91,10 @@ PROBE = """task {
 """
 
 
-def linked(work, cpu, system, module, storage, entry):
+def linked(work, cpu, system, module, storage, entry, *, chunks=False):
     obj = build.assemble(work, cpu, system, storage, entry, len(module))
     exe = work / ("probe.exe" if system == "windows" else "probe")
-    link.build(work, cpu, system, obj, exe, storage, 64, 64)
+    link.build(work, cpu, system, obj, exe, storage, 64, 64, chunks=chunks)
     image = exe.read_bytes()
     if system == "linux":
         section = work / "text.bin"
@@ -164,6 +164,7 @@ class StreamABI(unittest.TestCase):
         cursors=(0, 0),
         *,
         crc_steps=0,
+        declared_length=None,
     ):
         vm, reg, pc, sp, result, before, arg = self.machine(cpu, system, code)
         read_start, write_start = cursors
@@ -181,7 +182,8 @@ class StreamABI(unittest.TestCase):
         tail = b"\x5a" * (SCRATCH + size - base - storage)
         if tail:
             vm.mem_write(base + storage, tail)
-        words = (src, len(data), read_start, OUTPUT + 8, capacity, write_start)
+        length = len(data) if declared_length is None else declared_length
+        words = (src, length, read_start, OUTPUT + 8, capacity, write_start)
         vm.mem_write(base + 32, struct.pack("<6Q", *words))
         vm.reg_write(reg(arg), base)
         vm.emu_start(CODE, RETURN, count=1_000_000 + crc_steps)
@@ -197,7 +199,7 @@ class StreamABI(unittest.TestCase):
             self.assertEqual(vm.mem_read(base + storage, len(tail)), tail)
         self.assertEqual(
             struct.unpack("<6Q", vm.mem_read(base + 32, 48)),
-            (src, len(data), consumed, OUTPUT + 8, capacity, write_start + len(output)),
+            (src, length, consumed, OUTPUT + 8, capacity, write_start + len(output)),
         )
         expected = bytearray(CANARY * 10)
         start = 8 + write_start
@@ -338,6 +340,51 @@ class StreamABI(unittest.TestCase):
                             sad = sum(abs(x-y) for x, y in zip(a, b, strict=True))
                             reply = struct.pack("<BBQ", 35 if hit < 0 else hit+3, order, sad)
                             self.invoke(cpu, system, code, storage, a+b, 10, 64, reply, 0)
+
+    def test_chunk_entries(self):
+        direct = """task {
+          buf prefix[65537]; buf input[33];
+          proc chunk(n){
+            if n<0 {return 44;}
+            prefix[0]=i64(f64(n));
+            write(1,prefix,0,1);
+            write(1,input,0,n);
+            return 0;
+          }
+          proc main(){return 43;}
+        }"""
+        buffered = """task {
+          buf b[33];
+          proc chunk(){
+            let n=read(0,b,0,33);
+            write(1,b,0,n);
+            return 0;
+          }
+          proc main(){return 43;}
+        }"""
+        for cpu in CPUS:
+            with tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp)
+                source = work / "chunk.kn"
+                for program in (direct, buffered):
+                    source.write_text(program)
+                    module, storage, entry = build.module(work, source, cpu, chunks=True)
+                    for system in ("linux", "macos", "windows"):
+                        code, _ = linked(work, cpu, system, module, storage, entry, chunks=True)
+                        if program == direct:
+                            # A corrupted length can equal the adapter's -EINVAL.
+                            # It must never be passed to the user as a count.
+                            self.invoke(cpu, system, code, storage, b"", 64, 0, b"", 2,
+                                        declared_length=(1 << 64)-22)
+                        for n in (0, 1, 15, 16, 17, 32, 33, 34):
+                            with self.subTest(cpu=cpu, system=system, direct=program==direct, n=n):
+                                data = bytes(range(n))
+                                if program == direct and n > 33:
+                                    self.invoke(cpu, system, code, storage, data, 64, 0, b"", 2)
+                                else:
+                                    prefix = bytes([n]) if n and program == direct else b""
+                                    self.invoke(cpu, system, code, storage, data, 64, min(n, 33),
+                                                prefix+data[:33], 0 if n else 43)
 
     def test_stream_fields(self):
         # Only this large task needs extra steps for the portable CRC loop.

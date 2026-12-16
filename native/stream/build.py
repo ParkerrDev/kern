@@ -54,20 +54,21 @@ def assemble(work, cpu, system, storage, entry, size, *, fast_crc=False, symbol=
     return obj
 
 
-def module(work, source, cpu):
+def module(work, source, cpu, *, chunks=False):
     path = work / "module.ksm"
     subprocess.run(
-        [COMPILER, "build", source, "--target", cpu, "--io", "--stream", "-o", path],
+        [COMPILER, "build", source, "--target", cpu, "--io", "--stream",
+         *(["--chunks"] if chunks else []), "-o", path],
         check=True,
     )
     subprocess.run([COMPILER, "audit", path], capture_output=True, check=True)
     data = path.read_bytes()
     magic, machine, storage, entry, size, stack = HEADER.unpack_from(data)
     if (
-        magic != b"KSM1"
+        magic != (b"KSC1" if chunks else b"KSM1")
         or machine != CPUS[cpu]
         or size != len(data)
-        or not HEADER.size <= entry < size - 8
+        or not HEADER.size <= entry < size - (12 if chunks else 8)
         or stack > 1 << 20
         or not 80 <= storage <= 512 << 20
         or (cpu == "aarch64" and (entry | size) % 4)
@@ -84,6 +85,7 @@ def build(
     input_limit=INPUT_LIMIT,
     output_limit=OUTPUT_LIMIT,
     session=False,
+    chunks=False,
 ):
     cpu, system = TARGETS[target]
     source = source.resolve(strict=True)
@@ -92,7 +94,15 @@ def build(
         raise ValueError("output would overwrite an input")
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         work = Path(tmp)
-        data, storage, entry = module(work, source, cpu)
+        data, storage, entry = module(work, source, cpu, chunks=chunks)
+        if chunks:
+            if type(input_limit) is not int or not 1 <= input_limit <= 512 << 20:
+                raise ValueError("invalid chunk capacity")
+            direct, = struct.unpack_from("<I", data, -12)
+            if direct > storage - 80:
+                raise ValueError("invalid direct input capacity")
+            if direct:
+                input_limit = min(input_limit, direct)
         obj = assemble(work, cpu, system, storage, entry, len(data))
         exe = work / ("program.exe" if system == "windows" else "program")
         link.build(
@@ -105,6 +115,7 @@ def build(
             input_limit,
             output_limit,
             session=session,
+            chunks=chunks,
         )
         if exe.read_bytes().count(data) != 1:
             raise ValueError("link changed the embedded stream module")
@@ -118,7 +129,7 @@ def main():
     cli.add_argument("--target", choices=sorted(TARGETS), required=True)
     cli.add_argument("-o", type=Path, dest="output", required=True)
     cli.add_argument(
-        "--input-limit", type=int, default=INPUT_LIMIT, help="bytes of standard input"
+        "--input-limit", type=int, default=INPUT_LIMIT, help="bytes of standard input, per step with --chunks"
     )
     cli.add_argument(
         "--output-limit",
@@ -126,7 +137,13 @@ def main():
         default=OUTPUT_LIMIT,
         help="bytes of standard output",
     )
-    cli.add_argument(
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--chunks",
+        action="store_true",
+        help="run chunk per input block and main at EOF, with one output transaction",
+    )
+    mode.add_argument(
         "--session",
         action="store_true",
         help="share task state across length-prefixed transactions",
@@ -140,6 +157,7 @@ def main():
             input_limit=args.input_limit,
             output_limit=args.output_limit,
             session=args.session,
+            chunks=args.chunks,
         )
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         cli.exit(1, f"{error}\n")

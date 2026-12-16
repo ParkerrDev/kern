@@ -108,7 +108,7 @@ wasm_profile:
 .Lwasm_chunks:
     cmp qword ptr [w_chunks],0
     je .Lwasm_profile
-    cmp qword ptr [wasm_target],1
+    cmp qword ptr [target_seen],1
     jne ws_chunks_usage
     cmp qword ptr [stream_mode],1
     jne ws_chunks_usage
@@ -178,10 +178,16 @@ wasm_begin:
     je .Lwasm_begin
     cmp qword ptr [task_mode],0
     je ws_chunks_usage
+    call stream_bind_chunk
+    jmp .Lwasm_begin
+
+# Called at the procedure declaration, before unused binding checks.
+# Record the native code address or Wasm function index, respectively.
+stream_bind_chunk:
     mov rdi,[rbx]
     mov esi,offset chunk_proc
     call streq
-    jne .Lwasm_begin
+    jne .Lchunk_done
     cmp qword ptr [rbx+T_SORT],0
     jnz ws_chunks_usage
     cmp qword ptr [rbx+F_COUNT],0
@@ -202,9 +208,13 @@ wasm_begin:
     mov rcx,[rax+F_COUNT]
     mov [ws_direct_cap],rcx
 .Lws_record_chunk:
-    mov rax,[w_count]
+    mov rax,[rbx+F_CODE]
+    cmp qword ptr [wasm_target],0
+    cmovne rax,[w_count]
     mov [ws_chunk_index],rax
     mov qword ptr [rbx+T_USED],1
+.Lchunk_done:
+    ret
 .Lwasm_begin:
     mov rax,[w_count]
     cmp rax,F_MAX

@@ -76,6 +76,52 @@ repeats the operations eight times. x86-64 ran natively and AArch64
 ran under QEMU. These local checks are unscored. The macOS and Windows
 tests emulate the linked instructions and do not exercise the host OS.
 
+## Chunked input
+
+Use `--chunks` for a single request whose total input may exceed 512 MiB.
+The host keeps a bounded input block and retains task state across calls.
+The whole response must fit the output limit. The following example
+counts LF bytes and writes a little-endian 64-bit result.
+
+```sh
+make -j1 cross
+./metal-cross check examples/linecount.kn --io --stream --chunks --target x86_64
+python3 -B -m native.stream.build examples/linecount.kn --target x86_64-linux --chunks -o build/lines
+printf 'a\nb\nc' | build/lines | od -An -tu8
+```
+
+Use an explicit CPU target when calling the compiler. Define one of the
+following procedures and a final `proc main()`. Both return an i64 status.
+
+* In `proc chunk()`, read descriptor 0 until it returns zero for this
+  block. Leaving unread input on success makes the host return 2.
+* In `proc chunk(n)`, declare `buf input[N]`. The entry copies the
+  entire block into the first `n` bytes and checks the transfer before
+  calling the procedure. Later reads see EOF. Bytes beyond `n` may
+  still hold data from earlier calls.
+
+The [host](host.c) fills each block across short reads. The block size
+is `--input-limit` (1 through 536,870,912, default 16 MiB), capped at
+`N` for direct input. A partial final block still calls `chunk`.
+At EOF the host calls `main` once, including on empty input. The host
+resets the input cursor before each call. The output cursor advances
+across calls. A nonzero result or fault discards all buffered output,
+including earlier blocks. Publication starts only after a successful
+`main`. An OS write error at that point can leave a prefix visible.
+Use `--session` separately for independent length-prefixed replies.
+
+The [compiler](../../src/task_native.s) places both entry paths inside
+the same floating point wrapper. The bridge checks the module CRC on
+every call. The [Lean model](../../proofs/Stream.lean) checks short
+read bounds, the direct read, cumulative publication and discard on
+failure. It assumes valid host memory and correct adapter execution.
+[Process tests](../../tests/stream.py) exercise both Linux CPUs.
+[Linked tests](../../tests/stream_abi.py) exercise both entry forms on
+all six targets, including a corrupted length equal to a read error.
+These tests emulate the bridge and module, leaving Windows and macOS
+host execution open. See the [field replay](../../docs/fields.md#checking-the-results)
+for a 1,132,000,000-byte request and the differences from Wasm output.
+
 ## Persistent sessions
 
 Build with `--session` to keep one process alive across requests, as in [animation playback](../../rune/transport). Send the payload size as a little-endian unsigned 32-bit integer followed by exactly that many bytes. Read a reply in the same format before sending another request. Empty messages are valid. The input and output limits apply to each payload, excluding the four-byte prefix.
@@ -89,7 +135,13 @@ The first request starts with zeroed task storage. Successful requests retain th
 ./metal-cross audit build/copy.ksm
 ```
 
-The [builder](build.py) compiles trusted source, audits the generated module and checks that its bytes occur exactly once in the final executable. A KSM1 file contains native instructions. A matching CRC detects accidental damage within its coverage. It establishes neither authenticity nor safe behavior of arbitrary files.
+The [builder](build.py) compiles trusted source, audits the generated module and checks that its bytes occur exactly once in the final executable. KSM1 and KSC1 files contain native instructions. KSC1 selects chunked
+input and uses the same header layout with magic `KSC1`. A four-byte
+little-endian word immediately before the eight-byte trailer records
+the direct input capacity, or zero for `chunk()`. The checksum covers
+this word. The entry must precede it.
+
+A matching CRC detects accidental damage within its coverage. It establishes neither authenticity nor safe behavior of arbitrary files.
 
 | Byte offset | Little-endian field |
 | --- | --- |

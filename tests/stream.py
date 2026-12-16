@@ -211,6 +211,103 @@ class Streams(unittest.TestCase):
             self.assertIn(code, rejected.stderr)
             self.assertEqual(self.out.read_bytes(), before)
 
+    def test_chunk_profiles(self):
+        self.out.write_bytes(b"keep")
+        for cpu in build.CPUS:
+            args = [self.src, "--target", cpu, "--io", "--stream", "--chunks"]
+            for proc in (
+                "proc chunk(n) {return n;}",
+                "var input; proc chunk(n) {return input+n;}",
+                "buf input[2]; proc chunk(n:u64) {return input[bitcast_i64(n)];}",
+                "buf input[2]; proc chunk(a,b) {return input[a]+b;}",
+                "proc chunk():u64 {return 1u;}",
+                "proc chunk() {return argc();}",
+                "proc chunk() {return 1+;}",
+            ):
+                self.src.write_text("task {"+proc+" proc main(){return 0;} }")
+                with self.subTest(cpu=cpu, proc=proc):
+                    check = run(KERN, "--json", "check", *args)
+                    built = run(KERN, "--json", "build", *args, "-o", self.out)
+                    self.assertEqual((check.returncode, built.returncode), (1, 1))
+                    self.assertEqual(check.stderr, built.stderr)
+                    self.assertEqual(self.out.read_bytes(), b"keep")
+            self.src.write_text("task {proc chunk(){return 0;}proc main(){return 0;}}")
+            for opts in (dict(session=True), dict(input_limit=0), dict(input_limit=1<<30)):
+                with self.assertRaises(ValueError):
+                    build.build(self.src, self.out, cpu+"-linux", chunks=True, **opts)
+                self.assertEqual(self.out.read_bytes(), b"keep")
+
+    def test_chunk_transaction(self):
+        # The direct entry must consume the whole block before the first
+        # user read. Exercise the float wrapper around both entry paths.
+        self.src.write_text("""task {
+          buf input[7];
+          buf marker[1];
+          var seen;
+          proc chunk(n) {
+            if read(0,marker,0,1)!=0 {return 71;}
+            write(1,input,0,n);
+            seen+=i64(f64(n));
+            if input[0]==33 {return 13;}
+            if input[0]==63 {return input[n+7];}
+            if input[0]==35 {return 256;}
+            return 0;
+          }
+          proc main(){
+            if seen==11 {return 17;}
+            marker[0]=seen;
+            write(1,marker,0,1);
+            return 0;
+          }
+        }""")
+        for cpu in build.CPUS:
+            build.build(self.src, self.out, cpu+"-linux", input_limit=64, output_limit=22, chunks=True)
+            cmd = [self.out] if cpu == "x86_64" else ["qemu-aarch64-static", self.out]
+            for n in range(25):
+                data = bytes(range(n))
+                status = 17 if n == 11 else 2 if n > 21 else 0
+                result = run(*cmd, data=data)
+                self.assertEqual((result.returncode, result.stdout, result.stderr),
+                                 (status, b"" if status else data+bytes([n]), b""))
+            for tail, status in [(b"!", 13), (b"?", 2), (b"#", 2)]:
+                result = run(*cmd, data=b"1234567"*2 + tail)
+                self.assertEqual((result.returncode, result.stdout), (status, b""))
+            data, storage, entry = build.module(self.work, self.src, cpu, chunks=True)
+            self.assertEqual(data[:4], b"KSC1")
+            self.assertEqual(struct.unpack_from("<I", data, -12), (7,))
+            path = self.work / "module.ksm"
+            for offset, value in [(len(data)-12, storage-79), (12, len(data)-12),
+                                  (len(data)-12, 0xffffffff), (12, 31)]:
+                bad = bytearray(data)
+                struct.pack_into("<I", bad, offset, value)
+                struct.pack_into("<I", bad, len(data)-4, crc32c(bad[:-4]))
+                path.write_bytes(bad)
+                self.assertEqual(run(KERN, "audit", path).returncode, 1)
+            exe = bytearray(self.out.read_bytes())
+            exe[exe.index(data)+entry] ^= 1
+            self.out.write_bytes(exe)
+            damaged = run(*cmd, data=b"x")
+            self.assertEqual((damaged.returncode, damaged.stdout), (65, b""))
+
+    def test_chunk_reads(self):
+        self.src.write_text("""task {
+          buf block[5];
+          proc chunk(){
+            let n=read(0,block,0,5);
+            write(1,block,0,n);
+            return 0;
+          }
+          proc main(){return 0;}
+        }""")
+        for cpu in build.CPUS:
+            cmd = [self.out] if cpu == "x86_64" else ["qemu-aarch64-static", self.out]
+            for size in (1, 5, 6, 16385):
+                build.build(self.src, self.out, cpu+"-linux", input_limit=size, chunks=True)
+                for data in (b"", b"12345", b"012345", b"12345"*3700):
+                    result = run(*cmd, data=data)
+                    want = (2, b"") if size > 5 and len(data) > 5 else (0, data)
+                    self.assertEqual((result.returncode, result.stdout), want)
+
     def test_module_header(self):
         for cpu in build.CPUS:
             data, storage, entry = build.module(self.work, self.src, cpu)
