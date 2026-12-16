@@ -1,4 +1,4 @@
-"""Compare both native wordspans implementations with Python byte ranges."""
+"""Compare native and Wasm wordspans implementations with Python byte ranges."""
 from pathlib import Path
 import random
 import re
@@ -89,12 +89,13 @@ def check(emulate):
                                    "--target", target, *flags, "-o", binary], capture_output=True, timeout=15)
 
         if not emulate:
-            replay_model(work, "WordFields", {"propext, Quot.sound": "lane split parity pair pairCarry",
-                         "propext, Classical.choice, Quot.sound": "ordered bounded overlap range32"})
+            replay_model(work, "WordFields", {"propext, Quot.sound": "lane split parity pair pairCarry wasmCarry",
+                         "propext, Classical.choice, Quot.sound": "ordered bounded overlap range32 wasmMask wasmOutput wasmOffset"})
             stream = ("task {buf input[16];words s[2];proc chunk(n){return wordspans(input,0,n,s,1);}"
                       "proc main(){return 0;}}")
-            bad = build(stream, "--stream", "--chunks", target="wasm32")
-            require(bad.returncode and b"E09 wordspans requires a native target" in bad.stderr, bad.stderr)
+            for mode in ([], ["--simd"]):
+                result = build(stream, "--stream", "--chunks", *mode, target="wasm32")
+                require(result.returncode == 0, result.stderr)
         count, expected = inputs(work/"records")
         large, wanted = inputs(work/"extended", extended, 248)
         require((count, large) == (139653, 33696), "word span coverage changed")
@@ -124,3 +125,32 @@ def check(emulate):
             bad = build("task {buf b[4];"+decl+"proc main(){"+body+"}}")
             require(bad.returncode != 0 and bad.stderr, (decl, body))
         print(arch, count+large, "word slices in each mode, 14 range checks and 3 static rejections")
+
+
+def wasm():
+    with tempfile.TemporaryDirectory(dir=ROOT/"build") as tmp:
+        work = Path(tmp)
+        src = work/"probe.kn"
+        for cases, width, count in ((records, 64, 139653), (extended, 248, 33696)):
+            raw = work/"records"
+            n, expected = inputs(raw, cases, width)
+            require(n == count, n)
+            src.write_text(PROBE.replace("67", str(width+3)).replace("65", str(width+1)))
+            modules = []
+            for simd in (False, True):
+                path = work/("simd.wasm" if simd else "scalar.wasm")
+                cmd = [ROOT/"kern", "build", src, "--target", "wasm32", "--io", "--stream",
+                       "--no-solver", "-o", path]
+                subprocess.run(cmd + (["--simd"] if simd else []), check=True, timeout=15)
+                modules.append(path)
+            with raw.open("rb") as stream:
+                run = subprocess.run(["node", ROOT/"tests/stream_fields.mjs", *modules, str(len(expected))],
+                                     stdin=stream, capture_output=True, timeout=60)
+            require(run.returncode == 0 and run.stdout == expected and not run.stderr,
+                    (width, run.returncode, run.stderr[:500]))
+            print(count, "word slices, scalar and SIMD Wasm")
+    subprocess.run(["node", ROOT/"tests/wasm_word_spans.mjs"], check=True, timeout=60)
+
+
+if __name__ == "__main__":
+    wasm()

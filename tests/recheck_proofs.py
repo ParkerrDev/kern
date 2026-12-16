@@ -24,7 +24,7 @@ GOALS = ["consistency", "refute", "refute", "refute", "refute",
          "challenge", "consistency", "refute", "refute", "challenge"]
 REVIEW = [
     ("src/bitwise.s", "", "", "d515e942af6f64511119bc9adf09fc94d1c617281c3962ab0899d0b0e7b46e6f"),
-    ("src/task_expr.s", "", "", "5c297b5a3a3e54aef4f45dce14bfb90d8cb3d96688ad86d60ab7dbf50c62c9b8"),
+    ("src/task_expr.s", "", "", "87f879441b40c1555faf7175fc76435846e086225aa22b111632d18657dbdadf"),
     ("src/geometry.s", "", "", "0ac0679ae7575a67ab06efc73da3b36efbf7e76a6b8e1558d33478798ab6f6eb"),
     ("src/icons.s", "", "", "0aad8a1a5af2a1caa5ab1c8208605325572cbaa932fea672a18818669fd2255a"),
     ("src/mesh.s", "", "", "e5181ba452ef1669c9f92cecfad5e7b75ceaf96fee110e01b98a5b482cd7c1d3"),

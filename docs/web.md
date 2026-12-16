@@ -868,6 +868,7 @@ The compiler includes only the helpers a task calls. Every operation validates t
 | `wrap_sum64` | Modular little-endian sum. Optional SIMD. |
 | `findbytes` | First matching byte sequence. Optional SIMD. |
 | `findrun` | First run of bytes accepted by a 32-byte bitmap. Optional SIMD. |
+| `wordspans` | Start and end offsets of words separated by spaces or tabs. Optional SIMD. |
 | `dropbefore` | Remove the first byte of each matching pair in place. Optional SIMD. |
 | `copybytes` | Overlap-safe copying. |
 | `parse64`, `sum64` | Checked decimal parsing and signed reduction. `try let` handles format and overflow errors. Invalid slices trap. |
@@ -880,6 +881,8 @@ Use `let kept=dropbefore(input,0,n,13,10);` to convert CRLF pairs within a singl
 With `--simd`, `findbytes` tests the endpoints of 16 possible matches together. For two-byte patterns with at least 64 possible starts, the loop tests four groups in order and stops at the first matching group. For longer patterns it checks interior bytes before accepting a match. The scalar tail handles fewer than 16 candidates. Both slices must be valid even for an empty pattern, which matches at the starting offset. [Tests](../tests/wasm_findbytes.mjs) cover overlapping slices, alignment and failures. The [Lean model](../proofs/WasmChunks.lean) checks the load bounds and the converter’s chunk boundary rule.
 
 Use `findrun(data,start,n,mask,width)` for a run of accepted bytes. Set bit `c % 8` in `mask[c / 8]` to accept byte `c`. The result is an absolute offset, or `start+n` on a miss. The SIMD path checks windows of 16 bytes for widths from one through eight, overlapping the windows so a run can cross a boundary. Larger widths use a scalar scan. Width zero returns the start after validation. See the [mask example](tasks.md) and [tests](../tests/find_skip.mjs).
+
+Use `let found=wordspans(data,start,n,spans,limit);` with a writable signed word array of at least `2*limit` elements. Each pair gives an absolute start and exclusive end. Only the first `2*found` elements change. A word crossing a chunk boundary needs the next chunk. The [field processor](fields.md#a-portable-field-processor) holds incomplete lines until LF or the end of the stream.
 
 For a fixed field, `countbyte(data,start,64,key)` with `--simd` compiles to four loads and population counts inside the calling procedure. The compiler can use this path for literal widths from 16 through 128 bytes that fit the declared buffer. It compares the full 64-bit start against capacity minus width and checks that the key is a byte before reading memory. A trailing partial vector ends exactly at the slice boundary. This trades additional instructions at each call site for avoiding a call and, when all counts qualify, omitting the general helper. Complex expressions can still select the general helper. See [fixed records](../bench/web/record.kn) and the [measurements](../bench/web/README.md#record-study).
 

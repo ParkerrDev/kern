@@ -2,6 +2,7 @@
 import argparse
 from hashlib import sha256
 import json
+import re
 from pathlib import Path
 import struct
 import subprocess
@@ -16,13 +17,16 @@ sys.path[0] = str(ROOT)  # Keep tests/native.py out of the native package.
 from native.stream import build
 
 TASK = ROOT / "utilities/stream_fields.kn"
-OPS = {"pick": "P", "sums": "S", "above": "A", "sumgt": "G", "mean": "M"}
+OPS = {"pick": b"P", "sums": b"S", "above": b"A", "sumgt": b"G", "mean": b"M",
+       "count": b"C", "eq": b"E", "like": b"L", "sum": b"S"}
 LIMIT = 16 << 20
 
 
 def request(args, raw):
-    verb, *terms = args
-    return ("\t".join([OPS[verb], *terms]) + "\n").encode() + raw
+    words = args[0] == "-w"
+    verb, *terms = args[1:] if words else args
+    header = [OPS[verb], *(x.encode() if isinstance(x, str) else x for x in terms)]
+    return (b"W\t" if words else b"") + b"\t".join(header) + b"\n" + raw
 
 
 def targets(work):
@@ -31,7 +35,7 @@ def targets(work):
     for cpu in build.CPUS:
         exe = work / cpu
         subprocess.run([build.COMPILER, "check", TASK, *flags, "--target", cpu], check=True)
-        build.build(TASK, exe, cpu+"-linux", input_limit=2*LIMIT, output_limit=2*LIMIT)
+        build.build(TASK, exe, cpu+"-linux", input_limit=3*LIMIT, output_limit=2*LIMIT)
         commands[cpu] = [exe] if cpu == "x86_64" else ["qemu-aarch64-static", exe]
     modules = []
     for mode in ([], ["--simd"]):
@@ -56,10 +60,28 @@ def check(commands, label, data, expected):
 
 def cases():
     for suite in (fields.cases, fields.summaries, fields.sparse_columns,
-                  fields.threshold_cases, fields.paired_columns, fields.group_limits):
+                  fields.threshold_cases, fields.paired_columns,
+                  fields.word_cases, fields.large):
         for args, raw, expected in suite():
-            if args and args[0] in OPS:
-                yield args, request(args, raw), expected
+            command = args[1:] if args and args[0] == "-w" else args
+            if not command or command[0] not in OPS:
+                continue
+            # S takes one or more columns. LF terminates the header.
+            if command[0] == "sum" and len(command) != 2:
+                continue
+            if any(b"\n" in (arg.encode() if isinstance(arg, str) else arg) for arg in command[1:]):
+                continue
+            yield args, request(args, raw), expected
+    for n in (4096, 4097):
+        token = b"#"*n
+        line = b" "*65535 + b"7"*n
+        yield "pattern size", b"W\tL\t1\t"+token+b"\n"+line, line+b"\n" if n == 4096 else None
+    for bad in (b"W\tP\n", b"W\tW\t1\n", b"W\tS\t0\n", b"W\tC\t1\t1\n", b"E\t1\n",
+                b"W\tA\t1\t2\t3\t0\n1 x", b"W\tM\t2\t1\n3", b"W\tG\t2\t1\t4\n0"):
+        yield "invalid header or missing column", bad, None
+    yield "short row", b"W\tP\t2\t1\t2\na b\nx\n \t", b"b a b\n x \n  \n"
+    yield "binary", b"W\tL\t1\t?##\n\0" + b"50\tX\n?ab", b"\0" + b"50\tX\n"
+    yield "tab in pattern", b"W\tE\t1\tx\ty\nx\ty", b""
     for size in (LIMIT//2, LIMIT//2+1):
         key = b"x" * size
         yield "key bytes", b"M\t1\t2\n"+key+b"\t6", key+b"\t6\n" if size == LIMIT//2 else None
@@ -89,6 +111,10 @@ def sessions(work):
         (b"S\t1\n-2", b"-2\n"),
         (b"M\t1\t2\n16040\t5\n587\t1", b"16040\t5\n587\t1\n"),
         (b"M\t1\t2\n", b""),
+        (b"W\tC\t1\n587 x\n16040 x\n587", b"587 2\n16040 1\n"),
+        (b"E\t2\tOK\na\tOK", b"a\tOK\n"),
+        (b"W\tL\t2\t?\nx  z", b"x  z\n"),
+        (b"P\t1\t2\nx y", b"x y\t\n"),
     ]
     for cpu in build.CPUS:
         exe = work / ("session-"+cpu)
@@ -100,22 +126,27 @@ def sessions(work):
 
 def replay(work, commands, bawk):
     from evaluation.blood.published import SANDBOX
-    from evaluation.cli import field_pairs, sparse_fields, paired
+    from evaluation.cli import field_pairs, sparse_fields, paired, words, word_inputs
 
     peer = ["bwrap", *SANDBOX, "--ro-bind", bawk.resolve(strict=True), "/bawk"]
     for suite, widths, count in ((sparse_fields, sparse_fields.SIZES, 12),
-                                 (field_pairs, field_pairs.WIDTHS, 20)):
+                                 (field_pairs, field_pairs.WIDTHS, 20),
+                                 (words, word_inputs.ROWS, 15)):
         archive = json.loads(suite.ARCHIVE.read_bytes())
         if [paired.digest(bawk), bawk.stat().st_size] != archive["binaries"]["bawk"]:
             raise ValueError("expected the archived bawk release")
         if suite.commands() != archive["commands"]:
             raise ValueError("commands changed")
+        if suite is words:
+            inputs, outputs = word_inputs.inputs(work)
+            if inputs != archive["inputs"] or outputs != archive["fixture"]:
+                raise ValueError("whitespace tables or expected results changed")
         checked = 0
         for name, width in widths.items():
-            path = work / (name+".tsv")
+            path = work / (name if suite is words else name+".tsv")
             if suite is sparse_fields:
                 suite.generate(path, *width)
-            else:
+            elif suite is field_pairs:
                 suite.generate(path, name, width)
             if paired.digest(path) != archive["inputs"][name]["sha256"]:
                 raise ValueError((name, "input changed"))
@@ -127,7 +158,13 @@ def replay(work, commands, bawk):
                                           stdout=subprocess.PIPE, check=True).stdout
                 paired.verify(expected, key, archive["fixture"][key])
                 args = job["SlopLang"][1:]
-                if key == "mean":
+                if suite is words and key == "count":
+                    keys = dict.fromkeys(re.findall(rb"[^ \t]+", row)[1] for row in raw.splitlines())
+                    groups = dict(row.rsplit(b" ", 1) for row in expected.splitlines())
+                    if keys.keys() != groups.keys() or len(groups) != expected.count(b"\n"):
+                        raise ValueError("invalid word counts")
+                    expected = b"".join(k+b" "+groups[k]+b"\n" for k in keys)
+                elif key == "mean":
                     # The archive allows arbitrary key order. Require Metal to
                     # retain first occurrence order as the standalone CLI does.
                     column = int(args[1]) - 1
@@ -145,7 +182,7 @@ def replay(work, commands, bawk):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--blood", type=Path, help="replay both studies with the pinned bawk")
+    parser.add_argument("--blood", type=Path, help="replay three studies with the pinned bawk")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -156,11 +193,12 @@ def main():
         })
         commands = targets(work)
         sessions(work)
-        count = 0
+        count = rejected = 0
         for label, data, expected in cases():
             check(commands, label, data, expected)
             count += 1
-        print(count, "cases per build on Linux x86-64, emulated Arm64 and two Wasm profiles",
+            rejected += expected is None
+        print(count, "cases including", rejected, "errors per build on Linux x86-64, emulated Arm64 and two Wasm profiles",
               flush=True)
         if args.blood:
             replay(work, commands, args.blood)

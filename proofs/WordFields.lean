@@ -101,4 +101,47 @@ theorem overlap (start pos stop i : Nat) (full : start+16 ≤ pos)
     start ≤ stop-16 ∧ stop-16 + (16-(stop-pos)) + i = pos+i ∧ pos+i < stop := by
   omega
 
+/- Wasm widens the bitmask into an i32. Clear the extra edge that
+   shifting the final lane would otherwise place at position 16. -/
+theorem wasmMask (x : BitVec 16) (p : Bool) :
+    (changes (x.zeroExtend 32) p &&& 65535#32) = (changes x p).zeroExtend 32 := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  have mask : 65535#32 = (BitVec.allOnes 16).zeroExtend 32 := by decide
+  rw [mask, BitVec.getLsbD_and, lane _ _ _ hi]
+  have prev : i-1 < 32 := by omega
+  simp only [BitVec.getLsbD_setWidth, BitVec.getLsbD_allOnes, decide_eq_true hi,
+    decide_eq_true prev, Bool.true_and]
+  by_cases small : i < 16
+  · rw [lane _ _ _ small, decide_eq_true small, Bool.and_true]
+  · rw [decide_eq_false small, Bool.and_false, BitVec.getLsbD_of_ge _ _ (Nat.le_of_not_gt small)]
+
+theorem wasmCarry (x : BitVec 16) :
+    (x.zeroExtend 32 >>> 15) = (if x.getLsbD 15 then 1#32 else 0#32) := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i _
+  rw [BitVec.getLsbD_ushiftRight, BitVec.getLsbD_setWidth]
+  cases i with
+  | zero => cases x.getLsbD 15 <;> decide
+  | succ i =>
+    have big : 16 ≤ 15 + (i + 1) := by omega
+    rw [BitVec.getLsbD_of_ge _ _ big]
+    split <;> simp
+
+/- Both arrays fit the task arena. Validate the limit before scaling
+   to bytes. If the final word is still open, its closing slot exists. -/
+theorem wasmOutput (base capacity limit written : Nat)
+    (arena : base + 8 * capacity ≤ 536870912) (bound : limit ≤ capacity / 2)
+    (room : written < 2 * limit) :
+    base + 8 * written + 8 ≤ base + 16 * limit ∧
+    base + 16 * limit ≤ base + 8 * capacity ∧ base + 16 * limit < 2^32 := by
+  omega
+
+theorem wasmOffset (base capacity start n pos lane : Nat)
+    (arena : base + capacity ≤ 536870912)
+    (valid : start + n ≤ capacity) (left : base + start ≤ pos)
+    (full : pos + 16 ≤ base + start + n) (active : lane < 16) :
+    pos + 16 < 2^32 ∧ start ≤ pos - base + lane ∧ pos - base + lane < start + n := by
+  omega
+
 end WordFields

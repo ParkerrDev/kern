@@ -351,6 +351,13 @@ class StreamABI(unittest.TestCase):
             (b"M\t1\t2\na\t1\na\t-2\nb\t7", b"a\t-0.5\nb\t7\n", 0),
             (b"S\t1\n9223372036854775807\n1", b"", 2),
             (b"A\t1\t1\t2\t0\n0", b"", 2),
+            (b"W\tP\t3\t1\t3\n a   b\tc\nx", b"c a c\n x \n", 0),
+            (b"W\tC\t2\n a dog\nx cat\ny dog", b"dog 2\ncat 1\n", 0),
+            (b"W\tL\t1\t5##\n 503 ab\n5x2 c", b" 503 ab\n", 0),
+            (b"W\tE\t2\t\nshort\na b", b"short\n", 0),
+            (b"W\tS\t2\n x  -2\ny\t3", b"1\n", 0),
+            (b"W\tG\t2\t1\t0\n1", b"", 2),
+            (b"W\tA\t1\t1\t2\t0\n0", b"", 2),
         )
         for cpu in CPUS:
             with tempfile.TemporaryDirectory() as tmp:

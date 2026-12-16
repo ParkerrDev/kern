@@ -830,6 +830,76 @@ def crcbytes():
     local.get $crc i32.const -1 i32.xor i64.extend_i32_u"""
 
 
+def wordspans(simd):
+    # The destination capacity counts i64 elements. Validate in full
+    # width before doubling the limit or narrowing any user operand.
+    locals_ = """
+    (local $ap i32) (local $end i32) (local $out i32) (local $stop i32)
+    (local $prev i32) (local $byte i32) (local $inside i32)
+    """
+    if simd:
+        locals_ += "(local $group v128) (local $edges i32)"
+    setup = bounds() + """
+    local.get $limit local.get $bcap i64.const 1 i64.shr_u i64.gt_u if unreachable end
+    local.get $ap local.get $n i32.wrap_i64 i32.add local.set $end
+    local.get $b i32.wrap_i64 local.tee $out
+    local.get $limit i32.wrap_i64 i32.const 4 i32.shl i32.add local.set $stop
+    block $done
+      local.get $out local.get $stop i32.eq br_if $done
+    """
+    vector = """
+      block $tail
+        loop $blocks
+          local.get $end local.get $ap i32.sub i32.const 16 i32.lt_u br_if $tail
+          local.get $ap v128.load align=1 local.tee $group
+          i32.const 32 i8x16.splat i8x16.ne
+          local.get $group i32.const 9 i8x16.splat i8x16.ne
+          v128.and i8x16.bitmask local.tee $inside
+          local.get $inside i32.const 1 i32.shl local.get $prev i32.or i32.xor
+          i32.const 65535 i32.and local.tee $edges
+          if
+            loop $emit
+              local.get $out
+              local.get $ap local.get $a i32.wrap_i64 i32.sub
+              local.get $edges i32.ctz i32.add i64.extend_i32_u i64.store
+              local.get $out i32.const 8 i32.add local.tee $out local.get $stop i32.eq br_if $done
+              local.get $edges local.get $edges i32.const 1 i32.sub i32.and
+              local.tee $edges br_if $emit
+            end
+          end
+          local.get $inside i32.const 15 i32.shr_u local.set $prev
+          local.get $ap i32.const 16 i32.add local.set $ap
+          br $blocks
+        end
+      end
+    """
+    # The slice ends with a virtual separator. Only an odd edge count
+    # can reach the final store, leaving one slot in the even budget.
+    tail = """
+      block $close
+        loop $bytes
+          local.get $ap local.get $end i32.eq br_if $close
+          local.get $ap i32.load8_u local.tee $byte i32.const 32 i32.ne
+          local.get $byte i32.const 9 i32.ne i32.and local.tee $inside
+          local.get $prev i32.ne if
+            local.get $out local.get $ap local.get $a i32.wrap_i64 i32.sub i64.extend_i32_u i64.store
+            local.get $out i32.const 8 i32.add local.tee $out local.get $stop i32.eq br_if $done
+            local.get $inside local.set $prev
+          end
+          local.get $ap i32.const 1 i32.add local.set $ap
+          br $bytes
+        end
+      end
+      local.get $prev if
+        local.get $out local.get $i local.get $n i64.add i64.store
+        local.get $out i32.const 8 i32.add local.set $out
+      end
+    end
+    local.get $out local.get $b i32.wrap_i64 i32.sub i32.const 4 i32.shr_u i64.extend_i32_u
+    """
+    return locals_ + setup + (vector if simd else "") + tail
+
+
 def helpers():
     # Adapter indices follow t_builtin. The last field is the optional SIMD body.
     one = "a acap i n"
@@ -855,6 +925,7 @@ def helpers():
     yield 54, "fd " + one, write(True), None
     yield 56, one + " v skip", find_skip(False), find_skip(True)
     yield 57, one + " prior table", crcbytes(), None
+    yield 58, one + " b bcap limit", wordspans(False), wordspans(True)
     yield 63, one + " b bcap width", find_run(False), find_run(True)
 
 

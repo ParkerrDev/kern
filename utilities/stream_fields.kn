@@ -1,5 +1,6 @@
-# The first line selects P (pick), S (sums), A (above), G (sumgt) or M (mean).
-# Arguments and data fields are separated by tabs.
+# The first line selects P (pick), S (sums), A (above), G (sumgt),
+# M (mean), C (count), E (eq) or L (like). Header arguments use tabs.
+# Prefix the header with W and a tab to split data at space and tab runs.
 task {
   buf data[16777217];
   buf out[24];
@@ -18,6 +19,11 @@ task {
   words values[64];
   var invalid;
   var highest;
+  var delimiter;
+  words spans[8192];
+  var available;
+  buf pattern[4096];
+  var patternSize;
 
   # Compare signed fixed-point values as exact billionths.
   proc fixed(at, end) {
@@ -55,11 +61,34 @@ task {
     if end < 3 || data[1] != 9 {
       return 2;
     }
-    mode = data[0];
-    if mode != 80 && mode != 83 && mode != 65 && mode != 71 && mode != 77 {
-      return 2;
+    delimiter = 9;
+    var p = 2;
+    if data[0] == 87 {
+      if end < 5 || data[3] != 9 {
+        return 2;
+      }
+      delimiter = 32;
+      p = 4;
     }
-    fields = countbyte(data, 1, end - 1, 9);
+    mode = data[p - 2];
+    fields = countbyte(data, p - 1, end - p + 1, 9);
+    if mode == 69 || mode == 76 {
+      # The pattern is the rest of the header, possibly empty.
+      if fields < 2 {
+        return 2;
+      }
+      fields = 1;
+    } else {
+      if mode == 67 {
+        if fields != 1 {
+          return 2;
+        }
+      } else {
+        if mode != 80 && mode != 83 && mode != 65 && mode != 71 && mode != 77 {
+          return 2;
+        }
+      }
+    }
     if mode == 65 {
       if fields % 2 != 0 {
         return 2;
@@ -79,7 +108,6 @@ task {
       return 2;
     }
     highest = 0;
-    var p = 2;
     var i = 0;
     while i < fields {
       let stop = findbyte(data, p, end - p, 9);
@@ -103,6 +131,13 @@ task {
       }
       i += 1;
     }
+    if mode == 69 || mode == 76 {
+      patternSize = end - p;
+      if patternSize > len(pattern) {
+        return 2;
+      }
+      copybytes(pattern, 0, data, p, patternSize);
+    }
     if mode == 71 {
       values[1] = parse64(data, p, end - p);
     }
@@ -110,7 +145,7 @@ task {
   }
 
   proc separator(i) {
-    out[0] = 9;
+    out[0] = delimiter;
     if i + 1 == fields {
       out[0] = 10;
     }
@@ -118,7 +153,15 @@ task {
     return 0;
   }
 
+  # A missing word maps to an empty slice at the record end. Never
+  # read offsets left in the array by a longer preceding record.
   proc start(row, end, k) {
+    if delimiter == 32 {
+      if k > available {
+        return end;
+      }
+      return spans[2 * k - 2];
+    }
     if k == 1 {
       return row;
     }
@@ -129,9 +172,47 @@ task {
     return edge + 1;
   }
 
+  proc stop(p, end, k) {
+    if delimiter == 32 {
+      if k > available {
+        return end;
+      }
+      return spans[2 * k - 1];
+    }
+    return findbyte(data, p, end - p, 9);
+  }
+
+  proc matches(at, n) {
+    if n != patternSize {
+      return 0;
+    }
+    if mode == 69 {
+      if cmpbytes(data, at, pattern, 0, n) == 0 {
+        return 1;
+      }
+      return 0;
+    }
+    var i = 0;
+    while i < n {
+      let c = data[at + i];
+      let token = pattern[i];
+      if token == 35 {
+        if c < 48 || c > 57 {
+          return 0;
+        }
+      } else {
+        if token != 63 && token != c {
+          return 0;
+        }
+      }
+      i += 1;
+    }
+    return 1;
+  }
+
   proc integer(row, end, k) {
     let p = start(row, end, k);
-    return parse64(data, p, findbyte(data, p, end - p, 9) - p);
+    return parse64(data, p, stop(p, end, k) - p);
   }
 
   proc emit(c) {
@@ -320,8 +401,12 @@ task {
     while i < distinct {
       write(1, names, cuts[i], cuts[i + 1] - cuts[i]);
       pos = 0;
-      emit(9);
-      real(f64(sums[i]) / f64(counts[i]));
+      emit(delimiter);
+      if mode == 67 {
+        putInt(counts[i]);
+      } else {
+        real(f64(sums[i]) / f64(counts[i]));
+      }
       emit(10);
       write(1, out, 0, pos);
       # A session retains storage. Clear every occupied slot for the next request.
@@ -334,14 +419,30 @@ task {
 
   proc record(row, end) {
     # A false condition can skip conversion, never a missing column.
-    if (mode == 65 || mode == 71 || mode == 77) && highest > 1 && findbyte(data,
-      row, end - row, 9, highest - 2) == end {
-      return 2;
+    if delimiter == 32 {
+      available = wordspans(data, row, end - row, spans, highest);
+      if (mode == 65 || mode == 71 || mode == 77) && available < highest {
+        return 2;
+      }
+    } else {
+      if (mode == 65 || mode == 71 || mode == 77) && highest > 1 &&
+        findbyte(data, row, end - row, 9, highest - 2) == end {
+        return 2;
+      }
     }
-    if mode == 77 {
+    if mode == 77 || mode == 67 || mode == 69 || mode == 76 {
       let key = start(row, end, wanted[0]);
-      let n = findbyte(data, key, end - key, 9) - key;
-      return tally(key, n, integer(row, end, wanted[1]));
+      let n = stop(key, end, wanted[0]) - key;
+      if mode == 77 {
+        return tally(key, n, integer(row, end, wanted[1]));
+      }
+      if mode == 67 {
+        return tally(key, n, 0);
+      }
+      if matches(key, n) != 0 {
+        write(1, data, row, end + 1 - row);
+      }
+      return 0;
     }
     if mode == 71 {
       if integer(row, end, wanted[1]) > values[1] {
@@ -352,7 +453,7 @@ task {
     var i = 0;
     while i < fields {
       let p = start(row, end, wanted[i]);
-      let q = findbyte(data, p, end - p, 9);
+      let q = stop(p, end, wanted[i]);
       if mode == 80 {
         write(1, data, p, q - p);
         separator(i);
@@ -409,7 +510,7 @@ task {
           data[n] = 10;
           record(0, n);
         }
-        if mode == 77 {
+        if mode == 77 || mode == 67 {
           return groups();
         }
         if mode == 71 {

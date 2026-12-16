@@ -26,8 +26,9 @@ ws_indices: .skip (TA_FINDRUN+1)*4
 .balign 8
 ws_pack_table: .quad 0
 # Native adapter IDs extend beyond the stream linker's 64-bit bitmap.
-# Slot 57 is private to this linker, next to find_skip at 56.
+# Slots 57 and 58 are private to this linker, next to find_skip at 56.
 .equ WS_CRCBYTES,57
+.equ WS_WORDSPANS,58
 ws_crc_address: .quad 0
 ws_vectors: .quad 0
 ws_errors: .quad 0
@@ -455,7 +456,11 @@ ws_count_small:
 # the next site. Distances fit in 32 bits inside the 16 MiB body area.
 # Keep the order explicit. A literal or table can contain any byte.
 w_stream_adapter:
-    cmp rax,TA_CRCBYTES
+    cmp rax,TA_WORDSPANS
+    jne 1f
+    mov eax,WS_WORDSPANS
+    jmp .Lws_request
+1:  cmp rax,TA_CRCBYTES
     jne 1f
     mov eax,WS_CRCBYTES
     jmp .Lws_request
@@ -944,6 +949,8 @@ ws_raw_body:
     cmp eax,TA_FIND_SKIP
     je 1f
     cmp eax,WS_CRCBYTES
+    je 1f
+    cmp eax,WS_WORDSPANS
     je 1f
     cmp eax,WS_TAIL_WRITE
     ja stream_policy

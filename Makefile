@@ -31,6 +31,7 @@ wasm-test: kern
 	node tests/wasm_stream.mjs
 	node tests/wasm_fixed.mjs
 	node tests/wasm_findbytes.mjs
+	python3 -B tests/word_spans.py
 	node tests/find_skip.mjs wasm
 	node tests/wasm_dropbefore.mjs
 	node tests/wasm_chunks.mjs

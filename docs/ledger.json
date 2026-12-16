@@ -33805,7 +33805,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "fa4ad188fd425279747edda79a5cef3665ee27133ddff69b0598e675417599f9"
+      "sha256": "e8f46e7a530a1c6153d000b47fe55dd898e6a545cf6ebb8013657a0c1b514d55"
     },
     "network": {
       "label": "Transfer client limits",
@@ -41220,12 +41220,12 @@
     "bloodWordsProof": {
       "label": "Word boundaries and output limits",
       "path": "proofs/WordFields.lean",
-      "sha256": "b50a3ae04e53cc8cd95b3ad79ac94d2ada11d51c37aa8c6da539c76873ad0dff"
+      "sha256": "13d1551faf1d7e354d2bb4e22cbf018a23709a1592cdea19820bdc230de32731"
     },
     "bloodWordsTests": {
       "label": "All 16-byte word masks with both incoming bits",
       "path": "tests/word_spans.py",
-      "sha256": "c2b7f1e5405d159f8d5cfcbcdff5c62291880ccbe8f050f58ecf560f1a3c3e75"
+      "sha256": "764ee522d9558e2bf4f8c5e0d8cc8ba69b489ef264d8e4cd28e0075a96d1eab5"
     },
     "bloodThresholds": {
       "label": "Conditional filters and controls against bawk, 2,688 launches",

@@ -69,19 +69,22 @@ Decimal exponents below -4 or at least 6 use scientific notation.
 
 The [stream program](../utilities/stream_fields.kn) reads one request
 from a byte stream. Put the operation and its arguments on the first
-line, separated by tabs. Follow it with tab-separated records. This
-uses the same source on native desktops and the web.
+line, separated by tabs. By default, tabs separate the data fields too.
+Prefix the header with `W` and a tab to split records on runs of spaces
+and tabs. The same source runs on native desktops and the web.
 
 ```sh
 make -j1 cross
 ./metal-cross check utilities/stream_fields.kn --io --stream --target x86_64
 python3 -B -m native.stream.build utilities/stream_fields.kn --target x86_64-linux -o build/fields
 printf 'P\t3\t1\nblue\t12\tup\nred\t-2\tdown' | build/fields
+printf 'W\tP\t3\t1\n  blue 12  up\nred\t-2 down' | build/fields
 ./metal-cross build utilities/stream_fields.kn --io --stream --target wasm32 -o build/fields.wasm
 ```
 
-The example prints `up` and `blue` on the first line, then `down` and
-`red` on the second. Each pair is separated by a tab. For Wasm, use
+Each command prints `up` and `blue` on the first line, then `down` and
+`red` on the second. The first command separates the pair with a tab.
+The second uses a single space. For Wasm, use
 [loadKernStream](web.md) and pass the same request bytes to `run`.
 Add `--simd` when building for a host with SIMD support.
 
@@ -92,13 +95,22 @@ Add `--simd` when building for a host with SIMD support.
 | `A 4 0.25 16 -0.3` | `above 4 0.25 16 -0.3` |
 | `G 3 2 400` | `sumgt 3 2 400` |
 | `M 6 2` | `mean 6 2` |
+| `W C 2` | `-w count 2` |
+| `W E 3 WARN` | `-w eq 3 WARN` |
+| `W L 4 5##` | `-w like 4 5##` |
+
+All eight operations accept either separator mode. The filters `E` and
+`L` compare a whole field and preserve the original row spacing. After
+the column and a tab, the rest of the header is the pattern (0 to 4,096
+bytes). `E` compares literal bytes. In `L`, `#` matches one ASCII digit
+and `?` matches any one byte. A missing field compares as empty.
 
 The header requires LF. The last data record may omit it. Field numbers
 start at one and stop at 4,096. A request can name up to 64 columns,
 including repeats. Projection treats missing fields as empty. Numeric
 operations require all requested columns, even if a false condition
 skips conversion of a later value. The [numeric rules](#numeric-rules)
-above apply. Means keep groups in first appearance order. The processor
+above apply. Counts and means keep groups in first appearance order. The processor
 checks the full key after a hash match and clears occupied slots before
 a successful request returns.
 
@@ -110,34 +122,42 @@ about 29 MiB of task storage even for a small request. The
 separately. The default native input limit includes the header. Increase
 `--input-limit` to accommodate a maximum-size record. An invalid request,
 overflow or exhausted capacity returns status 2 and publishes no output.
-The program accepts only the five operations above and literal tabs.
+The replay uses a 48 MiB input limit (`--input-limit 50331648`) and
+a 32 MiB output limit. The longest whitespace table is 33,807,098 bytes.
 
 ### Checking the results
 
-The [runner](../tests/stream_fields.py) regenerated eight tables and
-verified their SHA-256 digests. It ran the archived Blood bawk commands
-and checked the output digests from the [sparse](../bench/cli-sparse-fields.json)
-and [two-column](../bench/cli-field-pairs.json) studies. The portable
-program matched all 12 and 20 results respectively on Linux x86-64,
-AArch64 under QEMU, scalar Wasm and SIMD Wasm in Node. For the one
-unordered mean comparison the runner checks the groups against the
-archive, then requires Metal to preserve first appearance order.
+The [runner](../tests/stream_fields.py) regenerated 12 tables, verified
+their SHA-256 digests and ran the pinned Blood bawk commands. All four
+builds matched all 47 archived results, covering 12 [sparse queries](../bench/cli-sparse-fields.json),
+20 [two-column queries](../bench/cli-field-pairs.json) and 15
+[whitespace queries](../bench/cli-words.json). The [whitespace fixtures](../evaluation/cli/word_inputs.py)
+also check Python against GNU awk. The archives allow unordered mean and
+count results. The runner checks the groups first, then requires Metal
+to emit them in first appearance order.
 
-The same four builds passed 162 cases each, including 70 errors.
-[Linked entry points](../tests/stream_abi.py) passed five requests and
-two errors per CPU and OS in Unicorn for Linux, macOS and Windows.
+Each build passed 281 cases including 103 errors on Linux x86-64,
+AArch64 under QEMU and scalar and SIMD Wasm in Node.
+[Linked entry points](../tests/stream_abi.py) passed ten valid requests
+and four errors per CPU and OS in Unicorn for Linux, macOS and Windows.
 Native macOS and Windows runs remain open. The [Lean model](../proofs/StreamFields.lean)
 checks record framing across reads, carry bounds, required columns,
 decimal magnitude, slot insertion bounds and clearing a tracked table.
 It assumes correct byte searches, copies and host transfers. It does
 not prove the parser, hashing, rounding or machine code.
 
+Supporting both separators and three more operations costs 69,656
+additional bytes of native task storage on each CPU compared with
+[the five-operation version](https://github.com/ParkerrDev/metal-lang/blob/0b91d12b/utilities/stream_fields.kn).
+The scalar Wasm module grew from 13,091 to 14,544 bytes. The SIMD module
+grew from 13,836 to 15,415 bytes.
+
 These are local, unscored correctness checks. The header and buffered
 host change the work at launch. The CLI timing results do not apply
 to this program. To repeat the checks, install Lean 4.34.0, Node, WABT,
 QEMU and the [native build tools](../native/stream). The optional last
-command needs bubblewrap and the exact Linux x86-64 bawk binary pinned
-in both studies. Put temporary files on a disk with space for the inputs.
+command needs GNU awk, bubblewrap and the exact Linux x86-64 bawk binary
+pinned in all three studies. Put temporary files on a disk with space for the inputs.
 
 ```sh
 make -j1 stream-test
@@ -559,8 +579,17 @@ A change from the preceding bit marks a word boundary. For a partial final
 block the scanner reloads the last 16 bytes and shifts away the overlap.
 Short slices and AArch64 use a byte loop.
 
+The [Wasm helper](../tools/wasm_ops.py) checks 64-bit slice bounds and
+output capacity before scanning. With SIMD it reads complete 16-byte
+blocks. Each mask carries its last bit to the next block. Clearing bit
+16 prevents a false boundary when the last lane is inside a word.
+A byte loop handles the tail and the entire scalar scan. A word still
+open at the end closes at the slice limit.
+
 The [Lean model](../proofs/WordFields.lean) checks the edge mask, block
-composition, order, closing edge, output bound and overlap arithmetic.
-[Native tests](../tests/word_spans.py) compare both code paths with a byte
-regular expression. The proof covers the algorithm and its bounds. It
+composition, order, closing edge, output bound and address arithmetic.
+[Tests](../tests/word_spans.py) compare 173,349 slices per build with a
+byte regular expression on both native CPUs and both Wasm profiles.
+[Chunk tests](../tests/wasm_word_spans.mjs) cover offsets past 65,535,
+unused output slots, rejected ranges and invalid destination types. The proof covers the algorithm and its bounds. It
 does not certify the emitted machine code.
