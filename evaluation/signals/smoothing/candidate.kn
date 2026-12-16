@@ -1,0 +1,30 @@
+task {
+  buf data[256];
+  var total;
+
+  proc solve(n) {
+    var v = 0;
+    var last = data[0];
+    var pair = 96;
+    var i = 1;
+    while i < n {
+      let x = data[i];
+      let next = last + x;
+      v += shr(pair + next - 192, 2) * (i - 1);
+      pair = next;
+      last = x;
+      i += 1;
+    }
+    return v;
+  }
+
+  proc main() {
+    var pos = 1;
+    while pos < argc() {
+      total += solve(arg(pos, data));
+      pos += 1;
+    }
+    say(total);
+    return 0;
+  }
+}

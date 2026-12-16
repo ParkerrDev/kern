@@ -1,0 +1,17 @@
+task {
+  buf data[256];
+  var total;
+
+  proc main() {
+    var pos = 1;
+    while pos < argc() {
+      let n = arg(pos, data);
+      if n > 1 {
+        total += sadbytes(data, 0, data, 1, n - 1);
+      }
+      pos += 1;
+    }
+    say(total);
+    return 0;
+  }
+}
