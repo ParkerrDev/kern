@@ -38865,7 +38865,7 @@
     "desktopAbiTests": {
       "label": "Emulated desktop calling convention checks",
       "path": "tests/desktop_abi.py",
-      "sha256": "c9282f8d1cb964aa6743174e9414f31d96bccdc88d85bff32234a74888da974a"
+      "sha256": "1227eea860e184edbeacf1d73b708977082a7659c6cfec06cf1d56c4ae9ad2bb"
     },
     "registerEffects": {
       "label": "Register and memory effects of 22 instruction encodings",
@@ -39440,7 +39440,7 @@
     "moduleReport": {
       "label": "Word module replay and assumptions",
       "path": "docs/word-replay.md",
-      "sha256": "69e7344962ae1a63476c1cbafa68d170b9a982bbccc970289686abbb51881b43"
+      "sha256": "affb2a52bccd87e3d8595b97a04097f685de4d12fedb1f2141bbe2773d3c01d0"
     },
     "moduleMask": {
       "label": "Selector certificate on both CPUs",

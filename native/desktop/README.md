@@ -49,7 +49,10 @@ formats and CPU IDs, rejection of incompatible modes, corruption detection
 and the calling convention, including 512 emulated bridge calls. The
 [Rune panel](../../rune/paint) accounts for 300 coverage calls and 12
 corruption checks. The [prices example](../../examples/prices.kn) reads a relocated immutable list.
-An emulated call starts at the bridge, without a Windows or macOS loader.
+Those calls start at the bridge. A separate [Windows console replay](../../docs/word-replay.md#windows-command-lines)
+starts at the PE entry point and checks UTF-16 input, argument order, output
+and status in 553 runs per CPU. It substitutes four kernel32 calls and runs
+without a Windows loader.
 
 The second command builds each of seven programs twice in separate output
 locations, compares the bytes, records the source, specification, image

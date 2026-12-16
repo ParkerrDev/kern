@@ -118,7 +118,23 @@ Lean proves the same acceptance and signed value for all three models on any fin
 
 The [argument tests](../tests/linux_arguments.py) run as part of `tests.program_replay`. They match the Lean templates against both Lights images and change one overflow branch per CPU as a negative control. The execution tests cover 419 cases each on Linux x86-64, Linux AArch64 under QEMU and the portable macOS entry point linked on Linux. They include every nonzero byte between two digits, both signed limits, long runs of zeros and a three-argument selector.
 
-The proof starts after the integrity check with readable, separated arguments and sufficient stack space. It assumes the instruction meanings and their correspondence to the models. The replay checks the fixed bytes separately. The proof excludes automatic instruction decoding, C compilation, Windows command-line splitting, console I/O, the checksum implementation and the OS loader. The desktop execution check uses the Linux ABI.
+The Linux proof starts after the integrity check with readable, separated arguments and sufficient stack space. It assumes the instruction meanings and their correspondence to the models. The replay checks the fixed bytes separately. The proof excludes automatic instruction decoding, C compilation, Windows command-line splitting, console I/O, the checksum implementation and the OS loader. The desktop execution check uses the Linux ABI.
+
+### Windows command lines
+
+The [Windows console host](../native/desktop/windows/host.c) reads UTF-16 code units up to the first NUL. It skips the executable name, then splits decimal operands at spaces and tabs outside quotes. A quoted path can contain spaces and non-ASCII characters. Operands must narrow to ASCII before decimal conversion. For example, U+0131 has the same low byte as the digit 1. The host rejects it.
+
+[WindowsArguments.lean](../proofs/WindowsArguments.lean) proves three properties of that model.
+
+- Every accepted operand suffix is entirely ASCII. Parsing each operand as the host copies it gives the same words or rejection as splitting first with the same scanner and then checking unbounded signed decimals.
+- For a quoted path containing no NUL or quote, a space and any list of quoted signed words each followed by a tab, parsing recovers every word in order. A different arity fails.
+- Given a [checked Windows bridge](#linked-desktop-callers) and space for the argument array, that quoted form prepares the same function frame as supplying the words directly.
+
+Run `make -j1 desktop-test` to replay the [linked executables](../tests/windows_arguments.py) from their PE entry points under Unicorn. Each CPU ran 549 command lines across a constant, an identity function, a bit selector and a 32-argument order check. The tests observe the argument array at bridge entry, the requested output bytes and the exit status. All 312 malformed or wrong-count inputs per CPU stopped before the bridge with status 64. Lean evaluated the same 542 shorter inputs against the test oracle. Seven long inputs ran only in emulation, including synthetic tests of the host's 32,768-byte operand buffer.
+
+Four more runs per CPU checked a short write and a failed write (status 1), a damaged module (65) and malformed input with that same damage (64). Argument rejection precedes the module checksum in this host.
+
+These local checks cover x86-64 and AArch64. The harness substitutes `GetCommandLineW`, `GetStdHandle`, `WriteFile` and `ExitProcess`. The proof assumes the scanner model, readable input, valid storage and the modeled bridge instructions. Shell quoting, the C compiler, the Windows loader, real I/O and physical Windows execution remain outside this check.
 
 ### Signed output
 

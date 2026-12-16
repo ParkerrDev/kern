@@ -9,9 +9,12 @@ import unittest
 import unicorn as uc
 from unicorn import arm64_const, x86_const
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "native"))
-from desktop.build import CPUS, ROOT, SYSTEMS, module_object
+# Direct execution puts tests/native.py ahead of the native package.
+if sys.path and Path(sys.path[0]).resolve() == Path(__file__).resolve().parent:
+    sys.path[0] = str(Path(__file__).resolve().parents[1])
+from native.desktop.build import CPUS, ROOT, SYSTEMS, module_object
 from tools.desktop_bridge import check
+from tests import windows_arguments
 
 LOW, HIGH = -(1 << 63), (1 << 63) - 1
 PAGE = 4096
@@ -91,6 +94,15 @@ def caller(cpu, system, args):
 
 
 class DesktopABI(unittest.TestCase):
+    def test_windows_console(self):
+        for cpu in CPUS:
+            with self.subTest(cpu=cpu), tempfile.TemporaryDirectory() as tmp:
+                windows_arguments.exercise(Path(tmp), cpu, caller)
+
+    def test_windows_arguments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            windows_arguments.proof(Path(tmp))
+
     def call(self, cpu, system, code, args, expected, status=0, on_stack_read=None):
         vm, reg, pc, sp, status_reg, saved = caller(cpu, system, args)
         before = {name: vm.reg_read(reg(name)) for name in saved}
