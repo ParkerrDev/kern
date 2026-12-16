@@ -281,6 +281,29 @@ theorem lane (flags : List Bool) :
       simp
       omega
 
+/- Remove the tagged first lane from a packed comparison. The bounded
+   scan returns eight when the remaining seven lanes are all false. -/
+theorem clearPair (x : BitVec 32) :
+    x &&& 0xfffffffc = (x >>> 2) <<< 2 := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  have bits : ∀ j : Fin 32, BitVec.getLsbD (4294967292 : BitVec 32) j.val = decide (2 ≤ j.val) := by decide
+  have bit := bits ⟨i,hi⟩
+  change BitVec.getLsbD (4294967292 : BitVec 32) i = decide (2 ≤ i) at bit
+  simp [BitVec.getLsbD_and, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_ushiftRight]
+  grind
+
+theorem wrappedLane (rest : List Bool) (width : rest.length = 7) :
+    scan 16 ((pairMask (true::rest) / 4) * 4) / 2 =
+      1 + rest.idxOf true := by
+  have mask : pairMask (true::rest) / 4 * 4 = pairMask (false::rest) := by
+    simp [pairMask]
+    omega
+  have count : 16 = (false::rest).length * 2 := by simp [width]
+  rw [mask, count, lane]
+  simp [List.idxOf_cons]
+  omega
+
 /- Outside the tagged slot a zero low half means an empty word.
    A selected lane therefore stops exactly on an empty slot or hit. -/
 theorem candidate (valid : Valid cap s f) (untagged : s.tag ≠ i+1) :

@@ -3246,7 +3246,8 @@ tx_get32s:
     # slot with zero payload, already the required value for a miss.
     lea ecx,[rax+1]
     cmp [rdi-12],ecx
-    je .Lquery_slot
+    je .Lquery_zero_lane
+.Lquery_untagged:
     mov rcx,[rdi+rax*8]
     test ecx,ecx
     setnz byte ptr [rbp]
@@ -3346,6 +3347,23 @@ tx_get32s:
     test ecx,ecx
     jnz .Lquery_probe
     jmp .Lquery_vacant
+    # An eight-slot group can reach slot zero only after wrapping.
+    # The query then has nonzero home and cannot be key zero.
+.Lquery_zero_lane:
+    test eax,eax
+    jnz .Lquery_slot
+    # Each candidate contributes two bits. Discard only the tag.
+    # No other slot in this group can hide a zero key.
+    pmovmskb eax,xmm0
+    and eax,-4
+    jz .Lquery_after_tag
+    bsf eax,eax
+    shr eax,1
+    jmp .Lquery_untagged
+.Lquery_after_tag:
+    # EAX is zero, and the entire group is exhausted.
+    mov al,8
+    jmp .Lquery_check
 tx_get32s_end:
 
 tx_count32:

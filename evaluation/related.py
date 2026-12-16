@@ -639,6 +639,12 @@ GUIDES = {
     "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
     "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
     "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
+    "mapLanes": ("Reusing wrapped lookup masks", "evaluation/micro/map_lanes.md"),
+    "mapLanesCode": ("Measure and replay wrapped lanes", "evaluation/micro/map_lanes.py"),
+    "mapLanesTests": ("Verify wrapped lanes and measurements", "evaluation/micro/test_map_lanes.py"),
+    "mapLanesTable": ("Wrapped lane comparisons", "evaluation/micro/history/map_lanes/comparisons.csv"),
+    "mapLanesPrograms": ("Wrapped lane programs and host conditions", "evaluation/micro/history/map_lanes/programs.json"),
+    "mapLanesSamples": ("Wrapped lane timing samples", "evaluation/micro/history/map_lanes/samples.xz"),
     "mapDistance": ("Distance to the zero tag in batch lookups", "evaluation/micro/map_distance.md"),
     "mapDistanceCode": ("Measure and replay tag distances", "evaluation/micro/map_distance.py"),
     "mapDistanceTests": ("Verify tag distances and measurements", "evaluation/micro/test_map_distance.py"),
@@ -1732,7 +1738,9 @@ def related(group, key, row):
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") == "hash_map_lookup":
-            return [*SUITES["BS-MICRO"], "mapDistance", "mapDistanceCode", "mapDistanceTests",
+            return [*SUITES["BS-MICRO"], "mapLanes", "mapLanesCode", "mapLanesTests",
+                    "mapLanesTable", "mapLanesPrograms", "mapLanesSamples",
+                    "mapDistance", "mapDistanceCode", "mapDistanceTests",
                     "mapDistanceTable", "mapDistancePrograms", "mapDistanceSamples",
                     "mapWrap", "mapWrapCode", "mapWrapTests",
                     "mapWrapTable", "mapWrapPrograms", "mapWrapSamples",

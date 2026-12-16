@@ -400,6 +400,13 @@ static int queries(void) {
             if (i<cap && (r=lanes(t,cap,i,cap,0))) return r;
         }
     }
+    // Force the first wrapped group to include a tagged zero.
+    // Cover every remaining lane, the next group and full-cycle misses.
+    for (Word home=8; home<32; ++home) {
+        Byte *t=mem+PAGE-16-8*32;
+        int r=lanes(t,32,home,0,0);
+        if (r || (r=lanes(t,32,home,0,0xffffffff))) return r;
+    }
     int check_prefix=tagged_prefix(mem+PAGE-16-8*8);
     if (check_prefix) return check_prefix;
     int check_distance=tag_distance(mem+PAGE-16-8*8);

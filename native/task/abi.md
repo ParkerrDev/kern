@@ -433,6 +433,14 @@ remain at the range check, lookup can compare four slots and use one
 sign bit per lane to select the first candidate for scalar rechecking.
 Smaller tails use scalar probes.
 
+If an eight-slot lookup group selects the tagged zero at physical slot
+zero, the search must have wrapped. A zero query has home zero and
+cannot wrap into a nonempty prefix. The reader can therefore discard
+the first two comparison bits. It uses the next set bit to find a hit
+or vacancy among the seven untagged slots. An empty remaining mask
+advances directly to slot eight. The [wrapped lane study](../../evaluation/micro/map_lanes.md)
+records the effect of reusing that comparison.
+
 For eight-slot groups in both searches, packing the comparison masks to 16 bits
 leaves two adjacent sign bits per slot. The index of the lowest set bit
 divided by two selects the first candidate. If the tag identifies that

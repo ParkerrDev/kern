@@ -106,12 +106,12 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
     })
     replay_model(Path(tmp), "DirectMap", {
         "propext": "pairOrder",
-        "propext, Quot.sound": "cleared negative skip lane signLane retryCandidate highImmediate spanIndex narrowMask narrowLoad pairProbe highUnsigned",
+        "propext, Quot.sound": "cleared negative skip lane wrappedLane signLane retryCandidate highImmediate spanIndex narrowMask narrowLoad pairProbe highUnsigned",
         "propext, Classical.choice, Quot.sound": (
             "header preserve sequence one_slot correct unpack mask fields presence untouchedPair threshold replacement "
             "candidate candidateReply spanHome spanAdvance spanEnd spanLimit reserveFour "
             "taggedIndex zeroLookup tagSign scalarStop pairBound highSigned highFrame "
-            "pairStride splitHome sameReply writerTag writerDelta writerCommit reserveEight nearHit shortSpan scalarGroup highArithmetic taggedReplace neighborReply"),
+            "pairStride splitHome sameReply writerTag writerDelta writerCommit reserveEight nearHit shortSpan scalarGroup clearPair highArithmetic taggedReplace neighborReply"),
     })
     replay_model(Path(tmp), "Decimal", {
         "propext": "append pad",
