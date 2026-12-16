@@ -1,6 +1,7 @@
 """Guarded register assignments may reuse only complete checked expressions."""
 from pathlib import Path
 import re
+import struct
 import subprocess
 import tempfile
 import unittest
@@ -207,7 +208,7 @@ class CheckedChoice(unittest.TestCase):
                 image = exe.read_bytes()
                 subprocess.run([*cmd, "--map"], check=True, timeout=10)
                 self.assertEqual(image, exe.read_bytes())
-                instructions = re.findall(rb"[\x48\x4c]\x0f[\x4c-\x4f][\xc0-\xff]", image)
+                instructions = re.findall(rb"[\x48\x49\x4c\x4d]\x0f[\x4c-\x4f][\xc0-\xff]", image)
                 self.assertEqual(len(instructions), int(folded and opt), source)
                 p = subprocess.run([exe], capture_output=True, timeout=5)
                 result = p.returncode, p.stdout, p.stderr
@@ -227,6 +228,46 @@ class CheckedChoice(unittest.TestCase):
                     with self.subTest(pad=pad, op=op, lhs=lhs):
                         self.compare(task(lhs, op, lhs, pad), True)
 
+    def test_register_pairs(self):
+        from loop_registers import HIGH, LOW, compile_pair, execute
+
+        with tempfile.TemporaryDirectory() as folder:
+            for s, src in enumerate(REGISTERS):
+                for d, dst in enumerate(REGISTERS):
+                    op = ("<", "<=", ">", ">=")[(s+3*d) % 4]
+                    initial = [str(i) for i in range(10)]
+                    initial[d] = "b"
+                    initial[s] = "a"
+                    decl = "".join(f"var v{i}={v};" for i,v in enumerate(initial))
+                    intact = "".join(f"if v{i}!={v} {{return 7;}}"
+                                     for i,v in enumerate(initial) if i != d)
+                    program = f"""task {{
+                      proc f(a,b) {{
+                        {decl}
+                        while b!=7 {{
+                          if v{s} {op} v{d} {{
+                            v{d}=v{s};
+                          }}
+                          {intact}
+                          return v{d};
+                        }}
+                        return 7;
+                      }}
+                      proc main(){{say(f({LOW},{HIGH}));say(f({HIGH},{LOW}));
+                        say(f(-1,-1));return 0;}}
+                    }}"""
+                    images = compile_pair(Path(folder), "x86_64", program, True)
+                    rex = 0x48 + 4*(dst//8) + src//8
+                    modrm = 0xc0 + 8*(dst%8) + src%8
+                    pair = bytes([rex, 0x39, modrm, rex, 15, 0x40+CODES[op], modrm])
+                    offset = images[-1].read_bytes().index(pair)
+                    rows = dict(struct.iter_unpack("<QQ", images[-1].with_suffix(
+                        ".kmap").read_bytes()[48:-8]))
+                    self.assertEqual((rows[offset], rows[offset+3]), (5,6))
+                    pick = min if op.startswith("<") else max
+                    first, second = (LOW, HIGH) if s == d else (pick(LOW,HIGH),)*2
+                    execute(images, [], f"{first}\n{second}\n-1\n".encode())
+
     def test_mismatch(self):
         for rhs in ("b[x-1]+1", "a[x-2]+1", "a[x-1]+2", "a[x-1]-1", "a[v-1]+1"):
             self.compare(task("a[x-1]+1", "<", rhs), False)
@@ -240,7 +281,7 @@ class CheckedChoice(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             replay_model(Path(folder), "CheckedChoice", {
                 "propext": "reuse",
-                "propext, Classical.choice, Quot.sound": "lower upper offsetGuard pairGuard guardedRead checkedRead pairRead entryBound indexSource widerRead",
+                "propext, Classical.choice, Quot.sound": "lower upper offsetGuard pairGuard guardedRead checkedRead pairRead entryBound indexSource widerRead compareFields",
                 "propext, Quot.sound": "indexEncoding",
             })
 

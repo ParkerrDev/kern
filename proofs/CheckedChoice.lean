@@ -137,4 +137,13 @@ theorem widerRead (x : Int) (n m : Nat) (mem : Nat → Int) (rest : List Step)
   have ok : 0 ≤ x ∧ x < (m : Int) := by omega
   simp [eval, step, ok]
 
+-- The direct comparison reads r/m minus reg. The conditional move
+-- reads r/m and writes reg. Both instructions use these same fields.
+theorem compareFields (src dst : Nat) (hs : src < 16) (hd : dst < 16) :
+    let rex := 4 * (dst / 8) + src / 8
+    let fields := 8 * (dst % 8) + src % 8
+    rex < 8 ∧ fields < 64 ∧ rex % 2 * 8 + fields % 8 = src ∧ rex / 4 * 8 + fields / 8 = dst := by
+  dsimp
+  omega
+
 end CheckedChoice

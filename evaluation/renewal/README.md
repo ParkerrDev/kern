@@ -1,6 +1,6 @@
 # Fresh inputs for 48 command-line programs
 
-[Design](design.md) · [Program costs](programs.csv) · [Task comparisons](pairs.csv) · [Mean and median costs](costs.csv) · [Family analysis](summary.csv)
+[Design](design.md) · [Program costs](programs.csv) · [Task comparisons](pairs.csv) · [Mean and median costs](costs.csv) · [Family analysis](summary.csv) · [Direct register comparisons](direct.md)
 
 ## Results
 

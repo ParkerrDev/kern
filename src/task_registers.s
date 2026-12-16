@@ -853,6 +853,34 @@ t_reuse_choice:
     jne .Lchoice_no
     jmp .Lchoice_more
 .Lchoice_apply:
+    # For a bare register the same ModRM byte serves both instructions.
+    # CMP reads source minus destination, CMOVcc writes destination.
+    # The old MOV supplied REX.R, which becomes REX.B for the source.
+    lea rax,[r14-8]
+    cmp rax,[choice_start]
+    jne .Lchoice_computed
+    mov r10d,9
+    call .Lmove_row
+    mov al,[r14-8]
+    and eax,4
+    shr eax,2
+    or al,[mirror_read+r9]
+    mov dl,[r14-6]
+    shr dl,3
+    and dl,7
+    or dl,[mirror_read+r9+2]
+    mov [r14-8],al
+    mov byte ptr [r14-7],0x39
+    mov [r14-6],dl
+    mov [r14-5],al
+    mov byte ptr [r14-4],0x0f
+    mov al,[rbp+21]
+    sub al,0x50
+    mov [r14-3],al
+    mov [r14-2],dl
+    lea rax,[r14-1]
+    jmp .Lchoice_finish
+.Lchoice_computed:
     call t_update_line
     mov al,[mirror_read+r9]
     mov ah,0x0f
@@ -863,6 +891,7 @@ t_reuse_choice:
     mov al,[mirror_read+r9+2]
     mov [r14+1],al
     lea rax,[r14+2]
+.Lchoice_finish:
     mov [code_end],rax
     mov qword ptr [update_begin],0
     stc
@@ -918,7 +947,10 @@ t_reuse_choice:
     ret
 
 t_update_line:
-    # The x86 assignment now starts at the previous conditional branch.
+    mov r10d,6
+.Lmove_row:
+    # The new assignment starts six bytes earlier, or nine if the
+    # comparison no longer needs its leading register copy.
     # Move a distinct source row to the replacement instruction boundary.
     mov r8,[map_base]
     test r8,r8
@@ -931,5 +963,5 @@ t_update_line:
     sub rdx,offset image
     cmp [r8+rcx+32],rdx
     jne 1f
-    sub qword ptr [r8+rcx+32],6
+    sub qword ptr [r8+rcx+32],r10
 1:  ret
