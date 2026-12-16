@@ -588,6 +588,37 @@ class Kern(unittest.TestCase):
                         self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
                         self.assertIn(code, run("./kern", "check", self.src, expected=1).stderr)
 
+    def test_same_value_bounds(self):
+        for op, value in (("-", 0), ("/", 1), ("%", 0)):
+            for limit, step in ((MIN, -1), (MAX, 1)):
+                # The shift keeps both offsets representable.
+                shift = -3 if step < 0 else 3
+                offset = limit-value-shift
+                def source(edit):
+                    body = f"x{op}y{shift:+}+({offset+edit})"
+                    if op != "-":
+                        body = "if y!=0 {"+body+"} else {0}"
+                    return "fn main(x)={let y=x; "+body+"}"
+                self.compile(source(0), "--no-solver")
+                for x in (MIN, -2, -1, 0, 1, 2, MAX):
+                    self.result(0 if x == 0 and op != "-" else limit, x)
+                self.src.write_text(source(step))
+                self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+                self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
+        self.compile("fn id(x)=x fn main(x)={let y=id(x); y-y}", "--no-solver")
+        for op in ("/", "%"):
+            for d in ("x", "y"):
+                args = "x" if d == "x" else "x,y"
+                body = f"x{op}{d}" if d == "x" else f"if y!=0 {{x{op}y}} else {{0}}"
+                self.src.write_text(f"fn main({args})="+body)
+                self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+                code = b"E31" if d == "x" else b"E30"
+                self.assertIn(code, run("./kern", "check", self.src, expected=1).stderr)
+        for body in ("x-y", "{let z=x+1; z-z}"):
+            args = "x,y" if "y" in body else "x"
+            self.src.write_text(f"fn main({args})="+body)
+            self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
+
     def test_divisor_traps(self):
         for op in ("/", "%"):
             for divisor, error in (("y-255", b"E31"), ("y-128", b"E31"), ("y", b"E31"),

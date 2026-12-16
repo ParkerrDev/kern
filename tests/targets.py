@@ -40,6 +40,7 @@ def cases():
     yield "odd", example("odd"), one(lambda x: (2*x+1-LOW) % (2**64)+LOW)
     yield "guarded", "fn main(x)=if x<0 || x>=4 {0} else {let a=[1,4,9,16]; a[x]}", one(
         lambda x: (x+1)**2 if 0 <= x < 4 else 0)
+    yield "same_value", "fn main(x)={let y=x; if x!=0 {x/y+y%x} else {x-y}}", one(lambda x: int(x != 0))
     yield "chain_div", "fn main(x)=int(0<x<10/x)", one(lambda x: int(0 < x < 10//x))
     yield "or_index", "fn main(x)={let a=[2,4,8]; int(x<0 || x>=3 || a[x]==4)}", one(
         lambda x: int(x < 0 or x >= 3 or x == 1))
@@ -95,7 +96,7 @@ def build():
             source = folder / f"{name}.kn"
             binary = folder / name
             opts = []
-            if name in ("guarded", "odd", "chain_div", "or_index", "short", "split_quotient", "split_remainder"):
+            if name in ("guarded", "odd", "chain_div", "or_index", "short", "same_value", "split_quotient", "split_remainder"):
                 opts = ["--no-solver"]
             if name == "parallel":
                 opts = ["--parallel"]

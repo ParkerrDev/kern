@@ -193,6 +193,30 @@ with `make -j1 kern`. From the newer tree, pin the process to one available
 CPU and run `python3 -m evaluation.builds.divisor_guards /path/to/previous/kern build/divisor-pairs.csv`
 with a new output path and the repository's Z3 installation.
 
+### Arithmetic on the same value
+
+In `fn main(x)={let y=x; if x!=0 {x/y+y%x} else {x-y}}`, both names
+denote the same integer. The [checker](../src/expr.s) gives the quotient
+the exact range `[1,1]` and the remainder and difference `[0,0]`.
+The guard still has to establish a nonzero divisor. Equal operands
+cannot be both the minimum signed integer and minus one.
+
+[Compiler tests](../tests/compiler.py) move each result to both signed
+limits and then one unit beyond. They also reject unguarded division,
+distinct inputs that can overflow and a failing addition before
+cancellation. The [Lean theorem](../proofs/Kern.lean) proves the integer
+identities. Correct alias tracking in the assembly parser remains an
+assumption.
+
+On each of x86-64, AArch64 and Wasm, the [example above](../tests/targets.py)
+needed five solver queries at [13222f4](https://github.com/ParkerrDev/slop-lang/commit/13222f48d2005aeceb4c8eb68de86461df7ac8f3)
+and now needs zero. To replay, save the example as `case.kn`, build
+`make -j1 kern-cross` and count `(check-sat)` in
+`./kern-cross smt case.kn --target x86_64`. Repeat with `aarch64`
+and `wasm32`. Each output matched the previous executable byte for byte.
+The host compiler added 64 bytes of text. These local, unscored checks
+measure proof requests. They establish no runtime speedup.
+
 ## Exact output specifications
 
 For every input tuple `x` and every signed word `y`, the [specification checker](../src/challenge.s) proves `spec(x, y) ↔ y = main(x)`. A separate range obligation rules out a mathematical result with no machine representation. The compiler checks the relation's own safety before introducing any summaries about the call. In particular, an implementation cannot change the meaning of a built-in by defining a helper with the same name.

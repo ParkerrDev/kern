@@ -430,7 +430,13 @@ arithmetic:
     je .Ldiv
     cmp ebp,37
     je .Ldiv
-    # An unavailable operand interval cannot be recovered by
+    # Both operands were checked before this point. Only aliases of
+    # the same value cancel, even if its endpoints are unknown.
+    cmp ebp,45
+    jne 1f
+    cmp r12,r14
+    je .Lsame_value
+1:  # An unavailable operand interval cannot be recovered by
     # tightening the other one. Defer before reading its endpoints.
     cmp qword ptr [r12+KNOWN],0
     je .Lprove_bound
@@ -545,6 +551,22 @@ arithmetic:
     je .Ldiv_proof
     mov rcx,[r14+LO]
     mov r11,[r14+HI]
+    cmp r12,r14
+    jne .Ldistinct_divisor
+    # Equal operands cannot be MIN and -1. Zero still needs proof.
+    test rcx,rcx
+    jg .Lsame_value
+    test r11,r11
+    js .Lsame_value
+    test byte ptr [r14+KNOWN],NO_ZERO
+    jz .Ldiv_proof
+.Lsame_value:
+    xor r8d,r8d
+    cmp ebp,47
+    sete r8b
+    mov r9,r8
+    jmp .Lstore_range
+.Ldistinct_divisor:
     test rcx,rcx
     jg .Ldiv_safe
     test r11,r11
@@ -822,6 +844,8 @@ clip_remainder:
     call prove
     cmp qword ptr [ghost],0
     jne .Lar_done
+    cmp r12,r14
+    je .Lsame_value
     mov r8,[r12]
     mov r9,[r14]
     cat rax,s_fits,quot_,r8,space,r9,close2

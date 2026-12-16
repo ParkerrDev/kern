@@ -79,6 +79,13 @@ theorem quotientFits {x d : Int} (hx : fits x) (pos : 0 < d) : fits (x.tdiv d) :
     rw [Int.neg_tdiv] at hn
     omega
 
+theorem sameValue (x : Int) : x - x = 0 ∧
+    (x ≠ 0 → x.tdiv x = 1 ∧ fits (x.tdiv x) ∧ x.tmod x = 0) := by
+  refine ⟨by omega, fun nz => ?_⟩
+  rw [Int.tdiv_self nz, Int.tmod_self]
+  unfold fits
+  omega
+
 theorem quotientRange {x d : Int} (a : Interval x) (pos : 0 < d) :
     a.lo.tdiv d ≤ x.tdiv d ∧ x.tdiv d ≤ a.hi.tdiv d :=
   ⟨Int.tdiv_le_tdiv pos a.left, Int.tdiv_le_tdiv pos a.right⟩
