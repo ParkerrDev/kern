@@ -47,6 +47,8 @@ The same rules apply to [native stream tasks](../native/stream). Their pure func
 
 For input larger than one buffer, use [native chunks](../native/stream#chunked-input) or [Wasm chunks](web.md#choose-the-chunk-entry). The same task can supply `proc chunk()` for checked reads or `proc chunk(n)` for a filled `buf input`. Both hosts call `main` once at EOF. The native host defers the whole response until success. Wasm pipes can publish each successful step.
 
+Both native stream modes accept `utf8`, `sum64` and `wrap_sum64`. Native chunks also accept `number(1,x)` and `byte(1,x)`. Each call must fit the remaining output buffer in full. See [text and numbers](../native/stream#text-and-numbers) for a CRLF split across reads and a UTF-8 validator.
+
 The [transfer client](../utilities/lfetch.kn) uses this form twice. `charge` returns the remaining byte count or a negative sentinel before the sink call. `next_hop` returns the incremented redirect count or a negative sentinel before a redirect. Laws constrain those calculations. The caller still has to interpret the sentinel and apply the correct limits on every path.
 
 ### Read immutable data

@@ -787,8 +787,7 @@ t_adapter:
     je .Ladapter_findrun
     cmp edi,TA_DROPBEFORE
     je .Ladapter_dropbefore
-    # These checked buffer operations need no host services. Select
-    # putnum explicitly so stream tasks cannot reach descriptor output.
+    # These checked buffer operations need no host services.
     cmp edi,17
     je .Ladapter_findbyte
     cmp edi,TA_FIND_SKIP
@@ -807,8 +806,14 @@ t_adapter:
     je .Ladapter_findbytes
     cmp edi,28
     je .Ladapter_cmpbytes
+    cmp edi,29
+    je .Ladapter_sum64
+    cmp edi,30
+    je .Ladapter_wrap_sum64
     cmp edi,34
     je .Ladapter_sadbytes
+    cmp edi,35
+    je .Ladapter_utf8
     cmp qword ptr [stream_mode],0
     je .Ladapter_regular
     cmp edi,16
@@ -818,8 +823,41 @@ t_adapter:
     dual SREAD,0x41,0xff,0x57,16
     jmp .Ladapter_check
 1:  cmp edi,4
-    jne stream_policy
+    jne 1f
     dual SWRITE,0x41,0xff,0x57,24
+    jmp .Ladapter_check
+1:  cmp qword ptr [w_chunks],0
+    je stream_policy
+    cmp edi,T_BYTE-T_ARGC
+    je .Lchunk_byte
+    cmp edi,T_NUMBER-T_ARGC
+    je .Lchunk_number
+    cmp edi,TA_UNSIGNED_NUMBER
+    jne stream_policy
+.Lchunk_number:
+    # KSC1 uses putnum and the bridge, never the OS descriptor table.
+    # Save fd at scratch+24. Pass the value as putnum's fourth argument.
+    push rdi
+    dual SFORMAT,0x48,0x83,0xec,32,0x48,0x89,0x7c,0x24,24,0x48,0x89,0xf1,0x48,0x89,0xe7,0xbe,20,0,0,0,0x31,0xd2
+    pop rdi
+    cmp edi,TA_UNSIGNED_NUMBER
+    sete dil
+    movzx edi,dil
+    add edi,24
+    # As with an ordinary putnum, a failed conversion faults the task.
+    call .Lemit_decimal
+    call .Ladapter_required
+    jmp .Lchunk_output
+.Lchunk_byte:
+    dual SBYTECHECK,0x48,0x81,0xfe,255,0,0,0,0x0f,0x87
+    call t_reject
+    dual SBYTE,0x48,0x83,0xec,32,0x48,0x89,0x7c,0x24,24,0x40,0x88,0x34,0x24,0xb8,1,0,0,0
+.Lchunk_output:
+    # Only the initialized prefix is written. The host callback checks
+    # the descriptor and remaining capacity before advancing the cursor.
+    dual SOUTPUT,0x49,0x89,0xc0,0x48,0x89,0xe6,0xba,20,0,0,0,0x31,0xc9,0x48,0x8b,0x7c,0x24,24
+    dual SWRITE,0x41,0xff,0x57,24
+    dual UPOP,0x48,0x83,0xc4,32
     jmp .Ladapter_check
 .Ladapter_regular:
     cmp edi,TA_CMP_SHARED
@@ -869,16 +907,10 @@ t_adapter:
     je .Ladapter_signed_output
 1:
 .endif
-    cmp edi,29
-    je .Ladapter_sum64
-    cmp edi,30
-    je .Ladapter_wrap_sum64
     cmp edi,32
     je .Ladapter_parse64s
     cmp edi,33
     je .Ladapter_radix64
-    cmp edi,35
-    je .Ladapter_utf8
     cmp edi,26
     jb 1f
     call t_pool_operation
@@ -916,10 +948,14 @@ t_adapter:
     pop rdx
     test edx,edx
     jnz 8f
+.Ladapter_required:
     dual TOK,0x48,0x85,0xc0,0x0f,0x88
     jmp t_reject
 8:  ret
 .Ladapter_decimal:
+    call .Lemit_decimal
+    jmp .Ladapter_check
+.Lemit_decimal:
     cmp edi,24
     jne 1f
     dual TSIGN,0x49,0x89,0xc8,0x49,0xc1,0xf8,63,0x4c,0x31,0xc1,0x4c,0x29,0xc1
@@ -1252,7 +1288,9 @@ byte_helper parse64s,TPARSE64S,.Ladapter_slice
 .bss
 t_digits: .quad 0
 .text
-byte_helper digits,TDIGITS
+byte_helper digits,TDIGITS,.Ldigits_ready
+.Ldigits_ready:
+    ret
 
 # STRING is copied as non-executed data in the RX image. No runtime
 # address escapes to user code. Append LF for say and fail (edi = 1).

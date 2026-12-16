@@ -28,7 +28,7 @@ A read on descriptor 0 can return fewer bytes than requested. At EOF it returns 
 
 Returning zero publishes the buffered bytes. Status 1 through 255 discards the output. A checked task fault, invalid return status, excessive input or host I/O error returns 2. A module checksum mismatch returns 65. An OS error during the final write can leave a prefix on the destination. Task execution time is unbounded.
 
-Native streams accept procedures, task storage, immutable data, arithmetic, `copybytes`, [checked byte comparisons and searches](#checked-byte-slices), `read`, `write` and [checked pure helpers](../../docs/tasks.md). They exclude `keep`, `watch`, argument and file access, formatted output, signal handling, networking, worker pools, raw instructions and optimized task lowering. Verification of [pure desktop modules](../desktop) remains a separate path.
+Native streams accept procedures, task storage, immutable data, arithmetic, `copybytes`, [checked byte comparisons and searches](#checked-byte-slices), `read`, `write` and [checked pure helpers](../../docs/tasks.md). They exclude `keep`, `watch`, argument and file access, signal handling, networking, worker pools, raw instructions and optimized task lowering. Only [chunked native streams](#text-and-numbers) accept decimal and byte output through the bridge. Verification of [pure desktop modules](../desktop) remains a separate path.
 
 ## Checking a stream without publishing it
 
@@ -121,6 +121,54 @@ all six targets, including a corrupted length equal to a read error.
 These tests emulate the bridge and module, leaving Windows and macOS
 host execution open. See the [field replay](../../docs/fields.md#checking-the-results)
 for a 1,132,000,000-byte request and the differences from Wasm output.
+
+## Text and numbers
+
+[Normalize](../../examples/normalize.kn) converts CRLF to LF and keeps a
+lone CR, even at EOF. The [UTF-8 validator](../../examples/utf8.kn) carries
+up to three bytes across reads. Both examples build unchanged as native
+and Wasm chunks. Try a split between CR and LF on Linux.
+
+```sh
+make -j1 cross
+python3 -B -m native.stream.build examples/normalize.kn --target x86_64-linux --chunks --input-limit 2 -o build/normalize
+printf 'a\r\nb\r' | build/normalize | od -An -tx1
+# 61 0a 62 0d
+python3 -B tests/stream_text.py
+python3 -B tests/stream_chunk_proofs.py
+```
+
+Both native stream formats accept `utf8`, `sum64` and `wrap_sum64`.
+The first returns the absolute end of the valid prefix. The sums consume
+little-endian words and require a byte count divisible by eight. A bad
+slice faults even inside a handler. A signed partial sum outside i64
+raises error 75, even if later words would cancel it. The wrapping sum
+returns the low 64 bits.
+
+Native chunks also accept `byte(1,x)` and `number(1,x)`. The
+[compiler](../../src/task_native.s) checks the byte range or formats the
+signed or unsigned decimal in private stack space. Each call uses one
+checked bridge write. An unsupported descriptor, a byte outside 0 to
+255 or a short output buffer faults the task. Invalid UTF-8 makes the
+example return 1. Its diagnostic offset is discarded along with the
+rest of the response. A Wasm pipe can publish earlier successful steps.
+
+The [comparison](../../tests/stream_text.py) checks 69,254 records per
+target against Python, including every two-byte string. It also checks
+the examples at five block sizes and rejects a response that overflows
+at EOF. It uses Linux x86-64, AArch64 under QEMU and scalar and SIMD
+Wasm in Node, buffering each response until success. The [linked
+tests](../../tests/stream_abi.py) check the private cursor, saved registers
+and guard bytes on all six emulated desktop targets.
+
+The [Lean model](../../proofs/Stream.lean) bounds the decimal width,
+checks byte truncation and models the write decision. The [replay](../../tests/stream_chunk_proofs.py)
+checks the linked transfer callbacks for both examples. These checks
+assume the formatter implements the modeled representation. They leave
+the formatter instructions and actual Windows and macOS hosts open.
+Local results are unscored. With the same local `make cross` build,
+GNU `size` reported 341,530 text bytes for `metal-cross`, up 354 from
+[4331de76](https://github.com/ParkerrDev/metal-lang/commit/4331de76ff87e9b60d4cdcde7380d99d05914e12).
 
 ## Persistent sessions
 

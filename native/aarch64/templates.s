@@ -90,6 +90,30 @@ op_SRETURN:
     add x28,x28,#16
     ret
 
+// Reserve 20 bytes for the longest decimal, with the original
+// descriptor beyond the slice. SOUTPUT takes the result length in x0.
+op_SFORMAT:
+    sub sp,sp,#32
+    str x0,[sp,#24]
+    mov x3,x1
+    mov x0,sp
+    mov x1,#20
+    mov x2,#0
+op_SBYTECHECK:
+    cmp x1,#255
+    b.ls .+8
+op_SBYTE:
+    sub sp,sp,#32
+    str x0,[sp,#24]
+    strb w1,[sp]
+    mov x0,#1
+op_SOUTPUT:
+    mov x4,x0
+    mov x1,sp
+    mov x2,#20
+    mov x3,#0
+    ldr x0,[sp,#24]
+
 // Keep SP aligned. x28 is Kern's private word stack, x29 the frame base.
 // The compiler inserts MOVZ x2, #words between ENTER and FRAME.
 op_ENTER:

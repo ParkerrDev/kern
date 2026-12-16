@@ -341,6 +341,71 @@ class StreamABI(unittest.TestCase):
                             reply = struct.pack("<BBQ", 35 if hit < 0 else hit+3, order, sad)
                             self.invoke(cpu, system, code, storage, a+b, 10, 64, reply, 0)
 
+    def test_chunk_output(self):
+        # The bridge exposes its private cursor here. The host discards
+        # the entire response if any step fails, even after a valid byte.
+        program = """task {
+          buf input[16];
+          proc chunk(n){
+            if n!=9 {return 8;}
+            let op=input[0];
+            byte(1,255);
+            if op==0 {number(1,bitcast_i64(load64(input,1)));}
+            if op==1 {number(1,load64(input,1));}
+            if op==2 {byte(1,bitcast_i64(load64(input,1)));}
+            if op==3 {number(2,-1);}
+            if op==4 {byte(0,1);}
+            if op==5 {number(1,utf8(input,15,2));}
+            if op==6 {number(1,wrap_sum64(input,1,7));}
+            if op==7 {try let x=sum64(input,9,8) else {return 9;} number(1,x);}
+            return 0;
+          }
+          proc main(){return 0;}
+        }"""
+        cases = [
+            (0, 1 << 63, b"-9223372036854775808"), (0, 0, b"0"),
+            (1, (1 << 64)-1, b"18446744073709551615"),
+            (2, 0, b"\0"), (2, 255, b"\xff"), (2, 256, None),
+            (2, (1 << 64)-1, None), *((op, 0, None) for op in range(3, 8)),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            source = work / "chunk.kn"
+            source.write_text(program)
+            for cpu in CPUS:
+                module, storage, entry = build.module(work, source, cpu, chunks=True)
+                for system in ("linux", "macos", "windows"):
+                    code, _ = linked(work, cpu, system, module, storage, entry, chunks=True)
+                    for op, value, reply in cases:
+                        data = struct.pack("<BQ", op, value)
+                        with self.subTest(cpu=cpu, system=system, op=op, value=value):
+                            if reply is not None:
+                                self.invoke(cpu, system, code, storage, data, 1+len(reply),
+                                            len(data), b"\xff"+reply, 0)
+                            capacity = len(reply) if reply is not None else 64
+                            self.invoke(cpu, system, code, storage, data, capacity,
+                                        len(data), b"\xff", 2)
+
+    def test_chunk_diagnostic(self):
+        # A failed task publishes nothing. Inspect the private bytes to
+        # check the error offset and the two distinct write boundaries.
+        source = build.ROOT / "examples/utf8.kn"
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            for cpu in CPUS:
+                module, storage, entry = build.module(work, source, cpu, chunks=True)
+                for system in ("linux", "macos", "windows"):
+                    code, _ = linked(work, cpu, system, module, storage, entry, chunks=True)
+                    for n in (0, 9, 10, 99, 100, 999, 1000):
+                        data = b"x"*n + b"\xffend"
+                        digits = str(n).encode()
+                        for capacity, output, status in [(len(digits)+1, digits+b"\n", 1),
+                                                         (len(digits), digits, 2),
+                                                         (len(digits)-1, b"", 2)]:
+                            with self.subTest(cpu=cpu, system=system, offset=n, capacity=capacity):
+                                self.invoke(cpu, system, code, storage, data, capacity,
+                                            len(data), output, status)
+
     def test_chunk_entries(self):
         direct = """task {
           buf prefix[65537]; buf input[33];

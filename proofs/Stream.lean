@@ -340,4 +340,45 @@ theorem discard (cap used : Nat) (steps : List Step) (eof : Step)
     · exact False.elim (bad ok.2.2.1)
     · exact False.elim (bad (ok.1 s mem).2)
 
+/- The chunk formatter uses [sp, sp+20) and saves fd at sp+24.
+   Count the sign separately from the magnitude, including INT64_MIN. -/
+def decimalSize (v : BitVec 64) (signed : Bool) : Nat :=
+  if signed then
+    (Nat.toDigits 10 v.toInt.natAbs).length + (if v.toInt < 0 then 1 else 0)
+  else (Nat.toDigits 10 v.toNat).length
+
+theorem decimalBound (v : BitVec 64) (signed : Bool) :
+    1 ≤ decimalSize v signed ∧ decimalSize v signed ≤ 20 := by
+  unfold decimalSize
+  split
+  · have lo := BitVec.le_toInt v
+    have hi := BitVec.toInt_lt (x := v)
+    have pos := Nat.length_toDigits_pos (b := 10) (n := v.toInt.natAbs)
+    have bound : (Nat.toDigits 10 v.toInt.natAbs).length ≤ 19 := by
+      rw [Nat.length_toDigits_le_iff (by decide : 1 < 10) (by decide : 0 < 19)]
+      omega
+    split <;> omega
+  · refine ⟨Nat.length_toDigits_pos, ?_⟩
+    rw [Nat.length_toDigits_le_iff (by decide : 1 < 10) (by decide : 0 < 20)]
+    have bound := v.isLt
+    omega
+
+theorem byteGuard (v : BitVec 64) :
+    v.toNat ≤ 255 ↔ (v.truncate 8).toNat = v.toNat := by
+  simp only [BitVec.truncate, BitVec.toNat_setWidth]
+  omega
+
+theorem formattedWrite (s : Region) (sp fd n used : Nat)
+    (stack : sp + 32 < 2^64) (width : n ≤ 20)
+    (mapped : s.base + s.size < 2^64) (bound : s.size < 2^63) (cursor : used ≤ s.size) :
+    sp + n ≤ sp + 24 ∧
+    amount ⟨.write, fd, ⟨sp, 20⟩, 0, n⟩ s used =
+      if fd = 1 ∧ used + n ≤ s.size then some n else none := by
+  simp only [amount, valid, reduceCtorEq, ite_false]
+  constructor
+  · omega
+  · split
+    · split <;> split <;> first | rfl | omega
+    · split <;> first | rfl | omega
+
 end KernStream

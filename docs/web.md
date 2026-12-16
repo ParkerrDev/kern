@@ -814,6 +814,8 @@ The report counts successful input and output bytes, calls including the last st
 
 Both procedures return an i64 status. Zero means success. Status 1 through 255 ends the session. Task variables and buffers persist, while procedure locals start fresh. The host calls `proc main()` once at end of input to flush pending state. The [native chunk host](../native/stream#chunked-input) accepts the same two entry forms and buffers the entire output until success. Ordinary native executables start at `main`, so the examples also call `chunk` from `main` to handle standard input.
 
+The [normalizer](../examples/normalize.kn) and [UTF-8 validator](../examples/utf8.kn) also build as [native chunks](../native/stream#text-and-numbers). To match native publication, keep successful output private through `finish()` and discard it on any failure. The [comparison host](../tests/stream_blocks.mjs) enforces a cumulative output limit as well.
+
 On the calling thread, `loadMetalChunks(source)` provides the same `pipe` method and a manual interface. Call `const session = task.open(options)` with the per-step limits, `session.push(nonemptyBytes)` for each part and `session.finish()` once. Each result contains `status`, `fault` and an owned `output`. `session.chunkSize` reflects the declared buffer capacity. A failed push closes the session. `session.abort()` discards it.
 
 For counters and validators, `session.consume(bytes)` skips creating a result object and an empty byte array on each successful step with no output. Only that case returns `null`. Output, nonzero status and faults still return a full result. Both local and worker pipes use this path. Keep checking `finish()` even if every step returned `null`.

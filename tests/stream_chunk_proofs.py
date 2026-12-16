@@ -20,7 +20,8 @@ from tools.stream_replay import Transfer, check_lean, solve, solver_path
 
 def check_model(work):
     check_lean(work)
-    names = ("fillBlock", "directRead", "publication", "discard")
+    names = ("fillBlock", "directRead", "publication", "discard",
+             "decimalBound", "byteGuard", "formattedWrite")
     (work / "ChunkChecks.lean").write_text("import Stream\n" + "".join(
         f"#print axioms KernStream.{name}\n" for name in names))
     lines = lean_replay.check(work, "ChunkChecks")
@@ -64,5 +65,7 @@ if __name__ == "__main__":
         for cpu in build.CPUS:
             check_module(work, solver, "examples/linecount.kn", 65536, cpu)
             check_module(work, solver, "utilities/stream_fields.kn", 0, cpu)
+            check_module(work, solver, "examples/normalize.kn", 65536, cpu)
+            check_module(work, solver, "examples/utf8.kn", 0, cpu)
         check_model(work)
         print("Bridge, CRC and chunk model checks passed")

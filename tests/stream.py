@@ -83,6 +83,10 @@ class Streams(unittest.TestCase):
             "task {buf a[8];proc main(){return parse64(a,0,arg(1,a));}}",
             "task {proc main(){close(0);return 0;}}",
             "task {proc main(){number(1,4);return 0;}}",
+            "task {proc main(){number(1,4u);return 0;}}",
+            "task {proc main(){byte(1,4);return 0;}}",
+            "task {buf a[8];proc main(){return utf8(a,0,argc());}}",
+            "task {buf a[8];proc main(){return sum64(a,0,open(a,1));}}",
             "task {buf b[1];proc main(){return open(b,1);}}",
             "task {buf b[1];proc main(){try let d=open(b,1) else {return 2;}return d;}}",
             "fn id(x)={keep y=x; y} task {proc main(){return id(1);}}",
@@ -210,6 +214,40 @@ class Streams(unittest.TestCase):
             self.assertEqual(rejected.returncode, 1)
             self.assertIn(code, rejected.stderr)
             self.assertEqual(self.out.read_bytes(), before)
+
+    def test_buffered_scans(self):
+        self.src.write_text("""task {
+          buf b[65537]; buf out[24];
+          proc main(){
+            let n=read(0,b,1,65536);
+            store64(out,0,bitcast_u64(utf8(b,1,n)));
+            store64(out,8,wrap_sum64(b,1,n));
+            try let total=sum64(b,1,n) else {return errno();}
+            store64(out,16,bitcast_u64(total));
+            write(1,out,0,24);
+            return 0;
+          }
+        }""")
+        lo, hi = -(1 << 63), (1 << 63)-1
+        for cpu in build.CPUS:
+            build.build(self.src, self.out, cpu+"-linux", input_limit=65536, output_limit=24)
+            cmd = [self.out] if cpu == "x86_64" else ["qemu-aarch64-static", self.out]
+            for words, status in [((), 0), ((-75,), 0), ((hi, lo), 0),
+                                  ((1, -2)*4096, 0), ((hi, 1, -1), 75),
+                                  ((0,)*8190+(lo, -1), 75)]:
+                data = struct.pack("<" + "q"*len(words), *words)
+                with self.subTest(cpu=cpu, count=len(words), status=status):
+                    try:
+                        data.decode("utf8")
+                        end = len(data)
+                    except UnicodeDecodeError as error:
+                        end = error.start
+                    expected = b"" if status else struct.pack("<Qqq", 1+end, sum(words), sum(words))
+                    result = run(*cmd, data=data)
+                    self.assertEqual((result.returncode, result.stdout, result.stderr),
+                                     (status, expected, b""))
+            result = run(*cmd, data=b"unaligned")
+            self.assertEqual((result.returncode, result.stdout, result.stderr), (2, b"", b""))
 
     def test_chunk_profiles(self):
         self.out.write_bytes(b"keep")
