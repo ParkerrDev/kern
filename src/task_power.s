@@ -50,7 +50,7 @@ t_power_div:
     jl 4f
     lea rcx,[rax+1]
     test rcx,rax
-    jnz 4f
+    jnz .Lpower_positive
     cmp dword ptr [r13],37
     jne 4f
     cmp qword ptr [t_opt],0
@@ -58,6 +58,7 @@ t_power_div:
     cmp qword ptr [arm_target],0
     je .Lpower_mask
 4:
+.Lpower_regular:
     xor edx,edx
     test rax,rax
     jns 1f
@@ -220,4 +221,96 @@ mask_remainder .Lrare,1
 .Lpower_skip:
     xor eax,eax
     ret
+
+# Signed remainder by a positive non-power literal. Require the
+# complete saved push and literal before replacing either.
+.Lpower_positive:
+    lea rcx,[rax-1]
+    test rcx,rax
+    jz .Lpower_regular
+    cmp dword ptr [r13],37
+    jne .Lpower_regular
+    test r12,r12
+    jnz .Lpower_regular
+    cmp qword ptr [t_opt],0
+    je .Lpower_regular
+    cmp qword ptr [arm_target],0
+    jne .Lpower_regular
+    lea rcx,[r15+8]
+    cmp rcx,[code_end]
+    jne .Lpower_regular
+    cmp dword ptr [r15],0xc0c74850
+    jne .Lpower_regular
+    cmp [r15+4],eax
+    jne .Lpower_regular
+    mov [code_end],r15
+    # A sum of two local values often combines residues. The shape
+    # chooses the implementation only. Both handle all signed inputs.
+    cmp word ptr [rsp+10],43
+    jne .Lpositive_reciprocal
+    emit 0xb9
+    call imm32
+    mov esi,offset .Lsub_start
+    mov ecx,.Lsub_end-.Lsub_start
+    call append_code
+    mov eax,1
+    ret
+
+.pushsection .rodata
+.Lsub_start:
+    mov rdx,rax
+    sub rdx,rcx
+    cmovb rdx,rax
+    cmp rdx,rcx
+    jb 1f
+    cqo
+    idiv rcx
+1:  mov rax,rdx
+.Lsub_end:
+.popsection
+
+.Lpositive_reciprocal:
+    save
+    mov rbx,rax
+    # k=floor(log2 d), m=floor(2^(64+k)/d)+1. The positive
+    # non-power divisor is strictly greater than 2^k, so DIV fits.
+    bsr r12d,ebx
+    mov ecx,r12d
+    mov edx,1
+    shl rdx,cl
+    xor eax,eax
+    div rbx
+    inc rax
+    mov rbp,rax
+    emit 0x48,0x89,0xc1,0x48,0xba
+    mov rax,rbp
+    call imm32
+    mov rax,rbp
+    shr rax,32
+    call imm32
+    mov esi,offset .Lpositive_start
+    mov ecx,.Lpositive_end-.Lpositive_start
+    call append_code
+    mov [rdi+.Lpositive_shift-.Lpositive_end-1],r12b
+    mov [rdi+.Lpositive_mult-.Lpositive_end-4],ebx
+    mov eax,1
+    done
+
+.pushsection .rodata
+.Lpositive_start:
+    # m has its sign bit set. Correct the signed high product by
+    # adding the original input. Negative dividends round toward zero.
+    imul rdx
+    add rdx,rcx
+    sar rdx,13
+.Lpositive_shift:
+    mov rax,rcx
+    shr rax,63
+    add rdx,rax
+    imul rdx,rdx,65536
+.Lpositive_mult:
+    mov rax,rcx
+    sub rax,rdx
+.Lpositive_end:
+.popsection
 .endif

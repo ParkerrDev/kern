@@ -33805,7 +33805,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "b0d6ad4ad80cfa380cf98c40fa89fd37f808ddda085b1c2bee3c23628760f632"
+      "sha256": "89a9e2d6631840d314d56a4296d07dcfa2976482e1f2e1de6b72394ed8c3116b"
     },
     "network": {
       "label": "Transfer client limits",
@@ -40285,7 +40285,7 @@
     "power": {
       "label": "Division by constant powers of two",
       "path": "src/task_power.s",
-      "sha256": "ffd8c6ca8fb65ebb84fc5c65f8a1a00c7583ffb99bd4b774cdd54e37f15cbe96"
+      "sha256": "299f019ce04afed667e5f66eb9af2594fb66ba749221bb98384fd45e54b3d348"
     },
     "divisionRun": {
       "label": "104 public division cases per target",

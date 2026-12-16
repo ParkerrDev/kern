@@ -113,3 +113,52 @@ python3 -m evaluation.choice.summary evaluation/choice/counts1.json evaluation/c
 nice -n 15 python3 -m evaluation.choice.run --counts --cpu 10 --prior "$PRIOR" --session 1 build/counts1.json
 nice -n 15 python3 -m evaluation.choice.run --counts --cpu 10 --prior "$PRIOR" --session 2 build/counts2.json
 ```
+
+## Signed literal remainders
+
+The x86-64 optimizer now tries one subtraction for a checked sum with
+a small positive literal divisor. An unsigned comparison accepts the
+answer for inputs from zero through twice the divisor minus one.
+Otherwise it divides the original input. The other new path uses
+reciprocal multiplication to recover the signed quotient. Existing
+power-of-two and mask paths take precedence.
+
+Five of 48 programs changed against 82caf4de. All prior executable
+hashes match the [argument study](../arguments/README.md). Each cell
+below gives the median paired candidate/prior time for sessions one
+and two. Each median uses 12 blocks. The two controls had identical
+Metal binaries. The compiler grew by 104 bytes.
+
+| Task | Bytes before | Bytes after | 256 inputs | 4,096 inputs |
+| --- | ---: | ---: | ---: | ---: |
+| decode | 1,665 | 1,645 | 0.963 / 0.981 | 0.920 / 0.912 |
+| fibonacci | 1,827 | 1,789 | 0.278 / 0.272 | 0.208 / 0.206 |
+| luhn | 1,560 | 1,540 | 1.002 / 0.993 | 0.995 / 0.980 |
+| modpower | 1,954 | 1,914 | 0.945 / 0.943 | 0.834 / 0.814 |
+| reverse | 1,891 | 1,871 | 0.982 / 0.986 | 0.974 / 0.968 |
+| pairs | 1,719 | 1,719 | 1.008 / 1.006 | 0.985 / 0.994 |
+| palindromes | 1,577 | 1,577 | 0.989 / 1.000 | 0.992 / 0.999 |
+
+Fibonacci improved in all 48 paired blocks. At 4,096 inputs its
+medians were 1.161 and 1.157 µs per input, including launch and I/O.
+GCC took 4.343 and 4.378, Pomarlang 4.637 and 4.658. Modular powers
+also beat both peers at both sizes in these sessions. At 4,096 inputs,
+decode remained slower than Pomarlang and Luhn slower than GCC.
+The unchanged palindrome control still lost to both.
+
+Both sessions recorded CPU pressure and throttling. Each contains 672
+measured launches and 56 warmups. The tasks were selected by binary
+change and the two controls were fixed in advance. This comparison
+does not estimate a whole-suite gain or measure Go, compiler speed,
+standalone startup or token cost. The field sources are unchanged.
+
+Set PRIOR to the compiler at 82caf4de and run
+
+```sh
+make metal build/kern-frame
+PYTHONPATH=. python3 tests/literal_remainder.py
+python3 -m unittest evaluation.choice.test_reports
+python3 -m evaluation.choice.summary evaluation/choice/remainder1.json evaluation/choice/remainder2.json
+nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 1 build/remainder1.json
+nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 2 build/remainder2.json
+```

@@ -12,6 +12,20 @@ class Reports(unittest.TestCase):
     def test_records(self):
         self.check("preview", CONTROLS)
 
+    def test_remainders(self):
+        from evaluation.arguments.summary import load
+
+        programs = self.check("remainder", CONTROLS)
+        changed = set()
+        for task, record in load(1)["programs"].items():
+            prior = programs[task]["prior"]
+            self.assertEqual(prior["artifact"], record["metal"]["artifact"])
+            current = programs[task]["metal"]
+            if current != prior:
+                changed.add(task)
+                self.assertLess(current["bytes"], prior["bytes"])
+        self.assertEqual(changed, {"decode", "fibonacci", "luhn", "modpower", "reverse"})
+
     def test_byte_counts(self):
         self.check("counts", COUNT_CONTROLS)
 
@@ -42,3 +56,4 @@ class Reports(unittest.TestCase):
                         expected.append((task, size, block, label, answer))
             self.assertEqual(expected, [(*row[:4], row[-1]) for row in report["runs"]])
             self.assertTrue(all(len(row) == 11 and row[4] > 0 for row in report["runs"]))
+        return first
