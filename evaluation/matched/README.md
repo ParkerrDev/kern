@@ -4,6 +4,12 @@
 
 The Language Index combines time, peak memory and source length for the same programs. The original timing study measures how long a new process takes to answer a fixed batch on one host. Startup and loading code can dominate this test. A service, warmed-up interpreter, numerical library or parallel application needs a different experiment.
 
+## Sort the leaderboard
+
+Choose **Index score**, **Speed**, **Startup**, **CPU time**, **Memory** or **Tokens**. Select the same column again to reverse it. The sort menu also lets you choose a tokenizer. On a phone use the arrow beside the menu. The best measurement keeps rank 1 in either direction, even when you filter by name. Select an implementation for its three component scores and the overall elapsed comparison with C. Use the arrows at the end of a row for a head-to-head comparison.
+
+[Speed](https://metal-lang.org/leaderboard?costType=elapsed) measures elapsed time for 160 inputs including launch. [Startup](https://metal-lang.org/leaderboard?costType=startup) is a separate short command on the same builds. It launches the driver, runs the zeros function on one input (`123`), checks for `28` and a newline, and waits for exit. Each of two sessions has a warmup and 20 timed launches per implementation. Each randomized order is followed by its reverse. We average the two session medians. The 1,680 timed launches are descriptive. They carry no additional index weight and use the same fixed input for every program filter.
+
 ## Run on your machine
 
 Use a terminal in a writable folder with curl and Python 3.10 or newer. The [installer](../../docs/bench.py) downloads the [runner](../../docs/bench-kit.zip), verifies SHA-256 before extraction and runs in a temporary user directory. No administrator access, repository checkout, package manager, service or upload is needed.
@@ -22,7 +28,7 @@ Append `--list` for names, `--cpu 2` for an allowed Linux logical CPU, or `--add
 curl -fsSL https://metal-lang.org/bench.py | python3 -I - --all
 ```
 
-Full mode uses the original collector and host observation, compiles Go without `-trimpath`, and writes a complete `trial.json.gz` for validation. It stops if a toolchain is missing or an answer differs. Native Metal, ZeroLang and bawk are already included. The bundled Metal compiler revision is recorded in the native manifest. To evaluate a new compiler, use the checkout workflow below.
+Full mode uses the original collector and host observation, compiles Go without `-trimpath`, and writes a complete `trial.json.gz` plus `startup.json.gz` for validation. It stops if a toolchain is missing or an answer differs. Native Metal, ZeroLang and bawk are already included. The bundled Metal compiler revision is recorded in the native manifest. To evaluate a new compiler, use the checkout workflow below.
 
 ## Language Index v1
 
@@ -54,7 +60,7 @@ The [original build plans](build.py) and [additional toolchains](toolchains.py) 
 
 The shipped archive records actual versions, commands, digests and host conditions. Use the recorded Metal revision and matching toolchains to replay the same compiler comparison. A newer checkout produces a new observation.
 
-To move results between machines, copy only the completed trial.json.gz. The local observer's raw process logs stay private. Import by content, with no filename, date or selection edits.
+To move results between machines, copy the completed `trial.json.gz` and its companion `startup.json.gz` together. The [startup collector](startup.py) binds the measurements to the main archive digest, meter, CPU, host model and environment. If the companion is absent, the new page omits startup. The site never borrows a previous run’s times. The local observer's raw process logs stay private. Import by content, with no filename, date or selection edits.
 
 ```sh
 python3 -m evaluation.matched.report --import-run path/to/trial.json.gz
@@ -98,7 +104,7 @@ The [analysis](analysis.py) follows the [original design](design.md) with the [e
 
 ## Independent arithmetic check
 
-The optional R replay rebuilds the index, all three category scores, ranks and omission ranges from the raw trials and audited token counts. It reconstructs the paired elapsed comparisons using base R, including binom.test and p.adjust. It checks the overall CSV against the raw measurements, including all 42 ranks, 41 decisions, sign counts and 369 numerical estimates. It also checks all 861 exploratory pairs, including medians for both orientations. This is a second calculation on the same evidence. The [independent contract](../README.md) still governs acceptance.
+The optional R replay rebuilds the index, all three category scores, ranks and omission ranges from the raw trials and audited token counts. It reconstructs the paired elapsed comparisons using base R, including binom.test and p.adjust. It checks all startup medians independently and verifies the overall CSV against the raw measurements, including all 42 ranks, 41 decisions, sign counts and 369 numerical estimates. It also checks all 861 exploratory pairs, including medians for both orientations. This is a second calculation on the same evidence. The [independent contract](../README.md) still governs acceptance.
 
 ```sh
 python3 -m evaluation.matched.replay

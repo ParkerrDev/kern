@@ -84,6 +84,16 @@ def main():
                         test["direction"],
                     ]
                 )
+        extra = []
+        if published.get("startup"):
+            probe = Path(folder) / "startup.csv"
+            with gzip.open(site / "matched-startup" / path.name) as f:
+                rows = json.load(f)["rows"]
+            with probe.open("w") as f:
+                writer = csv.writer(f)
+                writer.writerow(["session", "block", "language", "ns", "answer"])
+                writer.writerows(rows)
+            extra.append(probe)
         subprocess.run(
             [
                 "Rscript",
@@ -93,6 +103,7 @@ def main():
                 site / "matched-overall.csv",
                 pairs,
                 site / "matched.csv",
+                *extra,
             ],
             check=True,
         )

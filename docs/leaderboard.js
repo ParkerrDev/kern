@@ -17,9 +17,14 @@
   const resolve = (key, fallback) => names.includes(peer(query.get(key))) ? peer(query.get(key)) : fallback;
   const metrics = ["Elapsed time", "CPU time", "Peak memory", ...data.encodings.map(n => "Tokens · " + n)];
   const keys = ["elapsed","cpu","memory",...data.encodings];
+  if (data.startup) {
+    keys.push("startup");
+    metrics.push("Startup");
+  }
   const metric = n => Math.max(0, keys.indexOf(n));
-  const units = ["ms","ms","KiB","tokens","tokens","tokens"];
-  const number = (v,i) => v.toLocaleString("en-US",{minimumFractionDigits:i<2?3:0, maximumFractionDigits:i<2?3:1});
+  const units = ["ms","ms","KiB","tokens","tokens","tokens","ms"];
+  const overallCost=(name,i)=>keys[i]==="startup"?data.startup.ms[name]:data.overall[name][i];
+  const number = (v,i) => v.toLocaleString("en-US",{minimumFractionDigits:units[i]==="ms"?3:0, maximumFractionDigits:units[i]==="ms"?3:1});
   const cost = (v,i) => v === null ? "Missing" : number(v,i) + " " + units[i];
   const ratio = v => v.toFixed(3) + "×";
   const interval = values => values.map(ratio).join(" to ");
@@ -63,7 +68,7 @@
       renderPair();
       history.pushState(null, "", a.href);
       $("compare").scrollIntoView();
-      $("a").focus({preventScroll:true});
+      ($("a-pick") || $("a")).focus({preventScroll:true});
     };
     return a;
   }
@@ -100,9 +105,10 @@
   const families = Object.keys(data.families).sort();
   const count = Object.keys(data.tasks).length;
   const width = Object.keys(data.tests).length;
-  const flags = data.host.risks.map(n=>({cpu_pressure_over_5pct:"CPU pressure",io_pressure_over_5pct:"I/O pressure",
+  const conditions = host => host.risks.map(n=>({cpu_pressure_over_5pct:"CPU pressure",io_pressure_over_5pct:"I/O pressure",
     cpu_throttle_counter_increased:"CPU throttling",gpu_throttle_observed:"GPU throttling"})[n] || n.replaceAll("_"," "));
   const changed = Object.entries(data.index.rankRange).filter(([n,[lo,hi]])=>lo!==data.ranks[n] || hi!==data.ranks[n]);
+  const flags=conditions(data.host);
   const methods = [
     "Language Index v" + data.index.version + " measures resource efficiency on this suite. For each program, each cost earns 100 × C cost / (C cost + entry cost) points. Half the cost earns 66.67, equal cost earns 50 and twice the cost earns 33.33.",
     "Time averages elapsed and CPU points. Memory uses peak RSS. Source averages function token points across " + data.encodings.join(", ") + ". Each category gets one third. We average programs within families, then weight all " + families.length + " families equally. Missing costs leave an entry unranked. Scores tied to two decimals share a rank.",
@@ -120,6 +126,14 @@
       (data.sensitivity.power[0]*100).toFixed(1) + "%. Related tasks and common drivers may violate independence. The project selected these workloads on one shared host. Results do not establish a general winner.",
     "Blood’s bawk and GNU Awk interpret identical AWK source. This is not a native Blood compiler result. ZeroLang uses the archived 0.3.4 compiler. Token measures count generated functions, excluding shared drivers. Memory, CPU, token counts, filtered views and frontier membership are descriptive."
   ];
+  if (data.startup) {
+    const info=data.startup, risks=conditions(info.host);
+    methods.splice(4,0,"Startup · "+info.finished.slice(0,10)+" UTC. The same builds ran the zeros program with one input (123) and printed 28. Time includes launch, calculation, output and exit. We averaged the medians of two sessions of "+info.blocks+" timed launches per entry, after one warmup each. Each shuffled order was followed by its reverse. This separate probe has no index weight."+(risks.length?" Recorded "+risks.join(", ")+".":""));
+    const link=node("a","Startup trials");
+    link.href="matched-startup/"+raw;
+    link.download="";
+    $("raw").after(link);
+  }
   for (const text of methods) $("method-body").append(node("p",text));
 
   const workload = $("workload"), measure=$("measure"), find=$("find");
@@ -134,78 +148,131 @@
   workload.value=tasks.includes(query.get("kernel")) ? query.get("kernel") :
     families.includes(query.get("group")) ? query.get("group") : "";
   const metricOptions=metrics.map((s,i)=>[keys[i],s]);
-  const requested=query.get("costType");
-  pick(measure,[["index","Index score"],...metricOptions],keys.includes(requested)?requested:"index");
+  const choices=[["index","Index score"],["elapsed","Speed (elapsed)"],
+    ...(data.startup?[["startup","Startup"]]:[]),...metricOptions.filter(([k])=>!["elapsed","startup"].includes(k))];
+  const legacy={score:"index",time:"elapsed",speed:"elapsed",tokens:data.encodings[0]};
+  const request=query.get("costType") || query.get("sort");
+  const requested=Object.hasOwn(legacy,request) ? legacy[request] : request;
+  pick(measure,choices,keys.includes(requested)?requested:"index");
   const focus=resolve("focus","");
   find.value=focus || query.get("q") || "";
-  let expanded=false;
+  let expanded=false, openEntry="";
   const limit=10;
-  const categories=["Time","Memory","Source"];
-  function headings(composite,primary,i) {
-    const table=$("standings");
-    table.classList.toggle("index-view",composite);
-    const cols=composite ? ["Index score",...categories] : [metrics[i],"vs C"];
-    if (primary) cols.push("95% interval");
-    table.tHead.replaceChildren();
-    const row=table.tHead.insertRow();
-    for (const name of ["#","Implementation",...cols,"Compare"]) {
-      const th=node("th",name);
-      th.scope="col";
-      row.append(th);
-    }
-    row.cells[2].setAttribute("aria-sort",composite ? "descending" : "ascending");
+  const defaultDirection=key=>key==="index"?"desc":"asc";
+  let direction=["asc","desc"].includes(query.get("direction")) ? query.get("direction") : defaultDirection(measure.value);
+  let encoding=[measure.value,query.get("tokenizer")].find(v=>data.encodings.includes(v)) || data.encodings[0];
+  const labels={index:"Index score",elapsed:"Speed",startup:"Startup",cpu:"CPU time",memory:"Memory"};
+  const explanations={
+    index:"Language Index v"+data.index.version+" · Higher is better. C scores 50. Time, peak memory and source tokens count equally.",
+    elapsed:"Speed is elapsed time per batch of "+data.batch+" inputs, including launch. Lower is better.",
+    cpu:"CPU time includes user and system time per batch. Lower is better.",
+    memory:"Peak resident memory per process, in KiB. Lower is better.",
+    startup:"Startup measures launch through exit for one fixed input. Lower is better. It stays the same across program filters."
+  };
+  const description=k=>explanations[k] || "Function tokens with "+k+", excluding the shared driver. Lower is better.";
+  const columns=()=>["index","elapsed",...(data.startup?["startup"]:[]),"cpu","memory",encoding];
+  function heading(key) {
+    const th=node("th"), button=node("button",labels[key]||"Tokens");
+    const active=measure.value===key;
+    th.scope="col";
+    if (active) th.setAttribute("aria-sort",direction==="asc"?"ascending":"descending");
+    button.type="button";
+    button.dataset.sort=key;
+    const text=labels[key] || "Tokens · "+key;
+    button.title=(active?"Reverse order. ":"Sort by "+text+". ")+description(key);
+    button.setAttribute("aria-label","Sort by "+text);
+    const icon=node("span");
+    icon.innerHTML='<svg aria-hidden="true"><use href="#'+(active?(direction==="asc"?"up":"down"):"sort")+'"/></svg>';
+    button.append(icon);
+    button.onclick=()=>{
+      sortBy(key,active);
+      $("standings").querySelector('[data-sort="'+key+'"]').focus({preventScroll:true});
+    };
+    th.append(button);
+    return th;
   }
-  function addCost(row,v,width) {
-    const value=node("div",undefined,"cost"), track=node("span",undefined,"track");
-    const bar=node("i");
-    bar.style.width=width+"%";
-    track.append(bar);
-    value.append(track,v);
-    row.insertCell().append(value);
+  function headings() {
+    const head=$("standings").tHead;
+    head.replaceChildren();
+    const row=head.insertRow();
+    row.append(node("th","#"),node("th","Implementation"),...columns().map(heading),node("th","Compare"));
+    for (const th of row.cells) th.scope="col";
+    const reverse=$("reverse");
+    const next=direction==="asc"?"descending":"ascending";
+    reverse.title="Sort "+next;
+    reverse.setAttribute("aria-label",reverse.title);
+    reverse.querySelector("use").setAttribute("href",direction==="asc"?"#up":"#down");
+  }
+  function details(rows,n,points) {
+    const row=rows.insertRow();
+    row.className="row-detail";
+    const cell=row.insertCell();
+    cell.colSpan=columns().length+3;
+    cell.append(node("strong",label(n)+" · "+version(n)));
+    if (points) cell.append(node("p","Index components out of 100 · Time "+points[1].toFixed(2)+
+      " · Memory "+points[2].toFixed(2)+" · Source "+points[3].toFixed(2)));
+    if (!workload.value && data.tests[n]) {
+      const test=data.tests[n];
+      cell.append(node("p","Elapsed time vs C · "+ratio(test.ratio)+" median family ratio · 95% interval "+
+        interval(test.interval)+" · Holm p = "+test.adjusted.toPrecision(3)+" · "+
+        ({lower:"Lower",higher:"Higher",uncertain:"Inconclusive"})[test.direction]));
+    }
+    cell.append(compareLink(n,"Compare with "+(n==="C"?"Metal":"C")+" →"));
   }
   function renderStandings() {
-    const key=workload.value, composite=measure.value==="index";
-    const source=composite ? data.index : data;
-    const field=source.families[key] || source.tasks[key] || source.overall;
-    const i=metric(measure.value);
-    const primary=!composite && field===data.overall && i===0;
-    const order=names.filter(n=>field[n]?.[i]!=null).sort((a,b)=>
-      (composite ? -1 : 1)*(field[a][i]-field[b][i]) || (a<b?-1:a>b?1:0));
+    const scope=workload.value, key=measure.value;
+    const field=data.families[scope] || data.tasks[scope] || data.overall;
+    const scores=data.index.families[scope] || data.index.tasks[scope] || data.index.overall;
+    const value=(n,k)=>k==="index" ? scores[n]?.[0] : k==="startup" ? data.startup.ms[n] : field[n][metric(k)];
+    const eligible=names.filter(n=>value(n,key)!=null);
+    const ranks=new Map(eligible.map(n=>[n,1+eligible.filter(m=>key==="index"?
+      value(m,key)>value(n,key):value(m,key)<value(n,key)).length]));
+    const order=eligible.sort((a,b)=>(direction==="asc"?1:-1)*(value(a,key)-value(b,key)) || (a<b?-1:a>b?1:0));
     const term=find.value.toLowerCase().trim();
-    const matches=order.filter(n=>focus && find.value===focus ? n===focus :
-      [n,label(n),version(n),shortVersion(n)].join(" ").toLowerCase().includes(term));
+    const matches=order.filter(n=>selection?n===selection:matchesLanguage(n,term));
     const rows=$("standings").tBodies[0];
     rows.replaceChildren();
-    headings(composite,primary,i);
+    headings();
     for (const n of expanded ? matches : matches.slice(0,limit)) {
       const row=rows.insertRow();
-      const v=field[n][i];
-      row.insertCell().textContent=order.findIndex(k=>field[k][i]===v)+1;
-      const title=node("th");
+      row.className="entry-row";
+      row.insertCell().textContent=ranks.get(n);
+      const title=node("th"), button=node("button",undefined,"entry");
       title.scope="row";
-      const link=compareLink(n);
-      link.className="entry";
-      languages.label(link,n,label(n));
-      link.append(node("small",shortVersion(n)));
-      link.title=version(n) + " · " + link.title;
-      title.append(link);
+      button.type="button";
+      languages.label(button,n,label(n));
+      button.append(node("small",shortVersion(n)));
+      button.title=version(n)+" · Show scores and timing details";
+      button.setAttribute("aria-expanded",String(openEntry===n));
+      button.onclick=()=>{
+        openEntry=openEntry===n?"":n;
+        button.setAttribute("aria-expanded",String(openEntry===n));
+        const prev=rows.querySelector(".row-detail");
+        if (prev) {
+          prev.previousElementSibling.querySelector(".entry").setAttribute("aria-expanded","false");
+          prev.remove();
+        }
+        if (openEntry) {
+          details(rows,n,scores[n]);
+          row.after(rows.lastElementChild);
+        }
+      };
+      title.append(button);
       row.append(title);
-      if (composite) {
-        addCost(row,v.toFixed(2),v);
-        categories.forEach((category,j)=>{
-          const cell=row.insertCell();
-          cell.dataset.category=category;
-          cell.textContent=field[n][j+1].toFixed(2);
-        });
-      } else {
-        addCost(row,cost(v,i),100*field[order[0]][i]/v);
-        const test=primary && data.tests[n];
-        row.insertCell().textContent=test ? ratio(test.ratio) : field.C[i] ? ratio(v/field.C[i]) : "Missing";
-        if (primary) {
-          const cell=row.insertCell();
-          cell.textContent=test ? interval(test.interval) : "Reference";
-          if (test) cell.title=(test.direction==="uncertain"?"Uncertain":test.direction==="lower"?"Faster":"Slower") +
-            " vs C · Holm p = " + test.adjusted.toPrecision(3);
+      for (const k of columns()) {
+        const cell=row.insertCell(), v=value(n,k);
+        cell.dataset.label=labels[k]||"Tokens";
+        cell.classList.toggle("active",k===key);
+        cell.title=description(k);
+        if (k==="index" && v!=null) {
+          const track=node("span",undefined,"track"), bar=node("i");
+          bar.style.width=v+"%";
+          track.append(bar);
+          const total=node("div",undefined,"cost");
+          total.append(track,v.toFixed(2));
+          cell.append(total);
+        } else {
+          cell.textContent=v==null?"n/a":data.encodings.includes(k)?number(v,metric(k)):cost(v,metric(k));
         }
       }
       const vs=compareLink(n);
@@ -213,6 +280,7 @@
       vs.setAttribute("aria-label",vs.title);
       vs.innerHTML='<svg aria-hidden="true"><use href="#swap-icon"/></svg>';
       row.insertCell().append(vs);
+      if (openEntry===n) details(rows,n,scores[n]);
     }
     const more=$("more");
     more.hidden=matches.length<=limit;
@@ -220,17 +288,109 @@
     more.setAttribute("aria-expanded",String(expanded));
     $("no-match").hidden=matches.length>0;
     const missing=names.length-order.length;
-    $("rank-note").textContent=(missing ? missing+" unavailable. " : "")+(composite ?
-      "Language Index v"+data.index.version+" · Higher is better. C scores 50 out of 100. Time, peak memory and source tokens count equally." : primary ?
-      "Lower is better. Times include launch. Paired ratios use " + families.length + " families. An interval spanning 1× is inconclusive." :
-      "Descriptive only. Lower is better. " + (i>=3?"Source tokens exclude shared drivers.":"Costs include launch.")) +
+    $("rank-note").textContent=(missing ? missing+" unavailable. " : "")+description(key)+
       (term?" Search preserves ranks.":"");
+    $("table-help").textContent="Select an implementation for score details"+(scope?"":" and elapsed intervals")+
+      ". Tokens use "+encoding+".";
   }
+  function sortBy(key,reverse=false) {
+    direction=reverse ? (direction==="asc"?"desc":"asc") : defaultDirection(key);
+    measure.value=key;
+    if (data.encodings.includes(key)) encoding=key;
+    update({costType:key==="index"?"":key,sort:"",direction:direction===defaultDirection(key)?"":direction,
+      tokenizer:encoding===data.encodings[0]||key===encoding?"":encoding});
+    renderStandings();
+  }
+  $("reverse").onclick=()=>sortBy(measure.value,true);
   $("more").onclick=()=>{expanded=!expanded;renderStandings();};
-  find.oninput=()=>{expanded=false;update({focus:"",q:find.value});renderStandings();};
-  workload.onchange=measure.onchange=()=>{
+  let selection=focus;
+  const searchResults=$("search-results"), searchBox=find.parentElement;
+  let candidates=[], cursor=-1;
+  function matchesLanguage(n,term) {
+    const alias=n==="C++"?"cpp c plus plus":n==="C#"?"csharp c sharp":n==="F#"?"fsharp f sharp":"";
+    return [n,label(n),version(n),shortVersion(n),alias].join(" ").toLowerCase().includes(term);
+  }
+  function searchMark() {
+    const exact=selection || names.find(n=>[n,label(n),languages.mark(n)].some(s=>s.toLowerCase()===find.value.trim().toLowerCase()));
+    searchBox.querySelector(":scope > .lang-logo")?.remove();
+    searchBox.querySelector("svg").toggleAttribute("hidden",!!exact);
+    if (exact) searchBox.insertBefore(languages.icon(exact),find);
+  }
+  function hideSearch() {
+    cursor=-1;
+    searchResults.hidden=true;
+    find.setAttribute("aria-expanded","false");
+    find.removeAttribute("aria-activedescendant");
+  }
+  function chooseLanguage(n) {
+    selection=n;
+    find.value=label(n);
+    expanded=false;
+    hideSearch();
+    searchMark();
+    update({q:"",focus:n});
+    renderStandings();
+    find.select();
+  }
+  function moveCursor(index) {
+    const items=searchResults.children;
+    items[cursor]?.classList.remove("active");
+    cursor=index;
+    const item=items[index];
+    item.classList.add("active");
+    find.setAttribute("aria-activedescendant",item.id);
+    searchResults.scrollTop=Math.max(0,item.offsetTop-(searchResults.clientHeight-item.offsetHeight)/2);
+  }
+  function suggest() {
+    const term=find.value.trim().toLowerCase();
+    hideSearch();
+    searchResults.replaceChildren();
+    const priority=n=>[n,label(n)].some(s=>s.toLowerCase()===term)?0:label(n).toLowerCase().startsWith(term)?1:2;
+    candidates=names.filter(n=>matchesLanguage(n,term)).sort((a,b)=>priority(a)-priority(b));
+    if (!candidates.length) return;
+    for (const [i,n] of candidates.entries()) {
+      const item=node("div",undefined,"pick-option");
+      languages.label(item,n,label(n));
+      item.append(node("small",shortVersion(n)));
+      item.setAttribute("role","option");
+      item.setAttribute("aria-selected",String(n===selection));
+      item.id="suggestion-"+i;
+      item.onclick=()=>chooseLanguage(n);
+      searchResults.append(item);
+    }
+    searchResults.hidden=false;
+    searchResults.scrollTop=0;
+    find.setAttribute("aria-expanded","true");
+  }
+  searchResults.onmousedown=e=>e.preventDefault();
+  find.onfocus=suggest;
+  find.onclick=()=>{if (searchResults.hidden) suggest();};
+  find.onblur=hideSearch;
+  find.onkeydown=e=>{
+    if (e.isComposing) return;
+    if (e.key==="Escape" && !searchResults.hidden) hideSearch();
+    else if (e.key==="Enter" && !searchResults.hidden) chooseLanguage(candidates[Math.max(0,cursor)]);
+    else if (["ArrowDown","ArrowUp"].includes(e.key)) {
+      if (searchResults.hidden) suggest();
+      const len=candidates.length;
+      if (len) moveCursor(e.key==="ArrowDown"?(cursor+1)%len:cursor<1?len-1:cursor-1);
+    } else return;
+    e.preventDefault();
+  };
+  find.oninput=()=>{
+    selection="";
+    expanded=false;
+    update({focus:"",q:find.value});
+    searchMark();
+    renderStandings();
+    suggest();
+  };
+  searchMark();
+
+  measure.onchange=()=>sortBy(measure.value);
+  workload.onchange=()=>{
     const key=workload.value;
-    update({costType:measure.selectedIndex ? measure.value : "",group:families.includes(key)?key:"",kernel:tasks.includes(key)?key:""});
+    update({group:families.includes(key)?key:"",kernel:tasks.includes(key)?key:""});
     renderStandings();
   };
   renderStandings();
@@ -248,6 +408,7 @@
     const p=points.find(p=>p.name===n);
     if (!p) return;
     inspect.value=n;
+    inspect.dispatchEvent(new Event("picker-sync"));
     for (const item of document.querySelectorAll(".dot,.inspect-point")) {
       const on=item.value===n;
       item.classList.toggle("selected",on);
@@ -319,7 +480,7 @@
     highlight(inspect.value);
   }
   function frontier() {
-    const values=names.map(name=>({name,x:data.overall[name][x.selectedIndex],y:data.overall[name][y.selectedIndex]}));
+    const values=names.map(name=>({name,x:overallCost(name,x.selectedIndex),y:overallCost(name,y.selectedIndex)}));
     points=indexMath.frontier(values.filter(p=>p.x>0&&p.y>0),"x","y");
     const choose=points.some(p=>p.name===inspect.value)?inspect.value:points[0].name;
     pick(inspect,points.map(p=>[p.name,label(p.name)]),choose);
@@ -331,7 +492,7 @@
       b.onclick=()=>selectPoint(p.name);
       $("frontier").append(b);
     }
-    $("plot-note").textContent=points.length+" implementations across all "+count+" programs. Both axes are logarithmic. Select a point to inspect it. Frontier membership is descriptive.";
+    $("plot-note").textContent=points.length+" implementations. "+([x.value,y.value].includes("startup") ? "Startup uses one fixed input. " : "All "+count+" programs. ")+"Both axes are logarithmic. Select a point to inspect it. Frontier membership is descriptive.";
     drawChart();
   }
   inspect.onchange=()=>selectPoint(inspect.value);
@@ -378,10 +539,8 @@
   function renderPair() {
     const a=first.value,b=second.value;
     for (const [id,name] of [["a",a],["b",b]]) {
-      const el=$("label-"+id);
       $(id).dataset.previous=name;
-      el.querySelector("img")?.remove();
-      el.prepend(languages.icon(name));
+      $(id).dispatchEvent(new Event("picker-sync"));
       $("version-"+id).textContent=label(name)+" · "+shortVersion(name);
       $("version-"+id).title=version(name);
       const points=data.index.overall[name], range=data.index.rankRange[name];
@@ -415,9 +574,9 @@
       (test.ties?" · "+test.ties+" tied":""));
     $("verdict").replaceChildren(summary,balance,detail);
     const headings=["Measure",label(a),label(b),"Ratio"];
-    table("pair-table",headings,metrics.map((metricName,i)=>[metricName,data.overall[a][i],data.overall[b][i],i]));
+    table("pair-table",headings,metrics.map((metricName,i)=>[metricName,overallCost(a,i),overallCost(b,i),i]));
     table("family-table",["Family",...headings.slice(1)],families.map(f=>[f,data.families[f][a][0],data.families[f][b][0],0]));
-    $("pair-note").textContent="All "+count+" programs. The table divides typical costs. The interval above uses paired family ratios and accounts for all "+
+    $("pair-note").textContent="All "+count+" programs. "+(data.startup?"Startup uses one fixed input. ":"")+"The table divides typical costs. The interval above uses paired family ratios and accounts for all "+
       matchedPairs.length+" exploratory pairs."+
       ([a,b].includes("Blood (bawk)")?" Blood’s bawk runs AWK source. This measures the interpreter.":"")+
       ([a,b].includes("ZeroLang")?" ZeroLang uses its archived 0.3.4 source compiler.":"");

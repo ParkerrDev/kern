@@ -10,12 +10,13 @@
   <title>Language Index · Programming language benchmarks</title>
   <meta name="description" content="The Language Index ranks implementations by time, peak memory and source tokens on matched programs. See the Pareto frontier and run the benchmarks locally.">
   <link rel="icon" href="index-mark.svg?v=f9ec76a495a2">
-  <link rel="stylesheet" href="leaderboard.css?v=486e0c99045c">
+  <link rel="stylesheet" href="leaderboard.css?v=7b107d3da079">
   <script defer src="languages.js?v=00ee14b65684"></script>
-  <script defer src="matched-data.js?v=600fd3cea4e1"></script>
+  <script defer src="matched-data.js?v=4e53a4badc0c"></script>
   <script defer src="matched-pairs.js?v=6991a5b912a7"></script>
   <script defer src="index-math.js?v=d410e185058e"></script>
-  <script defer src="leaderboard.js?v=928e7f791c5c"></script>
+  <script defer src="leaderboard.js?v=749548024725"></script>
+  <script defer src="picker.js?v=c6fdab74be7f"></script>
   <link rel="stylesheet" href="finish.css?v=3e6575430da6">
   <script defer src="finish.js?v=c5ec498d81c2"></script>
 </head>
@@ -24,7 +25,8 @@
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
   <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.75"/><path d="m15 15 6 6"/></symbol>
-  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="sort" viewBox="0 0 24 24"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></symbol>
   <symbol id="up" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6"/></symbol>
   <symbol id="swap-icon" viewBox="0 0 24 24"><path d="M3 7h18l-5-5M21 17H3l5 5"/></symbol>
   <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9 0h7"/></symbol>
@@ -55,9 +57,16 @@
       <div class="switch"><label><input type="checkbox" id="full"> Full field</label><a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/matched#run-on-your-machine">Requirements and source</a></div>
     </div>
     <div class="tools">
-      <label class="search"><svg><use href="#search"/></svg><input type="search" id="find" placeholder="Find a language" aria-label="Find a language or version"></label>
+      <div class="search">
+        <svg aria-hidden="true"><use href="#search"/></svg>
+        <input type="search" id="find" placeholder="Find a language" aria-label="Find a language or version" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results">
+        <div id="search-results" role="listbox" aria-label="Languages" hidden></div>
+      </div>
       <select id="workload" aria-label="Program or family"></select>
-      <select id="measure" aria-label="Ranking measure"></select>
+      <div class="ordering">
+        <select id="measure" aria-label="Sort by benchmark"></select>
+        <button type="button" id="reverse" aria-label="Reverse sort order"><svg aria-hidden="true"><use href="#down"/></svg></button>
+      </div>
       <a class="btn" href="matched-overall.csv" download title="Download overall results"><svg><use href="#download"/></svg>CSV</a>
     </div>
     <p id="rank-note" class="small" aria-live="polite"></p>
@@ -66,6 +75,7 @@
       <button type="button" id="more" aria-expanded="false" aria-controls="standings"></button>
       <p id="no-match" role="status" hidden>No matches. Try another language or version.</p>
     </div>
+    <p id="table-help" class="small"></p>
     <details id="match-method">
       <summary>Scoring, study design and downloads</summary>
       <div id="method-body"></div>
@@ -85,7 +95,7 @@
       <div id="plot" role="group" aria-label="Interactive cost plot, logarithmic axes"></div>
       <div class="plot-side">
         <h3>On the frontier</h3><div id="frontier"></div>
-        <label for="inspect">Inspect a point</label><select id="inspect"></select>
+        <label for="inspect">Inspect a point</label><select id="inspect" data-language-picker></select>
         <div id="readout" aria-live="polite"></div>
       </div>
     </div>
@@ -94,9 +104,9 @@
   <section id="compare" aria-labelledby="compare-title">
     <div class="split heading"><h2 id="compare-title">Head to head</h2><button class="btn" type="button" id="share">Copy link</button></div>
     <div class="duel">
-      <div><label id="label-a"><select id="a" aria-label="First implementation"></select></label><small id="version-a"></small><div class="pair-score" id="score-a"></div></div>
+      <div><label class="sr-only" for="a">First implementation</label><select id="a" data-language-picker></select><small id="version-a"></small><div class="pair-score" id="score-a"></div></div>
       <button type="button" id="swap" aria-label="Swap implementations"><svg><use href="#swap-icon"/></svg></button>
-      <div><label id="label-b"><select id="b" aria-label="Second implementation"></select></label><small id="version-b"></small><div class="pair-score" id="score-b"></div></div>
+      <div><label class="sr-only" for="b">Second implementation</label><select id="b" data-language-picker></select><small id="version-b"></small><div class="pair-score" id="score-b"></div></div>
     </div>
     <div id="verdict" aria-live="polite"></div>
     <div class="tablebox"><table id="pair-table" aria-label="Costs, lower is better"></table></div>

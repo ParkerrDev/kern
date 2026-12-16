@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 import zipfile
 
-from . import kit, score
+from . import kit, score, startup
 from .tokens import ENCODINGS, extend
 from .analysis import fold, FAMILIES, METRICS
 from .build import sha, LANGS as ORIGINAL
@@ -21,6 +21,7 @@ from .pages import headline
 from .run import ENV, FIELDS, TASKS, BLOCKS, protocol, schedule
 
 RUNS = SITE / "matched-runs"
+STARTUP = SITE / "matched-startup"
 ASSET = re.compile(
     r'((?:href|src)="((?:\.\./)?[\w./-]+\.(?:js|css|svg))\?v=)[0-9a-f]{12}"'
 )
@@ -146,6 +147,7 @@ def overall_csv(payload):
             "implementation",
             "version",
             *score.HEADERS,
+            "startup_ms",
             "elapsed_rank",
             *METRICS,
             *ENCODINGS,
@@ -169,6 +171,7 @@ def overall_csv(payload):
             name,
             payload["versions"][name],
             *score.cells(payload["index"], name),
+            payload["startup"]["ms"][name] if payload["startup"] else None,
             payload["elapsedRanks"][name],
             *payload["overall"][name],
         ]
@@ -256,6 +259,13 @@ def outputs():
     payload["elapsedRanks"] = positions(payload["overall"])
     payload["index"] = score.index(table["tasks"])
     payload["ranks"] = score.positions(payload["index"]["overall"])
+    name = next(iter(history))
+    probe = STARTUP / name
+    payload["startup"] = (
+        startup.validate(probe.read_bytes(), data, history[name]["sha256"])
+        if probe.is_file()
+        else None
+    )
     yield from kit.outputs()
     yield SITE / "matched-pairs.js", js("matchedPairs", pairs)
     yield SITE / "matched-overall.csv", overall_csv(payload)
@@ -303,7 +313,18 @@ def main():
     opt = cli.parse_args()
     if opt.import_run:
         raw = opt.import_run.read_bytes()
-        name, _ = read(raw)
+        name, data = read(raw)
+        companion = opt.import_run.with_name("startup.json.gz")
+        if companion.is_file():
+            result = companion.read_bytes()
+            startup.validate(result, data, sha(raw))
+            STARTUP.mkdir(exist_ok=True)
+            target = STARTUP / name
+            if target.exists():
+                require(target.read_bytes() == result, "conflicting startup probe")
+            else:
+                with target.open("xb") as f:
+                    f.write(result)
         RUNS.mkdir(exist_ok=True)
         path = RUNS / name
         if path.exists():

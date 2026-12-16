@@ -123,3 +123,15 @@ ranges <- sapply(unique(families$family), function(g) {
 stopifnot(all(apply(ranges, 1, min) == field$omit_rank_min),
           all(apply(ranges, 1, max) == field$omit_rank_max))
 cat("Verified", nrow(field), "index scores, component scores, ranks and omission ranges\n")
+
+# Startup has its own trials and never enters the composite.
+if (length(args) == 5) {
+    probes <- read.csv(args[5])
+    stopifnot(nrow(probes) == 42 * 2 * 21, all(probes$ns > 0))
+    kept <- subset(probes, block >= 0)
+    stopifnot(all(table(kept$language, kept$session) == 20))
+    medians <- aggregate(ns ~ language + session, kept, median)
+    ms <- tapply(medians$ns, medians$language, mean)[rownames(field)] / 1e6
+    stopifnot(all(abs(ms - field$startup_ms) < 1e-9))
+    cat("Verified", nrow(field), "startup medians from", nrow(kept), "timed launches\n")
+} else stopifnot(all(is.na(field$startup_ms)))

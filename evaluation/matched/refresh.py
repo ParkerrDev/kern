@@ -29,6 +29,9 @@ def main():
         check=True,
     )
     subprocess.run(
+        [sys.executable, "-m", "evaluation.matched.startup", folder], check=True
+    )
+    subprocess.run(
         [
             sys.executable,
             "-m",

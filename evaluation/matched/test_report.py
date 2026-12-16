@@ -12,7 +12,7 @@ import tempfile
 import unittest
 import zipfile
 
-from . import score
+from . import score, startup
 from .analysis import cutoff, direction, first_design, fold, holm, paired, sensitivity
 from .build import sha
 from .cases import cases
@@ -233,6 +233,10 @@ class Publication(unittest.TestCase):
                 score.cells(report["index"], name),
             )
             self.assertEqual(row["version"], report["versions"][name])
+            if report["startup"]:
+                self.assertEqual(
+                    float(row["startup_ms"]), report["startup"]["ms"][name]
+                )
             self.assertEqual(float(row["elapsed_ms"]), report["overall"][name][0])
             if name == "C":
                 self.assertEqual(row["direction"], "baseline")
@@ -306,7 +310,8 @@ class Publication(unittest.TestCase):
         tools = {n: (self.data["entries"][n], []) for n in names}
         rows = [r for r in self.data["rows"] if r[3] in tools]
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(StringIO()):
-            summarize(Path(folder), rows, tools)
+            launches = {n: 1.0 for n in names}
+            summarize(Path(folder), rows, tools, launches)
             local = json.loads((Path(folder) / "results.json").read_text())
             with (Path(folder) / "overall.csv").open() as stream:
                 csv_rows = list(csv.DictReader(stream))
@@ -316,8 +321,39 @@ class Publication(unittest.TestCase):
         for a, b in zip(csv_rows, public, strict=True):
             for key in ["implementation", "version", *score.COLUMNS]:
                 self.assertEqual(a[key], b[key])
+        self.assertEqual(local["startup_ms"], launches)
+        self.assertTrue(all(float(r["startup_ms"]) == 1 for r in csv_rows))
         self.assertEqual(set(local["complete"]), set(names))
         self.assertEqual(local["ranks"], score.positions(local["index"]["overall"]))
+
+    def test_startup(self):
+        from .report import STARTUP
+
+        for probe in STARTUP.glob("*.json.gz"):
+            batch = json.loads(gzip.decompress((RUNS / probe.name).read_bytes()))
+            digest = self.history[probe.name]["sha256"]
+            raw = probe.read_bytes()
+            values = startup.validate(raw, batch, digest)
+            with self.assertRaises(ValueError):
+                startup.validate(raw, batch, "0" * 64)
+            rows = json.loads(gzip.decompress(raw))["rows"]
+            self.assertEqual(len(rows), 42 * 2 * 21)
+            self.assertEqual(set(values["ms"]), set(LANGS))
+            for session in (1, 2):
+                blocks = [
+                    [r[2] for r in rows if r[:2] == [session, i]] for i in range(20)
+                ]
+                for i in range(0, 20, 2):
+                    self.assertEqual(blocks[i], blocks[i + 1][::-1])
+            with self.assertRaises(ValueError):
+                startup.summarize(rows[:-1], LANGS)
+            with self.assertRaises(ValueError):
+                startup.summarize([rows[1], rows[0], *rows[2:]], LANGS)
+            rows[0][3] *= 10000
+            self.assertEqual(startup.summarize(rows, LANGS), values["ms"])
+            rows[0][-1] = "0" * 64
+            with self.assertRaises(ValueError):
+                startup.summarize(rows, LANGS)
 
     def test_navigation(self):
         import re
@@ -330,5 +366,13 @@ class Publication(unittest.TestCase):
         )
         self.assertIn("curl -fsSL https://metal-lang.org/bench.py | python3 -I -", page)
         self.assertNotIn("leaderboard-data.js", page)
+        self.assertIn(
+            "picker.js?v=" + sha((SITE / "picker.js").read_bytes())[:12], page
+        )
+        self.assertIn('aria-controls="search-results"', page)
+        self.assertEqual(
+            set(re.findall(r'<select id="([^"]+)" data-language-picker', page)),
+            {"inspect", "a", "b"},
+        )
         self.assertIn("index-archive.html#directory", page)
         self.assertIn('id="programs"', (SITE / "index-archive.html").read_text())

@@ -33,7 +33,7 @@
   function enhance(select) {
     const label = select.labels[0];
     if (!label) return; // Keep aria-labelled selects native.
-    const hasIcons = ["peer", "cpu-peer", "point"].includes(select.id);
+    const hasIcons = select.hasAttribute("data-language-picker") || ["peer", "cpu-peer", "point"].includes(select.id);
     const root = node("div", "picker");
     const button = node("button", "pick-button");
     const value = node("span", "pick-text");
@@ -168,11 +168,12 @@
     panel.append(input, list, empty);
     root.append(button, panel);
     select.addEventListener("change", sync);
+    select.addEventListener("picker-sync", sync);
     new MutationObserver(sync).observe(select, {childList: true, subtree: true, attributes: true});
     sync();
   }
 
-  for (const select of document.querySelectorAll("#benchmarks .selectbox select")) enhance(select);
+  for (const select of document.querySelectorAll("#benchmarks .selectbox select, select[data-language-picker]")) enhance(select);
   function outside(event) {
     if (current && !current.root.contains(event.target)) close(false);
   }

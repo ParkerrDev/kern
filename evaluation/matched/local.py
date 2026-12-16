@@ -14,7 +14,7 @@ import subprocess
 import sys
 import tempfile
 
-from . import score
+from . import score, startup
 from .analysis import fold
 from .tokens import ENCODINGS, extend
 from .build import sha
@@ -81,28 +81,6 @@ def prepare(root, meta, names, full):
     return meter, tools
 
 
-def measure(meter, cmd, folder, args, wanted):
-    process = subprocess.run(
-        [meter, *cmd, *args],
-        cwd=folder,
-        capture_output=True,
-        stdin=subprocess.DEVNULL,
-        timeout=20,
-        check=True,
-    )
-    warning, sep, stats = process.stderr.rpartition(b"\nKERN_TIME ")
-    if warning or not sep or process.stdout != wanted:
-        raise ValueError("Output mismatch or unexpected diagnostics")
-    start, stop, _, user, system, peak, minor, major, switches, status = map(
-        int, stats.split()
-    )
-    if status or stop <= start:
-        raise ValueError("Invalid timing or exit status")
-    if sys.platform == "darwin":
-        peak = (peak + 1023) // 1024
-    return [stop - start, user + system, peak, minor, major, switches, sha(wanted)]
-
-
 def run_subset(root, out, meter, tools, cpu):
     if cpu is not None:
         os.sched_setaffinity(0, {cpu})
@@ -113,7 +91,7 @@ def run_subset(root, out, meter, tools, cpu):
                 if name not in tools:
                     continue
                 try:
-                    values = measure(
+                    values = startup.measure(
                         meter, tools[name][1], root / LANGS[name], args, wanted
                     )
                 except (ValueError, subprocess.SubprocessError, OSError) as exc:
@@ -129,17 +107,20 @@ def run_subset(root, out, meter, tools, cpu):
     return rows
 
 
-def summarize(out, rows, tools):
+def summarize(out, rows, tools, launches):
     if len(rows) != len(tools) * len(TASKS) * 2 * (BLOCKS + 1):
         raise ValueError("Incomplete run")
     data = fold(rows, tools)
     extend(data)
+    data["startup_ms"] = launches
     data["index"] = score.index(data["tasks"])
     data["ranks"] = score.positions(data["index"]["overall"])
     print(
         f"\nLanguage Index v{score.VERSION} · Higher is better. C = 50. Time, memory and source each count one third."
     )
-    print("Rank   Implementation         Index    Elapsed ms      CPU ms    Peak KiB")
+    print(
+        "Rank   Implementation         Index    Elapsed ms      CPU ms    Peak KiB  Startup ms"
+    )
     with (out / "overall.csv").open("x") as f:
         writer = csv.writer(f)
         writer.writerow(
@@ -152,17 +133,22 @@ def summarize(out, rows, tools):
                 "cpu_ms",
                 "rss_kib",
                 *ENCODINGS,
+                "startup_ms",
             ]
         )
         for n, rank in data["ranks"].items():
             costs = data["overall"][n]
             points = score.cells(data["index"], n)
-            writer.writerow([rank, n, tools[n][0]["version"], *points, *costs])
+            writer.writerow(
+                [rank, n, tools[n][0]["version"], *points, *costs, launches[n]]
+            )
             values = "".join(
                 f"{v:12.3f}" if v is not None else "         n/a" for v in costs[:3]
             )
             total = f"{points[0]:.2f}" if rank else "n/a"
-            print(f"{rank or 'n/a':>4}   {n:20} {total:>6}  {values}")
+            print(
+                f"{rank or 'n/a':>4}   {n:20} {total:>6}  {values}{launches[n]:12.3f}"
+            )
     (out / "results.json").write_text(json.dumps(data, indent=2) + "\n")
     print(
         "Descriptive local results only. Keep hardware and implementation sets separate."
@@ -258,7 +244,10 @@ def main():
             rows = json.load(f)["rows"]
     else:
         rows = run_subset(root, out, meter, tools, cpu)
-    summarize(out, rows, tools)
+    print("Measuring startup with one checked input", flush=True)
+    archive = out / "trial.json.gz" if opt.all else None
+    launches = startup.collect(root, out, meter, tools, cpu, archive)
+    summarize(out, rows, tools, launches)
     data["finished"] = datetime.now(timezone.utc).isoformat()
     manifest.write_text(json.dumps(data, indent=2) + "\n")
 
