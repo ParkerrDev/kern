@@ -13,6 +13,7 @@ from evaluation.observe import Capture, write_report
 
 LABELS = ("prior", "metal", "gcc", "pomar")
 CONTROLS = {"pairs", "palindromes"}
+COUNT_CONTROLS = {"common", "edit", "lis", "palindromes", "water"}
 
 
 def order(session, task, size, block):
@@ -21,7 +22,7 @@ def order(session, task, size, block):
     return [labels[(block + i) % 4] for i in (0, 1, 3, 2)]
 
 
-def prepare(work, prior):
+def prepare(work, prior, controls):
     programs = {}
     for task in TASKS:
         folder = work / task
@@ -35,7 +36,7 @@ def prepare(work, prior):
             ("pomar", source(task, "Pomarlang"),
              ["pomar", "build", source(task, "Pomarlang"), "--release", "--cc=clang"]),
         ):
-            if label == "gcc" and paths["prior"] == paths["metal"] and task not in CONTROLS:
+            if label == "gcc" and paths["prior"] == paths["metal"] and task not in controls:
                 break
             exe = folder / label
             subprocess.run([*cmd, "-o", exe], capture_output=True, timeout=90, check=True)
@@ -49,11 +50,11 @@ def prepare(work, prior):
     return programs
 
 
-def run(work, prior, session, cpu, capture):
+def run(work, prior, session, cpu, capture, counts=False):
     os.sched_setaffinity(0, {cpu})
     meter = work / "meter"
     subprocess.run(["gcc", "-O2", TIMER, "-o", meter], check=True)
-    programs = prepare(work, prior)
+    programs = prepare(work, prior, COUNT_CONTROLS if counts else CONTROLS)
     rows = []
     for task, block, _, long_args, long_reply in jobs(session):
         if "gcc" not in programs[task]:
@@ -81,11 +82,12 @@ if __name__ == "__main__":
     parser.add_argument("--cpu", type=int, required=True)
     parser.add_argument("--prior", type=Path, required=True)
     parser.add_argument("--session", type=int, choices=(1, 2), required=True)
+    parser.add_argument("--counts", action="store_true", help="use byte count controls")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     host = args.output.with_suffix(".host.json")
     with tempfile.TemporaryDirectory(dir="build") as folder, Capture(host, exclude=[args.cpu]) as capture:
-        report = run(Path(folder), args.prior.resolve(), args.session, args.cpu, capture)
+        report = run(Path(folder), args.prior.resolve(), args.session, args.cpu, capture, args.counts)
     info = capture.report
     report["host_observation"] = dict(sha256=digest(host), samples=info["samples"], risks=info["risks"],
                                       gaps=info["gaps"], review=info["review"], acceptance="NOT_RUN")

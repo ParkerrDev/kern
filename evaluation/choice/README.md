@@ -72,3 +72,44 @@ for blocks 0 through 11, with block -1 as a warmup. Every four blocks
 balance order and immediate neighbours within each size. The runner
 checks every timed answer. Each session has 1,344 measured launches plus
 112 warmups. Keep raw host and process observations local.
+
+## Counting byte comparisons
+
+A separate pass uses SSE2 for a checked loop that counts bytes matching
+a comparison against a fixed pivot at the exclusive index limit. It
+checks both storage extents before entering. After full groups of 16, a
+masked load ending at the limit counts only the remaining suffix. The
+scalar path handles short spans and failed guards. If adding the total
+would overflow, it restarts the scalar loop with both registers unchanged.
+ByteCount.lean checks the predicate arithmetic, suffix lanes and bounds
+on partial counts. The machine-code matcher is covered by differential
+tests, including signed overflow and invalid indices.
+
+The prior build is 4669ae43. Only pairs changed among the 48 executables.
+The new executable grew from 1,447 to 1,723 bytes. Common, edit, lis,
+palindromes and water were unchanged controls. The new path reduced
+paired elapsed time in every measured pairs block and had lower median
+times than GCC and Pomarlang at both sizes in these sessions. This is
+one program. It leaves the other sustained losses open.
+
+| Inputs | Session | Prior | Candidate | GCC | Pomarlang | Candidate / prior |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 256 | 1 | 1.627 | 0.828 | 1.417 | 2.965 | 0.506 (0.489 to 0.523) |
+| 256 | 2 | 1.589 | 0.806 | 1.407 | 2.915 | 0.507 (0.493 to 0.526) |
+| 4,096 | 1 | 1.074 | 0.281 | 0.399 | 1.657 | 0.260 (0.253 to 0.267) |
+| 4,096 | 2 | 1.043 | 0.276 | 0.383 | 1.620 | 0.266 (0.261 to 0.272) |
+
+Units and paired summaries follow the edit study above. Both sessions
+recorded pressure and throttling. Each contains 576 measured launches
+and 48 warmups. The final compiler added an early guard for a missing
+bound register. All 48 output hashes were checked against the timed build.
+
+Set PRIOR to the compiler at 4669ae43 and run
+
+```sh
+lean -j1 -DwarningAsError=true proofs/ByteCount.lean
+python3 tests/byte_count.py
+python3 -m evaluation.choice.summary evaluation/choice/counts1.json evaluation/choice/counts2.json
+nice -n 15 python3 -m evaluation.choice.run --counts --cpu 10 --prior "$PRIOR" --session 1 build/counts1.json
+nice -n 15 python3 -m evaluation.choice.run --counts --cpu 10 --prior "$PRIOR" --session 2 build/counts2.json
+```

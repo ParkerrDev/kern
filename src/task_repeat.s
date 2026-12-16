@@ -63,6 +63,7 @@ t_repeat_end:
 .ifdef TASK_VECTOR
     call t_series
     call t_stride_loop
+    call t_byte_count
     call t_gcd_range
 .endif
     call t_try_remainder

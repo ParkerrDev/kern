@@ -1735,3 +1735,295 @@ t_select_rows:
     xor eax,eax
     ret
 .endif
+
+.ifdef TASK_VECTOR
+.pushsection .rodata
+# Count byte comparisons against a loop-invariant pivot. Process a
+# partial group by reloading the last 16 bytes of the validated span
+# and masking all lanes already counted. Short spans stay scalar.
+.Lbc_scalar:
+    cmp r10,256
+    .byte 0x0f,0x83
+    .long 0
+    movzx eax,byte ptr [r15+r10+0x10000]
+    push rax
+    cmp r9,256
+    .byte 0x0f,0x83
+    .long 0
+    movzx eax,byte ptr [r15+r9+0x10000]
+    mov rcx,rax
+    pop rax
+    cmp rax,rcx
+.Lbc_predicate:
+    setl al
+    movzx eax,al
+    add rax,r8
+    .byte 0x0f,0x80
+    .long 0
+    mov r8,rax
+    inc r10
+    .byte 0x0f,0x80
+    .long 0
+.Lbc_end:
+    .if .Lbc_end-.Lbc_scalar != 79
+        .error "byte count scalar layout changed"
+    .endif
+.Lbc_loop:
+    movdqu xmm1,[r15+rax+0x10000]
+.Lbc_src:
+    .macro bc_compare
+        movdqa xmm2,xmm0
+        psubusb xmm2,xmm1
+        pcmpeqb xmm2,xmm3
+        paddb xmm2,xmm4
+    .endm
+    bc_compare
+    .if .-.Lbc_src != 16
+        .error "byte comparison encoding changed"
+    .endif
+    psadbw xmm2,xmm3
+    paddq xmm5,xmm2
+    add rax,16
+    sub rcx,16
+    cmp rcx,16
+    jae .Lbc_loop
+    test ecx,ecx
+    je .Lbc_sum
+    add rax,rcx
+    movdqu xmm1,[r15+rax+0x10000]
+.Lbc_tail:
+    bc_compare
+    .purgem bc_compare
+    imul ecx,ecx,0x01010101
+    movd xmm1,ecx
+    pshufd xmm1,xmm1,0
+    movdqu xmm0,[rip+.Lbc_lanes]
+    pcmpgtb xmm1,xmm0
+    pand xmm2,xmm1
+    psadbw xmm2,xmm3
+    paddq xmm5,xmm2
+    jmp .Lbc_sum
+.Lbc_lanes:
+    .byte 15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0
+.Lbc_sum:
+    movdqa xmm1,xmm5
+    psrldq xmm1,8
+    paddq xmm5,xmm1
+    movq rcx,xmm5
+.Lbc_done:
+.Lbc_broadcast:
+    imul edx,edx,0x01010101
+    movd xmm0,edx
+    pshufd xmm0,xmm0,0
+    pxor xmm3,xmm3
+    pcmpeqb xmm4,xmm4
+    psubb xmm3,xmm4
+    movdqa xmm4,xmm3
+    pxor xmm3,xmm3
+    pxor xmm5,xmm5
+.Lbc_ready:
+.popsection
+.text
+t_byte_count:
+    cmp rdi,r14
+    jne .Lbc_skip
+    cmp qword ptr [arm_target],0
+    jne .Lbc_skip
+    cmp qword ptr [t_opt],0
+    je .Lbc_skip
+    cmp dword ptr [rbx],60
+    jne .Lbc_skip
+    mov rax,[code_end]
+    sub rax,r14
+    cmp rax,4+.Lbc_end-.Lbc_scalar
+    jne .Lbc_skip
+    save
+    sub rsp,80
+    mov rdi,rsp
+    mov esi,offset .Lbc_scalar
+    mov ecx,.Lbc_end-.Lbc_scalar
+    rep movsb
+    lea r12,[r14+4]
+    movzx ebx,r15b
+    mov ebp,r15d
+    shr ebp,8
+    and ebp,255
+    test ebp,ebp
+    jz .Lbc_no
+    cmp ebp,6
+    ja .Lbc_no
+    cmp ebx,ebp
+    je .Lbc_no
+    dec ebx
+    dec ebp
+    # Instantiate both CMP/JAE/MOVZX groups with the loop registers
+    # and actual capacity and storage displacements. The accumulator
+    # must be a third distinct register and all four exits must trap.
+    .macro bc_field off,idx
+        cmp \idx,4
+        jb 1f
+        sub byte ptr [rsp+\off],1
+        sub byte ptr [rsp+\off+13],2
+1:      mov al,[mirror_rm+\idx]
+        or al,0xf8
+        mov [rsp+\off+2],al
+        and al,7
+        shl al,3
+        or al,7
+        mov [rsp+\off+17],al
+        mov eax,[r12+\off+3]
+        mov [rsp+\off+3],eax
+        mov eax,[r12+\off+18]
+        mov [rsp+\off+18],eax
+    .endm
+    bc_field 0,rbx
+    bc_field 23,rbp
+    .purgem bc_field
+    mov al,[rsp]
+    mov [rsp+70],al
+    mov al,[mirror_rm+rbx]
+    or al,0xc0
+    mov [rsp+72],al
+    mov rax,[t_error]
+    sub rax,r12
+    .irp edge,13,36,67,79
+        lea ecx,[rax-\edge]
+        mov [rsp+\edge-4],ecx
+    .endr
+    xor r13d,r13d
+1:  cmp r13,rbx
+    je 2f
+    cmp r13,rbp
+    je 2f
+    lea rdx,[r13+r13*2]
+    mov eax,[mirror_read+rdx]
+    mov ah,1
+    xor eax,[r12+58]
+    test eax,0xffffff
+    jz 3f
+2:  inc r13
+    cmp r13,6
+    jb 1b
+    jmp .Lbc_no
+3:  mov eax,[mirror_read+rdx]
+    mov ah,1
+    mov [rsp+58],ax
+    shr eax,16
+    mov [rsp+60],al
+    mov eax,[mirror_write+rdx]
+    mov [rsp+67],ax
+    shr eax,16
+    mov [rsp+69],al
+    # Only signed comparisons of the two zero-extended bytes qualify.
+    mov al,[r12+.Lbc_predicate-.Lbc_scalar+1]
+    mov [rsp+.Lbc_predicate-.Lbc_scalar+1],al
+    and al,0xfe
+    cmp al,0x94
+    je 1f
+    cmp al,0x9c
+    je 1f
+    cmp al,0x9e
+    jne .Lbc_no
+1:  mov rdi,rsp
+    mov rsi,r12
+    mov ecx,.Lbc_end-.Lbc_scalar
+    repe cmpsb
+    jne .Lbc_no
+    # The exclusive limit is also the pivot index. Its unsigned
+    # guard checks pivot < capacity and pivot <= input capacity.
+    mov eax,[r12+26]
+    cmp eax,[r12+3]
+    jbe 1f
+    mov eax,[r12+3]
+    inc eax
+1:  cmp eax,16
+    jbe .Lbc_no
+    mov r15d,eax
+    emit 0xe9
+    call t_hole
+    mov [rsp],rax
+    mov rdi,r14
+    call patch
+    lea eax,[rbx+1]
+    xor edx,edx
+    call t_vec_read
+    lea eax,[rbp+1]
+    mov edx,1
+    call t_vec_read
+    emit 0x48,0x81,0xf9
+    mov eax,r15d
+    call imm32
+    emit 0x0f,0x83
+    mov rax,[rsp]
+    dec rax
+    call t_relative
+    emit 0x48,0x39,0xc8,0x0f,0x83
+    mov rax,[rsp]
+    dec rax
+    call t_relative
+    emit 0x41,0x0f,0xb6,0x94,0x0f
+    mov eax,[r12+41]
+    call imm32
+    emit 0x48,0x29,0xc1,0x48,0x83,0xf9,16,0x0f,0x82
+    mov rax,[rsp]
+    dec rax
+    call t_relative
+    mov esi,offset .Lbc_broadcast
+    mov ecx,.Lbc_ready-.Lbc_broadcast
+    call append_code
+    mov esi,offset .Lbc_loop
+    mov ecx,.Lbc_done-.Lbc_loop
+    call append_code
+    mov eax,[r12+18]
+    mov [rdi+.Lbc_src-.Lbc_done-4],eax
+    sub eax,16
+    mov [rdi+.Lbc_tail-.Lbc_done-4],eax
+    # Saturated pivot minus data is zero iff data >= pivot. Reverse
+    # operands for > or <=. Select 1 with AND, invert with wrapping
+    # byte addition. Equality needs just a direct byte comparison.
+    mov al,[r12+.Lbc_predicate-.Lbc_scalar+1]
+    .irp pos,.Lbc_src,.Lbc_tail
+        cmp al,0x95
+        ja 1f
+        mov dword ptr [rdi+\pos-.Lbc_done+4],0xd1740f66
+        mov dword ptr [rdi+\pos-.Lbc_done+8],0x00401f0f
+        jmp 2f
+1:      cmp al,0x9e
+        jb 2f
+        mov byte ptr [rdi+\pos-.Lbc_done+3],0xd1
+        mov byte ptr [rdi+\pos-.Lbc_done+7],0xd0
+2:      cmp al,0x94
+        je 3f
+        cmp al,0x9d
+        je 3f
+        cmp al,0x9e
+        jne 4f
+3:      mov byte ptr [rdi+\pos-.Lbc_done+14],0xdb
+4:
+    .endr
+    lea eax,[r13+1]
+    mov edx,2
+    call t_vec_read
+    # Commit neither register on overflow. The original loop then
+    # traps at precisely the first increment that would overflow.
+    emit 0x48,0x01,0xca,0x0f,0x80
+    mov rax,[rsp]
+    dec rax
+    call t_relative
+    lea rsi,[r13+r13*2+mirror_write]
+    mov ecx,3
+    call append_code
+    or byte ptr [rdi-1],0x10
+    lea rsi,[rbx+rbx*2+mirror_write]
+    mov ecx,3
+    call append_code
+    mov rdi,[rsp]
+    jmp .Lbc_return
+.Lbc_no:
+    mov rdi,r14
+.Lbc_return:
+    add rsp,80
+    done
+.Lbc_skip:
+    ret
+.endif
