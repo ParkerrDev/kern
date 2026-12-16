@@ -22,7 +22,7 @@ select, input {
 .key, .status { font: 13px/24px var(--mono); color: var(--soft) }
 .status { text-align: right }
 [data-status="BLOCKED"] { color: #945203 }
-[data-status="PASS"] { color: var(--accent) }
+[data-status="PASS"] { color: var(--win) }
 #entries p { padding-left: 182px; max-width: 860px; font-size: 15px; overflow-wrap: anywhere }
 #entries > p { padding: 28px 0 }
 @media (max-width: 800px) {

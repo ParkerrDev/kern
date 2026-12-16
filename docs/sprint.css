@@ -1,9 +1,3 @@
-.build-label {
-  display: inline-flex; gap: 10px; align-items: center; color: var(--accent);
-  font-size: 14px; font-weight: 750; margin-bottom: clamp(14px, 1.7vw, 26px);
-}
-.build-label span { color: var(--soft); font-weight: 500 }
-.build-label:hover span { text-decoration: underline; text-underline-offset: 3px }
 .film a {
   display: flex; align-items: center; position: absolute; top: -46px; left: 0;
   height: 44px; text-decoration: underline; text-underline-offset: 3px;
@@ -33,7 +27,7 @@
   border-bottom: 1px solid var(--line); color: var(--lane);
 }
 .sprint-current { --lane: var(--accent) }
-.sprint-blood { --lane: light-dark(#b52440, #ff88a5) }
+.sprint-blood { --lane: light-dark(#962b16, #ff9c78) }
 .sprint-c { --lane: light-dark(#2862a4, #8fbcf4) }
 .sprint-rust { --lane: light-dark(#934100, #ffb16e) }
 .sprint-previous { --lane: var(--soft) }
@@ -46,7 +40,7 @@
 .sprint-track i::after { content: ""; display: block; height: 100%; width: var(--elapsed); background: currentColor }
 .sprint-track span {
   position: absolute; left: var(--elapsed); transform: translateX(-50%); bottom: 1px;
-  width: 94px; aspect-ratio: 4/3; background: url(bank/trot.webp) no-repeat; background-size: 600% 400%;
+  width: 94px; aspect-ratio: 4/3; background: url(bank/trot.webp?v=03c95f113cb9) no-repeat; background-size: 600% 400%;
 }
 :is(.sprint-blood, .sprint-rust, .sprint-c) .sprint-track span { width: 43px; aspect-ratio: 1; bottom: 13px }
 .sprint-blood .sprint-track span { background: url(logos/blood.svg) no-repeat center/cover }
@@ -58,7 +52,6 @@
   .sprint-copy { max-width: 64ch }
 }
 @media (max-width: 740px) {
-  .build-label { order: 1; margin: 17px 0 0; font-size: 13px }
   #sprint h2 { margin-bottom: 16px }
   .sprint-copy p { font-size: 16px }
   #sprint-times li { grid-template-columns: 1fr auto; min-height: 106px; row-gap: 4px; padding: 12px 0 }

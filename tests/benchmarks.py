@@ -2770,7 +2770,8 @@ class Pilot(unittest.TestCase):
         pages = {
             "index.html": ("site.css", "mark.svg", "examples.js", "race.js", "languages.js",
                            "player.js", "site.js", "data.js", "workloads.js", "standings.js", "charts.js", "search.js",
-                           "bank.js", "sprint.css", "sprint.js", "picker.js"),
+                           "bank.js", "sprint.css", "sprint.js", "picker.js", "wordmark.svg", "bank/bank.webp"),
+            "bank/index.html": ("../site.css", "../bank.js", "../mark.svg"),
             "status.html": ("site.css", "status.css", "mark.svg", "languages.js", "status.js"),
             "web/index.html": ("../site.css", "web.css", "../mark.svg"),
             "leaderboard.html": ("leaderboard.css", "mark.svg", "languages.js", "leaderboard.js"),
@@ -2787,6 +2788,17 @@ class Pilot(unittest.TestCase):
                     self.assertEqual(set(links), {expected}, name)
                 else:
                     self.assertEqual(links, [expected], name)
+
+        for source, assets in {
+            "bank.js": ("splat.webp", "fixed.webp", "toss.webp"),
+            "sprint.css": ("trot.webp",),
+            "index.html": ("share.png",),
+            "bank/index.html": ("share.png",),
+        }.items():
+            content = Path("docs", source).read_text()
+            for asset in assets:
+                digest = sha256(Path("docs/bank", asset).read_bytes()).hexdigest()[:12]
+                self.assertIn(f"bank/{asset}?v={digest}", content, source)
 
     def test_page(self):
         page = Page()

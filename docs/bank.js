@@ -20,6 +20,8 @@
   const feed = document.getElementById("feed");
   const pig = document.getElementById("pig");
   const receipt = bank.querySelector(".receipt");
+  const trial = document.getElementById("trial-result");
+  const initial = { image: pig.src, alt: pig.alt, message: receipt.textContent, action: feed.textContent };
   const surface = bank.querySelector("canvas");
   const motion = matchMedia("(prefers-reduced-motion: no-preference)");
   const atlas = new Image();
@@ -34,17 +36,17 @@
         return instance.exports.main;
       })).then(result => { rounds = result }, () => { pending = null });
     }
-    if (!atlas.src && motion.matches) atlas.src = "bank/toss.webp";
+    if (!atlas.src && motion.matches) atlas.src = "bank/toss.webp?v=8ec59f7f3224";
     return pending;
   }
 
   async function animate(breaks) {
     const target = new Image();
-    target.src = breaks ? "bank/splat.webp" : "bank/bank.webp";
+    target.src = breaks ? "bank/splat.webp?v=195ffb05af18" : "bank/fixed.webp?v=5b5837053b9b";
     const ctx = surface.getContext("2d");
     if (motion.matches && ctx) {
       await Promise.race([atlas.decode().catch(() => {}), new Promise(done => setTimeout(done, 450))]);
-      if (atlas.naturalWidth === 4096) {
+      if (atlas.naturalWidth === 4096 && atlas.naturalHeight === 4096) {
         pig.hidden = true;
         surface.hidden = false;
         await new Promise(done => {
@@ -52,7 +54,9 @@
           function paint(now) {
             const t = Math.max(0, (now - start) / (breaks ? 1330 : 915));
             const frame = Math.min(47, Math.floor(48 * t));
-            const i = breaks ? frame : 47 - frame;
+            // Frames 48 to 63 replace the falling coin with +1 on the way back.
+            const pose = breaks ? frame : 47 - frame;
+            const i = !breaks && pose < 16 ? pose + 48 : pose;
             ctx.clearRect(0, 0, 512, 512);
             ctx.drawImage(atlas, 512 * (i % 8), 512 * (i >> 3), 512, 512, 0, 0, 512, 512);
             if (t < 1 && motion.matches) requestAnimationFrame(paint);
@@ -63,16 +67,25 @@
       }
     }
     await target.decode().catch(() => {});
-    if (target.naturalWidth) pig.src = target.src;
-    pig.alt = breaks ? "Pink porcelain fragments and a splash of green slop" : "A pink ceramic piggy bank with a gold nose ring";
-    surface.hidden = true;
-    pig.hidden = false;
+    if (target.naturalWidth) {
+      pig.src = target.src;
+      pig.alt = breaks ? "Shattered porcelain and a splash of pink slop" : "The repaired piggy bank with a plus one coin";
+    }
+    if (target.naturalWidth || surface.hidden) {
+      surface.hidden = true;
+      pig.hidden = !target.naturalWidth;
+    }
   }
 
-  function tell(before, code, after) {
-    const snippet = document.createElement("code");
-    snippet.textContent = code;
-    receipt.replaceChildren(before, snippet, after);
+  function reset() {
+    bank.classList.remove("fixed");
+    surface.hidden = true;
+    pig.src = initial.image;
+    pig.alt = initial.alt;
+    pig.hidden = false;
+    receipt.textContent = initial.message;
+    trial.textContent = "−1 → ?";
+    feed.firstElementChild.textContent = initial.action;
   }
 
   feed.hidden = false;
@@ -81,11 +94,12 @@
   feed.addEventListener("focus", load);
   feed.addEventListener("click", async () => {
     if (bank.classList.contains("tossing")) return;
+    if (bank.classList.contains("fixed")) return reset();
     bank.classList.add("tossing");
     feed.setAttribute("aria-disabled", "true");
     try {
       const repair = bank.classList.contains("broken");
-      receipt.textContent = repair ? "Adding −1 as a third test…" : "Trying −1 on the first program…";
+      receipt.textContent = repair ? "Running the repaired function…" : "Trying −1 on the first function…";
       await load();
       if (!rounds) throw new Error("unavailable");
       const [first, second, scatter] = rounds;
@@ -93,9 +107,12 @@
       const breaks = scatter(result, 250n, 100000n, 0n) !== 0n;
       await animate(breaks);
       bank.classList.toggle("broken", breaks);
-      feed.firstElementChild.textContent = breaks ? "Fix the pig" : "Feed it −1";
-      if (breaks) tell("The code just repeated its input. It said ", "−1", " was −1 steps from zero. The right answer is 1.");
-      else tell("SlopLang added a test for −1, rewrote the code and proved the fix. Now ", "−1", " gives 1.");
+      bank.classList.toggle("fixed", !breaks);
+      trial.textContent = "−1 → " + String(result).replace("-", "−") + (breaks ? " ✗" : " ✓");
+      feed.firstElementChild.textContent = breaks ? "Fix the pig" : "Reset demo";
+      receipt.textContent = breaks
+        ? "It returned −1. A distance can’t be negative. The function just copied its input."
+        : "SlopLang added a test for −1, changed the code and proved the fix. Now −1 gives 1.";
     } catch {
       receipt.textContent = "Couldn’t run the WebAssembly demo. Open the proof trace below to see both rounds.";
     } finally {

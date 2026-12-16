@@ -32,9 +32,9 @@ From the repository root after building SlopLang, run the following command with
 
 ## From code to ceramic
 
-The homepage executes the two saved candidates in WebAssembly. [The motion function](scatter.kn) takes their result and returns displacement. A negative answer starts the explosion. The second answer leaves the ceramic intact. The browser plays the corresponding frames. The search and proof ran ahead of time.
+The homepage runs the two saved functions in WebAssembly. Feed the bank −1 and the first function returns −1. [The motion function](scatter.kn) turns that negative answer into the displacement that breaks the bank. Choose **Fix the pig** to run the repaired function with the same input. The bank comes back together and the coin shows the result, +1. The browser replays a search and proof that ran ahead of time.
 
-[The shape](pig.kn) is a signed field. A sample inside the pig returns a negative number. Sampling the WebAssembly function on a 211 × 211 × 211 grid gave the surface for the body, legs, ears, snout and slot. Marching cubes extracted the mesh. The film adds the jewelry, eyes, tail, ceramic pieces, coins and splash in a separate 3D scene rendered with Blender Cycles. The proof applies to the specified function.
+[The shape](pig.kn) is a signed field. A sample inside the pig returns a negative number. Sampling the WebAssembly function on a 211 × 211 × 211 grid gave the surface for the body, legs, ears, snout and slot. Marching cubes extracted the mesh. A separate Blender Cycles scene adds the jewelry, eyes, tail, ceramic pieces, coins and splash. The homepage and film use the same base mesh with different finishes. The proof applies to the specified function.
 
 ## Reproduce the wing search
 
