@@ -1,0 +1,27 @@
+import "std/os"
+
+fn solve(s: []u8) -> int {
+    let mut a = 0
+    let mut b = 1
+    let mut last = 0
+    let mut i = 0
+    while i < s.len() {
+        let x = int(s[i])
+        let mut v = b
+        if x == 48 { set v = 0 }
+        if (last == 49) or ((last == 50) and (x <= 54)) { set v += a }
+        if v >= 1000003 { set v -= 1000003 }
+        set a = b
+        set b = v
+        set last = x
+        set i += 1
+    }
+    return b
+}
+
+#alloc fn main() {
+    let args = os::args()
+    let mut total = 0
+    for arg in args { set total += solve(arg.as_bytes()) }
+    println(total)
+}

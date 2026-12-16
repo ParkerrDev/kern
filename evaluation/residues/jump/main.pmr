@@ -1,0 +1,15 @@
+import "std/os"
+
+fn solve(n: int) -> int {
+    let limit = 6 * n
+    let mut d = 1
+    while d <= limit { set d += (d + 5) / 6 }
+    return 7 * n - d
+}
+
+#alloc fn main() {
+    let args = os::args()
+    let mut total = 0
+    for arg in args { set total += solve(arg.parse_int() orelse 0) }
+    println(total)
+}

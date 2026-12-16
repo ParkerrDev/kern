@@ -1,0 +1,18 @@
+import "std/os"
+
+#alloc fn main() {
+    let args = os::args()
+    let mut total = 0
+    for arg in args {
+        let n = arg.parse_int() orelse 0
+        let mut v = 0
+        let mut i = 2
+        while i <= n {
+            set v += 7
+            while v >= i { set v -= i }
+            set i += 1
+        }
+        set total += v
+    }
+    println(total)
+}
