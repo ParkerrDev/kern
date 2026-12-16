@@ -1,4 +1,5 @@
 """Compare default proofs and their counterexamples with native bit-vector queries."""
+import itertools
 import json
 import random
 import re
@@ -136,6 +137,50 @@ def nested():
                 yield src, query, "E34"
 
 
+def guarded_equalities():
+    # A counterexample needs the first guard, possibly the second,
+    # and a failed equality. They may need one, two or three rows at
+    # distinct positions. Rotate through the sign bit in every case.
+    x, y, z = [Term(key, key) for key in NAMES]
+    for i in range(64):
+        def digit(j):
+            m = 1 << ((i+j) % 64)
+            return m if m < LIMIT else -LIMIT
+
+        def masked(value, mask):
+            return term("bit", value, literal(mask))
+
+        a, b, c = (digit(j) for j in range(3))
+        lo, hi, next_y = masked(x, a), masked(y, a), masked(y, b)
+        diff = masked(term("bxor", x, y), a)
+        union = masked(term("bor", x, y), a | b)
+        for index, (guards, lhs, rhs) in enumerate((
+            ([(lo, 0)], lo, a),
+            ([(lo, 0)], masked(x, b), 0),
+            ([(lo, 0), (hi, 0)], diff, 0),
+            ([(masked(x, a | b), 0), (hi, 0)], diff, 0),
+            ([(lo, 0), (hi, 0)], masked(term("bit", x, y), a), 0),
+            ([(lo, 0), (next_y, 0)], union, a | b),
+            ([(lo, 0), (next_y, 0)], masked(x, c), 0),
+            ([(masked(x, a | b), a), (masked(x, a | b), b)], masked(x, a | b), a | b),
+        )):
+            if i % 2:
+                guards.reverse()
+            req, query = [], []
+            for j, (expr, value) in enumerate(guards):
+                req.append(f"{expr.code}!={value}" if (i+j) % 3 else f"!({expr.code}=={value})")
+                query.append(f"(assert (distinct {expr.bv} {literal(value).bv}))")
+            if index in (0, 1, 7):
+                req.append("y==z")
+                query.append("(assert (= y z))")
+            req.append("z==0")
+            query.append("(assert (= z (_ bv0 64)))")
+            kind, op, error = ("law", "==", "E34") if (i+index) % 2 else ("never", "!=", "E35")
+            source = f"{kind} test(x,y,z) req {' && '.join(req)} = {lhs.code}{op}{rhs}\n"
+            query.append(f"(assert (distinct {lhs.bv} {literal(rhs).bv}))")
+            yield source, "\n".join(query)+"\n", error
+
+
 def solve(queries):
     # Deliberately bypass Kern's Int / BitVec encoding and its parser.
     script = "(set-logic QF_BV)\n"
@@ -201,6 +246,75 @@ class WordModels(unittest.TestCase):
         for cpu in PORTS:
             self.check("law test(x,y) req bit(x,3)!=0 && bit(bxor(x,y),5)!=5 = bit(x,3)!=0",
                        "--target", cpu, *LOCAL)
+
+    def test_guarded_equalities(self):
+        results = self.compare(list(guarded_equalities()))
+        self.assertEqual(results, ["unsat", "sat", "unsat", "sat", "sat", "unsat", "sat", "sat"]*64)
+        for cpu in PORTS:
+            # Only row 255 can pass all the chained equalities and both
+            # guards. Use both the low and high bit in the same process.
+            inputs = "a,b,c,d,e,f,g,h"
+            chain = "a==b && b==c && c==d && d==e && e==f && f==g"
+            req = f"{chain} && bit(a,1)!=0 && bit(h,1)!=0"
+            good = f"law checklow({inputs}) req {req} = bit(bxor(a,h),1)==0\n"
+            self.check(good, "--target", cpu, *LOCAL)
+            fail = f"law checkhigh({inputs}) req {req} = bit(a,{-LIMIT})==0\n"
+            event = self.check(good+fail, "--target", cpu, status=1)
+            self.assertEqual((event["code"], event["line"]), ("E34", 2))
+            model = parse_model(event["model"])
+            self.assertEqual(set(model), set(inputs.split(",")))
+            self.assertTrue(all(model[k] == model["a"] for k in "bcdefg"))
+            self.assertEqual(model["a"] & model["h"] & 1, 1)
+            self.assertLess(model["a"], 0)
+
+    def test_guarded_truth_table(self):
+        # No solver or compiler encoding in the oracle. Every other
+        # bit is masked out, so these eight projections are exhaustive.
+        values = [sum(bits) for bits in itertools.product((0, 1), (0, 1 << 31), (0, -LIMIT))]
+        mask = 1 | (1 << 31) | -LIMIT
+        outcomes = Counter()
+        for a, b, c in itertools.product(values[1:], repeat=3):
+            source = f"law test(x) req bit(x,{a})!=0 && bit(x,{b})!={b} = bit(x,{c})==0"
+            allowed = [x for x in values if x & a and x & b != b]
+            bad = [x for x in allowed if x & c]
+            outcomes["empty" if not allowed else "false" if bad else "valid"] += 1
+            for cpu in PORTS:
+                if not allowed:
+                    # Inconsistent requirements must never certify a law.
+                    self.fallback(source, "--target", cpu)
+                elif bad:
+                    event = self.check(source, "--target", cpu, status=1)
+                    self.assertEqual(event["code"], "E34")
+                    model = parse_model(event["model"])
+                    self.assertEqual(set(model), {"x"})
+                    self.assertIn(model["x"] & mask, bad, source)
+                else:
+                    self.assertTrue(self.check(source, "--target", cpu)["success"])
+        self.assertEqual(outcomes, {"empty": 21, "false": 298, "valid": 24})
+
+    def test_guarded_counterexample_and_fallback(self):
+        weak = "law weak(x) req bxor(x,0)!=0 = x==-1"
+        event = self.check(weak, status=1)
+        self.assertEqual(event["code"], "E34")
+        model = parse_model(event["model"])
+        self.assertEqual(set(model), {"x"})
+        self.assertNotIn(model["x"], (0, -1))
+        # The same script must still reach the solver intact when
+        # assumptions are requested, bypassing the local checker.
+        script = invoke(self.work, self.cross, "smt", self.src).stdout
+        failed = invoke(self.work, self.cross, "--json", "assumptions", self.src, status=1)
+        self.assertEqual(json.loads(failed.stderr)["code"], "E40")
+        self.assertEqual(self.forwarded.read_bytes(), script)
+
+    def test_guarded_budget(self):
+        # Even a valid claim must use the original transcript when
+        # the shared work budget cannot cover another 256-row table.
+        law = ("law proof{}(a,b,c,d,e,f,g,h) req a==b && b==c && c==d && d==e && e==f && "
+               "f==g && bit(a,1)!=0 && bit(h,1)!=0 = bit(bxor(a,h),1)==0\n")
+        for cpu in PORTS:
+            self.check("".join(law.format(i) for i in range(20)), "--target", cpu)
+            script = self.fallback("".join(law.format(i) for i in range(32)), "--target", cpu)
+            self.assertLess(len(script), 65536)
 
     def test_paired_sources(self):
         source = ("fn main(x,m)=bxor(x,m)\n"
@@ -328,7 +442,9 @@ class WordModels(unittest.TestCase):
             "fn unused(x)=bxor(x,0) law ordinary(x)=x==x",
             "law ordinary(x)=x==x",
             "law outside(x:int)=bxor(x,0)==x",
-            "law weak(x) req bxor(x,0)!=0 = x==-1",
+            "law weak(x:int) req bxor(x,0)!=0 = x==-1",
+            "law unsupported(x,y) req bit(x,3)!=0 && bit(y,1)!=0 = bit(x+y,1)==0",
+            "law earlier(x) req bit(x,1)!=0 = bit(x,1)==1 law later(x)=x<5",
             "law disjunction(x)=bxor(x,0)==0 || x==-1",
             "law vacuous(x) req bit(x,0)==1 = bxor(x,x)==0",
             "law impossible(x) req bit(x,1)==0 && bit(x,1)!=0 = bxor(x,x)==0",
@@ -341,12 +457,16 @@ class WordModels(unittest.TestCase):
             # Failure of a bit projection for this conjunction is spurious.
             "law combined(x)=bxor(x,1)!=x && bxor(x,0)==x",
         ]:
-            self.src.write_text(source)
-            self.forwarded.unlink(missing_ok=True)
-            script = invoke(self.work, self.cross, "smt", self.src).stdout
-            failed = invoke(self.work, self.cross, "--json", "check", self.src, status=1)
-            self.assertEqual(json.loads(failed.stderr)["code"], "E40", source)
-            self.assertEqual(self.forwarded.read_bytes(), script)
+            self.fallback(source)
+
+    def fallback(self, source, *flags):
+        self.src.write_text(source)
+        self.forwarded.unlink(missing_ok=True)
+        script = invoke(self.work, self.cross, "smt", self.src, *flags).stdout
+        failed = invoke(self.work, self.cross, "--json", "check", self.src, *flags, status=1)
+        self.assertEqual(json.loads(failed.stderr)["code"], "E40", source)
+        self.assertEqual(self.forwarded.read_bytes(), script)
+        return script
 
     def test_strict_challenge(self):
         self.src.write_text("fn main(x)=bxor(x,1)")

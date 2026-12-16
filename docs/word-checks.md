@@ -32,9 +32,65 @@ The [previous compiler](https://github.com/ParkerrDev/metal-lang/commit/fae513e1
 
 [Lean](../proofs/WordWitness.lean) checks the feasibility and inequality rules on top of [the word model](../proofs/WordProof.lean). The argument assumes 64-bit inputs and only decomposes supported conjunctions. It does not establish correctness of the assembly verifier. Metal requires evidence that each symbolic input fits before using the word rule. Unsupported formulas and exhausted budgets keep the original solver path. Three or more inequalities in the premises, symbolic arithmetic or a mixed script may still require Z3. The [language reference](language.md#bitwise-laws) describes the flags.
 
+## Guarded equalities
+
+```metal
+law pair(x,y) req bit(x,1)!=0 && bit(y,1)!=0 = bit(bxor(x,y),1)==0
+```
+
+The XOR of two odd numbers is even. To disprove this law, both low bits must be 1 and those same bits must differ. No assignment does that. Change only the first mask to 3 and the checker reports E34. For example, −2 and −1 satisfy both premises and their XOR is 1.
+
+A counterexample needs up to three differences, one for each inequality in the premises and one for the failed equality. The [checker](../src/bitwise.s) tracks eight possible subsets of those differences. For each bit it extends only subsets reachable **before** that bit. Otherwise it could combine incompatible assignments to the same position. A missing second inequality is always satisfied. Every position needs at least one assignment consistent with the equalities.
+
+When all three differences are reachable, the checker follows at most three links to reconstruct the inputs and replays the original assertions. If the full set remains unreachable after 64 positions, the equality holds. The [Lean theorem `cover`](../proofs/WordWitness.lean) proves this criterion for any permutation of the positions in the word model. It leaves the assembly, transcript parser and work accounting outside the proof.
+
+On each target the [previous compiler](https://github.com/ParkerrDev/metal-lang/commit/1946db9efa186609e89edb2e2a86e62c0aa11119) forwarded 256 of 512 new cases to the solver, including all 192 valid laws and 64 false ones. The current checker proved 192 and reported 320 counterexamples locally. The cross compiler grew by 344 bytes of text and 2,080 bytes of zero-initialized storage. No timing claim follows from these counts.
+
+The search charges up to 64 × 8 × 256 units to the shared budget per equality. In the [budget test](../tests/word_models.py), 20 eight-input laws fit and 32 sent the complete script to the solver. Unsupported arithmetic and missing word bounds also retain the solver path.
+
+<details>
+<summary>Reproduce the forwarding counts on Linux</summary>
+
+Run from the repository root. The substitute solver records a call and exits with an error (E40). E34 and E35 count local counterexamples. The separate tests below check the verdicts and models.
+
+```sh
+make -j1 cross
+mkdir -p build/word-before
+git archive 1946db9efa186609e89edb2e2a86e62c0aa11119 | tar -x -C build/word-before
+make -C build/word-before -j1 cross
+PYTHONPATH=tests python3 -B - build/word-before/metal-cross ./metal-cross <<'PY'
+from collections import Counter
+import json, shutil, subprocess, sys, tempfile
+from pathlib import Path
+from word_models import PORTS, guarded_equalities
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp).resolve()
+    solver = root / ".venv/bin/z3"
+    solver.parent.mkdir(parents=True)
+    solver.write_text("#!/bin/sh\ncat > forwarded\nexit 1\n")
+    solver.chmod(0o755)
+    for binary in sys.argv[1:]:
+        tool = shutil.copy2(binary, root / "checker")
+        for cpu in PORTS:
+            counts = Counter()
+            for source, _, _ in guarded_equalities():
+                (root / "pair.kn").write_text(source)
+                cmd = [tool, "--json", "check", "pair.kn", "--target", cpu]
+                result = subprocess.run(cmd, cwd=root, capture_output=True, timeout=5)
+                event = json.loads(result.stderr)
+                code = "proof" if event.get("success") else event["code"]
+                assert (root / "forwarded").exists() == (code == "E40")
+                (root / "forwarded").unlink(missing_ok=True)
+                counts[code] += 1
+            print(binary, cpu, counts)
+PY
+```
+
+</details>
+
 ## Independent checks
 
-The [differential test](../tests/word_models.py) generates 832 laws and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Metal's SMT output. Metal agreed on both CPU targets.
+The [differential test](../tests/word_models.py) generates 1,344 laws and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Metal's SMT output. Metal agreed on both CPU targets.
 
 | Claims | Valid | False | Counterexamples replayed across both targets |
 | --- | ---: | ---: | ---: |
@@ -42,8 +98,11 @@ The [differential test](../tests/word_models.py) generates 832 laws and a separa
 | One possible differing bit, preserved or discarded | 64 | 64 | 128 |
 | Two inequalities with shared or separate positions | 64 | 192 | 384 |
 | Nested XOR in both premise orders | 128 | 128 | 256 |
+| Equalities with one or two inequalities in the premises | 192 | 320 | 640 |
 
-The second group covers every bit including the sign bit. Each pair forces two words to differ at exactly one position. A mask that keeps that position preserves the difference after XOR. A mask that drops it produces equal results. The new groups rotate the masks through all 64 positions, including the sign bit. The test fixed the inputs of the independent queries to all 980 reported counterexamples across x86-64 and AArch64. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are local, unscored development checks. Run `make -j1 metal cross build/kernfmt`, then `python3 -B tests/word_models.py` and `python3 -B tests/word_proofs.py`. No new timing comparison was run.
+The second group covers every bit including the sign bit. Each pair forces two words to differ at exactly one position. A mask that keeps that position preserves the difference after XOR. A mask that drops it produces equal results. The last three groups rotate the masks through all 64 positions, including the sign bit. The test fixed the inputs of the independent queries to all 1,620 reported counterexamples across x86-64 and AArch64. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are local, unscored development checks. Run `make -j1 metal cross build/kernfmt`, then `python3 -B tests/word_models.py` and `python3 -B tests/word_proofs.py`. No new timing comparison was run.
+
+A separate truth table uses positions 0, 31 and 63. It enumerates all eight projected values of `x` for each of 343 nonempty mask triples in `bit(x,a)!=0 && bit(x,b)!=b` implying `bit(x,c)==0`. On each target the checker proved 24, returned 298 inputs that refuted the conclusion and forwarded 21 inconsistent cases byte for byte. This oracle uses neither SMT nor the compiler to determine the answers.
 
 The same test separates the laws in `distinct.kn` from the function. Portable XOR, a checked mnemonic and checked instruction bytes produced identical executables within each target. Applying the sign-bit mask to 42 returned −9223372036854775766 on native x86-64 and emulated AArch64. Substituting the allowed OR instruction violated the first law on both targets. The test rechecked that each reported mask was nonzero and left the input unchanged under OR.
 

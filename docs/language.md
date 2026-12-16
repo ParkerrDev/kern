@@ -1317,7 +1317,7 @@ For example, two odd numbers cannot be bitwise complements. The final bit of eac
 law odd(x,y) req bit(x,1)!=0 && bit(y,1)!=0 = x!=bnot(y)
 ```
 
-When the inequalities can use different positions, each position may use a different assignment. When they need the same position, a single assignment must satisfy both. See the [proof and counterexample checks](word-checks.md#two-inequalities).
+When the inequalities can use different positions, each position may use a different assignment. When they need the same position, a single assignment must satisfy both. An equality conclusion adds one more difference to find when constructing a counterexample. Metal tracks which differences can hold together, then replays the selected inputs on the original assertions. See the [proof and counterexample checks](word-checks.md#guarded-equalities).
 
 Three or more inequalities in the premises, unsupported scripts and budget exhaustion fall back to the original solver script, which may time out with E38. Use `--order --no-solver` to require local checking. The faster `--no-solver` path alone skips the proof transcript and reports E47 for outstanding queries.
 

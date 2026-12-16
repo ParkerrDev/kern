@@ -3,6 +3,7 @@ import itertools
 import json
 import os
 import random
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -96,10 +97,14 @@ class WordProof(unittest.TestCase):
                       result.stdout)
         self.assertIn(b"'Kern.WordProof.repair' depends on axioms: [propext, Quot.sound]", result.stdout)
         env = dict(os.environ, LEAN_PATH=str(self.work))
-        evidence = invoke(ROOT, *lean, "proofs/WordWitness.lean", env=env)
-        for name in ("feasible", "separate", "guarded", "paired", "pick_bits"):
+        evidence = invoke(ROOT, *lean, "-o", self.work / "WordWitness.olean",
+                          "proofs/WordWitness.lean", env=env)
+        for name in ("feasible", "separate", "guarded", "paired", "pick_bits", "cover"):
             expected = f"'Kern.WordProof.{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"
             self.assertIn(expected.encode(), evidence.stdout)
+        checker = Path(shutil.which("lean")).resolve().with_name("leanchecker")
+        replay = invoke(self.work, checker, "-v", "WordWitness", env=env)
+        self.assertIn(b"replaying WordWitness", replay.stdout + replay.stderr)
         cmd = (*lean, ROOT / "proofs/WordCode.lean")
         check = invoke(self.work, *cmd, env=env)
         self.assertIn(b"'Kern.WordCode.images' depends on axioms: [propext]", check.stdout)

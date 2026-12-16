@@ -230,6 +230,9 @@ o_guard_seen: .quad 0
 o_guard_other: .quad 0
 o_guard_rows: .skip 8*(1<<O_ARGS)
 o_guard_joint: .skip 8*(1<<O_ARGS)
+o_fail_rows: .skip 8*(1<<O_ARGS)
+o_links: .skip 8*4
+.equ O_EQUAL,5
 .popsection
 o_word_check:
     sub [o_work],r11
@@ -248,6 +251,7 @@ o_word_check:
     jne o_fallback
 .Lw_start:
     mov qword ptr [o_guard_bits],-1
+    mov qword ptr [o_guard_other],-1
     mov qword ptr [o_guard_first],0
     mov qword ptr [o_guard_second],0
     mov qword ptr [o_guard_seen],0
@@ -520,11 +524,15 @@ o_word_check:
 .Lw_leaf:
     # To disprove a whole-word inequality the operands must agree
     # everywhere. A position with no admissible equality proves it.
+    cmp qword ptr [rdi+16],offset o_eq
+    je .Lw_equality
     cmp qword ptr [rdi+16],offset o_ne
     je 1f
     cmp qword ptr [rdi+16],offset o_not
     jne .Lw_pick
     mov rsi,[rdi+24]
+    cmp qword ptr [rsi+16],offset o_ne
+    je .Lw_equality
     cmp qword ptr [rsi+16],offset o_eq
     jne .Lw_pick
 1:  mov ebp,O_DIFFERENT
@@ -534,7 +542,7 @@ o_word_check:
 .Lw_pick:
     mov rdx,[rdi]
     cmp ebp,O_REPLAY
-    je 1f
+    je .Lw_choose
     # Consistency and the opposite of a disequality both require a
     # complete equality assignment. Prefer a differing guard bit over
     # an arbitrary assignment wherever it is eligible.
@@ -550,7 +558,7 @@ o_word_check:
     and rax,rdx
     mov [o_guard_joint+r9*8],rax
 6:  not rdx
-1:
+.Lw_choose:
     and rdx,r8
     not rdx
     and rdx,r10
@@ -576,6 +584,8 @@ o_word_check:
     je .Lw_proved
     jmp .Lw_refuse
 .Lw_complete:
+    cmp ebp,O_EQUAL
+    je .Lw_cover
     cmp ebp,O_REPLAY
     je .Lw_replay
     mov rax,[o_guard_seen]
@@ -610,15 +620,19 @@ o_word_check:
 .Lw_replace:
     # Select a single position from this row in every input word.
     bsf rdx,rdx
+    call .Lw_write
+    jmp .Lw_ready
+.Lw_write:
     xor ecx,ecx
 1:  cmp ecx,ebx
-    je .Lw_ready
+    je 3f
     btr [o_choices+rcx*8],rdx
     bt r9d,ecx
     jnc 2f
     bts [o_choices+rcx*8],rdx
 2:  inc ecx
     jmp 1b
+3:  ret
 .Lw_ready:
     cmp ebp,O_DIFFERENT
     jne .Lw_replay
@@ -640,6 +654,90 @@ o_word_check:
     jmp 4b
 5:  mov r13d,offset o_code
     jmp .Lo_eval
+
+# Refuting an equality needs a differing goal bit in addition to the
+# premise witnesses. The three masks for each row already exclude
+# ineligible positions. A missing second guard is true everywhere.
+.Lw_equality:
+    cmp qword ptr [o_guard_first],0
+    je .Lw_pick
+    mov ebp,O_EQUAL
+    mov rax,[o_guard_bits]
+    and rax,r10
+    mov [o_guard_rows+r9*8],rax
+    mov rax,[o_guard_other]
+    and rax,r10
+    mov [o_guard_joint+r9*8],rax
+    mov rdx,[rdi]
+    mov rax,rdx
+    not rax
+    and rax,r10
+    mov [o_fail_rows+r9*8],rax
+    jmp .Lw_choose
+
+# Bit s of EDX means a choice of rows has covered the differences
+# in s (first guard, second guard, failed equality). Start at the
+# empty set. At each position extend only sets from the preceding position.
+# Two incompatible rows at the same bit must never combine.
+.Lw_cover:
+    mov ecx,ebx
+    mov r13d,1
+    shl r13d,cl
+    mov eax,r13d
+    shl eax,9                       # 64 positions, at most 8 sets per row
+    sub [o_work],rax
+    jc .Lw_refuse
+    mov edx,1
+    xor ecx,ecx
+.Lw_position:
+    mov r8d,edx
+    mov r9d,r13d
+.Lw_row:
+    dec r9d
+    xor r10d,r10d
+    bt [o_guard_rows+r9*8],rcx
+    adc r10d,r10d
+    bt [o_guard_joint+r9*8],rcx
+    adc r10d,r10d
+    bt [o_fail_rows+r9*8],rcx
+    adc r10d,r10d
+    jz .Lw_next_row
+    mov edi,r8d
+.Lw_extend:
+    bsf esi,edi
+    btr edi,esi
+    mov eax,esi
+    or eax,r10d
+    bts edx,eax
+    jc .Lw_next_set
+    # A new set strictly extends its parent. Its first witness is
+    # enough, since future positions do not depend on earlier rows.
+    mov [o_links+rax*4],sil
+    mov [o_links+rax*4+1],cl
+    mov [o_links+rax*4+2],r9b
+    cmp eax,7
+    je .Lw_recover
+.Lw_next_set:
+    test edi,edi
+    jnz .Lw_extend
+.Lw_next_row:
+    test r9d,r9d
+    jnz .Lw_row
+    inc ecx
+    cmp ecx,64
+    jb .Lw_position
+    jmp .Lw_proved
+.Lw_recover:
+    # At most three links, each at a distinct position. Leave the
+    # original admissible choices in all other positions.
+    movzx edx,byte ptr [o_links+rax*4+1]
+    movzx r9d,byte ptr [o_links+rax*4+2]
+    movzx eax,byte ptr [o_links+rax*4]
+    call .Lw_write
+    test eax,eax
+    jnz .Lw_recover
+    mov ebp,O_REPLAY
+    jmp .Lw_replay
 
 # Render the concrete inputs in the usual model syntax. The local
 # script is at most 64 KiB. Use its unused tail for at most eight

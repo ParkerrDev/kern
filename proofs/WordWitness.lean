@@ -148,6 +148,94 @@ theorem paired (a : Fact n) (x y u v : Term n) :
       exact hi.2.1
     simpa [pick, h, g] using (Classical.choose_spec (allBits t)).2
 
+/- A counterexample to a guarded equality must exhibit up to three
+   whole-word differences. Each position can contribute at most one
+   row. A transition unions all its differences with the previous
+   state, or leaves the state alone. -/
+abbrev Differences (n : Nat) := Fin 3 → Term n × Term n
+abbrev Covered := Fin 3 → Prop
+
+def marks (a : Fact n) (d : Differences n) (i : Fin 64) (q : Nat) : Covered :=
+  fun j => witnessAt a (d j).1 (d j).2 i q
+
+def reaches (a : Fact n) (d : Differences n) : List (Fin 64) → Covered → Prop
+  | [], s => ∀ j, ¬ s j
+  | i :: rest, s => reaches a d rest s ∨
+      ∃ t q, reaches a d rest t ∧ q < 2^n ∧ atBit (row n q) i.val a ∧
+        ∀ j, s j ↔ t j ∨ marks a d i q j
+
+private theorem accumulate (e : Env n) (a : Fact n) (d : Differences n) (ok : holds e a)
+    (is : List (Fin 64)) :
+    reaches a d is (fun j => ∃ i ∈ is, marks a d i (counter e i.val) j) := by
+  induction is with
+  | nil => simp [reaches]
+  | cons i is ih =>
+    rw [reaches]
+    right
+    refine ⟨_, counter e i.val, ih, bound e i.val, (fact_iff e a).mp ok i.val i.isLt, ?_⟩
+    intro j
+    simp [or_comm]
+
+/- The choices from earlier positions remain valid because no position
+   occurs twice. Skipped positions keep an arbitrary admissible row. -/
+private theorem reconstruct (a : Fact n) (d : Differences n)
+    (available : ∀ i : Fin 64, ∃ q < 2^n, atBit (row n q) i.val a)
+    (is : List (Fin 64)) (unique : is.Nodup) (s : Covered) (reach : reaches a d is s) :
+    ∃ pick : Fin 64 → Nat, (∀ i, atBit (row n (pick i)) i.val a) ∧
+      ∀ j, s j → ∃ i ∈ is, marks a d i (pick i) j := by
+  induction is generalizing s with
+  | nil =>
+    exact ⟨fun i => Classical.choose (available i),
+           fun i => (Classical.choose_spec (available i)).2,
+           fun j h => False.elim ((show ∀ j, ¬ s j from reach) j h)⟩
+  | cons i is ih =>
+    obtain ⟨fresh, rest⟩ := List.nodup_cons.mp unique
+    rw [reaches] at reach
+    rcases reach with same | ⟨t,q,prev,_,ok,step⟩
+    · obtain ⟨pick, valid, found⟩ := ih rest _ same
+      refine ⟨pick, valid, ?_⟩
+      intro j hj
+      obtain ⟨k,hk,mark⟩ := found j hj
+      exact ⟨k,List.mem_cons_of_mem _ hk,mark⟩
+    · obtain ⟨pick, valid, found⟩ := ih rest _ prev
+      refine ⟨fun k => if k = i then q else pick k, ?_, ?_⟩
+      · intro k
+        by_cases eq : k = i
+        · simpa [eq] using ok
+        · simpa [eq] using valid k
+      · intro j hj
+        rcases (step j).mp hj with old | here
+        · obtain ⟨k,hk,mark⟩ := found j old
+          have ne : k ≠ i := fun eq => fresh (eq ▸ hk)
+          exact ⟨k,List.mem_cons_of_mem _ hk,by simpa [ne] using mark⟩
+        · exact ⟨i,by simp,by simpa using here⟩
+
+theorem cover (a : Fact n) (d : Differences n) (order : List (Fin 64))
+    (unique : order.Nodup) (full : ∀ i, i ∈ order) :
+    (∃ e : Env n, holds e a ∧ ∀ j, eval e (d j).1 ≠ eval e (d j).2) ↔
+      (∀ i : Fin 64, ∃ q < 2^n, atBit (row n q) i.val a) ∧
+      reaches a d order (fun _ => True) := by
+  constructor
+  · rintro ⟨e,ok,diff⟩
+    refine ⟨(feasible a).mp ⟨e,ok⟩, ?_⟩
+    have all : (fun j => ∃ i ∈ order, marks a d i (counter e i.val) j) =
+        (fun _ => True) := by
+      funext j
+      obtain ⟨i,h⟩ := locate e a _ _ ok (diff j)
+      exact propext (iff_true_intro ⟨i,full i,h⟩)
+    rw [← all]
+    exact accumulate e a d ok _
+  · rintro ⟨available,reach⟩
+    obtain ⟨pick,valid,found⟩ := reconstruct a d available _ unique _ reach
+    refine ⟨assemble n pick, (fact_iff _ _).mpr ?_, ?_⟩
+    · intro i hi
+      let k : Fin 64 := ⟨i,hi⟩
+      rw [assembled_row pick k]
+      exact valid k
+    · intro j
+      obtain ⟨i,_,h⟩ := found j trivial
+      exact realize pick a _ _ i h
+
 /- The native implementation replaces the same set of positions in
    every input. The mask selects new bits where a row is admissible and
    either no previous row was found or this row falsifies the goal. -/
@@ -165,3 +253,4 @@ end Kern.WordProof
 #print axioms Kern.WordProof.guarded
 #print axioms Kern.WordProof.paired
 #print axioms Kern.WordProof.pick_bits
+#print axioms Kern.WordProof.cover
