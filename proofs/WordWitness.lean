@@ -456,6 +456,158 @@ theorem ordered_path (strict settled : BitVec k) (positions : List (List (Move k
         refine ⟨(win, lose), ok, ?_, path, rest, ?_⟩ <;> intro i <;>
           specialize holds i <;> simp [inOrder] at holds ⊢ <;> grind
 
+/- A leaf is a complete conjunction after making all required choices.
+   Its proposition says that one assignment satisfies that conjunction.
+   Forks need not have equal depths on the two sides. -/
+inductive Branches where
+  | leaf (query : Prop)
+  | fork (left right : Branches)
+
+namespace Branches
+
+def feasible : Branches → Prop
+  | leaf query => query
+  | fork l r => l.feasible ∨ r.feasible
+
+/- Read the high bit first, leaving n bits after one choice. A leaf
+   reports the stride for skipping all unused low bits. A path that
+   needs another bit at depth zero cannot complete a scan. -/
+def read : Branches → Nat → Nat → Option (Prop × Nat)
+  | leaf query, n, _ => some (query, 2^n)
+  | fork _ _, 0, _ => none
+  | fork l r, n+1, i =>
+    if i < 2^n then l.read n i else r.read n (i - 2^n)
+
+inductive Exhausted (lookup : Nat → Option (Prop × Nat)) (limit : Nat) : Nat → Prop where
+  | done : Exhausted lookup limit limit
+  | skip {i query stride} : lookup i = some (query, stride) → ¬ query →
+      Exhausted lookup limit (i + stride) → Exhausted lookup limit i
+
+/- Starting at a subtree boundary, a completed scan must have rejected
+   the entire subtree and resumed exactly at its end. -/
+private theorem consume {lookup : Nat → Option (Prop × Nat)} {limit : Nat}
+    (t : Branches) (n start : Nat) (room : start + 2^n ≤ limit)
+    (localRead : ∀ i, i < 2^n → lookup (start + i) = t.read n i)
+    (scan : Exhausted lookup limit start) :
+    ¬t.feasible ∧ Exhausted lookup limit (start + 2^n) := by
+  induction t generalizing n start with
+  | leaf query =>
+    have first := localRead 0 (Nat.two_pow_pos n)
+    simp only [Nat.add_zero, read] at first
+    cases scan with
+    | done => have := Nat.two_pow_pos n; omega
+    | skip h failed tail =>
+      rw [first] at h
+      cases h
+      exact ⟨failed, tail⟩
+  | fork l r left right =>
+    cases n with
+    | zero =>
+      have first := localRead 0 (by decide)
+      simp only [Nat.add_zero, read] at first
+      cases scan with
+      | done => simp at room; omega
+      | skip h _ _ => rw [first] at h; contradiction
+    | succ n =>
+      rw [Nat.pow_succ] at room localRead ⊢
+      obtain ⟨hl, mid⟩ := left n start (by omega) (by
+        intro i hi
+        rw [localRead i (by omega), read, ite_eq_left hi]) scan
+      obtain ⟨hr, last⟩ := right n (start + 2^n) (by omega) (by
+        intro i hi
+        rw [Nat.add_assoc, localRead (2^n + i) (by omega), read, ite_eq_right (by omega),
+          Nat.add_sub_cancel_left]) mid
+      rw [show start + 2^n * 2 = start + 2^n + 2^n by omega]
+      exact ⟨fun h => Or.elim h hl hr, last⟩
+
+theorem complete_scan (t : Branches) (scan : Exhausted (t.read 64) (2^64) 0) :
+    ¬t.feasible := by
+  exact (consume t 64 0 (by simp) (by simp) scan).1
+
+/- The scan in assembly uses carry to detect the end of the 64-bit
+   space. The case with no choices is handled before shifting. -/
+theorem next_path (p : BitVec 64) {d : Nat} (bits : d < 64)
+    (room : p.toNat + 2^d ≤ 2^64) :
+    let stride := (1#64 <<< d)
+    (p + stride).toNat = (if p.toNat + 2^d = 2^64 then 0 else p.toNat + 2^d) ∧
+    ((p + stride).toNat < p.toNat ↔ p.toNat + 2^d = 2^64) := by
+  have step : (1#64 <<< d).toNat = 2^d := by
+    rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_ofNat]
+    change (1 * 2^d) % 2^64 = 2^d
+    rw [Nat.one_mul]
+    exact Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by decide) bits)
+  dsimp only
+  rw [BitVec.toNat_add, step]
+  split
+  · rename_i top
+    have small : 2^d < 2^64 := Nat.pow_lt_pow_right (by decide) bits
+    rw [top, Nat.mod_self]
+    omega
+  · rw [Nat.mod_eq_of_lt (by omega)]
+    omega
+
+/- Interpret each atom at a whole input assignment. The continuation
+   carries the remaining assertions, all on that same assignment. -/
+inductive Formula (E : Type) where
+  | atom (p : E → Prop)
+  | neg (f : Formula E)
+  | both (l r : Formula E)
+
+namespace Formula
+variable {E : Type}
+
+def eval : Formula E → E → Prop
+  | atom p, e => p e
+  | neg f, e => ¬f.eval e
+  | both l r, e => l.eval e ∧ r.eval e
+
+def lower : Formula E → Bool → ((E → Prop) → Branches) → Branches
+  | atom p, true, k => k p
+  | atom p, false, k => k (fun e => ¬p e)
+  | neg f, want, k => f.lower (!want) k
+  | both l r, true, k =>
+    l.lower true fun a => r.lower true fun b => k (fun e => a e ∧ b e)
+  | both l r, false, k => .fork (l.lower false k) (r.lower false k)
+
+private theorem preserves (f : Formula E) (want : Bool)
+    (k : (E → Prop) → Branches) (prior : E → Prop)
+    (ok : ∀ p, (k p).feasible ↔ ∃ e, prior e ∧ p e) :
+    (f.lower want k).feasible ↔ ∃ e, prior e ∧ (if want then f.eval e else ¬f.eval e) := by
+  induction f generalizing want prior k with
+  | atom p => cases want <;> simp [lower, eval, ok]
+  | neg f ih => cases want <;> simp [lower, eval, ih _ k prior ok]
+  | both l r hl hr =>
+    cases want with
+    | true =>
+      simp only [lower, eval, ↓reduceIte]
+      rw [hl true _ (fun e => prior e ∧ r.eval e)]
+      · simp [and_left_comm, and_comm]
+      intro a
+      rw [hr true _ (fun e => prior e ∧ a e)]
+      · simp [and_assoc, and_left_comm, and_comm]
+      · intro b
+        simp [ok, and_assoc]
+    | false =>
+      simp only [lower, feasible, hl false k prior ok, hr false k prior ok, eval,
+        Bool.false_eq_true, ↓reduceIte]
+      rw [← exists_or]
+      exact exists_congr fun e => by grind
+
+/- The caller supplies the atomic predicates and the common premises.
+   A failed implication uses its antecedent as an additional premise. -/
+theorem checked (f : Formula E) (prior : E → Prop)
+    (scan : Exhausted ((f.lower false fun p => .leaf (∃ e, prior e ∧ p e)).read 64)
+      (2^64) 0) :
+    ∀ e, prior e → f.eval e := by
+  have h := complete_scan _ scan
+  rw [preserves f false _ prior (fun _ => Iff.rfl)] at h
+  simp at h
+  exact h
+
+end Formula
+
+end Branches
+
 end Kern.WordProof
 
 #print axioms Kern.WordProof.feasible
@@ -469,3 +621,6 @@ end Kern.WordProof
 #print axioms Kern.WordProof.bitmap_cover
 #print axioms Kern.WordProof.signed_order
 #print axioms Kern.WordProof.ordered_path
+#print axioms Kern.WordProof.Branches.complete_scan
+#print axioms Kern.WordProof.Branches.next_path
+#print axioms Kern.WordProof.Branches.Formula.checked

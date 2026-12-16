@@ -789,13 +789,23 @@ o_strict: .quad 0
 o_diff_only: .quad 0
 o_consistency: .quad 0
 o_conflict: .quad 0
+o_path: .quad 0
+o_shift: .quad 0
 .popsection
 .Ls_start:
     cmp qword ptr [o_first_word],0
-    je o_fallback
+    jne 1f
+    # The call's input contract precedes expansion of its word result.
+    # A successful check here cannot by itself certify a word script.
+    imul rax,[o_query],Q_SIZE
+    cmp qword ptr [queries+rax-Q_SIZE],offset req_msg
+    jne o_fallback
+1:  mov [o_consistency],rbp
+    mov qword ptr [o_path],0
+.Ls_branch:
     sub [o_work],r11
     jc o_fallback
-    mov [o_consistency],rbp
+    mov qword ptr [o_shift],64
     mov qword ptr [o_strict],0
     mov qword ptr [o_diff_only],0
     mov qword ptr [o_guard_count],0
@@ -844,8 +854,8 @@ o_conflict: .quad 0
     mov ebp,O_SIGNED
     jmp .Lw_bounds
 
-# Require the Boolean in RDI (negated when ESI=1). Only conjunctions
-# and negated implications split. Charge repeated uses of a shared term.
+# Require the Boolean in RDI (negated when ESI=1). Charge each
+# visit, including shared terms and branches with a common prefix.
 .Ls_need:
     sub qword ptr [o_work],1
     jc o_fallback
@@ -873,7 +883,19 @@ o_conflict: .quad 0
     je .Ls_pair
     jmp .Ls_atom
 1:  cmp edx,offset o_implies
+    je .Ls_pair
+    cmp edx,offset o_and
     jne .Ls_atom
+    # To refute a conjunction it suffices to refute either child.
+    # Read one high bit per choice. A branch consuming d bits covers
+    # a whole aligned interval of 2^(64-d) paths with that prefix.
+    sub qword ptr [o_shift],1
+    jc o_fallback
+    mov rdx,[o_shift]
+    bt [o_path],rdx
+    cmovc rax,rcx
+    mov rdi,rax
+    jmp .Ls_need
 .Ls_pair:
     push rcx
     push rsi
@@ -1064,11 +1086,24 @@ o_conflict: .quad 0
     test rdx,rdx
     jnz .Ls_accept
 .Ls_none:
-    cmp qword ptr [o_consistency],O_REQUIRE
-    je .Lw_refuse
     add rsp,O_SCRATCH
+    mov qword ptr [o_true],1
+    # Advance past this entire prefix. Carry means every alternative
+    # has been exhausted. With no choice there was just one branch.
+    mov ecx,[o_shift]
+    cmp ecx,64
+    je 1f
+    mov eax,1
+    shl rax,cl
+    add [o_path],rax
+    jnc .Ls_branch
+1:  cmp qword ptr [o_consistency],O_REQUIRE
+    je o_fallback
     jmp .Lw_proved
 .Ls_witness:
+    # Keep a failed ordinary call on the original diagnostic path.
+    cmp qword ptr [o_first_word],0
+    je .Lw_refuse
     xor edx,edx
     lea rsi,[rsp+O_PARENT]
 1:  movzx r9d,byte ptr [rsi+rax*2+1]

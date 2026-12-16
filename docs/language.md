@@ -1323,6 +1323,8 @@ The [three faulty copies](word-checks.md#three-faulty-copies) example checks a m
 
 For [signed word comparisons](word-checks.md#signed-comparisons), Metal checks the sign bit first and then the remaining bits from high to low. For example, `law mask(x,y) req x>=0 && y>=0 = bit(x,y)<=x` holds because masking can only clear bits of a nonnegative input. A signed comparison and a required difference each count toward the same limit of six. Run `./metal check examples/word-order.kn` for [examples](../examples/word-order.kn).
 
+A law can check several signed bounds on a function result together. In [word-contract.kn](../examples/word-contract.kn), `meet(x,y)<=x && meet(x,y)<=y` holds for nonnegative inputs. Metal checks each call under the conditions that lead to it. Each way to refute a conjunction uses part of the same [search budget](word-checks.md#checking-both-bounds-of-a-function-result).
+
 ### Natural induction
 
 A `nat` block contains equations over unbounded natural numbers. The compiler checks them directly in both compiler profiles. Run `./metal check examples/induction.kn --no-solver` to check the [addition proofs](../examples/induction.kn).

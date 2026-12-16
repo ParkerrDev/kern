@@ -1,0 +1,2 @@
+fn meet(x,y) req x>=0 && y>=0 = bit(x,y)
+law mask(x,y) req x>=0 && y>=0 = meet(x,y)<=x && meet(x,y)<=y

@@ -100,7 +100,8 @@ class WordProof(unittest.TestCase):
         evidence = invoke(ROOT, *lean, "-o", self.work / "WordWitness.olean",
                           "proofs/WordWitness.lean", env=env)
         for name in ("feasible", "separate", "guarded", "paired", "pick_bits", "cover",
-                     "bitmap_cover", "signed_order", "ordered_path"):
+                     "bitmap_cover", "signed_order", "ordered_path",
+                     "Branches.complete_scan", "Branches.next_path", "Branches.Formula.checked"):
             expected = f"'Kern.WordProof.{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"
             self.assertIn(expected.encode(), evidence.stdout)
         for name in ("error_mask", "overlap"):

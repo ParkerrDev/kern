@@ -295,6 +295,26 @@ def signed_mixed():
         yield signed_case(guards, (a, rng.choice(("<", "<=", ">", ">=")), b), i % 2 == 0)
 
 
+def signed_calls():
+    # Three separate calls, with a different short-circuit guard on each.
+    # Flip a bit in exactly one upper bound, or leave all three intact.
+    prefix = ("fn meet(a,b) req a>=0 && b>=0 = bit(a,b)\n"
+              "law bounds(x,y,z) req x>=0 && y>=0 && z>=0 = ")
+    inputs = "".join(f"(assert (bvsge {x} {literal(0).bv}))\n" for x in NAMES)
+    for i in range(64):
+        bit = literal(1 << i if i < 63 else -LIMIT)
+        for fail in (None, "x", "y", "z"):
+            parts, claims = [], []
+            for x, y in (("x", "y"), ("y", "z"), ("z", "x")):
+                mask = bit if x == fail else literal(0)
+                parts.append(f"meet({x},{y})<=bxor({x},{mask.code})")
+                claims.append(f"(bvsle (bvand {x} {y}) (bvxor {x} {mask.bv}))")
+            a, b, c = parts
+            query = inputs + f"(assert (not (and {' '.join(claims)})))\n"
+            for body in (f"({a} && {b}) && {c}", f"{a} && ({b} && {c})"):
+                yield prefix + body + "\n", query, "E34"
+
+
 def solve(queries):
     # Deliberately bypass Kern's Int / BitVec encoding and its parser.
     script = "(set-logic QF_BV)\n"
@@ -621,6 +641,98 @@ class WordModels(unittest.TestCase):
             self.assertNotEqual(model["m"], 0)
             self.assertEqual(model["x"] | model["m"], model["x"])
 
+    def test_signed_calls(self):
+        results = self.compare(list(signed_calls()))
+        self.assertEqual(results, (["unsat"] * 2 + ["sat"] * 6) * 64)
+
+    def test_signed_paths(self):
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            self.check((EX / "word-contract.kn").read_text(), *flags)
+            # A consistency witness can come from a later alternative.
+            self.check("law later(x) req !(bit(x,1)>=0 && x<0) = x>=0", *flags)
+            # Four combinations, two of which force opposite signs.
+            self.check("law signs(x,y) req bit(x,1)>=0 && !(x>=0 && y>=0) && "
+                       "!(x<=0 && y<=0) = x!=y", *flags)
+            # A matching equality in a failed branch must not filter its sibling.
+            source = "law separate(x) req bit(x,1)==0 = x>=-9223372036854775808 && (x!=1 && x<0)"
+            model = parse_model(self.check(source, *flags, status=1)["model"])
+            self.assertGreaterEqual(model["x"], 0)
+            self.assertEqual(model["x"] & 1, 0)
+            meet = "fn meet(a,b) req a>=0 && b>=0 = bit(a,b)\n"
+            for arg, required, negative in (("bit(x,x),y", "y", "x"), ("x,bxor(y,0)", "x", "y")):
+                source = meet + f"law broken(x,y) req {required}>=0 = meet({arg})<=x"
+                error = self.check(source, *flags, status=1)
+                self.assertEqual((error["code"], error["line"]), ("E32", 2))
+                values = parse_model(error["model"])
+                self.assertGreaterEqual(values[required], 0)
+                self.assertLess(values[negative], 0)
+            for source in (
+                meet + "law broken(x,y) req x>=0 = meet(x,y)<=x",
+                "fn spare(x)=bit(x,1) law ordinary(x) req x>=0 = x>=0",
+                "law empty(x) req !(bit(x,1)>=0 && x>=-9223372036854775808) = x==0",
+                "law unbounded(x:int) = bit(x,1)>=0 && x<=9223372036854775807",
+                "law later(x) req bit(x,1)>=0 = x>=-9223372036854775808 && x+1>x",
+            ):
+                self.fallback(source, *flags)
+
+    def test_signed_path_limits(self):
+        good = "bit(x,1)>=0"
+        deep = "law deep(x) = " + " && ".join([good] * 59)
+        # Each alternative needs its own bounded search. The earlier
+        # successful branches must not discharge an unchecked last one.
+        chain = ("law chain(a,b,c,d,e,f,g,h) req bxor(a,g)<b && b<=c && c<d && "
+                 "d<=e && e<=bxor(f,h) = ")
+        goal = "bxor(a,g)<bxor(f,h)"
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            self.check(deep, *flags)
+            self.fallback(deep + " && " + good, *flags)
+            for index in (0, 1, 32, 58):
+                leaves = [good] * 59
+                leaves[index] = "bit(x,1)<0"
+                event = self.check("law deep(x) = " + " && ".join(leaves), *flags, status=1)
+                self.assertEqual(event["code"], "E34")
+                self.assertEqual(set(parse_model(event["model"])), {"x"})
+            self.check(chain + " && ".join([goal] * 2), *flags)
+            self.fallback(chain + " && ".join([goal] * 3), *flags)
+
+    def test_signed_specs(self):
+        mask = LIMIT - 1
+        bounds = f"bit(out,{mask})<=bit(x,{mask}) && bit(out,{mask})<=bit(y,{mask})"
+        spec = self.work / "bounds.kn"
+        output = self.work / "meet"
+        portable = "fn main(x,y)=bit(x,y)"
+        for cpu, prefix in PORTS.items():
+            flags = ("--target", cpu, "--spec", spec)
+            spec.write_text(f"spec(x,y)=out==bit(x,y) && {bounds}")
+            mnemonic, code = OPS[cpu][0]
+            images = []
+            self.forwarded.unlink(missing_ok=True)
+            for source in (portable, f'fn main(x,y)=asm.checked(x,y) "{mnemonic}"',
+                           f'fn main(x,y)=bytes.checked(x,y) "{code}"'):
+                self.src.write_text(source)
+                invoke(self.work, self.cross, "build", self.src, *flags, "-o", output)
+                images.append(output.read_bytes())
+            self.assertFalse(self.forwarded.exists())
+            self.assertEqual(len(set(images)), 1)
+            run = invoke(self.work, *prefix, output, "-7", "42")
+            self.assertEqual(int(run.stdout), -7 & 42)
+            wrong = f'fn main(x,y)=bytes.checked(x,y) "{OPS[cpu][1][1]}"'
+            event = self.check(wrong, *flags, status=1)
+            self.assertEqual(event["code"], "E34")
+            model = parse_model(event["model"])
+            self.assertEqual(model["out"], model["x"] | model["y"])
+            self.assertNotEqual(model["out"], model["x"] & model["y"])
+            # Bounds alone leave more than one possible result.
+            spec.write_text(f"spec(x,y)={bounds}")
+            event = self.check(portable, *flags, status=1)
+            self.assertEqual(event["code"], "E69")
+            model = parse_model(event["model"])
+            self.assertNotEqual(model["out"], model["x"] & model["y"])
+            for name in ("x", "y"):
+                self.assertLessEqual(model["out"] & mask, model[name] & mask)
+
     def test_signed_positions(self):
         self.compare(list(signed_positions()))
 
@@ -629,6 +741,38 @@ class WordModels(unittest.TestCase):
 
     def test_signed_mixed(self):
         self.compare(list(signed_mixed()))
+
+    def check_sparse(self, source, pairs, bad):
+        for cpu in PORTS:
+            if not pairs:
+                self.fallback(source, "--target", cpu)
+                continue
+            event = self.check(source, "--target", cpu, status=int(bool(bad)))
+            if bad:
+                self.assertEqual(event["code"], "E34")
+                model = parse_model(event["model"])
+                self.assertIn((model["x"], model["y"]), bad)
+            else:
+                self.assertTrue(event["success"])
+
+    def test_signed_choices(self):
+        # Two independent premise choices, then either half of the claim.
+        # Enumerate all 64 pairs of sparse signed words directly in Python.
+        ops = {"<": operator.lt, "<=": operator.le, ">": operator.gt, ">=": operator.ge}
+        mask = -LIMIT | (1 << 31) | 1
+        words = [a | b | c for a, b, c in itertools.product((-LIMIT, 0), (0, 1 << 31), (0, 1))]
+        counts = Counter()
+        for p, q, r, s, limit in itertools.product(ops, ops, ops, ops, (0, LIMIT - 1)):
+            source = (f"law choices(x,y) req bit(x,{mask})==x && bit(y,{mask})==y && "
+                      f"!(x{p}y && x{q}{limit}) && !(y{r}x && y{s}{limit}) = x>=0 && y>=0")
+            pairs = [(x, y) for x in words for y in words
+                     if not (ops[p](x, y) and ops[q](x, limit))
+                     and not (ops[r](y, x) and ops[s](y, limit))]
+            bad = [(x, y) for x, y in pairs if x < 0 or y < 0]
+            counts["empty" if not pairs else "refuted" if bad else "proved"] += 1
+            self.check_sparse(source, pairs, bad)
+        self.assertEqual(counts, {"proved": 12, "refuted": 476, "empty": 24})
+        print("signed choices", dict(counts))
 
     def test_signed_sparse(self):
         # All 64 pairs, including the sign bit and two wide gaps.
@@ -643,17 +787,7 @@ class WordModels(unittest.TestCase):
             pairs = [(x, y) for x in words for y in words if ops[p](x, y) and ops[q](y, x ^ mask)]
             bad = [(x, y) for x, y in pairs if not ops[r](x & 1, y & 1)]
             counts["empty" if not pairs else "refuted" if bad else "proved"] += 1
-            for cpu in PORTS:
-                if not pairs:
-                    self.fallback(source, "--target", cpu)
-                    continue
-                event = self.check(source, "--target", cpu, status=int(bool(bad)))
-                if bad:
-                    self.assertEqual(event["code"], "E34")
-                    model = parse_model(event["model"])
-                    self.assertIn((model["x"], model["y"]), bad)
-                else:
-                    self.assertTrue(event["success"])
+            self.check_sparse(source, pairs, bad)
         self.assertEqual(counts, {"refuted": 190, "proved": 20, "empty": 6})
         print("signed sparse", dict(counts))
 
