@@ -298,6 +298,13 @@ def encoding_cases():
             size = k if mode != "base64" else 3*(k//4)+k%3
             rows = ["a"*size, "", "''<&>"*200, "x", "xy", "xyz"]
             yield [mode, "."], b"\n".join(map(compact, rows)), b"".join(encode(mode, v)+b"\n" for v in rows)
+        # Leave room for exactly four worst-case six-byte entities,
+        # plus zero to five bytes. Vary the final partial group too.
+        if mode != "base64":
+            special = "'" if mode == "html" else "%"
+            for spare in range(6):
+                row = "a"*(131070-24-spare)+special*(4+spare)
+                yield [mode, "."], compact(row), encode(mode, row)+b"\n"
         # Cover both 12-bit lookup halves with valid UTF-8 triples.
         if mode == "base64":
             rows = [chr(i)+chr(j)+chr(k) for i in range(128) for j in (0, 15, 16, 127)
@@ -311,7 +318,46 @@ def encoding_cases():
             yield [mode, "x"], bad, None
 
 
+def decoding_cases():
+    import base64
+
+    # Every non-surrogate BMP scalar, with both cases of hex letters.
+    points = [u for u in range(65536) if not 0xd800 <= u <= 0xdfff]
+    expected = "".join(map(chr, points)).encode()
+    for fmt in (b'\\u%04X', b'\\u%04x'):
+        payload = b'"'+b''.join(fmt % u for u in points)+b'"'
+        yield ["raw", "."], payload, expected+b"\n"
+        yield ["base64", "."], payload, base64.b64encode(expected)+b"\n"
+
+    # Exercise every high and low surrogate, including both extremes.
+    pairs = [(i, j) for i in range(1024) for j in (0, i, 1023)]
+    payload = b''.join(b'\\u%04X\\u%04x' % (0xd800+i, 0xdc00+j) for i, j in pairs)
+    expected = "".join(chr(65536+i*1024+j) for i, j in pairs).encode()
+    yield ["raw", "."], b'"'+payload+b'"', expected+b"\n"
+
+    # A flush can precede any UTF-8 width at the end of a block.
+    for suffix in ("é", "京", "🌍"):
+        for space in range(10):
+            s = "x"*(131072-space)+suffix+'\n\t\\"'+suffix
+            yield ["raw", "."], json.dumps(s).encode(), s.encode()+b"\n"
+    # Leave exactly one word of space. A short copy can put the
+    # following four-byte scalar on either side of the flush boundary.
+    for width in range(1, 9):
+        row = "x"*(131072-9)+"\n"+"z"*width+"🌍"
+        yield ["raw", "."], json.dumps(row).encode(), row.encode()+b"\n"
+    rows = ["x"*n+tail for n in range(18) for tail in
+            ('\t\n\r"\\', '💛\0é', 'a\nb\tc"def', '\n', '')]
+    payload = b"\n".join(json.dumps(s).encode() for s in rows)
+    for op in ("raw", "raw-sorted"):
+        yield [op, "."], payload, b"".join(s.encode()+b"\n" for s in rows)
+    # A speculative copy must not contaminate the following group key.
+    yield ["histogram", "."], payload, compact([dict(key=s, count=1) for s in sorted(rows)])+b"\n"
+    for tail in (br"\u0", br"\uD800\uFFFF", br"\u004G", br"\q", br"\uDC00"):
+        yield ["base64", "."], br'"abc\n\u00FF'+tail+b'"', None
+
+
 def tests():
+    yield from decoding_cases()
     yield from encoding_cases()
     yield from column_cases()
     yield from update_cases()
@@ -398,7 +444,9 @@ if __name__=="__main__":
                 "propext": "logical_prefix",
                 "propext, Classical.choice, Quot.sound": (
                     "sextets recover padding advance percent block halves little_endian "
-                    "scan_space batch_progress word_space triple_space finish_line"
+                    "scan_space batch_progress word_space triple_space finish_line "
+                    "spellings four_digits surrogate_pair two_bytes three_bytes four_bytes "
+                    "continuation short_run scalar_room escape_progress group_space"
                 ),
                 "propext, Quot.sound": "decoded_fits",
             })

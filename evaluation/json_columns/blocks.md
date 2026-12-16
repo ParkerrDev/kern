@@ -128,9 +128,8 @@ taskset -c 26 nice -n 15 ionice -c3 python3 -B -m evaluation.json_columns.blocks
   --compiler "$out/base/kern" --check
 ```
 
-The [runner](blocks.py) defaults to the checkout's `utilities/ljson.kn`.
-Supply `--source PATH` for the original file from this revision if the
-utility has changed. Use `--bjq PATH` to override the local executable.
+The [runner](blocks.py) restores both measured utility sources from Git.
+Supply `--source PATH` to override the packed writer. Use `--bjq PATH` to override the local executable.
 The check compares the hashes and exact output bytes for every command.
 For new observations use fresh paths and keep [observer](../observe/README.md)
 logs local.

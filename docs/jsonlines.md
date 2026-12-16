@@ -84,12 +84,21 @@ Only the mapped bytes count toward the output, even though the
 writer stores a whole word. Base64 uses a pair of symbols per lookup
 and pads the last one or two input bytes separately.
 
+The decoder reads adjacent escapes together. It looks up the four hex
+digits in each Unicode escape and checks for space once per multibyte
+UTF-8 sequence. For a plain run of up to eight bytes, it can copy a
+whole word when both buffers have room. Only the plain prefix counts
+toward the decoded length.
+
 The [Lean model](../proofs/JsonEncoding.lean) covers hexadecimal and
 Base64 indices, byte recovery, padding bits, little-endian packing,
-the logical output prefix and space for stores and LF. It assumes
-correct JSON decoding, mask search, table initialization and I/O.
+surrogate pairs, UTF-8 byte recovery, the logical output prefix and
+space for stores and LF. It assumes a valid scan, correct mask search,
+table initialization and I/O.
 The [executable tests](../tests/ljson.py) check these paths against
 Python, including records that end at the edge of a block.
+The [escape decoding study](https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/json_columns/decode.md)
+compares this decoder with the previous release and Blood on 29 commands.
 See the [original comparison](../evaluation/json_columns/strings.md)
 and [packed encoders](../evaluation/json_columns/blocks.md) for the
 local timings against Blood, including long strings and dense escapes.

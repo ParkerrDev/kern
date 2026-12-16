@@ -11,6 +11,7 @@ task {
   buf advance[256];
   buf specials[32];
   buf unquote[128];
+  buf nibble[128];
   # A row uses one span per column and one for the whole value.
   # At most 15 of every 16 spans are keys, or 491535 of 524304.
   # The two halves of order alternate as merge source and destination.
@@ -258,16 +259,8 @@ task {
 
   # json has already checked the escape alphabet and paired surrogates.
   proc hex4(start){
-    var i=start;
-    var value=0;
-    while i<start+4 {
-      let c=data[i];
-      value=value*16;
-      if c<=57 { value=value+c-48; }
-      else { value=value+bit(c,31)+9; }
-      i=i+1;
-    }
-    return value;
+    return nibble[data[start]]*4096+nibble[data[start+1]]*256+
+           nibble[data[start+2]]*16+nibble[data[start+3]];
   }
   # The scanner has checked the string. A quote, backslash, tab, CR
   # or LF inside it can only come from an escape, including a hex one.
@@ -287,16 +280,24 @@ task {
       if mode>=21 { return decoded(u); }
       return emit(u);
     }
-    if u<2048 { emit(192+u/64); }
+    # One capacity check covers the whole UTF-8 sequence. In a key or
+    # export the source escape already occupies at least six bytes.
+    if capacity-pos<4 { flush(); }
+    var j=pos;
+    if u<2048 { out[j]=192+u/64; }
     else {
-      if u<65536 { emit(224+u/4096); }
+      if u<65536 { out[j]=224+u/4096; }
       else {
-        emit(240+u/262144);
-        emit(128+bit(u/4096,63));
+        out[j]=240+u/262144;
+        j+=1;
+        out[j]=128+bit(u/4096,63);
       }
-      emit(128+bit(u/64,63));
+      j+=1;
+      out[j]=128+bit(u/64,63);
     }
-    return emit(128+bit(u,63));
+    out[j+1]=128+bit(u,63);
+    pos=j+2;
+    return 0;
   }
   proc string_bytes(at,n){
     var i=at;
@@ -305,25 +306,34 @@ task {
       let next=findbyte(data,i,end-i,92);
       let width=next-i;
       if width>0 {
-        if width<=capacity-pos {
-          copybytes(out,pos,data,i,width);
+        # The next output overwrites any bytes beyond the plain run.
+        if width<=8 && end-i>=8 && capacity-pos>=8 {
+          store64(out,pos,load64(data,i));
           pos+=width;
         } else { append(i,width); }
       }
       if next==end { return 0; }
-      var c=data[next+1];
-      i=next+2;
-      if c==117 {
-        var u=hex4(i);
-        i=i+4;
-        if u>=55296 && u<56320 {
-          u=(u-55296)*1024+65536+hex4(i+2)-56320;
-          i=i+6;
+      # Adjacent escapes need no search or plain-text copy between them.
+      i=next;
+      while i<end && data[i]==92 {
+        let c=data[i+1];
+        i+=2;
+        if c==117 {
+          var u=hex4(i);
+          i=i+4;
+          if u>=55296 && u<56320 {
+            u=(u-55296)*1024+65536+hex4(i+2)-56320;
+            i=i+6;
+          }
+          scalar(u);
+        } else {
+          if mode==21 || mode==22 { decoded(unquote[c]); }
+          else {
+            if pos==capacity { flush(); }
+            out[pos]=unquote[c];
+            pos+=1;
+          }
         }
-        scalar(u);
-      } else {
-        c=unquote[c];
-        if mode>=21 { decoded(c); } else { emit(c); }
       }
     }
     return 0;
@@ -400,6 +410,23 @@ task {
       if j<=131064 { limit=i+(131070-j)/6; }
       if limit>i+128 { limit=i+128; }
       if limit>end { limit=end; }
+      # Reserve space for the full batch above. Write groups of 4 bytes
+      # with one loop test, then handle the remaining input.
+      while i+4<=limit {
+        let c0=out[i];
+        let c1=out[i+1];
+        let c2=out[i+2];
+        let c3=out[i+3];
+        store64(saved,j,u64(mapping[c0]));
+        j+=advance[c0];
+        store64(saved,j,u64(mapping[c1]));
+        j+=advance[c1];
+        store64(saved,j,u64(mapping[c2]));
+        j+=advance[c2];
+        store64(saved,j,u64(mapping[c3]));
+        j+=advance[c3];
+        i+=4;
+      }
       while i<limit {
         let c=out[i];
         store64(saved,j,u64(mapping[c]));
@@ -1041,6 +1068,13 @@ task {
     # The scanner accepts these eight single-letter JSON escapes and u.
     unquote[34]=34; unquote[47]=47; unquote[92]=92;
     unquote[98]=8; unquote[102]=12; unquote[110]=10; unquote[114]=13; unquote[116]=9;
+    var digit=0;
+    while digit<10 { nibble[48+digit]=digit; digit+=1; }
+    while digit<16 {
+      nibble[55+digit]=digit;
+      nibble[87+digit]=digit;
+      digit+=1;
+    }
     capacity=131072;
     arguments();
     if mode>=23 { initEncoding(); }

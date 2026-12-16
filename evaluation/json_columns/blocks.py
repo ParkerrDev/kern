@@ -5,6 +5,8 @@ from random import Random
 from evaluation.json_columns import run, strings
 
 BASE = "121f37e04eda045714ddefdc72e494745bfceca0"
+REVISION = "e8d4db9ab68867956aa125cd044ff34d63db0306"
+SOURCE_SHA = "4fd776e29aeec576d39f1ab2c4d14045eb99c77cbc8db7d46f94fdeb939bab9a"
 FIELDS = {**strings.FIELDS, "dense": "text", "ranges": "text", "mixed": "text"}
 JOBS = {name+"-"+op: (name, op) for name in FIELDS for op in ("uri", "html", "base64")}
 JOBS.update(raw=("escaped", "raw"), csv=("access", "csv"))
@@ -41,7 +43,8 @@ def fixture(name):
 
 def trial(work, blood, seed, source, compiler):
     if source is None:
-        source = run.ROOT/"utilities/ljson.kn"
+        source = work/"blocks.kn"
+        run.restore(source, REVISION, SOURCE_SHA)
     files = dict(compiler=compiler, source=source, timer=run.ROOT/"evaluation/distance/measure.c",
                  old=work/"previous.kn")
     run.restore(files["old"], strings.REVISION, strings.SOURCE_SHA)

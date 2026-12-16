@@ -41170,7 +41170,7 @@
     "bloodQueryTool": {
       "label": "Streaming JSON queries",
       "path": "utilities/ljson.kn",
-      "sha256": "4fd776e29aeec576d39f1ab2c4d14045eb99c77cbc8db7d46f94fdeb939bab9a"
+      "sha256": "49525840538922e044bbd0517e13e27f17cc2ae65e259715bf7f5724770bf426"
     },
     "bloodQueryProof": {
       "label": "Path replacement and span bounds",
