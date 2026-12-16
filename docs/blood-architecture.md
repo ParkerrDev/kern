@@ -2,6 +2,8 @@
 
 [All 24 commands](https://parkerrdev.github.io/metal-lang/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[Sparse columns](fields.md#sparse-columns) · [First loss](../bench/cli-sparse-fields.csv) · [Group counts](../bench/cli-grouped-fields.csv) · [Repeat](../bench/cli-grouped-fields-repeat.csv)
+
 [Shared decimal loop](fields.md#shared-decimal-loop) · [28 commands with two Metal builds and bawk](../bench/cli-shared-decimal.csv)
 
 [Short separator searches](fields.md#short-separator-searches) · [28 commands against bawk and the previous runtime](../bench/cli-short-skip.csv)

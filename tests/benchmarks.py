@@ -2692,6 +2692,11 @@ class Pilot(unittest.TestCase):
         self.assertEqual(results["scan"]["libc"], {"lower": 10, "inconclusive": 2, "higher": 0})
         self.assertEqual(results["compare"]["libc"], {"lower": 28, "inconclusive": 6, "higher": 2})
         self.assertEqual(results["rolling_sums"], dict(lead=59, tie=5, uncertain=190, loss=2))
+        scans = results["field_scans"]
+        self.assertEqual([scans[k]["launches"] for k in ("first", "grouped")], [1152, 3072])
+        self.assertEqual(scans["first"]["wall"]["Blood"], dict(faster=11, unclear=0, slower=1))
+        for peer, count in (("Blood", 24), ("Previous", 22), ("Scan", 16)):
+            self.assertEqual(scans["grouped"]["wall"][peer], dict(faster=count, unclear=24-count, slower=0))
         self.assertEqual(results["json_decode"], dict(pairs=1740, faster_than_blood=1731,
                          faster_than_prior=30, slower_than_prior=0, comparisons=58))
         self.assertEqual(results["rune"]["events_x86_64"],

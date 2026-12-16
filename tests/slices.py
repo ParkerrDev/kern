@@ -604,7 +604,8 @@ def test_slices(work):
         "propext, Classical.choice, Quot.sound": "bitmap",
     })
     replay_model(work, "FieldScan", {
-        "propext, Quot.sound": "scalar overlap overlapWidth split discard found limit miss earlier later operands requiredColumns orderedTests",
+        "propext": "tally lanes",
+        "propext, Quot.sound": "scalar overlap overlapWidth split discard found limit group miss earlier later operands requiredColumns orderedTests",
         "propext, Classical.choice, Quot.sound": "bounds compactBound",
     })
     wide_checks(work)

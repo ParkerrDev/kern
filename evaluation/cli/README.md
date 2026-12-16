@@ -737,6 +737,41 @@ three executables. The [tests](test_shared_decimal.py) check both archives,
 recompute all intervals and reject missing trials and changed inputs.
 See [results and limits](../../docs/fields.md#shared-decimal-loop).
 
+## Sparse columns
+
+Use the [field prerequisites](#field-operations-against-bawk) and GNU awk.
+Start at this study's revision with a fresh disk-backed directory. Build
+the [previous compiler](https://github.com/ParkerrDev/metal-lang/commit/d25e4c4050d46d5c9a37ea783499736c302e904f)
+and keep it for both controls. Each invocation uses two available logical
+CPUs, one for the measured commands and one for the harness. Run them
+sequentially. The recorded runs also used the local host observer.
+
+```sh
+f=build/sparse-replay
+base=d25e4c4050d46d5c9a37ea783499736c302e904f
+mkdir -p "$f"
+git archive "$base" Makefile src native utilities/lfields.kn | tar -xf - -C "$f"
+make -j1 -C "$f" metal
+cp "$f/metal" "$f/original"
+cp "$f/utilities/lfields.kn" "$f/utilities/prior.kn"
+cp utilities/lfields.kn "$f/utilities/lfields.kn"
+nice -n 17 ionice -c3 taskset -c 22,23 python3 -B -c 'from evaluation.cli.sparse_fields import study; study.run("Sparse columns")' --frozen "$f" "$f/first.json"
+cp native/task/runtime.s "$f/native/task/runtime.s"
+make -j1 -C "$f" metal
+nice -n 17 ionice -c3 taskset -c 22,23 python3 -B -m evaluation.cli.sparse_fields --frozen "$f" "$f/grouped.json"
+nice -n 17 ionice -c3 taskset -c 26,27 python3 -B -m evaluation.cli.sparse_fields --frozen "$f" "$f/repeat.json"
+python3 -B -m unittest evaluation.cli.test_sparse_fields
+```
+
+The [driver](sparse_fields.py) fixes the commands, inputs, expected
+output, source files, loaded compiler images and executable hashes.
+It checks output against Python and GNU awk. The historical column
+`SlopLang` names the Metal candidate. `Previous` uses the earlier utility
+and runtime. In the two later sessions `Scan` runs the new utility on
+the previous runtime, the exact candidate from the first session.
+The revision identifies the common base. See the [results and limits](../../docs/fields.md#sparse-columns)
+and [archive checks](test_sparse_fields.py).
+
 ## Short separator searches
 
 Use the [field prerequisites](#field-operations-against-bawk), GNU awk,

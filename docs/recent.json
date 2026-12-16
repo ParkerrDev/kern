@@ -972,6 +972,43 @@
     "slower_than_prior": 0,
     "comparisons": 58
   },
+  "field_scans": {
+    "first": {
+      "launches": 1152,
+      "wall": {
+        "Blood": {
+          "faster": 11,
+          "unclear": 0,
+          "slower": 1
+        },
+        "Previous": {
+          "faster": 10,
+          "unclear": 2,
+          "slower": 0
+        }
+      }
+    },
+    "grouped": {
+      "launches": 3072,
+      "wall": {
+        "Blood": {
+          "faster": 24,
+          "unclear": 0,
+          "slower": 0
+        },
+        "Previous": {
+          "faster": 22,
+          "unclear": 2,
+          "slower": 0
+        },
+        "Scan": {
+          "faster": 16,
+          "unclear": 8,
+          "slower": 0
+        }
+      }
+    }
+  },
   "rolling_sums": {
     "lead": 59,
     "tie": 5,

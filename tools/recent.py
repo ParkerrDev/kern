@@ -8,6 +8,7 @@ from pathlib import Path
 from statistics import median
 from string import Template
 
+from evaluation.cli import sparse_fields
 from evaluation.micro import byte_prefix, single_search, two_fields
 from forms import source, table
 from rune.color.test_legible import CASES as contrast_rows
@@ -189,6 +190,29 @@ def rune_events():
     return dict(scenes_per_suite=visible["scene"], reports=visible["e"], tooltip_frames=help_text["f"])
 
 
+def field_scans():
+    totals = {}
+    for label, study, archives in (
+            ("first", sparse_fields.study, [sparse_fields.study.archive]),
+            ("grouped", sparse_fields.full, [sparse_fields.full.archive, sparse_fields.REPEAT])):
+        counts = {peer: dict(faster=0, unclear=0, slower=0) for peer in study.names[1:]}
+        launches = 0
+        for path in archives:
+            data = json.loads(path.read_bytes())
+            _, table = study.report(data)
+            if table != path.with_suffix(".csv").read_text():
+                raise ValueError(f"Changed field summary for {path}")
+            launches += len(data["samples"]) * len(study.jobs) * len(study.names)
+            for peer in counts:
+                for job in study.jobs:
+                    cell = data["intervals"]["cells"][f"{job}/{peer}/wall_ms"]
+                    low, high = cell["simultaneous95"]
+                    outcome = "faster" if high < 1 else "slower" if low > 1 else "unclear"
+                    counts[peer][outcome] += 1
+        totals[label] = dict(launches=launches, wall=counts)
+    return totals
+
+
 def json_decode():
     with Path("evaluation/json_columns/decode.csv").open() as stream:
         wall = [row for row in csv.DictReader(stream) if row["metric"] == "wall_ms"]
@@ -283,6 +307,9 @@ def kern_tables(data):
     web, playback = data["renderer"], data["rune"]
     engines = ("node", "chromium", "firefox", "webkit")
     yield "# Local studies. Unscored. Run ./metal check docs/examples/recent.kn\n"
+    yield "# Elapsed time vs Blood. First scan, then both sessions with group counts.\n"
+    yield block("sparse", "faster unclear slower",
+                [tuple(data["field_scans"][key]["wall"]["Blood"].values()) for key in ("first", "grouped")])
     decode = data["json_decode"]
     yield "# JSON elapsed time. Paired runs vs Blood, then interval outcomes vs previous Metal.\n"
     yield block("decode", "pairs faster_blood faster_prior slower_prior comparisons",
@@ -351,6 +378,8 @@ def kern_tables(data):
                   for key, scale in (("wing_drag", 1e9), ("body_area_m2", 1e6))
                   for method in ("genetic", "random")))])
     yield """
+law sparse_total() = sparse_faster[0]+sparse_unclear[0]+sparse_slower[0]==12 &&
+  sparse_faster[1]+sparse_unclear[1]+sparse_slower[1]==24
 law rolling_total() = rolling_lead[0]+rolling_tie[0]+rolling_uncertain[0]+rolling_loss[0]==256
 law first_map_sample() = len(inserts)==16 && inserts_faster[0]+inserts_unclear[0]+inserts_slower[0]==49
 law coverage() = len(frames)==16 && len(searches)==4 && len(batches)==4
@@ -362,7 +391,7 @@ law captions() = rune_quoted[0]<rune_decimal[0]
 
 def outputs(scan_csv, compare_csv):
     data = dict(scored=False, proofs=proofs(), renderer=renderer(), lookups=list(lookups()),
-                geometry=geometry(), rune=rune(), json_decode=json_decode(),
+                geometry=geometry(), rune=rune(), json_decode=json_decode(), field_scans=field_scans(),
                 rolling_sums=rolling_sums(), map_insertion=map_insertion(),
                 **byte_studies(),
                 scan=batches(scan_csv), compare=batches(compare_csv))
@@ -420,6 +449,9 @@ def render(data):
 
     return Template(Path("tools/recent.html").read_text()).substitute(
         **data["rolling_sums"],
+        field_wins=data["field_scans"]["grouped"]["wall"]["Blood"]["faster"],
+        field_prior=data["field_scans"]["grouped"]["wall"]["Previous"]["faster"],
+        field_launches=f'{sum(v["launches"] for v in data["field_scans"].values()):,}',
         **{f"decode_{key}": f"{value:,}" for key, value in data["json_decode"].items()},
         **{key: f"{value:,}" for key, value in data["rune"]["events_x86_64"].items()},
         scalar_wins=data["map_insertion"]["prepared"]["Slop"]["previous"]["faster"],

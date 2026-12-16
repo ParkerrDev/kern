@@ -77,6 +77,42 @@ theorem limit (key : UInt8) (xs : List UInt8) (pos : Nat) :
     have := ih (pos+1)
     by_cases eq : x = key <;> simp [hits, eq] <;> omega
 
+/- The group counter collects eight bytes per lane. Model the transpose
+   as a permutation. Summing lane counts must preserve the number to
+   subtract from skip, even when all 128 bytes match. -/
+theorem tally (key : UInt8) (xs : List UInt8) (pos : Nat) :
+    (hits key pos xs).length = xs.count key := by
+  induction xs generalizing pos with
+  | nil => simp [hits]
+  | cons x xs ih =>
+    by_cases eq : x = key <;> simp [hits, eq, ih]
+
+theorem lanes (key : UInt8) (rows : List (List UInt8)) :
+    (rows.map fun lane => lane.count key).sum = rows.flatten.count key := by
+  induction rows with
+  | nil => simp
+  | cons x xs ih => simp [ih]
+
+theorem group (key : UInt8) (xs ys : List UInt8) (pos k : Nat)
+    (rows : List (List UInt8)) (transpose : rows.flatten.Perm xs)
+    (width : xs.length = 128) (small : ∀ lane ∈ rows, lane.length = 8)
+    (n : Nat) (total : n = (rows.map fun lane => lane.count key).sum) :
+    (∀ lane ∈ rows, lane.count key ≤ 8) ∧ n ≤ 128 ∧
+    search key pos k (xs ++ ys) =
+      if k < n then search key pos k xs else search key (pos+128) (k-n) ys := by
+  have count : n = (hits key pos xs).length := by
+    rw [total, lanes, tally, transpose.count_eq]
+  refine ⟨?_, ?_, ?_⟩
+  · intro lane hl
+    rw [← tally key lane 0, ← small lane hl]
+    exact limit key lane 0
+  · rw [count, ← width]
+    exact limit key xs pos
+  · rw [count, ← width]
+    split
+    · exact found key xs ys pos k (by assumption)
+    · exact discard key xs ys pos k (by omega)
+
 theorem miss (key : UInt8) (xs : List UInt8) (pos k : Nat) (many : xs.length ≤ k) :
     search key pos k xs = pos+xs.length := by
   rw [scalar, List.getElem?_eq_none (Nat.le_trans (limit key xs pos) many)]

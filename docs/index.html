@@ -1664,13 +1664,19 @@ make metal &amp;&amp;
       <div>
         <div class="label"><time datetime="2026-12-16">16 December 2026</time> · Local studies</div>
         <h2 id="recent-title">Recent results.</h2>
-        <p>Metal now decodes consecutive JSON escapes in one loop. In a separate test, changing the order of a comparison helped the compiler keep a palindrome counter’s working values in registers.</p>
+        <p>How fast can Metal find three columns in a row of 257? We tested it against Blood, then changed how Metal counts the separators between columns.</p>
         <p class="caption">These studies are exploratory. Follow the <a href="status.html">acceptance ledger</a> for milestone requirements.</p>
         <a class="textlink" href="examples/recent.kn" download="recent.metl">Get the results in Metal<svg class="i down"><use href="#arrow"/></svg></a>
         <p class="caption"><a href="recent.json" download>Download JSON</a> for outcome counts, frame times and module hashes.</p>
       </div>
       <div>
-        <details open id="json-escapes">
+        <details open id="sparse-columns">
+          <summary>Skipping unused columns</summary>
+          <p>The first version took 9.48 ms to filter 12,288 rows. Blood’s bawk took 6.56 ms. Counting separators 128 bytes at a time brought Metal’s median to 5.79 and 6.07 ms in two more runs. Blood took 6.41 and 6.49 ms.</p>
+          <p>Across 12 commands in both runs, 24 of 24 elapsed-time intervals favored Metal over Blood. Against the previous Metal build, 22 favored the new build and two were inconclusive. The executable grew by 1,456 bytes. Peak memory rose from 552 to 764 KiB on one projection in the first of those runs.</p>
+          <p class="caption">All 4,224 launches matched the expected output. Local, unscored Linux x86-64 results under pressure and throttling. Native Arm64 timing remains open. <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/fields.md#sparse-columns">Commands, losses and results</a> · <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/cli/README.md#sparse-columns">Reproduce the runs</a></p>
+        </details>
+        <details id="json-escapes">
           <summary>Decoding JSON escapes</summary>
           <p>Across 29 commands, Metal’s ljson finished sooner than Blood’s bjq in 1,731 of 1,740 timed pairs. All three programs, including the previous Metal build, matched jq’s output on all 5,568 launches.</p>
           <p>Against the previous build, 30 of 58 elapsed-time intervals favored the new decoder. The rest were inconclusive. Near the scan thresholds, Base64 took 3.4% and 2.5% longer by paired median in the two sessions. The executable grew by 1,560 bytes.</p>

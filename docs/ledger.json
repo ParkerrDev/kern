@@ -38575,12 +38575,12 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "6a574a21fc381a25b87666b9043079e56f9772e8d0a884ea12079c8ab53a7638"
+      "sha256": "0f768b7561f812a4efea44799054212db4790e732152bd423c9bd48ca0639366"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "dd6e4c8dd5feab3f1008852fb862d939ca7bacb93aa914ada25ac1239081be2f"
+      "sha256": "cb1538e204ad3cc3b2812debd1134c70a1559caa40b2be752af7739087dbad73"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -38600,7 +38600,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "f48c5e46a0d902e4b48d8458695fd2cfb837695d1175b5e6136833934e393071"
+      "sha256": "16f4c2f18749ca37759edb7e361ea8a362e8dc74b77386d5643b48e6fd1aab36"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -39925,7 +39925,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "f48c5e46a0d902e4b48d8458695fd2cfb837695d1175b5e6136833934e393071"
+      "sha256": "16f4c2f18749ca37759edb7e361ea8a362e8dc74b77386d5643b48e6fd1aab36"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -40360,7 +40360,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "e7edddd14da3419836c2aa6a0579527d22367f7ab2918f3fd949742082316072"
+      "sha256": "1358f0c5908dfe4b2da448ced890ee68d44561ff8a62f16b9fc97e53eda172d4"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -41065,7 +41065,7 @@
     "bloodAwkTests": {
       "label": "Field and numerical output checks",
       "path": "tests/fields.py",
-      "sha256": "94313d972363c734cb74a4abfab072468522c61a89054e0503f80c96543f4f2b"
+      "sha256": "fef67447fe957cd4bf730b1850f3f0e602bf9d17027bd0b33db0fbea611cb608"
     },
     "bloodAwkProof": {
       "label": "Bounds and exact sums for arithmetic progressions",
@@ -41275,12 +41275,12 @@
     "bloodFieldsTool": {
       "label": "Streaming column operations",
       "path": "utilities/lfields.kn",
-      "sha256": "bb3767955364e8b424e8f481c46d4ae9002b8395409f5b3931138972a9002e22"
+      "sha256": "cca9ffa72bd957a6e139fab35854af788677bc85d28bdbb3a5eb37021be12df1"
     },
     "bloodFieldsProof": {
       "label": "Checked search across groups of matching bytes",
       "path": "proofs/FieldScan.lean",
-      "sha256": "35255974a4b79d7fc20e96ee8d3755a2888b7879c0f07aed30b26f463af6ebc7"
+      "sha256": "423b2ef2f39518fe0436e50dd271e6bcb4e0cd58cae4b27fc6234f24f08d4351"
     },
     "bloodTyped": {
       "label": "Five utilities after skipping unused directory sizes, 60 rounds",

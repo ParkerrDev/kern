@@ -17,6 +17,8 @@ task {
   var fields;
   var last;
   words spans[8192];
+  words plan[64];
+  var planned;
   var total;
   # At most 262144 four-byte slots. Each holds a 14-bit tag and
   # an 18-bit one-based key id. The zero entry marks a vacancy.
@@ -146,6 +148,28 @@ task {
       i=i+1;
     }
     fields=used;
+    return 0;
+  }
+
+  # Only the scan order changes. Repeated columns need a single span.
+  # Keep the original order for output, overflow and short-circuit tests.
+  proc planColumns() {
+    var i=0;
+    while i<fields {
+      let k=wanted[i];
+      var j=0;
+      while j<planned && plan[j]<k { j=j+1; }
+      if j==planned || plan[j]!=k {
+        var t=planned;
+        while t>j {
+          plan[t]=plan[t-1];
+          t=t-1;
+        }
+        plan[j]=k;
+        planned=planned+1;
+      }
+      i=i+1;
+    }
     return 0;
   }
 
@@ -618,6 +642,29 @@ task {
     return 0;
   }
 
+  # All requested columns below seen have fresh spans. A failed skip
+  # leaves every remaining request beyond the end of this row.
+  proc sparse(start,end) {
+    var left=start;
+    var seen=0;
+    var i=0;
+    while i<planned && left<=end {
+      let k=plan[i];
+      if k>seen {
+        let edge=findbyte(data,left,end-left,sep,k-seen-1);
+        if edge==end { return finishProjection(start,end,seen); }
+        left=edge+1;
+      }
+      let right=findbyte(data,left,end-left,sep);
+      spans[2*k]=left;
+      spans[2*k+1]=right;
+      seen=k+1;
+      left=right+1;
+      i=i+1;
+    }
+    return finishProjection(start,end,seen);
+  }
+
   # A multi-field projection scans each needed boundary once, even when
   # the request repeats a field or places the last field first.
   proc project(start,end) {
@@ -884,6 +931,9 @@ task {
         while run<fields-1 && wanted[run]==run { run=run+1; }
         if run==fields-1 && wanted[run]>=run { return prefixPick(limit,run,wanted[run]); }
       }
+      # A selected column needs at most two searches. Keep the dense
+      # scan when it would use no more searches than this upper bound.
+      if planned==0 && last>2*fields && (fields>1 || mode>=7) { planColumns(); }
     }
     var row=0;
     while row<limit {
@@ -900,7 +950,10 @@ task {
       let end=findbyte(data,scan,limit-scan,10);
       if fields>1 || mode>=7 {
         if whitespace!=0 { finishProjection(row,end,wordspans(data,row,end-row,spans,last)); }
-        else { project(row,end); }
+        else {
+          if planned>0 { sparse(row,end); }
+          else { project(row,end); }
+        }
       } else {
         var left=row;
         var n=0;

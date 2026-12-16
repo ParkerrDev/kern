@@ -153,6 +153,35 @@ def summaries():
     yield ["sums", "1", "2"], b"0\t0\t"+b"x"*65531+b"\n9223372036854775807\t1\n1\t0", None
 
 
+def sparse_columns():
+    # Each row gets shorter. A skipped field must never reuse a span
+    # from the longer row above, even when the last field was empty.
+    rng = random.Random(59843)
+    for sep in (b"\t", b"|"):
+        rows = [[rng.choice((b"", b"x", b"\x00", b"\xff", b"word", b"9"))
+                 for _ in range(width)] for width in range(161, 0, -1)]
+        raw = b"".join(sep.join(row) + b"\n" for row in rows)
+        for cols in ((159, 1, 65, 65), (32, 33, 15), (9, 9, 9), (1, 3, 7),
+                     tuple(range(160, 32, -2)), (160, 2, 4, 159, 5)):
+            for op, width in ((["pick"], 0), (["pad", "3"], 3)):
+                expected = b"".join(b":".join(
+                    (row[k-1] if k <= len(row) else b"").rjust(width)
+                    for k in cols) + b"\n" for row in rows)
+                yield ["-d", sep, "-o", ":", *op, *map(str, cols)], raw, expected
+    far = b"\t".join(str(i).encode() for i in range(1, 4097))
+    yield ["sums", "4096", "2", "4096"], far, b"4096\t2\t4096\n"
+    yield ["pick", "4096", "1", "4095"], far+b"\nend", b"4096\t1\t4095\n\tend\t\n"
+    yield ["pick", "9", "8", "2"], b"x\t"*8+b"\n"+b"y\t"*7, b"\tx\tx\n\t\ty\n"
+    yield ["sums", "1", "8", "10"], b"9223372036854775807"+b"\t1"*9+b"\n1"+b"\t0"*9, None
+    # A later malformed field is irrelevant only after all fields exist.
+    args = ["above", "13", "0", "1", "0", "6", "0"]
+    for end, output in ((b"0", b""), (b"1", None)):
+        yield args, b"bad"+b"\t1"*11+b"\t"+end, output
+    yield ["above", "1", "1", "8", "0", "12", "0"], b"0"+b"\t1"*10, None
+    yield ["blend", "1", "9", "10", "2", "16", "x"], b"1"+b"\t3"*14+b"\tx", b"2\n"
+    yield ["pick", "4", "1", "10"], b"q"*65535+b"\t2\t3\t4"+b"\t5"*6, b"4\t"+b"q"*65535+b"\t5\n"
+
+
 def threshold_cases():
     # Adjacent thresholds may fold in either order. Nonadjacent tests
     # can observe an intervening malformed value.
@@ -377,6 +406,10 @@ def numeric(emulate):
     with tempfile.TemporaryDirectory(dir="build") as work:
         if not emulate:
             from call_registers import replay_model
+            replay_model(Path(work), "SparseFields", {
+                "propext": "member",
+                "propext, Quot.sound": "sorted size planned fresh projection",
+            })
             replay_model(Path(work), "FieldIndex", {
                 "propext": "insert preserve",
                 "propext, Quot.sound": "grow relocate home reaches vacancy scan",
@@ -407,6 +440,7 @@ if __name__ == "__main__":
     command = (["qemu-aarch64-static"] if args.emulate else []) + [args.binary.resolve()]
     count = check(command, cases()) + check(command, summaries()) + check(command, word_cases())
     count += check(command, paired_columns()) + check(command, threshold_cases())
+    count += check(command, sparse_columns())
     if args.large:
         import word_spans
         word_spans.check(args.emulate)

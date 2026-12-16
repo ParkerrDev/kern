@@ -132,6 +132,107 @@ conversion error. It bounds the length of the combined list.
 [Executable tests](../tests/fields.py) check the in-place updates and
 decimal parser on both targets. See the [timings](blood-architecture.md#threshold-filters).
 
+## Sparse columns
+
+For a row with 257 columns, `pick 257 130 8 8` needs only three spans.
+[Metal](../utilities/lfields.kn) sorts the requested column numbers once,
+drops duplicates from the scan and skips to columns 8, 130 and 257.
+The original list still controls output, checked addition and the order
+of filter tests. A short record leaves later columns missing, even if
+the preceding record filled those slots.
+
+This path handles literal separators after the existing special cases.
+It runs when the highest one-based field number exceeds twice the
+request count. Each distinct field needs at most two searches, one for
+the gap and one for its end. Dense requests and whitespace keep their
+existing scans.
+
+On [x86-64](../native/task/runtime.s), a search with at least 16 matches
+to skip and 128 bytes left can count eight 16-byte comparisons together.
+Each byte lane holds at most eight hits. If the total exceeds the skip,
+the mask loop finds the exact byte from the start of that group. Otherwise
+the scan consumes all 128 bytes and subtracts the count. A match exactly
+at the next group's start remains available.
+
+The [plan model](../proofs/SparseFields.lean) proves ordering, capacity
+and fresh reads for all requested columns given correct span lookups.
+The [search model](../proofs/FieldScan.lean) proves the count and skip
+rule assuming the lanes contain a permutation of the group. Neither
+proof verifies machine instructions. [Guard-page checks](../tests/slices.c)
+exercise both edges up to 513 bytes. The [field tests](../tests/fields.py)
+include missing columns, repeated fields, overflow, short-circuit errors,
+a split across reads and column 4,096. Run `make -j1 fields-test` for
+476 checks per target on native x86-64 and emulated AArch64. Run
+`make -j1 metal cross`, then `PYTHONPATH=. python3 -B tests/slices.py`
+for the helper checks and search proofs.
+
+### Results for 12 commands
+
+The [first run](../bench/cli-sparse-fields.csv) paired the column plan
+with the old runtime. It lost to Blood bawk on both elapsed and CPU
+time for `above 1 0 111 0 255 0` on 257-column rows. Median elapsed
+time was 9.48 ms against 6.56 ms. The previous Metal build took 24.56 ms.
+The other 34 comparisons favored the plan.
+
+The next two sessions kept all commands and inputs. Each added the
+128-byte counter and kept the exact first candidate as a control.
+Cells give median elapsed milliseconds in session order. The first four
+commands read 65,536 rows of 64 columns, the next four read 49,152 rows
+of 97 columns and the last four read 12,288 rows of 257 columns.
+
+| Command | Previous Metal | Plan only | Plan and counter | Blood bawk |
+| --- | ---: | ---: | ---: | ---: |
+| `reverse` | 34.16 / 35.50 | 12.17 / 12.38 | 12.03 / 12.10 | 18.78 / 18.68 |
+| `totals` | 32.69 / 36.66 | 11.41 / 11.94 | 11.29 / 11.20 | 20.06 / 20.85 |
+| `filter` | 33.68 / 33.06 | 12.35 / 11.94 | 11.89 / 12.00 | 14.42 / 13.86 |
+| `dense` | 7.69 / 7.72 | 7.52 / 7.50 | 7.54 / 7.53 | 8.22 / 8.22 |
+| `repeat` | 35.31 / 35.38 | 15.93 / 15.50 | 13.09 / 13.02 | 20.91 / 20.01 |
+| `four` | 39.16 / 38.48 | 15.57 / 15.30 | 12.83 / 13.24 | 21.11 / 20.03 |
+| `backward` | 34.24 / 35.15 | 14.72 / 14.75 | 10.29 / 10.46 | 16.21 / 16.31 |
+| `prefix` | 12.14 / 12.37 | 12.54 / 12.76 | 7.68 / 7.81 | 19.21 / 19.28 |
+| `tail` | 23.46 / 23.78 | 9.05 / 9.18 | 5.15 / 5.23 | 10.89 / 10.86 |
+| `interior` | 21.92 / 20.71 | 7.87 / 7.48 | 4.62 / 4.59 | 10.06 / 9.39 |
+| `forward` | 24.73 / 23.97 | 9.44 / 9.68 | 5.79 / 6.07 | 6.41 / 6.49 |
+| `pair` | 7.28 / 7.52 | 7.62 / 7.74 | 3.75 / 3.87 | 10.25 / 10.21 |
+
+Metal finished sooner than Blood in 712 of 720 measured pairs. All
+72 simultaneous intervals against Blood favored Metal across elapsed
+time, CPU time and peak resident memory in these two sessions. The
+elapsed-time ratio intervals for the earlier loss (`forward`) were
+0.771 to 0.908 and 0.848 to 0.947. Blood implements a broader AWK
+language. This study covers tab-separated signed integers only.
+
+Against the [previous Metal build](https://github.com/ParkerrDev/metal-lang/commit/d25e4c4050d46d5c9a37ea783499736c302e904f),
+11 of 12 elapsed and CPU intervals favored the new build per session.
+Both dense runs were inconclusive. Median peak memory rose in 11 of 24
+comparisons. Only `reverse` in the first session showed a clear increase,
+from 552 to 764 KiB. The executable grew from 42,552 to 43,776 bytes
+with the plan and to 44,008 bytes with the counter. The plan reserves
+64 word slots and one length.
+
+Against the plan alone, the counter improved eight elapsed and eight
+CPU intervals per session. That includes `prefix` and `pair`, which
+already used skip searches. All eight elapsed comparisons on 64-column
+inputs were inconclusive. Three elapsed medians rose there. All 24
+peak memory comparisons with the plan alone were inconclusive.
+
+Each session had two warmups and 30 measured blocks in a seeded order.
+Python and GNU awk agreed on the expected output. All 4,224 launches
+matched the line counts and complete output hashes. Each session uses
+its own simultaneous 95% intervals for paired geometric ratios, covering
+72 comparisons initially and 108 in each later session. These are
+local, unscored Linux x86-64 observations on one shared host. CPU and
+I/O pressure and throttling affected all three sessions. The first
+grouped run also showed memory pressure. The 64-column inputs repeat
+a pilot pattern. The later sessions reuse the inputs that exposed the
+loss. Independent inputs, cold files and native AArch64 timings remain
+open.
+
+[Commands and reproduction](../evaluation/cli/README.md#sparse-columns) ·
+[Initial samples](../bench/cli-sparse-fields.json) ·
+[First comparison](../bench/cli-grouped-fields.csv) and [samples](../bench/cli-grouped-fields.json) ·
+[Repeat](../bench/cli-grouped-fields-repeat.csv) and [samples](../bench/cli-grouped-fields-repeat.json)
+
 ## Shared decimal loop
 
 The [x86-64 parser](../native/task/runtime.s) now uses 392 bytes of machine

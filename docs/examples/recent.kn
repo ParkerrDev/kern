@@ -1,4 +1,10 @@
 # Local studies. Unscored. Run ./metal check docs/examples/recent.kn
+# Elapsed time vs Blood. First scan, then both sessions with group counts.
+table sparse {
+  faster unclear slower
+  11 0 1
+  24 0 0
+}
 # JSON elapsed time. Paired runs vs Blood, then interval outcomes vs previous Metal.
 table decode {
   pairs faster_blood faster_prior slower_prior comparisons
@@ -161,6 +167,8 @@ table geometry {
   10361 14330488 14348164 20511165 20973665
 }
 
+law sparse_total() = sparse_faster[0]+sparse_unclear[0]+sparse_slower[0]==12 &&
+  sparse_faster[1]+sparse_unclear[1]+sparse_slower[1]==24
 law rolling_total() = rolling_lead[0]+rolling_tie[0]+rolling_uncertain[0]+rolling_loss[0]==256
 law first_map_sample() = len(inserts)==16 && inserts_faster[0]+inserts_unclear[0]+inserts_slower[0]==49
 law coverage() = len(frames)==16 && len(searches)==4 && len(batches)==4

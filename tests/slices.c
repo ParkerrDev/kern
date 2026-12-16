@@ -168,6 +168,32 @@ static int short_skips(Byte *edge, int right) {
     return 0;
 }
 
+// Compare every rank with recorded positions at both guard pages.
+// Include all 128 hits, empty groups, partial tails and uneven lanes.
+static int group_skips(Byte *edge, int right) {
+    static const Word lengths[]={127,128,129,135,143,144,159,255,256,257,
+                                 383,384,385,511,512,513};
+    static const Word steps[]={0,1,2,3,7,8,9,16,17};
+    for (Word j=0; j<sizeof lengths/sizeof *lengths; ++j) {
+        Word n=lengths[j], off=right ? PAGE-n : 0;
+        Byte *base=right ? edge-PAGE : edge;
+        for (Word t=0; t<sizeof steps/sizeof *steps; ++t) {
+            Word hits[514], count=0, step=steps[t];
+            Byte key=(Byte)(n*17+t);
+            for (Word i=0; i<n; ++i) {
+                int match=step && (i+j)%step==0;
+                base[off+i]=match ? key : (Byte)(key^255);
+                if (match) hits[count++]=off+i;
+            }
+            hits[count]=off+n;
+            for (Word k=0; k<=count; ++k)
+                if (skip_impl(base,off+n,off,n,key,k)!=hits[k]) return 173;
+            if (skip_impl(base,off+n,off,n,key,count+16)!=off+n) return 174;
+        }
+    }
+    return 0;
+}
+
 static int decimals(Byte *edge, int right) {
     for (int sign=0; sign<2; ++sign) {
         Word value = 0;
@@ -1111,6 +1137,8 @@ int check(void) {
     if (result) return result;
     result = short_skips(x,1);
     if (result) return result;
+    result = group_skips(x,1);
+    if (result) return result;
     result = decimals(x,1);
     if (result) return result;
     result = searches(x,1);
@@ -1130,6 +1158,8 @@ int check(void) {
     result = streams(x,y,0);
     if (result) return result;
     result = short_skips(x,0);
+    if (result) return result;
+    result = group_skips(x,0);
     if (result) return result;
     return decimals(x,0);
 }

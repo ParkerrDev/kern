@@ -1163,8 +1163,8 @@ tx_wordspans:
     ret
 tx_wordspans_end:
 
-# (base, capacity, start, count, byte, skip). Consume one set bit
-# per skipped match. The low bit left in the mask is the first hit.
+# (base, capacity, start, count, byte, skip). Skip whole groups, then
+# consume one set bit per skipped match. The low bit left in the mask is the first hit.
 tx_find_skip:
     tx_byte_range 9f
     test r9,r9
@@ -1181,6 +1181,8 @@ tx_find_skip:
     pshufd xmm0,xmm0,0
     cmp rcx,16
     jb .Lskip_short
+    cmp r9,16
+    jae .Lskip_group
 1:  movdqu xmm1,[rdi+rax]
     pcmpeqb xmm1,xmm0
     pmovmskb edx,xmm1
@@ -1237,6 +1239,39 @@ tx_find_skip:
 .Lskip_none:
     mov rax,rsi
     ret
+# Count a whole 128-byte group for distant columns. Each of the
+# sixteen byte lanes accumulates at most eight hits. If the requested
+# match is inside this group, locate it with the original mask loop.
+.Lskip_group:
+    cmp rcx,128
+    jb 1b
+    pxor xmm2,xmm2
+    pxor xmm3,xmm3
+    .irp pos,0,32,64,96
+        movdqu xmm1,[rdi+rax+\pos]
+        movdqu xmm4,[rdi+rax+\pos+16]
+        pcmpeqb xmm1,xmm0
+        pcmpeqb xmm4,xmm0
+        psubb xmm2,xmm1
+        psubb xmm3,xmm4
+    .endr
+    paddb xmm2,xmm3
+    pxor xmm3,xmm3
+    psadbw xmm2,xmm3
+    pshufd xmm1,xmm2,0x4e
+    paddq xmm2,xmm1
+    movd edx,xmm2
+    cmp r9,rdx
+    jb 1b
+    sub r9,rdx
+    add rax,128
+    sub rcx,128
+    jz 8b
+    cmp rcx,16
+    jb 5b
+    cmp r9,16
+    jae .Lskip_group
+    jmp 1b
 tx_find_skip_end:
 
 # (base, capacity, start, count, bitmap, map size, width, dispatch).
