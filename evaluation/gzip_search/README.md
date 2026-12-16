@@ -1,5 +1,7 @@
 # Searching gzip files with lgrep and Blood
 
+The [DEFLATE follow-up](DEFLATE.md) compares the new Huffman decoder with the previous Metal source and bgrep in two sessions. Both Metal builds led on elapsed time, CPU and peak RSS across all six layouts. Both executables grew.
+
 The [CRC follow-up](CRC.md) compares the original decoder below with the native checksum operation on the same inputs.
 
 The previous lgrep searched gzip bytes as plain input. Version 0.8.0 reads the members in Metal. On two local runs, the optimized build used less elapsed and CPU time than bgrep 0.1.7 for the same Rust source in one file and 32 files. It took longer on both log layouts and repetitive text. The base64 comparison was inconclusive. **The default build lost all six time comparisons.** Both Metal builds used less peak resident memory throughout.

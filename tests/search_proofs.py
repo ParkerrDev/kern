@@ -14,7 +14,7 @@ from listing_proofs import ROOT, CONTRACT, digest, need, run
 from locate import crc
 
 PINS = {
-    "proofs/Gzip.lean": "a1a03177569f97d2f59f15eb668ad2199882a49a5f1a90655d968024db8c2d80",
+    "proofs/Gzip.lean": "d9318f42d3447326b01b3acbc449824f62cf0921d80d62baec175740626c8dc0",
     "proofs/UnicodeSearch.lean": "dd083bb23223556fecf3739c3bbd223ce1705af318394c4581f77a47bc06c1db",
     "proofs/Zstandard.lean": "4adc30d409fe187b833a6685177755190f602d191f2fe30bc397e3c09c26a956",
     "native/task/codecs-x86_64.s": "57d9db6efee195e5cf75ec8fcd3b8ac46988cbd9be76892e373dbfd07066f123",
@@ -34,39 +34,39 @@ PINS = {
     "proofs/BlockSearch.lean": "67c23e87713c8a5d2ad2f5d6cda6a1fb1a3245ec3c853e8963d1299716a2cf7a",
     "proofs/SearchBridge.lean": "5665055c85450f9dab159119c0750026977f4d6e6370c65970e117bf5519b52d",
     "proofs/Search.lean": "88cec3e3f4bb2bf80f9f6a6530ede4558f3fe114590d93a3334e773659c55137",
-    "utilities/lgrep.kn": "948c54b4a46c8262e5c42d7568529a4353c530893f0a577f1f44ec88dd0c25fc",
+    "utilities/lgrep.kn": "5f0e68033ec00f28de8d64996a879a5e8c3003d94d836b3424f4e355040191d9",
     "native/task/io-x86_64.s": "8e5ed104d4b82b5c64160de558bbc5b78cefa0178d585c9482b2b3e01ae5fa39",
     "native/task/io-aarch64.s": "8da9be29937e633fd372d4f24e14f3449e48fcb7d010f5fa6e7b68049a651d03",
 }
 ARTIFACTS = {
-    "x86_64": ("399998c8cfe5e270db9599976b1a3c085c8aa0ec8845f420520b46021ebbb419",
-               "218997fee3c6704e3f708efbeb8c992a74f714a98ff26af1bde992a58044606c"),
-    "aarch64": ("a418be9167009144399011810642905b9916a25f1879e526e9f4dda89871c864",
-               "5fdf51936f7c8c9a9cc656bf5fad1c122e20d1bf89724a97903f56bef37888c6"),
+    "x86_64": ("f54b1a57ade019e9d37afb72a1d007da0f9db375f1d7ea52bc94543ec4b44871",
+               "a647dc9fdeae8d3a63540c6c7fdd7ca9265d099940286853054e30b9af17752d"),
+    "aarch64": ("cbad0cecbf513d7ec15cbc03b112c9a3cd4f1121f7cbf91ee73934c5a1c007e4",
+               "2c22de1b67353945707d72dfeb9c2056c2b0f14a8994a70c0ba64161150c30dd"),
 }
 MIRROR = {
-    "x86_64": ("51c242f297173ccb0eada11b6599ee3e48acab4ee878eb13f3f1cac4b3396a98",
-               "c873a5901b8c238ea1a02b5fbfbb8c5330d1e27d00d8c5fc1d3a4eed181432b5"),
-    "aarch64": ("645779e235e428d6169ba085b17e7157c368dc53637c942b7523b03a11249d01",
-               "57c21472fa19107f0f25f5b5878581391e50093798a6cd3a95e1478cafacfe84"),
+    "x86_64": ("0f656d3308a5476bc3c4e8a67848d7dc4c30535ee08b323e20c12082d09e756c",
+               "781679379e6805e72c9b6238a700917fced95151a90caee325662d33c46bb4fd"),
+    "aarch64": ("a4a2256064e12f10a41019b056ed48d451a0a56459a5068100013190b6905b60",
+               "82bd2efeca79b8dd74dd000d181f62085e2348fcf76438955a3039e333093d39"),
 }
 LEAF = {
-    "x86_64": ("839fecc48bc059f85778e19505cbd7507cff13f31c23f88f20be39947572525a",
-               "c05a990d9c1b0c158be44f1dbb5144b1034aaaa4f6265c8f69db55f1ff188c14"),
-    "aarch64": ("9cef5ca26c0b02e62f5d6cd99216d22dd0a0a5fa7582cdccb27cd95cfd21a09c",
-               "83bbbfd8fdb5aac9ca60f984e69b082dedd8017f49b9979237cb544a8b1b181c"),
+    "x86_64": ("70daeb6d4aacc5f21fffd8cf64c3714716470e2cf5f4f5b2a1c0015a8b831518",
+               "da44f7b8c0569ab139bf5bbbb7e02fc3c1a05ee3b1e33ad040be9334a36c50eb"),
+    "aarch64": ("239e5ec822fd19f4a08ffc740369b43ad33e9bc83fa24c3753bd037b7fa545c4",
+               "b7c6b7db281d7acf609da83c86fba5b2b2425536da7ec6c82ad14557a20c64c6"),
 }
 HEAD = {
-    "x86_64": ("55816d52399a9f1af4cb3d9f1fac254417d2bfc0016deaa4a202c469b53a9841",
-               "8c4660a65ea1fbc9c3b2f5e785d0782611c54b73668e0792f78c822fa2bb8b72"),
-    "aarch64": ("5d69130a8f21e2b3476024f6ccf9e59309edd9ab39b92a2f298d268a7942f6ac",
-               "61e1457ec1160d3b2e38b7c7df12f176caac8a9e468a6b7b80bbe0c63ac7010c"),
+    "x86_64": ("8dbb3663687c3834284a3fb1c385fbfe70a29a7b1d22eb87e72c7b1c0f633b68",
+               "43abfd470f6d66a4f0c08e199790a786b1eb0ce89f62f0f5eea3a4677583e69e"),
+    "aarch64": ("388fc131e3c42b408b9174043d449e08d90f16bd23ecc246eac6224b8fe78875",
+               "1e293b61ce85bcc723f6175825a730f978f8f7da5297e4eeb3ff554195c983c0"),
 }
 OPTIMIZED = {
-    "x86_64": ("ca8e3df1031dca0bf1e0ac953f719edc5221d41baae6bdf439de1b57ffe70d4b",
-               "04b511e312dd120ab21df8f06017886517dd4b68ee84f05d543b9bf6f74bc427"),
-    "aarch64": ("92f283f2cbea6995f239f6aca6a9fce62e8d0eff52e2d0a5385504ca26f5ccee",
-               "d0da8312083fae137238f6b76a11832fe94deab0d637a5f7634eeece2e360388"),
+    "x86_64": ("a5249663b937dde97da3565c3366dfbb7668665bd3cb7b78d341f2b8ef12b549",
+               "72c7bb0168bb694896650f0e48360e4f775ef6c7cdd6cb1f13f02e2ca3fef6b3"),
+    "aarch64": ("5e163e793f25e33ac6206ff27cfd0a3c5a17ce436c0b57d6815ad61c5a064424",
+               "ba9426a9f0b0a0ef14d977da2f45b460a262498f37c05ad15f1db42a18ce7024"),
 }
 LAWS = {
     "LAW-007": "3da7839a6d4333a026df0fa1fa934a2ded42bf235805bd768067e9921b18074a",
@@ -130,20 +130,37 @@ SPANS = {
     "search_block": (99308,100485,"selected_lines, delimiters, last_boundary, track_add, visible_frames"),
     "consume": (100486,101565,"consume_span"),
     "plain": (101566,101802,"decode_ok, complete"),
-    "gCodes": (124775,126804,"Gzip.lookahead, Gzip.extend, Gzip.double_period, Gzip.repeat_chunk"),
-    "gTree": (121176,122645,"Gzip.prefix_slot"),
+    "gEntry": (121384,121999,"Gzip.fields"),
+    "gCodes": (125933,128908,"Gzip.lookahead, Gzip.word, Gzip.burst, Gzip.extend, Gzip.double_period, Gzip.repeat_chunk"),
+    "gTree": (122188,123667,"Gzip.prefix_slot"),
     "gFlush": (120628,120781,"Gzip.retain"),
     "gCommit": (120488,120627,"Gzip.size_step"),
-    "gMember": (126805,127688,"Gzip.stored_ok"),
+    "gMember": (128909,129792,"Gzip.stored_ok"),
     "zHuffman": (110097,110907,"Zstandard.lane_layout, Zstandard.prefix_read"),
     "zSequences": (111908,112810,"Zstandard.state_address, Zstandard.forward_copy, Zstandard.word_source, Zstandard.short_match, Zstandard.short_literal"),
     "zStripes": (113709,114070,"Zstandard.stripe_bounds"),
     "zBlock": (116505,117568,"Zstandard.compact"),
-    "input": (135330,136230,"oneFile_ok"),
-    "search": (137014,137286,"files_ok"),
-    "part": (137287,137471,"OrderedSearch.local_ok"),
-    "main": (137472,139118,"refinement, OrderedSearch.refinement"),
+    "input": (137434,138334,"oneFile_ok"),
+    "search": (139118,139390,"files_ok"),
+    "part": (139391,139575,"OrderedSearch.local_ok"),
+    "main": (139576,141222,"refinement, OrderedSearch.refinement"),
 }
+
+ENTRY_INSPECT = b"""      zInit();
+      var row=0;
+      while row<59 {
+        var slot=0;
+        var code=row+257;
+        if row>=29 { slot=16; code=row-29; }
+        var width=1;
+        while width<=15 {
+          number(2,gEntry(slot,code,width));
+          byte(2,10);
+          width+=1;
+        }
+        row+=1;
+      }
+      input(operands[first]);"""
 
 BLOCK_INSPECT = b"""      input(operands[first]);
       number(2,ordinal);
@@ -246,7 +263,8 @@ def prepare(work, compiler, arch):
     call = b"      input(operands[first]);"
     need(source.count(call)==1, "ambiguous inspection point")
     images = dict(subject=subject, frame=reference, mirror=prior, leaf=leaf, head=head)
-    for key, name, insert in (("probe","inspect",INSPECT), ("blocks","cursors",BLOCK_INSPECT)):
+    for key, name, insert in (("probe","inspect",INSPECT), ("blocks","cursors",BLOCK_INSPECT),
+                              ("entries","entries",ENTRY_INSPECT)):
         probe = build(work, compiler, arch, name, source.replace(call,insert), True)
         for proc, span in probe["spans"].items():
             need(span==subject["spans"][proc], ("instrumentation changed mapped code",proc))
@@ -409,6 +427,29 @@ def observe_blocks(work, arch, runner):
     return runs, equations
 
 
+def observe_entries(work, arch, runner):
+    # Generate the code ranges by accumulation, independently of the
+    # shifts in gEntry. Code 285 has its own maximum-length encoding.
+    result = run(work, [*runner, work/"entries", "-j1", "-F", "missing"], stdin=b"", code=1)
+    values = list(map(int, result.stderr.splitlines()))
+    need(not result.stdout and len(values) == 59*15, "unexpected gzip table probe")
+    rows, equations = [], []
+    lengths = [0]*8 + [i for i in range(1, 6) for _ in range(4)] + [0]
+    distances = [0]*4 + [i for i in range(1, 14) for _ in range(2)]
+    for first, base, extras in [(257, 3, lengths), (0, 1, distances)]:
+        for symbol, extra in enumerate(extras, first):
+            if symbol == 285:
+                base = 258
+            offset = 15*len(rows)
+            seen = values[offset:offset+15]
+            mask = (1 << extra)-1
+            rows.append(dict(symbol=symbol, base=base, mask=mask, extra=extra, entries=seen))
+            equations.append(f"theorem {arch}_entry_{symbol} : (List.range 15).map "
+                             f"(fun i => Gzip.pack {base} {mask} {extra} (i+1)) = {seen} := by decide")
+            base += mask + 1
+    return rows, equations
+
+
 def observe_gzip(work, arch, runner):
     runs, equations = [], []
     for index, (payload, complement) in enumerate([(b"", 65535), (b"ab\n", 65532), (b"ab\n", 65533)]):
@@ -503,11 +544,13 @@ def kernel(work, lean, checker, equations):
     intro = ["import Gzip", "import RegexSearch", "import OrderedSearch", "import SearchBridge", "import BlockSearch", "open Search SearchBridge", "set_option maxRecDepth 4096",
              "set_option maxHeartbeats 3000000"]
     (work/"Observed.lean").write_text("\n".join(intro+equations)+"\n")
-    counts = {"Search":53, "SearchBridge":49, "BlockSearch":15, "Traversal":90, "RegexSearch":8, "RepeatedSearch":6, "Lookaround":7, "RecursiveSearch":6, "ChoiceSearch":5, "UnicodeSearch":47, "Zstandard":9, "OrderedSearch":7, "Gzip":8, "Observed":98}
+    counts = {"Search":53, "SearchBridge":49, "BlockSearch":15, "Traversal":90, "RegexSearch":8, "RepeatedSearch":6, "Lookaround":7, "RecursiveSearch":6, "ChoiceSearch":5, "UnicodeSearch":47, "Zstandard":9, "OrderedSearch":7, "Gzip":11, "Observed":216}
     results = {name: replay(work, lean, checker, name, count) for name, count in counts.items()}
     # Deliberately wrong answers for payload, presence, a prefix link
     # and order. Require the kernel computation to refute every one.
     wrong = [
+        "Gzip.pack 3 0 0 7 = 8192",
+        "Gzip.pack 24577 8191 13 15 / 16 % 32 = 27",
         "Gzip.stored 1 65534 [65] = (0, [66])",
         "Gzip.stored 1 65535 [65] = (0, [65])",
         "RegexSearch.same [97] [97,98] = true",
@@ -559,10 +602,12 @@ def execute(work, contract):
         ordered, ordered_eqs = observe_ordered(target, arch, runner)
         whole, whole_eqs = observe_whole(target, arch, runner)
         gzip, gzip_eqs = observe_gzip(target, arch, runner)
+        entries, entry_eqs = observe_entries(target, arch, runner)
+        equations.extend(entry_eqs)
         equations.extend(gzip_eqs)
         equations.extend(whole_eqs)
         equations.extend(ordered_eqs)
-        observations[arch] = dict(images=images, ordered=ordered, whole=whole, gzip=gzip, emulated=bool(runner), runs=runs, blocks=block_runs)
+        observations[arch] = dict(images=images, ordered=ordered, whole=whole, gzip=gzip, entries=entries, emulated=bool(runner), runs=runs, blocks=block_runs)
         equations.extend(block_eqs)
         equations.extend(bindings)
     proofs = kernel(work, lean, checker, equations)
@@ -572,7 +617,7 @@ def execute(work, contract):
                   lean=run(work,[lean,"--version"]).stdout.decode(), proofs=proofs, files=files,
                   observations=observations)
     (work/"evidence.json").write_text(json.dumps(report, sort_keys=True, indent=2)+"\n")
-    print("Search and ordered slices replayed, 98 observed equalities and 15 negative controls checked.")
+    print("Search and ordered slices replayed, 216 observed equalities and 17 negative controls checked.")
     print("LAW-007 through LAW-010 remain NOT_RUN. No acceptance scoring.")
 
 

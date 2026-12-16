@@ -19,6 +19,10 @@ from evaluation.gzip_search.run import (BLOOD, FILES, FLAGS, HERE, ROOT, ROUNDS,
 
 BASE = "5197164549c3cca31bbb14a01600968ad44dc3b0"
 NAMES = (*TOOLS, "old-default", "old-opt")
+STUDIES = {
+    "crc": (BASE, "run1.json"),
+    "deflate": ("98b6499176bbe4d60a6384a64470a51ca9c8f382", "crc1.json"),
+}
 
 
 def schedule(seed):
@@ -43,11 +47,12 @@ def jobs(key):
     return cmds
 
 
-def trial(work, blood, old, seed):
+def trial(work, blood, old, seed, study="crc"):
+    base, reference = STUDIES[study]
     if signature(blood)[1] != BLOOD["bgrep"][1] or len(os.sched_getaffinity(0)) != 1:
         raise ValueError("use pinned bgrep and one CPU")
-    if sha256(old.read_bytes()).hexdigest() != json.loads((HERE/"run1.json").read_text())["pins"]["source"][1]:
-        raise ValueError("expected the original lgrep 0.8.0 source")
+    if sha256(old.read_bytes()).hexdigest() != json.loads((HERE/reference).read_text())["pins"]["source"][1]:
+        raise ValueError("unexpected previous lgrep source")
     timer = ROOT/"evaluation/distance/measure.c"
     inputs, expected, files = prepare(work)
     tools = dict(blood=blood, meter=work/"meter")
@@ -76,7 +81,7 @@ def trial(work, blood, old, seed):
         trials.append(row)
     if pins != {k: signature(v) for k, v in files.items()}:
         raise ValueError("input changed")
-    return dict(scored=False, base=BASE, cpu=next(iter(os.sched_getaffinity(0))), nice=os.nice(0),
+    return dict(scored=False, base=base, cpu=next(iter(os.sched_getaffinity(0))), nice=os.nice(0),
                 python=platform.python_version(), zlib=zlib.ZLIB_RUNTIME_VERSION,
                 seed=seed, rounds=ROUNDS, warmup=WARMUP, flags=FLAGS, pins=pins,
                 commands={k: jobs(k) for k in FILES}, inputs=inputs,
@@ -101,6 +106,7 @@ def rows(data):
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--study", choices=STUDIES, default="crc")
     parser.add_argument("--bgrep", type=Path)
     parser.add_argument("--old", type=Path)
     parser.add_argument("--seed", type=int)
@@ -110,7 +116,7 @@ if __name__ == "__main__":
         if not args.bgrep or not args.old or args.seed is None:
             parser.error("supply --bgrep, --old and --seed")
         with TemporaryDirectory(prefix="gzip-crc-") as tmp:
-            data = trial(Path(tmp), args.bgrep.resolve(), args.old.resolve(), args.seed)
+            data = trial(Path(tmp), args.bgrep.resolve(), args.old.resolve(), args.seed, args.study)
         with args.out.open("x") as stream:
             json.dump(data, stream, separators=(",", ":"))
             stream.write("\n")
@@ -119,5 +125,5 @@ if __name__ == "__main__":
         writer.writerow(["session", "case", "metric", "build", "peer", "metal", "control",
                          "metal_lower_pairs", "median_paired_ratio", "lower", "upper"])
         for j in (1, 2):
-            for row in rows(json.loads((HERE/f"crc{j}.json").read_text())):
+            for row in rows(json.loads((HERE/f"{args.study}{j}.json").read_text())):
                 writer.writerow([j, *(round(x, 6) if isinstance(x, float) else x for x in row)])

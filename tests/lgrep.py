@@ -75,6 +75,60 @@ def gzip_streams(root):
     match = bits("110", "0000001", "11101", "1"*13, "0000000")
     yield valid("full-window", history*4 + history[:3], stored*4 + match)
     yield valid("overlap", bytes(259), bits("110", "00110000", "11000101", "00000", "0000000"))
+    # Every legal fixed length/distance code pair with both ends of
+    # each extra-bit range. Build overlap one byte at a time. Also
+    # compare every byte with Python's independent gzip decoder.
+    lengths = (3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31,
+               35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258)
+    distances = (1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129,
+                 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097,
+                 6145, 8193, 12289, 16385, 24577)
+    stream = ["110"]
+    seed = random.Random(416).randbytes(32768)
+    expanded = bytearray(seed)
+    for i, length in enumerate(lengths):
+        code = i+257
+        symbol = f"{code-256:07b}" if code < 280 else f"{code-88:08b}"
+        for j, distance in enumerate(distances):
+            for a, b in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                x = max(0, i//4-1) if i < 28 else 0
+                y = max(0, j//2-1)
+                n = length + a*((1 << x)-1)
+                d = distance + b*((1 << y)-1)
+                stream.extend((symbol, str(a)*x, f"{j:05b}", str(b)*y))
+                for _ in range(n):
+                    expanded.append(expanded[-d])
+    stream.append("0000000")
+    yield valid("fixed-pairs", bytes(expanded), stored[:5] + seed + bits(*stream))
+
+    # Dynamic trees with one code at each width 1..14 and two at 15.
+    # Header ends at shift 6. A nine-bit match moves to shift 7, then
+    # the short literal and the longest pair use the last 57 bits.
+    lit = [0]*285
+    lit[:14] = range(1, 15)
+    lit[7], lit[257] = 0, 8
+    lit[256] = lit[284] = 15
+    dist = list(range(1, 15)) + [0]*14 + [15, 15]
+    # Four-bit canonical codes for widths 0..15, no repeat codes.
+    header = "101" + "00111" + "10111" + "1111" + "000"*3 + "001"*16
+    header += "".join(f"{v:04b}" for v in lit + dist)
+    lead = "11111110" + "0"  # length 3, distance 1
+    pair = "111111110" + "1"*15 + "01111" + "1"*15 + "1"*13
+    if len(header + lead) % 8 != 7 or len(pair) != 57:
+        raise AssertionError("expected an exact word boundary")
+    payload = stored[:5] + seed + bits(header, lead, pair, "1"*14 + "0")
+    yield valid("last-bit", seed + seed[-1:]*3 + b"\x08" + seed[4:261], payload)
+
+    # Start the last literal before a match at every possible bit offset.
+    # The run can end at any point in a group of five literals.
+    for count in range(8):
+        data = bytes([144])*count + b"ABCDEFG"
+        literals = "110010000"*count + "".join(f"{v+48:08b}" for v in b"ABCDEFG")
+        payload = bits("110", literals, "11000101", "00100", "1", "0000000")
+        yield valid(f"burst-{count}", data + (b"BCDEFG"*43), payload)
+    # Refill during a long fixed block and cross a flush in the middle of a run.
+    line = bytes(range(144, 256))
+    yield valid("long-literals", line*2200, bits("110", "".join(f"{c+256:09b}" for c in line)*2200, "0000000"))
     singleton = "0"*10 + "0111" + "000"*3 + "100" + "000"*13 + "100" + "0"*256 + "100"
     yield valid("singleton", b"", bits("101", singleton))
     yield valid("tree-switch", b"", bits("010", "0000000", "001", singleton, "110", "0000000"))

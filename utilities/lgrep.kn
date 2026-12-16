@@ -4429,8 +4429,39 @@ task {
     return v;
   }
 
+  # Literals, the end marker and the code-length alphabet keep the
+  # symbol above the four-bit width. Reserved codes are invalid only
+  # when encountered. For a match, pack the base, low-bit mask, total
+  # bits consumed and Huffman width once when building the tree.
+  # Bits 0..3 hold width, 4..8 total, 9..21 mask and 22..36 base.
+  # A valid base is positive, so it cannot alias 8192 or a literal.
+  proc gEntry(slot,symbol,width) {
+    var base=0;
+    var extra=0;
+    if slot==0 {
+      if symbol<=256 { return symbol*16+width; }
+      if symbol>285 { return 8192; }
+      base=symbol-254;
+      if symbol>264 {
+        if symbol==285 { base=258; }
+        else {
+          extra=1+(symbol-265)/4;
+          base=3+shl(4+bit(symbol-265,3),extra);
+        }
+      }
+    } else {
+      if symbol>29 { return 8192; }
+      base=symbol+1;
+      if symbol>=4 {
+        extra=symbol/2-1;
+        base=1+shl(2+bit(symbol,1),extra);
+      }
+    }
+    return shl(base,22)+shl(zMask[extra],9)+16*(width+extra)+width;
+  }
+
   # Canonical tables follow the APNG decoder. A nine-bit prefix names
-  # a packed (symbol,width) or zero for the long-code path. Prefixes
+  # a packed entry or zero for the long-code path. Prefixes
   # arrive least significant bit first in the input word.
   proc gTree(slot,start,alphabet,lengthTree) {
     var i=1;
@@ -4461,7 +4492,7 @@ task {
     while i<alphabet {
       let width=gWidth[start+i];
       if width!=0 {
-        gSymbol[gNext[width]]=i;
+        gSymbol[gNext[width]]=gEntry(slot,i,width);
         gNext[width]=gNext[width]+1;
       }
       i+=1;
@@ -4475,7 +4506,7 @@ task {
       let stop=gBase[slot+width]+gCount[slot+width];
       i=gBase[slot+width];
       while i<stop {
-        let entry=gSymbol[i]*16+width;
+        let entry=gSymbol[i];
         var at=code;
         while at<512 {
           gFast[tableStart+at]=entry;
@@ -4498,7 +4529,7 @@ task {
     while width<=15 {
       code=2*code+bit(shr(bits,width-1),1);
       let n=gCount[slot+width];
-      if code<n { return gSymbol[gBase[slot+width]+code]*16+width; }
+      if code<n { return gSymbol[gBase[slot+width]+code]; }
       code-=n;
       width+=1;
     }
@@ -4570,63 +4601,85 @@ task {
   }
 
   # Even the longest length/distance pair consumes at most 48 bits.
-  # Seven available bytes cover those bits from any starting shift.
+  # At any starting shift an eight-byte load gives at least 57 bits.
+  # Consume an optional short literal (at most nine bits), then either
+  # a complete pair or a code of up to 15 bits and three short literals.
   # Every complete member has another eight bytes for its trailer.
   proc gCodes(fd) {
     var cursor=zPos;
     var pos=zIn*8+gShift;
     while 1==1 {
-      if pos/8+7>zEnd {
+      if pos/8+8>zEnd {
         zIn=pos/8;
-        gNeed(fd,7);
+        gNeed(fd,8);
         pos=zIn*8+bit(pos,7);
       }
       if cursor>=131072 { zPos=cursor; gFlush(); cursor=zPos; }
-      let prefixBits=shr(load32(zData,pos/8),bit(pos,7));
+      var prefixBits=i64(bit(shr(load64(zData,pos/8),bit(pos,7)),144115188075855871u));
       var entry=gFast[bit(prefixBits,511)];
-      if entry==0 { entry=gSlow(0,prefixBits); }
-      let symbol=shr(entry,4);
-      let usedBits=bit(entry,15);
-      pos+=usedBits;
-      if symbol<256 {
-        zHistory[cursor]=symbol;
+      if entry!=0 && entry<4096 {
+        zHistory[cursor]=shr(entry,4);
         cursor+=1;
+        pos+=bit(entry,15);
+        prefixBits=shr(prefixBits,bit(entry,15));
+        entry=gFast[bit(prefixBits,511)];
+      }
+      if entry==0 { entry=gSlow(0,prefixBits); }
+      if entry<4096 {
+        let usedBits=bit(entry,15);
+        pos+=usedBits;
+        zHistory[cursor]=shr(entry,4);
+        cursor+=1;
+        # A zero entry needs a longer lookup. Leave it, a match or the
+        # end marker for the next iteration without consuming any bits.
+        let tail2=shr(prefixBits,usedBits);
+        let next2=gFast[bit(tail2,511)];
+        if next2!=0 && next2<4096 {
+          zHistory[cursor]=shr(next2,4);
+          cursor+=1;
+          pos+=bit(next2,15);
+          let tail3=shr(tail2,bit(next2,15));
+          let next3=gFast[bit(tail3,511)];
+          if next3!=0 && next3<4096 {
+            zHistory[cursor]=shr(next3,4);
+            cursor+=1;
+            pos+=bit(next3,15);
+            let tail4=shr(tail3,bit(next3,15));
+            let next4=gFast[bit(tail4,511)];
+            if next4!=0 && next4<4096 {
+              zHistory[cursor]=shr(next4,4);
+              cursor+=1;
+              pos+=bit(next4,15);
+            }
+          }
+        }
       } else {
-        if symbol==256 {
+        if entry<8192 {
+          pos+=bit(entry,15);
           zIn=pos/8;
           gShift=bit(pos,7);
           zPos=cursor;
           return 0;
         }
-        var width=symbol-254;
-        if symbol>264 {
-          if symbol>285 { gBad(); }
-          if symbol==285 { width=258; }
-          else {
-            let extra=1+(symbol-265)/4;
-            let low=bit(shr(prefixBits,usedBits),zMask[extra]);
-            width=3+shl(4+bit(symbol-265,3),extra)+low;
-            pos+=extra;
-          }
-        }
-        let bits=shr(load32(zData,pos/8),bit(pos,7));
+        if entry==8192 { gBad(); }
+        let lengthBits=bit(shr(entry,4),31);
+        let bits=shr(prefixBits,lengthBits);
         var dist=gFast[512+bit(bits,511)];
         if dist==0 { dist=gSlow(16,bits); }
-        let code=shr(dist,4);
-        if code>29 { gBad(); }
-        pos+=bit(dist,15);
-        var distance=code+1;
-        if code>=4 {
-          let extra=code/2-1;
-          let low=bit(shr(load32(zData,pos/8),bit(pos,7)),zMask[extra]);
-          distance=1+shl(2+bit(code,1),extra)+low;
-          pos+=extra;
-        }
+        if dist==8192 { gBad(); }
+        let width=shr(entry,22)+bit(shr(prefixBits,bit(entry,15)),bit(shr(entry,9),8191));
+        let distance=shr(dist,22)+bit(shr(bits,bit(dist,15)),bit(shr(dist,9),8191));
+        pos+=lengthBits+bit(shr(dist,4),31);
         if distance>cursor { gBad(); }
         # Extend from the original source as each chunk makes more
         # repeated bytes available. A single memmove would read ahead.
         let source=cursor-distance;
         let end=cursor+width;
+        # Most matches fit entirely in the initialized history.
+        if distance>=width {
+          copybytes(zHistory,cursor,zHistory,source,width);
+          cursor=end;
+        }
         while cursor<end {
           var copyCount=end-cursor;
           if copyCount>cursor-source { copyCount=cursor-source; }
