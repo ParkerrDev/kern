@@ -1,16 +1,26 @@
 # SlopLang
 
-Give SlopLang a wing profile and a drag objective. The film follows the search through 512 proposals. The reported improvement comes from a model. You can also [turn a drawing into a solid](examples/synthesis/profile.kn), [evolve a function](synthesis) and check its behavior before building native code.
+Write down what a program should do. SlopLang searches for an implementation and checks it against your rules.
 
-[![SlopLang tests successive wing profiles against a drag objective](docs/demo.webp)](https://slop-lang.org/)
+[Try SlopLang](https://slop-lang.org/) · [Language guide](docs/language.md) · [Try a proof](https://slop-lang.org/#example)
 
-[Watch the film](https://slop-lang.org/) · [What SlopLang aims to replace](docs/direction.md) · [What runs today](#what-runs-today)
+<p align="center">
+  <a href="https://slop-lang.org/">
+    <img src="https://api.microlink.io?url=https://slop-lang.org/&amp;screenshot=true&amp;fullpage=true&amp;crop=center&amp;embed=screenshot.url" alt="slop-lang.org" width="100%">
+  </a>
+</p>
 
-[Try a proof](https://slop-lang.org/#example) · [SlopLang for the web](docs/web.md) · [Language guide](docs/language.md) · [Agent skills](#agent-skills) · [Benchmarks](https://slop-lang.org/#compare)
+<details>
+<summary><b>Examples and benchmarks</b></summary>
+
+[Project artwork](docs/bank/share.png) · [Project goals](docs/direction.md) · [SlopLang for the web](docs/web.md) · [Benchmarks](https://slop-lang.org/#compare)
 
 Compare SlopLang with [Blood](https://slop-lang.org/?compare=Blood#compare) on command-line tasks, [ZeroLang](https://slop-lang.org/?compare=ZeroLang#compare) and [Rust](https://slop-lang.org/?compare=Rust#compare) on native builds, or [Bend](https://slop-lang.org/?compare=Bend#compare) and [Lean](https://slop-lang.org/?compare=Lean#compare) on proofs.
 
-## Give your agent SlopLang
+</details>
+
+<details>
+<summary><a name="give-your-agent-sloplang"></a><b>Give your agent SlopLang</b></summary>
 
 Copy this prompt and add your task. The [skill guide](skills/README.md) connects your agent to the right examples and checks in the same session.
 
@@ -21,6 +31,11 @@ https://raw.githubusercontent.com/ParkerrDev/slop-lang/master/skills/README.md
 
 Read the linked SKILL.md files for slop-improve and any skills the task needs (slop-write, slop-synthesize, slop-port or slop-support-my-hardware). Use examples that match the project's SlopLang version. Run the checks and report what passed, failed or went untested.
 ```
+
+</details>
+
+<details>
+<summary><b>Build and check a program</b></summary>
 
 ## Build and run
 
@@ -119,6 +134,11 @@ SlopLang reports `E30` with `v_x = 9223372036854775807`. Handle that input separ
 
 </details>
 
+</details>
+
+<details>
+<summary><b>Program and shape search</b></summary>
+
 ## Evolve a program from examples
 
 Give SlopLang input and output pairs. Its [genetic search](synthesis) evolves short programs, compiles the best one and checks it against fresh examples. Add an independent specification to require a proof before SlopLang publishes the executable.
@@ -144,7 +164,10 @@ make slop slop-cross
 
 For a different problem, [define the mesh](examples/synthesis/geometry/ring.kn) in SlopLang and [score it](examples/synthesis/geometry/target.kn) by volume, dimensions, surface area or a simulator you supply.
 
-## What stops a build?
+</details>
+
+<details>
+<summary><a name="what-stops-a-build"></a><b>What stops a build?</b></summary>
 
 We tried [six edits in SlopLang and Rust](https://slop-lang.org/#safety). Three risked arithmetic errors. The others ignored an input, discarded a value or reused a live name. **SlopLang blocked all six by default.** Rust warned about two and built all six. With warnings denied, strict Clippy rules and shadowing checks, Rust also blocked all six. Both accepted every repair.
 
@@ -152,7 +175,10 @@ We tried [six edits in SlopLang and Rust](https://slop-lang.org/#safety). Three 
 
 [Reproduce the checks](bench/guardrails) · [Every result and tool version](bench/guardrails/results.md)
 
-## Agent skills
+</details>
+
+<details>
+<summary><a name="agent-skills"></a><b>Agent skills</b></summary>
 
 Use the [agent prompt](#give-your-agent-sloplang) to get started or [look up the docs and examples for a task](skills/README.md).
 
@@ -181,7 +207,10 @@ With your permission, `$slop-improve` can automatically file a reproducible issu
 
 </details>
 
-## What runs today
+</details>
+
+<details>
+<summary><a name="what-runs-today"></a><b>What runs today</b></summary>
 
 From x86-64 Linux, SlopLang can [build console programs](native/desktop) for Linux, macOS and Windows on both x86-64 and ARM64. Seven programs passed [105 checks on each target](docs/desktop-replay.json).
 
@@ -313,5 +342,7 @@ The [token study](docs/tokens.md) counts source and task briefs for three tasks 
 `make bench` also needs uv, GCC, G++, rustup, Cargo, rustfmt and Clippy. `make compare` adds Zig and the available comparison toolchains. `make tokens` runs the three-task suite. Local reports go in `build/`.
 
 The [website](docs/index.html) is static. With Z3 installed, run `make site` to regenerate nine proof outcomes and charts from the recorded data. After `make tokens`, use `make site-check` with Node.js installed to check for stale data and test the scoring rules. Run `npx wrangler deploy` from the repository root to publish `docs/` to [slop-lang.org](https://slop-lang.org/).
+
+</details>
 
 </details>
