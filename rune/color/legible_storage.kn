@@ -1,0 +1,5 @@
+  # Linear RGB scratch. Surface and foreground stay unquantized during search.
+  words lc_bg:f32[3];
+  words lc_rgb:f32[3];
+  words lc_lab:f32[3];
+  words lc_end:f32[3];

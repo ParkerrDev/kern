@@ -9,6 +9,8 @@ from string import Template
 
 from evaluation.micro import byte_prefix, single_search, two_fields
 from forms import source, table
+from rune.color.test_legible import CASES as contrast_rows
+from rune.color.test_multi import cases as contrast_cases
 from rune.rtl_nav.accents import batches as accent_batches, inventory
 from rune.rtl_nav.cases import batches as nav_batches, steps
 from rune.transport.replay import corpus
@@ -198,6 +200,8 @@ def rune():
             raise ValueError(f"Caption spellings produced different {arch} modules")
     return dict(traces=len(traces), events=sum(len(events) for _, _, events, _ in traces),
                 paragraphs=profiles, accents_per_profile=accents,
+                contrast_per_target=dict(fills=len(contrast_rows), text=2*len(contrast_rows),
+                                         multi=sum(1 for _ in contrast_cases())),
                 layouts_per_profile=layouts, transitions_per_profile=keys,
                 todo_o200k_base={name: int(r["o200k_base"]) for name, r in programs.items()})
 
@@ -302,6 +306,10 @@ def kern_tables(data):
     yield "\n# Latin accents per editor profile and Linux target. Layouts exclude the keyboard fields.\n"
     yield block("accents", "layouts fields transitions",
                 [(accents["layouts"], accents["fields"], accents["transitions"])])
+    contrast = playback["contrast_per_target"]
+    yield "\n# Packed Rune colors per Linux target. Two text colors per single fill.\n"
+    yield block("contrast", "fills text multi",
+                [(contrast["fills"], contrast["text"], contrast["multi"])])
     geo = data["geometry"]
     yield "\n# Wing coefficient in billionths. Body area in square millimeters.\n"
     yield block("geometry", "proposals wing_genetic wing_random body_genetic body_random",
@@ -388,6 +396,9 @@ def render(data):
         byte_count=f'{web["bytes"]:,}', growth=web["bytes"] - web["previous_bytes"],
         traces=data["rune"]["traces"], events=f'{data["rune"]["events"]:,}',
         layouts=data["rune"]["layouts_per_profile"], keys=f'{data["rune"]["transitions_per_profile"]:,}',
+        fills=data["rune"]["contrast_per_target"]["fills"],
+        text_colors=data["rune"]["contrast_per_target"]["text"],
+        multi_colors=f'{data["rune"]["contrast_per_target"]["multi"]:,}',
         accent_fields=data["rune"]["accents_per_profile"]["fields"],
         accent_keys=f'{data["rune"]["accents_per_profile"]["transitions"]:,}',
         decimal=f'{data["rune"]["todo_o200k_base"]["decimal"]:,}',

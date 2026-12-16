@@ -139,6 +139,12 @@ table accents {
   872 340 184140
 }
 
+# Packed Rune colors per Linux target. Two text colors per single fill.
+table contrast {
+  fills text multi
+  18 36 5220
+}
+
 # Wing coefficient in billionths. Body area in square millimeters.
 table geometry {
   proposals wing_genetic wing_random body_genetic body_random

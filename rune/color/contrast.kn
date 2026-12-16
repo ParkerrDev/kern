@@ -1,0 +1,126 @@
+  # Rune single-surface contrast. Include paint/srgb.kn for the exact
+  # binary32 transfer curve and color/legible_storage.kn for scratch.
+  proc lc_linear(byte_):f32 {
+    return from_bits32(u64(srgb_linear[byte_]));
+  }
+
+  proc lc_byte(v:f32) {
+    if v<=f32(0) { return 0; }
+    let key_=i64(to_bits(v));
+    var lo=0;
+    var hi=len(srgb_steps);
+    while lo<hi {
+      let mid=(lo+hi)/2;
+      if key_<srgb_steps[mid] { hi=mid; } else { lo=mid+1; }
+    }
+    return lo;
+  }
+
+  proc lc_over(base_:f32,channel_,alpha_):f32 {
+    let v=lc_linear(channel_);
+    if alpha_==255 { return v; }
+    return base_+(v-base_)*(f32(alpha_)/f32(255));
+  }
+
+  proc lc_blend_surface(base_,tint_) {
+    var i=2;
+    var x=base_;
+    var y=tint_/256;
+    while i>=0 {
+      lc_bg[i]=lc_over(lc_linear(x%256),y%256,tint_%256);
+      x=x/256;
+      y=y/256;
+      i=i-1;
+    }
+    return 0;
+  }
+
+  proc lc_luma(r:f32,g:f32,b:f32):f32 {
+    return (f32(2126)/f32(10000))*r+(f32(7152)/f32(10000))*g+(f32(722)/f32(10000))*b;
+  }
+
+  proc lc_ratio(x:f32,y:f32):f32 {
+    let bias=f32(1)/f32(20);
+    if x>y { return (x+bias)/(y+bias); }
+    return (y+bias)/(x+bias);
+  }
+
+  # Exponent seed and five double precision Newton steps for positive LMS.
+  proc lc_root(x:f32):f32 {
+    if x==f32(0) { return x; }
+    var v=f64(from_bits32(u64(i64(to_bits(x))/3+709921077)));
+    var i=0;
+    while i<5 {
+      v=(v+v+f64(x)/(v*v))/f64(3);
+      i=i+1;
+    }
+    return f32(v);
+  }
+
+  proc lc_cube(x:f32):f32 { return x*x*x; }
+
+  # Decimal matrix coefficients are rounded once to binary32.
+  proc lc_coeff(n,d):f32 { return f32(f64(n)/f64(d)); }
+
+  proc lc_forward(r:f32,g:f32,b:f32) {
+    let l=lc_root(lc_coeff(41222147,100000000)*r+lc_coeff(53633255,100000000)*g+lc_coeff(51445995,1000000000)*b);
+    let m=lc_root(lc_coeff(2119035,10000000)*r+lc_coeff(6806995,10000000)*g+lc_coeff(10739696,100000000)*b);
+    let s=lc_root(lc_coeff(8830246,100000000)*r+lc_coeff(28171885,100000000)*g+lc_coeff(6299787,10000000)*b);
+    lc_lab[0]=lc_coeff(21045426,100000000)*l+lc_coeff(7936178,10000000)*m-lc_coeff(4072047,1000000000)*s;
+    lc_lab[1]=lc_coeff(19779985,10000000)*l-lc_coeff(24285922,10000000)*m+lc_coeff(4505937,10000000)*s;
+    lc_lab[2]=lc_coeff(25904037,1000000000)*l+lc_coeff(78277177,100000000)*m-lc_coeff(80867577,100000000)*s;
+    return 0;
+  }
+
+  proc lc_inverse(light:f32,a:f32,b:f32,eps:f32) {
+    if a==f32(0) && b==f32(0) {
+      lc_rgb[0]=lc_cube(light);
+      lc_rgb[1]=lc_rgb[0];
+      lc_rgb[2]=lc_rgb[0];
+      return 1;
+    }
+    let l=lc_cube(light+lc_coeff(39633778,100000000)*a+lc_coeff(21580376,100000000)*b);
+    let m=lc_cube(light-lc_coeff(105561346,1000000000)*a-lc_coeff(6385417,100000000)*b);
+    let s=lc_cube(light-lc_coeff(8948418,100000000)*a-lc_coeff(12914855,10000000)*b);
+    lc_rgb[0]=lc_coeff(40767417,10000000)*l-lc_coeff(33077116,10000000)*m+lc_coeff(23096994,100000000)*s;
+    lc_rgb[1]=lc_coeff(26097574,10000000)*m-lc_coeff(1268438,1000000)*l-lc_coeff(34131938,100000000)*s;
+    lc_rgb[2]=f32(0)-lc_coeff(41960863,10000000000)*l-lc_coeff(7034186,10000000)*m+lc_coeff(17076147,10000000)*s;
+    var i=0;
+    while i<3 {
+      if lc_rgb[i]<f32(0)-eps || lc_rgb[i]>f32(1)+eps { return 0; }
+      if lc_rgb[i]<f32(0) { lc_rgb[i]=f32(0); }
+      if lc_rgb[i]>f32(1) { lc_rgb[i]=f32(1); }
+      i=i+1;
+    }
+    return 1;
+  }
+
+  proc lc_at(t:f32):f32 {
+    var light=lc_lab[0]+(lc_end[0]-lc_lab[0])*t;
+    if light>f32(1) { light=f32(1); }
+    let a=lc_lab[1]+(lc_end[1]-lc_lab[1])*t;
+    let b=lc_lab[2]+(lc_end[2]-lc_lab[2])*t;
+    if lc_inverse(light,a,b,f32(1)/f32(100000))==0 {
+      var lo=f32(0);
+      var hi=f32(1);
+      var i=0;
+      while i<24 {
+        let mid=(lo+hi)/f32(2);
+        if lc_inverse(light,a*mid,b*mid,f32(0))==1 { lo=mid; } else { hi=mid; }
+        i=i+1;
+      }
+      if lc_inverse(light,a*lo,b*lo,f32(0))==0 { fail("invalid gamut result"); }
+    }
+    return lc_luma(lc_rgb[0],lc_rgb[1],lc_rgb[2]);
+  }
+
+  proc lc_blend_text(ink_) {
+    var x=ink_/256;
+    var i=2;
+    while i>=0 {
+      lc_rgb[i]=lc_over(lc_bg[i],x%256,ink_%256);
+      x=x/256;
+      i=i-1;
+    }
+    return 0;
+  }

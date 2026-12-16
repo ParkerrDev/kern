@@ -1,0 +1,8 @@
+  # The caller supplies words lc_fills[N] and words lc_sorted:f32[N].
+  words lc_start:f32[3];
+  words lc_origin:f32[3];
+  var lc_darker:f64;
+  var lc_lighter:f64;
+  var lc_best_distance:f32;
+  var lc_best_ratio:f32;
+  var lc_best;

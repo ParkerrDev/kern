@@ -1,0 +1,171 @@
+  # Rune Kit legible_on_all. Sort only the linear luminances, keeping
+  # the first fill as the opaque base even when it has an alpha channel.
+  proc lc_sift(root_,count_) {
+    var i=root_;
+    let v=lc_sorted[i];
+    while i*2+1<count_ {
+      var child_=i*2+1;
+      if child_+1<count_ && lc_sorted[child_+1]>lc_sorted[child_] { child_=child_+1; }
+      if lc_sorted[child_]<=v { lc_sorted[i]=v; return 0; }
+      lc_sorted[i]=lc_sorted[child_];
+      i=child_;
+    }
+    lc_sorted[i]=v;
+    return 0;
+  }
+
+  proc lc_sort(count_) {
+    var i=count_/2;
+    while i>0 { i=i-1; lc_sift(i,count_); }
+    i=count_-1;
+    while i>0 {
+      let v=lc_sorted[i];
+      lc_sorted[i]=lc_sorted[0];
+      lc_sorted[0]=v;
+      lc_sift(0,i);
+      i=i-1;
+    }
+    return 0;
+  }
+
+  # Each surface excludes one interval. Walk the remaining windows in
+  # ascending order, retaining just the two edges closest to the seed.
+  proc lc_windows(count_,ratio_:f64,seed_:f64) {
+    let offset_=f64(1)/f64(20);
+    var lo=f64(0);
+    var i=0;
+    lc_darker=f64(0)-f64(1);
+    lc_lighter=f64(2);
+    while i<=count_ {
+      var hi=f64(1);
+      if i<count_ { hi=(f64(lc_sorted[i])+offset_)/ratio_-offset_; }
+      if lo<=hi {
+        if seed_>=lo && seed_<=hi { return 2; }
+        if seed_<lo { lc_lighter=lo; return 1; }
+        lc_darker=hi;
+      }
+      if i<count_ { lo=(f64(lc_sorted[i])+offset_)*ratio_-offset_; }
+      i=i+1;
+    }
+    if lc_darker>=f64(0) { return 1; }
+    return 0;
+  }
+
+  proc lc_reach(count_,cap_:f64):f64 {
+    var low_=f64(1);
+    var high_=cap_;
+    var i=0;
+    while i<36 {
+      let mid=(low_+high_)/f64(2);
+      if lc_windows(count_,mid,f64(0))==0 { high_=mid; } else { low_=mid; }
+      i=i+1;
+    }
+    return low_;
+  }
+
+  proc lc_worst(count_,y:f32):f32 {
+    var minimum_=f32(22);
+    var i=0;
+    while i<count_ {
+      let contrast_=lc_ratio(y,lc_sorted[i]);
+      if contrast_<minimum_ { minimum_=contrast_; }
+      i=i+1;
+    }
+    return minimum_;
+  }
+
+  proc lc_pack() {
+    return lc_byte(lc_rgb[0])*16777216+lc_byte(lc_rgb[1])*65536+lc_byte(lc_rgb[2])*256+255;
+  }
+
+  proc lc_distance():f32 {
+    lc_forward(lc_rgb[0],lc_rgb[1],lc_rgb[2]);
+    let dl_=lc_origin[0]-lc_lab[0];
+    let da_=lc_origin[1]-lc_lab[1];
+    let db_=lc_origin[2]-lc_lab[2];
+    return sqrt(dl_*dl_+da_*da_+db_*db_);
+  }
+
+  proc lc_toward(count_,edge_:f64,white_,tight_) {
+    let pole_=f32(white_);
+    lc_forward(pole_,pole_,pole_);
+    var i=0;
+    while i<3 {
+      lc_end[i]=lc_lab[i];
+      lc_lab[i]=lc_origin[i];
+      i=i+1;
+    }
+    var lo=f32(0);
+    var hi=f32(1);
+    i=0;
+    while i<24 {
+      let mid=(lo+hi)/f32(2);
+      let y=f64(lc_at(mid));
+      if (white_==1 && y>=edge_) || (white_==0 && y<=edge_) { hi=mid; }
+      else { lo=mid; }
+      i=i+1;
+    }
+    var score_=lc_worst(count_,lc_at(hi));
+    if tight_==1 {
+      let other_=lc_worst(count_,lc_at(lo));
+      if other_>score_ { score_=other_; }
+      else { score_=lc_worst(count_,lc_at(hi)); }
+    }
+    let distance_=lc_distance();
+    if distance_<lc_best_distance {
+      lc_best_distance=distance_;
+      lc_best_ratio=score_;
+      lc_best=lc_pack();
+    }
+    return 0;
+  }
+
+  proc lc_choose(count_,minimum_:f32) {
+    var goal_=f64(minimum_);
+    if goal_>f64(21) { goal_=f64(21); }
+    goal_=goal_*(f64(101)/f64(100));
+    let seed_=lc_luma(lc_start[0],lc_start[1],lc_start[2]);
+    var tight_=0;
+    var found_=lc_windows(count_,goal_,f64(seed_));
+    if found_==0 {
+      tight_=1;
+      let reach_=lc_reach(count_,goal_);
+      found_=lc_windows(count_,reach_,f64(seed_));
+    }
+    lc_forward(lc_start[0],lc_start[1],lc_start[2]);
+    var i=0;
+    while i<3 { lc_origin[i]=lc_lab[i]; lc_rgb[i]=lc_start[i]; i=i+1; }
+    let original_=lc_pack();
+    if found_!=1 { return original_; }
+    lc_best_distance=f32(10);
+    if lc_darker>=f64(0) { lc_toward(count_,lc_darker,0,tight_); }
+    if lc_lighter<=f64(1) { lc_toward(count_,lc_lighter,1,tight_); }
+    if tight_==1 && lc_worst(count_,seed_)>=lc_best_ratio { return original_; }
+    return lc_best;
+  }
+
+  # Preserve the original alpha if no correction is needed. Otherwise
+  # choose an opaque foreground over the first count_ packed RGBA fills.
+  proc lc_on_all(ink_,count_,minimum_:f32) {
+    if count_<0 || count_>len(lc_fills) || count_>len(lc_sorted) { fail("invalid contrast surface count"); }
+    if count_==0 || !isfinite(minimum_) || minimum_<=f32(1) { return ink_; }
+    let base_=lc_fills[0]/256;
+    var good_=1;
+    var i=0;
+    while i<count_ {
+      lc_blend_surface(base_,lc_fills[i]);
+      lc_blend_text(ink_);
+      if i==0 {
+        lc_start[0]=lc_rgb[0];
+        lc_start[1]=lc_rgb[1];
+        lc_start[2]=lc_rgb[2];
+      }
+      let y=lc_luma(lc_bg[0],lc_bg[1],lc_bg[2]);
+      lc_sorted[i]=y;
+      if lc_ratio(lc_luma(lc_rgb[0],lc_rgb[1],lc_rgb[2]),y)<minimum_ { good_=0; }
+      i=i+1;
+    }
+    if good_==1 { return ink_; }
+    lc_sort(count_);
+    return lc_choose(count_,minimum_);
+  }

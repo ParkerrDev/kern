@@ -1,0 +1,39 @@
+include "rune/paint/srgb.kn"
+task {
+  words lc_fills[4096];
+  words lc_sorted:f32[4096];
+  buf packet_[16384];
+  include "rune/color/legible_storage.kn"
+  include "rune/color/multi_storage.kn"
+  include "rune/color/contrast.kn"
+  include "rune/color/multi.kn"
+
+  proc take_(size_) {
+    var p=0;
+    while p<size_ {
+      let got_=read(0,packet_,p,size_-p);
+      if got_==0 {
+        if p==0 { return 0; }
+        fail("truncated contrast input");
+      }
+      p=p+got_;
+    }
+    return 1;
+  }
+
+  proc main() {
+    var cases_=0;
+    while cases_<65536 && take_(12)==1 {
+      let ink_=load32(packet_,0);
+      let n=load32(packet_,4);
+      let floor_=from_bits32(u64(load32(packet_,8)));
+      if n>len(lc_fills) || take_(4*n)==0 { fail("invalid surface list"); }
+      var i=0;
+      while i<n { lc_fills[i]=load32(packet_,4*i); i=i+1; }
+      store32(packet_,0,lc_on_all(ink_,n,floor_));
+      write(1,packet_,0,4);
+      cases_=cases_+1;
+    }
+    return 0;
+  }
+}

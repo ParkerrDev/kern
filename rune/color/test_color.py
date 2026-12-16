@@ -1,4 +1,5 @@
 """Replay rune-core color fixtures and compare with independent byte and rational oracles."""
+from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 from random import Random
@@ -80,6 +81,17 @@ def mix_cases():
             yield (*valid[:i], invalid, *valid[i + 1:]), -1
 
 
+def test_srgb8():
+    source = (HERE/"srgb8.kn").read_text().split("{", 1)[1].split("}", 1)[0]
+    values = list(map(int, source.split()))
+    assert len(values) == 256
+    for byte, got in enumerate(values):
+        c = Decimal(byte)/255
+        linear = c / Decimal("12.92") if byte <= 10 else ((c+Decimal(".055"))/Decimal("1.055"))**Decimal("2.4")
+        assert got == round(linear*100_000_000), byte
+    print("256 inverse sRGB channels passed")
+
+
 def test_color():
     for source, main, cases in (
         ("hex", None, list(hex_cases())),
@@ -91,4 +103,5 @@ def test_color():
 
 
 if __name__ == "__main__":
+    test_srgb8()
     test_color()

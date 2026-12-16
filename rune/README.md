@@ -68,7 +68,7 @@ Each row is a piece of an upstream library. The tests exercise external laws and
 | [Controls](controls) | Switch, toggle, checkbox and button activation |
 | [Accessibility](a11y) | Properties of resolved controls |
 | [Scale](scale) | Translation policies and two-edge pixel snapping in fixed point |
-| [Color](color) | Hex color parsing and premultiplied linear-light interpolation |
+| [Color](color) | Hex parsing, linear-light interpolation and [text contrast across backgrounds](color#text-contrast) |
 | [Paint](paint) | [Replay the Metal mark](paint#replay-the-metallang-mark). The CPU renderer draws clip masks, text from an atlas, gradients, strokes, shadows, [RGBA images](paint#rgba-images), [backdrop filters](paint#backdrop-filters), [Gaussian blur](paint#gaussian-layer-blur) and [transformed layers](paint#transformed-layers). All six [native desktop runs](../docs/paint-replay.json) matched 149 Rune frames plus 15 blur scenes, 28 image scenes and 17 backdrop scenes with independently calculated pixels. Separate x86-64 Linux and emulated ARM64 Linux tests covered 256 generated frames and 256 transformed versions. |
 | [Damage](damage) | Scroll copy regions and dirty coverage |
 | [Image](image) | Whole-pixel placement at rest |

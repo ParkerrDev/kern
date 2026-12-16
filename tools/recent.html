@@ -1,6 +1,6 @@
     <section class="container split" id="recent" aria-labelledby="recent-title">
       <div>
-        <div class="label"><time datetime="2026-12-15">15 December 2026</time> · Local studies</div>
+        <div class="label"><time datetime="2026-12-16">16 December 2026</time> · Local studies</div>
         <h2 id="recent-title">Recent results.</h2>
         <p>The WebAssembly compiler handles three adjacent readings in one pass. On x86-64, map writes take a shorter path until two keys need the same slot.</p>
         <p class="caption">These studies are exploratory. Follow the <a href="status.html">acceptance ledger</a> for milestone requirements.</p>
@@ -129,7 +129,8 @@ $comparisons
           <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/micro/candidate.md#repeated-byte-comparison">Read the method and regressions<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="rune-checks">
-          <summary>Rune playback, text and keyboard input</summary>
+          <summary>Rune text contrast, playback and keyboard input</summary>
+          <p>One text color can sit on a page and a tinted panel. When no color meets the requested contrast on both, Rune tries to improve the weaker contrast. On x86-64 Linux and emulated Arm64 Linux, Metal matched all $multi_colors <a href="https://github.com/ParkerrDev/metal-lang/blob/master/rune/color/test_multi.py">multi-surface results</a> and all $fills row fills and $text_colors text colors in the <a href="https://github.com/ParkerrDev/metal-lang/blob/master/rune/color/test_legible.py">single-surface checks</a>. These tests compare color values. They leave full screen rendering and accessibility open.</p>
           <p>Playback matched $events reference snapshots across $traces sequences with two ways of splitting requests. Linux ran on x86-64 and emulated Arm64. On macOS and Windows, emulation covered the linked code and excluded operating system startup and pipes.</p>
           <p>Rune exposed a selection highlight on the wrong side of an Arabic line break. After the fix, both Linux builds matched Rune on $layouts layouts and $keys key transitions per editor profile, including empty paragraphs. <a href="https://github.com/ParkerrDev/metal-lang/tree/master/rune/rtl_nav#hard-paragraph-breaks">Repeat the text checks</a>.</p>
           <p>With Latin accents enabled, the cursor moves over <code>é</code> in one step even when the file stores the <code>e</code> and its accent separately. Both Linux builds matched the saved Rune results for $accent_keys key presses across $accent_fields fields per editor profile. Stacked accents still need a fallback. <a href="https://github.com/ParkerrDev/metal-lang/tree/master/rune/rtl_nav#latin-accents">Replay the accent checks</a>.</p>

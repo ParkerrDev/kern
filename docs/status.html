@@ -32,7 +32,10 @@
     <p>Scoring hasn’t started. The contract lists 18 targets for the first milestone and 11 research targets. The <a href="#goals">project goals</a> also cover the Rune rewrite, desktop platforms and compact formats. The <a href="./#benchmarks">public measurements</a> remain exploratory.</p>
     </div>
     <aside class="updates" aria-labelledby="updates-title">
-      <h2 id="updates-title" class="label"><time datetime="2026-12-15">15 December 2026</time> · Local checks</h2>
+      <h2 id="updates-title" class="label"><time datetime="2026-12-16">16 December 2026</time> · Local checks</h2>
+      <p>Metal proved all 60 <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/language.md#when-two-conditions-choose-the-same-branch">conditional laws</a> locally, up from 24. Z3 rejected all 60 incorrect variants.</p>
+      <p>On x86-64, the <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/micro/map_front.md">batch map reader</a> beat its predecessor on 8 of 106 inputs in both timing modes. The other 98 were inconclusive. The program grew by 276 bytes and executed more instructions on 96 inputs. <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/micro/history/map_front/comparisons.csv">All comparisons</a></p>
+      <p>Metal matched Rune’s <a href="./#rune-checks">text contrast choices</a> across 5,220 combinations of text and backgrounds on x86-64 Linux and emulated Arm64 Linux. <a href="https://github.com/ParkerrDev/metal-lang/tree/master/rune/color#text-contrast">Replay the color checks</a>.</p>
       <p>In <a href="./#rolling-sums">256 WebAssembly rolling sum cases</a>, Metal led in 59, tied in 5 and lost 2 to Zig. The other 190 were uncertain. Both <a href="./#map-insertion">x86-64 map programs</a> led on whole-process time for 49 inputs. Five prepared cases slowed down against the prior writer.</p>
       <p>In <a href="./#rune-checks">mixed Arabic and Latin text</a>, enabling Latin accents lets the cursor move over a supported letter and its accent in one step. The original UTF-8 bytes stay intact. <a href="https://github.com/ParkerrDev/metal-lang/tree/master/rune/rtl_wrap#latin-accents">See which accents work</a>.</p>
       <div class="downloads">

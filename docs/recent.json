@@ -948,6 +948,11 @@
       "fields": 340,
       "transitions": 184140
     },
+    "contrast_per_target": {
+      "fills": 18,
+      "text": 36,
+      "multi": 5220
+    },
     "layouts_per_profile": 441,
     "transitions_per_profile": 315534,
     "todo_o200k_base": {

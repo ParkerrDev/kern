@@ -2697,6 +2697,7 @@ class Pilot(unittest.TestCase):
         rune = results["rune"]
         self.assertEqual((rune["traces"], rune["events"]), (83, 7629))
         self.assertEqual((rune["layouts_per_profile"], rune["transitions_per_profile"]), (441, 315534))
+        self.assertEqual(rune["contrast_per_target"], dict(fills=18, text=36, multi=5220))
         self.assertEqual(rune["accents_per_profile"], dict(layouts=872, fields=340, transitions=184140))
         for name in ("index", "status"):
             page = Page()

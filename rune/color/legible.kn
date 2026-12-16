@@ -1,0 +1,57 @@
+  # Packed RGB card and packed RGBA tint. Return the opaque row RGB.
+  proc lc_surface(base_,tint_) {
+    lc_blend_surface(base_,tint_);
+    return lc_byte(lc_bg[0])*65536+lc_byte(lc_bg[1])*256+lc_byte(lc_bg[2]);
+  }
+
+  proc lc_adjust(fg:f32,bg:f32,minimum_:f32) {
+    let own=fg<=bg;
+    let black_=lc_ratio(f32(0),bg);
+    let white_=lc_ratio(f32(1),bg);
+    var dark_=own;
+    if own && black_<minimum_ && black_<white_ { dark_=!own; }
+    if !own && white_<minimum_ && white_<black_ { dark_=!own; }
+    var pole_=f32(1);
+    if dark_ { pole_=f32(0); }
+    let reach=lc_ratio(pole_,bg);
+    if reach<minimum_ {
+      lc_rgb[0]=pole_;
+      lc_rgb[1]=pole_;
+      lc_rgb[2]=pole_;
+      return 0;
+    }
+    lc_forward(pole_,pole_,pole_);
+    var i=0;
+    while i<3 { lc_end[i]=lc_lab[i]; i=i+1; }
+    lc_forward(lc_rgb[0],lc_rgb[1],lc_rgb[2]);
+    var lo=f32(0);
+    var hi=f32(1);
+    if dark_!=own {
+      i=0;
+      while i<24 {
+        let mid=(lo+hi)/f32(2);
+        if (lc_at(mid)<=bg)==dark_ { hi=mid; } else { lo=mid; }
+        i=i+1;
+      }
+    }
+    var goal_=minimum_*(f32(101)/f32(100));
+    if goal_>reach { goal_=reach; }
+    hi=f32(1);
+    i=0;
+    while i<24 {
+      let mid=(lo+hi)/f32(2);
+      if lc_ratio(lc_at(mid),bg)>=goal_ { hi=mid; } else { lo=mid; }
+      i=i+1;
+    }
+    if lc_at(hi)<f32(0) { fail("negative contrast luminance"); }
+    return 0;
+  }
+
+  # Resolve packed RGBA text over the last lc_surface. Return opaque RGB.
+  proc lc_legible(ink_,minimum_:f32) {
+    lc_blend_text(ink_);
+    let bg=lc_luma(lc_bg[0],lc_bg[1],lc_bg[2]);
+    let fg=lc_luma(lc_rgb[0],lc_rgb[1],lc_rgb[2]);
+    if isfinite(minimum_) && lc_ratio(fg,bg)<minimum_ { lc_adjust(fg,bg,minimum_); }
+    return lc_byte(lc_rgb[0])*65536+lc_byte(lc_rgb[1])*256+lc_byte(lc_rgb[2]);
+  }
