@@ -1,0 +1,29 @@
+task {
+  var total;
+  buf data[256];
+
+  proc main() {
+    var pos = 1;
+    while pos < argc() {
+      let n = arg(pos, data);
+      total += n;
+      var i = 1;
+      var j = 1;
+      while j < n {
+        var l = i - 1;
+        var r = j;
+        while l >= 0 && r < n && data[l] == data[r] {
+          total += 1;
+          l -= 1;
+          r += 1;
+        }
+        let next = i + 1;
+        i = j;
+        j = next;
+      }
+      pos += 1;
+    }
+    say(total);
+    return 0;
+  }
+}

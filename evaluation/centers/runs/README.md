@@ -1,5 +1,8 @@
 # Counting palindromes around equal runs
 
+The [158-token follow-up](start.md) saves five tokens and compares
+eight programs on two input pools. The large-batch C lead remains.
+
 The [short program](short.kn) uses 163 o200k_base tokens, the same as
 the stepping control. At 4,096 arguments its median paired time fell
 14.2% and 12.0% in two sessions. The [C program](short.c) uses 170
