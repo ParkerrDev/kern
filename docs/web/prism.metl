@@ -1,21 +1,21 @@
-# Three displaced ribbons of light. The pointer changes their bend and separation.
+# Track the three ribbons in 1/32 units until the final color lookup.
 fn ribbon(n) = {
-  let d = clamp(n,0,32767)%256;
-  let r = min(d,256-d);
-  let line = 820/(r+5);
-  min(255,line+max(0,110-r*15)+max(0,46-r)*2)
+  let d = clamp(n,0,1048575)%8192;
+  let r = min(d,8192-d);
+  let line = 26240/(r+160);
+  min(255,line+max(0,3520-r*15)/32+max(0,1472-r)/16)
 }
 
 fn main(x,y,cx,cy,t) = {
-  let u = clamp(x,0,959)-480;
-  let v = clamp(y,0,399)-200;
-  let a = clamp(cx,0,959)-480;
-  let b = clamp(cy,0,399)-200;
-  let clock = clamp(t,0,1023);
-  let curve = u*u*(u-a)/245760-u/4;
-  let bend = (u+b)*(v+b)/384;
-  let line = 8192+v+curve+bend+clock;
-  let spread = (u-a)/6;
+  let u = clamp(x,0,1919)-960;
+  let v = clamp(y,0,799)-400;
+  let a = clamp(cx,0,1919)-960;
+  let b = clamp(cy,0,799)-400;
+  let clock = clamp(t,0,16383);
+  let curve = u*u*(u-a)/61440-u*4;
+  let bend = (u+b)*(v+b)/48;
+  let line = 8192*32+v*16+curve+bend+clock*2;
+  let spread = (u-a)*8/3;
   let red = ribbon(line+spread);
   let green = ribbon(line);
   let blue = ribbon(line-spread);

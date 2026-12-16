@@ -1,29 +1,32 @@
-# Parabolic half waves create a continuous elevation field.
+# Carry six fractional bits through the terrain. Rounding each wave to
+# whole heights moves the narrow contours by several pixels on gentle slopes.
 fn wave(n) = {
-  let i = clamp(n,0,32767)%512;
-  let j = i%256;
-  let h = j*(256-j)/128;
-  if i < 256 { h } else { -h }
+  let i = clamp(n,0,2097151)%32768;
+  let j = i%16384;
+  let h = j*(16384-j)/8192;
+  if i < 16384 { h } else { -h }
 }
 
 fn main(x,y,cx,cy,t) = {
-  let u = clamp(x,0,959);
-  let v = clamp(y,0,399);
-  let dx = u-clamp(cx,0,959);
-  let dy = v-clamp(cy,0,399);
-  let clock = clamp(t,0,1023);
-  let peak = 3700000/(dx*dx+dy*dy+12000);
-  let a = wave(u+v+clock+128);
-  let b = wave(1024+2*v+a/2-u/2);
-  let c = wave(1024+3*u/2+b+v/2);
-  let d = wave(512+u*3-v+a+b/2);
-  let h = 1024+a+b+c/2+d/4+peak;
-  let k = h%40;
-  let pen = max(0,5-min(k,40-k));
-  let ink = if h/40%5 == 0 { 34 } else { 20 };
-  let depth = clamp((h-720)/5,0,140);
-  let green = min(255,10+pen*ink+depth);
-  let blue = min(255,16+18*pen+depth/2);
-  let red = min(255,2+pen*ink/2+depth/7);
+  let col = clamp(x,0,1919);
+  let row = clamp(y,0,799);
+  let dx = col-clamp(cx,0,1919);
+  let dy = row-clamp(cy,0,799);
+  let peak = 947200000/(dx*dx+dy*dy+48000);
+  let u = col*32;
+  let v = row*32;
+  let clock = clamp(t,0,16383)*4;
+  let a = wave(u+v+clock+128*64);
+  let b = wave(1024*64+2*v+a/2-u/2);
+  let c = wave(1024*64+3*u/2+b+v/2);
+  let d = wave(512*64+u*3-v+a+b/2);
+  let h = 1024*64+a+b+c/2+d/4+peak;
+  let k = h%2560;
+  let pen = max(0,320-min(k,2560-k));
+  let ink = if (h+1280)/2560%5 == 0 { 34 } else { 20 };
+  let depth = clamp((h-720*64)/320,0,140);
+  let green = min(255,10+pen*ink/64+depth);
+  let blue = min(255,16+18*pen/64+depth/2);
+  let red = min(255,2+pen*ink/128+depth/7);
   4278190080+red+256*green+65536*blue
 }

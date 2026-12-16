@@ -8,7 +8,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "docs/web"
 OUT = ROOT / "build/metal-web.html"
-SHADERS = ("eclipse", "contours", "prism", "halftone")
+SHADERS = ("ripples-hd", "eclipse", "contours", "prism", "halftone")
 TEXTURES = ("metal.webp", "reflection.webp")
 
 
@@ -35,7 +35,7 @@ def bundle():
         page = page.replace(f'"{path}"', f'"{data(WEB / path, "image/svg+xml")}"')
     page = page.replace('href="../"', 'href="https://metal-lang.org/"')
     page = page.replace('href="../downloads/', 'href="https://metal-lang.org/downloads/')
-    assets = ["ripples.kn", "ripples.wasm", "ripples-simd.wasm", "header.mjs", "../effects/header-scalar.wasm"]
+    assets = ["ripples-hd-simd.wasm", "header.mjs", "../effects/header-scalar.wasm"]
     assets.extend(f"{name}.{ext}" for name in SHADERS for ext in ("metl", "wasm"))
     assets.extend(f"../effects/{name}.{ext}" for name in ("header", "motion") for ext in ("metl", "wasm"))
     types = {".wasm": "application/wasm", ".mjs": "text/javascript"}
@@ -51,13 +51,14 @@ def bundle():
     demo = (WEB / "demo.mjs").read_text()
     demo = re.sub(r"^import { loadHeader } from './header.mjs[?]v=[0-9a-f]{12}'\n", "", demo, flags=re.MULTILINE)
     if not (library.startswith("import { compileKern, createKernMap, workerRows } from './kern.mjs'")
-            and demo.startswith("import { loadMetal, loadMetalLibrary, supportsMetalTaskBatches } from './metal.mjs'")
+            and demo.startswith("import { compileMetal, loadMetal, loadMetalLibrary, supportsMetalTaskBatches } from './metal.mjs'")
             and demo.count("const embedded = {}") == 1):
         raise ValueError("Review the offline bindings and asset map")
     library = re.sub(r"^export ", "", library.partition("\n")[2], flags=re.MULTILINE)
     demo = demo.partition("\n")[2].replace("const embedded = {}", "const embedded = " + json.dumps(embedded))
     script = f"""<script type="module">
 {core}
+const compileMetal = compileKern
 const loadMetal = loadKern
 const {{ loadMetalLibrary, supportsMetalTaskBatches }} = (() => {{
 {library}

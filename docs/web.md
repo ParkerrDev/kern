@@ -12,7 +12,11 @@ Import the public API from `metal.mjs`. Keep all the SDK’s `.mjs` files in the
 
 Extract the archive and open `metal-web.html` to run all six examples offline. Each preview is a frame from the Metal program. Pick a preview, then move the pointer, tap or use arrow keys on the canvas. The Metal tab shows the running program and the JavaScript tab shows how to call it. The SDK includes the sources, compiled modules, textures and JavaScript and TypeScript bindings. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
-The [header](https://metal-lang.org/web/#header) uses the homepage [3D renderer](effects/header.metl) and [motion](effects/motion.metl) programs. It falls back to `header-scalar.wasm` on browsers without WebAssembly multi-memory. [Ripples](web/ripples.kn) selects SIMD when available. [Eclipse](web/eclipse.metl), [Contours](web/contours.metl), [Prism](web/prism.metl) and [Halftone](web/halftone.metl) each compile with the same command as Ripples. For example, run `./metal build docs/web/prism.metl --target wasm32 --batch -o docs/web/prism.wasm`.
+The [header](https://metal-lang.org/web/#header) uses the homepage [3D renderer](effects/header.metl) and [motion](effects/motion.metl) programs. It falls back to `header-scalar.wasm` on browsers without WebAssembly multi-memory. The gallery uses a 1920 × 800 canvas with the 1760 × 436 header centered inside it. Each of the other five examples computes all 1,536,000 pixels in Metal. For smaller displays the gallery halves both dimensions in steps, using the screen’s pixel density to select the output size. Each 480 × 200 preview comes from the same renderer.
+
+[Ripples](web/ripples-hd.metl) selects SIMD when available. [Eclipse](web/eclipse.metl), [Contours](web/contours.metl), [Prism](web/prism.metl) and [Halftone](web/halftone.metl) each compile with the same command as Ripples. For example, run `./metal build docs/web/prism.metl --target wasm32 --batch -o docs/web/prism.wasm`.
+
+The five animated programs take pointer coordinates in the 1920 × 800 frame and a phase from 0 to 16383. Run `./metal build docs/web/ripples-hd.metl --target wasm32 --batch --simd -o docs/web/ripples-hd-simd.wasm` to rebuild the vector version. The original [benchmark shader](web/ripples.kn) keeps its own inputs and binaries.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/metal-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
@@ -555,9 +559,9 @@ make solver
 make wasm
 ```
 
-To open the demo offline, run `python3 tools/web_demo.py` and open `build/metal-web.html`. The gallery embeds both ripple modules, the other five examples and their source. It works without a server.
+To open the demo offline, run `python3 tools/web_demo.py` and open `build/metal-web.html`. The gallery embeds both high-resolution ripple modules, the other five examples and their source. It works without a server.
 
-The build target compiles [ripples.kn](web/ripples.kn) into `build/ripples.wasm` and `build/ripples-simd.wasm`. The postcondition requires an opaque 32-bit pixel. The interactive example supplies the center and phase as extra arguments. The host owns the DOM, animation clock and input events. Metal computes the pixels.
+The build target compiles [ripples.kn](web/ripples.kn) into `build/ripples.wasm` and `build/ripples-simd.wasm`. The postcondition requires an opaque 32-bit pixel. This benchmark example supplies the center and phase as extra arguments. The host owns the DOM, animation clock and input events. Metal computes the pixels.
 
 ```js
 const kernel = await loadMetal({

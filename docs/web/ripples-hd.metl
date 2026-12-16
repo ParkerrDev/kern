@@ -1,0 +1,19 @@
+# Two wave sources on a 1920 by 800 canvas. Keep four fractional bits
+# of phase through both crests so the rings fade between samples.
+fn main(x,y,cx,cy,t) ens 4278190080 <= out <= 4294967295 = {
+  let u = clamp(x,0,1919);
+  let v = clamp(y,0,799);
+  let dx = u-clamp(cx,0,1919);
+  let dy = v-clamp(cy,0,799);
+  let phase = clamp(t,0,16383);
+  let a = (dx*dx+dy*dy)/128;
+  let sx = u-520;
+  let sy = v-350;
+  let b = (sx*sx+sy*sy)/192;
+  let p = (a+phase)%512;
+  let q = (b+16384-phase)%512;
+  let i = max(0,64-min(p,512-p));
+  let j = max(0,64-min(q,512-q));
+  let glow = min(128,2*i+j);
+  4279109895+glow*28/16+256*(glow*29/16)+65536*(glow*30/16)
+}

@@ -455,6 +455,28 @@ for (const name of ['paint', 'paint-compact']) {
     assert.equal(hash(result.output), expected, file)
   }
 }
+// Probe the far half of the gallery. A larger canvas alone would stretch the
+// last column and row of each old shader across this whole region.
+for (const name of ['ripples-hd', 'eclipse', 'contours', 'prism', 'halftone']) {
+  const scalar = await load(name, false)
+  const frame = scalar.prepareRender(1920, 800)
+  const simd = name === 'ripples-hd' && supportsMetalSIMD() && await load('ripples-hd-simd', false)
+  for (const uniforms of [[1240,410,0], [0,0,321], [1919,799,16383]]) {
+    const pixels = frame.run(...uniforms)
+    if (simd) assert.deepEqual(simd.render(1920, 800, ...uniforms), pixels)
+    const rgba = new DataView(pixels.buffer, pixels.byteOffset, pixels.byteLength)
+    const colors = new Set()
+    for (let y = 412; y < 800; y += 29) {
+      for (let x = 1055; x < 1920; x += 32) {
+        const color = rgba.getUint32((y * 1920 + x) * 4, true)
+        assert.equal(BigInt(color), scalar.run(x, y, ...uniforms), name)
+        assert.equal(color >>> 24, 255)
+        colors.add(color)
+      }
+    }
+    assert.ok(colors.size > 8, name)
+  }
+}
 const shader = await load('ripples', false)
 const view = shader.render(32, 16, 10, 8, 0)
 assert.equal(view.length, 2048)

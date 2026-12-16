@@ -44,6 +44,12 @@ def compile_examples(work):
         files[binary.name] = binary.read_bytes()
         if files[binary.name] != source.with_suffix(".wasm").read_bytes():
             raise ValueError(f"Rebuild the browser example {source.name} before publishing")
+    simd = work / "ripples-hd-simd.wasm"
+    subprocess.run([ROOT / "metal", "build", "docs/web/ripples-hd.metl", "--target", "wasm32",
+                    "--batch", "--simd", "-o", simd], cwd=ROOT, check=True, timeout=30)
+    files[simd.name] = simd.read_bytes()
+    if files[simd.name] != (ROOT / "docs/web" / simd.name).read_bytes():
+        raise ValueError(f"Rebuild the browser example {simd.name} before publishing")
     for name in web_demo.TEXTURES:
         files[name] = (ROOT / "docs" / name).read_bytes()
     for name, methods in (("motion", ("position", "aim", "ease", "sparkle")),

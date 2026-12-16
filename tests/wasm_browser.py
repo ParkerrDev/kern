@@ -712,12 +712,19 @@ def test_vector(page):
 def check_gallery(page):
     canvas = page.locator("#screen")
     page.wait_for_function("document.querySelectorAll('.examples img').length === 6")
+    page.wait_for_function("""[...document.querySelectorAll('.examples img')].every(img =>
+      img.naturalWidth === 480 && img.naturalHeight === 200)""")
+    assert canvas.evaluate("""c => {
+      const pixels = c.getBoundingClientRect().width * devicePixelRatio
+      return c.width === (pixels <= 480 ? 480 : pixels <= 960 ? 960 : 1920) &&
+             c.height * 12 === c.width * 5
+    }""")
     links = page.locator(".examples a")
     assert links.count() == 6
     for name in ("header", "eclipse", "contours", "prism", "halftone", "ripples"):
         page.locator(f'.examples a[href="#{name}"]').click()
         page.wait_for_selector(f'.examples a[href="#{name}"][aria-current]')
-        source = {"header": "effects/header.metl", "ripples": "web/ripples.kn"}.get(name, f"web/{name}.metl")
+        source = {"header": "effects/header.metl", "ripples": "web/ripples-hd.metl"}.get(name, f"web/{name}.metl")
         page.wait_for_function("""s => document.querySelector('#source').textContent === s &&
           document.querySelector('output').textContent.includes('ms compute')""",
                                arg=(ROOT / source).read_text())
@@ -727,7 +734,10 @@ def check_gallery(page):
         canvas.press("ArrowLeft")
         page.wait_for_function("data => document.querySelector('#screen').toDataURL() !== data", arg=before)
         page.locator('[data-code="js"]').click()
-        assert "loadMetal" in page.locator("#source").text_content()
+        snippet = page.locator("#source").text_content()
+        assert "loadMetal" in snippet
+        w, h = (1760, 436) if name == "header" else (1920, 800)
+        assert f"canvas.width = {w}" in snippet and f"canvas.height = {h}" in snippet
         page.locator('[data-code="metal"]').click()
         assert page.locator("#source").text_content() == (ROOT / source).read_text()
     page.locator("#play").click()
@@ -737,7 +747,7 @@ def check_gallery(page):
 
 
 def test_offline_shader(browser):
-    names = ("ripples.wasm", "ripples-simd.wasm")
+    names = ("ripples-hd.wasm", "ripples-hd-simd.wasm")
     with ZipFile(ROOT / "downloads/metal-web.zip") as sdk:
         demo = sdk.read("metal-web/metal-web.html")
         binaries = {name:sdk.read("metal-web/" + name) for name in names}
@@ -751,9 +761,11 @@ def test_offline_shader(browser):
 
 
 def check_offline_shader(browser, file, binaries, selected):
-    page = browser.new_page(offline=True, reduced_motion="reduce", viewport={"width": 360, "height": 800})
+    # A dense phone keeps the full backing image for exact pixel comparison.
+    page = browser.new_page(offline=True, reduced_motion="reduce", device_scale_factor=3,
+                            viewport={"width": 390, "height": 800})
     try:
-        if selected == "ripples.wasm":
+        if selected == "ripples-hd.wasm":
             page.add_init_script("WebAssembly.validate = () => false")
         page.add_init_script("""{
           const fetchBytes = window.fetch.bind(window)
@@ -798,9 +810,9 @@ def check_offline_shader(browser, file, binaries, selected):
         assert saved.value.suggested_filename == selected
         assert saved.value.path().read_bytes() == binaries[selected]
         with page.expect_download() as source:
-            page.locator('a[download="ripples.metl"]').click()
-        assert source.value.suggested_filename == "ripples.metl"
-        assert source.value.path().read_bytes() == (ROOT / "web/ripples.kn").read_bytes()
+            page.locator('a[download="ripples-hd.metl"]').click()
+        assert source.value.suggested_filename == "ripples-hd.metl"
+        assert source.value.path().read_bytes() == (ROOT / "web/ripples-hd.metl").read_bytes()
         assert not failed, failed
         # Reduced motion freezes the initial phase. Check every displayed pixel
         # against a fresh instance of the standalone scalar module.
@@ -811,11 +823,12 @@ def check_offline_shader(browser, file, binaries, selected):
           const {width,height} = canvas
           const size = width * height * 4
           memory.grow(Math.ceil(size/65536) - memory.buffer.byteLength/65536)
-          render(width,height,620n,205n,0n)
+          if (width !== 1920 || height !== 800) return false
+          render(width,height,1240n,410n,0n)
           const expected = new Uint8Array(memory.buffer,0,size)
           const pixels = canvas.getContext('2d').getImageData(0,0,width,height).data
           return pixels.every((v,i) => v === expected[i])
-        }""", list(binaries["ripples.wasm"]))
+        }""", list(binaries["ripples-hd.wasm"]))
         check_gallery(page)
         assert not failed, failed
     finally:

@@ -2,6 +2,8 @@
 
 Open **metallang-paint.html** to render a scene, open **metallang-paint-compact.html** for a smaller memory budget or open **metal-web.html** to try Ripples, Header, Eclipse, Contours, Prism and Halftone. Select a preview to run the program and inspect its Metal source. Move the pointer, tap or use the arrow keys on the canvas. These files work offline.
 
+The gallery shades a 1920 by 800 frame, with the 1760 by 436 header centered inside it. On smaller displays it halves the frame in steps to keep narrow curves visible. The five animated programs take pointer coordinates in frame pixels and a phase from 0 to 16383. The gallery uses `ripples-hd.metl` with `ripples-hd.wasm` or `ripples-hd-simd.wasm`. The benchmark still uses `ripples.kn` and the original modules.
+
 Run `node check.mjs` to check the packaged programs. The examples include source and compiled WebAssembly. Each module imports nothing. The compiler is a separate Linux tool.
 
 Import the public API from `metal.mjs`. Keep all the SDK’s `.mjs` files in the same directory. Older imports from `slop.mjs`, `kern.mjs`, `library.mjs` and `chunks.mjs` still work. The APIs share the same implementation and Wasm formats.
@@ -15,10 +17,11 @@ import { loadMetalLibrary, supportsMetalTaskBatches } from './metal.mjs'
 import { loadHeader } from './header.mjs'
 
 const setup = await loadHeader(loadMetalLibrary, supportsMetalTaskBatches(), name => './' + name)
-const frame = setup(880, 218)
+const frame = setup(1760, 436)
 const canvas = document.querySelector('canvas')
-canvas.width = 880
-canvas.height = 218
+canvas.width = 1760
+canvas.height = 436
+canvas.style.maxWidth = '100%'
 canvas.getContext('2d').putImageData(frame(6650, 4468), 0, 0)
 ```
 
