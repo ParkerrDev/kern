@@ -1,6 +1,6 @@
 """Rebuild stream primitives with WABT. End users only need the checked-in include.
 
-Each template is a leaf. Only dropbefore needs a private shuffle table.
+Each template is a leaf. dropbefore uses shuffle controls and crcbytes uses four polynomial tables.
 Use full-width unsigned bounds before computing any i32 address. The
 Wasm stream ABI limits all internal storage to 512 MiB.
 """
@@ -793,6 +793,43 @@ def dropbefore(vector):
     local.get $dest local.get $base i32.sub i64.extend_i32_u"""
 
 
+def crcbytes():
+    # The linker appends the address of the first table. Each byte
+    # controls a separate lookup. The first byte advances four steps.
+    lanes = []
+    for i in range(4):
+        lanes.append(f"""
+        local.get $base local.get $key i32.const {8*i} i32.shr_u
+        i32.const 255 i32.and i32.const 2 i32.shl i32.add
+        i32.load offset={1024*(3-i)} align=1""")
+        if i:
+            lanes.append(" i32.xor")
+    return f"""
+    (local $ap i32) (local $left i32) (local $crc i32) (local $base i32) (local $key i32)
+    {bounds()}
+    local.get $prior i64.const 4294967295 i64.gt_u if unreachable end
+    local.get $prior i32.wrap_i64 i32.const -1 i32.xor local.set $crc
+    local.get $table i32.wrap_i64 local.set $base
+    local.get $n i32.wrap_i64 local.tee $left i32.const 4 i32.ge_u if
+      loop
+        local.get $ap i32.load align=1 local.get $crc i32.xor local.set $key
+        {"".join(lanes)} local.set $crc
+        local.get $ap i32.const 4 i32.add local.set $ap
+        local.get $left i32.const 4 i32.sub local.tee $left i32.const 4 i32.ge_u br_if 0
+      end
+    end
+    local.get $left if
+      loop
+        local.get $base local.get $ap i32.load8_u local.get $crc i32.xor
+        i32.const 255 i32.and i32.const 2 i32.shl i32.add i32.load align=1
+        local.get $crc i32.const 8 i32.shr_u i32.xor local.set $crc
+        local.get $ap i32.const 1 i32.add local.set $ap
+        local.get $left i32.const 1 i32.sub local.tee $left br_if 0
+      end
+    end
+    local.get $crc i32.const -1 i32.xor i64.extend_i32_u"""
+
+
 def helpers():
     # Adapter indices follow t_builtin. The last field is the optional SIMD body.
     one = "a acap i n"
@@ -817,6 +854,7 @@ def helpers():
     yield 53, one + " x y", dropbefore(False), dropbefore(True)
     yield 54, "fd " + one, write(True), None
     yield 56, one + " v skip", find_skip(False), find_skip(True)
+    yield 57, one + " prior table", crcbytes(), None
     yield 63, one + " b bcap width", find_run(False), find_run(True)
 
 

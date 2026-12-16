@@ -1,4 +1,4 @@
-"""Differential and boundary checks for native incremental IEEE CRC-32."""
+"""Differential and boundary checks for incremental IEEE CRC-32."""
 from pathlib import Path
 import random
 import struct
@@ -71,7 +71,7 @@ def rejection_cases():
 def check_crc(work):
     replay_model(work, "CrcBytes", {
         "propext": "compose multipliers",
-        "propext, Quot.sound": "linear distribute cancel_shift multiply fold batch",
+        "propext, Quot.sound": "linear distribute cancel_shift word lookup multiply fold batch",
     })
     inputs, expected = bytearray(), bytearray()
     for raw in samples():
@@ -96,10 +96,10 @@ def check_crc(work):
         build(work, arch, "task {buf x[1];proc main(){return crcbytes(x,0,1,0u);}}", "E10")
         print(arch, len(inputs)//536, "whole and split CRCs,", len(list(rejection_cases())),
               "range rejections per build and CPU mode")
-    src.write_text("task {buf input[16];proc chunk(n){return crcbytes(input,0,n,0);}proc main(){return 0;}}")
-    bad = subprocess.run([ROOT/"kern-cross", "build", src, "--target", "wasm32", "--io", "--stream",
-                          "--chunks", "-o", work/"crc.wasm"], capture_output=True, timeout=10)
-    require(bad.returncode and b"E09 crcbytes requires a native target" in bad.stderr, bad.stderr)
+    (work/"inputs").write_bytes(inputs)
+    (work/"answers").write_bytes(expected)
+    (work/"invalid").write_bytes(b"".join(rejection_cases()))
+    subprocess.run(["node", "tests/wasm_crcbytes.mjs", work], cwd=ROOT, check=True, timeout=30)
 
 
 if __name__ == "__main__":

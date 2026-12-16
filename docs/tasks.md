@@ -472,7 +472,7 @@ Use these operations on untyped byte buffers, including read-only borrows. Each 
 | Expression | Result | Rule |
 | --- | --- | --- |
 | `cmpbytes(a,i,b,j,n)` | `i64` | Compare the two `n`-byte slices in unsigned byte order. Return -1, 0 or 1. The first differing byte decides. The slices may overlap. |
-| `crcbytes(b,i,n,prior)` | `i64` | Compute the [IEEE CRC-32](../native/task/codecs.md#crcbytesinput-start-n-prior) of `n` bytes. Use 0 for the first slice and the previous result for each following slice. Linux native targets only. |
+| `crcbytes(b,i,n,prior)` | `i64` | Compute the [IEEE CRC-32](../native/task/codecs.md#crcbytesinput-start-n-prior) of `n` bytes. Use 0 for the first slice and the previous result for each following slice. Available on x86-64, AArch64 and WebAssembly. |
 | `sum64(b,i,n)` | `i64` | Read signed little-endian words, starting from a zero total. Stop at the first signed overflow. |
 | `wrap_sum64(b,i,n)` | `u64` | Add unsigned little-endian words modulo 2^64. |
 

@@ -2,31 +2,8 @@
     return 65536 * png_short(pos) + png_short(pos + 2);
   }
 
-  proc crc_init() {
-    var i = 0;
-    while i < 256 {
-      var v = u64(i);
-      var j = 0;
-      while j < 8 {
-        if bit(v, 1u) != 0u { v = bxor(shr(v, 1), 3988292384u); }
-        else { v = shr(v, 1); }
-        j = j + 1;
-      }
-      crc_table[i] = i64(v);
-      i = i + 1;
-    }
-    return 0;
-  }
-
   proc valid_crc(start, end) {
-    var crc = 4294967295u;
-    var i = start;
-    while i < end {
-      let index = i64(bit(bxor(crc, u64(data[i])), 255u));
-      crc = bxor(shr(crc, 8), u64(crc_table[index]));
-      i = i + 1;
-    }
-    if bxor(crc, 4294967295u) != u64(png_word(end)) { return 64; }
+    if crcbytes(data, start, end - start, 0) != png_word(end) { return 64; }
     return 0;
   }
 
@@ -144,7 +121,7 @@
 
   proc main() {
     if receive() != 0 || load32(header, 12) != 1 { return 64; }
-    if crc_init() != 0 || png_header() != 0 || scan() != 0 || frames == 0 { return 64; }
+    if png_header() != 0 || scan() != 0 || frames == 0 { return 64; }
     let offset = 12 + 8 * frames;
     if sample(from_bits64(load64(queries, 0)), load32(header, 8), offset) != 0 { return 64; }
     if render_png(load32(result, offset)) != 0 { return 64; }

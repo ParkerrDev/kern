@@ -1343,10 +1343,7 @@ t_try_builtin:
 1:
     cmp r12,T_CRCBYTES
     jne 1f
-    cmp qword ptr [wasm_target],0
-    je 2f
-    error "E09 crcbytes requires a native target"
-2:  mov r12d,TB_CRCBYTES
+    mov r12d,TB_CRCBYTES
     jmp .Ltb_signature
 1:
     cmp r12,T_WORDSPANS

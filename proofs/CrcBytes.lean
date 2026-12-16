@@ -44,6 +44,18 @@ theorem cancel_shift (k n x : Nat) :
       simp [step]
     rw [Nat.shiftLeft_add, Nat.add_succ, advance, back, ih]
 
+/-- A little-endian word after mixing in the running state. The four
+    tables advance the low byte by 32 bits and the high byte by 8. -/
+theorem word (a b c d : Nat) :
+    advance 32 (a ^^^ (b <<< 8) ^^^ (c <<< 16) ^^^ (d <<< 24)) =
+    advance 32 a ^^^ advance 24 b ^^^ advance 16 c ^^^ advance 8 d := by
+  rw [distribute, distribute, distribute, cancel_shift 24 8, cancel_shift 16 16,
+      cancel_shift 8 24]
+
+theorem lookup (base lane index : Nat) (l : lane < 4) (i : index < 256) :
+    base + 1024 * (3 - lane) + 4 * index + 4 ≤ base + 4096 := by
+  omega
+
 /-- The low bit of the multiplier is the head of the list. -/
 def product (a : Nat) : List Bool → Nat
   | [] => 0

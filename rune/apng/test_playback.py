@@ -36,6 +36,23 @@ class Playback(unittest.TestCase):
                 self.assertEqual(result["rejected"], 124)
                 self.assertEqual(result["pixels"], 63152)
 
+    def test_late_checksums(self):
+        original, extended, *bad = f.late_checksums()
+        for arch, programs in self.commands.items():
+            for name, cmd in programs.items():
+                with self.subTest(arch=arch, name=name):
+                    def draw(image):
+                        return subprocess.check_output(
+                            cmd, input=protocol.pack(image, 1, (0,)), timeout=10
+                        )
+
+                    self.assertEqual(draw(original), draw(extended))
+                    rows = [
+                        (name, str(i), protocol.pack(image, 1, (0,)), None)
+                        for i, image in enumerate(bad)
+                    ]
+                    self.assertEqual(replay.check(programs, rows)["rejected"], len(bad))
+
     def test_subframe_pitch(self):
         # The second row starts after 17 storage pixels in the pinned
         # decoder. Only 7 frame pixels precede it in the compact layout.

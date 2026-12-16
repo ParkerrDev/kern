@@ -12,7 +12,7 @@
     }
     if frames == 0 { return 64; }
     if magic == 944130375 { return render(frames - 1); }
-    if crc_init() != 0 || png_header() != 0 { return 64; }
+    if png_header() != 0 { return 64; }
     return render_png(frames - 1);
   }
 

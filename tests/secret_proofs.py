@@ -52,7 +52,7 @@ PINS = {
     "utilities/lfetch.kn": "1d6593ae996ed169d383f080238186fd89ff200a9672ac8431e1c37210c02f9a",
     "src/task.s": "74dc823955d223054a3b22badb902e6bf98701e3c691da61a65d179deefba8fb",
     "src/task_borrow.s": "733d9571bd090bb81fbe437cd898af6da5b1e75d0539056d39a95a559008c911",
-    "src/task_expr.s": "3bdef44d32d50b5becee198f87f336ab1e76e82ad169eae7b2671cb85252effe",
+    "src/task_expr.s": "444e404a67f9bbc45495d734f20fc00a3141fee066d1f7739f38a58e5fb8012a",
     "src/task_word.s": "a8eb973eae123a14331107871ebcd3cc9a8b712fc639ebe6deb21e3d6ce2c2c9",
     "src/task_registers.s": "5dbe4d319cb384c6ad054bc312d678c1d9673c78a71a9a4bf692af10f823e888",
     "src/task_opt.s": "22b2afca83dba726e3ede4ebedfd61897fbd9ca715668a7e6f5afc3de56133b4",

@@ -25,6 +25,10 @@ ws_internal: .skip F_MAX/8
 ws_indices: .skip (TA_FINDRUN+1)*4
 .balign 8
 ws_pack_table: .quad 0
+# Native adapter IDs extend beyond the stream linker's 64-bit bitmap.
+# Slot 57 is private to this linker, next to find_skip at 56.
+.equ WS_CRCBYTES,57
+ws_crc_address: .quad 0
 ws_vectors: .quad 0
 ws_errors: .quad 0
 ws_return_end: .quad 0
@@ -451,7 +455,11 @@ ws_count_small:
 # the next site. Distances fit in 32 bits inside the 16 MiB body area.
 # Keep the order explicit. A literal or table can contain any byte.
 w_stream_adapter:
-    cmp rax,19
+    cmp rax,TA_CRCBYTES
+    jne 1f
+    mov eax,WS_CRCBYTES
+    jmp .Lws_request
+1:  cmp rax,19
     jne .Lws_generic
     cmp qword ptr [w_simd],0
     je .Lws_generic
@@ -564,6 +572,23 @@ ws_tail_write:
 # public entry point. Descriptors hold the adapter, arity and two
 # (address, length) pairs. A zero SIMD address keeps the scalar body.
 .include "src/wasm_ops.inc"
+
+# Four reflected IEEE CRC-32 tables, indexed by the low byte first.
+.pushsection .rodata
+ws_crc:
+    .irp steps,8,16,24,32
+        .set .Lws_crc_i,0
+        .rept 256
+            .set .Lws_crc_t,.Lws_crc_i
+            .rept \steps
+                .set .Lws_crc_t,(.Lws_crc_t >> 1) ^ ((0 - (.Lws_crc_t & 1)) & 0xedb88320)
+            .endr
+            .long .Lws_crc_t
+            .set .Lws_crc_i,.Lws_crc_i+1
+        .endr
+    .endr
+.equ ws_crc_size,.-ws_crc
+.popsection
 ws_link:
     mov ebx,offset ws_library
 .Lws_next:
@@ -903,12 +928,22 @@ ws_raw_body:
     pop rsi
     jmp .Lws_advance
 .Lws_normal_call:
-    mov al,0x10
+    # Append a compiler-owned address as argument six. Resolve it only
+    # after every list has a location and before publishing the call.
+    cmp byte ptr [r9],WS_CRCBYTES
+    jne 2f
+    push rsi
+    mov rax,[ws_crc_address]
+    call w_const
+    pop rsi
+2:  mov al,0x10
     call w_byte
     movzx eax,byte ptr [r9]
     cmp eax,TA_FINDRUN
     je 1f
     cmp eax,TA_FIND_SKIP
+    je 1f
+    cmp eax,WS_CRCBYTES
     je 1f
     cmp eax,WS_TAIL_WRITE
     ja stream_policy
@@ -941,8 +976,18 @@ ws_seal_index:
 
 w_stream_finish:
     save
-    # Place the SIMD shuffle controls after all task lists. Global 4
-    # points just beyond this table, even for direct-input chunks.
+    # Lists first, then the optional CRC table, then the optional
+    # shuffle controls. The shuffle helper counts back from global 4.
+    bt qword ptr [ws_needed],WS_CRCBYTES
+    jnc 2f
+    mov rax,[t_bytes]
+    add rax,[ws_table_bytes]
+    mov [ws_crc_address],rax
+    add rax,ws_crc_size
+    cmp rax,536870912
+    ja large
+    add qword ptr [ws_table_bytes],ws_crc_size
+2:
     cmp qword ptr [w_simd],0
     je 1f
     bt qword ptr [ws_needed],TA_DROPBEFORE
@@ -1451,7 +1496,12 @@ ws_data:
     mov rbx,[rbx+LIST_LINK]
     test rbx,rbx
     jnz 1b
-3:  cmp qword ptr [ws_pack_table],0
+3:  cmp qword ptr [ws_crc_address],0
+    je 5f
+    mov esi,offset ws_crc
+    mov ecx,ws_crc_size
+    call w_copy
+5:  cmp qword ptr [ws_pack_table],0
     je 4f
     mov esi,offset ws_pack
     mov ecx,ws_pack_size

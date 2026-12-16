@@ -15,6 +15,12 @@ python3 -B -m rune.animated build/poster.png --apng build/apng --plays 1 --at 0.
 
 Frame 1 has blue at the top left and green at the bottom right. The other four pixels are transparent black. No red pixels from the poster appear. The frame ends at 0.057 seconds. Choose a fresh output filename on each run.
 
+## WebAssembly
+
+Run `make -j1 kern` and `python3 -B -m rune.apng.build --target wasm32 -o build/apng.wasm` for the single-frame stream. The [Node replay](../animated/test_web.py) covers both disposal variants. For multiple frames, see [the JavaScript cache reader](../playback#read-a-cache-in-javascript).
+
+Both decoders and the playback cache use [the checked CRC operation](../../native/task/codecs.md#crcbytesinput-start-n-prior). Removing the per-task lookup table saves 2,048 bytes of native task storage in each program. The compiler supplies its own tables. Relative to the previous Metal loop, the two single-frame Wasm modules each grew by 4,011 bytes and the cache module grew by 4,001 bytes. The default single-frame native code also grew by 1,224 bytes on x86-64 and 3,760 on AArch64. These are local size comparisons against [the earlier sources](https://github.com/ParkerrDev/metal-lang/tree/07849c18/rune/apng). Playback speed is unmeasured.
+
 ## Two different results for the same pixel
 
 The [overlap example](fixtures.py) starts with two red pixels. The next frame paints the left pixel green and asks to clear it after display. A blue update then asks to restore the previous value there. Finally the right pixel turns green.

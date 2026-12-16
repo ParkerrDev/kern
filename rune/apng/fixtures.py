@@ -101,6 +101,19 @@ def animation(w, h, *frames, poster=None):
     return b"".join(parts) + chunk(b"IEND")
 
 
+def late_checksums():
+    """An ancillary chunk after IDAT, then corruptions with the original CRC."""
+    image = dict(containers())["single"]
+    data = chunk(b"raNd", bytes(range(256)) * 16 + b"xyz")
+    yield image
+    yield image[:-12] + data + image[-12:]
+    # Offsets from the start of the checksummed bytes, including the kind.
+    for offset in (4, 63, 64, 127, 128, 4095, 4100, 4102):
+        broken = bytearray(data)
+        broken[4 + offset] ^= 1
+        yield image[:-12] + broken + image[-12:]
+
+
 def containers():
     yield "single", animation(1, 1, Frame(1, 1, raster(1, HIDDEN), delay=(0, 0)))
     yield (

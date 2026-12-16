@@ -28,7 +28,6 @@ def source(*, png_disposal=False):
   var palette_size;
   var trns;
   var alphas;
-  words crc_table[256];
   var size;
   var frames;
   var elapsed: f64;
@@ -79,7 +78,7 @@ def compile_task(path, target="x86_64", *, png_disposal=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--target", choices=("x86_64", "aarch64", *TARGETS), default="x86_64"
+        "--target", choices=("x86_64", "aarch64", "wasm32", *TARGETS), default="x86_64"
     )
     parser.add_argument(
         "--png-disposal",

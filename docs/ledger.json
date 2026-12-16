@@ -33805,7 +33805,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "2169f382e0972adeab3f335e9d1425a6bc0c9632a4195d8cd76990ffca329e1d"
+      "sha256": "d0a7d654ddb6c62ea56356a6e0af33ccf9bec6fcb138dabe0f114f23dff88090"
     },
     "network": {
       "label": "Transfer client limits",
@@ -40365,7 +40365,7 @@
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
       "path": "native/task/codecs.md",
-      "sha256": "540827001973bb3fa6ff38c14c651bf384db04ffe7f3de87ca3768be8574b7a1"
+      "sha256": "a68ca2732394f0f276ffc4b8214de76f1f9d5e8f7d7358d1b77e7d9c04f1f320"
     },
     "codecX86": {
       "label": "Checked x86-64 decoding and XXH64",

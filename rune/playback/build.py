@@ -61,7 +61,6 @@ def storage():
   var png_palette_size;
   var trns;
   var alphas;
-  words crc_table[256];
   var png_packed;
   buf saved[{4 * texels}];
   var saved_x;
@@ -187,7 +186,7 @@ def compile_task(path, target="x86_64"):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument(
-        "--target", choices=("x86_64", "aarch64", *TARGETS), default="x86_64"
+        "--target", choices=("x86_64", "aarch64", "wasm32", *TARGETS), default="x86_64"
     )
     cli.add_argument("-o", type=Path, required=True)
     args = cli.parse_args()

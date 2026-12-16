@@ -32,11 +32,29 @@ def draw(scene, sample):
 
 Use an image primitive with `texture="clip"` and the usual straight-alpha input flags. The scene builder sets the premultiplied flag and packs the chosen level into a Paint page. For a scene that also contains raw textures, pass a mip command in place of `None`. A sparse cache raises `KeyError` for a frame it did not retain.
 
+## Read a cache in JavaScript
+
+Build the [WebAssembly stream](build.py) with `make -j1 kern` and `python3 -B -m rune.playback.build --target wasm32 -o build/playback.wasm`. From a JavaScript module at the repository root, pass the bytes of the same WebP example to the [reader](cache.mjs).
+
+```js
+import {loadPlayback} from './rune/playback/cache.mjs'
+
+const decode = await loadPlayback('./build/playback.wasm')
+const response = await fetch('./rune/webp/fixtures/simple.webp')
+if (!response.ok) throw new Error('Could not read the animation')
+const image = new Uint8Array(await response.arrayBuffer())
+const cache = decode(image, {plays:1, times:[0.2, 0, 0.21, 2]})
+const {frame, deadline} = cache.samples[0]
+const {width, height, pixels} = cache.texture(frame, 1)
+```
+
+`decode` runs synchronously. For large inputs, run it in a worker. The level above is 1 by 1. Omit the level for full resolution. A null deadline holds the last frame. Omit the times to retain every frame. The reader validates the entire reply before exposing it. Invalid images, missing frames and out-of-range levels raise `RangeError`. The pixel arrays share the returned packet and remain valid after another decode. Treat them as read-only. Their RGB values already include alpha in linear light, so a consumer expecting straight alpha needs a conversion.
+
 ## Cache limits
 
 The image and timing limits match [the animation tasks](../animated#wire-format-and-bounds). Images are at most 16 MiB and 2,048 pixels per side. A request can contain 65,536 times. Decoded rectangles total at most 16,777,216 pixels. The cache holds up to 48 MiB of mip bytes. Two 2,048 by 2,048 chains fit. A third exceeds the limit. The task returns status 64 without a partial reply if it encounters a decoding error or runs out of cache space. Host stream limits apply separately.
 
-The compiled task reserves 146,142,416 bytes including the cache and codec buffers. This excludes host streams and any Paint pages. Resident memory depends on the pages touched. The codecs share a scratch buffer for GIF indices, APNG payloads and VP8L pixels. [The reducer](cache.kn) builds each chain in its final slot while the separate canvas keeps straight-alpha pixels for later blends and disposal.
+The native task reserves 146,140,368 bytes including the cache and codec buffers. This excludes host streams and any Paint pages. Resident memory depends on the pages touched. The codecs share a scratch buffer for GIF indices, APNG payloads and VP8L pixels. [The reducer](cache.kn) builds each chain in its final slot while the separate canvas keeps straight-alpha pixels for later blends and disposal.
 
 The decoder follows Rune's [APNG behavior](../apng#color-and-interlacing), including overlapping restores and narrow interlaced updates. The GIF scanner is permissive about trailing data. A successful draw does not certify file integrity. This is a bounded eager cache. The [playback controls](../transport) let multiple views step through a complete cache independently. A streaming worker, eviction, lossy WebP, 16-bit PNG and color profiles remain open.
 
@@ -60,10 +78,12 @@ The [reference capture](capture.py) uses the [pinned Rune source](https://github
 | Lossless WebP | 8 | 23 |
 | Total | 62 | 176 |
 
+A [Node replay](test_web.mjs) reconstructs every WebAssembly reply from the JavaScript views and checks its hash against the same reference. It also checks still images, 65,536 samples, malformed cache metadata and late PNG checksum failures. Browser execution and rendering from these views remain open.
+
 The full cache requests cover 801 mip levels. Reverse and sparse requests add 548 samples. Each target matched 186 replies and rejected 46 malformed or unsupported inputs with zero output. Linux x86-64 ran locally. Linux Arm64 ran under QEMU. Unicorn ran the actual stream entries embedded in four macOS and Windows executables, excluding platform startup and file handling. Native runs on those five targets are still needed.
 
 ```sh
-python3 -B -m unittest rune.playback.test_cache
+python3 -B -m unittest rune.playback.test_cache rune.playback.test_web
 python3 -B tests/animation_proofs.py
 python3 -B -m rune.playback.kits -o build/playback-kits --archive build/playback.zip
 python3 -B build/playback-kits/replay.py
