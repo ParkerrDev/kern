@@ -29,17 +29,17 @@ def sources(folder, task):
         shutil.copyfile(HERE / task / ("fast."+ext), folder / ("fast."+ext))
 
 
-def trials(session, fill=False):
-    large = {(t, k): (args, y) for t, k, _, args, y in jobs(session) if t in TASKS}
-    for task in (TASKS if session == 1 else reversed(TASKS)):
+def trials(session, fill=False, *, tasks=TASKS, names=NAMES, study="arithmetic"):
+    large = {(t, k): (args, y) for t, k, _, args, y in jobs(session) if t in tasks}
+    for task in (tasks if session == 1 else reversed(tasks)):
         for phase, count in (FILL_PHASES if fill else PHASES).items():
             for k in range(-1, count):
                 args, y = large[task, k] if phase == "Large" else example(task, phase, k, session)
                 if fill:
-                    names = [FILL_NAMES[n] for n in order(session, "fill/"+task, phase, k)]
+                    sequence = [FILL_NAMES[n] for n in order(session, "fill/"+task, phase, k)]
                 else:
-                    names = schedule(session, phase, k, NAMES, "arithmetic/"+task)
-                for name in names:
+                    sequence = schedule(session, phase, k, names, study+"/"+task)
+                for name in sequence:
                     yield task, phase, k, name, args, y
 
 
@@ -51,28 +51,30 @@ def command(src, exe, prior=None):
     return [*compiler[src.suffix], "-o", exe] + ([src] if src.suffix == ".go" else [])
 
 
-def collect(work, session, cpu, capture, prior=None):
+def collect(work, session, cpu, capture, prior=None, *, tasks=TASKS, names=NAMES,
+            study="arithmetic", prepare=sources, checks_for=controls):
     os.sched_setaffinity(0, {cpu})
     timer = work / "meter"
     subprocess.run(["gcc", "-O2", TIMER, "-o", timer], check=True, timeout=30)
     enc = tiktoken.get_encoding("o200k_base")
     programs, rows = {}, []
-    for task in TASKS:
+    for task in tasks:
         folder = work / task
         folder.mkdir()
-        sources(folder, task)
-        checks = list(controls(task))
+        prepare(folder, task)
+        checks = list(checks_for(task))
         programs[task] = {}
         if prior:
             shutil.copyfile(folder / "fast.kn", folder / "prior.kn")
-        for name in (FILL_NAMES.values() if prior else NAMES):
+        for name in (FILL_NAMES.values() if prior else names):
             src, exe = folder / name, folder / (name+".bin")
             subprocess.run(command(src, exe, prior), check=True, timeout=90)
             for args, value in checks:
                 validate(exe, args, value)
             programs[task][name] = dict(source=digest(src), tokens=len(enc.encode(src.read_text())),
                                         artifact=digest(exe), bytes=exe.stat().st_size)
-    for task, phase, k, name, args, value in trials(session, fill=bool(prior)):
+    for task, phase, k, name, args, value in trials(session, fill=bool(prior), tasks=tasks,
+                                                  names=names, study=study):
         src = work / task / name
         exe = work / task / (name+".bin")
         build = phase == "Build"
@@ -96,20 +98,26 @@ def collect(work, session, cpu, capture, prior=None):
                          "minor_faults", "major_faults", "involuntary_switches", "reply"], runs=rows)
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(description, **options):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--cpu", type=int, required=True)
     parser.add_argument("--session", type=int, choices=(1, 2), required=True)
-    parser.add_argument("--prior", type=Path, help="compare compilers on the fast sources")
+    if not options:
+        parser.add_argument("--prior", type=Path, help="compare compilers on the fast sources")
+    parser.set_defaults(prior=None)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     os.environ.update(GOMAXPROCS="1", GOFLAGS="-p=1")
     host = args.output.with_suffix(".host.json")
     with tempfile.TemporaryDirectory(dir="build") as tmp, Capture(host, exclude=[args.cpu]) as cap:
-        report = collect(Path(tmp), args.session, args.cpu, cap, args.prior)
+        report = collect(Path(tmp), args.session, args.cpu, cap, args.prior, **options)
     if args.prior:
         report["prior"] = digest(args.prior)
     info = cap.report
     report["host_observation"] = dict(sha256=digest(host), samples=info["samples"], risks=info["risks"],
                                       gaps=info["gaps"], review=info["review"], acceptance="NOT_RUN")
     write_report(args.output, report)
+
+
+if __name__ == "__main__":
+    main(__doc__)

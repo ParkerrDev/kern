@@ -73,3 +73,61 @@ the field inputs, one discarded warmup and two six-block cycles balancing
 position and ordered neighbors. Every timed output must match. The raw
 reports retain warmups, counters, hashes and observation gaps. Keep
 detailed host traces private. The original field records stay separate.
+
+## Subtract the column number
+
+The column programs store D(i,j) minus j. The initial row becomes all
+zeros. The left candidate no longer needs an increment. The diagonal
+drops by one on a match and stays unchanged on a mismatch. The upper
+candidate still adds one. Adding the width to the last cell recovers
+the answer. This works for an empty argument and for either split parity.
+In the optimized x86-64 Metal inner loop, both minima use conditional
+moves. The previous left increment and overflow branch disappear.
+The match adjustment now includes a negation. Index checks remain.
+
+The following medians compare fresh builds of both forms at 51971645.
+Each pair gives sessions 1 and 2. Build, empty launch and one argument
+are microseconds per command. The last two columns are microseconds per
+argument including launch. Each command writes a single total.
+
+| Program | Tokens | Bytes | Build | Empty | One | 256 | 4,096 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Metal held | 284 | 1692 | 249 / 242 | 154 / 133 | 152 / 134 | 2.621 / 2.157 | 1.786 / 1.601 |
+| Metal column | 277 | 1689 | 236 / 232 | 155 / 138 | 149 / 137 | 2.374 / 1.993 | 1.626 / 1.430 |
+| C held | 294 | 16112 | 33881 / 30906 | 301 / 266 | 286 / 258 | 2.115 / 1.952 | 1.014 / 0.893 |
+| C column | 287 | 16160 | 31106 / 28960 | 306 / 258 | 288 / 261 | 2.086 / 1.866 | 0.994 / 0.882 |
+| Go held | 248 | 2393273 | 86078 / 85097 | 590 / 488 | 537 / 462 | 3.934 / 3.163 | 1.621 / 1.422 |
+| Go column | 241 | 2393305 | 84852 / 82603 | 580 / 489 | 552 / 461 | 3.584 / 3.151 | 1.560 / 1.357 |
+
+Metal column beat Metal held in all 12 paired blocks per size per session.
+Median paired time ratios at 256 were 0.926 and 0.922 (second through
+eleventh 0.881 to 0.988 and 0.822 to 0.956). At 4,096 they were 0.908
+and 0.891 (0.891 to 0.937 and 0.876 to 0.921). GCC column won all 48
+batch comparisons against Metal column. Go column won 22 of 24 at 4,096.
+The 277 tokens cover the entire formatted Metal program, ten below C
+and 36 above Go. These counts exclude the effort to produce the programs.
+
+The field fixtures and larger volume schedule are unchanged. Per session
+each program has one excluded warmup per phase and 6, 12, 24, 12 and 12
+measured blocks respectively. Builds use warm caches, including Go's build
+cache. The sessions saw CPU pressure and increased throttle counters.
+The first also saw I/O pressure. Compare within blocks. The ranges are
+descriptive, with no independent replication or acceptance decision.
+
+ColumnDistance.lean proves the cell translation, recovery after any row
+prefix, initialization and conditional arithmetic bounds. It assumes
+ordinary distances within the supported range for the bounds and leaves
+the machine code outside the proof. The separate replay checks 2,348
+individual answers and grouped totals per Metal mode and architecture,
+including every length from 0 through 256, high bytes, changing lengths
+and all binary strings through length ten. It also checks 257-byte rejection.
+
+Use the same tool versions as above, with metal and metal-cross built at
+51971645 and the study files from this revision. Install qemu-aarch64-static
+for the Arm64 replay. Use fresh output paths and an available core.
+
+```sh
+python3 -m unittest evaluation.diagonal.test_column evaluation.arithmetic.test_arithmetic
+nice -n 15 python3 -m evaluation.diagonal.column --cpu 10 --session 1 build/column1.json
+nice -n 15 python3 -m evaluation.diagonal.column --cpu 10 --session 2 build/column2.json
+```
