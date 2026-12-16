@@ -1,0 +1,38 @@
+task {
+  buf data[256];
+
+  proc solve(size) {
+    var edge = 0;
+    var reach = 0;
+    var v = 0;
+    var i = 0;
+    while i + 1 < size {
+      let nextpos = i + data[i] - 48;
+      if nextpos > reach {
+        reach = nextpos;
+      }
+      if i == edge {
+        if reach == edge {
+          return -1;
+        }
+        v = v + 1;
+        edge = reach;
+      }
+      i = i + 1;
+    }
+    return v;
+  }
+
+  proc main() {
+    var total = 0;
+    var pos = 1;
+    while pos < argc() {
+      let size = arg(pos, data);
+      total = total + solve(size);
+      pos = pos + 1;
+    }
+    number(1, total);
+    byte(1, 10);
+    return 0;
+  }
+}

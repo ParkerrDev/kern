@@ -1,0 +1,44 @@
+import "std/os"
+
+fn solve(s: []u8) -> int {
+    let size = s.len()
+    let mut table = [257]int(fill = 0)
+    let half  = size / 2
+    let width = size - half
+    let mut j = 0
+    while j <= width {
+        set table[j] = j
+        set j += 1
+    }
+    let mut i = 1
+    while i <= half {
+        let mut diag = table[0]
+        set table[0] = i
+        set j        = 1
+        while j <= width {
+            let old = table[j]
+            let mut v = diag
+            if int(s[i - 1]) != int(s[half + j - 1]) {
+                set v += 1
+            }
+            if old + 1 < v {
+                set v = old + 1
+            }
+            if table[j - 1] + 1 < v {
+                set v = table[j - 1] + 1
+            }
+            set table[j] = v
+            set diag     = old
+            set j += 1
+        }
+        set i += 1
+    }
+    return table[width]
+}
+
+#alloc fn main() {
+    let args = os::args()
+    let mut total = 0
+    for arg in args { set total += solve(arg.as_bytes()) }
+    println(total)
+}

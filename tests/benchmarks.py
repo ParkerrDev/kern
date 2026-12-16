@@ -280,6 +280,10 @@ class Pilot(unittest.TestCase):
                 self.assertEqual(score(list(row["tasks"].values())),
                                  {key: value for key, value in row.items() if key != "tasks"})
 
+    def test_program_field(self):
+        subprocess.run([sys.executable, "-m", "evaluation.field.report", "--check"], check=True)
+        subprocess.run([sys.executable, "-m", "unittest", "evaluation.field.test_field"], check=True)
+
     def test_driver_tokens(self):
         subprocess.run([sys.executable, "-m", "evaluation.leaderboard.compact", "--check"], check=True)
         with Path("docs/driver-tokens.csv").open() as table:
@@ -2879,7 +2883,13 @@ class Pilot(unittest.TestCase):
                 if "/master/" in link:
                     self.assertTrue(Path(link.split("/master/")[1].split("#")[0]).exists(), link)
             else:
-                self.assertTrue((Path("docs") / link.partition("?")[0]).is_file(), link)
+                location, _, fragment = link.partition("#")
+                target = Path("docs") / location.partition("?")[0]
+                self.assertTrue(target.is_file(), link)
+                if fragment:
+                    other = Page()
+                    other.feed(target.read_text())
+                    self.assertIn(fragment, other.ids, link)
 
 
 class SceneTiming(unittest.TestCase):

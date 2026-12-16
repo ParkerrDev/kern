@@ -1,0 +1,24 @@
+local solve(n: int) -> int {
+  loop {
+    initial .i = 0;
+    initial .a = 0;
+    initial .b = 1;
+    while i < n;
+    a' = b;
+    b' = (a + b) mod 1000003;
+    i' = i + 1;
+  }.a
+}
+
+main(m: MainArgs) -> int {
+  total = loop {
+    initial .i = 1;
+    initial .sum = 0;
+    while i < m.args.len;
+    arg = m.args[i] else #outOfBounds -> "";
+    sum' = sum + solve(int(arg) else #invalid -> 0);
+    i' = i + 1;
+  }.sum;
+  m.stdout <- "${total}\n";
+  0
+}

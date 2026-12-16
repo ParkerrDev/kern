@@ -1,0 +1,20 @@
+local at(s: Bytes, i: int) -> int = s.get(i) else #outOfBounds -> 0;
+
+local solve(s: Bytes) -> int {
+  h = (at(s, 0) - 48) * 10 + at(s, 1) - 48;
+  m = (at(s, 3) - 48) * 10 + at(s, 4) - 48;
+  if s.len != 5 || at(s, 2) != 58 || h >= 24 || m >= 60 then -1 else h * 60 + m
+}
+
+main(m: MainArgs) -> int {
+  total = loop {
+    initial .i = 1;
+    initial .sum = 0;
+    while i < m.args.len;
+    arg = m.args[i] else #outOfBounds -> "";
+    sum' = sum + solve(arg.bytes());
+    i' = i + 1;
+  }.sum;
+  m.stdout <- "${total}\n";
+  0
+}

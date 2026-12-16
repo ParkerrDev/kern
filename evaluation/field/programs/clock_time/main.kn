@@ -1,0 +1,28 @@
+task {
+  buf data[256];
+
+  proc solve(size) {
+    if (size != 5) || (data[2] != 58) {
+      return -1;
+    }
+    let h = (data[0] - 48) * 10 + data[1] - 48;
+    let m = (data[3] - 48) * 10 + data[4] - 48;
+    if (h >= 24) || (m >= 60) {
+      return -1;
+    }
+    return h * 60 + m;
+  }
+
+  proc main() {
+    var total = 0;
+    var pos = 1;
+    while pos < argc() {
+      let size = arg(pos, data);
+      total = total + solve(size);
+      pos = pos + 1;
+    }
+    number(1, total);
+    byte(1, 10);
+    return 0;
+  }
+}

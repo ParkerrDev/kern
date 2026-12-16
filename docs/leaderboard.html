@@ -10,16 +10,16 @@
   <title>Language Index · Programming language benchmarks</title>
   <meta name="description" content="Rank programming language implementations on shared workloads. Change the weights, inspect individual runs and compare independent benchmark suites.">
   <link rel="icon" href="index-mark.svg?v=f9ec76a495a2">
-  <link rel="stylesheet" href="leaderboard.css?v=dafba57f2b71">
+  <link rel="stylesheet" href="leaderboard.css?v=c996207c02fa">
   <script defer src="languages.js?v=9b9c3266353b"></script>
   <script defer src="index-math.js"></script>
-  <script defer src="leaderboard-data.js?v=c61c80c99f36"></script>
-  <script defer src="leaderboard.js?v=99c4651d4113"></script>
+  <script defer src="leaderboard-data.js?v=5e5b6d2a4730"></script>
+  <script defer src="leaderboard.js?v=f51371bb8097"></script>
   <link rel="stylesheet" href="finish.css?v=3e6575430da6">
   <script defer src="finish.js?v=c5ec498d81c2"></script>
 </head>
 <body>
-<a href="#ranking" class="skip">Skip to rankings</a>
+<a href="#programs" class="skip">Skip to program averages</a>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
   <symbol id="link" viewBox="0 0 24 24"><path d="m14 10-4 4m1-8 2-2a5 5 0 0 1 7 7l-3 3a5 5 0 0 1-7 0m3 4-2 2a5 5 0 0 1-7-7l3-3a5 5 0 0 1 7 0"/></symbol>
@@ -35,8 +35,8 @@
   <div class="wrap mast">
     <a href="#ranking" class="brand"><img src="index-mark.svg?v=f9ec76a495a2" width="34" height="34" alt="">Language Index</a>
     <nav aria-label="Sections">
-      <a href="#ranking" aria-current="location">Rankings</a><a href="#compare">Compare</a>
-      <a href="#benchmarks">Benchmarks</a><a href="#method">Methodology</a>
+      <a href="#programs" aria-current="location">Programs</a><a href="#ranking">Index</a><a href="#compare">Compare</a>
+      <a href="#benchmarks">Explorer</a><a href="#method">Method</a>
     </nav>
     <div class="project"><a href="./"><img src="mark.svg?v=183f61e9228e" alt="" width="20" height="20">Metal</a>
       <a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/leaderboard" aria-label="Source on GitHub"><img src="logos/github.svg" alt="" width="21" height="21"></a>
@@ -44,12 +44,50 @@
   </div>
 </header>
 <main class="wrap">
-  <noscript>Enable JavaScript for interactive rankings or <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/leaderboard/results.json">read the raw trials</a>.</noscript>
+  <noscript>Enable JavaScript for interactive rankings or <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/leaderboard/results.json">read the five-job trials</a> or <a href="program-means.csv">download the program averages</a>.</noscript>
+  <section id="programs" aria-labelledby="program-title">
+    <div class="intro split">
+      <div>
+        <h1 id="program-title">48 programs. Six languages.</h1>
+        <p>Two sessions on one Linux machine. Six tasks per family. Each task counts once.</p>
+      </div>
+      <a class="btn primary" href="program-means.csv" download><svg><use href="#download"/></svg>Download averages</a>
+    </div>
+    <div class="tabs" id="program-tabs" role="group" aria-label="Program measurement"></div>
+    <div class="program-options">
+      <div id="program-family"></div>
+      <div id="program-peer"></div>
+      <div id="program-encoding" hidden></div>
+      <div id="program-size" hidden></div>
+    </div>
+    <p id="program-description" class="small"></p>
+    <p id="mobile-counts"></p>
+    <div class="gridbox">
+      <table id="program-table" aria-describedby="program-description program-counts">
+        <thead><tr><th scope="col">Language</th><th scope="col">Mean</th><th scope="col">Median</th><th scope="col">90th percentile</th><th scope="col" id="program-baseline"></th></tr></thead>
+        <tbody id="program-rows"></tbody>
+      </table>
+    </div>
+    <p id="program-counts" class="small"></p>
+    <p id="program-result" aria-live="polite"></p>
+    <details id="program-more">
+      <summary>See the individual programs</summary>
+      <div id="program-tasks"></div>
+    </details>
+    <p class="small" id="program-limit"></p>
+    <div class="program-links">
+      <a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/field">Methods and raw trials</a>
+      <a href="program-costs.csv" download>Program costs</a>
+      <a href="program-pairs.csv" download>Paired comparisons</a>
+      <a href="#ranking">Five-job index ↓</a>
+    </div>
+  </section>
   <section id="ranking">
     <div class="intro split">
       <div>
-        <h1>Language rankings.</h1>
-        <p id="subtitle">One shared test suite on Linux x86-64. Published by the Metal project.</p>
+        <h2>Five-job index.</h2>
+        <p id="subtitle">Five jobs in one program per language on Linux x86-64.</p>
+        <p class="small">This earlier study scores one program per language. The <a href="#programs">48-program averages</a> use a separate sample.</p>
       </div>
       <div class="actions">
         <button id="share" class="btn"><svg><use href="#link"/></svg><span>Share</span></button>
@@ -111,6 +149,8 @@
   </section>
   <section id="method">
     <h2>How the rankings work</h2>
+    <p>The separate 4,096-input follow-up used the same executables and 12 measured batches per session. It tests how the results change as each launch handles more work. The original batch size was 256.</p>
+    <p>The <a href="#programs">program study</a> measures 48 matched tasks in six languages. Each session has six timed builds and 24 process measurements per mode per program. We average the two session medians, then give every program equal weight. The paired ratio averages log cost ratios before converting back to a multiple. The <a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/field">study protocol</a> explains input selection, shared code and uncertainty. The following scoring rules apply only to the five-job index.</p>
     <p>The Metal project wrote the core suite and competes in it. The results describe these programs on this hardware. They have no independent replication yet.</p>
     <div id="method-facts"></div>
     <p><b>Host conditions.</b> <span id="host-detail"></span> <a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/observe">Monitoring method</a></p>

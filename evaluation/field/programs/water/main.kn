@@ -1,0 +1,42 @@
+task {
+  buf data[256];
+
+  proc solve(size) {
+    var left = 0;
+    var right = size - 1;
+    var lo = 0;
+    var hi = 0;
+    var v = 0;
+    while left <= right {
+      let x = data[left];
+      let y = data[right];
+      if x < y {
+        if x > lo {
+          lo = x;
+        }
+        v = v + (lo - x);
+        left = left + 1;
+      } else {
+        if y > hi {
+          hi = y;
+        }
+        v = v + (hi - y);
+        right = right - 1;
+      }
+    }
+    return v;
+  }
+
+  proc main() {
+    var total = 0;
+    var pos = 1;
+    while pos < argc() {
+      let size = arg(pos, data);
+      total = total + solve(size);
+      pos = pos + 1;
+    }
+    number(1, total);
+    byte(1, 10);
+    return 0;
+  }
+}

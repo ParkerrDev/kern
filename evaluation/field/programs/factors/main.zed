@@ -1,0 +1,31 @@
+local solve(n: int) -> int {
+  state = loop {
+    initial .x = n;
+    initial .v = 0;
+    initial .p = 2;
+    while p * p <= x;
+    if (x mod p else #divByZero -> 1) == 0 {
+      v' = v + 1;
+      x' = loop {
+        initial .t = x;
+        while (t mod p else #divByZero -> 1) == 0;
+        t' = t div p else #divByZero -> 0;
+      }.t;
+    };
+    p' = p + 1;
+  };
+  if state.x > 1 then state.v + 1 else state.v
+}
+
+main(m: MainArgs) -> int {
+  total = loop {
+    initial .i = 1;
+    initial .sum = 0;
+    while i < m.args.len;
+    arg = m.args[i] else #outOfBounds -> "";
+    sum' = sum + solve(int(arg) else #invalid -> 0);
+    i' = i + 1;
+  }.sum;
+  m.stdout <- "${total}\n";
+  0
+}

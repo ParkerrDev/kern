@@ -8,7 +8,7 @@ const {collect, rank, rankRanges, keys, frontier, median, paired} = require("../
 const languages = require("../docs/languages");
 const docs = path.resolve(__dirname, "../docs");
 const source = fs.readFileSync(path.join(docs, "leaderboard-data.js"), "utf8");
-const {sample, repeat, catalog, editions, revision} = JSON.parse(vm.runInNewContext(source + "\nJSON.stringify(languageData)"));
+const {sample, repeat, catalog, editions, revision, field} = JSON.parse(vm.runInNewContext(source + "\nJSON.stringify(languageData)"));
 assert.deepEqual(sample, require("../evaluation/leaderboard/results.json"));
 assert.deepEqual(repeat, require("../evaluation/leaderboard/repeat.json"));
 assert.match(revision, /^[0-9a-f]{40}$/);
@@ -47,6 +47,22 @@ assert.equal(sample.entries.Zed.source, "evaluation/leaderboard/program.zed");
 for (const name of ["Kova", "Pomarlang"]) {
   assert.ok(rows.some(r => r.name === name));
   assert.match(sample.entries[name].version, /0[.]1[.]0/);
+}
+assert.deepEqual([field.costs.length,field.means.length,field.pairs.length],[288,432,25]);
+assert.equal(new Set(field.costs.map(r=>r.task)).size,48);
+assert.equal(new Set(field.costs.map(r=>r.family)).size,8);
+for (const row of field.means) {
+  const values = field.costs.filter(r=>r.language===row.language &&
+    (row.family==="All" || r.family===row.family)).map(r=>r[row.metric]).sort((a,b)=>a-b);
+  assert.equal(values.length, row.family==="All"?48:6);
+  assert.ok(Math.abs(row.mean-values.reduce((a,b)=>a+b,0)/values.length)<1e-7);
+  assert.ok(Math.abs(row.median-median(values))<1e-7);
+  assert.equal(row.p90,values[Math.ceil(0.9*values.length)-1]);
+}
+for(const contrast of field.pairs) {
+  assert.equal(+contrast.wins + +contrast.ties + +contrast.losses,48);
+  assert.ok(contrast.low<=contrast.high);
+  assert.ok(+contrast.task_p_holm>=+contrast.task_p && +contrast.family_p_holm>=+contrast.family_p);
 }
 const drivers = catalog.filter(s => s.area === "Driver tokens");
 assert.equal(drivers.length, 6);

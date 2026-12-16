@@ -1,0 +1,38 @@
+local at(s: Bytes, i: int) -> int = s.get(i) else #outOfBounds -> 0;
+
+local solve(s: Bytes) -> int {
+  half = s.len div 2;
+  width = s.len - half;
+  init = for k in 0..=width { k };
+  last = loop {
+    initial .i = 1;
+    initial .row = init;
+    while i <= half;
+    row' = loop {
+      initial .j = 1;
+      initial .dp = row.set(0, i) else #outOfBounds -> row;
+      while j <= width;
+      diag = row[j - 1] else #outOfBounds -> 0;
+      top = row[j] else #outOfBounds -> 0;
+      left = dp[j - 1] else #outOfBounds -> 0;
+      sub = if at(s, i - 1) == at(s, half + j - 1) then 0 else 1;
+      dp' = dp.set(j, min(diag + sub, 1 + min(left, top))) else #outOfBounds -> row;
+      j' = j + 1;
+    }.dp;
+    i' = i + 1;
+  }.row;
+  last[width] else #outOfBounds -> 0
+}
+
+main(m: MainArgs) -> int {
+  total = loop {
+    initial .i = 1;
+    initial .sum = 0;
+    while i < m.args.len;
+    arg = m.args[i] else #outOfBounds -> "";
+    sum' = sum + solve(arg.bytes());
+    i' = i + 1;
+  }.sum;
+  m.stdout <- "${total}\n";
+  0
+}

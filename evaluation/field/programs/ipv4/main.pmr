@@ -1,0 +1,40 @@
+import "std/os"
+
+fn solve(s: []u8) -> int {
+    let size = s.len()
+    let mut parts = 0
+    let mut v     = 0
+    let mut width = 0
+    let mut i     = 0
+    while i < size {
+        if int(s[i]) == 46 {
+            if width == 0 {
+                return 0
+            }
+            set parts += 1
+            set width = 0
+            set v     = 0
+        } else {
+            if (width > 0) and (v == 0) {
+                return 0
+            }
+            set width += 1
+            set v = v * 10 + int(s[i]) - 48
+            if v > 255 {
+                return 0
+            }
+        }
+        set i += 1
+    }
+    if (width > 0) and (parts == 3) {
+        return 1
+    }
+    return 0
+}
+
+#alloc fn main() {
+    let args = os::args()
+    let mut total = 0
+    for arg in args { set total += solve(arg.as_bytes()) }
+    println(total)
+}

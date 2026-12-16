@@ -1,0 +1,21 @@
+import "std/os"
+
+fn solve(s: []u8) -> int {
+    let size = s.len()
+    let mut v = 0
+    let mut i = 1
+    while i + 1 < size {
+        if (int(s[i]) > int(s[i - 1])) and (int(s[i]) > int(s[i + 1])) {
+            set v += 1
+        }
+        set i += 1
+    }
+    return v
+}
+
+#alloc fn main() {
+    let args = os::args()
+    let mut total = 0
+    for arg in args { set total += solve(arg.as_bytes()) }
+    println(total)
+}

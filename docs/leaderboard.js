@@ -314,6 +314,100 @@
   }
   document.addEventListener("pointerdown",e=>{if(selected&&!selected.root.contains(e.target)) closeMenu();});
   const initial=(values,key,def)=>values.includes(query.get(key)) ? query.get(key) : def;
+  const field = languageData.field;
+  const sizes = ["256","4096"];
+  let size = initial(sizes,"batch",sizes[0]);
+  const metrics = {
+    Single: ["Run time", "µs", "One input, including launch, argument parsing, printing the result and exit."],
+    Batch: ["Batch", "µs/input", "Time per input in a 256-input process, including launch, argument handling and one reply."],
+    Startup: ["Startup", "µs", "A fresh process with no input prints zero and exits. Includes launch and output."],
+    Build: ["Build", "ms", "A fresh source path and output directory for each build. Dependencies and compiler caches stay warm."],
+    Tokens: ["Tokens", "tokens", "Complete formatted programs, including the command-line code. Excludes retries and tool use."]
+  };
+  const families = ["All tasks", ...new Set(field.costs.map(r=>r.family))];
+  const peers = [...new Set(field.costs.map(r=>r.language))].filter(k=>k!=="Metal");
+  const encodings = ["o200k_base","cl100k_base","p50k_base"];
+  let measure = initial(Object.keys(metrics),"cost","Single");
+  let family = initial(families,"family",families[0]);
+  let peer = initial(peers,"peer","C");
+  let tokenizer = initial(encodings,"tokenizer",encodings[0]);
+
+  function renderPrograms() {
+    const tokens = measure==="Tokens";
+    const large = measure==="Batch" && size==="4096";
+    const metric = tokens ? tokenizer : large ? "Large" : measure;
+    const [,unit,what] = metrics[measure];
+    const group = family===families[0] ? "All" : family;
+    const matches = r => group==="All" || r.family===group;
+    const costs = field.costs.filter(matches);
+    const means = field.means.filter(r=>r.metric===metric && r.family===group).sort((a,b)=>a.mean-b.mean);
+    const tasks = costs.filter(r=>r.language==="Metal");
+    const lookup = (t,lang,key=metric) => costs.find(r=>r.task===t && r.language===lang)[key];
+    const max = means.at(-1).mean;
+    const fixed = x => fmt(x, x<10?3:1);
+    for (const button of $("program-tabs").children)
+      button.setAttribute("aria-pressed",button.dataset.key===measure);
+    picker("program-family","Task family",families,family,n=>{family=n;renderPrograms();});
+    picker("program-peer","Compare with",peers,peer,n=>{peer=n;renderPrograms();},label);
+    $("program-size").hidden=measure!=="Batch";
+    if (measure==="Batch") picker("program-size","Inputs per batch",sizes,size,n=>{size=n;renderPrograms();},n=>n==="4096"?"4,096 (follow-up)":"256");
+    $("program-encoding").hidden=!tokens;
+    if (tokens) picker("program-encoding","Tokenizer",encodings,tokenizer,n=>{tokenizer=n;renderPrograms();});
+    const amount = tasks.length+" programs per language";
+    $("program-description").textContent=amount+" · "+unit+" · Lower is better. "+
+      (large?"Follow-up using the same binaries, with 4,096 inputs, one launch and one reply per batch.":what);
+    $("mobile-counts").textContent="Counts show lower / tied / higher costs vs "+peer+".";
+    $("program-baseline").textContent="Lower / tied / higher vs "+peer;
+    $("program-rows").innerHTML=means.map(r=>{
+      const deltas=tasks.map(t=>lookup(t.task,r.language)-lookup(t.task,peer));
+      const counts=[-1,0,1].map(x=>deltas.filter(d=>Math.sign(d)===x).length);
+      const w=(100*r.mean/max).toFixed(3);
+      return `<tr><th scope="row">${label(r.language)}</th>
+        <td><div class="program-mean"><span><i style="width:${w}%"></i></span><b>${fixed(r.mean)}</b></div></td>
+        <td>${fixed(r.median)}</td><td>${fixed(r.p90)}</td>
+        <td>${r.language===peer?"Baseline":counts.join(" / ")}</td></tr>`;
+    }).join("");
+    $("program-counts").textContent=(tokens?"Each source file counts once.":"Each program contributes the average of its two session medians.")+
+      " P90 is the 90th percentile across programs.";
+    const ratios = tasks.map(r=>Math.log(r[metric]/lookup(r.task,peer)));
+    const effect = Math.exp(ratios.reduce((a,b)=>a+b,0)/ratios.length);
+    const contrast = field.pairs.find(p=>p.peer===peer && p.metric===metric);
+    const direction = effect===1?"the same as":fmt(Math.abs(effect-1)*100,2)+"% "+(effect<1?"lower than":"higher than");
+    const result = "Metal’s paired geometric mean cost is "+direction+" "+peer+"’s.";
+    const ci = group==="All" && contrast ?
+      " The Metal/"+peer+" ratio is "+fmt(effect,4)+"×, with a 95% task bootstrap interval of "+
+      fmt(contrast.low,4)+"× to "+fmt(contrast.high,4)+"×. This interval covers one comparison at a time." :
+      " This comparison is descriptive. Intervals cover the five original measures across all 48 programs.";
+    const lowerCount = key => tasks.filter(r=>r[key]<lookup(r.task,peer,key)).length;
+    const volume = measure==="Single" || measure==="Batch" ?
+      " Metal took less time per input than "+peer+" on "+lowerCount("Batch")+" of "+tasks.length+
+      " tasks at 256 inputs per launch and "+lowerCount("Large")+" at 4,096." : "";
+    $("program-result").textContent=result+ci+volume;
+    $("program-tasks").innerHTML=tasks.map(r=>{
+      const other=costs.find(v=>v.task===r.task && v.language===peer);
+      const item = v => `<a href="${blob+v.source}" aria-label="${safe(v.language+" "+r.task+" source")}">${fixed(v[metric])}</a>`;
+      return `<div><span>${safe(r.task.replaceAll("_"," "))}</span>${item(r)}${item(other)}</div>`;
+    }).join("");
+    $("program-tasks").insertAdjacentHTML("afterbegin",`<div><b>Task · ${unit}</b><b>Metal</b><b>${safe(peer)}</b></div>`);
+    $("program-limit").textContent="We chose the tasks and wrote all six versions. Programs in each language share command-line code. "+
+      (tokens?"These counts cover source only.":"Process times include launch. "+field.conditions)+
+      " No primary comparison passed the 5% threshold after correcting for 25 tests with eight task families as the independent units.";
+    setParam("batch",size,"256");
+    setParam("cost",measure,"Single");
+    setParam("family",family,families[0]);
+    setParam("peer",peer,"C");
+    setParam("tokenizer",tokenizer,encodings[0]);
+    sync();
+  }
+  for (const [key,[caption]] of Object.entries(metrics)) {
+    const button=document.createElement("button");
+    button.textContent=caption;
+    button.dataset.key=key;
+    button.onclick=()=>{measure=key;renderPrograms();};
+    $("program-tabs").append(button);
+  }
+  renderPrograms();
+
   const pair=[initial(names,"a","C"),initial(names,"b","Rust")];
   if (pair[0]===pair[1]) pair[1]=names.find(n=>n!==pair[0]);
   function choose(i,n) {

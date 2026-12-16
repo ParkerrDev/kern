@@ -615,8 +615,9 @@ make metal &amp;&amp;
         <section id="leaderboard" aria-labelledby="rank-title">
           <div class="label">Overall results</div>
           <h2 id="rank-title">Shared tests.</h2>
-          <a class="textlink" href="leaderboard.html">Open the Language Index<svg class="i"><use href="#arrow"/></svg></a>
-          <p>Higher scores mean more wins on shared tests. Each language has a different mix of results. Rankings use o200k_base for source tokens.</p>
+          <a class="textlink" href="leaderboard.html#programs">Compare 48 programs in six languages<svg class="i"><use href="#arrow"/></svg></a>
+          <p>Metal had lower average single-input latency than C on all 48 programs. It led on <a href="leaderboard.html?cost=Batch#programs">44 with 256 inputs</a> per launch and <a href="leaderboard.html?cost=Batch&amp;batch=4096#programs">18 with 4,096</a>. Metal used more <a href="leaderboard.html?cost=Tokens#programs">source tokens</a> than C on all 48.</p>
+          <p>The table below counts wins across the wider suite. Each language has a different mix of results. Rankings use o200k_base for source tokens.</p>
           <label for="objective">Rank by</label>
           <select id="objective"><option value="all">All objectives</option></select>
           <table id="ranking" aria-labelledby="rank-title">
@@ -1491,7 +1492,7 @@ make metal &amp;&amp;
           </div>
           <a id="scan-download" class="textlink" href="scan-batches.csv" download hidden>Download byte searches (CSV)<svg class="i"><use href="#external"/></svg></a>
           <p id="method"></p>
-          <p class="caption" id="recount" hidden>The same three programs take 38 tokens in Metal and 39 in Julia with o200k_base. Julia uses fewer with both other tokenizers. <a href="tokenizers.csv" download>Download counts (CSV)</a></p>
+          <p class="caption" id="recount" hidden>This is a three-program pilot. For a larger sample, see <a href="leaderboard.html?cost=Tokens#programs">48 matched programs</a>. The three pilot programs take 38 tokens in Metal and 39 in Julia with o200k_base. Julia uses fewer with both other tokenizers. <a href="tokenizers.csv" download>Download counts (CSV)</a></p>
           <a class="textlink" id="method-link" href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/tokens.md">Method and raw data<svg class="i"><use href="#external"/></svg></a>
         </div>
         <div class="plot">

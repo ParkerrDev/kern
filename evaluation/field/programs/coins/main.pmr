@@ -1,0 +1,26 @@
+import "std/os"
+
+fn solve(n: int) -> int {
+    let mut table = [257]int(fill = 0)
+    set table[0] = 0
+    let mut i = 1
+    while i <= n {
+        let mut v = table[i - 1] + 1
+        if (i >= 4) and (table[i - 4] + 1 < v) {
+            set v = table[i - 4] + 1
+        }
+        if (i >= 7) and (table[i - 7] + 1 < v) {
+            set v = table[i - 7] + 1
+        }
+        set table[i] = v
+        set i += 1
+    }
+    return table[n]
+}
+
+#alloc fn main() {
+    let args = os::args()
+    let mut total = 0
+    for arg in args { set total += solve(arg.parse_int() orelse 0) }
+    println(total)
+}

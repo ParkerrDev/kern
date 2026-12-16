@@ -1,0 +1,51 @@
+task {
+  buf data[256];
+  words table[257];
+
+  proc solve(size) {
+    let half = size / 2;
+    let width = size - half;
+    var j = 0;
+    while j <= width {
+      table[j] = j;
+      j = j + 1;
+    }
+    var i = 1;
+    while i <= half {
+      var diag = table[0];
+      table[0] = i;
+      j = 1;
+      while j <= width {
+        let old = table[j];
+        var v = diag;
+        if data[i - 1] != data[half + j - 1] {
+          v = v + 1;
+        }
+        if old + 1 < v {
+          v = old + 1;
+        }
+        if table[j - 1] + 1 < v {
+          v = table[j - 1] + 1;
+        }
+        table[j] = v;
+        diag = old;
+        j = j + 1;
+      }
+      i = i + 1;
+    }
+    return table[width];
+  }
+
+  proc main() {
+    var total = 0;
+    var pos = 1;
+    while pos < argc() {
+      let size = arg(pos, data);
+      total = total + solve(size);
+      pos = pos + 1;
+    }
+    number(1, total);
+    byte(1, 10);
+    return 0;
+  }
+}

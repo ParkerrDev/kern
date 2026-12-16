@@ -1,0 +1,25 @@
+import std
+import std::stdout
+
+fn solve(s: String) i64 {
+    let size: i64 = i64(s.len())
+    var v: i64 = 0
+    var i: i64 = 0
+    for i < size {
+        if i64(s[usize(i)]) == 37 {
+            i += 2
+        }
+        v += 1
+        i += 1
+    }
+    return v
+}
+
+fn main(args: []String, io: std::Io) u8!std::IoError {
+    var total: i64 = 0
+    for arg in args[1..] {
+        total += solve(arg)
+    }
+    try stdout::print("${total}\n", io)
+    return 0
+}

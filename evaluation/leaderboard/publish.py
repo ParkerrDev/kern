@@ -78,6 +78,30 @@ def check_quorum(data, core):
         raise ValueError("invalid quorum measurement")
 
 
+def program_study():
+    def table(name, keys, expected):
+        result = []
+        for row in rows(name):
+            for k in keys:
+                row[k] = float(row[k])
+                if not math.isfinite(row[k]) or row[k] < 0:
+                    raise ValueError(f"invalid {name} value for {k}")
+            result.append(row)
+        if len(result) != expected:
+            raise ValueError(f"incomplete {name}")
+        return result
+
+    costs = table("program-costs.csv", ["Build", "Startup", "Single", "Batch", "Large",
+                  "o200k_base", "cl100k_base", "p50k_base"], 288)
+    for row in costs:
+        if hashlib.sha256(Path(row["source"]).read_bytes()).hexdigest() != row["sha256"]:
+            raise ValueError("source changed for "+row["source"])
+    return dict(costs=costs,
+                means=table("program-means.csv", ["mean", "median", "p90"], 432),
+                pairs=table("program-pairs.csv", ["ratio", "low", "high"], 25),
+                conditions="Both main sessions recorded CPU and I/O pressure and increases in CPU throttle counters.")
+
+
 def catalog(data, directory, *, core_only=False):
     raw = SOURCE + str(directory/"results.json")
     results = []
@@ -284,7 +308,8 @@ def main(check):
         revision = DEC15 if name.startswith("dec15") else REVISION if name != "archive" else sample["entries"]["Kern"]["version"]
         editions[name] = dict(sample=sample, repeat=again, folder=folder, revision=revision,
                               core=catalog(sample, directory, core_only=True))
-    payload = dict(sample=data, repeat=repeat, catalog=suites, editions=editions, revision=REVISION)
+    payload = dict(sample=data, repeat=repeat, catalog=suites, editions=editions, revision=REVISION,
+                   field=program_study())
     out = "const languageData = " + json.dumps(payload, separators=(",",":"), allow_nan=False) + ";\n"
     path = SITE/"leaderboard-data.js"
     if check:

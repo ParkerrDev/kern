@@ -1,0 +1,22 @@
+import "std/os"
+
+fn solve(n: int) -> int {
+    let mut x = n
+    let mut v = 0
+    while x > 1 {
+        if x % 2 == 0 {
+            set x /= 2
+        } else {
+            set x = 3 * x + 1
+        }
+        set v += 1
+    }
+    return v
+}
+
+#alloc fn main() {
+    let args = os::args()
+    let mut total = 0
+    for arg in args { set total += solve(arg.parse_int() orelse 0) }
+    println(total)
+}

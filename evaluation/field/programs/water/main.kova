@@ -1,0 +1,38 @@
+import std
+import std::stdout
+
+fn solve(s: String) i64 {
+    let size: i64 = i64(s.len())
+    var left: i64 = 0
+    var right: i64 = size - 1
+    var lo: i64 = 0
+    var hi: i64 = 0
+    var v: i64 = 0
+    for left <= right {
+        let x: i64 = i64(s[usize(left)])
+        let y: i64 = i64(s[usize(right)])
+        if x < y {
+            if x > lo {
+                lo = x
+            }
+            v += lo - x
+            left += 1
+        } else {
+            if y > hi {
+                hi = y
+            }
+            v += hi - y
+            right -= 1
+        }
+    }
+    return v
+}
+
+fn main(args: []String, io: std::Io) u8!std::IoError {
+    var total: i64 = 0
+    for arg in args[1..] {
+        total += solve(arg)
+    }
+    try stdout::print("${total}\n", io)
+    return 0
+}

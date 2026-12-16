@@ -1,0 +1,32 @@
+local at(s: Bytes, i: int) -> int = s.get(i) else #outOfBounds -> 0;
+
+local solve(s: Bytes) -> int {
+  loop {
+    initial .i = 0;
+    initial .v = 0;
+    while i < 2 * s.len;
+    v' = loop {
+      initial .left = i div 2;
+      initial .right = (i + 1) div 2;
+      initial .total = v;
+      while left >= 0 && right < s.len && at(s, left) == at(s, right);
+      total' = total + 1;
+      left' = left - 1;
+      right' = right + 1;
+    }.total;
+    i' = i + 1;
+  }.v
+}
+
+main(m: MainArgs) -> int {
+  total = loop {
+    initial .i = 1;
+    initial .sum = 0;
+    while i < m.args.len;
+    arg = m.args[i] else #outOfBounds -> "";
+    sum' = sum + solve(arg.bytes());
+    i' = i + 1;
+  }.sum;
+  m.stdout <- "${total}\n";
+  0
+}

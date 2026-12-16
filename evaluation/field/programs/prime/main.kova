@@ -1,0 +1,25 @@
+import std
+import std::stdout
+
+fn solve(n: i64) i64 {
+    if n < 2 {
+        return 0
+    }
+    var p: i64 = 2
+    for p * p <= n {
+        if n % p == 0 {
+            return 0
+        }
+        p += 1
+    }
+    return 1
+}
+
+fn main(args: []String, io: std::Io) u8!std::IoError {
+    var total: i64 = 0
+    for arg in args[1..] {
+        total += solve(i64.parse(arg) ?? 0)
+    }
+    try stdout::print("${total}\n", io)
+    return 0
+}

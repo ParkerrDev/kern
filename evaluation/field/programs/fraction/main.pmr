@@ -1,0 +1,21 @@
+import "std/os"
+
+fn solve(n: int) -> int {
+    let mut a = n
+    let mut b = 997
+    let mut v = 0
+    while b > 0 {
+        set v += a / b
+        let r = a % b
+        set a = b
+        set b = r
+    }
+    return v
+}
+
+#alloc fn main() {
+    let args = os::args()
+    let mut total = 0
+    for arg in args { set total += solve(arg.parse_int() orelse 0) }
+    println(total)
+}

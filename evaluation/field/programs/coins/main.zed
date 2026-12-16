@@ -1,0 +1,27 @@
+local solve(n: int) -> int {
+  init = for k in 0..=n { 0 };
+  result = loop {
+    initial .i = 1;
+    initial .dp = init;
+    while i <= n;
+    a = dp[i - 1] else #outOfBounds -> n;
+    b = dp[i - 4] else #outOfBounds -> n;
+    c = dp[i - 7] else #outOfBounds -> n;
+    dp' = dp.set(i, min(a, min(b, c)) + 1) else #outOfBounds -> dp;
+    i' = i + 1;
+  }.dp;
+  result[n] else #outOfBounds -> 0
+}
+
+main(m: MainArgs) -> int {
+  total = loop {
+    initial .i = 1;
+    initial .sum = 0;
+    while i < m.args.len;
+    arg = m.args[i] else #outOfBounds -> "";
+    sum' = sum + solve(int(arg) else #invalid -> 0);
+    i' = i + 1;
+  }.sum;
+  m.stdout <- "${total}\n";
+  0
+}

@@ -1,5 +1,13 @@
 # Source token studies
 
+## 48 matched programs
+
+The [larger study](../evaluation/field) reverses the result for the single compact program below. With o200k_base, Metal averaged **186.3 tokens**, C **166.5** and Go **137.2**. Metal exceeded C on every complete program. The C ceiling remains open.
+
+Each file includes argument handling, storage, the algorithm and output. The Metal programs share two versions of the same command-line loop. A [separate change to that loop](../evaluation/field/control.py) saved 11 tokens per file with identical formatting rules and unchanged solvers. It put one program below C and two level with C. The timed programs keep the original loop.
+
+[Compare six languages and three tokenizers](https://metal-lang.org/leaderboard?cost=Tokens#programs) · [Counts per source](program-costs.csv) · [Separate CLI control](program-control.csv)
+
 ## Three small programs
 
 This is a comparison of three small submissions per language. It has no model usage logs, independent adjudication or withheld tests. It cannot satisfy AGT-013, M1-AGENT or X-TOKENS.

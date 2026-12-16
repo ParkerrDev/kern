@@ -1,0 +1,21 @@
+import "std/os"
+
+fn solve(s: []u8) -> int {
+    let size = s.len()
+    let mut v = 0
+    let mut i = 0
+    while i < size {
+        if (int(s[i]) != 32) and ((i == 0) or (int(s[i - 1]) == 32)) {
+            set v += 1
+        }
+        set i += 1
+    }
+    return v
+}
+
+#alloc fn main() {
+    let args = os::args()
+    let mut total = 0
+    for arg in args { set total += solve(arg.as_bytes()) }
+    println(total)
+}

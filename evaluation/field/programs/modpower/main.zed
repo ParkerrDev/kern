@@ -1,0 +1,26 @@
+local solve(n: int) -> int {
+  loop {
+    initial .x = n;
+    initial .b = 37;
+    initial .v = 1;
+    while x > 0;
+    if x mod 2 == 1 {
+      v' = v * b mod 1000003;
+    };
+    b' = b * b mod 1000003;
+    x' = x div 2;
+  }.v
+}
+
+main(m: MainArgs) -> int {
+  total = loop {
+    initial .i = 1;
+    initial .sum = 0;
+    while i < m.args.len;
+    arg = m.args[i] else #outOfBounds -> "";
+    sum' = sum + solve(int(arg) else #invalid -> 0);
+    i' = i + 1;
+  }.sum;
+  m.stdout <- "${total}\n";
+  0
+}

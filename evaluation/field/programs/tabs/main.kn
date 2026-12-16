@@ -1,0 +1,30 @@
+task {
+  buf data[256];
+
+  proc solve(size) {
+    var col = 0;
+    var i = 0;
+    while i < size {
+      if data[i] == 9 {
+        col = col + (8 - (col % 8));
+      } else {
+        col = col + 1;
+      }
+      i = i + 1;
+    }
+    return col;
+  }
+
+  proc main() {
+    var total = 0;
+    var pos = 1;
+    while pos < argc() {
+      let size = arg(pos, data);
+      total = total + solve(size);
+      pos = pos + 1;
+    }
+    number(1, total);
+    byte(1, 10);
+    return 0;
+  }
+}

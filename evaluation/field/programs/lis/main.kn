@@ -1,0 +1,38 @@
+task {
+  buf data[256];
+  words table[257];
+
+  proc solve(size) {
+    var best = 0;
+    var i = 0;
+    while i < size {
+      var v = 1;
+      var j = 0;
+      while j < i {
+        if (data[j] < data[i]) && (table[j] >= v) {
+          v = table[j] + 1;
+        }
+        j = j + 1;
+      }
+      table[i] = v;
+      if v > best {
+        best = v;
+      }
+      i = i + 1;
+    }
+    return best;
+  }
+
+  proc main() {
+    var total = 0;
+    var pos = 1;
+    while pos < argc() {
+      let size = arg(pos, data);
+      total = total + solve(size);
+      pos = pos + 1;
+    }
+    number(1, total);
+    byte(1, 10);
+    return 0;
+  }
+}

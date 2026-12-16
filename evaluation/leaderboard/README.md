@@ -2,6 +2,8 @@
 
 [Open the leaderboard](https://metal-lang.org/leaderboard) · [First run](results.json) · [Repeat](repeat.json) · [Scoring code](../../docs/index-math.js) · [Experiment](run.py) · [Compiler architecture notes](architecture.md)
 
+For averages across distinct programs, use the [48-program study](../field). It measures build time, startup, one-input run time, batch time and source length across six languages. Its results stand separately from this index.
+
 The Metal project maintains this index and supplies one entry. The index measures these programs on five short, single-CPU command-line jobs. The raw reports use the compiler’s internal name, Kern.
 
 **December 16, 2026.** With balanced weights, Metal, Pomarlang, C and Kova took the first four places in both 14-language runs. Zed placed ninth both times. Each run has its own baselines. A ratio of index scores does not measure speedup.

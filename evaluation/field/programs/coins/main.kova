@@ -1,0 +1,29 @@
+import std
+import std::stdout
+
+fn solve(n: i64) i64 {
+    var table: [257]i64 = [257]i64.filled(0)
+    table[usize(0)] = 0
+    var i: i64 = 1
+    for i <= n {
+        var v: i64 = table[usize(i - 1)] + 1
+        if (i >= 4) && (table[usize(i - 4)] + 1 < v) {
+            v = table[usize(i - 4)] + 1
+        }
+        if (i >= 7) && (table[usize(i - 7)] + 1 < v) {
+            v = table[usize(i - 7)] + 1
+        }
+        table[usize(i)] = v
+        i += 1
+    }
+    return table[usize(n)]
+}
+
+fn main(args: []String, io: std::Io) u8!std::IoError {
+    var total: i64 = 0
+    for arg in args[1..] {
+        total += solve(i64.parse(arg) ?? 0)
+    }
+    try stdout::print("${total}\n", io)
+    return 0
+}

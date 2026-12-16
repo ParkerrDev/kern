@@ -1,0 +1,47 @@
+import std
+import std::stdout
+
+fn solve(s: String) i64 {
+    let size: i64 = i64(s.len())
+    var table: [257]i64 = [257]i64.filled(0)
+    let half: i64 = size / 2
+    let width: i64 = size - half
+    var j: i64 = 0
+    for j <= width {
+        table[usize(j)] = j
+        j += 1
+    }
+    var i: i64 = 1
+    for i <= half {
+        var diag: i64 = table[usize(0)]
+        table[usize(0)] = i
+        j = 1
+        for j <= width {
+            let old: i64 = table[usize(j)]
+            var v: i64 = diag
+            if i64(s[usize(i - 1)]) != i64(s[usize(half + j - 1)]) {
+                v += 1
+            }
+            if old + 1 < v {
+                v = old + 1
+            }
+            if table[usize(j - 1)] + 1 < v {
+                v = table[usize(j - 1)] + 1
+            }
+            table[usize(j)] = v
+            diag = old
+            j += 1
+        }
+        i += 1
+    }
+    return table[usize(width)]
+}
+
+fn main(args: []String, io: std::Io) u8!std::IoError {
+    var total: i64 = 0
+    for arg in args[1..] {
+        total += solve(arg)
+    }
+    try stdout::print("${total}\n", io)
+    return 0
+}

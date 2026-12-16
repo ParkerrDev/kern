@@ -1,0 +1,31 @@
+import "std/os"
+
+fn solve(s: []u8) -> int {
+    let size = s.len()
+    let mut table = [257]int(fill = 0)
+    let mut best  = 0
+    let mut i     = 0
+    while i < size {
+        let mut v = 1
+        let mut j = 0
+        while j < i {
+            if (int(s[j]) < int(s[i])) and (table[j] >= v) {
+                set v = table[j] + 1
+            }
+            set j += 1
+        }
+        set table[i] = v
+        if v > best {
+            set best = v
+        }
+        set i += 1
+    }
+    return best
+}
+
+#alloc fn main() {
+    let args = os::args()
+    let mut total = 0
+    for arg in args { set total += solve(arg.as_bytes()) }
+    println(total)
+}

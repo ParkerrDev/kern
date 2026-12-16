@@ -1,0 +1,33 @@
+task {
+  buf data[256];
+
+  proc solve(size) {
+    var v = 0;
+    var best = 0;
+    var i = 0;
+    while i < size {
+      v = v + (data[i] - 48);
+      if i >= 5 {
+        v = v - (data[i - 5] - 48);
+      }
+      if (i >= 4) && (v > best) {
+        best = v;
+      }
+      i = i + 1;
+    }
+    return best;
+  }
+
+  proc main() {
+    var total = 0;
+    var pos = 1;
+    while pos < argc() {
+      let size = arg(pos, data);
+      total = total + solve(size);
+      pos = pos + 1;
+    }
+    number(1, total);
+    byte(1, 10);
+    return 0;
+  }
+}

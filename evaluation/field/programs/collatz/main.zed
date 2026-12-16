@@ -1,0 +1,22 @@
+local solve(n: int) -> int {
+  loop {
+    initial .x = n;
+    initial .v = 0;
+    while x > 1;
+    x' = if x mod 2 == 0 then x div 2 else 3 * x + 1;
+    v' = v + 1;
+  }.v
+}
+
+main(m: MainArgs) -> int {
+  total = loop {
+    initial .i = 1;
+    initial .sum = 0;
+    while i < m.args.len;
+    arg = m.args[i] else #outOfBounds -> "";
+    sum' = sum + solve(int(arg) else #invalid -> 0);
+    i' = i + 1;
+  }.sum;
+  m.stdout <- "${total}\n";
+  0
+}

@@ -1,0 +1,35 @@
+import "std/os"
+
+fn solve(s: []u8) -> int {
+    let size = s.len()
+    let mut left  = 0
+    let mut right = size - 1
+    let mut lo    = 0
+    let mut hi    = 0
+    let mut v     = 0
+    while left <= right {
+        let x = int(s[left])
+        let y = int(s[right])
+        if x < y {
+            if x > lo {
+                set lo = x
+            }
+            set v    += lo - x
+            set left += 1
+        } else {
+            if y > hi {
+                set hi = y
+            }
+            set v += hi - y
+            set right -= 1
+        }
+    }
+    return v
+}
+
+#alloc fn main() {
+    let args = os::args()
+    let mut total = 0
+    for arg in args { set total += solve(arg.as_bytes()) }
+    println(total)
+}

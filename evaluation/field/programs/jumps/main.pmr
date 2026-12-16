@@ -1,0 +1,31 @@
+import "std/os"
+
+fn solve(s: []u8) -> int {
+    let size = s.len()
+    let mut edge  = 0
+    let mut reach = 0
+    let mut v     = 0
+    let mut i     = 0
+    while i + 1 < size {
+        let nextpos = i + int(s[i]) - 48
+        if nextpos > reach {
+            set reach = nextpos
+        }
+        if i == edge {
+            if reach == edge {
+                return -1
+            }
+            set v += 1
+            set edge = reach
+        }
+        set i += 1
+    }
+    return v
+}
+
+#alloc fn main() {
+    let args = os::args()
+    let mut total = 0
+    for arg in args { set total += solve(arg.as_bytes()) }
+    println(total)
+}

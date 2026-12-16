@@ -1,0 +1,33 @@
+import "std/os"
+
+fn solve(s: []u8) -> int {
+    let size = s.len()
+    let mut depth = 0
+    let mut best  = 0
+    let mut i     = 0
+    while i < size {
+        if int(s[i]) == 40 {
+            set depth += 1
+        } else {
+            set depth -= 1
+        }
+        if depth < 0 {
+            return -1
+        }
+        if depth > best {
+            set best = depth
+        }
+        set i += 1
+    }
+    if depth != 0 {
+        return -1
+    }
+    return best
+}
+
+#alloc fn main() {
+    let args = os::args()
+    let mut total = 0
+    for arg in args { set total += solve(arg.as_bytes()) }
+    println(total)
+}
