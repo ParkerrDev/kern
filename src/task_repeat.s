@@ -447,10 +447,9 @@ t_order_store:
     .set shift_\name,.-.Lshift_\base-\back
 .endm
 .macro shift_read
+    # The unsigned read guard also rejects overflow of the final step.
     mov rax,r8
     sub rax,1
-    .byte 0x0f,0x80
-    .long 0
     .byte 0x48,0x3d
     .long 0
     .byte 0x0f,0x83
@@ -554,11 +553,11 @@ t_shift_loop:
     or [rsp+shift_value],dl
     or [rsp+shift_dest+2],r9b
     or [rsp+shift_update+2],r9b
-    .irp pos,shift_first+13,shift_first+25,shift_body+13,shift_body+25,shift_dest+13
+    .irp pos,shift_first+19,shift_body+19,shift_dest+13
         lea eax,[r10-(\pos)]
         mov [rsp+\pos-4],eax
     .endr
-    .irp pos,shift_first+15,shift_first+29
+    .irp pos,shift_first+9,shift_first+23
         mov eax,[r13+\pos]
         mov [rsp+\pos],eax
         mov [rsp+\pos+shift_copy],eax
@@ -574,8 +573,8 @@ t_shift_loop:
     lea rsp,[rsp+shift_size]
     jne .Lord_skip
 
-    mov r11d,[r13+shift_first+15]
-    mov ebx,[r13+shift_first+29]
+    mov r11d,[r13+shift_first+9]
+    mov ebx,[r13+shift_first+23]
     sub ebx,8
     jo .Lord_skip
     mov esi,offset .Lshift_fast

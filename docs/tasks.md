@@ -1283,6 +1283,8 @@ The [backend](../src/task_opt.s) writes some results straight to their final reg
 
 For a read like `table[base + bytes[i]]`, the unsigned capacity check can also detect signed overflow. The byte lies between 0 and 255. A negative sum or a sum above the signed maximum would have its high bit set, placing it above any table capacity. A store has different timing. In `table[base + bytes[i]] = f()`, arithmetic overflow must trap before `f()` runs, while a destination bounds failure comes after it. The compiler keeps both checks there.
 
+For some x86-64 reads with a final signed 8-bit literal offset, such as `table[j - 1]`, the unsigned capacity check also rejects a wrapped index. Adding or subtracting the literal changes the mathematical index by at most 128. Any signed overflow leaves the wrapped value far above every legal capacity when interpreted as unsigned. Earlier operations still have their own checks. This rule applies only to reads. See the [offset proof](../proofs/CheckedChoice.lean) and [timings](../evaluation/choice/README.md#checked-index-offsets).
+
 See the [model](../proofs/Optimized.lean), [executable comparisons](../tests/optimized.py), [public task cases](../evaluation/conformance/README.md#task-profiles) and [size and timing results](../evaluation/distance/README.md#optimized-profile). A smaller executable may still take more time to run.
 
 ### Integer operations on x86-64

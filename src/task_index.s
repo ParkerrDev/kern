@@ -42,6 +42,41 @@ t_checked_store:
 1:  xor edx,edx
     jmp t_index_check
 t_checked_read:
+    # A final imm8 offset cannot wrap into a valid unsigned index.
+    # A read immediately checks the resulting word. Keep all earlier
+    # guards and never defer a check across a store's right operand.
+    cmp r8,T_INDEX_OFFSET
+    je .Lindex_step
+    # Unit steps on promoted locals keep their existing packed shape.
+    # Use those only on words. Changing compact byte comparisons can
+    # slow down short-circuit loops.
+    cmp qword ptr [rbx+T_KIND],T_WORDS
+    jne .Lindex_ordinary
+    mov rax,r8
+    shr rax,8
+    cmp rax,43*256+7
+    je .Lindex_step
+    cmp rax,45*256+7
+    jne .Lindex_ordinary
+.Lindex_step:
+    cmp qword ptr [t_opt],0
+    je .Lindex_ordinary
+    mov rax,[arm_target]
+    or rax,[wasm_target]
+    jnz .Lindex_ordinary
+    mov rdi,[code_end]
+    lea rax,[r14+10]
+    cmp rax,rdi
+    ja .Lindex_ordinary
+    mov eax,[rdi-10]
+    and eax,0xffffff
+    cmp eax,0xc08348
+    je 2f
+    cmp eax,0xe88348
+    jne .Lindex_ordinary
+2:  call t_opt_index_sum
+    jmp 1f
+.Lindex_ordinary:
     cmp r8,14
     jne 1f
     call t_opt_index_sum

@@ -795,7 +795,14 @@ t_reuse_choice:
     mov ecx,8
     mov edx,8
     jmp 2f
-1:  cmp word ptr [rsi+4],0x800f
+1:  cmp word ptr [rsi+4],0x3d48
+    jne 3f
+    # The next iteration must match the complete unsigned word guard.
+    mov ecx,4
+    repe cmpsb
+    jne .Lchoice_no
+    jmp .Lchoice_more
+3:  cmp word ptr [rsi+4],0x800f
     jne .Lchoice_no
     mov ecx,6
     xor edx,edx

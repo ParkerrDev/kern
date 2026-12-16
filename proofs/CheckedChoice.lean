@@ -34,4 +34,34 @@ theorem upper (x y : Int) :
     (if x > y then x else y) = max x y ∧
     (if x ≥ y then x else y) = max x y := by omega
 
+-- A signed imm8 may be added or subtracted, so the effective offset
+-- includes positive 128. The read guard compares an unsigned word.
+theorem offsetGuard (x k : Int) (n : Nat)
+    (base : -(2^63) ≤ x ∧ x < 2^63) (offset : -128 ≤ k ∧ k ≤ 128)
+    (limit : n ≤ 2^29) :
+    ((x+k) % 2^64 < (n:Int)) ↔
+    (-(2^63) ≤ x+k ∧ x+k < 2^63) ∧ (0 ≤ x+k ∧ x+k < (n:Int)) := by
+  omega
+
+-- Only the final offset is folded into the check. The caller must
+-- first evaluate the complete base, including any trapping operations.
+theorem checkedRead (x k : Int) (n : Nat) (mem : Nat → Int) (rest : List Step)
+    (base : -(2^63) ≤ x ∧ x < 2^63) (offset : -128 ≤ k ∧ k ≤ 128)
+    (limit : n ≤ 2^29) :
+    eval x (.offset k :: .load n mem :: rest) =
+    if (x+k) % 2^64 < (n:Int) then eval (mem ((x+k) % 2^64).toNat) rest
+    else none := by
+  simp only [offsetGuard x k n base offset limit]
+  simp only [eval, step]
+  split
+  · simp only [Option.bind_some]
+    split
+    · have eq : (x+k) % 2^64 = x+k := by omega
+      rw [ite_eq_left (by omega), eq]
+      rfl
+    · rw [ite_eq_right (by omega)]
+      rfl
+  · rw [ite_eq_right (by omega)]
+    rfl
+
 end CheckedChoice

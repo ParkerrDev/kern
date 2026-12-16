@@ -76,6 +76,121 @@ class CheckedChoice(unittest.TestCase):
             self.compare(task("a[x-1]+1", "<", "a[x-1]+1", body=body), False)
         self.compare(task("x+1", "<", "x+1", pad=10), False)
 
+    def test_replay(self):
+        from call_registers import replay_model
+
+        with tempfile.TemporaryDirectory() as folder:
+            replay_model(Path(folder), "CheckedChoice", {
+                "propext": "reuse",
+                "propext, Classical.choice, Quot.sound": "lower upper offsetGuard checkedRead",
+            })
+
+    def test_offsets(self):
+        from loop_registers import HIGH, LOW, compile_pair, execute
+
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            for op in ("+", "-"):
+                for k in (-129, -128, -1, 0, 1, 127, 128):
+                    offset = k if op == "+" else -k
+                    operands = (LOW, -1-offset, -offset, 7-offset, 8-offset, HIGH)
+                    for x in operands:
+                        text = f"""task {{
+                          words a[8];
+                          proc f(n) {{
+                            var x=n;
+                            while x==n {{ return a[x {op} {k}]; }}
+                            return 0;
+                          }}
+                          proc main() {{
+                            a[0]=11; a[7]=29;
+                            number(1,f({x}));
+                            return 0;
+                          }}
+                        }}"""
+                        images = compile_pair(work, "x86_64", text, profiles=True)
+                        execute(images, [], {0: b"11", 7: b"29"}.get(x+offset))
+                        if -128 <= k <= 127:
+                            modrm = 0xc0 if op == "+" else 0xe8
+                            step = bytes((0x48, 0x83, modrm, k & 255))
+                            self.assertIn(step + bytes.fromhex("483d080000000f83"),
+                                          images[-1].read_bytes())
+
+    def test_every_literal(self):
+        from loop_registers import compile_pair, execute
+
+        with tempfile.TemporaryDirectory() as folder:
+            for kind in ("words", "buf"):
+                for op, sign in (("+", 1), ("-", -1)):
+                    steps = range(-128, 128)
+                    body = "".join(f"byte(1,a[x {op} {k}]);" for k in steps)
+                    text = f"""task {{
+                      {kind} a[257];
+                      proc f(x) {{ {body} return 0; }}
+                      proc main() {{
+                        var j=0;
+                        while j<257 {{ a[j]=j%256; j+=1; }}
+                        return f(128);
+                      }}
+                    }}"""
+                    images = compile_pair(Path(folder), "x86_64", text, profiles=True)
+                    expected = bytes((128+sign*k) % 256 for k in steps)
+                    execute(images, [], expected)
+
+    def test_computed_index(self):
+        from loop_registers import HIGH, LOW, compile_pair, execute
+
+        # A wrapped intermediate may alias a valid slot. Only the last
+        # step may rely on the range guard. Include both buffer widths.
+        with tempfile.TemporaryDirectory() as folder:
+            for x, y, expression, answer in (
+                (LOW, LOW, "x+y+2", None),
+                (HIGH, HIGH, "x+y+4", None),
+                (HIGH, 1, "x+y-1", None),
+                (LOW, 0, "x+y-1", None),
+                (HIGH, 0, "x+y+2", None),
+                (-1, 4, "x+y-1", b"42"),
+                (7, 0, "x-5+y", b"42"),
+                (4, 3, "x+y-5", b"42"),
+            ):
+                for kind in ("buf", "words"):
+                    text = f"""task {{
+                      {kind} a[8];
+                      proc f(n,m) {{
+                        var x=n; var y=m;
+                        while x==n {{ return a[{expression}]; }}
+                        return 0;
+                      }}
+                      proc main() {{
+                        a[2]=42; number(1,f({x},{y})); return 0;
+                      }}
+                    }}"""
+                    images = compile_pair(Path(folder), "x86_64", text, profiles=True)
+                    execute(images, [], answer)
+
+    def test_effects(self):
+        from loop_registers import HIGH, LOW, TRAP, compile_pair
+
+        for stmt, x, output in (
+            ("a[x+1]=mark();", HIGH, b""),
+            ("a[x-1]=mark();", LOW, b""),
+            ("a[x+1]=mark();", 7, b"B"),
+            ("return a[(x+1)+mark()-1];", HIGH, b""),
+            ("return a[mark()+x-1];", LOW, b"B"),
+            ("return a[(x*2)+mark()+1];", LOW, b""),
+        ):
+            text = f"""task {{
+              words a[8];
+              proc mark() {{ byte(1,66); return 0; }}
+              proc f(x) {{ {stmt} {"" if stmt.startswith("return") else "return a[0];"} }}
+              proc main() {{ return f({x}); }}
+            }}"""
+            with tempfile.TemporaryDirectory() as folder:
+                images = compile_pair(Path(folder), "x86_64", text, profiles=True)
+                for exe in images:
+                    p = subprocess.run([exe], capture_output=True, timeout=5)
+                    self.assertEqual((p.returncode, p.stdout, p.stderr), (2, output, TRAP), stmt)
+
     def test_trap_order(self):
         for expr, x in (("a[x-1]+1", 0), ("a[x-1]+1", 9), ("x+1", 2**63-1)):
             self.compare(task(expr, "<", expr, x=x), True, True)

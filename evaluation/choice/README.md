@@ -217,3 +217,65 @@ python3 -m evaluation.choice.summary evaluation/choice/byteoffset1.json evaluati
 nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 1 build/byteoffset1.json
 nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 2 build/byteoffset2.json
 ```
+
+## Checked index offsets
+
+A read such as `table[j - 1]` originally tested overflow of the
+subtraction and then compared the result to capacity as an unsigned
+word. When the final operation adds or subtracts a signed 8-bit
+literal, even a wrapped result cannot pass that comparison. The
+compiler now uses the existing unsigned guard for both failures on
+eligible x86-64 reads. It requires the signed operation, the literal
+encoding and the original overflow edge to the same error stub.
+
+The [proof](../../proofs/CheckedChoice.lean) covers offsets from
+−128 through 128, capacities through 2^29 and the subsequent checked
+steps. The [tests](../../tests/checked_choice.py) exercise both signed
+limits, all 256 signed byte literals, comparison reuse, intermediate
+overflow and the order of observable effects. Stores still need both
+checks because the right operand can have effects between them.
+
+A broader pilot changed direct byte reads like `data[j - 1]` and
+slowed the bigram comparison loop. The final version keeps the old
+encoding for compact unit steps on byte indices. It accepts those
+steps for words and can fold a literal offset on a computed index.
+All earlier checked operations remain in place.
+
+The original quorum shift matcher expected a separate overflow
+branch at each source read. Updating its reference preserved the
+whole-body check and emitted identical seven-voter loop and middle
+executables. This integration followed timing. All 48 field binaries
+were rebuilt and matched the measured hashes.
+
+Three of 48 executables changed against 585afa0f. Coins shrank by 30
+bytes, edit by 12 and window by six. The compiler grew by 80 bytes.
+Pairs and palindromes are unchanged controls. The table shows the
+median of 12 paired elapsed time ratios and the number below one.
+Each cell lists the two sessions in order.
+
+| Task | 256 inputs | Faster blocks | 4,096 inputs | Faster blocks |
+| --- | ---: | ---: | ---: | ---: |
+| coins | 0.959 / 0.976 | 10 / 10 | 0.908 / 0.894 | 12 / 12 |
+| edit | 0.924 / 0.905 | 11 / 11 | 0.907 / 0.904 | 12 / 12 |
+| window | 1.007 / 1.002 | 5 / 5 | 0.998 / 0.971 | 7 / 9 |
+| pairs | 0.998 / 0.989 | 7 / 6 | 0.996 / 0.993 | 8 / 7 |
+| palindromes | 1.016 / 1.018 | 4 / 5 | 1.013 / 0.999 | 3 / 6 |
+
+At 4,096 inputs edit took 2.254 and 2.126 µs per input. GCC took
+0.955 and 0.887 and Pomarlang 2.067 and 1.896. Coins took 0.309 and
+0.297 against GCC at 0.238 and 0.230 and Pomarlang at 0.364 and
+0.362. Window had slightly higher paired times at 256 inputs. Both
+sessions recorded CPU pressure and throttling. Each has 480 measured
+launches and 40 warmups. These selected programs do not establish
+a speedup for the whole field. Source and token counts are unchanged.
+
+Build the prior compiler at 585afa0f and set PRIOR to its absolute path.
+
+```sh
+make metal build/kern-frame
+PYTHONPATH=. python3 tests/checked_choice.py
+python3 -m unittest evaluation.choice.test_reports
+python3 -m evaluation.choice.summary evaluation/choice/index1.json evaluation/choice/index2.json
+nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 1 build/index1.json
+nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 2 build/index2.json
+```

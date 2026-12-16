@@ -33805,7 +33805,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "640b7deb496554eda8cadd550587ca9096f41c29aff1656e2ec3947fd3d6e275"
+      "sha256": "54cc956fd01d1af6fb2a06e9060025701acf295cee5eccaa4ff847aa1f6dd770"
     },
     "network": {
       "label": "Transfer client limits",
@@ -40170,7 +40170,7 @@
     "profileBackend": {
       "label": "Optimized task backend",
       "path": "src/task_opt.s",
-      "sha256": "11d66708f6ae6fb3fda982cf44f87f67e37c017623ac274470b6060c86f1a121"
+      "sha256": "22b2afca83dba726e3ede4ebedfd61897fbd9ca715668a7e6f5afc3de56133b4"
     },
     "profileRun": {
       "label": "Task cases for both profiles",
@@ -40280,7 +40280,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "b9be3a78c750f4d6c41410cab33388168c3c41c295dc4c11ee2d17a821165e76"
+      "sha256": "047e5155b02a2831a98cb171fb3e0991d58209b73c842e2b182ea3ca1503cdd9"
     },
     "power": {
       "label": "Division by constant powers of two",

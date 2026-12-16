@@ -1,3 +1,4 @@
+.equ T_INDEX_OFFSET,22             # final checked signed imm8 add or subtract
 # Optional task backend. The direct backend remains the reference.
 # All transformations run on compiler-owned instructions or typed shapes.
 .bss
@@ -127,12 +128,21 @@ t_opt_small:
 1:  cmp dword ptr [r13],43
     jne 2f
     or eax,0xc08348
-    jmp .Lsmall_checked
+    jmp .Lsmall_offset
 2:  cmp dword ptr [r13],45
     jne 3f
     or eax,0xe88348
-    jmp .Lsmall_checked
+    jmp .Lsmall_offset
 3:  or eax,0xc06b48
+    jmp .Lsmall_checked
+.Lsmall_offset:
+    # Tag a complete signed add or subtract by an imm8. Retain
+    # existing unit-step shapes for assignment and loop recognition.
+    cmp r9,13
+    je .Lsmall_checked
+    cmp qword ptr [rsp],0
+    jne .Lsmall_checked
+    mov qword ptr [rsp],T_INDEX_OFFSET
 .Lsmall_checked:
     # A byte times a signed imm8, or their sum or difference, fits i64.
     cmp r9,13
