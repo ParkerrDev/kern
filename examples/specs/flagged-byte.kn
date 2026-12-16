@@ -1,0 +1,1 @@
+spec(x,y) = !(bit(x,128)==0 && out!=bit(x,127)) && !(bit(x,128)!=0 && out!=y)

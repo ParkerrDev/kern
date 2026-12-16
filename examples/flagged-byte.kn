@@ -1,0 +1,1 @@
+fn main(x,y) = if bit(x,128)==0 { bit(x,127) } else { y }

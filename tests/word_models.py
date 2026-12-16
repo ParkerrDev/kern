@@ -327,6 +327,38 @@ def signed_extrema():
                 yield signed_case([(inner, weak, z)], (a, rel, z), False)
 
 
+def signed_conditionals():
+    def choose(a, op, b, yes, no):
+        code = f"(if {a.code}{op}{b.code} {{ {yes.code} }} else {{ {no.code} }})"
+        return Term(code, f"(ite ({RELATIONS[op]} {a.bv} {b.bv}) {yes.bv} {no.bv})")
+
+    x, y, z = (Term(k, k) for k in NAMES)
+    zero = literal(0)
+    for i in range(64):
+        mask = literal(1 << i if i < 63 else -LIMIT)
+        flag = term("bit", x, mask)
+        flipped = term("bxor", y, mask)
+        picked = choose(flag, "==", zero, flipped, y)
+        for fixed, arg, never in itertools.product((zero, mask), (y, flipped), (False, True)):
+            goal = (term("bxor", picked, z), "==", term("bxor", arg, z))
+            yield signed_case([(flag, "==", fixed)], goal, never)
+        # Exchange operands and arms, complementing the comparison.
+        value = term("bxor", x, mask)
+        other = term("bnot", z)
+        for op, opposite in (("<", "<="), ("<=", "<"), (">", ">="),
+                             (">=", ">"), ("==", "!="), ("!=", "==")):
+            left = choose(value, op, y, z, other)
+            right = choose(y, opposite, value, other, z)
+            for relation in ("==", "!="):
+                yield signed_case([], (left, relation, right), False)
+        # The false arm of a conjunction can be reached two ways.
+        both = Term(f"(if x>=0 && {flag.code}==0 {{ y }} else {{ z }})",
+                    f"(ite (and (bvsge x {zero.bv}) (= {flag.bv} {zero.bv})) y z)")
+        nested = choose(x, "<", zero, z, choose(flag, "!=", zero, z, y))
+        for never in (False, True):
+            yield signed_case([], (both, "==", nested), never)
+
+
 def signed_calls():
     # Three separate calls, with a different short-circuit guard on each.
     # Flip a bit in exactly one upper bound, or leave all three intact.
@@ -677,9 +709,103 @@ class WordModels(unittest.TestCase):
         results = self.compare(list(signed_calls()))
         self.assertEqual(results, (["unsat"] * 2 + ["sat"] * 6) * 64)
 
+    def test_signed_conditionals(self):
+        results = self.compare(list(signed_conditionals()))
+        self.assertEqual(Counter(results), {"sat": 704, "unsat": 704})
+
     def test_signed_extrema(self):
         results = self.compare(list(signed_extrema()))
         self.assertEqual(Counter(results), {"sat": 512, "unsat": 512})
+
+    def test_conditional_premises(self):
+        # Signed comparison can select a different arm when bit 63 is
+        # present. These are all possible inputs after masking. Check
+        # both spellings to exercise either arm as a requirement witness.
+        values = [sum(bits) for bits in itertools.product((0, 1), (0, 1 << 31), (0, -LIMIT))]
+        mask = 1 | (1 << 31) | -LIMIT
+        outcomes = Counter()
+        for a, b, c in itertools.product(values, repeat=3):
+            allowed = [x for x in values if (x & b if (x & a) < (x & b) else x & c)]
+            bad = [x for x in allowed if (x & a) == 0]
+            outcomes["empty" if not allowed else "false" if bad else "valid"] += 1
+            for cpu in PORTS:
+                flags = ("--target", cpu)
+                for guard, yes, no in ((f"bit(x,{a})<bit(x,{b})", b, c),
+                                       (f"bit(x,{b})<=bit(x,{a})", c, b)):
+                    src = (f"law test(x) req (if {guard} {{ bit(x,{yes}) }} else {{ bit(x,{no}) }})"
+                           f"!=0 = bit(x,{a})!=0")
+                    if not allowed:
+                        self.fallback(src, *flags)
+                    elif bad:
+                        event = self.check(src, *flags, status=1)
+                        self.assertEqual(event["code"], "E34")
+                        self.assertIn(parse_model(event["model"])["x"] & mask, bad, src)
+                    else:
+                        self.assertTrue(self.check(src, *flags)["success"])
+        self.assertEqual(outcomes, {"valid": 115, "false": 362, "empty": 35})
+
+    def test_conditional_paths(self):
+        def chain(n):
+            return "law chain(x,y) = " + "(if bit(x,1)==0 { "*n + "y" + " } else { y })"*n + "==y"
+
+        call = "fn positive(x) req x>=0 = bit(x,255)\n"
+        good = "law selected(x) = (if x>=0 { positive(x) } else { bit(x,255) })>=0"
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            for src in (
+                call + good,
+                "law only(x) req (if bit(x,1)==0 { 0 } else { x })!=0 = bit(x,1)==1",
+                "law always(x) = (if true { bxor(x,0) } else { x })==x",
+                "law skip(x) = (if false { bnot(x) } else { bxor(x,0) })==x",
+                "fn main(x,y) = if bit(x,1)==0 { x } else { y }\n"
+                "law even(x,y) req bit(y,1)==0 = bit(main(x,y),1)==0",
+                chain(5),
+            ):
+                self.check(src, *flags, *LOCAL)
+                self.check(src, *flags)
+            for yes, no, bit in (("bnot(x)", "x", 0), ("x", "bnot(x)", 1)):
+                src = f"law arm(x) = (if bit(x,1)==0 {{ {yes} }} else {{ {no} }})==x"
+                event = self.check(src, *flags, status=1)
+                self.assertEqual(event["code"], "E34")
+                self.assertEqual(parse_model(event["model"])["x"] & 1, bit)
+            for src in (
+                "law empty(x) req (if bit(x,1)==0 { bit(x,1) } else { 0 })!=0 = x==0",
+                "law wide(x:int) = (if bit(x,1)==0 { x } else { 0 })==x",
+                "law unproved(x) = (if bit(x,1)==0 { x } else { x+1 })==x",
+                "law boolean(x) = (if bit(x,1)==0 { true } else { false })",
+                "law either(x) = (if bit(x,1)==0 || x<0 { 0 } else { 1 })==0",
+                call + good.replace("if x>=0", "if x<0"),
+                # Popping the first law must not change how the next query is handled.
+                chain(1) + "\nlaw later(x) = bxor(x,1)!=x && bxor(x,0)==x",
+                chain(6),
+            ):
+                self.fallback(src, *flags)
+
+    def test_flagged_byte(self):
+        src = (EX / "flagged-byte.kn").read_text()
+        output = self.work / "flagged"
+        cases = [(x, x-128) for x in range(256)]
+        cases.extend(itertools.product((-LIMIT, -257, -128, -1, 256, 513, LIMIT-1),
+                                       (-LIMIT, -1, 0, 1, LIMIT-1)))
+        for cpu, prefix in PORTS.items():
+            flags = ("--target", cpu, "--spec", EX / "specs/flagged-byte.kn")
+            self.check(src, *flags)
+            invoke(self.work, self.cross, "build", self.src, *flags, *LOCAL, "-o", output)
+            for x, y in cases:
+                answer = invoke(self.work, *prefix, output, str(x), str(y))
+                self.assertEqual(int(answer.stdout), y if x & 128 else x & 127)
+            original = output.read_bytes()
+            for flag, payload in ((64, 127), (128, 63)):
+                wrong = src.replace("128", str(flag)).replace("127", str(payload))
+                event = self.check(wrong, *flags, status=1)
+                self.assertEqual(event["code"], "E34")
+                values = parse_model(event["model"])
+                x, y, out = (values[k] for k in ("x", "y", "out"))
+                self.assertEqual(out, y if x & flag else x & payload)
+                self.assertNotEqual(out, y if x & 128 else x & 127)
+                invoke(self.work, self.cross, "build", self.src, *flags, "-o", output, status=1)
+                self.assertEqual(output.read_bytes(), original)
+                self.assertFalse(self.forwarded.exists())
 
     def test_extreme_paths(self):
         def steps(names, base, n):

@@ -256,9 +256,80 @@ To reproduce the counts, use the forwarding script above with revision
 compiler, with no change to data or zero-initialized storage. These local
 checks are unscored. They establish no timing advantage.
 
+## Integer conditionals
+
+Suppose bit 7 tells a reader to ignore a byte and return a fallback value.
+The [program](../examples/flagged-byte.kn) uses the low seven bits only
+when the flag is clear.
+
+```metal
+fn main(x,y) = if bit(x,128)==0 { bit(x,127) } else { y }
+```
+
+The separate [specification](../examples/specs/flagged-byte.kn) rules
+out both mistakes. A clear flag forbids any answer different from the
+payload. A set flag forbids any answer different from the fallback.
+Metal checks both that the implementation meets these conditions and
+that they determine a unique answer.
+
+```sh
+make -j1 metal cross build/kernfmt
+./metal build examples/flagged-byte.kn --spec examples/specs/flagged-byte.kn \
+  --order --no-solver -o build/flagged
+./build/flagged 42 87
+./build/flagged 170 87
+```
+
+The first run prints 42. Setting bit 7 changes 42 to 170, so the second
+run prints 87 even though the seven payload bits stayed the same.
+
+The [checker](../src/bitwise.s) takes the entire first arm under the
+condition and the entire second arm under its negation. If the condition
+is a conjunction, either failed part can lead to the second arm. A choice
+of arm applies to all 64 bits together. Each [instruction](../src/order.s)
+now keeps the temporary bitwise evaluator separate from its third operand.
+That lets Metal evaluate the original conditional again on a proposed
+counterexample. The checker tracks conditionals in the current query,
+including when the specification occurs before the implementation in a
+proof obligation.
+
+[Lean](../proofs/WordWitness.lean) checks this split assuming correct
+results from the remaining search. [A second proof](../proofs/FlaggedByte.lean)
+derives the two branch distances from the instructions they skip,
+reconstructs the function bytes on both targets and relates the modeled
+result to the specification. Moving the second arm's entry by one byte
+on x86-64 or one instruction on AArch64 failed the byte comparison. The
+proof assumes the instruction semantics, calling convention and loader.
+It does not verify the entire compiler.
+
+The [tests](../tests/word_models.py) ran all 256 byte values and 35
+additional signed input pairs on each of native x86-64 and emulated
+AArch64. Changing the flag mask to 64 or the payload mask to 63
+produced a counterexample and preserved the previous executable.
+The [previous compiler](https://github.com/ParkerrDev/metal-lang/commit/71b81862944fc4ed0258e81a3e5d27bf917884f0)
+sent all 1,408 generated conditional cases per target to the solver.
+The new checker proved 704 and returned 512 E34 and 192 E35 errors
+locally on each target. To reproduce the counts, use the forwarding
+script above with revision `71b81862` and replace both occurrences of
+`guarded_equalities` with `signed_conditionals`.
+
+A separate truth table checks conditionals in requirements. Masks use
+positions 0, 31 and 63. For all 512 triples of masks, the test enumerates
+the eight possible masked inputs and checks the original condition and
+its inverse with the arms exchanged. Each spelling on each target gave
+115 proofs, 362 verified counterexamples and 35 inconsistent requirements.
+The last group reached the solver with the original script intact.
+
+GNU `size` reported 148 more text bytes and 16,392 more
+zero-initialized bytes for the cross compiler. The existing search budget
+and six-relation limit still apply. In the nested test, five choices fit
+and six required the solver. Boolean results, unbounded inputs and
+unsupported arithmetic can also require fallback. These local checks are
+unscored and make no timing claim.
+
 ## Independent checks
 
-The [differential test](../tests/word_models.py) generates 5,696 claims and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Metal's SMT output. Metal agreed on both CPU targets.
+The [differential test](../tests/word_models.py) generates 7,104 claims and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Metal's SMT output. Metal agreed on both CPU targets.
 
 | Claims | Valid | False | Counterexamples replayed across both targets |
 | --- | ---: | ---: | ---: |
@@ -273,8 +344,9 @@ The [differential test](../tests/word_models.py) generates 5,696 claims and a se
 | Mixed signed comparisons and bitwise expressions | 85 | 299 | 598 |
 | Calls in left- and right-grouped signed comparisons | 128 | 384 | 768 |
 | Signed minimum and maximum, including nested selections | 512 | 512 | 1,024 |
+| Integer conditionals, including nested and signed guards | 704 | 704 | 1,408 |
 
-The second group covers every bit including the sign bit. Each pair forces two words to differ at exactly one position. A mask that keeps that position preserves the difference after XOR. A mask that drops it produces equal results. Groups three through six rotate the masks through all 64 positions, including the sign bit. The test fixed the inputs of the independent queries to all 6,634 reported counterexamples across x86-64 and AArch64. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are local, unscored development checks. Run `make -j1 metal cross build/kernfmt`, then `python3 -B tests/word_models.py` and `python3 -B tests/word_proofs.py`. No new timing comparison was run.
+The second group covers every bit including the sign bit. Each pair forces two words to differ at exactly one position. A mask that keeps that position preserves the difference after XOR. A mask that drops it produces equal results. Groups three through six rotate the masks through all 64 positions, including the sign bit. The test fixed the inputs of the independent queries to all 8,042 reported counterexamples across x86-64 and AArch64. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are local, unscored development checks. Run `make -j1 metal cross build/kernfmt`, then `python3 -B tests/word_models.py` and `python3 -B tests/word_proofs.py`. No new timing comparison was run.
 
 A separate truth table uses positions 0, 31 and 63. It enumerates all eight projected values of `x` for each of 343 nonempty mask triples in `bit(x,a)!=0 && bit(x,b)!=b` implying `bit(x,c)==0`. On each target the checker proved 24, returned 298 inputs that refuted the conclusion and forwarded 21 inconsistent cases byte for byte. This oracle uses neither SMT nor the compiler to determine the answers.
 

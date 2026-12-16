@@ -239,6 +239,10 @@ o_links: .skip 4*(1<<O_DIFFS)
 o_word_check:
     sub [o_work],r11
     jc o_fallback
+    # A specification can put a compound guard before the conditional
+    # it constrains. Select the path search for the whole live query.
+    cmp qword ptr [o_first_select],0
+    jne .Ls_start
     mov r12,r14
     cmp ebp,O_REQUIRE
     je .Lw_start
@@ -331,9 +335,9 @@ o_word_check:
 1:  mov rdx,[o_guard_count]
     cmp edx,O_DIFFS
     jae o_fallback
-    cmp [rdi+40],rcx
+    cmp [rdi+O_PROJECT],rcx
     je o_fallback
-    mov [rdi+40],rcx
+    mov [rdi+O_PROJECT],rcx
     mov [o_guard_slots+rdx*8],rdi
     inc qword ptr [o_guard_count]
     test r9d,r9d
@@ -398,9 +402,7 @@ o_word_check:
     mov ecx,offset .Lw_implies
 .Lw_slot:
     mov [r13],rax
-    # Whitelisted operators have at most two operands. The third
-    # pointer is free for the projection evaluator, even across pops.
-    mov [r13+40],rcx
+    mov [r13+O_PROJECT],rcx
     add r13,O_SIZE
     jmp .Lw_scan
 .Lw_bounds:
@@ -441,7 +443,7 @@ o_word_check:
     mov rdi,[r13+24]
     mov rsi,[r13+32]
     mov rax,[rdi]
-    jmp [r13+40]
+    jmp [r13+O_PROJECT]
 .Lw_premise:
     and r10,rax
     jmp .Lw_advance
@@ -836,8 +838,9 @@ o_shift: .quad 0
     je .Ls_extreme
     cmp edx,offset o_max
     je .Ls_extreme
-    # Keep original typed evaluators for whole-word replay. Never reuse
-    # the third argument of a conditional or another unsupported operator.
+    cmp edx,offset o_select
+    je .Ls_select
+    # Keep original typed evaluators for whole-word replay.
     mov ecx,offset .Lw_advance
     .irp op,eq,ne,lt,le,gt,ge,not,and,implies,fits
         cmp edx,offset o_\op
@@ -851,7 +854,7 @@ o_shift: .quad 0
     call .Ls_need
     mov ecx,offset .Lw_advance
 .Ls_slot:
-    mov [r13+40],rcx
+    mov [r13+O_PROJECT],rcx
     add r13,O_SIZE
     jmp .Ls_scan
 .Ls_ready:
@@ -860,6 +863,27 @@ o_shift: .quad 0
     sub rsp,O_SCRATCH
     mov ebp,O_SIGNED
     jmp .Lw_bounds
+
+# An integer conditional selects one complete operand. Require its
+# condition on the first path and its negation on the second. The
+# operands and the guard have already been scanned in expression order.
+.Ls_select:
+    cmp qword ptr [r13+8],0
+    jne o_fallback
+    call .Ls_choice
+    mov esi,0
+    setc sil
+    mov qword ptr [r13+O_PROJECT],offset .Ls_right
+    jnc 1f
+    mov qword ptr [r13+O_PROJECT],offset .Ls_else
+1:  mov rdi,[r13+24]
+    mov r10d,64
+    call .Ls_need
+    add r13,O_SIZE
+    jmp .Ls_scan
+.Ls_else:
+    mov rsi,[r13+40]
+    jmp .Ls_right
 
 # Choose one whole operand, never a separate minimum or maximum per bit.
 # On the left branch require b >= a for min, a >= b for max. The other
@@ -971,7 +995,7 @@ o_shift: .quad 0
     jne o_fallback
     test esi,esi
     jnz .Ls_distinct
-    mov qword ptr [rdi+40],offset .Ls_match
+    mov qword ptr [rdi+O_PROJECT],offset .Ls_match
     ret
 .Ls_distinct:
     mov rdi,[o_guard_count]

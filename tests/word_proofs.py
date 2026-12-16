@@ -102,7 +102,8 @@ class WordProof(unittest.TestCase):
         for name in ("feasible", "separate", "guarded", "paired", "pick_bits", "cover",
                      "bitmap_cover", "signed_order", "ordered_path",
                      "Branches.complete_scan", "Branches.next_path", "Branches.Formula.checked",
-                     "Branches.select_word", "Branches.checked_word", "Branches.peak_byte"):
+                     "Branches.Formula.checked_conditional", "Branches.select_word",
+                     "Branches.checked_word", "Branches.peak_byte"):
             expected = f"'Kern.WordProof.{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"
             self.assertIn(expected.encode(), evidence.stdout)
         for name in ("error_mask", "overlap"):
@@ -150,6 +151,32 @@ class WordProof(unittest.TestCase):
                     self.assertIn(b"false", invoke(self.work, *peak, status=1, env=env).stdout)
                 finally:
                     path.write_bytes(original)
+
+        for arch in PORTS:
+            flags = ("--target", arch, *LOCAL, "--spec", EX / "specs/flagged-byte.kn")
+            self.build(EX / "flagged-byte.kn", flags, self.work / f"flagged-byte-{arch}")
+        shutil.copyfile(ROOT / "proofs/FlaggedByte.lean", self.work / "FlaggedByte.lean")
+        flagged = (*lean, "FlaggedByte.lean")
+        check = invoke(self.work, *flagged, "-o", "FlaggedByte.olean", env=env)
+        self.assertIn(b"'Kern.FlaggedByte.images' depends on axioms: [propext]", check.stdout)
+        self.assertIn(b"'Kern.FlaggedByte.exact_result' depends on axioms: "
+                      b"[propext, Classical.choice, Quot.sound]", check.stdout)
+        replay = invoke(self.work, checker, "-v", "FlaggedByte", env=env)
+        self.assertIn(b"replaying FlaggedByte", replay.stdout + replay.stderr)
+        # Shift the edge to the second arm by one byte or one instruction.
+        # The altered binaries are proof inputs only. Never execute them.
+        for arch, branch, wrong in (("x86_64", "0f841b000000", "0f841c000000"),
+                                    ("aarch64", "0a000014", "0b000014")):
+            path = self.work / f"flagged-byte-{arch}"
+            original = path.read_bytes()
+            code = original[176:int.from_bytes(original[24:32], "little")]
+            self.assertEqual(code.count(bytes.fromhex(branch)), 1)
+            changed = code.replace(bytes.fromhex(branch), bytes.fromhex(wrong))
+            try:
+                path.write_bytes(original[:176] + changed + original[176+len(code):])
+                self.assertIn(b"false", invoke(self.work, *flagged, status=1, env=env).stdout)
+            finally:
+                path.write_bytes(original)
 
     def test_native_answers(self):
         for arch, prefix in PORTS.items():

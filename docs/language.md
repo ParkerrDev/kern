@@ -1327,6 +1327,8 @@ A law can check several signed bounds on a function result together. In [word-co
 
 A [signed minimum or maximum](word-checks.md#signed-minimum-and-maximum) selects one entire operand, including when it feeds a bitwise operation. Each selection uses one signed comparison per branch. The checker also handles their composition in `clamp` when it can prove the interval is ordered. For example, the two bounds above can also be written as `meet(x,y)<=min(x,y)`. See [peak-byte.kn](../examples/peak-byte.kn) and its [specification](../examples/specs/peak-byte.kn) for an executable example.
 
+[Integer conditionals](word-checks.md#integer-conditionals) choose one whole word under a comparison or a supported compound condition. The checker can follow either arm through nested bitwise expressions. For example, [flagged-byte.kn](../examples/flagged-byte.kn) returns a fallback when bit 7 is set. Its [specification](../examples/specs/flagged-byte.kn) constrains each arm separately. Unsupported conditions and exhausted searches retain the external solver path.
+
 ### Natural induction
 
 A `nat` block contains equations over unbounded natural numbers. The compiler checks them directly in both compiler profiles. Run `./metal check examples/induction.kn --no-solver` to check the [addition proofs](../examples/induction.kn).

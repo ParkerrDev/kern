@@ -652,6 +652,32 @@ theorem checked (f : Formula E) (prior : E → Prop)
   simp at h
   exact h
 
+/- The same formula selects a whole word on both paths. A negated
+   conjunction in the guard can itself split the second path. The
+   continuation checks the selected value under the resulting facts. -/
+def conditional (f : Formula E) (yes no : E → Word)
+    (k : (E → Word) → (E → Prop) → Branches) : Branches :=
+  .fork (f.lower true (k yes)) (f.lower false (k no))
+
+theorem checked_conditional (f : Formula E) (yes no : E → Word)
+    (k : (E → Word) → (E → Prop) → Branches) (prior : E → Prop) (bad : E → Word → Prop)
+    (ok : ∀ v guard, (k v guard).feasible ↔ ∃ e, prior e ∧ guard e ∧ bad e (v e))
+    (scan : Exhausted ((conditional f yes no k).read 64) (2^64) 0) :
+    ∀ e, prior e → ((f.eval e → ¬bad e (yes e)) ∧ (¬f.eval e → ¬bad e (no e))) := by
+  have arm (want : Bool) (v : E → Word) :
+      (f.lower want (k v)).feasible ↔
+        ∃ e, (prior e ∧ bad e (v e)) ∧ (if want then f.eval e else ¬f.eval e) := by
+    apply preserves
+    intro guard
+    rw [ok]
+    exact exists_congr fun _ => by grind
+  have h := complete_scan _ scan
+  simp only [conditional, feasible, arm, Bool.false_eq_true, ↓reduceIte] at h
+  intro e he
+  constructor
+  · exact fun cond fail => h (.inl ⟨e, ⟨he, fail⟩, cond⟩)
+  · exact fun cond fail => h (.inr ⟨e, ⟨he, fail⟩, cond⟩)
+
 end Formula
 
 end Branches
@@ -675,3 +701,4 @@ end Kern.WordProof
 #print axioms Kern.WordProof.Branches.select_word
 #print axioms Kern.WordProof.Branches.checked_word
 #print axioms Kern.WordProof.Branches.peak_byte
+#print axioms Kern.WordProof.Branches.Formula.checked_conditional

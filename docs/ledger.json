@@ -33800,7 +33800,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "c1b4bedef581effff404d44155354579602623b39085a0cab317ff533acb79d1"
+      "sha256": "78387e21c18f385909b00e24ef28c3c6be5bd031e01a36519bb5ba454b0141b5"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -34400,7 +34400,7 @@
     "orderSource": {
       "label": "Integer order checker",
       "path": "src/order.s",
-      "sha256": "4c39b0f9c54b3025a052241c222b6c2fca26165fac9e9d8ab2b555bf25a38a5e"
+      "sha256": "c080e02514e0af08f7fd64a04669eb74fdd77eac342e599e681ca6890d73e6fd"
     },
     "orderModel": {
       "label": "Finite order model and coverage proof",
@@ -38775,17 +38775,17 @@
     "wordWitness": {
       "label": "Bitwise feasibility and disequality proofs",
       "path": "proofs/WordWitness.lean",
-      "sha256": "8fb7571ff3417936d09a323bd48d70827bbf7fc99dcc71aca158420c95b7792f"
+      "sha256": "36b49895fcb281e88be19da8c4ad3a730814e0c9152872446808825522d1b722"
     },
     "wordModels": {
       "label": "Independent bit-vector queries and counterexamples",
       "path": "tests/word_models.py",
-      "sha256": "9825ea5a605b4d51399de4a4c1eba04af9df01175adffd1680f9bbe0f7bdc16f"
+      "sha256": "a2a14182a00d2f9fcc5cfa2bf66b6c1fed2371359018d4c51a88a8e0ac1b35a4"
     },
     "wordReport": {
       "label": "Bitwise proof checks and timing limits",
       "path": "docs/word-checks.md",
-      "sha256": "43431c6bf5bf9ace763ad673aac5ff91d979befb0153a77f7c64d4b89c4ce4d1"
+      "sha256": "dbfea6d8784b5d4b6eaee34ac5c90431527ed8f8773244c8b93b0a7a8713126e"
     },
     "wordTrials": {
       "label": "Fresh proof checks with verdicts",
@@ -38820,7 +38820,7 @@
     "bitwiseTests": {
       "label": "Bitwise instruction and proof checks",
       "path": "tests/word_proofs.py",
-      "sha256": "a2d7509edd53bb95143a948bb8e3fb4b46fd73a8de2c73cebfcabe034ab938de"
+      "sha256": "ddd44534ac8291698a0516dccf2da5145c1c873057ab441701a8dd25798cd7f8"
     },
     "moduleProof": {
       "label": "Word module replay theorem",

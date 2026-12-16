@@ -6,7 +6,11 @@ str order_flag, "--order"
 .equ O_ARGS,8
 .equ O_LITS,24
 .equ O_CODES,2048
-.equ O_SIZE,48
+# The word checker can project a different arm on each search path.
+# Its temporary evaluator must never replace a conditional's third
+# operand, needed again by whole-word replay and subsequent queries.
+.equ O_PROJECT,48
+.equ O_SIZE,56
 .equ O_FRAME,8+16*O_ARGS
 .bss
 .balign 8
@@ -34,6 +38,7 @@ o_declared: .quad 0
 o_calls: .quad 0
 o_pivot: .skip 8*O_ARGS
 o_first_word: .quad 0
+o_first_select: .quad 0
 word_used: .byte 0
 o_proved_word: .byte 0
 .balign 8
@@ -193,8 +198,10 @@ o_command:
     cmp r14,[o_first_word]
     ja 1f
     mov qword ptr [o_first_word],0
-1:
-    mov rcx,[o_saved+rax+8]
+1:  cmp r14,[o_first_select]
+    ja 2f
+    mov qword ptr [o_first_select],0
+2:  mov rcx,[o_saved+rax+8]
     mov [r12],rcx
     jmp o_command
 .Lo_declare:
@@ -558,7 +565,10 @@ o_constant:
     mov rsi,[rbp+8]
     cmp rsi,[rdx+8]
     jne o_fallback
-    mov edi,offset o_select
+    cmp qword ptr [o_first_select],0
+    jne 1f
+    mov [o_first_select],r14
+1:  mov edi,offset o_select
     jmp .Lo_close
 .Lo_not:
     call o_term
