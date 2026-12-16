@@ -1,0 +1,210 @@
+  # Dedicated Rune field. No history, clipboard or preedit storage.
+  # The caller supplies secret_text and secret_input. Display queries
+  # read this model directly, without building a second plaintext view.
+  var secret_live;
+  var secret_size;
+  var secret_single;
+  var secret_shown;
+  var secret_fresh;
+  var secret_anchor;
+  var secret_focus;
+  var secret_mask;
+
+  proc secret_trim(start) {
+    var i=start;
+    while i<len(secret_text) { secret_text[i]=0; i+=1; }
+    return 0;
+  }
+
+  proc secret_reset() {
+    secret_trim(0);
+    secret_live=0;
+    secret_size=0;
+    secret_single=0;
+    secret_shown=0;
+    secret_fresh=0;
+    secret_anchor=0;
+    secret_focus=0;
+    secret_mask=0;
+    return 0;
+  }
+
+  proc secret_floor(pos) {
+    if pos>=secret_size { return secret_size; }
+    var i=pos;
+    while i>0 && bit(secret_text[i],192)==128 { i-=1; }
+    return i;
+  }
+
+  proc secret_prefix(stop) {
+    var i=0;
+    var width=0;
+    while i<stop {
+      if bit(secret_text[i],192)!=128 { width+=3; }
+      i+=1;
+    }
+    return width;
+  }
+
+  proc secret_measure() {
+    if secret_single==1 { secret_mask=secret_prefix(secret_size); }
+    else {
+      secret_mask=0;
+      if secret_size>0 { secret_mask=36; }
+    }
+    return 0;
+  }
+
+  # Compact the validated input in place. Single-line edits drop the
+  # four separators. A lone CR becomes LF in a multiline secret.
+  proc secret_clean(n) {
+    var i=0;
+    var used=0;
+    while i<n {
+      let c=secret_input[i];
+      var skip=0;
+      if secret_single==1 {
+        if c==10 || c==13 { skip=1; }
+        if c==226 && i+2<n && secret_input[i+1]==128 {
+          let last=secret_input[i+2];
+          if last==168 || last==169 { skip=3; }
+        }
+      } else {
+        if c==13 && i+1<n && secret_input[i+1]==10 { skip=1; }
+      }
+      if skip>0 { i+=skip; }
+      else {
+        if c==13 { secret_input[used]=10; } else { secret_input[used]=c; }
+        i+=1;
+        used+=1;
+      }
+    }
+    return used;
+  }
+
+  proc secret_insert(n) {
+    var a=secret_anchor;
+    var b=secret_focus;
+    if b<a { a=secret_focus; b=secret_anchor; }
+    if secret_single==0 && secret_shown==0 {
+      if a!=b || secret_fresh==1 { a=0; } else { a=secret_size; }
+      b=secret_size;
+    }
+    let width=secret_clean(n);
+    let end=a+width;
+    let suffix=secret_size-b;
+    if end+suffix>len(secret_text) { return -1; }
+    copybytes(secret_text,end,secret_text,b,suffix);
+    copybytes(secret_text,a,secret_input,0,width);
+    secret_size=end+suffix;
+    secret_trim(secret_size);
+    secret_anchor=end;
+    secret_focus=end;
+    secret_fresh=0;
+    return secret_measure();
+  }
+
+  proc secret_apply(op,n,a,b) {
+    if op==0 || op==8 { secret_reset(); }
+    if n<0 || n>len(secret_input) || op<0 || op>9 { return -1; }
+    if op!=0 && op!=3 && op!=4 && op!=9 && n!=0 { return -1; }
+    if op==8 { return 0; }
+    if op==0 || op==2 || op==5 {
+      if a!=0 && a!=1 { return -1; }
+    }
+    if op==0 || op==3 || op==4 {
+      if utf8(secret_input,0,n)!=n { return -1; }
+    }
+    if op==0 {
+      if n>len(secret_text) { return -1; }
+      copybytes(secret_text,0,secret_input,0,n);
+      secret_live=1;
+      secret_single=a;
+      secret_size=n;
+      secret_anchor=n;
+      secret_focus=n;
+      if n>0 { secret_fresh=1; }
+      return secret_measure();
+    }
+    if secret_live!=1 { return -1; }
+    if op==1 {
+      if a<0 || b<0 { return -1; }
+      secret_anchor=secret_floor(a);
+      secret_focus=secret_floor(b);
+    }
+    if op==2 { secret_shown=a; }
+    if op==3 || op==4 { return secret_insert(n); }
+    if op==5 { secret_single=a; return secret_measure(); }
+    if op==6 {
+      let single=secret_single;
+      secret_reset();
+      secret_live=1;
+      secret_single=single;
+    }
+    if op==7 {
+      # An exit frame needs only the mask length. No further editing.
+      let width=secret_mask;
+      secret_reset();
+      secret_live=2;
+      secret_mask=width;
+    }
+    # Input method events never reach the model.
+    return 0;
+  }
+
+  proc secret_step(op,n,a,b) {
+    let status=secret_apply(op,n,a,b);
+    var i=0;
+    while i<len(secret_input) { secret_input[i]=0; i+=1; }
+    if status<0 { secret_shown=0; return -1; }
+    if secret_shown==1 { return secret_size; }
+    return secret_mask;
+  }
+
+  proc secret_byte(pos) {
+    if pos<0 || secret_live==0 { return -1; }
+    if secret_shown==1 {
+      if pos>=secret_size { return -1; }
+      return secret_text[pos];
+    }
+    if pos>=secret_mask { return -1; }
+    if pos%3==0 { return 226; }
+    if pos%3==1 { return 128; }
+    return 162;
+  }
+
+  # Mode 0 maps model to display. Mode 1 maps display to model.
+  proc secret_offset(pos,mode) {
+    if secret_live!=1 || pos<0 || mode<0 || mode>1 { return -1; }
+    if secret_shown==1 {
+      if pos>secret_size { return secret_size; }
+      return pos;
+    }
+    if secret_single==0 {
+      if mode==0 { return secret_mask; }
+      return secret_size;
+    }
+    if mode==0 { return secret_prefix(secret_floor(pos)); }
+    if pos>=secret_mask { return secret_size; }
+    let count=pos/3;
+    var i=0;
+    var seen=0;
+    while i<secret_size {
+      if bit(secret_text[i],192)!=128 {
+        if seen==count { return i; }
+        seen+=1;
+      }
+      i+=1;
+    }
+    return secret_size;
+  }
+
+  proc secret_selection(side) {
+    if secret_live!=1 || side<0 || side>1 { return -1; }
+    if secret_single==0 && secret_shown==0 {
+      if side==0 || secret_anchor==secret_focus { return 0; }
+      return secret_mask;
+    }
+    if side==0 { return secret_offset(secret_anchor,0); }
+    return secret_offset(secret_focus,0);
+  }

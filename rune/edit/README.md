@@ -478,8 +478,8 @@ UTF-8 bytes in `ime_view`, or `-1` on failure. Give this buffer room for
 the document plus the longest preedit to accommodate every insertion.
 A short buffer invalidates the view without changing the pending text,
 document or history. A stale document drops history and preedit. A
-secure request (`secure=1`) clears both and refuses to draw. Secure
-masking is outside this API.
+secure request (`secure=1`) clears both and refuses to draw. For a separate masked
+field, use [the secret model](#mask-a-secret-field).
 
 The [snapshot](view_storage.kn) is independent of subsequent edits.
 Rebuild before using it for another frame. `view_left` and `view_stop`
@@ -505,6 +505,96 @@ These rules cover [ordinary displayed text](https://github.com/anomalyco/rune/bl
 [span splitting](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/display.rs#L34-L68)
 and [byte offsets](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/display_map/offsets.rs#L12-L99).
 Other replacement spans, concealment, shaping and drawing are separate.
+
+## Mask a secret field
+
+For a single-line field containing `aé`, Rune draws two bullets. A click
+at display byte 4 falls inside the second bullet and lands at model byte
+1, the beginning of `é`. A hidden multiline field shows twelve bullets
+for any nonempty value. The empty field shows none in either mode.
+
+Use [secure.kn](secure.kn) in a separate task. The field has one selection
+and no history, clipboard export, rich attributes or preedit. This
+example draws `••` using synthetic data. The last operation closes the
+field and clears its buffers.
+
+```metal
+task {
+  buf secret_text[64];
+  buf secret_input[64];
+  buf screen[6];
+  include "rune/edit/secure.kn"
+
+  proc main() {
+    secret_input[0]=97;
+    secret_input[1]=195;
+    secret_input[2]=169;
+    if secret_step(0,3,1,0)!=6 { return 1; }
+    if secret_offset(4,1)!=1 { return 2; }
+    if secret_step(1,0,1,3)!=6 { return 3; }
+    if secret_selection(0)!=3 || secret_selection(1)!=6 { return 4; }
+    if secret_step(7,0,0,0)!=6 { return 5; }
+    var i=0;
+    while i<6 { screen[i]=secret_byte(i); i+=1; }
+    write(1,screen,0,6);
+    return secret_step(8,0,0,0);
+  }
+}
+```
+
+Call `secret_step(op,n,a,b)`. Supply input in the first `n` bytes of
+`secret_input`. Use zero for unused arguments. Success returns the
+number of UTF-8 bytes to draw. Read them with `secret_byte(i)` before
+another operation. A negative result means no frame should be drawn.
+The field clears the entire input buffer after every call, including
+rejection. Use one field per storage instance.
+
+| op | Action |
+| ---: | --- |
+| 0 | Open the supplied UTF-8 value, hidden, with the caret at the end. Set `a=1` for one line or `a=0` for multiline. Preserve existing line breaks. |
+| 1 | Set anchor `a` and focus `b`. Clamp to the end and floor each byte position to a scalar boundary. |
+| 2 | Set `a=1` to reveal the text or `a=0` to hide it. |
+| 3, 4 | Paste or insert the supplied UTF-8 text at the selection. Both use the same byte capacity. |
+| 5 | Change line mode using the same flag as open. Keep the current text and visibility. |
+| 6 | Clear the text and hide the field. Keep the line mode. |
+| 7 | Conceal for exit. Clear the model and retain the mask length. Only open and close may follow. |
+| 8 | Close and clear all field storage. |
+| 9 | Discard input method text. Leave the live field unchanged. |
+
+On an edit, single-line mode removes CR, LF, U+2028 and U+2029.
+Multiline mode folds CRLF and lone CR to LF. A hidden multiline field
+replaces its initial nonempty value on the first edit. Subsequent edits
+replace the entire value if anything is selected, otherwise they append.
+Revealing restores ordinary directed selection behavior. An invalid edit
+or insufficient space leaves the prior model and selection intact and
+hides the field. Opening always discards the old model first, even if
+the new input is invalid.
+
+Call `secret_offset(p,0)` to map a model position to the display and
+`secret_offset(p,1)` for a hit in the other direction. In single-line
+hidden mode one bullet represents one scalar, including each combining
+mark. In hidden multiline mode both maps return the respective end.
+Revealed mode clamps the byte offset without snapping. Use
+`secret_selection(0)` and `secret_selection(1)` for the displayed
+anchor and focus. Hidden multiline selections cover the whole mask or
+return two zeroes. The maps reject negative positions and unavailable
+fields with `-1`.
+
+The model uses the caller's `secret_text` buffer and compacts input in
+place. The component clears the unused model tail after each edit.
+Reveal reads model bytes directly. Keep the model private and clear
+any copies the host makes, including rendered text. These are ordinary
+Metal buffers. The checks cover their observable contents on return.
+They do not establish volatile erasure, constant-time processing,
+protection from the host or cleanup of registers, stacks, OS buffers
+or a terminated task. Input budgets beyond capacity, keyboard commands,
+accessibility integration and native platform widgets remain open.
+
+The reference is Rune's [SecretInput](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/secret.rs#L299-L319),
+[masking and cursor rules](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/secure.rs#L144-L241)
+and [secure replacement](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/replace.rs#L298-L326).
+Rune keeps the bullet string after concealment. Metal stores its byte
+length and generates the same display on demand.
 
 ## Backspace and Delete
 
@@ -702,6 +792,37 @@ decoration fragments. Clipping assumes a monotone scalar floor and
 valid cuts. The proofs use propositional extensionality, quotient
 soundness and classical choice. The executable comparisons check UTF-8
 handling and generated code separately.
+
+Run `python3 -B -m rune.edit.test_secure --wasm` to replay
+[the secret field](#mask-a-secret-field) on five builds. The
+[fixture driver](test_secure.py) and [Rune adapter](secure_probe.rs)
+read back the model for comparison. **Use synthetic samples only.**
+The offline test compares a digest of 27,810 reference states,
+including the displayed bytes, model bytes, selection direction and
+both maps. Exit frames compare only visible bytes. The other 40,737
+cases per build include rejected operations, invalid UTF-8, capacity
+failures and overlapping moves. The driver checks the model tail and
+the whole input buffer after each operation. Five wrong implementations
+must fail on the expected field and step.
+
+For live replay, use the same pinned Rune build and `out` directory
+as the composition adapter above.
+
+```sh
+rustc +1.99.1 --edition=2024 -L "dependency=$out/debug/deps" \
+  --extern "rune_edit=$out/debug/librune_edit.rlib" \
+  rune/edit/secure_probe.rs -o "$out/secure_probe"
+python3 -B -m rune.edit.test_secure --wasm --oracle "$out/secure_probe"
+```
+
+Run `lean -j1 -DwarningAsError=true proofs/SecureField.lean` to check
+[the field model](../../proofs/SecureField.lean). The theorems cover
+mask lengths, the same display for any two nonempty hidden multiline
+values, scalar and bullet offsets, splice bounds, hidden edit placement
+and zero-filled tails in the storage model. They assume valid scalar
+widths and correct buffer operations. They use propositional extensionality,
+quotient soundness and classical choice. The executable tests cover
+decoding, generated instructions and observable buffer contents.
 
 Run `lean -j1 -DwarningAsError=true proofs/EditCompose.lean` to check the
 [composition model](../../proofs/EditCompose.lean). Given a transactional
