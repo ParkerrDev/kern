@@ -1,0 +1,28 @@
+task {
+  buf data[256];
+
+  proc solve(size) {
+    var v = 0;
+    var i = size;
+    while i >= 2 {
+      i -= 2;
+      let d = data[i];
+      v += data[i + 1] + 2 * d - 144 - 9 * shr(d - 45, 3);
+    }
+    if i == 1 {
+      v += data[0] - 48;
+    }
+    return v % 10;
+  }
+
+  proc main() {
+    var total = 0;
+    var pos = 1;
+    while pos < argc() {
+      total += solve(arg(pos, data));
+      pos += 1;
+    }
+    say(total);
+    return 0;
+  }
+}

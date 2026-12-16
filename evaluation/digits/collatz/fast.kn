@@ -1,0 +1,22 @@
+task {
+  buf data[256];
+  var total;
+
+  proc main() {
+    var pos = 1;
+    while pos < argc() {
+      var x = arg.i64(data, pos);
+      while x > 1 {
+        if x % 2 != 0 {
+          x = 3 * x + 1;
+          total += 1;
+        }
+        x = shr(x, 1);
+        total += 1;
+      }
+      pos += 1;
+    }
+    say(total);
+    return 0;
+  }
+}

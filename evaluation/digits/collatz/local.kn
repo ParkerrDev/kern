@@ -1,0 +1,28 @@
+task {
+  buf data[256];
+  var total;
+
+  proc solve(n) {
+    var x = n;
+    var v = 0;
+    while x > 1 {
+      if x % 2 != 0 {
+        x = x * 3 + 1;
+        v += 1;
+      }
+      x /= 2;
+      v += 1;
+    }
+    return v;
+  }
+
+  proc main() {
+    var pos = 1;
+    while pos < argc() {
+      total += solve(arg.i64(data, pos));
+      pos += 1;
+    }
+    say(total);
+    return 0;
+  }
+}
