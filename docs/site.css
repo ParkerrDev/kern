@@ -16,9 +16,9 @@
   --ink: #111318;
   --soft: #48484e;
   --line: #dedee2;
-  --accent: #89502e;
-  --accent-hover: #69391f;
-  --accent-wash: #f6eae0;
+  --accent: #44546a;
+  --accent-hover: #111318;
+  --accent-wash: #edf0f4;
   --border: #ceced3;
   --dots: #e4e4e7;
   --muted: #626269;
@@ -36,17 +36,17 @@
   :root {
     --backdrop: #0009;
     --bg: #000000;
-    --paper: #0b0c0e;
+    --paper: #000;
     --ink: #f7f7f8;
     --soft: #bcbcc3;
-    --line: #28282c;
-    --accent: #e5a67b;
-    --accent-hover: #ffd4ae;
-    --accent-wash: #342419;
-    --border: #37373c;
-    --dots: #39393e;
+    --line: #222427;
+    --accent: #c2cedb;
+    --accent-hover: #fff;
+    --accent-wash: #10151b;
+    --border: #2c2e31;
+    --dots: #242529;
     --muted: #a1a1aa;
-    --inset: #15171b;
+    --inset: #0a0b0d;
     --frontier: #82bbff;
   }
   header .github img, .lang-logo[data-mark="Rust"] { filter: brightness(0) invert(1) }
@@ -876,8 +876,8 @@ html:has(.film[open]) { overflow: hidden }
   --gap: clamp(58px,7vw,100px);
 }
 header.container, .stage, .mast {
-  color-scheme: dark; --bg: #000; --ink: #f9f9fa; --paper: #111317;
-  --accent: #e5a67b; --accent-hover: #ffdbbc; --line: #2b2d31; --soft: #c6c9ce; --accent-wash: #212329;
+  color-scheme: dark; --bg: #000; --ink: #f9f9fa; --paper: #000;
+  --accent: #c2cedb; --accent-hover: #fff; --line: #2b2d31; --soft: #c6c9ce; --accent-wash: #212329;
   color: var(--ink); background: var(--bg);
 }
 header.container {
@@ -897,7 +897,7 @@ header .github img { filter: brightness(0) invert(1) }
 }
 #navigation a:hover::after { transform: none }
 .site-tools { margin-left: 0; gap: 16px }
-#open-search { background: #121418; border-radius: 5px; border: 1px solid #33363b; font-size: 13px; min-height: 34px }
+#open-search { background: #000; border-radius: 5px; border: 1px solid #33363b; font-size: 13px; min-height: 34px }
 #open-search kbd { color: #b5b8bd; margin-left: 9px; border: 0; background: #25282d; font-size: 10px }
 #open-search:hover { border-color: #666971 }
 #menu { display: none }
@@ -913,21 +913,16 @@ header .github img { filter: brightness(0) invert(1) }
   --lift: 44%;
   position: relative; overflow: hidden; isolation: isolate; text-align: center;
 }
-.stage::before {
-  position: absolute; content: ""; inset: 0; z-index: -1; opacity: .19;
-  background: url(grain.svg?v=f3ba2c72b1eb) repeat; pointer-events: none;
-  mask-image: radial-gradient(ellipse 57% 22% at 50% 21%,#000,transparent);
-}
 .press { position: relative; padding-top: clamp(68px,6.25vw,106px); isolation: isolate }
 .horizon, .horizon::before, .horizon::after { position: absolute; pointer-events: none }
 .horizon {
-  z-index: -1; top: 61%; width: 100%; height: 1px; background: var(--hairline);
-  box-shadow: 0 0 18px #ccdfff4d,0 0 1px #d6e8ff40;
+  z-index: -1; top: 61%; width: 90%; left: 5%; height: 1px; background: var(--hairline);
+  box-shadow: 0 0 18px #ccdfff33,0 0 1px #d6e8ff40;
 }
 .horizon::before {
-  content: ""; inset: -130px -10vw;
-  background: radial-gradient(ellipse 66% 12% at calc(35% + var(--glint) * .3) 50%, #dce9ff55, transparent 76%),
-    radial-gradient(ellipse 56% 46% at 50% 50%, #96abc535, transparent 79%);
+  content: ""; inset: -108px -2vw;
+  background: radial-gradient(ellipse 66% 12% at calc(35% + var(--glint) * .3) 50%, #dce9ff3b, transparent 76%),
+    radial-gradient(ellipse 46% 40% at 50% 50%, #96abc51c, transparent 79%);
 }
 .horizon::after {
   content: ""; inset: -65px 0;
@@ -946,7 +941,7 @@ header .github img { filter: brightness(0) invert(1) }
 .flare {
   position: absolute; width: 12%; aspect-ratio: 1; top: 0; left: 23.8%; transform: translate(-50%,-50%);
   background: radial-gradient(circle,#fff 1%,#d6ecffc2 3%,#c3ddff45 12%,transparent 47%);
-  pointer-events: none;
+  pointer-events: none; opacity: .4;
 }
 .flare::before, .flare::after {
   position: absolute; content: ""; inset: 49% -45%; background: linear-gradient(90deg, transparent,#fff,transparent);
@@ -955,7 +950,7 @@ header .github img { filter: brightness(0) invert(1) }
 .flare::after { transform: rotate(102deg) scaleX(.39) }
 .flare:nth-of-type(2) { top: 66%; left: 76.5%; width: 7% }
 .flare:nth-of-type(3) { top: 1%; left: 67%; width: 4% }
-.pitch { position: relative; margin: clamp(-25px,-1.65vw,-10px) auto 0; padding-inline: 18px }
+.pitch { position: relative; margin: clamp(-10px,-.6vw,-5px) auto 0; padding-inline: 18px }
 .pitch h1 { font-size: clamp(31px,3.25vw,54px); line-height: 1.1; letter-spacing: -.055em; font-weight: 655 }
 .pitch p { color: #aeb3bc; font-size: clamp(16px,1.25vw,20px); line-height: 1.55; margin: 17px auto 0; letter-spacing: -.017em }
 .pitch .actions { justify-content: center; gap: 14px; margin-top: 30px }
@@ -966,7 +961,7 @@ header .github img { filter: brightness(0) invert(1) }
 .pitch .primary { min-width: 163px }
 .pitch .primary .i { width: 19px; height: 19px; stroke-width: 2.1 }
 #watch time { font: 12px var(--mono); color: #d1d7df }
-#watch svg { color: var(--accent) }
+#watch svg { color: #e7eaee }
 .records {
   text-align: left; position: relative; width: min(88%,1120px); display: grid; grid-template-columns: repeat(3,1fr);
   margin: clamp(55px,5.7vw,88px) auto 0; padding-block: clamp(32px,3.1vw,46px) clamp(38px,4vw,57px);
@@ -980,8 +975,9 @@ header .github img { filter: brightness(0) invert(1) }
 }
 .records span::before, .label::before {
   content: ""; width: 15px; height: 10px; display: inline-block; transform: skewX(-23deg);
-  background: var(--copper); mask: repeating-linear-gradient(90deg,black 0 3px,transparent 3px 6px);
+  background: var(--muted); mask: repeating-linear-gradient(90deg,black 0 3px,transparent 3px 6px);
 }
+.records span::before { background: var(--copper) }
 .records .i { width: 15px; height: 15px; transform: rotate(-45deg); color: #92969c }
 .records a:hover .i { color: white; transform: translate(2px,-2px) rotate(-45deg) }
 .records strong {
@@ -990,14 +986,6 @@ header .github img { filter: brightness(0) invert(1) }
 }
 .records small { font-weight: 490; letter-spacing: -.05em; font-size: .55em; margin-left: -.16em; color: #afb6bf }
 .records em { font-style: normal; font-size: clamp(13px,1vw,16px); color: #a9aeb6; line-height: 1.5; letter-spacing: -.016em }
-@supports (background-clip: text) {
-  .records strong, .records small {
-    color: transparent;
-    background: linear-gradient(111deg,transparent calc(var(--shine-x,67%) - 22%),#fff var(--shine-x,67%),transparent calc(var(--shine-x,67%) + 12%)),
-      linear-gradient(164deg,#a4acb6 1%,#fff 33%,#dae0e6 66%,#929eae 80%,#f9fafc);
-    background-clip: text;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .ingot canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
   .ingot:has(canvas) img { opacity: 0 }
@@ -1072,7 +1060,7 @@ header .github img { filter: brightness(0) invert(1) }
 #example .files { margin-top: 34px }
 #example .caption { max-width: 75ch }
 .window, .shell .bar, .plot-head {
-  border-top: 1px solid light-dark(#fff,#50565e); background: linear-gradient(174deg,light-dark(#fff,#24272d),light-dark(#e3e6eb,#13151a));
+  border-top: 1px solid light-dark(#fff,#33373b); background: light-dark(#f9fafb,#050506);
   border-bottom: 1px solid var(--line); color: var(--soft);
 }
 .window { min-height: 48px }

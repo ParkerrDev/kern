@@ -115,7 +115,49 @@ export async function loadKernLibrary(source) {
     if (!memory || typeof run !== 'function') throw new TypeError('Build with --batch to map rows')
     return createKernMap(memory, run, arity, types[kind].Type, !!separate)
   }
-  return { module, instance, ...bindings(scalar, batch) }
+  // Stage the pixel coordinates and RGBA textures once. A scalar Metal
+  // method can update uniforms between frames without touching these rows.
+  function prepareImageFilter(name, ...images) {
+    if (!images.length) throw new TypeError('Expected an RGBA image')
+    const { width, height } = images[0]
+    const count = width * height
+    if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) ||
+        width < 1 || height < 1 || !Number.isSafeInteger(count)) {
+      throw new RangeError('Invalid image dimensions')
+    }
+    const method = batch(name, 2 + images.length, 'I32')
+    if (!method.preservesInput) throw new TypeError('Image filters need --preserve-input')
+    const textures = images.map(image => {
+      const { data } = image
+      if (!(data instanceof Uint8ClampedArray)) throw new TypeError('Expected RGBA8 pixels')
+      if (image.width !== width || image.height !== height || data.length !== count * 4) {
+        throw new RangeError('Image dimensions must match the RGBA data')
+      }
+      // An earlier frame may occupy the same scratch memory or detach on growth.
+      const bytes = data.buffer === api.memory.buffer ? data.slice() : data
+      return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    })
+    const block = method.prepareMap(count)
+    let dest = 0, offset = 0
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++, offset += 4) {
+        block.input[dest++] = x
+        block.input[dest++] = y
+        for (let i = 0; i < textures.length; i++) {
+          block.input[dest++] = textures[i].getInt32(offset, true)
+        }
+      }
+    }
+    let pixels
+    return {
+      width, height,
+      run() {
+        const out = block.run()
+        return pixels ??= new Uint8ClampedArray(out.buffer, out.byteOffset, out.byteLength)
+      },
+    }
+  }
+  return { module, instance, prepareImageFilter, ...bindings(scalar, batch) }
 }
 
 async function startLibraryWorker() {

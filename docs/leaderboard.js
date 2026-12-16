@@ -446,7 +446,7 @@
   $("all-data").onclick=()=>csv("benchmark-explorer.csv",[
     ["study","workload","metric","implementation","value","unit","source","scope"],
     ...catalog.flatMap(s=>s.rows.map(([name,n])=>[s.area,s.task,s.metric,name,n,s.unit,
-      new URL(s.file,"https://parkerrdev.github.io/metal-lang/").href,s.note]))
+      new URL(s.file,"https://metal-lang.org/").href,s.note]))
   ]);
   let notice;
   $("share").onclick=async()=>{

@@ -2,7 +2,7 @@
   // The static host on the custom domain ignores byte ranges. Pages supports seeking.
   function prepareFilm(video) {
     const source = video.querySelector("source");
-    if (["slop-lang.org", "www.slop-lang.org"].includes(location.hostname)) {
+    if (/^(www[.])?(metal-lang[.](org|com)|slop-lang[.]org)$/.test(location.hostname)) {
       const mirror = source.cloneNode();
       const local = new URL(source.src);
       mirror.src = "https://parkerrdev.github.io/metal-lang" + local.pathname + local.search;

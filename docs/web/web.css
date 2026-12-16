@@ -36,7 +36,7 @@ header nav { margin-left: auto }
 }
 figure, pre { border-radius: 4px; background: var(--paper) }
 figure { border: 1px solid #454a52; box-shadow: 0 16px 30px #0001 }
-figcaption { color: #c6cad0; background: linear-gradient(#171a1f,#0d0f12); border-color: #40454e }
+figcaption { color: #c6cad0; background: #000; border-color: #40454e }
 output { color: #fff; font-variant-numeric: tabular-nums }
 .bar { flex-wrap: wrap }
 @media (max-width: 720px) {

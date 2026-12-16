@@ -31,6 +31,56 @@ async function load(name, stream = true) {
   return program
 }
 
+// The offline demo uses the same motion module as the public site.
+const motion = await read('motion.wasm')
+assert.ok((await read('metal-web.html')).toString().includes(motion.toString('base64')))
+const effects = await loadMetalLibrary(motion)
+const position = effects.bindI32('position', 2)
+assert.deepEqual([-1,0,25,100,110].map(x => position(x,100)), [0,0,2500,10000,10000])
+assert.equal(position(0,0), 5000)
+const ease = effects.bindI32('ease',3)
+for (const [initial, target] of [[0,10000], [10000,0], [999,1000]]) {
+  let x = initial
+  for (let tick = 0; tick < 120 && x !== target; tick++) {
+    const next = ease(x,target,16)
+    assert.ok(Math.abs(next-target) < Math.abs(x-target))
+    x = next
+  }
+  assert.equal(x,target)
+}
+
+if (supportsMetalTaskBatches()) {
+  const silver = await loadMetalLibrary(await read('silver.wasm'))
+  const light = silver.bindI32('light',4)
+  const shade = silver.bindI32('shade',4)
+  const rgba = new Uint8ClampedArray(25).subarray(1)
+  rgba.set([0,0,0,0, 80,96,120,40, 92,100,110,255, 0,0,0,255, 40,50,60,255, 210,212,214,255])
+  const texture = {width:3, height:2, data:rgba}
+  const relief = {...texture, data:Uint8ClampedArray.from({length:24}, (_,i)=>i%4<2 ? 128 : 255)}
+  const prepare = (...planes) => silver.prepareImageFilter('shade',...planes)
+  assert.throws(()=>prepare(texture), TypeError)
+  assert.throws(()=>prepare(texture,{...relief,width:2,height:3}), RangeError)
+  assert.throws(()=>prepare(texture,{...relief,data:rgba.subarray(1)}), RangeError)
+  assert.throws(()=>prepare(texture,{...relief,data:new Uint8Array(24)}), TypeError)
+  const filter = prepare(texture,relief)
+  assert.equal(light(3,2,0,0),1)
+  const pixels = filter.run()
+  const first = pixels.slice()
+  assert.deepEqual(first.slice(0,4),rgba.slice(0,4))
+  assert.equal(light(3,2,3333,7200),1)
+  assert.equal(filter.run(),pixels)
+  assert.notDeepEqual(pixels,first)
+  // Compare with individual calls, including negative i32 words and a byte offset.
+  const readPixel = (data,i) => new DataView(data.buffer,data.byteOffset).getInt32(i*4,true)
+  for (let i=0; i<6; i++) {
+    assert.equal(readPixel(pixels,i),shade(i%3,Math.floor(i/3),readPixel(rgba,i),readPixel(relief.data,i)))
+    assert.equal(pixels[i*4+3],rgba[i*4+3])
+  }
+  assert.equal(light(2049,2,0,0),0)
+  silver.instance.exports.memory.grow(1)
+  assert.throws(()=>filter.run(),/Memory grew/)
+}
+
 for (const suffix of ['', '-simd']) {
   if (suffix && !supportsMetalSIMD()) continue
   const bytes = await loadMetalLibrary(await read('filters-batch-u8'+suffix+'.wasm'))

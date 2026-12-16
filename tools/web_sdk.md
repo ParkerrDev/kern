@@ -6,6 +6,10 @@ Run `node check.mjs` to check the packaged programs. The examples include source
 
 Import the public API from `metal.mjs`. Keep all the SDK’s `.mjs` files in the same directory. Older imports from `slop.mjs`, `kern.mjs`, `library.mjs` and `chunks.mjs` still work. The APIs share the same implementation and Wasm formats.
 
+## Relight a texture
+
+The homepage uses `motion.mlang` and `silver.mlang`. Load `silver.wasm` with `loadMetalLibrary` on a browser with `supportsMetalTaskBatches()`. Pass two equally sized RGBA8 ImageData objects to `library.prepareImageFilter("shade", surface, relief)`. The relief image holds horizontal and vertical offsets centered on 128 in red and green, with gloss in blue. Call `library.bindI32("light", 4)` once and use that function to set the width, height and light position before each `frame.run()`. See the [image filter example](https://github.com/ParkerrDev/metal-lang/blob/master/docs/web.md#filter-a-canvas-image) for the full code and memory limits.
+
 ## Call several functions from one module
 
 Serve `colors.wasm` alongside the SDK modules. In Node, pass bytes from `readFile` in place of the URL. Keep the adjacent declaration files for TypeScript.

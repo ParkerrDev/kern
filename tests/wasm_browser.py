@@ -745,8 +745,8 @@ def check_offline_shader(browser, file, binaries, selected):
           const links = [...document.querySelectorAll('a[download][href^="data:application/wasm"]')]
           const home = document.querySelector('a.brand')
           const sdk = document.querySelector('a[download][href$="/metal-web.zip"]')
-          return home?.href === 'https://parkerrdev.github.io/metal-lang/' &&
-            sdk?.href === 'https://parkerrdev.github.io/metal-lang/downloads/metal-web.zip' &&
+          return home?.href === 'https://metal-lang.org/' &&
+            sdk?.href === 'https://metal-lang.org/downloads/metal-web.zip' &&
             document.documentElement.scrollWidth <= innerWidth && links.length === 2 &&
             requests.length === 1 && requests[0] === links.find(a => a.download === name).href
         }""", selected)
@@ -904,6 +904,45 @@ def test_frame_delivery(page):
     }""")
 
 
+def test_wordmark(browser):
+    page = browser.new_page(viewport={"width": 1120, "height": 800}, reduced_motion="reduce")
+    failed = []
+    page.on("pageerror", lambda error: failed.append(str(error)))
+    page.context.route("**/*", serve)
+    try:
+        page.goto(ORIGIN + "/index.html")
+        assert page.locator(".ingot img").is_visible()
+        assert not page.locator(".ingot canvas").count()
+        page.emulate_media(reduced_motion="no-preference")
+        page.mouse.move(330, 200)
+        page.wait_for_function("""() => {
+          const x = document.querySelector('.press').style.getPropertyValue('--glint')
+          return parseFloat(x) < 30
+        }""")
+        batches = page.evaluate("""async () => {
+          const sdk = await import('/web/metal.mjs')
+          return sdk.supportsMetalTaskBatches()
+        }""")
+        frame = "() => document.querySelector('.ingot canvas').toDataURL()"
+        if batches:
+            page.wait_for_selector(".ingot canvas")
+            before = page.evaluate(frame)
+        page.mouse.move(845, 200)
+        page.wait_for_function("""() =>
+          parseFloat(document.querySelector('.press').style.getPropertyValue('--glint')) > 75""")
+        if batches:
+            assert page.evaluate(frame) != before
+        page.evaluate("scrollTo(0, 175)")
+        page.wait_for_function("""() =>
+          parseFloat(document.querySelector('.press').style.getPropertyValue('--glint')) < 60""")
+        page.emulate_media(reduced_motion="reduce")
+        page.wait_for_selector(".ingot canvas", state="detached")
+        assert page.locator(".ingot img").is_visible()
+        assert not failed, failed
+    finally:
+        page.close()
+
+
 def test_view(browser, width):
     errors = []
     page = browser.new_page(viewport={"width": width, "height": 980}, reduced_motion="reduce")
@@ -966,6 +1005,7 @@ if __name__ == "__main__":
             executable = shutil.which("chromium") if name == "chromium" else None
             browser = getattr(engines, name).launch(executable_path=executable)
             try:
+                test_wordmark(browser)
                 test_offline_shader(browser)
                 for width in (1280, 375):
                     test_view(browser, width)

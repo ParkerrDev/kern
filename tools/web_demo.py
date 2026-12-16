@@ -30,8 +30,8 @@ def bundle():
     page = page.replace("@font-face", f"/* {license_text} */\n@font-face")
     for path in ("../mark.svg", "../logos/github.svg"):
         page = page.replace(f'"{path}"', f'"{data(WEB / path, "image/svg+xml")}"')
-    page = page.replace('href="../"', 'href="https://parkerrdev.github.io/metal-lang/"')
-    page = page.replace('href="../downloads/', 'href="https://parkerrdev.github.io/metal-lang/downloads/')
+    page = page.replace('href="../"', 'href="https://metal-lang.org/"')
+    page = page.replace('href="../downloads/', 'href="https://metal-lang.org/downloads/')
     for name, mime in (("ripples.kn", "text/plain"),
                        ("ripples.wasm", "application/wasm"), ("ripples-simd.wasm", "application/wasm")):
         link = f'href="{name}" download'
@@ -57,6 +57,8 @@ def bundle():
     page = page.replace('<script type="module" src="demo.mjs"></script>', script)
     # An inline classic script ignores defer. Run after the controls exist.
     finish = (ROOT / "docs/finish.js").read_text()
+    motion = data(ROOT / "docs/effects/motion.wasm", "application/wasm")
+    finish = re.sub(r'"effects/motion[.]wasm[?]v=[0-9a-f]{12}"', f'"{motion}"', finish)
     page = page.replace('<script defer src="../finish.js"></script>',
                         f'<script type="module">{finish}</script>')
     if re.search(r'<script\b[^>]*\bsrc=|<link rel="stylesheet"', page):

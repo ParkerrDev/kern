@@ -1,0 +1,71 @@
+# Reflect two studio lights off a brushed surface. Each pixel is a signed
+# little-endian RGBA word. The relief texture stores two offsets and gloss.
+task {
+  words columns[2048];
+  words rows[1024];
+  words strip[4096];
+  words horizon[4096];
+
+  proc beam(x, radius, power) {
+    if x <= 0-radius || x >= radius { return 0; }
+    let k = 256 - x*x*256/(radius*radius);
+    return k*k*power/65536;
+  }
+
+  proc light(width,height,x,y) {
+    if width < 1 || width > 2048 || height < 1 || height > 1024 { return 0; }
+    if x < -10000 || x > 20000 || y < -10000 || y > 20000 { return 0; }
+    var i = 0;
+    while i < width {
+      columns[i] = i*1024/width - x*1024/10000;
+      i = i+1;
+    }
+    i = 0;
+    while i < height {
+      rows[i] = i*1491/height - y*1024/10000;
+      i = i+1;
+    }
+    return 1;
+  }
+
+  proc shade(x,y,pixel,relief) {
+    if bit(pixel,4278190080) == 0 { return pixel; }
+    let u = columns[x] + shr((bit(relief,255)-128)*1192,8);
+    let v = rows[y] + shr((bit(shr(relief,8),255)-128)*3277,8);
+    let a = u + shr(v,4);
+    let b = v - shr(3*u,4);
+    var l = 0;
+    if a > -300 && a < 170 { l = strip[a+2048]; }
+    if b > -250 && b < 62 { l = l + horizon[b+2048]; }
+    if l == 0 { return pixel; }
+    let gloss = bit(shr(relief,16),255);
+    var strength = shr(l*gloss,8);
+    if strength > 255 { strength = 255; }
+
+    # Blend the red and blue lanes together, leaving alpha untouched.
+    let rb = bit(pixel,16711935);
+    let g = bit(pixel,65280);
+    var factor = 256+strength;
+    var tint = 0;
+    if strength > 0 {
+      factor = 256-strength;
+      tint = strength;
+    }
+    let pair = bit(shr(rb*factor+16711917*tint,8),16711935);
+    let green = bit(shr(g*factor+63744*tint,8),65280);
+    return pixel-bit(pixel,16777215)+pair+green;
+  }
+
+  # Calculate the soft edges of the lights once, in units of 1/1024.
+  proc main() {
+    var i = 0;
+    while i < 4096 {
+      let d = i-2048;
+      strip[i] = beam(d,31,146) + beam(d-27,136,67)
+               + beam(d+273,15,58) - beam(d+78,62,83);
+      horizon[i] = beam(d,62,105) - beam(d+126,122,66);
+      i = i+1;
+    }
+    return 0;
+  }
+}

@@ -35,6 +35,18 @@ def compile_examples(work):
              "ripples.wasm": (BUILD / "ripples.wasm").read_bytes(),
              "ripples-simd.wasm": (BUILD / "ripples-simd.wasm").read_bytes(),
              "metal-web.html": web_demo.bundle().encode()}
+    for name, methods in (("motion", ("position", "aim", "ease", "sparkle")),
+                          ("silver", ("light", "shade"))):
+        source = ROOT / "docs/effects" / (name + ".mlang")
+        binary = work / (name + ".wasm")
+        flags = ["--batch", "--preserve-input"] if name == "silver" else []
+        exports = [arg for method in methods for arg in ("--export", method + ":i32")]
+        subprocess.run([ROOT / "metal", "build", source, "--target", "wasm32", "--io",
+                        *flags, *exports, "-o", binary], cwd=ROOT, check=True, timeout=30)
+        files[source.name] = source.read_bytes()
+        files[binary.name] = binary.read_bytes()
+        if files[binary.name] != source.with_suffix(".wasm").read_bytes():
+            raise ValueError(f"Rebuild the website effect {source.name} before publishing")
     relaxed = work / "ripples-relaxed.wasm"
     subprocess.run([ROOT / "metallang", "build", "docs/web/ripples.kn", "--target", "wasm32",
                     "--batch", "--relaxed-simd", "-o", relaxed], cwd=ROOT, check=True, timeout=30)

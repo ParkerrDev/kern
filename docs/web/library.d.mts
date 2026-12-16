@@ -20,7 +20,14 @@ export interface KernMap<T extends Rows> {
   prepareMap(count: number): { readonly input: T, run(): T }
 }
 
+type RGBAImage = { readonly width: number, readonly height: number, readonly data: Uint8ClampedArray }
+
 export interface KernLibrary {
+  /** Stage RGBA8 images for a preserved i32 batch over (x, y, ...pixels).
+   * The returned bytes are borrowed until the next batch or memory growth. */
+  prepareImageFilter(name: string, first: RGBAImage, ...rest: RGBAImage[]): {
+    readonly width: number, readonly height: number, run(): Uint8ClampedArray
+  }
   readonly module: WebAssembly.Module
   readonly instance: WebAssembly.Instance
   bindMap(name: string, arity: number): KernMap<BigInt64Array>

@@ -1,0 +1,41 @@
+# Light positions use ten thousandths of the width or height.
+task {
+  proc limit(x, low, high) {
+    if x < low { return low; }
+    if x > high { return high; }
+    return x;
+  }
+
+  proc position(distance, span) {
+    if span <= 0 { return 5000; }
+    return limit(distance, 0, span) * 10000 / span;
+  }
+
+  proc aim(pointer, scroll, vertical) {
+    let p = limit(pointer, 0, 10000);
+    let s = limit(scroll, 0, 10000);
+    if vertical != 0 { return 1300 + (72*p + 25*s)/100; }
+    return p + (700-p)*s/10000;
+  }
+
+  # Damped response with a dead band so the last frame comes to rest.
+  proc ease(current, goal, milliseconds) {
+    let t = limit(milliseconds, 1, 50);
+    let delta = goal-current;
+    if delta >= -10 && delta <= 10 { return goal; }
+    let step = delta*t/(90+t);
+    if step == 0 {
+      if delta > 0 { return current+1; }
+      return current-1;
+    }
+    return current+step;
+  }
+
+  proc sparkle(light, corner) {
+    let d = limit(light-corner, -1600, 1600);
+    let falloff = 1600 - d*d/1600;
+    return 120 + falloff*falloff/3200;
+  }
+
+  proc main() { return 0; }
+}

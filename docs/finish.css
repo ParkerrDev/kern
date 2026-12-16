@@ -1,77 +1,56 @@
-/* The top and bottom bevels catch different parts of the same strip light. */
+/* Keep reflections on the rim. Only the main action gets a silver face. */
 :is(.pitch .actions a, #open-search, #run-abs, #copy-code, #sprint-replay,
-    .switch button[aria-pressed=true], .tabs button[aria-pressed=true],
-    .btn, .picker > button, .filters select, .headline > a, .mast a[download]) {
-  --beam: var(--shine-x, 67%);
-  --height: var(--shine-y, 38%);
-  --metal: linear-gradient(175deg, #8c98a8, #e7eef7 10%, #b1bbc9 29%, #f7faff 48%, #a0adbe 51%, #d8dee5 77%, #f9fbfd 94%, #8390a1);
-  --rim: linear-gradient(123deg, #7e8a98, #fff 21%, #728090 43%, #e9edf1 62%, #657283 81%, #e6edf6);
-  --shine: #ffffffb8;
-  --shadow: #29384c36;
-  --edge: #ffffffda;
-  --base: #566173;
-  color: #090c11;
+    .btn, .headline > a, .mast a[download]) {
+  --beam: var(--shine-x, 62%);
+  --face: linear-gradient(#090a0b, #000 80%);
+  --rim: linear-gradient(165deg, #717782, #34373c 34%, #202326 68%, #585d64);
+  color: #f5f6f8;
   background:
-    radial-gradient(ellipse 31% 92% at var(--beam) var(--height), var(--shine), transparent) padding-box,
-    linear-gradient(111deg, transparent calc(var(--beam) - 25%), var(--shadow) calc(var(--beam) - 9%),
-      var(--shine) var(--beam), transparent calc(var(--beam) + 6%), transparent calc(var(--beam) + 21%),
-      var(--shine) calc(var(--beam) + 25%), transparent calc(var(--beam) + 33%)) padding-box,
-    repeating-linear-gradient(0deg, #ffffff0a 0 1px, #00000008 1px 2px, transparent 2px 5px) padding-box,
-    var(--metal) padding-box,
-    linear-gradient(113deg,transparent calc(82% - var(--beam)),white calc(100% - var(--beam)),transparent calc(112% - var(--beam))) border-box,
+    var(--face) padding-box,
+    linear-gradient(111deg, transparent calc(var(--beam) - 18%), #edf5ffba var(--beam),
+      transparent calc(var(--beam) + 14%)) border-box,
     var(--rim) border-box;
   border: 1px solid transparent;
-  box-shadow: inset 0 1px var(--edge), inset 0 -2px 1px var(--base), 0 2px 3px #0003;
-  text-shadow: 0 1px #ffffff5e;
+  box-shadow: inset 0 1px #ffffff0d;
   text-decoration: none;
-
-  &:where(#watch, #open-search, .mast a[download], .btn:not(.primary), .picker > button, .filters select) {
-    --metal: linear-gradient(175deg,#11151d,#414a57 12%,#242a34 36%,#373f49 47%,#12151c 51%,#1e232c 82%,#373c46);
-    --rim: linear-gradient(125deg,#48515e,#9aa6b4 16%,#414751 35%,#747f8b 65%,#363a41 82%,#707a89);
-    --shine: #d9eaff23;
-    --shadow: #01061066;
-    --edge: #ffffff29;
-    --base: #040509;
-    color: #f8fafc;
-    text-shadow: 0 1px 1px #000;
-  }
-  &:where(.picker > button, .filters select) {
-    --metal: linear-gradient(175deg,#383e47,#1d2027 44%,#181b21 52%,#252931);
-    --shine: #d9eaff12;
-    --shadow: #03081140;
-    --rim: linear-gradient(115deg,#555e6b,#89909a 26%,#353a44 55%,#666f7d);
-    border-radius: 4px;
-    box-shadow: inset 0 1px var(--edge), inset 0 -1px var(--base);
-  }
-  @media (prefers-color-scheme: light) {
-    &:where(.picker > button, .filters select) {
-      --metal: linear-gradient(175deg,#d2dae4,#f8fafd 45%,#e3e7ed 53%,#f6f7fa);
-      --shine: #ffffff91;
-      --shadow: #34425814;
-      --edge: #fff;
-      --base: #b1bac6;
-      --rim: linear-gradient(115deg,#808995,#a8b2c0,#737f8d);
-      color: #12161d;
-      text-shadow: none;
-    }
-  }
-
-  &#watch {
-    --rim: linear-gradient(115deg,#765542,#f8dabe 14%,#795541 29%,#5a616b 56%,#ae856d 87%,#674432);
-    --shine: #ffe3c426;
-  }
-  &[aria-expanded=true] { border-color: #ce9165 }
-  &:not(:disabled):active {
-    box-shadow: inset 0 2px 4px #05080d88, inset 0 -1px 1px var(--edge);
-    transform: translateY(1px);
-  }
+  &:hover { --rim: linear-gradient(152deg, #d5dae3, #535963 52%, #939da9) }
+  &:not(:disabled):active { transform: translateY(1px); box-shadow: inset 0 1px 4px #0004 }
+}
+:is(.pitch a.primary, .btn.primary, #run-abs, #sprint-replay) {
+  color: #070809;
+  background:
+    linear-gradient(113deg, transparent calc(var(--beam) - 28%), #ffffffa8 var(--beam),
+      transparent calc(var(--beam) + 17%)) padding-box,
+    repeating-linear-gradient(0deg, #ffffff24 0 1px, transparent 1px 3px) padding-box,
+    linear-gradient(162deg, #fefefe, #bcc4ce 38%, #eef1f5 69%, #b8c0c9) padding-box,
+    linear-gradient(165deg, white, #9ca4ad, #f7f9ff) border-box;
+  box-shadow: inset 0 1px #fff, inset 0 -1px #777e87;
+  &:hover { filter: brightness(1.06) }
 }
 :is(.headline > a, .mast a[download], #sprint-replay) {
   padding: 8px 15px;
   border-radius: 4px;
   font-weight: 600;
 }
-#open-search kbd { color: #dce2ea; background: #05080c75 }
+#open-search kbd { color: #c5c9cf; background: transparent }
+:is(.switch, .tabs) {
+  background: light-dark(#f3f4f5, #000);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+:is(.switch, .tabs) button[aria-pressed=true] {
+  color: var(--ink);
+  background: light-dark(#fff, #101113);
+  box-shadow: inset 0 1px light-dark(#fff,#50545a), 0 0 0 1px light-dark(#d8dce1,#303339);
+}
+.picker > button, .filters select {
+  border-radius: 4px;
+  background-color: var(--paper);
+  border-color: var(--line);
+  box-shadow: none;
+}
+.picker > button:is(:hover,[aria-expanded=true]), .filters select:hover {
+  border-color: var(--muted, var(--label));
+}
 @media (forced-colors: active) {
   :is(.switch, .tabs) button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -3px }
 }

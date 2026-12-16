@@ -1,6 +1,6 @@
 # Metal for the web
 
-[Run the live demo](https://parkerrdev.github.io/metal-lang/web/) · [Metal source](web/ripples.kn) · [JavaScript bindings](web/metal.mjs) · [Measurements](../bench/web)
+[Run the live demo](https://metal-lang.org/web/) · [Metal source](web/ripples.kn) · [JavaScript bindings](web/metal.mjs) · [Measurements](../bench/web)
 
 Compile checked Metal functions, [stateful procedures](#keep-state-between-events) or [a byte stream task](#process-a-byte-stream) to standalone WebAssembly. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
 
@@ -495,6 +495,40 @@ const shader = await loadMetal({
 ```
 
 To rebuild it, run `./metal build docs/web/ripples.kn --target wasm32 --batch --relaxed-simd -o build/ripples-relaxed.wasm`. This flag includes SIMD. The compiler uses relaxed swizzles only where it can preserve exact pixel values. The [timing study](../bench/web/swizzle.md) found a slowdown on WebKit, so the demo keeps portable SIMD.
+
+## Filter a canvas image
+
+The [Metal homepage](https://metal-lang.org/) uses two Metal programs. [Motion](effects/motion.mlang) follows the pointer and scroll position. [Silver](effects/silver.mlang) shades the wordmark using a second image that stores the bevel direction and gloss. The browser only decodes the textures, sends input events and presents the resulting pixels.
+
+```sh
+./metal build docs/effects/motion.mlang --target wasm32 --io \
+  --export position:i32 --export aim:i32 --export ease:i32 --export sparkle:i32 -o docs/effects/motion.wasm
+./metal build docs/effects/silver.mlang --target wasm32 --io --batch --preserve-input \
+  --export light:i32 --export shade:i32 -o docs/effects/silver.wasm
+```
+
+Call `prepareImageFilter(name, first, ...rest)` with one or more equally sized RGBA8 images. Metal receives an i32 row for each pixel in scan order, starting at the top left. Each row has zero-based x and y followed by one signed little-endian RGBA word per image. Return a signed word in the same format. The first example below takes two `ImageData` objects and a canvas context.
+
+```js
+import { loadMetalLibrary, supportsMetalTaskBatches } from './metal.mjs'
+
+async function studio(ctx, surface, relief) {
+  if (!supportsMetalTaskBatches()) return () => ctx.putImageData(surface, 0, 0)
+  const metal = await loadMetalLibrary('./silver.wasm')
+  const light = metal.bindI32('light', 4)
+  const frame = metal.prepareImageFilter('shade', surface, relief)
+  const { width, height } = frame
+  let image
+  return (x, y) => {
+    if (!light(width, height, x, y)) throw RangeError('Outside the studio bounds')
+    const pixels = frame.run()
+    image ??= new ImageData(pixels, width, height)
+    ctx.putImageData(image, 0, 0)
+  }
+}
+```
+
+The silver example accepts images up to 2048 × 1024 and light coordinates from −10000 to 20000, with 10000 equal to one image width or height. The SDK stages the source images once. Later edits to the source arrays do not affect the filter. Scalar calls such as `light` change private state between draws. The output is a borrowed `Uint8ClampedArray`. Copy it with `.slice()` to save a frame. All batch operations share scratch space. Prepare again after a different batch, a resize or memory growth. The example needs WebAssembly multi-memory for its private state.
 
 ## Render a canvas
 

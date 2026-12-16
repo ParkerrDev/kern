@@ -2798,8 +2798,14 @@ class Pilot(unittest.TestCase):
                 else:
                     self.assertEqual(links, [expected], name)
 
-        relief = sha256(Path("docs/reflection.webp").read_bytes()).hexdigest()[:12]
-        self.assertIn(f"reflection.webp?v={relief}", Path("docs/polish.js").read_text())
+        for script, resources in {
+            "polish.js": ("reflection.webp", "effects/silver.wasm", "web/library.mjs"),
+            "finish.js": ("effects/motion.wasm",),
+        }.items():
+            code = Path("docs", script).read_text()
+            for asset in resources:
+                digest = sha256(Path("docs", asset).read_bytes()).hexdigest()[:12]
+                self.assertIn(f"{asset}?v={digest}", code)
         logo = sha256(Path("docs/mark.svg").read_bytes()).hexdigest()[:12]
         self.assertIn(f"mark.svg?v={logo}", Path("docs/sprint.css").read_text())
         for source, assets in {
@@ -2816,6 +2822,8 @@ class Pilot(unittest.TestCase):
         page.feed(Path("docs/index.html").read_text())
         repo = "https://github.com/ParkerrDev/metal-lang"
         raw = "https://raw.githubusercontent.com/ParkerrDev/metal-lang/master/"
+        home = "https://metal-lang.org/"
+        self.assertEqual(page.links.count(home), 1)
         for link in page.links:
             if link.startswith("#"):
                 self.assertIn(link[1:], page.ids)
@@ -2825,6 +2833,8 @@ class Pilot(unittest.TestCase):
                 self.assertIn(anchor, page.ids)
                 with Path("docs/cli.csv").open() as stream:
                     self.assertIn(name, {r["implementation"] for r in csv.DictReader(stream)})
+            elif link == home:
+                self.assertIn(f'<link rel="canonical" href="{home}">', Path("docs/index.html").read_text())
             elif link.startswith(raw):
                 self.assertTrue(Path(link.removeprefix(raw).split("#")[0]).is_file(), link)
             elif link.startswith(repo):
