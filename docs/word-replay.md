@@ -63,7 +63,30 @@ python3 -B -m native.desktop.build examples/mask.kn --word-proof \
 ./build/selector 43 40 1
 ```
 
-The output is `41`. On Linux the builder checks the function before the ELF entry stub. For a function with a vote or watch it checks a separate encoding of the same operations because the failure paths differ. Otherwise it requires the proved module body verbatim. On macOS and Windows the builder checks the module and its caller in the linked executable. Failure preserves any existing destination.
+The output is `41`. On Linux the builder checks both the function and the command-line caller. For a function with a vote or watch it checks a separate encoding of the same operations because the failure paths differ. Otherwise it requires the proved module body verbatim. On macOS and Windows the builder checks the module and its caller in the linked executable. Failure preserves any existing destination.
+
+## Linux console callers
+
+A correct function can still receive the wrong arguments. The [word checker](../tools/word_replay.py) and [program checker](../tools/program_replay.py) share a [reader](../tools/module_replay.py) for direct Linux images. Pass one `--linux-image` per module, in order. The desktop builder runs the same check for Linux releases with `--word-proof` or `--program-proof`.
+
+The reader checks the entire ELF header and both program headers, including one read-only executable mapping, file and memory sizes, alignment and a non-executable stack. It checks the CRC32C over the file up to the checksum. Recomputing that checksum after changing the caller is insufficient.
+
+| Caller | Fields checked against the module and image |
+| --- | --- |
+| [x86-64](../src/native.s) | The initial address calculation reaches the file base. The argument count matches. The relative call reaches the module entry translated from a 32-byte module header to a 176-byte ELF header. |
+| [AArch64](../src/arm.s) | The eight bytes before entry give the argument count and translated function offset. The second instruction computes the file base from its own 4 KiB page, which may differ from the entry page. |
+
+The reader checks a SHA-256 digest over every remaining caller byte, including the checksum loop, parser, output code and trailer. It accepts the current callers and the earlier x86-64 checksum loop from the archived desktop release. A change to fixed code needs review and a new digest. The [address proofs](../proofs/LinuxEntry.lean) cover the signed displacements and split page immediate under a valid mapping without address wrap. The [Lights tests](../tests/program_replay.py) compare those encodings with both compiled images and check AArch64 instruction offsets 4,092, 4,096 and 4,100.
+
+With the build dependencies above, run these checks from the repository root.
+
+```sh
+make -j1 kern-cross
+lean -j1 -DwarningAsError=true proofs/LinuxEntry.lean
+python3 -B -m unittest tests.word_replay.Replay.test_linux_caller_bits tests.program_replay
+```
+
+On the two selector builds, the [word test](../tests/word_replay.py) flips each bit of the headers, caller and AArch64 metadata separately. It repairs the checksum each time. All 8,496 variants must fail without execution. The tests also corrupt the stored checksum itself and check that rejected releases preserve the destination. The fixed-code digests establish byte identity. The behavior of the argument parser, checksum implementation, console I/O and OS loader remains trusted.
 
 ## Linked desktop callers
 

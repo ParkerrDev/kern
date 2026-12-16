@@ -91,14 +91,18 @@ The [check](../../tools/ports.py) reads the artifact without executing it.
 It matches all 42 images against the [build record](../../docs/desktop.csv)
 and the six case files against the [receipts](../../docs/desktop-replay.json).
 It regenerates the expected cases from the sources and specifications.
-On a local rebuild with Clang and LLD 23.1.5, all 14 Linux images matched
-byte for byte. Windows and macOS host executables differed across builds.
+The seven ARM64 Linux images match the rebuild byte for byte. The seven
+x86-64 Linux images use the previous checksum loop. For that archive,
+the checker validates the fresh checksum, restores the recorded 62 bytes
+at their fixed offset in the caller, recomputes the checksum and requires
+the entire file to match. It leaves all function bytes unchanged.
+Windows and macOS host executables differed across builds.
 All 28 contained exactly one copy of the corresponding rebuilt Metal module.
 The replay used checked instructions for the voter and portable Metal for
 the selector. The rebuild also checks the [portable voter](../../examples/vote-bits.kn)
 and the selector written entirely with checked bytes for
 [x86-64](../../examples/ports/mask-x86_64.kn) and [ARM64](../../examples/ports/mask-aarch64.kn).
-Their Linux executables and KPM1 modules match the replayed versions exactly.
+Both source forms must produce identical Linux executables and KPM1 modules.
 An offline replay of these archived files checked all 28 Windows and macOS
 callers. The [Lean certificate](../../docs/proofs/Desktop.lean) covers the
 24 callers for six word programs. Lights uses a separate Z3 check.

@@ -38845,7 +38845,7 @@
     "desktopReplay": {
       "label": "Offline desktop replay",
       "path": "tools/ports.py",
-      "sha256": "e5fcb975af29346dc9908c3f3ec1ac0778c161310121110e81df3349e424a45c"
+      "sha256": "8fd1782e094a5dea9877e2168f77fde50b4d32ae8a938ae9c5f21258d4c03799"
     },
     "desktopBridgeProof": {
       "label": "Desktop caller and argument model",
@@ -38885,7 +38885,7 @@
     "moduleReader": {
       "label": "Module layout, operands and specification header",
       "path": "tools/module_replay.py",
-      "sha256": "7d0460f8fc2de336b2a1fb3ac70958787bb4fb327ea091aeb20643022e4e21da"
+      "sha256": "7f22eb79a8860aa00c92a0848948c083aed5a5149f8e8259cde7b1b3ae05065d"
     },
     "arithmeticCheck": {
       "label": "Forward branches and arithmetic decoder",
@@ -38915,17 +38915,17 @@
     "programReplay": {
       "label": "Native program execution and SMT queries",
       "path": "tools/program_replay.py",
-      "sha256": "1669d0b3f105b29a518826bff99400629119c10d1d29407b715923fad4908880"
+      "sha256": "b45ea83cf66b27e4aa21eb0e3e67f18eedc11a81bb68f61e0a2eeeb3ddda9afe"
     },
     "programCases": {
       "label": "Program replay controls and native trajectories",
       "path": "tests/program_replay.py",
-      "sha256": "d8cd730008c5347cd7e30566f2b1bb789ccaf4f6b7abb1546265dbec55a91976"
+      "sha256": "d914a3ab915c43422313f340498b711e25e5089cbd0908fed362eca9094347c6"
     },
     "programGuide": {
       "label": "Native program checks and application proofs",
       "path": "docs/program-replay.md",
-      "sha256": "ae37ad659edc22d388b0868b15f02e144a022822060bb82d31ce74800cc6ddb0"
+      "sha256": "a0a95b4eeb8fcc8d272d59d82eedaf1226fa37dab71341bdcce5614d90336d10"
     },
     "desktopKits": {
       "label": "Shared application archive checks",
@@ -39435,12 +39435,12 @@
     "moduleCases": {
       "label": "Word module acceptance and rejection tests",
       "path": "tests/word_replay.py",
-      "sha256": "dd5cc15208c4687ee6752672f7a86e0fc6a39803473f377ced6b8749596cfcca"
+      "sha256": "816a30d3f92956e08dc33ca1f6cc22b4748c71df778f24382dd56604ea625baa"
     },
     "moduleReport": {
       "label": "Word module replay and assumptions",
       "path": "docs/word-replay.md",
-      "sha256": "8fbed74e2e716b8637d6462d35bcf4d98d6dbb4c6d8a649fb3197deff31f3698"
+      "sha256": "5ff823b61887ee309e5f5f6c4cc3ee6ee0e95b68e41c55e426a3c98eb0855292"
     },
     "moduleMask": {
       "label": "Selector certificate on both CPUs",

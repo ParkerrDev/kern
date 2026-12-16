@@ -60,7 +60,7 @@ python3 -B -m tools.program_replay --spec rune/hello/spec.kn \
   --queries build/program-queries build/lights-x86_64.kpm build/lights-aarch64.kpm
 ```
 
-The generic command checks safety, result and uniqueness for each module. The Lights command adds motion. The builder checks before replacing the destination. On Linux it compares the complete function region and checks the entry offset and argument count. For macOS and Windows the linked image must contain the checked module exactly once.
+The generic command checks safety, result and uniqueness for each module. The Lights command adds motion. The builder checks before replacing the destination. On Linux it compares the complete function region and checks the [ELF mapping, command-line caller and checksum](word-replay.md#linux-console-callers). The caller must invoke the decoded entry function with the expected argument count. For macOS and Windows the linked image must contain the checked module exactly once.
 
 For the [recorded console run](../native/desktop/README.md#rebuild-the-native-replay), use `python3 -B -m tools.ports build/recorded --word-proof --program-proof`. The [Lean word certificates](word-replay.md) cover 36 archived executables. The integer checker covers the six Lights executables. These are two distinct checks of the code inside the 42 files. This replay adds no new native runs.
 

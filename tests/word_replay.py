@@ -161,6 +161,38 @@ example : (decode .arm [0,0,0x80,0xd2,0,0,0xc0,0xf2]).isNone := by decide +kerne
 example : (decode .x86 [0x48,0xc7,0xc0,256,0,0,0]).isNone := by decide +kernel
 """, proof.BITWISE_MODULES, [])
 
+    def test_linux_caller_bits(self):
+        # Reseal every mutation. The wrapper check must reject it without
+        # relying on a stale checksum. No changed image is ever executed.
+        total = 0
+        for cpu, path in zip(TARGETS, self.paths, strict=True):
+            exe = self.work / cpu
+            subprocess.run([ROOT / "kern-cross", "build", EX / f"ports/mask-{cpu}.kn",
+                            "--spec", self.spec, "--target", cpu, "--order", "--no-solver",
+                            "-o", exe], check=True, timeout=20)
+            image, module = exe.read_bytes(), path.read_bytes()
+            body = proof.linux_frame(image, module, cpu)
+            self.assertEqual(body, module[32:-8])
+            for pos in (*range(176), *range(176 + len(body), len(image)-4)):
+                for bit in range(8):
+                    changed = bytearray(image)
+                    changed[pos] ^= 1 << bit
+                    with self.subTest(cpu=cpu, pos=pos, bit=bit), self.assertRaises(ValueError) as exc:
+                        proof.linux_frame(seal(bytes(changed)), module, cpu)
+                    self.assertNotIn("checksum mismatch", str(exc.exception))
+                    total += 1
+            for pos in range(len(image)-4, len(image)):
+                changed = bytearray(image)
+                changed[pos] ^= 1
+                with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                    proof.linux_frame(bytes(changed), module, cpu)
+            # Exercise the command boundary with a shortened entry stub.
+            short = bytearray(image[:-5] + image[-4:])
+            short[96:112] = len(short).to_bytes(8, "little") * 2
+            with self.assertRaisesRegex(ValueError, "caller size"):
+                proof.verify(self.source, [module], linux_images=[seal(bytes(short))])
+        self.assertEqual(total, 8 * (176 + 342 + 176 + 8 + 360))
+
     def test_bad_files(self):
         for path in self.paths:
             data = path.read_bytes()

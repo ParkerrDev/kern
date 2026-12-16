@@ -9,8 +9,8 @@ import shutil
 import subprocess
 import sys
 
-from .module_replay import CPUS, crc32c, require
-from .program_decode import MAX_MODULE, decode, signed
+from .module_replay import CPUS, linux_frame, require
+from .program_decode import MAX_MODULE, decode
 from .program_logic import MAX_SPEC, Laws, Query, Specification, num
 
 MAX_STEPS = 32000
@@ -183,25 +183,9 @@ MAX_ELF = MAX_MODULE + 1024
 
 
 def linux(image, module, program):
-    """Match the complete code segment and the stub's argument and call fixups."""
-    require(176 < len(image) <= MAX_ELF and image[:6] == b"\x7fELF\x02\x01" and
-            image[18:20] == module[4:6], "unexpected Linux target")
-    require(crc32c(image[:-4]) == int.from_bytes(image[-4:], "little"), "Linux checksum mismatch")
-    entry = int.from_bytes(image[24:32], "little")
-    body = module[32:-8]
-    end = 176 + len(body)
-    require(image[176:end] == body, "Linux code differs from module")
-    main = 176 + program.entry - 32
-    if program.cpu == "aarch64":
-        require(entry == end + 8 and image[end:entry] == module[8:12] + main.to_bytes(4, "little"),
-                "unexpected ARM entry metadata")
-    else:
-        require(entry == end, "unexpected x86 entry")
-        stub = image[entry:]
-        require(len(stub) >= 252 and stub[136:142] == b"\x41\xba" + module[8:12],
-                "unexpected x86 argument count")
-        rel = signed(int.from_bytes(stub[248:252], "little"), 32)
-        require(stub[247] == 0xe8 and entry + 252 + rel == main, "unexpected x86 main call")
+    """Bind the validated module entry and every function to the Linux caller."""
+    frame = linux_frame(image, module, program.cpu, limit=MAX_ELF, module_entry=program.entry)
+    require(frame == module[32:-8], "Linux code differs from module")
 
 
 def solver_path():

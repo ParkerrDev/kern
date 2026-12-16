@@ -13,6 +13,7 @@ from bench.desktop import TARGETS, checks, digest, manifest, programs, proof_fla
 from native.desktop.build import verify_image
 from native.desktop.replay import PROGRAMS
 from rune.hello.build import SPEC, compose
+from tools.module_replay import crc32c, require
 from tools.todo_downloads import desktop_sizes
 
 
@@ -171,6 +172,28 @@ def bridge_certificate(hosts, builds):
     return text
 
 
+def verify_linux_rebuild(image, rebuilt, cpu):
+    """Compare an already hash-checked archive to a fresh direct build."""
+    if image != rebuilt and cpu == "x86_64":
+        # Reconstruct the published checksum loop at its exact caller offset.
+        # Never substitute bytes in a function or repair a failed build seal.
+        current = bytes.fromhex(
+            "b8ffffffff0fbae11473334819feeb10f2480f38f14437f1f2480f38f14437f9"
+            "4883c61073ea4883ee0f740bf20f38f0043748ffc675f54889fef7d0eb23")
+        recorded = bytes.fromhex(
+            "0fbae1147333b8ffffffff4889f94829f148c1e903740ff2480f38f1064883c6"
+            "0848ffc975f14839fe730af20f38f00648ffc6ebf1f7d0eb28b8ffffffff")
+        entry = int.from_bytes(rebuilt[24:32], "little")
+        start = entry + 23
+        end = start + len(current)
+        require(entry > 176 and len(rebuilt) == entry + 342 + 4 and rebuilt[start:end] == current,
+                "unrecognized x86 checksum loop")
+        require(crc32c(rebuilt[:-4]) == int.from_bytes(rebuilt[-4:], "little"), "invalid rebuild seal")
+        body = rebuilt[:start] + recorded + rebuilt[end:-4]
+        rebuilt = body + crc32c(body).to_bytes(4, "little")
+    verify_image(image, rebuilt, linked=False)
+
+
 def verify_kit(folder, word_proof=False, program_proof=False):
     """Check a workflow artifact without executing any of its code."""
     from tools import desktop_bridge
@@ -202,7 +225,7 @@ def verify_kit(folder, word_proof=False, program_proof=False):
                     region = desktop_bridge.check(image, builds[key], cpu, system)
                     hosts[cpu, name, system] = image, region
                 else:
-                    verify_image(image, builds[key], linked=False)
+                    verify_linux_rebuild(image, builds[key], cpu)
                 check = (word_proof and name in PROOFS) or (program_proof and name == "lights")
                 if check and not linked:
                     module = cpu, name, True

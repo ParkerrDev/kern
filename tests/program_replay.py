@@ -13,6 +13,7 @@ from evaluation.builds.runner import crc32c
 from native.desktop.build import build
 from rune.hello.build import SPEC, compose
 from tools import lights_replay as lights, program_replay as proof
+from tools import lean_replay, ports, word_replay
 from tools.module_replay import ARM, X86
 from tools.program_decode import decode
 
@@ -78,6 +79,20 @@ class Programs(unittest.TestCase):
                          "0fbae1147333b8ffffffff4889f94829f148c1e903740ff2480f38f1064883c6"
                          "0848ffc975f14839fe730af20f38f00648ffc6ebf1f7d0eb28b8ffffffff")
         self.assertEqual(proof.digest(previous), expected["modules"][0]["linux_sha256"])
+        proof.linux(previous, self.images[0], decode(self.images[0], 7))
+        ports.verify_linux_rebuild(previous, self.direct[0], "x86_64")
+        for cpu, image in zip(lights.CPUS, self.direct, strict=True):
+            ports.verify_linux_rebuild(image, image, cpu)
+        with self.assertRaises(ValueError):
+            ports.verify_linux_rebuild(previous, self.direct[0], "aarch64")
+        entry = int.from_bytes(previous[24:32], "little")
+        for pos in (176, entry+23, entry+85, len(previous)-1):
+            changed = bytearray(self.direct[0])
+            changed[pos] ^= 1
+            if pos < len(previous)-4:
+                changed = seal(bytes(changed))
+            with self.assertRaises(ValueError):
+                ports.verify_linux_rebuild(previous, changed, "x86_64")
         expected["modules"][0]["linux_sha256"] = "b1fb9076e3232a2c1197a32fb8410e4e7dc4e4fb4fe61139b564c907420a9af6"
         self.assertEqual(report, expected)
         for row in report["modules"]:
@@ -141,6 +156,60 @@ class Programs(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "code differs|main call|entry metadata"):
                     proof.linux(seal(bytes(changed)), module, program)
 
+    def test_linux_wrapper(self):
+        for image, module in zip(self.direct, self.images, strict=True):
+            program = decode(module, 7)
+            entry = int.from_bytes(image[24:32], "little")
+            for pos in (32, 68, entry+4, entry+115, len(image)-8):
+                changed = bytearray(image)
+                changed[pos] ^= 1
+                with self.subTest(cpu=program.cpu, pos=pos), self.assertRaises(ValueError):
+                    proof.linux(seal(bytes(changed)), module, program)
+
+    def test_linux_fixups(self):
+        # Match the compiler's patch fields with the independent encoders
+        # used in the address proofs. The word tests also vary every bit.
+        lines = [(ROOT / "proofs/LinuxEntry.lean").read_text(), "open LinuxEntry"]
+        for module, image in zip(self.images, self.direct, strict=True):
+            program = decode(module, 7)
+            entry = int.from_bytes(image[24:32], "little")
+            main = 176 + program.entry - 32
+            if program.cpu == "x86_64":
+                base = int.from_bytes(image[entry+3:entry+7], "little")
+                call = int.from_bytes(image[entry+248:entry+252], "little")
+                lines.append(f"example : rel32 ({entry}+7) 0 = {base} := by decide +kernel")
+                lines.append(f"example : rel32 ({entry}+252) {main} = {call} := by decide +kernel")
+            else:
+                base = int.from_bytes(image[entry+4:entry+8], "little")
+                target = int.from_bytes(image[entry-4:entry], "little")
+                lines.append(f"example : adrp ({entry}+4) = {base} := by decide +kernel")
+                lines.append(f"example : 176 + {program.entry} - 32 = {target} := by decide +kernel")
+        lean_replay.verify(self.work, "\n".join(lines), [])
+
+    def test_arm_base_page(self):
+        # Place the ADRP itself just before, on and just after a page boundary.
+        # Each preceding doubling takes 68 bytes. Vary the last two helpers.
+        src, spec = self.work / "page.kn", self.work / "page.spec.kn"
+        spec.write_text("spec(x)=out==x")
+        helpers = "".join(f"fn f{i}(x:i32)=x+x\n" for i in range(55))
+        for pc, pad, expr in ((4092, "x+1", "x+1000000"), (4096, "x+1", "x+x"),
+                              (4100, "x+x", "x+1000000")):
+            src.write_text(helpers + f"fn pad(x:i32)={pad}\nfn last(x:i32)={expr}\nfn main(x)=x")
+            images = []
+            for flags in (["--module"], []):
+                out = self.work / "page"
+                subprocess.run([ROOT / "kern-cross", "build", src, "--target", "aarch64",
+                                "--spec", spec, *flags, "-o", out], check=True, timeout=20)
+                images.append(out.read_bytes())
+            module, image = images
+            self.assertEqual(int.from_bytes(image[24:32], "little") + 4, pc)
+            program = decode(module, 1)
+            proof.linux(image, module, program)
+            changed = bytearray(image)
+            changed[pc+3] ^= 32
+            with self.assertRaisesRegex(ValueError, "ARM checksum base"):
+                proof.linux(seal(bytes(changed)), module, program)
+
     def test_division_and_overflow(self):
         for cpu, div, add in (("x86_64", "489948f7f9", "4801c8"), ("aarch64", "000cc19a", "0000018b")):
             for x, y, answer in ((7, -3, -2), (-7, 3, -2), (-7, -3, 2), (0, 13, 0)):
@@ -179,6 +248,30 @@ class Programs(unittest.TestCase):
                 build(ROOT / "examples/sensors.kn", ROOT / "examples/specs/median.kn",
                       output, target, program_proof=True)
             self.assertEqual(output.read_bytes(), b"previous")
+
+    def test_linux_caller_rejection_is_atomic(self):
+        dest = self.work / "old-release"
+        dest.write_bytes(b"previous")
+        for cpu in lights.CPUS:
+            for checker, src, spec, mode in (
+                (proof, self.src, SPEC, "program_proof"),
+                (word_replay, ROOT / "examples/mask.kn", ROOT / "examples/specs/mask.kn", "word_proof"),
+            ):
+                read = checker.read
+
+                def changed(path, limit):
+                    data = read(path, limit)
+                    if not data.startswith(b"\x7fELF"):
+                        return data
+                    # Modify the generated file before the publication gate.
+                    raw = bytearray(data)
+                    raw[-9] ^= 1
+                    path.write_bytes(seal(bytes(raw)))
+                    return read(path, limit)
+
+                with patch.object(checker, "read", changed), self.assertRaisesRegex(ValueError, "caller instructions"):
+                    build(src, spec, dest, cpu + "-linux", **{mode: True})
+                self.assertEqual(dest.read_bytes(), b"previous")
 
     def test_motion_rejects_idle_click(self):
         # Change the event == 1 comparison to event == 0 so an idle

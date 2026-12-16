@@ -1,4 +1,5 @@
 """Common KPM1 envelope, operands and specification header for independent replay."""
+from hashlib import sha256
 import re
 import struct
 from dataclasses import dataclass
@@ -140,13 +141,64 @@ def envelope(data, names):
     return CPUS[machine], budget
 
 
-def linux_frame(image, module, cpu):
-    """Extract the direct ELF body up to the entry stub, excluding ARM metadata."""
-    require(176 < len(image) <= MAX_LINUX_BYTES and image[:6] == b"\x7fELF\x02\x01" and
-            CPUS.get(int.from_bytes(image[18:20], "little")) == cpu, "unexpected Linux image")
-    entry = int.from_bytes(image[24:32], "little")
-    trailer = module[8:12] + struct.pack("<I", 176) if cpu == "aarch64" else b""
-    end = entry - len(trailer)
-    require(176 < end <= entry < len(image) and image[end:entry] == trailer,
-            "unexpected Linux entry or metadata")
+# Hash only the fixed instructions and KRN1. Every omitted byte is a
+# compiler fixup, checked below against the module and absolute file offsets.
+# The second x86 caller is the archived desktop release's earlier CRC loop.
+X86_CALLERS = {
+    "7f45729111c3eb40b9b69b2798e8c0a9043166057ce61b8f8ec1de7894db3579",
+    "c0ebbbabba92fdddbaa6dad20135e48bce8a4bd92981307a1565542b5cf04bc7",
+}
+ARM_CALLER = "05fc3fcfa2e8bcd0248d83423dbb4ed3b2fa48334c2903b85f5981da481f3948"
+
+
+def linux_header(machine, entry, size):
+    # One file-backed RX mapping at offset zero and a non-executable stack.
+    elf = struct.pack("<16sHHIQQQI6H", b"\x7fELF\x02\x01\x01", 3, machine, 1, entry,
+                      64, 0, 0, 64, 56, 2, 0, 0, 0)
+    load = struct.pack("<II6Q", 1, 5, 0, 0, 0, size, size, 65536 if machine == 183 else 4096)
+    stack = struct.pack("<II6Q", 0x6474e551, 6, 0, 0, 0, 0, 0, 16)
+    return elf + load + stack
+
+
+def x86_caller(stub, entry, arity, main):
+    require(len(stub) == 342, "unexpected x86 caller size")
+    base = struct.unpack_from("<i", stub, 3)[0]
+    rel = struct.unpack_from("<i", stub, 248)[0]
+    require(entry + 7 + base == 0, "unexpected x86 checksum base")
+    require(stub[138:142] == arity, "unexpected x86 argument count")
+    require(entry + 252 + rel == main, "unexpected x86 main call")
+    fixed = stub[:3] + stub[7:138] + stub[142:248] + stub[252:]
+    require(sha256(fixed).hexdigest() in X86_CALLERS, "unexpected x86 caller instructions")
+
+
+def arm_caller(stub, entry):
+    require(len(stub) == 360 and entry % 4 == 0, "unexpected ARM caller size or alignment")
+    # ADRP X16 targets the ELF base from the page of the second instruction.
+    insn = struct.unpack_from("<I", stub, 4)[0]
+    require(insn & 0x9f00001f == 0x90000010, "unexpected ARM base instruction")
+    pages = ((insn >> 5 & 0x7ffff) << 2) | (insn >> 29 & 3)
+    if pages >= 1 << 20:
+        pages -= 1 << 21
+    require((entry + 4) // 4096 + pages == 0, "unexpected ARM checksum base")
+    require(sha256(stub[:4] + stub[8:]).hexdigest() == ARM_CALLER, "unexpected ARM caller instructions")
+
+
+def linux_frame(image, module, cpu, *, limit=MAX_LINUX_BYTES, module_entry=32):
+    """Check the CLI wrapper and return the function bytes for independent replay."""
+    require(176 < len(image) <= limit and len(module) >= 40, "unexpected Linux image size")
+    machine, count, start = struct.unpack_from("<III", module, 4)
+    require(machine in CPUS and CPUS[machine] == cpu and start == module_entry,
+            "unexpected Linux module entry or CPU")
+    entry = struct.unpack_from("<Q", image, 24)[0]
+    require(image[:176] == linux_header(machine, entry, len(image)), "unexpected Linux image header")
+    end = entry - (8 if cpu == "aarch64" else 0)
+    main = 176 + start - 32
+    require(176 <= main < end <= entry < len(image) - 4, "unexpected Linux entry")
+    stub = image[entry:-4]
+    if cpu == "aarch64":
+        require(image[end:entry] == struct.pack("<II", count, main), "unexpected ARM entry metadata")
+        arm_caller(stub, entry)
+    else:
+        x86_caller(stub, entry, module[8:12], main)
+    require(crc32c(image[:-4]) == int.from_bytes(image[-4:], "little"), "Linux checksum mismatch")
     return image[176:end]
