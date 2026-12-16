@@ -26,6 +26,20 @@ TASK = """task {
 }"""
 
 
+def batch_lock_held(pid):
+    # A worker can close both unused pipe ends and the startup gate
+    # between listing fdinfo and reading it. Rescan that worker on ENOENT.
+    # The blocked writer keeps the lock until the test terminates it.
+    info = Path(f"/proc/{pid}/fdinfo")
+    for attempt in range(4):
+        entries = list(info.iterdir())
+        try:
+            return any(f"WRITE {pid} " in fd.read_text() for fd in entries)
+        except FileNotFoundError:
+            if attempt == 3:
+                raise
+
+
 class Pool(unittest.TestCase):
     setUp = workers.Workers.setUp
     build = workers.Workers.build
@@ -333,8 +347,8 @@ class Pool(unittest.TestCase):
             try:
                 self.assertTrue(select.select([proc.stdout],[],[],5)[0])
                 children = Path(f"/proc/{proc.pid}/task/{proc.pid}/children").read_text().split()
-                holders = {pid for pid in children for fd in Path(f"/proc/{pid}/fdinfo").iterdir()
-                           if "WRITE "+pid+" " in fd.read_text()}
+                self.assertEqual(len(children),4)
+                holders = {pid for pid in children if batch_lock_held(pid)}
                 self.assertEqual(len(holders),1)
                 owner = int(holders.pop())
                 fd = os.pidfd_open(owner)

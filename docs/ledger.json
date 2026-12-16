@@ -39785,7 +39785,7 @@
     "poolTests": {
       "label": "Work sharing and interrupted copies",
       "path": "tests/pool.py",
-      "sha256": "49421519868328913c1a3c20325c79a63f62cfa045460c4e7bf72bc094074e32"
+      "sha256": "051a5218f41aeb9e6ba443615ded4064e9d0f842a608990caa6e2e2396202040"
     },
     "poolExample": {
       "label": "Sharing 2,048 records",
