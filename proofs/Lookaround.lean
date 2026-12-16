@@ -22,7 +22,7 @@ def mirror (n : Nat) (p : Pattern) : Pattern :=
   fun i j => p (n-j) (n-i)
 
 /-- A leading positive lookbehind can consume its witness if the query
-    selects entire rows. The start of the returned span would change. -/
+    asks for occurrence anywhere on a row. The start of the returned span would change. -/
 theorem leading (n : Nat) (p q : Pattern) :
     occurs n (fun i j => behind p i ∧ q i j) ↔ occurs n (seq p q) := by
   constructor
@@ -78,5 +78,19 @@ theorem disjoint (data pat : Nat → UInt8) (i j width : Nat)
   · have left := a (j-i) (by omega)
     rw [show i+(j-i) = j by omega] at left
     exact False.elim (unique (j-i) (by omega) (by omega) (left.symm.trans (b 0 (by omega))))
+
+/-- At the end of a whole match a positive lookahead has no room to
+    consume input. Only a zero-width witness can pass. -/
+theorem end_ahead (n : Nat) (q : Pattern) : ahead n q n ↔ q n n := by
+  constructor
+  · rintro ⟨k, lo, hi, h⟩
+    exact (Nat.le_antisymm lo hi).symm ▸ h
+  · exact fun h => ⟨n, Nat.le_refl _, Nat.le_refl _, h⟩
+
+theorem start_behind (p : Pattern) : behind p 0 ↔ p 0 0 := by
+  constructor
+  · rintro ⟨k, le, h⟩
+    exact Nat.eq_zero_of_le_zero le ▸ h
+  · exact fun h => ⟨0, Nat.le_refl _, h⟩
 
 end Lookaround

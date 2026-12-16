@@ -1,6 +1,6 @@
 """Public, unscored lgrep checks. Pass a trusted executable, optionally --full or --emulate."""
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import fcntl
 from hashlib import sha256
 from itertools import product
@@ -481,6 +481,55 @@ def unicode_search(root):
     yield Case("unicode-parallel", (*args, "-j2", "-c", "Σ", "u1", "u2"),
                stdout=b"".join(f"{f}:{sum('σ' in r.translate(pairs) for r in rows)}\n".encode()
                                for f in ("u1", "u2")))
+
+
+def whole_corpus():
+    # All records of lengths 0..6 over a three-byte alphabet.
+    from itertools import product
+    rows = [bytes(row) for n in range(7) for row in product(b"ab:", repeat=n)]
+    raw = b"\n".join(rows)
+    for mode, patterns in (
+        ("F", ("a", "ab", "a:b", "::", "aba", "ab+", "z")),
+        ("E", ("a|b:", "ab|a", "a*", "(a|b)+", "a.*b", "^ab|ba$", "[^:]{2,4}",
+               "(ab)?a+", "a{1,3}:b?", "a:b|b:a", "a*ba*", "z+")),
+        ("P", (r"([ab]+):\1", r"(?<=a)b", r"a(?=b)", r"a(?=b)b", r"(?!a)[ab]+")),
+    ):
+        for i, pattern in enumerate(patterns):
+            match = re.compile(pattern.encode(), re.ASCII).fullmatch
+            literal = pattern.encode()
+            hits = [r for r in rows if (r == literal if mode == "F" else match(r))]
+            yield Case(f"whole-{mode}-{i}", ("-x"+mode, pattern), raw,
+                       b"".join(r+b"\n" for r in hits), int(not hits))
+
+
+def whole_lines(root):
+    yield from whole_corpus()
+    yield Case("whole-long", ("--line-regexp", "hit"), b"hit\nnear hit\nhit later\nhit", b"hit\nhit\n")
+    yield Case("whole-blank", ("-xn", ""), b"\n\r\n\nlast", b"1:\n3:\n")
+    yield Case("whole-empty", ("-x", ""), status=1)
+    yield Case("whole-cr", ("-x", "a"), b"a\r\na\n", b"a\n")
+    yield Case("whole-fold", ("-xFivn", "-e", "A", "-e", "bb"), b"a\nAa\nBB\n\n", b"2:Aa\n4:\n")
+    put(root, b"exact", b"\0a\n\nfoo")
+    yield Case("whole-patterns", ("-xf", "exact"), b"x\0a\n\0a\n\nfoo\nfoobar", b"\0a\n\nfoo\n")
+    yield Case("whole-expr-set", ("-xEn", "-e", "a|bc", "-e", "d*"),
+               b"aa\na\nbc\ndd\nxbc\n\n", b"2:a\n3:bc\n4:dd\n6:\n")
+    yield Case("whole-expr-empty", ("-xE", ""), b"\na\n", b"\n")
+    yield Case("whole-expr-invert", ("-xEiv", "a|bc"), b"A\nBC\nxbc\nac", b"xbc\nac\n")
+    yield Case("whole-budget", ("-xEc", "a{4093}"), b"a"*4093, b"1\n")
+    yield Case("whole-budget-over", ("-xE", "a{4094}"), status=2)
+    yield Case("whole-files", ("--files", "-x"), status=2)
+    yield Case("whole-repeat-fold", ("-Pix", r"\b([a-z]+):\1\b"), b"a:A\nAa:a\nb:B!\n", b"a:A\n")
+    yield Case("whole-repeat-space", ("-Px", r"(\w+)\s+\1"), b" a a\na  a\na a ", b"a  a\n")
+    yield Case("whole-assert", ("-Px", r"(?<=a)b|ab(?=c)"), b"ab\nabc", status=1)
+    yield Case("whole-ahead-empty", ("-Px", "a(?=$)"), b"a\nba\nab", b"a\n")
+    yield Case("whole-unicode", ("--unicode", "-ix", "-e", "Kſ", "-e", "𐐀"),
+               "ks\nKſ\nKS!\n𐐨\n".encode()+b"ks\xff\n\xffks\nk\n", "ks\nKſ\n𐐨\n".encode())
+    yield Case("whole-unicode-empty", ("--unicode", "-ix", ""), b"\xff\n\n", b"\n")
+    row = b"ab"*32769
+    put(root, b"long-pattern", row)
+    yield Case("whole-cross", ("-xcn", "-f", "long-pattern"), row+b"x\n"+row+b"\n"+row, b"2\n")
+    yield Case("whole-cross-regex", ("-xEc", "(ab)+"), row+b"x\n"+row, b"1\n")
+    yield Case("whole-block", ("-xFc", "hit"), b"prefixhit\nhit!\nhit\n"*4096, b"4096\n")
 
 
 def basic(root):
@@ -1037,6 +1086,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     parser.add_argument("--emulate", action="store_true", help="use qemu-aarch64-static")
+    parser.add_argument("--bgrep", type=Path, help="also replay the whole-line corpus with a trusted Blood binary")
     parser.add_argument("--full", action="store_true", help="also exercise 16 MiB and 4096-pattern boundaries")
     args = parser.parse_args()
     target = args.binary.resolve(strict=True)
@@ -1050,7 +1100,7 @@ def main():
     count = 0
     with tempfile.TemporaryDirectory(prefix="lgrep-check-") as tmp:
         root = Path(tmp)
-        groups = [basic, unicode_search, files, projections, errors, ordered_files]
+        groups = [basic, whole_lines, unicode_search, files, projections, errors, ordered_files]
         if args.full:
             groups.extend([expressions, backreferences, lookarounds, alternatives, recursive, limits, zstandard])
         for group in groups:
@@ -1061,6 +1111,17 @@ def main():
                 except (AssertionError, OSError, subprocess.TimeoutExpired) as exc:
                     print(f"{case.name}: {exc}", file=sys.stderr)
                     failed.append(case.name)
+        if args.bgrep:
+            peer = args.bgrep.resolve(strict=True)
+            checks = 0
+            for case in whole_corpus():
+                # Blood uses regular expressions by default. Its -E sets encoding.
+                if case.arguments[0] == "-xE":
+                    case = replace(case, arguments=("-x", case.arguments[1]))
+                verify(execute([peer], root, case), case)
+                checks += 1
+            print(json.dumps(dict(scored=False, bgrep_sha256=sha256(peer.read_bytes()).hexdigest(),
+                                  whole_line_checks=checks)))
     print(json.dumps(dict(scored=False, host=platform.machine(), binary_sha256=sha256(target.read_bytes()).hexdigest(),
                           mode="supplemental_emulation" if args.emulate else "host",
                           full=args.full, checks=count, failed=failed,

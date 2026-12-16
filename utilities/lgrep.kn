@@ -414,6 +414,7 @@ task {
   words finalClass[16];
   words finalByte[16];
 
+  var whole;
   var regex;
   var fixed;
   var extended;
@@ -551,6 +552,7 @@ task {
   }
 
   proc flag(c) {
+    if c==120 { whole=1; return 0; }      # x
     if c==122 { compressed=1; return 0; } # z
     if c==114 { recursive=1; return 0; } # r
     if c==48  { terminator=0; return 0; } # 0
@@ -836,6 +838,7 @@ task {
   }
 
   proc treeOption(n) {
+    if is(item,n,"--line-regexp") { whole=1; return 1; }
     if is(item,n,"--search-zip") { compressed=1; return 1; }
     if is(item,n,"--files") { enumerate=1; recursive=1; listing=1; return 1; }
     if is(item,n,"--unicode") { unicode=1; return 1; }
@@ -857,8 +860,9 @@ task {
       let n=arg(i,item);
       if flags!=0 && n>=2 && item[0]==45 {
         if is(item,n,"--help") {
-          say("Usage: lgrep [-jN] [-FEPincqvlHhr0z] [-g GLOB] [-e PATTERN] [-f FILE] [--] [PATTERN] [FILE...]");
+          say("Usage: lgrep [-jN] [-FEPxincqvlHhr0z] [-g GLOB] [-e PATTERN] [-f FILE] [--] [PATTERN] [FILE...]");
           say("Search LF records for fixed bytes (-F, default) or byte regexes (-E). Use - for stdin.");
+          say("-x or --line-regexp requires a match of the entire record, excluding LF.");
           say("-z or --search-zip reads Zstandard and plain data. Window limit 16 MiB. No dictionaries.");
           say("lgrep --decode-zstd decodes standard input to standard output without searching.");
           say("-r searches regular files in directory order. --files lists them without a pattern.");
@@ -878,7 +882,7 @@ task {
           say("Exit 0 for a selection, 1 for none, 2 for an error.");
           return 1;
         }
-        if is(item,n,"--version") { say("lgrep 0.6.0"); return 1; }
+        if is(item,n,"--version") { say("lgrep 0.7.0"); return 1; }
         if is(item,n,"--glob") {
           i=i+1;
           if i>=argc() { fail("lgrep: missing glob"); }
@@ -1134,7 +1138,7 @@ task {
   }
 
   # Mode 1 consumes a positive assertion at the outside of a branch.
-  # Only existence on this record matters, so the extra bytes are free.
+  # This is safe for substring search only. With -x it would extend the match.
   # Modes 2/3 scan ahead, 4/5 behind. Odd modes negate the test.
   proc groupKind() {
     if extended==0 || peek()!=63 { return 0; }
@@ -1146,7 +1150,7 @@ task {
     let c=take();
     if c==33 { return kind+1; }
     if c!=61 { invalid(); }
-    if repeated==0 && rxDepth==0 && ((kind==4 && rxFirst==0) || (kind==2 && opening==finalGroup)) { return 1; }
+    if whole==0 && repeated==0 && rxDepth==0 && ((kind==4 && rxFirst==0) || (kind==2 && opening==finalGroup)) { return 1; }
     return kind;
   }
 
@@ -1474,6 +1478,7 @@ task {
         i=i+1;
       }
     }
+    if whole!=0 { leftBound=2; rightBound=2; blocks=0; }
     return 0;
   }
 
@@ -2135,6 +2140,9 @@ task {
       return prepareTests();
     }
     rxAccept=instruction(261);
+    # Share the end assertion across every branch and pattern.
+    var finish=rxAccept;
+    if whole!=0 { finish=instruction(260); edge[finish]=rxAccept; }
     var id=0;
     while id<total {
       resetBranch();
@@ -2142,7 +2150,7 @@ task {
       rxCursor=starts[id];
       rxStop=starts[id+1];
       expression();
-      edge[rxLast]=rxAccept;
+      edge[rxLast]=finish;
       if rxRoot==0 { rxRoot=rxFirst; } else {
         let split=instruction(257);
         edge[split]=rxRoot;
@@ -2151,9 +2159,16 @@ task {
       }
       id=id+1;
     }
+    if whole!=0 {
+      let start=instruction(259);
+      edge[start]=rxRoot;
+      rxRoot=start;
+    }
     rxStates=1;
     rxInitial=intern(2);
     prepareTests();
+    # A substring alone cannot certify a complete record.
+    if whole!=0 { return 0; }
     if invert==0 && folding==0 && (total!=1 || rxBranch!=0 || (hasChoice!=0 && seedSize<3)) {
       if alternatives()!=0 { return 0; }
     }
@@ -2255,7 +2270,7 @@ task {
   proc uPrepare() {
     if folding==0 || regex!=0 || enumerate!=0 { fail("lgrep: --unicode requires -i with fixed strings"); }
     uLoad();
-    if total>0 { blocks=1; }
+    if whole==0 && total>0 { blocks=1; }
     var id=0;
     while id<total {
       let base=starts[id];
@@ -3224,6 +3239,7 @@ task {
         i=i+1;
       }
     }
+    if whole!=0 { return 0; }
     # Bound both the merge fan-in and the cost of verifying a candidate.
     # KMP remains linear on arbitrarily long, repetitive patterns.
     if total>0 && total<=16 && folding==0 && invert==0 {
@@ -3258,9 +3274,36 @@ task {
     return 0;
   }
 
+  proc wholeLiteral(id,base,width) {
+    var j=0;
+    if unicode!=0 {
+      # Equal folded scalars can have different UTF-8 widths.
+      var pos=origin;
+      let limit=origin+size;
+      while pos<limit && j<ready[id] {
+        if uFold(uRead(0,pos,limit))!=shr(fallback[base+j],24) { return 0; }
+        pos=uEnd;
+        j=j+1;
+      }
+      if pos==limit && j==ready[id] { return 1; }
+      return 0;
+    }
+    if width!=size { return 0; }
+    if folding==0 {
+      if cmpbytes(record,origin,patterns,base,width)==0 { return 1; }
+      return 0;
+    }
+    while j<width {
+      if codes[record[origin+j]]!=patterns[base+j] { return 0; }
+      j=j+1;
+    }
+    return 1;
+  }
+
   proc contains(id) {
     let base=starts[id];
     let width=starts[id+1]-base;
+    if whole!=0 { return wholeLiteral(id,base,width); }
     if width==0 { return 1; }
     if unicode!=0 {
       if uFind(id,origin+size)<origin+size { return 1; }
@@ -4640,6 +4683,7 @@ task {
     if quiet!=0 || listing!=0 || counting!=0 { numbering=0; }
     if compressed!=0 { zInit(); }
     var first=0;
+    if enumerate!=0 && whole!=0 { fail("lgrep: --files does not search records"); }
     if enumerate!=0 && supplied!=0 { fail("lgrep: --files takes no patterns"); }
     if terminator==0 && listing==0 { fail("lgrep: -0 requires -l or --files"); }
     if recursive==0 && (hidden!=0 || noIgnore!=0 || noVcs!=0 || requireRepo==0 || overrides!=0) {

@@ -949,6 +949,7 @@ This prints `{"kind":"usage","tokens":12}`. See the [ABI notes](../native/task/j
 make lgrep
 printf 'one\ntwo\nONE' | build/lgrep -in one
 build/lgrep -F -e 'return' -e 'while' -c utilities/lgrep.kn
+build/lgrep -Ex 'ready|done' status.txt
 build/lgrep -En 'fn [a-z_]+\(' source.rs
 build/lgrep -Pn '(\w+) == \1' source.rs
 build/lgrep -Pn '\b(\w+)\s+\1\b' notes.txt
@@ -956,7 +957,11 @@ make grep-test
 make grep-catalog
 ```
 
-[The utility](../utilities/lgrep.kn) reads 64 KiB chunks, accumulates at most 16 MiB per record and holds at most 4,096 patterns with at most 16 MiB of pattern payload. LF delimiters are outside the budgets. A nonempty last record counts without LF. A selected record always gets a final LF. Pattern files use the same rule. A command-line pattern has LF separators and can itself be empty. Empty patterns match every record.
+[The utility](../utilities/lgrep.kn) reads 64 KiB chunks, accumulates at most 16 MiB per record and holds at most 4,096 patterns with at most 16 MiB of pattern payload. LF delimiters are outside the budgets. A nonempty last record counts without LF. A selected record always gets a final LF. Pattern files use the same rule. A command-line pattern has LF separators and can itself be empty. In substring mode an empty pattern matches every record.
+
+Use `-x` or `--line-regexp` to match the entire record. For example, `-Ex 'ready|done'` selects `ready` and `done` but skips `already` and `done!`. LF is outside the match. A preceding CR is data. An empty pattern selects only empty records. A final LF does not introduce another record. With multiple patterns, one full match is enough. The matcher applies `-v` once to that decision.
+
+Whole-line search works with fixed strings, simple Unicode folding, byte regexes and the supported `-P` grammar. It skips substring filters and compares folded Unicode scalars even when their UTF-8 widths differ. The regex compiler spends two extra instructions on shared start and end assertions. Repeated captures use the record boundaries directly. The [proof notes and comparison](../proofs/Search.md#whole-line-checks) describe the coverage and size cost.
 
 Patterns are fixed strings by default (`-F`). Use `-E` for byte regular expressions. Use `-P` for lookaround or the restricted backreference grammar below. Choose only one mode. By itself, `-i` folds only ASCII uppercase bytes. Embedded NUL and non-UTF-8 input remain data.
 
@@ -1051,7 +1056,7 @@ Use `-P` with one byte expression to check the text before or after a position w
 
 The body uses the byte grammar above. It may include groups, `(?:...)`, alternatives, variable lengths, anchors and nested checks. Even a lookbehind may have variable length. Directly quantifying a lookaround is an error. An expression may contain up to eight stored tests, sharing the 4,096 instruction budget. The [repeated text form](#repeated-text) accepts these checks at its outer edges. Inline mode switches, named groups and recursion are outside this grammar.
 
-For line selection, a positive lookbehind at the start of a branch or a positive lookahead at the end of the expression can consume its witness. This preserves the set of matching lines. It would change the span of a match. Short assertions can compare bytes directly. In the general case, the matcher records positions where a test holds, using one bit per test in each byte. It processes nested checks first, scanning forward for lookbehind and backward for lookahead. State reuse requires the same program. A step that consults a position is never cached by state and input byte alone.
+For substring search, a positive lookbehind at the start of a branch or a positive lookahead at the end of the expression can consume its witness. This preserves the set of matching lines. With `-x`, the matcher instead keeps the assertion at its original position because consuming the witness would change the match span. Short assertions can compare bytes directly. In the general case, the matcher records positions where a test holds, using one bit per test in each byte. It processes nested checks first, scanning forward for lookbehind and backward for lookahead. State reuse requires the same program. A step that consults a position is never cached by state and input byte alone.
 
 ### Repeated text
 

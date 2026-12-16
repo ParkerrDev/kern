@@ -67,4 +67,50 @@ theorem cached_ok (memo : Nat → Cache S) (valid : ∀ n, Sound step (memo n)) 
   | cons x xs ih =>
     rw [cached, lookup_ok step _ (valid _), ih, run]
 
+/-- The initial context is available only at offset zero. The synthetic
+    end symbol occurs only after the last byte of the record. -/
+def whole (p : Language) (row : Bytes) : Prop :=
+  ∃ pre part post, row = pre ++ part ++ post ∧ p part ∧
+    pre.length = 0 ∧ (pre ++ part).length = row.length
+
+theorem boundaries (p : Language) (row : Bytes) : whole p row ↔ p row := by
+  constructor
+  · rintro ⟨pre, part, post, rfl, hit, start, finish⟩
+    have hp : pre = [] := List.length_eq_zero_iff.mp start
+    have hq : post = [] := by
+      have he : (pre ++ part).length = (pre ++ part).length + post.length :=
+        finish.trans List.length_append
+      exact List.length_eq_zero_iff.mp (Nat.add_left_cancel
+        (show (pre ++ part).length + post.length = (pre ++ part).length + 0 from he.symm))
+    simpa [hp, hq] using hit
+  · intro hit
+    exact ⟨[], row, [], by simp, hit, rfl, rfl⟩
+
+theorem whole_choice (p q : Language) (row : Bytes) :
+    whole (fun xs => p xs ∨ q xs) row ↔ whole p row ∨ whole q row := by
+  simp only [boundaries]
+
+theorem whole_pair (capture separator : Language) (row : Bytes) :
+    whole (fun xs => ∃ a b, capture a ∧ separator b ∧ xs = a ++ b ++ a) row ↔
+      ∃ a b, capture a ∧ separator b ∧ row = a ++ b ++ a :=
+  boundaries _ _
+
+/-- Compare two streams of bytes or already folded scalars. Both streams
+    must end together, independently of the widths of the input scalars. -/
+def same {α : Type} [DecidableEq α] : List α → List α → Bool
+  | [], [] => true
+  | a :: xs, b :: ys => decide (a = b) && same xs ys
+  | [], _ :: _ => false
+  | _ :: _, [] => false
+
+theorem same_iff {α : Type} [DecidableEq α] (xs ys : List α) :
+    same xs ys = true ↔ xs = ys := by
+  induction xs generalizing ys with
+  | nil => cases ys <;> simp [same]
+  | cons x xs ih => cases ys <;> simp [same, ih]
+
+def wholeReport (patterns rows : List Bytes) : Nat × Bytes :=
+  let hits := rows.filter (fun row => patterns.any (same row))
+  (if hits.isEmpty then 1 else 0, hits.flatMap (fun row => row ++ [10]))
+
 end RegexSearch
