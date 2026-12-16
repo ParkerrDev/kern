@@ -1,0 +1,61 @@
+task {
+  buf data[256];
+  words mask: u64[256];
+  words up: u64[256];
+  words down: u64[256];
+
+  proc solve(n) {
+    let m = n / 2;
+    var i = 0;
+    var score = n;
+    while i < m {
+      var k = 0;
+      while k < 256 {
+        mask[k] = 0u;
+        k += 1;
+      }
+      k = 0;
+      while i < m && k < 64 {
+        mask[data[i]] = bor(mask[data[i]], shl(1u, k));
+        k += 1;
+        i += 1;
+      }
+      k -= 1;
+      score = i;
+      var a = bnot(0u);
+      var b = 0u;
+      var j = m;
+      while j < n {
+        if i <= 64 {
+          up[j] = 1u;
+          down[j] = 0u;
+        }
+        var x = mask[data[j]];
+        let v = bor(x, b);
+        x = bor(x, down[j]);
+        let h = bor(bxor(wrap_add(bit(x, a), a), a), x);
+        let p = bor(b, bnot(bor(h, a)));
+        let q = bit(a, h);
+        b = bor(wrap_add(p, p), up[j]);
+        a = bor(bor(wrap_add(q, q), down[j]), bnot(bor(v, b)));
+        b = bit(b, v);
+        up[j] = bit(shr(p, k), 1u);
+        down[j] = bit(shr(q, k), 1u);
+        score += i64(up[j]) - i64(down[j]);
+        j += 1;
+      }
+    }
+    return score;
+  }
+
+  proc main() {
+    var total = 0;
+    var pos = 1;
+    while pos < argc() {
+      total += solve(arg(pos, data));
+      pos += 1;
+    }
+    say(total);
+    return 0;
+  }
+}

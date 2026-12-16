@@ -192,3 +192,9 @@ done
 The [paired compiler study](bounded.md) keeps both edit programs fixed
 and compares a single unsigned index guard with separate overflow and
 range guards on x86-64.
+
+## Bit-parallel distance
+
+[Processing 64 columns at once](stripes/README.md) reduced sustained
+time by about 73% against shared indexing in Metal. GCC still led
+the matched bit-parallel comparison at 4,096 inputs.
