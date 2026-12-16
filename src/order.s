@@ -25,6 +25,8 @@ o_nlit: .quad 0
 o_literals: .skip 24*O_LITS
 o_domain: .skip 8*(3*O_LITS+3)
 o_choices: .skip 8*O_ARGS
+o_gap_room: .skip 8*(O_LITS+1)
+o_gap_owner: .skip 8*O_ARGS
 o_models: .quad 0
 o_witness: .quad 0
 o_arity: .quad 0
@@ -687,8 +689,8 @@ o_apply:
 # Start literals at positive multiples of 2^n. Insert inputs from n-1
 # down to 0. At digit i all earlier ranks are multiples of 2^(i+1).
 # Try 2^i below all ranks, then each existing rank and that rank + 2^i.
-# Enumeration covers even empty integer intervals. Reject impossible
-# placements only if they would otherwise witness a counterexample.
+# Ties need no space. A new rank in a bounded gap must reserve
+# one of the distinct integers available between those literals.
 o_check:
     save
     mov rbp,rdi
@@ -725,19 +727,31 @@ o_check:
     mov edi,offset o_literals
     mov rcx,[o_nlit]
 1:  mov r9,[rdi+16]
-    mov rax,r8
+    mov r10d,1
     mov esi,offset o_literals
     mov rdx,[o_nlit]
 2:  cmp r9,[rsi+16]
     jle 3f
-    add rax,r8
+    inc r10
 3:  add rsi,24
     dec rdx
     jnz 2b
-    mov [rdi],rax
+    mov [o_gap_room+r10*8],r9
+    imul r10,r8
+    mov [rdi],r10
     add rdi,24
     dec rcx
     jnz 1b
+    # Literals are unique, in signed order here. Unsigned subtraction
+    # gives the exact distance even from INT64_MIN to INT64_MAX.
+    mov ecx,1
+1:  mov rax,[o_gap_room+rcx*8+8]
+    sub rax,[o_gap_room+rcx*8]
+    dec rax
+    mov [o_gap_room+rcx*8],rax
+    inc rcx
+    cmp rcx,r12
+    jb 1b
     jmp .Lo_reset
 
 # Existence requires an actual integer model. Try 0, 1, -1 and every
@@ -786,6 +800,7 @@ o_check:
     test rbx,rbx
     jz .Lo_trial
 1:  mov qword ptr [o_choices+rcx*8],0
+    mov qword ptr [o_gap_owner+rcx*8],0
     mov edi,ecx
     shl edi,4
     xor eax,eax
@@ -835,6 +850,14 @@ o_assert:
 # Input zero changes fastest. Its reset value is independent of all
 # slower digits. There are k literals and n-1-i slower inputs at digit i.
 .Lo_rank_digit:
+    # Faster digits have already reset below all literals. Release
+    # this digit's previous insertion before trying its next choice.
+    mov r8,[o_gap_owner+rcx*8]
+    test r8,r8
+    jz .Lo_rank_choice
+    inc qword ptr [o_gap_room+r8*8]
+    mov qword ptr [o_gap_owner+rcx*8],0
+.Lo_rank_choice:
     lea rax,[r12+rbx-1]
     sub rax,rcx
     add rax,rax
@@ -858,7 +881,27 @@ o_assert:
     mov r8d,1
     shl r8,cl
     add rax,r8
+    # Insertion after an existing rank is strictly new: the step
+    # is half the spacing of all slower digits. Divide by 2^n to
+    # locate the preceding literal. The two exterior gaps are open.
+    mov r8,rax
+    mov esi,ecx
+    mov ecx,ebx
+    shr r8,cl
+    mov ecx,esi
+    test r8,r8
+    jz .Lo_digit_store
+    cmp r8,r12
+    jae .Lo_digit_store
+    cmp qword ptr [o_gap_room+r8*8],0
+    je .Lo_full_gap
+    dec qword ptr [o_gap_room+r8*8]
+    mov [o_gap_owner+rcx*8],r8
     jmp .Lo_digit_store
+.Lo_full_gap:
+    # An even insertion is followed by a tie or a carry.
+    inc rdx
+    jmp .Lo_rank_choice
 .Lo_carry_rank:
     xor edx,edx
     mov eax,1
@@ -901,50 +944,8 @@ o_assert:
     je o_word_model
     test rbp,rbp
     jnz .Lo_checked
-    # A refutation trial can land strictly between consecutive integers.
-    # Only discard it when original literals witness both strict bounds.
-    mov ecx,ebx
-    mov r10d,1
-    shl r10,cl
-    mov r8,rbx
-.Lo_check_input:
-    test r8,r8
-    jz o_fallback
-    dec r8
-    sub [o_work],r12
-    jc o_fallback
-    mov rax,r8
-    shl eax,4
-    mov r9,[o_inputs+rax]
-    mov edi,offset o_literals
-    mov rcx,r12
-    xor esi,esi
-    xor edx,edx
-.Lo_find_bounds:
-    # Ranks are below 6400. A negative difference, read as unsigned,
-    # exceeds the step. Only strict neighbors can set either bound.
-    mov rax,r9
-    sub rax,[rdi]
-    jz .Lo_check_input
-    cmp rax,r10
-    cmovb rsi,rdi
-    neg rax
-    cmp rax,r10
-    cmovb rdx,rdi
-    add rdi,24
-    dec rcx
-    jnz .Lo_find_bounds
-    test rsi,rsi
-    jz .Lo_check_input
-    test rdx,rdx
-    jz .Lo_check_input
-    mov rax,[rsi+16]
-    add rax,1
-    jo .Lo_check_input
-    cmp rax,[rdx+16]
-    jne .Lo_check_input
-    xor ecx,ecx
-    jmp .Lo_advance
+    # Every surviving rank assignment can represent distinct integers.
+    jmp o_fallback
 .Lo_checked:
     done
 

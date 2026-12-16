@@ -298,18 +298,39 @@ def original (cs : List Int) {n : Nat} (args : Fin n → Int) : Slot cs n → In
 def abstractEnv (cs : List Int) {n : Nat} (args : Fin n → Nat) : Slot cs n → Int :=
   Sum.elim (fun i => ↑(literal cs (2^n) (cs.get i))) (fun i => ↑(args i))
 
-/- Ignore a candidate model only when an input rank lies strictly
-   between two literal ranks whose source integers are consecutive. -/
+/- Each distinct interior rank consumes one integer. A tie cannot
+   extend a strict chain. Only gaps with two literal endpoints count. -/
+def rising {α : Type} (r : α → Int) (hi : α) : α → List α → Prop
+  | lo, [] => r lo < r hi
+  | lo, x :: rest => r lo < r x ∧ rising r hi x rest
+
+theorem gap_bound {α : Type} (r v : α → Int)
+    (same : ∀ i j, r i < r j ↔ v i < v j) (lo hi : α) (xs : List α)
+    (chain : rising r hi lo xs) : (xs.length : Int) < v hi - v lo := by
+  induction xs generalizing lo with
+  | nil =>
+    have := (same lo hi).mp chain
+    simp only [List.length_nil]
+    omega
+  | cons x xs ih =>
+    have first := (same lo x).mp chain.1
+    have tail := ih x chain.2
+    simp only [List.length_cons]
+    omega
+
 def respectsGaps (cs : List Int) {n : Nat} (r : Slot cs n → Int) : Prop :=
-  ∀ (lo hi : Fin cs.length) (i : Fin n), cs.get hi = cs.get lo + 1 →
-    ¬ (r (.inl lo) < r (.inr i) ∧ r (.inr i) < r (.inl hi))
+  ∀ (lo hi : Fin cs.length) (xs : List (Slot cs n)),
+    rising r (.inl hi) (.inl lo) xs → (xs.length : Int) < cs.get hi - cs.get lo
 
 theorem necessary (cs : List Int) {n : Nat} (env : Fin n → Int) (r : Slot cs n → Int)
     (same : ∀ i j, r i < r j ↔ original cs env i < original cs env j) :
     respectsGaps cs r := by
-  intro lo hi i consecutive
-  rw [same, same]
-  change ¬ (cs.get lo < env i ∧ env i < cs.get hi)
+  intro lo hi xs chain
+  exact gap_bound r (original cs env) same (.inl lo) (.inl hi) xs chain
+
+theorem gap_capacity {lo hi : Int} (lower : -(2^63) ≤ lo)
+    (upper : hi < 2^63) (ordered : lo < hi) :
+    (hi - lo) % (2^64) - 1 = hi - lo - 1 ∧ 0 ≤ hi - lo - 1 := by
   omega
 
 theorem refutation (cs : List Int) {n : Nat} (p : Formula (Slot cs n))

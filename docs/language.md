@@ -954,7 +954,36 @@ The first command requires every obligation to be settled locally. The second al
 
 The [checker](../src/order.s) reads the compiler's own script. It supports integer inputs, signed i64 literals, comparisons, Boolean combinations, conditional expressions, min, max, median and calls with integer arguments. It folds sums, differences and products of concrete signed literals if every intermediate result fits in i64. Symbolic arithmetic and overflow require fallback. With `n` symbolic inputs, the checker spaces the literals, including both signed limits, at multiples of `2^n`. For each new input it halves the spacing and tries a position below the smallest rank, a tie at each earlier rank and a position immediately above each earlier rank. This covers every order and preserves the selected branches, even for unbounded `:int` inputs beyond i64. The [Lean proof](../proofs/Order.lean) also bounds every generated rank below 6,400.
 
-A trial with an input strictly between consecutive integer literals cannot represent an actual counterexample. Metal drops it after checking both bounds. Wider gaps can still make a proof inconclusive. For example, the rank search allows two distinct inputs strictly between 0 and 2.
+Only one integer fits strictly between 0 and 2. The checker can now prove
+the first claim below locally. The second has a counterexample at
+`x = 1`, `y = 2`. Check them in separate files.
+
+```metal
+never crowded(x:int,y:int)=0<x<y<2
+```
+
+```metal
+never reachable(x:int,y:int)=0<x<y<3
+```
+
+Between adjacent literals `lo` and `hi` in sorted order, the search allows
+at most `hi - lo - 1` distinct interior ranks. Equal inputs share a rank.
+The checker restores space when it backtracks. Neither exterior interval
+has a bound for mathematical integers. The [Lean proof](../proofs/Order.lean)
+establishes the bound for strict chains. The [regression tests](../tests/order.py)
+check the assembly against Z3 and enumerate all 13 orders of three inputs,
+including ties, in intervals with one, two and three available integers.
+
+In a local, unscored check, `--order --no-solver` proved 18 of 24 true
+claims, up from 4 at [1c4d406](https://github.com/ParkerrDev/metal-lang/commit/1c4d4061aa837c484f4071d1320eb94b9476152a).
+Two five-input chains and all four six-input chains still returned E47.
+To repeat the check, use the first example with `n` inputs of type `:int`
+in strictly increasing order for each `n` from 1 through 6. Set the lower
+bound to each of `0`, `-1`, `INT64_MIN` and `INT64_MAX - n - 1`. Write both
+bounds as decimal literals, with the upper bound equal to the lower bound
+plus `n`. Increasing that upper bound by one makes all 24 claims false.
+Both versions returned E47 for every false claim on both target modes.
+With fallback enabled, Z3 confirmed all 24 counterexamples (E35).
 
 Lists of up to 22 words use a chain of equality tests in the proof script. A list of 23 words would need more than 24 literals just to name its indices and the signed limits. Larger lists use SMT arrays. Even small lists can need the external solver when distinct values, indices and other constants exceed the budget.
 

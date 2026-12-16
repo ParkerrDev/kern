@@ -323,8 +323,40 @@ class Order(unittest.TestCase):
         self.compare("never gap(x:int,y:int)=0<x<1 || 8<y<10", "E35")
         self.compare(f"never unbounded(x:int)=x>{HI}", "E35")
         self.compare(f"never unbounded(x:int)=x<{LO}", "E35")
-        # Two ranks can still fit an abstract interval with just one integer.
-        self.compare("never gap(x:int,y:int)=0<x<y<2", incomplete=True)
+        self.compare("never gap(x:int,y:int)=0<x<y<2")
+
+    def test_gap_capacity(self):
+        for width in range(2, 5):
+            names = "abcd"[:width]
+            args = ",".join(x+":int" for x in names)
+            for lo in (LO, -2, 0, HI-width-1):
+                chain = f"never crowded({args})={lo}<{'<'.join(names)}<"
+                self.compare(chain + str(lo+width))
+                self.compare(chain + str(lo+width+1), "E35")
+        self.compare(f"never span(x:int,y:int)={LO}<x<y<{HI}", "E35")
+        self.compare(f"never above(x:int,y:int)={HI}<x<y", "E35")
+        self.compare(f"never below(x:int,y:int)=x<y<{LO}", "E35")
+        self.compare("never split(x:int,y:int,z:int)=0<x<2 && 2<y<4 && y==z", "E35")
+        self.compare("law pair(x:int,y:int) req 0<x<y<3 = x==1 && y==2")
+
+    def test_gap_orders(self):
+        # Compare every weak ordering of three inputs with finite integer tuples.
+        pairs = ((0, 1), (0, 2), (1, 2))
+
+        def relations(values):
+            return tuple("<" if values[i] < values[j] else ">" if values[i] > values[j]
+                         else "==" for i, j in pairs)
+
+        names = "abc"
+        orders = {relations(t) for t in product(range(3), repeat=3)}
+        self.assertEqual(len(orders), 13)
+        for hi in (2, 3, 4):
+            possible = {relations(t) for t in product(range(1, hi), repeat=3)}
+            bounds = [f"0<{x}<{hi}" for x in names]
+            for order in sorted(orders):
+                tests = [names[i]+op+names[j] for (i, j), op in zip(pairs, order)]
+                src = "never arrange(a:int,b:int,c:int)=" + " && ".join(bounds+tests)
+                self.compare(src, "E35" if order in possible else None)
 
     def test_lookup_choices(self):
         for size in (1, 3, 8, 22, 23, 256):
