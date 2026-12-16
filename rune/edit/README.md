@@ -221,8 +221,51 @@ The upstream references cover [plain-text history](https://github.com/anomalyco/
 [restoration](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/history/edit.rs#L278-L303)
 and [multi-caret examples](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/multi_caret_tests.rs#L37-L131).
 The packed byte budget differs from Rune's allocation accounting. Rich
-attributes, deletion runs, explicit groups, composition cancellation,
+attributes, word and line deletion, explicit groups, composition cancellation,
 display transforms and persistent history remain open.
+
+## Backspace and Delete
+
+In the text `á|b́`, place one caret just after each accent. A single
+Backspace removes both accents. Undo restores both accents and both
+carets. Starting instead just before each letter, forward Delete removes
+each letter together with its accent, leaving the separator.
+
+To add [history_erase](erase.kn), put this include before the task
+shown in [Undo and redo](#undo-and-redo).
+
+```metal
+include "rune/grapheme/properties.kn"
+```
+
+Replace the `history.kn` include inside the task with these lines. Size
+`gb_text` for the largest document and clear this extra scratch buffer
+alongside the others when dropping sensitive data.
+
+```metal
+  buf gb_text[64];
+  include "rune/edit/history.kn"
+  include "rune/grapheme/task.kn"
+  include "rune/edit/erase.kn"
+```
+
+Call `history_erase(n,count,forward,version,readonly,secure)`. Pass 0
+for Backspace or 1 for Delete, and 17 or 18 for the [Unicode
+version](../grapheme). A nonempty selection deletes exactly its selected
+bytes. A collapsed caret uses the preceding Backspace boundary or the
+next grapheme boundary. The editor sorts the expanded ranges again,
+merges overlaps, and applies them in one step. It preserves the clipboard.
+It returns the new document length, or the unchanged length if there is
+nothing to erase. Invalid input, insufficient storage, secure fields and
+read-only fields return `-1`.
+
+Consecutive deletions join when the carets still match. Typing can join
+a deletion, but a deletion after typing starts a new step. The grouping
+follows the [plain-text run rules](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/history.rs#L435-L498)
+and [multi-caret erase](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/multi_caret/edit.rs#L146-L180).
+Scanning a prefix independently for each Backspace can take time
+proportional to the number of carets times the document length. Insertion
+sorting can take quadratic time in the number of carets.
 
 ## Checks
 
@@ -232,13 +275,25 @@ The [snapshot oracle](test_history.py) compares text, directed selections,
 clipboard bytes, typing runs, undo and redo counts and packed sizes. It
 also checks capacity failures, stale documents and a newest step over 1 MiB.
 
+Run `python3 -B -m rune.edit.test_erase --wasm` to compare single and paired
+carets against the [pinned key observations](../grapheme/cases.py) for
+both Unicode versions. The [stream procedures](../grapheme/task.kn)
+use the same property lookup and segment scans as the native library.
+Their boundary decisions run inside the task on both Linux targets
+and Wasm. Each build replays 57,789 positions against the frozen
+digests. The 11,643 editing checks per build cover document and
+clipboard bytes, caret positions, deletion runs, undo, redo and
+rejected operations. Omit `--wasm` for native builds without Node.
+
 Run `lean -j1 -DwarningAsError=true proofs/EditHistory.lean` to check
 [the splice and storage model](../../proofs/EditHistory.lean). Given valid
 splits and recorded positions, it proves undo and redo recover each state,
 including the initial and final states of a joined run. It also checks
 caret order, offsets, room for restoration and compaction bounds. It
 assumes correct split discovery, encoding and metadata. The replay tests
-exercise those assumptions and the generated code. The 13 history theorems
+exercise those assumptions and the generated code. Given valid boundaries,
+the deletion lemmas bound expanded ranges, preserve selected spans and
+check coverage and length after merging overlaps. The 17 history theorems
 and eight multi-edit theorems use only propositional extensionality and
 quotient soundness. Neither module depends on classical choice.
 

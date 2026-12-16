@@ -125,7 +125,7 @@
     return 1;
   }
 
-  # Recover the start of a typing run in scratch. Keep the live text
+  # Recover the start of a run in scratch. Keep the live text
   # and the original step intact until the joined step fits.
   proc history_original(n,p) {
     let start=load32(history_data,p);
@@ -221,6 +221,34 @@
     return 0;
   }
 
+  # Only typing joins both open runs. Erase joins an earlier erase.
+  # Operation 4 comes from history_erase, after expanding the ranges.
+  proc history_publish(op,n,count,groups,total) {
+    if total<0 || total>len(edit_text) || total>len(history_shadow) { return -1; }
+    if total!=n || cmpbytes(edit_text,0,edit_result,0,n)!=0 {
+      var combined=0;
+      if op==3 || (op==4 && history_run==2) { combined=history_joins(count); }
+      if history_record(n,count,total,combined)<0 { return -1; }
+      if op==3 { history_run=1; }
+      if op==4 { history_run=2; }
+    }
+    if op<3 { history_break(); }
+    var result=total;
+    if op==2 { result=edit_copy_out(groups); }
+    copybytes(edit_text,0,edit_result,0,total);
+    copybytes(history_shadow,0,edit_result,0,total);
+    history_size=total;
+    history_count=edit_stops[1];
+    var i=0;
+    while i<history_count {
+      let pos=history_stop(i);
+      edit_ranges[2*i]=pos;
+      edit_ranges[2*i+1]=pos;
+      i+=1;
+    }
+    return result;
+  }
+
   # Paste, copy, cut or simultaneous typing. Only paste routes LF parts.
   proc history_edit(op,n,m,count,single,readonly,secure) {
     if op<0 || op>3 || secure!=0 || single<0 || single>1 { return -1; }
@@ -240,26 +268,5 @@
       if op==0 { route=1; }
     }
     let total=edit_replace(n,size,groups,route);
-    if total<0 || total>len(edit_text) || total>len(history_shadow) { return -1; }
-    if total!=n || cmpbytes(edit_text,0,edit_result,0,n)!=0 {
-      var combined=0;
-      if op==3 { combined=history_joins(count); }
-      if history_record(n,count,total,combined)<0 { return -1; }
-      if op==3 { history_run=1; }
-    }
-    if op!=3 { history_break(); }
-    var result=total;
-    if op==2 { result=edit_copy_out(groups); }
-    copybytes(edit_text,0,edit_result,0,total);
-    copybytes(history_shadow,0,edit_result,0,total);
-    history_size=total;
-    history_count=edit_stops[1];
-    var i=0;
-    while i<history_count {
-      let pos=history_stop(i);
-      edit_ranges[2*i]=pos;
-      edit_ranges[2*i+1]=pos;
-      i+=1;
-    }
-    return result;
+    return history_publish(op,n,count,groups,total);
   }

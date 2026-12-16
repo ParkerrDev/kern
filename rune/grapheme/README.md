@@ -68,6 +68,25 @@ text movement. The host handles visual bidi, word segmentation, rich
 tokens, multiple carets, input methods and edits to the buffer. Glyph
 and line layout are independent of these stops.
 
+## Stream tasks and multiple carets
+
+The [multi-caret editor](../edit#backspace-and-delete) runs Backspace
+and Delete inside native and Wasm tasks. For that interface build with
+`--include .` at the repository root. Include `rune/grapheme/properties.kn`
+before the task and [rune/grapheme/task.kn](task.kn) inside it after
+declaring the byte buffer `gb_text`. The native `gb_seek` example above
+continues to use `--include rune`.
+
+Both implementations share [property lookup](lookup.kn) and
+[segment scanning](segments.kn). Stream tasks cannot call the scalar
+helpers, so the task includes equivalent procedures for the boundary
+decisions. The caller must validate UTF-8, the buffer size, the version
+and every scalar boundary before using the low-level scans. The editor
+does those checks. Run `python3 -B -m rune.edit.test_erase --wasm`.
+The [stream replay](../edit/test_erase.py) compares
+all three stops at 57,789 positions against the frozen digests for the
+two Unicode versions on Linux x86-64, emulated AArch64 and Wasm.
+
 ## Verification
 
 Run `PYTHONPATH=. python3 -B rune/grapheme/test_grapheme.py` from the root

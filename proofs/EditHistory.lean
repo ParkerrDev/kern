@@ -128,4 +128,43 @@ theorem secondary_order (primary i j : Nat) (secondary : 0 < i) (ordered : i < j
   unfold sourceSlot
   repeat' first | omega | split
 
+/- A collapsed caret expands to a supplied boundary. A selection is
+   erased as it stands. Sorted endpoints are byte offsets. -/
+def eraseRange (a b target : Nat) : Nat × Nat :=
+  if a = b then (min a target, max a target) else (a,b)
+
+def covers (r : Nat × Nat) (pos : Nat) : Prop := r.1 ≤ pos ∧ pos < r.2
+
+theorem erase_bounds (a b target size : Nat) (order : a ≤ b) (fits : b ≤ size)
+    (boundary : target ≤ size) :
+    (eraseRange a b target).1 ≤ a ∧
+    (eraseRange a b target).1 ≤ (eraseRange a b target).2 ∧
+    b ≤ (eraseRange a b target).2 ∧
+    (eraseRange a b target).2 ≤ size := by
+  unfold eraseRange
+  split <;> simp only <;> repeat' first | apply And.intro | omega
+
+theorem erase_selection (a b target : Nat) (selected : a < b) :
+    eraseRange a b target = (a,b) := by
+  simp [eraseRange, Nat.ne_of_lt selected]
+
+/- Expanded ranges may overlap inside a single grapheme. Merging them
+   removes each covered byte only once and no other bytes. -/
+theorem erase_union (a b c d pos : Nat) (ordered : a ≤ c) (touch : c ≤ b) :
+    covers (a, max b d) pos ↔ covers (a,b) pos ∨ covers (c,d) pos := by
+  simp only [covers]
+  constructor
+  · intro h
+    by_cases before : pos < b
+    · exact Or.inl ⟨h.1, before⟩
+    · exact Or.inr ⟨by omega, by omega⟩
+  · rintro (h | h)
+    · exact ⟨h.1, by omega⟩
+    · exact ⟨Nat.le_trans ordered h.1, by omega⟩
+
+theorem erase_length (a b c d size : Nat) (ordered : a ≤ c) (touch : c ≤ b)
+    (right : c ≤ d) (fits : max b d ≤ size) :
+    size - (max b d - a) = size - (b-a) - (d-c - (min b d - c)) := by
+  omega
+
 end EditHistory

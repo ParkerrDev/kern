@@ -1,0 +1,31 @@
+  # Each change point packs a scalar and two six-bit properties.
+  proc gb_entry(i) {
+    if i < 256 { return gb_data0[i]; }
+    if i < 512 { return gb_data1[i-256]; }
+    if i < 768 { return gb_data2[i-512]; }
+    if i < 1024 { return gb_data3[i-768]; }
+    if i < 1280 { return gb_data4[i-1024]; }
+    return gb_data5[i-1280];
+  }
+
+  proc gb_property(c,version) {
+    if c < 127 {
+      if c >= 32 { return 0; }
+      if c == 13 { return 1; }
+      if c == 10 { return 2; }
+      return 3;
+    }
+    if c >= 44032 && c <= 55203 {
+      if (c-44032)%28 == 0 { return 7; }
+      return 8;
+    }
+    var lo = 0;
+    var hi = 1280+len(gb_data5);
+    while lo+1 < hi {
+      let mid = (lo+hi)/2;
+      if gb_entry(mid)/4096 <= c { lo = mid; } else { hi = mid; }
+    }
+    let flags = gb_entry(lo)%4096;
+    if version == 17 { return flags/64; }
+    return flags%64;
+  }

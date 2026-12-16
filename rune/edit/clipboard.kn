@@ -32,6 +32,21 @@
     return used;
   }
 
+  # Insert into the sorted prefix. Only slots through at+2 may move.
+  proc paste_place(at,lo,hi,id) {
+    var j=at;
+    while j>0 && (edit_work[j-3]>lo || (edit_work[j-3]==lo && edit_work[j-2]>hi)) {
+      edit_work[j]=edit_work[j-3];
+      edit_work[j+1]=edit_work[j-2];
+      edit_work[j+2]=edit_work[j-1];
+      j-=3;
+    }
+    edit_work[j]=lo;
+    edit_work[j+1]=hi;
+    edit_work[j+2]=id;
+    return 0;
+  }
+
   # Sort normalized (start, end, original index) triples. An already
   # ordered selection list takes one comparison per additional range.
   proc paste_sort(n,count) {
@@ -43,16 +58,7 @@
       var lo=paste_floor(n,a);
       var hi=paste_floor(n,b);
       if lo>hi { let temp=lo; lo=hi; hi=temp; }
-      var j=3*i;
-      while j>0 && (edit_work[j-3]>lo || (edit_work[j-3]==lo && edit_work[j-2]>hi)) {
-        edit_work[j]=edit_work[j-3];
-        edit_work[j+1]=edit_work[j-2];
-        edit_work[j+2]=edit_work[j-1];
-        j-=3;
-      }
-      edit_work[j]=lo;
-      edit_work[j+1]=hi;
-      edit_work[j+2]=i;
+      paste_place(3*i,lo,hi,i);
       i+=1;
     }
     return 0;

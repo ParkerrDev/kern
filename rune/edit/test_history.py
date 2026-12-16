@@ -107,7 +107,7 @@ class Editor:
         self.cases = []
 
     def reset(self):
-        self.undo, self.redo, self.typing = [], [], False
+        self.undo, self.redo, self.run = [], [], 0
 
     def send(self, op, payload=b"", selection=None, document=None, single=0, readonly=0,
              secure=0, reject=False, m=None, count=None, n=None):
@@ -129,13 +129,13 @@ class Editor:
             self.reset()
             status = size
         elif op == 7:
-            self.typing = False
+            self.run = 0
             status = 0
         elif op == 8 or document is not None:
             self.reset()
             status = 0 if op == 8 else -1
         elif op in (5, 6):
-            self.typing = False
+            self.run = 0
             src, dst = (self.undo, self.redo) if op == 5 else (self.redo, self.undo)
             if src:
                 change = src.pop()
@@ -151,7 +151,7 @@ class Editor:
         elif status >= 0 and op not in (1, 7):
             self.published = len(self.carets)
         state = (status, 0 if empty else len(self.text.encode()), self.published,
-                 len(self.undo), len(self.redo), int(self.typing), storage, 0)
+                 len(self.undo), len(self.redo), self.run, storage, 0)
         self.cases.append((fields, state, self.text.encode(), self.carets, output.ljust(256, b"\0")))
         return status
 
@@ -169,26 +169,32 @@ class Editor:
         result, primary, positions = reference(text, insert, pairs, single, route=op == 0)
         if len(result) > 256:
             return -1, payload
+        status = self.record(result, primary, positions, int(op == 3))
+        if status < 0:
+            return -1, payload
+        return (len(copied) if op == 2 else status), clip
+
+    def record(self, result, primary, positions, kind):
+        prior = self.text, self.carets
         positions.insert(0, positions.pop(primary))
         after = result.decode(), [(p, p) for p in positions]
-        if text != after[0]:
-            prior = text, pairs
-            join = (op == 3 and self.typing and self.undo[-1][1] == prior)
+        if self.text != after[0]:
+            join = (self.run, kind) in ((1, 1), (2, 1), (2, 2)) and self.undo[-1][1] == prior
             before = self.undo[-1][0] if join else prior
             span = width(before, after)
             if span > self.capacity:
-                return -1, payload
+                return -1
             if join:
                 self.undo.pop()
             self.redo.clear()
             self.undo.append((before, after, span))
             while len(self.undo) > 128 or sum(step[2] for step in self.undo) > self.capacity:
                 self.undo.pop(0)
-            self.typing = op == 3
-        elif op != 3:
-            self.typing = False
+            self.run = kind
+        elif not kind:
+            self.run = 0
         self.text, self.carets = after
-        return (len(copied) if op == 2 else len(result)), clip
+        return len(result)
 
     def verify(self, output, arch, flags):
         assert len(output) == len(self.cases)*832, (arch, flags, len(output))

@@ -1,0 +1,33 @@
+  # Add to a task with history.kn, a gb_text scratch buffer and the
+  # grapheme scanner. Only collapsed carets need a new boundary.
+  proc history_erase(n,count,forward,version,readonly,secure) {
+    if readonly!=0 || secure!=0 || forward<0 || forward>1 { return -1; }
+    if (version!=17 && version!=18) || n>len(gb_text) { return -1; }
+    if history_current(n)==0 || history_ranges(n,count)==0 { return -1; }
+    let groups=edit_prepare(n,count);
+    if groups<0 { return -1; }
+    copybytes(gb_text,0,edit_text,0,n);
+    var k=0;
+    var changed=0;
+    while k<3*groups {
+      var lo=edit_work[k];
+      var hi=edit_work[k+1];
+      let id=edit_work[k+2];
+      if lo==hi {
+        if forward==0 {
+          let start=gb_scan(0,lo,version,0);
+          lo=gb_delete(start,lo,version);
+        } else {
+          hi=gb_scan(hi,n,version,1);
+        }
+      }
+      if lo!=hi { changed=1; }
+      # A later caret can expand back across an earlier range.
+      paste_place(k,lo,hi,id);
+      k+=3;
+    }
+    if changed==0 { history_count=count; return n; }
+    let merged=paste_merge(groups);
+    let total=edit_replace(n,0,merged,0);
+    return history_publish(4,n,count,merged,total);
+  }
