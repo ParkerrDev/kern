@@ -40170,7 +40170,7 @@
     "profileBackend": {
       "label": "Optimized task backend",
       "path": "src/task_opt.s",
-      "sha256": "6a085d2dcac5b2dd97c6c59e7e5c19524e090a5aaf57f5f3bad27e2b591a1a09"
+      "sha256": "bdf543fd7ce678875bf37658852850104dd1fd82135f6c4c96a18a5ec7c07fe8"
     },
     "profileRun": {
       "label": "Task cases for both profiles",

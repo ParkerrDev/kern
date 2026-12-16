@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import median
 
 from evaluation.arithmetic.summary import SCALE, times
-from .direct import BLOCKS, STUDIES
+from .direct import BLOCKS, STUDIES, phases
 
 PEERS = ("prior.kn", "fast.c", "fast.go")
 HERE = Path(__file__).parent
@@ -37,6 +37,6 @@ if __name__ == "__main__":
                       *(round(median(times(data, task, p, name))/unit, 5) for p, unit in SCALE.items()))
         print(session, "fresh task phase peer median 17th 32nd lower")
         for task in STUDIES[study]:
-            for phase in ("Batch", "Large"):
+            for phase in phases(study):
                 for peer in PEERS:
                     print(task, phase, peer, *(round(x, 5) for x in paired(data, task, phase, peer)))

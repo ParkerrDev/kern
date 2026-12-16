@@ -6,10 +6,12 @@ import subprocess
 import tempfile
 import unittest
 
+import tiktoken
+
 from evaluation.arithmetic.run import FILL_NAMES, trials
 from evaluation.field.run import digest, sha
-from .cases import fresh, inputs, program
-from .direct import BLOCKS, LANGUAGES, STUDIES, batches, distinct, unused
+from .cases import fresh, inputs
+from .direct import BLOCKS, LANGUAGES, STUDIES, batches, distinct, phases, study_program, unused
 from .direct_summary import HERE, load
 
 
@@ -33,6 +35,12 @@ class Direct(unittest.TestCase):
                 args, _ = distinct(task, 1, phase, 0)
                 self.assertEqual(len(set(args)), size)
 
+    def test_accumulate(self):
+        self.sessions("accumulate", {"smoothing": 11, "window": 11}, (
+            "53983c1562e3ec799556ab41ad85655d4554f1516a5440f0021cbf7328b037d7",
+            "17c716b2360af31201e3ca29b2be8ede8824427eeb080541bbd81af2a36932ed",
+        ))
+
     def sessions(self, study, savings, pins):
         tasks = STUDIES[study]
         with (HERE / "programs.csv").open() as stream:
@@ -54,15 +62,19 @@ class Direct(unittest.TestCase):
                 for name, item in items.items():
                     lang = LANGUAGES[name.split(".")[1]]
                     ref = original[task, lang]
-                    self.assertEqual(item["source"], ref["source_sha256"])
-                    self.assertEqual(item["source"], sha(program(task, lang).encode()))
-                    self.assertEqual(item["tokens"], int(ref["o200k_base"]))
+                    text = study_program(study, task, lang)
+                    self.assertEqual(item["source"], sha(text.encode()))
+                    if study == "accumulate" and task == "smoothing":
+                        self.assertEqual(item["tokens"], len(tiktoken.get_encoding("o200k_base").encode(text)))
+                    else:
+                        self.assertEqual(item["source"], ref["source_sha256"])
+                        self.assertEqual(item["tokens"], int(ref["o200k_base"]))
                 self.assertLess(items["fast.kn"]["tokens"], items["fast.c"]["tokens"])
                 self.assertEqual(items["prior.kn"]["bytes"]-items["fast.kn"]["bytes"],
                                  savings.get(task, 3))
             for key, schedule, count in (
                 ("runs", trials(session, fill=True, tasks=tasks), 292),
-                ("fresh", batches(session, study), 2*4*(BLOCKS+1)),
+                ("fresh", batches(session, study), len(phases(study))*4*(BLOCKS+1)),
             ):
                 rows = data[key]
                 self.assertEqual(len(rows), count*len(tasks))
@@ -70,12 +82,42 @@ class Direct(unittest.TestCase):
                                  [(t, p, k, name, y) for t, p, k, name, _, y in schedule])
                 self.assertTrue(all(len(r) == 11 and r[4] > 0 for r in rows))
             for task in tasks:
-                for phase in ("Batch", "Large"):
+                for phase in phases(study):
                     names = [name for t, p, k, name, *_ in data["fresh"]
                              if (t, p) == (task, phase) and k >= 0]
                     for i in range(4):
                         self.assertEqual(Counter(names[i::4]),
                                          {n: BLOCKS//4 for n in FILL_NAMES.values()})
+
+    def test_accumulator_boundaries(self):
+        from evaluation.signals.test_signals import samples
+        from .direct import full_length
+
+        limit = 2**63-1
+        with tempfile.TemporaryDirectory(dir="build") as tmp:
+            src, exe = Path(tmp)/"source.kn", Path(tmp)/"image"
+            for task, digits, increment in (("window", "99999", 45), ("smoothing", "9999", 27)):
+                text = study_program("accumulate", task, "Metal")
+                src.write_text(text)
+                self.assertEqual(subprocess.check_output(["build/metalfmt", src]), text.encode())
+                rows = samples(task) + full_length(task)
+                args, values = zip(*rows, strict=True)
+                initial = f"var pos = 1; total = {limit-increment};"
+                for compiler, runner in (("./metal", []), ("./metal-cross", ["qemu-aarch64-static"])):
+                    arch = "aarch64" if runner else "x86_64"
+                    for flags in ([], ["--opt"]):
+                        for edge in (False, True):
+                            src.write_text(text.replace("var pos = 1;", initial) if edge else text)
+                            subprocess.run([compiler, "build", src, "--io", "--target", arch,
+                                            *flags, "-o", exe], check=True, timeout=10)
+                            inputs = [digits] if edge else args
+                            result = subprocess.run([*runner, exe, *inputs], capture_output=True,
+                                                    check=True, timeout=15)
+                            self.assertEqual(result.stdout, f"{limit if edge else sum(values)}\n".encode())
+                            bad = [digits, digits] if edge else ["9"*257]
+                            trap = subprocess.run([*runner, exe, *bad], capture_output=True, timeout=15)
+                            self.assertEqual((trap.returncode, trap.stdout), (2, b""))
+                            self.assertIn(b"task failed", trap.stderr)
 
     def test_images(self):
         version = digest(Path("metal"))
@@ -83,17 +125,17 @@ class Direct(unittest.TestCase):
         for study, tasks in STUDIES.items():
             data = load(1, study)
             if version in (data["prior"], data["metal"]):
-                self.images(data, tasks, version)
+                self.images(data, study, tasks, version)
                 checked = True
         if not checked:
             self.skipTest("requires a measured compiler")
 
-    def images(self, data, tasks, version):
+    def images(self, data, study, tasks, version):
         name = "fast.kn" if version == data["metal"] else "prior.kn"
         with tempfile.TemporaryDirectory(dir="build") as tmp:
             src, exe = Path(tmp)/"main.kn", Path(tmp)/"main"
             for task in tasks:
-                src.write_text(program(task, "Metal"))
+                src.write_text(study_program(study, task, "Metal"))
                 for flags in ([], ["--map"]):
                     subprocess.run(["./metal", "build", src, "--io", "--opt", *flags,
                                     "-o", exe], check=True, timeout=10)

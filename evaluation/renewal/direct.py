@@ -1,6 +1,6 @@
 """Compare compiler revisions on affected renewal programs."""
 import argparse
-from functools import lru_cache
+from functools import lru_cache, partial
 import gzip
 import json
 import os
@@ -20,12 +20,44 @@ TASKS = ("run_length", "depth", "rise", "ascent", "water", "maxsum",
          "alternating", "window", "nonadjacent", "jumps", "edit")
 LANGUAGES = {"kn": "Metal", "c": "C", "go": "Go"}
 BLOCKS = 48
-STUDIES = {"direct": TASKS, "updates": ("collatz", "modpower")}
+STUDIES = {"direct": TASKS, "updates": ("collatz", "modpower"),
+           "accumulate": ("window", "smoothing")}
 
 
-def sources(folder, task):
+def study_program(study, task, lang):
+    if study == "accumulate" and task == "smoothing":
+        if lang == "Metal":
+            return Path(__file__).with_name("accumulator.kn").read_text()
+        ext = "c" if lang == "C" else "go"
+        return (Path(__file__).parents[1] / "signals" / task / f"candidate.{ext}").read_text()
+    return program(task, lang)
+
+
+def phases(study):
+    if study == "accumulate":
+        return ("Batch", "Large", "Long256", "Long4096")
+    return ("Batch", "Large")
+
+
+@lru_cache(None)
+def full_length(task):
+    from evaluation.signals.smoothing.offset import samples
+    return [(text, answer(task, text)) for text, _ in samples("long")]
+
+
+def long_cases(task, session, phase, k):
+    size = int(phase.removeprefix("Long"))
+    rng = random.Random(f"accumulate/{task}/{session}/{phase}/{k}")
+    pool = full_length(task)
+    q, r = divmod(size, len(pool))
+    rows = pool*q + rng.sample(pool, r)
+    rng.shuffle(rows)
+    return [s for s, _ in rows], sum(y for _, y in rows)
+
+
+def sources(folder, task, study="direct"):
     for ext, lang in LANGUAGES.items():
-        (folder / ("fast."+ext)).write_text(program(task, lang))
+        (folder / ("fast."+ext)).write_text(study_program(study, task, lang))
 
 
 def checks(task):
@@ -49,10 +81,11 @@ def distinct(task, session, phase, k):
 def batches(session, study="direct"):
     select = distinct if study == "updates" else cases
     for k in range(-1, BLOCKS):
-        jobs = [(task, phase) for task in STUDIES[study] for phase in ("Batch", "Large")]
+        jobs = [(task, phase) for task in STUDIES[study] for phase in phases(study)]
         random.Random(f"{study}/{session}/{k}").shuffle(jobs)
         for task, phase in jobs:
-            args, y = select(task, session, phase, k)
+            choose = long_cases if phase.startswith("Long") else select
+            args, y = choose(task, session, phase, k)
             for label in order(session, study+"/"+task, phase, k):
                 yield task, phase, k, FILL_NAMES[label], args, y
 
@@ -70,7 +103,8 @@ def main():
     with tempfile.TemporaryDirectory(dir="build") as tmp, Capture(host, exclude=[opts.cpu]) as cap:
         folder = Path(tmp)
         data = collect(folder, opts.session, opts.cpu, cap, opts.prior,
-                       tasks=STUDIES[opts.study], prepare=sources, checks_for=checks)
+                       tasks=STUDIES[opts.study], prepare=partial(sources, study=opts.study),
+                       checks_for=checks)
         rows = []
         for task, phase, k, name, args, y in batches(opts.session, opts.study):
             exe = folder / task / (name+".bin")

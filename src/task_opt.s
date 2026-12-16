@@ -227,6 +227,8 @@ t_opt_bind:
     and r9d,1
     movzx r10d,byte ptr [rdx+2]
     and r10d,7
+    cmp r8,39
+    je .Lopt_self
     cmp r8,16
     je .Lopt_self
     cmp r8,23
@@ -267,7 +269,7 @@ t_opt_bind:
     sub qword ptr [code_end],3
     jmp .Lopt_yes
 
-# Both reductions require the complete signed expression to begin
+# These reductions require the complete signed expression to begin
 # with MOV RAX,destination. Keep the old range invalidation on success.
 .Lopt_self:
     test rsi,rsi
@@ -277,6 +279,8 @@ t_opt_bind:
     xor r11d,[rdi]
     test r11d,0xffffff
     jnz .Lopt_no
+    cmp r8,39
+    je .Lopt_acc_byte
     cmp r8,23
     je .Lopt_affine
     # Match all 13 bytes of CQO, SHR RDX,63, ADD RAX,RDX, SAR RAX,1.
@@ -300,6 +304,77 @@ t_opt_bind:
     add rdi,11
     mov [code_end],rdi
     jmp .Lopt_yes
+
+# x += bytes[i] or x -= bytes[i]. The old x is live until after the
+# checked byte load, even if x itself supplies the index. The task
+# overflow exit is terminal, so it cannot observe the wrapped register.
+.Lopt_acc_byte:
+    cmp byte ptr [rdi+3],0x50
+    jne .Lopt_no
+    mov edx,[rdi+4]
+    and edx,0xf8fffe
+    cmp edx,0xf88148
+    jne .Lopt_no
+    cmp word ptr [rdi+11],0x830f
+    jne .Lopt_no
+    movsxd rdx,dword ptr [rdi+13]
+    lea rdx,[rdi+rdx+17]
+    cmp rdx,[t_error]
+    jne .Lopt_no
+    mov edx,[rdi+17]
+    and edx,0xfffffffd
+    cmp edx,0x84b60f41
+    jne .Lopt_no
+    # Reconstruct the guarded register and match both SIB and REX.X.
+    movzx edx,byte ptr [rdi+6]
+    and edx,7
+    test byte ptr [rdi+4],1
+    jz 1f
+    add edx,8
+1:  mov r11d,0x7fc8                # RBX, RSI, RDI and R8 through R14
+    bt r11d,edx
+    jnc .Lopt_no
+    shl edx,3
+    and dl,0x38
+    or dl,7
+    cmp dl,[rdi+21]
+    jne .Lopt_no
+    mov dl,[rdi+4]
+    add dl,dl
+    xor dl,[rdi+17]
+    test dl,2
+    jne .Lopt_no
+    cmp dword ptr [rdi+26],0x58c18948
+    jne .Lopt_no
+    mov edx,[rdi+30]
+    cmp edx,0x0fc82948
+    je 1f
+    cmp edx,0x0fc80148
+    jne .Lopt_no
+1:  cmp byte ptr [rdi+34],0x80
+    jne .Lopt_no
+    movsxd rdx,dword ptr [rdi+35]
+    lea rdx,[rdi+rdx+39]
+    cmp rdx,[t_error]
+    jne .Lopt_no
+    # Drop MOV/PUSH before the guard and MOV/POP before the operation.
+    # Adjust each relative branch by the bytes removed before its end.
+    add dword ptr [rdi+13],4
+    add dword ptr [rdi+35],8
+    or r9b,0x48
+    mov [rdi+30],r9b
+    or r10b,0xc0
+    mov [rdi+32],r10b
+    mov qword ptr [t_bounds+rcx*8],0
+    lea rsi,[rdi+4]
+    mov ecx,22
+    rep movsb
+    add rsi,4
+    mov ecx,9
+    rep movsb
+    mov [code_end],rdi
+    stc
+    ret
 
 # x = x*k + b with positive imm8 operands and both overflow branches
 # targeting the original error handler. Keep the product check first.

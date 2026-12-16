@@ -107,4 +107,12 @@ theorem byteLookup (index : Option (Fin 256)) (limit : Nat) (load : Nat → Int)
     have below : b.val < limit := by omega
     simp [below]
 
+-- The byte guard moves back four bytes and the terminal overflow branch
+-- moves back eight. Both still name the same fault handler.
+theorem moveExit (pc disp removed : Int) (back : -(2^31) ≤ disp ∧ disp < 0)
+    (size : removed = 4 ∨ removed = 8) :
+    pc - removed + (disp + removed) = pc + disp ∧
+    -(2^31) ≤ disp + removed ∧ disp + removed < 2^31 := by
+  omega
+
 end ByteOffset

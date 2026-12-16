@@ -155,11 +155,56 @@ def tables(work):
             require((p.returncode, p.stdout, p.stderr) == expected, (body, exe, p))
 
 
+def accumulators(work):
+    from checked_choice import REGISTERS
+
+    def source(dst, idx, symbol, value=7, index=3, after=""):
+        slots = [0]*10
+        slots[dst], slots[idx] = value, "n"
+        decl = "".join(f"var v{i}={v};" for i,v in enumerate(slots))
+        intact = "".join(f"if v{i}!={v} {{return 41;}}" for i,v in enumerate(slots) if i != dst)
+        return f"""task {{
+          buf data[8];
+          proc f(n) {{
+            {decl}
+            while n!=42 {{
+              v{dst} {symbol}= data[v{idx}];
+              {after}
+              {intact}
+              return v{dst};
+            }}
+            return 0;
+          }}
+          proc main() {{data[3]=255; say(f({index})); return 0;}}
+        }}"""
+
+    for dst, reg in enumerate(REGISTERS):
+        for idx in range(10):
+            for symbol, op, opcode in (("+", operator.add, 1), ("-", operator.sub, 41)):
+                text = source(dst, idx, symbol)
+                images = compile_pair(work, "x86_64", text, profiles=True)
+                execute(images, [], f"{op(3 if dst == idx else 7,255)}\n".encode())
+                update = bytes((0x48+reg//8, opcode, 0xc0+reg%8, 15, 128))
+                raw = images[-1].read_bytes()
+                require(update in raw, (dst, idx, symbol))
+                end = raw.index(update)+9
+                guard = end-31
+                target = lambda at: at+int.from_bytes(raw[at-4:at], "little", signed=True)
+                require(raw[guard+7:guard+9] == b"\x0f\x83" and
+                        target(guard+13) == target(end), (dst, idx, symbol, "trap"))
+    for body in (source(0, 1, "+", HIGH), source(8, 9, "-", LOW),
+                 source(3, 7, "-", index=-1), source(1, 2, "+", index=8),
+                 source(7, 7, "+", after="data[v7]=1;")):
+        for arch, runner in (("x86_64", []), ("aarch64", ["qemu-aarch64-static"])):
+            execute(compile_pair(work, arch, body, profiles=True), runner, None)
+
+
 def main(work):
     replay_model(work, "ByteOffset", {
         "": "paired framePair", "Quot.sound": "reuse", "propext, Quot.sound": "frameOffset savedByte byteLookup",
-        "propext, Classical.choice, Quot.sound": "narrow relocate",
+        "propext, Classical.choice, Quot.sound": "narrow relocate moveExit",
     })
+    accumulators(work)
     tables(work)
     frames(work)
     for pad in range(6):
