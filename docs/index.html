@@ -2105,6 +2105,7 @@ never fixed(x)=
   main(x,<strong id="word-mask">1</strong>)==x</code></pre>
           <p role="status" id="word-result">42 becomes 43. The result changes for every signed 64-bit input.</p>
           <p class="caption">Four recorded compiler checks. <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/word-checks.md">Proofs and timings</a> · <a href="https://github.com/ParkerrDev/metal-lang/blob/master/examples/toggle.kn">Source</a></p>
+          <p>Can two odd numbers be bitwise complements? Both end in 1, so flipping every bit of one cannot give the other. Metal now checks both conditions together. <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/word-checks.md#two-inequalities">See the law and test results</a>.</p>
         </details>
         <details>
           <summary>Can a task skip a required update?</summary>

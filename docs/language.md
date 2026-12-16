@@ -1309,9 +1309,17 @@ make metal cross
 
 The [checker](../src/bitwise.s) evaluates all 64 bit positions in parallel. With at most eight input slots it needs at most 256 assignments per pass. Constants retain their bit patterns. To prove a disequality it suffices to find one position where the two words cannot agree under the premises. For equality constraints such as `bit(x,15)==5 && bit(x,240)==160`, the checker can select different assignments at different bit positions. It rechecks the assembled 64-bit values against the complete query before accepting a witness or reporting a counterexample.
 
-The automatic path requires established word bounds and a word operation in a live proof. It handles equality, conjunction and restricted implications. A premise can contain one whole-word inequality alongside equalities. When checking a disequality goal, the checker tries to make the outputs equal while satisfying the premise. It needs an admissible assignment at every bit and at least one position where the premise's operands differ.
+The automatic path requires established word bounds and a word operation in a live proof. It handles equality, conjunction and restricted implications. A premise can contain up to two whole-word inequalities alongside equalities. To refute a claim that two values differ, the checker tries to make them equal at every bit while satisfying both inequalities.
 
-Multiple inequalities in the premises, unsupported scripts and budget exhaustion fall back to the original solver script, which may time out with E38. Use `--order --no-solver` to require local checking. The faster `--no-solver` path alone skips the proof transcript and reports E47 for outstanding queries.
+For example, two odd numbers cannot be bitwise complements. The final bit of each must be 1. Making one equal the complement of the other would require opposite bits at that same position.
+
+```metal
+law odd(x,y) req bit(x,1)!=0 && bit(y,1)!=0 = x!=bnot(y)
+```
+
+When the inequalities can use different positions, each position may use a different assignment. When they need the same position, a single assignment must satisfy both. See the [proof and counterexample checks](word-checks.md#two-inequalities).
+
+Three or more inequalities in the premises, unsupported scripts and budget exhaustion fall back to the original solver script, which may time out with E38. Use `--order --no-solver` to require local checking. The faster `--no-solver` path alone skips the proof transcript and reports E47 for outstanding queries.
 
 ### Natural induction
 

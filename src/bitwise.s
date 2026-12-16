@@ -219,12 +219,17 @@ word_result:
 # project to true at every bit whenever it holds on whole words. A
 # goal must hold if all its projections are true. Each slot tracks
 # guaranteed input bounds in bits 8..15. Bit 63 marks a formula that
-# needs special handling as a premise. One asserted inequality can
-# require a difference at some position, never at every position.
+# needs special handling as a premise. Up to two asserted inequalities
+# each need a difference somewhere, possibly at the same position.
 .pushsection .bss
 .balign 8
 o_guard_bits: .quad 0
-o_guard_seen: .byte 0
+o_guard_first: .quad 0
+o_guard_second: .quad 0
+o_guard_seen: .quad 0
+o_guard_other: .quad 0
+o_guard_rows: .skip 8*(1<<O_ARGS)
+o_guard_joint: .skip 8*(1<<O_ARGS)
 .popsection
 o_word_check:
     sub [o_work],r11
@@ -243,7 +248,9 @@ o_word_check:
     jne o_fallback
 .Lw_start:
     mov qword ptr [o_guard_bits],-1
-    mov byte ptr [o_guard_seen],0
+    mov qword ptr [o_guard_first],0
+    mov qword ptr [o_guard_second],0
+    mov qword ptr [o_guard_seen],0
     xor r8d,r8d
     mov r13d,offset o_code
 .Lw_scan:
@@ -282,13 +289,9 @@ o_word_check:
     or r8b,[rdi+1]
     cmp qword ptr [rdi],0
     jge .Lw_assert
-    # Follow the unique marked branch of a conjunction. Reject any
-    # implication, second inequality or unsupported negation. Save the
-    # difference mask separately and weaken this leaf to true for the
-    # per-position test. No operation in the replay program changes.
-    cmp qword ptr [o_guard_bits],-1
-    jne o_fallback
-    mov qword ptr [o_guard_bits],0
+    # Walk only marked conjunction branches. A fork already needs
+    # both guard slots, so at most one right branch can be pending.
+    xor r9d,r9d
 .Lw_seek:
     cmp rdi,offset o_code
     jb o_fallback
@@ -299,7 +302,10 @@ o_word_check:
     cmp qword ptr [rdi],0
     jge 1f
     cmp qword ptr [rsi],0
-    jl o_fallback
+    jge .Lw_seek
+    test r9,r9
+    jnz o_fallback
+    mov r9,rsi
     jmp .Lw_seek
 1:  mov rdi,rsi
     jmp .Lw_seek
@@ -314,6 +320,20 @@ o_word_check:
     jne o_fallback
     mov ecx,offset .Lw_guard_not
 1:  mov [rdi+40],rcx
+    cmp qword ptr [o_guard_first],0
+    jne 2f
+    mov [o_guard_first],rdi
+    jmp 3f
+2:  cmp qword ptr [o_guard_second],0
+    jne o_fallback
+    cmp [o_guard_first],rdi
+    je o_fallback
+    mov [o_guard_second],rdi
+3:  test r9,r9
+    jz .Lw_assert
+    mov rdi,r9
+    xor r9d,r9d
+    jmp .Lw_seek
 .Lw_assert:
     mov ecx,offset .Lw_premise
     jmp .Lw_slot
@@ -357,8 +377,17 @@ o_word_check:
     jmp .Lw_slot
 .Lw_if:
     cmp qword ptr [rdi],0
-    jl o_fallback
-    bts rax,63
+    jge 1f
+    # A short-circuited operand may ask whether a nested word fits.
+    # The signed bit-vector conversion always fits, regardless of the
+    # guard. Do not project the guard as a fact or infer input bounds.
+    cmp rsi,offset o_code
+    jb o_fallback
+    cmp qword ptr [rsi+16],offset o_fits
+    jne o_fallback
+    cmp qword ptr [rsi+24],offset o_code
+    jb o_fallback
+1:  bts rax,63
     mov ecx,offset .Lw_implies
 .Lw_slot:
     mov [r13],rax
@@ -431,7 +460,11 @@ o_word_check:
 .Lw_guard_not:
     not rax
 .Lw_record:
+    cmp [o_guard_first],r13
+    jne 1f
     mov [o_guard_bits],rax
+    jmp .Lw_all
+1:  mov [o_guard_other],rax
 .Lw_all:
     mov rax,-1
 .Lw_store:
@@ -506,9 +539,16 @@ o_word_check:
     # complete equality assignment. Prefer a differing guard bit over
     # an arbitrary assignment wherever it is eligible.
     mov rdx,[o_guard_bits]
-    test rdx,r10
-    jz 6f
-    mov byte ptr [o_guard_seen],1
+    mov rax,rdx
+    and rax,r10
+    or [o_guard_seen],rax
+    cmp qword ptr [o_guard_second],0
+    je 6f
+    mov rax,[o_guard_other]
+    and rax,r10
+    mov [o_guard_rows+r9*8],rax
+    and rax,rdx
+    mov [o_guard_joint+r9*8],rax
 6:  not rdx
 1:
     and rdx,r8
@@ -536,13 +576,55 @@ o_word_check:
     je .Lw_proved
     jmp .Lw_refuse
 .Lw_complete:
+    cmp ebp,O_REPLAY
+    je .Lw_replay
+    mov rax,[o_guard_seen]
+    test rax,rax
+    jz .Lw_impossible
+    cmp qword ptr [o_guard_second],0
+    je .Lw_ready
+    # The current assignment satisfies the first guard at every
+    # possible position. If only one exists, replacing that position
+    # must preserve both differences in the very same input row.
+    lea rdx,[rax-1]
+    test rdx,rax
+    jz 1f
+    xor eax,eax
+1:  not rax
+    mov ecx,ebx
+    mov r9d,1
+    shl r9d,cl
+    sub [o_work],r9
+    jc .Lw_refuse
+2:  dec r9d
+    mov rdx,[o_guard_rows+r9*8]
+    and rdx,rax
+    or rdx,[o_guard_joint+r9*8]
+    jnz .Lw_replace
+    test r9d,r9d
+    jnz 2b
+.Lw_impossible:
     cmp ebp,O_DIFFERENT
-    jne 6f
-    # No equality-compatible row let the guard differ anywhere.
-    cmp byte ptr [o_guard_seen],0
     je .Lw_proved
+    jmp .Lw_refuse
+.Lw_replace:
+    # Select a single position from this row in every input word.
+    bsf rdx,rdx
+    xor ecx,ecx
+1:  cmp ecx,ebx
+    je .Lw_ready
+    btr [o_choices+rcx*8],rdx
+    bt r9d,ecx
+    jnc 2f
+    bts [o_choices+rcx*8],rdx
+2:  inc ecx
+    jmp 1b
+.Lw_ready:
+    cmp ebp,O_DIFFERENT
+    jne .Lw_replay
     mov ebp,O_REPLAY
-6:  sub [o_work],r11
+.Lw_replay:
+    sub [o_work],r11
     jc .Lw_refuse
     # Replay the entire original query on signed words. A failed
     # assertion abandons this attempt, including for disequality.

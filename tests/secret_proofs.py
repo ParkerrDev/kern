@@ -14,7 +14,7 @@ from listing_proofs import ROOT, CONTRACT, digest, need, run
 PINS = {
     "native/task/codecs-aarch64.s": "d44baaf22d42030e385e8b8ca4f26605e4269c755146f2bbb836346ab98215f1",
     "native/task/codecs-x86_64.s": "57d9db6efee195e5cf75ec8fcd3b8ac46988cbd9be76892e373dbfd07066f123",
-    "src/bitwise.s": "de648ac4c9e21e01851574ecd461c2f21e304d486712e91f983896249d576e24",
+    "src/bitwise.s": "e3661f992b28254573fd9b0100a538fae1c46b4e9cd6872478522663a2afe34e",
     "src/geometry.s": "0ac0679ae7575a67ab06efc73da3b36efbf7e76a6b8e1558d33478798ab6f6eb",
     "src/icons.s": "0aad8a1a5af2a1caa5ab1c8208605325572cbaa932fea672a18818669fd2255a",
     "src/mesh.s": "e5181ba452ef1669c9f92cecfad5e7b75ceaf96fee110e01b98a5b482cd7c1d3",

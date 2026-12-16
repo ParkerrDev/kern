@@ -94,6 +94,48 @@ def guarded():
             yield source, claim + query, code
 
 
+def paired():
+    # If the only two witnesses share a position, the same assignment
+    # must satisfy both. If one mask has another bit it can move there.
+    for i in range(64):
+        a = 1 << i if i < 63 else -LIMIT
+        b = 1 << (i + 1) if i < 62 else (-LIMIT if i == 62 else 1)
+        for left, right, flip in ((a, a, True), (a, a, False),
+                                  (a | b, a, True), (a, a | b, True)):
+            x, y = f"bit(x,{left})", f"bit(y,{right})"
+            g = f"{x}!=0" if i % 2 else f"!({x}==0)"
+            h = f"{y}!=0" if i % 4 < 2 else f"!({y}==0)"
+            req = f"{g} && ({h} && z==0)" if i % 2 else f"({g} && z==0) && {h}"
+            rhs = "bnot(y)" if flip else "y"
+            kind, op, error = ("law", "!=", "E34") if i % 8 < 4 else ("never", "==", "E35")
+            src = f"{kind} pair(x,y,z) req {req} = bxor(x,z){op}{rhs}\n"
+            query = (f"(assert (distinct (bvand x {literal(left).bv}) (_ bv0 64)))\n"
+                     f"(assert (distinct (bvand y {literal(right).bv}) (_ bv0 64)))\n"
+                     "(assert (= z (_ bv0 64)))\n"
+                     f"(assert (= (bvxor x z) {'(bvnot y)' if flip else 'y'}))\n")
+            yield src, query, error
+
+
+def nested():
+    # Computing the second guard can emit a conditional fits query.
+    # Changing the order must preserve both proofs and counterexamples.
+    for i in range(64):
+        a = (3 << i | 3 >> (64-i)) & FULL
+        b = (5 << i | 5 >> (64-i)) & FULL
+        a, b = (m if m < LIMIT else m - FULL - 1 for m in (a, b))
+        left, right = f"bit(x,{a})!=0", f"bit(bxor(x,y),{b})!={b}"
+        for first, second in ((left, right), (right, left)):
+            for goal in (a, 0):
+                src = (f"law nested(x,y,z) req {first} && {second} && z==0"
+                       f" = bit(x,{goal})!=0\n")
+                am, bm, gm = (literal(m).bv for m in (a, b, goal))
+                query = (f"(assert (distinct (bvand x {am}) (_ bv0 64)))\n"
+                         f"(assert (distinct (bvand (bvxor x y) {bm}) {bm}))\n"
+                         "(assert (= z (_ bv0 64)))\n"
+                         f"(assert (= (bvand x {gm}) (_ bv0 64)))\n")
+                yield src, query, "E34"
+
+
 def solve(queries):
     # Deliberately bypass Kern's Int / BitVec encoding and its parser.
     script = "(set-logic QF_BV)\n"
@@ -148,6 +190,37 @@ class WordModels(unittest.TestCase):
     def test_guarded_oracle(self):
         results = self.compare(list(guarded()))
         self.assertEqual(results, ["sat", "unsat"] * 64)
+
+    def test_paired_oracle(self):
+        results = self.compare(list(paired()))
+        self.assertEqual(results, ["unsat", "sat", "sat", "sat"] * 64)
+
+    def test_nested_oracle(self):
+        results = self.compare(list(nested()))
+        self.assertEqual(results, ["unsat", "sat"] * 128)
+        for cpu in PORTS:
+            self.check("law test(x,y) req bit(x,3)!=0 && bit(bxor(x,y),5)!=5 = bit(x,3)!=0",
+                       "--target", cpu, *LOCAL)
+
+    def test_paired_sources(self):
+        source = ("fn main(x,m)=bxor(x,m)\n"
+                  "law first(x,m,n) req m!=0 && n!=0 = main(x,m)!=x\n"
+                  "law second(x,m,n) req m!=0 && n!=0 = main(x,n)!=x\n")
+        for cpu in PORTS:
+            for mode in ((), LOCAL):
+                self.check(source, "--target", cpu, *mode)
+            # All 256 rows are live. Only the all-ones row can satisfy
+            # both differences at bit zero under the chained equalities.
+            self.check("law same(a,b,c,d,e,f,g,h) req a==b && b==c && c==d && "
+                       "d==e && e==f && f==g && bit(a,1)!=0 && bit(h,1)!=0 "
+                       "= bxor(a,bnot(h))!=0", "--target", cpu, *LOCAL)
+            # Formerly sent to Z3. Check the returned assignment directly.
+            bad = "law several(x,y) req bit(x,1)!=0 && bit(y,2)!=0 = bxor(x,y)!=0"
+            event = self.check(bad, "--target", cpu, status=1)
+            self.assertEqual(event["code"], "E34")
+            values = parse_model(event["model"])
+            self.assertEqual(values["x"], values["y"])
+            self.assertEqual(values["x"] & 3, 3)
 
     def compare(self, cases):
         results = solve([q for _, q, _ in cases])
@@ -259,7 +332,10 @@ class WordModels(unittest.TestCase):
             "law disjunction(x)=bxor(x,0)==0 || x==-1",
             "law vacuous(x) req bit(x,0)==1 = bxor(x,x)==0",
             "law impossible(x) req bit(x,1)==0 && bit(x,1)!=0 = bxor(x,x)==0",
-            "law several(x,y) req bit(x,1)!=0 && bit(y,2)!=0 = bxor(x,y)!=0",
+            "law outside(x,y:int) req bit(x,3)!=0 && bit(bxor(x,y),5)!=5 = bit(x,3)!=0",
+            "law overflow(x,y) req bit(x,3)!=0 && bit(y+1,5)!=5 = bit(x,3)!=0",
+            "law three(x,y,z) req bit(x,1)!=0 && bit(y,2)!=0 && z!=0 = bxor(x,y)!=0",
+            "law empty(x) req bit(x,1)!=0 && bit(x,1)!=1 = bxor(x,0)==x",
             "law correct(x)=bxor(x,0)==x law later(x)=x<5",
             "law many(a,b,c,d,e,f,g,h,i) req b==c && d==e && f==g && g==h = bxor(a,i)==bxor(i,a)",
             # Failure of a bit projection for this conjunction is spurious.

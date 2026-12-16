@@ -33800,7 +33800,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "6465f7e742f944e7e24897c6df10bc734a766191517f537829b2bd5f5c182810"
+      "sha256": "c0261a14d5b7e410183dfe7bf21d701c2d80b5adf1ac315eb6e77214acd27ba6"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -33820,7 +33820,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "44acff1080c5218f4163e9ee74eab29066919f1cbe778cd4e4891b4168d805c7"
+      "sha256": "b239168b510defa1258d2c859eac2273bdabdeb23b54791688ec6a0d744d1ef2"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -38775,17 +38775,17 @@
     "wordWitness": {
       "label": "Bitwise feasibility and disequality proofs",
       "path": "proofs/WordWitness.lean",
-      "sha256": "06721c59785ab8178f993667d99ca3ba14c22486e831fc38e62b33af2bcb2d5f"
+      "sha256": "705cbbf3f976dd85fc59e0d33eb6243d0348346e57068b1f83de146fca9c7dcd"
     },
     "wordModels": {
       "label": "Independent bit-vector queries and counterexamples",
       "path": "tests/word_models.py",
-      "sha256": "98e82589c2790a27db4b0de98f2066d75bb17f480a77004b275c003adace5f9a"
+      "sha256": "f3c4089d617c44094ca53f3534a98a14e2a55e8319db48a0466a0acbfb6463c7"
     },
     "wordReport": {
       "label": "Bitwise proof checks and timing limits",
       "path": "docs/word-checks.md",
-      "sha256": "085c70e691a2ce80e92b4cbb2aa0767528b4988a6a27703b1d1602ae3bc13711"
+      "sha256": "5c8ff36884d554c54dd30e6c56c9d97ebe755503ed05e89a3323422754563a01"
     },
     "wordTrials": {
       "label": "Fresh proof checks with verdicts",
@@ -38820,7 +38820,7 @@
     "bitwiseTests": {
       "label": "Bitwise instruction and proof checks",
       "path": "tests/word_proofs.py",
-      "sha256": "792fb1b4d755bfdb0bdd44f2ef23fd8ff13c9fc281c841a0af1e727ece8be35d"
+      "sha256": "abbda9a70025f52a1e6ff802384dff730fea9e12a3b7500ee9a987247d95798e"
     },
     "moduleProof": {
       "label": "Word module replay theorem",

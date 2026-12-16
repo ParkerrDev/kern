@@ -18,18 +18,32 @@ A single position where equality is impossible can prove that two words must dif
 
 Run `./metal check examples/distinct.kn` to check [three laws](../examples/distinct.kn) with a single inequality in the premises. In the first, a nonzero mask must change its input. Try to make the output equal the input. This forces the mask to zero at every position. There is no position left to satisfy `m!=0`. In contrast, if only the low eight bits of the output have to match, a mask of 256 works.
 
-[Lean](../proofs/WordWitness.lean) checks the feasibility and inequality rules on top of [the word model](../proofs/WordProof.lean). The argument assumes 64-bit inputs and only decomposes supported conjunctions. It does not establish correctness of the assembly verifier. Metal requires evidence that each symbolic input fits before using the word rule. Unsupported formulas and exhausted budgets keep the original solver path. Multiple inequalities in the premises, symbolic arithmetic or a mixed script may still require Z3. The [language reference](language.md#bitwise-laws) describes the flags.
+## Two inequalities
+
+```metal
+law odd(x,y) req bit(x,1)!=0 && bit(y,1)!=0 = x!=bnot(y)
+```
+
+Can two odd numbers be bitwise complements? Both need a 1 in the low bit. To refute the law, the checker would have to make the two low bits opposite. Either condition alone would allow that, but no single assignment can satisfy both. Change the first mask to 3 and the law fails. For example, 2 and −3 are complements and meet the revised conditions.
+
+The [assembly checker](../src/bitwise.s) first selects a row for each position, favoring rows where the first pair differs. It can then replace one position to satisfy the second inequality. If the first pair can differ at only that position, the replacement must show both differences. The [paired theorem](../proofs/WordWitness.lean) proves the condition for a solution in the word model. The second search examines at most 256 rows and uses two fixed tables totaling 4 KiB.
+
+The [previous compiler](https://github.com/ParkerrDev/metal-lang/commit/fae513e1) needed an external solver for this law. A second regression involved `bit(x,3)!=0 && bit(bxor(x,y),5)!=5`. Reversing the premises changed whether Metal needed the solver. The checker now recognizes that the signed result of the nested XOR fits in 64 bits regardless of the first condition. It still requires bounds on both inputs.
+
+[Lean](../proofs/WordWitness.lean) checks the feasibility and inequality rules on top of [the word model](../proofs/WordProof.lean). The argument assumes 64-bit inputs and only decomposes supported conjunctions. It does not establish correctness of the assembly verifier. Metal requires evidence that each symbolic input fits before using the word rule. Unsupported formulas and exhausted budgets keep the original solver path. Three or more inequalities in the premises, symbolic arithmetic or a mixed script may still require Z3. The [language reference](language.md#bitwise-laws) describes the flags.
 
 ## Independent checks
 
-The [differential test](../tests/word_models.py) generates 320 laws and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Metal's SMT output. Metal agreed on both CPU targets.
+The [differential test](../tests/word_models.py) generates 832 laws and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Metal's SMT output. Metal agreed on both CPU targets.
 
 | Claims | Valid | False | Counterexamples replayed across both targets |
 | --- | ---: | ---: | ---: |
 | Generated expressions with equality premises | 86 | 106 | 212 |
 | One possible differing bit, preserved or discarded | 64 | 64 | 128 |
+| Two inequalities with shared or separate positions | 64 | 192 | 384 |
+| Nested XOR in both premise orders | 128 | 128 | 256 |
 
-The second group covers every bit including the sign bit. Each pair forces two words to differ at exactly one position. A mask that keeps that position preserves the difference after XOR. A mask that drops it produces equal results. The test fixed the inputs of the independent queries to all 340 reported counterexamples. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are public development cases.
+The second group covers every bit including the sign bit. Each pair forces two words to differ at exactly one position. A mask that keeps that position preserves the difference after XOR. A mask that drops it produces equal results. The new groups rotate the masks through all 64 positions, including the sign bit. The test fixed the inputs of the independent queries to all 980 reported counterexamples across x86-64 and AArch64. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are local, unscored development checks. Run `make -j1 metal cross build/kernfmt`, then `python3 -B tests/word_models.py` and `python3 -B tests/word_proofs.py`. No new timing comparison was run.
 
 The same test separates the laws in `distinct.kn` from the function. Portable XOR, a checked mnemonic and checked instruction bytes produced identical executables within each target. Applying the sign-bit mask to 42 returned −9223372036854775766 on native x86-64 and emulated AArch64. Substituting the allowed OR instruction violated the first law on both targets. The test rechecked that each reported mask was nonzero and left the input unchanged under OR.
 
