@@ -1,0 +1,23 @@
+task {
+  buf data[256];
+  var total;
+
+  proc solve(n) {
+    let limit = 6 * n + 5;
+    var d = 12;
+    while d <= limit {
+      d += d / 6;
+    }
+    return 7 * n + 5 - d;
+  }
+
+  proc main() {
+    var pos = 1;
+    while pos < argc() {
+      total += solve(arg.i64(data, pos));
+      pos += 1;
+    }
+    say(total);
+    return 0;
+  }
+}

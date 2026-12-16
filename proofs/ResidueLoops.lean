@@ -112,4 +112,71 @@ theorem result (n : Nat) (hn : 0 < n) : seek n 1 + joseph n = 7*n := by
 theorem bounds (n d : Nat) (cap : n ≤ 5000) (step : d ≤ 6*n) :
     d+5 ≤ 30005 ∧ d+(d+5)/6 ≤ 7*n ∧ 7*n ≤ 35000 := by omega
 
+-- Carry the five-unit bias in the loop variable instead of adding it
+-- before each division. Inputs are positive, so the first ring is known.
+def shifted (n e : Nat) : Nat :=
+  if 6 ≤ e ∧ e ≤ 6*n+5 then shifted n (e+e/6) else e
+termination_by 6*n+6-e
+decreasing_by omega
+
+theorem bias (n d : Nat) (hd : 0 < d) :
+    shifted n (d+5) = seek n d + 5 := by
+  rw [shifted, seek]
+  by_cases h : d ≤ 6*n
+  · rw [ite_eq_left (by omega), ite_eq_left (by omega)]
+    rw [show d+5+(d+5)/6 = d+(d+5)/6+5 by omega]
+    exact bias n _ (by omega)
+  · rw [ite_eq_right (by omega), ite_eq_right (by omega)]
+termination_by 6*n+1-d
+decreasing_by omega
+
+theorem seed (n : Nat) (hn : 0 < n) : seek n 1 = seek n 7 := by
+  have first : seek 1 1 = 7 := by
+    have h := result 1 (by decide)
+    rw [show joseph 1 = 0 by decide] at h
+    omega
+  induction n with
+  | zero => omega
+  | succ k ih =>
+    cases k with
+    | zero =>
+      rw [first, seek.eq_1 1 7, ite_eq_right (by omega)]
+    | succ k =>
+      rw [resume (k+1) 1 (by decide), resume (k+1) 7 (by decide), ih (by omega)]
+
+theorem survivor (n : Nat) (hn : 0 < n) :
+    shifted n 12 + joseph n = 7*n+5 := by
+  have h := result n hn
+  rw [seed n hn] at h
+  have b := bias n 7 (by decide)
+  change shifted n 12 = seek n 7 + 5 at b
+  omega
+
+theorem shiftedBound (n e : Nat) (cap : n ≤ 5000) (step : e ≤ 6*n+5) :
+    e+e/6 ≤ 7*n+5 ∧ 7*n+5 ≤ 35005 := by omega
+
+-- The two counts are for prefixes ending before and at the previous
+-- digit. A zero byte here is ASCII 48, distinct from the initial sentinel.
+def ways (a b last : Nat) : List Nat → Nat
+  | [] => b
+  | x :: xs =>
+    let v := (if x = 48 then 0 else b) +
+      (if last = 49 ∨ last = 50 ∧ x ≤ 54 then a else 0)
+    ways b (trim v) x xs
+
+theorem emptyCounts (xs : List Nat) (last : Nat) : ways 0 0 last xs = 0 := by
+  induction xs generalizing last with
+  | nil => rfl
+  | cons x xs ih =>
+    simp [ways, trim, modulus, ih]
+
+theorem invalidZero (a b last : Nat) (xs : List Nat) (bad : last < 49 ∨ last > 50) :
+    ways a b last (48 :: xs) = 0 := by
+  have h : ¬(last = 49 ∨ last = 50 ∧ 48 ≤ 54) := by omega
+  rw [ways, ite_eq_left rfl, ite_eq_right h]
+  change ways b 0 48 xs = 0
+  cases xs with
+  | nil => rfl
+  | cons x rest => simp [ways, trim, modulus, emptyCounts]
+
 end ResidueLoops

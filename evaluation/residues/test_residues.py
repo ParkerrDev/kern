@@ -13,6 +13,10 @@ from .summary import read, builds
 
 
 ARCHIVES = {
+    "advance1.json": "8352e9d1e53ad469c86df72fc214053adc54c45eb7be67e158eea6ca8920ef02",
+    "advance2.json": "e5a54b04aa59b5f97b6c90e0e2b45a980954da025b37e050cd876079bcadabb1",
+    "dist1.json": "01499dd69d4854f438ca8c3b87008b2d16a8b5b7781b987d6407056c87290b52",
+    "dist2.json": "8a879c7ae6a1980e0ce0f09bb6bd2e4420aeeb966db0476ca1ab7c539ad23727",
     "jump1.json": "3f8bbcb632d4cb2bda74e7bb522015bf7312cd259fabcdf1c0b1b5e260c91f1a",
     "jump2.json": "f657e10da383e1faf43927bf44a4450e37fc21759ba97656537dec1bd29bf92b",
     "run1.json": "e95891f2edb9755cee0dc2887a4c0c62e1961d300a16ac4c88f6ed233e4f0f47",
@@ -42,15 +46,23 @@ class Residues(unittest.TestCase):
             sys.path.pop(0)
         with tempfile.TemporaryDirectory() as tmp:
             replay_model(Path(tmp), "ResidueLoops", {
-                "propext, Quot.sound": "once decode",
-                "propext, Classical.choice, Quot.sound": "remainder ring pair resume wrap result bounds",
+                "propext": "emptyCounts",
+                "propext, Quot.sound": "once decode invalidZero",
+                "propext, Classical.choice, Quot.sound": (
+                    "remainder ring pair resume wrap result bounds bias seed survivor shiftedBound"
+                ),
             })
 
     def test_archives(self):
         for name, image in ARCHIVES.items():
             self.assertEqual(digest(run.HERE / name), image)
-        first = read(1)
-        for stem, module in (("run", run), ("jump", follow)):
+        from . import advance
+        for stem, module in (("run", run), ("jump", follow), ("advance", advance)):
+            first = read(1, stem)
+            expected_compiler = read(1, "paired")["metal"] if stem == "advance" else read(1)["versions"]["Metal"]
+            self.assertEqual(first["versions"]["Metal"], expected_compiler)
+            for key in ("meter", "cpu", "nice"):
+                self.assertEqual(first[key], read(1)[key])
             meta = module.metadata()
             for session in (1, 2):
                 data = read(session, stem)
@@ -87,17 +99,57 @@ class Residues(unittest.TestCase):
                     for form in ("old", "new"):
                         self.assertLessEqual(records[form+".kn"]["tokens"], records[form+".c"]["tokens"])
 
+    def test_distribution(self):
+        from . import distribution as dist
+        for i in (1, 2):
+            data, base = read(i, "dist"), read(i, "advance")
+            self.assertEqual(data["session"], i)
+            self.assertEqual(data["inputs"], dist.inputs(i))
+            self.assertEqual(data["host"]["acceptance"], "NOT_RUN")
+            for key in ("versions", "meter", "cpu", "nice", "columns"):
+                self.assertEqual(data[key], base[key])
+            self.assertEqual(data["scripts"], dict(base["scripts"], **{
+                "distribution.py": digest(Path(dist.__file__))}))
+            self.assertEqual(set(data["programs"]), set(run.NAMES))
+            for name, record in data["programs"].items():
+                self.assertEqual(record["source"], base["programs"]["decode"][name]["source"])
+                image, size = builds(base, "decode", name)[0]
+                self.assertEqual(record["bytes"], size)
+                if not name.endswith(".pmr"):
+                    self.assertEqual(record["artifact"], image)
+            expected = [(g, p, k, n, y) for g, p, k, n, _, y in dist.trials(i)]
+            self.assertEqual(len(expected), 1360)
+            self.assertEqual([(*r[:4], r[-1]) for r in data["runs"]], expected)
+            self.assertTrue(all(len(r) == len(run.COLUMNS) and r[4] > 0 for r in data["runs"]))
+            for group in dist.GROUPS:
+                cases = dist.samples(group, i)
+                self.assertEqual(len(set(cases)), 40)
+                for text, y in cases:
+                    self.assertEqual(y == 0, group in ("early", "late"))
+                    if group == "tens":
+                        self.assertEqual(y, 1)
+                    if group == "early":
+                        self.assertTrue(text.startswith("30"))
+                    if group == "late":
+                        self.assertTrue(text.endswith("30"))
+
     def test_oracle(self):
         rings = dict(samples("josephus"))
         for s, y in run.fixtures("josephus")+run.fresh("josephus"):
             self.assertEqual(rings[s], y)
 
     def test_images(self):
+        from . import advance, distribution
         for task in run.TASKS:
             rows = samples(task)
             forms = [("run", name, run.source(task, name)) for name in ("old.kn", "new.kn")]
             if task == "josephus":
                 forms.append(("jump", "new.kn", follow.source("new.kn")))
+            else:
+                for i in (1, 2):
+                    for group in distribution.GROUPS:
+                        rows.extend(distribution.samples(group, i))
+            forms.extend(("advance", n, advance.source(task, n).read_text()) for n in ("old.kn", "new.kn"))
             for stem, name, text in forms:
                 with self.subTest(task=task, stem=stem, name=name), tempfile.TemporaryDirectory(dir="build") as tmp:
                     self.check_images(Path(tmp), text, rows, read(1, stem), task, name)
