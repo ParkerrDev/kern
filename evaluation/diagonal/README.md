@@ -186,3 +186,9 @@ for session in 1 2; do
   nice -n 15 .venv/bin/python -m evaluation.diagonal.shared.study --cpu 10 --session "$session" "build/index$session.json"
 done
 ```
+
+## Checked index sums
+
+The [paired compiler study](bounded.md) keeps both edit programs fixed
+and compares a single unsigned index guard with separate overflow and
+range guards on x86-64.

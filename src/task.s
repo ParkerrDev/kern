@@ -1660,7 +1660,18 @@ t_statement:
 t_condition:
     mov rax,[code_end]
     mov [choice_start],rax
-    call t_clear_bounds
+    # An if guard runs once on this entry. A loop guard also runs on
+    # back edges, where none of the entry bounds can be assumed.
+    cmp qword ptr [tok],IF
+    jne 3f
+    cmp qword ptr [t_opt],0
+    je 3f
+    cmp qword ptr [arm_target],0
+    jne 3f
+    mov qword ptr [t_shift_counts],0
+    jmp 4f
+3:  call t_clear_bounds
+4:
     call next
     call t_expr
     cmp eax,1

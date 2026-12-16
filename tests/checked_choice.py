@@ -35,6 +35,69 @@ def task(lhs, op, rhs, pad=0, body="v = EXPR;", x=3, v=4):
 }}"""
 
 
+class IndexPair(unittest.TestCase):
+    def test_encodings(self):
+        from loop_registers import REG, compile_pair, execute
+
+        slots = "".join(f"var a{i}={i};" for i in range(6))
+        for x in range(6):
+            for y in range(6):
+                source = f"""task {{
+                  words w[16]; buf b[16];
+                  proc f(n) {{
+                    {slots}
+                    var i=0;
+                    while i<n {{
+                      let z=w[a{y}];
+                      if b[a{x}+a{y}]==z {{ i+=1; }} else {{ return 1; }}
+                    }}
+                    return a0+a1+a2+a3+a4+a5;
+                  }}
+                  proc main() {{ say(f(1)); return 0; }}
+                }}"""
+                rex = 0x48 + (x < 4) + 2*(y < 4)
+                sib = (REG[y] & 7)*8 + (REG[x] & 7)
+                guard = bytes((rex, 0x8d, 4, sib)) + b"\x48\x3d\x10\0\0\0\x0f\x83"
+                with self.subTest(x=x, y=y), tempfile.TemporaryDirectory() as tmp:
+                    images = compile_pair(Path(tmp), "x86_64", source, profiles=True)
+                    execute(images, [], b"15\n")
+                    self.assertEqual([exe.read_bytes().count(guard) for exe in images], [0, 0, 1])
+
+    def test_bound_lifetime(self):
+        from loop_registers import LOW, HIGH, TRAP, compile_pair
+
+        for x, y, body, expected in (
+            (-7, 7, "let z=w[y]; return w[x+y]+z;", b"42\n"),
+            (7, -7, "let z=w[x]; return w[x+y]+z;", b"42\n"),
+            (-8, 7, "let z=w[y]; return w[x+y]+z;", None),
+            (HIGH, 1, "let z=w[y]; return w[x+y]+z;", None),
+            (LOW, 0, "let z=w[y]; return w[x+y]+z;", None),
+            (LOW, LOW, "return w[x+y];", None),
+            (0, LOW, f"let z=w[x]; x={LOW}; return w[x+y]+z;", None),
+            (0, LOW, f"let z=w[x]; if y<0 {{ x={LOW}; }} return w[x+y]+z;", None),
+            (0, 0, f"""let z=w[x]; while w[x+y]==42 {{
+                          if x<0 {{ return 1; }} x={LOW}; y={LOW};
+                        }} return z;""", None),
+            (HIGH, 1, "let z=w[y]; w[x+y]=effect(); return z;", None),
+            (-8, 7, "let z=w[y]; w[x+y]=effect(); return z;", b"A"),
+        ):
+            source = f"""task {{
+              words w[8];
+              {"proc effect() { byte(1,65); return 0; }" if "effect()" in body else ""}
+              proc f(a,b) {{
+                var x=a; var y=b; var i=0;
+                while i<1 {{ {body} }}
+                return 0;
+              }}
+              proc main() {{ w[0]=42; say(f({x},{y})); return 0; }}
+            }}"""
+            with self.subTest(body=body, x=x, y=y), tempfile.TemporaryDirectory() as tmp:
+                for exe in compile_pair(Path(tmp), "x86_64", source, profiles=True):
+                    p = subprocess.run([exe], capture_output=True, timeout=3)
+                    want = (0, expected, b"") if expected == b"42\n" else (2, expected or b"", TRAP)
+                    self.assertEqual((p.returncode, p.stdout, p.stderr), want)
+
+
 class CheckedChoice(unittest.TestCase):
     def compare(self, source, folded, trap=False):
         with tempfile.TemporaryDirectory(dir="build") as tmp:
@@ -82,7 +145,7 @@ class CheckedChoice(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             replay_model(Path(folder), "CheckedChoice", {
                 "propext": "reuse",
-                "propext, Classical.choice, Quot.sound": "lower upper offsetGuard checkedRead entryBound",
+                "propext, Classical.choice, Quot.sound": "lower upper offsetGuard pairGuard guardedRead checkedRead pairRead entryBound",
             })
 
     def test_entry_bounds(self):

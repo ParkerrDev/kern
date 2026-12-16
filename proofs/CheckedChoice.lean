@@ -43,15 +43,23 @@ theorem offsetGuard (x k : Int) (n : Nat)
     (-(2^63) ≤ x+k ∧ x+k < 2^63) ∧ (0 ≤ x+k ∧ x+k < (n:Int)) := by
   omega
 
--- Only the final offset is folded into the check. The caller must
--- first evaluate the complete base, including any trapping operations.
-theorem checkedRead (x k : Int) (n : Nat) (mem : Nat → Int) (rest : List Step)
-    (base : -(2^63) ≤ x ∧ x < 2^63) (offset : -128 ≤ k ∧ k ≤ 128)
+-- A prior successful index check rules out negative overflow.
+-- Without that fact the sum of two minimum words wraps to zero.
+theorem pairGuard (x k : Int) (n : Nat)
+    (base : -(2^63) ≤ x ∧ x < 2^63) (other : -(2^63) ≤ k ∧ k < 2^63)
+    (known : 0 ≤ x ∨ 0 ≤ k)
     (limit : n ≤ 2^29) :
+    ((x+k) % 2^64 < (n:Int)) ↔
+    (-(2^63) ≤ x+k ∧ x+k < 2^63) ∧ (0 ≤ x+k ∧ x+k < (n:Int)) := by
+  omega
+
+theorem guardedRead (x k : Int) (n : Nat) (mem : Nat → Int) (rest : List Step)
+    (guard : ((x+k) % 2^64 < (n:Int)) ↔
+      (-(2^63) ≤ x+k ∧ x+k < 2^63) ∧ (0 ≤ x+k ∧ x+k < (n:Int))) :
     eval x (.offset k :: .load n mem :: rest) =
     if (x+k) % 2^64 < (n:Int) then eval (mem ((x+k) % 2^64).toNat) rest
     else none := by
-  simp only [offsetGuard x k n base offset limit]
+  simp only [guard]
   simp only [eval, step]
   split
   · simp only [Option.bind_some]
@@ -63,6 +71,25 @@ theorem checkedRead (x k : Int) (n : Nat) (mem : Nat → Int) (rest : List Step)
       rfl
   · rw [ite_eq_right (by omega)]
     rfl
+
+-- Only the final offset is folded into the check. The caller must
+-- first evaluate the complete base, including any trapping operations.
+theorem checkedRead (x k : Int) (n : Nat) (mem : Nat → Int) (rest : List Step)
+    (base : -(2^63) ≤ x ∧ x < 2^63) (offset : -128 ≤ k ∧ k ≤ 128)
+    (limit : n ≤ 2^29) :
+    eval x (.offset k :: .load n mem :: rest) =
+    if (x+k) % 2^64 < (n:Int) then eval (mem ((x+k) % 2^64).toNat) rest
+    else none := by
+  exact guardedRead x k n mem rest (offsetGuard x k n base offset limit)
+
+theorem pairRead (x k : Int) (n : Nat) (mem : Nat → Int) (rest : List Step)
+    (base : -(2^63) ≤ x ∧ x < 2^63) (other : -(2^63) ≤ k ∧ k < 2^63)
+    (known : 0 ≤ x ∨ 0 ≤ k)
+    (limit : n ≤ 2^29) :
+    eval x (.offset k :: .load n mem :: rest) =
+    if (x+k) % 2^64 < (n:Int) then eval (mem ((x+k) % 2^64).toNat) rest
+    else none := by
+  exact guardedRead x k n mem rest (pairGuard x k n base other known limit)
 
 -- Only entry facts on untouched slots survive a one-write conditional.
 -- Neither evaluation of the condition nor a successful RHS rebinds

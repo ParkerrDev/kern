@@ -41,7 +41,79 @@ t_checked_store:
     ret
 1:  xor edx,edx
     jmp t_index_check
+.ifndef HEAD_TEST
+# Require a complete signed sum of two promoted local reads. A prior
+# successful index guard on either operand rules out negative overflow.
+# Positive overflow sets the sign bit, so the following unsigned bound
+# check still traps. Never defer a check across a store RHS.
+t_index_pair:
+    cmp qword ptr [t_opt],0
+    je .Lpair_keep
+    mov rax,[arm_target]
+    or rax,[wasm_target]
+    jnz .Lpair_keep
+    cmp qword ptr [t_mirrors],0
+    je .Lpair_keep
+    lea rdi,[r14+12]
+    cmp rdi,[code_end]
+    jne .Lpair_keep
+    movzx ecx,r8b
+    dec ecx
+    cmp ecx,6
+    jae .Lpair_keep
+    mov rdx,r8
+    shr rdx,8
+    movzx edx,dl
+    dec edx
+    cmp edx,6
+    jae .Lpair_keep
+    mov rax,[t_bounds+rcx*8]
+    or rax,[t_bounds+rdx*8]
+    jz .Lpair_keep
+    lea r9,[rcx+rcx*2]
+    mov eax,[mirror_read+r9]
+    xor eax,[r14]
+    test eax,0xffffff
+    jnz .Lpair_keep
+    lea r9,[rdx+rdx*2]
+    mov eax,[mirror_read+r9]
+    mov ah,1
+    xor eax,[r14+3]
+    test eax,0xffffff
+    jnz .Lpair_keep
+    cmp word ptr [r14+6],0x800f
+    jne .Lpair_keep
+    movsxd rax,dword ptr [r14+8]
+    add rax,rdi
+    cmp rax,[t_error]
+    jne .Lpair_keep
+    # First six slots are r8 through r11, rdi and rsi. No SIB escape.
+    movzx eax,byte ptr [mirror_rm+rdx]
+    shl eax,3
+    or al,[mirror_rm+rcx]
+    shl eax,24
+    or eax,0x048d48
+    cmp ecx,4
+    adc al,0
+    cmp edx,4
+    jae 1f
+    or al,2
+1:  mov [r14],eax
+    lea rax,[r14+4]
+    mov [code_end],rax
+.Lpair_keep:
+    ret
+.endif
+
 t_checked_read:
+.ifndef HEAD_TEST
+    mov rax,r8
+    shr rax,16
+    cmp rax,43
+    jne 1f
+    call t_index_pair
+1:
+.endif
     # A final imm8 offset cannot wrap into a valid unsigned index.
     # A read immediately checks the resulting word. Keep all earlier
     # guards and never defer a check across a store's right operand.
