@@ -2791,7 +2791,7 @@ class Pilot(unittest.TestCase):
         # Keep the shared theme, artwork and scripts in sync across cached pages.
         pages = {
             "index.html": ("site.css", "mark.svg", "examples.js", "race.js", "languages.js",
-                           "player.js", "site.js", "data.js", "workloads.js", "standings.js", "charts.js", "search.js",
+                           "field.js", "player.js", "launch.js", "site.js", "data.js", "workloads.js", "standings.js", "charts.js", "search.js",
                            "bank.js", "sprint.css", "sprint.js", "picker.js", "metal.webp", "polish.js"),
             "bank/index.html": ("../site.css", "../bank.js", "../mark.svg"),
             "status.html": ("site.css", "status.css", "mark.svg", "languages.js", "status.js"),

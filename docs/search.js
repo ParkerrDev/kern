@@ -11,9 +11,12 @@
     ["Language Index", "leaderboard.html"], ["Acceptance ledger", "status.html"],
     ["WebAssembly demo", "web/index.html"], ["Language guide", document.getElementById("guide").href]
   ];
-  for (const link of document.querySelectorAll("#coverage-peers a")) {
-    links.push(["Metal vs " + link.textContent, link.href]);
-  }
+  document.addEventListener("studies-ready", () => {
+    for (const link of document.querySelectorAll("#coverage-peers a")) {
+      links.push(["Metal vs " + link.textContent, link.href]);
+    }
+    if (dialog.open) search();
+  }, {once: true});
   for (const title of document.querySelectorAll("section[id] h2, details[id] > summary")) {
     const section = title.closest("section[id], details[id]");
     const href = "#" + section.id;

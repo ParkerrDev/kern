@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const docs = path.resolve(__dirname, "../docs");
-const code = ["languages", "data", "race-data", "measurements", "standings"]
+const code = ["languages", "data", "race-data", "field", "measurements", "standings"]
   .map(name => fs.readFileSync(path.join(docs, name + ".js"), "utf8")).join("\n");
 const {languages, metalData, metalRace, standings} = vm.runInNewContext(
   code + "\n;({languages, metalData, metalRace, standings})"

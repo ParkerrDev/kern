@@ -45,7 +45,7 @@ const context = {
 };
 const load = name => fs.readFileSync("docs/" + name + ".js", "utf8");
 const measures = load("site").match(/const measures = .*?\n};/s)[0];
-const code = ["languages", "data", "race-data", "measurements", "workloads"].map(load).join("\n");
+const code = ["languages", "data", "race-data", "field", "measurements", "workloads"].map(load).join("\n");
 vm.runInNewContext(measures + "\n" + code +
   '\nfunction tokenScores() { return metalData.tokenizers[$("encoding").value] || metalData.metrics; }', context);
 

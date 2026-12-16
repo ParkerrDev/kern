@@ -29,7 +29,7 @@ document.getElementById = get;
 document.createElement = () => new Element();
 const task = get("sprint-task");
 task.value = choices[0];
-const files = ["languages", "data", "race-data", "measurements", "sprint"];
+const files = ["languages", "data", "race-data", "field", "measurements", "sprint"];
 vm.runInNewContext(files.map(name => fs.readFileSync("docs/" + name + ".js", "utf8")).join("\n"), {
   // Adding and subtracting 2450 at this timestamp rounds below a full frame.
   document, performance: {now: () => start},

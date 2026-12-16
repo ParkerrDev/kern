@@ -357,46 +357,6 @@ $("utility-measure").addEventListener("change", showMetric);
 showCheck();
 showMetric();
 
-const copyButton = $("copy-code");
-const setupModes = document.querySelectorAll(".shell .switch button");
-let copyTimer;
-
-function resetCopy() {
-  clearTimeout(copyTimer);
-  copyButton.querySelector("span").textContent = "Copy";
-  copyButton.querySelector("use").setAttribute("href", "#copy");
-  $("feedback").textContent = "";
-}
-
-for (const mode of setupModes) {
-  mode.addEventListener("click", () => {
-    for (const option of setupModes) {
-      option.setAttribute("aria-pressed", option === mode);
-      $(option.getAttribute("aria-controls")).hidden = option !== mode;
-    }
-    resetCopy();
-  });
-}
-
-copyButton.addEventListener("click", async () => {
-  resetCopy();
-  const content = $("agent-prompt").hidden ? $("commands") : $("agent-prompt");
-  try {
-    await navigator.clipboard.writeText(content.textContent);
-    if (content.closest("[hidden]")) return;
-    copyButton.querySelector("span").textContent = "Copied";
-    copyButton.querySelector("use").setAttribute("href", "#tick");
-    copyTimer = setTimeout(resetCopy, 2000);
-  } catch {
-    if (content.closest("[hidden]")) return;
-    const range = document.createRange();
-    range.selectNodeContents(content);
-    window.getSelection().removeAllRanges();
-    window.getSelection().addRange(range);
-    $("feedback").textContent = "Text selected. Use your device’s Copy command.";
-  }
-});
-
 function drawBars(list, rows, max, display, highlight = true) {
   list.replaceChildren();
   const winner = languages.winner(rows.map(([, score]) => score));
@@ -912,34 +872,6 @@ if ([...$("form-kind").options].some(option => option.value === material)) $("fo
 pickForm();
 
 // The homepage doubles as a directory. A shared URL should reveal its full path.
-for (const link of document.querySelectorAll(".records [data-metric]")) {
-  link.addEventListener("click", () => {
-    $("metric").value = link.dataset.metric;
-    $("metric").dispatchEvent(new Event("change"));
-  });
-}
-
-const menu = $("menu");
-menu.hidden = false;
-function closeMenu() { menu.setAttribute("aria-expanded", "false"); }
-menu.addEventListener("click", () => {
-  const open = menu.getAttribute("aria-expanded") !== "true";
-  menu.setAttribute("aria-expanded", open);
-  if (open) $("navigation").querySelector("a").focus();
-});
-document.addEventListener("click", event => {
-  if (!menu.contains(event.target)) closeMenu();
-});
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
-    closeMenu();
-    menu.focus();
-  }
-});
-document.addEventListener("focusin", event => {
-  if (!event.target.closest("header")) closeMenu();
-});
-
 // Replay the actual saved functions. A failed fetch never counts as a result.
 const runAbs = $("run-abs");
 let candidate = 0;
