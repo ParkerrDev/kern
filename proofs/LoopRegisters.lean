@@ -123,4 +123,23 @@ theorem directCount (r : Nat → Word) (dst : Nat) (down take : Bool) :
   cases down <;> simp only [Bool.false_eq_true, ite_false, ite_true, countUp, countDown] <;>
     cases take <;> simp [unchanged]
 
+-- A false condition cannot trap, even when x is the minimum word.
+-- On the true edge complementing before the checked subtraction
+-- makes its overflow test coincide with that of signed negation.
+theorem conditionalNegate (x : Word) (take : Bool) :
+    let mask : Word := -(if take then 1 else 0)
+    sub (x ^^^ mask) mask =
+      if take then checked (-x.toInt) else some x.toInt := by
+  dsimp
+  rw [checkedSub]
+  cases take
+  · change checked ((x ^^^ 0#64).toInt - 0) = some x.toInt
+    rw [BitVec.xor_zero, Int.sub_zero, fits]
+  · change checked ((x ^^^ BitVec.allOnes 64).toInt - (-1)) = checked (-x.toInt)
+    rw [BitVec.xor_allOnes]
+    have h := BitVec.isLt x
+    congr 1
+    simp only [BitVec.toInt_eq_toNat_cond, BitVec.toNat_not]
+    split <;> split <;> omega
+
 end LoopRegisters

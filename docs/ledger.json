@@ -38695,12 +38695,12 @@
     "loopModel": {
       "label": "Register updates and checked arithmetic",
       "path": "proofs/LoopRegisters.lean",
-      "sha256": "fd8343c5073461853d695468b8511407379ac589af040babf8aeb79b0be84e94"
+      "sha256": "d86d7c99f3a78ce068f534931d9253c7882e41e885a28c98ed1b2b6d75f4c842"
     },
     "loopTest": {
       "label": "Differential backend tests",
       "path": "tests/loop_registers.py",
-      "sha256": "5ed8a8b831d877bebf106c540ddbfa4d90e99d85279f700fb5c7575c3d75790a"
+      "sha256": "1a354813e2a2c162f2cdd2801ef31c3e269b28f6caaa343e8edc1cc3ad4d9cd9"
     },
     "distance": {
       "label": "Levenshtein regression",

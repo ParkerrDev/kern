@@ -41,6 +41,12 @@ class Direct(unittest.TestCase):
             "17c716b2360af31201e3ca29b2be8ede8824427eeb080541bbd81af2a36932ed",
         ))
 
+    def test_flags(self):
+        self.sessions("flags", {"csv_fields": 8, "balanced": 4, "bigrams": 4, "factors": 4, "lis": 4}, (
+            "ecab5f10d7b3a7bb900f558d69196df4cb1a3ecb9d848584c1322c8aa9d9e5cf",
+            "a7c21312379fb92929d7cf5d0f34184785a309368d394bfecd2f1843cd932b33",
+        ))
+
     def sessions(self, study, savings, pins):
         tasks = STUDIES[study]
         with (HERE / "programs.csv").open() as stream:
@@ -64,7 +70,8 @@ class Direct(unittest.TestCase):
                     ref = original[task, lang]
                     text = study_program(study, task, lang)
                     self.assertEqual(item["source"], sha(text.encode()))
-                    if study == "accumulate" and task == "smoothing":
+                    if ((study == "accumulate" and task == "smoothing") or
+                            (study == "flags" and task in ("csv_fields", "balanced", "bigrams"))):
                         self.assertEqual(item["tokens"], len(tiktoken.get_encoding("o200k_base").encode(text)))
                     else:
                         self.assertEqual(item["source"], ref["source_sha256"])
@@ -73,16 +80,16 @@ class Direct(unittest.TestCase):
                 self.assertEqual(items["prior.kn"]["bytes"]-items["fast.kn"]["bytes"],
                                  savings.get(task, 3))
             for key, schedule, count in (
-                ("runs", trials(session, fill=True, tasks=tasks), 292),
-                ("fresh", batches(session, study), len(phases(study))*4*(BLOCKS+1)),
+                ("runs", trials(session, fill=True, tasks=tasks), 292*len(tasks)),
+                ("fresh", batches(session, study), sum(len(phases(study, t)) for t in tasks)*4*(BLOCKS+1)),
             ):
                 rows = data[key]
-                self.assertEqual(len(rows), count*len(tasks))
+                self.assertEqual(len(rows), count)
                 self.assertEqual([(*r[:4], r[-1]) for r in rows],
                                  [(t, p, k, name, y) for t, p, k, name, _, y in schedule])
                 self.assertTrue(all(len(r) == 11 and r[4] > 0 for r in rows))
             for task in tasks:
-                for phase in phases(study):
+                for phase in phases(study, task):
                     names = [name for t, p, k, name, *_ in data["fresh"]
                              if (t, p) == (task, phase) and k >= 0]
                     for i in range(4):

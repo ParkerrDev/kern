@@ -609,6 +609,12 @@ t_fold_update:
     call t_register
     jae .Lkeep_if
     mov rbx,rcx
+.ifndef MIRROR_FRAME
+    lea rax,[r14+19]
+    cmp rax,[code_end]
+    je .Ltry_flip
+.Lafter_flip:
+.endif
     mov rax,[update_shape]
     movzx r12d,al
     dec r12d
@@ -639,16 +645,56 @@ t_fold_update:
     jne .Lkeep_if
     call t_select_step
     jmp .Lwrite_update
+.ifndef MIRROR_FRAME
+# A single checked x = -x. Require the exact read, NEG, overflow
+# exit and write to the same promoted register. A false condition
+# must leave even INT64_MIN unchanged without raising an error.
+.Ltry_flip:
+    cmp qword ptr [t_opt],0
+    je .Lafter_flip
+    cmp qword ptr [arm_target],0
+    jne .Lafter_flip
+    test rbp,rbp
+    jz .Lafter_flip
+    lea rdx,[rbx+rbx*2]
+    mov eax,[mirror_read+rdx]
+    xor eax,[r14+4]
+    test eax,0xffffff
+    jnz .Lafter_flip
+    cmp dword ptr [r14+7],0x0fd8f748
+    jne .Lafter_flip
+    cmp byte ptr [r14+11],0x80
+    jne .Lafter_flip
+    movsxd rax,dword ptr [r14+12]
+    lea rax,[r14+rax+16]
+    cmp rax,[t_error]
+    jne .Lafter_flip
+    mov eax,[mirror_write+rdx]
+    xor eax,[r14+16]
+    test eax,0xffffff
+    jnz .Lafter_flip
+    call .Lfast_flags
+    # For Boolean p the mask m = -p is zero or all ones. The signed
+    # result (x XOR m) - m traps exactly on a selected minimum word.
+    emit 0x48,0xf7,0xd8            # neg rax
+    lea rsi,[rbx+rbx*2+mirror_write]
+    mov ecx,3
+    call append_code
+    mov byte ptr [rdi-2],0x31      # xor rN,rax
+    lea rsi,[rbx+rbx*2+mirror_write]
+    mov ecx,3
+    call append_code
+    mov byte ptr [rdi-2],0x29      # sub rN,rax
+    emit 0x0f,0x80
+    call t_reject
+    jmp .Lcount_written
+.endif
 .Lcount_update:
 # Preserve evaluation of the entire condition. Add or subtract its
 # canonical Boolean value, retaining the checked overflow edge.
     cmp qword ptr [arm_target],0
     jne 3f
-    lea rax,[r14-2]
-    mov [code_end],rax
-    lea rsi,[rbp+20]
-    mov ecx,6
-    call append_code               # setcc al and movzx eax,al
+    call .Lfast_flags
 .ifndef MIRROR_FRAME
     cmp qword ptr [t_opt],0
     je 5f
@@ -679,6 +725,8 @@ t_fold_update:
     jmp .Lwrite_update
 3:  lea rax,[r14-8]
     mov [code_end],rax
+    mov r10d,12                    # replace the AArch64 false edge
+    call .Lmove_row
     lea eax,[rbx+9]
     shl eax,5
     or eax,0xab000000              # adds x0,xN,x0
@@ -700,6 +748,77 @@ t_fold_update:
     call patch
     done
 
+# Restore the Boolean from the live flags. For a complete promoted
+# comparison, zero EAX before CMP and let SETcc write just AL. Neither
+# source may be RAX. Keep the operand order for signed comparisons.
+.Lfast_flags:
+.ifndef MIRROR_FRAME
+    cmp qword ptr [t_opt],0
+    je .Lflags_original
+    mov rsi,[choice_start]
+    mov rdi,r14
+    sub rdi,rsi
+    cmp rdi,9
+    je 1f
+    cmp rdi,8
+    jne .Lflags_original
+1:  mov edx,offset mirror_read
+2:  mov eax,[rdx]
+    xor eax,[rsi]
+    test eax,0xffffff
+    jz 3f
+    add edx,3
+    cmp edx,offset mirror_write
+    jb 2b
+    jmp .Lflags_original
+3:  cmp rdi,8
+    je .Lflags_pair
+    mov ecx,[rsi+3]
+    and ecx,0xffffff
+    cmp ecx,0xf88348               # cmp rax,imm8
+    jne .Lflags_original
+    jmp .Lflags_emit
+.Lflags_pair:
+    mov edx,offset mirror_read
+1:  mov eax,[rdx]
+    mov ah,0x39                    # cmp rax,rN
+    xor eax,[rsi+3]
+    test eax,0xffffff
+    jz .Lflags_emit
+    add edx,3
+    cmp edx,offset mirror_write
+    jb 1b
+    jmp .Lflags_original
+.Lflags_emit:
+    # Move the left source from REX.R and ModRM.reg into REX.B
+    # and ModRM.r/m, then slide the comparison left by one byte.
+    mov al,[rsi]
+    and al,4
+    shr al,2
+    or [rsi+3],al
+    mov al,[rsi+2]
+    shr al,3
+    and al,7
+    or [rsi+5],al
+    mov word ptr [rsi],0xc031      # xor eax,eax
+    lea rdi,[rsi+2]
+    add rsi,3
+    lea rcx,[r14-2]
+    sub rcx,rsi
+    rep movsb
+    mov [code_end],rdi
+    lea rsi,[rbp+20]
+    mov ecx,3
+    call append_code
+    mov r10d,4                     # saved MOV byte and omitted MOVZX
+    jmp .Lmove_row
+.endif
+.Lflags_original:
+    lea rax,[r14-2]
+    mov [code_end],rax
+    lea rsi,[rbp+20]
+    mov ecx,6
+    jmp append_code
 # A signed comparison chooses either the single-step candidate or the
 # prior destination. LEA preserves flags. CSEL reads the original Boolean.
 t_select_step:
@@ -949,8 +1068,6 @@ t_reuse_choice:
 t_update_line:
     mov r10d,6
 .Lmove_row:
-    # The new assignment starts six bytes earlier, or nine if the
-    # comparison no longer needs its leading register copy.
     # Move a distinct source row to the replacement instruction boundary.
     mov r8,[map_base]
     test r8,r8

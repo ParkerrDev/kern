@@ -37,6 +37,6 @@ if __name__ == "__main__":
                       *(round(median(times(data, task, p, name))/unit, 5) for p, unit in SCALE.items()))
         print(session, "fresh task phase peer median 17th 32nd lower")
         for task in STUDIES[study]:
-            for phase in phases(study):
+            for phase in phases(study, task):
                 for peer in PEERS:
                     print(task, phase, peer, *(round(x, 5) for x in paired(data, task, phase, peer)))

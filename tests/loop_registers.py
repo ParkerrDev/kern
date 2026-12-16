@@ -26,7 +26,7 @@ def replay(work):
     source = (ROOT/"proofs/LoopRegisters.lean").read_text()
     names = re.findall(r"^theorem (\w+)", source, re.M)
     require(names == ["checkedAdd", "checkedSub", "fits", "countUp", "countDown",
-                      "negatedCount", "lower", "upper", "writeThrough", "directCount"], names)
+                      "negatedCount", "lower", "upper", "writeThrough", "directCount", "conditionalNegate"], names)
     audit = "".join(f"#print axioms LoopRegisters.{name}\n" for name in names)
     (work/"LoopRegisters.lean").write_text(source + audit)
     opts = dict(cwd=work, env=dict(os.environ, LEAN_PATH=str(work)), text=True, timeout=60)
@@ -170,10 +170,78 @@ def special_cases(work, arch, runner):
         execute(pair, runner, b"")
 
 
+def guarded_updates(work):
+    from checked_choice import REGISTERS
+
+    def program(dst, condition, body, args):
+        decl = "".join(f"var v{i}=p{i};" for i in range(10))
+        params = ",".join(f"p{i}" for i in range(10))
+        intact = "".join(f"if v{i}!=p{i} {{return 41;}}" for i in range(10) if i != dst)
+        calls = "".join("say(f("+",".join(map(str, row))+"));" for row in args)
+        return f"""task {{
+          buf data[2];
+          proc f({params}) {{
+            {decl}
+            while p9!=42 {{
+              if {condition} {{
+                {body}
+              }}
+              {intact}
+              return v{dst};
+            }}
+            return 0;
+          }}
+          proc main() {{ {calls} return data[0]; }}
+        }}"""
+
+    ops = (("==", 4), ("!=", 5), ("<", 12), ("<=", 14), (">", 15), (">=", 13))
+    for i, left in enumerate(REGISTERS):
+        for j, right in enumerate(REGISTERS):
+            dst = (i+j) % 6
+            reg = REG[dst]
+            op, cc = ops[(i*3+j) % len(ops)]
+            rows, expected = [], []
+            for a, b in ((-9, 7), (7, -9), (0, 0)):
+                row = list(range(10))
+                row[i], row[j] = a, b
+                rows.append(row)
+                x, y = row[i], row[j]
+                take = {4: x == y, 5: x != y, 12: x < y, 14: x <= y, 15: x > y, 13: x >= y}[cc]
+                expected.append(-row[dst] if take else row[dst])
+            text = program(dst, f"v{i}{op}v{j}", f"v{dst}=-v{dst};", rows)
+            images = compile_pair(work, "x86_64", text, profiles=True)
+            execute(images, [], "".join(f"{n}\n" for n in expected).encode())
+            rex = 0x48 + left//8 + 4*(right//8)
+            cmp = bytes([0x31, 0xc0, rex, 0x39, 0xc0+left%8+8*(right%8), 15, 0x90+cc, 0xc0])
+            mask = bytes([0x48, 0xf7, 0xd8, 0x48+reg//8, 0x31, 0xc0+reg%8,
+                          0x48+reg//8, 0x29, 0xc0+reg%8, 15, 128])
+            require(cmp+mask in images[-1].read_bytes(), (i, j, op))
+
+    for guard, body, value, expected in (
+        ("v1==34", "v0=-v0;", LOW, LOW),
+        ("v1!=34", "v0=-v0;", LOW, None),
+        ("v1<127", "v0=-v0;", HIGH, -HIGH),
+        ("v1>=-128", "v0=-v1;", LOW, -1),
+        ("v1==1", "v0+=1;", HIGH, None),
+        ("v1==1", "v0-=1;", LOW, None),
+        ("v1==1", "v0=-v0; v0+=1;", 2, -1),
+        ("v1==1", "v0=-v0;", 0, 0),
+        ("data[v1]==0", "v0=-v0;", 1, -1),
+        ("data[v0]==0", "v0=-v0;", 2, None),
+        ("v1==1 || data[v0]==0", "v0=-v0;", 2, -2),
+        ("v1!=1 && data[v0]==0", "v0=-v0;", LOW, LOW),
+    ):
+        text = program(0, guard, body, [[value, *range(1, 10)]])
+        for arch, runner in (("x86_64", []), ("aarch64", ["qemu-aarch64-static"])):
+            images = compile_pair(work, arch, text, profiles=True)
+            execute(images, runner, None if expected is None else f"{expected}\n".encode())
+
+
 def main():
     with tempfile.TemporaryDirectory(dir=ROOT/"build") as tmp:
         work = Path(tmp).resolve()
         replay(work)
+        guarded_updates(work)
         for arch, runner in [("x86_64", []), ("aarch64", ["qemu-aarch64-static"])]:
             tests = 0
             for source, answer, code, description in programs(arch):

@@ -21,10 +21,19 @@ TASKS = ("run_length", "depth", "rise", "ascent", "water", "maxsum",
 LANGUAGES = {"kn": "Metal", "c": "C", "go": "Go"}
 BLOCKS = 48
 STUDIES = {"direct": TASKS, "updates": ("collatz", "modpower"),
-           "accumulate": ("window", "smoothing")}
+           "accumulate": ("window", "smoothing"),
+           "flags": ("factors", "lis", "balanced", "bigrams", "csv_fields")}
 
 
 def study_program(study, task, lang):
+    if study == "flags":
+        if task == "csv_fields":
+            from .csv.run import source
+            return source("fast." + next(ext for ext, name in LANGUAGES.items() if name == lang))
+        if task in ("balanced", "bigrams"):
+            from evaluation.arguments.run import compact
+            from evaluation.field.run import source as field_source
+            return compact(task) if lang == "Metal" else field_source(task, lang).read_text()
     if study == "accumulate" and task == "smoothing":
         if lang == "Metal":
             return Path(__file__).with_name("accumulator.kn").read_text()
@@ -33,7 +42,9 @@ def study_program(study, task, lang):
     return program(task, lang)
 
 
-def phases(study):
+def phases(study, task):
+    if study == "flags" and task == "csv_fields":
+        return ("Batch", "Large", "plain256", "plain4096", "mixed256", "mixed4096")
     if study == "accumulate":
         return ("Batch", "Large", "Long256", "Long4096")
     return ("Batch", "Large")
@@ -46,9 +57,15 @@ def full_length(task):
 
 
 def long_cases(task, session, phase, k):
-    size = int(phase.removeprefix("Long"))
-    rng = random.Random(f"accumulate/{task}/{session}/{phase}/{k}")
-    pool = full_length(task)
+    if task == "csv_fields":
+        from .csv.run import samples
+        pool = samples(phase[:5])
+        size = int(phase[5:])
+        rng = random.Random(f"flags/{session}/{phase}/{k}")
+    else:
+        size = int(phase.removeprefix("Long"))
+        rng = random.Random(f"accumulate/{task}/{session}/{phase}/{k}")
+        pool = full_length(task)
     q, r = divmod(size, len(pool))
     rows = pool*q + rng.sample(pool, r)
     rng.shuffle(rows)
@@ -81,10 +98,10 @@ def distinct(task, session, phase, k):
 def batches(session, study="direct"):
     select = distinct if study == "updates" else cases
     for k in range(-1, BLOCKS):
-        jobs = [(task, phase) for task in STUDIES[study] for phase in phases(study)]
+        jobs = [(task, phase) for task in STUDIES[study] for phase in phases(study, task)]
         random.Random(f"{study}/{session}/{k}").shuffle(jobs)
         for task, phase in jobs:
-            choose = long_cases if phase.startswith("Long") else select
+            choose = long_cases if phase not in ("Batch", "Large") else select
             args, y = choose(task, session, phase, k)
             for label in order(session, study+"/"+task, phase, k):
                 yield task, phase, k, FILL_NAMES[label], args, y
