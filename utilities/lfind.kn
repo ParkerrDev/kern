@@ -24,6 +24,8 @@ task(1) {
   var parent_match;
   var needs_size;
 
+  var tracked;
+  buf zeros[8];
   var follow;
   var jobs;
   var minimum;
@@ -414,7 +416,9 @@ task(1) {
     while i<argc() && options!=0 {
       let n=arg(i,item);
       if is(item,n,"--help") {
-        say("Usage: lfind [-jN] [-P|-L] [--] [ROOT...] [EXPRESSION]");
+        say("Usage: lfind [--tracked] [-jN] [-P|-L] [--] [ROOT...] [EXPRESSION]");
+        say("--tracked lists Git index entries at each repository root, including deleted files.");
+        say("Index versions 2 to 4, up to 64 MiB. No -L, -size, split or sparse indexes.");
         say("Default root is . at depth 0. -P reports links. -L follows them.");
         say("-jN permits 1 to 16 workers for independent subtrees. -j1 walks serially.");
         say("Ancestor cycles are errors. Dangling links are tested as links.");
@@ -433,14 +437,15 @@ task(1) {
         say("Exit 0 for success, 1 for traversal or I/O failure, 2 for usage.");
         return 1;
       }
-      if is(item,n,"--version") { say("lfind 0.1.0"); return 1; }
+      if is(item,n,"--version") { say("lfind 0.2.0"); return 1; }
       if n>=2 && item[0]==45 && item[1]==106 {
         jobs=decimal(2,n);
         if jobs==0 || jobs>16 { fail("lfind: expected -j1 through -j16"); }
         i=i+1;
       } else {
-        if is(item,n,"-P") || is(item,n,"-L") {
-          if is(item,n,"-P") { follow=0; } else { follow=1; }
+        if is(item,n,"-P") || is(item,n,"-L") || is(item,n,"--tracked") {
+          if is(item,n,"--tracked") { tracked=1; }
+          else { if is(item,n,"-P") { follow=0; } else { follow=1; } }
           i=i+1;
         } else {
           if is(item,n,"--") {
@@ -465,6 +470,9 @@ task(1) {
     }
     stop=i;
     expression(i);
+    if tracked!=0 && (follow!=0 || needs_size!=0) {
+      fail("lfind: --tracked cannot follow links or test live sizes");
+    }
     var pc=0;
     while pc<count {
       if code[pc]==5 || code[pc]==6 { anchor(pc); }
@@ -1166,6 +1174,205 @@ task(1) {
     return failed;
   }
 
+  # The directory stack is idle during an index query. Reuse pending
+  # for one bounded snapshot and path for the previous decoded name.
+  proc index32(at) {
+    return pending[at]*16777216+pending[at+1]*65536+pending[at+2]*256+pending[at+3];
+  }
+
+  proc indexRead(fd,size) {
+    var usedBytes=0;
+    while usedBytes<size {
+      try let got=read(fd,pending,usedBytes,size-usedBytes) else { return 0; }
+      if got==0 { return 0; }
+      usedBytes+=got;
+    }
+    try let extra=read(fd,chunk,0,1) else { return 0; }
+    if extra==0 { return 1; }
+    return 0;
+  }
+
+  # Check only the repository-relative part. The caller supplied the
+  # root prefix. A gitlink is a single entry and is never descended.
+  proc indexDepth(base,end) {
+    var depth=0;
+    var i=base;
+    while i<end {
+      let slash=findbyte(path,i,end-i,47);
+      if slash==i { return 0; }
+      if path[i]==46 {
+        let n=slash-i;
+        if n==1 || (n==2 && path[i+1]==46) { return 0; }
+        if n==4 && bit(path[i+1],223)==71 && bit(path[i+2],223)==73 && bit(path[i+3],223)==84 {
+          return 0;
+        }
+      }
+      depth+=1;
+      component=i;
+      i=slash+1;
+    }
+    if i==end { return 0; }
+    return depth;
+  }
+
+  # Compare the differing suffixes before replacing the previous name.
+  # Equal names are legal only in strictly increasing merge stages.
+  proc indexOrder(base,common,previous,at,width,prior,stage) {
+    let old=previous-common;
+    var n=old;
+    if width<n { n=width; }
+    let diff=cmpbytes(path,base+common,pending,at,n);
+    if diff<0 { return 1; }
+    if diff>0 { return 0; }
+    if old<width { return 1; }
+    if old>width { return 0; }
+    if prior>0 && prior<stage { return 1; }
+    return 0;
+  }
+
+  proc indexScan(base,size,oid) {
+    let end=size-oid;
+    if end<12 || index32(0)!=1145655875 { return 0; }
+    let version=index32(4);
+    if version<2 || version>4 { return 0; }
+    var remaining=index32(8);
+    var pos=12;
+    var previous=0;
+    var prior=0;
+    while remaining>0 {
+      let start=pos;
+      if end-pos<42+oid { return 0; }
+      let mode=index32(pos+24);
+      if mode!=33188 && mode!=33261 && mode!=40960 && mode!=57344 { return 0; }
+      pos+=40+oid;
+      let flags=pending[pos]*256+pending[pos+1];
+      let stage=bit(flags,12288)/4096;
+      pos+=2;
+      if bit(flags,16384)!=0 {
+        if version==2 || end-pos<2 { return 0; }
+        if bit(pending[pos],159)!=0 || pending[pos+1]!=0 { return 0; }
+        pos+=2;
+      }
+      var common=0;
+      if version==4 {
+        # Two continued groups already require removing 16512 bytes,
+        # more than the largest path. The last byte must be below 128.
+        if pos==end { return 0; }
+        let c=pending[pos];
+        pos+=1;
+        var removed=c;
+        if c>=128 {
+          if pos==end || pending[pos]>=128 { return 0; }
+          removed=(c-127)*128+pending[pos];
+          pos+=1;
+        }
+        if removed>previous { return 0; }
+        common=previous-removed;
+      }
+      let n=bit(flags,4095);
+      if n==0 || n<common || base+n>=len(batch) { return 0; }
+      let width=n-common;
+      let zero=pos+width;
+      if zero>=end || findbyte(pending,pos,width,0)!=zero { return 0; }
+      if previous!=0 && indexOrder(base,common,previous,pos,width,prior,stage)==0 { return 0; }
+      copybytes(path,base+common,pending,pos,width);
+      if indexDepth(base,base+n)==0 { return 0; }
+      previous=n;
+      prior=stage;
+      var pad=1;
+      if version!=4 { pad=8-bit(zero-start,7); }
+      if zero+pad>end || cmpbytes(pending,zero,zeros,0,pad)!=0 { return 0; }
+      pos=zero+pad;
+      remaining-=1;
+    }
+    # Skip framed optional extensions only. Split and sparse indexes
+    # need additional records and must never produce a partial listing.
+    while pos<end {
+      if end-pos<8 || pending[pos]<65 || pending[pos]>90 { return 0; }
+      let extensionSize=index32(pos+4);
+      pos+=8;
+      if extensionSize>end-pos { return 0; }
+      pos+=extensionSize;
+    }
+    return 1;
+  }
+
+  # Replay the same immutable snapshot only after a complete scan.
+  # Every entry has an exact 12-bit length under the output path limit.
+  proc indexEmit(base,oid) {
+    # A literal suffix without a slash cannot extend into a parent.
+    var simple=0;
+    if direct!=0 && prefix<0 && select_type==0 && minimum<=1 && maximum>=4095 {
+      if basename<0 { simple=1; }
+      else { if code[basename]==13 {
+        let lo=operand[basename];
+        let hi=limit[basename];
+        if findbyte(patterns,lo,hi-lo,47)==hi { simple=2; }
+      } }
+    }
+    let version=index32(4);
+    var remaining=index32(8);
+    var pos=12;
+    var previous=0;
+    while remaining>0 {
+      let start=pos;
+      let tag=bit(pending[pos+26],240);
+      pos+=40+oid;
+      let flags=pending[pos]*256+pending[pos+1];
+      pos+=2;
+      if bit(flags,16384)!=0 { pos+=2; }
+      let n=bit(flags,4095);
+      var common=0;
+      if version==4 {
+        let c=pending[pos];
+        pos+=1;
+        var removed=c;
+        if c>=128 {
+          removed=(c-127)*128+pending[pos];
+          pos+=1;
+        }
+        common=previous-removed;
+      }
+      copybytes(path,base+common,pending,pos,n-common);
+      previous=n;
+      pos+=n-common;
+      if version==4 { pos+=1; } else { pos+=8-bit(pos-start,7); }
+      if simple!=0 {
+        if simple==1 || match_tail(basename,base,base+n)!=0 { output(base+n,delimiter); }
+      } else {
+        let depth=indexDepth(base,base+n);
+        if depth>=minimum && depth<=maximum {
+          var kind=tag*256;
+          if tag==224 { kind=16384; }
+          evaluate(base+n,base+n,kind);
+        }
+      }
+      remaining-=1;
+    }
+    return 0;
+  }
+
+  proc trackedRoot(n) {
+    if n>=len(batch) { return 1; }
+    var base=n;
+    if base>0 && path[base-1]!=47 { path[base]=47; base+=1; }
+    if base+10>=len(batch) { return 1; }
+    let width=put(path,base,".git/index");
+    try meta(path,width,0,info) else { return 1; }
+    let size=info[4];
+    if bit(info[0],61440)!=32768 || size<32 || size>len(pending) { return 1; }
+    try let fd=open(path,width) else { return 1; }
+    let ok=indexRead(fd,size);
+    try close(fd) else { return 1; }
+    if ok==0 { return 1; }
+    # Both the object ids and the trailer use the repository hash width.
+    # Require a unique complete framing before publishing any entries.
+    let short=indexScan(base,size,20);
+    let wide=indexScan(base,size,32);
+    if short+wide!=1 { return 1; }
+    return indexEmit(base,20+12*wide);
+  }
+
   proc main() {
     if arguments()!=0 { return 0; }
     var i=roots;
@@ -1179,6 +1386,13 @@ task(1) {
         flush();
         warn("lfind: empty root path");
         failed=1;
+      } else { if tracked!=0 {
+        if roots==stop { n=0; }
+        if trackedRoot(n)!=0 {
+          flush();
+          warn("lfind: missing, invalid or unsupported Git index");
+          failed=1;
+        }
       } else {
         component=0;
         if visit(0,n,0)!=0 {
@@ -1200,7 +1414,7 @@ task(1) {
             live=0;
           }
         }
-      }
+      } }
       i=i+1;
     }
     flush();

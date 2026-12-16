@@ -1090,6 +1090,7 @@ Use repeated `-e` or `-f` for an OR set. Use `-i` for folding and `-v` to invert
 make utilities
 build/lls -l -A examples
 build/lfind -P utilities -name '*.kn' -type f -print0
+build/lfind --tracked -name '*.kn' -print0
 make fs-test
 make fs-catalog
 ```
@@ -1097,6 +1098,10 @@ make fs-catalog
 [lls](../utilities/lls.kn) performs an unsigned byte mergesort. Its human format uses reversible lowercase hex escapes for backslashes and bytes outside printable ASCII. Long rows give the mode, link count, numeric user and group IDs, byte length and Unix timestamp. Symlink rows include the target. Use `--zero` for raw names. With recursion or multiple operands it emits paths instead of section headings. A long zero-terminated symlink row has an extra target field. The directory stack holds 2,048 frames. Live names share a 128 MiB arena and at most 4,194,304 sort entries. Explicit operand errors exit 2. Other partial results exit 1.
 
 [lfind](../utilities/lfind.kn) compiles predicates into short-circuit instructions and visits path occurrences. The default root is the working directory. `-P` reports symlinks and `-L` follows them, checking identities on the current ancestor path. A cycle is an error and the edge is skipped. A dangling target under `-L` can still match a link test. Use `-print0` for arbitrary filename bytes. Depth is zero at the root. Supported patterns use byte classes, asterisk, question mark and backslash quoting. A traversal error exits 1 and bad syntax exits 2. Pending names share 64 MiB and glob patterns share 8 MiB. See `--help` for parser bounds.
+
+Use `--tracked` at a repository root to read the staged paths directly from `.git/index`. With no root, names are relative to the current directory. An explicit `.` adds `./`. Each root is processed serially in index order. Hidden files, missing worktree files and all stages of a conflicted name are included. Ordinary directories have no entries. For `-type`, staged files match `f`, symlinks match `l` and gitlinks match `d` without descending into the submodule. The first component has depth one. Use the usual name, path, depth and output expressions. Following links with `-L` or testing live sizes with `-size` exits 2.
+
+The reader supports versions 2 through 4 of the [Git index format](https://git-scm.com/docs/gitformat-index). It requires a regular index of at most 64 MiB and at most 4,095 bytes per output path, including the root prefix. It checks entry order, path components, lengths, padding and extension framing before emitting any path from a root. Exactly one of the SHA-1 and SHA-256 layouts must fit. The reader skips optional extension contents and does not verify checksums or objects. Use a stable, trusted repository. A missing index, detected format error or unsupported layout fails that root with status 1. Split and sparse indexes, linked worktrees, bare repositories and discovery from a subdirectory are outside this mode. See the [executable tests](../tests/lfind.py), [prefix proofs](../proofs/Traversal.md#tracked-paths) and [local comparison with Blood and Git](../evaluation/tracked/README.md).
 
 For a pattern like `*[0-9].rs`, the walker tests the final four bytes once. Each class, escaped byte and question mark consumes one byte. A leading star can account for the rest. A pattern with an interior star, such as `*[0-9]*.rs`, still uses the general matcher. See the [measurement](blood-architecture.md#follow-up-on-numbered-rust-files).
 

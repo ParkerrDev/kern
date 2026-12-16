@@ -3,7 +3,7 @@ import argparse
 from collections import Counter
 from dataclasses import dataclass
 import fnmatch
-from hashlib import sha256
+from hashlib import sha1, sha256
 from itertools import product
 import json
 import os
@@ -193,6 +193,125 @@ def globs(root, full):
                    tuple(b"glob/"+x for x in names if x.endswith(escaped)))
 
 
+def tracked(root):
+    # The expected stream comes from Git. Worktree changes after staging
+    # must neither hide an indexed name nor add a new one.
+    def git(repo, *args, data=None):
+        return subprocess.run(["git", *args], cwd=repo, input=data, capture_output=True,
+                              env={"PATH": os.defpath, "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1",
+                                   "GIT_CONFIG_GLOBAL": os.devnull},
+                              timeout=15, check=True).stdout
+
+    for fmt in ("sha1", "sha256"):
+        base = "tracked-" + fmt
+        repo = root/base
+        repo.mkdir()
+        git(repo, "init", "-q", "-b", "master", "--object-format="+fmt)
+        (repo/"src").mkdir()
+        files(repo, {b"src/a.py": b"x", b"src/aa.py": b"y", b"src/d\n\xff": b"z",
+                     b".config": b"", b"lost": b"", b"src/" + b"f"*220: b"",
+                     b"tool": b"#!/bin/sh\n"})
+        (repo/"tool").chmod(0o755)
+        (repo/"link").symlink_to("missing")
+        git(repo, "add", ".")
+        git(repo, "write-tree")
+        (repo/"lost").unlink()
+        (repo/"untracked").touch()
+        for v in (2, 3, 4):
+            if v == 3:
+                git(repo, "update-index", "--skip-worktree", "src/a.py")
+                (repo/"intent").touch()
+                git(repo, "add", "-N", "intent")
+            git(repo, "update-index", f"--index-version={v}")
+            index = (repo/".git/index").read_bytes()
+            if int.from_bytes(index[4:8], "big") != v:
+                raise AssertionError(("unexpected Git index version", v))
+            names = git(repo, "ls-files", "-z").split(b"\0")[:-1]
+            rows = [base.encode()+b"/"+name for name in names]
+            label = f"{base}-v{v}"
+            args = ("--tracked", base)
+            raw = b"".join(row+b"\0" for row in rows)
+            yield Case(label, (*args, "-print0"), channel="raw", exact=raw)
+            yield Case(label+"-suffix", (*args, "-name", "*.py", "-print0"), channel="raw",
+                       exact=b"".join(row+b"\0" for row in rows if row.endswith(b".py")))
+            yield Case(label+"-slash", (*args, "-name", "*src/a.py", "-print0"))
+            yield Case(label+"-multi", ("-j2", "--tracked", base+"/", base, "-print0"),
+                       channel="raw", exact=raw*2)
+            yield Case(label+"-depth", (*args, "-mindepth", "2", "-maxdepth", "2", "-print0"),
+                       tuple(row for row in rows if row.count(b"/") == 2))
+            yield Case(label+"-type", (*args, "-type", "l"), channel="raw", exact=base.encode()+b"/link\n")
+            yield Case(label+"-predicates", (*args, "(", "-name", "*.py", "-o", "-name", "lost", ")",
+                                             "-type", "f", "!", "-path", "*/aa.py", "-print0"),
+                       (base.encode()+b"/src/a.py", base.encode()+b"/lost"))
+        # Three unmerged stages can have the same name. A gitlink is
+        # a directory entry, not a request to open the submodule.
+        oid = git(repo, "hash-object", "-w", "--stdin", data=b"a").strip()
+        records = b"".join(b"100644 "+oid+b" "+stage+b"\tconflict\n" for stage in (b"1", b"2", b"3"))
+        git(repo, "update-index", "--index-info", data=records+b"160000 "+oid+b"\tmodule\n")
+        names = git(repo, "ls-files", "-z").split(b"\0")[:-1]
+        yield Case(base+"-merge", ("--tracked", base, "-print0"), channel="raw",
+                   exact=b"".join(base.encode()+b"/"+name+b"\0" for name in names))
+        yield Case(base+"-gitlink", ("--tracked", base, "-type", "d", "-print0"),
+                   (base.encode()+b"/module",))
+
+    for flag in (("-L",), ("-size", "1c")):
+        yield Case("tracked-usage-"+flag[0], ("--tracked", *flag), status=2)
+    yield Case("tracked-missing", ("--tracked", "tree"), status=1)
+
+    def u32(n):
+        return n.to_bytes(4, "big")
+
+    def entry(name, mode=0o100644, flags=0, version=2, remove=b"\0"):
+        head = bytes(24)+u32(mode)+bytes(32)+(flags+len(name)).to_bytes(2, "big")
+        if version == 4:
+            return head + remove + name + b"\0"
+        row = head + name + b"\0"
+        return row + bytes(-len(row) % 8)
+
+    def block(*rows, version=2, extension=b""):
+        body = b"DIRC"+u32(version)+u32(len(rows))+b"".join(rows)+extension
+        return body+sha1(body).digest()
+
+    # Synthesize just the binary format in a separate scratch directory.
+    # A malformed later entry must suppress even earlier valid matches.
+    meta = root/".git"
+    meta.mkdir()
+    index = meta/"index"
+    index.write_bytes(block())
+    yield Case("tracked-empty", ("--tracked", "-print0"))
+    index.write_bytes(block(entry(b"a"), extension=b"TEST"+u32(3)+b"xyz"))
+    yield Case("tracked-optional", ("--tracked", "-print0"), (b"a",))
+    yield Case("tracked-continue", ("--tracked", ".", "tree", ".", "-print0"), (b"./a", b"./a"), status=1)
+    # An empty SHA-1 index with this extension could also be an empty
+    # SHA-256 index without any extensions. Neither framing is unique.
+    ambiguous = block(extension=b"TEST"+u32(4)+b"abcd")
+    index.write_bytes(ambiguous)
+    yield Case("tracked-ambiguous", ("--tracked", "-print0"), status=1)
+    index.write_bytes(block(entry(b"a"*4095)))
+    yield Case("tracked-limit", ("--tracked", "-print0"), (b"a"*4095,))
+    yield Case("tracked-root-limit", ("--tracked", ".", "-print0"), status=1)
+    bad = [b"", bytes(32), block(version=1), block(version=5),
+           block(entry(b"a", mode=0o040000)), block(entry(b"a", flags=0x4000)),
+           block(entry(b"a")[:-1]+b"X"), block(entry(b"b"), entry(b"a")),
+           block(entry(b"a"), entry(b"a")), block(entry(b"a", flags=0x2000), entry(b"a", flags=0x1000)),
+           block(entry(b"a", version=4, remove=b"\x01"), version=4),
+           block(entry(b"a", version=4, remove=b"\x80"*12), version=4),
+           block(entry(b"a"), extension=b"link"+u32(0)), block(entry(b"a"), extension=b"sdir"+u32(0)),
+           block(entry(b"a"), extension=b"TREE"+u32(0xffffffff)),
+           block(entry(b"a")[:60]+b"\0\x01ab\0"), block(entry(b"a")[:60]+b"\0\x01a")]
+    for name in (b"", b"/a", b"b/", b"b//d", b"b/.", b"b/..", b"b/../c", b"b/.Git/index", b"b/.git"):
+        bad.append(block(entry(b"a"), entry(name)))
+    for i, data in enumerate(bad):
+        index.write_bytes(data)
+        yield Case(f"tracked-invalid-{i}", ("--tracked", "-print0"), status=1)
+    with index.open("wb") as stream:
+        stream.truncate(64*1024*1024+1)
+    yield Case("tracked-oversize", ("--tracked",), status=1)
+    index.unlink()
+    index.symlink_to("../tracked-sha1/.git/index")
+    yield Case("tracked-symlink", ("--tracked",), status=1)
+
+
 def invalid():
     bad = [
         ("-j0",), ("-j17",), ("-jx",),
@@ -310,13 +429,15 @@ def cases(root, full, native):
     yield from globs(root, full)
     yield from invalid()
     yield from large(root, native)
+    if full:
+        yield from tracked(root)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     parser.add_argument("--emulate", action="store_true", help="use qemu-aarch64-static")
-    parser.add_argument("--full", action="store_true", help="also compare 125 generated glob patterns")
+    parser.add_argument("--full", action="store_true", help="also check Git indexes and 125 generated glob patterns")
     args = parser.parse_args()
     target = args.binary.resolve(strict=True)
     command = [target]

@@ -1,6 +1,7 @@
 """Public development checks for LAW-013 and LAW-014. Requires trusted local compilers."""
 import argparse
 from collections import Counter
+from hashlib import sha1
 import json
 import os
 from pathlib import Path
@@ -14,8 +15,9 @@ import tempfile
 from listing_proofs import ROOT, CONTRACT, digest, need, run
 
 SOURCE = ROOT / "utilities/lfind.kn"
-SUBJECT = "bd974b986eec9344208e3cdaba6c2bc8eadac0828c1bff2d4c52301646915856"
+SUBJECT = "fcb24980c3d0b99d1d334bb5cada7079b041acad43aac9370142a90a2c320c7d"
 LEAN = ROOT / "proofs/Traversal.lean"
+INDEX = ROOT / "proofs/GitIndex.lean"
 SECTIONS = {
     "LAW-013": ("0de5115a904b25e0b69fd32f160f8265ff364bf4d03259928086ba8f9df917e7",
                 ["suffix", "match_tail", "contains", "anchor", "anchored", "bracket", "step", "glob",
@@ -352,7 +354,33 @@ def run_controls(work, arch, prefix, images):
             bind(label, f"(List.range {width+1}).map (cut 19 {width})", str(points))
     finally:
         shutil.rmtree(shards)
-    need(len(runs) == 56 and len(equations) == 48, "incomplete public controls")
+    # Version 4 includes the strip count before each path suffix.
+    # Keep this snapshot independent of the live directory graph.
+    git = work/".git"
+    git.mkdir()
+    try:
+        for label, entries, expected in [
+            ("tracked-prefix", [(0, b"src/a"), (1, b"b"), (5, b"z")], b"src/a\0src/b\0z\0"),
+            ("tracked-long", [(0, b"a"*130), (130, b"b")], b"a"*130+b"\0b\0"),
+            ("tracked-over", [(0, b"a"), (2, b"b")], None),
+        ]:
+            body = bytearray(struct.pack(">4sII", b"DIRC", 4, len(entries)))
+            size = 0
+            for strip, suffix in entries:
+                size = max(0, size-strip)+len(suffix)
+                body.extend(struct.pack(">24xI32xH", 0o100644, size))
+                body.extend(bytes([strip]) if strip < 128 else bytes([128, strip-128]))
+                body.extend(suffix+b"\0")
+            raw = bytes(body)+sha1(body).digest()
+            (git/"index").write_bytes(raw)
+            p, row = capture(label, "lfind", ["--tracked", "-print0"], int(expected is None))
+            row["index_hex"] = raw.hex()
+            need(p.stdout == (expected or b"") and bool(p.stderr) == (expected is None), (label, p))
+            args = ",".join(f"({strip},{list(suffix)})" for strip, suffix in entries)
+            bind(label, f"GitIndex.report [{args}]", f"({p.returncode},{list(p.stdout)})")
+    finally:
+        shutil.rmtree(git)
+    need(len(runs) == 59 and len(equations) == 51, "incomplete public controls")
     return runs, equations
 
 
@@ -364,7 +392,7 @@ def kernel(work, lean, checker, data, bindings):
         declarations = re.findall(r"^theorem (\w+)", (work/(name+".lean")).read_text(), re.M)
         used = {}
         for theorem in declarations:
-            full = ("Traversal." if name == "Traversal" else "") + theorem
+            full = (name+"." if name != "Observed" else "") + theorem
             pattern = r"^'"+re.escape(full)+r"' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])$"
             m = re.findall(pattern, text, re.M)
             need(len(m) == 1, (full, m))
@@ -378,7 +406,8 @@ def kernel(work, lean, checker, data, bindings):
         return used
 
     checked = replay("Traversal", 90)
-    intro = ["import Traversal", "open Traversal", "set_option maxRecDepth 4096",
+    checked.update(replay("GitIndex", 10))
+    intro = ["import GitIndex", "import Traversal", "open Traversal", "set_option maxRecDepth 4096",
              "set_option maxHeartbeats 3000000"]
     checks = ["#check "+name for name in checked]
     (work/"Observed.lean").write_text("\n".join([*intro, data, *checks, *bindings])+"\n")
@@ -387,6 +416,8 @@ def kernel(work, lean, checker, data, bindings):
     # link, and a device mismatch must all be refuted by the checked model.
     intro.append("open Traversal.Examples")
     bad = [
+        "example : GitIndex.report [(0,[97]),(2,[98])] = (1,[97,0]) := by decide",
+        "example : GitIndex.report [(0,[97,98]),(1,[99])] = (0,[97,98,0,99,0]) := by decide",
         "example : status graph logical [a] = 0 := by decide",
         "example : output graph logical files [a] = [[97,47,99,47,102]] := by decide",
         "example : output graph physical files [alias] = [[99,47,102]] := by decide",
@@ -421,6 +452,7 @@ def execute(work, contract):
     proof = work/"proof"
     proof.mkdir()
     shutil.copyfile(LEAN, proof/LEAN.name)
+    shutil.copyfile(INDEX, proof/INDEX.name)
     lean = Path(shutil.which("lean")).resolve()
     checker = lean.with_name("leanchecker")
     emulator = Path(shutil.which("qemu-aarch64-static")).resolve()
@@ -440,13 +472,14 @@ def execute(work, contract):
         need(graph(tree) == data, "the observed directory table changed")
     proofs = kernel(proof, lean, checker, data, bindings)
     need(hashes == {str(p):digest(p.read_bytes()) for p in tools}, "tool changed")
-    dependencies = [SOURCE, LEAN, ROOT/"tests/frontier.py", Path(__file__).resolve(), ROOT/"tests/listing_proofs.py",
+    dependencies = [SOURCE, LEAN, INDEX, ROOT/"tests/frontier.py", Path(__file__).resolve(), ROOT/"tests/listing_proofs.py",
                     LEAN.with_suffix(".md"), ROOT/"Makefile", ROOT/"src/crc.inc", ROOT/"native/aarch64/ops.inc",
                     ROOT/"native/aarch64/templates.s", *sorted((ROOT/"src").glob("*.s")),
                     *sorted((ROOT/"native/task").glob("*.s"))]
     files = {str(f.relative_to(work)):digest(f.read_bytes()) for folder in (work, proof)
              for f in sorted(folder.iterdir()) if not f.is_symlink() and f.is_file()}
-    need(files["lfind.kn"] == digest(SOURCE.read_bytes()) and files["proof/"+LEAN.name] == digest(LEAN.read_bytes()),
+    need(files["lfind.kn"] == digest(SOURCE.read_bytes()) and files["proof/"+LEAN.name] == digest(LEAN.read_bytes())
+         and files["proof/"+INDEX.name] == digest(INDEX.read_bytes()),
          "source or proof changed")
     result = dict(purpose="public development only", scoring=False, status="NOT_RUN", digest_algorithm="SHA-256",
                   law_bindings=law_info, subject_implementation_digest=SUBJECT, host=platform.platform(),

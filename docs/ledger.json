@@ -33805,7 +33805,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "0d7be0e9e6c7a4587c74fa47f41ed7c93c4bc04bfe2b8aad98c282ca82fd8186"
+      "sha256": "e451c45c2df2bfe5f774892d5d5c022099f23afe8a3bc294e813e819ae917d3e"
     },
     "network": {
       "label": "Transfer client limits",
@@ -34320,7 +34320,7 @@
     "studyPins": {
       "label": "Checksums for archived measurement inputs",
       "path": "evaluation/builds/archive.py",
-      "sha256": "6f85e62ff099a7292810fa8749993abd4c772d3d9f2e2447395e3fa468ab8284"
+      "sha256": "7843f1313324a02b68fa7c93c87a1d8cd299b07e220c95eb63d69d788183b550"
     },
     "studyTimings": {
       "label": "Original paired timing analysis",
@@ -39880,7 +39880,7 @@
     "frontierSource": {
       "label": "Directory walker",
       "path": "utilities/lfind.kn",
-      "sha256": "bd974b986eec9344208e3cdaba6c2bc8eadac0828c1bff2d4c52301646915856"
+      "sha256": "fcb24980c3d0b99d1d334bb5cada7079b041acad43aac9370142a90a2c320c7d"
     },
     "scanBlood": {
       "label": "Search and traversal after argument scanning",
@@ -41550,7 +41550,7 @@
     "traversalReplay": {
       "label": "Traversal and cache checks",
       "path": "tests/traversal_proofs.py",
-      "sha256": "4c803c40f9c28016236bb3e855b213742e9ee31b52ed7a47d5d6b668757f9165"
+      "sha256": "f7b98b7288d71729457a18515473831415ad8c35c82db64945e9546c3dbc66f6"
     },
     "patternModel": {
       "label": "Exhaustive dispatch proof",
@@ -41630,7 +41630,7 @@
     "Traversal": {
       "label": "Traversal and symlinks",
       "path": "proofs/Traversal.md",
-      "sha256": "6437ec4e32b41c2f882c1d029b4dac89cc2d37445833ccba470db4266dad30a5"
+      "sha256": "ccce0bb4e73a226046cf787b423a78259dab0f21e1015bbe4b06a634a55af95b"
     },
     "TraversalLean": {
       "label": "Lean source",
