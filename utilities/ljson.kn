@@ -5,6 +5,8 @@ task {
   buf saved[16777217];
   buf out[33554432];
   var capacity;
+  buf alphabet[64];
+  var encoded;
   buf unquote[128];
   # A row uses one span per column and one for the whole value.
   # At most 15 of every 16 spans are keys, or 491535 of 524304.
@@ -39,7 +41,7 @@ task {
   var have;
 
   proc usage(){
-    fail("usage: ljson count [PATH MIN] | sum PATH | first PATH | last PATH | raw PATH | pick PATH MIN OUT... | csv PATH... | tsv PATH... | compact | sorted | raw-sorted PATH | entries | group PATH... | order PATH... | unique PATH... | histogram PATH... | set/default/add/sub/mul PATH JSON | del PATH");
+    fail("usage: ljson count [PATH MIN] | sum PATH | first PATH | last PATH | raw PATH | pick PATH MIN OUT... | uri/html/base64 PATH | csv PATH... | tsv PATH... | compact | sorted | raw-sorted PATH | entries | group PATH... | order PATH... | unique PATH... | histogram PATH... | set/default/add/sub/mul PATH JSON | del PATH");
   }
 
   proc path(i){
@@ -192,6 +194,9 @@ task {
     if is(option,n,"del") { mode=20; }
     if is(option,n,"csv") { mode=21; }
     if is(option,n,"tsv") { mode=22; }
+    if is(option,n,"uri") { mode=23; }
+    if is(option,n,"html") { mode=24; }
+    if is(option,n,"base64") { mode=25; }
     if mode==0 { usage(); }
     if mode==7 || mode==8 || mode==10 {
       if argc()!=2 { usage(); }
@@ -209,7 +214,7 @@ task {
         i=i+1;
       }
       if mode==6 && i==argc() { usage(); }
-      if mode==6 || (mode>=11 && mode<=14) || mode>=21 {
+      if mode==6 || (mode>=11 && mode<=14) || mode==21 || mode==22 {
         while i<argc() { path(i); i=i+1; }
       }
     }
@@ -318,6 +323,66 @@ task {
         if mode>=21 { decoded(c); } else { emit(c); }
       }
     }
+    return 0;
+  }
+
+  proc htmlByte(j,c){
+    if c==38 { return put(saved,j,"&amp;"); }
+    if c==60 { return put(saved,j,"&lt;"); }
+    if c==62 { return put(saved,j,"&gt;"); }
+    if c==34 { return put(saved,j,"&quot;"); }
+    if c==39 { return put(saved,j,"&apos;"); }
+    saved[j]=c;
+    return j+1;
+  }
+
+  # Decode one string into out, as for group keys. Expansion goes into
+  # saved in blocks. Reserve a six-byte entity plus the record LF.
+  proc encodeString(at,n){
+    if n==0 || data[at]!=34 { fail("ljson: expected string"); }
+    string_bytes(at+1,n-2);
+    let end=pos;
+    pos=0;
+    var j=encoded;
+    var i=0;
+    while i<end {
+      if j>131065 { write(1,saved,0,j); j=0; }
+      let c=out[i];
+      i+=1;
+      if mode==23 {
+        if (c>=65 && c<=90) || (c>=97 && c<=122) || (c>=48 && c<=57) ||
+           c==45 || c==46 || c==95 || c==126 {
+          saved[j]=c;
+          j+=1;
+        } else {
+          saved[j]=37;
+          saved[j+1]=alphabet[c/16];
+          saved[j+2]=alphabet[c%16];
+          j+=3;
+        }
+      }
+      if mode==24 { j=htmlByte(j,c); }
+      if mode==25 {
+        # Zero-fill a final partial triple. Padding replaces the
+        # sextets that would otherwise consist entirely of zeros.
+        let left=end-i;
+        var b=0;
+        var d=0;
+        if left>0 { b=out[i]; i+=1; }
+        if left>1 { d=out[i]; i+=1; }
+        saved[j]=alphabet[c/4];
+        saved[j+1]=alphabet[c%4*16+b/16];
+        if left>0 { saved[j+2]=alphabet[b%16*4+d/64]; }
+        else { saved[j+2]=61; }
+        if left>1 { saved[j+3]=alphabet[d%64]; }
+        else { saved[j+3]=61; }
+        j+=4;
+      }
+    }
+    saved[j]=10;
+    j+=1;
+    if j>131065 { write(1,saved,0,j); j=0; }
+    encoded=j;
     return 0;
   }
 
@@ -576,6 +641,11 @@ task {
     if rows==0 { return 0; }
     if fields==0 { total=total+rows; return 0; }
     if mode<=2 { return reduce(rows); }
+    if mode>=23 {
+      var row=0;
+      while row<rows { encodeString(spans[row*2],spans[row*2+1]); row+=1; }
+      return 0;
+    }
     if mode>=21 {
       var row=0;
       while row<rows { columns(row*2*fields); row+=1; }
@@ -901,6 +971,11 @@ task {
     unquote[98]=8; unquote[102]=12; unquote[110]=10; unquote[114]=13; unquote[116]=9;
     capacity=131072;
     arguments();
+    if mode>=23 {
+      capacity=len(out);
+      if mode==23 { if put(alphabet,0,"0123456789ABCDEF")!=16 { fail("ljson: hex alphabet"); } }
+      if mode==25 { if put(alphabet,0,"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")!=64 { fail("ljson: base64 alphabet"); } }
+    }
     if mode>=11 && mode<=14 { return grouped(); }
     if mode==8 { return build_object(); }
     var n=0;
@@ -919,6 +994,7 @@ task {
       if n==16777217 { fail("ljson: record exceeds 16 MiB"); }
     }
     if n>0 { data[n]=10; consume(n+1); }
+    if encoded>0 { write(1,saved,0,encoded); }
     if mode<=2 { number(1,total); byte(1,10); }
     if mode==3 || mode==4 {
       if kept>0 { write(1,saved,0,kept); } else { absent(); }

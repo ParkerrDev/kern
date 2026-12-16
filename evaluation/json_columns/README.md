@@ -152,13 +152,22 @@ Its SHA-256 is `c279b1f2eb2fafff4c01835baa740ce9acfe88e539b4b8082105b6d6f5ad70a2
 The local executable defaults to `.research/blood/bjq-files/bjq`. Supply
 `--bjq PATH` for another location. Choose one available core for replay.
 The measurements used CPU 26.
+For the exact compiler digest use GNU binutils 2.47. The assembler
+maps the checkout path to the recorded DWARF compilation directory.
+The object basename also appears in the executable. No files need
+to exist at the mapped path.
 
 ```sh
 out=$(mktemp -d /var/tmp/json-columns.XXXXXXXX)
 export TMPDIR="$out"
 mkdir "$out/base"
 git archive c33ff59acdd49f50bd3da361b7ab66161da7f447 | tar -x -C "$out/base"
-nice -n 15 ionice -c3 make -C "$out/base" -j1 kern
+(
+  cd "$out/base"
+  mkdir -p build
+  nice -n 15 ionice -c3 as --64 -g --debug-prefix-map="$PWD=/var/tmp/metal-jsonrows.cG6P8akw/work" src/kern.s -o build/kern.o
+  nice -n 15 ionice -c3 ld -z noexecstack build/kern.o -o kern
+)
 nice -n 15 ionice -c3 make -j1 ljson-test
 python3 -B -m unittest evaluation.json_columns.test_columns
 python3 -B -m evaluation.json_columns.run | cmp - evaluation/json_columns/medians.csv
@@ -172,6 +181,8 @@ replay_json_columns --check --first
 replay_json_columns --check
 ```
 
+The runner reads the [measured utility](https://github.com/ParkerrDev/metal-lang/blob/8aa73976e6456a1bf70e0b3c1465568243665771/utilities/ljson.kn)
+from Git before applying the optional first-version patch.
 The checks rebuild both versions and the original, verify their hashes
 and compare all commands with jq. For fresh observations, use a new
 output directory and run the sessions sequentially. Keep the

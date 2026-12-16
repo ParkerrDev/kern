@@ -16,6 +16,9 @@ printf '%s\n' '{"status":200,"user":{"id":5}}' '{"user":{"id":7},"status":404}' 
 | `sum ms` | Checked signed 64-bit sum of all durations |
 | `first id` or `last id` | JSON token in the first or last record |
 | `raw user.name` | One value per record, decoding JSON strings to their UTF-8 bytes |
+| `uri path` | [Percent-encode one URI component](#encode-a-string) |
+| `html title` | [Escape text for HTML](#encode-a-string) |
+| `base64 payload` | [Encode the UTF-8 bytes in Base64](#encode-a-string) |
 | `pick status 400 user.id path ms` | An object with keys `id`, `path` and `ms` for each qualifying record |
 | `csv user.id name status` | [Export selected scalars as CSV](#export-scalar-columns) |
 | `tsv user.id name status` | [Export selected scalars as TSV](#export-scalar-columns) |
@@ -44,6 +47,43 @@ Missing values print as `null` in these modes. A threshold ignores missing and n
 values. Other comparisons and every summand require signed 64-bit integer
 tokens. On empty input, `first` and `last` print `null`, counts and sums
 print zero, and `entries` requires an array. The four grouping commands print `[]`. The other commands print nothing.
+
+## Encode a string
+
+Each command takes one path and requires a string in every record.
+Missing values, null, numbers, booleans and containers fail. Use `.`
+to encode a stream of JSON strings. The commands decode JSON escapes
+before encoding, so `"\u00e9"` and `"é"` give identical bytes.
+
+```sh
+printf '%s\n' '{"q":"a/b & c"}' | build/ljson uri q
+# a%2Fb%20%26%20c
+printf '%s\n' '"<b>&"' | build/ljson html .
+# &lt;b&gt;&amp;
+printf '%s\n' '"f"' '"fo"' '"foo"' | build/ljson base64 .
+# Zg==
+# Zm8=
+# Zm9v
+```
+
+* `uri` preserves ASCII letters, digits and `-._~`. Every other byte
+  becomes a percent sign and two uppercase hexadecimal digits. Encode
+  one component at a time. Slashes and query separators are escaped.
+* `html` escapes ampersand, both angle brackets, double quote and
+  apostrophe using `&amp;`, `&lt;`, `&gt;`, `&quot;` and `&apos;`.
+  Other bytes pass through, including line breaks and NUL. Use this
+  for HTML text. Script and URL contexts need different handling.
+* `base64` uses the standard alphabet with `+` and `/`, pads each
+  record separately with `=` and never wraps a line.
+
+Each output ends with LF. The writer holds one decoded string and
+streams the expansion in blocks of at most 128 KiB. The
+[Lean model](../proofs/JsonEncoding.lean) checks Base64 index bounds,
+byte recovery, padding bits, cursor movement, hexadecimal splitting
+and space for the longest HTML entity plus LF. It assumes the scanner
+and UTF-8 decoder are correct. The [executable tests](../tests/ljson.py)
+compare the actual alphabets, escaping and padding with Python. In the [local comparison with Blood](../evaluation/json_columns/strings.md),
+Metal was faster on the short records and slower on the 8 KiB strings.
 
 ## Export scalar columns
 

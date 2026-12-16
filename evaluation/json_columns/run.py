@@ -17,6 +17,8 @@ from evaluation.blood.published import SANDBOX
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BASE = "c33ff59acdd49f50bd3da361b7ab66161da7f447"
+COLUMNS = "8aa73976e6456a1bf70e0b3c1465568243665771"
+COLUMNS_SHA = "87eabafed40186c15c78d9bc00e9b3c7533097df5ad400fa06509a5df453f7f1"
 OLD = "fe9c2b592d05dd6f3763dd54be4376744c643e7f28a849287c1003612c4b2ce9"
 BJQ = "c279b1f2eb2fafff4c01835baa740ce9acfe88e539b4b8082105b6d6f5ad70a2"
 FLAGS = ["--io", "--opt", "--no-solver"]
@@ -72,40 +74,56 @@ def signature(data):
     return [len(data), sha256(data).hexdigest()]
 
 
-def schedule(seed):
+def schedule(seed, calls=None):
+    if calls is None:
+        calls = {k: commands(k) for k in JOBS}
     rng = Random(seed)
     plans = {}
-    for key in JOBS:
-        names = list(commands(key))
+    for key in calls:
+        names = list(calls[key])
         size = len(names)
+        if ROUNDS % size:
+            raise ValueError("unbalanced number of launches")
         plans[key] = [rng.sample(names, size) for _ in range(WARM)]
         for _ in range(ROUNDS//size):
             order = rng.sample(names, size)
             for offset in rng.sample(range(size), size):
                 plans[key].append(order[offset:]+order[:offset])
     for i in range(WARM+ROUNDS):
-        for key in rng.sample(list(JOBS), len(JOBS)):
+        for key in rng.sample(list(calls), len(calls)):
             yield key, plans[key][i]
 
 
+def restore(source, revision, digest):
+    data = run(["git", "show", revision+":utilities/ljson.kn"], cwd=ROOT,
+               check=True, capture_output=True).stdout
+    if signature(data)[1] != digest:
+        raise ValueError(f"unexpected ljson source at {revision}")
+    source.write_bytes(data)
+
+
 def prepare(work, blood, first, compiler):
-    files = dict(compiler=compiler, source=ROOT/"utilities/ljson.kn",
+    files = dict(compiler=compiler, source=work/"columns.kn",
                  timer=ROOT/"evaluation/distance/measure.c", old=work/"previous.kn")
+    restore(files["source"], COLUMNS, COLUMNS_SHA)
     if first:
         restored = work/"first.kn"
         run(["patch", "--batch", "-o", restored, files["source"], HERE/"first.patch"], check=True)
         files["source"] = restored
-    files["old"].write_bytes(run(["git", "show", BASE+":utilities/ljson.kn"], cwd=ROOT,
-                                  check=True, capture_output=True).stdout)
-    if signature(files["old"].read_bytes())[1] != OLD or signature(blood.read_bytes())[1] != BJQ:
-        raise ValueError("unexpected previous source or bjq")
+    restore(files["old"], BASE, OLD)
+    return build(work, blood, files, PATHS, fixture)
+
+
+def build(work, blood, files, inputs, generate):
+    if signature(blood.read_bytes())[1] != BJQ:
+        raise ValueError("unexpected bjq")
     tools = dict(meter=work/"meter", metal=work/"metal", previous=work/"previous", blood=blood)
     run(["cc", "-O2", files["timer"], "-o", tools["meter"]], check=True)
     for tool, src in (("metal", "source"), ("previous", "old")):
         run([files["compiler"], "build", files[src], *FLAGS, "-o", tools[tool]], check=True)
-    for name in PATHS:
+    for name in inputs:
         files[name] = work/name
-        files[name].write_bytes(fixture(name))
+        files[name].write_bytes(generate(name))
     box = ["bwrap", *SANDBOX]
     for tool, exe in tools.items():
         box.extend(["--ro-bind", str(exe), "/"+tool])
@@ -113,23 +131,28 @@ def prepare(work, blood, first, compiler):
     return files, box
 
 
-def oracle(key, files):
-    with files[JOBS[key][0]].open("rb") as stream:
-        return run(["jq", *commands(key)["blood"][1:]], stdin=stream, check=True,
+def oracle(path, command):
+    with path.open("rb") as stream:
+        return run(["jq", *command[1:]], stdin=stream, check=True,
                    capture_output=True, timeout=30).stdout
 
 
 def trial(work, blood, seed, first, compiler):
-    cpu, = os.sched_getaffinity(0)
     files, box = prepare(work, blood, first, compiler)
-    pins = {k: signature(p.read_bytes()) for k, p in files.items()}
-    expected = {k: oracle(k, files) for k in JOBS}
     calls = {k: commands(k) for k in JOBS}
+    archive = HERE/("first1.json" if first else "run1.json")
+    return measure(files, box, seed, BASE, JOBS, calls, archive)
+
+
+def measure(files, box, seed, base, jobs, calls, archive):
+    cpu, = os.sched_getaffinity(0)
+    pins = {k: signature(p.read_bytes()) for k, p in files.items()}
+    expected = {k: oracle(files[jobs[k][0]], calls[k]["blood"]) for k in jobs}
     trials = []
-    for key, order in schedule(seed):
+    for key, order in schedule(seed, calls):
         row = [key, order]
         for name in order:
-            with files[JOBS[key][0]].open("rb") as stream:
+            with files[jobs[key][0]].open("rb") as stream:
                 result = run([*box, "/meter", *calls[key][name]], stdin=stream,
                              capture_output=True, timeout=20)
             if result.returncode or result.stdout != expected[key]:
@@ -138,10 +161,13 @@ def trial(work, blood, seed, first, compiler):
             wall, cpu_ms, rss = result.stderr.split()
             row.append([float(wall), float(cpu_ms), int(rss)])
         trials.append(row)
-        if seed is None and len(trials) == len(JOBS):
-            archive = HERE/("first1.json" if first else "run1.json")
+        if seed is None and len(trials) == len(jobs):
             saved = json.loads(archive.read_text())
-            for key in ("source", "old", "compiler", "metal", "previous", "blood", "timer", *PATHS):
+            if saved["commands"] != calls or saved["base"] != base:
+                raise ValueError("commands or compiler revision differ from archive")
+            if pins.keys() != saved["pins"].keys():
+                raise ValueError("replay file set differs from archive")
+            for key in pins.keys() - {"meter"}:
                 if pins[key] != saved["pins"][key]:
                     raise ValueError(("replay mismatch", key, pins[key]))
             if {k: signature(v) for k, v in expected.items()} != saved["outputs"]:
@@ -150,7 +176,7 @@ def trial(work, blood, seed, first, compiler):
             return None
     if pins != {k: signature(p.read_bytes()) for k, p in files.items()}:
         raise ValueError("files changed")
-    return dict(scored=False, base=BASE, cpu=cpu, nice=os.nice(0), python=platform.python_version(),
+    return dict(scored=False, base=base, cpu=cpu, nice=os.nice(0), python=platform.python_version(),
                 jq=run(["jq", "--version"], capture_output=True, text=True, check=True).stdout.strip(),
                 seed=seed, rounds=ROUNDS, warmup=WARM, flags=FLAGS, pins=pins, commands=calls,
                 outputs={k: signature(v) for k, v in expected.items()},
@@ -158,13 +184,13 @@ def trial(work, blood, seed, first, compiler):
 
 
 def rows(session):
-    groups = {k: [] for k in JOBS}
-    for key, order, *samples in session["trials"][WARM*len(JOBS):]:
+    groups = {k: [] for k in session["commands"]}
+    for key, order, *samples in session["trials"][WARM*len(groups):]:
         groups[key].append(dict(zip(order, samples, strict=True)))
-    for key in JOBS:
+    for key in groups:
         for i, metric in enumerate(session["columns"]):
             metal = [r["metal"][i] for r in groups[key]]
-            for peer in commands(key):
+            for peer in session["commands"][key]:
                 if peer == "metal":
                     continue
                 other = [r[peer][i] for r in groups[key]]
@@ -175,6 +201,10 @@ def rows(session):
 
 def report(out, first=False):
     prefix = "first" if first else "run"
+    write_report(out, prefix)
+
+
+def write_report(out, prefix):
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(["seed", "case", "metric", "peer", "metal_median", "peer_median",
                      "metal_lower", "paired_median_ratio", "low", "high"])
@@ -182,9 +212,12 @@ def report(out, first=False):
         writer.writerows(rows(json.loads((HERE/f"{prefix}{i}.json").read_text())))
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--first", action="store_true", help="replay the first version")
+def main(description, runner, strings=False):
+    parser = argparse.ArgumentParser(description=description)
+    if strings:
+        parser.add_argument("--source", type=Path, default=ROOT/"utilities/ljson.kn")
+    else:
+        parser.add_argument("--first", action="store_true", help="replay the first version")
     parser.add_argument("--seed", type=int)
     parser.add_argument("--compiler", type=Path, default=ROOT/"kern")
     parser.add_argument("--bjq", type=Path, default=ROOT/".research/blood/bjq-files/bjq")
@@ -192,13 +225,21 @@ if __name__ == "__main__":
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     if args.output is None and args.seed is None and not args.check:
-        report(sys.stdout, args.first)
+        if strings:
+            write_report(sys.stdout, "strings")
+        else:
+            report(sys.stdout, args.first)
     elif args.check != (args.output is None) or args.check != (args.seed is None):
         parser.error("choose --check or supply both --seed and --output")
     else:
         with TemporaryDirectory() as directory:
-            result = trial(Path(directory), args.bjq.resolve(), args.seed, args.first, args.compiler.resolve())
+            option = args.source.resolve() if strings else args.first
+            result = runner(Path(directory), args.bjq.resolve(), args.seed, option, args.compiler.resolve())
         if args.output:
             with args.output.open("x") as output:
                 json.dump(result, output, separators=(",", ":"))
                 output.write("\n")
+
+
+if __name__ == "__main__":
+    main(__doc__, trial)

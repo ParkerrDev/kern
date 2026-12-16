@@ -214,7 +214,43 @@ def column_cases():
         yield [mode, 'x'], b'{"x":1,"skip":"\\udfff"}', None
 
 
+def encoding_cases():
+    import base64
+    import html
+    from urllib.parse import quote_from_bytes
+
+    def encode(mode, text):
+        data = text.encode()
+        if mode == "base64":
+            return base64.b64encode(data)
+        if mode == "uri":
+            return quote_from_bytes(data, safe="").encode()
+        return html.escape(text).replace("&#x27;", "&apos;").encode()
+
+    values = ["", "f", "fo", "foo", "foob", "fooba", "foobar", "a%2Fb?x=1&y=2",
+              "&amp;<>\"'", "".join(map(chr, range(128))), "α☀青🌍\0\r\n",
+              "\u007f\u0080\u07ff\u0800\ud7ff\ue000\uffff\U00010000\U0010ffff"]
+    # Exercise all 64 sextets at different offsets, with escaped and literal UTF-8.
+    values += ["x"*n + "".join(map(chr, range(32, 512))) for n in range(3)]
+    for mode in ("uri", "html", "base64"):
+        yield [mode, "."], b"", b""
+        for escape in (False, True):
+            records = [json.dumps({"a": {"b": v}}, ensure_ascii=escape).encode() for v in values]
+            yield [mode, ".a.b"], b"\r\n".join(records), b"".join(encode(mode, v)+b"\n" for v in values)
+        yield [mode, "k"], br'{"k":42,"\u006b":"\/\u0026\u0027"}', encode(mode, "/&'")+b"\n"
+        yield [mode, "."], b'""\n'*131073, b"\n"*131073
+        # Split a surrogate pair across input slabs and cross several output blocks.
+        text = "x"*65530+"🌍"+"'"*131073
+        yield [mode, "."], json.dumps(text).encode(), encode(mode, text)+b"\n"
+        for args in ([], ["x", "y"], ["a..b"]):
+            yield [mode, *args], b"", None
+        for bad in (b'{}', b'{"x":null}', b'{"x":false}', b'{"x":1}', b'{"x":[]}', b'{"x":{}}',
+                    br'{"x":"\ud800"}', b'{"x":"\x80"}', br'{"x":"ok","other":"\udfff"}'):
+            yield [mode, "x"], bad, None
+
+
 def tests():
+    yield from encoding_cases()
     yield from column_cases()
     yield from update_cases()
     yield from grouped_cases()
@@ -296,6 +332,10 @@ def tests():
 if __name__=="__main__":
     if "--emulate" not in sys.argv:
         with tempfile.TemporaryDirectory() as tmp:
+            replay_model(Path(tmp), "JsonEncoding", {
+                "propext, Classical.choice, Quot.sound": "sextets recover padding advance percent block",
+                "propext, Quot.sound": "decoded_fits",
+            })
             replay_model(Path(tmp), "JsonColumns", {
                 "propext, Quot.sound": "csv_round_trip tsv_round_trip csv_size tsv_size span_bound",
             })
@@ -314,7 +354,7 @@ if __name__=="__main__":
         trial=subprocess.run([*command,*args],input=payload,capture_output=True,timeout=24)
         if wanted is None:
             ok=trial.returncode==2 and bool(trial.stderr)
-            if args and args[0] in {"group", "order", "unique", "histogram", "csv", "tsv"}:
+            if args and args[0] in {"group", "order", "unique", "histogram", "csv", "tsv", "uri", "html", "base64"}:
                 ok = ok and not trial.stdout
         else:
             ok=trial.returncode==0 and trial.stdout==wanted and not trial.stderr
