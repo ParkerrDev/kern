@@ -120,6 +120,7 @@ declaration_room:
 # solver text. The strict challenge also reads main's parameter list.
 # Release local terms only after their symbol rows have been captured.
 release_terms:
+    mov qword ptr [difference_bytes],0
     cmp rbx,[entry]
     je 4f
     mov qword ptr [rbx+F_ARGS],0

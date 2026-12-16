@@ -76,6 +76,9 @@ def cases():
               "fn c(i)=v[clamp(i,0,95)] fn main(i)=-9223372036854775808/v[clamp(i,1,94)]")
     yield "block_div", blocks, [
         ([str(i)], 0, f"{LOW//values[max(1, min(i, 94))]}\n") for i in [LOW, *range(96), HIGH]]
+    yield "sum_guard", f"fn main(x,y)=if x>=0 && y>=0 && y<={HIGH}-x {{x+y}} else {{0}}", [
+        ([str(x), str(y)], 0, f"{x+y if min(x,y)>=0 and x+y<=HIGH else 0}\n")
+        for x in (LOW, -1, 0, 1, HIGH-1, HIGH) for y in (LOW, -1, 0, 1, 2, HIGH)]
     yield "column_div", ("list v{0 -2 3 0} fn main(i)=-9223372036854775808/v[clamp(i,1,2)]"), one(
         lambda i: 2**62 if i <= 1 else -(2**63//3))
     yield "chain_div", "fn main(x)=int(0<x<10/x)", one(lambda x: int(0 < x < 10//x))
@@ -135,7 +138,7 @@ def build():
             opts = []
             if name in ("guarded", "odd", "chain_div", "or_index", "short", "same_value",
                         "square_div", "product_div", "unit_div", "diff_div", "chain_gap",
-                        "translated", "call_bounds", "column_div", "block_div",
+                        "translated", "call_bounds", "column_div", "block_div", "sum_guard",
                         "split_quotient", "split_remainder"):
                 opts = ["--no-solver"]
             if name == "parallel":

@@ -19,6 +19,17 @@ theorem addRange {x y : Int} (a : Interval x) (b : Interval y)
   unfold fits at *
   omega
 
+/- A strict guard takes step 1 and a weak guard or equality takes step 0. -/
+theorem sumCeiling {x y c step : Int} (a : Interval c) (guard : y + step ≤ c - x) :
+    x + y ≤ a.hi - step := by
+  have := a.right
+  omega
+
+theorem sumFloor {x y c step : Int} (a : Interval c) (guard : c - x + step ≤ y) :
+    a.lo + step ≤ x + y := by
+  have := a.left
+  omega
+
 theorem subRange {x y : Int} (a : Interval x) (b : Interval y)
     (lo : fits (a.lo - b.hi)) (hi : fits (a.hi - b.lo)) : fits (x - y) := by
   have := a.left

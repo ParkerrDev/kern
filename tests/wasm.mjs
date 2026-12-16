@@ -2446,6 +2446,8 @@ async function language() {
     'fn main(i)=-9223372036854775808/v[clamp(i,1,94)]'
   await compare(blockDivision, Array.from({length:96}, (_,i) => [BigInt(i)]), ['--no-solver'])
   reject(blockDivision.replace('1,94', '1,95'), 'E31')
+  await compare('fn main(x,y)=if x<=0 && y<=0 && y>=-9223372036854775808-x {y+x} else {0}',
+                [[lo,0n],[lo,-1n],[lo+1n,-1n],[hi,lo],[0n,lo]], ['--no-solver'])
   await compare('list v{0 -2 3 0} fn main(i)=-9223372036854775808/v[clamp(i,1,2)]',
                 [[lo],[0n],[1n],[2n],[hi]], ['--no-solver'])
   reject('list v{0 -2 3 0} fn main(i)=100/v[clamp(i,1,3)]', 'E31')

@@ -477,12 +477,30 @@ arithmetic:
     cmp ebp,43
     jne 1f
     add r8,[r14+LO]
-    jo .Lbound
+    jno .Lsum_high
+    # Positive overflow of the minimum cannot be repaired by a floor.
+    test r8,r8
+    js .Lbound
+    xor edi,edi
+    call sum_endpoint
+    jc .Lbound
+    mov r8,rax
+.Lsum_high:
     add r9,[r14+HI]
-    jo .Lbound
+    jno .Lsum_order
+    test r9,r9
+    jns .Lbound
+    mov edi,8
+    call sum_endpoint
+    jc .Lbound
+    mov r9,rax
+.Lsum_order:
+    cmp r8,r9
+    jg .Lbound
     jmp .Lrange
 1:  cmp ebp,45
     jne 2f
+    call remember_difference
     cmp qword ptr [relation_bytes],0
     je .Lplain_difference
     ordinary_range r12,eax
@@ -1492,6 +1510,88 @@ remember_relation:
     mov [relations+r11+16],r10
     add qword ptr [relation_bytes],24
 1:  ret
+
+# Keep up to eight subtraction identities. Flush when the table fills.
+# Eviction loses a proof opportunity only. No descriptor survives arena reuse.
+.equ DIFF_LIMIT,8*24
+.bss
+difference_bytes: .quad 0
+differences: .skip DIFF_LIMIT
+.text
+remember_difference:
+    mov rax,[difference_bytes]
+    cmp rax,DIFF_LIMIT
+    jb 1f
+    xor eax,eax
+1:  mov [differences+rax],rbx
+    mov [differences+rax+8],r12
+    mov [differences+rax+16],r14
+    add rax,24
+    mov [difference_bytes],rax
+    ret
+
+# On endpoint overflow, seek a live bound on x+y. With edi=8,
+# y <= cap-x supplies the upper bound. With edi=0, cap-x <= y
+# supplies the lower bound. Equality works in either orientation.
+# Return CF on a miss, otherwise rax holds the recovered endpoint.
+sum_endpoint:
+    ordinary_range r12,eax
+    jne .Lsum_miss
+    ordinary_range r14,eax
+    jne .Lsum_miss
+    mov r11,[relation_bytes]
+.Lsum_next:
+    sub r11,24
+    jb .Lsum_miss
+    lea rcx,[relations+r11]
+    cmp qword ptr [rcx+16],5
+    je .Lsum_next
+    mov esi,edi
+.Lsum_orientation:
+    mov rdx,[rcx+rsi]
+    xor esi,8
+    mov r10,[rcx+rsi]
+    mov rax,[difference_bytes]
+.Lsum_find:
+    sub rax,24
+    jb .Lsum_swap
+    cmp [differences+rax],rdx
+    jne .Lsum_find
+    mov rdx,[differences+rax+16]
+    cmp r10,r12
+    jne 1f
+    cmp rdx,r14
+    je .Lsum_match
+1:  cmp r10,r14
+    jne .Lsum_swap
+    cmp rdx,r12
+    je .Lsum_match
+.Lsum_swap:
+    cmp esi,edi
+    je .Lsum_next
+    cmp qword ptr [rcx+16],2
+    je .Lsum_orientation
+    jmp .Lsum_next
+.Lsum_match:
+    mov rdx,[differences+rax+8]
+    ordinary_range rdx,eax
+    jne .Lsum_next
+    mov rax,[rdx+LO+rdi]
+    cmp qword ptr [rcx+16],1
+    jne .Lsum_hit
+    test edi,edi
+    jz 1f
+    dec rax
+    jo .Lsum_next
+    jmp .Lsum_hit
+1:  inc rax
+    jo .Lsum_next
+.Lsum_hit:
+    clc
+    ret
+.Lsum_miss:
+    stc
+    ret
 
 # Descriptor identity also covers aliases. Distinct descriptors may
 # match only when both have the same singleton interval.

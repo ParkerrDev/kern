@@ -727,6 +727,56 @@ class Kern(unittest.TestCase):
             self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
             self.assertIn(code, run("./kern", "check", self.src, expected=1).stderr)
 
+    def test_difference_guard(self):
+        source = Path("examples/slice_bounds.kn").read_text()
+        queries = run("./kern", "smt", "examples/slice_bounds.kn").stdout
+        self.assertNotIn(b"(fits (+ v_start v_n))", queries)
+        self.assertIn(b"(>= v_out v_start)", queries)
+        run("./kern", "check", "examples/slice_bounds.kn", "--strict",
+            "--laws", "examples/slice_bounds.laws.kn")
+        self.compile(source.replace(" ens out == -1 || (out >= start && out <= cap)", ""),
+                     "--no-solver")
+        self.result(MAX, MAX, MAX-1, 1)
+        self.result(-1, MAX, MAX-1, 2)
+        for edge, sign, op, shift in [(MAX, ">=", "<", 1), (MIN, "<=", ">", -1)]:
+            start = f"fn main(x,y)=if x{sign}0 && y{sign}0 "
+            for expr in ("x+y", "y+x"):
+                for test in (f"y{op}={edge}-x", f"y=={edge}-x", f"{edge}-x==y"):
+                    self.compile(start + f"&& {test} {{{expr}}} else {{0}}", "--no-solver")
+                    self.result(edge, edge-shift, shift)
+                    self.result(0, edge, shift)
+                self.compile(start + f"&& y{op}{edge}-x {{{expr}+({shift})}} else {{0}}",
+                             "--no-solver")
+                self.result(edge, edge-2*shift, shift)
+                self.result(0, edge-shift, shift)
+
+    def test_difference_eviction(self):
+        prefix = f"fn main(x,y)=if x>=0 && y>=0 {{let d={MAX}-x; "
+        end = "if y<=d {x+y} else {0}"
+        self.compile(prefix + end + "} else {0}", "--no-solver")
+        self.result(MAX, MAX-1, 1)
+        # Discarding d's identity must fall back to the exact path.
+        self.src.write_text(prefix + "if " + " && ".join(
+            f"{MAX-i}-x>=0" for i in range(1, 9)) + " {" + end + "} else {0}} else {0}")
+        self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+        run("./kern", "check", self.src)
+
+    def test_difference_guard_misses(self):
+        start = "fn main(x,y,z)=if x>=0 && y>=0 && z>=0 "
+        for body in [
+            f"&& y!={MAX}-x {{x+y}} else {{0}}",
+            f"&& y>={MAX}-x {{x+y}} else {{0}}",
+            f"&& y<={MAX}-z {{x+y}} else {{0}}",
+            f"&& z<={MAX}-x {{x+y}} else {{0}}",
+            f"&& y<={MAX}-x {{x+y+1}} else {{0}}",
+            f"{{if y<={MAX}-x {{0}} else {{x+y}}}} else {{0}}",
+            f"{{let a=if y<={MAX}-x {{x+y}} else {{0}}; min(a,x+y)}} else {{0}}",
+            f"&& (y<=1 || y<={MAX}-x) {{x+y}} else {{0}}",
+        ]:
+            self.src.write_text(start + body)
+            self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+            self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
+
     def test_translated_exclusions(self):
         for mask in range(8):
             excluded = [v for i, v in enumerate((0, -1, 1)) if mask & (1 << i)]

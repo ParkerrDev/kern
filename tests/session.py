@@ -239,6 +239,23 @@ class Session(unittest.TestCase):
         self.assertEqual(request(p, *args, detail=True),
                          dict(status=0, proof=status, queries=total, reused=reused))
 
+    def test_incremental_difference_guard(self):
+        for target in ("x86_64", "aarch64", "wasm32"):
+            args = (*self.build, "--target", target)
+            with self.subTest(target=target), session(self.tool, self.work, "--incremental") as p:
+                source = ("fn main(x,y)=if x<=0 && y<=0 && y>=-9223372036854775808-x "
+                          "{y+x} else {0}")
+                self.src.write_text(source)
+                self.assertEqual(request(p, *args, "--no-solver"), "none")
+                safe = self.output.read_bytes()
+                self.src.write_text(source.replace("y>=", "y<="))
+                request(p, *args, "--no-solver", error="E47")
+                request(p, *args, error="E30")
+                self.assertEqual(self.output.read_bytes(), safe)
+                self.src.write_text(source)
+                self.assertEqual(request(p, *args, "--no-solver"), "none")
+                self.assertEqual(self.output.read_bytes(), safe)
+
     def test_incremental_blocks(self):
         for target in ("x86_64", "aarch64", "wasm32"):
             args = (*self.build, "--target", target)

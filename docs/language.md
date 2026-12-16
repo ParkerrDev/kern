@@ -413,6 +413,45 @@ taskset -c 26 python3 -m evaluation.builds.time_call_ranges build/calls.csv --pr
 python3 -m unittest evaluation.builds.test_call_ranges
 ```
 
+### Checking a slice end
+
+After checking that the start and length are nonnegative and the start
+fits in the buffer, compare the length with the remaining capacity.
+Adding first could overflow before the comparison.
+
+```slop
+fn main(cap,start,n)=if start<0 || n<0 || start>cap {-1} else {
+  if n>cap-start {-1} else {start+n}
+}
+```
+
+This version builds with `--no-solver`. In the inner else arm,
+`n <= cap-start` proves that the sum is at most `cap`. The lower bound
+comes from nonnegative inputs. The [full example](../examples/slice_bounds.kn)
+still asks the solver to check its postcondition. Its [six laws](../examples/slice_bounds.laws.kn)
+also pass with `--strict`.
+
+The [compiler](../src/expr.s) uses the same rule for a lower bound when
+the comparison points the other way. A strict comparison shifts the
+bound by one. The [Lean lemmas](../proofs/Kern.lean) prove these integer
+inequalities. The implementation requires a live comparison and matching
+operand identities. It tracks up to eight differences, clears the table
+on overflow and [drops local identities](../src/function.s) before reusing
+the declaration's memory. Missing evidence leaves the ordinary proof
+path in place. The [compiler tests](../tests/compiler.py) cover both signed
+limits and eviction. The [session tests](../tests/session.py) reverse a
+guard and check that failed edits preserve the previous output.
+
+In a local, unscored [replay](../evaluation/builds/slice_guards.py) against
+[9325f1b](https://github.com/ParkerrDev/slop-lang/commit/9325f1bd819fbb356a48b2b7470dfa9697999c61),
+the full example went from two solver queries to one. Two isolated
+signed-limit cases each went from one to zero. All nine x86-64, AArch64
+and Wasm images matched byte for byte. The compiler added 322 bytes of
+text and 200 bytes of static storage. Query counts alone do not establish
+a compile-time speedup. To replay, save the earlier `kern-cross` as
+`./baseline-cross`, build the current `kern-cross` and run
+`python3 -m evaluation.builds.slice_guards ./baseline-cross`.
+
 ### Dividing by a square or product
 
 A square of a nonzero integer is at least one. This example needs no
