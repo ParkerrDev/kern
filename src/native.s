@@ -118,28 +118,27 @@ literal:
 1:  ret
 # Share the same position-independent verifier between the compiler and
 # pure x86-64 images. Select on the executing CPU, never the build CPU.
-# Consume only complete words, then 0 to 7 bytes up to the fixed end.
+# Consume only complete pairs, then 0 to 15 bytes up to the fixed end.
 .macro checked_crc
     push rbx
     mov eax,1
     cpuid
     pop rbx
+    mov eax,-1
     bt ecx,20                     # SSE4.2
     jnc .Lportable\@
-    mov eax,-1
-    # Before each add, rsi = -1 - remaining. Carry means fewer
-    # than eight bytes remain. Otherwise rsi - 7 points at the
-    # next complete word relative to the fixed end in rdi.
-    sub rsi,rdi
-    dec rsi
+    # Carry is set here. Subtract the end and that extra one so
+    # RSI holds -1 - remaining before each 16-byte check.
+    sbb rsi,rdi
     jmp .Lcheck\@
 .Lword\@:
+    crc32 rax,qword ptr [rdi+rsi-15]
     crc32 rax,qword ptr [rdi+rsi-7]
 .Lcheck\@:
-    add rsi,8
+    add rsi,16
     jnc .Lword\@
-    # Convert 7 - remaining to the signed byte offset.
-    sub rsi,7
+    # Convert 15 - remaining to the signed byte offset.
+    sub rsi,15
     jz .Linvert\@
 .Ltail\@:
     crc32 eax,byte ptr [rdi+rsi]
@@ -150,7 +149,7 @@ literal:
     not eax
     jmp .Lverified\@
 .Lportable\@:
-    crc32c
+    crc32c_seeded
 .Lverified\@:
 .endm
 

@@ -73,10 +73,12 @@ class Programs(unittest.TestCase):
         expected = json.loads((ROOT / "docs/proofs/Lights.json").read_bytes())
         self.assertEqual(expected["modules"][0]["cpu"], "x86_64")
         previous = alter(self.direct[0],
-                         "29fe48ffceeb08f2480f38f14437f94883c60873f24883ee07740bf20f38f0043748ffc675f54889fe",
-                         "89f94829f148c1e903740ff2480f38f1064883c60848ffc975f14839fe730af20f38f00648ffc6ebf1")
+                         "b8ffffffff0fbae11473334819feeb10f2480f38f14437f1f2480f38f14437f9"
+                         "4883c61073ea4883ee0f740bf20f38f0043748ffc675f54889fef7d0eb23",
+                         "0fbae1147333b8ffffffff4889f94829f148c1e903740ff2480f38f1064883c6"
+                         "0848ffc975f14839fe730af20f38f00648ffc6ebf1f7d0eb28b8ffffffff")
         self.assertEqual(proof.digest(previous), expected["modules"][0]["linux_sha256"])
-        expected["modules"][0]["linux_sha256"] = "c0dcb5d25b4b971a5723282eb28ef2cebd45b4be0f996a9fcc6ab01346771339"
+        expected["modules"][0]["linux_sha256"] = "b1fb9076e3232a2c1197a32fb8410e4e7dc4e4fb4fe61139b564c907420a9af6"
         self.assertEqual(report, expected)
         for row in report["modules"]:
             self.assertEqual((row["reachable"], row["functions"]), (9, 13))

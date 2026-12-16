@@ -281,7 +281,7 @@ The [independent comparison](../tests/word_models.py) constructs 320 laws and ma
 
 ## Startup checksums
 
-[Checksum.lean](../proofs/Checksum.lean) proves six properties of the x86-64 CRC32C loop. The carry from adding eight determines when the remaining interval is too short for a word. The word and byte addresses stay within ordered endpoints. The [guarded tests](../tests/checksum.c) compare the compiler routine with a bitwise reference on both sides of a read-only page. The model assumes the instruction semantics and does not verify the hardware CRC operation. The [measurement report](../evaluation/micro/checksum.md) separates instruction counts from elapsed time.
+[Checksum.lean](../proofs/Checksum.lean) proves six properties of the x86-64 CRC32C loop. The carry from adding sixteen determines when the remaining interval is too short for two words. The word and byte addresses stay within ordered endpoints. The [guarded tests](../tests/checksum.c) compare the compiler routine with a bitwise reference on both sides of a read-only page. The model assumes the instruction semantics and does not verify the hardware CRC operation. The [single-word](../evaluation/micro/checksum.md) and [paired-word](../evaluation/micro/checksum_pairs.md) studies separate instruction counts from elapsed time.
 
 ## Tail calls
 

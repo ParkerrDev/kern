@@ -3156,6 +3156,11 @@
           "chainOracle",
           "chainReplay",
           "chainTests",
+          "crcPairsStudy",
+          "crcPairsTrials",
+          "crcPairsResults",
+          "crcPairsTests",
+          "crcPairsData",
           "checksumStudy",
           "checksumModel",
           "checksumGuard",
@@ -3792,6 +3797,11 @@
           "chainOracle",
           "chainReplay",
           "chainTests",
+          "crcPairsStudy",
+          "crcPairsTrials",
+          "crcPairsResults",
+          "crcPairsTests",
+          "crcPairsData",
           "checksumStudy",
           "checksumModel",
           "checksumGuard",
@@ -3982,6 +3992,11 @@
           "chainOracle",
           "chainReplay",
           "chainTests",
+          "crcPairsStudy",
+          "crcPairsTrials",
+          "crcPairsResults",
+          "crcPairsTests",
+          "crcPairsData",
           "checksumStudy",
           "checksumModel",
           "checksumGuard",
@@ -10733,6 +10748,11 @@
           "chainOracle",
           "chainReplay",
           "chainTests",
+          "crcPairsStudy",
+          "crcPairsTrials",
+          "crcPairsResults",
+          "crcPairsTests",
+          "crcPairsData",
           "checksumStudy",
           "checksumModel",
           "checksumGuard",
@@ -10950,6 +10970,11 @@
           "chainOracle",
           "chainReplay",
           "chainTests",
+          "crcPairsStudy",
+          "crcPairsTrials",
+          "crcPairsResults",
+          "crcPairsTests",
+          "crcPairsData",
           "checksumStudy",
           "checksumModel",
           "checksumGuard",
@@ -11167,6 +11192,11 @@
           "chainOracle",
           "chainReplay",
           "chainTests",
+          "crcPairsStudy",
+          "crcPairsTrials",
+          "crcPairsResults",
+          "crcPairsTests",
+          "crcPairsData",
           "checksumStudy",
           "checksumModel",
           "checksumGuard",
@@ -33688,7 +33718,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "013a82ff8c626c8691ac3ddfb0b0eff111c0028b03b7328d38b8b5321ac9b28a"
+      "sha256": "e1a6bb0899bdae51e4218d3eeed95fd199a2aa63d17fdfc2223ae1e14645d020"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -33898,7 +33928,32 @@
     "tailTests": {
       "label": "Frame transfer, scope and stack controls",
       "path": "tests/tails.py",
-      "sha256": "6cea10b0c11d90edada9b6eb74724c6b2237807f562142d723daa9c11aa43f36"
+      "sha256": "f018e5e27674e1e7f7f9f74037428db328744b64edcfa1dfabd53e29a4a69db3"
+    },
+    "crcPairsStudy": {
+      "label": "Two words per startup checksum iteration",
+      "path": "evaluation/micro/checksum_pairs.md",
+      "sha256": "5445549acdeb91061ed14c41e4e4e17eee51f3429472c9371f567537a2a9c8d8"
+    },
+    "crcPairsTrials": {
+      "label": "Compare equal-size x86 checksum loops",
+      "path": "evaluation/micro/checksum_pairs.py",
+      "sha256": "540e38818e3854a063e43a02b7d163ab2bc580a956b55767f7603755752cc220"
+    },
+    "crcPairsResults": {
+      "label": "Replay paired checksum counts and traces",
+      "path": "evaluation/micro/checksum_pair_results.py",
+      "sha256": "714f6f7327b1495b1e24f833eaf3311b68638dff665db25b7b44240aaaa8edac"
+    },
+    "crcPairsTests": {
+      "label": "Check short inputs, schedules and controls",
+      "path": "evaluation/micro/test_checksum_pairs.py",
+      "sha256": "8d093dbcda8a4971db039cf4078f0f3c0fcbe38f6d3e929991b8859ee796db1e"
+    },
+    "crcPairsData": {
+      "label": "Matched checksum measurements",
+      "path": "evaluation/micro/history/checksum_pairs.json",
+      "sha256": "620f0d75568e2e637c3f561c94585993c782fe2040025dd62740a00377c70dbd"
     },
     "checksumStudy": {
       "label": "Instructions and time for sealing and startup",
@@ -33908,7 +33963,7 @@
     "checksumModel": {
       "label": "Word and byte bounds for the checksum loop",
       "path": "proofs/Checksum.lean",
-      "sha256": "15b7224727e2d3423d9d656e7815e5b98aae01501e1e484ca96d4ff6db571b3d"
+      "sha256": "f41fa4e0416fae1be87e685d34682f80e5e2d746aad295bc5ac881acb2ed6ead"
     },
     "checksumGuard": {
       "label": "Read-only and protected page checks",
@@ -38593,7 +38648,7 @@
     "programCases": {
       "label": "Program replay controls and native trajectories",
       "path": "tests/program_replay.py",
-      "sha256": "f7a69868ad7cfddae17c7ed4d31e52d740598c66d9abed64e078bd3bf2806c9b"
+      "sha256": "d8cd730008c5347cd7e30566f2b1bb789ccaf4f6b7abb1546265dbec55a91976"
     },
     "programGuide": {
       "label": "Native program checks and application proofs",
@@ -39403,7 +39458,7 @@
     "depBefore": {
       "label": "Original startup checksum",
       "path": "src/crc.inc",
-      "sha256": "3b7d466d760601a966c6336c98c6990102ddabd1e36933dc9c515785ef366cda"
+      "sha256": "935d55d32218483f0ba6b40245bd2ae98955cb22a14ddb100028a07d940c106a"
     },
     "depAfter": {
       "label": "Alternate startup checksum",
