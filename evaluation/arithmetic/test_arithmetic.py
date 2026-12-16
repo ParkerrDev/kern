@@ -69,3 +69,41 @@ class Arithmetic(unittest.TestCase):
             self.assertEqual(len(expected), 852)
             self.assertEqual([(*r[:4], r[-1]) for r in data["runs"]], expected)
             self.assertTrue(all(len(r) == 11 and r[4] > 0 for r in data["runs"]))
+
+    def test_fill(self):
+        from .run import FILL_NAMES, FILL_PHASES
+        first = report(1, "fill")
+        for session in (1, 2):
+            original = report(session)
+            data = report(session, "fill")
+            self.assertEqual(data["session"], session)
+            self.assertEqual(data["host_observation"]["acceptance"], "NOT_RUN")
+            self.assertEqual(data["prior"], original["metal"])
+            self.assertNotEqual(data["prior"], data["metal"])
+            for key in ("metal", "programs", "timer", "cpu", "nice", "go", "gcc", "encoding"):
+                self.assertEqual(data[key], first[key])
+            expected = [(t, ph, k, name, y) for t, ph, k, name, _, y in trials(session, fill=True)]
+            self.assertEqual(len(expected), 584)
+            self.assertEqual([(*r[:4], r[-1]) for r in data["runs"]], expected)
+            self.assertTrue(all(len(r) == 11 and r[4] > 0 for r in data["runs"]))
+            for task in TASKS:
+                builds = data["programs"][task]
+                self.assertCountEqual(builds, FILL_NAMES.values())
+                for name in ("fast.c", "fast.go", "prior.kn"):
+                    old = "fast.kn" if name == "prior.kn" else name
+                    self.assertEqual(builds[name], original["programs"][task][old])
+                for key in ("source", "tokens"):
+                    self.assertEqual(builds["prior.kn"][key], builds["fast.kn"][key])
+                if task == "coins":
+                    self.assertEqual(builds["prior.kn"], builds["fast.kn"])
+                else:
+                    self.assertEqual(builds["prior.kn"]["bytes"] - builds["fast.kn"]["bytes"], 22)
+                for phase, count in FILL_PHASES.items():
+                    names = [label for t, ph, k, label, _ in expected
+                             if (t, ph) == (task, phase) and k >= 0]
+                    for start in range(0, count*4, 16):
+                        cycle = [names[i:i+4] for i in range(start, start+16, 4)]
+                        for pos in zip(*cycle, strict=True):
+                            self.assertCountEqual(pos, builds)
+                        self.assertCountEqual([p for row in cycle for p in pairwise(row)],
+                                              permutations(builds, 2))

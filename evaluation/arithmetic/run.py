@@ -8,7 +8,7 @@ import tempfile
 
 import tiktoken
 
-from evaluation.arguments.run import compact
+from evaluation.arguments.run import compact, order
 from evaluation.centers.run import schedule
 from evaluation.field.run import TIMER, digest, example, measure, source, validate
 from evaluation.field.volume import jobs
@@ -17,6 +17,8 @@ from .check import HERE, TASKS, controls
 
 PHASES = {"Build": 6, "Startup": 12, "Single": 24, "Batch": 12, "Large": 12}
 NAMES = [form+"."+ext for form in ("base", "fast") for ext in ("kn", "c", "go")]
+FILL_PHASES = dict(PHASES, Build=8)
+FILL_NAMES = {"prior": "prior.kn", "metal": "fast.kn", "gcc": "fast.c", "go": "fast.go"}
 
 
 def sources(folder, task):
@@ -27,24 +29,29 @@ def sources(folder, task):
         shutil.copyfile(HERE / task / ("fast."+ext), folder / ("fast."+ext))
 
 
-def trials(session):
+def trials(session, fill=False):
     large = {(t, k): (args, y) for t, k, _, args, y in jobs(session) if t in TASKS}
     for task in (TASKS if session == 1 else reversed(TASKS)):
-        for phase, count in PHASES.items():
+        for phase, count in (FILL_PHASES if fill else PHASES).items():
             for k in range(-1, count):
                 args, y = large[task, k] if phase == "Large" else example(task, phase, k, session)
-                for name in schedule(session, phase, k, NAMES, "arithmetic/"+task):
+                if fill:
+                    names = [FILL_NAMES[n] for n in order(session, "fill/"+task, phase, k)]
+                else:
+                    names = schedule(session, phase, k, NAMES, "arithmetic/"+task)
+                for name in names:
                     yield task, phase, k, name, args, y
 
 
-def command(src, exe):
-    compiler = {".kn": ["./metal", "build", src, "--io", "--opt"],
+def command(src, exe, prior=None):
+    metal = prior if src.name == "prior.kn" else "./metal"
+    compiler = {".kn": [metal, "build", src, "--io", "--opt"],
                 ".c": [shutil.which("gcc"), "-O3", src],
                 ".go": [shutil.which("go"), "build", "-trimpath"]}
     return [*compiler[src.suffix], "-o", exe] + ([src] if src.suffix == ".go" else [])
 
 
-def collect(work, session, cpu, capture):
+def collect(work, session, cpu, capture, prior=None):
     os.sched_setaffinity(0, {cpu})
     timer = work / "meter"
     subprocess.run(["gcc", "-O2", TIMER, "-o", timer], check=True, timeout=30)
@@ -56,20 +63,22 @@ def collect(work, session, cpu, capture):
         sources(folder, task)
         checks = list(controls(task))
         programs[task] = {}
-        for name in NAMES:
+        if prior:
+            shutil.copyfile(folder / "fast.kn", folder / "prior.kn")
+        for name in (FILL_NAMES.values() if prior else NAMES):
             src, exe = folder / name, folder / (name+".bin")
-            subprocess.run(command(src, exe), check=True, timeout=90)
+            subprocess.run(command(src, exe, prior), check=True, timeout=90)
             for args, value in checks:
                 validate(exe, args, value)
             programs[task][name] = dict(source=digest(src), tokens=len(enc.encode(src.read_text())),
                                         artifact=digest(exe), bytes=exe.stat().st_size)
-    for task, phase, k, name, args, value in trials(session):
+    for task, phase, k, name, args, value in trials(session, fill=bool(prior)):
         src = work / task / name
         exe = work / task / (name+".bin")
         build = phase == "Build"
         if build:
             exe.unlink()
-        cmd = command(src, exe) if build else [exe, *args]
+        cmd = command(src, exe, prior) if build else [exe, *args]
         with capture.trial(task+"/"+phase, name, k):
             counters, reply = measure(timer, cmd)
             if reply != (b"" if build else f"{value}\n".encode()):
@@ -91,12 +100,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cpu", type=int, required=True)
     parser.add_argument("--session", type=int, choices=(1, 2), required=True)
+    parser.add_argument("--prior", type=Path, help="compare compilers on the fast sources")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     os.environ.update(GOMAXPROCS="1", GOFLAGS="-p=1")
     host = args.output.with_suffix(".host.json")
     with tempfile.TemporaryDirectory(dir="build") as tmp, Capture(host, exclude=[args.cpu]) as cap:
-        report = collect(Path(tmp), args.session, args.cpu, cap)
+        report = collect(Path(tmp), args.session, args.cpu, cap, args.prior)
+    if args.prior:
+        report["prior"] = digest(args.prior)
     info = cap.report
     report["host_observation"] = dict(sha256=digest(host), samples=info["samples"], risks=info["risks"],
                                       gaps=info["gaps"], review=info["review"], acceptance="NOT_RUN")

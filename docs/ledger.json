@@ -40220,12 +40220,12 @@
     "rotationModel": {
       "label": "Loop rotation and division arithmetic",
       "path": "proofs/Rotation.lean",
-      "sha256": "9919154671db587b520511056ce944545043a2e21930547cfae1f748ae8f275f"
+      "sha256": "ae6a0e6ae859b0ec8eca7d90f94af4655978dac2e325dab7c728e7d34e941250"
     },
     "rotationTests": {
       "label": "Branch, operand and division tests",
       "path": "tests/rotation.py",
-      "sha256": "8d82b9636e900feb577a50e66d3ba566d4cafc8a77a908336accec35ce4d79af"
+      "sha256": "5409915dee3a19a91a7b2cde0cfbc894a76bb9cf8897f58eda7c9600b4ccdaf0"
     },
     "pairSource": {
       "label": "Kern pair scheduling and storage laws",
@@ -40280,7 +40280,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "047e5155b02a2831a98cb171fb3e0991d58209b73c842e2b182ea3ca1503cdd9"
+      "sha256": "a759d94f668a8c7cbfc99d95f0ab3a618df9f4a66e18609ed97d5a6790cfecaf"
     },
     "power": {
       "label": "Division by constant powers of two",

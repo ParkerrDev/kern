@@ -15,9 +15,9 @@ from evaluation.conformance.arithmetic import div
 def replay(work):
     replay_model(work, "Rotation", {
         "": "signedStep",
-        "propext": "rotate sumJoin",
+        "propext": "rotate sumJoin fillOrder",
         "propext, Quot.sound": (
-            "operand remainderState stripEven stripOdd trailingNeg stripRight "
+            "operand fillBounds remainderState stripEven stripOdd trailingNeg stripRight "
             "gcdPiece tableLane tableBlock nextResidue sumBound"
         ),
         "propext, Classical.choice, Quot.sound": (
@@ -345,11 +345,70 @@ def operands(work, arch):
     verify(work, arch, template.replace("BODY","i=3; x=announce()+a[i];"), None, b".")
 
 
+
+def fills(work, arch):
+    template = """task {
+  words cells[65];
+  proc main() {
+    var i=START;
+    cells[0]=41;
+    cells[64]=99;
+    byte(1,65);
+    while i>0 {
+      cells[i]=VALUE;
+      i-=1;
+    }
+    say(i);
+    var j=0;
+    while j<65 {
+      say(cells[j]);
+      j+=1;
+    }
+    return 0;
+  }
+}"""
+    runner = dict(TARGETS)[arch]
+    marker = bytes.fromhex("f348ab48894d")
+    for value in (0, 1, 2147483647):
+        text = template.replace("START", "argc()-1").replace("VALUE", str(value))
+        images = compile_pair(work, arch, text, profiles=True)
+        for exe in images:
+            code = exe.read_bytes()
+            fast = arch == "x86_64" and exe == images[-1]
+            require((marker in code) == fast, (arch, exe, value))
+            if fast:
+                rows = dict(struct.iter_unpack("<QQ", exe.with_suffix(".kmap").read_bytes()[48:-8]))
+                pos = code.index(marker)
+                require(rows[pos-29] == 9 and rows[pos+3] == 10, ("fill locations", rows))
+            for n in (0, 1, 2, 7, 8, 15, 16, 31, 32, 63, 64, 65, 66):
+                run = subprocess.run([*runner, exe, *(["x"]*n)], capture_output=True, timeout=10)
+                cells = [41] + [0]*63 + [99]
+                cells[1:n+1] = [value]*n
+                answer = b"A0\n" + b"".join(f"{v}\n".encode() for v in cells)
+                want = (2, b"A", TRAP) if n >= 65 else (0, answer, b"")
+                require((run.returncode, run.stdout, run.stderr) == want, (exe, arch, value, n))
+    # Nonpositive guards preserve the index. An oversized first index
+    # traps before any store. Do not subtract from either signed extreme.
+    for start in (LOW, -1, HIGH):
+        text = template.replace("START", str(start)).replace("VALUE", "7")
+        want = b"A"+f"{start}\n41\n".encode()+b"0\n"*63+b"99\n"
+        verify(work, arch, text, None if start == HIGH else want, b"A" if start == HIGH else b"")
+    if arch == "x86_64":
+        original = template.replace("START", "3").replace("VALUE", "7")
+        for before, after in (("i>0", "i>1"), ("i-=1", "i-=2"), ("cells[i]", "cells[i-1]"),
+                              ("=7;", "=i;"), ("=7;", "=2147483648;"),
+                              ("i-=1;", "byte(1,66); i-=1;")):
+            files = compile_pair(work, arch, original.replace(before, after), profiles=True)
+            require(marker not in files[-1].read_bytes(), ("unexpected bulk store", after))
+            outputs = [subprocess.check_output([p], timeout=10) for p in files]
+            require(len(set(outputs)) == 1, ("changed fallback", after))
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         replay(work)
         for arch,_ in TARGETS:
-            for test in (powers, neighbors, loops, remainders, periodic, edges, operands):
+            for test in (powers, neighbors, loops, remainders, periodic, edges, operands, fills):
                 test(work, arch)
                 print(arch, test.__name__, "passed")

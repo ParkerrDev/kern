@@ -127,3 +127,85 @@ to length eight, three uniform strings and one seeded decimal string
 at every length through 256. All 12 timed programs also check the 40
 field cases individually and the extra cases in groups. Each measured
 build must match its checked image and pass the field total.
+
+## Compiler follow-up on descending word fills
+
+Balanced clears an array with a descending loop. On optimized x86-64
+the compiler now recognizes a complete frame-based loop of this form.
+
+```
+while i > 0 {
+  cells[i] = 0;
+  i -= 1;
+}
+```
+
+The [compiler](../../src/task_repeat.s) compares the emitted bytes with
+the checked scalar template, including both trap targets, the same
+negative frame slot throughout, an immediate word value and exactly
+one decrement. Register loops and other shapes keep their existing
+lowering. A nonpositive start still exits unchanged. For a positive
+start the largest index is checked before any write. A failure takes
+the original error path. Otherwise REP STOSQ fills slots 1 through i
+in ascending order. Its zero remaining count becomes the final i.
+The first slot at index zero is untouched. The original guard, store
+and decrement source positions remain at the same byte offsets.
+
+The [model](../../proofs/Rotation.lean) proves agreement at every
+observed slot for constant fills in either order, plus bounds for
+stores and decrements after a valid first index. It assumes ordinary
+private storage. It does not verify template recognition or the CPU.
+[Tests](../../tests/rotation.py) check complete arrays, signed extremes,
+failures after a visible output, both target architectures, source
+maps and near misses. Balanced shrank from 1,598 to 1,576 bytes.
+Coins has no matching loop and retained its exact binary.
+
+### Results on the same sources
+
+Each entry shows both fresh sessions, with the same units as above.
+The prior Metal compiler is from 1d53af74. Both prior Metal images and
+all four peer images matched the first study byte for byte. Full source
+costs did not change.
+
+| Task | Compiler | Build ms | Empty µs | Single µs | 256 µs/input | 4,096 µs/input |
+|---|---|---:|---:|---:|---:|---:|
+| Balanced | Prior | 0.2219 / 0.2258 | 132.4 / 140.6 | 135.0 / 137.3 | 0.7966 / 0.8049 | 0.2849 / 0.2817 |
+| Balanced | Metal | 0.2257 / 0.2241 | 133.6 / 141.4 | 135.4 / 138.1 | 0.7191 / 0.7220 | 0.1967 / 0.2007 |
+| Balanced | GCC | 24.2030 / 26.0783 | 265.9 / 270.8 | 257.4 / 263.4 | 1.1882 / 1.1646 | 0.1854 / 0.1909 |
+| Balanced | Go | 84.1794 / 83.3032 | 469.1 / 534.6 | 465.0 / 494.5 | 1.9865 / 2.1544 | 0.2481 / 0.2634 |
+| Coins | Prior | 0.2224 / 0.2397 | 134.3 / 151.3 | 134.9 / 137.7 | 0.6114 / 0.6541 | 0.1218 / 0.1287 |
+| Coins | Metal | 0.2188 / 0.2344 | 134.3 / 147.5 | 135.4 / 136.9 | 0.6146 / 0.6437 | 0.1203 / 0.1282 |
+| Coins | GCC | 23.1172 / 25.3465 | 262.9 / 286.1 | 264.7 / 266.7 | 1.1216 / 1.1659 | 0.1488 / 0.1557 |
+| Coins | Go | 84.3964 / 89.0099 | 465.7 / 561.6 | 480.3 / 498.8 | 1.9812 / 2.2296 | 0.2097 / 0.2233 |
+
+At 4,096 inputs the paired Balanced ratios to prior Metal were 0.685
+and 0.714, with second through eleventh observations of 0.627 to 0.749
+and 0.617 to 0.765. It took less time in all 24 pairs against both
+prior Metal and Go. Against GCC it won only 5 of 24. Median ratios
+were 1.053 and 1.051. The remaining loop still checks the histogram
+read and write separately. At 256 inputs the paired ratios to prior
+Metal were 0.887 and 0.891, lower in 22 of 24 pairs. Build and startup
+ratios changed direction between sessions. Even the identical Coins
+images changed order at 256 inputs.
+
+Each session used four entries per task with eight measured builds
+and the same other sample counts as before. Position and ordered
+neighbors balance every four blocks. CPU and I/O pressure and
+throttling affected both sessions, memory pressure the first.
+Only one of these two programs exercised this change. There was no
+independent acceptance run.
+
+Save the prior executable as build/prior and build the new compiler
+before running these commands. Run from the repository root using
+the same tools as above and fresh paths for the timing records.
+
+```sh
+make metal metal-cross build/kern-head build/kern-frame
+PYTHONPATH=. python3 tests/rotation.py
+python3 -m evaluation.arithmetic.check
+python3 -m unittest evaluation.arithmetic.test_arithmetic
+python3 -m evaluation.arithmetic.summary --fill
+for session in 1 2; do
+  nice -n 15 python3 -m evaluation.arithmetic.run --prior build/prior --cpu 10 --session "$session" "build/fill$session.json"
+done
+```

@@ -397,4 +397,36 @@ theorem rangePrefix (d x last i j : Nat) (acc : Int)
   unfold n at *
   omega
 
+/- An immediate word fill cannot read a value written earlier in the
+   loop. Compare the two orders at an arbitrary observed array slot. -/
+def descending (v : Int) (slot : Nat) : Nat → Int → Int
+  | 0, old => old
+  | n+1, old => descending v slot n (if slot = n+1 then v else old)
+
+def ascending (v : Int) (slot : Nat) : Nat → Int → Int
+  | 0, old => old
+  | n+1, old => if slot = n+1 then v else ascending v slot n old
+
+theorem fillOrder (v old : Int) (slot n : Nat) :
+    descending v slot n old = ascending v slot n old := by
+  induction n generalizing old with
+  | zero => rfl
+  | succ n ih =>
+    rw [descending, ascending, ih]
+    by_cases hit : slot = n+1
+    · simp only [hit, ite_true]
+      suffices h : ∀ m, ascending v (n+1) m v = v from h n
+      intro m
+      induction m with
+      | zero => rfl
+      | succ m h => simp [ascending, h]
+    · simp [hit]
+
+/-- The first scalar store is the largest index. Once it fits, every
+    decrement and every forward store fits, including the last byte. -/
+theorem fillBounds (n cap k : Nat) (first : n < cap) (step : k < n) :
+    0 < n-k ∧ n-k ≤ n ∧ n-(k+1) = n-k-1 ∧
+    1+k < cap ∧ 8*(1+k)+7 < 8*cap ∧ n-n = 0 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
+
 end Rotation

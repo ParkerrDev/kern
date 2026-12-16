@@ -648,8 +648,121 @@ t_shift_loop:
     jne .Lord_skip
 .endm
 
+# Match the complete checked frame loop after type checking. A positive
+# index is the first and largest destination. The only other operation
+# subtracts one from that same positive local, so it cannot overflow.
+.pushsection .rodata
+.Lfill_reference:
+    .byte 0x48,0x8b,0x85
+    .long 0
+    cmp rax,0
+    .byte 0x0f,0x8e
+    .long 0
+.Lfill_body:
+    mov rax,0
+    mov rcx,[rbp-8]
+    cmp rcx,0x10000
+    .byte 0x0f,0x83
+    .long 0
+    mov [r15+rcx*8+0x10000],rax
+.Lfill_step:
+    .byte 0x48,0x8b,0x85
+    .long 0
+    sub rax,1
+    .byte 0x0f,0x80
+    .long 0
+    mov [rbp-8],rax
+.set fill_size,.-.Lfill_reference
+
+# Keep the guard and both statement offsets. REP uses the normal clear
+# direction flag and leaves RCX zero. No mirrors are live in this form.
+.Lfill_fast:
+    mov rcx,rax
+    cmp rax,0x10000
+    .byte 0x0f,0x83
+    .long 0
+    lea rdi,[r15+0x10000]
+    mov rax,0
+    rep stosq
+.if (.-.Lfill_fast) != (.Lfill_step-.Lfill_body)
+    .error "fill statement offsets changed"
+.endif
+    mov [rbp-8],rcx
+.set fill_length,.-.Lfill_fast
+.popsection
+
+t_descending_fill:
+    lea rax,[r13+fill_size]
+    cmp rax,[code_end]
+    jne .Lord_skip
+    lea rax,[r13+13]
+    cmp rax,r14
+    jne .Lord_skip
+    mov rax,[t_mirrors]
+    or rax,[arm_target]
+    or rax,[wasm_target]
+    or rax,[stream_mode]
+    jnz .Lord_skip
+    cmp qword ptr [t_opt],0
+    je .Lord_skip
+    movsx r8d,byte ptr [r13+3]
+    test r8d,r8d
+    jns .Lord_skip
+    test r8b,7
+    jnz .Lord_skip
+    mov r9,[t_error]
+    sub r9,r13
+    sub rsp,fill_size
+    mov rdi,rsp
+    mov esi,offset .Lfill_reference
+    mov ecx,fill_size
+    rep movsb
+    mov [rsp+3],r8d
+    mov [rsp+27],r8b
+    mov [rsp+52],r8d
+    mov [rsp+69],r8b
+    .irp field,20,31,45
+        mov eax,[r13+\field]
+        mov [rsp+\field],eax
+    .endr
+    .irp end,41,66
+        lea eax,[r9-\end]
+        mov [rsp+\end-4],eax
+    .endr
+    mov rdi,r13
+    mov rsi,rsp
+    mov ecx,fill_size
+    repe cmpsb
+    lea rsp,[rsp+fill_size]
+    jne .Lord_skip
+
+    # The checked words allocation bounds base+8 and the last store.
+    mov r10d,[r13+20]
+    mov r11d,[r13+31]
+    mov edx,[r13+45]
+    add edx,8
+    jo .Lord_skip
+    lea rdi,[r14+4]
+    mov esi,offset .Lfill_fast
+    mov ecx,fill_length
+    rep movsb
+    mov [code_end],rdi
+    mov [rdi-1],r8b
+    mov [r13+22],r11d
+    lea eax,[r9-32]
+    mov [r13+28],eax
+    mov [r13+35],edx
+    mov [r13+42],r10d
+    mov rdi,r14
+    call patch
+    mov eax,1
+    ret
+
 # R13 starts the complete signed <= guard. R14 points at its exit.
 t_order_loop:
+    call t_descending_fill
+    test eax,eax
+    jnz .Lrows_applied
     call t_select_rows
     test eax,eax
     jnz .Lrows_applied
