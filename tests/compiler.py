@@ -1051,6 +1051,68 @@ class Kern(unittest.TestCase):
         self.result(5, 2)
         self.result(0, MAX)
 
+    def test_word_bounds(self):
+        for op in ("bor", "bxor"):
+            for n in (0, 1, 2, 3, 7, 8, 31, 32, 255, 256, 1 << 62, MAX):
+                mask = (1 << n.bit_length()) - 1
+                expr = f"{op}(clamp(x,0,{n}),clamp(y,0,{n}))"
+                self.compile(f"fn main(x,y)={expr}+{MAX-mask}", "--no-solver")
+                high = (mask+1)//2
+                self.result(MAX, high, mask-high)
+                self.result(MAX-mask, MIN, 0)
+            # Combining just the upper endpoints (8 and 8) misses 7 and 8.
+            self.src.write_text(f"fn main(x,y)={op}(clamp(x,0,8),clamp(y,0,8))+{MAX-8}")
+            self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
+        for expr in ("bit(x,7)", "bit(7,x)", "bit(x,bit(7,15))",
+                     'bytes.checked(x,7) "4821c8"', 'asm.checked(x,7) "and rax, rcx"'):
+            self.compile(f"fn main(x)={expr}+{MAX-7}", "--no-solver")
+            self.result(MAX, -1)
+            self.result(MAX-7, MIN)
+        self.compile(f"fn main(x)=bnot(bit(x,7))+({MIN+8})", "--no-solver")
+        self.result(MIN, -1)
+        self.result(MIN+7, 0)
+        for expr in ("bnot(x)+1", "bit(x,-1)+1", "bor(x,1)+1", "bxor(x,0)+1"):
+            self.src.write_text(f"fn main(x)={expr}")
+            self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
+
+    def test_fold_domains(self):
+        source = ("fn count(n) req 0<=n<=64 ens out==n = "
+                  "fold i in n,s=0 inv s==i {s+1} fn main(n)=count(clamp(n,0,64))")
+        self.compile(source)
+        for n in (MIN, 0, 1, 63, 64, MAX):
+            self.result(min(64, max(0, n)), n)
+        script = run("./kern", "smt", self.src).stdout
+        self.assertNotIn(b"(=> true (<= 0 v_n))", script)
+        self.assertNotIn(b"(fits (+ v_s 1))", script)
+        for term in (b"(Inv 0 0)", b"(Inv (+ 1 v_i)", b"(= v_out v_n)", b"(Pv_count "):
+            self.assertIn(term, script)
+        self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+        for edit, error in [
+            (source.replace("0<=n", "-1<=n"), b"E41"),
+            (source.replace("s=0", "s=1"), b"E42"),
+            (source.replace("s+1", "s+2"), b"E43"),
+            (source.replace("s==i", "s<=i || i>=0"), b"E30"),
+            (source.replace("out==n", "out>n"), b"E33"),
+            (source.replace("clamp(n,0,64)", "n"), b"E32"),
+        ]:
+            with self.subTest(edit=edit):
+                self.src.write_text(edit)
+                self.assertIn(error, run("./kern", "check", self.src, expected=1).stderr)
+
+    def test_fold_index_scope(self):
+        source = ("table items {v\n1\n2\n3\n4\n}\n"
+                  "fn f(n) req 0<=n<=4 ens 0<=out<=1 = "
+                  "fold i in n,s=0 inv 0<=s<=1 {if items_v[i]==4 {1} else {s}} "
+                  "fn main(n)=f(clamp(n,0,4))")
+        self.compile(source)
+        for n in (0, 1, 3, 4):
+            self.result(int(n == 4), n)
+        self.assertNotIn(b"(< v_i 4)", run("./kern", "smt", self.src).stdout)
+        for edit in (source.replace("n<=4", "n<=5"), source.replace("[i]", "[i+1]"),
+                     source.replace("0<=s<=1", "0<=s<=1 && items_v[i]>0")):
+            self.src.write_text(edit)
+            self.assertIn(b"E20", run("./kern", "check", self.src, expected=1).stderr)
+
     def test_folds(self):
         self.example("sum")
         self.result(5050)

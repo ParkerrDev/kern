@@ -239,6 +239,24 @@ class Session(unittest.TestCase):
         self.assertEqual(request(p, *args, detail=True),
                          dict(status=0, proof=status, queries=total, reused=reused))
 
+    def test_incremental_fold_domains(self):
+        safe = ("fn f(n) req 0<=n<=4 ens out==n = fold i in n,s=0 inv s==i "
+                "{s+1} fn main(x)=f(bit(x,3))")
+        for target in ("x86_64", "aarch64", "wasm32"):
+            args = (*self.build, "--target", target)
+            with self.subTest(target=target), session(self.tool, self.work, "--incremental") as p:
+                self.src.write_text(safe)
+                request(p, *args)
+                image = self.output.read_bytes()
+                for old, new, error in [("0<=n", "-1<=n", "E41"), ("s==i", "i>=0", "E30"),
+                                        ("s+1", "s+2", "E43"), ("bit(x,3)", "bit(x,7)", "E32")]:
+                    self.src.write_text(safe.replace(old, new))
+                    request(p, *args, error=error)
+                    self.assertEqual(self.output.read_bytes(), image)
+                    self.src.write_text(safe)
+                    request(p, *args)
+                    self.assertEqual(self.output.read_bytes(), image)
+
     def test_incremental_requirement_guard(self):
         for target in ("x86_64", "aarch64", "wasm32"):
             args = (*self.build, "--target", target)

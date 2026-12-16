@@ -23,7 +23,7 @@ STRICT = ["--strict", "--laws", "statement.kn"]
 GOALS = ["consistency", "refute", "refute", "refute", "refute",
          "challenge", "consistency", "refute", "refute", "challenge"]
 REVIEW = [
-    ("src/bitwise.s", "", "", "0f019372d0d1f25bdc353bdcfa3f0838678fc59c0b24a5edf22e59f0e2e9d8f6"),
+    ("src/bitwise.s", "", "", "de648ac4c9e21e01851574ecd461c2f21e304d486712e91f983896249d576e24"),
     ("src/task_expr.s", "", "", "54f4407798184d96188c2124af08aea5ac59316be76decba9691b3b19b875414"),
     ("src/geometry.s", "", "", "0ac0679ae7575a67ab06efc73da3b36efbf7e76a6b8e1558d33478798ab6f6eb"),
     ("src/icons.s", "", "", "0aad8a1a5af2a1caa5ab1c8208605325572cbaa932fea672a18818669fd2255a"),
@@ -52,7 +52,7 @@ REVIEW = [
     ("src/dispatch.s", "", "", "8829bca62088f944ca62ed7879787de1cbbd9855da8fba174d069396c9fc71a0"),
     ("src/session.s", "", "", "ba09d977fc9467955cda67fb20131bca53aae3c8a4c62d08da630ab018808528"),
     ("src/assumptions.s", "", "", "7f83c045ea427aa9335e4d0afc41643493de19cc2402fa0ff46571fd2de51cff"),
-    ("src/function.s", "", "", "e647fb95d3dc785fc037511a89b886e0837a1c68669f5291e85f529858ac9b8c"),
+    ("src/function.s", "", "", "e0c775ff98d009df0a3f0f9faf6bf04e885c5e0e93dd0e142dfd1620aa5b657f"),
     ("src/include.s", "", "", "38c965cf5d4f3374745d1020fdcdc7e595a883f5bbc2c48ff2ae7cce6649c012"),
     ("src/driver.s", "", "", "cfeba281b6177f5ca6890d71e00442b4044d926bccf296a16483abcfe7987ad5"),
     ("src/naturals.s", "", "", "e3a44f08f6facc6194fa71a547bb14ae596fcbd6f78140cbe346f8ff964bf115"),

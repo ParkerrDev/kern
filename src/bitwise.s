@@ -155,6 +155,60 @@ word_result:
     jmp 2f
 1:  cat rax,r8,r9,word_close
 2:  call integer
+    # Only use machine bounds for checked runtime expressions.
+    mov rcx,[ghost]
+    or rcx,[raw_fn]
+    jnz .Lword_range_done
+    cmp rbx,offset word_ops
+    je .Lword_and
+    ordinary_range r14,ecx
+    jne .Lword_range_done
+    test r13,r13
+    jz .Lword_not
+    ordinary_range r13,ecx
+    jne .Lword_range_done
+    # For nonnegative OR and XOR, no bit above the highest possible
+    # operand bit can be set. OR of just the endpoints is not a bound.
+    mov rdx,[r14+LO]
+    or rdx,[r13+LO]
+    js .Lword_range_done
+    mov rdx,[r14+HI]
+    or rdx,[r13+HI]
+    bsr rcx,rdx
+    jz .Lword_nonnegative
+    inc ecx
+    mov rdx,1
+    shl rdx,cl
+    dec rdx
+    jmp .Lword_nonnegative
+.Lword_and:
+    # Either nonnegative operand limits the result, even when the
+    # other operand is negative or its interval is unavailable.
+    mov rdx,-1
+    .irp arg,r14,r13
+        ordinary_range \arg,ecx
+        jne 1f
+        cmp qword ptr [\arg+LO],0
+        jl 1f
+        cmp rdx,[\arg+HI]
+        cmova rdx,[\arg+HI]
+1:
+    .endr
+    test rdx,rdx
+    js .Lword_range_done
+.Lword_nonnegative:
+    xor ecx,ecx
+    jmp .Lword_bounds
+.Lword_not:
+    mov rcx,[r14+HI]
+    mov rdx,[r14+LO]
+    not rcx
+    not rdx
+.Lword_bounds:
+    mov qword ptr [rax+KNOWN],1
+    mov [rax+LO],rcx
+    mov [rax+HI],rdx
+.Lword_range_done:
     done
 
 # Word equations. A bit of an expression depends only on that same bit

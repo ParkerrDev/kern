@@ -422,10 +422,10 @@ subtraction in its edge test fit in a signed word.
 
 The [declaration parser](../src/function.s) now keeps up to 32 comparison
 and Boolean records from a checked function's `req`. It still checks
-consistency and requires callers to prove the requirement. For an ordinary
-expression body the [same rules as an if arm](../src/expr.s) apply the
+consistency and requires callers to prove the requirement. For a checked
+function body the [same rules as an if arm](../src/expr.s) apply the
 true condition, then restore the original bindings. A missing root falls
-back to the solver. Fold bodies and laws do not use this refinement.
+back to the solver. The same requirement bounds now cover [folds](#checking-a-rune-text-field). Laws do not use this refinement.
 [Mutation tests](../tests/compiler.py) cover disjunctions, overlong conditions
 and false contracts. [Incremental tests](../tests/session.py) change only
 the requirement and check that a rejected edit leaves the last binary intact.
@@ -1048,6 +1048,89 @@ fn sum(n:u8) ens 2*out == n*(n+1) =
 ```
 
 A fold occupies the whole function body. The count is evaluated once and must be nonnegative. The index runs from zero to the count exclusive. The body returns the next accumulator. Metal checks the initial state, one arbitrary iteration including overflow, and the exit postcondition. At calls the verifier uses the proven postcondition for the fold result. Give it enough information to support later obligations. There is no unbounded loop or recursion.
+
+### Checking a Rune text field
+
+[Rune's grapheme scanner](../rune/field/cluster.kn) checks 156 ranges to
+identify pictographic characters. A second function packs the previous
+state and the next character's properties into six bits. The compiler can
+now prove both table reads and the three additions to the state without
+asking the solver.
+
+The [fold checker](../src/fold.s) reuses checked requirements when it
+evaluates the count. A known nonnegative lower bound settles the sign
+check. For the step alone the index starts at zero and stays strictly
+below the count. The accumulator fits a signed word. The checker applies
+the invariant's comparisons there, after checking the initial state.
+The step's index bound does not apply at exit, where the index equals the
+count. An abstract fold still exports only its checked postcondition.
+
+For example, the following counter needs no solver query for `s+1`.
+The index is at most 63 in the step and the invariant makes `s` equal to it.
+
+```metal
+fn count(n) req 0<=n<=64 ens out==n =
+  fold i in n,s=0 inv s==i {s+1}
+```
+
+The [word checker](../src/bitwise.s) bounds AND by either nonnegative
+operand. For nonnegative OR and XOR it fills every bit through the
+highest possible set bit. Taking the OR of the upper endpoints alone
+would be wrong. Two values bounded by 8 can be 7 and 8, whose OR is 15.
+Complement reverses the signed endpoints. The same rules cover decoded
+checked instructions. See the [Lean lemmas](../proofs/Kern.lean),
+[boundary tests](../tests/compiler.py) and [incremental edits](../tests/session.py).
+
+| Compiler | Queries | Successful measured checks | Median successful check |
+| --- | ---: | ---: | ---: |
+| [Previous](../evaluation/builds/history/cluster/previous.smt2) | 9 | 12/12 | 2,471.69 ms |
+| [Fold changes only](../evaluation/builds/history/cluster/fold.smt2) | 6 | 11/12 | 5,295.43 ms |
+| [Fold and word changes](../evaluation/builds/history/cluster/current.smt2) | 3 | 12/12 | 17.16 ms |
+
+The intermediate build was slower and returned E38 once, meaning the
+solver returned unknown or malformed evidence. The [raw attempts](../evaluation/builds/history/cluster/timings.csv)
+include that failure. The final three queries check entry, preservation
+and the result. The [replay](../evaluation/builds/cluster_replay.py)
+checks every other transcript byte and compares the previous and final
+program images on x86-64, AArch64 and Wasm with the Rune test entry point.
+All three matched byte for byte. The [field replay](../rune/field/test_field.py)
+checked 93,600 key events on x86-64 and matched 415 sampled calls under
+AArch64 emulation.
+
+This was a local, unscored check of one file selected for its costly
+queries. The [timer](../evaluation/builds/cluster_check.py) started a fresh
+process for each check, including solver startup. One warmup block preceded
+two copies of all six orders shuffled on a shared laptop. Compiler text
+grew by 356 bytes. These times do not measure editing latency, application
+speed, full builds or other languages. See the [host and hashes](../evaluation/builds/history/cluster/run.json)
+and [archive tests](../evaluation/builds/test_cluster_check.py).
+
+To reproduce from the study revision, start with
+[ebc04e2](https://github.com/ParkerrDev/metal-lang/commit/ebc04e21c1bc26f8e9b121852669882136f6d54d)
+and use the same solver for all three builds. Choose an available CPU.
+
+```sh
+f=build/cluster-study
+mkdir -p "$f"
+git archive ebc04e21c1bc26f8e9b121852669882136f6d54d Makefile src native | tar -xf - -C "$f"
+ln -s "$PWD/.venv" "$f/.venv"
+make -j1 -C "$f" kern kern-cross
+cp "$f/kern" "$f/previous"
+cp "$f/kern-cross" "$f/previous-cross"
+cp src/fold.s src/function.s "$f/src/"
+make -j1 -C "$f" kern
+cp "$f/kern" "$f/fold-only"
+cp src/bitwise.s "$f/src/"
+make -j1 -C "$f" kern kern-cross
+ln -s "$PWD/rune" "$f/rune"
+(
+  export PYTHONPATH="$PWD"
+  cd "$f" || exit 1
+  taskset -c 26 python3 -m evaluation.builds.cluster_check ./previous ./fold-only times.csv
+  python3 -m evaluation.builds.cluster_replay ./previous-cross ./fold-only
+)
+python3 -m unittest evaluation.builds.test_cluster_check
+```
 
 ## Arrays
 

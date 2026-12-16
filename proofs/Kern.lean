@@ -828,6 +828,42 @@ theorem lower (x : Int) (e : Expr) (ok : safe x e)
     rw [ihl ok.1, run, ihr ok.2.1, run]
     simp [eval, h]
 
+/- The arbitrary step uses the count's upper bound only inside the
+   loop. Its successor fits even at the largest signed count. -/
+theorem foldIndex (i n hi : Int) (step : 0 ≤ i ∧ i < n)
+    (bound : n ≤ hi) (word : fits hi) :
+    0 < hi ∧ 0 ≤ i ∧ i ≤ hi-1 ∧ fits (i+1) := by
+  unfold fits at *
+  omega
+
+theorem wordMask (x y : BitVec 64) (hi : Nat)
+    (left : x.toNat ≤ hi) (small : hi < 2^63) :
+    0 ≤ (x &&& y).toInt ∧ (x &&& y).toInt ≤ hi := by
+  have h : (x &&& y).toNat ≤ x.toNat := Nat.and_le_left
+  rw [BitVec.toInt_eq_toNat_cond]
+  split <;> omega
+
+/- BSR on the union of the endpoints gives a common width.
+   A zero union requires no shift. -/
+theorem wordWidth (a b x y : Nat) (hx : x ≤ a) (hy : y ≤ b) :
+    let u := a ||| b
+    let k := if u = 0 then 0 else u.log2 + 1
+    x ||| y < 2^k ∧ x ^^^ y < 2^k := by
+  have l : x ≤ a ||| b := Nat.le_trans hx Nat.left_le_or
+  have r : y ≤ a ||| b := Nat.le_trans hy Nat.right_le_or
+  dsimp only
+  split
+  · exact ⟨Nat.or_lt_two_pow (by omega) (by omega), Nat.xor_lt_two_pow (by omega) (by omega)⟩
+  · have w : a ||| b < 2^((a ||| b).log2 + 1) := Nat.lt_log2_self
+    exact ⟨Nat.or_lt_two_pow (by omega) (by omega), Nat.xor_lt_two_pow (by omega) (by omega)⟩
+
+theorem wordComplement (x : BitVec 64) (lo hi : Int)
+    (range : lo ≤ x.toInt ∧ x.toInt ≤ hi) :
+    -hi-1 ≤ (~~~x).toInt ∧ (~~~x).toInt ≤ -lo-1 := by
+  have h := x.isLt
+  simp only [BitVec.toInt_eq_toNat_cond, BitVec.toNat_not] at *
+  split at range <;> split <;> omega
+
 def fold (step : Nat → Int → Option Int) (init : Int) : Nat → Option Int
   | 0 => some init
   | n + 1 => (fold step init n).bind (step n)

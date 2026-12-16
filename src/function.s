@@ -1070,10 +1070,12 @@ declaration:
 2:
     cmp qword ptr [tok],FOLD
     jne .Lpure
-    call fold
-    jmp .Lreturn
+    mov esi,offset fold
+    jmp .Lparse_body
 .Lpure:
     mov qword ptr [summarize],1
+    mov esi,offset expr
+.Lparse_body:
     test r15,r15
     jz 1f
     # Runtime calls already prove the requirement. Refine only the
@@ -1081,11 +1083,10 @@ declaration:
     push rbx
     mov rbx,r15
     mov edi,1
-    mov esi,offset expr
     call guarded_parse
     pop rbx
     jmp 2f
-1:  call expr
+1:  call rsi
 2:  mov qword ptr [summarize],0
 .Lreturn:
     test r15,r15
