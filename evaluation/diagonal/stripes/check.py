@@ -40,7 +40,7 @@ def check(exe, runner, rows, individual):
             raise ValueError(("length", exe, p))
 
 
-def run(folder):
+def run(folder, root=HERE, form="stripe"):
     rows = samples()
     for ext, old, new, output in (
         ("kn", "total += solve(arg(pos, data));", "say(solve(arg(pos, data)));",
@@ -49,17 +49,17 @@ def run(folder):
          'printf("%ld\\n", solve((const unsigned char *)argv[i], n));', '  printf("%ld\\n", total);'),
         ("go", "total += solve(s)", "fmt.Println(solve(s))", "fmt.Println(total)"),
     ):
-        text = (HERE / ("stripe."+ext)).read_text()
+        text = (root / (form+"."+ext)).read_text()
         if text.count(old) != 1:
             raise ValueError(old)
         exe = folder / "edit"
-        src = folder / ("stripe."+ext)
-        if ext == "kn" and subprocess.check_output(["build/metalfmt", HERE / src.name]) != text.encode():
+        src = folder / (form+"."+ext)
+        if ext == "kn" and subprocess.check_output(["build/metalfmt", root / src.name]) != text.encode():
             raise ValueError("format")
         for individual in (False, True):
             variant = text.replace(old, new).replace(output, "").replace(
                 "    var total = 0;", "").replace("total := 0", "").replace("  long total = 0;", "")
-            src.write_text(variant if individual else text)
+            src.write_text(variant.replace("  var total;", "") if individual else text)
             if ext == "kn":
                 for tool, arch, runner in (("./metal", "x86_64", []),
                                            ("./metal-cross", "aarch64", ["qemu-aarch64-static"])):

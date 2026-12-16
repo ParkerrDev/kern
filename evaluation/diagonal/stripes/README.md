@@ -1,5 +1,7 @@
 # Processing 64 columns at once
 
+See [one mask for both updates](seed/README.md) for the follow-up on long inputs.
+
 [Metal](stripe.kn), [C](stripe.c) and [Go](stripe.go) split each argument
 in half, compute the byte edit distance between the halves and sum the
 answers. The left half rounds down. Inputs longer than 256 bytes fail.
