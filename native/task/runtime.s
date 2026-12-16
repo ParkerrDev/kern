@@ -3118,7 +3118,7 @@ tx_get32s:
     dec r10d
     js .Lquery_displaced
     # With a live zero tag, try the exact zero slot or skip it at home.
-    # After two occupied mismatches retry from home with bounded probes.
+    # After three occupied mismatches retry from home with bounded probes.
 .Lquery_near_row:
     mov r11,r13
 .Lquery_near:
@@ -3147,11 +3147,9 @@ tx_get32s:
     dec r12
     jnz .Lquery_near_row
     jmp .Lquery_done
-.Lquery_neighbor:
-    # A mismatching query cannot be zero. Skip the tagged slot before
-    # interpreting a zero low word as a vacancy, including on wrap.
-    test ecx,ecx
-    jz .Lquery_vacant
+    # Both later probes advance past a known mismatch. A tagged zero
+    # cannot match the nonzero key. Mask both increments at wrap.
+    .macro tx_next_nonzero
     inc eax
     and eax,esi
     cmp eax,r10d
@@ -3161,8 +3159,15 @@ tx_get32s:
 1:  mov rcx,[rdi+rax*8]
     cmp ecx,edx
     je .Lquery_found
+    .endm
+.Lquery_neighbor:
+    # A mismatching query cannot be zero. Skip the tagged slot before
+    # interpreting a zero low word as a vacancy, including on wrap.
     test ecx,ecx
-    jnz .Lquery_probe
+    jz .Lquery_vacant
+    tx_next_nonzero
+    test ecx,ecx
+    jnz .Lquery_third
 .Lquery_vacant:
     mov byte ptr [rbp],0
     jmp .Lquery_emit
@@ -3296,6 +3301,13 @@ tx_get32s:
 .Lquery_bad:
     mov rax,-22
     ret
+    # Keep the infrequent third probe outside the general scan loop.
+.Lquery_third:
+    tx_next_nonzero
+    test ecx,ecx
+    jnz .Lquery_probe
+    jmp .Lquery_vacant
+    .purgem tx_next_nonzero
 tx_get32s_end:
 
 tx_count32:
@@ -3485,6 +3497,14 @@ tx_put32s:
     je 3b
     # A nonzero match one past home proves replacement. Never insert here.
     lea eax,[r8+1]
+    and eax,esi
+    cmp [rdi+rax*8],r8d
+    je 3b
+    # If the second prediction reached the tag, also try its successor.
+    # Only an exact nonzero key permits replacement at this index.
+    cmp eax,ebx
+    jne .Lrows_search
+    inc eax
     and eax,esi
     cmp [rdi+rax*8],r8d
     je 3b

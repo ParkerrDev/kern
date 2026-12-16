@@ -305,7 +305,7 @@ static int strided(Byte *t) {
 }
 
 // Zero occupies the last slot. At every lane try a second-slot hit,
-// a third-slot hit and a full-cycle miss. Both buffers end at guard pages.
+// third and fourth hits and a full-cycle miss. Both buffers end at guard pages.
 static int tagged_prefix(Byte *t) {
     for (Byte *p=t; p<mem+PAGE; ++p) *p=0;
     if (reset32(t,8,8)) return 80;
@@ -316,7 +316,7 @@ static int tagged_prefix(Byte *t) {
         Word stride=4*width+3, size=3*stride+4*width, bytes=20*width;
         Byte *s=source+2*PAGE-size, *d=target+2*PAGE-bytes;
         Word a[]={width,stride,4,0,size,(Word)s,0,bytes,(Word)d};
-        for (Word choice=0; choice<3; ++choice)
+        for (Word choice=0; choice<4; ++choice)
         for (Word stop=0; stop<=4*width; ++stop) {
             for (Word i=0; i<size; ++i) s[i]=0xda;
             for (Word i=0; i<bytes; ++i) d[i]=0xdb;
@@ -345,6 +345,21 @@ static int tagged_prefix(Byte *t) {
     little(rows+40,11UL<<32);
     if (put32s(t,8,rows,48,0,6,8)!=-28 || count32(t,8)!=8) return 86;
     if (get32(t,8,8)!=35 || get32(t,8,0)!=77 || get32(t,8,64)!=-2) return 87;
+    // A replacement wraps past the zero tag. The next key shares
+    // that home but needs a longer search. Stop before the last row.
+    if (reset32(t,8,8)) return 88;
+    Word keys[]={0,7,15,23,3,4,5,6};
+    for (Word i=0; i<8; ++i)
+        if (put32(t,8,keys[i],i)) return 89;
+    rows=source+2*PAGE-40;
+    little(rows,(41UL<<32)|7);
+    little(rows+8,(42UL<<32)|15);
+    little(rows+16,(43UL<<32)|23);
+    little(rows+24,31);
+    little(rows+32,77UL<<32);
+    if (put32s(t,8,rows,40,0,5,8)!=-28 || count32(t,8)!=8) return 90;
+    if (get32(t,8,7)!=41 || get32(t,8,15)!=42 || get32(t,8,23)!=43 ||
+        get32(t,8,31)!=-2 || get32(t,8,0)!=0) return 91;
     return 0;
 }
 

@@ -17253,6 +17253,12 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapWrap",
+          "mapWrapCode",
+          "mapWrapTests",
+          "mapWrapTable",
+          "mapWrapPrograms",
+          "mapWrapSamples",
           "mapTag",
           "mapTagCode",
           "mapTagTests",
@@ -17528,6 +17534,12 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapWrap",
+          "mapWrapCode",
+          "mapWrapTests",
+          "mapWrapTable",
+          "mapWrapPrograms",
+          "mapWrapSamples",
           "mapTag",
           "mapTagCode",
           "mapTagTests",
@@ -17803,6 +17815,12 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapWrap",
+          "mapWrapCode",
+          "mapWrapTests",
+          "mapWrapTable",
+          "mapWrapPrograms",
+          "mapWrapSamples",
           "mapTag",
           "mapTagCode",
           "mapTagTests",
@@ -33595,7 +33613,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "aeed329a8e33a22396c5c9e81c78c280be22dc298ad99eb36b399568d2ee3a78"
+      "sha256": "1c2c4484ec9b4180e6c3386ffd785a94bf0d148a23f6e06576c89486a66ec9cc"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -36747,6 +36765,36 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "mapWrap": {
+      "label": "Map probes across the zero tag",
+      "path": "evaluation/micro/map_wrap.md",
+      "sha256": "4b364f7a9cac572755d26f9ddd168b8ee7e5c2fe16dbfece227b46e4e77b4a9d"
+    },
+    "mapWrapCode": {
+      "label": "Measure and replay wrapped probes",
+      "path": "evaluation/micro/map_wrap.py",
+      "sha256": "2f2edf65aa4d14f28c4f36f9f430c5e79697feb135f0df234bdded0f5bf86fce"
+    },
+    "mapWrapTests": {
+      "label": "Verify wrapped probes and measurements",
+      "path": "evaluation/micro/test_map_wrap.py",
+      "sha256": "f95724581f811f3a9eba8491c552707bf6909734a6c369612924dd749a74201c"
+    },
+    "mapWrapTable": {
+      "label": "Wrapped map comparisons",
+      "path": "evaluation/micro/history/map_wrap/comparisons.csv",
+      "sha256": "8e2a8c64eb32e294136165b3ee1c4b0e3f8bc68132d63bd13d67c8cfcd26ec8b"
+    },
+    "mapWrapPrograms": {
+      "label": "Wrapped map programs and host conditions",
+      "path": "evaluation/micro/history/map_wrap/programs.json",
+      "sha256": "ec050e482a80a5f0708401deb4c4acc7ac612d4bafed61417d501752dfb334ae"
+    },
+    "mapWrapSamples": {
+      "label": "Wrapped map timing samples",
+      "path": "evaluation/micro/history/map_wrap/samples.xz",
+      "sha256": "ee5c76deccf2dd3b633a452d1e655ad66e6283bea5c21e8f6d15bbdd8c88a48a"
+    },
     "mapTag": {
       "label": "Zero-key updates and nearby map probes",
       "path": "evaluation/micro/map_tag.md",
@@ -37930,7 +37978,7 @@
     "mapGuard": {
       "label": "Protected map storage",
       "path": "tests/maps.c",
-      "sha256": "86c91dbafd84ffbd0884d5f02bc6df7e76170f32cf252ab4ef3a7b960c1d94d2"
+      "sha256": "9e18c49ce149b9e1e7b06875fc49d451a48cacd6524c5eb26a44affd156dd860"
     },
     "mapExample": {
       "label": "Count 32-bit words",
@@ -38025,7 +38073,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "27dcb6adb449469ddaf586d478163fe1050210f137b7f6b7fb86e59952b6ca38"
+      "sha256": "ebd416f11b4b0301174f5b5bf290987298348c0b1338b8566bd3ffb3cf295f49"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -39350,7 +39398,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "27dcb6adb449469ddaf586d478163fe1050210f137b7f6b7fb86e59952b6ca38"
+      "sha256": "ebd416f11b4b0301174f5b5bf290987298348c0b1338b8566bd3ffb3cf295f49"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
