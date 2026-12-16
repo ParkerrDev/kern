@@ -33805,7 +33805,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "54cc956fd01d1af6fb2a06e9060025701acf295cee5eccaa4ff847aa1f6dd770"
+      "sha256": "0d7be0e9e6c7a4587c74fa47f41ed7c93c4bc04bfe2b8aad98c282ca82fd8186"
     },
     "network": {
       "label": "Transfer client limits",

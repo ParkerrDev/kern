@@ -82,8 +82,46 @@ class CheckedChoice(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             replay_model(Path(folder), "CheckedChoice", {
                 "propext": "reuse",
-                "propext, Classical.choice, Quot.sound": "lower upper offsetGuard checkedRead",
+                "propext, Classical.choice, Quot.sound": "lower upper offsetGuard checkedRead entryBound",
             })
+
+    def test_entry_bounds(self):
+        from loop_registers import compile_pair, execute
+
+        for body, tail, expected, guards in (
+            ("if x > 0 { v += 1; }", "a[x] = v;", b"1\n", 1),
+            ("if x > 0 { v = x * 2; }", "a[x] = v;", b"14\n", 1),
+            ("if x < 0 { v = a[x]; }", "a[x] = v;", b"0\n", 2),
+            ("if x > 0 { x += 1; }", "a[x] = v;", None, 2),
+            ("if x > 0 { x = 8; v += 1; }", "a[x] = v;", None, 2),
+            ("if x < 0 { v = x; } else { x = 8; }", "a[x] = v;", None, 2),
+            ("if x > 0 { if x > 2 { x += 1; } }", "a[x] = v;", None, 2),
+            ("if x > 0 { v += 1; }", "b[x] = v;", None, 1),
+        ):
+            source = f"""task {{
+              words a[8];
+              words b[7];
+              proc f(n) {{
+                var k = 0;
+                var result = 0;
+                while k < 1 {{
+                  var x = n;
+                  var v = a[x];
+                  {body}
+                  {tail}
+                  result = v+b[0]+a[0];
+                  k += 1;
+                }}
+                return result;
+              }}
+              proc main() {{ say(f(7)); return 0; }}
+            }}"""
+            for arch, runner in (("x86_64", []), ("aarch64", ["qemu-aarch64-static"])):
+                with self.subTest(arch=arch, body=body, tail=tail), tempfile.TemporaryDirectory() as tmp:
+                    images = compile_pair(Path(tmp), arch, source, profiles=True)
+                    execute(images, runner, expected)
+                    if arch == "x86_64":
+                        self.assertEqual(images[-1].read_bytes().count(b"\x49\x81\xfa\x08\0\0\0\x0f\x83"), guards)
 
     def test_offsets(self):
         from loop_registers import HIGH, LOW, compile_pair, execute

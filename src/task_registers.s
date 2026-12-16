@@ -591,6 +591,17 @@ t_fold_update:
     mov rax,[code_end]
     cmp rax,[update_end]
     jne .Lkeep_if
+    # RBX points at the six bounds saved before this condition.
+    # Both edges preserve all locals except the assignment target.
+    # Never publish a fact learned only on the taken path.
+    mov rax,[update_slot]
+    call t_register
+    jae 1f
+    mov qword ptr [rbx+rcx*8],0
+1:  mov rsi,rbx
+    mov edi,offset t_bounds
+    mov ecx,6
+    rep movsq
     call t_reuse_choice
     jnc 8f
     done

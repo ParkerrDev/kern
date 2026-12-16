@@ -64,4 +64,17 @@ theorem checkedRead (x k : Int) (n : Nat) (mem : Nat → Int) (rest : List Step)
   · rw [ite_eq_right (by omega)]
     rfl
 
+-- Only entry facts on untouched slots survive a one-write conditional.
+-- Neither evaluation of the condition nor a successful RHS rebinds
+-- another caller local. On failure there is no successor.
+def after (locals : Nat → Int) (dest : Nat) (value : Int) (take : Bool) (i : Nat) :=
+  if take && i == dest then value else locals i
+
+theorem entryBound (locals : Nat → Int) (dest i : Nat) (value : Int) (take : Bool)
+    (n m : Nat) (different : i ≠ dest) (wide : n ≤ m)
+    (bound : 0 ≤ locals i ∧ locals i < (n : Int)) :
+    0 ≤ after locals dest value take i ∧ after locals dest value take i < (m : Int) := by
+  simp [after, different]
+  omega
+
 end CheckedChoice

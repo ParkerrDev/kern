@@ -1603,6 +1603,10 @@ t_statement:
     call patch
     jmp .Lt_done
 .Lt_if:
+    # Keep only entry facts. A condition cannot change caller locals.
+    .irp n,5,4,3,2,1,0
+        push qword ptr [t_bounds+8*\n]
+    .endr
     call t_condition
     web task_if
     mov r14,rax
@@ -1615,9 +1619,13 @@ t_statement:
     call t_join_states
     mov rsp,rbx
     cmp qword ptr [t_mirrors],0
-    je 1f
+    je .Lt_patch_if
     call t_fold_update
+    add rsp,48
     jmp .Lt_done
+.Lt_patch_if:
+    add rsp,48
+    jmp 1f
 2:  mov r13,rax
     call t_swap_states
     web else
@@ -1634,7 +1642,7 @@ t_statement:
     test r13d,r13d
     jnz 4f
     call t_join_states
-4:  mov rsp,rbx
+4:  lea rsp,[rbx+48]
     mov r14,r15
     test r13d,r13d
     jz 1f

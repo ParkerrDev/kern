@@ -155,7 +155,7 @@ standalone startup or token cost. The field sources are unchanged.
 Set PRIOR to the compiler at 82caf4de and run
 
 ```sh
-make metal build/kern-frame
+make metal metal-cross build/kern-frame
 PYTHONPATH=. python3 tests/literal_remainder.py
 python3 -m unittest evaluation.choice.test_reports
 python3 -m evaluation.choice.summary evaluation/choice/remainder1.json evaluation/choice/remainder2.json
@@ -210,7 +210,7 @@ time, standalone startup or token cost.
 Set PRIOR to the compiler at c1872819 and run
 
 ```sh
-make metal build/kern-frame
+make metal metal-cross build/kern-frame
 PYTHONPATH=. python3 tests/byte_offset.py
 python3 -m unittest evaluation.choice.test_reports
 python3 -m evaluation.choice.summary evaluation/choice/byteoffset1.json evaluation/choice/byteoffset2.json
@@ -272,10 +272,66 @@ a speedup for the whole field. Source and token counts are unchanged.
 Build the prior compiler at 585afa0f and set PRIOR to its absolute path.
 
 ```sh
-make metal build/kern-frame
+make metal metal-cross build/kern-frame
 PYTHONPATH=. python3 tests/checked_choice.py
 python3 -m unittest evaluation.choice.test_reports
 python3 -m evaluation.choice.summary evaluation/choice/index1.json evaluation/choice/index2.json
 nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 1 build/index1.json
 nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 2 build/index2.json
+```
+
+## Bounds across a single conditional assignment
+
+An index checked before an if can still be valid after it. Save the six
+entry bounds on the compiler stack. Restore them only when a local
+assignment spans the entire emitted arm and there is no else. Discard
+the destination bound on both outcomes. A condition can call a procedure
+or change array contents, but cannot rebind another caller local. No
+array value is cached. Neither path can introduce a new bound at the join.
+
+The edit loop keeps its read guard and drops a redundant 13-byte column
+check before the store. Six other binaries lose a six-byte overflow branch
+on a unit step. The remaining 41 field binaries are identical. On this
+build the compiler file grows by 16 bytes. The Lean entryBound theorem
+models both outcomes for distinct slots. The differential tests include
+index writes, narrower arrays, nested arms and else paths on native
+x86-64 and emulated Arm64.
+
+The table shows paired median new/prior wall ratios and faster blocks
+out of 12, session one then two. The last two programs are unchanged
+controls. Each session includes 864 measured launches and 72 warmups.
+The summary also reports the third and tenth ordered ratios.
+
+| Task | 256 inputs | Faster blocks | 4,096 inputs | Faster blocks |
+| --- | ---: | ---: | ---: | ---: |
+| balanced | 0.992 / 0.973 | 7 / 11 | 0.973 / 0.953 | 10 / 11 |
+| edit | 0.961 / 0.965 | 9 / 9 | 0.953 / 0.959 | 10 / 12 |
+| lis | 1.004 / 1.009 | 6 / 5 | 1.007 / 1.008 | 4 / 4 |
+| maxsum | 0.985 / 1.016 | 9 / 4 | 0.974 / 0.953 | 9 / 10 |
+| nonadjacent | 0.983 / 0.979 | 8 / 8 | 0.981 / 1.019 | 10 / 4 |
+| rise | 0.996 / 1.008 | 7 / 4 | 0.984 / 0.978 | 10 / 7 |
+| window | 0.952 / 0.999 | 10 / 6 | 1.007 / 0.978 | 6 / 7 |
+| pairs | 0.968 / 0.997 | 7 / 7 | 0.988 / 1.034 | 7 / 4 |
+| palindromes | 0.994 / 0.981 | 7 / 8 | 1.011 / 1.015 | 4 / 4 |
+
+At 4,096 inputs edit used 2.121 and 2.072 µs per argument, behind GCC
+at 0.891 and 0.902 and Pomarlang at 1.940 and 1.963. Edit improved in
+22 of 24 paired blocks and balanced in 21. The paired LIS medians were
+slightly higher at both sizes. The 4,096-input nonadjacent and window
+ratios changed direction between sessions. Both sessions recorded CPU
+and I/O pressure and throttling. The first recorded memory pressure too.
+The controls moved by comparable amounts to several small changes.
+These are local observations on selected workloads. Source costs are
+unchanged. Build time, standalone startup and Go were not measured here.
+
+Use the prior compiler from 5f53693d and set PRIOR to its absolute path.
+The cross checks require qemu-aarch64-static.
+
+```sh
+make metal metal-cross build/kern-frame
+PYTHONPATH=. python3 tests/checked_choice.py
+python3 -m unittest evaluation.choice.test_reports
+python3 -m evaluation.choice.summary evaluation/choice/entry1.json evaluation/choice/entry2.json
+nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 1 build/entry1.json
+nice -n 15 python3 -m evaluation.choice.run --cpu 10 --prior "$PRIOR" --session 2 build/entry2.json
 ```
