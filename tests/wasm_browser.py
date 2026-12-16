@@ -736,6 +736,9 @@ def check_offline_shader(browser, file, binaries, selected):
             return fetchBytes(source, ...args)
           }
         }""")
+        failed = []
+        page.on("requestfailed", lambda request: failed.append(request.url))
+        page.on("pageerror", lambda error: failed.append(str(error)))
         page.goto(file.as_uri())
         page.wait_for_function("document.querySelector('output').textContent.includes('ms compute')")
         assert page.evaluate("""name => {
@@ -765,6 +768,11 @@ def check_offline_shader(browser, file, binaries, selected):
             page.locator(f'a[download="{selected}"]').click()
         assert saved.value.suggested_filename == selected
         assert saved.value.path().read_bytes() == binaries[selected]
+        with page.expect_download() as source:
+            page.locator('a[download="ripples.mlang"]').click()
+        assert source.value.suggested_filename == "ripples.mlang"
+        assert source.value.path().read_bytes() == (ROOT / "web/ripples.kn").read_bytes()
+        assert not failed, failed
         # Reduced motion freezes the initial phase. Check every displayed pixel
         # against a fresh instance of the standalone scalar module.
         assert page.evaluate("""async raw => {

@@ -18,8 +18,10 @@ def bundle():
     page = (WEB / "index.html").read_text()
     # Inlined assets do not need the site's cache keys.
     page = re.sub(r'\?v=[0-9a-f]{12}(?=")', '', page)
-    for path in ("../site.css", "web.css"):
+    for path in ("../site.css", "web.css", "../finish.css"):
         link = f'<link rel="stylesheet" href="{path}">'
+        if page.count(link) != 1:
+            raise ValueError(f"Expected one stylesheet for {path}")
         page = page.replace(link, "<style>" + (WEB / path).read_text() + "</style>")
     fonts = ROOT / "docs/fonts"
     font = data(fonts / "inter-latin.woff2", "font/woff2")
@@ -33,9 +35,13 @@ def bundle():
     for name, mime in (("ripples.kn", "text/plain"),
                        ("ripples.wasm", "application/wasm"), ("ripples-simd.wasm", "application/wasm")):
         link = f'href="{name}" download'
-        if page.count(link) != 1:
+        filename = name
+        if name == "ripples.kn":
+            filename = "ripples.mlang"
+            link += f'="{filename}"'
+        if page.count(link + ">") != 1:
             raise ValueError(f"Expected one download link for {name}")
-        page = page.replace(link, f'href="{data(WEB / name, mime)}" download="{name}"')
+        page = page.replace(link, f'href="{data(WEB / name, mime)}" download="{filename}"')
 
     bindings = (WEB / "kern.mjs").read_text()
     demo = (WEB / "demo.mjs").read_text().removeprefix("import { loadMetal } from './metal.mjs'")
@@ -48,7 +54,14 @@ def bundle():
         source = f"""document.querySelector('a[download="{name}"]').href"""
         demo = demo.replace(url, source)
     script = f'<script type="module">{bindings}\nconst loadMetal = loadKern;\n{demo}</script>'
-    return page.replace('<script type="module" src="demo.mjs"></script>', script)
+    page = page.replace('<script type="module" src="demo.mjs"></script>', script)
+    # An inline classic script ignores defer. Run after the controls exist.
+    finish = (ROOT / "docs/finish.js").read_text()
+    page = page.replace('<script defer src="../finish.js"></script>',
+                        f'<script type="module">{finish}</script>')
+    if re.search(r'<script\b[^>]*\bsrc=|<link rel="stylesheet"', page):
+        raise ValueError("External dependency in offline demo")
+    return page
 
 
 if __name__ == "__main__":
