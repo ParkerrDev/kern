@@ -11,7 +11,7 @@
   <meta property="og:image" content="https://parkerrdev.github.io/metal-lang/bank/share.png?v=54e12ccb7369">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../mark.svg?v=183f61e9228e">
-  <link rel="stylesheet" href="../site.css?v=ee23477a3362">
+  <link rel="stylesheet" href="../site.css?v=5ac890aa2420">
   <style>
     main { width: min(92vw, 96svh, 1080px); margin: 0 auto 64px }
     .mast, .row, .sources { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap }
@@ -43,6 +43,8 @@
       .mast > span { display: none }
     }
   </style>
+  <link rel="stylesheet" href="../finish.css?v=ed1d77825ed9">
+  <script defer src="../finish.js?v=cc519d634e25"></script>
 </head>
 <body class="cinema">
   <main>
@@ -50,10 +52,10 @@
       <div class="mast">
         <a class="brand" href="../"><img src="../mark.svg?v=183f61e9228e" width="30" height="30" alt="">Metal</a>
         <span>v0.1.0 · 2:15</span>
-        <a href="film.mp4?v=2295737e26d0" download="Metal-v0.1.0.mp4">Download film</a>
+        <a href="film.mp4?v=bfc4f269d811" download="Metal-v0.1.0.mp4">Download film</a>
       </div>
-      <video controls playsinline width="1080" height="810" preload="none" poster="cover.webp?v=1394143f8c7a" aria-label="Metal film with instrumental heavy metal and on-screen text. A text version follows.">
-        <source src="film.mp4?v=2295737e26d0" type="video/mp4">
+      <video controls playsinline width="1080" height="810" preload="none" poster="cover.webp?v=fb4d9a0fdd4d" aria-label="Metal film with instrumental heavy metal and on-screen text. A text version follows.">
+        <source src="film.mp4?v=bfc4f269d811" type="video/mp4">
       </video>
     </div>
     <h1>Inside Metal.</h1>
@@ -80,7 +82,7 @@
         <div class="sources"><a href="../#bank">Try −1</a><a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/bank/README.md">Proof</a><a href="round0.kn" download="round0.mlang">Before</a><a href="round1.kn" download="round1.mlang">After</a></div>
       </div>
       <div class="row">
-        <a href="#t=86"><time datetime="PT86S">1:26</time>How Metal tunes its search</a>
+        <a href="#t=86"><time datetime="PT86S">1:26</time>How Metal tuned its own search</a>
         <div class="sources"><a href="../#improve">Experiment</a></div>
       </div>
       <div class="row">
@@ -93,7 +95,7 @@
       </div>
       <div class="row">
         <a href="#t=106"><time datetime="PT106S">1:46</time>Vetro’s glass renderer</a>
-        <div class="sources"><a href="vetro.zip?v=1f3947030ab9" download>Lens source (.zip)</a><a href="https://github.com/ParkerrDev/vetro">Vetro</a></div>
+        <div class="sources"><a href="vetro.zip?v=bbb0567c5856" download>Lens source (.zip)</a><a href="https://github.com/ParkerrDev/vetro">Vetro</a></div>
       </div>
       <div class="row">
         <a href="#t=112"><time datetime="PT112S">1:52</time>Designing a wing</a>
@@ -118,15 +120,15 @@
       <p><time>1:05</time> I asked for a program that returns the distance from zero. It returned its input. That worked for 2 and 5. A proof attempt found −1. The program returned −1 when the right answer was 1.</p>
       <p><time>1:10</time> Metal added −1 as a test and replaced the line that returned the input with code that takes the larger of x and −x. The proof covers every integer input. The rule asks for absolute value from −1,000,000 to 1,000,000 inclusive and zero elsewhere.</p>
       <p><time>1:21</time> The film compares checking addition, list length and set union in Metal, Bend and Lean. The times include startup. The checkers give different guarantees. Metal times exclude the optional second check in Lean.</p>
-      <p><time>1:26</time> Metal tried 15 search settings. Eight new problems got 24 runs each at the same budget. The new settings gained 46 passes and lost 26, moving the total from 99 to 119 out of 192. Green squares mark retained passes, blue marks gains and pink marks losses. Those runs did not require a proof.</p>
+      <p><time>1:26</time> Metal tuned its own search by testing 15 settings. On eight new problems, the best setting raised the number of successful runs from 99 to 119 out of 192 at the same budget. Each row shows 24 runs on one problem. Green marks runs that succeeded both times, blue marks the 46 gains and copper marks the 26 losses. These runs tested examples without requiring a proof.</p>
       <p><time>1:32</time> Three items in a cart cost $12, $20 and $15. The query totals $47. Lower the limit from $50 to $40 and the compiler rejects the program before it runs. Next, two jobs tie. A change that picks the lower job ID makes job 7 win in either order.</p>
       <p><time>1:43</time> The same percentage rule builds for Linux, macOS and Windows on x86-64 and ARM64.</p>
       <p><time>1:46</time> The lens moving across the letters uses Vetro’s own Metal code. A spring controls its motion. A fragment shader bends the light at its edges. On Linux x86-64, Metal powers <a href="https://github.com/ParkerrDev/vetro/blob/ab7463c8a682e05aa958c9245469f7e05ec6ed22/engine/kern/operations.inc">31 CPU functions</a> and <a href="https://github.com/ParkerrDev/vetro/tree/ab7463c8a682e05aa958c9245469f7e05ec6ed22/engine/kern/fragment">all 19 fragment shaders</a> in Vetro’s glass renderer.</p>
-      <p><time>1:52</time> I fixed the wingspan at 12 m and the area at 18 m². Metal varied the width of the wing along its span. The search made 512 proposals and tried 474 distinct designs. The gold line follows the best score so far. An independent calculation on the meshes at the same lift coefficient gave 0.015292405 for the rectangular wing and 0.014330701 for the chosen wing. That is 6.29% less induced drag in this model. There was no flight test.</p>
+      <p><time>1:52</time> I fixed the wingspan at 12 m and the area at 18 m². Metal varied the width of the wing along its span. The search made 512 proposals and tried 474 distinct designs. The bronze line follows the best score so far. An independent calculation on the meshes at the same lift coefficient gave 0.015292405 for the rectangular wing and 0.014330701 for the chosen wing. That is 6.29% less induced drag in this model. There was no flight test.</p>
       <p><time>2:06</time> Build the distance program from its source. Run it on kitten and sitting. The program prints 3. Run the benchmarks at github.com/ParkerrDev/metal-lang.</p>
     </details>
   </main>
-  <script src="../bank.js?v=7d2a124d1f22"></script>
+  <script src="../bank.js?v=0a2de7b73923"></script>
   <script>
     const film = document.querySelector("video");
     const chapters = [...document.querySelectorAll(".row > a")];

@@ -21,7 +21,7 @@ select, input {
 #entries summary { display: grid; grid-template-columns: 162px 1fr 130px 18px; gap: 20px; align-items: start; font-size: 16px; letter-spacing: 0; line-height: 1.5; padding-block: 22px }
 .key, .status { font: 13px/24px var(--mono); color: var(--soft) }
 .status { text-align: right }
-[data-status="BLOCKED"] { color: #945203 }
+[data-status="BLOCKED"] { color: #77502c }
 [data-status="PASS"] { color: var(--win) }
 #entries p { padding-left: 182px; max-width: 860px; font-size: 15px; overflow-wrap: anywhere }
 #entries > p { padding: 28px 0 }
@@ -37,7 +37,7 @@ select, input {
 }
 
 @media (prefers-color-scheme: dark) {
-  [data-status="BLOCKED"] { color: #ffbc74 }
+  [data-status="BLOCKED"] { color: #dfb285 }
 }
 
 header nav { margin-left: auto }

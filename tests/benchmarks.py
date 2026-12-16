@@ -2788,7 +2788,8 @@ class Pilot(unittest.TestCase):
             path = Path("docs", name)
             page = Page()
             page.feed(path.read_text())
-            for asset in assets:
+            root = "../" if "/" in name else ""
+            for asset in (*assets, root + "finish.css", root + "finish.js"):
                 digest = sha256((path.parent / asset).read_bytes()).hexdigest()[:12]
                 expected = f"{asset}?v={digest}"
                 links = [link for link in page.links if link.partition("?")[0] == asset]

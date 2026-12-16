@@ -394,11 +394,6 @@ header {background:linear-gradient(#101216,#060709);color:white;border-color:#2a
   border-radius:1px;
   background-image:linear-gradient(104deg,#fff1 20%,#ffffff42 46%,transparent 60%,#0001 100%);
 }
-#export,.tabs button[aria-pressed=true] {
-  background:linear-gradient(115deg,#b9c2d0,#fafbfd 35%,#c6ced9 58%,#f2f4f7);
-  color:#101216;border-color:#b8bec6;box-shadow:inset 0 1px #fff,inset 0 -1px #87919f;
-}
-#export:hover {filter:brightness(1.07)}
 @media(max-width:760px) {
   #charts {margin-block:26px}
   .chart+.chart {border:0;border-top:1px solid var(--line)}

@@ -16,9 +16,9 @@
   --ink: #111318;
   --soft: #48484e;
   --line: #dedee2;
-  --accent: #b52519;
-  --accent-hover: #8a2016;
-  --accent-wash: #fff1ef;
+  --accent: #89502e;
+  --accent-hover: #69391f;
+  --accent-wash: #f6eae0;
   --border: #ceced3;
   --dots: #e4e4e7;
   --muted: #626269;
@@ -40,9 +40,9 @@
     --ink: #f7f7f8;
     --soft: #bcbcc3;
     --line: #28282c;
-    --accent: #ff695d;
-    --accent-hover: #ff9287;
-    --accent-wash: #311917;
+    --accent: #e5a67b;
+    --accent-hover: #ffd4ae;
+    --accent-wash: #342419;
     --border: #37373c;
     --dots: #39393e;
     --muted: #a1a1aa;
@@ -87,7 +87,6 @@ nav .i, .textlink .i { width: 14px; height: 14px }
 #open-search { font-weight: 400; padding-right: 6px; color: var(--soft) }
 #open-search .i { width: 16px; height: 16px }
 #open-search kbd { margin-left: 26px; border: 1px solid var(--line); padding: 3px 5px; font: 11px var(--mono); border-radius: 4px }
-#open-search:hover { background: var(--accent-wash) }
 #site-search {
   width: min(560px, 92%); padding: 0; margin: 12vh auto auto; border: 1px solid var(--line);
   border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: 0 20px 80px #0002;
@@ -145,7 +144,6 @@ h2 { font-size: clamp(40px, 4.2vw, 56px); line-height: 1.04; margin: 16px 0 24px
 .switch { padding: 3px; border-radius: 8px; background: var(--inset); font-family: var(--mono) }
 .switch button { border-radius: 5px; min-height: 36px; min-width: 50px }
 button:hover { color: var(--ink) }
-.switch [aria-pressed="true"] { color: var(--ink); background: var(--paper); box-shadow: 0 1px 3px #19141e1a }
 .source { padding: 28px 26px 18px }
 pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere }
 code, pre { font: 15px/1.7 var(--mono); letter-spacing: -.025em; color: var(--ink) }
@@ -218,9 +216,8 @@ summary:hover { color: var(--accent) }
 .shell .switch button { padding-inline: 12px }
 #copy-code {
   gap: 7px; justify-content: center; min-width: 91px; min-height: 38px; font-size: 14px;
-  font-weight: 550; border-radius: 10px; background: var(--accent); color: var(--paper);
+  font-weight: 550;
 }
-#copy-code:hover { background: var(--accent-hover) }
 #agent-prompt, #terminal-setup { padding: var(--pad); overflow-wrap: anywhere }
 #agent-prompt { white-space: pre-wrap; line-height: 1.65; color: var(--ink) }
 #agent-prompt code { color: var(--ink); white-space: nowrap }
@@ -874,13 +871,13 @@ html:has(.film[open]) { overflow: hidden }
 /* The masthead and the wordmark sit on the same black surface in both themes. */
 :root {
   --polish: linear-gradient(110deg,#9aa2af 0%,#f9fafc 17%,#c3c9d2 48%,white 61%,#a8b0bc 95%);
-  --steel: linear-gradient(177deg,#fff,#d5d9df 47%,#a1a8b2 51%,#e0e4ea 100%);
+  --copper: linear-gradient(169deg,#fbdabd,#ad7049 42%,#f9d8b5 53%,#c98a61 69%,#8e5532);
   --hairline: linear-gradient(90deg,transparent,#7e869355 24%,#e9f2ff9e 50%,#7e869355 76%,transparent);
   --gap: clamp(58px,7vw,100px);
 }
 header.container, .stage, .mast {
   color-scheme: dark; --bg: #050607; --ink: #f9f9fa; --paper: #111317;
-  --accent: #ff5146; --line: #2b2d31; --soft: #c6c9ce; --accent-wash: #212329;
+  --accent: #e5a67b; --accent-hover: #ffdbbc; --line: #2b2d31; --soft: #c6c9ce; --accent-wash: #212329;
   color: var(--ink); background: var(--bg);
 }
 header.container {
@@ -908,7 +905,7 @@ header .github img { filter: brightness(0) invert(1) }
   font: 12px var(--mono); color: #c0c4ca; white-space: nowrap;
   display: flex; align-items: center; gap: 7px; margin-left: -6px; min-height: 42px;
 }
-.build-label::before { content: ""; width: 5px; height: 5px; background: #ff4b3c; border-radius: 50%; box-shadow: 0 0 8px #ff443388 }
+.build-label::before { content: ""; width: 5px; height: 5px; background: radial-gradient(circle at 35% 27%,#fff1db,#da9565 55%,#945939); border-radius: 50%; box-shadow: 0 0 8px #cf885e80 }
 .build-label span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%) }
 .build-label:hover { color: white }
 .stage {
@@ -967,16 +964,10 @@ header .github img { filter: brightness(0) invert(1) }
   height: 48px; border-radius: 5px; gap: 11px; font-size: 15px; letter-spacing: -.02em;
   font-weight: 590; padding: 0 23px; justify-content: center; white-space: nowrap;
 }
-.pitch .primary, #run-abs, #copy-code {
-  color: #090b10; background: var(--polish); background-size: 170% 100%; background-position: 25% 50%;
-  border: 1px solid #f1f3f6; box-shadow: inset 0 1px white,inset 0 -1px #67717e,0 2px 8px #0003;
-}
 .pitch .primary { min-width: 163px }
-.pitch .primary:hover, #run-abs:hover, #copy-code:hover { background-position: 90% 50% }
 .pitch .primary .i { width: 19px; height: 19px; stroke-width: 2.1 }
-#watch { border: 1px solid #42464c; background: linear-gradient(#191b1f,#101114); box-shadow: inset 0 1px #ffffff0f }
-#watch:hover { color: white; border-color: #a3a8b2 }
-#watch time { font: 12px var(--mono); color: #a6abb3 }
+#watch time { font: 12px var(--mono); color: #d1d7df }
+#watch svg { color: var(--accent) }
 .records {
   text-align: left; position: relative; width: min(88%,1120px); display: grid; grid-template-columns: repeat(3,1fr);
   margin: clamp(55px,5.7vw,88px) auto 0; padding-block: clamp(32px,3.1vw,46px) clamp(38px,4vw,57px);
@@ -990,7 +981,7 @@ header .github img { filter: brightness(0) invert(1) }
 }
 .records span::before, .label::before {
   content: ""; width: 15px; height: 10px; display: inline-block; transform: skewX(-23deg);
-  background: repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 6px); color: #ff4b3d;
+  background: var(--copper); mask: repeating-linear-gradient(90deg,black 0 3px,transparent 3px 6px);
 }
 .records .i { width: 15px; height: 15px; transform: rotate(-45deg); color: #92969c }
 .records a:hover .i { color: white; transform: translate(2px,-2px) rotate(-45deg) }
@@ -1002,7 +993,9 @@ header .github img { filter: brightness(0) invert(1) }
 .records em { font-style: normal; font-size: clamp(13px,1vw,16px); color: #a9aeb6; line-height: 1.5; letter-spacing: -.016em }
 @supports (background-clip: text) {
   .records strong, .records small {
-    color: transparent; background: linear-gradient(164deg,#a4acb6 1%,#fff 33%,#dae0e6 66%,#929eae 80%,#f9fafc);
+    color: transparent;
+    background: linear-gradient(111deg,transparent calc(var(--shine-x,67%) - 22%),#fff var(--shine-x,67%),transparent calc(var(--shine-x,67%) + 12%)),
+      linear-gradient(164deg,#a4acb6 1%,#fff 33%,#dae0e6 66%,#929eae 80%,#f9fafc);
     background-clip: text;
   }
 }
@@ -1010,7 +1003,7 @@ header .github img { filter: brightness(0) invert(1) }
   .ingot canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
   .ingot:has(canvas) img { opacity: 0 }
   .ingot:has(canvas)::after { display: none }
-  .records .i, .pitch .actions a, #run-abs, #copy-code { transition: transform .2s,border-color .2s,background-position .38s }
+  .records .i { transition: transform .2s }
 }
 @media (max-width: 1140px) {
   #navigation { gap: 16px; font-size: 13px }
@@ -1055,7 +1048,7 @@ header .github img { filter: brightness(0) invert(1) }
   .records span { font-size: 11px; gap: 8px; letter-spacing: .045em }
   .records em { font-size: 12px }
   .records .i { width: 13px; height: 13px }
-  .records span::before { height: 9px; width: 10px; background-size: 5px; background-image: linear-gradient(90deg,#ff5146 50%,transparent 50%) }
+  .records span::before { height: 9px; width: 10px; mask-size: 5px; mask-image: linear-gradient(90deg,black 50%,transparent 50%) }
 }
 @media (max-width: 400px) {
   .pitch .actions a { padding-inline: 12px; gap: 7px }
@@ -1073,7 +1066,7 @@ header .github img { filter: brightness(0) invert(1) }
 
 /* Measurement and code surfaces */
 .label { color: var(--muted); font-weight: 600; letter-spacing: .1em }
-.label::before { margin: 0 11px 0 2px; vertical-align: -.02em; color: var(--accent) }
+.label::before { margin: 0 11px 0 2px; vertical-align: -.02em }
 #example, .probe, .directory { border-top: 1px solid var(--line); padding-block: var(--gap); margin-top: 0 }
 #example { max-width: 1280px }
 #example > p:first-of-type { max-width: 62ch }
@@ -1089,9 +1082,7 @@ header .github img { filter: brightness(0) invert(1) }
 .panel { box-shadow: 0 6px 24px #00000008; border-color: var(--border) }
 .plot-head { padding: 12px 16px; gap: 12px }
 .switch { padding: 4px }
-.switch button[aria-pressed=true], .switch button[aria-pressed=true]:hover {
-  background: var(--polish); color: #0b0d11; border-radius: 2px; box-shadow: 0 1px 2px #0003;
-}
+.switch button[aria-pressed=true] { border-radius: 2px }
 #copy-code { height: 38px; padding-inline: 14px; font-size: 14px }
 #distance { border-top: 0; padding-block: var(--gap) }
 #distance h2 { max-width: 10ch }
