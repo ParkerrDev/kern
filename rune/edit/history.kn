@@ -1,0 +1,265 @@
+  # Includes clipboard.kn. The caller owns edit_text and edit_ranges.
+  # Keep the primary pair first, then secondary pairs in document order.
+  words history_offsets[129];
+  var history_cursor;
+  var history_depth;
+  var history_size;
+  var history_count;
+  var history_run;
+  include "rune/edit/clipboard.kn"
+
+  proc history_break() {
+    history_run=0;
+    return 0;
+  }
+
+  proc history_clear() {
+    var i=0;
+    while i<len(history_data) {
+      history_data[i]=0;
+      i+=1;
+    }
+    i=0;
+    while i<len(history_shadow) {
+      history_shadow[i]=0;
+      i+=1;
+    }
+    history_cursor=0;
+    history_depth=0;
+    history_size=0;
+    history_count=0;
+    return history_break();
+  }
+
+  proc history_ranges(n,count) {
+    if count<1 || count>len(edit_ranges)/2 { return 0; }
+    var i=0;
+    while i<2*count {
+      let pos=edit_ranges[i];
+      if pos<0 || pos>n || paste_floor(n,pos)!=pos { return 0; }
+      i+=1;
+    }
+    return 1;
+  }
+
+  proc history_open(n,count,secure) {
+    if secure!=0 || n<0 || n>len(edit_text) || n>len(history_shadow) { return -1; }
+    if utf8(edit_text,0,n)!=n || history_ranges(n,count)==0 { return -1; }
+    history_clear();
+    copybytes(history_shadow,0,edit_text,0,n);
+    history_size=n;
+    history_count=count;
+    return n;
+  }
+
+  # A replacement by the host invalidates both directions, including
+  # changes outside the last splice. Reopen on the new document.
+  proc history_current(n) {
+    if history_count==0 || n<0 || n>len(edit_text) { return 0; }
+    if n!=history_size || cmpbytes(edit_text,0,history_shadow,0,n)!=0 {
+      history_clear();
+      return 0;
+    }
+    return 1;
+  }
+
+  # A packed step starts with five u32 fields: common prefix length,
+  # removed and inserted lengths, before and after caret counts.
+  # Then come prior pairs, final positions, removed bytes and new bytes.
+  proc history_middle(p) {
+    return p+20+8*load32(history_data,p+12)+4*load32(history_data,p+16);
+  }
+
+  proc history_move(redo,n,readonly,secure) {
+    if readonly!=0 || secure!=0 || redo<0 || redo>1 { return -1; }
+    if history_current(n)==0 { return -1; }
+    history_break();
+    let index=history_cursor+redo-1;
+    if index<0 || index>=history_depth { return -1; }
+    let p=history_offsets[index];
+    let start=load32(history_data,p);
+    let removed=load32(history_data,p+4);
+    let inserted=load32(history_data,p+8);
+    let before=load32(history_data,p+12);
+    var old=inserted;
+    var size=removed;
+    var data=history_middle(p);
+    history_count=before;
+    if redo!=0 {
+      old=removed;
+      size=inserted;
+      data+=removed;
+      history_count=load32(history_data,p+16);
+    }
+    copybytes(edit_text,start+size,edit_text,start+old,n-start-old);
+    copybytes(edit_text,start,history_data,data,size);
+    var i=0;
+    while i<history_count {
+      if redo==0 {
+        edit_ranges[2*i]=load32(history_data,p+20+8*i);
+        edit_ranges[2*i+1]=load32(history_data,p+24+8*i);
+      } else {
+        let pos=load32(history_data,p+20+8*before+4*i);
+        edit_ranges[2*i]=pos;
+        edit_ranges[2*i+1]=pos;
+      }
+      i+=1;
+    }
+    history_cursor=index+redo;
+    history_size=n-old+size;
+    copybytes(history_shadow,0,edit_text,0,history_size);
+    return history_size;
+  }
+
+  proc history_joins(count) {
+    if history_run==0 || history_cursor==0 || history_cursor!=history_depth { return 0; }
+    let p=history_offsets[history_cursor-1];
+    if load32(history_data,p+16)!=count { return 0; }
+    let at=p+20+8*load32(history_data,p+12);
+    var i=0;
+    while i<count {
+      let pos=load32(history_data,at+4*i);
+      if edit_ranges[2*i]!=pos || edit_ranges[2*i+1]!=pos { return 0; }
+      i+=1;
+    }
+    return 1;
+  }
+
+  # Recover the start of a typing run in scratch. Keep the live text
+  # and the original step intact until the joined step fits.
+  proc history_original(n,p) {
+    let start=load32(history_data,p);
+    let removed=load32(history_data,p+4);
+    let inserted=load32(history_data,p+8);
+    copybytes(history_shadow,start+removed,edit_text,start+inserted,n-start-inserted);
+    copybytes(history_shadow,start,history_data,history_middle(p),removed);
+    return n-inserted+removed;
+  }
+
+  # Drop redo and evict only as many oldest records as necessary.
+  # When joining, retain the previous header and its before pairs.
+  proc history_reserve(index,width,retained) {
+    let end=history_offsets[index];
+    var limit=len(history_data);
+    if limit>1048576 { limit=1048576; }
+    if width>limit { limit=width; }
+    var evicted=0;
+    while index-evicted>=128 || end-history_offsets[evicted]+width>limit {
+      evicted+=1;
+    }
+    let skip=history_offsets[evicted];
+    if skip!=0 {
+      copybytes(history_data,0,history_data,skip,end-skip+retained);
+      var i=0;
+      while i<=index-evicted {
+        history_offsets[i]=history_offsets[i+evicted]-skip;
+        i+=1;
+      }
+    }
+    history_cursor=index-evicted+1;
+    history_depth=history_cursor;
+    history_offsets[history_cursor]=end-skip+width;
+    return end-skip;
+  }
+
+  proc history_stop(i) {
+    let primary=edit_stops[2];
+    if i==0 { return edit_stops[primary+3]; }
+    if i<=primary { return edit_stops[i+2]; }
+    return edit_stops[i+3];
+  }
+
+  proc history_record(n,count,total,combined) {
+    let index=history_cursor-combined;
+    var prior=n;
+    var before=count;
+    var retained=0;
+    if combined!=0 {
+      let last=history_offsets[index];
+      prior=history_original(n,last);
+      before=load32(history_data,last+12);
+      retained=20+8*before;
+    }
+    # Move both cuts out of the middle of any UTF-8 scalar.
+    var start=0;
+    while start<prior && start<total && history_shadow[start]==edit_result[start] { start+=1; }
+    while start>0 && start<prior && bit(history_shadow[start],192)==128 { start-=1; }
+    var tail=0;
+    while tail<prior-start && tail<total-start && history_shadow[prior-tail-1]==edit_result[total-tail-1] {
+      tail+=1;
+    }
+    while tail>0 && bit(history_shadow[prior-tail],192)==128 { tail-=1; }
+    let removed=prior-start-tail;
+    let inserted=total-start-tail;
+    let after=edit_stops[1];
+    let width=20+8*before+4*after+removed+inserted;
+    if width>len(history_data) {
+      copybytes(history_shadow,0,edit_text,0,n);
+      return -1;
+    }
+    let p=history_reserve(index,width,retained);
+    store32(history_data,p,start);
+    store32(history_data,p+4,removed);
+    store32(history_data,p+8,inserted);
+    store32(history_data,p+12,before);
+    store32(history_data,p+16,after);
+    var i=0;
+    if combined==0 {
+      while i<2*before {
+        store32(history_data,p+20+4*i,edit_ranges[i]);
+        i+=1;
+      }
+    }
+    i=0;
+    while i<after {
+      store32(history_data,p+20+8*before+4*i,history_stop(i));
+      i+=1;
+    }
+    let data=history_middle(p);
+    copybytes(history_data,data,history_shadow,start,removed);
+    copybytes(history_data,data+removed,edit_result,start,inserted);
+    return 0;
+  }
+
+  # Paste, copy, cut or simultaneous typing. Only paste routes LF parts.
+  proc history_edit(op,n,m,count,single,readonly,secure) {
+    if op<0 || op>3 || secure!=0 || single<0 || single>1 { return -1; }
+    if readonly!=0 && (readonly!=1 || op!=1) { return -1; }
+    if history_current(n)==0 || history_ranges(n,count)==0 { return -1; }
+    if op==1 { return edit_clipboard(1,n,0,count,single,readonly,secure); }
+    let groups=edit_prepare(n,count);
+    if groups<0 { return -1; }
+    var size=0;
+    var route=0;
+    if op==2 {
+      if edit_copy_size(groups)>len(edit_clip) { return -1; }
+    } else {
+      if m<0 || m>len(edit_clip) || m>len(edit_clean) { return -1; }
+      if utf8(edit_clip,0,m)!=m { return -1; }
+      size=paste_clean(m,single);
+      if op==0 { route=1; }
+    }
+    let total=edit_replace(n,size,groups,route);
+    if total<0 || total>len(edit_text) || total>len(history_shadow) { return -1; }
+    if total!=n || cmpbytes(edit_text,0,edit_result,0,n)!=0 {
+      var combined=0;
+      if op==3 { combined=history_joins(count); }
+      if history_record(n,count,total,combined)<0 { return -1; }
+      if op==3 { history_run=1; }
+    }
+    if op!=3 { history_break(); }
+    var result=total;
+    if op==2 { result=edit_copy_out(groups); }
+    copybytes(edit_text,0,edit_result,0,total);
+    copybytes(history_shadow,0,edit_result,0,total);
+    history_size=total;
+    history_count=edit_stops[1];
+    var i=0;
+    while i<history_count {
+      let pos=history_stop(i);
+      edit_ranges[2*i]=pos;
+      edit_ranges[2*i+1]=pos;
+      i+=1;
+    }
+    return result;
+  }

@@ -90,9 +90,9 @@
   }
 
   # Stage all fallible checks before publishing any result bytes or stops.
-  proc edit_apply(n,size,groups) {
+  proc edit_replace(n,size,groups,route) {
     if groups+3>len(edit_stops) { return -1; }
-    let split=countbyte(edit_clean,0,size,10)+1==groups;
+    let split=route!=0 && countbyte(edit_clean,0,size,10)+1==groups;
     var total=n;
     var k=0;
     while k<3*groups {
@@ -130,19 +130,11 @@
     return total;
   }
 
-  # 0 pastes, 1 copies and 2 cuts. Check permissions before reading text.
-  proc edit_clipboard(op,n,m,count,single,readonly,secure) {
-    if op<0 || op>2 || secure!=0 || readonly<0 || readonly>1 || single<0 || single>1 { return -1; }
-    if readonly==1 && op!=1 { return -1; }
-    let groups=edit_prepare(n,count);
-    if groups<0 { return -1; }
-    if op==0 {
-      if m<0 || m>len(edit_clip) || m>len(edit_clean) { return -1; }
-      if utf8(edit_clip,0,m)!=m { return -1; }
-      return edit_apply(n,paste_clean(m,single),groups);
-    }
+  proc edit_apply(n,size,groups) {
+    return edit_replace(n,size,groups,1);
+  }
 
-    # Copy returns the clipboard length. Cut also publishes the new document.
+  proc edit_copy_size(groups) {
     var size=0;
     var k=0;
     while k<3*groups {
@@ -151,8 +143,10 @@
       size+=width;
       k+=3;
     }
-    if size>len(edit_clip) { return -1; }
-    if op==2 && edit_apply(n,0,groups)<0 { return -1; }
+    return size;
+  }
+
+  proc edit_copy_out(groups) {
     var dst=0;
     var i=0;
     while i<3*groups {
@@ -168,5 +162,24 @@
       }
       i+=3;
     }
-    return size;
+    return dst;
+  }
+
+  # 0 pastes, 1 copies and 2 cuts. Check permissions before reading text.
+  proc edit_clipboard(op,n,m,count,single,readonly,secure) {
+    if op<0 || op>2 || secure!=0 || readonly<0 || readonly>1 || single<0 || single>1 { return -1; }
+    if readonly==1 && op!=1 { return -1; }
+    let groups=edit_prepare(n,count);
+    if groups<0 { return -1; }
+    if op==0 {
+      if m<0 || m>len(edit_clip) || m>len(edit_clean) { return -1; }
+      if utf8(edit_clip,0,m)!=m { return -1; }
+      return edit_apply(n,paste_clean(m,single),groups);
+    }
+
+    # Copy returns the clipboard length. Cut also publishes the new document.
+    let size=edit_copy_size(groups);
+    if size>len(edit_clip) { return -1; }
+    if op==2 && edit_apply(n,0,groups)<0 { return -1; }
+    return edit_copy_out(groups);
   }

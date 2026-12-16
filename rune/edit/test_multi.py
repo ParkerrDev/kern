@@ -86,14 +86,14 @@ def normalize(text, ranges):
     return merged
 
 
-def reference(text, clip, ranges, single):
+def reference(text, clip, ranges, single, *, route=True):
     merged = normalize(text, ranges)
     if single:
         clip = clip.translate(dict.fromkeys(map(ord, "\r\n\u2028\u2029")))
     else:
         clip = clip.replace("\r\n", "\n")
     inserts = clip.split("\n")
-    if len(inserts) != len(merged):
+    if not route or len(inserts) != len(merged):
         inserts = [clip] * len(merged)
     # Carry anchors as suffix lengths while replacing right to left.
     suffixes = []

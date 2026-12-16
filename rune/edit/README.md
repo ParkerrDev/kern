@@ -129,10 +129,118 @@ linear for ordered ranges.
 This implements [copy and cut](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/input.rs#L240-L244)
 and [plain paste](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/multi_caret/edit.rs#L126-L145)
 for ordinary text. The host controls permissions, clipboard access and
-undo. Rich marks, pills, display transforms and Rune's optional length
+undo unless it uses the history library below. Rich marks, pills, display transforms and Rune's optional length
 budgets remain open.
 
+## Undo and redo
+
+Type `X` and `Y` at two carets. One undo restores both original positions
+and the text. Redo reinstates both insertions. This example prints
+`aXY|bXY`. The first pair in `edit_ranges` is primary, even when it is
+last in the document.
+
+```metal
+task {
+  buf edit_text[64];
+  buf edit_clip[64];
+  buf edit_clean[64];
+  buf edit_result[64];
+  words edit_ranges[4];
+  words edit_work[6];
+  words edit_stops[5];
+  buf history_shadow[64];
+  buf history_data[1024];
+  include "rune/edit/history.kn"
+
+  proc main() {
+    edit_text[0]=97;
+    edit_text[1]=124;
+    edit_text[2]=98;
+    let n=3;
+    edit_ranges[0]=3;
+    edit_ranges[1]=3;
+    edit_ranges[2]=1;
+    edit_ranges[3]=1;
+    if history_open(n,2,0)<0 { return 1; }
+    edit_clip[0]=88;
+    if history_edit(3,n,1,2,0,0,0)!=5 { return 2; }
+    edit_clip[0]=89;
+    if history_edit(3,5,1,2,0,0,0)!=7 { return 3; }
+    if history_move(0,7,0,0)!=n { return 4; }
+    if edit_ranges[0]!=3 || edit_ranges[2]!=1 { return 5; }
+    if history_move(1,n,0,0)!=7 { return 6; }
+    write(1,edit_text,0,history_size);
+    return 0;
+  }
+}
+```
+
+[The history library](history.kn) includes the clipboard helpers. Supply a
+valid UTF-8 document and at least one anchor/focus pair at scalar boundaries.
+The editor preserves the direction of selections. Undo restores the original
+pairs, including any that collapsed together after cutting adjacent spans.
+
+- `history_open(n,count,secure)` starts a new document and returns its byte
+  length. Keep `history_shadow` at least as large as `edit_text`.
+- `history_edit(op,n,m,count,single,readonly,secure)` uses the same arguments
+  and returns as the clipboard operation. Pass 3 for typing. A typed LF goes
+  to every caret. Paste alone distributes lines. Copy leaves history alone.
+  Cut returns the clipboard size. Paste and typing return the new text size.
+- After a successful text operation, read `history_size` bytes from
+  `edit_text` and `history_count` pairs from `edit_ranges`. For a selection
+  change, supply new pairs and their count on the next edit. Call
+  `history_break()` on focus changes and pointer selection to end a typing
+  run. Consecutive typing joins only when all prior positions match.
+- `history_move(redo,n,readonly,secure)` uses 0 for undo or 1 for redo
+  and returns the restored size. The counts available in each direction
+  are `history_cursor` and `history_depth - history_cursor`. A change to
+  text after undo discards redo. A selection change alone preserves it.
+- `history_clear()` zeros the log and shadow and closes the document.
+  The caller retains the live text, clipboard and scratch. Clear history
+  before switching to a secure field. This library rejects secure fields
+  and permits only copy on a read-only field.
+
+Failure returns `-1`. This includes an empty stack, invalid boundaries or
+a step too large for the supplied buffers. No failed edit publishes text,
+selections or clipboard bytes. The work buffers, including `edit_result`
+and `edit_stops`, are scratch. If the live document length or bytes no
+longer match the shadow, the editor drops stale history and requires
+another `history_open`. Only the library writes the log, offsets and shadow.
+
+Each step stores 20 header bytes, eight bytes per original pair, four per
+final position and both changed byte spans. The spans exclude a common
+prefix and suffix cut at scalar boundaries. A change far apart at two
+carets can therefore store unchanged bytes between them. Reserve space
+for the largest step in `history_data`. The editor trims oldest steps to
+128 entries and 1 MiB, keeping a larger newest step if it fits the buffer.
+A smaller buffer lowers the byte limit. Compaction moves the retained
+records. Checking the shadow and finding the changed span take linear time
+in the document length.
+
+The upstream references cover [plain-text history](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/history.rs#L312-L353),
+[restoration](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/history/edit.rs#L278-L303)
+and [multi-caret examples](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/multi_caret_tests.rs#L37-L131).
+The packed byte budget differs from Rune's allocation accounting. Rich
+attributes, deletion runs, explicit groups, composition cancellation,
+display transforms and persistent history remain open.
+
 ## Checks
+
+Run `python3 -B -m rune.edit.test_history --wasm` to replay both history
+examples and 10,277 operations per build on the five configurations below.
+The [snapshot oracle](test_history.py) compares text, directed selections,
+clipboard bytes, typing runs, undo and redo counts and packed sizes. It
+also checks capacity failures, stale documents and a newest step over 1 MiB.
+
+Run `lean -j1 -DwarningAsError=true proofs/EditHistory.lean` to check
+[the splice and storage model](../../proofs/EditHistory.lean). Given valid
+splits and recorded positions, it proves undo and redo recover each state,
+including the initial and final states of a joined run. It also checks
+caret order, offsets, room for restoration and compaction bounds. It
+assumes correct split discovery, encoding and metadata. The replay tests
+exercise those assumptions and the generated code. The 13 history theorems
+and eight multi-edit theorems use only propositional extensionality and
+quotient soundness. Neither module depends on classical choice.
 
 Run `python3 -B -m rune.edit.test_multi --wasm` to compare the native
 builds with and without optimization on Linux x86-64 and emulated Arm64

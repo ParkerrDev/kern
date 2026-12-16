@@ -85,7 +85,7 @@ Each row is a piece of an upstream library. The tests exercise external laws and
 | [Justification](justify) | Space and tracking adjustments, residual width and line fitness |
 | [Input composition](ime) | Preedit events, UTF-8 cursor boundaries and clause targets |
 | [Clipboard](clipboard) | Plain-text copy and cut plans, sanitization and multi-caret paste routing |
-| [Editing](edit) | Multi-caret UTF-8 copy, cut and paste, paired edit planning and selection snapping |
+| [Editing](edit) | Multi-caret UTF-8 copy, cut, paste, typing, undo and redo, paired edit planning and selection snapping |
 | [Text field](field) | Key dispatch, caret and word motion, Backspace clusters and single-caret edits, replayed against 93,600 upstream keys |
 | [Anchored overlays](anchor) | Popover and menu placement with side and alignment flips, and fit bounds, replayed against 4,200 upstream placements |
 | [Stick to bottom](stick) | Bottom following, scroll anchoring and the tail gap, replayed against 2,200 commits through the upstream runtime |
@@ -96,4 +96,4 @@ Run `make rune-test` with Z3, `qemu-aarch64-static`, Lean 4, Clang, pkg-config a
 
 The [inventory](upstream.json) records 81 workspace members with 7,512 Rust files at the pinned revision. It includes dependency edges, Git trees and the upstream [MIT license](LICENSE). Run `python3 -B rune/inventory.py --check` offline, or add `--source /path/to/rune` to compare with the pinned Git objects. The file counts measure upstream scope. Counting functions, files or passing tests would overstate compatibility.
 
-The port still needs a general component tree and event lifecycle, complete layout, full text shaping and input methods, multi-range undo and rich editing, fonts and image decoding, GPU presentation, OS accessibility adapters, platform services, the rest of the examples and broader native window support. Each subsystem needs tests against upstream behavior including invalid input, focus order, scale and reduced motion. Upstream workspace members remain open until the port supports their full API and passes independent parity checks.
+The port still needs a general component tree and event lifecycle, complete layout, full text shaping and input methods, rich editing and persistent history, fonts and image decoding, GPU presentation, OS accessibility adapters, platform services, the rest of the examples and broader native window support. Each subsystem needs tests against upstream behavior including invalid input, focus order, scale and reduced motion. Upstream workspace members remain open until the port supports their full API and passes independent parity checks.

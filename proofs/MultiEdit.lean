@@ -36,7 +36,7 @@ theorem extent (tail : Bytes) (ps : List Part) :
   | nil => simp [before, afterEdit, removed, inserted]
   | cons p ps ih =>
     simp only [before, afterEdit, removed, inserted, List.length_append]
-    omega
+    constructor <;> omega
 
 /- The clipboard is either repeated at each caret or separated by one
    LF between successive lines. No separator follows the final line. -/
@@ -127,9 +127,9 @@ theorem bounded (tail : Bytes) (ps : List Part) (dst cap : Nat)
     intro pos h
     rw [stops] at h
     rcases List.mem_cons.mp h with eq | rest
-    · omega
+    · constructor <;> omega
     · have b := ih (dst + p.gap.length + p.inserted.length) (by omega) pos rest
-      omega
+      constructor <;> omega
 
 /- A caret after the next replacement lies exactly at the end of
    the emitted prefix. It duplicates its predecessor precisely when
@@ -139,6 +139,12 @@ theorem caret (dst : Nat) (p : Part) (ps : List Part) (tail : Bytes) :
     pos + (afterEdit tail ps).length = dst + (afterEdit tail (p :: ps)).length ∧
     (pos = dst ↔ p.gap = [] ∧ p.inserted = []) := by
   simp only [afterEdit, List.length_append, ← List.length_eq_zero_iff]
-  omega
+  constructor
+  · omega
+  · constructor
+    · intro h
+      constructor <;> omega
+    · intro h
+      omega
 
 end MultiEdit
