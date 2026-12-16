@@ -403,7 +403,13 @@ help:
     mov rax,[mode]
     or rax,[wasm_target]
     or rax,[w_chunks]
-    jz help
+    jnz 9f
+    # Native check can validate a standalone stream without writing it.
+    cmp qword ptr [allow_io],1
+    jne help
+    mov rax,[symbols_base]
+    or rax,[show_assumptions]
+    jnz help
 9:
     call wasm_profile
     cmp qword ptr [module_mode],0
@@ -584,16 +590,24 @@ help:
 .Lordinary_verify:
     call verify
 .Ltask_checked:
-    # Check and build share the final Wasm encoding limits.
+    # Check and build share the final encoding limits. A native stream
+    # needs the immutable tables, entry and checksum to fit as well.
+    cmp qword ptr [mode],0
+    jne .Lpublish_checks
     cmp qword ptr [wasm_target],0
+    jne .Lcheck_wasm
+    cmp qword ptr [stream_mode],0
     je .Lpublish_checks
+    mov qword ptr [ghost],0
+    call finish_lists
+    call task_finish
+    jmp .Lpublish_checks
+.Lcheck_wasm:
     mov rax,[w_simd]
     or rax,[w_export_count]
     or rax,[stream_mode]
     test rax,rax
     je .Lpublish_checks
-    cmp qword ptr [mode],0
-    jne .Lpublish_checks
     call wasm_finish
 .Lpublish_checks:
     cmp qword ptr [show_assumptions],0

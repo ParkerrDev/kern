@@ -1,0 +1,441 @@
+# The first line selects P (pick), S (sums), A (above), G (sumgt) or M (mean).
+# Arguments and data fields are separated by tabs.
+task {
+  buf data[16777217];
+  buf out[24];
+  buf digits[800];
+  var pos;
+  buf slots[1048576];
+  buf names[8388608];
+  words occupied[131072];
+  words cuts[131073];
+  words counts[131072];
+  words sums[131072];
+  var distinct;
+  var mode;
+  var fields;
+  words wanted[64];
+  words values[64];
+  var invalid;
+  var highest;
+
+  # Compare signed fixed-point values as exact billionths.
+  proc fixed(at, end) {
+    var p = at;
+    if p < end && data[p] == 45 {
+      p += 1;
+    }
+    let dot = findbyte(data, p, end - p, 46);
+    if dot == p || dot - p > 9 || data[p] == 45 {
+      invalid = 1;
+      return 0;
+    }
+    var x = parse64(data, p, dot - p) * 1000000000;
+    if dot < end {
+      let n = end - dot - 1;
+      if n < 1 || n > 9 || data[dot + 1] == 45 {
+        invalid = 1;
+        return 0;
+      }
+      var part = parse64(data, dot + 1, n);
+      var i = n;
+      while i < 9 {
+        part *= 10;
+        i += 1;
+      }
+      x += part;
+    }
+    if p != at {
+      return -x;
+    }
+    return x;
+  }
+
+  proc header(end) {
+    if end < 3 || data[1] != 9 {
+      return 2;
+    }
+    mode = data[0];
+    if mode != 80 && mode != 83 && mode != 65 && mode != 71 && mode != 77 {
+      return 2;
+    }
+    fields = countbyte(data, 1, end - 1, 9);
+    if mode == 65 {
+      if fields % 2 != 0 {
+        return 2;
+      }
+      fields /= 2;
+    }
+    if mode == 71 {
+      if fields != 3 {
+        return 2;
+      }
+      fields = 2;
+    }
+    if mode == 77 && fields != 2 {
+      return 2;
+    }
+    if fields > len(wanted) {
+      return 2;
+    }
+    highest = 0;
+    var p = 2;
+    var i = 0;
+    while i < fields {
+      let stop = findbyte(data, p, end - p, 9);
+      let k = parse64(data, p, stop - p);
+      if k < 1 || k > 4096 {
+        return 2;
+      }
+      if k > highest {
+        highest = k;
+      }
+      wanted[i] = k;
+      values[i] = 0;
+      p = stop + 1;
+      if mode == 65 {
+        let edge = findbyte(data, p, end - p, 9);
+        values[i] = fixed(p, edge);
+        if invalid != 0 {
+          return 2;
+        }
+        p = edge + 1;
+      }
+      i += 1;
+    }
+    if mode == 71 {
+      values[1] = parse64(data, p, end - p);
+    }
+    return 0;
+  }
+
+  proc separator(i) {
+    out[0] = 9;
+    if i + 1 == fields {
+      out[0] = 10;
+    }
+    write(1, out, 0, 1);
+    return 0;
+  }
+
+  proc start(row, end, k) {
+    if k == 1 {
+      return row;
+    }
+    let edge = findbyte(data, row, end - row, 9, k - 2);
+    if edge == end {
+      return end;
+    }
+    return edge + 1;
+  }
+
+  proc integer(row, end, k) {
+    let p = start(row, end, k);
+    return parse64(data, p, findbyte(data, p, end - p, 9) - p);
+  }
+
+  proc emit(c) {
+    out[pos] = c;
+    pos += 1;
+    return 0;
+  }
+
+  proc putInt(x) {
+    pos = putnum(out, pos, x);
+    return 0;
+  }
+
+  # Use the same binary64 conversion and rounding as lfields.
+  # Expand an exact binary fraction into little-endian decimal digits.
+  # A negative binary exponent contributes powers of 5 and a decimal shift.
+  proc expand(m, e) {
+    var n = 0;
+    var x = m;
+    while x > 0 {
+      digits[n] = x % 10;
+      x = x / 10;
+      n = n + 1;
+    }
+    var steps = e;
+    var factor = 2;
+    if e < 0 {
+      steps = -e;
+      factor = 5;
+    }
+    while steps > 0 {
+      var carry = 0;
+      var j = 0;
+      while j < n {
+        let product = digits[j] * factor + carry;
+        digits[j] = product % 10;
+        carry = product / 10;
+        j = j + 1;
+      }
+      if carry > 0 {
+        digits[n] = carry;
+        n = n + 1;
+      }
+      steps = steps - 1;
+    }
+    return n;
+  }
+
+  # Print integral values exactly. Otherwise round once at six significant
+  # digits. Only a halfway case with an odd final digit rounds upward on a tie.
+  proc real(x: f64) {
+    if !isfinite(x) {
+      return 2;
+    }
+    if x == f64(0) {
+      return emit(48);
+    }
+    var mag = x;
+    if x < f64(0) {
+      emit(45);
+      mag = -x;
+    }
+    let bits = to_bits(mag);
+    let exp = i64(shr(bits, 52));
+    var m = i64(bit(bits, 4503599627370495u));
+    var e = exp - 1075;
+    if exp == 0 {
+      e = -1074;
+    } else {
+      m = m + 4503599627370496;
+    }
+    while e < 0 && bit(m, 1) == 0 {
+      e = e + 1;
+      m = shr(m, 1);
+    }
+    if e >= 0 && mag < f64(9223372036854775807) {
+      return putInt(i64(mag));
+    }
+    var n = expand(m, e);
+    var power = n - 1;
+    if e < 0 {
+      power = power + e;
+    }
+    var low = 0;
+    while digits[low] == 0 {
+      low = low + 1;
+    }
+    if n > 6 {
+      let pivot = n - 7;
+      if digits[pivot] > 5 || digits[pivot] == 5 && (low < pivot || bit(digits[pivot + 1],
+        1) == 1) {
+        var i = pivot + 1;
+        while i < n && digits[i] == 9 {
+          digits[i] = 0;
+          i = i + 1;
+        }
+        if i == n {
+          digits[i] = 1;
+          n = n + 1;
+          power = power + 1;
+        } else {
+          digits[i] = digits[i] + 1;
+        }
+      }
+      low = pivot + 1;
+      while digits[low] == 0 {
+        low = low + 1;
+      }
+    }
+    let scientific = power < -4 || power >= 6;
+    var point = power + 1;
+    if scientific {
+      point = 1;
+    }
+    if point <= 0 {
+      emit(48);
+      emit(46);
+      var z = point;
+      while z < 0 {
+        emit(48);
+        z = z + 1;
+      }
+    }
+    var left = point;
+    var k = n;
+    while k > low {
+      k = k - 1;
+      emit(48 + digits[k]);
+      left = left - 1;
+      if left == 0 && k > low {
+        emit(46);
+      }
+    }
+    while left > 0 {
+      emit(48);
+      left = left - 1;
+    }
+    if scientific {
+      emit(101);
+      if power < 0 {
+        emit(45);
+        power = -power;
+      } else {
+        emit(43);
+      }
+      if power < 10 {
+        emit(48);
+      }
+      putInt(power);
+    }
+    return 0;
+  }
+
+  # The table stays at most half full. A hash chooses only the first
+  # slot to inspect. Equality still compares the entire original key.
+  proc tally(p, n, amount) {
+    var slot = bit(crcbytes(data, p, n, 0), 262143);
+    var entry = load32(slots, 4 * slot);
+    while entry != 0 {
+      let i = entry - 1;
+      let at = cuts[i];
+      if cuts[i + 1] - at == n && cmpbytes(names, at, data, p, n) == 0 {
+        sums[i] = sums[i] + amount;
+        counts[i] = counts[i] + 1;
+        return 0;
+      }
+      slot = bit(slot + 1, 262143);
+      entry = load32(slots, 4 * slot);
+    }
+    let used = cuts[distinct];
+    if distinct == len(counts) || n > len(names) - used {
+      return 2;
+    }
+    copybytes(names, used, data, p, n);
+    sums[distinct] = amount;
+    counts[distinct] = 1;
+    occupied[distinct] = slot;
+    distinct += 1;
+    cuts[distinct] = used + n;
+    store32(slots, 4 * slot, distinct);
+    return 0;
+  }
+
+  proc groups() {
+    var i = 0;
+    while i < distinct {
+      write(1, names, cuts[i], cuts[i + 1] - cuts[i]);
+      pos = 0;
+      emit(9);
+      real(f64(sums[i]) / f64(counts[i]));
+      emit(10);
+      write(1, out, 0, pos);
+      # A session retains storage. Clear every occupied slot for the next request.
+      store32(slots, 4 * occupied[i], 0);
+      i += 1;
+    }
+    distinct = 0;
+    return 0;
+  }
+
+  proc record(row, end) {
+    # A false condition can skip conversion, never a missing column.
+    if (mode == 65 || mode == 71 || mode == 77) && highest > 1 && findbyte(data,
+      row, end - row, 9, highest - 2) == end {
+      return 2;
+    }
+    if mode == 77 {
+      let key = start(row, end, wanted[0]);
+      let n = findbyte(data, key, end - key, 9) - key;
+      return tally(key, n, integer(row, end, wanted[1]));
+    }
+    if mode == 71 {
+      if integer(row, end, wanted[1]) > values[1] {
+        values[0] = values[0] + integer(row, end, wanted[0]);
+      }
+      return 0;
+    }
+    var i = 0;
+    while i < fields {
+      let p = start(row, end, wanted[i]);
+      let q = findbyte(data, p, end - p, 9);
+      if mode == 80 {
+        write(1, data, p, q - p);
+        separator(i);
+      }
+      if mode == 83 {
+        values[i] = values[i] + parse64(data, p, q - p);
+      }
+      if mode == 65 {
+        let x = fixed(p, q);
+        if invalid != 0 {
+          return 2;
+        }
+        if x <= values[i] {
+          return 0;
+        }
+      }
+      i += 1;
+    }
+    if mode == 65 {
+      write(1, data, row, end + 1 - row);
+    }
+    return 0;
+  }
+
+  proc consume(limit) {
+    var row = 0;
+    while row < limit {
+      let end = findbyte(data, row, limit - row, 10);
+      if mode == 0 {
+        header(end);
+      } else {
+        record(row, end);
+      }
+      row = end + 1;
+    }
+    return 0;
+  }
+
+  proc main() {
+    mode = 0;
+    invalid = 0;
+    var n = 0;
+    while n < len(data) {
+      var room = len(data) - n;
+      if room > 65536 {
+        room = 65536;
+      }
+      let got = read(0, data, n, room);
+      if got == 0 {
+        if mode == 0 {
+          return 2;
+        }
+        if n > 0 {
+          data[n] = 10;
+          record(0, n);
+        }
+        if mode == 77 {
+          return groups();
+        }
+        if mode == 71 {
+          fields = 1;
+        }
+        if mode == 83 || mode == 71 {
+          var i = 0;
+          while i < fields {
+            let size = putnum(out, 0, values[i]);
+            write(1, out, 0, size);
+            separator(i);
+            i += 1;
+          }
+        }
+        return 0;
+      }
+      let last = rfindbyte(data, n, got, 10);
+      n += got;
+      if last < n {
+        consume(last + 1);
+        n -= last + 1;
+        if n > 0 {
+          copybytes(data, 0, data, last + 1, n);
+        }
+      }
+    }
+    return 2;
+  }
+}

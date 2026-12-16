@@ -54,6 +54,25 @@ PROBE = """task {
     if op == 25 { return 10 + bit(findbytes(data,53,2,data,0,0),1); }
     if op == 26 { return 10 + bit(cmpbytes(data,0,data,53,2),1); }
     if op == 27 { return 10 + bit(sadbytes(data,0,data,-1,0),1); }
+    if op == 28 { return 10+bit(findbyte(data,54,0,256),1); }
+    if op == 29 { return 10+bit(findbyte(data,54,0,0,-1),1); }
+    if op == 30 { return 10+bit(rfindbyte(data,53,2,1),1); }
+    if op == 31 { return 10+bit(countbyte(data,0,0,-1),1); }
+    if op == 32 { return 10+bit(putnum(data,53,-1),1); }
+    if op == 33 { return 10+bit(putnum(data,-1,1u),1); }
+    if op == 34 { try let x=parse64(data,54,1) else {return errno();} return 10+bit(x,1); }
+    if op == 35 { try let x=parse64(data,54,0) else {return errno();} return 10+bit(x,1); }
+    if op == 36 {
+      let n=putnum(data,0,9223372036854775808u);
+      try let x=parse64(data,0,n) else {return errno();}
+      return 10+bit(x,1);
+    }
+    if op == 37 {
+      let n=putnum(data,0,-75);
+      try let x=parse64(data,0,n) else {return 1;}
+      if x==-75 {return 0;}
+      return 1;
+    }
     return 64;
   }
 
@@ -143,6 +162,8 @@ class StreamABI(unittest.TestCase):
         output,
         status,
         cursors=(0, 0),
+        *,
+        crc_steps=0,
     ):
         vm, reg, pc, sp, result, before, arg = self.machine(cpu, system, code)
         read_start, write_start = cursors
@@ -152,16 +173,18 @@ class StreamABI(unittest.TestCase):
         if data:
             vm.mem_write(src, data)
         vm.mem_write(OUTPUT, CANARY * 10)
-        vm.mem_map(SCRATCH, PAGE, RW)
-        base = SCRATCH + PAGE - ((storage + 15) // 16) * 16
+        aligned = ((storage + 15) // 16) * 16
+        size = ((aligned + 8 + PAGE - 1) // PAGE) * PAGE
+        vm.mem_map(SCRATCH, size, RW)
+        base = SCRATCH + size - aligned
         vm.mem_write(base - 8, CANARY)
-        tail = b"\x5a" * (SCRATCH + PAGE - base - storage)
+        tail = b"\x5a" * (SCRATCH + size - base - storage)
         if tail:
             vm.mem_write(base + storage, tail)
         words = (src, len(data), read_start, OUTPUT + 8, capacity, write_start)
         vm.mem_write(base + 32, struct.pack("<6Q", *words))
         vm.reg_write(reg(arg), base)
-        vm.emu_start(CODE, RETURN, count=1_000_000)
+        vm.emu_start(CODE, RETURN, count=1_000_000 + crc_steps)
         self.assertEqual(vm.reg_read(reg(pc)), RETURN)
         self.assertEqual(vm.reg_read(reg(sp)), TOP)
         shadow = 32 if (cpu, system) == ("x86_64", "windows") else 0
@@ -215,7 +238,7 @@ class StreamABI(unittest.TestCase):
                     status,
                     cursors,
                 )
-        for op in range(1, 28):
+        for op in range(1, 38):
             with self.subTest(op=op):
                 status = {
                     11: 255,
@@ -224,6 +247,9 @@ class StreamABI(unittest.TestCase):
                     19: 22,
                     20: 9,
                     21: 22,
+                    35: 22,
+                    36: 75,
+                    37: 0,
                 }.get(op, 2)
                 self.invoke(
                     cpu, system, code, storage, bytes((op, 77)), 16, 1, b"", status
@@ -312,6 +338,30 @@ class StreamABI(unittest.TestCase):
                             sad = sum(abs(x-y) for x, y in zip(a, b, strict=True))
                             reply = struct.pack("<BBQ", 35 if hit < 0 else hit+3, order, sad)
                             self.invoke(cpu, system, code, storage, a+b, 10, 64, reply, 0)
+
+    def test_stream_fields(self):
+        # Only this large task needs extra steps for the portable CRC loop.
+        # Both CPUs execute fewer than 72 instructions per module byte.
+        source = build.ROOT / "utilities/stream_fields.kn"
+        cases = (
+            (b"P\t3\t1\t3\na\tb\tc\nx", b"c\ta\tc\n\tx\t\n", 0),
+            (b"S\t2\t1\n3\t-12\n-7\t9", b"-3\t-4\n", 0),
+            (b"A\t2\t-0.1\na\t-0.1\nb\t-0.09", b"b\t-0.09\n", 0),
+            (b"G\t2\t1\t0\n0\tbad\n1\t32", b"32\n", 0),
+            (b"M\t1\t2\na\t1\na\t-2\nb\t7", b"a\t-0.5\nb\t7\n", 0),
+            (b"S\t1\n9223372036854775807\n1", b"", 2),
+            (b"A\t1\t1\t2\t0\n0", b"", 2),
+        )
+        for cpu in CPUS:
+            with tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp)
+                module, storage, entry = build.module(work, source, cpu)
+                for system in ("linux", "macos", "windows"):
+                    code, _ = linked(work, cpu, system, module, storage, entry)
+                    for data, reply, status in cases:
+                        with self.subTest(cpu=cpu, system=system, data=data):
+                            self.invoke(cpu, system, code, storage, data, 64, len(data),
+                                        reply, status, crc_steps=72 * len(module))
 
     def test_bridges(self):
         for cpu in CPUS:

@@ -392,13 +392,24 @@ def search_paths(work,shared,private,single,short,both):
         blob = exe.read_bytes()
         require(all(blob.count(b)==1 for b in shared),(flag,"missing synchronized helpers"))
         require(all(b not in blob for b in (*private,single,*short,both)),(flag,"private helper escaped"))
-    # Stream targets reject both operations before native emission.
-    for op in (emit,"cmpbytes(a,0,a,0,len(a))"):
-        source.write_text("task {buf a[8192];proc main(){return "+op+";}}")
-        result = subprocess.run([ROOT/"slop-cross","build",source,"--io","--stream","--no-solver",
-                                 "-o",exe],timeout=10,capture_output=True)
-        require(result.returncode==1 and b"E70" in result.stderr and exe.read_bytes()==blob,
-                ("rejected stream",op))
+    # Stream code must use the synchronized helpers. It still rejects
+    # the optimizing profile and calls with restricted nested effects.
+    for op,helper in ((emit,shared[0]),(cmp,shared[1]),(expr,None)):
+        code = "task {buf a[8192];proc main(){return "+op+";}}"
+        source.write_text(code)
+        cmd = [ROOT/"slop-cross","build",source,"--io","--stream","--no-solver","-o",exe]
+        subprocess.run(cmd,timeout=10,check=True)
+        blob = exe.read_bytes()
+        require(blob.startswith(b"KSM1"),("missing stream header",op))
+        require(all(blob.count(b)==int(helper is None or b==helper) for b in shared),
+                ("stream synchronized helpers",op))
+        require(all(b not in blob for b in (*private,single,*limits.values(),short[1])),
+                ("private stream helper",op))
+        for invalid,extra in ((code,["--opt"]),(code.replace("a,0,","a,argc(),"),[])):
+            source.write_text(invalid)
+            result = subprocess.run([*cmd,*extra],timeout=10,capture_output=True)
+            require(result.returncode==1 and b"E70" in result.stderr and exe.read_bytes()==blob,
+                    ("rejected stream",op,extra))
 
 
 def input_layout(work,opt):

@@ -65,6 +65,86 @@ integral magnitudes below 2^63 exactly. Otherwise it expands the binary
 fraction and rounds once to six significant digits, with ties to even.
 Decimal exponents below -4 or at least 6 use scientific notation.
 
+## A portable field processor
+
+The [stream program](../utilities/stream_fields.kn) reads one request
+from a byte stream. Put the operation and its arguments on the first
+line, separated by tabs. Follow it with tab-separated records. This
+uses the same source on native desktops and the web.
+
+```sh
+make -j1 cross
+./metal-cross check utilities/stream_fields.kn --io --stream --target x86_64
+python3 -B -m native.stream.build utilities/stream_fields.kn --target x86_64-linux -o build/fields
+printf 'P\t3\t1\nblue\t12\tup\nred\t-2\tdown' | build/fields
+./metal-cross build utilities/stream_fields.kn --io --stream --target wasm32 -o build/fields.wasm
+```
+
+The example prints `up` and `blue` on the first line, then `down` and
+`red` on the second. Each pair is separated by a tab. For Wasm, use
+[loadKernStream](web.md) and pass the same request bytes to `run`.
+Add `--simd` when building for a host with SIMD support.
+
+| First line (spaces stand for tabs) | Equivalent lfields command |
+| --- | --- |
+| `P 3 1 3` | `pick 3 1 3` |
+| `S 2 5` | `sums 2 5` |
+| `A 4 0.25 16 -0.3` | `above 4 0.25 16 -0.3` |
+| `G 3 2 400` | `sumgt 3 2 400` |
+| `M 6 2` | `mean 6 2` |
+
+The header requires LF. The last data record may omit it. Field numbers
+start at one and stop at 4,096. A request can name up to 64 columns,
+including repeats. Projection treats missing fields as empty. Numeric
+operations require all requested columns, even if a false condition
+skips conversion of a later value. The [numeric rules](#numeric-rules)
+above apply. Means keep groups in first appearance order. The processor
+checks the full key after a hash match and clears occupied slots before
+a successful request returns.
+
+The processor holds one incomplete record between 64 KiB reads. A record
+may contain up to 16 MiB before LF. Grouping allows 131,072 distinct
+keys and 8 MiB of key bytes. Its table and the record buffer reserve
+about 29 MiB of task storage even for a small request. The
+[host](../native/stream) buffers the entire request and response
+separately. The default native input limit includes the header. Increase
+`--input-limit` to accommodate a maximum-size record. An invalid request,
+overflow or exhausted capacity returns status 2 and publishes no output.
+The program accepts only the five operations above and literal tabs.
+
+### Checking the results
+
+The [runner](../tests/stream_fields.py) regenerated eight tables and
+verified their SHA-256 digests. It ran the archived Blood bawk commands
+and checked the output digests from the [sparse](../bench/cli-sparse-fields.json)
+and [two-column](../bench/cli-field-pairs.json) studies. The portable
+program matched all 12 and 20 results respectively on Linux x86-64,
+AArch64 under QEMU, scalar Wasm and SIMD Wasm in Node. For the one
+unordered mean comparison the runner checks the groups against the
+archive, then requires Metal to preserve first appearance order.
+
+The same four builds passed 162 cases each, including 70 errors.
+[Linked entry points](../tests/stream_abi.py) passed five requests and
+two errors per CPU and OS in Unicorn for Linux, macOS and Windows.
+Native macOS and Windows runs remain open. The [Lean model](../proofs/StreamFields.lean)
+checks record framing across reads, carry bounds, required columns,
+decimal magnitude, slot insertion bounds and clearing a tracked table.
+It assumes correct byte searches, copies and host transfers. It does
+not prove the parser, hashing, rounding or machine code.
+
+These are local, unscored correctness checks. The header and buffered
+host change the work at launch. The CLI timing results do not apply
+to this program. To repeat the checks, install Lean 4.34.0, Node, WABT,
+QEMU and the [native build tools](../native/stream). The optional last
+command needs bubblewrap and the exact Linux x86-64 bawk binary pinned
+in both studies. Put temporary files on a disk with space for the inputs.
+
+```sh
+make -j1 stream-test
+python3 -B tests/stream_fields.py
+python3 -B tests/stream_fields.py --blood /path/to/bawk
+```
+
 ## Streaming limits
 
 LF ends a record. The last record may omit LF. Every output record

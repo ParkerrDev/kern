@@ -76,6 +76,11 @@ class Streams(unittest.TestCase):
             "task {buf a[8];proc main(){return cmpbytes.prefix(a,argc(),1);}}",
             "task {buf a[8];proc main(){return sadbytes.prefix(a,0,open(a,1));}}",
             "task {buf a[8];proc main(){return findbytes.prefix(a,0,8,arg(1,a));}}",
+            "task {buf a[8];proc main(){return findbyte(a,0,8,9,argc());}}",
+            "task {buf a[8];proc main(){return rfindbyte(a,0,8,open(a,1));}}",
+            "task {buf a[8];proc main(){return countbyte(a,0,arg(1,a),9);}}",
+            "task {buf a[8];proc main(){return putnum(a,0,argc());}}",
+            "task {buf a[8];proc main(){return parse64(a,0,arg(1,a));}}",
             "task {proc main(){close(0);return 0;}}",
             "task {proc main(){number(1,4);return 0;}}",
             "task {buf b[1];proc main(){return open(b,1);}}",
@@ -88,6 +93,85 @@ class Streams(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(b"E70", result.stderr)
                 self.assertEqual(self.out.read_bytes(), b"keep")
+
+    def test_check_profiles(self):
+        # Check must finish the image without opening the default output.
+        # For each target include the exact storage limit, tables and laws.
+        cases = [
+            ("task {buf a[8];proc main(){return countbyte(a,0,8,9);}}", None),
+            ("fn g(x)=x law ok(x)=g(x)==x task {proc main(){return g(0);}}", None),
+            ("fn g(x)=x law bad(x)=g(x)==1 task {proc main(){return g(0);}}", b"E34"),
+            ("task {proc main(){return argc();}}", b"E70"),
+            ("task {buf a[536870833];proc main(){return len(a);}}", b"E75"),
+            ("task {buf a[536870832];proc main(){return findbyte(a,0,0,1);}}", None),
+            ("task {proc main(){return -1;}}", None),
+            ("task {proc main(){return 0;}}", None),
+            ("task {buf a[32];proc main(){return putnum(a,0,1);}}", None),
+            ("task {proc main(){return 1+;}}", b"E71"),
+            ("list points{2 9} task {proc main(){return points[1];}}", None),
+            ("task {proc main(){return 0;} proc foo(){return 1;}}", b"E76"),
+            ("fn main(x)=x", b"E70"),
+        ]
+        for cpu in build.CPUS:
+            for source, error in cases:
+                self.src.write_text(source)
+                for extra in ("", "--no-solver", "--stream", "--opt", "--workers", "--parallel",
+                              "--files", "--net", "--spawn", "--raw", "--batch", "--chunks", "--simd"):
+                    with self.subTest(cpu=cpu, source=source, extra=extra):
+                        flags = [self.src, "--target", cpu, "--io", "--stream", *extra.split()]
+                        self.out.write_bytes(b"keep")
+                        checked = subprocess.run([KERN, "--json", "check", *flags], cwd=self.work,
+                                                 capture_output=True, timeout=10)
+                        self.assertEqual(set(self.work.iterdir()), {self.src, self.out})
+                        self.assertEqual(self.out.read_bytes(), b"keep")
+                        built = run(KERN, "--json", "build", *flags, "-o", self.out)
+                        self.assertEqual(checked.returncode, built.returncode)
+                        if extra not in ("", "--no-solver"):
+                            self.assertEqual(built.returncode, 1)
+                        else:
+                            code = b"E47" if extra and " law " in source else error
+                            self.assertEqual(built.returncode, int(code is not None), built.stderr)
+                            if code:
+                                self.assertIn(code, checked.stderr)
+                        if built.returncode:
+                            self.assertEqual(checked.stderr, built.stderr)
+                            self.assertEqual(self.out.read_bytes(), b"keep")
+                        else:
+                            self.assertEqual(self.out.read_bytes()[:4], b"KSM1")
+                            self.assertEqual(run(KERN, "audit", self.out).returncode, 0)
+
+    def test_check_matches_build(self):
+        source = """task {
+          buf a[24];
+          proc main() {
+            let n=putnum(a,0,18446744073709551615u);
+            write(1,a,0,n);
+            return 0;
+          }
+        }"""
+        for cpu in build.CPUS:
+            flags = (self.src, "--target", cpu, "--io", "--stream")
+            self.src.write_text(source)
+            build.build(self.src, self.out, cpu+"-linux")
+            cmd = [self.out] if cpu == "x86_64" else ["qemu-aarch64-static", self.out]
+            result = run(*cmd)
+            self.assertEqual((result.returncode, result.stdout, result.stderr),
+                             (0, b"18446744073709551615", b""))
+            original = self.out.read_bytes()
+            for body, code in [
+                ("return argc();", b"E70"),
+                ("return countbyte(a,0,8,true);", b"E10"),
+                ("borrow var w=a { w[0]=1; return findbyte(a,0,8,9); } return 0;", b"E96"),
+                ("borrow w=a { return putnum(a,0,w[0]); } return 0;", b"E96"),
+            ]:
+                self.src.write_text("task {buf a[24];proc main(){"+body+"}}")
+                with self.subTest(cpu=cpu, body=body):
+                    check = run(KERN, "--json", "check", *flags)
+                    built = run(KERN, "--json", "build", *flags, "-o", self.out)
+                    self.assertEqual((check.returncode, built.returncode), (1, 1))
+                    self.assertEqual(check.stderr, built.stderr)
+                    self.assertIn(code, check.stderr)
+                    self.assertEqual(self.out.read_bytes(), original)
 
     def test_checked_helpers(self):
         # The list, the callee with a domain and the law are pure. Only

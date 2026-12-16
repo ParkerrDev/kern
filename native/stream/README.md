@@ -30,6 +30,22 @@ Returning zero publishes the buffered bytes. Status 1 through 255 discards the o
 
 Native streams accept procedures, task storage, immutable data, arithmetic, `copybytes`, [checked byte comparisons and searches](#checked-byte-slices), `read`, `write` and [checked pure helpers](../../docs/tasks.md). They exclude `keep`, `watch`, argument and file access, formatted output, signal handling, networking, worker pools, raw instructions and optimized task lowering. Verification of [pure desktop modules](../desktop) remains a separate path.
 
+## Checking a stream without publishing it
+
+Use `./metal-cross check utilities/stream_fields.kn --target aarch64 --io --stream`
+to check a native stream. The compiler checks the same operations and
+finishes the in-memory image, including immutable tables and checksum.
+It writes no module. Use `build` and `-o` to save the result.
+
+The [portable field processor](../../docs/fields.md#a-portable-field-processor)
+uses `findbyte` with and without a skip count, `rfindbyte`, `countbyte`,
+`parse64` and `putnum`. The [assembly compiler](../../src/task_native.s)
+now shares those checked helpers with standalone tasks. The two forms
+of `putnum` write signed or unsigned digits into a writable buffer.
+They cannot write to a descriptor. Use `write` to publish buffered bytes.
+A handler can catch syntax and overflow from `parse64`. Invalid slices
+still fault the task, even with a handler.
+
 ## Checked byte slices
 
 Native stream tasks can call `findbytes`, `cmpbytes` and `sadbytes` with

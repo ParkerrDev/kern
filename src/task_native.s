@@ -727,8 +727,22 @@ t_adapter:
     je .Ladapter_findrun
     cmp edi,TA_DROPBEFORE
     je .Ladapter_dropbefore
-    # Read-only slice adapters check both buffers and need no host
-    # services. They share the same implementation with native streams.
+    # These checked buffer operations need no host services. Select
+    # putnum explicitly so stream tasks cannot reach descriptor output.
+    cmp edi,17
+    je .Ladapter_findbyte
+    cmp edi,TA_FIND_SKIP
+    je .Ladapter_find_skip
+    cmp edi,18
+    je .Ladapter_rfindbyte
+    cmp edi,19
+    je .Ladapter_countbyte
+    cmp edi,31
+    je .Ladapter_parse64
+    cmp edi,24                    # putnum with i64 or u64
+    je .Ladapter_decimal
+    cmp edi,25
+    je .Ladapter_decimal
     cmp edi,20
     je .Ladapter_findbytes
     cmp edi,28
@@ -748,8 +762,6 @@ t_adapter:
     dual SWRITE,0x41,0xff,0x57,24
     jmp .Ladapter_check
 .Ladapter_regular:
-    cmp edi,TA_FIND_SKIP
-    je .Ladapter_find_skip
     cmp edi,TA_CMP_SHARED
     je .Ladapter_cmpbytes
     cmp edi,TA_CLAIMPAIR
@@ -801,8 +813,6 @@ t_adapter:
     je .Ladapter_sum64
     cmp edi,30
     je .Ladapter_wrap_sum64
-    cmp edi,31
-    je .Ladapter_parse64
     cmp edi,32
     je .Ladapter_parse64s
     cmp edi,33
@@ -813,9 +823,7 @@ t_adapter:
     jb 1f
     call t_pool_operation
     jmp .Ladapter_check
-1:  cmp edi,24
-    jae .Ladapter_decimal
-    cmp edi,23
+1:  cmp edi,23
     jne 8f
     call t_word_output
     jmp .Ladapter_check
@@ -825,12 +833,6 @@ t_adapter:
     je .Ladapter_net
     cmp edi,16
     je .Ladapter_copybytes
-    cmp edi,17
-    je .Ladapter_findbyte
-    cmp edi,18
-    je .Ladapter_rfindbyte
-    cmp edi,19
-    je .Ladapter_countbyte
     # dirmeta and childdir extend the filesystem table at indices 4 and 5.
     cmp edi,21
     jb 1f
