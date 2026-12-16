@@ -3665,12 +3665,8 @@ tx_parse64:
     cmp rdx,18
     ja 7f
     xor eax,eax
-    cmp ecx,8
-    jb 1f
-    cmp ecx,16
-    jbe 2f
-    # A short field, or up to three leading digits before a full block.
-1:  movzx edx,byte ptr [rdi]
+    .macro tx_decimal_digit
+    movzx edx,byte ptr [rdi]
     sub edx,48
     cmp edx,9
     ja 7f
@@ -3678,9 +3674,21 @@ tx_parse64:
     lea eax,[rdx+rax*2]
     inc rdi
     dec ecx
-    jz 4f
+    .endm
+    cmp ecx,8
+    jae 3f
+    # One to seven digits fit either signed limit. Validate every
+    # byte and go directly to sign application on the last digit.
+1:  tx_decimal_digit
+    jnz 1b
+    jmp 6f
+3:  cmp ecx,16
+    jbe 2f
+    # Strip one to three leading digits before the final block.
+1:  tx_decimal_digit
     cmp ecx,16
     jne 1b
+    .purgem tx_decimal_digit
 
     # Two in-bounds loads cover 8..16 digits. Check both copies of
     # overlapping digits, then shift duplicates out of the low lane.
@@ -3735,11 +3743,11 @@ tx_parse64:
     add rax,rcx
     imul rax,rax,100000000
     add rax,rdx
-4:  mov rdx,0x7fffffffffffffff
+    mov rdx,0x7fffffffffffffff
     sub rdx,r8
     cmp rax,rdx
     ja 8f
-    xor rax,r8
+6:  xor rax,r8
     sub rax,r8
     xor edx,edx
     ret

@@ -105,6 +105,67 @@ conversion error. It bounds the length of the combined list.
 [Executable tests](../tests/fields.py) check the in-place updates and
 decimal parser on both targets. See the [timings](blood-architecture.md#threshold-filters).
 
+## Short decimal fields
+
+The x86-64 [runtime](../native/task/runtime.s) now reads one to seven
+digits in a separate loop. After each digit it checks only how many
+remain. A seven-digit magnitude fits either signed limit, so the loop
+can apply the sign directly. Longer fields retain the two overlapping
+loads and signed range check. The [Lean proof](../proofs/Decimal.lean)
+covers the short magnitude and sign. The [byte tests](../tests/decimal_fields.py)
+try every byte at each digit position for both signs and all 19 widths.
+The [guard page tests](../tests/slices.c) put fields at either end of
+accessible memory.
+
+We built [lfields](../utilities/lfields.kn) from the same source using
+this runtime and the [previous compiler](https://github.com/ParkerrDev/metal-lang/commit/0bc74042a62dfa6d08173fdf29bb64a5128779f2).
+The executable grew from 41,684 to 41,712 bytes. The timed builds
+preceded the [Metal Lang rename](https://github.com/ParkerrDev/metal-lang/commit/7385019fb7a3dbbb299c0272e67dbde94cc2312d).
+Both rebuilt executables matched their timed counterparts byte for byte. We also ran Blood bawk
+0.1.1 on all 28 [threshold commands](../evaluation/cli/thresholds.py).
+The table counts comparisons where the simultaneous 95% interval for
+the paired ratio lies below one. All remaining intervals included one.
+
+| Baseline | Lower elapsed time | Lower CPU time | Lower peak RSS | Inconclusive |
+| --- | ---: | ---: | ---: | ---: |
+| Previous compiler | 10 | 16 | 0 | 58 |
+| Blood bawk | 27 | 28 | 28 | 1 |
+
+For `above 1 45 4 4`, median elapsed time was 17.46 ms against
+19.77 ms for bawk. The interval of 0.868 to 1.031 leaves that comparison
+open. The CPU ratio was 0.864 with an interval of 0.841 to 0.882.
+
+### Fractional inputs
+
+These four commands parse fields with one to nine fractional digits.
+The table compares median CPU milliseconds with the previous compiler.
+The last column uses the geometric mean of paired ratios and its
+simultaneous interval. That statistic can favor a different build from
+the separate medians, as it does on `run`.
+
+| Command | New | Previous | Paired CPU ratio |
+| --- | ---: | ---: | ---: |
+| fractions | 14.986 | 15.472 | 0.969 [0.942, 0.988] |
+| ascending | 14.386 | 15.236 | 0.964 [0.922, 0.994] |
+| negative | 10.664 | 11.606 | 0.966 [0.924, 1.008] |
+| run | 10.360 | 10.297 | 0.969 [0.948, 0.998] |
+
+Elapsed and CPU medians also rose on `four-late`, `same` and `interior`.
+Median peak RSS rose on 13 commands, including `four-late` from 550 to
+764 KiB. All memory comparisons with the previous compiler were
+inconclusive.
+
+The [2,688 launches](../bench/cli-short-digits.json) include two warmup
+blocks and 30 shuffled measured blocks. Every output matched the
+independent answers. The [168 comparisons](../bench/cli-short-digits.csv)
+use 10,000 paired bootstrap draws and a Bonferroni adjustment. These are
+local, unscored results on a shared x86-64 Linux machine with other jobs
+running. We selected the loop after pilots on these inputs. The results
+cover the specified commands on five generated files. General AWK,
+native AArch64 timing and independent replication remain open.
+[Reproduction instructions](../evaluation/cli/README.md#short-decimal-fields)
+include the [archive checks](../evaluation/cli/test_short_digits.py).
+
 ## Two columns with a literal separator
 
 For `sumgt 1 12 0`, the utility looks for column 12 first. It reads

@@ -38047,12 +38047,12 @@
     "decimalModel": {
       "label": "Decimal field validation and conversion",
       "path": "proofs/Decimal.lean",
-      "sha256": "98ee5aec1210a7e8970e12589bc9351c76a4f1b5e7611b5df233a8e43f59b64e"
+      "sha256": "b93a9682f33943f0caabe28803d3d8ea9b5a88103274f7bea7929c1e49f278e1"
     },
     "decimalTests": {
       "label": "Signed fields and integer bitcasts",
       "path": "tests/decimal_fields.py",
-      "sha256": "bd7a8426b88499b6e1b30c53398606749458fcd9bc64ab3b78b984cf047198a5"
+      "sha256": "2155408cf8432aee4754096569c1499cd3c91b531efd1ebb5c3beea95d0e0498"
     },
     "decimalExample": {
       "label": "Pack signed command-line values",
@@ -38217,7 +38217,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "2733f5054bf79422938b7e7b87f27f1562f5222346e5e56f1433fce6d7a8ecf6"
+      "sha256": "6ef50a2fb479338de59189b21b980181ff1848b269f90b2f82137d86e0390417"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -39542,7 +39542,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "2733f5054bf79422938b7e7b87f27f1562f5222346e5e56f1433fce6d7a8ecf6"
+      "sha256": "6ef50a2fb479338de59189b21b980181ff1848b269f90b2f82137d86e0390417"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -39977,7 +39977,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "4af51f9177b34f94b3fa67158ac0e31c0bdfa794db1adb5492ecaea6e664a90e"
+      "sha256": "9f4e4aa48e509fa89f1a5e06e1cd880fd42141d85c0f79e77efb143a02ecd123"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",

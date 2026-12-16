@@ -98,7 +98,7 @@ def cases():
             yield sign+b"9"*width
         # Every byte in every digit position, including the seam between
         # overlapping loads, both exact blocks and every scalar prefix.
-        for width in (1,7,8,9,12,15,16,17,18,19):
+        for width in range(1,20):
             digits = (b"1234567890"*2)[:width]
             for i in range(width):
                 for b in range(256):

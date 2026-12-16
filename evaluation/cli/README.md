@@ -694,6 +694,37 @@ correction over 28 commands, three metrics and two baselines.
 See the [archive](../../bench/cli-thresholds.json) and
 [results](../../docs/blood-architecture.md#threshold-filters).
 
+## Short decimal fields
+
+Use the [field prerequisites](#field-operations-against-bawk) and GNU awk.
+From this study's revision, choose two available logical CPUs and fresh
+disk-backed scratch space. Both compilers build the same utility source.
+The [runner](short_digits.py) identifies the previous compiler by its
+base revision and checks both loaded compiler images, all timed binaries,
+the timer, commands, inputs and expected answers before timing.
+
+```sh
+f=build/short-digits
+mkdir -p "$f/base"
+git archive 0bc74042a62dfa6d08173fdf29bb64a5128779f2 Makefile src native | tar -xf - -C "$f/base"
+git archive 0bc74042a62dfa6d08173fdf29bb64a5128779f2 Makefile src native utilities/lfields.kn | tar -xf - -C "$f"
+cp native/task/runtime.s "$f/native/task/runtime.s"
+make -j1 -C "$f/base" slop
+cp "$f/base/slop" "$f/previous"
+make -j1 -C "$f" slop
+nice -n 18 ionice -c3 taskset -c 26,27 python3 -B -m evaluation.cli.short_digits --frozen "$f" "$f/run.json"
+python3 -B -m unittest evaluation.cli.test_short_digits
+```
+
+Use the runtime from this study's revision on the pre-rename compiler
+sources to reproduce the measured compiler image. The first CPU runs
+the tool and the second checks its output. This repeats
+the [threshold design](#threshold-filters) including two warmup blocks,
+30 measured blocks and 168 comparisons. The test rebuilds the medians,
+intervals and [CSV](../../bench/cli-short-digits.csv) from the
+[archived launches](../../bench/cli-short-digits.json). See the
+[results and limitations](../../docs/fields.md#short-decimal-fields).
+
 ## Two-column operations
 
 Use the [field prerequisites](#field-operations-against-bawk) and GNU awk as `gawk`.

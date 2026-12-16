@@ -148,6 +148,13 @@ theorem decode (negative : Bool) (n : Nat) (ok : n ≤ limit negative) :
   cases negative <;> simp [encoded,signed,limit,BitVec.toNat_neg,BitVec.toNat_ofNat] at * <;>
     split <;> omega
 
+/- The scalar loop can apply the sign without testing the signed limit. -/
+theorem short_decode (negative : Bool) (xs : List Digit) (width : xs.length ≤ 7) :
+    (encoded negative (value xs)).toInt = signed negative (value xs) := by
+  apply decode
+  have := short_field xs width
+  cases negative <;> simp [limit] <;> omega
+
 theorem bitcasts (x : Word) :
     BitVec.ofInt 64 x.toInt = x ∧ BitVec.ofNat 64 x.toNat = x :=
   ⟨BitVec.ofInt_toInt,by simp⟩
