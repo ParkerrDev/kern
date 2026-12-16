@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import unittest
 
-from . import run, unroll
+from . import paired, run, unroll
 
 
 def report(name):
@@ -55,7 +55,7 @@ class Quorum(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir="build") as temp:
             path = Path(temp) / "decisions.metl"
             exe = Path(temp) / "decisions"
-            for text in (source, unroll.expand(source)):
+            for text in (source, unroll.expand(source), (run.HERE / "middle.metl").read_text()):
                 path.write_text(text)
                 subprocess.run(["./kern", "build", path, "--io", "--opt", "-o", exe], check=True, timeout=30)
                 self.assertEqual(subprocess.check_output([exe], input=data, timeout=10), expected)
@@ -122,3 +122,31 @@ class Quorum(unittest.TestCase):
             check(program.replace("b[j] =", "j=j-1; b[j] ="), None, False)
             call = program.replace("  proc shift", "  proc reset() {a[1]=8; return 0;} proc shift")
             check(call.replace("b[j] =", "reset(); b[j] ="), b"0284", False)
+
+    def test_paired(self):
+        baseline = report("results")
+        first = report("paired")
+        for reverse, name in enumerate(("paired", "paired-repeat")):
+            data = report(name)
+            self.assertEqual(data["inputs"], baseline["inputs"])
+            self.assertEqual(data["timer"], baseline["artifacts"]["timer"])
+            self.assertEqual(data["host_observation"]["acceptance"], "NOT_RUN")
+            self.assertEqual(data["reverse"], bool(reverse))
+            programs = data["programs"]
+            self.assertEqual(programs, first["programs"])
+            for case, filename in zip(paired.CASES, ("decisions.metl", "decisions.metl", "decisions.pmr",
+                                                     "middle.metl", "middle.pmr"), strict=True):
+                self.assertEqual(programs[case]["source"], run.sha((run.HERE / filename).read_bytes()))
+            for case, key in (("prior", "metal"), ("pomar", "pomar")):
+                self.assertEqual(programs[case]["artifact"], baseline["artifacts"][key])
+            self.assertEqual([tuple(r[:3]) for r in data["runs"]], list(paired.schedule(reverse)))
+            self.assertTrue(all(len(r) == 6 and all(math.isfinite(v) and v > 0 for v in r[3:])
+                                for r in data["runs"]))
+            for fixture in data["inputs"]:
+                rows = [c for block, seed, c, *_ in data["runs"] if block >= 0 and seed == fixture["seed"]]
+                blocks = [rows[i:i+5] for i in range(0, len(rows), 5)]
+                self.assertEqual(len(blocks), 10)
+                for column in zip(*blocks, strict=True):
+                    self.assertCountEqual(column, paired.CASES * 2)
+                neighbours = [pair for block in blocks for pair in itertools.pairwise(block)]
+                self.assertCountEqual(neighbours, list(itertools.permutations(paired.CASES, 2)) * 2)

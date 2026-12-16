@@ -1,0 +1,36 @@
+fn middle(a,b,c,d,e,f,g) = {
+  let x = max(min(min(a,b),c),min(min(d,e),f));
+  let y = min(max(max(a,b),c),max(max(d,e),f));
+  let u = median(a,b,c);
+  let v = median(d,e,f);
+  median(g,max(min(x,y),min(u,v)),min(max(x,y),max(u,v)))
+}
+
+task {
+  buf input[57344];
+  buf result[8192];
+
+  proc main() {
+    var block = 0;
+    while block < 32 {
+      var used = 0;
+      while used < len(input) {
+        let n = read(0, input, used, len(input)-used);
+        if n <= 0 { return 1; }
+        used = used+n;
+      }
+      var i = 0;
+      while i < 2048 {
+        let p = 28*i;
+        let answer = middle(load32(input,p), load32(input,p+4), load32(input,p+8),
+                            load32(input,p+12), load32(input,p+16), load32(input,p+20),
+                            load32(input,p+24));
+        store32(result, 4*i, answer);
+        i = i+1;
+      }
+      write(1, result, 0, len(result));
+      block = block+1;
+    }
+    return 0;
+  }
+}

@@ -43,7 +43,7 @@ The [two binaries](../leaderboard/architecture.md#where-the-time-went) suggested
 
 Both times are medians. The reduction is one minus the median of the expanded time divided by the loop time within each pair. Each of nine inputs ran in both orders after two warmup pairs. All 80 launches matched the oracle. Both sessions recorded increases in the CPU throttle counter. In the slowest relative pair the expanded version took 16.5% longer.
 
-The executable grew from 1,573 to 4,725 bytes. Try eliminating a repeated load and check before expanding entire loops. This is a source experiment on one machine. No compiler optimization or cross-language ranking changed.
+The executable grew from 1,573 to 4,725 bytes. The [follow-up](#reusing-a-checked-word) tests eliminating a repeated load and check. This is a source experiment on one machine. No compiler optimization or cross-language ranking changed.
 
 With the same compiler, run the following from the repository root. The tests also cover all 5,040 strict orderings, all 2,187 combinations of zero, one and the largest unsigned 32-bit word, and a truncated final block.
 
@@ -52,4 +52,46 @@ python3 -m unittest evaluation.quorum.test_quorum
 for run in sample repeat; do
   nice -n 15 python3 -m evaluation.quorum.unroll --cpu 10 "build/expansion-$run.json"
 done
+```
+
+## Reusing a checked word
+
+In the original x86-64 insertion loop, the comparison loaded a word at file offset `0x2de`. The next store checked and loaded the same word again at `0x311`. Pomarlang with Clang used fixed displacements after expanding the loop. For example, its comparisons near `0x2000` and `0x2012` kept the word in RDI for the following store.
+
+The [optimized compiler](../../src/task_repeat.s) now matches the complete descending shift, including both checked reads, register identities, signed comparison, addresses, capacities, trap targets, store and decrement. The index must be in R8 through R11. Any extra instructions, including a call or a write between reads, leave the original loop intact. The compiler does not depend on a voter count or buffer name.
+
+The positive index test still comes first. Checking `j <= source_count` then proves the first read at `j-1` fits. Every back edge decreases the index and skips zero. Each iteration loads a fresh word into RAX. Only a successful comparison reaches the destination check, which still rejects `j >= destination_count`. The [Lean model](../../proofs/WordShift.lean) proves the step and index facts for arbitrary integer values. The [native tests](test_quorum.py) check machine code, source locations, aliasing, intervening effects and traps. The proof does not cover instruction decoding or the compiler matcher.
+
+## Selecting the fourth value directly
+
+Split six votes into two triples. Remove the smaller of their minima and the larger of their maxima. Those are the two extremes of the six. Pair the four survivors. The larger pair minimum and smaller pair maximum are the two middle values, in either order. Taking their median with the seventh vote returns the fourth of seven.
+
+[Metal](middle.metl) and [Pomarlang](middle.pmr) implement this selection without a data-dependent insertion loop. The [threshold proof](../../proofs/Seven.lean) shows that the result reaches an arbitrary integer threshold exactly when at least four votes reach it. It checks all 128 Boolean combinations after replacing minimum by AND and maximum by OR. It models the arithmetic expression only. The timed programs retain the original stream protocol. These are separate experiments from the Language Index and token studies.
+
+| Program | Executable bytes | [First median](paired.json) | [Reverse median](paired-repeat.json) |
+| --- | ---: | ---: | ---: |
+| Metal insertion before the compiler change | 1,573 | 3.626 ms | 3.586 ms |
+| Metal insertion after the compiler change | 1,495 | 3.200 ms | 3.174 ms |
+| Pomarlang insertion | 11,968 | 2.389 ms | 2.380 ms |
+| Metal direct selection | 2,029 | 0.793 ms | 0.779 ms |
+| Pomarlang direct selection | 11,544 | 0.732 ms | 0.708 ms |
+
+The compiler change reduced median paired wall time by 11.7% and 11.8%. All 180 retained pairs improved. Changing the algorithm in Metal saved another 75.1% and 75.4% but added 534 bytes. Against Pomarlang using the same selection algorithm, Metal took 10.6% longer in both paired comparisons and was faster in only 10 of 90 blocks each time. Ratios use measurements within each block, so they can differ from ratios of the displayed medians.
+
+Each run used two warmup blocks and 90 retained blocks on CPU 10. Each input saw every program twice in every position and every ordered pair of neighbours twice. The repeat reversed the order of the ten schedules. All 920 launches matched the independent oracle. Both sessions recorded CPU pressure and increased throttle counters. The second also recorded I/O pressure. These are descriptive results from one host. Independent replication and acceptance remain open.
+
+### Repeat the paired study
+
+Use the [runner](paired.py) with the compiler from `07b623f2` and the original toolchains above. The runner checks the original Metal and Pomarlang artifact hashes. It checks all permutations and boundary cases plus truncated input for every program before timing. Store the private host and process observations outside the published directory.
+
+```sh
+prior=$(mktemp -d)
+git archive 90032a6c src native Makefile | tar -C "$prior" -xf -
+make -j1 -C "$prior" metal
+make -j1 metal
+lean -j1 -DwarningAsError=true proofs/WordShift.lean
+lean -j1 -DwarningAsError=true proofs/Seven.lean
+python3 -m unittest evaluation.quorum.test_quorum
+nice -n 15 python3 -m evaluation.quorum.paired --cpu 10 --prior "$prior/metal" build/first.json
+nice -n 15 python3 -m evaluation.quorum.paired --cpu 10 --prior "$prior/metal" --reverse build/second.json
 ```
