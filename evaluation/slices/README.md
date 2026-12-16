@@ -182,3 +182,76 @@ for session in 1 2; do
   nice -n 15 python3 -m evaluation.slices.runtime --prior build/prior --cpu 10 --session "$session" "build/runtime$session.json"
 done
 ```
+
+## One pass over adjacent byte pairs
+
+The stamp variants count distinct adjacent pairs without searching a
+prefix. Encode bytes a and b as 256a+b. A zero-initialized table records
+the last argument position that contained each key. Positions start at
+one. Only the first occurrence in that argument changes the table and
+increases the total. This takes one pass even for all-distinct pairs.
+The table persists across arguments in one invocation.
+
+The two sessions use compiler 806606e2. Rebuilding at 4a8a1c36 reproduced
+all six executable hashes. The sessions rerun the slice
+programs alongside matched stamp algorithms with the same 40 field
+fixtures. Medians are in session order. Build, empty launch and single
+argument measure microseconds per command. The final columns measure
+microseconds per argument including launch and printing the total.
+
+| Program | Tokens | File bytes | Build | Empty | One | 256 | 4,096 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Metal slice | 135 | 2400 | 232 / 214 | 145 / 137 | 136 / 135 | 0.925 / 0.893 | 0.362 / 0.328 |
+| Metal stamp | 128 | 1499 | 224 / 227 | 136 / 134 | 137 / 138 | 0.762 / 0.736 | 0.227 / 0.220 |
+| C slice | 142 | 16072 | 24132 / 24284 | 277 / 259 | 266 / 264 | 1.570 / 1.575 | 0.500 / 0.463 |
+| C stamp | 148 | 16048 | 24554 / 24575 | 272 / 262 | 268 / 263 | 1.202 / 1.205 | 0.220 / 0.208 |
+| Go slice | 108 | 2395638 | 90395 / 87002 | 491 / 562 | 475 / 526 | 2.423 / 2.667 | 0.554 / 0.531 |
+| Go stamp | 112 | 2393072 | 85631 / 84910 | 491 / 520 | 477 / 525 | 2.336 / 2.191 | 0.308 / 0.293 |
+
+At 256 arguments Metal stamp beat Metal slice in 23 of 24 pairs, with
+median paired time ratios of 0.839 and 0.816. At 4,096 it won all 24
+with ratios of 0.624 and 0.679. Against GCC stamp it won all 24 at 256
+and only 11 at 4,096. At that larger size the median paired Metal/GCC
+ratios were 1.014 and 1.037. The second through eleventh observations
+spanned 0.929 to 1.065 and 0.940 to 1.150. A strict lead remains open.
+Go stamp had lower source cost and higher median runtime at both sizes.
+Tokens cover the entire formatted program with o200k_base and exclude
+development effort. Executable bytes exclude dynamic libraries.
+
+**Memory cost.** All three stamp programs reserve 512 KiB of additional
+zero-initialized storage on this target. The small executable omits
+those zero bytes. With 4,096 field arguments, median Metal minor page
+faults per launch rose from 83 to 91 in each session. In a separate
+12-launch check on 510 arguments covering all 65,025 pairs of nonzero
+bytes, the medians were 59 and 314. The slice counts were
+59, 59, 58, 58, 60, 59, 59, 57, 59, 59, 59, 59 and stamp counts were
+314, 314, 314, 315, 314, 316, 314, 314, 314, 315, 314, 315.
+Neither had major faults. Faults count events, not resident bytes.
+
+PairStamp.lean proves the key range and uniqueness, the initial and
+next-argument invariants, preservation on first occurrence and equality
+with list membership counting over any sequence of keys. It assumes
+the keys are supplied in order. Generated code is checked separately.
+Each Metal mode on native x86-64 and emulated Arm64 passed 4,965
+individual answers plus grouped totals and rejected a 257-byte argument.
+The checks include embedded high bytes, empty arguments and repeated
+arguments. NUL cannot appear inside a command-line argument.
+
+Each phase drops a warmup. Each program contributes 6 warm-cache builds,
+12 empty launches, 24 single inputs and 12 blocks per batch size per
+session. The six-program cycles balance position and ordered neighbors.
+Both sessions recorded CPU pressure, throttling and I/O pressure. The
+observations are local to these fixtures and lack independent acceptance.
+The frozen field stays unchanged.
+
+Use the measured compiler and cross compiler with the study files,
+GCC 16.2.1, Go 1.26.11, tiktoken 0.14.0 and the project Lean toolchain.
+Choose a free core and fresh paths. Keep detailed host traces private.
+
+```sh
+make metal metal-cross build/metalfmt
+python3 -m unittest evaluation.slices.test_stamp
+python3 -m evaluation.slices.stamp_check
+nice -n 15 python3 -m evaluation.slices.stamp --cpu 10 --session 1 build/stamp1.json
+nice -n 15 python3 -m evaluation.slices.stamp --cpu 10 --session 2 build/stamp2.json
+```
