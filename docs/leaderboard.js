@@ -2,7 +2,15 @@
 
 (() => {
   const $ = id => document.getElementById(id);
-  const {sample, catalog, repeat} = languages.present(languageData);
+  const url = new URL(location.href);
+  const query = url.searchParams;
+  const {editions, revision} = languageData;
+  const run = Object.hasOwn(editions, query.get("run")) ? query.get("run") : "latest";
+  const edition = editions[run];
+  const {sample, repeat} = languages.present(edition || languageData);
+  const studies = languageData.catalog;
+  const catalog = languages.present(edition ?
+    [...edition.core, ...studies.filter(s => s.area !== "Core suite")] : studies);
   const {rank, collect, frontier, paired, keys, byTask} = indexMath;
   const rows = collect(sample);
   const repeatRows = collect(repeat);
@@ -10,9 +18,27 @@
   const resampleRanks = indexMath.rankRanges(rows);
   let ranges;
   const names = rows.map(r=>r.name);
-  const url = new URL(location.href);
-  const query = url.searchParams;
   const blob = "https://github.com/ParkerrDev/metal-lang/blob/master/";
+  const raw = blob + "evaluation/leaderboard/" + (edition ? edition.folder + "/" : "");
+  const compiler = sample.host_observation ? revision : sample.entries.Metal.version;
+  $("sample-link").href = raw + "results.json";
+  $("repeat-link").href = raw + "repeat.json";
+  $("edition").value = run;
+  $("edition").onchange = () => {
+    setParam("run", $("edition").value, "latest");
+    url.hash = "ranking";
+    location.assign(url);
+  };
+  $("conditions").textContent = sample.host_observation ?
+    "CPU pressure and throttling recorded" : "Host load unknown";
+  $("host-detail").textContent = sample.host_observation ?
+    "Both runs recorded CPU and I/O pressure, an increase in the CPU throttle count and GPU throttling. These conditions can affect timing. We did not measure wall power or run an acceptance test." :
+    "The December 13 runs predate host monitoring. We cannot tell how load, throttling or power changes affected them.";
+  const program = run === "latest" ?
+    "Metal skips multiples of two and three in the sieve and processes the byte stream in 32 KiB blocks. The other ten entries use their original programs." :
+    "All eleven entries use the original programs.";
+  $("source-detail").innerHTML = '<b>Source.</b> ' + program +
+    ' <a href="https://github.com/ParkerrDev/metal-lang/tree/' + compiler + '">Compiler ' + compiler.slice(0,7) + '</a>';
   const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
   const safe = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
   const runtime = {C:"GCC", "C++":"G++", Java:"OpenJDK", JavaScript:"Node.js", "Metal":"Native", Rust:"rustc",
@@ -93,7 +119,7 @@
       <div class="breakdown">${r.stats.map((s,i)=>`<div>${sample.tasks[i]}<strong>${fmt(s.wall)} ms</strong>
         <small>${fmt(s.q1)} to ${fmt(s.q3)} ms</small><small>${fmt(s.cpu)} ms CPU</small><small>${mem(s.rss)} RSS</small></div>`).join("")}</div>
       <p class="small">Index rank range · ${span(r.name)} across resampled rounds. Median and middle 50% of 15 elapsed times. Median CPU and peak RSS shown separately.</p>
-      <p class="small">On a second run with the same weights, ${r.name} ranked #${repeatResults[r.name].place} with an index of ${repeatResults[r.name].score.toFixed(2)}. <a href="${blob}evaluation/leaderboard/repeat.json">Repeat data</a></p>
+      <p class="small">On a second run with the same weights, ${r.name} ranked #${repeatResults[r.name].place} with an index of ${repeatResults[r.name].score.toFixed(2)}. <a href="${raw}repeat.json">Repeat data</a></p>
       <div><code>Source SHA-256 ${sha256}</code><button class="btn" data-compare="${r.name}">Compare ${r.name} ${icon("down")}</button></div>
     </div></td></tr>`;
   }
@@ -134,13 +160,13 @@
       const version = r.info.version.match(/\d+\.\d+(\.\d+)?/)?.[0] || "";
       return `<tr data-name="${r.name}"><td>${places.get(r.name)}</td>
       <td><button class="name" aria-expanded="${expanded===r.name}">${logo(r.name)}<span>${r.name}
-      <small>${runtime[r.name]} ${r.name==="Metal"?r.info.version.slice(0,7):version}</small></span></button></td>
+      <small>${runtime[r.name]} ${r.name==="Metal"?compiler.slice(0,7):version}</small></span></button></td>
       ${columns.map(k=>`<td class="${best[k].get(r.name)===1?"best":""} ${k===sortKey?"active":""}">${
         k==="score"?`<div class="score"><div><i style="width:${r.score}%"></i></div>${value(k,r.score)}</div>`:value(k,r[k])}</td>`).join("")}
       <td class="range">${span(r.name)}</td><td>${icon("down")}</td></tr>`+(r.name===expanded?details(r):"");
     }).join("")||'<tr><td colspan="9" class="empty">No matching entry. <button id="clear">Clear search</button></td></tr>';
     if ($("clear")) $("clear").onclick = ()=>{$("filter").value="";renderTable();$("filter").focus();};
-    $("explain").innerHTML = `${matching.length} of ${names.length} entries. Ranked by ${title[sortKey].toLowerCase()}. Rank ranges use 1,000 resamples. Host load was unmonitored. Select a row for versions and trial spread. <a href="#method">How scoring works</a>`;
+    $("explain").innerHTML = `${matching.length} of ${names.length} entries. Ranked by ${title[sortKey].toLowerCase()}. Rank ranges use 1,000 resamples. Select a row for versions and trial spread. <a href="#method">How scoring works</a>`;
   }
   function sortedRanks(field,k,high) {
     return new Map(field.map(r=>[r.name,1+field.filter(s=>high?s[k]>r[k]:s[k]<r[k]).length]));
@@ -362,7 +388,7 @@
 
   const distinct=values=>[...new Set(values)];
   const areas=distinct(catalog.map(c=>c.area));
-  let area=initial(areas,"suite","Apple M1"), task=query.get("task"), metric=query.get("metric");
+  let area=initial(areas,"suite","Core suite"), task=query.get("task"), metric=query.get("metric");
   function explorer() {
     const studies=catalog.filter(c=>c.area===area);
     const tasks=distinct(studies.map(c=>c.task));
@@ -389,7 +415,7 @@
       <ol>${field.slice(0,8).map(bar).join("")}</ol>`+
       (field.length>8 ? `<details><summary>Show ${field.length-8} more results</summary><ol>${field.slice(8).map(bar).join("")}</ol></details>`:"");
     $("study-note").textContent=study.note+" Bar length is the lowest cost divided by the row’s cost. The last column shows the cost multiple.";
-    setParam("suite",area,"Apple M1");setParam("task",task,tasks[0]);setParam("metric",metric,metrics[0]);sync();
+    setParam("suite",area,"Core suite");setParam("task",task,tasks[0]);setParam("metric",metric,metrics[0]);sync();
   }
   $("catalog-size").textContent=`${fmt(catalog.reduce((s,c)=>s+c.rows.length,0))} values in ${catalog.length} comparisons across ${areas.length} study groups. Each ranking stands on its own.`;
 
@@ -414,8 +440,8 @@
     link.download=file;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
   }
   $("export").onclick=()=>csv("language-index.csv",[
-    ["rank","implementation","version","score","time_ms","cpu_ms",...keys.map(k=>k==="tokens"?"tokens":k==="memory"?"peak_kib":k+"_ms"),...keys.map(k=>k+"_weight"),"rank_low","rank_high","date","repeat_rank","repeat_score"],
-    ...ranked.map(r=>[sortedRanks(ranked,"score",true).get(r.name),r.name,r.info.version,r.score,r.time,r.cpu,...keys.map(k=>r[k]),...weights,...ranges[r.name],sample.date,repeatResults[r.name].place,repeatResults[r.name].score])
+    ["rank","implementation","version","score","time_ms","cpu_ms",...keys.map(k=>k==="tokens"?"tokens":k==="memory"?"peak_kib":k+"_ms"),...keys.map(k=>k+"_weight"),"rank_low","rank_high","date","repeat_rank","repeat_score","source","source_sha256","run","host_risks"],
+    ...ranked.map(r=>[sortedRanks(ranked,"score",true).get(r.name),r.name,r.info.version,r.score,r.time,r.cpu,...keys.map(k=>r[k]),...weights,...ranges[r.name],sample.date,repeatResults[r.name].place,repeatResults[r.name].score,r.info.source,r.info.sha256,run,sample.host_observation?.risks.join("|") || "unmonitored"])
   ]);
   $("all-data").onclick=()=>csv("benchmark-explorer.csv",[
     ["study","workload","metric","implementation","value","unit","source","scope"],

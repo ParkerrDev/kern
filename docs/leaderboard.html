@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090a0d">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
   <title>Language Index · Programming language benchmarks</title>
   <meta name="description" content="Rank programming language implementations on shared workloads. Change the weights, inspect individual runs and compare independent benchmark suites.">
   <link rel="icon" href="index-mark.svg?v=f9ec76a495a2">
-  <link rel="stylesheet" href="leaderboard.css?v=2e8af0f03234">
+  <link rel="stylesheet" href="leaderboard.css?v=527231e78b8e">
   <script defer src="languages.js?v=acc753313c3d"></script>
   <script defer src="index-math.js"></script>
-  <script defer src="leaderboard-data.js"></script>
-  <script defer src="leaderboard.js?v=cf14235692d0"></script>
+  <script defer src="leaderboard-data.js?v=a38bfdc18a46"></script>
+  <script defer src="leaderboard.js?v=ca1f7ea43a1b"></script>
   <link rel="stylesheet" href="finish.css?v=ed1d77825ed9">
   <script defer src="finish.js?v=cc519d634e25"></script>
 </head>
@@ -54,6 +54,14 @@
         <button id="share" class="btn"><svg><use href="#link"/></svg><span>Share</span></button>
         <button id="export" class="btn primary"><svg><use href="#download"/></svg>Download CSV</button>
       </div>
+    </div>
+    <div class="run-choice filters small">
+      <select id="edition" aria-label="Benchmark run">
+        <option value="latest">Dec 15 · Optimized Metal</option>
+        <option value="original">Dec 15 · Original Metal source</option>
+        <option value="archive">Dec 13 · Archive</option>
+      </select>
+      <a id="conditions" href="#method"></a>
     </div>
     <div id="charts"></div>
     <div class="split toolbar">
@@ -101,7 +109,8 @@
     <h2>How the rankings work</h2>
     <p>The Metal project wrote the core suite and competes in it. The results describe these programs on this hardware. They have no independent replication yet.</p>
     <div id="method-facts"></div>
-    <p><b>Missing host data.</b> Both published runs predate continuous monitoring. We cannot tell how background load, throttling or power changes affected their timings. <a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/observe">What new runs record</a></p>
+    <p><b>Host conditions.</b> <span id="host-detail"></span> <a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/observe">Monitoring method</a></p>
+    <p id="source-detail"></p>
     <details open>
       <summary>What does the index measure?</summary>
       <p>Each of seven costs gets one vote by default. Four are elapsed times for different workloads. The other three are startup, memory and source tokens. Changing a weight changes the question. The index cannot decide which costs matter to your project.</p>
@@ -120,9 +129,9 @@
         <li><b>Byte stream</b> reads 1 MiB of deterministic bytes and sums absolute differences between neighbors, starting with the seed.</li>
       </ul>
       <p>Every process must exit successfully and match exact output bytes. The harness stops if one fails. Seeds cycle from 1 to 9. Shuffling the order within each block spreads machine drift across entries. Each implementation was built once per run. Two warmup blocks preceded 15 retained blocks. All timed samples are fresh processes. A warm file cache does not give a fresh VM a warmed-up JIT.</p>
-      <p><b>Repeat check.</b> We rebuilt the programs and repeated all 825 timed trials on the same host. The inputs and order stayed fixed. Go and Swift produced different artifact hashes. Select a row or download the ranking to compare both scores at your chosen weights. The charts, rank ranges and task comparisons use the first run alone. <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/leaderboard/repeat.json">Repeat trials</a></p>
+      <p><b>Repeat check.</b> We rebuilt the programs and repeated all 825 timed trials on the same host. The inputs and order stayed fixed. Select a row or download the ranking to compare both scores at your chosen weights. The charts, rank ranges and task comparisons use the first run alone. <a id="repeat-link" href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/leaderboard/repeat.json">Repeat trials</a></p>
       <p>C++ compiles the C program in C++20 mode. Lua uses a table for the sieve. Rust includes checked arithmetic and bounded loops. Java and Node may use runtime threads on the assigned logical CPU. Metal uses its optimized task backend. None of these examples demonstrates general language safety. Select a table row for flags and samples.</p>
-      <p><a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/leaderboard">Programs and reproduction</a> · <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/leaderboard/results.json">All trials and hashes</a> · <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/distance/measure.c">Timer</a></p>
+      <p><a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/leaderboard">Programs and reproduction</a> · <a id="sample-link" href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/leaderboard/results.json">All trials and hashes</a> · <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/distance/measure.c">Timer</a></p>
     </details>
     <details>
       <summary>Where can benchmarks mislead?</summary>

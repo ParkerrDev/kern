@@ -8,9 +8,32 @@ const {collect, rank, rankRanges, keys, frontier, median, paired} = require("../
 const languages = require("../docs/languages");
 const docs = path.resolve(__dirname, "../docs");
 const source = fs.readFileSync(path.join(docs, "leaderboard-data.js"), "utf8");
-const {sample, repeat, catalog} = JSON.parse(vm.runInNewContext(source + "\nJSON.stringify(languageData)"));
+const {sample, repeat, catalog, editions, revision} = JSON.parse(vm.runInNewContext(source + "\nJSON.stringify(languageData)"));
 assert.deepEqual(sample, require("../evaluation/leaderboard/results.json"));
 assert.deepEqual(repeat, require("../evaluation/leaderboard/repeat.json"));
+assert.match(revision, /^[0-9a-f]{40}$/);
+assert.equal(sample.entries.Kern.source, "evaluation/leaderboard/candidate.kn");
+assert.deepEqual(Object.keys(editions).sort(), ["archive", "original"]);
+assert.equal(editions.original.sample.kern_sha256, sample.kern_sha256);
+for (const {sample: first, repeat: second, folder, core} of Object.values(editions)) {
+  assert.deepEqual(first, require(`../evaluation/leaderboard/${folder}/results.json`));
+  assert.deepEqual(second, require(`../evaluation/leaderboard/${folder}/repeat.json`));
+  assert.equal(first.entries.Kern.source, "evaluation/leaderboard/program.kn");
+  assert.deepEqual(first.inputs, second.inputs);
+  assert.equal(core.length, 16);
+  const costs = collect(first);
+  assert.deepEqual(core[0].rows, costs.map(r=>[r.name,r.startup]));
+  assert.ok(core.every(s=>s.area==="Core suite" && s.file.endsWith(`/${folder}/results.json`)));
+}
+for (const report of [sample, repeat, editions.original.sample, editions.original.repeat]) {
+  assert.equal(report.host_observation.review, "review_conditions");
+  assert.equal(report.entries.Kern.version, "sha256:"+report.kern_sha256);
+  assert.deepEqual(report.runs.map(r=>r.slice(0,3)),sample.runs.map(r=>r.slice(0,3)));
+  for (const [name, info] of Object.entries(report.entries)) {
+    if (name !== "Kern") assert.equal(info.sha256, sample.entries[name].sha256);
+  }
+}
+assert.equal(catalog.filter(s=>s.file==="blood-utilities.csv").length,72);
 assert.deepEqual(repeat.inputs, sample.inputs);
 assert.notDeepEqual(repeat.runs,sample.runs);
 assert.equal(collect(repeat).length,11);

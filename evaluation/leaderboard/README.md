@@ -2,11 +2,20 @@
 
 [Open the leaderboard](https://parkerrdev.github.io/metal-lang/leaderboard.html) · [First run](results.json) · [Repeat](repeat.json) · [Scoring code](../../docs/index-math.js) · [Experiment](run.py)
 
-The Kern project publishes this comparison and supplies one of the entries. The core question is narrow. Which of these programs makes the best tradeoff for short, single-CPU command-line jobs on this machine?
+The Metal project maintains this index and supplies one entry. The index measures these programs on five short, single-CPU command-line jobs. The raw reports use the compiler’s internal name, Kern.
 
-**C led the December 13 sample** under the default weights. Kern led on startup and reported peak RSS. Python used the fewest source tokens. Dropping the byte-stream time changes the overall leader to Kern. The workload mix matters even when every number is accurate.
+**Metal ranked first in both December 15 runs** with the default weights. The [optimized program](candidate.kn) scored 90.6 in each. It had the lowest median time on all five tasks and the lowest peak RSS by the index definition. Python used the fewest source tokens. The index score combines seven costs. A score ratio does not measure a speedup.
 
-A [second run](repeat.json) rebuilt the programs in a new directory using the same compiler sources. The Go and Swift artifacts differed by hash. The Kern compiler hash changed but its output was identical. Both runs put C first. Python and Ruby exchanged places. Both historical runs predate continuous host observation. Power state, contention and throttling cannot be recovered from them. The first run supplies the main estimates. The table details and CSV show the repeat ranks and scores separately, recalculated with the same weights. Both runs used the same host, job order and inputs. Independent replication is still open.
+| Metal program | Compiler | First run | Repeat |
+| --- | --- | ---: | ---: |
+| [Optimized](candidate.kn) | [3ad8a62](https://github.com/ParkerrDev/metal-lang/tree/3ad8a621e75e7c51b71da88f8f84afaedfde9497) | [90.6](results.json) | [90.6](repeat.json) |
+| [Original](program.kn) | 3ad8a62 | [72.0](standard/results.json) | [68.7](standard/repeat.json) |
+
+Only Metal changed programs. Its new sieve skips multiples of two and three, and its stream calculation uses 32 KiB blocks. The other ten entries keep their original source and flags. The two rows rank separate fields with separate baselines. Use the [original-source run](https://parkerrdev.github.io/metal-lang/leaderboard.html?run=original) to compare the same source across compiler revisions. The [December 13 archive](2026-12-13/results.json) and its [repeat](2026-12-13/repeat.json) used [34221ce](https://github.com/ParkerrDev/metal-lang/tree/34221ce0b98feb86691e1be43211687e5d0aa04d). C led both. Those runs predate host monitoring.
+
+Each December 15 run rebuilt the programs and used the same host, order, inputs and timing method. Only the Swift artifact changed hash between repeats. The first run supplies the chart values. Row details and the CSV include the repeat with the selected weights.
+
+**Timing conditions matter.** All four new runs recorded CPU and I/O pressure, a rise in the CPU throttle count and GPU throttling. These observations can affect timings. The monitor had partial process and GPU coverage and no wall power meter. These are local measurements. No acceptance test ran and independent replication remains open.
 
 ## What counts
 
@@ -22,7 +31,7 @@ A [second run](repeat.json) rebuilt the programs in a new directory using the sa
 
 Each cost has weight one by default. Divide the lowest cost in each column by each entry's cost. The score is 100 times the weighted geometric mean of these ratios. An ideal entry scores 100. Each of four run times gets a vote. Their displayed geometric mean and CPU times get no additional vote. A search never changes the field. The first five costs all include launch, so these weights favor fast startup.
 
-There are 11 complete entries. C and C++ use the same source compiled in different modes. The [Rust program](../../bench/rust/src/bin/leaderboard.rs) uses checked operations. The Kern program uses the optimized task backend. Source style, data layout, library choices and default VM behavior can affect the order.
+There are 11 complete entries. C and C++ use the same source compiled in different modes. The [Rust program](../../bench/rust/src/bin/leaderboard.rs) uses checked operations. The Metal program uses the optimized task backend. Source style, data layout, library choices and default VM behavior can affect the order.
 
 ## Audit the published data
 
@@ -39,29 +48,25 @@ node tests/leaderboard.cjs
 
 ### Repeat the experiment
 
-Use x86-64 Linux with Python 3.11+, GNU Make and binutils, GCC, G++, Go, a JDK, Node.js, Lua, Python, Ruby, Rust with Cargo, Swift and uv. The commands in [run.py](run.py) list the exact executables. Work in a clean checkout. Select an available logical CPU in place of 10 if necessary.
+Use x86-64 Linux with Python 3.11+, GNU Make and binutils, GCC, G++, Go, a JDK, Node.js, Lua, Python, Ruby, Rust with Cargo, Swift and uv. The commands in [run.py](run.py) list the exact executables. Select an available logical CPU in place of 10 if necessary.
 
-```sh
-make kern
-nice -n 15 uv run --no-project --with tiktoken==0.14.0 python evaluation/leaderboard/run.py --cpu 10 build/repeat.json
-```
-
-New runs also create `build/repeat.json.host.json` and its private compressed process trace. The [host observer](../observe/README.md) brackets each job with samples and binds the results to their timing conditions. Keep these files local. The two public runs used the original unmonitored harness, so repeating them with the observer changes the measurement conditions. Use `--rounds 31` for local paired analysis and reserve the 15-block format for the published protocol.
-
-This uses the compiler from your checkout. To match the historical compiler, keep the experiment files from the publishing revision and build a separate copy of Kern from [34221ce](https://github.com/ParkerrDev/metal-lang/tree/34221ce0b98feb86691e1be43211687e5d0aa04d). For example, from the repository root use an empty directory and run the experiment there.
+From the repository root, build the measured revision in an empty directory and run the optimized program twice. Omit `--candidate` for the original source and use fresh output names.
 
 ```sh
 work=$(mktemp -d)
-rev=34221ce0b98feb86691e1be43211687e5d0aa04d
-git archive "$rev" Makefile src native | tar -x -C "$work"
-git archive HEAD bench/rust evaluation/leaderboard evaluation/observe evaluation/distance/measure.c | tar -x -C "$work"
+rev=3ad8a621e75e7c51b71da88f8f84afaedfde9497
+git archive "$rev" | tar -x -C "$work"
 cd "$work"
 make kern
 sha256sum kern
-nice -n 15 uv run --no-project --with tiktoken==0.14.0 python evaluation/leaderboard/run.py --cpu 10 build/repeat.json
+for run in sample repeat; do
+  nice -n 15 uv run --no-project --with tiktoken==0.14.0 python evaluation/leaderboard/run.py --cpu 10 --keep-artifacts --candidate "build/$run.json"
+done
 ```
 
-Outside a Git checkout the runner uses the compiler digest as its version. Check `kern_sha256` before comparing builds. Debug paths can affect binary hashes. The first run may download Cargo dependencies and tokenizer data. Report new samples separately with the host, flags and any changes. Never merge blocks across machines.
+Outside a Git checkout the runner records the compiler digest as its version. Compare `kern_sha256` before comparing builds. Debug paths can affect binary hashes. The first run may download Cargo dependencies and tokenizer data. Report new samples separately with the host, flags and any changes. Never merge blocks across sessions.
+
+The [host observer](../observe/README.md) records local conditions around each job. Keep the private `.host.json` files and compressed process traces local. The published reports include their summary and the host report digest.
 
 ### Keep the measured files
 
@@ -79,7 +84,7 @@ can contain different metadata even for identical instructions. Compare
 the retained files directly when investigating that difference. Shared
 libraries and interpreters are outside this archive.
 
-### Test the optimized Kern candidate
+### Run a longer test of the optimized program
 
 Run a separate development comparison with the same field, flags, shuffle, inputs, timer and output oracle. Keep the historical files unchanged.
 

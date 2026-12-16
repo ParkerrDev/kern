@@ -53,7 +53,7 @@ At a lift coefficient of 0.6, the [rectangle](rectangle.obj) scored 15,292,405 a
 
 ## Check the benchmark inputs
 
-The film uses the [recorded results at the time of editing](https://github.com/ParkerrDev/metal-lang/tree/c52dbd725488abeed0644326c9c4d7228fe3299f/docs). Some tables use the earlier names Kern for Metal and Zero for ZeroLang. Compare the [distance program](pairdist.mlang) with the [measurement method](../../evaluation/distance/README.md) and the [individual timings](../../bench/distance-field.json). Run the two examples from the repository root.
+The film uses the Overdrive score. At 0:54, the [December 15 Language Index](../../evaluation/leaderboard/README.md) shows the optimized Metal program with balanced weights. The host recorded CPU pressure and throttling. The other benchmarks use the [recorded results at the time of editing](https://github.com/ParkerrDev/metal-lang/tree/c52dbd725488abeed0644326c9c4d7228fe3299f/docs). Some tables use the earlier names Kern for Metal and Zero for ZeroLang. Compare the [distance program](pairdist.mlang) with the [measurement method](../../evaluation/distance/README.md) and the [individual timings](../../bench/distance-field.json). Run the two examples from the repository root.
 
 ```sh
 ./metal check docs/bank/cart.mlang

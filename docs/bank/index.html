@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6f8">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090a0d">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
   <title>Metal in 2:15 · Benchmarks, proofs, Vetro and a wing design</title>
   <meta name="description" content="Compare 20 programs on 3,828 word pairs, see Vetro render glass with Metal and download the wing Metal designed.">
   <meta property="og:image" content="https://parkerrdev.github.io/metal-lang/bank/share.png?v=54e12ccb7369">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../mark.svg?v=183f61e9228e">
-  <link rel="stylesheet" href="../site.css?v=5ac890aa2420">
+  <link rel="stylesheet" href="../site.css?v=4badf25e72c4">
   <style>
     main { width: min(92vw, 96svh, 1080px); margin: 0 auto 64px }
     .mast, .row, .sources { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap }
@@ -52,10 +52,10 @@
       <div class="mast">
         <a class="brand" href="../"><img src="../mark.svg?v=183f61e9228e" width="30" height="30" alt="">Metal</a>
         <span>v0.1.0 · 2:15</span>
-        <a href="film.mp4?v=bfc4f269d811" download="Metal-v0.1.0.mp4">Download film</a>
+        <a href="film.mp4?v=e8ca830a1f92" download="Metal-v0.1.0.mp4">Download film</a>
       </div>
       <video controls playsinline width="1080" height="810" preload="none" poster="cover.webp?v=fb4d9a0fdd4d" aria-label="Metal film with instrumental heavy metal and on-screen text. A text version follows.">
-        <source src="film.mp4?v=bfc4f269d811" type="video/mp4">
+        <source src="film.mp4?v=e8ca830a1f92" type="video/mp4">
       </video>
     </div>
     <h1>Inside Metal.</h1>
@@ -115,7 +115,7 @@
       <p><time>0:24</time> Each dot represents one of three launches. Metal and Rust overlapped. On the shorter list of 72 words their medians were 2.604 and 2.617 ms. These are small samples.</p>
       <p><time>0:30</time> Clamp a percentage, find the middle value and check whether one number lies between two others. Each Metal program fits on a line. The three programs totaled 38 source tokens, the fewest among 24 submissions. Julia used 39. The count uses the o200k_base tokenizer and excludes prompts and retries. Each submission faced 112 tests.</p>
       <p><time>0:43</time> The original Linux build of the percentage program produced a 514-byte executable. Compiler settings varied. A separate study generated 100,000 functions. Each checks one key and calls the next. Median builds took 0.088 seconds for Metal, 5.011 for Clang, 8.164 for Rust and 23.457 for GCC. Metal skipped its solver. C and Rust used optimization level zero.</p>
-      <p><time>0:54</time> Across the 11 programs in the language index, Metal had the lowest startup time and peak memory at 0.174 ms and 960 KiB. It placed third on the combined score. C led across seven measures overall.</p>
+      <p><time>0:54</time> The optimized Metal program ranked first of 11 in the <a href="../leaderboard.html">December 15 Language Index</a> with balanced weights. It scored 90.6, started in 0.233 ms and used 764 KiB of peak memory. The host recorded pressure and throttling.</p>
       <p><time>1:00</time> Metal, Rust and Blood tools searched the same 3,725 files. Metal recorded the lowest median elapsed time on the four searches shown. Each tool used its default number of workers. The tools used different amounts of CPU time.</p>
       <p><time>1:05</time> I asked for a program that returns the distance from zero. It returned its input. That worked for 2 and 5. A proof attempt found −1. The program returned −1 when the right answer was 1.</p>
       <p><time>1:10</time> Metal added −1 as a test and replaced the line that returned the input with code that takes the larger of x and −x. The proof covers every integer input. The rule asks for absolute value from −1,000,000 to 1,000,000 inclusive and zero elsewhere.</p>
@@ -128,7 +128,7 @@
       <p><time>2:06</time> Build the distance program from its source. Run it on kitten and sitting. The program prints 3. Run the benchmarks at github.com/ParkerrDev/metal-lang.</p>
     </details>
   </main>
-  <script src="../bank.js?v=0a2de7b73923"></script>
+  <script src="../bank.js?v=fd3ef61175f7"></script>
   <script>
     const film = document.querySelector("video");
     const chapters = [...document.querySelectorAll(".row > a")];

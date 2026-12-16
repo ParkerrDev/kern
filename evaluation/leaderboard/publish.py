@@ -12,7 +12,7 @@ BASE = Path("evaluation/leaderboard")
 SITE = Path("docs")
 SOURCE = "https://github.com/ParkerrDev/metal-lang/blob/master/"
 PLB = "https://github.com/attractivechaos/plb2/blob/1181b3b83fea52ee85a66548845f8bf92e33fb67/README.md#table"
-RAW = BASE/"results.json"
+REVISION = "3ad8a621e75e7c51b71da88f8f84afaedfde9497"
 TASKS = ["Startup", "Recurrence", "Euclid", "Prime sieve", "Byte stream"]
 
 
@@ -53,7 +53,8 @@ def check_sample(data, rounds=15, *, controls=False, binary_gcd=False, strided=F
         raise ValueError("incomplete blocks")
 
 
-def catalog(data):
+def catalog(data, directory, *, core_only=False):
+    raw = SOURCE + str(directory/"results.json")
     results = []
 
     def add(area, task, metric, unit, field, file, note):
@@ -82,11 +83,21 @@ def catalog(data):
         for index, (_, metric, unit) in enumerate([wall, cpu, peak], start=3):
             field = {name:median(r[index] for r in data["runs"] if r[0]>=0 and r[1]==i and r[2]==name)
                      for name in data["entries"]}
-            add("Core suite", task, metric, unit, field, SOURCE+str(RAW),
+            add("Core suite", task, metric, unit, field, raw,
                 "15 shuffled blocks on one Linux CPU. Each sample includes process launch, input and output.")
     add("Core suite", "Complete driver", "Source length", "tokens",
-        {k:v["tokens"] for k,v in data["entries"].items()}, SOURCE+str(RAW),
+        {k:v["tokens"] for k,v in data["entries"].items()}, raw,
         "o200k_base counts the entire five-task source file, including error handling. Libraries are excluded.")
+
+    if core_only:
+        return results
+
+    costs = {key: (metric, unit) for key, metric, unit in (wall, cpu, peak)}
+    for row in rows("blood-utilities.csv"):
+        task = row["workload"].replace("_", " ").capitalize()
+        add("Metal and Blood", task, *costs[row["metric"]],
+            {"Kern": row["sloplang_median"], "Blood": row["blood_median"]}, "blood-utilities.csv",
+            f"{row['rounds']} paired runs per utility. The CSV includes simultaneous 95% intervals for the ratios.")
 
     with (BASE/"plb2.csv").open() as f:
         external = list(csv.DictReader(f))
@@ -193,12 +204,19 @@ def catalog(data):
     return results
 
 
-def main(check):
-    data = json.loads(RAW.read_text())
-    check_sample(data)
-    repeat = json.loads((BASE/"repeat.json").read_text())
-    check_sample(repeat)
-    if any(repeat[k]!=v for k,v in data.items() if k not in {"entries","runs","kern_sha256","date"}):
+def read_pair(directory, *, historical=False):
+    data, repeat = (json.loads((directory/file).read_text()) for file in ("results.json", "repeat.json"))
+    for report in (data, repeat):
+        check_sample(report)
+        if not historical:
+            if not report.get("host_observation", {}).get("sha256"):
+                raise ValueError("missing host observation")
+            if report["entries"]["Kern"]["version"] != "sha256:" + report["kern_sha256"]:
+                raise ValueError("compiler digest mismatch")
+    varying = {"entries", "runs", "date", "host_observation"}
+    if historical:
+        varying.add("kern_sha256")
+    if any(repeat[k] != v for k, v in data.items() if k not in varying):
         raise ValueError("different repeat conditions or inputs")
     for name, entry in data["entries"].items():
         changed = {k for k,v in entry.items() if repeat["entries"][name][k]!=v}
@@ -206,8 +224,24 @@ def main(check):
             raise ValueError(f"changed repeat setup for {name}")
     if [r[:3] for r in repeat["runs"]] != [r[:3] for r in data["runs"]]:
         raise ValueError("different repeat order")
-    suites = catalog(data)
-    out = "const languageData = "+json.dumps(dict(sample=data, repeat=repeat, catalog=suites), separators=(",",":"),allow_nan=False)+";\n"
+    return data, repeat
+
+
+def main(check):
+    data, repeat = read_pair(BASE)
+    suites = catalog(data, BASE)
+    editions = {}
+    for name, folder in [("original", "standard"), ("archive", "2026-12-13")]:
+        directory = BASE / folder
+        sample, again = read_pair(directory, historical=name == "archive")
+        if name == "original":
+            for key in ["inputs", "seed", "cpu", "kern_sha256", "meter_sha256", "date"]:
+                if data[key] != sample[key]:
+                    raise ValueError(f"different source comparison conditions for {key}")
+        editions[name] = dict(sample=sample, repeat=again, folder=folder,
+                              core=catalog(sample, directory, core_only=True))
+    payload = dict(sample=data, repeat=repeat, catalog=suites, editions=editions, revision=REVISION)
+    out = "const languageData = " + json.dumps(payload, separators=(",",":"), allow_nan=False) + ";\n"
     path = SITE/"leaderboard-data.js"
     if check:
         if path.read_text() != out:

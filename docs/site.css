@@ -35,8 +35,8 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --backdrop: #0009;
-    --bg: #090a0d;
-    --paper: #111318;
+    --bg: #000;
+    --paper: #0b0c0e;
     --ink: #f7f7f8;
     --soft: #bcbcc3;
     --line: #28282c;
@@ -46,7 +46,7 @@
     --border: #37373c;
     --dots: #39393e;
     --muted: #a1a1aa;
-    --inset: #1f1f23;
+    --inset: #15171b;
     --frontier: #82bbff;
   }
   header .github img, .lang-logo[data-mark="Rust"] { filter: brightness(0) invert(1) }
@@ -876,16 +876,16 @@ html:has(.film[open]) { overflow: hidden }
   --gap: clamp(58px,7vw,100px);
 }
 header.container, .stage, .mast {
-  color-scheme: dark; --bg: #050607; --ink: #f9f9fa; --paper: #111317;
+  color-scheme: dark; --bg: #000; --ink: #f9f9fa; --paper: #111317;
   --accent: #e5a67b; --accent-hover: #ffdbbc; --line: #2b2d31; --soft: #c6c9ce; --accent-wash: #212329;
   color: var(--ink); background: var(--bg);
 }
 header.container {
   height: 70px; border-bottom: 1px solid #ffffff1c; gap: 22px;
-  background: linear-gradient(#0d0f12,#060709); padding-inline: max(4.5%, (100% - 1380px) / 2);
+  padding-inline: max(4.5%, (100% - 1380px) / 2);
 }
 header .brand, footer .brand, .mast .brand { gap: 9px; font-size: 23px; letter-spacing: -.05em; font-weight: 720 }
-.brand img { width: 34px; height: 34px; object-fit: contain; background: #050608 }
+.brand img { width: 34px; height: 34px; object-fit: contain; background: #000 }
 header .brand img,.mast .brand img { margin-left: -5px; mix-blend-mode: screen }
 header .github img { filter: brightness(0) invert(1) }
 #navigation { margin-inline: auto; gap: clamp(17px,2.05vw,32px); font-weight: 500; color: #c6c9ce }
@@ -912,12 +912,11 @@ header .github img { filter: brightness(0) invert(1) }
   --glint: 68%;
   --lift: 44%;
   position: relative; overflow: hidden; isolation: isolate; text-align: center;
-  background: radial-gradient(ellipse 70% 48% at 50% 20%,#151a21 0,#090c10 50%,#040506 96%);
 }
 .stage::before {
   position: absolute; content: ""; inset: 0; z-index: -1; opacity: .19;
   background: url(grain.svg?v=f3ba2c72b1eb) repeat; pointer-events: none;
-  mask-image: linear-gradient(#000 0%,#0005 60%,transparent);
+  mask-image: radial-gradient(ellipse 57% 22% at 50% 21%,#000,transparent);
 }
 .press { position: relative; padding-top: clamp(68px,6.25vw,106px); isolation: isolate }
 .horizon, .horizon::before, .horizon::after { position: absolute; pointer-events: none }
@@ -928,7 +927,7 @@ header .github img { filter: brightness(0) invert(1) }
 .horizon::before {
   content: ""; inset: -130px -10vw;
   background: radial-gradient(ellipse 66% 12% at calc(35% + var(--glint) * .3) 50%, #dce9ff55, transparent 76%),
-    radial-gradient(ellipse 71% 48% at 50% 50%, #96abc542, transparent 78%);
+    radial-gradient(ellipse 56% 46% at 50% 50%, #96abc535, transparent 79%);
 }
 .horizon::after {
   content: ""; inset: -65px 0;
@@ -1024,7 +1023,7 @@ header .github img { filter: brightness(0) invert(1) }
   #top #navigation { display: none }
   #top header:has(#menu[aria-expanded=true]) #navigation {
     position: absolute; display: flex; flex-direction: column; align-items: stretch; gap: 0;
-    inset: 100% 0 auto; padding: 14px 5% 24px; background: #0b0d10; border-bottom: 1px solid #555a61;
+    inset: 100% 0 auto; padding: 14px 5% 24px; background: #000; border-bottom: 1px solid #555a61;
     box-shadow: 0 14px 28px #0005; max-height: calc(100dvh - 65px); overflow-y: auto; font-size: 16px;
   }
   #navigation a { border-top: 1px solid var(--line); justify-content: space-between; min-height: 50px }

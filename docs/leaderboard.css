@@ -375,17 +375,22 @@ td.range{font-size:13px;color:var(--soft)}
 }
 @media (prefers-color-scheme:dark) {
   :root {
-    --paper:#090a0d; --ink:#f6f7fa; --label:#c1c7d0; --soft:#adb4c0; --line:#2f3239;
-    --pale:#15181e; --track:#272a31; --blue:#9ec2ff; --hover:#c5daff; --tint:#192435;
+    --paper:#000; --ink:#f6f7fa; --label:#c1c7d0; --soft:#adb4c0; --line:#2f3239;
+    --pale:#0c0e11; --track:#272a31; --blue:#9ec2ff; --hover:#c5daff; --tint:#192435;
   }
 }
-header {background:linear-gradient(#101216,#060709);color:white;border-color:#2a2d33}
+header {background:#000;color:white;border-color:#2a2d33}
 .mast {--blue:#fff; --label:#bec2cb; --line:#484d57}
 .project a+a img {filter:brightness(0) invert(1)}
 .mast nav [aria-current]:after {background:linear-gradient(90deg,#87909e,white,#8995a5)}
 #ranking {padding-top:clamp(32px,4vw,62px)}
 .intro h1 {font-size:clamp(34px,4.6vw,62px);letter-spacing:-.063em;line-height:1.06;font-weight:650}
-#subtitle {margin-top:20px}
+#subtitle {margin-top:14px}
+.run-choice {display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-top:22px}
+.run-choice select {padding:0 10px;min-height:39px;max-width:100%;font:inherit;font-weight:550;cursor:pointer}
+.run-choice option {color:var(--ink);background:var(--paper)}
+.run-choice+#charts {margin-top:18px}
+.detail b {overflow-wrap:anywhere}
 .chart,.gridbox,#settings,.btn,.menu,.picker>button,.search,.tabs,.tabs button {border-radius:4px}
 #charts {gap:0;border-block:1px solid var(--line);margin-block:38px}
 .chart {background:var(--pale);border:0;box-shadow:none;border-radius:0}
