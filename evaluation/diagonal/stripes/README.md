@@ -95,3 +95,90 @@ retains six builds, twelve empty launches, 24 single launches, twelve
 [Session one](run1.json) and [session two](run2.json) include hashes,
 host risk summaries and every timed answer. The summary command
 reads these archives. Raw host observations stay local.
+
+## Keeping indices in all ten promoted registers
+
+The [original source](stripe.kn) places the inner index in RBX. The
+compiler at d143dfcf promoted ten locals but recognized only the first
+six as direct array indices. Optimized x86-64 now also recognizes RBX,
+R12, R13 and R14. The [index code](../../../src/task_index.s) matches
+a complete three-byte local read and keeps the old expression tags.
+The guard and access use the same register. A successful guard covers
+later accesses to equal or larger arrays until the index changes.
+Blocks clear all ten facts. The existing single-assignment conditional
+can restore entry facts only for the original six slots. Stores keep
+their guard after the right operand.
+
+[Proofs](../../../proofs/CheckedChoice.lean) check register selection,
+the index whitelist and the wider read. They do not prove the assembly
+matcher. [Executable tests](../../../tests/checked_choice.py) cover
+all four additional registers, including R12's extended index encoding,
+slot recycling, calls, narrower arrays, stale facts and output before
+a failing store. In stripe, the two OR instructions at file offsets
+0x497 and 0x4a5 read words through RBX. In the original leaderboard
+program, the prime sieve checks R14 at 0x7f8 and writes the byte
+directly at 0x805. The compiler grew by 24 bytes. Stripe shrank from
+2,268 to 2,101, the original five-job executable from 3,199 to 3,174
+and the alternative from 5,670 to 5,668.
+
+### Paired results
+
+Both [first](registers1.json) and [second](registers2.json) sessions
+use identical Metal sources across compiler versions. Each cell gives
+session one / two. Units follow the table above. The runner copies
+the stripe sources under new filenames. Compare binaries within this
+study since the C and Go artifacts can differ from the earlier runs.
+
+| Stripe | Build ms | Empty µs | Single µs | 256 µs/input | 4,096 µs/input |
+|---|---:|---:|---:|---:|---:|
+| Prior | 0.275 / 0.264 | 139 / 146 | 141 / 152 | 0.850 / 0.969 | 0.323 / 0.323 |
+| Current | 0.249 / 0.256 | 141 / 140 | 146 / 151 | 0.843 / 0.908 | 0.283 / 0.297 |
+| GCC | 44.49 / 44.65 | 272 / 276 | 273 / 301 | 1.282 / 1.442 | 0.286 / 0.286 |
+| Go | 86.32 / 86.76 | 574 / 543 | 554 / 614 | 2.487 / 2.741 | 0.404 / 0.406 |
+
+At 4,096 inputs current Metal beat prior Metal in 22 of 24 pairs.
+Median paired ratios were 0.892 and 0.911. The second through eleventh
+ordered values spanned 0.854 to 0.929 and 0.857 to 1.026. Against
+GCC it won 10 of 24, with medians 0.994 and 1.038. Against Go it
+won 23 of 24 with medians 0.702 and 0.730. At 256 inputs it won 20
+of 24 against prior Metal and all 24 against each peer. The small
+launch and build comparisons with prior Metal remain unresolved.
+
+The same sessions measured [program](../../leaderboard/program.kn)
+and [candidate](../../leaderboard/candidate.kn) separately. Ratios
+below divide elapsed time by that source's prior compiler time.
+A lower count records how often current Metal finished sooner.
+
+| Job | Program ratio | Lower / 36 | Candidate ratio | Lower / 36 |
+|---|---:|---:|---:|---:|
+| Startup | 1.029 / 1.021 | 14 | 0.982 / 1.010 | 18 |
+| Recurrence | 0.996 / 0.989 | 20 | 1.012 / 0.969 | 18 |
+| Euclid | 1.002 / 0.990 | 18 | 0.979 / 1.016 | 16 |
+| Prime sieve | 0.685 / 0.686 | 36 | 0.992 / 0.985 | 22 |
+| Byte stream | 0.980 / 0.967 | 29 | 1.039 / 0.975 | 18 |
+
+The original prime sieve improved in every pair. Its second through
+seventeenth ratios spanned 0.565 to 0.727 and 0.612 to 0.721. The
+alternative sieve showed no comparable effect. These runs used CPU
+10 at nice 15. Both recorded CPU and I/O pressure and CPU and GPU
+throttling. The first also recorded memory pressure. This evidence
+does not change the historical leaderboard or establish a general
+speedup. Independent acceptance remains open.
+
+Build the previous compiler in a separate d143dfcf export and set
+PRIOR to its absolute path. Use the tools listed above. The stripe
+schedule now includes eight measured builds per entry and one warmup
+per phase. Each driver job gets one warmup and eighteen measured
+pairs per session. Both orders occur once per seed. The driver runner
+checks all nine streams and expected answers against the archived
+fixtures before timing and checks every timed reply.
+
+```sh
+python3 tests/checked_choice.py
+python3 -m unittest evaluation.diagonal.stripes.test_registers
+python3 -m evaluation.diagonal.stripes.register_summary
+for session in 1 2; do
+    nice -n 15 python3 -m evaluation.diagonal.stripes.registers --cpu 10 \
+        --prior "$PRIOR" --session "$session" "build/registers$session.json"
+done
+```

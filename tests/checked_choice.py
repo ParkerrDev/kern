@@ -35,6 +35,101 @@ def task(lhs, op, rhs, pad=0, body="v = EXPR;", x=3, v=4):
 }}"""
 
 
+class ExtendedIndex(unittest.TestCase):
+    def source(self, slot, index, body):
+        pad = "".join(f"var k{i}=0;" for i in range(slot-1))
+        suffix = "".join(f"+k{i}" for i in range(slot-1))
+        effect = "proc effect() { byte(1,65); return 9; }" if "effect()" in body else ""
+        return f"""task {{
+          words w[17]; words u:u64[17]; buf b[17]; buf narrow[16];
+          {effect}
+          proc f(n) {{
+            {pad}
+            var j=n;
+            var i=0;
+            while i<1 {{
+              {body}
+              i+=1;
+            }}
+            return w[16]+b[16]+i64(u[16])+narrow[0]{suffix};
+          }}
+          proc main() {{ say(f({index})); return 0; }}
+        }}"""
+
+    def test_encodings(self):
+        from loop_registers import compile_pair, execute
+
+        for slot, reg in enumerate((3, 12, 13, 14), 7):
+            with self.subTest(slot=slot), tempfile.TemporaryDirectory() as tmp:
+                src = self.source(slot, 16, """
+                  w[j]=7; b[j]=w[j]+2; u[j]=16u;
+                  u[j]=bor(1u,u[j]); w[j]=w[j]+b[j];
+                """)
+                images = compile_pair(Path(tmp), "x86_64", src, profiles=True)
+                execute(images, [], b"42\n")
+                high, low = divmod(reg, 8)
+                guard = bytes((0x48+high, 0x81, 0xf8+low, 17, 0, 0, 0, 15, 0x83))
+                self.assertEqual([p.read_bytes().count(guard) for p in images], [0, 0, 1])
+                data = images[-1].read_bytes()
+                self.assertIn(bytes((0x49+2*high, 0xc7, 0x84, 0xc7+8*low)), data)
+                self.assertIn(bytes((0x41+2*high, 0x88, 0x84, 7+8*low)), data)
+                self.assertIn(bytes((0x49+2*high, 0x0b, 0x84, 0xc7+8*low)), data)
+
+    def test_call_and_recycling(self):
+        from loop_registers import compile_pair, execute
+
+        for slot in range(7, 11):
+            with self.subTest(slot=slot), tempfile.TemporaryDirectory() as tmp:
+                call = self.source(slot, 16, "w[j]=effect(); b[j]=w[j];")
+                images = compile_pair(Path(tmp), "x86_64", call, profiles=True)
+                execute(images, [], b"A18\n")
+                # The first ten slots are occupied. Only j retires before
+                # the initializer for replacement, which must lose j's bound.
+                names = [f"k{i}" if i+1 != slot else "j" for i in range(10)]
+                decl = "".join(f"var {name}=0;" for name in names)
+                keep = "".join(f"+{name}" for name in names if name != "j")
+                source = f"""task {{
+                  words w[17];
+                  proc f(n) {{
+                    while n>0 {{
+                      {decl}
+                      w[j]=17;
+                      let replacement=w[j];
+                      return w[replacement]{keep};
+                    }}
+                    return 0;
+                  }}
+                  proc main() {{ say(f(1)); return 0; }}
+                }}"""
+                images = compile_pair(Path(tmp), "x86_64", source, profiles=True)
+                execute(images, [], None)
+                reg = (3, 12, 13, 14)[slot-7]
+                guard = bytes((0x48+reg//8, 0x81, 0xf8+reg%8, 17, 0, 0, 0, 15, 0x83))
+                self.assertEqual(images[-1].read_bytes().count(guard), 2)
+
+    def test_lifetime(self):
+        from loop_registers import TRAP, compile_pair
+
+        for slot in range(7, 11):
+            for index, body, stdout in (
+                (16, "w[j]=1; j+=1; b[j]=1;", b""),
+                (16, "w[j]=1; narrow[j]=1;", b""),
+                (16, "w[j]=1; if n>0 { j=17; } b[j]=1;", b""),
+                (16, "w[j]=1; if n>0 { j=17; } else { j=0; } w[j]=2;", b""),
+                (16, "w[j]=1; while j<18 { b[j]=1; j+=1; }", b""),
+                (16, "w[j]=1; w[j+1]=2;", b""),
+                (16, "w[j]=1; b[j]=256;", b""),
+                (-1, "w[j]=effect();", b"A"),
+                (17, "w[j]=w[j]+effect();", b""),
+                (17, "if n<0 { w[j]=1; } w[j]=effect();", b"A"),
+            ):
+                with self.subTest(slot=slot, body=body), tempfile.TemporaryDirectory() as tmp:
+                    src = self.source(slot, index, body)
+                    for exe in compile_pair(Path(tmp), "x86_64", src, profiles=True):
+                        p = subprocess.run([exe], capture_output=True, timeout=5)
+                        self.assertEqual((p.returncode, p.stdout, p.stderr), (2, stdout, TRAP))
+
+
 class IndexPair(unittest.TestCase):
     def test_encodings(self):
         from loop_registers import REG, compile_pair, execute
@@ -145,7 +240,8 @@ class CheckedChoice(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             replay_model(Path(folder), "CheckedChoice", {
                 "propext": "reuse",
-                "propext, Classical.choice, Quot.sound": "lower upper offsetGuard pairGuard guardedRead checkedRead pairRead entryBound",
+                "propext, Classical.choice, Quot.sound": "lower upper offsetGuard pairGuard guardedRead checkedRead pairRead entryBound indexSource widerRead",
+                "propext, Quot.sound": "indexEncoding",
             })
 
     def test_entry_bounds(self):

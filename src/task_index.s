@@ -8,7 +8,7 @@ t_shift_counts: .quad 0
 .text
 t_clear_bounds:
     mov qword ptr [t_shift_counts],0
-    .irp n,0,1,2,3,4,5
+    .irp n,0,1,2,3,4,5,6,7,8,9
         mov qword ptr [t_bounds+8*\n],0
     .endr
     ret
@@ -172,7 +172,40 @@ t_index_check:
     je .Lindex_slow
     lea rcx,[r8-1]
     cmp rcx,6
-    jae .Lindex_slow
+    jb .Lindex_compact
+.ifndef HEAD_TEST
+    # Tags 7 through 10 already have expression meanings. Only recover
+    # a slot locally from a complete untagged, promoted x86 register read.
+    test r8,r8
+    jnz .Lindex_slow
+    cmp qword ptr [t_opt],0
+    je .Lindex_slow
+    cmp qword ptr [t_mirrors],2
+    jne .Lindex_slow
+    cmp qword ptr [arm_target],0
+    jne .Lindex_slow
+    lea rax,[r14+3]
+    cmp rax,[code_end]
+    jne .Lindex_slow
+    mov ecx,6
+.Lindex_extended:
+    lea rdi,[rcx+rcx*2]
+    movzx eax,word ptr [mirror_read+rdi]
+    cmp ax,[r14]
+    jne 3f
+    mov al,[mirror_read+rdi+2]
+    cmp al,[r14+2]
+    je 4f
+3:  inc ecx
+    cmp ecx,10
+    jb .Lindex_extended
+    jmp .Lindex_slow
+4:  lea r8,[rcx+1]
+    jmp 2f
+.else
+    jmp .Lindex_slow
+.endif
+.Lindex_compact:
     mov rax,[code_end]
     sub rax,r14
     cmp qword ptr [arm_target],0
@@ -227,8 +260,10 @@ t_index_guard:
     jne 3f
     emit 0x48,0x81,0xf8             # cmp rN,imm32
     cmp r14,4
-    ja 2f
-    or byte ptr [rdi-3],1
+    jbe 7f
+    cmp r14,7
+    jbe 2f
+7:  or byte ptr [rdi-3],1
 2:  mov dl,[mirror_rm+r14-1]
     or [rdi-1],dl
     call imm32
@@ -281,8 +316,10 @@ t_index_store:
     lea rsi,[rdi-4]
 .Lindex_sib:
     cmp r14,4
-    ja 1f
-    or byte ptr [rsi],2
+    jbe 7f
+    cmp r14,7
+    jbe 1f
+7:  or byte ptr [rsi],2
 1:  mov al,[mirror_rm+r14-1]
     shl al,3
     or byte ptr [rdi-1],al
@@ -310,17 +347,19 @@ t_index_store:
     jmp imm32
 
 .ifndef MIRROR_FRAME
-# AL is SIB, DL is REX. Only R8 through R11, RSI and RDI may
-# index a folded load. Reject accumulator addressing and no-index.
+# AL is SIB, DL is REX. Accept only the ten promoted registers.
+# With REX.X, index 4 is R12. Without it, index 4 means no index.
 t_index_source:
     and al,0x38
     test dl,2
     jz 1f
-    cmp al,32
+    cmp al,56                      # R8 through R14
     cmc
     ret
-1:  cmp al,48
-    ret
+1:  cmp al,24                      # RBX
+    je 2f
+    cmp al,48                      # RSI or RDI
+2:  ret
 .endif
 
 .ifndef HEAD_TEST

@@ -104,4 +104,37 @@ theorem entryBound (locals : Nat → Int) (dest i : Nat) (value : Int) (take : B
   simp [after, different]
   omega
 
+-- The optimized x86 index path uses a one-based slot. The high bit
+-- goes into REX.B for the comparison and REX.X for the SIB index.
+def indexReg (s : Nat) : Nat :=
+  match s with
+  | 1 => 8 | 2 => 9 | 3 => 10 | 4 => 11 | 5 => 7
+  | 6 => 6 | 7 => 3 | 8 => 12 | 9 => 13 | 10 => 14
+  | _ => 0
+
+def allowedIndex (reg : Nat) : Prop :=
+  reg = 3 ∨ reg = 6 ∨ reg = 7 ∨ (8 ≤ reg ∧ reg ≤ 14)
+
+theorem indexEncoding (s : Nat) (slot : 1 ≤ s ∧ s ≤ 10) :
+    let reg := indexReg s
+    let high := if s ≤ 4 ∨ 7 < s then 1 else 0
+    let low := reg % 8
+    allowedIndex reg ∧ high * 8 + low = reg ∧ (high = 0 → low ≠ 4) := by
+  unfold allowedIndex indexReg
+  split <;> subst_vars <;> simp_all <;> omega
+
+theorem indexSource (high low : Nat) (rex : high ≤ 1) (bits : low < 8) :
+    (if high = 1 then low < 7 else low = 3 ∨ 6 ≤ low) ↔
+    allowedIndex (high * 8 + low) := by
+  unfold allowedIndex
+  split <;> omega
+
+-- A successful guard applies to the exact same signed value, regardless
+-- of the register carrying it. The second array may have a wider bound.
+theorem widerRead (x : Int) (n m : Nat) (mem : Nat → Int) (rest : List Step)
+    (guard : 0 ≤ x ∧ x < (n : Int)) (wider : n ≤ m) :
+    eval x (.load m mem :: rest) = eval (mem x.toNat) rest := by
+  have ok : 0 ≤ x ∧ x < (m : Int) := by omega
+  simp [eval, step, ok]
+
 end CheckedChoice

@@ -302,9 +302,8 @@ t_transfer:
     jmp 2b
 5:  ret
 .endif
-# Compact expression tags, guarded updates and range certificates
-# remain restricted to the first six slots. Only reads and writes
-# can address the extended bank.
+# Compact expression tags and guarded updates use the first six slots.
+# Extended indices are recognized from complete native reads separately.
 t_live_slot:
     call t_register
     jb 1f
@@ -575,7 +574,7 @@ update_shape: .quad 0
 update_slot: .quad 0
 .section .rodata
 # Encoding of each register in the low three bits of ModRM.r/m.
-mirror_rm: .byte 0,1,2,3,7,6
+mirror_rm: .byte 0,1,2,3,7,6,3,4,5,6
 .text
 
 # R14 points at the unpatched false edge. R15 is the typed condition
