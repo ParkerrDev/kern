@@ -38158,7 +38158,7 @@
     "decimalModel": {
       "label": "Decimal field validation and conversion",
       "path": "proofs/Decimal.lean",
-      "sha256": "b93a9682f33943f0caabe28803d3d8ea9b5a88103274f7bea7929c1e49f278e1"
+      "sha256": "21a13484c50bd776cdd1b4d140ef1b41f17cc952599fea0fc3078876f6d72327"
     },
     "decimalTests": {
       "label": "Signed fields and integer bitcasts",
@@ -38303,7 +38303,7 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "7d95e2ff694e0279b521f756e497d19001cfcba2d4b77be043c55667af056ee6"
+      "sha256": "6a574a21fc381a25b87666b9043079e56f9772e8d0a884ea12079c8ab53a7638"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
@@ -38328,7 +38328,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "8cc41adbae0ed7742bcc23a112b7a077e1ede9b4bc78b40ab0db33f151b6e18a"
+      "sha256": "772967bd356382852d376c9503f0771ff1c5e3382459ceaba4db31e3da3d6d31"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -38373,7 +38373,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "504eb5ae14dd82ec503e72229eef7f5f605f589226b939080e160d38f0a66831"
+      "sha256": "bcbfa6387e5dc5bde61b30658dde76854bab323f9870e8f9badda9691d3b2dea"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -39653,7 +39653,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "8cc41adbae0ed7742bcc23a112b7a077e1ede9b4bc78b40ab0db33f151b6e18a"
+      "sha256": "772967bd356382852d376c9503f0771ff1c5e3382459ceaba4db31e3da3d6d31"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -40088,7 +40088,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "cb960ea6ed52967454aba4d3ae530d59e2a5398b421fc7a8e9a109fc33c1be65"
+      "sha256": "e7edddd14da3419836c2aa6a0579527d22367f7ab2918f3fd949742082316072"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",

@@ -184,6 +184,28 @@ static int decimals(Byte *edge, int right) {
                 if (r.status!=1 || r.bits!=0UL-22) return 12;
                 p[sign+i]='1';
             }
+            // Vary every position so a shifted or repeated lane changes
+            // the answer. On the right, pass a nonzero slice offset too.
+            Word expected = 0;
+            for (int i=0; i<n; ++i) {
+                Word digit = (i*7+3)%10;
+                p[sign+i] = '0'+digit;
+                expected = expected*10+digit;
+            }
+            int offset = right ? 31 : 0;
+            if (!equal(decimal(p-offset,width+offset,offset,width),
+                       sign ? 0UL-expected : expected)) return 172;
+            if (n==19) {
+                for (int i=0; i<n; ++i) p[sign+i]='9';
+                Reply overflow = decimal(p,width,0,width);
+                if (overflow.status!=1 || overflow.bits!=0UL-75) return 173;
+                for (int i=0; i<n; ++i) {
+                    p[sign+i]=':';
+                    Reply syntax = decimal(p,width,0,width);
+                    if (syntax.status!=1 || syntax.bits!=0UL-22) return 174;
+                    p[sign+i]='9';
+                }
+            }
         }
     }
     return 0;

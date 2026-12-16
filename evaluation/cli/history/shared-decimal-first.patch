@@ -1,0 +1,50 @@
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -3795,4 +3795,6 @@
+ 7:  mov rax,-22
+-8:  xor edx,edx
+-    inc edx
++    mov edx,1
++    ret
++8:  mov rax,-75
++    mov edx,1
+     ret
+@@ -3816,3 +3818,3 @@
+     pmovmskb edx,xmm1
+-    cmp dx,-1
++    cmp edx,65535
+     jne 7b
+@@ -3822,12 +3824,12 @@
+     movd xmm2,edx
+-    # Widen the last eight digits before shifting. Only the low
+-    # half of the shifted register contributes to the first group.
++    movdqa xmm1,xmm0
++    psllq xmm1,xmm2
++    movsd xmm0,xmm1
++
++    # Join adjacent digits as pairs, groups of four and groups of eight.
++    # PACKSSDW is exact here because its inputs are at most 99 or 9999.
+     pxor xmm3,xmm3
+     movdqa xmm1,xmm0
+-    punpckhbw xmm1,xmm3
+-    psllq xmm0,xmm2
+     punpcklbw xmm0,xmm3
+-
+-    # Each coefficient pair has high word 1. Adjacent digits form
+-    # pairs then groups of four and eight. Packing 99 or 9999 is exact.
++    punpckhbw xmm1,xmm3
+     mov edx,0x0001000a
+@@ -3838,3 +3840,3 @@
+     packssdw xmm0,xmm1
+-    mov dl,100
++    mov edx,0x00010064
+     movd xmm2,edx
+@@ -3843,3 +3845,3 @@
+     packssdw xmm0,xmm3
+-    mov dx,10000
++    mov edx,0x00012710
+     movd xmm2,edx
+@@ -3858,3 +3860,2 @@
+     jbe 6b
+-    mov rax,-75
+     jmp 8b

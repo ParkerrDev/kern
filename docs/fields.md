@@ -105,6 +105,57 @@ conversion error. It bounds the length of the combined list.
 [Executable tests](../tests/fields.py) check the in-place updates and
 decimal parser on both targets. See the [timings](blood-architecture.md#threshold-filters).
 
+## Shared decimal loop
+
+The [x86-64 parser](../native/task/runtime.s) now uses 392 bytes of machine
+code, down from 455. In [lfields](../utilities/lfields.kn) the complete
+executable shrank from 41,776 to 41,712 bytes.
+
+After an optional sign, one loop reads all of a short field or the first
+one to three digits of a 17 to 19 digit field. Subtracting the cursor from
+the saved end leaves zero or sixteen bytes. Fields of 8 to 16 digits go
+straight to two overlapping loads. The parser widens the last eight digits
+before shifting the first group, so it never needs to copy the last group
+back. Every digit must pass validation before the signed limit applies.
+
+The [Lean model](../proofs/Decimal.lean) proves the remaining widths and
+the conversion of valid digits. [Protected-page checks](../tests/slices.c)
+exercise both field edges, nonzero offsets and malformed digits in
+otherwise overflowing values. [Decimal tests](../tests/decimal_fields.py)
+cover 113,820 inputs per profile on x86-64 and emulated AArch64.
+
+### Results for 28 commands
+
+Each run compared the same five generated files with Blood bawk 0.1.1 and
+[the previous compiler](https://github.com/ParkerrDev/metal-lang/commit/fe48345cbc7312fb71718f0c0d660533d2397d64).
+All 84 adjusted comparisons with Blood favored Metal in each run.
+The table counts adjusted comparisons with the previous compiler across
+elapsed time, CPU time and peak RSS.
+
+| Build | Executable bytes | Lower | Higher | Inconclusive |
+| --- | ---: | ---: | ---: | ---: |
+| [First](../bench/cli-shared-decimal-first.csv) | 41,732 | 0 | 8 | 76 |
+| [Final](../bench/cli-shared-decimal.csv) | 41,712 | 2 | 0 | 82 |
+
+The first build took more elapsed and CPU time on `two-early`, `two-late`,
+`four-early` and `apart`. The second run left those comparisons open.
+The final build had higher medians on 13 elapsed, ten CPU and 13 memory
+comparisons. Separate runs cannot isolate which change affected timing.
+
+Only `sumgt 1 12 0` showed a supported timing improvement over the previous
+compiler. The paired geometric ratios were 0.974 for elapsed time
+(0.949 to 0.996) and 0.975 for CPU time (0.950 to 0.995). The separate
+elapsed medians went the other way, 18.490 ms versus 18.417 ms.
+
+These local, unscored runs used a shared Linux x86-64 laptop. Pilots used
+the same inputs. Each run checked 2,688 outputs, including two warmup
+blocks and 30 measured blocks. The 95% intervals use 10,000 paired
+bootstrap draws and Bonferroni correction over 168 comparisons per run.
+General AWK, native AArch64 performance and independent replication remain
+open. See the [first samples](../bench/cli-shared-decimal-first.json),
+[final samples](../bench/cli-shared-decimal.json) and
+[reproduction instructions](../evaluation/cli/README.md#shared-decimal-loop).
+
 ## Short separator searches
 
 The `above 1 45 4 4` filter checks the first column before converting

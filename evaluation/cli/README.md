@@ -694,6 +694,49 @@ correction over 28 commands, three metrics and two baselines.
 See the [archive](../../bench/cli-thresholds.json) and
 [results](../../docs/blood-architecture.md#threshold-filters).
 
+## Shared decimal loop
+
+Use the [field prerequisites](#field-operations-against-bawk), GNU awk,
+two available logical CPUs and a fresh disk-backed directory. From the
+study revision, rebuild the [baseline](https://github.com/ParkerrDev/metal-lang/commit/fe48345cbc7312fb71718f0c0d660533d2397d64)
+twice, replacing just the x86-64 decimal helper for the candidate.
+
+```sh
+f=build/shared-decimal
+base=fe48345cbc7312fb71718f0c0d660533d2397d64
+mkdir -p "$f"
+git archive "$base" Makefile src native utilities/lfields.kn | tar -xf - -C "$f"
+make -j1 -C "$f" metallang
+cp "$f/metallang" "$f/previous"
+python3 - "$f/native/task/runtime.s" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+def split(s):
+    start = s.index("tx_parse64:")
+    end = s.index("tx_parse64_end:", start)
+    return s[:start], s[start:end], s[end:]
+prefix, _, suffix = split(p.read_text())
+_, helper, _ = split(Path("native/task/runtime.s").read_text())
+p.write_text(prefix + helper + suffix)
+PY
+make -j1 -C "$f" metallang
+nice -n 18 ionice -c3 taskset -c 26,27 python3 -B -m evaluation.cli.shared_decimal --frozen "$f" "$f/run.json"
+python3 -B -m unittest evaluation.cli.test_shared_decimal
+```
+
+To reproduce the earlier candidate in a second fresh directory,
+apply the [difference](history/shared-decimal-first.patch) with
+`patch -d "$f" -p1 < evaluation/cli/history/shared-decimal-first.patch`
+before the second build. Replace `-m evaluation.cli.shared_decimal` with
+`-c 'from evaluation.cli.shared_decimal import first; first.run("First decimal loop")'`.
+
+Both runs use the [threshold inputs and commands](thresholds.py).
+The [driver](shared_decimal.py) pins each loaded compiler image and the
+three executables. The [tests](test_shared_decimal.py) check both archives,
+recompute all intervals and reject missing trials and changed inputs.
+See [results and limits](../../docs/fields.md#shared-decimal-loop).
+
 ## Short separator searches
 
 Use the [field prerequisites](#field-operations-against-bawk), GNU awk,

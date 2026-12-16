@@ -3768,8 +3768,15 @@ tx_parse64:
     cmp rdx,18
     ja 7f
     xor eax,eax
-    .macro tx_decimal_digit
-    movzx edx,byte ptr [rdi]
+    # Save the digit end. The same loop consumes a complete short
+    # field or the one to three digits before a final 16-byte block.
+    lea rsi,[rdi+rcx]
+    cmp ecx,8
+    jb 1f
+    cmp ecx,16
+    jbe 2f
+    sub ecx,16
+1:  movzx edx,byte ptr [rdi]
     sub edx,48
     cmp edx,9
     ja 7f
@@ -3777,27 +3784,26 @@ tx_parse64:
     lea eax,[rdx+rax*2]
     inc rdi
     dec ecx
-    .endm
-    cmp ecx,8
-    jae 3f
-    # One to seven digits fit either signed limit. Validate every
-    # byte and go directly to sign application on the last digit.
-1:  tx_decimal_digit
     jnz 1b
-    jmp 6f
-3:  cmp ecx,16
-    jbe 2f
-    # Strip one to three leading digits before the final block.
-1:  tx_decimal_digit
-    cmp ecx,16
-    jne 1b
-    .purgem tx_decimal_digit
+    # Exactly zero or sixteen bytes remain.
+    sub rsi,rdi
+    jne 3f
+6:  xor rax,r8
+    sub rax,r8
+    xor edx,edx
+    ret
+7:  mov rax,-22
+8:  xor edx,edx
+    inc edx
+    ret
+9:  mov edx,-1
+    ret
+3:  mov ecx,esi
 
     # Two in-bounds loads cover 8..16 digits. Check both copies of
     # overlapping digits, then shift duplicates out of the low lane.
 2:  movq xmm0,[rdi]
-    movq xmm1,[rdi+rcx-8]
-    punpcklqdq xmm0,xmm1
+    movhps xmm0,[rdi+rcx-8]
     mov edx,0x30303030
     movd xmm1,edx
     pshufd xmm1,xmm1,0
@@ -3808,34 +3814,34 @@ tx_parse64:
     pminub xmm1,xmm0
     pcmpeqb xmm1,xmm0
     pmovmskb edx,xmm1
-    cmp edx,65535
-    jne 7f
+    cmp dx,-1
+    jne 7b
     mov edx,16
     sub edx,ecx
     shl edx,3
     movd xmm2,edx
-    movdqa xmm1,xmm0
-    psllq xmm1,xmm2
-    movsd xmm0,xmm1
-
-    # Join adjacent digits as pairs, groups of four and groups of eight.
-    # PACKSSDW is exact here because its inputs are at most 99 or 9999.
+    # Widen the last eight digits before shifting. Only the low
+    # half of the shifted register contributes to the first group.
     pxor xmm3,xmm3
     movdqa xmm1,xmm0
-    punpcklbw xmm0,xmm3
     punpckhbw xmm1,xmm3
+    psllq xmm0,xmm2
+    punpcklbw xmm0,xmm3
+
+    # Each coefficient pair has high word 1. Adjacent digits form
+    # pairs then groups of four and eight. Packing 99 or 9999 is exact.
     mov edx,0x0001000a
     movd xmm2,edx
     pshufd xmm2,xmm2,0
     pmaddwd xmm0,xmm2
     pmaddwd xmm1,xmm2
     packssdw xmm0,xmm1
-    mov edx,0x00010064
+    mov dl,100
     movd xmm2,edx
     pshufd xmm2,xmm2,0
     pmaddwd xmm0,xmm2
     packssdw xmm0,xmm3
-    mov edx,0x00012710
+    mov dx,10000
     movd xmm2,edx
     pshufd xmm2,xmm2,0
     pmaddwd xmm0,xmm2
@@ -3849,19 +3855,9 @@ tx_parse64:
     mov rdx,0x7fffffffffffffff
     sub rdx,r8
     cmp rax,rdx
-    ja 8f
-6:  xor rax,r8
-    sub rax,r8
-    xor edx,edx
-    ret
-7:  mov rax,-22
-    mov edx,1
-    ret
-8:  mov rax,-75
-    mov edx,1
-    ret
-9:  mov edx,-1
-    ret
+    jbe 6b
+    mov rax,-75
+    jmp 8b
 tx_parse64_end:
 
 # parse64s(dst, dst_capacity, offset, src, src_capacity, start, n, sep).

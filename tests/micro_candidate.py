@@ -118,7 +118,7 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
         "propext, Quot.sound": (
             "loads covered bound magnitude short_field scalar halves halves_value decode short_decode"),
         "propext, Classical.choice, Quot.sound": (
-            "length_guard lane clamp stages packed in_range bitcasts same_digit convert_value correct"),
+            "scalarTail length_guard lane clamp stages packed in_range bitcasts same_digit convert_value correct"),
     })
     replay_model(Path(tmp), "FieldStream", {
         "": "grammar",

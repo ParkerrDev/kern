@@ -26,6 +26,18 @@ theorem clamp (b : Byte) :
   rw [← lane]
   omega
 
+/- Outside the direct vector widths the scalar loop consumes either
+   the entire magnitude or its prefix. Subtract the advanced cursor
+   from the saved end to recover the exact remaining width. -/
+theorem scalarTail (start n : Nat) (width : 1 ≤ n ∧ n ≤ 19)
+    (scalarPath : n < 8 ∨ 16 < n) :
+    let count := if n < 8 then n else n-16
+    1 ≤ count ∧ count ≤ 7 ∧ start+count ≤ start+n ∧
+    (start+n - (start+count) = 0 ↔ n < 8) ∧
+    (16 < n → count ≤ 3 ∧ start+n - (start+count) = 16) := by
+  dsimp only
+  split <;> omega
+
 theorem loads (start n cap : Nat) (fit : start+n ≤ cap) (width : 8 ≤ n ∧ n ≤ 16) :
     start+8 ≤ cap ∧ start ≤ start+n-8 ∧ start+n-8+8 ≤ cap ∧
     (∀ j, j < n → j < 8 ∨ n-8 ≤ j) := by
