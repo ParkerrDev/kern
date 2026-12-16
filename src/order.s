@@ -28,6 +28,9 @@ o_choices: .skip 8*O_ARGS
 o_models: .quad 0
 o_witness: .quad 0
 o_arity: .quad 0
+o_declared: .quad 0
+o_calls: .quad 0
+o_pivot: .skip 8*O_ARGS
 o_first_word: .quad 0
 word_used: .byte 0
 o_proved_word: .byte 0
@@ -223,7 +226,7 @@ o_command:
     jne 1b
     jmp o_command
 .Lo_alternative:
-    cmp qword ptr [o_arity],0
+    cmp qword ptr [o_declared],0
     jne o_fallback
     cmp qword ptr [o_scopes],0
     jne o_fallback
@@ -235,8 +238,7 @@ o_command:
     cmp qword ptr [o_arity],O_ARGS
     ja o_fallback
     jmp 1b
-2:  cmp qword ptr [o_arity],0
-    je o_fallback
+2:  mov qword ptr [o_declared],1
     o_need o_end_sig
     o_need end1
     jmp o_command
@@ -263,6 +265,7 @@ o_command:
     cmp rdi,1
     ja o_fallback
     call o_check
+    mov qword ptr [o_calls],0
     jmp o_command
 
 o_var_name:
@@ -390,6 +393,8 @@ o_term:
     mov eax,offset o_false
     jmp .Lo_return
 .Lo_atom:
+    cmp byte ptr [r15],'W'
+    je .Lo_constant
     cmp byte ptr [r15],'F'
     je .Lo_constant
     cmp byte ptr [r15],'P'
@@ -580,21 +585,41 @@ o_constant:
 # The only supported let is the exact wrapper from declare_alternative.
 # Witness interpretations always return i64, so this wrapper is identity.
 .Lo_let:
-    o_need o_choice
-    mov rbp,[o_arity]
-    test rbp,rbp
-    jz o_fallback
-    call o_term
-    mov rbx,rax
-1:  cmp qword ptr [rax+8],0
+    cmp qword ptr [o_declared],0
+    je o_fallback
+    mov rax,[o_arity]
+    cmp [r12],rax
     jne o_fallback
-    dec rbp
-    jz 2f
+    test rax,rax
+    jnz 1f
+    o_need arbitrary
+    mov ebx,offset o_false
+    jmp 4f
+1:  o_need o_choice
+    xor ebp,ebp
+    # Match the wrapper's formal names in order. The caller evaluated
+    # every actual argument before entering this frame, even nested calls.
+2:  sub qword ptr [o_parse],1
+    jc o_fallback
+    call o_var_name
+    mov edx,ebp
+    shl edx,4
+    cmp [r12+rdx+8],rax
+    jne o_fallback
+    mov rbx,[r12+rdx+16]
+    mov edi,offset o_coordinate
+    xor esi,esi
+    call o_emit
+    inc ebp
+    cmp rbp,[o_arity]
+    je 3f
     o_need space
-    call o_term
-    jmp 1b
-2:  o_need shut
+    jmp 2b
+3:  o_need shut
+    mov rbx,[r12+16]
+4:
     o_need o_bound
+    inc qword ptr [o_calls]
     mov edi,offset o_alternative
     xor esi,esi
     call o_emit
@@ -741,6 +766,21 @@ o_check:
 3:  add rdi,24
     dec rcx
     jnz 1b
+    # Literal neighborhoods overlap. Compact the bounded domain in
+    # first-occurrence order before taking its Cartesian product.
+    mov rdx,r12
+    mov r12d,3
+    mov esi,3
+1:  mov rax,[o_domain+rsi*8]
+    mov edi,offset o_domain
+    mov rcx,r12
+    repne scasq
+    je 2f
+    mov [o_domain+r12*8],rax
+    inc r12
+2:  inc rsi
+    cmp rsi,rdx
+    jb 1b
 .Lo_reset:
     xor ecx,ecx
     test rbx,rbx
@@ -759,6 +799,7 @@ o_check:
 .Lo_trial:
     sub [o_work],r11
     jc o_fallback
+    xor r15d,r15d                   # first tuple of this concrete trial
     mov r13d,offset o_code
     jmp .Lo_eval
 .Lo_store:
@@ -834,14 +875,26 @@ o_assert:
 .Lo_exhausted:
     test rbp,rbp
     jz .Lo_checked
-    cmp qword ptr [o_arity],0
+    # A single application or an empty tuple only needs constants
+    # after the zero test. No replacement can affect a call-free query.
+    cmp qword ptr [o_calls],0
     je o_fallback
     mov rax,[o_models]
+    test rax,rax
+    jnz 2f
+    cmp qword ptr [o_calls],1
+    je 3f
+    cmp qword ptr [o_arity],0
+    jne 2f
+3:  mov eax,2
+    mov [o_models],rax
+2:  sub rax,2
+    jb 1f
     cmp rax,r12
     jae o_fallback
     mov rax,[o_domain+rax*8]
     mov [o_witness],rax
-    inc qword ptr [o_models]
+1:  inc qword ptr [o_models]
     jmp .Lo_reset
 .Lo_model:
     cmp ebp,O_REPLAY
@@ -895,16 +948,39 @@ o_assert:
 .Lo_checked:
     done
 
+# RSI is the zero-based coordinate. R15 is zero while recording the
+# first tuple, one on a match and two after any mismatch in this call.
+o_coordinate:
+    test r15d,r15d
+    jnz 1f
+    mov [o_pivot+rsi*8],rax
+    jmp .Lo_next
+1:  cmp rax,[o_pivot+rsi*8]
+    je .Lo_next
+    mov r15d,2
+    jmp .Lo_next
+
 o_alternative:
-    test rbp,rbp
-    jz o_fallback
-    # The first total interpretation swaps zero and one and maps all
-    # other inputs to zero. Subsequent interpretations are constant.
+    cmp ebp,1
+    jne o_fallback
+    # Try the original zero test, both polarities of tuple equality,
+    # then signed constants. The first tuple always matches itself.
+    mov rcx,[o_models]
+    test rcx,rcx
+    jnz 1f
     test rax,rax
     sete al
     movzx eax,al
-    cmp qword ptr [o_models],0
-    cmovne rax,[o_witness]
+    jmp .Lo_store
+1:  mov rax,[o_witness]
+    cmp rcx,2
+    ja .Lo_store
+    cmp r15d,2
+    sete al
+    movzx eax,al
+    dec ecx
+    xor eax,ecx
+    mov r15d,1
     jmp .Lo_store
 o_select:
     test rax,rax

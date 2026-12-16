@@ -150,6 +150,77 @@ class Order(unittest.TestCase):
             self.assertEqual(result[0], 1, (left, right))
             self.assertIn(expected, result[2], (left, right))
 
+    def test_strict_tuple_witnesses(self):
+        # Only one coordinate differs. Both values are nonzero, so the
+        # first-argument zero test and all constant replacements agree.
+        for width in range(1, 9):
+            names = [f"x{i}" for i in range(width)]
+            guard = " && ".join(f"{x}==0" for x in names)
+            program = f"fn main({','.join(names)})=if {guard} {{0}} else {{0}}"
+            args = ["17"]*width
+            left = f"main({','.join(args)})"
+            for position in range(width):
+                other = args.copy()
+                other[position] = "19"
+                right = f"main({','.join(other)})"
+                with self.subTest(width=width, position=position):
+                    self.compare(program, laws=f"law forward()={left}<={right} "
+                                               f"law reverse()={left}>={right}")
+            self.compare(program, "E52", laws=f"law equal()={left}=={left}")
+        self.compare("fn main(x,y)=if y>0 {x} else {x}",
+                     laws="law same(x,a,b)=main(x,a)==main(x,b)")
+        self.compare("fn main(x)=x", laws="law nested()=main(main(17))==main(17)")
+        self.compare("fn main()=7", laws="law exact()=main()==7")
+        self.compare("fn main()=0", laws="never nonzero()=main()!=0")
+        self.compare("fn main()=7", "E52", laws="law equal()=main()==main()")
+        self.compare("fn main()=7", "E34", laws="law wrong()=main()==8")
+
+    def test_strict_tuple_images(self):
+        tool = ROOT/"kern-cross"
+        for source, claim in [
+            ("fn main()=7", "law exact()=main()==7"),
+            ("fn main(x,y)=if y>0 {x} else {x}", "law same(x,a,b)=main(x,a)==main(x,b)"),
+            ("fn main(x)=x", "law nested()=main(main(17))==main(17)"),
+        ]:
+            self.src.write_text(source)
+            self.laws.write_text(claim)
+            for arch in ("x86_64", "aarch64", "wasm32"):
+                args = [self.src, "--target", arch, "--strict", "--laws", self.laws]
+                script = invoke(tool, "smt", *args)
+                self.assertEqual(script[0], 0)
+                self.assertIn(b"Wv_main", script[1])
+                self.assertEqual(invoke(tool, "smt", *args, *LOCAL), script)
+                cmd = (tool, "build", *args, "-o", self.out)
+                self.assertEqual(invoke(*cmd)[0], 0)
+                image = self.out.read_bytes()
+                self.out.unlink()
+                self.assertEqual(invoke(*cmd, *LOCAL)[0], 0)
+                self.assertEqual(self.out.read_bytes(), image)
+
+    def test_strict_domain_budget(self):
+        # A negative or a value above one must be tried for these bounds.
+        # Repeating overlapping neighborhoods exhausted the fixed budget.
+        program = "fn main(a,b,c,d)=if a>0 && b>0 && c>0 && d>0 {1} else {0}"
+        for op in (">=0", "<=1"):
+            self.compare(program, laws=f"law bound(a,b,c,d)=main(a,b,c,d){op}")
+        self.compare("fn main()=1", laws=f"law top()=main()!={HI}")
+        self.compare("fn main()=1", laws=f"law bottom()=main()!={LO}")
+
+    def test_strict_tuple_consistency(self):
+        program = "fn main(x,y)=min(x,y)"
+        for law in (
+            "law equal(x,y) req x==y = main(17,x)==main(17,y)",
+            "law repeat(x) req main(17,x)>0 = main(17,x)>0",
+            "law repeat(x) req main(17,x)==main(19,x) = main(19,x)==main(17,x)",
+            "law nested(x)=main(17,main(19,x))==main(17,main(19,x))",
+            "law return_to_first(x)=main(17,x)==main(19,x) || main(17,x)==main(17,x)",
+        ):
+            self.compare(program, "E52", laws=law)
+        # Empty tuples must use the same value in the premise and body.
+        self.compare("fn main()=0", "E52", laws="law same() req main()==0 = main()==0")
+        self.compare("fn main()=7", laws="law stronger() req main()>5 = main()==7")
+        self.compare("fn main(x)=x", "E34", laws="law bad()=main(17)==main(19)")
+
     def test_scopes_and_substitution(self):
         self.compare("fn pick(x,y)=if x>y {x} else {y}\n"
                      "fn picker(y,x)=pick(x,pick(y,x))\n"

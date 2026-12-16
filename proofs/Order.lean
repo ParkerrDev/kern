@@ -359,8 +359,36 @@ def evaluate : Witness → Int → Int
   | .fixed v _, _ => v
   | .toggle, x => if x = 0 then 1 else 0
 
+/- In one trial the first complete argument tuple fixes the pivot.
+   Equality on the entire tuple includes the empty tuple. -/
+def matchTuple : List Int → List Int → Bool → Bool
+  | [], [], same => same
+  | a :: xs, b :: ys, same => matchTuple xs ys (same && a == b)
+  | _, _, _ => false
+
+theorem matchTuple_iff (xs ys : List Int) (same : Bool) :
+    matchTuple xs ys same = true ↔ same = true ∧ xs = ys := by
+  induction xs generalizing ys same with
+  | nil => cases ys <;> simp [matchTuple]
+  | cons a xs ih => cases ys <;> simp [matchTuple, ih, and_assoc]
+
+def tupleValue {Args : Type} [DecidableEq Args] (pivot : Args)
+    (polarity : Bool) (args : Args) : Int :=
+  if args = pivot then (if polarity then 1 else 0) else (if polarity then 0 else 1)
+
 def wrap (v : Int) : Int :=
   if -9223372036854775808 ≤ v ∧ v ≤ 9223372036854775807 then v else 0
+
+theorem tuple_witness {Args : Type} [DecidableEq Args] (pivot : Args)
+    (polarity : Bool) (challenge : (Args → Int) → Prop)
+    (found : challenge (tupleValue pivot polarity)) :
+    ∃ f : Args → Int, challenge (fun args => wrap (f args)) := by
+  refine ⟨tupleValue pivot polarity, ?_⟩
+  have unchanged (args : Args) :
+      wrap (tupleValue pivot polarity args) = tupleValue pivot polarity args := by
+    by_cases eq : args = pivot <;> cases polarity <;> simp [eq, tupleValue, wrap]
+  simp only [unchanged]
+  exact found
 
 theorem witness {Args : Type} (first : Args → Int) (w : Witness)
     (challenge : (Args → Int) → Prop)

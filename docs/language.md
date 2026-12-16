@@ -958,11 +958,50 @@ A trial with an input strictly between consecutive integer literals cannot repre
 
 Lists of up to 22 words use a chain of equality tests in the proof script. A list of 23 words would need more than 24 literals just to name its indices and the signed limits. Larger lists use SMT arrays. Even small lists can need the external solver when distinct values, indices and other constants exceed the budget.
 
-To prove existence, Metal uses actual signed values, including literals and their representable neighbors. For strict law challenges it tries a single consistent replacement for all calls at a time, either a constant or a function returning 1 when the first argument is zero and 0 otherwise. A failed witness search is inconclusive.
+To prove existence, Metal tries signed literals and their representable
+neighbors, skipping duplicate values before forming input combinations.
+For a strict external law, each trial uses one consistent replacement for
+`main`. The checker can try constants even when `main` has no parameters.
+For nonempty argument lists it also tries returning 1 when the first
+argument is zero and 0 otherwise.
+
+#### When calls differ after the first argument
+
+Consider this program and a separate law file.
+
+```metal
+fn main(x,y)=if y>0 {x} else {x}
+```
+
+```metal
+law same(x,a,b)=main(x,a)==main(x,b)
+```
+
+The program ignores the sign of its second argument. A constant
+replacement always agrees with itself, as does any replacement that
+reads only `x`. Neither can show that the law rules out some behavior.
+
+The [checker](../src/order.s) now remembers the first complete argument
+tuple in a trial. One replacement returns 0 on that tuple and 1 on
+every other tuple. A second reverses the answers. For example, calls
+on `(7,17)` and `(7,19)` can now disagree. A repeat of `(7,17)` must
+still give the first answer, even after other calls. The same rule
+applies across the premise and conclusion. Each coordinate costs one
+evaluation instruction. The [Lean model](../proofs/Order.lean) covers
+the equality test and why these functions supply signed witnesses.
+
+In a local, unscored replay, the [position tests](../tests/order.py)
+changed one argument from 17 to 19 at each position for arities one
+through eight. Each of the 36 programs checked comparisons in both
+directions. All passed with `--strict --order --no-solver`. The
+[previous compiler](https://github.com/ParkerrDev/metal-lang/commit/7b7388ff25d9c1c7563ce5ce675d43975acd4f8f)
+needed Z3 for all 36. The tests also compare the solver scripts and
+executable bytes for three examples on x86-64, AArch64 and Wasm.
+This search remains incomplete. A failed search cannot certify a law.
 
 An unsupported operation, unsuccessful check or exhausted budget sends the entire original script to the ordinary proof path. With `--no-solver` an unresolved script gets E47. Without that flag, a concrete word counterexample can be reported directly. An inconclusive check falls back to Z3. Limits include a 64 KiB script, eight input slots, 24 distinct literals including the signed endpoints, 2,048 live instructions, 16,384 parsed terms and four million units of evaluation work. Sessions, task programs, raw code, symbol extraction and assumption policies keep their usual proof paths.
 
-Run `make order-test` for the boundary cases, executable comparisons and Lean model. Run `python3 -B tests/order_differential.py` after building both compilers for 480 seeded programs. The [differential test](../tests/order_differential.py) checks Z3 against the complete path and requires both targets to agree on local acceptance. Of 40 programs accepted by Z3, 39 passed locally and one required fallback. All 440 rejected programs were refused locally. These are development checks on public inputs.
+Run `make order-test` for the boundary cases, executable comparisons and Lean model. Run `python3 -B tests/order_differential.py` after building both compilers for 480 seeded programs. The [differential test](../tests/order_differential.py) checks Z3 against the complete path and requires both targets to agree on local acceptance. All 40 programs accepted by Z3 passed locally. The other 440 required fallback, and the combined path matched the Z3 diagnostics. These are development checks on public inputs.
 
 ### Bitwise laws
 

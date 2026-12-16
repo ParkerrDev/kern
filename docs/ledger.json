@@ -33743,7 +33743,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "51a8d5d82124867f94d50a78d0c4172e6189dd5a43bea221c42401bc6b2a571d"
+      "sha256": "3bbcc4d9f539d575b2b70ff41da82578f2dbbaea6b71dcae491b02d2caa5063a"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -34343,12 +34343,12 @@
     "orderSource": {
       "label": "Integer order checker",
       "path": "src/order.s",
-      "sha256": "989916ed90e6d4e2559286cf355a3057d03c403390313f532d5942d7e15b10a9"
+      "sha256": "35b58d3fd5cc013172651f2fdeaa9339d1958de1e931257e437d52064a595215"
     },
     "orderModel": {
       "label": "Finite order model and coverage proof",
       "path": "proofs/Order.lean",
-      "sha256": "6084dadd973b8fc5d9ec4a96e8da2a0c2d57af8edc293d569e9cbef0fca535e3"
+      "sha256": "c63b3e8d9523c57546a085b0d995e06619cd9cf5bab1ffde221f17d75033e354"
     },
     "orderCrosscheck": {
       "label": "Seeded order proofs compared with Z3",
@@ -34358,7 +34358,7 @@
     "orderTests": {
       "label": "Comparison proofs and rejection tests",
       "path": "tests/order.py",
-      "sha256": "0a94c8f3f6d78b6cc40834adfc95e551cd239718f18c5a84870e817d5f507151"
+      "sha256": "093cb2ba0b3f953d8aed9aa034f351337fe7c90aecd4c79c811a132103a9ed3e"
     },
     "orderDriver": {
       "label": "Strict build comparison",
