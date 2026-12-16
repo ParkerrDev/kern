@@ -3,6 +3,24 @@ import Rotation
 
 namespace WasmSigned
 
+/- Equal local reads have the same signed interpretation. The division
+   instructions require a separate proof that the word is nonzero. -/
+theorem sameReads (x : BitVec 64) :
+    x - x = 0 ∧ (x.toInt ≠ 0 → x.sdiv x = 1 ∧ x.srem x = 0) := by
+  refine ⟨by simp, fun nz => ?_⟩
+  have safe : x ≠ BitVec.intMin 64 ∨ x ≠ -1#64 := by
+    by_cases h : x = -1#64
+    · subst x
+      exact .inl (by decide)
+    · exact .inr h
+  constructor
+  · apply BitVec.eq_of_toInt_eq
+    rw [BitVec.toInt_sdiv_of_ne_or_ne _ _ safe, Int.tdiv_self nz]
+    decide
+  · apply BitVec.eq_of_toInt_eq
+    rw [BitVec.toInt_srem, Int.tmod_self]
+    decide
+
 /- Lift the integer identities in Rotation to the Wasm word operations.
    Both shift counts are masked by the machine. The lower bound excludes
    shifting by 64 and the upper bound keeps the literal positive. -/

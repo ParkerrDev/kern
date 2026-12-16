@@ -2409,6 +2409,23 @@ try {
 async function language() {
   limitedWorker()
   const one = edges.map(x => [x])
+  // Compare complete modules, so immediate bytes cannot masquerade as opcodes.
+  for (const [op, result] of [['/', 1], ['%', 0], ['-', 0]]) {
+    const guarded = expr => 'fn main(x)=if x!=0 {' + expr + '} else {7}'
+    const source = guarded('x'+op+'x')
+    assert.deepEqual(compile(program(source), ['--no-solver']),
+                     compile(program(guarded(result)), ['--no-solver']))
+    await compare(source, one, ['--no-solver'])
+    const alias = expr => 'fn main(x)={let y=x; if x!=0 {'+expr+'} else {y-x}}'
+    assert.deepEqual(compile(program(alias('x'+op+'y')), ['--no-solver']),
+                     compile(program(alias(result)), ['--no-solver']))
+    await compare(alias('x'+op+'y'), one, ['--no-solver'])
+    if (op !== '-') reject('fn main(x)=x'+op+'x', 'E31')
+  }
+  await compare('fn main(x,y)=clamp(x,-5,5)-clamp(y,-5,5)', [[2n,3n],[-2n,3n]])
+  await compare('fn main(x,y)=if y>0 {x/y} else {0}', [[10n,2n],[7n,0n],[lo,1n]])
+  await compare('fn main(x,y)=if y>0 {x%y} else {0}', [[11n,3n],[7n,0n],[lo,1n]])
+  reject('fn main(x)={let y=x+1; y-y}', 'E30')
   for (const name of ['array','packet','prices','rates','profile','totals','odd','clamp']) {
     await compare(`examples/${name}.kn`, one)
   }

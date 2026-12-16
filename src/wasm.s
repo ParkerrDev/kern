@@ -387,6 +387,29 @@ w_binary:
     shr r8,5
     cmp r8,10
     ja large
+    # Fold only a complete pair of local reads of the same value.
+    # The ordinary arithmetic checker still proves a nonzero divisor.
+    cmp r12,r14
+    jne .Lw_normal_binary
+    test rcx,rcx
+    jz .Lw_normal_binary
+    cmp byte ptr [rcx],0x20
+    jne .Lw_normal_binary
+    mov rsi,[w_atom_start]
+    cmp byte ptr [rsi],0x20
+    jne .Lw_normal_binary
+    cmp r8d,7
+    je .Lw_same
+    cmp r8d,9
+    jb .Lw_normal_binary
+.Lw_same:
+    mov rdi,rcx
+    xor eax,eax
+    cmp r8d,9
+    sete al
+    call w_const
+    jmp w_invalidate
+.Lw_normal_binary:
     cmp r8,9
     jae w_division
     cmp r8,2

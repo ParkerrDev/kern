@@ -887,6 +887,31 @@ The [compiler](../src/wasm_stream.s) can forward a final `write(1,input,start,co
 
 The [row bounds proof](../proofs/WasmChunks.lean) checks that the output prefix cannot overwrite unread rows and byte offsets fit below 2 GiB after the capacity check. The `packedGroup` theorem checks that one full SIMD group advances both byte cursors to the scalar tail’s next row without touching unread input. It assumes all group loads precede the store. The raw loops treat sizes as unsigned i32. A zero extent does no work. Oversize requests trap before any write. The helper rejects nonpositive image dimensions. Very long folds or large images can occupy an entire thread. Budget work on the host.
 
+## Arithmetic on repeated local reads
+
+When two adjacent operands read the same i64 local, the [emitter](../src/wasm.s)
+can replace subtraction and remainder with zero and division with one.
+The source checker still requires a nonzero divisor. A local alias can qualify
+when it reads the same slot. The [Lean proof](../proofs/WasmSigned.lean)
+covers the arithmetic identities. The [execution tests](../tests/wasm.mjs)
+check emitted bytes, signed boundaries, distinct inputs and rejected programs.
+
+Local, unscored module sizes compared with [8329b57](https://github.com/ParkerrDev/slop-lang/commit/8329b57aaabf0ff02b8565f64efd4645b34ef032)
+follow. Save each line as `case.kn` and run
+`./kern build case.kn --target wasm32 --no-solver -o case.wasm` and
+`wc -c case.wasm` with each compiler.
+
+| Program | Before (bytes) | After (bytes) |
+| --- | ---: | ---: |
+| `fn main(x)=if x!=0 {x/x} else {7}` | 54 | 51 |
+| `fn main(x)=if x!=0 {x%x} else {7}` | 54 | 51 |
+| `fn main(x)=x-x` | 41 | 38 |
+| `fn main(x)={let y=x; if x!=0 {x/y+y%x} else {x-y}}` | 69 | 60 |
+| `fn main(x)=if x!=0 {x/x} else {0}` | 54 | 42 |
+
+The last case also folds the conditional to a Boolean result. The x86-64
+compiler text grew by 62 bytes. Execution speed and compile time remain unmeasured.
+
 ## Scope and verification
 
 The [binary emitter](../src/wasm.s) shares SlopLang’s parser, ownership checks, arithmetic checks, laws, specs, assumptions and solver policy. It emits [Wasm instructions](https://webassembly.github.io/spec/core/binary/instructions.html) directly. Rejected builds preserve the old file. Specify `--target wasm32` when generating an assumption policy so a native policy cannot stand in for a Wasm one.
