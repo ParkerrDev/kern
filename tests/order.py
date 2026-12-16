@@ -535,10 +535,46 @@ class Order(unittest.TestCase):
             self.compare(f"law bad(a,b,c,d)={base}==if a{op}b {{{yes}}}else{{{no}}}", "E34")
         self.compare("law bad(a,b,c,d)=a==if (a<b)==(c<d) {a}else{b}", "E34")
         self.compare("law bad(a,b,c,d)=a==if a<b && c<d {a}else{b}", "E34")
-        # The two sides agree, but separate threshold evaluation cannot
-        # decide the condition on every lane. Preserve rank fallback.
         self.compare("law opaque(a,b,c,d,e,f)=if a<b {max(c,d)}else{min(e,f)}"
-                     "==if b>a {max(c,d)}else{min(e,f)}", incomplete=True)
+                     "==if b>a {max(c,d)}else{min(e,f)}")
+        # Repeated extrema are equivalent but need a different proof.
+        self.compare("law opaque(a,b,c,d,e,f)=if a<b {max(c,d)}else{min(e,f)}"
+                     "==if b>a {max(max(c,d),c)}else{min(e,f)}", incomplete=True)
+
+    def test_matching_guards(self):
+        for op, reverse, opposite in (("<", ">", ">="), (">", "<", "<="),
+                                      ("<=", ">=", ">"), (">=", "<=", "<"),
+                                      ("==", "==", "!="), ("!=", "!=", "==")):
+            prefix = f"law same(a,b,c,d,e,f)=(if a{op}b {{max(c,d)}}else{{min(e,f)}})=="
+            self.compare(prefix + f"if b{reverse}a {{max(d,c)}}else{{min(f,e)}}")
+            self.compare(prefix + f"if a{opposite}b {{min(f,e)}}else{{max(d,c)}}")
+            self.compare(prefix + f"if !(a{op}b) {{min(e,f)}}else{{max(c,d)}}")
+            self.compare(prefix + f"if a{opposite}b {{max(c,d)}}else{{min(e,f)}}", "E34")
+            self.compare(prefix + f"if b{reverse}a {{max(d,c)}}else{{max(e,f)}}", "E34")
+        prefix = "law nested(a,b,c,d,e,f)=(if a<b && c<d {median(a,e,f)}else{b})=="
+        self.compare(prefix + "if d>c && b>a {median(a,e,f)}else{b}")
+        for bad in ("if d>c || b>a {median(a,e,f)}else{b}",
+                    "if d>c && b>a {median(a,e,b)}else{b}",
+                    "if d>c && b>a {median(a,e,f)}else{a}",
+                    "if d>=c && b>a {median(a,e,f)}else{b}"):
+            self.compare(prefix + bad, "E34")
+        self.compare("law tie(a,b,c,d,e,f)=(if a<b {max(c,d)}else{min(e,f)})"
+                     "==(if b>=a {max(c,d)}else{min(e,f)})", "E34")
+
+    def test_guard_table_limit(self):
+        args = ",".join(x+":int" for x in "abcdef")
+        for count in (62, 63):
+            # One comparison, count distinct extrema, one conditional.
+            left, right = "c", "e"
+            for i in range(count):
+                if i % 2:
+                    left = f"max(d,{left})"
+                else:
+                    right = f"min(f,{right})"
+            src = (f"law big({args})=(if a<b {{{left}}}else{{{right}}})"
+                   f"==(if b>a {{{left}}}else{{{right}}})")
+            self.compare(src, incomplete=count == 63)
+            self.compare(src.replace("b>a", "b>=a"), "E34")
 
     def test_threshold_lanes(self):
         # For each assignment, build two functions which disagree only

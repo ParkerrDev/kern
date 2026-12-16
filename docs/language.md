@@ -1131,14 +1131,53 @@ solver builds for all 180 combinations of program and target.
 Six signed input sets per build gave 1,080 matching results across
 native x86-64, emulated AArch64 and Wasm in Node.
 
-If the branches differ and the threshold cannot decide the condition,
-rank search or Z3 still has to settle the law. The following example
-needed rank search and rose from 280,148 to 280,214 work units. These
-counts measure the internal budget, not elapsed time.
+#### When two conditions choose the same branch
+
+```metal
+law same(a,b,c,d,e,f)=(if a<b {max(c,d)}else{min(e,f)})==(if a>=b {min(f,e)}else{max(d,c)})
+```
+
+A threshold may leave `a < b` undecided. The two expressions still agree.
+When `a < b` holds, both choose the maximum. Otherwise both choose the
+minimum, including when `a == b`. Replacing `>=` with `>` breaks the law
+on ties. The correct law used 211 work units after previously exhausting
+the four million unit budget.
+
+After an undecided branch, the [checker](../src/order.s) assigns a number
+to each expression. It rewrites `b > a` as `a < b` and `a >= b` as its
+negation. A negated condition swaps the branches. Operations such as
+`min` and `max` put their operand numbers in a consistent order. Reuse
+requires a match on the operation and every operand number. The
+[Lean model](../proofs/Order.lean) checks the comparison rewrites,
+branch swap and table lookup rule. It assumes correct decoding and
+fresh numbers for new entries. The [tests](../tests/order.py) exercise
+the 64-entry limit and fallback when a 65th entry is needed.
+
+Run the [guard replay](../evaluation/builds/selection_choices.py) with
+a `kern-cross` binary built at
+[2e0ef238](https://github.com/ParkerrDev/metal-lang/commit/2e0ef238f6e917f1f2b92259716647fc9d82693b).
+
+```sh
+make -j1 kern-cross
+python3 evaluation/builds/selection_choices.py --guards /path/to/previous/kern-cross
+```
+
+This local, unscored replay covers six comparisons, four through eight
+inputs and two equivalent rewrites per comparison. All 60 valid laws
+passed without Z3, up from 24. Both checkers returned E47 on the 60
+mutations and Z3 rejected all of them. Solver scripts and executable
+bytes matched on all 180 builds. The executables gave 1,080 expected
+answers across native x86-64, emulated AArch64 and Wasm in Node.
 
 ```metal
 law flag(a,b,c,d)=(if max(a,c)<max(b,d) {0}else{1})==(if max(b,d)>max(a,c) {0}else{1})
+law repeated(a,b,c,d)=(if a<b {c}else{d})==(if a<b {max(c,c)}else{d})
 ```
+
+Checked separately, `flag` fell from 280,214 to 236 units. The table
+does not reduce `max(c,c)` to `c`, so `repeated` still needed rank
+search and rose from 65,930 to 65,979 units. These are internal work
+charges, not elapsed times. Larger unmatched expressions may need Z3.
 
 #### When calls differ after the first argument
 

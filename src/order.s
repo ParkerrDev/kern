@@ -1077,9 +1077,9 @@ o_bounds:
     jz .Lo_cut_store
     mov rdi,[r13+24]
     cmp rdi,offset o_code
-    jb .Lo_unknown
+    jb .Lo_match
     cmp rdi,r13
-    jae .Lo_unknown
+    jae .Lo_match
     mov r15,[rdi+16]
     cmp r15,offset o_lt
     je .Lo_cut_guard
@@ -1092,19 +1092,19 @@ o_bounds:
     cmp r15,offset o_eq
     je .Lo_cut_guard
     cmp r15,offset o_ne
-    jne .Lo_unknown
+    jne .Lo_match
 .Lo_cut_guard:
     mov rsi,[rdi+24]
     mov rcx,[rdi+32]
     cmp qword ptr [rsi+8],0          # equality also accepts Booleans
-    jne .Lo_unknown
+    jne .Lo_match
     mov rsi,[rsi]
     mov rcx,[rcx]
     mov rdi,rsi
     xor rdi,rcx
     not rdi
     test rdi,rdx
-    jnz .Lo_unknown                 # same side need not mean equal
+    jnz .Lo_match                 # same side need not mean equal
     # On every differing lane the guard operands straddle the cut.
     # Less and less-or-equal select yes where the right operand is high.
     cmp r15,offset o_eq
@@ -1136,6 +1136,146 @@ o_bounds:
     xor eax,eax
     done
 
+
+# A cut may not decide a guard. Compare both expressions using exact
+# value numbers before falling back to rank search. Atoms use their
+# own addresses. Every earlier instruction has a fresh or reused number.
+.macro o_number reg
+    cmp \reg,offset o_code
+    jb 1f
+    cmp \reg,r13
+    jae 1f
+    mov \reg,[\reg]
+1:
+.endm
+.Lo_match:
+    sub [o_work],r11
+    jc o_fallback
+    mov r12,rsp
+    mov r13d,offset o_code
+.Lo_match_node:
+    cmp r13,rbp
+    je .Lo_match_result
+    mov [r13],r13
+    mov rax,[r13+16]
+    cmp rax,offset o_assert
+    je .Lo_match_next
+    mov rdi,[r13+24]
+    o_number rdi
+    cmp rax,offset o_not
+    je .Lo_match_not
+    cmp rax,offset o_fits
+    je .Lo_match_next
+    xor r15d,r15d
+    xor edx,edx
+    # Read only the operands defined for each supported operation.
+    cmp rax,offset o_select
+    je .Lo_match_three
+    cmp rax,offset o_median
+    je .Lo_match_three
+    .irp op,lt,le,gt,ge,eq,ne,min,max,and,or
+        cmp rax,offset o_\op
+        je .Lo_match_two
+    .endr
+    jmp .Lo_match_next
+.Lo_match_two:
+    mov rsi,[r13+32]
+    o_number rsi
+    # Encode Boolean negation by the sign of a number. Normalize
+    # x >= y to !(x < y), and x <= y to !(y < x).
+    cmp rax,offset o_lt
+    je .Lo_lookup
+    cmp rax,offset o_gt
+    je .Lo_match_reverse
+    cmp rax,offset o_ge
+    je .Lo_match_ge
+    cmp rax,offset o_le
+    je .Lo_match_le
+    cmp rax,offset o_ne
+    jne .Lo_match_commute
+    mov eax,offset o_eq
+    inc r15d
+.Lo_match_commute:
+    cmp rdi,rsi
+    jbe .Lo_lookup
+    xchg rdi,rsi
+    jmp .Lo_lookup
+.Lo_match_le:
+    inc r15d
+.Lo_match_reverse:
+    xchg rdi,rsi
+    jmp .Lo_match_lt
+.Lo_match_ge:
+    inc r15d
+.Lo_match_lt:
+    mov eax,offset o_lt
+    jmp .Lo_lookup
+.Lo_match_three:
+    mov rsi,[r13+32]
+    o_number rsi
+    mov rdx,[r13+40]
+    o_number rdx
+    cmp rax,offset o_select
+    jne .Lo_lookup
+    test rdi,rdi
+    jns .Lo_lookup
+    neg rdi
+    xchg rsi,rdx
+.Lo_lookup:
+    # Each entry is (operator, first, second, third, representative).
+    # Compare every field. The cap bounds stack use to 2,560 bytes.
+    mov rcx,rsp
+.Lo_lookup_next:
+    cmp rcx,r12
+    je .Lo_insert
+    sub qword ptr [o_work],1
+    jc o_fallback
+    cmp rax,[rcx]
+    jne 2f
+    cmp rdi,[rcx+8]
+    jne 2f
+    cmp rsi,[rcx+16]
+    jne 2f
+    cmp rdx,[rcx+24]
+    jne 2f
+    mov rax,[rcx+32]
+    jmp .Lo_match_store
+2:  add rcx,40
+    jmp .Lo_lookup_next
+.Lo_insert:
+    sub rcx,rsp
+    cmp rcx,64*40
+    jae .Lo_match_full
+    push r13
+    push rdx
+    push rsi
+    push rdi
+    push rax
+    mov rax,r13
+.Lo_match_store:
+    test r15d,r15d
+    jz 2f
+    neg rax
+2:  mov [r13],rax
+.Lo_match_next:
+    add r13,O_SIZE
+    jmp .Lo_match_node
+.Lo_match_not:
+    neg rdi
+    mov [r13],rdi
+    jmp .Lo_match_next
+.Lo_match_result:
+    mov rdi,[rbp+24]
+    o_number rdi
+    mov rsi,[rbp+32]
+    o_number rsi
+    cmp rdi,rsi
+    mov rsp,r12
+    je .Lo_contradiction
+    jmp .Lo_unknown
+.Lo_match_full:
+    mov rsp,r12
+    jmp .Lo_unknown
 
 # Start literals at positive multiples of 2^n. Insert inputs from n-1
 # down to 0. At digit i all earlier ranks are multiples of 2^(i+1).

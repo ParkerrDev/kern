@@ -480,6 +480,85 @@ theorem identity (a b : Expr n cs)
     rw [← commute x t r c args lits a ha, ← commute x t r c args lits b hb, eq]
   exact Int.le_antisymm ((agree _).mp (Int.le_refl _)) ((agree _).mpr (Int.le_refl _))
 
+/- When a threshold leaves a guard undecided, the checker compares
+   normalized expression keys. The sign of a Boolean number records
+   negation. Integer numbers always denote the original value. -/
+namespace Matching
+
+def relation (x y : Int) : Guard → Bool
+  | .lt => decide (x < y)
+  | .gt => decide (y < x)
+  | .le => !(decide (y < x))
+  | .ge => !(decide (x < y))
+  | .eq => decide (x = y)
+  | .ne => !(decide (x = y))
+  | .other _ => false
+
+theorem normalize (g : Guard) (env : Nat → Int) (x y : Int) (direct : g.direct) :
+    relation x y g = g.eval env x y := by
+  apply Bool.eq_iff_iff.mpr
+  cases g <;> simp_all [Guard.direct, relation, Guard.eval] <;> omega
+
+theorem commute (x y : Int) (a b : Bool) :
+    min x y = min y x ∧ max x y = max y x ∧
+    decide (x = y) = decide (y = x) ∧ decide (a = b) = decide (b = a) ∧
+    (a && b) = (b && a) ∧ (a || b) = (b || a) := by
+  cases a <;> cases b <;> simp [eq_comm] <;> omega
+
+theorem swap {α : Type} (test negated : Bool) (yes no : α) :
+    (if test ^^ negated then yes else no) =
+    (if test then (if negated then no else yes) else (if negated then yes else no)) := by
+  cases test <;> cases negated <;> rfl
+
+/- Interpret each key using the values of its earlier operands. The
+   assembly allocates a new number from the current instruction address.
+   The model assumes fresh addresses and correct decoding of operands. -/
+structure Key where
+  op : Nat
+  first : Int
+  second : Int
+  third : Int
+  deriving DecidableEq
+
+abbrev Table := List (Key × Nat)
+
+def lookup (key : Key) : Table → Option Nat
+  | [] => none
+  | (k, id) :: rest => if key = k then some id else lookup key rest
+
+variable {α : Type} {value : Key → α} {number : Nat → α}
+
+def valid (value : Key → α) (number : Nat → α) (table : Table) : Prop :=
+  ∀ k id, (k, id) ∈ table → value k = number id
+
+theorem insert {table : Table} (ok : valid value number table) (k : Key) (id : Nat)
+    (fresh : value k = number id) : valid value number ((k, id) :: table) := by
+  intro q n mem
+  rcases List.mem_cons.mp mem with pair | older
+  · cases pair
+    exact fresh
+  · exact ok q n older
+
+theorem reuse {table : Table} (ok : valid value number table) (k : Key) (id : Nat)
+    (hit : lookup k table = some id) : value k = number id := by
+  apply ok
+  clear ok
+  induction table with
+  | nil => contradiction
+  | cons entry rest ih =>
+    obtain ⟨q, n⟩ := entry
+    simp only [lookup] at hit
+    split at hit
+    · simp_all
+    · exact List.mem_cons.mpr (.inr (ih hit))
+
+theorem same {table : Table} (ok : valid value number table) (a b : Key) (id : Nat)
+    (left : lookup a table = some id) (right : lookup b table = some id) :
+    value a = value b :=
+  (reuse ok a id left).trans (reuse ok b id right).symm
+
+end Matching
+
 end Threshold
 
 theorem reverse_arguments (a b c : Int) : median c b a = median a b c := by

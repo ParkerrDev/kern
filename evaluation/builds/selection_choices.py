@@ -1,5 +1,6 @@
 """Replay local conditional proofs, compare build products and run signed inputs."""
 import argparse
+import operator
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
@@ -41,6 +42,34 @@ def program(n, op, relation, mutate):
             f"law same({args})=main({args})=={fold(op, names)}\n")
 
 
+# Reversing operands preserves the guard. Complementing it requires
+# swapping both branches. The mutations change the decision on ties
+# or invert equality while keeping the law fixed.
+GUARDS = {
+    "<": (operator.lt, ">", ">=", "<="),
+    "<=": (operator.le, ">=", ">", "<"),
+    ">": (operator.gt, "<", "<=", ">="),
+    ">=": (operator.ge, "<=", "<", ">"),
+    "==": (operator.eq, "==", "!=", "!="),
+    "!=": (operator.ne, "!=", "==", "=="),
+}
+
+
+def guard_program(n, mode, relation, mutate):
+    names = "abcdefgh"[:n]
+    args = ",".join(names)
+    low, high = fold("min", names[2:]), fold("max", names[2:])
+    _, reverse, opposite, wrong = GUARDS[relation]
+    guard = wrong if mutate else relation
+    body = f"if a{guard}b {{{low}}}else{{{high}}}"
+    if mode == "reverse":
+        rule = f"if b{reverse}a {{{low}}}else{{{high}}}"
+    else:
+        rule = f"if a{opposite}b {{{high}}}else{{{low}}}"
+    return (f"fn main({args})={body}\n"
+            f"law same({args})=main({args})==({rule})\n")
+
+
 def check(tool, src, local, mutated):
     flags = LOCAL if local else ()
     p = subprocess.run([tool, "check", src, *flags], cwd=ROOT, capture_output=True, timeout=15)
@@ -64,19 +93,23 @@ def build(tool, src, target, flags):
     return script, out.read_bytes()
 
 
-def run(out, target, n, op):
+def run(out, target, n, op, guard=None):
     prefix = {"wasm32": ["node", "-e", WASM], "aarch64": ["qemu-aarch64-static"],
               "x86_64": []}[target]
     cases = [[LO, HI], [HI, LO], [0, 0], [-3, -3], [7, -2], [-2, 7]]
     for i, pair in enumerate(cases):
         args = pair + ([3, -5, LO, HI, 9, -1] if i >= 3 else [0]*6)[:n-2]
-        expected = min(args) if op == "min" else max(args)
+        if guard is None:
+            expected = min(args) if op == "min" else max(args)
+        else:
+            reducer = min if GUARDS[guard][0](*pair) else max
+            expected = reducer(args[2:])
         got = subprocess.check_output([*prefix, out, *map(str, args)], timeout=10)
         if got != f"{expected}\n".encode():
             raise ValueError((target, args, expected, got))
 
 
-def replay(previous, current, src):
+def replay(previous, current, src, guards=False):
     old_hash = sha256(previous.read_bytes()).hexdigest()
     new_hash = sha256(current.read_bytes()).hexdigest()
     if old_hash == new_hash:
@@ -84,11 +117,13 @@ def replay(previous, current, src):
     print("previous", old_hash)
     print("current", new_hash)
     counts = Counter()
+    generate = guard_program if guards else program
+    modes = ("reverse", "opposite") if guards else ("min", "max")
     for n in range(4, 9):
-        for op in ("min", "max"):
-            for rel in ("<", "<=", ">", ">=", "==", "!="):
+        for op in modes:
+            for rel in GUARDS:
                 for mutated in (True, False):
-                    src.write_text(program(n, op, rel, mutated))
+                    src.write_text(generate(n, op, rel, mutated))
                     check(previous, src, False, mutated)
                     for label, tool in (("previous", previous), ("current", current)):
                         answer = check(tool, src, True, mutated)
@@ -98,7 +133,7 @@ def replay(previous, current, src):
                     after = build(current, src, target, LOCAL)
                     if before != after:
                         raise ValueError((n, op, rel, target, "script or image changed"))
-                    run(src.with_suffix(".out"), target, n, op)
+                    run(src.with_suffix(".out"), target, n, op, rel if guards else None)
                     print(n, op, rel, target, sha256(after[1]).hexdigest(), flush=True)
     for key, value in sorted(counts.items()):
         print(*key, value)
@@ -107,6 +142,7 @@ def replay(previous, current, src):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("previous", type=Path, help="previous kern-cross binary")
+    parser.add_argument("--guards", action="store_true", help="compare equivalent conditions")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(dir=ROOT/"build") as tmp:
-        replay(args.previous.resolve(), ROOT/"kern-cross", Path(tmp)/"choice.metl")
+        replay(args.previous.resolve(), ROOT/"kern-cross", Path(tmp)/"choice.metl", args.guards)
