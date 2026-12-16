@@ -117,3 +117,68 @@ ordered neighbors. All six programs see the same arguments within a
 block. All 1,872 launches including warmups had to match their reference
 totals. Raw records include hashes, counters and observation gaps.
 Detailed host traces stay private. Acceptance remains unscored.
+
+## Runtime follow-up on unchanged sources
+
+The x86-64 findbytes helper now finishes a partial group after an empty
+SSE2 mask by testing the last 16 legal starts together. The overlap can
+only repeat misses. Scalar searches with at least two bytes in the needle
+compare a two-byte prefix before verifying the rest. The [model](../../proofs/WideScan.lean)
+covers progress, exclusion of earlier matches, prefix bounds and suffix
+equivalence. Protected-page tests exercise every hit position for 1 to
+47 legal starts and widths 1 to 16. This evidence does not prove the
+assembly implements the model.
+
+The prior compiler at e783238b produced the same images as the first
+study. All matched C and Go images also reproduced byte for byte.
+Each new Metal image grew by 56 bytes. Common is now 2,467 bytes and
+bigrams is 2,400. Period4 and border4 are 4,647 and 4,660 bytes.
+Full source costs are unchanged. Both four-byte programs still exceed
+the original C ceiling and remain diagnostic. The one-byte period and
+border filters use a different helper and were excluded.
+
+Each cell gives the two session medians of paired elapsed time ratios.
+Below one favors the new compiler. The count column compares with the
+prior compiler over both sessions. Each launch includes startup.
+
+| Search | Inputs | New / prior | Lower out of 24 | New / GCC | New / Go |
+|---|---:|---:|---:|---:|---:|
+| Common | 256 | .774 / .799 | 24 | .493 / .520 | .460 / .484 |
+| Common | 4096 | .650 / .626 | 24 | .369 / .372 | .883 / .893 |
+| Bigrams | 256 | .934 / .916 | 21 | .566 / .569 | .356 / .371 |
+| Bigrams | 4096 | .893 / .862 | 24 | .701 / .696 | .632 / .637 |
+| Period4 | 256 | .991 / 1.005 | 11 | .568 / .573 | .315 / .317 |
+| Period4 | 4096 | .989 / .981 | 16 | .806 / .834 | .632 / .625 |
+| Border4 | 256 | 1.065 / 1.001 | 9 | .573 / .582 | .312 / .343 |
+| Border4 | 4096 | .970 / .971 | 16 | .823 / .797 | .605 / .661 |
+
+At 4,096 inputs Common beat Go in all 24 pairs. The second through
+eleventh new/Go ratios were .850 to .926 and .785 to .918. Bigrams
+beat its prior image in all 24 pairs at that size. The corresponding
+new/prior ranges were .846 to .961 and .835 to .923. These are descriptive
+ranges. Both four-byte filters had ranges spanning one against the prior
+compiler at both sizes. Border4 regressed at 256 in the first session.
+
+Three exploratory pilots used these inputs before selecting the change.
+Both fresh sessions saw CPU pressure and throttling, the first also saw
+I/O pressure. Results cover these four programs on one host. They do
+not establish improvements to builds, standalone startup, other inputs
+or the frozen field. No independent acceptance run was performed.
+
+Use the same tool versions as above. Save the e783238b metal executable
+as build/prior before building the revised compiler. Each session checks
+the same controls as the first study and all 416 launch replies. Each
+program and size has one excluded warmup followed by three four-block
+cycles balancing position and ordered neighbors. The summary reads the
+checked-in records. Keep fresh host traces private.
+
+```sh
+make metal metal-cross
+python3 tests/wide_scan.py
+python3 -m evaluation.slices.check
+python3 -m unittest evaluation.slices.test_slices evaluation.slices.test_runtime
+python3 -m evaluation.slices.runtime_summary
+for session in 1 2; do
+  nice -n 15 python3 -m evaluation.slices.runtime --prior build/prior --cpu 10 --session "$session" "build/runtime$session.json"
+done
+```

@@ -102,4 +102,36 @@ theorem pair_advance (hit : Nat → Prop) (start lanes best : Nat)
     exact False.elim (miss found)
   · omega
 
+/-- A partial tail after a clear window still advances the scan.
+    The final window covers every remaining start without reading past it. -/
+theorem finalWindow (pos limit : Nat) (remaining : pos+16 < limit)
+    (partialTail : limit < pos+32) :
+    pos < limit-16 ∧ limit-16 ≤ pos+16 ∧ limit-16+16 = limit := by
+  refine ⟨?_, ?_, ?_⟩ <;> omega
+
+theorem overlap {hay needle : Nat → UInt8} {pos width limit j : Nat}
+    (w : 0 < width) (full : pos+16 ≤ limit)
+    (clear : ∀ i, i < 16 → ¬ passes hay needle (pos+i) width)
+    (earlier : limit-16+j < pos+16) :
+    ¬ occurs hay needle (limit-16+j) width := by
+  have eq : limit-16+j = pos + (limit-16+j-pos) := by omega
+  rw [eq]
+  exact skip w clear _ (by omega)
+
+theorem prefixBounds (n pos width : Nat) (fits : width ≤ n)
+    (legal : pos < n-width+1) (two : 2 ≤ width) : pos+1 < n := by omega
+
+theorem prefixMatch {hay needle : Nat → UInt8} {pos width : Nat} (two : 2 ≤ width) :
+    occurs hay needle pos width ↔
+    hay pos = needle 0 ∧ hay (pos+1) = needle 1 ∧
+    ∀ j, 2 ≤ j → j < width → hay (pos+j) = needle j := by
+  constructor
+  · intro hit
+    exact ⟨hit 0 (by omega), hit 1 (by omega), fun j _ h => hit j h⟩
+  · rintro ⟨first, second, rest⟩ j h
+    match j with
+    | 0 => exact first
+    | 1 => exact second
+    | j+2 => exact rest _ (by omega) h
+
 end WideScan

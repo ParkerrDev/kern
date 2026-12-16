@@ -112,7 +112,7 @@ def pair_arguments(work):
 
 def check(work):
     replay_model(work, "WideScan", {
-        "propext, Quot.sound": "progress lane stripe remainder loads necessary short skip rebase triple_bounds triple_clear pair_advance",
+        "propext, Quot.sound": "progress lane stripe remainder loads necessary short skip finalWindow overlap prefixBounds prefixMatch rebase triple_bounds triple_clear pair_advance",
         "": "pair_bounds",
     })
 

@@ -62,6 +62,25 @@ static int searches(void) {
             }
         }
     }
+    // End both slices at protected pages. Exercise every partial window,
+    // including false candidates with a matching prefix and all anchors.
+    for (int starts=1; starts<=47; starts++) {
+        for (int w=1; w<=16; w++) {
+            int n=starts+w-1, first=SIZE-n, begin=SIZE-w;
+            for (int i=first; i<SIZE; i++) input.data[i]=0;
+            for (int i=begin; i<SIZE; i++) pattern.data[i]=0;
+            for (int marker=0; marker<w; marker+=w>5 ? w-2 : w) {
+                pattern.data[begin+marker]=1;
+                if (search(input.data,SIZE,first,n,pattern.data,SIZE,begin,w,cache)!=SIZE) return 23;
+                for (int pos=first; pos<=begin; pos++) {
+                    input.data[pos+marker]=1;
+                    if (search(input.data,SIZE,first,n,pattern.data,SIZE,begin,w,cache)!=(Word)pos) return 24;
+                    input.data[pos+marker]=0;
+                }
+                pattern.data[begin+marker]=0;
+            }
+        }
+    }
     // Include overlapping occurrences and a needle that aliases the haystack.
     for (int i=0; i<SIZE; i++) input.data[i]=(Byte)(i%131);
     for (int i=0; i<256; i++) {

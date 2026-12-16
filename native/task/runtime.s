@@ -1675,7 +1675,12 @@ tx_findbytes:
     add rdi,16
     cmp rdi,r9
     jbe 1b
-    jmp 4f
+    cmp rdi,rdx
+    je 5f
+    # Only a clear mask reaches here. Overlapping lanes already missed,
+    # and the last window ends exactly at the exclusive limit.
+    mov rdi,r9
+    jmp 1b
 2:  bsf eax,eax
     add rdi,rax
 .Lwf_verify:
@@ -1696,6 +1701,21 @@ tx_findbytes:
 4:  cmp rdi,rdx
     jae 5f
     xor ecx,ecx
+    cmp r11,2
+    jb 3b
+    # Every remaining legal start has room for the two-byte prefix.
+    movzx eax,word ptr [r8]
+.Lwf_seek:
+    cmp ax,[rdi]
+    je .Lwf_prefix
+    inc rdi
+    cmp rdi,rdx
+    jb .Lwf_seek
+    jmp 5f
+.Lwf_prefix:
+    cmp r11,2
+    je 7f
+    mov ecx,2
     jmp 3b
 5:  lea rdi,[rdx+r11-1]
 7:  mov rax,rdi
@@ -1715,7 +1735,12 @@ tx_findbytes:
     add rdi,16
     cmp rdi,r9
     jbe .Ltx_short
-    jmp 4b
+    cmp rdi,rdx
+    je 5b
+    # Only a clear mask reaches here. Overlapping lanes already missed,
+    # and the last window ends exactly at the exclusive limit.
+    mov rdi,r9
+    jmp .Ltx_short
 tx_findbytes_end:
 
 # Find the earliest pair at a fixed nonnegative distance. The same

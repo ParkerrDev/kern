@@ -38600,7 +38600,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "552c26b6ee92a24ba5adb0d3732bffe686ef2db4ab2e0bf1cf46af7665dca356"
+      "sha256": "f48c5e46a0d902e4b48d8458695fd2cfb837695d1175b5e6136833934e393071"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -39925,7 +39925,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "552c26b6ee92a24ba5adb0d3732bffe686ef2db4ab2e0bf1cf46af7665dca356"
+      "sha256": "f48c5e46a0d902e4b48d8458695fd2cfb837695d1175b5e6136833934e393071"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -41415,7 +41415,7 @@
     "scanProof": {
       "label": "Wide byte counts and substring bounds",
       "path": "proofs/WideScan.lean",
-      "sha256": "843770c723942a4ea72af2e6a46736123a3a12cbe64b014d8b6d142c918c8bc8"
+      "sha256": "83b568695e81362393e42dcc14ce43fed7f3110b5876c6097ffe913a36cb2e60"
     },
     "pairBoundary": {
       "label": "Protected pages and every masked byte pair mode",
@@ -41425,12 +41425,12 @@
     "scanBoundary": {
       "label": "Protected pages for emitted scans",
       "path": "tests/wide_scan.c",
-      "sha256": "f8d839865a7e2a4be6f06bdd48b0f3db3ed1f687a642967ee874f98ce46a5894"
+      "sha256": "7f7161a480c3be941e1e3fa2efa441d62f86cb09f8cc080fa27660f287e5c30f"
     },
     "scanProfiles": {
       "label": "Optimized scan identity and CPU fallback",
       "path": "tests/wide_scan.py",
-      "sha256": "ed59038a25e504426688b11e1edd476245d8f0ff40e67e32c1373b5b41dad868"
+      "sha256": "453098cfc456149f6b5c07d8ca35e3ed5559aee1e2599b279b26913b2023f947"
     },
     "bloodListingRunner": {
       "label": "Independent path scan and replay",
@@ -41545,7 +41545,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "c85132491c7d24fbf77e89429edfb5da1a03b3a627abb339d95adb02e27349f1"
+      "sha256": "e353b2b4313837470dadee2d622f91adc3bb0b9a850deab20f07d214230d03dc"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
