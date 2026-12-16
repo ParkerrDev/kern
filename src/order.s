@@ -692,6 +692,7 @@ o_apply:
 # A mark of +1 requires true, -1 requires false. An unmarked node is free.
 o_bounds:
     save
+    xor ebp,ebp
     xor r10d,r10d
     lea rax,[r11+r11]
     sub [o_work],rax
@@ -724,6 +725,8 @@ o_bounds:
     je .Lo_flip
     test rcx,rcx
     js .Lo_negative_mark
+    cmp rax,offset o_ne
+    je .Lo_different
     cmp rax,offset o_fits
     jne 1f
     # Only a required positive fits on a direct input supplies a fact.
@@ -736,7 +739,15 @@ o_bounds:
 1:  cmp rax,offset o_and
     jne .Lo_back
     jmp .Lo_both
+.Lo_different:
+    # Equality on Booleans does not imply integer equality.
+    cmp qword ptr [rdi+8],0
+    jne .Lo_back
+    mov rbp,r13
+    jmp .Lo_back
 .Lo_negative_mark:
+    cmp rax,offset o_eq
+    je .Lo_different
     cmp rax,offset o_or
     je .Lo_both
     cmp rax,offset o_implies
@@ -959,11 +970,120 @@ o_bounds:
     done
 .Lo_pass_end:
     test r9d,r9d
-    jz 1f
+    jz .Lo_cuts
     dec r12
     jnz .Lo_pass
+
+# An integer disequality needs a threshold where the two results
+# disagree. For each cut, bit j represents input assignment r12+j.
+# The first six inputs vary within a word, the last two between words.
+.pushsection .rodata
+.balign 8
+.Lo_columns:
+    .quad 0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0
+    .quad 0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000
+.popsection
+.Lo_cuts:
+    test rbp,rbp
+    jz .Lo_unknown
+    mov ecx,ebx
+    mov r10d,1
+    shl r10d,cl
+    xor ecx,ecx
+1:  mov rax,[.Lo_columns+rcx*8]
+    mov edx,ecx
+    shl edx,4
+    mov [o_inputs+rdx],rax
+    inc ecx
+    cmp ecx,6
+    jb 1b
+    mov r8d,offset o_literals
+    imul r9,[o_nlit],24
+    add r9,r8
+.Lo_cut:
+    # For an arbitrary threshold t, the least literal >= t yields the
+    # same literal bits. One more cut puts every literal below t.
+    mov edi,offset o_literals
 1:  xor eax,eax
+    cmp r8,r9
+    je 2f
+    mov rdx,[r8+16]
+    cmp [rdi+16],rdx
+    setge al
+    neg rax
+2:  mov [rdi],rax
+    add rdi,24
+    cmp rdi,r9
+    jb 1b
+    xor r12d,r12d
+.Lo_block:
+    sub [o_work],r11
+    jc o_fallback
+    bt r12d,6
+    sbb rax,rax
+    mov [o_inputs+6*16],rax
+    bt r12d,7
+    sbb rax,rax
+    mov [o_inputs+7*16],rax
+    mov r13d,offset o_code
+.Lo_cut_eval:
+    cmp r13,rbp
+    je .Lo_cut_compare
+    cmp qword ptr [r13+8],0
+    jne .Lo_cut_next
+    mov rcx,[r13+16]
+    cmp rcx,offset o_assert
+    je .Lo_cut_next
+    # Only these integer operations commute with every threshold.
+    # In particular, do not evaluate a conditional from Boolean ranks.
+    cmp rcx,offset o_min
+    je 1f
+    cmp rcx,offset o_max
+    je 1f
+    cmp rcx,offset o_median
+    jne .Lo_unknown
+1:  mov rdi,[r13+24]
+    mov rsi,[r13+32]
+    mov rax,[rdi]
+    mov rdx,[rsi]
+    cmp rcx,offset o_min
+    je .Lo_cut_min
+    cmp rcx,offset o_max
+    je .Lo_cut_max
+    mov rdi,[r13+40]
+    mov rcx,rax
+    and rcx,rdx
+    or rax,rdx
+    and rax,[rdi]
+    or rax,rcx
+    jmp .Lo_cut_store
+.Lo_cut_min:
+    and rax,rdx
+    jmp .Lo_cut_store
+.Lo_cut_max:
+    or rax,rdx
+.Lo_cut_store:
+    mov [r13],rax
+.Lo_cut_next:
+    add r13,O_SIZE
+    jmp .Lo_cut_eval
+.Lo_cut_compare:
+    mov rdi,[rbp+24]
+    mov rsi,[rbp+32]
+    mov rax,[rdi]
+    cmp rax,[rsi]
+    jne .Lo_unknown
+    add r12d,64
+    cmp r12d,r10d
+    jb .Lo_block
+    add r8,24
+    cmp r8,r9
+    jbe .Lo_cut
+    jmp .Lo_contradiction
+.Lo_unknown:
+    xor eax,eax
     done
+
 
 # Start literals at positive multiples of 2^n. Insert inputs from n-1
 # down to 0. At digit i all earlier ranks are multiples of 2^(i+1).

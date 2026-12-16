@@ -470,14 +470,62 @@ class Order(unittest.TestCase):
             self.compare(f"law pick({args})={expr}>={name}")
             self.compare(f"law pick({args})={expr}>{name}", "E34")
 
+    def test_threshold_identities(self):
+        args = "a,b,c,d,e,f"
+        body = "max(max(max(a,b),max(c,d)),max(e,f))"
+        prefix = f"fn main({args})={body}\nlaw many({args})=main({args})=="
+        self.compare(prefix + body)
+        self.compare(prefix + "max(max(a,max(f,c)),max(d,max(e,b)))")
+        self.compare(prefix + body.replace("max(a,b)", "min(a,b)"), "E34")
+        self.compare(prefix + f"if a<b {{main({args})}}else{{main({args})}}", incomplete=True)
+        for n in range(4, 9):
+            names = "abcdefgh"[:n]
+            params = ",".join(x+":int" for x in names)
+            left, right = names[0], names[-1]
+            for x in names[1:]:
+                left = f"min({left},{x})"
+            for x in names[-2::-1]:
+                right = f"min({right},{x})"
+            self.compare(f"never diff({params})={left}!={right}")
+            self.compare(f"law spread({params})=max({left},0)==max(0,{right})")
+        # Do not transfer integer identities to Boolean comparisons.
+        self.compare("law bool(a,b,c,d)=(a<b)==(c<d)", "E34")
+        for k in (LO, -3, 0, HI-1):
+            self.compare(f"law cap(a:int,b:int,c:int,d:int)=median(min(a,b),max(c,d),{k})"
+                         f"==max(min(min(a,b),max(c,d)),min(max(min(a,b),max(c,d)),{k}))")
+            self.compare(f"law off(a:int,b:int,c:int,d:int)=median(min(a,b),max(c,d),{k})"
+                         f"==median(min(a,b),max(c,d),{k+1})", "E34")
+        for op, limit in (("max", LO), ("min", HI)):
+            self.compare(f"law outside(a:int,b:int,c:int,d:int)=min(min(a,b),min(c,d))"
+                         f"=={op}(min(min(a,b),min(c,d)),{limit})", "E34")
+
+    def test_threshold_lanes(self):
+        # For each assignment, build two functions which disagree only
+        # there. At threshold 1 the inputs 0 and 1 realize that assignment.
+        def fold(op, terms, empty):
+            if not terms:
+                return empty
+            acc = terms[0]
+            for x in terms[1:]:
+                acc = f"{op}({acc},{x})"
+            return acc
+
+        names = "abcdefgh"
+        args = ",".join(x+":int" for x in names)
+        for lane in range(256):
+            high = [x for i, x in enumerate(names) if lane & (1 << i)]
+            low = [x for x in names if x not in high]
+            left = fold("min", high, "1")
+            right = fold("max", low, "0")
+            src = f"law lane({args})={left}==min({left},{right})"
+            with self.subTest(lane=lane):
+                self.compare(src, "E34")
+
     def test_fallback(self):
         self.compare("fn main(x)=x\nlaw arith(x)=main(x)+0==x", incomplete=True)
         self.compare("fn main(x)=x\nlaw arith(x)=main(x)*1==x", incomplete=True)
         self.compare("fn main(x)=x+1", "E30")
         self.compare("fn main(x)=1/x", "E31")
-        self.compare("fn main(a,b,c,d,e,f)=max(max(max(a,b),max(c,d)),max(e,f))\n"
-                     "law many(a,b,c,d,e,f)=main(a,b,c,d,e,f)==max(max(max(a,b),max(c,d)),max(e,f))",
-                     incomplete=True)
         many = " && ".join(f"main(x)!={n} || main(x)=={n}" for n in range(25))
         self.compare(f"fn main(x)=x\nlaw many(x)={many}", incomplete=True)
 

@@ -1049,10 +1049,56 @@ Z3 rejected all 60. For the valid laws, solver scripts and executable
 bytes matched the earlier solver builds on x86-64, AArch64 and Wasm.
 
 The six-input example used 156 work units after previously exhausting
-the budget. A four-input equality comparing `max(max(a,b),max(c,d))`
-with itself rose from 69,360 to 69,380 units. The analogous six-input
-equality still needs fallback. These counts measure checker work,
-not elapsed time.
+the budget. These counts measure checker work, not elapsed time.
+
+#### Equality across integer thresholds
+
+```metal
+fn main(a,b,c,d,e,f)=max(max(max(a,b),max(c,d)),max(e,f))
+law many(a,b,c,d,e,f)=main(a,b,c,d,e,f)==max(max(max(a,b),max(c,d)),max(e,f))
+```
+
+Save this as `equal.metl` and run
+`./metal check equal.metl --order --no-solver`. The previous checker
+exhausted four million units of work on the equality. It now uses 283
+for the program. The four-input law
+`law identity(a,b,c,d)=max(max(a,b),max(c,d))==max(max(a,b),max(c,d))`
+fell from 69,380 to 140 units.
+
+Two different integers must disagree about whether they reach some
+threshold. For example, at threshold 5, the inputs 3 and 7 give bits
+0 and 1. Their maximum reaches 5 because either input does. Their
+minimum misses 5 because both inputs would have to reach it. A median
+reaches 5 when at least two inputs do.
+
+When a counterexample requires two integer expressions to differ, the
+[checker](../src/order.s) can test that requirement on 64 input patterns
+per word. For a given threshold, the least literal at or above it gives
+the same literal bits. One additional case covers thresholds above all
+literals, including the signed maximum. The [Lean proof](../proofs/Order.lean)
+covers the input patterns, literal cases and equality argument for
+expressions built from inputs, signed literals, minima, maxima and
+medians. It assumes correct translation and execution. The
+[tests](../tests/order.py) include 256 false laws, each designed to
+expose a missing pattern for eight inputs.
+
+In a local, unscored replay, all 15 identities passed without Z3, up
+from six at [f80f49fd](https://github.com/ParkerrDev/metal-lang/commit/f80f49fdfedcf1607cc737c5218948aceba1705c).
+For each input count from four through eight, two laws reversed the
+input order of left-associated minima and maxima. A third expanded
+`median(a,b,t)` to `max(min(a,b),min(max(a,b),t))`, where `t` was the
+maximum of the remaining inputs. Z3 rejected all 15 variants with
+`!=` in place of `==`. Both local checkers returned E47 on those
+variants. Solver scripts and executable bytes matched for all 45 valid
+builds across x86-64, AArch64 and Wasm.
+
+A conditional can depend on information the bits discard. The checker
+leaves it to rank search or Z3. For example, the following law still
+passes locally but rose from 79,787 to 79,810 work units.
+
+```metal
+law choice(a,b,c,d)=max(max(a,b),max(c,d))==if a<b {max(b,max(c,d))}else{max(a,max(c,d))}
+```
 
 #### When calls differ after the first argument
 

@@ -302,6 +302,122 @@ theorem conflict (ha : valid env a x) (hb : valid env b y) (i : Nat) (hi : i < 8
 
 end Selection
 
+/- The threshold pass tests an integer disequality using every Boolean
+   input vector and only the distinct cuts induced by signed literals. -/
+namespace Threshold
+
+theorem assignment (n : Nat) (b : Nat → Bool) :
+    ∃ row < 2^n, ∀ i < n, row.testBit i = b i := by
+  induction n generalizing b with
+  | zero => exact ⟨0, by decide, by simp⟩
+  | succ n ih =>
+    obtain ⟨r, hr, bits⟩ := ih (fun i => b (i+1))
+    let k := if b 0 then 1 else 0
+    have hk : k ≤ 1 := by unfold k; split <;> decide
+    refine ⟨2*r+k, by rw [Nat.pow_succ]; omega, ?_⟩
+    intro i hi
+    cases i with
+    | zero =>
+      rw [Nat.testBit_zero]
+      cases h : b 0 <;> simp [k, h, Nat.add_mod]
+    | succ i =>
+      rw [Nat.testBit_succ, show (2*r+k)/2 = r by omega]
+      exact bits i (by omega)
+
+def column (i : Nat) : Nat :=
+  ([0xaaaaaaaaaaaaaaaa, 0xcccccccccccccccc, 0xf0f0f0f0f0f0f0f0,
+    0xff00ff00ff00ff00, 0xffff0000ffff0000, 0xffffffff00000000] : List Nat)[i]?.getD 0
+
+theorem columns : ∀ j < 64, ∀ i < 6,
+    (column i).testBit j = j.testBit i := by decide
+
+theorem lane (block j i : Nat) (hj : j < 64) :
+    (64 * block + j).testBit i =
+      if i < 6 then (column i).testBit j else (64 * block).testBit i := by
+  have h := Nat.testBit_two_pow_mul_add block (show j < 2^6 from hj) i
+  have z := Nat.testBit_two_pow_mul_add block (show 0 < 2^6 by decide) i
+  by_cases small : i < 6
+  · rw [ite_eq_left small, columns j hj i small]
+    exact h.trans (ite_eq_left small)
+  · rw [ite_eq_right small]
+    exact (h.trans (ite_eq_right small)).trans (z.trans (ite_eq_right small)).symm
+
+def cut (t : Option Int) (k : Int) : Bool :=
+  match t with
+  | none => false
+  | some v => decide (v ≤ k)
+
+theorem representative (cs : List Int) (t : Int) :
+    ∃ c : Option Int, (c = none ∨ ∃ v ∈ cs, c = some v) ∧
+      ∀ k ∈ cs, cut c k = decide (t ≤ k) := by
+  by_cases h : ∃ x ∈ cs, t ≤ x
+  · let xs := cs.filter (fun x => decide (t ≤ x))
+    have ne : xs ≠ [] := by
+      obtain ⟨x, hx, ht⟩ := h
+      have : x ∈ xs := List.mem_filter.mpr ⟨hx, by simpa using ht⟩
+      intro empty
+      simp [empty] at this
+    have mem := List.mem_filter.mp (List.min_mem ne)
+    refine ⟨some (xs.min ne), .inr ⟨_, mem.1, rfl⟩, ?_⟩
+    intro k hk
+    have lower := of_decide_eq_true mem.2
+    have least : t ≤ k → xs.min ne ≤ k := fun htk =>
+      List.min_le_of_mem (List.mem_filter.mpr ⟨hk, by simpa using htk⟩)
+    simp only [cut, decide_eq_decide]
+    omega
+  · refine ⟨none, .inl rfl, ?_⟩
+    intro k hk
+    have : ¬ t ≤ k := fun ht => h ⟨k, hk, ht⟩
+    simp [cut, this]
+
+inductive Expr (n : Nat) (cs : List Int) where
+  | input (i : Fin n)
+  | literal (k : Int) (mem : k ∈ cs)
+  | lo (a b : Expr n cs)
+  | hi (a b : Expr n cs)
+  | mid (a b c : Expr n cs)
+
+variable {n : Nat} {cs : List Int}
+
+def eval (x : Nat → Int) : Expr n cs → Int
+  | .input i => x i
+  | .literal k _ => k
+  | .lo a b => min (eval x a) (eval x b)
+  | .hi a b => max (eval x a) (eval x b)
+  | .mid a b c => median (eval x a) (eval x b) (eval x c)
+
+def bit (r : Nat) (t : Option Int) : Expr n cs → Bool
+  | .input i => r.testBit i
+  | .literal k _ => cut t k
+  | .lo a b => bit r t a && bit r t b
+  | .hi a b => bit r t a || bit r t b
+  | .mid a b c => (bit r t a && bit r t b) || ((bit r t a || bit r t b) && bit r t c)
+
+theorem commute (x : Nat → Int) (t : Int) (r : Nat) (c : Option Int)
+    (args : ∀ i < n, r.testBit i = decide (t ≤ x i))
+    (lits : ∀ k ∈ cs, cut c k = decide (t ≤ k)) (e : Expr n cs) :
+    bit r c e = true ↔ t ≤ eval x e := by
+  induction e with
+  | input i => simp [bit, eval, args i i.isLt]
+  | literal k mem => simp [bit, eval, lits k mem]
+  | lo a b ha hb | hi a b ha hb =>
+    simp only [bit, eval, Bool.and_eq_true, Bool.or_eq_true, ha, hb]
+    omega
+  | mid a b d ha hb hd =>
+    simp only [bit, eval, median, Bool.and_eq_true, Bool.or_eq_true, ha, hb, hd]
+    omega
+
+theorem identity (a b : Expr n cs)
+    (same : ∀ r < 2^n, ∀ c, (c = none ∨ ∃ v ∈ cs, c = some v) → bit r c a = bit r c b)
+    (x : Nat → Int) : eval x a = eval x b := by
+  have agree (t : Int) : t ≤ eval x a ↔ t ≤ eval x b := by
+    obtain ⟨r, hr, args⟩ := assignment n (fun i => decide (t ≤ x i))
+    obtain ⟨c, hc, lits⟩ := representative cs t
+    rw [← commute x t r c args lits a, ← commute x t r c args lits b, same r hr c hc]
+  exact Int.le_antisymm ((agree _).mp (Int.le_refl _)) ((agree _).mpr (Int.le_refl _))
+
+end Threshold
+
 theorem reverse_arguments (a b c : Int) : median c b a = median a b c := by
   unfold median
   omega
