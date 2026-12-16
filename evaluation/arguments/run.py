@@ -1,4 +1,4 @@
-"""Compare the argument adapter on the complete frozen field."""
+"""Compare compilers or source variants on the complete frozen field."""
 import argparse
 import gzip
 import json
@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import platform
 import random
+import re
 import shutil
 import subprocess
 import tempfile
@@ -25,11 +26,41 @@ def order(session, task, phase, block):
     return [labels[(block + i) % 4] for i in (0, 1, 3, 2)]
 
 
-def commands(task, prior, work):
-    kn = source(task, "Metal")
+def compact(task):
+    """Apply only the substitutions used by these pinned field programs."""
+    text = source(task, "Metal").read_text()
+    before, body = text.split("  proc main() {")
+    body = body.replace("      let size = arg(pos, data);\n", "")
+    body = body.replace("solve(size)", "solve(arg(pos, data))")
+    body = body.replace("parse64(data, 0, size)", "arg.i64(data, pos)")
+    body = body.replace("number(1, total);\n    byte(1, 10);", "say(total);")
+    text = before + "  proc main() {" + body
+    # In this corpus additive updates have an atomic, multiplicative
+    # or fully parenthesized RHS. Require an atom for *=, /= and %= so
+    # x = x * y % d retains the original grouping and overflow check.
+    text = re.sub(r"\b(\w+) = \1 ([+-]) ", r"\1 \2= ", text)
+    return re.sub(r"\b(\w+) = \1 ([*/%]) (\w+);", r"\1 \2= \3;", text)
+
+
+def prepare(work):
+    paths = {}
+    for task in TASKS:
+        folder = work / task
+        folder.mkdir()
+        original, shorter = folder / "full.kn", folder / "main.kn"
+        original.write_bytes(source(task, "Metal").read_bytes())
+        shorter.write_text(compact(task))
+        if subprocess.check_output(["build/metalfmt", shorter]) != shorter.read_bytes():
+            raise ValueError(f"format mismatch in {task}")
+        paths[task] = original, shorter
+    return paths
+
+
+def commands(task, prior, work, paths):
+    kn, candidate = paths
     return {
         "prior": [prior, "build", kn, "--io", "--opt", "-o", work/"prior"],
-        "metal": ["./metal", "build", kn, "--io", "--opt", "-o", work/"metal"],
+        "metal": ["./metal", "build", candidate, "--io", "--opt", "-o", work/"metal"],
         "gcc": [shutil.which("gcc"), "-O3", source(task, "C"), "-o", work/"gcc"],
         "go": [shutil.which("go"), "build", "-trimpath", "-o", work/"go", source(task, "Go")],
     }
@@ -43,7 +74,7 @@ def trials(session, task, large):
                 yield phase, block, name, args, y
 
 
-def collect(work, session, prior, cpu, capture):
+def collect(work, session, prior, cpu, capture, variants=None):
     os.sched_setaffinity(0, {cpu})
     meter = work/"meter"
     subprocess.run(["gcc", "-O2", TIMER, "-o", meter], check=True, timeout=30)
@@ -52,7 +83,8 @@ def collect(work, session, prior, cpu, capture):
     random.Random(f"argv/{session}").shuffle(tasks)
     rows, programs = [], {}
     for task in tasks:
-        commands_ = commands(task, prior, work)
+        paths = variants[task] if variants else (source(task, "Metal"),)*2
+        commands_ = commands(task, "./metal" if variants else prior, work, paths)
         programs[task] = identities = {}
         for phase, block, name, args, y in trials(session, task, large):
             exe = work/name
@@ -65,7 +97,8 @@ def collect(work, session, prior, cpu, capture):
                     raise ValueError((task, phase, block, name))
             if build:
                 lang = {"gcc": "C", "go": "Go"}.get(name, "Metal")
-                identity = dict(artifact=digest(exe), bytes=exe.stat().st_size, source=digest(source(task, lang)))
+                src = paths[1] if name == "metal" else source(task, lang)
+                identity = dict(artifact=digest(exe), bytes=exe.stat().st_size, source=digest(src))
                 if identities.setdefault(name, identity) != identity:
                     raise ValueError(f"unstable build for {task}/{name}")
                 validate(exe, args, y)
@@ -85,14 +118,20 @@ def collect(work, session, prior, cpu, capture):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cpu", type=int, required=True)
-    parser.add_argument("--prior", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--prior", type=Path)
+    mode.add_argument("--compact", action="store_true", help="vary source with one compiler")
     parser.add_argument("--session", type=int, choices=(1, 2), required=True)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     os.environ.update(GOMAXPROCS="1", GOFLAGS="-p=1")
     host = args.output.with_suffix(".host.json")
-    with tempfile.TemporaryDirectory(dir="build") as folder, Capture(host, exclude=[args.cpu]) as capture:
-        report = collect(Path(folder), args.session, args.prior.resolve(), args.cpu, capture)
+    with tempfile.TemporaryDirectory(dir="build") as folder:
+        work = Path(folder)
+        paths = prepare(work) if args.compact else None
+        prior = Path("metal") if args.compact else args.prior.resolve()
+        with Capture(host, exclude=[args.cpu]) as capture:
+            report = collect(work, args.session, prior, args.cpu, capture, paths)
     info = capture.report
     report["host_observation"] = dict(sha256=digest(host), samples=info["samples"], risks=info["risks"],
                                       review=info["review"], gaps=info["gaps"], acceptance="NOT_RUN")

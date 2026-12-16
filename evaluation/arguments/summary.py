@@ -16,8 +16,8 @@ HERE = Path(__file__).parent
 SCALE = {"Build": 1e6, "Startup": 1e3, "Single": 1e3, "Batch": 256e3, "Large": 4096e3}
 
 
-def load(session):
-    with gzip.open(HERE / f"scan{session}.json.gz", "rt") as stream:
+def load(session, study="scan"):
+    with gzip.open(HERE / f"{study}{session}.json.gz", "rt") as stream:
         return json.load(stream)
 
 
@@ -56,10 +56,14 @@ def summarize(times):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tasks", action="store_true", help="show every within-task paired ratio")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--compact", action="store_true", help="compare two source forms")
+    mode.add_argument("--shared", action="store_true", help="shared observer sensitivity check")
     args = parser.parse_args()
     for session in (1, 2):
         print("Session", session)
-        times = samples(load(session))
+        study = "forms" if args.compact else "shared" if args.shared else "scan"
+        times = samples(load(session, study))
         if args.tasks:
             print("phase task metal/prior metal/gcc metal/go")
             for phase in PHASES:

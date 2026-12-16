@@ -1,5 +1,7 @@
 # Unaligned argument scanning on 48 programs
 
+See the [source comparison](forms.md) for separate timings with the shorter CLI forms.
+
 The new x86-64 adapter reads 16 bytes at the current address when the
 whole block fits the buffer capacity and the current readable 4 KiB
 page. It checks one byte at a time near the end of the page or the
