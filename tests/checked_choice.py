@@ -236,5 +236,85 @@ class CheckedChoice(unittest.TestCase):
         self.compare(task("x+1", ">", "a[x-1]+1", x=0), False)
 
 
+REGISTERS = (8, 9, 10, 11, 7, 6, 3, 12, 13, 14)
+CODES = {"==": 4, "!=": 5, "<": 12, ">=": 13, "<=": 14, ">": 15}
+
+
+def reset_program(slot, test, body="v = 0;", extra=""):
+    pad = "".join(f"var k{i}={i};" for i in range(slot))
+    uses = "".join(f"+k{i}" for i in range(slot))
+    return f"""task {{
+  {"words a[4];" if "a[" in test+body else ""}
+  proc step(x) {{
+    {pad}
+    var v = -7;
+    var i = 0;
+    while i < 1 {{
+      if {test} {{
+        {body}
+      }} {extra}
+      i += 1;
+    }}
+    return v{uses};
+  }}
+  proc main() {{
+    say(step(-1));
+    say(step(0));
+    say(step(1));
+    return 0;
+  }}
+}}"""
+
+
+class Reset(unittest.TestCase):
+    def test_registers(self):
+        from loop_registers import compile_pair, execute
+
+        with tempfile.TemporaryDirectory() as folder:
+            for slot, reg in enumerate(REGISTERS):
+                for op, code in CODES.items():
+                    images = compile_pair(Path(folder), "x86_64", reset_program(slot, "x "+op+" 0"), True)
+                    pattern = bytes([0xb8, 0, 0, 0, 0, 0x4c if reg >= 8 else 0x48, 15,
+                                     0x40+code, 0xc0+8*(reg % 8)])
+                    self.assertIn(pattern, images[-1].read_bytes(), (slot, op))
+                    for exe in images[:-1]:
+                        self.assertNotIn(pattern, exe.read_bytes())
+                    answers = []
+                    for x in (-1, 0, 1):
+                        yes = {"==": x == 0, "!=": x != 0, "<": x < 0, ">=": x >= 0,
+                               "<=": x <= 0, ">": x > 0}[op]
+                        answers.append(str(sum(range(slot)) + (0 if yes else -7)))
+                    execute(images, [], ("\n".join(answers)+"\n").encode())
+
+    def test_paths(self):
+        from loop_registers import compile_pair, execute
+
+        cases = [
+            (reset_program(10, "x < 0"), b"45\n38\n38\n"),
+            (reset_program(0, "x < 0", "v = 1;"), b"1\n-7\n-7\n"),
+            (reset_program(0, "x < 0", "v = 0; v += 1;"), b"1\n-7\n-7\n"),
+            (reset_program(0, "x < 0", extra="else { v = 3; }"), b"0\n3\n3\n"),
+            (reset_program(0, "x >= 0 && a[x] == 0"), b"-7\n0\n0\n"),
+            (reset_program(0, "x < 0", "v = a[x];"), None),
+            (reset_program(0, "a[x] == 0"), None),
+            (reset_program(0, "v < x"), b"0\n0\n0\n"),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            for text, answer in cases:
+                for arch, runner in (("x86_64", []), ("aarch64", ["qemu-aarch64-static"])):
+                    images = compile_pair(Path(folder), arch, text, True)
+                    execute(images, runner, answer)
+
+    def test_model(self):
+        from call_registers import replay_model
+
+        with tempfile.TemporaryDirectory() as folder:
+            replay_model(Path(folder), "GuardedReset", {
+                "propext, Quot.sound": "equivalent",
+                "": "first update suffix runs",
+                "propext, Classical.choice, Quot.sound": "bounded",
+            })
+
+
 if __name__ == "__main__":
     unittest.main()

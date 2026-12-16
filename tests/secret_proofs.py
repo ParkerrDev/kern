@@ -54,7 +54,7 @@ PINS = {
     "src/task_borrow.s": "733d9571bd090bb81fbe437cd898af6da5b1e75d0539056d39a95a559008c911",
     "src/task_expr.s": "3bdef44d32d50b5becee198f87f336ab1e76e82ad169eae7b2671cb85252effe",
     "src/task_word.s": "a8eb973eae123a14331107871ebcd3cc9a8b712fc639ebe6deb21e3d6ce2c2c9",
-    "src/task_registers.s": "baf55045f48f6da0829bfe4fef5b1d927847c37621fa7d06ec4200fe714f4be1",
+    "src/task_registers.s": "5dbe4d319cb384c6ad054bc312d678c1d9673c78a71a9a4bf692af10f823e888",
     "src/task_opt.s": "22b2afca83dba726e3ede4ebedfd61897fbd9ca715668a7e6f5afc3de56133b4",
     "src/task_power.s": "9dfc6feadd1f7ec3a67959e21417e8e009c9bbc8e23065c7a49e14a9fd9664d8",
     "src/task_shift.s": "ada443481769232d215fa0cb1629bde6d2f2fbb00623348e58aed7161aae0490",

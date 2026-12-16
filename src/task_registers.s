@@ -735,6 +735,9 @@ t_reuse_choice:
     jne .Lchoice_no
     test rbp,rbp
     jz .Lchoice_no
+    lea rax,[r14+7]
+    cmp [code_end],rax
+    jbe .Lchoice_zero
     mov rsi,[choice_start]
     lea r8,[r14-5]                  # cmp rax,rN followed by jcc
     mov rax,r8
@@ -848,6 +851,52 @@ t_reuse_choice:
     mov qword ptr [update_begin],0
     stc
     ret
+# A bare zero assignment to a promoted local is XOR r32,r32. Match
+# the entire body and the destination, including both extension bits.
+# MOV eax,0 leaves the original condition flags intact for CMOVcc.
+.Lchoice_zero:
+    mov rax,[update_slot]
+    call t_live_slot
+    jae .Lchoice_no
+    lea r9,[rcx+rcx*2]
+    lea rdi,[r14+4]
+    mov rdx,[code_end]
+    sub rdx,rdi
+    test byte ptr [mirror_write+r9],1
+    jz 1f
+    cmp rdx,3
+    jne .Lchoice_no
+    cmp byte ptr [rdi],0x45
+    jne .Lchoice_no
+    inc rdi
+    dec edx
+1:  cmp edx,2
+    jne .Lchoice_no
+    movzx eax,byte ptr [mirror_write+r9+2]
+    and eax,7
+    lea eax,[rax+rax*8+0xc0]
+    mov ah,al
+    mov al,0x31
+    cmp [rdi],ax
+    jne .Lchoice_no
+    call t_update_line
+    lea rax,[r14-2]
+    mov [code_end],rax
+    push r9
+    emit 0xb8,0,0,0,0
+    pop r9
+    mov al,[mirror_read+r9+2]
+    shl eax,8
+    mov al,[rbp+21]
+    sub al,0x50
+    shl eax,16
+    mov ah,0x0f
+    mov al,[mirror_read+r9]
+    call imm32
+    mov qword ptr [update_begin],0
+    stc
+    ret
+
 .Lchoice_no:
     clc
     ret

@@ -1,0 +1,34 @@
+task {
+  buf data[256];
+
+  proc solve(size) {
+    var best = 0;
+    var run = 0;
+    var prev = 0;
+    var i = 0;
+    while i < size {
+      let x = bit(data[i], 1);
+      if prev == x {
+        run = 0;
+      }
+      run += 1;
+      if run > best {
+        best = run;
+      }
+      prev = x;
+      i += 1;
+    }
+    return best;
+  }
+
+  proc main() {
+    var total = 0;
+    var pos = 1;
+    while pos < argc() {
+      total += solve(arg(pos, data));
+      pos += 1;
+    }
+    say(total);
+    return 0;
+  }
+}
