@@ -1607,6 +1607,8 @@ t_statement:
     call patch
     jmp .Lt_done
 t_condition:
+    mov rax,[code_end]
+    mov [choice_start],rax
     call t_clear_bounds
     call next
     call t_expr

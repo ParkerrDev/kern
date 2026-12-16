@@ -568,6 +568,7 @@ t_binary_shape:
 1:  ret
 
 .bss
+choice_start: .quad 0
 update_begin: .quad 0
 update_end: .quad 0
 update_shape: .quad 0
@@ -590,6 +591,10 @@ t_fold_update:
     mov rax,[code_end]
     cmp rax,[update_end]
     jne .Lkeep_if
+    call t_reuse_choice
+    jnc 8f
+    done
+8:
     mov rax,[update_slot]
     call t_register
     jae .Lkeep_if
@@ -675,20 +680,7 @@ t_select_step:
     jne 5f
     lea rax,[r14-2]
     mov [code_end],rax
-    # The x86 assignment now starts at the previous conditional branch.
-    # Move a distinct source row to the replacement instruction boundary.
-    mov r8,[map_base]
-    test r8,r8
-    jz 1f
-    mov rcx,[r8+40]
-    test rcx,rcx
-    jz 1f
-    shl rcx,4
-    lea rdx,[r14+4]
-    sub rdx,offset image
-    cmp [r8+rcx+32],rdx
-    jne 1f
-    sub qword ptr [r8+rcx+32],6
+    call t_update_line
 1:  test r13,r13
     jnz 2f
     emit 0x48,0x8d,0x40,0x01       # lea rax,[rax+1]
@@ -717,3 +709,144 @@ t_select_step:
     shl eax,5
     or eax,0x9a810000              # csel x0,xN,x1,eq
     jmp imm32
+
+# Reuse a checked value already in RAX when the comparison's true
+# arm would compute it again and store it to the other operand.
+# Only accept a register read followed by checked constant steps and
+# checked indexed word reads. Compare every byte except trap offsets,
+# whose absolute targets must both be the task error stub.
+t_reuse_choice:
+    cmp qword ptr [t_opt],0
+    je .Lchoice_no
+    cmp qword ptr [t_mirrors],0
+    je .Lchoice_no
+    cmp qword ptr [arm_target],0
+    jne .Lchoice_no
+    test rbp,rbp
+    jz .Lchoice_no
+    mov rsi,[choice_start]
+    lea r8,[r14-5]                  # cmp rax,rN followed by jcc
+    mov rax,r8
+    sub rax,rsi
+    cmp rax,3
+    jb .Lchoice_no
+    cmp rax,128
+    ja .Lchoice_no
+    lea rdi,[r14+4]
+    lea rdx,[rdi+rax+3]
+    cmp rdx,[code_end]
+    jne .Lchoice_no
+    mov rax,[update_slot]
+    call t_live_slot
+    jae .Lchoice_no
+    lea r9,[rcx+rcx*2]
+    mov eax,[mirror_read+r9]
+    and eax,0xffffff
+    mov ah,0x39
+    mov edx,[r8]
+    and edx,0xffffff
+    cmp eax,edx
+    jne .Lchoice_no
+    mov rdx,[code_end]
+    mov eax,[rdx-4]
+    shr eax,8
+    xor eax,[mirror_write+r9]
+    test eax,0xffffff
+    jnz .Lchoice_no
+    movzx eax,byte ptr [r14-1]
+    and al,0xfe
+    cmp al,0x8c
+    je 1f
+    cmp al,0x8e
+    jne .Lchoice_no
+1:  mov edx,offset mirror_read
+2:  mov eax,[rdx]
+    xor eax,[rsi]
+    test eax,0xffffff
+    jz 3f
+    add edx,3
+    cmp edx,offset mirror_write
+    jb 2b
+    jmp .Lchoice_no
+3:  mov ecx,3
+    repe cmpsb
+    jne .Lchoice_no
+.Lchoice_more:
+    cmp rsi,r8
+    je .Lchoice_apply
+    lea rax,[rsi+10]
+    cmp rax,r8
+    ja .Lchoice_no
+    mov eax,[rsi]
+    and eax,0xffffff
+    cmp eax,0xc08348
+    je 1f
+    cmp eax,0xe88348
+    je 1f
+    cmp ax,0x3d48
+    jne .Lchoice_no
+    lea rax,[rsi+20]
+    cmp rax,r8
+    ja .Lchoice_no
+    cmp word ptr [rsi+6],0x830f
+    jne .Lchoice_no
+    cmp dword ptr [rsi+12],0xc7848b49
+    jne .Lchoice_no
+    mov ecx,8
+    mov edx,8
+    jmp 2f
+1:  cmp word ptr [rsi+4],0x800f
+    jne .Lchoice_no
+    mov ecx,6
+    xor edx,edx
+2:  repe cmpsb
+    jne .Lchoice_no
+    lodsd
+    cdqe
+    add rax,rsi
+    cmp rax,[t_error]
+    jne .Lchoice_no
+    movsxd rax,dword ptr [rdi]
+    add rdi,4
+    add rax,rdi
+    cmp rax,[t_error]
+    jne .Lchoice_no
+    mov ecx,edx
+    repe cmpsb
+    jne .Lchoice_no
+    jmp .Lchoice_more
+.Lchoice_apply:
+    call t_update_line
+    mov al,[mirror_read+r9]
+    mov ah,0x0f
+    mov [r14-2],ax
+    mov al,[rbp+21]
+    sub al,0x50
+    mov [r14],al
+    mov al,[mirror_read+r9+2]
+    mov [r14+1],al
+    lea rax,[r14+2]
+    mov [code_end],rax
+    mov qword ptr [update_begin],0
+    stc
+    ret
+.Lchoice_no:
+    clc
+    ret
+
+t_update_line:
+    # The x86 assignment now starts at the previous conditional branch.
+    # Move a distinct source row to the replacement instruction boundary.
+    mov r8,[map_base]
+    test r8,r8
+    jz 1f
+    mov rcx,[r8+40]
+    test rcx,rcx
+    jz 1f
+    shl rcx,4
+    lea rdx,[r14+4]
+    sub rdx,offset image
+    cmp [r8+rcx+32],rdx
+    jne 1f
+    sub qword ptr [r8+rcx+32],6
+1:  ret
