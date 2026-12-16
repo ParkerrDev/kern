@@ -339,6 +339,45 @@ class Order(unittest.TestCase):
         self.compare("never split(x:int,y:int,z:int)=0<x<2 && 2<y<4 && y==z", "E35")
         self.compare("law pair(x:int,y:int) req 0<x<y<3 = x==1 && y==2")
 
+    def test_required_bounds(self):
+        # Reverse order needs several passes. Equality at the final
+        # bound must remain reachable, including at the signed limits.
+        args = ",".join(x+":int" for x in "abcdefgh")
+        for lo in (LO, -4, 0, HI-9):
+            for extra in (0, 1):
+                hi = lo+8+extra
+                for expr in (f"{lo}<a<b<c<d<e<f<g<h<{hi}",
+                             f"{hi}>h>g>f>e>d>c>b>a>{lo}",
+                             f"{hi-1}>=h>g>f>e>d>c>b>a>{lo}"):
+                    self.compare(f"never chain({args})={expr}", "E35" if extra else None)
+        self.compare(f"never above(x:int,y:int)={HI}<x<y", "E35")
+        self.compare(f"never below(x:int,y:int)=x<y<{LO}", "E35")
+        self.compare("never branch(a:int,b:int)=0<a<b<2 || b==2", "E35")
+        self.compare("never branch(a:int,b:int)=!(0<a && a<b && b<2)", "E35")
+        self.compare("never choose(a:int,b:int)=if a<b {0<a<b<2}else{a==b}", "E35")
+        self.compare("never first(a:int,b:int)=0<a<b<2 "
+                     "never second(a:int,b:int)=0<a<b<3", "E35")
+        self.compare(f"law open({args})=a<=0 || a>=b || b>=c || c>=d || "
+                     "d>=e || e>=f || f>=g || g>=h || h>=8")
+        self.compare(f"law open({args})=a<=0 || a>=b || b>=c || c>=d || "
+                     "d>=e || e>=f || f>=g || g>=h || h>=9", "E34")
+
+    def test_bound_polarity(self):
+        for op, reverse in (("<", ">"), ("<=", ">="), (">", "<"), (">=", "<=")):
+            for left, right in ((1, 1), (1, 2), (2, 1)):
+                # Pin the two inputs with weak bounds. Test both truth
+                # values of the edge against the concrete Python relation.
+                fixed = f"{left}<=a<={left} && {right}<=b<={right}"
+                truth = {"<": left < right, "<=": left <= right,
+                         ">": left > right, ">=": left >= right}[op]
+                for expr, reachable in ((f"a{op}b", truth), (f"!(b{reverse}a)", not truth)):
+                    self.compare(f"never edge(a:int,b:int)={fixed} && {expr}",
+                                 "E35" if reachable else None)
+        # Selected terms are not atomic bounds. Keep exercising the
+        # rank search even when literal propagation handles simple gaps.
+        self.compare("never gap(x:int,y:int)=0<min(x,x)<max(y,y)<2")
+        self.compare("never gap(x:int,y:int)=0<min(x,x)<max(y,y)<3", "E35")
+
     def test_gap_orders(self):
         # Compare every weak ordering of three inputs with finite integer tuples.
         pairs = ((0, 1), (0, 2), (1, 2))

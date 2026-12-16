@@ -686,6 +686,153 @@ o_apply:
     pop r12
     ret
 
+# Before enumerating ranks, propagate required comparisons between atoms.
+# Clear the instruction result slots before marking them on every
+# query, since a pop can leave a shared prefix with different obligations.
+# A mark of +1 requires true, -1 requires false. An unmarked node is free.
+o_bounds:
+    save
+    lea rax,[r11+r11]
+    sub [o_work],rax
+    jc o_fallback
+    mov r13d,offset o_code
+1:  cmp r13,r14
+    je .Lo_back
+    mov qword ptr [r13],0
+    add r13,O_SIZE
+    jmp 1b
+.Lo_back:
+    cmp r13,offset o_code
+    je .Lo_relax
+    sub r13,O_SIZE
+    mov rax,[r13+16]
+    mov rdi,[r13+24]
+    mov rsi,[r13+32]
+    mov ecx,1
+    cmp rax,offset o_assert
+    je .Lo_mark
+    mov rcx,[r13]
+    test rcx,rcx
+    jz .Lo_back
+    cmp rax,offset o_not
+    je .Lo_flip
+    test rcx,rcx
+    js .Lo_negative_mark
+    cmp rax,offset o_and
+    jne .Lo_back
+    jmp .Lo_both
+.Lo_negative_mark:
+    cmp rax,offset o_or
+    je .Lo_both
+    cmp rax,offset o_implies
+    jne .Lo_back
+    call .Lo_right
+.Lo_flip:
+    neg rcx
+    jmp .Lo_mark
+.Lo_both:
+    call .Lo_right
+.Lo_mark:
+    cmp rdi,offset o_code
+    jb .Lo_back
+    cmp rdi,r13
+    jae .Lo_back
+    mov [rdi],rcx
+    jmp .Lo_back
+.Lo_right:
+    cmp rsi,offset o_code
+    jb 1f
+    cmp rsi,r13
+    jae 1f
+    mov [rsi],rcx
+1:  ret
+
+# The known mask starts empty. Mathematical inputs have no implicit
+# minimum. A simple path from a literal crosses at most n inputs.
+.Lo_relax:
+    xor r10d,r10d
+    lea r12,[rbx+1]
+.Lo_pass:
+    sub [o_work],r11
+    jc o_fallback
+    xor r9d,r9d
+    mov r13d,offset o_code
+.Lo_edge:
+    cmp r13,r14
+    je .Lo_pass_end
+    mov rcx,[r13]
+    mov rax,[r13+16]
+    mov rdi,[r13+24]
+    mov rsi,[r13+32]
+    add r13,O_SIZE
+    test rcx,rcx
+    jz .Lo_edge
+    # Normalize to left + strict <= right. Negating a comparison
+    # reverses its direction and exchanges strict and weak.
+    xor edx,edx
+    cmp rax,offset o_le
+    je .Lo_direction
+    cmp rax,offset o_ge
+    je .Lo_reverse
+    inc edx
+    cmp rax,offset o_lt
+    je .Lo_direction
+    cmp rax,offset o_gt
+    jne .Lo_edge
+.Lo_reverse:
+    xchg rdi,rsi
+.Lo_direction:
+    test rcx,rcx
+    jns 1f
+    xchg rdi,rsi
+    xor edx,1
+1:  cmp rdi,offset o_literals
+    jae .Lo_from_literal
+    mov rax,rdi
+    sub rax,offset o_inputs
+    cmp rax,16*O_ARGS
+    jae .Lo_edge
+    shr eax,4
+    bt r10d,eax
+    jnc .Lo_edge
+    mov rax,[rdi]
+    jmp .Lo_raise
+.Lo_from_literal:
+    cmp rdi,offset o_literals+24*O_LITS
+    jae .Lo_edge
+    mov rax,[rdi+16]
+.Lo_raise:
+    add rax,rdx
+    jo .Lo_edge                     # no wrapped bound for unbounded Int
+    cmp rsi,offset o_literals
+    jae .Lo_to_literal
+    mov rcx,rsi
+    sub rcx,offset o_inputs
+    cmp rcx,16*O_ARGS
+    jae .Lo_edge
+    shr ecx,4
+    bts r10d,ecx
+    jnc 1f
+    cmp rax,[rsi]
+    jle .Lo_edge
+1:  mov [rsi],rax
+    mov r9d,1
+    jmp .Lo_edge
+.Lo_to_literal:
+    cmp rsi,offset o_literals+24*O_LITS
+    jae .Lo_edge
+    cmp rax,[rsi+16]
+    jle .Lo_edge
+    mov eax,1
+    done
+.Lo_pass_end:
+    test r9d,r9d
+    jz 1f
+    dec r12
+    jnz .Lo_pass
+1:  xor eax,eax
+    done
+
 # Start literals at positive multiples of 2^n. Insert inputs from n-1
 # down to 0. At digit i all earlier ranks are multiples of 2^(i+1).
 # Try 2^i below all ranks, then each existing rank and that rank + 2^i.
@@ -720,6 +867,12 @@ o_check:
     # Apply the same bounded rule to those, never an implicit rank proof.
     cmp qword ptr [order_enabled],0
     je o_word_check
+    cmp rbx,2
+    jb 1f
+    call o_bounds
+    test eax,eax
+    jnz .Lo_checked
+1:
     mov ecx,ebx
     mov r8d,1
     shl r8,cl

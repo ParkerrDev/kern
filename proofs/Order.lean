@@ -298,6 +298,52 @@ def original (cs : List Int) {n : Nat} (args : Fin n → Int) : Slot cs n → In
 def abstractEnv (cs : List Int) {n : Nat} (args : Fin n → Nat) : Slot cs n → Int :=
   Sum.elim (fun i => ↑(literal cs (2^n) (cs.get i))) (fun i => ↑(args i))
 
+/- A required truth value is a consequence of satisfying the assertions.
+   Leave both sides of a true disjunction or false conjunction alone.
+   A missing mark or an omitted edge can only lose a derivation. -/
+namespace Bounds
+
+inductive Required (query : Prop) : Prop → Prop where
+  | root : Required query query
+  | left {p q} : Required query (p ∧ q) → Required query p
+  | right {p q} : Required query (p ∧ q) → Required query q
+  | neither {p q} : Required query (¬ (p ∨ q)) → Required query (¬ p ∧ ¬ q)
+  | failed {p q} : Required query (¬ (p → q)) → Required query (p ∧ ¬ q)
+  | flip {p} : Required query (¬ ¬ p) → Required query p
+
+theorem forced {query p : Prop} (h : Required query p) (model : query) : p := by
+  induction h with
+  | root => exact model
+  | left _ ih => exact ih.1
+  | right _ ih => exact ih.2
+  | neither _ ih => exact ⟨fun hp => ih (.inl hp), fun hq => ih (.inr hq)⟩
+  | failed _ ih => exact ⟨Classical.byContradiction fun hn => ih fun hp => (hn hp).elim,
+                          fun hq => ih fun _ => hq⟩
+  | flip _ ih => exact Classical.byContradiction ih
+
+/- Each stored bound starts at a literal and follows required edges.
+   The checked increment drops an edge if the result would overflow. -/
+inductive Lower (query : Prop) : Int → Int → Prop where
+  | literal (k : Int) : Lower query k k
+  | weak {x y k} : Lower query x k → Required query (x ≤ y) → Lower query y k
+  | strict {x y k} : Lower query x k → Required query (x < y) → Lower query y (k+1)
+  | notWeak {x y k} : Lower query x k → Required query (¬ y ≤ x) → Lower query y (k+1)
+  | notStrict {x y k} : Lower query x k → Required query (¬ y < x) → Lower query y k
+
+theorem sound {query : Prop} {x k : Int} (h : Lower query x k) (model : query) :
+    k ≤ x := by
+  induction h with
+  | literal => exact Int.le_refl _
+  | weak _ edge ih | strict _ edge ih | notWeak _ edge ih | notStrict _ edge ih =>
+    have := forced edge model
+    omega
+
+theorem contradiction {query : Prop} {hi k : Int} (h : Lower query hi k)
+    (tooHigh : hi < k) : ¬ query :=
+  fun model => Int.not_le_of_gt tooHigh (sound h model)
+
+end Bounds
+
 /- Each distinct interior rank consumes one integer. A tie cannot
    extend a strict chain. Only gaps with two literal endpoints count. -/
 def rising {α : Type} (r : α → Int) (hi : α) : α → List α → Prop

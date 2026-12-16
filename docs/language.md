@@ -966,6 +966,18 @@ never crowded(x:int,y:int)=0<x<y<2
 never reachable(x:int,y:int)=0<x<y<3
 ```
 
+For two or more inputs, the [checker](../src/order.s) first follows comparisons
+that must hold for a counterexample. In the first example, `0 < x` gives
+`x >= 1`, so `x < y` gives `y >= 2`. That contradicts `y < 2`. A true
+disjunction cannot force either branch by itself. The checker follows
+both sides of a false disjunction and both sides of a true conjunction.
+It uses at most one more propagation pass than the number of inputs.
+An increment past the signed maximum supplies no bound. The
+[Lean model](../proofs/Order.lean) proves that a contradiction derived
+from required comparisons excludes a model. It assumes correct parsing
+and execution of the assembly.
+
+If propagation finds no contradiction, the rank search still runs.
 Between adjacent literals `lo` and `hi` in sorted order, the search allows
 at most `hi - lo - 1` distinct interior ranks. Equal inputs share a rank.
 The checker restores space when it backtracks. Neither exterior interval
@@ -974,16 +986,26 @@ establishes the bound for strict chains. The [regression tests](../tests/order.p
 check the assembly against Z3 and enumerate all 13 orders of three inputs,
 including ties, in intervals with one, two and three available integers.
 
-In a local, unscored check, `--order --no-solver` proved 18 of 24 true
-claims, up from 4 at [1c4d406](https://github.com/ParkerrDev/metal-lang/commit/1c4d4061aa837c484f4071d1320eb94b9476152a).
-Two five-input chains and all four six-input chains still returned E47.
+In a local, unscored check, `--order --no-solver` proved all 24 true
+claims. [051a385](https://github.com/ParkerrDev/metal-lang/commit/051a385d825994728457bc0ff5d31ba76eb7b99b)
+proved 18 and [1c4d406](https://github.com/ParkerrDev/metal-lang/commit/1c4d4061aa837c484f4071d1320eb94b9476152a)
+proved 4. The [tests](../tests/order.py) also cover eight inputs,
+reversed comparisons and optional branches.
 To repeat the check, use the first example with `n` inputs of type `:int`
 in strictly increasing order for each `n` from 1 through 6. Set the lower
 bound to each of `0`, `-1`, `INT64_MIN` and `INT64_MAX - n - 1`. Write both
 bounds as decimal literals, with the upper bound equal to the lower bound
 plus `n`. Increasing that upper bound by one makes all 24 claims false.
-Both versions returned E47 for every false claim on both target modes.
+All three versions returned E47 for every false claim on both target modes.
 With fallback enabled, Z3 confirmed all 24 counterexamples (E35).
+
+With six inputs between 0 and 6, the previous checker exhausted its
+four million units of work. The new check used 57. Propagation also
+costs work when it cannot help. For `law sorted(x:int,y:int)=min(x,y)<=max(x,y)`
+the charge rose from 280 to 304. These are internal budget charges,
+not timings. To inspect them, read the signed counter `o_work` when
+`order_check` returns and subtract it from 4,000,000. A negative
+remainder means the attempted step exceeded the budget.
 
 Lists of up to 22 words use a chain of equality tests in the proof script. A list of 23 words would need more than 24 literals just to name its indices and the signed limits. Larger lists use SMT arrays. Even small lists can need the external solver when distinct values, indices and other constants exceed the budget.
 
