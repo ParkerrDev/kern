@@ -152,4 +152,25 @@ theorem liveOffset (i k : Int) (n : Nat) (guard : 0 ≤ i ∧ i < (n:Int))
     -(2^63) ≤ i+k ∧ i+k < 2^63 := by
   omega
 
+-- The checked byte operand can be written directly into the second
+-- register. On failure no equality result reaches the continuation.
+def equality (different : Bool) (left right : Int) : Bool :=
+  if different then decide (left ≠ right) else decide (left = right)
+
+theorem byteOperand (left index : Int) (n : Nat) (mem : Nat → UInt8)
+    (different : Bool) :
+    ((step index (.load n (fun j => (mem j).toNat))).map
+      (fun right => equality different left right)) =
+    if 0 ≤ index ∧ index < (n : Int) then
+      some (equality different left (mem index.toNat).toNat)
+    else none := by
+  simp only [step]
+  split <;> rfl
+
+-- Removing the push shortens the prefix by one byte. The backward
+-- failure displacement increases by one and still names the same stub.
+theorem byteTrap (start disp : Int) (back : disp < 0) (fits : -(2^31) ≤ disp) :
+    start + 13 + (disp + 1) = start + 14 + disp ∧
+    -(2^31) ≤ disp + 1 ∧ disp + 1 < 2^31 := by omega
+
 end CheckedChoice

@@ -56,9 +56,11 @@ class Loops(unittest.TestCase):
         from subprocess import check_output, run
         from evaluation.renewal.cases import fresh
         from .loops import pool
+        from .bytes_eq import load as equality_run
         from evaluation.diagonal.shared.cost import load as edit_run
 
         data = load(1)
+        changes = equality_run(1)["images"]
         with tempfile.TemporaryDirectory(dir="build") as tmp:
             folder = Path(tmp)
             for task, records in data["programs"].items():
@@ -77,6 +79,10 @@ class Loops(unittest.TestCase):
                             study = edit_run(1, "steps")["images"]
                             self.assertEqual(study["prior-metal"][1], expected)
                             expected = study["metal"][1]
+                        form = "inline" if task == "column" else task
+                        if form in changes:
+                            self.assertEqual(changes[form]["prior"][2], expected)
+                            expected = changes[form]["metal"][2]
                         self.assertEqual(image, expected)
                     run([*cmd, "--map"], check=True, timeout=15)
                     self.assertEqual(image, digest(exe))

@@ -371,15 +371,22 @@ t_prec:
     cmp rax,[code_end]
     je .Lte_short_byte
     # Match a complete checked register-indexed read
-    # followed by a single signed addition or subtraction of an imm8.
+    # optionally followed by signed addition or subtraction of an imm8.
     cmp qword ptr [t_opt],0
     je .Lte_swap
     cmp qword ptr [t_mirrors],0
     je .Lte_frame_index
-    lea rcx,[r15+27]
-    cmp rcx,[code_end]
-    jne .Lte_swap
     cmp byte ptr [r15],0x50
+    jne .Lte_swap
+    lea rcx,[r15+23]
+    cmp rcx,[code_end]
+    jne 6f
+    # Equality only. Ordered comparisons can feed the vector counter.
+    cmp r14d,3
+    je 1f
+    jmp .Lte_swap
+6:  add rcx,4
+    cmp rcx,[code_end]
     jne .Lte_swap
     mov eax,[r15+23]
     and eax,0xffffff
@@ -419,9 +426,13 @@ t_prec:
     xor dl,[r15+1]
     test dl,1
     jne .Lte_swap
-    # Relocate the existing trap and redirect both operations to RCX.
+    # Relocate the existing trap and redirect the operand to RCX.
     inc dword ptr [r15+10]
     or byte ptr [r15+17],8
+    lea rcx,[r15+23]
+    cmp rcx,[code_end]
+    mov ecx,22
+    je .Lte_drop_push
     or byte ptr [r15+25],1
     mov ecx,26
     jmp .Lte_drop_push

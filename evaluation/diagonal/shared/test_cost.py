@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 from evaluation.field.run import digest
+from evaluation.arguments.bytes_eq import load as equality_run
 from ..stripes.tables import BLOCKS, SETS, SIZES
 from .cost import HERE, SLOTS, SOURCES, STEPS, cases, load, order, prepare
 
@@ -31,7 +32,15 @@ class Costs(unittest.TestCase):
                 self.assertEqual(data["images"][before], prior["images"][name])
         with tempfile.TemporaryDirectory(dir="build") as tmp:
             folder = Path(tmp)
-            self.assertEqual(prepare(folder, SLOTS), {k: data["images"][k] for k in SLOTS})
+            expected = {k: data["images"][k] for k in SLOTS}
+            comparisons = equality_run(1)["images"]
+            for name in ("metal", "half", "slots"):
+                records = comparisons["inline" if name == "metal" else name]
+                src, _, image, size = records["prior"]
+                self.assertEqual(expected[name], [src, image, size])
+                src, _, image, size = records["metal"]
+                expected[name] = [src, image, size]
+            self.assertEqual(prepare(folder, SLOTS), expected)
             self.assertEqual(digest(folder/"timer"), data["timer"])
 
     def check_archives(self, prefix, sources, pins):
@@ -80,7 +89,8 @@ class Costs(unittest.TestCase):
             # Check the same source and the current exact image against the new run.
             if digest(Path("metal")) != data["compiler"]:
                 self.assertEqual(images["metal"][0], data["images"]["metal"][0])
-                self.assertEqual(images["metal"], load(1, "steps")["images"]["metal"])
+                src, _, image, size = equality_run(1)["images"]["inline"]["metal"]
+                self.assertEqual(images["metal"], [src, image, size])
                 del images["metal"], data["images"]["metal"]
             self.assertEqual(images, data["images"])
             self.assertEqual(digest(folder/"timer"), data["timer"])

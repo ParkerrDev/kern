@@ -36,6 +36,74 @@ def task(lhs, op, rhs, pad=0, body="v = EXPR;", x=3, v=4):
 }}"""
 
 
+class ByteEquality(unittest.TestCase):
+    def test_signed_left_and_guard(self):
+        from itertools import product
+        from loop_registers import LOW, HIGH, compile_pair, execute
+
+        for slot, reg in enumerate(REGISTERS):
+            pad = "".join(f"var z{k}=0;" for k in range(slot))
+            tail = "".join(f"+z{k}" for k in range(slot))
+            for op in ("==", "!="):
+                src = f"""task {{
+                  buf a[4];
+                  proc sample(n,value) {{
+                    {pad}
+                    var j=n;
+                    var k=0;
+                    a[0]=255;
+                    while k<1 {{
+                      if value {op} a[j] {{return 3{tail};}}
+                      k+=1;
+                    }}
+                    return 4{tail};
+                  }}
+                  proc main() {{ RUN return 0; }}
+                }}"""
+                rows = list(product((0, 3), (LOW, -1, 0, 1, 255, 256, HIGH)))
+                calls = "".join(f"say(sample({i},{v}));" for i, v in rows)
+                want = "".join("3\n" if (v == (255 if i == 0 else 0)) == (op == "==")
+                               else "4\n" for i, v in rows)
+                with self.subTest(slot=slot, op=op), tempfile.TemporaryDirectory() as tmp:
+                    work = Path(tmp)
+                    images = compile_pair(work, "x86_64", src.replace("RUN", calls), True)
+                    execute(images, [], want.encode())
+                    load = bytes((0x41+2*(reg//8), 15, 182, 140, 7+8*(reg%8)))
+                    guard = bytes((0x48+reg//8, 0x81, 0xf8+reg%8, 4, 0, 0, 0, 15, 0x83))
+                    code = images[-1].read_bytes()
+                    self.assertEqual(code.count(load), 1)
+                    offset = code.index(load)
+                    self.assertEqual(code[offset-13:offset-4], guard)
+                    for bad in (-1, 4, HIGH):
+                        text = src.replace("RUN", f"say(sample({bad},1));")
+                        execute(compile_pair(work, "x86_64", text, True), [], None)
+
+    def test_effect_order(self):
+        from loop_registers import compile_pair, execute
+
+        for guard, result in (
+            ("i==4 || a[0]==a[i]", b"1\n"),
+            ("i!=4 && a[0]!=a[i]", b"0\n"),
+            ("i==4 && a[0]==a[i]", None),
+            ("a[0]==a[i] || i==4", None),
+            ("a[0]==a[i]-1", None),
+        ):
+            src = f"""task {{
+              buf a[4];
+              proc f(n) {{
+                var i=n;
+                while i==4 {{
+                  if {guard} {{ return 1; }}
+                  return 0;
+                }}
+                return 2;
+              }}
+              proc main() {{ say(f(4)); return 0; }}
+            }}"""
+            with self.subTest(guard=guard), tempfile.TemporaryDirectory() as tmp:
+                execute(compile_pair(Path(tmp), "x86_64", src, True), [], result)
+
+
 class ExtendedIndex(unittest.TestCase):
     def test_live_offsets(self):
         from loop_registers import compile_pair, execute
@@ -313,8 +381,9 @@ class CheckedChoice(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as folder:
             replay_model(Path(folder), "CheckedChoice", {
+                "": "byteOperand",
                 "propext": "reuse",
-                "propext, Classical.choice, Quot.sound": "lower upper offsetGuard pairGuard guardedRead checkedRead pairRead entryBound indexSource widerRead compareFields liveOffset",
+                "propext, Classical.choice, Quot.sound": "lower upper offsetGuard pairGuard guardedRead checkedRead pairRead entryBound indexSource widerRead compareFields liveOffset byteTrap",
                 "propext, Quot.sound": "indexEncoding",
             })
 
