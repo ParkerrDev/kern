@@ -1,5 +1,6 @@
-"""Compare direct register choices on every affected renewal program."""
+"""Compare compiler revisions on affected renewal programs."""
 import argparse
+from functools import lru_cache
 import gzip
 import json
 import os
@@ -9,6 +10,7 @@ import tempfile
 
 from evaluation.arguments.run import order
 from evaluation.arithmetic.run import FILL_NAMES, collect
+from evaluation.field.cases import answer, inputs
 from evaluation.field.run import digest, measure
 from evaluation.observe import Capture, new_file
 from .cases import fresh, program
@@ -18,6 +20,7 @@ TASKS = ("run_length", "depth", "rise", "ascent", "water", "maxsum",
          "alternating", "window", "nonadjacent", "jumps", "edit")
 LANGUAGES = {"kn": "Metal", "c": "C", "go": "Go"}
 BLOCKS = 48
+STUDIES = {"direct": TASKS, "updates": ("collatz", "modpower")}
 
 
 def sources(folder, task):
@@ -31,18 +34,32 @@ def checks(task):
         yield [text], value
 
 
-def batches(session):
+@lru_cache(None)
+def unused(task):
+    excluded = set(inputs(task)) | {s for s, _ in fresh(task)}
+    return [(s, answer(task, s)) for i in range(1, 20001) if (s := str(i)) not in excluded]
+
+
+def distinct(task, session, phase, k):
+    rng = random.Random(f"updates/{task}/{session}/{phase}/{k}")
+    rows = rng.sample(unused(task), 256 if phase == "Batch" else 4096)
+    return [s for s, _ in rows], sum(y for _, y in rows)
+
+
+def batches(session, study="direct"):
+    select = distinct if study == "updates" else cases
     for k in range(-1, BLOCKS):
-        jobs = [(task, phase) for task in TASKS for phase in ("Batch", "Large")]
-        random.Random(f"direct/{session}/{k}").shuffle(jobs)
+        jobs = [(task, phase) for task in STUDIES[study] for phase in ("Batch", "Large")]
+        random.Random(f"{study}/{session}/{k}").shuffle(jobs)
         for task, phase in jobs:
-            args, y = cases(task, session, phase, k)
-            for label in order(session, "direct/"+task, phase, k):
+            args, y = select(task, session, phase, k)
+            for label in order(session, study+"/"+task, phase, k):
                 yield task, phase, k, FILL_NAMES[label], args, y
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--study", choices=STUDIES, default="direct")
     parser.add_argument("--cpu", type=int, required=True)
     parser.add_argument("--session", type=int, choices=(1, 2), required=True)
     parser.add_argument("--prior", type=Path, required=True)
@@ -53,9 +70,9 @@ def main():
     with tempfile.TemporaryDirectory(dir="build") as tmp, Capture(host, exclude=[opts.cpu]) as cap:
         folder = Path(tmp)
         data = collect(folder, opts.session, opts.cpu, cap, opts.prior,
-                       tasks=TASKS, prepare=sources, checks_for=checks)
+                       tasks=STUDIES[opts.study], prepare=sources, checks_for=checks)
         rows = []
-        for task, phase, k, name, args, y in batches(opts.session):
+        for task, phase, k, name, args, y in batches(opts.session, opts.study):
             exe = folder / task / (name+".bin")
             with cap.trial(task+"/fresh/"+phase, name, k):
                 counts, out = measure(folder / "meter", [exe, *args])

@@ -227,6 +227,10 @@ t_opt_bind:
     and r9d,1
     movzx r10d,byte ptr [rdx+2]
     and r10d,7
+    cmp r8,16
+    je .Lopt_self
+    cmp r8,23
+    je .Lopt_self
     cmp r8,7
     jne .Lopt_double
     mov edx,[rdi]
@@ -261,6 +265,103 @@ t_opt_bind:
     jne .Lopt_yes
     xor byte ptr [rdi+2],0xc0     # disp32 to disp8
     sub qword ptr [code_end],3
+    jmp .Lopt_yes
+
+# Both reductions require the complete signed expression to begin
+# with MOV RAX,destination. Keep the old range invalidation on success.
+.Lopt_self:
+    test rsi,rsi
+    jnz .Lopt_no
+    lea rdx,[rcx+rcx*2]
+    mov r11d,[mirror_read+rdx]
+    xor r11d,[rdi]
+    test r11d,0xffffff
+    jnz .Lopt_no
+    cmp r8,23
+    je .Lopt_affine
+    # Match all 13 bytes of CQO, SHR RDX,63, ADD RAX,RDX, SAR RAX,1.
+    # The two overlapping reads agree on the three shared bytes.
+    movabs r11,0x01483feac1489948
+    cmp [rdi+3],r11
+    jne .Lopt_no
+    movabs r11,0x01f8c148d001483f
+    cmp [rdi+8],r11
+    jne .Lopt_no
+    # Subtract the sign word (0 or -1) before the arithmetic shift.
+    or r9b,0x48
+    mov [rdi+5],r9b
+    mov byte ptr [rdi+6],0x29
+    or r10b,0xd0
+    mov [rdi+7],r10b
+    mov [rdi+8],r9b
+    mov byte ptr [rdi+9],0xd1
+    or r10b,0x28
+    mov [rdi+10],r10b
+    add rdi,11
+    mov [code_end],rdi
+    jmp .Lopt_yes
+
+# x = x*k + b with positive imm8 operands and both overflow branches
+# targeting the original error handler. Keep the product check first.
+.Lopt_affine:
+    mov r11d,[rdi+3]
+    and r11d,0xffffff
+    cmp r11d,0xc06b48
+    jne .Lopt_no
+    cmp word ptr [rdi+7],0x800f
+    jne .Lopt_no
+    mov r11d,[rdi+13]
+    and r11d,0xffffff
+    cmp r11d,0xc08348
+    jne .Lopt_no
+    cmp word ptr [rdi+17],0x800f
+    jne .Lopt_no
+    movsxd r11,dword ptr [rdi+9]
+    lea r11,[rdi+r11+13]
+    cmp r11,[t_error]
+    jne .Lopt_no
+    movsxd r11,dword ptr [rdi+19]
+    lea r11,[rdi+r11+23]
+    cmp r11,[t_error]
+    jne .Lopt_no
+    movsx r11d,byte ptr [rdi+6]
+    cmp r11d,2
+    jl .Lopt_no
+    cmp byte ptr [rdi+16],0
+    jle .Lopt_no
+    # Every successful product is at most MAX - MAX % k.
+    push rax
+    movabs rax,0x7fffffffffffffff
+    xor edx,edx
+    div r11
+    pop rax
+    cmp dl,[rdi+16]
+    jb .Lopt_no
+    mov byte ptr [rdi],0x48
+    test r9d,r9d
+    jz 1f
+    mov byte ptr [rdi],0x4d
+1:  mov byte ptr [rdi+1],0x6b
+    lea edx,[r10+r10*8+0xc0]
+    mov [rdi+2],dl
+    mov [rdi+3],r11b
+    mov word ptr [rdi+4],0x800f
+    mov edx,[rdi+9]
+    add edx,3                      # JO moves three bytes earlier
+    mov [rdi+6],edx
+    or r9b,0x48
+    mov [rdi+10],r9b
+    or r10b,0xc0
+    mov [rdi+12],r10b
+    mov byte ptr [rdi+11],0xff     # inc rN
+    add rdi,13
+    cmp byte ptr [rdi+3],1
+    je 2f
+    mov byte ptr [rdi-2],0x83      # add rN,imm8
+    mov dl,[rdi+3]
+    mov [rdi],dl
+    inc rdi
+2:  mov [code_end],rdi
     jmp .Lopt_yes
 
 # Complete wrapping double followed by a commutative merge with a

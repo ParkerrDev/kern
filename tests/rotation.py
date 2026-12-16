@@ -21,7 +21,7 @@ def replay(work):
             "gcdPiece tableLane tableBlock nextResidue sumBound"
         ),
         "propext, Classical.choice, Quot.sound": (
-            "noWrap quotient remainder negative unsigned signMask lowBits signedShift "
+            "noWrap quotient half affine remainder negative unsigned signMask lowBits signedShift "
             "normalized shiftBound commonFactor reduceCorrect binaryCorrect firstCorrect hybridState "
             "packedBounds batchBound rangePrefix"
         ),
@@ -73,6 +73,55 @@ def powers(work, arch):
                 require(bias in code and bias not in control, "missing signed division by 64")
             total += 2 * len(values) * len(block)
     print(arch, total, "power-of-two results per compiler")
+
+
+def self_updates(work, arch):
+    def program(slot, assignment, values):
+        init = "".join(f"var p{i}={i};" for i in range(slot))
+        live = "".join(f"if p{i}!={i} {{return 7;}}" for i in range(slot))
+        calls = "".join(f"say(f({x}));" for x in values)
+        return f"""task {{
+          proc f(n){{{init} var x=n;
+            while x!=77 {{
+              {assignment}
+              {live} return x;
+            }}
+            return x;
+          }}
+          proc main(){{byte(1,65);{calls}return 0;}}
+        }}"""
+
+    def check(slot, assignment, values, expected):
+        src = program(slot, assignment, values)
+        reply = "A"+"".join(f"{v}\n" for v in expected)
+        verify(work, arch, src, reply.encode())
+        return (work/"optimized").read_bytes()
+
+    samples = [LOW, LOW+1, -5, -2, -1, 0, 1, 2, 5, HIGH-1, HIGH]
+    for slot, reg in enumerate((*REG, 3, 12, 13, 14)):
+        half = check(slot, "x/=2;", samples, [div(x,2)[0] for x in samples])
+        rex = 0x48 + reg//8
+        rm = reg % 8
+        if arch == "x86_64":
+            marker = bytes([0x48, 0x99, rex, 0x29, 0xd0+rm, rex, 0xd1, 0xf8+rm])
+            require(marker in half, ("half", slot))
+        k = (2,3,4,5,6,7,8,11,64,127)[slot]
+        room = HIGH % k
+        for b in {1, max(1,room), room+1}:
+            values = [-(HIGH//k), -1, 0, 1, (HIGH-b)//k]
+            expr = f"x=x*{k}+{b};"
+            image = check(slot, expr, values, [x*k+b for x in values])
+            if arch == "x86_64":
+                marker = bytes([0x48+5*(reg//8), 0x6b, 0xc0+9*rm, k, 0x0f, 0x80])
+                require((marker in image) == (b <= room), (slot,k,b))
+            # Preserve the product trap even if the addition would repair it.
+            for x in (HIGH//k+1, -((-LOW)//k)-1):
+                verify(work, arch, program(slot, expr, [x]), None, b"A")
+            if b > room:
+                verify(work, arch, program(slot, expr, [HIGH//k]), None, b"A")
+    for expr, result in (("x=x/(-2);", 2), ("x=x%2;", -1), ("x=x*3-1;", -16),
+                         ("x=x*(-3)+1;", 16), ("x=x*3+128;", 113)):
+        check(0, expr, [-5], [result])
 
 
 def neighbors(work, arch):
@@ -409,6 +458,6 @@ if __name__ == "__main__":
         work = Path(tmp)
         replay(work)
         for arch,_ in TARGETS:
-            for test in (powers, neighbors, loops, remainders, periodic, edges, operands, fills):
+            for test in (powers, self_updates, neighbors, loops, remainders, periodic, edges, operands, fills):
                 test(work, arch)
                 print(arch, test.__name__, "passed")

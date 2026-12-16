@@ -54,6 +54,32 @@ theorem quotient (x d : Int) (pos : 0 < d) :
     omega
   · simp [bias, h, Int.tdiv_eq_ediv_of_nonneg (Int.not_lt.mp h)]
 
+-- CQO gives -1 for a negative input. Subtracting this sign word
+-- implements the signed bias before a single arithmetic right shift.
+theorem half (x : Int) (fits : -(2^63) ≤ x ∧ x < 2^63) :
+    let sign := if x < 0 then -1 else 0
+    (-(2^63) ≤ x - sign ∧ x - sign < 2^63) ∧
+    (x - sign) / 2 = x.tdiv 2 ∧
+    -((x - sign) / 2) = x.tdiv (-2) := by
+  dsimp
+  have h : x - (if x < 0 then -1 else 0) = x + bias x 2 := by
+    unfold bias
+    split <;> omega
+  rw [h, Int.tdiv_neg, quotient x 2 (by decide)]
+  exact ⟨noWrap x 2 fits.1 fits.2 (by decide) (by decide), rfl, rfl⟩
+
+-- The product check stays in the program. For positive k, the largest
+-- representable multiple of k leaves exactly MAX % k units available.
+theorem affine (x k b : Int) (pos : 0 < k)
+    (fit : -(2^63) ≤ x*k ∧ x*k ≤ 2^63-1)
+    (room : 0 < b ∧ b ≤ (2^63-1) % k) :
+    -(2^63) ≤ x*k+b ∧ x*k+b < 2^63 := by
+  have bound := (Int.le_ediv_iff_mul_le pos).mpr fit.2
+  have product := Int.mul_le_mul_of_nonneg_right bound (Int.le_of_lt pos)
+  have rem := Int.emod_add_mul_ediv (2^63-1) k
+  rw [Int.mul_comm k] at rem
+  omega
+
 theorem remainder (x d : Int) (pos : 0 < d) :
     (x + bias x d) % d - bias x d = x.tmod d := by
   have h := Int.emod_add_mul_ediv (x + bias x d) d

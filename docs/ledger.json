@@ -40170,7 +40170,7 @@
     "profileBackend": {
       "label": "Optimized task backend",
       "path": "src/task_opt.s",
-      "sha256": "22b2afca83dba726e3ede4ebedfd61897fbd9ca715668a7e6f5afc3de56133b4"
+      "sha256": "6a085d2dcac5b2dd97c6c59e7e5c19524e090a5aaf57f5f3bad27e2b591a1a09"
     },
     "profileRun": {
       "label": "Task cases for both profiles",
@@ -40220,12 +40220,12 @@
     "rotationModel": {
       "label": "Loop rotation and division arithmetic",
       "path": "proofs/Rotation.lean",
-      "sha256": "ae6a0e6ae859b0ec8eca7d90f94af4655978dac2e325dab7c728e7d34e941250"
+      "sha256": "663533c79671b89c3bf549c28e5dcfb8e1c1d61b8793ed64ac082188f9747c8f"
     },
     "rotationTests": {
       "label": "Branch, operand and division tests",
       "path": "tests/rotation.py",
-      "sha256": "5409915dee3a19a91a7b2cde0cfbc894a76bb9cf8897f58eda7c9600b4ccdaf0"
+      "sha256": "ac4ea2bf29812778b4649f1322b1e7b2df57aba5191ae2b60297789777067da8"
     },
     "pairSource": {
       "label": "Kern pair scheduling and storage laws",
