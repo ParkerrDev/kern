@@ -1248,23 +1248,9 @@ atom:
     # Each condition owns a comparison record until both arms finish.
     sub rsp,GUARD_SIZE
     mov rbx,rsp
-    lea rcx,[rbx+8]
-    mov [rbx],rcx
     push [code_end]
-    push [if_capture]
-    mov [if_capture],rbx
-    call expr
-    pop [if_capture]
+    call capture_condition
     push [code_end]
-    call is_bool
-    mov rcx,[rbx]
-    lea rdx,[rbx+8]
-    cmp rcx,rdx
-    je 1f
-    cmp rax,[rcx-32]
-    je 1f
-    mov [rbx],rdx
-1:
     mov r12,[rax]
     mov r15,[guard]
     inc qword ptr [nesting]
@@ -1360,6 +1346,25 @@ divisor_facts:
 .bss
 if_capture: .quad 0
 .text
+# RBX owns a bounded record for an if condition or a function requirement.
+# A missing root leaves no assumptions for the guarded parser.
+capture_condition:
+    lea rcx,[rbx+8]
+    mov [rbx],rcx
+    push [if_capture]
+    mov [if_capture],rbx
+    call expr
+    pop [if_capture]
+    call is_bool
+    mov rcx,[rbx]
+    lea rdx,[rbx+8]
+    cmp rcx,rdx
+    je 1f
+    cmp rax,[rcx-32]
+    je 1f
+    mov [rbx],rdx
+1:  ret
+
 # Collect comparisons and Boolean connectives in evaluation order.
 # Each entry holds its exact result, operands, operator and arm mark.
 # A full buffer cannot contain a later root, so that condition falls

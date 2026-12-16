@@ -1,0 +1,65 @@
+{
+  "cpu": "Intel(R) Core(TM) i9-14900HX",
+  "current_compiler_sha256": "560d552d59fdcfb42c5998dc544f9cf156f477cb4a560e64135338ecd5a1b768",
+  "files": {
+    "evaluation/builds/call_ranges.py": "a481e616671632b5f3b39af31e2e4b0f61fb47ce688c21dd8fd935e1355eb21a",
+    "evaluation/builds/history/preconditions/timings.csv": "84408418f0dbc495e475469c6bec9e583465b0a1e4dc78889db11d4b6b3dfa9e",
+    "evaluation/builds/preconditions.py": "4aa6420dcf9c5d5f8356f8bfba997b221fbc08514aaa0b5c5a9a76ba61eb790e",
+    "evaluation/builds/time_call_ranges.py": "d07b4eb1885b11c9e6488a7276a16973f4dd9f3bcf76883ebb625f9d052c0c34",
+    "evaluation/builds/time_preconditions.py": "6aeb26f4b8c969b3320cf37fc1aa93bab050a80ff7169a1d99b15fa385e74aec"
+  },
+  "io_priority": "idle",
+  "logical_cpu": 26,
+  "nice": 18,
+  "previous_compiler_sha256": "901ffa8bbcbaa1f204591628346b7d25c7181f8d592658e0d7a7f247f8d1ad96",
+  "previous_revision": "dc733f4e2c4c3f9c9d2fd37bddde4cac4267bec5",
+  "protocol": "Fresh check processes, one warmup pair, 20 measured pairs. Shared desktop.",
+  "scored": false,
+  "solver_sha256": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa",
+  "sources": {
+    "examples/anomaly.kn": "54a1ce5542c918b829414cde190aeff2649605bb44e0708c3ec91d6ff62c8c8d",
+    "rune/anchor/anchor.kn": "1fc7230323a093fb4dbfa1f8f2a9f6673785100b61b658e7ad7970130e6a7eef",
+    "rune/layout/layout.kn": "1bf2d7cad24f77dfd7a4663555aef3e3e028b96955bb292c1c3acd0d57668731",
+    "rune/paint/triangle.kn": "233b22040847efec4b65eac54d7d363b03742c685c6ed1717a603401b37d9326",
+    "rune/scale/scale.kn": "0a02422133823d32571752f24695d3226bf0038ae6f24797a0e482e85f0c525f",
+    "rune/todo/view.kn": "8531e95901219f08ede7363030d8ca02dc115861189dcdcfd46756fbcca191be"
+  },
+  "summary": [
+    [
+      "examples/anomaly.kn",
+      31163791.5,
+      22653103.5,
+      19
+    ],
+    [
+      "rune/anchor/anchor.kn",
+      89824290.5,
+      93590675.5,
+      11
+    ],
+    [
+      "rune/layout/layout.kn",
+      21823006.5,
+      21555805.5,
+      13
+    ],
+    [
+      "rune/paint/triangle.kn",
+      17383359.5,
+      15474570.5,
+      20
+    ],
+    [
+      "rune/scale/scale.kn",
+      40007087.0,
+      18856336.0,
+      20
+    ],
+    [
+      "rune/todo/view.kn",
+      25943675.5,
+      22398723.0,
+      18
+    ]
+  ]
+}

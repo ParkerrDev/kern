@@ -868,6 +868,15 @@ theorem indexGuard (i size : Int) (input : fits i) (length : 1 ≤ size ∧ size
   unfold fits at input
   split <;> omega
 
+-- examples/anomaly.kn uses this distance and triples the median distance.
+theorem sampleDistance (x y : Int)
+    (hx : -2147483648 ≤ x ∧ x ≤ 2147483647)
+    (hy : -2147483648 ≤ y ∧ y ≤ 2147483647) :
+    let d := max x y - min x y
+    0 ≤ d ∧ d ≤ 4294967295 ∧ fits d ∧ fits (3*d) := by
+  unfold fits
+  omega
+
 /- For x < y use gap = 1. For x ≤ y use gap = 0. A false
    comparison reverses the arguments and replaces gap with 1-gap. -/
 theorem guardOrder {x y gap : Int} (a : Interval x) (b : Interval y)

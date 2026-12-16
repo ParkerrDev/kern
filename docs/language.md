@@ -413,6 +413,59 @@ taskset -c 26 python3 -m evaluation.builds.time_call_ranges build/calls.csv --pr
 python3 -m unittest evaluation.builds.test_call_ranges
 ```
 
+### Using a function requirement inside its body
+
+[Triangle coverage](../rune/paint/triangle.kn) tests whether a pixel belongs
+to an edge. Its `owns` function requires pixel coordinates below 2048 and
+endpoints at most 2048. Those bounds also prove that the products and
+subtraction in its edge test fit in a signed word.
+
+The [declaration parser](../src/function.s) now keeps up to 32 comparison
+and Boolean records from a checked function's `req`. It still checks
+consistency and requires callers to prove the requirement. For an ordinary
+expression body the [same rules as an if arm](../src/expr.s) apply the
+true condition, then restore the original bindings. A missing root falls
+back to the solver. Fold bodies and laws do not use this refinement.
+[Mutation tests](../tests/compiler.py) cover disjunctions, overlong conditions
+and false contracts. [Incremental tests](../tests/session.py) change only
+the requirement and check that a rejected edit leaves the last binary intact.
+
+Against [dc733f4](https://github.com/ParkerrDev/metal-lang/commit/dc733f4e2c4c3f9c9d2fd37bddde4cac4267bec5),
+the [replay](../evaluation/builds/preconditions.py) removed 39 overflow
+queries and one clamp ordering query from six selected programs.
+All other solver transcript bytes matched. The x86-64 and AArch64 binaries
+matched byte for byte, using entry wrappers for the four libraries.
+
+| Program | Queries before and after | Median check time in ms before and after | Faster pairs |
+| --- | ---: | ---: | ---: |
+| [Anomaly](../examples/anomaly.kn) | 8 to 6 | 31.164 to 22.653 | 19/20 |
+| [Anchor](../rune/anchor/anchor.kn) | 62 to 57 | 89.824 to 93.591 | 11/20 |
+| [Layout](../rune/layout/layout.kn) | 21 to 19 | 21.823 to 21.556 | 13/20 |
+| [Triangle](../rune/paint/triangle.kn) | 17 to 4 | 17.383 to 15.475 | 20/20 |
+| [Scale](../rune/scale/scale.kn) | 14 to 8 | 40.007 to 18.856 | 20/20 |
+| [Todo](../rune/todo/view.kn) | 35 to 23 | 25.944 to 22.399 | 18/20 |
+
+Local and unscored. These programs were selected because query counts fell.
+The [timer](../evaluation/builds/time_preconditions.py) used fresh processes
+including solver startup, one warmup pair and 20 measured pairs with balanced
+order on one shared desktop CPU. Anchor regressed by 4.2% at
+the median despite five fewer queries. It lost nine pairs, layout lost seven,
+Todo lost two and anomaly lost one.
+Compiler text grew by 79 bytes. These measurements leave full builds,
+incremental latency and comparisons with other languages open.
+See the [samples](../evaluation/builds/history/preconditions/timings.csv)
+and [host and hashes](../evaluation/builds/history/preconditions/run.json).
+
+Build the previous revision separately and copy its cross compiler to
+`baseline-cross` and its native compiler to `baseline` beside the current tools.
+
+```sh
+make -j1 kern kern-cross
+python3 -m evaluation.builds.preconditions ./baseline-cross
+taskset -c 26 python3 -m evaluation.builds.time_preconditions build/req.csv --previous ./baseline
+python3 -m unittest evaluation.builds.test_preconditions
+```
+
 ### Checking a slice end
 
 After checking that the start and length are nonnegative and the start

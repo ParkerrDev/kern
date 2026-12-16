@@ -239,6 +239,22 @@ class Session(unittest.TestCase):
         self.assertEqual(request(p, *args, detail=True),
                          dict(status=0, proof=status, queries=total, reused=reused))
 
+    def test_incremental_requirement_guard(self):
+        for target in ("x86_64", "aarch64", "wasm32"):
+            args = (*self.build, "--target", target)
+            with self.subTest(target=target), session(self.tool, self.work, "--incremental") as p:
+                source = "fn f(x) req x<9223372036854775807 = x+1 fn main()=f(1)"
+                self.src.write_text(source)
+                request(p, *args)
+                safe = self.output.read_bytes()
+                for edit, error in [("x<=9223372036854775807", "E30"), ("x<1", "E32")]:
+                    self.src.write_text(source.replace("x<9223372036854775807", edit))
+                    request(p, *args, error=error)
+                    self.assertEqual(self.output.read_bytes(), safe)
+                self.src.write_text(source)
+                request(p, *args)
+                self.assertEqual(self.output.read_bytes(), safe)
+
     def test_incremental_difference_guard(self):
         for target in ("x86_64", "aarch64", "wasm32"):
             args = (*self.build, "--target", target)

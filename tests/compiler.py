@@ -727,6 +727,39 @@ class Kern(unittest.TestCase):
             self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
             self.assertIn(code, run("./kern", "check", self.src, expected=1).stderr)
 
+    def test_requirement_guard(self):
+        source = ("fn twice(x) req -100<=x<=100 ens out==x*2 = x*2 "
+                  "fn main(y)=twice(clamp(y,-100,100))*3")
+        self.compile(source)
+        self.result(-600, MIN)
+        self.result(600, MAX)
+        queries = run("./kern", "smt", self.src).stdout
+        self.assertNotIn(b"(fits (*", queries)
+        self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+        self.compile("fn pos(x) req x>0 = x fn main(y)=100/pos(max(y,1))")
+        self.result(100, MIN)
+        self.result(0, MAX)
+        self.assertNotIn(b"(distinct 0 ", run("./kern", "smt", self.src).stdout)
+        # The conjunction root exceeds the record. Keep the solver fallback.
+        long_req = " && ".join(["x<100"]*17)
+        self.compile(f"fn f(x) req {long_req} = x+1 fn main()=f(99)")
+        self.result(100)
+        self.assertIn(b"(fits (+ v_x 1))", run("./kern", "smt", self.src).stdout)
+
+    def test_requirement_guard_misses(self):
+        for source, error in [
+            ("fn f(x) req x<0 && x>=0 = x+1", b"E37"),
+            ("fn f(x) req x>0 = 1/x fn main()=f(0)", b"E32"),
+            ("fn f(x) req x<100 ens out==x = x+1", b"E33"),
+            ("fn f(x) req x+1>0 = x+1", b"E30"),
+            ("fn f(x) req x!=0 || x==0 = 1/x", b"E31"),
+            ("fn f(x) req x<100 = x+1 fn g(x)=x+1", b"E30"),
+            ("fn f(x) req x<100 = if x<10 {x} else {-x+x*x} fn g(x)=x*x", b"E30"),
+        ]:
+            with self.subTest(source=source):
+                self.src.write_text(source)
+                self.assertIn(error, run("./kern", "check", self.src, expected=1).stderr)
+
     def test_difference_guard(self):
         source = Path("examples/slice_bounds.kn").read_text()
         queries = run("./kern", "smt", "examples/slice_bounds.kn").stdout

@@ -947,6 +947,7 @@ declaration:
     call scope_open
     smt topush
     call parameters
+    xor r15d,r15d
     cmp qword ptr [rbx+F_AXIOM],0
     je 6f
     mov qword ptr [rbx+F_RET],1
@@ -975,9 +976,19 @@ declaration:
     jne raw_error
     mov qword ptr [rbx+F_NARROW],1
     call next
+    cmp r12,FN
+    jne .Lmath_req
+    sub rsp,GUARD_SIZE
+    mov r15,rsp
+    push rbx
+    mov rbx,r15
+    call capture_condition
+    pop rbx
+    jmp 1f
+.Lmath_req:
     call expr
     call is_bool
-    cmp qword ptr [premise_context],0
+1:  cmp qword ptr [premise_context],0
     je 6f
     mov qword ptr [premise_context],0
     cmp qword ptr [rbx+F_DIRECT],0
@@ -1063,10 +1074,24 @@ declaration:
     jmp .Lreturn
 .Lpure:
     mov qword ptr [summarize],1
-    call expr
-    mov qword ptr [summarize],0
+    test r15,r15
+    jz 1f
+    # Runtime calls already prove the requirement. Refine only the
+    # checked body, restoring parameter descriptors before export.
+    push rbx
+    mov rbx,r15
+    mov edi,1
+    mov esi,offset expr
+    call guarded_parse
+    pop rbx
+    jmp 2f
+1:  call expr
+2:  mov qword ptr [summarize],0
 .Lreturn:
-    mov r14,rax
+    test r15,r15
+    jz 1f
+    add rsp,GUARD_SIZE
+1:  mov r14,rax
     cmp r12,LAW
     je .Llaw
     cmp r12,NEVER
