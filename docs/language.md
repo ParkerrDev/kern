@@ -230,10 +230,7 @@ fn minimum(x,y)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); if a!=0 && b!
 
 The [compiler tests](../tests/compiler.py) remove individual guards, change
 24 to 25 and widen the square limit by one. They check for zero divisors
-and signed overflow. A separate test enumerates interval pairs within
-`[-2,2]` under four sets of guard conditions. Of 761 reachable cases,
-480 admit a product of zero or minus one. The checker defers every one of
-those cases when dividing the minimum signed integer. See also the [native](../tests/targets.py) and
+and signed overflow. See also the [native](../tests/targets.py) and
 [Wasm](../tests/wasm.mjs) execution checks.
 
 For a local, unscored replay, save each function separately as `case.kn`,
@@ -243,6 +240,42 @@ Each case on each target went from two requests at
 [1b9f4d4](https://github.com/ParkerrDev/slop-lang/commit/1b9f4d4f2bdfb4c94336857ed95563e3dda92320)
 to zero. All 15 emitted files matched the earlier builds byte for byte.
 Host compiler text grew by 99 bytes. These counts do not measure build time.
+
+### When a product can be 1 or -1
+
+Only two pairs of integers multiply to -1, namely `(1,-1)` and `(-1,1)`.
+A product of 1 requires `(1,1)` or `(-1,-1)`. This matters when negating a
+divisor. Here the guards exclude both ways to make `a*b` equal 1, so
+`-(a*b)` cannot be -1.
+
+```slop
+fn main(x,y)={let a=clamp(x,-100,100); let b=clamp(y,-100,100); if a!=0 && b!=0 && a!=-1 && b!=1 {-9223372036854775808/(-(a*b))} else {0}}
+```
+
+Removing `b!=1` admits `x=1, y=1` and causes signed overflow. Remainder
+requires the same check. The [checker](../src/expr.s) records which signs
+are impossible, swaps them on negation and keeps only facts shared by
+both branches. [Lean](../proofs/Kern.lean) proves the integer sign rules.
+The assembly table and the parser's handling of guards remain trusted.
+
+The [small-domain test](../tests/compiler.py) independently chooses an
+interval inside `[-2,2]` for each factor and excludes any subset of
+`{-1,0,1}` from each. It enumerates the remaining values and checks division
+of the minimum signed integer by their product. Empty domains are skipped.
+
+| Local, unscored checks | [3e5b7f7](https://github.com/ParkerrDev/slop-lang/commit/3e5b7f746ab50bb0c7b56062b089108dea8b2e42) | With both signs |
+| --- | ---: | ---: |
+| Safe cases proved without SMT | 3,161 | 3,705 |
+| Safe cases deferred to SMT | 544 | 0 |
+| Potential traps accepted without SMT | 0 of 6,904 | 0 of 6,904 |
+
+To [replay the counts](../evaluation/builds/unit_products.py), copy the
+`kern` binary built at `3e5b7f7` to `./baseline` in the updated checkout.
+Run `make -j1 kern`, then
+`python3 -m evaluation.builds.unit_products ./baseline ./kern`.
+The table counts direct products only. Separate checks cover negation, branch
+joins, chained products and removed guards. Compiler text grew by 82 bytes.
+These results cover the stated finite domain and do not measure build time.
 
 ## Integer record layouts
 

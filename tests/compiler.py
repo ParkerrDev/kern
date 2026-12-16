@@ -18,6 +18,34 @@ def run(*args, expected=0):
     return got
 
 
+def product_cases():
+    # Exclude any subset of {-1,0,1} independently from each factor.
+    # Enumerate the actual products without consulting compiler bounds.
+    factors = []
+    for lo in range(-2, 3):
+        for hi in range(lo, 3):
+            for excluded in ((), (0,), (-1,), (0, -1), (1,), (0, 1), (-1, 1), (-1, 0, 1)):
+                values = set(range(lo, hi+1)).difference(excluded)
+                if values:
+                    factors.append((lo, hi, excluded, values))
+    for a, b, left, xs in factors:
+        for c, d, right, ys in factors:
+            products = {x*y for x in xs for y in ys}
+            guard = " && ".join(f"{name}!={v}" for name, excluded in
+                                (("p", left), ("q", right)) for v in excluded)
+            # On the full span also exercise each pair of unit masks
+            # through negation, where a product of +1 is the trap.
+            signs = (1, -1) if (a, b, c, d) == (-2, 2, -2, 2) else (1,)
+            for sign in signs:
+                divisor = "(p*q)" if sign == 1 else "(-(p*q))"
+                body = f"{MIN}/{divisor}"
+                if guard:
+                    body = f"if {guard} {{{body}}} else {{0}}"
+                text = (f"fn main(x,y)={{let p=clamp(x,{a},{b}); "
+                        f"let q=clamp(y,{c},{d}); {body}}}")
+                yield text, sign, not products.isdisjoint({0, -sign})
+
+
 class Kern(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory(dir="build")
@@ -636,35 +664,37 @@ class Kern(unittest.TestCase):
             self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
 
     def test_small_product_domain(self):
-        # Exhaust all interval pairs inside [-2,2]. Decide both traps
-        # directly on the remaining integers, independently of the checker.
-        spans = [(lo, hi) for lo in range(-2, 3) for hi in range(lo, 3)]
-        for left in spans:
-            for right in spans:
-                a, b = left
-                c, d = right
-                for excluded in ((), (0,), (-1,), (0, -1)):
-                    products = {x*y for x in range(a, b+1) for y in range(c, d+1)
-                                if x not in excluded and y not in excluded}
-                    if not products:
-                        continue
-                    body = f"{MIN}/(p*q)"
-                    if excluded:
-                        guard = " && ".join(f"{v}!={n}" for v in "pq" for n in excluded)
-                        body = f"if {guard} {{{body}}} else {{0}}"
-                    text = (f"fn main(x,y)={{let p=clamp(x,{a},{b}); "
-                            f"let q=clamp(y,{c},{d}); {body}}}")
-                    self.src.write_text(text)
-                    # A safe product can still require SMT if the interval
-                    # includes -1 but its factors cannot actually produce it.
-                    result = subprocess.run(["./kern", "check", self.src, "--no-solver"],
-                                            capture_output=True, timeout=10)
-                    if result.returncode == 0:
-                        self.assertTrue(products.isdisjoint({0, -1}), text)
-                    else:
-                        self.assertEqual(result.returncode, 1, text)
-                        self.assertIn(b"E47", result.stderr, text)
-                        self.assertNotEqual(excluded, (0, -1), text)
+        direct = traps = negated = 0
+        for text, sign, unsafe in product_cases():
+            self.src.write_text(text)
+            result = subprocess.run(["./kern", "check", self.src, "--no-solver"],
+                                    capture_output=True, timeout=10)
+            self.assertEqual(result.returncode, int(unsafe), (text, result.stderr))
+            if unsafe:
+                self.assertIn(b"E47", result.stderr, text)
+            if sign == 1:
+                direct += 1
+                traps += int(unsafe)
+            else:
+                negated += 1
+        self.assertEqual((direct, traps, negated), (10609, 6904, 64))
+
+    def test_unit_signs(self):
+        start = "fn main(x,y)={let p=clamp(x,-5,5); let q=clamp(y,-5,5); "
+        for expr, conditions, weakened in [
+            ("p*q", "p!=1 && q!=1", "p!=1"),
+            ("-(p*q)", "p!=-1 && q!=1", "p!=-1"),
+            ("p*q*(-1)", "p!=-1 && q!=1", "q!=1"),
+            ("-(p*p)", "p!=-1 && p!=1", "p!=-1"),
+            ("-(if p>0 {p} else {q})", "p!=1 && q!=1", "p!=1"),
+        ]:
+            for op in ("/", "%"):
+                def source(guard):
+                    return start + f"if p!=0 && q!=0 && {guard} {{{MIN}{op}({expr})}} else {{0}}}}"
+                self.compile(source(conditions), "--no-solver")
+                self.src.write_text(source(weakened))
+                self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+                self.assertIn(b"E30", run("./kern", "check", self.src, expected=1).stderr)
 
     def test_product_divisors(self):
         def unsafe(text, code):

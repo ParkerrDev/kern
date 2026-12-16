@@ -98,26 +98,40 @@ theorem squareRange {x : Int} (a : Interval x) (nz : Bool) (guard : nz → x ≠
     · exact Int.le_trans (squareMono hx h) (Int.le_max_right _ _)
     · exact Int.le_trans (neg a.lo x l (by omega)) (Int.le_max_left _ _)
 
+/- A product with magnitude one must have two factors of magnitude one.
+   Splitting the signs gives the two possible pairs for each result. -/
+theorem unitFactors {x y : Int} (h : x*y = 1 ∨ x*y = -1) :
+    (x = 1 ∨ x = -1) ∧ (y = 1 ∨ y = -1) := by
+  have u : x.natAbs * y.natAbs = 1 := by
+    rw [← Int.natAbs_mul]
+    rcases h with h | h <;> rw [h] <;> decide
+  have hy := Int.natAbs_eq_iff.mp (Nat.eq_one_of_mul_eq_one_left u)
+  rw [Nat.mul_comm] at u
+  exact ⟨Int.natAbs_eq_iff.mp (Nat.eq_one_of_mul_eq_one_left u), hy⟩
+
+theorem productSigns (x y : Int) :
+    (x*y = -1 ↔ (x = -1 ∧ y = 1) ∨ (x = 1 ∧ y = -1)) ∧
+    (x*y = 1 ↔ (x = 1 ∧ y = 1) ∨ (x = -1 ∧ y = -1)) := by
+  constructor
+  · constructor
+    · intro h
+      obtain ⟨hx | hx, hy | hy⟩ := unitFactors (Or.inr h)
+      all_goals simp [hx, hy] at h ⊢
+    · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> decide
+  · constructor
+    · intro h
+      obtain ⟨hx | hx, hy | hy⟩ := unitFactors (Or.inl h)
+      all_goals simp [hx, hy] at h ⊢
+    · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> decide
+
 theorem productExclusions (x y : Int) :
     (x ≠ 0 → y ≠ 0 → x*y ≠ 0) ∧ (x ≠ -1 → y ≠ -1 → x*y ≠ -1) := by
   constructor
   · exact fun a b eq => (Int.mul_eq_zero.mp eq).elim a b
-  intro a b
-  by_cases hx : 0 ≤ x
-  · by_cases hy : 0 ≤ y
-    · have := Int.mul_nonneg hx hy
-      omega
-    by_cases hz : x = 0
-    · simp [hz]
-    have := Int.mul_le_mul_of_nonpos_right (show 1 ≤ x by omega) (show y ≤ 0 by omega)
-    rw [Int.one_mul] at this
-    omega
-  · by_cases hy : 0 < y
-    · have := Int.mul_le_mul_of_nonpos_left (show x ≤ 0 by omega) (show 1 ≤ y by omega)
-      rw [Int.mul_one] at this
-      omega
-    have := Int.mul_nonneg_of_nonpos_of_nonpos (show x ≤ 0 by omega) (show y ≤ 0 by omega)
-    omega
+  intro a b h
+  rcases (productSigns x y).1.mp h with h | h
+  · exact a h.1
+  · exact b h.2
 
 private theorem quotientNonneg {x d : Int} (hx : 0 ≤ x) (pos : 0 < d) :
     0 ≤ x.tdiv d ∧ x.tdiv d ≤ x :=

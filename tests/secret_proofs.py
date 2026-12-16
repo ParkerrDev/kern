@@ -27,7 +27,7 @@ PINS = {
     "src/dispatch.s": "8829bca62088f944ca62ed7879787de1cbbd9855da8fba174d069396c9fc71a0",
     "src/session.s": "ba09d977fc9467955cda67fb20131bca53aae3c8a4c62d08da630ab018808528",
     "src/native.s": "71de6a724d9b5da8b07f2d37c6946ed0401967fb9d6618129b9ce9671dbe7afc",
-    "src/expr.s": "fbf092305af12347d5e22293c80137e162fe298eeb8cd30b780ad4f70ca6c780",
+    "src/expr.s": "e63bcd3f117d4af045ffc397bc936a2fb0fd1cc5f16e52423080c8b275d63218",
     "src/arm.s": "7b69fbabd1be0070c934d193e40328bd045310bee0113f3ba4f589437c4426dd",
     "src/bindings.s": "d5c0eafdd5948ca9e6283049ed1aa268638d3b01c9a47fd2e620654b87cf0371",
     "src/lex.s": "0abb1789c2165e90708e035cae6efc716c39c69af6f8719c5427625ef7d8c452",

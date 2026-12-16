@@ -372,10 +372,22 @@ compare_ranges:
 # next operator consumes the marked left operand. Nested expressions
 # run at greater depth and cannot overwrite these inputs.
 # The low bits distinguish an ordinary interval from a deferred scan.
-# The high bits exclude the two values that can trap signed division.
+# The high bits exclude zero and the two integer units.
 .equ PENDING_REM,3
 .equ NO_ZERO,4
 .equ NO_MINUS_ONE,8
+.equ NO_ONE,16
+.equ NO_UNITS,NO_MINUS_ONE+NO_ONE
+
+# Rows and columns are the excluded units of each factor, in order:
+# neither, -1, +1, both. Only two units can multiply to a unit.
+.pushsection .rodata
+product_units:
+    .byte 0,0,0,NO_UNITS
+    .byte 0,NO_MINUS_ONE,NO_ONE,NO_UNITS
+    .byte 0,NO_ONE,NO_MINUS_ONE,NO_UNITS
+    .byte NO_UNITS,NO_UNITS,NO_UNITS,NO_UNITS
+.popsection
 .macro ordinary_range value, tmp
     mov \tmp,[\value+KNOWN]
     and \tmp,3
@@ -469,7 +481,7 @@ arithmetic:
     jo .Lbound
     # On either side of zero the nearer endpoint is the minimum.
     cmp qword ptr [r12+LO],0
-    jg .Lrange
+    jg .Lproduct_range
     cmp qword ptr [r12+HI],0
     jl .Lnegative_square
     cmp r9,r8
@@ -477,10 +489,10 @@ arithmetic:
     xor r8d,r8d
     test byte ptr [r12+KNOWN],NO_ZERO
     setnz r8b
-    jmp .Lrange
+    jmp .Lproduct_range
 .Lnegative_square:
     xchg r8,r9
-    jmp .Lrange
+    jmp .Lproduct_range
 3:  # The diagonal corners suffice for two nonnegative intervals.
     mov r10,r8
     or r10,[r14+LO]
@@ -511,20 +523,27 @@ arithmetic:
 .Lproduct_range:
     # A product can need exclusions at either endpoint as well.
     # Leave deferred remainder coefficients to the usual refinement.
-    test r8,r8
+    cmp r8,1
     jg .Lrange
     cmp r9,-1
     jl .Lrange
     cmp qword ptr [r12+KNOWN],PENDING_REM
     je .Lrange
-    # A zero product needs a zero factor. A product of -1 needs one
-    # factor equal to -1. Retain only facts true of both operands.
+    # Zero must be excluded from both factors. For the units, account
+    # for both sign combinations even when the factors are aliases.
     mov rdi,r12
     call divisor_facts
     mov r10,rcx
     mov rdi,r14
     call divisor_facts
-    and rcx,r10
+    mov eax,ecx
+    and ecx,r10d
+    and ecx,1+NO_ZERO
+    and eax,NO_UNITS
+    and r10d,NO_UNITS
+    shr eax,3
+    shr r10d,3
+    or cl,[product_units+rax+r10*4]
     mov [rbx+KNOWN],rcx
     mov [rbx+LO],r8
     mov [rbx+HI],r9
@@ -1002,8 +1021,14 @@ atom:
     neg rcx
     mov [rax+LO],rcx
     mov ecx,[r14+KNOWN]
-    and ecx,1+NO_ZERO
-    mov [rax+KNOWN],rcx
+    # Negation exchanges the two unit exclusions.
+    mov edx,ecx
+    and edx,NO_UNITS
+    jz 1f
+    cmp edx,NO_UNITS
+    je 1f
+    xor ecx,NO_UNITS
+1:  mov [rax+KNOWN],rcx
     done
 .Lneg_proof:
     cat rax,s_fits,r13,shut
@@ -1173,6 +1198,12 @@ atom:
 # ordinary interval. RCX returns its tag plus its exclusions.
 divisor_facts:
     mov rcx,[rdi+KNOWN]
+    cmp qword ptr [rdi+LO],1
+    jg 4f
+    cmp qword ptr [rdi+HI],1
+    jge 5f
+4:  or ecx,NO_ONE
+5:
     cmp qword ptr [rdi+LO],0
     jg 1f
     je 2f
@@ -1380,7 +1411,7 @@ refine_guard:
     mov [r9+KNOWN],rcx
     ret
 .Lexclude_guard:
-    # Remember the two division exclusions even in the interior.
+    # Preserve exclusions for zero and both units even in the interior.
     # Other singletons can narrow only an endpoint.
     mov rax,[r9+LO]
     cmp rax,[r9+HI]
@@ -1395,7 +1426,10 @@ refine_guard:
 3:  cmp rax,-1
     jne 4f
     or byte ptr [r8+KNOWN],NO_MINUS_ONE
-4:  mov rcx,[r8+LO]
+4:  cmp rax,1
+    jne 5f
+    or byte ptr [r8+KNOWN],NO_ONE
+5:  mov rcx,[r8+LO]
     cmp rcx,[r8+HI]
     jge .Lguard_done
     cmp rcx,rax

@@ -2428,6 +2428,9 @@ async function language() {
   for (const op of ['/', '%']) {
     await compare(product + 'if a!=0 && b!=0 && a!= -1 && b!= -1 {'+lo+op+'(a*b)} else {0}}',
                   edges.flatMap(x => edges.map(y => [x,y])), ['--no-solver'])
+    await compare(product + 'if a!=0 && b!=0 && a!=-1 && b!=1 {'+lo+op+'(-(a*b))} else {0}}',
+                  edges.flatMap(x => edges.map(y => [x,y])), ['--no-solver'])
+    reject(product + 'if a!=0 && b!=0 && a!=-1 {'+lo+op+'(-(a*b))} else {0}}', 'E30')
     reject(product + 'if a!=0 {100'+op+'(a*b)} else {0}}', 'E31')
     reject(product + 'if a!=0 && b!=0 {'+lo+op+'(a*b)} else {0}}', 'E30')
   }
