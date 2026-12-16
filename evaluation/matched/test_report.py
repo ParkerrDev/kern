@@ -1,6 +1,8 @@
 """Integrity tests for the archive, inference and both static pages."""
 
+from collections import Counter
 import copy
+import csv
 import gzip
 import json
 from math import comb
@@ -10,10 +12,13 @@ import tempfile
 import unittest
 import zipfile
 
-from .analysis import cutoff, direction, fold, holm, paired, sensitivity
-from .build import LANGS, sha
+from .analysis import cutoff, direction, first_design, fold, holm, paired, sensitivity
+from .build import sha
+from .cases import cases
+from .ports import LANGS
+from .run import schedule
 from .catalog import SURVEY, SITE
-from .report import RUNS, validate, latest, TASKS
+from .report import RUNS, validate, latest, TASKS, positions
 
 
 class Statistics(unittest.TestCase):
@@ -30,6 +35,20 @@ class Statistics(unittest.TestCase):
             holm(dict(a=0.03, b=0.01, c=0.011, d=1)), dict(b=0.04, c=0.04, a=0.06, d=1)
         )
 
+    def test_expanded_field(self):
+        self.assertEqual(len(LANGS), 42)
+        self.assertEqual(cutoff(24, 41), 3)
+        self.assertEqual(first_design(41), dict(families=45, needed=34, power=0.825881))
+        self.assertTrue(all(sensitivity(n, 41)["power"][0] < 0.8 for n in range(1, 45)))
+        self.assertLess(
+            sensitivity(46, 41)["power"][0], sensitivity(45, 41)["power"][0]
+        )
+        self.assertEqual(
+            sensitivity(24, 41), dict(needed=21, power=[0.263862, 0.785738])
+        )
+        tied = {"Z": [1], "A": [1], "B": [2]}
+        self.assertEqual(list(positions(tied).items()), [("A", 1), ("Z", 1), ("B", 3)])
+
     def test_guardrails(self):
         for values in ([1] * 24, [0.8] * 12 + [1.2] * 12):
             result = paired(values, [1, 1], 18)
@@ -42,6 +61,25 @@ class Statistics(unittest.TestCase):
         self.assertEqual(direction(result), "lower")
         result["interval"] = [0.8, 1]
         self.assertEqual(direction(result), "uncertain")
+
+
+class Design(unittest.TestCase):
+    def test_balanced_sessions_and_identical_fixture_pairs(self):
+        frame = {task: Counter(cases(task) * 4) for task in TASKS}
+        cells = {}
+        for session, task, block, order, args, wanted in schedule():
+            self.assertCountEqual(order, LANGS.keys())
+            self.assertEqual(args[0], str(list(TASKS).index(task)))
+            answers = map(int, wanted.splitlines())
+            self.assertEqual(Counter(zip(args[1:], answers, strict=True)), frame[task])
+            blocks = cells.setdefault((session, task), {})
+            self.assertNotIn(block, blocks)
+            blocks[block] = order
+        self.assertEqual(set(cells), {(s, t) for s in (1, 2) for t in TASKS})
+        for blocks in cells.values():
+            self.assertEqual(list(blocks), [-1, 0, 1, 2, 3])
+            self.assertEqual(blocks[0], blocks[1][::-1])
+            self.assertEqual(blocks[2], blocks[3][::-1])
 
 
 class Publication(unittest.TestCase):
@@ -80,21 +118,36 @@ class Publication(unittest.TestCase):
             with self.assertRaises(ValueError):
                 latest([new, old])
 
+    def test_editions(self):
+        older = [name for name, item in self.history.items() if item["edition"] == 1]
+        self.assertTrue(older)
+        self.assertEqual(self.history[older[0]]["implementations"], 19)
+        self.assertEqual(self.data["protocol"]["edition"], 2)
+        entries = self.data["entries"]
+        self.assertEqual(entries["Blood (bawk)"]["sources"], entries["AWK"]["sources"])
+        self.assertIn("release-fast", entries["ZeroLang"]["build"])
+        for lang, version in [("ZeroLang", "zero 0.10"), ("Blood (bawk)", "Blood")]:
+            with self.subTest(lang=lang):
+                bad = {**entries, lang: {**entries[lang], "version": version}}
+                with self.assertRaises(ValueError):
+                    validate({**self.data, "entries": bad})
+
     def test_raw(self):
         name = next(iter(self.history))
         raw = (RUNS / name).read_bytes()
         self.assertEqual(sha(raw), self.history[name]["sha256"])
-        self.assertEqual(len(json.loads(gzip.decompress(raw))["rows"]), 18240)
+        self.assertEqual(len(json.loads(gzip.decompress(raw))["rows"]), 40320)
         rows = self.data["rows"]
         original = fold(rows)
         altered = [[*r[:4], 10**15, *r[5:]] if r[2] < 0 else r for r in rows]
         self.assertEqual(fold(altered), original)
-        altered[19] = altered[19].copy()
-        altered[19][6] = 0
-        self.assertIsNone(fold(altered)["overall"][altered[19][3]][2])
+        index = len(LANGS)
+        altered[index] = altered[index].copy()
+        altered[index][6] = 0
+        self.assertIsNone(fold(altered)["overall"][altered[index][3]][2])
         self.assertEqual(len(original["families"]), 24)
         self.assertEqual(set(original["tasks"]), set(TASKS))
-        self.assertEqual(len(original["tests"]), 18)
+        self.assertEqual(len(original["tests"]), 41)
 
     def test_artifacts(self):
         with zipfile.ZipFile(SITE / "matched-sources.zip") as files:
@@ -105,11 +158,39 @@ class Publication(unittest.TestCase):
             (SITE / "matched-data.js").read_text().split(" = ", 1)[1].rstrip(";\n")
         )
         self.assertTrue(set(SURVEY) <= report["groups"].keys())
-        self.assertEqual(report["measured"] * report["batch"], 2334720)
+        self.assertEqual(report["measured"] * report["batch"], 5160960)
         self.assertEqual(report["history"], self.history)
+        for i, encoding in enumerate(report["encodings"]):
+            with self.subTest(encoding=encoding):
+                self.assertLessEqual(
+                    report["complete"]["Metal"][i], report["complete"]["C"][i]
+                )
+                for costs in report["tasks"].values():
+                    self.assertLessEqual(costs["Metal"][3 + i], costs["C"][3 + i])
+        self.assertEqual(report["ranks"], positions(report["overall"]))
+        with (SITE / "matched-overall.csv").open() as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(
+            [row["implementation"] for row in rows], list(positions(report["overall"]))
+        )
+        self.assertEqual(set(report["ranks"]), set(LANGS))
+        for row in rows:
+            self.assertNotIn(None, row)
+            self.assertNotIn(None, row.values())
+            name = row["implementation"]
+            self.assertEqual(int(row["rank"]), report["ranks"][name])
+            self.assertEqual(row["version"], report["versions"][name])
+            self.assertEqual(float(row["elapsed_ms"]), report["overall"][name][0])
+            if name == "C":
+                self.assertEqual(row["direction"], "baseline")
+                self.assertEqual(row["holm_p"], "")
+            else:
+                result = report["tests"][name]
+                self.assertEqual(row["direction"], result["direction"])
+                self.assertEqual(float(row["holm_p"]), result["adjusted"])
         for filename in ("leaderboard.html", "index.html"):
             page = (SITE / filename).read_text()
-            self.assertIn("96 programs. 19 languages.", page)
+            self.assertIn("96 programs. 42 implementations.", page)
             self.assertIn(
                 "matched-data.js?v="
                 + sha((SITE / "matched-data.js").read_bytes())[:12],

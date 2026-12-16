@@ -107,7 +107,10 @@ const workloadGroups = (() => {
   if (["utilities", "walk", "lookup", "previous", "all", "original", "search", "followups", "focus", "fields", "words", "columns", "thresholds", "queries", "updates", "compound", "groups", "objects", "awk", "space", "subtrees", "branches", "settled", "ranked", "scale", "regex", "runs", "backrefs", "lookaround", "recursive", "choices", "zstandard", "codec", "glyphs", "annotations", "packed", "lexicon", "catalog", "survey", "indexed", "wide", "multiple", "triples", "streams", "phrases", "folding", "guards"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(metalRace.field.cases);
-  const names = new Set([...Object.keys(metalData.metrics), ...Object.keys(matchedData.overall), ...field.map(row => row.name), "Blood"]);
+  const matchedNames = new Map(Object.keys(matchedData.overall).map(n => [
+    n === "ZeroLang" ? "Zero" : n === "Objective-C" ? "ObjC" : n, n
+  ]));
+  const names = new Set([...Object.keys(metalData.metrics), ...matchedNames.keys(), ...field.map(row => row.name), "Blood"]);
   names.delete("Metal");
   names.delete("Strict");
   const labels = {Zero: "ZeroLang", ObjC: "Objective-C", "ASM x86-64": "Assembly (x86-64)"};
@@ -139,8 +142,8 @@ const workloadGroups = (() => {
   ];
   const covered = {
     All: names,
-    "Matched programs": new Set(Object.keys(matchedData.overall)),
-    Tokens: new Set(Object.keys(metalData.metrics)),
+    "Matched programs": new Set(matchedNames.keys()),
+    Tokens: new Set([...Object.keys(metalData.metrics), ...matchedNames.keys()]),
     Clamp: new Set([...Object.keys(metalData.metrics).filter(name => Number.isFinite(metalData.metrics[name].process)),
       ...Object.keys(metalData.matched.clamp)]),
     "Word pairs": new Set(field.map(row => row.name)),
@@ -210,7 +213,9 @@ const workloadGroups = (() => {
     for (const link of directory.children) link.setAttribute("aria-current", link.dataset.name === name);
     const counts = tokenScores();
     const scores = counts[name];
-    $("pair-encoding-options").hidden = !scores;
+    const matched = matchedNames.get(name);
+    const sample = matchedData.overall[matched];
+    $("pair-encoding-options").hidden = !scores && !sample;
     const runs = metalData.matched[program.value];
     const hasRun = Object.hasOwn(runs, name);
     $("pair-task-options").hidden = !hasRun;
@@ -219,16 +224,19 @@ const workloadGroups = (() => {
     body.replaceChildren();
     languages.label(document.getElementById("metallang-title"), "Metal");
     languages.label(document.getElementById("peer-title"), name, labels[name] || name);
-    const sample = matchedData.overall[name];
     if (sample) {
-      const link = "leaderboard.html?focus=" + encodeURIComponent(name) + "#matched";
+      const link = "leaderboard.html?focus=" + encodeURIComponent(matched) + "#matched";
       for (const [i, label] of ["Matched elapsed", "Matched CPU", "Matched peak RSS"].entries()) {
         add(label, link, matchedData.overall.Metal[i], sample[i], i === 2 ? " KiB" : " ms", i === 2 ? 1 : 3);
       }
-      notes.push("Matched rows show typical costs across " + Object.keys(matchedData.families).length +
-        " families, including launch. Open a row for the comparison with C and its uncertainty.");
+      const encoding = $("encoding").value;
+      const index = matchedData.encodings.indexOf(encoding);
+      add("Matched file tokens", "matched-source.csv", matchedData.complete.Metal[index], matchedData.complete[matched][index], "", 0);
+      notes.push("Matched times include launch. The " + encoding + " file count includes the driver and all " +
+        Object.keys(matchedData.tasks).length + " functions. Open a timing row for uncertainty against C.");
     }
-    if (name === "Zero") notes.push("Historical compiler results. The clamp test used ZeroLang 0.3.4 with its tiny profile and imported the projection before each build. ZeroLang 0.10 takes machine code directly and needs a separate comparison.");
+    if (name === "Zero") notes.push("ZeroLang 0.3.4 used release-fast in the matched study and the tiny profile for the original clamp test. The newer machine-code format needs a separate comparison.");
+    if (name === "Blood (bawk)") notes.push("The Blood interpreter executes the same AWK file as GNU Awk. Native Blood compiler results are unavailable.");
     if (covered.Proofs.has(name)) {
       for (const [key, file, label] of proofs) {
         const times = new Map(metalData[key].results);
@@ -1003,7 +1011,15 @@ const workloadGroups = (() => {
         else if (metalData.utilities.literal[name]) notes.push("Literal search uses sampled process totals and may miss brief peaks.");
       }
     }
-    document.getElementById("pair-note").textContent = notes.join(" ");
+    const note = document.getElementById("pair-note");
+    note.textContent = notes.join(" ");
+    if (name === "Blood" || name === "Blood (bawk)") {
+      const link = document.createElement("a");
+      const tools = name === "Blood";
+      link.href = "?compare=" + encodeURIComponent(tools ? "Blood (bawk)" : "Blood") + "#compare";
+      link.textContent = tools ? "Compare Blood’s bawk on the matched programs" : "Compare Blood utilities";
+      note.append(" ", link);
+    }
   }
   function update() {
     compare();

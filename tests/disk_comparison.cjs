@@ -190,11 +190,19 @@ get("peer").value = "Zero";
 get("peer").handlers.change();
 assert.equal(get("blood-options").hidden, true);
 assert.equal(location.searchParams.has("rows"), false);
-for (const name of ["TypeScript", "Kotlin", "C#", "PHP", "Lean"]) {
+const peers = get("peer").options.map(item => item.value);
+assert.equal(new Set(peers).size, peers.length);
+assert.ok(!peers.includes("ZeroLang") && !peers.includes("Objective-C"));
+for (const name of ["TypeScript", "Kotlin", "C#", "PHP", "Lean", "Zero", "ObjC", "Blood (bawk)", "AWK", "Scala"]) {
+  assert.ok(peers.includes(name), name);
+  const entry = name === "Zero" ? "ZeroLang" : name === "ObjC" ? "Objective-C" : name;
   get("peer").value = name;
   get("peer").handlers.change();
-  assert.equal(location.searchParams.get("compare"), name);
+  assert.equal(location.searchParams.get("compare"), name === "Zero" ? "ZeroLang" : name);
   const links = rows.slice(0,3).map(row => row.children[0].children[0]);
   assert.deepEqual(links.map(link => link.textContent), ["Matched elapsed", "Matched CPU", "Matched peak RSS"]);
-  assert.ok(links.every(link => link.href === "leaderboard.html?focus=" + encodeURIComponent(name) + "#matched"));
+  assert.ok(links.every(link => link.href === "leaderboard.html?focus=" + encodeURIComponent(entry) + "#matched"));
+  assert.equal(get("pair-encoding-options").hidden, false);
+  assert.equal(rows[3].children[0].children[0].href, "matched-source.csv");
+  assert.equal(rows[3].children[0].children[0].textContent, "Matched file tokens");
 }

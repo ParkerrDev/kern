@@ -66,3 +66,30 @@
   #language-choices button {padding:8px;gap:7px;font-size:13px}
   #directory .language-search {grid-template-columns:1fr}
 }
+#match-selection {display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;padding:14px 16px;margin:16px 0;background:var(--tint);border-radius:8px}
+#match-selection strong {display:inline-flex;align-items:center;gap:9px}
+#match-selection .lang-logo {width:21px;height:21px;object-fit:contain}
+#match-selection small {font-size:12px;color:var(--label);overflow-wrap:anywhere}
+#match-table button {text-align:left}
+#match-table .match-position {display:inline-block;flex:none;color:var(--soft);font-size:12px;width:2ch;text-align:right;font-weight:450}
+#match-table .lang-logo[data-mark="Bash/Shell"] {background:#eee;border-radius:4px}
+#match-table .lang-logo[data-mark="AWK"] {background:white;border-radius:4px}
+#matched .match-intro>div {max-width:80ch}
+#matched .match-intro .caption {max-width:84ch}
+@media(min-width:791px) and (max-width:1100px){
+  #match-table button {gap:6px;white-space:normal;font-size:13px}
+  #match-table.inference th:nth-child(2) {width:23%}
+  #match-table :is(td,th) {padding:10px 7px}
+  #match-table .match-cost {grid-template-columns:1fr 87px;font-size:13px}
+}
+@media(max-width:790px){
+  #match-table button {gap:7px;white-space:normal;font-size:13px}
+  #match-table tbody tr {grid-template-columns:minmax(0,1fr) auto auto}
+  #match-table td:nth-child(4) {white-space:normal}
+  #match-selection {gap:6px 12px;font-size:13px}
+}
+@media(max-width:380px){
+  #match-table tbody tr {gap:6px;padding:10px 8px}
+  #match-table td:nth-child(4),#match-table td:nth-child(5) {font-size:11px}
+  #match-table .match-cost {grid-template-columns:1fr 100px}
+}

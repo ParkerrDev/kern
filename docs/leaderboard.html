@@ -11,11 +11,11 @@
   <meta name="description" content="Rank programming language implementations on shared workloads. Change the weights, inspect individual runs and compare independent benchmark suites.">
   <link rel="icon" href="index-mark.svg?v=f9ec76a495a2">
   <link rel="stylesheet" href="leaderboard.css?v=c996207c02fa">
-  <script defer src="languages.js?v=f38c52795eba"></script>
-  <link rel="stylesheet" href="matched.css?v=678d21b925ce">
-  <script defer src="matched-data.js?v=89fd5bf524ed"></script>
+  <script defer src="languages.js?v=00ee14b65684"></script>
+  <link rel="stylesheet" href="matched.css?v=caaa1e1f1cf8">
+  <script defer src="matched-data.js?v=2a102af3b805"></script>
   <script defer src="matched-utilities.js?v=12af9fd5208a"></script>
-  <script defer src="matched.js?v=430c6ea3b2da"></script>
+  <script defer src="matched.js?v=160982d34edb"></script>
   <script defer src="index-math.js?v=d410e185058e"></script>
   <script defer src="leaderboard-data.js?v=5e5b6d2a4730"></script>
   <script defer src="leaderboard.js?v=19312ff1e6bb"></script>
@@ -39,7 +39,7 @@
   <div class="wrap mast">
     <a href="#matched" class="brand"><img src="index-mark.svg?v=f9ec76a495a2" width="34" height="34" alt="">Language Index</a>
     <nav aria-label="Sections">
-      <a href="#matched" aria-current="location">Results</a><a href="#match-method">Method</a><a href="#directory">Languages</a><a href="#programs">Archive</a>
+      <a href="#matched" aria-current="location">Overall</a><a href="#match-method">Method</a><a href="#directory">Languages</a><a href="#programs">Archive</a>
       <a href="#benchmarks">Explorer</a>
     </nav>
     <div class="project"><a href="./"><img src="mark.svg?v=183f61e9228e" alt="" width="20" height="20">Metal</a>
@@ -48,24 +48,25 @@
   </div>
 </header>
 <main class="wrap">
-  <noscript>Enable JavaScript for interactive rankings or <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/leaderboard/results.json">read the five-job trials</a> or <a href="program-means.csv">download the program averages</a>.</noscript>
+  <noscript>Download the <a href="matched-overall.csv">overall results</a> or enable JavaScript for interactive rankings. You can also <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/leaderboard/results.json">read the five-job trials</a> or <a href="program-means.csv">download the program averages</a>.</noscript>
   <section id="matched" aria-labelledby="matched-title">
     <div class="split match-intro">
-      <div><!-- matched:begin --><h1 id="matched-title">96 programs. 19 languages.</h1><p>24 families, one algorithm per program. Each fresh process handles 160 inputs.</p><p class="small caption">14,592 timed launches · Two sessions · One Linux CPU · 2026-12-16 UTC. Local study, unscored. Observed CPU pressure, CPU throttling, GPU throttling, I/O pressure.</p><!-- matched:end --></div>
-      <a class="btn primary" href="matched.csv" download><svg><use href="#download"/></svg>Download CSV</a>
+      <div><!-- matched:begin --><h1 id="matched-title">96 programs. 42 implementations.</h1><p>24 families, one algorithm per program. Each fresh process handles 160 inputs.</p><p class="small caption">32,256 timed launches · Two sessions · One Linux CPU · 2026-12-16 UTC. Local study, unscored. Observed CPU pressure, CPU throttling, GPU throttling, I/O pressure.</p><p class="small caption">Blood’s bawk and GNU Awk run the same AWK source. ZeroLang uses the 0.3.4 compiler.</p><!-- matched:end --></div>
+      <a class="btn primary" href="matched-overall.csv" download><svg><use href="#download"/></svg>Overall results CSV</a>
     </div>
     <div id="match-controls">
       <label>Measure<select id="match-measure"><option>Elapsed time</option><option>CPU time</option><option>Peak memory</option><option>Source · o200k_base</option><option>Source · cl100k_base</option><option>Source · p50k_base</option></select></label>
       <label>Family<select id="match-family"></select></label>
       <label>Program<select id="match-program"></select></label>
-      <label>Highlight<select id="match-language"></select></label>
+      <label>Find an implementation<select id="match-language"></select></label>
     </div>
+    <div id="match-selection" aria-live="polite" hidden></div>
     <p id="match-caption" aria-live="polite"></p>
     <div class="gridbox"><table id="match-table" aria-describedby="match-caption"><thead></thead><tbody></tbody></table></div>
     <p id="match-note"></p>
     <details id="match-method"><summary>How we tested the differences</summary><div id="match-evidence"></div></details>
     <div class="program-links">
-      <a id="match-raw" download>Raw trials</a><a href="matched-source.csv" download>Whole-file tokens</a><a href="matched-sources.zip" download>All benchmark sources</a>
+      <a id="match-raw" download>Raw trials</a><a href="matched.csv" download>Program results</a><a href="matched-source.csv" download>Whole-file tokens</a><a href="matched-sources.zip" download>All benchmark sources</a>
       <a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/matched">Reproduce the study</a>
       <a href="#directory">Language coverage ↓</a>
     </div>
@@ -122,6 +123,7 @@
     <div class="intro split">
       <div>
         <h2>Five-job archive</h2>
+        <p class="small"><a href="#matched">See the current overall leaderboard ↑</a></p>
         <p id="subtitle">Five jobs in one program per language on Linux x86-64.</p>
         <p class="small">This earlier study scores one program per language. Implementations may use different algorithms. The <a href="#programs">48-program averages</a> use a separate sample.</p>
       </div>
@@ -233,7 +235,7 @@
     </details>
   </section>
 </main>
-<footer class="wrap split"><a href="./"><img src="mark.svg?v=183f61e9228e" alt="" width="20" height="20">Published by Metal</a><a href="#ranking">Back to top <svg><use href="#up"/></svg></a></footer>
+<footer class="wrap split"><a href="./"><img src="mark.svg?v=183f61e9228e" alt="" width="20" height="20">Published by Metal</a><a href="#matched">Back to top <svg><use href="#up"/></svg></a></footer>
 <div id="toast" role="status" hidden></div>
 </body>
 </html>

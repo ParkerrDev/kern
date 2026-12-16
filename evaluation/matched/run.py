@@ -12,7 +12,8 @@ import subprocess
 import time
 
 from evaluation.observe import Capture
-from .build import build, plan, sha, HERE, LANGS
+from .build import sha, HERE, LANGS as ORIGINAL
+from .toolchains import LANGS, build, plan
 from .cases import TASKS, cases
 
 TIMER = Path("evaluation/observe/meter.c")
@@ -28,13 +29,14 @@ BLOCKS = 4
 COPIES = 4
 
 
-def schedule():
+def schedule(edition=2):
+    field = ORIGINAL if edition == 1 else LANGS
     for session in (1, 2):
         rng = random.Random(f"balanced-1/{session}")
         for task in rng.sample(list(TASKS), len(TASKS)):
             for block in range(-1, BLOCKS):
                 if block == -1 or block % 2 == 0:
-                    order = rng.sample(list(LANGS), len(LANGS))
+                    order = rng.sample(list(field), len(field))
                 else:
                     order = order[::-1]
                 data = cases(task) * COPIES
@@ -44,8 +46,12 @@ def schedule():
                 yield session, task, block, order, args, wanted
 
 
-def protocol():
-    return dict(
+def protocol(edition=2):
+    # The original collector is preserved in release 18bbad82. Its task and
+    # fixture sources are shared, and the two schedules replay separately.
+    if edition not in (1, 2):
+        raise ValueError("unknown edition")
+    manifest = dict(
         columns=FIELDS,
         blocks=BLOCKS,
         copies=COPIES,
@@ -67,6 +73,21 @@ def protocol():
         fixtures={t: sha(json.dumps(cases(t)).encode()) for t in TASKS},
         families=TASKS,
     )
+    if edition == 1:
+        manifest["scripts"]["run.py"] = (
+            "4738f79c549515e3357e56ea9fd484d5845b9c3c71ca5143662c5e84f0ac9354"
+        )
+    else:
+        manifest["edition"] = edition
+        for name in (
+            "expanded.md",
+            "ports.py",
+            "toolchains.py",
+            "drivers.py",
+            "formatted.kova",
+        ):
+            manifest["scripts"][name] = sha((HERE / name).read_bytes())
+    return manifest
 
 
 def collect(root, cpu, revision, tools):
@@ -80,6 +101,11 @@ def collect(root, cpu, revision, tools):
         for file, digest in info["sources"].items():
             if sha((folder / file).read_bytes()) != digest:
                 raise ValueError(file)
+        if (
+            lang == "Scala"
+            and sha((folder / "scala-library.jar").read_bytes()) != info["library"]
+        ):
+            raise ValueError("Scala library changed")
         if sha(Path(cmd[0]).read_bytes()) != info["tool"]:
             raise ValueError("executable changed")
     meta = dict(

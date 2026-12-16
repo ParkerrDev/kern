@@ -8,14 +8,15 @@ from pathlib import Path
 
 SITE = Path("docs")
 # Named responses in the 2026 Stack Overflow language table, with common display names.
-SURVEY = """JavaScript|SQL|HTML/CSS|Python|Bash/Shell|TypeScript|Java|C#|PowerShell|C++|C|Rust|PHP|Go|Kotlin|Lua|Assembly|Swift|Ruby|Dart|R|Nix|GDScript|Visual Basic (.NET)|VBA|Groovy|Perl|MATLAB|Zig|MicroPython|Lisp|Elixir|Objective-C|Haskell|Scala|Delphi|Fortran|Erlang|Julia|Clojure|Gleam|Ada|F#|OCaml|COBOL|Prolog|Solidity|Mojo|Odin|Elm""".split(
+SURVEY = """JavaScript|SQL|HTML/CSS|Python|Bash/Shell|TypeScript|Java|C#|PowerShell|C++|C|Rust|PHP|Go|Kotlin|Lua|Assembly|Swift|Ruby|Dart|R|Nix|GDScript|Visual Basic (.NET)|VBA|Groovy|Perl|MATLAB|Zig|MicroPython|Common Lisp|Elixir|Objective-C|Haskell|Scala|Delphi|Fortran|Erlang|Julia|Clojure|Gleam|Ada|F#|OCaml|COBOL|Prolog|Solidity|Mojo|Odin|Elm""".split(
     "|"
 )
-EXTRA = """APL|AWK|Apex|Ballerina|BASIC|Cairo|CFML|CoffeeScript|Common Lisp|CUDA|Eiffel|Emacs Lisp|Forth|Hack|Haxe|Idris|J|LabVIEW|Logo|Luau|MQL5|Octave|Pascal|PL/SQL|PureScript|Racket|Raku|Roc|SAS|Scratch|Smalltalk|Standard ML|Stata|SystemVerilog|Tcl|VHDL|WebAssembly|Wolfram Language|ABAP""".split(
+EXTRA = """APL|AWK|Apex|Ballerina|BASIC|Cairo|CFML|CoffeeScript|CUDA|Eiffel|Emacs Lisp|Forth|Hack|Haxe|Idris|J|LabVIEW|Logo|Luau|MQL5|Octave|Pascal|PL/SQL|PureScript|Racket|Raku|Roc|SAS|Scratch|Smalltalk|Standard ML|Stata|SystemVerilog|Tcl|VHDL|WebAssembly|Wolfram Language|ABAP""".split(
     "|"
 )
 ALIASES = {
     "Kern": "Metal",
+    "Lisp": "Common Lisp",
     "Strict": "Metal",
     "Clang": "C",
     "GCC": "C",

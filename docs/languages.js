@@ -12,12 +12,15 @@ const languages = (() => {
     Java: "java.svg", "C#": "csharp.svg", Crystal: "crystal.svg", Fortran: "fortran.svg",
     Nim: "nim.svg", OCaml: "ocaml.svg", Perl: "perl.svg", V: "vlang.svg",
     Codon: "codon.png", Scheme: "scheme.ico", Lisp: "lisp.svg",
+    "Bash/Shell": "bash.svg", "F#": "fsharp.svg", "Visual Basic (.NET)": "visualbasic.svg",
+    Scala: "scala.svg", AWK: "awk.svg", Vala: "vala.svg", Ada: "ada.svg", Pascal: "pascal.svg", Tcl: "tcl.svg",
     Assembly: 1, Mk: 2, "Objective-C": "objectivec.svg", CleverLang: 19
   };
   const aliases = {
     Strict: "Metal", Previous: "Metal", Prior: "Metal", Scan: "Metal", Stream: "Metal",
     SIMD: "Metal", Scalar: "Metal", Opt: "Metal", Default: "Metal", GCC: "C", Clang: "C",
     dust: "Rust", diskus: "Rust", dua: "Rust", ObjC: "Objective-C", ASM: "Assembly",
+    "Common Lisp": "Lisp", "Visual Basic (.NET)": "Visual Basic (.NET)",
     "Zero-lang": "Zero", ZeroLang: "Zero", "Ruby on Rails": "Rails"
   };
   function mark(name) {
@@ -35,6 +38,7 @@ const languages = (() => {
   // URLSearchParams decodes raw plus signs as spaces. Accept both C++ and C%2B%2B.
   function peerName(query) {
     const name = query.get("compare");
+    if (name === "Objective-C") return "ObjC";
     if (/^zero(?:-?lang)?$/i.test(name)) return "Zero";
     return name === "C  " ? "C++" : name;
   }

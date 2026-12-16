@@ -40910,7 +40910,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "36d09595f64528663061d6c547a30173c8f4fc4cb1bbb84625b175d28aa758fb"
+      "sha256": "bee25c3d54f029ee5a1e239756e37dcbe8e00637837c3ecd99af6a5b013672e5"
     },
     "bloodSettled": {
       "label": "Subtree totals and worker traffic against bdu",

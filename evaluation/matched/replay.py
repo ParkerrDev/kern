@@ -17,7 +17,7 @@ def main():
     with gzip.open(path) as f:
         data = json.load(f)
     with tempfile.TemporaryDirectory() as folder:
-        raw, estimates = [Path(folder) / name for name in ("raw.csv", "estimates.csv")]
+        raw = Path(folder) / "raw.csv"
         with raw.open("w") as f:
             out = csv.writer(f)
             out.writerow(["session", "family", "task", "block", "language", "elapsed"])
@@ -32,36 +32,14 @@ def main():
                         cost,
                     ]
                 )
-        with estimates.open("w") as f:
-            out = csv.writer(f)
-            out.writerow(
-                [
-                    "language",
-                    "ratio",
-                    "low",
-                    "high",
-                    "p",
-                    "adjusted",
-                    "first",
-                    "second",
-                    "omit_min",
-                    "omit_max",
-                ]
-            )
-            for name, test in published["tests"].items():
-                out.writerow(
-                    [
-                        name,
-                        test["ratio"],
-                        *test["interval"],
-                        test["p"],
-                        test["adjusted"],
-                        *test["sessions"],
-                        *test["omit"],
-                    ]
-                )
         subprocess.run(
-            ["Rscript", Path(__file__).with_name("verify.R"), raw, estimates],
+            [
+                "Rscript",
+                "--vanilla",
+                Path(__file__).with_name("verify.R"),
+                raw,
+                site / "matched-overall.csv",
+            ],
             check=True,
         )
 

@@ -1180,3 +1180,15 @@ footer .brand img { border-radius: 5px }
 #matched {padding-block:52px;border-top:1px solid var(--line)}
 #matched p {max-width:74ch;margin:12px 0}
 #matched .bench-links {margin-top:22px}
+#matched-overall {margin-top:22px;border-block:1px solid var(--line)}
+#matched-overall summary {padding:18px 0;cursor:pointer;font-weight:600}
+#matched-overall table {font-size:14px;font-variant-numeric:tabular-nums;width:100%;margin:18px 0}
+#matched-overall tr>* {padding:9px 12px;text-align:right;white-space:nowrap}
+#matched-overall tr>*:first-child {width:36px;color:var(--soft)}
+#matched-overall tr>*:nth-child(2) {text-align:left;white-space:normal}
+#matched-overall tbody a {text-decoration:underline;text-underline-offset:3px}
+@media(max-width:600px){
+  #matched-overall table {font-size:12px}
+  #matched-overall tr>* {padding:9px 4px}
+  #matched-overall tr>*:first-child {width:22px;text-align:left}
+}

@@ -13,7 +13,8 @@ import zipfile
 
 from .tokens import ENCODINGS, extend
 from .analysis import fold, FAMILIES, METRICS
-from .build import files, plan, sha, LANGS
+from .build import sha, LANGS as ORIGINAL
+from .toolchains import files, plan, LANGS
 from .catalog import directory, SITE, utilities, historical
 from .pages import headline
 from .run import ENV, FIELDS, TASKS, BLOCKS, protocol, schedule
@@ -25,8 +26,9 @@ ASSET = re.compile(
 
 
 @cache
-def specification():
-    return protocol(), {name: plan(name) for name in LANGS}
+def specification(edition):
+    field = ORIGINAL if edition == 1 else LANGS
+    return protocol(edition), {name: plan(name) for name in field}
 
 
 def require(ok, what):
@@ -35,7 +37,9 @@ def require(ok, what):
 
 
 def validate(data):
-    manifest, plans = specification()
+    edition = data["protocol"].get("edition", 1)
+    require(type(edition) is int and edition in (1, 2), "edition")
+    manifest, plans = specification(edition)
     require(data["protocol"] == manifest and data["env"] == ENV, "protocol")
     require(set(data["entries"]) == set(plans), "implementation set")
     for name, spec in plans.items():
@@ -48,6 +52,19 @@ def validate(data):
             ),
             name,
         )
+    if edition == 2:
+        require(
+            data["entries"]["ZeroLang"]["version"].startswith("zero 0.3.4 "),
+            "ZeroLang source compiler",
+        )
+        require(
+            data["entries"]["Blood (bawk)"]["version"].startswith("bawk "),
+            "Blood interpreter",
+        )
+        require(
+            re.fullmatch("[a-f0-9]{64}", data["entries"]["Scala"]["library"]),
+            "Scala library",
+        )
     require(re.fullmatch("[a-f0-9]{40}", data["revision"]), "revision")
     require(data["host"]["samples"] > 0 and data["model"] and data["cpu"] >= 0, "host")
     start, finish = (datetime.fromisoformat(data[k]) for k in ("started", "finished"))
@@ -55,7 +72,7 @@ def validate(data):
         start.tzinfo == finish.tzinfo == timezone.utc and finish > start, "UTC window"
     )
     rows = iter(data["rows"])
-    for session, task, block, order, _, wanted in schedule():
+    for session, task, block, order, _, wanted in schedule(edition):
         digest = sha(wanted)
         for lang in order:
             row = next(rows, [])
@@ -77,6 +94,10 @@ def read(raw):
     return validate(data), data
 
 
+def history_key(name, history):
+    return (history[name]["edition"], name)
+
+
 def latest(paths):
     found = {}
     selected = None
@@ -85,13 +106,22 @@ def latest(paths):
         name, data = read(raw)
         require(path.name == name and name not in found, "archive filename")
         found[name] = dict(
-            finished=data["finished"], revision=data["revision"], sha256=sha(raw)
+            finished=data["finished"],
+            revision=data["revision"],
+            sha256=sha(raw),
+            edition=data["protocol"].get("edition", 1),
+            implementations=len(data["entries"]),
         )
-        if selected is None or name > selected[0]:
+        if selected is None or history_key(name, found) > history_key(
+            selected[0], found
+        ):
             selected = name, data
     require(selected, "empty history")
     name, data = selected
-    return data, {k: found[k] for k in sorted(found, reverse=True)}
+    return data, {
+        k: found[k]
+        for k in sorted(found, key=lambda item: history_key(item, found), reverse=True)
+    }
 
 
 def source_bundle():
@@ -103,6 +133,61 @@ def source_bundle():
                 info.create_system = 3
                 archive.writestr(info, text)
     return buf.getvalue()
+
+
+def overall_csv(payload):
+    """Export the exact ordered field, its scope and every primary claim."""
+    buf = io.StringIO()
+    out = csv.writer(buf, lineterminator="\n")
+    out.writerow(
+        [
+            "rank",
+            "implementation",
+            "version",
+            *METRICS,
+            *ENCODINGS,
+            "median_ratio_to_C",
+            "interval_low",
+            "interval_high",
+            "wins",
+            "ties",
+            "p",
+            "holm_p",
+            "session_1",
+            "session_2",
+            "leave_one_out_min",
+            "leave_one_out_max",
+            "direction",
+        ]
+    )
+    for name, rank in payload["ranks"].items():
+        row = [rank, name, payload["versions"][name], *payload["overall"][name]]
+        if name == "C":
+            out.writerow([*row, 1, *([None] * 10), "baseline"])
+        else:
+            result = payload["tests"][name]
+            out.writerow(
+                [
+                    *row,
+                    result["ratio"],
+                    *result["interval"],
+                    result["wins"],
+                    result["ties"],
+                    result["p"],
+                    result["adjusted"],
+                    *result["sessions"],
+                    *result["omit"],
+                    result["direction"],
+                ]
+            )
+    return buf.getvalue().encode()
+
+
+def positions(overall):
+    # Use the same precision and tie rule as the published table.
+    field = sorted(overall, key=lambda name: (overall[name][0], name))
+    times = [overall[name][0] for name in field]
+    return {name: times.index(cost) + 1 for name, cost in zip(field, times)}
 
 
 def csv_bytes(tasks):
@@ -132,11 +217,14 @@ def rounded(obj):
 
 def outputs():
     data, history = latest(RUNS.glob("*.json.gz"))
+    require(data["protocol"].get("edition") == 2, "missing expanded field")
     table = fold(data["rows"])
     extend(table)
     tools = utilities()
     archive = historical()
-    groups = directory(LANGS, tools, archive)
+    groups = directory(
+        ["Blood" if name == "Blood (bawk)" else name for name in LANGS], tools, archive
+    )
     n = len(TASKS)
     count = 2 * BLOCKS * n * len(LANGS)
     batch = len(next(schedule())[4]) - 1
@@ -154,6 +242,8 @@ def outputs():
         versions={n: info["version"] for n, info in data["entries"].items()},
         host=data["host"],
     )
+    payload["ranks"] = positions(payload["overall"])
+    yield SITE / "matched-overall.csv", overall_csv(payload)
     yield SITE / "matched-data.js", js("matchedData", payload)
     yield (
         SITE / "matched-utilities.js",

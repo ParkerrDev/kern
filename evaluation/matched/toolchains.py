@@ -1,0 +1,131 @@
+"""Reproducible compilation and launch commands for the wider field."""
+
+import os
+from pathlib import Path
+import shlex
+import shutil
+import subprocess
+
+from . import build as original
+from .build import sha
+from .ports import LANGS, ADDED, source, generated
+
+NET = "dotnet build -c Release -o out --nologo -p:UseSharedCompilation=false -p:NuGetAudit=false"
+BUILD = {
+    "0": "zero import --out Suite.graph Suite.0 && zero build --profile release-fast --out suite Suite.graph",
+    "zig": "zig build-exe Suite.zig -O ReleaseFast -lc -femit-bin=suite",
+    "hs": "ghc -O2 -dynamic -o suite Suite.hs",
+    "nim": "nim c -d:release --opt:speed -o:suite Suite.nim",
+    "f90": "gfortran -O3 -ffree-line-length-none Suite.f90 -o suite",
+    "m": "clang -O3 Suite.m -lobjc -o suite",
+    "pas": "fpc -O3 -osuite Suite.pas",
+    "vb": NET,
+    "fs": NET,
+    "ml": "ocamlopt -O3 -o suite Suite.ml",
+    "lisp": """sbcl --no-userinit --no-sysinit --non-interactive --load Suite.lisp --eval '(sb-ext:save-lisp-and-die "suite" :executable t :toplevel (function main))'""",
+    "scm": "guild compile -O2 -o suite.go Suite.scm",
+    "vala": "valac -X -O3 -o suite Suite.vala",
+    "adb": "gnatmake -O3 -o suite suite.adb",
+    "cr": "crystal build --release -o suite Suite.cr",
+    "kova": "kova build --release --out-dir=. suite.kova",
+    "pmr": "pomar build Suite.pmr --release --cc=clang -o suite",
+    "scala": "scalac Suite.scala",
+}
+RUN = {
+    "bawk": "bawk -f Suite.awk --",
+    "R": "Rscript --vanilla Suite.R",
+    "awk": "gawk -f Suite.awk --",
+    "tcl": "tclsh Suite.tcl",
+    "sh": "bash Suite.sh",
+    "vb": "dotnet out/Suite.dll",
+    "fs": "dotnet out/Suite.dll",
+    "scm": """guile --no-auto-compile -c '(load-compiled "./suite.go")'""",
+    "scala": "java -cp .:scala-library.jar Suite",
+}
+VERSIONS = {
+    "zig": "zig version",
+    "R": "Rscript -e cat(R.version.string)",
+    "pas": "fpc -iV",
+    "ml": "ocamlopt -version",
+    "scala": "scalac -version",
+    "scm": "guile --version",
+    "tcl": "tclsh",
+}
+
+
+def files(lang):
+    if lang == "Blood (bawk)":
+        return files("AWK")
+    if lang not in ADDED:
+        return original.files(lang)
+    ext = LANGS[lang]
+    stem = "suite" if ext in ("adb", "kova") else "Suite"
+    out = {f"{stem}.{ext}": source(lang)}
+    if ext in ("vb", "fs"):
+        project = original.PROJECT.replace(
+            "</PropertyGroup>", "<RootNamespace>Suite</RootNamespace></PropertyGroup>"
+        )
+        if ext == "fs":
+            project = project.replace(
+                "</Project>",
+                '<ItemGroup><Compile Include="Suite.fs" /></ItemGroup></Project>',
+            )
+        out["Suite." + ext + "proj"] = project
+    return out
+
+
+def plan(lang):
+    if lang not in ADDED:
+        return original.plan(lang)
+    ext = LANGS[lang]
+    return dict(
+        build=BUILD.get(ext),
+        run=RUN.get(ext, "./suite"),
+        sources={file: sha(text.encode()) for file, text in files(lang).items()},
+    )
+
+
+def build(root, lang):
+    if lang not in ADDED:
+        return original.build(root, lang)
+    ext = LANGS[lang]
+    d = root / ext
+    d.mkdir()
+    info = plan(lang)
+    for path, text in files(lang).items():
+        (d / path).write_text(text)
+    if ext == "kova":
+        (d / "suite.kova").write_text(generated(lang))
+        subprocess.run(["kova", "check", "suite.kova"], cwd=d, check=True, timeout=60)
+        if (d / "suite.kova").read_text() != source(lang):
+            raise ValueError("different Kova formatter")
+    if ext == "scala":
+        shutil.copyfile(os.environ["SCALA_LIB"], d / "scala-library.jar")
+        info["library"] = sha((d / "scala-library.jar").read_bytes())
+    command = info["build"]
+    if command:
+        for step in command.split(" && "):
+            subprocess.run(shlex.split(step), cwd=d, check=True, timeout=300)
+    version = VERSIONS.get(ext, (command or info["run"]).split()[0] + " --version")
+    info["version"] = (
+        subprocess.check_output(
+            shlex.split(version),
+            input="puts [info patchlevel]\n" if ext == "tcl" else "",
+            text=True,
+            stderr=subprocess.STDOUT,
+        )
+        .strip()
+        .splitlines()[0]
+    )
+    args = shlex.split(info["run"])
+    args[0] = str(d / args[0]) if args[0].startswith("./") else shutil.which(args[0])
+    artifact = {
+        "bawk": "Suite.awk",
+        "scala": "Suite$.class",
+        "vb": "out/Suite.dll",
+        "fs": "out/Suite.dll",
+        "scm": "suite.go",
+    }.get(ext, "suite" if command else "Suite." + ext)
+    info["artifact"] = sha((d / artifact).read_bytes())
+    info["tool"] = sha(Path(args[0]).read_bytes())
+    return info, args

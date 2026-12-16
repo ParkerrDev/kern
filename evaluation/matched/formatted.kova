@@ -1,0 +1,1853 @@
+import std
+import std::stdout
+
+fn q0(vn: i64) i64 {
+    var vx: i64 = vn
+    var vv: i64 = 0
+    for vx > 0 {
+        vx = vx / 5
+        vv = vv + vx
+    }
+    return vv
+}
+
+fn q1(vn: i64) i64 {
+    var vlo: i64 = 0
+    var vhi: i64 = vn + 1
+    for (vlo + 1) < vhi {
+        let vmid: i64 = (vlo + vhi) / 2
+        if (vmid * vmid) <= vn {
+            vlo = vmid
+        } else {
+            vhi = vmid
+        }
+    }
+    return vlo
+}
+
+fn q2(vn: i64) i64 {
+    var vx: i64 = vn
+    var vv: i64 = vn
+    var vp: i64 = 2
+    for (vp * vp) <= vx {
+        if (vx % vp) == 0 {
+            vv = vv - (vv / vp)
+            for (vx % vp) == 0 {
+                vx = vx / vp
+            }
+        }
+        vp = vp + 1
+    }
+    if vx > 1 {
+        vv = vv - (vv / vx)
+    }
+    return vv
+}
+
+fn q3(vn: i64) i64 {
+    var vi: i64 = 1
+    var vv: i64 = 0
+    for (vi * vi) <= vn {
+        if (vn % vi) == 0 {
+            vv = vv + vi
+            if (vi * vi) < vn {
+                vv = vv + (vn / vi)
+            }
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q4(vn: i64) i64 {
+    if vn < 2 {
+        return 0
+    }
+    var vp: i64 = 2
+    for (vp * vp) <= vn {
+        if (vn % vp) == 0 {
+            return 0
+        }
+        vp = vp + 1
+    }
+    return 1
+}
+
+fn q5(vn: i64) i64 {
+    var vx: i64 = vn
+    var vv: i64 = 0
+    var vp: i64 = 2
+    for (vp * vp) <= vx {
+        if (vx % vp) == 0 {
+            vv = vv + 1
+            for (vx % vp) == 0 {
+                vx = vx / vp
+            }
+        }
+        vp = vp + 1
+    }
+    if vx > 1 {
+        vv = vv + 1
+    }
+    return vv
+}
+
+fn q6(vn: i64) i64 {
+    var va: i64 = 0
+    var vb: i64 = 1
+    var vi: i64 = 0
+    for vi < vn {
+        let vt: i64 = (va + vb) % 1000003
+        va = vb
+        vb = vt
+        vi = vi + 1
+    }
+    return va
+}
+
+fn q7(vn: i64) i64 {
+    var vx: i64 = vn
+    var vv: i64 = 0
+    for vx > 1 {
+        if (vx % 2) == 0 {
+            vx = vx / 2
+        } else {
+            vx = (3 * vx) + 1
+        }
+        vv = vv + 1
+    }
+    return vv
+}
+
+fn q8(vn: i64) i64 {
+    var vx: i64 = vn
+    var vb: i64 = 37
+    var vv: i64 = 1
+    for vx > 0 {
+        if (vx % 2) == 1 {
+            vv = (vv * vb) % 1000003
+        }
+        vb = (vb * vb) % 1000003
+        vx = vx / 2
+    }
+    return vv
+}
+
+fn q9(vn: i64) i64 {
+    var vi: i64 = 2
+    var vv: i64 = 0
+    for vi <= vn {
+        vv = (vv + 7) % vi
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q10(vn: i64) i64 {
+    var vx: i64 = vn
+    var vv: i64 = 0
+    for vx > 0 {
+        vv = (vv * 10) + (vx % 10)
+        vx = vx / 10
+    }
+    return vv
+}
+
+fn q11(vn: i64) i64 {
+    var va: i64 = vn
+    var vb: i64 = 997
+    var vv: i64 = 0
+    for vb > 0 {
+        vv = vv + (va / vb)
+        let vr: i64 = va % vb
+        va = vb
+        vb = vr
+    }
+    return vv
+}
+
+fn q12(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        if (i64(s[usize(vi)]) != 32) && ((vi == 0) || (i64(s[usize(vi - 1)]) == 32)) {
+            vv = vv + 1
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q13(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vbest: i64 = 0
+    var vrun: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        if (vi > 0) && (i64(s[usize(vi - 1)]) == i64(s[usize(vi)])) {
+            vrun = vrun + 1
+        } else {
+            vrun = 1
+        }
+        if vrun > vbest {
+            vbest = vrun
+        }
+        vi = vi + 1
+    }
+    return vbest
+}
+
+fn q14(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vcol: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        if i64(s[usize(vi)]) == 9 {
+            vcol = vcol + (8 - (vcol % 8))
+        } else {
+            vcol = vcol + 1
+        }
+        vi = vi + 1
+    }
+    return vcol
+}
+
+fn q15(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vquoted: i64 = 0
+    var vv: i64 = 1
+    var vi: i64 = 0
+    for vi < vsize {
+        if i64(s[usize(vi)]) == 34 {
+            vquoted = 1 - vquoted
+        }
+        if (i64(s[usize(vi)]) == 44) && (vquoted == 0) {
+            vv = vv + 1
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q16(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vv: i64 = 0
+    var vi: i64 = 1
+    for vi < vsize {
+        if (i64(s[usize(vi - 1)]) >= 97) && (i64(s[usize(vi)]) <= 90) {
+            vv = vv + 1
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q17(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        if i64(s[usize(vi)]) == 37 {
+            vi = vi + 2
+        }
+        vv = vv + 1
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q18(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vdepth: i64 = 0
+    var vbest: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        if i64(s[usize(vi)]) == 40 {
+            vdepth = vdepth + 1
+        } else {
+            vdepth = vdepth - 1
+        }
+        if vdepth < 0 {
+            return 0 - 1
+        }
+        if vdepth > vbest {
+            vbest = vdepth
+        }
+        vi = vi + 1
+    }
+    if vdepth != 0 {
+        return 0 - 1
+    }
+    return vbest
+}
+
+fn q19(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        var vdigit: i64 = i64(s[usize(vi)]) - 48
+        if ((vsize - vi) % 2) == 0 {
+            vdigit = vdigit * 2
+            if vdigit > 9 {
+                vdigit = vdigit - 9
+            }
+        }
+        vv = vv + vdigit
+        vi = vi + 1
+    }
+    return vv % 10
+}
+
+fn q20(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        vv = (((vv * 2) + i64(s[usize(vi)])) - 48) % 7
+        vi = vi + 1
+    }
+    if vv == 0 {
+        return 1
+    }
+    return 0
+}
+
+fn q21(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    if (vsize != 5) || (i64(s[usize(2)]) != 58) {
+        return 0 - 1
+    }
+    let vh: i64 = (((i64(s[usize(0)]) - 48) * 10) + i64(s[usize(1)])) - 48
+    let vm: i64 = (((i64(s[usize(3)]) - 48) * 10) + i64(s[usize(4)])) - 48
+    if (vh >= 24) || (vm >= 60) {
+        return 0 - 1
+    }
+    return (vh * 60) + vm
+}
+
+fn q22(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    if vsize == 0 {
+        return 0
+    }
+    var vi: i64 = 0
+    for vi < vsize {
+        let vx: i64 = i64(s[usize(vi)])
+        if (vx != 95) && ((vx < 97) || (vx > 122)) && ((vi == 0) || (vx < 48) || (vx > 57)) {
+            return 0
+        }
+        vi = vi + 1
+    }
+    return 1
+}
+
+fn q23(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vparts: i64 = 0
+    var vv: i64 = 0
+    var vwidth: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        if i64(s[usize(vi)]) == 46 {
+            if vwidth == 0 {
+                return 0
+            }
+            vparts = vparts + 1
+            vwidth = 0
+            vv = 0
+        } else {
+            if (vwidth > 0) && (vv == 0) {
+                return 0
+            }
+            vwidth = vwidth + 1
+            vv = ((vv * 10) + i64(s[usize(vi)])) - 48
+            if vv > 255 {
+                return 0
+            }
+        }
+        vi = vi + 1
+    }
+    if (vwidth > 0) && (vparts == 3) {
+        return 1
+    }
+    return 0
+}
+
+fn q24(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vv: i64 = 0
+    var vi: i64 = 1
+    for (vi + 1) < vsize {
+        if (
+            (i64(s[usize(vi)]) > i64(s[usize(vi - 1)]))
+            && (i64(s[usize(vi)]) > i64(s[usize(vi + 1)]))
+        ) {
+            vv = vv + 1
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q25(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vv: i64 = 0
+    var vi: i64 = 1
+    for vi < vsize {
+        let vd: i64 = i64(s[usize(vi)]) - i64(s[usize(vi - 1)])
+        if vd < 0 {
+            vv = vv - vd
+        } else {
+            vv = vv + vd
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q26(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vlow: i64 = 58
+    var vbest: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        let vx: i64 = i64(s[usize(vi)])
+        if vx < vlow {
+            vlow = vx
+        }
+        if (vx - vlow) > vbest {
+            vbest = vx - vlow
+        }
+        vi = vi + 1
+    }
+    return vbest
+}
+
+fn q27(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vbest: i64 = 0
+    var vrun: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        if (vi > 0) && (i64(s[usize(vi - 1)]) < i64(s[usize(vi)])) {
+            vrun = vrun + 1
+        } else {
+            vrun = 1
+        }
+        if vrun > vbest {
+            vbest = vrun
+        }
+        vi = vi + 1
+    }
+    return vbest
+}
+
+fn q28(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vleft: i64 = 0
+    var vright: i64 = vsize - 1
+    var vlo: i64 = 0
+    var vhi: i64 = 0
+    var vv: i64 = 0
+    for vleft <= vright {
+        let vx: i64 = i64(s[usize(vleft)])
+        let vy: i64 = i64(s[usize(vright)])
+        if vx < vy {
+            if vx > vlo {
+                vlo = vx
+            }
+            vv = vv + (vlo - vx)
+            vleft = vleft + 1
+        } else {
+            if vy > vhi {
+                vhi = vy
+            }
+            vv = vv + (vhi - vy)
+            vright = vright - 1
+        }
+    }
+    return vv
+}
+
+fn q29(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vv: i64 = 0
+    var vi: i64 = 1
+    for (vi + 1) < vsize {
+        let vx: i64 = (
+            (((i64(s[usize(vi - 1)]) + (2 * i64(s[usize(vi)]))) + i64(s[usize(vi + 1)])) - 192) / 4
+        )
+        vv = vv + (vi * vx)
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q30(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vv: i64 = 0
+    var vbest: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        vv = vv + (i64(s[usize(vi)]) - 53)
+        if vv < 0 {
+            vv = 0
+        }
+        if vv > vbest {
+            vbest = vv
+        }
+        vi = vi + 1
+    }
+    return vbest
+}
+
+fn q31(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vright: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        vright = vright + (i64(s[usize(vi)]) - 48)
+        vi = vi + 1
+    }
+    var vleft: i64 = 0
+    vi = 0
+    for vi < vsize {
+        let vx: i64 = i64(s[usize(vi)]) - 48
+        vright = vright - vx
+        if vleft == vright {
+            return vi
+        }
+        vleft = vleft + vx
+        vi = vi + 1
+    }
+    return 0 - 1
+}
+
+fn q32(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        var vj: i64 = 0
+        for vj < vi {
+            if i64(s[usize(vj)]) < i64(s[usize(vi)]) {
+                vv = vv + 1
+            }
+            vj = vj + 1
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q33(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        var vj: i64 = vi
+        var vtotal: i64 = 0
+        for vj < vsize {
+            vtotal = vtotal + (i64(s[usize(vj)]) - 53)
+            if vtotal == 0 {
+                vv = vv + 1
+            }
+            vj = vj + 1
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q34(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vrun: i64 = 0
+    var vbest: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        if (vi > 0) && ((i64(s[usize(vi)]) % 2) != (i64(s[usize(vi - 1)]) % 2)) {
+            vrun = vrun + 1
+        } else {
+            vrun = 1
+        }
+        if vrun > vbest {
+            vbest = vrun
+        }
+        vi = vi + 1
+    }
+    return vbest
+}
+
+fn q35(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vv: i64 = 0
+    var vbest: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        vv = vv + (i64(s[usize(vi)]) - 48)
+        if vi >= 5 {
+            vv = vv - (i64(s[usize(vi - 5)]) - 48)
+        }
+        if (vi >= 4) && (vv > vbest) {
+            vbest = vv
+        }
+        vi = vi + 1
+    }
+    return vbest
+}
+
+fn q36(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for vi < (2 * vsize) {
+        var vleft: i64 = vi / 2
+        var vright: i64 = (vi + 1) / 2
+        for (vleft >= 0) && (vright < vsize) && (i64(s[usize(vleft)]) == i64(s[usize(vright)])) {
+            vv = vv + 1
+            vleft = vleft - 1
+            vright = vright + 1
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q37(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vi: i64 = 1
+    for vi < vsize {
+        var vj: i64 = vi
+        for (vj < vsize) && (i64(s[usize(vj)]) == i64(s[usize(vj - vi)])) {
+            vj = vj + 1
+        }
+        if vj == vsize {
+            return vi
+        }
+        vi = vi + 1
+    }
+    return vsize
+}
+
+fn q38(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vbest: i64 = 0
+    var vi: i64 = 1
+    for vi < vsize {
+        var vj: i64 = 0
+        for (
+            (vj < vsize)
+            && (i64(s[usize((vi + vj) % vsize)]) == i64(s[usize((vbest + vj) % vsize)]))
+        ) {
+            vj = vj + 1
+        }
+        if (
+            (vj < vsize) && (i64(s[usize((vi + vj) % vsize)]) < i64(s[usize((vbest + vj) % vsize)]))
+        ) {
+            vbest = vi
+        }
+        vi = vi + 1
+    }
+    return vbest
+}
+
+fn q39(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vv: i64 = 0
+    var vi: i64 = 1
+    for vi < vsize {
+        var vj: i64 = 1
+        for (
+            (vj < vi)
+            && (
+                (i64(s[usize(vi)]) != i64(s[usize(vj)]))
+                || (i64(s[usize(vi - 1)]) != i64(s[usize(vj - 1)]))
+            )
+        ) {
+            vj = vj + 1
+        }
+        if vj == vi {
+            vv = vv + 1
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q40(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vk: i64 = vsize - 1
+    for vk > 0 {
+        var vi: i64 = 0
+        for (vi < vk) && (i64(s[usize(vi)]) == i64(s[usize((vsize - vk) + vi)])) {
+            vi = vi + 1
+        }
+        if vi == vk {
+            return vk
+        }
+        vk = vk - 1
+    }
+    return 0
+}
+
+fn q41(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    let vhalf: i64 = vsize / 2
+    var vbest: i64 = 0
+    var vi: i64 = 0
+    for vi < vhalf {
+        var vj: i64 = vhalf
+        for vj < vsize {
+            var vk: i64 = 0
+            for (
+                ((vi + vk) < vhalf)
+                && ((vj + vk) < vsize)
+                && (i64(s[usize(vi + vk)]) == i64(s[usize(vj + vk)]))
+            ) {
+                vk = vk + 1
+            }
+            if vk > vbest {
+                vbest = vk
+            }
+            vj = vj + 1
+        }
+        vi = vi + 1
+    }
+    return vbest
+}
+
+fn q42(s: String) i64 {
+    var temp: [257]i64 = [257]i64.filled(0)
+    let vsize: i64 = i64(s.len())
+    var vbest: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        var vv: i64 = 1
+        var vj: i64 = 0
+        for vj < vi {
+            if (i64(s[usize(vj)]) < i64(s[usize(vi)])) && (temp[usize(vj)] >= vv) {
+                vv = temp[usize(vj)] + 1
+            }
+            vj = vj + 1
+        }
+        temp[usize(vi)] = vv
+        if vv > vbest {
+            vbest = vv
+        }
+        vi = vi + 1
+    }
+    return vbest
+}
+
+fn q43(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var va: i64 = 0
+    var vb: i64 = 0
+    var vi: i64 = 0
+    for vi < vsize {
+        let vt: i64 = (va + i64(s[usize(vi)])) - 48
+        va = vb
+        if vt > vb {
+            vb = vt
+        }
+        vi = vi + 1
+    }
+    return vb
+}
+
+fn q44(vn: i64) i64 {
+    var temp: [257]i64 = [257]i64.filled(0)
+    temp[usize(0)] = 0
+    var vi: i64 = 1
+    for vi <= vn {
+        var vv: i64 = temp[usize(vi - 1)] + 1
+        if (vi >= 4) && ((temp[usize(vi - 4)] + 1) < vv) {
+            vv = temp[usize(vi - 4)] + 1
+        }
+        if (vi >= 7) && ((temp[usize(vi - 7)] + 1) < vv) {
+            vv = temp[usize(vi - 7)] + 1
+        }
+        temp[usize(vi)] = vv
+        vi = vi + 1
+    }
+    return temp[usize(vn)]
+}
+
+fn q45(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var va: i64 = 0
+    var vb: i64 = 1
+    var vi: i64 = 0
+    for vi < vsize {
+        var vv: i64 = 0
+        if i64(s[usize(vi)]) != 48 {
+            vv = vb
+        }
+        if (
+            (vi > 0)
+            && (
+                (i64(s[usize(vi - 1)]) == 49)
+                || ((i64(s[usize(vi - 1)]) == 50) && (i64(s[usize(vi)]) <= 54))
+            )
+        ) {
+            vv = vv + va
+        }
+        va = vb
+        vb = vv % 1000003
+        vi = vi + 1
+    }
+    return vb
+}
+
+fn q46(s: String) i64 {
+    let vsize: i64 = i64(s.len())
+    var vedge: i64 = 0
+    var vreach: i64 = 0
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for (vi + 1) < vsize {
+        let vnextpos: i64 = (vi + i64(s[usize(vi)])) - 48
+        if vnextpos > vreach {
+            vreach = vnextpos
+        }
+        if vi == vedge {
+            if vreach == vedge {
+                return 0 - 1
+            }
+            vv = vv + 1
+            vedge = vreach
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q47(s: String) i64 {
+    var temp: [257]i64 = [257]i64.filled(0)
+    let vsize: i64 = i64(s.len())
+    let vhalf: i64 = vsize / 2
+    let vwidth: i64 = vsize - vhalf
+    var vj: i64 = 0
+    for vj <= vwidth {
+        temp[usize(vj)] = vj
+        vj = vj + 1
+    }
+    var vi: i64 = 1
+    for vi <= vhalf {
+        var vdiag: i64 = temp[usize(0)]
+        temp[usize(0)] = vi
+        vj = 1
+        for vj <= vwidth {
+            let vold: i64 = temp[usize(vj)]
+            var vv: i64 = vdiag
+            if i64(s[usize(vi - 1)]) != i64(s[usize((vhalf + vj) - 1)]) {
+                vv = vv + 1
+            }
+            if (vold + 1) < vv {
+                vv = vold + 1
+            }
+            if (temp[usize(vj - 1)] + 1) < vv {
+                vv = temp[usize(vj - 1)] + 1
+            }
+            temp[usize(vj)] = vv
+            vdiag = vold
+            vj = vj + 1
+        }
+        vi = vi + 1
+    }
+    return temp[usize(vwidth)]
+}
+
+fn q48(s: String) i64 {
+    var va: i64 = 1
+    var vb: i64 = 0
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        va = (va + i64(s[usize(vi)])) % 65521
+        vb = (vb + va) % 65521
+        vi = vi + 1
+    }
+    return (65536 * vb) + va
+}
+
+fn q49(s: String) i64 {
+    var va: i64 = 0
+    var vb: i64 = 0
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        va = (va + i64(s[usize(vi)])) % 255
+        vb = (vb + va) % 255
+        vi = vi + 1
+    }
+    return (256 * vb) + va
+}
+
+fn q50(s: String) i64 {
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        vv = vv + ((i64(s[usize(vi)]) - 48) * (1 + (2 * (vi % 2))))
+        vi = vi + 1
+    }
+    return (10 - (vv % 10)) % 10
+}
+
+fn q51(vn: i64) i64 {
+    var vx: i64 = vn
+    var vv: i64 = 0
+    for vx > 0 {
+        vv = vv + (vx % 2)
+        vx = vx / 2
+    }
+    return vv
+}
+
+fn q52(vn: i64) i64 {
+    var vx: i64 = vn
+    var vv: i64 = 0
+    for (vx % 2) == 0 {
+        vv = vv + 1
+        vx = vx / 2
+    }
+    return vv
+}
+
+fn q53(vn: i64) i64 {
+    var vx: i64 = vn
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for vi < 24 {
+        vv = (vv * 2) + (vx % 2)
+        vx = vx / 2
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q54(s: String) i64 {
+    var temp: [257]i64 = [257]i64.filled(0)
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        var vj: i64 = vi
+        for (vj > 0) && (temp[usize(vj - 1)] > i64(s[usize(vi)])) {
+            temp[usize(vj)] = temp[usize(vj - 1)]
+            vj = vj - 1
+        }
+        temp[usize(vj)] = i64(s[usize(vi)])
+        vi = vi + 1
+    }
+    var vv: i64 = 0
+    vi = 0
+    for vi < i64(s.len()) {
+        vv = vv + (vi * temp[usize(vi)])
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q55(s: String) i64 {
+    var vi: i64 = 0
+    var vv: i64 = 0
+    for vi < i64(s.len()) {
+        var vj: i64 = vi + 1
+        for vj < i64(s.len()) {
+            if i64(s[usize(vi)]) > i64(s[usize(vj)]) {
+                vv = vv + 1
+            }
+            vj = vj + 1
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q56(s: String) i64 {
+    var temp: [257]i64 = [257]i64.filled(0)
+    var vi: i64 = 0
+    for vi < 10 {
+        temp[usize(vi)] = 0
+        vi = vi + 1
+    }
+    vi = 0
+    for vi < i64(s.len()) {
+        let vk: i64 = i64(s[usize(vi)]) - 48
+        temp[usize(vk)] = temp[usize(vk)] + 1
+        vi = vi + 1
+    }
+    vi = 0
+    var vr: i64 = i64(s.len()) / 2
+    for vr >= temp[usize(vi)] {
+        vr = vr - temp[usize(vi)]
+        vi = vi + 1
+    }
+    return vi
+}
+
+fn q57(s: String) i64 {
+    var va: i64 = 0
+    var vb: i64 = i64(s.len())
+    for va < vb {
+        let vm: i64 = (va + vb) / 2
+        if i64(s[usize(vm)]) < 53 {
+            va = vm + 1
+        } else {
+            vb = vm
+        }
+    }
+    return va
+}
+
+fn q58(s: String) i64 {
+    var vi: i64 = 1
+    for vi < i64(s.len()) {
+        if (i64(s[usize(vi - 1)]) == 51) && (i64(s[usize(vi)]) == 55) {
+            return vi - 1
+        }
+        vi = vi + 1
+    }
+    return 0 - 1
+}
+
+fn q59(s: String) i64 {
+    var vi: i64 = 0
+    for (vi + 2) < i64(s.len()) {
+        if (
+            (i64(s[usize(vi)]) == i64(s[usize(vi + 2)]))
+            && (i64(s[usize(vi)]) != i64(s[usize(vi + 1)]))
+        ) {
+            return vi
+        }
+        vi = vi + 1
+    }
+    return 0 - 1
+}
+
+fn q60(s: String) i64 {
+    var vi: i64 = 0
+    var vv: i64 = 0
+    for vi < i64(s.len()) {
+        let vj: i64 = (vi + 2) % i64(s.len())
+        vv = (
+            vv
+            + (
+                (i64(s[usize(vi)]) * i64(s[usize(vj + 1)]))
+                - (i64(s[usize(vj)]) * i64(s[usize(vi + 1)]))
+            )
+        )
+        vi = vi + 2
+    }
+    if vv < 0 {
+        return 0 - vv
+    }
+    return vv
+}
+
+fn q61(s: String) i64 {
+    var vi: i64 = 0
+    var vbest: i64 = 0
+    for vi < i64(s.len()) {
+        var vj: i64 = vi + 2
+        for vj < i64(s.len()) {
+            let vx: i64 = i64(s[usize(vi)]) - i64(s[usize(vj)])
+            let vy: i64 = i64(s[usize(vi + 1)]) - i64(s[usize(vj + 1)])
+            if ((vx * vx) + (vy * vy)) > vbest {
+                vbest = (vx * vx) + (vy * vy)
+            }
+            vj = vj + 2
+        }
+        vi = vi + 2
+    }
+    return vbest
+}
+
+fn q62(s: String) i64 {
+    var vv: i64 = 0
+    var vi: i64 = 2
+    for vi < i64(s.len()) {
+        let vd: i64 = i64(s[usize(vi)]) - i64(s[usize(vi - 2)])
+        if vd < 0 {
+            vv = vv - vd
+        } else {
+            vv = vv + vd
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q63(s: String) i64 {
+    var vpeak: i64 = 0
+    var vworst: i64 = 0
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        if i64(s[usize(vi)]) > vpeak {
+            vpeak = i64(s[usize(vi)])
+        }
+        if (vpeak - i64(s[usize(vi)])) > vworst {
+            vworst = vpeak - i64(s[usize(vi)])
+        }
+        vi = vi + 1
+    }
+    return vworst
+}
+
+fn q64(s: String) i64 {
+    var vv: i64 = 0
+    var vi: i64 = 1
+    for vi < i64(s.len()) {
+        if i64(s[usize(vi)]) > i64(s[usize(vi - 1)]) {
+            vv = vv + (i64(s[usize(vi)]) - i64(s[usize(vi - 1)]))
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q65(s: String) i64 {
+    var vv: i64 = 10000
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        vv = vv + ((vv * (i64(s[usize(vi)]) - 48)) / 100)
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q66(s: String) i64 {
+    var temp: [257]i64 = [257]i64.filled(0)
+    var vi: i64 = 0
+    for vi < 10 {
+        temp[usize(vi)] = vi
+        vi = vi + 1
+    }
+    var vv: i64 = 10
+    vi = 0
+    for vi < i64(s.len()) {
+        let va: i64 = temp[usize(i64(s[usize(vi)]) - 48)]
+        let vb: i64 = temp[usize(i64(s[usize(vi + 1)]) - 48)]
+        if va != vb {
+            vv = vv - 1
+            var vj: i64 = 0
+            for vj < 10 {
+                if temp[usize(vj)] == vb {
+                    temp[usize(vj)] = va
+                }
+                vj = vj + 1
+            }
+        }
+        vi = vi + 2
+    }
+    return vv
+}
+
+fn q67(s: String) i64 {
+    var temp: [257]i64 = [257]i64.filled(0)
+    temp[usize(0)] = 1
+    var vi: i64 = 1
+    for vi < 10 {
+        temp[usize(vi)] = 0
+        vi = vi + 1
+    }
+    var vk: i64 = 0
+    for vk < 9 {
+        vi = 0
+        for vi < i64(s.len()) {
+            if temp[usize(i64(s[usize(vi)]) - 48)] == 1 {
+                temp[usize(i64(s[usize(vi + 1)]) - 48)] = 1
+            }
+            vi = vi + 2
+        }
+        vk = vk + 1
+    }
+    return temp[usize(9)]
+}
+
+fn q68(s: String) i64 {
+    var temp: [257]i64 = [257]i64.filled(0)
+    var vi: i64 = 0
+    for vi < 10 {
+        temp[usize(vi)] = 0
+        vi = vi + 1
+    }
+    vi = 0
+    var vbest: i64 = 0
+    for vi < i64(s.len()) {
+        let vk: i64 = i64(s[usize(vi)]) - 48
+        temp[usize(vk)] = temp[usize(vk)] + 1
+        if temp[usize(vk)] > vbest {
+            vbest = temp[usize(vk)]
+        }
+        vi = vi + 1
+    }
+    return vbest
+}
+
+fn q69(s: String) i64 {
+    var va: i64 = 0
+    var vb: i64 = 0
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        if va < vb {
+            va = va + (i64(s[usize(vi)]) - 48)
+        } else {
+            vb = vb + (i64(s[usize(vi)]) - 48)
+        }
+        vi = vi + 1
+    }
+    if va > vb {
+        return va
+    }
+    return vb
+}
+
+fn q70(s: String) i64 {
+    var vv: i64 = 0
+    var vt: i64 = 0
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        vv = vv + vt
+        vt = vt + (i64(s[usize(vi)]) - 48)
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q71(s: String) i64 {
+    var vq: i64 = 0
+    var vpeak: i64 = 0
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        vq = vq + (i64(s[usize(vi)]) - 53)
+        if vq < 0 {
+            vq = 0
+        }
+        if vq > vpeak {
+            vpeak = vq
+        }
+        vi = vi + 1
+    }
+    return vpeak
+}
+
+fn q72(s: String) i64 {
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        let vd: i64 = i64(s[usize(vi)]) - i64(s[usize(vi + 1)])
+        vv = vv + (vd * vd)
+        vi = vi + 2
+    }
+    return vv
+}
+
+fn q73(s: String) i64 {
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        vv = vv + ((i64(s[usize(vi)]) - 48) * (i64(s[usize(vi + 1)]) - 48))
+        vi = vi + 2
+    }
+    return vv
+}
+
+fn q74(s: String) i64 {
+    var vx: i64 = 0
+    var vy: i64 = 0
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        vx = vx + i64(s[usize(vi)])
+        vy = vy + (i64(s[usize(vi)]) * i64(s[usize(vi)]))
+        vi = vi + 1
+    }
+    return (i64(s.len()) * vy) - (vx * vx)
+}
+
+fn q75(s: String) i64 {
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        if (vi == 0) || (i64(s[usize(vi)]) != i64(s[usize(vi - 1)])) {
+            vv = vv + 2
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q76(vn: i64) i64 {
+    var vx: i64 = vn
+    var vv: i64 = 1
+    for vx > 127 {
+        vx = vx / 128
+        vv = vv + 1
+    }
+    return vv
+}
+
+fn q77(s: String) i64 {
+    var vi: i64 = 0
+    var vlast: i64 = 0
+    var vv: i64 = 0
+    for vi < i64(s.len()) {
+        let vx: i64 = i64(s[usize(vi)]) - 48
+        let vd: i64 = vx - vlast
+        if vd < 0 {
+            vv = ((vv * 19) - (2 * vd)) - 1
+        } else {
+            vv = (vv * 19) + (2 * vd)
+        }
+        vv = vv % 1000003
+        vlast = vx
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q78(vn: i64) i64 {
+    var vx: i64 = 1
+    var vi: i64 = 0
+    for vi < vn {
+        vx = (vx * ((4 * vi) + 2)) / (vi + 2)
+        vi = vi + 1
+    }
+    return vx
+}
+
+fn q79(vn: i64) i64 {
+    var vv: i64 = 1
+    var vi: i64 = 1
+    for vi <= 5 {
+        vv = (vv * ((vn + 1) - vi)) / vi
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q80(vn: i64) i64 {
+    var temp: [257]i64 = [257]i64.filled(0)
+    temp[usize(0)] = 1
+    var vi: i64 = 1
+    for vi <= vn {
+        temp[usize(vi)] = 0
+        vi = vi + 1
+    }
+    vi = 1
+    for vi <= vn {
+        var vj: i64 = vi
+        for vj <= vn {
+            temp[usize(vj)] = (temp[usize(vj)] + temp[usize(vj - vi)]) % 1000003
+            vj = vj + 1
+        }
+        vi = vi + 1
+    }
+    return temp[usize(vn)]
+}
+
+fn q81(vn: i64) i64 {
+    var vv: i64 = 1
+    var vi: i64 = 2
+    for vi <= vn {
+        vv = (vv * vi) % 1000003
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q82(vn: i64) i64 {
+    var vx: i64 = 1
+    for ((vx * vn) % 1009) != 1 {
+        vx = vx + 1
+    }
+    return vx
+}
+
+fn q83(s: String) i64 {
+    var vi: i64 = 0
+    var vv: i64 = 0
+    for vi < i64(s.len()) {
+        vv = ((vv * 31) + i64(s[usize(vi)])) % 65537
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q84(s: String) i64 {
+    var vi: i64 = 0
+    var vv: i64 = 0
+    for vi < i64(s.len()) {
+        vv = ((vv * 26) + (((i64(s[usize(vi)]) - 97) + 13) % 26)) % 1000003
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q85(s: String) i64 {
+    var vi: i64 = 97
+    for vi < 123 {
+        var vj: i64 = 0
+        for (vj < i64(s.len())) && (i64(s[usize(vj)]) != vi) {
+            vj = vj + 1
+        }
+        if vj == i64(s.len()) {
+            return 0
+        }
+        vi = vi + 1
+    }
+    return 1
+}
+
+fn q86(s: String) i64 {
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        let vc: i64 = i64(s[usize(vi)])
+        if (vc == 97) || (vc == 101) || (vc == 105) || (vc == 111) || (vc == 117) {
+            vv = vv + 1
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q87(s: String) i64 {
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        if i64(s[usize(vi)]) < 53 {
+            vv = vv - 1
+        } else {
+            vv = vv + 1
+        }
+        if vv == 0 {
+            return vi + 1
+        }
+        vi = vi + 1
+    }
+    return 0 - 1
+}
+
+fn q88(s: String) i64 {
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        if i64(s[usize(vi)]) < 53 {
+            if vv > 0 {
+                vv = vv - 1
+            }
+        } else {
+            if vv < 8 {
+                vv = vv + 1
+            }
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q89(s: String) i64 {
+    var vv: i64 = 0
+    var vi: i64 = 0
+    for vi < i64(s.len()) {
+        if i64(s[usize(vi)]) >= 53 {
+            vv = vv + 1
+            vi = vi + 3
+        } else {
+            vi = vi + 1
+        }
+    }
+    return vv
+}
+
+fn q90(s: String) i64 {
+    var vi: i64 = 1
+    var vv: i64 = 0
+    for (vi + 1) < i64(s.len()) {
+        let vx: i64 = (i64(s[usize(vi - 1)]) + i64(s[usize(vi + 1)])) - (2 * i64(s[usize(vi)]))
+        vv = vv + (vx * vx)
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q91(s: String) i64 {
+    var vi: i64 = 3
+    var vv: i64 = 0
+    for vi < i64(s.len()) {
+        vv = vv + ((i64(s[usize(vi)]) - 53) * (i64(s[usize(vi - 3)]) - 53))
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q92(s: String) i64 {
+    var vv: i64 = 0
+    var vi: i64 = 1
+    for vi < i64(s.len()) {
+        if ((i64(s[usize(vi)]) - 53) * (i64(s[usize(vi - 1)]) - 53)) < 0 {
+            vv = vv + 1
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q93(s: String) i64 {
+    var temp: [257]i64 = [257]i64.filled(0)
+    var vi: i64 = 0
+    for vi < 10 {
+        temp[usize(vi)] = 0
+        vi = vi + 1
+    }
+    vi = 0
+    var vv: i64 = 0
+    for vi < i64(s.len()) {
+        let vx: i64 = i64(s[usize(vi)]) - 48
+        if temp[usize(vx)] == 0 {
+            vv = vv + 1
+            temp[usize(vx)] = 1
+        }
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn q94(s: String) i64 {
+    var temp: [257]i64 = [257]i64.filled(0)
+    var vi: i64 = 0
+    for vi < 10 {
+        temp[usize(vi)] = 0
+        vi = vi + 1
+    }
+    vi = 0
+    for vi < i64(s.len()) {
+        let vx: i64 = i64(s[usize(vi)]) - 48
+        temp[usize(vx)] = temp[usize(vx)] + 1
+        vi = vi + 1
+    }
+    vi = 1
+    var vbest: i64 = 0
+    for vi < 10 {
+        if temp[usize(vi)] > temp[usize(vbest)] {
+            vbest = vi
+        }
+        vi = vi + 1
+    }
+    return vbest
+}
+
+fn q95(s: String) i64 {
+    var temp: [257]i64 = [257]i64.filled(0)
+    var vi: i64 = 0
+    for vi < 10 {
+        temp[usize(vi)] = 0
+        vi = vi + 1
+    }
+    vi = 0
+    var vv: i64 = 0
+    for vi < i64(s.len()) {
+        let vx: i64 = i64(s[usize(vi)]) - 48
+        vv = vv + temp[usize(vx)]
+        temp[usize(vx)] = temp[usize(vx)] + 1
+        vi = vi + 1
+    }
+    return vv
+}
+
+fn main(args: []String, io: std::Io) u8!std::IoError {
+    let k: i64 = i64.parse(args[1]) ?? 0
+    for a in args[2..] {
+        var result: i64 = 0
+        if k == 0 {
+            result = q0(i64.parse(a) ?? 0)
+        }
+        if k == 1 {
+            result = q1(i64.parse(a) ?? 0)
+        }
+        if k == 2 {
+            result = q2(i64.parse(a) ?? 0)
+        }
+        if k == 3 {
+            result = q3(i64.parse(a) ?? 0)
+        }
+        if k == 4 {
+            result = q4(i64.parse(a) ?? 0)
+        }
+        if k == 5 {
+            result = q5(i64.parse(a) ?? 0)
+        }
+        if k == 6 {
+            result = q6(i64.parse(a) ?? 0)
+        }
+        if k == 7 {
+            result = q7(i64.parse(a) ?? 0)
+        }
+        if k == 8 {
+            result = q8(i64.parse(a) ?? 0)
+        }
+        if k == 9 {
+            result = q9(i64.parse(a) ?? 0)
+        }
+        if k == 10 {
+            result = q10(i64.parse(a) ?? 0)
+        }
+        if k == 11 {
+            result = q11(i64.parse(a) ?? 0)
+        }
+        if k == 12 {
+            result = q12(a)
+        }
+        if k == 13 {
+            result = q13(a)
+        }
+        if k == 14 {
+            result = q14(a)
+        }
+        if k == 15 {
+            result = q15(a)
+        }
+        if k == 16 {
+            result = q16(a)
+        }
+        if k == 17 {
+            result = q17(a)
+        }
+        if k == 18 {
+            result = q18(a)
+        }
+        if k == 19 {
+            result = q19(a)
+        }
+        if k == 20 {
+            result = q20(a)
+        }
+        if k == 21 {
+            result = q21(a)
+        }
+        if k == 22 {
+            result = q22(a)
+        }
+        if k == 23 {
+            result = q23(a)
+        }
+        if k == 24 {
+            result = q24(a)
+        }
+        if k == 25 {
+            result = q25(a)
+        }
+        if k == 26 {
+            result = q26(a)
+        }
+        if k == 27 {
+            result = q27(a)
+        }
+        if k == 28 {
+            result = q28(a)
+        }
+        if k == 29 {
+            result = q29(a)
+        }
+        if k == 30 {
+            result = q30(a)
+        }
+        if k == 31 {
+            result = q31(a)
+        }
+        if k == 32 {
+            result = q32(a)
+        }
+        if k == 33 {
+            result = q33(a)
+        }
+        if k == 34 {
+            result = q34(a)
+        }
+        if k == 35 {
+            result = q35(a)
+        }
+        if k == 36 {
+            result = q36(a)
+        }
+        if k == 37 {
+            result = q37(a)
+        }
+        if k == 38 {
+            result = q38(a)
+        }
+        if k == 39 {
+            result = q39(a)
+        }
+        if k == 40 {
+            result = q40(a)
+        }
+        if k == 41 {
+            result = q41(a)
+        }
+        if k == 42 {
+            result = q42(a)
+        }
+        if k == 43 {
+            result = q43(a)
+        }
+        if k == 44 {
+            result = q44(i64.parse(a) ?? 0)
+        }
+        if k == 45 {
+            result = q45(a)
+        }
+        if k == 46 {
+            result = q46(a)
+        }
+        if k == 47 {
+            result = q47(a)
+        }
+        if k == 48 {
+            result = q48(a)
+        }
+        if k == 49 {
+            result = q49(a)
+        }
+        if k == 50 {
+            result = q50(a)
+        }
+        if k == 51 {
+            result = q51(i64.parse(a) ?? 0)
+        }
+        if k == 52 {
+            result = q52(i64.parse(a) ?? 0)
+        }
+        if k == 53 {
+            result = q53(i64.parse(a) ?? 0)
+        }
+        if k == 54 {
+            result = q54(a)
+        }
+        if k == 55 {
+            result = q55(a)
+        }
+        if k == 56 {
+            result = q56(a)
+        }
+        if k == 57 {
+            result = q57(a)
+        }
+        if k == 58 {
+            result = q58(a)
+        }
+        if k == 59 {
+            result = q59(a)
+        }
+        if k == 60 {
+            result = q60(a)
+        }
+        if k == 61 {
+            result = q61(a)
+        }
+        if k == 62 {
+            result = q62(a)
+        }
+        if k == 63 {
+            result = q63(a)
+        }
+        if k == 64 {
+            result = q64(a)
+        }
+        if k == 65 {
+            result = q65(a)
+        }
+        if k == 66 {
+            result = q66(a)
+        }
+        if k == 67 {
+            result = q67(a)
+        }
+        if k == 68 {
+            result = q68(a)
+        }
+        if k == 69 {
+            result = q69(a)
+        }
+        if k == 70 {
+            result = q70(a)
+        }
+        if k == 71 {
+            result = q71(a)
+        }
+        if k == 72 {
+            result = q72(a)
+        }
+        if k == 73 {
+            result = q73(a)
+        }
+        if k == 74 {
+            result = q74(a)
+        }
+        if k == 75 {
+            result = q75(a)
+        }
+        if k == 76 {
+            result = q76(i64.parse(a) ?? 0)
+        }
+        if k == 77 {
+            result = q77(a)
+        }
+        if k == 78 {
+            result = q78(i64.parse(a) ?? 0)
+        }
+        if k == 79 {
+            result = q79(i64.parse(a) ?? 0)
+        }
+        if k == 80 {
+            result = q80(i64.parse(a) ?? 0)
+        }
+        if k == 81 {
+            result = q81(i64.parse(a) ?? 0)
+        }
+        if k == 82 {
+            result = q82(i64.parse(a) ?? 0)
+        }
+        if k == 83 {
+            result = q83(a)
+        }
+        if k == 84 {
+            result = q84(a)
+        }
+        if k == 85 {
+            result = q85(a)
+        }
+        if k == 86 {
+            result = q86(a)
+        }
+        if k == 87 {
+            result = q87(a)
+        }
+        if k == 88 {
+            result = q88(a)
+        }
+        if k == 89 {
+            result = q89(a)
+        }
+        if k == 90 {
+            result = q90(a)
+        }
+        if k == 91 {
+            result = q91(a)
+        }
+        if k == 92 {
+            result = q92(a)
+        }
+        if k == 93 {
+            result = q93(a)
+        }
+        if k == 94 {
+            result = q94(a)
+        }
+        if k == 95 {
+            result = q95(a)
+        }
+        try stdout::print("${result}\n", io)
+    }
+    return 0
+}

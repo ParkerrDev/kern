@@ -2,6 +2,8 @@
 
 from datetime import datetime
 import json
+from html import escape
+from urllib.parse import quote
 
 from .catalog import SITE
 
@@ -48,6 +50,25 @@ def records(page):
     return before + '<div class="records">' + "<strong>".join(rows) + "</div>" + after
 
 
+def standings(data):
+    rows = []
+    for name, rank in data["ranks"].items():
+        ms = data["overall"][name][0]
+        ratio = 1 if name == "C" else data["tests"][name]["ratio"]
+        target = quote(name, safe="")
+        label = "ZeroLang 0.3.4" if name == "ZeroLang" else name
+        rows.append(
+            f'<tr><td>{rank}</td><th scope="row"><a href="leaderboard.html?focus={target}#matched">{escape(label)}</a></th>'
+            f"<td>{ms:.3f} ms</td><td>{ratio:.3f}×</td></tr>"
+        )
+    return (
+        '<details id="matched-overall"><summary>Overall leaderboard</summary>'
+        '<p class="caption">Ordered by typical elapsed time, including launch. The last column is the median of paired family ratios. Select an entry for uncertainty and source costs.</p>'
+        "<table><thead><tr><th>#</th><th>Implementation</th><th>Elapsed</th><th>vs C</th></tr></thead>"
+        "<tbody>" + "".join(rows) + "</tbody></table></details>"
+    )
+
+
 def headline(path, page, data):
     count = len(data["overall"])
     tasks = len(data["tasks"])
@@ -55,7 +76,7 @@ def headline(path, page, data):
     latest = next(iter(data["history"].values()))
     date = datetime.fromisoformat(latest["finished"]).date().isoformat()
     tag = "h1" if path.name == "leaderboard.html" else "h2"
-    title = f"{tasks} programs. {count} languages."
+    title = f"{tasks} programs. {count} implementations."
     note = f"{families} families, one algorithm per program. Each fresh process handles {data['batch']} inputs."
     summary = f'<{tag} id="matched-title">{title}</{tag}><p>{note}</p>'
     proof = f"{data['measured']:,} timed launches · Two sessions · One Linux CPU · {date} UTC"
@@ -80,6 +101,9 @@ def headline(path, page, data):
     )
     note = f" Observed {flags}." if flags else ""
     summary += f'<p class="small caption">{proof}. Local study, unscored.{note}</p>'
+    summary += '<p class="small caption">Blood’s bawk and GNU Awk run the same AWK source. ZeroLang uses the 0.3.4 compiler.</p>'
+    if tag == "h2":
+        summary += standings(data)
     return replace_between(
         page, "<!-- matched:begin -->", "<!-- matched:end -->", summary
     )

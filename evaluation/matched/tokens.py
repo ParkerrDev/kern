@@ -4,9 +4,9 @@ import argparse
 import json
 
 from .analysis import FAMILIES, geo, typical
-from .build import HERE, LANGS, sha, source
+from .build import HERE, sha
 from .cases import TASKS
-from .emit import Kernel
+from .ports import LANGS, source, kernel
 
 FILE = HERE / "tokens.json"
 ENCODINGS = ("o200k_base", "cl100k_base", "p50k_base")
@@ -27,7 +27,7 @@ def compute():
         full = source(lang)
         tasks = {}
         for i, task in enumerate(TASKS):
-            text = Kernel(ext, task).generate(i)
+            text = kernel(lang, task, i)
             if full.count(text) != 1:
                 raise ValueError((lang, task))
             tasks[task] = count(text)

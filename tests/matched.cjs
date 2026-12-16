@@ -6,8 +6,8 @@ const vm = require("node:vm");
 const path = require("node:path");
 const sources = ["matched-data", "matched-utilities", "matched", "languages", "leaderboard-data"]
   .map(name => fs.readFileSync(path.join(__dirname, "../docs/", name + ".js"), "utf8")).join("\n");
-const {groups, overall, studies, catalog, languages} = vm.runInNewContext(sources +
-  "\n;({groups:matchedData.groups, overall:matchedData.overall, studies:matchedStudies, catalog:languageData.catalog, languages})");
+const {groups, overall, studies, catalog, languages, matchedEntry, matchedLabel} = vm.runInNewContext(sources +
+  "\n;({groups:matchedData.groups, overall:matchedData.overall, studies:matchedStudies, catalog:languageData.catalog, languages, matchedEntry, matchedLabel})");
 const combined = languages.present([...catalog, ...studies]);
 for (const [n, links] of Object.entries(groups)) {
   for (const [area,[task,metric]] of Object.entries(links)) {
@@ -16,18 +16,40 @@ for (const [n, links] of Object.entries(groups)) {
     assert.ok(study.rows.some(([name]) => languages.language(name) === languages.language(n)), n + " " + area);
   }
 }
-for (const lang of ["C#", "Kotlin", "TypeScript", "Lean", "PHP"]) {
-  assert.ok(overall[lang] && languages.marks[lang]);
+assert.equal(Object.keys(overall).length, 42);
+for (const lang of Object.keys(overall)) {
+  const mark = languages.marks[languages.mark(lang)];
+  assert.ok(mark, lang);
+  assert.ok(fs.existsSync(path.join(__dirname, "../docs/logos", mark.split("?")[0])), lang);
+  const entry = lang === "Blood (bawk)" ? "Blood" : lang;
+  assert.ok(groups[entry], entry);
+  assert.equal(matchedEntry(entry), lang);
 }
-for (const [name,area] of [["ZeroLang","Source tokens"],["Blood","Blood utilities"],["Bend","Proofs"]]) {
-  assert.ok(groups[name][area]);
-  assert.equal(overall[name], undefined);
+for (const lang of ["C#", "Kotlin", "TypeScript", "Lean", "PHP", "ZeroLang", "Blood (bawk)", "AWK", "Zig"]) {
+  assert.ok(overall[lang], lang);
 }
+assert.equal(matchedLabel("ZeroLang"), "ZeroLang 0.3.4");
+assert.equal(matchedLabel("AWK"), "GNU Awk");
+assert.equal(overall.Blood, undefined);
+assert.equal(groups["Blood (bawk)"], undefined);
+assert.equal(overall.Bend, undefined);
+assert.ok(groups.Blood["Blood utilities"]);
+assert.ok(groups.Bend.Proofs);
+assert.ok(groups.ZeroLang["Source tokens"]);
 for (const n of ["ZeroLang","Lean","Bend"]) assert.ok(groups[n]["Clamp pilot"]);
 for (const n of ["Kova","Pomarlang","Zed"]) assert.ok(groups[n]["Original programs"]);
 const matched = studies.filter(s => s.area === "Matched programs");
 assert.equal(matched.length,96*6+3);
-assert.ok(matched.every(s => s.rows.length === 19));
+for (const study of matched) {
+  const available = study.rows.map(([lang]) => lang);
+  assert.equal(new Set(available).size, available.length);
+  const expected = Object.keys(overall).filter(lang => study.metric !== "Peak RSS" || overall[lang][2] !== null);
+  for (const lang of expected) assert.ok(available.includes(lang), study.task + " " + lang);
+  if (study.unit === "tokens") {
+    const costs = new Map(study.rows);
+    assert.equal(costs.get("Blood (bawk)"), costs.get("AWK"));
+  }
+}
 assert.ok(combined.every(s => s.rows.every(([,v]) => Number.isFinite(v) && v > 0)));
 assert.equal(new Set(studies.map(s => JSON.stringify([s.area,s.task,s.metric]))).size,studies.length);
 console.log("Checked",Object.keys(groups).length,"languages and",combined.length,"comparisons");

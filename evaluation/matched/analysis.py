@@ -1,10 +1,10 @@
-"""Edition 1. Inference is paired at the family level, never the launch level."""
+"""Inference is paired at the family level, never the launch level."""
 
 from math import comb
 from statistics import geometric_mean, median
 
 from .cases import TASKS
-from .emit import LANGS
+from .ports import LANGS
 
 FAMILIES = {
     f: [t for t in TASKS if TASKS[t] == f] for f in dict.fromkeys(TASKS.values())
@@ -24,11 +24,26 @@ def cutoff(n, comparisons):
     )
 
 
+def power(n, k, p):
+    # Two tails at the strictest Holm threshold, assuming no ties.
+    return tail(n, k, p) + tail(n, k, 1 - p)
+
+
+def first_design(comparisons, win_probability=0.8, target=0.8):
+    # Discrete critical values make power nonmonotone. Search every size.
+    for n in range(1, 201):
+        k = cutoff(n, comparisons)
+        chance = power(n, k, win_probability)
+        if chance >= target:
+            return dict(families=n, needed=n - k, power=round(chance, 6))
+    return None
+
+
 def sensitivity(n, comparisons):
     k = cutoff(n, comparisons)
     return dict(
         needed=n - k if k >= 0 else None,
-        power=[round(tail(n, k, p) + tail(n, k, 1 - p), 6) for p in (0.8, 0.9)],
+        power=[round(power(n, k, p), 6) for p in (0.8, 0.9)],
     )
 
 
@@ -140,4 +155,5 @@ def fold(rows):
         tasks=tasks,
         tests=tests,
         sensitivity=sensitivity(len(families), width),
+        planning=first_design(width),
     )
