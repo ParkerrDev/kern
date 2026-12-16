@@ -66,8 +66,18 @@
   # A packed step starts with five u32 fields: common prefix length,
   # removed and inserted lengths, before and after caret counts.
   # Then come prior pairs, final positions, removed bytes and new bytes.
+  # Bit 30 of the after count marks anchor/focus pairs instead of points.
+  # No edit_ranges array in a 512 MiB task can reach that many carets.
+  proc history_after(p) {
+    return bit(load32(history_data,p+16),1073741823);
+  }
+
+  proc history_stride(p) {
+    return 1+load32(history_data,p+16)/1073741824;
+  }
+
   proc history_middle(p) {
-    return p+20+8*load32(history_data,p+12)+4*load32(history_data,p+16);
+    return p+20+8*load32(history_data,p+12)+4*history_after(p)*history_stride(p);
   }
 
   proc history_move(redo,n,readonly,secure) {
@@ -89,7 +99,7 @@
       old=removed;
       size=inserted;
       data+=removed;
-      history_count=load32(history_data,p+16);
+      history_count=history_after(p);
     }
     copybytes(edit_text,start+size,edit_text,start+old,n-start-old);
     copybytes(edit_text,start,history_data,data,size);
@@ -99,9 +109,10 @@
         edit_ranges[2*i]=load32(history_data,p+20+8*i);
         edit_ranges[2*i+1]=load32(history_data,p+24+8*i);
       } else {
-        let pos=load32(history_data,p+20+8*before+4*i);
-        edit_ranges[2*i]=pos;
-        edit_ranges[2*i+1]=pos;
+        let step=history_stride(p);
+        let at=p+20+8*before+4*step*i;
+        edit_ranges[2*i]=load32(history_data,at);
+        edit_ranges[2*i+1]=load32(history_data,at+4*(step-1));
       }
       i+=1;
     }
@@ -114,12 +125,14 @@
   proc history_joins(count) {
     if history_run==0 || history_cursor==0 || history_cursor!=history_depth { return 0; }
     let p=history_offsets[history_cursor-1];
-    if load32(history_data,p+16)!=count { return 0; }
+    if history_after(p)!=count { return 0; }
     let at=p+20+8*load32(history_data,p+12);
+    let step=history_stride(p);
     var i=0;
     while i<count {
-      let pos=load32(history_data,at+4*i);
-      if edit_ranges[2*i]!=pos || edit_ranges[2*i+1]!=pos { return 0; }
+      let pos=at+4*step*i;
+      if edit_ranges[2*i]!=load32(history_data,pos) { return 0; }
+      if edit_ranges[2*i+1]!=load32(history_data,pos+4*(step-1)) { return 0; }
       i+=1;
     }
     return 1;
@@ -162,14 +175,14 @@
     return end-skip;
   }
 
-  proc history_stop(i) {
+  proc history_slot(i,step) {
     let primary=edit_stops[2];
-    if i==0 { return edit_stops[primary+3]; }
-    if i<=primary { return edit_stops[i+2]; }
-    return edit_stops[i+3];
+    if i==0 { return 3+primary*step; }
+    if i<=primary { return 3+(i-1)*step; }
+    return 3+i*step;
   }
 
-  proc history_record(n,count,total,combined) {
+  proc history_record(n,count,total,combined,step) {
     let index=history_cursor-combined;
     var prior=n;
     var before=count;
@@ -192,7 +205,7 @@
     let removed=prior-start-tail;
     let inserted=total-start-tail;
     let after=edit_stops[1];
-    let width=20+8*before+4*after+removed+inserted;
+    let width=20+8*before+4*after*step+removed+inserted;
     if width>len(history_data) {
       copybytes(history_shadow,0,edit_text,0,n);
       return -1;
@@ -202,7 +215,7 @@
     store32(history_data,p+4,removed);
     store32(history_data,p+8,inserted);
     store32(history_data,p+12,before);
-    store32(history_data,p+16,after);
+    store32(history_data,p+16,after+1073741824*(step-1));
     var i=0;
     if combined==0 {
       while i<2*before {
@@ -212,7 +225,10 @@
     }
     i=0;
     while i<after {
-      store32(history_data,p+20+8*before+4*i,history_stop(i));
+      let at=p+20+8*before+4*step*i;
+      let slot=history_slot(i,step);
+      store32(history_data,at,edit_stops[slot]);
+      if step==2 { store32(history_data,at+4,edit_stops[slot+1]); }
       i+=1;
     }
     let data=history_middle(p);
@@ -224,12 +240,12 @@
   # Only typing joins both open runs. Erase joins an earlier erase.
   # A grapheme erase (4) can extend a deletion. Word and line erases
   # (5) always start a new deletion run, even after another deletion.
-  proc history_publish(op,n,count,groups,total) {
+  proc history_publish(op,n,count,groups,total,step) {
     if total<0 || total>len(edit_text) || total>len(history_shadow) { return -1; }
     if total!=n || cmpbytes(edit_text,0,edit_result,0,n)!=0 {
       var combined=0;
       if op==3 || (op==4 && history_run==2) { combined=history_joins(count); }
-      if history_record(n,count,total,combined)<0 { return -1; }
+      if history_record(n,count,total,combined,step)<0 { return -1; }
       if op==3 { history_run=1; }
       if op==4 || op==5 { history_run=2; }
     }
@@ -242,9 +258,9 @@
     history_count=edit_stops[1];
     var i=0;
     while i<history_count {
-      let pos=history_stop(i);
-      edit_ranges[2*i]=pos;
-      edit_ranges[2*i+1]=pos;
+      let slot=history_slot(i,step);
+      edit_ranges[2*i]=edit_stops[slot];
+      edit_ranges[2*i+1]=edit_stops[slot+step-1];
       i+=1;
     }
     return result;
@@ -256,7 +272,7 @@
     var merged=groups;
     if op>=4 { merged=paste_merge(groups); }
     let total=edit_replace(n,size,merged,route);
-    return history_publish(op,n,count,merged,total);
+    return history_publish(op,n,count,merged,total,1);
   }
 
   # Paste, copy, cut or simultaneous typing. Only paste routes LF parts.

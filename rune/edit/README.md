@@ -129,8 +129,8 @@ linear for ordered ranges.
 This implements [copy and cut](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/input.rs#L240-L244)
 and [plain paste](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/multi_caret/edit.rs#L126-L145)
 for ordinary text. The host controls permissions, clipboard access and
-undo unless it uses the history library below. Rich marks, pills, display transforms and Rune's optional length
-budgets remain open.
+undo unless it uses the history library below. See [input length limits](#input-length-limits)
+for bounded edits. Rich marks, pills and display transforms remain open.
 
 ## Undo and redo
 
@@ -207,8 +207,10 @@ and `edit_stops`, are scratch. If the live document length or bytes no
 longer match the shadow, the editor drops stale history and requires
 another `history_open`. Only the library writes the log, offsets and shadow.
 
-Each step stores 20 header bytes, eight bytes per original pair, four per
-final position and both changed byte spans. The spans exclude a common
+Each step stores 20 header bytes, eight bytes per original pair, the
+final positions and both changed byte spans. Collapsed carets take four
+bytes each. If any selection remains open, bit 30 of the final count
+marks eight bytes per final pair instead. The spans exclude a common
 prefix and suffix cut at scalar boundaries. A change far apart at two
 carets can therefore store unchanged bytes between them. Reserve space
 for the largest step in `history_data`. The editor trims oldest steps to
@@ -223,6 +225,94 @@ and [multi-caret examples](https://github.com/anomalyco/rune/blob/6310d14246e7dc
 The packed byte budget differs from Rune's allocation accounting. Rich
 attributes, visual line deletion, explicit groups, composition cancellation,
 display transforms and persistent history remain open.
+
+## Input length limits
+
+Select `a` and `c` in `abcde`. Paste two lines, `x` and a crab emoji, with
+a limit of five UTF-16 units. The first line takes one unit. The crab
+needs two and only one remains, so `c` stays selected. This example
+prints `xbcde` after undo and redo.
+
+```metal
+include "rune/grapheme/properties.kn"
+task {
+  buf edit_text[64];
+  buf edit_result[64];
+  buf edit_clip[64];
+  buf edit_clean[64];
+  words edit_ranges[4];
+  words edit_work[6];
+  words edit_stops[7];
+  buf history_shadow[64];
+  buf history_data[1024];
+  buf gb_text[64];
+  include "rune/edit/history.kn"
+  include "rune/grapheme/boundary.kn"
+  include "rune/edit/budget.kn"
+  proc main() {
+    let n=5;
+    var i=0;
+    while i<n { edit_text[i]=97+i; i+=1; }
+    edit_clip[0]=120;
+    edit_clip[1]=10;
+    # U+1F980 in UTF-8
+    edit_clip[2]=240;
+    edit_clip[3]=159;
+    edit_clip[4]=166;
+    edit_clip[5]=128;
+    let m=6;
+    edit_ranges[1]=1;
+    edit_ranges[2]=2;
+    edit_ranges[3]=3;
+    if history_open(n,2,0)!=n { return 1; }
+    if history_budget(0,n,m,2,0,0,0,5,1,1,17)!=5 { return 2; }
+    if history_move(0,5,0,0)!=5 || history_move(1,5,0,0)!=5 { return 3; }
+    if edit_ranges[2]!=2 || edit_ranges[3]!=3 { return 4; }
+    write(1,edit_text,0,history_size);
+    return 0;
+  }
+}
+```
+
+Use [budget.kn](budget.kn) after history and the grapheme scanner.
+If the task also calls Backspace or Delete, include
+[task.kn](../grapheme/task.kn) in place of [boundary.kn](../grapheme/boundary.kn).
+Allow two words per merged range after the three header words in
+`edit_stops`. Size `gb_text` for the complete input after cleaning, even
+when only a prefix will fit. The other buffers follow the history rules.
+
+Call `history_budget(op,n,m,count,single,readonly,secure,limit,unit,user_only,version)`.
+The first seven arguments and return values follow `history_edit`.
+Use a nonnegative limit, unit 0 for Unicode scalar values or 1 for
+UTF-16 code units, and version 17 for the pinned Rune tables or 18
+for the newer tables. Use `history_edit` for unlimited editing.
+
+- Paste (0) cleans line breaks and routes one line per range when
+  the counts match. Typing (3) cleans the same way and can join a run.
+  Copy (1) and cut (2) use the existing clipboard rules.
+- Programmatic insertion (4) and host user input (5) use the supplied
+  UTF-8 verbatim, including line endings, at every range. Each starts
+  a separate step. With `user_only=1`, only programmatic insertion
+  bypasses the limit. Use 0 to limit both.
+- An insertion returns the resulting byte length. When no grapheme fits
+  and there is no intentional deletion, it returns the original length
+  and preserves the selection directions and both history stacks.
+  Invalid settings and insufficient storage return `-1`.
+
+The editor counts the text outside the merged selections first. In
+document order each range takes the longest prefix of whole graphemes
+that fits the remaining allowance. Each repeated input may need another
+scan. A selection whose replacement was entirely rejected stays selected
+if earlier allocations left enough room for it. When only deletions
+succeed, all rejected selections survive. Existing overlong text is
+never trimmed just to meet a limit. Undo and redo restore snapshots
+without applying the current limit.
+
+See Rune's [prefix and shared limit rules](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/budget.rs#L155-L312),
+[multi-caret edits](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/multi_caret/edit.rs#L61-L145)
+and [selection examples](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/budget_tests.rs#L210-L305).
+This operation covers plain replacements. IME composition, rich
+attributes, pill boundaries and secure input remain open.
 
 ## Backspace and Delete
 
@@ -367,6 +457,16 @@ not exercise the native macOS or Windows event systems.
 
 ## Checks
 
+Run `python3 -B -m rune.edit.test_budget --wasm` to check the example,
+integration with Backspace, short scratch space, the
+[16,384-unit prompt](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-edit/src/budget_tests.rs#L309-L323)
+and 31,521 operations per build. The [replay](test_budget.py) covers Unicode 17 and 18
+grapheme break cases at every limit in both units, plus multi-caret
+histories with two log sizes. The reference uses character-indexed
+splices and full snapshots. The fixtures provide the Unicode boundaries.
+These are local comparisons with the model and pinned examples,
+without a live Rune process.
+
 Run `python3 -B -m rune.edit.test_run_erase --wasm` to check the word and
 line example, 103,920 word position cases and 101,645 editor operations per
 build. With the [optional lexicon and ICU corpus](../word/README.md),
@@ -413,9 +513,13 @@ caret order, offsets, room for restoration and compaction bounds. It
 assumes correct split discovery, encoding and metadata. The replay tests
 exercise those assumptions and the generated code. Given valid boundaries,
 the deletion lemmas bound expanded ranges, preserve selected spans and
-check coverage and length after merging overlaps. The 17 history theorems
-and eight multi-edit theorems use only propositional extensionality and
-quotient soundness. Neither module depends on classical choice.
+check coverage and length after merging overlaps. The length model proves
+prefix maximality for supplied grapheme costs, bounds both allocation
+passes when any insertion succeeds and checks the count tag and pair
+offsets. It assumes correct segmentation and unit costs. The count tag
+and five navigation theorems use classical choice. The other history
+theorems depend only on propositional extensionality and quotient
+soundness.
 
 Run `python3 -B -m rune.edit.test_multi --wasm` to compare the native
 builds with and without optimization on Linux x86-64 and emulated Arm64

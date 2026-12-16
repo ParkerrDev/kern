@@ -1,40 +1,4 @@
-  # Stream tasks cannot call scalar functions. Share the scanner and
-  # property tables with scan.kn and use these decisions on its inputs.
-  include "rune/grapheme/lookup.kn"
-
-  proc gb_break(a,b,odd,emoji,indic) {
-    if a==1 && b==2 { return 0; }
-    if (a>=1 && a<=3) || (b>=1 && b<=3) { return 1; }
-    if a==4 && (b==4 || b==5 || b==7 || b==8) { return 0; }
-    if (a==5 || a==7) && (b==5 || b==6) { return 0; }
-    if (a==6 || a==8) && b==6 { return 0; }
-    if (b>=9 && b<=11) || a==12 { return 0; }
-    if b==13 && indic==2 { return 0; }
-    if a==10 && b==14 && emoji==2 { return 0; }
-    if a==15 && b==15 && odd==1 { return 0; }
-    return 1;
-  }
-
-  proc gb_odd(old,c) {
-    if c==15 && old==0 { return 1; }
-    return 0;
-  }
-
-  proc gb_emoji(old,c) {
-    if c==14 || (old==1 && c==9) { return 1; }
-    if old==1 && c==10 { return 2; }
-    return 0;
-  }
-
-  proc gb_indic(version,old,c,qualifier) {
-    if qualifier==1 {
-      if version==18 || old!=0 { return 2; }
-      return 0;
-    }
-    if qualifier==2 { return old; }
-    if c==13 { return 1; }
-    return 0;
-  }
+  include "rune/grapheme/boundary.kn"
 
   # Accumulate the same mark, joiner, pictograph and CRLF bits as
   # field/cluster.kn. gb_delete substitutes the pictograph bit for 18.
@@ -56,4 +20,4 @@
     return scalar;
   }
 
-  include "rune/grapheme/segments.kn"
+  include "rune/grapheme/delete.kn"

@@ -1,5 +1,6 @@
   include "grapheme/lookup.kn"
   include "grapheme/segments.kn"
+  include "grapheme/delete.kn"
 
   proc gb_seek(size,caret,version) {
     if size < 0 || size > len(gb_text) || caret < 0 || caret > size ||

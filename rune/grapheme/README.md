@@ -77,6 +77,11 @@ before the task and [rune/grapheme/task.kn](task.kn) inside it after
 declaring the byte buffer `gb_text`. The native `gb_seek` example above
 continues to use `--include rune`.
 
+For [input length limits](../edit#input-length-limits) without deletion,
+include [boundary.kn](boundary.kn) inside the task in place of
+[task.kn](task.kn). The latter adds the field rules and
+[previous deletion stop](delete.kn) to the same scanner.
+
 Both implementations share [property lookup](lookup.kn) and
 [segment scanning](segments.kn). Stream tasks cannot call the scalar
 helpers, so the task includes equivalent procedures for the boundary

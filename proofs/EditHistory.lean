@@ -14,13 +14,13 @@ structure Change where
   newText : Bytes
   suffix : Bytes
   before : Pairs
-  stops : List Nat
+  afterPairs : Pairs
 
 def prior (c : Change) : State :=
   (c.left ++ c.old ++ c.suffix, c.before)
 
 def current (c : Change) : State :=
-  (c.left ++ c.newText ++ c.suffix, c.stops.map fun i => (i,i))
+  (c.left ++ c.newText ++ c.suffix, c.afterPairs)
 
 def splice (bytes : Bytes) (start width : Nat) (replacement : Bytes) : Bytes :=
   bytes.take start ++ replacement ++ bytes.drop (start+width)
@@ -34,7 +34,7 @@ theorem splice_middle (left old right replacement : Bytes) :
 
 def move (c : Change) (redo : Bool) (text : Bytes) : State :=
   if redo then
-    (splice text c.left.length c.old.length c.newText, c.stops.map fun i => (i,i))
+    (splice text c.left.length c.old.length c.newText, c.afterPairs)
   else
     (splice text c.left.length c.newText.length c.old, c.before)
 
@@ -287,4 +287,74 @@ theorem word_forward (pos stop after size kind next following : Nat)
   unfold wordStop
   split <;> omega
 
+namespace Budget
+
+/- A list holds the unit costs of complete graphemes in one replacement.
+   The scan stops at the first cluster that cannot be paid for. -/
+def fit (room : Nat) : List Nat → List Nat
+  | [] => []
+  | cost :: rest =>
+      if cost ≤ room then cost :: fit (room - cost) rest else []
+
+theorem fits (room : Nat) (costs : List Nat) :
+    (fit room costs).sum ≤ room ∧ ∃ suffix, fit room costs ++ suffix = costs := by
+  induction costs generalizing room with
+  | nil => simp [fit]
+  | cons cost rest ih =>
+    rw [fit]
+    split
+    · obtain ⟨bound, suffix, eq⟩ := ih (room - cost)
+      exact ⟨by rw [List.sum_cons]; omega, suffix, by simp [eq]⟩
+    · exact ⟨by simp, cost :: rest, rfl⟩
+
+theorem longest (room : Nat) (xs ys : List Nat) (ok : xs.sum ≤ room) :
+    xs.length ≤ (fit room (xs ++ ys)).length := by
+  induction xs generalizing room with
+  | nil => simp
+  | cons cost rest ih =>
+    rw [List.sum_cons] at ok
+    rw [List.cons_append, fit, ite_eq_left (by omega), List.length_cons, List.length_cons]
+    exact Nat.succ_le_succ (ih (room - cost) (by omega))
+
+/- Process insertion candidates in order. In the second pass each
+   rejected selection is one atomic candidate, regardless of length. -/
+def spend (room : Nat) : List (List Nat) → Nat
+  | [] => 0
+  | part :: more =>
+      let used := (fit room part).sum
+      used + spend (room - used) more
+
+theorem within (room : Nat) (parts : List (List Nat)) : spend room parts ≤ room := by
+  induction parts generalizing room with
+  | nil => simp [spend]
+  | cons part more ih =>
+    have := (fits room part).1
+    specialize ih (room - (fit room part).sum)
+    simp only [spend]
+    omega
+
+theorem shared (kept limit : Nat) (parts : List (List Nat)) (rejected : List Nat)
+    (inserted : 0 < spend (limit - kept) parts) :
+    let used := spend (limit - kept) parts
+    kept + used + spend (limit - kept - used) (rejected.map fun n => [n]) ≤ limit := by
+  have first := within (limit - kept) parts
+  have second := within (limit - kept - spend (limit - kept) parts) (rejected.map fun n => [n])
+  dsimp only
+  omega
+
+/- The top bit stays clear. Bit 30 distinguishes pairs from points. -/
+theorem tag (count flag : Nat) (small : count < 1073741824) (format : flag ≤ 1) :
+    let word := count + 1073741824 * flag
+    word < 2147483648 ∧ word &&& 1073741823 = count ∧ 1 + word / 1073741824 = 1 + flag := by
+  have mask (n : Nat) : n &&& 1073741823 = n % 1073741824 :=
+    Nat.and_two_pow_sub_one_eq_mod n 30
+  simp only [mask]
+  omega
+
+theorem pair_fields (before count i : Nat) (inside : i < count) :
+    20 + 8*before + 8*i + 4 + 4 ≤ payload before (2*count) := by
+  unfold payload
+  omega
+
+end Budget
 end EditHistory

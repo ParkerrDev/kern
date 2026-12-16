@@ -1,0 +1,179 @@
+  # Input limits count Unicode scalars (0) or UTF-16 code units (1).
+  # Both buffers have passed utf8. Only leading bytes contribute units.
+  proc budget_units(start,end,unit,input) {
+    var i=start;
+    var units=0;
+    while i<end {
+      var b=0;
+      if input==0 { b=edit_text[i]; } else { b=gb_text[i]; }
+      if b<128 || b>=192 { units+=1; }
+      if unit==1 && b>=240 { units+=1; }
+      i+=1;
+    }
+    return units;
+  }
+
+  # Return the end of a prefix. A cluster that cannot fit ends the
+  # search even if a later, smaller cluster would fit by itself.
+  proc budget_fit(start,end,room,unit,version) {
+    if end-start<=room { return end; }
+    var pos=start;
+    var left=room;
+    while pos<end && left>0 {
+      let next=gb_scan(pos,end,version,1);
+      let cost=budget_units(pos,next,unit,1);
+      if cost>left { return pos; }
+      left-=cost;
+      pos=next;
+    }
+    return pos;
+  }
+
+  # First reserve every gap between normalized ranges. All carets
+  # share the rest, in document order, regardless of the primary.
+  proc budget_room(n,groups,limit,unit) {
+    var used=0;
+    var src=0;
+    var i=0;
+    while i<3*groups {
+      used+=budget_units(src,edit_work[i],unit,0);
+      src=edit_work[i+1];
+      i+=3;
+    }
+    used+=budget_units(src,n,unit,0);
+    if used>=limit { return 0; }
+    return limit-used;
+  }
+
+  # Store (input start, byte length) in the eventual output pair slots.
+  # A negative length distinguishes rejection from intentional deletion.
+  proc budget_plan(n,size,groups,route,limit,unit,version) {
+    var room=budget_room(n,groups,limit,unit);
+    let split=route!=0 && countbyte(edit_clean,0,size,10)+1==groups;
+    var start=0;
+    var inserted=0;
+    var deleted=0;
+    var rejected=0;
+    var i=0;
+    while i<groups {
+      var end=size;
+      if split { end=findbyte(edit_clean,start,size-start,10); }
+      let stop=budget_fit(start,end,room,unit,version);
+      edit_stops[3+2*i]=start;
+      var width=stop-start;
+      if width>0 {
+        room-=budget_units(start,stop,unit,1);
+        inserted=1;
+      } else {
+        if start<end { width=-1; rejected=1; }
+        else { if edit_work[3*i]!=edit_work[3*i+1] { deleted=1; } }
+      }
+      edit_stops[4+2*i]=width;
+      if split { start=end+1; }
+      i+=1;
+    }
+    if inserted==0 && deleted==0 && (rejected!=0 || groups==1) { return 0; }
+
+    # Restore a rejected selection only if another insertion did not
+    # spend its space. With deletions alone, preserve all such ranges.
+    var total=n;
+    i=0;
+    while i<groups {
+      let a=edit_work[3*i];
+      let b=edit_work[3*i+1];
+      var width=edit_stops[4+2*i];
+      if width<0 && inserted!=0 {
+        let cost=budget_units(a,b,unit,0);
+        if cost<=room { room-=cost; }
+        else { width=0; edit_stops[4+2*i]=0; }
+      }
+      if width>=0 { total+=width-(b-a); }
+      i+=1;
+    }
+    if total>len(edit_result) || total>len(edit_text) || total>len(history_shadow) { return -1; }
+    edit_stops[0]=total;
+    return 1;
+  }
+
+  # New selections are forward ranges. A collapsed caret touching a
+  # preserved range joins it, but adjacent nonempty ranges stay apart.
+  proc budget_stop(stops,a,b,original) {
+    var count=stops;
+    let at=3+2*stops;
+    if stops>0 && edit_stops[at-1]==a && (a==b || edit_stops[at-2]==a) {
+      edit_stops[at-1]=b;
+    } else {
+      edit_stops[at]=a;
+      edit_stops[at+1]=b;
+      count+=1;
+    }
+    if original==0 { edit_stops[2]=count-1; }
+    return count;
+  }
+
+  proc budget_apply(kind,n,count,groups) {
+    var src=0;
+    var dst=0;
+    var stops=0;
+    var step=1;
+    var i=0;
+    while i<groups {
+      let a=edit_work[3*i];
+      let b=edit_work[3*i+1];
+      copybytes(edit_result,dst,edit_text,src,a-src);
+      dst+=a-src;
+      src=b;
+      let width=edit_stops[4+2*i];
+      var anchor=dst;
+      if width<0 {
+        copybytes(edit_result,dst,edit_text,a,b-a);
+        dst+=b-a;
+        if a!=b { step=2; }
+      } else {
+        copybytes(edit_result,dst,edit_clean,edit_stops[3+2*i],width);
+        dst+=width;
+        anchor=dst;
+      }
+      stops=budget_stop(stops,anchor,dst,edit_work[3*i+2]);
+      i+=1;
+    }
+    copybytes(edit_result,dst,edit_text,src,n-src);
+    edit_stops[1]=stops;
+    if step==1 {
+      i=0;
+      while i<stops {
+        edit_stops[3+i]=edit_stops[3+2*i];
+        i+=1;
+      }
+    }
+    return history_publish(kind,n,count,groups,edit_stops[0],step);
+  }
+
+  # Paste (0) alone distributes lines. Typing (3) joins an open run.
+  # Programmatic insertion (4) and host user input (5) start new steps.
+  proc history_budget(op,n,m,count,single,readonly,secure,limit,unit,user_only,version) {
+    if op<0 || op>5 || secure!=0 || single<0 || single>1 { return -1; }
+    if limit<0 || unit<0 || unit>1 || user_only<0 || user_only>1 { return -1; }
+    if version!=17 && version!=18 { return -1; }
+    if op==1 || op==2 { return history_edit(op,n,m,count,single,readonly,secure); }
+    if readonly!=0 { return -1; }
+    if history_current(n)==0 || history_ranges(n,count)==0 { return -1; }
+    let groups=edit_prepare(n,count);
+    if groups<0 || m<0 || m>len(edit_clip) || m>len(edit_clean) { return -1; }
+    if utf8(edit_clip,0,m)!=m { return -1; }
+    # Rune's insert and insert_user take the supplied string verbatim.
+    var size=m;
+    if op>=4 { copybytes(edit_clean,0,edit_clip,0,m); }
+    else { size=paste_clean(m,single); }
+    if op==4 && user_only==1 { return history_apply(0,n,count,groups,size,0); }
+    if 3+2*groups>len(edit_stops) || size>len(gb_text) { return -1; }
+    copybytes(gb_text,0,edit_clean,0,size);
+    var route=0;
+    if op==0 { route=1; }
+    let plan=budget_plan(n,size,groups,route,limit,unit,version);
+    if plan<0 { return -1; }
+    if plan==0 { history_count=count; return n; }
+    var kind=0;
+    if op==3 { kind=3; }
+    return budget_apply(kind,n,count,groups);
+  }

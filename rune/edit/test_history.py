@@ -97,7 +97,8 @@ def width(previous, current):
         a, b = a[1:], b[1:]
     while a and b and a[-1] == b[-1]:
         a, b = a[:-1], b[:-1]
-    return 20 + len(a.encode()) + len(b.encode()) + 8*len(before) + 4*len(after)
+    per_stop = 8 if any(x != y for x, y in after) else 4
+    return 20 + len(a.encode()) + len(b.encode()) + 8*len(before) + per_stop*len(after)
 
 
 class Editor:
@@ -175,9 +176,11 @@ class Editor:
         return (len(copied) if op == 2 else status), clip
 
     def record(self, result, primary, positions, kind):
-        prior = self.text, self.carets
         positions.insert(0, positions.pop(primary))
-        after = result.decode(), [(p, p) for p in positions]
+        return self.record_state((result.decode(), [(p, p) for p in positions]), kind)
+
+    def record_state(self, after, kind):
+        prior = self.text, self.carets
         if self.text != after[0]:
             join = (self.run, kind) in ((1, 1), (2, 1), (2, 2)) and self.undo[-1][1] == prior
             before = self.undo[-1][0] if join else prior
@@ -194,7 +197,7 @@ class Editor:
         elif not kind:
             self.run = 0
         self.text, self.carets = after
-        return len(result)
+        return len(self.text.encode())
 
     def verify(self, output, arch, flags):
         assert len(output) == len(self.cases)*832, (arch, flags, len(output))

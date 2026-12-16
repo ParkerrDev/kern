@@ -1,0 +1,18 @@
+  proc gb_delete(start,caret,version) {
+    if start == caret { return start; }
+    var i = start;
+    var last = start;
+    var state = 0;
+    var pict = 0;
+    while i < caret {
+      last = i;
+      let scalar = gb_scalar(i);
+      state = field_cluster(state,scalar);
+      if version == 18 && gb_property(scalar,version)%16 == 14 { pict = 1; }
+      i = i+gb_size(scalar);
+    }
+    # field_cluster uses the Unicode 17 pictograph set. Replace just
+    # that bit for 18, keeping the field's other deletion rules.
+    if version == 18 { state = state-(state/4%2)*4+pict*4; }
+    return field_backspace(state,start,last);
+  }
