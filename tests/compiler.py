@@ -679,6 +679,24 @@ class Kern(unittest.TestCase):
                 negated += 1
         self.assertEqual((direct, traps, negated), (10609, 6904, 64))
 
+    def test_selection_divisors(self):
+        prefix = "fn main(x)={let a=clamp(x,-4,4); "
+        for expr in ("min(a,2)", "min(2,a)", "max(a,-2)", "max(-2,a)",
+                     "median(a,-2,2)", "median(-2,a,2)", "median(-2,2,a)",
+                     "clamp(a,-2,2)", "clamp(-4,a,4)", "clamp(4,-4,a)"):
+            for op, unit, sign in (("/", -1, ""), ("%", 1, "-")):
+                def source(guard):
+                    return prefix + f"if {guard} {{{MIN}{op}{sign}({expr})}} else {{0}}}}"
+                self.compile(source(f"a!=0 && a!={unit}"), "--no-solver")
+                self.result(0, 0)
+                self.result(0, unit)
+                self.result(0 if sign else MIN//2, 2)
+                self.result(0 if sign else MIN//-2, -2)
+                for guard, error in [(f"a!={unit}", b"E31"), ("a!=0", b"E30")]:
+                    self.src.write_text(source(guard))
+                    self.assertIn(b"E47", run("./kern", "check", self.src, "--no-solver", expected=1).stderr)
+                    self.assertIn(error, run("./kern", "check", self.src, expected=1).stderr)
+
     def test_unit_signs(self):
         start = "fn main(x,y)={let p=clamp(x,-5,5); let q=clamp(y,-5,5); "
         for expr, conditions, weakened in [

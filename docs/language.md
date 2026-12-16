@@ -530,6 +530,63 @@ a compile-time speedup. To replay, save the earlier `kern-cross` as
 `./baseline-cross`, build the current `kern-cross` and run
 `python3 -m evaluation.builds.slice_guards ./baseline-cross`.
 
+### Dividing by a selected value
+
+```metal
+fn main(x)=if x!=0 && x!=-1 {-9223372036854775808/median(-2,x,2)} else {0}
+```
+
+This builds with `--no-solver`. The median lies between -2 and 2, an
+interval that includes both dangerous divisors. But it must equal one
+of the three inputs. Neither endpoint is 0 or -1, and the guard excludes
+both from `x`. Replace the last endpoint with -1 and the input 2 causes
+signed overflow. The compiler rejects that edit.
+
+The [checker](../src/function.s) keeps exclusions for -1, 0 and 1 that
+all operands share. This also works for `min`, `max` and `clamp`. Excluding
+1 matters when the selected value is negated. The [Lean proof](../proofs/Order.lean)
+covers selection over integers. The [compiler tests](../tests/compiler.py)
+remove individual guards and the [session tests](../tests/session.py)
+change endpoints across a function call on all three targets.
+
+#### Local build times for selected divisors
+
+The [runner](../evaluation/builds/selections.py) builds five small programs
+with a changing positive numerator and a nonzero guard. Each cell shows
+median milliseconds for [da45ecb](https://github.com/ParkerrDev/metal-lang/commit/da45ecb9d9193f847029b5c6710e0718ece35122)
+and the revised compiler. These are local, unscored x86-64 measurements.
+
+| Divisor | Fresh process, before | Fresh process, after | Incremental, before | Incremental, after |
+| --- | ---: | ---: | ---: | ---: |
+| `min(x,2)` | 16.076 | 1.643 | 13.785 | 0.274 |
+| `max(x,-2)` | 15.717 | 1.665 | 14.223 | 0.277 |
+| `median(-2,x,2)` | 18.084 | 1.664 | 14.841 | 0.278 |
+| `clamp(x,-2,2)` | 17.397 | 1.682 | 13.770 | 0.272 |
+| `x` (control) | 1.623 | 1.648 | 0.247 | 0.265 |
+
+Each affected incremental build dropped both solver queries. All four
+cases finished sooner in every measured pair in both modes. The control
+needed no solver in either version. Its medians rose and each version
+finished first in 15 of 30 pairs per mode. These examples isolate solver
+startup and checking. They do not establish a general build advantage
+or a comparison with another language.
+
+Each mode and case had one warmup pair and 30 measured pairs with
+balanced, shuffled order on logical CPU 26 of a shared i9-14900HX.
+Every pair produced identical executable bytes, checked on seven inputs.
+See the [samples](../evaluation/builds/history/selections/timings.csv),
+[hashes and summaries](../evaluation/builds/history/selections/run.json)
+and [replay tests](../evaluation/builds/test_selections.py).
+
+To repeat, save the `kern` binary from the linked revision as `baseline`,
+build the current compiler and run from the repository root.
+
+```sh
+make -j1 kern solver
+taskset -c 26 python3 -m evaluation.builds.selections ./baseline build/selection-run
+python3 -m unittest evaluation.builds.test_selections
+```
+
 ### Dividing by a square or product
 
 A square of a nonzero integer is at least one. This example needs no

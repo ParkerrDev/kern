@@ -244,6 +244,17 @@ theorem median_monotone {a b c x y z : Int} (ax : a ≤ x) (by' : b ≤ y) (cz :
   unfold median
   omega
 
+theorem extrema_exclude {a b k : Int} (ha : a ≠ k) (hb : b ≠ k) :
+    min a b ≠ k ∧ max a b ≠ k := by
+  omega
+
+theorem selections_exclude {a b c k : Int} (ha : a ≠ k) (hb : b ≠ k) (hc : c ≠ k) :
+    median a b c ≠ k ∧ min (max a b) c ≠ k := by
+  unfold median
+  obtain ⟨lo, hi⟩ := extrema_exclude ha hb
+  have lower := (extrema_exclude hi hc).1
+  exact ⟨(extrema_exclude lo lower).2, lower⟩
+
 theorem one_outlier (a b c : Int) :
     min a b ≤ median a b c ∧ median a b c ≤ max a b := by
   unfold median

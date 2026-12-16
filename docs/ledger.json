@@ -33719,7 +33719,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "3427b081878f006927e624b8574aa68d523ee6b176e29a2e9be78284d7b79c23"
+      "sha256": "9a27324a22e67f4c616d38953ece6ce5e96d6ea170e3cf1ecfc636a27a1815f8"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -34324,7 +34324,7 @@
     "orderModel": {
       "label": "Finite order model and coverage proof",
       "path": "proofs/Order.lean",
-      "sha256": "5923bb9038e11634f52af1e069e062b26b572f16993a57a8fabaf5a20e1421a4"
+      "sha256": "6084dadd973b8fc5d9ec4a96e8da2a0c2d57af8edc293d569e9cbef0fca535e3"
     },
     "orderCrosscheck": {
       "label": "Seeded order proofs compared with Z3",
@@ -39464,7 +39464,7 @@
     "sessionTests": {
       "label": "Solver activity and cache fault tests",
       "path": "tests/session.py",
-      "sha256": "0c15f39522c5911a78dd40d56794c9c67fc0b5b2d4e1e5745e658a2ac7e4d92b"
+      "sha256": "30f9252e16cb127ba5fd7417698fb3e24cab6289f682d55eda4998c86a8df451"
     },
     "sessionRun": {
       "label": "48 public cache cases per target",

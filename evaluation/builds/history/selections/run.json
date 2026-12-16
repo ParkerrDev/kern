@@ -1,0 +1,83 @@
+{
+  "csv_sha256": "8b6b5876404aeae70b0e89d0434fffc0b797d8de60419621a3ff0533bad4b345",
+  "current_compiler_sha256": "a3db24bb2646ea66d73b6414812e3a10dd496fd90d9aa03444939277c9953fa5",
+  "logical_cpu": 26,
+  "nice": 18,
+  "previous_compiler_sha256": "5114f3b38ffcb6c5af4885f3a184c66148b4633cb2ea63561a6d87f7adfda4db",
+  "runner_sha256": "c3e4a350d8aa744339b32d81255ffb7f64d64dcfc237b37c144718901bb727c1",
+  "scored": false,
+  "session_runner_sha256": "6c616465e11ae7eeeb1e87737d03506a6976e4bd875f69a9e61085281b73f742",
+  "solver_sha256": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa",
+  "summary": [
+    [
+      "process",
+      "minimum",
+      16075915.0,
+      1642584.0,
+      30
+    ],
+    [
+      "process",
+      "maximum",
+      15716958.0,
+      1664572.5,
+      30
+    ],
+    [
+      "process",
+      "median",
+      18083816.0,
+      1664412.0,
+      30
+    ],
+    [
+      "process",
+      "clamp",
+      17396587.5,
+      1682102.0,
+      30
+    ],
+    [
+      "process",
+      "control",
+      1623452.5,
+      1648222.5,
+      15
+    ],
+    [
+      "incremental",
+      "minimum",
+      13784666.0,
+      273668.0,
+      30
+    ],
+    [
+      "incremental",
+      "maximum",
+      14222701.5,
+      277312.5,
+      30
+    ],
+    [
+      "incremental",
+      "median",
+      14840947.0,
+      277915.5,
+      30
+    ],
+    [
+      "incremental",
+      "clamp",
+      13769745.5,
+      271820.5,
+      30
+    ],
+    [
+      "incremental",
+      "control",
+      246637.0,
+      265039.5,
+      15
+    ]
+  ]
+}

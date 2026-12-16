@@ -1338,11 +1338,10 @@ extrema_result:
     mov r10,[r13]
     cat rax,r8,r9,space,r10,shut
     call integer
-    cmp qword ptr [r12+KNOWN],0
-    je 5f
-    cmp qword ptr [r13+KNOWN],0
-    je 5f
-    mov qword ptr [rax+KNOWN],1
+    ordinary_range r12,ecx
+    jne 5f
+    ordinary_range r13,ecx
+    jne 5f
     mov r8,[r12+LO]
     mov r9,[r12+HI]
     test ebx,ebx
@@ -1358,7 +1357,20 @@ extrema_result:
     cmovl r9,[r13+HI]
 4:  mov [rax+LO],r8
     mov [rax+HI],r9
+    call selection_facts
+    mov [rax+KNOWN],rcx
 5:  ret
+
+# A selection returns one operand unchanged. Only exclusions shared by
+# all possible operands survive. Include facts implied by each interval.
+selection_facts:
+    mov rdi,r12
+    call divisor_facts
+    mov r8,rcx
+    mov rdi,r13
+    call divisor_facts
+    and rcx,r8
+    ret
 
 str median_name, "v_median"
 str median_term, "(k_median "
@@ -1417,12 +1429,19 @@ median_expr:
     call integer
     mov rbx,rax
     # Median is monotone in each of the three arguments.
-    mov rcx,[r12+KNOWN]
-    and rcx,[r13+KNOWN]
-    and rcx,[r14+KNOWN]
-    jz 3f
+    ordinary_range r12,ecx
+    jne 3f
+    ordinary_range r13,ecx
+    jne 3f
+    ordinary_range r14,ecx
+    jne 3f
     median_bound LO
     median_bound HI
-    mov qword ptr [rbx+KNOWN],1
+    call selection_facts
+    mov r8,rcx
+    mov rdi,r14
+    call divisor_facts
+    and rcx,r8
+    mov [rbx+KNOWN],rcx
 3:  mov rax,rbx
     done
