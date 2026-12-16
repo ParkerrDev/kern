@@ -91,7 +91,7 @@ used. [C](smoothing/candidate.c) can read the terminator and
 The new program is 20 bytes smaller but costs 13 more source tokens.
 Its 161 tokens fit the matched 171-token C program and exceed both
 the 158-token C control and the [original 155-token C program](../field/programs/smoothing/main.c).
-Keep the shorter Metal control for the stricter source budget.
+Two [later versions](smoothing) fit the original budget at 153 and 142 tokens.
 
 At 256 the paired ratios against the Metal control were 1.002 and
 0.973. At 4,096 they were 0.925 and 0.919, with 22 wins out of 24.

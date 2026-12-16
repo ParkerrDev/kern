@@ -17,6 +17,10 @@ def check(work, task):
     records = dict(read(1)["programs"][task])
     if task == "variation":
         records.update(read(1, "vector")["programs"][task])
+    replay(work, task, records)
+
+
+def replay(work, task, records):
     rows = samples(task)
     for name, record in records.items():
         src = work / name

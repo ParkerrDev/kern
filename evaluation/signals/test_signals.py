@@ -38,7 +38,7 @@ class Signals(unittest.TestCase):
             sys.path.pop(0)
         with tempfile.TemporaryDirectory() as tmp:
             replay_model(Path(tmp), "AdjacentSignals", {
-                "propext, Quot.sound": "variation smooth start",
+                "propext, Quot.sound": "variation smooth start complete direct nonnegative",
                 "propext, Classical.choice, Quot.sound": "slices",
                 "": "empty",
             })
@@ -77,34 +77,36 @@ class Signals(unittest.TestCase):
 
     def test_replies(self):
         for task in TASKS:
-            rows = samples(task)
-            src = HERE / task / "candidate.kn"
-            self.assertEqual(subprocess.check_output(["build/metalfmt", src]), src.read_bytes())
-            with tempfile.TemporaryDirectory(dir="build") as tmp:
-                exe = Path(tmp) / "signal"
-                single = Path(tmp) / "single.kn"
-                text = src.read_text().replace("    say(total);", "")
-                single.write_text(text.replace("pos += 1;", "say(total); total = 0; pos += 1;"))
-                for tool, arch, runner in (("./metal", "x86_64", []),
-                                           ("./metal-cross", "aarch64", ["qemu-aarch64-static"])):
-                    for flags in ([], ["--opt"]):
-                        for path in (single, src):
-                            cmd = [tool, "build", path, "--io", "--target", arch, *flags, "-o", exe]
-                            subprocess.run(cmd, check=True, timeout=20)
-                            image = digest(exe)
-                            subprocess.run([*cmd, "--map"], check=True, timeout=20)
-                            self.assertEqual(image, digest(exe))
-                            if arch == "x86_64" and flags and path == src:
-                                data = read(1)
-                                if data["metal"] == digest(Path("metal")):
-                                    self.assertEqual(image, data["programs"][task]["candidate.kn"]["artifact"])
-                            for batch in batched(rows, 512):
-                                args, values = zip(*batch, strict=True)
-                                expected = values if path == single else [sum(values)]
-                                result = subprocess.run([*runner, exe, *args], capture_output=True,
-                                                        timeout=20, check=True)
-                                self.assertEqual(result.stderr, b"")
-                                self.assertEqual(result.stdout, "".join(f"{x}\n" for x in expected).encode())
-                        bad = subprocess.run([*runner, exe, "99", "0"*257], capture_output=True, timeout=10)
-                        self.assertEqual((bad.returncode, bad.stdout), (2, b""))
-                        self.assertIn(b"task failed", bad.stderr)
+            check_replies(self, task, HERE / task / "candidate.kn", read(1))
+
+
+def check_replies(self, task, src, data):
+    rows = samples(task)
+    self.assertEqual(subprocess.check_output(["build/metalfmt", src]), src.read_bytes())
+    with tempfile.TemporaryDirectory(dir="build") as tmp:
+        exe = Path(tmp) / "signal"
+        single = Path(tmp) / "single.kn"
+        text = src.read_text().replace("    say(total);", "")
+        single.write_text(text.replace("pos += 1;", "say(total); total = 0; pos += 1;"))
+        for tool, arch, runner in (("./metal", "x86_64", []),
+                                   ("./metal-cross", "aarch64", ["qemu-aarch64-static"])):
+            for flags in ([], ["--opt"]):
+                for path in (single, src):
+                    cmd = [tool, "build", path, "--io", "--target", arch, *flags, "-o", exe]
+                    subprocess.run(cmd, check=True, timeout=20)
+                    image = digest(exe)
+                    subprocess.run([*cmd, "--map"], check=True, timeout=20)
+                    self.assertEqual(image, digest(exe))
+                    if arch == "x86_64" and flags and path == src:
+                        if data["metal"] == digest(Path("metal")):
+                            self.assertEqual(image, data["programs"][task][src.name]["artifact"])
+                    for batch in batched(rows, 512):
+                        args, values = zip(*batch, strict=True)
+                        expected = values if path == single else [sum(values)]
+                        result = subprocess.run([*runner, exe, *args], capture_output=True,
+                                                timeout=20, check=True)
+                        self.assertEqual(result.stderr, b"")
+                        self.assertEqual(result.stdout, "".join(f"{x}\n" for x in expected).encode())
+                bad = subprocess.run([*runner, exe, "99", "0"*257], capture_output=True, timeout=10)
+                self.assertEqual((bad.returncode, bad.stdout), (2, b""))
+                self.assertIn(b"task failed", bad.stderr)
