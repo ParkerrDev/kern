@@ -50,13 +50,43 @@ const {width, height, pixels} = cache.texture(frame, 1)
 
 `decode` runs synchronously. For large inputs, run it in a worker. The level above is 1 by 1. Omit the level for full resolution. A null deadline holds the last frame. Omit the times to retain every frame. The reader validates the entire reply before exposing it. Invalid images, missing frames and out-of-range levels raise `RangeError`. The pixel arrays share the returned packet and remain valid after another decode. Treat them as read-only. Their RGB values already include alpha in linear light, so a consumer expecting straight alpha needs a conversion.
 
+## Draw a cached frame on a canvas
+
+Build the playback stream above, then run `python3 -B -m rune.playback.canvas -o build/canvas.wasm`. The example uses the same `image` bytes as above and a page with a `<canvas>` element. Serve the module files and both Wasm builds from the same origin.
+
+```js
+import {createPlaybackWorker} from './rune/playback/cache.mjs'
+import {createFramePainter} from './rune/playback/canvas.mjs'
+
+const decoder = await createPlaybackWorker('./build/playback.wasm')
+let painter
+try {
+  const clip = await decoder.decode(image, {plays:1, times:[0.2, 0, 0.21, 2]})
+  painter = await createFramePainter('./build/canvas.wasm')
+  const canvas = document.querySelector('canvas')
+  canvas.width = 320
+  canvas.height = 160
+  const pixels = await painter.draw(clip, clip.samples[0].frame, {
+    width:canvas.width, height:canvas.height, nearest:true,
+  })
+  canvas.getContext('2d').putImageData(pixels, 0, 0)
+} finally {
+  painter?.close()
+  decoder.close()
+}
+```
+
+Keep the painter open to draw other samples. The [decoder](cache.mjs) transfers a private request to a worker and returns the complete cache. The [painter](canvas.mjs) copies only the selected mip into a single-image [Paint scene](../paint#rgba-images). It sends that scene to a second worker. The original image and cache stay usable. Await each draw before requesting the next to bound the queue. The caller chooses when to present each frame.
+
+The output defaults to the original dimensions. Pass smaller dimensions for images above 1,024 pixels on either side. Bilinear filtering chooses the smallest level that still covers the requested size. Nearest sampling starts at full resolution. Both must first fit the 512 by 512 compact image page, so very large sources can lose detail. The [Canvas build](canvas.py) uses the regular compact renderer and [converts the result](canvas.kn) from premultiplied linear color to straight sRGB. Its reply starts with `KAC1` and contains four bytes per pixel. The painter rejects untagged output from ordinary Paint. Transparent pixels become transparent black. Quantizing premultiplied channels to bytes loses precision at low alpha.
+
 ## Cache limits
 
 The image and timing limits match [the animation tasks](../animated#wire-format-and-bounds). Images are at most 16 MiB and 2,048 pixels per side. A request can contain 65,536 times. Decoded rectangles total at most 16,777,216 pixels. The cache holds up to 48 MiB of mip bytes. Two 2,048 by 2,048 chains fit. A third exceeds the limit. The task returns status 64 without a partial reply if it encounters a decoding error or runs out of cache space. Host stream limits apply separately.
 
 The native task reserves 146,140,368 bytes including the cache and codec buffers. This excludes host streams and any Paint pages. Resident memory depends on the pages touched. The codecs share a scratch buffer for GIF indices, APNG payloads and VP8L pixels. [The reducer](cache.kn) builds each chain in its final slot while the separate canvas keeps straight-alpha pixels for later blends and disposal.
 
-The decoder follows Rune's [APNG behavior](../apng#color-and-interlacing), including overlapping restores and narrow interlaced updates. The GIF scanner is permissive about trailing data. A successful draw does not certify file integrity. This is a bounded eager cache. The [playback controls](../transport) let multiple views step through a complete cache independently. A streaming worker, eviction, lossy WebP, 16-bit PNG and color profiles remain open.
+The decoder follows Rune's [APNG behavior](../apng#color-and-interlacing), including overlapping restores and narrow interlaced updates. The GIF scanner is permissive about trailing data. A successful draw does not certify file integrity. This is a bounded eager cache. The [playback controls](../transport) let multiple views step through a complete cache independently. Incremental decoding, eviction, lossy WebP, 16-bit PNG and color profiles remain open.
 
 ## Wire format
 
@@ -78,12 +108,18 @@ The [reference capture](capture.py) uses the [pinned Rune source](https://github
 | Lossless WebP | 8 | 23 |
 | Total | 62 | 176 |
 
-A [Node replay](test_web.mjs) reconstructs every WebAssembly reply from the JavaScript views and checks its hash against the same reference. It also checks still images, 65,536 samples, malformed cache metadata and late PNG checksum failures. Browser execution and rendering from these views remain open.
+A [Node replay](test_web.mjs) reconstructs every WebAssembly reply from the JavaScript views and checks its hash against the same reference. It also checks still images, 65,536 samples, malformed cache metadata and late PNG checksum failures.
+
+The [browser replay](browser.py) ran locally on Linux in Chromium 159.0.8154.58, Firefox 162.0 and WebKit 27.2. Each engine matched 186 cache hashes and rejected 46 invalid requests. The [worker checks](browser.mjs) compared 848 scene packets and straight-alpha `ImageData` results against the Python scene encoder, native x86-64 Paint and a separate Python conversion. These cover 176 original frames, 548 timed draws and 124 resizes. Eight extra draws exercise the compact page limit with strips up to 2,048 pixels. Readback from Canvas checks every alpha value and opaque RGB. Translucent RGB can change during Canvas storage.
+
+The [channel test](test_canvas.py) covers all 65,536 combinations of a color byte and an alpha byte. The three engines, native Linux x86-64 and emulated Linux Arm64 matched the binary32 conversion. Its output was within one byte value of the binary64 sRGB equations. The image comparisons test compatibility with Metal's Paint implementation. Physical devices, Safari, hardware presentation and performance remain unverified. These local checks are unscored.
+
+To replay with Playwright and the selected engines installed, run `METALLANG_WEB_ENGINES=chromium,firefox,webkit python3 -B -m rune.playback.browser` after `make -j1 kern kern-cross`. The test intercepts requests locally. It uses system Chromium when available and defaults to Chromium alone.
 
 The full cache requests cover 801 mip levels. Reverse and sparse requests add 548 samples. Each target matched 186 replies and rejected 46 malformed or unsupported inputs with zero output. Linux x86-64 ran locally. Linux Arm64 ran under QEMU. Unicorn ran the actual stream entries embedded in four macOS and Windows executables, excluding platform startup and file handling. Native runs on those five targets are still needed.
 
 ```sh
-python3 -B -m unittest rune.playback.test_cache rune.playback.test_web
+python3 -B -m unittest rune.playback.test_cache rune.playback.test_web rune.playback.test_canvas
 python3 -B tests/animation_proofs.py
 python3 -B -m rune.playback.kits -o build/playback-kits --archive build/playback.zip
 python3 -B build/playback-kits/replay.py
@@ -97,4 +133,4 @@ The builder links every target twice and checks the embedded module against the 
 python3 -B -m rune.playback.capture --check --upstream path/to/rune --image path/to/libimage-HASH.rlib
 ```
 
-[Playback.lean](../../proofs/Playback.lean) models a forward scan over marked frames and fixed-stride chain storage. It proves exact membership, unique ordered IDs, bounds on the index table, disjoint slots, the capacity check and the maximum chain size. It assumes correctly marked samples and valid dimensions. It leaves parsing, pixel arithmetic, the compiler and the correspondence between the model and the implementation outside the proof.
+[Playback.lean](../../proofs/Playback.lean) models a forward scan over marked frames and fixed-stride chain storage. It proves exact membership, unique ordered IDs, bounds on the index table, disjoint slots, the capacity check and the maximum chain size. It also bounds the reductions needed to fit the compact page, the scene packet size and the four-byte output cursor. It assumes correctly marked samples and valid dimensions. It leaves parsing, pixel arithmetic, the compiler and the correspondence between the model and the implementation outside the proof.

@@ -1,5 +1,5 @@
 // The same KAT1 request and KAB1 cache used by playback/protocol.py.
-import {loadMetalStream} from '../../docs/web/metal.mjs'
+import {createMetalStreamWorker, loadMetalStream} from '../../docs/web/metal.mjs'
 
 const maxImage = 16 << 20
 const maxSide = 2048
@@ -111,17 +111,30 @@ export function readPlayback(bytes) {
   })
 }
 
+function checkedCache({status, fault, output}, count) {
+  if (fault) throw new Error('Playback module fault')
+  if (status !== 0) throw new RangeError('Playback rejected the request with status ' + status)
+  const cache = readPlayback(output)
+  if (cache.samples.length !== count) throw new RangeError('Playback sample count mismatch')
+  return cache
+}
+
 export async function loadPlayback(source) {
   const stream = await loadMetalStream(source)
   return (image, options) => {
     const request = playbackRequest(image, options)
-    const {status, fault, output} = stream.run(request, maxReply)
-    if (fault) throw new Error('Playback module fault')
-    if (status !== 0) throw new RangeError('Playback rejected the request with status ' + status)
-    const cache = readPlayback(output)
-    if (cache.samples.length !== new DataView(request.buffer).getUint32(12, true)) {
-      throw new RangeError('Playback sample count mismatch')
-    }
-    return cache
+    return checkedCache(stream.run(request, maxReply), new DataView(request.buffer).getUint32(12, true))
+  }
+}
+
+export async function createPlaybackWorker(source) {
+  const stream = await createMetalStreamWorker(source)
+  return {
+    close:stream.close,
+    async decode(image, options) {
+      const request = playbackRequest(image, options)
+      const count = new DataView(request.buffer).getUint32(12, true)
+      return checkedCache(await stream.runTransferred(request, maxReply), count)
+    },
   }
 }

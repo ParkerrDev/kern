@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {loadMetalStream} from '../../docs/web/metal.mjs'
+import {paintRequest} from './canvas.mjs'
 import {loadPlayback, playbackRequest, readPlayback} from './cache.mjs'
 
 const dir = process.argv[2]
@@ -97,6 +98,15 @@ assert.equal(cache.samples[3].deadline, null)
 const last = cache.texture(2, 1).pixels
 assert.equal(last.buffer, bytes.buffer)
 assert.equal(last.byteOffset, bytes.byteOffset + bytes.length - 4)
+const scene = Buffer.from(paintRequest(cache, 2, {width:1, height:1}))
+assert.equal(scene.toString('ascii', 0, 4), 'KRS4')
+assert.equal(scene.length, 49 + 4 + 128)
+assert.ok(scene.subarray(49, 53).equals(last))
+assert.equal(paintRequest(cache, 2, {width:1, nearest:true}).length, 49 + 8 + 128)
+for (const options of [{width:0}, {height:1.5}, {width:1025}, {height:NaN}, {nearest:1}]) {
+  assert.throws(() => paintRequest(cache, 2, options), RangeError)
+}
+assert.throws(() => paintRequest(cache, 1), RangeError)
 assert.throws(() => cache.texture(1), RangeError)
 assert.throws(() => cache.texture(2, 2), RangeError)
 assert.throws(() => readPlayback(bytes.subarray(1)), RangeError)

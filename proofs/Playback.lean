@@ -72,4 +72,26 @@ theorem capacity (w h : Nat) (x : w ≤ 2048) (y : h ≤ 2048) :
     space 11 w h ≤ 22369620 := by
   exact scratch 11 w h x y
 
+/- A compact Paint page holds 512 texels per side. Two reductions
+   suffice for any valid image, including narrow strips. -/
+theorem page (w : Nat) (x : w ≤ 2048) :
+    max 1 (max 1 (w/2) / 2) ≤ 512 := by
+  omega
+
+/- The 49-byte prefix includes the unused glyph texel and page sizes.
+   The final 128-byte draw record occupies the rest of the packet. -/
+theorem packet (w h : Nat) (x : w ≤ 512) (y : h ≤ 512) :
+    49 + 4 * (w * h) + 128 ≤ 1048753 := by
+  have := Nat.mul_le_mul x y
+  omega
+
+/- The cursor starts at byte zero and advances by a complete pixel.
+   The fourth byte holds alpha. The KAC1 tag precedes the output. -/
+theorem canvasStep (i w h : Nat) (x : w ≤ 1024) (y : h ≤ 1024)
+    (live : 4 * i < 4 * (w * h)) :
+    4 * i + 3 < 4 * (w * h) ∧ 4 * i + 4 = 4 * (i + 1) ∧
+    4 * (i + 1) ≤ 4 * (w * h) ∧ 4 + 4 * (w * h) ≤ 4194308 := by
+  have := Nat.mul_le_mul x y
+  omega
+
 end Playback

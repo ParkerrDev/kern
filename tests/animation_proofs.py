@@ -93,13 +93,15 @@ if __name__ == "__main__":
             work,
             "Playback",
             {
-                STANDARD: "ordered unique guard",
-                "propext, Quot.sound": "membership within halves scratch capacity",
+                STANDARD: "ordered unique guard canvasStep",
+                "propext, Quot.sound": "membership within halves scratch capacity page packet",
                 "propext": "indexSpace",
                 "": "separate",
             },
         )
         reject_variants(work, "Playback", [
+            ("49 + 4 * (w * h) + 128", "49 + 4 * (w * h) + 129"),
+            ("live : 4 * i < 4 * (w * h)", "live : 4 * i ≤ 4 * (w * h)"),
             ("stride ≤ cap - offset i stride", "stride < cap - offset i stride"),
             ("max 1 (w/2) ≤ 2^n", "max 1 (w/2) < 2^n"),
         ])

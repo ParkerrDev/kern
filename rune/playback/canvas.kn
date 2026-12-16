@@ -1,0 +1,25 @@
+  # Paint stores sRGB bytes for premultiplied linear light. ImageData
+  # needs straight sRGB. Keep the alpha byte and canonicalize zero alpha.
+  proc canvas_output(pixels) {
+    var pos = 0;
+    while pos < 4 * pixels {
+      let alpha = frame[pos + 3];
+      if alpha == 0 {
+        store32(frame, pos, 0);
+      } else {
+        if alpha < 255 {
+          let a = f32(alpha) / f32(255);
+          frame[pos] = encode(decode(frame[pos]) / a);
+          frame[pos + 1] = encode(decode(frame[pos + 1]) / a);
+          frame[pos + 2] = encode(decode(frame[pos + 2]) / a);
+        }
+      }
+      pos += 4;
+    }
+    # Tag straight output so a regular Paint module cannot silently
+    # supply premultiplied color to the browser.
+    store32(packet, 0, 826491211);  # KAC1
+    write(1, packet, 0, 4);
+    write(1, frame, 0, pos);
+    return 0;
+  }
