@@ -33968,7 +33968,7 @@
     "namesAsm": {
       "label": "Scope and lexer test harness",
       "path": "tests/names.s",
-      "sha256": "43dadd094ac6338cc41442249cba10e10575e6d17cefea1c79475e79ada593e5"
+      "sha256": "3736804cac7d940d80eb9a8ad172ae65ed8d939fff534c7bd92cbe85164328cd"
     },
     "scaleDriver": {
       "label": "Generated dependency chains and CLI builds",

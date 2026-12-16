@@ -80,6 +80,24 @@ name_test:
     call next
     cmp [tok],r12
     jne .Ltest_fail
+    # In task mode the lookup result is the token itself. End every
+    # prefixed spelling, including its NUL, right at the protected page.
+    cmp qword ptr [task_mode],0
+    je .Ltest_eof
+    lea rcx,[r13+2]
+    mov edi,offset .Lguard
+    sub rdi,rcx
+    mov rsi,[lexeme]
+    mov [lexeme],rdi
+    rep movsb
+    mov r8,[cursor]
+    call task_keyword
+    cmp rax,r12
+    jne .Ltest_fail
+    cmp r8,[cursor]
+    jne .Ltest_fail
+    mov dword ptr [.Lguard-4],0x00785f76
+.Ltest_eof:
     call next
     cmp qword ptr [tok],0
     jne .Ltest_fail

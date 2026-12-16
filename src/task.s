@@ -176,6 +176,9 @@ borrow_name: .asciz "v_borrow"
     .byte \token-ID,.Lend\@-.Lword\@
 .Lword\@: .asciz "\spelling"
 .Lend\@:
+    .if .Lend\@-.Lword\@ < 3
+        .error "keyword lookup requires at least two letters"
+    .endif
 .endm
 .balign 2
 keywords:
@@ -406,15 +409,23 @@ task_keyword:
     ja .Lidentifier
     cmp byte ptr [r10+1],0
     je .Lidentifier
+    # The second byte is nonzero, so the third byte is readable even
+    # for a two-letter name. All keyword spellings have at least two bytes.
+    movzx edx,word ptr [r10+1]
     movzx r11d,word ptr [keywords+rax*2]
     add r11,offset keywords
 .Lkeyword_next:
     cmp byte ptr [r11],0
     je .Lidentifier
-    lea rdi,[r10+1]
-    lea rsi,[r11+3]
+    cmp dx,[r11+3]
+    jne .Lkeyword_skip
+    test dh,dh
+    jz .Lkeyword_hit
+    lea rdi,[r10+3]
+    lea rsi,[r11+5]
     call streq
     je .Lkeyword_hit
+.Lkeyword_skip:
     movzx eax,byte ptr [r11+1]
     lea r11,[r11+rax+2]
     jmp .Lkeyword_next
