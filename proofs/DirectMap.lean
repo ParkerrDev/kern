@@ -868,4 +868,36 @@ theorem tagPair (home distance : Nat) (large : 8 ≤ cap) (inside : home < cap)
     rw [wrap 2 (by decide), wrap 3 (by decide), wrap 4 (by decide)]
     repeat' first | split | omega
 
+/- With two 40-bit replies the high eight bytes include three bytes
+   of the old first answer. A fresh five-byte store replaces all three.
+   Equality of the second keys suffices for the other five bytes. -/
+theorem repeatColumn (f : Spec) (a b c d : Nat) (same : b = d)
+    (first : encoded (f a) < 2^40) (second : encoded (f b) < 2^40)
+    (fresh : encoded (f c) < 2^40) :
+    let prior := encoded (f a) + 2^40 * encoded (f b)
+    let tail := prior / 2^16 % 2^64
+    prior % 2^16 + 2^16 * tail = prior ∧
+    encoded (f c) + 2^40 * (tail / 2^24) = encoded (f c) + 2^40 * encoded (f d) ∧
+    encoded (f c) + 2^40 * (tail / 2^24) < 2^80 := by
+  subst d
+  dsimp only
+  omega
+
+/- A partial row already has the second reply. Advancing one slot
+   plus the padding and skipping that stored reply reaches the next row.
+   Both full-width accesses end within the validated buffers. -/
+theorem repeatStep {len start rows stride out stop j : Nat}
+    (valid : MapRows.Range len start rows stride) (fits : len ≤ 2^29)
+    (space : out+10*rows ≤ stop) (active : j < rows) :
+    let pos := start+j*stride
+    let dst := out+j*10
+    pos+4+(stride-8)+4 = start+(j+1)*stride ∧
+    dst+5+5 = out+(j+1)*10 ∧ pos+8 ≤ len ∧ dst+2+8 ≤ stop ∧
+    j+1 < 2^63 := by
+  have bounds := pairStride valid fits space active
+  have strideMin := valid.2.1
+  dsimp only
+  rw [Nat.add_mul, Nat.one_mul]
+  omega
+
 end DirectMap

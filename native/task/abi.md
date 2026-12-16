@@ -410,6 +410,18 @@ the ordinary search retries that query from home and handles all
 remaining queries. On entering this search, R10D is free to cache the
 end of the current scalar tail.
 
+On displaced maps with a live zero key, x86-64 can also reuse replies
+for two-key rows. If the first two rows share a second key, the short
+search computes the first row normally. It copies ten reply bytes while
+both keys match that row. When only the second key remains equal, it
+copies the last eight bytes and recomputes the first five. The latter
+store overwrites all three overlapping bytes. A changed second key ends
+reuse before writing that row. A switch to general probing restores the
+remaining row count and width. During a partial copy it retries both
+keys. During the original row it retries only the pending keys.
+The [repeated column study](../../evaluation/micro/map_column.md)
+records the tradeoffs.
+
 After committing a row on the collision path, `put32s` can replace key
 zero at the cached index when the tag is live. For other keys it checks
 the adjacent slot and then one past home for a replacement. If the latter

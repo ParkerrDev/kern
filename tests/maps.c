@@ -408,6 +408,37 @@ static int tag_distance(Byte *t) {
     return 0;
 }
 
+// Both buffers end at guard pages. Change the repeated key or force
+// the general search in either column, including on the first row.
+static int repeated_column(Byte *t) {
+    Word keys[]={0,8,6,32,48};
+    Word values[]={0,0xffffffff,0,0x12345678,0};
+    if (reset32(t,8,8) || put32(t,8,0,0) || put32(t,8,8,0xffffffff) ||
+        put32(t,8,16,4) || put32(t,8,24,6) || put32(t,8,32,0x12345678)) return 103;
+    for (Word rows=1; rows<=9; ++rows) for (Word stride=8; stride<=19; ++stride) {
+        Word len=(rows-1)*stride+8;
+        Byte *s=source+2*PAGE-len, *d=target+2*PAGE-10*rows;
+        Word a[]={2,stride,rows,0,len,(Word)s,0,10*rows,(Word)d};
+        for (Word mode=0; mode<5; ++mode) for (Word stop=0; stop<=rows; ++stop)
+        for (Word deep=0; deep<=rows; ++deep) for (Word run=0; run<=rows; ++run) {
+            for (Word i=0; i<rows; ++i) {
+                Word j=i==deep ? 3 : i<run ? 0 : (i-run+1)%2, k=i<stop ? mode : (mode+1)%5;
+                little(s+i*stride,keys[j] | (keys[k]<<32));
+                for (Word b=0; b<10; ++b) d[10*i+b]=0xad;
+            }
+            if (get32s(t,a)!=(long)(10*rows)) return 104;
+            for (Word i=0; i<rows; ++i) for (Word col=0; col<2; ++col) {
+                Word q=col ? (i<stop ? mode : (mode+1)%5) : (i==deep ? 3 : i<run ? 0 : (i-run+1)%2);
+                Byte *p=d+10*i+5*col;
+                if (p[0]!=(q!=2 && q!=4)) return 105;
+                for (Word b=0; b<4; ++b)
+                    if (p[1+b]!=(Byte)(values[q]>>(8*b))) return 106;
+            }
+        }
+    }
+    return 0;
+}
+
 static int queries(void) {
     if (protect(target,PAGE,0) || protect(target+2*PAGE,PAGE,0)) return 47;
     // Exercise both sides of every wrap. Tiny spans have no vector start.
@@ -431,6 +462,8 @@ static int queries(void) {
     if (check_prefix) return check_prefix;
     int check_distance=tag_distance(mem+PAGE-16-8*8);
     if (check_distance) return check_distance;
+    int repeated=repeated_column(mem+PAGE-16-8*8);
+    if (repeated) return repeated;
     int check_stride=strided(mem+PAGE-16-8*8);
     if (check_stride) return check_stride;
     for (Word pairs=1; pairs<=3; ++pairs) {

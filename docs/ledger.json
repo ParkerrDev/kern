@@ -17253,6 +17253,13 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapColumn",
+          "mapColumnCode",
+          "mapColumnBuild",
+          "mapColumnTests",
+          "mapColumnTable",
+          "mapColumnPrograms",
+          "mapColumnSamples",
           "mapTagPair",
           "mapTagPairCode",
           "mapTagPairTests",
@@ -17552,6 +17559,13 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapColumn",
+          "mapColumnCode",
+          "mapColumnBuild",
+          "mapColumnTests",
+          "mapColumnTable",
+          "mapColumnPrograms",
+          "mapColumnSamples",
           "mapTagPair",
           "mapTagPairCode",
           "mapTagPairTests",
@@ -17851,6 +17865,13 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapColumn",
+          "mapColumnCode",
+          "mapColumnBuild",
+          "mapColumnTests",
+          "mapColumnTable",
+          "mapColumnPrograms",
+          "mapColumnSamples",
           "mapTagPair",
           "mapTagPairCode",
           "mapTagPairTests",
@@ -33667,7 +33688,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "d7b6775e15d032f4fb2192c8db0fa3e403eacb5d772195de4d7ef88ae2c14f4d"
+      "sha256": "951d4d5fda670699397eb9b48260d8bc43db5a0121bc1461898f3e0817c43562"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -33792,7 +33813,7 @@
     "directModel": {
       "label": "Displacement and direct lookup",
       "path": "proofs/DirectMap.lean",
-      "sha256": "02f6d8dbce3ebc9be930e586f748dfe149413cbc436c16c70c8c964b0ca24ae5"
+      "sha256": "cd048a3cba2dc94c7946917cec0e84ebadd9987318aa8aec54dda9e7b23e0e40"
     },
     "directTests": {
       "label": "Map transitions, shifts and masks",
@@ -36819,6 +36840,41 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "mapColumn": {
+      "label": "Repeated columns in map lookups",
+      "path": "evaluation/micro/map_column.md",
+      "sha256": "9b2e7814295ff8afc6a52813768811a0dd67986f4d3d0e1aa10acdc154f90d3c"
+    },
+    "mapColumnCode": {
+      "label": "Measure and replay repeated columns",
+      "path": "evaluation/micro/map_column.py",
+      "sha256": "ebaa6c13be0305bba159f32dd2e4fd26df8ba35a82f8fdf2612212afbe7e8a24"
+    },
+    "mapColumnBuild": {
+      "label": "Rebuild the measured reader",
+      "path": "evaluation/micro/map_column_build.py",
+      "sha256": "f6ae592143728af708111cc3c4098c7bbe9cc40481e34e76b7079d24d90f9559"
+    },
+    "mapColumnTests": {
+      "label": "Verify repeated columns and measurements",
+      "path": "evaluation/micro/test_map_column.py",
+      "sha256": "a75dd7952bce9856e15148ea79affb51506a83d68ca885de8c11ee17dfd4538d"
+    },
+    "mapColumnTable": {
+      "label": "Repeated column comparisons",
+      "path": "evaluation/micro/history/map_column/comparisons.csv",
+      "sha256": "257c56fdde42aaf52979186dcdc9c5d65efcfdc7958c95ee0ff9c239384d044f"
+    },
+    "mapColumnPrograms": {
+      "label": "Repeated column programs and host conditions",
+      "path": "evaluation/micro/history/map_column/programs.json",
+      "sha256": "a7c34e496542db28da4e82d4576f6503e1535199aa958852158b20849329c634"
+    },
+    "mapColumnSamples": {
+      "label": "Repeated column timing samples",
+      "path": "evaluation/micro/history/map_column/samples.xz",
+      "sha256": "e3c7052ea625795de9c3129f556a843daa15a33fb3f09c1159ed0273f6e2b29a"
+    },
     "mapTagPair": {
       "label": "Lookup pairs around the zero tag",
       "path": "evaluation/micro/map_tag_pair.md",
@@ -38122,7 +38178,7 @@
     "mapGuard": {
       "label": "Protected map storage",
       "path": "tests/maps.c",
-      "sha256": "e1de552313cdcd9ccfa2e7aaf62148a8d9f00202536fc3ffde9c774f1799820b"
+      "sha256": "7fb5e9558ef8625d534002c941cfb820ff44534ed5480a90038fe386221a553b"
     },
     "mapExample": {
       "label": "Count 32-bit words",
@@ -38217,7 +38273,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "6ef50a2fb479338de59189b21b980181ff1848b269f90b2f82137d86e0390417"
+      "sha256": "7850123750a2be7fb10bb9da20b79dd800e7c0987a750816fa25c66113b6419b"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -38262,7 +38318,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "7effe2c1aca451981e29ad4e30aa561d691e85fc780f0b106165620dcadc9942"
+      "sha256": "504eb5ae14dd82ec503e72229eef7f5f605f589226b939080e160d38f0a66831"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -39542,7 +39598,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "6ef50a2fb479338de59189b21b980181ff1848b269f90b2f82137d86e0390417"
+      "sha256": "7850123750a2be7fb10bb9da20b79dd800e7c0987a750816fa25c66113b6419b"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

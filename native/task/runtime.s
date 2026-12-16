@@ -3116,11 +3116,8 @@ tx_get32s:
     pxor xmm3,xmm3
     mov r10d,[rdi-12]
     dec r10d
-    js .Lquery_displaced
-    lea r9d,[r10+1]
-    and r9d,esi
-    # With a live zero tag, try the exact zero slot or skip it at home.
-    # Cache the masked successor for either of the first two probes.
+    jns .Lquery_setup
+    jmp .Lquery_displaced
 .Lquery_near_row:
     mov r11,r13
 .Lquery_near:
@@ -3145,8 +3142,8 @@ tx_get32s:
     jnz .Lquery_near
     add rbx,r14
     dec r12
-    jnz .Lquery_near_row
-    jmp .Lquery_done
+    jg .Lquery_near_row
+    jmp .Lquery_finish
 .Lquery_neighbor:
     # A mismatching query cannot be zero. Skip the tagged slot before
     # interpreting a zero low word as a vacancy, including on wrap.
@@ -3300,7 +3297,7 @@ tx_get32s:
     # zero or one, the next eligible slot is at offset three.
 .Lquery_third:
     cmp esi,7
-    jb .Lquery_probe
+    jb .Lquery_retry
     mov ecx,r10d
     sub ecx,edx
     and ecx,esi
@@ -3327,7 +3324,7 @@ tx_get32s:
     test ecx,ecx
     cmovz r8d,edx
     cmp r8d,edx
-    jne .Lquery_probe
+    jne .Lquery_retry
     test ecx,ecx
     setne byte ptr [rbp]
     shr rcx,32
@@ -3338,7 +3335,7 @@ tx_get32s:
     cmp ecx,edx
     je .Lquery_found
     test ecx,ecx
-    jnz .Lquery_probe
+    jnz .Lquery_retry
     jmp .Lquery_vacant
     # An eight-slot group can reach slot zero only after wrapping.
     # The query then has nonzero home and cannot be key zero.
@@ -3360,9 +3357,85 @@ tx_get32s:
     # A tag at distance three leaves offset two available.
 .Lquery_later:
     cmp ecx,3
-    ja .Lquery_probe
+    ja .Lquery_retry
     dec eax
     jmp .Lquery_pair_start
+    # DEC R12 at row end leaves zero on ordinary completion. With
+    # reuse active R12 starts at zero and goes negative once per row
+    # computed by the short loop. R13 counts rows including this one.
+.Lquery_finish:
+    jns .Lquery_done
+    # The first row computed both keys. Later rows only computed
+    # the first, so advance past the copied second reply as well.
+    cmp r12,-1
+    je .Lquery_burst
+    add rbx,4
+    add rbp,5
+    jmp .Lquery_test
+    # At least two rows were checked at setup. Keep the first ten
+    # reply bytes in CX and XMM1 for the initial run of equal pairs.
+.Lquery_burst:
+    movq rax,xmm6
+    psrlq xmm6,32
+    movq xmm1,[rbp-8]
+    mov cx,[rbp-10]
+.Lquery_whole:
+    cmp rax,[rbx]
+    jne .Lquery_test
+    mov [rbp],cx
+    movq [rbp+2],xmm1
+    lea rbx,[rbx+r14+8]
+    add rbp,10
+    dec r13
+    cmp r13,1
+    ja .Lquery_whole
+    jmp .Lquery_done
+    # Only the second key must now agree. Copy eight bytes at offset
+    # two, then overwrite bytes zero through four with the fresh answer.
+    # A changed second key ends reuse permanently for this call.
+.Lquery_test:
+    dec r13
+    jz .Lquery_done
+    movd eax,xmm6
+    cmp eax,[rbx+4]
+    jne .Lquery_change
+    movq [rbp+2],xmm1
+    mov r11d,1
+    jmp .Lquery_near
+.Lquery_change:
+    mov r12,r13
+    mov r13d,2
+    jmp .Lquery_near_row
+    # Restore the ordinary row count and width before general search.
+    # During the first row R11 still counts the unprocessed keys.
+    # A later retry starts at column one and rewrites the whole row.
+.Lquery_retry:
+    test r12,r12
+    jg .Lquery_probe
+    jz .Lquery_restore
+    mov r11d,2
+.Lquery_restore:
+    mov r12,r13
+    mov r13d,2
+    jmp .Lquery_probe
+    # Skip the tag with its masked successor. Consider reuse only for
+    # two-key rows whose first two second-column keys match. The input
+    # and output cannot alias, and all probes see the same map.
+.Lquery_setup:
+    lea r9d,[r10+1]
+    and r9d,esi
+    cmp r13,2
+    jne .Lquery_near_row
+    cmp r12,2
+    jb .Lquery_near_row
+    mov eax,[rbx+4]
+    cmp eax,[rbx+r14+12]
+    jne .Lquery_near_row
+    movq xmm6,[rbx]
+    mov r11,r13
+    mov r13,r12
+    xor r12d,r12d
+    jmp .Lquery_near
 tx_get32s_end:
 
 tx_count32:

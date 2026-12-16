@@ -639,6 +639,13 @@ GUIDES = {
     "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
     "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
     "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
+    "mapColumn": ("Repeated columns in map lookups", "evaluation/micro/map_column.md"),
+    "mapColumnCode": ("Measure and replay repeated columns", "evaluation/micro/map_column.py"),
+    "mapColumnBuild": ("Rebuild the measured reader", "evaluation/micro/map_column_build.py"),
+    "mapColumnTests": ("Verify repeated columns and measurements", "evaluation/micro/test_map_column.py"),
+    "mapColumnTable": ("Repeated column comparisons", "evaluation/micro/history/map_column/comparisons.csv"),
+    "mapColumnPrograms": ("Repeated column programs and host conditions", "evaluation/micro/history/map_column/programs.json"),
+    "mapColumnSamples": ("Repeated column timing samples", "evaluation/micro/history/map_column/samples.xz"),
     "mapTagPair": ("Lookup pairs around the zero tag", "evaluation/micro/map_tag_pair.md"),
     "mapTagPairCode": ("Measure and replay tagged pairs", "evaluation/micro/map_tag_pair.py"),
     "mapTagPairTests": ("Verify tagged pairs and measurements", "evaluation/micro/test_map_tag_pair.py"),
@@ -1744,7 +1751,9 @@ def related(group, key, row):
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") == "hash_map_lookup":
-            return [*SUITES["BS-MICRO"], "mapTagPair", "mapTagPairCode", "mapTagPairTests",
+            return [*SUITES["BS-MICRO"], "mapColumn", "mapColumnCode", "mapColumnBuild", "mapColumnTests",
+                    "mapColumnTable", "mapColumnPrograms", "mapColumnSamples",
+                    "mapTagPair", "mapTagPairCode", "mapTagPairTests",
                     "mapTagPairTable", "mapTagPairPrograms", "mapTagPairSamples",
                     "mapLanes", "mapLanesCode", "mapLanesTests",
                     "mapLanesTable", "mapLanesPrograms", "mapLanesSamples",
