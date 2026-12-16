@@ -17283,6 +17283,13 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapRegister",
+          "mapRegisterCode",
+          "mapRegisterPatch",
+          "mapRegisterTests",
+          "mapRegisterTable",
+          "mapRegisterPrograms",
+          "mapRegisterSamples",
           "mapResolve",
           "mapResolveCode",
           "mapResolveHistory",
@@ -17604,6 +17611,13 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapRegister",
+          "mapRegisterCode",
+          "mapRegisterPatch",
+          "mapRegisterTests",
+          "mapRegisterTable",
+          "mapRegisterPrograms",
+          "mapRegisterSamples",
           "mapResolve",
           "mapResolveCode",
           "mapResolveHistory",
@@ -17925,6 +17939,13 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapRegister",
+          "mapRegisterCode",
+          "mapRegisterPatch",
+          "mapRegisterTests",
+          "mapRegisterTable",
+          "mapRegisterPrograms",
+          "mapRegisterSamples",
           "mapResolve",
           "mapResolveCode",
           "mapResolveHistory",
@@ -36939,6 +36960,41 @@
       "label": "File sizes and hashes for the compact comparison",
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
+    },
+    "mapRegister": {
+      "label": "Rejected scalar map key register experiment",
+      "path": "evaluation/micro/map_register.md",
+      "sha256": "3f3c7b13d6366e8d48b16c8b1b3def40c75376cdce9a6504e1b90f71ac5b60cd"
+    },
+    "mapRegisterCode": {
+      "label": "Rebuild and replay scalar key transfers",
+      "path": "evaluation/micro/map_register.py",
+      "sha256": "7976eea2ae35d1b457c8a1b508a820f77547f5d5d4118a1e352ce83c4c0882aa"
+    },
+    "mapRegisterPatch": {
+      "label": "Rejected key register change and regression tests",
+      "path": "evaluation/micro/history/map_register/experiment.patch",
+      "sha256": "b42288297be614c121ffbf08c636e7ff5c169d1ee3182674828449a19a4aba44"
+    },
+    "mapRegisterTests": {
+      "label": "Verify scalar key transfers and comparisons",
+      "path": "evaluation/micro/test_map_register.py",
+      "sha256": "9ec3165bc6ba51f9f8f733711fe2c26698811e1be6fb56845d6aa9ee72ab509e"
+    },
+    "mapRegisterTable": {
+      "label": "Scalar key transfer comparisons",
+      "path": "evaluation/micro/history/map_register/comparisons.csv",
+      "sha256": "ab2a7eda99ff4aef573828a83a98735e0063cca5fce60b1236f3c0c31b486a8c"
+    },
+    "mapRegisterPrograms": {
+      "label": "Scalar key programs and host conditions",
+      "path": "evaluation/micro/history/map_register/programs.json",
+      "sha256": "240b08e3c83ecbe58c7fe0ad23611073540f259ba40c3e1a625785fa8e9c1ab9"
+    },
+    "mapRegisterSamples": {
+      "label": "Scalar key timing samples",
+      "path": "evaluation/micro/history/map_register/samples.xz",
+      "sha256": "286058e41344cf71bf9f39399c0cb0dca4234648347ae8304463dc6d4ef54fee"
     },
     "mapResolve": {
       "label": "Resolve scalar map candidates directly",

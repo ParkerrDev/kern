@@ -644,6 +644,13 @@ GUIDES = {
     "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
     "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
     "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
+    "mapRegister": ("Rejected scalar map key register experiment", "evaluation/micro/map_register.md"),
+    "mapRegisterCode": ("Rebuild and replay scalar key transfers", "evaluation/micro/map_register.py"),
+    "mapRegisterPatch": ("Rejected key register change and regression tests", "evaluation/micro/history/map_register/experiment.patch"),
+    "mapRegisterTests": ("Verify scalar key transfers and comparisons", "evaluation/micro/test_map_register.py"),
+    "mapRegisterTable": ("Scalar key transfer comparisons", "evaluation/micro/history/map_register/comparisons.csv"),
+    "mapRegisterPrograms": ("Scalar key programs and host conditions", "evaluation/micro/history/map_register/programs.json"),
+    "mapRegisterSamples": ("Scalar key timing samples", "evaluation/micro/history/map_register/samples.xz"),
     "mapResolve": ("Resolve scalar map candidates directly", "evaluation/micro/map_resolve.md"),
     "mapResolveCode": ("Measure and replay scalar candidate resolution", "evaluation/micro/map_resolve.py"),
     "mapResolveHistory": ("Compare both previous scalar baselines", "evaluation/micro/resolve_history.py"),
@@ -1772,7 +1779,9 @@ def related(group, key, row):
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") == "hash_map_lookup":
-            return [*SUITES["BS-MICRO"], "mapResolve", "mapResolveCode", "mapResolveHistory",
+            return [*SUITES["BS-MICRO"], "mapRegister", "mapRegisterCode", "mapRegisterPatch", "mapRegisterTests",
+                    "mapRegisterTable", "mapRegisterPrograms", "mapRegisterSamples",
+                    "mapResolve", "mapResolveCode", "mapResolveHistory",
                     "mapResolveTests", "mapResolveTable", "mapResolvePrograms", "mapResolveSamples",
                     "mapResolveRegression", "mapProbe", "mapProbeCode", "mapProbeBuild", "mapProbeTests",
                     "mapProbeTable", "mapProbePrograms", "mapProbeSamples",
