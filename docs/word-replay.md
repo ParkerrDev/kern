@@ -88,6 +88,26 @@ python3 -B -m unittest tests.word_replay.Replay.test_linux_caller_bits tests.pro
 
 On the two selector builds, the [word test](../tests/word_replay.py) flips each bit of the headers, caller and AArch64 metadata separately. It repairs the checksum each time. All 8,496 variants must fail without execution. The tests also corrupt the stored checksum itself and check that rejected releases preserve the destination. The fixed-code digests establish byte identity.
 
+### What the startup checksum covers
+
+The [x86-64 caller](../src/native.s) and [AArch64 caller](../native/aarch64/templates.s) check the bytes from the start of the ELF file through the final `KRN1` tag. The next four bytes contain the little-endian CRC32C. Each caller derives the end address from a fixed instruction, so a changed file size in the ELF header cannot lengthen the loop.
+
+[LinuxSeal.lean](../proofs/LinuxSeal.lean) relates the [replay checksum](../proofs/WordReplay.lean) to the machine models. The current x86-64 hardware path consumes pairs of eight-byte words, then up to 15 single bytes. The [counter proof](../proofs/Checksum.lean) gives the individual addresses. The new proof shows that the entire sequence covers the payload once, in order. The archived x86-64 loop takes one eight-byte word at a time. The [portable paths](../proofs/StreamCRC.lean) process one byte at a time. All three methods agree for any sequence of bytes and any stored checksum.
+
+A fixed payload has exactly one accepted checksum. Changing any bits confined to a window of at most 32 consecutive bits invalidates a sealed stream, even if the window crosses into the checksum. This assumes the verifier still implements the checked algorithm over the original extent. Damage to executing instructions, a changed mapping or a replacement payload with a new checksum falls outside that guarantee.
+
+The [Lights replay](../tests/linux_seal.py) matches the verifier bytes and recomputes the checksum of each complete payload in Lean for both current targets and the reconstructed archived x86-64 build. The [Unicorn test](../tests/bridge_crc.py) records the address and width of every data read through the decision. It covers all 16 x86-64 payload lengths modulo 16 on both verifier versions with the hardware feature on and off, plus the four word-aligned residues on AArch64.
+
+Across 408 traces, the original images and those with a changed tag and repaired checksum reached argument handling. Four corruptions per configuration reached the exit syscall with status 65. The release checker separately rejected all 36 changed and resealed tags. A checksum alone cannot identify the publisher. These local checks assume CPU feature selection, instruction semantics and a readable mapping without address wrap.
+
+With Unicorn for Python, GCC, GNU binutils and both static QEMU runners, replay the read traces and compiler boundary checks from the repository root.
+
+```sh
+make -j1 kern kern-cross
+python3 -B -m unittest tests.bridge_crc.LinuxCRC
+PYTHONPATH=. python3 -B tests/tails.py Tails.test_checksum_boundaries Tails.test_startup_checksum_on_both_cpu_paths Tails.test_checksum_paths
+```
+
 ### Signed arguments
 
 The pure console programs accept an optional minus sign followed by one or more ASCII digits. The result must fit in a signed 64-bit word. For example, `-9223372036854775808` is valid, while `9223372036854775808`, `+1` and a lone minus sign fail. Leading zeros do not count against a digit limit. A malformed argument or a wrong count exits with status 64 before calling the function.

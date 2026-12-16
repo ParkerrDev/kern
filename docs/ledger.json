@@ -38920,7 +38920,7 @@
     "programCases": {
       "label": "Program replay controls and native trajectories",
       "path": "tests/program_replay.py",
-      "sha256": "c3652a7096112d5b2ea6df85bb250822bb888325f7a98c6a7166c41831e02c30"
+      "sha256": "30b2f8eec64cd5c4b6cf630cb4d06b355b6a11925c427e0ebeeb555c5f6c1eb8"
     },
     "programGuide": {
       "label": "Native program checks and application proofs",
@@ -39440,7 +39440,7 @@
     "moduleReport": {
       "label": "Word module replay and assumptions",
       "path": "docs/word-replay.md",
-      "sha256": "a824934055c00168cd649c16504bb672ca2ef394b9c8a3ef1044b3351a25775c"
+      "sha256": "69e7344962ae1a63476c1cbafa68d170b9a982bbccc970289686abbb51881b43"
     },
     "moduleMask": {
       "label": "Selector certificate on both CPUs",

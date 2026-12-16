@@ -10,7 +10,9 @@ from unicorn import x86_const
 
 from evaluation.builds.runner import crc32c
 from native.desktop.build import CPUS, ROOT, assemble_bridge, module_object
-from tests.desktop_abi import CANARY, CODE, OUTPUT, PAGE, RETURN, caller
+from tests.desktop_abi import CANARY, CODE, OUTPUT, PAGE, RETURN, TOP, caller
+from tests.linux_seal import earlier
+from tools.module_replay import linux_frame
 
 
 def fixture(work, cpu, original, pad):
@@ -29,17 +31,21 @@ def fixture(work, cpu, original, pad):
     return code, len(code)-len(data)
 
 
+def select_crc(vm, reg, fast):
+    def cpuid(ucpu, _):
+        if ucpu.reg_read(reg("EAX")) != 1:
+            raise AssertionError("wrong CPUID leaf")
+        ucpu.reg_write(reg("ECX"), (1 << 20) if fast else (1 << 19))
+        return True
+    vm.hook_add(uc.UC_HOOK_INSN, cpuid, None, 1, 0, x86_const.UC_X86_INS_CPUID)
+
+
 def machine(cpu, fast, code, pos, args, result):
     vm, reg, pc, sp, status, saved = caller(cpu, "linux", args)
     vm.mem_map(CODE-PAGE, PAGE + ((len(code)+PAGE-1)//PAGE)*PAGE, uc.UC_PROT_READ | uc.UC_PROT_EXEC)
     vm.mem_write(CODE, code)
     if cpu == "x86_64":
-        def cpuid(ucpu, _):
-            if ucpu.reg_read(reg("EAX")) != 1:
-                raise AssertionError("wrong CPUID leaf")
-            ucpu.reg_write(reg("ECX"), (1 << 20) if fast else (1 << 19))
-            return True
-        vm.hook_add(uc.UC_HOOK_INSN, cpuid, None, 1, 0, x86_const.UC_X86_INS_CPUID)
+        select_crc(vm, reg, fast)
     else:
         # Raw ELF text has a BL relocation for the getauxval call.
         probe = CODE + code.index(bytes.fromhex("00000094"), 0, pos)
@@ -66,6 +72,82 @@ def machine(cpu, fast, code, pos, args, result):
         if vm.mem_read(OUTPUT+8, 8) != (struct.pack("<q", result) if healthy else CANARY):
             raise AssertionError("incorrect output")
     return vm, run
+
+
+class LinuxCRC(unittest.TestCase):
+    def trace(self, image, resealed, cpu, width):
+        # Stop at the arity load or the integrity failure syscall. No
+        # function code or operating system services run in this check.
+        vm, reg, pc, sp, _, _ = caller(cpu, "linux", ())
+        entry = int.from_bytes(image[24:32], "little")
+        length = len(image) - 4
+        vm.mem_map(CODE, ((len(image)+PAGE-1)//PAGE)*PAGE, uc.UC_PROT_READ | uc.UC_PROT_EXEC)
+        vm.mem_write(CODE, image)
+        arm = cpu == "aarch64"
+        if not arm:
+            select_crc(vm, reg, width > 1)
+        state = vm.context_save()
+        reads = []
+        vm.hook_add(uc.UC_HOOK_MEM_READ,
+                    lambda _, kind, addr, size, value, ctx: reads.append((addr-CODE, size)))
+        # CPUID preserves RBX with PUSH/POP. Include that stack read so
+        # an unexpected read elsewhere cannot slip past a range filter.
+        want = [] if arm else [(TOP-16-CODE, 8)]
+        full = length - length % width
+        stride = 1 if arm or width == 1 else 8
+        want.extend((i, stride) for i in range(0, full, stride))
+        want.extend((i, 1) for i in range(full, length))
+        want.append((length, 4))
+        # Replace only the final six bytes, covering both sides of the
+        # checksum boundary. A repaired tag change passes startup alone.
+        suffix = int.from_bytes(image[-6:], "little")
+        variants = [(image[-6:], True), (resealed[-6:], True)]
+        for mask in (1 << 8, 1 << 16, 1 << 47, 0xffffffff):
+            variants.append(((suffix ^ mask).to_bytes(6, "little"), False))
+        for tail, good in variants:
+            vm.context_restore(state)
+            reads.clear()
+            vm.mem_write(CODE+length-2, tail)
+            stop = (88 if arm else 136) if good else (348 if arm else 134)
+            vm.emu_start(CODE+entry, CODE+entry+stop, count=100*length)
+            self.assertEqual(vm.reg_read(reg(pc)), CODE+entry+stop)
+            self.assertEqual(vm.reg_read(reg(sp)), TOP if arm else TOP-8)
+            self.assertEqual(reads, want)
+            if not good:
+                self.assertEqual(vm.reg_read(reg("X0" if arm else "EDI")), 65)
+                self.assertEqual(vm.reg_read(reg("X8" if arm else "EAX")), 93 if arm else 60)
+
+    def test_entry_reads(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, exe, module = (Path(tmp)/name for name in ("entry.kn", "entry", "module"))
+            spec = Path(tmp)/"spec.kn"
+            spec.write_text("spec(x) = out == x")
+            for cpu in CPUS:
+                tails = set()
+                body = "()=4294967296" if cpu == "x86_64" else "(x)=bnot(x)"
+                for n in range(16 if cpu == "x86_64" else 4):
+                    # Vary real function bodies so the caller relocations
+                    # and checksums are produced by the compiler.
+                    src.write_text("".join(f"fn f{i}{body}\n" for i in range(n)) + "fn main(x)=x")
+                    build = [ROOT/"kern-cross", "build", src, "--target", cpu,
+                             "--spec", spec, "--order", "--no-solver"]
+                    subprocess.run([*build, "-o", exe], check=True, timeout=10)
+                    subprocess.run([*build, "--module", "-o", module], check=True, timeout=10)
+                    data, mod = exe.read_bytes(), module.read_bytes()
+                    main = int.from_bytes(mod[12:16], "little")
+                    tails.add((len(data)-4) % 16)
+                    versions = [(data, 1)] if cpu == "aarch64" else [(data, 16), (earlier(data), 8)]
+                    for image, width in versions:
+                        with self.subTest(cpu=cpu, n=n, width=width):
+                            self.assertEqual(linux_frame(image, mod, cpu, module_entry=main), mod[32:-8])
+                            damaged = image[:-5] + bytes([image[-5] ^ 1])
+                            resealed = damaged + crc32c(damaged).to_bytes(4, "little")
+                            self.trace(image, resealed, cpu, width)
+                            if width > 1:
+                                self.trace(image, resealed, cpu, 1)
+                            with self.assertRaisesRegex(ValueError, "caller instructions"):
+                                linux_frame(resealed, mod, cpu, module_entry=main)
+                self.assertEqual(tails, set(range(0, 16, 1 if cpu == "x86_64" else 4)))
 
 
 class BridgeCRC(unittest.TestCase):

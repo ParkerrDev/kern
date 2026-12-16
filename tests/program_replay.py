@@ -12,7 +12,7 @@ from unittest.mock import patch
 from evaluation.builds.runner import crc32c
 from native.desktop.build import build
 from rune.hello.build import SPEC, compose
-from tests import linux_arguments
+from tests import linux_arguments, linux_seal
 from tools import lights_replay as lights, program_replay as proof
 from tools import lean_replay, ports, word_replay
 from tools.module_replay import ARM, X86
@@ -74,11 +74,7 @@ class Programs(unittest.TestCase):
         # from that one substitution and the resulting seal.
         expected = json.loads((ROOT / "docs/proofs/Lights.json").read_bytes())
         self.assertEqual(expected["modules"][0]["cpu"], "x86_64")
-        previous = alter(self.direct[0],
-                         "b8ffffffff0fbae11473334819feeb10f2480f38f14437f1f2480f38f14437f9"
-                         "4883c61073ea4883ee0f740bf20f38f0043748ffc675f54889fef7d0eb23",
-                         "0fbae1147333b8ffffffff4889f94829f148c1e903740ff2480f38f1064883c6"
-                         "0848ffc975f14839fe730af20f38f00648ffc6ebf1f7d0eb28b8ffffffff")
+        previous = linux_seal.earlier(self.direct[0])
         self.assertEqual(proof.digest(previous), expected["modules"][0]["linux_sha256"])
         proof.linux(previous, self.images[0], decode(self.images[0], 7))
         ports.verify_linux_rebuild(previous, self.direct[0], "x86_64")
@@ -186,6 +182,9 @@ class Programs(unittest.TestCase):
                 lines.append(f"example : adrp ({entry}+4) = {base} := by decide +kernel")
                 lines.append(f"example : 176 + {program.entry} - 32 = {target} := by decide +kernel")
         lean_replay.verify(self.work, "\n".join(lines), [])
+
+    def test_linux_seal(self):
+        linux_seal.check_blocks(self.work, dict(zip(lights.CPUS, self.direct, strict=True)))
 
     def test_argument_blocks(self):
         images = dict(zip(lights.CPUS, self.direct, strict=True))
