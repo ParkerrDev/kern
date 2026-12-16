@@ -1,18 +1,23 @@
 # The five letters have six closed contours. The counter in A winds backwards.
 # World coordinates use 1/1024 units. Screen coordinates use 1/256 pixels.
 task {
-  words px[64]; words py[64]; words next[64];
-  words nx[64]; words ny[64]; words mx[64]; words my[64];
-  words sx[128]; words sy[128]; words sz[128];
-  words hits[64]; words levels[64];
-  words u[512]; words v[512];
+  words px[256]; words py[256]; words next[256];
+  words nx[256]; words ny[256]; words mx[256]; words my[256];
+  words sx[512]; words sy[512]; words sz[512];
+  words hits[256]; words levels[256];
+  words u[256]; words v[256];
   words samples[8192]; words wave[1024];
   words gleam[1024]; words shadow[1024]; words rim[1024];
+  words tilt[1024]; words contrast[1024]; words glint[1024];
+  words side[1024]; words strip[1024]; words flag[1024];
+  words shiftX[436];
+  buf grain[131072];
+  buf crown[767360];
   words cols[1760]; words rows[436];
   buf depth[3069440];
-  var vertices; var start; var crossings;
+  var points; var vertices; var start; var crossings;
   var w; var h; var yaw; var pitch; var cy; var cp;
-  var lamp; var lift;
+  var lamp; var lift; var jitterX; var jitterY;
 
   proc point(x,y) {
     px[vertices] = (x-396)*1024-y*1024/5;
@@ -80,6 +85,49 @@ task {
     return 0;
   }
 
+  # Outside corners meet in a sharp miter. At an inside corner the cutter
+  # sweeps a circular arc. Each ring shares the arc's center and directions.
+  proc fillet(i) {
+    let j = next[i];
+    if nx[i]*ny[j] >= ny[i]*nx[j] { return 0; }
+    mx[j] = nx[j];
+    my[j] = ny[j];
+    next[i] = vertices;
+    var k = 0;
+    while k < 8 {
+      let x = nx[i]*(8-k)+nx[j]*k;
+      let y = ny[i]*(8-k)+ny[j]*k;
+      let length = root(x*x+y*y);
+      px[vertices] = px[j];
+      py[vertices] = py[j];
+      mx[vertices] = x*1024/length;
+      my[vertices] = y*1024/length;
+      next[vertices] = vertices+1;
+      vertices = vertices+1;
+      k = k+1;
+    }
+    next[vertices-1] = j;
+    return 0;
+  }
+
+  proc material() {
+    points = vertices;
+    var i = 0;
+    while i < points { fillet(i); i = i+1; }
+    i = 0;
+    while i < vertices {
+      if i >= points {
+        let j = next[i];
+        nx[i] = (mx[i]+mx[j])/2;
+        ny[i] = (my[i]+my[j])/2;
+      }
+      u[i+2] = nx[i]*36/100;
+      v[i+2] = (nx[i]*48-ny[i]*138)/100;
+      i = i+1;
+    }
+    return 0;
+  }
+
   # Rotate first around X, then around Y. Keep model-space depth for the
   # visibility test because all parallel eye rays have a positive z component.
   proc ring(base,inset,z) {
@@ -90,8 +138,8 @@ task {
       let rz = (y*pitch+z*cp)/1024;
       let rx = (x*cy+rz*yaw)/1024;
       let ry = (y*cp-z*pitch)/1024;
-      sx[base+i] = (440*1024+rx)*w/(880*4);
-      sy[base+i] = (106*1024+ry)*h/(218*4);
+      sx[base+i] = (440*1024+rx)*w/(880*4)-jitterX;
+      sy[base+i] = (106*1024+ry)*h/(218*4)-jitterY;
       sz[base+i] = 32768+z;
       i = i+1;
     }
@@ -162,14 +210,12 @@ task {
     return 0;
   }
 
-  proc bevel(a,b,layer,inset,z,slope) {
+  proc bevel(a,b,inset,z) {
     ring(b,inset,z);
     var i = 0;
     while i < vertices {
       let j = next[i];
-      let facet = layer*64+i;
-      u[facet] = nx[i]*slope/3072;
-      v[facet] = (nx[i]*48-ny[i]*138)*slope/102400;
+      let facet = i+2;
       triangle(a+i,a+j,b+i,facet);
       triangle(b+i,a+j,b+j,facet);
       i = i+1;
@@ -193,7 +239,11 @@ task {
     return 0;
   }
 
-  proc project(width,height,x,y) {
+  # Offsets in 1/256 of a pixel allow supersampling the still frame.
+  proc sampleAt(width,height,x,y,dx,dy) {
+    if dx < -128 || dx > 128 || dy < -128 || dy > 128 { return 0; }
+    jitterX = dx;
+    jitterY = dy;
     if width < 1 || width > 1760 || height < 1 || height > 436 { return 0; }
     if x < 0 || x > 10000 || y < 0 || y > 11000 { return 0; }
     w = width;
@@ -207,19 +257,32 @@ task {
     var i = 0;
     while i < w*h*4 { store32(depth,i,0); i = i+4; }
     i = 0;
-    while i < w { cols[i] = i*1024/w; i = i+1; }
+    # Invert the rotation on the face so the brush strokes follow the letters.
+    while i < w {
+      cols[i] = 440*256+((2*i+1-w)*440*256+dx*880)*1024/(w*cy);
+      i = i+1;
+    }
     i = 0;
-    while i < h { rows[i] = i*1491/h; i = i+1; }
+    while i < h {
+      let ry = (((2*i+1)*109-106*h)*256+dy*218)*1024/(h*cp);
+      rows[i] = ry+108*256;
+      shiftX[i] = ry*pitch*yaw/(cy*1024);
+      i = i+1;
+    }
     ring(0,0,-24576);
-    bevel(0,64,1,0,-6656,1720);
-    bevel(64,0,2,880,-4860,1630);
-    bevel(0,64,3,1510,-4680,1000);
-    bevel(64,0,4,2210,-3920,840);
-    bevel(0,64,5,6580,-590,630);
-    bevel(64,0,6,7270,-760,-240);
-    bevel(0,64,7,8100,0,340);
-    cap(64);
-    return vertices;
+    bevel(0,256,0,-6656);
+    bevel(256,0,880,-4900);
+    bevel(0,256,1510,-4440);
+    bevel(256,0,2210,-3760);
+    bevel(0,256,6000,-640);
+    bevel(256,0,7168,-232);
+    bevel(0,256,8300,0);
+    cap(256);
+    return points;
+  }
+
+  proc project(width,height,x,y) {
+    return sampleAt(width,height,x,y,0,0);
   }
 
   proc band(a,b,lo,hi) {
@@ -231,31 +294,135 @@ task {
     return 0;
   }
 
+  proc clamp(n,lo,hi) {
+    if n < lo { return lo; }
+    if n > hi { return hi; }
+    return n;
+  }
+
+  # Smooth light profiles are tabulated once, outside the frame loop.
+  proc beam(x,r) {
+    if x < -r || x > r { return 0; }
+    let k = 1024-x*x*1024/(r*r);
+    return k*k*k/1048576;
+  }
+
+  # A slight crown rolls the reflected horizon into the bevel. Store the
+  # nearest edge's two offsets on the front face, in model coordinates.
+  proc roll(i) {
+    let j = next[i];
+    let ax = px[i]+440*1024;
+    let ay = py[i]+108*1024;
+    let dx = px[j]-px[i];
+    let dy = py[j]-py[i];
+    let length = dx*dx+dy*dy;
+    # Restrict the search to the 25-unit strip around this edge.
+    var left = ax; var right = ax+dx;
+    var top = ay; var bottom = ay+dy;
+    if dx < 0 { left = ax+dx; right = ax; }
+    if dy < 0 { top = ay+dy; bottom = ay; }
+    let x0 = clamp(left/1024-25,0,880);
+    let x1 = clamp(right/1024+26,0,880);
+    var y = clamp(top/1024-25,0,218);
+    let y1 = clamp(bottom/1024+26,0,218);
+    while y < y1 {
+      let b = y*1024+512-ay;
+      var x = x0;
+      while x < x1 {
+        let a = x*1024+512-ax;
+        let dot = a*dx+b*dy;
+        let f = clamp(dot,0,length);
+        let rx = a-dx*f/length;
+        let ry = b-dy*f/length;
+        let rr = rx*rx+ry*ry;
+        if rr >= 7*7*1048576 && rr < 25*25*1048576 {
+          let radius = root(rr);
+          let d = radius/64;
+          let addr = (y*880+x)*4;
+          let rank = 400-d;
+          if rank > shr(load32(crown,addr),16) {
+            let slope = rank*rank/2000;
+            let s = rx*slope*36/(radius*100);
+            let t = (rx*48-ry*138)*slope/(radius*100);
+            store32(crown,addr,rank*65536+(128+t)*256+128+s);
+          }
+        }
+        x = x+1;
+      }
+      y = y+1;
+    }
+    return 0;
+  }
+
+  # Convert interpolated depth to distance across the lip, chamfer and groove.
+  # A unit of inset is 1/128 of a model unit.
+  proc profile(a,b,outer,inner) {
+    var i = a;
+    while i < b {
+      let d = outer+(inner-outer)*(i-a)/(b-a);
+      tilt[i] = (3200-d)*(3200-d)/125000
+                +clamp((896-d)*563/147,0,563)
+                +clamp((640-d)*256/550,0,256)
+                +clamp((198-d)*870/173,0,870);
+      let dark = beam(d-186,70)+beam(d-890,121);
+      let bright = clamp((164-d)*8,0,1024)+beam(d-986,100);
+      contrast[i] = (1024-dark)*(1024-bright)/1024;
+      glint[i] = (dark*16*(1024-bright)/1024+bright*253)/1024;
+      i = i+1;
+    }
+    return 0;
+  }
+
   proc pixel(index) {
     if index < 0 || index >= w*h { return 0; }
     let hit = load32(depth,index*4);
     if hit == 0 { return 0; }
     let facet = bit(hit,1023);
-    let layer = shr(facet,6);
-    let x = cols[index%w];
-    let y = rows[index/w];
-    let q = x+u[facet]+yaw/2;
-    let bend = wave[bit(2*x+y/8,1023)]/2 + wave[bit(4*x-y/4,1023)]/4 + wave[bit(y+x,1023)]/3;
-    let t = y+bend+v[facet]+pitch-318;
-    let stripe = bit(q*7+t/2,1023);
-    let edge = bit(3*q+t/6,1023);
-    let reflected = samples[bit(t+4096,8191)]+rim[edge];
-    var l = reflected*shadow[stripe]/256+gleam[stripe];
-    let dx = q-lamp+t/19;
-    let dy = t-lift-dx*3/4;
-    l = l+37000/(dx*dx+500)+46000/(dy*dy+850);
-    l = l+bit(x*71+y*157+bit(x*y,1023),15)-8;
-    if layer == 1 { l = 15+l/4+bit(shr(hit,19),15); }
-    if layer == 2 { l = 209+l/5; }
-    if layer == 3 || layer == 6 { l = 10+l/8; }
-    if layer == 7 { l = 147+l/2; }
-    if l > 255 { l = 255; }
-    if l < 4 { l = 4; }
+    let line = index/w;
+    let a = cols[index%w]-shiftX[line];
+    let b = rows[line];
+    let x = a/220;
+    let y = b*1000/39936;
+    let grainX = bit(shr(a,7),1023);
+    let grainY = bit(shr(b,7),127);
+    let brush = grain[grainY*1024+grainX]-128;
+    # Strip ten facet bits and quantize depth in steps of 1/32.
+    # The shoulder is at (32768-6656)/32. Negative values are side walls.
+    let z = shr(hit,15)-816;
+    var l = 0;
+    if z < 0 {
+      # The back edge catches a second, darker strip of light.
+      let wall = wave[bit(x*10+u[facet]+v[facet]/5,1023)];
+      l = 9+side[clamp(-z,0,1023)]*(1536+wall)/2560+brush/2;
+    } else {
+      var q = x+(yaw-46)/2;
+      var t = y+pitch-276;
+      t = t+(wave[bit(21*x/10+15*y/100,1023)]*47
+             +wave[bit(448*x/100-3*y/10,1023)]*28
+             +wave[bit(256+112*x/100+y,1023)]*36)/1024;
+      if facet == 1 {
+        let normal = load32(crown,(clamp(shr(b,8),0,217)*880+clamp(shr(a,8),0,879))*4);
+        if normal != 0 {
+          q = q+bit(normal,255)-128;
+          t = t+bit(shr(normal,8),255)-128;
+        }
+      } else {
+        q = q+u[facet]*tilt[z]/1024;
+        t = t+v[facet]*tilt[z]/1024;
+      }
+      let stripe = bit((740*q+53*t)/100,1023);
+      let edge = bit((342*q+19*t)/100,1023);
+      let key = bit(q,1023);
+      l = samples[bit(t+4096,8191)]*(1024-shadow[stripe]-flag[key])/1024;
+      l = l+gleam[stripe]*(1024+wave[bit(31*q/10,1023)])/2048+rim[edge];
+      let dx = q-lamp+t/16;
+      let dy = t-lift-dx*3/4;
+      l = l+strip[bit(dx,1023)]+42000/(dy*dy+1200)+brush;
+      if facet != 1 { l = l*contrast[z]/1024+glint[z]; }
+    }
+    # Reserve pure white for small highlights, preserving the brushed face.
+    if l > 228 { l = 228+(l-228)*31/(l-197); }
+    l = clamp(l,3,255);
     let steel = l*(255-l)/1300;
     return -16777216+l-steel+256*(l-steel/4)+65536*(l+steel);
   }
@@ -264,35 +431,67 @@ task {
     outline();
     normals();
     var i = 0;
+    while i < vertices { roll(i); i = i+1; }
+    material();
+    # Each pair of depth and inset ranges follows one ring in sampleAt.
+    profile(0,55,0,110);
+    profile(55,69,110,189);
+    profile(69,90,189,276);
+    profile(90,188,276,750);
+    profile(188,200,750,896);
+    profile(200,209,896,1037);
+    # Low-pass the noise along a brush stroke. The unfiltered component
+    # leaves fine scratches between the parallel streaks.
+    var seed = 247;
+    var stroke = 0;
+    i = 0;
+    while i < 131072 {
+      seed = bit(1664525*seed+1013904223,4294967295);
+      stroke = stroke*942/1024+shr(seed,24)-128;
+      grain[i] = clamp(128+stroke/32+bit(shr(seed,12),15)-8,0,255);
+      i = i+1;
+    }
+    i = 0;
     while i < 1024 {
       let j = i%512;
-      var k = j*(512-j)/640;
+      let t = j*(512-j);
+      var k = t*4096/(327680-t);
       if i >= 512 { k = -k; }
       wave[i] = k;
-      let offset = i-512;
-      let d = offset*offset;
-      rim[i] = d*d/1660000000;
-      shadow[i] = 256-680000/(d+12500);
-      var peak = i;
-      if peak > 512 { peak = 1024-peak; }
-      gleam[i] = 312000/(peak*peak+6400);
+      i = i+1;
+    }
+    i = 0;
+    while i < 1024 {
+      let key = wave[bit(i+256,1023)];
+      var d = i;
+      if i > 512 { d = 1024-i; }
+      rim[i] = (74*beam(d-93,25)+42*beam(d,178)-42*beam(d-131,44))/1024;
+      shadow[i] = 184*beam(key+911,380)/1024;
+      flag[i] = 154*beam(i-676,61)/1024;
+      gleam[i] = 54*beam(key-983,378)/1024;
+      strip[i] = (47*beam(d,52)+21*beam(d,196))/1024;
+      side[i] = 43+(106*beam(i-78,112)+91*beam(i-459,150))/1024-i/22;
       i = i+1;
     }
     # A mirrored studio of cold white strips separated by black flags.
-    band(-4096,-1700,15,135); band(-1700,-1470,135,246);
-    band(-1470,-1130,246,6); band(-1130,-920,6,247);
-    band(-920,-600,247,8); band(-600,-380,8,235);
-    band(-380,-180,235,28); band(-180,25,28,246);
-    band(25,86,246,252); band(86,251,252,85);
-    band(251,310,85,137); band(310,450,137,245);
-    band(450,488,245,255); band(488,505,255,8);
-    band(505,558,8,3); band(558,604,3,33);
-    band(604,736,33,132); band(736,835,132,215);
-    band(835,851,215,251); band(851,950,251,14);
+    band(-4096,-2000,40,20); band(-2000,-1680,20,135);
+    band(-1680,-1470,135,246); band(-1470,-1350,246,22);
+    band(-1350,-1130,22,6); band(-1130,-980,6,105);
+    band(-980,-920,105,247); band(-920,-830,247,31);
+    band(-830,-600,31,8); band(-600,-470,8,94);
+    band(-470,-380,94,235); band(-380,-300,235,44);
+    band(-300,-180,44,28); band(-180,-100,28,136);
+    band(-100,25,136,246); band(25,86,246,252);
+    band(86,251,252,85); band(251,310,85,137);
+    band(310,450,137,245); band(450,488,245,255);
+    band(488,505,255,8); band(505,558,8,3);
+    band(558,604,3,33); band(604,736,33,132);
+    band(736,835,132,215); band(835,851,215,251);
+    band(851,889,251,166); band(889,950,166,14);
     band(950,1190,14,7); band(1190,1250,7,254);
-    band(1250,1410,254,38); band(1410,1680,38,188);
-    band(1680,1740,188,242); band(1740,1950,242,18);
-    band(1950,4096,18,32);
+    band(1250,1360,254,95); band(1360,1410,95,38);
+    band(1410,1680,38,188); band(1680,1740,188,242);
+    band(1740,1950,242,18); band(1950,4096,18,32);
     return 0;
   }
 }

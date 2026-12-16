@@ -47,8 +47,8 @@ def compile_examples(work):
     for name in web_demo.TEXTURES:
         files[name] = (ROOT / "docs" / name).read_bytes()
     for name, methods in (("motion", ("position", "aim", "ease", "sparkle")),
-                          ("header", ("project", "pixel")),
-                          ("header-scalar", ("project", "pixel")),
+                          ("header", ("project", "pixel", "sampleAt")),
+                          ("header-scalar", ("project", "pixel", "sampleAt")),
                           ("silver", ("light", "shade")),
                           ("silver-scalar", ("light", "shade"))):
         source = ROOT / "docs/effects" / (name.removesuffix("-scalar") + ".metl")

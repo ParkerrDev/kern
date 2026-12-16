@@ -500,17 +500,19 @@ To rebuild it, run `./metal build docs/web/ripples.kn --target wasm32 --batch --
 
 ## Render the 3D logo
 
-[Header](effects/header.metl) defines the five letters as six closed outlines, including the hole in the A. It extrudes the sides, builds seven rings of triangles and rotates the mesh. A depth buffer selects the visible surface at each pixel. The shader uses the bevel normals and the position of a moving light to compute the reflection. [Motion](effects/motion.metl) tracks the pointer and scroll position. The [browser](web/header.mjs) sends those coordinates to the model and draws the RGBA buffer on a canvas.
+[Header](effects/header.metl) defines the five letters as six closed outlines, including the hole in the A. It extrudes the sides, builds seven rings of triangles and rotates the mesh. A depth buffer selects the visible surface at each pixel. The inside corners follow circular arcs. A slight curve at the edge of each letter bends the studio reflections into the polished bevel. Brushed grain follows the surface as the light moves. [Motion](effects/motion.metl) tracks the pointer and scroll position. The [browser](web/header.mjs) sends those coordinates to the model and draws the RGBA buffer on a canvas.
 
-Rebuild both paths from the same source. The batch version keeps an array of pixel indices between frames. The scalar version calls `pixel` once per index. The last command uses Node and ImageMagick to save the initial frame at four sizes for the homepage and reduced motion.
+Rebuild both paths from the same source. The batch version keeps an array of pixel indices between frames. The scalar version calls `pixel` once per index. The last command uses Node and ImageMagick to combine nine subpixel samples per pixel into four poster sizes for the homepage and reduced motion. The live homepage draws one sample per moving frame and combines four samples when the light stops. The gallery renders at double resolution on each axis.
+
+The `project(width, height, x, y)` export samples pixel centers. Its companion `sampleAt(width, height, x, y, dx, dy)` takes two offsets in units of 1/256 pixel, from -128 to 128 inclusive. Both return the original outline point count on success and zero for invalid input.
 
 ```sh
 ./metal build docs/effects/motion.metl --target wasm32 --io \
   --export position:i32 --export aim:i32 --export ease:i32 --export sparkle:i32 -o docs/effects/motion.wasm
 ./metal build docs/effects/header.metl --target wasm32 --io --batch --preserve-input \
-  --export project:i32 --export pixel:i32 -o docs/effects/header.wasm
+  --export project:i32 --export pixel:i32 --export sampleAt:i32 -o docs/effects/header.wasm
 ./metal build docs/effects/header.metl --target wasm32 --io \
-  --export project:i32 --export pixel:i32 -o docs/effects/header-scalar.wasm
+  --export project:i32 --export pixel:i32 --export sampleAt:i32 -o docs/effects/header-scalar.wasm
 node tools/header_poster.mjs
 ```
 

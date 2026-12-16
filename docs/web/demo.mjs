@@ -1,5 +1,5 @@
 import { loadMetal, loadMetalLibrary, supportsMetalTaskBatches } from './metal.mjs'
-import { loadHeader } from './header.mjs?v=1482d9a63bcf'
+import { loadHeader } from './header.mjs?v=57997b3c0613'
 
 // The SDK replaces this table with local data URLs for the offline gallery.
 const embedded = {}
@@ -43,7 +43,9 @@ async function header() {
     loadMetalLibrary(asset('../effects/motion.wasm'))
   ])
   const { position, aim, sparkle } = motion.instance.exports
-  const frame = setup(w, h)
+  const frame = setup(w * 2, h * 2)
+  const full = surface(w * 2, h * 2)
+  const smooth = surface(w, h)
   return (x, y, phase, live) => {
     const u = position(x - (width-w)/2, w)
     const v = position(y - (height-h)/2, h)
@@ -52,7 +54,10 @@ async function header() {
       viewport.style.setProperty('--glint', shine / 100 + '%')
       glints.forEach((star, i) => { star.style.opacity = sparkle(shine, [2380, 7650, 6700][i]) / 1000 })
     }
-    return frame(shine, aim(v, 0, 1))
+    full.putImageData(frame(shine, aim(v, 0, 1)), 0, 0)
+    smooth.clearRect(0, 0, w, h)
+    smooth.drawImage(full.canvas, 0, 0, w, h)
+    return smooth.canvas
   }
 }
 
@@ -76,7 +81,12 @@ function program(name) {
 }
 
 function present(ctx, image) {
-  ctx.putImageData(image, (width - image.width)/2, (height - image.height)/2)
+  const x = (width - image.width)/2, y = (height - image.height)/2
+  if (image instanceof ImageData) ctx.putImageData(image, x, y)
+  else {
+    ctx.clearRect(x, y, image.width, image.height)
+    ctx.drawImage(image, x, y)
+  }
 }
 
 async function previews() {

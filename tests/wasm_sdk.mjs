@@ -52,10 +52,12 @@ for (const [initial, target] of [[0,10000], [10000,0], [999,1000]]) {
 // Both builds must tilt the mesh, preserve the counter of the A and agree
 // on every pixel when the same depth buffer is reused at a different size.
 const single = await loadMetalLibrary(await read('header-scalar.wasm'))
-const { project, pixel } = single.instance.exports
+const { project, pixel, sampleAt } = single.instance.exports
 assert.equal(project(1761, 436, 0, 0), 0)
 assert.equal(project(1760, 437, 0, 0), 0)
 assert.equal(project(880, 218, -1, 0), 0)
+assert.equal(sampleAt(880, 218, 6650, 4468, -129, 0), 0)
+assert.equal(sampleAt(880, 218, 6650, 4468, 0, 129), 0)
 const batchHeader = supportsMetalTaskBatches() && await loadMetalLibrary(await read('header.wasm'))
 for (const [width, height] of [[880, 218], [440, 109]]) {
   const count = width * height
@@ -80,6 +82,21 @@ for (const [width, height] of [[880, 218], [440, 109]]) {
     }
   }
   assert.equal(areas.size, 3)
+  // Shared geometry and lighting for the poster and both live paths.
+  const capture = () => Int32Array.from({ length: count }, (_, i) => pixel(i))
+  project(width, height, 6650, 4468)
+  const center = capture()
+  for (const [dx, dy] of [[-85, 85], [96, 32], [128, -128], [0, 0]]) {
+    const args = [width, height, 6650, 4468, dx, dy]
+    assert.equal(sampleAt(...args), 49)
+    const shifted = capture()
+    if (dx || dy) assert.notDeepEqual(shifted, center)
+    else assert.deepEqual(shifted, center)
+    if (block) {
+      assert.equal(batchHeader.instance.exports.sampleAt(...args), 49)
+      assert.deepEqual(block.run(), shifted)
+    }
+  }
 }
 
 if (supportsMetalTaskBatches()) {

@@ -940,6 +940,13 @@ def test_wordmark(browser):
     failed = []
     page.on("pageerror", lambda error: failed.append(str(error)))
     page.context.route("**/*", serve)
+    page.add_init_script("""{
+      const original = CanvasRenderingContext2D.prototype.putImageData
+      CanvasRenderingContext2D.prototype.putImageData = function (image, ...args) {
+        window.lastHeaderWidth = image.width
+        return original.call(this, image, ...args)
+      }
+    }""")
     try:
         page.goto(ORIGIN + "/index.html")
         assert page.locator(".ingot img").is_visible()
@@ -969,7 +976,8 @@ def test_wordmark(browser):
               const img = document.querySelector('.ingot img')
               const canvas = document.querySelector('.ingot canvas')
               return img.complete && img.naturalWidth && canvas?.height &&
-                canvas.width === Math.max(880, Math.round(img.getBoundingClientRect().width * 1.5))
+                canvas.width === Math.round(img.getBoundingClientRect().width * devicePixelRatio) &&
+                window.lastHeaderWidth === Math.max(880, Math.round(img.getBoundingClientRect().width * 1.5))
             }""")
         page.evaluate("scrollTo(0, 175)")
         page.wait_for_function("""() =>
