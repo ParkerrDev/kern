@@ -239,6 +239,29 @@ class Session(unittest.TestCase):
         self.assertEqual(request(p, *args, detail=True),
                          dict(status=0, proof=status, queries=total, reused=reused))
 
+    def test_incremental_blocks(self):
+        for target in ("x86_64", "aarch64", "wasm32"):
+            args = (*self.build, "--target", target)
+            with self.subTest(target=target), session(self.tool, self.work, "--incremental") as p:
+                def edit(row):
+                    words = ["2"]*96
+                    words[47] = row
+                    self.src.write_text("list v{" + " ".join(words) + "} "
+                                        "fn a(i)=v[clamp(i,0,80)] fn b(i)=v[clamp(i,0,81)] "
+                                        "fn c(i)=v[clamp(i,0,95)] "
+                                        "fn main(i)=-9223372036854775808/v[clamp(i,1,94)]")
+                edit("3")
+                self.assertEqual(request(p, *args, "--no-solver"), "none")
+                safe = self.output.read_bytes()
+                for row, code in [("0", "E31"), ("-1", "E30")]:
+                    edit(row)
+                    request(p, *args, "--no-solver", error="E47")
+                    request(p, *args, error=code)
+                    self.assertEqual(self.output.read_bytes(), safe)
+                edit("4")
+                self.assertEqual(request(p, *args, "--no-solver"), "none")
+                self.assertNotEqual(self.output.read_bytes(), safe)
+
     def test_incremental_list_bounds(self):
         for target in ("x86_64", "aarch64", "wasm32"):
             args = (*self.build, "--target", target)

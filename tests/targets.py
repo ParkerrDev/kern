@@ -70,6 +70,12 @@ def cases():
     yield "call_bounds", ("fn byte(x)=clamp(x,0,255) fn pack(x,y)=byte(x)+256*byte(y) "
                           "fn main(x)=65536*pack(x,255)+pack(255,x)"), one(
         lambda x: 0xff0000ff + 0x10100*max(0, min(255, x)))
+    values = [0, *([-2, 4]*47), 0]
+    blocks = ("list v{" + " ".join(map(str, values)) + "} "
+              "fn a(i)=v[clamp(i,0,80)] fn b(i)=v[clamp(i,0,81)] "
+              "fn c(i)=v[clamp(i,0,95)] fn main(i)=-9223372036854775808/v[clamp(i,1,94)]")
+    yield "block_div", blocks, [
+        ([str(i)], 0, f"{LOW//values[max(1, min(i, 94))]}\n") for i in [LOW, *range(96), HIGH]]
     yield "column_div", ("list v{0 -2 3 0} fn main(i)=-9223372036854775808/v[clamp(i,1,2)]"), one(
         lambda i: 2**62 if i <= 1 else -(2**63//3))
     yield "chain_div", "fn main(x)=int(0<x<10/x)", one(lambda x: int(0 < x < 10//x))
@@ -129,7 +135,8 @@ def build():
             opts = []
             if name in ("guarded", "odd", "chain_div", "or_index", "short", "same_value",
                         "square_div", "product_div", "unit_div", "diff_div", "chain_gap",
-                        "translated", "call_bounds", "column_div", "split_quotient", "split_remainder"):
+                        "translated", "call_bounds", "column_div", "block_div",
+                        "split_quotient", "split_remainder"):
                 opts = ["--no-solver"]
             if name == "parallel":
                 opts = ["--parallel"]

@@ -1,0 +1,179 @@
+{
+  "columns": [
+    "case",
+    "old_ns",
+    "new_ns",
+    "copy_ns",
+    "new_faster",
+    "copy_faster"
+  ],
+  "compilers": {
+    "copy": "f4d92d5344dd687870e89b451bccd534b7165fdaea870bf6c6b2fe13a5dd6d08",
+    "new": "6d034c73db2a191d56aba6d30e7cbdd84289776bbb9cbca1058f74fd55c7c578",
+    "old": "f4d92d5344dd687870e89b451bccd534b7165fdaea870bf6c6b2fe13a5dd6d08"
+  },
+  "cpu": 26,
+  "end": {
+    "cpu": "some avg10=0.80 avg60=2.42 avg300=5.39 total=12649639089",
+    "io": "some avg10=3.08 avg60=3.03 avg300=3.24 total=2657227467",
+    "memory": "some avg10=0.00 avg60=0.00 avg300=0.00 total=239850058"
+  },
+  "machine": "Intel(R) Core(TM) i9-14900HX",
+  "nice": 18,
+  "records": {
+    "alternating": {
+      "images": {
+        "aarch64": "72222a7569260240971b9949ebfba1da00eb2773afb994129f3e2b9c9e8c370c",
+        "wasm32": "0fe766f05215a307799d313a1640bca060a02b01046b47eccffb3c679514e31f",
+        "x86_64": "21d1f1c991f294f7932c21d5ea6c0fee9c7e0eb4648e35cf424544dbd7a69906"
+      },
+      "source": "04b355a325f09fcedb11ee1df43a299d4fa947f2ed7d980ccbd02c448d87bacd"
+    },
+    "collision": {
+      "images": {
+        "aarch64": "3c60e5e71ca882460f9787e17a56db06270d1257a65055d3690bc353655cd081",
+        "wasm32": "9d67bd9d379e3cc4a4435cc4a68f199bca9fc6fb069ca603d1eec7a28660a6e6",
+        "x86_64": "8c7d864f825ff0520eb3e9419cfd2965648361340c4725fe0c09d27ab10484f9"
+      },
+      "source": "4e279078b9633dc305cb528c12c9a0983e640b34377ae39528a323c6a12ecaec"
+    },
+    "eviction": {
+      "images": {
+        "aarch64": "74cd2c9d7824921b98cf7cd29c58fa00ef54d79dc1ed74095f84967b01d5587a",
+        "wasm32": "08d062b2a8350c0519d6974fb4d14fbd49c51dc517878a2d12ec71afb04b870f",
+        "x86_64": "acb7652552cc92f05d8c10cbbe3d72aa204f5ea0e94acc6ff972710baf5e1e18"
+      },
+      "source": "d626d7c8220bf3a29a7677ee805215062ef7c2d552ed2924f4c2f78531a0e7ab"
+    },
+    "full": {
+      "images": {
+        "aarch64": "84201518f57db7b43bd8745b5e8be19481f23889ac01851639a71baecc449e12",
+        "wasm32": "d995be8c81efe3802132aacaa2ccf04b553ee9e3e385d94dc0189df247cb90ab",
+        "x86_64": "0325f433db6d1234f208fb2072b4494f19821c26653c71ffd78b4d9ff4584bb6"
+      },
+      "source": "9f82717581d6ebceaa6be7d562416de8eaf2e56f820d4d7bfbcf27c77251add9"
+    },
+    "partial": {
+      "images": {
+        "aarch64": "0f36bacdeddd8f9fa0d2b119b6b2a70f227435e78c6efc4a587dc092ed581d5e",
+        "wasm32": "518e9b1dd8ddc9e47ce2332663290cfc5a285ac98f82c6b8cb0afc987f117438",
+        "x86_64": "d4a8cb0d369593a3a2c5c966cf7cbb58dfa5716dd117603dbd2351cc26a244b4"
+      },
+      "source": "751a5f5c1536f73bcb2bf75ce2f7d382975472c5c412af3341807e85eab87e1c"
+    },
+    "short": {
+      "images": {
+        "aarch64": "67e79f1e8a9d422d9e5914f242dfb008178f68c1a0cbe78823fe1a9be9260461",
+        "wasm32": "1d14bd9489f3c52bfdada42828f9a2d6b4c7445f78b064fa0acc7b69f8633395",
+        "x86_64": "c892e27fd940eb984fb54c8ee6290e926f09c992d002a93422620fbb444d3906"
+      },
+      "source": "e28e0d413dc40c924867625415e4fc097fd12db2775bffe963541075303e9830"
+    },
+    "shrink": {
+      "images": {
+        "aarch64": "8806c6d0e9f901ed775637e1d3c7fbb6b0f42b4e6e15fbb07aff5418399e6146",
+        "wasm32": "c3dcc1f4ca511b4d1b6b7c74a5b3c83562f2f9ed762f837ea6a33fb8e30d11e2",
+        "x86_64": "b74cd5c7a017130133163c1597f14a7382fe6c031be69b027606d5ac620bd739"
+      },
+      "source": "879c578e20f02fed0daf5860f535299a59e25a274ed8eaf81266657fa8b61ae5"
+    },
+    "slide": {
+      "images": {
+        "aarch64": "5195734996aa5c55248c755ea23ccbe6a1a52bb80364839cba0de01e24c894b5",
+        "wasm32": "f99a7145353429ea19d482f4d5d0d37dff1e4070524a1af474653488575fc935",
+        "x86_64": "d8e3b35a91f68e1cf275fd954c8fe96fbebdf60450c7bdab7ec3206b7d198d74"
+      },
+      "source": "bfa4657abebbefa0026a43e31033434791d1acbf904b9d8a8a54fec505b9b9e6"
+    },
+    "three_columns": {
+      "images": {
+        "aarch64": "827a9c8af97e3971752949dbd50bfde5872bd3db7171133c504317314c2b4e94",
+        "wasm32": "539cbe9ddc6e36be9b429bd99a62ed108b6746f96c8324ad39a162e5e7d8c840",
+        "x86_64": "00ab3059ce717e6659071d7b84596a21f7859e9093317603594af09e26794a9d"
+      },
+      "source": "0dc215d44df6748390c303318ba63e9f4386c981f06c7458056424200e527087"
+    }
+  },
+  "runner": "716171558d663bb0971c1296bc0129cbdbbb4cc69aa3c9138737ae052cb56d4e",
+  "samples": "177df2f8282940bf16cd1b14de6d0f6596b62d4defd847af8aa90c375c5cbd49",
+  "scored": false,
+  "start": {
+    "cpu": "some avg10=0.11 avg60=2.44 avg300=5.44 total=12649523923",
+    "io": "some avg10=2.84 avg60=2.99 avg300=3.24 total=2657109481",
+    "memory": "some avg10=0.00 avg60=0.00 avg300=0.00 total=239850050"
+  },
+  "summary": [
+    [
+      "full",
+      3014043.0,
+      3025114.0,
+      3017972.0,
+      13,
+      14
+    ],
+    [
+      "alternating",
+      2589596.0,
+      2633652.0,
+      2602876.5,
+      13,
+      15
+    ],
+    [
+      "partial",
+      2620230.5,
+      2639644.0,
+      2623613.5,
+      16,
+      17
+    ],
+    [
+      "eviction",
+      2979853.5,
+      2702176.5,
+      3061624.5,
+      29,
+      12
+    ],
+    [
+      "slide",
+      2777666.5,
+      2614517.0,
+      2793152.5,
+      27,
+      18
+    ],
+    [
+      "shrink",
+      2747855.0,
+      2628090.5,
+      2790519.5,
+      26,
+      17
+    ],
+    [
+      "short",
+      2758034.0,
+      2804715.0,
+      2761349.0,
+      19,
+      18
+    ],
+    [
+      "collision",
+      3073072.5,
+      2870238.5,
+      3100343.5,
+      30,
+      12
+    ],
+    [
+      "three_columns",
+      3491736.0,
+      3519826.5,
+      3527301.0,
+      10,
+      14
+    ]
+  ]
+}

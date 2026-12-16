@@ -2441,6 +2441,11 @@ async function language() {
                 'fn main(x,y)=65536*pack(x,y)+pack(y,x)',
                 [[lo,hi],[hi,lo],[255n,255n],[0n,0n]], ['--no-solver'])
   reject('fn f(x)=x/2 fn main(x)=f(x)*3', 'E30')
+  const blockDivision = 'list v{0 ' + '-2 4 '.repeat(47) + '0} ' +
+    'fn a(i)=v[clamp(i,0,80)] fn b(i)=v[clamp(i,0,81)] fn c(i)=v[clamp(i,0,95)] ' +
+    'fn main(i)=-9223372036854775808/v[clamp(i,1,94)]'
+  await compare(blockDivision, Array.from({length:96}, (_,i) => [BigInt(i)]), ['--no-solver'])
+  reject(blockDivision.replace('1,94', '1,95'), 'E31')
   await compare('list v{0 -2 3 0} fn main(i)=-9223372036854775808/v[clamp(i,1,2)]',
                 [[lo],[0n],[1n],[2n],[hi]], ['--no-solver'])
   reject('list v{0 -2 3 0} fn main(i)=100/v[clamp(i,1,3)]', 'E31')

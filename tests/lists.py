@@ -118,6 +118,46 @@ class Lists(unittest.TestCase):
             run("./kern", "check", self.src, "--no-solver", error="E47")
             run("./kern", "check", self.src, error=code)
 
+    def test_overlapping_blocks(self):
+        warm = ("fn a(i)=v[clamp(i,0,47)] fn b(i)=v[clamp(i,0,48)] "
+                "fn c(i)=v[clamp(i,0,95)] ")
+        # Warm the cache with the entire list, then vary both edges.
+        for pos in (0, 1, 15, 16, 17, 31, 32, 47, 48, 62, 63, 64, 79, 80, 94, 95):
+            for value, expr in [(0, "100/d"), (-1, f"{LOW}/d"), (1, f"{LOW}/(-d)"),
+                                (HIGH, "d+1"), (LOW, "d-1")]:
+                words = [2, -3]*48
+                words[pos] = value
+                header = "list v{" + " ".join(map(str, words)) + "} " + warm
+                for lo, hi in ((1, 94), (16, 79), (17, 80), (31, 62), (32, 63)):
+                    self.src.write_text(header + f"fn main(i)={{let d=v[clamp(i,{lo},{hi})]; {expr}}}")
+                    run("./kern", "check", self.src, "--no-solver",
+                        error="E47" if lo <= pos <= hi else None)
+
+    def test_block_collisions(self):
+        # With the current descriptor layout each list and count occupy
+        # 2048 bytes. Lists a, c and e therefore share the same sets.
+        def column(name, middle):
+            values = ["2"]*206
+            values[127] = middle
+            return "list " + name + "{" + " ".join(values) + "} "
+        text = "".join(column(name, "0" if name == "e" else "2") for name in "abcde")
+        for name in "ae":
+            for hi in (201, 202, 203):
+                text += f"fn {name}{hi}(i)={name}[clamp(i,0,{hi})] "
+        self.src.write_text(text + "fn main(i)=100/e[clamp(i,0,204)]")
+        run("./kern", "check", self.src, "--no-solver", error="E47")
+        run("./kern", "check", self.src, error="E31")
+        for cpu in CPUS:
+            self.build(text + "fn main(i)=100/a[clamp(i,0,204)]", cpu, "--no-solver")
+            self.verify(cpu, [127], 50)
+
+        # A third key evicts a. Force fresh reads from all three lists.
+        text += "fn third(i)=c[clamp(i,0,200)] fn fourth(i)=c[clamp(i,0,201)] "
+        text += "fn fifth(i)=c[clamp(i,0,202)] "
+        for name in "ace":
+            self.src.write_text(text + f"fn main(i)=100/{name}[clamp(i,0,204)]")
+            run("./kern", "check", self.src, "--no-solver", error="E47" if name == "e" else None)
+
     def test_cached_columns(self):
         prior = ("list v{0 -2 3 -1 0} list w{7 0 5 2 6} "
                  "fn first(i)=v[clamp(i,1,2)] fn second(i)=v[clamp(i,1,3)] ")

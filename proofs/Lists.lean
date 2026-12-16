@@ -128,4 +128,33 @@ theorem sliceKeyUnique {lo hi x y : Nat} (small : lo < 508) (other : x < 508)
   unfold sliceKey at same
   omega
 
+/- A complete block can replace a row scan. The merged interval must
+   cover both inputs, and only shared exclusions survive. -/
+def merge (a b : Bounds) : Bounds :=
+  ⟨min a.lo b.lo, max a.hi b.hi, fun k => a.absent k ∧ b.absent k⟩
+
+theorem mergeCovers {a b : Bounds} {x : Int} (h : covers a x ∨ covers b x) :
+    covers (merge a b) x := by
+  simp only [merge, covers] at *
+  rcases h with h | h
+  · exact ⟨by omega, by omega, fun both => h.2.2 both.1⟩
+  · exact ⟨by omega, by omega, fun both => h.2.2 both.2⟩
+
+theorem mergeBlock (a : Bounds) (v : Int) (vs : List Int) (i : Nat)
+    (h : i < (v :: vs).length) :
+    covers (merge a ((v :: vs).foldl extend ⟨v,v,fun k => k = -1 ∨ k = 0 ∨ k = 1⟩))
+      ((v :: vs)[i]) :=
+  mergeCovers (Or.inr (sliceLookup v vs i h))
+
+theorem alignedPrefix (lo hi : Nat) (wide : lo + 31 ≤ hi) :
+    lo ≤ (lo + 15) / 16 * 16 ∧ (lo + 15) / 16 * 16 + 15 ≤ hi := by
+  omega
+
+theorem blockInside (lo start hi i : Nat) (left : lo ≤ start)
+    (right : start + 15 ≤ hi) (offset : i < 16) :
+    lo ≤ start + i ∧ start + i ≤ hi := by omega
+
+theorem shortTail (start hi : Nat) (stop : hi < start + 15) :
+    hi + 1 - start < 16 := by omega
+
 end StaticList

@@ -14,6 +14,11 @@ str sym_list, "list"
 # queryable tables retain their 256 row limit.
 list_terms: .skip 508*8
 used_lists: .quad 0
+# Two-way cache of immutable 16-word blocks. Each compiler
+# process owns its declarations. Session requests fork fresh children.
+# Like the name index, keys use static addresses in the low 32 bits.
+.equ LIST_WAY,32*24
+list_blocks: .skip 2*LIST_WAY
 .equ LIST_LINK,F_NAMES
 .equ LIST_FIXUP,F_CODE
 # LIST_READ owns two triples of otherwise unused function fields.
@@ -359,6 +364,78 @@ list_load:
     mov r8,[r15+F_TYPES+rcx*8]
     mov r9,r8
     mov esi,1+NO_ZERO+NO_UNITS
+    # Keep the common first two scans and short reads on the linear path.
+    cmp dword ptr [r11],0
+    je .Llist_linear
+    lea rdi,[rcx+31]
+    cmp rdi,rdx
+    ja .Llist_linear
+    mov rbp,rdx
+    test cl,15
+    jz .Llist_block
+    mov rdx,rcx
+    or edx,15
+    call list_scan_words
+.Llist_block:
+    # RCX is aligned in rows. Reuse a block only if all 16 values are
+    # in this slice and the immutable first word has the same address.
+    lea rdx,[rcx+15]
+    cmp rdx,rbp
+    ja .Llist_tail
+    lea r13,[r15+F_TYPES+rcx*8]
+    mov ebx,r13d
+    shr ebx,7
+    and ebx,31
+    lea ebx,[rbx+rbx*2]
+    lea rbx,[list_blocks+rbx*8]
+    cmp [rbx],r13d
+    je .Llist_block_hit
+    cmp [rbx+LIST_WAY],r13d
+    jne .Llist_block_miss
+    add rbx,LIST_WAY
+    jmp .Llist_block_hit
+.Llist_block_miss:
+    # Retain the last two fills in each set. Each key and both signed
+    # bounds move together. A hit never changes the replacement order.
+    .irp field,0,8,16
+        mov rdi,[rbx+\field]
+        mov [rbx+LIST_WAY+\field],rdi
+    .endr
+    # Fill a missing block independently of the running result.
+    push r8
+    push r9
+    push rsi
+    mov r8,[r13]
+    mov r9,r8
+    mov esi,1+NO_ZERO+NO_UNITS
+    call list_scan_words
+    mov [rbx],r13d
+    mov [rbx+4],esi
+    mov [rbx+8],r8
+    mov [rbx+16],r9
+    pop rsi
+    pop r9
+    pop r8
+    jmp .Llist_merge
+.Llist_block_hit:
+    add ecx,16
+.Llist_merge:
+    and esi,[rbx+4]
+    cmp r8,[rbx+8]
+    cmovg r8,[rbx+8]
+    cmp r9,[rbx+16]
+    cmovl r9,[rbx+16]
+    jmp .Llist_block
+.Llist_tail:
+    mov rdx,rbp
+    cmp rcx,rdx
+    ja .Llist_scanned
+.Llist_linear:
+    call list_scan_words
+    jmp .Llist_scanned
+
+# Extend R8, R9 and ESI over RCX through RDX. RCX exits one past RDX.
+list_scan_words:
 .Llist_word:
     mov rdi,[r15+F_TYPES+rcx*8]
     cmp rdi,r8
@@ -374,6 +451,8 @@ list_load:
     inc rcx
     cmp rcx,rdx
     jbe .Llist_word
+    ret
+.Llist_scanned:
     # A miss leaves R11 pointing at the older entry. An unused entry
     # has a zero key and cannot match a nonempty range.
     lea rdi,[r15+LIST_RECENT]

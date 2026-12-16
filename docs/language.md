@@ -150,7 +150,7 @@ image survives rejection.
 
 The [replay](../evaluation/builds/column_ranges.py) compares
 [106b32e](https://github.com/ParkerrDev/slop-lang/commit/106b32ef8a848ea22c772d9d444167e3c8edba96)
-with this change. Each of the first three sources lost one overflow
+with [c16e62a](https://github.com/ParkerrDev/slop-lang/commit/c16e62aac0febeccd18806c0e12ea0080cf60809). Each of the first three sources lost one overflow
 query. All other solver text matched. For a separate image comparison,
 the runner added a `main` calling each source's existing function.
 All nine images matched byte for byte across x86-64, AArch64 and Wasm.
@@ -189,6 +189,75 @@ the solver installed, choose an available CPU and a new CSV path.
 make -j1 kern-cross
 taskset -c 26 python3 -m evaluation.builds.column_ranges build/columns.csv --previous ./baseline-cross
 python3 -m unittest evaluation.builds.test_column_ranges
+```
+
+#### Overlapping list ranges
+
+Three alternating ranges repeatedly displaced one another in the
+[previous compiler](https://github.com/ParkerrDev/slop-lang/commit/c16e62aac0febeccd18806c0e12ea0080cf60809).
+The [checker](../src/lists.s) still uses the last two exact ranges first.
+Once both entries fill, a miss spanning at least 32 rows can reuse
+summaries of aligned 16-row blocks. For example, a read of rows 12
+through 50 scans 12 through 15, merges blocks 16 through 31 and 32
+through 47, then scans 48 through 50. It takes the smaller minimum
+and larger maximum. An exclusion survives only if both parts have it.
+
+All immutable columns share 32 sets of two entries. A hit requires
+the address of the block's first word to match one of the two keys.
+A third block in that set displaces the oldest fill. The words
+stay fixed during compilation and [session requests](../src/session.s)
+run in fresh child processes. The compiler adds 229 bytes of text and
+1,536 bytes of zero-initialized storage. Generated programs carry no
+block cache.
+
+[Lean](../proofs/Lists.lean) checks merge coverage and the boundary
+arithmetic. It assumes valid input bounds and does not verify the assembly
+or address lifetimes. [Tests](../tests/lists.py) move unsafe values across
+block boundaries and force three lists into the same sets. [Incremental
+tests](../tests/session.py) change an interior row to zero or -1 and
+require rejection on all three targets.
+
+The [runner](../evaluation/builds/list_blocks.py) checks 1,000 functions
+per source with the solver disabled. It compares the previous compiler,
+the new one and an identical copy of the previous compiler. Each source
+has one warmup round and 30 measured rounds. All six orders occur five
+times in shuffled order. The times below are fresh-process medians in
+milliseconds. The last two columns count rounds faster than the previous
+compiler. All 27 comparisons of generated images matched byte for byte
+on x86-64, AArch64 and Wasm.
+
+| Range pattern | Previous | New | Copy | New faster | Copy faster |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Full column | 3.014 | 3.025 | 3.018 | 13/30 | 14/30 |
+| Full and partial | 2.590 | 2.634 | 2.603 | 13/30 | 15/30 |
+| Two partial | 2.620 | 2.640 | 2.624 | 16/30 | 17/30 |
+| Three partial | 2.980 | 2.702 | 3.062 | 29/30 | 12/30 |
+| Moving window | 2.778 | 2.615 | 2.793 | 27/30 | 18/30 |
+| Shrinking window | 2.748 | 2.628 | 2.791 | 26/30 | 17/30 |
+| Four rows | 2.758 | 2.805 | 2.761 | 19/30 | 18/30 |
+| Two colliding columns | 3.073 | 2.870 | 3.100 | 30/30 | 12/30 |
+| Three colliding columns | 3.492 | 3.520 | 3.527 | 10/30 | 14/30 |
+
+The largest gains were on three alternating partial ranges and two
+colliding columns. Those two columns fit in the same sets. Three
+colliding columns repeatedly evicted one another. Their
+median rose, as did the medians for full, mixed, two partial and four-row
+reads. The identical copy also varied, so small changes remain unresolved.
+These local, unscored observations used warm caches on one CPU with
+background CPU and I/O pressure. They do not measure program execution
+or establish performance against other languages.
+
+See the [samples](../evaluation/builds/history/list_blocks/timings.csv),
+[hashes and run details](../evaluation/builds/history/list_blocks/run.json)
+and [evidence tests](../evaluation/builds/test_list_blocks.py). Save
+`kern-cross` from the previous revision as `./baseline-cross`. Use an
+available CPU and a new output directory for collection. Omit both
+arguments to summarize the saved run.
+
+```sh
+make -j1 kern-cross
+taskset -c 26 python3 -m evaluation.builds.list_blocks build/blocks --previous ./baseline-cross
+python3 -m unittest evaluation.builds.test_list_blocks
 ```
 
 ### Native integer tables

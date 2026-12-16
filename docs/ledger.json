@@ -33629,7 +33629,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "15dd3d2ba123d656bd74e7b2515fcaebb97ed98f20dc6a4fbc2ad41a0a7d80c9"
+      "sha256": "de6d415028b153e4485e6a70c6b428bcb4dd8c363dd3161bc955e5129b130ff9"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -39249,7 +39249,7 @@
     "sessionTests": {
       "label": "Solver activity and cache fault tests",
       "path": "tests/session.py",
-      "sha256": "03fb6eb7c5157eb0daa2db88a1fed5df197a7bf959340845802f8521b069ebe2"
+      "sha256": "1ab6ec70e1f51832ae5ee4d28c74b59371e05ea9ce8f182a418b33c94ea82723"
     },
     "sessionRun": {
       "label": "48 public cache cases per target",
