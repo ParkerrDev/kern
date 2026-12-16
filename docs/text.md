@@ -63,7 +63,7 @@ Each operation takes the buffer, an offset and a byte count, and checks the rang
 
 ## Case mapping
 
-[`text/case.kn`](../text/case.kn) holds Unicode 17.0.0 case mapping as four [native tables](language.md#native-integer-tables). Append the declarations before a program that needs them. A task reads them without copying, and a program that uses only uppercase emits no lowercase data.
+[`text/case.kn`](../text/case.kn) holds Unicode 17.0.0 case mapping as four [native tables](language.md#native-integer-tables). [Include](include.md) the file before a program that needs them. A task reads them without copying, and a program that uses only uppercase emits no lowercase data.
 
 | Table | Columns | Meaning |
 | --- | --- | --- |
@@ -73,8 +73,8 @@ Each operation takes the buffer, an offset and a byte count, and checks the rang
 Both kinds of table are sorted, so a binary search finds a code point in at most nine steps. Check the `_more` table first. A code point in neither table maps to itself. The mapping is the full, unconditional one, so `ß` uppercases to `SS` and `İ` lowercases to `i` followed by U+0307. Language-specific and context-dependent rules, such as Lithuanian dots or a final sigma, are left to the program. [`text/case_check.kn`](../text/case_check.kn) contains `upper` and `lower` procedures to copy. It prints every code point that changes. The [test](../tests/text.py) compares that list with Python's mapping on both targets. Regenerate the tables with [`text/case.py`](../text/case.py) from the Unicode data files.
 
 ```sh
-cat text/case.kn text/case_check.kn > build/case.kn
-./metal build build/case.kn --io -o build/case
+printf 'include "text/case.kn"\ninclude "text/case_check.kn"\n' > build/case.kn
+./metal build build/case.kn --include . --io -o build/case
 build/case | head -3
 ```
 
@@ -82,7 +82,7 @@ The first line is `65:65/97`: `A` uppercases to itself and lowercases to `a`.
 
 ## Character properties
 
-Each file in [`text/props`](../text/props) holds one Unicode 17.0.0 property as one pure function of a code point. Append the files a program uses before it, and call the functions from pure code or a task.
+Each file in [`text/props`](../text/props) holds one Unicode 17.0.0 property as one pure function of a code point. [Include](include.md) the files a program uses before it, and call the functions from pure code or a task.
 
 | File | Function | True for |
 | --- | --- | --- |
@@ -97,9 +97,8 @@ Each file in [`text/props`](../text/props) holds one Unicode 17.0.0 property as 
 These are the definitions Rust's `char` methods of the same names use. Cased and Case_Ignorable decide the one context rule of full lowercasing: a capital sigma becomes a final `ς` when a cased letter comes before it and none after it, with case-ignorable characters skipped on both sides. A character is alphanumeric when `is_alphabetic(c) || is_numeric(c)`. Titlecase letters such as `ǅ` are neither lowercase nor uppercase. Each function is a search over the code points where the property changes, so it compiles to at most 11 comparisons with constants and needs no index proofs. A program must call every helper it includes, so the properties live in separate files.
 
 ```sh
-cat text/props/numeric.kn > build/numeric.kn
-echo 'fn main(c) = if is_numeric(c) { 1 } else { 0 }' >> build/numeric.kn
-./metal build build/numeric.kn -o build/numeric
+printf 'include "text/props/numeric.kn"\nfn main(c) = if is_numeric(c) { 1 } else { 0 }\n' > build/numeric.kn
+./metal build build/numeric.kn --include . -o build/numeric
 build/numeric 1633
 ```
 
