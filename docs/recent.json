@@ -948,6 +948,11 @@
       "fields": 340,
       "transitions": 184140
     },
+    "events_x86_64": {
+      "scenes_per_suite": 500,
+      "reports": 3387,
+      "tooltip_frames": 19622
+    },
     "contrast_per_target": {
       "fills": 18,
       "text": 36,
@@ -959,6 +964,13 @@
       "decimal": 6511,
       "quoted": 6403
     }
+  },
+  "json_decode": {
+    "pairs": 1740,
+    "faster_than_blood": 1731,
+    "faster_than_prior": 30,
+    "slower_than_prior": 0,
+    "comparisons": 58
   },
   "rolling_sums": {
     "lead": 59,

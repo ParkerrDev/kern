@@ -1,4 +1,14 @@
 # Local studies. Unscored. Run ./metal check docs/examples/recent.kn
+# JSON elapsed time. Paired runs vs Blood, then interval outcomes vs previous Metal.
+table decode {
+  pairs faster_blood faster_prior slower_prior comparisons
+  1740 1731 30 0 58
+}
+# Rune visibility reports and tooltip frames on x86-64. Separate scene sets.
+table visibility {
+  scenes_per_suite reports frames
+  500 3387 19622
+}
 # Rolling sums against the fastest of nine alternatives.
 table rolling {
   lead tie uncertain loss

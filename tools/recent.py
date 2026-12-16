@@ -1,4 +1,5 @@
 """Build the local studies on the homepage from the same records as the reports."""
+from collections import Counter
 import csv
 from hashlib import sha256
 import io
@@ -177,6 +178,30 @@ def geometry():
     return results
 
 
+def rune_events():
+    def counts(name):
+        with Path(f"rune/{name}/reference.txt").open() as stream:
+            return Counter(line.split()[0] for line in stream)
+
+    visible, help_text = counts("intersect"), counts("help")
+    if visible["scene"] != help_text["scene"] or not visible["scene"]:
+        raise ValueError("Expected equally many visibility and tooltip scenes")
+    return dict(scenes_per_suite=visible["scene"], reports=visible["e"], tooltip_frames=help_text["f"])
+
+
+def json_decode():
+    with Path("evaluation/json_columns/decode.csv").open() as stream:
+        wall = [row for row in csv.DictReader(stream) if row["metric"] == "wall_ms"]
+    blood = {(row["seed"], row["case"]): row for row in wall if row["peer"] == "blood"}
+    prior = {(row["seed"], row["case"]): row for row in wall if row["peer"] == "previous"}
+    if len(wall) != 116 or len(blood) != 58 or blood.keys() != prior.keys():
+        raise ValueError("Expected both peers for all 29 commands in two sessions")
+    return dict(pairs=30 * len(blood), faster_than_blood=sum(int(r["metal_lower"]) for r in blood.values()),
+                faster_than_prior=sum(float(r["high"]) < 1 for r in prior.values()),
+                slower_than_prior=sum(float(r["low"]) > 1 for r in prior.values()),
+                comparisons=len(prior))
+
+
 def rune():
     traces = list(corpus())
     layouts = keys = 0
@@ -199,7 +224,7 @@ def rune():
         if len({r[f"{arch}_sha256"] for r in programs.values()}) != 1:
             raise ValueError(f"Caption spellings produced different {arch} modules")
     return dict(traces=len(traces), events=sum(len(events) for _, _, events, _ in traces),
-                paragraphs=profiles, accents_per_profile=accents,
+                paragraphs=profiles, accents_per_profile=accents, events_x86_64=rune_events(),
                 contrast_per_target=dict(fills=len(contrast_rows), text=2*len(contrast_rows),
                                          multi=sum(1 for _ in contrast_cases())),
                 layouts_per_profile=layouts, transitions_per_profile=keys,
@@ -258,6 +283,15 @@ def kern_tables(data):
     web, playback = data["renderer"], data["rune"]
     engines = ("node", "chromium", "firefox", "webkit")
     yield "# Local studies. Unscored. Run ./metal check docs/examples/recent.kn\n"
+    decode = data["json_decode"]
+    yield "# JSON elapsed time. Paired runs vs Blood, then interval outcomes vs previous Metal.\n"
+    yield block("decode", "pairs faster_blood faster_prior slower_prior comparisons",
+                [(decode["pairs"], decode["faster_than_blood"], decode["faster_than_prior"],
+                  decode["slower_than_prior"], decode["comparisons"])])
+    events = playback["events_x86_64"]
+    yield "# Rune visibility reports and tooltip frames on x86-64. Separate scene sets.\n"
+    yield block("visibility", "scenes_per_suite reports frames",
+                [(events["scenes_per_suite"], events["reports"], events["tooltip_frames"])])
     yield "# Rolling sums against the fastest of nine alternatives.\n"
     yield block("rolling", "lead tie uncertain loss", [tuple(data["rolling_sums"].values())])
     yield "# Prepared then process. Scalar then batch. Previous, Clang, GCC, Rust for each.\n"
@@ -328,7 +362,8 @@ law captions() = rune_quoted[0]<rune_decimal[0]
 
 def outputs(scan_csv, compare_csv):
     data = dict(scored=False, proofs=proofs(), renderer=renderer(), lookups=list(lookups()),
-                geometry=geometry(), rune=rune(), rolling_sums=rolling_sums(), map_insertion=map_insertion(),
+                geometry=geometry(), rune=rune(), json_decode=json_decode(),
+                rolling_sums=rolling_sums(), map_insertion=map_insertion(),
                 **byte_studies(),
                 scan=batches(scan_csv), compare=batches(compare_csv))
     yield Path("docs/recent.json"), json.dumps(data, indent=2) + "\n"
@@ -385,6 +420,8 @@ def render(data):
 
     return Template(Path("tools/recent.html").read_text()).substitute(
         **data["rolling_sums"],
+        **{f"decode_{key}": f"{value:,}" for key, value in data["json_decode"].items()},
+        **{key: f"{value:,}" for key, value in data["rune"]["events_x86_64"].items()},
         scalar_wins=data["map_insertion"]["prepared"]["Slop"]["previous"]["faster"],
         batch_wins=data["map_insertion"]["prepared"]["Batch"]["previous"]["faster"],
         chart="\n".join(chart), times="\n".join(times), comparisons="\n".join(comparisons),

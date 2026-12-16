@@ -2692,6 +2692,10 @@ class Pilot(unittest.TestCase):
         self.assertEqual(results["scan"]["libc"], {"lower": 10, "inconclusive": 2, "higher": 0})
         self.assertEqual(results["compare"]["libc"], {"lower": 28, "inconclusive": 6, "higher": 2})
         self.assertEqual(results["rolling_sums"], dict(lead=59, tie=5, uncertain=190, loss=2))
+        self.assertEqual(results["json_decode"], dict(pairs=1740, faster_than_blood=1731,
+                         faster_than_prior=30, slower_than_prior=0, comparisons=58))
+        self.assertEqual(results["rune"]["events_x86_64"],
+                         dict(scenes_per_suite=500, reports=3387, tooltip_frames=19622))
         maps = results["map_insertion"]
         for caller, faster, slower, clang, gcc in (("Slop", 19, 1, 10, 1), ("Batch", 22, 4, 2, 0)):
             prepared = maps["prepared"][caller]
