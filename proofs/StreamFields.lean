@@ -158,4 +158,45 @@ theorem insertBounds (used n count slot : Nat) (space : used ≤ 8388608)
     used + n ≤ 8388608 ∧ count+1 < 131073 ∧ 0 < count+1 ∧ count+1 < 2^32 ∧
     4*slot+4 ≤ 1048576 ∧ 2*(count+1) ≤ 262144 := by omega
 
+/- For padding, names starts with one space. Each copy appends the
+   initialized prefix once. Capacity is checked before the doubled
+   length is used. The final copy may overshoot the requested width. -/
+theorem doubleSpaces (filled width : Nat) (positive : 0 < filled)
+    (more : filled < width) (limit : width ≤ 65536) :
+    (List.replicate filled (32 : UInt8) ++ List.replicate filled 32 =
+      List.replicate (filled * 2) 32) ∧
+    filled * 2 < 131072 ∧ width - filled * 2 < width - filled := by
+  constructor
+  · rw [Nat.mul_two, List.replicate_append_replicate]
+  · omega
+
+theorem padded (width filled : Nat) (field : Bytes) (ready : width ≤ filled) :
+    let spaces := (List.replicate filled (32 : UInt8)).take (width - field.length)
+    (spaces ++ field).length = max width field.length ∧
+    (spaces ++ field).drop (width - field.length) = field := by
+  have bound : width - field.length ≤ filled := by omega
+  simp only [List.take_replicate, Nat.min_eq_left bound, List.length_append,
+    List.length_replicate]
+  constructor
+  · omega
+  · exact List.drop_left' (by simp)
+
+/- A call to wordspans returns at most 4096 complete words. If the
+   result is full, resume at the last word's exclusive end. Assuming
+   the spans in order, batching cannot change the sequence of tallies. -/
+theorem batchStep (start last finish stop i : Nat)
+    (range : start ≤ last ∧ last < finish ∧ finish ≤ stop) (index : i < 4096) :
+    2*i+1 < 8192 ∧ stop - finish < stop - start := by omega
+
+theorem batchTally {α : Type} (tally : α → Bytes → α) (s : α) (words : List Bytes) :
+    (words.drop 4096).foldl tally ((words.take 4096).foldl tally s) =
+      words.foldl tally s := by
+  rw [← List.foldl_append, List.take_append_drop]
+
+/- The two labels, least key and greatest key occupy disjoint ranges
+   in names. No grouping operation runs while these bytes are live. -/
+theorem summaryRanges (a b lo hi : Nat) (labels : a+b ≤ 65536)
+    (least : lo ≤ 65536) (most : hi ≤ 65536) :
+    a ≤ a+b ∧ a+b ≤ 65536 ∧ 65536+lo ≤ 131072 ∧ 131072+hi ≤ 8388608 := by omega
+
 end StreamFields

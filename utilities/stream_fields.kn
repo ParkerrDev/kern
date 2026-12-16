@@ -1,9 +1,14 @@
 # The first line selects P (pick), S (sums), A (above), G (sumgt),
 # M (mean), C (count), E (eq), L (like) or R (sub). Arguments use tabs.
-# Prefix the header with W and a tab to split data at space and tab runs.
+# J pads columns, F counts all terms, B blends values and T summarizes.
+# Prefix the header with W for words, D for a delimiter and O for output.
+list headings {
+  "field" 9 "sum" 9 "min" 9 "max" 9 "min_length" 9 "max_length" 9 "mean"
+  9 "stddev" 10
+}
 task {
   buf data[16777217];
-  buf out[24];
+  buf out[256];
   buf digits[800];
   var pos;
   buf slots[1048576];
@@ -21,6 +26,25 @@ task {
   var invalid;
   var highest;
   var delimiter;
+  var whitespace;
+  var joiner;
+  var width;
+  var scale;
+  var weighted: f64;
+  var lines;
+  var total;
+  var average: f64;
+  var squares: f64;
+  var split;
+  var usedLabels;
+  var shortKey;
+  var longKey;
+  var leastN;
+  var mostN;
+  var minimum;
+  var maximum;
+  var shortNum;
+  var longNum;
   words spans[8192];
   var available;
   buf pattern[4096];
@@ -60,20 +84,73 @@ task {
     return x;
   }
 
-  proc header(end) {
-    if end < 3 || data[1] != 9 {
+  proc byteOption(p, end) {
+    let edge = findbyte(data, p, end - p, 9);
+    if edge == end {
       return 2;
     }
+    let x = parse64(data, p, edge - p);
+    if x < 0 || x > 255 || x == 10 {
+      return 2;
+    }
+    joiner = x;
+    return 0;
+  }
+
+  proc header(end) {
     delimiter = 9;
-    var p = 2;
-    if data[0] == 87 {
-      if end < 5 || data[3] != 9 {
+    whitespace = 0;
+    var p = 0;
+    if end >= 2 && data[1] == 9 {
+      if data[0] == 87 {
+        whitespace = 1;
+        delimiter = 32;
+        p = 2;
+      }
+      if data[0] == 68 {
+        byteOption(2, end);
+        delimiter = joiner;
+        p = findbyte(data, 2, end - 2, 9) + 1;
+      }
+    }
+    joiner = delimiter;
+    if p + 2 <= end && data[p] == 79 && data[p + 1] == 9 {
+      p += 2;
+      byteOption(p, end);
+      p = findbyte(data, p, end - p, 9) + 1;
+    }
+    if p >= end {
+      return 2;
+    }
+    mode = data[p];
+    if mode == 70 {
+      if p + 1 != end {
         return 2;
       }
-      delimiter = 32;
-      p = 4;
+      return 0;
     }
-    mode = data[p - 2];
+    if p + 3 > end || data[p + 1] != 9 {
+      return 2;
+    }
+    p += 2;
+    if mode == 74 {
+      let edge = findbyte(data, p, end - p, 9);
+      if edge == end {
+        return 2;
+      }
+      width = parse64(data, p, edge - p);
+      if width < 1 || width > 65536 {
+        return 2;
+      }
+      p = edge + 1;
+      # No groups in this mode. Fill padding once for every projected row.
+      names[0] = 32;
+      var filled = 1;
+      while filled < width {
+        copybytes(names, filled, names, 0, filled);
+        filled *= 2;
+      }
+    }
     if mode == 82 {
       # R, original length, then original and replacement joined together.
       # Length framing permits tabs and zero bytes in both strings.
@@ -94,20 +171,30 @@ task {
       return 0;
     }
     fields = countbyte(data, p - 1, end - p + 1, 9);
-    if mode == 69 || mode == 76 {
-      # The pattern is the rest of the header, possibly empty.
-      if fields < 2 {
+    if mode == 66 {
+      # B takes three columns, a divisor, a fourth column and a literal.
+      if fields < 6 {
         return 2;
       }
-      fields = 1;
+      fields = 4;
+      weighted = f64(0);
     } else {
-      if mode == 67 {
-        if fields != 1 {
+      if mode == 69 || mode == 76 {
+        # The pattern is the rest of the header, possibly empty.
+        if fields < 2 {
           return 2;
         }
+        fields = 1;
       } else {
-        if mode != 80 && mode != 83 && mode != 65 && mode != 71 && mode != 77 {
-          return 2;
+        if mode == 67 {
+          if fields != 1 {
+            return 2;
+          }
+        } else {
+          if mode != 80 && mode != 83 && mode != 65 && mode != 71 && mode != 77
+            && mode != 74 && mode != 84 {
+            return 2;
+          }
         }
       }
     }
@@ -123,7 +210,13 @@ task {
       }
       fields = 2;
     }
-    if mode == 77 && fields != 2 {
+    if mode == 84 {
+      lines = 0;
+      total = 0;
+      average = f64(0);
+      squares = f64(0);
+    }
+    if (mode == 77 || mode == 84) && fields != 2 {
       return 2;
     }
     if fields > len(wanted) {
@@ -143,6 +236,14 @@ task {
       wanted[i] = k;
       values[i] = 0;
       p = stop + 1;
+      if mode == 66 && i == 2 {
+        let edge = findbyte(data, p, end - p, 9);
+        scale = parse64(data, p, edge - p);
+        if scale < 1 {
+          return 2;
+        }
+        p = edge + 1;
+      }
       if mode == 65 {
         let edge = findbyte(data, p, end - p, 9);
         values[i] = fixed(p, edge);
@@ -153,7 +254,7 @@ task {
       }
       i += 1;
     }
-    if mode == 69 || mode == 76 {
+    if mode == 69 || mode == 76 || mode == 66 {
       patternSize = end - p;
       if patternSize > len(pattern) {
         return 2;
@@ -167,7 +268,7 @@ task {
   }
 
   proc separator(i) {
-    out[0] = delimiter;
+    out[0] = joiner;
     if i + 1 == fields {
       out[0] = 10;
     }
@@ -178,7 +279,7 @@ task {
   # A missing word maps to an empty slice at the record end. Never
   # read offsets left in the array by a longer preceding record.
   proc start(row, end, k) {
-    if delimiter == 32 {
+    if whitespace != 0 {
       if k > available {
         return end;
       }
@@ -187,7 +288,7 @@ task {
     if k == 1 {
       return row;
     }
-    let edge = findbyte(data, row, end - row, 9, k - 2);
+    let edge = findbyte(data, row, end - row, delimiter, k - 2);
     if edge == end {
       return end;
     }
@@ -195,20 +296,20 @@ task {
   }
 
   proc stop(p, end, k) {
-    if delimiter == 32 {
+    if whitespace != 0 {
       if k > available {
         return end;
       }
       return spans[2 * k - 1];
     }
-    return findbyte(data, p, end - p, 9);
+    return findbyte(data, p, end - p, delimiter);
   }
 
   proc matches(at, n) {
     if n != patternSize {
       return 0;
     }
-    if mode == 69 {
+    if mode == 69 || mode == 66 {
       if cmpbytes(data, at, pattern, 0, n) == 0 {
         return 1;
       }
@@ -423,8 +524,8 @@ task {
     while i < distinct {
       write(1, names, cuts[i], cuts[i + 1] - cuts[i]);
       pos = 0;
-      emit(delimiter);
-      if op == 67 {
+      emit(joiner);
+      if op == 67 || op == 70 {
         putInt(counts[i]);
       } else {
         real(f64(sums[i]) / f64(counts[i]));
@@ -455,21 +556,199 @@ task {
     return 0;
   }
 
+  proc frequency(row, end) {
+    var p = row;
+    while p < end {
+      if whitespace != 0 {
+        # Use bounded batches even for rows with more than 4096 words.
+        let n = wordspans(data, p, end - p, spans, 4096);
+        var i = 0;
+        while i < n {
+          let a = spans[2 * i];
+          tally(a, spans[2 * i + 1] - a, 0);
+          i += 1;
+        }
+        if n < 4096 {
+          return 0;
+        }
+        p = spans[8191];
+      } else {
+        let q = findbyte(data, p, end - p, delimiter);
+        if q > p {
+          tally(p, q - p, 0);
+        }
+        p = q + 1;
+      }
+    }
+    return 0;
+  }
+
+  # T and grouping are mutually exclusive. Store the two labels in
+  # the first 64 KiB of names, followed by the least and greatest keys.
+  proc compareKey(at, n, offset, m) {
+    var common = n;
+    if common > m {
+      common = m;
+    }
+    let cmp = cmpbytes(data, at, names, offset, common);
+    if cmp != 0 {
+      return cmp;
+    }
+    return n - m;
+  }
+
+  proc observe(a, n, b, m) {
+    if m > 65536 {
+      return 2;
+    }
+    if lines == 0 {
+      if n + m > 65536 {
+        return 2;
+      }
+      copybytes(names, 0, data, a, n);
+      copybytes(names, n, data, b, m);
+      split = n;
+      usedLabels = n + m;
+    } else {
+      let x = parse64(data, a, n);
+      total += x;
+      if lines == 1 || x < minimum {
+        minimum = x;
+      }
+      if lines == 1 || x > maximum {
+        maximum = x;
+      }
+      if lines == 1 || n < shortNum {
+        shortNum = n;
+      }
+      if lines == 1 || n > longNum {
+        longNum = n;
+      }
+      if lines == 1 || m < shortKey {
+        shortKey = m;
+      }
+      if lines == 1 || m > longKey {
+        longKey = m;
+      }
+      if lines == 1 || compareKey(b, m, 65536, leastN) < 0 {
+        copybytes(names, 65536, data, b, m);
+        leastN = m;
+      }
+      if lines == 1 || compareKey(b, m, 131072, mostN) > 0 {
+        copybytes(names, 131072, data, b, m);
+        mostN = m;
+      }
+      let delta = f64(x) - average;
+      average = average + delta / f64(lines);
+      squares = squares + (f64(lines - 1) / f64(lines)) * (delta * delta);
+    }
+    lines += 1;
+    return 0;
+  }
+
+  proc flush() {
+    write(1, out, 0, pos);
+    pos = 0;
+    return 0;
+  }
+
+  proc missing() {
+    emit(78);
+    emit(65);
+    return 0;
+  }
+
+  proc summary() {
+    if lines < 3 {
+      return 2;
+    }
+    pos = 0;
+    var i = 0;
+    while i < len(headings) {
+      let c = headings[i];
+      if c == 9 {
+        emit(joiner);
+      } else {
+        emit(c);
+      }
+      i += 1;
+    }
+    flush();
+    write(1, names, 0, split);
+    emit(joiner);
+    putInt(total);
+    emit(joiner);
+    putInt(minimum);
+    emit(joiner);
+    putInt(maximum);
+    emit(joiner);
+    putInt(shortNum);
+    emit(joiner);
+    putInt(longNum);
+    emit(joiner);
+    real(f64(total) / f64(lines - 1));
+    emit(joiner);
+    real(sqrt(squares / f64(lines - 2)));
+    emit(10);
+    flush();
+    write(1, names, split, usedLabels - split);
+    emit(joiner);
+    missing();
+    emit(joiner);
+    flush();
+    write(1, names, 65536, leastN);
+    emit(joiner);
+    flush();
+    write(1, names, 131072, mostN);
+    emit(joiner);
+    putInt(shortKey);
+    emit(joiner);
+    putInt(longKey);
+    emit(joiner);
+    missing();
+    emit(joiner);
+    missing();
+    emit(10);
+    return flush();
+  }
+
   proc record(row, end) {
     if mode == 82 {
       return substitute(row, end);
     }
+    if mode == 70 {
+      return frequency(row, end);
+    }
+    let required = mode == 65 || mode == 71 || mode == 77 || mode == 66 || mode == 84;
     # A false condition can skip conversion, never a missing column.
-    if delimiter == 32 {
+    if whitespace != 0 {
       available = wordspans(data, row, end - row, spans, highest);
-      if (mode == 65 || mode == 71 || mode == 77) && available < highest {
+      if required && available < highest {
         return 2;
       }
     } else {
-      if (mode == 65 || mode == 71 || mode == 77) && highest > 1 &&
-        findbyte(data, row, end - row, 9, highest - 2) == end {
+      if required && highest > 1 && findbyte(data, row, end - row, delimiter,
+        highest - 2) == end {
         return 2;
       }
+    }
+    if mode == 84 {
+      let a = start(row, end, wanted[0]);
+      let b = start(row, end, wanted[1]);
+      return observe(a, stop(a, end, wanted[0]) - a, b, stop(b, end, wanted[1]) - b);
+    }
+    if mode == 66 {
+      let k = wanted[3];
+      let p = start(row, end, k);
+      if matches(p, stop(p, end, k) - p) != 0 {
+        var best = integer(row, end, wanted[1]);
+        let other = integer(row, end, wanted[2]);
+        if other > best {
+          best = other;
+        }
+        weighted = weighted + (f64(integer(row, end, wanted[0])) + f64(best)) / f64(scale);
+      }
+      return 0;
     }
     if mode == 77 || mode == 67 || mode == 69 || mode == 76 {
       let key = start(row, end, wanted[0]);
@@ -495,7 +774,10 @@ task {
     while i < fields {
       let p = start(row, end, wanted[i]);
       let q = stop(p, end, wanted[i]);
-      if mode == 80 {
+      if mode == 80 || mode == 74 {
+        if mode == 74 && q - p < width {
+          write(1, names, 0, width - (q - p));
+        }
         write(1, data, p, q - p);
         separator(i);
       }
@@ -574,7 +856,17 @@ task {
     mode = 0;
     pending = 0;
     invalid = 0;
-    if op == 77 || op == 67 {
+    if op == 84 {
+      return summary();
+    }
+    if op == 66 {
+      pos = 0;
+      real(weighted);
+      emit(10);
+      write(1, out, 0, pos);
+      return 0;
+    }
+    if op == 77 || op == 67 || op == 70 {
       return groupsFor(op);
     }
     if op == 71 {

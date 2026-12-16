@@ -18,18 +18,35 @@ from native.stream import build
 
 TASK = ROOT / "utilities/stream_fields.kn"
 OPS = {"pick": b"P", "sums": b"S", "above": b"A", "sumgt": b"G", "mean": b"M",
-       "count": b"C", "eq": b"E", "like": b"L", "sum": b"S", "sub": b"R"}
+       "count": b"C", "eq": b"E", "like": b"L", "sum": b"S", "sub": b"R",
+       "pad": b"J", "freq": b"F", "blend": b"B", "stats": b"T"}
 LIMIT = 16 << 20
 
 
 def request(args, raw):
-    words = args[0] == "-w"
-    verb, *terms = args[1:] if words else args
-    header = [OPS[verb], *(x.encode() if isinstance(x, str) else x for x in terms)]
-    if verb == "sub":
-        op, pattern, replacement = header
-        header = [op, str(len(pattern)).encode(), pattern+replacement]
-    return (b"W\t" if words else b"") + b"\t".join(header) + b"\n" + raw
+    args = [x.encode() if isinstance(x, str) else x for x in args]
+    header, output = [], []
+    while args and args[0].startswith(b"-"):
+        flag = args.pop(0)
+        if flag in (b"-w", b"--whitespace"):
+            header.append(b"W")
+        elif flag in (b"-d", b"-o"):
+            value = args.pop(0)
+            code = str(value[0]).encode() if len(value) == 1 else b""
+            if flag == b"-d":
+                header.extend((b"D", code))
+            else:
+                output = [b"O", code]
+        else:
+            raise ValueError(flag)
+    header.extend(output)
+    verb, *terms = args
+    verb = verb.decode()
+    header.append(OPS[verb])
+    if verb == "sub" and len(terms) == 2:
+        pattern, replacement = terms
+        terms = [str(len(pattern)).encode(), pattern+replacement]
+    return b"\t".join(header+terms) + b"\n" + raw
 
 
 def targets(work, *, chunks=False, output_limit=2*LIMIT):
@@ -73,8 +90,12 @@ def cases():
                   fields.threshold_cases, fields.paired_columns,
                   fields.word_cases, fields.large):
         for args, raw, expected in suite():
-            command = args[1:] if args and args[0] == "-w" else args
-            if not command or command[0] not in OPS:
+            command = args
+            while command and command[0] in ("-w", "--whitespace", "-d", b"-d", "-o"):
+                command = command[1 if command[0] in ("-w", "--whitespace") else 2:]
+            if not command or command[0] == "bad":
+                if expected is not None:
+                    raise AssertionError(args)
                 continue
             # S takes one or more columns. LF terminates the header.
             if command[0] == "sum" and len(command) != 2:
@@ -82,6 +103,24 @@ def cases():
             if any(b"\n" in (arg.encode() if isinstance(arg, str) else arg) for arg in command[1:]):
                 continue
             yield args, request(args, raw), expected
+    for n in (0, 4095, 4096, 4097, 8192, 8193):
+        yield "word groups", b"W\tF\n"+b"x "*n+b"y", (b"x %d\n" % n if n else b"")+b"y 1\n"
+    yield "space", b"D\t32\tO\t58\tP\t2\t3\na  b", b":b\n"
+    yield "zero", b"D\t0\tO\t255\tJ\t2\t2\t1\na\0b", b" b\xff a\n"
+    yield "long padding", b"J\t65536\t1\nx", b" "*65535+b"x\n"
+    yield "late skip", b"B\t1\t2\t3\t4\t4\tx\nbad\t-\t?\ty", b"0\n"
+    yield "literal mask", b"B\t1\t2\t3\t2\t4\t#\n1\t2\t3\t5\n1\t2\t3\t#", b"2\n"
+    for bad in (b"W\tD\t32\tF", b"D\t10\tF", b"D\t256\tF", b"O\t-1\tF", b"O\t10\tF",
+                b"F\t", b"D\t1", b"O\t1\t", b"J\t65537\t1", b"B\t1\t2\t3\t1\t4\tx\n0\t0",
+                b"T\t1\t2\nn\tk\n1\tx\n9223372036854775807\tb", b"T\t2\t1\nx\tn\nb\t2\na"):
+        yield "malformed", bad+b"\n", None
+    heading = b"field:sum:min:max:min_length:max_length:mean:stddev\n"
+    for n in (65535, 65536, 65537):
+        x = b"z"*n
+        yield "key bound", b"O\t58\tT\t1\t2\nn\tk\n-2\t"+x+b"\n-2\t", (
+            heading+b"n:-4:-2:-2:2:2:-2:0\nk:NA::"+x+b":0:%d:NA:NA\n" % n if n <= 65536 else None)
+        yield "label bound", b"O\t58\tT\t1\t2\n"+x+b"\tk\n0\tA\n0\tAA", (
+            heading+x+b":0:0:0:1:1:0:0\nk:NA:A:AA:1:2:NA:NA\n" if n <= 65535 else None)
     for n in (4096, 4097):
         token = b"#"*n
         line = b" "*65535 + b"7"*n
@@ -124,6 +163,10 @@ def splits(work):
         for mode in ("scalar", "simd"):
             commands[mode] = ["node", ROOT / "tests/stream_blocks.mjs", work/(mode+".wasm"), "64", str(size)]
         for data, expected in [
+                (b"W\tO\t58\tF\nx y x\ty", b"x:2\ny:2\n"),
+                (b"D\t44\tJ\t4\t2\t1\na,b", b"   b,   a\n"),
+                (b"B\t1\t2\t3\t2\t4\tx\n3\t4\t6\tx", b"4.5\n"),
+                (b"T\t1\t2\nh\tk\n1\ta", None),
                 (b"W\tC\t2\n1 cat\n\t2 dog\t\n3 cat", b"cat 2\ndog 1\n"),
                 (b"R\t3\tapitool\napiapi\nap\ni\napi", b"tooltool\nap\ni\ntool\n"),
                 (b"M\t1\t2\nabc\t12\nabc\t-2", b"abc\t5\n"),
@@ -148,6 +191,16 @@ def sessions(work):
         (b"W\tL\t2\t?\nx  z", b"x  z\n"),
         (b"R\t2\taab\naaaa", b"bb\n"),
         (b"P\t1\t2\nx y", b"x y\t\n"),
+        (b"F\n587\t16040\t587", b"587\t2\n16040\t1\n"),
+        (b"D\t44\tO\t58\tJ\t3\t2\t1\nx,y", b"  y:  x\n"),
+        (b"F\nx\ty", b"x\t1\ny\t1\n"),
+        (b"B\t1\t2\t1\t2\t3\tx\n1\t3\tx", b"2\n"),
+        (b"B\t1\t2\t1\t2\t3\tx\n1\t3\ty", b"0\n"),
+        (b"T\t1\t2\nn\tt\n-15\tlong\n-15\tword", b"field\tsum\tmin\tmax\tmin_length\tmax_length\tmean\tstddev\n"
+         b"n\t-30\t-15\t-15\t3\t3\t-15\t0\nt\tNA\tlong\tword\t4\t4\tNA\tNA\n"),
+        (b"W\tT\t1\t2\nn k\n1 a\n1 a", b"field sum min max min_length max_length mean stddev\n"
+         b"n 2 1 1 1 1 1 0\nk NA a a 1 1 NA NA\n"),
+        (b"F\nx\tx", b"x\t2\n"),
     ]
     for cpu in build.CPUS:
         exe = work / ("session-"+cpu)
@@ -159,11 +212,12 @@ def sessions(work):
 
 def replay(work, commands, bawk):
     from evaluation.blood.published import SANDBOX
-    from evaluation.cli import field_pairs, sparse_fields, paired, words, word_inputs
+    from evaluation.cli import field_pairs, sparse_fields, paired, thresholds, words, word_inputs
 
     peer = ["bwrap", *SANDBOX, "--ro-bind", bawk.resolve(strict=True), "/bawk"]
     for suite, widths, count in ((sparse_fields, sparse_fields.SIZES, 12),
                                  (field_pairs, field_pairs.WIDTHS, 20),
+                                 (thresholds, field_pairs.WIDTHS, 28),
                                  (words, word_inputs.ROWS, 15)):
         archive = json.loads(suite.ARCHIVE.read_bytes())
         if [paired.digest(bawk), bawk.stat().st_size] != archive["binaries"]["bawk"]:
@@ -181,6 +235,8 @@ def replay(work, commands, bawk):
                 suite.generate(path, *width)
             elif suite is field_pairs:
                 suite.generate(path, name, width)
+            # The threshold study reuses those same five files. Recheck
+            # every input and command against its own archive below.
             if paired.digest(path) != archive["inputs"][name]["sha256"]:
                 raise ValueError((name, "input changed"))
             raw = path.read_bytes()
@@ -267,7 +323,7 @@ def large_replay(work, bawk):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--blood", type=Path, help="replay three studies with the pinned bawk")
+    parser.add_argument("--blood", type=Path, help="replay four studies with the pinned bawk")
     parser.add_argument("--large", action="store_true", help="replay all ten original field jobs with --blood")
     parser.add_argument("--chunks", action="store_true", help="also replay the suite with bounded input blocks")
     args = parser.parse_args()
@@ -280,8 +336,8 @@ def main():
             return
         replay_model(work, "StreamFields", {
             "propext": "partialLine finalRecord trackInsert reset",
-            "propext, Quot.sound": "join lastLF extend framing partition required billionths",
-            "propext, Classical.choice, Quot.sound": "room carry insertBounds",
+            "propext, Quot.sound": "join lastLF extend framing partition required billionths padded batchTally",
+            "propext, Classical.choice, Quot.sound": "room carry insertBounds doubleSpaces batchStep summaryRanges",
         })
         commands = targets(work)
         if args.chunks:

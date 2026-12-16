@@ -71,7 +71,12 @@ The [stream program](../utilities/stream_fields.kn) reads one request
 from a byte stream. Put the operation and its arguments on the first
 line, separated by tabs. By default, tabs separate the data fields too.
 Prefix the header with `W` and a tab to split records on runs of spaces
-and tabs. The same source runs on native desktops and the web.
+and tabs. Alternatively, prefix it with `D`, a tab, a decimal byte
+value and another tab to use one literal separator. Add `O` and a
+decimal byte after the input option to set the output separator.
+Either option may stand alone. Both accept 0 to 255 except LF (10).
+The output separator defaults to the input delimiter, or space for
+words. Literal space keeps empty fields between consecutive spaces.
 
 ```sh
 make -j1 cross
@@ -99,8 +104,29 @@ Add `--simd` when building for a host with SIMD support.
 | `W E 3 WARN` | `-w eq 3 WARN` |
 | `W L 4 5##` | `-w like 4 5##` |
 | `R 3 apiweb` | `sub api web` |
+| `D 44 O 58 J 6 3 1` | `-d , -o : pad 6 3 1` |
+| `W F` | `-w freq` |
+| `B 1 3 5 2000 8 GS` | `blend 1 3 5 2000 8 GS` |
+| `T 5 6` | `stats 5 6` |
 
-All nine operations accept either separator mode. The filters `E` and
+All operations accept either separator mode. `J` pads on the left to a
+minimum width of 1 through 65,536 bytes without truncation. `F` counts
+every nonempty field. It processes up to 4,096 words per pass and
+resumes after the last word for longer rows. `B` uses a positive divisor
+and treats the rest of the header after the filter column and tab as
+a literal of at most 4,096 bytes. `T` expects a row of labels followed
+by at least two samples. See the [numeric rules](#numeric-rules) for
+rounding, sample deviation and size limits.
+
+```sh
+printf 'D\t44\tO\t58\tJ\t3\t2\t1\nx,y' | build/fields
+#   y:  x
+printf 'W\tF\ncat dog cat' | build/fields
+# cat 2
+# dog 1
+```
+
+The filters `E` and
 `L` compare a whole field and preserve the original row spacing. After
 the column and a tab, the rest of the header is the pattern (0 to 4,096
 bytes). `E` compares literal bytes. In `L`, `#` matches one ASCII digit
@@ -151,51 +177,81 @@ can publish earlier steps before a later step fails.
 
 ### Checking the results
 
-The [runner](../tests/stream_fields.py) regenerated 15 tables, verified
-their SHA-256 digests and ran the pinned Blood bawk commands. Chunked
-input matched 57 archived results on Linux x86-64, AArch64 under QEMU
-and scalar and SIMD Wasm in Node. These include all ten [original field
-jobs](../bench/cli-fields.json). The largest sums column six across
-12,890,265 records in 1,132,000,000 bytes. Blocks were at most 1 MiB.
-These ten jobs used a 64 MiB total output limit.
+The [18-job replay](../tests/stream_awk.py) regenerated the [archived
+bawk inputs](../bench/cli-awk.json) and checked the SHA-256 digests of
+the files and GNU awk results. It verified the pinned Blood bawk 0.1.1
+binary, ran the recorded commands and checked each result before using
+it as a reference. Metal matched all 18 outputs on Linux x86-64,
+AArch64 under QEMU and scalar Wasm in Node.
 
-Both buffered and chunked builds matched the other 47 results across 12 [sparse queries](../bench/cli-sparse-fields.json),
-20 [two-column queries](../bench/cli-field-pairs.json) and 15
-[whitespace queries](../bench/cli-words.json). The [whitespace fixtures](../evaluation/cli/word_inputs.py)
-also check Python against GNU awk. The archives allow unordered mean and
-count results. The runner checks the groups first, then requires Metal
-to emit them in first appearance order.
+* The same field processor handled all 16 table jobs, including a
+  27,296,152-byte padded report, frequencies, a comma-separated filter,
+  a weighted sum and statistics. SIMD Wasm also matched all 16.
+* The other two jobs read empty input. The [integer loop](../examples/streams/progression.metl)
+  summed twice each index from 0 through 9,999,999. The [Mandelbrot
+  program](../examples/streams/mandelbrot.metl) produced all 180,300
+  bytes of the 600 by 300 plot. Both use scalar arithmetic. The runner
+  also splits optional little-endian 32-bit parameters across three-byte
+  blocks and checks invalid lengths and values.
 
-Each of the eight builds passed 311 cases including 112 errors.
-The runner also splits headers and records with block sizes of 1, 3,
-17 and 127 bytes on x86-64 and both Wasm profiles.
-[Linked entry points](../tests/stream_abi.py) passed ten valid requests
-and four errors per CPU and OS in Unicorn for Linux, macOS and Windows.
-Native macOS and Windows runs remain open. The [Lean model](../proofs/StreamFields.lean)
-checks record framing across reads, carry bounds, required columns,
-decimal magnitude, slot insertion bounds and clearing a tracked table.
-It assumes correct byte searches, copies and host transfers. It does
-not prove the parser, hashing, rounding or machine code.
+The [field runner](../tests/stream_fields.py) checks five other archives.
+Across the six studies, chunked input matched 101 field jobs on all four
+targets. That gives **74 distinct field cases** when counting the input
+digest, bawk command and Metal command together. The table excludes
+the two arithmetic programs.
 
-Compared with [the previous processor](https://github.com/ParkerrDev/metal-lang/blob/434dcaea/utilities/stream_fields.kn),
-replacement and chunk state add 4,112 bytes of native task storage.
-The current x86-64 module is 23,307 bytes buffered and 23,327 bytes
-chunked. On AArch64 those sizes are 31,384 and 31,404 bytes. Each
-native block pays another module checksum check.
+| Archive | Field jobs | Repeated from earlier rows |
+| --- | ---: | ---: |
+| [Sparse columns](../bench/cli-sparse-fields.json) | 12 | 0 |
+| [Two columns](../bench/cli-field-pairs.json) | 20 | 0 |
+| [Spaces and tabs](../bench/cli-words.json) | 15 | 0 |
+| [Thresholds](../bench/cli-thresholds.json) | 28 | 20 |
+| [Original field jobs](../bench/cli-fields.json) | 10 | 0 |
+| [Public bawk categories](../bench/cli-awk.json) | 16 | 7 |
 
-These are local, unscored correctness checks. The header and buffered
-host change the work at launch. The CLI timing results do not apply
-to this program. To repeat the checks, install Lean 4.34.0, Node, WABT,
-QEMU and the [native build tools](../native/stream). The two replay commands
-need GNU awk, bubblewrap and the exact Linux x86-64 bawk binary pinned
-in all four studies. Set `TMPDIR` to a directory on disk with at least
-2 GiB free. The final command runs the original ten jobs separately.
+Buffered builds matched the first four rows too. The last two rows
+used chunked input with at most 1 MiB per block and 64 MiB of total
+output. The largest request summed column six across 12,890,265
+records in a 1,132,000,000-byte table. Where the archive permits
+unordered groups, the runners check the keys and results and then
+require Metal to retain first appearance order.
+
+Each of the eight field builds passed 529 cases including 142 errors.
+The tests split headers and records at 1, 3, 17 and 127 bytes on
+x86-64 and both Wasm profiles. They also switch operations in a single
+native session, including statistics followed by grouping.
+[Linked entry points](../tests/stream_abi.py) passed 14 valid requests
+and seven errors per CPU and OS in Unicorn for Linux, macOS and Windows.
+Native macOS and Windows runs remain open.
+
+The [Lean model](../proofs/StreamFields.lean) checks record framing,
+carry bounds, required columns, decimal magnitude, table insertion
+and clearing, padding, word batches and statistics storage ranges.
+It assumes correct byte searches, word spans, copies and host transfers.
+The parser, hash function, numerical accuracy and emitted instructions
+remain outside the proof.
+
+The extra operations reuse the grouping buffer for padding or statistics.
+Compared with [431dbba6](https://github.com/ParkerrDev/metal-lang/blob/431dbba6/utilities/stream_fields.kn),
+native task storage grew by 384 bytes. The x86-64 modules grew by
+8,626 bytes to 31,933 buffered and 31,953 chunked. AArch64 modules grew
+by 13,436 bytes to 44,820 and 44,840. A larger module adds bytes to
+the checksum pass on every block.
+
+These are local, unscored correctness checks. Request headers and
+buffering change the work at launch. CLI timings do not apply to these
+programs. General AWK expressions and quoted CSV remain open. To
+repeat the checks, use Lean 4.34.0, Node, WABT, QEMU and the [native
+build tools](../native/stream). The archived runs also need GNU awk,
+bubblewrap and the pinned bawk binary. Set `TMPDIR` to a directory
+on disk with at least 2 GiB free.
 
 ```sh
 make -j1 stream-test
 python3 -B tests/stream_fields.py
 python3 -B tests/stream_fields.py --chunks --blood /path/to/bawk
 python3 -B tests/stream_fields.py --large --blood /path/to/bawk
+python3 -B tests/stream_awk.py --blood /path/to/bawk
 ```
 
 ## Streaming limits

@@ -173,7 +173,8 @@ class StreamABI(unittest.TestCase):
         vm.mem_map(INPUT, PAGE, uc.UC_PROT_READ)
         if data:
             vm.mem_write(src, data)
-        vm.mem_write(OUTPUT, CANARY * 10)
+        guarded = CANARY * (PAGE // len(CANARY))
+        vm.mem_write(OUTPUT, guarded)
         aligned = ((storage + 15) // 16) * 16
         size = ((aligned + 8 + PAGE - 1) // PAGE) * PAGE
         vm.mem_map(SCRATCH, size, RW)
@@ -201,7 +202,7 @@ class StreamABI(unittest.TestCase):
             struct.unpack("<6Q", vm.mem_read(base + 32, 48)),
             (src, length, consumed, OUTPUT + 8, capacity, write_start + len(output)),
         )
-        expected = bytearray(CANARY * 10)
+        expected = bytearray(guarded)
         start = 8 + write_start
         expected[start : start + len(output)] = output
         self.assertEqual(vm.mem_read(OUTPUT, len(expected)), expected)
@@ -456,6 +457,15 @@ class StreamABI(unittest.TestCase):
         # Both CPUs execute fewer than 72 instructions per module byte.
         source = build.ROOT / "utilities/stream_fields.kn"
         cases = (
+            (b"D\t44\tO\t58\tJ\t3\t2\t1\nx,y", b"  y:  x\n", 0),
+            (b"W\tF\n587 16040\t587", b"587 2\n16040 1\n", 0),
+            (b"B\t1\t2\t3\t2\t4\tk\n3\t4\t6\tk", b"4.5\n", 0),
+            (b"W\tT\t1\t2\nn k\n1 a\n3 z",
+             b"field sum min max min_length max_length mean stddev\n"
+             b"n 4 1 3 1 1 2 1.41421\nk NA a z 1 1 NA NA\n", 0),
+            (b"B\t1\t2\t3\t0\t4\tx\n", b"", 2),
+            (b"T\t1\t2\nx\ty\n1\ta", b"", 2),
+            (b"J\t65\t1\n\n", b"", 2),
             (b"P\t3\t1\t3\na\tb\tc\nx", b"c\ta\tc\n\tx\t\n", 0),
             (b"S\t2\t1\n3\t-12\n-7\t9", b"-3\t-4\n", 0),
             (b"A\t2\t-0.1\na\t-0.1\nb\t-0.09", b"b\t-0.09\n", 0),
@@ -479,8 +489,8 @@ class StreamABI(unittest.TestCase):
                     code, _ = linked(work, cpu, system, module, storage, entry)
                     for data, reply, status in cases:
                         with self.subTest(cpu=cpu, system=system, data=data):
-                            self.invoke(cpu, system, code, storage, data, 64, len(data),
-                                        reply, status, crc_steps=72 * len(module))
+                            self.invoke(cpu, system, code, storage, data, max(64, len(reply)),
+                                        len(data), reply, status, crc_steps=72 * len(module))
 
     def test_bridges(self):
         for cpu in CPUS:
