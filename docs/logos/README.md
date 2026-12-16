@@ -11,3 +11,5 @@ The website serves these files locally. The navigation uses the white [GitHub In
 * The [Bend](https://bend-lang.com/), [Blood](https://blood-lang.org/favicon.svg), [Lean](https://lean-lang.org/static/apple-touch-icon.png) and [Zero](https://zerolang.ai/favicon.ico) marks come from their project sites.
 * The x86-64, Mk and CleverLang icons use the existing [race artwork](../race-icons.png). Metal uses its [site mark](../mark.svg).
 * [D](https://dlang.org/favicon.ico) and [Mojo](https://mojolang.org/img/favicon.ico) use their project icons. HolyC uses the [HolyC Linux port logo](https://holyc-lang.com/img/holyc-logo.png) and Cobalt uses the [project avatar](https://github.com/cobalt-language).
+* [Pomarlang](https://github.com/bbodi/pomarlang/blob/b5e8c70a259827bb003e21376a3d7a2b9f443c7a/website/assets/favicon.svg) uses its site icon. [Kova](https://github.com/kovalang-org) uses its [organization avatar](https://avatars.githubusercontent.com/u/358131878?v=4&s=96).
+* [Zed](https://github.com/ZedPL) uses the [project avatar](https://avatars.githubusercontent.com/u/347747367?v=4&s=96).

@@ -20,7 +20,7 @@
   const names = rows.map(r=>r.name);
   const blob = "https://github.com/ParkerrDev/metal-lang/blob/master/";
   const raw = blob + "evaluation/leaderboard/" + (edition ? edition.folder + "/" : "");
-  const compiler = sample.host_observation ? revision : sample.entries.Metal.version;
+  const compiler = edition?.revision || revision;
   $("sample-link").href = raw + "results.json";
   $("repeat-link").href = raw + "repeat.json";
   $("edition").value = run;
@@ -29,20 +29,36 @@
     url.hash = "ranking";
     location.assign(url);
   };
-  $("conditions").textContent = sample.host_observation ?
-    "CPU pressure and throttling recorded" : "Host load unknown";
-  $("host-detail").textContent = sample.host_observation ?
-    "Both runs recorded CPU and I/O pressure, an increase in the CPU throttle count and GPU throttling. These conditions can affect timing. We did not measure wall power or run an acceptance test." :
-    "The December 13 runs predate host monitoring. We cannot tell how load, throttling or power changes affected them.";
-  const program = run === "latest" ?
-    "Metal skips multiples of two and three in the sieve and processes the byte stream in 32 KiB blocks. The other ten entries use their original programs." :
-    "All eleven entries use the original programs.";
+  const conditions = {
+    cpu_pressure_over_5pct:"CPU pressure", io_pressure_over_5pct:"I/O pressure",
+    cpu_throttle_counter_increased:"an increase in the CPU throttle count",
+    gpu_throttle_observed:"GPU throttling"
+  };
+  const flags = report => new Intl.ListFormat("en").format(
+    report.host_observation.risks.map(key=>conditions[key] || key.replaceAll("_"," "))
+  ) || "no flagged changes";
+  if (sample.host_observation && repeat.host_observation) {
+    const first = flags(sample), second = flags(repeat);
+    $("conditions").textContent = "View recorded host conditions";
+    $("host-detail").textContent = (first===second ?
+      `Both runs recorded ${first}.` : `The first run recorded ${first}. The repeat recorded ${second}.`) +
+      " These conditions can affect timing. We did not measure wall power or run an acceptance test.";
+  } else {
+    $("conditions").textContent = "Host load unknown";
+    $("host-detail").textContent = "The December 13 runs predate host monitoring. We cannot tell how load, throttling or power changes affected them.";
+  }
+  const optimized = sample.entries.Metal.source.endsWith("/candidate.kn");
+  const program = (optimized ?
+    "Metal skips multiples of two and three in the sieve and processes the byte stream in 32 KiB blocks." :
+    "Metal uses its original program.") + (sample.entries.Kova ?
+    " Kova and Pomarlang use the same sieve and block size as optimized Metal." : "") + (sample.entries.Zed ?
+    " Zed uses the same sieve and requests up to 32 KiB per read." : "");
   $("source-detail").innerHTML = '<b>Source.</b> ' + program +
     ' <a href="https://github.com/ParkerrDev/metal-lang/tree/' + compiler + '">Compiler ' + compiler.slice(0,7) + '</a>';
   const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
   const safe = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
   const runtime = {C:"GCC", "C++":"G++", Java:"OpenJDK", JavaScript:"Node.js", "Metal":"Native", Rust:"rustc",
-    Go:"Go", Python:"CPython", Swift:"Swift", Lua:"Lua", Ruby:"CRuby"};
+    Zed:"zedc", Kova:"Kova", Pomarlang:"Pomar + Clang", Go:"Go", Python:"CPython", Swift:"Swift", Lua:"Lua", Ruby:"CRuby"};
   function logo(name) {
     const img = languages.icon(name);
     if (img) return img.outerHTML;
@@ -52,6 +68,7 @@
   const datestr = new Date(sample.date+"T12:00:00Z").toLocaleDateString("en-US",
     {month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
   const measured = sample.runs.filter(r=>r[0]>=0).length;
+  $("trial-count").textContent = measured;
   const fmt = (v, decimals) => v.toLocaleString("en-US",{maximumFractionDigits:decimals??(v<1?3:v<10?2:1)});
   const mem = n => n<1024 ? fmt(n,0)+" KiB" : fmt(n/1024,2)+" MiB";
   const title = {score:"Index", time:"Run time", cpu:"CPU time", startup:"Startup", memory:"Peak RSS", tokens:"Source tokens",
@@ -420,7 +437,7 @@
   $("catalog-size").textContent=`${fmt(catalog.reduce((s,c)=>s+c.rows.length,0))} values in ${catalog.length} comparisons across ${areas.length} study groups. Each ranking stands on its own.`;
 
   const pitfalls = [
-    ["Choose only favorable tasks","All 11 core entries face the same tasks. The five tasks themselves reflect the publisher’s choices. Compare a different suite before generalizing.","https://www.spec.org/cpu2017/Docs/runrules.html","SPEC run rules"],
+    ["Choose only favorable tasks","All core entries face the same tasks. The five tasks themselves reflect the publisher’s choices. Compare a different suite before generalizing.","https://www.spec.org/cpu2017/Docs/runrules.html","SPEC run rules"],
     ["Time different amounts of work","Check output and inspect the algorithms. The edit-distance field uses several strategies, so it compares programs as shipped.","https://github.com/smarr/are-we-fast-yet","Are We Fast Yet?"],
     ["Remove work through optimization","Inputs arrive at runtime and every output is checked. Inspect generated code before making claims about a particular instruction.","https://google.github.io/benchmark/user_guide.html","Google Benchmark"],
     ["Hide the slow runs","Every measured block is retained. Look at the middle 50% and paired ranges. Repeated invocations do not cover compiler, device or host variation.","https://kar.kent.ac.uk/33611/","Kalibera and Jones"],

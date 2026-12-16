@@ -11,10 +11,10 @@
   <meta name="description" content="Rank programming language implementations on shared workloads. Change the weights, inspect individual runs and compare independent benchmark suites.">
   <link rel="icon" href="index-mark.svg?v=f9ec76a495a2">
   <link rel="stylesheet" href="leaderboard.css?v=dafba57f2b71">
-  <script defer src="languages.js?v=acc753313c3d"></script>
+  <script defer src="languages.js?v=9b9c3266353b"></script>
   <script defer src="index-math.js"></script>
-  <script defer src="leaderboard-data.js?v=a38bfdc18a46"></script>
-  <script defer src="leaderboard.js?v=2cc7675659c7"></script>
+  <script defer src="leaderboard-data.js?v=a99d62e03f38"></script>
+  <script defer src="leaderboard.js?v=99c4651d4113"></script>
   <link rel="stylesheet" href="finish.css?v=3e6575430da6">
   <script defer src="finish.js?v=c5ec498d81c2"></script>
 </head>
@@ -58,8 +58,11 @@
     </div>
     <div class="run-choice filters small">
       <select id="edition" aria-label="Benchmark run">
-        <option value="latest">Dec 15 · Optimized Metal</option>
-        <option value="original">Dec 15 · Original Metal source</option>
+        <option value="latest">Dec 16 · 14 languages with Zed</option>
+        <option value="thirteen">Dec 16 · 13 languages, optimized Metal</option>
+        <option value="original">Dec 16 · 13 languages, original Metal</option>
+        <option value="dec15">Dec 15 · Optimized Metal</option>
+        <option value="dec15-original">Dec 15 · Original Metal source</option>
         <option value="archive">Dec 13 · Archive</option>
       </select>
       <a id="conditions" href="#method"></a>
@@ -112,6 +115,7 @@
     <div id="method-facts"></div>
     <p><b>Host conditions.</b> <span id="host-detail"></span> <a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/observe">Monitoring method</a></p>
     <p id="source-detail"></p>
+    <p><a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/leaderboard/architecture.md">Inside Pomarlang, Kova and Zed</a> · <a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/quorum">Seven-voter Raft study</a></p>
     <details open>
       <summary>What does the index measure?</summary>
       <p>Each of seven costs gets one vote by default. Four are elapsed times for different workloads. The other three are startup, memory and source tokens. Changing a weight changes the question. The index cannot decide which costs matter to your project.</p>
@@ -130,7 +134,7 @@
         <li><b>Byte stream</b> reads 1 MiB of deterministic bytes and sums absolute differences between neighbors, starting with the seed.</li>
       </ul>
       <p>Every process must exit successfully and match exact output bytes. The harness stops if one fails. Seeds cycle from 1 to 9. Shuffling the order within each block spreads machine drift across entries. Each implementation was built once per run. Two warmup blocks preceded 15 retained blocks. All timed samples are fresh processes. A warm file cache does not give a fresh VM a warmed-up JIT.</p>
-      <p><b>Repeat check.</b> We rebuilt the programs and repeated all 825 timed trials on the same host. The inputs and order stayed fixed. Select a row or download the ranking to compare both scores at your chosen weights. The charts, rank ranges and task comparisons use the first run alone. <a id="repeat-link" href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/leaderboard/repeat.json">Repeat trials</a></p>
+      <p><b>Repeat check.</b> We rebuilt the programs and repeated all <span id="trial-count"></span> timed trials on the same host. The inputs and order stayed fixed. Select a row or download the ranking to compare both scores at your chosen weights. The charts, rank ranges and task comparisons use the first run alone. <a id="repeat-link" href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/leaderboard/repeat.json">Repeat trials</a></p>
       <p>C++ compiles the C program in C++20 mode. Lua uses a table for the sieve. Rust includes checked arithmetic and bounded loops. Java and Node may use runtime threads on the assigned logical CPU. Metal uses its optimized task backend. None of these examples demonstrates general language safety. Select a table row for flags and samples.</p>
       <p><a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/leaderboard">Programs and reproduction</a> · <a id="sample-link" href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/leaderboard/results.json">All trials and hashes</a> · <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/distance/measure.c">Timer</a></p>
     </details>

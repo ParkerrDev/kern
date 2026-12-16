@@ -56,7 +56,7 @@ def oracle(seed, stream):
     return [seed, value, gcd, sum(primes[2:]), scan]
 
 
-def build(candidate=False, controls=False, binary_gcd=False, strided=False, periodic=False, batched=False):
+def build(candidate=False, controls=False, binary_gcd=False, strided=False, periodic=False, batched=False, *, with_zed=False):
     # The published field has one entry per language.
     entries = {
         "C": ("gcc --version", "program.c", "gcc -O3 {src} -o {dir}/c", "{dir}/c"),
@@ -65,13 +65,18 @@ def build(candidate=False, controls=False, binary_gcd=False, strided=False, peri
         "Java": ("java --version", "Program.java", "javac -d {dir} {src}", "java -cp {dir} Program"),
         "JavaScript": ("node --version", "program.js", "", "node {src}"),
         "Kern": ("git rev-parse HEAD", "candidate.kn" if candidate else "program.kn", "./kern build {src} --io --opt -o {dir}/kern", "{dir}/kern"),
+        "Kova": ("kova --version", "program.kova", "kova build --release --out-dir={dir}/kova {src}", "{dir}/kova/program"),
         "Lua": ("lua -v", "program.lua", "", "lua {src}"),
+        "Pomarlang": ("pomar --version", "program.pmr", "pomar build {src} --release --cc=clang -o {dir}/pomar", "{dir}/pomar"),
         "Python": ("python3 --version", "program.py", "", "python3 {src}"),
         "Ruby": ("ruby --version", "program.rb", "", "ruby {src}"),
         "Rust": ("rustc --version", RUST, "cargo build --release --locked --manifest-path bench/rust/Cargo.toml --bin leaderboard",
                  "bench/rust/target/release/leaderboard"),
         "Swift": ("swiftc --version", "program.swift", "swiftc -O {src} -o {dir}/swift", "{dir}/swift"),
     }
+    if with_zed:
+        entries["Zed"] = ("zedc --version", "program.zed",
+                          "zedc build --dot-assign --strip --no-dwarf --opt speed -o {dir}/zed {src}", "{dir}/zed")
     if controls:
         for cc in ("gcc", "clang"):
             entries["Tuned C " + cc] = (
@@ -117,7 +122,7 @@ def build(candidate=False, controls=False, binary_gcd=False, strided=False, peri
 
 
 def main(cpu, output, rounds=ROUNDS, candidate=False, controls=False, binary_gcd=False,
-         strided=False, periodic=False, batched=False, *, keep_artifacts=False):
+         strided=False, periodic=False, batched=False, *, keep_artifacts=False, with_zed=False):
     if cpu not in os.sched_getaffinity(0):
         raise SystemExit("Choose an available logical CPU.")
     if strided:
@@ -139,7 +144,7 @@ def main(cpu, output, rounds=ROUNDS, candidate=False, controls=False, binary_gcd
     conditions = output.with_name(output.name+".host.json")
     with Capture(conditions, exclude=[cpu]) as observation:
         report = measure(cpu, observation, rounds, candidate, controls, binary_gcd,
-                         strided, periodic, batched, archive=archive)
+                         strided, periodic, batched, archive=archive, with_zed=with_zed)
     host = observation.report
     report["host_observation"] = dict(sha256=file_digest(conditions), samples=host["samples"],
                                       risks=host["risks"], gaps=host["gaps"], review=host["review"],
@@ -148,7 +153,7 @@ def main(cpu, output, rounds=ROUNDS, candidate=False, controls=False, binary_gcd
 
 
 def measure(cpu, observation, rounds, candidate=False, controls=False, binary_gcd=False,
-            strided=False, periodic=False, batched=False, *, archive=None):
+            strided=False, periodic=False, batched=False, *, archive=None, with_zed=False):
     import tiktoken
     os.sched_setaffinity(0, {cpu})
     rng = random.Random(SEED)
@@ -170,7 +175,7 @@ def measure(cpu, observation, rounds, candidate=False, controls=False, binary_gc
                       columns=["block","task","language","wall_ms","cpu_ms","peak_kib"])
         images = [(meter, report["meter_sha256"]), (Path("kern"), report["kern_sha256"])]
         commands = {}
-        for name, (version, file, compile_cmd, run_cmd) in build(candidate, controls, binary_gcd, strided, periodic, batched).items():
+        for name, (version, file, compile_cmd, run_cmd) in build(candidate, controls, binary_gcd, strided, periodic, batched, with_zed=with_zed).items():
             source = Path(file) if file == RUST else HERE/file
             flags = dict(dir=work, src=source)
             if compile_cmd:
@@ -182,6 +187,8 @@ def measure(cpu, observation, rounds, candidate=False, controls=False, binary_gc
                 release = "sha256:" + report["kern_sha256"]
             else:
                 release = subprocess.check_output(shlex.split(version), text=True, stderr=subprocess.STDOUT).splitlines()[0]
+            if name == "Pomarlang":
+                release += " / " + subprocess.check_output(["clang", "--version"], text=True).splitlines()[0]
             image = work/"Program.class" if name == "Java" else Path(commands[name][0]) if compile_cmd else source
             report["entries"][name] = dict(version=release, source=str(source), sha256=digest(source.read_bytes()),
                                            build=compile_cmd, command=run_cmd,
@@ -228,6 +235,7 @@ if __name__ == "__main__":
                         help="15 for the website protocol, at least 30 for local paired analysis")
     parser.add_argument("--candidate", action="store_true",
                         help="measure candidate.kn instead of the published Kern source for local development")
+    parser.add_argument("--with-zed", action="store_true", help="include the Zed compiler and program")
     parser.add_argument("--controls", action="store_true",
                         help="also time the tuned C algorithm under GCC and Clang for local analysis")
     parser.add_argument("--binary-gcd", action="store_true",
@@ -253,4 +261,4 @@ if __name__ == "__main__":
     if not 15<=args.rounds<=1000:
         parser.error("use 15 to 1000 retained blocks")
     main(args.cpu, args.output, args.rounds, args.candidate, args.controls, args.binary_gcd,
-         args.strided, args.periodic, args.batched, keep_artifacts=args.keep_artifacts)
+         args.strided, args.periodic, args.batched, keep_artifacts=args.keep_artifacts, with_zed=args.with_zed)

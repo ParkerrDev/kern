@@ -1,0 +1,86 @@
+local mark(flags: [int], start: int, step: int, size: int) -> [int] = loop {
+  initial .j = start;
+  initial .bits = flags;
+  while j < size;
+  bits' = bits.set(j, 1) else #outOfBounds -> [];
+  j' = j + step;
+}.bits;
+
+local sieve(n: int) -> int {
+  size = (n + 1) div 6 + (n + 5) div 6;
+  zeros = for i in 1..=size { 0 };
+  marked = loop {
+    initial .p = 5;
+    initial .gap = 2;
+    initial .flags = zeros;
+    while p * p <= n;
+    seen = flags[p div 3] else #outOfBounds -> 1;
+    flags' = if seen == 0 {
+      a = mark(flags, p * p div 3, 2 * p, size);
+      mark(a, p * (p + gap) div 3, 2 * p, size)
+    } else { flags };
+    p' = p + gap;
+    gap' = 6 - gap;
+  }.flags;
+  loop i {
+    initial .count = size + 1;
+    while i < size;
+    count' = count - (marked[i] else #outOfBounds -> 0);
+  }.count
+}
+
+local gcd(x: int, y: int) -> int = loop {
+  initial .a = x;
+  initial .b = y;
+  while b > 0;
+  a' = b;
+  b' = a mod b else #divByZero -> 0;
+}.a;
+
+local stream(seed: int) -> int {
+  result = loop {
+    initial .left = 1048576;
+    initial .total = 0;
+    initial .prev = seed;
+    while left > 0;
+    block = readStdinBytes(min(left, 32768)) else _ -> Bytes();
+    if block.len == 0 {
+      left' = -1;
+    } else {
+      part = loop i {
+        initial .sum = total;
+        initial .last = prev;
+        while i < block.len;
+        x = block.get(i) else #outOfBounds -> 0;
+        sum' = sum + abs(x - last);
+        last' = x;
+      };
+      left' = left - block.len;
+      total' = part.sum;
+      prev' = part.last;
+    };
+  };
+  if result.left == 0 then result.total else -1
+}
+
+local solve(mode: int, seed: int) -> int = if mode == 0 { seed } else if mode == 1 {
+  loop i {
+    initial .x = seed;
+    while i < 3000000;
+    x' = x * 48271 mod 2147483647;
+  }.x
+} else if mode == 2 {
+  loop i {
+    initial .total = 0;
+    while i < 150000;
+    total' = total + gcd(360360, i + 1 + seed);
+  }.total
+} else if mode == 3 { sieve(1000000 + seed) } else { stream(seed) };
+
+main(m: MainArgs) -> int {
+  mode = int(m.args[1] else #outOfBounds -> "") else #invalid -> -1;
+  seed = int(m.args[2] else #outOfBounds -> "") else #invalid -> -1;
+  answer = solve(mode, seed);
+  m.stdout <- "${answer}\n";
+  if answer < 0 then 1 else 0
+}

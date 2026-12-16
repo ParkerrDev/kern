@@ -21,7 +21,8 @@ def matched(data, host, peer):
     periodic = any(name.startswith("Tuned C periodic") for name in data["entries"])
     batched = any(name.startswith("Tuned C batched") for name in data["entries"])
     flags = dict(controls=controls, binary_gcd=binary_gcd, strided=strided, periodic=periodic, batched=batched)
-    check_sample(data, n, **flags)
+    classic = not ({"Pomarlang", "Kova"} & data["entries"].keys())
+    check_sample(data, n, classic=classic, zed="Zed" in data["entries"], **flags)
     if controls:
         for name, (_, source, command, run) in build(**flags).items():
             if name.startswith("Tuned C "):

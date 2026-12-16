@@ -37,7 +37,7 @@ def summarize(report):
 def field():
     report = json.loads(Path("bench/distance-field.json").read_bytes())
     original = json.loads(REPORT.read_bytes())
-    if set(report["cases"]) != set(original["cases"]) | {"cpp"} or report["rounds"] != 3:
+    if set(report["cases"]) != set(original["cases"]) | {"cpp", "kova", "pomar"} or report["rounds"] != 3:
         raise ValueError("Incomplete CLI field")
     for name, fixture in report["fixtures"].items():
         if any(original["fixtures"][name][k] != v for k, v in fixture.items()):

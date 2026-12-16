@@ -1,0 +1,57 @@
+import "std/os"
+
+fn distance(length: int, word: Str, masks: []u64) -> int {
+    let mut rise = [1024]u64(fill = 1)
+    let mut fall = [1024]u64(fill = 0)
+    let mut pos  = 0
+    while pos < length {
+        let top = min(length - pos, 64) - 1
+        let mut positive = ~u64(0)
+        let mut negative = u64(0)
+        for j, letter in word.as_bytes() {
+            let equal      = masks[pos * 4 + int(letter)]
+            let vertical   = equal | negative
+            let seed       = equal | fall[j]
+            let horizontal = (wrapping_add(seed & positive, positive) ^ positive) | seed
+            let plus       = negative | (~(horizontal | positive))
+            let minus      = positive & horizontal
+            let shifted    = (plus << 1) | rise[j]
+            let down       = (minus << 1) | fall[j]
+            set positive   = down | (~(vertical | shifted))
+            set negative   = shifted & vertical
+            set rise[j]    = (plus >> top) & 1
+            set fall[j]    = (minus >> top) & 1
+        }
+        set pos += 64
+    }
+    let mut score = length
+    for j in 0..word.len() { set score += int(rise[j]) - int(fall[j]) }
+    return score
+}
+
+fn main() {
+    let words = os::args()
+    if words.len() > 128 then os::exit(2)
+    for word in words {
+        if word.len() > 1024 then os::exit(2)
+    }
+    let mut scores = [8128]int(fill = 0)
+    for i, pattern in words {
+        let mut masks = [4096]u64(fill = 0)
+        for k, letter in pattern.as_bytes() {
+            let index        = k / 64 * 256 + int(letter)
+            set masks[index] = masks[index] | (u64(1) << (k % 64))
+        }
+        for j, word in words {
+            let forward  = (pattern.len() + 63) / 64 * word.len()
+            let backward = (word.len() + 63) / 64 * pattern.len()
+            if (forward < backward) or ((forward == backward) and (i < j)) {
+                let high = max(i, j)
+                set scores[high * (high - 1) / 2 + min(i, j)] = distance(pattern.len(), word, masks)
+            }
+        }
+    }
+    for i in 0..words.len() {
+        for j in (i + 1)..words.len() { println(scores[j * (j - 1) / 2 + i]) }
+    }
+}

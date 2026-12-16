@@ -1,6 +1,6 @@
 # Levenshtein distance
 
-[Interactive results](https://parkerrdev.github.io/metal-lang/#distance) · [Medians](../../docs/levenshtein-words.csv) · [Samples and intervals](../../bench/distance-words.json) · [Build samples](../../bench/distance-word-builds.json) · [Kern source](blocks.kn)
+[Interactive results](https://metal-lang.org/#distance) · [Medians](../../docs/levenshtein-words.csv) · [Samples and intervals](../../bench/distance-words.json) · [Build samples](../../bench/distance-word-builds.json) · [Kern source](blocks.kn)
 
 How many single-byte insertions, deletions and substitutions turn one word into another? Each program reads ASCII words from argv and prints one decimal distance per line, in input order for every pair of indices i < j. The checker computes Myers bit vectors with unbounded Python integers. Before timing the new word programs, a second implementation uses the [Wagner-Fischer recurrence](distance.kn) to check the full output on both lists. Every timed program must match the complete byte stream. Failed commands, missing samples and mismatched output stop the run.
 
@@ -13,11 +13,20 @@ The interactive race starts with the larger list. Both runs use the unordered pa
 
 ## Full field
 
-[All 20 programs](../../docs/levenshtein-field.csv) · [Individual measurements](../../bench/distance-field.json) · [Runner](field.py)
+[All 22 programs](../../docs/levenshtein-field.csv) · [Individual measurements](../../bench/distance-field.json) · [Runner](field.py) · [Earlier film results](../../docs/levenshtein-film.csv)
 
-The homepage uses a separate run of all 20 programs on the same machine and logical CPU 4. Three shuffled rounds per input, one fresh process per sample, with the median measured from launch through exit. Every answer matched the oracle. This is an exploratory comparison of implementations with different algorithms. No timing from an external clip enters these results. The fastest few times are close enough that their order can change between runs.
+On December 16 we rebuilt and timed all 22 programs on logical CPU 4. Each input ran in three shuffled rounds, with a fresh process per sample. All 132 outputs matched the oracle byte for byte. Medians include launch through exit.
 
-Kern, Rust and C use the pair direction optimization below. C++ compiles the same source as C in C++20 mode. Other implementations use the programs from the original 19-program study. With the same toolchains on PATH, the solver on PATH, and the dependencies from the original run, run `.venv/bin/python -m evaluation.distance.field` and then `make site`. The two inputs are pinned in [inputs.py](inputs.py).
+| Program | 3,828 pairs | 2,556 pairs |
+| --- | ---: | ---: |
+| [Metal](oriented.kn) | 10.618 ms | 2.598 ms |
+| [Pomarlang](oriented.pmr) | 11.206 ms | 2.929 ms |
+| [C](oriented.c) | 11.434 ms | 2.432 ms |
+| [Kova](oriented.kova) | 13.159 ms | 3.483 ms |
+
+Metal had the lowest median on the larger list and C on the smaller list. Three launches are too few to establish a stable order. Metal and Pomarlang overlapped on the larger input, and one Metal launch on the smaller input took 12.856 ms. The complete results include that trial.
+
+Metal, Pomarlang, Kova, Rust, C and C++ use the pair direction optimization below. C++ compiles the C source in C++20 mode. Algorithms and buffering vary across the field. For the new ports use the [same compiler releases](../leaderboard#repeat-the-experiment) as the Language Index. With the original toolchains and dependencies, a release build of the Rust benchmarks, the pinned solver and all compilers on PATH, run `.venv/bin/python -m evaluation.distance.field` and then `make site`. The inputs are pinned in [inputs.py](inputs.py).
 
 ## Pair direction
 

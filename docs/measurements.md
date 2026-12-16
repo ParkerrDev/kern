@@ -84,7 +84,7 @@ The [JSON Lines comparison](blood-architecture.md#twelve-json-queries-against-bj
 
 The separate [field operation study](blood-architecture.md#ten-field-operations-against-bawk) compares one Metal utility with Blood bawk on three generated files from 57 MiB to 1.132 GB. Metal had lower medians and favorable adjusted intervals on [all 30 comparisons](blood-fields.csv). The [raw measurements](../bench/cli-fields.json) include host pressure warnings. These operations overlap earlier text tests.
 
-See the [20-program Levenshtein run](../evaluation/distance/README.md#full-field) and [command-line benchmarks](../evaluation/cli/README.md) for the inputs and scope of the homepage charts.
+See the [22-program Levenshtein run](../evaluation/distance/README.md#full-field) and [command-line benchmarks](../evaluation/cli/README.md) for the inputs and scope of the homepage charts.
 
 ## Rune scene updates
 

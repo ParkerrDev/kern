@@ -120,7 +120,7 @@ class Counters(unittest.TestCase):
                 self.check_controls(binary, strided, periodic, batched)
 
     def check_controls(self, binary, strided, periodic, batched):
-        data = json.loads(Path("evaluation/leaderboard/results.json").read_text())
+        data = json.loads(Path("evaluation/leaderboard/thirteen/results.json").read_text())
         entries = build(candidate=True, controls=True, binary_gcd=binary, strided=strided, periodic=periodic, batched=batched)
         self.assertEqual(entries["Kern"][1], "candidate.kn")
         extra = {"Tuned C gcc", "Tuned C clang"}
@@ -204,7 +204,7 @@ class Counters(unittest.TestCase):
         self.assertEqual(len(family), 15)
         self.assertTrue(all(len(v) == 15 for v in family.values()))
         all_peers = matched(data, host, "all")
-        self.assertEqual(len(all_peers), 150)
+        self.assertEqual(len(all_peers), 15 * (len(data["entries"]) - 1))
         host["metadata"] = dict(data, meter_sha256="invalid")
         data["meter_sha256"] = "invalid"
         with self.assertRaisesRegex(ValueError, "meter_sha256"):

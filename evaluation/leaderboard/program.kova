@@ -1,0 +1,84 @@
+import std
+import std::fs
+import std::math
+import std::stdout
+
+fn sieve(n: usize) i64 {
+    let size: usize = (n + 1) / 6 + (n + 5) / 6
+    var marked = List<u8>.filled(size, 0)
+    var p: usize = 5
+    var gap: usize = 2
+    for p * p <= n {
+        if marked[p / 3] == 0 {
+            let step: usize = 2 * p
+            var j: usize = p * p / 3
+            for j < size {
+                marked[j] = 1
+                j += step
+            }
+            j = p * (p + gap) / 3
+            for j < size {
+                marked[j] = 1
+                j += step
+            }
+        }
+        p += gap
+        gap = 6 - gap
+    }
+    var count = i64(size) + 1
+    for x in marked {
+        count -= i64(x)
+    }
+    return count
+}
+
+fn main(args: []String, io: std::Io) u8!std::IoError {
+    if args.len() != 3 {
+        return 1
+    }
+    let mode: u8 = args[1][0] - 48
+    let seed = i64(args[2][0]) - 48
+    var total: i64 = 0
+    if mode == 0 {
+        total = seed
+    } else if mode == 1 {
+        total = seed
+        for _ in 0..<3000000 {
+            total = total * 48271 % 2147483647
+        }
+    } else if mode == 2 {
+        for i in 1..<150001 {
+            var a: i64 = 360360
+            var b = i64(i) + seed
+            for b != 0 {
+                let r: i64 = a % b
+                a = b
+                b = r
+            }
+            total += a
+        }
+    } else if mode == 3 {
+        total = sieve(1000000 + usize(seed))
+    } else if mode == 4 {
+        var input = fs::FileReader.stdin(io)
+        var block: [32768]u8 = [32768]u8.filled(0)
+        var prev: i64 = seed
+        var left: usize = 1048576
+        for left > 0 {
+            let chunk: ?[]u8 = try input->read(mut block, io)
+            if chunk == null || chunk.len() > left {
+                return 1
+            }
+            for value in chunk {
+                let x = i64(value)
+                total += math::abs(x - prev)
+                prev = x
+            }
+            left -= chunk.len()
+        }
+    } else {
+        return 1
+    }
+    try stdout::print("${total}\n", io)
+    return 0
+}

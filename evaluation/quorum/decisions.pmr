@@ -1,0 +1,36 @@
+import "std/os"
+
+fn main() {
+    let own input  = #unsafe os::File.from_handle(0, "stdin")
+    let own output = #unsafe os::File.from_handle(1, "stdout")
+    let mut block  = [57344]u8(fill = 0)
+    let mut result = [8192]u8(fill = 0)
+    let mut acks   = [7]int(fill = 0)
+    for _ in 0..32 {
+        let mut used = 0
+        while used < block.len() {
+            let mut rest = mut block.slice(used, block.len())
+            let count = os::read(&mut input, &mut rest) orelse os::exit(1)
+            if count == 0 then os::exit(1)
+            set used += count
+        }
+        for i in 0..2048 {
+            for j in 0..7 {
+                let pos   = 28 * i + 4 * j
+                let value = int(block[pos]) | (int(block[pos + 1]) << 8) | (int(block[pos + 2]) << 16) | (int(block[pos + 3]) << 24)
+                let mut slot = j
+                while (slot > 0) and (acks[slot - 1] > value) {
+                    set acks[slot] = acks[slot - 1]
+                    set slot -= 1
+                }
+                set acks[slot] = value
+            }
+            for j in 0..4 {
+                set result[4 * i + j] = u8((acks[3] >> (8 * j)) & 255)
+            }
+        }
+        os::write(&mut output, result) orelse os::exit(1)
+    }
+    os::close(own input)
+    os::close(own output)
+}

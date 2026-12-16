@@ -22,7 +22,8 @@ for (const source of ["small", "large"]) {
 for (const size of ["large", "small"]) {
   for (const metric of ["ms", "cpu", "rss"]) {
     const entries = race.rows(data.field, size, metric);
-    assert.equal(entries.length, 20);
+    assert.equal(entries.length, 22);
+    for (const key of ["kova", "pomar"]) assert.ok(entries.some(row => row.key === key));
     assert.ok(entries.every((row,i) => row.color && row.value > 0 && (!i || row.value >= entries[i-1].value)));
     assert.ok(entries.some(row => row.key === "kern"));
   }

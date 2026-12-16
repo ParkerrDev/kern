@@ -9,6 +9,7 @@ const distanceRace = (() => {
     frame: [null, "#829291"], asm: [1, "#7a34f1"], mk: [2, "#00b398"],
     scalar: [3, "#5a5fe6"], zig: [5, "#dcb67c"],
     cpp: ["cplusplus.svg", "#498dff"], c: [6, "#64a3d1"], rust: [7, "#d3a07b"], objc: [8, "#bf875e"],
+    kova: ["kova.png", "#de5946"], pomar: ["pomarlang.svg", "#e89b3c"],
     swift: [9, "#c99260"], go: [10, "#5bd1e9"], deno: [11, "#c3c8c9"],
     node: [12, "#21bb4c"], bunexe: [13, "#f7d7c2"], bun: [14, "#e1aab6"],
     jit: [15, "#a2a9da"], php: [16, "#8183b6"], python: [17, "#ffe876"],

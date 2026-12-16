@@ -1,0 +1,40 @@
+task {
+  buf input[57344];
+  buf result[8192];
+  words acks[7];
+
+  proc majority(start) {
+    var i = 0;
+    while i < 7 {
+      let value = load32(input, start + 4*i);
+      var j = i;
+      while j > 0 && acks[j-1] > value {
+        acks[j] = acks[j-1];
+        j = j-1;
+      }
+      acks[j] = value;
+      i = i+1;
+    }
+    return acks[3];
+  }
+
+  proc main() {
+    var block = 0;
+    while block < 32 {
+      var used = 0;
+      while used < len(input) {
+        let n = read(0, input, used, len(input)-used);
+        if n <= 0 { return 1; }
+        used = used+n;
+      }
+      var i = 0;
+      while i < 2048 {
+        store32(result, 4*i, majority(28*i));
+        i = i+1;
+      }
+      write(1, result, 0, len(result));
+      block = block+1;
+    }
+    return 0;
+  }
+}

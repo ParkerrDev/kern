@@ -25,6 +25,16 @@ def programs():
             if key == "kern":
                 build = ["./kern", "build", str(files[0]), "--io", "--opt", "-o", run[0]]
         yield key, name, files, build, run, probe
+    pomar = str(OUT / "bin-pomar")
+    source = SRC / "oriented.pmr"
+    yield ("pomar", "Pomarlang", [source],
+           ["pomar", "build", str(source), "--release", "--cc=clang", "-o", pomar],
+           [pomar], ["pomar", "--version"])
+    kova = OUT / "bin-kova"
+    source = SRC / "oriented.kova"
+    yield ("kova", "Kova", [source],
+           ["kova", "build", "--release", "--out-dir=" + str(kova), str(source)],
+           [str(kova / "oriented")], ["kova", "--version"])
     cpp = str(OUT / "bin-cpp")
     source = SRC / "oriented.c"
     yield (
@@ -55,6 +65,8 @@ def collect(cpu):
             if key == "kern"
             else subprocess.check_output(probe, text=True, stderr=subprocess.STDOUT).splitlines()[0]
         )
+        if key == "pomar":
+            version += " / " + subprocess.check_output(["clang", "--version"], text=True).splitlines()[0]
         if key == "rust":
             build[0] = "rustc"
         cases[key] = {

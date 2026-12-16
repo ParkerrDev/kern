@@ -64,7 +64,7 @@
     <nav aria-label="Film chapters and sources">
       <div class="row">
         <a href="#t=4"><time datetime="PT4S">0:04</time>Levenshtein distance</a>
-        <div class="sources"><a href="../#distance">Race</a><a href="pairdist.metl" download>Code</a><a href="../levenshtein-field.csv" download>Times</a></div>
+        <div class="sources"><a href="../#distance">Race</a><a href="pairdist.metl" download>Code</a><a href="../levenshtein-film.csv" download>Times</a></div>
       </div>
       <div class="row">
         <a href="#t=30"><time datetime="PT30S">0:30</time>Three programs in 38 tokens</a>
@@ -72,7 +72,7 @@
       </div>
       <div class="row">
         <a href="#t=43"><time datetime="PT43S">0:43</time>Build time, startup and memory</a>
-        <div class="sources"><a href="../chain-builds.csv" download>100,000 functions</a><a href="../leaderboard.html">Index</a></div>
+        <div class="sources"><a href="../chain-builds.csv" download>100,000 functions</a><a href="../leaderboard.html?run=dec15">Index</a></div>
       </div>
       <div class="row">
         <a href="#t=60"><time datetime="PT60S">1:00</time>Searching 3,725 files</a>
@@ -116,7 +116,7 @@
       <p><time>0:24</time> Each dot represents one of three launches. Metal and Rust overlapped. On the shorter list of 72 words their medians were 2.604 and 2.617 ms. These are small samples.</p>
       <p><time>0:30</time> Clamp a percentage, find the middle value and check whether one number lies between two others. Each Metal program fits on a line. The three programs totaled 38 source tokens, the fewest among 24 submissions. Julia used 39. The count uses the o200k_base tokenizer and excludes prompts and retries. Each submission faced 112 tests.</p>
       <p><time>0:43</time> The original Linux build of the percentage program produced a 514-byte executable. Compiler settings varied. A separate study generated 100,000 functions. Each checks one key and calls the next. Median builds took 0.088 seconds for Metal, 5.011 for Clang, 8.164 for Rust and 23.457 for GCC. Metal skipped its solver. C and Rust used optimization level zero.</p>
-      <p><time>0:54</time> The optimized Metal program ranked first of 11 in the <a href="../leaderboard.html">December 15 Language Index</a> with balanced weights. It scored 90.6, started in 0.233 ms and used 764 KiB of peak memory. The host recorded pressure and throttling.</p>
+      <p><time>0:54</time> The optimized Metal program ranked first of 11 in the <a href="../leaderboard.html?run=dec15">December 15 Language Index</a> with balanced weights. It scored 90.6, started in 0.233 ms and used 764 KiB of peak memory. The host recorded pressure and throttling.</p>
       <p><time>1:00</time> Metal, Rust and Blood tools searched the same 3,725 files. Metal recorded the lowest median elapsed time on the four searches shown. Each tool used its default number of workers. The tools used different amounts of CPU time.</p>
       <p><time>1:05</time> I asked for a program that returns the distance from zero. It returned its input. That worked for 2 and 5. A proof attempt found −1. The program returned −1 when the right answer was 1.</p>
       <p><time>1:10</time> Metal added −1 as a test and replaced the line that returned the input with code that takes the larger of x and −x. The proof covers every integer input. The rule asks for absolute value from −1,000,000 to 1,000,000 inclusive and zero elsewhere.</p>

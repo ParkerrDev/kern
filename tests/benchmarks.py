@@ -2527,11 +2527,16 @@ class Pilot(unittest.TestCase):
                 for column, field in (("wall", "ms"), ("cpu", "cpu"), ("rss", "rss")):
                     self.assertEqual(row[column], median(s[field] for s in samples))
 
+    def test_quorum(self):
+        subprocess.run([sys.executable, "-B", "-m", "unittest", "evaluation.quorum.test_quorum"],
+                       check=True, timeout=60)
+
     def test_field_medians(self):
         report = json.loads(Path("bench/distance-field.json").read_text())
         with Path("docs/levenshtein-field.csv").open() as stream:
             rows = list(csv.DictReader(stream))
-        self.assertEqual(len(rows), 40)
+        self.assertEqual(len(rows), 44)
+        self.assertTrue({"pomar", "kova"} <= report["cases"].keys())
         for case in report["cases"].values():
             for name, samples in case["samples"].items():
                 fixture = report["fixtures"][name]
@@ -2793,13 +2798,13 @@ class Pilot(unittest.TestCase):
     def test_page_assets(self):
         # Keep the shared theme, artwork and scripts in sync across cached pages.
         pages = {
-            "index.html": ("site.css", "mark.svg", "examples.js", "race.js", "languages.js",
+            "index.html": ("site.css", "mark.svg", "examples.js", "race-data.js", "race.js", "languages.js",
                            "field.js", "player.js", "launch.js", "site.js", "data.js", "workloads.js", "standings.js", "charts.js", "search.js",
                            "bank.js", "sprint.css", "sprint.js", "picker.js", "metal-1760.webp", "polish.js", "measurements.js"),
             "bank/index.html": ("../site.css", "../bank.js", "../mark.svg"),
             "status.html": ("site.css", "status.css", "mark.svg", "languages.js", "status.js"),
             "web/index.html": ("../site.css", "web.css", "demo.mjs", "../mark.svg"),
-            "leaderboard.html": ("leaderboard.css", "mark.svg", "languages.js", "leaderboard.js"),
+            "leaderboard.html": ("leaderboard.css", "mark.svg", "languages.js", "leaderboard-data.js", "leaderboard.js"),
         }
         for name, assets in pages.items():
             path = Path("docs", name)

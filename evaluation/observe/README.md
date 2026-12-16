@@ -30,9 +30,9 @@ The [native timer](meter.c) reads `CLOCK_MONOTONIC` immediately before fork and 
 
 ## Compare implementations and inspect the code
 
-Use `--peer all` with `compare` to analyze the ten other entries together. For at least 30 blocks this requests a single family of 150 paired intervals (five jobs, three metrics, ten peers). With `--controls` in the [local experiment](../leaderboard/README.md#give-c-the-same-optimizations), the family includes both tuned C builds for 180 intervals total. The Bonferroni adjustment applies across that family. With 10,000 resamples the extreme tails depend on very few draws. Check repeated builds and host risks before interpreting a lead. Token counts are fixed per file and have no resampling interval.
+Use `--peer all` with `compare` to analyze all peers together. The default field has twelve peers. For at least 30 blocks this requests a single family of 180 paired intervals (five jobs, three metrics, twelve peers). Adding `--with-zed` to the runner gives 13 peers and 195 intervals. With `--controls` in the 13-language [local experiment](../leaderboard/README.md#give-c-the-same-optimizations), the family includes both tuned C builds for 210 intervals total. The Bonferroni adjustment applies across that family. With 10,000 resamples the extreme tails depend on very few draws. Check repeated builds and host risks before interpreting a lead. Token counts are fixed per file and have no resampling interval.
 
-`make bench` and `make compare` record conditions alongside their usual results. For the [11-language field](../leaderboard/README.md), use its toolchains and tokenizer. Pick an allowed logical CPU. The example uses CPU 10. The worker avoids the selected CPU and its SMT siblings where possible. It leaves system policy alone.
+`make bench` and `make compare` record conditions alongside their usual results. For the [13-language field](../leaderboard/README.md), use its toolchains and tokenizer. Pick an allowed logical CPU. The example uses CPU 10. The worker avoids the selected CPU and its SMT siblings where possible. It leaves system policy alone.
 
 ```sh
 python3 -c 'import os; print(sorted(os.sched_getaffinity(0)))'

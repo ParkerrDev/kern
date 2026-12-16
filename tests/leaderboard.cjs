@@ -13,22 +13,24 @@ assert.deepEqual(sample, require("../evaluation/leaderboard/results.json"));
 assert.deepEqual(repeat, require("../evaluation/leaderboard/repeat.json"));
 assert.match(revision, /^[0-9a-f]{40}$/);
 assert.equal(sample.entries.Kern.source, "evaluation/leaderboard/candidate.kn");
-assert.deepEqual(Object.keys(editions).sort(), ["archive", "original"]);
+assert.deepEqual(Object.keys(editions).sort(), ["archive", "dec15", "dec15-original", "original", "thirteen"]);
 assert.equal(editions.original.sample.kern_sha256, sample.kern_sha256);
 for (const {sample: first, repeat: second, folder, core} of Object.values(editions)) {
   assert.deepEqual(first, require(`../evaluation/leaderboard/${folder}/results.json`));
   assert.deepEqual(second, require(`../evaluation/leaderboard/${folder}/repeat.json`));
-  assert.equal(first.entries.Kern.source, "evaluation/leaderboard/program.kn");
+  const optimized = ["2026-12-15", "thirteen"].includes(folder);
+  assert.equal(first.entries.Kern.source, "evaluation/leaderboard/" + (optimized ? "candidate.kn" : "program.kn"));
+  assert.equal(Object.keys(first.entries).length, ["standard", "thirteen"].includes(folder) ? 13 : 11);
   assert.deepEqual(first.inputs, second.inputs);
   assert.equal(core.length, 16);
   const costs = collect(first);
   assert.deepEqual(core[0].rows, costs.map(r=>[r.name,r.startup]));
   assert.ok(core.every(s=>s.area==="Core suite" && s.file.endsWith(`/${folder}/results.json`)));
 }
-for (const report of [sample, repeat, editions.original.sample, editions.original.repeat]) {
+for (const report of [sample, repeat, editions.thirteen.sample, editions.thirteen.repeat, editions.original.sample, editions.original.repeat]) {
   assert.equal(report.host_observation.review, "review_conditions");
   assert.equal(report.entries.Kern.version, "sha256:"+report.kern_sha256);
-  assert.deepEqual(report.runs.map(r=>r.slice(0,3)),sample.runs.map(r=>r.slice(0,3)));
+  assert.deepEqual(report.runs.map(r=>r.slice(0,3)),(report.entries.Zed ? sample : editions.thirteen.sample).runs.map(r=>r.slice(0,3)));
   for (const [name, info] of Object.entries(report.entries)) {
     if (name !== "Kern") assert.equal(info.sha256, sample.entries[name].sha256);
   }
@@ -36,13 +38,30 @@ for (const report of [sample, repeat, editions.original.sample, editions.origina
 assert.equal(catalog.filter(s=>s.file==="blood-utilities.csv").length,72);
 assert.deepEqual(repeat.inputs, sample.inputs);
 assert.notDeepEqual(repeat.runs,sample.runs);
-assert.equal(collect(repeat).length,11);
+assert.equal(collect(repeat).length,14);
 const rows = collect(sample);
 const equal = Array(7).fill(1);
 const ranked = rank(rows, equal);
-assert.equal(rows.length, 11);
+assert.equal(rows.length, 14);
+assert.equal(sample.entries.Zed.source, "evaluation/leaderboard/program.zed");
+for (const name of ["Kova", "Pomarlang"]) {
+  assert.ok(rows.some(r => r.name === name));
+  assert.match(sample.entries[name].version, /0[.]1[.]0/);
+}
+const quorum = catalog.filter(s => s.area === "Raft quorum");
+assert.equal(quorum.length, 6);
+for (const study of quorum) {
+  const report = require("../evaluation/quorum/" + study.file.split("/").pop());
+  const column = {"Wall time":2, "CPU time":3, "Peak RSS":4}[study.metric];
+  assert.equal(study.rows.length, 4);
+  for (const [name, value] of study.rows) {
+    const times = report.runs.filter(r => r[0] >= 0 && r[1] === name).map(r => r[column]);
+    assert.equal(times.length, 15);
+    assert.equal(value, median(times));
+  }
+}
 assert.equal(median([6,3,4,1]), 3.5);
-assert.equal(sample.runs.filter(r=>r[0]>=0).length, 825);
+assert.equal(sample.runs.filter(r=>r[0]>=0).length, 1050);
 const trials = sample.runs.filter(r=>r[0]>=0);
 assert.deepEqual(collect({...sample, runs:[...trials].reverse()}), rows);
 assert.throws(()=>collect({...sample, runs:trials.slice(1)}));

@@ -1,0 +1,81 @@
+import "std/os"
+
+#alloc fn sieve(n: int) -> int {
+    let size = (n + 1) / 6 + (n + 5) / 6
+    let mut storage = #alloc mem::Arena.create(512 * mem::KB, name = "sieve")
+    let mut arena   = mut storage.allocator()
+    let mut marked  = Array[u8].with_len(&mut arena, size)
+    let mut prime   = 5
+    let mut gap     = 2
+    while prime * prime <= n {
+        if marked[prime / 3] == 0 {
+            let step = 2 * prime
+            let mut multiple = prime * prime / 3
+            while multiple < size {
+                set marked[multiple] = 1
+                set multiple += step
+            }
+            set multiple = prime * (prime + gap) / 3
+            while multiple < size {
+                set marked[multiple] = 1
+                set multiple += step
+            }
+        }
+        set prime += gap
+        set gap = 6 - gap
+    }
+    let mut count = size + 1
+    for x in marked { set count -= int(x) }
+    return count
+}
+
+fn stream(seed: int) -> int {
+    let own input = #unsafe os::File.from_handle(0, "stdin")
+    let mut block = [32768]u8(fill = 0)
+    let mut prev  = seed
+    let mut total = 0
+    let mut left  = 1048576
+    while left > 0 {
+        let n = os::read(&mut input, &mut block) orelse os::exit(1)
+        if (n == 0) or (n > left) then os::exit(1)
+        for i in 0..n {
+            let x = int(block[i])
+            set total += abs(x - prev)
+            set prev = x
+        }
+        set left -= n
+    }
+    os::close(own input)
+    return total
+}
+
+#alloc fn main() {
+    let args = os::args()
+    if args.len() != 2 then os::exit(1)
+    let mode = int(args[0].as_bytes()[0]) - 48
+    let seed = int(args[1].as_bytes()[0]) - 48
+    let mut total = 0
+    if mode == {
+        0 => set total = seed
+        1 => {
+            set total = seed
+            for _ in 0..3000000 { set total = total * 48271 % 2147483647 }
+        }
+        2 => {
+            for i in 1..150001 {
+                let mut a = 360360
+                let mut b = i + seed
+                while b != 0 {
+                    let r = a % b
+                    set a = b
+                    set b = r
+                }
+                set total += a
+            }
+        }
+        3    => set total = #alloc sieve(1000000 + seed)
+        4    => set total = stream(seed)
+        else => os::exit(1)
+    }
+    println(total)
+}

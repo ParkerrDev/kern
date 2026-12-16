@@ -331,14 +331,14 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 9.923156,
-          "cpu": 9.657,
-          "rss": 764
+          "ms": 10.617524,
+          "cpu": 10.44,
+          "rss": 768
         },
         "small": {
-          "ms": 2.603977,
-          "cpu": 2.529,
-          "rss": 524
+          "ms": 2.598146,
+          "cpu": 2.316,
+          "rss": 764
         }
       },
       "c": {
@@ -347,13 +347,13 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 12.174953,
-          "cpu": 11.902,
-          "rss": 1784
+          "ms": 11.434249,
+          "cpu": 11.21,
+          "rss": 1816
         },
         "small": {
-          "ms": 2.779901,
-          "cpu": 2.694,
+          "ms": 2.43205,
+          "cpu": 2.32,
           "rss": 1816
         }
       },
@@ -363,13 +363,13 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 197.253549,
-          "cpu": 196.483,
-          "rss": 2104
+          "ms": 207.95133,
+          "cpu": 207.086,
+          "rss": 2056
         },
         "small": {
-          "ms": 37.101934,
-          "cpu": 36.857,
+          "ms": 41.889457,
+          "cpu": 41.211,
           "rss": 2112
         }
       },
@@ -379,13 +379,13 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 327.41802,
-          "cpu": 324.516,
+          "ms": 366.572235,
+          "cpu": 364.63,
           "rss": 1880
         },
         "small": {
-          "ms": 57.902287,
-          "cpu": 57.298,
+          "ms": 61.25512,
+          "cpu": 60.877,
           "rss": 1816
         }
       },
@@ -395,14 +395,14 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 10.349013,
-          "cpu": 10.251,
-          "rss": 2372
+          "ms": 12.314325,
+          "cpu": 12.068,
+          "rss": 2344
         },
         "small": {
-          "ms": 2.617458,
-          "cpu": 2.457,
-          "rss": 2300
+          "ms": 2.968539,
+          "cpu": 2.81,
+          "rss": 2140
         }
       },
       "swift": {
@@ -411,14 +411,14 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 418.410822,
-          "cpu": 414.82,
-          "rss": 9892
+          "ms": 451.158611,
+          "cpu": 444.81,
+          "rss": 9868
         },
         "small": {
-          "ms": 92.895201,
-          "cpu": 92.402,
-          "rss": 9944
+          "ms": 90.295893,
+          "cpu": 89.636,
+          "rss": 9876
         }
       },
       "go": {
@@ -427,13 +427,13 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 227.559481,
-          "cpu": 217.651,
+          "ms": 253.903772,
+          "cpu": 228.398,
           "rss": 2032
         },
         "small": {
-          "ms": 50.421529,
-          "cpu": 45.532,
+          "ms": 51.392062,
+          "cpu": 46.29,
           "rss": 2032
         }
       },
@@ -443,14 +443,14 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 290.637084,
-          "cpu": 286.672,
+          "ms": 300.13101,
+          "cpu": 298.504,
           "rss": 2056
         },
         "small": {
-          "ms": 50.075396,
-          "cpu": 49.255,
-          "rss": 2052
+          "ms": 48.445735,
+          "cpu": 47.982,
+          "rss": 2056
         }
       },
       "bunexe": {
@@ -459,14 +459,14 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 253.64567,
-          "cpu": 252.8,
-          "rss": 49112
+          "ms": 301.752472,
+          "cpu": 299.813,
+          "rss": 34416
         },
         "small": {
-          "ms": 56.677545,
-          "cpu": 56.346,
-          "rss": 48648
+          "ms": 64.152115,
+          "cpu": 63.734,
+          "rss": 33932
         }
       },
       "clever": {
@@ -475,13 +475,13 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 34.304092,
-          "cpu": 34.023,
-          "rss": 1832
+          "ms": 34.336579,
+          "cpu": 33.12,
+          "rss": 1836
         },
         "small": {
-          "ms": 8.365253,
-          "cpu": 8.195,
+          "ms": 8.500032,
+          "cpu": 8.333,
           "rss": 1832
         }
       },
@@ -491,14 +491,14 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 38.942434,
-          "cpu": 38.404,
+          "ms": 40.330096,
+          "cpu": 39.643,
           "rss": 764
         },
         "small": {
-          "ms": 8.611573,
-          "cpu": 8.452,
-          "rss": 556
+          "ms": 8.932226,
+          "cpu": 8.749,
+          "rss": 768
         }
       },
       "scalar": {
@@ -507,13 +507,13 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 150.834383,
-          "cpu": 150.055,
-          "rss": 556
+          "ms": 163.059114,
+          "cpu": 162.251,
+          "rss": 552
         },
         "small": {
-          "ms": 32.779018,
-          "cpu": 32.468,
+          "ms": 32.221949,
+          "cpu": 31.921,
           "rss": 768
         }
       },
@@ -523,14 +523,14 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 506.628784,
-          "cpu": 501.59,
-          "rss": 62700
+          "ms": 555.671458,
+          "cpu": 553.016,
+          "rss": 63192
         },
         "small": {
-          "ms": 117.071497,
-          "cpu": 116.303,
-          "rss": 61432
+          "ms": 129.769986,
+          "cpu": 128.979,
+          "rss": 62016
         }
       },
       "deno": {
@@ -539,14 +539,14 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 454.961417,
-          "cpu": 415.475,
-          "rss": 40344
+          "ms": 456.864155,
+          "cpu": 414.6,
+          "rss": 40484
         },
         "small": {
-          "ms": 103.858836,
-          "cpu": 97.681,
-          "rss": 39132
+          "ms": 100.010174,
+          "cpu": 95.184,
+          "rss": 39212
         }
       },
       "bun": {
@@ -555,14 +555,14 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 272.142054,
-          "cpu": 267.172,
-          "rss": 36476
+          "ms": 280.191741,
+          "cpu": 278.928,
+          "rss": 36372
         },
         "small": {
-          "ms": 56.764568,
-          "cpu": 56.366,
-          "rss": 35960
+          "ms": 63.328855,
+          "cpu": 62.913,
+          "rss": 35784
         }
       },
       "ruby": {
@@ -571,14 +571,14 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 19764.14755,
-          "cpu": 19581.104,
-          "rss": 16144
+          "ms": 19933.891294,
+          "cpu": 19876.021,
+          "rss": 16128
         },
         "small": {
-          "ms": 3625.114119,
-          "cpu": 3611.335,
-          "rss": 14048
+          "ms": 3967.112552,
+          "cpu": 3943.679,
+          "rss": 13944
         }
       },
       "python": {
@@ -587,14 +587,14 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 12607.610829,
-          "cpu": 12470.993,
-          "rss": 12132
+          "ms": 15381.00533,
+          "cpu": 15325.92,
+          "rss": 10392
         },
         "small": {
-          "ms": 2357.613132,
-          "cpu": 2345.335,
-          "rss": 11800
+          "ms": 2932.642631,
+          "cpu": 2918.565,
+          "rss": 10388
         }
       },
       "php": {
@@ -603,14 +603,14 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 9052.183065,
-          "cpu": 9005.284,
-          "rss": 19852
+          "ms": 9161.384567,
+          "cpu": 9100.766,
+          "rss": 19816
         },
         "small": {
-          "ms": 1785.390345,
-          "cpu": 1747.461,
-          "rss": 20028
+          "ms": 1802.273439,
+          "cpu": 1780.057,
+          "rss": 20204
         }
       },
       "jit": {
@@ -619,14 +619,46 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 3345.963158,
-          "cpu": 3317.867,
-          "rss": 23912
+          "ms": 3858.127259,
+          "cpu": 3818.263,
+          "rss": 24020
         },
         "small": {
-          "ms": 691.956405,
-          "cpu": 677.177,
-          "rss": 23644
+          "ms": 752.396268,
+          "cpu": 734.592,
+          "rss": 23628
+        }
+      },
+      "pomar": {
+        "name": "Pomarlang",
+        "bytes": null,
+        "tokens": null,
+        "build": null,
+        "large": {
+          "ms": 11.2059,
+          "cpu": 10.993,
+          "rss": 2280
+        },
+        "small": {
+          "ms": 2.929385,
+          "cpu": 2.813,
+          "rss": 2396
+        }
+      },
+      "kova": {
+        "name": "Kova",
+        "bytes": null,
+        "tokens": null,
+        "build": null,
+        "large": {
+          "ms": 13.158606,
+          "cpu": 12.851,
+          "rss": 2128
+        },
+        "small": {
+          "ms": 3.482607,
+          "cpu": 3.187,
+          "rss": 2120
         }
       },
       "cpp": {
@@ -635,14 +667,14 @@ const raceData = {
         "tokens": null,
         "build": null,
         "large": {
-          "ms": 11.954548,
-          "cpu": 11.785,
-          "rss": 4404
+          "ms": 11.935285,
+          "cpu": 11.707,
+          "rss": 4376
         },
         "small": {
-          "ms": 3.301526,
-          "cpu": 3.133,
-          "rss": 4380
+          "ms": 2.825519,
+          "cpu": 2.727,
+          "rss": 4392
         }
       }
     },

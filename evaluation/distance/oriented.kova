@@ -1,0 +1,69 @@
+import std
+import std::math
+import std::stdout
+
+fn distance(m: usize, word: String, masks: []u64) usize {
+    var rise: [1024]u64 = [1024]u64.filled(1)
+    var fall: [1024]u64 = [1024]u64.filled(0)
+    var pos: usize = 0
+    for pos < m {
+        let top: u64 = u64(math::min(m - pos, 64) - 1)
+        var pv: u64 = u64.MAX
+        var mv: u64 = 0
+        for j, ch in word.bytes() {
+            let eq: u64 = masks[pos * 4 + usize(ch)]
+            let v: u64 = eq | mv
+            let seed: u64 = eq | fall[j]
+            let h: u64 = (((seed & pv) +% pv) ^ pv) | seed
+            let plus: u64 = mv | ~(h | pv)
+            let minus: u64 = pv & h
+            let p: u64 = (plus << 1) | rise[j]
+            let q: u64 = (minus << 1) | fall[j]
+            pv = q | ~(v | p)
+            mv = p & v
+            rise[j] = (plus >> top) & 1
+            fall[j] = (minus >> top) & 1
+        }
+        pos += 64
+    }
+    var score: usize = m
+    for j in 0..<word.len() {
+        score = score + usize(rise[j]) - usize(fall[j])
+    }
+    return score
+}
+
+fn main(args: []String, io: std::Io) u8!std::IoError {
+    let words: []String = args[1..]
+    if words.len() > 128 {
+        return 2
+    }
+    for word in words {
+        if word.len() > 1024 {
+            return 2
+        }
+    }
+    var scores: [8128]usize = [8128]usize.filled(0)
+    for i, pattern in words {
+        var masks: [4096]u64 = [4096]u64.filled(0)
+        for k, ch in pattern.bytes() {
+            masks[k / 64 * 256 + usize(ch)] |= u64(1) << u64(k % 64)
+        }
+        for j, word in words {
+            let a: usize = (pattern.len() + 63) / 64 * word.len()
+            let b: usize = (word.len() + 63) / 64 * pattern.len()
+            if a < b || (a == b && i < j) {
+                let hi: usize = math::max(i, j)
+                scores[hi * (hi - 1) / 2 + math::min(i, j)] = distance(pattern.len(), word, masks)
+            }
+        }
+    }
+    var output = ""
+    for i in 0..<words.len() {
+        for j in (i + 1)..<words.len() {
+            output->append("${scores[j * (j - 1) / 2 + i]}\n")
+        }
+    }
+    try stdout::print(output, io)
+    return 0
+}

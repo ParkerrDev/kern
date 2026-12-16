@@ -5,14 +5,19 @@ import csv
 import hashlib
 import json
 import math
+import sys
 from pathlib import Path
 from statistics import median
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from evaluation.quorum import run as quorum
 
 BASE = Path("evaluation/leaderboard")
 SITE = Path("docs")
 SOURCE = "https://github.com/ParkerrDev/metal-lang/blob/master/"
 PLB = "https://github.com/attractivechaos/plb2/blob/1181b3b83fea52ee85a66548845f8bf92e33fb67/README.md#table"
-REVISION = "3ad8a621e75e7c51b71da88f8f84afaedfde9497"
+REVISION = "2e0ef238f6e917f1f2b92259716647fc9d82693b"
+DEC15 = "3ad8a621e75e7c51b71da88f8f84afaedfde9497"
 TASKS = ["Startup", "Recurrence", "Euclid", "Prime sieve", "Byte stream"]
 
 
@@ -21,11 +26,15 @@ def rows(file):
         return list(csv.DictReader(f))
 
 
-def check_sample(data, rounds=15, *, controls=False, binary_gcd=False, strided=False, periodic=False, batched=False):
+def check_sample(data, rounds=15, *, classic=False, zed=False, controls=False, binary_gcd=False, strided=False, periodic=False, batched=False):
     if data["tasks"] != TASKS or data["rounds"] != rounds or data["warmup"] != 2:
         raise ValueError("unexpected experiment design")
     names = data["entries"]
     field = {"C", "C++", "Kern", "Rust", "Go", "Java", "Swift", "JavaScript", "Python", "Lua", "Ruby"}
+    if not classic:
+        field.update(("Pomarlang", "Kova"))
+    if zed:
+        field.add("Zed")
     if controls:
         field.update(("Tuned C gcc", "Tuned C clang"))
         if binary_gcd:
@@ -51,6 +60,22 @@ def check_sample(data, rounds=15, *, controls=False, binary_gcd=False, strided=F
         expected.remove((block, task, name))
     if expected:
         raise ValueError("incomplete blocks")
+
+
+def check_quorum(data, core):
+    expected = [list(pair) for pair in quorum.jobs()]
+    if ([r[:2] for r in data["runs"]] != expected or data["seed"] != quorum.SEED or
+            data["warmup"] != quorum.WARMUP or data["rounds"] != quorum.ROUNDS or
+            data["raft"] != quorum.REVISION or data["raft_sha256"] != quorum.RAFT_SHA256 or
+            data["metal_sha256"] != core["kern_sha256"] or data["cpu"] != core["cpu"] or
+            data["artifacts"]["timer"] != core["meter_sha256"] or
+            data["programs"] != {"Metal": ["metal"], "Pomarlang": ["pomar"], "Kova": ["decisions"],
+                                 "Kova Raft": ["decisions", "raft"]} or not data["host_observation"]["sha256"]):
+        raise ValueError("unexpected quorum experiment")
+    if data["sources"] != {str(p): quorum.sha(p.read_bytes()) for p in [*quorum.SOURCES, quorum.TIMER]}:
+        raise ValueError("changed quorum sources")
+    if any(len(r) != 5 or not all(math.isfinite(v) and v > 0 for v in r[2:]) for r in data["runs"]):
+        raise ValueError("invalid quorum measurement")
 
 
 def catalog(data, directory, *, core_only=False):
@@ -93,6 +118,17 @@ def catalog(data, directory, *, core_only=False):
         return results
 
     costs = {key: (metric, unit) for key, metric, unit in (wall, cpu, peak)}
+    for task, file in (("First run", "results.json"), ("Repeat", "repeat.json")):
+        path = quorum.HERE / file
+        report = json.loads(path.read_text())
+        check_quorum(report, data)
+        for index, (_, metric, unit) in enumerate((wall, cpu, peak), start=2):
+            field = {name: median(row[index] for row in report["runs"] if row[0] >= 0 and row[1] == name)
+                     for name in quorum.NAMES}
+            add("Raft quorum", task, metric, unit, field, SOURCE + str(path),
+                "65,536 decisions with seven voters. Kova Raft calls the library. The other three select "
+                "the fourth largest index directly. All outputs matched. Medians of 15 launches including "
+                "I/O. No disk replication or network. Host pressure and throttling recorded.")
     for row in rows("blood-utilities.csv"):
         task = row["workload"].replace("_", " ").capitalize()
         add("Metal and Blood", task, *costs[row["metric"]],
@@ -130,7 +166,7 @@ def catalog(data, directory, *, core_only=False):
             "Retries, prompts and agent cost are outside this count.")
     columns("Edit distance", "levenshtein-field.csv",
             lambda r:(r["pairs"]+" word pairs", r["implementation"]), [wall,cpu,peak],
-            "Three rounds. All answers matched. Algorithms and buffering differ across these 20 implementations.")
+            "Three rounds. All answers matched. Algorithms and buffering differ across these 22 implementations.")
     for file, variant in [("levenshtein-words.csv","Word operations"), ("levenshtein-oriented.csv","Pair direction")]:
         builds = collections.defaultdict(dict)
         for row in rows(file):
@@ -204,10 +240,10 @@ def catalog(data, directory, *, core_only=False):
     return results
 
 
-def read_pair(directory, *, historical=False):
+def read_pair(directory, *, historical=False, classic=False, zed=False):
     data, repeat = (json.loads((directory/file).read_text()) for file in ("results.json", "repeat.json"))
     for report in (data, repeat):
-        check_sample(report)
+        check_sample(report, classic=classic, zed=zed)
         if not historical:
             if not report.get("host_observation", {}).get("sha256"):
                 raise ValueError("missing host observation")
@@ -228,17 +264,19 @@ def read_pair(directory, *, historical=False):
 
 
 def main(check):
-    data, repeat = read_pair(BASE)
+    data, repeat = read_pair(BASE, zed=True)
     suites = catalog(data, BASE)
     editions = {}
-    for name, folder in [("original", "standard"), ("archive", "2026-12-13")]:
+    for name, folder in [("thirteen", "thirteen"), ("original", "standard"), ("dec15", "2026-12-15"),
+                         ("dec15-original", "2026-12-15/standard"), ("archive", "2026-12-13")]:
         directory = BASE / folder
-        sample, again = read_pair(directory, historical=name == "archive")
-        if name == "original":
+        sample, again = read_pair(directory, historical=name == "archive", classic=name not in ("original", "thirteen"))
+        if name in ("original", "thirteen"):
             for key in ["inputs", "seed", "cpu", "kern_sha256", "meter_sha256", "date"]:
                 if data[key] != sample[key]:
                     raise ValueError(f"different source comparison conditions for {key}")
-        editions[name] = dict(sample=sample, repeat=again, folder=folder,
+        revision = DEC15 if name.startswith("dec15") else REVISION if name != "archive" else sample["entries"]["Kern"]["version"]
+        editions[name] = dict(sample=sample, repeat=again, folder=folder, revision=revision,
                               core=catalog(sample, directory, core_only=True))
     payload = dict(sample=data, repeat=repeat, catalog=suites, editions=editions, revision=REVISION)
     out = "const languageData = " + json.dumps(payload, separators=(",",":"), allow_nan=False) + ";\n"

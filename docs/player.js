@@ -56,7 +56,7 @@
     languages.label(el("race-result"), metallang.name, metallang.name + "  " + metallang.label);
     el("race-result").classList.toggle("winner", metallang.value === winner);
     el("race-method").textContent = (input ? pairs + " word pairs. " : "") +
-      (source.value === "field" ? "All 20 programs returned identical answers. Algorithms vary." :
+      (source.value === "field" ? `All ${entries.length} programs returned identical answers. Algorithms vary.` :
       source.selectedOptions[0].textContent + ". Results from a separate study.");
     el("race-csv").href = distanceRace.files[source.value] + ".csv";
     el("race-note").textContent = (animate ? "One crossing per run. All lanes use the same time scale. " : "Shorter bars are better. ") +

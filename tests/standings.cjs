@@ -114,5 +114,5 @@ assert.equal(points[3].better.length, 3);
 assert.equal(points[1].beaten, 1);
 const field = Object.values(metalRace.field.cases).map(({name, large}) => ({name, x: large.ms, y: large.rss}));
 const frontier = standings.pareto(field).filter(p => !p.better.length);
-assert.deepEqual(new Set(frontier.map(row => row.name)), new Set(["Metal", "Mk scalar"]));
+assert.deepEqual(new Set(frontier.map(row => row.name)), new Set(["Metal", "Mk SIMD", "Mk scalar"]));
 console.log("Checked language marks, unique wins, coverage, weights, ties and Pareto dominance.");
