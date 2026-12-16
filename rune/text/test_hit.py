@@ -41,7 +41,15 @@ task {
       let b=load32(query,8);
       var pos=0;
       if op==0 { pos=text_span(a,b); }
-      else { pos=text_caret(8,load32(ar,0),a,b); }
+      if op==1 { pos=text_caret(8,load32(ar,0),a,b); }
+      if op==2 { pos=text_edge(8,load32(ar,0),a); }
+      if op>=3 {
+        let x=bitcast_i64(load64(query,4));
+        if op==3 { pos=text_caret(8,load32(ar,0),0,x); }
+        if op==4 { pos=text_caret(8,load32(ar,0),x,0); }
+        if op==5 { pos=text_edge(x,0,0); }
+        if op==6 { pos=text_edge(8,x,0); }
+      }
       store32(query,0,pos);
       write(1,query,0,4);
     }
@@ -104,6 +112,35 @@ def boundary_cases():
     return data, answers
 
 
+def caret_cases():
+    # One example for every legal leading byte, plus encoding boundaries.
+    points = [*range(128), *range(128, 2048, 64), 0x7ff, 0x800,
+              *range(0x1000, 0x10000, 0x1000), 0xd7ff, 0xe000, 0xffff,
+              0x10000, *range(0x40000, 0x110000, 0x40000), 0x10ffff]
+    text = "".join(map(chr, points))
+    assert {c.encode()[0] for c in text} == {*range(128), *range(194, 245)}
+    encoded = text.encode()
+    data = bytearray(pack("<II", len(encoded), 0) + encoded.ljust(131072, b"\0") + bytes(262144))
+    answers = bytearray()
+    edges = [len(text[:i].encode()) for i in range(len(text)+1)]
+    for at in range(len(encoded)+2):
+        data.extend(pack("<III", 2, at, 0))
+        answers.extend(pack("<I", at in edges))
+        for n in (0, 1, 2, 0xffffffff):
+            data.extend(pack("<III", 1, at, n))
+            want = 1+edges[min(edges.index(at)+n, len(text))] if at in edges else 0
+            answers.extend(pack("<I", want))
+
+    # Signed arguments include empty slices just at and beyond the buffer end.
+    for x in (-(1 << 63), -1, 0, 1, 131072, 131073, 131080, 131081, (1 << 63)-1):
+        targets = (1+edges[min(x, len(text))] if x >= 0 else 0,
+                   1+x if x in edges else 0, 0 <= x <= 131080, 0 <= x <= 131072)
+        for op, expected in enumerate(targets, 3):
+            data.extend(pack("<Iq", op, x))
+            answers.extend(pack("<I", expected))
+    return data, answers
+
+
 def check_wasm(src, batches):
     # Wasm streams require standalone procedures instead of pure functions.
     stream = DRIVER.replace('include "rune/text/hit_rules.kn"', '')
@@ -137,7 +174,7 @@ def main():
     entry = b"fn main(c, start, at) = if c < 0 { hit_upper(start, at) } else { hit_width(c) }\n"
     for executable in programs(rules, main=entry):
         executable.check("hit rules", [((65, 5, 4), 1), ((240, 5, 5), 4), ((-1, 5, 5), 1)])
-    batches = (cases(), boundary_cases())
+    batches = (cases(), boundary_cases(), caret_cases())
     with TemporaryDirectory() as tmp:
         src = Path(tmp)/"hits.kn"
         src.write_text(DRIVER)

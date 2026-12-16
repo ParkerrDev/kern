@@ -73,14 +73,24 @@ the caller's responsibility.
 any matching interval, returns its ordinal and returns zero exactly in
 gaps. The proof assumes valid ranges and exact integer loads. Run
 `lean -j1 -DwarningAsError=true proofs/TextHit.lean` to check the model.
-The [executable replay](test_hit.py) compares 286,698 replies per build
-with independent byte offsets and interval lookups. It includes touching
-ranges and endpoints on either side of the high bit of a 32-bit word.
+
+[TextCaret.lean](../../proofs/TextCaret.lean) proves that the boundary
+check accepts exactly the scalar starts and the end of a validated run.
+From any such position, moving by a nonnegative scalar count reaches the
+requested boundary or stops at the end. The model assumes valid storage,
+natural offsets and exact byte reads. Check it with
+`lean -j1 -DwarningAsError=true proofs/TextCaret.lean`.
+
+The [executable replay](test_hit.py) compares 288,099 replies per build
+with independent byte offsets and interval lookups. It covers every legal
+UTF-8 leading byte, split scalars, empty slices, signed argument limits,
+touching ranges and endpoints across the high bit of a 32-bit word.
 
 For Wasm, include [hit_stream.kn](hit_stream.kn) inside the task before
 [hit.kn](hit.kn) in place of the two file-level functions. Wasm streams
 require standalone procedures. Run `python3 -B -m rune.text.test_hit --wasm`
 to compare the same replies in Node through the Metal SDK, alongside the
 direct and optimized builds on x86-64 Linux and emulated Arm64 Linux.
-The strict laws apply to the pure functions. The stream procedures use
-the same executable tests and have no separate formal proof.
+The strict laws apply to the pure functions. The caret proof shows that
+both width formulas agree. The tests exercise the compiled procedures,
+which are outside the Lean model.
