@@ -47,16 +47,21 @@ class Column(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             replay_model(Path(tmp), "ColumnDistance", {
                 "propext, Quot.sound": "step advance row",
-                "propext, Classical.choice, Quot.sound": "initial bounds",
+                "propext, Classical.choice, Quot.sound": "initial bounds sharedIndex recover",
             })
 
     def test_replies(self):
+        self.check_replies(HERE / "column.kn")
+
+    def test_shared_index(self):
+        self.check_replies(HERE / "shared/test.kn")
+
+    def check_replies(self, src):
         rng = random.Random(51971645)
         inputs = [s.encode() for group, _ in controls() for s in group]
         inputs.extend(bytes(rng.choice((1, 97, 128, 255)) for _ in range(n)) for n in range(257))
         rng.shuffle(inputs)
         rows = [(s, answer(TASK, s)) for s in inputs]
-        src = HERE / "column.kn"
         self.assertEqual(subprocess.check_output(["build/metalfmt", src]), src.read_bytes())
         with tempfile.TemporaryDirectory(dir="build") as tmp:
             exe = Path(tmp) / "edit"

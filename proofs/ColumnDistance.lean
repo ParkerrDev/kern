@@ -47,4 +47,14 @@ theorem bounds (j d u l : Int) (same : Bool) (hj : 0 ≤ j ∧ j < 128)
     -128 ≤ u - (j+1) ∧ u - (j+1) + 1 ≤ 128 ∧ -128 ≤ l - j ∧ l - j ≤ 128 := by
   split <;> omega
 
+-- Column k+1 of the relative row is stored at the same offset as
+-- the byte used by that cell. Only the suffix is initialized or read.
+theorem sharedIndex (n k : Nat) (hn : 2 ≤ n ∧ n ≤ 256) (hk : k < n - n/2) :
+    n/2 + k = (n/2 - 1) + (k + 1) ∧ n/2 + k < n ∧ n/2 + k < 256 ∧
+    k < 128 ∧ (n/2 + k + 1 = n ↔ k + 1 = n - n/2) := by omega
+
+theorem recover (n : Nat) (v : Int) (hn : 2 ≤ n ∧ n ≤ 256) :
+    n/2 + (n - n/2 - 1) = n - 1 ∧
+    v + (n : Int) - ↑(n/2) = v + ↑(n - n/2) := by omega
+
 end ColumnDistance

@@ -131,3 +131,58 @@ python3 -m unittest evaluation.diagonal.test_column evaluation.arithmetic.test_a
 nice -n 15 python3 -m evaluation.diagonal.column --cpu 10 --session 1 build/column1.json
 nice -n 15 python3 -m evaluation.diagonal.column --cpu 10 --session 2 build/column2.json
 ```
+
+## Sharing the index between the distance row and the byte string
+
+At [c714789c](https://github.com/ParkerrDev/metal-lang/commit/c714789c5c53c0cd6a20f9cbc8924ec03886a8f1)
+we rebuilt both the column version and a version that puts column k+1 at
+offset half+k. The right byte is at that same offset. Only the suffix of
+a 256-word array needs initialization. Lengths zero and one return their
+length before any subtraction. The final cell is at size minus one.
+
+In [Metal](shared/test.kn), loading the right byte into a local just
+after the word lets a single successful unsigned range check cover
+both reads and the write. The inner loop drops the checked base addition.
+The whole file grows by 112 bytes. [C](shared/test.c) and
+[Go](shared/test.go) use the same indices and compare the byte directly.
+[ColumnDistance](../../proofs/ColumnDistance.lean) relates the indices,
+proves the range of the new access and recovers the final column.
+Its cell proof still assumes the ordinary distance bounds. The replay
+checks both modes and targets with 2,348 individual answers per version,
+grouped totals and rejection above 256 bytes.
+
+Each pair gives session one / two. Build, empty launch and single input
+are median microseconds per command. Batch columns are median
+microseconds per argument including launch. Counts cover the full
+formatted file in o200k_base. Both variants use the same compiler.
+
+| Language and index | Tokens | Bytes | Build | Empty | Single | 256 | 4,096 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Metal column | 277 | 1679 | 243 / 249 | 139 / 140 | 143 / 152 | 1.991 / 1.978 | 1.414 / 1.411 |
+| Metal shared | 277 | 1791 | 245 / 247 | 138 / 149 | 141 / 154 | 1.733 / 1.703 | 1.185 / 1.190 |
+| C column | 287 | 16160 | 30893 / 30576 | 264 / 283 | 268 / 290 | 1.906 / 1.872 | 0.874 / 0.886 |
+| C shared | 281 | 16160 | 30964 / 31564 | 262 / 301 | 268 / 287 | 1.899 / 1.877 | 0.884 / 0.880 |
+| Go column | 241 | 2393305 | 90056 / 85737 | 482 / 560 | 484 / 578 | 3.223 / 3.296 | 1.358 / 1.361 |
+| Go shared | 239 | 2393305 | 85005 / 84695 | 492 / 529 | 494 / 580 | 3.020 / 3.061 | 1.184 / 1.184 |
+
+Shared indexing took less time than column indexing in all 48 paired
+Metal batches. Median paired ratios were 0.870 and 0.858 at 256 inputs,
+0.837 and 0.838 at 4,096. The new Metal program beat both C variants
+in all 24 blocks at 256 and lost every block to both at 4,096. Against
+shared Go at 4,096 it won 11 of 24 with ratios 1.009 and 1.001.
+Startup and build differences between Metal versions were inconsistent.
+These sessions use the original field tasks and volume schedule above.
+Both recorded CPU pressure and rising throttle counters. Repeated
+launches on one task cannot establish a general speedup.
+
+The [first](shared/index1.json) and [second](shared/index2.json) archives
+retain all six programs, including warmups. The [runner](shared/study.py)
+uses the column protocol above. Reproduce with the measured compiler
+and toolchains, choosing new destinations and an available core.
+
+```sh
+.venv/bin/python -m unittest evaluation.diagonal.test_column evaluation.diagonal.shared.test_index
+for session in 1 2; do
+  nice -n 15 .venv/bin/python -m evaluation.diagonal.shared.study --cpu 10 --session "$session" "build/index$session.json"
+done
+```
