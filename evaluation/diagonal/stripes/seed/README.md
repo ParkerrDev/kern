@@ -1,5 +1,7 @@
 # One mask for both edit updates
 
+See [the boundary difference follow-up](delta.md) for the two-stripe case.
+
 At 4,096 inputs the revised [Metal program](seed.kn) took 4.5% to
 6.0% less time than [stripe.kn](../stripe.kn) across three input
 pools and two sessions. It beat both GCC loops on field and fresh
@@ -36,7 +38,7 @@ as the initial score and keeps the CLI total in global storage.
 C and Go retain their separate boundary initialization and final sum.
 The timing measures these changes together. The new Metal image is
 43 bytes smaller. Its 449 tokens are fewer than either striped C
-version, but exceed the 281 tokens of [shared C](../shared/test.c)
+version, but exceed the 281 tokens of [shared C](../../shared/test.c)
 and the 389 tokens of revised Go. The task-wide C ceiling remains open.
 
 ## Field schedule

@@ -1,0 +1,43 @@
+task {
+  var total;
+  buf data[256];
+  words table[256];
+
+  proc main() {
+    var pos = 1;
+    while pos < argc() {
+      let n = arg(pos, data);
+      let m = n / 2;
+      var prev = m;
+      var i = 0;
+      while i < m {
+        var diag = i;
+        prev = i + 1;
+        var j = m;
+        while j < n {
+          var old = 0;
+          if i > 0 {
+            old = table[j];
+          }
+          if data[j] == data[i] {
+            diag -= 1;
+          }
+          if old < diag {
+            diag = old + 1;
+          }
+          if diag < prev {
+            prev = diag;
+          }
+          table[j] = prev;
+          diag = old;
+          j += 1;
+        }
+        i += 1;
+      }
+      total += prev + n - m;
+      pos += 1;
+    }
+    say(total);
+    return 0;
+  }
+}
