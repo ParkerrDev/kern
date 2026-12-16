@@ -39440,7 +39440,7 @@
     "moduleReport": {
       "label": "Word module replay and assumptions",
       "path": "docs/word-replay.md",
-      "sha256": "2c3a74413ebb86bb654a06ed08e5fa86d32a1fab1159979c1e817ef95dc5cc1b"
+      "sha256": "a824934055c00168cd649c16504bb672ca2ef394b9c8a3ef1044b3351a25775c"
     },
     "moduleMask": {
       "label": "Selector certificate on both CPUs",

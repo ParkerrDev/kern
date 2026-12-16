@@ -100,6 +100,18 @@ The [argument tests](../tests/linux_arguments.py) run as part of `tests.program_
 
 The proof starts after the integrity check with readable, separated arguments and sufficient stack space. It assumes the instruction meanings and their correspondence to the models. The replay checks the fixed bytes separately. The proof excludes automatic instruction decoding, C compilation, Windows command-line splitting, console I/O, the checksum implementation and the OS loader. The desktop execution check uses the Linux ABI.
 
+### Signed output
+
+A successful pure call requests a single line of signed decimal text. The longest line is `-9223372036854775808` followed by a newline, 21 bytes in total. Both CPUs negate a negative result in a 64-bit register and divide the magnitude as an unsigned word. This distinction matters at the negative endpoint, where the magnitude is one greater than the largest positive signed word.
+
+[LinuxOutput.lean](../proofs/LinuxOutput.lean) proves that x86-64 division and the AArch64 quotient followed by multiply-subtract produce the digits of Lean's base-ten representation. The [desktop helper](../native/desktop/decimal.h) writes digits in reverse order and then reverses just those digits. Its model gives the same line within the 32-byte buffer.
+
+For a certified bitwise function, `LinuxOutput.console` connects the argument proof, call and return to the requested output bytes. Removing the newline and parsing the result recovers the same word. The Linux model stores the newline at RSP on x86-64 and one byte below X28 on AArch64. Given a writable 21-byte window ending there, it proves each byte's position and preserves every byte outside the line. A returned byte count equal to the line length selects status 0. A short count or a negative error selects 1.
+
+The [same tests](../tests/linux_arguments.py) compare both output templates to the compiled Lights callers and change the digit offset from 48 to 49 as a negative control. They check 111 outputs per path, including both signs around powers of ten through 10¹⁸. Two more runs per path use `/dev/full` and a child file size limit of seven bytes. The latter must leave exactly `-922337` in the file and exit with status 1.
+
+These are local checks. The theorem assumes the instruction meanings and a returning syscall. It covers the requested bytes and the response to the return value. It cannot guarantee delivery by the OS. The desktop model assumes reversal of the digit region and does not verify the C compiler or native Windows and macOS execution.
+
 ## Linked desktop callers
 
 The selector can be correct and still return the wrong answer if its caller passes the mask in the wrong position. A second problem is a call that lands one instruction past the entry point. Both changes can leave the complete, checksummed module intact.
