@@ -235,6 +235,73 @@ theorem middle_value (env : ι → Int) (a b c : Term ι) :
     split <;> omega
   simp only [middle, median, lo, hi]
 
+/- One bit at a time, matching the unsigned masks in o_bounds. Input
+   indices 0..7 give lower bounds, 8..15 upper bounds, 16 signed fit. -/
+namespace Selection
+
+def fact (env : Nat → Int) (i : Nat) (x : Int) : Prop :=
+  if i < 8 then env i ≤ x
+  else if i < 16 then x ≤ env (i-8)
+  else -(2^63) ≤ x ∧ x < 2^63
+
+def valid (env : Nat → Int) (mask : Nat) (x : Int) : Prop :=
+  ∀ i < 17, mask.testBit i → fact env i x
+
+def merge (a b selector : Nat) := (a &&& b) ||| ((a ||| b) &&& selector)
+
+variable {env : Nat → Int} {a b c : Nat} {x y z : Int}
+
+theorem branch (ha : valid env a x) (hb : valid env b y) (p : Bool) :
+    valid env (a &&& b) (if p then x else y) := by
+  intro i hi bit
+  simp only [Nat.testBit_and, Bool.and_eq_true] at bit
+  cases p
+  · exact hb i hi bit.2
+  · exact ha i hi bit.1
+
+theorem extrema (ha : valid env a x) (hb : valid env b y) :
+    valid env (merge a b 255) (max x y) ∧ valid env (merge a b 65280) (min x y) := by
+  have low (i : Nat) (hi : i < 17) : (255 : Nat).testBit i = true ↔ i < 8 := by
+    revert hi
+    exact (by decide : ∀ j < 17, (255 : Nat).testBit j = true ↔ j < 8) i
+  have high (i : Nat) (hi : i < 17) : (65280 : Nat).testBit i = true ↔ 8 ≤ i ∧ i < 16 := by
+    revert hi
+    exact (by decide : ∀ j < 17, (65280 : Nat).testBit j = true ↔ 8 ≤ j ∧ j < 16) i
+  constructor <;> intro i hi bit <;>
+    simp only [merge, Nat.testBit_or, Nat.testBit_and, Bool.or_eq_true,
+      Bool.and_eq_true, low i hi, high i hi] at bit <;>
+    rcases bit with ⟨h,k⟩ | ⟨h | h,k⟩
+  all_goals
+    first | have hx := ha i hi h | have hx := hb i hi h
+    first | have hy := hb i hi k | have hy := k
+    unfold fact at *
+    by_cases h₁ : i < 8 <;> by_cases h₂ : i < 16 <;>
+      simp only [h₁, h₂, ite_true, ite_false] at hx hy ⊢ <;> omega
+
+theorem majority (ha : valid env a x) (hb : valid env b y) (hc : valid env c z) :
+    valid env (merge a b c) (median x y z) := by
+  intro i hi bit
+  simp only [merge, Nat.testBit_or, Nat.testBit_and, Bool.or_eq_true, Bool.and_eq_true] at bit
+  unfold median
+  have pair : (fact env i x ∧ fact env i y) ∨
+      ((fact env i x ∨ fact env i y) ∧ fact env i z) := by
+    rcases bit with ⟨h,k⟩ | ⟨h | h,k⟩
+    · exact .inl ⟨ha i hi h, hb i hi k⟩
+    · exact .inr ⟨.inl (ha i hi h), hc i hi k⟩
+    · exact .inr ⟨.inr (hb i hi h), hc i hi k⟩
+  unfold fact at *
+  by_cases h₁ : i < 8 <;> by_cases h₂ : i < 16 <;>
+      simp only [h₁, h₂, ite_true, ite_false] at pair ⊢ <;> omega
+
+theorem conflict (ha : valid env a x) (hb : valid env b y) (i : Nat) (hi : i < 8)
+    (lower : a.testBit i) (upper : b.testBit (i+8)) : ¬ x < y := by
+  have hx := ha i (by omega) lower
+  have hy := hb (i+8) (by omega) upper
+  simp [fact, hi, show ¬ i+8 < 8 by omega, show i+8 < 16 by omega] at hx hy
+  omega
+
+end Selection
+
 theorem reverse_arguments (a b c : Int) : median c b a = median a b c := by
   unfold median
   omega

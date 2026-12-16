@@ -692,6 +692,7 @@ o_apply:
 # A mark of +1 requires true, -1 requires false. An unmarked node is free.
 o_bounds:
     save
+    xor r10d,r10d
     lea rax,[r11+r11]
     sub [o_work],rax
     jc o_fallback
@@ -703,7 +704,7 @@ o_bounds:
     jmp 1b
 .Lo_back:
     cmp r13,offset o_code
-    je .Lo_relax
+    je .Lo_selection
     sub r13,O_SIZE
     mov rax,[r13+16]
     mov rdi,[r13+24]
@@ -711,14 +712,28 @@ o_bounds:
     mov ecx,1
     cmp rax,offset o_assert
     je .Lo_mark
-    mov rcx,[r13]
+    # Bit 8 is outside the input mask. Skip the extra pass when
+    # neither a computed integer nor a required input range occurs.
+    cmp qword ptr [r13+8],0
+    jne 1f
+    or r10d,256
+1:  mov rcx,[r13]
     test rcx,rcx
     jz .Lo_back
     cmp rax,offset o_not
     je .Lo_flip
     test rcx,rcx
     js .Lo_negative_mark
-    cmp rax,offset o_and
+    cmp rax,offset o_fits
+    jne 1f
+    # Only a required positive fits on a direct input supplies a fact.
+    sub rdi,offset o_inputs
+    cmp rdi,16*O_ARGS
+    jae .Lo_back
+    shr edi,4
+    bts r10d,edi
+    jmp .Lo_back
+1:  cmp rax,offset o_and
     jne .Lo_back
     jmp .Lo_both
 .Lo_negative_mark:
@@ -746,6 +761,122 @@ o_bounds:
     jae 1f
     mov [rsi],rcx
 1:  ret
+
+# A wide selection can exhaust the rank budget even on a direct bound.
+# Each integer result carries two input masks. Bit i in the low byte
+# means input i <= result. In the next byte it means result <= input i.
+# Bit 16 records a proven signed range. Unknown expressions start at zero.
+.Lo_selection:
+    test r10d,r10d
+    jz .Lo_relax
+    cmp rbx,4
+    jb .Lo_relax
+    sub [o_work],r11
+    jc o_fallback
+    mov edi,offset o_inputs
+    mov eax,0x101
+    mov ecx,ebx
+1:  mov [rdi],rax
+    test r10b,1
+    jz 2f
+    or dword ptr [rdi],65536
+2:  shr r10d,1
+    add eax,eax
+    add rdi,16
+    dec ecx
+    jnz 1b
+    mov edi,offset o_literals
+    mov rcx,[o_nlit]
+1:  mov qword ptr [rdi],65536
+    add rdi,24
+    dec ecx
+    jnz 1b
+    mov r13d,offset o_code
+.Lo_fact:
+    cmp r13,r14
+    je .Lo_relax
+    mov rax,[r13+16]
+    mov rdi,[r13+24]
+    mov rsi,[r13+32]
+    mov rcx,[r13]
+    add r13,O_SIZE
+    cmp rax,offset o_fits
+    je .Lo_fact_fits
+    cmp rax,offset o_and
+    je .Lo_fact_and
+    cmp rax,offset o_select
+    je .Lo_fact_select
+    cmp rax,offset o_median
+    je .Lo_fact_median
+    mov edx,255
+    cmp rax,offset o_max
+    je .Lo_join
+    mov edx,65280
+    cmp rax,offset o_min
+    je .Lo_join
+    # A required strict comparison fails if the left side is at
+    # least some input and the right side is at most that same input.
+    test rcx,rcx
+    jz .Lo_fact
+    js .Lo_false_relation
+    cmp rax,offset o_lt
+    je .Lo_strict
+    cmp rax,offset o_gt
+    jne .Lo_fact
+    jmp .Lo_swap
+.Lo_false_relation:
+    cmp rax,offset o_ge
+    je .Lo_strict
+    cmp rax,offset o_le
+    jne .Lo_fact
+.Lo_swap:
+    xchg rdi,rsi
+.Lo_strict:
+    mov al,[rdi]
+    test al,[rsi+1]
+    jz .Lo_fact
+    jmp .Lo_contradiction
+.Lo_fact_select:
+    # Only integer conditionals carry masks. Both branches must agree.
+    cmp qword ptr [r13-O_SIZE+8],0
+    jne .Lo_fact
+    mov rdi,[r13-O_SIZE+40]
+    mov eax,[rdi]
+    and eax,[rsi]
+    jmp .Lo_fact_store
+.Lo_fact_median:
+    # Any two operands establish the corresponding median guarantee.
+    mov rdx,[r13-O_SIZE+40]
+    mov edx,[rdx]
+    jmp .Lo_merge
+.Lo_join:
+    # Both operands contribute common guarantees, including fits.
+    # Max also inherits either lower bound, min either upper bound.
+.Lo_merge:
+    mov eax,[rdi]
+    mov ecx,[rsi]
+    mov esi,eax
+    and esi,ecx
+    or eax,ecx
+    and eax,edx
+    or eax,esi
+.Lo_fact_store:
+    mov [r13-O_SIZE],rax
+    jmp .Lo_fact
+.Lo_fact_fits:
+    test dword ptr [rdi],65536
+    jz .Lo_fact
+    jmp .Lo_fact_true
+.Lo_fact_and:
+    cmp qword ptr [rdi],1
+    jne .Lo_fact
+    cmp qword ptr [rsi],1
+    jne .Lo_fact
+.Lo_fact_true:
+    test rcx,rcx
+    js .Lo_contradiction
+    mov qword ptr [r13-O_SIZE],1
+    jmp .Lo_fact
 
 # The known mask starts empty. Mathematical inputs have no implicit
 # minimum. A simple path from a literal crosses at most n inputs.
@@ -823,6 +954,7 @@ o_bounds:
     jae .Lo_edge
     cmp rax,[rsi+16]
     jle .Lo_edge
+.Lo_contradiction:
     mov eax,1
     done
 .Lo_pass_end:

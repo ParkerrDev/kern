@@ -999,7 +999,7 @@ plus `n`. Increasing that upper bound by one makes all 24 claims false.
 All three versions returned E47 for every false claim on both target modes.
 With fallback enabled, Z3 confirmed all 24 counterexamples (E35).
 
-With six inputs between 0 and 6, the previous checker exhausted its
+With six inputs between 0 and 6, the checker at 051a385 exhausted its
 four million units of work. The new check used 57. Propagation also
 costs work when it cannot help. For `law sorted(x:int,y:int)=min(x,y)<=max(x,y)`
 the charge rose from 280 to 304. These are internal budget charges,
@@ -1015,6 +1015,44 @@ For a strict external law, each trial uses one consistent replacement for
 `main`. The checker can try constants even when `main` has no parameters.
 For nonempty argument lists it also tries returning 1 when the first
 argument is zero and 0 otherwise.
+
+#### Bounds on selected values
+
+```metal
+fn main(a,b,c,d,e,f)=max(max(max(a,b),max(c,d)),max(e,f))
+law many(a,b,c,d,e,f)=main(a,b,c,d,e,f)>=a
+```
+
+Run `./metal check example.kn --order --no-solver` on this program.
+The checker first verifies that all six arguments satisfy the function's
+signed input contract. Then it follows `a` through three maxima. Each
+one returns a value at least as large as `a`. Replacing `>=` with `>`
+makes the law false when all arguments are equal.
+
+For four to eight inputs, the [checker](../src/order.s) can record which
+inputs bound each expression from below and above. A maximum inherits
+a lower bound from either operand. A minimum needs both. The rules
+reverse for upper bounds. A conditional needs both branches and a
+median needs any two operands. A separate bit tracks whether the value
+fits the signed range. The [Lean model](../proofs/Order.lean) checks
+these bit operations. A required comparison `left < right` is impossible
+if some input satisfies `right <= input <= left`. The model assumes
+that the incoming facts hold.
+
+The [fold tests](../tests/order.py) build nested minima and maxima from
+left to right for each arity from four through eight. Each input gets
+one weak comparison and one strict comparison. In a local, unscored
+replay, all 60 valid laws passed without Z3, up from 18 at
+[723c24d8](https://github.com/ParkerrDev/metal-lang/commit/723c24d8ba3c9b8a903cd0916487b2c62f820d38).
+Both compilers returned E47 on the 60 false laws with fallback disabled.
+Z3 rejected all 60. For the valid laws, solver scripts and executable
+bytes matched the earlier solver builds on x86-64, AArch64 and Wasm.
+
+The six-input example used 156 work units after previously exhausting
+the budget. A four-input equality comparing `max(max(a,b),max(c,d))`
+with itself rose from 69,360 to 69,380 units. The analogous six-input
+equality still needs fallback. These counts measure checker work,
+not elapsed time.
 
 #### When calls differ after the first argument
 

@@ -423,13 +423,61 @@ class Order(unittest.TestCase):
         self.compare("law rank(x)=max(x,3)*2==max(x,3)*2", incomplete=True)
         self.compare("law rank(x)=3+min(x,4)==min(x,4)+3", incomplete=True)
 
+    def test_selection_bounds(self):
+        args = "a,b,c,d,e,f"
+        call = f"main({args})"
+        for op, weak, strict in (("max", ">=", ">"), ("min", "<=", "<")):
+            body = f"{op}({op}({op}(a,b),{op}(c,d)),{op}(e,f))"
+            for name in args.split(","):
+                src = f"fn {call}={body}\nlaw many({args})={call}"
+                self.compare(src + weak + name)
+                self.compare(src + strict + name, "E34")
+        for body, bound in (
+            ("if a<b {max(a,max(c,d))}else{max(a,max(e,f))}", "a"),
+            ("median(max(a,b),max(a,c),max(d,max(e,f)))", "a"),
+            ("max(max(a,b),max(c,d))", "min(a,min(e,f))"),
+        ):
+            src = f"law bound({args})={body}>={bound}"
+            self.compare(src)
+            self.compare(src.replace(">=", ">"), "E34")
+        for body in ("if a<b {max(a,c)}else{max(d,max(e,f))}",
+                     "median(max(a,b),c,max(d,max(e,f)))"):
+            self.compare(f"law broken({args})={body}>=a", "E34")
+        self.compare(f"fn {call}=max(max(max(a,b),max(c,d)),max(e,f))\n"
+                     f"law missing(a,b,c,d,e,f:int)={call}>=a", "E32")
+
+    def test_selection_folds(self):
+        for size in range(4, 9):
+            names = "abcdefgh"[:size]
+            args = ",".join(names)
+            for op, weak, strict in (("max", ">=", ">"), ("min", "<=", "<")):
+                body = names[0]
+                for name in names[1:]:
+                    body = f"{op}({body},{name})"
+                source = f"fn main({args})={body}\nlaw bound({args})=main({args})"
+                for name in names:
+                    self.compare(source + weak + name)
+                    self.compare(source + strict + name, "E34")
+
+    def test_selection_positions(self):
+        args = "a,b,c,d,e,f,g,h"
+        for pos, name in enumerate(args.split(",")):
+            rest = [x for x in args.split(",") if x != name]
+            tail = "max(" * 6 + rest[0] + "".join("," + x + ")" for x in rest[1:])
+            terms = [f"max({name},1)", f"max({name},2)", tail]
+            shift = pos % 3
+            expr = "median(" + ",".join(terms[shift:]+terms[:shift]) + ")"
+            self.compare(f"law pick({args})={expr}>={name}")
+            self.compare(f"law pick({args})={expr}>{name}", "E34")
+
     def test_fallback(self):
         self.compare("fn main(x)=x\nlaw arith(x)=main(x)+0==x", incomplete=True)
         self.compare("fn main(x)=x\nlaw arith(x)=main(x)*1==x", incomplete=True)
         self.compare("fn main(x)=x+1", "E30")
         self.compare("fn main(x)=1/x", "E31")
         self.compare("fn main(a,b,c,d,e,f)=max(max(max(a,b),max(c,d)),max(e,f))\n"
-                     "law many(a,b,c,d,e,f)=main(a,b,c,d,e,f)>=a", incomplete=True)
+                     "law many(a,b,c,d,e,f)=main(a,b,c,d,e,f)==max(max(max(a,b),max(c,d)),max(e,f))",
+                     incomplete=True)
         many = " && ".join(f"main(x)!={n} || main(x)=={n}" for n in range(25))
         self.compare(f"fn main(x)=x\nlaw many(x)={many}", incomplete=True)
 
