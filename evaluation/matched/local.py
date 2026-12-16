@@ -14,7 +14,9 @@ import subprocess
 import sys
 import tempfile
 
+from . import score
 from .analysis import fold
+from .tokens import ENCODINGS, extend
 from .build import sha
 from .run import BLOCKS, ENV, FIELDS, TASKS, TIMER, collect, schedule
 from .toolchains import LANGS, build, files
@@ -131,22 +133,36 @@ def summarize(out, rows, tools):
     if len(rows) != len(tools) * len(TASKS) * 2 * (BLOCKS + 1):
         raise ValueError("Incomplete run")
     data = fold(rows, tools)
-    print("\nLocal measurements including launch. Lower elapsed time ranks first.")
-    print("Rank   Implementation        Elapsed ms      CPU ms    Peak KiB")
-    labels = sorted(tools, key=lambda n: (data["overall"][n][0], n))
+    extend(data)
+    data["index"] = score.index(data["tasks"])
+    data["ranks"] = score.positions(data["index"]["overall"])
+    print(
+        f"\nLanguage Index v{score.VERSION} · Higher is better. C = 50. Time, memory and source each count one third."
+    )
+    print("Rank   Implementation         Index    Elapsed ms      CPU ms    Peak KiB")
     with (out / "overall.csv").open("x") as f:
         writer = csv.writer(f)
         writer.writerow(
-            ["rank", "implementation", "version", "elapsed_ms", "cpu_ms", "rss_kib"]
+            [
+                "rank",
+                "implementation",
+                "version",
+                *score.HEADERS,
+                "elapsed_ms",
+                "cpu_ms",
+                "rss_kib",
+                *ENCODINGS,
+            ]
         )
-        for n in labels:
+        for n, rank in data["ranks"].items():
             costs = data["overall"][n]
-            rank = 1 + sum(data["overall"][other][0] < costs[0] for other in labels)
-            writer.writerow([rank, n, tools[n][0]["version"], *costs])
+            points = score.cells(data["index"], n)
+            writer.writerow([rank, n, tools[n][0]["version"], *points, *costs])
             values = "".join(
-                f"{v:12.3f}" if v is not None else "         n/a" for v in costs
+                f"{v:12.3f}" if v is not None else "         n/a" for v in costs[:3]
             )
-            print(f"{rank:4}   {n:20} {values}")
+            total = f"{points[0]:.2f}" if rank else "n/a"
+            print(f"{rank or 'n/a':>4}   {n:20} {total:>6}  {values}")
     (out / "results.json").write_text(json.dumps(data, indent=2) + "\n")
     print(
         "Descriptive local results only. Keep hardware and implementation sets separate."

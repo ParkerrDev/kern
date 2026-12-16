@@ -20,8 +20,19 @@ def main():
         raw = Path(folder) / "raw.csv"
         with raw.open("w") as f:
             out = csv.writer(f)
-            out.writerow(["session", "family", "task", "block", "language", "elapsed"])
-            for session, task, block, name, cost, *_ in data["rows"]:
+            out.writerow(
+                [
+                    "session",
+                    "family",
+                    "task",
+                    "block",
+                    "language",
+                    "elapsed",
+                    "cpu",
+                    "rss",
+                ]
+            )
+            for session, task, block, name, cost, cpu, rss, *_ in data["rows"]:
                 out.writerow(
                     [
                         session,
@@ -30,6 +41,8 @@ def main():
                         block,
                         name,
                         cost,
+                        cpu,
+                        rss,
                     ]
                 )
         comparisons = json.loads(
@@ -79,6 +92,7 @@ def main():
                 raw,
                 site / "matched-overall.csv",
                 pairs,
+                site / "matched.csv",
             ],
             check=True,
         )

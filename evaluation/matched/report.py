@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 import zipfile
 
-from . import kit
+from . import kit, score
 from .tokens import ENCODINGS, extend
 from .analysis import fold, FAMILIES, METRICS
 from .build import sha, LANGS as ORIGINAL
@@ -145,6 +145,8 @@ def overall_csv(payload):
             "rank",
             "implementation",
             "version",
+            *score.HEADERS,
+            "elapsed_rank",
             *METRICS,
             *ENCODINGS,
             "median_ratio_to_C",
@@ -162,7 +164,14 @@ def overall_csv(payload):
         ]
     )
     for name, rank in payload["ranks"].items():
-        row = [rank, name, payload["versions"][name], *payload["overall"][name]]
+        row = [
+            rank,
+            name,
+            payload["versions"][name],
+            *score.cells(payload["index"], name),
+            payload["elapsedRanks"][name],
+            *payload["overall"][name],
+        ]
         if name == "C":
             out.writerow([*row, 1, *([None] * 10), "baseline"])
         else:
@@ -244,7 +253,9 @@ def outputs():
         versions={n: info["version"] for n, info in data["entries"].items()},
         host=data["host"],
     )
-    payload["ranks"] = positions(payload["overall"])
+    payload["elapsedRanks"] = positions(payload["overall"])
+    payload["index"] = score.index(table["tasks"])
+    payload["ranks"] = score.positions(payload["index"]["overall"])
     yield from kit.outputs()
     yield SITE / "matched-pairs.js", js("matchedPairs", pairs)
     yield SITE / "matched-overall.csv", overall_csv(payload)

@@ -117,7 +117,13 @@ tbody tr:hover{background:var(--pale)}
 #more,#no-match{display:block;width:100%;text-align:center;padding:14px;font-weight:550;border-top:1px solid var(--line);font-size:13px}
 #more{color:var(--blue)}
 #more:hover{background:var(--pale)}
-#rank-note,#plot-note,#pair-note{margin-top:12px}
+#rank-note{margin:0 0 12px}
+#plot-note,#pair-note{margin-top:12px}
+#standings.index-view .cost{grid-template-columns:1fr 52px;font-weight:680;color:var(--ink)}
+#standings.index-view td[data-category]{color:var(--label);font-size:13px}
+.pair-score{margin-top:10px;font-size:13px;font-weight:540}
+.pair-score strong{font-size:25px;letter-spacing:-.04em;margin-right:4px}
+.pair-score small{margin-top:0;font-weight:420}
 details{margin-top:16px}
 summary{font-weight:550;cursor:pointer;font-size:13px;min-height:28px}
 #match-method p{margin:7px 0;font-size:13px;max-width:92ch}
@@ -202,7 +208,7 @@ footer a{gap:4px}
   #standings tr>:first-child{text-align:right}
   #standings th:nth-child(2){min-width:0}
   #standings tbody tr>:nth-child(4){grid-column:2;text-align:left;font-size:12px}
-  #standings tbody tr>:nth-child(4)::after{content:" vs C"}
+  #standings:not(.index-view) tbody tr>:nth-child(4)::after{content:" vs C"}
   #standings tbody tr>:nth-child(5){grid-column:3/5;font-size:11px}
   #standings tr>:last-child{grid-column:4;grid-row:1}
   .vs{min-width:28px}
@@ -245,6 +251,16 @@ footer a{gap:4px}
   #standings tbody tr>td:nth-child(5):not(:last-child){grid-column:3/5;white-space:normal}
   #standings tbody tr>td:nth-child(4){white-space:normal}
   #standings tbody tr>td:nth-child(3){font-size:13px}
+  #standings.index-view tbody tr{grid-template-columns:2ch minmax(0,1fr) minmax(0,1.7fr) minmax(0,.22fr) 49px 28px}
+  #standings.index-view tbody tr>:first-child{grid-area:1/1}
+  #standings.index-view tbody th{grid-area:1/2/2/5}
+  #standings.index-view tbody tr>td:nth-child(3){grid-area:1/5;font-size:16px}
+  #standings.index-view tbody tr>td:last-child{grid-area:1/6}
+  #standings.index-view tbody tr>td[data-category]{grid-row:2;text-align:center;font-size:11px;white-space:normal;padding:3px 0 0}
+  #standings.index-view tbody tr>td[data-category]::before{content:attr(data-category) " ";color:var(--soft)}
+  #standings.index-view tbody tr>td:nth-child(4){grid-column:1/3}
+  #standings.index-view tbody tr>td:nth-child(5):not(:last-child){grid-column:3}
+  #standings.index-view tbody tr>td:nth-child(6){grid-column:4/7}
   .tools{grid-template-columns:minmax(0,1fr) minmax(0,.85fr)}
   .tools a{justify-self:end}
   #measure{max-width:none}

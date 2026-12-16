@@ -47,7 +47,8 @@ def extend(table):
     data = json.loads(FILE.read_text())
     if tuple(data["encodings"]) != ENCODINGS or set(data["records"]) != set(LANGS):
         raise ValueError("unexpected token data")
-    for lang, record in data["records"].items():
+    for lang in table["overall"]:
+        record = data["records"][lang]
         if sha(source(lang).encode()) != record["sha256"] or set(
             record["tasks"]
         ) != set(TASKS):
@@ -66,7 +67,7 @@ def extend(table):
                 typical_cost.append(cost)
             table["overall"][lang].append(typical(typical_cost))
     table["complete"] = {
-        lang: record["complete"] for lang, record in data["records"].items()
+        lang: data["records"][lang]["complete"] for lang in table["overall"]
     }
 
 

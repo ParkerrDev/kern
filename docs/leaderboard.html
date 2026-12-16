@@ -8,14 +8,14 @@
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
   <link rel="canonical" href="https://metal-lang.org/leaderboard.html">
   <title>Language Index · Programming language benchmarks</title>
-  <meta name="description" content="Compare time, memory and source tokens on matched programs. See the Pareto frontier and run the benchmarks locally.">
+  <meta name="description" content="The Language Index ranks implementations by time, peak memory and source tokens on matched programs. See the Pareto frontier and run the benchmarks locally.">
   <link rel="icon" href="index-mark.svg?v=f9ec76a495a2">
-  <link rel="stylesheet" href="leaderboard.css?v=0e5c4a67b458">
+  <link rel="stylesheet" href="leaderboard.css?v=486e0c99045c">
   <script defer src="languages.js?v=00ee14b65684"></script>
-  <script defer src="matched-data.js?v=2a102af3b805"></script>
+  <script defer src="matched-data.js?v=600fd3cea4e1"></script>
   <script defer src="matched-pairs.js?v=6991a5b912a7"></script>
   <script defer src="index-math.js?v=d410e185058e"></script>
-  <script defer src="leaderboard.js?v=bff99be8c45f"></script>
+  <script defer src="leaderboard.js?v=928e7f791c5c"></script>
   <link rel="stylesheet" href="finish.css?v=3e6575430da6">
   <script defer src="finish.js?v=c5ec498d81c2"></script>
 </head>
@@ -60,17 +60,14 @@
       <select id="measure" aria-label="Ranking measure"></select>
       <a class="btn" href="matched-overall.csv" download title="Download overall results"><svg><use href="#download"/></svg>CSV</a>
     </div>
+    <p id="rank-note" class="small" aria-live="polite"></p>
     <div class="tablebox">
-      <table id="standings" aria-label="Ranked implementations" aria-describedby="rank-note"><thead><tr>
-        <th scope="col">#</th><th scope="col">Implementation</th><th scope="col" id="cost-label">Elapsed time</th>
-        <th scope="col">vs C</th><th scope="col" id="bounds-label">95% interval</th><th scope="col"><span class="wide">Compare</span></th>
-      </tr></thead><tbody></tbody></table>
+      <table id="standings" aria-label="Ranked implementations" aria-describedby="rank-note"><thead></thead><tbody></tbody></table>
       <button type="button" id="more" aria-expanded="false" aria-controls="standings"></button>
       <p id="no-match" role="status" hidden>No matches. Try another language or version.</p>
     </div>
-    <p id="rank-note" class="small" aria-live="polite"></p>
     <details id="match-method">
-      <summary>Study design, versions and downloads</summary>
+      <summary>Scoring, study design and downloads</summary>
       <div id="method-body"></div>
       <div class="links">
         <a id="raw" download>Raw trials</a><a href="matched.csv" download>Program results</a><a href="matched-source.csv" download>File tokens</a>
@@ -97,9 +94,9 @@
   <section id="compare" aria-labelledby="compare-title">
     <div class="split heading"><h2 id="compare-title">Head to head</h2><button class="btn" type="button" id="share">Copy link</button></div>
     <div class="duel">
-      <div><label id="label-a"><select id="a" aria-label="First implementation"></select></label><small id="version-a"></small></div>
+      <div><label id="label-a"><select id="a" aria-label="First implementation"></select></label><small id="version-a"></small><div class="pair-score" id="score-a"></div></div>
       <button type="button" id="swap" aria-label="Swap implementations"><svg><use href="#swap-icon"/></svg></button>
-      <div><label id="label-b"><select id="b" aria-label="Second implementation"></select></label><small id="version-b"></small></div>
+      <div><label id="label-b"><select id="b" aria-label="Second implementation"></select></label><small id="version-b"></small><div class="pair-score" id="score-b"></div></div>
     </div>
     <div id="verdict" aria-live="polite"></div>
     <div class="tablebox"><table id="pair-table" aria-label="Costs, lower is better"></table></div>

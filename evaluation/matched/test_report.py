@@ -12,6 +12,7 @@ import tempfile
 import unittest
 import zipfile
 
+from . import score
 from .analysis import cutoff, direction, first_design, fold, holm, paired, sensitivity
 from .build import sha
 from .cases import cases
@@ -61,6 +62,52 @@ class Statistics(unittest.TestCase):
         self.assertEqual(direction(result), "lower")
         result["interval"] = [0.8, 1]
         self.assertEqual(direction(result), "uncertain")
+
+
+class Index(unittest.TestCase):
+    def test_weights_and_scale(self):
+        c = [2] * 6
+        self.assertEqual(score.program(c, c), [50] * 4)
+        self.assertAlmostEqual(
+            score.program([1] * 6, c)[0] + score.program([4] * 6, c)[0], 100
+        )
+        for i, costs in enumerate(
+            ([1, 1, 2, 2, 2, 2], [2, 2, 1, 2, 2, 2], [2, 2, 2, 1, 1, 1]), 1
+        ):
+            points = score.program(costs, c)
+            self.assertAlmostEqual(points[i], 200 / 3)
+            self.assertAlmostEqual(points[0], (200 / 3 + 100) / 3)
+            self.assertEqual(points[1:].count(50), 2)
+        for missing in (None, 0, -1, float("inf"), float("nan")):
+            self.assertIsNone(score.program([missing, *c[1:]], c))
+            self.assertIsNone(score.program(c, [*c[1:], missing]))
+
+    def test_field_and_omissions(self):
+        tasks = {t: {"C": [2] * 6, "A": [2] * 6} for t in TASKS}
+        group = next(iter(score.FAMILIES.values()))
+        for task in group:
+            tasks[task]["A"] = [1] * 6
+        data = score.index(tasks)
+        self.assertEqual(data["overall"]["A"], [round(50 + (200 / 3 - 50) / 24, 2)] * 4)
+        self.assertEqual(data["rankRange"], {"A": [1, 1], "C": [1, 2]})
+        for row in tasks.values():
+            row["B"] = [0.01] * 6
+        self.assertEqual(score.index(tasks)["overall"]["A"], data["overall"]["A"])
+        tasks[group[0]]["B"][2] = None
+        incomplete = score.index(tasks)
+        self.assertIsNone(incomplete["overall"]["B"])
+        self.assertEqual(incomplete["rankRange"], data["rankRange"])
+        self.assertEqual(score.cells(incomplete, "B"), [None] * 6)
+        del tasks[group[0]]
+        with self.assertRaises(ValueError):
+            score.index(tasks)
+
+    def test_ties(self):
+        scores = {"C": [50], "Z": [50.106], "A": [50.111], "B": None}
+        self.assertEqual(
+            list(score.positions(scores).items()),
+            [("A", 1), ("Z", 1), ("C", 3), ("B", None)],
+        )
 
 
 class Design(unittest.TestCase):
@@ -167,18 +214,24 @@ class Publication(unittest.TestCase):
                 )
                 for costs in report["tasks"].values():
                     self.assertLessEqual(costs["Metal"][3 + i], costs["C"][3 + i])
-        self.assertEqual(report["ranks"], positions(report["overall"]))
+        self.assertEqual(report["elapsedRanks"], positions(report["overall"]))
+        self.assertEqual(report["index"]["overall"]["C"], [50] * 4)
+        self.assertEqual(report["ranks"], score.positions(report["index"]["overall"]))
+        self.assertEqual(report["index"]["version"], score.VERSION)
         with (SITE / "matched-overall.csv").open() as stream:
             rows = list(csv.DictReader(stream))
-        self.assertEqual(
-            [row["implementation"] for row in rows], list(positions(report["overall"]))
-        )
+        self.assertEqual([row["implementation"] for row in rows], list(report["ranks"]))
         self.assertEqual(set(report["ranks"]), set(LANGS))
         for row in rows:
             self.assertNotIn(None, row)
             self.assertNotIn(None, row.values())
             name = row["implementation"]
             self.assertEqual(int(row["rank"]), report["ranks"][name])
+            self.assertEqual(int(row["elapsed_rank"]), report["elapsedRanks"][name])
+            self.assertEqual(
+                [float(row[key]) for key in score.HEADERS],
+                score.cells(report["index"], name),
+            )
             self.assertEqual(row["version"], report["versions"][name])
             self.assertEqual(float(row["elapsed_ms"]), report["overall"][name][0])
             if name == "C":
@@ -242,6 +295,29 @@ class Publication(unittest.TestCase):
             for lang, info in native["entries"].items():
                 self.assertEqual(sha(kit.read("native/" + LANGS[lang])), info["tool"])
                 self.assertEqual(info["sources"], self.data["entries"][lang]["sources"])
+
+    def test_local_scores_equal_public_scores_for_same_rows(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+
+        from .local import summarize
+
+        names = ("C", "Go", "Metal", "ZeroLang", "Blood (bawk)")
+        tools = {n: (self.data["entries"][n], []) for n in names}
+        rows = [r for r in self.data["rows"] if r[3] in tools]
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(StringIO()):
+            summarize(Path(folder), rows, tools)
+            local = json.loads((Path(folder) / "results.json").read_text())
+            with (Path(folder) / "overall.csv").open() as stream:
+                csv_rows = list(csv.DictReader(stream))
+        with (SITE / "matched-overall.csv").open() as stream:
+            public = [r for r in csv.DictReader(stream) if r["implementation"] in names]
+        self.assertEqual(len(csv_rows), len(names))
+        for a, b in zip(csv_rows, public, strict=True):
+            for key in ["implementation", "version", *score.COLUMNS]:
+                self.assertEqual(a[key], b[key])
+        self.assertEqual(set(local["complete"]), set(names))
+        self.assertEqual(local["ranks"], score.positions(local["index"]["overall"]))
 
     def test_navigation(self):
         import re

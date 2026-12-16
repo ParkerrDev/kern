@@ -10,7 +10,7 @@ from .catalog import SITE
 from .toolchains import LANGS, files
 
 MODULES = """analysis.py build.py cases.py drivers.py emit.py local.py ports.py programs.py
-run.py toolchains.py formatted.kova design.md expanded.md Cargo.lock.in Cargo.toml.in clippy.toml"""
+run.py toolchains.py score.py tokens.py tokens.json formatted.kova design.md expanded.md Cargo.lock.in Cargo.toml.in clippy.toml"""
 
 
 def sources():

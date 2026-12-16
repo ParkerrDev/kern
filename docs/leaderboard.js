@@ -102,13 +102,18 @@
   const width = Object.keys(data.tests).length;
   const flags = data.host.risks.map(n=>({cpu_pressure_over_5pct:"CPU pressure",io_pressure_over_5pct:"I/O pressure",
     cpu_throttle_counter_increased:"CPU throttling",gpu_throttle_observed:"GPU throttling"})[n] || n.replaceAll("_"," "));
+  const changed = Object.entries(data.index.rankRange).filter(([n,[lo,hi]])=>lo!==data.ranks[n] || hi!==data.ranks[n]);
   const methods = [
+    "Language Index v" + data.index.version + " measures resource efficiency on this suite. For each program, each cost earns 100 × C cost / (C cost + entry cost) points. Half the cost earns 66.67, equal cost earns 50 and twice the cost earns 33.33.",
+    "Time averages elapsed and CPU points. Memory uses peak RSS. Source averages function token points across " + data.encodings.join(", ") + ". Each category gets one third. We average programs within families, then weight all " + families.length + " families equally. Missing costs leave an entry unranked. Scores tied to two decimals share a rank.",
+    "Rank sensitivity. We left out one family at a time and reranked the full field. " +
+      (changed.length ? "Only these ranks changed. " + changed.map(([n,[lo,hi]])=>label(n)+" "+(lo===hi?lo:lo+" to "+hi)).join(", ")+". " : "All ranks held. ") +
+      "These ranges describe sensitivity to workload selection. The statistical tests and intervals below apply only to elapsed time.",
     run.finished.slice(0,10) + " UTC · " + data.model + " · Linux CPU " + data.cpu + ". " +
       (flags.length ? "Recorded " + flags.join(", ") + "." : ""),
     data.measured.toLocaleString("en-US") + " timed launches in two sessions. Each program uses the same algorithm and shuffled batch of " +
       data.batch + " inputs across implementations. Each answer is checked. One warmup and four measured blocks per program per session, reversing the order in pairs. No outliers removed.",
-    "Times include process launch, parsing and output. We average the two session medians for each program, take the geometric mean within each family and give all " +
-      families.length + " families equal weight. Standings use the median family cost. For paired elapsed ratios we divide within each family before taking the median.",
+    "Times include process launch, parsing and output. For each program we average the two session medians. Raw cost views use the geometric mean within each family, then the median across families. For paired elapsed ratios we divide within each family before taking the median.",
     "The original " + width + " comparisons with C use two-sided exact sign tests excluding ties, Holm adjustment and simultaneous 95% median intervals from Bonferroni-adjusted binomial order statistics. Head to head uses a separate exploratory correction for " +
       matchedPairs.length + " pairs. A direction requires adjusted p ≤ 0.05, an interval excluding 1 and agreement in both sessions.",
     "With no ties, the strictest cutoff against C needs " + data.sensitivity.needed + " families in one direction. At an 80% chance of a family win, sign-test power is " +
@@ -129,24 +134,49 @@
   workload.value=tasks.includes(query.get("kernel")) ? query.get("kernel") :
     families.includes(query.get("group")) ? query.get("group") : "";
   const metricOptions=metrics.map((s,i)=>[keys[i],s]);
-  pick(measure,metricOptions,keys[metric(query.get("costType"))]);
+  const requested=query.get("costType");
+  pick(measure,[["index","Index score"],...metricOptions],keys.includes(requested)?requested:"index");
   const focus=resolve("focus","");
   find.value=focus || query.get("q") || "";
   let expanded=false;
   const limit=10;
+  const categories=["Time","Memory","Source"];
+  function headings(composite,primary,i) {
+    const table=$("standings");
+    table.classList.toggle("index-view",composite);
+    const cols=composite ? ["Index score",...categories] : [metrics[i],"vs C"];
+    if (primary) cols.push("95% interval");
+    table.tHead.replaceChildren();
+    const row=table.tHead.insertRow();
+    for (const name of ["#","Implementation",...cols,"Compare"]) {
+      const th=node("th",name);
+      th.scope="col";
+      row.append(th);
+    }
+    row.cells[2].setAttribute("aria-sort",composite ? "descending" : "ascending");
+  }
+  function addCost(row,v,width) {
+    const value=node("div",undefined,"cost"), track=node("span",undefined,"track");
+    const bar=node("i");
+    bar.style.width=width+"%";
+    track.append(bar);
+    value.append(track,v);
+    row.insertCell().append(value);
+  }
   function renderStandings() {
-    const key = workload.value;
-    const field = data.families[key] || data.tasks[key] || data.overall;
+    const key=workload.value, composite=measure.value==="index";
+    const source=composite ? data.index : data;
+    const field=source.families[key] || source.tasks[key] || source.overall;
     const i=metric(measure.value);
-    const primary=field===data.overall && i===0;
-    const order=names.filter(n=>field[n][i]!==null).sort((a,b)=>field[a][i]-field[b][i]);
+    const primary=!composite && field===data.overall && i===0;
+    const order=names.filter(n=>field[n]?.[i]!=null).sort((a,b)=>
+      (composite ? -1 : 1)*(field[a][i]-field[b][i]) || (a<b?-1:a>b?1:0));
     const term=find.value.toLowerCase().trim();
     const matches=order.filter(n=>focus && find.value===focus ? n===focus :
       [n,label(n),version(n),shortVersion(n)].join(" ").toLowerCase().includes(term));
     const rows=$("standings").tBodies[0];
     rows.replaceChildren();
-    $("cost-label").textContent=metrics[i];
-    $("bounds-label").hidden=!primary;
+    headings(composite,primary,i);
     for (const n of expanded ? matches : matches.slice(0,limit)) {
       const row=rows.insertRow();
       const v=field[n][i];
@@ -160,19 +190,23 @@
       link.title=version(n) + " · " + link.title;
       title.append(link);
       row.append(title);
-      const score=node("div",undefined,"cost"), track=node("span",undefined,"track");
-      const bar=node("i");
-      bar.style.width=100*field[order[0]][i]/v+"%";
-      track.append(bar);
-      score.append(track,cost(v,i));
-      row.insertCell().append(score);
-      const test=primary && data.tests[n];
-      row.insertCell().textContent=test ? ratio(test.ratio) : field.C[i] ? ratio(v/field.C[i]) : "Missing";
-      if (primary) {
-        const cell=row.insertCell();
-        cell.textContent=test ? interval(test.interval) : "Reference";
-        if (test) cell.title=(test.direction==="uncertain"?"Uncertain":test.direction==="lower"?"Faster":"Slower") +
-          " vs C · Holm p = " + test.adjusted.toPrecision(3);
+      if (composite) {
+        addCost(row,v.toFixed(2),v);
+        categories.forEach((category,j)=>{
+          const cell=row.insertCell();
+          cell.dataset.category=category;
+          cell.textContent=field[n][j+1].toFixed(2);
+        });
+      } else {
+        addCost(row,cost(v,i),100*field[order[0]][i]/v);
+        const test=primary && data.tests[n];
+        row.insertCell().textContent=test ? ratio(test.ratio) : field.C[i] ? ratio(v/field.C[i]) : "Missing";
+        if (primary) {
+          const cell=row.insertCell();
+          cell.textContent=test ? interval(test.interval) : "Reference";
+          if (test) cell.title=(test.direction==="uncertain"?"Uncertain":test.direction==="lower"?"Faster":"Slower") +
+            " vs C · Holm p = " + test.adjusted.toPrecision(3);
+        }
       }
       const vs=compareLink(n);
       vs.className="vs";
@@ -186,7 +220,8 @@
     more.setAttribute("aria-expanded",String(expanded));
     $("no-match").hidden=matches.length>0;
     const missing=names.length-order.length;
-    $("rank-note").textContent=(missing ? missing+" unavailable. " : "")+(primary ?
+    $("rank-note").textContent=(missing ? missing+" unavailable. " : "")+(composite ?
+      "Language Index v"+data.index.version+" · Higher is better. C scores 50 out of 100. Time, peak memory and source tokens count equally." : primary ?
       "Lower is better. Times include launch. Paired ratios use " + families.length + " families. An interval spanning 1× is inconclusive." :
       "Descriptive only. Lower is better. " + (i>=3?"Source tokens exclude shared drivers.":"Costs include launch.")) +
       (term?" Search preserves ranks.":"");
@@ -349,6 +384,14 @@
       el.prepend(languages.icon(name));
       $("version-"+id).textContent=label(name)+" · "+shortVersion(name);
       $("version-"+id).title=version(name);
+      const points=data.index.overall[name], range=data.index.rankRange[name];
+      const score=$("score-"+id);
+      score.replaceChildren(node("strong",points ? points[0].toFixed(2) : "n/a")," Index score");
+      if (range) {
+        const stable=range.every(rank=>rank===data.ranks[name]);
+        score.append(node("small","Rank "+data.ranks[name]+" of "+names.length+
+          (stable ? "" : " · "+range.join(" to ")+" when one family is omitted")));
+      }
     }
     const [left,,test]=matchedPairs.find(([l,r])=>(l===a&&r===b)||(r===a&&l===b));
     const reverse=left!==a;
@@ -357,14 +400,14 @@
     const aw=reverse?families.length-test.wins-test.ties:test.wins;
     const bw=families.length-aw-test.ties;
     const summary=node("div",undefined,"split");
-    summary.append(node("span",label(a)+" lower in "+aw+" families"),node("span",label(b)+" lower in "+bw));
+    summary.append(node("span",label(a)+" faster in "+aw+" families"),node("span",label(b)+" faster in "+bw));
     const balance=node("div",undefined,"balance");
     for (const n of [aw,bw]) {
       const bar=node("i");
       bar.style.width=n/families.length*100+"%";
       balance.append(bar);
     }
-    const verdict=test.direction==="uncertain" ? "Inconclusive" :
+    const verdict=test.direction==="uncertain" ? "Elapsed time was inconclusive" :
       label((test.direction==="lower")!==reverse?a:b)+" had lower elapsed time";
     const detail=node("p");
     detail.append(node("strong",verdict+". "),label(a)+" / "+label(b)+" · "+ratio(estimate)+

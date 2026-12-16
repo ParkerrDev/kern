@@ -2,7 +2,7 @@
 
 [Results](https://metal-lang.org/leaderboard#matched) · [Languages](https://metal-lang.org/index-archive#directory) · [Overall CSV](../../docs/matched-overall.csv) · [Study design](expanded.md) · [Raw trials](../../docs/matched-runs) · [Generated sources](../../docs/matched-sources.zip)
 
-The question is how long a new process takes to answer a fixed batch on one host. Startup and loading code can dominate this test. A service, warmed-up interpreter, numerical library or parallel application needs a different experiment.
+The Language Index combines time, peak memory and source length for the same programs. The original timing study measures how long a new process takes to answer a fixed batch on one host. Startup and loading code can dominate this test. A service, warmed-up interpreter, numerical library or parallel application needs a different experiment.
 
 ## Run on your machine
 
@@ -23,6 +23,17 @@ curl -fsSL https://metal-lang.org/bench.py | python3 -I - --all
 ```
 
 Full mode uses the original collector and host observation, compiles Go without `-trimpath`, and writes a complete `trial.json.gz` for validation. It stops if a toolchain is missing or an answer differs. Native Metal, ZeroLang and bawk are already included. The bundled Metal compiler revision is recorded in the native manifest. To evaluate a new compiler, use the checkout workflow below.
+
+## Language Index v1
+
+The [leaderboard](https://metal-lang.org/leaderboard) and local runner share [one scoring function](score.py). Inspired by the category weighting in the [Artificial Analysis Intelligence Index](https://artificialanalysis.ai/methodology/intelligence-benchmarking#artificial-analysis-intelligence-index), this index gives each category one third of the score. The weights and C reference are choices for this suite. They were introduced after collecting the trials.
+
+1. Check every output. For each program, average the two session medians for each measured cost. Count the generated function with each tokenizer.
+2. Convert each cost to points using `100 * C_cost / (C_cost + entry_cost)` on the same program. Lower costs earn more points. C scores 50, half its cost earns 66.67 and double earns 33.33. Adding another entry cannot change a score on the same data.
+3. **Time** averages elapsed and CPU points. **Memory** uses peak resident memory points. **Source** averages the points for the three tokenizers. Take the arithmetic mean of these three categories, then of programs within each family, then of the 24 families. Keep full precision until display.
+4. Rank higher scores first. Ties at two decimal places share a rank and leave a gap. Every cost and its reference must be positive and available. A missing component leaves the entry unranked.
+
+The index describes resource use on these programs. It cannot establish the best language for other tasks, safety, readability or developer productivity. The CSV records the best and worst rank when each family in turn is omitted, keeping the eligible field fixed. This measures sensitivity to the chosen workloads. Only elapsed time has statistical tests and confidence intervals. Local runs use their own C measurements and ranks.
 
 ## Refresh both pages
 
@@ -59,7 +70,7 @@ The [generator](emit.py) imports all 48 earlier C kernels and 48 additional [pro
 
 The driver, integer types, safety checks, dispatch, memory layout, parsing and runtime are language-specific. C++ compiles the C source. Node runs both JavaScript and TypeScript. TypeScript includes function annotations. The measurement includes loading the .ts file without a separate type-checking step. Lean uses native code via leanc. Rust keeps bounded loops and checked operations. Results apply to the fixed input domain. Equal outputs alone cannot prove algorithm identity. Inspect the [generated files](../../docs/matched-sources.zip) and the generator together.
 
-[Overall CSV](../../docs/matched-overall.csv) lists all implementations by typical elapsed time with versions, family ratios, simultaneous intervals, sign counts, raw and adjusted p-values, session estimates and sensitivity to leaving out one family. Exact ties share a rank. A rank describes the observed order. Only contrasts with C receive a statistical test.
+[Overall CSV](../../docs/matched-overall.csv) lists implementations by index score with category scores, omission ranks, versions and elapsed ranks. Family ratios, simultaneous intervals, sign counts, p-values, session estimates and ratio sensitivity in this file refer to elapsed time versus C.
 
 [Per-program CSV](../../docs/matched.csv) includes elapsed ms, CPU ms, peak RSS in KiB and function tokens. [Whole-file CSV](../../docs/matched-source.csv) includes every function, argument parsing, dispatch and output once. The function counts exclude that shared driver. Neither count includes libraries, build manifests, prompts or retries. The [token audit](tokens.py) uses tiktoken 0.14.0 with o200k_base, cl100k_base and p50k_base. Compare equivalent work with C as the ceiling, Go as a comparison and Python as optional parity. Generated code length depends on emitter formatting. These descriptive counts carry no independent acceptance status.
 
@@ -87,7 +98,7 @@ The [analysis](analysis.py) follows the [original design](design.md) with the [e
 
 ## Independent arithmetic check
 
-The optional R replay reads the raw elapsed measurements and reconstructs the paired comparisons using base R, including binom.test and p.adjust. It checks the overall CSV against the raw measurements, including all 42 ranks, 41 decisions, sign counts and 369 numerical estimates. It also checks all 861 exploratory pairs, including medians for both orientations. This is a second calculation on the same evidence. The [independent contract](../README.md) still governs acceptance.
+The optional R replay rebuilds the index, all three category scores, ranks and omission ranges from the raw trials and audited token counts. It reconstructs the paired elapsed comparisons using base R, including binom.test and p.adjust. It checks the overall CSV against the raw measurements, including all 42 ranks, 41 decisions, sign counts and 369 numerical estimates. It also checks all 861 exploratory pairs, including medians for both orientations. This is a second calculation on the same evidence. The [independent contract](../README.md) still governs acceptance.
 
 ```sh
 python3 -m evaluation.matched.replay

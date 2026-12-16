@@ -7,14 +7,14 @@ trials <- subset(raw, block >= 0)
 stopifnot(nrow(trials) == 32256, nrow(field) == 42, nrow(claims) == 41)
 stopifnot(setequal(rownames(field), unique(trials$language)))
 stopifnot(all(table(trials$session, trials$task, trials$language) == 4))
-sessions <- aggregate(elapsed ~ language + family + task + session, trials, median)
-tasks <- aggregate(elapsed ~ language + family + task, sessions, mean)
+sessions <- aggregate(cbind(elapsed, cpu, rss) ~ language + family + task + session, trials, median)
+tasks <- aggregate(cbind(elapsed, cpu, rss) ~ language + family + task, sessions, mean)
 # Recompute the ordering directly from elapsed nanoseconds.
 by_family <- aggregate(log(elapsed / 1e6) ~ language + family, tasks, mean)
 typical <- tapply(exp(by_family[[3]]), by_family$language, median)[rownames(field)]
 stopifnot(all(abs(typical - field$elapsed_ms) <= 1e-8 * typical))
 places <- rank(signif(typical, 10), ties.method = "min")
-stopifnot(all(field$rank == places), !is.unsorted(field$rank))
+stopifnot(all(field$elapsed_rank == places), !is.unsorted(field$rank))
 stopifnot(field["C", "direction"] == "baseline", field["C", "median_ratio_to_C"] == 1)
 paired <- function(frame) {
     reference <- subset(frame, language == "C", c(task, elapsed))
@@ -92,3 +92,34 @@ decisions <- apply(exploratory, 1, function(row) {
 })
 stopifnot(all(duels$direction == decisions))
 cat("Verified", nrow(duels), "exploratory pairs in both orientations\n")
+
+# Reconstruct Language Index v1 from timed launches and the audited function counts.
+tokens <- read.csv(args[4], check.names = FALSE)
+key <- c("language", "family", "task")
+counts <- c("o200k_base", "cl100k_base", "p50k_base")
+costs <- merge(tasks, tokens[c(key, counts)], by = key)
+stopifnot(nrow(costs) == nrow(tasks), !anyDuplicated(costs[key]))
+metrics <- c("elapsed", "cpu", "rss", counts)
+baseline <- costs[costs$language == "C", ]
+ref <- as.matrix(baseline[match(costs$task, baseline$task), metrics])
+values <- as.matrix(costs[metrics])
+stopifnot(all(values > 0), all(ref > 0))
+points <- 100 / (1 + values / ref)
+parts <- data.frame(time = rowMeans(points[, 1:2]), memory = points[, 3],
+                    source = rowMeans(points[, 4:6]))
+families <- aggregate(cbind(index = rowMeans(parts), parts), costs[c("language", "family")], mean)
+by_lang <- function(rows) {
+    scores <- aggregate(rows[3:6], rows["language"], mean)
+    scores[match(rownames(field), scores$language), 2:5]
+}
+scores <- by_lang(families)
+columns <- c("index_score", "time_score", "memory_score", "source_score")
+stopifnot(all(round(as.matrix(scores), 2) == as.matrix(field[columns])))
+places <- function(x) rank(-round(x$index, 2), ties.method = "min")
+stopifnot(all(places(scores) == field$rank))
+ranges <- sapply(unique(families$family), function(g) {
+    places(by_lang(families[families$family != g, ]))
+})
+stopifnot(all(apply(ranges, 1, min) == field$omit_rank_min),
+          all(apply(ranges, 1, max) == field$omit_rank_max))
+cat("Verified", nrow(field), "index scores, component scores, ranks and omission ranges\n")
