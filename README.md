@@ -10,6 +10,10 @@ Write down what a program should do. SlopLang searches for an implementation and
   </a>
 </p>
 
+[Watch the 2:15 film](https://slop-lang.org/bank/)
+
+[![SlopLang benchmarks, proofs and a wing design](docs/bank/cover.webp)](https://slop-lang.org/bank/)
+
 <details>
 <summary><b>Examples and benchmarks</b></summary>
 
