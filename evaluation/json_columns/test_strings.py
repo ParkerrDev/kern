@@ -22,19 +22,19 @@ def encode(value, op):
     raise ValueError(op)
 
 
-class TestStrings(unittest.TestCase):
+class StringArchive:
     @classmethod
     def setUpClass(cls):
-        cls.sessions = [json.loads((run.HERE/f"strings{i}.json").read_text()) for i in (1, 2)]
+        cls.sessions = [json.loads((run.HERE/f"{cls.prefix}{i}.json").read_text()) for i in (1, 2)]
 
     def test_bytes(self):
-        for name, field in strings.FIELDS.items():
-            data = strings.fixture(name)
+        for name, field in self.study.FIELDS.items():
+            data = self.study.fixture(name)
             records = [json.loads(line) for line in data.splitlines()]
-            self.assertEqual(len(records), 256 if name == "blocks" else 32768)
+            self.assertEqual(len(records), self.sizes.get(name, 32768))
             for session in self.sessions:
                 self.assertEqual(session["pins"][name], run.signature(data))
-            for key, (fixture, op) in strings.JOBS.items():
+            for key, (fixture, op) in self.study.JOBS.items():
                 if name != fixture:
                     continue
                 if op in ("raw", "csv"):
@@ -45,24 +45,18 @@ class TestStrings(unittest.TestCase):
                     self.assertEqual(session["outputs"][key], run.signature(expected))
 
     def test_runs(self):
-        calls = {key: strings.commands(key) for key in strings.JOBS}
-        self.assertEqual(len(calls), 14)
+        calls = {key: self.study.commands(key) for key in self.study.JOBS}
+        self.assertEqual(len(calls), self.jobs)
         self.assertEqual(self.sessions[0]["pins"], self.sessions[1]["pins"])
-        for seed, session in zip((16826, 16827), self.sessions, strict=True):
+        for seed, session in zip(self.seeds, self.sessions, strict=True):
             self.assertFalse(session["scored"])
-            self.assertEqual(session["base"], strings.BASE)
+            self.assertEqual(session["base"], self.study.BASE)
             self.assertEqual(session["commands"], calls)
             self.assertEqual(session["flags"], run.FLAGS)
             self.assertEqual((session["warmup"], session["rounds"]), (2, 30))
             self.assertEqual((session["seed"], session["cpu"], session["nice"]), (seed, 26, 15))
             self.assertEqual(session["columns"], ["wall_ms", "cpu_ms", "peak_kib"])
-            for name, digest in {
-                "blood": run.BJQ, "old": run.COLUMNS_SHA,
-                "source": "9ef44ec3899ed1da41ac5ad0b21b4ec82e8f1b71f2eccc43752b0b1388d069ff",
-                "compiler": "e2b2130d0df08e31be023f55a3618074f8950e25b71927d929b395cb33ad7256",
-                "metal": "0db9e6bd71cdc5d73d58fce8c53b31817789d52832a42619f32fd80d864aab95",
-                "previous": "5ee45d810ab10996fc7a081fd182baa86526708ce5c14a49e82c282fdd7a6cdc",
-            }.items():
+            for name, digest in self.digests.items():
                 self.assertEqual(session["pins"][name][1], digest)
             timer = run.ROOT/"evaluation/distance/measure.c"
             self.assertEqual(session["pins"]["timer"], run.signature(timer.read_bytes()))
@@ -84,8 +78,25 @@ class TestStrings(unittest.TestCase):
 
     def test_summary(self):
         out = StringIO()
-        run.write_report(out, "strings")
-        self.assertEqual(out.getvalue(), (run.HERE/"strings.csv").read_text())
+        run.write_report(out, self.prefix)
+        self.assertEqual(out.getvalue(), (run.HERE/f"{self.prefix}.csv").read_text())
         count = len(out.getvalue().splitlines())-1
-        self.assertEqual(count, 96)
-        self.assertLess(count*2*sum(comb(30, i) for i in range(5))/2**30, .01)
+        self.assertEqual(count, self.intervals)
+        self.assertLess(count*2*sum(comb(30, i) for i in range(5))/2**30, self.bound)
+
+
+class TestStrings(StringArchive, unittest.TestCase):
+    study = strings
+    prefix = "strings"
+    seeds = (16826, 16827)
+    sizes = {"blocks": 256}
+    jobs = 14
+    intervals = 96
+    bound = .01
+    digests = {
+        "blood": run.BJQ, "old": run.COLUMNS_SHA,
+        "source": "9ef44ec3899ed1da41ac5ad0b21b4ec82e8f1b71f2eccc43752b0b1388d069ff",
+        "compiler": "e2b2130d0df08e31be023f55a3618074f8950e25b71927d929b395cb33ad7256",
+        "metal": "0db9e6bd71cdc5d73d58fce8c53b31817789d52832a42619f32fd80d864aab95",
+        "previous": "5ee45d810ab10996fc7a081fd182baa86526708ce5c14a49e82c282fdd7a6cdc",
+    }

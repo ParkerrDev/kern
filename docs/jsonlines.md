@@ -77,13 +77,22 @@ printf '%s\n' '"f"' '"fo"' '"foo"' | build/ljson base64 .
   record separately with `=` and never wraps a line.
 
 Each output ends with LF. The writer holds one decoded string and
-streams the expansion in blocks of at most 128 KiB. The
-[Lean model](../proofs/JsonEncoding.lean) checks Base64 index bounds,
-byte recovery, padding bits, cursor movement, hexadecimal splitting
-and space for the longest HTML entity plus LF. It assumes the scanner
-and UTF-8 decoder are correct. The [executable tests](../tests/ljson.py)
-compare the actual alphabets, escaping and padding with Python. In the [local comparison with Blood](../evaluation/json_columns/strings.md),
-Metal was faster on the short records and slower on the 8 KiB strings.
+streams the expansion in blocks of at most 128 KiB. For URI and HTML
+it scans long runs for a byte that needs escaping. At the first hit
+it switches to table lookups for up to 128 bytes, then scans again.
+Only the mapped bytes count toward the output, even though the
+writer stores a whole word. Base64 uses a pair of symbols per lookup
+and pads the last one or two input bytes separately.
+
+The [Lean model](../proofs/JsonEncoding.lean) covers hexadecimal and
+Base64 indices, byte recovery, padding bits, little-endian packing,
+the logical output prefix and space for stores and LF. It assumes
+correct JSON decoding, mask search, table initialization and I/O.
+The [executable tests](../tests/ljson.py) check these paths against
+Python, including records that end at the edge of a block.
+See the [original comparison](../evaluation/json_columns/strings.md)
+and [packed encoders](../evaluation/json_columns/blocks.md) for the
+local timings against Blood, including long strings and dense escapes.
 
 ## Export scalar columns
 

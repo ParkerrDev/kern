@@ -7,6 +7,9 @@ task {
   var capacity;
   buf alphabet[64];
   var encoded;
+  words mapping[4096];
+  buf advance[256];
+  buf specials[32];
   buf unquote[128];
   # A row uses one span per column and one for the whole value.
   # At most 15 of every 16 spans are keys, or 491535 of 524304.
@@ -326,62 +329,131 @@ task {
     return 0;
   }
 
-  proc htmlByte(j,c){
-    if c==38 { return put(saved,j,"&amp;"); }
-    if c==60 { return put(saved,j,"&lt;"); }
-    if c==62 { return put(saved,j,"&gt;"); }
-    if c==34 { return put(saved,j,"&quot;"); }
-    if c==39 { return put(saved,j,"&apos;"); }
-    saved[j]=c;
-    return j+1;
+  # Use saved as scratch before emitting the first record. Each mapping
+  # fits in six bytes. A store writes the whole word but only its first
+  # advance[c] bytes belong to the output.
+  proc escapedByte(c){
+    if mode==23 {
+      if (c>=65 && c<=90) || (c>=97 && c<=122) || (c>=48 && c<=57) ||
+         c==45 || c==46 || c==95 || c==126 {
+        saved[0]=c;
+        return 1;
+      }
+      saved[0]=37;
+      saved[1]=alphabet[c/16];
+      saved[2]=alphabet[c%16];
+      return 3;
+    }
+    if c==38 { return put(saved,0,"&amp;"); }
+    if c==60 { return put(saved,0,"&lt;"); }
+    if c==62 { return put(saved,0,"&gt;"); }
+    if c==34 { return put(saved,0,"&quot;"); }
+    if c==39 { return put(saved,0,"&apos;"); }
+    saved[0]=c;
+    return 1;
   }
 
-  # Decode one string into out, as for group keys. Expansion goes into
-  # saved in blocks. Reserve a six-byte entity plus the record LF.
+  proc initEncoding(){
+    capacity=len(out);
+    var c=0;
+    if mode==25 {
+      if put(alphabet,0,"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")!=64 {
+        fail("ljson: base64 alphabet");
+      }
+      # Two Base64 symbols per 12-bit index, low byte first.
+      while c<4096 {
+        mapping[c]=alphabet[c/64]+256*alphabet[c%64];
+        c+=1;
+      }
+      return 0;
+    }
+    if put(alphabet,0,"0123456789ABCDEF")!=16 { fail("ljson: hex alphabet"); }
+    while c<256 {
+      store64(saved,0,0u);
+      let n=escapedByte(c);
+      mapping[c]=i64(load64(saved,0));
+      advance[c]=n;
+      if n>1 { specials[c/8]=specials[c/8]+shl(1,c%8); }
+      c+=1;
+    }
+    return 0;
+  }
+
+  proc escapeText(end,start){
+    var j=start;
+    var i=0;
+    while i<end {
+      if j>131064 { write(1,saved,0,j); j=0; }
+      # Skip plain runs. After a hit encode a block before searching
+      # again, so dense input does not need one search per escape.
+      if end-i>=128 {
+        var width=end-i;
+        if width>131071-j { width=131071-j; }
+        let stop=findrun(out,i,width,specials,1);
+        if stop>i {
+          copybytes(saved,j,out,i,stop-i);
+          j+=stop-i;
+          i=stop;
+        }
+      }
+      var limit=i;
+      if j<=131064 { limit=i+(131070-j)/6; }
+      if limit>i+128 { limit=i+128; }
+      if limit>end { limit=end; }
+      while i<limit {
+        let c=out[i];
+        store64(saved,j,u64(mapping[c]));
+        j+=advance[c];
+        i+=1;
+      }
+    }
+    return j;
+  }
+
+  proc base64(end,start){
+    var j=start;
+    var i=0;
+    while i+3<=end {
+      if j>131067 { write(1,saved,0,j); j=0; }
+      var limit=i+(131071-j)/4*3;
+      if limit>end { limit=end; }
+      while i+3<=limit {
+        let a=out[i];
+        let b=out[i+1];
+        let c=out[i+2];
+        store32(saved,j,mapping[a*16+shr(b,4)]+65536*mapping[bit(b,15)*256+c]);
+        j+=4;
+        i+=3;
+      }
+    }
+    if i<end {
+      if j>131067 { write(1,saved,0,j); j=0; }
+      let a=out[i];
+      var b=0;
+      if i+1<end { b=out[i+1]; }
+      saved[j]=alphabet[a/4];
+      saved[j+1]=alphabet[a%4*16+b/16];
+      if i+1<end { saved[j+2]=alphabet[b%16*4]; }
+      else { saved[j+2]=61; }
+      saved[j+3]=61;
+      j+=4;
+    }
+    return j;
+  }
+
+  # Decode one string into out, as for group keys. Expand it in blocks
+  # of at most 128 KiB, always leaving a byte for LF.
   proc encodeString(at,n){
     if n==0 || data[at]!=34 { fail("ljson: expected string"); }
     string_bytes(at+1,n-2);
     let end=pos;
     pos=0;
     var j=encoded;
-    var i=0;
-    while i<end {
-      if j>131065 { write(1,saved,0,j); j=0; }
-      let c=out[i];
-      i+=1;
-      if mode==23 {
-        if (c>=65 && c<=90) || (c>=97 && c<=122) || (c>=48 && c<=57) ||
-           c==45 || c==46 || c==95 || c==126 {
-          saved[j]=c;
-          j+=1;
-        } else {
-          saved[j]=37;
-          saved[j+1]=alphabet[c/16];
-          saved[j+2]=alphabet[c%16];
-          j+=3;
-        }
-      }
-      if mode==24 { j=htmlByte(j,c); }
-      if mode==25 {
-        # Zero-fill a final partial triple. Padding replaces the
-        # sextets that would otherwise consist entirely of zeros.
-        let left=end-i;
-        var b=0;
-        var d=0;
-        if left>0 { b=out[i]; i+=1; }
-        if left>1 { d=out[i]; i+=1; }
-        saved[j]=alphabet[c/4];
-        saved[j+1]=alphabet[c%4*16+b/16];
-        if left>0 { saved[j+2]=alphabet[b%16*4+d/64]; }
-        else { saved[j+2]=61; }
-        if left>1 { saved[j+3]=alphabet[d%64]; }
-        else { saved[j+3]=61; }
-        j+=4;
-      }
-    }
+    if mode==25 { j=base64(end,j); }
+    else { j=escapeText(end,j); }
     saved[j]=10;
     j+=1;
-    if j>131065 { write(1,saved,0,j); j=0; }
+    if j>131064 { write(1,saved,0,j); j=0; }
     encoded=j;
     return 0;
   }
@@ -971,11 +1043,7 @@ task {
     unquote[98]=8; unquote[102]=12; unquote[110]=10; unquote[114]=13; unquote[116]=9;
     capacity=131072;
     arguments();
-    if mode>=23 {
-      capacity=len(out);
-      if mode==23 { if put(alphabet,0,"0123456789ABCDEF")!=16 { fail("ljson: hex alphabet"); } }
-      if mode==25 { if put(alphabet,0,"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")!=64 { fail("ljson: base64 alphabet"); } }
-    }
+    if mode>=23 { initEncoding(); }
     if mode>=11 && mode<=14 { return grouped(); }
     if mode==8 { return build_object(); }
     var n=0;

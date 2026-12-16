@@ -212,10 +212,10 @@ def write_report(out, prefix):
         writer.writerows(rows(json.loads((HERE/f"{prefix}{i}.json").read_text())))
 
 
-def main(description, runner, strings=False):
+def main(description, runner, series=None):
     parser = argparse.ArgumentParser(description=description)
-    if strings:
-        parser.add_argument("--source", type=Path, default=ROOT/"utilities/ljson.kn")
+    if series:
+        parser.add_argument("--source", type=Path)
     else:
         parser.add_argument("--first", action="store_true", help="replay the first version")
     parser.add_argument("--seed", type=int)
@@ -225,15 +225,17 @@ def main(description, runner, strings=False):
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     if args.output is None and args.seed is None and not args.check:
-        if strings:
-            write_report(sys.stdout, "strings")
+        if series:
+            write_report(sys.stdout, series)
         else:
             report(sys.stdout, args.first)
     elif args.check != (args.output is None) or args.check != (args.seed is None):
         parser.error("choose --check or supply both --seed and --output")
     else:
         with TemporaryDirectory() as directory:
-            option = args.source.resolve() if strings else args.first
+            option = args.first if not series else args.source
+            if series and option is not None:
+                option = option.resolve()
             result = runner(Path(directory), args.bjq.resolve(), args.seed, option, args.compiler.resolve())
         if args.output:
             with args.output.open("x") as output:

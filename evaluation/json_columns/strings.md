@@ -6,6 +6,9 @@ sessions it had lower median elapsed and CPU time than [Blood bjq](https://blood
 on nine of twelve commands. **Blood led all three long-string commands**
 on both time metrics. Metal used less peak RSS in all 720 paired exports.
 
+The [follow-up study](blocks.md) retests these commands after changing
+the encoders. It includes three more inputs.
+
 The table gives the median paired elapsed time ratio, Metal divided by
 Blood, in each session. Below one favors Metal. The [full results](strings.csv)
 include time in milliseconds, peak RSS in KiB and counts of lower pairs.
@@ -96,9 +99,8 @@ taskset -c 26 nice -n 15 ionice -c3 python3 -B -m evaluation.json_columns.string
   --compiler "$out/base/kern" --check
 ```
 
-The [runner](strings.py) defaults to the checkout's `utilities/ljson.kn`.
-Supply `--source PATH` for the original file from this revision if the
-utility has changed. Use `--bjq PATH` to override the local executable.
+The [runner](strings.py) restores the [measured utility](https://github.com/ParkerrDev/metal-lang/blob/f5e7054ea7b097772ca3c8447f517d569c5aa7da/utilities/ljson.kn)
+from Git and checks its digest. Supply `--source PATH` for a local copy. Use `--bjq PATH` to override the local executable.
 The check compares the hashes and exact output bytes for every command.
 For new observations use fresh paths and keep [observer](../observe/README.md)
 logs local.

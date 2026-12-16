@@ -214,6 +214,51 @@ def column_cases():
         yield [mode, 'x'], b'{"x":1,"skip":"\\udfff"}', None
 
 
+def check_max_strings(command):
+    """Check full-size expansion without buffering a 96 MiB answer."""
+    import base64
+    from hashlib import sha256
+    from threading import Timer
+
+    n = (16 << 20) - 2  # One JSON string including its two quotes, no LF.
+    cases = [("uri", b"%27", n, b""), ("html", b"&apos;", n, b""),
+             ("base64", base64.b64encode(b"'''"), n//3, base64.b64encode(b"'"*(n%3)))]
+    with tempfile.TemporaryFile() as source:
+        source.write(b'"')
+        for _ in range(n//65536):
+            source.write(b"'"*65536)
+        source.write(b"'"*(n%65536)+b'"')
+        for mode, unit, repeats, tail in cases:
+            expected = sha256()
+            block = unit*8192
+            for _ in range(repeats//8192):
+                expected.update(block)
+            expected.update(unit*(repeats%8192)+tail+b"\n")
+            source.seek(0)
+            with subprocess.Popen([*command, mode, "."], stdin=source, stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE) as child:
+                deadline = Timer(24, child.kill)
+                deadline.start()
+                try:
+                    actual = sha256()
+                    while chunk := child.stdout.read(65536):
+                        actual.update(chunk)
+                    diagnostics = child.stderr.read()
+                    if child.wait() or diagnostics or actual.digest() != expected.digest():
+                        raise AssertionError((mode, "maximum string", diagnostics[:140]))
+                finally:
+                    deadline.cancel()
+                    deadline.join()
+        source.seek(-1, 2)
+        source.write(b"'\"")
+        for mode, *_ in cases:
+            source.seek(0)
+            p = subprocess.run([*command, mode, "."], stdin=source, capture_output=True, timeout=24)
+            if p.returncode != 2 or not p.stderr or p.stdout:
+                raise AssertionError((mode, "oversized string", p.returncode))
+    return 2*len(cases)
+
+
 def encoding_cases():
     import base64
     import html
@@ -242,6 +287,23 @@ def encoding_cases():
         # Split a surrogate pair across input slabs and cross several output blocks.
         text = "x"*65530+"🌍"+"'"*131073
         yield [mode, "."], json.dumps(text).encode(), encode(mode, text)+b"\n"
+        # Every ASCII character can be the first hit of a long scan.
+        # Vary the unescaped prefix across scalar and vector scan tails.
+        rows = ["a"*(i % 35)+chr(i)+"b"*160 for i in range(128)]
+        rows += ["🌍"*40+"é"+"a"*150, "a"*129+"&"+"'"*128+"<", "A"*131071+"="]
+        yield [mode, "."], b"\n".join(map(compact, rows)), b"".join(encode(mode, v)+b"\n" for v in rows)
+        # An empty record following a long one must never expose scratch
+        # bytes. End the next store, direct copy, or LF at the block edge.
+        for k in range(131063, 131073):
+            size = k if mode != "base64" else 3*(k//4)+k%3
+            rows = ["a"*size, "", "''<&>"*200, "x", "xy", "xyz"]
+            yield [mode, "."], b"\n".join(map(compact, rows)), b"".join(encode(mode, v)+b"\n" for v in rows)
+        # Cover both 12-bit lookup halves with valid UTF-8 triples.
+        if mode == "base64":
+            rows = [chr(i)+chr(j)+chr(k) for i in range(128) for j in (0, 15, 16, 127)
+                    for k in (0, 63, 64, 127)]
+            rows += [chr(i) for i in range(0x800, 0xD800, 13)]
+            yield [mode, "."], b"\n".join(map(compact, rows)), b"".join(encode(mode, v)+b"\n" for v in rows)
         for args in ([], ["x", "y"], ["a..b"]):
             yield [mode, *args], b"", None
         for bad in (b'{}', b'{"x":null}', b'{"x":false}', b'{"x":1}', b'{"x":[]}', b'{"x":{}}',
@@ -333,7 +395,11 @@ if __name__=="__main__":
     if "--emulate" not in sys.argv:
         with tempfile.TemporaryDirectory() as tmp:
             replay_model(Path(tmp), "JsonEncoding", {
-                "propext, Classical.choice, Quot.sound": "sextets recover padding advance percent block",
+                "propext": "logical_prefix",
+                "propext, Classical.choice, Quot.sound": (
+                    "sextets recover padding advance percent block halves little_endian "
+                    "scan_space batch_progress word_space triple_space finish_line"
+                ),
                 "propext, Quot.sound": "decoded_fits",
             })
             replay_model(Path(tmp), "JsonColumns", {
@@ -361,4 +427,5 @@ if __name__=="__main__":
         if not ok:
             raise AssertionError((args,len(payload),trial.returncode,trial.stderr[:140],
                                   trial.stdout[:120],None if wanted is None else wanted[:120]))
+    n += check_max_strings(command)
     print(n, "JSON streaming comparisons and rejections passed", exe.name)
