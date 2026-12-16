@@ -1,0 +1,27 @@
+task {
+  buf data[256];
+  words count[2305];
+  var total;
+
+  proc main() {
+    var pos = 1;
+    while pos < argc() {
+      let size = arg(pos, data);
+      var i = 9 * size;
+      while i > 0 {
+        count[i] = 0;
+        i -= 1;
+      }
+      var s = 5 * size;
+      while i < size {
+        count[s] = count[s] + 1;
+        s += data[i] - 53;
+        total += count[s];
+        i += 1;
+      }
+      pos += 1;
+    }
+    say(total);
+    return 0;
+  }
+}

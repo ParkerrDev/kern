@@ -1,0 +1,15 @@
+task {
+  buf data[256];
+
+  proc main() {
+    var total = 0;
+    var pos = 1;
+    while pos < argc() {
+      let n = arg.i64(data, pos);
+      total += n - 3 * (2 * n / 7);
+      pos += 1;
+    }
+    say(total);
+    return 0;
+  }
+}
