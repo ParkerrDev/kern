@@ -32,6 +32,45 @@ def main():
                         cost,
                     ]
                 )
+        comparisons = json.loads(
+            (site / "matched-pairs.js").read_text().split(" = ", 1)[1].rstrip(";\n")
+        )
+        pairs = Path(folder) / "pairs.csv"
+        with pairs.open("w") as f:
+            out = csv.writer(f)
+            out.writerow(
+                [
+                    "a",
+                    "b",
+                    "ratio",
+                    "reverse",
+                    "low",
+                    "high",
+                    "first",
+                    "second",
+                    "p",
+                    "adjusted",
+                    "wins",
+                    "ties",
+                    "direction",
+                ]
+            )
+            for a, b, test in comparisons:
+                out.writerow(
+                    [
+                        a,
+                        b,
+                        test["ratio"],
+                        test["reverse"],
+                        *test["interval"],
+                        *test["sessions"],
+                        test["p"],
+                        test["adjusted"],
+                        test["wins"],
+                        test["ties"],
+                        test["direction"],
+                    ]
+                )
         subprocess.run(
             [
                 "Rscript",
@@ -39,6 +78,7 @@ def main():
                 Path(__file__).with_name("verify.R"),
                 raw,
                 site / "matched-overall.csv",
+                pairs,
             ],
             check=True,
         )

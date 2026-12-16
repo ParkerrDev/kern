@@ -196,3 +196,66 @@ class Publication(unittest.TestCase):
                 + sha((SITE / "matched-data.js").read_bytes())[:12],
                 page,
             )
+
+    def test_exploratory_pairs(self):
+        from itertools import combinations
+        from statistics import median
+
+        pairs = json.loads(
+            (SITE / "matched-pairs.js").read_text().split(" = ", 1)[1].rstrip(";\n")
+        )
+        self.assertEqual(
+            [(a, b) for a, b, _ in pairs], list(combinations(sorted(LANGS), 2))
+        )
+        table = fold(self.data["rows"])
+        adjusted = holm({(a, b): test["p"] for a, b, test in pairs})
+        for a, b, test in pairs:
+            ratios = [f[a][0] / f[b][0] for f in table["families"].values()]
+            self.assertAlmostEqual(test["ratio"] / median(ratios), 1)
+            self.assertAlmostEqual(test["reverse"] / median(1 / x for x in ratios), 1)
+            self.assertAlmostEqual(test["adjusted"], adjusted[a, b])
+            self.assertEqual(test["direction"], direction(test))
+
+    def test_local_kit(self):
+        import io
+        from unittest.mock import patch
+
+        from .installer import install
+        from .kit import sources
+
+        installer = (SITE / "bench.py").read_text()
+        for name in ("bench-kit.zip", "bench-linux.zip"):
+            raw = (SITE / name).read_bytes()
+            self.assertIn(sha(raw), installer)
+            with tempfile.TemporaryDirectory() as root:
+                with patch(
+                    "urllib.request.urlopen", return_value=io.BytesIO(raw + b"x")
+                ):
+                    with self.assertRaisesRegex(SystemExit, "Checksum"):
+                        install(root, name, sha(raw))
+                self.assertFalse(list(Path(root).iterdir()))
+        with zipfile.ZipFile(SITE / "bench-kit.zip") as kit:
+            for path, content in sources():
+                self.assertEqual(kit.read(path), content)
+        with zipfile.ZipFile(SITE / "bench-linux.zip") as kit:
+            native = json.loads(kit.read("native/manifest.json"))
+            self.assertEqual(
+                set(native["entries"]), {"Metal", "C", "ZeroLang", "Go", "Blood (bawk)"}
+            )
+            for lang, info in native["entries"].items():
+                self.assertEqual(sha(kit.read("native/" + LANGS[lang])), info["tool"])
+                self.assertEqual(info["sources"], self.data["entries"][lang]["sources"])
+
+    def test_navigation(self):
+        import re
+
+        page = (SITE / "leaderboard.html").read_text()
+        ids = re.findall(r'\bid="([^"]+)"', page)
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(
+            re.findall(r'<section id="([^"]+)"', page), ["matched", "pareto", "compare"]
+        )
+        self.assertIn("curl -fsSL https://metal-lang.org/bench.py | python3 -I -", page)
+        self.assertNotIn("leaderboard-data.js", page)
+        self.assertIn("index-archive.html#directory", page)
+        self.assertIn('id="programs"', (SITE / "index-archive.html").read_text())

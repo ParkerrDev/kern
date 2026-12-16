@@ -2837,7 +2837,8 @@ class Pilot(unittest.TestCase):
             "bank/index.html": ("../site.css", "../bank.js", "../mark.svg"),
             "status.html": ("site.css", "status.css", "mark.svg", "languages.js", "status.js"),
             "web/index.html": ("../site.css", "web.css", "demo.mjs", "../mark.svg"),
-            "leaderboard.html": ("leaderboard.css", "mark.svg", "languages.js", "leaderboard-data.js", "leaderboard.js"),
+            "leaderboard.html": ("leaderboard.css", "mark.svg", "languages.js", "matched-data.js", "matched-pairs.js", "index-math.js", "leaderboard.js"),
+            "index-archive.html": ("archive.css", "mark.svg", "languages.js", "leaderboard-data.js", "archive.js", "matched.js", "matched.css", "matched-data.js", "matched-utilities.js"),
         }
         for name, assets in pages.items():
             path = Path("docs", name)

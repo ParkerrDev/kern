@@ -75,21 +75,30 @@ def headline(path, page, data):
     families = len(data["families"])
     latest = next(iter(data["history"].values()))
     date = datetime.fromisoformat(latest["finished"]).date().isoformat()
-    tag = "h1" if path.name == "leaderboard.html" else "h2"
+    if path.name == "leaderboard.html":
+        label = datetime.fromisoformat(date).strftime("%b %d, %Y")
+        heading = (
+            '<h1 id="matched-title">Overall leaderboard</h1>'
+            f"<p>{tasks} programs. {count} implementations. <span>Edition {latest['edition']} · "
+            f'<time datetime="{date}">{label}</time></span></p>'
+        )
+        return replace_between(
+            page, "<!-- matched:begin -->", "<!-- matched:end -->", heading
+        )
+    tag = "h2"
     title = f"{tasks} programs. {count} implementations."
     note = f"{families} families, one algorithm per program. Each fresh process handles {data['batch']} inputs."
     summary = f'<{tag} id="matched-title">{title}</{tag}><p>{note}</p>'
     proof = f"{data['measured']:,} timed launches · Two sessions · One Linux CPU · {date} UTC"
-    if tag == "h2":
-        page = records(page)
-        test = data["tests"]["Metal"]
-        low, high = test["interval"]
-        outcome = {
-            "lower": "Metal took less time than C",
-            "higher": "Metal took more time than C",
-            "uncertain": "The difference from C was inconclusive",
-        }[test["direction"]]
-        summary += f"<p>{outcome} across the selected families. The median Metal-to-C time ratio was {test['ratio']:.3f}×, with a simultaneous 95% interval of {low:.3f}× to {high:.3f}×.</p>"
+    page = records(page)
+    test = data["tests"]["Metal"]
+    low, high = test["interval"]
+    outcome = {
+        "lower": "Metal took less time than C",
+        "higher": "Metal took more time than C",
+        "uncertain": "The difference from C was inconclusive",
+    }[test["direction"]]
+    summary += f"<p>{outcome} across the selected families. The median Metal-to-C time ratio was {test['ratio']:.3f}×, with a simultaneous 95% interval of {low:.3f}× to {high:.3f}×.</p>"
     conditions = {
         "cpu_pressure_over_5pct": "CPU pressure",
         "io_pressure_over_5pct": "I/O pressure",
@@ -102,8 +111,7 @@ def headline(path, page, data):
     note = f" Observed {flags}." if flags else ""
     summary += f'<p class="small caption">{proof}. Local study, unscored.{note}</p>'
     summary += '<p class="small caption">Blood’s bawk and GNU Awk run the same AWK source. ZeroLang uses the 0.3.4 compiler.</p>'
-    if tag == "h2":
-        summary += standings(data)
+    summary += standings(data)
     return replace_between(
         page, "<!-- matched:begin -->", "<!-- matched:end -->", summary
     )

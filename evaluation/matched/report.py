@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import zipfile
 
+from . import kit
 from .tokens import ENCODINGS, extend
 from .analysis import fold, FAMILIES, METRICS
 from .build import sha, LANGS as ORIGINAL
@@ -218,7 +219,8 @@ def rounded(obj):
 def outputs():
     data, history = latest(RUNS.glob("*.json.gz"))
     require(data["protocol"].get("edition") == 2, "missing expanded field")
-    table = fold(data["rows"])
+    table = fold(data["rows"], compare_all=True)
+    pairs = rounded(table.pop("pairs"))
     extend(table)
     tools = utilities()
     archive = historical()
@@ -243,6 +245,8 @@ def outputs():
         host=data["host"],
     )
     payload["ranks"] = positions(payload["overall"])
+    yield from kit.outputs()
+    yield SITE / "matched-pairs.js", js("matchedPairs", pairs)
     yield SITE / "matched-overall.csv", overall_csv(payload)
     yield SITE / "matched-data.js", js("matchedData", payload)
     yield (

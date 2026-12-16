@@ -1,8 +1,28 @@
 # Matched command-line programs
 
-[Results](https://metal-lang.org/leaderboard#matched) · [Languages](https://metal-lang.org/leaderboard#directory) · [Overall CSV](../../docs/matched-overall.csv) · [Study design](expanded.md) · [Raw trials](../../docs/matched-runs) · [Generated sources](../../docs/matched-sources.zip)
+[Results](https://metal-lang.org/leaderboard#matched) · [Languages](https://metal-lang.org/index-archive#directory) · [Overall CSV](../../docs/matched-overall.csv) · [Study design](expanded.md) · [Raw trials](../../docs/matched-runs) · [Generated sources](../../docs/matched-sources.zip)
 
 The question is how long a new process takes to answer a fixed batch on one host. Startup and loading code can dominate this test. A service, warmed-up interpreter, numerical library or parallel application needs a different experiment.
+
+## Run on your machine
+
+Use a terminal in a writable folder with curl and Python 3.10 or newer. The [installer](../../docs/bench.py) downloads the [runner](../../docs/bench-kit.zip), verifies SHA-256 before extraction and runs in a temporary user directory. No administrator access, repository checkout, package manager, service or upload is needed.
+
+```sh
+curl -fsSL https://metal-lang.org/bench.py | python3 -I -
+```
+
+On Linux x86-64, including compatible WSL2 systems, the [native kit](../../docs/bench-linux.zip) supplies C, Metal, Go, ZeroLang and Blood’s bawk. It contains the published C, Metal and ZeroLang executables, the meter and the released bawk interpreter. The Go 1.26.11 executable was rebuilt from the same source with `go build -trimpath -o suite Suite.go` to remove local paths. The archive contains the tool and source hashes, build flags and license notices. Blood’s release targets x86-64-v3. The runner omits it on CPUs without AVX2. Use glibc 2.38 or newer for a compiler-free run. Older glibc systems need GCC for C or the timer. Other Linux architectures and macOS use the C and Python versions and require a C compiler available as `gcc`. macOS runs without CPU affinity. These runs describe their own machine and selected field only.
+
+The default keeps all 96 programs, 160 inputs per invocation, two sessions, one warmup and four measured blocks. It filters each published permutation to the selected entries, preserving order and reversals. Every launch checks all output bytes. The fresh `language-index-*` directory holds a versioned run record, raw rows, JSON summaries and an overall CSV. Check for a finish time and a complete CSV before using a result. No subset is eligible for import.
+
+Append `--list` for names, `--cpu 2` for an allowed Linux logical CPU, or `--add Python JavaScript` to include installed tools. With the remaining toolchains listed below on Linux x86-64, run all 42 with this command. Append `--check` to verify every build and startup without collecting timings.
+
+```sh
+curl -fsSL https://metal-lang.org/bench.py | python3 -I - --all
+```
+
+Full mode uses the original collector and host observation, compiles Go without `-trimpath`, and writes a complete `trial.json.gz` for validation. It stops if a toolchain is missing or an answer differs. Native Metal, ZeroLang and bawk are already included. The bundled Metal compiler revision is recorded in the native manifest. To evaluate a new compiler, use the checkout workflow below.
 
 ## Refresh both pages
 
@@ -53,6 +73,10 @@ The [directory](catalog.py) starts with the named language and markup responses 
 
 ## Statistical scope
 
+The [Pareto frontier](https://metal-lang.org/leaderboard#pareto) uses the full edition. An entry is dominated when another has equal or lower cost on both selected axes and strictly lower cost on at least one. Missing values never win. Logarithmic axes affect placement only.
+
+[Head to head](https://metal-lang.org/leaderboard#compare) is an exploratory reanalysis of the same raw trials. It compares all 861 unordered pairs, with a separate Holm family, simultaneous 95% intervals and both-session agreement. Each direction uses the median of its own 24 family ratios. With an even number of families, reversing the ratio can differ from taking the reciprocal of the median. Ratios in the cost table divide the two absolute summaries. Neither these contrasts nor the frontier change the prespecified comparisons to C.
+
 The [analysis](analysis.py) follows the [original design](design.md) with the [expanded field](expanded.md). The study has 32,256 timed launches and 5,160,960 checked timed outputs. Only 24 families enter the sign tests. Two session medians are averaged per program. The descriptive cost is the median across family geometric means. For the primary comparison, form ratios to C within each task first, take their geometric mean per family, then use the median of those 24 ratios. The two summaries need not divide to the same number. The test counts families, even though each session contains thousands of launches.
 
 - Blocks shuffle the execution order and reverse each measured order in the next block. See [NIST on randomized blocks](https://www.itl.nist.gov/div898/handbook/pri/section3/pri332.htm).
@@ -63,7 +87,7 @@ The [analysis](analysis.py) follows the [original design](design.md) with the [e
 
 ## Independent arithmetic check
 
-The optional R replay reads the raw elapsed measurements and reconstructs the paired comparisons using base R, including binom.test and p.adjust. It checks the overall CSV against the raw measurements, including all 42 ranks, 41 decisions, sign counts and 369 numerical estimates. This is a second calculation on the same evidence. The [independent contract](../README.md) still governs acceptance.
+The optional R replay reads the raw elapsed measurements and reconstructs the paired comparisons using base R, including binom.test and p.adjust. It checks the overall CSV against the raw measurements, including all 42 ranks, 41 decisions, sign counts and 369 numerical estimates. It also checks all 861 exploratory pairs, including medians for both orientations. This is a second calculation on the same evidence. The [independent contract](../README.md) still governs acceptance.
 
 ```sh
 python3 -m evaluation.matched.replay

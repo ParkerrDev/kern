@@ -1,5 +1,6 @@
 """Inference is paired at the family level, never the launch level."""
 
+from itertools import combinations
 from math import comb
 from statistics import geometric_mean, median
 
@@ -96,7 +97,7 @@ def typical(values):
     return median(values) if None not in values else None
 
 
-def fold(rows):
+def fold(rows, field=LANGS, *, compare_all=False):
     samples = {}
     for session, task, block, name, wall, cpu, rss, *_ in rows:
         if block >= 0:
@@ -113,14 +114,14 @@ def fold(rows):
                 typical(group)
                 for group in zip(sessions[1, task, lang], sessions[2, task, lang])
             ]
-            for lang in LANGS
+            for lang in field
         }
         for task in TASKS
     }
     families = {
         family: {
             lang: [geo(tasks[t][lang][i] for t in members) for i in range(len(METRICS))]
-            for lang in LANGS
+            for lang in field
         }
         for family, members in FAMILIES.items()
     }
@@ -128,7 +129,7 @@ def fold(rows):
         lang: [
             typical(f[lang][i] for f in families.values()) for i in range(len(METRICS))
         ]
-        for lang in LANGS
+        for lang in field
     }
 
     def ratios(lang, session=None):
@@ -140,16 +141,16 @@ def fold(rows):
             for members in FAMILIES.values()
         ]
 
-    width = len(LANGS) - 1
+    width = len(field) - 1
     tests = {
         lang: paired(ratios(lang), [median(ratios(lang, s)) for s in (1, 2)], width)
-        for lang in LANGS
+        for lang in field
         if lang != "C"
     }
     for name, p in holm({k: v["p"] for k, v in tests.items()}).items():
         tests[name]["adjusted"] = p
         tests[name]["direction"] = direction(tests[name])
-    return dict(
+    result = dict(
         overall=overall,
         families=families,
         tasks=tasks,
@@ -157,3 +158,33 @@ def fold(rows):
         sensitivity=sensitivity(len(families), width),
         planning=first_design(width),
     )
+
+    if compare_all:
+        result["pairs"] = comparisons(sessions, families, field)
+    return result
+
+
+def comparisons(sessions, families, field):
+    """Separate exploratory family. Never replace the planned comparisons to C."""
+    groups = [
+        [family for family in families.values()],
+        *[
+            [
+                {n: [geo(sessions[s, t, n][0] for t in tasks)] for n in field}
+                for tasks in FAMILIES.values()
+            ]
+            for s in (1, 2)
+        ],
+    ]
+    pairs = {}
+    width = comb(len(field), 2)
+    for a, b in combinations(sorted(field), 2):
+        values = [[f[a][0] / f[b][0] for f in group] for group in groups]
+        test = paired(values[0], [median(v) for v in values[1:]], width)
+        test["reverse"] = median(1 / v for v in values[0])
+        pairs[a, b] = test
+    for key, adjusted in holm({k: v["p"] for k, v in pairs.items()}).items():
+        test = pairs[key]
+        test["adjusted"] = adjusted
+        test["direction"] = direction(test)
+    return [[a, b, test] for (a, b), test in pairs.items()]

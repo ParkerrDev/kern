@@ -57,3 +57,38 @@ decisions <- apply(result, 1, function(row) {
 stopifnot(all(claims$direction == decisions))
 cat("Verified", nrow(field), "elapsed ranks and", length(decisions), "decisions\n")
 cat("Reproduced", nrow(result), "paired comparisons and", length(result), "estimates with", R.version.string, "\n")
+
+# This is a separate exploratory family, including both orientations of the UI.
+duels <- read.csv(args[3], stringsAsFactors = FALSE)
+stopifnot(nrow(duels) == choose(nrow(field), 2), all(duels$a != duels$b))
+stopifnot(!anyDuplicated(t(apply(duels[c("a","b")], 1, sort))))
+family_costs <- function(frame) {
+    means <- tapply(log(frame$elapsed), list(frame$family, frame$language), mean)
+    exp(means[, duels$a] - means[, duels$b])
+}
+effects <- family_costs(tasks)
+k <- qbinom(0.05 / (2 * nrow(duels)), nrow(effects), 0.5)
+p <- apply(effects, 2, function(x) {
+    if (all(x == 1)) return(1)
+    binom.test(sum(x < 1), sum(x != 1))$p.value
+})
+exploratory <- cbind(
+    ratio = apply(effects, 2, median),
+    reverse = apply(1/effects, 2, median),
+    low = apply(effects, 2, function(x) sort(x)[k]),
+    high = apply(effects, 2, function(x) sort(x, decreasing = TRUE)[k]),
+    first = apply(family_costs(subset(sessions, session == 1)), 2, median),
+    second = apply(family_costs(subset(sessions, session == 2)), 2, median),
+    p = p, adjusted = p.adjust(p, "holm"),
+    wins = colSums(effects < 1), ties = colSums(effects == 1)
+)
+delta <- exploratory - as.matrix(duels[colnames(exploratory)])
+stopifnot(all(abs(delta) <= 1e-8 * pmax(abs(exploratory), 1e-12)))
+decisions <- apply(exploratory, 1, function(row) {
+    bounds <- row[c("low", "high", "first", "second")]
+    if (row["adjusted"] <= 0.05 && all(bounds < 1)) return("lower")
+    if (row["adjusted"] <= 0.05 && all(bounds > 1)) return("higher")
+    "uncertain"
+})
+stopifnot(all(duels$direction == decisions))
+cat("Verified", nrow(duels), "exploratory pairs in both orientations\n")
