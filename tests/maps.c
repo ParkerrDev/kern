@@ -439,7 +439,32 @@ static int repeated_column(Byte *t) {
     return 0;
 }
 
+// A key comparison selects between a zero-extended payload and the full
+// 64-bit fallback. Exercise the final slot immediately before the guard.
+#ifdef __x86_64__
+static int defaults(void) {
+    const long misses[]={-1L,0,0x7fffffffffffffffL,(-0x7fffffffffffffffL-1)};
+    for (Word cap=1; cap<=64; cap*=2) {
+        Byte *t=mem+PAGE-16-8*cap;
+        for (Byte *p=t; p<mem+PAGE; ++p) *p=0;
+        if (reset32(t,cap,cap)) return 110;
+        Word key=2*cap-1;
+        for (Word i=0; i<4; ++i) {
+            Word value=i&1 ? 0xffffffff : 0;
+            if (put32(t,cap,key,value)) return 111;
+            if (default32(t,cap,key,misses[i])!=(long)value) return 112;
+            if (default32(t,cap,key+cap,misses[i])!=misses[i]) return 113;
+        }
+    }
+    return 0;
+}
+#endif
+
 static int queries(void) {
+#ifdef __x86_64__
+    int fallback=defaults();
+    if (fallback) return fallback;
+#endif
     if (protect(target,PAGE,0) || protect(target+2*PAGE,PAGE,0)) return 47;
     // Exercise both sides of every wrap. Tiny spans have no vector start.
     // The tagged zero can be the last slot before a full-cycle miss.

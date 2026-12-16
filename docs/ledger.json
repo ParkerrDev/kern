@@ -17283,6 +17283,13 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapProbe",
+          "mapProbeCode",
+          "mapProbeBuild",
+          "mapProbeTests",
+          "mapProbeTable",
+          "mapProbePrograms",
+          "mapProbeSamples",
           "mapColumn",
           "mapColumnCode",
           "mapColumnBuild",
@@ -17589,6 +17596,13 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapProbe",
+          "mapProbeCode",
+          "mapProbeBuild",
+          "mapProbeTests",
+          "mapProbeTable",
+          "mapProbePrograms",
+          "mapProbeSamples",
           "mapColumn",
           "mapColumnCode",
           "mapColumnBuild",
@@ -17895,6 +17909,13 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "mapProbe",
+          "mapProbeCode",
+          "mapProbeBuild",
+          "mapProbeTests",
+          "mapProbeTable",
+          "mapProbePrograms",
+          "mapProbeSamples",
           "mapColumn",
           "mapColumnCode",
           "mapColumnBuild",
@@ -33718,7 +33739,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "e1a6bb0899bdae51e4218d3eeed95fd199a2aa63d17fdfc2223ae1e14645d020"
+      "sha256": "b3f28db1d5d71c99c1efa0516a4f5dc856c29ffc8c981b5081515b8233713539"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -33848,7 +33869,7 @@
     "directTests": {
       "label": "Map transitions, shifts and masks",
       "path": "tests/direct_map.py",
-      "sha256": "88591e6b569013036151974b5d0513e6d8d2d4dc76f639bc17d78d984107b84e"
+      "sha256": "83bafef5c949ed28ae71bec6408d7720ebb3dc9916dcb031536c2218bc50d794"
     },
     "startupProfile": {
       "label": "Fast and optimized task controls with startup dispatch",
@@ -36895,6 +36916,41 @@
       "path": "evaluation/micro/history/triple/compact/receipts.json",
       "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
+    "mapProbe": {
+      "label": "Two scalar probes before a map scan",
+      "path": "evaluation/micro/map_probe.md",
+      "sha256": "331b6f731278845738f96f7680965be8b72628b052ffafed94a5aeafbbee3122"
+    },
+    "mapProbeCode": {
+      "label": "Measure and replay scalar probes",
+      "path": "evaluation/micro/map_probe.py",
+      "sha256": "ec494370a23e70bf041c658da2eb04dbdcea14a72e63a769f9bd662ceb5faa66"
+    },
+    "mapProbeBuild": {
+      "label": "Reconstruct the measured scalar probe",
+      "path": "evaluation/micro/map_probe_build.py",
+      "sha256": "589b8b76f25e59d5544112740d996658112b47a02f5371c03356fa6045460ad9"
+    },
+    "mapProbeTests": {
+      "label": "Verify scalar probes and measurements",
+      "path": "evaluation/micro/test_map_probe.py",
+      "sha256": "af3bddde3aa433aa14f26e4cd3f509eb73bf0f999057e79249a37b3e445a3096"
+    },
+    "mapProbeTable": {
+      "label": "Scalar probe comparisons",
+      "path": "evaluation/micro/history/map_probe/comparisons.csv",
+      "sha256": "2ddadc3d9d1cffa7fdc3f4e4c74c60528ac897ab89d57116dccd901fa070fc19"
+    },
+    "mapProbePrograms": {
+      "label": "Scalar probe programs and host conditions",
+      "path": "evaluation/micro/history/map_probe/programs.json",
+      "sha256": "42f5f316d07f5f632860510d8c59ed93054926e074f5bea869d76e83a7b0b482"
+    },
+    "mapProbeSamples": {
+      "label": "Scalar probe timing samples",
+      "path": "evaluation/micro/history/map_probe/samples.xz",
+      "sha256": "4130c0a1fa63c12641e3279927ed62947b9bdfbd91222c33f2d0b3df29c3356a"
+    },
     "mapColumn": {
       "label": "Repeated columns in map lookups",
       "path": "evaluation/micro/map_column.md",
@@ -38233,7 +38289,7 @@
     "mapGuard": {
       "label": "Protected map storage",
       "path": "tests/maps.c",
-      "sha256": "7fb5e9558ef8625d534002c941cfb820ff44534ed5480a90038fe386221a553b"
+      "sha256": "cb4a3374e245675e6818a79b71ec12982c7cfe75058dda26481f8d24c6b6feb4"
     },
     "mapExample": {
       "label": "Count 32-bit words",
@@ -38328,7 +38384,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "772967bd356382852d376c9503f0771ff1c5e3382459ceaba4db31e3da3d6d31"
+      "sha256": "efb81888aa07519259304b3f953ecf653f02ee98bfc5727261d731d7ca205650"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -39653,7 +39709,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "772967bd356382852d376c9503f0771ff1c5e3382459ceaba4db31e3da3d6d31"
+      "sha256": "efb81888aa07519259304b3f953ecf653f02ee98bfc5727261d731d7ca205650"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

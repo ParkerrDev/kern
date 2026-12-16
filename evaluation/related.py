@@ -644,6 +644,13 @@ GUIDES = {
     "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
     "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
     "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
+    "mapProbe": ("Two scalar probes before a map scan", "evaluation/micro/map_probe.md"),
+    "mapProbeCode": ("Measure and replay scalar probes", "evaluation/micro/map_probe.py"),
+    "mapProbeBuild": ("Reconstruct the measured scalar probe", "evaluation/micro/map_probe_build.py"),
+    "mapProbeTests": ("Verify scalar probes and measurements", "evaluation/micro/test_map_probe.py"),
+    "mapProbeTable": ("Scalar probe comparisons", "evaluation/micro/history/map_probe/comparisons.csv"),
+    "mapProbePrograms": ("Scalar probe programs and host conditions", "evaluation/micro/history/map_probe/programs.json"),
+    "mapProbeSamples": ("Scalar probe timing samples", "evaluation/micro/history/map_probe/samples.xz"),
     "mapColumn": ("Repeated columns in map lookups", "evaluation/micro/map_column.md"),
     "mapColumnCode": ("Measure and replay repeated columns", "evaluation/micro/map_column.py"),
     "mapColumnBuild": ("Rebuild the measured reader", "evaluation/micro/map_column_build.py"),
@@ -1757,7 +1764,9 @@ def related(group, key, row):
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
         if row["suite_id"] == "BS-MICRO" and params.get("operation") == "hash_map_lookup":
-            return [*SUITES["BS-MICRO"], "mapColumn", "mapColumnCode", "mapColumnBuild", "mapColumnTests",
+            return [*SUITES["BS-MICRO"], "mapProbe", "mapProbeCode", "mapProbeBuild", "mapProbeTests",
+                    "mapProbeTable", "mapProbePrograms", "mapProbeSamples",
+                    "mapColumn", "mapColumnCode", "mapColumnBuild", "mapColumnTests",
                     "mapColumnTable", "mapColumnPrograms", "mapColumnSamples",
                     "mapTagPair", "mapTagPairCode", "mapTagPairTests",
                     "mapTagPairTable", "mapTagPairPrograms", "mapTagPairSamples",

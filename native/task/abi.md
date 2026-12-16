@@ -335,7 +335,7 @@ Get returns the zero-extended value or -2 for a miss. Get and put reject out-of-
 
 On x86-64, a scalar lookup reads key zero directly through the tag. Decrementing a zero tag gives a negative 32-bit index and returns a miss without loading a slot. For any other key, an undisplaced map needs only the home slot. A displaced map checks the low word in order from home to capacity, then from zero up to home. A zero low word ends the probe unless this is the tagged slot. Only a matching key returns a value from the table. See the [measurements and collision cases](../../evaluation/micro/map_scalar.md).
 
-For a displaced scalar lookup on x86-64, probe up to three slots
+For a displaced scalar lookup on x86-64, probe up to two slots
 individually before the SSE2 loop. Each scalar advance checks the
 exclusive end. When at least four slots remain, two unaligned loads
 read four complete entries. A signed comparison with the end minus
@@ -344,7 +344,8 @@ one bit per equal or zero key, in slot order. Skip four positions
 only for an empty mask. Otherwise resume scalar checks at the first
 candidate, which may be a tagged zero. The called and inlined probes
 use volatile XMM0 through XMM3 and preserve R10. See the
-[scalar comparison](../../evaluation/micro/map_quads.md).
+[four-slot scan](../../evaluation/micro/map_quads.md) and the
+[two-probe comparison](../../evaluation/micro/map_probe.md).
 
 For an expression such as `1+shr(x,32)`, the optimized x86-64 path
 can read the high word of a frame slot directly into RCX. A logical

@@ -124,8 +124,8 @@ def scalar_keys(work,arch,runner,opt):
     execute([path],runner,"".join(f"{n}\n" for n in expected).encode(),b"!" + struct.pack("<5I",0,1,9,7,15))
     if opt and arch=="x86_64":
         image = path.read_bytes()
-        # The index is live through the second load, until MOV copies R10.
-        for op in ("44 8b 4c c7 14 39 54 c7 10 4c 89 d0", "48 89 c2 49 c7 c2",
+        # CMP uses the index before MOV overwrites EAX. CMOVNE reads all of R10.
+        for op in ("39 54 c7 10 8b 44 c7 14 49 0f 45 c2", "48 89 c2 49 c7 c2",
                    "48 89 c2 49 ba", "48 89 c1 8b 85"):
             require(bytes.fromhex(op) in image,("missing scalar form",op))
 

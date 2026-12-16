@@ -734,6 +734,10 @@ be skipped, as happens with a tagged zero. These are model properties.
 probes, including a caller-supplied fallback, across partial and full
 tables. The [scalar comparison](../evaluation/micro/map_quads.md)
 records both timing modes and a rerun of the earlier regressions.
+The [two-probe study](../evaluation/micro/map_probe.md) moves the four-slot
+scan one slot earlier. After the first increment, `pairBound` justifies
+wrapping directly when the index reaches the exclusive end. Tests also
+check signed 64-bit fallbacks and unsigned payloads at the last slot.
 
 `highSigned` and `highUnsigned` identify a 64-bit shift right by 32 with
 sign extension or zero extension of the high word. `highFrame` combines

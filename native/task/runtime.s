@@ -2878,11 +2878,19 @@ tx_wrap_sum64_end:
     and eax,edx
     cmp dword ptr [rdi+12],0
     jne 7f
+    # The inline fallback already lives in R10. Compare first so the
+    # payload load can overwrite the index without changing flags.
+    .ifc \miss,r10
+    cmp [rdi+rax*8+16],edx
+    mov eax,[rdi+rax*8+20]
+    cmovne rax,r10
+    .else
     # Both slot reads use the original index. MOV preserves the comparison.
     mov r9d,[rdi+rax*8+20]
     cmp [rdi+rax*8+16],edx
     mov rax,\miss
     cmove rax,r9
+    .endif
     jmp 6f
     # Probe [home,capacity), then [0,home). Keep short chains scalar.
     # ESI is the current end and R8D is the end after wrapping.
@@ -2893,16 +2901,14 @@ tx_wrap_sum64_end:
     test ecx,ecx
     jz 2f
 4:  inc eax
-    .rept 2
     cmp eax,esi
-    jae 8f
+    jae 7f
     mov ecx,[rdi+rax*8+16]
     cmp ecx,edx
     je 5f
     test ecx,ecx
     jz 2f
     inc eax
-    .endr
     # Signed last start for four whole slots, even when end < 4.
     lea r9d,[rsi-4]
     cmp eax,r9d
@@ -2913,13 +2919,13 @@ tx_wrap_sum64_end:
 0:  tx_candidates4 xmm0,xmm1,16
     movmskps ecx,xmm0
     test ecx,ecx
-    jnz 7f
+    jnz 0f
     add eax,4
     cmp eax,r9d
     jle 0b
 8:  cmp eax,esi
     jb 1b
-    xor eax,eax
+7:  xor eax,eax
     mov esi,r8d
     xor r8d,r8d
     test esi,esi
@@ -2927,7 +2933,7 @@ tx_wrap_sum64_end:
     jmp 3f
     # One sign bit per lane. Retry the first equal or zero low word
     # with the scalar tag check, including a stored pair of zeros.
-7:  bsf ecx,ecx
+0:  bsf ecx,ecx
     add eax,ecx
     jmp 1b
 3:  mov rax,\miss
