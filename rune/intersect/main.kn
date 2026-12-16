@@ -1,0 +1,3 @@
+fn main(o, a, b, c, d, e, f, g, h, i, j, k, l, m, n, p, q, r, s, field) =
+  if o == 0 { isect(a, b, c, d, e, f, g, h, i, j, k, l, m, n, p, q, r, s, field) } else {
+  if o == 1 { isect_meets(a, b, c, d) } else { -2 } }

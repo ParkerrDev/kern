@@ -1,0 +1,66 @@
+# Rune's IntersectionObserver reports (El::on_intersection). Lengths are 1/64 point.
+# A target (tx, ty, tw, th) is measured against a root (vx, vy, vw, vh) grown by the margins
+# (top, right, bottom, left), within the clip (cx0, cy0, cx1, cy1) when clipped is 1.
+
+fn isect_ok(v): bool = -1073741824 <= v <= 1073741824
+
+# Field 0 hit, 1 to 4 the intersection (x, y, w, h), 5 and 6 the ratio as numerator and
+# denominator, 7 to 10 the root rect (x, y, w, h). Unused fields are 0, and a ratio that
+# does not apply is 0 over 1.
+fn isect_field(tx, ty, tw, th, vx, vy, vw, vh, mt, mr, mb, ml, clipped, cx0, cy0, cx1, cy1, opaque, field) =
+  if true {
+    let x = clamp(tx, -1073741824, 1073741824);
+    let y = clamp(ty, -1073741824, 1073741824);
+    let w = clamp(tw, -1073741824, 1073741824);
+    let h = clamp(th, -1073741824, 1073741824);
+    let rx0 = clamp(vx, -1073741824, 1073741824) - clamp(ml, -1073741824, 1073741824);
+    let ry0 = clamp(vy, -1073741824, 1073741824) - clamp(mt, -1073741824, 1073741824);
+    let rx1 = clamp(vx, -1073741824, 1073741824) + clamp(vw, -1073741824, 1073741824) + clamp(mr, -1073741824, 1073741824);
+    let ry1 = clamp(vy, -1073741824, 1073741824) + clamp(vh, -1073741824, 1073741824) + clamp(mb, -1073741824, 1073741824);
+    let rooted = vw > 0 && vh > 0 && rx1 > rx0 && ry1 > ry0;
+    let bx0 = if clipped == 1 { max(rx0, clamp(cx0, -1073741824, 1073741824)) } else { rx0 };
+    let by0 = if clipped == 1 { max(ry0, clamp(cy0, -1073741824, 1073741824)) } else { ry0 };
+    let bx1 = if clipped == 1 { min(rx1, clamp(cx1, -1073741824, 1073741824)) } else { rx1 };
+    let by1 = if clipped == 1 { min(ry1, clamp(cy1, -1073741824, 1073741824)) } else { ry1 };
+    let ix0 = max(x, bx0);
+    let iy0 = max(y, by0);
+    let iw = min(x + w, bx1) - ix0;
+    let ih = min(y + h, by1) - iy0;
+    let xok = if w > 0 { iw > 0 } else { iw >= 0 };
+    let yok = if h > 0 { ih > 0 } else { ih >= 0 };
+    let hit = rooted && opaque == 1 && w >= 0 && h >= 0 && bx1 > bx0 && by1 > by0 && xok && yok;
+    let full = w == 0 || h == 0 || (iw >= w && ih >= h);
+    if field == 0 { int(hit) } else {
+    if field == 1 { if hit { ix0 } else { 0 } } else {
+    if field == 2 { if hit { iy0 } else { 0 } } else {
+    if field == 3 { if hit { iw } else { 0 } } else {
+    if field == 4 { if hit { ih } else { 0 } } else {
+    if field == 5 { if hit { if full { 1 } else { clamp(iw, 0, 1073741824) * clamp(ih, 0, 1073741824) } } else { 0 } } else {
+    if field == 6 { if hit && !full { clamp(w, 0, 1073741824) * clamp(h, 0, 1073741824) } else { 1 } } else {
+    if field == 7 { if rooted { rx0 } else { 0 } } else {
+    if field == 8 { if rooted { ry0 } else { 0 } } else {
+    if field == 9 { if rooted { rx1 - rx0 } else { 0 } } else {
+      if rooted { ry1 - ry0 } else { 0 } } } } } } } } } } }
+  } else { 0 }
+
+# The report for one target. Points and sizes lie within 2^30, clipped and opaque are 0 or 1.
+# Invalid arguments return -2^62.
+fn isect(tx, ty, tw, th, vx, vy, vw, vh, mt, mr, mb, ml, clipped, cx0, cy0, cx1, cy1, opaque, field) =
+  if isect_ok(tx) && isect_ok(ty) && isect_ok(tw) && isect_ok(th) && isect_ok(vx) && isect_ok(vy) &&
+     isect_ok(vw) && isect_ok(vh) && isect_ok(mt) && isect_ok(mr) && isect_ok(mb) && isect_ok(ml) &&
+     0 <= clipped <= 1 && isect_ok(cx0) && isect_ok(cy0) && isect_ok(cx1) && isect_ok(cy1) &&
+     0 <= opaque <= 1 && 0 <= field <= 10 {
+    isect_field(tx, ty, tw, th, vx, vy, vw, vh, mt, mr, mb, ml, clipped, cx0, cy0, cx1, cy1, opaque, field)
+  } else { -4611686018427387904 }
+
+# Whether a report with hit and ratio num/den meets threshold t, in units of 2^-16: a
+# threshold of 0 or less needs only a hit. Thresholds are met in ascending order, and the
+# count met is the report's bucket; Rune reports when the bucket changes.
+fn isect_meets(hit, num, den, t) =
+  if 0 <= hit <= 1 && 0 <= num <= den && 1 <= den <= 1152921504606846976 && -65536 <= t <= 65536 {
+    let qd = clamp(den / 65536, 0, 17592186044416);
+    let rd = clamp(den % 65536, 0, 65535);
+    let n = clamp(num, 0, 1152921504606846976);
+    let tt = clamp(t, 0, 65536);
+    int(hit == 1 && (t <= 0 || n - tt * qd >= (tt * rd + 65535) / 65536))
+  } else { -1 }

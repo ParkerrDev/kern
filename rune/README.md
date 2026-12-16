@@ -82,6 +82,7 @@ Each row is a piece of an upstream library. The tests exercise external laws and
 | [Lossless WebP](webp) | Decode still VP8L images and compose animated frame rectangles on a transparent canvas |
 | [Texture atlas](atlas) | Slot retention and shelf resizing during allocation, trim and reset |
 | [Scroll](scroll) | Reveal and center in a clipped vertical viewport |
+| [Intersection reports](intersect) | Visible rects, ratios and threshold buckets against a margined root and clip, replayed against 3,387 upstream reports |
 | [Font measurement](font) | Static TrueType face selection, Latin shaping, kerning and UTF-8 clusters for [greedy wrapping](greedy) |
 | [Text](text) | Caret offsets across one change to displayed text |
 | [Justification](justify) | Space and tracking adjustments, residual width and line fitness |
