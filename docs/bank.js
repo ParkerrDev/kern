@@ -33,7 +33,7 @@
     dialog.onclose = () => { video.pause(); dialog.remove(); watch.focus() };
     const source = document.createElement("source");
     source.type = "video/mp4";
-    source.src = new URL("film.mp4?v=ca62c70e441d", watch.href).href;
+    source.src = new URL("film.mp4?v=2295737e26d0", watch.href).href;
     video.append(source);
     prepareFilm(video);
     video.playsInline = video.controls = true;
