@@ -7,7 +7,8 @@
   const stars = logo?.querySelectorAll(".flare");
   const controls = ".pitch .actions a, .btn.primary, .headline > a, #run-abs, #copy-code, #sprint-replay, .mast a[download]";
   let engine, loading, visible = false, pointer, frame, last;
-  let x = 6650, y = 4468, lastWidth;
+  // The responsive image is the poster rendered at this exact pose.
+  let x = 6650, y = 4468, lastWidth, live = false;
   const lit = new Map();
 
   function schedule() {
@@ -36,12 +37,13 @@
       const tx = aim(px, scroll, 0), ty = aim(py, scroll, 1);
       if (x !== tx || y !== ty || lastWidth !== bounds.width * devicePixelRatio) {
         lastWidth = bounds.width * devicePixelRatio;
+        // Wait for actual motion before allocating a depth buffer or redrawing.
+        if (x !== tx || y !== ty) live = true;
         x = ease(x, tx, dt);
         y = ease(y, ty, dt);
         press.style.setProperty("--glint", x / 100 + "%");
-        press.style.setProperty("--lift", y / 100 + "%");
         stars.forEach((star, i) => { star.style.opacity = sparkle(x, [2380, 7650, 6700][i]) / 1000; });
-        logo.dispatchEvent(new CustomEvent("metal-light", {detail: {x, y, width: bounds.width}}));
+        if (live) logo.dispatchEvent(new CustomEvent("metal-light", {detail: {x, y, width: bounds.width}}));
       }
       if (x !== tx || y !== ty) schedule();
     }
@@ -65,7 +67,7 @@
       lit.clear();
       lastWidth = undefined;
       press?.style.removeProperty("--glint");
-      press?.style.removeProperty("--lift");
+      live = false;
       stars?.forEach(star => star.style.removeProperty("opacity"));
     }
     schedule();

@@ -945,6 +945,11 @@ def test_wordmark(browser):
         assert page.locator(".ingot img").is_visible()
         assert not page.locator(".ingot canvas").count()
         page.emulate_media(reduced_motion="no-preference")
+        page.wait_for_function("""() =>
+          parseFloat(document.querySelector('.press').style.getPropertyValue('--glint')) === 66.5""")
+        assert not page.locator(".ingot canvas").count()
+        assert not page.evaluate("""performance.getEntriesByType('resource').some(
+          entry => entry.name.includes('/effects/header'))""")
         page.mouse.move(330, 200)
         page.wait_for_function("""() => {
           const x = document.querySelector('.press').style.getPropertyValue('--glint')
@@ -972,6 +977,11 @@ def test_wordmark(browser):
         page.emulate_media(reduced_motion="reduce")
         page.wait_for_selector(".ingot canvas", state="detached")
         assert page.locator(".ingot img").is_visible()
+        # A touch screen can start the renderer by scrolling alone.
+        page.emulate_media(reduced_motion="no-preference")
+        page.reload()
+        page.evaluate("scrollTo(0, 115)")
+        page.wait_for_selector(".ingot canvas")
         assert not failed, failed
     finally:
         page.close()

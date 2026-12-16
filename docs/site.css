@@ -910,7 +910,6 @@ header .github img { filter: brightness(0) invert(1) }
 .build-label:hover { color: white }
 .stage {
   --glint: 68%;
-  --lift: 44%;
   position: relative; overflow: hidden; isolation: isolate; text-align: center;
 }
 .press { position: relative; padding-top: clamp(68px,6.25vw,106px); isolation: isolate }
@@ -943,13 +942,6 @@ header .github img { filter: brightness(0) invert(1) }
 .reflection-note:is(:hover, :focus-visible) { color: #fff; text-decoration: underline; text-underline-offset: 4px }
 @media (max-width: 480px) {
   .reflection-note { font-size: 11px }
-}
-.ingot::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  mask: url(wordmark.svg?v=a54d3037a514) center / contain no-repeat; mix-blend-mode: screen;
-  background: radial-gradient(ellipse 24% 100% at var(--glint) var(--lift),#edffff5c,transparent),
-    linear-gradient(113deg,transparent 45%,#edf5ff82 49%,transparent 52%);
-  background-size: 100% 100%, 200% 100%; background-position: center, calc(100% - var(--glint)) 50%;
 }
 .flare {
   position: absolute; width: 12%; aspect-ratio: 1; top: 0; left: 23.8%; transform: translate(-50%,-50%);
@@ -1002,7 +994,6 @@ header .github img { filter: brightness(0) invert(1) }
 @media (prefers-reduced-motion: no-preference) {
   .ingot canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
   .ingot:has(canvas) img { opacity: 0 }
-  .ingot:has(canvas)::after { display: none }
   .records .i { transition: transform .2s }
 }
 @media (max-width: 1140px) {
@@ -1180,7 +1171,7 @@ footer .brand img { border-radius: 5px }
 }
 @media (prefers-reduced-motion: reduce) {
   #navigation a::after { transition: none }
-  .ingot::after, .ingot canvas { display: none }
+  .ingot canvas { display: none }
 }
 @media (forced-colors: active) {
   .records strong, .records small { color: LinkText }
