@@ -8,7 +8,6 @@ import platform
 import subprocess
 import sys
 import tempfile
-import urllib.request
 import zipfile
 
 KIT = "633dbc6d483f4ecfd504042ff39be3b5ea7561d0522df5427235d86f921f5688"
@@ -18,8 +17,23 @@ NATIVE = "6823520545c5e359f1a719f9a9c9b26b11638b8574cb60d5b4e5f6c0e2908835"
 def install(root, name, digest):
     url = "https://metal-lang.org/" + name + "?v=" + digest[:12]
     print("Installing", name, flush=True)
-    with urllib.request.urlopen(url, timeout=60) as response:
-        data = response.read(16 * 1024 * 1024)
+    data = subprocess.check_output(
+        [
+            "curl",
+            "-q",
+            "-fsSL",
+            "--proto",
+            "=https",
+            "--max-time",
+            "90",
+            "--retry",
+            "2",
+            "--max-filesize",
+            "16777216",
+            url,
+        ],
+        stdin=subprocess.DEVNULL,
+    )
     if hashlib.sha256(data).hexdigest() != digest:
         raise SystemExit(
             f"Checksum failed for {name}. Fetch the current command and retry."
@@ -58,5 +72,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, zipfile.BadZipFile) as error:
+    except (OSError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
         raise SystemExit(f"Install failed. {error}") from None

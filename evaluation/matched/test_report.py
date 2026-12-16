@@ -217,7 +217,6 @@ class Publication(unittest.TestCase):
             self.assertEqual(test["direction"], direction(test))
 
     def test_local_kit(self):
-        import io
         from unittest.mock import patch
 
         from .installer import install
@@ -228,9 +227,7 @@ class Publication(unittest.TestCase):
             raw = (SITE / name).read_bytes()
             self.assertIn(sha(raw), installer)
             with tempfile.TemporaryDirectory() as root:
-                with patch(
-                    "urllib.request.urlopen", return_value=io.BytesIO(raw + b"x")
-                ):
+                with patch("subprocess.check_output", return_value=raw + b"x"):
                     with self.assertRaisesRegex(SystemExit, "Checksum"):
                         install(root, name, sha(raw))
                 self.assertFalse(list(Path(root).iterdir()))
