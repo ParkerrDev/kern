@@ -90,6 +90,7 @@ Each row is a piece of an upstream library. The tests exercise external laws and
 | [Editing](edit) | Multi-caret UTF-8 copy, cut, paste, typing, undo and redo, paired edit planning and selection snapping |
 | [Text field](field) | Key dispatch, caret and word motion, Backspace clusters and single-caret edits, replayed against 93,600 upstream keys |
 | [Anchored overlays](anchor) | Popover and menu placement with side and alignment flips, and fit bounds, replayed against 4,200 upstream placements |
+| [Tooltips](help) | The help tooltip wait, skip delay, dismissal and held-open states, replayed against 19,622 frames of the upstream runtime |
 | [Stick to bottom](stick) | Bottom following, scroll anchoring and the tail gap, replayed against 2,200 commits through the upstream runtime |
 
 Run `make rune-test` with Z3, `qemu-aarch64-static`, Lean 4, Clang, pkg-config and GTK 4 development files installed. The [shared harness](harness.py) builds libraries with strict public laws for x86-64 and ARM64 Linux. Both application scenes use exact specifications. The tests also link and call the same bridge used by GTK. They run without a window or a Rust checkout.
