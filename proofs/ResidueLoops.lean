@@ -179,4 +179,55 @@ theorem invalidZero (a b last : Nat) (xs : List Nat) (bad : last < 49 ∨ last >
   | nil => rfl
   | cons x rest => simp [ways, trim, modulus, emptyCounts]
 
+-- A pair of ASCII digits encodes ten times the first digit plus
+-- the second, with a bias of 11 * 48. The sentinel cannot lead a pair.
+theorem decimalPair (last x : Nat) (hx : 48 ≤ x ∧ x ≤ 57) :
+    (49 ≤ last ∧ last*10+x ≤ 554) ↔ valid last x := by
+  unfold valid
+  omega
+
+theorem decimalBound (last x : Nat) (hl : last ≤ 57) (hx : x ≤ 57) :
+    last*10 ≤ 570 ∧ last*10+x ≤ 627 := by omega
+
+def decimal (a b last : Nat) : List Nat → Nat
+  | [] => b
+  | x :: xs =>
+    let v := if x = 48 then 0 else b
+    if 49 ≤ last ∧ last*10+x ≤ 554 then decimal b ((v+a)%modulus) x xs
+    else if x = 48 then 0 else decimal b v x xs
+
+theorem decimalExact (xs : List Nat) (a b last : Nat)
+    (ha : a < modulus) (hb : b < modulus)
+    (digits : ∀ x ∈ xs, 48 ≤ x ∧ x ≤ 57) :
+    decimal a b last xs = ways a b last xs := by
+  induction xs generalizing a b last with
+  | nil => rfl
+  | cons x xs ih =>
+    have hx := digits x (by simp)
+    have tail : ∀ y ∈ xs, 48 ≤ y ∧ y ≤ 57 := by
+      intro y hy
+      exact digits y (by simp [hy])
+    rw [decimal]
+    split
+    next yes =>
+      have ok := (decimalPair last x hx).mp yes
+      unfold valid at ok
+      rw [ways, ite_eq_left ok]
+      have small : (if x = 48 then 0 else b) + a < 2*modulus := by split <;> omega
+      rw [(once _ small).1]
+      exact ih _ _ _ hb (Nat.mod_lt _ (by decide)) tail
+    next no =>
+      have bad := mt (decimalPair last x hx).mpr no
+      unfold valid at bad
+      split
+      next zero =>
+        subst x
+        exact (invalidZero a b last xs (by omega)).symm
+      next nz =>
+        rw [ways, ite_eq_right bad]
+        simp only [nz, ↓reduceIte, Nat.add_zero]
+        have reduced : trim b = b := by unfold trim; split <;> omega
+        rw [reduced]
+        exact ih _ _ _ hb hb tail
+
 end ResidueLoops

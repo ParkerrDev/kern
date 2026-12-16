@@ -26,3 +26,5 @@ if __name__ == "__main__":
     report("advance", TASKS)
     compare("advance", TASKS)
     compare("dist", GROUPS)
+    report("decimal", ("decode",))
+    compare("decimal", ("decode", *GROUPS))

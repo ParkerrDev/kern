@@ -1,0 +1,40 @@
+task {
+  buf data[256];
+  var total;
+
+  proc solve(n) {
+    var a = 0;
+    var b = 1;
+    var last = 0;
+    var i = 0;
+    while i < n {
+      let x = data[i];
+      let v = b;
+      if x == 48 {
+        b = 0;
+      }
+      if last >= 49 && last * 10 + x <= 554 {
+        b += a;
+        b %= 1000003;
+      } else {
+        if x == 48 {
+          return 0;
+        }
+      }
+      a = v;
+      last = x;
+      i += 1;
+    }
+    return b;
+  }
+
+  proc main() {
+    var pos = 1;
+    while pos < argc() {
+      total += solve(arg(pos, data));
+      pos += 1;
+    }
+    say(total);
+    return 0;
+  }
+}

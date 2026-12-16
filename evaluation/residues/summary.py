@@ -24,6 +24,8 @@ def report(stem, tasks):
     sessions = [read(i, stem) for i in (1, 2)]
     for task in tasks:
         print(task)
+        programs = sessions[0]["programs"]
+        records = programs[task] if task in programs else programs
         for name in NAMES:
             costs = []
             for phase, n in SIZES.items():
@@ -31,7 +33,7 @@ def report(stem, tasks):
                 places = 3 if n > 1 else 0
                 costs.append(" / ".join(f"{v:.{places}f}" for v in values))
             sizes = sorted({size for d in sessions for _, size in builds(d, task, name)})
-            print("|", name, "|", sessions[0]["programs"][task][name]["tokens"],
+            print("|", name, "|", records[name]["tokens"],
                   "|", " / ".join(map(str, sizes)), "|", " | ".join(costs), "|")
             if name != "new.kn":
                 for phase in SIZES:

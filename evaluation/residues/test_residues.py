@@ -13,6 +13,8 @@ from .summary import read, builds
 
 
 ARCHIVES = {
+    "decimal1.json": "d3bbd63681e20cb163f3c341fa9f81f1a423ef07932297402e708bae3b0f9c46",
+    "decimal2.json": "e19fe4d67b62f4ebd7d42582a921650bda3f1d6004843fd1d8c322ea5542db86",
     "advance1.json": "8352e9d1e53ad469c86df72fc214053adc54c45eb7be67e158eea6ca8920ef02",
     "advance2.json": "e5a54b04aa59b5f97b6c90e0e2b45a980954da025b37e050cd876079bcadabb1",
     "dist1.json": "01499dd69d4854f438ca8c3b87008b2d16a8b5b7781b987d6407056c87290b52",
@@ -49,7 +51,8 @@ class Residues(unittest.TestCase):
                 "propext": "emptyCounts",
                 "propext, Quot.sound": "once decode invalidZero",
                 "propext, Classical.choice, Quot.sound": (
-                    "remainder ring pair resume wrap result bounds bias seed survivor shiftedBound"
+                    "remainder ring pair resume wrap result bounds bias seed survivor shiftedBound "
+                    "decimalPair decimalBound decimalExact"
                 ),
             })
 
@@ -133,19 +136,55 @@ class Residues(unittest.TestCase):
                     if group == "late":
                         self.assertTrue(text.endswith("30"))
 
+    def test_decimal(self):
+        from . import decimal
+        for session in (1, 2):
+            data, control = read(session, "decimal"), read(session, "advance")
+            self.assertEqual(data["session"], session)
+            self.assertEqual(data["host"]["acceptance"], "NOT_RUN")
+            for key in ("versions", "meter", "cpu", "nice", "tiktoken"):
+                self.assertEqual(data[key], control[key])
+            for key, value in decimal.metadata(session).items():
+                if key != "tiktoken":
+                    self.assertEqual(data[key], value)
+            programs = data["programs"]
+            self.assertLess(programs["new.kn"]["tokens"], programs["new.c"]["tokens"])
+            self.assertLess(programs["new.kn"]["tokens"], read(1)["programs"]["decode"]["new.c"]["tokens"])
+            self.assertEqual(len(data["runs"]), 2040)
+            for row, trial in zip(data["runs"], decimal.trials(session), strict=True):
+                group, phase, k, name, _, y = trial
+                self.assertEqual(row[:4], [group, phase, k, name])
+                self.assertEqual(len(row), len(run.COLUMNS))
+                self.assertGreater(row[4], 0)
+                if phase != "Build":
+                    self.assertEqual(row[-1], y)
+            for name, program in programs.items():
+                images = builds(data, "decode", name)
+                self.assertEqual(images, [images[0]]*9)
+                self.assertEqual(len(images[0][0]), 64)
+                self.assertGreater(images[0][1], 0)
+                if not name.endswith(".pmr"):
+                    self.assertEqual(images, builds(read(1, "decimal"), "decode", name))
+                if name.startswith("old."):
+                    peer = "new."+name[4:]
+                    self.assertEqual(program, control["programs"]["decode"][peer])
+                    if not name.endswith(".pmr"):
+                        self.assertEqual(images, builds(control, "decode", peer))
+
     def test_oracle(self):
         rings = dict(samples("josephus"))
         for s, y in run.fixtures("josephus")+run.fresh("josephus"):
             self.assertEqual(rings[s], y)
 
     def test_images(self):
-        from . import advance, distribution
+        from . import advance, decimal, distribution
         for task in run.TASKS:
             rows = samples(task)
             forms = [("run", name, run.source(task, name)) for name in ("old.kn", "new.kn")]
             if task == "josephus":
                 forms.append(("jump", "new.kn", follow.source("new.kn")))
             else:
+                forms.append(("decimal", "new.kn", decimal.source("new.kn").read_text()))
                 for i in (1, 2):
                     for group in distribution.GROUPS:
                         rows.extend(distribution.samples(group, i))
