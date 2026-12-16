@@ -78,7 +78,7 @@ The reader checks the entire ELF header and both program headers, including one 
 
 The reader checks a SHA-256 digest over every remaining caller byte, including the checksum loop, parser, output code and trailer. It accepts the current callers and the earlier x86-64 checksum loop from the archived desktop release. A change to fixed code needs review and a new digest. The [address proofs](../proofs/LinuxEntry.lean) cover the signed displacements and split page immediate under a valid mapping without address wrap. The [Lights tests](../tests/program_replay.py) compare those encodings with both compiled images and check AArch64 instruction offsets 4,092, 4,096 and 4,100.
 
-With the build dependencies above, run these checks from the repository root.
+With the build dependencies above, Clang and `qemu-aarch64-static`, run these checks from the repository root.
 
 ```sh
 make -j1 kern-cross
@@ -86,7 +86,19 @@ lean -j1 -DwarningAsError=true proofs/LinuxEntry.lean
 python3 -B -m unittest tests.word_replay.Replay.test_linux_caller_bits tests.program_replay
 ```
 
-On the two selector builds, the [word test](../tests/word_replay.py) flips each bit of the headers, caller and AArch64 metadata separately. It repairs the checksum each time. All 8,496 variants must fail without execution. The tests also corrupt the stored checksum itself and check that rejected releases preserve the destination. The fixed-code digests establish byte identity. The behavior of the argument parser, checksum implementation, console I/O and OS loader remains trusted.
+On the two selector builds, the [word test](../tests/word_replay.py) flips each bit of the headers, caller and AArch64 metadata separately. It repairs the checksum each time. All 8,496 variants must fail without execution. The tests also corrupt the stored checksum itself and check that rejected releases preserve the destination. The fixed-code digests establish byte identity.
+
+### Signed arguments
+
+The pure console programs accept an optional minus sign followed by one or more ASCII digits. The result must fit in a signed 64-bit word. For example, `-9223372036854775808` is valid, while `9223372036854775808`, `+1` and a lone minus sign fail. Leading zeros do not count against a digit limit. A malformed argument or a wrong count exits with status 64 before calling the function.
+
+[LinuxArguments.lean](../proofs/LinuxArguments.lean) compares three models with unbounded decimal arithmetic. The [x86-64 loop](../src/native.s) accumulates a negative value and checks signed overflow after multiplication, subtraction and the final negation. The [AArch64 loop](../native/aarch64/templates.s) checks a cutoff and allows a last digit of eight only on the negative side at that cutoff. The [shared desktop helper](../native/desktop/decimal.h) subtracts the digit from the limit before dividing by ten.
+
+Lean proves the same acceptance and signed value for all three models on any finite byte sequence. For the two Linux callers, it also proves that the push loop supplies the parsed words in source order. Given a [certified bitwise function](../proofs/WordStack.lean) and its stack bound, the modeled call returns the specified result and preserves memory outside the frame and argument area.
+
+The [argument tests](../tests/linux_arguments.py) run as part of `tests.program_replay`. They match the Lean templates against both Lights images and change one overflow branch per CPU as a negative control. The execution tests cover 419 cases each on Linux x86-64, Linux AArch64 under QEMU and the portable macOS entry point linked on Linux. They include every nonzero byte between two digits, both signed limits, long runs of zeros and a three-argument selector.
+
+The proof starts after the integrity check with readable, separated arguments and sufficient stack space. It assumes the instruction meanings and their correspondence to the models. The replay checks the fixed bytes separately. The proof excludes automatic instruction decoding, C compilation, Windows command-line splitting, console I/O, the checksum implementation and the OS loader. The desktop execution check uses the Linux ABI.
 
 ## Linked desktop callers
 

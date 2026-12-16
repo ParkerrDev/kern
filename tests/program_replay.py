@@ -12,6 +12,7 @@ from unittest.mock import patch
 from evaluation.builds.runner import crc32c
 from native.desktop.build import build
 from rune.hello.build import SPEC, compose
+from tests import linux_arguments
 from tools import lights_replay as lights, program_replay as proof
 from tools import lean_replay, ports, word_replay
 from tools.module_replay import ARM, X86
@@ -185,6 +186,14 @@ class Programs(unittest.TestCase):
                 lines.append(f"example : adrp ({entry}+4) = {base} := by decide +kernel")
                 lines.append(f"example : 176 + {program.entry} - 32 = {target} := by decide +kernel")
         lean_replay.verify(self.work, "\n".join(lines), [])
+
+    def test_argument_blocks(self):
+        images = dict(zip(lights.CPUS, self.direct, strict=True))
+        linux_arguments.check_blocks(self.work, images)
+
+    def test_argument_execution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            linux_arguments.check_execution(Path(tmp))
 
     def test_arm_base_page(self):
         # Place the ADRP itself just before, on and just after a page boundary.
