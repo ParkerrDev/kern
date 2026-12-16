@@ -17,7 +17,7 @@ MAX_SOURCE = 8 << 20
 LEX = re.compile(
     rb"(?P<space>[\x01-\x20]+)|(?P<comment>(?:#|//)[^\n]*)"
     rb'|(?P<string>"[^"\x00-\x1f]*")|(?P<name>[A-Za-z_][A-Za-z_0-9]*)'
-    rb"|(?P<number>[0-9]+u?)|(?P<operator>==|!=|<=|>=|&&|\|\|)|(?P<other>[!-~])"
+    rb"|(?P<number>[0-9]+u?)|(?P<operator>==|!=|<=|>=|[-+*/%]=|&&|\|\|)|(?P<other>[!-~])"
 )
 
 
@@ -87,6 +87,18 @@ class Formatter(unittest.TestCase):
             executable = Path(str(path)+".out")
             command(ROOT/"metallang","build",path,"--io","-o",executable)
             self.assertEqual(command(executable).stdout,b"18446744073709551614")
+
+    def test_scalar_updates(self):
+        source = (b"task{proc main(){var x=21;x+=-1;x-=3+4;x*=2+1;"
+                  b"x/=10-7;x%=2*5;number(1,x);return 0;}}")
+        result = self.formatted(source)
+        for line in (b"x += -1;", b"x -= 3 + 4;", b"x *= 2 + 1;",
+                     b"x /= 10 - 7;", b"x %= 2 * 5;"):
+            self.assertIn(line, result)
+        for path in (self.src, self.canonical):
+            binary = path.with_suffix(".out")
+            command(ROOT/"kern", "build", path, "--io", "-o", binary)
+            self.assertEqual(command(binary).stdout, b"3")
 
     def test_pure(self):
         source = b""" # Pure example  \r\nfn choose ( x : i32,a:bool ) : i64 req x>= -20=

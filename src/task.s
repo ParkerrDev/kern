@@ -1260,6 +1260,12 @@ t_statement:
     jne .Lloan_name
 .Lt_write:
     mov r15,[code_end]
+    mov rcx,[cursor]
+    cmp byte ptr [rcx],'='
+    jne .Lt_simple_write
+    call t_compound
+    jmp 5f
+.Lt_simple_write:
     want 61
     cmp qword ptr [rbx+T_UPDATE],0
     je 4f

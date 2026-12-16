@@ -33805,7 +33805,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "dab8bbb46d886f853dff8dbf03de783531c6447aaf889f79275a6a1ff5eb651c"
+      "sha256": "40f61dc88df7a5b0c314310557e7a3a12b668739036cb64858059eca1a0afecc"
     },
     "network": {
       "label": "Transfer client limits",
@@ -39555,7 +39555,7 @@
     "borrowTests": {
       "label": "Borrowing on both targets",
       "path": "tests/borrows.py",
-      "sha256": "f264d147c2978008c1cb0e63b41cd772f005b1dd6a5b7f27818a700246546751"
+      "sha256": "d7b119ec2d1514c391eb2439ec5b1b576fb8d957fd7ec18acaa71a23b1ae2c01"
     },
     "borrowOracle": {
       "label": "Public location evaluator",

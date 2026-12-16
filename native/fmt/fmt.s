@@ -72,7 +72,8 @@ names:
     keyword PROC, proc
     keyword ELSE, else
     .short 0
-pairs: .ascii "==!=<=>=&&||"
+pairs: .ascii "==!=<=>=+=-=*=/=%=&&||"
+pairs_end:
 
 .bss
 .balign 8
@@ -357,7 +358,7 @@ token:
     cmp ax,[pairs+rcx*2]
     je .Lpair_found
     inc ecx
-    cmp ecx,6
+    cmp ecx,(pairs_end-pairs)/2
     jb .Lpair
     cmp r15d,'!'
     je .Lprefix
@@ -382,7 +383,7 @@ token:
 .Lpair_found:
     inc r12
     mov r15d,INFIX
-    cmp ecx,4
+    cmp ecx,(pairs_end-pairs)/2-2
     jb .Lreturn
     mov r15d,LOGIC
     ret

@@ -176,6 +176,34 @@ theorem reachable (checked : Check f code i o) (out : admits o v) :
   | loop => exact ⟨v, out, .zero⟩
   | attempt => exact ⟨v, out, .success⟩
 
+/- Project the right side of an update to any checked code. It may
+   branch, call a handler or stop. No continuing path makes an
+   initialized let fresh again. -/
+theorem fresh_source (checked : Check f code i o) (out : admits o false) :
+    admits i false := by
+  induction checked with
+  | skip | loop | attempt => exact out
+  | read | write | exit => contradiction
+  | seq _ _ _ first second => exact first (second out)
+  | branch _ _ yes no =>
+    cases (join_exact _ _ false).mp out with
+    | inl h => exact yes h
+    | inr h => exact no h
+
+theorem no_immutable_update (rhs : Code) :
+    ¬ Check f (.seq .read (.seq rhs .write)) i o := by
+  intro checked
+  cases checked with
+  | seq read _ tail =>
+    cases read
+    cases tail with
+    | seq body _ store =>
+      cases store
+      have h := fresh_source body rfl
+      contradiction
+
+#print axioms fresh_source
+#print axioms no_immutable_update
 #print axioms join_exact
 #print axioms loop_invariant
 #print axioms reachable

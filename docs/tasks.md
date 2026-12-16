@@ -68,6 +68,50 @@ The task prints one price per line. Both `prices[i]` and `prices(i)` evaluate th
 
 Task names take precedence. A task can read the same immutable list as a pure helper without copying its data. It cannot assign to a list, borrow it as a buffer or pass it directly to `write`. The same rules cover integer columns from tables, queries, icons, meshes and paths. Use `len` on the collection or a column, or call a generated count such as `prices_count()`. The [outline renderer](../rune/paint/outline.kn) walks triangle indices and looks up their vertex coordinates.
 
+## Compound assignment
+
+Use `+=`, `-=`, `*=`, `/=` or `%=` to update a mutable number.
+This task adds signed decimal arguments and prints the sum. With no
+arguments it prints zero.
+
+```metal
+task {
+  buf data[256];
+  proc main() {
+    var total = 0;
+    var i = 1;
+    while i < argc() {
+      total += parse64(data, 0, arg(i, data));
+      i += 1;
+    }
+    number(1, total);
+    say("");
+    return 0;
+  }
+}
+```
+
+The compiler reads the destination once, evaluates the entire right side
+once and stores the result. For example, starting from 4, `x *= 2 + 3;`
+gives 20. It means `x = x * (2 + 3);`. In `x += step();`, the addition
+uses the value of `x` from before the call, even if `step` writes to `x`.
+
+The [expression checker](../src/task_expr.s) uses the ordinary arithmetic
+rules. Integer overflow and division by zero still fail. Both sides must
+have the same numeric type. Floating remainder is undefined. The operator
+and equals sign must touch.
+
+The target can be a local or global `var` or an exclusive borrow of a
+global scalar. Use explicit assignments for indexed storage and record
+fields. A compound assignment cannot initialize a `let`, change a parameter
+or discharge a [required update](#required-updates). The
+[Lean model](../proofs/TaskAssignment.lean) proves that a read followed by
+a write cannot pass the immutable binding rules, even with intervening
+control flow. It assumes correct name resolution. The
+[native tests](../tests/assignment.py) compare executable bytes with the
+expanded form. The [Wasm tests](../tests/wasm_stream.mjs) check results
+and failures in the stream runtime.
+
 ## Required updates
 
 Use `let value into target = expression;` when forgetting to write a result back would be a bug. In this [runnable example](../examples/writeback.kn), the first debit succeeds. The second would overdraw the balance, so it returns without changing it.
@@ -219,7 +263,7 @@ A [pending update](#required-updates) still needs a reachable write in the same 
 * Declare globals first. A `buf` stores bytes or declared records, a `words` array stores numeric values in eight-byte slots and a global `var` stores one numeric value. A [bounded map](#bounded-maps) stores unsigned key and value pairs. Use `words samples:f32[8];` or `var sum:f64;` to specify a floating type. Storage starts at zero. The runtime requests one private anonymous mapping capped at 512 MiB including alignment. The working set depends on touched pages. A successful reservation cannot guarantee future physical memory availability.
 * Procedure calls target earlier declarations only. Parameters are immutable. The final procedure is `main()`. Its signed result must fit the process exit range 0 through 255. A procedure call used as a statement requires an i64 result of zero.
 * Declare [fieldless enums](language.md#enums-and-exhaustive-matches) before the task. A local `let` or `var` can hold an enum. A `match` expression evaluates its subject once and runs only the selected arm, including any calls that perform I/O. Use an explicit match to convert a result to an integer for output. Task procedure parameters and return values must be numeric.
-* Blocks introduce scope. Initialize each local `let` or mutable `var` at its declaration. A binding requires a use and cannot shadow another binding. Assignment preserves the type. Conditions require a Boolean. Both short-circuit operators evaluate left to right. A `while` loop may diverge.
+* Blocks introduce scope. Initialize each local `var` at its declaration. A deferred `let` needs exactly one assignment on each path to a read. A binding requires a use and cannot shadow another binding. Assignment preserves the type. Conditions require a Boolean. Both short-circuit operators evaluate left to right. A `while` loop may diverge.
 * Checked signed addition, subtraction, negation and multiplication fail on overflow. Comparisons and byte reads return a Boolean and a zero-extended integer respectively. A byte store checks the range 0 through 255. An index is compared as unsigned against its static capacity before memory access. There is no syntax for converting integers to addresses.
 * `shl(x,n)` multiplies by 2 to the power n. The result must fit its input type. `shr(x,n)` divides by the same power, rounding toward negative infinity. For example, `shr(-7,1)` returns -4. `ushr(x,n)` shifts the 64-bit representation right with zero fill, so `ushr(-1,1)` returns 9223372036854775807. All three leave the word unchanged at count zero. Counts outside 0 through 63 and overflowing left shifts stop the task. These are task operations. Pure functions and laws do not accept them as primitives. See the [proof and instruction checks](verification.md).
 * `argc()` includes the executable name. `arg(i,b)` copies that argument into the byte buffer and returns its length. For a recoverable error, use [`try let n=arg(i,b) else { return errno(); }`](#argument-scanning). `is(b,n,"literal")` compares exactly the first n bytes for equality with the literal. Strings have no escape syntax. `put(b,offset,"literal")` copies into the checked slice and returns its end offset. `len(b)` gives the number of elements.

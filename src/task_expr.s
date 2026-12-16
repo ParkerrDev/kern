@@ -13,6 +13,47 @@ t_int:
     test eax,eax
     jnz need_int
     ret
+# A scalar update reads its target once, before the full right expression.
+# Use the same precedence frame and binary emitter as x = x op (rhs).
+t_compound:
+    save
+    mov eax,[tok]
+    mov r13d,offset plus_operator
+1:  cmp dword ptr [r13],0
+    je task_syntax
+    cmp [r13],eax
+    je 2f
+    add r13,32
+    jmp 1b
+2:  cmp qword ptr [rbx+T_KIND],T_VAR
+    je 3f
+    cmp qword ptr [rbx+T_KIND],T_GLOBAL
+    jne task_readonly
+3:
+    cmp qword ptr [rbx+T_UPDATE],0
+    jne .Lbad_write
+    inc qword ptr [depth]
+    cmp qword ptr [depth],128
+    ja large
+    call .Lte_read_target
+    push r8
+    mov r12,rax
+    xor ebx,ebx
+    mov ebp,1
+    mov r14d,[r13+4]
+    call next
+    want 61
+    web task_float_left
+    mov r15,[code_end]
+    call push_result
+    call t_expr
+    jmp .Lte_combine
+.Lte_read_target:
+    save
+    mov qword ptr [rbx+T_USED],1
+    mov r13,[rbx+T_KIND]
+    jmp .Lta_scalar
+
 t_expr:
     mov edi,1
 t_prec:
@@ -45,6 +86,7 @@ t_prec:
     call push_result
     lea edi,[r14+1]
     call t_prec
+.Lte_combine:
     cmp rax,r12
     jne type_error
     cmp qword ptr [wasm_target],0
@@ -668,6 +710,7 @@ t_atom:
     je .Lta_get
     cmp r13,T_WORDS
     je .Lta_get
+.Lta_scalar:
     cmp r13,T_GLOBAL
     jne 1f
     call t_access_read

@@ -252,6 +252,24 @@ async function linking() {
   expectBodies(3)
 }
 
+async function updates() {
+  await compareRuns(`task {var g;buf b[256];
+    proc change(){g=90;return 2;}
+    proc main(){
+      g=5; g+=change(); number(1,g);
+      var x=20; x-=3+4; x*=2+1; x/=10-7; x%=2*5; x+=countbyte(b,0,256,0); number(1,x);
+      var y=12u; y-=3u; y/=3u; number(1,y);
+      var z=f32(2); z*=f32(3); number(1,i64(z));
+      return 0;
+    }}`, [[blank,'725936']], true)
+  for (const body of ['var x=0u;x-=1u;', 'var x=1;x%=0;', 'var x=9223372036854775807;x+=1;']) {
+    await compareRuns(`task {proc main(){${body}number(1,x);return 0;}}`, [[blank,blank,2]])
+  }
+  for (const body of ['let x;x+=1;', 'var x=1;x*=2u;', 'var x=f32(1);x%=f32(1);']) {
+    reject(`task {proc main(){${body}return 0;}}`)
+  }
+}
+
 async function arithmetic() {
   for (const [op,evaluate] of [['+',(a,b)=>a+b],['-',(a,b)=>a-b],['*',(a,b)=>a*b],
                               ['/',(a,b)=>a/b],['%',(a,b)=>a%b]]) {
@@ -588,6 +606,7 @@ async function textOps() {
 try {
   await linking()
   await io()
+  await updates()
   await arithmetic()
   await boundaries()
   await storage()
