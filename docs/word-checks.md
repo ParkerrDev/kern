@@ -193,9 +193,72 @@ The tests also build the same AND function from portable source, a checked mnemo
 
 The [previous compiler](https://github.com/ParkerrDev/metal-lang/commit/90bd834e0818c985ce89d53737bfa5d0ca7451fd) forwarded all 512 generated call cases per target. This version proved 128 and returned 384 E34 counterexamples locally on each target. To reproduce, use the forwarding script above with revision `90bd834e` and replace both occurrences of `guarded_equalities` with `signed_calls`. The cross compiler gained 167 text bytes and 16 bytes of zero-initialized storage. No timing claim follows from these local checks.
 
+## Signed minimum and maximum
+
+The two bounds above can also be written as `meet(x,y)<=min(x,y)`.
+A minimum chooses a whole word. For example, the minimum of 5 and 6 is
+5, while AND gives 4. Selecting each bit independently would let a proof
+use a value neither operand supplied.
+
+The [checker](../src/bitwise.s) considers two cases for `min(a,b)`.
+When `b>=a`, every bit comes from `a`. When `a>b`, every bit comes from
+`b`. For `max` it reverses the comparisons. Ties belong to the first
+case. Each choice adds one signed comparison to the limit of six.
+Nesting and reusing expressions can exhaust the work budget sooner.
+For example, [the eight-input test](../tests/word_models.py) checks three
+nested minima locally and forwards the full script at four.
+
+For `clamp`, Metal checks that the lower bound does not exceed the upper
+bound before using the nested minimum and maximum. This still applies
+when the interval check comes before the first bitwise operation.
+Both bounds are inclusive.
+
+```metal
+fn clip(x,lo,hi) req lo<=hi = clamp(bit(x,255),lo,hi)
+law safe(x,lo,hi) req lo<=hi = clip(x,lo,hi)>=lo && clip(x,lo,hi)<=hi
+```
+
+Making either inequality strict produces a counterexample. Reversing two
+strictly ordered byte bounds fails the interval check with E32.
+
+Try the [peak-byte program](../examples/peak-byte.kn) with its
+[specification](../examples/specs/peak-byte.kn). The result must be at
+least as large as both low bytes and must equal one of them. The low
+bytes of −2 and 513 are 254 and 1.
+
+```sh
+make -j1 metal
+./metal build examples/peak-byte.kn --spec examples/specs/peak-byte.kn \
+  --order --no-solver -o build/peak
+./build/peak -2 513
+```
+
+The executable returned the expected answer on 144 input pairs on each
+of native x86-64 and emulated AArch64. Changing `max` to `min` or
+shortening the first mask to 127 produced an E34 counterexample on
+each target. Both failed builds preserved the previous executable.
+[Lean](../proofs/WordWitness.lean) checks the split, its use in an
+exhausted search and the unique result of the peak-byte specification.
+[A second proof](../proofs/PeakByte.lean) reconstructs the two complete
+function bodies from their mask operands and signed comparison. It
+compares the bytes with the compiled ELF files and checks the same
+specification for the model. Both source changes also failed the byte
+comparison on each target. The proof assumes the instruction semantics,
+calling convention and loader. The search proof assumes correct branch
+answers. Neither proof covers the compiler as a whole.
+
+[The previous compiler](https://github.com/ParkerrDev/metal-lang/commit/3bef807068c00958904f9d5468306c7b4039879d)
+forwarded all 1,024 new cases per target. The new compiler proved 512
+and returned 384 E34 and 128 E35 counterexamples locally on each target.
+To reproduce the counts, use the forwarding script above with revision
+`3bef8070` and replace both occurrences of `guarded_equalities` with
+`signed_extrema`. GNU `size` reported 120 more text bytes in the cross
+compiler, with no change to data or zero-initialized storage. These local
+checks are unscored. They establish no timing advantage.
+
 ## Independent checks
 
-The [differential test](../tests/word_models.py) generates 4,672 claims and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Metal's SMT output. Metal agreed on both CPU targets.
+The [differential test](../tests/word_models.py) generates 5,696 claims and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Metal's SMT output. Metal agreed on both CPU targets.
 
 | Claims | Valid | False | Counterexamples replayed across both targets |
 | --- | ---: | ---: | ---: |
@@ -209,8 +272,9 @@ The [differential test](../tests/word_models.py) generates 4,672 claims and a se
 | Strict and weak comparison chains | 416 | 608 | 1,216 |
 | Mixed signed comparisons and bitwise expressions | 85 | 299 | 598 |
 | Calls in left- and right-grouped signed comparisons | 128 | 384 | 768 |
+| Signed minimum and maximum, including nested selections | 512 | 512 | 1,024 |
 
-The second group covers every bit including the sign bit. Each pair forces two words to differ at exactly one position. A mask that keeps that position preserves the difference after XOR. A mask that drops it produces equal results. Groups three through six rotate the masks through all 64 positions, including the sign bit. The test fixed the inputs of the independent queries to all 5,610 reported counterexamples across x86-64 and AArch64. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are local, unscored development checks. Run `make -j1 metal cross build/kernfmt`, then `python3 -B tests/word_models.py` and `python3 -B tests/word_proofs.py`. No new timing comparison was run.
+The second group covers every bit including the sign bit. Each pair forces two words to differ at exactly one position. A mask that keeps that position preserves the difference after XOR. A mask that drops it produces equal results. Groups three through six rotate the masks through all 64 positions, including the sign bit. The test fixed the inputs of the independent queries to all 6,634 reported counterexamples across x86-64 and AArch64. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are local, unscored development checks. Run `make -j1 metal cross build/kernfmt`, then `python3 -B tests/word_models.py` and `python3 -B tests/word_proofs.py`. No new timing comparison was run.
 
 A separate truth table uses positions 0, 31 and 63. It enumerates all eight projected values of `x` for each of 343 nonempty mask triples in `bit(x,a)!=0 && bit(x,b)!=b` implying `bit(x,c)==0`. On each target the checker proved 24, returned 298 inputs that refuted the conclusion and forwarded 21 inconsistent cases byte for byte. This oracle uses neither SMT nor the compiler to determine the answers.
 

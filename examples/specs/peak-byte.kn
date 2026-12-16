@@ -1,0 +1,1 @@
+spec(x,y) = out>=bit(x,255) && out>=bit(y,255) && !(out!=bit(x,255) && out!=bit(y,255))

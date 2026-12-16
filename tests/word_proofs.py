@@ -101,7 +101,8 @@ class WordProof(unittest.TestCase):
                           "proofs/WordWitness.lean", env=env)
         for name in ("feasible", "separate", "guarded", "paired", "pick_bits", "cover",
                      "bitmap_cover", "signed_order", "ordered_path",
-                     "Branches.complete_scan", "Branches.next_path", "Branches.Formula.checked"):
+                     "Branches.complete_scan", "Branches.next_path", "Branches.Formula.checked",
+                     "Branches.select_word", "Branches.checked_word", "Branches.peak_byte"):
             expected = f"'Kern.WordProof.{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"
             self.assertIn(expected.encode(), evidence.stdout)
         for name in ("error_mask", "overlap"):
@@ -111,7 +112,7 @@ class WordProof(unittest.TestCase):
         replay = invoke(self.work, checker, "-v", "WordWitness", env=env)
         self.assertIn(b"replaying WordWitness", replay.stdout + replay.stderr)
         cmd = (*lean, ROOT / "proofs/WordCode.lean")
-        check = invoke(self.work, *cmd, env=env)
+        check = invoke(self.work, *cmd, "-R", ROOT / "proofs", "-o", "WordCode.olean", env=env)
         self.assertIn(b"'Kern.WordCode.images' depends on axioms: [propext]", check.stdout)
         for arch in PORTS:
             path = self.work / f"vote-bits-{arch}"
@@ -124,6 +125,31 @@ class WordProof(unittest.TestCase):
                 self.assertIn(b"false", invoke(self.work, *cmd, status=1, env=env).stdout)
             finally:
                 path.write_bytes(original)
+
+        # Reuse WordCode's ELF reader and ABI layouts in the two-input proof.
+        for arch in PORTS:
+            flags = ("--target", arch, *LOCAL, "--spec", EX / "specs/peak-byte.kn")
+            self.build(EX / "peak-byte.kn", flags, self.work / f"peak-byte-{arch}")
+        shutil.copyfile(ROOT / "proofs/PeakByte.lean", self.work / "PeakByte.lean")
+        peak = (*lean, "PeakByte.lean")
+        check = invoke(self.work, *peak, "-o", "PeakByte.olean", env=env)
+        self.assertIn(b"'Kern.PeakByte.images' depends on axioms: [propext]", check.stdout)
+        self.assertIn(b"'Kern.PeakByte.exact_result' depends on axioms: "
+                      b"[propext, Classical.choice, Quot.sound]", check.stdout)
+        replay = invoke(self.work, checker, "-v", "PeakByte", env=env)
+        self.assertIn(b"replaying PeakByte", replay.stdout + replay.stderr)
+        source = (EX / "peak-byte.kn").read_text()
+        for arch in PORTS:
+            path = self.work / f"peak-byte-{arch}"
+            original = path.read_bytes()
+            for wrong in (source.replace("max", "min"), source.replace("255", "127", 1)):
+                self.src.write_text(wrong)
+                try:
+                    self.build(self.src, ("--target", arch, "--no-solver"), path)
+                    self.assertNotEqual(original, path.read_bytes())
+                    self.assertIn(b"false", invoke(self.work, *peak, status=1, env=env).stdout)
+                finally:
+                    path.write_bytes(original)
 
     def test_native_answers(self):
         for arch, prefix in PORTS.items():

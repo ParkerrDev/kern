@@ -524,6 +524,54 @@ theorem complete_scan (t : Branches) (scan : Exhausted (t.read 64) (2^64) 0) :
     ¬t.feasible := by
   exact (consume t 64 0 (by simp) (by simp) scan).1
 
+/- Signed min and max select a whole word. k represents every later
+   operation, including further selections, under its incoming guard. -/
+def extreme (high : Bool) (x y : Word) : Word :=
+  if high then (if x.toInt > y.toInt then x else y)
+  else (if x.toInt < y.toInt then x else y)
+
+def chooseLeft (high : Bool) (x y : Word) : Prop :=
+  if high then x.toInt ≥ y.toInt else y.toInt ≥ x.toInt
+
+def chooseRight (high : Bool) (x y : Word) : Prop :=
+  if high then y.toInt > x.toInt else x.toInt > y.toInt
+
+theorem select_word (high : Bool) (x y : Word) (p : Word → Prop) :
+    p (extreme high x y) ↔
+      (chooseLeft high x y ∧ p x) ∨ (chooseRight high x y ∧ p y) := by
+  by_cases same : x.toInt = y.toInt
+  · have := BitVec.toInt_inj.mp same
+    subst y
+    cases high <;> simp [extreme, chooseLeft, chooseRight]
+  cases high <;> simp [extreme, chooseLeft, chooseRight] <;> split <;> grind
+
+def splitWord {E : Type} (high : Bool) (a b : E → Word)
+    (k : (E → Word) → (E → Prop) → Branches) : Branches :=
+  .fork (k a (fun e => chooseLeft high (a e) (b e)))
+        (k b (fun e => chooseRight high (a e) (b e)))
+
+theorem checked_word {E : Type} (high : Bool) (a b : E → Word)
+    (k : (E → Word) → (E → Prop) → Branches) (prior : E → Prop) (bad : E → Word → Prop)
+    (ok : ∀ v guard, (k v guard).feasible ↔ ∃ e, prior e ∧ guard e ∧ bad e (v e))
+    (scan : Exhausted ((splitWord high a b k).read 64) (2^64) 0) :
+    ∀ e, prior e → ¬bad e (extreme high (a e) (b e)) := by
+  have h := complete_scan _ scan
+  simp only [splitWord, feasible, ok] at h
+  intro e prev fail
+  rcases (select_word high (a e) (b e) (bad e)).mp fail with left | right
+  · exact h (.inl ⟨e, prev, left⟩)
+  · exact h (.inr ⟨e, prev, right⟩)
+
+/- The low-byte peak example has a unique output under its independent
+   specification, including equal samples with different high bits. -/
+theorem peak_byte (x y out : Word) :
+    let a := x &&& 255#64
+    let b := y &&& 255#64
+    out = extreme true a b ↔
+      out.toInt ≥ a.toInt ∧ out.toInt ≥ b.toInt ∧ ¬(out ≠ a ∧ out ≠ b) := by
+  dsimp [extreme]
+  split <;> simp only [← BitVec.toInt_inj] <;> omega
+
 /- The scan in assembly uses carry to detect the end of the 64-bit
    space. The case with no choices is handled before shifting. -/
 theorem next_path (p : BitVec 64) {d : Nat} (bits : d < 64)
@@ -624,3 +672,6 @@ end Kern.WordProof
 #print axioms Kern.WordProof.Branches.complete_scan
 #print axioms Kern.WordProof.Branches.next_path
 #print axioms Kern.WordProof.Branches.Formula.checked
+#print axioms Kern.WordProof.Branches.select_word
+#print axioms Kern.WordProof.Branches.checked_word
+#print axioms Kern.WordProof.Branches.peak_byte

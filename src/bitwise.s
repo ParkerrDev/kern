@@ -278,7 +278,7 @@ o_word_check:
     je .Lw_slot
     cmp edx,offset o_fits
     je .Lw_fits
-    .irp op,lt,le,gt,ge
+    .irp op,lt,le,gt,ge,min,max
         cmp edx,offset o_\op
         je .Ls_start
     .endr
@@ -795,10 +795,13 @@ o_shift: .quad 0
 .Ls_start:
     cmp qword ptr [o_first_word],0
     jne 1f
-    # The call's input contract precedes expansion of its word result.
+    # A call contract or clamp interval can precede the word result.
     # A successful check here cannot by itself certify a word script.
     imul rax,[o_query],Q_SIZE
-    cmp qword ptr [queries+rax-Q_SIZE],offset req_msg
+    mov rax,[queries+rax-Q_SIZE]
+    cmp rax,offset req_msg
+    je 1f
+    cmp rax,offset clamp_msg
     jne o_fallback
 1:  mov [o_consistency],rbp
     mov qword ptr [o_path],0
@@ -829,6 +832,10 @@ o_shift: .quad 0
     mov ecx,offset .Lw_not
     cmp edx,offset o_bnot
     je .Ls_slot
+    cmp edx,offset o_min
+    je .Ls_extreme
+    cmp edx,offset o_max
+    je .Ls_extreme
     # Keep original typed evaluators for whole-word replay. Never reuse
     # the third argument of a conditional or another unsupported operator.
     mov ecx,offset .Lw_advance
@@ -853,6 +860,39 @@ o_shift: .quad 0
     sub rsp,O_SCRATCH
     mov ebp,O_SIGNED
     jmp .Lw_bounds
+
+# Choose one whole operand, never a separate minimum or maximum per bit.
+# On the left branch require b >= a for min, a >= b for max. The other
+# branch uses the strict converse. Keep both original operands for replay.
+.Ls_extreme:
+    mov rax,[r13+24]
+    mov rcx,[r13+32]
+    cmp edx,offset o_max
+    je 1f
+    xchg rax,rcx
+1:  xor esi,esi
+    call .Ls_choice
+    jnc 2f
+    xchg rax,rcx
+    inc esi
+2:  call .Ls_relation
+    mov ecx,offset .Lw_store
+    test esi,esi
+    jz .Ls_slot
+    mov ecx,offset .Ls_right
+    jmp .Ls_slot
+.Ls_right:
+    mov rax,[rsi]
+    jmp .Lw_store
+
+# Read one high bit per choice. A branch consuming d bits covers
+# a whole aligned interval of 2^(64-d) paths with that prefix.
+.Ls_choice:
+    sub qword ptr [o_shift],1
+    jc o_fallback
+    mov rdx,[o_shift]
+    bt [o_path],rdx
+    ret
 
 # Require the Boolean in RDI (negated when ESI=1). Charge each
 # visit, including shared terms and branches with a common prefix.
@@ -887,12 +927,7 @@ o_shift: .quad 0
     cmp edx,offset o_and
     jne .Ls_atom
     # To refute a conjunction it suffices to refute either child.
-    # Read one high bit per choice. A branch consuming d bits covers
-    # a whole aligned interval of 2^(64-d) paths with that prefix.
-    sub qword ptr [o_shift],1
-    jc o_fallback
-    mov rdx,[o_shift]
-    bt [o_path],rdx
+    call .Ls_choice
     cmovc rax,rcx
     mov rdi,rax
     jmp .Ls_need
@@ -965,7 +1000,9 @@ o_shift: .quad 0
     cmp edx,offset o_gt
     jne 5f
 4:  xor esi,1
-5:  mov rdi,[o_guard_count]
+5:
+.Ls_relation:
+    mov rdi,[o_guard_count]
     cmp edi,O_DIFFS
     jae o_fallback
 .Ls_strict:

@@ -231,7 +231,8 @@ def signed_case(guards, goal, never):
     req = " && ".join(map(code, guards))
     query = "".join(f"(assert {bv(g)})\n" for g in guards)
     opposite = bv(goal) if never else f"(not {bv(goal)})"
-    source = f"{kind} test(x,y,z) req {req} = {code(goal)}\n"
+    requirement = f" req {req}" if guards else ""
+    source = f"{kind} test(x,y,z){requirement} = {code(goal)}\n"
     return source, query + f"(assert {opposite})\n", error
 
 
@@ -293,6 +294,37 @@ def signed_mixed():
         # Keep the comparison in the transcript even for literal operands.
         a = term("bxor", a, literal(0))
         yield signed_case(guards, (a, rng.choice(("<", "<=", ">", ">=")), b), i % 2 == 0)
+
+
+def signed_extrema():
+    # The reference uses signed bit-vector comparisons and an ITE over
+    # whole values. Bitwise AND and OR would select the wrong low bits.
+    def select(op, a, b):
+        cmp = "bvslt" if op == "min" else "bvsgt"
+        return Term(f"{op}({a.code},{b.code})",
+                    f"(ite ({cmp} {a.bv} {b.bv}) {a.bv} {b.bv})")
+
+    x, y, z = [Term(k, k) for k in NAMES]
+    for i in range(64):
+        bit = literal(1 << i if i < 63 else -LIMIT)
+        high = literal(0 if i == 63 else ~((1 << (i+1)) - 1))
+        guards = [(term("bit", x, high), "==", term("bit", y, high)),
+                  (term("bit", x, bit), "==", bit),
+                  (term("bit", y, bit), "==", literal(0))]
+        a = term("bxor", x, bit)
+        for op, other, weak, strict in (("min", "max", "<=", "<"),
+                                         ("max", "min", ">=", ">")):
+            # Force each possible highest difference. The sign bit
+            # reverses which argument the operation must select.
+            masked = term("bxor", select(op, x, y), z)
+            for arg in (x, y):
+                for never in (False, True):
+                    yield signed_case(guards, (masked, "==", term("bxor", arg, z)), never)
+            inner = select(other, a, y)
+            outer = select(op, inner, z)
+            for rel in (weak, strict):
+                yield signed_case([], (outer, rel, z), False)
+                yield signed_case([(inner, weak, z)], (a, rel, z), False)
 
 
 def signed_calls():
@@ -644,6 +676,103 @@ class WordModels(unittest.TestCase):
     def test_signed_calls(self):
         results = self.compare(list(signed_calls()))
         self.assertEqual(results, (["unsat"] * 2 + ["sat"] * 6) * 64)
+
+    def test_signed_extrema(self):
+        results = self.compare(list(signed_extrema()))
+        self.assertEqual(Counter(results), {"sat": 512, "unsat": 512})
+
+    def test_extreme_paths(self):
+        def steps(names, base, n):
+            return f"law steps({names}) = " + "min("*n + base + ",y)"*n + "<=y"
+
+        a = "bxor(x,0)"
+        wide = "x,y,c,d,e,f,g,h"
+        b = "bxor(bxor(x,c),bxor(bxor(d,e),bxor(f,bxor(g,h))))"
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            for source in (
+                "fn meet(x,y) req x>=0 && y>=0 = bit(x,y)\n"
+                "law mask(x,y) req x>=0 && y>=0 = meet(x,y)<=min(x,y)",
+                "law sort(x,y) = bxor(min(x,y),max(x,y))==bxor(x,y)",
+                "law absorb(x,y) = max(min(bxor(x,0),y),y)==y",
+                "law tie(x) = min(bxor(x,0),x)==x",
+                # The only valid requirement witness is on the right branch.
+                "law right(x,y) req max(bit(x,255),y)>255 = y>255",
+                steps("x,y", a, 5), steps(wide, b, 3),
+            ):
+                self.check(source, *flags, *LOCAL)
+                self.check(source, *flags)
+            for source in (
+                "law empty(x,y) req min(bit(x,255),y)>255 = bit(x,255)==255",
+                "law unbounded(x:int,y) = min(bit(x,1),y)<=y",
+                "law logic(x,y) = min(bit(x,-1),y)==x || max(x,y)==y",
+                "law wider(x,y) = max(bit(x,1),y+1)>=0",
+                # Six selections plus a comparison exceed the relation limit.
+                # Four with eight inputs fit that limit but exhaust the work budget.
+                steps("x,y", a, 6), steps(wide, b, 4),
+            ):
+                self.fallback(source, *flags)
+            for op, relation in (("max", operator.lt), ("min", operator.gt)):
+                # Only the second branch can violate this claim.
+                src = f"law later(x,y) = {op}(bit(x,-1),y)==x"
+                event = self.check(src, *flags, status=1)
+                self.assertEqual(event["code"], "E34")
+                model = parse_model(event["model"])
+                self.assertTrue(relation(model["x"], model["y"]))
+            event = self.check("law tied(x,y) req x==y = min(bxor(x,0),y)!=y", *flags, status=1)
+            self.assertEqual(event["code"], "E34")
+            model = parse_model(event["model"])
+            self.assertEqual(model["x"], model["y"])
+
+    def test_word_clamp(self):
+        clip = "fn clip(x,lo,hi) req lo<=hi = clamp(bit(x,255),lo,hi)\n"
+        safe = "law safe(x,lo,hi) req lo<=hi = clip(x,lo,hi)>=lo && clip(x,lo,hi)<=hi"
+        reversed_bounds = ("law swapped(x,y,z) req bit(y,255)<bit(z,255) = "
+                           "clamp(bit(x,255),bit(z,255),bit(y,255))>=0")
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            # The interval check has no word operation yet. Its success
+            # must not prove the later law or change unrelated scripts.
+            self.check(clip + safe, *flags)
+            self.check(clip + safe, *flags, *LOCAL)
+            for relation, strict, end in ((">=lo", ">lo", "lo"), ("<=hi", "<hi", "hi")):
+                event = self.check(clip + safe.replace(relation, strict), *flags, status=1)
+                self.assertEqual((event["code"], event["line"]), ("E34", 2))
+                model = parse_model(event["model"])
+                lo, hi = model["lo"], model["hi"]
+                self.assertLessEqual(lo, hi)
+                self.assertEqual(min(max(model["x"] & 255, lo), hi), model[end])
+            event = self.check(reversed_bounds, *flags, status=1)
+            self.assertEqual(event["code"], "E32")
+            model = parse_model(event["model"])
+            self.assertLess(model["y"] & 255, model["z"] & 255)
+            self.fallback("fn unused(x)=bit(x,1)\n" + clip.replace("bit(x,255)", "x") + safe, *flags)
+            self.fallback("fn main(x,lo,hi)=clamp(bit(x,255),lo,hi)", *flags)
+
+    def test_peak_byte(self):
+        src = (EX / "peak-byte.kn").read_text()
+        spec = EX / "specs/peak-byte.kn"
+        output = self.work / "peak"
+        values = (-LIMIT, -257, -2, -1, 0, 1, 127, 128, 255, 256, 513, LIMIT-1)
+        for cpu, prefix in PORTS.items():
+            flags = ("--target", cpu, "--spec", spec)
+            self.check(src, *flags)
+            invoke(self.work, self.cross, "build", self.src, *flags, *LOCAL, "-o", output)
+            for x, y in itertools.product(values, repeat=2):
+                result = invoke(self.work, *prefix, output, str(x), str(y))
+                self.assertEqual(int(result.stdout), max(x & 255, y & 255))
+            image = output.read_bytes()
+            for wrong in (src.replace("max", "min"), src.replace("255", "127", 1)):
+                event = self.check(wrong, *flags, status=1)
+                self.assertEqual(event["code"], "E34")
+                values_by_name = parse_model(event["model"])
+                x, y, out = (values_by_name[k] for k in ("x", "y", "out"))
+                actual = min(x & 255, y & 255) if "min" in wrong else max(x & 127, y & 255)
+                self.assertEqual(out, actual)
+                self.assertNotEqual(out, max(x & 255, y & 255))
+                invoke(self.work, self.cross, "build", self.src, *flags, "-o", output, status=1)
+                self.assertEqual(output.read_bytes(), image)
+                self.assertFalse(self.forwarded.exists())
 
     def test_signed_paths(self):
         for cpu in PORTS:

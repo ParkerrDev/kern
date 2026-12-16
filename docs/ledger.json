@@ -33800,7 +33800,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "c1c5e8eca49bb67f0406e26b77b5d5d8065b4d43bcdc416fd6f07a2f232014b4"
+      "sha256": "c1b4bedef581effff404d44155354579602623b39085a0cab317ff533acb79d1"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -38775,17 +38775,17 @@
     "wordWitness": {
       "label": "Bitwise feasibility and disequality proofs",
       "path": "proofs/WordWitness.lean",
-      "sha256": "8c56c66c7eb1d2bbe6becf639ef1a96d0cce3c8e33815a50c48a467325b3e9b1"
+      "sha256": "8fb7571ff3417936d09a323bd48d70827bbf7fc99dcc71aca158420c95b7792f"
     },
     "wordModels": {
       "label": "Independent bit-vector queries and counterexamples",
       "path": "tests/word_models.py",
-      "sha256": "d675afd2471038e95fb57a43f96c050415cc4b60f1a34c42c4ddc04913b1c538"
+      "sha256": "9825ea5a605b4d51399de4a4c1eba04af9df01175adffd1680f9bbe0f7bdc16f"
     },
     "wordReport": {
       "label": "Bitwise proof checks and timing limits",
       "path": "docs/word-checks.md",
-      "sha256": "8a71fa2216fb95240e657f8ca73e1340da8e96a08e9aae3b8b963b6ddc1b0875"
+      "sha256": "43431c6bf5bf9ace763ad673aac5ff91d979befb0153a77f7c64d4b89c4ce4d1"
     },
     "wordTrials": {
       "label": "Fresh proof checks with verdicts",
@@ -38820,7 +38820,7 @@
     "bitwiseTests": {
       "label": "Bitwise instruction and proof checks",
       "path": "tests/word_proofs.py",
-      "sha256": "7ca972408f1144cb7b4fb6aee3fe9ba96245dd21c235db1ba0a7f043f4f5a058"
+      "sha256": "a2d7509edd53bb95143a948bb8e3fb4b46fd73a8de2c73cebfcabe034ab938de"
     },
     "moduleProof": {
       "label": "Word module replay theorem",

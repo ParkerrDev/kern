@@ -1325,6 +1325,8 @@ For [signed word comparisons](word-checks.md#signed-comparisons), Metal checks t
 
 A law can check several signed bounds on a function result together. In [word-contract.kn](../examples/word-contract.kn), `meet(x,y)<=x && meet(x,y)<=y` holds for nonnegative inputs. Metal checks each call under the conditions that lead to it. Each way to refute a conjunction uses part of the same [search budget](word-checks.md#checking-both-bounds-of-a-function-result).
 
+A [signed minimum or maximum](word-checks.md#signed-minimum-and-maximum) selects one entire operand, including when it feeds a bitwise operation. Each selection uses one signed comparison per branch. The checker also handles their composition in `clamp` when it can prove the interval is ordered. For example, the two bounds above can also be written as `meet(x,y)<=min(x,y)`. See [peak-byte.kn](../examples/peak-byte.kn) and its [specification](../examples/specs/peak-byte.kn) for an executable example.
+
 ### Natural induction
 
 A `nat` block contains equations over unbounded natural numbers. The compiler checks them directly in both compiler profiles. Run `./metal check examples/induction.kn --no-solver` to check the [addition proofs](../examples/induction.kn).
