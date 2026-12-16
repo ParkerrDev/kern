@@ -1,3 +1,4 @@
+.equ T_WORD_SUM,24                  # checked sum of two indexed words
 # Internal adapter chosen after validating all cmpbytes arguments.
 .equ TB_CMP_SHARED,0x10000
 .equ TA_CMP_SHARED,TB_CMP_SHARED+1
@@ -378,6 +379,17 @@ t_prec:
     je .Lte_frame_index
     cmp byte ptr [r15],0x50
     jne .Lte_swap
+.ifndef HEAD_TEST
+    cmp r8,15                       # whole computed word load
+    jne 1f
+    call t_index_difference
+    jnc .Lte_swap
+    mov qword ptr [rsp],T_WORD_SUM
+    emit 0x0f,0x80
+    call t_reject
+    jmp .Lte_more
+1:
+.endif
     lea rcx,[r15+23]
     cmp rcx,[code_end]
     jne 6f

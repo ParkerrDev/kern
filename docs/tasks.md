@@ -1342,6 +1342,12 @@ The [arithmetic model](../proofs/LiteralRemainder.lean) proves the two identitie
 
 A byte read yields 0 through 255. Adding, subtracting or multiplying by a signed 8-bit literal always fits in a signed word. The optimized x86-64 emitter can omit that one overflow check. When a checked indexed byte plus or minus such a literal is the right operand, it can keep the left value in a register. It preserves the bounds check, its error target and the enclosing operation's checks. See the [bounds proof](../proofs/ByteOffset.lean), [differential tests](../tests/byte_offset.py) and [timings](../evaluation/choice/README.md#byte-arithmetic).
 
+### Adding two indexed words
+
+For `a[j]+b[j-i]`, the optimized x86-64 backend can add the second word directly from memory when the indices occupy registers. The first successful access proves that `j` is nonnegative. Subtracting a signed value from it cannot underflow. Any positive overflow produces a negative word that the second unsigned capacity check rejects. The two tables can have different lengths. The sum keeps its own overflow check. A following remainder by a suitable positive constant can try the same single subtraction as a sum of locals.
+
+The [partition loop comparison](../evaluation/residues/indexed.md) includes the [index proof](../proofs/LiteralRemainder.lean), [executable checks](../tests/literal_remainder.py) and losses to C and Go at the larger batch size.
+
 ### Argument scanning
 
 Use `try let n=arg(1,text) else { return errno(); }` to handle a missing or oversized argument. Inside it `errno()` gives 22 for an invalid index or 7 for an argument larger than the buffer. The destination stays unchanged. An empty argument succeeds, as does an exact fit. Only the success path binds `n`, the number of bytes copied without the terminator. See the [complete task](../examples/argument.kn). Plain `arg` still stops the task on failure.

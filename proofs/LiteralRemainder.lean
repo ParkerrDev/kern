@@ -156,4 +156,49 @@ theorem zeroMask (x d : Int) (k : Nat) (small : k ≤ 31)
   · rfl
   · exact Int.neg_dvd
 
+/- After a successful first read at j the index is small and nonnegative.
+   Negative wrap and positive overflow of j - i cannot give an admissible
+   unsigned index. The right table may have an unrelated capacity. -/
+theorem difference_guard {j i cap : Int} (left : 0 ≤ j ∧ j < 2^29)
+    (step : -(2^63) ≤ i ∧ i < 2^63) (right : 0 ≤ cap ∧ cap ≤ 2^29) :
+    (j - i) % 2^64 < cap ↔
+      (-(2^63) ≤ j - i ∧ j - i < 2^63 ∧ 0 ≤ j - i ∧ j - i < cap) := by
+  by_cases neg : j - i < 0
+  · have h := Int.emod_add_mul_ediv (j - i) (2^64)
+    have m := Int.emod_nonneg (j - i) (by decide : (2:Int)^64 ≠ 0)
+    have b := Int.emod_lt_of_pos (j - i) (by decide : (0:Int) < 2^64)
+    omega
+  · rw [Int.emod_eq_of_lt (by omega) (by omega)]
+    omega
+
+theorem difference_value {j i cap : Int} (left : 0 ≤ j ∧ j < 2^29)
+    (step : -(2^63) ≤ i ∧ i < 2^63) (right : 0 ≤ cap ∧ cap ≤ 2^29)
+    (passed : (j - i) % 2^64 < cap) : (j - i) % 2^64 = j - i := by
+  have h := (difference_guard left step right).mp passed
+  exact Int.emod_eq_of_lt h.2.2.1 (by omega)
+
+/-- Compose the index guard, second load, checked sum and correction. -/
+def checkedSum (a b : Int) (finish : Int → Int) : Option Int :=
+  if -(2^63) ≤ a + b ∧ a + b < 2^63 then some (finish (a + b)) else none
+
+theorem indexed_remainder {j i cap d : Int} (left : 0 ≤ j ∧ j < 2^29)
+    (step : -(2^63) ≤ i ∧ i < 2^63) (right : 0 ≤ cap ∧ cap ≤ 2^29)
+    (hd : 0 < d) (small : d < 2^31) (a : Int) (table : Int → Int) :
+    (if (j - i) % 2^64 < cap then
+       checkedSum a (table ((j - i) % 2^64)) (fun x => attempt x d)
+     else none) =
+    (if -(2^63) ≤ j - i ∧ j - i < 2^63 ∧ 0 ≤ j - i ∧ j - i < cap then
+       checkedSum a (table (j - i)) (fun x => x.tmod d)
+     else none) := by
+  simp only [← difference_guard left step right]
+  split
+  · rename_i h
+    rw [difference_value left step right h]
+    unfold checkedSum
+    split
+    · rename_i inRange
+      exact congrArg some (attempt_eq hd small inRange)
+    · rfl
+  · rfl
+
 end LiteralRemainder

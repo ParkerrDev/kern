@@ -432,3 +432,81 @@ t_index_operand:
     call t_reject
 3:  done
 .endif
+
+.ifndef HEAD_TEST
+.ifndef MIRROR_FRAME
+# RAX holds a checked words[j] and R15 starts the saved right operand.
+# Recognize words[j] + other[j-i] on two promoted registers. The first
+# read proved j nonnegative. Subtraction cannot underflow, and overflow
+# wraps to a negative word rejected by the immediately following guard.
+# Nothing between the two reads can change the register or have effects.
+t_index_difference:
+    cmp r9b,11
+    jne .Ldiff_keep
+    cmp dword ptr [r13],43
+    jne .Ldiff_keep
+    lea rax,[r15+33]
+    cmp rax,[code_end]
+    jne .Ldiff_keep
+    # The signed slot records whether the first load emitted its guard.
+    movzx eax,r9w
+    sar ax,8
+    jns 1f
+    neg ax
+1:  dec eax
+    cmp eax,10
+    jae .Ldiff_keep
+    lea eax,[rax+rax*2]
+    mov eax,[mirror_read+rax]
+    xor eax,[r15+1]
+    test eax,0xffffff
+    jnz .Ldiff_keep
+    # SUB RAX,reg. Use REX.R as the extension bit of the source.
+    mov eax,[r15+4]
+    and eax,0xc7fffb
+    cmp eax,0xc02948
+    jne .Ldiff_keep
+    mov dl,[r15+4]
+    shr dl,1
+    mov al,[r15+6]
+    call t_index_source
+    jc .Ldiff_keep
+    cmp word ptr [r15+7],0x800f
+    jne .Ldiff_keep
+    movsxd rax,dword ptr [r15+9]
+    lea rax,[r15+rax+13]
+    cmp rax,[t_error]
+    jne .Ldiff_keep
+    cmp word ptr [r15+13],0x3d48
+    jne .Ldiff_keep
+    cmp word ptr [r15+19],0x830f
+    jne .Ldiff_keep
+    movsxd rax,dword ptr [r15+21]
+    lea rax,[r15+rax+25]
+    cmp rax,[t_error]
+    jne .Ldiff_keep
+    cmp dword ptr [r15+25],0xc7848b49
+    jne .Ldiff_keep
+    # Preserve the original capacity, trap target and table displacement.
+    # Move the index computation to RCX. ADD still needs its own JO.
+    mov rdi,r15
+    lea rsi,[r15+1]
+    mov ecx,6
+    rep movsb
+    or byte ptr [r15+2],1
+    or byte ptr [r15+5],1
+    mov dword ptr [r15+6],0xf98148
+    lea rdi,[r15+9]
+    lea rsi,[r15+15]
+    mov ecx,18
+    rep movsb
+    add dword ptr [r15+15],6
+    mov dword ptr [r15+19],0xcf840349    # add rax,[r15+rcx*8+disp32]
+    mov [code_end],rdi
+    stc
+    ret
+.Ldiff_keep:
+    clc
+    ret
+.endif
+.endif

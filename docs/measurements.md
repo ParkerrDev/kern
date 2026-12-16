@@ -1,5 +1,7 @@
 # Measurements
 
+[Adding two table entries](../evaluation/residues/indexed.md) reduced median paired CPU time for integer partitions by 32.7% at 160 inputs and 27.0% at 1,280. On the larger batch Metal still used 1.51 times as much CPU as C and took 1.6% longer than Go. Both sizes used less CPU than ZeroLang and Blood’s bawk. These are local, unscored observations on a shared Linux x86-64 machine under pressure and throttling. The [original leaderboard inputs](matched.csv) are unchanged.
+
 [Decoding JSON escapes](../evaluation/json_columns/decode.md) compared Metal’s ljson with Blood’s bjq and the previous Metal build across 29 commands. Metal finished sooner than Blood in 1,731 of 1,740 timed pairs. Against the previous build, [30 of 58 elapsed-time intervals](../evaluation/json_columns/decode.csv) favored the change and 28 were inconclusive. Base64 near the scan thresholds took 3.4% and 2.5% longer by paired median. The executable grew from 66,822 to 68,382 bytes.
 
 [Counting palindromes](../evaluation/centers/runs/cache.md) took 35.8% to 37.2% less time in [cache.kn](../evaluation/centers/runs/cache.kn) than in [short.c](../evaluation/centers/runs/short.c) at 256 inputs and 5.3% to 9.0% more at 4,096. Reversing the guard reduced the Metal loop’s time at 4,096 inputs by 7.6% to 11.4%. Saving the first byte had no consistent advantage. [First session](../evaluation/centers/runs/cache1.json.gz) · [Second session](../evaluation/centers/runs/cache2.json.gz)

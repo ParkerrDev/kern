@@ -2136,6 +2136,7 @@ never fixed(x)=
         <details>
           <summary>How does Metal protect memory?</summary>
           <p>In pure functions, the compiler checks array indices and rejects a second use after a move. Tasks use separate borrowing rules and runtime checks. The compiler and runtime still need independent review.</p>
+          <p>In <code>a[j]+b[j-i]</code>, the first read establishes that <code>j</code> is nonnegative. Metal uses that fact to remove one overflow check while keeping the second table’s bounds check. Counting partitions of 1,280 integers used 27% less CPU locally, but still took 1.51 times as much CPU as C. <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/residues/indexed.md">See the proof, tests and comparisons</a></p>
           <a class="textlink" href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/security.md">Memory rules<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details>

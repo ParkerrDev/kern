@@ -259,11 +259,13 @@ mask_remainder .Lrare,1
     mov [code_end],r15
     cmp dword ptr [r13],47
     je .Lpositive_reciprocal
-    # A sum of two local values often combines residues. The shape
+    # Sums of locals or indexed words often combine residues. The shape
     # chooses the implementation only. Both handle all signed inputs.
+    cmp qword ptr [rsp+8],T_WORD_SUM
+    je 1f
     cmp word ptr [rsp+10],43
     jne .Lpositive_reciprocal
-    emit 0xb9
+1:  emit 0xb9
     call imm32
     mov esi,offset .Lsub_start
     mov ecx,.Lsub_end-.Lsub_start
