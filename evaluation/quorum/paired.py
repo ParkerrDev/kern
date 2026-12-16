@@ -122,7 +122,7 @@ if __name__ == "__main__":
     parser.add_argument("--cpu", type=int, required=True)
     parser.add_argument("--prior", type=Path, required=True)
     parser.add_argument("--operands", action="store_true", help="compare only direct selection")
-    parser.add_argument("--baseline", choices=("paired", "operands"), default="paired",
+    parser.add_argument("--baseline", choices=("paired", "operands", "fields"), default="paired",
                         help="direct selection report that pins the earlier executable")
     parser.add_argument("--reverse", action="store_true")
     parser.add_argument("output", type=Path)

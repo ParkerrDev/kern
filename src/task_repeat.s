@@ -650,6 +650,9 @@ t_shift_loop:
 
 # R13 starts the complete signed <= guard. R14 points at its exit.
 t_order_loop:
+    call t_select_rows
+    test eax,eax
+    jnz .Lrows_applied
     cmp qword ptr [order_ready],0
     je t_shift_loop
     lea rdx,[r14+4]
@@ -780,6 +783,7 @@ t_order_loop:
     ret
 .Lord_skip:
     xor eax,eax
+.Lrows_applied:
     ret
 
 .pushsection .rodata

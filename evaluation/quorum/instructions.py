@@ -10,11 +10,11 @@ from evaluation.observe import write_report
 from .paired import HERE, SEED, fixture, prepare
 
 
-def collect(work, cpu, prior, event, fields=False):
+def collect(work, cpu, prior, event, baseline="paired"):
     os.sched_setaffinity(0, {cpu})
-    filename = "fields.json" if fields else "operands.json"
+    filename = {"paired": "operands.json", "operands": "fields.json", "fields": "rows.json"}[baseline]
     reference = json.loads((HERE / filename).read_text())
-    programs = prepare(work, prior, True, "operands" if fields else "paired")
+    programs = prepare(work, prior, True, baseline)
     if programs != reference["programs"]:
         raise ValueError("selection artifacts differ from timed binaries")
     rows = []
@@ -39,10 +39,13 @@ def collect(work, cpu, prior, event, fields=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cpu", type=int, required=True)
-    parser.add_argument("--fields", action="store_true", help="use the adjacent field study")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--fields", action="store_const", const="operands", dest="baseline")
+    group.add_argument("--rows", action="store_const", const="fields", dest="baseline")
+    parser.set_defaults(baseline="paired")
     parser.add_argument("--event", default="cpu_core/instructions/u")
     parser.add_argument("--prior", type=Path, required=True)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(dir="build") as temp:
-        write_report(args.output, collect(Path(temp), args.cpu, args.prior.resolve(), args.event, args.fields))
+        write_report(args.output, collect(Path(temp), args.cpu, args.prior.resolve(), args.event, args.baseline))

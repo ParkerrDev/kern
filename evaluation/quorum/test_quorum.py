@@ -157,6 +157,9 @@ class Quorum(unittest.TestCase):
     def test_field_runs(self):
         self.check_selection("operands", "fields", "field-counts")
 
+    def test_row_runs(self):
+        self.check_selection("fields", "rows", "row-counts")
+
     def check_selection(self, previous, study, counters):
         original = report(previous)
         candidate = report(study)["programs"]

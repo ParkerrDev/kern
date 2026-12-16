@@ -40095,7 +40095,7 @@
     "vectorBackend": {
       "label": "Checked SIMD loops",
       "path": "src/task_vector.s",
-      "sha256": "2f5df2fb5b5020773ce9e1e9bea5c5962c7a5ac28297670253a91eb00abcb94d"
+      "sha256": "a3598cd3e81d48e0c381c4ebe4d83d36ba1110c3b9209a5621f2b8152f313de4"
     },
     "vectorRun": {
       "label": "Profile checks with SIMD enabled",
@@ -40280,7 +40280,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "a6b9b0c0152dad934753bd168446f1289bcc2cb180fc5655f6735fe369e25cd0"
+      "sha256": "81c443bdace3f96ae16fdafff5cce92ab313b37f20dcaf1f4340c8af51eeda89"
     },
     "power": {
       "label": "Division by constant powers of two",

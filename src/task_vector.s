@@ -1242,3 +1242,496 @@ t_gcd_range:
 .set .Lgcd_back,.+9
 .popsection
 .endif
+
+.ifdef TASK_VECTOR
+# Four records per iteration for a counted map of contiguous u32 fields
+# through a pure selection function. Recognize the complete checked scalar
+# loop, with exactly one induction slot, two temporary slots and one call.
+# Nothing in the output image changes until both recognizers succeed.
+.pushsection .rodata
+.Lrows_head:
+    .byte 0x48,0x8b,0x85
+    .long 0                         # induction variable
+    .byte 0x48,0x3d
+    .long 0                         # exclusive limit
+    .byte 0x0f,0x8d
+    .long 0
+    mov rax,0
+    .byte 0x48,0x0f,0xaf,0x85
+    .long 0
+    .byte 0x0f,0x80
+    .long 0
+    mov [rbp-8],rax
+    .byte 0x48,0x8b,0x85
+    .long 0
+    .byte 0x48,0x3d
+    .long 0                         # grouped read limit
+    .byte 0x0f,0x83
+    .long 0
+.Lrows_tail:
+    .byte 0xe8
+    .long 0
+    .byte 0x48,0x81,0xc4
+    .long 0
+    mov [rbp-8],rax
+    mov rax,4
+    .byte 0x48,0x0f,0xaf,0x85
+    .long 0
+    .byte 0x0f,0x80
+    .long 0
+    push rax
+    .byte 0x48,0x8b,0x85
+    .long 0
+    mov edx,eax
+    cmp rax,rdx
+    .byte 0x0f,0x85
+    .long 0
+    pop rcx
+    .byte 0x48,0x81,0xf9
+    .long 0                         # output limit
+    .byte 0x0f,0x83
+    .long 0
+    mov [r15+rcx+0x10000],eax
+    .byte 0x48,0x8b,0x85
+    .long 0
+    add rax,1
+    .byte 0x0f,0x80
+    .long 0
+    mov [rbp-8],rax
+.Lrows_end:
+.set ROW_HEAD,.Lrows_tail-.Lrows_head
+.set ROW_TAIL,.Lrows_end-.Lrows_tail
+
+# Enter here only once per loop invocation. All fallback paths rejoin
+# the displaced induction read. CPUID clobbers no live frame bindings.
+.Lrows_dispatch:
+    cmp qword ptr [rbp-8],0
+.Lrows_index_test:
+    .byte 0x0f,0x85
+    .long -(12+.-.Lrows_dispatch+4)
+    push rbx
+    mov eax,1
+    cpuid
+    pop rbx
+    bt ecx,19                       # SSE4.1
+    .byte 0x0f,0x83
+    .long -(12+.-.Lrows_dispatch+4)
+.Lrows_pointers:
+    lea rsi,[r15+0x10000]
+.Lrows_source:
+    lea rdi,[r15+0x10000]
+.Lrows_output:
+    mov edx,0
+.Lrows_body:
+.Lrows_median:
+    movdqa xmm3,xmm0
+    pminud xmm3,xmm1
+    pmaxud xmm0,xmm1
+    pminud xmm0,xmm2
+    pmaxud xmm0,xmm3
+.Lrows_median_end:
+.Lrows_commit:
+    movdqu [rdi],xmm0
+    .byte 0x48,0x81,0xc6
+    .long 0
+.Lrows_stride:
+    add rdi,16
+    dec edx
+    .byte 0x0f,0x85
+    .long 0
+.Lrows_next:
+    mov qword ptr [rbp-8],0
+.Lrows_done:
+.popsection
+.text
+
+t_select_rows:
+    mov rax,[code_end]
+    sub rax,r13
+    cmp rax,ROW_HEAD+ROW_TAIL+18
+    jb .Lrows_skip
+    cmp rax,ROW_HEAD+ROW_TAIL+72
+    ja .Lrows_skip
+    lea rax,[r13+15]
+    cmp r14,rax
+    jne .Lrows_skip
+    mov rax,[t_mirrors]
+    or rax,[arm_target]
+    or rax,[wasm_target]
+    or rax,[stream_mode]
+    jnz .Lrows_skip
+    cmp qword ptr [t_opt],0
+    je .Lrows_skip
+    cmp qword ptr [code_end],offset image_end-4096
+    ja .Lrows_skip
+    save
+    sub rsp,192
+    mov rbx,[code_end]
+    sub rbx,ROW_TAIL
+    mov ebp,[r13+22]
+    test ebp,3
+    jnz .Lrows_no
+    mov r12d,ebp
+    shr r12d,2
+    cmp r12d,2
+    jb .Lrows_no
+    cmp r12d,8
+    ja .Lrows_no
+    lea rax,[r12+r12*8+ROW_HEAD]
+    add rax,r13
+    cmp rax,rbx
+    jne .Lrows_no
+
+    # Compare both fixed sections against templates instantiated with
+    # the actual slots, branch targets, capacities and call displacement.
+    mov rdi,rsp
+    mov esi,offset .Lrows_head
+    mov ecx,ROW_HEAD+ROW_TAIL
+    rep movsb
+    movsx eax,byte ptr [r13+3]
+    test eax,eax
+    jns .Lrows_no
+    test al,7
+    jnz .Lrows_no
+    .irp field,3,30,ROW_HEAD+27,ROW_HEAD+81
+        mov [rsp+\field],eax
+    .endr
+    mov [rsp+ROW_HEAD+98],al
+    .macro row_temp base,slot,read,section
+        movsx ecx,byte ptr [\base+\slot]
+        mov [rsp+\section+\read],ecx
+        cmp eax,ecx
+        je .Lrows_no
+        test ecx,ecx
+        jns .Lrows_no
+        test cl,7
+        jnz .Lrows_no
+        mov [rsp+\section+\slot],cl
+    .endm
+    row_temp r13,43,47,0
+    row_temp rbx,15,41,ROW_HEAD
+    .purgem row_temp
+    .irp field,9,22,53
+        mov eax,[r13+\field]
+        mov [rsp+\field],eax
+    .endr
+    .irp field,1,60,74
+        mov eax,[rbx+\field]
+        mov [rsp+ROW_HEAD+\field],eax
+    .endr
+    lea eax,[rbp+rbp]
+    mov [rsp+ROW_HEAD+8],eax
+    mov rax,[t_error]
+    sub rax,r13
+    .irp edge,40,63
+        lea ecx,[rax-\edge]
+        mov [rsp+\edge-4],ecx
+    .endr
+    mov rax,[t_error]
+    sub rax,rbx
+    .irp edge,37,56,70,95
+        lea ecx,[rax-\edge]
+        mov [rsp+ROW_HEAD+\edge-4],ecx
+    .endr
+    mov rsi,rsp
+    mov rdi,r13
+    mov ecx,ROW_HEAD
+    repe cmpsb
+    jne .Lrows_no
+    mov rdi,rbx
+    mov ecx,ROW_TAIL
+    repe cmpsb
+    jne .Lrows_no
+
+    # Check the last record using wide arithmetic. Check every pushed
+    # field and reject overlap between the full input and output spans.
+    mov eax,[r13+9]
+    cmp eax,8
+    jl .Lrows_no
+    dec eax
+    mov rdx,rax
+    imul rdx,rbp
+    mov ecx,[r13+53]
+    cmp rdx,rcx
+    jae .Lrows_no
+    shl rax,2
+    mov ecx,[rbx+60]
+    cmp rax,rcx
+    jae .Lrows_no
+    mov r8d,[r13+ROW_HEAD+4]
+    mov r9d,[rbx+74]
+    lea rdx,[rdx+rbp]
+    add rdx,r8
+    lea rax,[rax+r9+4]
+    cmp rdx,0x20000000
+    ja .Lrows_no
+    cmp rax,0x20000000
+    ja .Lrows_no
+    cmp rdx,r9
+    jbe 1f
+    cmp rax,r8
+    ja .Lrows_no
+1:  lea rsi,[r13+ROW_HEAD]
+    mov eax,r8d
+2:  cmp dword ptr [rsi],0x078c8b41
+    jne .Lrows_no
+    cmp [rsi+4],eax
+    jne .Lrows_no
+    cmp byte ptr [rsi+8],0x51
+    jne .Lrows_no
+    add eax,4
+    add rsi,9
+    cmp rsi,rbx
+    jb 2b
+
+    # The direct call must enter an earlier pure frame. Limit the
+    # decoder to the region before the task adapters.
+    movsxd r10,dword ptr [rbx+1]
+    lea r10,[rbx+r10+5]
+    cmp r10,offset image
+    jb .Lrows_no
+    lea rax,[r10+11]
+    cmp rax,[t_io]
+    ja .Lrows_no
+    cmp dword ptr [r10],0xe5894855
+    jne .Lrows_no
+    # Frame allocation is not part of the arithmetic expression.
+    mov eax,[r10+4]
+    and eax,0xffffff
+    cmp eax,0xec8148
+    jne .Lrows_no
+    add r10,11
+
+    # Construct the prefix in unused output space, with the original
+    # code_end as the rollback point. The scalar loop falls through to
+    # the displaced read and jumps back to its original comparison.
+    mov rdi,[code_end]
+    mov rsi,r13
+    mov ecx,7
+    rep movsb
+    mov byte ptr [rdi],0xe9
+    mov rax,r13
+    sub rax,rdi
+    add eax,2
+    mov [rdi+1],eax
+    add rdi,5
+    mov esi,offset .Lrows_dispatch
+    mov ecx,.Lrows_body-.Lrows_dispatch
+    rep movsb
+    mov dl,[r13+3]
+    mov [rdi+.Lrows_index_test-.Lrows_body-2],dl
+    mov [rdi+.Lrows_source-.Lrows_body-4],r8d
+    mov [rdi+.Lrows_output-.Lrows_body-4],r9d
+    mov eax,[r13+9]
+    dec eax
+    shr eax,2
+    mov [rdi-4],eax
+    mov r11,rdi
+    xor r8d,r8d                     # depth in XMM4..7
+    xor r9d,r9d                     # initialized local slots in XMM8..15
+
+# Accept only complete accumulator expressions. A stack or local slot
+# represents four independent unsigned words. No machine pointer is
+# copied from the callee into the generated prefix.
+.Lrows_start:
+    xor edx,edx
+    jmp .Lrows_load
+.Lrows_have:
+    lea rax,[r10+2]
+    cmp rax,[t_io]
+    ja .Lrows_no
+    cmp word ptr [r10],0xc3c9
+    je .Lrows_finish
+    cmp byte ptr [r10],0x50
+    je .Lrows_push
+    mov eax,[r10]
+    and eax,0xffffff
+    cmp eax,0x858948
+    je .Lrows_local
+    mov edx,1
+    jmp .Lrows_operand
+.Lrows_push:
+    cmp r8d,4
+    jae .Lrows_no
+    mov eax,r8d
+    shl eax,27
+    or eax,0xe06f0f66                # movdqa xmm4+depth,xmm0
+    stosd
+    inc r8d
+    inc r10
+    jmp .Lrows_start
+.Lrows_local:
+    mov eax,[r10+3]
+    neg eax
+    sub eax,8
+    test eax,~56
+    jnz .Lrows_no
+    mov ecx,eax
+    shr ecx,3
+    bts r9d,ecx
+    mov dword ptr [rdi],0x6f0f4466
+    or al,0xc0
+    mov [rdi+4],al
+    add rdi,5
+    add r10,7
+    jmp .Lrows_start
+
+.Lrows_operand:
+    movzx eax,byte ptr [r10]
+    sub eax,0x58
+    cmp eax,edx
+    jne .Lrows_load
+    test r8d,r8d
+    jz .Lrows_no
+    dec r8d
+    lea eax,[r8+rdx*8+0xc4]
+    shl eax,24
+    or eax,0x6f0f66
+    stosd
+    inc r10
+    jmp .Lrow_inputs
+.Lrows_load:
+    mov eax,[r10]
+    mov ecx,eax
+    and eax,0xffffff
+    imul esi,edx,0x80000
+    add esi,0x458b48
+    cmp eax,esi
+    jne 1f
+    sar ecx,24
+    add r10,4
+    jmp 2f
+1:  add esi,0x400000
+    cmp eax,esi
+    jne .Lrows_no
+    mov ecx,[r10+3]
+    add r10,7
+2:  test ecx,7
+    jnz .Lrows_no
+    test ecx,ecx
+    jns .Lrows_field
+    neg ecx
+    sub ecx,8
+    cmp ecx,56
+    ja .Lrows_no
+    shr ecx,3
+    bt r9d,ecx
+    jnc .Lrows_no
+    mov dword ptr [rdi],0x6f0f4166
+    lea eax,[rcx+rdx*8+0xc0]
+    mov [rdi+4],al
+    add rdi,5
+    jmp .Lrow_inputs
+.Lrows_field:
+    # Formal 0 is highest in the caller's argument stack. Offsets
+    # across four records fit disp8 for up to eight fields.
+    sub ecx,16
+    shr ecx,3
+    cmp ecx,r12d
+    jae .Lrows_no
+    mov eax,r12d
+    sub eax,ecx
+    lea ecx,[rax*4-4]
+    lea eax,[rdx*8+0x46]
+    mov dword ptr [rdi],0x006e0f66
+    mov [rdi+3],al
+    mov [rdi+4],cl
+    add rdi,5
+    .irp lane,1,2,3
+        add ecx,ebp
+        mov dword ptr [rdi],0x223a0f66
+        mov [rdi+4],al
+        mov [rdi+5],cl
+        mov byte ptr [rdi+6],\lane
+        add rdi,7
+    .endr
+
+.Lrow_inputs:
+    # A consumed instruction advances R10 and emits at most 26 bytes.
+    # Leave room for one operation, the loop trailer and scalar reentry.
+    mov rax,rdi
+    sub rax,[code_end]
+    cmp eax,3900
+    ja .Lrows_no
+    cmp r10,[t_io]
+    jae .Lrows_no
+    test edx,edx
+    jz .Lrows_have
+    cmp edx,2
+    je .Lrows_middle
+    cmp dword ptr [r10],0x48c83948
+    jne 1f
+    mov eax,[r10+3]
+    cmp eax,0xc14f0f48
+    je 2f
+    cmp eax,0xc14c0f48
+    jne .Lrows_no
+    mov eax,0x3f380f66             # pmaxud xmm0,xmm1
+    jmp 3f
+2:  mov eax,0x3b380f66             # pminud xmm0,xmm1
+3:  stosd
+    mov al,0xc1
+    stosb
+    add r10,7
+    jmp .Lrows_have
+1:  mov edx,2
+    jmp .Lrows_operand
+.Lrows_middle:
+    mov rsi,r10
+    mov ecx,median_word_end-median_word
+    mov rax,rdi
+    mov edi,offset median_word
+    repe cmpsb
+    jne .Lrows_no
+    mov r10,rsi
+    mov rdi,rax
+    mov esi,offset .Lrows_median
+    mov ecx,.Lrows_median_end-.Lrows_median
+    rep movsb
+    jmp .Lrows_have
+
+.Lrows_finish:
+    test r8d,r8d
+    jnz .Lrows_no
+    mov esi,offset .Lrows_commit
+    mov ecx,.Lrows_done-.Lrows_commit
+    rep movsb
+    shl ebp,2
+    mov [rdi+.Lrows_stride-.Lrows_done-4],ebp
+    sub r11,rdi
+    add r11d,.Lrows_done-.Lrows_next
+    mov [rdi+.Lrows_next-.Lrows_done-4],r11d
+    mov al,[r13+3]
+    mov [rdi-5],al
+    mov eax,[r13+9]
+    dec eax
+    and eax,-4
+    mov [rdi-4],eax
+    # Leave one to four iterations for the original body. This restores
+    # both temporaries and the induction variable exactly on loop exit.
+    mov rax,[code_end]
+    mov byte ptr [rdi],0xe9
+    mov rcx,rax
+    sub rcx,rdi
+    sub ecx,5
+    mov [rdi+1],ecx
+    add rdi,5
+    mov [code_end],rdi
+    sub rax,r13
+    add eax,7
+    mov byte ptr [r13],0xe9
+    mov [r13+1],eax
+    mov word ptr [r13+5],0x9066
+    mov rdi,r14
+    call patch
+    mov eax,1
+    jmp .Lrows_return
+.Lrows_no:
+    xor eax,eax
+.Lrows_return:
+    add rsp,192
+    done
+.Lrows_skip:
+    xor eax,eax
+    ret
+.endif
