@@ -4,6 +4,10 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [
+    { "pattern": "metal-lang.org", "custom_domain": true },
+    { "pattern": "www.metal-lang.org", "custom_domain": true },
+    { "pattern": "metal-lang.com", "custom_domain": true },
+    { "pattern": "www.metal-lang.com", "custom_domain": true },
     { "pattern": "slop-lang.org", "custom_domain": true },
     { "pattern": "www.slop-lang.org", "custom_domain": true }
   ],
