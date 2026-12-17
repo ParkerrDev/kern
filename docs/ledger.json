@@ -33805,7 +33805,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "7a2c5f0dff03677cac74e0963cd1837cd1bb22f6e5deb844a898f5235f21664a"
+      "sha256": "700fa2ef597e49fad89f4a47dd2374058b67fa65e69d66aa4310d598a773c000"
     },
     "network": {
       "label": "Transfer client limits",
@@ -39865,7 +39865,7 @@
     "frontierTests": {
       "label": "Subtree scheduling tests",
       "path": "tests/frontier.py",
-      "sha256": "e36a1e71f47ad69a8780bd17696dcc290d83f911f99cab9afd883d6aef4ae4bd"
+      "sha256": "63d4ee0a06cc340a883bdb47c1bdaa15ffef03404d2924c98eecc67443c6f2be"
     },
     "frontierPairs": {
       "label": "Paired directory walks on six trees",
@@ -39880,7 +39880,7 @@
     "frontierSource": {
       "label": "Directory walker",
       "path": "utilities/lfind.kn",
-      "sha256": "fcb24980c3d0b99d1d334bb5cada7079b041acad43aac9370142a90a2c320c7d"
+      "sha256": "34838579b2b81ad20531d62cf246a1b8996ab9e6cbd043c9b4fc66d44f9506d5"
     },
     "scanBlood": {
       "label": "Search and traversal after argument scanning",
@@ -40360,7 +40360,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "516b1d53b9ee18ce35262765b1c3b1ef08b1c7c5f9d62db3227d3121e4923b87"
+      "sha256": "c631e9f65e40bce3d8f78ea8bd1ef79a786cb3e765302cbe6e824dceb260657e"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -41550,7 +41550,7 @@
     "traversalReplay": {
       "label": "Traversal and cache checks",
       "path": "tests/traversal_proofs.py",
-      "sha256": "f7b98b7288d71729457a18515473831415ad8c35c82db64945e9546c3dbc66f6"
+      "sha256": "2500257e73d97c1dbce63de4778fad542c78a896f49d7b1e739f76811e92751a"
     },
     "patternModel": {
       "label": "Exhaustive dispatch proof",
@@ -41630,7 +41630,7 @@
     "Traversal": {
       "label": "Traversal and symlinks",
       "path": "proofs/Traversal.md",
-      "sha256": "ccce0bb4e73a226046cf787b423a78259dab0f21e1015bbe4b06a634a55af95b"
+      "sha256": "f8e621bdf28f602a0f44c3fac9aec8b27a71be48eb4e414d9a4d98f64e920538"
     },
     "TraversalLean": {
       "label": "Lean source",

@@ -69,6 +69,13 @@ def variants(work):
     require(text.count(PLAN)==text.count(SPAWN)==1, "scheduler binding changed")
     observed = text.replace(PLAN, PLAN+"\n          "+LOG)
     yield "ordinary", text
+    # Fail if the walker even tries to open a pruned child. Separately
+    # simulate a successful open of a different directory after the test.
+    lookup = "  proc acquire(n,depth) {"
+    opened = "opened=checked(acquire(end,depth),end);"
+    require(text.count(lookup)==text.count(opened)==1, "prune binding changed")
+    yield "nochild", text.replace(lookup, lookup+' if depth>0 { fail("unexpected open"); }')
+    yield "replaced", text.replace(opened, opened+" info[7]=-1;")
     # Exercise the ordinary lookup, a prefetched packet without a usable
     # dot hint, equal inodes on different devices and cache eviction.
     yield "legacy", text.replace("share=1;", "share=1; legacy=1;")
@@ -125,6 +132,22 @@ def glob_cases(folder):
     from lfind import Case, files as add_files, tree
     dirs, links, regular = tree(folder)
     all_paths = dirs + links + regular
+    yield Case("prune-default", ("tree/", "-prune"), channel="raw", exact=b"tree/\n")
+    yield Case("prune-not", ("tree", "!", "-prune", "-print0"))
+    yield Case("prune-or", ("tree", "-name", "a", "-prune", "-o", "-print0"),
+               tuple(p for p in all_paths if p != b"tree/a" and not p.startswith(b"tree/a/")))
+    yield Case("prune-skipped", ("tree", "(", "-type", "d", "-o", "-prune", ")", "-print0"), all_paths)
+    yield Case("prune-negated", ("tree", "!", "(", "-name", "a", "-prune", ")", "-print0"),
+               tuple(p for p in all_paths if p != b"tree/a" and not p.startswith(b"tree/a/")))
+    yield Case("prune-later-false", ("tree", "-name", "a", "-prune", "-type", "f", "-o", "-print0"),
+               tuple(p for p in all_paths if not p.startswith(b"tree/a/")))
+    yield Case("prune-alias", ("-L", "tree/alias", "tree/a", "-name", "alias", "-prune",
+                               "-o", "-name", "f", "-print0"), (b"tree/a/f", b"tree/a/d/f"))
+    yield Case("prune-size", ("tree", "-type", "d", "-size", "-9223372036854775807c", "-prune", "-print0"), (b"tree",))
+    yield Case("prune-repeat", ("tree/x", "-print0", "-prune", "-print0"), (b"tree/x",)*2)
+    yield Case("prune-depth", ("tree", "-mindepth", "2", "-prune", "-print0"),
+               tuple(p for p in all_paths if p.count(b"/")==2))
+    yield Case("prune-raw", ("tree", "-name", b"*\xff", "-prune", "-print0"), (b"tree/a/odd\xff",))
     yield Case("contains-start", ("tree", "-name", "**-fi***", "-print0"), (b"tree/a/-file",))
     yield Case("contains-end", ("tree", "-name", "*opy*", "-print0"), (b"tree/copy",))
     yield Case("contains-name", ("tree", "-name", "*a/f*", "-print0"))
@@ -182,6 +205,15 @@ def exercise(work, arch, images):
         for case in glob_cases(Path(folder)):
             verify(execute([*runner,images["ordinary"]],Path(folder),case),case)
             count += 1
+
+    walk("nochild", ["deep", "-mindepth", "1", "-prune"], [b"deep/0"])
+    walk("replaced", ["deep", "-name", "never", "-prune", "-o"], [b"deep"],
+         b"lfind: directory changed during lookup\ndeep\n", 1)
+    walk("ordinary", ["-L","cycle","-name","0","-prune","-o"], [b"cycle"])
+    kept = [p for p in expected["wide"] if not p.startswith(b"wide/1")]
+    for mode in ("observed", "unavailable", "short"):
+        walk(mode, ["-j4", "wide", "wide", "-path", "wide/1*", "-prune", "-o"],
+             kept*2, b"0 4\n"*2)
 
     records = files(work,"records")
     # Test both the specialized worker and the original interpreter with

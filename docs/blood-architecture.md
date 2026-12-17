@@ -4,6 +4,8 @@
 
 The current comparison uses the same commands as the [earlier size-query study](#type-restricted-size-queries) below. Each run has its own medians and simultaneous intervals. · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
+[Pruning directories](#pruning-directories) · [Four untimed queries](../evaluation/cli/prune.py)
+
 [Sparse columns](fields.md#sparse-columns) · [First loss](../bench/cli-sparse-fields.csv) · [Group counts](../bench/cli-grouped-fields.csv) · [Repeat](../bench/cli-grouped-fields-repeat.csv)
 
 [Shared decimal loop](fields.md#shared-decimal-loop) · [28 commands with two Metal builds and bawk](../bench/cli-shared-decimal.csv)
@@ -57,6 +59,28 @@ The current comparison uses the same commands as the [earlier size-query study](
 [Streaming JSON updates](#json-field-updates) · [Nine queries](https://parkerrdev.github.io/metal-lang/?compare=Blood&rows=updates#compare) · [54 comparisons](blood-updates.csv) · [864 launches](../bench/cli-updates.json)
 
 **First priority, December 15, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
+
+## Pruning directories
+
+Blood’s `bfd --prune` skips the children of matching directories. [Metal’s walker](../utilities/lfind.kn) now supports [`-prune` inside an expression](tasks.md#directories-and-traversal). On [the previous revision](https://github.com/ParkerrDev/metal-lang/blob/2e2de86642af1011a481a3ff53a9e4a5c63cbbf3/utilities/lfind.kn), lfind rejected the action with status 2.
+
+The [replay](../evaluation/cli/prune.py) creates 12 branches with nested matches, hidden directories and newlines in filenames. Metal, Blood bfd 0.1.2 and GNU find matched the expected path multisets in all four queries. The replay checks successful exit, empty diagnostics and NUL termination. It removes a trailing directory slash from Blood’s records and ignores traversal order.
+
+| Basenames matching `skip*` | Paths per run |
+| --- | ---: |
+| All matches without pruning | 96 |
+| Prune every match | 48 |
+| Prune only matching directories and report those directories | 24 |
+| Select files before pruning, so every directory stays searchable | 60 |
+
+```sh
+make -j1 build/lfind build/lfind.arm
+python3 -B evaluation/cli/prune.py /path/to/bfd
+```
+
+Metal ran on Linux x86-64 and under AArch64 QEMU. Blood ran on Linux x86-64. Both used worker limits of one and two. GNU find ran once per query. The [scheduler checks](../tests/frontier.py) also cover short-circuit evaluation, negation, repeated roots and attempts to open skipped children. See the [finite traversal checks and proof limits](../proofs/Traversal.md).
+
+**Costs and limits.** The x86-64 executable grew from 59,282 to 60,466 bytes and AArch64 from 86,044 to 87,692. With `-prune`, the parent skips speculative subtree expansion. Eligible directories need inspection before opening, and narrow roots may stay serial. The fixture uses physical paths and unrestricted searches. It measures neither runtime nor memory and leaves the 24-command study unchanged. All results here are local and unscored.
 
 ## Type-restricted size queries
 

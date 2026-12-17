@@ -15,17 +15,17 @@ import tempfile
 from listing_proofs import ROOT, CONTRACT, digest, need, run
 
 SOURCE = ROOT / "utilities/lfind.kn"
-SUBJECT = "fcb24980c3d0b99d1d334bb5cada7079b041acad43aac9370142a90a2c320c7d"
+SUBJECT = "34838579b2b81ad20531d62cf246a1b8996ab9e6cbd043c9b4fc66d44f9506d5"
 LEAN = ROOT / "proofs/Traversal.lean"
 INDEX = ROOT / "proofs/GitIndex.lean"
 SECTIONS = {
     "LAW-013": ("0de5115a904b25e0b69fd32f160f8265ff364bf4d03259928086ba8f9df917e7",
-                ["suffix", "match_tail", "contains", "anchor", "anchored", "bracket", "step", "glob",
+                ["primary", "evaluate", "test", "suffix", "match_tail", "contains", "anchor", "anchored", "bracket", "step", "glob",
                  "specialize", "starts", "tail", "leaf", "unpack", "read_names", "children", "ancestor",
                  "release", "identity", "discard", "acquire", "checked", "prepare", "defer_entry", "visit", "walk",
                  "deepen", "plan", "give", "assigned", "resume", "branch", "main"]),
     "LAW-014": ("36de700feee944172ce9baea8970bf68521c7ef0e092a53a4526d062b8ceb7fd",
-                ["arguments", "inspect", "unpack", "acquire", "checked", "prepare", "defer_entry", "visit", "children",
+                ["arguments", "primary", "evaluate", "inspect", "unpack", "acquire", "checked", "prepare", "defer_entry", "visit", "children",
                  "walk", "give", "deepen", "assigned", "resume", "branch"]),
 }
 
@@ -300,6 +300,15 @@ def run_controls(work, arch, prefix, images):
         lhs = f"response fixture ⟨false,0,{MAX}⟩ {predicate} [{edge(work,b'',b't')}]"
         bind(label, lhs, f"({p.returncode},{list(p.stdout)})")
 
+    # An unconditional prune at the first eligible depth has the
+    # same finite observation as cutting off expansion at that depth.
+    for depth in (0, 1):
+        label = f"prune-at-{depth}"
+        names = [n for n in TREE if n.count(b"/") == depth]
+        p = check_paths(label, ["-j1", "t", "-mindepth", str(depth), "-prune"], names)
+        lhs = f"response fixture ⟨false,{depth},{depth}⟩ anyEntry [{edge(work,b'',b't')}]"
+        bind(label, lhs, f"({p.returncode},{list(p.stdout)})")
+
     end = b"deep" + b"/d"*257 + b"/leaf"
     check_paths("depth-258", ["deep", "-mindepth", "258"], [end])
     check_paths("depth-pruned", ["deep", "-maxdepth", "257", "-type", "f"], [])
@@ -362,25 +371,28 @@ def run_controls(work, arch, prefix, images):
         for label, entries, expected in [
             ("tracked-prefix", [(0, b"src/a"), (1, b"b"), (5, b"z")], b"src/a\0src/b\0z\0"),
             ("tracked-long", [(0, b"a"*130), (130, b"b")], b"a"*130+b"\0b\0"),
+            ("tracked-prune", [(0, b"mod"), (3, b"src/a")], b"mod\0src/a\0"),
             ("tracked-over", [(0, b"a"), (2, b"b")], None),
         ]:
             body = bytearray(struct.pack(">4sII", b"DIRC", 4, len(entries)))
             size = 0
             for strip, suffix in entries:
                 size = max(0, size-strip)+len(suffix)
-                body.extend(struct.pack(">24xI32xH", 0o100644, size))
+                mode = 0o160000 if suffix == b"mod" else 0o100644
+                body.extend(struct.pack(">24xI32xH", mode, size))
                 body.extend(bytes([strip]) if strip < 128 else bytes([128, strip-128]))
                 body.extend(suffix+b"\0")
             raw = bytes(body)+sha1(body).digest()
             (git/"index").write_bytes(raw)
-            p, row = capture(label, "lfind", ["--tracked", "-print0"], int(expected is None))
+            action = ["-prune"] if label == "tracked-prune" else []
+            p, row = capture(label, "lfind", ["--tracked", *action, "-print0"], int(expected is None))
             row["index_hex"] = raw.hex()
             need(p.stdout == (expected or b"") and bool(p.stderr) == (expected is None), (label, p))
             args = ",".join(f"({strip},{list(suffix)})" for strip, suffix in entries)
             bind(label, f"GitIndex.report [{args}]", f"({p.returncode},{list(p.stdout)})")
     finally:
         shutil.rmtree(git)
-    need(len(runs) == 59 and len(equations) == 51, "incomplete public controls")
+    need(len(runs) == 62 and len(equations) == 54, "incomplete public controls")
     return runs, equations
 
 
