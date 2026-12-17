@@ -1282,7 +1282,7 @@ never fixed(x)=main(x,1)==x
 
 Run `./metal check examples/toggle.kn`. Change the 1 in the last line to 0 and the compiler reports E35. It gives a concrete counterexample with `x = 0`. See the [recorded checks](word-checks.md) and [interactive example](https://parkerrdev.github.io/metal-lang/#word-laws).
 
-To [replace a bit field](word-checks.md#replacing-a-bit-field), use `x-bit(x,m)+bit(y,m)`. The result takes bits selected by `m` from `y` and all other bits from `x`. In a live word query, Metal can check sums of disjoint words and differences that remove only set bits. It checks all input rows, including the sign bit, before using XOR for either result. A possible carry or borrow keeps the original solver path. Try `./metal check examples/replace-bits.kn`.
+To [replace a bit field](word-checks.md#replacing-a-bit-field), use `x-bit(x,m)+bit(y,m)`. The result takes bits selected by `m` from `y` and all other bits from `x`. In a live word query, Metal can check sums of disjoint words and differences that remove only set bits. At each bit, including the sign bit, Metal checks every row admitted by earlier equalities before using XOR for either result. For example, [`req bit(x,y)==0`](word-checks.md#arithmetic-under-a-guard) permits `x+y` and `req bit(x,y)==y` permits `x-y`. A possible carry or borrow keeps the original solver path. Try `./metal check examples/replace-bits.kn`.
 
 What if the mask can be any nonzero word? In [distinct.kn](../examples/distinct.kn), `req m!=0` requires at least one set bit somewhere in the mask. That bit changes in the output. The next law says two different inputs stay different when both use the same mask.
 

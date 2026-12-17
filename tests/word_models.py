@@ -432,23 +432,54 @@ def parse_model(text):
     return values
 
 
-def field_pairs():
-    # A bit of x and a bit of y select one of four rows. Generate all
-    # 16 functions from those two bits to one output bit. The integer
-    # row sets give the expected result without running a word solver.
-    def expression(rows):
-        value = "bit(bxor(x,y),0)"
-        for i in range(4):
-            if rows & (1 << i):
-                x = "x" if i & 1 else "bnot(x)"
-                y = "y" if i & 2 else "bnot(y)"
-                value = f"bor({value},bit({x},{y}))"
-        return f"bit({value},{-LIMIT | (1 << 31) | 1})"
+def row_set(rows, mask):
+    value = "bit(bxor(x,y),0)"
+    for i in range(4):
+        if rows & (1 << i):
+            x = "x" if i & 1 else "bnot(x)"
+            y = "y" if i & 2 else "bnot(y)"
+            value = f"bor({value},bit({x},{y}))"
+    return f"bit({value},{mask})"
 
+
+def field_pairs():
+    # All 16 Boolean functions of one bit from x and one from y.
+    mask = -LIMIT | (1 << 31) | 1
     for a, b in itertools.product(range(16), repeat=2):
-        left, right = expression(a), expression(b)
+        left, right = row_set(a, mask), row_set(b, mask)
         for op, allowed in (("+", not (a & b)), ("-", not (~a & b))):
             yield f"law fields(x,y)={left}{op}{right}==bxor({left},{right})", allowed
+
+
+def field_guards():
+    # Independently allow any nonempty subset of the four input rows
+    # at bit zero and at bits 31 and 63. Those sets can be disjoint.
+    high = -LIMIT | (1 << 31)
+    left, right = f"bit(x,{high | 1})", f"bit(y,{high | 1})"
+    for low_rows, high_rows in itertools.product(range(1, 16), repeat=2):
+        low = row_set(low_rows, 1)
+        upper = row_set(high_rows, high)
+        head = f"law guarded(x,y) req {low}==1 && {upper}=={high} = "
+        for op, forbidden in (("+", 3), ("-", 2)):
+            allowed = not ((low_rows | high_rows) & (1 << forbidden))
+            yield head + f"{left}{op}{right}==bxor({left},{right})", allowed
+
+
+def guarded_arithmetic():
+    # Sign-extend before the operation. A wrapped 64-bit answer alone
+    # would miss overflow. Check one changed bit in each false claim.
+    for i in range(64):
+        mask = literal(1 << i if i < 63 else -LIMIT)
+        for op, fn, right in (("+", "bvadd", literal(0)), ("-", "bvsub", Term("y", "y"))):
+            premise = f"bit(x,y)=={right.code} && z=={mask.code}"
+            kind, rel, error = ("law", "==", "E34") if i % 2 else ("never", "!=", "E35")
+            total = f"({fn} ((_ sign_extend 1) x) ((_ sign_extend 1) y))"
+            for rhs, bv in (("bxor(x,y)", "(bvxor x y)"), ("x", "x")):
+                src = f"{kind} field(x,y,z) req {premise} = bit(x{op}y,z){rel}bit({rhs},z)"
+                query = (f"(assert (= (bvand x y) {right.bv}))\n(assert (= z {mask.bv}))\n"
+                         f"(assert (or (distinct {total} ((_ sign_extend 1) ((_ extract 63 0) {total}))) "
+                         f"(distinct (bvand ((_ extract 63 0) {total}) z) (bvand {bv} z))))\n")
+                yield src, query, error
 
 
 def masked_byte(start):
@@ -503,6 +534,61 @@ class WordModels(unittest.TestCase):
                 counts[allowed] += 1
             self.assertEqual(counts, {True: 162, False: 350})
 
+    def test_field_guards(self):
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            counts = Counter()
+            for source, allowed in field_guards():
+                if allowed:
+                    self.check(source, *flags, *LOCAL)
+                else:
+                    self.fallback(source, *flags)
+                counts[allowed] += 1
+            self.assertEqual(counts, {True: 98, False: 352})
+
+    def test_field_sign_paths(self):
+        # Keeping only the sign bit leaves four input pairs. Exhaust
+        # their nonempty subsets with arithmetic on either arm. Here a
+        # carry or borrow is exactly a signed overflow, even for 0-MIN.
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            counts = Counter()
+            for rows in range(1, 16):
+                top = row_set(rows, -LIMIT)
+                for op, fn in (("+", operator.add), ("-", operator.sub)):
+                    value = f"bit(x,{-LIMIT}){op}bit(y,{-LIMIT})"
+                    pairs = itertools.product((0, -LIMIT), repeat=2)
+                    safe = all(-LIMIT <= fn(x, y) < LIMIT for j, (y, x) in enumerate(pairs)
+                               if rows & (1 << j))
+                    for body in (f"if {top}=={-LIMIT} {{ {value} }} else {{ 0 }}",
+                                 f"if {top}!={-LIMIT} {{ 0 }} else {{ {value} }}"):
+                        src = "fn main(x,y)=" + body
+                        if safe:
+                            self.check(src, *flags, *LOCAL)
+                        else:
+                            self.fallback(src, *flags)
+                        counts[safe] += 1
+            self.assertEqual(counts, {True: 28, False: 32})
+
+    def test_field_guard_oracle(self):
+        self.assertEqual(self.compare(list(guarded_arithmetic())), ["unsat", "sat"] * 128)
+
+    def test_field_paths(self):
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            for src in (
+                (EX / "guarded-fields.kn").read_text(),
+                "law masked(x) req bit(x,1)==0 = bit(x,1)+1==1",
+                "law masked(x) req bit(x,1)==1 = bit(x,1)-1==0",
+                "law signed(x,y) req bit(x,y)==0 && x>=0 && y>=0 = x+y>=0",
+                "fn main(x,y)=if bit(x,y)==0 { x+y } else { bor(x,y) }",
+                "fn main(x,y)=if bit(x,y)!=y { x } else { x-y }",
+                "fn main(x,y)=if bit(x,y)==0 && x>=0 { x+y } else { 0 }",
+            ):
+                self.check(src, *flags, *LOCAL)
+                self.check(src, *flags)
+                self.fallback(src + "\nlaw later(a)=a+1>a", *flags)
+
     def test_field_models(self):
         source = (EX / "replace-bits.kn").read_text()
         for cpu in PORTS:
@@ -536,8 +622,15 @@ class WordModels(unittest.TestCase):
                 f"fn main(x)=bit(x,1)+{LIMIT-1}",
                 "law scale(x)=bit(x,1)*2<=2",
                 "law unbounded(x:int)=x-bit(x,1)==bit(x,-2)",
-                "law masked(x) req bit(x,1)==0 = bit(x,1)+1==1",
-                "law masked(x) req bit(x,1)==1 = bit(x,1)-1==0",
+                "law masked(x) req bit(x,2)==0 = bit(x,1)+1==1",
+                "law masked(x) req bit(x,2)==2 = bit(x,1)-1==0",
+                "fn main(x,y)=if bit(x,y)!=0 { x+y } else { 0 }",
+                "fn main(x,y)=if bit(x,y)==0 { x-y } else { 0 }",
+                "fn main(x,y)=if bit(x,y)==0 || x==y { x+y } else { 0 }",
+                "fn main(x,y)=if bit(x,y)==0 { x+y } else { x+y }",
+                "fn main(x,y)=if bit(x,y)==0 { x+y+1 } else { 0 }",
+                "law late(x,y) req bit(x,1)==0 && x+y==0 && bit(x,y)==0 = x==0",
+                "law outside(x,y:int) req bit(x,y)==0 = x+y==bor(x,y)",
                 "law mixed(x)=x-bit(x,3)==bit(x,-4) law later(x)=x+1>x",
                 "law hidden(x)=(if x<0 { bit(x,1)+1 } else { 0 })>=0",
             ):
@@ -1121,11 +1214,19 @@ class WordModels(unittest.TestCase):
                 event = self.check(src, *flags, status=1)
                 self.assertEqual(event["code"], "E34")
                 self.assertEqual(parse_model(event["model"])["x"] & 1, bit)
+            # The true arm can now use the fact that x is even. The
+            # second version forces the witness into that exact arm.
+            for other in ("false", "true"):
+                src = "law boolean(x) = (if bit(x,1)==0 { x+1>0 } else { " + other + " })"
+                event = self.check(src, *flags, status=1)
+                self.assertEqual(event["code"], "E34")
+                x = parse_model(event["model"])["x"]
+                self.assertFalse(x+1 > 0 if x & 1 == 0 else other == "true")
             for src in (
                 "law empty(x) req (if bit(x,1)==0 { bit(x,1) } else { 0 })!=0 = x==0",
                 "law wide(x:int) = (if bit(x,1)==0 { x } else { 0 })==x",
                 "law unproved(x) = (if bit(x,1)==0 { x } else { x+1 })==x",
-                "law boolean(x) = (if bit(x,1)==0 { x+1>0 } else { false })",
+                "law boolean(x) = (if bit(x,2)==0 { x+1>0 } else { false })",
                 "law either(x) = (if bit(x,1)==0 || x+1<0 { 0 } else { 1 })==0",
                 call + good.replace("if x>=0", "if x<0"),
                 # Popping the first law must not change how the next query is handled.

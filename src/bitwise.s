@@ -480,18 +480,35 @@ o_word_check:
 .Lw_and:
     and rax,[rsi]
     jmp .Lw_store
-# Check every position on every row, even where a premise is false.
-# No common one means no carry. Removing only set bits needs no
-# borrow. Both include the sign bit, so XOR is the exact signed result.
+# R10 admits positions consistent with the equalities already visited
+# on this path. Every whole-word solution must use an admitted row at
+# each position. Check the sign bit too. A later test cannot excuse a
+# carry or borrow here. The original operands stay intact for replay.
 .Lw_add:
-    test rax,[rsi]
-    jnz .Lw_refuse
-    jmp .Lw_xor
+    mov rdx,rax
+    jmp .Lw_overlap
 .Lw_sub:
     mov rdx,rax
     not rdx
-    test rdx,[rsi]
+.Lw_overlap:
+    and rdx,[rsi]
+    test rdx,r10
+    jz .Lw_xor
+    # The fast pass sees an implication only after its operands. Retry
+    # a guarded goal once with the path search, which marks required
+    # equalities before visiting the arithmetic. Never retry a replay,
+    # a consistency check or the path search itself.
+    test ebp,ebp
     jnz .Lw_refuse
+    mov rdx,[r12+24]
+    cmp rdx,offset o_code
+    jb .Lw_refuse
+    cmp qword ptr [rdx+16],offset o_implies
+    jne .Lw_refuse
+    cmp qword ptr [rdx+24],offset o_true
+    je .Lw_refuse
+    mov qword ptr [o_true],1
+    jmp .Ls_start
 .Lw_xor:
     xor rax,[rsi]
     jmp .Lw_store

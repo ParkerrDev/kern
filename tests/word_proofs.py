@@ -113,7 +113,7 @@ class WordProof(unittest.TestCase):
         checker = Path(shutil.which("lean")).resolve().with_name("leanchecker")
         fields = invoke(ROOT, *lean, "-o", self.work / "WordArithmetic.olean",
                         "proofs/WordArithmetic.lean", env=env)
-        for name in ("fields", "replace_bits"):
+        for name in ("fields", "guarded_fields", "replace_bits"):
             expected = f"'Kern.WordProof.{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"
             self.assertIn(expected.encode(), fields.stdout)
         replay = invoke(self.work, checker, "-v", "WordArithmetic", env=env)
@@ -221,8 +221,11 @@ class WordProof(unittest.TestCase):
         for arch, prefix in PORTS.items():
             self.build(EX / "replace-bits.kn", ("--target", arch, *LOCAL),
                        self.work / f"replace-bits-{arch}")
+            self.build(EX / "guarded-fields.kn", ("--target", arch, *LOCAL),
+                       self.work / f"guarded-fields-{arch}")
             for a, b, c in answers():
                 for name, expected in (("replace-bits", (a & ~c) | (b & c)),
+                                       ("guarded-fields", (a & ~c) | (b & c)),
                                        ("mask", (a & c) | (b & ~c)),
                                        ("vote-bits", (a & b) | (a & c) | (b & c))):
                     program = self.work / f"{name}-{arch}"
@@ -269,6 +272,24 @@ class WordProof(unittest.TestCase):
                                  *flags, "-o", self.output, status=1)
                 self.assertEqual(json.loads(failure.stderr)["code"], "E47")
                 self.assertEqual(self.output.read_bytes(), reference.read_bytes())
+
+    def test_guarded_instructions(self):
+        src = EX / "guarded-fields.kn"
+        for arch, (add, sub, _) in PAIRS.items():
+            flags = ("--target", arch, *LOCAL)
+            reference = self.work / f"guarded-{arch}"
+            self.build(src, flags, reference)
+            for i, form in enumerate(("asm", "bytes")):
+                program = src.read_text().replace("x+y", f'{form}.checked(x,y) "{add[i]}"')
+                program = program.replace("x-y", f'{form}.checked(x,y) "{sub[i]}"')
+                self.src.write_text(program)
+                self.compare(self.src, flags, reference)
+                for required in ("bit(x,y)==0", "bit(x,y)==y"):
+                    self.src.write_text(program.replace(required, "bit(x,y)==x"))
+                    failure = invoke(self.work, ROOT / "kern-cross", "--json", "build", self.src,
+                                     *flags, "-o", self.output, status=1)
+                    self.assertEqual(json.loads(failure.stderr)["code"], "E47")
+                    self.assertEqual(self.output.read_bytes(), reference.read_bytes())
 
     def test_signed_pairs(self):
         for arch, operations in PAIRS.items():

@@ -36,12 +36,14 @@ theorem contained_sub (x y : Word) (h : ~~~x &&& y = 0#64) :
   rw [BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero] at eq
   omega
 
-/- The assembly tests all broadcast rows, before restricting to any
-   premises. A failed test leaves the original query for the solver. -/
-theorem fields (a b : Term n) (remove : Bool)
-    (check : ∀ q < 2^n,
-      (if remove then ~~~eval (row n q) a else eval (row n q) a) &&& eval (row n q) b = 0#64)
-    (e : Env n) :
+/- A row only needs to be admissible at the bit under consideration.
+   Requiring the entire broadcast row to satisfy the premise would
+   incorrectly discard solutions assembled from several rows. -/
+theorem guarded_fields (a b : Term n) (remove : Bool) (prior : Fact n)
+    (check : ∀ q < 2^n, ∀ i < 64, atBit (row n q) i prior →
+      (((if remove then ~~~eval (row n q) a else eval (row n q) a) &&&
+        eval (row n q) b).getLsbD i) = false)
+    (e : Env n) (admitted : holds e prior) :
     (eval e (.bxor a b)).toInt =
       if remove then (eval e a).toInt - (eval e b).toInt
       else (eval e a).toInt + (eval e b).toInt := by
@@ -49,13 +51,24 @@ theorem fields (a b : Term n) (remove : Bool)
   have ok : eval e (.band left b) = 0#64 := by
     apply BitVec.eq_of_getLsbD_eq
     intro i hi
-    rw [← local_bit e i hi]
-    have h := check (counter e i) (bound e i)
-    apply congrArg (fun v : Word => v.getLsbD i)
+    rw [← local_bit e i hi, BitVec.getLsbD_zero]
+    have h := check (counter e i) (bound e i) i hi ((fact_iff e prior).mp admitted i hi)
     cases hr : remove <;> simpa [left, eval, hr] using h
   cases hr : remove
   · exact disjoint_add _ _ (by simpa [left, eval, hr] using ok)
   · exact contained_sub _ _ (by simpa [left, eval, hr] using ok)
+
+/- Without earlier equalities, every position of every row must pass. -/
+theorem fields (a b : Term n) (remove : Bool)
+    (check : ∀ q < 2^n,
+      (if remove then ~~~eval (row n q) a else eval (row n q) a) &&& eval (row n q) b = 0#64)
+    (e : Env n) :
+    (eval e (.bxor a b)).toInt =
+      if remove then (eval e a).toInt - (eval e b).toInt
+      else (eval e a).toInt + (eval e b).toInt := by
+  apply guarded_fields a b remove (.truth true) _ e rfl
+  intro q hq i _ _
+  rw [check q hq, BitVec.getLsbD_zero]
 
 /- examples/replace-bits.kn first removes the selected bits of x, then
    adds the selected bits of y. Both intermediate results fit i64. -/
@@ -78,4 +91,5 @@ theorem replace_bits (x y m : Word) :
 end Kern.WordProof
 
 #print axioms Kern.WordProof.fields
+#print axioms Kern.WordProof.guarded_fields
 #print axioms Kern.WordProof.replace_bits

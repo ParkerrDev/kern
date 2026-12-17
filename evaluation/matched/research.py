@@ -368,9 +368,11 @@ def render(page, data, status=False):
             "Metal proved 243, returned 1,510 counterexamples and forwarded 47 impossible cases. A longer byte comparison still exceeds the budget. "
             "This checks the modeled operations. It does not verify the entire compiler.</p>"
             f'<p>The <a href="{SOURCE}docs/word-checks.md#replacing-a-bit-field">bit field tests</a> cover addition without a carry and subtraction without a borrow. '
-            "The previous compiler needed a solver for all 512 cases. On each target Metal now proves 162 locally and forwards the other 350 unchanged. "
+            "Of 512 cases without guards, Metal proves 162 locally and forwards 350 unchanged. "
             "The replacement program matched Python on 317 inputs per target. "
             f'An <a href="{SOURCE}docs/word-replay.md#replacing-bits-with-arithmetic">independent Lean replay</a> checked both modules against a separate XOR rule and rejected six altered modules with repaired checksums.</p>'
+            f'<p>With <a href="{SOURCE}docs/word-checks.md#arithmetic-under-a-guard">equality guards</a>, Metal now proves 98 of 450 additional cases per target. '
+            'The other 352 still go to the solver. A separate 65-bit arithmetic check agreed on 128 proofs and 128 counterexamples per target.</p>'
         ),
     )
     page = section(page, "synthesis", synthesis())

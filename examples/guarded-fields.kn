@@ -1,0 +1,5 @@
+fn join(x,y) req bit(x,y)==0 = x+y
+fn remove(x,y) req bit(x,y)==y = x-y
+fn main(x,y,m)=join(remove(x,bit(x,m)),bit(y,m))
+law insert(x,y,m)=main(x,y,m)==bor(bit(x,bnot(m)),bit(y,m))
+law undo(x,y,m)=main(main(x,y,m),x,m)==x
