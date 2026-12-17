@@ -482,6 +482,36 @@ def guarded_arithmetic():
                 yield src, query, error
 
 
+def selected_arithmetic():
+    # The unselected arm may overflow. Select at width 65 before
+    # checking signed range or masking, independently of Metal's XOR rule.
+    for i in range(64):
+        mask = literal(1 << i if i < 63 else -LIMIT)
+        kind, rel, error = ("law", "==", "E34") if i % 2 else ("never", "!=", "E35")
+        x, y = Term("x", "x"), Term("y", "y")
+        for op, fn, rhs, bits in (("+", "bvadd", literal(0), term("bor", x, y)),
+                                  ("-", "bvsub", y, term("bxor", x, y))):
+            guard = f"(= (bvand x y) {rhs.bv})"
+            left = "((_ sign_extend 1) x)"
+            total = f"({fn} {left} ((_ sign_extend 1) y))"
+            value = f"(ite {guard} {total} {left})"
+            for flip in (False, True):
+                def choose(arm):
+                    if flip:
+                        return f"(if bit(x,y)!={rhs.code} {{ x }} else {{ {arm} }})"
+                    return f"(if bit(x,y)=={rhs.code} {{ {arm} }} else {{ x }})"
+                expr = choose(f"x{op}y")
+                for valid in (True, False):
+                    goal = choose(bits.code) if valid else "x"
+                    expected = f"(ite {guard} {bits.bv} x)" if valid else "x"
+                    src = f"{kind} arm(x,y,z) req z=={mask.code} = bit({expr},z){rel}bit({goal},z)"
+                    low = f"((_ extract 63 0) {value})"
+                    query = (f"(assert (= z {mask.bv}))\n"
+                             f"(assert (or (distinct {value} ((_ sign_extend 1) {low})) "
+                             f"(distinct (bvand {low} z) (bvand {expected} z))))\n")
+                    yield src, query, error
+
+
 def masked_byte(start):
     def single(k):
         value = 1 << ((start+k) % 64)
@@ -562,16 +592,70 @@ class WordModels(unittest.TestCase):
                                if rows & (1 << j))
                     for body in (f"if {top}=={-LIMIT} {{ {value} }} else {{ 0 }}",
                                  f"if {top}!={-LIMIT} {{ 0 }} else {{ {value} }}"):
-                        src = "fn main(x,y)=" + body
-                        if safe:
-                            self.check(src, *flags, *LOCAL)
-                        else:
-                            self.fallback(src, *flags)
+                        # Check both the executable's fits obligation
+                        # and a separate law over the whole conditional.
+                        xor = f"bxor(bit(x,{-LIMIT}),bit(y,{-LIMIT}))"
+                        expected = body.replace(value, xor)
+                        for src in ("fn main(x,y)=" + body,
+                                    f"law compare(x,y)=({body})==({expected})"):
+                            if safe:
+                                self.check(src, *flags, *LOCAL)
+                            else:
+                                self.fallback(src, *flags)
                         counts[safe] += 1
             self.assertEqual(counts, {True: 28, False: 32})
 
     def test_field_guard_oracle(self):
         self.assertEqual(self.compare(list(guarded_arithmetic())), ["unsat", "sat"] * 128)
+
+    def test_selected_arithmetic(self):
+        self.assertEqual(self.compare(list(selected_arithmetic())), ["unsat", "sat"] * 256)
+
+    def test_selected_dependencies(self):
+        shared = "fn share(v,c)=bor(v,if c==0 { v } else { 0 })\n"
+        reserved = (EX / "reserve-bits.kn").read_text()
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            for src in (
+                reserved,
+                "fn main(x,y)=if bit(x,y)==0 { x+y } else { bor(x,y) }\n"
+                "law merge(x,y)=main(x,y)==bor(x,y)",
+                "fn main(x,y)=if bit(x,y)==0 { x+y } else { "
+                "if bit(x,y)==y { x-y } else { bxor(x,y) } }\n"
+                "law nested(x,y)=main(x,y)==bxor(x,y)",
+                "law arm(x,y)=if bit(x,y)==0 { x+y==bor(x,y) } else { true }",
+                "law either(x,y)=bit(x,y)!=0 || x+y==bor(x,y)",
+                shared + "law ok(x,y) req bit(x,y)==0 = share(x+y,bit(x,y))==bxor(x,y)",
+            ):
+                self.check(src, *flags)
+                self.check(src, *flags, *LOCAL)
+            # No mask from a previous assertion, arm or query may leak.
+            for src in (
+                reserved + "law later(x,y)=bit(x,y)==0 || x+y==bor(x,y)",
+                shared + "law bad(x,y)=share(x+y,bit(x,y))==bxor(x,y)",
+                "law arms(x,y)=(if bit(x,y)==0 { x+y } else { x+y })==bxor(x,y)",
+                "law arm(x,y)=if bit(x,y)==0 { x+y==bor(x,y) } else { x+y==bxor(x,y) }",
+                "law needs(x,y)=(if bit(x,y)==0 { x+y } else { x })>=x+y",
+                "law dead(x,y)=(if bit(x,y)==0 { 0 } else { bnot(bnot(x+y)) })=="
+                "(if bit(x,y)==0 { 0 } else { bxor(x,y) })",
+                # A concrete counterexample still replays the entire
+                # expression, including overflow in the unselected arm.
+                f"law overflow(x,y) req x=={-LIMIT} && y==x = (if bit(x,y)==0 {{ x+y }} else {{ x }})==0",
+                f"law borrow(x,y) req x==0 && y=={-LIMIT} = (if bit(x,y)==y {{ x-y }} else {{ x }})!=0",
+            ):
+                self.fallback(src, *flags)
+            # A min or max adds an ordering constraint of its own.
+            # Even when its result is discarded, both inputs are read
+            # by the path search. Test that edge independently.
+            for bound in ("min(x+y,0)", "max(0,x+y)"):
+                self.fallback("law bound(x,y)=bit((if bit(x,y)!=0 { 0 } else { "
+                              + bound + " }),0)==0", *flags)
+            # The final mask erases the value, but the computation
+            # is still a dependency. Neither operand may be dropped.
+            for live in ("bor(1,x+y)", "bor(x+y,1)", "min(x+y,0)", "max(0,x+y)",
+                         "(if x+y==0 { 0 } else { 0 })"):
+                self.fallback("law live(x,y)=(if bit(x,1)==0 { 0 } else { 0 })=="
+                              f"bit({live},0)", *flags)
 
     def test_field_paths(self):
         for cpu in PORTS:

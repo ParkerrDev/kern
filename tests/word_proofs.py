@@ -113,7 +113,8 @@ class WordProof(unittest.TestCase):
         checker = Path(shutil.which("lean")).resolve().with_name("leanchecker")
         fields = invoke(ROOT, *lean, "-o", self.work / "WordArithmetic.olean",
                         "proofs/WordArithmetic.lean", env=env)
-        for name in ("fields", "guarded_fields", "replace_bits"):
+        self.assertIn(b"'Kern.WordProof.demand_sound' does not depend on any axioms", fields.stdout)
+        for name in ("fields", "guarded_fields", "replace_bits", "reserve_release"):
             expected = f"'Kern.WordProof.{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"
             self.assertIn(expected.encode(), fields.stdout)
         replay = invoke(self.work, checker, "-v", "WordArithmetic", env=env)
@@ -272,6 +273,31 @@ class WordProof(unittest.TestCase):
                                  *flags, "-o", self.output, status=1)
                 self.assertEqual(json.loads(failure.stderr)["code"], "E47")
                 self.assertEqual(self.output.read_bytes(), reference.read_bytes())
+
+    def test_selected_instructions(self):
+        src = EX / "reserve-bits.kn"
+        for arch, (add, sub, _) in PAIRS.items():
+            flags = ("--target", arch, *LOCAL)
+            reference = self.work / f"reserve-{arch}"
+            self.build(src, flags, reference)
+            for i, form in enumerate(("asm", "bytes")):
+                program = src.read_text().replace("x+m", f'{form}.checked(x,m) "{add[i]}"')
+                program = program.replace("x-m", f'{form}.checked(x,m) "{sub[i]}"')
+                self.src.write_text(program)
+                self.compare(self.src, flags, reference)
+                for guard in ("bit(x,m)==0", "bit(x,m)==m"):
+                    self.src.write_text(program.replace(guard, "bit(x,m)==x", 1))
+                    failure = invoke(self.work, ROOT / "kern-cross", "--json", "build", self.src,
+                                     *flags, "-o", self.output, status=1)
+                    self.assertEqual(json.loads(failure.stderr)["code"], "E47")
+                    self.assertEqual(self.output.read_bytes(), reference.read_bytes())
+            # Cover both branches, including cases where eagerly
+            # evaluating the busy arm's unused sum would overflow.
+            for x, y, mask in answers():
+                for request in (mask, y & ~x):
+                    result = invoke(self.work, *PORTS[arch], reference, str(x), str(request))
+                    expected = x if x & request else x | request
+                    self.assertEqual(result.stdout, f"{expected}\n".encode(), (arch, x, request))
 
     def test_guarded_instructions(self):
         src = EX / "guarded-fields.kn"

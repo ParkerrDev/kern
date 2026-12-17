@@ -867,9 +867,11 @@ o_shift: .quad 0
     xor r8d,r8d
     mov r13d,offset o_code
     mov r12,r14
+    mov r15,r14                    # earliest sum or difference on this path
 .Ls_scan:
     cmp r13,r12
     je .Ls_ready
+    mov byte ptr [r13],0             # temporary demand bit until row evaluation
     mov rdx,[r13+16]
     mov ecx,offset .Lw_and
     cmp edx,offset o_band
@@ -885,10 +887,10 @@ o_shift: .quad 0
     je .Ls_slot
     mov ecx,offset .Lw_add
     cmp edx,offset o_field_add
-    je .Ls_slot
+    je .Ls_field
     mov ecx,offset .Lw_sub
     cmp edx,offset o_field_sub
-    je .Ls_slot
+    je .Ls_field
     cmp edx,offset o_min
     je .Ls_extreme
     cmp edx,offset o_max
@@ -908,11 +910,62 @@ o_shift: .quad 0
     mov r10d,64
     call .Ls_need
     mov ecx,offset .Lw_advance
+    jmp .Ls_slot
+.Ls_field:
+    cmp r15,r13
+    cmova r15,r13
 .Ls_slot:
     mov [r13+O_PROJECT],rcx
     add r13,O_SIZE
     jmp .Ls_scan
+
+# Operands precede uses. Before a sum or difference, no operand can
+# depend on arithmetic. This also excludes input and literal slots.
+.Ls_use_pair:
+    cmp rcx,r15
+    jb .Ls_use
+    mov byte ptr [rcx],1
+.Ls_use:
+    cmp rax,r15
+    jb 1f
+    mov byte ptr [rax],1
+1:  ret
+
+# Start from every required comparison and fits obligation. A shared
+# slot stays live if any consumer needs it. Follow only the selected
+# integer arm, whose guard was separately required by .Ls_select.
 .Ls_ready:
+    cmp r13,r15
+    je .Ls_rows
+    sub [o_work],r11
+    jc o_fallback
+.Ls_backward:
+    sub r13,O_SIZE
+    mov rdx,[r13+16]
+    cmp byte ptr [r13],0
+    jne .Ls_live
+    cmp edx,offset o_field_add
+    je 1f
+    cmp edx,offset o_field_sub
+    jne .Ls_previous
+1:  mov qword ptr [r13+O_PROJECT],offset .Lw_advance
+    jmp .Ls_previous
+.Ls_live:
+    mov rax,[r13+24]
+    mov rcx,[r13+32]
+    cmp edx,offset o_select
+    je 1f
+    # Word NOT has the same slot in both operand fields.
+    call .Ls_use_pair
+    jmp .Ls_previous
+1:  mov rax,rcx
+    cmp qword ptr [r13+O_PROJECT],offset .Ls_else
+    cmove rax,[r13+40]
+    call .Ls_use
+.Ls_previous:
+    cmp r13,r15
+    ja .Ls_backward
+.Ls_rows:
     # Stack areas hold the admissible rows, losing bits and back links.
     # Restore RSP before a normal return. Fallback restores o_stack.
     sub rsp,O_SCRATCH
@@ -948,6 +1001,7 @@ o_shift: .quad 0
 .Ls_extreme:
     mov rax,[r13+24]
     mov rcx,[r13+32]
+    call .Ls_use_pair
     cmp edx,offset o_max
     je 1f
     xchg rax,rcx
@@ -1055,6 +1109,7 @@ o_shift: .quad 0
     jz .Ls_conflict
     ret
 .Ls_fits:
+    call .Ls_use
     # Checked again by .Lw_bounds after collecting every asserted fact.
     test esi,esi
     jnz .Ls_conflict
@@ -1069,7 +1124,10 @@ o_shift: .quad 0
     ret
 
 .Ls_atom:
-    cmp edx,offset o_eq
+    cmp qword ptr [rax+8],0
+    jne 1f
+    call .Ls_use_pair
+1:  cmp edx,offset o_eq
     je .Ls_equality
     cmp edx,offset o_ne
     jne .Ls_order

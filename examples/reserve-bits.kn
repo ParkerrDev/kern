@@ -1,0 +1,6 @@
+fn main(x,m)=if bit(x,m)==0 { x+m } else { x }
+fn release(x,m)=if bit(x,m)==m { x-m } else { x }
+law reserve(x,m) req bit(x,m)==0 = main(x,m)==bor(x,m)
+law busy(x,m) req bit(x,m)!=0 = main(x,m)==x
+law undo(x,m) req bit(x,m)==0 = release(main(x,m),m)==x
+law repeat(x,m)=main(main(x,m),m)==main(x,m)

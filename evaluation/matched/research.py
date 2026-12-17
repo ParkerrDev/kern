@@ -372,7 +372,9 @@ def render(page, data, status=False):
             "The replacement program matched Python on 317 inputs per target. "
             f'An <a href="{SOURCE}docs/word-replay.md#replacing-bits-with-arithmetic">independent Lean replay</a> checked both modules against a separate XOR rule and rejected six altered modules with repaired checksums.</p>'
             f'<p>With <a href="{SOURCE}docs/word-checks.md#arithmetic-under-a-guard">equality guards</a>, Metal now proves 98 of 450 additional cases per target. '
-            'The other 352 still go to the solver. A separate 65-bit arithmetic check agreed on 128 proofs and 128 counterexamples per target.</p>'
+            'The other 352 still go to the solver. A separate 65-bit arithmetic check agreed on 128 proofs and 128 counterexamples per target. '
+            f'For <a href="{SOURCE}docs/word-checks.md#arithmetic-in-one-arm">arithmetic inside a conditional</a>, '
+            'Metal handled all 512 claims per target that the previous compiler forwarded. It proved 256 and returned 256 counterexamples.</p>'
         ),
     )
     page = section(page, "synthesis", synthesis())

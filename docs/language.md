@@ -1284,6 +1284,8 @@ Run `./metal check examples/toggle.kn`. Change the 1 in the last line to 0 and t
 
 To [replace a bit field](word-checks.md#replacing-a-bit-field), use `x-bit(x,m)+bit(y,m)`. The result takes bits selected by `m` from `y` and all other bits from `x`. In a live word query, Metal can check sums of disjoint words and differences that remove only set bits. At each bit, including the sign bit, Metal checks every row admitted by earlier equalities before using XOR for either result. For example, [`req bit(x,y)==0`](word-checks.md#arithmetic-under-a-guard) permits `x+y` and `req bit(x,y)==y` permits `x-y`. A possible carry or borrow keeps the original solver path. Try `./metal check examples/replace-bits.kn`.
 
+A guard can also appear inside an `if`. In the [reservation example](../examples/reserve-bits.kn), `if bit(x,m)==0 { x+m } else { x }` sets the requested bits only when they are all free. On the busy path the checker can [skip the unused addition](word-checks.md#arithmetic-in-one-arm). Other uses of the sum still require a proof.
+
 What if the mask can be any nonzero word? In [distinct.kn](../examples/distinct.kn), `req m!=0` requires at least one set bit somewhere in the mask. That bit changes in the output. The next law says two different inputs stay different when both use the same mask.
 
 ```metal

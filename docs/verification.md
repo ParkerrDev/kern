@@ -279,7 +279,9 @@ The `guarded` theorem in [WordWitness.lean](../proofs/WordWitness.lean) covers o
 
 [WordArithmetic.lean](../proofs/WordArithmetic.lean) proves that the earlier equalities in a word query can rule out a carry or borrow at each position. The [example](../examples/guarded-fields.kn) uses separate requirements to join disjoint fields and remove a subset of bits. The [checks and limits](word-checks.md#arithmetic-under-a-guard) include an independent signed overflow check.
 
-The [independent comparison](../tests/word_models.py) constructs 8,128 claims and matching pure bit-vector queries. It checks every returned model by fixing each input in the independent query. A substitute solver records any unexpected external call. The [measurements](word-checks.md) include unresolved checks and a non-bitwise control.
+For [arithmetic in one arm](word-checks.md#arithmetic-in-one-arm), `demand_sound` proves that a reverse scan retains all the operands needed by each required result. It assumes the dependencies for the selected path and a correct local rule for each retained operation. The [reservation example](../examples/reserve-bits.kn) checks four laws, including undo and repeated requests.
+
+The [independent comparison](../tests/word_models.py) constructs 8,640 claims and matching pure bit-vector queries. It checks every returned model by fixing each input in the independent query. A substitute solver records any unexpected external call. The [measurements](word-checks.md) include unresolved checks and a non-bitwise control.
 
 ## Startup checksums
 

@@ -88,8 +88,59 @@ theorem replace_bits (x y m : Word) :
   simp only [BitVec.getElem_and, BitVec.getElem_xor, BitVec.getElem_or, BitVec.getElem_not]
   cases x[i] <;> cases y[i] <;> cases m[i] <;> rfl
 
+/- Slots are numbered in evaluation order. On a fixed search path,
+   uses lists exactly the operands needed by a result. For a conditional
+   this includes the selected data arm. Guard comparisons, fits tests
+   and both sides of an ordering constraint are independently required. -/
+def demand (uses : Nat → Nat → Prop) : Nat → (Nat → Prop) → Nat → Prop
+  | 0, needed => needed
+  | n+1, needed => demand uses n (fun j => needed j ∨ (needed n ∧ uses n j))
+
+theorem retains (uses : Nat → Nat → Prop) (n : Nat) (needed : Nat → Prop) (i : Nat)
+    (h : needed i) : demand uses n needed i := by
+  induction n generalizing needed with
+  | zero => exact h
+  | succ n ih => exact ih _ (Or.inl h)
+
+/- Omitted slots can have arbitrary values. At each demanded slot the
+   caller must show that equal operands give the correct result, e.g.
+   by guarded_fields. A single reverse scan suffices even with sharing. -/
+theorem demand_sound {α : Type} (uses : Nat → Nat → Prop)
+    (earlier : ∀ i j, uses i j → j < i) (actual projected : Nat → α)
+    (n : Nat) (needed : Nat → Prop)
+    (step : ∀ i < n, demand uses n needed i →
+      (∀ j, uses i j → actual j = projected j) → actual i = projected i) :
+    ∀ i < n, needed i → actual i = projected i := by
+  induction n generalizing needed with
+  | zero => intro i hi; exact False.elim (Nat.not_lt_zero i hi)
+  | succ n ih =>
+    let next := fun j => needed j ∨ (needed n ∧ uses n j)
+    have smaller := ih next (fun i hi => step i (Nat.lt_succ_of_lt hi))
+    intro i hi wanted
+    rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hi) with below | rfl
+    · exact smaller i below (Or.inl wanted)
+    · apply step i hi (retains uses _ _ i wanted)
+      exact fun j read => smaller j (earlier i j read) (Or.inr ⟨wanted, read⟩)
+
+/- examples/reserve-bits.kn. Under the free-bit guard, the selected
+   addition and its inverse subtraction are exact signed operations. -/
+theorem reserve_release (x m : Word) (free : x &&& m = 0#64) :
+    (x ^^^ m).toInt = x.toInt + m.toInt ∧
+    (x ^^^ m) &&& m = m ∧ (x ^^^ m).toInt - m.toInt = x.toInt := by
+  have sum := disjoint_add x m free
+  refine ⟨sum, ?_, by omega⟩
+  apply BitVec.eq_of_getLsbD_eq
+  intro i _
+  have h := congrArg (fun v : Word => v.getLsbD i) free
+  simp only [BitVec.getLsbD_and, BitVec.getLsbD_zero] at h
+  rw [BitVec.getLsbD_and, BitVec.getLsbD_xor]
+  cases hx : x.getLsbD i <;> cases hm : m.getLsbD i <;>
+    first | rfl | simp [hx, hm] at h
+
 end Kern.WordProof
 
 #print axioms Kern.WordProof.fields
 #print axioms Kern.WordProof.guarded_fields
 #print axioms Kern.WordProof.replace_bits
+#print axioms Kern.WordProof.demand_sound
+#print axioms Kern.WordProof.reserve_release
