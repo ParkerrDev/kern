@@ -239,9 +239,8 @@ o_links: .skip 4*(1<<O_DIFFS)
 o_word_check:
     sub [o_work],r11
     jc o_fallback
-    # A specification can put a compound guard before the conditional
-    # it constrains. Select the path search for the whole live query.
-    cmp qword ptr [o_first_select],0
+    # Choose between complete formulas or words, never separate bits.
+    cmp qword ptr [o_first_branch],0
     jne .Ls_start
     mov r12,r14
     cmp ebp,O_REQUIRE
@@ -371,9 +370,15 @@ o_word_check:
     mov ecx,offset .Lw_xor
     jmp .Lw_slot
 .Lw_negated:
-    # A never claim reverses equality or inequality.
+    # A negated compound premise can require a separate search
+    # before the query containing its disjunctive conclusion.
     cmp rdi,offset o_code
     jb o_fallback
+    cmp qword ptr [rdi+16],offset o_not
+    je .Ls_start
+    cmp qword ptr [rdi+16],offset o_and
+    je .Ls_start
+    # A never claim reverses equality or inequality.
     cmp qword ptr [rdi+16],offset o_ne
     je 1f
     cmp qword ptr [rdi+16],offset o_eq
@@ -838,11 +843,11 @@ o_shift: .quad 0
     je .Ls_extreme
     cmp edx,offset o_max
     je .Ls_extreme
-    cmp edx,offset o_select
-    je .Ls_select
     # Keep original typed evaluators for whole-word replay.
     mov ecx,offset .Lw_advance
-    .irp op,eq,ne,lt,le,gt,ge,not,and,implies,fits
+    cmp edx,offset o_select
+    je .Ls_select
+    .irp op,eq,ne,lt,le,gt,ge,not,and,or,implies,fits
         cmp edx,offset o_\op
         je .Ls_slot
     .endr
@@ -868,8 +873,10 @@ o_shift: .quad 0
 # condition on the first path and its negation on the second. The
 # operands and the guard have already been scanned in expression order.
 .Ls_select:
-    cmp qword ptr [r13+8],0
-    jne o_fallback
+    # A Boolean result is required only when its enclosing formula
+    # needs it. Defer both the guard and arm to that same path.
+    cmp qword ptr [r13+8],1
+    je .Ls_slot
     call .Ls_choice
     mov esi,0
     setc sil
@@ -941,26 +948,53 @@ o_shift: .quad 0
     mov rdi,rax
     jmp .Ls_need
 1:  mov rcx,[rdi+32]
+    cmp edx,offset o_or
+    jne 1f
     test esi,esi
-    jnz 1f
-    cmp edx,offset o_and
-    je .Ls_pair
-    jmp .Ls_atom
-1:  cmp edx,offset o_implies
-    je .Ls_pair
-    cmp edx,offset o_and
-    jne .Ls_atom
-    # To refute a conjunction it suffices to refute either child.
+    jnz .Ls_pair                   # both children must be false
+    jmp .Ls_alternative
+1:  cmp edx,offset o_and
+    jne 2f
+    test esi,esi
+    jz .Ls_pair                    # both children must be true
+.Ls_alternative:
+    # A true OR or a false AND needs one child at the current polarity.
     call .Ls_choice
     cmovc rax,rcx
     mov rdi,rax
     jmp .Ls_need
+2:  cmp edx,offset o_select
+    je .Ls_boolean
+    cmp edx,offset o_implies
+    jne .Ls_atom
+    test esi,esi
+    jz o_fallback
+    xor edx,edx                    # a false implication needs a true premise
+    jmp .Ls_both
+.Ls_boolean:
+    # The arm keeps the requested polarity. The guard must be true
+    # for the first arm and false for the second, even under NOT.
+    call .Ls_choice
+    cmovc rcx,[rdi+40]
+    setc dl
+    movzx edx,dl
+    jmp .Ls_both
+.Ls_equivalent:
+    # A == B means if A then B else !B. A disequality has already
+    # reversed the requested polarity. Keep the right operand in RCX.
+    call .Ls_choice
+    setc dl
+    movzx edx,dl
+    xor esi,edx
+    jmp .Ls_both
 .Ls_pair:
+    mov edx,esi
+.Ls_both:
     push rcx
     push rsi
     push r10
     mov rdi,rax
-    xor esi,esi
+    mov esi,edx
     call .Ls_need
     pop r10
     pop rsi
@@ -992,7 +1026,7 @@ o_shift: .quad 0
     xor esi,1
 .Ls_equality:
     cmp qword ptr [rax+8],0
-    jne o_fallback
+    jne .Ls_equivalent
     test esi,esi
     jnz .Ls_distinct
     mov qword ptr [rdi+O_PROJECT],offset .Ls_match

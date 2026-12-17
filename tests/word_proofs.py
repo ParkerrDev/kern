@@ -102,7 +102,7 @@ class WordProof(unittest.TestCase):
         for name in ("feasible", "separate", "guarded", "paired", "pick_bits", "cover",
                      "bitmap_cover", "signed_order", "ordered_path",
                      "Branches.complete_scan", "Branches.next_path", "Branches.Formula.checked",
-                     "Branches.Formula.checked_conditional", "Branches.select_word",
+                     "Branches.Formula.checked_conditional", "Branches.Formula.equivalent", "Branches.select_word",
                      "Branches.checked_word", "Branches.peak_byte"):
             expected = f"'Kern.WordProof.{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"
             self.assertIn(expected.encode(), evidence.stdout)
@@ -177,6 +177,37 @@ class WordProof(unittest.TestCase):
                 self.assertIn(b"false", invoke(self.work, *flagged, status=1, env=env).stdout)
             finally:
                 path.write_bytes(original)
+
+        for arch in PORTS:
+            flags = ("--target", arch, *LOCAL, "--spec", EX / "specs/exclusive.kn")
+            self.build(EX / "exclusive.kn", flags, self.work / f"exclusive-{arch}")
+        shutil.copyfile(ROOT / "proofs/Exclusive.lean", self.work / "Exclusive.lean")
+        exclusive = (*lean, "Exclusive.lean")
+        check = invoke(self.work, *exclusive, "-o", "Exclusive.olean", env=env)
+        self.assertIn(b"'Kern.Exclusive.images' depends on axioms: [propext]", check.stdout)
+        self.assertIn(b"'Kern.Exclusive.exact_result' depends on axioms: "
+                      b"[propext, Quot.sound]", check.stdout)
+        replay = invoke(self.work, checker, "-v", "Exclusive", env=env)
+        self.assertIn(b"replaying Exclusive", replay.stdout + replay.stderr)
+        # Flip only the final comparison, then separately move the branch.
+        for arch, mutations in (
+            ("x86_64", (("0f95c0", "0f94c0", 3), ("0f840c000000", "0f840d000000", 1))),
+            ("aarch64", (("e0079f9a", "e0179f9a", 3), ("03000014", "04000014", 1))),
+        ):
+            path = self.work / f"exclusive-{arch}"
+            original = path.read_bytes()
+            end = int.from_bytes(original[24:32], "little")
+            code = original[176:end]
+            for pattern, wrong, count in mutations:
+                self.assertEqual(code.count(bytes.fromhex(pattern)), count)
+                before, _, after = code.rpartition(bytes.fromhex(pattern))
+                changed = before + bytes.fromhex(wrong) + after
+                try:
+                    path.write_bytes(original[:176] + changed + original[end:])
+                    result = invoke(self.work, *exclusive, status=1, env=env)
+                    self.assertIn(b"false", result.stdout)
+                finally:
+                    path.write_bytes(original)
 
     def test_native_answers(self):
         for arch, prefix in PORTS.items():

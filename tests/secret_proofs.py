@@ -14,7 +14,7 @@ from listing_proofs import ROOT, CONTRACT, digest, need, run
 PINS = {
     "native/task/codecs-aarch64.s": "d44baaf22d42030e385e8b8ca4f26605e4269c755146f2bbb836346ab98215f1",
     "native/task/codecs-x86_64.s": "57d9db6efee195e5cf75ec8fcd3b8ac46988cbd9be76892e373dbfd07066f123",
-    "src/bitwise.s": "b08d13e742299556c6a9b8f9f4e20210947fd8f578cef3c58b4c9cfeeb54f4ec",
+    "src/bitwise.s": "3d1b32823ab11b25f4f2070ded3c0d2f3467f9fcb3a4d289d88abd6cb4754cf0",
     "src/geometry.s": "0ac0679ae7575a67ab06efc73da3b36efbf7e76a6b8e1558d33478798ab6f6eb",
     "src/icons.s": "0aad8a1a5af2a1caa5ab1c8208605325572cbaa932fea672a18818669fd2255a",
     "src/mesh.s": "e5181ba452ef1669c9f92cecfad5e7b75ceaf96fee110e01b98a5b482cd7c1d3",
@@ -35,7 +35,7 @@ PINS = {
     "src/layout.s": "5574e36808f93404a9daa5d602bfb348727673597c042007b459e12c7788473a",
     "src/layout_native.s": "7af350789523fb1f463075971660816a2b64a094d2a27d4ef96e834ec0229cce",
     "src/sequences.s": "ca186238a95b4531f2fb535ac0f8797b95a7d58296c92d6764786b9ee7715d1d",
-    "src/order.s": "c080e02514e0af08f7fd64a04669eb74fdd77eac342e599e681ca6890d73e6fd",
+    "src/order.s": "5697bc28be79bbe70ad1da535caef57ccdfcb6ed3570399246bd546af393f8ce",
     "src/kern.s": "49e31558f34dd65837e924e06b78cc56f20a3995cf79ef67f253dc8b8ac50f40",
     "src/symbols.s": "a0dd681826807f0b4c2d72478f98cabe9afc8ea96a4164e74b618eceb73f1599",
     "src/function.s": "cc68b8e3a63b08eb2d0c9fdac34a6fc26a8b209c89a827b9d1de5f4e504ad76d",

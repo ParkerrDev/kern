@@ -279,7 +279,7 @@ def render(page, data, status=False):
         page,
         "proofs",
         (
-            f'<p>The <a href="{SOURCE}docs/word-checks.md#independent-checks">word checker</a> now handles integer conditionals. '
+            f'<p>The <a href="{SOURCE}docs/word-checks.md#independent-checks">word checker</a> handles disjunctions, Boolean comparisons and integer and Boolean conditionals. '
             f"The test suite compares {claims:,} claims per target with an independent bit-vector model and replays {replays:,} counterexamples across both targets. "
             "This checks the modeled operations. It does not verify the entire compiler.</p>"
         ),

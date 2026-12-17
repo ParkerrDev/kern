@@ -1,0 +1,1 @@
+spec(x) = if bit(x,3)==1 || bit(x,3)==2 { out==1 } else { out==0 }

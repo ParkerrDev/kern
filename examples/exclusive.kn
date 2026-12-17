@@ -1,0 +1,1 @@
+fn main(x) = if (bit(x,1)!=0)!=(bit(x,2)!=0) { 1 } else { 0 }

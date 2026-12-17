@@ -600,6 +600,8 @@ inductive Formula (E : Type) where
   | atom (p : E → Prop)
   | neg (f : Formula E)
   | both (l r : Formula E)
+  | either (l r : Formula E)
+  | select (guard yes no : Formula E)
 
 namespace Formula
 variable {E : Type}
@@ -608,6 +610,8 @@ def eval : Formula E → E → Prop
   | atom p, e => p e
   | neg f, e => ¬f.eval e
   | both l r, e => l.eval e ∧ r.eval e
+  | either l r, e => l.eval e ∨ r.eval e
+  | select g y n, e => (g.eval e ∧ y.eval e) ∨ (¬g.eval e ∧ n.eval e)
 
 def lower : Formula E → Bool → ((E → Prop) → Branches) → Branches
   | atom p, true, k => k p
@@ -616,6 +620,12 @@ def lower : Formula E → Bool → ((E → Prop) → Branches) → Branches
   | both l r, true, k =>
     l.lower true fun a => r.lower true fun b => k (fun e => a e ∧ b e)
   | both l r, false, k => .fork (l.lower false k) (r.lower false k)
+  | either l r, true, k => .fork (l.lower true k) (r.lower true k)
+  | either l r, false, k =>
+    l.lower false fun a => r.lower false fun b => k (fun e => a e ∧ b e)
+  | select g y n, want, k =>
+    .fork (g.lower true fun a => y.lower want fun b => k (fun e => a e ∧ b e))
+          (g.lower false fun a => n.lower want fun b => k (fun e => a e ∧ b e))
 
 private theorem preserves (f : Formula E) (want : Bool)
     (k : (E → Prop) → Branches) (prior : E → Prop)
@@ -640,6 +650,45 @@ private theorem preserves (f : Formula E) (want : Bool)
         Bool.false_eq_true, ↓reduceIte]
       rw [← exists_or]
       exact exists_congr fun e => by grind
+
+  | either l r hl hr =>
+    cases want with
+    | true =>
+      simp only [lower, feasible, hl true k prior ok, hr true k prior ok, eval, ↓reduceIte]
+      rw [← exists_or]
+      exact exists_congr fun e => by grind
+    | false =>
+      simp only [lower, eval, Bool.false_eq_true, ↓reduceIte]
+      rw [hl false _ (fun e => prior e ∧ ¬r.eval e)]
+      · exact exists_congr fun e => by grind
+      intro a
+      rw [hr false _ (fun e => prior e ∧ a e)]
+      · simp [and_assoc, and_left_comm, and_comm]
+      · intro b
+        simp [ok, and_assoc]
+  | select g y n hg hy hn =>
+    simp only [lower, feasible, eval]
+    rw [hg true _ (fun e => prior e ∧ (if want then y.eval e else ¬y.eval e)),
+        hg false _ (fun e => prior e ∧ (if want then n.eval e else ¬n.eval e))]
+    · rw [← exists_or]
+      exact exists_congr fun e => by cases want <;> grind
+    · intro a
+      rw [hn want _ (fun e => prior e ∧ a e)]
+      · simp [and_assoc, and_left_comm, and_comm]
+      · intro b
+        simp [ok, and_assoc]
+    · intro a
+      rw [hy want _ (fun e => prior e ∧ a e)]
+      · simp [and_assoc, and_left_comm, and_comm]
+      · intro b
+        simp [ok, and_assoc]
+
+/- In the true arm the right operand keeps the required polarity.
+   In the false arm it flips. Inequality negates the whole formula. -/
+theorem equivalent (a b : Formula E) (e : E) :
+    (select a b (neg b)).eval e ↔ (a.eval e ↔ b.eval e) := by
+  simp only [eval]
+  grind
 
 /- The caller supplies the atomic predicates and the common premises.
    A failed implication uses its antecedent as an additional premise. -/
@@ -702,3 +751,4 @@ end Kern.WordProof
 #print axioms Kern.WordProof.Branches.checked_word
 #print axioms Kern.WordProof.Branches.peak_byte
 #print axioms Kern.WordProof.Branches.Formula.checked_conditional
+#print axioms Kern.WordProof.Branches.Formula.equivalent

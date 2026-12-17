@@ -38,7 +38,7 @@ o_declared: .quad 0
 o_calls: .quad 0
 o_pivot: .skip 8*O_ARGS
 o_first_word: .quad 0
-o_first_select: .quad 0
+o_first_branch: .quad 0
 word_used: .byte 0
 o_proved_word: .byte 0
 .balign 8
@@ -198,9 +198,9 @@ o_command:
     cmp r14,[o_first_word]
     ja 1f
     mov qword ptr [o_first_word],0
-1:  cmp r14,[o_first_select]
+1:  cmp r14,[o_first_branch]
     ja 2f
-    mov qword ptr [o_first_select],0
+    mov qword ptr [o_first_branch],0
 2:  mov rcx,[o_saved+rax+8]
     mov [r12],rcx
     jmp o_command
@@ -532,6 +532,14 @@ o_constant:
     mov rsi,[rbx+16]
     mov rbx,rbp
     mov rbp,rax
+    test ecx,ecx
+    jz .Lo_close
+    cmp edi,offset o_or
+    je .Lo_branch
+    cmp edi,offset o_eq
+    je .Lo_branch
+    cmp edi,offset o_ne
+    je .Lo_branch
     jmp .Lo_close
 .Lo_median:
     call o_term
@@ -565,10 +573,13 @@ o_constant:
     mov rsi,[rbp+8]
     cmp rsi,[rdx+8]
     jne o_fallback
-    cmp qword ptr [o_first_select],0
-    jne 1f
-    mov [o_first_select],r14
-1:  mov edi,offset o_select
+    mov edi,offset o_select
+.Lo_branch:
+    # Route the entire live word query through the path search, even
+    # when a compound premise precedes the first choice in the script.
+    cmp qword ptr [o_first_branch],0
+    jne .Lo_close
+    mov [o_first_branch],r14
     jmp .Lo_close
 .Lo_not:
     call o_term

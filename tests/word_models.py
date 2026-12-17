@@ -359,6 +359,34 @@ def signed_conditionals():
             yield signed_case([], (both, "==", nested), never)
 
 
+def boolean_cases():
+    # Rotate independent predicates through every bit, including the
+    # sign bit. Use whole formulas for both arms in the BV oracle.
+    for i in range(64):
+        m = literal(1 << i if i < 63 else -LIMIT)
+        zero = literal(0).bv
+        p = Term(f"bit(x,{m.code})!=0", f"(distinct (bvand x {m.bv}) {zero})")
+        q = Term(f"bit(y,{m.code})==0", f"(= (bvand y {m.bv}) {zero})")
+        r = Term("z<0", f"(bvslt z {zero})")
+        left = Term(f"({p.code} || {q.code})", f"(or {p.bv} {q.bv})")
+        right = Term(f"(if {r.code} {{ {p.code} }} else {{ {q.code} }})",
+                     f"(ite {r.bv} {p.bv} {q.bv})")
+        same = Term(f"(({r.code} && {p.code}) || (z>=0 && {q.code}))",
+                    f"(or (and {r.bv} {p.bv}) (and (bvsge z {zero}) {q.bv}))")
+        for never in (False, True):
+            for op in ("==", "!="):
+                yield signed_case([], (right, op, same), never)
+                yield signed_case([], (left, op, right), never)
+            # Only the right alternative can refute this implication.
+            for last in (q, r):
+                goal = f"if {p.code} {{ {p.code} || {r.code} }} else {{ {last.code} }}"
+                expr = f"(ite {p.bv} (or {p.bv} {r.bv}) {last.bv})"
+                kind, error = ("never", "E35") if never else ("law", "E34")
+                source = f"{kind} test(x,y,z) req {left.code} = {goal}\n"
+                refute = expr if never else f"(not {expr})"
+                yield source, f"(assert {left.bv})\n(assert {refute})\n", error
+
+
 def signed_calls():
     # Three separate calls, with a different short-circuit guard on each.
     # Flip a bit in exactly one upper bound, or leave all three intact.
@@ -709,6 +737,188 @@ class WordModels(unittest.TestCase):
         results = self.compare(list(signed_calls()))
         self.assertEqual(results, (["unsat"] * 2 + ["sat"] * 6) * 64)
 
+    def test_boolean_cases(self):
+        results = self.compare(list(boolean_cases()))
+        self.assertEqual(Counter(results), {"sat": 576, "unsat": 192})
+
+    def test_whole_formulas(self):
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            for source in (
+                "law branch(x) req bit(x,1)>0 || x<0 = x!=0",
+                "law right(x) req bit(x,0)!=0 || x==7 = x==7",
+                "law nested(x) req !(!(bit(x,1)!=0)) = x<0 || x>0",
+                "law negative(x) req !(bit(x,1)==0 && bit(x,2)==0) = bit(x,3)!=0",
+                "law split(x) = bit(x,1)==0 || bit(x,1)==1",
+                "law flags(x,y) req bit(x,3)==0 || bit(bxor(x,y),5)!=5 = "
+                "bit(x,3)==0 || bit(bxor(x,y),5)!=5",
+                "law inner(x) = if (if bit(x,1)==0 { x<=0 || x>0 } else { false }) "
+                "{ bit(x,1)==0 } else { x!=0 }",
+                "never inverted(x) = if bit(x,1)==0 { x==1 } else { x==0 }",
+            ):
+                self.check(source, *flags)
+                self.check(source, *flags, *LOCAL)
+            for source, violates in (
+                ("law boolean(x) = (if bit(x,1)==0 { true } else { false })",
+                 lambda x: x & 1),
+                ("law either(x) = (if bit(x,1)==0 || x<0 { 0 } else { 1 })==0",
+                 lambda x: x >= 0 and x & 1),
+                ("law disjunction(x)=bxor(x,0)==0 || x==-1", lambda x: x not in (0, -1)),
+                ("law equality(x)=(bxor(x,0)==0)==(x==-1)", lambda x: x in (0, -1)),
+                ("law last(x) req bit(x,1)==0 || x==1 = bit(x,1)==0", lambda x: x == 1),
+            ):
+                event = self.check(source, *flags, status=1)
+                self.assertEqual(event["code"], "E34")
+                self.assertTrue(violates(parse_model(event["model"])["x"]), source)
+            event = self.check("law logic(x,y) = min(bit(x,-1),y)==x || max(x,y)==y",
+                               *flags, status=1)
+            self.assertEqual(event["code"], "E34")
+            values = parse_model(event["model"])
+            self.assertGreater(values["x"], values["y"])
+            for source in (
+                "law empty(x) req bit(x,0)!=0 || x!=x = x==0",
+                "law unbounded(x:int) req bit(x,1)==0 || x<0 = x!=1",
+                "law later(x) = bit(x,1)==0 || bit(x,1)==1\n"
+                "law ordinary(x) = bxor(x,1)!=x && bxor(x,0)==x",
+                "law large(x) = bit(x,1)==0 || " + " || ".join(f"x=={i}" for i in range(6)),
+            ):
+                self.fallback(source, *flags)
+
+    def test_disjunction_call(self):
+        src = ("fn payload(x) req x>0 = bit(x,255)\n"
+               "law safe(x) = bit(x,1)==0 || x<0 || payload(x)>=0")
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            self.check(src, *flags)
+            self.check(src, *flags, *LOCAL)
+            event = self.check(src.replace("x<0", "x>0"), *flags, status=1)
+            self.assertEqual((event["code"], event["line"]), ("E32", 2))
+            x = parse_model(event["model"])["x"]
+            self.assertTrue(x < 0 and x & 1)
+
+    def test_nested_formulas(self):
+        # Truth tables over all eight assignments to three independent
+        # bits. Bit k of each table is its result on assignment k.
+        rng = random.Random(1337418)
+        masks = (1, 1 << 31, -LIMIT)
+        atoms = [(f"(bit(x,{mask})!=0)", table)
+                 for mask, table in zip(masks, (0xaa, 0xcc, 0xf0), strict=True)]
+
+        def formula(depth):
+            if depth == 0:
+                return rng.choice(atoms)
+            a, left = formula(depth-1)
+            if rng.random() < 0.25:
+                return f"(!{a})", 255 ^ left
+            b, right = formula(rng.randrange(depth))
+            op = rng.choice(("==", "!=", "||", "&&", "if", "if"))
+            if op == "if":
+                c, other = formula(rng.randrange(depth))
+                value = (left & right) | ((255 ^ left) & other)
+                return f"(if {a} {{ {b} }} else {{ {c} }})", value
+            values = {"==": 255 ^ left ^ right, "!=": left ^ right,
+                      "||": left | right, "&&": left & right}
+            return f"({a}{op}{b})", values[op]
+
+        counts = {cpu: Counter() for cpu in PORTS}
+        for _ in range(1800):
+            guard, allowed = formula(rng.randrange(3))
+            goal, table = formula(rng.randrange(1, 5))
+            kind = rng.choice(("law", "never"))
+            src = f"{kind} foo(x) req {guard} = {goal}"
+            bad = allowed & (table if kind == "never" else 255 ^ table)
+            self.src.write_text(src)
+            for cpu in PORTS:
+                flags = ("--target", cpu)
+                self.forwarded.unlink(missing_ok=True)
+                result = subprocess.run([self.cross, "--json", "check", self.src, *flags],
+                                        cwd=self.work, capture_output=True, timeout=10)
+                event = json.loads(result.stderr)
+                if self.forwarded.exists():
+                    self.assertEqual((result.returncode, event["code"]), (1, "E40"))
+                    script = invoke(self.work, self.cross, "smt", self.src, *flags).stdout
+                    self.assertEqual(self.forwarded.read_bytes(), script)
+                    outcome = "forwarded_bad" if bad else "forwarded_valid"
+                    counts[cpu][outcome if allowed else "empty"] += 1
+                    continue
+                self.assertTrue(allowed, src)
+                self.assertEqual(result.returncode, int(bool(bad)), src)
+                if not bad:
+                    self.assertTrue(event["success"], src)
+                    counts[cpu]["valid"] += 1
+                    continue
+                self.assertEqual(event["code"], "E34" if kind == "law" else "E35", src)
+                x = parse_model(event["model"])["x"]
+                k = sum(1 << i for i, mask in enumerate(masks) if x & mask)
+                self.assertTrue(bad & (1 << k), src)
+                counts[cpu][event["code"]] += 1
+        for cpu in PORTS:
+            self.assertEqual(counts[cpu], {"valid": 222, "E34": 644, "E35": 677,
+                                           "forwarded_bad": 177, "forwarded_valid": 21,
+                                           "empty": 59})
+
+    def test_boolean_choice_limit(self):
+        # A balanced formula reaches the choice limit before the parser
+        # depth limit. The first path already witnesses a false never.
+        def tree(n):
+            if n == 1:
+                return "(bit(x,1)==0 || bit(x,1)==1)"
+            return f"({tree(n//2)} && {tree(n-n//2)})"
+
+        for cpu in PORTS:
+            src = "never counter(x) req {} = bit(x,1)==0"
+            event = self.check(src.format(tree(64)), "--target", cpu, status=1)
+            self.assertEqual(event["code"], "E35")
+            self.assertEqual(parse_model(event["model"])["x"] & 1, 0)
+            self.fallback(src.format(tree(65)), "--target", cpu)
+
+    def test_boolean_premises(self):
+        values = [sum(bits) for bits in itertools.product((0, 1), (0, 1 << 31), (0, -LIMIT))]
+        mask = 1 | (1 << 31) | -LIMIT
+        counts = Counter()
+        for a, b, c in itertools.product(values, repeat=3):
+            allowed = [x for x in values if x & a or x & b]
+            bad = [x for x in allowed if not x & c]
+            counts["empty" if not allowed else "false" if bad else "valid"] += 1
+            # A true first predicate must not constrain the second one.
+            for guard in (f"bit(x,{a})!=0 || bit(x,{b})!=0",
+                          f"if bit(x,{a})==0 {{ bit(x,{b})!=0 }} else {{ true }}"):
+                source = f"law checkmask(x) req ({guard}) = bit(x,{c})!=0"
+                for cpu in PORTS:
+                    if not allowed:
+                        self.fallback(source, "--target", cpu)
+                    elif bad:
+                        event = self.check(source, "--target", cpu, status=1)
+                        self.assertEqual(event["code"], "E34")
+                        self.assertIn(parse_model(event["model"])["x"] & mask, bad, source)
+                    else:
+                        self.check(source, "--target", cpu)
+        self.assertEqual(counts, {"empty": 8, "valid": 117, "false": 387})
+
+    def test_exclusive_flags(self):
+        src = (EX / "exclusive.kn").read_text()
+        output = self.work / "exclusive"
+        cases = [*range(256), -LIMIT, -LIMIT+1, -LIMIT+2, -3, -2, -1, LIMIT-1]
+        for cpu, prefix in PORTS.items():
+            flags = ("--target", cpu, "--spec", EX / "specs/exclusive.kn")
+            self.check(src, *flags)
+            invoke(self.work, self.cross, "build", self.src, *flags, *LOCAL, "-o", output)
+            for x in cases:
+                result = invoke(self.work, *prefix, output, str(x))
+                self.assertEqual(int(result.stdout), int(x & 3 in (1, 2)))
+            original = output.read_bytes()
+            for op, evaluate in (("==", operator.eq), ("||", operator.or_), ("&&", operator.and_)):
+                wrong = src.replace(")!=(", f"){op}(")
+                event = self.check(wrong, *flags, status=1)
+                self.assertEqual(event["code"], "E34")
+                values = parse_model(event["model"])
+                x, out = values["x"], values["out"]
+                self.assertEqual(out, int(evaluate(bool(x & 1), bool(x & 2))))
+                self.assertNotEqual(out, int(x & 3 in (1, 2)))
+                invoke(self.work, self.cross, "build", self.src, *flags, "-o", output, status=1)
+                self.assertEqual(output.read_bytes(), original)
+                self.assertFalse(self.forwarded.exists())
+
     def test_signed_conditionals(self):
         results = self.compare(list(signed_conditionals()))
         self.assertEqual(Counter(results), {"sat": 704, "unsat": 704})
@@ -772,8 +982,8 @@ class WordModels(unittest.TestCase):
                 "law empty(x) req (if bit(x,1)==0 { bit(x,1) } else { 0 })!=0 = x==0",
                 "law wide(x:int) = (if bit(x,1)==0 { x } else { 0 })==x",
                 "law unproved(x) = (if bit(x,1)==0 { x } else { x+1 })==x",
-                "law boolean(x) = (if bit(x,1)==0 { true } else { false })",
-                "law either(x) = (if bit(x,1)==0 || x<0 { 0 } else { 1 })==0",
+                "law boolean(x) = (if bit(x,1)==0 { x+1>0 } else { false })",
+                "law either(x) = (if bit(x,1)==0 || x+1<0 { 0 } else { 1 })==0",
                 call + good.replace("if x>=0", "if x<0"),
                 # Popping the first law must not change how the next query is handled.
                 chain(1) + "\nlaw later(x) = bxor(x,1)!=x && bxor(x,0)==x",
@@ -831,7 +1041,7 @@ class WordModels(unittest.TestCase):
             for source in (
                 "law empty(x,y) req min(bit(x,255),y)>255 = bit(x,255)==255",
                 "law unbounded(x:int,y) = min(bit(x,1),y)<=y",
-                "law logic(x,y) = min(bit(x,-1),y)==x || max(x,y)==y",
+                "law logic(x,y) = min(bit(x,-1),y)==x || max(x,y+1)==y",
                 "law wider(x,y) = max(bit(x,1),y+1)>=0",
                 # Six selections plus a comparison exceed the relation limit.
                 # Four with eight inputs fit that limit but exhaust the work budget.
@@ -1081,7 +1291,7 @@ class WordModels(unittest.TestCase):
                 "law impossible(x) req bit(x,1)>1 = x!=x",
                 "law outside(x:int) req bit(x,1)>=0 = x<=9223372036854775807",
                 "law wider(x) req bit(x,1)>0 = x+1>x",
-                "law branch(x) req bit(x,1)>0 || x<0 = x!=0",
+                "law branch(x) req bit(x,1)>0 || x+1<0 = x!=0",
                 "law seven(x) req bit(x,1)>=0 && x>=0 && x>=0 && x>=0 && x>=0 && x>=0 = x>=0",
             ):
                 self.fallback(source, *flags)
@@ -1120,7 +1330,7 @@ class WordModels(unittest.TestCase):
             "law weak(x:int) req bxor(x,0)!=0 = x==-1",
             "law unsupported(x,y) req bit(x,3)!=0 && bit(y,1)!=0 = bit(x+y,1)==0",
             "law earlier(x) req bit(x,1)!=0 = bit(x,1)==1 law later(x)=x<5",
-            "law disjunction(x)=bxor(x,0)==0 || x==-1",
+            "law disjunction(x)=bxor(x,0)==0 || x+1==-1",
             "law vacuous(x) req bit(x,0)==1 = bxor(x,x)==0",
             "law impossible(x) req bit(x,1)==0 && bit(x,1)!=0 = bxor(x,x)==0",
             "law outside(x,y:int) req bit(x,3)!=0 && bit(bxor(x,y),5)!=5 = bit(x,3)!=0",
