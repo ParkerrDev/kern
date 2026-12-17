@@ -18,6 +18,34 @@ A single position where equality is impossible can prove that two words must dif
 
 Run `./metal check examples/distinct.kn` to check [three laws](../examples/distinct.kn) with a single inequality in the premises. In the first, a nonzero mask must change its input. Try to make the output equal the input. This forces the mask to zero at every position. There is no position left to satisfy `m!=0`. In contrast, if only the low eight bits of the output have to match, a mask of 256 works.
 
+## Replacing a bit field
+
+To replace the low four bits of 45 with the low four bits of 26, remove 13 and add 10. The result is 42. The same [program](../examples/replace-bits.kn) works with any signed mask, including one that selects the sign bit.
+
+```metal
+fn main(x,y,m)=x-bit(x,m)+bit(y,m)
+law replace(x,y,m)=main(x,y,m)==bor(bit(x,bnot(m)),bit(y,m))
+law restore(x,y,m)=main(main(x,y,m),x,m)==x
+```
+
+```sh
+make -j1 cross
+./metal-cross build examples/replace-bits.kn --order --no-solver -o build/replace-bits
+./build/replace-bits 45 26 15
+```
+
+**Why the intermediate values fit.** Every bit subtracted from `x` is already set in `x`. No position needs a borrow. The addition can set bits only where the subtraction cleared the field. No position can carry. In both cases XOR gives the exact signed mathematical result. The [Lean proof](../proofs/WordArithmetic.lean) lifts these tests from the rows to arbitrary word inputs and proves the replacement identity. It assumes the word model and correct decoding of the operands.
+
+The [parser](../src/order.s) keeps the sum or difference as a separate instruction when a word operation is live. The [checker](../src/bitwise.s) tests every row before using the arithmetic result in a proof, even where a premise is false. A comparison can make a branch look impossible because it asks for a result outside the signed range. That branch still has to pass the arithmetic checks. Counterexamples use the original addition and subtraction with overflow checks.
+
+**Limits.** If a single row needs a carry or borrow, Metal sends the original script to the solver. This can happen for a true law such as `law low(x) req bit(x,1)==0 = bit(x,1)+1==1`. The premise excludes the offending row, but the local arithmetic rule tests it anyway. Unbounded inputs, symbolic multiplication and arithmetic on order ranks remain outside this rule.
+
+**Local checks.** The [truth tables](../tests/word_models.py) use every pair of the 16 Boolean functions of two bits at positions 0, 31 and 63. Each pair contributes one sum and one difference. The [previous build](https://github.com/ParkerrDev/metal-lang/commit/c23b8e61e05ea6500c438364c10dff62393bda9f) returned E47 for all 512 with `--order --no-solver`. On each target the new checker proved 162 without a solver. For the other 350, the substitute solver received the entire original script byte for byte. Forwarding says nothing about the final verdict.
+
+The tests also replayed 128 counterexamples per target, one failed law and one failed impossibility claim for each of the 64 positions. The [native tests](../tests/word_proofs.py) compared 317 outputs per target with Python on Linux x86-64 and emulated AArch64. Checked mnemonics and checked instruction bytes produced identical executables to the portable source. Changing the insertion mask made the local build fail and left the previous executable intact.
+
+Run `make -j1 order-test raw-ports-test` to repeat the checks. The cross compiler's text grew from 344,834 to 345,050 bytes. These results are unscored. There is no timing comparison.
+
 ## Two inequalities
 
 ```metal
@@ -30,7 +58,7 @@ The [assembly checker](../src/bitwise.s) first selects a row for each position, 
 
 The [previous compiler](https://github.com/ParkerrDev/metal-lang/commit/fae513e1) needed an external solver for this law. A second regression involved `bit(x,3)!=0 && bit(bxor(x,y),5)!=5`. Reversing the premises changed whether Metal needed the solver. The checker now recognizes that the signed result of the nested XOR fits in 64 bits regardless of the first condition. It still requires bounds on both inputs.
 
-[Lean](../proofs/WordWitness.lean) checks the feasibility and inequality rules on top of [the word model](../proofs/WordProof.lean). The argument assumes 64-bit inputs and only decomposes supported conjunctions. It does not establish correctness of the assembly verifier. Metal requires evidence that each symbolic input fits before using the word rule. Unsupported formulas and exhausted budgets keep the original solver path. More than six required differences, symbolic arithmetic or a mixed script may still require Z3. The [language reference](language.md#bitwise-laws) describes the flags.
+[Lean](../proofs/WordWitness.lean) checks the feasibility and inequality rules on top of [the word model](../proofs/WordProof.lean). The argument assumes 64-bit inputs and only decomposes supported conjunctions. It does not establish correctness of the assembly verifier. Metal requires evidence that each symbolic input fits before using the word rule. Unsupported formulas and exhausted budgets keep the original solver path. More than six required differences, unsupported arithmetic or a mixed script may still require Z3. The [language reference](language.md#bitwise-laws) describes the flags.
 
 ## Guarded equalities
 

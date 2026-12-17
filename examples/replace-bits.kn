@@ -1,0 +1,3 @@
+fn main(x,y,m)=x-bit(x,m)+bit(y,m)
+law replace(x,y,m)=main(x,y,m)==bor(bit(x,bnot(m)),bit(y,m))
+law restore(x,y,m)=main(main(x,y,m),x,m)==x

@@ -473,7 +473,7 @@ o_term:
     js o_fallback
 4:  call o_literal
     jmp .Lo_return
-# Only fold concrete literals. A model slot or instruction result may
+# Fold only concrete literals. A model slot or instruction result may
 # hold a rank that bears no arithmetic relation to the original value.
 .Lo_mul_constants:
     mov ebx,42
@@ -484,13 +484,21 @@ o_term:
 .Lo_sub_constants:
     mov ebx,45
 .Lo_constants:
-    call o_constant
+    call o_term
     mov rbp,rax
     o_need space
-    call o_constant
+    call o_term
     cmp byte ptr [r15],41
     jne o_fallback
     inc r15
+    .irp slot,rbp,rax
+        cmp \slot,offset o_literals
+        jb .Lo_fields
+        cmp \slot,offset o_literals+24*O_LITS
+        jae .Lo_fields
+    .endr
+    mov rbp,[rbp+16]
+    mov rax,[rax+16]
     cmp ebx,42
     je 1f
     cmp ebx,43
@@ -507,14 +515,24 @@ o_term:
 3:  call o_literal
     jmp .Lo_return
 
-o_constant:
-    call o_term
-    cmp rax,offset o_literals
-    jb o_fallback
-    cmp rax,offset o_literals+24*O_LITS
-    jae o_fallback
-    mov rax,[rax+16]
-    ret
+# Only an already live word operation excludes the rank evaluator.
+# Keep arithmetic as a distinct instruction until every row is checked.
+.Lo_fields:
+    cmp qword ptr [o_first_word],0
+    je o_fallback
+    cmp ebx,42
+    je o_fallback
+    mov rsi,[rbp+8]
+    or rsi,[rax+8]
+    jnz o_fallback
+    mov edi,offset o_field_add
+    cmp ebx,43
+    je 1f
+    mov edi,offset o_field_sub
+1:  mov rbx,rbp
+    mov rbp,rax
+    call o_emit
+    jmp .Lo_return
 
 .Lo_binary:
     call o_term
@@ -1707,6 +1725,15 @@ o_comparison ge,ge
 
 # Existence queries use concrete i64 witnesses, including for strict
 # challenges. These operators are never evaluated on order ranks.
+# Concrete witnesses and replay use the original signed arithmetic.
+o_field_add:
+    add rax,[rsi]
+    jo o_fallback
+    jmp .Lo_store
+o_field_sub:
+    sub rax,[rsi]
+    jo o_fallback
+    jmp .Lo_store
 o_bnot:
     not rax
     jmp .Lo_store

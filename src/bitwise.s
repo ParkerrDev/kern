@@ -279,6 +279,12 @@ o_word_check:
     mov ecx,offset .Lw_not
     cmp edx,offset o_bnot
     je .Lw_slot
+    mov ecx,offset .Lw_add
+    cmp edx,offset o_field_add
+    je .Lw_slot
+    mov ecx,offset .Lw_sub
+    cmp edx,offset o_field_sub
+    je .Lw_slot
     cmp edx,offset o_fits
     je .Lw_fits
     .irp op,lt,le,gt,ge,min,max
@@ -474,6 +480,18 @@ o_word_check:
 .Lw_and:
     and rax,[rsi]
     jmp .Lw_store
+# Check every position on every row, even where a premise is false.
+# No common one means no carry. Removing only set bits needs no
+# borrow. Both include the sign bit, so XOR is the exact signed result.
+.Lw_add:
+    test rax,[rsi]
+    jnz .Lw_refuse
+    jmp .Lw_xor
+.Lw_sub:
+    mov rdx,rax
+    not rdx
+    test rdx,[rsi]
+    jnz .Lw_refuse
 .Lw_xor:
     xor rax,[rsi]
     jmp .Lw_store
@@ -848,6 +866,12 @@ o_shift: .quad 0
     mov ecx,offset .Lw_not
     cmp edx,offset o_bnot
     je .Ls_slot
+    mov ecx,offset .Lw_add
+    cmp edx,offset o_field_add
+    je .Ls_slot
+    mov ecx,offset .Lw_sub
+    cmp edx,offset o_field_sub
+    je .Ls_slot
     cmp edx,offset o_min
     je .Ls_extreme
     cmp edx,offset o_max
@@ -1119,9 +1143,14 @@ o_shift: .quad 0
     and r10,rax
     jmp .Lw_advance
 .Ls_capture:
+    # A negated fits test is a conflict only after every projected
+    # row has passed the carry and borrow checks for this branch.
     cmp qword ptr [o_conflict],0
-    jne .Ls_none
-    mov [rsp+r9*8],r10
+    je 1f
+    test r9d,r9d
+    jnz .Lw_trial
+    jmp .Ls_none
+1:  mov [rsp+r9*8],r10
     lea rdi,[r9*8]
     xor ecx,ecx
 .Ls_masks:

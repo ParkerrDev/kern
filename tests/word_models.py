@@ -432,6 +432,25 @@ def parse_model(text):
     return values
 
 
+def field_pairs():
+    # A bit of x and a bit of y select one of four rows. Generate all
+    # 16 functions from those two bits to one output bit. The integer
+    # row sets give the expected result without running a word solver.
+    def expression(rows):
+        value = "bit(bxor(x,y),0)"
+        for i in range(4):
+            if rows & (1 << i):
+                x = "x" if i & 1 else "bnot(x)"
+                y = "y" if i & 2 else "bnot(y)"
+                value = f"bor({value},bit({x},{y}))"
+        return f"bit({value},{-LIMIT | (1 << 31) | 1})"
+
+    for a, b in itertools.product(range(16), repeat=2):
+        left, right = expression(a), expression(b)
+        for op, allowed in (("+", not (a & b)), ("-", not (~a & b))):
+            yield f"law fields(x,y)={left}{op}{right}==bxor({left},{right})", allowed
+
+
 def masked_byte(start):
     def single(k):
         value = 1 << ((start+k) % 64)
@@ -471,6 +490,58 @@ class WordModels(unittest.TestCase):
         result = invoke(self.work, self.cross, "--json", "check", self.src, *args, status=status)
         self.assertFalse(self.forwarded.exists(), source)
         return json.loads(result.stderr)
+
+    def test_field_pairs(self):
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            counts = Counter()
+            for source, allowed in field_pairs():
+                if allowed:
+                    self.check(source, *flags)
+                else:
+                    self.fallback(source, *flags)
+                counts[allowed] += 1
+            self.assertEqual(counts, {True: 162, False: 350})
+
+    def test_field_models(self):
+        source = (EX / "replace-bits.kn").read_text()
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            self.check(source, *flags, *LOCAL)
+            self.check(source, *flags)
+            self.check("law signed(x,y,m) req x>=0 && y>=0 = bit(x,m)+bit(y,bnot(m))>=0",
+                       *flags)
+            self.check("law masked(x,y)=bit(x,255)+bit(y,-256)==bor(bit(x,255),bit(y,-256))",
+                       *flags)
+            self.check("law complement(x)=-1-bit(x,-1)==bnot(x)", *flags)
+            for k in range(64):
+                mask = (1 << k) if k < 63 else -LIMIT
+                # Every bit, including the sign bit, must be observable.
+                for kind, op, code in (("law", "==", "E34"), ("never", "!=", "E35")):
+                    bad = f"{kind} wrong(x,y,m)=bit(main(x,y,m),{mask}){op}bit(x,{mask})"
+                    event = self.check(source + "\n" + bad, *flags, status=1)
+                    self.assertEqual(event["code"], code)
+                    values = parse_model(event["model"])
+                    x, y, m = (values[key] for key in "xym")
+                    self.assertNotEqual(((x & ~m) | (y & m)) & mask, x & mask)
+
+    def test_field_fallback(self):
+        # The first row has x = -1. Reject even if the carry or borrow
+        # appears only on a later row of a negated fits obligation.
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            for src in (
+                f"fn flag(x) req x<=0 = bit(bnot(x),{-LIMIT})+ {-LIMIT}",
+                f"fn flag(x) req x<=0 = bit(x,{-LIMIT})- {-LIMIT}",
+                f"fn main(x)=bit(x,1)+{LIMIT-1}",
+                "law scale(x)=bit(x,1)*2<=2",
+                "law unbounded(x:int)=x-bit(x,1)==bit(x,-2)",
+                "law masked(x) req bit(x,1)==0 = bit(x,1)+1==1",
+                "law masked(x) req bit(x,1)==1 = bit(x,1)-1==0",
+                "law mixed(x)=x-bit(x,3)==bit(x,-4) law later(x)=x+1>x",
+                "law hidden(x)=(if x<0 { bit(x,1)+1 } else { 0 })>=0",
+            ):
+                self.fallback(src, *flags)
 
     def test_bitvector_oracle(self):
         self.compare(list(generated()))

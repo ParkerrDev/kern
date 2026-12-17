@@ -952,7 +952,7 @@ For pure programs, use the optional order checker to avoid launching an external
 
 The first command requires every obligation to be settled locally. The second allows fallback to Z3. The third writes the full script for independent replay. Only `--order` enables the integer rank search. The [bitwise checker](#bitwise-laws) also runs on ordinary standalone checks.
 
-The [checker](../src/order.s) reads the compiler's own script. It supports integer inputs, signed i64 literals, comparisons, Boolean combinations, conditional expressions, min, max, median and calls with integer arguments. It folds sums, differences and products of concrete signed literals if every intermediate result fits in i64. Symbolic arithmetic and overflow require fallback. With `n` symbolic inputs, the checker spaces the literals, including both signed limits, at multiples of `2^n`. For each new input it halves the spacing and tries a position below the smallest rank, a tie at each earlier rank and a position immediately above each earlier rank. This covers every order and preserves the selected branches, even for unbounded `:int` inputs beyond i64. The [Lean proof](../proofs/Order.lean) also bounds every generated rank below 6,400.
+The [checker](../src/order.s) reads the compiler's own script. It supports integer inputs, signed i64 literals, comparisons, Boolean combinations, conditional expressions, min, max, median and calls with integer arguments. It folds sums, differences and products of concrete signed literals if every intermediate result fits in i64. The rank search leaves symbolic arithmetic and overflow to the solver. The [word checker](word-checks.md#replacing-a-bit-field) can handle addition without a carry and subtraction without a borrow. With `n` symbolic inputs, the checker spaces the literals, including both signed limits, at multiples of `2^n`. For each new input it halves the spacing and tries a position below the smallest rank, a tie at each earlier rank and a position immediately above each earlier rank. This covers every order and preserves the selected branches, even for unbounded `:int` inputs beyond i64. The [Lean proof](../proofs/Order.lean) also bounds every generated rank below 6,400.
 
 Only one integer fits strictly between 0 and 2. The checker can now prove
 the first claim below locally. The second has a counterexample at
@@ -1281,6 +1281,8 @@ never fixed(x)=main(x,1)==x
 ```
 
 Run `./metal check examples/toggle.kn`. Change the 1 in the last line to 0 and the compiler reports E35. It gives a concrete counterexample with `x = 0`. See the [recorded checks](word-checks.md) and [interactive example](https://parkerrdev.github.io/metal-lang/#word-laws).
+
+To [replace a bit field](word-checks.md#replacing-a-bit-field), use `x-bit(x,m)+bit(y,m)`. The result takes bits selected by `m` from `y` and all other bits from `x`. In a live word query, Metal can check sums of disjoint words and differences that remove only set bits. It checks all input rows, including the sign bit, before using XOR for either result. A possible carry or borrow keeps the original solver path. Try `./metal check examples/replace-bits.kn`.
 
 What if the mask can be any nonzero word? In [distinct.kn](../examples/distinct.kn), `req m!=0` requires at least one set bit somewhere in the mask. That bit changes in the output. The next law says two different inputs stay different when both use the same mask.
 

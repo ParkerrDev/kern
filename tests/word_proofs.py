@@ -111,6 +111,13 @@ class WordProof(unittest.TestCase):
             expected = f"'Kern.WordProof.{name}' depends on axioms: [propext, Quot.sound]"
             self.assertIn(expected.encode(), evidence.stdout)
         checker = Path(shutil.which("lean")).resolve().with_name("leanchecker")
+        fields = invoke(ROOT, *lean, "-o", self.work / "WordArithmetic.olean",
+                        "proofs/WordArithmetic.lean", env=env)
+        for name in ("fields", "replace_bits"):
+            expected = f"'Kern.WordProof.{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"
+            self.assertIn(expected.encode(), fields.stdout)
+        replay = invoke(self.work, checker, "-v", "WordArithmetic", env=env)
+        self.assertIn(b"replaying WordArithmetic", replay.stdout + replay.stderr)
         replay = invoke(self.work, checker, "-v", "WordWitness", env=env)
         self.assertIn(b"replaying WordWitness", replay.stdout + replay.stderr)
         cmd = (*lean, ROOT / "proofs/WordCode.lean")
@@ -212,8 +219,11 @@ class WordProof(unittest.TestCase):
 
     def test_native_answers(self):
         for arch, prefix in PORTS.items():
+            self.build(EX / "replace-bits.kn", ("--target", arch, *LOCAL),
+                       self.work / f"replace-bits-{arch}")
             for a, b, c in answers():
-                for name, expected in (("mask", (a & c) | (b & ~c)),
+                for name, expected in (("replace-bits", (a & ~c) | (b & c)),
+                                       ("mask", (a & c) | (b & ~c)),
                                        ("vote-bits", (a & b) | (a & c) | (b & c))):
                     program = self.work / f"{name}-{arch}"
                     result = invoke(self.work, *prefix, program, str(a), str(b), str(c))
@@ -238,6 +248,27 @@ class WordProof(unittest.TestCase):
                    "--no-solver", "-o", self.output)
             result = invoke(self.work, *PORTS[arch], self.output, "5", "8")
             self.assertEqual(result.stdout, b"13\n")
+
+    def test_field_instructions(self):
+        src = EX / "replace-bits.kn"
+        _, laws = src.read_text().split("\n", 1)
+        for arch, (add, sub, _) in PAIRS.items():
+            flags = ("--target", arch, *LOCAL)
+            reference = self.work / f"fields-{arch}"
+            self.build(src, flags, reference)
+            for i, form in enumerate(("asm", "bytes")):
+                clear = f'{form}.checked(x,bit(x,m)) "{sub[i]}"'
+                insert = f'{form}.checked({clear},bit(y,m)) "{add[i]}"'
+                program = f"fn main(x,y,m)={insert}\n{laws}"
+                self.src.write_text(program)
+                self.compare(self.src, flags, reference)
+                # Changing the mask can introduce a carry in the checked
+                # instruction. A failed build must preserve its destination.
+                self.src.write_text(program.replace("bit(y,m)", "bit(y,bnot(m))", 1))
+                failure = invoke(self.work, ROOT / "kern-cross", "--json", "build", self.src,
+                                 *flags, "-o", self.output, status=1)
+                self.assertEqual(json.loads(failure.stderr)["code"], "E47")
+                self.assertEqual(self.output.read_bytes(), reference.read_bytes())
 
     def test_signed_pairs(self):
         for arch, operations in PAIRS.items():

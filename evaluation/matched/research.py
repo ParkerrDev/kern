@@ -358,6 +358,9 @@ def render(page, data, status=False):
             f'In a second sample, <a href="{SOURCE}docs/word-checks.md#ruling-out-a-difference">ruling out impossible differences</a> brought the last valid law within budget. '
             "Metal proved 243, returned 1,510 counterexamples and forwarded 47 impossible cases. A longer byte comparison still exceeds the budget. "
             "This checks the modeled operations. It does not verify the entire compiler.</p>"
+            f'<p>The <a href="{SOURCE}docs/word-checks.md#replacing-a-bit-field">bit field tests</a> cover addition without a carry and subtraction without a borrow. '
+            "The previous compiler needed a solver for all 512 cases. On each target Metal now proves 162 locally and forwards the other 350 unchanged. "
+            "The replacement program matched Python on 317 inputs per target.</p>"
         ),
     )
     page = section(page, "synthesis", synthesis())
