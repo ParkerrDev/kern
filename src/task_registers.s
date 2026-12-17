@@ -361,7 +361,7 @@ t_transfer:
     jmp 2b
 5:  ret
 .endif
-# Compact expression tags and guarded updates use the first six slots.
+# Compact expression tags use the first six slots.
 # Extended indices are recognized from complete native reads separately.
 t_live_slot:
     call t_register
@@ -387,18 +387,98 @@ t_local_read:
     or eax,0xaa0003e0             # mov x0,xN
     jmp imm32
 
+# Extended locals have no atomic expression tag. Recognize only the
+# complete optimized RHS, including the branch to this task's error
+# handler. Keep the ordinary assignment on any mismatch or long edge.
+# RAX, RCX, RDI, RSI and R8 must survive a failed match.
+.ifndef LEAF_ONLY
+.ifndef MIRROR_FRAME
+.Lextended_step:
+    cmp qword ptr [t_opt],0
+    je t_bind_write
+    cmp qword ptr [t_mirrors],2
+    jne t_bind_write
+    cmp rcx,10
+    jae t_bind_write
+    mov r9,[code_end]
+    sub r9,rdi
+    mov edx,43*256+7
+    cmp qword ptr [arm_target],0
+    jne .Larm_step
+    cmp r9,13
+    jne t_bind_write
+    mov r9d,[mirror_read+rcx*2+rcx]
+    xor r9d,[rdi]
+    test r9d,0xffffff
+    jnz t_bind_write
+    cmp word ptr [rdi+7],0x800f    # jo
+    jne t_bind_write
+    movsxd r9,dword ptr [rdi+9]
+    add r9,[code_end]
+    cmp r9,[t_error]
+    jne t_bind_write
+    cmp dword ptr [rdi+3],0x01c08348  # add rax,1
+    je .Lextended_match
+    cmp dword ptr [rdi+3],0x01e88348  # sub rax,1
+    jne t_bind_write
+    jmp .Lextended_down
+.Larm_step:
+    cmp r9,28
+    jne t_bind_write
+    movzx r9d,byte ptr [mirror_arm+rcx]
+    shl r9d,16
+    or r9d,0xaa0003e0              # mov x0,xN
+    cmp [rdi],r9d
+    jne t_bind_write
+    mov r9,0xd2800020f81f8f80      # save x0 and load one
+    cmp [rdi+4],r9
+    jne t_bind_write
+    mov r9,0xf8408780aa0003e1      # mov x1,x0 and restore x0
+    cmp [rdi+12],r9
+    jne t_bind_write
+    mov r9d,[rdi+24]
+    and r9d,0xff00001f
+    cmp r9d,0x54000006             # b.vs
+    jne t_bind_write
+    mov r9d,[rdi+24]
+    shl r9d,8
+    sar r9d,13                    # signed imm19 in words
+    movsxd r9,r9d
+    lea r9,[rdi+24+r9*4]
+    cmp r9,[t_error]
+    jne t_bind_write
+    cmp dword ptr [rdi+20],0xab010000  # adds x0,x0,x1
+    je .Lextended_match
+    cmp dword ptr [rdi+20],0xeb010000  # subs x0,x0,x1
+    jne t_bind_write
+.Lextended_down:
+    mov edx,45*256+7
+.Lextended_match:
+    mov [extended_step],edx
+    xor r9d,r9d                    # always check overflow in this bank
+    jmp .Lwrite_step
+.endif
+.endif
+
 # Only a signed self-update by exactly one can use this form. The
 # expression shape rules exclude calls, conversions and composite RHSs.
 # A successful access proves 0 <= i < capacity <= 2^29, hence either
 # step fits i64. Otherwise branch on overflow as in the original code.
 t_assign_write:
 .ifndef LEAF_ONLY
+.ifndef MIRROR_FRAME
+    mov dword ptr [extended_step],0
+.endif
     test rsi,rsi
     jnz t_bind_write
     cmp qword ptr [t_mirrors],0
     je t_bind_write
     call t_register
+.ifdef MIRROR_FRAME
     jae t_bind_write
+.else
+    jae .Lextended_step
+.endif
     lea edx,[rcx+1]
     cmp dl,r8b
     jne t_bind_write
@@ -408,8 +488,9 @@ t_assign_write:
     je 1f
     cmp rdx,45*256+7
     jne t_bind_write
-1:  mov [code_end],rdi
-    mov r9,[t_bounds+rcx*8]
+1:  mov r9,[t_bounds+rcx*8]
+.Lwrite_step:
+    mov [code_end],rdi
     mov qword ptr [t_bounds+rcx*8],0
     cmp qword ptr [arm_target],0
     jne 4f
@@ -421,14 +502,16 @@ t_assign_write:
 2:  mov r8,rcx
     emit 0x48,0xff,0               # inc or dec rN
     cmp r8,4
-    jae 3f
-    or byte ptr [rdi-3],1
+    jb 8f
+    cmp r8,7
+    jb 3f
+8:  or byte ptr [rdi-3],1
 3:  mov [rdi-1],al
     test r9,r9
     jnz 7f
     emit 0x0f,0x80                 # jo
     jmp t_reject
-4:  lea eax,[rcx+9]
+4:  movzx eax,byte ptr [mirror_arm+rcx]
     mov ecx,eax
     shl ecx,5
     or eax,ecx
@@ -563,6 +646,7 @@ t_local_write:
 # and zero for unknown. A binary shape packs [operator, right, left].
 # Only two atomic operands survive. Never reassociate checked arithmetic.
 # R9 returns the original left shape for high-word arithmetic.
+.equ T_BYTE_COMPARE,25
 t_binary_shape:
     mov r9,[rsp+8]
     mov qword ptr [rsp+8],0
@@ -581,6 +665,18 @@ t_binary_shape:
 .endif
     cmp r8,13
     jne 1f
+.ifndef MIRROR_FRAME
+    cmp r14d,4
+    ja 2f
+    # Preserve the end of this exact zero-extended right operand.
+    # A later rewrite of the pair cannot qualify by its suffix alone.
+    mov rcx,[code_end]
+    shl rcx,8
+    or rcx,T_BYTE_COMPARE
+    mov [rsp+8],rcx
+    ret
+2:
+.endif
     cmp dword ptr [r13],43
     jne 1f
     # A complete signed sum with a zero-extended byte on the right.
@@ -631,6 +727,7 @@ update_begin: .quad 0
 update_end: .quad 0
 update_shape: .quad 0
 update_slot: .quad 0
+extended_step: .long 0
 .section .rodata
 # Encoding of each register in the low three bits of ModRM.r/m.
 mirror_rm: .byte 0,1,2,3,7,6,3,4,5,6
@@ -666,8 +763,20 @@ t_fold_update:
 8:
     mov rax,[update_slot]
     call t_register
-    jae .Lkeep_if
     mov rbx,rcx
+.ifndef MIRROR_FRAME
+    jb .Lcompact_update
+    cmp dword ptr [extended_step],0
+    je .Lkeep_if
+    mov r12,rbx
+    xor r13d,r13d
+    cmp dword ptr [extended_step],45*256+7
+    sete r13b
+    jmp .Lstep_condition
+.Lcompact_update:
+.else
+    jae .Lkeep_if
+.endif
 .ifndef MIRROR_FRAME
     lea rax,[r14+19]
     cmp rax,[code_end]
@@ -685,11 +794,12 @@ t_fold_update:
     shr eax,8
     xor r13d,r13d
     cmp eax,43*256+7               # local + 1
-    je 1f
+    je .Lstep_condition
     cmp eax,45*256+7               # local - 1
     jne .Lkeep_if
     inc r13d
-1:  cmp qword ptr [arm_target],0
+.Lstep_condition:
+    cmp qword ptr [arm_target],0
     jne 2f
     test rbp,rbp
     jz .Lkeep_if
@@ -840,9 +950,14 @@ t_fold_update:
     mov [code_end],rax
     mov r10d,12                    # replace the AArch64 false edge
     call .Lmove_row
-    lea eax,[rbx+9]
+    movzx eax,byte ptr [mirror_arm+rbx]
+    mov edx,eax
     shl eax,5
     or eax,0xab000000              # adds x0,xN,x0
+    cmp ebx,6
+    jb 6f
+    or eax,edx                     # extended step writes xN directly
+6:
     test r13,r13
     jz 4f
     bts eax,30                     # subs x0,xN,x0
@@ -850,6 +965,8 @@ t_fold_update:
     mov eax,0x54000047             # b.vc .+8
     call imm32
     call t_reject
+    cmp ebx,6
+    jae .Lcount_written
 .Lwrite_update:
     mov rax,[update_slot]
     call t_local_write
@@ -868,6 +985,29 @@ t_fold_update:
 .ifndef MIRROR_FRAME
     cmp qword ptr [t_opt],0
     je .Lflags_original
+    # Keep the first bank scalar template for the vector loop matcher.
+    cmp ebx,6
+    jb .Lflags_register
+    # For a byte RHS, restore the left operand into RCX. CMP RCX,RAX
+    # preserves operand order. SETcc AL leaves the upper 56 bits zero.
+    lea rsi,[r14-9]
+    mov rax,rsi
+    shl rax,8
+    or rax,T_BYTE_COMPARE
+    cmp r15,rax
+    jne .Lflags_register
+    cmp dword ptr [rsi],0x58c18948  # mov rcx,rax and pop rax
+    jne .Lflags_original
+    cmp dword ptr [rsi+4],0x0fc83948  # cmp rax,rcx and Jcc prefix
+    jne .Lflags_original
+    mov dword ptr [rsi],0xc1394859  # pop rcx and cmp rcx,rax
+    add rsi,4
+    mov [code_end],rsi
+    lea rsi,[rbp+20]
+    mov ecx,3
+    call append_code
+    jmp t_update_line
+.Lflags_register:
     mov rsi,[choice_start]
     mov rdi,r14
     sub rdi,rsi

@@ -26,7 +26,8 @@ def replay(work):
     source = (ROOT/"proofs/LoopRegisters.lean").read_text()
     names = re.findall(r"^theorem (\w+)", source, re.M)
     require(names == ["checkedAdd", "checkedSub", "fits", "countUp", "countDown",
-                      "negatedCount", "lower", "upper", "writeThrough", "directCount", "conditionalNegate"], names)
+                      "negatedCount", "lower", "upper", "writeThrough", "directCount", "conditionalNegate",
+                      "byteCount"], names)
     audit = "".join(f"#print axioms LoopRegisters.{name}\n" for name in names)
     (work/"LoopRegisters.lean").write_text(source + audit)
     opts = dict(cwd=work, env=dict(os.environ, LEAN_PATH=str(work)), text=True, timeout=60)
@@ -292,10 +293,164 @@ def frame_steps(work):
         execute(images, [], None if expected is None else f"{expected}\n".encode())
 
 
+def extended_steps(work, arch, runner):
+    # Keep all ten slots live, even with last-use register recycling.
+    def program(slot, body, cases):
+        locals_ = " ".join(f"var v{i}={'x' if i == slot else i+1};" for i in range(10))
+        guard = " ".join(f"if v{i}!={i+1} {{ return -42; }}" for i in range(10) if i != slot)
+        calls = " ".join(f"number(1,f({x},{y})); byte(1,10);" for x, y in cases)
+        return f"""task {{
+          {'buf a[1];' if 'a[' in body else ''}
+          proc f(x,y) {{
+            {locals_}
+            if y== -7 {{ return -7; }}
+            var k=0;
+            while k<1 {{
+              {body}
+              {guard}
+              k=k+1;
+            }}
+            return v{slot};
+          }}
+          proc main() {{ {calls} return 0; }}
+        }}\n"""
+
+    for slot, down, conditional in product(range(6, 10), (False, True), (False, True)):
+        delta, sign, edge = (-1, "-", LOW) if down else (1, "+", HIGH)
+        step = f"v{slot}=(v{slot}){sign}(1);"
+        body = f"if y!=0 {{\n{step}\n}}" if conditional else step
+        cases = [(x, 1) for x in (LOW, LOW+1, -1, 0, 1, HIGH-1, HIGH) if x != edge]
+        if conditional:
+            cases.extend([(edge, 0), (0, 0)])
+        answers = "".join(f"{x + delta*y}\n" for x, y in cases).encode()
+        source = program(slot, body, cases)
+        images = compile_pair(work, arch, source, profiles=True)
+        execute(images, runner, answers)
+        code = images[-1].read_bytes()
+        rows = struct.iter_unpack("<QQ", images[-1].with_suffix(".kmap").read_bytes()[48:-8])
+        line = next(n for n, s in enumerate(source.splitlines(), 1) if step in s)
+        pos = next(pc for pc, n in rows if n == line)
+        if arch == "x86_64":
+            rex = 0x48 if slot == 6 else 0x49
+            op = (0x29 if down else 1) if conditional else 0xff
+            mod = 0xc0 + slot-3 + (8 if down and not conditional else 0)
+            require(code[pos:pos+5] == bytes([rex, op, mod, 15, 128]), (body, code[pos:pos+5]))
+        else:
+            reg = slot-2
+            op = (0xab000000 if conditional else 0xb1000400) | (int(down)<<30)
+            insn, branch = struct.unpack_from("<II", code, pos)
+            require(insn == op | reg<<5 | reg and branch & 0xff00001f == 0x54000006,
+                    (body, hex(insn), hex(branch)))
+        execute(compile_pair(work, arch, program(slot, body, [(edge, 1)]), profiles=True),
+                runner, None)
+
+    for body, expected in [
+        ("if y==0 { v8=v7+1; }", 9), ("if y==0 { v8=v8+2; }", 2),
+        ("if y==0 { v8=1-v8; }", 1), ("if y==0 { v8=v8+1; v8=v8+1; }", 2),
+        ("if y!=0 && 1/y==0 { v8=v8+1; }", 0),
+        ("if y==0 || 1/y==0 { v8=v8-1; }", -1),
+        ("if y!=0 || 1/y==0 { v8=v8-1; }", None),
+        ("a[v8]=0; if y==0 { v8=v8+1; } v8=a[v8];", None),
+        ("if y==0 { v8=v8+1; } if y==0 { v8=v8-2; }", -1),
+        ("if y==0 { v8=v8+1; } else { v8=v8-1; }", 1),
+    ]:
+        images = compile_pair(work, arch, program(8, body, [(0, 0)]), profiles=True)
+        execute(images, runner, None if expected is None else f"{expected}\n".encode())
+    # The right byte is zero extended, but the left value may use every
+    # bit. Check signed operand order and the independent overflow edge.
+    for op, cond in zip(("==", "!=", "<", "<=", ">", ">="), (4, 5, 12, 14, 15, 13), strict=True):
+        body = f"a[0]=255; if y{op}a[x] {{ v8=v8+1; }}"
+        cases = [(0, y) for y in (LOW, 254, 255, 256, HIGH)]
+        images = compile_pair(work, arch, program(8, body, cases), profiles=True)
+        expected = {4: "00100", 5: "11011", 12: "11000", 14: "11100", 15: "00011", 13: "00111"}
+        execute(images, runner, "".join(v+"\n" for v in expected[cond]).encode())
+        if arch == "x86_64":
+            sequence = bytes.fromhex("59 48 39 c1 0f") + bytes([0x90+cond]) + bytes.fromhex("c0 49 01 c5 0f 80")
+            require(sequence in images[-1].read_bytes(), ("byte comparison", op))
+        execute(compile_pair(work, arch, program(8, body, [(1, 0)]), profiles=True), runner, None)
+    print(arch, "six byte comparisons and six out-of-range reads")
+    print(arch, "16 checked extended steps, 16 overflows and 10 control cases")
+
+
+def step_mutations(work):
+    # Instrument the compiler's real matcher. Try every one-bit change
+    # before emitting the original assignment. Only flipping bit 30 of
+    # ADDS is another recognized step (SUBS) on AArch64.
+    folder = work/"steps"
+    (folder/"src").mkdir(parents=True)
+    source = (ROOT/"src/task_registers.s").read_text()
+    start = source.index(".Lextended_step:\n")
+    end = source.index(".Lextended_match:\n", start)
+    matcher = source[start:end].replace("t_bind_write", ".Lmiss")
+    probe = """
+    push r12
+    push r13
+    mov r13,[code_end]
+    sub r13,rdi
+    shl r13,3
+    xor r12d,r12d
+.Lflip_bit:
+    btc qword ptr [rdi],r12
+    call .Lprobe_step
+    btc qword ptr [rdi],r12
+    cmp r12d,20*8+30
+    jne .Lexpect_miss
+    cmp edx,45*256+7
+    jne .Lbad_step
+    jmp .Lnext_bit
+.Lexpect_miss:
+    test edx,edx
+    jnz .Lbad_step
+.Lnext_bit:
+    inc r12
+    cmp r12,r13
+    jb .Lflip_bit
+    pop r13
+    pop r12
+    call .Lprobe_step
+    cmp edx,43*256+7
+    je .Lreal_step
+.Lbad_step:
+    mov eax,60
+    mov edi,111
+    syscall
+.Lmiss:
+    xor edx,edx
+    ret
+.Lprobe_step:
+"""
+    matcher = matcher.replace(".Lextended_step:\n", ".Lextended_step:\n"+probe)
+    instrumented = source[:start]+matcher+".Lextended_match:\n    ret\n.Lreal_step:\n"
+    instrumented += source[end+len(".Lextended_match:\n"):]
+    (folder/"src/task_registers.s").write_text(instrumented)
+    (folder/"test.kn").write_text("""task {
+      proc f(x) {
+        var i=0; var a=1; var b=2; var c=3; var d=4; var e=5; var v=x;
+        while i<1 { v=v+1; i=i+1; }
+        return v+a+b+c+d+e;
+      }
+      proc main() { say(f(3)); return 0; }
+    }""")
+    for command in (["as", "--64", "--defsym", "ENABLE_ARM=1", "-I", ROOT,
+                     ROOT/"src/kern.s", "-o", "steps.o"],
+                    ["ld", "-z", "noexecstack", "steps.o", "-o", "probe"]):
+        subprocess.run(command, cwd=folder, check=True, timeout=10)
+    for arch, runner in [("x86_64", []), ("aarch64", ["qemu-aarch64-static"])]:
+        for tool, dest in [(ROOT/"kern-cross", "control"), (folder/"probe", "tested")]:
+            subprocess.run([tool, "build", "test.kn", "--io", "--target", arch, "--opt", "-o", dest],
+                           cwd=folder, check=True, timeout=10)
+        code = (folder/"tested").read_bytes()
+        require(code == (folder/"control").read_bytes(), "step mutation changed output")
+        require(bytes.fromhex("48ffc30f80" if not runner else "840400b1") in code, "missing step")
+        execute([folder/"tested"], runner, b"19\n")
+    print("327 single-bit changes rejected and one valid subtract recognized")
+
+
 def main():
     with tempfile.TemporaryDirectory(dir=ROOT/"build") as tmp:
         work = Path(tmp).resolve()
         replay(work)
+        step_mutations(work)
         guarded_updates(work)
         frame_steps(work)
         for arch, runner in [("x86_64", []), ("aarch64", ["qemu-aarch64-static"])]:
@@ -315,6 +470,7 @@ def main():
                 execute(pair, runner, answer)
                 tests += answer.count(b"\n")
             special_cases(work, arch, runner)
+            extended_steps(work, arch, runner)
             print(arch, tests, "exact outputs plus branch, rejection and lifetime checks")
 
 

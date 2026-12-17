@@ -1,5 +1,7 @@
 # Measurements
 
+[Counting unequal bytes](../evaluation/residues/edit.md) in edit distance took 23.2% fewer x86-64 instructions and 47.3% fewer AArch64 instructions across 53,081 comparisons. Each equal pair cost one extra x86-64 instruction. Both Metal builds passed all 3,840 answers per target. These local QEMU counts cover only the comparison and update. They are unscored. The earlier CPU and elapsed-time losses to C remain open.
+
 [Reusing the quotient](../evaluation/residues/factors.md) saved one x86-64 division on each successful factor test. Across 40 inputs per program, the inner loops executed 133 divisions instead of 220 for totient and 148 instead of 242 for distinct prime factors. The compiler gained 410 text bytes and the suite shrank by 136 bytes. These local QEMU counts are unscored. The earlier totient elapsed-time loss to C and ZeroLang remains open.
 
 [Adding two table entries](../evaluation/residues/indexed.md) reduced median paired CPU time for integer partitions by 32.7% at 160 inputs and 27.0% at 1,280. On the larger batch Metal still used 1.51 times as much CPU as C and took 1.6% longer than Go. Both sizes used less CPU than ZeroLang and Blood’s bawk. These are local, unscored observations on a shared Linux x86-64 machine under pressure and throttling. The [original leaderboard inputs](matched.csv) are unchanged.

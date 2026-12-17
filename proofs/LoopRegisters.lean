@@ -142,4 +142,23 @@ theorem conditionalNegate (x : Word) (take : Bool) :
     simp only [BitVec.toInt_eq_toNat_cond, BitVec.toNat_not]
     split <;> split <;> omega
 
+def setLow (rhs : Word) (take : Bool) : Word :=
+  BitVec.ofNat 64 (rhs.toNat / 256 * 256 + if take then 1 else 0)
+
+theorem byteCount (r : Nat → Word) (dst : Nat) (rhs : Word) (h : rhs.toNat < 256)
+    (down take : Bool) :
+    let d := setLow rhs take
+    (if down then sub (r dst) d else add (r dst) d).map (commit r dst) =
+      if take then
+        (checked (if down then (r dst).toInt - 1 else (r dst).toInt + 1)).map (commit r dst)
+      else some (fun i => (r i).toInt) := by
+  have zero : rhs.toNat / 256 = 0 := Nat.div_eq_of_lt h
+  have step : setLow rhs take = if take then 1 else 0 := by
+    unfold setLow
+    rw [zero, Nat.zero_mul, Nat.zero_add]
+    cases take <;> rfl
+  dsimp only
+  rw [step]
+  exact directCount r dst down take
+
 end LoopRegisters
