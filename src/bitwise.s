@@ -713,7 +713,8 @@ o_word_check:
     add rdi,16
     inc ecx
     jmp 4b
-5:  mov r13d,offset o_code
+5:  xor r15d,r15d                    # first overflowing concrete operation
+    mov r13d,offset o_code
     jmp .Lo_eval
 
 # Refuting an equality requires one extra difference. For a

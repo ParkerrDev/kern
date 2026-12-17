@@ -109,9 +109,30 @@ A separate test keeps only the sign bit and varies which of the four input pairs
 
 The [execution tests](../tests/word_proofs.py) compared 634 reservations with Python on each of Linux x86-64 and emulated AArch64. In 45 runs per target the skipped addition would have overflowed. Checked mnemonics and checked bytes produced the same executables as portable source. Changing either guard to admit unsafe operands failed the build and left its destination intact.
 
-**Limits.** Counterexample replay still evaluates the original arithmetic in both arms. If an unused sum overflows there, the checker forwards the script instead of reporting a local witness. Comparisons inside nested guards and extrema can still require operands even if an outer conditional discards the result. Budget exhaustion also preserves solver fallback. Cross compiler text grew from 345,126 to 345,299 bytes. These results are unscored and include no timing claim.
+Cross compiler text grew from 345,126 to 345,299 bytes. These results are unscored and include no timing claim.
 
 Run `make -j1 order-test raw-ports-test` to repeat the checks. For the before and after counts, use the [forwarding script](#guarded-equalities) with revision `126a9d63` and substitute `selected_arithmetic` for `guarded_equalities`.
+
+## Overflow in an unused arm
+
+A false law can have a useful counterexample even when an expression the program skips would overflow.
+
+```metal
+law overflow(x,y) req x==-9223372036854775808 && y==x =
+  (if bit(x,y)==0 { x+y } else { x })==0
+```
+
+Both inputs are the smallest signed word. They share the sign bit, so the conditional returns `x`. The result is nonzero. The [previous compiler](https://github.com/ParkerrDev/metal-lang/commit/04792c95b97767ad9f8880abe0886746fd051ca8) found those inputs but sent the script to the solver because computing the unused sum overflowed.
+
+The [replay check](../src/order.s) evaluates the original operands on the proposed inputs. On overflow, it treats the low bits as provisional. Before accepting a witness it walks forward from the first overflow, marking every value that depends on an invalid operand. A conditional needs a valid guard and the arm chosen by that guard. A Boolean shortcut needs a valid left operand. Every assertion must be true and free of invalid dependencies. A failed check or insufficient work budget sends the original script to the solver. The extra pass uses the existing slots and costs one query scan from the shared budget.
+
+The [Lean theorem](../proofs/WordArithmetic.lean) `audit_sound` relates the modeled result to exact arithmetic whenever the check accepts it. It assumes correct instruction decoding, overflow flags and operand links. A [direct assembly test](../tests/word_audit.s) bypasses the search to exercise candidates that would pass under unchecked wrapping. It includes invalid guards, a second use of a discarded value and a budget too small for the extra pass.
+
+**Local results per target.** The [256 claims](../tests/word_models.py) fix operands that overflow in the unused arm, varying the operator, sign, arm and output bit. Both compilers proved 128. The previous compiler forwarded the other 128. Metal now returns 64 E34 and 64 E35 counterexamples. A separate 65-bit calculation checked every verdict and every reported input tuple on both targets.
+
+The cross compiler gained 262 bytes of text, from 345,299 to 345,561. Data and zero-initialized storage stayed the same. Nested guards and extrema can still require operands during proof search even when replay would discard them. These checks are unscored and give no timing result.
+
+Run `make -j1 order-test raw-ports-test`. To compare forwarding counts, use the [script below](#guarded-equalities) with revision `04792c95` and replace both occurrences of `guarded_equalities` with `skipped_overflow`.
 
 ## Two inequalities
 
@@ -606,7 +627,7 @@ are local and unscored. Independent evaluation and timing remain open.
 
 ## Independent checks
 
-The [differential test](../tests/word_models.py) generates 8,640 claims and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Metal's SMT output. Metal agreed on both CPU targets.
+The [differential test](../tests/word_models.py) generates 8,896 claims and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Metal's SMT output. Metal agreed on both CPU targets.
 
 | Claims | Valid | False | Counterexamples replayed across both targets |
 | --- | ---: | ---: | ---: |
@@ -625,8 +646,9 @@ The [differential test](../tests/word_models.py) generates 8,640 claims and a se
 | Disjunctions, Boolean comparisons and conditional predicates | 192 | 576 | 1,152 |
 | Guarded sums and differences checked at 65 bits | 128 | 128 | 256 |
 | Sums and differences in either conditional arm | 256 | 256 | 512 |
+| Overflow in the unused arm | 128 | 128 | 256 |
 
-The second group covers every bit including the sign bit. Each pair forces two words to differ at exactly one position. A mask that keeps that position preserves the difference after XOR. A mask that drops it produces equal results. Groups three through six rotate the masks through all 64 positions, including the sign bit. The test fixed the inputs of the independent queries to all 9,962 reported counterexamples across x86-64 and AArch64. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are local, unscored development checks. Run `make -j1 metal cross build/kernfmt`, then `python3 -B tests/word_models.py` and `python3 -B tests/word_proofs.py`. No new timing comparison was run.
+The second group covers every bit including the sign bit. Each pair forces two words to differ at exactly one position. A mask that keeps that position preserves the difference after XOR. A mask that drops it produces equal results. Groups three through six rotate the masks through all 64 positions, including the sign bit. The test fixed the inputs of the independent queries to all 10,218 reported counterexamples across x86-64 and AArch64. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are local, unscored development checks. Run `make -j1 metal cross build/kernfmt`, then `python3 -B tests/word_models.py` and `python3 -B tests/word_proofs.py`. No new timing comparison was run.
 
 A separate truth table uses positions 0, 31 and 63. It enumerates all eight projected values of `x` for each of 343 nonempty mask triples in `bit(x,a)!=0 && bit(x,b)!=b` implying `bit(x,c)==0`. On each target the checker proved 24, returned 298 inputs that refuted the conclusion and forwarded 21 inconsistent cases byte for byte. This oracle uses neither SMT nor the compiler to determine the answers.
 

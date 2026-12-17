@@ -374,7 +374,11 @@ def render(page, data, status=False):
             f'<p>With <a href="{SOURCE}docs/word-checks.md#arithmetic-under-a-guard">equality guards</a>, Metal now proves 98 of 450 additional cases per target. '
             'The other 352 still go to the solver. A separate 65-bit arithmetic check agreed on 128 proofs and 128 counterexamples per target. '
             f'For <a href="{SOURCE}docs/word-checks.md#arithmetic-in-one-arm">arithmetic inside a conditional</a>, '
-            'Metal handled all 512 claims per target that the previous compiler forwarded. It proved 256 and returned 256 counterexamples.</p>'
+            'Metal proved 256 claims and returned 256 counterexamples per target.</p>'
+            f'<p>When <a href="{SOURCE}docs/word-checks.md#overflow-in-an-unused-arm">an unused arm overflows</a>, '
+            'Metal now returns all 128 counterexamples per target that previously went to the solver. '
+            'Both versions proved the other 128 claims. The cross compiler gained 262 bytes of text. '
+            'A required overflow or an exhausted replay budget still sends the original script to the solver.</p>'
         ),
     )
     page = section(page, "synthesis", synthesis())

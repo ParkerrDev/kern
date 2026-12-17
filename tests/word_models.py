@@ -512,6 +512,34 @@ def selected_arithmetic():
                     yield src, query, error
 
 
+def skipped_overflow():
+    # Pin an overflowing pair, alternating signs and arm order. The BV
+    # oracle selects at width 65 and checks range before truncation.
+    for i in range(64):
+        mask = literal(1 << i if i < 63 else -LIMIT)
+        kind, rel, error = ("law", "==", "E34") if i % 8 < 4 else ("never", "!=", "E35")
+        for op, fn, rhs, pair in (
+            ("+", "bvadd", literal(0), (LIMIT-1, 1) if i % 2 else (-LIMIT, -LIMIT)),
+            ("-", "bvsub", Term("y", "y"), (-LIMIT, 1) if i % 2 else (0, -LIMIT)),
+        ):
+            a, b = map(literal, pair)
+            req = f"x=={a.code} && y=={b.code} && z=={mask.code}"
+            prefix = f"(assert (= x {a.bv}))\n(assert (= y {b.bv}))\n(assert (= z {mask.bv}))\n"
+            left = "((_ sign_extend 1) x)"
+            total = f"({fn} {left} ((_ sign_extend 1) y))"
+            value = f"(ite (= (bvand x y) {rhs.bv}) {total} {left})"
+            low = f"((_ extract 63 0) {value})"
+            if i % 4 < 2:
+                arm = f"(if bit(x,y)=={rhs.code} {{ x{op}y }} else {{ x }})"
+            else:
+                arm = f"(if bit(x,y)!={rhs.code} {{ x }} else {{ x{op}y }})"
+            for goal, target in (("x", "x"), ("bxor(x,z)", "(bvxor x z)")):
+                src = f"{kind} skip(x,y,z) req {req} = bit({arm},z){rel}bit({goal},z)"
+                query = (prefix + f"(assert (or (distinct {value} ((_ sign_extend 1) {low})) "
+                         f"(distinct (bvand {low} z) (bvand {target} z))))\n")
+                yield src, query, error
+
+
 def masked_byte(start):
     def single(k):
         value = 1 << ((start+k) % 64)
@@ -611,6 +639,37 @@ class WordModels(unittest.TestCase):
     def test_selected_arithmetic(self):
         self.assertEqual(self.compare(list(selected_arithmetic())), ["unsat", "sat"] * 256)
 
+    def test_skipped_overflow(self):
+        self.assertEqual(self.compare(list(skipped_overflow())), ["unsat", "sat"] * 128)
+
+    def test_replay_audit(self):
+        invoke(ROOT, "as", "--64", "tests/word_audit.s", "-o", self.work / "audit.o")
+        invoke(self.work, "ld", "-z", "noexecstack", "-e", "audit_test", "audit.o", "-o", "audit")
+        invoke(self.work, self.work / "audit")
+
+    def test_replay_dependencies(self):
+        head = f"law overflow(x,y) req x=={-LIMIT} && y==x"
+        borrow = f"law borrow(x,y) req x==0 && y=={-LIMIT}"
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            for src, x, error in (
+                (head + " = (if bit(x,y)==0 { x+y } else { x })==0", -LIMIT, "E34"),
+                (borrow + " = (if bit(x,y)==y { x-y } else { x })!=0", 0, "E34"),
+                (head + " = if bit(x,y)==0 { x+y==0 } else { x==0 }", -LIMIT, "E34"),
+                (head + " && (if bit(x,y)==0 { x+y } else { x })==x = bit(x,y)==0", -LIMIT, "E34"),
+                (head.replace("law", "never") + " = bit(x,y)!=0 || x+y==0", -LIMIT, "E35"),
+            ):
+                event = self.check(src, *flags, status=1)
+                self.assertEqual(event["code"], error)
+                self.assertEqual(parse_model(event["model"]), {"x": x, "y": -LIMIT})
+                self.assertEqual(self.check(src, *flags, *LOCAL, status=1)["code"], "E47")
+            for src in (
+                head + " = (if bit(x,y)!=0 { x+y } else { x })==1",
+                borrow + " = (if bit(x,y)!=y { x-y } else { x })==1",
+                head + " = (if bit(x,y)==0 { x+y } else { x })==x+y",
+            ):
+                self.fallback(src, *flags)
+
     def test_selected_dependencies(self):
         shared = "fn share(v,c)=bor(v,if c==0 { v } else { 0 })\n"
         reserved = (EX / "reserve-bits.kn").read_text()
@@ -638,10 +697,6 @@ class WordModels(unittest.TestCase):
                 "law needs(x,y)=(if bit(x,y)==0 { x+y } else { x })>=x+y",
                 "law dead(x,y)=(if bit(x,y)==0 { 0 } else { bnot(bnot(x+y)) })=="
                 "(if bit(x,y)==0 { 0 } else { bxor(x,y) })",
-                # A concrete counterexample still replays the entire
-                # expression, including overflow in the unselected arm.
-                f"law overflow(x,y) req x=={-LIMIT} && y==x = (if bit(x,y)==0 {{ x+y }} else {{ x }})==0",
-                f"law borrow(x,y) req x==0 && y=={-LIMIT} = (if bit(x,y)==y {{ x-y }} else {{ x }})!=0",
             ):
                 self.fallback(src, *flags)
             # A min or max adds an ordering constraint of its own.

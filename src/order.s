@@ -1629,7 +1629,13 @@ o_assert:
     jmp .Lo_reset
 .Lo_model:
     cmp ebp,O_REPLAY
+    jb .Lo_rank_model
+    test r15,r15
+    jnz .Lo_audit
+.Lo_replayed:
+    cmp ebp,O_REPLAY
     je o_word_model
+.Lo_rank_model:
     test rbp,rbp
     jnz .Lo_checked
     # Every surviving rank assignment can represent distinct integers.
@@ -1728,11 +1734,18 @@ o_comparison ge,ge
 # Concrete witnesses and replay use the original signed arithmetic.
 o_field_add:
     add rax,[rsi]
-    jo o_fallback
+    jo .Lo_overflow
     jmp .Lo_store
 o_field_sub:
     sub rax,[rsi]
-    jo o_fallback
+    jno .Lo_store
+.Lo_overflow:
+    # Only word replay can defer a range failure. The low bits are
+    # provisional until every assertion has passed the audit below.
+    cmp ebp,O_REPLAY
+    jb o_fallback
+    test r15,r15
+    cmovz r15,r13
     jmp .Lo_store
 o_bnot:
     not rax
@@ -1746,3 +1759,69 @@ o_bor:
 o_bxor:
     xor rax,[rsi]
     jmp .Lo_store
+
+# Replay uses original operands and concrete guards, independent of
+# the projected path. From the first overflow, reuse the projection
+# field for an invalid bit. Earlier slots, inputs and literals are
+# exact. Every computed operand precedes its use in this scan.
+.Lo_audit:
+    sub [o_work],r11
+    jc o_fallback
+    mov r13,r15
+.Lo_dependency:
+    mov rdx,[r13+16]
+    mov rdi,[r13+24]
+    cmp rdi,r15
+    jb 1f
+    cmp byte ptr [rdi+O_PROJECT],0
+    jne .Lo_invalid
+1:  .irp op,assert,fits,not,bnot
+        cmp edx,offset o_\op
+        je .Lo_valid
+    .endr
+    # The word checker admits only unary and binary operations plus
+    # select. A Boolean shortcut needs a defined left operand.
+    mov rsi,[r13+32]
+    cmp edx,offset o_select
+    jne 1f
+    cmp qword ptr [rdi],0
+    cmove rsi,[r13+40]
+    jmp .Lo_operand
+1:  cmp edx,offset o_or
+    jne 1f
+    cmp qword ptr [rdi],0
+    jne .Lo_valid
+    jmp .Lo_operand
+1:  cmp edx,offset o_and
+    je 1f
+    cmp edx,offset o_implies
+    jne .Lo_operand
+1:  cmp qword ptr [rdi],0
+    je .Lo_valid
+.Lo_operand:
+    cmp rsi,r15
+    jb 1f
+    cmp byte ptr [rsi+O_PROJECT],0
+    jne .Lo_invalid
+1:  mov rax,[rdi]
+    cmp edx,offset o_field_add
+    jne 1f
+    add rax,[rsi]
+    jo .Lo_invalid
+    jmp .Lo_valid
+1:  cmp edx,offset o_field_sub
+    jne .Lo_valid
+    sub rax,[rsi]
+    jno .Lo_valid
+.Lo_invalid:
+    cmp edx,offset o_assert
+    je o_fallback
+    mov byte ptr [r13+O_PROJECT],1
+    jmp .Lo_audited
+.Lo_valid:
+    mov byte ptr [r13+O_PROJECT],0
+.Lo_audited:
+    add r13,O_SIZE
+    cmp r13,r14
+    jb .Lo_dependency
+    jmp .Lo_replayed

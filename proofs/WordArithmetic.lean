@@ -122,6 +122,43 @@ theorem demand_sound {α : Type} (uses : Nat → Nat → Prop)
     · apply step i hi (retains uses _ _ i wanted)
       exact fun j read => smaller j (earlier i j read) (Or.inr ⟨wanted, read⟩)
 
+/- Forward replay relates a machine result to its mathematical value
+   and records when it may be used. A comparison or word operation is
+   a total binary function on exact operands. Unary operations can
+   supply a constant second argument. Boolean shortcuts are choices. -/
+inductive Audit : {α : Type} → α → α → Prop → Prop where
+  | input {α : Type} (x : α) : Audit x x True
+  | apply {α β γ : Type} {x a : α} {y b : β} {p q : Prop} (f : α → β → γ) :
+      Audit x a p → Audit y b q → Audit (f x y) (f a b) (p ∧ q)
+  | add {x y : Word} {a b : Int} {p q : Prop} :
+      Audit x.toInt a p → Audit y.toInt b q →
+      Audit (x+y).toInt (a+b) (p ∧ q ∧ ¬ x.saddOverflow y)
+  | sub {x y : Word} {a b : Int} {p q : Prop} :
+      Audit x.toInt a p → Audit y.toInt b q →
+      Audit (x-y).toInt (a-b) (p ∧ q ∧ ¬ x.ssubOverflow y)
+  | choose {α : Type} {g h : Bool} {x a y b : α} {r p q : Prop} :
+      Audit g h r → Audit x a p → Audit y b q →
+      Audit (if g then x else y) (if h then a else b) (r ∧ (if g then p else q))
+
+theorem audit_sound {α : Type} {x a : α} {p : Prop} (run : Audit x a p) : p → x = a := by
+  induction run with
+  | input => exact fun _ => rfl
+  | apply f _ _ left right =>
+    intro h
+    rw [left h.1, right h.2]
+  | add _ _ left right =>
+    intro h
+    rw [BitVec.toInt_add_of_not_saddOverflow h.2.2, left h.1, right h.2.1]
+  | sub _ _ left right =>
+    intro h
+    rw [BitVec.toInt_sub_of_not_ssubOverflow h.2.2, left h.1, right h.2.1]
+  | @choose _ g _ _ _ _ _ _ _ _ _ _ _ guard yes no =>
+    intro h
+    rw [← guard h.1]
+    cases g
+    · exact no h.2
+    · exact yes h.2
+
 /- examples/reserve-bits.kn. Under the free-bit guard, the selected
    addition and its inverse subtraction are exact signed operations. -/
 theorem reserve_release (x m : Word) (free : x &&& m = 0#64) :
@@ -143,4 +180,5 @@ end Kern.WordProof
 #print axioms Kern.WordProof.guarded_fields
 #print axioms Kern.WordProof.replace_bits
 #print axioms Kern.WordProof.demand_sound
+#print axioms Kern.WordProof.audit_sound
 #print axioms Kern.WordProof.reserve_release

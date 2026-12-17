@@ -33820,7 +33820,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "6bf06b583cc905bbe0485157174da861d5a868378b2a89b004a51f0907fda3bd"
+      "sha256": "d799835cb2b03989e36123259a371cad01bbef1732107cf804766ef7d0e43707"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -34400,7 +34400,7 @@
     "orderSource": {
       "label": "Integer order checker",
       "path": "src/order.s",
-      "sha256": "261ca764b485a3b59cb701d69b449a94fa30e39d9f03113b7331f09925b4bc21"
+      "sha256": "622aa3a1b6b3d5adc228c75bc2d8d965be18a6b6a8462632e2b2eaa10ad482f7"
     },
     "orderModel": {
       "label": "Finite order model and coverage proof",
@@ -38780,12 +38780,12 @@
     "wordModels": {
       "label": "Independent bit-vector queries and counterexamples",
       "path": "tests/word_models.py",
-      "sha256": "acc44ed7344324aefd87da0006c6d35ffd6f3ed88ddbea3d6f30df336a222085"
+      "sha256": "e3ada8544e9ee946e73bc9cb0444cdba9f2aede6a742ac8e34377375c99b8c1f"
     },
     "wordReport": {
       "label": "Bitwise proof checks and timing limits",
       "path": "docs/word-checks.md",
-      "sha256": "3c0e6b52890a0cd0047328387d5cf45347e5f83660e2193c93f3c1b03995334f"
+      "sha256": "e4bf4af070630e5ca822a99d758ad2295c91ad36230eeebb46bf5137600f9b06"
     },
     "wordTrials": {
       "label": "Fresh proof checks with verdicts",
@@ -38820,7 +38820,7 @@
     "bitwiseTests": {
       "label": "Bitwise instruction and proof checks",
       "path": "tests/word_proofs.py",
-      "sha256": "232849a4ad12e1442fb0d8f95110431537b66f796be0d1040399b51fa0adbe63"
+      "sha256": "00c309af3eb6ccbf1f9f53992de1cb1f2f18dbbcb4004e125dc195c34ae2fa78"
     },
     "moduleProof": {
       "label": "Word module replay theorem",

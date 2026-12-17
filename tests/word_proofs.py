@@ -114,6 +114,8 @@ class WordProof(unittest.TestCase):
         fields = invoke(ROOT, *lean, "-o", self.work / "WordArithmetic.olean",
                         "proofs/WordArithmetic.lean", env=env)
         self.assertIn(b"'Kern.WordProof.demand_sound' does not depend on any axioms", fields.stdout)
+        self.assertIn(b"'Kern.WordProof.audit_sound' depends on axioms: [propext, Quot.sound]",
+                      fields.stdout)
         for name in ("fields", "guarded_fields", "replace_bits", "reserve_release"):
             expected = f"'Kern.WordProof.{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"
             self.assertIn(expected.encode(), fields.stdout)
