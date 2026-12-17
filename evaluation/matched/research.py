@@ -55,7 +55,13 @@ def audit(data):
         f'<p><a href="leaderboard.html#stability">Rank stability</a> · {switched} of {len(ranks)} '
         f'ranks changed between sessions. Dropping memory changes {changes("omit_memory")} ranks, '
         f'dropping token counts changes {changes("omit_source")} and dropping time changes {changes("omit_time")}. '
-        'The score depends on what you value.</p>'
+        'The score depends on what you value.</p>',
+        '<p>Peak memory covers the entire process, including startup and shared libraries. '
+        'The Alien and Gig programs are statically linked. The C build loads shared libraries. '
+        f'With <a href="leaderboard.html?scenario=omit_memory#stability">memory left out</a>, '
+        f'Alien ranks {checks["Alien"]["omit_memory"]} instead of {ranks["Alien"]}, '
+        f'Gig ranks {checks["Gig"]["omit_memory"]} instead of {ranks["Gig"]} '
+        f'and C ranks {checks["C"]["omit_memory"]} instead of {ranks["C"]}.</p>'
     ]
     if study := data.get("volume"):
         small, large = study["sizes"]
@@ -184,7 +190,7 @@ def assembly(race):
 
 def program_costs(data, latest, site):
     task = data["tasks"]["edit"]
-    names = ("Metal", "C", "Go", "ZeroLang", "Blood (bawk)", "Python")
+    names = sorted(task, key=lambda name: (task[name][0], name))
     rows = "".join(
         f'<tr><th scope="row">{escape(name)}</th><td>{task[name][0]:.3f}</td>'
         f'<td>{task[name][1]:.3f}</td><td>{task[name][3]:,.0f}</td></tr>'
@@ -198,13 +204,14 @@ def program_costs(data, latest, site):
         'The word race above uses different inputs and reports each algorithm separately.</p>'
         f'<p>Metal used {task["Metal"][3]:.0f} source tokens, C used {task["C"][3]:.0f} '
         f'and Go used {task["Go"][3]:.0f}.</p>'
-        '<details><summary>Compare edit-distance costs</summary>'
+        f'<details><summary>Compare edit-distance costs for all {len(names)} entries</summary>'
+        '<div class="cost-view" role="region" aria-label="Edit-distance costs by elapsed time" tabindex="0">'
         f'<table class="costs"><caption>{data["batch"]} inputs per launch · Metal {latest["revision"][:8]}</caption>'
         '<thead><tr><th scope="col">Program</th><th scope="col">Wall ms</th><th scope="col">CPU ms</th>'
-        f'<th scope="col">Tokens</th></tr></thead><tbody>{rows}</tbody></table>'
+        f'<th scope="col">Tokens</th></tr></thead><tbody>{rows}</tbody></table></div>'
         f'<p class="caption">Function tokens use {escape(data["encodings"][0])} and exclude the driver. '
         'Blood runs the AWK version through bawk. These are single-program estimates. '
-        '<a href="leaderboard.html?kernel=edit#matched">See every implementation</a></p></details>'
+        '<a href="leaderboard.html?kernel=edit#matched">Sort by metric</a></p></details>'
         '<details><summary>How small is the clamp program?</summary>'
         f'<p>Metal compiled a program that limits an integer to the range 0 through 100 into {size:,} bytes, '
         'including input and output. The process and build timings cover that one program.</p>'

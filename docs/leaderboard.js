@@ -28,13 +28,14 @@
   const number = (v,i,digits=baseDigits(i)) => indexMath.formatCost(v,baseDigits(i),digits);
   const cost = (v,i,digits) => v === null ? "Missing" : number(v,i,digits) + " " + units[i];
   const distinguish = (values,i) => indexMath.costPrecision(values,baseDigits(i));
-  const ratio = v => (v > 0 && v < 0.001 ? v.toPrecision(3) : v.toFixed(3)) + "×";
+  const ratio = indexMath.formatRatio;
   const interval = values => values.map(ratio).join(" to ");
   const version = n => n === "Metal" ? "Metal " + run.revision.slice(0,8) : data.versions[n];
   const runtimes = {C:"GCC", "C++":"G++", JavaScript:"Node", TypeScript:"Node", "F#":".NET", "C#":".NET",
     "Visual Basic (.NET)":".NET", Rust:"rustc", "Objective-C":"Clang", "Common Lisp":"SBCL", Scheme:"Guile", Java:"JDK"};
   function shortVersion(n) {
     if (n === "Metal") return run.revision.slice(0,8);
+    if (n === "Alien" || n === "Gig") return version(n).split(" ")[1];
     const value = version(n).match(/\d+\.\d+(?:\.\d+){0,2}/)?.[0] || version(n);
     return [runtimes[n],value].filter(Boolean).join(" ");
   }
@@ -102,7 +103,7 @@
     $("command").textContent = command + (full ? " --all" : "") + flag;
     $("requirements").textContent = (full ?
       "All " + names.length + " entries on Linux x86-64 with the additional toolchains installed. " :
-      "Linux x86-64 runs C, Metal, Go, ZeroLang and Blood’s bawk (AVX2). Other Linux CPUs and macOS run C and Python with a C compiler. ") +
+      "Linux x86-64 runs C, Metal, Go, ZeroLang, Alien, Gig (AVX) and Blood’s bawk (AVX2). Other Linux CPUs and macOS run C and Python with a C compiler. ") +
       "Python 3.10+ required. " + purpose + " Results stay in a new folder here. No upload.";
   };
   $("run-mode").onchange = $("full").onchange;
@@ -123,7 +124,7 @@
   if (flags.length) $("study-link").textContent = "Scoring and host warnings";
   const methods = [
     "Language Index v" + data.index.version + " measures resource efficiency on this suite. For each program, each cost earns 100 × C cost / (C cost + entry cost) points. Half the cost earns 66.67, equal cost earns 50 and twice the cost earns 33.33.",
-    "Time averages elapsed and CPU points. Memory uses peak RSS. Source averages function token points across " + data.encodings.join(", ") + ". Each category gets one third. We average programs within families, then weight all " + families.length + " families equally. Missing costs leave an entry unranked. Scores tied to two decimals share a rank.",
+    "Time averages elapsed and CPU points. Memory uses peak RSS for the entire process, including runtime and shared library pages. Source averages function token points across " + data.encodings.join(", ") + ". Each category gets one third. We average programs within families, then weight all " + families.length + " families equally. Missing costs leave an entry unranked. Scores tied to two decimals share a rank.",
     "We left out one family at a time and reranked the full field. " +
       (changed.length ? "Only these ranks changed. " + changed.map(([n,[lo,hi]])=>label(n)+" "+(lo===hi?lo:lo+" to "+hi)).join(", ")+". " : "All ranks held. ") +
       "These ranges describe sensitivity to workload selection. The statistical tests and intervals below apply only to elapsed time.",
@@ -202,6 +203,7 @@
           "All programs have equal weight, so larger families count more.":
           "Each of the two remaining categories gets half the score.");
     }
+    if (k==="omit_memory") summary.textContent+=" Peak memory includes startup and loaded libraries. Alien and Gig are statically linked. C uses shared libraries.";
     const table=$("scenario-table");
     table.replaceChildren();
     const heading=table.createTHead().insertRow();
@@ -219,11 +221,16 @@
     }
     table.parentElement.scrollTop=0;
   }
-  scenario.onchange=stability;
+  scenario.onchange=()=>{
+    stability();
+    update({scenario:scenario.value==="sessions"?"":scenario.value},"stability");
+  };
   function openStudy() {
     if (location.hash==="#stability" || location.hash==="#volume") {
       $("stability").open=true;
-      scenario.value=location.hash==="#volume" && data.volume?"volume":"sessions";
+      const requested=new URLSearchParams(location.search).get("scenario");
+      scenario.value=location.hash==="#volume" && data.volume?"volume":
+        [...scenario.options].some(o=>o.value===requested)?requested:"sessions";
       stability();
       $("stability").scrollIntoView();
     }
@@ -716,6 +723,8 @@
     table("family-table",["Family",...headings.slice(1)],families.map(f=>[f,data.families[f][a][0],data.families[f][b][0],0]));
     $("pair-note").textContent="All "+count+" programs. Lower costs are better. A ratio below 1 favors "+label(a)+"."+
       ([a,b].includes("Blood (bawk)")?" Blood’s bawk runs AWK source. This measures the interpreter.":"")+
+      ([a,b].includes("Alien")?" Alien runs native x86-64 code. Its bootstrap VM only runs during compilation.":"")+
+      ([a,b].includes("Gig")?" Gig uses a native ReleaseFast build.":"")+
       ([a,b].includes("ZeroLang")?" ZeroLang uses its archived 0.3.4 source compiler.":"");
     $("pair-method-note").textContent="The chart counts the "+families.length+" families. The paired ratio uses the median on a log scale. Swapping sides gives the reciprocal. "+
       "The table divides typical costs across families, so its ratio can differ. "+

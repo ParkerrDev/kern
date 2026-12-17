@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Alien logo">
+  <defs>
+    <linearGradient id="alien-logo-outer" x1="64" y1="14" x2="64" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14b8a6"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="alien-logo-inner" x1="64" y1="26" x2="64" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2dd4bf"/>
+      <stop offset="100%" stop-color="#0d9488"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer open parentheses ( ) -->
+  <path d="M 56 14 C 28 14 14 28 14 52 C 14 81 30 103 56 114" fill="none" stroke="url(#alien-logo-outer)" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M 72 14 C 100 14 114 28 114 52 C 114 81 98 103 72 114" fill="none" stroke="url(#alien-logo-outer)" stroke-width="6.5" stroke-linecap="round"/>
+  <!-- Inner nested parentheses ( ) with stepped ASCII overhang -->
+  <path d="M 51 26 C 33 26 25 36 25 52 C 25 75 36 93 51 102" fill="none" stroke="url(#alien-logo-inner)" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M 77 26 C 95 26 103 36 103 52 C 103 75 92 93 77 102" fill="none" stroke="url(#alien-logo-inner)" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M 37 53 Q 47 49 55 58" fill="none" stroke="#0f766e" stroke-width="4.6" stroke-linecap="round"/>
+  <path d="M 35 58.5 Q 45 62 55 66.5" fill="none" stroke="#14b8a6" stroke-width="4.6" stroke-linecap="round"/>
+  <path d="M 36 66 Q 43 74 52 73" fill="none" stroke="#0f766e" stroke-width="4.6" stroke-linecap="round"/>
+  <path d="M 91 53 Q 81 49 73 58" fill="none" stroke="#0f766e" stroke-width="4.6" stroke-linecap="round"/>
+  <path d="M 93 58.5 Q 83 62 73 66.5" fill="none" stroke="#14b8a6" stroke-width="4.6" stroke-linecap="round"/>
+  <path d="M 92 66 Q 85 74 76 73" fill="none" stroke="#0f766e" stroke-width="4.6" stroke-linecap="round"/>
+</svg>

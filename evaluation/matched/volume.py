@@ -15,7 +15,7 @@ from evaluation.observe import Capture
 from .analysis import FAMILIES
 from .build import sha
 from .cases import TASKS, cases
-from .run import LANGS, ENV
+from .run import LANGS, ENV, field_for
 from .startup import existing, measure
 
 VERSION = "volume-v1"
@@ -30,13 +30,13 @@ def panel():
     ]
 
 
-def plan(names):
+def plan(names, field=LANGS):
     for session in (1, 2):
         rng = random.Random(f"{VERSION}/{session}")
         for task in rng.sample(panel(), len(FAMILIES)):
             for block in (-1, 0, 1):
                 if block <= 0:
-                    order = rng.sample(list(LANGS), len(LANGS))
+                    order = rng.sample(list(field), len(field))
                     small_first = rng.choice((True, False))
                 else:
                     order.reverse()
@@ -84,13 +84,13 @@ def run(root, meter, tools, observer=None):
     return rows
 
 
-def summarize(rows, names):
+def summarize(rows, names, field=LANGS):
     """Average the two session medians, then take the median across the panel."""
     if not names or set(names) - LANGS.keys() or len(set(names)) != len(names):
         raise ValueError("Invalid batch field")
     samples = {}
     expected = {}
-    for row, spec in zip(rows, plan(names), strict=True):
+    for row, spec in zip(rows, plan(names, field), strict=True):
         session, task, block, name, size = spec
         key = session, task, block, size
         if key not in expected:
@@ -123,15 +123,16 @@ def spreadsheet(costs):
 
 def validate(raw, batch, archive_sha):
     info = json.loads(gzip.decompress(raw))
+    field = field_for(batch["protocol"]["edition"])
     start, stop = (datetime.fromisoformat(info[key]) for key in ("started", "finished"))
     if (info["version"] != VERSION or info["panel"] != panel() or info["archive"] != archive_sha
             or any(info[key] != batch[key] for key in ("meter", "cpu", "model", "system", "env", "nice"))
-            or set(batch["entries"]) != set(LANGS) or not info.get("monitor")
+            or set(batch["entries"]) != set(field) or not info.get("monitor")
             or info["cpu"] in info["monitor"] or "observer_shares_target_cpu" in info["host"]["risks"]
             or info["host"]["samples"] < 1 or start.tzinfo != timezone.utc
             or stop.tzinfo != timezone.utc or not datetime.fromisoformat(batch["finished"]) <= start < stop):
         raise ValueError("Batch sensitivity run does not match the published field")
-    costs = summarize(info["rows"], batch["entries"])
+    costs = summarize(info["rows"], batch["entries"], field)
     return dict(costs=costs, sizes=SIZES, host=info["host"], finished=info["finished"],
                 panel=panel(), sha256=sha(raw), timed=sum(r[2] >= 0 for r in info["rows"]))
 

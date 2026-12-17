@@ -14,11 +14,12 @@ import zipfile
 from . import correctness, kit, research, robustness, score, startup, volume
 from .tokens import ENCODINGS, extend
 from .analysis import fold, FAMILIES, METRICS
-from .build import sha, LANGS as ORIGINAL
+from .build import sha
 from .toolchains import files, plan, LANGS
 from .catalog import directory, SITE, utilities, historical
 from .pages import headline
-from .run import ENV, FIELDS, TASKS, BLOCKS, protocol, schedule
+from .functional_build import ALIEN, GIG
+from .run import EDITION, field_for, ENV, FIELDS, TASKS, BLOCKS, protocol, schedule
 
 RUNS = SITE / "matched-runs"
 STARTUP = SITE / "matched-startup"
@@ -31,7 +32,7 @@ ASSET = re.compile(
 
 @cache
 def specification(edition):
-    field = ORIGINAL if edition == 1 else LANGS
+    field = field_for(edition)
     return protocol(edition), {name: plan(name) for name in field}
 
 
@@ -42,7 +43,7 @@ def require(ok, what):
 
 def validate(data):
     edition = data["protocol"].get("edition", 1)
-    require(type(edition) is int and edition in (1, 2), "edition")
+    require(type(edition) is int and edition in (1, 2, EDITION), "edition")
     manifest, plans = specification(edition)
     require(data["protocol"] == manifest and data["env"] == ENV, "protocol")
     require(set(data["entries"]) == set(plans), "implementation set")
@@ -56,7 +57,7 @@ def validate(data):
             ),
             name,
         )
-    if edition == 2:
+    if edition >= 2:
         require(
             data["entries"]["ZeroLang"]["version"].startswith("zero 0.3.4 "),
             "ZeroLang source compiler",
@@ -69,6 +70,13 @@ def validate(data):
             re.fullmatch("[a-f0-9]{64}", data["entries"]["Scala"]["library"]),
             "Scala library",
         )
+    if edition == 3:
+        for lang, version in (
+            ("Gig", f"Gig 0.1.0-dev ({GIG[:8]})"),
+            ("Alien", f"Alien {ALIEN[:8]} (native O2)"),
+        ):
+            info = data["entries"][lang]
+            require(info["version"] == version and info["tool"] == info["artifact"], lang)
     require(re.fullmatch("[a-f0-9]{40}", data["revision"]), "revision")
     require("observer_shares_target_cpu" not in data["host"]["risks"], "sampler placement")
     require(data["host"]["samples"] > 0 and data["model"] and data["cpu"] >= 0, "host")
@@ -117,8 +125,10 @@ def latest(paths):
             edition=data["protocol"].get("edition", 1),
             implementations=len(data["entries"]),
         )
-        if found[name]["edition"] == 2:
-            found[name]["metal_vs_c"] = rounded(fold(data["rows"])["tests"]["Metal"])
+        if found[name]["edition"] >= 2:
+            found[name]["metal_vs_c"] = rounded(
+                fold(data["rows"], field_for(found[name]["edition"]))["tests"]["Metal"]
+            )
         if selected is None or history_key(name, found) > history_key(
             selected[0], found
         ):
@@ -235,7 +245,7 @@ def rounded(obj):
 
 def outputs():
     data, history = latest(RUNS.glob("*.json.gz"))
-    require(data["protocol"].get("edition") == 2, "missing expanded field")
+    require(data["protocol"].get("edition") == EDITION, "missing current field")
     table = fold(data["rows"], compare_all=True)
     pairs = rounded(table.pop("pairs"))
     extend(table)

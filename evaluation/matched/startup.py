@@ -18,7 +18,7 @@ from statistics import mean, median
 from evaluation.observe import Capture
 
 from .build import sha
-from .run import ENV, LANGS
+from .run import ENV, LANGS, field_for
 from .toolchains import plan
 
 BLOCKS = 20
@@ -27,13 +27,13 @@ ANSWER = b"28\n"
 PROTOCOL = {"version": 1, "blocks": BLOCKS, "args": ARGS, "answer": ANSWER.decode()}
 
 
-def schedule(names):
+def schedule(names, field=LANGS):
     """Keep the full permutation even when running a local subset."""
     for session in (1, 2):
         rng = random.Random(f"startup-1/{session}")
         for block in range(-1, BLOCKS):
             if block < 0 or block % 2 == 0:
-                order = rng.sample(list(LANGS), len(LANGS))
+                order = rng.sample(list(field), len(field))
             else:
                 order = order[::-1]
             for name in order:
@@ -41,9 +41,9 @@ def schedule(names):
                     yield session, block, name
 
 
-def summarize(rows, names):
+def summarize(rows, names, field=LANGS):
     samples = {n: {1: [], 2: []} for n in names}
-    for (session, block, name), row in zip(schedule(names), rows, strict=True):
+    for (session, block, name), row in zip(schedule(names, field), rows, strict=True):
         if (
             len(row) != 5
             or row[:3] != [session, block, name]
@@ -78,7 +78,10 @@ def validate(raw, batch, archive_sha):
         and datetime.fromisoformat(batch["finished"]) <= start < stop
     ):
         raise ValueError("invalid startup time window")
-    values = summarize(result["rows"], batch["entries"])
+    field = field_for(batch["protocol"]["edition"])
+    if set(field) != set(batch["entries"]):
+        raise ValueError("incomplete startup field")
+    values = summarize(result["rows"], field, field)
     return {
         "ms": values,
         "finished": result["finished"],
@@ -206,10 +209,10 @@ def main():
     archive = root / "trial.json.gz"
     data = json.loads(gzip.decompress(archive.read_bytes()))
     if (
-        data["protocol"].get("edition") != 2
+        data["protocol"].get("edition") not in (2, 3)
         or sha((root / "meter").read_bytes()) != data["meter"]
     ):
-        raise ValueError("expected the original edition 2 meter and drivers")
+        raise ValueError("expected the original edition 2 or 3 meter and drivers")
     os.environ.update(ENV)
     tools = existing(root, data["entries"])
     print("Verified", len(tools), "builds for startup", flush=True)

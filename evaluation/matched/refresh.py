@@ -28,9 +28,15 @@ def main():
         ],
         check=True,
     )
-    subprocess.run(
-        [sys.executable, "-m", "evaluation.matched.startup", folder], check=True
-    )
+    for module, args in (
+        ("startup", [folder]),
+        ("correctness", [folder]),
+        ("volume", [folder, folder]),
+        ("kit", [folder]),
+    ):
+        subprocess.run(
+            [sys.executable, "-m", f"evaluation.matched.{module}", *args], check=True
+        )
     subprocess.run(
         [
             sys.executable,

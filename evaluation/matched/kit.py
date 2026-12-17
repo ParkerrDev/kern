@@ -1,5 +1,6 @@
 """Build the reproducible source kit and bind the one-line installer to both archives."""
 
+import argparse
 import io
 import json
 import subprocess
@@ -9,10 +10,11 @@ from pathlib import Path
 
 from .build import HERE, sha
 from .catalog import SITE
+from .functional_build import required
 from .toolchains import LANGS, files
 
 MODULES = """analysis.py correctness.py robustness.py volume.py build.py cases.py drivers.py emit.py local.py ports.py programs.py
-run.py toolchains.py score.py startup.py tokens.py tokens.json formatted.kova design.md expanded.md Cargo.lock.in Cargo.toml.in clippy.toml"""
+functional.py functional_build.py edition3.md run.py toolchains.py score.py startup.py tokens.py tokens.json formatted.kova design.md expanded.md Cargo.lock.in Cargo.toml.in clippy.toml"""
 
 
 def sources():
@@ -51,6 +53,14 @@ def native_kit(raw, batch):
                 # The distributed Go build removes local absolute paths.
                 if any(info[k] != published[k] for k in ("sources", "version")):
                     raise ValueError("refresh the portable Go executable")
+            elif name == "Gig" and info != published:
+                if info != dict(
+                    published,
+                    artifact=info["tool"],
+                    tool=info["tool"],
+                    unstripped=published["tool"],
+                ):
+                    raise ValueError("refresh the stripped Gig executable")
             elif name != "Metal" and info != published:
                 raise ValueError("refresh the native kit for " + name)
         metal = batch["entries"]["Metal"]
@@ -116,3 +126,65 @@ def outputs(batch):
         .replace("NATIVE_DIGEST", sha(native))
         .encode(),
     )
+
+
+def strip_debug(image):
+    """Drop private paths, verifying all loadable code and data after stripping."""
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        (root / "original").write_bytes(image)
+        subprocess.run(
+            ["objcopy", "--strip-debug", "original", "portable"], cwd=root, check=True
+        )
+        for name in ("original", "portable"):
+            subprocess.run(
+                ["objcopy", "-O", "binary", name, name + ".bin"], cwd=root, check=True
+            )
+        before = (root / "original.bin").read_bytes()
+        if not before or before != (root / "portable.bin").read_bytes():
+            raise ValueError("stripping changed a loadable section")
+        return (root / "portable").read_bytes()
+
+
+def package(folder, entries, raw):
+    """Package explicitly selected local builds. Never fetch code during a report."""
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        contents = {k: archive.read(k) for k in archive.namelist()}
+    meta = json.loads(contents["native/manifest.json"])
+    for name in ("Alien", "Gig"):
+        ext = LANGS[name]
+        image = (folder / ext / "suite").read_bytes()
+        info = entries[name]
+        if sha(image) != info["tool"] or sha(image) != info["artifact"]:
+            raise ValueError("local executable mismatch for " + name)
+        if name == "Gig" and "unstripped" not in info:
+            image = strip_debug(image)
+            info = dict(
+                info, artifact=sha(image), tool=sha(image), unstripped=info["tool"]
+            )
+        if b"/home/" in image or b"/Users/" in image:
+            raise ValueError("local build paths in " + name)
+        meta["entries"][name] = info
+        contents["native/" + ext] = image
+        checkout = required(name.upper() + "_ROOT")
+        contents[f"native/licenses/{ext}.txt"] = (checkout / "LICENSE").read_bytes()
+    contents["native/manifest.json"] = (json.dumps(meta, indent=2) + "\n").encode()
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as archive:
+        for path, content in sorted(contents.items()):
+            archive.writestr(
+                zipfile.ZipInfo(path), content, compress_type=zipfile.ZIP_DEFLATED
+            )
+    return buf.getvalue()
+
+
+if __name__ == "__main__":
+    import gzip
+
+    cli = argparse.ArgumentParser(description="Package local Alien and Gig builds")
+    cli.add_argument("folder", type=Path)
+    root = cli.parse_args().folder
+    trial = json.loads(gzip.decompress((root / "trial.json.gz").read_bytes()))
+    path = SITE / "bench-linux.zip"
+    updated = package(root, trial["entries"], path.read_bytes())
+    path.write_bytes(native_kit(updated, trial))

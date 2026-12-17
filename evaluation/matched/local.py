@@ -18,7 +18,7 @@ from . import correctness, robustness, score, startup, volume
 from .analysis import fold
 from .tokens import ENCODINGS, extend
 from .build import sha
-from .run import BLOCKS, ENV, FIELDS, TASKS, TIMER, collect, schedule
+from .run import EDITION, BLOCKS, ENV, FIELDS, TASKS, TIMER, collect, schedule
 from .toolchains import LANGS, build, files
 
 NATIVE = Path("native")
@@ -45,6 +45,14 @@ def bundled(root, name, info):
     return info, command
 
 
+def bundled_names(flags):
+    names = ["C", "Metal", "Go", "ZeroLang", "Alien"]
+    for name, feature in (("Gig", "avx"), (BLOOD, "avx2")):
+        if feature in flags:
+            names.append(name)
+    return names
+
+
 def prepare(root, meta, names, full):
     os.environ.update(ENV)
     available = meta.get("entries", {}).copy()
@@ -69,6 +77,8 @@ def prepare(root, meta, names, full):
         info, cmd = tools[name]
         if not cmd[0]:
             raise ValueError(f"Missing runtime for {name}")
+        if name == "Gig" and "unstripped" in info:
+            print("  Packaged Gig build omits debug information.")
         if name == "Go" and name in available:
             print("  Packaged Go build uses -trimpath to omit build paths.")
         smoke = subprocess.run(
@@ -158,6 +168,18 @@ def summarize(out, rows, tools, launches):
     print("Saved", out / "overall.csv", flush=True)
 
 
+def full_run(root, cpu, revision, tools):
+    # The batch collector pins its own process. Give the startup monitor
+    # a different CPU before measuring the next set of launches.
+    allowed = os.sched_getaffinity(0)
+    if not allowed - {cpu}:
+        raise ValueError("Allow a second logical CPU for the host monitor.")
+    try:
+        collect(root, cpu, revision, tools)
+    finally:
+        os.sched_setaffinity(0, allowed)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -174,7 +196,7 @@ def main():
     mode.add_argument(
         "--all",
         action="store_true",
-        help="Run the full 42-entry Linux study. Requires the remaining toolchains.",
+        help=f"Run the full {len(LANGS)}-entry Linux study. Requires the remaining toolchains.",
     )
     parser.add_argument(
         "--list", action="store_true", help="List supported implementations"
@@ -206,10 +228,15 @@ def main():
             parser.error("Choose a logical CPU allowed by this system.")
     elif cpu is not None:
         parser.error("CPU affinity requires Linux.")
-    names = ["C", "Metal", "Go", "ZeroLang", BLOOD] if meta else ["C", "Python"]
-    if meta and "avx2" not in Path("/proc/cpuinfo").read_text().split():
-        names.remove(BLOOD)
-        print("Blood’s packaged bawk requires AVX2 and is unavailable here.")
+    names = ["C", "Python"]
+    if meta:
+        flags = Path("/proc/cpuinfo").read_text().split()
+        names = bundled_names(flags)
+        for name, feature in (("Gig", "AVX"), (BLOOD, "AVX2")):
+            if name not in names:
+                if opt.all or name in (opt.add or []):
+                    parser.error(f"The packaged {name} requires {feature}.")
+                print(f"Skipping {name}, which requires {feature}.")
     if opt.all:
         names = list(LANGS)
     else:
@@ -217,7 +244,7 @@ def main():
     program_count = len(volume.panel()) if opt.volume else len(TASKS)
     mode_label = "Answer checks" if opt.check else "2 sessions"
     print(
-        f"Edition 2 · {program_count} programs · {len(names)} implementations · {mode_label} · CPU {cpu if cpu is not None else 'unbound'}",
+        f"Edition {EDITION} · {program_count} programs · {len(names)} implementations · {mode_label} · CPU {cpu if cpu is not None else 'unbound'}",
         flush=True,
     )
     out = Path(
@@ -237,7 +264,7 @@ def main():
         cpu=cpu,
         columns=FIELDS,
         entries={n: t[0] for n, t in tools.items()},
-        edition=2,
+        edition=EDITION,
         revision=meta.get("revision"),
         meter=sha(meter.read_bytes()),
         full=opt.all,
@@ -273,7 +300,7 @@ def main():
         print("Saved", out / "volume.csv")
         return
     if opt.all:
-        collect(root, cpu, meta["revision"], tools)
+        full_run(root, cpu, meta["revision"], tools)
         shutil.copyfile(root / "trial.json.gz", out / "trial.json.gz")
         with gzip.open(out / "trial.json.gz") as f:
             rows = json.load(f)["rows"]

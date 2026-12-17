@@ -16,7 +16,7 @@ for (const [n, links] of Object.entries(groups)) {
     assert.ok(study.rows.some(([name]) => languages.language(name) === languages.language(n)), n + " " + area);
   }
 }
-assert.equal(Object.keys(overall).length, 42);
+assert.equal(Object.keys(overall).length, 44);
 for (const lang of Object.keys(overall)) {
   const mark = languages.marks[languages.mark(lang)];
   assert.ok(mark, lang);
@@ -25,7 +25,7 @@ for (const lang of Object.keys(overall)) {
   assert.ok(groups[entry], entry);
   assert.equal(matchedEntry(entry), lang);
 }
-for (const lang of ["C#", "Kotlin", "TypeScript", "Lean", "PHP", "ZeroLang", "Blood (bawk)", "AWK", "Zig"]) {
+for (const lang of ["C#", "Kotlin", "TypeScript", "Lean", "PHP", "ZeroLang", "Blood (bawk)", "AWK", "Zig", "Alien", "Gig"]) {
   assert.ok(overall[lang], lang);
 }
 assert.equal(matchedLabel("ZeroLang"), "ZeroLang 0.3.4");
@@ -55,7 +55,7 @@ assert.equal(new Set(studies.map(s => JSON.stringify([s.area,s.task,s.metric])))
 console.log("Checked",Object.keys(groups).length,"languages and",combined.length,"comparisons");
 
 // Different raw costs must stay distinguishable wherever the user sorts by them.
-const {formatCost,costPrecision}=require("../docs/index-math");
+const {formatCost,costPrecision,formatRatio}=require("../docs/index-math");
 const current=vm.runInNewContext(sources+"\n;matchedData");
 function checkPrecision(column,base) {
   const values=[...new Set(column.filter(v=>v!=null))];
@@ -69,3 +69,15 @@ for(const field of [overall,...Object.values(current.tasks),...Object.values(cur
 if(current.startup) checkPrecision(Object.values(current.startup.ms),3);
 assert.equal(costPrecision([null,0.902,0.902],3).size,0);
 assert.equal(costPrecision([109.19,109.22,120],1).size,2);
+
+// Rounding an interval endpoint to 1 can hide whether it crosses equality.
+assert.equal(formatRatio(1),"1.000×");
+assert.equal(formatRatio(0.9997546479),"0.9998×");
+assert.equal(formatRatio(1.000245412),"1.0002×");
+const pairs=vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../docs/matched-pairs.js"),"utf8")+"\n;matchedPairs");
+for (const [, , test] of pairs) {
+  for (const value of [test.ratio,test.reverse,...test.interval,...test.interval.map(v=>1/v)]) {
+    const rounded=Number(formatRatio(value).slice(0,-1));
+    assert.equal(Math.sign(rounded-1),Math.sign(value-1));
+  }
+}

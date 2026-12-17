@@ -29,8 +29,18 @@ BLOCKS = 4
 COPIES = 4
 
 
-def schedule(edition=2):
-    field = ORIGINAL if edition == 1 else LANGS
+EDITION = 3
+PREVIOUS = {k: v for k, v in LANGS.items() if k not in ("Alien", "Gig")}
+
+
+def field_for(edition):
+    if type(edition) is not int or edition not in (1, 2, EDITION):
+        raise ValueError("unknown edition")
+    return {1: ORIGINAL, 2: PREVIOUS, EDITION: LANGS}[edition]
+
+
+def schedule(edition=EDITION):
+    field = field_for(edition)
     for session in (1, 2):
         rng = random.Random(f"balanced-1/{session}")
         for task in rng.sample(list(TASKS), len(TASKS)):
@@ -46,11 +56,10 @@ def schedule(edition=2):
                 yield session, task, block, order, args, wanted
 
 
-def protocol(edition=2):
+def protocol(edition=EDITION):
     # The original collector is preserved in release 18bbad82. Its task and
-    # fixture sources are shared, and the two schedules replay separately.
-    if edition not in (1, 2):
-        raise ValueError("unknown edition")
+    # fixture sources are shared. Replay each edition in its original order.
+    field_for(edition)
     manifest = dict(
         columns=FIELDS,
         blocks=BLOCKS,
@@ -86,6 +95,16 @@ def protocol(edition=2):
             "drivers.py",
             "formatted.kova",
         ):
+            manifest["scripts"][name] = sha((HERE / name).read_bytes())
+    if edition == 2:
+        # Edition 2 collector at c23b8e61. Regenerate and check all sources too.
+        manifest["scripts"].update({
+            "run.py": "259e507a5c5360484b8e02479fbd8a1b540031fa645bc601e5a9941550709085",
+            "ports.py": "7db13289cd6817e73ae5102de928ae0050a54375e123103be8bab5d08661d219",
+            "toolchains.py": "dd4cbf546d855c660d262c81d6d6ae8ef2e3b8a8a442855ca8d682f9c7f43ce8",
+        })
+    if edition == 3:
+        for name in ("edition3.md", "functional.py", "functional_build.py"):
             manifest["scripts"][name] = sha((HERE / name).read_bytes())
     return manifest
 

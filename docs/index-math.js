@@ -103,6 +103,16 @@ const indexMath = (() => {
     }
     return [quantile(ratios,.025),quantile(ratios,.975)];
   }
+  // Keep the displayed interval on the same side of equality as the test.
+  function formatRatio(value) {
+    if (value>0 && value<0.001) return value.toPrecision(3)+"×";
+    for (let digits=3; digits<=12; digits++) {
+      const text=value.toFixed(digits);
+      if (value===1 || Number(text)!==1) return text+"×";
+    }
+    return value+"×";
+  }
+
   const formats=new Map();
   function formatCost(v,base,digits=base) {
     const key=base+"/"+digits;
@@ -130,6 +140,6 @@ const indexMath = (() => {
     return precision;
   }
 
-  return {keys,byTask,collect,rank,frontier,paired,median,geo,rankRanges,formatCost,costPrecision};
+  return {keys,byTask,collect,rank,frontier,paired,median,geo,rankRanges,formatCost,costPrecision,formatRatio};
 })();
 if (typeof module !== "undefined") module.exports = indexMath;

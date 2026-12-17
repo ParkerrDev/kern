@@ -5,10 +5,11 @@ from functools import cache
 from pathlib import Path
 import re
 
-from . import emit
+from . import emit, functional
 from .emit import OPS, body, TASKS, NUMERIC
 from .drivers import driver
 
+FUNCTIONAL = {"Alien": "aln", "Gig": "gig"}
 ADDED = {
     "ZeroLang": "0",
     "Blood (bawk)": "bawk",
@@ -33,6 +34,7 @@ ADDED = {
     "Kova": "kova",
     "Pomarlang": "pmr",
     "Scala": "scala",
+    **FUNCTIONAL,
 }
 LANGS = {**emit.LANGS, **ADDED}
 LOGIC = {
@@ -603,6 +605,8 @@ class Kernel:
 
 
 def raw_kernel(lang, task, i):
+    if lang in FUNCTIONAL:
+        return functional.kernels(lang)[task]
     if lang == "Blood (bawk)":
         lang = "AWK"
     impl = Kernel if lang in ADDED else emit.Kernel
@@ -611,6 +615,8 @@ def raw_kernel(lang, task, i):
 
 @cache
 def generated(lang):
+    if lang in FUNCTIONAL:
+        return functional.source(lang)
     return driver(
         LANGS[lang],
         [raw_kernel(lang, t, i) for i, t in enumerate(TASKS)],

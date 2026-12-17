@@ -62,6 +62,8 @@ if (typeof document !== "undefined") (() => {
   const search = $("language-search"), status = $("language-status"), choices = $("language-choices");
   const links = $("language-links");
   const notes = {
+    Alien:"Native x86-64 code. The bootstrap VM compiles the programs before timing starts.",
+    Gig:"Native ReleaseFast build. The timed programs include table allocation and cleanup.",
     Blood:"Blood’s bawk runs the same AWK source as GNU Awk. Native Blood compiler results are unavailable. Separate studies measure its other tools.",
     ZeroLang:"The matched study uses the 0.3.4 source compiler. The newer machine-code format needs a separate host contract.",
     Bend:"Clamp, proof checking and source length. No matched implementation in this edition.",

@@ -17,7 +17,7 @@ from .analysis import cutoff, direction, first_design, fold, holm, paired, sensi
 from .build import sha
 from .cases import cases
 from .ports import LANGS
-from .run import schedule
+from .run import field_for, schedule
 from .catalog import SURVEY, SITE
 from .report import RUNS, validate, latest, TASKS, positions
 
@@ -37,15 +37,15 @@ class Statistics(unittest.TestCase):
         )
 
     def test_expanded_field(self):
-        self.assertEqual(len(LANGS), 42)
-        self.assertEqual(cutoff(24, 41), 3)
-        self.assertEqual(first_design(41), dict(families=45, needed=34, power=0.825881))
-        self.assertTrue(all(sensitivity(n, 41)["power"][0] < 0.8 for n in range(1, 45)))
+        self.assertEqual(len(LANGS), 44)
+        self.assertEqual(cutoff(24, 43), 3)
+        self.assertEqual(first_design(43), dict(families=45, needed=34, power=0.825881))
+        self.assertTrue(all(sensitivity(n, 43)["power"][0] < 0.8 for n in range(1, 45)))
         self.assertLess(
-            sensitivity(46, 41)["power"][0], sensitivity(45, 41)["power"][0]
+            sensitivity(46, 43)["power"][0], sensitivity(45, 43)["power"][0]
         )
         self.assertEqual(
-            sensitivity(24, 41), dict(needed=21, power=[0.263862, 0.785738])
+            sensitivity(24, 43), dict(needed=21, power=[0.263862, 0.785738])
         )
         tied = {"Z": [1], "A": [1], "B": [2]}
         self.assertEqual(list(positions(tied).items()), [("A", 1), ("Z", 1), ("B", 3)])
@@ -54,7 +54,7 @@ class Statistics(unittest.TestCase):
         from .analysis import log_median
         values = [0.2] * 12 + [5] * 12
         self.assertEqual(log_median(values), 1)
-        self.assertEqual(paired(values, [1, 1], 41)["ratio"], 2.6)
+        self.assertEqual(paired(values, [1, 1], 43)["ratio"], 2.6)
         self.assertAlmostEqual(log_median([0.5, 4]) * log_median([2, 0.25]), 1)
 
     def test_guardrails(self):
@@ -118,6 +118,49 @@ class Index(unittest.TestCase):
 
 
 class Design(unittest.TestCase):
+    def test_tail_calls_and_allocations_count_as_kernel_source(self):
+        from .functional import kernels
+        from .ports import kernel, source
+
+        for lang in ("Alien", "Gig"):
+            text = source(lang)
+            chunks = kernels(lang)
+            self.assertEqual(list(chunks), list(TASKS))
+            for i, task in enumerate(TASKS):
+                self.assertEqual(chunks[task], kernel(lang, task, i))
+                self.assertEqual(text.count(chunks[task]), 1)
+            gig = lang == "Gig"
+            for detail in (("tail return q", ".alloc(", ".free(") if gig else ("(i64-vec-make", "(put ")):
+                self.assertGreater(text.count(detail), 0)
+                self.assertEqual(text.count(detail), sum(code.count(detail) for code in chunks.values()))
+
+    def test_full_runner_restores_monitor_cpus(self):
+        from unittest.mock import patch
+        from . import local
+
+        with (patch.object(local.os, "sched_getaffinity", return_value={2, 3}, create=True),
+              patch.object(local.os, "sched_setaffinity", create=True) as restore,
+              patch.object(local, "collect") as run):
+            local.full_run(None, 2, "test", {})
+            run.assert_called_once_with(None, 2, "test", {})
+            restore.assert_called_once_with(0, {2, 3})
+
+    def test_refresh_collects_companions_before_import(self):
+        import sys
+        from unittest.mock import patch
+        from . import refresh
+
+        with (patch.object(sys, "argv", ["refresh", "--cpu", "2"]),
+              patch.object(refresh.subprocess, "check_output", return_value="a" * 40),
+              patch.object(refresh.subprocess, "run") as run):
+            refresh.main()
+        calls = [call.args[0] for call in run.call_args_list]
+        self.assertEqual([cmd[2] for cmd in calls if cmd[1] == "-m"],
+                         ["evaluation.matched." + name for name in
+                          ("run", "startup", "correctness", "volume", "kit", "report")])
+        self.assertEqual(calls[-1], ["make", "site"])
+        self.assertTrue(all(call.kwargs.get("check") for call in run.call_args_list))
+
     def test_balanced_sessions_and_identical_fixture_pairs(self):
         frame = {task: Counter(cases(task) * 4) for task in TASKS}
         cells = {}
@@ -163,10 +206,12 @@ class Publication(unittest.TestCase):
                 self.assertIn(f"{field['control']['large']['cells']:,}", page)
                 self.assertIn(f"{field['control']['large']['blocks']:,}", page)
 
-                for name in ("Metal", "C", "Go", "ZeroLang", "Blood (bawk)", "Python"):
+                from html import escape
+                self.assertIn("leaderboard.html?scenario=omit_memory#stability", page)
+                for name in LANGS:
                     cost = payload["tasks"]["edit"][name]
                     self.assertIn(
-                        f'<th scope="row">{name}</th><td>{cost[0]:.3f}</td>'
+                        f'<th scope="row">{escape(name)}</th><td>{cost[0]:.3f}</td>'
                         f'<td>{cost[1]:.3f}</td><td>{cost[3]:,.0f}</td>',
                         page,
                     )
@@ -231,11 +276,14 @@ class Publication(unittest.TestCase):
         older = [name for name, item in self.history.items() if item["edition"] == 1]
         self.assertTrue(older)
         self.assertEqual(self.history[older[0]]["implementations"], 19)
-        self.assertEqual(self.data["protocol"]["edition"], 2)
+        self.assertEqual(self.data["protocol"]["edition"], 3)
+        self.assertEqual({(v["edition"], v["implementations"]) for v in self.history.values()},
+                         {(1, 19), (2, 42), (3, 44)})
         entries = self.data["entries"]
         self.assertEqual(entries["Blood (bawk)"]["sources"], entries["AWK"]["sources"])
         self.assertIn("release-fast", entries["ZeroLang"]["build"])
-        for lang, version in [("ZeroLang", "zero 0.10"), ("Blood (bawk)", "Blood")]:
+        for lang, version in [("ZeroLang", "zero 0.10"), ("Blood (bawk)", "Blood"),
+                              ("Alien", "interpreted"), ("Gig", "0.2")]:
             with self.subTest(lang=lang):
                 bad = {**entries, lang: {**entries[lang], "version": version}}
                 with self.assertRaises(ValueError):
@@ -245,7 +293,7 @@ class Publication(unittest.TestCase):
         name = next(iter(self.history))
         raw = (RUNS / name).read_bytes()
         self.assertEqual(sha(raw), self.history[name]["sha256"])
-        self.assertEqual(len(json.loads(gzip.decompress(raw))["rows"]), 40320)
+        self.assertEqual(len(json.loads(gzip.decompress(raw))["rows"]), 44 * 96 * 2 * 5)
         rows = self.data["rows"]
         original = fold(rows)
         altered = [[*r[:4], 10**15, *r[5:]] if r[2] < 0 else r for r in rows]
@@ -256,7 +304,7 @@ class Publication(unittest.TestCase):
         self.assertIsNone(fold(altered)["overall"][altered[index][3]][2])
         self.assertEqual(len(original["families"]), 24)
         self.assertEqual(set(original["tasks"]), set(TASKS))
-        self.assertEqual(len(original["tests"]), 41)
+        self.assertEqual(len(original["tests"]), 43)
 
     def test_artifacts(self):
         with zipfile.ZipFile(SITE / "matched-sources.zip") as files:
@@ -267,7 +315,7 @@ class Publication(unittest.TestCase):
             (SITE / "matched-data.js").read_text().split(" = ", 1)[1].rstrip(";\n")
         )
         self.assertTrue(set(SURVEY) <= report["groups"].keys())
-        self.assertEqual(report["measured"] * report["batch"], 5160960)
+        self.assertEqual(report["measured"] * report["batch"], 44 * 96 * 2 * 4 * 160)
         self.assertEqual(report["history"], self.history)
         for i, encoding in enumerate(report["encodings"]):
             with self.subTest(encoding=encoding):
@@ -309,7 +357,7 @@ class Publication(unittest.TestCase):
                 self.assertEqual(float(row["holm_p"]), result["adjusted"])
         for filename in ("leaderboard.html", "index.html"):
             page = (SITE / filename).read_text()
-            self.assertIn("96 programs. 42 implementations.", page.replace("<span>", "").replace("</span>", ""))
+            self.assertIn("96 programs. 44 implementations.", page.replace("<span>", "").replace("</span>", ""))
             self.assertIn(
                 "matched-data.js?v="
                 + sha((SITE / "matched-data.js").read_bytes())[:12],
@@ -357,7 +405,7 @@ class Publication(unittest.TestCase):
         with zipfile.ZipFile(SITE / "bench-linux.zip") as kit:
             native = json.loads(kit.read("native/manifest.json"))
             self.assertEqual(
-                set(native["entries"]), {"Metal", "C", "ZeroLang", "Go", "Blood (bawk)"}
+                set(native["entries"]), {"Metal", "C", "ZeroLang", "Go", "Blood (bawk)", "Alien", "Gig"}
             )
             self.assertEqual(native["revision"], self.data["revision"])
             self.assertEqual(native["entries"]["Metal"], self.data["entries"]["Metal"])
@@ -365,13 +413,40 @@ class Publication(unittest.TestCase):
                 self.assertEqual(sha(kit.read("native/" + LANGS[lang])), info["tool"])
                 self.assertEqual(info["sources"], self.data["entries"][lang]["sources"])
 
+            for lang in ("Alien", "Gig"):
+                ext = LANGS[lang]
+                self.assertNotIn(b"/home/", kit.read("native/" + ext))
+                self.assertIn(b"Copyright", kit.read(f"native/licenses/{ext}.txt"))
+            self.assertEqual(native["entries"]["Alien"], self.data["entries"]["Alien"])
+            gig = native["entries"]["Gig"]
+            published = self.data["entries"]["Gig"]
+            self.assertEqual(gig.get("unstripped"), published.get("unstripped", published["tool"]))
+
+    def test_native_kit_rejects_unrelated_artifact(self):
+        from .kit import native_kit
+
+        raw = (SITE / "bench-linux.zip").read_bytes()
+        for lang in ("Alien", "Gig"):
+            entries = copy.deepcopy(self.data["entries"])
+            entries[lang].update(tool="a" * 64, artifact="a" * 64)
+            with self.subTest(lang=lang), self.assertRaisesRegex(ValueError, lang):
+                native_kit(raw, {**self.data, "entries": entries})
+
+    def test_native_cpu_requirements(self):
+        from .local import bundled_names
+
+        baseline = ["C", "Metal", "Go", "ZeroLang", "Alien"]
+        self.assertEqual(bundled_names([]), baseline)
+        self.assertEqual(bundled_names(["avx"]), baseline + ["Gig"])
+        self.assertEqual(bundled_names(["avx", "avx2"]), baseline + ["Gig", "Blood (bawk)"])
+
     def test_local_scores_equal_public_scores_for_same_rows(self):
         from contextlib import redirect_stdout
         from io import StringIO
 
         from .local import summarize
 
-        names = ("C", "Go", "Metal", "ZeroLang", "Blood (bawk)")
+        names = ("C", "Go", "Metal", "ZeroLang", "Blood (bawk)", "Alien", "Gig")
         tools = {n: (self.data["entries"][n], []) for n in names}
         rows = [r for r in self.data["rows"] if r[3] in tools]
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(StringIO()):
@@ -406,8 +481,9 @@ class Publication(unittest.TestCase):
             with self.assertRaises(ValueError):
                 startup.validate(gzip.compress(json.dumps(corrupted).encode()), batch, digest)
             rows = corrupted["rows"]
-            self.assertEqual(len(rows), 42 * 2 * 21)
-            self.assertEqual(set(values["ms"]), set(LANGS))
+            field = field_for(batch["protocol"]["edition"])
+            self.assertEqual(len(rows), len(field) * 2 * 21)
+            self.assertEqual(set(values["ms"]), set(field))
             for session in (1, 2):
                 blocks = [
                     [r[2] for r in rows if r[:2] == [session, i]] for i in range(20)
@@ -415,14 +491,14 @@ class Publication(unittest.TestCase):
                 for i in range(0, 20, 2):
                     self.assertEqual(blocks[i], blocks[i + 1][::-1])
             with self.assertRaises(ValueError):
-                startup.summarize(rows[:-1], LANGS)
+                startup.summarize(rows[:-1], field, field)
             with self.assertRaises(ValueError):
-                startup.summarize([rows[1], rows[0], *rows[2:]], LANGS)
+                startup.summarize([rows[1], rows[0], *rows[2:]], field, field)
             rows[0][3] *= 10000
-            self.assertEqual(startup.summarize(rows, LANGS), values["ms"])
+            self.assertEqual(startup.summarize(rows, field, field), values["ms"])
             rows[0][-1] = "0" * 64
             with self.assertRaises(ValueError):
-                startup.summarize(rows, LANGS)
+                startup.summarize(rows, field, field)
 
     def test_navigation(self):
         import re
@@ -517,7 +593,7 @@ class CompanionChecks(unittest.TestCase):
             content = json.loads(gzip.decompress(batch))
             raw = path.read_bytes()
             study = volume.validate(raw, content, sha(batch))
-            self.assertEqual(study["timed"], 8064)
+            self.assertEqual(study["timed"], 2 * 24 * 2 * 2 * len(content["entries"]))
             self.assertEqual(set(study["costs"]), set(content["entries"]))
             self.assertEqual(volume.spreadsheet(study["costs"]),
                              path.with_suffix("").with_suffix(".csv").read_bytes())
