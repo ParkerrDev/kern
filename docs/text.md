@@ -106,10 +106,11 @@ This prints `1`: U+0661 is the Arabic-Indic digit one. The [test](../tests/text.
 
 ## Binary64 as text
 
-[`text/float.kn`](../text/float.kn) writes a binary64 as the shortest decimal that reads back to the same bits and, when several decimals of that length do, the one closest to it, with ties to an even last digit. It is a task fragment: [include](include.md) it inside a task, after the task's own globals and before its procedures. `sf_text(bits)` takes the `to_bits` of the value, writes the text into the fragment's buffer `sf_out` and returns its length. The notation is the one `serde_json` 1.0.157 writes: fixed when the power of ten of the leading digit is from -5 to 15, with `.0` after a whole number, as in `100.0`, `0.1` and `0.00001`, and otherwise the digits with a point after the first, `e`, a sign and the exponent, as in `1e+16`, `1e-6` and `1.7976931348623157e+308`. Zero is `0.0` or `-0.0`. `sf_digits(bits)` gives the digits alone for another notation: `sf_dig[0, sf_n)` holds them and the value is 0.d1d2... times 10 to the `sf_k`.
+[`text/float.kn`](../text/float.kn) writes a binary64 as the shortest decimal that reads back to the same bits and, when several decimals of that length do, the one closest to it, with ties to an even last digit. Its globals are in [`text/float_storage.kn`](../text/float_storage.kn), so it can be combined with other fragments: [include](include.md) that file among a task's globals and `text/float.kn` after every global, before the procedures that call it. `sf_text(bits)` takes the `to_bits` of the value, writes the text into the fragment's buffer `sf_out` and returns its length. The notation is the one `serde_json` 1.0.157 writes: fixed when the power of ten of the leading digit is from -5 to 15, with `.0` after a whole number, as in `100.0`, `0.1` and `0.00001`, and otherwise the digits with a point after the first, `e`, a sign and the exponent, as in `1e+16`, `1e-6` and `1.7976931348623157e+308`. Zero is `0.0` or `-0.0`. `sf_digits(bits)` gives the digits alone for another notation: `sf_dig[0, sf_n)` holds them and the value is 0.d1d2... times 10 to the `sf_k`.
 
 ```metal
 task {
+  include "text/float_storage.kn"
   include "text/float.kn"
   proc main() {
     let n = sf_text(to_bits(0.1f64 + 0.2f64));

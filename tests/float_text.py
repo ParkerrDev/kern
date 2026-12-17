@@ -1,4 +1,4 @@
-"""Binary64 as text with text/float.kn, on both targets.
+"""Binary64 as text with text/float_storage.kn and text/float.kn, on both targets.
 
 The reference is Python's repr, which gives the shortest decimal that
 reads back to the same binary64 and, among those, the one closest to it.
@@ -23,6 +23,7 @@ TARGETS = (("x86_64", ROOT / "kern", []), ("aarch64", ROOT / "kern-cross", ["qem
 # text sf_text gives for each, one per line.
 PROGRAM = """task {
   buf inb[4194304];
+  include "text/float_storage.kn"
   buf outb[4194304];
   include "text/float.kn"
   proc main() {

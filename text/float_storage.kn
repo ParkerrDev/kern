@@ -1,0 +1,7 @@
+  # The globals of text/float.kn. Include this file among a task's globals,
+  # and text/float.kn after every global.
+  words sf_b:u64[200];
+  buf sf_dig[24];
+  buf sf_out[32];
+  var sf_n;
+  var sf_k;

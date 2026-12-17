@@ -1,5 +1,6 @@
-  # Binary64 as text: a task fragment. Include it inside a task, after the
-  # task's own globals and before its procedures.
+  # Binary64 as text: a task fragment of procedures. Include
+  # text/float_storage.kn among the task's globals and this file after
+  # every global, before the procedures that call it.
   #
   # sf_text(bits) writes the binary64 with these bits into sf_out, as the
   # shortest decimal that reads back to it and, when several have that
@@ -8,11 +9,6 @@
   # in sf_dig[0, sf_n), with the value 0.d1d2... times 10 to the sf_k.
   # Five numbers of 40 32-bit limbs hold the exact state: r, s, m+, m-
   # and a sum, so no step rounds.
-  words sf_b:u64[200];
-  buf sf_dig[24];
-  buf sf_out[32];
-  var sf_n;
-  var sf_k;
 
   proc sf_zero(a) {
     var i = 0;
