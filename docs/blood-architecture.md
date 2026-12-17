@@ -747,6 +747,39 @@ The [command](tasks.md#lgrep) uses [Unicode 16 simple folding](https://www.unico
 
 **Limits.** Both runs used the same patterns and generated log. They guided tuning. The runs were separate, so timing changes across builds can include shifts in host load. Each program ran on one logical CPU of a shared laptop with warm input. Both runs recorded CPU pressure and an increase in the throttle counter. The second also recorded I/O pressure. The comparison covers short fixed strings. Longer patterns, real logs, Unicode regular expressions and other platforms need separate measurements.
 
+## Assertions beside a separator
+
+Which repeated fields start with `user` and end in `id`? The [matcher](../utilities/lgrep.kn) can now test the two sides of a colon without consuming extra characters.
+
+```sh
+make -j1 lgrep
+printf 'user_id:user_id\nid:id\nuser:user\n' | build/lgrep -Pnx '(\w+)(?<=id):(?=user)\1'
+```
+
+Only `1:user_id:user_id` passes. The [previous version](https://github.com/ParkerrDev/metal-lang/blob/114517f21701e09fa49a0cc04035ed93e3fabad6/utilities/lgrep.kn) rejected the pattern. The colon stays in the same place when the matcher tries a shorter copy. [Lean](../proofs/Search.md#a-single-backreference) checks when the two tests at that position can be reused.
+
+**Six searches on Rust source.** [Metal and Blood](../bench/cli-separators.json) each matched the independent [Python byte matcher](../evaluation/cli/regex.py) on exit status, line count and the SHA256 of the complete ordered output. Each program read the same 3,725 paths containing 2,118,903 LF records. The [patterns](../evaluation/cli/separators.py) illustrate the grammar. A line can occur in more than one search.
+
+| Search | Matching lines |
+| --- | ---: |
+| Repeated field name | 321 |
+| Repeated name across `::` | 1,131 |
+| Assignment to the same name | 4,435 |
+| Equal numeric range endpoints | 127 |
+| Repeated lowercase word | 155 |
+| Repeated path component | 174 |
+
+**Checks and cost.** The [shared corpus](../tests/lgrep.py) uses 24 patterns and six flag combinations on 1,418 ASCII records. The previous Metal build rejected all 144 commands. The new build and Blood bgrep 0.1.7 agreed with Python on all 144. All 1,374 local utility checks passed with both default and optimized builds on Linux x86-64 and emulated AArch64.
+
+| Executable bytes | Previous | With inner checks |
+| --- | ---: | ---: |
+| x86-64 | 181,915 | 183,171 |
+| AArch64 | 281,248 | 283,056 |
+| x86-64 optimized | 166,227 | 167,395 |
+| AArch64 optimized | 239,776 | 241,480 |
+
+The [grammar](tasks.md#repeated-text) still allows one capture and eight lookarounds. An assertion cannot split the separator or refer to the capture. [Replay these checks](../evaluation/cli/README.md#assertions-beside-a-separator). This local comparison is unscored and includes no timing measurements.
+
 ## Repeated text with context checks
 
 [Compare all 15 searches](https://parkerrdev.github.io/metal-lang/?compare=Blood&rows=guards#compare) · [90 comparisons](blood-guards.csv) · [1,440 launches](../bench/cli-guards.json) · [Reproduce](../evaluation/cli/README.md#repeated-text-with-context-checks)
@@ -782,7 +815,7 @@ Median elapsed time in milliseconds on 3,725 warm files. The last column counts 
 
 **Why shorter matches matter.** The longest repeated string can fail a context check while a shorter one passes. The matcher uses the same prefix table as fixed-string search to try the remaining widths. [Lean](../proofs/RepeatedSearch.lean) proves this retry rule given the correct table, longest overlap and predicate. It leaves parsing, byte comparisons and machine code to separate checks. The new optimized executable takes 112,435 bytes. The preceding 24-command study used a different lgrep build.
 
-**Checks and limits.** All 1,440 launches matched Python on exit status, line count and the full ordered output across 2,118,903 records. The [868 checks](../tests/lgrep.py) passed on x86-64 and emulated ARM64 with both default and optimized builds. Only Linux x86-64 was timed. Each program ran on one logical CPU on the same shared laptop. Host observations recorded CPU pressure, CPU throttling, I/O pressure, memory pressure. These locally chosen patterns cover byte searches with one capture. Unicode, multiple captures, more general separators and checks inside the pair remain open.
+**Checks and limits.** All 1,440 launches matched Python on exit status, line count and the full ordered output across 2,118,903 records. The [868 checks](../tests/lgrep.py) passed on x86-64 and emulated ARM64 with both default and optimized builds. Only Linux x86-64 was timed. Each program ran on one logical CPU on the same shared laptop. Host observations recorded CPU pressure, CPU throttling, I/O pressure, memory pressure. These locally chosen patterns cover byte searches with one capture. That timing study did not include [checks beside a separator](#assertions-beside-a-separator). Unicode, multiple captures and more general separators remain open.
 
 ## Lookahead and lookbehind
 
@@ -1728,7 +1761,7 @@ The [pinned repository](https://github.com/anomalyco/blood/tree/5a34411bb54248d8
 
 | Tool and version tested | Public design | Coverage still missing here |
 | --- | --- | --- |
-| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode regexes, fresh long case-insensitive searches, more than one repeated capture, assertions inside a repeated pair, expressions with no useful filter, full Git filtering, larger Zstandard windows, cold files and real traces. |
+| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Unicode regexes, fresh long case-insensitive searches, more than one repeated capture, assertions that split the separator, expressions with no useful filter, full Git filtering, larger Zstandard windows, cold files and real traces. |
 | [bfd 0.1.2](https://blood-lang.org/bfd) | Workers can take directory work from other workers. Complete path output and literal patterns have dedicated paths. | The full option matrix, skewed real trees, expensive output destinations and cold storage. |
 | [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Local reports cover shared files, parallel scans and ranked JSON on three trees. Compare the published trees, cold storage, changing inputs and other platforms. |
 | [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Local tests cover the five published commands, scalar and compound keys, ordering, deduplication, reductions and nine field updates. Compare larger arrays, number formatting and error behavior next. |

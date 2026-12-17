@@ -1,0 +1,48 @@
+{
+  "binaries": {
+    "Blood": "e1aa45f3da3e555dc3f527d966c91f3a3d182172fea065641beec6cd7240e8a7",
+    "Metal": "d3f2a8abdfda028290a9754d26d8442f3befb22166e4af2247cf658796545778"
+  },
+  "inputs": {
+    "tree": {
+      "files": 3725,
+      "operands": "638e33084850bd53e0e903357c02e85e402e01bb0fa72ecb7db905fc903d681a",
+      "rows": 2118903,
+      "sha256": "011597d594ae31102fe085dd4668d3dd68da4504d88105315f8d3fe42f283202",
+      "size": 73000241
+    }
+  },
+  "matched": {
+    "assignment": {
+      "count": 4435,
+      "pattern": "(?<= )(\\w+)(?<!\\d) = (?!_)\\1\\b",
+      "sha256": "fdc16a00333dc68f2c6c2111126bafac0e19f091e996a45ebe1835ce4d6444fa"
+    },
+    "field": {
+      "count": 321,
+      "pattern": "\\b(\\w+)(?<!_): (?=[a-z])\\1\\b(?!:)",
+      "sha256": "fcb24e87d94f8f006cdb57b7998f6ca2d6168701803d581091a1c070840afef0"
+    },
+    "path": {
+      "count": 174,
+      "pattern": "(?<=/)(\\w+)(?<!_)/(?=[a-z])\\1(?!\\w)",
+      "sha256": "c068df8702cdb5f03fd2a4250302ae5d7d4d96b14b7b37797263af8821be3b52"
+    },
+    "range": {
+      "count": 127,
+      "pattern": "(?<!\\d)(\\d+)\\b\\.\\.\\b\\1(?!\\d)",
+      "sha256": "d46ccd1b073c22fff2fabdde742f6353f9e4c88497952829f8594d343aa7eeb4"
+    },
+    "scope": {
+      "count": 1131,
+      "pattern": "(?<!\\w)(\\w+)(?<!_)::(?=[a-z])\\1\\b",
+      "sha256": "e81a26fecd0aacb9cf6be4ea4a5e7d2743dd31b4215e4578dd85490a60509e25"
+    },
+    "words": {
+      "count": 155,
+      "pattern": "\\b([a-z]+)(?<!s)\\s+(?!a)\\1\\b",
+      "sha256": "a96f85f51b89d20b2028748a5f0fe801acfecd12da7ef9a48c53962aa3e725e7"
+    }
+  },
+  "scored": false
+}

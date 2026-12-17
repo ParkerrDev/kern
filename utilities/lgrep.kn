@@ -459,6 +459,8 @@ task {
   var repeated;
   var leftBound;
   var rightBound;
+  var beforeSep;
+  var afterSep;
   var leftTests;
   var rightTests;
   var needMarks;
@@ -881,6 +883,7 @@ task {
           say("-0 or --null terminates names from -l or --files with NUL.");
           say("-E supports groups, alternation, classes, anchors and repeats. Limit 4096 instructions.");
           say("-P accepts one byte regex with lookaround and an optional repeated capture.");
+          say("Lookarounds can also test either edge of the separator before the copy.");
           say("Use (?=...), (?!...), (?<=...) or (?<!...). Limit 8 stored assertions.");
           say("-e or -f can repeat. Each -e uses LF separators. -f reads LF records.");
           say("--unicode with -i folds fixed UTF-8 strings using Unicode 16 simple mappings.");
@@ -1042,10 +1045,15 @@ task {
   }
 
   # One nonempty class capture, a literal or a disjoint class run, then
-  # its exact copy. A boundary fixes the width on that side. A literal
+  # its exact copy. An outer boundary fixes the width on that side. A literal
   # separator may overlap itself, so retry at its next byte on a miss.
+  proc startsEscape(c) {
+    if peek()==92 && rxCursor+1<rxStop && patterns[rxCursor+1]==c { return 1; }
+    return 0;
+  }
+
   proc atEscape(c) {
-    if peek()==92 && rxCursor+1<rxStop && patterns[rxCursor+1]==c {
+    if startsEscape(c)!=0 {
       rxCursor=rxCursor+2;
       return 1;
     }
@@ -1069,15 +1077,19 @@ task {
     return 0;
   }
 
+  proc separatorCheck() {
+    if peek()==40 || startsEscape(98)!=0 || startsEscape(66)!=0 { return 1; }
+    return 0;
+  }
+
   proc separatorPattern() {
-    while atEscape(49)==0 {
+    while separatorCheck()==0 && startsEscape(49)==0 {
       let c=take();
-      if c==40 || c==41 || c==124 { invalid(); }
+      if c==41 || c==124 { invalid(); }
       let id=atom(c);
       if rxOp[id]==256 {
         if seedSize!=0 { invalid(); }
         repeatClass(id,1);
-        if atEscape(49)==0 { invalid(); }
         return 0;
       }
       if rxOp[id]>255 || rxOp[id]==10 || seedSize==len(seed) { invalid(); }
@@ -1426,8 +1438,25 @@ task {
     return 0;
   }
 
-  # Collect only zero-width checks outside the repeated pair. Nested
-  # groups must be noncapturing so the repeated class stays group one.
+  # The separator has two fixed edges. Each accepts lookarounds
+  # and one byte word-boundary test. openGroup rejects extra captures.
+  proc separatorTests() {
+    resetBranch();
+    var bound=0;
+    while separatorCheck()!=0 {
+      if peek()==40 {
+        expression();
+      } else {
+        let id=atom(take());
+        if bound!=0 || repeatable(peek())!=0 { invalid(); }
+        bound=1;
+        appendAtom(id,id,id);
+      }
+    }
+    return rxFirst;
+  }
+
+  # The outside edges also accept an anchor or word boundary.
   proc repeatEdge(anchor) {
     resetBranch();
     var bound=0;
@@ -1470,7 +1499,10 @@ task {
     if take()!=40 { invalid(); }
     repeatClass(atom(take()),0);
     if take()!=41 { invalid(); }
+    beforeSep=separatorTests();
     separatorPattern();
+    afterSep=separatorTests();
+    if atEscape(49)==0 { invalid(); }
     if seedSize!=0 {
       if capture[seed[0]]!=0 || capture[seed[seedSize-1]]!=0 { invalid(); }
       if invert==0 && folding==0 { blocks=1; }
@@ -1699,13 +1731,21 @@ task {
     here=pos;
     var pc=head;
     while pc!=0 {
-      if atPosition(forked[pc])!=266-rxOp[pc] { return 0; }
+      let op=rxOp[pc];
+      if op==263 || op==264 {
+        # Only inner edges store these instructions. pairAt checked
+        # that both neighbors lie inside the current record.
+        let crosses=wordByte[record[pos-1]]!=wordByte[record[pos]];
+        if crosses!=(op==263) { return 0; }
+      } else {
+        if atPosition(forked[pc])!=266-op { return 0; }
+      }
       pc=edge[pc];
     }
     return 1;
   }
 
-  # Delay full-row scans until the first equal pair on this row.
+  # Without inner tests, defer full-row scans until the first equal pair.
   proc acceptsPair(start,stop) {
     if checks==0 { return 1; }
     if needMarks!=0 { markLine(); needMarks=0; }
@@ -1757,6 +1797,13 @@ task {
   proc pairAt(lo,left,right,end) {
     if left==lo || right==end { return 0; }
     if capture[record[left-1]]==0 || capture[record[right]]==0 { return 0; }
+    # Every overlap at this separator has the same two inner edges.
+    # Test them once, even if outer assertions require shorter copies.
+    if beforeSep!=0 || afterSep!=0 {
+      if needMarks!=0 { markLine(); needMarks=0; }
+      if beforeSep!=0 && passesTests(beforeSep,left)==0 { return 0; }
+      if afterSep!=0 && passesTests(afterSep,right)==0 { return 0; }
+    }
     if rightBound!=0 {
       var stop=right+1;
       while stop<end && capture[record[stop]]!=0 { stop=stop+1; }

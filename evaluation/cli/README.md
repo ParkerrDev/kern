@@ -354,6 +354,19 @@ python3 -B -m evaluation.observe report build/folding/run.host.json
 
 The [first run](../../bench/cli-folding-before.json) used `dfa562bec12000911b1ede7cd1d4b1f87d3f1b79`. To replay it, substitute that revision, use fresh paths and replace `-m evaluation.cli.folding` with `-c 'from evaluation.cli.folding import before; before.run("Unicode search before lead filtering")'`. The [second run](../../bench/cli-folding.json) keeps the same input, reference, peer binaries, compiler image and order. Both runs use two warmups and 30 shuffled measured rounds per pattern. The [CSV](../../docs/blood-folding.csv) gives medians and paired geometric mean ratios with simultaneous 95% intervals across 90 comparisons in the second run. These are local development cases used for tuning. See [results and limitations](../../docs/blood-architecture.md#unicode-fixed-strings).
 
+## Assertions beside a separator
+
+Follow the [byte regex prerequisites](#byte-regular-expressions) for the pinned Rust library tree, ordered file list and trusted bgrep 0.1.7 executable. Set `BGREP` to its path. The [six searches](separators.py) check exit status, empty stderr, line count and the digest of the ordered output against the [Python oracle](regex.py). No timing or acceptance score is recorded.
+
+```sh
+make -j1 grep-test
+python3 -B tests/lgrep.py build/lgrep --bgrep "$BGREP"
+python3 -B -m evaluation.cli.separators --lgrep build/lgrep --bgrep "$BGREP" > build/separators.json
+diff -u bench/cli-separators.json build/separators.json
+```
+
+The [archive](../../bench/cli-separators.json) includes binary hashes. A different build can give the same answers with different executable bytes. Compare the `inputs` and `matched` sections separately in that case.
+
 ## Repeated text with context checks
 
 Follow the [byte regex prerequisites](#byte-regular-expressions) for the Linux tools, source tree and ordered file list. Choose two available CPU IDs on your host. The first runs each command and the other runs the collector. Select a new output directory for each replay.

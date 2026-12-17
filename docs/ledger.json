@@ -33805,7 +33805,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "693f3068957e02f94c373b04986a3a226ae8a66cc36fd523926153a5186b4579"
+      "sha256": "7a2c5f0dff03677cac74e0963cd1837cd1bb22f6e5deb844a898f5235f21664a"
     },
     "network": {
       "label": "Transfer client limits",
@@ -40360,7 +40360,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "bf6984e9f9dadce2fc75eca7bfb1239a21cf7abdff10cf88fe187794805d05a7"
+      "sha256": "516b1d53b9ee18ce35262765b1c3b1ef08b1c7c5f9d62db3227d3121e4923b87"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",
@@ -40830,7 +40830,7 @@
     "bloodBackrefsProof": {
       "label": "Suffix, prefix and boundary lemmas",
       "path": "proofs/RepeatedSearch.lean",
-      "sha256": "040e421b3ffa6cd335ae3ac3e864168af9f0a64f1db2dfb8abced2faf09506cf"
+      "sha256": "ec90c54e00a18a42c3e78e513f61d0a1fb1958e2665ca8b2c15a2fc38aa39372"
     },
     "bloodRuns": {
       "label": "Eight searches without fixed text and 1,024 launches",
@@ -40875,12 +40875,12 @@
     "bloodRegexTool": {
       "label": "Byte expressions and fixed strings",
       "path": "utilities/lgrep.kn",
-      "sha256": "5f0e68033ec00f28de8d64996a879a5e8c3003d94d836b3424f4e355040191d9"
+      "sha256": "cef6370f712946ea0afdc7c1bc3fe80b0036571a0df7bbaf8f1cb7165cc92093"
     },
     "bloodRegexTests": {
       "label": "Search limits and reference cases",
       "path": "tests/lgrep.py",
-      "sha256": "6975e298aa4b12f7582cabed8da9ec0a5f44af96ac1851d11fad13b6126199bd"
+      "sha256": "49b22525b6495660801e6d9819375fd909be591c938d32e2d8cbab4246bcdd2c"
     },
     "bloodRegexProof": {
       "label": "Required literal and cache lemmas",
@@ -41545,7 +41545,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "aee46610ddef7ba72f65d775d3d7d59327dfbaad33a04431703a83e4c5c999e3"
+      "sha256": "b5be634ab63a833ff4f9b013ad2bebd09b410b93eac68a1329713096d1412101"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
@@ -41610,7 +41610,7 @@
     "Search": {
       "label": "Fixed-string search model",
       "path": "proofs/Search.md",
-      "sha256": "721dd938288f485ded31caa0a1bf81455e676a167bc98aa1d2887b7b8ffcaf04"
+      "sha256": "fe3b2fb024e6e131af3c7ef4196c0f5379de62db5165ab767a290f1d2fa54090"
     },
     "SearchLean": {
       "label": "Lean source",

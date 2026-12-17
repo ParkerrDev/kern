@@ -338,6 +338,8 @@ def render(page, data, status=False):
         "utilities",
         (
             f'<p>{utilities}</p><p class="caption">{date_label(site["bloodHost"]["finished"])} UTC · Linux x86-64 · Build {site["bloodRevision"]} · Two logical CPUs · 60 timed rounds · 72 comparisons</p>'
+            f'<p>In a separate <a href="{SOURCE}docs/blood-architecture.md#assertions-beside-a-separator">repeated-text check</a>, Metal and Blood matched Python on six searches across 3,725 Rust files. '
+            'Both returned the same lines in the same order. This check was untimed.</p>'
             '<details><summary>CPU, memory and uncertainty</summary>'
             f'{utility_intervals(tools)}'
             f'<p class="caption">Host observations include {escape(flags)}.</p>'

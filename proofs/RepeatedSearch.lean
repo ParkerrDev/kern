@@ -96,6 +96,36 @@ theorem retry_ok (accept : Nat → Bool) (p seen : Codes) (t : Table)
         · exact .inl (same ▸ hit)
         · exact .inr ⟨j, pos, by omega, s, hit⟩
 
+/-- At a candidate separator both inner edges have two in-record
+    neighbors, even when the capture or its copy has width one. -/
+theorem inner_bounds {lo left right stop : Nat}
+    (first : lo < left) (sep : left < right) (last : right < stop) :
+    ∀ i, i = left ∨ i = right → lo ≤ i - 1 ∧ i - 1 < i ∧ i < stop := by
+  intro i edge
+  have bounds : lo < i ∧ i < stop := by
+    rcases edge with rfl | rfl
+    · exact ⟨first, Nat.lt_trans sep last⟩
+    · exact ⟨Nat.lt_trans first sep, last⟩
+  exact ⟨Nat.le_sub_one_of_lt bounds.1,
+    Nat.sub_lt (Nat.lt_of_le_of_lt (Nat.zero_le _) bounds.1) (Nat.zero_lt_succ 0), bounds.2⟩
+
+/-- Moving to a shorter border changes the two outside positions only.
+    Both tests beside the separator may run once before the retry loop. -/
+theorem separator_ok (before after : Nat → Bool) (outer : Nat → Nat → Bool)
+    (left right : Nat) (p seen : Codes) (t : Table)
+    (valid : Ready p t p.length) (fuel k cap : Nat) (fit : cap ≤ p.length)
+    (enough : k ≤ fuel) (h : Best p seen cap k) :
+    (before left && after right &&
+      retry (fun j => outer (left-j) (right+j)) t fuel k) = true ↔
+      ∃ j, 0 < j ∧ j ≤ cap ∧ p.take j <:+ seen ∧
+        before left = true ∧ after right = true ∧ outer (left-j) (right+j) = true := by
+  rw [Bool.and_eq_true, Bool.and_eq_true, retry_ok _ _ _ _ valid _ _ _ fit enough h]
+  constructor
+  · rintro ⟨⟨l, r⟩, j, pos, le, s, pass⟩
+    exact ⟨j, pos, le, s, l, r, pass⟩
+  · rintro ⟨j, pos, le, s, l, r, pass⟩
+    exact ⟨⟨l, r⟩, j, pos, le, s, pass⟩
+
 theorem overlap_ok (a b : Codes) (same : a.length = b.length) :
     0 < finish b (prepare b empty b.length).table 0 a ↔ Repeats a b := by
   obtain ⟨ok, size⟩ := prepare_ok b empty b.length (cold b) (Nat.le_refl _)

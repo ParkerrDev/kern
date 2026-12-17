@@ -969,6 +969,70 @@ def backreferences(root):
     yield Case("repeat-fold-overlap", ("-Pi", r"([a-z]+)A\1"), status=2)
 
 
+def separator_corpus():
+    """Use identical ASCII inputs and arguments for lgrep, bgrep and a byte oracle."""
+    rows = [b"", b"ba:ba", b"ab:ab", b"ba::ba", b"a:A", b"xy\txy", b"aa  aa",
+            b"ba    BA", b"ba:b", b"aba:aba:abc", b"ba:ab ba:ba!", b"ab   ab!",
+            b"bb:ba:ba", b"ab(ab", b"ba:.:ba", b"xBA:ba", b"1b:1b", b"ab:aba",
+            b"12a12", b"12:a12", b"ab1ab", b"user_id:user_id", b"id:id", b"user:user", b"aa:ab:ba:ba"]
+    rows.extend(bytes(row) for n in range(6) for row in product(b"ab: ", repeat=n))
+    for n in (15, 16, 17, 31, 32, 33, 127):
+        word = b"ba"*n
+        rows.extend((word+b":"+word, word+b"::"+word.upper(),
+                     word+b"   "+word, word+b":"+word[:-1]+b"x"))
+    data = b"\n".join(rows)
+    patterns = (
+        rb"(\w+)(?<=a):\1", rb"(\w+):(?=b)\1", rb"(\w+)(?<=a):(?=b)\1",
+        rb"(\w+)(?<!a):(?!=)(?!a)\1", rb"(\w+)(?=:b):(?<=a:)\1",
+        rb"^(\w+)(?<=a)::(?=b)\1$", rb"\b(\w+)(?<=a):(?!a)\1\b",
+        rb"(\w+)(?<!b)\s+(?=b)\1", rb"(\w+)(?=\s{2,})[ \t]+(?<!\t)\1",
+        rb"(\w+)(?=:a|:b):(?=(?:a|b)+$)\1", rb"(\w+)(?<=id):(?=user)\1",
+        rb"(?<=ba)(\w+)(?<=a):(?=b)\1(?=ba$)", rb"(\w+)(?=\()\((?<=\()\1",
+        rb"(\w+)(?<=a):\.:(?=b)\1", rb"(\w+)(?=:(?=b)):(?<=a:)\1",
+        rb"(?=b)(?!c)(\w+)(?<=a)(?=:):(?=b)(?<!c)\1(?<=a)(?!c)",
+        rb"(\w+)\b:\b\1", rb"(\d+)\Ba\B\1", rb"(\d+)\b:a\B\1",
+        rb"([ab]+)\B\d+\B\1", rb"(\w+)(?<=a)\b\s+\b(?=b)\1",
+        rb"([ab]+)\b(?=:):(?<=:)\b\1", rb"(\d+)\ba\b\1", rb"([ab]+)\B:\B\1",
+    )
+    for i, pattern in enumerate(patterns):
+        for flags in ("", "i", "v", "iv", "x", "ix"):
+            matcher = re.compile(pattern, re.ASCII | (re.I if "i" in flags else 0))
+            matches = matcher.fullmatch if "x" in flags else matcher.search
+            expected = b"".join(b"%d:" % j + row + b"\n" for j, row in enumerate(rows, 1)
+                                if bool(matches(row)) != ("v" in flags))
+            yield Case(f"separator-{i}-{flags}", ("-Pn"+flags, "--", pattern),
+                       data, expected, int(not expected))
+
+
+def separator_tests(root):
+    yield from separator_corpus()
+    # Without a backreference the ordinary expression grammar still applies.
+    yield Case("inner-ordinary", ("-Pn", r"(\w+):(?=a)"), b"b:a\nb:b\n", b"1:b:a\n")
+    # Variable-width lookbehind, raw bytes and implementation limits.
+    yield Case("inner-run", ("-Pn", r"(\w+)(?<=^b+a):(?=b)\1"),
+               b"ba:ba\nbbba:bbba\naba:aba\nb:b", b"1:ba:ba\n2:bbba:bbba\n")
+    yield Case("inner-nul", ("-Pn", r"([\x80-\xff]+)(?<=\xff)\x00(?=\xff)\1"),
+               b"\x80\0\x80\n\xff\0\xff\n", b"2:\xff\0\xff\n")
+    yield Case("inner-fragment", ("-Pc", r"(\w+)(?<=a)::(?=b)\1"),
+               b" "*65533+b"ba::ba\nb::b\n", b"1\n")
+    word = b"ba"*32768
+    yield Case("inner-borders", ("-Pc", r"(?<=ba)(\w+)(?<=a):(?=b)\1(?=ba$)"),
+               word+b":"+word+b"\n"+word+b":"+word+b"x", b"1\n")
+    put(root, b"inside", rb"(\w+)(?<=a):(?=b)\1"+b"\n")
+    put(root, b"one", b"ba:ba\na:a")
+    put(root, b"two", b"b:b\nba:ba\nBA:BA")
+    yield Case("inner-workers", ("-j2", "-PHicf", "inside", "two", "one"),
+               stdout=b"two:2\none:1\n")
+    for i, pattern in enumerate((
+            r"(\w+)\b*:\1", r"(\w+):\B?\1", r"(\w+)\b\b:\1", r"(\w+):\b:\1",
+            r"(\w+)(?=a)\1", r"(\w+)(?=a)a\1", r"(\w+):(?=a):\1",
+            r"(\w+)(?:a):\1", r"(\w+):(?:a)\1", r"(\w+)(?=(a)):\1",
+            r"(\w+):(?=\1)\1", r"(\w+)(?=a)*:\1", r"(\w+):(?=a)?\1",
+            r"(\w+)\s+(?=a)b\1", r"(\w+):(?=a\1", r"(\w+):(?=a)\2",
+            r"(\w+)"+r"(?=a)"*4+":"+r"(?=b)"*5+r"\1")):
+        yield Case(f"inner-error-{i}", ("-P", pattern), status=2)
+
+
 def lookarounds(root):
     """Exercise both directions, including nested tests and the end position."""
     rows = [b"", b"fn name()", b"abc", b"impl<T> for T", b"fn f(&self)", b"unsafe fn test_a()",
@@ -1230,7 +1294,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     parser.add_argument("--emulate", action="store_true", help="use qemu-aarch64-static")
-    parser.add_argument("--bgrep", type=Path, help="also replay the whole-line corpus with a trusted Blood binary")
+    parser.add_argument("--bgrep", type=Path, help="also replay the whole-line and separator corpora with a trusted Blood binary")
     parser.add_argument("--full", action="store_true", help="also exercise 16 MiB and 4096-pattern boundaries")
     args = parser.parse_args()
     target = args.binary.resolve(strict=True)
@@ -1246,7 +1310,7 @@ def main():
         root = Path(tmp)
         groups = [basic, whole_lines, unicode_search, files, projections, errors, ordered_files]
         if args.full:
-            groups.extend([expressions, backreferences, lookarounds, alternatives, recursive, limits, zstandard, gzip_streams])
+            groups.extend([expressions, backreferences, separator_tests, lookarounds, alternatives, recursive, limits, zstandard, gzip_streams])
         for group in groups:
             for case in group(root):
                 count += 1
@@ -1264,7 +1328,12 @@ def main():
                     case = replace(case, arguments=("-x", case.arguments[1]))
                 verify(execute([peer], root, case), case)
                 checks += 1
-            print(json.dumps(dict(scored=False, bgrep_sha256=sha256(peer.read_bytes()).hexdigest(),
+            separators = 0
+            for case in separator_corpus():
+                verify(execute([peer], root, case), case)
+                separators += 1
+            print(json.dumps(dict(scored=False, separator_checks=separators,
+                                  bgrep_sha256=sha256(peer.read_bytes()).hexdigest(),
                                   whole_line_checks=checks)))
     print(json.dumps(dict(scored=False, host=platform.machine(), binary_sha256=sha256(target.read_bytes()).hexdigest(),
                           mode="supplemental_emulation" if args.emulate else "host",
