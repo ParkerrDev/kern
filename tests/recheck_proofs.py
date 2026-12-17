@@ -23,7 +23,7 @@ STRICT = ["--strict", "--laws", "statement.kn"]
 GOALS = ["consistency", "refute", "refute", "refute", "refute",
          "challenge", "consistency", "refute", "refute", "challenge"]
 REVIEW = [
-    ("src/bitwise.s", "", "", "30b87c50a39ae197bf1f3356caee065b2b435fb2ffa261353773a9e58ea4582f"),
+    ("src/bitwise.s", "", "", "ceed7440480f0a9e0834828132954dfdae4565b52648487c3af0f194a6d97d14"),
     ("src/task_expr.s", "", "", "b5a5009d4a0e1e10ebf603d2852268b162744b66760d0992e9b8507a5fb5a5b5"),
     ("src/geometry.s", "", "", "0ac0679ae7575a67ab06efc73da3b36efbf7e76a6b8e1558d33478798ab6f6eb"),
     ("src/icons.s", "", "", "0aad8a1a5af2a1caa5ab1c8208605325572cbaa932fea672a18818669fd2255a"),

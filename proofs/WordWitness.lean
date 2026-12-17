@@ -456,6 +456,26 @@ theorem ordered_path (strict settled : BitVec k) (positions : List (List (Move k
         refine ⟨(win, lose), ok, ?_, path, rest, ?_⟩ <;> intro i <;>
           specialize holds i <;> simp [inOrder] at holds ⊢ <;> grind
 
+/- Each mask of admissible rows covers one bit position. If no
+   admissible move can set an outstanding strict bit, even the full
+   search cannot produce a witness. The converse need not hold. -/
+theorem missing_difference (strict settled : BitVec k) (positions : List (List (Move k)))
+    (i : Fin k) (required : strict[i] = true) (pending : settled[i] = false)
+    (absent : ∀ rows ∈ positions, ∀ move ∈ rows, move.1[i] = false) :
+    ¬ possible strict settled positions := by
+  induction positions generalizing settled with
+  | nil =>
+    rw [possible, covered]
+    intro h
+    simpa [pending, required] using h i
+  | cons rows tail ih =>
+    rintro ⟨move, ok, _, rest⟩
+    have miss := absent rows (by simp) move ok
+    apply ih (settled ||| move.1) _ _ rest
+    · simp
+      exact ⟨pending, miss⟩
+    · exact fun r hr => absent r (List.mem_cons_of_mem _ hr)
+
 /- The assembly search can store one difference for two occurrences.
    On every admissible path they must win and lose at the same bits.
    Settled and strict state must also agree. A signed comparison cannot
@@ -788,3 +808,4 @@ end Kern.WordProof
 #print axioms Kern.WordProof.Branches.Formula.checked_conditional
 #print axioms Kern.WordProof.Branches.Formula.equivalent
 #print axioms Kern.WordProof.repeated_difference
+#print axioms Kern.WordProof.missing_difference

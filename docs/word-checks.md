@@ -452,21 +452,62 @@ Each counterexample selected a failing row. Every previously local
 verdict stayed the same. All 59 impossible requirements still reached
 the solver byte for byte.
 
-The first test uses seed 1337418. A second seed (8635514) exposed a
-remaining limit. Of another 1,800 formulas per target, Metal proved
-242 locally and returned 726 E34 and 784 E35 counterexamples. It
-forwarded 47 impossible cases and one valid law that exhausted the
-work budget. All 48 scripts matched the originals. The two samples
-are separate from the bit-vector comparison below.
+The first test uses seed 1337418. The cross compiler gained another
+149 bytes of text in [this revision](https://github.com/ParkerrDev/metal-lang/commit/dfe9682fac6d2092221678ef28db7eddd7ab16f2).
+
+## Ruling out a difference
+
+If two numbers have the same low byte, they agree at each of its eight
+bit positions. Nothing forces them to agree at bit 8. For example, 5
+and 261 both end in 00000101.
+
+The [assembly checker](../src/bitwise.s) tries to refute each claimed
+equality by finding a bit position where the two sides differ. As it
+evaluates the input rows it records which differences occur at a
+position allowed by the equality premises. If a required difference
+never occurs, this path cannot yield a counterexample. Metal skips the
+search over 64 positions on that path. Finding each difference separately
+is insufficient. For example, the low bit can differ from 0 or from 1,
+but it cannot differ from both. Candidate inputs still undergo replay.
+
+The [Lean proof](../proofs/WordWitness.lean) of `missing_difference`
+shows that no sequence of admissible moves can satisfy a required
+difference if no move can establish it. This assumes correct construction
+of the rows and masks. Signed comparisons still use the ordered search.
+
+The [tests](../tests/word_models.py) rotate the byte through all 64
+positions, including the sign bit. Four signed comparisons on six
+additional inputs keep the eight-input search large. Each false variant
+tests a bit outside the byte in place of one inside. The test checks the
+entire reported input, including those comparisons.
+
+| Outcome per target, 128 claims | [dfe9682f](https://github.com/ParkerrDev/metal-lang/commit/dfe9682fac6d2092221678ef28db7eddd7ab16f2) | With the early check |
+| --- | ---: | ---: |
+| Local proofs | 0 | 64 |
+| Replayed counterexamples | 40 | 64 |
+| Valid claims sent to solver | 64 | 0 |
+| False claims sent to solver | 24 | 0 |
+
+A second sample of 1,800 nested formulas uses seed 8635514. The previous
+compiler ran out of work on case 1,773, a valid law. Metal now proves
+it on both targets. Per target the sample produced 243 proofs, 726 E34
+and 784 E35 counterexamples. All 47 impossible cases reached the solver
+with their original scripts. Both nested samples are separate from the
+bit-vector comparison below.
+
+The [shared budget](../src/order.s) remains 4,000,000 work units.
+Even rejected paths pay for evaluating the rows and forming the masks.
+Extending the eight-bit conclusion with another 50 equalities still
+exhausts the budget and forwards the original script unchanged.
 
 ```sh
 make -j1 metal cross build/kernfmt
-python3 -B tests/word_models.py WordModels.test_nested_formulas WordModels.test_nested_work_limit WordModels.test_repeated_differences
+python3 -B tests/word_models.py WordModels.test_nested_formulas WordModels.test_nested_work_limit WordModels.test_repeated_differences WordModels.test_possible_differences
 python3 -B tests/word_proofs.py
 ```
 
-The cross compiler gained another 149 bytes of text. These checks are
-local and unscored. Independent evaluation and timing remain open.
+The early check added 54 bytes of cross compiler text. These results
+are local and unscored. Independent evaluation and timing remain open.
 
 ## Independent checks
 

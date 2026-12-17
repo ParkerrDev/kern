@@ -432,6 +432,23 @@ def parse_model(text):
     return values
 
 
+def masked_byte(start):
+    def single(k):
+        value = 1 << ((start+k) % 64)
+        return -LIMIT if value == LIMIT else value
+
+    def same(mask):
+        return f"bit(a,{mask})==bit(b,{mask})"
+
+    mask = sum(single(k) for k in range(8))
+    head = f"law bits(a,b,c,d,e,f,g,h) req {same(mask)} && c<d && d<e && f<g && g<h = "
+    terms = [same(single(k)) for k in range(8)]
+    good = head + " && ".join(terms)
+    outside = single(8)
+    terms[start % 8] = same(outside)
+    return good, head + " && ".join(terms), mask, outside
+
+
 class WordModels(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -800,8 +817,7 @@ class WordModels(unittest.TestCase):
         self.nested_formulas(1337418, {"valid": 243, "E34": 735, "E35": 763, "empty": 59})
 
     def test_nested_work_limit(self):
-        self.nested_formulas(8635514, {"valid": 242, "E34": 726, "E35": 784,
-                                       "empty": 47, "forwarded_valid": 1})
+        self.nested_formulas(8635514, {"valid": 243, "E34": 726, "E35": 784, "empty": 47})
 
     def nested_formulas(self, seed, expected):
         # Truth tables over all eight assignments to three independent
@@ -845,8 +861,8 @@ class WordModels(unittest.TestCase):
                     self.assertEqual((result.returncode, event["code"]), (1, "E40"))
                     script = invoke(self.work, self.cross, "smt", self.src, *flags).stdout
                     self.assertEqual(self.forwarded.read_bytes(), script)
-                    self.assertFalse(bad, src)
-                    counts[cpu]["forwarded_valid" if allowed else "empty"] += 1
+                    self.assertFalse(allowed, src)
+                    counts[cpu]["empty"] += 1
                     continue
                 self.assertTrue(allowed, src)
                 self.assertEqual(result.returncode, int(bool(bad)), src)
@@ -861,6 +877,30 @@ class WordModels(unittest.TestCase):
                 counts[cpu][event["code"]] += 1
         for cpu in PORTS:
             self.assertEqual(counts[cpu], expected, (seed, cpu, counts[cpu]))
+
+    def test_possible_differences(self):
+        # Equal masked bytes imply equal individual bits. Asking about
+        # the next bit instead must leave a reachable counterexample.
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            for start in range(64):
+                good, bad, mask, outside = masked_byte(start)
+                self.check(good, *flags, *LOCAL)
+                event = self.check(bad, *flags, status=1)
+                self.assertEqual(event["code"], "E34")
+                model = parse_model(event["model"])
+                a, b, c, d, e, f, g, h = (model[key] for key in "abcdefgh")
+                self.assertTrue(c < d < e and f < g < h)
+                self.assertEqual((a ^ b) & mask, 0)
+                self.assertNotEqual((a ^ b) & outside, 0)
+            # Individually attainable differences can require incompatible
+            # rows at the same position. Never accept on this filter alone.
+            self.fallback("law empty(x) req (x==x || x!=x) && bit(x,1)!=0 && "
+                          "bit(x,1)!=1 = x==0", *flags)
+            # Even when every difference is impossible, scanning and
+            # forming the masks must still consume the shared budget.
+            good, _, _, _ = masked_byte(0)
+            self.fallback(good + " && bit(a,1)==bit(b,1)" * 50, *flags)
 
     def test_repeated_differences(self):
         # The OR makes the whole path search consider all six requirements.

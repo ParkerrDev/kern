@@ -1135,7 +1135,12 @@ o_shift: .quad 0
     btc rax,63
     bt [o_diff_only],rcx
     jnc 1f
-    mov rax,-1
+    # R8 starts at zero in .Lw_bounds. Record every difference
+    # attainable at any position on a row admitted by the equalities.
+    test rdx,r10
+    jz 2f
+    bts r8,rcx
+2:  mov rax,-1
 1:  and rax,rdx
     xor rdx,rax
     mov [o_guard_rows+rdi],rax
@@ -1146,8 +1151,19 @@ o_shift: .quad 0
 .Ls_next:
     test r9d,r9d
     jnz .Lw_trial
+    # A missing difference rules out this path. Charge for the
+    # word masks already formed, but skip the 64-position search.
+    not r8
+    test r8,[o_diff_only]
+    jz 1f
+    mov rax,[o_guard_count]
+    mov ecx,ebx
+    shl rax,cl
+    sub [o_work],rax
+    jc .Lw_refuse
+    jmp .Ls_none
     # Charge for all rows, states and relation masks at all positions.
-    mov ecx,[o_guard_count]
+1:  mov ecx,[o_guard_count]
     mov eax,1
     shl eax,cl
     add eax,ecx

@@ -283,7 +283,8 @@ def render(page, data, status=False):
             f"The test suite compares {claims:,} claims per target with an independent bit-vector model and replays {replays:,} counterexamples across both targets. "
             f'A separate <a href="{SOURCE}docs/word-checks.md#repeated-differences">truth table test</a> checked 1,800 nested formulas per target. '
             "Metal proved 243, returned 1,498 counterexamples and sent 59 with impossible premises to the solver. "
-            "In a second sample of the same size, one valid law still exhausted the work budget. "
+            f'In a second sample, <a href="{SOURCE}docs/word-checks.md#ruling-out-a-difference">ruling out impossible differences</a> brought the last valid law within budget. '
+            "Metal proved 243, returned 1,510 counterexamples and forwarded 47 impossible cases. A longer byte comparison still exceeds the budget. "
             "This checks the modeled operations. It does not verify the entire compiler.</p>"
         ),
     )
