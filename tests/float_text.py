@@ -125,5 +125,38 @@ class FloatText(unittest.TestCase):
                     self.assertEqual(struct.unpack("<Q", struct.pack("<d", float(g)))[0], b, g)
 
 
+    def test_host_globals_keep_common_names(self):
+        """A host's globals may use the names a fragment's locals would
+        otherwise take, since those start with fl_."""
+        program = """task {
+  var i;
+  var n;
+  var done;
+  var carry;
+  var e;
+  var x;
+  include "text/float_storage.kn"
+  include "text/float.kn"
+  proc main() {
+    i = sf_text(to_bits(0.1f64));
+    n = i;
+    done = 1;
+    carry = done;
+    e = carry;
+    x = e;
+    write(1, sf_out, 0, n + x - 1);
+    byte(1, 10);
+    return 0;
+  }
+}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "host.kn"
+            path.write_text(program)
+            subprocess.run([ROOT / "kern", "build", path, "--include", ROOT, "--io", "-o", Path(tmp) / "host"],
+                           check=True)
+            result = subprocess.run([Path(tmp) / "host"], capture_output=True, timeout=60)
+            self.assertEqual((result.returncode, result.stdout, result.stderr), (0, b"0.1\n", b""))
+
 if __name__ == "__main__":
     unittest.main()
