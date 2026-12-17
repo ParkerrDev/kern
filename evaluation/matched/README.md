@@ -4,7 +4,7 @@
 
 The Language Index combines time, peak memory and source length for the same programs. The original timing study measures how long a new process takes to answer a fixed batch on one host. Startup and loading code can dominate this test. A service, warmed-up interpreter, numerical library or parallel application needs a different experiment.
 
-The [research page](https://metal-lang.org/research) separates matched programs from the mixed-algorithm word-pair race, utility replays and synthesis experiments. The [status page](https://metal-lang.org/status) counts independent acceptance runs from the contract ledger. A local index score cannot change that count.
+The [research page](https://metal-lang.org/research) separates the ranked programs from the word-pair controls, earlier mixed race, utility replays and synthesis experiments. The [status page](https://metal-lang.org/status) counts independent acceptance runs from the contract ledger. A local index score cannot change that count.
 
 ## Sort the leaderboard
 
@@ -31,6 +31,14 @@ curl -fsSL https://metal-lang.org/bench.py | python3 -I - --all
 ```
 
 Full mode uses the original collector and host observation, compiles Go without `-trimpath`, and writes a complete `trial.json.gz` plus `startup.json.gz` for validation. It stops if a toolchain is missing or an answer differs. Native Metal, ZeroLang and bawk are already included. The bundled Metal compiler revision is recorded in the native manifest. To evaluate a new compiler, use the checkout workflow below.
+
+For correctness alone, append `--check`. The [checker](correctness.py) runs each selected implementation on additional inputs from all 96 generators. It prefixes each random seed with `audit-v1/`, removes duplicates and removes every input used in that program's timing run. It compares the complete output with the reference and saves inputs and per-program output hashes. These are fresh examples within the public input distribution. They test agreement, without proving algorithm equivalence or generality.
+
+To see how much process size matters, run the separate 24-program check. Add `--all` with the full toolchains.
+
+```sh
+curl -fsSL https://metal-lang.org/bench.py | python3 -I - --volume
+```
 
 ## Language Index v1
 
@@ -92,11 +100,33 @@ The [directory](catalog.py) starts with the named language and markup responses 
 - **Blood (bawk)** runs the same AWK file as GNU Awk. Both rows report the source cost of that file. The released interpreter is written in Blood. These timings say nothing about compiling the kernels as native Blood. Blood utility measurements remain in the explorer.
 - **Bend** has verified proof, clamp and source measurements. It lacks a verified implementation of the full matched driver and receives no overall rank.
 
+## How sensitive is the ranking?
+
+[Rank checks](https://metal-lang.org/leaderboard#stability) · [All ranks](../../docs/matched-sensitivity.csv) · [Calculation](robustness.py)
+
+The official score stays fixed. Recalculate all scores once per session using that session's C baseline. Then use both sessions to recalculate with each category omitted in turn, splitting the weight equally between the remaining two. Finally, give all programs equal weight instead of all families equal weight. Apply the same rounding and ties in every comparison. These alternatives illustrate choices about priorities. They do not give confidence limits for a rank.
+
+[Batch sizes](https://metal-lang.org/leaderboard#volume) · [Collector](volume.py) · [Independent calculation](volume.R)
+
+The batch check uses the same retained builds and meter as the full run. Select one program per family by the lowest SHA-256 of `volume-v1/{family}/{task}` using UTF-8. Repeat that program's 40 fixtures four or 32 times, shuffling identically across implementations at each size. In each of two sessions run one warmup and two timed blocks per size. Pair the sizes for each entry. Reverse the order of the 42 entries and the order of sizes within each pair in the second timed block. The first collection hit a 20-second timeout on Bash partition during warmup. We discarded the entire attempt and started both sessions again with 180 seconds per invocation for everyone. The host log flagged the next run because the monitoring process shared the benchmark CPU. We rejected both sessions, started the monitor before pinning the runner and repeated the full schedule on separate cores. The importer rejects shared placement.
+
+Across both sessions there are 4,032 warmups and 8,064 timed launches. Check every answer. For each size, average each program's two session medians, divide by the number of inputs and report the median microseconds per input across 24 programs. The savings can include initialization, parsing and runtime effects. Repeated inputs add no independent families. This descriptive check has no effect on the score or paired tests.
+
+To add both checks to a retained Linux build, run these before importing it. The second path must exist and receives host diagnostics. Keep those local.
+
+```sh
+python3 -m evaluation.matched.correctness path/to/build
+python3 -m evaluation.matched.volume path/to/build path/to/build
+python3 -m evaluation.matched.report --import-run path/to/build/trial.json.gz
+```
+
+Only companions bound to the displayed run's digest appear on the site. Import validates their schedules or case lists and all expected output hashes. Local `--volume` and `--check` runs save standalone results.
+
 ## Statistical scope
 
 The [Pareto frontier](https://metal-lang.org/leaderboard#pareto) uses the full edition. An entry is dominated when another has equal or lower cost on both selected axes and strictly lower cost on at least one. Missing values never win. Logarithmic axes affect placement only.
 
-[Head to head](https://metal-lang.org/leaderboard#compare) is an exploratory reanalysis of the same raw trials. It compares all 861 unordered pairs, with a separate Holm family, simultaneous 95% intervals and both-session agreement. Each direction uses the median of its own 24 family ratios. With an even number of families, reversing the ratio can differ from taking the reciprocal of the median. Ratios in the cost table divide the two absolute summaries. Neither these contrasts nor the frontier change the prespecified comparisons to C.
+[Head to head](https://metal-lang.org/leaderboard#compare) is an exploratory reanalysis of the same raw trials. It compares all 861 unordered pairs, with a separate Holm family, simultaneous 95% intervals and both-session agreement. The pair estimate uses the median log ratio, transformed back to a multiplier. For 24 families this gives the geometric mean of the two middle ratios. Swapping the two programs always gives the reciprocal, including for the session estimates. This replaces separate arithmetic medians in each direction, which were asymmetric. The original planned tests against C retain the prespecified arithmetic median and their smaller comparison family. Ratios in the cost table divide the two absolute summaries. Neither these contrasts nor the frontier change the prespecified comparisons to C.
 
 The [analysis](analysis.py) follows the [original design](design.md) with the [expanded field](expanded.md). The study has 32,256 timed launches and 5,160,960 checked timed outputs. Only 24 families enter the sign tests. Two session medians are averaged per program. The descriptive cost is the median across family geometric means. For the primary comparison, form ratios to C within each task first, take their geometric mean per family, then use the median of those 24 ratios. The two summaries need not divide to the same number. The test counts families, even though each session contains thousands of launches.
 
@@ -108,7 +138,7 @@ The [analysis](analysis.py) follows the [original design](design.md) with the [e
 
 ## Independent arithmetic check
 
-The optional R replay rebuilds the index, all three category scores, ranks and omission ranges from the raw trials and audited token counts. It reconstructs the paired elapsed comparisons using base R, including binom.test and p.adjust. It checks all startup medians independently and verifies the overall CSV against the raw measurements, including all 42 ranks, 41 decisions, sign counts and 369 numerical estimates. It also checks all 861 exploratory pairs, including medians for both orientations. This is a second calculation on the same evidence. The [independent contract](../README.md) still governs acceptance.
+The optional R replay rebuilds the index, all three category scores, ranks and omission ranges from the raw trials and audited token counts. It reconstructs the paired elapsed comparisons using base R, including binom.test and p.adjust. It also verifies session ranks, alternative weightings, batch-size estimates when available and all startup medians independently and verifies the overall CSV against the raw measurements, including all 42 ranks, 41 decisions, sign counts and 369 numerical estimates. It also checks all 861 exploratory pairs, including medians for both orientations. This is a second calculation on the same evidence. The [independent contract](../README.md) still governs acceptance.
 
 ```sh
 python3 -m evaluation.matched.replay

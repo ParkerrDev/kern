@@ -50,6 +50,13 @@ class Statistics(unittest.TestCase):
         tied = {"Z": [1], "A": [1], "B": [2]}
         self.assertEqual(list(positions(tied).items()), [("A", 1), ("Z", 1), ("B", 3)])
 
+    def test_symmetric_pair_estimate(self):
+        from .analysis import log_median
+        values = [0.2] * 12 + [5] * 12
+        self.assertEqual(log_median(values), 1)
+        self.assertEqual(paired(values, [1, 1], 41)["ratio"], 2.6)
+        self.assertAlmostEqual(log_median([0.5, 4]) * log_median([2, 0.25]), 1)
+
     def test_guardrails(self):
         for values in ([1] * 24, [0.8] * 12 + [1.2] * 12):
             result = paired(values, [1, 1], 18)
@@ -187,7 +194,10 @@ class Publication(unittest.TestCase):
             validate(report)
 
     def test_incomplete_or_corrupt(self):
-        for field, value in ((-1, "0" * 64), (4, 0), (3, "extra"), (2, 0)):
+        host = {**self.data["host"], "risks": ["observer_shares_target_cpu"]}
+        with self.assertRaises(ValueError):
+            validate({**self.data, "host": host})
+        for field, value in ((-1, "0" * 64), (4, 0), (5, 0), (6, 0), (3, "extra"), (2, 0)):
             with self.subTest(field=field):
                 row = self.data["rows"][0].copy()
                 row[field] = value
@@ -309,6 +319,7 @@ class Publication(unittest.TestCase):
     def test_exploratory_pairs(self):
         from itertools import combinations
         from statistics import median
+        from math import exp, log
 
         pairs = json.loads(
             (SITE / "matched-pairs.js").read_text().split(" = ", 1)[1].rstrip(";\n")
@@ -320,8 +331,8 @@ class Publication(unittest.TestCase):
         adjusted = holm({(a, b): test["p"] for a, b, test in pairs})
         for a, b, test in pairs:
             ratios = [f[a][0] / f[b][0] for f in table["families"].values()]
-            self.assertAlmostEqual(test["ratio"] / median(ratios), 1)
-            self.assertAlmostEqual(test["reverse"] / median(1 / x for x in ratios), 1)
+            self.assertAlmostEqual(test["ratio"] / exp(median(map(log, ratios))), 1)
+            self.assertAlmostEqual(test["reverse"] * test["ratio"], 1)
             self.assertAlmostEqual(test["adjusted"], adjusted[a, b])
             self.assertEqual(test["direction"], direction(test))
 
@@ -390,7 +401,11 @@ class Publication(unittest.TestCase):
             values = startup.validate(raw, batch, digest)
             with self.assertRaises(ValueError):
                 startup.validate(raw, batch, "0" * 64)
-            rows = json.loads(gzip.decompress(raw))["rows"]
+            corrupted = json.loads(gzip.decompress(raw))
+            corrupted["host"]["risks"].append("observer_shares_target_cpu")
+            with self.assertRaises(ValueError):
+                startup.validate(gzip.compress(json.dumps(corrupted).encode()), batch, digest)
+            rows = corrupted["rows"]
             self.assertEqual(len(rows), 42 * 2 * 21)
             self.assertEqual(set(values["ms"]), set(LANGS))
             for session in (1, 2):
@@ -430,3 +445,103 @@ class Publication(unittest.TestCase):
         )
         self.assertIn("index-archive.html#directory", page)
         self.assertIn('id="programs"', (SITE / "index-archive.html").read_text())
+
+
+class CompanionChecks(unittest.TestCase):
+    def test_volume_plan(self):
+        from . import volume
+        from .analysis import FAMILIES
+
+        tasks = volume.panel()
+        self.assertEqual(Counter(TASKS[t] for t in tasks), Counter(FAMILIES.keys()))
+        blocks = {}
+        for session, task, block, name, size in volume.plan(volume.LANGS):
+            blocks.setdefault((session, task, block), []).append((name, size))
+        self.assertEqual(len(blocks), 2 * len(tasks) * 3)
+        for (s, t, b), order in blocks.items():
+            self.assertEqual(len(order), 2 * len(volume.LANGS))
+            for (a, x), (c, y) in zip(order[::2], order[1::2], strict=True):
+                self.assertEqual(a, c)
+                self.assertEqual({x, y}, set(volume.SIZES))
+            if b == 0:
+                self.assertEqual(order[::-1], blocks[s, t, 1])
+
+    def test_batch_estimator(self):
+        from . import volume
+
+        names = ["C", "Metal"]
+        rows = []
+        for s, task, b, name, size in volume.plan(names):
+            digest = sha(volume.fixture(s, task, b, size)[1])
+            time = (1000 if b < 0 else s + b) * size * 1000
+            rows.append([s, task, b, name, size, time, 1, 1, 0, 0, 0, digest])
+        self.assertEqual(volume.summarize(rows, names), {"C": [2, 2], "Metal": [2, 2]})
+        for bad in (rows[1:], rows + rows[:1], rows[::-1]):
+            with self.assertRaises(ValueError):
+                volume.summarize(bad, names)
+        for i, value in ((4, 80), (5, 0), (6, -1), (7, False), (-1, "bad")):
+            bad = rows[0].copy()
+            bad[i] = value
+            with self.assertRaises(ValueError):
+                volume.summarize([bad, *rows[1:]], names)
+
+    def test_extra_inputs(self):
+        from . import correctness
+
+        for task in TASKS:
+            published = cases(task)
+            inputs, _ = correctness.examples(task)
+            self.assertTrue(inputs)
+            self.assertEqual(len(set(inputs)), len(inputs))
+            self.assertFalse(set(inputs).intersection(s for s, _ in published))
+            self.assertEqual(published, cases(task))
+        for path in (SITE / "matched-checks").glob("*.json.gz"):
+            batch = (RUNS / path.name).read_bytes()
+            content = json.loads(gzip.decompress(batch))
+            raw = path.read_bytes()
+            proof = correctness.validate(raw, content, sha(batch))
+            self.assertEqual(proof["outputs"], proof["inputs"] * len(content["entries"]))
+            with self.assertRaises(ValueError):
+                correctness.validate(raw, content, "incorrect")
+            record = json.loads(gzip.decompress(raw))
+            record["checks"]["partition"]["results"].pop("C")
+            with self.assertRaises(ValueError):
+                correctness.validate(gzip.compress(json.dumps(record).encode()), content, sha(batch))
+
+    def test_batch_archives(self):
+        from . import volume
+        from .report import VOLUME
+
+        for path in VOLUME.glob("*.json.gz"):
+            batch = (RUNS / path.name).read_bytes()
+            content = json.loads(gzip.decompress(batch))
+            raw = path.read_bytes()
+            study = volume.validate(raw, content, sha(batch))
+            self.assertEqual(study["timed"], 8064)
+            self.assertEqual(set(study["costs"]), set(content["entries"]))
+            self.assertEqual(volume.spreadsheet(study["costs"]),
+                             path.with_suffix("").with_suffix(".csv").read_bytes())
+            info = json.loads(gzip.decompress(raw))
+            for field, value in (("archive", "incorrect"), ("monitor", []),
+                                 ("monitor", [info["cpu"]]), ("nice", info["nice"] + 1)):
+                bad = gzip.compress(json.dumps({**info, field: value}).encode())
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    volume.validate(bad, content, sha(batch))
+            info["host"]["risks"].append("observer_shares_target_cpu")
+            with self.assertRaises(ValueError):
+                volume.validate(gzip.compress(json.dumps(info).encode()), content, sha(batch))
+
+    def test_batch_note_tracks_order(self):
+        from .pages import batch_note
+
+        self.assertEqual(batch_note({}), "")
+        panel = dict(panel=["a", "b"], sizes=[160, 1280], costs={"C": [4, 2], "Metal": [3, 3]})
+        data = {"volume": panel}
+        self.assertIn("Metal had the lower median", batch_note(data))
+        self.assertIn("C did at 1,280", batch_note(data))
+        panel["costs"]["C"] = [1, 4]
+        self.assertIn("C had the lower median", batch_note(data))
+        panel["costs"]["C"] = [1, 3]
+        self.assertEqual(batch_note(data), "")
+        panel["costs"]["C"] = [1, 2]
+        self.assertEqual(batch_note(data), "")

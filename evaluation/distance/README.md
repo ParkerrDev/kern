@@ -11,7 +11,19 @@ How many single-byte insertions, deletions and substitutions turn one word into 
 
 The interactive race starts with the larger list. Both runs use the unordered pairs from [xlab's gist](https://gist.github.com/xlab/6cad629efa6b6a8bb611913e535a5210). The [upstream suite](https://github.com/bddicken/languages/tree/48fce55eef1aab3d88cbc969ae0824d6fca31fcc/levenshtein) has different protocols, including a legacy run in both directions and a timed function with warmups. We measure complete CLI processes. The clips do not establish an identical host or timing protocol. Keep their reported times separate from this experiment.
 
-## Full field
+## Same algorithm, two implementations of the inner loop
+
+[Myers results](../../docs/levenshtein-myers.csv) · [Scalar results](../../docs/levenshtein-rows.csv) · [All launches](../../bench/distance-methods.json) · [Runner and schedule](methods.py)
+
+The homepage opens with seven programs that use the same direction rule and 64-bit Myers algorithm. Switch to scalar rows to compare the two implementations that update one cell at a time. Both methods are outside the Language Index. A result labeled ASM x86-64 describes one handwritten loop with a C driver. Metal also runs as x86-64 machine code.
+
+For the Myers control, the runner moves the inner loop of [oriented.c](oriented.c) to a separate object. It links the exact same driver object once with the [assembly loop](stripe.s) and once with the extracted C loop. This tenth build isolates the loop change and stays out of the seven-program display. The ordinary C build keeps the function together. C++ compiles that same source as C++20.
+
+Each of two sessions visits both lists, reversing list order in the second session. On each list, all ten builds get a warmup and 20 timed blocks. Within each ten-block cycle each build occupies every position once and follows each other build once. Every launch must print the reference output. Before timing, a separate 325-pair check includes empty words, duplicates and lengths around 64-bit boundaries up to 1,024 bytes.
+
+The race shows each program's median across 40 timings per list. Research counts first finishes within the same block and reports the median of paired time ratios, which can differ from a ratio of medians. All timings include process launch, setup and output. Two lists on one shared host cannot establish a general ordering. Inspect the host warnings alongside the results.
+
+## Earlier mixed field
 
 [All 22 programs](../../docs/levenshtein-field.csv) · [Individual measurements](../../bench/distance-field.json) · [Runner](field.py) · [Earlier film results](../../docs/levenshtein-film.csv)
 
@@ -19,7 +31,7 @@ This is a comparison of **programs that may choose different algorithms**. It ha
 
 The assembly entry combines a [C driver](driver.c) with a [handwritten x86-64 loop](distance.s). It computes one cell at a time. [Metal](oriented.kn), [C](oriented.c), C++, Rust, Pomarlang and Kova use bit vectors and select a direction for each pair. C++ compiles the C program in C++20 mode. Metal emits x86-64 instructions too. Neither program represents a limit on what that instruction set can do.
 
-### Compare one method at a time
+### Earlier four-program control
 
 The [control](control.py) adds [scalar Metal](distance.kn) to the assembly, C and Metal binaries from the full field. The two Metal builds use the same compiler and flags. Each list gets one warmup per program and 12 measured runs. In each cycle of four runs per program, each entry appears once at every position and follows each other entry once within a block. The runner checks every answer, including warmups.
 
@@ -32,11 +44,13 @@ Use the [field toolchains](../leaderboard#repeat-the-experiment), the pinned sol
 ```sh
 make kern
 .venv/bin/python -m evaluation.distance.field --cpu 4
+.venv/bin/python -m evaluation.distance.methods --cpu 4 build/methods.json
+cp build/methods.json bench/distance-methods.json
 make site
 make site-check
 ```
 
-The full field automatically collects the control. To repeat just the control with the same retained binaries, run `.venv/bin/python -m evaluation.distance.control`. Any change to the field receipt invalidates the old control.
+Use a clean checkout and a fresh output path for each repeat. The full field automatically collects the four-program control. The separate method run verifies its retained binaries against those records before timing. To repeat just the control with the same retained binaries, run `.venv/bin/python -m evaluation.distance.control`. Any change to the field receipt invalidates the old control.
 
 ## Pair direction
 

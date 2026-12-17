@@ -96,6 +96,24 @@ def conditions(data):
     )
 
 
+def batch_note(data, *, local=False):
+    study = data.get("volume")
+    if not study:
+        return ""
+    c = study["costs"]["C"]
+    metal = study["costs"]["Metal"]
+    sizes = study["sizes"]
+    leaders = ["Metal" if m < other else "C" for m, other in zip(metal, c, strict=True)]
+    if any(m == other for m, other in zip(metal, c, strict=True)) or len(set(leaders)) == 1:
+        return ""
+    link = "#volume" if local else "leaderboard.html#volume"
+    return (
+        f'<a href="{link}">Separate {len(study["panel"])}-program check</a> · '
+        f'{leaders[0]} had the lower median time per input at {sizes[0]:,} inputs per launch. '
+        f'{leaders[1]} did at {sizes[1]:,}.'
+    )
+
+
 def standings(data):
     rows = []
     for name, rank in data["ranks"].items():
@@ -130,12 +148,15 @@ def headline(path, page, data):
             f"<p>{tasks} programs. {count} implementations. <span>Edition {latest['edition']} · "
             f'<time datetime="{date}">{label}</time> UTC · Metal {latest["revision"][:8]}</span></p>'
         )
+        if note := batch_note(data, local=True):
+            heading += f'<p>{note}</p>'
         return replace_between(
             page, "<!-- matched:begin -->", "<!-- matched:end -->", heading
         )
     flags = conditions(data)
     info = f" Observed {escape(flags)}." if flags else ""
     when = datetime.fromisoformat(date).strftime("%d %b %Y %H:%M")
+    note = batch_note(data)
     summary = (
         '<div class="index-intro"><div class="label">Language Index</div>'
         f'<h2 id="matched-title">{tasks} programs. <span>{count} implementations.</span></h2>'
@@ -145,7 +166,8 @@ def headline(path, page, data):
         '<a href="leaderboard.html#pareto">Pareto frontier</a><a href="leaderboard.html#compare">Head to head</a>'
         '<a href="leaderboard.html#run">Run locally</a></div>'
         f'<p class="small caption"><time datetime="{date}">{when}</time> UTC · Metal {latest["revision"][:8]} · One Linux machine</p>'
-        '</div>' + standings(data) +
+        + (f'<p class="small caption">{note}</p>' if note else "")
+        + '</div>' + standings(data) +
         '<details class="study-scope"><summary>Study notes and downloads</summary>'
         f'<p class="caption">{comparison(data)}</p>'
         f'<p class="caption">{families} equally weighted families · {data["batch"]} inputs per process · {data["measured"]:,} timed launches · Two sessions. '

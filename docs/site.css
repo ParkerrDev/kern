@@ -339,7 +339,7 @@ footer .brand { margin-right: auto; font-size: 23px }
 #distance .switch { margin-top: 8px }
 #distance .switch button { padding-inline: 16px; min-height: 40px }
 #distance .switch button:disabled { opacity: .6; cursor: default }
-#race-result { font: 500 23px/1.3 var(--mono); letter-spacing: -.04em; margin: 32px 0 10px }
+#race-source { display: block; margin: 12px 0 18px; font-size: 15px; padding: 9px 12px; appearance: auto; width: min(100%, 295px) }
 #race-method { font-size: 15px }
 #race-options { border-block: 1px solid var(--line) }
 #race-options summary { font-size: 16px; letter-spacing: -.01em; padding: 14px 0 }
@@ -395,7 +395,6 @@ footer .brand { margin-right: auto; font-size: 23px }
 @media (max-width: 760px) {
   #distance { grid-template-columns: minmax(0, 1fr) }
   #distance h2 { font-size: clamp(36px, 8vw, 48px) }
-  #race-result { margin-top: 18px; font-size: 19px }
   #workloads { font-size: 14px }
   #workloads td { font-size: 12px }
   #workloads :is(td, th + th) { padding-left: 2% }
@@ -448,7 +447,7 @@ footer .brand { margin-right: auto; font-size: 23px }
 #paired th:first-child { text-align: left; width: 46% }
 #paired tbody th { font-weight: 400; color: var(--soft) }
 #paired td { font: 14px/1.5 var(--mono); font-variant-numeric: tabular-nums }
-#paired .winner, #race-result.winner { color: var(--win) }
+#paired .winner { color: var(--win) }
 @media (max-width: 990px) {
   #paired { font-size: 14px }
   #paired td { font-size: 12px }

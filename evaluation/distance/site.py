@@ -7,7 +7,7 @@ from statistics import median
 import sys
 
 from evaluation.stats.timings import rank
-from . import builds, control, focus, oriented
+from . import builds, control, focus, methods, oriented
 from .inputs import digest
 from .paired import FIXTURES, ROUNDS, VARIANTS, WORD_SOURCES, WORD_VARIANTS, analyze
 
@@ -101,6 +101,7 @@ def spreadsheet(data):
 if __name__ == "__main__":
     data = summarize(json.loads(REPORT.read_text()))
     data["field"] = field()
+    data.update(methods.summarize(json.loads(methods.REPORT.read_bytes()), json.loads(control.FIELD.read_bytes())))
     data["paired"] = paired(json.loads(Path("bench/distance-loops.json").read_bytes()), data)
     data["words"] = paired(json.loads(builds.RUNTIME.read_bytes()), data, words=True)
     add_builds(data["words"], json.loads(builds.BUILDS.read_bytes()))
@@ -115,7 +116,10 @@ if __name__ == "__main__":
     data["optimized"] = focus.summarize(json.loads(focus.OPTIMIZED.read_bytes()), study=focus.PROFILE)
     text = ("const raceData = " + json.dumps(data, indent=2) +
             ';\nif (typeof module !== "undefined") module.exports = raceData;\n')
-    for path, content in [(OUTPUT, text), (Path("docs/levenshtein-field.csv"), spreadsheet(data["field"])), (Path("docs/levenshtein.csv"), spreadsheet(data)),
+    for path, content in [(OUTPUT, text),
+                          (Path("docs/levenshtein-myers.csv"), spreadsheet(data["myers"])),
+                          (Path("docs/levenshtein-rows.csv"), spreadsheet(data["rows"])),
+                          (Path("docs/levenshtein-field.csv"), spreadsheet(data["field"])), (Path("docs/levenshtein.csv"), spreadsheet(data)),
                           (Path("docs/levenshtein-loops.csv"), spreadsheet(data["paired"])),
                           (Path("docs/levenshtein-words.csv"), spreadsheet(data["words"])),
                           (Path("docs/levenshtein-oriented.csv"), spreadsheet(data["oriented"])),

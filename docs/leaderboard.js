@@ -24,9 +24,11 @@
   const metric = n => Math.max(0, keys.indexOf(n));
   const units = ["ms","ms","KiB","tokens","tokens","tokens","ms"];
   const overallCost=(name,i)=>keys[i]==="startup"?data.startup.ms[name]:data.overall[name][i];
-  const number = (v,i) => v.toLocaleString("en-US",{minimumFractionDigits:units[i]==="ms"?3:0, maximumFractionDigits:units[i]==="ms"?3:1});
-  const cost = (v,i) => v === null ? "Missing" : number(v,i) + " " + units[i];
-  const ratio = v => v.toFixed(3) + "×";
+  const baseDigits = i => units[i]==="ms"?3:1;
+  const number = (v,i,digits=baseDigits(i)) => indexMath.formatCost(v,baseDigits(i),digits);
+  const cost = (v,i,digits) => v === null ? "Missing" : number(v,i,digits) + " " + units[i];
+  const distinguish = (values,i) => indexMath.costPrecision(values,baseDigits(i));
+  const ratio = v => (v > 0 && v < 0.001 ? v.toPrecision(3) : v.toFixed(3)) + "×";
   const interval = values => values.map(ratio).join(" to ");
   const version = n => n === "Metal" ? "Metal " + run.revision.slice(0,8) : data.versions[n];
   const runtimes = {C:"GCC", "C++":"G++", JavaScript:"Node", TypeScript:"Node", "F#":".NET", "C#":".NET",
@@ -90,12 +92,20 @@
   };
   $("full").onchange = () => {
     const full=$("full").checked;
-    $("command").textContent = command + (full ? " --all" : "");
+    const mode=$("run-mode").value;
+    const flag={index:"",volume:" --volume",check:" --check"}[mode];
+    const purpose={
+      index:"Both sessions run every program.",
+      volume:"Compare 160 and 1,280 inputs on 24 programs outside the index.",
+      check:"Check additional inputs for every program without timing."
+    }[mode];
+    $("command").textContent = command + (full ? " --all" : "") + flag;
     $("requirements").textContent = (full ?
       "All " + names.length + " entries on Linux x86-64 with the additional toolchains installed. " :
       "Linux x86-64 runs C, Metal, Go, ZeroLang and Blood’s bawk (AVX2). Other Linux CPUs and macOS run C and Python with a C compiler. ") +
-      "Python 3.10+ required. Both sessions run every program. Results stay in a new folder here. No upload.";
+      "Python 3.10+ required. " + purpose + " Results stay in a new folder here. No upload.";
   };
+  $("run-mode").onchange = $("full").onchange;
   $("full").onchange();
   $("copy").onclick = () => copy($("command").textContent,$("copy").querySelector("span"));
   if (location.hash === "#run") $("run-open").click();
@@ -121,7 +131,7 @@
       (flags.length ? "Recorded " + flags.join(", ") + "." : ""),
     data.measured.toLocaleString("en-US") + " timed launches in two sessions. Each program uses the same algorithm and shuffled batch of " +
       data.batch + " inputs across implementations. Each answer is checked. One warmup and four measured blocks per program per session, reversing the order in pairs. No outliers removed.",
-    "Times include process launch, parsing and output. For each program we average the two session medians. Raw cost views use the geometric mean within each family, then the median across families. For paired elapsed ratios we divide within each family before taking the median.",
+    "Times include process launch, parsing and output. For each program we average the two session medians. Raw cost views use the geometric mean within each family, then the median across families. We divide elapsed times within each family. Planned comparisons with C average the two middle ratios. Head to head uses their geometric mean so swapping the sides inverts the ratio.",
     "The " + width + " comparisons with C use two-sided exact sign tests excluding ties, Holm adjustment and simultaneous 95% median intervals from Bonferroni-adjusted binomial order statistics. Head to head uses a separate exploratory correction for " +
       matchedPairs.length + " pairs. A direction requires adjusted p ≤ 0.05, an interval excluding 1 and agreement in both sessions.",
     "With no ties, the strictest cutoff against C needs " + data.sensitivity.needed + " families in one direction. At an 80% chance of a family win, sign-test power is " +
@@ -152,6 +162,75 @@
     paragraph.append(node("strong",topics[i]),document.createTextNode(text));
     $("method-body").append(paragraph);
   });
+
+  const checks=data.robustness, scenario=$("scenario");
+  const swapped=names.filter(n=>checks[n].session_1!==checks[n].session_2).length;
+  $("sensitivity-note").textContent=swapped+" of "+names.length+
+    " ranks changed between sessions. Changing weights tests a different choice of priorities. These checks describe this run.";
+  if (data.correctness) {
+    const check=node("a","Additional inputs and hashes");
+    check.href="matched-checks/"+raw;
+    check.download=raw;
+    $("volume-trials").after(check);
+  }
+  if (data.volume) {
+    scenario.add(new Option("Batch size · time per input","volume"));
+    $("volume-table").href="matched-volume/"+raw.replace(".json.gz",".csv");
+    $("volume-trials").href="matched-volume/"+raw;
+    $("volume-table").hidden=$("volume-trials").hidden=false;
+  }
+  function stability() {
+    const k=scenario.value, size=k==="volume", repeat=k==="sessions";
+    const entries=names.map(n=>{
+      const values=size?data.volume.costs[n]:repeat?
+        [checks[n].session_1,checks[n].session_2]:[data.ranks[n],checks[n][k]];
+      return [n,...values];
+    });
+    const labels=size?data.volume.sizes.map(n=>n.toLocaleString("en-US")+" inputs"):
+      repeat?["Session 1","Session 2"]:["Index rank","New rank"];
+    const summary=$("scenario-note");
+    if (size) {
+      const study=data.volume;
+      summary.textContent="Median µs per input across "+study.panel.length+" fixed programs, one per family. "+
+        "Lower is better. Includes launch, parsing and output. Separate from the score. "+
+        study.finished.slice(0,16).replace("T"," ")+" UTC · "+study.timed.toLocaleString("en-US")+" timed launches."+
+        (study.host.risks.length?" Recorded "+conditions(study.host).join(", ")+".":"");
+    } else {
+      const changes=entries.filter(([,a,b])=>a!==b).length;
+      summary.textContent=repeat?"Each session uses its own C baseline. Lower ranks are better.":
+        changes+" ranks change. "+(k==="equal_programs"?
+          "All programs have equal weight, so larger families count more.":
+          "Each of the two remaining categories gets half the score.");
+    }
+    const table=$("scenario-table");
+    table.replaceChildren();
+    const heading=table.createTHead().insertRow();
+    for (const title of ["Implementation",...labels]) {
+      const th=node("th",title);
+      th.scope="col";
+      heading.append(th);
+    }
+    const body=table.createTBody();
+    for (const [n,a,b] of entries.sort((a,b)=>(a[2]??Infinity)-(b[2]??Infinity)||a[0].localeCompare(b[0]))) {
+      const row=body.insertRow(), th=node("th",label(n));
+      th.scope="row";
+      row.append(th);
+      for (const v of [a,b]) row.insertCell().textContent=v==null?"n/a":size?v.toFixed(3):v;
+    }
+    table.parentElement.scrollTop=0;
+  }
+  scenario.onchange=stability;
+  function openStudy() {
+    if (location.hash==="#stability" || location.hash==="#volume") {
+      $("stability").open=true;
+      scenario.value=location.hash==="#volume" && data.volume?"volume":"sessions";
+      stability();
+      $("stability").scrollIntoView();
+    }
+  }
+  stability();
+  window.addEventListener("hashchange",openStudy);
+  window.addEventListener("load",openStudy);
 
   const workload = $("workload"), measure=$("measure"), find=$("find");
   workload.add(new Option("All " + count + " programs",""));
@@ -239,6 +318,16 @@
       }
       cell.append(parts,node("small","Each score is out of 100. Higher is better. Startup is listed separately."));
     }
+    if (!workload.value) {
+      const c=checks[n];
+      cell.append(node("p","Index ranks by session · "+c.session_1+" and "+c.session_2+
+        ". Without time · "+c.omit_time+". Without memory · "+c.omit_memory+". Without tokens · "+c.omit_source+"."));
+      if (data.volume) {
+        const [a,b]=data.volume.costs[n];
+        cell.append(node("p","Separate 24-program check · "+a.toFixed(3)+" µs per input at 160 inputs and "+
+          b.toFixed(3)+" µs at 1,280. Includes startup."));
+      }
+    }
     if (!workload.value && data.tests[n]) {
       const test=data.tests[n];
       cell.append(node("p","Elapsed time vs C · "+ratio(test.ratio)+" median family ratio · 95% interval "+
@@ -253,6 +342,7 @@
     const scores=data.index.families[scope] || data.index.tasks[scope] || data.index.overall;
     const value=(n,k)=>k==="index" ? scores[n]?.[0] : k==="startup" ? data.startup.ms[n] : field[n][metric(k)];
     const eligible=names.filter(n=>value(n,key)!=null);
+    const precision=key==="index"?new Map():distinguish(eligible.map(n=>value(n,key)),metric(key));
     const ranks=new Map(eligible.map(n=>[n,1+eligible.filter(m=>key==="index"?
       value(m,key)>value(n,key):value(m,key)<value(n,key)).length]));
     const order=eligible.sort((a,b)=>(direction==="asc"?1:-1)*(value(a,key)-value(b,key)) || (a<b?-1:a>b?1:0));
@@ -302,7 +392,9 @@
           total.append(track,v.toFixed(2));
           cell.append(total);
         } else {
-          cell.textContent=v==null?"n/a":data.encodings.includes(k)?number(v,metric(k)):cost(v,metric(k));
+          const digits=k===key?precision.get(v):undefined;
+          cell.textContent=v==null?"n/a":data.encodings.includes(k)?
+            number(v,metric(k),digits):cost(v,metric(k),digits);
         }
       }
       const vs=compareLink(n);
@@ -321,6 +413,7 @@
     const missing=names.length-order.length;
     $("rank-note").textContent=(missing ? missing+" unavailable. " : "")+description(key)+
       (term?" "+matches.length+(matches.length===1?" match.":" matches.")+" Search preserves ranks.":"");
+    if (precision.size) $("rank-note").textContent+=" Extra digits explain close ranks. Small differences may reverse on another run.";
     $("table-help").textContent="Select a name for the score breakdown"+(scope?".":" and the timing interval against C.")+
       " Tokens use "+encoding+".";
   }
@@ -572,10 +665,11 @@
       const th=node("th",metricName);
       th.scope="row";
       row.append(th);
-      const winner=languages.winner([av,bv]);
+      const precision=distinguish([av,bv],i);
+      const winner=precision.size?null:languages.winner([av,bv]);
       for (const v of [av,bv]) {
         const cell=row.insertCell();
-        cell.textContent=cost(v,i);
+        cell.textContent=cost(v,i,precision.get(v));
         if (v===winner) cell.className="best";
       }
       row.insertCell().textContent=av&&bv?ratio(av/bv):"n/a";
@@ -615,7 +709,7 @@
       label((test.direction==="lower")!==reverse?a:b)+" took less time";
     const detail=node("p");
     detail.append(node("strong",verdict+". "),label(a)+" / "+label(b)+" · "+ratio(estimate)+
-      " median time ratio · 95% interval "+interval(bounds)+(test.ties?" · "+test.ties+" tied":""));
+      " paired time ratio · 95% interval "+interval(bounds)+(test.ties?" · "+test.ties+" tied":""));
     $("verdict").replaceChildren(summary,balance,detail);
     const headings=["Measure",label(a),label(b),"Ratio"];
     table("pair-table",headings,metrics.map((metricName,i)=>[metricName,overallCost(a,i),overallCost(b,i),i]));
@@ -623,7 +717,7 @@
     $("pair-note").textContent="All "+count+" programs. Lower costs are better. A ratio below 1 favors "+label(a)+"."+
       ([a,b].includes("Blood (bawk)")?" Blood’s bawk runs AWK source. This measures the interpreter.":"")+
       ([a,b].includes("ZeroLang")?" ZeroLang uses its archived 0.3.4 source compiler.":"");
-    $("pair-method-note").textContent="The chart counts the "+families.length+" families. The time ratio is the median of the family ratios. "+
+    $("pair-method-note").textContent="The chart counts the "+families.length+" families. The paired ratio uses the median on a log scale. Swapping sides gives the reciprocal. "+
       "The table divides typical costs across families, so its ratio can differ. "+
       (data.startup?"Startup uses one fixed input. ":"")+
       "The simultaneous interval and Holm adjustment cover "+matchedPairs.length+" exploratory pairs. "+

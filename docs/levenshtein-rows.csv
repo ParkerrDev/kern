@@ -1,0 +1,5 @@
+implementation,words,pairs,wall_ms,cpu_ms,peak_kib,warm_build_ms,executable_bytes,source_tokens
+ASM x86-64,88,3828,326.05445,324.76750000000004,1816.0,,,
+Metal,88,3828,330.31723850000003,314.1165,758.0,,,
+ASM x86-64,72,2556,55.940878,55.607,1816.0,,,
+Metal,72,2556,74.1458205,65.404,756.0,,,

@@ -14,7 +14,7 @@ import subprocess
 import sys
 import tempfile
 
-from . import score, startup
+from . import correctness, robustness, score, startup, volume
 from .analysis import fold
 from .tokens import ENCODINGS, extend
 from .build import sha
@@ -115,6 +115,8 @@ def summarize(out, rows, tools, launches):
     data["startup_ms"] = launches
     data["index"] = score.index(data["tasks"])
     data["ranks"] = score.positions(data["index"]["overall"])
+    data["robustness"] = robustness.ranks(rows, data["tasks"])
+    (out / "sensitivity.csv").write_bytes(robustness.spreadsheet(data["ranks"], data["robustness"]))
     print(
         f"\nLanguage Index v{score.VERSION} · Higher is better. C = 50. Time, memory and source each count one third."
     )
@@ -180,9 +182,15 @@ def main():
     parser.add_argument(
         "--check",
         action="store_true",
-        help="Build and check startup for every selected entry without timing",
+        help="Verify startup and fresh inputs on every selected program without timing",
+    )
+    parser.add_argument(
+        "--volume", action="store_true",
+        help="Compare 160 and 1,280 inputs on a fixed 24-program panel, separately from the index",
     )
     opt = parser.parse_args()
+    if opt.volume and opt.check:
+        parser.error("Use --check and --volume in separate runs.")
     if opt.list:
         print(", ".join(LANGS))
         return
@@ -206,8 +214,10 @@ def main():
         names = list(LANGS)
     else:
         names.extend(n for n in opt.add or [] if n not in names)
+    program_count = len(volume.panel()) if opt.volume else len(TASKS)
+    mode_label = "Answer checks" if opt.check else "2 sessions"
     print(
-        f"Edition 2 · {len(TASKS)} programs · {len(names)} implementations · 2 sessions · CPU {cpu if cpu is not None else 'unbound'}",
+        f"Edition 2 · {program_count} programs · {len(names)} implementations · {mode_label} · CPU {cpu if cpu is not None else 'unbound'}",
         flush=True,
     )
     out = Path(
@@ -235,7 +245,32 @@ def main():
     manifest = out / "run.json"
     manifest.write_text(json.dumps(data, indent=2) + "\n")
     if opt.check:
-        print(f"Verified startup for {len(tools)} implementations. No timing results.")
+        if cpu is not None:
+            os.sched_setaffinity(0, {cpu})
+        data.pop("columns")
+        checks = correctness.run(root, tools)
+        raw = gzip.compress(json.dumps(checks).encode())
+        summary = correctness.validate(raw, data, None)
+        data.update(study="correctness", **summary)
+        (out / "correctness.json.gz").write_bytes(raw)
+        manifest.write_text(json.dumps(data, indent=2) + "\n")
+        print(f"Verified startup and {summary['outputs']:,} additional answers. No timing results.")
+        return
+    if opt.volume:
+        if cpu is not None:
+            os.sched_setaffinity(0, {cpu})
+        rows = volume.run(root, meter, tools)
+        data.update(study=volume.VERSION, panel=volume.panel(), sizes=volume.SIZES)
+        data["columns"] = ["session", "task", "block", "language", "size", *FIELDS[4:]]
+        data["finished"] = datetime.now(timezone.utc).isoformat()
+        (out / "volume.json.gz").write_bytes(gzip.compress(json.dumps(data | {"rows": rows}).encode()))
+        costs = volume.summarize(rows, tools)
+        (out / "volume.csv").write_bytes(volume.spreadsheet(costs))
+        manifest.write_text(json.dumps(data, indent=2) + "\n")
+        print("Median microseconds per input across 24 programs, including process launch.")
+        for name, pair in costs.items():
+            print(f"{name:22} {pair[0]:12.3f} {pair[1]:12.3f}")
+        print("Saved", out / "volume.csv")
         return
     if opt.all:
         collect(root, cpu, meta["revision"], tools)

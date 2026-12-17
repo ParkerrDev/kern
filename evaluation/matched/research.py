@@ -43,6 +43,43 @@ def inventory():
     )
 
 
+def audit(data):
+    ranks = data["ranks"]
+    checks = data["robustness"]
+    switched = sum(r["session_1"] != r["session_2"] for r in checks.values())
+
+    def changes(key):
+        return sum(ranks[name] != row[key] for name, row in checks.items())
+
+    parts = [
+        f'<p><a href="leaderboard.html#stability">Rank stability</a> · {switched} of {len(ranks)} '
+        f'ranks changed between sessions. Dropping memory changes {changes("omit_memory")} ranks, '
+        f'dropping token counts changes {changes("omit_source")} and dropping time changes {changes("omit_time")}. '
+        'The score depends on what you value.</p>'
+    ]
+    if study := data.get("volume"):
+        small, large = study["sizes"]
+        faster = sum(a > b for a, b in study["costs"].values())
+        flags = conditions(study)
+        parts.append(
+            f'<p><a href="leaderboard.html#volume">Batch size</a> · {faster} of {len(ranks)} implementations '
+            f'took less time per input at {large:,} inputs per launch than at {small:,}, comparing medians '
+            f'across {len(study["panel"])} programs. Repeating the same inputs spreads startup costs '
+            'over more work. Parsing, computation and output still count.</p>'
+            f'<p class="caption">{date_label(study["finished"])} UTC · {study["timed"]:,} timed launches. '
+            'One program per family, separate from the score.'
+            + (f' Recorded {escape(flags)}.' if flags else '') + '</p>'
+        )
+    if extra := data.get("correctness"):
+        filename = next(iter(data["history"]))
+        parts.append(
+            f'<p><a href="matched-checks/{filename}">Additional inputs and output hashes</a> · '
+            f'All {extra["outputs"]:,} answers matched the reference on {extra["inputs"]:,} '
+            'additional program inputs from the same generators. Implementation review is still needed to check the algorithms.</p>'
+        )
+    return '<details><summary>What can change the results?</summary>' + "".join(parts) + '</details>'
+
+
 def matched(data, latest):
     count = len(data["overall"])
     tasks = len(data["tasks"])
@@ -69,6 +106,16 @@ def matched(data, latest):
             f"{estimate['ratio']:.3f}× with an interval of {lo:.3f}× to {hi:.3f}×. "
             "We show the latest complete run. Different builds and machine load make the change between runs hard to attribute.</p>"
         )
+    batch = ""
+    if study := data.get("volume"):
+        small, large = study["sizes"]
+        metal, c = (study["costs"][n] for n in ("Metal", "C"))
+        batch = (
+            f'<p>In a separate <a href="leaderboard.html#volume">{len(study["panel"])}-program check</a>, '
+            f'median time per input at {small:,} inputs per launch was {metal[0]:.3f} µs for Metal '
+            f'and {c[0]:.3f} µs for C. At {large:,} inputs, Metal took {metal[1]:.3f} µs '
+            f'and C took {c[1]:.3f} µs. These measurements stay outside the score.</p>'
+        )
     score = data["index"]["overall"]["Metal"]
     result = (
         f"<strong>Metal ranked {rank} of {count}</strong> with {score[0]:.2f} points."
@@ -79,7 +126,7 @@ def matched(data, latest):
         f"<p>{result} Time, peak memory and source tokens count equally. C scores 50.</p>"
         f"<p>Each implementation runs the same {tasks} programs in {len(data['families'])} families. "
         "The input order and algorithms match. Elapsed time includes launch, parsing and output.</p>"
-        f"<p>{comparison(data)}</p>"
+        f"<p>{comparison(data)}</p>{batch}"
         f'<p class="caption">{date_label(latest["finished"])} UTC · Metal {latest["revision"][:8]} · '
         f'{escape(data["model"])} · Linux · Two sessions on one shared machine.</p>'
         '<p><a href="leaderboard.html">Overall leaderboard</a> · <a href="leaderboard.html#pareto">Pareto frontier</a> · '
@@ -87,29 +134,51 @@ def matched(data, latest):
         '<details><summary>Run conditions and previous results</summary>'
         f'<p>{data["measured"]:,} timed launches{probe}.'
         + (f" Recorded {escape(flags)}." if flags else "")
-        + "</p>" + previous + "</details>"
+        + "</p>" + previous + "</details>" + audit(data)
     )
 
 
-def assembly(field):
-    info = field["control"]
-    work = info["large"]
-    times = work["ms"]
+def assembly(race):
+    field = race["field"]
+    old = field["control"]["large"]
+    myers = race["myers"]
+    rows = race["rows"]
+    trials = myers["rounds"]
+    tables = []
+    for size in ("large", "small"):
+        records = []
+        for study, name in ((myers, "Myers"), (rows, "Scalar")):
+            asm, metal = (study["cases"][k][size]["ms"] for k in ("asm", "kern"))
+            wins = study[size]["asmMetal"]["first"]
+            records.append(
+                f'<tr><th scope="row">{name}</th><td>{asm:.2f}</td><td>{metal:.2f}</td>'
+                f'<td>{wins}/{trials}</td></tr>'
+            )
+        tables.append(
+            f'<div class="control-table"><table><caption>{myers[size]["pairs"]:,} pairs · Median ms</caption>'
+            '<thead><tr><th scope="col">Method</th><th scope="col">ASM</th>'
+            '<th scope="col">Metal</th><th scope="col">ASM first</th></tr></thead>'
+            f'<tbody>{"".join(records)}</tbody></table></div>'
+        )
     return (
-        f'<p>On {field["large"]["pairs"]:,} word pairs, changing the algorithm in Metal cut the median time '
-        f'from <strong>{times["row"]:.2f} ms</strong> to <strong>{times["kern"]:.2f} ms</strong>. '
-        f'The handwritten assembly loop with its C driver took <strong>{times["asm"]:.2f} ms</strong> '
-        'using the scalar algorithm. Both Metal programs used the same compiler and flags.</p>'
-        f"<p>The scalar loop updates {work['cells']:,} cells one by one. The Myers algorithm packs up to 64 columns "
-        f"into a word and picks the cheaper direction for each pair. It makes {work['blocks']:,} block updates. "
-        "Each block takes several instructions.</p>"
-        '<div class="control-grid">'
-        + "".join(control_table(field, size) for size in ("large", "small"))
-        + "</div>"
-        f'<p class="caption">{date_label(info["date"])} UTC · Metal {field["revision"][:8]} · Linux x86-64 · Lower is better</p>'
-        f'<p>Read across a row to compare the same method. There is no bit-vector assembly entry. '
-        f'The <a href="./#distance">{len(field["cases"])}-program race</a> uses {field["rounds"]} runs per list '
-        'and allows different algorithms. Small gaps can change order between runs.</p>'
+        f'<p>On the larger list the scalar loop updates {old["cells"]:,} cells. '
+        f'Myers processes up to 64 columns together in {old["blocks"]:,} block updates. '
+        f'With Myers on both sides, the median paired ASM/Metal time ratio was '
+        f'{myers["large"]["asmMetal"]["ratio"]:.3f}×. A ratio of 1 means equal time.</p>'
+        '<div class="control-grid">' + "".join(tables) + '</div>'
+        f'<p>“ASM first” counts how often assembly finished sooner in {trials} paired runs. '
+        'These two lists cannot establish a general speed advantage for either language.</p>'
+        f'<p class="caption">{date_label(myers["finished"])} UTC · Metal {myers["revision"][:8]} · '
+        f'{escape(myers["model"])} · Linux · {escape(conditions(myers))}.</p>'
+        '<details><summary>What changes with an identical C driver?</summary>'
+        '<p>We linked the same C driver with either the handwritten Myers loop or its C counterpart. '
+        f'The median paired ASM/C ratios were {myers["large"]["asmC"]["ratio"]:.3f}× on 88 words and '
+        f'{myers["small"]["asmC"]["ratio"]:.3f}× on 72. This extra C build only serves as a control.</p></details>'
+        '<details><summary>Earlier mixed race and controls</summary>'
+        '<p>The <a href="levenshtein-field.csv">original 22 entries</a> used three launches per list. '
+        'The first control compared scalar assembly with scalar Metal and Myers C with Myers Metal.</p>'
+        '<div class="control-grid">' + "".join(control_table(field, size) for size in ("large", "small"))
+        + '</div><p><a href="' + SOURCE + 'bench/distance-control.json">Earlier control trials</a></p></details>'
     )
 
 
@@ -126,7 +195,7 @@ def program_costs(data, latest, site):
     return (
         f'<p>With the same edit-distance algorithm on {data["batch"]} inputs, '
         f'<strong>C took {task["C"][0]:.3f} ms and Metal took {task["Metal"][0]:.3f} ms</strong>. '
-        'The word race above uses different inputs and allows different algorithms.</p>'
+        'The word race above uses different inputs and reports each algorithm separately.</p>'
         f'<p>Metal used {task["Metal"][3]:.0f} source tokens, C used {task["C"][3]:.0f} '
         f'and Go used {task["Go"][3]:.0f}.</p>'
         '<details><summary>Compare edit-distance costs</summary>'
@@ -227,7 +296,7 @@ def utility_intervals(tools):
 
 def render(page, data, status=False):
     latest = next(iter(data["history"].values()))
-    field = read_script("race-data.js")["field"]
+    race = read_script("race-data.js")
     site = read_script("data.js")
     tools = site["bloodUtilities"]
     wins = sum(
@@ -252,7 +321,8 @@ def render(page, data, status=False):
             (
                 f'<h2 id="updates-title" class="label">Local results · {when} UTC</h2>'
                 f'<p><a href="leaderboard.html">Language Index</a> · {len(data["overall"])} implementations, {len(data["tasks"])} matched programs and {data["measured"]:,} timed launches. '
-                f'Metal ranked {data["ranks"]["Metal"]} of {len(data["overall"])} on build {latest["revision"][:8]}.</p>'
+                f'Metal ranked {data["ranks"]["Metal"]} of {len(data["overall"])} on build {latest["revision"][:8]}. '
+                '<a href="leaderboard.html#stability">Check rank stability</a></p>'
                 f'<p><a href="research.html#compiler">Compiler checks</a> · {claims:,} word claims per target and {replays:,} counterexamples replayed across both targets.</p>'
                 f'<p><a href="research.html#utilities">Metal vs Blood</a> · {utilities}</p>'
                 f'<p><a href="research.html#rune">Rune</a> · {reports["reports"]:,} visibility reports matched on x86-64. '
@@ -261,7 +331,7 @@ def render(page, data, status=False):
             ),
         )
     page = section(page, "matched-study", matched(data, latest))
-    page = section(page, "assembly", assembly(field))
+    page = section(page, "assembly", assembly(race))
     page = section(page, "program-costs", program_costs(data, latest, site))
     page = section(
         page,

@@ -156,3 +156,87 @@ class PairStudy(unittest.TestCase):
                 row["shutdown_ns"] = 0
             with self.subTest(issue=issue), self.assertRaises(ValueError):
                 reuse.analyze(report)
+
+
+class MethodStudy(unittest.TestCase):
+    def test_positions_and_carryover(self):
+        from collections import Counter
+        from itertools import pairwise
+        from . import methods
+
+        schedules = list(methods.schedule())
+        for session in (1, 2):
+            for fixture in methods.LISTS:
+                orders = [order for s, f, b, order in schedules
+                          if (s, f) == (session, fixture) and b >= 0]
+                n = len(methods.KEYS)
+                self.assertEqual(len(orders), n * methods.CYCLES)
+                for column in zip(*orders, strict=True):
+                    self.assertEqual(Counter(column), Counter(methods.KEYS * methods.CYCLES))
+                pairs = Counter(p for order in orders for p in pairwise(order))
+                self.assertEqual(len(pairs), n * (n - 1))
+                self.assertEqual(set(pairs.values()), {methods.CYCLES})
+
+    def test_method_receipts(self):
+        from statistics import median
+        from . import methods, control
+
+        record = json.loads(methods.REPORT.read_bytes())
+        field = json.loads(control.FIELD.read_bytes())
+        results = methods.summarize(record, field)
+        for size, file in zip(("large", "small"), methods.LISTS, strict=True):
+            for method, key in (("myers", "asm64"), ("rows", "asm")):
+                sample = [r[4] for r in record["rows"] if r[1] == file and r[2] >= 0 and r[3] == key]
+                self.assertEqual(len(sample), methods.ROUNDS)
+                self.assertEqual(results[method]["cases"]["asm"][size]["ms"], median(sample))
+        for issue in ("missing", "extra", "order", "digest", "timer", "image", "host", "cpu"):
+            bad = deepcopy(record)
+            rows = bad["rows"]
+            if issue == "missing":
+                rows.pop(0)
+            elif issue == "extra":
+                rows.append(None)
+            elif issue == "order":
+                rows[0], rows[1] = rows[1], rows[0]
+            elif issue == "digest":
+                rows[-1][-1] = "0" * 64
+            elif issue == "timer":
+                bad["timer"] = ""
+            elif issue == "image":
+                bad["images"]["asm64"] = "missing"
+            elif issue == "host":
+                bad["host"]["risks"].append("observer_shares_target_cpu")
+            else:
+                bad["cpu"] = -1
+            with self.subTest(issue=issue), self.assertRaises(ValueError):
+                methods.summarize(bad, field)
+
+    def test_rebuilt_stripes(self):
+        import platform
+        import random
+        import shutil
+        import subprocess
+        import sys
+        import tempfile
+        from . import methods
+
+        if sys.platform != "linux" or platform.machine() != "x86_64" or not shutil.which("cc"):
+            self.skipTest("the handwritten loop uses the Linux x86-64 ABI")
+        driver, kernel = methods.split_sources()
+        rng = random.Random("stripe-boundaries-v1")
+        lengths = (0, 1, 3, 31, 63, 64, 65, 127, 128, 129, 191, 192, 193, 511, 512, 513, 1023, 1024)
+        words = ["".join(rng.choices("abc", k=n)) for n in lengths]
+        words.extend(["", words[5], words[-1]])
+        rng.shuffle(words)
+        wanted = methods.expected(words)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "driver.c").write_text(driver)
+            (root / "kernel.c").write_text(kernel)
+            subprocess.run(["cc", "-O3", "-c", "driver.c"], cwd=root, check=True)
+            for source in ((SRC / "stripe.s").resolve(), root / "kernel.c"):
+                with self.subTest(source=source.name):
+                    subprocess.run(["cc", "-O3", "driver.o", source, "-o", "test"], cwd=root, check=True)
+                    result = subprocess.run([root / "test", *words], capture_output=True, check=True, timeout=20)
+                    self.assertEqual(result.stderr, b"")
+                    self.assertEqual(result.stdout, wanted)

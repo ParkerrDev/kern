@@ -60,7 +60,7 @@ for (const size of ["large", "small"]) {
 }
 const docs = path.join(__dirname, "../../docs");
 const page = fs.readFileSync(path.join(docs, "index.html"), "utf8");
-assert.equal(new Set(Object.values(race.files)).size, 13);
+assert.equal(new Set(Object.values(race.files)).size, 15);
 assert.doesNotMatch(page, /<video|\.mp4/);
 assert.match(page, /id="race-toggle" aria-controls="lanes"/);
 assert.doesNotMatch(page, /race-reset|class="playback"/);
@@ -96,3 +96,16 @@ for (const size of ["large","small"]) {
     if (metric.startsWith("build")) assert.deepEqual(entries, race.rows(oriented, "small", metric));
   }
 }
+
+for (const [key,n] of [["myers",7],["rows",2]]) {
+  assert.equal(data[key].rounds,40);
+  for (const size of ["large","small"]) {
+    for (const metric of ["ms","cpu","rss"]) {
+      const rows=race.rows(data[key],size,metric);
+      assert.equal(rows.length,n);
+      assert.ok(rows.some(row=>row.key==="asm"));
+      assert.ok(rows.some(row=>row.key==="kern"));
+    }
+  }
+}
+assert.match(page, /<select id="race-source"[^>]*>\s*<option value="myers">/);

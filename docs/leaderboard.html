@@ -10,12 +10,12 @@
   <title>Language Index · Programming language benchmarks</title>
   <meta name="description" content="The Language Index ranks implementations by time, peak memory and source tokens on matched programs. See the Pareto frontier and run the benchmarks locally.">
   <link rel="icon" href="index-mark.svg?v=f9ec76a495a2">
-  <link rel="stylesheet" href="leaderboard.css?v=ebb03234f95c">
+  <link rel="stylesheet" href="leaderboard.css?v=1531debbf999">
   <script defer src="languages.js?v=00ee14b65684"></script>
-  <script defer src="matched-data.js?v=578ebf0bd2c3"></script>
-  <script defer src="matched-pairs.js?v=c7405b2afa3e"></script>
-  <script defer src="index-math.js?v=d410e185058e"></script>
-  <script defer src="leaderboard.js?v=0ac536cddd93"></script>
+  <script defer src="matched-data.js?v=a3f31de43700"></script>
+  <script defer src="matched-pairs.js?v=b72159c4c597"></script>
+  <script defer src="index-math.js?v=1fbcf652a800"></script>
+  <script defer src="leaderboard.js?v=69f888e2e17a"></script>
   <script defer src="picker.js?v=c6fdab74be7f"></script>
   <link rel="stylesheet" href="finish.css?v=3e6575430da6">
   <script defer src="finish.js?v=c5ec498d81c2"></script>
@@ -47,18 +47,26 @@
   <noscript>Enable JavaScript for comparisons or <a href="matched-overall.csv">download the results</a>.</noscript>
   <section id="matched" aria-labelledby="matched-title">
     <div class="split heading" id="run">
-      <div><!-- matched:begin --><h1 id="matched-title">Overall leaderboard</h1><p>96 programs. 42 implementations. <span>Edition 2 · <time datetime="2026-12-17T00:40+00:00">Dec 17, 2026 00:40</time> UTC · Metal 01bd4902</span></p><!-- matched:end --></div>
+      <div><!-- matched:begin --><h1 id="matched-title">Overall leaderboard</h1><p>96 programs. 42 implementations. <span>Edition 2 · <time datetime="2026-12-17T00:40+00:00">Dec 17, 2026 00:40</time> UTC · Metal 01bd4902</span></p><p><a href="#volume">Separate 24-program check</a> · Metal had the lower median time per input at 160 inputs per launch. C did at 1,280.</p><!-- matched:end --></div>
       <button type="button" class="btn primary" aria-expanded="false" aria-controls="run-panel" id="run-open"><svg><use href="#terminal"/></svg>Run locally</button>
     </div>
     <div id="run-panel" hidden>
       <div class="split"><h3>Run on your machine</h3><a href="bench.py">Inspect installer</a></div>
       <div class="command"><code id="command">curl -fsSL https://metal-lang.org/bench.py | python3 -I -</code><button class="btn" type="button" id="copy"><svg><use href="#copy-icon"/></svg><span aria-live="polite">Copy</span></button></div>
       <p id="requirements"></p>
-      <div class="switch"><label><input type="checkbox" id="full"> Full field</label><a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/matched#run-on-your-machine">Requirements and source</a></div>
+      <div class="switch">
+        <select id="run-mode" aria-label="Local study">
+          <option value="index">Overall benchmark</option>
+          <option value="volume">Compare batch sizes</option>
+          <option value="check">Check answers only</option>
+        </select>
+        <label><input type="checkbox" id="full"> Full field</label>
+        <a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/matched#run-on-your-machine">Requirements and source</a>
+      </div>
     </div>
     <div class="study-line">
-      <span>Same algorithms and inputs. One shared machine.</span>
-      <a href="#match-method" id="study-link">Scoring and data</a>
+      <span>Matched programs · Fresh processes · One shared machine</span>
+      <span><a href="#stability">Check rank stability</a> · <a href="#match-method" id="study-link">Scoring and data</a></span>
     </div>
     <div class="tools">
       <div class="search">
@@ -83,6 +91,29 @@
       <p id="no-match" role="status" hidden>No matches. Try another language or version.</p>
     </div>
     <p id="table-help" class="small"></p>
+    <details id="stability">
+      <summary>How stable are the rankings?</summary>
+      <p id="sensitivity-note"></p>
+      <label class="scenario" id="volume">Compare
+        <select id="scenario">
+          <option value="sessions">First and second session</option>
+          <option value="omit_memory">Without memory</option>
+          <option value="omit_source">Without source tokens</option>
+          <option value="omit_time">Without time</option>
+          <option value="equal_programs">Equal weight per program</option>
+        </select>
+      </label>
+      <p id="scenario-note" aria-live="polite"></p>
+      <div class="tablebox" tabindex="0" role="region" aria-label="All implementations in the selected comparison">
+        <table id="scenario-table"></table>
+      </div>
+      <div class="links">
+        <a href="matched-sensitivity.csv" download>Rank checks (CSV)</a>
+        <a id="volume-table" hidden download>Batch timings (CSV)</a>
+        <a id="volume-trials" hidden download>Raw batch trials</a>
+        <a href="research.html#matched-study">Study limits</a>
+      </div>
+    </details>
     <details id="match-method">
       <summary>Scoring, study design and downloads</summary>
       <div id="method-body"></div>

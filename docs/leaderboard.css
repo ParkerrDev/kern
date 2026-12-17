@@ -335,3 +335,21 @@ footer a{gap:4px}
   #method-body strong{display:block;margin-bottom:5px}
   footer{flex-wrap:wrap}
 }
+
+/* Keep choices and measurements together when the comparison changes. */
+#stability{scroll-margin-top:92px}
+#stability p{font-size:13px;max-width:92ch;margin:10px 0;line-height:1.55}
+#stability .tablebox{overflow:auto;max-height:370px}
+.scenario{display:flex;align-items:center;gap:12px;font-size:13px;flex-wrap:wrap;margin-top:16px}
+.scenario select,#run-mode{max-width:100%;padding:8px 26px 8px 10px;font-size:13px}
+#scenario-table{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+#scenario-table thead th{position:sticky;top:0;z-index:1}
+#scenario-table tr>:first-child{text-align:left}
+#scenario-table tr>*{border-bottom:1px solid var(--line);padding:10px 12px}
+#scenario-table tbody th{font-weight:500}
+#scenario-table tbody tr:hover{background:var(--pale)}
+#run-panel .switch{flex-wrap:wrap}
+@media(max-width:560px){
+ #scenario-table tr>*{padding:9px 4px;font-size:12px}
+ #scenario-table th{overflow-wrap:anywhere}
+}

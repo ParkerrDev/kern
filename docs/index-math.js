@@ -103,6 +103,33 @@ const indexMath = (() => {
     }
     return [quantile(ratios,.025),quantile(ratios,.975)];
   }
-  return {keys,byTask,collect,rank,frontier,paired,median,geo,rankRanges};
+  const formats=new Map();
+  function formatCost(v,base,digits=base) {
+    const key=base+"/"+digits;
+    if (!formats.has(key)) formats.set(key,new Intl.NumberFormat("en-US",{
+      minimumFractionDigits:base===3?3:0, maximumFractionDigits:digits
+    }));
+    return formats.get(key).format(v);
+  }
+
+  // Show extra digits only where rounding would hide a difference in rank.
+  function costPrecision(values,base) {
+    const groups=new Map(), precision=new Map();
+    for (const v of new Set(values)) {
+      if (v==null) continue;
+      const text=formatCost(v,base);
+      if (!groups.has(text)) groups.set(text,[]);
+      groups.get(text).push(v);
+    }
+    for (const group of groups.values()) {
+      if (group.length<2) continue;
+      let digits=base+1;
+      while (digits<12 && new Set(group.map(v=>formatCost(v,base,digits))).size<group.length) digits++;
+      for (const v of group) precision.set(v,digits);
+    }
+    return precision;
+  }
+
+  return {keys,byTask,collect,rank,frontier,paired,median,geo,rankRanges,formatCost,costPrecision};
 })();
 if (typeof module !== "undefined") module.exports = indexMath;

@@ -66,8 +66,9 @@ def validate(raw, batch, archive_sha):
         result["protocol"] != PROTOCOL
         or result["archive"] != archive_sha
         or any(
-            result[k] != batch[k] for k in ("meter", "cpu", "model", "system", "env")
+            result[k] != batch[k] for k in ("meter", "cpu", "model", "system", "env", "nice")
         )
+        or "observer_shares_target_cpu" in result["host"]["risks"]
         or result["host"]["samples"] < 1
     ):
         raise ValueError("startup probe does not match the batch")
@@ -87,13 +88,13 @@ def validate(raw, batch, archive_sha):
     }
 
 
-def measure(meter, cmd, folder, args, wanted):
+def measure(meter, cmd, folder, args, wanted, *, timeout=20):
     process = subprocess.run(
         [meter, *cmd, *args],
         cwd=folder,
         capture_output=True,
         stdin=subprocess.DEVNULL,
-        timeout=20,
+        timeout=timeout,
         check=True,
     )
     warning, sep, stats = process.stderr.rpartition(b"\nKERN_TIME ")

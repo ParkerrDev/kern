@@ -72,13 +72,14 @@ p <- apply(effects, 2, function(x) {
     if (all(x == 1)) return(1)
     binom.test(sum(x < 1), sum(x != 1))$p.value
 })
+log_median <- function(x) exp(median(log(x)))
 exploratory <- cbind(
-    ratio = apply(effects, 2, median),
-    reverse = apply(1/effects, 2, median),
+    ratio = apply(effects, 2, log_median),
+    reverse = apply(1/effects, 2, log_median),
     low = apply(effects, 2, function(x) sort(x)[k]),
     high = apply(effects, 2, function(x) sort(x, decreasing = TRUE)[k]),
-    first = apply(family_costs(subset(sessions, session == 1)), 2, median),
-    second = apply(family_costs(subset(sessions, session == 2)), 2, median),
+    first = apply(family_costs(subset(sessions, session == 1)), 2, log_median),
+    second = apply(family_costs(subset(sessions, session == 2)), 2, log_median),
     p = p, adjusted = p.adjust(p, "holm"),
     wins = colSums(effects < 1), ties = colSums(effects == 1)
 )
@@ -125,8 +126,8 @@ stopifnot(all(apply(ranges, 1, min) == field$omit_rank_min),
 cat("Verified", nrow(field), "index scores, component scores, ranks and omission ranges\n")
 
 # Startup has its own trials and never enters the composite.
-if (length(args) == 5) {
-    probes <- read.csv(args[5])
+if (length(args) == 6) {
+    probes <- read.csv(args[6])
     stopifnot(nrow(probes) == 42 * 2 * 21, all(probes$ns > 0))
     kept <- subset(probes, block >= 0)
     stopifnot(all(table(kept$language, kept$session) == 20))
@@ -135,3 +136,24 @@ if (length(args) == 5) {
     stopifnot(all(abs(ms - field$startup_ms) < 1e-9))
     cat("Verified", nrow(field), "startup medians from", nrow(kept), "timed launches\n")
 } else stopifnot(all(is.na(field$startup_ms)))
+
+# Recompute design choices from unrounded program costs and fresh C baselines.
+sensitivity <- read.csv(args[5], row.names = 1)
+stopifnot(identical(rownames(sensitivity), rownames(field)), all(sensitivity$index_rank == field$rank))
+for (i in 1:2) {
+    costs_i <- merge(subset(sessions, session == i), tokens[c(key, counts)], by = key)
+    ref_i <- subset(costs_i, language == "C")
+    w <- 100 / (1 + as.matrix(costs_i[metrics]) / as.matrix(ref_i[match(costs_i$task, ref_i$task),metrics]))
+    score_i <- (rowMeans(w[,1:2]) + w[,3] + rowMeans(w[,4:6])) / 3
+    by_f <- tapply(score_i, list(costs_i$language, costs_i$family), mean)
+    r <- rank(-round(rowMeans(by_f[rownames(field),]), 2), ties.method = "min")
+    stopifnot(all(sensitivity[[paste0("session_", i)]] == r))
+}
+for (category in names(parts)) {
+    other <- setdiff(names(parts), category)
+    r <- rank(-round(rowMeans(scores[other]), 2), ties.method = "min")
+    stopifnot(all(sensitivity[[paste0("omit_",category)]] == r))
+}
+flat <- tapply(rowMeans(parts), costs$language, mean)
+stopifnot(all(rank(-round(flat[rownames(field)], 2), ties.method="min") == sensitivity$equal_programs))
+cat("Verified session ranks and four alternative weightings for every entry\n")

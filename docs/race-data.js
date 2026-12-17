@@ -721,6 +721,328 @@ const raceData = {
     "revision": "01bd4902ff8982d2f8c758c2f9fffe61312505b6",
     "finished": "2026-12-17T00:21:19.799277+00:00"
   },
+  "myers": {
+    "rounds": 40,
+    "cases": {
+      "asm": {
+        "name": "ASM x86-64",
+        "tokens": null,
+        "bytes": null,
+        "build": null,
+        "large": {
+          "ms": 9.900072999999999,
+          "cpu": 9.758,
+          "rss": 1816.0,
+          "sessions": [
+            9.8823535,
+            10.0287095
+          ]
+        },
+        "small": {
+          "ms": 2.2403225,
+          "cpu": 2.1275,
+          "rss": 1816.0,
+          "sessions": [
+            2.2024815,
+            2.346405
+          ]
+        }
+      },
+      "kern": {
+        "name": "Metal",
+        "tokens": null,
+        "bytes": null,
+        "build": null,
+        "large": {
+          "ms": 9.8409135,
+          "cpu": 9.693,
+          "rss": 556.0,
+          "sessions": [
+            9.879237499999999,
+            9.7664105
+          ]
+        },
+        "small": {
+          "ms": 2.2214555000000002,
+          "cpu": 2.1045,
+          "rss": 554.0,
+          "sessions": [
+            2.183767,
+            2.376105
+          ]
+        }
+      },
+      "c": {
+        "name": "C",
+        "tokens": null,
+        "bytes": null,
+        "build": null,
+        "large": {
+          "ms": 10.3213715,
+          "cpu": 10.1795,
+          "rss": 1816.0,
+          "sessions": [
+            10.099558,
+            10.477838
+          ]
+        },
+        "small": {
+          "ms": 2.366033,
+          "cpu": 2.2575000000000003,
+          "rss": 1816.0,
+          "sessions": [
+            2.347419,
+            2.3786385
+          ]
+        }
+      },
+      "cpp": {
+        "name": "C++",
+        "tokens": null,
+        "bytes": null,
+        "build": null,
+        "large": {
+          "ms": 10.913752,
+          "cpu": 10.7385,
+          "rss": 4374.0,
+          "sessions": [
+            10.840125,
+            10.9655755
+          ]
+        },
+        "small": {
+          "ms": 2.7807935,
+          "cpu": 2.675,
+          "rss": 4382.0,
+          "sessions": [
+            2.759658,
+            2.787883
+          ]
+        }
+      },
+      "rust": {
+        "name": "Rust",
+        "tokens": null,
+        "bytes": null,
+        "build": null,
+        "large": {
+          "ms": 10.223839,
+          "cpu": 10.0655,
+          "rss": 2368.0,
+          "sessions": [
+            9.984797499999999,
+            10.5423125
+          ]
+        },
+        "small": {
+          "ms": 2.4597005000000003,
+          "cpu": 2.3455,
+          "rss": 2132.0,
+          "sessions": [
+            2.36303,
+            2.4740325
+          ]
+        }
+      },
+      "kova": {
+        "name": "Kova",
+        "tokens": null,
+        "bytes": null,
+        "build": null,
+        "large": {
+          "ms": 12.210194999999999,
+          "cpu": 12.011,
+          "rss": 2132.0,
+          "sessions": [
+            11.9076625,
+            12.473452
+          ]
+        },
+        "small": {
+          "ms": 3.166059,
+          "cpu": 3.0435,
+          "rss": 2120.0,
+          "sessions": [
+            3.1207640000000003,
+            3.2329815
+          ]
+        }
+      },
+      "pomar": {
+        "name": "Pomarlang",
+        "tokens": null,
+        "bytes": null,
+        "build": null,
+        "large": {
+          "ms": 10.151643,
+          "cpu": 9.996500000000001,
+          "rss": 2380.0,
+          "sessions": [
+            10.1371265,
+            10.151643
+          ]
+        },
+        "small": {
+          "ms": 2.5472655,
+          "cpu": 2.423,
+          "rss": 2296.0,
+          "sessions": [
+            2.5230224999999997,
+            2.5767605
+          ]
+        }
+      }
+    },
+    "model": "Intel(R) Core(TM) i9-14900HX",
+    "revision": "01bd4902ff8982d2f8c758c2f9fffe61312505b6",
+    "finished": "2026-12-17T01:00:37.351228+00:00",
+    "host": {
+      "samples": 42,
+      "risks": [
+        "cpu_pressure_over_5pct",
+        "cpu_throttle_counter_increased",
+        "gpu_throttle_observed",
+        "io_pressure_over_5pct"
+      ],
+      "gaps": [
+        "energy_counters_missing_or_restricted",
+        "gpu_utilization_partial",
+        "no_wall_power_meter",
+        "process_access_partial",
+        "short_lived_processes_can_escape_sampling"
+      ],
+      "review": "review_conditions"
+    },
+    "large": {
+      "words": 88,
+      "pairs": 3828,
+      "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+      "sha256": "41052e433aec67a35420b3d2ad6d68a84d7527f3c3cd8426cc7fed9cb14efbeb",
+      "asmMetal": {
+        "ratio": 1.0018987571200082,
+        "first": 19,
+        "ties": 0
+      },
+      "asmC": {
+        "ratio": 1.0329771084792658,
+        "first": 14,
+        "ties": 0
+      },
+      "split": 9.592315
+    },
+    "small": {
+      "words": 72,
+      "pairs": 2556,
+      "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7",
+      "sha256": "d56994d755a1c7f7e89a6a35994c58b448ea664e822fb8c81b30d7a7a34967cb",
+      "asmMetal": {
+        "ratio": 1.011044688526963,
+        "first": 18,
+        "ties": 0
+      },
+      "asmC": {
+        "ratio": 1.017817046676554,
+        "first": 15,
+        "ties": 0
+      },
+      "split": 2.231904
+    }
+  },
+  "rows": {
+    "rounds": 40,
+    "cases": {
+      "asm": {
+        "name": "ASM x86-64",
+        "tokens": null,
+        "bytes": null,
+        "build": null,
+        "large": {
+          "ms": 326.05445,
+          "cpu": 324.76750000000004,
+          "rss": 1816.0,
+          "sessions": [
+            313.65751,
+            328.96689100000003
+          ]
+        },
+        "small": {
+          "ms": 55.940878,
+          "cpu": 55.607,
+          "rss": 1816.0,
+          "sessions": [
+            55.335995999999994,
+            57.0904265
+          ]
+        }
+      },
+      "kern": {
+        "name": "Metal",
+        "tokens": null,
+        "bytes": null,
+        "build": null,
+        "large": {
+          "ms": 330.31723850000003,
+          "cpu": 314.1165,
+          "rss": 758.0,
+          "sessions": [
+            324.2808475,
+            336.955236
+          ]
+        },
+        "small": {
+          "ms": 74.1458205,
+          "cpu": 65.404,
+          "rss": 756.0,
+          "sessions": [
+            73.23376200000001,
+            75.339357
+          ]
+        }
+      }
+    },
+    "model": "Intel(R) Core(TM) i9-14900HX",
+    "revision": "01bd4902ff8982d2f8c758c2f9fffe61312505b6",
+    "finished": "2026-12-17T01:00:37.351228+00:00",
+    "host": {
+      "samples": 42,
+      "risks": [
+        "cpu_pressure_over_5pct",
+        "cpu_throttle_counter_increased",
+        "gpu_throttle_observed",
+        "io_pressure_over_5pct"
+      ],
+      "gaps": [
+        "energy_counters_missing_or_restricted",
+        "gpu_utilization_partial",
+        "no_wall_power_meter",
+        "process_access_partial",
+        "short_lived_processes_can_escape_sampling"
+      ],
+      "review": "review_conditions"
+    },
+    "large": {
+      "words": 88,
+      "pairs": 3828,
+      "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+      "sha256": "41052e433aec67a35420b3d2ad6d68a84d7527f3c3cd8426cc7fed9cb14efbeb",
+      "asmMetal": {
+        "ratio": 0.9597847294820336,
+        "first": 28,
+        "ties": 0
+      }
+    },
+    "small": {
+      "words": 72,
+      "pairs": 2556,
+      "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7",
+      "sha256": "d56994d755a1c7f7e89a6a35994c58b448ea664e822fb8c81b30d7a7a34967cb",
+      "asmMetal": {
+        "ratio": 0.7590573870794106,
+        "first": 40,
+        "ties": 0
+      }
+    }
+  },
   "paired": {
     "cases": {
       "kern": {

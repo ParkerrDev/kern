@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 import zipfile
 
-from . import kit, research, score, startup
+from . import correctness, kit, research, robustness, score, startup, volume
 from .tokens import ENCODINGS, extend
 from .analysis import fold, FAMILIES, METRICS
 from .build import sha, LANGS as ORIGINAL
@@ -22,6 +22,8 @@ from .run import ENV, FIELDS, TASKS, BLOCKS, protocol, schedule
 
 RUNS = SITE / "matched-runs"
 STARTUP = SITE / "matched-startup"
+VOLUME = SITE / "matched-volume"
+CHECKS = SITE / "matched-checks"
 ASSET = re.compile(
     r'((?:href|src)="((?:\.\./)?[\w./-]+\.(?:js|css|svg))\?v=)[0-9a-f]{12}"'
 )
@@ -68,6 +70,7 @@ def validate(data):
             "Scala library",
         )
     require(re.fullmatch("[a-f0-9]{40}", data["revision"]), "revision")
+    require("observer_shares_target_cpu" not in data["host"]["risks"], "sampler placement")
     require(data["host"]["samples"] > 0 and data["model"] and data["cpu"] >= 0, "host")
     start, finish = (datetime.fromisoformat(data[k]) for k in ("started", "finished"))
     require(
@@ -84,7 +87,7 @@ def validate(data):
             )
             require(row[-1] == digest, "output digest")
             require(
-                all(type(v) is int and v >= 0 for v in row[4:-1]) and row[4] > 0,
+                all(type(v) is int and v >= 0 for v in row[4:-1]) and min(row[4:7]) > 0,
                 "meter",
             )
     require(next(rows, None) is None, "extra trial")
@@ -268,6 +271,16 @@ def outputs():
         if probe.is_file()
         else None
     )
+    payload["robustness"] = robustness.ranks(data["rows"], table["tasks"])
+    yield SITE / "matched-sensitivity.csv", robustness.spreadsheet(payload["ranks"], payload["robustness"])
+    checks = CHECKS / name
+    if checks.is_file():
+        payload["correctness"] = correctness.validate(checks.read_bytes(), data, history[name]["sha256"])
+    companion = VOLUME / name
+    if companion.is_file():
+        study = volume.validate(companion.read_bytes(), data, history[name]["sha256"])
+        payload["volume"] = study
+        yield VOLUME / (name.removesuffix(".json.gz") + ".csv"), volume.spreadsheet(study["costs"])
     yield from kit.outputs(data)
     yield SITE / "matched-pairs.js", js("matchedPairs", pairs)
     yield SITE / "matched-overall.csv", overall_csv(payload)
@@ -318,17 +331,27 @@ def main():
     if opt.import_run:
         raw = opt.import_run.read_bytes()
         name, data = read(raw)
-        companion = opt.import_run.with_name("startup.json.gz")
-        if companion.is_file():
-            result = companion.read_bytes()
-            startup.validate(result, data, sha(raw))
-            STARTUP.mkdir(exist_ok=True)
-            target = STARTUP / name
+        companions = (
+            ("volume", VOLUME, volume.validate),
+            ("correctness", CHECKS, correctness.validate),
+            ("startup", STARTUP, startup.validate),
+        )
+        pending = {}
+        for key, folder, validate in companions:
+            source = opt.import_run.with_name(key + ".json.gz")
+            if not source.is_file():
+                continue
+            result = source.read_bytes()
+            validate(result, data, sha(raw))
+            target = folder / name
             if target.exists():
-                require(target.read_bytes() == result, "conflicting startup probe")
+                require(target.read_bytes() == result, f"conflicting {key} trials")
             else:
-                with target.open("xb") as f:
-                    f.write(result)
+                pending[target] = result
+        for target, result in pending.items():
+            target.parent.mkdir(exist_ok=True)
+            with target.open("xb") as f:
+                f.write(result)
         RUNS.mkdir(exist_ok=True)
         path = RUNS / name
         if path.exists():

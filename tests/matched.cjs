@@ -53,3 +53,19 @@ for (const study of matched) {
 assert.ok(combined.every(s => s.rows.every(([,v]) => Number.isFinite(v) && v > 0)));
 assert.equal(new Set(studies.map(s => JSON.stringify([s.area,s.task,s.metric]))).size,studies.length);
 console.log("Checked",Object.keys(groups).length,"languages and",combined.length,"comparisons");
+
+// Different raw costs must stay distinguishable wherever the user sorts by them.
+const {formatCost,costPrecision}=require("../docs/index-math");
+const current=vm.runInNewContext(sources+"\n;matchedData");
+function checkPrecision(column,base) {
+  const values=[...new Set(column.filter(v=>v!=null))];
+  const digits=costPrecision(values,base);
+  const shown=values.map(v=>formatCost(v,base,digits.get(v)));
+  assert.equal(new Set(shown).size,values.length);
+}
+for(const field of [overall,...Object.values(current.tasks),...Object.values(current.families)]) {
+  for(let i=0;i<6;i++) checkPrecision(Object.values(field).map(v=>v[i]),i<2?3:1);
+}
+if(current.startup) checkPrecision(Object.values(current.startup.ms),3);
+assert.equal(costPrecision([null,0.902,0.902],3).size,0);
+assert.equal(costPrecision([109.19,109.22,120],1).size,2);

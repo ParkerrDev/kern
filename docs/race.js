@@ -50,6 +50,7 @@ const distanceRace = (() => {
   }
 
   const files = {
+    myers: "levenshtein-myers", rows: "levenshtein-rows",
     field: "levenshtein-field", oriented: "levenshtein-oriented",
     scan: "levenshtein-scan",
     stream: "levenshtein-stream",

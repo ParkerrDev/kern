@@ -94,6 +94,19 @@ def main():
                 writer.writerow(["session", "block", "language", "ns", "answer"])
                 writer.writerows(rows)
             extra.append(probe)
+        if published.get("volume"):
+            study = site / "matched-volume" / path.name
+            checks = Path(folder) / "volumes.csv"
+            with gzip.open(study) as f:
+                rows = json.load(f)["rows"]
+            with checks.open("w") as f:
+                out = csv.writer(f)
+                out.writerow(["session", "program", "block", "language", "size", "elapsed"])
+                out.writerows(r[:6] for r in rows)
+            subprocess.run([
+                "Rscript", "--vanilla", Path(__file__).with_name("volume.R"),
+                checks, study.with_suffix("").with_suffix(".csv"),
+            ], check=True)
         subprocess.run(
             [
                 "Rscript",
@@ -103,6 +116,7 @@ def main():
                 site / "matched-overall.csv",
                 pairs,
                 site / "matched.csv",
+                site / "matched-sensitivity.csv",
                 *extra,
             ],
             check=True,
