@@ -38785,7 +38785,7 @@
     "wordReport": {
       "label": "Bitwise proof checks and timing limits",
       "path": "docs/word-checks.md",
-      "sha256": "05304afa1384912b2d6a468985ba33a037eca042ebacc09821b24e037dcee575"
+      "sha256": "4b3ca3684ea58e70b3f43e6bfd29bf33e8cec50190ab3ec4852db7970e3b4277"
     },
     "wordTrials": {
       "label": "Fresh proof checks with verdicts",
@@ -38825,12 +38825,12 @@
     "moduleProof": {
       "label": "Word module replay theorem",
       "path": "proofs/WordReplay.lean",
-      "sha256": "9c942f1c33ae3f50ee9a0f27298e9ba0894af0046a57623f57d66b437483ad4e"
+      "sha256": "75d24ee8b051f7212b2de89d5e1e8e090562b14b43116921d33f6f2ebab40778"
     },
     "wordStack": {
       "label": "Bitwise arguments, bounded stack writes and return addresses",
       "path": "proofs/WordStack.lean",
-      "sha256": "bea3ad068473232bb2fd79ca8f93421925514e97ea4347708dacb1f80cc6ac12"
+      "sha256": "87fdcdc541c5a0313d18d9a756e60a050869ed5a1a2d4ec12a1f4883fcca111a"
     },
     "desktopBridge": {
       "label": "Linked console bridge decoder",
@@ -38865,17 +38865,17 @@
     "desktopAbiTests": {
       "label": "Emulated desktop calling convention checks",
       "path": "tests/desktop_abi.py",
-      "sha256": "1227eea860e184edbeacf1d73b708977082a7659c6cfec06cf1d56c4ae9ad2bb"
+      "sha256": "441d23a3de43bd23ee82cc5cb2ffba6f6b1880f36c73bbdbe0ca8462f237da12"
     },
     "registerEffects": {
       "label": "Register and memory effects of 22 instruction encodings",
       "path": "proofs/InstructionEffects.lean",
-      "sha256": "360b9c04cf0c884d9f05611c68cbed70ed0d3046a73bdfc7e303caa38e721d50"
+      "sha256": "9d657303837897664311152e4f01af97bc019d35fec1208aa6ab7077fef623e8"
     },
     "registerChecks": {
       "label": "Compare assembly and literal bytes with LLVM",
       "path": "tests/instruction_effects.py",
-      "sha256": "4a2df1896c035ffad918ea3172394547f3f5647e67a6410538e7e9ac5573155f"
+      "sha256": "8c3512f730d83eeac98a184ec7d7fbf0c5cb611304e7daebf2099d5b51790495"
     },
     "leanReplay": {
       "label": "Lean certificate replay and axiom checks",
@@ -39430,17 +39430,17 @@
     "moduleCheck": {
       "label": "Independent word module checker",
       "path": "tools/word_replay.py",
-      "sha256": "58808b783613d4dcca3483db72faed01a00a07916037d2ade185cefe7e0c0af0"
+      "sha256": "9740c413dcdb7d8561feb0f2c341b67b311f9f908d5b79c24ae51b3d309b8062"
     },
     "moduleCases": {
       "label": "Word module acceptance and rejection tests",
       "path": "tests/word_replay.py",
-      "sha256": "816a30d3f92956e08dc33ca1f6cc22b4748c71df778f24382dd56604ea625baa"
+      "sha256": "9c05ad2110a94fac71a154da6b23928772289093e42917ba96eecb282eb2aa92"
     },
     "moduleReport": {
       "label": "Word module replay and assumptions",
       "path": "docs/word-replay.md",
-      "sha256": "affb2a52bccd87e3d8595b97a04097f685de4d12fedb1f2141bbe2773d3c01d0"
+      "sha256": "8fd91c8dea084e75df7cf778093e05af9dd86da32c847f9d1c23cd1ce62e9dcd"
     },
     "moduleMask": {
       "label": "Selector certificate on both CPUs",

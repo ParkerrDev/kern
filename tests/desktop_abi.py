@@ -12,7 +12,7 @@ from unicorn import arm64_const, x86_const
 # Direct execution puts tests/native.py ahead of the native package.
 if sys.path and Path(sys.path[0]).resolve() == Path(__file__).resolve().parent:
     sys.path[0] = str(Path(__file__).resolve().parents[1])
-from native.desktop.build import CPUS, ROOT, SYSTEMS, module_object
+from native.desktop.build import CPUS, ROOT, SYSTEMS, build, compile_module, module_object
 from tools.desktop_bridge import check
 from tests import windows_arguments
 
@@ -143,6 +143,29 @@ class DesktopABI(unittest.TestCase):
                             damaged = bytearray(code)
                             damaged[offset] ^= 1
                             self.call(cpu, system, bytes(damaged), cases[0][0], None, 65)
+
+    def test_replace_bits(self):
+        source = ROOT / "examples/replace-bits.kn"
+        spec = ROOT / "examples/specs/replace-bits.kn"
+        cases = [(45, 26, 15), (LOW, HIGH, 0), (HIGH, LOW, -1), (LOW, HIGH, HIGH)]
+        for i in range(64):
+            mask = LOW if i == 63 else 1 << i
+            cases.extend(((0, -1, mask), (-1, 0, mask)))
+        flags = ("--order", "--no-solver")
+        for cpu in CPUS:
+            with tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp)
+                module, arity, _ = compile_module(work, source, spec, cpu, flags)
+                self.assertEqual(arity, 3)
+                for system in SYSTEMS:
+                    output = work / system
+                    build(source, spec, output, f"{cpu}-{system}", flags, word_proof=True)
+                    image = output.read_bytes()
+                    region = check(image, module, cpu, system)
+                    code = image[region.start:region.payload + len(module)]
+                    for x, y, mask in cases:
+                        with self.subTest(cpu=cpu, system=system, x=x, y=y, mask=mask):
+                            self.call(cpu, system, code, (x, y, mask), (x & ~mask) | (y & mask))
 
     def test_median(self):
         readings = [(9, 2, 6), (LOW, -42, HIGH), (HIGH, HIGH, LOW), (0, LOW, LOW)]

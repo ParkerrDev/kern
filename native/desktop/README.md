@@ -46,7 +46,9 @@ python3 -B build/desktop/x86_64-linux/replay.py
 
 The first command needs Lean 4 and the Python Unicorn package. It checks the file
 formats and CPU IDs, rejection of incompatible modes, corruption detection
-and the calling convention, including 512 emulated bridge calls. The
+and the calling convention, including 528 emulated calls to
+[replace a bit field](../../docs/word-replay.md#replacing-bits-with-arithmetic)
+across the four Windows and macOS targets. The
 [Rune panel](../../rune/paint) accounts for 300 coverage calls and 12
 corruption checks. The [prices example](../../examples/prices.kn) reads a relocated immutable list.
 Those calls start at the bridge. A separate [Windows console replay](../../docs/word-replay.md#windows-command-lines)

@@ -219,6 +219,125 @@ example : (decode .x86 [0x48,0xc7,0xc0,256,0,0,0]).isNone := by decide +kernel
                 proof.Specification(text.encode())
 
 
+class FieldReplay(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.work = Path(tmp.name)
+        cls.src = EX / "replace-bits.kn"
+        cls.spec = EX / "specs/replace-bits.kn"
+        cls.source = cls.spec.read_bytes()
+        cls.rule = proof.Specification(cls.source)
+        cls.paths = compile_pair(cls.work, cls.src, cls.spec, "fields")
+        lean_replay.prepare(cls.work, proof.FIELD_MODULES)
+
+    def test_published_fields(self):
+        linux = []
+        for cpu in TARGETS:
+            path = self.work / f"fields-{cpu}"
+            subprocess.run([ROOT / "kern-cross", "build", self.src, "--spec", self.spec,
+                            "--target", cpu, "--order", "--no-solver", "-o", path],
+                           check=True, timeout=20)
+            linux.append(path.read_bytes())
+        images = [p.read_bytes() for p in self.paths]
+        output = self.work / "ReplaceBits.lean"
+        report = proof.verify(self.source, images, output=output, linux_images=linux)
+        self.assertTrue(report["verified"])
+        self.assertEqual([row["linux_sha256"] for row in report["modules"]],
+                         [proof.digest(data) for data in linux])
+        self.assertEqual(output.read_bytes(), (ROOT / "docs/proofs/ReplaceBits.lean").read_bytes())
+        for i, original in enumerate(linux):
+            frame = images[i][32:-8]
+            changed = seal(original.replace(frame, frame[:-1] + b"\0", 1))
+            self.assertNotEqual(changed, original)
+            with self.assertRaises(ValueError):
+                proof.verify(self.source, [images[i]], linux_images=[changed])
+
+    def reject(self, original, before, after, reason):
+        damaged = seal(original.replace(bytes.fromhex(before), bytes.fromhex(after), 1))
+        self.assertNotEqual(original, damaged)
+        path = self.work / "changed.kpm"
+        path.write_bytes(damaged)
+        subprocess.run([ROOT / "kern", "audit", path], check=True, capture_output=True, timeout=10)
+        output = self.work / "refused.lean"
+        with self.assertRaisesRegex(ValueError, reason):
+            proof.verify(self.source, [damaged], output=output)
+        self.assertFalse(output.exists())
+        return damaged
+
+    def test_arithmetic_mutations(self):
+        # Both substitutions leave the projected XOR table unchanged.
+        # The certificate must fail even if the Python precheck is bypassed.
+        for path, add, sub in zip(self.paths, ("4801c8", "0000018b"),
+                                  ("4829c8", "000001cb"), strict=True):
+            data = path.read_bytes()
+            for before, after, reason in ((add, sub, "borrow"), (sub, add, "carry")):
+                bad = self.reject(data, before, after, reason)
+                cpu, term = proof.decode(bad, self.rule.names)
+                text = proof.certificate(self.source, self.rule, [(bad, cpu, term)])
+                with self.assertRaisesRegex(ValueError, "(?s)Lean rejected Certificate.*safe.*is false"):
+                    lean_replay.verify(self.work, text, ["checked0", "stack0"])
+
+    def test_wrong_operand(self):
+        # Load x instead of y for insertion. Arithmetic stays safe, but
+        # replacing the selected bits with themselves violates the rule.
+        for path, y, x in zip(self.paths, ("488b8518000000", "620080d2"),
+                              ("488b8520000000", "820080d2"), strict=True):
+            bad = self.reject(path.read_bytes(), y, x, "contradicts")
+            cpu, term = proof.decode(bad, self.rule.names)
+            model = proof.witness(self.rule, term)
+            a, b, m = (model["inputs"][key] for key in "xym")
+            self.assertEqual(model["decoded"], a)
+            self.assertEqual(model["expected"], (a & ~m) | (b & m))
+            self.assertNotEqual(model["expected"], a)
+            text = proof.certificate(self.source, self.rule, [(bad, cpu, term)])
+            with self.assertRaisesRegex(ValueError, "(?s)Lean rejected Certificate.*agrees.*is false"):
+                lean_replay.verify(self.work, text, ["checked0", "stack0"])
+
+    def test_mixed_implementations(self):
+        # Both implementations use the same specification. Only the
+        # first needs the arithmetic proof, including a signed literal.
+        images = []
+        src = self.work / "other.kn"
+        for i, body in enumerate(("bit(x,bnot(m))+bit(y,bit(m,-1))",
+                                  "bor(bit(x,bnot(m)),bit(y,m))")):
+            src.write_text(f"fn main(x,y,m)={body}")
+            paths = compile_pair(self.work, src, self.spec, f"other{i}")
+            images.extend(p.read_bytes() for p in paths)
+        self.assertEqual(len(set(images)), 4)
+        self.assertTrue(proof.verify(self.source, images)["verified"])
+
+    def test_plain_arithmetic_keeps_integer_proof(self):
+        # The intermediate 1+1 needs a carry but fits a signed word.
+        # Without bitwise operations the ordinary signed proof applies.
+        src = self.work / "plain.kn"
+        src.write_text("fn main(x)=(1+1-2)+x")
+        spec = self.work / "plain-spec.kn"
+        spec.write_text("spec(x)=out==x")
+        paths = compile_pair(self.work, src, spec, "plain", ())
+        for p in paths:
+            _, term = proof.decode(p.read_bytes(), [b"x"])
+            self.assertTrue(term.contains(("add",)))
+        output = self.work / "Plain.lean"
+        self.assertTrue(proof.verify(spec.read_bytes(), [p.read_bytes() for p in paths],
+                                     output=output)["verified"])
+        self.assertIn("import ArithmeticStack", output.read_text())
+
+    def test_signed_intermediates(self):
+        lean_replay.verify(self.work, """import FieldReplay
+open Kern.WordReplay Kern.WordProof Kern.FieldReplay
+def args : Env 0 := fun i => i.elim0
+example : (step args 0 ⟨0x7fffffffffffffff,1,[]⟩ .add).isNone := by decide +kernel
+example : (step args 0 ⟨0x8000000000000000,1,[]⟩ .sub).isNone := by decide +kernel
+example : (step args 0 ⟨0x8000000000000000,0x8000000000000000,[]⟩ .sub).isSome := by decide +kernel
+example : safe (n := 0) (.bin .band (.bin .add (.lit 1) (.lit 1)) (.lit 0)) = false :=
+  by decide +kernel
+example : safe (n := 0) (.bin .band (.bin .sub (.lit 0) (.lit 1)) (.lit 0)) = false :=
+  by decide +kernel
+""", [])
+
+
 class Arithmetic(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

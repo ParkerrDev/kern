@@ -1,0 +1,1 @@
+spec(x,y,m)=out==bxor(x,bit(bxor(x,y),m))

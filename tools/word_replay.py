@@ -27,10 +27,15 @@ class Term:
     args: tuple
     depth: int = 1
 
-    def lean(self):
+    def contains(self, ops):
+        return self.op in ops or (self.op not in ("arg", "lit") and
+                                  any(t.contains(ops) for t in self.args))
+
+    def lean(self, *, fields=False):
         if self.op in ("arg", "lit"):
             return f"(.{self.op} {self.args[0]})"
-        return f"(.{self.op} " + " ".join(t.lean() for t in self.args) + ")"
+        prefix = "bin ." if fields and len(self.args) == 2 else ""
+        return f"(.{prefix}{self.op} " + " ".join(t.lean(fields=fields) for t in self.args) + ")"
 
     def eval(self, values):
         if self.op == "arg":
@@ -41,6 +46,12 @@ class Term:
         if self.op == "bnot":
             return a ^ MASK
         b = self.args[1].eval(values)
+        if self.op == "add":
+            require(not (a & b), "field addition could carry")
+            return (a + b) & MASK
+        if self.op == "sub":
+            require(not (~a & b), "field subtraction could borrow")
+            return (a - b) & MASK
         return {"band": a & b, "bor": a | b, "bxor": a ^ b}[self.op]
 
 
@@ -99,6 +110,9 @@ class Body(Operands):
         if cpu is X86 and self.arity == 1 and self.data == bytes.fromhex("488b442408c3"):
             return Term("arg", (0,))
         require(self.eat(cpu.enter), "unsupported function frame")
+        table = arithmetic_replay.X86 if cpu is X86 else arithmetic_replay.ARM
+        operations = {**cpu.operations,
+                      **{k: v[1:] for k, v in table.items() if v in (".add", ".sub")}}
         stack = []
         term = None
         while self.pos < len(self.data):
@@ -114,7 +128,7 @@ class Body(Operands):
                 term = None
             else:
                 swap = self.eat(cpu.swap)
-                op = next((v for k, v in cpu.operations.items() if self.eat(k)), None)
+                op = next((v for k, v in operations.items() if self.eat(k)), None)
                 require(op and (swap == (op != "bnot")) and (not swap or stack),
                         f"unsupported word instruction sequence near byte {self.pos}")
                 term = node(op, stack.pop(), term) if swap else node(op, term)
@@ -145,11 +159,17 @@ class Mismatch(ValueError):
         self.model = model
 
 
+def uses_fields(modules):
+    return any(t.contains(("add", "sub")) for _, _, t in modules)
+
+
 def certificate(source, spec, modules):
     # No path, identifier or fragment of source is inserted as Lean code.
     n = len(spec.names)
+    fields = uses_fields(modules)
     lines = [
-        "import WordStack", "open Kern.WordReplay Kern.WordProof",
+        "import FieldReplay" if fields else "import WordStack",
+        "open Kern.WordReplay Kern.WordProof",
         "set_option maxRecDepth 16384", "set_option maxHeartbeats 4000000",
         f"def source : Bytes := {list(source)}",
         f"def names : List Bytes := {[list(s) for s in spec.names]}",
@@ -157,6 +177,24 @@ def certificate(source, spec, modules):
     ]
     for i, (image, cpu, term) in enumerate(modules):
         arch = ".x86" if cpu == "x86_64" else ".arm"
+        if fields:
+            args = (f"{arch} image{i} source names (Kern.FieldReplay.project body{i}) rule "
+                    f"(Kern.FieldReplay.instructions body{i} [])")
+            lines += [
+                f"def image{i} : Bytes := {list(image)}",
+                f"def body{i} : Kern.FieldReplay.Expr {n} := {term.lean(fields=True)}",
+                f"theorem checked{i} : CertifiedOps {args} := by",
+                "  apply Kern.FieldReplay.certify",
+                "  · decide +kernel",
+                "  · decide +kernel",
+                "  · decide +kernel",
+                "  · decide +kernel",
+                f"#print axioms checked{i}",
+                f"theorem stack{i} : Slop.WordStack.SecuredOps {args} :=",
+                f"  Slop.WordStack.certifyOps checked{i} (by decide +kernel) (by decide +kernel)",
+                f"#print axioms stack{i}",
+            ]
+            continue
         lines += [
             f"def image{i} : Bytes := {list(image)}",
             f"def body{i} : Term {n} := {term.lean()}",
@@ -174,6 +212,7 @@ def certificate(source, spec, modules):
 
 
 BITWISE_MODULES = ("WordProof", "WordReplay", "WordStack")
+FIELD_MODULES = (*BITWISE_MODULES, "WordArithmetic", "FieldReplay")
 
 
 def kernel(text, count, deps=BITWISE_MODULES, labels=("checked", "stack")):
@@ -201,6 +240,11 @@ def verify(source, images, target=None, output=None, *, linux_images=None, linke
     try:
         spec = Specification(source)
         modules = [(data, *decode(data, spec.names)) for data in images]
+        # Keep ordinary signed programs with no bitwise instructions on
+        # the integer checker, even when their result is a single variable.
+        if uses_fields(modules) and not spec.rule.contains(OPS.values()):
+            require(any(t.contains(OPS.values()) for _, _, t in modules),
+                    "use signed replay for plain arithmetic")
     except ValueError:
         spec = arithmetic_replay.Specification(source)
         modules = [(data, *arithmetic_replay.decode(data, spec.names)) for data in images]
@@ -221,7 +265,7 @@ def verify(source, images, target=None, output=None, *, linux_images=None, linke
             if model is not None:
                 raise Mismatch(i, cpu, model)
         text = certificate(source, spec, modules)
-        deps = BITWISE_MODULES
+        deps = FIELD_MODULES if uses_fields(modules) else BITWISE_MODULES
     else:
         text = arithmetic_replay.certificate(source, spec, modules, frames)
         deps = ARITHMETIC_MODULES

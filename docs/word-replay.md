@@ -18,6 +18,9 @@ export LEAN_PATH="$PWD/build/replay"
 lean -j1 -t0 -DwarningAsError=true -o build/replay/WordProof.olean proofs/WordProof.lean
 lean -j1 -t0 -DwarningAsError=true -o build/replay/WordReplay.olean proofs/WordReplay.lean
 lean -j1 -t0 -DwarningAsError=true -o build/replay/WordStack.olean proofs/WordStack.lean
+lean -j1 -t0 -DwarningAsError=true -o build/replay/WordArithmetic.olean proofs/WordArithmetic.lean
+lean -j1 -t0 -DwarningAsError=true -o build/replay/FieldReplay.olean proofs/FieldReplay.lean
+lean -j1 -t0 -DwarningAsError=true docs/proofs/ReplaceBits.lean
 lean -j1 -t0 -DwarningAsError=true -o build/replay/DesktopBridge.olean proofs/DesktopBridge.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Desktop.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Mask.lean
@@ -35,7 +38,7 @@ lean -j1 -t0 -DwarningAsError=true -o build/replay/Median.olean docs/proofs/Medi
 lean -j1 -t0 -DwarningAsError=true proofs/SensorLaw.lean
 ```
 
-The [selector](proofs/Mask.lean), [voter](proofs/Voter.lean), [clamp](proofs/Clamp.lean), [interval](proofs/Interval.lean), [predictor](proofs/Predict.lean), [odd number](proofs/Odd.lean), [protected identity](proofs/Protected.lean) and [median](proofs/Median.lean) certificates each contain the specification bytes and two complete modules. The theorem `checked0` covers x86-64 and `checked1` covers AArch64. Lean prints the axioms used by each theorem. The checked files use `propext`, `Classical.choice` and `Quot.sound`.
+The [selector](proofs/Mask.lean), [voter](proofs/Voter.lean), [bit replacement](proofs/ReplaceBits.lean), [clamp](proofs/Clamp.lean), [interval](proofs/Interval.lean), [predictor](proofs/Predict.lean), [odd number](proofs/Odd.lean), [protected identity](proofs/Protected.lean) and [median](proofs/Median.lean) certificates each contain the specification bytes and two complete modules. The theorem `checked0` covers x86-64 and `checked1` covers AArch64. Lean prints the axioms used by each theorem. The checked files use `propext`, `Classical.choice` and `Quot.sound`.
 
 ## Check your own module
 
@@ -64,6 +67,40 @@ python3 -B -m native.desktop.build examples/mask.kn --word-proof \
 ```
 
 The output is `41`. On Linux the builder checks both the function and the command-line caller. For a function with a vote or watch it checks a separate encoding of the same operations because the failure paths differ. Otherwise it requires the proved module body verbatim. On macOS and Windows the builder checks the module and its caller in the linked executable. Failure preserves any existing destination.
+
+## Replacing bits with arithmetic
+
+The [replacement program](../examples/replace-bits.kn) removes the selected bits from `x` by subtraction, then adds the selected bits from `y`. With 45, 26 and mask 15, it computes 45 − 13 + 10 = 42. Its [separate specification](../examples/specs/replace-bits.kn) flips exactly the selected positions where the inputs disagree.
+
+```metal
+spec(x,y,m)=out==bxor(x,bit(bxor(x,y),m))
+```
+
+The [certificate](proofs/ReplaceBits.lean) binds that specification to the 120-byte x86-64 module and the 192-byte AArch64 module. For every signed input triple, Lean checks the result, the two intermediate arithmetic operations and the [stack and return convention](../proofs/WordStack.lean). Replay uses the actual module bytes and needs no compiler transcript.
+
+**Why check the intermediate instructions?** If two operands have no set bits in common, their sum equals their XOR. If every set bit in the second operand is set in the first, their difference also equals their XOR. Replacing both operations with XOR too early would hide an instruction substitution. The [replay theorem](../proofs/FieldReplay.lean) first checks the appropriate condition at every arithmetic node. The [signed proof](../proofs/WordArithmetic.lean) covers the sign bit too. Only then can the checker compare the projected output with the rule. A possible carry or borrow fails this check even if a later mask discards the result.
+
+The [tests](../tests/word_replay.py) changed each add to subtract, each subtract to add, and the load of `y` to a load of `x`. After the tests repaired the checksums, all six altered modules passed the integrity audit. The first four failed the arithmetic checks. The last two returned a wrong result. Lean rejected all six even when the tests bypassed Python's preliminary checks.
+
+The [previous checker](https://github.com/ParkerrDev/metal-lang/commit/de823e85421d4f397135ba9c5bfbcab6fb1eda29) rejected each of these modules with `expected a signed integer expression`. To compare versions, keep the specification and modules fixed and run each version of `tools.word_replay` on them. Use a fresh path for the certificate.
+
+```sh
+make -j1 cross kern
+for cpu in x86_64 aarch64
+do
+  ./metal-cross build examples/replace-bits.kn --target "$cpu" --order --no-solver \
+    --module --spec examples/specs/replace-bits.kn -o "build/fields-$cpu.kpm"
+  ./metal-cross build examples/replace-bits.kn --target "$cpu" --order --no-solver \
+    --spec examples/specs/replace-bits.kn -o "build/fields-$cpu"
+done
+python3 -B -m tools.word_replay --spec examples/specs/replace-bits.kn \
+  --linux-image build/fields-x86_64 --linux-image build/fields-aarch64 \
+  --certificate build/ReplaceBits.lean build/fields-x86_64.kpm build/fields-aarch64.kpm
+cmp build/ReplaceBits.lean docs/proofs/ReplaceBits.lean
+python3 -B -m unittest tests.word_replay.FieldReplay
+```
+
+The Linux check compares both executable function bodies with the modules. The [desktop test](../tests/desktop_abi.py) builds Windows and macOS executables for both CPUs with `--word-proof`. It calls each linked bridge in Unicorn on 132 inputs, including every one-bit mask in both directions. These local checks start at the bridge. Native execution on those systems, the operating system loaders and the full command-line hosts are outside this result.
 
 ## Linux console callers
 
@@ -175,11 +212,12 @@ On x86-64, `48 01 c8` adds RCX to RAX. Changing the last byte to `c1` still comp
 
 [InstructionEffects.lean](../proofs/InstructionEffects.lean) decodes the register fields of the [11 checked operations](language.md#native-instructions) on each CPU. It uses the bytes from the arithmetic and bitwise replay encoders. It checks the x86 ModRM addressing mode and register direction. On ARM64 it distinguishes the zero register from the stack pointer and checks the shift fields.
 
-For every initial register file, memory and choice of clobbered flags, Lean proves four properties.
+For every initial register file, memory and choice of clobbered flags, Lean proves five properties.
 
 * `transition` identifies the 64-bit result in RAX or X0. Both inputs are already in registers.
 * `footprint` preserves all other general registers and every byte of data memory. The instruction pointer advances by the instruction length modulo 2⁶⁴. ARM64 condition flags are unchanged. On x86-64, NOT preserves the arithmetic flags and INC and DEC preserve carry. The model permits arbitrary values for other clobbered arithmetic flags.
 * `arithmetic` transfers any postcondition of the signed replay step to the resulting registers when the mathematical result fits in a signed word. This range check rules out silent wraparound.
+* `field` connects the signed addition and subtraction steps in the word checker to the register decoder. It requires an exact signed result at each step.
 * `bitwise` shows that the resulting registers and temporary stack match the word replay step for every input bit pattern.
 
 After building the proof dependencies above, run `lean -j1 -t0 -DwarningAsError=true proofs/InstructionEffects.lean` with the same `LEAN_PATH`. To compare the compiler with Clang's integrated assembler and replay both Metal spellings, use the checkout's compiler, solver, Lean, Clang and GNU binutils on x86-64 Linux.
@@ -215,12 +253,13 @@ The [token test](../tests/benchmarks.py) counts each file separately with `o200k
 | Interval | 14 | 15 | 1,399 |
 | Selector | 18 | 20 | 1,326 |
 | Voter | 19 | 22 | 1,492 |
+| Replace bits | 54 | 19 | 1,546 |
 | Predictor | 56 | 43 | 2,987 |
 | Odd number | 57 | 60 | 3,084 |
 | Median | 46 | 44 | 6,105 |
 | Protected identity | 62 | 7 | 7,587 |
 
-These counts exclude the shared Lean libraries, retries and tool output.
+The replacement source includes two laws. These counts exclude the shared Lean libraries, retries and tool output.
 
 ## Two-register arithmetic
 
@@ -323,7 +362,7 @@ The function proofs assume at most one wrong copy per read, a stable snapshot du
 ## What qualifies
 
 - A batch contains one or more modules for one specification and one instruction model. Each KPM1 module has one function starting at byte 32. Calls, loops, tasks, arbitrary jumps and unrestricted assembly fall outside both models.
-- The bitwise model accepts arguments, signed literals, `bit`, `bor`, `bxor` and `bnot` in straight-line expressions. It recognizes the short x86-64 identity function too.
+- The bitwise model accepts arguments, signed literals, `bit`, `bor`, `bxor` and `bnot` in straight-line expressions. It recognizes the short x86-64 identity function too. A [mixed expression](#replacing-bits-with-arithmetic) can also contain addition without carries and subtraction without borrows. Its separate rule still uses bitwise expressions.
 - The signed model accepts the encodings in [ArithmeticReplay.lean](../proofs/ArithmeticReplay.lean) for argument loads, up to 64 local slots initialized in order, signed comparisons, conditional min and max, median selection, three-copy and four-copy reads, watches, structured forward branches, negation, addition, subtraction, multiplication, doubling, increment and decrement. Other compiler optimizations may produce unsupported encodings.
 - Use `spec(a,b)=out==EXPRESSION` with distinct ASCII names and canonical signed decimal literals. Signed rules also allow a block with up to 64 initial `let` bindings, parentheses, unary minus, `+`, `-`, `*`, `if` with a single comparison, `min`, `max`, `clamp(x,lo,hi)` with proven ordered bounds and `int(a<=b<=c)`. Instead of equality, a signed rule can give one to 32 ranges of the form `lo<=out<=hi` joined by `&&`. The checker matches tokens, scope and operator precedence. Specification arithmetic uses mathematical integers. Proof automation uses Lean's linear integer arithmetic tactic, so nonlinear identities may need a different proof.
 - Each invocation accepts at most eight modules, eight parameters and 4,096 bytes per specification or module. Each optional Linux image may contain up to 16,384 bytes. Expression and branch nesting are limited to 48 levels. Timeouts and exhausted Lean budgets fail the check. Metal's local bitwise proof path also counts `out` toward its eight-slot limit.

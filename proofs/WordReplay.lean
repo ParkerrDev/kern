@@ -14,7 +14,7 @@ inductive CPU where
 inductive Op (n : Nat) where
   | load (i : Fin n)
   | literal (w : Word)
-  | save | swap | band | bor | bxor | bnot
+  | save | swap | band | bor | bxor | bnot | add | sub
 
 variable {n : Nat}
 
@@ -34,6 +34,11 @@ def step (args : Env n) (limit : Nat) (s : State) : Op n → Option State
   | .bor => some {s with a := s.a ||| s.b}
   | .bxor => some {s with a := s.a ^^^ s.b}
   | .bnot => some {s with a := ~~~s.a}
+  /- A wrapped intermediate result invalidates the entire execution. -/
+  | .add => if (s.a + s.b).toInt = s.a.toInt + s.b.toInt then
+      some {s with a := s.a + s.b} else none
+  | .sub => if (s.a - s.b).toInt = s.a.toInt - s.b.toInt then
+      some {s with a := s.a - s.b} else none
 
 def run (args : Env n) (limit : Nat) (s : State) : List (Op n) → Option State
   | [] => some s
@@ -114,6 +119,8 @@ def code : CPU → Op n → Bytes
   | .x86, .literal w => immediate w
   | .x86, .save => [0x50]
   | .x86, .swap => [0x48,0x89,0xc1,0x58]
+  | .x86, .add => [0x48,0x01,0xc8]
+  | .x86, .sub => [0x48,0x29,0xc8]
   | .x86, .band => [0x48,0x21,0xc8]
   | .x86, .bor => [0x48,0x09,0xc8]
   | .x86, .bxor => [0x48,0x31,0xc8]
@@ -123,6 +130,8 @@ def code : CPU → Op n → Bytes
   | .arm, .literal w => armImmediate w
   | .arm, .save => le 4 0xf81f8f80
   | .arm, .swap => le 4 0xaa0003e1 ++ le 4 0xf8408780
+  | .arm, .add => le 4 0x8b010000
+  | .arm, .sub => le 4 0xcb010000
   | .arm, .band => le 4 0x8a010000
   | .arm, .bor => le 4 0xaa010000
   | .arm, .bxor => le 4 0xca010000
@@ -197,12 +206,16 @@ def describes (source : Bytes) (names : List Bytes) (u : Term n) : Bool :=
    term is just a witness, reconstructed independently from the module.
    Even a mistaken witness must match the entire encoding and satisfy
    the stated formula. No compiler transcript is an input. -/
+def CertifiedOps (cpu : CPU) (image source : Bytes) (names : List Bytes)
+    (t u : Term n) (ops : List (Op n)) : Prop :=
+  envelope cpu n (saves t) (frame cpu ops) = image ∧ describes source names u = true ∧
+  ∀ (args : Env n) (a b : Word),
+    run args (saves t) ⟨a,b,[]⟩ ops =
+      some ⟨eval args u, scratch args b t, []⟩
+
 def Certified (cpu : CPU) (image source : Bytes) (names : List Bytes)
     (t u : Term n) : Prop :=
-  packed cpu t = image ∧ describes source names u = true ∧
-  ∀ (args : Env n) (a b : Word),
-    run args (saves t) ⟨a,b,[]⟩ (program t []) =
-      some ⟨eval args u, scratch args b t, []⟩
+  CertifiedOps cpu image source names t u (program t [])
 
 theorem certify (cpu : CPU) (image source : Bytes) (names : List Bytes) (t u : Term n)
     (bytes : packed cpu t = image) (spec : describes source names u = true)

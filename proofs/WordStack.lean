@@ -42,7 +42,7 @@ structure Registers where
 inductive Action where
   | read (offset : Nat)
   | literal (w : Word)
-  | push | swap | band | bor | bxor | bnot
+  | push | swap | band | bor | bxor | bnot | add | sub
   deriving DecidableEq
 
 def target : Op n → Action
@@ -50,6 +50,8 @@ def target : Op n → Action
   | .literal w => .literal w
   | .save => .push
   | .swap => .swap
+  | .add => .add
+  | .sub => .sub
   | .band => .band
   | .bor => .bor
   | .bxor => .bxor
@@ -68,6 +70,8 @@ def step (f : Frame n) (r : Registers) : Action → Option Registers
   | .swap => do
     guard (f.base - f.limit ≤ r.sp && r.sp < f.base)
     return ⟨r.mem r.sp, r.a, r.sp + 1, r.mem⟩
+  | .add => some {r with a := r.a + r.b}
+  | .sub => some {r with a := r.a - r.b}
   | .band => some {r with a := r.a &&& r.b}
   | .bor => some {r with a := r.a ||| r.b}
   | .bxor => some {r with a := r.a ^^^ r.b}
@@ -153,6 +157,13 @@ theorem one {f : Frame n} {initial : Memory} {s t : State} {r : Registers}
     have read := h.outside (f.arg i) (.inr (by unfold Frame.arg; omega))
     refine ⟨{r with a := r.mem (f.arg i)}, ?_, read, h.second, h.cursor, h.space, h.saved, h.outside⟩
     simp [target, step, guard, Frame.arg, show 2 ≤ n + 1 - i.val by omega]
+  | add | sub =>
+    simp only [WordReplay.step] at ok
+    split at ok
+    · cases ok
+      refine ⟨_, rfl, ?_, h.second, h.cursor, h.space, h.saved, h.outside⟩
+      simp [h.first, h.second]
+    · contradiction
   | literal | band | bor | bxor | bnot =>
     cases ok
     refine ⟨_, rfl, ?_, h.second, h.cursor, h.space, h.saved, h.outside⟩
@@ -175,6 +186,8 @@ def x86 : Bytes → Option Action
     some (.literal (BitVec.ofNat 64 (little [a,b,c,d,e,f,g,h])))
   | [0x50] => some .push
   | [0x48,0x89,0xc1,0x58] => some .swap
+  | [0x48,0x01,0xc8] => some .add
+  | [0x48,0x29,0xc8] => some .sub
   | [0x48,0x21,0xc8] => some .band
   | [0x48,0x09,0xc8] => some .bor
   | [0x48,0x31,0xc8] => some .bxor
@@ -200,6 +213,8 @@ def arm : Bytes → Option Action
     return .read (inst / 32 % 65536)
   | [0x80,0x8f,0x1f,0xf8] => some .push
   | [0xe1,0x03,0x00,0xaa,0x80,0x87,0x40,0xf8] => some .swap
+  | [0x00,0x00,0x01,0x8b] => some .add
+  | [0x00,0x00,0x01,0xcb] => some .sub
   | [0x00,0x00,0x01,0x8a] => some .band
   | [0x00,0x00,0x01,0xaa] => some .bor
   | [0x00,0x00,0x01,0xca] => some .bxor
@@ -415,20 +430,21 @@ theorem untouched (f : Frame n) (cpu : CPU) (c : Caller) (args : Env n) (j : Nat
 
 /- Include both frame cells and all input words in the size bound.
    Only the temporary cells and frame pair may have changed on exit. -/
-def Secured (cpu : CPU) (image source : Bytes) (names : List Bytes) (t u : Term n) : Prop :=
-  WordReplay.Certified cpu image source names t u ∧
-  WordReplay.envelope cpu n (saves t) (layout cpu (program t [])) = image ∧
+def SecuredOps (cpu : CPU) (image source : Bytes) (names : List Bytes) (t u : Term n)
+    (ops : List (Op n)) : Prop :=
+  WordReplay.CertifiedOps cpu image source names t u ops ∧
+  WordReplay.envelope cpu n (saves t) (layout cpu ops) = image ∧
   8 * (saves t + 2 + n) ≤ 336 + 8 * saves t ∧ 336 + 8 * saves t ≤ 1048576 ∧
   ∀ (f : Frame n) (c : Caller) (args : Env n), f.limit = saves t →
-    ∃ x, execute f cpu (prepare f cpu c args) (program t []) = some x ∧
+    ∃ x, execute f cpu (prepare f cpu c args) ops = some x ∧
       Restored f cpu (prepare f cpu c args) (eval args u) (WordReplay.scratch args c.b t) x ∧
       x.pc = c.link ∧ x.fp = c.fp ∧ f.args x.mem = args ∧
       ∀ j, j < f.base - f.limit ∨ f.base + 2 + n ≤ j → x.mem j = c.mem j
 
-theorem certifyStack {cpu : CPU} {image source : Bytes} {names : List Bytes} {t u : Term n}
-    (prior : WordReplay.Certified cpu image source names t u)
-    (encoded : accepts cpu (program t []) = true)
-    (bounds : n ≤ 8 ∧ 336 + 8 * saves t ≤ 1048576) : Secured cpu image source names t u := by
+theorem certifyOps {cpu : CPU} {image source : Bytes} {names : List Bytes} {t u : Term n}
+    {ops : List (Op n)} (prior : WordReplay.CertifiedOps cpu image source names t u ops)
+    (encoded : accepts cpu ops = true)
+    (bounds : n ≤ 8 ∧ 336 + 8 * saves t ≤ 1048576) : SecuredOps cpu image source names t u ops := by
   obtain ⟨same, checked⟩ := Bool.and_eq_true_iff.mp encoded
   refine ⟨prior, ?_, by omega, bounds.2, ?_⟩
   · rw [← eq_of_beq same]
@@ -448,6 +464,15 @@ theorem certifyStack {cpu : CPU} {image source : Bytes} {names : List Bytes} {t 
       exact done.outside (f.arg i) (.inr (argument_bounds f i).1)
     · intro j hj
       exact (done.outside j (by omega)).trans (untouched f cpu c args j hj)
+
+def Secured (cpu : CPU) (image source : Bytes) (names : List Bytes) (t u : Term n) : Prop :=
+  SecuredOps cpu image source names t u (program t [])
+
+theorem certifyStack {cpu : CPU} {image source : Bytes} {names : List Bytes} {t u : Term n}
+    (prior : WordReplay.Certified cpu image source names t u)
+    (encoded : accepts cpu (program t []) = true)
+    (bounds : n ≤ 8 ∧ 336 + 8 * saves t ≤ 1048576) : Secured cpu image source names t u :=
+  certifyOps prior encoded bounds
 
 end Slop.WordStack
 #print axioms Slop.WordStack.certifyStack

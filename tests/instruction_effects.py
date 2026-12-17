@@ -74,7 +74,7 @@ def check(work):
     name = "InstructionEffects"
     (work / f"{name}.lean").write_bytes((lean_replay.PROOFS / f"{name}.lean").read_bytes())
     lines = lean_replay.check(work, name, compile_module=True)
-    for theorem in ("transition", "footprint", "arithmetic", "bitwise"):
+    for theorem in ("transition", "footprint", "arithmetic", "bitwise", "field"):
         axioms = "propext, Classical.choice, Quot.sound" if theorem == "arithmetic" else "propext, Quot.sound"
         if f"'Slop.{name}.{theorem}' depends on axioms: [{axioms}]" not in lines:
             raise AssertionError(f"unexpected axioms for {theorem}")

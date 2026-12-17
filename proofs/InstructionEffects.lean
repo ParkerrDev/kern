@@ -265,6 +265,29 @@ theorem bitwise (cpu : CPU) (op : Logic) (s : Machine) (fresh : Flags)
   cases op <;> simp only [Logic.replay, WordReplay.step, result]
   exact congrArg (fun v => some (WordReplay.State.mk v (s.regs 1) stack)) BitVec.zero_or.symm
 
+/- The field checker calls the same signed instructions as the integer
+   checker. Relate its checked word transition to the register decoder. -/
+theorem field (cpu : CPU) (remove : Bool) (s : Machine) (fresh : Flags)
+    {n : Nat} (args : WordProof.Env n) (limit : Nat) (stack : List Word)
+    (after : WordReplay.State)
+    (ok : WordReplay.step args limit (s.logic stack) (if remove then .sub else .add) = some after) :
+    ∃ t, run cpu (WordReplay.code (n := n) cpu (if remove then .sub else .add)) s fresh = some t ∧
+      Preserves cpu (.signed (if remove then .sub else .add)) s t ∧ t.logic stack = after ∧
+      (t.regs 0).toInt = (if remove then Signed.sub else Signed.add).math
+        (s.regs 0).toInt (s.regs 1).toInt := by
+  have encoding : WordReplay.code (n := n) cpu (if remove then .sub else .add) =
+      bytes cpu (.signed (if remove then .sub else .add)) := by
+    cases cpu <;> cases remove <;> rfl
+  rw [encoding]
+  obtain ⟨t, ran, preserve, out⟩ := footprint cpu (.signed (if remove then .sub else .add)) s fresh
+  refine ⟨t, ran, preserve, ?_⟩
+  unfold Machine.logic at *
+  rw [out, preserve.registers 1 (by decide)]
+  cases remove <;> simp only [Bool.false_eq_true, ite_false, ite_true, WordReplay.step,
+    result, Signed.math] at ok ⊢ <;> split at ok
+  all_goals first | contradiction | exact ⟨Option.some.inj ok, by assumption⟩
+
+#print axioms field
 #print axioms transition
 #print axioms footprint
 #print axioms arithmetic

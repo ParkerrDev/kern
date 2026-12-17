@@ -44,6 +44,8 @@ The [parser](../src/order.s) keeps the sum or difference as a separate instructi
 
 The tests also replayed 128 counterexamples per target, one failed law and one failed impossibility claim for each of the 64 positions. The [native tests](../tests/word_proofs.py) compared 317 outputs per target with Python on Linux x86-64 and emulated AArch64. Checked mnemonics and checked instruction bytes produced identical executables to the portable source. Changing the insertion mask made the local build fail and left the previous executable intact.
 
+The [independent certificate](word-replay.md#replacing-bits-with-arithmetic) checks the emitted module bytes against a separate XOR rule on both CPUs.
+
 Run `make -j1 order-test raw-ports-test` to repeat the checks. The cross compiler's text grew from 344,834 to 345,050 bytes. These results are unscored. There is no timing comparison.
 
 ## Two inequalities
