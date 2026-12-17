@@ -49,9 +49,11 @@ class Debug(unittest.TestCase):
                     else:
                         first = next(i for i, s in enumerate(lines, 1) if s.lstrip().startswith(b"proc "))
                         expected = [i for i, s in enumerate(lines, 1) if s.startswith(b"fn ")]
-                        if expected:
+                        # A table also reserves function slots before task_parse.
+                        # Its data has no executable source row of its own.
+                        if expected or any(s.startswith(b"table ") for s in lines):
                             expected.append(next(i for i, s in enumerate(lines, 1)
-                                                 if s.startswith(b"task ")))
+                                                 if s.startswith((b"task ", b"task("))))
                         expected.append(first)
                         self.assertEqual([r[1] for r in rows[:len(expected)]], expected)
                     for i in (0, 1, len(rows)//2, len(rows)-2):
