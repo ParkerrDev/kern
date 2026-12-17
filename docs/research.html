@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6f8">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+  <link rel="canonical" href="https://metal-lang.org/research.html">
+  <title>Research · Metal</title>
+  <meta name="description" content="See which algorithms Metal runs, how the language benchmarks work, and what the latest compiler, synthesis and Rune experiments establish.">
+  <link rel="icon" href="mark.svg?v=183f61e9228e">
+  <link rel="stylesheet" href="site.css?v=2ac304393c1e">
+  <link rel="stylesheet" href="status.css?v=2a7916b4ef5c">
+  <link rel="stylesheet" href="research.css?v=612473c0fd11">
+  <link rel="stylesheet" href="finish.css?v=3e6575430da6">
+  <script defer src="finish.js?v=c5ec498d81c2"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="container">
+    <a class="brand" href="./"><img src="mark.svg?v=183f61e9228e" alt="" width="32" height="32">Metal</a>
+    <nav aria-label="Main"><a href="leaderboard.html">Language Index</a><a href="status.html">Status</a></nav>
+  </header>
+  <main class="container" id="content">
+    <div class="status-heading">
+      <div class="eyebrow">Metal · Local experiments</div>
+      <h1>Research<span>.</span></h1>
+      <p>Which results hold when the programs do the same work? Start with matched benchmarks, then look at what changes with a different algorithm, compiler or workload.</p>
+    </div>
+    <div class="reading">
+      <nav aria-label="On this page">
+        <a href="#matched-study">Language Index</a>
+        <a href="#assembly">Metal vs assembly</a>
+        <a href="#utilities">Blood utilities</a>
+        <a href="#compiler">Compiler and proofs</a>
+        <a href="#synthesis">Program synthesis</a>
+        <a href="#rune">Rune and WebAssembly</a>
+        <a href="#inference">Inference plans</a>
+        <a href="#archive">Earlier studies</a>
+      </nav>
+      <div>
+        <section id="matched-study">
+          <div class="label">Matched programs</div>
+          <h2>What does the index measure?</h2>
+          <!-- matched-study:begin --><p><time datetime="2026-12-17">17 Dec 2026</time> UTC · Metal 71b81862 · Intel(R) Core(TM) i9-14900HX · Linux</p><p>96 programs in 24 families measure time, peak memory and source tokens. Each category counts for one third. C sets the reference at 50 points. Metal ranks 1 of 42 with 63.01 points.</p><p><strong>Metal took less time than C.</strong> The median Metal/C ratio was 0.753×. The simultaneous 95% interval ran from 0.730× to 0.810×. A ratio below 1 favors Metal.</p><p>For context, the <a href="matched-runs/20261216T221432688031Z.json.gz">previous run of this edition</a> (<time datetime="2026-12-16">16 Dec 2026</time> UTC, be09be33) gave a Metal/C ratio of 0.819× with an interval of 0.747× to 1.059×. We show the latest complete run. Different builds and machine load make the change between runs hard to attribute.</p><p class="caption">32,256 timed launches · 1,680 startup probes. Two sessions on one shared machine. Recorded CPU pressure, CPU throttling, GPU throttling, I/O pressure, memory pressure, monitoring overhead above 10% of one core.</p><p><a href="leaderboard.html">Overall leaderboard</a> · <a href="leaderboard.html#pareto">Pareto frontier</a> · <a href="leaderboard.html#compare">Head to head</a> · <a href="leaderboard.html#run">Run locally</a></p><!-- matched-study:end -->
+          <p>Every program uses the same algorithm and input order across implementations. The native code, runtime and parsing costs can differ. We include process startup and output in elapsed time. The separate one-input startup probe adds no points.</p>
+          <details><summary>How much confidence should I have?</summary>
+            <p>Each family gets the same weight. Tests use families as observations. Repeated launches help estimate time, but they do not create more independent workloads. Related programs, shared drivers and the project’s choice of workloads can influence the result.</p>
+            <p>The score describes this suite. Only full-suite elapsed comparisons get paired tests, multiple-comparison corrections and simultaneous intervals. Head to head tests all pairs separately and is exploratory. These runs have no independent acceptance score.</p>
+            <p><a href="leaderboard.html#match-method">Methods, tool versions and raw launches</a> · <a href="status.html">Independent requirements</a></p>
+          </details>
+        </section>
+        <section id="assembly">
+          <div class="label">Edit distance</div>
+          <h2>How can Metal beat assembly?</h2>
+          <p>Both programs run x86-64 instructions. The assembly entry uses a handwritten distance loop and a C driver. It fills one cell at a time. Metal’s fast program uses the Myers bit-vector algorithm. Each 64-bit word represents up to 64 columns. It reuses character masks and chooses the cheaper direction for each pair.</p>
+          <!-- assembly:begin --><p>For 3,828 pairs, the scalar loop visits 227,982,515 cells. The bit-vector loop makes 3,662,775 block updates. Each block takes several instructions.</p><div class="control-grid"><div class="control-table"><table><caption>3,828 pairs · 12 runs · Median ms</caption><thead><tr><th scope="col">Method</th><th scope="col">Metal</th><th scope="col">Peer</th></tr></thead><tbody><tr><th scope="row">Scalar rows</th><td>390.78</td><td><span>ASM</span> 394.14</td></tr><tr><th scope="row">64-bit blocks</th><td>11.54</td><td><span>C</span> 12.47</td></tr></tbody></table><p>Metal took 33.9× as long with scalar rows. This control runs separately from the full field.</p></div><div class="control-table"><table><caption>2,556 pairs · 12 runs · Median ms</caption><thead><tr><th scope="col">Method</th><th scope="col">Metal</th><th scope="col">Peer</th></tr></thead><tbody><tr><th scope="row">Scalar rows</th><td>86.02</td><td><span>ASM</span> 71.80</td></tr><tr><th scope="row">64-bit blocks</th><td>2.67</td><td><span>C</span> 3.01</td></tr></tbody></table><p>Metal took 32.3× as long with scalar rows. This control runs separately from the full field.</p></div></div><p class="caption"><time datetime="2026-12-16">16 Dec 2026</time> · Metal 71b81862 · Linux x86-64 · Lower is better</p><p>The <a href="./#distance">22-program field</a> uses 3 runs per list. Its timings are separate from these controls. Small gaps can change order between runs.</p><!-- assembly:end -->
+          <p>The same answer can take very different amounts of work. Compare across each row to hold the method fixed. Compare down the Metal column to see the effect of changing the program. Buffering, memory layout and launch costs still differ. There is no bit-vector assembly entry here.</p>
+          <details><summary>What ran in the control?</summary>
+            <p>One warmup per program and list, followed by blocks balanced for run position and preceding program. The timer covers launch through exit. Every printed distance must match the independent oracle. The control reuses the field’s assembly, C and optimized Metal binaries. Both Metal programs use the same compiler and optimization settings.</p>
+            <p><a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/distance/README.md#full-field">Source and protocol</a> · <a href="https://github.com/ParkerrDev/metal-lang/blob/master/bench/distance-control.json">Control samples</a> · <a href="levenshtein-field.csv">Full field CSV</a></p>
+          </details>
+        </section>
+        <section id="utilities">
+          <div class="label">File and data tools</div>
+          <h2>What happened against Blood?</h2>
+          <!-- utilities:begin --><p>Metal had a lower median elapsed time on 24 of 24 commands. Adjusted 95% intervals favored Metal on 24.</p><p class="caption"><time datetime="2026-12-16">16 Dec 2026</time> · Linux x86-64 · Build 71b81862 · Two logical CPUs · 60 timed rounds · 72 comparisons</p><p class="caption">Host observations include CPU pressure, CPU throttling, GPU throttling, I/O pressure, memory pressure, monitoring overhead above 10% of one core.</p><p><a href="./#sprint">Explore commands</a> · <a href="blood-recheck.csv">Medians and intervals</a> · <a href="https://github.com/ParkerrDev/metal-lang/blob/master/bench/cli-recheck.json">Raw samples</a> · <a href="blood-typed.csv">Previous build</a></p><!-- utilities:end -->
+          <p>These tools solve the same command-line tasks with different implementations. The Language Index has a separate Blood entry. It runs the same AWK source as GNU Awk through Blood’s bawk interpreter. That measures the interpreter, not a native Blood compiler.</p>
+        </section>
+        <section id="compiler">
+          <div class="label">Compiler and proofs · 16 Dec 2026</div>
+          <h2>Less work inside a loop</h2>
+          <p>Reusing a checked quotient cut x86-64 divisions from 220 to 133 when computing totients and from 242 to 148 when counting factors. All 3,840 answers matched. The <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/residues/factors.md">instruction counts</a> alone cannot establish a timing lead over C or ZeroLang.</p>
+          <p>In a separate <a href="https://github.com/ParkerrDev/metal-lang/blob/master/evaluation/centers/runs/cache.md">palindrome study</a>, reversing a loop condition cut time by 7.6% to 11.4% in large batches. C still led by 5.3% to 9.0% at 4,096 inputs.</p>
+          <!-- proofs:begin --><p>The <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/word-checks.md#independent-checks">word checker</a> now handles integer conditionals. The test suite compares 7,104 claims per target with an independent bit-vector model and replays 8,042 counterexamples across both targets. This checks the modeled operations. It does not verify the entire compiler.</p><!-- proofs:end -->
+          <p>The <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/text.md#binary64-as-text">binary64 formatter</a> writes the shortest decimal that recovers the original bits. Its output matched the Python reference on 81,637 inputs per target, on native x86-64 and emulated Arm64.</p>
+          <p>For equivalent work we keep C as the token ceiling, compare against Go and check Python parity where available. None of these comparisons substitutes for the <a href="status.html">independent contract</a>.</p>
+        </section>
+        <section id="synthesis">
+          <div class="label">Experimental optimizer · 16 Dec 2026</div>
+          <h2>Can a program find a smaller expression?</h2>
+          <!-- synthesis:begin --><p>Across 256 reserved Boolean functions, symbolic search used 1,597 gates against 2,615 for a fixed decomposition, a 38.9% reduction. The audit checked all 65,536 four-input truth tables and ran 2,304 examples across native x86-64, emulated Arm64 and WebAssembly.</p><p>Learning which operation to try first saved 0.63% of search comparisons on the reserved set. In a separate test of mutation selection, learned selection beat random selection on 8 seeds, tied on 3 and lost on 5.</p><p><a href="synthesis-panel.csv">Gate counts</a> · <a href="synthesis-replay.csv">Search replay</a> · <a href="synthesis-seeds.csv">Seed comparisons</a></p><!-- synthesis:end -->
+          <p>“Minimum” here applies to expression trees over AND, OR, XOR and NOT with four inputs. Fewer gates do not guarantee faster binaries. This optimizer is a separate experiment outside the released compiler and the index.</p>
+        </section>
+        <section id="rune">
+          <div class="label">Portability</div>
+          <h2>Which behaviors match?</h2>
+          <!-- rune:begin --><p>Rune visibility and tooltip checks matched 3,387 reports and 19,622 frames on x86-64. Emulated Arm64 covered every eighth scene. Both targets checked 5,220 combinations of text and backgrounds. Full desktop parity remains open.</p><p>Against Zig on 256 WebAssembly rolling sums, Metal led in 59, tied in 5 and trailed in 2. The other 190 results were inconclusive.</p><!-- rune:end -->
+          <p><a href="./#rune-checks">Rune tests</a> · <a href="./#rolling-sums">WebAssembly timings</a> · <a href="recent.json">Study data</a></p>
+        </section>
+        <section id="inference">
+          <div class="label">Proposed study</div>
+          <h2>Can Metal speed up inference?</h2>
+          <p>Could synthetic programs written in a compact domain-specific language help train a smaller draft model? In speculative decoding, a draft model proposes several tokens and a larger model verifies them together. A useful test would fix the model, quantization, hardware and prompts, then compare ordinary decoding with draft-and-verify decoding.</p>
+          <p>Measure accepted tokens, time to the first token, output tokens per second, peak memory and output quality on held-out prompts. There is no measured Metal inference speedup yet.</p>
+        </section>
+        <section id="archive">
+          <div class="label">Archive</div>
+          <h2>Earlier studies</h2>
+          <p>Older experiments keep their original inputs, compiler versions, dates and timing methods. We replay the recorded evidence separately. Their results stay out of the current index.</p>
+          <p><a href="./#recent">Specialist measurements</a> · <a href="index-archive.html#directory">Language directory</a> · <a href="./#research">Language design and lab</a> · <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/measurements.md">Measurement notes</a></p>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="container"><a href="./">Metal</a><a href="#content">Back to top ↑</a></footer>
+</body>
+</html>

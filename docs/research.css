@@ -1,0 +1,39 @@
+.reading {
+  display: grid;
+  grid-template-columns: 28% minmax(0, 1fr);
+  column-gap: 5%;
+  border-top: 1px solid var(--line);
+}
+.reading nav {
+  position: sticky;
+  top: 66px;
+  align-self: start;
+  padding-top: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 0;
+}
+.reading nav a { font-size: 15px; min-height: 40px; color: var(--soft); text-decoration: none }
+.reading nav a:hover, .reading nav a:focus-visible { color: var(--ink); text-decoration: underline }
+.reading section { padding: 48px 0; border-top: 0; font-variant-numeric: tabular-nums }
+.reading section + section { border-top: 1px solid var(--line) }
+.reading h2 { font-size: clamp(28px, 3.3vw, 43px); letter-spacing: -.052em; margin: 18px 0 22px; max-width: 28ch; line-height: 1.1 }
+.reading p { font-size: 16px; margin: 16px 0; line-height: 1.64; max-width: 70ch }
+.reading .caption { font-size: 14px; color: var(--muted) }
+.reading details { margin-top: 22px; border-bottom: 0 }
+.reading summary { font-size: 16px; padding: 18px 0 6px; letter-spacing: -.018em; line-height: 1.4 }
+.reading .control-table { margin: 0 }
+.reading .control-table p { display: none }
+.control-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 24px; margin: 28px 0 }
+@media (max-width: 1050px) {
+  .control-grid { grid-template-columns: minmax(0,1fr) }
+}
+@media (max-width: 800px) {
+  .reading { display: block }
+  .reading nav { position: static; display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; padding: 16px 0; border-bottom: 1px solid var(--line) }
+  .reading nav a { font-size: 14px; min-height: 44px; line-height: 1.35 }
+  .reading section { padding-block: 32px }
+  .reading h2 { max-width: none }
+  .reading p { font-size: 15px }
+}

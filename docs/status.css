@@ -58,3 +58,16 @@ header nav { margin-left: auto }
   header.container { gap: 10px }
   .status-heading { padding-bottom: 26px }
 }
+
+.updates .label { grid-row: 1 / 4 }
+.updates > :not(.label) { grid-column: 2 }
+.updates .past { border-block: 0; min-width: 0 }
+.updates .past summary { font-size: 15px; padding: 8px 0; letter-spacing: -.012em }
+.updates .past p { margin-top: 14px }
+#inventory { scroll-margin-top: 20px }
+#content .totals { display: flex; gap: 12px 36px; flex-wrap: wrap; margin: 26px 0 0; font-size: 14px; color: var(--soft) }
+.totals strong { font-size: 24px; font-variant-numeric: tabular-nums; font-weight: 580; display: block; color: var(--ink) }
+@media (max-width: 500px) {
+  #content .totals { display: grid; grid-template-columns: 1fr 1fr }
+  header.container nav { gap: 12px; font-size: 13px }
+}

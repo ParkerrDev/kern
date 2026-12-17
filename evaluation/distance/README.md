@@ -15,18 +15,28 @@ The interactive race starts with the larger list. Both runs use the unordered pa
 
 [All 22 programs](../../docs/levenshtein-field.csv) · [Individual measurements](../../bench/distance-field.json) · [Runner](field.py) · [Earlier film results](../../docs/levenshtein-film.csv)
 
-On December 16 we rebuilt and timed all 22 programs on logical CPU 4. Each input ran in three shuffled rounds, with a fresh process per sample. All 132 outputs matched the oracle byte for byte. Medians include launch through exit.
+This is a comparison of **programs that may choose different algorithms**. It has no weight in the [matched Language Index](https://metal-lang.org/leaderboard). All 22 entries run in three shuffled rounds on each list. The 132 complete outputs must match the oracle byte for byte. Medians include process launch through exit. Three samples give a rough ordering, especially on a shared host.
 
-| Program | 3,828 pairs | 2,556 pairs |
-| --- | ---: | ---: |
-| [Metal](oriented.kn) | 10.618 ms | 2.598 ms |
-| [Pomarlang](oriented.pmr) | 11.206 ms | 2.929 ms |
-| [C](oriented.c) | 11.434 ms | 2.432 ms |
-| [Kova](oriented.kova) | 13.159 ms | 3.483 ms |
+The assembly entry combines a [C driver](driver.c) with a [handwritten x86-64 loop](distance.s). It computes one cell at a time. [Metal](oriented.kn), [C](oriented.c), C++, Rust, Pomarlang and Kova use bit vectors and select a direction for each pair. C++ compiles the C program in C++20 mode. Metal emits x86-64 instructions too. Neither program represents a limit on what that instruction set can do.
 
-Metal had the lowest median on the larger list and C on the smaller list. Three launches are too few to establish a stable order. Metal and Pomarlang overlapped on the larger input, and one Metal launch on the smaller input took 12.856 ms. The complete results include that trial.
+### Compare one method at a time
 
-Metal, Pomarlang, Kova, Rust, C and C++ use the pair direction optimization below. C++ compiles the C source in C++20 mode. Algorithms and buffering vary across the field. For the new ports use the [same compiler releases](../leaderboard#repeat-the-experiment) as the Language Index. With the original toolchains and dependencies, a release build of the Rust benchmarks, the pinned solver and all compilers on PATH, run `.venv/bin/python -m evaluation.distance.field` and then `make site`. The inputs are pinned in [inputs.py](inputs.py).
+The [control](control.py) adds [scalar Metal](distance.kn) to the assembly, C and Metal binaries from the full field. The two Metal builds use the same compiler and flags. Each list gets one warmup per program and 12 measured runs. In each cycle of four runs per program, each entry appears once at every position and follows each other entry once within a block. The runner checks every answer, including warmups.
+
+For lengths m and n, the scalar method visits m × n cells. With 64-bit blocks, choose the smaller of ceil(m / 64) × n and ceil(n / 64) × m. Those are different units of work, not instruction counts. On 88 words that gives 227,982,515 cells or 3,662,775 block updates. On 72 words it gives 44,238,515 cells or 723,831 block updates. Compare the two scalar programs and the two bit-vector programs separately. Even then buffering and memory layout can differ.
+
+[Current medians and limitations](https://metal-lang.org/research#assembly) · [Raw control blocks](../../bench/distance-control.json) · [Compiler versions and field samples](../../bench/distance-field.json)
+
+Use the [field toolchains](../leaderboard#repeat-the-experiment), the pinned solver, the Rust benchmarks built in release mode and the [pinned inputs](inputs.py). From a clean Linux x86-64 checkout, choose an available logical CPU and run the following commands.
+
+```sh
+make kern
+.venv/bin/python -m evaluation.distance.field --cpu 4
+make site
+make site-check
+```
+
+The full field automatically collects the control. To repeat just the control with the same retained binaries, run `.venv/bin/python -m evaluation.distance.control`. Any change to the field receipt invalidates the old control.
 
 ## Pair direction
 

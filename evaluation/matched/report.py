@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 import zipfile
 
-from . import kit, score, startup
+from . import kit, research, score, startup
 from .tokens import ENCODINGS, extend
 from .analysis import fold, FAMILIES, METRICS
 from .build import sha, LANGS as ORIGINAL
@@ -114,6 +114,8 @@ def latest(paths):
             edition=data["protocol"].get("edition", 1),
             implementations=len(data["entries"]),
         )
+        if found[name]["edition"] == 2:
+            found[name]["metal_vs_c"] = rounded(fold(data["rows"])["tests"]["Metal"])
         if selected is None or history_key(name, found) > history_key(
             selected[0], found
         ):
@@ -266,7 +268,7 @@ def outputs():
         if probe.is_file()
         else None
     )
-    yield from kit.outputs()
+    yield from kit.outputs(data)
     yield SITE / "matched-pairs.js", js("matchedPairs", pairs)
     yield SITE / "matched-overall.csv", overall_csv(payload)
     yield SITE / "matched-data.js", js("matchedData", payload)
@@ -290,6 +292,8 @@ def outputs():
         html = page.read_text()
         if page in (SITE / "index.html", SITE / "leaderboard.html"):
             html = headline(page, html, payload)
+        if page in (SITE / "status.html", SITE / "research.html"):
+            html = research.render(html, payload, status=page.name == "status.html")
         if ASSET.search(html):
             html = ASSET.sub(stamp, html)
             yield page, html.encode()

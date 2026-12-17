@@ -101,18 +101,20 @@
   if (location.hash === "#run") $("run-open").click();
   $("raw").href = "matched-runs/" + raw;
   $("match-method").open = location.hash === "#match-method";
+  $("run-history").parentElement.hidden = Object.keys(data.history).length < 2;
   for (const name of names) $("versions").append(node("dt",label(name)),node("dd",version(name)));
   const families = Object.keys(data.families).sort();
   const count = Object.keys(data.tasks).length;
   const width = Object.keys(data.tests).length;
-  const conditions = host => host.risks.map(n=>({cpu_pressure_over_5pct:"CPU pressure",io_pressure_over_5pct:"I/O pressure",
+  const conditions = host => host.risks.map(n=>({cpu_pressure_over_5pct:"CPU pressure",io_pressure_over_5pct:"I/O pressure",memory_pressure_over_5pct:"memory pressure",observer_over_10pct_of_one_core:"monitoring overhead above 10% of one core",
     cpu_throttle_counter_increased:"CPU throttling",gpu_throttle_observed:"GPU throttling"})[n] || n.replaceAll("_"," "));
   const changed = Object.entries(data.index.rankRange).filter(([n,[lo,hi]])=>lo!==data.ranks[n] || hi!==data.ranks[n]);
   const flags=conditions(data.host);
+  if (flags.length) $("study-link").textContent = "Scoring and host warnings";
   const methods = [
     "Language Index v" + data.index.version + " measures resource efficiency on this suite. For each program, each cost earns 100 × C cost / (C cost + entry cost) points. Half the cost earns 66.67, equal cost earns 50 and twice the cost earns 33.33.",
     "Time averages elapsed and CPU points. Memory uses peak RSS. Source averages function token points across " + data.encodings.join(", ") + ". Each category gets one third. We average programs within families, then weight all " + families.length + " families equally. Missing costs leave an entry unranked. Scores tied to two decimals share a rank.",
-    "Rank sensitivity. We left out one family at a time and reranked the full field. " +
+    "We left out one family at a time and reranked the full field. " +
       (changed.length ? "Only these ranks changed. " + changed.map(([n,[lo,hi]])=>label(n)+" "+(lo===hi?lo:lo+" to "+hi)).join(", ")+". " : "All ranks held. ") +
       "These ranges describe sensitivity to workload selection. The statistical tests and intervals below apply only to elapsed time.",
     run.finished.slice(0,10) + " UTC · " + data.model + " · Linux CPU " + data.cpu + ". " +
@@ -120,7 +122,7 @@
     data.measured.toLocaleString("en-US") + " timed launches in two sessions. Each program uses the same algorithm and shuffled batch of " +
       data.batch + " inputs across implementations. Each answer is checked. One warmup and four measured blocks per program per session, reversing the order in pairs. No outliers removed.",
     "Times include process launch, parsing and output. For each program we average the two session medians. Raw cost views use the geometric mean within each family, then the median across families. For paired elapsed ratios we divide within each family before taking the median.",
-    "The original " + width + " comparisons with C use two-sided exact sign tests excluding ties, Holm adjustment and simultaneous 95% median intervals from Bonferroni-adjusted binomial order statistics. Head to head uses a separate exploratory correction for " +
+    "The " + width + " comparisons with C use two-sided exact sign tests excluding ties, Holm adjustment and simultaneous 95% median intervals from Bonferroni-adjusted binomial order statistics. Head to head uses a separate exploratory correction for " +
       matchedPairs.length + " pairs. A direction requires adjusted p ≤ 0.05, an interval excluding 1 and agreement in both sessions.",
     "With no ties, the strictest cutoff against C needs " + data.sensitivity.needed + " families in one direction. At an 80% chance of a family win, sign-test power is " +
       (data.sensitivity.power[0]*100).toFixed(1) + "%. Related tasks and common drivers may violate independence. The project selected these workloads on one shared host. Results do not establish a general winner.",
@@ -128,13 +130,28 @@
   ];
   if (data.startup) {
     const info=data.startup, risks=conditions(info.host);
-    methods.splice(4,0,"Startup · "+info.finished.slice(0,10)+" UTC. The same builds ran the zeros program with one input (123) and printed 28. Time includes launch, calculation, output and exit. We averaged the medians of two sessions of "+info.blocks+" timed launches per entry, after one warmup each. Each shuffled order was followed by its reverse. This separate probe has no index weight."+(risks.length?" Recorded "+risks.join(", ")+".":""));
+    methods.splice(4,0,info.finished.slice(0,10)+" UTC. The same builds ran the zeros program with one input (123) and printed 28. Time includes launch, calculation, output and exit. We averaged the medians of two sessions of "+info.blocks+" timed launches per entry, after one warmup each. Each shuffled order was followed by its reverse. This separate probe has no index weight."+(risks.length?" Recorded "+risks.join(", ")+".":""));
     const link=node("a","Startup trials");
     link.href="matched-startup/"+raw;
     link.download="";
     $("raw").after(link);
   }
-  for (const text of methods) $("method-body").append(node("p",text));
+  $("study-link").onclick = () => { $("match-method").open = true; };
+  for (const [file, study] of Object.entries(data.history).slice(1)) {
+    const when = study.finished.slice(0,16).replace("T"," ") + " UTC";
+    const link = node("a",when + " · " + study.implementations + " entries · " + study.revision.slice(0,8));
+    link.href = "matched-runs/" + file;
+    link.download = file;
+    $("run-history").append(link);
+  }
+  const topics = ["Index score", "Weighting", "Rank sensitivity", "Machine"];
+  if (data.startup) topics.push("Startup probe");
+  topics.push("Sampling", "Timing", "Intervals", "Limits", "Implementations");
+  methods.forEach((text,i) => {
+    const paragraph = node("p","");
+    paragraph.append(node("strong",topics[i]),document.createTextNode(text));
+    $("method-body").append(paragraph);
+  });
 
   const workload = $("workload"), measure=$("measure"), find=$("find");
   workload.add(new Option("All " + count + " programs",""));
@@ -163,7 +180,7 @@
   let encoding=[measure.value,query.get("tokenizer")].find(v=>data.encodings.includes(v)) || data.encodings[0];
   const labels={index:"Index score",elapsed:"Speed",startup:"Startup",cpu:"CPU time",memory:"Memory"};
   const explanations={
-    index:"Language Index v"+data.index.version+" · Higher is better. C scores 50. Time, peak memory and source tokens count equally.",
+    index:"Higher is better. Time, peak memory and source tokens count equally. C scores 50. Startup is separate.",
     elapsed:"Speed is elapsed time per batch of "+data.batch+" inputs, including launch. Lower is better.",
     cpu:"CPU time includes user and system time per batch. Lower is better.",
     memory:"Peak resident memory per process, in KiB. Lower is better.",

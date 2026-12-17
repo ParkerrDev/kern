@@ -1192,3 +1192,47 @@ footer .brand img { border-radius: 5px }
   #matched-overall tr>* {padding:9px 4px}
   #matched-overall tr>*:first-child {width:22px;text-align:left}
 }
+
+/* Keep the matched study distinct from the single-task comparison. */
+#matched { border-top: 0; padding-block: var(--gap) }
+#matched h2 { max-width: none }
+#matched .caption { font-size: 15px; margin-top: 16px }
+#matched .small { color: var(--muted); font-size: 13px }
+#matched .resources { font-size: 13px; color: var(--soft); margin-top: 12px }
+.study-scope { border-top: 1px solid var(--line); margin-top: 18px }
+.study-scope summary, #matched-overall summary { font-size: 15px; padding-block: 13px; letter-spacing: -.015em }
+#matched-overall { margin-top: 0 }
+#distance { border-top: 1px solid var(--line) }
+#distance > div:first-child { position: static }
+#distance h2 { max-width: 16ch }
+#distance p { font-size: 15px; line-height: 1.55; margin-block: 14px }
+#distance .caption { font-size: 13px }
+#distance [hidden] { display: none }
+#lanes .track i { min-width: 1px; max-width: 100% }
+.control-table { margin-top: 20px; min-width: 0 }
+.control-table table { width: 100%; border-collapse: collapse; font: 14px/1.5 Inter, sans-serif; font-variant-numeric: tabular-nums }
+.control-table caption { font-size: 13px; color: var(--muted); text-align: left; padding-bottom: 7px }
+.control-table tr > * { text-align: right; font-weight: 500; border-bottom: 1px solid var(--line); padding: 9px 0; white-space: nowrap }
+.control-table tr > :first-child { text-align: left }
+.control-table th, .control-table td span { color: var(--soft) }
+.control-table td span { font-size: 12px; padding-right: 4px }
+.control-table td { color: var(--ink); font-weight: 630 }
+.control-table thead th { font-size: 12px }
+#distance .control-table p, .control-table p { font-size: 14px; margin: 12px 0; color: var(--soft) }
+.research-link, .study-scope a { text-decoration: underline; text-underline-offset: 4px }
+@media (max-width: 390px) {
+  .control-table table { font-size: 13px }
+  .control-table td span { padding: 0 }
+}
+#lanes .log-scale { position: relative; height: 2px; margin-inline: 5px; overflow: visible; background: var(--line) }
+#lanes .log-scale i { display: block; position: absolute; width: 9px; height: 9px; top: 50%; transform: translate(-50%,-50%); border-radius: 50%; background: var(--runner); outline: 1px solid color-mix(in srgb,var(--ink) 25%,transparent) }
+#matched .bench-links:not(.resources) { margin: 20px 0 26px; align-items: center; gap: 8px 22px }
+#matched .bench-links:not(.resources) a { display: inline-flex; min-height: 40px; align-items: center; font-weight: 510 }
+#matched .bench-links:not(.resources) a:first-child { color: var(--paper); background: var(--ink); border-radius: 7px; padding: 0 16px; text-decoration: none }
+#matched .bench-links:not(.resources) a:first-child:hover { background: var(--soft) }
+#matched .resources { margin-bottom: 20px }
+@media (max-width: 500px) {
+  #matched .bench-links:not(.resources) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px }
+  #matched .bench-links:not(.resources) a { font-size: 14px; justify-content: center }
+  #matched .bench-links:not(.resources) a:first-child { padding: 0 5px }
+}

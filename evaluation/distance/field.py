@@ -1,5 +1,7 @@
 """Time the oriented implementations alongside the full CLI field on one core."""
 
+import argparse
+from datetime import datetime, timezone
 import json
 import os
 import platform
@@ -7,6 +9,7 @@ import random
 import subprocess
 from pathlib import Path
 
+from . import control
 from .inputs import FILES, OUT, SRC, digest, expected, fetch
 from .run import FIXTURES, ROUNDS, SEED, commands, prepare, run_case
 
@@ -47,7 +50,8 @@ def programs():
     )
 
 
-def collect(cpu):
+def collect(cpu, revision):
+    started = datetime.now(timezone.utc).isoformat()
     prepare()
     cases = {}
     for key, name, files, build, run, probe in programs():
@@ -106,6 +110,9 @@ def collect(cpu):
     )
     report = {
         "model": model,
+        "revision": revision,
+        "started": started,
+        "finished": datetime.now(timezone.utc).isoformat(),
         "system": platform.release(),
         "cpu": cpu,
         "rounds": ROUNDS,
@@ -117,4 +124,10 @@ def collect(cpu):
 
 
 if __name__ == "__main__":
-    collect(4)
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--cpu", type=int, default=4)
+    cli.add_argument("--revision", help="Compiler revision for a source archive without Git")
+    args = cli.parse_args()
+    revision = args.revision or subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    collect(args.cpu, revision)
+    control.collect()

@@ -371,7 +371,7 @@ const workloadGroups = (() => {
       columns ? metalData.bloodFieldPairs :
       words ? metalData.bloodWords :
       queries ? metalData.bloodQueries : fields ? metalData.bloodFields : focus ? metalData.bloodTail : joint ? metalData.bloodJoint : null;
-    const bloodFile = utilities || walk ? "blood-typed.csv" :
+    const bloodFile = utilities || walk ? "blood-recheck.csv" :
       lookup ? "blood-lookup.csv" :
       previous ? "blood-utilities.csv" :
       updates ? "blood-updates.csv" :

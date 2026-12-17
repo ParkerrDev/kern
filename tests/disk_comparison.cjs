@@ -102,7 +102,7 @@ for (const [group, file, count, note] of [
 }
 const previous = JSON.parse(fs.readFileSync("bench/cli-utilities.json")).medians;
 const lookup = JSON.parse(fs.readFileSync("bench/cli-lookup.json")).medians;
-const typed = JSON.parse(fs.readFileSync("bench/cli-typed.json"));
+const typed = JSON.parse(fs.readFileSync("bench/cli-recheck.json"));
 const latest = typed.medians;
 const allKeys = ["literal", "matching", "lines", "alternatives", "files", "compressed", "default",
   "unrestricted", "paths", "jpg", "links", "suffix", "empty", "apparent", "name", "sorted", "project",
@@ -113,7 +113,7 @@ for (const group of ["previous", "lookup", "walk", "utilities", "summary"]) {
   get("blood-rows").handlers.change();
   const keys = group === "walk" ? allKeys.slice(6, 13) : group === "summary" ? ["literal", "empty", "apparent", "project", "sum"] : allKeys;
   assert.equal(get("blood-csv").href, group === "previous" ? "blood-utilities.csv" :
-    group === "lookup" ? "blood-lookup.csv" : "blood-typed.csv");
+    group === "lookup" ? "blood-lookup.csv" : "blood-recheck.csv");
   assert.equal(location.searchParams.get("rows"), group === "summary" ? null : group);
   for (const metric of ["wall", "cpu", "rss"]) {
     control.value = metric;
@@ -123,7 +123,7 @@ for (const group of ["previous", "lookup", "walk", "utilities", "summary"]) {
     if (group === "walk") assert.match(get("pair-note").textContent, /of 7 commands.*395,600.*72 comparisons/);
     if (group === "previous") assert.match(get("pair-note").textContent, /Build f68054e/);
     if (group === "lookup") assert.match(get("pair-note").textContent, /Build 92c0e3c/);
-    if (group === "utilities") assert.ok(get("pair-note").textContent.includes("Build " + typed.revision.slice(0, 7)));
+    if (group === "utilities") assert.ok(get("pair-note").textContent.includes("Build " + typed.revision.slice(0, 8)));
     assert.doesNotMatch(get("pair-note").textContent, /external zstd|fixed text/);
     const digits = metric === "rss" ? 0 : 2;
     for (const [i, key] of keys.entries()) {

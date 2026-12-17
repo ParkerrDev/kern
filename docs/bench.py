@@ -11,7 +11,7 @@ import tempfile
 import zipfile
 
 KIT = "b777801e43fb08bdfce69fe69b77e23274be578d0222eb998fa0e251721c013c"
-NATIVE = "6823520545c5e359f1a719f9a9c9b26b11638b8574cb60d5b4e5f6c0e2908835"
+NATIVE = "e0b63a471f64574caa64de8444415c421dba8b1b7ce0f2e13f6d10ada0bf1b7a"
 
 
 def install(root, name, digest):

@@ -33805,7 +33805,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "42b5ad14b77fc835f51cd2602e13e2eeae66c31c1719ec625a43cc49bdeb1bda"
+      "sha256": "20fb8e43d4b8eeb1e5a550284061160cf7404e634f94803b5891a25fc647f0f9"
     },
     "network": {
       "label": "Transfer client limits",
@@ -38705,7 +38705,7 @@
     "distance": {
       "label": "Levenshtein regression",
       "path": "evaluation/distance/README.md",
-      "sha256": "b95e4b0ee1d01828a06a3ef929f55882f38c32c80df07cad0e5e38a14c7417f0"
+      "sha256": "a067821ce715a7adf88936b2b16aaeb15bf196f966f5044eff832c427fd0e897"
     },
     "distanceBuilds": {
       "label": "Exploratory warm builds of 15 programs",
@@ -40240,7 +40240,7 @@
     "pairTests": {
       "label": "Pair coverage and proof invalidation tests",
       "path": "tests/pair_distance.py",
-      "sha256": "f489e338f0a88dd401a6deeb6992d7e72b141f32f2b84a71330cbe8a8efdec5b"
+      "sha256": "88c3f666ea5820192e1bdc113c1b32aa8e71800102f0072145fea31b8aee15fb"
     },
     "pairStudy": {
       "label": "Nine-program edit distance study",
@@ -40910,7 +40910,7 @@
     "bloodScaleUI": {
       "label": "Time and memory selector checks",
       "path": "tests/disk_comparison.cjs",
-      "sha256": "bee25c3d54f029ee5a1e239756e37dcbe8e00637837c3ecd99af6a5b013672e5"
+      "sha256": "62015a5d532cbcf4639ecd81c91274d1ffa7fe2d7f82bddfea0079cd25cab4b7"
     },
     "bloodSettled": {
       "label": "Subtree totals and worker traffic against bdu",

@@ -33,15 +33,20 @@ const race = require("../docs/race.js");
 // The three homepage links summarize different experiments.
 const home = fs.readFileSync(path.join(docs, "index.html"), "utf8");
 const leaders = race.rows(metalRace.field, "large", "ms");
-assert.equal(leaders[0].name, "Metal");
+assert.equal(leaders.length, 22);
 assert.equal(languages.winner(leaders.map(entry => entry.value)), leaders[0].value);
-assert.ok(home.includes(leaders[0].value.toFixed(2) + " <small>ms</small>"));
-const pairs = metalRace.field.large.pairs.toLocaleString("en-US");
-assert.ok(home.includes("Fastest of " + leaders.length + " on " + pairs + " word pairs"));
+const index = JSON.parse(fs.readFileSync(path.join(docs,"matched-data.js"),"utf8").split(" = ")[1].trim().slice(0,-1));
+assert.ok(home.includes(index.ranks.Metal + " <small>/ " + Object.keys(index.ranks).length + "</small>"));
+assert.ok(!home.includes("Fastest of"));
+for (const size of ["large","small"]) {
+  const control = metalRace.field.control[size];
+  assert.ok(home.includes('data-control="' + size + '"'));
+  for (const t of Object.values(control.ms)) assert.ok(home.includes(t.toFixed(2)));
+}
 assert.ok(home.includes(metalData.metrics.Metal.bytes + " <small>bytes</small>"));
 const cli = Object.values(metalData.bloodUtilities.scores);
-assert.ok(cli.every(item => item.Metal.wall < item.Blood.wall));
-assert.ok(home.includes(cli.length + " <small>/ " + cli.length + "</small>"));
+const faster = cli.filter(item => item.Metal.wall < item.Blood.wall).length;
+assert.ok(home.includes(faster + " <small>/ " + cli.length + "</small>"));
 
 for (const query of ["?compare=C++", "?compare=C%2B%2B"]) {
   assert.equal(languages.peerName(new URLSearchParams(query)), "C++");
@@ -114,5 +119,16 @@ assert.equal(points[3].better.length, 3);
 assert.equal(points[1].beaten, 1);
 const field = Object.values(metalRace.field.cases).map(({name, large}) => ({name, x: large.ms, y: large.rss}));
 const frontier = standings.pareto(field).filter(p => !p.better.length);
-assert.deepEqual(new Set(frontier.map(row => row.name)), new Set(["Metal", "Mk SIMD", "Mk scalar"]));
+// Sweep the measured costs independently. No implementation is guaranteed a place.
+const expectedFrontier = new Set();
+let best = Infinity;
+for (const time of [...new Set(field.map(p => p.x))].sort((a,b) => a-b)) {
+  const same = field.filter(p => p.x === time);
+  const memory = Math.min(...same.map(p => p.y));
+  if (memory < best) {
+    for (const point of same) if (point.y === memory) expectedFrontier.add(point.name);
+    best = memory;
+  }
+}
+assert.deepEqual(new Set(frontier.map(row => row.name)), expectedFrontier);
 console.log("Checked language marks, unique wins, coverage, weights, ties and Pareto dominance.");

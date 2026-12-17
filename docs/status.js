@@ -84,10 +84,11 @@ function populate(report) {
   fields.forEach(el => el.addEventListener("input", render));
   render();
   function selectGoals() {
-    if (location.hash !== "#goals") return;
-    $("group").value = "goals";
+    if (location.hash !== "#goals" && location.hash !== "#inventory") return;
+    $("group").value = location.hash === "#goals" ? "goals" : "targets";
     $("find").value = $("state").value = "";
     render();
+    $("inventory").scrollIntoView({block:"start"});
   }
   fetch("goals.json").then(response => {
     if (!response.ok) throw Error("Project goals unavailable");

@@ -10,10 +10,10 @@
   <title>Project status · Metal</title>
   <meta name="description" content="Inspect the requirements, cases and evidence behind Metal’s first milestone and research targets.">
   <link rel="icon" href="mark.svg?v=183f61e9228e">
-  <link rel="stylesheet" href="site.css?v=8f3486ad06b6">
-  <link rel="stylesheet" href="status.css?v=fd385b788beb">
+  <link rel="stylesheet" href="site.css?v=2ac304393c1e">
+  <link rel="stylesheet" href="status.css?v=2a7916b4ef5c">
   <script defer src="languages.js?v=00ee14b65684"></script>
-  <script defer src="status.js?v=8fcbaa9e1dfb"></script>
+  <script defer src="status.js?v=40618fd0be1e"></script>
   <link rel="stylesheet" href="finish.css?v=3e6575430da6">
   <script defer src="finish.js?v=c5ec498d81c2"></script>
 </head>
@@ -21,18 +21,15 @@
   <a class="skip" href="#content">Skip to content</a>
   <header class="container">
     <a class="brand" href="./"><img src="mark.svg?v=183f61e9228e" alt="" width="32" height="32">Metal</a>
-    <nav aria-label="Main"><a href="./#example">Example</a><a href="./#benchmarks">Benchmarks</a>
-      <a class="github" href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation"><img src="logos/github.svg" alt="" width="20" height="20">Source</a>
-    </nav>
+    <nav aria-label="Main"><a href="leaderboard.html">Language Index</a><a href="research.html">Research</a></nav>
   </header>
   <main class="container" id="content">
     <div class="status-heading">
-    <div class="eyebrow"><i></i>Contract 0.1.0 <b>/</b> M0 open</div>
-    <h1>Project <span>status.</span></h1>
-    <p>Scoring hasn’t started. The contract lists 18 targets for the first milestone and 11 research targets. The <a href="#goals">project goals</a> also cover the Rune rewrite, desktop platforms and compact formats. The <a href="./#benchmarks">public measurements</a> remain exploratory.</p>
+      <!-- inventory:begin --><div class="eyebrow"><i></i>Contract 0.1.0 <b>/</b> M0 open</div><h1>Project <span>status.</span></h1><p>Local benchmarks track development. Independent scoring requires the contract’s hardware and verification checks. <a href="#inventory">Browse requirements</a> or <a href="#goals">see project goals</a>.</p><div class="totals"><span><strong>0</strong>Scored runs</span><span><strong>18</strong>Milestone targets</span><span><strong>11</strong>Research targets</span><span><strong>15</strong>Open goals</span></div><!-- inventory:end -->
     </div>
     <aside class="updates" aria-labelledby="updates-title">
-      <h2 id="updates-title" class="label"><time datetime="2026-12-16">16 December 2026</time> · Local checks</h2>
+      <!-- updates:begin --><h2 id="updates-title" class="label">Local results · <time datetime="2026-12-17">17 Dec 2026</time> UTC</h2><p><a href="leaderboard.html">Language Index</a> · 42 implementations, 96 matched programs and 32,256 timed launches. Build 71b81862. <strong>Metal took less time than C.</strong> The median Metal/C ratio was 0.753×. The simultaneous 95% interval ran from 0.730× to 0.810×. A ratio below 1 favors Metal.</p><p><a href="research.html#compiler">Compiler checks</a> · 7,104 word claims per target and 8,042 counterexamples replayed across both targets.</p><p><a href="research.html#utilities">Metal vs Blood</a> · Metal had a lower median elapsed time on 24 of 24 commands. Adjusted 95% intervals favored Metal on 24. <a href="research.html">All research</a></p><!-- updates:end -->
+      <details class="past"><summary>Earlier local checks and downloads</summary>
       <p>Two local, unscored studies on Linux x86-64 found different tradeoffs. Metal’s <a href="./#json-escapes">JSON decoder</a> finished ahead of Blood in 1,731 of 1,740 pairs, but grew by 1,560 bytes. The <a href="./#palindrome-counts">palindrome counter</a> beat short.c at 256 inputs and trailed it at 4,096. <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/measurements.md">Results and source data</a></p>
       <p>Metal matched <a href="./#rune-visibility">Rune’s visibility and tooltip decisions</a> across 3,387 reports and 19,622 frames on x86-64. Emulated Arm64 covered every eighth scene. <a href="https://github.com/ParkerrDev/metal-lang/tree/master/rune/intersect#limits">Threshold limits</a></p>
       <p>Metal proved all 60 <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/language.md#when-two-conditions-choose-the-same-branch">conditional laws</a> locally, up from 24. Z3 rejected all 60 incorrect variants.</p>
@@ -46,8 +43,9 @@
         <a href="recent.json" download>Download JSON</a>
         <a href="https://github.com/ParkerrDev/metal-lang/blob/master/docs/word-replay.md#two-register-arithmetic">Replay the predictor proof</a>
       </div>
+      </details>
     </aside>
-    <div class="filters">
+    <div class="filters" id="inventory">
       <label>Inventory
         <select id="group">
           <option value="targets">Targets</option>

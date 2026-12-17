@@ -4,6 +4,8 @@
 
 The Language Index combines time, peak memory and source length for the same programs. The original timing study measures how long a new process takes to answer a fixed batch on one host. Startup and loading code can dominate this test. A service, warmed-up interpreter, numerical library or parallel application needs a different experiment.
 
+The [research page](https://metal-lang.org/research) separates matched programs from the mixed-algorithm word-pair race, utility replays and synthesis experiments. The [status page](https://metal-lang.org/status) counts independent acceptance runs from the contract ledger. A local index score cannot change that count.
+
 ## Sort the leaderboard
 
 Choose **Index score**, **Speed**, **Startup**, **CPU time**, **Memory** or **Tokens**. Select the same column again to reverse it. The sort menu also lets you choose a tokenizer. On a phone use the arrow beside the menu. The best measurement keeps rank 1 in either direction, even when you filter by name. Select an implementation for its three component scores and the overall elapsed comparison with C. Use the arrows at the end of a row for a head-to-head comparison.
@@ -49,6 +51,8 @@ Run from the repository root. With the normal Metal development environment, **m
 make site
 make site-check
 ```
+
+On refresh, the site checks the native timer and packaged tools against the selected edition. It rebuilds the packaged Metal program from the generated source when its digest changes, then checks the executable against the measured build before updating the installer. The Go package keeps its documented path-stripped build. An incompatible tool or program stops publication.
 
 To collect a new edition 2 result, choose an available logical CPU on a Linux x86-64 measurement host. The following command uses CPU 2 as an example. It builds the compiler, collects both sessions, imports the complete archive, then refreshes both sites. The run directory under build is unique. Publication to a live server remains a separate release step.
 

@@ -23,6 +23,7 @@ from evaluation.cli.joint import export as joint_comparisons
 from evaluation.cli.utilities import DESIGN as utilities_study
 from evaluation.cli.lookup import DESIGN as lookup_study
 from evaluation.cli.typed import DESIGN as typed_study
+from evaluation.cli.recheck import DESIGN as current_study
 from evaluation.cli.thresholds import study as threshold_study
 from evaluation.cli.field_pairs import study as field_pair_study
 from evaluation.cli.words import export as word_comparisons
@@ -572,8 +573,10 @@ def main():
     result["bloodJoint"], joint_sheet = joint_comparisons()
     result["bloodPrevious"], utilities_sheet = joint_comparisons(utilities_study)
     result["bloodLookup"], lookup_sheet = joint_comparisons(lookup_study)
-    result["bloodUtilities"], typed_sheet = joint_comparisons(typed_study)
-    result["bloodRevision"] = typed_study.revision[:7]
+    result["bloodTyped"], typed_sheet = joint_comparisons(typed_study)
+    result["bloodUtilities"], current_sheet = joint_comparisons(current_study)
+    result["bloodRevision"] = current_study.revision[:8]
+    result["bloodHost"] = json.loads(current_study.archive.read_bytes())["conditions"]
     result["bloodThresholds"], threshold_sheet = threshold_study.export()
     result["bloodFieldPairs"], pair_sheet = field_pair_study.export()
     result["bloodWords"], word_sheet = word_comparisons()
@@ -633,6 +636,7 @@ def main():
                          (Path("docs/blood-utilities.csv"), utilities_sheet),
                          (Path("docs/blood-lookup.csv"), lookup_sheet),
                          (Path("docs/blood-typed.csv"), typed_sheet),
+                         (Path("docs/blood-recheck.csv"), current_sheet),
                          (Path("docs/blood-thresholds.csv"), threshold_sheet),
                          (Path("docs/blood-field-pairs.csv"), pair_sheet),
                          (Path("docs/blood-words.csv"), word_sheet),

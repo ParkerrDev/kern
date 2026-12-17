@@ -134,6 +134,28 @@ class Publication(unittest.TestCase):
     def setUpClass(cls):
         cls.data, cls.history = latest(reversed(sorted(RUNS.glob("*.json.gz"))))
 
+    def test_status_and_research_use_the_current_receipts(self):
+        from .pages import read_script
+        from .research import inventory, render
+
+        field = read_script("race-data.js")["field"]
+        payload = read_script("matched-data.js")
+        revision = self.data["revision"][:8]
+        for filename in ("status.html", "research.html"):
+            status = filename == "status.html"
+            page = (SITE / filename).read_text()
+            self.assertEqual(render(page, payload, status=status), page)
+            self.assertIn(revision, page)
+            self.assertIn(f"{payload['measured']:,} timed launches", page)
+            if status:
+                self.assertIn(inventory(), page)
+            else:
+                for size in ("large", "small"):
+                    for value in field["control"][size]["ms"].values():
+                        self.assertIn(f"{value:.2f}", page)
+                self.assertIn(f"{field['control']['large']['cells']:,}", page)
+                self.assertIn(f"{field['control']['large']['blocks']:,}", page)
+
     def test_incomplete_or_corrupt(self):
         for field, value in ((-1, "0" * 64), (4, 0), (3, "extra"), (2, 0)):
             with self.subTest(field=field):
@@ -296,6 +318,8 @@ class Publication(unittest.TestCase):
             self.assertEqual(
                 set(native["entries"]), {"Metal", "C", "ZeroLang", "Go", "Blood (bawk)"}
             )
+            self.assertEqual(native["revision"], self.data["revision"])
+            self.assertEqual(native["entries"]["Metal"], self.data["entries"]["Metal"])
             for lang, info in native["entries"].items():
                 self.assertEqual(sha(kit.read("native/" + LANGS[lang])), info["tool"])
                 self.assertEqual(info["sources"], self.data["entries"][lang]["sources"])

@@ -2331,7 +2331,7 @@ class Pilot(unittest.TestCase):
         with self.assertRaises(ValueError):
             fields.verify(b"b\t3\na\t2\n", "project", expected)
 
-    def check_directory_build(self, current, previous, group, table, changed):
+    def check_directory_build(self, current, previous, group, table, changed, source_changes=None):
         from evaluation.cli import joint, listing
         study = json.loads(current.archive.read_bytes())
         earlier = json.loads(previous.archive.read_bytes())
@@ -2342,7 +2342,7 @@ class Pilot(unittest.TestCase):
             self.assertEqual(study[field], earlier[field])
         for field in ("sources", "binaries"):
             self.assertEqual(set(study[field]), set(earlier[field]))
-            expected = changed if field == "binaries" else {"lfind"}
+            expected = changed if field == "binaries" else (source_changes or {"lfind"})
             self.assertEqual({k for k, v in study[field].items() if v != earlier[field][k]}, expected)
         self.assertEqual([k for k, c in study["commands"].items() if c["Blood"][0] == "/bfd"],
                          list(listing.KEYS))
@@ -2368,8 +2368,19 @@ class Pilot(unittest.TestCase):
         sys.path.insert(0, ".")
         self.addCleanup(sys.path.pop, 0)
         from evaluation.cli import lookup, typed, utilities
-        self.check_directory_build(typed.DESIGN, lookup.DESIGN, "bloodUtilities",
+        self.check_directory_build(typed.DESIGN, lookup.DESIGN, "bloodTyped",
                                    "docs/blood-typed.csv", set(utilities.PROGRAMS))
+
+    def test_current_utility_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import recheck, typed, utilities
+        changed = set(utilities.PROGRAMS)
+        self.check_directory_build(recheck.DESIGN, typed.DESIGN, "bloodUtilities",
+                                   "docs/blood-recheck.csv", changed, changed)
+        study = json.loads(recheck.DESIGN.archive.read_bytes())
+        self.assertEqual(study["conditions"]["acceptance"], "NOT_RUN")
+        self.assertEqual(study["compiler"], "50ecf3f68ac7c0bbc9ace53e073a4333ede642dbb86449f1f81e65f67f925397")
 
     def test_blood_utility_replay(self):
         sys.path.insert(0, ".")
@@ -2835,6 +2846,7 @@ class Pilot(unittest.TestCase):
                            "field.js", "player.js", "launch.js", "site.js", "data.js", "workloads.js", "standings.js", "charts.js", "search.js",
                            "bank.js", "sprint.css", "sprint.js", "picker.js", "metal-1760.webp", "polish.js", "measurements.js"),
             "bank/index.html": ("../site.css", "../bank.js", "../mark.svg"),
+            "research.html": ("site.css", "status.css", "research.css", "mark.svg"),
             "status.html": ("site.css", "status.css", "mark.svg", "languages.js", "status.js"),
             "web/index.html": ("../site.css", "web.css", "demo.mjs", "../mark.svg"),
             "leaderboard.html": ("leaderboard.css", "mark.svg", "languages.js", "matched-data.js", "matched-pairs.js", "index-math.js", "leaderboard.js"),

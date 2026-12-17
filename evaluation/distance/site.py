@@ -7,7 +7,7 @@ from statistics import median
 import sys
 
 from evaluation.stats.timings import rank
-from . import builds, focus, oriented
+from . import builds, control, focus, oriented
 from .inputs import digest
 from .paired import FIXTURES, ROUNDS, VARIANTS, WORD_SOURCES, WORD_VARIANTS, analyze
 
@@ -45,7 +45,11 @@ def field():
     for row in report["cases"].values():
         # Only process time, CPU time and peak memory were collected here.
         row.update(build=[], bytes=None, tokens=None)
-    return summarize(report)
+    data = summarize(report)
+    data["control"] = control.summarize(json.loads(control.REPORT.read_bytes()), control.FIELD.read_bytes())
+    data["revision"] = report["revision"]
+    data["finished"] = report["finished"]
+    return data
 
 
 def paired(report, archive, words=False):

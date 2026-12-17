@@ -7,7 +7,9 @@
   const results = document.getElementById("site-results");
   const empty = dialog.querySelector("p");
   const links = [
-    ["Agent setup", "#start"], ["Try a proof", "#example"], ["Compare languages", "#compare"],
+    ["Agent setup", "#start"], ["Try a proof", "#example"], ["Head to head", "leaderboard.html#compare"], ["Pareto frontier", "leaderboard.html#pareto"],
+    ["Assembly vs Metal · Edit distance", "#distance"], ["Research", "research.html"],
+    ["Run the benchmarks", "leaderboard.html#run"],
     ["Language Index", "leaderboard.html"], ["Acceptance ledger", "status.html"],
     ["WebAssembly demo", "web/index.html"], ["Language guide", document.getElementById("guide").href]
   ];

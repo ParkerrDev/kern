@@ -44,15 +44,16 @@ def check_rules(work):
     need([x["name"] for x in manifest["declarations"]]==names,"helper inventory")
     need(all(not x["closure"] and not x["direct"] for x in manifest["declarations"]),"assumptions")
     script = subprocess.check_output([KERN,"smt",prefix],timeout=10)
-    # Keep checking the exact historical script for the 36-query study.
-    # The current compiler discharges two guards locally per positive
-    # constant divisor (64 once and 2 twice).
+    # Replay both earlier solver scripts. Range analysis now discharges seven
+    # additional overflow guards for stripes and the two pair_slot branches.
     old = (MODULE.parent/"history/dispatch.smt2").read_bytes()
     histories = [
         (old, reuse.PLAN["queries"], (5,29,33),
          "7f12372c0bb1998b21eac1166d8bb716ec2ea8fa4d3921a035157268f0d7e7f3"),
-        (script, 30, (3,23,27),
+        ((MODULE.parent/"history/dispatch-30.smt2").read_bytes(), 30, (3,23,27),
          "9c5275f873ac50b4f480d9a744657939b466377302784ad2588cee20c483eda4"),
+        (script, 23, (2,16,20),
+         "90235f3acf647eb47a0f4a892673cf85dd5f2a4b333b61e76da0cb5352cca7b3"),
     ]
     for data, count, witnesses, pin in histories:
         need(sha256(data).hexdigest()==pin,"review solver script")

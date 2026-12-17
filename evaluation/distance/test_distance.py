@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from .inputs import FILES, SRC, expected, oracle
-from . import builds, focus
+from . import builds, control, focus
 from .site import REPORT, add_builds, spreadsheet, summarize, paired
 from .paired import analyze, VARIANTS, WORD_VARIANTS
 
@@ -28,6 +28,41 @@ def interval(cell, digits):
 
 
 class Distance(unittest.TestCase):
+    def test_balanced_algorithm_controls(self):
+        raw = control.FIELD.read_bytes()
+        original = json.loads(control.REPORT.read_bytes())
+        result = control.summarize(original, raw)
+        for size, cells, blocks in (("large", 227982515, 3662775), ("small", 44238515, 723831)):
+            self.assertEqual((result[size]["cells"], result[size]["blocks"]), (cells, blocks))
+        orders = list(control.schedule())[1:]
+        for start in range(0, control.ROUNDS, 4):
+            cycle = orders[start:start+4]
+            self.assertTrue(all(set(position) == set(control.KEYS) for position in zip(*cycle)))
+            self.assertEqual({pair for row in cycle for pair in itertools.pairwise(row)},
+                             set(itertools.permutations(control.KEYS, 2)))
+        def fresh():
+            return json.loads(control.REPORT.read_bytes())
+        for change in ("warmup", "lost", "wrong", "ordering", "negative", "stale"):
+            with self.subTest(change=change):
+                data = fresh()
+                row = data["lists"]["input.txt"]
+                if change == "warmup":
+                    row["blocks"][0]["row"]["ms"] *= 1000
+                    self.assertEqual(control.summarize(data, raw), result)
+                    continue
+                if change == "lost":
+                    row["blocks"].pop()
+                elif change == "wrong":
+                    row["output"] = "0" * 64
+                elif change == "ordering":
+                    row["blocks"][2] = dict(reversed(row["blocks"][2].items()))
+                elif change == "negative":
+                    row["blocks"][1]["row"]["ms"] = -1
+                else:
+                    data["field"] = "0" * 64
+                with self.assertRaises(ValueError):
+                    control.summarize(data, raw)
+
     def test_published_tables(self):
         text = (SRC / "README.md").read_text()
         runtime = json.loads(builds.RUNTIME.read_bytes())

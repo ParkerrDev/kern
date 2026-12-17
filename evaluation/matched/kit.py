@@ -2,8 +2,10 @@
 
 import io
 import json
-from pathlib import Path
+import subprocess
+import tempfile
 import zipfile
+from pathlib import Path
 
 from .build import HERE, sha
 from .catalog import SITE
@@ -37,13 +39,63 @@ def sources():
         yield path.as_posix(), path.read_bytes()
 
 
-def outputs():
+def native_kit(raw, batch):
+    """Bind the local runner to the selected edition without trusting imported code."""
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        manifest = json.loads(archive.read("native/manifest.json"))
+        if manifest["meter"] != batch["meter"]:
+            raise ValueError("refresh the native timer for this edition")
+        for name, info in manifest["entries"].items():
+            published = batch["entries"][name]
+            if name == "Go":
+                # The distributed Go build removes local absolute paths.
+                if any(info[k] != published[k] for k in ("sources", "version")):
+                    raise ValueError("refresh the portable Go executable")
+            elif name != "Metal" and info != published:
+                raise ValueError("refresh the native kit for " + name)
+        metal = batch["entries"]["Metal"]
+        if (
+            manifest["revision"] == batch["revision"]
+            and manifest["entries"]["Metal"] == metal
+        ):
+            return raw
+        image = archive.read("native/kn")
+        if sha(image) != metal["tool"]:
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                source = root / "Suite.kn"
+                source.write_bytes(files("Metal")["Suite.kn"].encode())
+                binary = root / "suite"
+                subprocess.run(
+                    ["./kern", "build", source, "--io", "--opt", "-o", binary],
+                    check=True,
+                )
+                image = binary.read_bytes()
+        if sha(image) != metal["tool"] or sha(image) != metal["artifact"]:
+            raise ValueError(
+                "rebuild the measured Metal compiler before publishing the kit"
+            )
+        manifest["entries"]["Metal"] = metal
+        manifest["revision"] = batch["revision"]
+        changes = {
+            "native/kn": image,
+            "native/manifest.json": (json.dumps(manifest, indent=2) + "\n").encode(),
+        }
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as out:
+            for entry in archive.infolist():
+                content = changes.get(entry.filename)
+                out.writestr(entry, archive.read(entry) if content is None else content)
+        return buf.getvalue()
+
+
+def outputs(batch):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as archive:
         for name, content in sources():
             archive.writestr(zipfile.ZipInfo(name), content)
     source = buf.getvalue()
-    native = (SITE / "bench-linux.zip").read_bytes()
+    native = native_kit((SITE / "bench-linux.zip").read_bytes(), batch)
     with zipfile.ZipFile(io.BytesIO(native)) as archive:
         meta = json.loads(archive.read("native/manifest.json"))
         if sha(archive.read("native/meter")) != meta["meter"]:
@@ -56,6 +108,7 @@ def outputs():
             ):
                 raise ValueError("local kit mismatch for " + name)
     installer = (HERE / "installer.py").read_text()
+    yield SITE / "bench-linux.zip", native
     yield SITE / "bench-kit.zip", source
     yield (
         SITE / "bench.py",
