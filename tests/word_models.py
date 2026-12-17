@@ -797,9 +797,16 @@ class WordModels(unittest.TestCase):
             self.assertTrue(x < 0 and x & 1)
 
     def test_nested_formulas(self):
+        self.nested_formulas(1337418, {"valid": 243, "E34": 735, "E35": 763, "empty": 59})
+
+    def test_nested_work_limit(self):
+        self.nested_formulas(8635514, {"valid": 242, "E34": 726, "E35": 784,
+                                       "empty": 47, "forwarded_valid": 1})
+
+    def nested_formulas(self, seed, expected):
         # Truth tables over all eight assignments to three independent
         # bits. Bit k of each table is its result on assignment k.
-        rng = random.Random(1337418)
+        rng = random.Random(seed)
         masks = (1, 1 << 31, -LIMIT)
         atoms = [(f"(bit(x,{mask})!=0)", table)
                  for mask, table in zip(masks, (0xaa, 0xcc, 0xf0), strict=True)]
@@ -838,8 +845,8 @@ class WordModels(unittest.TestCase):
                     self.assertEqual((result.returncode, event["code"]), (1, "E40"))
                     script = invoke(self.work, self.cross, "smt", self.src, *flags).stdout
                     self.assertEqual(self.forwarded.read_bytes(), script)
-                    outcome = "forwarded_bad" if bad else "forwarded_valid"
-                    counts[cpu][outcome if allowed else "empty"] += 1
+                    self.assertFalse(bad, src)
+                    counts[cpu]["forwarded_valid" if allowed else "empty"] += 1
                     continue
                 self.assertTrue(allowed, src)
                 self.assertEqual(result.returncode, int(bool(bad)), src)
@@ -853,9 +860,34 @@ class WordModels(unittest.TestCase):
                 self.assertTrue(bad & (1 << k), src)
                 counts[cpu][event["code"]] += 1
         for cpu in PORTS:
-            self.assertEqual(counts[cpu], {"valid": 222, "E34": 644, "E35": 677,
-                                           "forwarded_bad": 177, "forwarded_valid": 21,
-                                           "empty": 59})
+            self.assertEqual(counts[cpu], expected, (seed, cpu, counts[cpu]))
+
+    def test_repeated_differences(self):
+        # The OR makes the whole path search consider all six requirements.
+        parts = [f"bit(x,{1 << k})!=0" for k in range(6)]
+        prefix = "law repeat_mask(x,y) req (x==x || y==y) && " + " && ".join(parts)
+        for cpu in PORTS:
+            flags = ("--target", cpu)
+            for duplicate in parts:
+                self.check(f"{prefix} && {duplicate} = bit(x,63)!=0", *flags, *LOCAL)
+            # An unmatched seventh difference must still fall back, including
+            # a changed input, mask, operator or right operand.
+            for other in ("bit(y,1)!=0", "bit(x,64)!=0", "bor(x,1)!=0", "bit(x,1)!=2"):
+                self.fallback(f"{prefix} && {other} = bit(x,63)!=0", *flags)
+            # Equal operands in a signed comparison are not a disequality.
+            # Reusing its slot could discard the requirement on bit 0.
+            mixed = ("law mixed(x) req bit(x,1)>=0 && bit(x,1)!=0 = bit(x,1)==1")
+            self.check(mixed, *flags, *LOCAL)
+            for first, second in ((1, 1 << 31), (-LIMIT, 1), (2, -LIMIT)):
+                a, b = (f"bit(x,{mask})!=0" for mask in (first, second))
+                for body in (f"{a} && {b}", f"{b} && {a}"):
+                    src = f"law need_flags(x) req {a} = {body}"
+                    event = self.check(src, *flags, status=1)
+                    self.assertEqual(event["code"], "E34")
+                    x = parse_model(event["model"])["x"]
+                    self.assertNotEqual(x & first, 0)
+                    self.assertEqual(x & second, 0)
+                    self.check(f"law both_flags(x) req {a} && {b} = {body}", *flags, *LOCAL)
 
     def test_boolean_choice_limit(self):
         # A balanced formula reaches the choice limit before the parser

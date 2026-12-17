@@ -281,6 +281,9 @@ def render(page, data, status=False):
         (
             f'<p>The <a href="{SOURCE}docs/word-checks.md#independent-checks">word checker</a> handles disjunctions, Boolean comparisons and integer and Boolean conditionals. '
             f"The test suite compares {claims:,} claims per target with an independent bit-vector model and replays {replays:,} counterexamples across both targets. "
+            f'A separate <a href="{SOURCE}docs/word-checks.md#repeated-differences">truth table test</a> checked 1,800 nested formulas per target. '
+            "Metal proved 243, returned 1,498 counterexamples and sent 59 with impossible premises to the solver. "
+            "In a second sample of the same size, one valid law still exhausted the work budget. "
             "This checks the modeled operations. It does not verify the entire compiler.</p>"
         ),
     )

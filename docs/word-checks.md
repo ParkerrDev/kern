@@ -404,24 +404,69 @@ impossible requirements retained the original solver script. A balanced
 test found a witness on its first path with 64 choices and forwarded the
 unchanged script at 65. The shared work budget can stop a search sooner.
 
-A second test generates 1,800 nested formulas, including double negation
-in a requirement before the conclusion introduces OR. It evaluates each
-formula on all eight assignments to the three tested bits. On each
-target the compiler proved 222 cases and returned 644 E34 and 677 E35
-counterexamples. Each witness selected a failing row in the truth table.
-The checker forwarded 198 cases with satisfiable requirements. The
-truth tables found 21 valid claims and 177 with counterexamples among
-them. For example, this law fails at 1 and still needs the external solver.
+The disjunction change added 146 bytes of text to the cross compiler.
+
+## Repeated differences
+
+If the low bit of a number is set, must bit 31 also be set? Try 1.
 
 ```metal
 law pair_flags(x) req bit(x,1)!=0 = bit(x,1)!=0 && bit(x,2147483648)!=0
 ```
 
-Another 59 had impossible requirements. Every forwarded script matched
-the original byte for byte.
+The [previous compiler](https://github.com/ParkerrDev/metal-lang/commit/4153c6d3040e27f02ca11a9c68c41c205a953a21)
+sent this law to the external solver. Its proposed input failed replay.
+The [checker](../src/bitwise.s) now searches for a failure of either
+part under the same required differences. Metal reports E34 locally.
+The input in the diagnostic must have bit 0 set and bit 31 clear.
 
-The cross compiler gained 146 bytes of text. These checks are local and
-unscored. Independent evaluation and timing remain open.
+A second problem was charging for the same difference several times.
+An assertion on a search path can now reuse a difference with the same
+right operand and the same left operand, or a second AND of the same
+two operand slots in the same order. The search still has six slots.
+Changing the mask, input, operation or right operand can require another
+slot. Signed comparisons keep their own slots. Each integer selection
+still pays for its guard. The [tests](../tests/word_models.py) check
+six different masks followed by a repeat of each in turn. They also
+check that a seventh distinct test retains the original solver script.
+
+[Lean](../proofs/WordWitness.lean) proves that removing a repeated
+constraint preserves feasibility when both have the same initial and
+final requirements and agree at every position along every admissible
+path. This assumes that the assembly code identifies such pairs correctly.
+
+The [nested test](../tests/word_models.py) generates 1,800 formulas with
+a fixed seed. It evaluates each formula on all eight assignments to
+bits 0, 31 and 63. Results were the same on native x86-64 and the
+AArch64 target. Each count below is per target.
+
+| Outcome | [4153c6d3](https://github.com/ParkerrDev/metal-lang/commit/4153c6d3040e27f02ca11a9c68c41c205a953a21) | With both changes |
+| --- | ---: | ---: |
+| Proofs | 222 | 243 |
+| Failed laws (E34) | 644 | 735 |
+| Failed impossibility claims (E35) | 677 | 763 |
+| Sent to solver with satisfiable premises | 198 | 0 |
+| Sent to solver with impossible premises | 59 | 59 |
+
+Each counterexample selected a failing row. Every previously local
+verdict stayed the same. All 59 impossible requirements still reached
+the solver byte for byte.
+
+The first test uses seed 1337418. A second seed (8635514) exposed a
+remaining limit. Of another 1,800 formulas per target, Metal proved
+242 locally and returned 726 E34 and 784 E35 counterexamples. It
+forwarded 47 impossible cases and one valid law that exhausted the
+work budget. All 48 scripts matched the originals. The two samples
+are separate from the bit-vector comparison below.
+
+```sh
+make -j1 metal cross build/kernfmt
+python3 -B tests/word_models.py WordModels.test_nested_formulas WordModels.test_nested_work_limit WordModels.test_repeated_differences
+python3 -B tests/word_proofs.py
+```
+
+The cross compiler gained another 149 bytes of text. These checks are
+local and unscored. Independent evaluation and timing remain open.
 
 ## Independent checks
 

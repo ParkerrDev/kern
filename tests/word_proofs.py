@@ -100,7 +100,7 @@ class WordProof(unittest.TestCase):
         evidence = invoke(ROOT, *lean, "-o", self.work / "WordWitness.olean",
                           "proofs/WordWitness.lean", env=env)
         for name in ("feasible", "separate", "guarded", "paired", "pick_bits", "cover",
-                     "bitmap_cover", "signed_order", "ordered_path",
+                     "bitmap_cover", "signed_order", "ordered_path", "repeated_difference",
                      "Branches.complete_scan", "Branches.next_path", "Branches.Formula.checked",
                      "Branches.Formula.checked_conditional", "Branches.Formula.equivalent", "Branches.select_word",
                      "Branches.checked_word", "Branches.peak_byte"):

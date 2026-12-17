@@ -392,6 +392,15 @@ o_word_check:
     mov ecx,offset .Lw_and
     jmp .Lw_slot
 .Lw_if:
+    # A premise may need a different bit to witness each difference.
+    # Search for one failed conjunct under all of those premises.
+    cmp qword ptr [o_guard_count],0
+    je 2f
+    cmp rsi,offset o_code
+    jb 2f
+    cmp qword ptr [rsi+16],offset o_and
+    je .Ls_start
+2:
     cmp qword ptr [rdi],0
     jge 1f
     # A short-circuited operand may ask whether a nested word fits.
@@ -1033,6 +1042,38 @@ o_shift: .quad 0
     ret
 .Ls_distinct:
     mov rdi,[o_guard_count]
+    # Repeated tests on this path need only one witness. Match the
+    # same right operand and two identical operands of a word AND.
+    # Each integer selection retains its own guard charge.
+    cmp qword ptr [r13+16],offset o_assert
+    jne 2f
+    mov rdx,rdi
+1:  test edx,edx
+    jz 2f
+    dec edx
+    bt [o_diff_only],rdx
+    jnc 1b
+    cmp [o_right+rdx*8],rcx
+    jne 1b
+    mov rsi,[o_left+rdx*8]
+    cmp rsi,rax
+    je 3f
+    cmp rsi,offset o_code
+    jb 1b
+    cmp rax,offset o_code
+    jb 1b
+    cmp qword ptr [rsi+16],offset o_band
+    jne 1b
+    cmp qword ptr [rax+16],offset o_band
+    jne 1b
+    mov r9,[rsi+24]
+    cmp [rax+24],r9
+    jne 1b
+    mov r9,[rsi+32]
+    cmp [rax+32],r9
+    jne 1b
+3:  ret
+2:
     cmp edi,O_DIFFS
     jae o_fallback
     bts [o_diff_only],rdi

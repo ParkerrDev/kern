@@ -456,6 +456,41 @@ theorem ordered_path (strict settled : BitVec k) (positions : List (List (Move k
         refine ⟨(win, lose), ok, ?_, path, rest, ?_⟩ <;> intro i <;>
           specialize holds i <;> simp [inOrder] at holds ⊢ <;> grind
 
+/- The assembly search can store one difference for two occurrences.
+   On every admissible path they must win and lose at the same bits.
+   Settled and strict state must also agree. A signed comparison cannot
+   be merged with a difference just because its operands match. -/
+private theorem same_moves (strict : BitVec k) (i j : Fin k)
+    (last : strict[i] = strict[j]) (path : List (Move k))
+    (same : ∀ m ∈ path, m.1[i] = m.1[j] ∧ m.2[i] = m.2[j]) :
+    inOrder i strict path ↔ inOrder j strict path := by
+  induction path with
+  | nil => simp only [inOrder, last]
+  | cons m tail ih =>
+    have head := same m (by simp)
+    have rest := ih (fun p h => same p (List.mem_cons_of_mem _ h))
+    simp only [inOrder, head.1, head.2, rest]
+
+theorem repeated_difference (strict settled : BitVec k) (positions : List (List (Move k)))
+    (keep drop : Fin k) (different : keep ≠ drop)
+    (last : strict[keep] = strict[drop]) (first : settled[keep] = settled[drop])
+    (same : ∀ path, ChoicePath path positions →
+      ∀ m ∈ path, m.1[keep] = m.1[drop] ∧ m.2[keep] = m.2[drop]) :
+    possible strict settled positions ↔
+      ∃ path, ChoicePath path positions ∧
+        ∀ i : Fin k, i ≠ drop → settled[i] = true ∨ inOrder i strict path := by
+  rw [ordered_path]
+  constructor
+  · rintro ⟨path, ok, sat⟩
+    exact ⟨path, ok, fun i _ => sat i⟩
+  · rintro ⟨path, ok, sat⟩
+    refine ⟨path, ok, ?_⟩
+    intro i
+    by_cases h : i = drop
+    · rw [h, ← first, ← same_moves strict keep drop last path (same path ok)]
+      exact sat keep different
+    exact sat i h
+
 /- A leaf is a complete conjunction after making all required choices.
    Its proposition says that one assignment satisfies that conjunction.
    Forks need not have equal depths on the two sides. -/
@@ -752,3 +787,4 @@ end Kern.WordProof
 #print axioms Kern.WordProof.Branches.peak_byte
 #print axioms Kern.WordProof.Branches.Formula.checked_conditional
 #print axioms Kern.WordProof.Branches.Formula.equivalent
+#print axioms Kern.WordProof.repeated_difference
