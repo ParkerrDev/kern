@@ -37,17 +37,17 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Metal tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Metal is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
-## Replay on 16 December 2026
+## Replay on 17 December 2026 UTC
 
 [Raw measurements](../../bench/cli-recheck.json) · [All 72 comparisons](../../docs/blood-recheck.csv) · [Earlier build](../../docs/blood-typed.csv)
 
-The [new run](recheck.py) rebuilds the five Metal utilities at `71b81862`. It keeps the type-restricted study’s inputs, commands, flags, timer, answers and Blood binaries. The implementation may differ between tools. These 24 tasks stay separate from the matched index. The first two blocks warm up each program. The next 60 count toward medians and simultaneous intervals. The observation recorded CPU, I/O and memory pressure, CPU and GPU throttling, and monitoring costs over 10% of one core. The local study has no independent score.
+The [new run](recheck.py) rebuilds the five Metal utilities at `01bd4902`. It keeps the type-restricted study’s inputs, commands, flags, timer, answers and Blood binaries. The implementation may differ between tools. These 24 tasks stay separate from the matched index. The first two blocks warm up each program. The next 60 count toward medians and simultaneous intervals. The raw file lists the observed host conditions. This run recorded CPU and I/O pressure, CPU and GPU throttling and monitoring overhead above 10% of one core. The local study has no independent score.
 
 Prepare the pinned fixtures and tools as above. Keep the detailed host report private. Substitute two available logical CPUs.
 
 ```sh
 mkdir -p build/recheck/frozen
-git archive 71b81862 Makefile src native utilities | tar -xf - -C build/recheck/frozen
+git archive 01bd4902 Makefile src native utilities | tar -xf - -C build/recheck/frozen
 make -j1 -C build/recheck/frozen slop
 nice -n 12 taskset -c 24,25 python3 -B -m evaluation.observe run -o build/recheck/host.json -- \
   python3 -B -m evaluation.cli.recheck --frozen build/recheck/frozen build/recheck/run.json

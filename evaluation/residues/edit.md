@@ -43,8 +43,9 @@ For 160 edit-distance inputs, its [median CPU time](https://github.com/ParkerrDe
 was 1.347 ms, behind C at 0.742 ms and ahead of Go at 2.415 ms,
 ZeroLang at 4.052 ms and Blood's bawk at 312.043 ms. It also lost to C
 on elapsed time, 2.109 ms to 0.899 ms. The shared host recorded pressure
-and throttling. The new code needs fresh matched timings and independent
-evaluation. The leaderboard still reports the earlier run.
+and throttling. The [latest matched run](https://metal-lang.org/leaderboard?kernel=edit#matched)
+reports the current costs separately. Differences between sessions cannot
+isolate the impact of this change. Independent evaluation remains open.
 
 ## Checks and limits
 

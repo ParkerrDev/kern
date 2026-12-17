@@ -156,6 +156,36 @@ class Publication(unittest.TestCase):
                 self.assertIn(f"{field['control']['large']['cells']:,}", page)
                 self.assertIn(f"{field['control']['large']['blocks']:,}", page)
 
+                for name in ("Metal", "C", "Go", "ZeroLang", "Blood (bawk)", "Python"):
+                    cost = payload["tasks"]["edit"][name]
+                    self.assertIn(
+                        f'<th scope="row">{name}</th><td>{cost[0]:.3f}</td>'
+                        f'<td>{cost[1]:.3f}</td><td>{cost[3]:,.0f}</td>',
+                        page,
+                    )
+        home = (SITE / "index.html").read_text()
+        self.assertIn('id="race-toggle"', home)
+        self.assertIn('href="research.html#assembly"', home)
+        self.assertNotIn('class="control-grid"', home)
+        self.assertNotIn("Why the gap with assembly?", home)
+
+    def test_clamp_replay(self):
+        from bench.clamp_study import load, validate
+        from .pages import read_script
+
+        report = load()
+        site = read_script("data.js")
+        self.assertEqual(site["clampStudy"]["revision"], report["revision"])
+        self.assertEqual(site["metrics"]["Kern"]["bytes"], report["results"]["Kern"]["elf_bytes"])
+        for field in ("build_ms", "run_us", "rss_at_output_kib"):
+            short = copy.deepcopy(report)
+            short["results"]["Kern"][field].pop()
+            with self.assertRaises(ValueError):
+                validate(short)
+        del report["results"]["Kern"]
+        with self.assertRaises(ValueError):
+            validate(report)
+
     def test_incomplete_or_corrupt(self):
         for field, value in ((-1, "0" * 64), (4, 0), (3, "extra"), (2, 0)):
             with self.subTest(field=field):
@@ -269,7 +299,7 @@ class Publication(unittest.TestCase):
                 self.assertEqual(float(row["holm_p"]), result["adjusted"])
         for filename in ("leaderboard.html", "index.html"):
             page = (SITE / filename).read_text()
-            self.assertIn("96 programs. 42 implementations.", page)
+            self.assertIn("96 programs. 42 implementations.", page.replace("<span>", "").replace("</span>", ""))
             self.assertIn(
                 "matched-data.js?v="
                 + sha((SITE / "matched-data.js").read_bytes())[:12],

@@ -10,12 +10,12 @@
   <title>Language Index · Programming language benchmarks</title>
   <meta name="description" content="The Language Index ranks implementations by time, peak memory and source tokens on matched programs. See the Pareto frontier and run the benchmarks locally.">
   <link rel="icon" href="index-mark.svg?v=f9ec76a495a2">
-  <link rel="stylesheet" href="leaderboard.css?v=6a9743b4c975">
+  <link rel="stylesheet" href="leaderboard.css?v=ebb03234f95c">
   <script defer src="languages.js?v=00ee14b65684"></script>
-  <script defer src="matched-data.js?v=64358dda0a18"></script>
-  <script defer src="matched-pairs.js?v=fe73028eb3b4"></script>
+  <script defer src="matched-data.js?v=578ebf0bd2c3"></script>
+  <script defer src="matched-pairs.js?v=c7405b2afa3e"></script>
   <script defer src="index-math.js?v=d410e185058e"></script>
-  <script defer src="leaderboard.js?v=3f10753f15a3"></script>
+  <script defer src="leaderboard.js?v=0ac536cddd93"></script>
   <script defer src="picker.js?v=c6fdab74be7f"></script>
   <link rel="stylesheet" href="finish.css?v=3e6575430da6">
   <script defer src="finish.js?v=c5ec498d81c2"></script>
@@ -47,7 +47,7 @@
   <noscript>Enable JavaScript for comparisons or <a href="matched-overall.csv">download the results</a>.</noscript>
   <section id="matched" aria-labelledby="matched-title">
     <div class="split heading" id="run">
-      <div><!-- matched:begin --><h1 id="matched-title">Overall leaderboard</h1><p>96 programs. 42 implementations. <span>Edition 2 · <time datetime="2026-12-17">Dec 17, 2026</time> UTC · Metal 71b81862</span></p><!-- matched:end --></div>
+      <div><!-- matched:begin --><h1 id="matched-title">Overall leaderboard</h1><p>96 programs. 42 implementations. <span>Edition 2 · <time datetime="2026-12-17T00:40+00:00">Dec 17, 2026 00:40</time> UTC · Metal 01bd4902</span></p><!-- matched:end --></div>
       <button type="button" class="btn primary" aria-expanded="false" aria-controls="run-panel" id="run-open"><svg><use href="#terminal"/></svg>Run locally</button>
     </div>
     <div id="run-panel" hidden>
@@ -57,8 +57,8 @@
       <div class="switch"><label><input type="checkbox" id="full"> Full field</label><a href="https://github.com/ParkerrDev/metal-lang/tree/master/evaluation/matched#run-on-your-machine">Requirements and source</a></div>
     </div>
     <div class="study-line">
-      <span>Same algorithm and inputs for every implementation. <a href="#match-method" id="study-link">How it’s scored</a></span>
-      <a href="research.html#assembly">Why the assembly race is separate</a>
+      <span>Same algorithms and inputs. One shared machine.</span>
+      <a href="#match-method" id="study-link">Scoring and data</a>
     </div>
     <div class="tools">
       <div class="search">
@@ -73,8 +73,11 @@
       </div>
       <a class="btn" href="matched-overall.csv" download title="Download overall results"><svg><use href="#download"/></svg>CSV</a>
     </div>
-    <p id="rank-note" class="small" aria-live="polite"></p>
-    <div class="tablebox">
+    <div class="rank-guide">
+      <p id="rank-note" class="small" aria-live="polite"></p>
+      <button type="button" id="reset-view" hidden>Reset view</button>
+    </div>
+    <div class="tablebox standings-box">
       <table id="standings" aria-label="Ranked implementations" aria-describedby="rank-note"><thead></thead><tbody></tbody></table>
       <button type="button" id="more" aria-expanded="false" aria-controls="standings"></button>
       <p id="no-match" role="status" hidden>No matches. Try another language or version.</p>
@@ -93,7 +96,7 @@
   </section>
   <section id="pareto" aria-labelledby="pareto-title">
     <div class="split heading">
-      <div><h2 id="pareto-title">Pareto frontier</h2><p>Lower left is better. A frontier entry has no rival with a lower cost on one axis and an equal or lower cost on the other.</p></div>
+      <div><h2 id="pareto-title">Pareto frontier</h2><p>Lower left is better. Each point on the frontier offers a tradeoff. No other entry matches or beats both costs while improving at least one.</p></div>
       <div class="axes"><label>X<select id="axis-x"></select></label><label>Y<select id="axis-y"></select></label></div>
     </div>
     <div class="plot-grid">
@@ -116,12 +119,14 @@
     <div id="verdict" aria-live="polite"></div>
     <div class="tablebox"><table id="pair-table" aria-label="Costs, lower is better"></table></div>
     <p id="pair-note" class="small"></p>
+    <details id="pair-method"><summary>How to read this comparison</summary><p id="pair-method-note"></p></details>
     <details id="breakdown"><summary>Elapsed time by family</summary><table id="family-table"></table></details>
   </section>
 </main>
 <footer class="wrap split">
   <a href="index-archive.html#directory">Language directory and earlier studies</a>
   <a href="research.html">Research</a>
+  <a href="status.html">Project status</a>
   <a href="#matched">Back to top <svg><use href="#up"/></svg></a>
 </footer>
 </body>

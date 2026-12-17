@@ -130,7 +130,30 @@ tbody tr:hover{background:var(--pale)}
 #more,#no-match{display:block;width:100%;text-align:center;padding:14px;font-weight:550;border-top:1px solid var(--line);font-size:13px}
 #more{color:var(--blue)}
 #more:hover{background:var(--pale)}
-#rank-note{margin:0 0 12px}
+.rank-guide{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;justify-content:space-between;margin-bottom:12px}
+#reset-view{font-size:13px;color:var(--blue);font-weight:550;margin:-9px 0;padding:9px 0}
+#reset-view:is(:hover,:focus-visible){text-decoration:underline}
+#reset-view:active,.btn:active,#reverse:active{opacity:.7}
+.components{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 22px;max-width:570px;margin:12px 0 7px;font-size:13px}
+.components>div{display:grid;grid-template-columns:1fr auto;align-items:end;gap:5px}
+.components dd{margin:0;font-weight:650}
+.components .track{display:block;grid-column:1/-1;width:100%;height:5px}
+.components .track i{display:block;background:var(--blue);height:100%}
+.row-detail a{display:inline-block;margin-top:5px}
+#pair-method p{font-size:14px;max-width:80ch;margin:8px 0}
+@media(max-width:560px){
+  .components{gap:9px}
+  .components>div{display:flex;align-items:start;flex-direction:column}
+  .components dt{font-size:11px}
+  .components dd{margin-top:auto}
+}
+@media(min-width:761px){
+  .standings-box{overflow:visible}
+  #standings thead th{position:sticky;top:66px;z-index:1;box-shadow:0 1px var(--line)}
+  #standings thead th:first-child{border-top-left-radius:var(--radius)}
+  #standings thead th:last-child{border-top-right-radius:var(--radius)}
+  #standings .entry{scroll-margin-top:120px}
+}
 #plot-note,#pair-note{margin-top:12px}
 .pair-score{margin-top:10px;font-size:13px;font-weight:540}
 .pair-score strong{font-size:25px;letter-spacing:-.04em;margin-right:4px}
@@ -303,7 +326,6 @@ footer a{gap:4px}
 }
 
 .study-line{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;margin-top:16px;color:var(--soft);font-size:13px}
-.study-line span a{white-space:nowrap;margin-left:3px}
 .study-line+.tools{margin-top:16px}
 #match-method #method-body p{display:grid;grid-template-columns:140px 1fr;gap:6px 18px;border-top:1px solid var(--line);padding-top:12px;margin-bottom:12px;max-width:110ch}
 #method-body strong{font-weight:580;color:var(--ink)}

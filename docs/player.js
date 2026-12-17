@@ -7,6 +7,29 @@
   const sizes = document.querySelectorAll("[data-size]");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let size = "large";
+  let paused = false;
+  let visible = true;
+  const lanes = el("lanes");
+  const toggle = el("race-toggle");
+
+  function playback() {
+    lanes.classList.toggle("paused", paused || !visible || document.hidden);
+    toggle.textContent = paused ? "Resume" : "Pause";
+    toggle.setAttribute("aria-label", toggle.textContent + " race");
+  }
+
+  toggle.onclick = () => {
+    paused = !paused;
+    playback();
+  };
+  document.addEventListener("visibilitychange", playback);
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      playback();
+    }).observe(lanes);
+  }
+
 
   function lane(row, duration, maximum, winner, minimum) {
     const item = document.createElement("li");
@@ -34,7 +57,7 @@
     }
     track.append(runner);
     item.append(icon, name, value, track);
-    el("lanes").append(item);
+    lanes.append(item);
   }
 
   function render() {
@@ -48,13 +71,11 @@
     metric.value = options.some(o => o.value === choice) ? choice : "ms";
     const entries = distanceRace.rows(data, size, metric.value);
     const field = source.value === "field";
-    const elapsed = field && metric.value === "ms";
-    for (const panel of document.querySelectorAll("[data-control]")) {
-      panel.hidden = !elapsed || panel.dataset.control !== size;
-    }
-    el("race-result").hidden = elapsed;
-    const animate = !field && !motion.matches && ["ms", "cpu", "build", "buildCpu"].includes(metric.value);
-    const factor = 240 / entries[0].value;
+    const animate = !motion.matches && ["ms", "cpu", "build", "buildCpu"].includes(metric.value);
+    // One time scale for every lane. A slower program takes proportionally longer.
+    const factor = 520 / entries[0].value;
+    toggle.hidden = !animate;
+    el("race-scope").hidden = !field;
     const metallang = entries.find(row => row.key === "kern");
     const winner = languages.winner(entries.map(row => row.value));
     const pairs = data[size].pairs.toLocaleString("en-US");
@@ -64,20 +85,21 @@
       button.setAttribute("aria-pressed", button.dataset.size === size);
       button.disabled = !input;
     }
-    const log = field && entries[0].value > 0 && entries.at(-1).value > entries[0].value;
+    const log = !animate && field && entries[0].value > 0 && entries.at(-1).value > entries[0].value;
     el("race-heading").textContent = title + " · " + entries.length + " programs" +
       (log ? " · Log scale" : "");
     languages.label(el("race-result"), metallang.name, metallang.name + "  " + metallang.label);
-    el("race-result").classList.toggle("winner", !field && metallang.value === winner);
-    el("race-method").textContent = (input ? pairs + " word pairs. " : "") +
-      (source.value === "field" ? `All ${entries.length} outputs matched. Three launches per program give a rough ordering. These results do not count toward the Language Index.` :
-      source.selectedOptions[0].textContent + ". Results from a separate study.");
+    el("race-result").classList.toggle("winner", metallang.value === winner);
+    el("race-method").textContent = field
+      ? `${pairs} pairs. All ${entries.length} programs gave the same answers.`
+      : (input ? pairs + " pairs · " : "") + source.selectedOptions[0].textContent + " · Earlier study";
     el("race-csv").href = distanceRace.files[source.value] + ".csv";
-    el("race-note").textContent = (log ? "Lower values sit farther left. Equal distances show equal ratios. " : animate ? "One crossing per run. All lanes use the same time scale. " : "Shorter bars are better. ") +
+    el("race-note").textContent = (log ? "Lower values are farther left. " : animate ? "Faster runs cross sooner. " : "Shorter bars are better. ") +
       (["bytes","tokens"].includes(metric.value) ? "" : "Median of " + data.rounds + " runs · ") +
-      data.model + " · Linux" + (field ? " · " + data.finished.slice(0,10) + " UTC" : " · Earlier study");
-    el("lanes").replaceChildren();
-    for (const row of entries) lane(row, animate ? row.value * factor : 0, entries.at(-1).value, field ? null : winner, log ? entries[0].value : 0);
+      data.model + " · Linux" + (field ? " · " + data.finished.slice(0,10) + " UTC · " + data.revision.slice(0,8) : "");
+    lanes.replaceChildren();
+    playback();
+    for (const row of entries) lane(row, animate ? row.value * factor : 0, entries.at(-1).value, winner, log ? entries[0].value : 0);
   }
 
   source.onchange = metric.onchange = render;

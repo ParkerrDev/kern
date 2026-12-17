@@ -2380,7 +2380,7 @@ class Pilot(unittest.TestCase):
                                    "docs/blood-recheck.csv", changed, changed)
         study = json.loads(recheck.DESIGN.archive.read_bytes())
         self.assertEqual(study["conditions"]["acceptance"], "NOT_RUN")
-        self.assertEqual(study["compiler"], "50ecf3f68ac7c0bbc9ace53e073a4333ede642dbb86449f1f81e65f67f925397")
+        self.assertEqual(study["compiler"], "fb0c80ff46edc5daadbf9672677172802378ee93c1755bb0f35e20517f6c84d4")
 
     def test_blood_utility_replay(self):
         sys.path.insert(0, ".")

@@ -29,7 +29,7 @@ const standings = (() => {
     const performance = [
       ["process", "time", "us"], ["rss", "memory", "KiB"], ["build", "build", "ms"], ["bytes", "bytes", "B"]
     ];
-    measures("Programs", "Original clamp", entries(data.metrics), performance);
+    measures("Programs", "Clamp pilot", entries(data.metrics), performance);
     for (const [task, runs] of entries(data.matched))
       measures("Programs", task, entries(runs), performance);
     for (const task of ["induction", "sequences", "sets"]) {

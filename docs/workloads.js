@@ -235,7 +235,7 @@ const workloadGroups = (() => {
       notes.push("Matched times include launch. The " + encoding + " file count includes the driver and all " +
         Object.keys(matchedData.tasks).length + " functions. Open a timing row for uncertainty against C.");
     }
-    if (name === "Zero") notes.push("ZeroLang 0.3.4 used release-fast in the matched study and the tiny profile for the original clamp test. The newer machine-code format needs a separate comparison.");
+    if (name === "Zero") notes.push("ZeroLang 0.3.4 used release-fast in the matched study and the tiny profile for the clamp pilot. The newer machine-code format needs a separate comparison.");
     if (name === "Blood (bawk)") notes.push("The Blood interpreter executes the same AWK file as GNU Awk. Native Blood compiler results are unavailable.");
     if (covered.Proofs.has(name)) {
       for (const [key, file, label] of proofs) {
@@ -252,7 +252,7 @@ const workloadGroups = (() => {
         const recent = unit && hasRun;
         const data = recent ? runs : unit ? metalData.metrics : counts;
         const guide = recent ? "measurements.md#three-programs" :
-          unit ? "measurements.md#original-clamp-benchmark-pilot" : "tokens.md";
+          unit ? "measurements.md#clamp-replay" : "tokens.md";
         const title = recent ? label.replace("Clamp", program.selectedOptions[0].text) : label;
         add(title, "https://github.com/ParkerrDev/metal-lang/blob/master/docs/" + guide,
           data["Metal"][key], data[name][key], unit, digits);

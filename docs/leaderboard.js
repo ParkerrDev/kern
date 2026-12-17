@@ -117,7 +117,7 @@
     "We left out one family at a time and reranked the full field. " +
       (changed.length ? "Only these ranks changed. " + changed.map(([n,[lo,hi]])=>label(n)+" "+(lo===hi?lo:lo+" to "+hi)).join(", ")+". " : "All ranks held. ") +
       "These ranges describe sensitivity to workload selection. The statistical tests and intervals below apply only to elapsed time.",
-    run.finished.slice(0,10) + " UTC · " + data.model + " · Linux CPU " + data.cpu + ". " +
+    run.finished.slice(0,16).replace("T"," ") + " UTC · " + data.model + " · Linux CPU " + data.cpu + ". " +
       (flags.length ? "Recorded " + flags.join(", ") + "." : ""),
     data.measured.toLocaleString("en-US") + " timed launches in two sessions. Each program uses the same algorithm and shuffled batch of " +
       data.batch + " inputs across implementations. Each answer is checked. One warmup and four measured blocks per program per session, reversing the order in pairs. No outliers removed.",
@@ -130,7 +130,7 @@
   ];
   if (data.startup) {
     const info=data.startup, risks=conditions(info.host);
-    methods.splice(4,0,info.finished.slice(0,10)+" UTC. The same builds ran the zeros program with one input (123) and printed 28. Time includes launch, calculation, output and exit. We averaged the medians of two sessions of "+info.blocks+" timed launches per entry, after one warmup each. Each shuffled order was followed by its reverse. This separate probe has no index weight."+(risks.length?" Recorded "+risks.join(", ")+".":""));
+    methods.splice(4,0,info.finished.slice(0,16).replace("T"," ")+" UTC. The same builds ran the zeros program with one input (123) and printed 28. Time includes launch, calculation, output and exit. We averaged the medians of two sessions of "+info.blocks+" timed launches per entry, after one warmup each. Each shuffled order was followed by its reverse. This separate probe has no index weight."+(risks.length?" Recorded "+risks.join(", ")+".":""));
     const link=node("a","Startup trials");
     link.href="matched-startup/"+raw;
     link.download="";
@@ -180,7 +180,7 @@
   let encoding=[measure.value,query.get("tokenizer")].find(v=>data.encodings.includes(v)) || data.encodings[0];
   const labels={index:"Index score",elapsed:"Speed",startup:"Startup",cpu:"CPU time",memory:"Memory"};
   const explanations={
-    index:"Higher is better. Time, peak memory and source tokens count equally. C scores 50. Startup is separate.",
+    index:"Higher is better. Time, memory and tokens each count for one third. C scores 50.",
     elapsed:"Speed is elapsed time per batch of "+data.batch+" inputs, including launch. Lower is better.",
     cpu:"CPU time includes user and system time per batch. Lower is better.",
     memory:"Peak resident memory per process, in KiB. Lower is better.",
@@ -226,8 +226,19 @@
     const cell=row.insertCell();
     cell.colSpan=columns().length+3;
     cell.append(node("strong",label(n)+" · "+version(n)));
-    if (points) cell.append(node("p","Index components out of 100 · Time "+points[1].toFixed(2)+
-      " · Memory "+points[2].toFixed(2)+" · Source "+points[3].toFixed(2)));
+    if (points) {
+      const parts=node("dl",undefined,"components");
+      for (const [i,category] of ["Time","Memory","Source tokens"].entries()) {
+        const part=node("div");
+        const track=node("span",undefined,"track");
+        const fill=node("i");
+        fill.style.width=points[i+1]+"%";
+        track.append(fill);
+        part.append(node("dt",category),node("dd",points[i+1].toFixed(2)),track);
+        parts.append(part);
+      }
+      cell.append(parts,node("small","Each score is out of 100. Higher is better. Startup is listed separately."));
+    }
     if (!workload.value && data.tests[n]) {
       const test=data.tests[n];
       cell.append(node("p","Elapsed time vs C · "+ratio(test.ratio)+" median family ratio · 95% interval "+
@@ -247,10 +258,12 @@
     const order=eligible.sort((a,b)=>(direction==="asc"?1:-1)*(value(a,key)-value(b,key)) || (a<b?-1:a>b?1:0));
     const term=find.value.toLowerCase().trim();
     const matches=order.filter(n=>selection?n===selection:matchesLanguage(n,term));
+    const visible=expanded ? matches : matches.slice(0,limit);
+    if (!visible.includes(openEntry)) openEntry="";
     const rows=$("standings").tBodies[0];
     rows.replaceChildren();
     headings();
-    for (const n of expanded ? matches : matches.slice(0,limit)) {
+    for (const n of visible) {
       const row=rows.insertRow();
       row.className="entry-row";
       row.insertCell().textContent=ranks.get(n);
@@ -304,11 +317,12 @@
     more.textContent=expanded ? "Show top " + limit : "Show all " + matches.length + " implementations";
     more.setAttribute("aria-expanded",String(expanded));
     $("no-match").hidden=matches.length>0;
+    $("reset-view").hidden=!find.value && !scope && key==="index" && direction==="desc" && encoding===data.encodings[0];
     const missing=names.length-order.length;
     $("rank-note").textContent=(missing ? missing+" unavailable. " : "")+description(key)+
-      (term?" Search preserves ranks.":"");
-    $("table-help").textContent="Select an implementation for score details"+(scope?"":" and elapsed intervals")+
-      ". Tokens use "+encoding+".";
+      (term?" "+matches.length+(matches.length===1?" match.":" matches.")+" Search preserves ranks.":"");
+    $("table-help").textContent="Select a name for the score breakdown"+(scope?".":" and the timing interval against C.")+
+      " Tokens use "+encoding+".";
   }
   function sortBy(key,reverse=false) {
     direction=reverse ? (direction==="asc"?"desc":"asc") : defaultDirection(key);
@@ -319,7 +333,11 @@
     renderStandings();
   }
   $("reverse").onclick=()=>sortBy(measure.value,true);
-  $("more").onclick=()=>{expanded=!expanded;renderStandings();};
+  $("more").onclick=()=>{
+    expanded=!expanded;
+    renderStandings();
+    if (!expanded) $("standings").scrollIntoView({block:"nearest"});
+  };
   let selection=focus;
   const searchResults=$("search-results"), searchBox=find.parentElement;
   let candidates=[], cursor=-1;
@@ -404,6 +422,16 @@
   };
   searchMark();
 
+  $("reset-view").onclick=()=>{
+    workload.value=find.value=selection=openEntry="";
+    encoding=data.encodings[0];
+    expanded=false;
+    hideSearch();
+    searchMark();
+    update({group:"",kernel:"",q:"",focus:""});
+    sortBy("index");
+    measure.focus({preventScroll:true});
+  };
   measure.onchange=()=>sortBy(measure.value);
   workload.onchange=()=>{
     const key=workload.value;
@@ -583,20 +611,23 @@
       bar.style.width=n/families.length*100+"%";
       balance.append(bar);
     }
-    const verdict=test.direction==="uncertain" ? "Elapsed time was inconclusive" :
-      label((test.direction==="lower")!==reverse?a:b)+" had lower elapsed time";
+    const verdict=test.direction==="uncertain" ? "No clear difference in elapsed time" :
+      label((test.direction==="lower")!==reverse?a:b)+" took less time";
     const detail=node("p");
     detail.append(node("strong",verdict+". "),label(a)+" / "+label(b)+" · "+ratio(estimate)+
-      " median family ratio · 95% interval "+interval(bounds)+" · Holm p = "+test.adjusted.toPrecision(3)+
-      (test.ties?" · "+test.ties+" tied":""));
+      " median time ratio · 95% interval "+interval(bounds)+(test.ties?" · "+test.ties+" tied":""));
     $("verdict").replaceChildren(summary,balance,detail);
     const headings=["Measure",label(a),label(b),"Ratio"];
     table("pair-table",headings,metrics.map((metricName,i)=>[metricName,overallCost(a,i),overallCost(b,i),i]));
     table("family-table",["Family",...headings.slice(1)],families.map(f=>[f,data.families[f][a][0],data.families[f][b][0],0]));
-    $("pair-note").textContent="All "+count+" programs. "+(data.startup?"Startup uses one fixed input. ":"")+"The table divides typical costs. The interval above uses paired family ratios and accounts for all "+
-      matchedPairs.length+" exploratory pairs."+
+    $("pair-note").textContent="All "+count+" programs. Lower costs are better. A ratio below 1 favors "+label(a)+"."+
       ([a,b].includes("Blood (bawk)")?" Blood’s bawk runs AWK source. This measures the interpreter.":"")+
       ([a,b].includes("ZeroLang")?" ZeroLang uses its archived 0.3.4 source compiler.":"");
+    $("pair-method-note").textContent="The chart counts the "+families.length+" families. The time ratio is the median of the family ratios. "+
+      "The table divides typical costs across families, so its ratio can differ. "+
+      (data.startup?"Startup uses one fixed input. ":"")+
+      "The simultaneous interval and Holm adjustment cover "+matchedPairs.length+" exploratory pairs. "+
+      "Adjusted p = "+test.adjusted.toPrecision(3)+". The index score has no significance test.";
   }
   function changePair() {
     renderPair();
@@ -625,6 +656,7 @@
   window.addEventListener("scroll",current,{passive:true});
   window.addEventListener("hashchange",()=>{
     if (location.hash==="#match-method") $("match-method").open=true;
+    if (location.hash==="#run" && $("run-panel").hidden) $("run-open").click();
   });
   current();
 })();

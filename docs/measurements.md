@@ -1,8 +1,8 @@
 # Measurements
 
-[Counting unequal bytes](../evaluation/residues/edit.md) in edit distance took 23.2% fewer x86-64 instructions and 47.3% fewer AArch64 instructions across 53,081 comparisons. Each equal pair cost one extra x86-64 instruction. Both Metal builds passed all 3,840 answers per target. These local QEMU counts cover only the comparison and update. They are unscored. The earlier CPU and elapsed-time losses to C remain open.
+[Counting unequal bytes](../evaluation/residues/edit.md) in edit distance took 23.2% fewer x86-64 instructions and 47.3% fewer AArch64 instructions across 53,081 comparisons. Each equal pair cost one extra x86-64 instruction. Both Metal builds passed all 3,840 answers per target. These local QEMU counts cover only the comparison and update. They are unscored. See [the latest matched edit-distance results](https://metal-lang.org/leaderboard?kernel=edit#matched) for whole-program timings against C and the rest of the field.
 
-[Reusing the quotient](../evaluation/residues/factors.md) saved one x86-64 division on each successful factor test. Across 40 inputs per program, the inner loops executed 133 divisions instead of 220 for totient and 148 instead of 242 for distinct prime factors. The compiler gained 410 text bytes and the suite shrank by 136 bytes. These local QEMU counts are unscored. The earlier totient elapsed-time loss to C and ZeroLang remains open.
+[Reusing the quotient](../evaluation/residues/factors.md) saved one x86-64 division on each successful factor test. Across 40 inputs per program, the inner loops executed 133 divisions instead of 220 for totient and 148 instead of 242 for distinct prime factors. The compiler gained 410 text bytes and the suite shrank by 136 bytes. These local QEMU counts are unscored. See [the latest matched totient results](https://metal-lang.org/leaderboard?kernel=totient#matched) for whole-program timings.
 
 [Adding two table entries](../evaluation/residues/indexed.md) reduced median paired CPU time for integer partitions by 32.7% at 160 inputs and 27.0% at 1,280. On the larger batch Metal still used 1.51 times as much CPU as C and took 1.6% longer than Go. Both sizes used less CPU than ZeroLang and Blood’s bawk. These are local, unscored observations on a shared Linux x86-64 machine under pressure and throttling. The [original leaderboard inputs](matched.csv) are unchanged.
 
@@ -24,7 +24,9 @@ Both studies are local and unscored. Both recorded CPU pressure and throttling. 
 
 [Rebuilding after a proof edit](session.md#timing-the-edit) took 10.479 ms at the median with incremental checking and 34.000 ms with an ordinary session. Including startup and the first check, those medians were 43.807 ms and 67.344 ms. The [seven changes](incremental.csv) include an unchanged build and an early helper edit where neither mode had a clear lead. [Raw trials](../bench/incremental.json) · [Method](../evaluation/builds/README.md#incremental-proof-checks)
 
-[The latest 24-command replay](blood-architecture.md#type-restricted-size-queries) compared five Metal utilities with five Blood tools. Metal had the lower median in all 72 comparisons. All 72 simultaneous 95% intervals favored Metal. The empty-file search took 321.56 ms for Metal and 358.29 ms for Blood at the median. The adjusted ratio interval was 0.850 to 0.943. [Download the table](blood-typed.csv) or inspect the [previous build](blood-architecture.md#deferred-directory-lookups).
+[The current replay](https://metal-lang.org/research#utilities) compares five Metal utilities with five Blood tools. See the [current medians and simultaneous intervals](blood-recheck.csv) and [launch samples](../bench/cli-recheck.json). Each update uses the full set of 24 commands and adjusts for all 72 comparisons together.
+
+[An earlier 24-command replay](blood-architecture.md#type-restricted-size-queries) compared five Metal utilities with five Blood tools. Metal had the lower median in all 72 comparisons. All 72 simultaneous 95% intervals favored Metal. The empty-file search took 321.56 ms for Metal and 358.29 ms for Blood at the median. The adjusted ratio interval was 0.850 to 0.943. [Download the table](blood-typed.csv) or inspect the [previous build](blood-architecture.md#deferred-directory-lookups).
 
 [Metal and Blood](blood-architecture.md) compares the five released tools and lists the remaining performance gaps. [Download the earlier 72 results](blood-joint.csv) or see the [60-round follow-up on three close searches](blood-tail.csv), the [original medians](blood.csv), the separate [six-command search replay](blood-search.csv) and [directory and disk results](blood-followups.csv).
 
@@ -328,6 +330,27 @@ python3 -B -m evaluation.builds.order
 ```
 
 The last command validates and analyzes the archived observations. The [collection command](../evaluation/builds/order.py) reconstructs the compiler used for the pilot in a temporary directory and writes a fresh record with its own driver hash.
+
+## Clamp replay
+
+The homepage uses the [latest checked run](../bench/clamp-recheck.json).
+The date, compiler revision and observed host conditions travel with the raw
+measurements. This small program limits one input to the range 0 through 100.
+The timer includes process startup and output. The memory column samples
+resident memory when the program writes its answer. Neither the timing nor
+the memory sample enters the Language Index.
+
+Run `make compare` with the full pilot toolchain installed. From the same
+clean checkout, use the host log printed at the end to refresh the site.
+
+```sh
+python3 -m bench.clamp_study "$HOST_LOG" "$(git rev-parse HEAD)"
+make site
+make site-check
+```
+
+The importer checks the output digest, every trial, the field of implementations
+and the token counts. The process log stays local.
 
 ## Original clamp benchmark pilot
 

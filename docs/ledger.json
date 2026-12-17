@@ -40360,7 +40360,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "1358f0c5908dfe4b2da448ced890ee68d44561ff8a62f16b9fc97e53eda172d4"
+      "sha256": "bf6984e9f9dadce2fc75eca7bfb1239a21cf7abdff10cf88fe187794805d05a7"
     },
     "codecABI": {
       "label": "Native decoder buffer layouts and bounds",

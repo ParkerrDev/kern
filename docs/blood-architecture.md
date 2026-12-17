@@ -1,6 +1,8 @@
 # Metal and Blood
 
-[All 24 commands](https://parkerrdev.github.io/metal-lang/?compare=Blood&rows=utilities#compare) · [72 comparisons](blood-typed.csv) · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
+[Current 24-command study](https://metal-lang.org/research#utilities) · [72 comparisons](blood-recheck.csv) · [Raw trials](../bench/cli-recheck.json) · [Repeat the study](../evaluation/cli/README.md#replay-on-17-december-2026-utc)
+
+The current comparison uses the same commands as the [earlier size-query study](#type-restricted-size-queries) below. Each run has its own medians and simultaneous intervals. · [2,976 launches](../bench/cli-typed.json) · [Reproduce](../evaluation/cli/README.md#type-restricted-size-queries)
 
 [Sparse columns](fields.md#sparse-columns) · [First loss](../bench/cli-sparse-fields.csv) · [Group counts](../bench/cli-grouped-fields.csv) · [Repeat](../bench/cli-grouped-fields-repeat.csv)
 
@@ -58,7 +60,7 @@
 
 ## Type-restricted size queries
 
-**Metal had the lower median in all 72 comparisons. All 72 simultaneous 95% intervals favored Metal.** Five Metal utilities ran 24 commands against five released Blood tools. Each command measured elapsed time, CPU time and peak resident memory for the largest process. All 2,976 launches passed the output checks.
+In the [original size-query study](blood-typed.csv), Metal had the lower median in all 72 comparisons. All 72 simultaneous 95% intervals favored Metal. Five Metal utilities ran 24 commands against five released Blood tools. Each command measured elapsed time, CPU time and peak resident memory for the largest process. All 2,976 launches passed the output checks.
 
 | Measure | Lower Metal median | Favors Metal | Inconclusive | Favors Blood |
 | --- | ---: | ---: | ---: | ---: |

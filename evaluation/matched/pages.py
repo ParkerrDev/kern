@@ -45,14 +45,11 @@ def records(page, data):
     return before + '<div class="records">' + "<strong>".join(rows) + "</div>" + after
 
 
-def control_table(field, size, *, switch=False):
+def control_table(field, size):
     control = field["control"]
     sample = control[size]
     times = sample["ms"]
     pairs = field[size]["pairs"]
-    attrs = f' data-control="{size}"' if switch else ""
-    if switch and size == "small":
-        attrs += " hidden"
     rows = []
     for method, metal, other, name in (
         ("Scalar rows", "row", "asm", "ASM"),
@@ -63,11 +60,10 @@ def control_table(field, size, *, switch=False):
             f"<td><span>{name}</span> {times[other]:.2f}</td></tr>"
         )
     return (
-        f'<div class="control-table"{attrs}><table><caption>{pairs:,} pairs · {control["rounds"]} runs · Median ms</caption>'
+        f'<div class="control-table"><table><caption>{pairs:,} pairs · {control["rounds"]} runs · Median ms</caption>'
         '<thead><tr><th scope="col">Method</th><th scope="col">Metal</th><th scope="col">Peer</th></tr></thead>'
         f"<tbody>{''.join(rows)}</tbody></table>"
-        f"<p>Metal took {times['row'] / times['kern']:.1f}× as long with scalar rows. "
-        "This control runs separately from the full field.</p></div>"
+        "</div>"
     )
 
 
@@ -107,16 +103,17 @@ def standings(data):
         values = data["index"]["overall"][name]
         points = f"{values[0]:.2f}" if values else "n/a"
         target = quote(name, safe="")
-        label = "ZeroLang 0.3.4" if name == "ZeroLang" else name
+        label = escape(name)
         rows.append(
-            f'<tr><td>{rank or "n/a"}</td><th scope="row"><a href="leaderboard.html?focus={target}#matched">{escape(label)}</a></th>'
+            f'<tr><td>{rank or "n/a"}</td><th scope="row"><a data-entry="{label}" href="leaderboard.html?focus={target}#matched">{label}</a></th>'
             f"<td><strong>{points}</strong></td><td>{ms:.3f} ms</td></tr>"
         )
     return (
-        '<details id="matched-overall"><summary>Show all scores and elapsed times</summary>'
-        '<p class="caption">Higher scores are better. C scores 50. Select an entry to see its time, memory and source scores.</p>'
-        "<table><thead><tr><th>#</th><th>Implementation</th><th>Index</th><th>Elapsed</th></tr></thead>"
-        "<tbody>" + "".join(rows) + "</tbody></table></details>"
+        '<div id="matched-overall"><table id="home-scores" aria-label="Overall leaderboard">'
+        '<thead><tr><th scope="col">#</th><th scope="col">Implementation</th>'
+        '<th scope="col">Index</th><th scope="col">Elapsed</th></tr></thead>'
+        "<tbody>" + "".join(rows) + "</tbody></table>"
+        f'<button id="more-scores" type="button" aria-expanded="false" aria-controls="home-scores">Show all {len(rows)} scores</button></div>'
     )
 
 
@@ -125,9 +122,9 @@ def headline(path, page, data):
     tasks = len(data["tasks"])
     families = len(data["families"])
     latest = next(iter(data["history"].values()))
-    date = datetime.fromisoformat(latest["finished"]).date().isoformat()
+    date = datetime.fromisoformat(latest["finished"]).isoformat(timespec="minutes")
     if path.name == "leaderboard.html":
-        label = datetime.fromisoformat(date).strftime("%b %d, %Y")
+        label = datetime.fromisoformat(date).strftime("%b %d, %Y %H:%M")
         heading = (
             '<h1 id="matched-title">Overall leaderboard</h1>'
             f"<p>{tasks} programs. {count} implementations. <span>Edition {latest['edition']} · "
@@ -136,36 +133,27 @@ def headline(path, page, data):
         return replace_between(
             page, "<!-- matched:begin -->", "<!-- matched:end -->", heading
         )
-    summary = (
-        f'<h2 id="matched-title">{tasks} programs. {count} implementations.</h2>'
-        f"<p>{families} families, one algorithm per program. Each process handles the same {data['batch']} inputs.</p>"
-    )
-    points = data["index"]["overall"]["Metal"]
-    if points:
-        summary += (
-            f"<p>Metal ranks <strong>{data['ranks']['Metal']} of {count}</strong> with <strong>{points[0]:.2f} points</strong>. "
-            "Time, peak memory and source tokens count equally. C scores 50.</p>"
-        )
     flags = conditions(data)
     info = f" Observed {escape(flags)}." if flags else ""
-    load = " · Host warnings" if flags else ""
-    summary += (
+    when = datetime.fromisoformat(date).strftime("%d %b %Y %H:%M")
+    summary = (
+        '<div class="index-intro"><div class="label">Language Index</div>'
+        f'<h2 id="matched-title">{tasks} programs. <span>{count} implementations.</span></h2>'
+        "<p>Each implementation runs the same algorithms on the same inputs. "
+        'Time, peak memory and source tokens count equally. C sets the baseline at 50 points.</p>'
+        '<div class="bench-links"><a href="leaderboard.html#matched">Overall leaderboard</a>'
+        '<a href="leaderboard.html#pareto">Pareto frontier</a><a href="leaderboard.html#compare">Head to head</a>'
+        '<a href="leaderboard.html#run">Run locally</a></div>'
+        f'<p class="small caption"><time datetime="{date}">{when}</time> UTC · Metal {latest["revision"][:8]} · One Linux machine</p>'
+        '</div>' + standings(data) +
+        '<details class="study-scope"><summary>Study notes and downloads</summary>'
         f'<p class="caption">{comparison(data)}</p>'
-        f'<p class="small caption">{data["measured"]:,} timed launches · Two sessions · One Linux CPU · {date} UTC{load}</p>'
-        '<div class="bench-links"><a href="leaderboard.html#matched">Overall leaderboard</a><a href="leaderboard.html#pareto">Pareto frontier</a><a href="leaderboard.html#compare">Head to head</a><a href="leaderboard.html#run">Run locally</a></div>'
-        f'<details class="study-scope"><summary>Study notes and downloads</summary><p class="caption">Local study. Independent acceptance pending.{info} '
+        f'<p class="caption">{families} equally weighted families · {data["batch"]} inputs per process · {data["measured"]:,} timed launches · Two sessions. '
+        f'Independent acceptance pending.{info} '
         "Blood’s bawk and GNU Awk run the same AWK source. ZeroLang uses the 0.3.4 compiler. "
         'Startup is a separate measurement. <a href="research.html#matched-study">Read the study</a></p>'
         '<div class="bench-links resources"><a href="matched-overall.csv" download>Overall results</a><a href="matched.csv" download>Program data</a><a href="index-archive.html#directory">Find a language</a></div></details>'
     )
-    summary += standings(data)
-    field = read_script("race-data.js")["field"]
-    page = replace_between(
-        records(page, data),
-        "<!-- control:begin -->",
-        "<!-- control:end -->",
-        "".join(control_table(field, s, switch=True) for s in ("large", "small")),
-    )
     return replace_between(
-        page, "<!-- matched:begin -->", "<!-- matched:end -->", summary
+        records(page, data), "<!-- matched:begin -->", "<!-- matched:end -->", summary
     )

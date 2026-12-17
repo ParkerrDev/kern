@@ -45,7 +45,7 @@ header nav { margin-left: auto }
 .status-heading h1 { max-width: none; margin-inline: 0; font-weight: 640; letter-spacing: -.062em }
 .status-heading h1 span { color: var(--muted) }
 .updates { margin: 0; display: grid; padding-block: 36px; column-gap: 5%; grid-template-columns: 28% 1fr }
-.updates .label { grid-row: span 3; font-size: 13px }
+.updates .label { font-size: 13px; line-height: 1.6; letter-spacing: .06em }
 .updates p { margin-top: 0 }
 .updates .downloads { grid-column: 2 }
 .filters input,.filters select { border-radius: 4px; box-shadow: inset 0 1px #ffffff15 }
@@ -59,7 +59,9 @@ header nav { margin-left: auto }
   .status-heading { padding-bottom: 26px }
 }
 
-.updates .label { grid-row: 1 / 4 }
+.updates .label { grid-row: 1 / 6 }
+.updates .label time { white-space: nowrap }
+.updates > p { margin-bottom: 14px; font-size: 16px; line-height: 1.6 }
 .updates > :not(.label) { grid-column: 2 }
 .updates .past { border-block: 0; min-width: 0 }
 .updates .past summary { font-size: 15px; padding: 8px 0; letter-spacing: -.012em }

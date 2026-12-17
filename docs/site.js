@@ -1,6 +1,18 @@
 "use strict";
 
 const $ = id => document.getElementById(id);
+const moreScores = $("more-scores");
+for (const link of $("home-scores").querySelectorAll("[data-entry]")) {
+  languages.label(link, link.dataset.entry);
+}
+moreScores.addEventListener("click", () => {
+  const expanded = moreScores.getAttribute("aria-expanded") !== "true";
+  const table = $("home-scores");
+  moreScores.setAttribute("aria-expanded", String(expanded));
+  table.classList.toggle("expanded", expanded);
+  moreScores.textContent = expanded ? "Show top 5" : "Show all " + table.tBodies[0].rows.length + " scores";
+  if (!expanded) table.scrollIntoView({block: "nearest"});
+});
 const masks = document.querySelectorAll("[data-mask]");
 function showMask(mask) {
   const check = metalData.wordChecks.find(row => row.mask === mask);
@@ -344,7 +356,8 @@ function showMetric() {
   }
   $("scope").textContent = tokens
     ? $("encoding").value + " · Three small CLI tasks, 112 cases per implementation. Counts submitted text only. No model usage logs."
-    : "Clamp only · Intel Core i9-14900HX · Linux x86-64. Strict uses a longer clamp with contracts. " +
+    : "Clamp · " + metalData.clampStudy.finished.slice(0,10) + " UTC · Metal " +
+      metalData.clampStudy.revision.slice(0,8) + " · Shared Linux x86-64 laptop. Strict includes contracts. " +
       (metric === "build" || metric === "bytes" ? "Interpreted scripts have no separate build or executable." : "");
 }
 

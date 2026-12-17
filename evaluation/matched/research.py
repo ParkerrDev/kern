@@ -19,6 +19,8 @@ def section(page, name, text):
 
 def date_label(stamp):
     when = datetime.fromisoformat(stamp)
+    if "T" in stamp:
+        return f'<time datetime="{when.isoformat()}">{when:%d %b %Y, %H:%M}</time>'
     return f'<time datetime="{when.date()}">{when:%d %b %Y}</time>'
 
 
@@ -32,9 +34,9 @@ def inventory():
     return (
         f'<div class="eyebrow"><i></i>Contract {escape(ledger["version"])} <b>/</b> {escape(ledger["phase"])} {state}</div>'
         "<h1>Project <span>status.</span></h1>"
-        "<p>Local benchmarks track development. Independent scoring requires the contract’s hardware and verification checks. "
+        "<p>These results come from local tests. Independent scoring requires the hardware and checks in the contract. "
         '<a href="#inventory">Browse requirements</a> or <a href="#goals">see project goals</a>.</p>'
-        f'<div class="totals"><span><strong>{scored}</strong>Scored runs</span>'
+        f'<div class="totals"><span><strong>{scored}</strong>Independently scored runs</span>'
         f"<span><strong>{scope['M1']}</strong>Milestone targets</span>"
         f"<span><strong>{scope['X']}</strong>Research targets</span>"
         f"<span><strong>{sum(g['status'] == 'OPEN' for g in goals)}</strong>Open goals</span></div>"
@@ -69,34 +71,77 @@ def matched(data, latest):
         )
     score = data["index"]["overall"]["Metal"]
     result = (
-        f"Metal ranks {rank} of {count} with {score[0]:.2f} points."
+        f"<strong>Metal ranked {rank} of {count}</strong> with {score[0]:.2f} points."
         if score
         else "Metal has no complete score."
     )
     return (
-        f"<p>{date_label(latest["finished"])} UTC · Metal {latest['revision'][:8]} · {escape(data['model'])} · Linux</p>"
-        f"<p>{tasks} programs in {len(data['families'])} families measure time, peak memory and source tokens. Each category counts for one third. "
-        f"C sets the reference at 50 points. {result}</p>"
-        f"<p>{comparison(data)}</p>{previous}"
-        f'<p class="caption">{data["measured"]:,} timed launches{probe}. Two sessions on one shared machine.'
-        + (f" Recorded {escape(flags)}." if flags else "")
-        + '</p><p><a href="leaderboard.html">Overall leaderboard</a> · <a href="leaderboard.html#pareto">Pareto frontier</a> · '
+        f"<p>{result} Time, peak memory and source tokens count equally. C scores 50.</p>"
+        f"<p>Each implementation runs the same {tasks} programs in {len(data['families'])} families. "
+        "The input order and algorithms match. Elapsed time includes launch, parsing and output.</p>"
+        f"<p>{comparison(data)}</p>"
+        f'<p class="caption">{date_label(latest["finished"])} UTC · Metal {latest["revision"][:8]} · '
+        f'{escape(data["model"])} · Linux · Two sessions on one shared machine.</p>'
+        '<p><a href="leaderboard.html">Overall leaderboard</a> · <a href="leaderboard.html#pareto">Pareto frontier</a> · '
         '<a href="leaderboard.html#compare">Head to head</a> · <a href="leaderboard.html#run">Run locally</a></p>'
+        '<details><summary>Run conditions and previous results</summary>'
+        f'<p>{data["measured"]:,} timed launches{probe}.'
+        + (f" Recorded {escape(flags)}." if flags else "")
+        + "</p>" + previous + "</details>"
     )
 
 
 def assembly(field):
     info = field["control"]
     work = info["large"]
+    times = work["ms"]
     return (
-        f"<p>For {field['large']['pairs']:,} pairs, the scalar loop visits {work['cells']:,} cells. "
-        f"The bit-vector loop makes {work['blocks']:,} block updates. Each block takes several instructions.</p>"
+        f'<p>On {field["large"]["pairs"]:,} word pairs, changing the algorithm in Metal cut the median time '
+        f'from <strong>{times["row"]:.2f} ms</strong> to <strong>{times["kern"]:.2f} ms</strong>. '
+        f'The handwritten assembly loop with its C driver took <strong>{times["asm"]:.2f} ms</strong> '
+        'using the scalar algorithm. Both Metal programs used the same compiler and flags.</p>'
+        f"<p>The scalar loop updates {work['cells']:,} cells one by one. The Myers algorithm packs up to 64 columns "
+        f"into a word and picks the cheaper direction for each pair. It makes {work['blocks']:,} block updates. "
+        "Each block takes several instructions.</p>"
         '<div class="control-grid">'
         + "".join(control_table(field, size) for size in ("large", "small"))
         + "</div>"
-        f'<p class="caption">{date_label(info["date"])} · Metal {field["revision"][:8]} · Linux x86-64 · Lower is better</p>'
-        f'<p>The <a href="./#distance">{len(field["cases"])}-program field</a> uses {field["rounds"]} runs per list. '
-        "Its timings are separate from these controls. Small gaps can change order between runs.</p>"
+        f'<p class="caption">{date_label(info["date"])} UTC · Metal {field["revision"][:8]} · Linux x86-64 · Lower is better</p>'
+        f'<p>Read across a row to compare the same method. There is no bit-vector assembly entry. '
+        f'The <a href="./#distance">{len(field["cases"])}-program race</a> uses {field["rounds"]} runs per list '
+        'and allows different algorithms. Small gaps can change order between runs.</p>'
+    )
+
+
+def program_costs(data, latest, site):
+    task = data["tasks"]["edit"]
+    names = ("Metal", "C", "Go", "ZeroLang", "Blood (bawk)", "Python")
+    rows = "".join(
+        f'<tr><th scope="row">{escape(name)}</th><td>{task[name][0]:.3f}</td>'
+        f'<td>{task[name][1]:.3f}</td><td>{task[name][3]:,.0f}</td></tr>'
+        for name in names
+    )
+    clamp = site["clampStudy"]
+    size = site["metrics"]["Kern"]["bytes"]
+    return (
+        f'<p>With the same edit-distance algorithm on {data["batch"]} inputs, '
+        f'<strong>C took {task["C"][0]:.3f} ms and Metal took {task["Metal"][0]:.3f} ms</strong>. '
+        'The word race above uses different inputs and allows different algorithms.</p>'
+        f'<p>Metal used {task["Metal"][3]:.0f} source tokens, C used {task["C"][3]:.0f} '
+        f'and Go used {task["Go"][3]:.0f}.</p>'
+        '<details><summary>Compare edit-distance costs</summary>'
+        f'<table class="costs"><caption>{data["batch"]} inputs per launch · Metal {latest["revision"][:8]}</caption>'
+        '<thead><tr><th scope="col">Program</th><th scope="col">Wall ms</th><th scope="col">CPU ms</th>'
+        f'<th scope="col">Tokens</th></tr></thead><tbody>{rows}</tbody></table>'
+        f'<p class="caption">Function tokens use {escape(data["encodings"][0])} and exclude the driver. '
+        'Blood runs the AWK version through bawk. These are single-program estimates. '
+        '<a href="leaderboard.html?kernel=edit#matched">See every implementation</a></p></details>'
+        '<details><summary>How small is the clamp program?</summary>'
+        f'<p>Metal compiled a program that limits an integer to the range 0 through 100 into {size:,} bytes, '
+        'including input and output. The process and build timings cover that one program.</p>'
+        f'<p class="caption">{date_label(clamp["finished"])} UTC · Metal {clamp["revision"][:8]} · '
+        f'{escape(conditions({"host":clamp}))} · <a href="{SOURCE}bench/clamp-recheck.json">Raw measurements</a> · '
+        f'<a href="{SOURCE}docs/measurements.md#clamp-replay">Repeat the experiment</a></p></details>'
     )
 
 
@@ -125,13 +170,22 @@ def synthesis():
             return [{k: int(v) for k, v in r.items()} for r in csv.DictReader(stream)]
 
     panel, replay, seeds = map(table, ["panel", "replay", "seeds"])
+    policy, = table("policy")
+    attempts = table("comparisons")
     if (
         len({r["signature"] for r in panel}) != len(panel)
         or len(panel) != 256
         or len(seeds) != len({r["seed"] for r in seeds})
         or len(seeds) != 16
         or any(r["learned_edits"] != r["random_edits"] for r in seeds)
+        or [r["signature"] for r in attempts] != [r["signature"] for r in panel]
         or len(replay) != 4
+        or sum(r["control"] for r in attempts) != replay[0]["fixed"]
+        or sum(r["evolved"] for r in attempts) != replay[0]["learned"]
+        or not 0 < policy["promoted"] <= policy["accepted"] <= policy["edits"]
+        or not 0 < policy["after"] <= policy["before"]
+        or not 0 < policy["optimized_tests"] <= policy["original_tests"]
+        or policy["inputs"] != 65536
         or len({(r["fixed"], r["learned"]) for r in replay}) != 1
     ):
         raise ValueError("Incomplete synthesis comparisons")
@@ -141,10 +195,34 @@ def synthesis():
     return (
         f"<p>Across {len(panel)} reserved Boolean functions, symbolic search used {optimized:,} gates against {base:,} for a fixed decomposition, "
         f"a {(1 - optimized / base):.1%} reduction. The audit checked all 65,536 four-input truth tables and ran 2,304 examples across native x86-64, emulated Arm64 and WebAssembly.</p>"
+        '<details><summary>What did the optimizer learn?</summary>'
+        f'<p>In {policy["ms"] / 60000:.0f} minutes, the optimizer tried {policy["edits"]:,} changes. '
+        f'{policy["accepted"]} improved the training result and {policy["promoted"]} improved validation. '
+        f'The final policy shrank from {policy["before"]} rules to {policy["after"]} while preserving every decision '
+        f'on all {policy["inputs"]:,} inputs. It used {1-policy["optimized_tests"]/policy["original_tests"]:.1%} fewer threshold checks.</p>'
         f"<p>Learning which operation to try first saved {(1 - replay[0]['learned'] / replay[0]['fixed']):.2%} of search comparisons on the reserved set. "
         f"In a separate test of mutation selection, learned selection beat random selection on {wins} seeds, tied on {ties} and lost on {len(seeds) - wins - ties}.</p>"
-        '<p><a href="synthesis-panel.csv">Gate counts</a> · <a href="synthesis-replay.csv">Search replay</a> · <a href="synthesis-seeds.csv">Seed comparisons</a></p>'
+        '<p><a href="synthesis-panel.csv">Gate counts</a> · <a href="synthesis-replay.csv">Search replay</a> · <a href="synthesis-seeds.csv">Seed comparisons</a> · <a href="synthesis-policy.csv">Policy</a> · <a href="synthesis-comparisons.csv">Per-function comparisons</a></p></details>'
     )
+
+
+def utility_intervals(tools):
+    rows = tools["detail"]
+    count = len(rows)
+    cpu, rss = (sum(r[key][1] < 1 for r in rows.values()) for key in ("cpu", "rss"))
+    text = (
+        f"<p>We adjusted for all {3 * count} comparisons together. "
+        f"The intervals favored Metal on {cpu} of {count} CPU measurements "
+        f"and {rss} of {count} peak memory measurements.</p>"
+    )
+    lo, hi = rows["unrestricted"]["wall"]
+    if lo <= 1 <= hi:
+        text += (
+            f"<p>Listing all paths with <code>-u</code> was inconclusive for elapsed time. "
+            f"The interval for Metal’s time divided by Blood’s ran from {lo:.3f}× to {hi:.3f}×. "
+            "It includes 1, where both take the same time.</p>"
+        )
+    return text
 
 
 def render(page, data, status=False):
@@ -174,21 +252,27 @@ def render(page, data, status=False):
             (
                 f'<h2 id="updates-title" class="label">Local results · {when} UTC</h2>'
                 f'<p><a href="leaderboard.html">Language Index</a> · {len(data["overall"])} implementations, {len(data["tasks"])} matched programs and {data["measured"]:,} timed launches. '
-                f"Build {latest['revision'][:8]}. {comparison(data)}</p>"
+                f'Metal ranked {data["ranks"]["Metal"]} of {len(data["overall"])} on build {latest["revision"][:8]}.</p>'
                 f'<p><a href="research.html#compiler">Compiler checks</a> · {claims:,} word claims per target and {replays:,} counterexamples replayed across both targets.</p>'
-                f'<p><a href="research.html#utilities">Metal vs Blood</a> · {utilities} <a href="research.html">All research</a></p>'
+                f'<p><a href="research.html#utilities">Metal vs Blood</a> · {utilities}</p>'
+                f'<p><a href="research.html#rune">Rune</a> · {reports["reports"]:,} visibility reports matched on x86-64. '
+                'Emulated Arm64 checked every eighth scene.</p>'
+                '<p><a href="research.html">All research</a> · <a href="leaderboard.html#run">Run benchmarks locally</a></p>'
             ),
         )
     page = section(page, "matched-study", matched(data, latest))
     page = section(page, "assembly", assembly(field))
+    page = section(page, "program-costs", program_costs(data, latest, site))
     page = section(
         page,
         "utilities",
         (
-            f'<p>{utilities}</p><p class="caption">{date_label(site["bloodHost"]["finished"])} · Linux x86-64 · Build {site["bloodRevision"]} · Two logical CPUs · 60 timed rounds · 72 comparisons</p>'
+            f'<p>{utilities}</p><p class="caption">{date_label(site["bloodHost"]["finished"])} UTC · Linux x86-64 · Build {site["bloodRevision"]} · Two logical CPUs · 60 timed rounds · 72 comparisons</p>'
+            '<details><summary>CPU, memory and uncertainty</summary>'
+            f'{utility_intervals(tools)}'
             f'<p class="caption">Host observations include {escape(flags)}.</p>'
             '<p><a href="./#sprint">Explore commands</a> · <a href="blood-recheck.csv">Medians and intervals</a> · '
-            f'<a href="{SOURCE}bench/cli-recheck.json">Raw samples</a> · <a href="blood-typed.csv">Previous build</a></p>'
+            f'<a href="{SOURCE}bench/cli-recheck.json">Raw samples</a> · <a href="blood-typed.csv">Earlier study</a></p></details>'
         ),
     )
     page = section(

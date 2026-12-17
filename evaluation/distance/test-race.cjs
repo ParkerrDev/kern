@@ -62,7 +62,8 @@ const docs = path.join(__dirname, "../../docs");
 const page = fs.readFileSync(path.join(docs, "index.html"), "utf8");
 assert.equal(new Set(Object.values(race.files)).size, 13);
 assert.doesNotMatch(page, /<video|\.mp4/);
-assert.doesNotMatch(page, /race-toggle|race-reset|class="playback"/);
+assert.match(page, /id="race-toggle" aria-controls="lanes"/);
+assert.doesNotMatch(page, /race-reset|class="playback"/);
 assert.match(page, /src="player\.js\?v=[0-9a-f]{12}"/);
 for (const [study, base] of Object.entries(race.files)) {
   assert.ok(page.includes('value="' + study + '"'));

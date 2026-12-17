@@ -1,4 +1,4 @@
-"""Repeat the 24-command comparison with the checked division compiler."""
+"""Repeat the 24-command comparison with the checked counter compiler."""
 
 from pathlib import Path
 
@@ -6,7 +6,7 @@ from evaluation.cli import joint, typed
 
 DESIGN = typed.DESIGN._replace(
     archive=Path("bench/cli-recheck.json"),
-    revision="71b81862944fc4ed0258e81a3e5d27bf917884f0",
+    revision="01bd4902ff8982d2f8c758c2f9fffe61312505b6",
     pins={
         **typed.PINS,
         "binaries": "1fe30cbb0a91cd57b52bf2d2617c634eed7fdc75fed183bfe70f6ca08165df2d",

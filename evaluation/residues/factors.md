@@ -48,12 +48,12 @@ The Metal compiler gained 410 text bytes. The suite executable shrank from
 27,504 to 27,368 bytes. Both Metal builds passed all 3,840 answers across 96
 programs. The sources and token counts stayed the same.
 
-These local, unscored QEMU traces measure guest instructions. Wall time
-remains open. In the [earlier timed comparison](../../docs/matched.csv)
+These local, unscored QEMU traces measure guest instructions. In an earlier timed comparison
 on 160 inputs, Metal took 0.665 ms for totient, behind C at 0.584 ms
 and ZeroLang at 0.591 ms, ahead of Blood’s bawk at 4.120 ms. The
 [follow-up controls](indexed.md) did not reproduce the loss to ZeroLang.
-The trace adds no timing evidence and leaves the leaderboard unchanged.
+The [latest whole-program timings](https://metal-lang.org/leaderboard?kernel=totient#matched)
+are a separate experiment. They cannot isolate the effect of this change.
 
 ## What the proof covers
 

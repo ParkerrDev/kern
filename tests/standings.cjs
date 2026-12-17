@@ -38,10 +38,13 @@ assert.equal(languages.winner(leaders.map(entry => entry.value)), leaders[0].val
 const index = JSON.parse(fs.readFileSync(path.join(docs,"matched-data.js"),"utf8").split(" = ")[1].trim().slice(0,-1));
 assert.ok(home.includes(index.ranks.Metal + " <small>/ " + Object.keys(index.ranks).length + "</small>"));
 assert.ok(!home.includes("Fastest of"));
+const research = fs.readFileSync(path.join(docs, "research.html"), "utf8");
+assert.doesNotMatch(home, /Why the gap with assembly|class="control-table"|data-control=/);
+assert.match(home, /Race the field\./);
+assert.match(home, /href="research\.html#assembly"/);
 for (const size of ["large","small"]) {
   const control = metalRace.field.control[size];
-  assert.ok(home.includes('data-control="' + size + '"'));
-  for (const t of Object.values(control.ms)) assert.ok(home.includes(t.toFixed(2)));
+  for (const t of Object.values(control.ms)) assert.ok(research.includes(t.toFixed(2)));
 }
 assert.ok(home.includes(metalData.metrics.Metal.bytes + " <small>bytes</small>"));
 const cli = Object.values(metalData.bloodUtilities.scores);

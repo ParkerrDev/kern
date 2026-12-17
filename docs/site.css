@@ -346,7 +346,14 @@ footer .brand { margin-right: auto; font-size: 23px }
 #race-options label { margin-top: 12px }
 #race-options select { appearance: auto; padding: 10px }
 .race-board { font-size: 14px }
-#race-heading { display: block; border-bottom: 1px solid var(--line); padding-bottom: 10px; font-size: 17px; font-weight: 550; letter-spacing: -.03em }
+.race-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding-bottom: 5px; border-bottom: 1px solid var(--line) }
+#race-toggle { min-width: 83px; min-height: 40px; border-radius: 7px; color: var(--soft); font-size: 14px; font-weight: 540; background: var(--inset) }
+#race-toggle:hover { color: var(--ink) }
+#race-toggle:active { transform: translateY(1px) }
+#lanes.paused .lane i { animation-play-state: paused }
+#race-scope { margin: 16px 0 20px; font-size: 14px; line-height: 1.55 }
+#race-scope a { white-space: nowrap }
+#race-heading { font-size: 17px; font-weight: 550; letter-spacing: -.03em }
 #lanes { list-style: none; margin: 12px 0 0; padding: 0; font-variant-numeric: tabular-nums }
 #lanes li { display: grid; grid-template-columns: 25px 112px 85px 1fr; gap: 10px; align-items: center; min-height: 31px; color: var(--ink) }
 #lanes .winner, #workloads .winner { color: var(--win); font-weight: 600 }
@@ -958,6 +965,9 @@ header .github img { filter: brightness(0) invert(1) }
 .pitch { position: relative; margin: clamp(-10px,-.6vw,-5px) auto 0; padding-inline: 18px }
 .pitch h1 { font-size: clamp(31px,3.25vw,54px); line-height: 1.1; letter-spacing: -.055em; font-weight: 655 }
 .pitch p { color: #aeb3bc; font-size: clamp(16px,1.25vw,20px); line-height: 1.55; margin: 17px auto 0; letter-spacing: -.017em }
+.pitch p { text-wrap: balance }
+.pitch p a { text-decoration: underline; text-underline-offset: .18em; text-decoration-color: currentColor; text-decoration-color: color-mix(in srgb,currentColor 36%,transparent) }
+.pitch p a:hover { color: white }
 .pitch .actions { justify-content: center; gap: 14px; margin-top: 30px }
 .pitch .actions a, #run-abs, #copy-code {
   height: 48px; border-radius: 5px; gap: 11px; font-size: 15px; letter-spacing: -.02em;
@@ -1029,7 +1039,7 @@ header .github img { filter: brightness(0) invert(1) }
   .pitch { margin: 19px auto 0 }
   .pitch h1 { max-width: 16em; font-size: clamp(28px,6.55vw,40px) }
   .pitch p { font-size: 16px; max-width: 32ch; line-height: 1.52; margin-top: 14px }
-  .pitch p br { display: none }
+  .pitch p br { display: block }
   .pitch .actions { margin-top: 24px; gap: 10px }
   .pitch .actions a { font-size: 14px; min-width: 0; padding-inline: 17px; height: 46px; gap: 9px }
   .records { margin-top: 48px; width: min(89%,550px); grid-template-columns: 1fr; padding-block: 7px 22px }
@@ -1076,7 +1086,7 @@ header .github img { filter: brightness(0) invert(1) }
 .switch button[aria-pressed=true] { border-radius: 2px }
 #copy-code { height: 38px; padding-inline: 14px; font-size: 14px }
 #distance { border-top: 0; padding-block: var(--gap) }
-#distance h2 { max-width: 10ch }
+#distance h2 { max-width: none }
 #lanes li { border-bottom: 1px solid color-mix(in srgb,var(--line) 58%,transparent); min-height: 34px }
 #lanes .lane i::before {
   background: radial-gradient(circle at 40% 25%,white 0, var(--runner) 36%,color-mix(in srgb,var(--runner),black 58%) 80%);
@@ -1177,31 +1187,41 @@ footer .brand img { border-radius: 5px }
   .records strong, .records small { color: LinkText }
 }
 
-#matched {padding-block:52px;border-top:1px solid var(--line)}
-#matched p {max-width:74ch;margin:12px 0}
-#matched .bench-links {margin-top:22px}
-#matched-overall {margin-top:22px;border-block:1px solid var(--line)}
-#matched-overall summary {padding:18px 0;cursor:pointer;font-weight:600}
-#matched-overall table {font-size:14px;font-variant-numeric:tabular-nums;width:100%;margin:18px 0}
-#matched-overall tr>* {padding:9px 12px;text-align:right;white-space:nowrap}
-#matched-overall tr>*:first-child {width:36px;color:var(--soft)}
-#matched-overall tr>*:nth-child(2) {text-align:left;white-space:normal}
-#matched-overall tbody a {text-decoration:underline;text-underline-offset:3px}
-@media(max-width:600px){
-  #matched-overall table {font-size:12px}
-  #matched-overall tr>* {padding:9px 4px}
-  #matched-overall tr>*:first-child {width:22px;text-align:left}
-}
-
-/* Keep the matched study distinct from the single-task comparison. */
-#matched { border-top: 0; padding-block: var(--gap) }
-#matched h2 { max-width: none }
+/* Show the same ranking as the full index, with only the first five rows at rest. */
+#matched { display: grid; grid-template-columns: 1fr 1fr; gap: 30px 7%; align-items: start; padding-block: var(--gap) }
+#matched > * { min-width: 0 }
+#matched h2 { max-width: none; text-wrap: balance; font-size: clamp(28px, 3.85vw, 50px) }
+#matched h2 span { display: inline-block }
+#matched p { max-width: 74ch; margin: 12px 0 }
 #matched .caption { font-size: 15px; margin-top: 16px }
-#matched .small { color: var(--muted); font-size: 13px }
-#matched .resources { font-size: 13px; color: var(--soft); margin-top: 12px }
-.study-scope { border-top: 1px solid var(--line); margin-top: 18px }
-.study-scope summary, #matched-overall summary { font-size: 15px; padding-block: 13px; letter-spacing: -.015em }
-#matched-overall { margin-top: 0 }
+#matched .small { color: var(--muted); font-size: 13px; margin-bottom: 0 }
+#matched .resources { font-size: 13px; color: var(--soft); margin: 12px 0 20px }
+.study-scope { grid-column: 1 / -1; border-top: 1px solid var(--line) }
+.study-scope summary { font-size: 15px; padding-block: 15px; letter-spacing: -.015em }
+#home-scores { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums }
+#home-scores tr { border-bottom: 1px solid var(--line) }
+#home-scores:not(.expanded) tbody tr:nth-child(n+6) { display: none }
+#home-scores tr > * { padding: 13px 6px; font-weight: 450; text-align: right; white-space: nowrap }
+#home-scores tr > :first-child { color: var(--muted); text-align: left; padding-left: 0; width: 8% }
+#home-scores tr > :nth-child(2) { text-align: left; white-space: normal }
+#home-scores tr > :last-child { padding-right: 0 }
+#home-scores thead th { color: var(--soft); font-size: 13px }
+#home-scores a { display: inline-flex; align-items: center; gap: 10px; font-weight: 560; letter-spacing: -.02em }
+#home-scores a:hover { text-decoration: underline; text-underline-offset: 3px }
+#home-scores .lang-logo { width: 22px; height: 22px; margin: 0; flex: none }
+#more-scores { display: block; width: 100%; min-height: 44px; color: var(--soft); font-size: 14px; font-weight: 520 }
+#more-scores:hover, #more-scores:active { background: var(--inset); color: var(--ink) }
+@media (max-width: 940px) {
+  #matched { grid-template-columns: 1fr; gap: 24px }
+  #matched h2 { font-size: clamp(28px, 8.7vw, 42px) }
+}
+@media (max-width: 500px) {
+  #home-scores { font-size: 13px }
+  #home-scores tr > * { padding: 11px 3px }
+  #home-scores thead th { font-size: 12px }
+  #home-scores a { gap: 6px }
+  #home-scores .lang-logo { width: 18px; height: 18px }
+}
 #distance { border-top: 1px solid var(--line) }
 #distance > div:first-child { position: static }
 #distance h2 { max-width: 16ch }
@@ -1218,7 +1238,6 @@ footer .brand img { border-radius: 5px }
 .control-table td span { font-size: 12px; padding-right: 4px }
 .control-table td { color: var(--ink); font-weight: 630 }
 .control-table thead th { font-size: 12px }
-#distance .control-table p, .control-table p { font-size: 14px; margin: 12px 0; color: var(--soft) }
 .research-link, .study-scope a { text-decoration: underline; text-underline-offset: 4px }
 @media (max-width: 390px) {
   .control-table table { font-size: 13px }
@@ -1230,7 +1249,6 @@ footer .brand img { border-radius: 5px }
 #matched .bench-links:not(.resources) a { display: inline-flex; min-height: 40px; align-items: center; font-weight: 510 }
 #matched .bench-links:not(.resources) a:first-child { color: var(--paper); background: var(--ink); border-radius: 7px; padding: 0 16px; text-decoration: none }
 #matched .bench-links:not(.resources) a:first-child:hover { background: var(--soft) }
-#matched .resources { margin-bottom: 20px }
 @media (max-width: 500px) {
   #matched .bench-links:not(.resources) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px }
   #matched .bench-links:not(.resources) a { font-size: 14px; justify-content: center }

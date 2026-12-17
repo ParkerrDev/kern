@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bench import matched, recount
+from bench import clamp_study, matched, recount
 from forms import icon
 from tools.ports import desktop
 from tools import form_reports, recent
@@ -209,8 +209,7 @@ def proof_checks(study):
     return dict(results=results, checks=checks), table.getvalue()
 
 
-def metrics():
-    perf = json.loads(Path("bench/results.json").read_text())
+def metrics(perf):
     pilot = json.loads(Path("bench/tokens.json").read_text())
     peers = json.loads(Path("bench/peer-tokens.json").read_text())
     if any(pilot[key] != peers[key] for key in ("encoding", "tiktoken", "briefs")):
@@ -555,13 +554,15 @@ def main():
     costs = matched.build_intervals(programs)["cells"]
     strict = {key: [round(v, 2) for v in (cell["ratio"], *cell["simultaneous95"])]
               for key, cell in costs.items()}
+    clamp = clamp_study.load()
     result = {"launchSizes": launch_sizes, "process": process_plots, "scale": scale_plots, "scaleSizes": scale_sizes, "orders": orders, "induction": induction, "sets": sets, "sequences": sequences, "sessions": sessions, "incremental": edits, "dependencies": rechecks, "dispatch": dispatch,
-              "checks": recorded_checks(), "wordChecks": recorded_words(), "metrics": metrics(), "matched": matched.summarize(programs),
+              "checks": recorded_checks(), "wordChecks": recorded_words(), "metrics": metrics(clamp["results"]), "matched": matched.summarize(programs),
               "strictBuilds": strict, "utilities": utilities,
               "cpuPrograms": footprint.chart(), "patternPrograms": footprint.chart("lex"),
               "cpu": cpu, "decimal": fields, "queries": queries, "sorting": sorting,
               "scans": scans, "comparisons": comparisons,
               "limits": limits, "walks": traversal_times(), "pairedTimes": paired_times(utilities)}
+    result["clampStudy"] = {k: v for k, v in clamp.items() if k != "results"}
     result["tokenizers"] = recount.charts(result["metrics"])
     result["desktop"] = desktop()
     result["forms"] = form_sizes()
