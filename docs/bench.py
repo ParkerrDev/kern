@@ -10,8 +10,8 @@ import sys
 import tempfile
 import zipfile
 
-KIT = "9178745246e59f8ab9570c16ab26d527ea909ab3fa1c7919f4df25d2dfa29070"
-NATIVE = "5a75c235edda47fc9f70bcaa7f95bbd283ae566c99a91358212f15644daad440"
+KIT = "a35398a7cc874eda303b79a4997f078f6c3607974b6bda696f2fc0d7b47737ae"
+NATIVE = "25b159f8300a8c2d678936e5c9d5ac212f54505d68bf38acebf2e8ee65a65356"
 
 
 def install(root, name, digest):

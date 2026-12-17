@@ -5,7 +5,7 @@ from functools import cache
 from pathlib import Path
 import re
 
-from . import emit, functional
+from . import emit, fire, functional
 from .emit import OPS, body, TASKS, NUMERIC
 from .drivers import driver
 
@@ -35,6 +35,7 @@ ADDED = {
     "Pomarlang": "pmr",
     "Scala": "scala",
     **FUNCTIONAL,
+    "Fire": "fire",
 }
 LANGS = {**emit.LANGS, **ADDED}
 LOGIC = {
@@ -607,6 +608,8 @@ class Kernel:
 def raw_kernel(lang, task, i):
     if lang in FUNCTIONAL:
         return functional.kernels(lang)[task]
+    if lang == "Fire":
+        return fire.kernels()[task]
     if lang == "Blood (bawk)":
         lang = "AWK"
     impl = Kernel if lang in ADDED else emit.Kernel
@@ -617,6 +620,8 @@ def raw_kernel(lang, task, i):
 def generated(lang):
     if lang in FUNCTIONAL:
         return functional.source(lang)
+    if lang == "Fire":
+        return fire.source()
     return driver(
         LANGS[lang],
         [raw_kernel(lang, t, i) for i, t in enumerate(TASKS)],

@@ -16,7 +16,7 @@ for (const [n, links] of Object.entries(groups)) {
     assert.ok(study.rows.some(([name]) => languages.language(name) === languages.language(n)), n + " " + area);
   }
 }
-assert.equal(Object.keys(overall).length, 44);
+assert.equal(Object.keys(overall).length, 45);
 for (const lang of Object.keys(overall)) {
   const mark = languages.marks[languages.mark(lang)];
   assert.ok(mark, lang);
@@ -25,7 +25,7 @@ for (const lang of Object.keys(overall)) {
   assert.ok(groups[entry], entry);
   assert.equal(matchedEntry(entry), lang);
 }
-for (const lang of ["C#", "Kotlin", "TypeScript", "Lean", "PHP", "ZeroLang", "Blood (bawk)", "AWK", "Zig", "Alien", "Gig"]) {
+for (const lang of ["C#", "Kotlin", "TypeScript", "Lean", "PHP", "ZeroLang", "Blood (bawk)", "AWK", "Zig", "Alien", "Gig", "Fire"]) {
   assert.ok(overall[lang], lang);
 }
 assert.equal(matchedLabel("ZeroLang"), "ZeroLang 0.3.4");

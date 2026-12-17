@@ -43,8 +43,10 @@ def plan(names, field=LANGS):
                 for i, name in enumerate(order):
                     if name not in names:
                         continue
-                    # The same implementation sees the other size first on reversal.
-                    sizes = SIZES if (i % 2 == 0) == small_first else SIZES[::-1]
+                    # Alternate by position in the shuffled order. On reversal each
+                    # implementation sees the other size first, whatever the field size.
+                    first = i if block <= 0 else len(order) - 1 - i
+                    sizes = SIZES if ((first % 2 == 0) == small_first) == (block <= 0) else SIZES[::-1]
                     for size in sizes:
                         yield session, task, block, name, size
 

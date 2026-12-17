@@ -12,6 +12,7 @@ The website serves these files locally. The navigation uses the white [GitHub In
 * The x86-64, Mk and CleverLang icons use the existing [race artwork](../race-icons.png). Metal uses its [site mark](../mark.svg).
 * [D](https://dlang.org/favicon.ico) and [Mojo](https://mojolang.org/img/favicon.ico) use their project icons. HolyC uses the [HolyC Linux port logo](https://holyc-lang.com/img/holyc-logo.png) and Cobalt uses the [project avatar](https://github.com/cobalt-language).
 * [Alien](https://github.com/alienlang/alien/blob/90471fcc6b95c74dc9554c997d45f861368291c5/docs/assets/alien-logo.svg) and [Gig](https://gig-lang.org/logo.svg) use their project marks. The Gig label is shortened.
+* [Fire](https://github.com/justrach/firelang/blob/8754f218b77ac4706177c506d9daa462ad2e96ff/web/app/icon.svg) uses its site icon.
 * [Pomarlang](https://github.com/bbodi/pomarlang/blob/b5e8c70a259827bb003e21376a3d7a2b9f443c7a/website/assets/favicon.svg) uses its site icon. [Kova](https://github.com/kovalang-org) uses its [organization avatar](https://avatars.githubusercontent.com/u/358131878?v=4&s=96).
 * [Zed](https://github.com/ZedPL) uses the [project avatar](https://avatars.githubusercontent.com/u/347747367?v=4&s=96).
 

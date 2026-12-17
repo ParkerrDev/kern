@@ -14,7 +14,7 @@ from .functional_build import required
 from .toolchains import LANGS, files
 
 MODULES = """analysis.py correctness.py robustness.py volume.py build.py cases.py drivers.py emit.py local.py ports.py programs.py
-functional.py functional_build.py edition3.md run.py toolchains.py score.py startup.py tokens.py tokens.json formatted.kova design.md expanded.md Cargo.lock.in Cargo.toml.in clippy.toml"""
+functional.py functional_build.py edition3.md fire.py edition4.md run.py toolchains.py score.py startup.py tokens.py tokens.json formatted.kova design.md expanded.md Cargo.lock.in Cargo.toml.in clippy.toml"""
 
 
 def sources():
@@ -151,7 +151,7 @@ def package(folder, entries, raw):
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         contents = {k: archive.read(k) for k in archive.namelist()}
     meta = json.loads(contents["native/manifest.json"])
-    for name in ("Alien", "Gig"):
+    for name in ("Alien", "Gig", "Fire"):
         ext = LANGS[name]
         image = (folder / ext / "suite").read_bytes()
         info = entries[name]
@@ -181,7 +181,7 @@ def package(folder, entries, raw):
 if __name__ == "__main__":
     import gzip
 
-    cli = argparse.ArgumentParser(description="Package local Alien and Gig builds")
+    cli = argparse.ArgumentParser(description="Package local Alien, Gig and Fire builds")
     cli.add_argument("folder", type=Path)
     root = cli.parse_args().folder
     trial = json.loads(gzip.decompress((root / "trial.json.gz").read_bytes()))

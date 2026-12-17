@@ -37,15 +37,15 @@ class Statistics(unittest.TestCase):
         )
 
     def test_expanded_field(self):
-        self.assertEqual(len(LANGS), 44)
-        self.assertEqual(cutoff(24, 43), 3)
-        self.assertEqual(first_design(43), dict(families=45, needed=34, power=0.825881))
-        self.assertTrue(all(sensitivity(n, 43)["power"][0] < 0.8 for n in range(1, 45)))
+        self.assertEqual(len(LANGS), 45)
+        self.assertEqual(cutoff(24, 44), 3)
+        self.assertEqual(first_design(44), dict(families=45, needed=34, power=0.825881))
+        self.assertTrue(all(sensitivity(n, 44)["power"][0] < 0.8 for n in range(1, 45)))
         self.assertLess(
-            sensitivity(46, 43)["power"][0], sensitivity(45, 43)["power"][0]
+            sensitivity(46, 44)["power"][0], sensitivity(45, 44)["power"][0]
         )
         self.assertEqual(
-            sensitivity(24, 43), dict(needed=21, power=[0.263862, 0.785738])
+            sensitivity(24, 44), dict(needed=21, power=[0.263862, 0.785738])
         )
         tied = {"Z": [1], "A": [1], "B": [2]}
         self.assertEqual(list(positions(tied).items()), [("A", 1), ("Z", 1), ("B", 3)])
@@ -54,7 +54,7 @@ class Statistics(unittest.TestCase):
         from .analysis import log_median
         values = [0.2] * 12 + [5] * 12
         self.assertEqual(log_median(values), 1)
-        self.assertEqual(paired(values, [1, 1], 43)["ratio"], 2.6)
+        self.assertEqual(paired(values, [1, 1], 44)["ratio"], 2.6)
         self.assertAlmostEqual(log_median([0.5, 4]) * log_median([2, 0.25]), 1)
 
     def test_guardrails(self):
@@ -133,6 +133,65 @@ class Design(unittest.TestCase):
             for detail in (("tail return q", ".alloc(", ".free(") if gig else ("(i64-vec-make", "(put ")):
                 self.assertGreater(text.count(detail), 0)
                 self.assertEqual(text.count(detail), sum(code.count(detail) for code in chunks.values()))
+
+    def test_fire_kernels_hold_their_loops_and_tables(self):
+        from .fire import kernels
+        from .ports import kernel, source
+
+        text = source("Fire")
+        chunks = kernels()
+        self.assertEqual(list(chunks), list(TASKS))
+        for i, task in enumerate(TASKS):
+            self.assertEqual(chunks[task], kernel("Fire", task, i))
+            self.assertEqual(text.count(chunks[task]), 1)
+            self.assertEqual(chunks[task].count(":= table();"), chunks[task].count("sys_free("))
+        self.assertGreater(text.count("sys_free("), 0)
+
+    def test_division_never_sees_a_negative_operand(self):
+        """Fire words are unsigned, so division must agree with signed division."""
+        import ast
+        from copy import deepcopy
+        from .cases import NUMERIC
+        from .emit import body
+
+        class Watch(ast.NodeTransformer):
+            def visit_BinOp(self, node):
+                self.generic_visit(node)
+                if not isinstance(node.op, (ast.Mod, ast.FloorDiv)):
+                    return node
+                name = "mod" if isinstance(node.op, ast.Mod) else "div"
+                return ast.Call(ast.Name(name, ast.Load()), [node.left, node.right], [])
+
+            def visit_AugAssign(self, node):
+                value = ast.BinOp(deepcopy(node.target), node.op, node.value)
+                value.left.ctx = ast.Load()
+                return self.visit(ast.Assign([node.target], value))
+
+        seen = []
+
+        def operands(a, b):
+            seen.append(None)
+            self.assertGreaterEqual(a, 0)
+            self.assertGreater(b, 0)
+
+        def div(a, b):
+            operands(a, b)
+            return a // b
+
+        def mod(a, b):
+            operands(a, b)
+            return a % b
+
+        for task in TASKS:
+            func = ast.parse(f"def run({'n' if task in NUMERIC else 's'}): pass")
+            func.body[0].body = [Watch().visit(s) for s in deepcopy(body(task))]
+            space = {"div": div, "mod": mod}
+            exec(compile(ast.fix_missing_locations(func), task, "exec"), space)
+            for value, wanted in cases(task):
+                with self.subTest(task=task, value=value):
+                    arg = int(value) if task in NUMERIC else value.encode()
+                    self.assertEqual(space["run"](arg), int(wanted))
+        self.assertGreater(len(seen), 100000)
 
     def test_full_runner_restores_monitor_cpus(self):
         from unittest.mock import patch
@@ -276,14 +335,15 @@ class Publication(unittest.TestCase):
         older = [name for name, item in self.history.items() if item["edition"] == 1]
         self.assertTrue(older)
         self.assertEqual(self.history[older[0]]["implementations"], 19)
-        self.assertEqual(self.data["protocol"]["edition"], 3)
+        self.assertEqual(self.data["protocol"]["edition"], 4)
         self.assertEqual({(v["edition"], v["implementations"]) for v in self.history.values()},
-                         {(1, 19), (2, 42), (3, 44)})
+                         {(1, 19), (2, 42), (3, 44), (4, 45)})
         entries = self.data["entries"]
         self.assertEqual(entries["Blood (bawk)"]["sources"], entries["AWK"]["sources"])
         self.assertIn("release-fast", entries["ZeroLang"]["build"])
         for lang, version in [("ZeroLang", "zero 0.10"), ("Blood (bawk)", "Blood"),
-                              ("Alien", "interpreted"), ("Gig", "0.2")]:
+                              ("Alien", "interpreted"), ("Gig", "0.2"),
+                              ("Fire", "Fire 0.0.3.2")]:
             with self.subTest(lang=lang):
                 bad = {**entries, lang: {**entries[lang], "version": version}}
                 with self.assertRaises(ValueError):
@@ -293,7 +353,7 @@ class Publication(unittest.TestCase):
         name = next(iter(self.history))
         raw = (RUNS / name).read_bytes()
         self.assertEqual(sha(raw), self.history[name]["sha256"])
-        self.assertEqual(len(json.loads(gzip.decompress(raw))["rows"]), 44 * 96 * 2 * 5)
+        self.assertEqual(len(json.loads(gzip.decompress(raw))["rows"]), 45 * 96 * 2 * 5)
         rows = self.data["rows"]
         original = fold(rows)
         altered = [[*r[:4], 10**15, *r[5:]] if r[2] < 0 else r for r in rows]
@@ -304,7 +364,7 @@ class Publication(unittest.TestCase):
         self.assertIsNone(fold(altered)["overall"][altered[index][3]][2])
         self.assertEqual(len(original["families"]), 24)
         self.assertEqual(set(original["tasks"]), set(TASKS))
-        self.assertEqual(len(original["tests"]), 43)
+        self.assertEqual(len(original["tests"]), 44)
 
     def test_artifacts(self):
         with zipfile.ZipFile(SITE / "matched-sources.zip") as files:
@@ -315,7 +375,7 @@ class Publication(unittest.TestCase):
             (SITE / "matched-data.js").read_text().split(" = ", 1)[1].rstrip(";\n")
         )
         self.assertTrue(set(SURVEY) <= report["groups"].keys())
-        self.assertEqual(report["measured"] * report["batch"], 44 * 96 * 2 * 4 * 160)
+        self.assertEqual(report["measured"] * report["batch"], 45 * 96 * 2 * 4 * 160)
         self.assertEqual(report["history"], self.history)
         for i, encoding in enumerate(report["encodings"]):
             with self.subTest(encoding=encoding):
@@ -357,7 +417,7 @@ class Publication(unittest.TestCase):
                 self.assertEqual(float(row["holm_p"]), result["adjusted"])
         for filename in ("leaderboard.html", "index.html"):
             page = (SITE / filename).read_text()
-            self.assertIn("96 programs. 44 implementations.", page.replace("<span>", "").replace("</span>", ""))
+            self.assertIn("96 programs. 45 implementations.", page.replace("<span>", "").replace("</span>", ""))
             self.assertIn(
                 "matched-data.js?v="
                 + sha((SITE / "matched-data.js").read_bytes())[:12],
@@ -405,7 +465,7 @@ class Publication(unittest.TestCase):
         with zipfile.ZipFile(SITE / "bench-linux.zip") as kit:
             native = json.loads(kit.read("native/manifest.json"))
             self.assertEqual(
-                set(native["entries"]), {"Metal", "C", "ZeroLang", "Go", "Blood (bawk)", "Alien", "Gig"}
+                set(native["entries"]), {"Metal", "C", "ZeroLang", "Go", "Blood (bawk)", "Alien", "Gig", "Fire"}
             )
             self.assertEqual(native["revision"], self.data["revision"])
             self.assertEqual(native["entries"]["Metal"], self.data["entries"]["Metal"])
@@ -413,11 +473,12 @@ class Publication(unittest.TestCase):
                 self.assertEqual(sha(kit.read("native/" + LANGS[lang])), info["tool"])
                 self.assertEqual(info["sources"], self.data["entries"][lang]["sources"])
 
-            for lang in ("Alien", "Gig"):
+            for lang in ("Alien", "Gig", "Fire"):
                 ext = LANGS[lang]
                 self.assertNotIn(b"/home/", kit.read("native/" + ext))
                 self.assertIn(b"Copyright", kit.read(f"native/licenses/{ext}.txt"))
-            self.assertEqual(native["entries"]["Alien"], self.data["entries"]["Alien"])
+            for lang in ("Alien", "Fire"):
+                self.assertEqual(native["entries"][lang], self.data["entries"][lang])
             gig = native["entries"]["Gig"]
             published = self.data["entries"]["Gig"]
             self.assertEqual(gig.get("unstripped"), published.get("unstripped", published["tool"]))
@@ -426,7 +487,7 @@ class Publication(unittest.TestCase):
         from .kit import native_kit
 
         raw = (SITE / "bench-linux.zip").read_bytes()
-        for lang in ("Alien", "Gig"):
+        for lang in ("Alien", "Gig", "Fire"):
             entries = copy.deepcopy(self.data["entries"])
             entries[lang].update(tool="a" * 64, artifact="a" * 64)
             with self.subTest(lang=lang), self.assertRaisesRegex(ValueError, lang):
@@ -436,9 +497,13 @@ class Publication(unittest.TestCase):
         from .local import bundled_names
 
         baseline = ["C", "Metal", "Go", "ZeroLang", "Alien"]
-        self.assertEqual(bundled_names([]), baseline)
-        self.assertEqual(bundled_names(["avx"]), baseline + ["Gig"])
-        self.assertEqual(bundled_names(["avx", "avx2"]), baseline + ["Gig", "Blood (bawk)"])
+        for libc, fire in (((), []), ((2, 33), []), ((2, 34), ["Fire"]), ((2, 43), ["Fire"])):
+            with self.subTest(glibc=libc):
+                names = baseline + fire
+                self.assertEqual(bundled_names([], libc), names)
+                self.assertEqual(bundled_names(["avx"], libc), names + ["Gig"])
+                self.assertEqual(bundled_names(["avx", "avx2"], libc),
+                                 names + ["Gig", "Blood (bawk)"])
 
     def test_local_scores_equal_public_scores_for_same_rows(self):
         from contextlib import redirect_stdout
@@ -446,7 +511,7 @@ class Publication(unittest.TestCase):
 
         from .local import summarize
 
-        names = ("C", "Go", "Metal", "ZeroLang", "Blood (bawk)", "Alien", "Gig")
+        names = ("C", "Go", "Metal", "ZeroLang", "Blood (bawk)", "Alien", "Gig", "Fire")
         tools = {n: (self.data["entries"][n], []) for n in names}
         rows = [r for r in self.data["rows"] if r[3] in tools]
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(StringIO()):
@@ -541,6 +606,20 @@ class CompanionChecks(unittest.TestCase):
                 self.assertEqual({x, y}, set(volume.SIZES))
             if b == 0:
                 self.assertEqual(order[::-1], blocks[s, t, 1])
+
+    def test_reversal_swaps_size_order_for_any_field(self):
+        from . import volume
+
+        for count in range(2, 8):
+            field = [f"L{i}" for i in range(count)]
+            first = {}
+            for session, task, block, name, size in volume.plan(field, field):
+                if block >= 0:
+                    first.setdefault((session, task, block, name), size)
+            for (session, task, block, name), size in first.items():
+                if block == 0:
+                    with self.subTest(count=count, name=name):
+                        self.assertNotEqual(size, first[session, task, 1, name])
 
     def test_batch_estimator(self):
         from . import volume

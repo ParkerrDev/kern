@@ -45,8 +45,15 @@ def bundled(root, name, info):
     return info, command
 
 
-def bundled_names(flags):
+def glibc_version():
+    libc, version = platform.libc_ver()
+    return tuple(map(int, version.split(".")[:2])) if libc == "glibc" else ()
+
+
+def bundled_names(flags, glibc):
     names = ["C", "Metal", "Go", "ZeroLang", "Alien"]
+    if glibc >= (2, 34):
+        names.append("Fire")
     for name, feature in (("Gig", "avx"), (BLOOD, "avx2")):
         if feature in flags:
             names.append(name)
@@ -56,8 +63,7 @@ def bundled_names(flags):
 def prepare(root, meta, names, full):
     os.environ.update(ENV)
     available = meta.get("entries", {}).copy()
-    libc, version = platform.libc_ver()
-    glibc = tuple(map(int, version.split(".")[:2])) if libc == "glibc" else ()
+    glibc = glibc_version()
     if glibc < (2, 38):
         available.pop("C", None)
     if full:
@@ -231,8 +237,12 @@ def main():
     names = ["C", "Python"]
     if meta:
         flags = Path("/proc/cpuinfo").read_text().split()
-        names = bundled_names(flags)
-        for name, feature in (("Gig", "AVX"), (BLOOD, "AVX2")):
+        names = bundled_names(flags, glibc_version())
+        for name, feature in (
+            ("Gig", "AVX"),
+            (BLOOD, "AVX2"),
+            ("Fire", "glibc 2.34"),
+        ):
             if name not in names:
                 if opt.all or name in (opt.add or []):
                     parser.error(f"The packaged {name} requires {feature}.")

@@ -209,10 +209,10 @@ def main():
     archive = root / "trial.json.gz"
     data = json.loads(gzip.decompress(archive.read_bytes()))
     if (
-        data["protocol"].get("edition") not in (2, 3)
+        data["protocol"].get("edition") not in (2, 3, 4)
         or sha((root / "meter").read_bytes()) != data["meter"]
     ):
-        raise ValueError("expected the original edition 2 or 3 meter and drivers")
+        raise ValueError("expected the original edition 2, 3 or 4 meter and drivers")
     os.environ.update(ENV)
     tools = existing(root, data["entries"])
     print("Verified", len(tools), "builds for startup", flush=True)

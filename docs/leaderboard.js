@@ -103,7 +103,7 @@
     $("command").textContent = command + (full ? " --all" : "") + flag;
     $("requirements").textContent = (full ?
       "All " + names.length + " entries on Linux x86-64 with the additional toolchains installed. " :
-      "Linux x86-64 runs C, Metal, Go, ZeroLang, Alien, Gig (AVX) and Blood’s bawk (AVX2). Other Linux CPUs and macOS run C and Python with a C compiler. ") +
+      "Linux x86-64 runs C, Metal, Go, ZeroLang, Alien, Fire, Gig (AVX) and Blood’s bawk (AVX2). Other Linux CPUs and macOS run C and Python with a C compiler. ") +
       "Python 3.10+ required. " + purpose + " Results stay in a new folder here. No upload.";
   };
   $("run-mode").onchange = $("full").onchange;
@@ -203,7 +203,7 @@
           "All programs have equal weight, so larger families count more.":
           "Each of the two remaining categories gets half the score.");
     }
-    if (k==="omit_memory") summary.textContent+=" Peak memory includes startup and loaded libraries. Alien and Gig are statically linked. C uses shared libraries.";
+    if (k==="omit_memory") summary.textContent+=" Peak memory includes startup and loaded libraries. Alien and Gig are statically linked. C and Fire use shared libraries.";
     const table=$("scenario-table");
     table.replaceChildren();
     const heading=table.createTHead().insertRow();
@@ -725,6 +725,7 @@
       ([a,b].includes("Blood (bawk)")?" Blood’s bawk runs AWK source. This measures the interpreter.":"")+
       ([a,b].includes("Alien")?" Alien runs native x86-64 code. Its bootstrap VM only runs during compilation.":"")+
       ([a,b].includes("Gig")?" Gig uses a native ReleaseFast build.":"")+
+      ([a,b].includes("Fire")?" Fire uses its system dialect, which skips contract proofs.":"")+
       ([a,b].includes("ZeroLang")?" ZeroLang uses its archived 0.3.4 source compiler.":"");
     $("pair-method-note").textContent="The chart counts the "+families.length+" families. The paired ratio uses the median on a log scale. Swapping sides gives the reciprocal. "+
       "The table divides typical costs across families, so its ratio can differ. "+
