@@ -5,7 +5,7 @@ from functools import cache
 from pathlib import Path
 import re
 
-from . import emit, fire, functional
+from . import emit, fire, functional, koru, omega
 from .emit import OPS, body, TASKS, NUMERIC
 from .drivers import driver
 
@@ -36,6 +36,8 @@ ADDED = {
     "Scala": "scala",
     **FUNCTIONAL,
     "Fire": "fire",
+    "Omega": "om",
+    "Koru": "k",
 }
 LANGS = {**emit.LANGS, **ADDED}
 LOGIC = {
@@ -610,6 +612,10 @@ def raw_kernel(lang, task, i):
         return functional.kernels(lang)[task]
     if lang == "Fire":
         return fire.kernels()[task]
+    if lang == "Omega":
+        return omega.kernels()[task]
+    if lang == "Koru":
+        return koru.kernels()[task]
     if lang == "Blood (bawk)":
         lang = "AWK"
     impl = Kernel if lang in ADDED else emit.Kernel
@@ -622,6 +628,11 @@ def generated(lang):
         return functional.source(lang)
     if lang == "Fire":
         return fire.source()
+    if lang == "Omega":
+        return omega.source()
+    if lang == "Koru":
+        # The complete source includes the Zig facet that reads process arguments.
+        return koru.source() + "\n" + koru.FACET
     return driver(
         LANGS[lang],
         [raw_kernel(lang, t, i) for i, t in enumerate(TASKS)],

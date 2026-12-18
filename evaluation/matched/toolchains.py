@@ -7,7 +7,7 @@ import shutil
 import subprocess
 
 from . import build as original
-from . import fire, functional_build
+from . import fire, functional_build, koru, omega
 from .build import sha
 from .ports import LANGS, ADDED, FUNCTIONAL, source, generated
 
@@ -15,6 +15,8 @@ NET = "dotnet build -c Release -o out --nologo -p:UseSharedCompilation=false -p:
 BUILD = {
     **{ext: f"python3 -m evaluation.matched.functional_build {lang}" for lang, ext in FUNCTIONAL.items()},
     "fire": "python3 -m evaluation.matched.fire",
+    "om": "python3 -m evaluation.matched.omega",
+    "k": "python3 -m evaluation.matched.koru",
     "0": "zero import --out Suite.graph Suite.0 && zero build --profile release-fast --out suite Suite.graph",
     "zig": "zig build-exe Suite.zig -O ReleaseFast -lc -femit-bin=suite",
     "hs": "ghc -O2 -dynamic -o suite Suite.hs",
@@ -45,6 +47,7 @@ RUN = {
     "scm": """guile --no-auto-compile -c '(load-compiled "./suite.go")'""",
     "scala": "java -cp .:scala-library.jar Suite",
 }
+NATIVE = {"Fire": fire, "Omega": omega, "Koru": koru}
 VERSIONS = {
     "zig": "zig version",
     "R": "Rscript -e cat(R.version.string)",
@@ -61,6 +64,8 @@ def files(lang):
         return files("AWK")
     if lang not in ADDED:
         return original.files(lang)
+    if lang == "Koru":
+        return {"Suite.k": koru.source(), "Suite.kz": koru.FACET}
     ext = LANGS[lang]
     stem = "suite" if ext in ("adb", "kova") else "Suite"
     out = {f"{stem}.{ext}": source(lang)}
@@ -97,9 +102,9 @@ def build(root, lang):
     info = plan(lang)
     for path, text in files(lang).items():
         (d / path).write_text(text)
-    if lang in FUNCTIONAL or lang == "Fire":
-        native = lang == "Fire"
-        info["version"] = fire.build(d) if native else functional_build.build(lang, d)
+    if lang in FUNCTIONAL or lang in NATIVE:
+        native = NATIVE.get(lang)
+        info["version"] = native.build(d) if native else functional_build.build(lang, d)
         info["artifact"] = info["tool"] = sha((d / "suite").read_bytes())
         return info, [str(d / "suite")]
     if ext == "kova":

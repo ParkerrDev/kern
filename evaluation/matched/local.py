@@ -51,7 +51,7 @@ def glibc_version():
 
 
 def bundled_names(flags, glibc):
-    names = ["C", "Metal", "Go", "ZeroLang", "Alien"]
+    names = ["C", "Metal", "Go", "ZeroLang", "Alien", "Omega"]
     if glibc >= (2, 34):
         names.append("Fire")
     for name, feature in (("Gig", "avx"), (BLOOD, "avx2")):

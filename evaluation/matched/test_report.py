@@ -37,15 +37,15 @@ class Statistics(unittest.TestCase):
         )
 
     def test_expanded_field(self):
-        self.assertEqual(len(LANGS), 45)
-        self.assertEqual(cutoff(24, 44), 3)
-        self.assertEqual(first_design(44), dict(families=45, needed=34, power=0.825881))
-        self.assertTrue(all(sensitivity(n, 44)["power"][0] < 0.8 for n in range(1, 45)))
+        self.assertEqual(len(LANGS), 47)
+        self.assertEqual(cutoff(24, 46), 3)
+        self.assertEqual(first_design(46), dict(families=45, needed=34, power=0.825881))
+        self.assertTrue(all(sensitivity(n, 46)["power"][0] < 0.8 for n in range(1, 45)))
         self.assertLess(
-            sensitivity(46, 44)["power"][0], sensitivity(45, 44)["power"][0]
+            sensitivity(46, 46)["power"][0], sensitivity(45, 46)["power"][0]
         )
         self.assertEqual(
-            sensitivity(24, 44), dict(needed=21, power=[0.263862, 0.785738])
+            sensitivity(24, 46), dict(needed=21, power=[0.263862, 0.785738])
         )
         tied = {"Z": [1], "A": [1], "B": [2]}
         self.assertEqual(list(positions(tied).items()), [("A", 1), ("Z", 1), ("B", 3)])
@@ -54,7 +54,7 @@ class Statistics(unittest.TestCase):
         from .analysis import log_median
         values = [0.2] * 12 + [5] * 12
         self.assertEqual(log_median(values), 1)
-        self.assertEqual(paired(values, [1, 1], 44)["ratio"], 2.6)
+        self.assertEqual(paired(values, [1, 1], 46)["ratio"], 2.6)
         self.assertAlmostEqual(log_median([0.5, 4]) * log_median([2, 0.25]), 1)
 
     def test_guardrails(self):
@@ -146,6 +146,30 @@ class Design(unittest.TestCase):
             self.assertEqual(text.count(chunks[task]), 1)
             self.assertEqual(chunks[task].count(":= table();"), chunks[task].count("sys_free("))
         self.assertGreater(text.count("sys_free("), 0)
+
+    def test_omega_and_koru_kernels_appear_once(self):
+        from . import koru, omega
+        from .ports import kernel, source
+        from .toolchains import files
+
+        for lang, chunks, table in (
+            ("Omega", omega.kernels(), "vtable = new long 257 0"),
+            ("Koru", koru.kernels(), "clear(i: 0)"),
+        ):
+            text = source(lang)
+            self.assertEqual(list(chunks), list(TASKS))
+            for i, task in enumerate(TASKS):
+                with self.subTest(lang=lang, task=task):
+                    self.assertEqual(chunks[task], kernel(lang, task, i))
+                    self.assertEqual(text.count(chunks[task]), 1)
+                    self.assertLessEqual(chunks[task].count(table), 1)
+            self.assertGreater(text.count(table), 0)
+        # The Zig facet that reads arguments counts with the Koru program and builds beside it.
+        self.assertEqual(files("Koru"), {"Suite.k": koru.source(), "Suite.kz": koru.FACET})
+        self.assertTrue(source("Koru").endswith(koru.FACET))
+        notes = (Path(__file__).parent / "edition5.md").read_text()
+        for pin in (omega.ARCHIVE, omega.COMMIT, koru.COMMIT, koru.TARGET, koru.ZIG, koru.VERSION):
+            self.assertIn(pin, notes)
 
     def test_division_never_sees_a_negative_operand(self):
         """Fire words are unsigned, so division must agree with signed division."""
@@ -335,15 +359,16 @@ class Publication(unittest.TestCase):
         older = [name for name, item in self.history.items() if item["edition"] == 1]
         self.assertTrue(older)
         self.assertEqual(self.history[older[0]]["implementations"], 19)
-        self.assertEqual(self.data["protocol"]["edition"], 4)
+        self.assertEqual(self.data["protocol"]["edition"], 5)
         self.assertEqual({(v["edition"], v["implementations"]) for v in self.history.values()},
-                         {(1, 19), (2, 42), (3, 44), (4, 45)})
+                         {(1, 19), (2, 42), (3, 44), (4, 45), (5, 47)})
         entries = self.data["entries"]
         self.assertEqual(entries["Blood (bawk)"]["sources"], entries["AWK"]["sources"])
         self.assertIn("release-fast", entries["ZeroLang"]["build"])
         for lang, version in [("ZeroLang", "zero 0.10"), ("Blood (bawk)", "Blood"),
                               ("Alien", "interpreted"), ("Gig", "0.2"),
-                              ("Fire", "Fire 0.0.3.2")]:
+                              ("Fire", "Fire 0.0.3.2"), ("Omega", "Omega dbc6fed8c"),
+                              ("Koru", "Koru 0.1.7")]:
             with self.subTest(lang=lang):
                 bad = {**entries, lang: {**entries[lang], "version": version}}
                 with self.assertRaises(ValueError):
@@ -353,7 +378,7 @@ class Publication(unittest.TestCase):
         name = next(iter(self.history))
         raw = (RUNS / name).read_bytes()
         self.assertEqual(sha(raw), self.history[name]["sha256"])
-        self.assertEqual(len(json.loads(gzip.decompress(raw))["rows"]), 45 * 96 * 2 * 5)
+        self.assertEqual(len(json.loads(gzip.decompress(raw))["rows"]), 47 * 96 * 2 * 5)
         rows = self.data["rows"]
         original = fold(rows)
         altered = [[*r[:4], 10**15, *r[5:]] if r[2] < 0 else r for r in rows]
@@ -364,7 +389,7 @@ class Publication(unittest.TestCase):
         self.assertIsNone(fold(altered)["overall"][altered[index][3]][2])
         self.assertEqual(len(original["families"]), 24)
         self.assertEqual(set(original["tasks"]), set(TASKS))
-        self.assertEqual(len(original["tests"]), 44)
+        self.assertEqual(len(original["tests"]), 46)
 
     def test_artifacts(self):
         with zipfile.ZipFile(SITE / "matched-sources.zip") as files:
@@ -375,7 +400,7 @@ class Publication(unittest.TestCase):
             (SITE / "matched-data.js").read_text().split(" = ", 1)[1].rstrip(";\n")
         )
         self.assertTrue(set(SURVEY) <= report["groups"].keys())
-        self.assertEqual(report["measured"] * report["batch"], 45 * 96 * 2 * 4 * 160)
+        self.assertEqual(report["measured"] * report["batch"], 47 * 96 * 2 * 4 * 160)
         self.assertEqual(report["history"], self.history)
         for i, encoding in enumerate(report["encodings"]):
             with self.subTest(encoding=encoding):
@@ -417,7 +442,7 @@ class Publication(unittest.TestCase):
                 self.assertEqual(float(row["holm_p"]), result["adjusted"])
         for filename in ("leaderboard.html", "index.html"):
             page = (SITE / filename).read_text()
-            self.assertIn("96 programs. 45 implementations.", page.replace("<span>", "").replace("</span>", ""))
+            self.assertIn("96 programs. 47 implementations.", page.replace("<span>", "").replace("</span>", ""))
             self.assertIn(
                 "matched-data.js?v="
                 + sha((SITE / "matched-data.js").read_bytes())[:12],
@@ -465,7 +490,8 @@ class Publication(unittest.TestCase):
         with zipfile.ZipFile(SITE / "bench-linux.zip") as kit:
             native = json.loads(kit.read("native/manifest.json"))
             self.assertEqual(
-                set(native["entries"]), {"Metal", "C", "ZeroLang", "Go", "Blood (bawk)", "Alien", "Gig", "Fire"}
+                set(native["entries"]),
+                {"Metal", "C", "ZeroLang", "Go", "Blood (bawk)", "Alien", "Gig", "Fire", "Omega"},
             )
             self.assertEqual(native["revision"], self.data["revision"])
             self.assertEqual(native["entries"]["Metal"], self.data["entries"]["Metal"])
@@ -473,11 +499,11 @@ class Publication(unittest.TestCase):
                 self.assertEqual(sha(kit.read("native/" + LANGS[lang])), info["tool"])
                 self.assertEqual(info["sources"], self.data["entries"][lang]["sources"])
 
-            for lang in ("Alien", "Gig", "Fire"):
+            for lang in ("Alien", "Gig", "Fire", "Omega"):
                 ext = LANGS[lang]
                 self.assertNotIn(b"/home/", kit.read("native/" + ext))
                 self.assertIn(b"Copyright", kit.read(f"native/licenses/{ext}.txt"))
-            for lang in ("Alien", "Fire"):
+            for lang in ("Alien", "Fire", "Omega"):
                 self.assertEqual(native["entries"][lang], self.data["entries"][lang])
             gig = native["entries"]["Gig"]
             published = self.data["entries"]["Gig"]
@@ -487,7 +513,7 @@ class Publication(unittest.TestCase):
         from .kit import native_kit
 
         raw = (SITE / "bench-linux.zip").read_bytes()
-        for lang in ("Alien", "Gig", "Fire"):
+        for lang in ("Alien", "Gig", "Fire", "Omega"):
             entries = copy.deepcopy(self.data["entries"])
             entries[lang].update(tool="a" * 64, artifact="a" * 64)
             with self.subTest(lang=lang), self.assertRaisesRegex(ValueError, lang):
@@ -496,7 +522,7 @@ class Publication(unittest.TestCase):
     def test_native_cpu_requirements(self):
         from .local import bundled_names
 
-        baseline = ["C", "Metal", "Go", "ZeroLang", "Alien"]
+        baseline = ["C", "Metal", "Go", "ZeroLang", "Alien", "Omega"]
         for libc, fire in (((), []), ((2, 33), []), ((2, 34), ["Fire"]), ((2, 43), ["Fire"])):
             with self.subTest(glibc=libc):
                 names = baseline + fire
@@ -511,7 +537,7 @@ class Publication(unittest.TestCase):
 
         from .local import summarize
 
-        names = ("C", "Go", "Metal", "ZeroLang", "Blood (bawk)", "Alien", "Gig", "Fire")
+        names = ("C", "Go", "Metal", "ZeroLang", "Blood (bawk)", "Alien", "Gig", "Fire", "Omega")
         tools = {n: (self.data["entries"][n], []) for n in names}
         rows = [r for r in self.data["rows"] if r[3] in tools]
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(StringIO()):

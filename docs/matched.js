@@ -65,6 +65,8 @@ if (typeof document !== "undefined") (() => {
     Alien:"Native x86-64 code. The bootstrap VM compiles the programs before timing starts.",
     Gig:"Native ReleaseFast build. The timed programs include table allocation and cleanup.",
     Fire:"Native build in the system dialect, which Fire’s own compiler uses. It skips contract proofs, so these results say nothing about them.",
+    Omega:"Native static build in the strict OM-2 profile, which stops on signed overflow, division by zero and bad indexes. Its logical operators evaluate both sides.",
+    Koru:"Compiles through Zig 0.15.2 in ReleaseFast, as Koru’s own benchmarks do. Two one-line Zig procs read the arguments, because std/args stops at 64.",
     Blood:"Blood’s bawk runs the same AWK source as GNU Awk. Native Blood compiler results are unavailable. Separate studies measure its other tools.",
     ZeroLang:"The matched study uses the 0.3.4 source compiler. The newer machine-code format needs a separate host contract.",
     Bend:"Clamp, proof checking and source length. No matched implementation in this edition.",

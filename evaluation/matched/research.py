@@ -57,10 +57,11 @@ def audit(data):
         f'dropping token counts changes {changes("omit_source")} and dropping time changes {changes("omit_time")}. '
         'The score depends on what you value.</p>',
         '<p>Peak memory covers the entire process, including startup and shared libraries. '
-        'The Alien and Gig programs are statically linked. The C and Fire builds load shared libraries. '
+        'The Alien, Gig and Omega programs are statically linked. The C, Fire and Koru builds load shared libraries. '
         f'With <a href="leaderboard.html?scenario=omit_memory#stability">memory left out</a>, '
         f'Alien ranks {checks["Alien"]["omit_memory"]} instead of {ranks["Alien"]}, '
-        f'Gig ranks {checks["Gig"]["omit_memory"]} instead of {ranks["Gig"]} '
+        f'Gig ranks {checks["Gig"]["omit_memory"]} instead of {ranks["Gig"]}, '
+        f'Omega ranks {checks["Omega"]["omit_memory"]} instead of {ranks["Omega"]} '
         f'and C ranks {checks["C"]["omit_memory"]} instead of {ranks["C"]}.</p>'
     ]
     if study := data.get("volume"):

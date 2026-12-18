@@ -14,7 +14,7 @@ from .functional_build import required
 from .toolchains import LANGS, files
 
 MODULES = """analysis.py correctness.py robustness.py volume.py build.py cases.py drivers.py emit.py local.py ports.py programs.py
-functional.py functional_build.py edition3.md fire.py edition4.md run.py toolchains.py score.py startup.py tokens.py tokens.json formatted.kova design.md expanded.md Cargo.lock.in Cargo.toml.in clippy.toml"""
+functional.py functional_build.py edition3.md fire.py edition4.md omega.py koru.py edition5.md run.py toolchains.py score.py startup.py tokens.py tokens.json formatted.kova design.md expanded.md Cargo.lock.in Cargo.toml.in clippy.toml"""
 
 
 def sources():
@@ -151,7 +151,7 @@ def package(folder, entries, raw):
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         contents = {k: archive.read(k) for k in archive.namelist()}
     meta = json.loads(contents["native/manifest.json"])
-    for name in ("Alien", "Gig", "Fire"):
+    for name in ("Alien", "Gig", "Fire", "Omega"):
         ext = LANGS[name]
         image = (folder / ext / "suite").read_bytes()
         info = entries[name]
@@ -167,7 +167,8 @@ def package(folder, entries, raw):
         meta["entries"][name] = info
         contents["native/" + ext] = image
         checkout = required(name.upper() + "_ROOT")
-        contents[f"native/licenses/{ext}.txt"] = (checkout / "LICENSE").read_bytes()
+        terms = [(checkout / n).read_bytes() for n in ("LICENSE", "NOTICE") if (checkout / n).exists()]
+        contents[f"native/licenses/{ext}.txt"] = b"\n".join(terms)
     contents["native/manifest.json"] = (json.dumps(meta, indent=2) + "\n").encode()
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as archive:
@@ -181,7 +182,7 @@ def package(folder, entries, raw):
 if __name__ == "__main__":
     import gzip
 
-    cli = argparse.ArgumentParser(description="Package local Alien, Gig and Fire builds")
+    cli = argparse.ArgumentParser(description="Package local Alien, Gig, Fire and Omega builds")
     cli.add_argument("folder", type=Path)
     root = cli.parse_args().folder
     trial = json.loads(gzip.decompress((root / "trial.json.gz").read_bytes()))

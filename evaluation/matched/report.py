@@ -18,7 +18,7 @@ from .build import sha
 from .toolchains import files, plan, LANGS
 from .catalog import directory, SITE, utilities, historical
 from .pages import headline
-from . import fire
+from . import fire, koru, omega
 from .functional_build import ALIEN, GIG
 from .run import EDITION, field_for, ENV, FIELDS, TASKS, BLOCKS, protocol, schedule
 
@@ -44,7 +44,7 @@ def require(ok, what):
 
 def validate(data):
     edition = data["protocol"].get("edition", 1)
-    require(type(edition) is int and edition in (1, 2, 3, EDITION), "edition")
+    require(type(edition) is int and edition in (1, 2, 3, 4, EDITION), "edition")
     manifest, plans = specification(edition)
     require(data["protocol"] == manifest and data["env"] == ENV, "protocol")
     require(set(data["entries"]) == set(plans), "implementation set")
@@ -78,10 +78,17 @@ def validate(data):
         ):
             info = data["entries"][lang]
             require(info["version"] == version and info["tool"] == info["artifact"], lang)
-    if edition == 4:
+    if edition >= 4:
         info = data["entries"]["Fire"]
         version = f"Fire {fire.VERSION} (native, system dialect)"
         require(info["version"] == version and info["tool"] == info["artifact"], "Fire")
+    if edition >= 5:
+        for lang, version in (
+            ("Omega", f"Omega {omega.VERSION} (native, OM-2)"),
+            ("Koru", f"Koru {koru.VERSION} ({koru.COMMIT[:9]}, Zig {koru.ZIG}, ReleaseFast)"),
+        ):
+            info = data["entries"][lang]
+            require(info["version"] == version and info["tool"] == info["artifact"], lang)
     require(re.fullmatch("[a-f0-9]{40}", data["revision"]), "revision")
     require("observer_shares_target_cpu" not in data["host"]["risks"], "sampler placement")
     require(data["host"]["samples"] > 0 and data["model"] and data["cpu"] >= 0, "host")

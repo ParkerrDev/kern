@@ -29,15 +29,16 @@ BLOCKS = 4
 COPIES = 4
 
 
-EDITION = 4
-THIRD = {k: v for k, v in LANGS.items() if k != "Fire"}
+EDITION = 5
+FOURTH = {k: v for k, v in LANGS.items() if k not in ("Omega", "Koru")}
+THIRD = {k: v for k, v in FOURTH.items() if k != "Fire"}
 SECOND = {k: v for k, v in THIRD.items() if k not in ("Alien", "Gig")}
 
 
 def field_for(edition):
-    if type(edition) is not int or edition not in (1, 2, 3, EDITION):
+    if type(edition) is not int or edition not in (1, 2, 3, 4, EDITION):
         raise ValueError("unknown edition")
-    return {1: ORIGINAL, 2: SECOND, 3: THIRD, EDITION: LANGS}[edition]
+    return {1: ORIGINAL, 2: SECOND, 3: THIRD, 4: FOURTH, EDITION: LANGS}[edition]
 
 
 def schedule(edition=EDITION):
@@ -114,8 +115,18 @@ def protocol(edition=EDITION):
             "ports.py": "9ee95aadaf7d61ee85bbae7bc9903ded5bb1b6b497a469ce59eeea4f02e8dbc4",
             "toolchains.py": "d62095b3c88b95e40993c668dcbdfe70fc50e3fb884f119edc924605a6de3b17",
         })
-    if edition == 4:
+    if edition >= 4:
         for name in ("edition4.md", "fire.py"):
+            manifest["scripts"][name] = sha((HERE / name).read_bytes())
+    if edition == 4:
+        # Edition 4 collector at 3c756270.
+        manifest["scripts"].update({
+            "run.py": "afcffdd2f87fbd08053d7d317be9fc6aa6fc15cfc360462d94d03cb41e4b264a",
+            "ports.py": "5539fb7ae6bf57b2ea7453d4f30f65ee7b29a744aa334e1e5d47dfa3206a4a27",
+            "toolchains.py": "78cc38ef422f3b8ab1fe2c71843df0b797f3666013db53155c7537459ac7b024",
+        })
+    if edition == 5:
+        for name in ("edition5.md", "omega.py", "koru.py"):
             manifest["scripts"][name] = sha((HERE / name).read_bytes())
     return manifest
 
