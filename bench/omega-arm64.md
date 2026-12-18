@@ -1,10 +1,44 @@
-# Independent ARM64 measurements, 17 December 2026
+# Independent ARM64 measurements
+
+18 December 2026 UTC · Drake Stapleton with OpenAI Codex. No benchmark defaults or official rankings change.
+
+## Five unsigned tensor kernels
+
+Omega won all five scalar comparisons against Metal, all five with both loops unrolled by four, and all five with its experimental ARM dot-product primitive. Fire won four of five scalar comparisons against Omega. The Metal translations used --io --opt --target aarch64 --no-solver. Only the compiler ran through emulation.
+
+Each row below uses the **second full session**. Times include startup, reading a regular file, computing and capturing every output word. Fire and Metal columns show their faster scalar or four-term median. Omega dot uses a separate hardware-specific compiler extension. The generated peer programs do not use that instruction directly. These examples exercise integer inference kernels and omit model loading, softmax and token generation.
+
+| Workload | Fire ms | Metal ms | Omega scalar ms | Omega dot ms |
+|---|---:|---:|---:|---:|
+| Prefill projection | 10.259 | 127.118 | 19.914 | 0.906 |
+| Causal attention scores | 5.695 | 64.924 | 27.512 | 1.745 |
+| Routed expert projection | 10.909 | 128.765 | 20.668 | 1.487 |
+| Batched logits | 11.567 | 131.819 | 21.423 | 2.254 |
+| One-token projection | 2.850 | 17.860 | 3.946 | 1.515 |
+
+All seven binaries ran natively on one shared AArch64 Linux CPU. Each session rotated and reversed order over 42 measured blocks per shape after six control and warmup blocks. An independent outer-product implementation checked every output byte. Individual results can vary with CPU load and compiler choices.
+
+[First session](https://github.com/drakestapleton/metal-lang/blob/7ec4acfe53534fa9636f04e6ec1aff86c0244f58/bench/omega-arm64-1218/tensor/first/medians.tsv) · [Repeat](https://github.com/drakestapleton/metal-lang/blob/7ec4acfe53534fa9636f04e6ec1aff86c0244f58/bench/omega-arm64-1218/tensor/repeat/medians.tsv) · [All wins and losses](https://github.com/drakestapleton/metal-lang/blob/7ec4acfe53534fa9636f04e6ec1aff86c0244f58/bench/omega-arm64-1218/tensor/repeat/pairs.tsv) · [Full report and data](https://github.com/drakestapleton/metal-lang/tree/7ec4acfe53534fa9636f04e6ec1aff86c0244f58/bench/omega-arm64-1218) · [SHA-256 manifest](https://github.com/drakestapleton/metal-lang/blob/7ec4acfe53534fa9636f04e6ec1aff86c0244f58/bench/omega-arm64-1218/SHA256SUMS)
+
+**Reproduction and alternative implementations.** The [program directories](https://github.com/drakestapleton/metal-lang/tree/7ec4acfe53534fa9636f04e6ec1aff86c0244f58/bench/omega-arm64-1218/tensor/programs) include the generated Metal sources, exact synthetic inputs and expected answers. Each fixtures.tar.gz contains six input and output pairs. The [protocol](https://github.com/drakestapleton/metal-lang/blob/7ec4acfe53534fa9636f04e6ec1aff86c0244f58/bench/omega-arm64-1218/tensor/kit/README.md) specifies byte layout, compiler versions, timing and checks. An idiomatic or SIMD Metal implementation that honors the same output contract would make this comparison stronger.
+
+## Earlier suite follow-up
+
+On CPUs 7 and 19, the earlier 12–12 result changed to **24 faster Omega wall medians** over 60 alternating measurements after two warmups. These are specialized implementations for immutable fixtures. The Metal utilities implement broader command languages. Compressed search still favored Metal on CPU time. Peak RSS favored Metal on 13 jobs and Omega on two, with nine ties. The later streaming variant has only six measured rounds. [Wall time](https://github.com/drakestapleton/metal-lang/blob/7ec4acfe53534fa9636f04e6ec1aff86c0244f58/bench/omega-arm64-1218/cli/confirm60/results.tsv) · [CPU time](https://github.com/drakestapleton/metal-lang/blob/7ec4acfe53534fa9636f04e6ec1aff86c0244f58/bench/omega-arm64-1218/cli/confirm60/cpu.tsv) · [Peak memory](https://github.com/drakestapleton/metal-lang/blob/7ec4acfe53534fa9636f04e6ec1aff86c0244f58/bench/omega-arm64-1218/cli/confirm60/rss.tsv) · [All blocks and hashes](https://github.com/drakestapleton/metal-lang/tree/7ec4acfe53534fa9636f04e6ec1aff86c0244f58/bench/omega-arm64-1218/cli/confirm60).
+
+The revised Index translation retains the original loops. It recorded 96 faster Omega times against Metal and equal peak RSS on all 96 in the [CPU 19 repeat](https://github.com/drakestapleton/metal-lang/blob/7ec4acfe53534fa9636f04e6ec1aff86c0244f58/bench/omega-arm64-1218/index/confirm/index.tsv). Fire won pairs on CPU 9 against both the revised build and a compact variant. [Source efficiency, alternative builds and coverage](https://github.com/drakestapleton/metal-lang/blob/7ec4acfe53534fa9636f04e6ec1aff86c0244f58/bench/omega-arm64-1218/SUITES.md).
+
+[All reruns and caveats](https://github.com/drakestapleton/metal-lang/blob/7ec4acfe53534fa9636f04e6ec1aff86c0244f58/bench/omega-arm64-1218/SUITES.md). The supplemental Linux fields overlap the M2 jobs. Fire was unrun on the separate Metal CLI jobs. Metal did not run on the M2.
+
+---
+
+## Independent ARM64 measurements, 17 December 2026
 
 Drake Stapleton with OpenAI Codex. This report records one experiment comparing pinned builds with specialized seeded Omega kernels. The CLI implementations assume the measured schemas and flags. Results include startup and stdout handling. Wins use lower medians without a significance threshold. Small differences can be noise.
 
 [Full report and data](https://github.com/drakestapleton/metal-lang/tree/8b3f69f1e62c97428045c1c6c4e56c0622f0be6f/bench/omega-arm64-data) · [Artifact checksums](https://github.com/drakestapleton/metal-lang/blob/8b3f69f1e62c97428045c1c6c4e56c0622f0be6f/bench/omega-arm64-data/SHA256SUMS) · [All earlier comparisons](https://github.com/drakestapleton/metal-lang/tree/8b3f69f1e62c97428045c1c6c4e56c0622f0be6f/bench/omega-arm64-data/earlier)
 
-## Metal CLI on Linux AArch64
+### Metal CLI on Linux AArch64
 
 [Utility revision](https://github.com/ParkerrDev/metal-lang/tree/01bd4902ff8982d2f8c758c2f9fffe61312505b6) with the [joint oracle](https://github.com/ParkerrDev/metal-lang/blob/786c378204ba4b2de024fab3128dd528783c7207/evaluation/cli/joint.py). Both contestants used logical CPUs 7 and 19. Each won 12 operations. The original Metal options were retained. The checks used the archived answers, including ordered digests and path multisets. Each job used two warmups and six alternating measurements, fewer than the published 60.
 
@@ -39,7 +73,7 @@ These native timings are specific to this shared ARM64 host. They should not be 
 | sum | 23.8075290 | 16.8746370 | win |
 | unrestricted | 191.3322945 | 300.8313310 | loss |
 
-## Shared Linux results
+### Shared Linux results
 
 The five overlapping field workloads ran separately on one DGX Spark CPU with stdin for all contestants. Fire fawk used an errno symbol adaptation. The native executables ran in rotating order with two warmups and six timed rounds, followed by byte comparison against the reference. Omega was faster in all five. It verified repeated input byte for byte before reusing projected output. This helps on periodic fixtures and may not generalize.
 
