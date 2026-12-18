@@ -15,6 +15,7 @@ from . import correctness, kit, research, robustness, score, startup, volume
 from .tokens import ENCODINGS, extend
 from .analysis import fold, FAMILIES, METRICS
 from .build import sha
+from .ports import CATALOGUE
 from .toolchains import files, plan, LANGS
 from .catalog import directory, SITE, utilities, historical
 from .pages import headline
@@ -44,7 +45,7 @@ def require(ok, what):
 
 def validate(data):
     edition = data["protocol"].get("edition", 1)
-    require(type(edition) is int and edition in (1, 2, 3, 4, EDITION), "edition")
+    require(type(edition) is int and edition in (1, 2, 3, 4, 5, EDITION), "edition")
     manifest, plans = specification(edition)
     require(data["protocol"] == manifest and data["env"] == ENV, "protocol")
     require(set(data["entries"]) == set(plans), "implementation set")
@@ -89,6 +90,9 @@ def validate(data):
         ):
             info = data["entries"][lang]
             require(info["version"] == version and info["tool"] == info["artifact"], lang)
+    if edition >= 6:
+        for lang, module in CATALOGUE.items():
+            require(data["entries"][lang]["version"] == f"{lang} {module.VERSION}", lang)
     require(re.fullmatch("[a-f0-9]{40}", data["revision"]), "revision")
     require("observer_shares_target_cpu" not in data["host"]["risks"], "sampler placement")
     require(data["host"]["samples"] > 0 and data["model"] and data["cpu"] >= 0, "host")
@@ -263,8 +267,12 @@ def outputs():
     extend(table)
     tools = utilities()
     archive = historical()
+    excluded = json.loads((Path(__file__).parent / "catalogue/excluded.json").read_text())
     groups = directory(
-        ["Blood" if name == "Blood (bawk)" else name for name in LANGS], tools, archive
+        ["Blood" if name == "Blood (bawk)" else name for name in LANGS]
+        + [entry["name"] for entry in excluded],
+        tools,
+        archive,
     )
     n = len(TASKS)
     count = 2 * BLOCKS * n * len(LANGS)
@@ -282,6 +290,8 @@ def outputs():
         model=data["model"],
         versions={n: info["version"] for n, info in data["entries"].items()},
         host=data["host"],
+        notes={name: module.NOTE for name, module in CATALOGUE.items()},
+        excluded=excluded,
     )
     payload["elapsedRanks"] = positions(payload["overall"])
     payload["index"] = score.index(table["tasks"])

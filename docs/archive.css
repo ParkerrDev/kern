@@ -476,3 +476,4 @@ header {background:#000;color:white;border-color:#2a2d33}
   #programs .program-options .picker>button{min-height:46px}
   #program-peer .lang-logo{display:none}
 }
+.lang-logo[data-mark=Hale]{background:#111;border-radius:4px;padding:1px}

@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import platform
 import random
+import subprocess
 
 from evaluation.observe import Capture
 from .analysis import FAMILIES
@@ -71,7 +72,7 @@ def run(root, meter, tools, observer=None):
             }}
         args, wanted = fixtures[session, task, block][size]
         def launch():
-            return measure(meter, tools[name][1], root / LANGS[name], args, wanted, timeout=180)
+            return measure(meter, tools[name][1], root / LANGS[name], args, wanted, timeout=180, name=name)
         try:
             if observer:
                 with observer.trial(name, f"{task}/{size}", block):
@@ -134,9 +135,15 @@ def validate(raw, batch, archive_sha):
             or info["host"]["samples"] < 1 or start.tzinfo != timezone.utc
             or stop.tzinfo != timezone.utc or not datetime.fromisoformat(batch["finished"]) <= start < stop):
         raise ValueError("Batch sensitivity run does not match the published field")
-    costs = summarize(info["rows"], batch["entries"], field)
+    # An entry that cannot finish the larger size is named with its reason and
+    # left out of this study. It stays in the index, which uses 160 inputs.
+    skipped = info.get("skipped", {})
+    if set(skipped) - set(batch["entries"]) or not all(type(v) is str and v for v in skipped.values()):
+        raise ValueError("Invalid skipped entries")
+    costs = summarize(info["rows"], [n for n in batch["entries"] if n not in skipped], field)
     return dict(costs=costs, sizes=SIZES, host=info["host"], finished=info["finished"],
-                panel=panel(), sha256=sha(raw), timed=sum(r[2] >= 0 for r in info["rows"]))
+                panel=panel(), sha256=sha(raw), timed=sum(r[2] >= 0 for r in info["rows"]),
+                skipped=skipped)
 
 
 def collect(root, out):
@@ -153,13 +160,20 @@ def collect(root, out):
     tools = existing(root, batch["entries"])
     if set(tools) != set(LANGS):
         raise ValueError("Incomplete field")
+    skipped = {}
     for name, (_, cmd) in tools.items():
-        for task in ("words_ascii", "squared"):
-            measure(meter, cmd, root / LANGS[name], *fixture(1, task, -1, SIZES[-1]), timeout=180)
+        try:
+            for task in ("words_ascii", "squared"):
+                measure(meter, cmd, root / LANGS[name], *fixture(1, task, -1, SIZES[-1]), timeout=180, name=name)
+        except (ValueError, subprocess.SubprocessError) as exc:
+            skipped[name] = f"did not finish {SIZES[-1]} inputs of {task}: {type(exc).__name__}"
+            print("skipped", name, skipped[name], flush=True)
+            continue
         print("checked", name, flush=True)
+    tools = {name: tool for name, tool in tools.items() if name not in skipped}
     info = dict(version=VERSION, archive=sha(raw), model=model, system=platform.platform(),
                 cpu=cpu, meter=batch["meter"], env=ENV, nice=os.nice(0), panel=panel(),
-                started=datetime.now(timezone.utc).isoformat())
+                started=datetime.now(timezone.utc).isoformat(), skipped=skipped)
     host = out / "volume-host.json"
     with Capture(host, exclude=[cpu]) as observer:
         # Start the sampler with a wider CPU set before pinning the measured tasks.

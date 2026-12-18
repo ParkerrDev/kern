@@ -5,7 +5,7 @@ from functools import cache
 from pathlib import Path
 import re
 
-from . import emit, fire, functional, koru, omega
+from . import catalogue, emit, fire, functional, koru, omega
 from .emit import OPS, body, TASKS, NUMERIC
 from .drivers import driver
 
@@ -39,6 +39,9 @@ ADDED = {
     "Omega": "om",
     "Koru": "k",
 }
+# Entries from the agentlanguages.dev catalogue, one module each (edition 6).
+CATALOGUE = catalogue.load()
+ADDED.update({name: module.KEY for name, module in CATALOGUE.items()})
 LANGS = {**emit.LANGS, **ADDED}
 LOGIC = {
     "zig": ("and", "or"),
@@ -607,7 +610,14 @@ class Kernel:
                 raise ValueError(ast.dump(e))
 
 
+@cache
+def listed(lang):
+    return CATALOGUE[lang].kernels()
+
+
 def raw_kernel(lang, task, i):
+    if lang in CATALOGUE:
+        return listed(lang)[task]
     if lang in FUNCTIONAL:
         return functional.kernels(lang)[task]
     if lang == "Fire":
@@ -624,6 +634,8 @@ def raw_kernel(lang, task, i):
 
 @cache
 def generated(lang):
+    if lang in CATALOGUE:
+        return catalogue.source(CATALOGUE[lang])
     if lang in FUNCTIONAL:
         return functional.source(lang)
     if lang == "Fire":

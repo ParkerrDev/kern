@@ -7,9 +7,9 @@ import shutil
 import subprocess
 
 from . import build as original
-from . import fire, functional_build, koru, omega
+from . import catalogue, fire, functional_build, koru, omega
 from .build import sha
-from .ports import LANGS, ADDED, FUNCTIONAL, source, generated
+from .ports import LANGS, ADDED, CATALOGUE, FUNCTIONAL, source, generated
 
 NET = "dotnet build -c Release -o out --nologo -p:UseSharedCompilation=false -p:NuGetAudit=false"
 BUILD = {
@@ -59,11 +59,30 @@ VERSIONS = {
 }
 
 
+def channel(lang, args):
+    """Arguments and launch options for one run of an entry.
+
+    A catalogue language that cannot read process arguments gets the same
+    list on stdin or in MATCHED_ARGS, with its RUN_ENV, through this one path.
+    """
+    module = CATALOGUE.get(lang)
+    if module is None:
+        return args, dict(stdin=subprocess.DEVNULL)
+    argv, data, extra = catalogue.deliver(getattr(module, "INPUT", "argv"), args)
+    extra = {**extra, **catalogue.run_env(module, catalogue.tools(module))}
+    options = dict(input=data) if data else dict(stdin=subprocess.DEVNULL)
+    if extra:
+        options["env"] = {**os.environ, **extra}
+    return argv, options
+
+
 def files(lang):
     if lang == "Blood (bawk)":
         return files("AWK")
     if lang not in ADDED:
         return original.files(lang)
+    if lang in CATALOGUE:
+        return CATALOGUE[lang].files()
     if lang == "Koru":
         return {"Suite.k": koru.source(), "Suite.kz": koru.FACET}
     ext = LANGS[lang]
@@ -85,6 +104,13 @@ def files(lang):
 def plan(lang):
     if lang not in ADDED:
         return original.plan(lang)
+    if lang in CATALOGUE:
+        module = CATALOGUE[lang]
+        return dict(
+            build="python3 -m evaluation.matched.catalogue." + module.__name__.rsplit(".", 1)[1],
+            run=" ".join(module.LAUNCH),
+            sources={file: sha(text.encode()) for file, text in files(lang).items()},
+        )
     ext = LANGS[lang]
     return dict(
         build=BUILD.get(ext),
@@ -102,6 +128,15 @@ def build(root, lang):
     info = plan(lang)
     for path, text in files(lang).items():
         (d / path).write_text(text)
+    if lang in CATALOGUE:
+        module = CATALOGUE[lang]
+        kit = catalogue.tools(module)
+        module.build(d, kit)
+        cmd = catalogue.command(module, d, kit)
+        info["version"] = f"{catalogue.display(module)} {module.VERSION}"
+        info["artifact"] = sha((d / module.ARTIFACT).read_bytes())
+        info["tool"] = sha(Path(cmd[0]).read_bytes())
+        return info, cmd
     if lang in FUNCTIONAL or lang in NATIVE:
         native = NATIVE.get(lang)
         info["version"] = native.build(d) if native else functional_build.build(lang, d)

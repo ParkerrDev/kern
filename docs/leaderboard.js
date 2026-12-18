@@ -182,7 +182,7 @@
   }
   function stability() {
     const k=scenario.value, size=k==="volume", repeat=k==="sessions";
-    const entries=names.map(n=>{
+    const entries=names.filter(n=>!size || data.volume.costs[n]).map(n=>{
       const values=size?data.volume.costs[n]:repeat?
         [checks[n].session_1,checks[n].session_2]:[data.ranks[n],checks[n][k]];
       return [n,...values];
@@ -329,7 +329,7 @@
       const c=checks[n];
       cell.append(node("p","Index ranks by session · "+c.session_1+" and "+c.session_2+
         ". Without time · "+c.omit_time+". Without memory · "+c.omit_memory+". Without tokens · "+c.omit_source+"."));
-      if (data.volume) {
+      if (data.volume && data.volume.costs[n]) {
         const [a,b]=data.volume.costs[n];
         cell.append(node("p","Separate 24-program check · "+a.toFixed(3)+" µs per input at 160 inputs and "+
           b.toFixed(3)+" µs at 1,280. Includes startup."));
@@ -728,7 +728,8 @@
       ([a,b].includes("Fire")?" Fire uses its system dialect, which skips contract proofs.":"")+
       ([a,b].includes("Omega")?" Omega uses its strict OM-2 profile, which stops on overflow, division by zero and bad indexes.":"")+
       ([a,b].includes("Koru")?" Koru compiles through Zig 0.15.2 in ReleaseFast. Two one-line Zig procs read the arguments.":"")+
-      ([a,b].includes("ZeroLang")?" ZeroLang uses its archived 0.3.4 source compiler.":"");
+      ([a,b].includes("ZeroLang")?" ZeroLang uses its archived 0.3.4 source compiler.":"")+
+      [a,b].filter(n=>(data.notes||{})[n]).map(n=>" "+label(n)+": "+data.notes[n]).join("");
     $("pair-method-note").textContent="The chart counts the "+families.length+" families. The paired ratio uses the median on a log scale. Swapping sides gives the reciprocal. "+
       "The table divides typical costs across families, so its ratio can differ. "+
       (data.startup?"Startup uses one fixed input. ":"")+

@@ -1253,3 +1253,4 @@ footer .brand img { border-radius: 5px }
   #matched .bench-links:not(.resources) a { font-size: 14px; justify-content: center }
   #matched .bench-links:not(.resources) a:first-child { padding: 0 5px }
 }
+.lang-logo[data-mark=Hale]{background:#111;border-radius:4px;padding:1px}

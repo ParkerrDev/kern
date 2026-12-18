@@ -353,3 +353,4 @@ footer a{gap:4px}
  #scenario-table tr>*{padding:9px 4px;font-size:12px}
  #scenario-table th{overflow-wrap:anywhere}
 }
+.lang-logo[data-mark=Hale]{background:#111;border-radius:4px;padding:1px}

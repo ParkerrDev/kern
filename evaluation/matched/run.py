@@ -13,7 +13,8 @@ import time
 
 from evaluation.observe import Capture
 from .build import sha, HERE, LANGS as ORIGINAL
-from .toolchains import LANGS, build, plan
+from .ports import CATALOGUE
+from .toolchains import LANGS, build, channel, plan
 from .cases import TASKS, cases
 
 TIMER = Path("evaluation/observe/meter.c")
@@ -29,16 +30,17 @@ BLOCKS = 4
 COPIES = 4
 
 
-EDITION = 5
-FOURTH = {k: v for k, v in LANGS.items() if k not in ("Omega", "Koru")}
+EDITION = 6
+FIFTH = {k: v for k, v in LANGS.items() if k not in CATALOGUE}
+FOURTH = {k: v for k, v in FIFTH.items() if k not in ("Omega", "Koru")}
 THIRD = {k: v for k, v in FOURTH.items() if k != "Fire"}
 SECOND = {k: v for k, v in THIRD.items() if k not in ("Alien", "Gig")}
 
 
 def field_for(edition):
-    if type(edition) is not int or edition not in (1, 2, 3, 4, EDITION):
+    if type(edition) is not int or edition not in (1, 2, 3, 4, 5, EDITION):
         raise ValueError("unknown edition")
-    return {1: ORIGINAL, 2: SECOND, 3: THIRD, 4: FOURTH, EDITION: LANGS}[edition]
+    return {1: ORIGINAL, 2: SECOND, 3: THIRD, 4: FOURTH, 5: FIFTH, EDITION: LANGS}[edition]
 
 
 def schedule(edition=EDITION):
@@ -125,9 +127,22 @@ def protocol(edition=EDITION):
             "ports.py": "5539fb7ae6bf57b2ea7453d4f30f65ee7b29a744aa334e1e5d47dfa3206a4a27",
             "toolchains.py": "78cc38ef422f3b8ab1fe2c71843df0b797f3666013db53155c7537459ac7b024",
         })
-    if edition == 5:
+    if edition >= 5:
         for name in ("edition5.md", "omega.py", "koru.py"):
             manifest["scripts"][name] = sha((HERE / name).read_bytes())
+    if edition == 5:
+        # Edition 5 collector at ae0a064e.
+        manifest["scripts"].update({
+            "run.py": "8958f5f3839b5ccf0bf97ea441588b57bdb78b4c0feb51e0ec3e2380f8815b3e",
+            "ports.py": "f03affd0600bffca7924c842e4632b081c44ab7c3d9e6106b8f4e1e3ee23af3b",
+            "toolchains.py": "327b258dadcb445951605cadb625bb971af324fd29df2cc61968b19fd70d37d0",
+        })
+    if edition >= 6:
+        listed = HERE / "catalogue"
+        for path in [HERE / "edition6.md", listed / "__init__.py"] + [
+            listed / (module.__name__.rsplit(".", 1)[1] + ".py") for module in CATALOGUE.values()
+        ]:
+            manifest["scripts"][str(path.relative_to(HERE))] = sha(path.read_bytes())
     return manifest
 
 
@@ -176,14 +191,15 @@ def collect(root, cpu, revision, tools):
         os.sched_setaffinity(0, {cpu})
         for session, task, block, order, args, wanted in schedule():
             for lang in order:
+                argv, options = channel(lang, args)
                 with observer.trial(lang, task, block):
                     proc = subprocess.run(
-                        [meter, *tools[lang][1], *args],
+                        [meter, *tools[lang][1], *argv],
                         cwd=root / LANGS[lang],
                         capture_output=True,
                         timeout=20,
-                        stdin=subprocess.DEVNULL,
                         check=True,
+                        **options,
                     )
                 warning, sep, stats = proc.stderr.rpartition(b"\nKERN_TIME ")
                 if not sep or warning or proc.stdout != wanted:

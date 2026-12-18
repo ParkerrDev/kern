@@ -19,7 +19,7 @@ from .analysis import fold
 from .tokens import ENCODINGS, extend
 from .build import sha
 from .run import EDITION, BLOCKS, ENV, FIELDS, TASKS, TIMER, collect, schedule
-from .toolchains import LANGS, build, files
+from .toolchains import LANGS, build, channel, files
 
 NATIVE = Path("native")
 BLOOD = "Blood (bawk)"
@@ -87,8 +87,9 @@ def prepare(root, meta, names, full):
             print("  Packaged Gig build omits debug information.")
         if name == "Go" and name in available:
             print("  Packaged Go build uses -trimpath to omit build paths.")
+        argv, options = channel(name, ["0", "123"])
         smoke = subprocess.run(
-            [*cmd, "0", "123"], cwd=root / LANGS[name], capture_output=True, timeout=20
+            [*cmd, *argv], cwd=root / LANGS[name], capture_output=True, timeout=20, **options
         )
         if smoke.returncode or smoke.stdout != b"28\n" or smoke.stderr:
             raise ValueError(
@@ -108,7 +109,7 @@ def run_subset(root, out, meter, tools, cpu):
                     continue
                 try:
                     values = startup.measure(
-                        meter, tools[name][1], root / LANGS[name], args, wanted
+                        meter, tools[name][1], root / LANGS[name], args, wanted, name=name
                     )
                 except (ValueError, subprocess.SubprocessError, OSError) as exc:
                     raise ValueError(

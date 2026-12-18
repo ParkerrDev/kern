@@ -19,7 +19,9 @@ from evaluation.observe import Capture
 
 from .build import sha
 from .run import ENV, LANGS, field_for
-from .toolchains import plan
+from .ports import CATALOGUE
+from .toolchains import channel, plan
+from . import catalogue
 
 BLOCKS = 20
 ARGS = ["0", "123"]
@@ -91,14 +93,15 @@ def validate(raw, batch, archive_sha):
     }
 
 
-def measure(meter, cmd, folder, args, wanted, *, timeout=20):
+def measure(meter, cmd, folder, args, wanted, *, timeout=20, name=None):
+    argv, options = channel(name, args)
     process = subprocess.run(
-        [meter, *cmd, *args],
+        [meter, *cmd, *argv],
         cwd=folder,
         capture_output=True,
-        stdin=subprocess.DEVNULL,
         timeout=timeout,
         check=True,
+        **options,
     )
     warning, sep, stats = process.stderr.rpartition(b"\nKERN_TIME ")
     if warning or not sep or process.stdout != wanted:
@@ -142,7 +145,7 @@ def collect(root, out, meter, tools, cpu, archive=None):
         for session, block, name in schedule(tools):
             with observer.trial(name, "startup", block) if observer else nullcontext():
                 values = measure(
-                    meter, tools[name][1], root / LANGS[name], ARGS, ANSWER
+                    meter, tools[name][1], root / LANGS[name], ARGS, ANSWER, name=name
                 )
             rows.append([session, block, name, values[0], values[-1]])
     if observer:
@@ -181,12 +184,16 @@ def existing(root, entries):
         spec = plan(name)
         if any(info[k] != v for k, v in spec.items()):
             raise ValueError(f"startup build plan changed for {name}")
-        cmd = shlex.split(spec["run"])
-        if cmd[0].startswith("./"):
-            cmd[0] = str(folder / cmd[0])
+        module = CATALOGUE.get(name)
+        if module:
+            cmd = catalogue.command(module, folder, catalogue.tools(module))
         else:
-            cmd[0] = shutil.which(cmd[0])
-        artifact = artifacts.get(ext, "suite" if spec["build"] else "Suite." + ext)
+            cmd = shlex.split(spec["run"])
+            if cmd[0].startswith("./"):
+                cmd[0] = str(folder / cmd[0])
+            else:
+                cmd[0] = shutil.which(cmd[0])
+        artifact = module.ARTIFACT if module else artifacts.get(ext, "suite" if spec["build"] else "Suite." + ext)
         files = {**spec["sources"], artifact: info["artifact"]}
         if name == "Scala":
             files["scala-library.jar"] = info["library"]
@@ -209,10 +216,10 @@ def main():
     archive = root / "trial.json.gz"
     data = json.loads(gzip.decompress(archive.read_bytes()))
     if (
-        data["protocol"].get("edition") not in (2, 3, 4, 5)
+        data["protocol"].get("edition") not in (2, 3, 4, 5, 6)
         or sha((root / "meter").read_bytes()) != data["meter"]
     ):
-        raise ValueError("expected the original edition 2 to 5 meter and drivers")
+        raise ValueError("expected the original edition 2 to 6 meter and drivers")
     os.environ.update(ENV)
     tools = existing(root, data["entries"])
     print("Verified", len(tools), "builds for startup", flush=True)

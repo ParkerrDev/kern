@@ -14,6 +14,7 @@ from . import cases as frame
 from .build import sha
 from .run import ENV, LANGS
 from .startup import existing
+from .toolchains import channel
 
 SEED = "audit-v1/"
 
@@ -37,9 +38,10 @@ def run(root, tools, archive=None):
         inputs, expected = examples(task)
         results = {}
         for name, (_, cmd) in tools.items():
+            argv, options = channel(name, [str(i), *inputs])
             p = subprocess.run(
-                [*cmd, str(i), *inputs], cwd=root / LANGS[name], capture_output=True,
-                stdin=subprocess.DEVNULL, timeout=180,
+                [*cmd, *argv], cwd=root / LANGS[name], capture_output=True,
+                timeout=180, **options,
             )
             if p.returncode or p.stderr or p.stdout != expected:
                 raise ValueError(f"Additional input check failed for {name} on {task}")

@@ -72,12 +72,14 @@ if (typeof document !== "undefined") (() => {
     Bend:"Clamp, proof checking and source length. No matched implementation in this edition.",
     Lean:"The matched programs use compiled Lean. Proof-checking results use a separate study."
   };
+  const excluded = Object.fromEntries((data.excluded || []).map(entry => [entry.name, entry]));
   let selected = all.includes(query.get("language")) ? query.get("language") : "Metal";
   function show(n) {
     selected = n;
     for (const button of choices.children) button.setAttribute("aria-pressed", String(button.value === n));
     const intro = el("p");
-    intro.append(el("strong", n), " · ", notes[n] || ["", "Matched implementation", "Separate studies only",
+    const skipped = excluded[n] && "Listed in the agentlanguages.dev catalogue. Not measured: " + excluded[n].reason;
+    intro.append(el("strong", n), " · ", notes[n] || (data.notes || {})[n] || skipped || ["", "Matched implementation", "Separate studies only",
       "No verified implementation in the published studies. No score."][category(n)]);
     links.replaceChildren(intro);
     if (category(n) === 1) links.append(link("Overall leaderboard", "leaderboard.html?focus=" + encodeURIComponent(matchedEntry(n)) + "#matched"));
@@ -89,6 +91,7 @@ if (typeof document !== "undefined") (() => {
       links.append(link("Compare with Metal", "./?compare=" + encodeURIComponent(matchedEntry(n)) + "#compare"));
     if (n === "Blood") links.append(link("Compare utilities", "./?compare=Blood#compare"));
     if (n === "Bend") links.append(link("Compare with Metal", "./?compare=Bend#compare"));
+    if (excluded[n]) links.append(link("Catalogue entry", excluded[n].url));
   }
   function filter() {
     const term = search.value.trim().toLowerCase();

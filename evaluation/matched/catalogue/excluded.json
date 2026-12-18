@@ -1,0 +1,206 @@
+[
+ {
+  "name": "Axis",
+  "url": "https://agentlanguages.dev/languages/axis/",
+  "group": "not a language",
+  "reason": "A declarative backend specification served over HTTP against a database, with no command-line programs, argv or stdout output."
+ },
+ {
+  "name": "B-IR",
+  "url": "https://agentlanguages.dev/languages/b-ir/",
+  "group": "cannot run the study",
+  "reason": "loom run always prints the VM's variable dictionary after the output, and loops exist only as recursion, which stops near 190 calls."
+ },
+ {
+  "name": "Canlang",
+  "url": "https://agentlanguages.dev/languages/canlang/",
+  "group": "not a language",
+  "reason": "Its source declares a web application deployed to workerd, with no command-line program model, argv or stdout."
+ },
+ {
+  "name": "Edict",
+  "url": "https://agentlanguages.dev/languages/edict/",
+  "group": "port failed",
+  "reason": "The port stopped because the WebAssembly heap is one 64 KiB page that never grows and is never freed, so only 24 of the 96 launches fit."
+ },
+ {
+  "name": "Gallowglass",
+  "url": "https://agentlanguages.dev/languages/gallowglass/",
+  "group": "cannot run the study",
+  "reason": "It has no signed integers, and its Reaver VM writes every binding name to stderr. Table writes rebuild a list, so some launches pass 20 s."
+ },
+ {
+  "name": "Laze",
+  "url": "https://agentlanguages.dev/languages/laze/",
+  "group": "cannot run the study",
+  "reason": "The documented toolchain links with -lSystem and targets macOS only, so every Linux build fails, and the repository has no license."
+ },
+ {
+  "name": "Lume",
+  "url": "https://agentlanguages.dev/languages/lume/",
+  "group": "cannot run the study",
+  "reason": "The implemented subset has no argv, stdin or environment access, no while loop, no mutation and no byte access to strings."
+ },
+ {
+  "name": "Magpie",
+  "url": "https://agentlanguages.dev/languages/magpie/",
+  "group": "cannot run the study",
+  "reason": "Extern functions are never declared in the emitted LLVM IR, so no program can print or read argv; the repository's own hello.mp fails to link."
+ },
+ {
+  "name": "Mog",
+  "url": "https://agentlanguages.dev/languages/mog/",
+  "group": "port failed",
+  "reason": "Ported, but the rqbe backend drops a register copy in add and multiply, and the runtime misaligns the stack for GC: 82 of 96 launches failed."
+ },
+ {
+  "name": "NERD",
+  "url": "https://agentlanguages.dev/languages/nerd/",
+  "group": "cannot run the study",
+  "reason": "It has no argv, stdin or environment access, no arrays or byte access to strings, and every number is an IEEE double."
+ },
+ {
+  "name": "Separan",
+  "url": "https://agentlanguages.dev/languages/separan/",
+  "group": "port failed",
+  "reason": "Ported, but the native CLI's fixed limit of 1,000,000 statements stops fibonacci, edit and partition, and a negative zero gives wrong threshold answers."
+ },
+ {
+  "name": "Sever",
+  "url": "https://agentlanguages.dev/languages/sever/",
+  "group": "cannot run the study",
+  "reason": "It has no way to read argv, stdin or the environment, and its README calls it a thought experiment not intended for actual use."
+ },
+ {
+  "name": "X07",
+  "url": "https://agentlanguages.dev/languages/x07/",
+  "group": "cannot run the study",
+  "reason": "The core language has only 32-bit integers; 64-bit values come from a package of unsigned pairs without division, modulo or signed compare."
+ },
+ {
+  "name": "Codex",
+  "url": "https://agentlanguages.dev/languages/codex/",
+  "group": "cannot run the study",
+  "reason": "Programs run on bare metal under QEMU or a Windows hypervisor program, not as Linux processes, and the archived repository has no license."
+ },
+ {
+  "name": "Cohesive",
+  "url": "https://agentlanguages.dev/languages/cohesive/",
+  "group": "not a language",
+  "reason": "Its languages are semantic models written through C# builder APIs, with no standalone syntax, compiler or interpreter for ordinary programs."
+ },
+ {
+  "name": "Gooo",
+  "url": "https://agentlanguages.dev/languages/gooo/",
+  "group": "not a language",
+  "reason": "Activities run over JSON input and return a JSON receipt, with no argv, stdin or print, and loop bounds must be literals from 1 to 1024."
+ },
+ {
+  "name": "Jacquard",
+  "url": "https://agentlanguages.dev/languages/jacquard/",
+  "group": "port failed",
+  "reason": "The port stopped because each top-level value is printed after the program's output, with no way to turn it off, so stdout cannot match."
+ },
+ {
+  "name": "Lion",
+  "url": "https://agentlanguages.dev/languages/lion/",
+  "group": "cannot run the study",
+  "reason": "Values arrive only as JSON --bind options, there is no print, and the CLI formats the final value with an extra header line."
+ },
+ {
+  "name": "LOOM",
+  "url": "https://agentlanguages.dev/languages/loom/",
+  "group": "cannot run the study",
+  "reason": "Integers are 31-bit, there is no division or modulo, strings have no length or byte access, and programs cannot read any input."
+ },
+ {
+  "name": "Muro",
+  "url": "https://agentlanguages.dev/languages/muro/",
+  "group": "cannot run the study",
+  "reason": "muro run evaluates one definition on a fixed number of literal arguments and prints one value, so one process cannot take a list."
+ },
+ {
+  "name": "Pact",
+  "url": "https://agentlanguages.dev/languages/pact/",
+  "group": "port failed",
+  "reason": "Ported, but it has no tail calls, overflows the stack near 1,330 nested calls and clones the global scope on every call: 34 launches hit 20 s."
+ },
+ {
+  "name": "reqlan",
+  "url": "https://agentlanguages.dev/languages/reqlan/",
+  "group": "not a language",
+  "reason": "A requirements notation: .rq files describe ideas and links, and the CLI only checks references and searches."
+ },
+ {
+  "name": "Tersalang",
+  "url": "https://agentlanguages.dev/languages/tersalang/",
+  "group": "cannot run the study",
+  "reason": "tersa run rejects extra arguments and never fills args, the environment or stdin, so input reaches a program only through a Python wrapper."
+ },
+ {
+  "name": "Thermite",
+  "url": "https://agentlanguages.dev/languages/thermite/",
+  "group": "cannot run the study",
+  "reason": "The effect set has no argv, stdin, environment or stdout effect, and programs are meant to run inside a hand-written Rust shell."
+ },
+ {
+  "name": "Boruna",
+  "url": "https://agentlanguages.dev/languages/boruna/",
+  "group": "not a language",
+  "reason": "A workflow tool that describes itself as not a general-purpose language, and boruna run gives programs no argv, stdin or environment."
+ },
+ {
+  "name": "Fabro",
+  "url": "https://agentlanguages.dev/languages/fabro/",
+  "group": "not a language",
+  "reason": "A workflow tool for orchestrating LLM coding agents, whose steps are agent and model calls rather than executable programs."
+ },
+ {
+  "name": "Pel",
+  "url": "https://agentlanguages.dev/languages/pel/",
+  "group": "no implementation",
+  "reason": "It is described in a paper (arXiv 2505.13453), and the catalogue lists no implementation to build or run."
+ },
+ {
+  "name": "Plasm",
+  "url": "https://agentlanguages.dev/languages/plasm/",
+  "group": "not a language",
+  "reason": "It describes and executes API interaction plans against external services, not general-purpose programs."
+ },
+ {
+  "name": "Quasar",
+  "url": "https://agentlanguages.dev/languages/quasar/",
+  "group": "no implementation",
+  "reason": "It is described in a paper (arXiv 2506.12202), and the catalogue lists no implementation to build or run."
+ },
+ {
+  "name": "SPL",
+  "url": "https://agentlanguages.dev/languages/spl/",
+  "group": "cannot run the study",
+  "reason": "Inputs are named JSON values rather than positional arguments, there is no stdout print, and spl run prints its result as a JSON object."
+ },
+ {
+  "name": "Marsha",
+  "url": "https://agentlanguages.dev/languages/marsha/",
+  "group": "not a language",
+  "reason": "Its compiler asks a model API to write Python, so the program is not a fixed translation of the source."
+ },
+ {
+  "name": "Plumbing",
+  "url": "https://agentlanguages.dev/languages/plumbing/",
+  "group": "no implementation",
+  "reason": "It is described in a paper (arXiv 2602.13275), and no public implementation is listed to build or run."
+ },
+ {
+  "name": "Spec",
+  "url": "https://agentlanguages.dev/languages/spec/",
+  "group": "no implementation",
+  "reason": "A spec and IR format with a design proposal and a browser proof of concept; there is no compiler or interpreter."
+ },
+ {
+  "name": "Valea",
+  "url": "https://agentlanguages.dev/languages/valea/",
+  "group": "cannot run the study",
+  "reason": "Functions have no parameters, locals, control flow, strings, arrays or I/O, and there is no run command."
+ }
+]

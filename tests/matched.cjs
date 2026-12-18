@@ -16,7 +16,7 @@ for (const [n, links] of Object.entries(groups)) {
     assert.ok(study.rows.some(([name]) => languages.language(name) === languages.language(n)), n + " " + area);
   }
 }
-assert.equal(Object.keys(overall).length, 47);
+assert.equal(Object.keys(overall).length, 83);
 for (const lang of Object.keys(overall)) {
   const mark = languages.marks[languages.mark(lang)];
   assert.ok(mark, lang);
