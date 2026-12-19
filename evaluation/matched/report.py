@@ -35,7 +35,7 @@ ASSET = re.compile(
 @cache
 def specification(edition):
     field = field_for(edition)
-    return protocol(edition), {name: plan(name) for name in field}
+    return protocol(edition), {name: plan(name, edition) for name in field}
 
 
 def require(ok, what):
@@ -45,7 +45,7 @@ def require(ok, what):
 
 def validate(data):
     edition = data["protocol"].get("edition", 1)
-    require(type(edition) is int and edition in (1, 2, 3, 4, 5, 6, EDITION), "edition")
+    require(type(edition) is int and edition in (1, 2, 3, 4, 5, 6, 7, EDITION), "edition")
     manifest, plans = specification(edition)
     require(data["protocol"] == manifest and data["env"] == ENV, "protocol")
     require(set(data["entries"]) == set(plans), "implementation set")
@@ -94,6 +94,9 @@ def validate(data):
         for lang, module in CATALOGUE.items():
             if lang in plans:
                 require(data["entries"][lang]["version"] == f"{lang} {module.VERSION}", lang)
+    if edition >= 8:
+        require(re.fullmatch("[a-f0-9]{64}", data.get("peak", "")), "memory launcher")
+        require(data["entries"]["Metal"]["tool"] == data["entries"]["Metal"]["artifact"], "Metal")
     require(re.fullmatch("[a-f0-9]{40}", data["revision"]), "revision")
     require("observer_shares_target_cpu" not in data["host"]["risks"], "sampler placement")
     require(data["host"]["samples"] > 0 and data["model"] and data["cpu"] >= 0, "host")

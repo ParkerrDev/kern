@@ -14,7 +14,7 @@ from .functional_build import required
 from .toolchains import LANGS, files
 
 MODULES = """analysis.py correctness.py robustness.py volume.py build.py cases.py drivers.py emit.py local.py ports.py programs.py
-functional.py functional_build.py edition3.md fire.py edition4.md omega.py koru.py edition5.md edition6.md edition7.md run.py toolchains.py score.py startup.py tokens.py tokens.json formatted.kova design.md expanded.md Cargo.lock.in Cargo.toml.in clippy.toml"""
+functional.py functional_build.py edition3.md fire.py edition4.md omega.py koru.py edition5.md edition6.md edition7.md edition8.md short.py run.py toolchains.py score.py startup.py tokens.py tokens.json formatted.kova design.md expanded.md Cargo.lock.in Cargo.toml.in clippy.toml"""
 
 
 def sources():
@@ -28,6 +28,7 @@ def sources():
         *sorted((root / "matched/catalogue").glob("*.py")),
         root / "matched/catalogue/excluded.json",
         root / "observe/meter.c",
+        root / "observe/peak.c",
         *(
             root / "observe" / f
             for f in (
@@ -49,6 +50,8 @@ def native_kit(raw, batch):
         manifest = json.loads(archive.read("native/manifest.json"))
         if manifest["meter"] != batch["meter"]:
             raise ValueError("refresh the native timer for this edition")
+        if manifest.get("peak") != batch.get("peak"):
+            raise ValueError("refresh the native memory launcher for this edition")
         for name, info in manifest["entries"].items():
             published = batch["entries"][name]
             if name == "Go":
@@ -112,6 +115,8 @@ def outputs(batch):
         meta = json.loads(archive.read("native/manifest.json"))
         if sha(archive.read("native/meter")) != meta["meter"]:
             raise ValueError("timer digest")
+        if sha(archive.read("native/peak")) != meta["peak"]:
+            raise ValueError("memory launcher digest")
         for name, info in meta["entries"].items():
             digests = {p: sha(s.encode()) for p, s in files(name).items()}
             if (
@@ -153,6 +158,8 @@ def package(folder, entries, raw):
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         contents = {k: archive.read(k) for k in archive.namelist()}
     meta = json.loads(contents["native/manifest.json"])
+    contents["native/peak"] = (folder / "peak").read_bytes()
+    meta["peak"] = sha(contents["native/peak"])
     for name in ("Alien", "Gig", "Fire", "Omega"):
         ext = LANGS[name]
         image = (folder / ext / "suite").read_bytes()

@@ -5,7 +5,7 @@ from functools import cache
 from pathlib import Path
 import re
 
-from . import catalogue, emit, fire, functional, koru, omega
+from . import catalogue, emit, fire, functional, koru, omega, short
 from .emit import OPS, body, TASKS, NUMERIC
 from .drivers import driver
 
@@ -626,6 +626,8 @@ def raw_kernel(lang, task, i):
         return omega.kernels()[task]
     if lang == "Koru":
         return koru.kernels()[task]
+    if lang == "Metal":
+        return short.kernels()[task]
     if lang == "Blood (bawk)":
         lang = "AWK"
     impl = Kernel if lang in ADDED else emit.Kernel
@@ -656,6 +658,9 @@ def generated(lang):
 def source(lang):
     if lang == "Blood (bawk)":
         return source("AWK")
+    if lang == "Metal":
+        # Editions 1 to 7 measured emit.source("Metal"), which stays as it was.
+        return short.source()
     if lang not in ADDED:
         return emit.source(lang)
     if lang == "Kova":

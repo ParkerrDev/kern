@@ -171,6 +171,42 @@ class Design(unittest.TestCase):
         for pin in (omega.ARCHIVE, omega.COMMIT, koru.COMMIT, koru.TARGET, koru.ZIG, koru.VERSION):
             self.assertIn(pin, notes)
 
+    def test_metal_short_port(self):
+        """Edition 8 measures short procedures. Earlier editions keep the port they measured."""
+        import subprocess
+
+        from . import build, emit, short
+        from .ports import kernel, source
+        from .run import PEAK, protocol
+        from .toolchains import files, plan
+
+        text = source("Metal")
+        self.assertEqual(text, short.source())
+        self.assertEqual(files("Metal"), {"Suite.kn": text})
+        self.assertEqual(list(short.kernels()), list(TASKS))
+        for i, task in enumerate(TASKS):
+            with self.subTest(task=task):
+                row = kernel("Metal", task, i)
+                self.assertTrue(row.startswith(f"q{i}(a) "))
+                self.assertNotIn("\n", row)
+                self.assertEqual(text.count("    " + row + "\n"), 1)
+        self.assertEqual(text.count("write(1, out, 0, o);"), 2)
+        self.assertEqual(plan("Metal")["build"], build.plan("Metal")["build"])
+        for edition in range(1, 8):
+            self.assertEqual(plan("Metal", edition), build.plan("Metal"))
+            self.assertEqual(files("Metal", edition), {"Suite.kn": emit.source("Metal")})
+            self.assertFalse({"short.py", PEAK.name, "edition8.md"} & set(protocol(edition)["scripts"]))
+            self.assertNotIn("memory", protocol(edition))
+        self.assertEqual(plan("Metal", 8), plan("Metal"))
+        self.assertLessEqual({"short.py", PEAK.name, "edition8.md"}, set(protocol(8)["scripts"]))
+        formatter = Path("build/metalfmt")
+        if formatter.exists():
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "Suite.kn"
+                path.write_text(text)
+                check = subprocess.run([formatter.resolve(), "--check", path], capture_output=True)
+                self.assertEqual(check.returncode, 0, check.stderr)
+
     def test_division_never_sees_a_negative_operand(self):
         """Fire words are unsigned, so division must agree with signed division."""
         import ast
@@ -359,9 +395,9 @@ class Publication(unittest.TestCase):
         older = [name for name, item in self.history.items() if item["edition"] == 1]
         self.assertTrue(older)
         self.assertEqual(self.history[older[0]]["implementations"], 19)
-        self.assertEqual(self.data["protocol"]["edition"], 7)
+        self.assertEqual(self.data["protocol"]["edition"], 8)
         self.assertEqual({(v["edition"], v["implementations"]) for v in self.history.values()},
-                         {(1, 19), (2, 42), (3, 44), (4, 45), (5, 47), (6, 83), (7, 84)})
+                         {(1, 19), (2, 42), (3, 44), (4, 45), (5, 47), (6, 83), (7, 84), (8, 84)})
         entries = self.data["entries"]
         self.assertEqual(entries["Blood (bawk)"]["sources"], entries["AWK"]["sources"])
         self.assertIn("release-fast", entries["ZeroLang"]["build"])
@@ -496,6 +532,9 @@ class Publication(unittest.TestCase):
             )
             self.assertEqual(native["revision"], self.data["revision"])
             self.assertEqual(native["entries"]["Metal"], self.data["entries"]["Metal"])
+            self.assertEqual(sha(kit.read("native/peak")), self.data["peak"])
+            self.assertEqual(native["peak"], self.data["peak"])
+            self.assertNotIn(b"/home/", kit.read("native/peak"))
             for lang, info in native["entries"].items():
                 self.assertEqual(sha(kit.read("native/" + LANGS[lang])), info["tool"])
                 self.assertEqual(info["sources"], self.data["entries"][lang]["sources"])

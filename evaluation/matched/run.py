@@ -18,6 +18,8 @@ from .toolchains import LANGS, build, channel, plan
 from .cases import TASKS, cases
 
 TIMER = Path("evaluation/observe/meter.c")
+PEAK = Path("evaluation/observe/peak.c")
+PEAK_BUILD = "gcc -O2 -static -nostdlib -fno-stack-protector -fno-pie -no-pie".split()
 ENV = {
     "GOMAXPROCS": "1",
     "GOFLAGS": "-p=1",
@@ -30,7 +32,7 @@ BLOCKS = 4
 COPIES = 4
 
 
-EDITION = 7
+EDITION = 8
 SIXTH = {k: v for k, v in LANGS.items() if k != "Rattle"}
 FIFTH = {k: v for k, v in LANGS.items() if k not in CATALOGUE}
 FOURTH = {k: v for k, v in FIFTH.items() if k not in ("Omega", "Koru")}
@@ -39,9 +41,10 @@ SECOND = {k: v for k, v in THIRD.items() if k not in ("Alien", "Gig")}
 
 
 def field_for(edition):
-    if type(edition) is not int or edition not in (1, 2, 3, 4, 5, 6, EDITION):
+    if type(edition) is not int or edition not in (1, 2, 3, 4, 5, 6, 7, EDITION):
         raise ValueError("unknown edition")
-    return {1: ORIGINAL, 2: SECOND, 3: THIRD, 4: FOURTH, 5: FIFTH, 6: SIXTH, EDITION: LANGS}[edition]
+    # Edition 8 keeps the edition 7 field and changes the Metal port and the memory reading.
+    return {1: ORIGINAL, 2: SECOND, 3: THIRD, 4: FOURTH, 5: FIFTH, 6: SIXTH, 7: LANGS, EDITION: LANGS}[edition]
 
 
 def schedule(edition=EDITION):
@@ -155,7 +158,38 @@ def protocol(edition=EDITION):
         })
     if edition >= 7:
         manifest["scripts"]["edition7.md"] = sha((HERE / "edition7.md").read_bytes())
+    if edition == 7:
+        # Edition 7 collector at a99b633b.
+        manifest["scripts"].update({
+            "run.py": "4486c01480665a709677f7c1f6618faef69a58bb52940cb7c2b7d79eafa1a413",
+            "ports.py": "62fada669d194a1593a0f9399d56232a1d3a58a9ab73d1523a67cdae97e48271",
+            "toolchains.py": "d792331dee011c6c28f1961c6a4a52273c9c8a76f18a28b568c44b74e50b7a55",
+        })
+    if edition >= 8:
+        for name in ("edition8.md", "short.py"):
+            manifest["scripts"][name] = sha((HERE / name).read_bytes())
+        manifest["scripts"][PEAK.name] = sha(PEAK.read_bytes())
+        manifest["memory"] = "exact peak from VmHWM at exit, one untimed launch per trial"
     return manifest
+
+
+def launcher(root):
+    """Build the peak-memory launcher beside the timer."""
+    peak = root / "peak"
+    subprocess.run([*PEAK_BUILD, PEAK, "-o", peak], check=True)
+    return peak
+
+
+def resident(peak, command, wanted, **options):
+    """Peak resident KiB of one more launch with the same arguments, outside the timing."""
+    proc = subprocess.run([peak, *command], capture_output=True, timeout=60, check=True, **options)
+    warning, sep, stats = proc.stderr.rpartition(b"\nKERN_PEAK ")
+    if not sep or warning or proc.stdout != wanted:
+        raise ValueError(("memory launch", command[0], proc.stdout[:90], proc.stderr[:300]))
+    value, exact, _, status = map(int, stats.split())
+    if status or exact <= 0:
+        raise ValueError(("memory launch", command[0], status, exact))
+    return value
 
 
 def collect(root, cpu, revision, tools):
@@ -193,6 +227,8 @@ def collect(root, cpu, revision, tools):
     meter = root / "meter"
     subprocess.run(["gcc", "-O2", TIMER, "-o", meter], check=True)
     meta["meter"] = sha(meter.read_bytes())
+    peak = launcher(root)
+    meta["peak"] = sha(peak.read_bytes())
     host = root / "conditions.json"
     rows = []
     meta["started"] = datetime.now(timezone.utc).isoformat()
@@ -218,11 +254,16 @@ def collect(root, cpu, revision, tools):
                     raise ValueError(
                         (lang, task, block, proc.stdout[:90], proc.stderr[:300])
                     )
-                start, stop, _, user, system, peak, minor, major, switches, status = (
+                start, stop, _, user, system, _, minor, major, switches, status = (
                     map(int, stats.split())
                 )
                 if status or stop <= start:
                     raise ValueError((lang, task, status))
+                # The timer's ru_maxrss cannot resolve a small program. Read
+                # the exact peak from a second launch that is not timed.
+                memory = resident(
+                    peak, [*tools[lang][1], *argv], wanted, cwd=root / LANGS[lang], **options
+                )
                 row = [
                     session,
                     task,
@@ -230,7 +271,7 @@ def collect(root, cpu, revision, tools):
                     lang,
                     stop - start,
                     user + system,
-                    peak,
+                    memory,
                     minor,
                     major,
                     switches,

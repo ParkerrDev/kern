@@ -76,9 +76,15 @@ def channel(lang, args):
     return argv, options
 
 
-def files(lang):
+SHORT = 8  # The first edition that measures Metal's short procedures.
+
+
+def files(lang, edition=None):
+    """The sources of one entry. An edition before 8 gets the Metal port it measured."""
     if lang == "Blood (bawk)":
         return files("AWK")
+    if lang == "Metal" and (edition is None or edition >= SHORT):
+        return {"Suite.kn": source(lang)}
     if lang not in ADDED:
         return original.files(lang)
     if lang in CATALOGUE:
@@ -101,7 +107,12 @@ def files(lang):
     return out
 
 
-def plan(lang):
+def plan(lang, edition=None):
+    if lang == "Metal" and (edition is None or edition >= SHORT):
+        return dict(
+            original.plan(lang),
+            sources={file: sha(text.encode()) for file, text in files(lang).items()},
+        )
     if lang not in ADDED:
         return original.plan(lang)
     if lang in CATALOGUE:
@@ -119,7 +130,22 @@ def plan(lang):
     )
 
 
+def metal(root):
+    d = root / LANGS["Metal"]
+    d.mkdir()
+    info = plan("Metal")
+    for path, text in files("Metal").items():
+        (d / path).write_text(text)
+    compiler = Path("metal").resolve()
+    subprocess.run([str(compiler), *info["build"].split()[1:]], cwd=d, check=True, timeout=300)
+    info["version"] = "sha256:" + sha(compiler.read_bytes())
+    info["artifact"] = info["tool"] = sha((d / "suite").read_bytes())
+    return info, [str(d / "suite")]
+
+
 def build(root, lang):
+    if lang == "Metal":
+        return metal(root)
     if lang not in ADDED:
         return original.build(root, lang)
     ext = LANGS[lang]

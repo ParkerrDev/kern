@@ -18,7 +18,7 @@ from statistics import mean, median
 from evaluation.observe import Capture
 
 from .build import sha
-from .run import ENV, LANGS, field_for
+from .run import ENV, LANGS, field_for, resident
 from .ports import CATALOGUE
 from .toolchains import channel, plan
 from . import catalogue
@@ -93,7 +93,7 @@ def validate(raw, batch, archive_sha):
     }
 
 
-def measure(meter, cmd, folder, args, wanted, *, timeout=20, name=None):
+def measure(meter, cmd, folder, args, wanted, *, timeout=20, name=None, peak=None):
     argv, options = channel(name, args)
     process = subprocess.run(
         [meter, *cmd, *argv],
@@ -106,14 +106,17 @@ def measure(meter, cmd, folder, args, wanted, *, timeout=20, name=None):
     warning, sep, stats = process.stderr.rpartition(b"\nKERN_TIME ")
     if warning or not sep or process.stdout != wanted:
         raise ValueError("Output mismatch or unexpected diagnostics")
-    start, stop, _, user, system, peak, minor, major, switches, status = map(
+    start, stop, _, user, system, memory, minor, major, switches, status = map(
         int, stats.split()
     )
     if status or stop <= start:
         raise ValueError("Invalid timing or exit status")
-    if sys.platform == "darwin":
-        peak = (peak + 1023) // 1024
-    return [stop - start, user + system, peak, minor, major, switches, sha(wanted)]
+    if peak:
+        # Edition 8 reads memory from a second launch that is not timed.
+        memory = resident(peak, [*cmd, *argv], wanted, cwd=folder, **options)
+    elif sys.platform == "darwin":
+        memory = (memory + 1023) // 1024
+    return [stop - start, user + system, memory, minor, major, switches, sha(wanted)]
 
 
 def collect(root, out, meter, tools, cpu, archive=None):
@@ -216,10 +219,10 @@ def main():
     archive = root / "trial.json.gz"
     data = json.loads(gzip.decompress(archive.read_bytes()))
     if (
-        data["protocol"].get("edition") not in (2, 3, 4, 5, 6, 7)
+        data["protocol"].get("edition") not in (2, 3, 4, 5, 6, 7, 8)
         or sha((root / "meter").read_bytes()) != data["meter"]
     ):
-        raise ValueError("expected the original edition 2 to 7 meter and drivers")
+        raise ValueError("expected the original edition 2 to 8 meter and drivers")
     os.environ.update(ENV)
     tools = existing(root, data["entries"])
     print("Verified", len(tools), "builds for startup", flush=True)

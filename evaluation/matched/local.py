@@ -18,7 +18,7 @@ from . import correctness, robustness, score, startup, volume
 from .analysis import fold
 from .tokens import ENCODINGS, extend
 from .build import sha
-from .run import EDITION, BLOCKS, ENV, FIELDS, TASKS, TIMER, collect, schedule
+from .run import EDITION, BLOCKS, ENV, FIELDS, TASKS, TIMER, collect, launcher, schedule
 from .toolchains import LANGS, build, channel, files
 
 NATIVE = Path("native")
@@ -73,6 +73,13 @@ def prepare(root, meta, names, full):
         subprocess.run(["gcc", "-O2", TIMER, "-o", meter], check=True)
     else:
         meter = executable("meter", meta["meter"])
+    # The exact memory reading needs Linux x86-64. Elsewhere the timer's own
+    # ru_maxrss stands in, which cannot tell small programs apart.
+    peak = None
+    if sys.platform == "linux" and platform.machine() == "x86_64":
+        peak = executable("peak", meta["peak"]) if "peak" in meta else launcher(root)
+    else:
+        print("Memory uses ru_maxrss here. The published reading needs Linux x86-64.")
     tools = {}
     for name in names:
         print("Preparing", name, flush=True)
@@ -95,10 +102,10 @@ def prepare(root, meta, names, full):
             raise ValueError(
                 f"{name} failed its startup check. {smoke.stderr.decode(errors='replace')[:200]}"
             )
-    return meter, tools
+    return meter, peak, tools
 
 
-def run_subset(root, out, meter, tools, cpu):
+def run_subset(root, out, meter, peak, tools, cpu):
     if cpu is not None:
         os.sched_setaffinity(0, {cpu})
     rows = []
@@ -109,7 +116,8 @@ def run_subset(root, out, meter, tools, cpu):
                     continue
                 try:
                     values = startup.measure(
-                        meter, tools[name][1], root / LANGS[name], args, wanted, name=name
+                        meter, tools[name][1], root / LANGS[name], args, wanted,
+                        name=name, peak=peak,
                     )
                 except (ValueError, subprocess.SubprocessError, OSError) as exc:
                     raise ValueError(
@@ -268,7 +276,7 @@ def main():
     print("Local files", out, flush=True)
     root = Path.cwd() / "build"
     root.mkdir()
-    meter, tools = prepare(root, meta, names, opt.all)
+    meter, peak, tools = prepare(root, meta, names, opt.all)
     data = dict(
         started=datetime.now(timezone.utc).isoformat(),
         system=platform.platform(),
@@ -316,7 +324,7 @@ def main():
         with gzip.open(out / "trial.json.gz") as f:
             rows = json.load(f)["rows"]
     else:
-        rows = run_subset(root, out, meter, tools, cpu)
+        rows = run_subset(root, out, meter, peak, tools, cpu)
     print("Measuring startup with one checked input", flush=True)
     archive = out / "trial.json.gz" if opt.all else None
     launches = startup.collect(root, out, meter, tools, cpu, archive)
