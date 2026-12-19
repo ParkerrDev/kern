@@ -86,6 +86,7 @@ source src/queries.s
 source src/redundancy.s
 source src/sequences.s
 source src/session.s
+source src/short.s
 source src/symbols.s
 source src/tables.s
 source src/task.s
