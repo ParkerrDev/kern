@@ -11,6 +11,7 @@ const languages = (() => {
     "ll-lang": "lllang.svg", LLMLang: "llmlang.svg", Lom: "lom.svg", Lumen: "lumen.svg", Millipede: "millipede.svg",
     "Modula-9": "modula-9.svg", MoonBit: "moonbit.png", NanoLang: "nanolang.svg",
     "Omega (CathedralOS)": "omega-cathedral.png", Prove: "prove.png", Quod: "quod.png", Raptor: "raptor.png",
+    Rattle: "rattle.png",
     SEMAPRAX: "semaprax.png", Sigil: "sigil.svg", Tacit: "tacit.svg", Truss: "truss.svg", Vera: "vera.png",
     Vow: "vow.png", With: "with.svg",
     C: "c.svg", "C++": "cplusplus.svg", Rust: "rust.svg", Swift: "swift.svg", Zig: "zig.svg",

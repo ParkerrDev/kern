@@ -30,7 +30,8 @@ BLOCKS = 4
 COPIES = 4
 
 
-EDITION = 6
+EDITION = 7
+SIXTH = {k: v for k, v in LANGS.items() if k != "Rattle"}
 FIFTH = {k: v for k, v in LANGS.items() if k not in CATALOGUE}
 FOURTH = {k: v for k, v in FIFTH.items() if k not in ("Omega", "Koru")}
 THIRD = {k: v for k, v in FOURTH.items() if k != "Fire"}
@@ -38,9 +39,9 @@ SECOND = {k: v for k, v in THIRD.items() if k not in ("Alien", "Gig")}
 
 
 def field_for(edition):
-    if type(edition) is not int or edition not in (1, 2, 3, 4, 5, EDITION):
+    if type(edition) is not int or edition not in (1, 2, 3, 4, 5, 6, EDITION):
         raise ValueError("unknown edition")
-    return {1: ORIGINAL, 2: SECOND, 3: THIRD, 4: FOURTH, 5: FIFTH, EDITION: LANGS}[edition]
+    return {1: ORIGINAL, 2: SECOND, 3: THIRD, 4: FOURTH, 5: FIFTH, 6: SIXTH, EDITION: LANGS}[edition]
 
 
 def schedule(edition=EDITION):
@@ -140,9 +141,20 @@ def protocol(edition=EDITION):
     if edition >= 6:
         listed = HERE / "catalogue"
         for path in [HERE / "edition6.md", listed / "__init__.py"] + [
-            listed / (module.__name__.rsplit(".", 1)[1] + ".py") for module in CATALOGUE.values()
+            listed / (module.__name__.rsplit(".", 1)[1] + ".py")
+            for name, module in CATALOGUE.items() if name in field_for(edition)
         ]:
             manifest["scripts"][str(path.relative_to(HERE))] = sha(path.read_bytes())
+    if edition == 6:
+        # Edition 6 collector at cdb83e57.
+        manifest["scripts"].update({
+            "run.py": "660c9b8373b1a7b1d0f4ffe7b24487aa34cd32334fff341eb0e3da546b362cda",
+            "ports.py": "62fada669d194a1593a0f9399d56232a1d3a58a9ab73d1523a67cdae97e48271",
+            "toolchains.py": "d792331dee011c6c28f1961c6a4a52273c9c8a76f18a28b568c44b74e50b7a55",
+            "catalogue/__init__.py": "bcedccba78a871ee4cf70ea56dd2f839895954341614c784dc1e2f04171b988f",
+        })
+    if edition >= 7:
+        manifest["scripts"]["edition7.md"] = sha((HERE / "edition7.md").read_bytes())
     return manifest
 
 

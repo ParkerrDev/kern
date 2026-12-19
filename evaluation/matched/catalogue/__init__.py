@@ -65,6 +65,7 @@ MODULES = (
     "prove",
     "quod",
     "raptor",
+    "rattle",
     "semaprax",
     "sigil",
     "tacit",

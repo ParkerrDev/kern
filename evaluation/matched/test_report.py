@@ -37,15 +37,15 @@ class Statistics(unittest.TestCase):
         )
 
     def test_expanded_field(self):
-        self.assertEqual(len(LANGS), 83)
-        self.assertEqual(cutoff(24, 82), 3)
-        self.assertEqual(first_design(82), dict(families=46, needed=35, power=0.804799))
-        self.assertTrue(all(sensitivity(n, 82)["power"][0] < 0.8 for n in range(1, 46)))
+        self.assertEqual(len(LANGS), 84)
+        self.assertEqual(cutoff(24, 83), 3)
+        self.assertEqual(first_design(83), dict(families=46, needed=35, power=0.804799))
+        self.assertTrue(all(sensitivity(n, 83)["power"][0] < 0.8 for n in range(1, 46)))
         self.assertEqual(
-            [sensitivity(n, 82)["power"][0] for n in (81, 82)], [0.98648, 0.991759]
+            [sensitivity(n, 83)["power"][0] for n in (82, 83)], [0.991759, 0.99024]
         )
         self.assertEqual(
-            sensitivity(24, 82), dict(needed=21, power=[0.263862, 0.785738])
+            sensitivity(24, 83), dict(needed=21, power=[0.263862, 0.785738])
         )
         tied = {"Z": [1], "A": [1], "B": [2]}
         self.assertEqual(list(positions(tied).items()), [("A", 1), ("Z", 1), ("B", 3)])
@@ -54,7 +54,7 @@ class Statistics(unittest.TestCase):
         from .analysis import log_median
         values = [0.2] * 12 + [5] * 12
         self.assertEqual(log_median(values), 1)
-        self.assertEqual(paired(values, [1, 1], 82)["ratio"], 2.6)
+        self.assertEqual(paired(values, [1, 1], 83)["ratio"], 2.6)
         self.assertAlmostEqual(log_median([0.5, 4]) * log_median([2, 0.25]), 1)
 
     def test_guardrails(self):
@@ -359,9 +359,9 @@ class Publication(unittest.TestCase):
         older = [name for name, item in self.history.items() if item["edition"] == 1]
         self.assertTrue(older)
         self.assertEqual(self.history[older[0]]["implementations"], 19)
-        self.assertEqual(self.data["protocol"]["edition"], 6)
+        self.assertEqual(self.data["protocol"]["edition"], 7)
         self.assertEqual({(v["edition"], v["implementations"]) for v in self.history.values()},
-                         {(1, 19), (2, 42), (3, 44), (4, 45), (5, 47), (6, 83)})
+                         {(1, 19), (2, 42), (3, 44), (4, 45), (5, 47), (6, 83), (7, 84)})
         entries = self.data["entries"]
         self.assertEqual(entries["Blood (bawk)"]["sources"], entries["AWK"]["sources"])
         self.assertIn("release-fast", entries["ZeroLang"]["build"])
@@ -379,7 +379,7 @@ class Publication(unittest.TestCase):
         name = next(iter(self.history))
         raw = (RUNS / name).read_bytes()
         self.assertEqual(sha(raw), self.history[name]["sha256"])
-        self.assertEqual(len(json.loads(gzip.decompress(raw))["rows"]), 83 * 96 * 2 * 5)
+        self.assertEqual(len(json.loads(gzip.decompress(raw))["rows"]), 84 * 96 * 2 * 5)
         rows = self.data["rows"]
         original = fold(rows)
         altered = [[*r[:4], 10**15, *r[5:]] if r[2] < 0 else r for r in rows]
@@ -390,7 +390,7 @@ class Publication(unittest.TestCase):
         self.assertIsNone(fold(altered)["overall"][altered[index][3]][2])
         self.assertEqual(len(original["families"]), 24)
         self.assertEqual(set(original["tasks"]), set(TASKS))
-        self.assertEqual(len(original["tests"]), 82)
+        self.assertEqual(len(original["tests"]), 83)
 
     def test_artifacts(self):
         with zipfile.ZipFile(SITE / "matched-sources.zip") as files:
@@ -401,7 +401,7 @@ class Publication(unittest.TestCase):
             (SITE / "matched-data.js").read_text().split(" = ", 1)[1].rstrip(";\n")
         )
         self.assertTrue(set(SURVEY) <= report["groups"].keys())
-        self.assertEqual(report["measured"] * report["batch"], 83 * 96 * 2 * 4 * 160)
+        self.assertEqual(report["measured"] * report["batch"], 84 * 96 * 2 * 4 * 160)
         self.assertEqual(report["history"], self.history)
         for i, encoding in enumerate(report["encodings"]):
             with self.subTest(encoding=encoding):
@@ -443,7 +443,7 @@ class Publication(unittest.TestCase):
                 self.assertEqual(float(row["holm_p"]), result["adjusted"])
         for filename in ("leaderboard.html", "index.html"):
             page = (SITE / filename).read_text()
-            self.assertIn("96 programs. 83 implementations.", page.replace("<span>", "").replace("</span>", ""))
+            self.assertIn("96 programs. 84 implementations.", page.replace("<span>", "").replace("</span>", ""))
             self.assertIn(
                 "matched-data.js?v="
                 + sha((SITE / "matched-data.js").read_bytes())[:12],

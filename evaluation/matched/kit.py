@@ -14,7 +14,7 @@ from .functional_build import required
 from .toolchains import LANGS, files
 
 MODULES = """analysis.py correctness.py robustness.py volume.py build.py cases.py drivers.py emit.py local.py ports.py programs.py
-functional.py functional_build.py edition3.md fire.py edition4.md omega.py koru.py edition5.md edition6.md run.py toolchains.py score.py startup.py tokens.py tokens.json formatted.kova design.md expanded.md Cargo.lock.in Cargo.toml.in clippy.toml"""
+functional.py functional_build.py edition3.md fire.py edition4.md omega.py koru.py edition5.md edition6.md edition7.md run.py toolchains.py score.py startup.py tokens.py tokens.json formatted.kova design.md expanded.md Cargo.lock.in Cargo.toml.in clippy.toml"""
 
 
 def sources():
