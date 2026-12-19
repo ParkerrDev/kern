@@ -21,6 +21,18 @@
 .equ PROOF_REC,272
 .equ GEOMETRY,273
 .equ TASK,274
+# Token kinds inside a short block.
+.equ S_WORD,1
+.equ S_KEY,2
+.equ S_TEXT,3
+.equ S_END,4
+.equ S_STEP,5
+.equ S_OPEN,6
+.equ S_CLOSE,7
+.equ S_GROUP,8
+.equ S_OP,9
+.equ S_COMMA,10
+.equ S_NOTE,11
 
 .section .rodata
 usage:      .asciz "Usage: metalfmt [--check] FILE\n"
@@ -86,6 +98,8 @@ after_comment: .skip 4
 saw_lf:        .skip 4
 in_task:       .skip 4
 data_kind:       .skip 4
+short_word:    .skip 4
+short_block:   .skip 4
 source:        .skip MAX_SOURCE+8
 output:        .skip MAX_SOURCE
 delimiters:    .skip MAX_SOURCE
@@ -185,9 +199,38 @@ _start:
 1:
     mov dword ptr [after_comment],0
     mov r14d,r15d
+    mov eax,[short_word]
+    mov dword ptr [short_word],0
     cmp r15d,'{'
-    jne .Lcopy_full
+    jne .Lnot_open
     inc dword ptr [indent]
+    test eax,eax
+    jz .Lcopy_full
+    # `short {` opens a block only when the line ends there.
+    mov rax,r12
+1:  mov dl,[rax]
+    inc rax
+    cmp dl,32
+    je 1b
+    cmp dl,9
+    je 1b
+    cmp dl,13
+    je 1b
+    cmp dl,10
+    jne .Lcopy_full
+    mov dword ptr [short_block],1
+    jmp .Lcopy_full
+.Lnot_open:
+    cmp r15d,WORD
+    jne .Lcopy_full
+    lea rax,[rbx+5]
+    cmp rax,r12
+    jne .Lcopy_full
+    cmp dword ptr [rbx],0x726f6873
+    jne .Lcopy_full
+    cmp byte ptr [rbx+4],'t'
+    jne .Lcopy_full
+    mov dword ptr [short_word],1
 .Lcopy_full:
     mov rcx,r12
     jmp .Lcopy
@@ -213,6 +256,10 @@ _start:
     cmp r13,offset output+MAX_SOURCE
     ja too_large
     rep movsb
+    cmp dword ptr [short_block],0
+    je .Lformat
+    mov dword ptr [short_block],0
+    call short_lines
     jmp .Lformat
 .Lfinish:
     cmp dword ptr [stack_size],0
@@ -277,6 +324,222 @@ error:
     call write_all
     mov edi,2
     jmp exit
+
+# A short block holds one procedure per line. Keep each line and decide
+# only the space between two tokens: one between statements, after a
+# keyword and around a braced body, none inside an expression. A space
+# before ( after a value starts a new statement, so it stays.
+short_lines:
+    movzx eax,byte ptr [r12]
+    cmp al,32
+    je 1f
+    cmp al,9
+    je 1f
+    cmp al,13
+    je 1f
+    cmp al,10
+    jne 2f
+1:  inc r12
+    jmp short_lines
+2:  test al,al
+    jz .Lshort_done
+    cmp al,'}'
+    je .Lshort_done
+    call line
+    xor r8d,r8d
+.Lshort_token:
+    xor r9d,r9d
+1:  movzx eax,byte ptr [r12]
+    cmp al,32
+    je 2f
+    cmp al,9
+    je 2f
+    cmp al,13
+    jne 3f
+2:  inc r12
+    mov r9d,1
+    jmp 1b
+3:  test al,al
+    jz short_lines
+    cmp al,10
+    je short_lines
+    mov rbx,r12
+    inc r12
+    mov r10d,S_NOTE
+    cmp al,35
+    je .Lshort_note
+    cmp word ptr [rbx],0x2f2f
+    je .Lshort_note
+    mov r10d,S_TEXT
+    cmp al,34
+    je .Lshort_text
+    cmp al,126
+    ja bad_lexeme
+    cmp al,32
+    jb bad_lexeme
+    mov r10d,S_WORD
+    cmp al,'_'
+    je .Lshort_word
+    lea ecx,[rax-48]
+    cmp ecx,9
+    jbe .Lshort_word
+    mov ecx,eax
+    or cl,32
+    sub cl,'a'
+    cmp cl,25
+    jbe .Lshort_word
+    mov r10d,S_OPEN
+    cmp al,'{'
+    je .Lshort_space
+    mov r10d,S_CLOSE
+    cmp al,'}'
+    je .Lshort_space
+    mov r10d,S_GROUP
+    cmp al,'('
+    je .Lshort_space
+    cmp al,'['
+    je .Lshort_space
+    mov r10d,S_END
+    cmp al,')'
+    je .Lshort_space
+    cmp al,']'
+    je .Lshort_space
+    mov r10d,S_COMMA
+    cmp al,','
+    je .Lshort_space
+    mov r10d,S_OP
+    cmp al,'+'
+    je 4f
+    cmp al,'-'
+    jne .Lshort_space
+4:  cmp al,[r12]
+    jne .Lshort_space
+    inc r12
+    mov r10d,S_STEP
+    jmp .Lshort_space
+.Lshort_note:
+    cmp byte ptr [r12],0
+    je .Lshort_space
+    cmp byte ptr [r12],10
+    je .Lshort_space
+    inc r12
+    jmp .Lshort_note
+.Lshort_text:
+    mov cl,[r12]
+    inc r12
+    cmp cl,32
+    jb bad_lexeme
+    cmp cl,34
+    jne .Lshort_text
+    jmp .Lshort_space
+.Lshort_word:
+    movzx ecx,byte ptr [r12]
+    cmp cl,'_'
+    je 1f
+    lea edx,[rcx-48]
+    cmp edx,9
+    jbe 1f
+    or cl,32
+    sub cl,'a'
+    cmp cl,25
+    ja 2f
+1:  inc r12
+    jmp .Lshort_word
+2:  mov rcx,r12
+    sub rcx,rbx
+    cmp ecx,2
+    jne 3f
+    cmp word ptr [rbx],0x6669           # if
+    je 6f
+3:  cmp ecx,4
+    jne 4f
+    cmp dword ptr [rbx],0x65736c65      # else
+    je 6f
+4:  cmp ecx,5
+    jne 5f
+    cmp dword ptr [rbx],0x6c696877      # while
+    jne 5f
+    cmp byte ptr [rbx+4],'e'
+    je 6f
+5:  cmp ecx,6
+    jne .Lshort_space
+    cmp dword ptr [rbx],0x75746572      # return
+    jne .Lshort_space
+    cmp word ptr [rbx+4],0x6e72
+    jne .Lshort_space
+6:  mov r10d,S_KEY
+.Lshort_space:
+    xor ecx,ecx
+    test r8d,r8d
+    jz .Lshort_emit
+    cmp r10d,S_NOTE
+    je .Lshort_two
+    cmp r10d,S_CLOSE
+    je .Lshort_emit
+    cmp r8d,S_OPEN
+    je .Lshort_emit
+    cmp r10d,S_OPEN
+    je .Lshort_one
+    cmp r8d,S_CLOSE
+    je .Lshort_one
+    cmp r8d,S_KEY
+    je .Lshort_one
+    cmp r8d,S_OP
+    je .Lshort_signs
+    cmp r8d,S_GROUP
+    je .Lshort_emit
+    cmp r8d,S_COMMA
+    je .Lshort_emit
+    cmp r10d,S_TEXT
+    jbe .Lshort_one
+    cmp r10d,S_GROUP
+    jne .Lshort_emit
+    mov ecx,r9d
+    jmp .Lshort_emit
+.Lshort_signs:
+    # Two signs the author kept apart would join into a step.
+    cmp r10d,S_OP
+    jne .Lshort_emit
+    test r9d,r9d
+    jz .Lshort_emit
+    cmp al,r11b
+    jne .Lshort_emit
+    cmp al,'-'
+    je .Lshort_one
+    cmp al,'+'
+    jne .Lshort_emit
+.Lshort_one:
+    mov ecx,1
+    jmp .Lshort_emit
+.Lshort_two:
+    mov ecx,2
+.Lshort_emit:
+    mov r11d,eax
+    mov r8d,r10d
+    call spaces
+    mov rcx,r12
+    cmp r10d,S_NOTE
+    jne 2f
+1:  mov al,[rcx-1]
+    cmp al,32
+    je 3f
+    cmp al,9
+    je 3f
+    cmp al,13
+    jne 2f
+3:  dec rcx
+    jmp 1b
+2:  sub rcx,rbx
+    mov rsi,rbx
+    mov rdi,r13
+    add r13,rcx
+    cmp r13,offset output+MAX_SOURCE
+    ja too_large
+    rep movsb
+    jmp .Lshort_token
+.Lshort_done:
+    mov r14d,';'
+    ret
 
 write_all:
     test rdx,rdx

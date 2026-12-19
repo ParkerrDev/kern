@@ -65,6 +65,7 @@ For a real change, save the spec and regression cases beside the project tests b
 - Use local move-only arrays for bounded working data. For immutable integers use `list prices { 8 12 14 }` or the rectangular `table` in `examples/rates.kn`. A caret repeats the previous row's value in the same column. Index a column as `rates_fee[i]`.
 - If the checkout includes `examples/totals.kn`, build it to confirm native `query` support for filtering, grouping and summing integer columns. For richer data, persistent tables or geometry, check the separate experimental frontend in `forms/README.md`.
 - For effects, put checked pure helpers before a final `task` with `proc main()`. Follow `docs/tasks.md` and `examples/argument.kn`. Check and build with `--io`. Add at most one of `--workers` and `--net`. Network modules need a separate host, as in `make lfetch`. Test short reads, errors, limits and exit codes. External spec and strict law modes do not cover tasks.
+- Inside a task, write a small numeric procedure on one line in a `short { }` block: `zeros(a) b=a c=0 while b>0 {b/=5 c+=b} c`. Parameters and locals are the letters `a`, `b`, `c` in order, a new local must take the lowest free letter, and the last expression is the result. Use `metal expand FILE` to read the ordinary `proc` it stands for. See the short procedures section of `docs/tasks.md`.
 
 ## Close the check loop
 

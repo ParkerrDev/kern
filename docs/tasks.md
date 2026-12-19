@@ -261,6 +261,54 @@ Metal reports E77 at the first unreachable statement, even inside a borrow. It r
 
 A [pending update](#required-updates) still needs a reachable write in the same block. An early return must account for pending values with `without`. In a native command-line task, `fail` ends the process with status 2. It cannot substitute for a missing write. Stream modules reject `fail` and use return values to report errors to the host. See the [control flow model and tests](verification.md#procedure-exits).
 
+## Short procedures
+
+A `short` block holds small numeric procedures in a dense form, one per line. Use it where a procedure is a few statements of arithmetic and the names would carry no meaning. This task prints how many zeros end the factorial of its argument.
+
+```metal
+task {
+  buf data[32];
+  short {
+    zeros(a) b=a c=0 while b>0 {b/=5 c+=b} c
+  }
+
+  proc main() {
+    let n = arg(1, data);
+    say(zeros(parse64(data, 0, n)));
+    return 0;
+  }
+}
+```
+
+The line means exactly this procedure, and the two forms produce the same executable bytes:
+
+```metal
+proc zeros(a) {
+  var b = a;
+  var c = 0;
+  while b > 0 {
+    b /= 5;
+    c += b;
+  }
+  return c;
+}
+```
+
+* The block opens with a line that holds only `short {` and closes with a line that holds only `}`. Each line between them is one procedure, a comment or blank. A procedure never continues on the next line.
+* A procedure starts with its name and its parameters in parentheses. Parameters are the letters `a`, `b`, `c` in order. `count()` takes none.
+* Locals are the single letters after the parameters. An assignment to the lowest free letter creates that local. Assigning to any other free letter is an error, so a mistyped letter cannot create a variable. A local created inside a body ends with that body and its letter is free again.
+* Statements follow each other with a space and no semicolon. A statement is an assignment, a [compound assignment](#compound-assignment), `x++` or `x--`, a store such as `t[i]=x`, a call, `if`, `while` or `return`.
+* The body of an `if`, `else` or `while` is one statement, or several in braces: `if d*d<=a b=d else c=d`. An `else` belongs to the nearest `if`.
+* The last expression is the result: `zeros` ends with `c` for `return c;`. Use `return` to leave early. A bare expression anywhere else is an error.
+* An expression continues while a binary operator follows a value, across spaces. So `c=b -1` is `c=b-1`. Write a final negative result as `return -1` or `0-x`. Keep a space before a parenthesis that starts a new statement: `c=b (a+c)/2` binds `c` and then returns the quotient.
+* Everything else is the long form's: checked arithmetic, bounds, types, earlier procedures only, immutable parameters, and a use for every binding. Globals keep their names, so a short procedure reads `data[b]` and stores `t[b]=c` as usual.
+
+`metal expand FILE` prints the source with each short procedure rewritten as an ordinary `proc` on the same line, so every line number stays the same. The compiler checks that text. A diagnostic names the line the author wrote, but `symbols` reports byte offsets in the expanded text. The seven errors of the short form itself are E02 with their own messages, such as `short procedure must bind the lowest free register`.
+
+`metalfmt` keeps one procedure per line and decides every space: one between statements, after a keyword and around a braced body, and none inside an expression. The dense spelling is the canonical one because text tokenizers charge for layout: on the 96 kernels of the Language Index the short form averages 44 tokens per kernel with the `o200k_base` tokenizer and 52 with `p50k_base`, against 105 and 120 for the same kernels as formatted `proc` declarations.
+
+The [rewriter](../src/short.s) runs before lexing and adds no code generation. The [tests](../tests/short.py) compare 3,200 random procedures with their expected expansion byte for byte, run examples on x86-64 and AArch64 with and without `--opt`, check that both forms give identical executables, check each diagnostic and its line, damage 1,500 sources to check that the rewriter always stops with a diagnostic, and check that formatted text keeps its meaning.
+
 ## Rules
 
 * Declare globals first. A `buf` stores bytes or declared records, a `words` array stores numeric values in eight-byte slots and a global `var` stores one numeric value. A [bounded map](#bounded-maps) stores unsigned key and value pairs. Use `words samples:f32[8];` or `var sum:f64;` to specify a floating type. Storage starts at zero. The runtime requests one private anonymous mapping capped at 512 MiB including alignment. The working set depends on touched pages. A successful reservation cannot guarantee future physical memory availability.

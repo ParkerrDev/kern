@@ -697,6 +697,7 @@ build/metalfmt build/metallangfmt build/slopfmt build/kernfmt &: native/fmt/fmt.
 
 format-test: build/kernfmt kern kern-cross
 	python3 tests/format.py
+	python3 -B tests/short.py
 
 agent-controls:
 	python3 -B -m unittest discover -s evaluation/agents

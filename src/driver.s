@@ -19,7 +19,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "metal [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64|wasm32 [--export NAME]... [--batch [--preserve-input]] [--simd|--relaxed-simd]] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module|--stream [--chunks]] [-o PATH]\nmetal [--json] audit EXECUTABLE\nmetal session [--incremental]\nmetal synth search|profile|evolve|learn|refine|solve|improve|laws|design|shape|mesh|benchmark|encode|decode|replay ...\n"
+str usage, "metal [--json] check|smt|symbols|build|assumptions|expand FILE [--policy FILE] [--target x86_64|aarch64|wasm32 [--export NAME]... [--batch [--preserve-input]] [--simd|--relaxed-simd]] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module|--stream [--chunks]] [-o PATH]\nmetal [--json] audit EXECUTABLE\nmetal session [--incremental]\nmetal synth search|profile|evolve|learn|refine|solve|improve|laws|design|shape|mesh|benchmark|encode|decode|replay ...\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -115,6 +115,13 @@ _start:
     call symbols_init
     jmp 1f
 .Lnot_symbols:
+    mov rdi,[rsp+16]
+    mov esi,offset expand_cmd
+    call streq
+    jne .Lnot_expand
+    mov qword ptr [short_show],1
+    jmp 1f
+.Lnot_expand:
     mov rdi,[rsp+16]
     mov esi,offset check_
     call streq
@@ -713,7 +720,17 @@ compile_file:
 2:  mov eax,3
     syscall
 .Lsource_ready:
+    call short_expand
     mov word ptr [rsi],0
+    cmp qword ptr [short_show],0
+    je .Lsource_expanded
+    mov rdx,rsi
+    mov esi,offset source
+    sub rdx,rsi
+    mov edi,1
+    call write_all
+    jmp success
+.Lsource_expanded:
     call map_input
     cmp qword ptr [session_page],0
     je 3f
